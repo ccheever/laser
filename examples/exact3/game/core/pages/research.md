@@ -632,3 +632,54 @@ two core failures in REPORT.md. The release build also warns about
 the debug-only use of Blocks::work and the stock autosave test's
 unused d_old. The reference column assertion fails with counters
 disabled. I kept the assertion and the failed suite status.
+
+## Update 7 and the audit of 03cc742837
+
+The lead replaced the two-file Data prefix. The check had two readers
+of that prefix and only the main one followed base/join. The build,
+fault copies and Store projection now call the same Python source
+reader. It joins the current manifest in order. The body after the
+prefix always belongs to the group copy under test. The isolated
+mutation baseline itself is named base, so the copying runner passes
+the real prelude path explicitly. Neither the group nor the receipt
+needs a machine path. The receipt hashes both joins.
+
+Replacing a command that K returned was more useful than counting
+calls. A reader that calls K once and ignores it can satisfy the name
+check. The scratch binding now records whether the original tests
+feed a later command into the same machine. It can also replace a
+selected reply after the foreign call completes. Both perturbations
+of the original range test reached the intended assertion or panic.
+The release client tests each declared operation independently,
+including a separate negative build in which the Rust body supplies
+the answer after the challenged K execution. See AUDIT-RESPONSE.md.
+
+The raw serial checks are necessary because a caller can retain a
+stale public handle. In the typed adapter the descriptor is private,
+its offset remains unique for its entire life and Drop retires it.
+The counter may roll over for this separate pool. The K operation
+preserves the counter when a clone cannot reserve a descriptor.
+Tests exercise both sides without billions of allocations. The
+largest useful whole-page extension now fits a u32 loan. The growth
+policy saturates at the binding limit. Integer counters on the K
+side have explicit types and guards. The Rust game alone supplies
+callback bodies and its debug counter instrumentation.
+
+The audit also motivated moving the outer driver's poison writes.
+Two edit calls install the state at the same time as they return the
+selected request. A test checks the lookup, unpoisoned initializer,
+insertion, completion, pop predicate and accepted pop transition.
+The old request-order and unwinding checks still apply.
+
+The updated tests exposed three additional pool mutations beyond
+N8 and N12. Synthetic header arithmetic and first-key refusal now
+cover them. Both remaining pool survivors are equal on the only
+input where their branch differs. See mutation-survivors.tsv.
+The sample table separates the refreshed compiler pins from the
+historical samples. No result from an old pin counts as a new run.
+
+Update 7's local arrays permit numeric scratch rows up to 4,096 bytes.
+An ordinary typed page with two 512-row columns of 16-byte cells
+exceeds that limit. These rows persist beyond one method call.
+A local array could not replace the host's references to fields of
+arbitrary user types. Both reproductions still fail to type-check.

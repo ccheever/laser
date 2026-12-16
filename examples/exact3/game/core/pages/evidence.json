@@ -1,16 +1,16 @@
 {
   "host": "macOS-27.0.1-arm64-arm-64bit",
-  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "audit": [
-    "pages.lsrk 289 unique names, max local array bytes per function 16384",
-    "tests.lsrk 372 unique names, max local array bytes per function 33768",
-    "projection.lsrk 18 unique names, max local array bytes per function 64",
-    "fixture_store.lsrk 28 unique names, max local array bytes per function 64"
+    "pages.lsrk 297 unique names, max local array bytes per function 16384",
+    "tests.lsrk 386 unique names, max local array bytes per function 33768",
+    "projection.lsrk 144 unique names, max local array bytes per function 16384",
+    "fixture_store.lsrk 154 unique names, max local array bytes per function 16384"
   ],
-  "binary": "8fbe5b55a357696f495f4e19d5d131e63606f4c5c71d4e1bc829f4c03020726c",
-  "source": "f2c4f4e6456f733c62e84748340307807e32b795f936e05afedb262c755ca709",
+  "binary": "5911b51695c3560d11dcb6f11c8d3907d87afd785ae9dd6d5294c773ed2ef901",
+  "source": "b6f94a0764dfb61335afb922508ac3fb78fcda671bdbaf1f09c94d2cc831252f",
   "rung1": {
     "commands": [
       "laser verify pages.lsrk --lean --target=TARGET --json",
@@ -19,12 +19,12 @@
       "laser build cell_graph.lsrk --target=TARGET --release --lean"
     ],
     "native64": {
-      "approved": 683,
-      "residual": 818
+      "approved": 702,
+      "residual": 821
     },
     "wasm32": {
-      "approved": 683,
-      "residual": 818
+      "approved": 702,
+      "residual": 821
     },
     "cell_graph": {
       "native64": {
@@ -49,7 +49,7 @@
     "commands": [
       "cargo build --offline --locked -p exact-game-core",
       "./record",
-      "laser test tests.lsrk",
+      "laser test tests.lsrk --json --native-timeout-ms 3600000",
       "python3 oracle/mutate.py",
       "./index",
       "./order",
@@ -59,7 +59,7 @@
       "node oracle/block_wasm.mjs",
       "./store",
       "python3 oracle/store.py",
-      "laser test fixture_store.lsrk",
+      "laser test fixture_store.lsrk --json --native-timeout-ms 3600000",
       "laser verify fixture_store.lsrk --lean --json",
       "./numeric",
       "./block_test",
@@ -71,8 +71,8 @@
       "./graph_test",
       "node oracle/graph_wasm.mjs"
     ],
-    "tests": 74,
-    "test_sha256": "b56a5681f7cf4af2d58cd74a75b849c50185c6a3a1ab4e23528d4453e4478160",
+    "tests": 80,
+    "test_sha256": "88c47076a10296c53fe6482082d4aae6e52bc12809e435b1c971c4c0b3623b83",
     "declarations": [
       "0 true",
       "1 false",
@@ -80,6 +80,11 @@
       "3 false"
     ],
     "mutations": [
+      "refused owned_poison",
+      "refused rollover",
+      "refused capacity_limit",
+      "refused new_serial",
+      "refused clone_poison",
       "refused stream_cmp",
       "refused ticket_store",
       "refused ticket_column",
@@ -150,6 +155,26 @@
       "refused capacity"
     ],
     "index_steps": 672,
+    "parity": {
+      "tests": {
+        "version": 2,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "passed": 80
+      },
+      "fixture_store": {
+        "version": 2,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "passed": 10
+      }
+    },
     "comparisons": 685,
     "map_traces": 8,
     "wasm": "672 wasm32 edits matched",
@@ -178,11 +203,11 @@
         "decimal"
       ],
       "lean": {
-        "approved": 73,
-        "residual": 28
+        "approved": 221,
+        "residual": 93
       }
     },
-    "exports": "disjoint exports 119 10",
+    "exports": "disjoint exports 126 36",
     "decode": {
       "0": {
         "seed": "671d105d34ac2e09",
@@ -235,6 +260,8 @@
     "cell_graph": "shared cell copy, edit and refusals matched"
   },
   "release_lto": "false",
+  "prelude_sha256": "1cc2bf19ca7b1e6816beb66f216d78470ac364987262947dc4a359aa40bddd4a",
+  "projection_sha256": "13495c22819c103a87625b8307e92121cf02277274b4250022a91b37280556db",
   "rung3": {
     "commands": [
       "python3 oracle/adapter/trace.py WORK",
@@ -242,17 +269,25 @@
       "./constants > page_constants.rs",
       "python3 oracle/adapter/overlay.py WORK",
       "PAGES_TRACE=once cargo test --offline --locked -p exact-game-core --lib --test suite paged -- --show-output",
+      "PAGES_TRACE=challenge PAGES_ACTIVE=sorted cargo test --offline --locked -p exact-game-core --test suite paged_range::streaming_updates_revalidate_relocated_and_reused_rows -- --exact",
+      "PAGES_TRACE=challenge PAGES_ACTIVE=hint cargo test --offline --locked -p exact-game-core --test suite paged_range::streaming_updates_revalidate_relocated_and_reused_rows -- --exact",
       "cargo test --offline --locked -p exact-game-core --no-fail-fast",
+      "stock cargo test --offline --locked -p exact-game-core --no-fail-fast",
       "cargo test --offline --locked -p exact-game-physics-kinematic --no-fail-fast",
+      "stock cargo test --offline --locked -p exact-game-physics-kinematic --no-fail-fast",
       "cargo test --offline --locked -p exact-game-core --no-fail-fast --release",
+      "stock cargo test --offline --locked -p exact-game-core --no-fail-fast --release",
       "cargo test --offline --locked -p exact-game-physics-kinematic --no-fail-fast --release",
+      "stock cargo test --offline --locked -p exact-game-physics-kinematic --no-fail-fast --release",
       "cargo build --offline --locked -p exact-game-core --release --message-format=json",
       "PAGES_TRACE=all ./stock-dispatch",
       "./stock-retained",
       "PAGES_TRACE=all ./linked-dispatch",
       "./linked-retained",
       "cmp stock.answers linked.answers",
-      "python3 oracle/adapter/compare.py"
+      "python3 oracle/adapter/compare.py",
+      "python3 oracle/adapter/profiles.py",
+      "python3 oracle/adapter/causal.py"
     ],
     "profiles": {
       "debug": {
@@ -319,7 +354,7 @@
         "insert": [
           "gc_pages_allowed",
           "gc_paged_map_len",
-          "gc_pages_begin",
+          "gc_pages_open_turn",
           "gc_pages_seek",
           "gc_pages_ticket",
           "gc_pages_commit",
@@ -327,27 +362,27 @@
           "gc_pages_key_position",
           "gc_pages_address",
           "gc_pages_rebind",
-          "gc_pages_resume",
+          "gc_pages_next_turn",
           "gc_pages_fault",
           "gc_paged_map_len",
           "gc_pages_block_write",
           "gc_pages_address",
           "gc_pages_exchange_cell",
           "gc_pages_exchange_cell",
-          "gc_pages_resume"
+          "gc_pages_next_turn"
         ],
         "upsert": [
           "gc_pages_allowed",
           "gc_paged_map_len",
-          "gc_pages_begin",
+          "gc_pages_open_turn",
           "gc_pages_seek",
           "gc_pages_key_position",
           "gc_pages_address",
           "gc_pages_key_compare",
           "gc_pages_seek",
-          "gc_pages_resume",
+          "gc_pages_next_turn",
           "gc_paged_map_len",
-          "gc_pages_resume",
+          "gc_pages_next_turn",
           "gc_pages_seek",
           "gc_pages_key_position",
           "gc_pages_address",
@@ -359,14 +394,14 @@
           "gc_pages_key_position",
           "gc_pages_address",
           "gc_pages_rebind",
-          "gc_pages_resume",
+          "gc_pages_next_turn",
           "gc_pages_fault",
           "gc_paged_map_len",
           "gc_pages_block_write",
           "gc_pages_address",
           "gc_pages_exchange_cell",
           "gc_pages_exchange_cell",
-          "gc_pages_resume"
+          "gc_pages_next_turn"
         ],
         "len": [
           "gc_pages_allowed",
@@ -442,10 +477,10 @@
         "fork": [
           "gc_pages_allowed",
           "gc_pages_control",
-          "gc_paged_map_clone",
+          "gc_pages_clone_loan",
           "gc_pages_capacity",
-          "gc_paged_map_clone",
-          "gc_paged_map_clone"
+          "gc_pages_clone_loan",
+          "gc_pages_clone_loan"
         ],
         "hint": [
           "gc_pages_allowed",
@@ -510,7 +545,7 @@
           "gc_pages_block_at",
           "gc_paged_map_insert_hinted",
           "gc_paged_map_len",
-          "gc_pages_begin",
+          "gc_pages_open_turn",
           "gc_pages_seek",
           "gc_pages_key_position",
           "gc_pages_address",
@@ -530,7 +565,7 @@
           "gc_pages_address",
           "gc_pages_cell_at",
           "gc_pages_binding",
-          "gc_pages_resume",
+          "gc_pages_next_turn",
           "gc_pages_block_at",
           "gc_paged_map_depth",
           "gc_pages_address",
@@ -539,13 +574,13 @@
           "gc_pages_block_write",
           "gc_pages_address",
           "gc_pages_exchange_cell",
-          "gc_pages_resume",
+          "gc_pages_next_turn",
           "gc_pages_window"
         ],
         "update": [
           "gc_pages_allowed",
           "gc_paged_map_len",
-          "gc_pages_begin",
+          "gc_pages_open_turn",
           "gc_pages_seek",
           "gc_pages_key_position",
           "gc_pages_address",
@@ -558,7 +593,7 @@
           "gc_pages_key_position",
           "gc_pages_address",
           "gc_pages_cell_at",
-          "gc_pages_resume",
+          "gc_pages_next_turn",
           "gc_pages_block_at",
           "gc_paged_map_depth",
           "gc_pages_address",
@@ -567,7 +602,7 @@
           "gc_pages_block_write",
           "gc_pages_address",
           "gc_pages_cell_at",
-          "gc_pages_resume"
+          "gc_pages_next_turn"
         ],
         "iter": [
           "gc_pages_allowed",
@@ -1368,7 +1403,7 @@
           "gc_pages_field_done",
           "gc_pages_allowed",
           "gc_paged_map_len",
-          "gc_pages_begin",
+          "gc_pages_open_turn",
           "gc_pages_seek",
           "gc_pages_ticket",
           "gc_pages_commit",
@@ -1376,20 +1411,20 @@
           "gc_pages_key_position",
           "gc_pages_address",
           "gc_pages_rebind",
-          "gc_pages_resume",
+          "gc_pages_next_turn",
           "gc_pages_fault",
           "gc_paged_map_len",
           "gc_pages_block_write",
           "gc_pages_address",
           "gc_pages_exchange_cell",
           "gc_pages_exchange_cell",
-          "gc_pages_resume",
+          "gc_pages_next_turn",
           "gc_pages_field_done",
           "gc_pages_field_done",
           "gc_pages_field_done",
           "gc_pages_allowed",
           "gc_paged_map_len",
-          "gc_pages_begin",
+          "gc_pages_open_turn",
           "gc_pages_seek",
           "gc_pages_key_position",
           "gc_pages_address",
@@ -1401,14 +1436,14 @@
           "gc_pages_key_position",
           "gc_pages_address",
           "gc_pages_rebind",
-          "gc_pages_resume",
+          "gc_pages_next_turn",
           "gc_pages_fault",
           "gc_paged_map_len",
           "gc_pages_block_write",
           "gc_pages_address",
           "gc_pages_exchange_cell",
           "gc_pages_exchange_cell",
-          "gc_pages_resume",
+          "gc_pages_next_turn",
           "gc_pages_field_done"
         ],
         "shape": [
@@ -1421,7 +1456,7 @@
         "remove": [
           "gc_pages_allowed",
           "gc_paged_map_len",
-          "gc_pages_begin",
+          "gc_pages_open_turn",
           "gc_pages_seek",
           "gc_pages_key_position",
           "gc_pages_address",
@@ -1445,7 +1480,7 @@
           "gc_pages_address",
           "gc_pages_copy_cells",
           "gc_pages_rebind",
-          "gc_pages_resume",
+          "gc_pages_next_turn",
           "gc_pages_fault",
           "gc_pages_swap_plan",
           "gc_pages_block_write",
@@ -1455,7 +1490,7 @@
           "gc_pages_address",
           "gc_pages_exchange_cell",
           "gc_pages_exchange_cell",
-          "gc_pages_resume",
+          "gc_pages_next_turn",
           "gc_pages_seek",
           "gc_pages_key_position",
           "gc_pages_address",
@@ -1471,17 +1506,17 @@
           "gc_pages_address",
           "gc_pages_cell_at",
           "gc_pages_binding",
-          "gc_pages_resume"
+          "gc_pages_next_turn"
         ],
         "pop": [
           "gc_pages_allowed",
           "gc_paged_map_len",
-          "gc_pages_begin",
+          "gc_pages_open_turn",
           "gc_paged_map_first_key",
           "gc_pages_key_position",
           "gc_pages_address",
           "gc_pages_cell_at",
-          "gc_pages_resume",
+          "gc_pages_next_turn",
           "gc_pages_seek",
           "gc_pages_ticket",
           "gc_pages_commit",
@@ -1492,14 +1527,14 @@
           "gc_pages_key_position",
           "gc_pages_address",
           "gc_pages_rebind",
-          "gc_pages_resume",
+          "gc_pages_next_turn",
           "gc_pages_fault",
           "gc_pages_swap_plan",
           "gc_pages_block_write",
           "gc_pages_address",
           "gc_pages_exchange_cell",
           "gc_pages_exchange_cell",
-          "gc_pages_resume"
+          "gc_pages_next_turn"
         ],
         "retain": [
           "gc_pages_allowed",
@@ -1548,7 +1583,7 @@
           "gc_pages_cell_at",
           "gc_pages_allowed",
           "gc_paged_map_len",
-          "gc_pages_begin",
+          "gc_pages_open_turn",
           "gc_pages_seek",
           "gc_pages_key_position",
           "gc_pages_address",
@@ -1571,7 +1606,7 @@
           "gc_pages_key_position",
           "gc_pages_address",
           "gc_pages_rebind",
-          "gc_pages_resume",
+          "gc_pages_next_turn",
           "gc_pages_fault",
           "gc_pages_swap_plan",
           "gc_pages_block_write",
@@ -1581,7 +1616,7 @@
           "gc_pages_address",
           "gc_pages_exchange_cell",
           "gc_pages_exchange_cell",
-          "gc_pages_resume",
+          "gc_pages_next_turn",
           "gc_pages_seek",
           "gc_pages_key_position",
           "gc_pages_address",
@@ -1597,7 +1632,7 @@
           "gc_pages_address",
           "gc_pages_cell_at",
           "gc_pages_binding",
-          "gc_pages_resume",
+          "gc_pages_next_turn",
           "gc_pages_selected",
           "gc_pages_blocks_drop"
         ],
@@ -1708,7 +1743,7 @@
           "gc_pages_cell_at",
           "gc_pages_allowed",
           "gc_paged_map_len",
-          "gc_pages_begin",
+          "gc_pages_open_turn",
           "gc_pages_seek",
           "gc_pages_key_position",
           "gc_pages_address",
@@ -1729,14 +1764,14 @@
           "gc_pages_key_position",
           "gc_pages_address",
           "gc_pages_rebind",
-          "gc_pages_resume",
+          "gc_pages_next_turn",
           "gc_pages_fault",
           "gc_pages_swap_plan",
           "gc_pages_block_write",
           "gc_pages_address",
           "gc_pages_exchange_cell",
           "gc_pages_exchange_cell",
-          "gc_pages_resume",
+          "gc_pages_next_turn",
           "gc_pages_selected",
           "gc_pages_blocks_drop",
           "gc_pages_allowed",
@@ -1757,14 +1792,14 @@
           "gc_pages_address",
           "gc_pages_allowed",
           "gc_paged_map_len",
-          "gc_pages_begin",
+          "gc_pages_open_turn",
           "gc_pages_seek",
           "gc_pages_ticket",
           "gc_pages_commit",
           "gc_pages_binding",
           "gc_pages_key_position",
           "gc_pages_rebind",
-          "gc_pages_resume",
+          "gc_pages_next_turn",
           "gc_pages_fault",
           "gc_pages_block_write",
           "gc_pages_exchange_cell",
@@ -1772,7 +1807,7 @@
           "gc_pages_cell_at",
           "gc_pages_block_at",
           "gc_paged_map_depth",
-          "gc_paged_map_clone",
+          "gc_pages_clone_loan",
           "gc_pages_copy_cells",
           "gc_pages_swap_plan",
           "gc_pages_window",
@@ -1824,7 +1859,6 @@
         "scalar"
       ],
       "original_test_returns": [
-        "gc_paged_map_clone",
         "gc_paged_map_depth",
         "gc_paged_map_first_key",
         "gc_paged_map_inject",
@@ -1834,7 +1868,6 @@
         "gc_paged_map_sorted_reader",
         "gc_pages_address",
         "gc_pages_allowed",
-        "gc_pages_begin",
         "gc_pages_binding",
         "gc_pages_block_at",
         "gc_pages_block_sum",
@@ -1847,6 +1880,7 @@
         "gc_pages_capacity",
         "gc_pages_cell_at",
         "gc_pages_changed_slot",
+        "gc_pages_clone_loan",
         "gc_pages_commit",
         "gc_pages_control",
         "gc_pages_copy_cells",
@@ -1867,12 +1901,13 @@
         "gc_pages_key_position",
         "gc_pages_key_reply",
         "gc_pages_merge",
+        "gc_pages_next_turn",
         "gc_pages_observe",
+        "gc_pages_open_turn",
         "gc_pages_pruned",
         "gc_pages_range_plan",
         "gc_pages_rebind",
         "gc_pages_release",
-        "gc_pages_resume",
         "gc_pages_same",
         "gc_pages_seek",
         "gc_pages_select",
@@ -1919,14 +1954,12 @@
         }
       },
       "scalar_returns": {
-        "gc_paged_map_clone": 6,
         "gc_paged_map_depth": 912,
         "gc_paged_map_insert_hinted": 17,
         "gc_paged_map_len": 288,
         "gc_paged_map_new": 1,
         "gc_pages_address": 4481,
         "gc_pages_allowed": 293,
-        "gc_pages_begin": 145,
         "gc_pages_binding": 150,
         "gc_pages_block_at": 912,
         "gc_pages_block_sum": 780,
@@ -1936,6 +1969,7 @@
         "gc_pages_blocks_new": 1,
         "gc_pages_capacity": 7,
         "gc_pages_cell_at": 4311,
+        "gc_pages_clone_loan": 6,
         "gc_pages_commit": 152,
         "gc_pages_control": 4,
         "gc_pages_copy_cells": 8,
@@ -1947,10 +1981,11 @@
         "gc_pages_key_compare": 2344,
         "gc_pages_key_position": 3409,
         "gc_pages_key_reply": 8,
+        "gc_pages_next_turn": 295,
+        "gc_pages_open_turn": 145,
         "gc_pages_range_plan": 6,
         "gc_pages_rebind": 145,
         "gc_pages_release": 3,
-        "gc_pages_resume": 295,
         "gc_pages_seek": 2630,
         "gc_pages_step": 783,
         "gc_pages_swap_plan": 5,
@@ -1959,7 +1994,7 @@
         "gc_pages_window": 2,
         "gc_pages_wire": 783
       },
-      "trace_sha256": "e1b1c10b6923733adad923d7c84e78ef2f52b27b2a01bda7001b5a97ae81a812",
+      "trace_sha256": "40d9ff6cd7708703c941c546b4d97af0a196fb71ab294514b26e37f13cc67bd8",
       "answers_sha256": "6632592e1d7b091a70f4ea6a73adede555524dc1dca22f938c80813d05cda8a5"
     },
     "probe": {
@@ -1967,6 +2002,245 @@
       "failed": 0,
       "ignored": 0
     },
+    "stock_profiles": {
+      "debug": {
+        "exact-game-core": {
+          "passed": 886,
+          "failed": 1,
+          "ignored": 19,
+          "failures": [
+            "every_test_file_is_registered"
+          ],
+          "assertions": [],
+          "errors": [
+            "error: Bun 1.4.2 is older than the pinned Bun 1.4.5; fix: install it from game/GUIDE.md under \u201cPinned Bun\u201d, then run this command again",
+            "error: test failed, to rerun pass `-p exact-game-core --test suite`",
+            "error: 1 target failed:"
+          ]
+        },
+        "exact-game-physics-kinematic": {
+          "passed": 116,
+          "failed": 0,
+          "ignored": 0
+        }
+      },
+      "release": {
+        "exact-game-core": {
+          "passed": 473,
+          "failed": 1,
+          "ignored": 16,
+          "failures": [
+            "cow_paging_020::column_copy_stats_and_audit"
+          ],
+          "assertions": [
+            "core/tests/cow_paging_020.rs:101:5:\nassertion `left == right` failed\n  left: 0\n right: 16"
+          ],
+          "errors": [
+            "error: test failed, to rerun pass `-p exact-game-core --test suite`",
+            "error: 1 target failed:"
+          ]
+        },
+        "exact-game-physics-kinematic": {
+          "passed": 59,
+          "failed": 0,
+          "ignored": 0
+        }
+      }
+    },
+    "comparison": {
+      "debug-exact-game-core": {
+        "stock": [
+          "every_test_file_is_registered"
+        ],
+        "linked": [
+          "every_test_file_is_registered"
+        ],
+        "matched": true
+      },
+      "debug-exact-game-physics-kinematic": {
+        "stock": [],
+        "linked": [],
+        "matched": true
+      },
+      "release-exact-game-core": {
+        "stock": [
+          "cow_paging_020::column_copy_stats_and_audit"
+        ],
+        "linked": [
+          "cow_paging_020::column_copy_stats_and_audit"
+        ],
+        "matched": true
+      },
+      "release-exact-game-physics-kinematic": {
+        "stock": [],
+        "linked": [],
+        "matched": true
+      }
+    },
+    "matched_stock": true,
+    "challenge": {
+      "new": {
+        "symbol": "gc_pages_control",
+        "effect": "panic",
+        "ignored_stock_refused": true
+      },
+      "empty": {
+        "symbol": "gc_paged_map_len",
+        "effect": "different",
+        "ignored_stock_refused": true
+      },
+      "insert": {
+        "symbol": "gc_pages_open_turn",
+        "effect": "panic",
+        "ignored_stock_refused": true
+      },
+      "upsert": {
+        "symbol": "gc_pages_open_turn",
+        "effect": "panic",
+        "ignored_stock_refused": true
+      },
+      "len": {
+        "symbol": "gc_paged_map_len",
+        "effect": "different",
+        "ignored_stock_refused": true
+      },
+      "first": {
+        "symbol": "gc_paged_map_first_key",
+        "effect": "different",
+        "ignored_stock_refused": true
+      },
+      "contains": {
+        "symbol": "gc_pages_seek",
+        "effect": "different",
+        "ignored_stock_refused": true
+      },
+      "get": {
+        "symbol": "gc_pages_seek",
+        "effect": "different",
+        "ignored_stock_refused": true
+      },
+      "depth": {
+        "symbol": "gc_paged_map_depth",
+        "effect": "different",
+        "ignored_stock_refused": true
+      },
+      "sorted": {
+        "symbol": "gc_paged_map_sorted_reader",
+        "effect": "different",
+        "ignored_stock_refused": true
+      },
+      "fork": {
+        "symbol": "gc_pages_clone_loan",
+        "effect": "panic",
+        "ignored_stock_refused": true
+      },
+      "hint": {
+        "symbol": "gc_paged_map_insert_hinted",
+        "effect": "panic",
+        "ignored_stock_refused": true
+      },
+      "hint_tail": {
+        "symbol": "gc_paged_map_insert_hinted",
+        "effect": "panic",
+        "ignored_stock_refused": true
+      },
+      "update": {
+        "symbol": "gc_pages_open_turn",
+        "effect": "panic",
+        "ignored_stock_refused": true
+      },
+      "iter": {
+        "symbol": "gc_pages_step",
+        "effect": "different",
+        "ignored_stock_refused": true
+      },
+      "range": {
+        "symbol": "gc_pages_range_plan",
+        "effect": "different",
+        "ignored_stock_refused": true
+      },
+      "equal": {
+        "symbol": "gc_pages_observe",
+        "effect": "different",
+        "ignored_stock_refused": true
+      },
+      "changes": {
+        "symbol": "gc_pages_observe",
+        "effect": "different",
+        "ignored_stock_refused": true
+      },
+      "difference": {
+        "symbol": "gc_pages_observe",
+        "effect": "different",
+        "ignored_stock_refused": true
+      },
+      "hash": {
+        "symbol": "gc_pages_hash",
+        "effect": "different",
+        "ignored_stock_refused": true
+      },
+      "encode": {
+        "symbol": "gc_pages_wire",
+        "effect": "panic",
+        "ignored_stock_refused": true
+      },
+      "decode": {
+        "symbol": "gc_pages_wire",
+        "effect": "panic",
+        "ignored_stock_refused": true
+      },
+      "shape": {
+        "symbol": "gc_pages_field",
+        "effect": "different",
+        "ignored_stock_refused": true
+      },
+      "remove": {
+        "symbol": "gc_pages_open_turn",
+        "effect": "panic",
+        "ignored_stock_refused": true
+      },
+      "pop": {
+        "symbol": "gc_pages_open_turn",
+        "effect": "panic",
+        "ignored_stock_refused": true
+      },
+      "retain": {
+        "symbol": "gc_pages_select",
+        "effect": "different",
+        "ignored_stock_refused": true
+      },
+      "set_hash": {
+        "symbol": "gc_pages_hash",
+        "effect": "different",
+        "ignored_stock_refused": true
+      },
+      "set_changes": {
+        "symbol": "gc_pages_merge",
+        "effect": "different",
+        "ignored_stock_refused": true
+      },
+      "prune": {
+        "symbol": "gc_pages_pruned",
+        "effect": "different",
+        "ignored_stock_refused": true
+      },
+      "release": {
+        "symbol": "gc_pages_release",
+        "effect": "panic",
+        "ignored_stock_refused": true
+      },
+      "scalar": {
+        "symbol": "gc_pages_exchange_cell",
+        "effect": "panic",
+        "ignored_stock_refused": true
+      }
+    },
+    "original_stream_challenges": [
+      "sorted",
+      "hint"
+    ],
+    "challenged_entries": 31,
+    "ignored_returns_refused": 31,
     "full_check_passed": false,
     "paged_tests": [
       "paged::churn_storage_is_bounded_by_live_rows_and_retained_pages",
@@ -2060,22 +2334,25 @@
       "pub(crate) const SHARED_IDS: [u64; 2] = [MAP_ID, ENTRY_ID];"
     ],
     "adapter_sha256": {
-      "blocks.rs": "7aabfa904ea10c18c16b241b0813e6acfbad1d891a4c0d63fb96e7f58fe4bf92",
+      "blocks.rs": "156e50562720041e58e38d1b74cfd4cae9042a52e376480363ae12b71e8beda3",
+      "causal.py": "bfb9c2230357bd1b76fbc485abbe9fef424526f7a020b2939442d5acc5391afe",
       "cells.rs": "40043957ece6b584f3506e0aa9e00711552e1ac04dd5e340817be451a035dc5b",
-      "check.sh": "c6d26af8f1da5d5206cc32ef87363953782f6f7c93c44b671f7c0fa6bc48e6f4",
-      "clients.sh": "14fa64b94fa64b5fa5fcbe75052dd8324a318e1f1d23bf5de2bd6955d7f79567",
+      "check.sh": "0f88298beebf210aff62ecbebb03502e66e369aa9d43202755c8d6217415d77b",
+      "clients.sh": "e5d1d87a2da1de31ecca44635d8b7ae27f27191ef4563540dd7d0cbdfea27f97",
       "compare.py": "d826391db5ccc41617d0f5b216c4d58fe1746db5367fe6997ea3e20842bfbdaf",
       "constants.rs": "1d92679f94382d79bbf72ebd030f1cfd3ae62ff7fdb10928374af29a8666962b",
-      "dispatch.txt": "d1edb8c403e21829cabd3293b492e9ad5a057998c0aa7af9db38e560cd28e6a4",
-      "index.rs": "9762b78208b7d3c8d01765c8390e0646cf7cb6511ba380071577d42b6118bb49",
+      "dispatch.txt": "caa35ee5df669fc4646a5278c64b27e5b180f052e5d9339e3bf4bafe9050283a",
+      "index.rs": "1d1d13d0b0b1af4bf8976572b1882c923caf2c25325cd2c5b8460a8849503068",
       "loans.rs": "40345a23975c297fdd95478c90f3137d9d2cc9223e68a89cc8dd5705ad9a9c56",
-      "map.rs": "bd0fe82e9c3cea2b45ca33a996b1f73c01870ed8faa2678df84a1828f1433ce1",
+      "map.rs": "7bef1e866ff624d8a266e3f3898016571c2daf57bcaa77cae024640cb730aabf",
       "overlay.py": "e8526e4df8063ab549751668621ee67a98d5f0b165b35c6bff909d5e53ea3337",
-      "probe.py": "19692803b7e1c8ee9c6a3cde074c7f0144e6d2da34159965e8067ed3a04dacb0",
-      "probe.txt": "08d034be5b101d4fe924a5d736ed4f1b43d1dd2c6b6f250f5d8fa8ef64df01fd",
+      "perturb.txt": "bc8322b01f87a3cc2f4cfd276898af07d30f9722f2dfe2cce44616833f56e694",
+      "probe.py": "04dd1d8ed719b0caaae0b104b065f6ba05f4bc15b6b0d630f4210bbdac04112d",
+      "probe.txt": "4407403e7895114f5d699b1a09f81da53fb749cad4d9716ec2bea849f0b52034",
+      "profiles.py": "9cee68c9c5188b6dc2d1c6d586ac808aab0bdc627e43a0f480692e42bd8e2d77",
       "store.py": "477f71d860f4399416ed6a1f0cddda5c4e442af2e7c4f2cde257883b2dca555d",
       "stream.rs": "fd01f191756c8ea45372d2cb1465612dd7f312cf25124db0b572538687de3955",
-      "trace.py": "f15e083d3b31a3849202df8c5cf7a453e9681ee0f2b46495a5900c7fc5e9941b"
+      "trace.py": "5dc8635f5e91622ffe62b1796afc8a3d8ebef1eb59ef5a21e63b42e6cad74c59"
     }
   },
   "coverage": {
