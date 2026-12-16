@@ -6,6 +6,7 @@ trap 'exit 1' ERR
 cd "$(dirname "$0")"
 source oracle/env.sh
 python3 oracle/snapshot.py
+python3 oracle/sweep.py
 unset EXACT_BLESS
 export LC_ALL=C
 export COMPILER_PIN=$(compiler_commit)

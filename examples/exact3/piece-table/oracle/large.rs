@@ -11,7 +11,8 @@ fn large_index() {
         let got = adapter::ceilings(text).unwrap();
         let laser = start.elapsed();
         assert_eq!(got, want);
-        println!("large {n} {kind} matched, Rust {rust:?}, K adapter {laser:?}");
+        println!("large {n} {kind} matched");
+        eprintln!("large {n} {kind} timings, Rust {rust:?}, K adapter {laser:?}");
     };
     for n in [20_000usize, 100_000] {
         let mut rows = String::new();

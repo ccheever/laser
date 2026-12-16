@@ -1,4 +1,5 @@
 """Summarize successful gates and preserve failed integration checks."""
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -84,4 +85,8 @@ lists = int(read('shared-compare.log').split()[0])
 assert lists >= 1000000 and 'web diagnostic lists matched' in read('shared-compare.log')
 data['shared'] = dict(commands=['bash oracle/shared/check.sh', 'bash oracle/shared/compare.sh'],
                       tests=shared['passed'], lists=lists, targets_verified=2)
+# Bind the gate to the current K, tests, vendored snapshot and named fault suite.
+manifest = json.loads(Path('oracle/round4/inputs.json').read_text())
+data['mutation_inputs_sha256'] = hashlib.sha256(json.dumps(
+    {k: manifest[k] for k in ('compiler_pin', 'inputs', 'named')}, sort_keys=True).encode()).hexdigest()
 (s/'evidence.json').write_text(json.dumps(data, indent=2)+'\n')
