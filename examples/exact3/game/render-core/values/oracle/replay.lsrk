@@ -21,6 +21,12 @@ fn rc_replay_camera(v: Slice[u8]) -> bool:
 			let expected=row.read_u32_le(216+4*i)
 			if i>=16 and i<22 and m[i]!=expected: return false
 			if not rc_words_equal(a: m[i],b: expected): return false
+		if req[30]==0x3f800000 and req[33]==0:
+			var h=RcViewMath(matrix: 0,width: 0,height: 0,phase: 0,pixel: 1)
+			if rc_view_math_of(camera: req.as_slice().take(15),width: req[31],height: req[32],matrix: 7,edit words: m.as_mut_slice(),edit header: h)!=0: return false
+			if h.matrix!=7 or h.width!=req[31] or h.height!=req[32] or h.phase!=req[30] or h.pixel!=0: return false
+			for j in 0..<26:
+				if not rc_words_equal(a: m[j],b: row.read_u32_le(216+4*j)): return false
 		pos+=320
 	return true
 
@@ -43,6 +49,13 @@ fn rc_replay_point(v: Slice[u8]) -> bool:
 			for i in 0..<6:
 				if i>=3 and q[8]==0: break
 				if not rc_words_equal(a: d[i],b: row.read_u32_le(144+4*i)): return false
+		if q[8]==1:
+			for mode in 2..<4:
+				q[8]=mode
+				if rc_view_project(m: m.as_slice(),query: q.as_slice(),edit dst: d.as_mut_slice())!=code: return false
+				if code==0:
+					for i in 0..<3:
+						if not rc_words_equal(a: d[i],b: row.read_u32_le(144+12*(mode-2)+4*i)): return false
 		pos+=168
 	return true
 
@@ -119,6 +132,8 @@ fn rc_replay_tag(v: Slice[u8]) -> bool:
 		if not rc_fault_active(lo:,hi:,tag: i,enabled: true): return false
 		if rc_fault_active(lo:,hi:,tag: i,enabled: false): return false
 		if rc_fault_active(lo: hi,hi: lo,tag: i,enabled: true): return false
+		if not rc_fault_selected(lo:,hi:,fault: RcRenderFault(tag: i+1),enabled: true): return false
+		if rc_fault_selected(lo:,hi:,fault: RcRenderFault(tag: 0),enabled: true): return false
 		pos+=24
 	return rc_fault_bit(tag: 125,word: 1)==0 and rc_fault_bit(tag: 126,word: 1)==0
 
@@ -227,3 +242,31 @@ fn rc_replay_list(v: Slice[u8]) -> bool:
 	if rc_list(delivery: true,edit header: h.as_mut_slice().take_mut(8),edit names: text.as_mut_slice())!=0: return false
 	if rc_list(delivery: true,edit header: h.as_mut_slice(),edit names: text.as_mut_slice().take_mut(2))!=2: return false
 	return text[0]==0 and text[1]==0
+
+pub fn test_rc_values_invalid_tags() -> bool:
+	facets no_gc, fuel
+	var src: FixedArray[u32,39]=fixed_new()
+	var m: FixedArray[u32,26]=fixed_new()
+	var q: FixedArray[u32,9]=fixed_new()
+	var h=RcViewMath(matrix: 9,width: 1,height: 1,phase: 0,pixel: 1)
+	if rc_view_math_of(camera: src.as_slice().take(14),width: 1,height: 1,matrix: 1,edit words: m.as_mut_slice(),edit header: h)!=1: return false
+	if rc_view_math_of(camera: src.as_slice(),width: 1,height: 1,matrix: 1,edit words: m.as_mut_slice(),edit header: h)!=2 or h.matrix!=9: return false
+	src[11]=0x3f800000
+	src[26]=src[11]
+	src[31]=1
+	src[32]=1
+	for i in 33..<39:
+		if i==34 or i==35: continue
+		src[i]=2
+		if i==33: src[i]=3
+		if i==38: src[i]=5
+		if rc_view_build(src: src.as_slice(),edit m: m.as_mut_slice())!=1: return false
+		src[i]=0
+	q[8]=4
+	if rc_view_project(m: m.as_slice(),query: q.as_slice(),edit dst: src.as_mut_slice())!=2: return false
+	q[8]=0
+	q[7]=2
+	if rc_view_project(m: m.as_slice(),query: q.as_slice(),edit dst: src.as_mut_slice())!=2: return false
+	q[7]=0
+	m[25]=2
+	return rc_view_project(m: m.as_slice(),query: q.as_slice(),edit dst: src.as_mut_slice())==2

@@ -67,6 +67,11 @@ impl ViewMath{
     pub fn project(&self,world:Vec3)->Option<[f32;3]>{
         self.projected(query(world,Vec3::ZERO,1.,false,false)).map(|v|v.0)
     }
+    pub fn project_2d(&self,world:Vec3,anchor:Vec3,factor:f32,snap:bool,virtual_pixels:bool)->Option<[f32;3]>{
+        let mut q=query(world,anchor,factor,snap,true);
+        q[8]=if virtual_pixels {3} else {2};
+        self.projected(q).map(|v|v.0)
+    }
     pub fn project_2d_pair(&self,world:Vec3,anchor:Vec3,factor:f32,snap:bool)->Option<([f32;3],[f32;3])>{
         self.projected(query(world,anchor,factor,snap,true))
     }

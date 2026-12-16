@@ -13,7 +13,6 @@ def install(src):
         span('impl ViewMath {','    fn build<')+
         span('    /// The view of a camera that stands','    /// The same view upside')+
         span('    /// The frame\x27s phase','    /// Where a point of the world')+
-        span('    /// Projects a 2D point','    /// Projects once')+
         s[s.index('    /// World to clip space',s.index('pub fn project_2d_pair')):])
     path=src/'looks.rs'
     constants = re.findall(r'^const RC_PLACE_(?:ID|LIST|INDEX):.*$', (here.parent/'looks.lsrk').read_text(), re.M)

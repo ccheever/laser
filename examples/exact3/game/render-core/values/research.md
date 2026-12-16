@@ -47,3 +47,11 @@ bytes and 96 name bytes once. K fills the caller's storage and omits
 the names in delivery. The Rust trait needs constants at compile time
 and a Listed witness. It binds the same literal IDs and index and
 checks these against the runtime result before exposing static references.
+
+## View and fault boundaries
+
+A still view now publishes a shared header only on success. The specialized
+projection modes select a result in K. The shared fault record uses one
+as its first valid tag. The original mask ABI has zero as its first
+discriminant. Both representations now run against all 125 Rust tags.
+The expanded replay passed 23 tests with the same 1,272 Rust vectors.
