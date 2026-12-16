@@ -226,3 +226,9 @@ Use unheaded_insert and unheaded_find to retain the run classification until the
 [`shared/name_latch.lsrk`](shared/name_latch.lsrk) exports `latch_issue`, `latch_finish`.
 
 Use latch_issue before the operation. Use latch_finish for latch and optionally after the host return. Forward a requested failure to Names::fail.
+
+### Fault.trace
+
+[`shared/fault_trace.lsrk`](shared/fault_trace.lsrk) exports `trace_begin`, `trace_call`.
+
+Use trace_begin and trace_call for the recorded file operations and injection ordinal. Keep the faults provider responsible for the operation payload.

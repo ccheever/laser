@@ -739,8 +739,8 @@
           "native-asan-ubsan",
           "pilot"
         ],
-        "passed": 67,
-        "sha256": "28852bd5645ffe4e3802e4973f09a333f1c0a4b0aa17250f6d68ed8004e32ff1",
+        "passed": 69,
+        "sha256": "1a663e40901a1bf9ed1f84f4a079bd68482bd14b8b7489b899799352d7e6b7e9",
         "modules": [
           "shared/name_journal.lsrk",
           "shared/name_ops.lsrk",
@@ -752,6 +752,7 @@
           "shared/disk_owner.lsrk",
           "shared/entry_map.lsrk",
           "shared/failure_text.lsrk",
+          "shared/fault_trace.lsrk",
           "shared/log_owner.lsrk",
           "shared/fill_owner.lsrk",
           "shared/handle_owner.lsrk",
@@ -783,8 +784,8 @@
       },
       "fixtures": {
         "approved": 115,
-        "residual": 97,
-        "counterexamples": 45,
+        "residual": 102,
+        "counterexamples": 48,
         "unsupported_cross_module_probes": [
           "test_fh_directory_owner",
           "refuse_fh_native",
@@ -795,6 +796,9 @@
           "refuse_fh_disk_drop",
           "refuse_fh_failure_flag",
           "refuse_fh_failure_kind",
+          "test_fh_fault_trace",
+          "refuse_fh_fault",
+          "refuse_fh_fault_call",
           "refuse_fh_fill_seed",
           "refuse_fh_fill_progress",
           "refuse_fh_inspect",
@@ -861,6 +865,10 @@
         "failure_text.lsrk": {
           "approved": 5,
           "residual": 11
+        },
+        "fault_trace.lsrk": {
+          "approved": 0,
+          "residual": 0
         },
         "fill_owner.lsrk": {
           "approved": 1,
@@ -989,6 +997,7 @@
         "medium.lsrk",
         "name_events.lsrk",
         "name_journal.lsrk",
+        "name_latch.lsrk",
         "name_ops.lsrk",
         "name_session.lsrk",
         "native_directory.lsrk",
@@ -1028,10 +1037,10 @@
         "if false:"
       ],
       "wasm32": {
-        "passed": 1583,
+        "passed": 1585,
         "node": "v24.20.0",
-        "contracts": 34,
-        "sha256": "4fab03033e30c4a31241c695373d0924af68815a7c3ce416456dcd74526801fe",
+        "contracts": 36,
+        "sha256": "cd2c48fcd680a95df7fa6a87499e9b5b4a1c8a3a13d1e81a2c920a1d017ea233",
         "modules": [
           "types.lsrk",
           "shared/name_journal.lsrk",
@@ -1043,6 +1052,7 @@
           "shared/disk_owner.lsrk",
           "shared/entry_map.lsrk",
           "shared/failure_text.lsrk",
+          "shared/fault_trace.lsrk",
           "shared/log_owner.lsrk",
           "shared/fill_owner.lsrk",
           "shared/handle_owner.lsrk",

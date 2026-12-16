@@ -32,7 +32,7 @@ Seg.image and repair	payload	store/file-host/src/native/log.rs,store/file-host/s
 Volume.uncovered	storage	store/file-host/src/native/volume.rs	1341	published
 Volume.unheaded	map	store/file-host/src/native/volume.rs	1341	published
 Names.latch and optionally	callback	store/file-host/src/native/fill.rs,store/file-host/src/native/handles.rs,store/file-host/src/native/names.rs	1242	published
-Fault.trace	storage	store/file-host/src/disk.rs,store/file-host/src/fault.rs	1231	open
+Fault.trace	storage	store/file-host/src/disk.rs,store/file-host/src/fault.rs	1231	published
 Observer	callback	store/file-host/src/disk.rs,store/file-host/src/fault.rs	1231	open
 Made	storage	store/file-host/src/lib.rs	960	open
 Service and Request cells	storage	store/file-host/src/lib.rs	960	open
