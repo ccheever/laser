@@ -1,4 +1,5 @@
 """Group evidence including vector provenance, storage and seeded failures."""
+from collections import Counter
 import json
 import os
 from pathlib import Path
@@ -71,7 +72,9 @@ def finish(result):
     for name in ("replay","arena","owner"):
         assert digest[name]==sweep.fingerprint(name),"rerun ./check.sh sweep"
     rows=(folder.parent/"mutation-sample.tsv").read_text().splitlines()[1:]
-    assert rows and all(line.split("\t")[5]=="refused" for line in rows)
+    paths=[*members("itemize"),folder.parent/"storage.lsrk",folder.parent/"buffer.lsrk"]
+    assert Counter(line.split("\t")[0] for line in rows)=={path.name:6 for path in paths}
+    assert all(line.split("\t")[5]=="refused" for line in rows)
     differential["kmutate"]=dict(refused=len(rows),hashes=digest,command="./check.sh sweep")
     evidence.write_text(json.dumps(result,indent=2)+"\n")
     print("itemize",differential["vectors"],"per arm",differential["passed_per_arm"],

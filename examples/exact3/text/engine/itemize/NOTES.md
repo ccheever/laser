@@ -24,3 +24,9 @@ the run on detail 2. Carry job.ticket and job.generation into
 te_itemize_faces. The host can discard staged data after cancellation.
 A malformed fallback response reports 2 for a bad range, 3 for a split
 cluster and 4 for uncovered text. Detail 1 on refusal is Unavailable.
+
+The aggregate inventory stopped at text/engine/src/bidi.rs on this
+checkout. Its coverage row has 1014 and the inventory expects 1015 with
+the trailing empty entry. All three itemize rows pass the same checks.
+Joining in GROUPS.tsv order without the inventory gate built 1,547
+symbols on both targets. No change to another group's ledger was made.

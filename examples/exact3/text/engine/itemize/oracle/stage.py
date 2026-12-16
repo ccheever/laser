@@ -34,9 +34,8 @@ def stage(engine):
     with items.open("a") as f:
         f.write("\nimpl Cell { pub(crate) fn itemize_word(self)->u32 { self.ch_and_tag } }\n")
     s=s.replace("self.contexts.get(cell).copied().flatten()", """
-        let row=self.contexts.get(cell).copied().flatten().map_or(u32::MAX,|i|i as u32);
-        let id=engine_k::te_itemize_context(self.contexts.len() as u32,cell as u64,row).unwrap();
-        (id!=u32::MAX).then_some(id as usize)
+        let id=engine_k::te_itemize_context(self.contexts.len().try_into().unwrap(),cell as u64,cell as u32).unwrap();
+        if id==u32::MAX { None } else { self.contexts[id as usize] }
         """)
     i=s.index("fn same_metrics")
     tests=s[s.index("#[cfg(test)]\nmod tests"):]
