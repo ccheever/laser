@@ -1,0 +1,9 @@
+// The missing initializer should be diagnosed before emission.
+@export_abi
+pub fn probe(edit dst: Slice[u8]) -> u32:
+  facets no_gc
+  if dst.len==0: return 0
+  var h: FixedArray[u32,8]=fixed_new()
+  let _=missing_initializer(edit h:)
+  dst[0]=as_u8(h[0])
+  return 1

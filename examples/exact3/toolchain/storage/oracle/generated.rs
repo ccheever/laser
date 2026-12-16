@@ -55,6 +55,19 @@ pub fn run() {
             ]))
         }
         raw.extend_from_slice(rng.choose(&[b"://", b"://", b":/", b"//", b":://", b"://x\n", b""]));
+        let mut table = resolver::Locations::default();
+        let name = &(rng.0.to_le_bytes())[..i % 9];
+        let id = (rng.0, rng.0.rotate_left(19));
+        table.push(path(&raw), i % 2 == 0, id.0, id.1);
+        table.push(path(name), i % 2 != 0, id.1, id.0);
+        assert_eq!(table.path(0).as_os_str().as_bytes(), raw, "raw path {i}");
+        assert_eq!(table.path(1).as_os_str().as_bytes(), name, "name {i}");
+        let ids = if i % 2 == 0 {
+            [1, id.0, id.1, 0, 0, 0]
+        } else {
+            [0, 0, 0, 1, id.1, id.0]
+        };
+        assert_eq!(table.seen, ids, "saved identity {i}");
         let valid = std::str::from_utf8(&raw).unwrap();
         let expected = local::located(valid);
         assert_eq!(
@@ -155,6 +168,7 @@ pub fn run() {
         }
     }
     fs::remove_dir_all(dir).unwrap();
+    println!("{}", json!({"seed":SEED,"entry":"locations","ok":1_000_000,"refused":0}));
     println!(
         "{}",
         json!({"seed":SEED,"entry":"components","ok":paths,"refused":0})

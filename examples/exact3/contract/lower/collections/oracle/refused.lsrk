@@ -1,0 +1,12 @@
+// The first append to ClOccurrence is refused by the test provider.
+pub fn test_cl_col_parent_margin_0() -> bool:
+  facets fuel
+  var names: FixedArray[u32,2]=fixed_new()
+  var spans: FixedArray[u32,4]=fixed_new()
+  return cl_col_margin_source(scope: 0, attr: 0, symbols: names.as_slice(), spans: spans.as_slice())==CL_NONE
+
+pub fn test_cl_col_parent_argument_0() -> bool:
+  facets fuel
+  var layout: FixedArray[u32,3]=fixed_new()
+  var dst: FixedArray[u32,2]=fixed_new()
+  return cl_col_write_visits(write: 0, scope: 0, argc: 0, first: 0, types: layout.as_slice().take(0), layout: layout.as_slice(), edit dst: dst.as_mut_slice())==CL_NONE

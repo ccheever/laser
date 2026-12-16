@@ -1,0 +1,26 @@
+// Remove embedded fix labels before the launcher adds its own remedy.
+@export_abi
+pub fn gn_vk_refusal(cause: Slice[u8],edit dst: Slice[u8]) -> u64:
+	let prefix=b"the Vulkan executor refuses this system ("
+	var need=as_u64(prefix.len)+as_u64(cause.len)+1
+	var i: u32=0
+	while i<cause.len:
+		if cause.len-i>=7 and cause.eq_at(i,b"; fix: "):
+			need=need-5
+			i=i+7
+		else: i=i+1
+	if as_u64(dst.len)<need: return need
+	var at=gn_append_text(s: prefix,at: 0,edit dst:)
+	i=0
+	while i<cause.len:
+		if cause.len-i>=7 and cause.eq_at(i,b"; fix: "):
+			dst[at]=59
+			dst[at+1]=32
+			at=at+2
+			i=i+7
+		else:
+			dst[at]=cause[i]
+			i=i+1
+			at=at+1
+	dst[at]=41
+	return need

@@ -1,3 +1,12 @@
+// The transaction owns admitted rows and the sorted source set. Only
+// the final source indices cross back with a completed document.
+record WebRoutingLaunchRow:
+	resource: u32
+	source: u32
+	mask: u32
+	argc: u32
+	field: u32
+
 // Fields 0..3 are name, URL prelude, expression helpers and request helpers.
 // Each subsequent row carries origin, gate JS, formatter and individual
 // argument fragments. The four words are resource, source, flags and arity.
@@ -17,7 +26,8 @@ pub fn web_routing_document(flags: u32, text: Slice[u8], ends, rows: Slice[u32],
 	var first: u32=0
 	var second: u32=0
 	var k: u32=4
-	var sources: u32=0
+	var sources: Arena[u32]=arena_new(0)
+	var admitted: Arena[WebRoutingLaunchRow]=arena_new(0)
 	var i: u32=0
 	while i<count:
 		let j=i*4
@@ -41,17 +51,18 @@ pub fn web_routing_document(flags: u32, text: Slice[u8], ends, rows: Slice[u32],
 					else if cmp>0: second=k
 		let source=rows[j+1]
 		var pos: u32=0
-		while pos<sources and meta[3+pos]<source: pos+=1
-		let fresh=pos==sources or meta[3+pos]!=source
+		while pos<sources.len and sources.at(pos)<source: pos+=1
+		let fresh=pos==sources.len or sources.at(pos)!=source
 		if fresh:
-			if sources==meta.len-3: return -1
-			var at=sources
+			if sources.len==meta.len-3: return -1
+			var at=sources.len
+			if not sources.push(source): return -1
 			while at>pos:
-				meta[3+at]=meta[2+at]
+				sources[at]=sources.at(at-1)
 				at-=1
-			meta[3+pos]=source
-			sources+=1
+			sources[pos]=source
 		if fresh!=(ends[k+3]!=ends[k+2]): return -3
+		if not admitted.push(WebRoutingLaunchRow(resource: rows[j], source:, mask:, argc:, field: k)): return -1
 		k+=3+argc
 		i+=1
 	if k!=ends.len-1: return -3
@@ -74,16 +85,16 @@ pub fn web_routing_document(flags: u32, text: Slice[u8], ends, rows: Slice[u32],
 	if n<0: return n
 	p+=n
 	p=web_routing_put(edit dst:, p:, s: b"const encode=value=>urlEncode(String(value)),formatters={")
-	k=4
 	i=0
-	while i<count:
+	while i<admitted.len:
+		let item=admitted.at(i)
+		k=item.field
 		if ends[k+2]!=ends[k+3]:
 			if i!=0:
 				p=web_routing_put(edit dst:, p:, s: b",")
-			p=web_routing_num(edit dst:, p:, x: rows[(i*4)+1])
+			p=web_routing_num(edit dst:, p:, x: item.source)
 			p=web_routing_put(edit dst:, p:, s: b":")
 			p=web_routing_field(text:, offsets: ends, k: k+2, p:, edit dst:)
-		k+=3+rows[(i*4)+3]
 		i+=1
 	p=web_routing_put(edit dst:, p:, s: b"},requestArgs=Symbol();")
 	if p<0: return p
@@ -101,32 +112,32 @@ pub fn web_routing_document(flags: u32, text: Slice[u8], ends, rows: Slice[u32],
 		p=web_routing_quote(s: name, start: p, edit dst:)
 		p=web_routing_put(edit dst:, p:, s: b",entry.url,,paramNames.map(n=>entry.params[n])],routeTop=()=>top;")
 	p=web_routing_put(edit dst:, p:, s: b"try{for(const send of [")
-	k=4
 	i=0
-	while i<count:
-		let j=i*4
+	while i<admitted.len:
+		let item=admitted.at(i)
+		k=item.field
 		i+=1
 		let guard=ends[k+2]!=ends[k+1]
 		if guard:
 			p=web_routing_put(edit dst:, p:, s: b"(")
 			p=web_routing_field(text:, offsets: ends, k: k+1, p:, edit dst:)
 			p=web_routing_put(edit dst:, p:, s: b")?")
-		let selected=(rows[j+2]&1)!=0
+		let selected=(item.mask&1)!=0
 		if selected:
 			p=web_routing_put(edit dst:, p:, s: b"start(")
-			p=web_routing_num(edit dst:, p:, x: rows[j])
+			p=web_routing_num(edit dst:, p:, x: item.resource)
 			p=web_routing_put(edit dst:, p:, s: b",")
 		else if dev:
 			p=web_routing_put(edit dst:, p:, s: b"void (work.prepared++,formatters[")
 		else:
 			p=web_routing_put(edit dst:, p:, s: b"void formatters[")
-		p=web_routing_num(edit dst:, p:, x: rows[j+1])
+		p=web_routing_num(edit dst:, p:, x: item.source)
 		if selected:
 			p=web_routing_put(edit dst:, p:, s: b",[")
 		else:
 			p=web_routing_put(edit dst:, p:, s: b"]([")
 		k+=3
-		let argc=rows[j+3]
+		let argc=item.argc
 		var a: u32=0
 		while a<argc:
 			if a!=0:
@@ -151,5 +162,6 @@ pub fn web_routing_document(flags: u32, text: Slice[u8], ends, rows: Slice[u32],
 	if p<0: return p
 	meta[0]=html
 	meta[1]=as_u32(p)-html
-	meta[2]=sources
+	meta[2]=sources.len
+	for idx in 0..<sources.len: meta[3+idx]=sources.at(idx)
 	return p

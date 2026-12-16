@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+publisher.lsrk	6	1	or	and	refused	2	if state[0]!=session or state[1]!=as_u64(generation): return 1
+publisher.lsrk	6	1	!=	==	refused	3	if state[0]!=session or state[1]!=as_u64(generation): return 1
+publisher.lsrk	8	1	revision==0 or state[4]!=revision	false	refused	4	if revision==0 or state[4]!=revision: return 2
+publisher.lsrk	8	1	or	and	refused	3	if revision==0 or state[4]!=revision: return 2
+publisher.lsrk	15	1	!=	==	refused	3	if state.len!=6 or session==0 or generation==0: return false
+publisher.lsrk	30	1	!=	==	refused	3	if generation!=0: state[1]=as_u64(generation)
+publisher.lsrk	35	1	and	or	refused	3	return state[3]!=0 and state[4]==0
+publisher.lsrk	35	1	!=	==	refused	3	return state[3]!=0 and state[4]==0
+publisher.lsrk	58	1	and	or	SURVIVED	3	if state[3]!=0 and state[3]==state[2]: bits=1
+publisher.lsrk	58	1	!=	==	refused	3	if state[3]!=0 and state[3]==state[2]: bits=1
+publisher.lsrk	58	1	==	!=	refused	4	if state[3]!=0 and state[3]==state[2]: bits=1
+publisher.lsrk	60	1	!=	==	refused	3	if state[5]!=0: bits+=4
+publisher.lsrk	66	1	not held or not ce_publish_based(state:)	true	refused	5	if not held or not ce_publish_based(state:): return 1
+publisher.lsrk	74	1	refused	false	refused	3	if refused: return 4
+publisher.lsrk	85	1	==	!=	refused	3	requires state.len==6 and candidate.len==5
+publisher.lsrk	85	1	==	!=	refused	3	requires state.len==6 and candidate.len==5
+publisher.lsrk	100	1	and	or	SURVIVED	4	requires state.len==6 and candidate.len==5
+publisher.lsrk	101	1	or	and	SURVIVED	3	if state[0]!=candidate[0] or state[1]!=candidate[1]: return false
+publisher.lsrk	101	1	state[0]!=candidate[0] or state[1]!=candidate[1]	true	refused	4	if state[0]!=candidate[0] or state[1]!=candidate[1]: return false
+publisher.lsrk	101	1	state[0]!=candidate[0] or state[1]!=candidate[1]	false	SURVIVED	10	if state[0]!=candidate[0] or state[1]!=candidate[1]: return false
+publisher.lsrk	102	1	state[2]==18446744073709551615 or candidate[2]!=state[2]+1	false	refused	3	if state[2]==18446744073709551615 or candidate[2]!=state[2]+1: return false
+publisher.lsrk	103	1	==	!=	refused	3	if candidate[4]==1:
+publisher.lsrk	104	1	candidate[3]!=0	true	refused	3	if candidate[3]!=0: return false
+publisher.lsrk	106	1	candidate[4]!=0 or candidate[3]!=state[3] or not ce_publish_based(state:)	true	refused	3	if candidate[4]!=0 or candidate[3]!=state[3] or not ce_publish_based(state:): return false
+publisher.lsrk	106	1	candidate[4]!=0 or candidate[3]!=state[3] or not ce_publish_based(state:)	false	SURVIVED	3	if candidate[4]!=0 or candidate[3]!=state[3] or not ce_publish_based(state:): return false
+publisher.lsrk	115	1	count==0	true	refused	3	if count==0: return 3
+publisher.lsrk	139	1	or	and	SURVIVED	3	if nodes>counts.len or counts.len>tables.len: return 3
+publisher.lsrk	139	1	nodes>counts.len or counts.len>tables.len	true	refused	4	if nodes>counts.len or counts.len>tables.len: return 3
+publisher.lsrk	141	1	roots>4294967295	false	SURVIVED	4	if roots>4294967295: return 1
+publisher.lsrk	141	1	roots>4294967295	true	refused	3	if roots>4294967295: return 1
+publisher.lsrk	147	1	i<counts.len	true	refused	3	if i<counts.len:
+publisher.lsrk	150	1	children>4294967295 or n>4294967295	false	refused	3	if children>4294967295 or n>4294967295: return 1
+publisher.lsrk	174	1	>	>=	refused	3	if keys.len!=values.len or keys.len>rows.len/3: return 4294967295
+publisher.lsrk	186	1	lo==used or ce_publish_id(key:rows[3*lo],node:)!=id	false	refused	3	if lo==used or ce_publish_id(key:rows[3*lo],node:)!=id:
+publisher.lsrk	202	1	ce_publish_id(key:old,node:)==id	false	refused	3	if ce_publish_id(key:old,node:)==id:
+publisher.lsrk	203	1	or	and	refused	3	if rows[pos+1]==0 or old!=current: rows[pos+2]=as_u64(j)+1
+publisher.lsrk	210	1	<	<=	refused	3	if matches.len<fresh.len or gone.len<old.len: return false
+publisher.lsrk	216	1	<	<=	refused	1	for i in 0..<old.len:
+publisher.lsrk	228	1	==	!=	refused	4	if (edges[i]&as_u64(4294967295))==id:
+publisher.lsrk	240	1	by_node	true	refused	3	if by_node:

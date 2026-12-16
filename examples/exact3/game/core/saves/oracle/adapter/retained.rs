@@ -19,22 +19,26 @@
             let digest=if content && !content_bytes {
                 (schema.registration.content_ops().digest)(&world.resources,slot)
             } else {
-                shapes.section(|w|(res.shape)().encode(w));
+                let ty=(res.shape)();
+                shapes.section(|w|ty.encode(w));
                 if !omit.contains(&res.id) {
-                    values.section(|w|world.resources.encode(slot,w));
+                    values.section(|w|saved_value(world,slot,res.id,&ty,w));
                 }
                 0
             };
             entries.extend([res.id,u64::from(content),digest]);
         }
         let mut shape=Writer::new();
-        (self.calls.args_shape)().encode(&mut shape);
+        let ty=(self.calls.args_shape)();
+        ty.encode(&mut shape);
         let mut args=Writer::new();
         (self.calls.encode_args)(&*self.args,&mut args);
         let mut sealed=Writer::new();
         if !schema.content.is_empty() {
             (self.calls.encode_args)(&*self.content_args,&mut sealed);
         }
+        let mut words=[0;16];
+        let (current,setup)=saved_words(&ty,args.as_bytes(),sealed.as_bytes(),&mut words);
         let mut allocator=Writer::new();
         world.store.encode_allocator(&mut allocator,at);
         let mut input=Writer::new();
@@ -47,8 +51,7 @@
         let mut dst=vec![0;values.as_bytes().len()+shapes.as_bytes().len()+256];
         loop {
             let result=k::gc_saves_write(self.identity.logic,self.identity.content,
-                schema.registration.hz,world.tick,world.seed,shape.as_bytes(),args.as_bytes(),
-                sealed.as_bytes(),allocator.as_bytes(),save_count(schema.saved.len()),&entries,
+                schema.registration.hz,world.tick,world.seed,shape.as_bytes(),current,setup,allocator.as_bytes(),save_count(schema.saved.len()),&entries,
                 shapes.as_bytes(),values.as_bytes(),&omit,COMPRESS,content_bytes,false,input.as_bytes(),
                 &messages,&cues,outbox.digest,&caps,&mut tags,&mut dst).unwrap();
             if result.status==3 {

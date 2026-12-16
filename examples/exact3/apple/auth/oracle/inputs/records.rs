@@ -134,7 +134,7 @@ pub fn keys() {
                 e => e.map_or(20, tag),
             };
             emit(format!(
-                "aa_namespace(app: {}, service: {}, home: true)=={}",
+                "aa_namespace(app: {}, service: {}, home: true, first: true)=={}",
                 lit(a.as_bytes()),
                 lit(svc.as_bytes()),
                 code
@@ -220,6 +220,19 @@ pub fn keys() {
                     break;
                 }
             }
+        }
+    }
+    // First-byte guard, valid neighbours and refusal order.
+    for a in ["\0", "/x", "x", "x/", "x\0", "x.", ".x", "💡"] {
+        for svc in ["z_.a_x0.", "!"] {
+            let code = match KeychainBackend::in_directory(ops.clone(), a, svc, root.path()) {
+                Ok(_) => 20,
+                Err(SecretError::InvalidName(m)) if m == "name the app by its bundle identifier" => 30,
+                Err(SecretError::InvalidName(_)) => 26,
+                Err(e) => panic!("{e:?}"),
+            };
+            emit(format!("aa_namespace(app: {}, service: {}, home: true, first: true)=={code}",
+                         lit(a.as_bytes()), lit(svc.as_bytes())));
         }
     }
 }

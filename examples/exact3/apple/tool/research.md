@@ -462,3 +462,38 @@ the first matching Rust member in each link.map, hashes the archive and
 records stdout and exit status separately for each available reader.
 The Rust LLVM reader is an independent diagnostic. It never substitutes
 for the xcrun command in the original test.
+
+## Store lifecycle and negative controls
+
+The 311-line store no longer runs a Rust store implementation in the
+linked workspace. The original remains the reference in a separate
+module of a disposable Cargo example. The live adapter fragments for
+this row total 448 Rust lines across lifecycle, store, machine, prune
+and io. They include 241 lines for the Rust interface and dispatch of
+the synchronous host calls. Catalogue-wide Rust adapter fragments total
+502 lines. The host retains physical files, byte buffers, path handles,
+the caller's closure and a mutex. The K rows own their logical state.
+A three-word store row replaces Once and the byte limit. A two-word
+publication transfers the builder file. Return values distinguish
+bypass, original failure, integrity conflict and successful publication.
+
+A file name consisting of byte ff did not exercise key validation on
+this filesystem. It failed before reaching the encoder. The original
+conversion and the real adapter's record function now also see those
+OS bytes directly. The probe needs a changed observation or a failing
+process as well as proof the call was reached. The initial probe missed
+the skipped conversion. All 38 controls then failed as required. Aimed
+tests also exposed six changed identifiers that were invisible when
+checking only the final restore action.
+
+## Command configuration
+
+The archive command uses the unchanged TOML render, position and
+diagnostic files already vendored by world, and the same number,
+field and text providers. The renderer receives one 16-word event,
+tag 14, with the byte length in word seven. The separate Wasm import
+lost a no-allocation proof for the position helper. Joining the provider
+declarations in scratch preserves the certification and the original
+declarations. The root resolver now also finds the already-vendored
+renderer when resolving an import in shared/. The two initially failing
+builds remain documented in the lane blocker log and report.

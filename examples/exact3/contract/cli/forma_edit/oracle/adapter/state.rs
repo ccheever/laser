@@ -2,9 +2,10 @@ fn state_edit(text:&str,op:&ContractOp)->Result<String,String>{
     let file=contract_syntax::parse(text).map_err(|e|e.message)?;
     let style=op.style();
     let (header,names,attrs)=state_projection(file.styles.iter().find(|s|s.name==style));
-    let (state,row,value)=match op{
-        ContractOp::SetState{state,row,value,..}=>(state,row,Some(value.as_str())),
-        ContractOp::UnsetState{state,row,..}=>(state,row,None),
+    let wire=op.wire();
+    let (state,row,value)=match &wire{
+        WireOp::SetState{state,row,value,..}=>(state,row,Some(value.as_str())),
+        WireOp::UnsetState{state,row,..}=>(state,row,None),
         _=>unreachable!(),
     };
     let mut dst=vec![0;text.len()+64];

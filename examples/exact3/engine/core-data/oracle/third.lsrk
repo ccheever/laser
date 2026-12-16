@@ -1,0 +1,39 @@
+// Third audit A-D and F. Exercise the scanner before decimal conversion.
+pub fn test_cd_json_audit_edges() -> bool:
+	if not cd_surface_object(text: b"\r{\"s\":\" \"}\r"): return false
+	if cd_surface_object(text: b"\x0c{}"): return false
+	if cd_surface_object(text: b"{\"s\":\"\x1f\"}"): return false
+	if cd_surface_object(text: b"{\"s\":\"\\uDC00\"}"): return false
+	if not cd_surface_object(text: b"{\"s\":\"\\ud7ff\"}"): return false
+	var pos: u32=0
+	if cd_json_unit(s: b"\\uD800\\uDC00", edit p: pos)!=65536 or pos!=12: return false
+	pos=0
+	if cd_json_unit(s: b"\\udbff\\udfff", edit p: pos)!=1114111 or pos!=12: return false
+	var bits: u64=0
+	if cd_json_number(s: b"1.", start: 0, edit bits:)!=CD_NONE: return false
+	if cd_surface_object(text: b"{\"n\":1.}"): return false
+	return cd_json_number(s: b"1.0", start: 0, edit bits:)==3 and bits==4607182418800017408
+
+pub fn test_cd_tie_audit() -> bool:
+	let early=CdDue(at: 6, tag: 1, id: 4)
+	let first=CdDue(at: 7, tag: 2, id: 4)
+	let last=CdDue(at: 7, tag: 3, id: 1)
+	let by_time=cd_earlier(a: early, b: first)
+	let by_tag=cd_earlier(a: last, b: first)
+	return by_time.at==6 and by_tag.tag==2 and by_tag.id==4
+
+pub fn test_cd_reload_audit() -> bool:
+	var table: FixedArray[u32, 4]=fixed_new()
+	var dst: FixedArray[u32, 3]=fixed_new()
+	table[0]=32
+	table[1]=7
+	table[2]=9
+	if cd_extract_settled_resources(terminal: true, rows: table.as_slice(), edit dst: dst.as_mut_slice())!=CD_NONE: return false
+	if cd_extract_settled_resources(terminal: true, rows: table.as_slice().take(3), edit dst: dst.as_mut_slice())!=1: return false
+	if dst[0]!=0 or dst[1]!=7 or dst[2]!=9: return false
+	var live: FixedArray[u64, 2]=fixed_new()
+	var short: FixedArray[u64, 1]=fixed_new()
+	live[0]=11
+	if cd_drain_live_tickets(terminal: true, live: live.as_slice(), edit dst: short.as_mut_slice())!=CD_NONE: return false
+	if short[0]!=0: return false
+	return cd_drain_live_tickets(terminal: true, live: live.as_slice().take(1), edit dst: short.as_mut_slice())==1 and short[0]==11

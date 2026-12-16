@@ -1,22 +1,40 @@
 # Independent audit response
 
-## C1 — compact SEC1 keys
+## X-1 — returning Rust's answer after calling K
+
+The old call counter accepted a discarded return. Each of the 16 operation probes now runs once normally and once with a single changed result in a test copy of the generated bindings. The watch is local to the thread and starts after setup. It changes a value, output or state only after ABI success. The public result or effect must change. Each probe also runs against plain Rust and must report a missing K call.
+
+For the discard control, oracle/run.py inserts a real call to sc_verify in the original Rust hmac_verify body and discards its answer. The check requires calls::verify to report `ignored K result sc_verify`. A missed call, compile failure or unrelated panic fails the control. The evidence records the seeded source digest and the probe results. The ordinary crate and registry tests run without the watch. These probes establish dependence for the tested operations and inputs.
+
+## E-1 — native link on the audit host
+
+The auditor's linker rejected an SDK target in a macOS 27 text stub. Both native arms linked and passed here on macOS arm64 with Homebrew LLD 22.1.8. The driver still requires both native arms. We could not verify the auditor's toolchain here.
+
+## Ownership and replay on compiler 3214567e (Update 7)
+
+The auditor found no mismatches on 138 additional inputs. The arithmetic and vectors are unchanged. The full comparison still includes error text and refusals, the SEC1 transcript and the separate fixed fault list. K owns the cryptographic arithmetic. Unix entropy and borrowed memory are host inputs. The implementation remains variable-time with no guaranteed erasure.
+
+All vendored base files match snapshot 007. The per-file sweep records in mutation-sweep.tsv account for 397 seeded edits, 387 refused immediately, 6 refused by additional tests and 4 equivalent edits. See mutation-survivors.tsv for the reasons. Unchanged files retain their previous compiler pins.
+
+## Earlier findings and results at the time
+
+### C1 — compact SEC1 keys
 
 The exact tag 05 point, message and signature from the report failed on the previous K implementation. The new test also checks a tampered message. The decoder now selects the smaller of y and p−y for compact keys, after converting from Montgomery form. Tags 02 and 03 select parity. Tag 04 supplies both coordinates. All forms retain field and curve checks.
 
 The full check runs `oracle/sec1.rs` against Rust and then the native adapter. Four signing keys × 256 tags × lengths 0 through 67 × two messages give 139,264 comparisons. The transcript lists every accepted tuple and the count per signing key. Any accepted tampered message fails the run. The committed K suite includes a compact success, malformed coordinates, invalid tags, both compressed parities and short and long signatures. The length guard rejects lengths other than 33 and 65 before decoding.
 
-## C2 — padding, counter and decimal mutations
+### C2 — padding, counter and decimal mutations
 
 The Rust oracle covers SHA-384 and SHA-512 HMAC messages of 112, 113 and 240 bytes, AES-GCM across the counter carry, and formatting a 20-digit public error field. The fixed mutation list changes the padding expression for each digest, shortens the counter and decimal loops and reverses compact point selection. Each must produce a failed K test.
 
-## C3 — large outputs
+### C3 — large outputs
 
 A single portable K slice cannot hold 2^32 bytes. The adapter now lends successive aligned windows for large GCM and PBKDF2 results. K carries the GHASH accumulator, authenticated byte count, CTR position and PBKDF2 block index. The host keeps the whole output private until success. An invalid final tag discards all earlier plaintext.
 
 The split-loan Rust comparison covers seal and open. The native supplemental test tampers with an earlier chunk and compares a multi-window derivation with one continuous derivation. Private counter tests use independent AES block answers from OpenSSL and Rust HMAC answers at offsets immediately before and at 2^32 and at the last legal block. Refusals cover misalignment, empty intermediate chunks and exhausted counters. No multi-gigabyte allocation was attempted. Other individual input slices, including AAD and passwords, must fit u32. This experimental code remains variable-time and unsuitable for production secrets.
 
-## C-R2-1a, C-R2-1b and C-R2-2
+### C-R2-1a, C-R2-1b and C-R2-2
 
 The HMAC vectors alone exercised the segmented SHA-512 implementation. The new Ed25519 signing vector includes an 80-byte message following the 32-byte prefix. This takes the vendored hash to the 112-byte padding boundary. The check changes its padding offset from 144 to 143 in the declarations reachable from that signing test.
 
