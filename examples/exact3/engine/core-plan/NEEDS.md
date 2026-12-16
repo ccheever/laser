@@ -32,3 +32,11 @@ It also includes exact-plan's `shared/records.lsrk` and
 `shared/rows.lsrk` for decoded or lent schema tables. These are in
 `vendor/`. Live turn, graph and full plan lifetimes in the rows
 above still cross the host boundary.
+
+The PlanRef allocation table is published by this crate. The
+exact-plan provider still needs to lend, clone and release an
+opaque Plan payload. The exact-core-engine holders in app.rs,
+lib.rs, publication.rs and style_snapshot must use the same
+table for Arc clones, edits and drops. Their current direct Arc
+operations bypass this crate. This affects links.rs, state.rs,
+state/actions.rs, state/hooks.rs and state/mount.rs (4,346 lines).

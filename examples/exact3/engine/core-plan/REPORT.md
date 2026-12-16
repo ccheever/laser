@@ -1405,3 +1405,12 @@ The joined live version passed 45/45 checks, including all four
 owners and the native link, before the extra timer tests. The
 focused phases passed four with one ignored. Retained order passed
 1/1. The clock integration and mutation checks are still running.
+
+### PlanRef and IntoPlan
+
+Published CpPlanAllocation and the shared lifetime operations
+for five paths spanning 4,346 lines. Five direct tests passed
+on native and wasm32. Six wasm calls checked nonzero payloads
+and the last-drop output buffer. The 229-fault sweep started.
+The external Arc and Rc holders still bypass the table and
+exact-plan owns payload copies. No new complete row.

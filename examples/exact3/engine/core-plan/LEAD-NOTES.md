@@ -919,3 +919,30 @@ session/oracle/adapter/live_overlay.py. A stage borrows the
 sealed image and seals its own result after compacting. The
 clock provider's layout, observations and text effects are
 unchanged. The stage still borrows Turn and Names from core.
+
+## PlanRef and IntoPlan
+
+### links
+
+Import CpPlanAllocation from `shared/plan_ref_types.lsrk` and
+the table operations from `shared/plan_ref.lsrk`. Keep your
+cp_links_into_plan selector and pass its result to cp_plan_take.
+On no_std a shared Rc is source 1. On std an Rc passed across
+the Arc boundary is source 2. A borrowed bare plan needs a new
+provider copy. Replace clone and drop at links.rs:8–52 with
+cp_plan_retain and cp_plan_release. Use the same allocation id
+for pointer equality and cp_plan_payload for provider access.
+Mirror links/repro/plan_ref.rs, including the holder outside the
+session and the weak observer after copy-on-write. The 548-line
+row stays partial until every holder participates.
+
+### session
+
+Use the same table in state.rs, state/actions.rs, state/hooks.rs
+and state/mount.rs. Move a consumed handle. Retain the holder
+before publishing a second owner and release it on refusal or
+teardown. Use cp_plan_edit_request and cp_plan_edit_answer under
+one loan for make_mut before changing the plan. A local count
+misses direct Arc clones in exact-core-engine, including app,
+publication and style_snapshot. Those callers must participate
+in the serialized table. The five paths span 4,346 lines.

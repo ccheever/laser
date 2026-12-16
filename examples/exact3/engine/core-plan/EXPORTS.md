@@ -238,3 +238,32 @@ word arena and two byte arenas. Keep one image per version.
 - Stage a separate image for each turn. The session publishes its
   handle only when the outer turn accepts. A rejected turn drops
   that candidate and continues lending the previous image.
+
+## PlanRef lifetime
+
+Use CpPlanAllocation from `shared/plan_ref_types.lsrk` and the
+functions in `shared/plan_ref.lsrk`. All holders must use one
+serialized arena. Allocation ids are one-based. A holder can use
+an id only while it has a counted reference. The exact-plan
+provider owns the payloads and issues distinct nonzero ids.
+
+- `cp_plan_allocate` registers a new payload with one strong
+  reference. `cp_plan_payload` resolves a live allocation or
+  returns zero. Dereference only through a strong reference.
+- `cp_plan_take` accepts the result of cp_links_into_plan.
+  For 0 transfer the owned payload, for 1 move a holder, for
+  2 share the supplied holder and for 3 pass a new provider
+  copy. Supply either a payload or a holder. Zero on refusal
+  leaves the input with its previous owner.
+- `cp_plan_retain` takes the source and destination weakness
+  flags. It cannot restore strong ownership after last drop.
+  `cp_plan_release` writes the payload to destroy once on last
+  strong release. Other accepted drops write zero. A weak-only
+  allocation keeps its id until the final weak release.
+- Hold the same exclusive table loan from `cp_plan_edit_request`
+  through `cp_plan_edit_answer`. Request 1 grants a unique edit.
+  For 2 provide a distinct clone from exact-plan. For 3 move
+  the payload away from weak observers without a copy. Pass
+  zero for the clone on 1 and 3. Replace the caller's holder
+  only when the answer returns a nonzero id. On refusal release
+  any temporary clone at the provider. The old holder remains.
