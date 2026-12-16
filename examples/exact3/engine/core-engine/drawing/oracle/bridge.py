@@ -112,8 +112,16 @@ def replay(work,abi,args,run):
     entries=re.findall(r"pub fn r#(\w+)\(",(abi/"ledger.rs").read_text())
     entries+=re.findall(r"(?:k|draw_deps)::(\w+)\(",(adapter/"resources.rs").read_text())
     assert set(entries)==set(requests)|set(responses),entries
+    from adapter.probe import shadow
     changed=[]
+    shadows=[]
+    # One scratch build per entry. A comparison that is still equal
+    # under alteration must be rejected even though K did run.
+    source=(work/"stream.rs").read_text().replace("0..2500","0..3")
     for entry in entries:
+        path=work/"shadow.rs"
+        path.write_text(shadow(source,entry))
+        run([*args,path,"-o",work/"shadow"])
         p=subprocess.run([exe],capture_output=True,env=dict(os.environ,CE_DRAW_SKIP=entry),timeout=30,text=True)
         assert p.returncode!=0 and "panicked" in p.stderr,entry
         rejected.append(entry)
@@ -125,17 +133,9 @@ def replay(work,abi,args,run):
             p=subprocess.run([exe],capture_output=True,env=env,timeout=120,text=True)
             assert p.returncode!=0 and "panicked" in p.stderr,variant
             changed.append(variant)
-    # Reproduce F1 only in scratch. Consume every K call but substitute
-    # the exact Rust answer. The stamp/block probes must flag this mutant.
-    src=(work/"stream.rs").read_text()
-    assert src.count("port.status(drawer)")==1
-    src=src.replace("port.status(drawer)",
-        "{ let _=port.status(drawer); (stamp, block.map_or(0, |s| port.id(s))) }")
-    path=work/"shadow.rs"
-    path.write_text(src.replace("0..2500","0..3"))
-    run([*args,"-O",path,"-o",work/"shadow"])
-    for variant in ["stamp","block"]:
-        shadow=subprocess.run([work/"shadow"],capture_output=True,timeout=30,
-                              env=dict(os.environ,CE_DRAW_ALTER=variant))
-        assert shadow.returncode==0,shadow.stderr
-    return dict(canvas_lists=lists,malformed=malformed,shadow_detected=["stamp","block"],paged_steps=edges,paged_blocks=edge_blocks,paged_wakes=edge_wakes,growth_cases=len(growth.splitlines())-1,resource_entries=entries,alterations_refused=changed,resource_plans=names,matched_blocks=blocked,resource_steps=checked,settles=settles,wakes=wakes,generated=len(outputs[0].splitlines()),rejected=rejected,command="rustc bridge.rs + native archives, run bridge",rows=len(expected))
+            # If this mutant panics, the alteration did not isolate its
+            # result. The ordinary comparison must wrongly accept it.
+            mutant=subprocess.run([work/"shadow"],capture_output=True,timeout=30,env=env)
+            assert mutant.returncode==0,(variant,mutant.stderr)
+            shadows.append(variant)
+    return dict(canvas_lists=lists,malformed=malformed,shadow_detected=shadows,paged_steps=edges,paged_blocks=edge_blocks,paged_wakes=edge_wakes,growth_cases=len(growth.splitlines())-1,resource_entries=entries,alterations_refused=changed,resource_plans=names,matched_blocks=blocked,resource_steps=checked,settles=settles,wakes=wakes,generated=len(outputs[0].splitlines()),rejected=rejected,command="rustc bridge.rs + native archives, run bridge",rows=len(expected))

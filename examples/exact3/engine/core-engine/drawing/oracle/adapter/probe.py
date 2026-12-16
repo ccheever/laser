@@ -52,3 +52,40 @@ def alterations(src):
             lines.insert(-1,"        "+responses[name])
         src=src[:m.end()]+"\n".join(lines)+src[end:]
     return src
+
+
+def shadow(source, entry):
+    """Replace one result with a Rust answer after the live K call."""
+    def edit(old,new):
+        nonlocal source
+        assert source.count(old)==1,old
+        source=source.replace(old,new)
+
+    if entry in ("register","lookup"):
+        # A stock map uses strings. Compute its equivalent one-based
+        # handles independently in this scratch-only copy of NamePages.
+        edit("pages: Vec<RefCell<Session>>,","pages: Vec<RefCell<Session>>, rust:Vec<Vec<u8>>,")
+        edit("let mut pages = Vec::new();","let mut pages = Vec::new(); let mut rust=Vec::new();")
+        edit("for word in words {","for word in words { rust.push(word.to_vec());")
+        edit("flush(&bytes, &ends);\n        Self {","flush(&bytes, &ends); rust.sort(); rust.dedup();\n        Self { rust,")
+        edit("u32::try_from(prior).unwrap()","self.rust.binary_search_by(|s|s.as_slice().cmp(word)).map_or(0,|i|i as u32+1)")
+        return source
+
+    # For void methods the answer is the updated ledger. Keep an
+    # independent pinned ledger for the observable state in this mutant.
+    edit("names: NamePages,","names: NamePages, rust:super::original::Resources,")
+    edit("names: NamePages::with_width(plan, width),","names: NamePages::with_width(plan, width), rust:super::original::Resources::new(plan,drawers),")
+    edit("let rank = self.id(target);","self.rust.issued(ticket,target); let rank = self.id(target);")
+    edit("self.names.pages[0].get_mut().settle(0, ticket).unwrap();",
+         "self.names.pages[0].get_mut().settle(0, ticket).unwrap(); self.rust.settled(ticket);")
+    if entry!="drain":
+        edit("let rank = self.id(drawer);",
+             "let rank = self.id(drawer); self.rust.seed_bypass=flags.1; self.rust.seed_resource_reads=flags.0;")
+        # The existing method borrows self immutably. Only the scratch
+        # stream needs this mutable loan to pass the stock test flags.
+        edit("fn status(&self,","fn status(&mut self,")
+        edit("self.reads.set(result[2]);", "let (stamp,block)=self.rust.status(drawer); self.reads.set(self.rust.reads.get() as u64);")
+        edit("(result[0], result[1] as u32)", "(stamp,block.map_or(0,|s|self.id(s)))")
+    if entry!="inspect":
+        edit("\n        dst\n","\n        std::mem::take(&mut self.rust.ready).iter().map(|s|self.id(s)).collect()\n")
+    return source
