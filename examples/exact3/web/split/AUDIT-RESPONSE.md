@@ -71,6 +71,13 @@ equality to inequality at line 13. The opening quote now forces the
 escape pass on every JSON string. This preserves all bytes and capacity
 results. It differs from a4, which suppresses a required pass.
 
+All 40 document changes failed the 88-case file replay, with zero
+timeouts. No mutant needed the second stage. Three new arms tests
+changed the full baseline while this sample ran. I compared the staged
+file replay byte for byte and checked the script, provider and input
+hashes. The retained record includes the earlier full baseline hash
+and the digest of the exact staged document replay.
+
 The [sampler](oracle/audit.sh) uses two jobs and up to 40 faults per
 changed file. It tries just the file's fixed replay first. Only a passing
 copy runs the full replay. [Content keys](oracle/fingerprint.py) cover

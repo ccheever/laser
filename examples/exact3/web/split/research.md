@@ -77,8 +77,8 @@ tests, the loader and file map supplied 239 vectors. These cover 85
 selectors, 38 admission decisions, 35 initializer classifications, 15
 common libraries, 13 arm moves, 12 chains, 14 boots, five style
 rewrites, four publications, four runtimes, four tab expressions, three
-sets of route rows, three census values and four file maps. Another 30 cases exercise
-limits, invalid tables, ordering and misuse. All 264 passed optimized
+sets of route rows, three census values and four file maps. Another 37 cases exercise
+limits, invalid tables, ordering and misuse. All 276 passed optimized
 native, ASan/UBSan, Pilot and wasm32. Eight direct wasm ABI checks
 passed. A fresh Git export with an empty cache and no configured Rust
 tree passed the K-only run.

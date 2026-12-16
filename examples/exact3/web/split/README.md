@@ -73,7 +73,11 @@ directory, checks both test files byte for byte and changes only the copy.
   against the committed cases. A mutation first runs `./check.sh fast`
   with SPLIT_SOURCE naming the implementation file. This selects only
   relevant replay cases. A passing mutant must then survive the whole
-  replay in the same isolated source copy.
+  replay in the same isolated source copy. The check reuses measured
+  samples only after matching the input hashes. It lists results
+  from earlier work on unchanged files separately as historical.
+  The nine explicit witnesses also use content hashes. Their source
+  and failing test names are in the evidence.
 * `./check.sh verify` adds eight million generated cases, every Unicode
   scalar as an identifier neighbor, wasm test exports and bypass witnesses.
   `./check.sh harvest` refreshes the committed Rust vectors.
@@ -99,9 +103,9 @@ directory, checks both test files byte for byte and changes only the copy.
   The five-site comparison uses a separate test function in the scratch
   library to compare paths and bytes directly.
 
-The nine production K files contain 1,336 lines. The harness under oracle
-has 2,730 source lines plus 14 in check.sh. The adapter under oracle/adapter
-adds 438 lines. The separate repro directory has 81 lines. These counts
+The nine production K files contain 1,346 lines. The harness under oracle
+has 3,183 source lines plus 14 in check.sh. The adapter under oracle/adapter
+adds 449 lines. The separate repro directory has 81 lines. These counts
 exclude manifests, lockfiles, vectors, generated bindings and the unchanged
 base snapshot. None of the harness, adapter or reproducer lines counts as
 ported.
