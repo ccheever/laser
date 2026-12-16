@@ -15,6 +15,8 @@ def install(crate,work):
     println!("cargo:rustc-link-search=native={}",std::env::var("ANDROID_LIB").unwrap());
     println!("cargo:rustc-link-lib=static=android_session");
     println!("cargo:rustc-link-lib=static=app");
+    println!("cargo:rustc-link-lib=static=packet");
+    println!("cargo:rerun-if-changed={}/libpacket.a",std::env::var("ANDROID_LIB").unwrap());
     println!("cargo:rustc-link-lib=static=registry");
     println!("cargo:rustc-link-lib=static=queue");
     println!("cargo:rerun-if-changed={}/libqueue.a",std::env::var("ANDROID_LIB").unwrap());

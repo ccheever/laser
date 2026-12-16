@@ -224,7 +224,24 @@ def bridges(read,save,chunk,code):
             }
         }
 """)
-    save('delivery.rs',s)
+    for variant,ty in [('OpenAsset','String'),('OpenAssets','Vec<String>'),('ReportUnhealthy','String'),
+                       ('StageMetadata','Vec<u8>'),('ApplyUpdate','Vec<u8>')]:
+        s=s.replace(variant+'('+ty+',',variant+'(Packet,')
+    for var in ['config_json','bootstrap_json','embedded_assets_json','metadata_json','bundle_json']:
+        s=s.replace(var+'.to_vec()','Packet::single('+var+')')
+    for var in ['name','reason']:
+        s=s.replace(var+'.to_string()','Packet::single('+var+'.as_bytes())')
+    s=s.replace('names.iter().map(|&n| n.to_string()).collect()', 'Packet::pack(names.iter().map(|s|s.as_bytes()))')
+    s=s.replace('Command::OpenAssets(names, reply) =>','Command::OpenAssets(mut names, reply) =>')
+    s=s.replace('let step=crate::ffi::and_assets(names.len().try_into().unwrap(),values.len().try_into().unwrap(),failure.is_some()).unwrap();',
+                """let field=if failure.is_none(){names.next()}else{None};
+                let step=crate::ffi::and_assets(field.is_some() as u32,0,failure.is_some()).unwrap();""")
+    s=s.replace('&names[step as usize]','std::str::from_utf8(&field.unwrap()).unwrap()')
+    for var in ['config_bytes','bs','ea','bytes']:
+        s=s.replace('&'+var+',','&'+var+'.bytes(),')
+    s=s.replace('session.open_asset(&name)','session.open_asset(&name.text())')
+    s=s.replace('session.report_unhealthy(&reason,','session.report_unhealthy(&reason.text(),')
+    save('delivery.rs',s+'\n'+code('packet.rs'))
     for name in ['lib.rs','session.rs','handles.rs','boot.rs','delivery.rs','ibex_carrier.rs']:
         s=read(name)
         s=s.replace('format!("load the app\'s baked plan: {error}")','format!("{}{error}",crate::message(25))')

@@ -1,2 +1,3 @@
 file	line	was	became	equivalence
 delivery.lsrk	55	false	true	In the first release writer the three status-only presence flags are never read with status false. Replaced those redundant constants with the single shared status flag and resampled.
+native/packet.lsrk	20	data.len>start	false	Missed by ordinary allocations. Added a bounded field table and measured retained bytes after refusal.

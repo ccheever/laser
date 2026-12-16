@@ -97,7 +97,9 @@ def check():
     a=proof['lean_approved_sites']
     proofs['owner']=dict(approved=a,residual=proof['lean_total_sites']-a,
                          tests=['native lifecycle','quota refusal and retry'])
-    for name in ['registry','queue']:
+    from quota import quota
+    quota(run,work)
+    for name in ['registry','queue','packet']:
         stats=persistent.build(run,work,name,1000000 if mode=='all' else 2048)
         proof=json.loads(run(laser,'verify','native/'+name+'.lsrk','--lean','--json'))
         assert proof['ok'] and proof['lean_certify_ok']

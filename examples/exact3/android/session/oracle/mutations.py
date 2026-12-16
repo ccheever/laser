@@ -62,7 +62,8 @@ def fingerprint(source,compiler,vendor):
     stem=source.stem
     if source.parent==Path('native'):
         files=['oracle/owner.py','oracle/owner.rs','oracle/limited.rs'] if stem=='app' else [
-            'native/event.lsrk' if stem=='queue' else 'native/fields.lsrk','oracle/persistent.py','oracle/'+stem+'.rs']
+            {'queue':'native/event.lsrk','packet':'native/span.lsrk','registry':'native/fields.lsrk'}[stem],'oracle/persistent.py','oracle/'+stem+'.rs']
+        if stem=='packet':files.extend(['oracle/quota.py','oracle/quota.rs'])
         for path in files:add(path,Path(path).read_bytes())
     else:
         add('compiled replay',program(stem).encode())
@@ -75,7 +76,7 @@ def inputs(compiler):
     h=hashlib.sha256()
     for p in sorted(Path('vendor').rglob('*')):
         if p.is_file():h.update(str(p).encode()+b'\0'+hashlib.sha256(p.read_bytes()).digest())
-    files=sorted(Path('.').glob('*.lsrk'))+sorted(p for p in Path('native').glob('*.lsrk') if p.stem not in ('fields','event'))
+    files=sorted(Path('.').glob('*.lsrk'))+sorted(p for p in Path('native').glob('*.lsrk') if p.stem not in ('fields','event','span'))
     return {str(p):fingerprint(p,compiler,h.digest()) for p in files}
 
 def sweep(run,compiler):
@@ -93,6 +94,7 @@ def sweep(run,compiler):
         runner='python3 -B oracle/mutations.py replay '+stem
         if source.parent==Path('native'):
             runner='python3 -B oracle/owner.py' if stem=='app' else 'python3 -B oracle/persistent.py '+stem
+        if stem=='packet':runner='python3 -B oracle/quota.py'
         report=work/(stem+'.tsv')
         run('kmutate',source,'--root','.','--run',runner,'--seed','1','--max','6','--out',report)
         with report.open() as f:rows=list(csv.DictReader(f,delimiter='\t'))
