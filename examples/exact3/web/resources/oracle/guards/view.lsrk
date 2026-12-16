@@ -9,3 +9,33 @@ pub fn test_web_resources_heap() -> bool:
 	for i in 0..<129:
 		if indices.at(i)!=126-(i/3)*3+i%3: return false
 	return true
+
+pub fn test_web_resources_live_guards() -> bool:
+	facets no_gc, fuel
+	if web_resource_independent_turns(producers: 0, controlled: 1, resources: 0, handlers: 0, timers: 0, admits_text: 1, maxima: 0, writable_max: 0): return false
+	if web_resource_independent_turns(producers: 0, controlled: 0, resources: 1, handlers: 1, timers: 1, admits_text: 0, maxima: 0, writable_max: 0): return false
+	for i in 0..<128:
+		let a=as_u8(i&1)
+		let b=as_u8((i>>1)&1)
+		let c=as_u8((i>>2)&1)
+		let d=as_u8((i>>3)&1)
+		let e=as_u8((i>>4)&1)
+		let f=as_u8((i>>5)&1)
+		let g=as_u8(i>>6)
+		if web_resource_ordinary_live(turns: a, resources: b, routes: c, reach: d, extended: e)!=((i&31)!=0): return false
+		if web_resource_live(snapshot: 0, turns: a, resources: b, routes: c, reach: d, extended: e, window: f, form: g)!=((i&47)!=0 or (i&80)==16): return false
+		if web_resource_transactional(turns: a, releases: b, local_style: c, window: d, extended: e, controlled: 0, outside: 0, platforms: 0, auth: 0, keyed: 0, graphql: 0, owned_delayed: 0, reachend: 0, navigate: 0)!=((i&31)!=0): return false
+		if web_resource_transactional(turns: 0, releases: 0, local_style: 0, window: 0, extended: 0, controlled: 0, outside: 0, platforms: a, auth: b, keyed: c, graphql: d, owned_delayed: e, reachend: f, navigate: g)!=(i!=0): return false
+	let all: u32=4294967295
+	if web_resource_turn_query(known: all, answers: 10240)!=1: return false
+	if web_resource_turn_query(known: all, answers: 43008)!=0: return false
+	if web_resource_turn_query(known: 4194303, answers: 0)!=24: return false
+	if web_resource_probe(which: 0, known: all, facts: 1)!=1: return false
+	if web_resource_probe(which: 0, known: all, facts: 8192)!=1: return false
+	var dst: FixedArray[u8,32]=fixed_new()
+	var ends: FixedArray[u32,1]=fixed_new()
+	var order: FixedArray[u32,1]=fixed_new()
+	ends[0]=12
+	if web_resource_children(order: order.as_slice(), ends: ends.as_slice(), rows: b"windowEach()", initializers: b"", lazy: 0, edit dst: dst.as_mut_slice())!=14: return false
+	if web_resource_children(order: order.as_slice(), ends: ends.as_slice(), rows: b"windowEach()", initializers: b"x", lazy: 1, edit dst: dst.as_mut_slice())!=18: return false
+	return dst.as_slice().eq_at(0,b"(x,[windowEach()])")

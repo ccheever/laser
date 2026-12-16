@@ -179,6 +179,9 @@ def main():
     stage['bytecode']=walk.compare(work,run)
     run('python3','-B','oracle/adapter/install.py',mode)
     report['overlay']=json.loads((work/'overlay.json').read_text())
+    if mode not in ('harvest','plans'):
+        import record
+        report['audit']=record.validate()
 
 def check_faults(cases):
     faults=[('id: 52)==none','id: 53)==none','outlet()'),('selected[r]!=i','selected[r]==i','shell()'),('op>=53','op>53','pane()'),('ends[i]=used','ends[i]=0','inputs()'),('wanted: u32=34','wanted: u32=6','walk()'),('level==0: level=2','level==0: level=3','plan_tag_73'),('session==1 and uses==1','session==1 or uses==1','plan_keys_3'),

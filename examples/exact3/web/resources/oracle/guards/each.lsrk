@@ -17,3 +17,8 @@ pub fn test_web_resources_windows() -> bool:
 	if web_resource_each_part(source: b"", flat: 1, scoped: 1, phase: 3, last: 1, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())!=-7: return false
 	if web_resource_each_part(source: b"", flat: 1, scoped: 1, phase: 2, last: 1, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())!=-6: return false
 	return web_resource_each_part(source: b"", flat: 1, scoped: 1, phase: 0, last: 1, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())==-4
+pub fn test_web_resources_window_full() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,1]=fixed_new()
+	var state: FixedArray[u32,2]=fixed_new()
+	return web_resource_each_part(source: b"prefix", flat: 1, scoped: 1, phase: 1, last: 1, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())==-1

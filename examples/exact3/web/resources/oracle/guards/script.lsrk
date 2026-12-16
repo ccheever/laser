@@ -8,3 +8,13 @@ pub fn test_web_resources_quote_windows() -> bool:
 	if web_resource_quote_part(s: b"-", first: 0, last: 0, edit state: state.as_mut_slice(), edit scratch: scratch.as_mut_slice(), edit dst: dst.as_mut_slice())!=1: return false
 	if web_resource_quote_part(s: b">", first: 0, last: 1, edit state: state.as_mut_slice(), edit scratch: scratch.as_mut_slice(), edit dst: dst.as_mut_slice())!=7: return false
 	return dst.as_slice().eq_at(0,b"\\u003e\"")
+pub fn test_web_resources_empty_name() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,128]=fixed_new()
+	var scratch: FixedArray[u8,16]=fixed_new()
+	var ends: FixedArray[u32,2]=fixed_new()
+	ends[1]=1
+	if web_resource_fetch(source: b"", names: b"x", ends: ends.as_slice())!=0: return false
+	if web_resource_fetch(source: b"x", names: b"x", ends: ends.as_slice())!=1: return false
+	if web_resource_request(carried: 2, first: b"GET", second: b"", edit scratch: scratch.as_mut_slice(), edit dst: dst.as_mut_slice())!=-3: return false
+	return web_resource_request(carried: 0, first: b"GET", second: b"", edit scratch: scratch.as_mut_slice().take_mut(3), edit dst: dst.as_mut_slice())==-1
