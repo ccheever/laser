@@ -16,7 +16,7 @@ for external owners and [LEAD-NOTES.md](LEAD-NOTES.md) for group handoffs.
 |---|---|---|
 | [reports](coverage.csv) | Feedback, calibration, timestamp SDK request order, counters, memory accounting | Host clocks, SDK callbacks and device table iterators |
 | [archive](archive/coverage.csv) | Key, envelope, cache admission, serializer outcomes, reuse and locked publication | Rust descriptor collection, staging and SDK serialization |
-| [validation](validation/coverage.csv) | Texture, clip, compute, draw, binding and entry checks | Rust borrowed validation view, reflection and invalidation |
+| [validation](validation/coverage.csv) | First and exact shader variant selection, texture, clip, compute, draw, binding and entry checks | Rust catalogue, borrowed validation view, reflection and invalidation |
 | [native](native/coverage.csv) | [SDK targets, timestamps, encoder, diagnostics, buffer and texture copies, layer claims, one-shot presentation and pipeline delivery, main-thread routing and session decisions](native/README.md) | Apple objects, blocks, selectors and SDK build |
 | [pacing](pacing/coverage.csv) | Link choice, pending display cells, generations, rate and idle policy, claim release, join order and presentation history | Rust locks, run loop, native delegate, job channel and device lookup |
 | [surfaces](surfaces/coverage.csv) | Surface directory, session priority, claims, visibility, retry and presentation checks | Host window, layer and drawable lifetime |
@@ -70,6 +70,16 @@ its underlying native token until release.
 | FrameExecutor::Binding, MetalFrameBinding, Debug, Drop | GmPacingCell, gm_pacing_exchange | Binding and surface share the held update. Drop takes the unused drawable through K. Rust holds the Arc and clears the atomic guard. |
 | FrameExecutor::wait, updates, poll_by, expires, visible, rate, register | gm_executor_ prefix | Executor selects deadlines, retains forecast through wakes and consumes one update per binding. |
 | end_generation, close_retained_generation, recover | gm_executor_ prefix | Executor closes old generation and waits for retired links before replacement. |
+
+## Shader variant lookup
+
+[Validation](validation/README.md) routes registration reflection and
+device preflight through the same K selector. It reads ordered windows
+of up to 64 shader and layout keys and returns an ordinal or a miss.
+Rust keeps the registered variants and their native libraries alive.
+The lookup scan cost about 50 times as much as the Rust tree lookup
+on the [129-row workload](validation/oracle/variant-baseline.csv).
+This result covers lookup and marshalling only.
 
 ## Archive callbacks
 
@@ -253,7 +263,7 @@ None of this scaffolding counts toward coverage.
 |---|---:|---:|---:|---:|---:|---:|
 | reports | 1515 | 515 | 1752 | 294 | 22 | 170 |
 | archive | 584 | 227 | 312 | 104 | 17 | 0 |
-| validation | 436 | 60 | 152 | 39 | 17 | 0 |
+| validation | 532 | 89 | 347 | 39 | 17 | 61 |
 | native | 1943 | 667 | 1145 | 157 | 18 | 34 |
 | pacing | 1168 | 354 | 678 | 295 | 41 | 16 |
 | surfaces | 797 | 469 | 1057 | 507 | 48 | 0 |

@@ -2,8 +2,9 @@
 
 Reports is done at rung 3. The lead took resources at f1b2fa18e0
 and pacing at 0846c3ee3f after the two group lanes retired. The lead
-also holds native and took archive in 8f16184cce after checking the
-merged directory and lane list. Six groups are open and can start
+also holds native and took archive in 8f16184cce and validation in
+62a953493d after checking the merged directories and lane list.
+Five groups are open and can start
 against the published interfaces. All directories have landed. The pacing,
 resources and surfaces decisions below answer their NOTES.md at
 9103dc16d5. Use their current group implementations, vectors and
@@ -180,6 +181,14 @@ that directory. Pipeline objects and native command issuance remain.
 | validate.rs | validate::BindingSizes | gm_order.lsrk | gm_order_find and gm_order_edit replace the ordered map. Use gm_order_pair on group and binding and store the entire size. |
 | validate.rs | Checks.variants | gm_visitors.lsrk | gm_variant_find replaces the exact layout or first matching shader range lookup. The variant loan belongs to manifest. |
 
+The registration and preflight adapters now use gm_library_key from
+gm_keys.lsrk and gm_variant_find from gm_visitors.lsrk. Supply the
+catalogue in ascending shader and layout order. An empty layout slice
+requests the first matching shader. A 32-byte digest requests exactly
+that layout, including an all-zero digest. Only the compute caller
+explicitly retries a missing layout with an empty slice. Never retain
+an ordinal across a changed window or a catalogue edit.
+
 Validate.rs must pass the live loan to gm_object_read in gm_objects.lsrk
 and check both kind and index. The full device view remains in NEEDS.md.
 
@@ -298,6 +307,11 @@ gm_layers.lsrk. It still borrows a surface for drawable acquisition.
 | lib.rs | archive::Collection | gm_order.lsrk | gm_order_find and gm_order_edit replace the ordered map. Build the full seal and descriptor span with gm_collection_key in gm_keys.lsrk. |
 | lib.rs | ffi::CommandBufferFailure classifier | gm_callbacks.lsrk | gm_completion_failure classifies the SDK domain and full error code after the native read. |
 | lib.rs | Checks.variants | gm_visitors.lsrk | gm_variant_find replaces the exact layout or first matching shader range lookup. The variant loan belongs to manifest. |
+
+In lib.rs use validate::selected_variant for the registration reflection
+and the Checks callback. Its K imports are listed under validation.
+The returned reference borrows the current catalogue. Keep staged
+registrations private until verification and native loading succeed.
 
 Use gm_object_write in gm_objects.lsrk before publishing a live payload
 in lib.rs. Release the old retain after taking the old row.

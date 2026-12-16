@@ -3,10 +3,10 @@
 Reports is done. Archive, validation and native contain integrated K and
 have remaining Rust owners. Their [archive](archive/BLOCKERS.md),
 [validation](validation/BLOCKERS.md) and [native](native/BLOCKERS.md)
-notes give file-level reproducers. The lead owns archive, native, pacing and resources.
+notes give file-level reproducers. The lead owns archive, validation, native, pacing and resources.
 The [pacing notes](pacing/NOTES.md) and [resource notes](resources/NOTES.md)
 describe the remaining host and descriptor lifetimes. The coordinator
-can staff the six open groups against the frozen interfaces. The list below
+can staff the five open groups against the frozen interfaces. The list below
 describes remaining dependencies for completion. It does not prevent
 work on a group. Device now supplies typed command writers, descriptor
 rows, handles and shader keys. The read-side transaction and native
@@ -48,7 +48,7 @@ metal_reference() {
 | Group | Waiting on | Reproducer | Remaining ownership |
 |---|---|---|---|
 | archive | Device and manifest | `metal_reference --lib archive_retention_and_save_follow_unique_committed_descriptors` | Ordered typed descriptors, staging, shader registration and three examples |
-| validation | Device and manifest | `metal_reference --lib changed_draw_state_refuses_before_publication` | Borrowed live validation transaction, variant access, caches and invalidation |
+| validation | Device and manifest | `metal_reference --lib changed_draw_state_refuses_before_publication` | Live validation transaction, retained variants, reflection, binding maps and cache invalidation |
 | native | Device and Apple host | `metal_reference --lib seeded_two_close_failures_end_the_session_without_repeated_retains` | Retained native callback and encoder objects, binding payloads, native dispatch, build tools, window doubles and installed SDK audits |
 | pacing | native | `metal_reference --lib a_callback_begun_while_paused_is_retired_at_the_resume` | Display-link delegate, callback lock, run-loop detach and join |
 | surfaces | native, pacing | `metal_reference --lib another_host_device_is_refused_before_claiming_its_layer` | SDK association storage, main-thread view and drawable release |

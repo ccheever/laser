@@ -326,6 +326,14 @@ and either a 32-byte layout or an empty slice for any layout. It returns
 the matching ordinal, row count for a miss or u32 MAX for malformed
 input. Named predicates implement the two lookup modes.
 
+The [live selector](validation/oracle/adapter/variant.rs) lends at most
+64 sorted keys at once. gm_library_key assembles each row. Pass only
+the occupied prefix to gm_variant_find and advance on a row-count
+miss. A shorter final window cannot expose the preceding window's
+tail. A returned ordinal indexes the current loan only. Registration
+uses first-match mode. A render pipeline requests its exact digest.
+Compute explicitly retries with any layout after an exact miss.
+
 gm_link_begin returns the generation to capture before SDK reads.
 gm_link_deliver updates the slot under its lock and returns the existing
 pause, release and wake action. The incoming reference is one-based.

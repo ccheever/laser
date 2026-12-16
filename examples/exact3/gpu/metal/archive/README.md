@@ -40,7 +40,9 @@ body's answer. All twelve must fail their named assertions. The parent check
 runs each archive and registration case alone and observes completed
 bindings across threads. See oracle/cases.json for required calls. A
 registration case covers its command stream through the queue scan.
-This evidence does not transfer shader registration ownership to K.
+Sixteen archive cases and four registration cases also require
+gm_library_key and gm_variant_find from [validation](../validation/README.md).
+Rust still verifies and publishes the whole shader registration batch.
 
 ## Cache and serializer completions
 
