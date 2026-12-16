@@ -118,6 +118,16 @@ def run_group(name):
             state['lead_wasm_controls']=['normal append','allocation failure and retry']
             state['mutation_source']=seams.gesture_sample(cwd)
             env.setdefault('GESTURE_MUTATION_JOBS','2')
+            # The wrapper supplies laser_motion via --extern outside Cargo's
+            # dependency graph. Refresh its direct consumer on a warm run.
+            base=target/'apple-gestures'
+            if (base/'integrated/Cargo.toml').is_file() and (base/'native-target').is_dir():
+                import fcntl
+                with (base/'suite.lock').open('a') as lock:
+                    fcntl.flock(lock,fcntl.LOCK_EX)
+                    subprocess.run(['cargo','clean','--offline','--locked','--target-dir',
+                                    base/'native-target','-p','exact-motion'],cwd=base/'integrated',check=True)
+                state['refreshed_native_dependency']='exact-motion'
         if name=='gestures' and sys.platform=='darwin':
             # ld64.lld cannot parse the installed SDK's arm64e.x1 targets.
             env['CCC_OVERRIDE_OPTIONS']='x-fuse-ld=lld'

@@ -595,3 +595,13 @@ The lead restore step now removes those generated files and any interrupted
 wire generator only when they are absent from stock. A scratch check
 inserted all four leftovers, reran preparation and verified their removal
 and the exact bytes of apple_vectors.rs.
+
+A warm run of the separate gesture profile reported E0463 for
+exact_core_plan, exact_core_engine and exact_motion. Its wrapper supplies
+laser_motion directly to rustc, outside Cargo's dependency graph. I
+cleaned only exact-motion in the gesture scratch target and repeated
+the original profile. The image consumer passed, the full image build
+returned to its seven stock diagnostics and the input suite ran 138
+passing, two failing and two ignored tests. The lead now refreshes that
+single package under the suite lock before a warm gesture check. The
+native nine-adapter profile already refreshes it in a separate target.
