@@ -930,3 +930,24 @@ Transport and client can import shared/transfer in release.rs and
 cache_update.rs. Apply selection before starting a transfer. Retain
 the hash, bytes and unpacked file table until accept takes ownership
 or the job releases them after failure.
+
+## Publish parent handling and full precision storage stamps
+
+Storage can import shared/parent with XtcPlace and XtcStamp from
+types.lsrk. Resolve each device and inode pair to one identity slot per
+job. Keep the fractional times alongside the frozen seconds fields.
+Native Windows directory calls are still required.
+
+## Publish ordered file and stamp indexes with nested key scopes
+
+Archive, storage and publish can import shared/index with XtcFile
+from types.lsrk. For qualification JSON, compare decoded keys and give
+each nested object a distinct live range. Reject a duplicate even if
+the values agree. For archive extraction count the manifest as a file.
+
+## Publish bounded archive cursors and bootstrap command loans
+
+Archive can import shared/streams for lib.rs and main.rs. Configure
+best compression with mtime 0 and OS 255. The cursors do not implement
+compression, tar parsing or process execution. Keep all command slots
+through exec or the Windows child status reply.

@@ -558,3 +558,33 @@ check and accept in order. It returns 0 on progress, 1 to prefix a
 failure with the archive name, 2 to forward it and 255 on misuse.
 `xtc_transfer_view` authorizes `xtc_verified_archive_make` only for
 the expected hash during accept. Zero files denotes Windows.
+
+## shared/parent/xtc_parent.lsrk
+
+Use `xtc_parent_make` with kind and slot both zero for WorkingDirectory.
+Kind 1 requires a held slot. Reserve 0xffffffff for an invalid reply from
+`xtc_parent_held`. `xtc_place_confirm` distinguishes path checks from
+handle checks when no original identity exists. Keep XtcStamp with its
+XtcStampNanos row. `xtc_stamp_equal` compares values under the same
+path using canonical identity slots, signed seconds and nanoseconds.
+
+## shared/index/xtc_index.lsrk
+
+Use `xtc_file_make` with retained name and data slots. For
+`xtc_path_index_make`, kind 1 indexes archive files, 2 cache stamps,
+3 decoded keys in one JSON object. Start with count zero and a free
+stack offset. `xtc_index_put` takes one-based IDs, bytes and exclusive
+ends in original row order. It maintains ascending byte order and
+returns zero on insertion, the prior ID on duplicate or 0xffffffff
+on bad input, full storage or the archive entry limit. Only kind 2
+replaces an existing value. Reserve the sentinel ID.
+
+## shared/streams/xtc_streams.lsrk
+
+Start `xtc_gzip_writer_make` at phase 1. `xtc_gzip_advance`
+accepts bounded writes then one finish, returning 3 for completion,
+4 for failure and 255 for misuse. `xtc_tar_reader_make` retains the
+raw archive. After header validation, `xtc_tar_next` advances over the
+header and padded payload only if both fit. `xtc_bootstrap_command_make`
+borrows argument and environment slots. A zero result from
+`xtc_command_airgap` requests removal of the inherited variable.

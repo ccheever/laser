@@ -29,3 +29,13 @@ http::tls_config	download
 release::accept	transfer
 VerifiedArchive	transfer
 release::fetch	transfer
+Parent::held	parent
+WorkingDirectory	parent
+Stamp	parent
+Place	parent
+Files	index
+stamps_by_path	index
+qualification::UniqueKeys	index
+archive::gzip_writer	streams
+archive::tar_reader	streams
+bootstrap::command	streams
