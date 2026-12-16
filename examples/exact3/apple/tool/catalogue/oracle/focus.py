@@ -12,7 +12,8 @@ from check import env, work, root, vectors
 import native_report
 
 
-def focused(unit):
+def focused(unit, emit=None):
+    replay = emit or native_replay
     if unit=="handover.lsrk":
         import handover_tests
         from projections import selected
@@ -247,11 +248,16 @@ def focused(unit):
     return replay(checks,pieces)
 
 
-def replay(checks,pieces):
+def rendered(checks,pieces):
     text = "\n".join(pieces + checks)
     line = 'from "types.lsrk" import AtStore\n'
     if line in text:
         text = line + text.replace(line, "")
+    return text
+
+
+def native_replay(checks,pieces):
+    text = rendered(checks,pieces)
     with tempfile.TemporaryDirectory(dir=work) as directory:
         folder = Path(directory)
         shutil.copyfile(root/"types.lsrk",folder/"types.lsrk")

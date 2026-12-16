@@ -1769,3 +1769,15 @@ supplemental calls, with 37 successes and seven matched failures on each
 side. See catalogue/oracle/initial-cases.json. The full device publication
 on the supplemental runtime is a separate test in progress. The four-line
 hourly helper awaits the stock side of its direct comparison.
+
+## Catalogue mutation replay inputs
+
+I reconciled all 5,232 historical rows and eight follow-up logs. The
+counts remain 5,138 refused and 94 explained. The previous filtered
+fingerprint covered 45 compile cases while the actual driver selected
+50. The revised gate hashes the complete staged replay and its actual
+count alongside the command, scripts, inputs, explanations and pins.
+All 37 matched. Five independent changes to the watch inputs invalidated
+that result, and the clean 86-case watch replay passed on all three
+arms. No new historical mutation count is claimed. The earlier passes
+above 40 remain disclosed. The current command caps samples at 40.

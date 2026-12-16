@@ -1,0 +1,447 @@
+{
+  "remote.lsrk": {
+    "tsv_sha256": "7f6340bef75984ea81a5da7b16e3b234c92fe6b50dcd441f85731de8482f37aa",
+    "seeded": 21,
+    "initial_survivors": 0,
+    "archived_scripts": {
+      "oracle/native_report.py": "932a33c5c857ba1586a2f5156ac0b393b78ff549aacd8c1bf7787f53925be979",
+      "oracle/projections.py": "d2bb5ca7002e40b610bf5ae2dbd338a2214851a723e29d2254c83a7e84e89d1b",
+      "catalogue/oracle/check.py": "0a3798545e08629c86da92b68a4ad06b0e9abb312ca4c28d403828250ac00a57",
+      "catalogue/oracle/focus.py": "c97d741ae866cff77bb64868a2f793df9b021d454b958c038735a47c2cd686a2"
+    },
+    "final_survivors": 0
+  },
+  "arguments.lsrk": {
+    "tsv_sha256": "84b4f9cc02633398b8216046d8766bfd2a1a50d74ed0ee652af573bbaf037637",
+    "seeded": 40,
+    "initial_survivors": 1,
+    "archived_scripts": {
+      "oracle/native_report.py": "932a33c5c857ba1586a2f5156ac0b393b78ff549aacd8c1bf7787f53925be979",
+      "oracle/projections.py": "65a7f7d1a7b182d17dff6704afa726502ad201f42bf6bb7e2e334aa8016497ee",
+      "catalogue/oracle/check.py": "87900ced884d2275bcd3508aa0ba9ecbfd3970eb49319e472ca621bbba32fcf8",
+      "catalogue/oracle/focus.py": "f93a83d50c64e07b302abacb218d42bae8bab8b93cbe418db0d52a76012aac5a"
+    },
+    "final_survivors": 1
+  },
+  "store.lsrk": {
+    "tsv_sha256": "ee30c3ebe0032614af73ae90b77d5abf2590c95f1976ea3ca7ec99c900999d22",
+    "seeded": 326,
+    "initial_survivors": 1,
+    "archived_scripts": {
+      "oracle/native_report.py": "932a33c5c857ba1586a2f5156ac0b393b78ff549aacd8c1bf7787f53925be979",
+      "oracle/projections.py": "d2bb5ca7002e40b610bf5ae2dbd338a2214851a723e29d2254c83a7e84e89d1b",
+      "catalogue/oracle/check.py": "0a3798545e08629c86da92b68a4ad06b0e9abb312ca4c28d403828250ac00a57",
+      "catalogue/oracle/focus.py": "c97d741ae866cff77bb64868a2f793df9b021d454b958c038735a47c2cd686a2"
+    },
+    "final_survivors": 1
+  },
+  "prune.lsrk": {
+    "tsv_sha256": "45a20a5d3a1ed2e26f1ed9d277e9c22707b5f3ab7fe090abc0db9a5c5bec3855",
+    "seeded": 129,
+    "initial_survivors": 6,
+    "archived_scripts": {
+      "oracle/native_report.py": "932a33c5c857ba1586a2f5156ac0b393b78ff549aacd8c1bf7787f53925be979",
+      "oracle/projections.py": "d2bb5ca7002e40b610bf5ae2dbd338a2214851a723e29d2254c83a7e84e89d1b",
+      "catalogue/oracle/check.py": "0a3798545e08629c86da92b68a4ad06b0e9abb312ca4c28d403828250ac00a57",
+      "catalogue/oracle/focus.py": "c97d741ae866cff77bb64868a2f793df9b021d454b958c038735a47c2cd686a2"
+    },
+    "final_survivors": 6
+  },
+  "machine.lsrk": {
+    "tsv_sha256": "f75f94b07a6192da3d8487bd16ca6c02f62592253c32a83291aea1f7e1ee3676",
+    "seeded": 302,
+    "initial_survivors": 12,
+    "archived_scripts": {
+      "oracle/native_report.py": "932a33c5c857ba1586a2f5156ac0b393b78ff549aacd8c1bf7787f53925be979",
+      "oracle/projections.py": "d2bb5ca7002e40b610bf5ae2dbd338a2214851a723e29d2254c83a7e84e89d1b",
+      "catalogue/oracle/check.py": "7e7ebb28d1f4bc84f4bfc6d0da4a749ea65941a2abbb79dc6baa10762dbeddd6",
+      "catalogue/oracle/focus.py": "f1e7bd52228161788316e4dea7cf24644b7d82a83b2662f57094a5704f76e8b3"
+    },
+    "final_survivors": 12
+  },
+  "store_io.lsrk": {
+    "tsv_sha256": "897589b16e8cb84704620796fc5408114ff2533b4c54bfb05accbb33d0b1c160",
+    "seeded": 217,
+    "initial_survivors": 8,
+    "archived_scripts": {
+      "oracle/native_report.py": "932a33c5c857ba1586a2f5156ac0b393b78ff549aacd8c1bf7787f53925be979",
+      "oracle/projections.py": "d2bb5ca7002e40b610bf5ae2dbd338a2214851a723e29d2254c83a7e84e89d1b",
+      "catalogue/oracle/check.py": "7e7ebb28d1f4bc84f4bfc6d0da4a749ea65941a2abbb79dc6baa10762dbeddd6",
+      "catalogue/oracle/focus.py": "f1e7bd52228161788316e4dea7cf24644b7d82a83b2662f57094a5704f76e8b3"
+    },
+    "final_survivors": 8
+  },
+  "lifecycle.lsrk": {
+    "tsv_sha256": "8f000e01830c60cb89eb04e8fc756fb267c8bcf964ce571d2cbaaa7afe56a9ea",
+    "seeded": 322,
+    "initial_survivors": 3,
+    "archived_scripts": {
+      "oracle/native_report.py": "932a33c5c857ba1586a2f5156ac0b393b78ff549aacd8c1bf7787f53925be979",
+      "oracle/projections.py": "d2bb5ca7002e40b610bf5ae2dbd338a2214851a723e29d2254c83a7e84e89d1b",
+      "catalogue/oracle/check.py": "7e7ebb28d1f4bc84f4bfc6d0da4a749ea65941a2abbb79dc6baa10762dbeddd6",
+      "catalogue/oracle/focus.py": "f1e7bd52228161788316e4dea7cf24644b7d82a83b2662f57094a5704f76e8b3"
+    },
+    "final_survivors": 3
+  },
+  "message.lsrk": {
+    "tsv_sha256": "e427b06b27024f8a44b9ba6554a0ae007aa3dfdd22c5834041faea886bc5360d",
+    "seeded": 50,
+    "initial_survivors": 1,
+    "archived_scripts": {
+      "oracle/native_report.py": "932a33c5c857ba1586a2f5156ac0b393b78ff549aacd8c1bf7787f53925be979",
+      "oracle/projections.py": "d2bb5ca7002e40b610bf5ae2dbd338a2214851a723e29d2254c83a7e84e89d1b",
+      "catalogue/oracle/check.py": "7e7ebb28d1f4bc84f4bfc6d0da4a749ea65941a2abbb79dc6baa10762dbeddd6",
+      "catalogue/oracle/focus.py": "f1e7bd52228161788316e4dea7cf24644b7d82a83b2662f57094a5704f76e8b3"
+    },
+    "final_survivors": 1
+  },
+  "stream.lsrk": {
+    "tsv_sha256": "8b3153b63a520ef9b9c34e08e4093d2374796f04c722244d3aa285048583d331",
+    "seeded": 64,
+    "initial_survivors": 0,
+    "archived_scripts": {
+      "oracle/native_report.py": "932a33c5c857ba1586a2f5156ac0b393b78ff549aacd8c1bf7787f53925be979",
+      "oracle/projections.py": "d2bb5ca7002e40b610bf5ae2dbd338a2214851a723e29d2254c83a7e84e89d1b",
+      "catalogue/oracle/check.py": "7e7ebb28d1f4bc84f4bfc6d0da4a749ea65941a2abbb79dc6baa10762dbeddd6",
+      "catalogue/oracle/focus.py": "f1e7bd52228161788316e4dea7cf24644b7d82a83b2662f57094a5704f76e8b3"
+    },
+    "final_survivors": 0
+  },
+  "audit_environment.lsrk": {
+    "tsv_sha256": "c7804f74b0bdd4fd7b54fdf4e003388235d6693c6c0bd1420c88325c91278821",
+    "seeded": 51,
+    "initial_survivors": 1,
+    "archived_scripts": {
+      "oracle/projections.py": "d2bb5ca7002e40b610bf5ae2dbd338a2214851a723e29d2254c83a7e84e89d1b",
+      "catalogue/oracle/check.py": "e2dc1c2a564894931bfe96a7d71a24b4e97dfcd8f14f1a519c6c066f318590a6",
+      "catalogue/oracle/focus.py": "c4df128ef82cbfbfbeaa9630a08c85618afb2994402dd6286130e8b07ba14700"
+    },
+    "final_survivors": 1
+  },
+  "dependency_rule.lsrk": {
+    "tsv_sha256": "33f373cdf392fa7ddbe95b609a40a3d03e8824ff5dac43320e16a425b366874b",
+    "seeded": 119,
+    "initial_survivors": 0,
+    "archived_scripts": {
+      "oracle/projections.py": "d2bb5ca7002e40b610bf5ae2dbd338a2214851a723e29d2254c83a7e84e89d1b",
+      "catalogue/oracle/check.py": "e4c87ddc3d649ec78af7e00bd62a9f34c5521ee1df4f25162e70865dc829c4fe",
+      "catalogue/oracle/focus.py": "30e76e53ae2f24f2b8216b9e8234e094a7f789ec228a2c3d1154bfeef6743167"
+    },
+    "final_survivors": 0
+  },
+  "normalized_path.lsrk": {
+    "tsv_sha256": "3eb450104abd536ba37d8d52f829a0a297f7621a3c8404147f2006a890143816",
+    "seeded": 90,
+    "initial_survivors": 0,
+    "archived_scripts": {
+      "oracle/projections.py": "d2bb5ca7002e40b610bf5ae2dbd338a2214851a723e29d2254c83a7e84e89d1b",
+      "catalogue/oracle/check.py": "cfe6cac57e5a947b6399ed547647ef67708f6f0a66f79789e9cb3ee05078e3f6",
+      "catalogue/oracle/focus.py": "93a624dcf7df469a36f1a8aa6b1222e5da57ecbf89a042a37cdeba83caf43533"
+    },
+    "final_survivors": 0
+  },
+  "dependency_path.lsrk": {
+    "tsv_sha256": "94f042b30ec5dad8f07055c61a7bb1e08e5b5d1f6de6e2d7277be5b8272ce466",
+    "seeded": 172,
+    "initial_survivors": 2,
+    "archived_scripts": {
+      "oracle/projections.py": "d2bb5ca7002e40b610bf5ae2dbd338a2214851a723e29d2254c83a7e84e89d1b",
+      "catalogue/oracle/check.py": "0f251923207c4413bb0323f18c3d3a9751d5c4a26d2c8c9583d0b583f45d6a18",
+      "catalogue/oracle/focus.py": "d49be329cf0dbb4ef43bfc87078c97598dd015093d5e7b56539371b774048d81"
+    },
+    "final_survivors": 2
+  },
+  "audit_visit.lsrk": {
+    "tsv_sha256": "f5c921b66a22ec1c260acbdc9e49b4e6dff28619886504a01f6fd0f5940adbca",
+    "seeded": 136,
+    "initial_survivors": 1,
+    "archived_scripts": {
+      "oracle/projections.py": "d2bb5ca7002e40b610bf5ae2dbd338a2214851a723e29d2254c83a7e84e89d1b",
+      "catalogue/oracle/check.py": "e0fad6ae7545d9688b01089bc23b421ef37ab74ebacea23d306c47f5c47c025e",
+      "catalogue/oracle/focus.py": "e52b16fc64e19bcafa0bb6ae43935ddd8c9262aa11e27909c069c18223b33ef8"
+    },
+    "final_survivors": 1
+  },
+  "audit_directives.lsrk": {
+    "tsv_sha256": "8e87084f082d81dd2933e0d57a4ab1a07401e2bf1d93bce9f93375174da2b5a3",
+    "seeded": 57,
+    "initial_survivors": 1,
+    "archived_scripts": {
+      "oracle/projections.py": "d2bb5ca7002e40b610bf5ae2dbd338a2214851a723e29d2254c83a7e84e89d1b",
+      "catalogue/oracle/check.py": "a226457602d91b76ec07c7af8b42e0b71649e29f21d3d47eb974e4725fa3c1f4",
+      "catalogue/oracle/focus.py": "625b61047436e552392f771302c0df48b8af5dc96a6a470cd8d728a99961adf1"
+    },
+    "final_survivors": 1
+  },
+  "audit_location.lsrk": {
+    "tsv_sha256": "bc8322c21c2808dba7546cc97e16517318d985cd62beb743197489b84cb6d21e",
+    "seeded": 66,
+    "initial_survivors": 1,
+    "archived_scripts": {
+      "oracle/projections.py": "d2bb5ca7002e40b610bf5ae2dbd338a2214851a723e29d2254c83a7e84e89d1b",
+      "catalogue/oracle/check.py": "0f251923207c4413bb0323f18c3d3a9751d5c4a26d2c8c9583d0b583f45d6a18",
+      "catalogue/oracle/focus.py": "d49be329cf0dbb4ef43bfc87078c97598dd015093d5e7b56539371b774048d81"
+    },
+    "final_survivors": 1
+  },
+  "hourly.lsrk": {
+    "tsv_sha256": "036b3ed0131d0017d307112169a589cf06745485af0d920a3eec17eb2188291f",
+    "seeded": 28,
+    "initial_survivors": 1,
+    "archived_scripts": {
+      "oracle/projections.py": "d2bb5ca7002e40b610bf5ae2dbd338a2214851a723e29d2254c83a7e84e89d1b",
+      "catalogue/oracle/check.py": "1c3367edadb0ffcd89cc74b81018a7de4afe4760f9bb5b0d96eef6f12a36a38d",
+      "catalogue/oracle/focus.py": "0987f8c0d231f088d0e5df79bb1f4344600e5cdeaa72279044c1454926860f7b"
+    },
+    "final_survivors": 1
+  },
+  "audit_walk.lsrk": {
+    "tsv_sha256": "a154fa1eaf9207033dfb8ddfe4b9b9c06eab1b2b86665f8452a66a9bb7ddb947",
+    "seeded": 134,
+    "initial_survivors": 0,
+    "archived_scripts": {
+      "oracle/projections.py": "d2bb5ca7002e40b610bf5ae2dbd338a2214851a723e29d2254c83a7e84e89d1b",
+      "catalogue/oracle/check.py": "60ea3214f5de22d1a1bcefa59de781267ee30a12305d6516206f4117b3a21183",
+      "catalogue/oracle/focus.py": "0ba9df035fa3acb3399c80c4add5e74b939caa355970f8f5e92d8e8f43dbe3b4"
+    },
+    "final_survivors": 0
+  },
+  "tier.lsrk": {
+    "tsv_sha256": "67b7bae864f96fa119ebe1a99c1d016544baaf642622aa503a01f4acc7478120",
+    "seeded": 143,
+    "initial_survivors": 1,
+    "archived_scripts": {
+      "oracle/projections.py": "d2bb5ca7002e40b610bf5ae2dbd338a2214851a723e29d2254c83a7e84e89d1b",
+      "catalogue/oracle/check.py": "ae0939ba8e66c22bb70312160e36fedeb7fe4258e9266891cae53b485cef1ba1",
+      "catalogue/oracle/focus.py": "c00572876b829bdc1d4da25ff14b091abc8305987c5164b61ca61572ad5f8c11"
+    },
+    "final_survivors": 1
+  },
+  "configuration.lsrk": {
+    "tsv_sha256": "f902557dd55f3d8079dcf74f5c9987792a607407c7a3bcd2c7d2803a0b7d72b2",
+    "seeded": 100,
+    "initial_survivors": 0,
+    "archived_scripts": {
+      "oracle/projections.py": "d2bb5ca7002e40b610bf5ae2dbd338a2214851a723e29d2254c83a7e84e89d1b",
+      "catalogue/oracle/check.py": "df503b1d12a3005c895e88d894cc8a99edd7badfd1e700a2b910b94a8c6eccc9",
+      "catalogue/oracle/focus.py": "f1e7bd52228161788316e4dea7cf24644b7d82a83b2662f57094a5704f76e8b3"
+    },
+    "final_survivors": 0
+  },
+  "fresh.lsrk": {
+    "tsv_sha256": "e15243f63aec9efedac6349a0e7ad42ea4c03c01ebfb2a9d0a5e2f068d86f06e",
+    "seeded": 91,
+    "initial_survivors": 6,
+    "archived_scripts": {
+      "oracle/native_report.py": "932a33c5c857ba1586a2f5156ac0b393b78ff549aacd8c1bf7787f53925be979",
+      "oracle/projections.py": "d2bb5ca7002e40b610bf5ae2dbd338a2214851a723e29d2254c83a7e84e89d1b",
+      "catalogue/oracle/fresh_once.py": "6283b39e6ca003d186458eaa9015ab30d76155f372dd1a361f642ebbc065f731",
+      "catalogue/oracle/fresh_tests.py": "be4282d86e0c0b1054ecd7ca4e032d43af6de3e1dbf2bcdf36f7c0a3667b6774"
+    },
+    "final_survivors": 6
+  },
+  "compile.lsrk": {
+    "tsv_sha256": "1beb2a7d770ec6d99905247436cf90739b24ce29f5d08fd9091fc53c77ec6e71",
+    "seeded": 188,
+    "initial_survivors": 8,
+    "archived_scripts": {
+      "oracle/projections.py": "d2bb5ca7002e40b610bf5ae2dbd338a2214851a723e29d2254c83a7e84e89d1b",
+      "catalogue/oracle/check.py": "42cebcde57e3b60bc8b00c8c324a2571c9d3ce89d7e40e9a7133284609632028",
+      "catalogue/oracle/focus.py": "1a49634a6d9535b14cd74252de0d5ff50fdcc11088ddbf5e7bb1f3a7714fa1dc"
+    },
+    "recheck_sha256": "479803742d429f6d2814373ea7651f0aa8c736d5fc32552323fe6ff86f7c46ee",
+    "recheck_trials": 13,
+    "final_survivors": 3
+  },
+  "audit_plan.lsrk": {
+    "tsv_sha256": "b98e4aa3d914c87aaa025d2720565c1917c7158dc40bb709940351e1a25e1679",
+    "seeded": 505,
+    "initial_survivors": 19,
+    "archived_scripts": {
+      "oracle/native_report.py": "932a33c5c857ba1586a2f5156ac0b393b78ff549aacd8c1bf7787f53925be979",
+      "oracle/projections.py": "d2bb5ca7002e40b610bf5ae2dbd338a2214851a723e29d2254c83a7e84e89d1b",
+      "catalogue/oracle/plan_once.py": "a34e18ba8f26673889ecacec3893b7c51dc052314c0c3961758127db3d8efc3f",
+      "catalogue/oracle/plan_tests.py": "50b286e8e320d81f4397d48975a8c40dd5066cf7569f857ca56f6f10cf285832"
+    },
+    "recheck_sha256": "0fcc3976166f8963a8541a358fe10fe724dcfe72568bff47cf6fb10eab7c9f38",
+    "recheck_trials": 19,
+    "final_survivors": 14
+  },
+  "wrapper.lsrk": {
+    "tsv_sha256": "5e478df9982b6b5bc47c291e5911e9745972651e8128ca32cf02a88e67e0f6c7",
+    "seeded": 164,
+    "initial_survivors": 1,
+    "archived_scripts": {
+      "oracle/projections.py": "d2bb5ca7002e40b610bf5ae2dbd338a2214851a723e29d2254c83a7e84e89d1b",
+      "catalogue/oracle/check.py": "ccf92881c87d7c946a56f231e05798ec222349a6f98c9e3f53ec1d73d88ea30a",
+      "catalogue/oracle/focus.py": "f0d423f11cc536de43df37f3ea3a76e5059d3ce1741fbd965b2bfae9f3ca99c1"
+    },
+    "final_survivors": 1
+  },
+  "resident.lsrk": {
+    "tsv_sha256": "9e189fd4a717ea5c8984d2d56a11a4e6e13c1dc8740106342cf7610fb5736c32",
+    "seeded": 333,
+    "initial_survivors": 5,
+    "archived_scripts": {
+      "oracle/projections.py": "d2bb5ca7002e40b610bf5ae2dbd338a2214851a723e29d2254c83a7e84e89d1b",
+      "catalogue/oracle/check.py": "8049b7c50f65abfd3968cdf5ada58513b56842e5fe881c34c90c1437e4bdfb7b",
+      "catalogue/oracle/focus.py": "f8ac1625facc4716db40014db52ecfd5b83d7528093d70b6619bc3512783765c"
+    },
+    "final_survivors": 5
+  },
+  "read_policy.lsrk": {
+    "tsv_sha256": "82098fb031ec207c8b645b064685c12f37a4a3a706c014d365fe266bdea9622b",
+    "seeded": 165,
+    "initial_survivors": 12,
+    "archived_scripts": {
+      "oracle/projections.py": "d2bb5ca7002e40b610bf5ae2dbd338a2214851a723e29d2254c83a7e84e89d1b",
+      "catalogue/oracle/check.py": "96789af6bb4efb3287a83b57938031761c3920fe135b0ff90f9ade83e28f267b",
+      "catalogue/oracle/focus.py": "59ffee6e27863fcacab0cab0483814843f4ace18295000ff52c94d90d6778366"
+    },
+    "recheck_sha256": "8039feb9d5ec95010a675e9013743c7f05c581aa878ae4d3abec1db7c1a4d138",
+    "recheck_trials": 14,
+    "final_survivors": 10
+  },
+  "chain.lsrk": {
+    "tsv_sha256": "6f7e0b17846ffc94c9423a1800b40b54a4fe1a7dee0ed314a9476970c8fd01af",
+    "seeded": 159,
+    "initial_survivors": 5,
+    "archived_scripts": {
+      "oracle/native_report.py": "932a33c5c857ba1586a2f5156ac0b393b78ff549aacd8c1bf7787f53925be979",
+      "oracle/projections.py": "d2bb5ca7002e40b610bf5ae2dbd338a2214851a723e29d2254c83a7e84e89d1b",
+      "catalogue/oracle/check.py": "1ab46a23159673fb5c4b9fa7dd36f9550ce3cf7a88d37b2a014570f361e54a0b",
+      "catalogue/oracle/focus.py": "dc4de41ecff1c9a35dfd64ef22d62836d9ce2442ec0658e566c49c75afdb2971"
+    },
+    "final_survivors": 5
+  },
+  "home.lsrk": {
+    "tsv_sha256": "809daac7a40e7c8f76017ebbdd3c05d84a2731d3320abcd6978846d83c307406",
+    "seeded": 260,
+    "initial_survivors": 6,
+    "archived_scripts": {
+      "oracle/native_report.py": "932a33c5c857ba1586a2f5156ac0b393b78ff549aacd8c1bf7787f53925be979",
+      "oracle/projections.py": "d2bb5ca7002e40b610bf5ae2dbd338a2214851a723e29d2254c83a7e84e89d1b",
+      "catalogue/oracle/check.py": "6840b5d2e5e80568a91d963506e484727141568930c5f87268fec938aafe38ec",
+      "catalogue/oracle/focus.py": "981da9a2787172d7e2e6203d994860613a55446eb6647198caef7033868188f0"
+    },
+    "recheck_sha256": "4fa7ad07a8edc66567071b3e8300ebc7995a878720b1fadff194a96bdd22941d",
+    "recheck_trials": 6,
+    "final_survivors": 5
+  },
+  "watch.lsrk": {
+    "tsv_sha256": "41eb820ec9a1545fde41e7a5f008a36bd07d8bb833aa3a283d3270c7dc26fca6",
+    "seeded": 223,
+    "initial_survivors": 3,
+    "archived_scripts": {
+      "oracle/native_report.py": "932a33c5c857ba1586a2f5156ac0b393b78ff549aacd8c1bf7787f53925be979",
+      "oracle/projections.py": "d2bb5ca7002e40b610bf5ae2dbd338a2214851a723e29d2254c83a7e84e89d1b",
+      "catalogue/oracle/check.py": "5a041cacc5f0e278b687d1793f0a34a98da107dcf10a2d9733f5f139009707fd",
+      "catalogue/oracle/focus.py": "361a10621c473ea63a5e3842e16b9ca929e73ea43718ccfea99c25ea635d7fc0"
+    },
+    "recheck_sha256": "32adef5f13a81b5d3aa8afb4f60a693de9b2c8a0f8eaa71efaa16b2cd907714e",
+    "recheck_trials": 3,
+    "final_survivors": 0
+  },
+  "select.lsrk": {
+    "tsv_sha256": "a0836c283fce50d72c115eb2442709416da01750dbb7a368dd32d4090b48f598",
+    "seeded": 220,
+    "initial_survivors": 12,
+    "archived_scripts": {
+      "oracle/native_report.py": "932a33c5c857ba1586a2f5156ac0b393b78ff549aacd8c1bf7787f53925be979",
+      "oracle/projections.py": "d2bb5ca7002e40b610bf5ae2dbd338a2214851a723e29d2254c83a7e84e89d1b",
+      "catalogue/oracle/check.py": "24e5c5e758e3d9532d7303f51223ada7f8399922b0de05dd1f0d29f371deadf2",
+      "catalogue/oracle/focus.py": "c038a334261f0f391d42f324e6a18fea96f860d0ac7387682e4f391afd742d4d"
+    },
+    "recheck_sha256": "dd1d6f6052d2ec9288fac3a8780aefb0715b201a63e4556664a170c5db69b45b",
+    "recheck_trials": 13,
+    "final_survivors": 1
+  },
+  "destinations.lsrk": {
+    "tsv_sha256": "e39033cec7ec92aaf225acc55eff4f67062d071fd2bb4d4e36055d2d8861b60d",
+    "seeded": 117,
+    "initial_survivors": 0,
+    "archived_scripts": {
+      "oracle/native_report.py": "932a33c5c857ba1586a2f5156ac0b393b78ff549aacd8c1bf7787f53925be979",
+      "oracle/projections.py": "d2bb5ca7002e40b610bf5ae2dbd338a2214851a723e29d2254c83a7e84e89d1b",
+      "catalogue/oracle/check.py": "e313ca585ffdbb6403f8db745be7a3bc9ba5d9c337d635538eb3ad867dbe7e70",
+      "catalogue/oracle/focus.py": "fc550dd5456aa0f5ae4ffc186af479f807cad1b06ab97c74b70201ecf655ba3c"
+    },
+    "final_survivors": 0
+  },
+  "publisher.lsrk": {
+    "tsv_sha256": "ba0b2fb1f0eb8e5c058f9e6499d9ee65c7a9656be56c54bdaffb434f3d8ff9df",
+    "seeded": 40,
+    "initial_survivors": 0,
+    "archived_scripts": {
+      "oracle/native_report.py": "932a33c5c857ba1586a2f5156ac0b393b78ff549aacd8c1bf7787f53925be979",
+      "oracle/projections.py": "d2bb5ca7002e40b610bf5ae2dbd338a2214851a723e29d2254c83a7e84e89d1b",
+      "catalogue/oracle/check.py": "5211ccb3299ee70a66aa2c3debae1fd6d887ad6fa754d73a54d4363e5d35d68f",
+      "catalogue/oracle/focus.py": "b6259f7307aff44ef214292c85146d328e27822eb11f139ac7daeda6a3d42603"
+    },
+    "final_survivors": 0
+  },
+  "host_build.lsrk": {
+    "tsv_sha256": "2a072a2c0b07d41dccf51efe5550db72b11ef772f961cf4267ec901c445fbaf1",
+    "seeded": 40,
+    "initial_survivors": 1,
+    "archived_scripts": {
+      "oracle/native_report.py": "932a33c5c857ba1586a2f5156ac0b393b78ff549aacd8c1bf7787f53925be979",
+      "oracle/projections.py": "d2bb5ca7002e40b610bf5ae2dbd338a2214851a723e29d2254c83a7e84e89d1b",
+      "catalogue/oracle/check.py": "d9bdc85ca7a442f6aa0fb22c3ab511ada8025ec389aa701d60f501b1df775b90",
+      "catalogue/oracle/focus.py": "e8d7e333970ca98f5606090711a3e8c40c8d7c1dfaaf96b15524a10bb5965566"
+    },
+    "recheck_sha256": "9168e397ceb0302fea0b60e85a67f83294ccd1ffc6c710aebae39c3758ae76b6",
+    "recheck_trials": 1,
+    "final_survivors": 0
+  },
+  "runtime.lsrk": {
+    "tsv_sha256": "86475d3d5718aefd16f55f3301cc071c0d58ef5af8ae92fe20ca78020a323f3a",
+    "seeded": 40,
+    "initial_survivors": 3,
+    "archived_scripts": {
+      "oracle/native_report.py": "932a33c5c857ba1586a2f5156ac0b393b78ff549aacd8c1bf7787f53925be979",
+      "oracle/projections.py": "65a7f7d1a7b182d17dff6704afa726502ad201f42bf6bb7e2e334aa8016497ee",
+      "catalogue/oracle/check.py": "5b1bda7cfb1abfcb58a0126b7e069286155c76e077036da2596e835466f1490d",
+      "catalogue/oracle/focus.py": "518b30a50c231692519cd0bdf53d6dba8f24e53a9e9d474b7b65838f834a1a64"
+    },
+    "recheck_sha256": "fb7b975c9e09a99e92b929352ace746405cf89aa1e3c183b8bb3ec0301de08c7",
+    "recheck_trials": 3,
+    "final_survivors": 0
+  },
+  "metadata.lsrk": {
+    "tsv_sha256": "5c54d95993c2fe2c171fd676db5476e17208ddd2b5832cb1d04d9bc47e6790c9",
+    "seeded": 40,
+    "initial_survivors": 4,
+    "archived_scripts": {
+      "oracle/native_report.py": "932a33c5c857ba1586a2f5156ac0b393b78ff549aacd8c1bf7787f53925be979",
+      "oracle/projections.py": "65a7f7d1a7b182d17dff6704afa726502ad201f42bf6bb7e2e334aa8016497ee",
+      "catalogue/oracle/metadata_once.py": "c21110a3925186b3ea9b8c0bcb92316d31f55c96dbb0adc775190b2ac1228f4c",
+      "catalogue/oracle/metadata_tests.py": "d5392ff8a90545d7baacc3da93b5fd6a442cd68c90c465744ffb411bd44d2341"
+    },
+    "final_survivors": 4
+  },
+  "cargo_rows.lsrk": {
+    "tsv_sha256": "885f2ea95cfca1a880f3e4155310275d9e9a31dba3ab1b8bf592f85a5643d540",
+    "seeded": 40,
+    "initial_survivors": 0,
+    "archived_scripts": {
+      "oracle/native_report.py": "932a33c5c857ba1586a2f5156ac0b393b78ff549aacd8c1bf7787f53925be979",
+      "oracle/projections.py": "65a7f7d1a7b182d17dff6704afa726502ad201f42bf6bb7e2e334aa8016497ee",
+      "catalogue/oracle/cargo_rows_once.py": "e7b1cfd5c47b6d8bcf11249dba4f8c18dbf0822add1749c2cad025f2b8460a08",
+      "catalogue/oracle/cargo_rows_tests.py": "c7f76b6c7d0025ffbfa3ab980b2b69b169bea7e46dbbc5f9e2a9d29f6ec6cce7"
+    },
+    "final_survivors": 0
+  },
+  "handover.lsrk": {
+    "tsv_sha256": "9bd36479cf89e32a813a55e9a585d8865de5a58ef6e4a6f989859e2ae01f197c",
+    "seeded": 40,
+    "initial_survivors": 0,
+    "archived_scripts": {
+      "oracle/native_report.py": "932a33c5c857ba1586a2f5156ac0b393b78ff549aacd8c1bf7787f53925be979",
+      "oracle/projections.py": "65a7f7d1a7b182d17dff6704afa726502ad201f42bf6bb7e2e334aa8016497ee",
+      "catalogue/oracle/check.py": "d3405f1d06e495662206f10b423c1c7b93a8896fca504af4c3d46f214b3902b7",
+      "catalogue/oracle/focus.py": "09b56c1aa174a0dc7db381aa9b67698b344bdcef00987733b2a4e27088c8eff3"
+    },
+    "final_survivors": 0
+  }
+}

@@ -725,3 +725,25 @@ result in K. I linked the same scripted OS used for stock harvest to
 the standalone ABI and checked full line sequences, including descriptor
 release after registration errors. All 84 matched. These tests can
 exercise Linux responses on macOS. They do not measure kernel behavior.
+
+### Reconstructing sweep inputs
+
+The original ledger recorded providers and filtered tests. Filtering by
+a direct call missed five cases present in the actual compile replay
+and did not track a changed runner. I reconciled 37 raw tables with
+their source lines, compiler identities and the eight follow-up files.
+I also ran the archived focus scripts with the current test bodies and
+captured their staged K before execution. All 33 emitted the same K
+bytes and counts as the current focused driver. The four specialized
+entry scripts matched byte for byte. This reconstruction did not rerun
+the historical mutants. The recorded driver hashes now invalidate
+results if the replay implementation changes.
+
+The 5,232 original rows contained 125 survivors. On eight files I
+rechecked candidate edits at 72 column positions, including ambiguous
+operator positions on the same line. After that work, 94 equivalent
+edits remain and 5,138 are refused. All 37 current input records matched
+on a second pass. In a disposable copy I changed the watch generator,
+raw vector spacing, focus driver, K whitespace and explanation table
+separately. Each invalidated the watch entry. Restoring each file made
+it reusable. The focus run itself passed 86 cases on all three builds.

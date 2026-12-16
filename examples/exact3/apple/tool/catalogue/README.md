@@ -58,7 +58,7 @@ Run ./check.sh for the Rust reference, linked comparison and mutations.
 The original functions are compiled by path on macOS. This exercises
 the non-Unix implementation without changing the target of the crate.
 
-The catalogue harness has 1,852 Rust reference and probe lines, 2,641 Rust adapter lines and 6,590 Python, JavaScript and shell lines. Counts exclude vectors and generated bindings.
+The catalogue harness has 1,852 Rust reference and probe lines, 2,641 Rust adapter lines and 6,660 Python, JavaScript and shell lines. Counts exclude vectors and generated bindings.
 
 ## Cargo arguments
 
@@ -366,3 +366,19 @@ against the same scripted OS as the original Rust watcher. They compare
 all requests and responses for 20 polling, 33 kqueue and 31 inotify
 cases. The mock supplies platform errno values because its synthetic
 Rust errors contain only ErrorKind. No live Linux kernel was exercised.
+
+### Validating a previous mutation run
+
+The current sweep ledger records the focused program after projection,
+its actual test count, provider and source digests, driver scripts,
+toolchain identity and the applicable rows of mutation-survivors.tsv.
+The checker rebuilds these inputs before reusing a result. A mismatch
+requires a fresh sample, limited to 40 trials with one worker. Invalid
+totals fail even if every input digest matches. Only the historical
+survey includes passes above that cap.
+
+The archived-sweeps.json companion records SHA-256 values of the original
+tab-separated logs and the eight follow-up runs. The archived scripts
+listed there are those still present in the scratch copies. The replay
+hashes in sweeps.json describe the current checker. A new sweep changes
+the current evidence and leaves that historical record intact.

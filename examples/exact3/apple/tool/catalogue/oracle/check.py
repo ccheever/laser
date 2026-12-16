@@ -15,6 +15,7 @@ root = Path.cwd().parent
 sys.path.insert(0, str(root / "oracle"))
 import compiler_guard
 import native_report
+import sweep_inputs
 from projections import selected
 import recipe_tests
 import store_tests
@@ -359,7 +360,8 @@ def fingerprint(unit):
             return dict(source_sha256=hashlib.sha256(Path(unit).read_bytes()).hexdigest(),
                         providers=deps, **compiler_guard.identity(),
                         tests_sha256=hashlib.sha256(staged.replace(body,"").encode()).hexdigest(),
-                        comparisons=n)
+                        comparisons=n, replay=sweep_inputs.signature(unit,staged,n),
+                        explanations=sweep_inputs.explanations(unit))
     tests, n = cases()
     blocks = re.split(r"(?=^pub fn test_at_)",tests,flags=re.M)
     assert len(blocks)==n+1
@@ -390,11 +392,16 @@ def fingerprint(unit):
     if unit=="audit_walk.lsrk": deps.extend(["audit_visit.lsrk","../catalogue_inputs/loader.lsrk","dependency_path.lsrk"])
     if unit=="audit_visit.lsrk": deps.extend(["../catalogue_inputs/loader.lsrk","dependency_path.lsrk"])
     if unit=="audit_location.lsrk": deps.append("dependency_path.lsrk")
+    import focus
+    def describe(checks,pieces):
+        return sweep_inputs.signature(unit,focus.rendered(checks,pieces),len(checks))
+    replay=focus.focused(unit,describe)
+    assert replay and replay["replay_cases"]
     inputs = {p: hashlib.sha256(Path(p).read_bytes()).hexdigest() for p in deps}
     return dict(source_sha256=hashlib.sha256(Path(unit).read_bytes()).hexdigest(),
                 providers=inputs, **compiler_guard.identity(),
                 tests_sha256=hashlib.sha256("\n".join(b.rstrip("\n") for b in bodies).encode()).hexdigest(),
-                comparisons=len(bodies))
+                comparisons=len(bodies),replay=replay,explanations=sweep_inputs.explanations(unit))
 
 
 def mutations():
@@ -408,13 +415,12 @@ def mutations():
         identity=fingerprint(unit)
         known=saved.get(unit,{})
         if all(known.get(k)==v for k,v in identity.items()):
+            sweep_inputs.validate(known)
             results[unit]=known
             continue
         output = work/(unit+".tsv")
         output.unlink(missing_ok=True)
-        check = "cargo_rows_once.py" if unit=="cargo_rows.lsrk" else "metadata_once.py" if unit=="metadata.lsrk" else "fresh_once.py" if unit=="fresh.lsrk" else "plan_once.py" if unit=="audit_plan.lsrk" else "check.py once"
-        if unit in ("handover.lsrk","runtime.lsrk","host_build.lsrk","publisher.lsrk","destinations.lsrk","select.lsrk","watch.lsrk","home.lsrk","chain.lsrk","remote.lsrk","store.lsrk","prune.lsrk","arguments.lsrk","read_policy.lsrk","resident.lsrk","wrapper.lsrk","compile.lsrk","configuration.lsrk","audit_walk.lsrk","tier.lsrk","hourly.lsrk","audit_visit.lsrk","audit_location.lsrk","audit_directives.lsrk","dependency_path.lsrk","normalized_path.lsrk","dependency_rule.lsrk","audit_environment.lsrk","machine.lsrk","store_io.lsrk","lifecycle.lsrk","message.lsrk","stream.lsrk"):
-            check = "focus.py " + unit
+        check = sweep_inputs.command(unit)
         cmd = ["kmutate", "catalogue/"+unit, "--root", ".", "--seed", "1",
                "--max", "40", "--jobs", "1", "--out", output, "--run",
                'if [ -n "$LANE_ROOT" ]; then . "$LANE_ROOT/lane-env.sh"; fi; cd catalogue && python3 -B oracle/'+check]
@@ -438,6 +444,7 @@ def mutations():
             raise RuntimeError((actual-allowed,allowed-actual))
         results[unit] = dict(seeded=len(rows), refused=len(rows)-sum(actual.values()),
                              equivalent=sum(actual.values()),**identity)
+        sweep_inputs.validate(results[unit])
     ledger.write_text(json.dumps(results,indent=2)+"\n")
     return results
 
