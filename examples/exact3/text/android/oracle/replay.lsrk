@@ -39,3 +39,23 @@ pub fn test_ta_invalid_map() -> bool:
 	if not m.fill(text: b"abc") or not m.fill(text: b"a"): return false
 	if m.offset(which: 1, index: 2)!=1: return false
 	return not m.fill(text: b"\xff")
+
+fn ta_short(data: Slice[u8], budget: u32) -> bool:
+	var small: Arena[u32]=arena_new(budget)
+	if not small.push(1): return false
+	return not ta_decode(wire: data, edit reply: small)
+
+pub fn test_ta_loan_refusals() -> bool:
+	var tiny: Arena[u32]=arena_new(4)
+	var other: Arena[u32]=arena_new(0)
+	if ta_fill(text: b"ab", edit bytes: tiny, edit units: other): return false
+	if ta_fill(text: b"ab", edit bytes: other, edit units: tiny): return false
+	if ta_fill(text: b"\xf0\x90\x80\x80", edit bytes: other, edit units: tiny): return false
+	let data=b"\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x01\x00\x00\x00\x01\x00\x00\x00\x00\x00\x02\x00\x00\x00\x03\x00\x00\x00\x04\x00\x00\x00\x05\x00\x00\x00"
+	for j in 1..<9:
+		if not ta_short(data:, budget: j*4): return false
+	var dst: FixedArray[u32, 8]=fixed_new()
+	if ta_wire(wire: data, edit dst: dst.as_mut_slice().take_mut(7))!=8 or dst[1]!=0: return false
+	if ta_wire(wire: data, edit dst: dst.as_mut_slice())!=8: return false
+	if dst[1]!=1 or dst[2]!=10 or dst[7]!=5: return false
+	return ta_wire(wire: b"", edit dst: dst.as_mut_slice())==0

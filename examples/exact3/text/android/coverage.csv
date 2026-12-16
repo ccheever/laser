@@ -1,4 +1,4 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 text/android/src/jni.rs,370,src,untouched,0,,Android-only JNI interface
-text/android/src/lib.rs,761,src,partial,2,clusters.lsrk codec.lsrk session.lsrk,Monotone clusters + UTF-16 map + packed wire. Shaper pending
-text/android/tests/shaper_parity.rs,457,test,untouched,0,,Five Rust integration cases
+text/android/src/lib.rs,761,src,partial,2,clusters.lsrk codec.lsrk fonts.lsrk cache.lsrk grapheme.lsrk shape.lsrk session.lsrk,Session and codec implemented. Integrated evidence pending final controls.
+text/android/tests/shaper_parity.rs,457,test,replayed,2,oracle/fixtures.rs oracle/trace.rs,All five original cases. Integrated evidence pending final controls.

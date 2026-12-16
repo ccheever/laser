@@ -26,10 +26,14 @@ fn map(s: &str) {
     println!("[1,0,{:?},{:?}]",s.as_bytes(),result);
 }
 
+include!("trace.rs");
+include!("extra.rs");
 mod cases { include!(env!("CASES")); }
 fn main() {
     cases::all();
+    extra();
     for s in ["", "a", "🌍", "éह🌍Z", "\u{ffff}\u{10000}", "a\0b"] {map(s)}
+    wire(&[0,0,0,0,2,0,0,0,2,0,65,66]);
     let mut raw=vec![0;12];
     wire(&raw);
     raw[4]=1;

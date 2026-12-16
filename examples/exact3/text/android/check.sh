@@ -10,4 +10,5 @@ export TMPDIR="$CARGO_TARGET_DIR/ta${TA_SUFFIX:-}"
 export CLANG_MODULE_CACHE_PATH="$TMPDIR/clang" CARGO_NET_OFFLINE=true
 export CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0 CARGO_PROFILE_RELEASE_LTO=false
 mkdir -p "$TMPDIR"
+if [[ ${1:-} == wasm ]]; then exec python3 -Bu oracle/wasm.py; fi
 exec python3 -Bu oracle/gate.py "$@"

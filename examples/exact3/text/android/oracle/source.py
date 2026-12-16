@@ -11,4 +11,4 @@ def portable():
 
 def owner():
     deps=join('vendor/layout/shared vendor/layout/paragraph vendor/layout/shaper vendor/tables/trie vendor/tables/gen_grapheme vendor/tables/grapheme')
-    return private(portable()+deps)+join('fonts session')
+    return private(portable()+deps)+join('fonts cache grapheme shape session')

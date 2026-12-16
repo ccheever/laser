@@ -50,7 +50,7 @@ def test(code):
 def main():
     src=source.portable()
     if mode=='codec': print(test(source.private(src)+source.join('session').split('\n\tfn step(')[0]+suite()+fixtures.replay())); return
-    if mode=='replay': print(test(source.owner()+suite()+fixtures.replay())); return
+    if mode=='replay': print(test(source.owner()+suite()+fixtures.replay()+fixtures.sessions())); return
     path=out/'android.lsrk'
     path.write_text(src)
     e['rung1']={'commands':['laser verify android.lsrk --lean --json','laser build android.lsrk --release --lean --emit-abi . --static-lib libandroid.a']}
@@ -72,7 +72,7 @@ def main():
     if mode=='harvest': return
     tests=suite()
     e['rung2']=dict(commands=['cargo build --release --offline --locked -p exact-text-android -p exact-text',
-                                'rustc -O oracle/make.rs && ./make','laser test replay.lsrk --json'],**test(source.owner()+tests+fixtures.replay()))
+                                'rustc -O oracle/make.rs && ./make','laser test replay.lsrk --json'],**test(source.owner()+tests+fixtures.replay()+fixtures.sessions()))
     mutant=out/'mut.lsrk'
     mutant.write_text(src.replace('if not rtl:', 'if rtl:')+tests)
     m=subprocess.run([laser,'test',mutant,'--json'],cwd=out,capture_output=True,text=True)
