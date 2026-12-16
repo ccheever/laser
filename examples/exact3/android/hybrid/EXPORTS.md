@@ -127,3 +127,22 @@ words above body words. Release both banks with the session.
 `ah_modal_view` returns the number of readable words or all ones
 for an invalid count. The K helper `ah_modal_rank` accepts a
 count and a borrowed pair bank. Release the bank at session drop.
+
+## Dynamic colour ancestors
+
+[shared/accent.lsrk](shared/accent.lsrk) supplies
+`AhAccentIndex(edges: u32)`. `ah_accent_create` starts an empty
+reverse index. `ah_accent_find` selects the rank and length of a
+range of subscribers. `ah_accent_edge` adds or removes one edge.
+The reverse bank stores an edge count and ordered pairs of
+ancestor and text node. The forward bank is an `AhNodeRows`
+directory with a variable-length ancestor chain for each text node.
+
+[shared/accent_api.lsrk](shared/accent_api.lsrk) exports
+`ah_accent_reset`, `ah_accent_members` and `ah_accent_change`.
+Use the last operation to replace or erase a chain in both
+directions together. Return 1 commits, 2 requests three word
+capacities for the directory, chain data and reverse bank, and
+0 rejects the input. Preserve both banks across a retry. The high
+word of a members result is the starting pair rank, the low word
+the pair count. All ones signals an invalid header.

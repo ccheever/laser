@@ -109,11 +109,14 @@ rows["native"]=dict(comparisons=n,erased=erased,clears=clears,growths=growths,em
 modal,(n,repeated,retirements,growths)=build("modal","modal_compare.rs")
 assert n>=1000000 and min(repeated,retirements,growths)>0
 modal["native"]=dict(comparisons=n,repeated=repeated,retirements=retirements,growths=growths)
+accent,(n,clears,removed,growths,replaced)=build("accent","accent_compare.rs")
+assert n>=1000000 and min(clears,removed,growths,replaced)>0
+accent["native"]=dict(comparisons=n,clears=clears,removed=removed,growths=growths,replaced=replaced)
 if mode=="probe":
     sys.exit(0)
 reasons=trials(folder/"mutation-survivors.tsv")
 assert all(x["reason"].strip() for x in reasons)
 mechanical={file.name:audit(file,file.stem.split("_")[0]) for file in sorted(folder.glob("*.lsrk"))}
-report=dict(compiler=os.environ["K_PIN"],exact3=os.environ["EXACT3_PIN"],nodes=nodes,frame=frame,error=error,rows=rows,modal=modal,
+report=dict(compiler=os.environ["K_PIN"],exact3=os.environ["EXACT3_PIN"],nodes=nodes,frame=frame,error=error,rows=rows,modal=modal,accent=accent,
             mechanical=mechanical,fresh=mode=="audit",commands=commands)
 (work/"evidence.json").write_text(json.dumps(report,indent=2)+"\n")

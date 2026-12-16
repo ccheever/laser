@@ -29,3 +29,13 @@ shared/rows_store.lsrk	71	end<r.after	true	After accounting for the preceding br
 shared/rows_store.lsrk	71	<	<=	After accounting for the preceding branch the added case is equality. This copies each remaining word to its own address.
 shared/rows_api.lsrk	6	0	1	The header check computes its size with zero payload. Both zero and one are sufficient for that check.
 shared/rows_api.lsrk	9	>	>=	The directory contract requires a count word. Every caller already establishes nonzero length.
+shared/accent.lsrk	7	>	>=	The reverse bank needs a count word, which both API callers already require.
+shared/accent.lsrk	16	2	3	Any pivot inside the remaining interval preserves the lower bound. Dividing by three still makes progress.
+shared/accent.lsrk	24	<	<=	The reverse bank includes a header and two words per edge. A valid header never equals the full bank length.
+shared/accent.lsrk	33	<	<=	The reverse bank includes a header and two words per edge. A valid header never equals the full bank length.
+shared/accent.lsrk	42	>	>=	On equality the extra move copies one word into the new pair. Both words are overwritten by the inserted key and node.
+shared/accent_api.lsrk	22	3	2	The public entry point checks at least three capacity words before calling the planner.
+shared/accent_api.lsrk	43	erase and not old.found	false	For erasure of a missing key the old range is empty, the requested chain length is zero, all current sizes already fit and ah_rows_edit returns zero without an edit.
+shared/accent_api.lsrk	53	0	1	Removal cannot grow the reverse bank. A missing pair is already a successful no-op. The valid header was checked before the loop.
+shared/accent_api.lsrk	55	0	1	Preflight reserves space for every proposed edge including duplicates before the first change. No insertion can exhaust that capacity.
+shared/accent_api.lsrk	56	0	1	Preflight checked both sizes and the old range. Replacement uses the same dimensions, and erasure needs at most the preflight directory length.

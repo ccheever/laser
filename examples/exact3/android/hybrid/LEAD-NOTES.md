@@ -326,3 +326,32 @@ composer resolves sibling imports. Run the group check with the
 original capture and replacement paths before raising coverage.
 Keep the frozen declarations unchanged. Tell the lead when a shared
 interface is adopted so the combined result can be recorded.
+
+## Dynamic colour indexes
+
+### Colours
+
+Import `shared/rows_api.lsrk` and `shared/accent_api.lsrk` for
+dynamic_colours.rs. Replace the ancestor map and reverse subscriber
+sets together with `ah_accent_change`. Pass the scene's ancestor
+order unchanged. Read chains through `ah_index_get` and dirty
+subscribers through `ah_accent_members`. The latter returns
+unique IDs ordered within each ancestor.
+
+### Delta
+
+Import `shared/accent_api.lsrk` in delta.rs. After a scope change
+obtain the old subscribers before publishing a replacement chain.
+Revision rows and the supplied scene remain external.
+
+### Flight
+
+Import `shared/accent_api.lsrk` in flight.rs. On invalidation use
+`ah_accent_reset` once for both directories. Never clear a
+single direction independently.
+
+### Session
+
+Import `shared/accent.lsrk` and `shared/rows_store.lsrk` for lib.rs.
+Retain one ordered edge bank beside the forward directory and
+packed chain words. Release all three loans with the session.

@@ -1018,3 +1018,31 @@ A published interface does not change a consumer's coverage or prove
 that its release already uses the interface. SEAMS.tsv distinguishes
 publication from adoption. The combined check runs shared tests even
 when a consumer has yet to select the interface in its join list.
+
+## Isolated trial for accent — Two directions of the accent index
+
+An ancestor traversal supplies an ordered list. Previous and
+current subscribers must agree with the forward map at each
+publication. The reverse bank sorts unique ancestor and text ID
+pairs. The forward row preserves repeats and order. The single
+operation reserves both directions before changing either. It
+can overestimate capacity for duplicate and replaced edges.
+Erasure leaves capacity available to the next operation.
+
+The initial join hit the rows module naming conflict. Builds
+then failed with E0599 and E0624 because a stock test borrows
+a Vec from the map. A test-only conversion now lends the exact
+range returned by K. Production readers borrow the K row itself.
+The corrected adapter passed 66 tests and refused every selected
+bypass. The existing colour comparison still differs from
+platform math in 81,866 of a million samples with a maximum of
+three ULP. This comparison is separate from index equality.
+
+Eight shared tests passed three-arm and wasm32 execution. One
+million transitions agreed with the two reference collections,
+including 8,907 resets, 104,390 removals, 73 growth requests and
+627,915 replacements. The first sweeps exposed missing edge and
+capacity assertions. After adding them, 266 of 276 edits were
+refused. The other ten have individual equivalence arguments.
+Scene traversal and invalidation sources remain outside this
+index. Consumers must adopt both directions together.
