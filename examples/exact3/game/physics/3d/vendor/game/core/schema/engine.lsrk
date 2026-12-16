@@ -171,3 +171,22 @@ pub fn gc_engine_denial(owner: u32, name, capability: Slice[u8], edit dst: Slice
 	if owner==2:
 		return gd_copy(edit dst:, at: i, src: b"` is in no list a capability registered, so no key writes it through the engine's door; a game writes its own components through `World`, and a capability registers the list it writes (`Registration::capability`)")
 	return GD_NONE
+
+// Continue one digest across ABI-sized windows. The caller retains the
+// six words between windows. A finish reads a copy of the pending tail.
+@export_abi
+pub fn gc_engine_resource_chunk(encoded: Slice[u8], total: u64, first, last: bool, edit state: Slice[u64]) -> u64:
+	facets no_gc, fuel
+	requires state.len==6
+	if first and last: return gc_engine_resource_digest(encoded:)
+	var h=GDSip(a: state[0], b: state[1], c: state[2], d: state[3], tail: state[4], count: state[5])
+	if first: h=gd_word(v: gd_hasher(), word: total, rounds: 1)
+	h=gd_hash_raw(v: h, data: encoded, rounds: 1)
+	if last: return gd_finish(v: h, rounds: 1, final_rounds: 3)
+	state[0]=h.a
+	state[1]=h.b
+	state[2]=h.c
+	state[3]=h.d
+	state[4]=h.tail
+	state[5]=h.count
+	return 0

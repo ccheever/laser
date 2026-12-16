@@ -361,3 +361,90 @@ pub fn test_term_blit() -> bool:
 	r[7]=1
 	r[3]=0
 	return term_raster_cells(rect: r.as_slice(),cols: 3,rows: 1,data:,edit dst: dst.as_mut_slice())==0
+
+pub fn test_term_stream() -> bool:
+	facets fuel
+	var machine: FixedArray[u32,6]=fixed_new()
+	var ends: FixedArray[u32,3]=fixed_new()
+	if term_measure_scan(text: b"a",paragraph: true,finish: false,edit state: machine.as_mut_slice(),edit ends: ends.as_mut_slice())!=0: return false
+	if term_measure_scan(text: b"\xcc\x81x",paragraph: true,finish: true,edit state: machine.as_mut_slice(),edit ends: ends.as_mut_slice())!=2: return false
+	if ends[0]!=2 or ends[1]!=3: return false
+	if term_measure_scan(text: b"y",paragraph: true,finish: true,edit state: machine.as_mut_slice(),edit ends: ends.as_mut_slice().take_mut(1))!=0xfffffffe: return false
+	if term_measure_scan(text: b"x",paragraph: false,finish: false,edit state: machine.as_mut_slice().take_mut(5),edit ends: ends.as_mut_slice())!=0xffffffff: return false
+	var carry: FixedArray[u64,4]=fixed_new()
+	if term_measure_part(text: b"\xcc\x81",natural: false,edit carry: carry.as_mut_slice())!=0: return false
+	if term_measure_part(text: b"a",natural: false,edit carry: carry.as_mut_slice())!=1: return false
+	if term_measure_part(text: b"b",natural: false,edit carry: carry.as_mut_slice())!=2: return false
+	if term_measure_part(text: b"\x0a",natural: false,edit carry: carry.as_mut_slice())!=0: return false
+	if term_measure_part(text: b"",natural: false,edit carry: carry.as_mut_slice().take_mut(3))!=0xffffffffffffffff: return false
+	var state: FixedArray[u64,10]=fixed_new()
+	var parts: FixedArray[u64,9]=fixed_new()
+	var rows: FixedArray[u64,9]=fixed_new()
+	state[0]=0xfffffffe
+	state[1]=0xfffffffe
+	state[8]=0xfffffffe
+	parts[0]=0xffffffff
+	parts[1]=1
+	parts[2]=97
+	parts[3]=0x100000000
+	parts[4]=1
+	parts[5]=32
+	parts[6]=0x100000001
+	parts[7]=1
+	parts[8]=98
+	if term_measure_flow(parts: parts.as_slice(),max_cols: 3,wrap: true,preserve: false,finish: false,edit state: state.as_mut_slice(),edit dst: rows.as_mut_slice())!=0: return false
+	if state[4]!=0x100000000 or state[3]!=3: return false
+	parts[0]=0x100000002
+	parts[1]=4
+	parts[2]=9
+	if term_measure_flow(parts: parts.as_slice().take(3),max_cols: 3,wrap: true,preserve: false,finish: true,edit state: state.as_mut_slice(),edit dst: rows.as_mut_slice())!=3: return false
+	if rows[0]!=0xfffffffe or rows[1]!=0xffffffff or rows[2]!=1: return false
+	if rows[3]!=0x100000000 or rows[4]!=0x100000001 or rows[5]!=1: return false
+	if rows[6]!=0x100000001 or rows[7]!=0x100000002 or rows[8]!=4: return false
+	state[3]=0xffffffff
+	parts[0]=0x100000003
+	parts[1]=1
+	parts[2]=97
+	if term_measure_flow(parts: parts.as_slice().take(3),max_cols: 0x100000000,wrap: true,preserve: true,finish: true,edit state: state.as_mut_slice(),edit dst: rows.as_mut_slice().take_mut(3))!=1: return false
+	if rows[2]!=0x100000000: return false
+	if term_measure_flow(parts: parts.as_slice().take(3),max_cols: 2,wrap: true,preserve: false,finish: true,edit state: state.as_mut_slice(),edit dst: rows.as_mut_slice())!=0xffffffff: return false
+	if term_measure_flow(parts: parts.as_slice().take(0),max_cols: 2,wrap: true,preserve: false,finish: true,edit state: state.as_mut_slice(),edit dst: rows.as_mut_slice().take_mut(2))!=0xffffffff: return false
+	var totals: FixedArray[u64,2]=fixed_new()
+	var dims: FixedArray[f32,3]=fixed_new()
+	totals[1]=0xffffffff
+	if not term_measure_totals(widths: rows.as_slice().take(3),edit totals: totals.as_mut_slice(),edit dims: dims.as_mut_slice()): return false
+	if totals[0]!=0x100000003 or totals[1]!=0x100000002 or dims[0]!=34359738368.0 or dims[1]!=68719476736.0: return false
+	totals[1]=0xffffffffffffffff
+	return not term_measure_totals(widths: rows.as_slice().take(1),edit totals: totals.as_mut_slice(),edit dims: dims.as_mut_slice())
+
+pub fn test_term_loan_edges() -> bool:
+	facets fuel
+	var machine: FixedArray[u32,6]=fixed_new()
+	var ends: FixedArray[u32,3]=fixed_new()
+	if term_measure_scan(text: b"\xf0\x9f\x87\xac",paragraph: false,finish: false,edit state: machine.as_mut_slice(),edit ends: ends.as_mut_slice())!=0: return false
+	if term_measure_scan(text: b"\xf0\x9f\x87\xa7",paragraph: false,finish: false,edit state: machine.as_mut_slice(),edit ends: ends.as_mut_slice())!=0: return false
+	if term_measure_scan(text: b"\xf0\x9f\x91\xa9\xe2\x80\x8d",paragraph: false,finish: false,edit state: machine.as_mut_slice(),edit ends: ends.as_mut_slice())!=1: return false
+	if term_measure_scan(text: b"\xf0\x9f\x92\xbb",paragraph: false,finish: true,edit state: machine.as_mut_slice(),edit ends: ends.as_mut_slice())!=1: return false
+	var carry: FixedArray[u64,4]=fixed_new()
+	if term_measure_part(text: b"\xf3\xa0\x84\x80",natural: false,edit carry: carry.as_mut_slice())!=2: return false
+	if term_measure_part(text: b"a",natural: false,edit carry: carry.as_mut_slice())!=1: return false
+	if term_measure_offer(space: 0,kind: 1,width: 40.0)!=0x100000001: return false
+	if term_measure_offer(space: 0,kind: 2,width: 40.0)!=0x100000005: return false
+	var state: FixedArray[u64,10]=fixed_new()
+	var parts: FixedArray[u64,3]=fixed_new()
+	var rows: FixedArray[u64,6]=fixed_new()
+	parts[0]=1
+	parts[2]=10
+	if term_measure_flow(parts: parts.as_slice().take(2),max_cols: 1,wrap: true,preserve: true,finish: false,edit state: state.as_mut_slice(),edit dst: rows.as_mut_slice())!=0xffffffff: return false
+	if term_measure_flow(parts: parts.as_slice(),max_cols: 1,wrap: true,preserve: true,finish: false,edit state: state.as_mut_slice(),edit dst: rows.as_mut_slice())!=1: return false
+	parts[0]=2
+	parts[1]=1
+	parts[2]=32
+	if term_measure_flow(parts: parts.as_slice(),max_cols: 1,wrap: true,preserve: true,finish: false,edit state: state.as_mut_slice(),edit dst: rows.as_mut_slice())!=0: return false
+	if state[4]!=2: return false
+	parts[0]=3
+	parts[2]=256
+	if term_measure_flow(parts: parts.as_slice(),max_cols: 1,wrap: true,preserve: true,finish: false,edit state: state.as_mut_slice(),edit dst: rows.as_mut_slice())!=0xffffffff: return false
+	var totals: FixedArray[u64,2]=fixed_new()
+	var dims: FixedArray[f32,3]=fixed_new()
+	return not term_measure_totals(widths: rows.as_slice(),edit totals: totals.as_mut_slice(),edit dims: dims.as_mut_slice().take_mut(2))

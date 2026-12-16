@@ -1,0 +1,42 @@
+from "break_ops.lsrk" import GcEntity
+from "breaks.lsrk" import GcPresentBreaks, GcBreakPair, gc_breaks_empty, gc_breaks_push, gc_breaks_copy
+
+// One owner per world, separate from the pre-propagation hierarchy queue.
+// The raw append path preserves a direct Vec::push (the duplicate seed).
+owner GcViewsPending:
+	roots: Arena[GcPresentBreaks]=arena_new(0)
+	links: Arena[u32]=arena_new(0)
+	pairs: Arena[GcBreakPair]=arena_new(0)
+	rows: Arena[GcEntity]=arena_new(0)
+
+	fn push(index, generation: u32, indexed: bool) -> u32:
+		if roots.len==0 and not roots.push(gc_breaks_empty()): return 0
+		var state=roots.at(0)
+		let entity=GcEntity(index:, generation:)
+		if indexed:
+			if not gc_breaks_push(edit state:, edit links:, edit pairs:, edit rows:, entity:):
+				// A row refusal can follow a successful table or page allocation.
+				roots[0]=state
+				return 0
+		else:
+			if state.count<rows.len: rows[state.count]=entity
+			else if not rows.push(entity): return 0
+			state.count+=1
+		roots[0]=state
+		return 1
+
+	fn count() -> u32:
+		if roots.len==0: return 0
+		return roots.at(0).count
+
+	// An exact output loan is required. A refused transfer never drains.
+	fn transfer(take: bool, edit dst: Slice[u64]) -> u32:
+		if roots.len==0:
+			if dst.len!=0: return 0
+			return 1
+		var state=roots.at(0)
+		if dst.len>state.count: return 0
+		let copied=gc_breaks_copy(edit state:, edit rows:, take:, edit dst:)
+		if copied!=as_u64(dst.len): return 0
+		roots[0]=state
+		return 1

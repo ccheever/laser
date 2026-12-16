@@ -1,6 +1,7 @@
 """Cross overflow checking and debug assertions on the same captured launch inputs."""
 from pathlib import Path
 import re
+import sys
 
 
 def compare(s, run, bridge, crate, dependencies):
@@ -48,7 +49,11 @@ def libraries(s, log):
                 name=entry["target"]["name"]
                 if name in ("ash","exact_gpu_device","exact_gpu_manifest","rustix"):
                     libs[name]=file
-    assert {"ash","exact_gpu_device","exact_gpu_manifest","rustix"}<=libs.keys()
+    required={"ash","exact_gpu_device","exact_gpu_manifest"}
+    # Only the Linux/Android CPU sampler calls rustix.
+    if sys.platform in ("linux","android"):
+        required.add("rustix")
+    assert required<=libs.keys(), required-libs.keys()
     response=s/"width-libs"
     response.write_text("".join(f"-Ldependency={p}\n" for p in sorted(paths))+
                         "".join(f"--extern\n{k}={v}\n" for k,v in sorted(libs.items())))

@@ -1,0 +1,24 @@
+file	line	class	was	became	result	seconds	source
+node_ids.lsrk	12	3	0	1	refused	1	var n: u32=0
+node_ids.lsrk	13	1	<	<=	refused	0	for i in 0..<nodes.len:
+node_ids.lsrk	15	1	or	and	refused	1	if node.line!=as_u64(line) or node.col!=as_u64(col): continue
+node_ids.lsrk	15	1	node.line!=as_u64(line) or node.col!=as_u64(col)	true	refused	1	if node.line!=as_u64(line) or node.col!=as_u64(col): continue
+node_ids.lsrk	15	1	!=	==	refused	1	if node.line!=as_u64(line) or node.col!=as_u64(col): continue
+node_ids.lsrk	15	1	node.line!=as_u64(line) or node.col!=as_u64(col)	false	refused	1	if node.line!=as_u64(line) or node.col!=as_u64(col): continue
+node_ids.lsrk	15	1	!=	==	refused	1	if node.line!=as_u64(line) or node.col!=as_u64(col): continue
+node_ids.lsrk	16	1	b.read_u32_le(node.file)!=path.len or not b.eq_at(node.file+4,path)	true	refused	1	if b.read_u32_le(node.file)!=path.len or not b.eq_at(node.file+4,path): continue
+node_ids.lsrk	16	1	or	and	refused	1	if b.read_u32_le(node.file)!=path.len or not b.eq_at(node.file+4,path): continue
+node_ids.lsrk	16	1	!=	==	refused	1	if b.read_u32_le(node.file)!=path.len or not b.eq_at(node.file+4,path): continue
+node_ids.lsrk	16	1	not	(removed)	refused	1	if b.read_u32_le(node.file)!=path.len or not b.eq_at(node.file+4,path): continue
+node_ids.lsrk	16	1	b.read_u32_le(node.file)!=path.len or not b.eq_at(node.file+4,path)	false	refused	1	if b.read_u32_le(node.file)!=path.len or not b.eq_at(node.file+4,path): continue
+node_ids.lsrk	16	2	+	-	refused	1	if b.read_u32_le(node.file)!=path.len or not b.eq_at(node.file+4,path): continue
+node_ids.lsrk	16	3	4	5	refused	1	if b.read_u32_le(node.file)!=path.len or not b.eq_at(node.file+4,path): continue
+node_ids.lsrk	16	3	4	3	refused	1	if b.read_u32_le(node.file)!=path.len or not b.eq_at(node.file+4,path): continue
+node_ids.lsrk	17	1	n==ids.len	false	refused	1	if n==ids.len: return -1
+node_ids.lsrk	17	1	==	!=	refused	1	if n==ids.len: return -1
+node_ids.lsrk	17	1	n==ids.len	true	refused	1	if n==ids.len: return -1
+node_ids.lsrk	17	2	-	+	refused	0	if n==ids.len: return -1
+node_ids.lsrk	17	3	1	0	refused	1	if n==ids.len: return -1
+node_ids.lsrk	17	3	1	2	refused	1	if n==ids.len: return -1
+node_ids.lsrk	19	3	1	2	refused	1	n+=1
+node_ids.lsrk	19	3	1	0	refused	1	n+=1

@@ -1,0 +1,38 @@
+fn at_capture_pass(op, flags, part: u32, text: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var pos: i64=0
+	if op==0:
+		let c=AtCommands(field_drain: at_capture_bit(flags:, bit: 0), share: at_capture_bit(flags:, bit: 1), reveal: at_capture_bit(flags:, bit: 2), scheme: at_capture_bit(flags:, bit: 3), open_url: at_capture_bit(flags:, bit: 4))
+		at_sharing_emit(captured: (flags&32)!=0, c:, part:, edit dst:, edit pos:)
+	if op==1: at_capture_drain(captured: flags!=0, part:, edit dst:, edit pos:)
+	if op==2: at_capture_message(reason: flags, part:, edit dst:, edit pos:)
+	if op==3:
+		let inputs=AtCapturedInputs(clock: at_capture_bit(flags:, bit: 10), shown: at_capture_bit(flags:, bit: 11))
+		let links=AtLinkSelection(native: at_capture_bit(flags:, bit: 0), reports: at_capture_bit(flags:, bit: 1), development: at_capture_bit(flags:, bit: 2), inspect: at_capture_bit(flags:, bit: 3), companion: at_capture_bit(flags:, bit: 4), accessible: at_capture_bit(flags:, bit: 5), navigation: at_capture_bit(flags:, bit: 6), core_in_app: at_capture_bit(flags:, bit: 7), styled: at_capture_bit(flags:, bit: 8), worker: at_capture_bit(flags:, bit: 9))
+		at_captured_inputs_emit(inputs:, links:, part:, edit dst:, edit pos:)
+	if op==4: at_capture_worlds(part:, edit dst:, edit pos:)
+	if op==5: at_capture_identifiers(worker: flags!=0, part:, edit dst:, edit pos:)
+	if op==6: at_capture_field_call(flags:, part:, text:, edit dst:, edit pos:)
+	if op==7: at_capture_dialog_emit(flags:, part:, edit dst:, edit pos:)
+	if op>=8 and op<=10: at_capture_editors(op:, flags:, edit dst:, edit pos:)
+	if op==11: at_capture_put(edit dst:, edit pos:, s: at_capture_no_search)
+	if op==12: at_capture_installers(flags:, part:, edit dst:, edit pos:)
+	if op==13:
+		at_capture_put(edit dst:, edit pos:, s: b"Swift clock and ")
+		at_capture_put(edit dst:, edit pos:, s: text)
+		at_capture_put(edit dst:, edit pos:, s: b" archive disagree with the plan clock selection")
+	if op==14: at_clipboard_register(prefix: text, part:, edit dst:, edit pos:)
+	if op==15: at_capture_put(edit dst:, edit pos:, s: b"copyText requires a standalone UIKit product with the clipboard writer linked")
+	if op==16: at_capture_clipboard_recipe(step: flags, reuse: part!=0, edit dst:, edit pos:)
+	if op==17:
+		if flags==2: at_capture_put(edit dst:, edit pos:, s: b"copyText takes one text argument")
+		if flags==3: at_capture_put(edit dst:, edit pos:, s: b"copyText(text) requires the clipboard.write grant in app.json")
+	return pos
+
+@export_abi
+pub fn at_capture_render(op, flags, part: u32, text: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if base_validate(text)!=as_u64(text.len): return -9223372036854775807
+	let needed=at_capture_pass(op:, flags:, part:, text:, edit dst: dst.take_mut(0))
+	if needed>as_i64(dst.len): return -needed
+	return at_capture_pass(op:, flags:, part:, text:, edit dst:)

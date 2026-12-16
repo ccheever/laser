@@ -1,0 +1,63 @@
+from "parsed.lsrk" import GcParsedEntry
+from "save_parser.lsrk" import GcSavesParsed
+from "loadcontent_ops.lsrk" import GcContentSession, GcContentWork, GcContentValue, gc_content_empty_work, gc_content_initialise, gc_content_admit
+
+// Keep the detached result with its table, source and computed bytes.
+// A failed load never hands out a usable session.
+pub record GcLoadContent:
+	code: u32
+	id: u64
+	digest: u64
+	actual: u64
+	source: u64
+	session: GcContentSession
+
+pub fn gc_loadcontent_empty() -> GcLoadContent:
+	let session=GcContentSession(active: 0, pending: 0, sealed: 0, supplied: false, work: gc_content_empty_work())
+	return GcLoadContent(code: 8, id: 0, digest: 0, actual: 0, source: 0, session:)
+
+// Project only content entries in the resource range. Do not select
+// columns, compressed values, capabilities or unused arena capacity.
+pub fn gc_loadcontent_starts(parsed: GcSavesParsed, edit entries: Arena[GcParsedEntry], edit starts: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if parsed.code!=0 or parsed.columns>entries.len: return 4294967295
+	if parsed.resources>entries.len-parsed.columns or parsed.sealed>starts.len/2: return 4294967295
+	var used: u32=0
+	for i in parsed.columns..<parsed.columns+parsed.resources:
+		let row=entries.at(i)
+		if row.storage>2: return 4294967295
+		if row.storage==1:
+			if used>=parsed.sealed: return 4294967295
+			starts[used*2]=row.id
+			starts[used*2+1]=row.digest
+			used+=1
+	if used!=parsed.sealed: return 4294967295
+	return used*2
+
+// Pending content is a sequence of tick,id,digest triples. The source
+// owner supplies a nonzero handle and retains its immutable byte store.
+// This closed path uses the saved setup argument for computed Blobs.
+pub fn gc_loadcontent_prepare(parsed: GcSavesParsed, edit entries: Arena[GcParsedEntry], edit starts: Slice[u64], plan, rows: Slice[u64], storage: Slice[u8], argument: u64, setup: u32, source: u64, pending: Slice[u64], edit table: Slice[u64], edit computed: Slice[u8], edit temporary: Slice[u8], edit seen: Slice[u8]) -> GcLoadContent:
+	facets fuel
+	var result=gc_loadcontent_empty()
+	let used=gc_loadcontent_starts(parsed:, edit entries:, edit starts:)
+	if used==4294967295 or rows.len%6!=0: return result
+	var session=result.session
+	let value=gc_content_initialise(edit session:, edit table:, plan:, rows:, storage:, args_type: argument, arg_count: setup, source: source!=0, duplicate: false, starts: starts.take(used), restored: pending, edit computed:, edit temporary:, edit seen:)
+	result.code=value.code
+	if value.code!=0:
+		result.id=value.id
+		result.digest=value.digest
+		result.actual=value.actual
+		return result
+	result.session=session
+	if session.supplied: result.source=source
+	return result
+
+// Advance a prepared table by handle only, retaining the original work
+// counters. An absent session or invalid table refuses before admission.
+pub fn gc_loadcontent_admit(edit state: GcLoadContent, edit table: Slice[u64], tick: u64) -> u32:
+	if state.code!=0: return 4294967295
+	let due=gc_content_admit(edit table:, active: state.session.active, pending: state.session.pending, tick:)
+	if due!=4294967295: state.session.pending=state.session.pending-due
+	return due

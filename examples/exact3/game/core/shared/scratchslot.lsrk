@@ -1,0 +1,138 @@
+from "scratchslot_ops.lsrk" import GcScratch, gc_world_with_scratch, gc_scratch_live, gc_scratch_return
+
+// One initialized value per registered wrapper. Form 1 is Buffer,
+// 2 Leaking and 3 Panics. The numeric key identifies the concrete
+// wrapper, even for two wrappers with the same representation.
+pub record GcScratchValue:
+	key: u64
+	form: u32
+	scalar: u64
+	armed: bool
+	first: u32
+	reserved: u32
+	count: u32
+	capacity: u32
+
+fn gc_slot_refusal() -> GcScratch:
+	return GcScratch(status: 4, slot: 0, ticket: 0, clear: false, fresh: false)
+
+fn gc_slot_valid(slots: Slice[u64], edit rows: Arena[GcScratchValue], loan: GcScratch) -> bool:
+	if slots.len<10 or loan.status!=0 or loan.slot>=rows.len: return false
+	if slots[1]!=as_u64(rows.len) or rows.len>(slots.len-4)/6: return false
+	if not gc_scratch_live(slots:, slot: loan.slot, ticket: loan.ticket): return false
+	return rows.at(loan.slot).key==slots[4+loan.slot*6]
+
+// The owner creates the default before publishing a new key.
+// Return status 5 for a caught clear panic after restoring its
+// loan. A later acquisition in the same epoch must clear again.
+pub fn gc_slot_take(edit slots: Slice[u64], edit rows: Arena[GcScratchValue], key: u64, form: u32, repeated, fresh: bool) -> GcScratch:
+	if form==0 or form>3 or slots.len<4: return gc_slot_refusal()
+	if slots[1]!=as_u64(rows.len) or rows.len>(slots.len-4)/6: return gc_slot_refusal()
+	var at=rows.len
+	for i in 0..<rows.len:
+		if rows.at(i).key==key:
+			at=i
+			if rows.at(i).form!=form: return gc_slot_refusal()
+			break
+	let add=at==rows.len
+	if add:
+		if not rows.push(GcScratchValue(key:, form:, scalar: 0, armed: false, first: 0, reserved: 0, count: 0, capacity: 0)): return gc_slot_refusal()
+	var loan=gc_world_with_scratch(edit slots:, key:, repeated:, fresh:)
+	if loan.status!=0:
+		if add: rows.pop()
+		return loan
+	if not loan.clear: return loan
+	var value=rows.at(at)
+	if loan.fresh:
+		value.scalar=0
+		value.armed=false
+		value.capacity=0
+	value.count=0
+	let panic_clear=value.armed
+	value.armed=false
+	rows[at]=value
+	if panic_clear:
+		let _=gc_scratch_return(edit slots:, slot: at, ticket: loan.ticket, success: false)
+		loan.status=5
+		loan.ticket=0
+	return loan
+
+// Reallocate a vector in the shared word bank. Other live loans
+// resolve through their slot each time, never through an address.
+// Physical space survives clear. A fresh seed resets the visible
+// capacity but can reuse the same storage on the next push.
+fn gc_slot_grow(edit rows: Arena[GcScratchValue], edit words: Arena[u64], at, capacity, limit: u32) -> bool:
+	var v=rows.at(at)
+	if capacity>v.reserved:
+		let add=capacity-v.reserved
+		let old=words.len
+		for i in 0..<add:
+			if words.len>=limit or not words.push(0):
+				for j in 0..<i:
+					words.pop()
+				return false
+		if v.reserved==0: v.first=old
+		let end=v.first+v.reserved
+		for i in 0..<old-end:
+			let src=old-1-i
+			words[src+add]=words.at(src)
+		for i in 0..<rows.len:
+			var other=rows.at(i)
+			if other.reserved!=0 and other.first>=end:
+				other.first+=add
+				rows[i]=other
+		v.reserved=capacity
+	v.capacity=capacity
+	rows[at]=v
+	return true
+
+// Reserve the requested number of elements without changing length.
+pub fn gc_slot_reserve(slots: Slice[u64], edit rows: Arena[GcScratchValue], edit words: Arena[u64], loan: GcScratch, capacity, limit: u32) -> bool:
+	if not gc_slot_valid(slots:, edit rows:, loan:): return false
+	let v=rows.at(loan.slot)
+	if v.form==2 or words.len>limit: return false
+	if capacity<=v.capacity: return true
+	return gc_slot_grow(edit rows:, edit words:, at: loan.slot, capacity:, limit:)
+
+pub fn gc_slot_next(capacity, form: u32) -> u32:
+	if capacity>2147483647: return 4294967295
+	if capacity!=0: return capacity*2
+	if form==3: return 8
+	return 4
+
+pub fn gc_slot_push(slots: Slice[u64], edit rows: Arena[GcScratchValue], edit words: Arena[u64], loan: GcScratch, item: u64, limit: u32) -> bool:
+	if not gc_slot_valid(slots:, edit rows:, loan:): return false
+	var v=rows.at(loan.slot)
+	if v.form==2 or (v.form==3 and item>255): return false
+	if v.count==v.capacity:
+		var next=gc_slot_next(capacity: v.capacity, form: v.form)
+		if words.len>limit: return false
+		let room=limit-words.len+v.reserved
+		if next>room: next=room
+		if next<=v.count: return false
+		if not gc_slot_grow(edit rows:, edit words:, at: loan.slot, capacity: next, limit:): return false
+		v=rows.at(loan.slot)
+	words[v.first+v.count]=item
+	v.count+=1
+	rows[loan.slot]=v
+	return true
+
+pub fn gc_slot_read(slots: Slice[u64], edit rows: Arena[GcScratchValue], edit words: Arena[u64], loan: GcScratch, index: u32, edit item: u64) -> bool:
+	if not gc_slot_valid(slots:, edit rows:, loan:): return false
+	let v=rows.at(loan.slot)
+	if v.form==2:
+		if index!=0: return false
+		item=v.scalar
+		return true
+	if index>=v.count: return false
+	item=words.at(v.first+index)
+	return true
+
+pub fn gc_slot_set(slots: Slice[u64], edit rows: Arena[GcScratchValue], loan: GcScratch, item: u64) -> bool:
+	if not gc_slot_valid(slots:, edit rows:, loan:): return false
+	var v=rows.at(loan.slot)
+	if v.form==2: v.scalar=item
+	else if v.form==3 and item<=1: v.armed=item!=0
+	else: return false
+	rows[loan.slot]=v
+	return true

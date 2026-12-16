@@ -108,11 +108,21 @@ fn invalid(rows:&[Invalid],k:ManifoldKey)->bool {
         let n=ps::ps_travel(id,&packed(p.bound),&packed(path),meets,&mut self.extra,&mut self.grew).unwrap();
         self.extra.truncate(n as usize);
     }''')
-    replace(f,'let mut swept = Vec::new();','let mut swept=Vec::new();let mut sweep_keys=Vec::new();')
-    replace(f,'swept.sort_unstable();','sweep_keys=order_rows(&mut swept,|&(e,i)|[encoded(EntityKey::from_entity(e)),i.into()]);')
-    span(f,'let start = swept.partition_point','} else {', '''let span=ps::ps_sweep_span(&sweep_keys,encoded(src.id)).unwrap();
-                candidates.extend(swept[(span>>32) as usize..span as u32 as usize].iter().map(|v|v.1));
-            ''')
+    replace(f,'let mut swept = Vec::new();','let mut swept=Vec::<u64>::new();')
+    replace(f,'|e| swept.push((e, id))','|e| swept.extend([encoded(EntityKey::from_entity(e)),u64::from(id)])')
+    replace(f,'swept.sort_unstable();','let mut order=vec![0;swept.len()/2]; ps::ps_pair_swaps(&mut swept,&mut order).unwrap();')
+    span(f,'let advance = matches!(r.kept.motion','// A fixed or held prescribed', """let owner=src.id.to_entity();
+            let (tag,changed)=match r.kept.motion{
+                SourceMotion::Fixed=>(0,false),
+                SourceMotion::Advance{previous,current}=>(1,previous!=current),
+                SourceMotion::Jump{..}=>(2,false)
+            };
+            let select=|out:&mut [u32]| ps::ps_frontier(encoded(src.id),tag,changed,&movers,&swept,out).unwrap();
+            let plan=select(&mut []);
+            candidates.resize(plan as u32 as usize,0);
+            if !candidates.is_empty(){select(&mut candidates);}
+            if plan>>32!=0 {
+                """)
     span(f,'if p.source == 0 {\n            ManifoldKey','\n    }\n    pub fn merge','logical(k,p.source,patch)')
     replace(f,'r.patch_slot == slot && r.slot != slot','ps::ps_peer(r.patch_slot,r.slot,slot).unwrap()')
     for buf in ('movers','candidates'): replace(f,f'sort_unique(&mut {buf});',f'unique(&mut {buf});')

@@ -1,0 +1,106 @@
+fn lo_artifacts_finished(log: Slice[u8],start: u32,after: bool) -> u32:
+	facets no_gc, fuel
+	var i=start
+	while i<log.len:
+		let rest=log.tail(i)
+		let n=lo_artifacts_find(s: rest,pat: b"\n")
+		let line=rest.take(n)
+		let begin=i
+		i+=n
+		if i<log.len: i+=1
+		if lo_artifacts_prefix(a: line.tail(lo_artifacts_trim_start(line)),b: b"Finished "):
+			if after: return i
+			return begin
+	return log.len
+
+fn lo_artifacts_match(rule: LoArtifactsRule,log,data,text: Slice[u8],targets: Slice[u64],edit needs: Arena[LoArtifactsNeed]) -> bool:
+	facets no_gc, fuel
+	var root=LO_ARTIFACTS_ABSENT
+	if targets.len!=0:
+		if rule.manifest==LO_ARTIFACTS_ABSENT:
+			root=lo_artifacts_workspace(path: b"Cargo.toml",text:,targets:)
+		else:
+			let path=data.tail(as_u32(rule.manifest>>32)).take(as_u32(rule.manifest))
+			var buf: Arena[u8]=arena_new(0)
+			for i in 0..<path.len:
+				if not buf.push(0): return false
+			let n=lo_artifacts_relative(text: path,edit dst: buf.as_mut_slice())
+			if n!=LO_ARTIFACTS_NONE: root=lo_artifacts_workspace(path: buf.as_slice().take(n),text:,targets:)
+	return lo_artifacts_runs(log:,data:,exact: rule.exact,root:,text:,targets:,edit needs:)
+
+fn lo_artifacts_pair(data: Slice[u8],words: Slice[u64]) -> u32:
+	if words.len<2: return words.len
+	for i in 0..<words.len-1:
+		if lo_artifacts_is(data:,span: words[i],word: b"cargo"): return i
+		if lo_artifacts_is(data:,span: words[i],word: b"bun") and lo_artifacts_is(data:,span: words[i+1],word: b"test"): return i
+	return words.len
+
+fn lo_artifacts_judge(data: Slice[u8],rows: Slice[u64],log: Slice[u8],blocking: bool,text: Slice[u8],targets: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	var i: u32=0
+	var cargo: u32=0
+	var bun: u32=0
+	var required=false
+	var valid=true
+	var at: u32=0
+	var needs: Arena[LoArtifactsNeed]=arena_new(0)
+	while i<rows.len:
+		let start=i+3+as_u32(rows[i+1])
+		let words=rows.tail(start).take(as_u32(rows[i+2]))
+		i=start+words.len
+		let pair=lo_artifacts_pair(data:,words:)
+		if pair==words.len: continue
+		if lo_artifacts_is(data:,span: words[pair],word: b"bun"):
+			if blocking: bun+=1
+		else:
+			cargo+=1
+	i=0
+	while i<rows.len:
+		let start=i+3+as_u32(rows[i+1])
+		let words=rows.tail(start).take(as_u32(rows[i+2]))
+		i=start+words.len
+		let pair=lo_artifacts_pair(data:,words:)
+		if pair==words.len or not lo_artifacts_is(data:,span: words[pair],word: b"cargo"): continue
+		var begin: u32=0
+		var end=log.len
+		if cargo>1 and blocking:
+			let next=lo_artifacts_finished(log:,start: at,after: false)
+			if next==log.len: valid=false
+			begin=lo_artifacts_finished(log:,start: next,after: true)
+			end=lo_artifacts_finished(log:,start: begin,after: false)
+			at=end
+		if not lo_artifacts_is(data:,span: words[pair+1],word: b"test"): continue
+		while needs.len>0: needs.pop()
+		let rule=lo_artifacts_rules(data:,words: words.tail(pair+2),blocking:,edit needs:)
+		if rule.manifest==LO_ARTIFACTS_GROW: return 5
+		if not rule.required: continue
+		required=true
+		if blocking and not lo_artifacts_match(rule:,log: log.tail(begin).take(end-begin),data:,text:,targets:,edit needs:): valid=false
+	if not blocking and required: valid=lo_artifacts_count(log:,checked: true)>0
+	if not required: valid=true
+	if not lo_artifacts_bun(log:,expected: bun): valid=false
+	var result: u32=0
+	if required or bun>0: result=1
+	if valid: result+=2
+	return result
+
+// Bit zero says a test is required. Bit one says the evidence suffices.
+// 4 requests a larger loan, 5 refuses malformed projections.
+@export_abi
+pub fn lo_artifacts_evidence(line,log: Slice[u8],blocking: bool,text: Slice[u8],targets: Slice[u64],edit data: Slice[u8],edit rows: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if targets.len%5!=0 or base_validate(log)!=as_u64(log.len) or base_validate(text)!=as_u64(text.len) or base_validate(line)!=as_u64(line.len): return 5
+	for i in 0..<targets.len:
+		let p=as_u32(targets[i]>>32)
+		if p>text.len or as_u32(targets[i])>text.len-p: return 5
+	let size=lo_artifacts_steps(line:,edit data:,edit rows:)
+	if size==LO_ARTIFACTS_GROW: return 4
+	if size==LO_ARTIFACTS_ABSENT: return 2
+	return lo_artifacts_judge(data: data.take(as_u32(size)),rows: rows.take(as_u32(size>>32)),log:,blocking:,text:,targets:)
+
+@export_abi
+pub fn lo_artifacts_refusal(edit dst: Slice[u8]) -> u32:
+	let msg=b"\ntest-filter-empty: require a pass for each filter, in each harness a check names, and in any check that selects harnesses or skips tests"
+	if dst.len>=msg.len:
+		for i in 0..<msg.len: dst[i]=msg[i]
+	return msg.len

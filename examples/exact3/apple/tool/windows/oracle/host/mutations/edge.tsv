@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+edge.lsrk	8	1	i==0 and c==43	true	refused	6	if i==0 and c==43: continue
+edge.lsrk	8	1	and	or	refused	4	if i==0 and c==43: continue
+edge.lsrk	12	1	>	>=	refused	5	if n>4294967295: return 0
+edge.lsrk	12	1	n>4294967295	false	refused	4	if n>4294967295: return 0
+edge.lsrk	32	1	text.len<s.len or dst.len<4	true	refused	5	if text.len<s.len or dst.len<4: return -4
+edge.lsrk	32	1	<	<=	refused	4	if text.len<s.len or dst.len<4: return -4
+edge.lsrk	36	1	==	!=	refused	7	if code==36: return -4
+edge.lsrk	37	1	code!=0	true	refused	5	if code!=0: return -1
+edge.lsrk	37	1	!=	==	refused	5	if code!=0: return -1
+edge.lsrk	39	1	t.at(list).tag!=1	false	refused	5	if t.at(list).tag!=1: return -2
+edge.lsrk	39	1	t.at(list).tag!=1	true	refused	6	if t.at(list).tag!=1: return -2
+edge.lsrk	45	1	i<t.at(list).end	false	refused	5	while i<t.at(list).end:
+edge.lsrk	49	1	!=	==	refused	4	if t.at(available).tag!=8: continue
+edge.lsrk	53	1	<	<=	SURVIVED	17	if token.tag!=6 or name.len<prefix.len or not name.eq_at(0,prefix): continue
+edge.lsrk	56	1	major<26	false	refused	5	if major<26: continue
+edge.lsrk	59	1	>=	>	SURVIVED	20	if dash>=0 and base_find(s: rest, needle: b"-", start: as_u32(dash)+1)<0: score+=4294967296
+edge.lsrk	59	1	<	<=	SURVIVED	19	if dash>=0 and base_find(s: rest, needle: b"-", start: as_u32(dash)+1)<0: score+=4294967296
+edge.lsrk	60	1	score<=rank	false	refused	5	if score<=rank: continue
+edge.lsrk	60	1	score<=rank	true	refused	4	if score<=rank: continue
+edge.lsrk	62	1	device==0	false	refused	5	if device==0: continue
+edge.lsrk	62	1	==	!=	refused	4	if device==0: continue
+edge.lsrk	66	1	==	!=	refused	6	if best==0: return -3
+edge.lsrk	66	1	best==0	true	refused	4	if best==0: return -3
+edge.lsrk	83	1	<	<=	refused	4	if pos<0 and broken: return -2
+edge.lsrk	83	1	pos<0 and broken	true	refused	4	if pos<0 and broken: return -2
+edge.lsrk	86	1	pos>=0	true	refused	4	if pos>=0:
+edge.lsrk	93	1	<	<=	refused	1	for i in 0..<replacement.len:
+edge.lsrk	95	1	<	<=	refused	0	for i in 0..<(s.len-end):
+edge.lsrk	102	1	>=	>	refused	5	return ok and not broken_ok and base_find(s: stdout, needle: b"IOS_SCROLL_EDGE_PASSED", start: 0)>=0 and base_find(s: error, needle: b"row-removal-reset", start: 0)>=0
+edge.lsrk	102	1	>=	>	refused	4	return ok and not broken_ok and base_find(s: stdout, needle: b"IOS_SCROLL_EDGE_PASSED", start: 0)>=0 and base_find(s: error, needle: b"row-removal-reset", start: 0)>=0
+edge.lsrk	107	1	>=	>	refused	5	let host=base_find(s: prestrip, needle: b"ScrollEdgeHost", start: 0)>=0
+edge.lsrk	118	1	==	!=	refused	5	if step==0: return 1
+edge.lsrk	119	1	==	!=	refused	5	if step==1 and not completed: return 0
+edge.lsrk	119	1	and	or	refused	5	if step==1 and not completed: return 0
+edge.lsrk	119	1	not	(removed)	refused	4	if step==1 and not completed: return 0
+edge.lsrk	119	1	step==1 and not completed	true	refused	4	if step==1 and not completed: return 0
+edge.lsrk	120	1	step>=7	true	refused	4	if step>=7: return 0
+edge.lsrk	121	1	step==6	true	refused	4	if step==6: return 7
+edge.lsrk	123	1	has_id	false	refused	5	if has_id: return 6
+edge.lsrk	123	1	has_id	true	refused	4	if has_id: return 6

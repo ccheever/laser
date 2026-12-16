@@ -15,11 +15,15 @@ def literal(b):
 def suite(prefix,src,vectors):
     p=prefix
     out=[]
+    # At least each vector's pinned smallest h (oracle/workspace.txt): a
+    # short request can still need more than 16,384 words.
+    pinned=Path(__file__).parent/'workspace.txt'
+    least=[int(r.split()[0]) for r in pinned.read_text().splitlines()] if pinned.exists() else []
     for i,(data,answer) in enumerate(vectors):
         # K writes report rows into d as it goes and a later Rust panic
         # replaces them, so an exact-size d or a small h is a refusal to
         # retry. The native probes test those refusals; give tests room.
-        cap=max(16384,len(data)*2)
+        cap=max(16384,len(data)*2,least[i] if i<len(least) else 0)
         args=''
         temps=''
         if p=='cc':

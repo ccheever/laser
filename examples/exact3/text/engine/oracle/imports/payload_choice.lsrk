@@ -1,0 +1,3 @@
+pub sum TePayloadChoice:
+	Ready(value: u32)
+	Pending

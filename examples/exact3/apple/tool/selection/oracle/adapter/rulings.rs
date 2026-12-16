@@ -80,7 +80,5 @@ fn style_label(id:u32)->&'static str {
     let n=crate::at_bridge::at_selection_style_label(id,&mut slot,&mut raw).unwrap();
     assert!(n>0);
     let bytes=&raw[..n as usize];
-    let label=LABELS[slot[0] as usize].get_or_init(||String::from_utf8(bytes.to_vec()).unwrap());
-    assert_eq!(label.as_bytes(),bytes);
-    label
+    at_views::static_text(&LABELS[slot[0] as usize], bytes)
 }

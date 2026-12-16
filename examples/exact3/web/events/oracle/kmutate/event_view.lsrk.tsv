@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-event_view.lsrk	8	1	node_type!=text_input	true	refused	3	if node_type!=text_input: return false
-event_view.lsrk	10	1	false	true	refused	4	if first>size or count>size-first: return false
-event_view.lsrk	10	1	>	>=	SURVIVED	3	if first>size or count>size-first: return false
-event_view.lsrk	12	1	true	false	refused	4	if web_view_event(handlers:, inputs:, h: first+i)==6: return true
-event_view.lsrk	12	1	web_view_event(handlers:, inputs:, h: first+i)==6	false	refused	4	if web_view_event(handlers:, inputs:, h: first+i)==6: return true
-event_view.lsrk	13	1	false	true	refused	4	return false
-event_view.lsrk	19	1	key==0	true	refused	4	if key==0:
-event_view.lsrk	20	1	!=	==	refused	4	return kind==9 and web_view_parameter(handlers:, actions:, h:, offset: 0)!=web_view_none()
-event_view.lsrk	21	1	and	or	refused	4	return web_events_keyboard(kind) and web_view_parameter(handlers:, actions:, h:, offset: 1)!=web_view_none()
-event_view.lsrk	21	1	!=	==	refused	4	return web_events_keyboard(kind) and web_view_parameter(handlers:, actions:, h:, offset: 1)!=web_view_none()
+event_view.lsrk	8	1	node_type!=text_input	true	refused	2	if node_type!=text_input: return false
+event_view.lsrk	10	1	false	true	refused	2	if first>size or count>size-first: return false
+event_view.lsrk	10	1	>	>=	SURVIVED	4	if first>size or count>size-first: return false
+event_view.lsrk	12	1	true	false	refused	2	if web_view_event(handlers:, inputs:, h: first+i)==6: return true
+event_view.lsrk	12	1	web_view_event(handlers:, inputs:, h: first+i)==6	false	refused	3	if web_view_event(handlers:, inputs:, h: first+i)==6: return true
+event_view.lsrk	13	1	false	true	refused	3	return false
+event_view.lsrk	19	1	key==0	true	refused	2	if key==0:
+event_view.lsrk	20	1	!=	==	refused	2	return kind==9 and web_view_parameter(handlers:, actions:, h:, offset: 0)!=web_view_none()
+event_view.lsrk	21	1	and	or	refused	2	return web_events_keyboard(kind) and web_view_parameter(handlers:, actions:, h:, offset: 1)!=web_view_none()
+event_view.lsrk	21	1	!=	==	refused	2	return web_events_keyboard(kind) and web_view_parameter(handlers:, actions:, h:, offset: 1)!=web_view_none()
 event_view.lsrk	27	1	>	>=	refused	3	if count>dst.len: return -1
 event_view.lsrk	28	1	<	<=	refused	1	for h in 0..<count:
-event_view.lsrk	37	1	>	>=	SURVIVED	4	if off>code.len or size>code.len-off: return false
-event_view.lsrk	37	1	false	true	refused	4	if off>code.len or size>code.len-off: return false
-event_view.lsrk	37	1	>	>=	refused	4	if off>code.len or size>code.len-off: return false
-event_view.lsrk	39	1	r.pos<size	false	refused	3	while r.pos<size:
-event_view.lsrk	41	1	false	true	refused	4	if plan_sticky_failed(r): return false
-event_view.lsrk	42	1	ins.op==2 and web_view_str_is(strs:, text:, id: as_u32(ins.arg0), want: b"exact-gesture")	false	refused	4	if ins.op==2 and web_view_str_is(strs:, text:, id: as_u32(ins.arg0), want: b"exact-gesture"): return true
-event_view.lsrk	51	1	false	true	refused	5	if first>bindings.len/5 or count>bindings.len/5-first: return false
-event_view.lsrk	54	1	bindings[b]!=0 or bindings[b+1]!=219	true	refused	3	if bindings[b]!=0 or bindings[b+1]!=219: continue
-event_view.lsrk	55	1	web_events_view_declares(strs:, text:, code:, off: bindings[b+2], size: bindings[b+3])	true	refused	3	if web_events_view_declares(strs:, text:, code:, off: bindings[b+2], size: bindings[b+3]): return true
-event_view.lsrk	56	1	false	true	refused	4	return false
-event_view.lsrk	64	1	false	true	SURVIVED	4	var release=false
+event_view.lsrk	37	1	>	>=	SURVIVED	5	if off>code.len or size>code.len-off: return false
+event_view.lsrk	37	1	false	true	refused	3	if off>code.len or size>code.len-off: return false
+event_view.lsrk	37	1	>	>=	refused	3	if off>code.len or size>code.len-off: return false
+event_view.lsrk	39	1	r.pos<size	false	refused	2	while r.pos<size:
+event_view.lsrk	41	1	false	true	refused	2	if plan_sticky_failed(r): return false
+event_view.lsrk	42	1	ins.op==2 and web_view_str_is(strs:, text:, id: as_u32(ins.arg0), want: b"exact-gesture")	false	refused	2	if ins.op==2 and web_view_str_is(strs:, text:, id: as_u32(ins.arg0), want: b"exact-gesture"): return true
+event_view.lsrk	51	1	false	true	refused	2	if first>bindings.len/5 or count>bindings.len/5-first: return false
+event_view.lsrk	54	1	bindings[b]!=0 or bindings[b+1]!=219	true	refused	2	if bindings[b]!=0 or bindings[b+1]!=219: continue
+event_view.lsrk	55	1	web_events_view_declares(strs:, text:, code:, off: bindings[b+2], size: bindings[b+3])	true	refused	2	if web_events_view_declares(strs:, text:, code:, off: bindings[b+2], size: bindings[b+3]): return true
+event_view.lsrk	56	1	false	true	refused	2	return false
+event_view.lsrk	64	1	false	true	SURVIVED	5	var release=false
 event_view.lsrk	65	1	<	<=	refused	1	for h in 0..<web_view_handlers(handlers):
-event_view.lsrk	67	1	==	!=	refused	4	if kind==2: flags=flags|16
-event_view.lsrk	67	1	kind==2	true	refused	4	if kind==2: flags=flags|16
-event_view.lsrk	68	1	==	!=	refused	4	if kind==34: flags=flags|64
-event_view.lsrk	68	1	kind==34	false	refused	4	if kind==34: flags=flags|64
-event_view.lsrk	69	1	true	false	refused	4	if kind==39: release=true
-event_view.lsrk	69	1	kind==39	true	SURVIVED	3	if kind==39: release=true
-event_view.lsrk	71	1	<	<=	refused	1	for site in 0..<web_view_nodes(nodes):
-event_view.lsrk	73	1	or	and	SURVIVED	4	if not release or (flags&64)!=0: continue
-event_view.lsrk	73	1	not release or (flags&64)!=0	true	refused	3	if not release or (flags&64)!=0: continue
-event_view.lsrk	73	1	not release or (flags&64)!=0	false	SURVIVED	4	if not release or (flags&64)!=0: continue
-event_view.lsrk	73	1	not	(removed)	refused	3	if not release or (flags&64)!=0: continue
-event_view.lsrk	74	1	web_view_handler(nodes:, handlers:, inputs:, site:, event: 39)==web_view_none()	false	refused	5	if web_view_handler(nodes:, handlers:, inputs:, site:, event: 39)==web_view_none(): continue
-event_view.lsrk	74	1	web_view_handler(nodes:, handlers:, inputs:, site:, event: 39)==web_view_none()	true	refused	4	if web_view_handler(nodes:, handlers:, inputs:, site:, event: 39)==web_view_none(): continue
-event_view.lsrk	75	1	not web_events_view_gesture(nodes:, bindings:, strs:, text:, code:, site:)	false	refused	4	if not web_events_view_gesture(nodes:, bindings:, strs:, text:, code:, site:): flags=flags|64
-event_view.lsrk	75	1	not web_events_view_gesture(nodes:, bindings:, strs:, text:, code:, site:)	true	refused	5	if not web_events_view_gesture(nodes:, bindings:, strs:, text:, code:, site:): flags=flags|64
-event_view.lsrk	75	1	not	(removed)	refused	4	if not web_events_view_gesture(nodes:, bindings:, strs:, text:, code:, site:): flags=flags|64
+event_view.lsrk	67	1	==	!=	refused	2	if kind==2: flags=flags|16
+event_view.lsrk	67	1	kind==2	true	refused	2	if kind==2: flags=flags|16
+event_view.lsrk	68	1	==	!=	refused	2	if kind==34: flags=flags|64
+event_view.lsrk	68	1	kind==34	false	refused	2	if kind==34: flags=flags|64
+event_view.lsrk	69	1	true	false	refused	3	if kind==39: release=true
+event_view.lsrk	69	1	kind==39	true	SURVIVED	5	if kind==39: release=true
+event_view.lsrk	71	1	<	<=	refused	2	for site in 0..<web_view_nodes(nodes):
+event_view.lsrk	73	1	or	and	SURVIVED	5	if not release or (flags&64)!=0: continue
+event_view.lsrk	73	1	not release or (flags&64)!=0	true	refused	2	if not release or (flags&64)!=0: continue
+event_view.lsrk	73	1	not release or (flags&64)!=0	false	SURVIVED	5	if not release or (flags&64)!=0: continue
+event_view.lsrk	73	1	not	(removed)	refused	2	if not release or (flags&64)!=0: continue
+event_view.lsrk	74	1	web_view_handler(nodes:, handlers:, inputs:, site:, event: 39)==web_view_none()	false	refused	2	if web_view_handler(nodes:, handlers:, inputs:, site:, event: 39)==web_view_none(): continue
+event_view.lsrk	74	1	web_view_handler(nodes:, handlers:, inputs:, site:, event: 39)==web_view_none()	true	refused	2	if web_view_handler(nodes:, handlers:, inputs:, site:, event: 39)==web_view_none(): continue
+event_view.lsrk	75	1	not web_events_view_gesture(nodes:, bindings:, strs:, text:, code:, site:)	false	refused	3	if not web_events_view_gesture(nodes:, bindings:, strs:, text:, code:, site:): flags=flags|64
+event_view.lsrk	75	1	not web_events_view_gesture(nodes:, bindings:, strs:, text:, code:, site:)	true	refused	2	if not web_events_view_gesture(nodes:, bindings:, strs:, text:, code:, site:): flags=flags|64
+event_view.lsrk	75	1	not	(removed)	refused	2	if not web_events_view_gesture(nodes:, bindings:, strs:, text:, code:, site:): flags=flags|64

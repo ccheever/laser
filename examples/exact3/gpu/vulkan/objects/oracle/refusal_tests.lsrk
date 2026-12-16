@@ -1,0 +1,10 @@
+pub fn test_gv_objects_refusal_guards() -> bool:
+	var a: FixedArray[u64, 128]=fixed_new()
+	if gv_objects_refusal(edit q: a.as_mut_slice().take_mut(0))!=3: return false
+	if gv_objects_refusal(edit q: a.as_mut_slice())!=2: return false
+	a[0]=4294967296
+	if gv_objects_refusal(edit q: a.as_mut_slice())!=0: return false
+	let n=as_u32(a[0])
+	a[0]=4294967296
+	if gv_objects_refusal(edit q: a.as_mut_slice().take_mut(n))!=3: return false
+	return a[0]==4294967296

@@ -1,5 +1,76 @@
 # Game host port study
 
+## Round 3 on 3214567e
+
+[observed] The audit reproduced all counts from the previous Linux run
+on Darwin arm64 once the profile array expansion was fixed. Bash 3.2
+treated the empty debug array as unset. My local Bash is 5.2. The
+optional expansion now supplies zero debug arguments and one release
+argument. The integrated generator independently enumerates the stock
+constants. Keeping the stock audio declarations fails before compilation.
+Audio stays partial at rung 2 because integrated callers consume constants.
+
+[observed] A skip guard alone missed the case where Rust called the
+binding and ignored the answer. Perturbing one output at a time detected
+a discarded write plan. The first attempt to perturb gh_peek revealed
+that the stopped-run probe never checked the first batch. An assertion
+on the post and stamp now detects that change. For each binding the
+test also injects a Rust substitute for a single known answer and checks
+that it breaks the dependency test. Sixteen public probes run against
+both crates. The dependency controls include all 37 normal runtime
+entries. The five fixture-only and two internal operations and the
+audio comparison accessor are outside that count.
+
+[observed] A bounded queue still takes unbounded input slices. The
+generated binding converts lengths to u32 before invoking K. For a
+post, envelope or write, sending at most one byte over the Rust limit
+allows K to make the original decision, including error precedence.
+This preserves the post pool and latch on failure. Long publication
+names are already valid UTF-8. K formats a first span and the suffix.
+The adapter splices any remaining publication bytes at the boundary.
+Anchor projection and lookup use ordered batches of 4,096 rows. Pixel
+readback checks the last, possibly partial span before any complete one.
+
+K parses long origin marks in successive character-aligned spans.
+Recognized words are only four bytes. A prefix, word and terminator fit
+in 13 bytes. A mark that is still open after a full first span can only
+be unknown. The next K call can return device on a delimiter, request
+another span, or restore the original unmarked string at end of input.
+There is no combined u32 offset. The adapter borrows the suffix from the
+current span's starting point. The repeated K calls allocate no storage.
+
+[observed] In a supplementary Linux x86-64 experiment I linked the same
+Rust client once per crate against the release artifacts. A private
+anonymous mapping of 2^32 + 17 bytes held an origin prefix, zero fill,
+then a terminator and the four bytes of “tail”. Both readers returned
+Device and offset 4,294,967,309. Both rejected admission and restore,
+accepted the large publication name with a short write, refused the
+oversized write, and left the prefix intact on partial BGRA refusal.
+Both accepted the aligned RGBA prefix. Outputs matched byte for byte.
+This scratch experiment uses Linux mappings. The portable check crosses
+the same splits with smaller allocations and also covers duplicate IDs,
+a multibyte character straddling a split and the full long error string.
+
+[observed] Lean approved 754/1195 sites on each suite target, 187/407
+on the API, 254/554 on the comparison and 197/420 on the default-stack
+test. The remaining runtime checks number 441, 220, 300 and 223.
+The Rust answer digest and replay count are unchanged. K-only tests now
+cover the finiteness mask, NUL delimiter and split-input protocol.
+
+The mutation fast stage compares native K with the committed Rust answers.
+A first implementation looked for a ledger mutation in the implementation
+join and failed at “s[slot-1]=time”. The ledger is part of replay. That
+fault now uses the full replay join. Isolated direct faults still require
+a failure at the named test. Cached K faults include the compiler and
+all shared inputs in their key. Historical sweeps retain separate input
+manifests. See AUDIT-RESPONSE.md for the two new samples.
+
+[observed] The four capability probes in repro/ still fail on this pin.
+Shared concrete records and private function parameters do not encode
+stored runtime-selected constructors, external mixer operations, generic
+objects with arbitrary equality and destruction, or a JNI session's
+installed shaper. These are the remaining limits of the four source rows.
+
 ## Compiler updates 6 and 7 at 3214567e
 
 [observed] After merging 03cc742837 I first ran the unchanged check.

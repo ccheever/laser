@@ -48,7 +48,7 @@
     "4254b7280faf19629105e97998c6e3ee290e5cf9513dcc504f970e735a49ee84"
   ],
   "publish::walk_native": [
-    "928afd0509a6eff1422377f65f9bb9a0909ff25fa3228523ebb3b9bbfd6f9ee0"
+    "d8f7aacc66d89f991d5ebee94236940e8c23271f654a3581e35c645cbc53b598"
   ],
   "publisher::acknowledge": [
     "b3b7e8a7c3e81594da33c9d48dc594fcfe54cf4e8aa7047acba23343d073bc56"
@@ -140,8 +140,17 @@
   "state::bind": [
     "2ffae67c20df22e8c66811637ac4286045c00b0a54839c0ff6d9e709654f4d2c"
   ],
+  "state::clear": [
+    "a02604b923fd044590500adab9a6194df9f374725c968f5147db775f7da7a354"
+  ],
   "state::collector": [
     "5c6c473360f02934993bc6b654ea10dfec06f40311422f5ad8d007b391046e02"
+  ],
+  "state::contains": [
+    "a655c640f012f0cd80f510777a4701bc9bafdea1951d7dd5a7875bc988310926"
+  ],
+  "state::len": [
+    "e2eadbe48753686d973c19632bde3611491d2d1b7f470d20debecf206ee3067e"
   ],
   "state::matches": [
     "0dedc28d7b731a3252d1f537f784499d0e5983e5084eadfa0ac5606ebf551040"
@@ -152,6 +161,9 @@
   "state::offer": [
     "917833990f61306014cd8e37c11aefdbc424d39bbcc481c1fde197968e7849f9"
   ],
+  "state::publish_headers": [
+    "93d8e17366c61f0274be5a7e4d870299d82939b49faa411a9e57e0f3c076eed1"
+  ],
   "state::push": [
     "8bc13a4b6e50e0e4bf3884ff95922f04d73183417d767d4354125eca68a636d0"
   ],
@@ -160,6 +172,9 @@
   ],
   "state::register": [
     "91d24d28bef20b095bbf8b4b983cc64e41bd672b25975d1123a4b74c67be8fcc"
+  ],
+  "state::remove": [
+    "c55b135dd1b4c428567dede32ae7a5678719dbbe18a6681f6e7dc40962704234"
   ],
   "state::resolve": [
     "0dfc9e4442ffc8b26756e444a53fee1a25492fa7a83dad9b1eb112f58060d56e"

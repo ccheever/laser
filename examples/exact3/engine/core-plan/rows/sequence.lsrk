@@ -2,12 +2,12 @@
 // order as run staging. The first field is the destination, the second
 // the incoming payload ordinal. The third is reserved for the run width.
 @export_abi
-pub fn cp_rows_sequence(positions: Slice[u32], edit visits: Slice[u32]) -> bool:
+pub fn cp_rows_sequence(positions: Slice[u64], edit visits: Slice[u64]) -> bool:
 	facets no_gc, fuel
 	if visits.len/3<positions.len: return false
 	for i in 0..<positions.len:
 		visits[3*i]=positions[i]
-		visits[3*i+1]=i
+		visits[3*i+1]=as_u64(i)
 		visits[3*i+2]=1
 	cp_rows_sort(edit r: visits, field: 0, n: positions.len)
 	return true

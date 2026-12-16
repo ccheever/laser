@@ -54,6 +54,12 @@ fifth word is the recorder or counter index. The new frame owner uses
 apple_shared_frame_append after staging each command and diagnostic run.
 The host keeps two immutable C projections of these arenas.
 
+The portable archive now exports apple_canvas_surfaces and
+apple_canvas_preflight. The first issues one-based drawing surface
+requests in plan order. The second checks combined list loans before
+DrawCarrier delivery. The aggregate installer uses the same templates
+and needs no additional archive or shared record.
+
 The precise missing pieces are as follows.
 
 * AppleSession.engine is a numeric handle. To remove the Rust SessionState

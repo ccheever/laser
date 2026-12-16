@@ -1,0 +1,51 @@
+// Offline test-only decisions on the symbol loan from ledger::live_symbols.
+// Names are kept in ledger order. One newline terminates each symbol.
+fn at_origin_has(name, piece: Slice[u8]) -> bool:
+	facets fuel
+	if piece.len>name.len: return false
+	for i in 0..<name.len-piece.len+1:
+		if name.eq_at(i,piece): return true
+	return false
+
+@export_abi
+pub fn at_origin_map_rule(rule: u32, names: Slice[u8], selected: bool, opener: Slice[u8]) -> bool:
+	facets fuel
+	var p: u32=0
+	var flags: u32=0
+	var opens: u32=0
+	let wall=at_origin_equal(a: opener, b: b"exact_origin_view_open_wall") or at_origin_equal(a: opener, b: b"exact_origin_view_open_clocked")
+	let elapsed=at_origin_equal(a: opener, b: b"exact_origin_view_open_monotonic") or at_origin_equal(a: opener, b: b"exact_origin_view_open_clocked")
+	while p<names.len:
+		let start=p
+		while p<names.len and names[p]!=10: p+=1
+		let name=names.tail(start).take(p-start)
+		if p<names.len: p+=1
+		if rule==0:
+			if at_origin_equal(a: name, b: b"_exact_origin_links_requests"): return false
+			if selected and (at_origin_has(name:, piece: b"15collect_replies") or at_origin_has(name:, piece: b"19land_observed_reply") or at_origin_has(name:, piece: b"14append_request")): return false
+		if rule==1:
+			if at_origin_has(name:, piece: b"17advance_projected"): flags=flags|1
+			if at_origin_has(name:, piece: b"13stage_orderedKb1_"): flags=flags|2
+			if not selected and at_origin_has(name:, piece: b"15advance_orderedKb1_"): return false
+		if rule==2 and at_origin_has(name:, piece: b"11OriginState14prepare_stamps"): flags=1
+		if rule==3:
+			if name.len>=23 and name.eq_at(0,b"_exact_origin_view_open"):
+				if not at_origin_equal(a: name.tail(1), b: opener): return false
+				opens+=1
+			if not elapsed and at_origin_has(name:, piece: b"5clock9open_live"): return false
+			if not wall and (at_origin_has(name:, piece: b"5clock9wall_time") or at_origin_has(name:, piece: b"5clock9open_wall")): return false
+			if at_origin_equal(a: opener, b: b"exact_origin_view_open") and (at_origin_has(name:, piece: b"exact_apple_origin5clock") or at_origin_has(name:, piece: b"16extending_launch")): return false
+			if at_origin_equal(a: name, b: b"_exact_origin_view_live_clock"): flags=flags|1
+			if at_origin_equal(a: name, b: b"_exact_origin_view_deadline"): flags=flags|2
+			if at_origin_equal(a: name, b: b"_exact_origin_view_wake"): flags=flags|4
+		if rule==4 and (at_origin_has(name:, piece: b"exact_engine_origin_development") or (at_origin_has(name:, piece: b"7Calling") and at_origin_has(name:, piece: b"8compiled"))): return false
+	if rule==3 and opens!=1: return false
+	if not selected: return flags==0
+	if rule==1: return flags==3
+	if rule==2: return flags==1
+	if rule==3: return flags==7
+	return true
+
+@export_abi
+pub fn at_origin_bundle_equal(actual: u64, expected: u64) -> bool:
+	return actual==expected

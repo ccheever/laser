@@ -154,7 +154,9 @@ pub fn forma_edit_lookup_done(names, roles, head: Slice[u8], size: u64, role: u3
 	var j: u32=0
 	while pos<names.len:
 		if names.len-pos<4 or j>=state.len: return 0x200000000
-		let s=names.tail(pos+4).take(names.read_u32_le(pos))
+		let n=names.read_u32_le(pos)
+		if n>names.len-pos-4: return 0x200000000
+		let s=names.tail(pos+4).take(n)
 		if as_u64(s.len)==size and (state[j]&1)==0: return as_u64(j)
 		if role!=FORMA_SHORT and fallback==FORMA_SHORT and forma_edit_role(roles:, name: s)==role: fallback=j
 		pos+=s.len+4
@@ -213,7 +215,10 @@ pub fn forma_edit_resolve_done(t, roles, head: Slice[u8], size: u64, rows: Slice
 			let dial=forma_edit_is_dial(rows[i+3])
 			if dial!=(pass==0): continue
 			let id=rows[i]
-			let authored=t.tail(id+4).take(t.read_u32_le(id))
+			if id>t.len or t.len-id<4: return 0x200000000
+			let length=t.read_u32_le(id)
+			if length>t.len-id-4: return 0x200000000
+			let authored=t.tail(id+4).take(length)
 			var hit=as_u64(authored.len)+skip==size and (flags[r+1]&bit)==0
 			if pass==1 and skip==0 and role!=FORMA_SHORT: hit=rows[i+5]==role
 			if not hit: continue

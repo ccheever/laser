@@ -2,7 +2,7 @@ use super::{ca::*, hex, Doc};
 use contract_syntax::*;
 use PropertyValue as V;
 fn probe(f: &File, e: &Expanded, ps: &[PropertyDecl]) {
-    let mut d = Doc::expanded(f, e);
+    let mut d = Doc::supplied(f, e);
     d.add_properties(ps);
     let mut out = vec![];
     for check in check_suggestions(e, f, ps) {
@@ -28,7 +28,7 @@ fn probe(f: &File, e: &Expanded, ps: &[PropertyDecl]) {
     }
     println!("22:{}:{}", hex(&d.data), hex(&out))
 }
-fn prop(kind: PropertyKind, form: PropertyForm) -> PropertyDecl {
+pub(super) fn prop(kind: PropertyKind, form: PropertyForm) -> PropertyDecl {
     let span = Span::point(1, 1);
     PropertyDecl {
         name: "case".into(),
@@ -257,4 +257,52 @@ pub fn module_commands() {
         assert_eq!(matches!(checks[0], SuggestionCheck::Keep), kinds.contains(&Send));
         probe(&file, &expanded, &ps);
     }
+}
+
+pub fn cycles() {
+    let f=parse("component App\n  state n = true\n  action go\n    n = false\n  action next\n    n = true\n  view\n    text n\n").unwrap();
+    let mut e=expand(&f).unwrap();
+    let span=e.root.span;
+    e.unexpanded.insert("kept".to_owned());
+    let call=|name:&str| Stmt::Command{name:name.into(),args:vec![],span};
+    let frame=|name:&str|prop(PropertyKind::After(name.into()),PropertyForm::OnlyWrites(vec![]));
+    e.root.actions[0].body=vec![call("next")];
+    e.root.actions[1].body=vec![call("go")];
+    for (a,b) in [("go","next"),("next","go")] {
+        probe(&f,&e,&[frame(a),frame(b),frame(a)]);
+    }
+    e.root.actions[1].body=vec![call("noSuch")];
+    probe(&f,&e,&[frame("next"),frame("go")]);
+    e.root.actions[1].body=vec![Stmt::Assign{target:"n".into(),expr:Expr::Bool(false,span),span}];
+    e.root.actions[0].body=vec![call("next"),call("next")];
+    probe(&f,&e,&[frame("go"),frame("next")]);
+}
+
+// Independent paths through a cached failure and a caller-supplied
+// expansion. Compare the action declaration and its inlined copy.
+pub fn witnesses() {
+    let f=parse("component App\n  state n = true\n  mutation saved as shape string\n  action go\n    next()\n  action next\n    n = false\n  action third\n    send saved = keep(n)\n  view\n    text n\n").unwrap();
+    let mut e=expand(&f).unwrap();
+    let span=e.root.span;
+    let frame=|name:&str|prop(PropertyKind::After(name.into()),PropertyForm::OnlyWrites(vec![]));
+    let call=|name:&str|Stmt::Command{name:name.into(),args:vec![],span};
+    let check=|e:&Expanded|probe(&f,e,&[frame("third"),frame("go"),frame("next")]);
+    check(&e);
+    e.root.mutations[0].then=Some(("missing".into(),span));
+    check(&e);
+    e.root.mutations[0].then=Some(("next".into(),span));
+    e.root.mutations[0].mode=MutationMode::Queue;
+    e.owners.clear();
+    probe(&f,&e,&[prop(PropertyKind::Clock,PropertyForm::OnlyWrites(vec![]))]);
+    check(&e);
+    e.root.mutations.clear();
+    check(&e);
+    e.root.actions[1].body=vec![call("focus")];
+    super::footprints::table(&f,&e);
+    e.root.actions[0].body=vec![call("next")];
+    e.root.actions[1].body=vec![call("go")];
+    e.root.actions[2].body=vec![call("next")];
+    probe(&f,&e,&[frame("go"),frame("third")]);
+    e.root.actions[1].body=vec![Stmt::Assign{target:"unowned".into(),expr:Expr::Bool(true,span),span}];
+    check(&e);
 }

@@ -1,0 +1,119 @@
+from "records.lsrk" import GdsGraph, GdsShape, GdsField, GdsFields
+from "shapes.lsrk" import gds_shape_read
+
+// Data::shape as render-core reads it: a record's fields in declared
+// order with their names, kinds, encoded widths and offsets, and a
+// check of a declared name list against them. Rust's snippet check
+// accepts a list exactly when gds_fields_match gives code 0; the other
+// codes say which name is unknown, out of place or missing.
+
+fn gdsf_entry(data: Slice[u8], i: u32) -> u32:
+	var at: u32=0
+	for j in 0..<data.len:
+		if at>data.len or data.len-at<4: return GD_NONE
+		let n=data.read_u32_le(at)
+		if j==i: return at
+		if n>data.len-at-4: return GD_NONE
+		at=at+4+n
+	return GD_NONE
+
+// Bytes of one fixed leaf kind, as Writer puts it.
+fn gdsf_leaf(kind: u64) -> u64:
+	if kind==0 or kind==1 or kind==5: return 1
+	if kind==2 or kind==6: return 2
+	if kind==3 or kind==7 or kind==9: return 4
+	return 8
+
+// The encoded size of every value of node p, or GD_NONE when values
+// differ in size: a sum over its leaves, each times the lengths of the
+// arrays between it and p.
+fn gdsf_width(nodes: Slice[u64], p: u32) -> u32:
+	let end=nodes[p+4]
+	var total: u64=0
+	var q=p
+	for k in 0..<nodes.len/8:
+		if as_u64(q)>=end: break
+		let kind=nodes[q]
+		if kind==11 or kind==12 or kind==14 or kind>=16: return GD_NONE
+		if kind<=10:
+			var size=gdsf_leaf(kind:)
+			var up=q
+			for d in 0..<nodes.len/8:
+				if up==p: break
+				up=as_u32(nodes[up+6])
+				if nodes[up]==13: size=gd_sat_mul(a: size, b: nodes[up+2])
+			total=gd_sat_add(a: total, b: size)
+		q=q+8
+	if total>=as_u64(GD_NONE): return GD_NONE
+	return as_u32(total)
+
+fn gdsf_record(graph: GdsGraph, words: Slice[u64], shape: u32) -> GdsShape:
+	var x=gds_shape_read(graph:, words:, shape:)
+	if x.end!=0 and words[x.nodes]!=15: x.end=0
+	return x
+
+// The record's field count, or GD_NONE when the shape is not a record.
+pub fn gds_field_count(graph: GdsGraph, words: Slice[u64], shape: u32) -> u32:
+	let x=gdsf_record(graph:, words:, shape:)
+	if x.end==0: return GD_NONE
+	return as_u32(words[x.nodes+2])
+
+// Field i; every part GD_NONE when the shape is not a record or i is
+// past its fields.
+pub fn gds_field(graph: GdsGraph, words: Slice[u64], bytes: Slice[u8], shape, i: u32) -> GdsField:
+	var f=GdsField(index: GD_NONE, tag: GD_NONE, node: GD_NONE, kind: GD_NONE, name: GD_NONE, name_len: 0, width: GD_NONE, offset: GD_NONE)
+	let x=gdsf_record(graph:, words:, shape:)
+	if x.end==0 or as_u64(i)>=words[x.nodes+2]: return f
+	let nodes=words.tail(x.nodes).take(x.node_words)
+	var p: u32=8
+	// GD_NONE absorbs: once an earlier field has no width, nor has the offset.
+	var offset: u32=0
+	for j in 0..<i:
+		let w=gdsf_width(nodes:, p:)
+		if as_u64(offset)+as_u64(w)>=as_u64(GD_NONE): offset=GD_NONE
+		else: offset=offset+w
+		p=as_u32(nodes[p+4])
+	f.index=i
+	f.tag=as_u32(nodes[p+3])
+	f.node=p
+	f.kind=as_u32(nodes[p])
+	f.width=gdsf_width(nodes:, p:)
+	f.offset=offset
+	if x.names_len>0 and as_u64(x.names)+as_u64(x.names_len)<=as_u64(bytes.len):
+		let e=gdsf_entry(data: bytes.tail(x.names).take(x.names_len), i: p/8)
+		if e!=GD_NONE:
+			f.name=x.names+e+4
+			f.name_len=bytes.read_u32_le(x.names+e)
+	return f
+
+fn gdsf_same(bytes: Slice[u8], f: GdsField, name: Slice[u8]) -> bool:
+	if f.name==GD_NONE or f.name_len!=name.len: return false
+	for k in 0..<name.len:
+		if bytes[f.name+k]!=name[k]: return false
+	return true
+
+// The field named name, or GD_NONE.
+fn gdsf_find(graph: GdsGraph, words: Slice[u64], bytes: Slice[u8], shape, count: u32, name: Slice[u8]) -> u32:
+	for k in 0..<count:
+		if gdsf_same(bytes:, f: gds_field(graph:, words:, bytes:, shape:, i: k), name:): return k
+	return GD_NONE
+
+// Check a declared list of names, each a u32 length and UTF-8 text.
+pub fn gds_fields_match(graph: GdsGraph, words: Slice[u64], bytes: Slice[u8], shape: u32, names: Slice[u8]) -> GdsFields:
+	let count=gds_field_count(graph:, words:, shape:)
+	let x=gds_shape_read(graph:, words:, shape:)
+	if count==GD_NONE or x.names_len==0 or as_u64(x.names)+as_u64(x.names_len)>as_u64(bytes.len): return GdsFields(code: 1, index: 0, field: 0)
+	var at: u32=0
+	var i: u32=0
+	for step in 0..<names.len:
+		if at==names.len: break
+		if names.len-at<4: return GdsFields(code: 2, index: i, field: 0)
+		let n=names.read_u32_le(at)
+		if n>names.len-at-4 or not gd_utf8(src: names.tail(at+4).take(n)): return GdsFields(code: 2, index: i, field: 0)
+		let j=gdsf_find(graph:, words:, bytes:, shape:, count:, name: names.tail(at+4).take(n))
+		if j==GD_NONE: return GdsFields(code: 3, index: i, field: 0)
+		if j!=i: return GdsFields(code: 4, index: i, field: j)
+		at=at+4+n
+		i=i+1
+	if i<count: return GdsFields(code: 5, index: i, field: i)
+	return GdsFields(code: 0, index: i, field: 0)

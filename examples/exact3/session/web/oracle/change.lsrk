@@ -1,0 +1,63 @@
+// Exercise the same begin/feed ABI as the host, including loans ending
+// inside multi-byte characters. A missing advance must fail the test.
+fn sw_change_case(before, after: Slice[u8], limit: u32, same: bool, l, c, r, d: u32) -> bool:
+	facets no_gc, fuel
+	var states: FixedArray[SwChange,1]=fixed_new()
+	var s=states[0]
+	var span: FixedArray[u32,4]=fixed_new()
+	var op=sw_change_begin(edit s:,old: as_u64(before.len),new_size: as_u64(after.len),limit:,edit span: span.as_mut_slice())
+	for i in 0..<128:
+		if op==0: return same
+		if op==1: return not same and span[0]==l and span[1]==c and span[2]==r and span[3]==d
+		if op<3 or op>4 or s.width>limit: return false
+		let a=before.tail(as_u32(s.a)).take(s.width)
+		if op==3:
+			let b=after.tail(as_u32(s.b)).take(s.width)
+			op=sw_change_feed(edit s:,before: a,after: b,edit span: span.as_mut_slice())
+		else:
+			op=sw_change_feed(edit s:,before: a,after: b"",edit span: span.as_mut_slice())
+	return false
+
+pub fn test_sw_change_windows() -> bool:
+	facets no_gc, fuel
+	for i in 1..<12:
+		if not sw_change_case(before: b"aaa",after: b"baaa",limit: i,same: false,l: 1,c: 1,r: 1,d: 1): return false
+		if not sw_change_case(before: b"abc\xf0\x9f\x8c\xb3end",after: b"abc\xf0\x9f\x8c\xb7end",limit: i,same: false,l: 1,c: 4,r: 1,d: 8): return false
+		if not sw_change_case(before: b"a\nz\nabc",after: b"a\nabc",limit: i,same: false,l: 2,c: 1,r: 3,d: 1): return false
+		if not sw_change_case(before: b"xyz",after: b"xyz",limit: i,same: true,l: 0,c: 0,r: 0,d: 0): return false
+		if not sw_change_case(before: b"abc",after: b"abc123",limit: i,same: false,l: 1,c: 4,r: 1,d: 4): return false
+		if not sw_change_case(before: b"abcdef",after: b"abc",limit: i,same: false,l: 1,c: 4,r: 1,d: 7): return false
+		if not sw_change_case(before: b"ab",after: b"axb",limit: i,same: false,l: 1,c: 2,r: 1,d: 2): return false
+		if not sw_change_case(before: b"\xe1\x80\x80",after: b"\xe2\x80\x80",limit: i,same: false,l: 1,c: 1,r: 1,d: 4): return false
+		if not sw_change_case(before: b"",after: b"y",limit: i,same: false,l: 1,c: 1,r: 1,d: 1): return false
+		if not sw_change_case(before: b"\n",after: b"",limit: i,same: false,l: 1,c: 1,r: 2,d: 1): return false
+	return sw_change_case(before: b"",after: b"",limit: 1,same: true,l: 0,c: 0,r: 0,d: 0)
+
+pub fn test_sw_change_limits() -> bool:
+	facets no_gc, fuel
+	var states: FixedArray[SwChange,1]=fixed_new()
+	var s=states[0]
+	var span: FixedArray[u32,4]=fixed_new()
+	if sw_change_begin(edit s:,old: 1,new_size: 1,limit: 0,edit span: span.as_mut_slice())!=2: return false
+	if sw_change_begin(edit s:,old: 1,new_size: 1,limit: 1,edit span: span.as_mut_slice().take_mut(3))!=2: return false
+	if sw_change_feed(edit s:,before: b"",after: b"",edit span: span.as_mut_slice())!=2: return false
+	if sw_change_begin(edit s:,old: 4294967297,new_size: 4294967298,limit: 4294967295,edit span: span.as_mut_slice())!=3: return false
+	if s.width!=4294967295 or s.a!=0 or s.b!=0: return false
+	if sw_change_feed(edit s:,before: b"z",after: b"",edit span: span.as_mut_slice())!=2: return false
+	s.width=1
+	if sw_change_feed(edit s:,before: b"zz",after: b"x",edit span: span.as_mut_slice())!=2: return false
+	s.cursor=4294967296
+	s.width=1
+	if sw_change_feed(edit s:,before: b"z",after: b"x",edit span: span.as_mut_slice().take_mut(3))!=2: return false
+	if sw_change_feed(edit s:,before: b"z",after: b"",edit span: span.as_mut_slice())!=2: return false
+	if sw_change_feed(edit s:,before: b"z",after: b"x",edit span: span.as_mut_slice())!=3: return false
+	if s.a!=4294967296 or s.b!=4294967297 or s.width!=1: return false
+	if sw_change_feed(edit s:,before: b"z",after: b"x",edit span: span.as_mut_slice())!=4: return false
+	s.cursor=4294967295
+	s.line=4294967295
+	s.col=4294967295
+	s.width=2
+	if sw_change_feed(edit s:,before: b"z\n",after: b"",edit span: span.as_mut_slice())!=1: return false
+	if span[0]!=4294967295 or span[1]!=0 or span[2]!=0 or span[3]!=1: return false
+	s.phase=9
+	return sw_change_feed(edit s:,before: b"ab",after: b"ab",edit span: span.as_mut_slice())==2

@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+session_rows.lsrk	9	1	==	!=	refused	4	requires cursor.len==6
+session_rows.lsrk	10	1	>	>=	refused	4	if cursor[0]>1 or cursor[2]>3: return -2
+session_rows.lsrk	10	1	cursor[0]>1 or cursor[2]>3	false	refused	4	if cursor[0]>1 or cursor[2]>3: return -2
+session_rows.lsrk	10	1	or	and	refused	4	if cursor[0]>1 or cursor[2]>3: return -2
+session_rows.lsrk	10	1	>	>=	refused	4	if cursor[0]>1 or cursor[2]>3: return -2
+session_rows.lsrk	10	1	cursor[0]>1 or cursor[2]>3	true	refused	4	if cursor[0]>1 or cursor[2]>3: return -2
+session_rows.lsrk	11	1	>	>=	refused	4	if rows.pending>dst.len or rows.committed>rows.pending: return -2
+session_rows.lsrk	11	1	rows.pending>dst.len or rows.committed>rows.pending	true	refused	4	if rows.pending>dst.len or rows.committed>rows.pending: return -2
+session_rows.lsrk	11	1	or	and	refused	4	if rows.pending>dst.len or rows.committed>rows.pending: return -2
+session_rows.lsrk	11	1	rows.pending>dst.len or rows.committed>rows.pending	false	refused	4	if rows.pending>dst.len or rows.committed>rows.pending: return -2
+session_rows.lsrk	11	1	>	>=	refused	5	if rows.pending>dst.len or rows.committed>rows.pending: return -2
+session_rows.lsrk	12	1	cursor[2]==0	true	refused	5	if cursor[2]==0:
+session_rows.lsrk	12	1	==	!=	refused	7	if cursor[2]==0:
+session_rows.lsrk	12	1	cursor[2]==0	false	refused	6	if cursor[2]==0:
+session_rows.lsrk	15	1	==	!=	refused	5	else if cursor[2]==1:
+session_rows.lsrk	15	1	cursor[2]==1	true	refused	5	else if cursor[2]==1:
+session_rows.lsrk	15	1	cursor[2]==1	false	refused	4	else if cursor[2]==1:
+session_rows.lsrk	16	1	count!=0 and base_compare(a: value,b: b"false")==0	true	refused	4	if count!=0 and base_compare(a: value,b: b"false")==0:
+session_rows.lsrk	16	1	==	!=	refused	4	if count!=0 and base_compare(a: value,b: b"false")==0:
+session_rows.lsrk	16	1	!=	==	refused	6	if count!=0 and base_compare(a: value,b: b"false")==0:
+session_rows.lsrk	16	1	count!=0 and base_compare(a: value,b: b"false")==0	false	refused	5	if count!=0 and base_compare(a: value,b: b"false")==0:
+session_rows.lsrk	22	1	cursor[2]==2	true	refused	5	else if cursor[2]==2:
+session_rows.lsrk	22	1	cursor[2]==2	false	refused	5	else if cursor[2]==2:
+session_rows.lsrk	31	1	p>dst.len	false	refused	6	if p>dst.len: return -1
+session_rows.lsrk	31	1	>	>=	refused	4	if p>dst.len: return -1
+session_rows.lsrk	31	1	p>dst.len	true	refused	4	if p>dst.len: return -1
+session_rows.lsrk	38	1	tmp.len<value.len	false	refused	4	if tmp.len<value.len: return -1
+session_rows.lsrk	38	1	tmp.len<value.len	true	refused	4	if tmp.len<value.len: return -1
+session_rows.lsrk	40	1	xcli_v_argv(s: value,edit tmp:,edit d: dst,edit p:)	true	refused	7	if xcli_v_argv(s: value,edit tmp:,edit d: dst,edit p:):
+session_rows.lsrk	41	1	>	>=	refused	5	if p>dst.len: return -1
+session_rows.lsrk	41	1	p>dst.len	true	refused	5	if p>dst.len: return -1
+session_rows.lsrk	41	1	p>dst.len	false	refused	4	if p>dst.len: return -1
+session_rows.lsrk	44	1	cursor[4]<cursor[5]	false	refused	5	if cursor[4]<cursor[5]: return 1
+session_rows.lsrk	44	1	cursor[4]<cursor[5]	true	refused	7	if cursor[4]<cursor[5]: return 1
+session_rows.lsrk	51	1	<	<=	refused	5	if cursor[1]<cursor[3]:
+session_rows.lsrk	51	1	cursor[1]<cursor[3]	false	refused	5	if cursor[1]<cursor[3]:
+session_rows.lsrk	51	1	cursor[1]<cursor[3]	true	refused	4	if cursor[1]<cursor[3]:
+session_rows.lsrk	56	1	==	!=	refused	5	if cursor[0]==2: return 0
+session_rows.lsrk	56	1	cursor[0]==2	false	refused	5	if cursor[0]==2: return 0
+session_rows.lsrk	56	1	cursor[0]==2	true	refused	7	if cursor[0]==2: return 0

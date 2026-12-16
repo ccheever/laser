@@ -1,0 +1,332 @@
+pub fn test_cl_elements_control() -> bool:
+  if cl_elements_target(native: true,control: b"select",kind: 8,depth: 1)!=1: return false
+  if cl_elements_target(native: false,control: b"select",kind: 8,depth: 1)!=2: return false
+  if cl_elements_target(native: false,control: b"checkbox",kind: 0,depth: 0)!=2: return false
+  if cl_elements_target(native: false,control: b"range",kind: 0,depth: 0)!=2: return false
+  if cl_elements_target(native: false,control: b"input",kind: 0,depth: 1)!=3: return false
+  if cl_elements_target(native: false,control: b"",kind: 8,depth: 1)!=3: return false
+  if cl_elements_target(native: false,control: b"",kind: 0,depth: 1)!=4: return false
+  if cl_elements_target(native: false,control: b"",kind: 0,depth: 0)!=0: return false
+  if cl_elements_depth(grouped: true,cells: true,depth: 1,swipe: true)!=3: return false
+  if cl_elements_depth(grouped: false,cells: true,depth: 0,swipe: false)!=1: return false
+  if cl_elements_depth(grouped: false,cells: false,depth: 1,swipe: true)!=1: return false
+  if cl_elements_depth(grouped: false,cells: false,depth: 2,swipe: true)!=0: return false
+  if cl_elements_depth(grouped: false,cells: false,depth: 1,swipe: false)!=0: return false
+  if not cl_elements_position(root: true,fixed: false,positions: b""): return false
+  if not cl_elements_position(root: false,fixed: true,positions: b"\x00"): return false
+  if cl_elements_position(root: false,fixed: false,positions: b"\x01\x00"): return false
+  if cl_elements_position(root: false,fixed: false,positions: b""): return false
+  if not cl_elements_position(root: false,fixed: false,positions: b"\x00\x01"): return false
+  if not cl_elements_first(parent: CL_NONE,arm: CL_NONE,order: 0): return false
+  if cl_elements_first(parent: 0,arm: CL_NONE,order: 0): return false
+  if cl_elements_first(parent: CL_NONE,arm: 0,order: 0): return false
+  if cl_elements_first(parent: CL_NONE,arm: CL_NONE,order: 1): return false
+  if cl_elements_svg(tag: b"svg",parent: b"svg",inside: true,kind: 7)!=22: return false
+  if cl_elements_svg(tag: b"text",parent: b"svg",inside: true,kind: 1)!=30: return false
+  if cl_elements_svg(tag: b"text",parent: b"svg",inside: false,kind: 1)!=1: return false
+  if cl_elements_svg(tag: b"g",parent: b"svg",inside: true,kind: 14)!=14: return false
+  for i in 0..<6:
+    var a=CL_NONE
+    var b=CL_NONE
+    var c=CL_NONE
+    var d=CL_NONE
+    var e=CL_NONE
+    if i==0: a=0
+    if i<=1: b=1
+    if i<=2: c=2
+    if i<=3: d=3
+    if i<=4: e=4
+    if cl_elements_list(original: 5,sections: a,swiped: b,face: c,parts: d,bodies: e)!=i: return false
+  let plain=cl_element_step(id: 0,children: 0,tag: 0,name: b"view",positioned: false,button_context: CL_NONE,menu_parent: CL_NONE,bounded: false,stacks: false,conditional: false,horizontal_flex: 1,nav_place: 0,grouped: false,cells: false,depth: 0,swipe: false)
+  if plain.enters!=0 or plain.positioned!=0 or plain.bounded!=0 or plain.stacks!=0 or plain.rows!=0 or plain.horizontal_flex!=1: return false
+  let s=cl_element_step(id: 9,children: 8,tag: 7,name: b"svg",positioned: true,button_context: 6,menu_parent: 5,bounded: true,stacks: true,conditional: true,horizontal_flex: 1,nav_place: 4,grouped: true,cells: false,depth: 0,swipe: false)
+  return s.enters==1 and s.positioned==1 and s.bounded==1 and s.stacks==1 and s.rows==3 and s.horizontal_flex==CL_NONE and s.id==9 and s.children==8 and s.tag==7 and s.button_context==6 and s.menu_parent==5 and s.nav_place==4
+
+pub fn test_cl_elements_branches() -> bool:
+  facets fuel
+  var x: FixedArray[u32,12]=fixed_new()
+  x[0]=1
+  x[2]=1
+  x[3]=1
+  x[4]=1
+  x[5]=1
+  x[6]=2
+  x[8]=1
+  x[9]=4
+  x[11]=2
+  if cl_elements_percent(rows: x.as_slice(),text: b"x%")!=1: return false
+  if cl_elements_percent(rows: x.as_slice(),text: b"%x")!=1: return false
+  if cl_elements_percent(rows: x.as_slice(),text: b"xx")!=0: return false
+  x[6]=3
+  if cl_elements_percent(rows: x.as_slice(),text: b"%x")!=1: return false
+  x[6]=0
+  if cl_elements_percent(rows: x.as_slice(),text: b"%x")!=0: return false
+  x[6]=2
+  x[7]=2
+  if cl_elements_percent(rows: x.as_slice(),text: b"%x")!=5: return false
+  x[7]=0
+  x[8]=2
+  if cl_elements_percent(rows: x.as_slice(),text: b"%x")!=5: return false
+  x[8]=1
+  x[11]=3
+  if cl_elements_percent(rows: x.as_slice(),text: b"%x")!=5: return false
+  x[11]=2
+  if cl_elements_percent(rows: x.as_slice(),text: b"%")!=5: return false
+  if cl_elements_percent(rows: x.as_slice(),text: b"\xffx")!=5: return false
+  if cl_elements_percent(rows: x.as_slice().take(0),text: b"")!=5: return false
+  if cl_elements_percent(rows: x.as_slice().take(2),text: b"")!=5: return false
+  x[4]=3
+  return cl_elements_percent(rows: x.as_slice(),text: b"xx")==5
+
+pub fn test_cl_elements_regions() -> bool:
+  facets fuel
+  var tree: FixedArray[u32,24]=fixed_new()
+  // Paragraph [text, when([image], [])].
+  tree[0]=13
+  tree[1]=2
+  tree[5]=cl_elements_child_tag(b"text")
+  tree[6]=13
+  tree[9]=3
+  tree[12]=13
+  tree[13]=1
+  tree[17]=cl_elements_child_tag(b"image")
+  tree[18]=13
+  tree[21]=13
+  let t=tree.as_slice()
+  if cl_elements_children(kind: 1,tag: b"p",parent: b"",positional: false,text: false,columns: false,tree: t)!=0: return false
+  if cl_elements_children(kind: 1,tag: b"p",parent: b"",positional: false,text: false,columns: true,tree: t)!=16: return false
+  if cl_elements_children(kind: 1,tag: b"text",parent: b"p",positional: false,text: false,columns: false,tree: t)!=4294967314: return false
+  if cl_elements_children(kind: 1,tag: b"text",parent: b"em",positional: false,text: false,columns: false,tree: t)!=4294967314: return false
+  if cl_elements_children(kind: 1,tag: b"text",parent: b"",positional: true,text: false,columns: false,tree: t)!=4294967314: return false
+  if cl_elements_children(kind: 1,tag: b"text",parent: b"",positional: false,text: true,columns: false,tree: t)!=4294967314: return false
+  if cl_elements_children(kind: 2,tag: b"image",parent: b"",positional: false,text: false,columns: false,tree: t)!=15: return false
+  if cl_elements_children(kind: 0,tag: b"main",parent: b"",positional: false,text: false,columns: false,tree: t)!=0: return false
+  if cl_elements_children(kind: 1,tag: b"p",parent: b"",positional: false,text: false,columns: false,tree: t.take(18))!=0xffffffffffffffff: return false
+  return cl_elements_child_tag(b"p")==0 and cl_elements_child_tag(b"time")==1
+
+pub fn test_cl_elements_invalid_tree() -> bool:
+  facets fuel
+  var x: FixedArray[u32,9]=fixed_new()
+  x[0]=1
+  x[1]=1
+  if cl_elements_percent(rows: x.as_slice().take(3),text: b"a")!=0: return false
+  x[1]=0
+  var rows: Arena[ClViewRow]=arena_new(0)
+  if cl_elements_runs(rows:,generation: 1,root: 0,names: x.as_slice(),paragraph: true,columns: false)!=0xffffffffffffffff: return false
+  if cl_view_add(edit rows:,generation: 1,source: 0,scope: 0,kind: 13,width: 1)!=0: return false
+  if cl_elements_runs(rows:,generation: 1,root: 0,names: x.as_slice(),paragraph: true,columns: false)!=0xffffffffffffffff: return false
+  if cl_view_add(edit rows:,generation: 1,source: 1,scope: 0,kind: 2,width: 0)!=1: return false
+  if cl_elements_runs(rows:,generation: 2,root: 0,names: x.as_slice(),paragraph: true,columns: false)!=0xffffffffffffffff: return false
+  if cl_elements_runs(rows:,generation: 1,root: 1,names: x.as_slice(),paragraph: true,columns: false)!=0xffffffffffffffff: return false
+  if cl_elements_runs(rows:,generation: 1,root: 0,names: x.as_slice(),paragraph: true,columns: false)!=17: return false
+  x[0]=13
+  x[1]=1
+  x[3]=0
+  x[6]=13
+  if cl_elements_children(kind: 1,tag: b"p",parent: b"",positional: false,text: false,columns: false,tree: x.as_slice())!=17: return false
+  if cl_elements_children(kind: 1,tag: b"p",parent: b"",positional: false,text: false,columns: false,tree: x.as_slice().take(2))!=0xffffffffffffffff: return false
+  if cl_elements_children(kind: 1,tag: b"p",parent: b"",positional: false,text: false,columns: false,tree: x.as_slice().take(4))!=0xffffffffffffffff: return false
+  x[3]=14
+  if cl_elements_children(kind: 1,tag: b"p",parent: b"",positional: false,text: false,columns: false,tree: x.as_slice())!=0xffffffffffffffff: return false
+  x[3]=13
+  if cl_elements_children(kind: 1,tag: b"p",parent: b"",positional: false,text: false,columns: false,tree: x.as_slice())!=0xffffffffffffffff: return false
+  x[1]=0
+  if cl_elements_children(kind: 1,tag: b"p",parent: b"",positional: false,text: false,columns: false,tree: x.as_slice())!=0xffffffffffffffff: return false
+  if cl_elements_children(kind: 38,tag: b"p",parent: b"",positional: false,text: false,columns: false,tree: x.as_slice().take(3))!=0xffffffffffffffff: return false
+  return cl_elements_children(kind: 37,tag: b"p",parent: b"",positional: false,text: false,columns: false,tree: x.as_slice().take(3))==0
+
+pub fn test_cl_elements_preparation() -> bool:
+  facets fuel
+  var jobs: FixedArray[u8,10]=fixed_new()
+  for i in 0..<5:
+    let n=cl_elements_checks(phase: i,edit jobs: jobs.as_mut_slice())
+    if n==0 or n>10: return false
+    if i==0 and (n!=10 or not jobs.as_slice().eq_at(0,b"\x01\x02\x03\x04\x05\x06\x07\x08\x09\x0a")): return false
+    if i==1 and (n!=3 or not jobs.as_slice().eq_at(0,b"\x0b\x0c\x0d")): return false
+    if i==2 and (n!=6 or not jobs.as_slice().eq_at(0,b"\x0e\x0f\x10\x11\x12\x13")): return false
+    if i==3 and (n!=2 or not jobs.as_slice().eq_at(0,b"\x14\x15")): return false
+    if i==4 and (n!=2 or not jobs.as_slice().eq_at(0,b"\x16\x17")): return false
+  if cl_elements_checks(phase: 5,edit jobs: jobs.as_mut_slice())!=CL_NONE: return false
+  if cl_elements_cover(tag: b"list",primary: false,viewport: true)!=1: return false
+  if cl_elements_cover(tag: b"scroll",primary: true,viewport: true)!=2: return false
+  if cl_elements_cover(tag: b"scroll",primary: false,viewport: true)!=0: return false
+  if cl_elements_cover(tag: b"view",primary: true,viewport: true)!=0: return false
+  if cl_elements_cover(tag: b"list",primary: false,viewport: false)!=0: return false
+  if not cl_elements_omitted(name: b"x",written: true,overridden: false,shadow: CL_NONE): return false
+  if cl_elements_omitted(name: b"x",written: false,overridden: false,shadow: CL_NONE): return false
+  if cl_elements_omitted(name: b"x",written: true,overridden: true,shadow: CL_NONE): return false
+  if cl_elements_omitted(name: b"box-shadow",written: true,overridden: false,shadow: 0): return false
+  if not cl_elements_omitted(name: b"box-shadow",written: true,overridden: false,shadow: 1): return false
+  var a: FixedArray[u32,4]=fixed_new()
+  a[0]=22
+  a[1]=23
+  a[2]=29
+  a[3]=29
+  var ids: FixedArray[u32,6]=fixed_new()
+  if cl_elements_expand(sheet: 1,classes: 1,expanded: true,attrs: a.as_slice(),edit order: ids.as_mut_slice())!=4: return false
+  if ids[0]!=0 or ids[1]!=1 or ids[2]!=4 or ids[3]!=5: return false
+  if cl_elements_expand(sheet: 1,classes: 1,expanded: false,attrs: a.as_slice(),edit order: ids.as_mut_slice())!=6: return false
+  if cl_elements_expand(sheet: 1,classes: 2,expanded: true,attrs: a.as_slice(),edit order: ids.as_mut_slice())!=CL_NONE: return false
+  if cl_elements_expand(sheet: 6,classes: 0,expanded: true,attrs: a.as_slice().take(0),edit order: ids.as_mut_slice())!=6: return false
+  if cl_elements_expand(sheet: 7,classes: 0,expanded: false,attrs: a.as_slice(),edit order: ids.as_mut_slice())!=CL_NONE: return false
+  if cl_elements_expand(sheet: 0,classes: 6,expanded: false,attrs: a.as_slice().take(0),edit order: ids.as_mut_slice())!=6: return false
+  if cl_elements_expand(sheet: 0,classes: 7,expanded: false,attrs: a.as_slice(),edit order: ids.as_mut_slice())!=CL_NONE: return false
+  if cl_elements_recover(attrs: a.as_slice(),leftover: b"\x00\x00\x00\x01",classes: 3,edit order: ids.as_mut_slice().take_mut(4))!=8589934595: return false
+  if ids[2]!=3: return false
+  if cl_elements_recover(attrs: a.as_slice(),leftover: b"\x00\x00\x00\x00",classes: 2,edit order: ids.as_mut_slice())!=8589934594: return false
+  if cl_elements_recover(attrs: a.as_slice(),leftover: b"",classes: 2,edit order: ids.as_mut_slice())!=0xffffffffffffffff: return false
+  if cl_elements_recover(attrs: a.as_slice(),leftover: b"1234",classes: 2,edit order: ids.as_mut_slice().take_mut(3))!=0xffffffffffffffff: return false
+  if cl_elements_publish(looks: true,sites: true,authored: true,edit jobs: jobs.as_mut_slice().take_mut(6))!=6: return false
+  if not jobs.as_slice().eq_at(0,b"\x01\x02\x03\x04\x05\x06"): return false
+  if cl_elements_publish(looks: false,sites: true,authored: false,edit jobs: jobs.as_mut_slice())!=4: return false
+  if not jobs.as_slice().eq_at(0,b"\x01\x04\x05\x06"): return false
+  if cl_elements_publish(looks: false,sites: false,authored: true,edit jobs: jobs.as_mut_slice().take_mut(0))!=CL_NONE: return false
+  if cl_elements_publish(looks: false,sites: false,authored: true,edit jobs: jobs.as_mut_slice())!=1: return false
+  if cl_elements_site_key(node: 2,row: 13)!=8589934605: return false
+  if cl_elements_look(b"hover")!=1 or cl_elements_look(b"focus-visible")!=2: return false
+  if cl_elements_style(known: false,own_equal: true,previous: 0,current: 0)!=0: return false
+  if cl_elements_style(known: true,own_equal: false,previous: 0,current: 0)!=0: return false
+  if cl_elements_style(known: true,own_equal: true,previous: 0,current: 0)!=1: return false
+  if cl_elements_style(known: true,own_equal: true,previous: 0,current: 1)!=2: return false
+  if cl_elements_after(kind: 5,button: 0,split: true,appearance: false)!=7: return false
+  if cl_elements_after(kind: 1,button: 0,split: false,appearance: true)!=8: return false
+  if cl_elements_after(kind: 1,button: 1,split: false,appearance: false)!=8: return false
+  for i in 0..<8:
+    let op=cl_elements_dispatch(code: i+22,flex: i==0,leftover: i==1,refused: i==2,paint: i==3,data: i==4,toggle: i==6)
+    if i==0 and op!=1: return false
+    if i>=1 and i<=5 and op!=2: return false
+    if i==6 and op!=3: return false
+    if i==7 and op!=0: return false
+  return cl_elements_tag(b"view")==0 and cl_elements_tag(b"unknown")==CL_NONE
+
+pub fn test_cl_elements_policy() -> bool:
+  facets fuel
+  var a: FixedArray[u32,4]=fixed_new()
+  if cl_elements_check(phase: 3,tag: b"view",parent: b"",attrs: a.as_slice(),kind: 0,first: false)!=0: return false
+  if cl_elements_positional(tag: b"scroll",word: b"top",count: 1,stage: 0,allowed: false,document: false)!=2: return false
+  if cl_elements_positional(tag: b"view",word: b"document",count: 1,stage: 0,allowed: true,document: false)!=2: return false
+  if cl_elements_positional(tag: b"view",word: b"text",count: 1,stage: 2,allowed: true,document: false)!=0: return false
+  for i in 0..<7:
+    a[0]=i
+    var e: u64=0
+    if i>=1 and i<=3: e=1
+    if cl_elements_check(phase: 0,tag: b"image",parent: b"p",attrs: a.as_slice(),kind: 2,first: false)!=e: return false
+  a[0]=260
+  if cl_elements_check(phase: 0,tag: b"image",parent: b"text",attrs: a.as_slice(),kind: 2,first: false)!=1: return false
+  a[0]=261
+  if cl_elements_check(phase: 0,tag: b"image",parent: b"text",attrs: a.as_slice(),kind: 2,first: false)!=1: return false
+  a[0]=6
+  a[1]=7
+  if cl_elements_check(phase: 0,tag: b"text",parent: b"p",attrs: a.as_slice(),kind: 1,first: false)!=2: return false
+  if cl_elements_check(phase: 0,tag: b"td",parent: b"p",attrs: a.as_slice(),kind: 1,first: false)!=0: return false
+  if cl_elements_check(phase: 0,tag: b"th",parent: b"p",attrs: a.as_slice(),kind: 1,first: false)!=0: return false
+  a[0]=8
+  if cl_elements_check(phase: 0,tag: b"text",parent: b"p",attrs: a.as_slice(),kind: 1,first: false)!=4294967299: return false
+  if cl_elements_check(phase: 1,tag: b"main",parent: b"",attrs: a.as_slice(),kind: 0,first: true)!=0: return false
+  if cl_elements_check(phase: 1,tag: b"main",parent: b"",attrs: a.as_slice(),kind: 0,first: false)!=4: return false
+  if cl_elements_check(phase: 1,tag: b"view",parent: b"",attrs: a.as_slice(),kind: 0,first: true)!=4: return false
+  a[0]=13
+  a[1]=11
+  a[2]=9
+  a[3]=10
+  if cl_elements_check(phase: 2,tag: b"view",parent: b"",attrs: a.as_slice(),kind: 0,first: true)!=0: return false
+  if cl_elements_check(phase: 2,tag: b"view",parent: b"",attrs: a.as_slice(),kind: 0,first: false)!=4294967301: return false
+  if cl_elements_check(phase: 2,tag: b"iframe",parent: b"",attrs: a.as_slice().take(3),kind: 0,first: true)!=5: return false
+  a[0]=14
+  a[1]=15
+  if cl_elements_check(phase: 3,tag: b"em",parent: b"text",attrs: a.as_slice(),kind: 1,first: false)!=6: return false
+  if cl_elements_check(phase: 3,tag: b"em",parent: b"view",attrs: a.as_slice(),kind: 1,first: false)!=4294967303: return false
+  a[0]=17
+  if cl_elements_check(phase: 4,tag: b"input",parent: b"",attrs: a.as_slice(),kind: 5,first: true)!=14: return false
+  if cl_elements_check(phase: 4,tag: b"view",parent: b"",attrs: a.as_slice(),kind: 0,first: true)!=0: return false
+  a[0]=28
+  if not cl_elements_min_width(tag: b"list",row: true,attrs: a.as_slice()): return false
+  if cl_elements_min_width(tag: b"list",row: false,attrs: a.as_slice()): return false
+  a[1]=1
+  if cl_elements_min_width(tag: b"list",row: true,attrs: a.as_slice()): return false
+  a[0]=20
+  if cl_elements_defaults(tag: b"time",attrs: a.as_slice(),cells: true,acting: 0,separated: true,native: false,styled: true)!=59: return false
+  if cl_elements_defaults(tag: b"progress",attrs: a.as_slice(),cells: false,acting: 1,separated: true,native: true,styled: false)!=132: return false
+  a[1]=21
+  if cl_elements_defaults(tag: b"progress",attrs: a.as_slice(),cells: false,acting: CL_NONE,separated: false,native: false,styled: false)!=64: return false
+  if cl_elements_positional(tag: b"scroll",word: b"document",count: 1,stage: 0,allowed: false,document: false)!=1: return false
+  if cl_elements_positional(tag: b"scroll",word: b"document",count: 1,stage: 0,allowed: false,document: true)!=8: return false
+  if cl_elements_positional(tag: b"scroll",word: b"x",count: 1,stage: 1,allowed: false,document: false)!=9: return false
+  if cl_elements_positional(tag: b"p",word: b"x",count: 2,stage: 0,allowed: true,document: false)!=3: return false
+  if cl_elements_positional(tag: b"p",word: b"x",count: 2,stage: 2,allowed: true,document: false)!=11: return false
+  return true
+
+pub fn test_cl_elements_origin() -> bool:
+  if cl_elements_origin(index: 0,sheet: 1,classes: 2,base: 5,pressed: 7,early: false,by_class: false,written: true,member: false,has_class: false,slash: false)!=4: return false
+  if cl_elements_origin(index: 4,sheet: 1,classes: 2,base: 5,pressed: 7,early: false,by_class: false,written: false,member: false,has_class: false,slash: false)!=0: return false
+  if cl_elements_origin(index: 0,sheet: 1,classes: 3,base: 5,pressed: 7,early: false,by_class: false,written: false,member: true,has_class: true,slash: false)!=2: return false
+  if cl_elements_origin(index: 1,sheet: 1,classes: 3,base: 5,pressed: 7,early: false,by_class: false,written: false,member: false,has_class: true,slash: false)!=1: return false
+  if cl_elements_origin(index: 3,sheet: 1,classes: 3,base: 5,pressed: 7,early: false,by_class: false,written: true,member: true,has_class: true,slash: false)!=5: return false
+  if cl_elements_origin(index: 3,sheet: 1,classes: 3,base: 5,pressed: 7,early: false,by_class: false,written: true,member: true,has_class: true,slash: true)!=1: return false
+  if cl_elements_origin(index: 4,sheet: 1,classes: 3,base: 5,pressed: 7,early: true,by_class: false,written: true,member: false,has_class: true,slash: false)!=16: return false
+  if cl_elements_origin(index: 5,sheet: 1,classes: 3,base: 5,pressed: 7,early: false,by_class: false,written: true,member: false,has_class: true,slash: false)!=8: return false
+  if cl_elements_origin(index: 7,sheet: 1,classes: 3,base: 5,pressed: 7,early: false,by_class: true,written: false,member: false,has_class: true,slash: false)!=17: return false
+  if cl_elements_routes(first: true,declared: true,entry: false,key: false,back: false,scroll: false)!=3: return false
+  if cl_elements_routes(first: false,declared: true,entry: true,key: true,back: false,scroll: false)!=4: return false
+  return cl_elements_routes(first: false,declared: true,entry: false,key: false,back: true,scroll: true)==0
+
+pub fn test_cl_elements_assembly() -> bool:
+  facets fuel
+  var input: FixedArray[u32,16]=fixed_new()
+  var coords: FixedArray[u32,16]=fixed_new()
+  var index: FixedArray[u32,4]=fixed_new()
+  var written: FixedArray[u8,4]=fixed_new()
+  var groups: FixedArray[u8,3]=fixed_new()
+  if cl_elements_omissions(own: 1,shared: 1,looks: 1,edit groups: groups.as_mut_slice().take_mut(2))!=CL_NONE: return false
+  if cl_elements_omissions(own: 0,shared: 0,looks: 0,edit groups: groups.as_mut_slice())!=0: return false
+  if cl_elements_omissions(own: 1,shared: 0,looks: 0,edit groups: groups.as_mut_slice())!=1 or groups[0]!=0: return false
+  if cl_elements_omissions(own: 0,shared: 2,looks: 0,edit groups: groups.as_mut_slice())!=1 or groups[0]!=1: return false
+  if cl_elements_omissions(own: 1,shared: 2,looks: 0,edit groups: groups.as_mut_slice())!=2 or groups[0]!=1 or groups[1]!=0: return false
+  if cl_elements_omissions(own: 0,shared: 0,looks: 4,edit groups: groups.as_mut_slice())!=1 or groups[0]!=2: return false
+  if cl_elements_omissions(own: 1,shared: 0,looks: 4,edit groups: groups.as_mut_slice())!=2 or groups[0]!=2 or groups[1]!=0: return false
+  if cl_elements_omissions(own: 0,shared: 2,looks: 4,edit groups: groups.as_mut_slice())!=2 or groups[0]!=2 or groups[1]!=1: return false
+  if cl_elements_omissions(own: 1,shared: 2,looks: 4,edit groups: groups.as_mut_slice())!=3 or groups[0]!=2 or groups[1]!=1 or groups[2]!=0: return false
+  written[1]=1
+  written[2]=1
+  written[3]=1
+  input[3]=7
+  input[7]=8
+  input[11]=9
+  input[15]=8
+  if cl_elements_class_spans(input: input.as_slice().take(15),written: written.as_slice(),edit coords: coords.as_mut_slice(),edit index: index.as_mut_slice())!=CL_NONE: return false
+  if cl_elements_class_spans(input: input.as_slice(),written: written.as_slice().take(3),edit coords: coords.as_mut_slice(),edit index: index.as_mut_slice())!=CL_NONE: return false
+  if cl_elements_class_spans(input: input.as_slice(),written: written.as_slice(),edit coords: coords.as_mut_slice().take_mut(15),edit index: index.as_mut_slice())!=CL_NONE: return false
+  if cl_elements_class_spans(input: input.as_slice(),written: written.as_slice(),edit coords: coords.as_mut_slice(),edit index: index.as_mut_slice().take_mut(1))!=CL_NONE: return false
+  if cl_elements_class_spans(input: input.as_slice(),written: written.as_slice(),edit coords: coords.as_mut_slice(),edit index: index.as_mut_slice())!=12: return false
+  if coords[3]!=8 or coords[7]!=9 or coords[11]!=8: return false
+  if cl_elements_member(coords: coords.as_slice().take(12),index: index.as_slice(),span: input.as_slice().take(4)): return false
+  input[3]=9
+  if not cl_elements_member(coords: coords.as_slice().take(12),index: index.as_slice(),span: input.as_slice().take(4)): return false
+  var keys: FixedArray[u32,9]=fixed_new()
+  var rows: FixedArray[u32,9]=fixed_new()
+  if cl_elements_choices(keys: keys.as_slice().take(0),edit order: rows.as_mut_slice())!=0: return false
+  if cl_elements_choices(keys: keys.as_slice(),edit order: rows.as_mut_slice().take_mut(8))!=CL_NONE: return false
+  keys[8]=131072
+  if cl_elements_choices(keys: keys.as_slice(),edit order: rows.as_mut_slice())!=CL_NONE: return false
+  keys[0]=131071
+  keys[1]=65536
+  keys[2]=65539
+  keys[3]=3
+  keys[4]=65792
+  keys[5]=65537
+  keys[6]=65536
+  keys[7]=65791
+  keys[8]=1
+  if cl_elements_choices(keys: keys.as_slice(),edit order: rows.as_mut_slice())!=4: return false
+  if rows[0]!=6 or rows[1]!=7 or rows[2]!=4 or rows[3]!=0: return false
+  for i in 0..<16:
+    let base=(i&1)!=0
+    let label=(i&2)!=0
+    let member=(i&4)!=0
+    let compound=(i&8)!=0
+    let origin=cl_elements_fold_origin(base:,label:,member:,compound:)
+    if ((origin&1)!=0)!=(i%8>=6): return false
+    if ((origin&4)!=0)!=(base and i!=15): return false
+  if cl_elements_parent(parent: 4,site_parent: 5)!=4 or cl_elements_parent(parent: CL_NONE,site_parent: 3)!=3: return false
+  if cl_elements_look_action(0,true)!=0 or cl_elements_look_action(0,false)!=0: return false
+  return cl_elements_look_action(1,true)==2 and cl_elements_look_action(1,false)==1

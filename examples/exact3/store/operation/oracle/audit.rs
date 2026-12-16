@@ -91,6 +91,40 @@ fn refusal_order_and_footprints() {
     use exact_operation::{CommitReceipt, DelegationDenial, DelegationPolicy, EffectCeiling};
     use Instruction::*;
 
+    use exact_operation::ReceiptCheck;
+    let packet = build(&[], 0, &[]);
+    let empty = compare::decode(&packet).unwrap();
+    let mut ev = Evaluation::new();
+    let preview = compare::preview(&empty, &[], &Store, None, &mut ev).unwrap();
+    let policy = DelegationPolicy {
+        ceiling: EffectCeiling::AllowBoundedWrites,
+        allowed_collections: None,
+        max_changed_rows: 0,
+        max_changed_fields: 0,
+    };
+    for flip in [0, 1] {
+        let mut receipt = preview.receipt;
+        receipt.0[31] ^= flip;
+        let verified = compare::verify(&empty, &[], &Store, receipt, None, &mut ev).unwrap();
+        let commit = compare::authorize(
+            &empty, &[], &Store, &policy, Some(receipt), None, true, &mut ev,
+        ).unwrap();
+        if flip == 0 {
+            assert_eq!(verified, ReceiptCheck::Valid(preview));
+            assert_eq!(commit, Ok(preview));
+        } else {
+            assert_eq!(verified, ReceiptCheck::Drifted {
+                actual_verdict: Verdict::Unchanged,
+                actual_changed_rows: 0,
+                actual_changed_fields: 0,
+            });
+            assert_eq!(commit, Err(DelegationDenial::ReceiptDrifted {
+                actual_verdict: Verdict::Unchanged,
+                actual_changed_rows: 0,
+                actual_changed_fields: 0,
+            }));
+        }
+    }
     let packet = form::raw(&[], 1, &[key(1, 0, 0, 9)]);
     assert_eq!(
         compare::decode(&packet).unwrap_err(),

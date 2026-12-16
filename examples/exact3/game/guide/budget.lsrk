@@ -1,0 +1,20 @@
+// A final nonempty unterminated line counts once. CRLF has one LF.
+@export_abi
+pub fn chapter_lines(bytes:Slice[u8]) -> u64:
+	var total:u64=0
+	for i in 0..<bytes.len:
+		if bytes[i]==10: total=total+1
+	if bytes.len!=0 and bytes[bytes.len-1]!=10: total=total+1
+	return total
+
+@export_abi
+pub fn chapter_walk(counts:Slice[u64],omit:u32) -> u64:
+	requires counts.len==3
+	var total:u64=0
+	for i in 0..<3:
+		if i!=omit: total=total+counts[i]
+	return total
+
+@export_abi
+pub fn chapter_cap(total,named:u64) -> bool:
+	return total>=named and total<=1300

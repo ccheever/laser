@@ -1,0 +1,66 @@
+// The packed Ty preorder and TypeExpr postorder belong to contract/types
+// and contract/syntax respectively. Only the outer checked field may erase
+// its type or collapse a signature to the action marker.
+@export_abi
+pub fn cp_project(mode: u32, p: Slice[u32], cells: Slice[u64], ranges, edges: Slice[u32], text: Slice[u8], edit w: Slice[u32], edit dst: Slice[u8]) -> u32:
+  if mode==3:
+    if cells.len!=1: return 0xfffffffe
+    let size=base_display(bits: cells[0], single: false, json: false, edit dst:)
+    if size<0: return 0xffffffff
+    return as_u32(size)
+  if mode==4:
+    if cells.len!=1: return 0xfffffffe
+    if cells[0]==0: return ct_ag_put(edit dst:, pos: 0, s: b"false")
+    return ct_ag_put(edit dst:, pos: 0, s: b"true")
+  if p.len<4 or p.len%4!=0: return 0xfffffffe
+  if mode==2:
+    return cs_type_expr_fmt(root: p.len/4-1, rows: p, cells:, ranges:, edges:, text:, edit stack: w, edit dst:)
+  if mode>1: return 0xfffffffe
+  if p[0]==12: return 0
+  if mode==0 and p[0]==11: return ct_ag_put(edit dst:, pos: 0, s: b"action")
+  return ct_ag_display(p:, names: text, edit stack: w, edit dst:)
+
+// A zeroed loan starts a document. Rows stay in insertion order through
+// growth. The fifth column indexes them by linear probing, with zero empty.
+fn cp_location(w: Slice[u32], id: u32) -> CsSpan:
+  let off=2+5*id
+  return CsSpan(line: w[off], col: w[off+1], end_col: w[off+2], source_id: w[off+3], expression: 0)
+
+fn cp_slot(key: CsSpan, w: Slice[u32]) -> u32:
+  requires w.len>=12
+  let hash=as_u64(key.line)*1000003+as_u64(key.col)*65537+as_u64(key.end_col)*257+as_u64(key.source_id)
+  let cap=w[0]
+  var slot=as_u32(hash%as_u64(cap))
+  for probe in 0..<cap:
+    let pos=6+slot*5
+    if w[pos]==0: return pos
+    let other=cp_location(w:, id: w[pos]-1)
+    if key.line==other.line and key.col==other.col and key.end_col==other.end_col and key.source_id==other.source_id: return pos
+    slot=(slot+1)%cap
+  return 0xffffffff
+
+@export_abi
+pub fn cp_intern(line, col, end_col, source: u32, edit w: Slice[u32]) -> u32:
+  if w.len<12: return 0xffffffff
+  let cap=(w.len-2)/5
+  let n=w[1]
+  if cap!=w[0]:
+    w[0]=cap
+    for i in 0..<cap:
+      w[6+5*i]=0
+    for i in 0..<n:
+      let prior=cp_location(w:, id: i)
+      let index=cp_slot(key: prior, w:)
+      w[index]=i+1
+  let key=CsSpan(line:, col:, end_col:, source_id: source, expression: 0)
+  let index=cp_slot(key:, w:)
+  if w[index]!=0: return w[index]-1
+  if n>=cap/2: return 0xffffffff
+  let off=2+5*n
+  w[off]=line
+  w[off+1]=col
+  w[off+2]=end_col
+  w[off+3]=source
+  w[index]=n+1
+  w[1]=n+1
+  return n

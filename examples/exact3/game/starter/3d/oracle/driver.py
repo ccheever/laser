@@ -48,6 +48,10 @@ def harvest():
     differential(text)
 
 def differential(text):
+    shutil.copy(oracle/'zeros.rs',work)
+    run('rustc','--edition=2021','-O','zeros.rs','-L','.','-lstatic=port','-o','zeros')
+    e['zero_pairs']=int(run('./zeros'))
+    assert e['zero_pairs']==4
     link()
     glow=text[text.index('            let glow_unit'):text.index('            // Fixed scenery')]
     (lib.parent/'glow.rs').write_text('fn reference_glow(mood:Mood,exposure:f32)->[f32;6]{'+glow.replace('lighting.exposure','exposure')+'[lantern_glow[0],lantern_glow[1],lantern_glow[2],window_glow[0],glow_unit*lamp_gain,glow_unit]}')
@@ -82,15 +86,23 @@ def integrated():
     stock=cargo(*args,baseline=True)
     control=launchers()
     install()
+    from entries import verify_entries
+    e['source_controls']=verify_entries(oracle,crate,reference,game,package)
     observe()
     candidate=cargo(*args,baseline=True)
     e["launchers"]=launchers()
     assert e["launchers"]==control
     require_calls('ct_turn ct_draw ct_rover_draw ct_scene ct_emission ct_glow ct_setup ct_shape ct_material ct_launch ct_registration ct_camera ct_view ct_height')
     e['adapter']=dict(reference=stock['passed'],passed=candidate['passed'],dependent=dep or None,failed=candidate['failed'])
-    assert candidate['passed'] and candidate['passed']==stock['passed'] and sorted(stock['failures'])==sorted(candidate['failures'])
+    for arm in [stock,candidate]:
+        assert arm['passed'] and arm['failed']==len(arm['failures'])
+        assert arm['exit']==(101 if arm['failed'] else 0), arm
+    assert all(stock[key]==candidate[key] for key in ('passed','failed','ignored'))
+    assert sorted(stock['failures'])==sorted(candidate['failures'])
+    if stock['failed']:
+        e['stock_failures']=sorted(stock['failures'])
+        print('Matching stock failures remain:', e['stock_failures'])
     exec((oracle/'adapter/skip.py').read_text(),globals())
-    if stock['exit']: e['blocked']='stock and adapter test failures'
 def bench():
     src=(oracle/'bench.rs').read_text()
     for file,start,end in re.findall(r'// extract (\S+) \|(.*)\|(.*)',src):

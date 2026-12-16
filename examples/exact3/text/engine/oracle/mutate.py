@@ -27,6 +27,8 @@ targets = {
     "flow/items": "flow_tests",
     "flow/publish": "publish_tests",
     "flow/views": "view_tests",
+    "core/inline": "inline_cases",
+    "core/edges": "edge_cases",
     "flow/index": "index_cases",
     "flow/store": "store_cases",
     "flow/item_owner": ("store", "TeItemsOwner", "flow/oracle/store.rs"),
@@ -89,14 +91,52 @@ def probe():
     return subprocess.call(["./compare"],env=env)
 
 
+def launch(key, baseline, folder, limit, command):
+    if not 1 <= int(limit) <= 40:
+        raise ValueError("a sweep must select 1 to 40 faults")
+    import json
+    from sample_check import commands, current, environment, inputs, result, scratch
+    from run import compiler_pin, rust_pin
+    identity = environment(compiler_pin(), rust_pin, root)
+    if current(key, scratch, identity):
+        print("Unchanged sample", key, flush=True)
+        return
+    if key in targets and isinstance(targets[key], tuple):
+        from fast_replay import compile_observer
+        src = scratch if key.startswith("core/") else scratch/key.split("/")[0]
+        compile_observer(baseline, src, root/targets[key][2])
+    receipt = dict(inputs=identity, files=inputs(key, scratch), scripts=commands(key))
+    for name in ("results.tsv", "checked.json"):
+        (baseline/name).unlink(missing_ok=True)
+    prefix = 'source "$LANE_ROOT/lane-env.sh" && ' if os.environ.get("LANE_ROOT") else ""
+    env = dict(os.environ, TE_KEY=key, TE_DRIVER=str(Path(__file__).resolve()),
+               TE_FAST=str(root/"oracle/fast_replay.py"), TE_BASE=str(baseline),
+               PYTHONDONTWRITEBYTECODE="1")
+    args = ["kmutate", folder / (Path(key).name+".lsrk"), "--root", folder, "--jobs", "1",
+            "--seed", "1", "--timeout", "420", "--max", str(limit), "--out", baseline / "results.tsv",
+            "--fast", prefix+'python3 "$TE_FAST"', "--run", prefix+command]
+    print(key, flush=True)
+    proc = subprocess.run(args, env=env)
+    if proc.returncode not in (0,1):
+        proc.check_returncode()
+    group = key.split("/")[0]
+    raw = (baseline/"results.tsv").read_text().splitlines()[1:]
+    rows = [(group+"/"+"\t".join(line.split("\t")[:7])+"\n").encode() for line in raw]
+    assert all(line.startswith((key+".lsrk\t").encode()) for line in rows)
+    receipt.update(result(rows))
+    (baseline/"checked.json").write_text(json.dumps(receipt, indent=2)+"\n")
+    proc.check_returncode()
+
+
 def campaign(key, limit):
     src, path, unit, original = prepared(key)
     baseline = Path(os.environ["TMPDIR"]) / "fault_checks" / key
     folder = baseline / "root"
     folder.mkdir(parents=True, exist_ok=True)
     (baseline / "records").mkdir(exist_ok=True)
-    for f in src.glob("*.bin"):
-        shutil.copyfile(f, baseline / "records" / f.name)
+    if isinstance(targets[key], tuple):
+        for f in src.glob("*.bin"):
+            shutil.copyfile(f, baseline / "records" / f.name)
     shutil.copyfile(path, folder / path.name)
     exports = []
     if original not in unit:
@@ -109,25 +149,13 @@ def campaign(key, limit):
     (baseline / "before").write_text(before)
     (baseline / "after").write_text(after)
     (baseline / "exports").write_text("\n".join(exports))
-    command = 'python3 "$TE_DRIVER" --probe'
-    if os.environ.get("LANE_ROOT"):
-        command = 'source "$LANE_ROOT/lane-env.sh" && '+command
-    env = dict(os.environ, TE_KEY=key, TE_DRIVER=str(Path(__file__).resolve()), TE_BASE=str(baseline))
-    args = ["kmutate", folder / path.name, "--root", folder, "--jobs", "1", "--seed", "1",
-            "--timeout", "420", "--max", limit, "--out", baseline / "results.tsv", "--run", command]
-    print(key, flush=True)
-    proc = subprocess.run(args, env=env)
-    if proc.returncode != 0:
-        print(f"Inspect failure in {key}", flush=True)
-    return proc.returncode
+    launch(key, baseline, folder, limit, 'python3 "$TE_DRIVER" --probe')
 
 
 if __name__ == "__main__":
     if sys.argv[1:] == ["--probe"]:
         sys.exit(probe())
-    failed = []
-    for key in sys.argv[2:] or targets:
-        if campaign(key, sys.argv[1]):
-            failed.append(key)
-    if failed:
-        sys.exit(f"Unresolved mutation checks: {failed}")
+    if len(sys.argv) < 3:
+        sys.exit("usage: mutate.py LIMIT CHANGED_FILE [CHANGED_FILE ...]")
+    for key in dict.fromkeys(sys.argv[2:]):
+        campaign(key, sys.argv[1])

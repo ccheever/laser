@@ -182,7 +182,7 @@ pub fn record(w: &mut impl Write) {
         }
     }
     s.seed = None;
-    for &x in &[0., -0., 0.5, -0.5, f32::INFINITY, f32::NAN, f32::MAX] {
+    for &x in &[0., -0., 0.5, -0.5, f32::INFINITY, f32::NEG_INFINITY, f32::NAN, f32::MAX, f32::from_bits(1), f32::from_bits(0x8000_0001)] {
         for i in 0..4 {
             let mut v = [1.; 4];
             v[i] = x;
@@ -220,6 +220,25 @@ pub fn record(w: &mut impl Write) {
             split_supplied_blob(&b).map_or(1u64 << 32, |p| p.0.len() as u64)
         )
         .unwrap();
+    }
+    for (save, rows) in [
+        (vec![], vec![]),
+        (vec![1u8, 2, 3], vec![]),
+        (vec![], vec![vec![]]),
+        (vec![7], vec![vec![9u8]]),
+        (vec![0; 5], vec![vec![1, 2], vec![3, 4, 5], vec![]]),
+        (vec![255; 3], vec![vec![7], vec![7], vec![8; 17]]),
+    ] {
+        let source = exact_game_core::Content::default();
+        for row in &rows {
+            source.add(row.clone());
+        }
+        let mut line = format!("withcontent {}", hex(&save));
+        let mut n = 0;
+        source.each(|_, _| n += 1);
+        line += &format!(" {n}");
+        source.each(|digest, bytes| line += &format!(" {digest} {}", hex(bytes)));
+        writeln!(w, "{line} {}", hex(&with_content(&save, source))).unwrap();
     }
     for c in [0, 32, 64, 96, 255, 128] {
         writeln!(
@@ -890,8 +909,10 @@ mod live {
             -0.5,
             1.5,
             f32::INFINITY,
+            f32::NEG_INFINITY,
             f32::NAN,
             f32::from_bits(1),
+            f32::from_bits(0x8000_0001),
             f32::from_bits(1.0f32.to_bits() + 1),
         ] {
             for bits in 0..8 {

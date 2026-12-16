@@ -34,7 +34,7 @@ if [[ ${1:-check} == record ]]; then echo "Recorded $TMPDIR/vectors"; exit; fi
 cmp vectors "$VIEWS/oracle/vectors"
 source "$VIEWS/oracle/parity.sh"
 source "$VIEWS/oracle/modules.sh"
-(source "$VIEWS/oracle/graph.sh" layer snapshot scene)
+(source "$VIEWS/oracle/graph.sh" layer snapshot scene directory pending)
 source "$VIEWS/oracle/bytes.sh"
 if [[ ${1:-check} == replay ]]; then exit; fi
 (source "$VIEWS/oracle/adapter/test.sh")

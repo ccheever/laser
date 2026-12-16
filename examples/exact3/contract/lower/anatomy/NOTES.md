@@ -90,3 +90,31 @@ boundary. These tests isolate dependencies and do not simulate a build error.
 * Platform needs checked function bodies, resource, action and statement
   operands with original occurrence, incoming scope and package IDs.
   A callee name and actual argument list do not determine the return mask.
+
+### Package naming on 9103dc16d5
+
+The standalone assembly imports ClComponentName, cl_component_names_add
+and cl_component_package from shared/component_names.lsrk, staged with
+stage_component_names. No change to that record requested. The platform
+list and the declaration flags come from the same synchronous file loan.
+The checked declaration spelling goes to diagnostics as written. Context
+suffixes from cl_component_def_name belong to the components group.
+
+For anatomy.rs the producer still needs to pass the instantiated component
+and use IDs, original node and mark IDs, the ordered class-expanded
+attributes, and the native/demoted result per instance to the same job.
+ClComponentName carries generation, name, identity, package and flags.
+ClControlPart holds the published decision inputs. Neither recovers the
+association between the original mark and each expanded use. Please
+expose that association at the button decision in the entry visitor.
+
+For platform.rs, pass the low word of each selected component from
+cl_anatomy_membership directly to cl_anatomy_provided. Package IDs
+are valid only together in this loan. K owns the same-package test,
+the nearest provider search and the visited set. The available name
+row does not carry scoped function bodies, statement-level action
+assignments, resource arguments or the expression occurrence for
+each call. Please expose the checked callable and action edges with
+callee, argument index, formal binding, lexical scope and original
+span for each body. The outer held-name and inject loop still runs
+in Rust. The earlier request for package lookup is closed.

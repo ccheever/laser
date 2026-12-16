@@ -17,7 +17,10 @@ def inputs(cases):
     # Every fault is compiled with the entire group and the same replay
     # source. A change to a dependency invalidates the combined sweep.
     paths = [c.here/'ORDER',c.here/'imports.lsrk',*(c.here/x for x in (c.here/'ORDER').read_text().split())]
-    paths.extend((c.here/'vendor').rglob('*.lsrk'))
+    # The separate admission join alone imports digest.lsrk. The
+    # original prefix and legacy vectors are still byte-identical.
+    paths.extend(f for f in (c.here/'vendor').rglob('*.lsrk')
+                 if f!=c.here/'vendor/base/digest.lsrk')
     paths.extend(c.here.parent/'shared'/f for f in ('shared.lsrk','diagnostics.lsrk'))
     paths.extend(c.oracle/f for f in ('audit.py','check.py','join.py','mutate.py','wasm.js',
                                       'replay.lsrk','calls.tsv','vectors.tsv'))
@@ -60,8 +63,5 @@ def check(cases):
         c.evidence.update(mutation_inputs=data,mutation_totals=totals)
         print('Validated recorded mutation results',totals)
     else:
-        start=len(c.evidence['rungs']['2'])
-        audit.audit(cases)
-        audit.verify()
-        record(cases,c.evidence['rungs']['2'][start:])
+        raise AssertionError('The original sweep inputs changed. Run a focused --fast sweep before reuse.')
     c.save()
