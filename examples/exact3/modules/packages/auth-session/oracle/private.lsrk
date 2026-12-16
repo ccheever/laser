@@ -84,11 +84,11 @@ pub fn test_au_sheet() -> bool:
 pub fn test_au_capacity() -> bool:
 	facets no_gc, fuel
 	var dst: FixedArray[u8,80]=fixed_new()
-	let n=au_reply(input: b"\x22\x0a",flag: false,edit dst: dst.as_mut_slice())
+	let n=au_reply(input: b"\x22\x0a",flag: false,begin: true,finish: true,edit dst: dst.as_mut_slice())
 	if n==0: return false
-	let clipped=au_reply(input: b"abcdefghijklmnopqrstuvwxyz",flag: true,edit dst: dst.as_mut_slice().take_mut(48))
+	let clipped=au_reply(input: b"abcdefghijklmnopqrstuvwxyz",flag: true,begin: true,finish: true,edit dst: dst.as_mut_slice().take_mut(48))
 	if clipped!=0: return false
-	return au_reply(input: b"\xff",flag: true,edit dst: dst.as_mut_slice())==0
+	return au_reply(input: b"\xff",flag: true,begin: true,finish: true,edit dst: dst.as_mut_slice())==0
 
 pub fn test_au_bounds() -> bool:
 	facets no_gc, fuel
@@ -241,23 +241,23 @@ pub fn test_au_edge() -> bool:
 pub fn test_au_reply_wire() -> bool:
 	facets no_gc, fuel
 	var dst: FixedArray[u8,80]=fixed_new()
-	let n=au_reply(input: b"x",flag: true,edit dst: dst.as_mut_slice())
+	let n=au_reply(input: b"x",flag: true,begin: true,finish: true,edit dst: dst.as_mut_slice())
 	if n<5 or dst[n-5]!=116 or dst[n-1]!=125: return false
-	let m=au_reply(input: b"x",flag: false,edit dst: dst.as_mut_slice())
+	let m=au_reply(input: b"x",flag: false,begin: true,finish: true,edit dst: dst.as_mut_slice())
 	if m<6 or dst[m-6]!=102 or dst[m-1]!=125: return false
 	return m==n+1
 
 pub fn test_au_exact_suffix() -> bool:
 	facets no_gc, fuel
 	var dst: FixedArray[u8,48]=fixed_new()
-	if au_reply(input: b"x",flag: true,edit dst: dst.as_mut_slice().take_mut(47))!=0: return false
-	if au_reply(input: b"123",flag: true,edit dst: dst.as_mut_slice())==0: return false
-	return au_reply(input: b"1234",flag: true,edit dst: dst.as_mut_slice())==0
+	if au_reply(input: b"x",flag: true,begin: true,finish: true,edit dst: dst.as_mut_slice().take_mut(47))!=0: return false
+	if au_reply(input: b"123",flag: true,begin: true,finish: true,edit dst: dst.as_mut_slice())==0: return false
+	return au_reply(input: b"1234",flag: true,begin: true,finish: true,edit dst: dst.as_mut_slice())==0
 
 fn au_debug_check(tag, kind: u32, a, b, want: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	var dst: FixedArray[u8,512]=fixed_new()
-	let n=au_message(tag:,kind:,first: a,second: b,edit dst: dst.as_mut_slice())
+	let n=au_message(tag:,kind:,first: a,second: b,begin: true,more_first: false,more_second: false,resume_second: false,edit dst: dst.as_mut_slice())
 	return n==want.len and dst.as_slice().eq_at(0,want)
 
 pub fn test_au_debug() -> bool:
@@ -287,12 +287,12 @@ pub fn test_au_loop_errors() -> bool:
 pub fn test_au_error_bounds() -> bool:
 	facets no_gc, fuel
 	var dst: FixedArray[u8,102]=fixed_new()
-	if au_message(tag: 4,kind: 0,first: b"",second: b"",edit dst: dst.as_mut_slice().take_mut(95))!=0: return false
-	if au_message(tag: 4,kind: 0,first: b"",second: b"",edit dst: dst.as_mut_slice().take_mut(96))==0: return false
-	if au_message(tag: 4,kind: 0,first: b"a",second: b"",edit dst: dst.as_mut_slice().take_mut(101))!=0: return false
-	if au_message(tag: 4,kind: 0,first: b"a",second: b"",edit dst: dst.as_mut_slice())==0: return false
-	if au_message(tag: 4,kind: 0,first: b"\xff",second: b"",edit dst: dst.as_mut_slice())!=0: return false
-	return au_message(tag: 4,kind: 0,first: b"",second: b"\xff",edit dst: dst.as_mut_slice())==0
+	if au_message(tag: 4,kind: 0,first: b"",second: b"",begin: true,more_first: false,more_second: false,resume_second: false,edit dst: dst.as_mut_slice().take_mut(95))!=0: return false
+	if au_message(tag: 4,kind: 0,first: b"",second: b"",begin: true,more_first: false,more_second: false,resume_second: false,edit dst: dst.as_mut_slice().take_mut(96))==0: return false
+	if au_message(tag: 4,kind: 0,first: b"a",second: b"",begin: true,more_first: false,more_second: false,resume_second: false,edit dst: dst.as_mut_slice().take_mut(101))!=0: return false
+	if au_message(tag: 4,kind: 0,first: b"a",second: b"",begin: true,more_first: false,more_second: false,resume_second: false,edit dst: dst.as_mut_slice())==0: return false
+	if au_message(tag: 4,kind: 0,first: b"\xff",second: b"",begin: true,more_first: false,more_second: false,resume_second: false,edit dst: dst.as_mut_slice())!=0: return false
+	return au_message(tag: 4,kind: 0,first: b"",second: b"\xff",begin: true,more_first: false,more_second: false,resume_second: false,edit dst: dst.as_mut_slice())==0
 
 pub fn test_au_publication() -> bool:
 	facets no_gc, fuel
@@ -331,3 +331,44 @@ fn au_priority(active: bool, state, url: Slice[u8]) -> u32:
 	var ends: FixedArray[u32,1]=fixed_new()
 	ends[0]=2
 	return au_request(url:,callback: b"missing",state:,grants: b"cb",ends: ends.as_slice(),activated: active,gesture: false)
+
+// Accept has no ID parameter in Rust. Other completions require the
+// published request ID and leave a different request untouched.
+pub fn test_au_accept_identity() -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u64,6]=fixed_new()
+	if au_core(edit s: s.as_mut_slice(),op: 1,id: 77,loopback: true,ephemeral: true,outcome: 0)!=35: return false
+	if au_core(edit s: s.as_mut_slice(),op: 4,id: 0,loopback: false,ephemeral: false,outcome: 0)!=8 or s[1]!=1: return false
+	if au_core(edit s: s.as_mut_slice(),op: 3,id: 0,loopback: false,ephemeral: false,outcome: 0)!=33 or s[1]!=0: return false
+	if au_core(edit s: s.as_mut_slice(),op: 3,id: 77,loopback: false,ephemeral: false,outcome: 0)!=8: return false
+	if au_core(edit s: s.as_mut_slice(),op: 1,id: 77,loopback: false,ephemeral: false,outcome: 0)!=35: return false
+	return au_core(edit s: s.as_mut_slice(),op: 3,id: 0,loopback: false,ephemeral: false,outcome: 0)==20 and s[1]==0
+
+pub fn test_au_exact_redirect_capacity() -> bool:
+	facets no_gc, fuel
+	var raw: FixedArray[u8,12]=fixed_new()
+	var dst: FixedArray[u8,12]=fixed_new()
+	var r: FixedArray[u32,7]=fixed_new()
+	if au_redirect(callback: b"cb",state: b"s",url: b"cb?state=%FF",edit raw: raw.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(11),edit r: r.as_mut_slice())!=21: return false
+	if au_redirect(callback: b"cb",state: b"s",url: b"cb?state=%FF",edit raw: raw.as_mut_slice(),edit dst: dst.as_mut_slice(),edit r: r.as_mut_slice())!=6: return false
+	return r[1]==4 and dst.as_slice().eq_at(0,b"\xef\xbf\xbd")
+
+pub fn test_au_reply_chunks() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,128]=fixed_new()
+	var full: FixedArray[u8,128]=fixed_new()
+	var pos=au_reply(input: b"a",flag: true,begin: true,finish: false,edit dst: dst.as_mut_slice())
+	pos+=au_reply(input: b"\x0a",flag: true,begin: false,finish: false,edit dst: dst.as_mut_slice().tail_mut(pos))
+	pos+=au_reply(input: b"bc",flag: true,begin: false,finish: true,edit dst: dst.as_mut_slice().tail_mut(pos))
+	let n=au_reply(input: b"a\x0abc",flag: true,begin: true,finish: true,edit dst: full.as_mut_slice())
+	return n>0 and n==pos and dst.as_slice().eq_at(0,full.as_slice().take(n))
+
+pub fn test_au_message_chunks() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,256]=fixed_new()
+	var full: FixedArray[u8,256]=fixed_new()
+	var n=au_message(tag: 6,kind: 0,first: b"a",second: b"",begin: true,more_first: true,more_second: true,resume_second: false,edit dst: dst.as_mut_slice())
+	n+=au_message(tag: 6,kind: 0,first: b"b",second: b"c",begin: false,more_first: false,more_second: true,resume_second: false,edit dst: dst.as_mut_slice().tail_mut(n))
+	n+=au_message(tag: 6,kind: 0,first: b"",second: b"d",begin: false,more_first: false,more_second: false,resume_second: true,edit dst: dst.as_mut_slice().tail_mut(n))
+	let size=au_message(tag: 6,kind: 0,first: b"ab",second: b"cd",begin: true,more_first: false,more_second: false,resume_second: false,edit dst: full.as_mut_slice())
+	return size>0 and size==n and dst.as_slice().eq_at(0,full.as_slice().take(size))

@@ -8,8 +8,9 @@ native copies and both empty-slice refusals for every row type. Keep host calls 
 loans. All 26 declarations remain in the original shared module.
 See PLAN.md for the joining contract.
 
-The lead holds nine production groups. Rotation has completed its two
-test files. [SEAMS.tsv](SEAMS.tsv) ranks the 77 interfaces from the
+Payload remains with the lead. Eight production groups are open for
+handoff with existing code and checks. Rotation has completed its two
+test files. See GROUPS.tsv for current assignments. [SEAMS.tsv](SEAMS.tsv) ranks the 77 interfaces from the
 original 28 partial rows. A waiting line count is a file-size measure,
 so adding those counts double-counts files. See [EXPORTS.md](EXPORTS.md)
 for the published shapes and [NEEDS.md](NEEDS.md) for requests to
@@ -869,3 +870,100 @@ Preserve the original archive order even if several pins coincide.
 Sync commits before the origin. The adapter still needs retained
 VerifiedArchive bytes and a real Pending table before it can replace
 the Rust Vec.
+
+## Publish checked signing requests with generation and ticket matching
+
+Signing, catalog and publish can import XtcKeyPair from shared/keypair.
+Keep the service slot while building each signed envelope and the trust
+ledger. The service still owes PKCS#8 parsing and signing as described
+in NEEDS.md. The probe covers request ownership only.
+
+## Publish trust bridge path loans and immutable replacement notices
+
+Publish can import XtcTrustBridgeArgs and XtcPending from shared/pending.
+Keep each pending row under its Objects slot. Skip the row entirely
+for byte-identical input. Keep all three bridge paths through prepare.
+
+## Publish single transfer of the immutable root stage
+
+Origin can import XtcStagedAt from shared/staged_at for the immutable
+root stage in trust_publish_origin.rs. Keep the directory through unlink
+or transfer. An exposed root must survive later errors.
+
+## Publish catalog page checks and successful signer accounting
+
+Catalog can import shared/page and the original XtcCatalogPage from
+types.lsrk. Keep the 16-signature limit before the loop. Role key
+slots 1 through 8 must be stable and unique by key ID. The callback
+still needs actual Ed25519 verification.
+
+## Publish typed update results and optional release receipts
+
+Client can import shared/update and XtcUpdate from types.lsrk.
+Use the release slots in update.rs with xtc_update_receipt. Preserve a
+missing signed time separately from a zero signed time. The constructors
+take decoded values and do not deserialize the app.
+
+## Publish a checked sibling stack for ordered payload traversal
+
+Payload imports XtcDirectoryEntries from shared/entries. Use job
+words 23 and 22 for the floor and top. Retain the original byte loan
+while a parent or child still references a name.
+
+## Publish exchange journal records and single use enrollment time
+
+Client can import shared/journal and XtcIdentity from types.lsrk.
+In app_exchange.rs and trust_bridge.rs keep the journal alive through
+recovery. Compare resolved identities, never just table positions.
+Sample the clock once during enrollment before verification.
+
+## Publish download policy, root selection and directory read completion
+
+Transport can import shared/download for fetch.rs and http.rs.
+Keep the directory lease until the worker exits even after a timeout.
+Let the existing URL and bundle checks decide admissibility. Certificate
+loading, verification and networking remain separate operations.
+
+## Publish ordered archive fetch and accept callbacks
+
+Transport and client can import shared/transfer in release.rs and
+cache_update.rs. Apply selection before starting a transfer. Retain
+the hash, bytes and unpacked file table until accept takes ownership
+or the job releases them after failure.
+
+## Publish parent handling and full precision storage stamps
+
+Storage can import shared/parent with XtcPlace and XtcStamp from
+types.lsrk. Resolve each device and inode pair to one identity slot per
+job. Keep the fractional times alongside the frozen seconds fields.
+Native Windows directory calls are still required.
+
+## Publish ordered file and stamp indexes with nested key scopes
+
+Archive, storage and publish can import shared/index with XtcFile
+from types.lsrk. For qualification JSON, compare decoded keys and give
+each nested object a distinct live range. Reject a duplicate even if
+the values agree. For archive extraction count the manifest as a file.
+
+## Publish bounded archive cursors and bootstrap command loans
+
+Archive can import shared/streams for lib.rs and main.rs. Configure
+best compression with mtime 0 and OS 255. The cursors do not implement
+compression, tar parsing or process execution. Keep all command slots
+through exec or the Windows child status reply.
+
+## Publish qualification commands, evidence and cross-host tuple identity
+
+Publish can import shared/qualification in qualification.rs. Decode
+with shared/index for duplicate rejection. Keep all platform records
+in one string table through cross-host matching. Only construct the
+result after independent requirement and digest checks. These rows
+do not perform JSON decoding or process execution.
+
+## Publish cache rollback ownership, install hook replies and stored trust floors
+
+Client can import shared/transaction for cache_update.rs and
+trust_state.rs. Preserve the distinction between a missing history slot
+and a present empty list. Origin can use XtcInstallOp in the test hook
+in trust_publish_install.rs. A failed callback must still reach the
+existing forward recovery decision.

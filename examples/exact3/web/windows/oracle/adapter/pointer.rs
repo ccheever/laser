@@ -14,21 +14,13 @@ pub(crate) struct PointerChecks {
 pub(crate) fn pointer_checks(plan:&exact_plan::Plan)->PointerChecks{
     if !selected(plan)||!crate::viewport_pointer::declared(plan){return PointerChecks::default()}
     let plan=Plan::new(plan);
-    let cards=cards(&plan);
-    let guards=plan.arms.iter().map(|a|{
-        let r=plan.region(a.region);
-        crate::windows_k::WebWindowsGuard{
-            region:if r.kind==RegionKind::When{a.region.0+1}else{0},
-            outer:r.arm.filter(|_|r.parent.is_none()).map_or(0,|id|id.0+1),
-            subject:code_word(r.subject),
-        }
-    }).collect();
+    let cards=Cards::new(&plan);
     let mut sites=vec![0;plan.nodes.len()*2];
     for (i,node) in plan.nodes.iter().enumerate(){
-        if parent(&plan,node.parent,node.arm).is_some_and(|p|cards.contains(&p)){
-            sites[2*i]=node.arm.filter(|_|node.parent.is_none()).map_or(0,|a|a.0+1);
+        if cards.card(i).is_some(){
+            sites[2*i]=cards.sites[i].guard;
             sites[2*i+1]=u32::from(!visibility(&plan,&node).1);
         }
     }
-    PointerChecks{sites,guards}
+    PointerChecks{sites,guards:cards.guards}
 }

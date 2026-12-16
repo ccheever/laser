@@ -54,6 +54,24 @@ The partial inputs, such as an aggregate row content cache, still have
 a u32 byte-store limit. Their sources and publication state need a
 paged owner to remove that limit.
 
+### JSON scratch
+
+A local Arena[u32] did not accept as_mut_slice on 3214567e (LSR0107).
+The parser takes an editable word slice. web_shapes_literal uses 4096
+fixed words and the host lends a dynamically sized tape to the same
+K writer for larger inputs. A mutable loan of the initialized u32
+elements would avoid the separate large-token ABI. Boundary probes
+cover 4095, 4096, 4097 and 32768 bytes and an undersized tape.
+
+### Binding records and the plan reader
+
+The new plan records import collides with the private PlanBytes joined
+from bindings/vendor/plan/types.lsrk. See oracle/failures/adapter-3214567e.txt.
+The linked check builds row/project.lsrk as another K module, using the
+plan owner's shared record definitions without changes. A shared module
+for the old bindings projection would let the two consumers use one
+PlanBytes declaration.
+
 ## Remaining ownership
 
 These are missing dependency operations and shared state, not compiler
@@ -76,15 +94,15 @@ and the linked unit has no plan-to-indices adapter. The derives group
 has web_derives_indices for an already computed selection, sorted reads
 and reached slots. This unit still needs those inputs from the plan.
 
-Rust still walks children and ancestors, obtains the binding and handler
-facts, projects literals through serde_json::Value and stores the
-body interning map, published site vector and Vec<Vec<Value>> records. K constructs and sorts the site map. The adapter serializes
-the property key with serde_json. The original script guard in the data
-sink is also required by the source mutation in sanitize_tests.rs.
-See oracle/failures/first-lint.txt. The affected ranges are 145–181,
-240–260, 277–294, 306–325, 350–359, 417–426 and 460–524, or 181/634
-lines (28.5%). K now makes node, property, leaf and effect decisions,
-groups siblings and owns the activation rewrite and declaration bytes.
+The shared plan adapter now supplies the flat tables. K indexes child
+chains, checks visible regions, finds Press handlers, excludes dialog
+rows and compares arities. K parses literal expression bytes and writes
+the signature, record and group JSON. Rust still provides expression
+outputs, binding and slot IDs, the list ancestry walk, ownership facts,
+the body interning map and storage for published bytes. The original
+script guard remains required by sanitize_tests.rs. See
+oracle/failures/first-lint.txt. Mixed regions include 160–165, 194–213,
+232–272, 290–292, 306–318, 350–359, 417–423 and 460–524.
 
 ### web/src/markup-row.rs
 
@@ -96,11 +114,13 @@ under contract/syntax does not supply this group's parse_source tree
 with the matching component, member and span identities.
 
 Rust still obtains compiled source text and caches the syntax tree,
-projects paths, links exact_plan::Value answers to sites, obtains the
-key through exact_data_seam::encoding::value_json and stores document payloads, diagnostics and activation maps. K chooses the content lookup and insertion position. K orders admission, error, removal and
+links derive answers to sites, converts them with Value::to_bytes and
+stores document payloads, diagnostics and activation maps. The shared
+plan reader caps nesting at 64. The linked adapter cannot pass deeper
+live values through the cache format. K now owns field paths, list and
+source validation, first errors and exact_data_seam key encoding. K chooses the content lookup and insertion position. K orders admission, error, removal and
 table writes. The affected ranges are 14–35, 69–96, 168–222, 278–301,
-327–343, 429–437, 455–489, 490–516, 528–549 and 579–589, or 250/589
-lines (42.4%). The source comes from compiled_sources. No filesystem
+327–343, 429–437, 455–477, 490–504, 528–549 and 579–589. The source comes from compiled_sources. No filesystem
 read was substituted for that operation.
 
 ### web/src/markup.rs
@@ -121,8 +141,9 @@ publisher. The URL join is the unresolved external parser.
 The brief prohibits installing the missing playwright-core dependency
 and changing other groups or stock fixtures. Preserve full-suite and
 stock outcomes separately. See REPORT.md and oracle/failures for the
-gate status. The aggregate npm check timed out at the 60-second gate
-during the caps tests on the latest merge. All four checks passed independently.
+gate status. The first npm check timed out during
+LLP validation on 3214567e. All four checks passed independently and
+the final aggregate check passed in 42.17 seconds.
 
 ### Mutation of a function parameter call
 

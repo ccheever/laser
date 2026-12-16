@@ -1,0 +1,15 @@
+// Sort keys travel as bits. f32_to_bits canonicalizes NaNs, unlike total_cmp.
+pub record KinHitRow:
+	owner: u64
+	part: u64
+	present: u32
+	exact: u32
+	distance: u32
+	depth: u32
+	px: f32
+	py: f32
+	pz: f32
+	nx: f32
+	ny: f32
+	nz: f32
+	sequence: u32

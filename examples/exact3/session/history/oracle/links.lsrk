@@ -1,0 +1,28 @@
+// Only the joined build has the owning archive and authored source modules.
+@export_abi
+pub fn ses_history_joined_archive(edit memory: Slice[u64]) -> bool:
+	if not ses_archive_new(edit s: memory,ram: 1,disk: 2000,session: 8,epoch: 5): return false
+	if ses_archive_insert(edit s: memory,session: 8,generation: 1,owner: 7,kind: 1,ticket: 2,payload: 9)!=1: return false
+	let q=ses_why(name: b"current",subject: b"current/2@1")
+	if ses_history_route(q:,shown: false,archive: 4,current: false,issued: false,path: false)!=3: return false
+	if ses_archive_lookup(edit s: memory,ticket: q.id,generation: q.generation,exact: q.tag==2)!=0: return false
+	let hit=ses_archive_result(memory)
+	// A RAM hit returns the one-based row, which owns the payload.
+	if hit.payload!=1 or hit.payload!=ses_archive_get_ram(s: memory,ticket: q.id,generation: q.generation): return false
+	if ses_history_route(q:,shown: false,archive: hit.tag,current: false,issued: false,path: false)!=4: return false
+	if ses_history_reference(current: false,found: ses_archive_has_reference(memory),collision: true)!=2: return false
+	if ses_archive_lookup(edit s: memory,ticket: q.id,generation: 2,exact: true)!=0: return false
+	let miss=ses_archive_result(memory)
+	if miss.tag!=3 or ses_history_reference(current: false,found: ses_archive_has_reference(memory),collision: false)!=0: return false
+	return ses_archive_close(edit s: memory)==0
+
+pub fn test_ses_history_joined_mount() -> bool:
+	var t: FixedArray[u32,1]=fixed_new()
+	var err: FixedArray[u8,128]=fixed_new()
+	let visible=ses_history_shown(present: true,named: true,name: b"order",subject: b"order")
+	let q=ses_why(name: b"current",subject: b"order")
+	if ses_history_route(q:,shown: visible,archive: 3,current: false,issued: false,path: false)!=1: return false
+	if not ses_history_mount(turn: 7,mounted: 7,kind: 4): return false
+	let ok=ses_sources_mounted(t: t.as_slice(),pool: b"",file: b"exact:builtin",keys: true,has_use: true,use_id: 5,instance: true,site_id: 5,has_file: true,caller: b"exact:root",edit dst: err.as_mut_slice())
+	let stale=ses_sources_mounted(t: t.as_slice(),pool: b"",file: b"exact:builtin",keys: true,has_use: true,use_id: 5,instance: true,site_id: 6,has_file: true,caller: b"exact:root",edit dst: err.as_mut_slice())
+	return ok==0 and stale>0 and err.as_slice().eq_at(0,b"the mounted caller changed")

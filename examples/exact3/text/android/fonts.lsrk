@@ -1,0 +1,174 @@
+const TA_REGULAR: Slice[u8]=b"sans-serif"
+const TA_BOLD: Slice[u8]=b"sans-serif:bold"
+const TA_NONE: u32=0xffffffff
+
+// The index of a name is its insertion order. Each entry stores a
+// byte length, default weight and the exact UTF-8 bytes. Locale zero
+// is an explicit empty entry so unknown handles also select slot zero.
+fn ta_intern(edit names: Arena[u32], key: Slice[u8], weight: u32) -> u32:
+	facets fuel
+	if base_validate(key)!=as_u64(key.len): return TA_NONE
+	var pos: u32=0
+	var id: u32=0
+	while pos<names.len:
+		let n=names[pos]
+		if n==key.len:
+			var same=true
+			for j in 0..<n:
+				if names[pos+2+j]!=as_u32(key[j]):
+					same=false
+					break
+			if same: return id
+		pos+=n+2
+		id+=1
+	if not names.push(key.len) or not names.push(weight): return TA_NONE
+	for j in 0..<key.len:
+		if not names.push(as_u32(key[j])): return TA_NONE
+	return id
+
+fn ta_init(edit faces: Arena[u32], edit langs: Arena[u32]) -> bool:
+	facets fuel
+	if faces.len==0:
+		if ta_intern(edit names: faces, key: TA_REGULAR, weight: 400)!=0: return false
+	if langs.len==0:
+		if ta_intern(edit names: langs, key: b"", weight: 0)!=0: return false
+	return true
+
+fn ta_face(names: Arena[u32], id: u32) -> u32:
+	facets fuel
+	var pos: u32=0
+	var index: u32=0
+	while pos<names.len:
+		if index==id: return pos
+		pos+=names[pos]+2
+		index+=1
+	return 0
+
+fn ta_names(names: Arena[u32], start: u32, edit reply: Arena[u32]) -> bool:
+	facets fuel
+	var pos: u32=0
+	var index: u32=0
+	while pos<names.len:
+		if index>=start: break
+		pos+=names[pos]+2
+		index+=1
+	if not reply.push(index): return false
+	for i in pos..<names.len:
+		if not reply.push(names[i]): return false
+	return true
+
+fn ta_tag(names: Arena[u32], id: u32, edit reply: Arena[u32]) -> bool:
+	facets fuel
+	let pos=ta_face(names:, id:)
+	let n=names[pos]
+	for i in 0..<n:
+		if not reply.push(names[pos+2+i]): return false
+	return true
+
+fn ta_append(edit key: Arena[u8], value: Slice[u8]) -> bool:
+	facets fuel
+	for i in 0..<value.len:
+		if not key.push(value[i]): return false
+	return true
+
+// Store the joined stem at registration. Replace the old entry, even
+// when the new member list is empty. An empty member is still a member.
+fn ta_register(edit stacks: Arena[u32], id: u32, lengths: Slice[u32], text: Slice[u8]) -> bool:
+	facets fuel
+	var stem: Arena[u8]=arena_new(0)
+	var plain=lengths.len==1
+	var at: u32=0
+	for i in 0..<lengths.len:
+		let rest=text.tail(at)
+		let n=lengths[i]
+		if n>rest.len: return false
+		let part=rest.take(n)
+		if base_validate(part)!=as_u64(n): return false
+		if i>0 and not stem.push(124): return false
+		var skip: u32=0
+		if n>=7 and part.eq_at(0,b"family:"):
+			skip=7
+			plain=false
+		if not ta_append(edit key: stem, value: part.tail(skip)): return false
+		at+=n
+	if at!=text.len: return false
+	var pos: u32=0
+	while pos<stacks.len:
+		let span=stacks[pos+1]+3
+		if stacks[pos]==id:
+			let end=stacks.len-span
+			for i in pos..<end: stacks[i]=stacks[i+span]
+			for i in 0..<span: stacks.pop()
+			break
+		pos+=span
+	if lengths.len==0: return true
+	var kind: u32=1
+	if plain: kind=0
+	if not stacks.push(id) or not stacks.push(stem.len) or not stacks.push(kind): return false
+	for i in 0..<stem.len:
+		if not stacks.push(as_u32(stem[i])): return false
+	return true
+
+fn ta_weight(edit key: Arena[u8], weight: u32) -> bool:
+	facets fuel
+	if not ta_append(edit key:, value: b":w"): return false
+	var d: u32=1
+	while d<=weight/10: d=d*10
+	while d!=0:
+		if not key.push(as_u8(48+(weight/d)%10)): return false
+		d=d/10
+	return true
+
+fn ta_resolve(edit faces: Arena[u32], stacks: Arena[u32], base, weight: u32) -> u32:
+	facets fuel
+	let font=la_font_id(base)
+	let custom=la_font_instance_custom_stack_spec(font)
+	let generic=la_font_instance_generic_spec(font)
+	let bold=weight>=600
+	if not custom.present and not generic.present:
+		if base==0 and bold: return ta_intern(edit names: faces, key: TA_BOLD, weight: 700)
+		return base
+	var italic=generic.italic
+	var family=generic.index
+	var key: Arena[u8]=arena_new(0)
+	var found=false
+	var stack=false
+	var default_weight: u32=400
+	if bold: default_weight=700
+	if custom.present:
+		italic=custom.italic
+		family=0
+		var pos: u32=0
+		while pos<stacks.len:
+			let n=stacks[pos+1]
+			if stacks[pos]==custom.index:
+				found=true
+				stack=stacks[pos+2]!=0
+				if stack and not ta_append(edit key:, value: b"stack:"): return TA_NONE
+				for i in 0..<n:
+					if not key.push(as_u8(stacks[pos+3+i])): return TA_NONE
+				default_weight=weight
+				if weight<100: default_weight=100
+				if weight>900: default_weight=900
+				break
+			pos+=n+3
+	if not found:
+		if family==1:
+			if not ta_append(edit key:, value: b"serif"): return TA_NONE
+		else if family==2:
+			if not ta_append(edit key:, value: b"monospace"): return TA_NONE
+		else:
+			if not ta_append(edit key:, value: TA_REGULAR): return TA_NONE
+	if stack:
+		if weight!=400 and not ta_weight(edit key:, weight:): return TA_NONE
+	else if bold:
+		if not ta_append(edit key:, value: b":bold"): return TA_NONE
+	if italic and not ta_append(edit key:, value: b":italic"): return TA_NONE
+	return ta_intern(edit names: faces, key: key.as_slice(), weight: default_weight)
+
+fn ta_lang(edit langs: Arena[u32], text: Slice[u8]) -> u32:
+	return ta_intern(edit names: langs, key: text, weight: 0)
+
+fn ta_clear(edit metrics: Arena[u32]) -> bool:
+	metrics.clear()
+	return true

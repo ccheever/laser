@@ -1,0 +1,39 @@
+from "types.lsrk" import SesResult
+
+// Stable journal order. A rank identifies a record, including between-turn
+// edits which may have the same turn number as an adjacent record.
+pub record SesHistoryWrite:
+	rank: u32
+	index: u32
+	first: u32
+	count: u32
+	old: u32
+
+// Scan records newest first, preserving source order inside each record.
+// Return 0 for a declaration alone, 1 for a write and its earlier citations,
+// 2 for launch, 3 for no such path and 4 for insufficient staging.
+@export_abi
+pub fn ses_history_state(path: Slice[u8], declared: bool, writes: Slice[SesHistoryWrite], text: Slice[u8], edit picks: Slice[u32]) -> SesResult:
+	facets no_gc, fuel
+	var end=writes.len
+	var n: u32=0
+	var previous: u32=0
+	while end>0:
+		var first=end-1
+		let rank=writes[first].rank
+		while first>0 and writes[first-1].rank==rank:
+			first=first-1
+		for i in first..<end:
+			let w=writes[i]
+			let slot=text.tail(w.first).take(w.count)
+			let action=ses_history_write(path:,slot:,old: w.old!=0,previous:)
+			if action==0: continue
+			if n==picks.len: return SesResult(tag: 4,payload: n)
+			picks[n]=i
+			n+=1
+			previous=1
+			if action==2: return SesResult(tag: 2,payload: n)
+		end=first
+	if n>0: return SesResult(tag: 1,payload: n)
+	if declared: return SesResult(tag: 0,payload: 0)
+	return SesResult(tag: 3,payload: 0)

@@ -1,0 +1,59 @@
+// The high bit records a negative completion. Each byte below checks
+// the request chosen before delivering its completion.
+fn tui_cleanup_trace(task: u32,path: Slice[u8]) -> bool:
+	facets fuel
+	var next=tui_retire(kind: task,last: 0,ready: true)
+	for i in 0..<path.len:
+		let b=as_u32(path[i])
+		if next!=(b&127): return false
+		next=tui_retire(kind: task,last: next,ready: b<128)
+	return next==0
+
+fn tui_cleanup_message(task: u32,want: Slice[u8]) -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 64]=fixed_new()
+	if tui_retire_message(kind: task,edit dst: dst.as_mut_slice().take_mut(want.len))!=want.len: return false
+	for i in 0..<want.len:
+		if dst[i]!=want[i]: return false
+	if want.len==0: return true
+	return tui_retire_message(kind: task,edit dst: dst.as_mut_slice().take_mut(want.len-1))==0
+
+pub fn test_tui_cleanup_messages() -> bool:
+	facets fuel
+	if not tui_cleanup_message(task: 1,want: b"tui.hot.onCommit error:\n"): return false
+	if not tui_cleanup_message(task: 2,want: b"tui.hot.dispose error:\n"): return false
+	if not tui_cleanup_message(task: 3,want: b"tui.hot.onStatus error:\n"): return false
+	if not tui_cleanup_message(task: 6,want: b"OOM resolving tui.hot.apply() Promise\n"): return false
+	return tui_cleanup_message(task: 0,want: b"")
+
+pub fn test_tui_cleanup_hooks() -> bool:
+	facets fuel
+	if not tui_cleanup_trace(task: 0,path: b""): return false
+	if not tui_cleanup_trace(task: 7,path: b""): return false
+	if not tui_cleanup_trace(task: 1,path: b"\x0b\x15\x18\x1b\x1e\x1f\x15\x98\x1f\x95"): return false
+	if not tui_cleanup_trace(task: 2,path: b"\x0c\x16\x96\x17\x97\x15\x18\x9b\x1d\x1e\x1f\x95"): return false
+	if not tui_cleanup_trace(task: 2,path: b"\x0c\x96\x97\x95"): return false
+	return true
+
+pub fn test_tui_cleanup_status() -> bool:
+	facets fuel
+	if not tui_cleanup_trace(task: 3,path: b"\x8d"): return false
+	if not tui_cleanup_trace(task: 3,path: b"\x0d\x90\x91"): return false
+	if not tui_cleanup_trace(task: 3,path: b"\x0d\x10\x11\x92\x20"): return false
+	if not tui_cleanup_trace(task: 3,path: b"\x0d\x10\x11\x12\x9a\x19\x1a\x9c\x1d\x1e\x19\x1a\x1c\x1e\x99\x20"): return false
+	return true
+
+pub fn test_tui_cleanup_timers() -> bool:
+	facets fuel
+	if not tui_cleanup_trace(task: 4,path: b"\x0e\xa8"): return false
+	if not tui_cleanup_trace(task: 4,path: b"\x0e\x28\x29\x2a\xab\x2c\x28\xa9\x2c\x28\x29\xaa\x2c\xa8"): return false
+	if not tui_cleanup_trace(task: 5,path: b"\x0e\x28\x2c\xa8"): return false
+	return true
+
+pub fn test_tui_cleanup_promise() -> bool:
+	facets fuel
+	if not tui_cleanup_trace(task: 6,path: b"\x8f"): return false
+	if not tui_cleanup_trace(task: 6,path: b"\x0f\xb2\x37"): return false
+	if not tui_cleanup_trace(task: 6,path: b"\x0f\x32\xb3\x35\x36\x37"): return false
+	if not tui_cleanup_trace(task: 6,path: b"\x0f\x32\x33\x34\x36\x37"): return false
+	return true

@@ -1,7 +1,7 @@
 {
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
-  "compiler_sha256": "b940e064d175de71b6e7714c3d6ffaba45a7a3231e52fc5ec533ce000ae0c478",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "compiler_sha256": "5e415e8e96258aab0154d945b7419d4346b0521c87d914570234ed6bfcda5eb8",
   "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "commands": {
@@ -77,9 +77,9 @@
   },
   "rung1": {
     "native": {
-      "approved": 7227,
-      "total": 9425,
-      "residual": 2198
+      "approved": 7326,
+      "total": 9596,
+      "residual": 2270
     },
     "owner": {
       "approved": 9,
@@ -87,9 +87,9 @@
       "residual": 12
     },
     "wasm32": {
-      "approved": 7227,
-      "total": 9425,
-      "residual": 2198
+      "approved": 7326,
+      "total": 9596,
+      "residual": 2270
     },
     "imports": {
       "geometry": {
@@ -98,9 +98,9 @@
         "residual": 225
       },
       "ranges": {
-        "approved": 128,
+        "approved": 129,
         "total": 195,
-        "residual": 67
+        "residual": 66
       }
     }
   },
@@ -330,9 +330,9 @@
     "inline": {
       "producers": 15,
       "lean": {
-        "approved": 1241,
+        "approved": 1242,
         "total": 1730,
-        "residual": 489
+        "residual": 488
       }
     },
     "parity": {
@@ -408,7 +408,7 @@
     "passed": false,
     "debug_measurement": {
       "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-      "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
       "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
       "commands": [
         "cargo test --offline --locked -p exact-layout-corpus --bin exact-layout-corpus scrollbar_measurement_observes_each_scroller_once_per_round -- --nocapture --test-threads=1",

@@ -16,7 +16,9 @@ records are public. A consumer can therefore also join the crate's
 declaration. [shared/check.sh](shared/check.sh) regenerates every
 module and byte-compares it with the committed copy. It then runs
 each client test and replays Rust vectors through the modules. The
-replay suite joins the whole crate after its imports. Do not edit a
+replay suite joins the whole crate after its imports. It also replays
+50 mutants of the API, which kmutate found and new client tests refuse
+(shared/regressions.json). Each must fail a client test. Do not edit a
 vendored copy. Change the API or the crate, then regenerate.
 
 Every operation works on caller-owned slices, plus a small record

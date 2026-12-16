@@ -159,11 +159,13 @@ fn au_key(s: Slice[u8]) -> u32:
 
 // Pairs of offsets for state, code, error. End+1 distinguishes an empty
 // supplied value from an absent one. r[6] holds the actual base length.
-// Refuse inadequate backing before modifying caller storage.
+// Literal UTF-8 scalars survive intact. Each malformed subpart uses at
+// least one three-byte percent escape, covering its replacement scalar.
+// Disjoint encoded values therefore fit in url.len bytes.
 @export_abi
 pub fn au_redirect(callback, state, url: Slice[u8], edit raw: Slice[u8], edit dst: Slice[u8], edit r: Slice[u32]) -> u32:
 	facets no_gc, fuel
-	if r.len<7 or raw.len<url.len or dst.len/3<url.len: return 21
+	if r.len<7 or raw.len<url.len or dst.len<url.len: return 21
 	if base_validate(state)!=as_u64(state.len) or base_validate(url)!=as_u64(url.len): return 21
 	for i in 0..<7: r[i]=0
 	var end=url.len

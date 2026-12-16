@@ -1,0 +1,52 @@
+from "types.lsrk" import ClParamToken
+from "params_ops.lsrk" import cl_params_resolver_new, cl_params_resolver_resolve, cl_params_resolver_names_a_param, cl_params_entries, cl_params_range, cl_params_folds
+
+// Borrow the immutable pairs and the admitted slots together until the
+// generation ends. The declaration ordinal indexes the caller's tokens.
+pub record ClCliResolver:
+  generation: u64
+  bytes: u32
+  words: u32
+  status: u32
+
+pub record ClCliFold:
+  declaration: ClParamToken
+  from_design: bool
+  status: u32
+  low: u64
+  high: u64
+  diagnostic: u32
+
+pub fn cl_cli_params_new(generation: u64, data: Slice[u8], edit slots: Slice[u32]) -> ClCliResolver:
+  facets fuel
+  var status: u32=2
+  if slots.len%5==0: status=cl_params_resolver_new(data:, edit slots:)
+  return ClCliResolver(generation:, bytes: data.len, words: slots.len, status:)
+
+fn cl_cli_current(resolver: ClCliResolver, generation: u64, data: Slice[u8], slots: Slice[u32]) -> bool:
+  return resolver.status==0 and resolver.generation==generation and resolver.bytes==data.len and resolver.words==slots.len
+
+pub fn cl_cli_params_resolve(resolver: ClCliResolver, generation: u64, data: Slice[u8], slots: Slice[u32], name: Slice[u8], edit meta: Slice[u32], edit dst: Slice[u8]) -> u32:
+  facets fuel
+  if not cl_cli_current(resolver:, generation:, data:, slots:): return 5
+  return cl_params_resolver_resolve(data:, slots:, name:, edit meta:, edit dst:)
+
+pub fn cl_cli_params_names(resolver: ClCliResolver, generation: u64, data: Slice[u8], slots: Slice[u32], name: Slice[u8]) -> bool:
+  facets fuel
+  return cl_cli_current(resolver:, generation:, data:, slots:) and cl_params_resolver_names_a_param(data:, slots:, name:)
+
+pub fn cl_cli_params_lines(resolver: ClCliResolver, generation: u64, data: Slice[u8], slots: Slice[u32], entries: Slice[u8], edit rows: Slice[u32], edit dst: Slice[u8]) -> u32:
+  facets fuel
+  if not cl_cli_current(resolver:, generation:, data:, slots:): return 5
+  return cl_params_entries(data:, entries:, slots:, edit rows:, edit dst:)
+
+// A package keeps its declared default even if the spelling of the
+// owner's file matches the edited design. Bounds are binary64 bits.
+// Status 3 is an absent attribute, distinct from an invalid range.
+pub fn cl_cli_params_fold(declaration: ClParamToken, identity, file: Slice[u8], present, bounded: bool, text: Slice[u8], edit why: Slice[u8]) -> ClCliFold:
+  facets fuel
+  requires declaration.token<4294967295 and declaration.full<4294967295
+  let from_design=cl_params_folds(identity:, file:, packaged: declaration.package!=4294967295, present:)
+  var values: FixedArray[u64,3]=fixed_new()
+  let status=cl_params_range(present: bounded, text:, edit values: values.as_mut_slice(), edit why:)
+  return ClCliFold(declaration:, from_design:, status:, low: values[0], high: values[1], diagnostic: as_u32(values[2]))

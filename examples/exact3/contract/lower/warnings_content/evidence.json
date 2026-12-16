@@ -1,11 +1,24 @@
 {
   "occurrences_sha256": "6c1586c4306fbfbee81af9b59f18e5e106c1e59940c9e6b1edc9dcf4efa371fc",
+  "shared_sha256": {
+    "shared/occurrences.lsrk": "6c1586c4306fbfbee81af9b59f18e5e106c1e59940c9e6b1edc9dcf4efa371fc",
+    "shared/locals.lsrk": "f45a56c4db2a933e1ef9152f1da7048816a80739316eb04a5188499c8700b882",
+    "shared/scope_walk.lsrk": "33a2d5a918489c41b9feefe3d1f0df653faeb5efde90fc51c08d24ae52d27723",
+    "shared/facts.lsrk": "ac6d30273f40f1c080219f4a36337af17fb1e2c523d3a2d7914bbcff0be975fb",
+    "vendor/contract/types/shared/checked.lsrk": "468be759d1619780d1adbc250becaf58a59834749ae2bfe858c6fa7165872845",
+    "vendor/contract/types/shared/lexical.lsrk": "801a08915bdf96c2efe6d819fd2177ee00d7bc12de39e4b4e03ee72dbbac44a8",
+    "vendor/contract/types/shared/checked_shapes.lsrk": "c1e883d66530591cdc0f8596bb098a8f7a5ea3c9e0256f708778217967e7836f",
+    "vendor/contract/types/shared/inferred.lsrk": "2f0f571a7116bdd9c57651b766791ec62c4e3848bcf25b55840ba8229ad114fb",
+    "vendor/contract/types/shared/ternaries.lsrk": "9176ff0c479501861fad90010ab7e9fccf712fa065c6d26ba11b8d24e68cca6d",
+    "shared/syntax_index.lsrk": "edb1db5565f93f868c101ae3ffa350f8516853a020b865cc7342e1350a9e37b9",
+    "vendor/contract/syntax/shared/document.lsrk": "3dfd2068349ed246f4e6ea40470d49bc003c609b1a24093c6e78d94bbac684be"
+  },
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "laser_version": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.2.1-arm64-arm-64bit",
-  "source_sha256": "e9d3c2cf5ab20fa2f54cbc01f4ccd71c6caef1a3e6b1afc2fae77f6acf946774",
+  "source_sha256": "71fd2599add6a2e1bd490882a76e18a1989162b6ac082707ce193f3349223f8d",
   "compiler_sha256": "5911b51695c3560d11dcb6f11c8d3907d87afd785ae9dd6d5294c773ed2ef901",
   "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
   "base_snapshot": "007",
@@ -33,17 +46,17 @@
       "lines": 481
     }
   },
-  "ledger_sha256": "7c804c08e884fe3e27b89cdec87168ba60168247a13b5ec4e874ad9177a9e769",
+  "ledger_sha256": "f435b79fd6c9f11ecc833f31e6e575192a0ff18de4783c70d9321f333d9223bc",
   "captured_calls": 7089,
   "rung1": {
-    "approved": 2300,
-    "residual": 1393
+    "approved": 2762,
+    "residual": 1864
   },
   "rung2": {
     "path_vectors": 172,
     "visitor_vectors": 3884,
-    "passed": 379,
-    "wasm": 377,
+    "passed": 381,
+    "wasm": 379,
     "native": 3884,
     "path_fault_refused": true,
     "visitor_faults_refused": [
@@ -124,7 +137,12 @@
       "diagnostics": 679719,
       "seed": 813,
       "rust_substitution_rejected": true,
-      "reply_replacement_rejected": true
+      "reply_replacement_rejected": true,
+      "service_skips_rejected": [
+        "walk",
+        "type",
+        "sites"
+      ]
     },
     "styles": {
       "inserts": 5000,
@@ -157,6 +175,9 @@
     },
     "calls": {
       "cl_warnings_count_plan": 186,
+      "cl_warnings_count_sites": 186,
+      "cl_warnings_count_type": 372,
+      "cl_warnings_count_walk": 186,
       "cl_warnings_same_light_dark": 21,
       "cl_warnings_sound_fits": 8,
       "cl_warnings_style_find": 554,
@@ -187,7 +208,7 @@
       "op17": 1,
       "op19": 1
     },
-    "entries_exercised": 27
+    "entries_exercised": 30
   },
   "commands": [
     "laser --version",
@@ -199,7 +220,7 @@
     "laser test suite.lsrk --pilot-fuel 200000000",
     "laser build content.lsrk --release --lean --static-lib libcontent.a --emit-abi abi",
     "laser build suite.lsrk --release --lean --target=wasm32 <all exported test_cl_wc_* functions>",
-    "node ./oracle/wasm.js 377",
+    "node ./oracle/wasm.js 379",
     "laser test mutant.lsrk --pilot-fuel 200000000",
     "laser test faults.lsrk --pilot-fuel 200000000",
     "rustc --edition=2021 -Awarnings -O native.rs -L. -lstatic=content",
@@ -262,6 +283,9 @@
     "./compare",
     "rustc --edition=2021 -Cpanic=abort -O -Awarnings probe.rs -L.. -lstatic=content <cargo artifact paths>",
     "./probe --substitute-rust",
+    "./probe --skip-walk",
+    "./probe --skip-type",
+    "./probe --skip-sites",
     "./probe --replace-reply",
     "./probe --bounds",
     "./probe",

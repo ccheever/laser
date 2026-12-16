@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+publish.lsrk	13	1	windows	true	refused	32	if windows: return requested
+publish.lsrk	24	1	>=	>	refused	23	if held[i]>=4294967296: n+=1
+publish.lsrk	24	1	held[i]>=4294967296	true	refused	33	if held[i]>=4294967296: n+=1
+publish.lsrk	54	1	not	(removed)	refused	22	if not receipt_ok: return 0
+publish.lsrk	59	1	hosted and commands and matches	true	refused	15	if hosted and commands and matches: effects+=8
+publish.lsrk	59	1	and	or	refused	26	if hosted and commands and matches: effects+=8
+publish.lsrk	97	1	revision	true	refused	17	if revision: effects+=4
+publish.lsrk	97	1	revision	false	refused	22	if revision: effects+=4
+publish.lsrk	98	1	commands	true	refused	20	if commands:
+publish.lsrk	100	1	revision and resolved	true	refused	26	if revision and resolved: effects+=16
+publish.lsrk	108	1	(a&low)==(b&low)	false	SURVIVED	26	if (a&low)==(b&low): return a<b
+publish.lsrk	113	1	or	and	refused	17	if leaving.len<previous.len or entering.len<next.len or counts.len<2: return false
+publish.lsrk	124	1	i==previous.len or previous[i]!=next[j]	false	refused	31	if i==previous.len or previous[i]!=next[j]:
+publish.lsrk	124	1	i==previous.len or previous[i]!=next[j]	true	refused	28	if i==previous.len or previous[i]!=next[j]:
+publish.lsrk	145	1	last	false	refused	19	if last: return 2
+publish.lsrk	150	1	and	or	refused	27	return not revision and resolved
+publish.lsrk	171	1	verdict!=0	true	refused	30	if verdict!=0: return verdict
+publish.lsrk	184	1	ordered.len<resolved.len or counts.len<3	true	refused	16	if ordered.len<resolved.len or counts.len<3: return false
+publish.lsrk	213	1	last	false	refused	28	if last: return 1
+publish.lsrk	220	1	counts.len<3	true	refused	22	if counts.len<3: return false
+publish.lsrk	224	1	and	or	refused	16	if based and not cached: base=previous
+publish.lsrk	225	1	bytes>9223372036854775807	false	refused	15	if bytes>9223372036854775807: return false
+publish.lsrk	227	1	last	true	refused	24	if last: base=previous
+publish.lsrk	228	1	>	>=	refused	25	if entries>18446744073709551615-base: return false
+publish.lsrk	234	1	true	false	refused	16	return true
+publish.lsrk	244	1	lengths[i]>4294967295-bytes	true	refused	16	if lengths[i]>4294967295-bytes: return false
+publish.lsrk	245	1	not urls.push(CeSpan(first:bytes,count:lengths[i]))	false	refused	31	if not urls.push(CeSpan(first:bytes,count:lengths[i])): return false
+publish.lsrk	287	1	ce_register_pairs(edit view:,config:CeRowPairConfig(collect:id))!=prior	false	refused	18	if ce_register_pairs(edit view:,config:CeRowPairConfig(collect:id))!=prior: return 0
+publish.lsrk	298	1	views.len==0 or candidate!=0 or loans.len==4294967295 or kind>2	true	refused	26	if views.len==0 or candidate!=0 or loans.len==4294967295 or kind>2: return 0
+publish.lsrk	298	1	!=	==	refused	25	if views.len==0 or candidate!=0 or loans.len==4294967295 or kind>2: return 0
+publish.lsrk	301	1	not previous	true	refused	20	if not previous:
+publish.lsrk	310	1	navigation	true	SURVIVED	28	if navigation: nav=id
+publish.lsrk	334	1	views.len==0	true	refused	22	if views.len==0: return 0
+publish.lsrk	340	1	false	true	SURVIVED	20	if receiver.refused!=1: return false
+publish.lsrk	362	1	==	!=	refused	15	if cache.count==0:
+publish.lsrk	371	1	cache.count>=2 and scratch.len>=2	false	refused	29	if cache.count>=2 and scratch.len>=2:
+publish.lsrk	379	1	n>scratch.len	true	refused	15	if n>scratch.len: return 0
+publish.lsrk	383	1	commands.len==0	true	SURVIVED	27	if commands.len==0:
+publish.lsrk	384	1	not commands.push(ce_commands_new())	false	refused	27	if not commands.push(ce_commands_new()): return false
+publish.lsrk	428	1	true	false	refused	28	return true

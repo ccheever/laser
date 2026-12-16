@@ -1,0 +1,32 @@
+pub fn test_ses_client_log() -> bool:
+	var pages: FixedArray[SesClientPage,3]=fixed_new()
+	var log=ses_log_new()
+	if ses_log_page(log:,edit pages: pages.as_mut_slice(),size: 5,words: 6,space: 4)!=0: return false
+	if ses_log_page(log:,edit pages: pages.as_mut_slice(),size: 0,words: 2,space: 4)!=0: return false
+	if ses_log_page(log:,edit pages: pages.as_mut_slice(),size: 4,words: 6,space: 4)!=1: return false
+	if ses_log_publish(edit log:,edit pages: pages.as_mut_slice(),expected: 0,page: 2,size: 4,words: 6,space: 4): return false
+	if not ses_log_publish(edit log:,edit pages: pages.as_mut_slice(),expected: 0,page: 1,size: 4,words: 6,space: 4): return false
+	if ses_log_publish(edit log:,edit pages: pages.as_mut_slice(),expected: 0,page: 1,size: 0,words: 6,space: 4): return false
+	if ses_log_page(log:,edit pages: pages.as_mut_slice(),size: 1,words: 6,space: 4)!=2: return false
+	if not ses_log_publish(edit log:,edit pages: pages.as_mut_slice(),expected: 1,page: 1,size: 0,words: 6,space: 4): return false
+	if ses_log_page(log:,edit pages: pages.as_mut_slice(),size: 0,words: 6,space: 4)!=2: return false
+	if not ses_log_publish(edit log:,edit pages: pages.as_mut_slice(),expected: 2,page: 2,size: 4294967295,words: 6,space: 4294967295): return false
+	if not ses_log_publish(edit log:,edit pages: pages.as_mut_slice(),expected: 3,page: 3,size: 1,words: 6,space: 4294967295): return false
+	if not ses_log_publish(edit log:,edit pages: pages.as_mut_slice(),expected: 4,page: 3,size: 3,words: 6,space: 4): return false
+	if ses_log_publish(edit log:,edit pages: pages.as_mut_slice(),expected: 5,page: 0,size: 0,words: 6,space: 4): return false
+	if log.count!=5 or log.pages!=3 or pages[2].bytes!=4 or pages[1].bytes!=4294967295: return false
+	if ses_log_page(log:,edit pages: pages.as_mut_slice(),size: 0,words: 6,space: 4)!=0: return false
+	if ses_log_find(log:,pages: pages.as_slice(),ordinal: 0)!=4294967296: return false
+	if ses_log_find(log:,pages: pages.as_slice(),ordinal: 1)!=4294967297: return false
+	if ses_log_find(log:,pages: pages.as_slice(),ordinal: 2)!=8589934592: return false
+	if ses_log_find(log:,pages: pages.as_slice(),ordinal: 4)!=12884901889: return false
+	return ses_log_find(log:,pages: pages.as_slice(),ordinal: 5)==0
+
+pub fn test_ses_client_log_snapshot() -> bool:
+	var pages: FixedArray[SesClientPage,1]=fixed_new()
+	var live=ses_log_new()
+	if not ses_log_publish(edit log: live,edit pages: pages.as_mut_slice(),expected: 0,page: 1,size: 0,words: 6,space: 0): return false
+	let snapshot=live
+	if not ses_log_publish(edit log: live,edit pages: pages.as_mut_slice(),expected: 1,page: 1,size: 0,words: 6,space: 0): return false
+	if ses_log_find(log: live,pages: pages.as_slice(),ordinal: 1)==0: return false
+	return ses_log_find(log: snapshot,pages: pages.as_slice(),ordinal: 1)==0

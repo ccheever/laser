@@ -16,3 +16,11 @@ pub fn root_and_digest(app: &Path, bytes: &[u8]) -> PathBuf {
     app.join(".exact")
         .join(format!("{:08x}", digest(0, bytes) as u32))
 }
+
+pub fn socket_at(p: &Path) -> PathBuf {
+    directories::socket_at(p)
+}
+
+pub fn hash_name(p: &[u8]) -> String {
+    format!("{:08x}", digest(0, p) as u32)
+}

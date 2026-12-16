@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+set -euo pipefail
+export group=$(cd "$(dirname "$0")" && pwd)
+: "${LASER:?}" "${LASER_LEAN_CHECK:?}" "${CARGO_TARGET_DIR:?}" "${LASER_CACHE_DIR:?}"
+mkdir -p "$CARGO_TARGET_DIR" "$LASER_CACHE_DIR"
+export CARGO_TARGET_DIR=$(cd "$CARGO_TARGET_DIR" && pwd)
+export LASER_CACHE_DIR=$(cd "$LASER_CACHE_DIR" && pwd)
+export TMPDIR=$CARGO_TARGET_DIR CARGO_PROFILE_RELEASE_LTO=false PYTHONDONTWRITEBYTECODE=1
+export here=$(mktemp -d "$TMPDIR/inline.XXXXXXXX")
+echo "$here"
+if [[ ${1:-} != build ]]; then
+  : "${RUST_TREE:?}" "${EXACT3_PIN:?}" "${K_PIN:?}"
+  export RUST_TREE=$(cd "$RUST_TREE" && pwd)
+fi
+cd "$here"
+python3 "$group/../oracle/join.py" . lex tree members walk normalize inline
+"$LASER" verify graph.lsrk --lean >graph.log
+grep 'LEAN CHECKED' graph.log
+cat "$group/../shared.lsrk" >lib.lsrk
+while read -r name; do cat "$group/$name" >>lib.lsrk; done <"$group/sources.txt"
+"$LASER" verify lib.lsrk --lean >verify.log
+"$LASER" build lib.lsrk --release --lean --target=native64 --emit-abi "$here/abi" --static-lib "$here/libinline.a" >native.log
+"$LASER" build lib.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_lifted --wasm-export laser_cs_hoisted -o lib.wasm >wasm.log
+if [[ ${1:-} == build ]]; then exit; fi
+rustc --edition 2024 --crate-name inline_ffi --crate-type rlib abi/lib.rs -O -L "$here" -l static=inline -o libinline_ffi.rlib
+export mode=${1:-check}
+python3 "$group/oracle/stock.py"
+if [[ $mode == bench ]]; then
+  echo pair,rust_ns,k_ns,bytes
+  ./bench
+  exit
+fi
+cmp names.txt "$group/oracle/names.txt"
+node "$group/oracle/wasm.js" >wasm.count
+python3 "$group/oracle/replay.py" >vectors.lsrk
+cat lib.lsrk vectors.lsrk >cases.lsrk
+"$LASER" test cases.lsrk --json >parity.json
+python3 "$group/oracle/evidence.py"

@@ -398,3 +398,12 @@ pub fn test_web_records_receipt_preflight() -> bool:
 	if web_build_record_why(s:,toolchain: b"\xff",app: b"",target: b"",app_mode: 0,dev: 0,ino: 1,seconds: -1,nanos: 2,edit status: st.as_mut_slice(),edit dst: b.as_mut_slice())!=-2: return false
 	if web_build_record_why(s:,toolchain: b"",app: b"\xff",target: b"",app_mode: 0,dev: 0,ino: 1,seconds: -1,nanos: 2,edit status: st.as_mut_slice(),edit dst: b.as_mut_slice())!=-2: return false
 	return web_build_record_why(s:,toolchain: b"",app: b"",target: b"\xff",app_mode: 0,dev: 0,ino: 1,seconds: -1,nanos: 2,edit status: st.as_mut_slice(),edit dst: b.as_mut_slice())==-2
+
+@export_abi
+pub fn test_web_records_diagnostic_capacity() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,20]=fixed_new()
+	if web_records_catalog(tag: 0,title: false,edit dst: buf.as_mut_slice().take_mut(18))!=-1: return false
+	if web_records_catalog(tag: 0,title: false,edit dst: buf.as_mut_slice().take_mut(19))!=19: return false
+	if not buf.as_slice().eq_at(0,b"web.static-required"): return false
+	return web_records_catalog(tag: 0,title: false,edit dst: buf.as_mut_slice())==19

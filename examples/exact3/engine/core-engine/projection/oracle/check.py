@@ -1,4 +1,5 @@
 from pathlib import Path as P
+import providers
 import json, os, platform, re, shutil, subprocess, sys
 
 work = P(os.environ['TMPDIR'])
@@ -58,12 +59,15 @@ def order_tests():
     return tests
 
 def source():
-    return join(P('join.list').read_text().splitlines())
+    return providers.providers()+providers.routes()+join(P('join.list').read_text().splitlines())
 
 def join(files):
     return '\n'.join(line for f in files for line in P(f).read_text().splitlines() if not line.startswith('from "'))
 
 def build(text, report):
+    owner=work/'ledger.lsrk'
+    owner.write_text(providers.ledger())
+    run(laser,'build',owner,'--owner','CeProjectionEpoch','--symbol-prefix','ce_projection_epoch_','--release','--lean','--emit-abi',abi,'--static-lib',abi/'libledger.a')
     path = work/'projection.lsrk'
     path.write_text(text)
     for target in ('native64','wasm32'):
@@ -152,6 +156,21 @@ def walk_tests():
     return text
 
 def suites():
+    yield 'media',providers.providers()+join(['vendor/base/007/text.lsrk','image_sizes.lsrk','media.lsrk']),P('oracle/media_test.lsrk').read_text(),{
+        'reader':('after!=before','after==before'),
+        'child':('as_u64(r.count)!=ranges','as_u64(r.count)==ranges')}
+    import built_cases
+    yield 'built',providers.providers()+join(['vendor/base/007/text.lsrk','structure.lsrk','candidate.lsrk','built.lsrk']),built_cases.cases(array,test),{
+        'first':('if ce_projection_before(a:place,b:best):','if not ce_projection_before(a:place,b:best):'),
+        'changed_key':('if rows[j+3]==0:', 'if rows[j+3]!=0:')}
+    yield 'visits',providers.providers()+providers.routes()+join(['walk.lsrk','visits.lsrk']),P('oracle/visits_test.lsrk').read_text(),{
+        'url':('output[i*4]=span.first','output[i*4]=span.count'),
+        'pushed':('rows[lo].pushed','rows[lo].route'),
+        'install':('actions[n]=stage.rows','actions[n]=stage.items')}
+    yield 'ledger',providers.ledger(),P('oracle/ledger_test.lsrk').read_text(),{
+        'accept':('id:,accepted:)','id:,accepted: not accepted)'),
+        'base':('view.last-1).children==1','view.last-1).children==2')}
+
     yield 'gaps',join(['vendor/base/007/text.lsrk','order.lsrk','structure.lsrk','candidate.lsrk','gaps.lsrk']),P('oracle/gaps_test.lsrk').read_text(),{
         'heavy':('weights[i]=1+as_u64(came)','weights[i]=1'),
         'gap':('a!=before or b!=after','a!=before and b!=after'),
@@ -192,7 +211,7 @@ def generate():
     a=pub.index('let spec = format!(')
     b=pub.index('                insert(sides, exact_scene::MenuCommand',a)
     original='fn original_spec(menu_placement:&str,key_shortcuts:&str,title:&str)->String{'+pub[a:b]+'spec}'
-    generated=P('oracle/generated.rs').read_text()+P('oracle/candidate.rs').read_text()+P('oracle/dimensions.rs').read_text()+original
+    generated=P('oracle/generated.rs').read_text()+P('oracle/candidate.rs').read_text()+P('oracle/dimensions.rs').read_text()+P('oracle/seams.rs').read_text()+original
     private=(src/'publication/structure.rs').read_text()
     generated+='\n'+private[private.index('fn heaviest_increasing('):]+'\n'+P('oracle/gaps.rs').read_text()
     (work/'generated.rs').write_text(generated)
@@ -228,9 +247,11 @@ def main():
         reference=None if "--serial" in sys.argv else runner.submit(oracle)
     build(source(),report['rungs'][1])
     generate()
-    run('rustc','--edition=2021','-Awarnings','-O','generated.rs','-L','abi','-lstatic=projection','-o','generated',cwd=work)
-    count,structural,owner=map(int,run('./generated',cwd=work).split())
-    assert structural>0 and owner>0
+    run('rustc','--edition=2021','-Awarnings','-O','generated.rs','-L','abi','-lstatic=projection','-lstatic=ledger','-o','generated',cwd=work)
+    count,structural,owner,epochs,visits=map(int,run('./generated',cwd=work).split())
+    assert structural>0 and owner>0 and epochs==visits==16384
+    report['epoch_cases']=epochs
+    report['visit_cases']=visits
     report['owner_operations']=owner
     report['float_cases_per_entry']=count
     report['generated_reorders']=structural

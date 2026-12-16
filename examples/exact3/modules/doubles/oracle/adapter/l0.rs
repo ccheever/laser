@@ -1,46 +1,12 @@
+use super::store::Indexed;
 use super::*;
-// K stores the ordered names, outcome tags, error fields and stream
-// times. Only opaque JSON is loaned at the corresponding one-based slot.
-#[derive(Clone, Debug)]
-struct Slots<T> {
-    rows: Table,
-    payloads: Vec<T>,
-}
-impl<T> Slots<T> {
-    fn new() -> Self {
-        Self {
-            rows: Table::default(),
-            payloads: vec![],
-        }
-    }
-    fn slot(&self, key: &[u8]) -> Option<usize> {
-        let names = self.rows.call(3, &[], &[]).unwrap();
-        let index = k::db_slot(&names, key).unwrap();
-        (index > 0).then(|| usize::try_from(index).unwrap() - 1)
-    }
-    fn set(&mut self, name: String, meta: &[u8], value: T) {
-        let key = name.as_bytes();
-        let old = self.slot(key);
-        assert!(self.rows.edit(0, key, meta));
-        if let Some(index) = old {
-            self.payloads[index] = value;
-        } else {
-            self.payloads.insert(self.slot(key).unwrap(), value);
-        }
-    }
-    fn get(&self, name: &str) -> Option<(Vec<u8>, &T)> {
-        let key = name.as_bytes();
-        let meta = self.rows.call(2, key, &[])?;
-        Some((meta, &self.payloads[self.slot(key).unwrap()]))
-    }
-}
 
 #[derive(Clone, Debug)]
 pub struct L0Interpreter {
     schema: ModuleSchema,
     names: Vec<u8>,
-    overrides: Slots<Option<Json>>,
-    streams: Slots<Vec<Json>>,
+    overrides: Indexed<Option<Json>>,
+    streams: Indexed<Vec<Json>>,
 }
 impl L0Interpreter {
     pub fn new(schema: ModuleSchema) -> Self {
@@ -51,8 +17,8 @@ impl L0Interpreter {
         Self {
             schema,
             names,
-            overrides: Slots::new(),
-            streams: Slots::new(),
+            overrides: Indexed::default(),
+            streams: Indexed::default(),
         }
     }
     pub fn set_override(&mut self, name: impl Into<String>, outcome: L0Outcome) {
@@ -67,7 +33,7 @@ impl L0Interpreter {
             L0Outcome::Cancel => (vec![3], None),
             L0Outcome::Timeout => (vec![4], None),
         };
-        self.overrides.set(name.into(), &meta, value);
+        self.overrides.put(name.into().as_bytes(), &meta, value);
     }
     pub fn set_stream_series(&mut self, name: impl Into<String>, samples: Vec<(u64, Json)>) {
         let mut times = vec![];
@@ -78,10 +44,10 @@ impl L0Interpreter {
                 v
             })
             .collect();
-        self.streams.set(name.into(), &times, values);
+        self.streams.put(name.into().as_bytes(), &times, values);
     }
     fn resolve(&self, op: &str, declaration: u32) -> Result<L0Outcome, String> {
-        let value = self.overrides.get(op);
+        let value = self.overrides.get(op.as_bytes());
         let tag = value.as_ref().map_or(0, |(record, _)| u32::from(record[0]));
         match k::db_operation(&self.names, op.as_bytes(), tag, declaration).unwrap() {
             -1 => {
@@ -115,7 +81,7 @@ impl L0Interpreter {
         self.resolve(op, 0)
     }
     pub fn drain_stream_samples(&self, name: &str, since: u64, now: u64) -> Vec<Json> {
-        let Some((record, samples)) = self.streams.get(name) else {
+        let Some((record, samples)) = self.streams.get(name.as_bytes()) else {
             return vec![];
         };
         let times: Vec<_> = record

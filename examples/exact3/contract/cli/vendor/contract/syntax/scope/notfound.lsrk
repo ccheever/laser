@@ -1,0 +1,147 @@
+const CS_SC_NOMEM: u32=0xfffffffe
+fn cs_nf_attr(node: u32, name: Slice[u8],rows: Slice[u32],cells: Slice[u64],ranges,edges: Slice[u32],buf: Slice[u8]) -> u32:
+  let attrs=cs_sc_get(id:node,n:2,rows:,cells:)
+  for i in 0..<cs_walk_len(id:attrs,ranges:):
+    let a=cs_sc_item(list:attrs,n:i,ranges:,edges:)
+    if cs_sc_word(id:cs_sc_get(id:a,n:0,rows:,cells:),ranges:,buf:,word:name): return a
+  return CS_NONE
+
+fn cs_nf_home(routes: u32,check: bool,rows: Slice[u32],cells: Slice[u64],ranges,edges: Slice[u32],buf: Slice[u8]) -> u32:
+  let list=cs_sc_get(id:routes,n:2,rows:,cells:)
+  var selected=CS_NONE
+  for i in 0..<cs_walk_len(id:list,ranges:):
+    let route=cs_sc_item(list:,n:i,ranges:,edges:)
+    if check and cs_sc_get(id:route,n:4,rows:,cells:)!=0: return CS_NONE
+    if selected==CS_NONE and cs_sc_get(id:route,n:3,rows:,cells:)!=0: selected=route
+  if selected==CS_NONE: selected=cs_sc_item(list:,n:0,ranges:,edges:)
+  let home=cs_sc_get(id:selected,n:1,rows:,cells:)
+  if check and home!=CS_NONE:
+    for j in ranges[home*2]..<ranges[home*2+1]:
+      if buf[j]==58: return CS_NONE
+  return home
+
+fn cs_nf_stack(expr,slot: u32,rows: Slice[u32],cells: Slice[u64],ranges,edges: Slice[u32],buf: Slice[u8]) -> bool:
+  let tag=cs_walk_tag(id:expr,rows:)
+  let arg=cs_sc_get(id:expr,n:1,rows:,cells:)
+  if tag==8: return cs_sc_word(id:arg,ranges:,buf:,word:b"stack")
+  if tag!=10 or cs_walk_len(id:arg,ranges:)!=1: return false
+  let f=cs_sc_get(id:expr,n:0,rows:,cells:)
+  if not cs_sc_word(id:f,ranges:,buf:,word:b"stack"): return false
+  let first=cs_sc_item(list:arg,n:0,ranges:,edges:)
+  return cs_walk_tag(id:first,rows:)==7 and cs_sc_eq(a:cs_sc_get(id:first,n:0,rows:,cells:),b:slot,ranges:,buf:)
+
+// A use is opaque to the outer search. Inside a route body only
+// control nodes are transparent. Link lookup descends into both.
+fn cs_nf_children(node: u32,edit jobs: Arena[CsScopeJob],rows: Slice[u32],cells: Slice[u64],ranges,edges: Slice[u32]) -> bool:
+  facets fuel
+  var cur=cs_scoped_child_lists(root:node,mutable:true,rows:,cells:,ranges:)
+  let base=jobs.len
+  while true:
+    let item=cs_walk_next(edit cur:,reverse:false,rows:,cells:,ranges:,edges:)
+    if not item.present: break
+    if not cs_sc_many(edit jobs:,op:0,list:item.value,aux:0,ranges:,edges:): return false
+  cs_sc_reverse(edit jobs:,base:)
+  return true
+
+fn cs_nf_find(root: u32,link: bool,rows: Slice[u32],cells: Slice[u64],ranges,edges: Slice[u32],buf: Slice[u8]) -> u32:
+  facets fuel
+  var jobs: Arena[CsScopeJob]=arena_new(0)
+  if link:
+    if not cs_sc_queue(edit jobs:,op:0,id:root,aux:0): return CS_SC_NOMEM
+  else:
+    if not cs_sc_many(edit jobs:,op:0,list:root,aux:0,ranges:,edges:): return CS_SC_NOMEM
+  while jobs.len>0:
+    let job=jobs[jobs.len-1]
+    jobs.pop()
+    let node=job.id
+    let tag=cs_walk_tag(id:node,rows:)
+    if tag==0:
+      if link:
+        if cs_sc_word(id:cs_sc_get(id:node,n:0,rows:,cells:),ranges:,buf:,word:b"link"):
+          let href=cs_nf_attr(node:,name:b"href",rows:,cells:,ranges:,edges:,buf:)
+          if href!=CS_NONE: return href
+          continue
+      else:
+        let nav=cs_nf_attr(node:,name:b"navigationKey",rows:,cells:,ranges:,edges:,buf:)
+        if nav!=CS_NONE: return nav
+    if link or tag==3 or tag==5 or tag==6 or tag==9 or tag==10 or tag==11:
+      if not cs_nf_children(node:,edit jobs:,rows:,cells:,ranges:,edges:): return CS_SC_NOMEM
+  return CS_NONE
+
+const CS_NF_SOURCE: Slice[u8]=b"component NotFound\n  view\n    if @.name == \"notfound\"\n      column navigationKey=`${@.id}` position=\"absolute\" inset=0 display=\"flex\" flex-direction=\"column\" testId=\"not-found\"\n        header display=\"flex\" align-items=\"center\" padding=\"8px 16px\"\n          text \"Not Found\" role=\"heading\" aria-level=2\n        column flex=1 min-height=0 align-items=\"center\" justify-content=\"center\" gap=8 padding=\"48px 24px\" text-align=\"center\"\n          image \"symbol:alert\" width=48 height=48 object-fit=\"contain\" margin-bottom=8 aria-hidden=true\n            color=\"-exact-secondary-label\"\n          text \"Page not found\" font=\"-exact-title3\" testId=\"not-found-title\"\n          text `There is no page at ${@.url}.` color=\"-exact-secondary-label\" max-width=360 testId=\"not-found-message\"\n          link href=\"\" margin-top=8 testId=\"not-found-home\"\n            text \"Go Home\"\n"
+
+fn cs_nf_scan(routes,view: u32,check: bool,rows: Slice[u32],cells: Slice[u64],edit ranges: Slice[u32],edges: Slice[u32],edit buf: Slice[u8],edit meta: Slice[u32],edit log: Slice[u32]) -> u32:
+  facets fuel
+  let home=cs_nf_home(routes:,check:,rows:,cells:,ranges:,edges:,buf:)
+  if home==CS_NONE: return 0
+  let first=cs_sc_item(list:view,n:0,ranges:,edges:)
+  if first==CS_NONE or cs_walk_tag(id:first,rows:)!=0: return 0
+  if check and cs_nf_attr(node:first,name:b"navigationKey",rows:,cells:,ranges:,edges:,buf:)==CS_NONE: return 0
+  let slot=cs_sc_get(id:routes,n:0,rows:,cells:)
+  var p=cs_sc_begin(meta:,mode:0)
+  var jobs: Arena[CsScopeJob]=arena_new(0)
+  if not cs_nf_children(node:first,edit jobs:,rows:,cells:,ranges:,edges:): return CS_NONE
+  while jobs.len>0:
+    let job=jobs[jobs.len-1]
+    jobs.pop()
+    let node=job.id
+    let tag=cs_walk_tag(id:node,rows:)
+    if tag==1: continue
+    if tag==4:
+      let expr=cs_sc_get(id:node,n:3,rows:,cells:)
+      if cs_nf_stack(expr:,slot:,rows:,cells:,ranges:,edges:,buf:):
+        let body=cs_sc_get(id:node,n:5,rows:,cells:)
+        let found=cs_nf_find(root:body,link:false,rows:,cells:,ranges:,edges:,buf:)
+        if found==CS_SC_NOMEM: return CS_NONE
+        if found!=CS_NONE:
+          if check: return 1
+          let entry=cs_sc_get(id:node,n:1,rows:,cells:)
+          let text=cs_sc_format(edit p:,edit ranges:,edit buf:,fmt:CS_NF_SOURCE,a:entry,b:0)
+          if text==CS_NONE: return CS_NONE
+          if not cs_sc_event(edit p:,edit log:,op:node,a:text,b:home,c:cs_sc_get(id:routes,n:4,rows:,cells:)): return CS_NONE
+          continue
+    if not cs_nf_children(node:,edit jobs:,rows:,cells:,ranges:,edges:): return CS_NONE
+  let status=cs_sc_finish(p:,edit meta:)
+  return p.count
+
+@export_abi
+pub fn cs_implicit_notfound(file: u32,rows: Slice[u32],cells: Slice[u64],edit ranges: Slice[u32],edges: Slice[u32],edit buf: Slice[u8]) -> u32:
+  let routes=cs_sc_get(id:file,n:1,rows:,cells:)
+  let components=cs_sc_get(id:file,n:26,rows:,cells:)
+  let first=cs_sc_item(list:components,n:0,ranges:,edges:)
+  let view=cs_sc_get(id:first,n:16,rows:,cells:)
+  var meta: FixedArray[u32,4]=fixed_new()
+  var log: FixedArray[u32,4]=fixed_new()
+  return cs_nf_scan(routes:,view:,check:true,rows:,cells:,edit ranges:,edges:,edit buf:,edit meta:meta.as_mut_slice(),edit log:log.as_mut_slice())
+
+@export_abi
+pub fn cs_implicit_notfound_view(routes,view: u32,rows: Slice[u32],cells: Slice[u64],edit ranges: Slice[u32],edges: Slice[u32],edit buf: Slice[u8],edit meta: Slice[u32],edit log: Slice[u32]) -> u32:
+  return cs_nf_scan(routes:,view:,check:false,rows:,cells:,edit ranges:,edges:,edit buf:,edit meta:,edit log:)
+
+// The syntax parser supplies a fresh File per requested screen. Link
+// targets are values, never interpolated into the parser's source.
+@export_abi
+pub fn cs_notfound_reply(request: Slice[u32],parsed,start: u32,rows: Slice[u32],edit cells: Slice[u64],edit ranges: Slice[u32],edges: Slice[u32],buf: Slice[u8]) -> u32:
+  if parsed==CS_NONE: return CS_NONE
+  let comps=cs_sc_get(id:parsed,n:26,rows:,cells:)
+  let nc=cs_walk_len(id:comps,ranges:)
+  if nc==0: return CS_NONE
+  let c=cs_sc_item(list:comps,n:nc-1,ranges:,edges:)
+  let view=cs_sc_get(id:c,n:16,rows:,cells:)
+  let nv=cs_walk_len(id:view,ranges:)
+  if nv==0: return CS_NONE
+  let node=cs_sc_item(list:view,n:nv-1,ranges:,edges:)
+  let href=cs_nf_find(root:node,link:true,rows:,cells:,ranges:,edges:,buf:)
+  if href==CS_NONE or href==CS_SC_NOMEM: return href
+  let expr=cs_sc_get(id:href,n:1,rows:,cells:)
+  cells[cs_walk_start(id:expr,rows:)]=as_u64(request[2])
+  let at=cs_walk_start(id:request[3],rows:)
+  for i in start..<parsed:
+    if rows[i*4]==2:
+      let dest=cs_walk_start(id:i,rows:)
+      for j in 0..<5: cells[dest+j]=cells[at+j]
+  let body=cs_walk_start(id:request[0],rows:)+5
+  if cs_walk_tag(id:node,rows:)==3: cells[cs_walk_start(id:node,rows:)+3]=cells[body]
+  ranges[view*2]=ranges[view*2+1]-1
+  cells[body]=as_u64(view)
+  return node

@@ -7,11 +7,11 @@ All history-specific records are private to the ordered join.
 
 History supplies wire once before Saves. The six group rows are unique after the lead cleanup.
 
-Edges — The shared argument and resource owners now cover Signed and Keeper. For Drift and the migration fixtures, supply a typed decode/re-encode operation keyed by game and saved schema. The scalar argument record needs the decoded payload, the original type, and an owning reference for values wider than one word. Resource replacement also needs an observable failing Drop after the old hash is invalidated.
+Edges — Signed and Uneven now use the registered scalar codec. Signed queues immutable Events handles via shared/pending.lsrk and the Cache fixture checks READS before invoking the empty rebuild. Still needed are actual Signed and Uneven game and error callbacks (including Lopsided’s asymmetric writer), Drift and Bell schemas, revision migrations, and the throwing Ledger destructor. Unknown game tags cannot stand in for these fixtures.
 
-Simulation — The closed queue uses the shared argument arena. Generic Sim still needs Calls registration, decode, setup and tick implementations for each admitted game, including supplied content. A word and a pause flag cannot invoke a game or carry an arbitrary user-defined Args.
+Simulation — Calls and registration now cover Scene, Field, Ordinary and Example, with one list arena and one world per simulation. DecodeArgs and EncodeArgs use K for the six primitive types at the live boundary. For other games we need compiled body and declaration IDs with a typed component store, non-scalar evolution plans, supplied operations and read dependencies. The rebuild provider accepts an existing transform and frame pass. It cannot traverse an erased store or execute custom rebuild bodies. The four registered views are empty. Resize is a separate view-only tag.
 
-Poison — For Brittle and Dialed the closed retry and retirement paths can represent an interruption. To replace the remaining host calls we need a component clone/drop completion with row identity, a retained overlay root per View, and the original panic cause from each game hook. Keep the failed suffix alive while propagating that cause.
+Poison — The shared Field callback now leaves the change guard armed after an arithmetic failure with a partially edited column. View-only Resize failures retain the previous camera and allow a retry. The registered games still lack Brittle’s Anchor, Fragile and Tally implementations, the original hook panic payloads, and unwinding clone/drop completions with row identity. Keep the abandoned suffix alive during propagation.
 
 Checkpoints — For multi-resource captures, expose the type-keyed list of installed payloads, the revision and the sealed digest per slot, plus a capability checkpoint/restore operation per game. The one-root payload provider cannot capture erased pages or run custom clone and drop operations.
 
@@ -60,13 +60,23 @@ Queue supplies gc_queue_may_restore, gc_queue_retain and log usage.
 Delivery supplies gc_outbox_take, gc_outbox_discard and gc_delivery_plan.
 
 History consumes shared/arguments.lsrk, look_buffer.lsrk, equality.lsrk,
-boxes.lsrk and payload.lsrk through oracle/imports.lsrk in the graph
-test and through the lead projection in the aggregate. Use disjoint
+boxes.lsrk, payload.lsrk, pending.lsrk, argwire.lsrk, calls.lsrk,
+registration.lsrk, rebuild.lsrk and presentation.lsrk through the graph
+test in oracle/imports.lsrk and through the lead projection in the aggregate. Use disjoint
 arenas for the live queue, staging and retained snapshot. A snapshot
 requires a vacant checkpoint and empty target. Restore slots in schema
 order with gc_history_restore_slots. A replacement owns its own claim
 until commit. A failed suffix leaves all live roots unchanged. On success
 the old claims retire after the last installation.
+
+For the four closed registrations keep the list, world and argument
+arenas with the registration that created them. Admission uses an
+Events batch, a pending directory and a distinct decoded prefix. Only
+the commitment of both prefixes publishes a new token. Keep the
+generation alive until every referencing directory has drained.
+On a tick result of 2 the world may have partially changed. Reject
+future loans and leave the visible clock unchanged. Presentation and
+view failures leave the guard alone. Resize tag 4 is for views only.
 
 A session owns the exclusive serial and the slot table. Transfer one
 reference per populated field at construction, including each alias.
