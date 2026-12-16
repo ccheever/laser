@@ -54145,6 +54145,85 @@
       "initial_guard_sha256": "9e20a9318341d85fe94805590980c784ef84641c11f35b30fa0c42f09eb4b957",
       "initial_service_faults_sha256": "d5cdd1bb1ffb008007da30cd2107c22a3652af1eb3af1fe486a8de0ab95038e5",
       "fast_refused": 30
+    },
+    "scale_batch": {
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "sha256": "ba1c734bc6fe20b0689a134c3e553287f49602bac88d11df52540754797ce4ab",
+      "tests_sha256": "fc81da50eb5ee040a5d94e6447facd2b0218ac61a1a3938b1a23d37bc5782731",
+      "seeded": 40,
+      "refused": 34,
+      "extra_refused": 6,
+      "equivalent": 0,
+      "equivalent_sites": [],
+      "timed_out": 0,
+      "guard_cases": 2,
+      "capacity_cases": 1,
+      "timeout_seconds": 40,
+      "command": "kmutate scale_batch.lsrk --max 40 --jobs 1 --timeout 40 with --fast dev Wasm direct cases followed by oracle/service_faults.py scale_batch for fifteen survivors. Six additional refusals after testing empty tuples, invalid columns, exact bounds and zero paint capacity. All occurrences of each ambiguous operator were checked.",
+      "guard_refusals": [
+        [
+          26,
+          "135",
+          ">",
+          ">="
+        ],
+        [
+          32,
+          "148",
+          ">",
+          ">="
+        ],
+        [
+          35,
+          "150",
+          ">",
+          ">="
+        ],
+        [
+          36,
+          "150",
+          "row.column>=5 or row.bad_start>row.bad_end or row.bad_end>row.end",
+          "false"
+        ],
+        [
+          37,
+          "150",
+          ">=",
+          ">"
+        ],
+        [
+          39,
+          "157",
+          "paint.len<text.len",
+          "false"
+        ]
+      ],
+      "guard_sha256": "01b92e8b4410df0c3266494c0e888a46bb623e4de3c766c2ed49d9b893ffc01b",
+      "results": [
+        "3-arm parity test scale_batch_test.lsrk: 3/3 passed (Native -O3 == ASan/UBSan == Pilot) in 8178.80 ms",
+        "built suite (wasm32 freestanding, -O3, 447895 bytes, 3941.15 ms, elided=603, emitted=810, LEAN 1633/2498)",
+        "  wasm: suite.wasm",
+        "3 wasm tests passed",
+        "scale_batch 2 contract refusals and capacity test passed"
+      ],
+      "inputs": {
+        "shared/scale_batch.lsrk": "ba1c734bc6fe20b0689a134c3e553287f49602bac88d11df52540754797ce4ab",
+        "shared/scale_batch_test.lsrk": "fc81da50eb5ee040a5d94e6447facd2b0218ac61a1a3938b1a23d37bc5782731",
+        "types.lsrk": "72979f9865be29dfa11487b1738c4e216240cefb59a460e29fa20abddaf9c638",
+        "oracle/scale_batch_faults.lsrk": "01b92e8b4410df0c3266494c0e888a46bb623e4de3c766c2ed49d9b893ffc01b",
+        "oracle/shared_wasm.js": "414a4d72446c3564ce67fec3960980b7b32a0f5f8df88aa792e6c1caceec7f6a",
+        "oracle/service_faults.py": "7a9caa944db321cd37b051e043caf76098a9ebef6906da2a41a4dadce46b5c6a",
+        "oracle/service_faults.js": "e486f3a4bf75030ed262f40b58848dd9e47b7743ee92b782a1ce93e9b3b2fe46"
+      },
+      "staged": {
+        "scale_ops.lsrk": "2e62a9288a9edce4af4e8ecec96d7fe5a5fee2004ea5f811892b9513941421e2"
+      },
+      "laser_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
+      "checker_sha256": "c52a0e6653b9522effddb5976a53fd4ef0169dc253524d4fca76f24b6ba811ea",
+      "sweep_sha256": "ae516bb9f65146fd5d86441d6bcf6eb57ee8560f06c1e1e78996b74994f4bcf2",
+      "initial_guard_sha256": "6103e8f2bb4cb50bf3c2517aeaa9dd25eaa13c7c086060126eee1f0263dba6b8",
+      "initial_service_faults_sha256": "7a9caa944db321cd37b051e043caf76098a9ebef6906da2a41a4dadce46b5c6a",
+      "fast_refused": 25
     }
   },
   "foundation_3214567e": {
