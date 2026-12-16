@@ -9,10 +9,12 @@ from "engine_config.lsrk" import EngineConfig
 from "engine_defaults.lsrk" import ja_default_config
 
 pub fn carrier_config() -> EngineConfig:
-	return ja_default_config()
+	var config=ja_default_config()
+	config.runaway_timeout_ms=40
+	return config
 ```
 
-Pass the configuration by value with the bytecode to the live VM. Each dispatcher retains its own copy. The field names, order, widths and meanings below are fixed.
+This mirrors the 40 ms override in `apple/tests/ibex_carrier.rs`. For the ordinary carrier use `ja_default_config()` unchanged. Pass the configuration by value with the bytecode to the live VM. Each dispatcher retains its own copy. The field names, order, widths and meanings below are fixed.
 
 | Word | Field | Type | Rust default |
 |---:|---|---|---:|
