@@ -28,11 +28,15 @@ def check_registered(root):
     args.extend(['-Lnative='+str(work),'-lstatic=schema',source/'registered.rs','-o',binary])
     subprocess.run(args,cwd=game,env=dict(os.environ,SCHEMA_ABI=str(work/'abi/schema.rs'),
                    CARGO_PKG_NAME='exact-game-core'),check=True)
+    for fault in ('skip-row','skip-identity','alter-row','alter-identity'):
+        t=subprocess.run([binary,fault],capture_output=True,text=True)
+        (source/(fault+'.log')).write_text(t.stderr)
+        assert t.returncode and 'assertion' in t.stderr and 'input (0,' in t.stderr,t.stderr
     text=subprocess.check_output([binary],text=True)
     (source/'counts.log').write_text(text)
     result={}
     labels={'resources':['ok','end','invalid'],'observations':['other','appended','wake'],
-            'sections':['found','absent','refused']}
+            'sections':['found','absent','refused'],'identities':['ok','end','trailing']}
     lines=text.splitlines()
     assert len(lines)==len(labels)
     for (name,fields),line in zip(labels.items(),lines):
