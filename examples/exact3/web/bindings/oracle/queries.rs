@@ -196,9 +196,19 @@ fn queries() -> Vec<serde_json::Value> {
     ] {
         probe_selection(&mut results, &contract::compile(source).unwrap());
     }
+    probe_parts(&mut results);
     probe_styles(&mut results);
+    probe_plan_rows(&mut results);
     probe_rows(&mut results);
     probe_constants(&mut results);
+    probe_exclusions(&mut results);
+    for i in 0..96 {
+        member_case(i, u32::MAX - i as u32, "v0.π", Some(&mut results));
+    }
+    let names = ["b", "z", "α", "", "a", "z", "ab", "α", "b"];
+    for i in 0..=names.len() {
+        arm_case(&names[..i], 0x483, Some(&mut results));
+    }
     probe_versions(&mut results);
     stops::probe_proofs(&mut results);
     stops::probe_print(&mut results);

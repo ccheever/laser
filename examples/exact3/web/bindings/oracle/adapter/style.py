@@ -30,5 +30,33 @@ def replace(path):
                 let pixels=value.as_str().is_some_and(|s|crate::web_k::web_bindings_css(s.as_bytes()).unwrap()&2!=0);
 '''+s[b:]
     s=s.replace('style == StyleId::TextColor','policy&128!=0').replace('style == StyleId::Transition','policy&64!=0')
-    s=s.replace('serde_json::from_str::<String>(&css).is_ok()','crate::web_k::web_bindings_css(css.as_bytes()).unwrap()&1!=0')
-    path.write_text(s)
+    a=s.index('                    if other? != first')
+    b=s.index('                Ok(quote(&first))',a)
+    s=s[:a]+'''                    let message=style_text(3,&first,name,&other?);
+                    if !message.is_empty() {return Err(message)}
+                }
+'''+s[b:]
+    s=s.replace('format!("{name}:{length}")','style_text(2,&length,name,"")')
+    a=s.index('            let ink = format!(')
+    b=s.index('            *link_ink',a)
+    s=s[:a]+'''            let ink=style_text(1,&value,&inherit,&color);
+'''+s[b:]
+    s=s.replace('quote(&first)', 'style_text(0,&first,"","")').replace('quote("")','style_text(0,"","","")').replace('quote(&css)','style_text(0,&css,"","")')
+    a=s.index('        if declares_defaults {')
+    b=s.index('            styles.push(css);',a)
+    s=s[:a]+'''        let inputs=declares_defaults as u32
+            | ((census.shadow_edit.is_some() as u32)<<1) | ((shadow_binding(b) as u32)<<2)
+            | ((census.paint.is_some() as u32)<<3) | ((omitted_color as u32)<<4)
+            | ((crate::paint_edit::eligible(b) as u32)<<5);
+        let writes=crate::web_k::web_bindings_style_parts(inputs,css.as_bytes()).unwrap();
+        if writes&4!=0 {declared.set(style);}
+        if writes&8!=0 {
+            let edit=census.shadow_edit.as_mut().unwrap();
+            edit.used=true;
+            if writes&16!=0 {edit.alternatives.insert(id.0,css.clone());}
+        }
+        if writes&1!=0 {
+            if writes&32!=0 {paint_parts.push((id.0 as usize,styles.len()));}
+'''+s[b:]
+    from pathlib import Path
+    path.write_text(s+'\n'+Path('oracle/adapter/style_text.rs').read_text())
