@@ -1,0 +1,48 @@
+pub fn test_web_lower_review_plan() -> bool:
+	facets fuel
+	var code: FixedArray[u64,16]=fixed_new()
+	var graph: FixedArray[u64,96]=fixed_new()
+	var scratch: FixedArray[u32,8]=fixed_new()
+	var store: FixedArray[u8,64]=fixed_new()
+	var spans: FixedArray[u32,4]=fixed_new()
+	var pool: FixedArray[u8,16]=fixed_new()
+	var tmp: FixedArray[u8,16]=fixed_new()
+	var kept: FixedArray[u8,1]=fixed_new()
+	var rebuilt: FixedArray[u8,240]=fixed_new()
+	var index: FixedArray[u32,12]=fixed_new()
+	var dst: FixedArray[u8,512]=fixed_new()
+	var rows: FixedArray[u32,6]=fixed_new()
+	var candidates: FixedArray[u32,5]=fixed_new()
+	candidates[1]=1
+	candidates[2]=1
+	candidates[3]=3
+	let text=b"x\x01\x01\x28"
+	let previous=b"derive x3474d5abcc4bec8a4aac00b176c700c0f5adf79b3960c20c0011a0539e7e0272true"
+	rows[1]=8
+	rows[2]=8
+	rows[3]=64
+	rows[4]=72
+	rows[5]=4
+	let claimed=b"3660315a9af3df255d8f19ab077e4797822b41488a0e2a04bc6af71213c23274"
+	if web_lower_review_spans(previous:, rows: rows.as_slice().take(5)): return false
+	for i in 0..<9:
+		var prefix=previous.len
+		var size: u32=240
+		var length: u32=6
+		var digest: u32=64
+		if i==1: digest=1
+		if i==2: size=75
+		if i==3: size=216
+		if i==4: length=5
+		rows[5]=4
+		if i==5: rows[5]=5
+		if i==6: rows[5]=3
+		if i>=7: length=0
+		if i==8: prefix=0
+		let n=web_lower_review(artifact: b"page", claimed: claimed.take(digest), recipe: b"r", expected: b"r", previous: previous.take(prefix), unknown: rows.as_slice().take(0), rows: rows.as_slice().take(length), closed: false, text:, strings: rows.as_slice().take(0), candidates: candidates.as_slice(), derives: 1, slots: b"", routed: false, edit code: code.as_mut_slice(), edit graph: graph.as_mut_slice(), edit scratch: scratch.as_mut_slice(), edit store: store.as_mut_slice(), edit spans: spans.as_mut_slice(), edit pool: pool.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit kept: kept.as_mut_slice(), edit rebuilt: rebuilt.as_mut_slice().take_mut(size), edit index: index.as_mut_slice(), edit dst: dst.as_mut_slice())
+		if i==0 and n!=0: return false
+		if i==1 and (n<=0 or not dst.as_slice().eq_at(0,b"artifact digest mismatch")): return false
+		if (i==2 or i==3) and n!=-1: return false
+		if (i==4 or i==5) and n!=-3: return false
+		if i>=6 and (n<=0 or not dst.as_slice().eq_at(0,b"lowering witness mismatch")): return false
+	return true

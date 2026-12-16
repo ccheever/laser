@@ -1,0 +1,102 @@
+
+// 'a' with a binary body. Duplicate page keys replace the older body.
+pub fn test_web_publication_collect_files() -> bool:
+	var buf: FixedArray[u8,256]=fixed_new()
+	var split: FixedArray[u32,1]=fixed_new()
+	let a=b"\x01\x00\x00\x00a\x01\x00\x00\x00\xff"
+	let pages=b"\x01\x00\x00\x00z\x00\x00\x00\x00\x01\x00\x00\x00a\x01\x00\x00\x00x\x01\x00\x00\x00a\x01\x00\x00\x00y"
+	let expected=b"\x01\x00\x00\x00a\x01\x00\x00\x00y\x0b\x00\x00\x00routes.json\x02\x00\x00\x00{}\x01\x00\x00\x00z\x00\x00\x00\x00\x01\x00\x00\x00a\x00\x00\x00\x00\x01\x00\x00\x00z\x00\x00\x00\x00"
+	for i in 0..<expected.len:
+		if web_publication_collect(assets: a, table: b"old", routes: b"", pages:, has_table: true, snapshot: true, embedded: false, edit cut: split.as_mut_slice(), edit dst: buf.as_mut_slice().take_mut(i))!= -1: return false
+	let n=web_publication_collect(assets: a, table: b"old", routes: b"", pages:, has_table: true, snapshot: true, embedded: false, edit cut: split.as_mut_slice(), edit dst: buf.as_mut_slice().take_mut(expected.len))
+	if n!=as_i64(expected.len) or split[0]!=40 or not buf.as_slice().eq_at(0,expected): return false
+	if web_publication_collect(assets: b"", table: b"", routes: b"", pages: a, has_table: false, snapshot: false, embedded: true, edit cut: split.as_mut_slice(), edit dst: buf.as_mut_slice())!=10 or split[0]!=10 or not buf.as_slice().eq_at(0,a): return false
+	if web_publication_collect(assets: b"", table: b"t", routes: b"", pages: b"", has_table: true, snapshot: false, embedded: false, edit cut: split.as_mut_slice(), edit dst: buf.as_mut_slice())!=20: return false
+	return buf.as_slice().eq_at(0,b"\x0b\x00\x00\x00routes.json\x01\x00\x00\x00t")
+
+pub fn test_web_publication_snapshot_files() -> bool:
+	var buf: FixedArray[u8,128]=fixed_new()
+	var split: FixedArray[u32,1]=fixed_new()
+	let routes=b"\x01\x00\x00\x00z\x01\x00\x00\x00y\x01\x00\x00\x00a\x01\x00\x00\x00\x0a"
+	let want=b"{\"a\":\"\\n\",\"z\":\"y\"}"
+	for i in 0..<want.len:
+		if web_publication_collect(assets: b"", table: b"", routes:, pages: b"", has_table: false, snapshot: true, embedded: false, edit cut: split.as_mut_slice(), edit dst: buf.as_mut_slice().take_mut(i))!= -1: return false
+	let n=web_publication_collect(assets: b"", table: b"", routes:, pages: b"", has_table: false, snapshot: true, embedded: false, edit cut: split.as_mut_slice(), edit dst: buf.as_mut_slice())
+	return n==19+as_i64(want.len) and buf.as_slice().eq_at(19,want)
+
+pub fn test_web_publication_file_refusals() -> bool:
+	var buf: FixedArray[u8,128]=fixed_new()
+	var cut: FixedArray[u32,1]=fixed_new()
+	let bad=b"\x01\x00\x00\x00\xff\x00\x00\x00\x00"
+	let v=b"\x00\x00\x00\x00\x01\x00\x00\x00\xff"
+	if web_publication_collect(assets: bad, table: b"", routes: b"", pages: b"", has_table: false, snapshot: false, embedded: false, edit cut: cut.as_mut_slice(), edit dst: buf.as_mut_slice())!= -2: return false
+	if web_publication_collect(assets: b"", table: b"", routes: bad, pages: b"", has_table: false, snapshot: true, embedded: false, edit cut: cut.as_mut_slice(), edit dst: buf.as_mut_slice())!= -2: return false
+	if web_publication_collect(assets: b"", table: b"", routes: v, pages: b"", has_table: false, snapshot: true, embedded: false, edit cut: cut.as_mut_slice(), edit dst: buf.as_mut_slice())!= -2: return false
+	if web_publication_collect(assets: b"", table: b"", routes: b"", pages: b"", has_table: false, snapshot: false, embedded: false, edit cut: cut.as_mut_slice().take_mut(0), edit dst: buf.as_mut_slice())!= -3: return false
+	for i in 1..<bad.len:
+		let short=bad.take(i)
+		if web_publication_collect(assets: short, table: b"", routes: b"", pages: b"", has_table: false, snapshot: false, embedded: false, edit cut: cut.as_mut_slice(), edit dst: buf.as_mut_slice())!= -3: return false
+		if web_publication_collect(assets: b"", table: b"", routes: short, pages: b"", has_table: false, snapshot: true, embedded: false, edit cut: cut.as_mut_slice(), edit dst: buf.as_mut_slice())!= -3: return false
+		if web_publication_collect(assets: b"", table: b"", routes: b"", pages: short, has_table: false, snapshot: false, embedded: false, edit cut: cut.as_mut_slice(), edit dst: buf.as_mut_slice())!= -3: return false
+	return true
+
+pub fn test_web_publication_document_files() -> bool:
+	var dst: FixedArray[u8,4096]=fixed_new()
+	var cut: FixedArray[u32,1]=fixed_new()
+	let a=b"\x01\x00\x00\x00a\x00\x00\x00\x00"
+	let t=b"\x01\x00\x00\x00a\x01\x00\x00\x00\x01"
+	if web_publication_seal(flat: b"", documents: a, tabs: b"", root: b"", fragment: false, edit cut: cut.as_mut_slice(), edit dst: dst.as_mut_slice())!= -5: return false
+	if web_publication_seal(flat: a, documents: a, tabs: b"", root: b"", fragment: false, edit cut: cut.as_mut_slice(), edit dst: dst.as_mut_slice())!=23 or not dst.as_slice().eq_at(9,b"</body></html>"): return false
+	if web_publication_seal(flat: a, documents: a, tabs: b"", root: b"", fragment: true, edit cut: cut.as_mut_slice(), edit dst: dst.as_mut_slice())!=9: return false
+	if web_publication_seal(flat: a, documents: a, tabs: t, root: b"", fragment: false, edit cut: cut.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(8))!= -1: return false
+	let n=web_publication_seal(flat: a, documents: a, tabs: t, root: b"", fragment: false, edit cut: cut.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if n<32 or cut[0]+9!=as_u32(n) or not dst.as_slice().eq_at(9,b"<script>document."): return false
+	if not dst.as_slice().eq_at(cut[0]-14,b"</body></html>") or not dst.as_slice().eq_at(cut[0],a): return false
+	if web_publication_seal(flat: a, documents: t, tabs: b"", root: b"", fragment: true, edit cut: cut.as_mut_slice(), edit dst: dst.as_mut_slice())!= -3: return false
+	if web_publication_seal(flat: a, documents: a, tabs: a, root: b"", fragment: true, edit cut: cut.as_mut_slice(), edit dst: dst.as_mut_slice())!= -3: return false
+	if web_publication_seal(flat: a, documents: a, tabs: b"\x01\x00\x00\x00a\x01\x00\x00\x00\x02", root: b"", fragment: true, edit cut: cut.as_mut_slice(), edit dst: dst.as_mut_slice())!= -3: return false
+	return web_publication_seal(flat: a, documents: a, tabs: t, root: b"\xff", fragment: true, edit cut: cut.as_mut_slice(), edit dst: dst.as_mut_slice())== -2
+
+pub fn test_web_publication_default_files() -> bool:
+	var dst: FixedArray[u8,1024]=fixed_new()
+	let old=b"\x08\x00\x00\x00404.html\x00\x00\x00\x00"
+	if web_publication_missing(flat: old, lang: b"en", edit_only: false, embedded: false, edit dst: dst.as_mut_slice())!=16 or not dst.as_slice().eq_at(0,old): return false
+	if web_publication_missing(flat: b"", lang: b"en", edit_only: true, embedded: false, edit dst: dst.as_mut_slice())!=0: return false
+	if web_publication_missing(flat: b"", lang: b"en", edit_only: false, embedded: true, edit dst: dst.as_mut_slice())!=0: return false
+	if web_publication_missing(flat: b"", lang: b"\xff", edit_only: false, embedded: false, edit dst: dst.as_mut_slice())!= -2: return false
+	let n=web_publication_missing(flat: b"", lang: b"en", edit_only: false, embedded: false, edit dst: dst.as_mut_slice())
+	if n<64 or not dst.as_slice().eq_at(4,b"404.html") or not dst.as_slice().eq_at(as_u32(n)-32,b"<h1>Not found</h1></body></html>"): return false
+	return web_publication_missing(flat: b"", lang: b"en", edit_only: false, embedded: false, edit dst: dst.as_mut_slice().take_mut(as_u32(n)-1))== -1
+
+pub fn test_web_publication_provenance_files() -> bool:
+	var dst: FixedArray[u8,384]=fixed_new()
+	var r: FixedArray[u64,7]=fixed_new()
+	r[0]=1
+	r[1]=2
+	r[2]=3
+	r[3]=1
+	r[4]=20
+	r[5]=3
+	r[6]=14
+	let want=b"{\"version\":1,\"inputs_sha256\":\"h\",\"elements\":{\"/#a\":{\"file\":\"f\",\"start\":1,\"end\":20,\"line\":3,\"column\":14}}}"
+	let n=web_publication_provenance(flat: b"", hash: b"h", fields: b"/af", ranges: r.as_slice(), development: true, edit_only: false, edit dst: dst.as_mut_slice())
+	if n!=23+as_i64(want.len) or not dst.as_slice().eq_at(4,b"provenance.json") or not dst.as_slice().eq_at(23,want): return false
+	if web_publication_provenance(flat: b"", hash: b"h", fields: b"/af", ranges: r.as_slice(), development: true, edit_only: false, edit dst: dst.as_mut_slice().take_mut(as_u32(n)-1))!= -1: return false
+	if web_publication_provenance(flat: b"", hash: b"h", fields: b"/af", ranges: r.as_slice(), development: false, edit_only: false, edit dst: dst.as_mut_slice())!=0: return false
+	if web_publication_provenance(flat: b"", hash: b"h", fields: b"/af", ranges: r.as_slice(), development: true, edit_only: true, edit dst: dst.as_mut_slice())!=0: return false
+	if web_publication_provenance(flat: b"", hash: b"h", fields: b"/a\xff", ranges: r.as_slice(), development: true, edit_only: false, edit dst: dst.as_mut_slice())!= -2: return false
+	if web_publication_provenance(flat: b"", hash: b"h", fields: b"/af", ranges: r.as_slice().take(6), development: true, edit_only: false, edit dst: dst.as_mut_slice())!= -3: return false
+	if web_publication_provenance(flat: b"", hash: b"h", fields: b"/af!", ranges: r.as_slice(), development: true, edit_only: false, edit dst: dst.as_mut_slice())!= -3: return false
+	if web_publication_provenance(flat: b"", hash: b"h", fields: b"/a", ranges: r.as_slice(), development: true, edit_only: false, edit dst: dst.as_mut_slice())!= -3: return false
+	r[0]=3
+	if web_publication_provenance(flat: b"", hash: b"h", fields: b"/af", ranges: r.as_slice(), development: true, edit_only: false, edit dst: dst.as_mut_slice())!= -3: return false
+	// A URL may be empty. All three spans can legitimately start at
+	// the previous end. Distinguish equality from a descending second row.
+	var empty: FixedArray[u64,14]=fixed_new()
+	let blank=b"{\"version\":1,\"inputs_sha256\":\"h\",\"elements\":{\"#\":{\"file\":\"\",\"start\":0,\"end\":0,\"line\":0,\"column\":0}}}"
+	let length=web_publication_provenance(flat: b"", hash: b"h", fields: b"", ranges: empty.as_slice(), development: true, edit_only: false, edit dst: dst.as_mut_slice())
+	if length!=23+as_i64(blank.len) or not dst.as_slice().eq_at(23,blank): return false
+	empty[2]=1
+	empty[8]=1
+	empty[9]=1
+	return web_publication_provenance(flat: b"", hash: b"h", fields: b"f", ranges: empty.as_slice(), development: true, edit_only: false, edit dst: dst.as_mut_slice())== -3

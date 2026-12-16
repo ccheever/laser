@@ -1,5 +1,5 @@
 {
-  "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "syntax": [
     "vendor/base/fields.lsrk",
     "vendor/base/text.lsrk",
@@ -37,6 +37,10 @@
     "walk/binds.lsrk",
     "walk/walk.lsrk",
     "walk/spans.lsrk",
+    "shared/session.lsrk",
+    "shared/locations.lsrk",
+    "shared/edits.lsrk",
+    "shared/occurrences.lsrk",
     "cursor/parser.lsrk",
     "cursor/blocks.lsrk",
     "cursor/declarations.lsrk",
@@ -52,6 +56,8 @@
     "cursor/branches.lsrk",
     "cursor/matches.lsrk",
     "cursor/side.lsrk",
+    "cursor/entry_session.lsrk",
+    "cursor/extent_loan.lsrk",
     "expr/look.lsrk",
     "expr/store.lsrk",
     "expr/enums.lsrk",
@@ -105,7 +111,48 @@
     "view/style.lsrk",
     "view/api.lsrk",
     "view/entry.lsrk",
-    "cursor/assembly.lsrk"
+    "steps/launch.lsrk",
+    "steps/storage.lsrk",
+    "steps/sounds.lsrk",
+    "steps/media_session.lsrk",
+    "steps/layout_step.lsrk",
+    "steps/midi.lsrk",
+    "steps/json.lsrk",
+    "steps/requests.lsrk",
+    "steps/state.lsrk",
+    "steps/gestures.lsrk",
+    "steps/expect.lsrk",
+    "steps/steps.lsrk",
+    "steps/fonts.lsrk",
+    "steps/blocks.lsrk",
+    "steps/entry.lsrk",
+    "scope/common.lsrk",
+    "scope/clock.lsrk",
+    "scope/names.lsrk",
+    "scope/summary.lsrk",
+    "scope/agenda.lsrk",
+    "scope/slots.lsrk",
+    "scope/motion.lsrk",
+    "scope/animation.lsrk",
+    "scope/scope.lsrk",
+    "scope/notfound.lsrk",
+    "normalize/store.lsrk",
+    "normalize/root.lsrk",
+    "normalize/objects.lsrk",
+    "normalize/document.lsrk",
+    "normalize/outcome.lsrk",
+    "normalize/normalize.lsrk",
+    "normalize/entry.lsrk",
+    "normalize/vocab.lsrk",
+    "normalize/inheritance.lsrk",
+    "normalize/component.lsrk",
+    "normalize/splits.lsrk",
+    "normalize/style.lsrk",
+    "normalize/view.lsrk",
+    "normalize/sections.lsrk",
+    "cursor/assembly.lsrk",
+    "shared/document.lsrk",
+    "cursor/inspection.lsrk"
   ],
   "cli": [
     "shared.lsrk"
@@ -136,10 +183,26 @@
       "diagnostic": "[LSR0203] Error line 1:1 (0..34): module `joined` does not export public symbol `cs_parse`"
     },
     "session.lsrk": {
-      "symbol": "cli_compile_session_compile_path_all",
+      "symbol": "cli_compile_path_all",
       "present": false,
       "exit": 1,
-      "diagnostic": "[LSR0203] Error line 1:1 (0..69): module `cli_providers` does not export public symbol `cli_compile_session_compile_path_all`"
+      "diagnostic": "[LSR0203] Error line 1:1 (0..53): module `cli_providers` does not export public symbol `cli_compile_path_all`"
     }
-  }
+  },
+  "session_request": true,
+  "shared_modules": [
+    "shared.lsrk",
+    "shared/retention.lsrk",
+    "shared/context.lsrk",
+    "shared/session_state.lsrk",
+    "shared/contract_op.lsrk",
+    "shared/source_graph.lsrk",
+    "shared/source_table.lsrk",
+    "shared/diagnostics.lsrk",
+    "shared/app_params.lsrk",
+    "shared/at_rows.lsrk",
+    "shared/param_lines.lsrk",
+    "shared/history_read.lsrk",
+    "shared/history_edits.lsrk"
+  ]
 }

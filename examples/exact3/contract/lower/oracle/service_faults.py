@@ -14,18 +14,21 @@ def check_faults(root, name):
                       'bindings': ('bind', 3), 'theme': ('theme', 3), 'design': ('design', 3),
                       'classes': ('classes', 3), 'expansion': ('expansion', 3),
                       'cli_plan': ('cli_plan', 2), 'cli_rows': ('cli_rows', 3), 'cli_params': ('cli_params', 2),
-                      'cli_app': ('cli_app', 2), 'views': ('view', 3), 'locals': ('locals', 3),
+                      'cli_sites': ('cli_sites', 2), 'cli_app': ('cli_app', 2), 'views': ('view', 3), 'locals': ('locals', 3),
                       'messages': ('messages', 1), 'font_store': ('font_store', 7), 'filters': ('filters', 2),
                       'checked_job': ('checked', 7), 'scans': ('scan', 3), 'style_check': ('style_check', 3),
-                      'scope_walk': ('walk', 3), 'facts': ('facts', 10), 'syntax_index': ('syntax', 3)}[name]
+                      'scope_walk': ('walk', 3), 'facts': ('facts', 10), 'syntax_index': ('syntax', 3),
+                      'anatomy_store': ('parts', 3), 'role_store': ('roles', 2), 'source_map': ('source_map', 2),
+                      'publication': ('publication', 3), 'admission': ('admission', 1)}[name]
     with tempfile.TemporaryDirectory(dir=root) as folder:
         work=Path(folder)
         for part in ('occurrences', 'typed', 'expressions', 'types', 'functions', 'table', 'bindings', 'theme', 'forma_types',
                      'design', 'params', 'classes', 'expansion', 'lower_ops', 'cli_plan', 'rows_ops', 'cli_rows',
-                     'params_ops', 'cli_params', 'cli_app', 'fields', 'views', 'locals', 'messages', 'text', 'font_store',
+                     'params_ops', 'cli_params', 'cli_app', 'cli_sites', 'sites_ops', 'fields', 'views', 'locals', 'messages', 'text', 'font_store',
                      'filters', 'inherit_ops', 'checked_job', 'scans', 'scan_ops', 'style_check', 'style_ops',
                      'lexical', 'scope_walk', 'checked', 'checked_shapes', 'inferred', 'ternaries', 'facts',
-                     'document', 'syntax_index', 'syntax_index_test'):
+                     'document', 'syntax_index', 'syntax_index_test', 'anatomy_ops', 'anatomy_store', 'role_store', 'role_ops', 'source_map', 'origin_ops', 'publication', 'publish_ops',
+                     'records', 'builder', 'tables', 'rows', 'admission'):
             path=root/(part+'.lsrk')
             if path.exists():
                 shutil.copyfile(path,work/path.name)
@@ -33,7 +36,19 @@ def check_faults(root, name):
         body=source.read_text()
         # Substitute only the reported length or allocation result. The
         # response, cursor changes and rollback are the production logic.
-        if service=='syntax':
+        if service=='admission':
+            changes=[('if not input.push(', 'if (id==42 and i==1) or not input.push('),
+                     ('if not items.push(item):', 'if item.id==42 or not items.push(item):')]
+        elif service=='publication':
+            changes=[('if not rows.push(item):', 'if item.derive==42 or not rows.push(item):')]
+        elif service=='roles':
+            changes=[('if not data.push(dst[i]):', 'if (span==41 and i==start+1) or not data.push(dst[i]):'),
+                     ('if not roles.push(row):', 'if span==42 or not roles.push(row):'),
+                     ('let first=data.len', 'var first=data.len\n  if span==43: first=4294967291\n  if span==44: first=4294967290')]
+        elif service=='parts':
+            changes=[('return parts.push(ClControlPart(', 'return mark!=42 and parts.push(ClControlPart('),
+                     ('or not chains.push(ClSlotChain(', 'or component==42 or not chains.push(ClSlotChain(')]
+        elif service=='syntax':
             changes=[('if not uses.push(item):', 'if (generation==42 and uses.len==1) or not uses.push(item):')]
         elif service=='walk':
             changes=[('if not stack.push(ClWalkFrame(', 'if walk.generation==42 or not stack.push(ClWalkFrame(')]
@@ -55,6 +70,10 @@ def check_faults(root, name):
                      ('if not frames.push(frame):','if scope==42 or not frames.push(frame):')]
         elif service=='view':
             changes=[('if not rows.push(row):','if source==42 or not rows.push(row):')]
+        elif service=='cli_sites':
+            changes=[('if not nodes.push(ClCliNode(', 'if site.instance==42 or not nodes.push(ClCliNode('),
+                     ('if not styles.push(ClCliStyle(', 'if row==42 or not styles.push(ClCliStyle('),
+                     ('if not links.push(ClCliLink(', 'if kind==2 or not links.push(ClCliLink(')]
         elif service=='cli_rows':
             changes=[('if not places.push(ClCliPlace(', 'if attr==42 or not places.push(ClCliPlace(')]
         elif service=='expansion':
@@ -70,7 +89,7 @@ def check_faults(root, name):
             changes=[('if not values.push(tuples.len):','if name==41 or not values.push(tuples.len):'),
                      ('or not values.push(tuples[i]):','or (name==42 and i==1) or not values.push(tuples[i]):'),
                      ('if not rows.push(row):','if name==43 or not rows.push(row):')]
-        elif service in ('bind','cli_plan','cli_params','cli_app','filters','style_check','facts'):
+        elif service in ('bind','cli_plan','cli_params','cli_app','filters','style_check','facts','source_map'):
             # These operations take explicit output limits.
             changes=[]
         elif service=='occ':

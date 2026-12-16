@@ -11,7 +11,7 @@ from parity_report import parity_report
 from join import import_records, joined, library
 
 
-def reachable(text, roots):
+def declarations(text):
     # Keep whole declarations, including their attributes. This is a
     # source selection only. The crate join also builds the full bodies.
     starts=list(re.finditer(r'^(?:@[^\n]*\n)*(?:pub )?(?:fn|const|record|sum|owner) (\w+)',text,re.M))
@@ -20,6 +20,11 @@ def reachable(text, roots):
         end=starts[i+1].start() if i+1<len(starts) else len(text)
         assert m[1] not in parts,m[1]
         parts[m[1]]=text[m.start():end]
+    return text[:starts[0].start()],parts
+
+
+def reachable(text, roots):
+    headers,parts=declarations(text)
     assert set(roots)<=parts.keys(),set(roots)-parts.keys()
     todo=list(roots)
     keep=set()
@@ -30,7 +35,6 @@ def reachable(text, roots):
         keep.add(key)
         code=re.sub(r'"(?:[^"\\]|\\.)*"|//[^\n]*','',parts[key])
         todo.extend(set(re.findall(r'\b\w+\b',code))&parts.keys()-keep)
-    headers=text[:starts[0].start()]
     body=''.join(body for k,body in parts.items() if k in keep)
     code=re.sub(r'"(?:[^"\\]|\\.)*"|//[^\n]*', '', body)
     live=set(re.findall(r'\bCl\w+',code))
@@ -43,9 +47,10 @@ def stage_cli(src,work):
     # the dependency versions already selected by the producing group.
     fields=src/'vendor/base/fields.lsrk'
     shutil.copyfile(fields,work/fields.name)
+    shutil.copyfile(src/'vendor/contract/syntax/shared/document.lsrk',work/'document.lsrk')
     declarations=joined(fields).expandtabs(2)
     for service,groups in (('plan',('tags','transforms','expressions')),
-                           ('rows',('tags','design_rows')),('params',())):
+                           ('rows',('tags','design_rows')),('sites',('sites',)),('params',())):
         target='lower_ops.lsrk' if service=='plan' else service+'_ops.lsrk'
         roots=set()
         for path in (src/'shared').glob('cli_*.lsrk'):
@@ -65,6 +70,10 @@ def stage_cli(src,work):
                 group=src/name
                 for line in (group/'sources.txt').read_text().splitlines():
                     rel=line.partition('#')[0].strip()
+                    # design_rows already supplies CL_TAGS_BAD from validation.
+                    # The CLI consumes the tags row lookup, not the validator.
+                    if service=='rows' and name=='tags' and rel=='validation.lsrk':
+                        continue
                     if rel:
                         text+=joined(group/rel).expandtabs(2)+'\n'
         if service=='plan':

@@ -6,6 +6,8 @@ three world modules replaced by the same adapter used by Cargo.
 """
 import json
 import os
+import re
+import hashlib
 from pathlib import Path
 import shutil
 import subprocess
@@ -29,36 +31,71 @@ env.update(PATH=str(work / "recorders"))
 for key in ("CARGO_ENCODED_RUSTFLAGS", "RUSTFLAGS"):
     env.pop(key, None)
 
-def observe():
-    out = subprocess.check_output(["./reference", "subject::harvest", "--nocapture",
-                                   "--test-threads=1"], cwd=work, text=True, env=env)
-    if "4 passed; 0 failed" not in out:
-        raise ValueError(out[-600:])
+def observe(skip=None):
+    trial = env if skip is None else dict(env, WORLD_OMIT=skip)
+    run = subprocess.run(["./reference", "subject::harvest", "harvest_target", "--nocapture",
+                          "--test-threads=1"], cwd=work, text=True, env=trial, capture_output=True,
+                         timeout=120)
+    out = run.stdout
+    if skip is not None and "OMITTED " + skip not in run.stderr:
+        raise ValueError("bypass never reached " + skip)
+    if run.returncode or "5 passed; 0 failed" not in out:
+        if skip is not None and run.returncode == 101 and "test result: FAILED" in out:
+            return None
+        raise ValueError(out[-800:] + run.stderr[-800:])
     return sorted(s.split("VECTOR", 1)[1] for s in out.splitlines() if "VECTOR" in s)
+
 
 rust = observe()
 src = work / "apple/tool/src/build"
 adapter = Path("oracle/adapter")
-for item in ("world_audit.rs", "bridge.rs"):
+for item in ("world_audit.rs", "bridge.rs", "world_target.rs"):
     shutil.copyfile(adapter / item, src / item)
-shutil.copyfile(work / "abi/world.rs", src / "bindings.rs")
-# The original private test-only observer requests the individual headers.
-# The normal driver gets those same fragments via at_world_attach.
+
+# Inject a refused call in scratch before entering the generated ABI.
+# Requiring each named fault to fire catches a replacement Rust answer
+# even when it gives the right bytes on the comparison run.
+calls = """app_contacts archive artifact assembled attach audit bake bake_manifest
+bake_target borrow bundle capture cargo contacts declared exports filename flags
+header hooks inspect ld link lookup markers meta metadata paths platform ranges
+refusal resolve source stage symbols table verify versions walk""".split()
+required = ["at_world_" + name for name in calls] + ["at_build_target_world_archive"]
+bindings = (work / "abi/world.rs").read_text()
+for name in required:
+    guard = ('    if std::env::var("WORLD_OMIT").as_deref() == Ok("' + name + '") {\n'
+             '        eprintln!("OMITTED ' + name + '");\n'
+             '        return Err(LaserError::OverflowTrap);\n    }\n')
+    marker = "    let st = unsafe { laser_" + name + "("
+    if bindings.count(marker) != 1:
+        raise ValueError("unrecognized generated binding " + name)
+    bindings = bindings.replace(marker, guard + marker)
+(src / "bindings.rs").write_text(bindings)
+# The original private observer accepts borrowed headers. Borrow the
+# owned answers only through the comparison, without a Rust static cache.
 extra = """
-fn contact_header() -> &'static str {
-    static TEXT: std::sync::LazyLock<String> = std::sync::LazyLock::new(||
-        k::as_text(k::bytes(|d| k::at_world_header(2,d)).unwrap()));
-    &TEXT
+fn contact_header() -> String {
+    k::as_text(k::bytes(|d| k::at_world_header(2,d)).unwrap())
 }
-fn session_bridge_header() -> &'static str {
-    static TEXT: std::sync::LazyLock<String> = std::sync::LazyLock::new(||
-        k::as_text(k::bytes(|d| k::at_world_header(1,d)).unwrap()));
-    &TEXT
+fn session_bridge_header() -> String {
+    k::as_text(k::bytes(|d| k::at_world_header(1,d)).unwrap())
 }
 """
+observer = Path("oracle/observe.rs").read_text()
+for name in ("header", "session_bridge_header", "contact_header"):
+    observer = observer.replace("        " + name + "(),", "        &*" + name + "(),")
+observer = observer.replace("push_str(contact_header())", "push_str(&contact_header())")
 (src / "world.rs").write_text((adapter / "world.rs").read_text() +
-                              (adapter / "archive.rs").read_text() + extra +
-                              Path("oracle/observe.rs").read_text())
+                              (adapter / "archive.rs").read_text() + extra + observer)
+
+# Keep the same isolated child and the exact manifest observations as
+# the unmodified target, changing only the child's ABI to receive K rows.
+ref = (work / "reference.rs").read_text()
+ref = ref.replace('#[path = "build/world_target.rs"]', '#[path = "apple/tool/src/build/world_target.rs"]')
+ref = ref.replace("mod world {", "mod world {\n    pub(super) use super::subject::k;")
+ref = ref.replace("fn build_archive_with_options(", "fn archive_from_pairs(")
+ref = ref.replace("w: &BTreeMap<String, String>,", "w: &k::Storage,")
+ref = ref.replace("assert!(!w.is_empty())", "assert!(!w.lend().is_empty())")
+(work / "reference.rs").write_text(ref)
 cmd = ["rustc", "-L", "native=.", "-l", "static=world", "--edition=2021",
        "-O", "--test", "reference.rs"]
 for directory in sorted({p.parent for p in libs.values()}):
@@ -74,4 +111,16 @@ if linked != rust:
             op, args, value, bad = json.loads(line)
             print(sign, op, str(args)[:100], bytes(value)[:200], bad)
     raise ValueError("driver observations differ")
-print(len(rust), "matching observations from four Rust and four linked driver fixtures")
+print(len(rust), "matching observations from five Rust and five linked driver fixtures", flush=True)
+for name in required:
+    if observe(name) == rust:
+        raise ValueError("accepted bypass of " + name)
+    print("Rejected bypass", name, flush=True)
+import sys
+sys.path.insert(0, str(Path("oracle").resolve()))
+import integration
+result = dict(signature=integration.signature(), observations=len(rust),
+              observations_sha256=hashlib.sha256("\n".join(rust).encode()).hexdigest(),
+              harness_sha256=hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
+              rejected_bypasses=required)
+(work / "pipeline.json").write_text(json.dumps(result, indent=2) + "\n")

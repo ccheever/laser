@@ -1,0 +1,43 @@
+from "artifacts.lsrk" import CliArtifact
+
+// Directory handles belong to the filesystem owner. A missing slot
+// retains its path for recovery and owns neither handle.
+pub record CliPublicationSlot:
+	path: u32
+	parent: u32
+	directory: u32
+	live: bool
+
+pub record CliSlotPath:
+	base: u32
+	name: u32
+	beside: bool
+
+pub fn cli_slot_path(stage,index: u32, artifact: CliArtifact) -> CliSlotPath:
+	requires stage!=4294967295
+	requires artifact.path!=4294967295
+	if artifact.slot==4294967295: return CliSlotPath(base: stage,name: index,beside: false)
+	return CliSlotPath(base: artifact.path,name: artifact.slot,beside: true)
+
+pub fn cli_slot_find(slots: Arena[CliPublicationSlot], path: u32) -> u32:
+	facets no_gc, fuel
+	for i in 0..<slots.len:
+		let row=slots.at(i)
+		if row.live and row.path==path: return i
+	return 4294967295
+
+pub fn cli_slot_open(edit slots: Arena[CliPublicationSlot], path,parent,directory: u32) -> bool:
+	facets no_gc, fuel
+	if path==4294967295: return false
+	if (parent==4294967295)!=(directory==4294967295): return false
+	if cli_slot_find(slots:,path:)!=4294967295: return false
+	return slots.push(CliPublicationSlot(path: path,parent: parent,directory: directory,live: directory!=4294967295))
+
+pub fn cli_slot_take(edit slots: Arena[CliPublicationSlot], index: u32) -> CliPublicationSlot:
+	facets no_gc
+	let empty=CliPublicationSlot(path: 4294967295,parent: 4294967295,directory: 4294967295,live: false)
+	if index>=slots.len: return empty
+	let row=slots.at(index)
+	if not row.live: return empty
+	slots[index]=CliPublicationSlot(path: row.path,parent: 4294967295,directory: 4294967295,live: false)
+	return row

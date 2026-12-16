@@ -1,0 +1,9 @@
+from "observer.lsrk" import ObserverSlot, observer_empty, observer_bind, observer_take, observer_end
+@export_abi
+pub fn test_fh_observer() -> bool:
+	var s=observer_empty()
+	if s.bound!=0 or s.busy!=0 or s.token!=0 or observer_take(edit s:) or observer_end(edit s:,scope: true): return false
+	if not observer_bind(edit s:,token: 9) or observer_bind(edit s:,token: 7) or s.token!=9 or s.bound!=1: return false
+	if observer_end(edit s:,scope: false) or not observer_take(edit s:) or observer_take(edit s:) or s.busy!=1: return false
+	if observer_end(edit s:,scope: true) or not observer_end(edit s:,scope: false) or not observer_take(edit s:): return false
+	return observer_end(edit s:,scope: false) and observer_end(edit s:,scope: true) and s.bound==0 and s.busy==0 and s.token==0

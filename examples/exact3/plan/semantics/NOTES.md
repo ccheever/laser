@@ -1,5 +1,19 @@
 ## For the lead
 
+No new shared type is needed. The live overlay links the module that
+imports shared/records.lsrk, shared/rows.lsrk and shared/tables.lsrk.
+The original join still runs for the three test arms. Include
+publication.lsrk from semantics/order. The codec now supplies the
+presence bits through its common projection. The update 3 request for
+a separate presence mask is resolved.
+
+Keep lib.rs partial while callers retain a growable Vec after a call.
+The ten affected methods and helpers span 130 of 1,499 lines. The
+minimal fixed-loan case is repro/lend_rows.lsrk. The remaining change
+would require coordinating edits through calls with the other crates.
+
+## Earlier integration notes
+
 The independent audit found plan/src/components.rs and plan/src/lib.rs
 in both semantics/coverage.csv and your plan/coverage.csv (lines 18 and
 22). The merge at aa1a78cb3 resolves the duplicates. Please keep only
@@ -29,14 +43,14 @@ after schema and before the code/value groups. Add base, validate,
 lookups, edits, design and diagnostics after code, values and texts. The check
 driver lists the exact prerequisite subset. No shared-type edits.
 The staged design API consumes both K structure images and the old
-mask. The production plan_redecode caller is now in redecode.lsrk at
-the end of semantics/order. It takes the encoded image and original
+mask. The production plan_redecode caller is now in redecode.lsrk in
+semantics/order. It takes the encoded image and original
 surface followed by the candidate and scratch arguments of plan_decode.
 The normal plan join resolves the codec calls. The adapter is responsible
 for projecting the decoded candidate into the Rust types.
 
 PlanSemanticsRegion, Vertex, Edge and TypeStep are local scratch.
-All code uses snapshot 002 text from the lead once. Do not include
+All code uses the published base text from the lead once. Do not include
 any of oracle/ in the production join.
 
 ## Update 2
@@ -62,7 +76,7 @@ The isolated schema rows join verified and built in scratch when
 prefixed with ../vendor/base/text.lsrk (1,062 Lean approvals and 113
 residuals). The schema directory remains unchanged.
 
-## Update 3
+## Update 3 (historical)
 
 A Rust builder can construct a present maximum ID in a header before
 validation. The lead codec's PlanHeader uses PLAN_NONE for absence.

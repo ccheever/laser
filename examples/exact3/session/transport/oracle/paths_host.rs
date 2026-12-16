@@ -18,6 +18,7 @@ pub fn compare() {
     fs::write(app.join("file"), b"x").unwrap();
     let mut count = 0;
     for suffix in [
+        "",
         "app",
         "alias",
         "alias/",
@@ -80,6 +81,30 @@ pub fn compare() {
             assert_eq!(fs::read(&file).ok(), bytes);
             count += 1;
         }
+    }
+    for len in [65535, 65536, 65537, 131072, 131073] {
+        let mut bytes = vec![b'a'; len];
+        bytes[len - 2] = b'/';
+        bytes[len - 1] = b'.';
+        let p = crate::path(&bytes);
+        for dir in [
+            p.join(".exact/x"),
+            p.join(".exactly"),
+            p.join("./.exact/../y"),
+        ] {
+            assert_eq!(
+                exact_session::under(p, &dir),
+                crate::adapted::under_session_root(p, &dir),
+                "{len}"
+            );
+        }
+        assert_eq!(exact_session::socket(p), crate::adapted::socket(p), "{len}");
+        assert_eq!(
+            name(exact_session::destination(p)),
+            name(crate::adapted::canonical_destination(p)),
+            "{len}"
+        );
+        count += 1;
     }
     fs::remove_dir_all(&root).unwrap();
     println!("{count}");

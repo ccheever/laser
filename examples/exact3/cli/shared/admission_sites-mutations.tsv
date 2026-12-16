@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+shared/admission_sites.lsrk	15	1	<	<=	refused	0	for i in 0..<s.keys:
+shared/admission_sites.lsrk	19	1	n>s.bytes-at	false	refused	4	if n>s.bytes-at: return 0
+shared/admission_sites.lsrk	19	1	n>s.bytes-at	true	refused	3	if n>s.bytes-at: return 0
+shared/admission_sites.lsrk	20	1	n==key.len and names.eq_at(at,key)	false	refused	3	if n==key.len and names.eq_at(at,key): return i+1
+shared/admission_sites.lsrk	20	1	and	or	refused	2	if n==key.len and names.eq_at(at,key): return i+1
+shared/admission_sites.lsrk	20	1	n==key.len and names.eq_at(at,key)	true	refused	1	if n==key.len and names.eq_at(at,key): return i+1
+shared/admission_sites.lsrk	28	1	!=	==	refused	2	if rows[p+1]!=tag:
+shared/admission_sites.lsrk	28	1	rows[p+1]!=tag	true	refused	1	if rows[p+1]!=tag:
+shared/admission_sites.lsrk	29	1	<	<=	SURVIVED	2	if rows[p+1]<tag: return 1
+shared/admission_sites.lsrk	31	1	!=	==	refused	2	if rows[p+2]!=a:
+shared/admission_sites.lsrk	32	1	rows[p+2]<a	false	refused	2	if rows[p+2]<a: return 1
+shared/admission_sites.lsrk	32	1	<	<=	SURVIVED	3	if rows[p+2]<a: return 1
+shared/admission_sites.lsrk	32	1	rows[p+2]<a	true	refused	2	if rows[p+2]<a: return 1
+shared/admission_sites.lsrk	34	1	rows[p+3]==b	true	refused	2	if rows[p+3]==b: return 0
+shared/admission_sites.lsrk	44	1	or	and	refused	3	if s.rows>rows.len/4 or tag>7: return false
+shared/admission_sites.lsrk	44	1	>	>=	refused	2	if s.rows>rows.len/4 or tag>7: return false
+shared/admission_sites.lsrk	44	1	false	true	refused	2	if s.rows>rows.len/4 or tag>7: return false
+shared/admission_sites.lsrk	47	1	fresh	false	refused	2	if fresh:
+shared/admission_sites.lsrk	48	1	or	and	refused	4	if names.len-s.bytes<4 or key.len>names.len-s.bytes-4: return false
+shared/admission_sites.lsrk	48	1	>	>=	refused	2	if names.len-s.bytes<4 or key.len>names.len-s.bytes-4: return false
+shared/admission_sites.lsrk	51	1	tag!=7	true	refused	1	if tag!=7:
+shared/admission_sites.lsrk	52	1	not fresh	false	refused	1	if not fresh:
+shared/admission_sites.lsrk	54	1	lo<index	false	refused	2	while lo<index:
+shared/admission_sites.lsrk	54	1	<	<=	refused	33	while lo<index:
+shared/admission_sites.lsrk	57	1	order==0	true	refused	3	if order==0: return true
+shared/admission_sites.lsrk	58	1	==	!=	refused	3	if order==1: lo=mid+1
+shared/admission_sites.lsrk	58	1	order==1	false	refused	2	if order==1: lo=mid+1
+shared/admission_sites.lsrk	60	1	==	!=	refused	1	if s.rows==rows.len/4: return false
+shared/admission_sites.lsrk	60	1	false	true	refused	2	if s.rows==rows.len/4: return false
+shared/admission_sites.lsrk	61	1	fresh	true	refused	2	if fresh:
+shared/admission_sites.lsrk	67	1	<	<=	refused	0	for j in 0..<key.len: names[p+4+j]=key[j]
+shared/admission_sites.lsrk	70	1	tag==7	false	refused	3	if tag==7: return true
+shared/admission_sites.lsrk	73	1	pos>start	false	refused	3	while pos>start:
+shared/admission_sites.lsrk	81	1	true	false	refused	2	return true
+shared/admission_sites.lsrk	87	1	>	>=	refused	2	if s.rows>rows.len/4 or group==0 or group>s.keys: return -2
+shared/admission_sites.lsrk	87	1	or	and	refused	1	if s.rows>rows.len/4 or group==0 or group>s.keys: return -2
+shared/admission_sites.lsrk	89	1	<	<=	refused	0	for i in 0..<s.rows:
+shared/admission_sites.lsrk	91	1	rows[j]<group	true	refused	2	if rows[j]<group: continue
+shared/admission_sites.lsrk	92	1	rows[j]>group	true	refused	2	if rows[j]>group: break
+shared/admission_sites.lsrk	93	1	ids.len-n<3	false	refused	1	if ids.len-n<3: return -1

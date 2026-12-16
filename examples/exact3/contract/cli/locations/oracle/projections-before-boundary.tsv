@@ -1,0 +1,5 @@
+file	line	class	was	became	result	seconds	source
+queries/projections.lsrk	8	1	a[i]<b[i]	true	refused	40	if a[i]<b[i]: return -1
+queries/projections.lsrk	35	1	order<0	false	refused	43	if order<0: lo=mid+1
+queries/projections.lsrk	60	1	>	>=	SURVIVED	38	if at>homes.len or size>homes.len-at: return -2
+queries/projections.lsrk	61	1	size>=6 and homes.eq_at(at+size-6,b".forma")	false	refused	50	if size>=6 and homes.eq_at(at+size-6,b".forma"): keep=true

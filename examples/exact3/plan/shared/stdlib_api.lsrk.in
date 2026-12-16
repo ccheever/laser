@@ -1,0 +1,150 @@
+// The entry points of shared/stdlib.lsrk: contract/types' Stdlib, the
+// standard library signatures the checker resolves by name, and the
+// source classes Plan admits (runner_owned_source and its neighbours).
+//
+// An entry is its wire index f, Stdlib::ALL's order (format.json's
+// stdlib list). publish.py generates PLAN_STDLIB_ROWS and
+// PLAN_STDLIB_TEXT from schema/inputs/format.json.gz, the file Rust's
+// build.rs generates Stdlib from; the functions below answer from them.
+// Names, parameter and return types are PlanBytes spans of the text
+// plan_stdlib_text appends: read one as
+// text.as_slice().tail(start+span.offset).take(span.len), where start is
+// the arena's length before the call. An absent f answers PLAN_NONE,
+// a span at offset PLAN_NONE or false.
+
+// Rows of 9 words: name offset and length, first parameter and count,
+// first default and count, return type offset and length, localized.
+// PLAN_STDLIB_PARAMS and PLAN_STDLIB_DEFAULTS hold (offset, length)
+// pairs of PLAN_STDLIB_TEXT.
+fn plan_stdlib_word(f, k: u32) -> u32:
+	facets no_gc
+	return PLAN_STDLIB_ROWS.read_u32_le(f*36+k*4)
+
+fn plan_stdlib_pair(table: Slice[u8], i: u32) -> PlanBytes:
+	facets no_gc
+	return PlanBytes(offset: table.read_u32_le(i*8), len: table.read_u32_le(i*8+4))
+
+fn plan_stdlib_absent() -> PlanBytes:
+	facets no_gc
+	return PlanBytes(offset: PLAN_NONE, len: 0)
+
+// Stdlib::ALL.len().
+pub fn plan_stdlib_count() -> u32:
+	facets no_gc
+	return PLAN_STDLIB_COUNT
+
+// Appends the text every span indexes to dst; false (dst as it was)
+// when dst cannot grow.
+pub fn plan_stdlib_text(edit dst: Arena[u8]) -> bool:
+	facets no_gc, fuel
+	let mark=dst.len
+	for i in 0..<PLAN_STDLIB_TEXT.len:
+		if not dst.push(PLAN_STDLIB_TEXT[i]):
+			while dst.len>mark:
+				dst.pop()
+			return false
+	return true
+
+fn plan_stdlib_is(span: PlanBytes, name: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if span.len!=name.len: return false
+	for i in 0..<name.len:
+		if PLAN_STDLIB_TEXT[span.offset+i]!=name[i]: return false
+	return true
+
+// Stdlib::from_name: the entry named exactly name, or PLAN_NONE.
+pub fn plan_stdlib_from_name(name: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	for f in 0..<PLAN_STDLIB_COUNT:
+		if plan_stdlib_is(span: PlanBytes(offset: plan_stdlib_word(f:, k: 0), len: plan_stdlib_word(f:, k: 1)), name:): return f
+	return PLAN_NONE
+
+// Stdlib::name.
+pub fn plan_stdlib_name(f: u32) -> PlanBytes:
+	facets no_gc
+	if f>=PLAN_STDLIB_COUNT: return plan_stdlib_absent()
+	return PlanBytes(offset: plan_stdlib_word(f:, k: 0), len: plan_stdlib_word(f:, k: 1))
+
+// Stdlib::params().len().
+pub fn plan_stdlib_param_count(f: u32) -> u32:
+	facets no_gc
+	if f>=PLAN_STDLIB_COUNT: return PLAN_NONE
+	return plan_stdlib_word(f:, k: 3)
+
+// Stdlib::params()[i], the declared type as the table spells it.
+pub fn plan_stdlib_param(f, i: u32) -> PlanBytes:
+	facets no_gc
+	if f>=PLAN_STDLIB_COUNT or i>=plan_stdlib_word(f:, k: 3): return plan_stdlib_absent()
+	return plan_stdlib_pair(table: PLAN_STDLIB_PARAMS, i: plan_stdlib_word(f:, k: 2)+i)
+
+// Stdlib::returns, as the table spells it.
+pub fn plan_stdlib_result(f: u32) -> PlanBytes:
+	facets no_gc
+	if f>=PLAN_STDLIB_COUNT: return plan_stdlib_absent()
+	return PlanBytes(offset: plan_stdlib_word(f:, k: 6), len: plan_stdlib_word(f:, k: 7))
+
+// Stdlib::localized: the compiler fills a trailing format locale.
+pub fn plan_stdlib_locale(f: u32) -> bool:
+	facets no_gc
+	if f>=PLAN_STDLIB_COUNT: return false
+	return plan_stdlib_word(f:, k: 8)==1
+
+// Stdlib::arity: the parameters, then the locale of a localized entry.
+pub fn plan_stdlib_call_arity(f: u32) -> u32:
+	facets no_gc
+	if f>=PLAN_STDLIB_COUNT: return PLAN_NONE
+	var n=plan_stdlib_word(f:, k: 3)
+	if plan_stdlib_word(f:, k: 8)==1: n+=1
+	return n
+
+// Stdlib::min_arity: the parameters less the trailing optional ones.
+pub fn plan_stdlib_call_min_arity(f: u32) -> u32:
+	facets no_gc
+	if f>=PLAN_STDLIB_COUNT: return PLAN_NONE
+	return plan_stdlib_word(f:, k: 3)-plan_stdlib_word(f:, k: 5)
+
+// Stdlib::defaults().len().
+pub fn plan_stdlib_default_count(f: u32) -> u32:
+	facets no_gc
+	if f>=PLAN_STDLIB_COUNT: return PLAN_NONE
+	return plan_stdlib_word(f:, k: 5)
+
+// Stdlib::defaults()[i]: Number(f64::MAX) for the table's
+// Number.MAX_VALUE (is_text false, bits 0x7fefffffffffffff), otherwise
+// Str("") (is_text true, an empty text). Absent: is_text false, bits 0
+// and text offset PLAN_NONE.
+pub fn plan_stdlib_default(f, i: u32) -> PlanStdlibDefault:
+	facets no_gc, fuel
+	let empty=PlanText(offset: 0, len: 0, lent: false)
+	if f>=PLAN_STDLIB_COUNT or i>=plan_stdlib_word(f:, k: 5):
+		return PlanStdlibDefault(is_text: false, bits: 0, text: PlanText(offset: PLAN_NONE, len: 0, lent: false))
+	let spelled=plan_stdlib_pair(table: PLAN_STDLIB_DEFAULTS, i: plan_stdlib_word(f:, k: 4)+i)
+	if plan_stdlib_is(span: spelled, name: b"Number.MAX_VALUE"): return PlanStdlibDefault(is_text: false, bits: 0x7fefffffffffffff, text: empty)
+	return PlanStdlibDefault(is_text: true, bits: 0, text: empty)
+
+// Stdlib::omitted(given): the defaults a call of given arguments leaves
+// for the parameters it omits, as a range of default indices.
+pub fn plan_stdlib_omitted_defaults(f, given: u32) -> PlanRange:
+	facets no_gc
+	if f>=PLAN_STDLIB_COUNT: return PlanRange(start: PLAN_NONE, len: 0)
+	let n=plan_stdlib_word(f:, k: 5)
+	let min=plan_stdlib_word(f:, k: 3)-n
+	if given<=min: return PlanRange(start: 0, len: n)
+	if given-min>=n: return PlanRange(start: n, len: 0)
+	return PlanRange(start: given-min, len: n-(given-min))
+
+// runner_owned_source: the runner answers name (RUNNER_OWNED_SOURCES).
+pub fn plan_source_runner_owned(name: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return plan_runner_owned_source(name)
+
+// is_account_source (account_source): exactAccount, exactSignIn or
+// exactSignOut.
+pub fn plan_source_account(name: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return plan_is_account_source(name)
+
+// host_owned_source: runner-owned or an account source.
+pub fn plan_source_host_owned(name: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return plan_host_owned_source(name)
