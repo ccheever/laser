@@ -82,3 +82,63 @@ pub fn test_lo_json_short() -> bool:
 	if a!=(0xc000000000000000|(as_u64(1)<<32)|3): return false
 	let b=lo_json_read(schema: schema.as_slice(), names: LO_JSON_T_NAMES, root: 0, s: b"[1]", edit cells: cells.as_mut_slice(), edit text: text.as_mut_slice(), edit work: work.as_mut_slice(), edit message: m.as_mut_slice())
 	return b==(0xc000000000000000|(as_u64(4)<<32)|75)
+
+// IgnoredAny's own errors at the end of the input: a number cut after its
+// sign or its exponent mark, and a list or an object left open inside the
+// skipped value.
+pub fn test_lo_json_skip_ends() -> bool:
+	var m: FixedArray[u8, 128]=fixed_new()
+	if not lo_json_t_said(r: lo_json_t_read(s: b"{\"x\":-", edit message: m.as_mut_slice()), message: m.as_slice(), want: b"invalid number at line 1 column 6"): return false
+	if not lo_json_t_said(r: lo_json_t_read(s: b"{\"x\":1e", edit message: m.as_mut_slice()), message: m.as_slice(), want: b"invalid number at line 1 column 7"): return false
+	if not lo_json_t_said(r: lo_json_t_read(s: b"{\"x\":1.5E-", edit message: m.as_mut_slice()), message: m.as_slice(), want: b"invalid number at line 1 column 10"): return false
+	if not lo_json_t_said(r: lo_json_t_read(s: b"{\"x\":[1", edit message: m.as_mut_slice()), message: m.as_slice(), want: b"EOF while parsing a list at line 1 column 7"): return false
+	return lo_json_t_said(r: lo_json_t_read(s: b"{\"x\":{\"a\":1", edit message: m.as_mut_slice()), message: m.as_slice(), want: b"EOF while parsing an object at line 1 column 11")
+
+fn lo_json_t_nest(depth: u32, edit s: Slice[u8]) -> unit:
+	requires s.len>=2*depth
+	for i in 0..<depth:
+		s[i]=91
+		s[depth+i]=93
+
+// struct R(Vec<R>) is the schema [7, 0]: 127 nested arrays read, the
+// 128th opening is serde_json's recursion limit.
+pub fn test_lo_json_recursion() -> bool:
+	var schema: FixedArray[u64, 2]=fixed_new()
+	schema[0]=7
+	var cells: FixedArray[u64, 160]=fixed_new()
+	var text: FixedArray[u8, 8]=fixed_new()
+	var work: FixedArray[u64, 700]=fixed_new()
+	var m: FixedArray[u8, 64]=fixed_new()
+	var s: FixedArray[u8, 256]=fixed_new()
+	lo_json_t_nest(depth: 127, edit s: s.as_mut_slice())
+	let a=lo_json_read(schema: schema.as_slice(), names: LO_JSON_T_NAMES, root: 0, s: s.as_slice().take(254), edit cells: cells.as_mut_slice(), edit text: text.as_mut_slice(), edit work: work.as_mut_slice(), edit message: m.as_mut_slice())
+	if a!=127: return false
+	lo_json_t_nest(depth: 128, edit s: s.as_mut_slice())
+	let b=lo_json_read(schema: schema.as_slice(), names: LO_JSON_T_NAMES, root: 0, s: s.as_slice(), edit cells: cells.as_mut_slice(), edit text: text.as_mut_slice(), edit work: work.as_mut_slice(), edit message: m.as_mut_slice())
+	return lo_json_t_said(r: b, message: m.as_slice(), want: b"recursion limit exceeded at line 1 column 128")
+
+// One-word descriptors may end the schema; a descriptor cut short, a
+// type out of range or a name outside names is a bad schema.
+pub fn test_lo_json_schema_edges() -> bool:
+	var schema: FixedArray[u64, 3]=fixed_new()
+	schema[0]=6
+	schema[1]=2
+	schema[2]=1
+	var cells: FixedArray[u64, 4]=fixed_new()
+	var text: FixedArray[u8, 8]=fixed_new()
+	var work: FixedArray[u64, 16]=fixed_new()
+	var m: FixedArray[u8, 64]=fixed_new()
+	let a=lo_json_read(schema: schema.as_slice(), names: LO_JSON_T_NAMES, root: 0, s: b"true", edit cells: cells.as_mut_slice(), edit text: text.as_mut_slice(), edit work: work.as_mut_slice(), edit message: m.as_mut_slice())
+	if a!=2 or cells[0]!=((as_u64(1)<<32)|1) or cells[1]!=1: return false
+	let b=lo_json_read(schema: schema.as_slice(), names: LO_JSON_T_NAMES, root: 0, s: b"null", edit cells: cells.as_mut_slice(), edit text: text.as_mut_slice(), edit work: work.as_mut_slice(), edit message: m.as_mut_slice())
+	if b!=1 or cells[0]!=0xffffffffffffffff: return false
+	schema[2]=0x2002
+	let c=lo_json_read(schema: schema.as_slice(), names: LO_JSON_T_NAMES, root: 0, s: b"1", edit cells: cells.as_mut_slice(), edit text: text.as_mut_slice(), edit work: work.as_mut_slice(), edit message: m.as_mut_slice())
+	if c!=0xa000000000000000: return false
+	schema[1]=3
+	let d=lo_json_read(schema: schema.as_slice(), names: LO_JSON_T_NAMES, root: 0, s: b"1", edit cells: cells.as_mut_slice(), edit text: text.as_mut_slice(), edit work: work.as_mut_slice(), edit message: m.as_mut_slice())
+	if d!=0xa000000000000000: return false
+	schema[0]=0x2002
+	schema[1]=(as_u64(20)<<32)|3
+	let e=lo_json_read(schema: schema.as_slice(), names: LO_JSON_T_NAMES, root: 0, s: b"1", edit cells: cells.as_mut_slice(), edit text: text.as_mut_slice(), edit work: work.as_mut_slice(), edit message: m.as_mut_slice())
+	return e==0xa000000000000000

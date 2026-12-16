@@ -13,7 +13,13 @@ their fields once to write both sides of the comparison:
     null and Some(x) as ?x, Vec as [..], tuples as (..), structs as <..>
     in field order and maps as {k:v,..} in key order.
   * WORK/schemas.json: the K schema words, the names bytes and each
-    root type's index, as shared/json_read.lsrk reads them.
+    root type's index, as shared/json_read.lsrk reads them, and
+    WORK/write-schemas.json, the same words with the serializer's flags
+    that shared/json_write.lsrk reads (bit 2, skip_serializing_if).
+  * With the argument write, main prints instead "OK HEX HEX" for a
+    value serde_json reads: serde_json::to_string of it, then of
+    serde_json::to_value of it (Value's sorted keys), or "ERR" when it
+    refuses the document.
 
     python3 oracle/json_ref.py WORK    builds the reference, prints its path
 
@@ -248,6 +254,12 @@ def emit(t):
             schema[f + 1] = emit(ty)
             schema[f + 2] = default_cell(ty) if 'default' in serde else 0
             schema[f + 3] = (1 if 'default' in serde else 0) | (2 if ty[0] == 'Option' else 0)
+            if 'skip_serializing_if' in serde:
+                # Each predicate the types use is emptiness of the field's
+                # own kind: None, an empty Vec, false.
+                SKIPS = {'Option::is_none': 'Option', 'Vec::is_empty': 'Vec', 'std::ops::Not::not': 'bool'}
+                assert SKIPS.get(serde['skip_serializing_if']) == ty[0], (name, n, serde)
+                skips[f + 3] = 4
         return at
     else:
         raise SystemExit(f'unmodelled type {t}')
@@ -255,6 +267,7 @@ def emit(t):
     return at
 
 
+skips = {}
 roots = {name: emit((name, [])) for name in ROOTS}
 roots['Declarations'] = emit(parse_type(DECLARATIONS))
 
@@ -310,16 +323,25 @@ fn run<T: serde::de::DeserializeOwned + Canon>(bytes: &[u8]) -> String {
     }
 }
 
+fn write<T: serde::de::DeserializeOwned + Serialize>(bytes: &[u8]) -> String {
+    let hex = |b: Vec<u8>| b.iter().map(|b| format!("{b:02x}")).collect::<String>();
+    match serde_json::from_slice::<T>(bytes) {
+        Ok(v) => format!("OK {} {}", hex(serde_json::to_vec(&v).unwrap()), hex(serde_json::to_vec(&serde_json::to_value(&v).unwrap()).unwrap())),
+        Err(_) => "ERR".to_owned(),
+    }
+}
+
 fn main() {
     use std::io::{BufRead, Write};
+    let writing = std::env::args().nth(1).as_deref() == Some("write");
     let stdout = std::io::stdout();
     let mut out = std::io::BufWriter::new(stdout.lock());
     for line in std::io::stdin().lock().lines() {
         let line = line.unwrap();
         let (kind, hex) = line.split_once(' ').unwrap_or((&line, ""));
         let bytes: Vec<u8> = (0..hex.len()).step_by(2).map(|i| u8::from_str_radix(&hex[i..i + 2], 16).unwrap()).collect();
-        let answer = match kind {
-''' + ''.join(f'            "{n}" => run::<{n}>(&bytes),\n' for n in roots) + r'''            _ => panic!("unknown type {kind}"),
+        let answer = match (kind, writing) {
+''' + ''.join(f'            ("{n}", false) => run::<{n}>(&bytes),\n            ("{n}", true) => write::<{n}>(&bytes),\n' for n in roots) + r'''            _ => panic!("unknown type {kind}"),
         };
         writeln!(out, "{answer}").unwrap();
     }
@@ -352,6 +374,8 @@ target = Path(os.environ.get('CARGO_TARGET_DIR', package / 'target'))
 locked = (package / 'Cargo.lock').read_text()
 for crate in ('serde', 'serde_json', 'zmij', 'itoa', 'memchr'):
     assert version(crate) == re.search(rf'name = "{crate}"\nversion = "([^"]+)"', locked).group(1), crate
+written = [w | skips.get(i, 0) for i, w in enumerate(schema)]
+(work / 'write-schemas.json').write_text(json.dumps(dict(schema=[str(w) for w in written], names=names.hex(), roots=roots)))
 (work / 'schemas.json').write_text(json.dumps(dict(schema=[str(w) for w in schema], names=names.hex(), roots=roots,
                                                     versions={c: version(c) for c in ('serde', 'serde_json', 'zmij')})))
 print(target / 'release/json_ref')

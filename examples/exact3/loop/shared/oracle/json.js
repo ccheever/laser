@@ -241,7 +241,7 @@ function call(name, args) {
 const u8 = (data, edit = false) => ({ kind: 'u8', data: Buffer.from(data), edit })
 const u64 = (data, edit = false) => ({ kind: 'u64', data: BigUint64Array.from(data), edit })
 
-for (const name of ['holder_forms', 'holder_errors', 'debug_text', 'short']) {
+for (const name of ['holder_forms', 'holder_errors', 'debug_text', 'short', 'skip_ends', 'recursion', 'schema_edges']) {
   assert.equal(api['laser_test_lo_json_' + name](base), 0, name)
   assert.equal(Buffer.from(api.memory.buffer).readUInt8(base) & 1, 1, name)
 }
