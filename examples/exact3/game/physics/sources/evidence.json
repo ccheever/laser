@@ -1,6 +1,6 @@
 {
   "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
-  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "commands": [
     {
@@ -935,17 +935,17 @@
       "ignored": 0
     },
     {
-      "command": "cargo test --offline --locked --target-dir $CARGO_TARGET_DIR/control --no-fail-fast -p exact-game-physics-2d -p exact-game-physics-3d -- --test-threads=2",
+      "command": "cargo test --offline --locked --target-dir $CARGO_TARGET_DIR/integrate --no-fail-fast -p exact-game-physics-2d -p exact-game-physics-3d -- --test-threads=2",
       "exit": 101,
-      "suite": "stock",
+      "suite": "adapter",
       "failed": 3,
       "passed": 764,
       "ignored": 284
     },
     {
-      "command": "cargo test --offline --locked --target-dir $CARGO_TARGET_DIR/integrate --no-fail-fast -p exact-game-physics-2d -p exact-game-physics-3d -- --test-threads=2",
+      "command": "cargo test --offline --locked --target-dir $CARGO_TARGET_DIR/control --no-fail-fast -p exact-game-physics-2d -p exact-game-physics-3d -- --test-threads=2",
       "exit": 101,
-      "suite": "adapter",
+      "suite": "stock",
       "failed": 3,
       "passed": 764,
       "ignored": 284
@@ -971,15 +971,15 @@
       "exit": 0
     }
   ],
-  "base_snapshot": "006",
+  "base_snapshot": "007",
   "zero_vectors": 4,
   "zero_sha256": "7a3d8f6a5fc093742308166a2487b4395dc9c1d7696db6f216b1f4da8fffad5f",
   "window_vectors": 1162,
   "k_sha256": "b6ade1c20984f0be2767427aeaf72979d2486975347b2e3be79a140a7fcc1388",
   "vectors_sha256": "a38294f772a1471217fb2c3db031a79dc194fae33ddc80bba7fe14051f2c4171",
   "lean": {
-    "approved": 374,
-    "residual": 434
+    "approved": 376,
+    "residual": 432
   },
   "three_arm_tests": 158,
   "wasm_rows": 1162,
@@ -997,42 +997,42 @@
     "scaling_ns": [
       {
         "n": 200,
-        "order": 8709,
-        "pair_swaps": 8625,
-        "unique": 3458,
-        "intern": 3625,
+        "order": 8666,
+        "pair_swaps": 8542,
+        "unique": 3333,
+        "intern": 3583,
         "valid": 24209
       },
       {
         "n": 1000,
-        "order": 51583,
-        "pair_swaps": 53084,
-        "unique": 17250,
-        "intern": 18916,
-        "valid": 151584
+        "order": 51667,
+        "pair_swaps": 53000,
+        "unique": 17000,
+        "intern": 18708,
+        "valid": 151334
       },
       {
         "n": 4000,
-        "order": 255417,
-        "pair_swaps": 262708,
-        "unique": 79000,
+        "order": 2971167,
+        "pair_swaps": 264583,
+        "unique": 78458,
         "intern": 67542,
-        "valid": 799459
+        "valid": 754792
       },
       {
         "n": 16000,
-        "order": 1980708,
-        "pair_swaps": 2237083,
-        "unique": 486041,
-        "intern": 747125,
-        "valid": 4074916
+        "order": 1364041,
+        "pair_swaps": 1395042,
+        "unique": 376209,
+        "intern": 325625,
+        "valid": 3953000
       }
     ],
     "accepted": 313523,
     "refused": 686477,
     "seed": "0x511cb072"
   },
-  "stock": {
+  "adapter": {
     "failures": {
       "raw_worlds_continue_as_the_earlier_tree_stepped_them": {
         "assertion": "assertion `left == right` failed",
@@ -1096,7 +1096,7 @@
       }
     }
   },
-  "adapter": {
+  "stock": {
     "failures": {
       "raw_worlds_continue_as_the_earlier_tree_stepped_them": {
         "assertion": "assertion `left == right` failed",
