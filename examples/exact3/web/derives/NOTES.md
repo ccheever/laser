@@ -2,6 +2,18 @@
 
 ## For the lead
 
+**derive.rs (767 lines).** The shared Code tables now feed resource
+expansion and active walks in K. The node view has no derive body
+closure. For expr-eval we still need a generation-scoped resolver for
+(plan, derive id, lexical scope) yielding either the first diagnostic
+or the owner, shift, argument spans, captured route locals, lowered
+expression and call class. For publication we need to look up and
+insert a definition by owner and derive id and record its helper
+dependencies in the same generation. The published file map holds
+output paths and contents. It has no operation on those definition
+cells or on the BodyChecks read and candidate cells.
+
+
 Use lexical order. The only imported names are WebSpan, base_validate
 and base_compare. The expressions join in oracle/join.py includes the
 same base comparison declaration when the byte reader already provides

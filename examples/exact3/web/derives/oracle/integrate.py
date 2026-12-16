@@ -42,9 +42,11 @@ def install():
     # The executable and the generated ABI must come from the same join.
     binding=(work/'combined/webjoined.rs').read_text()
     walk=Path('../active/oracle/adapter/walk.rs').read_text()
-    active='use crate::{derives_k as k,plan::Plan}; use exact_plan::{Opcode,Code}; use std::collections::BTreeSet;\n'
-    active+=walk[walk.index('fn pack('):walk.index('pub(crate) fn handler_codes')]
-    active+=walk[walk.index('fn inputs('):walk.index('pub(crate) fn resource_inputs')]
+    view=Path('../shared/adapter/plan_view.rs').resolve()
+    with (src/'lib.rs').open('a') as f:
+        f.write('#[path = r"'+str(view)+'"] mod shared_plan_view;\n')
+    active=(adapter/'access.rs').read_text()
+    active+=walk[walk.index('pub(crate) fn walk('):walk.index('pub(crate) fn handler_codes')]
     active+=walk[walk.index('pub(crate) fn writable'):walk.index('pub(crate) fn changing_regions')]
     active+='''
 pub(crate) fn numeric(plan: &Plan, id: exact_plan::TypesId) -> bool {
@@ -85,17 +87,12 @@ pub(crate) fn numeric(plan: &Plan, id: exact_plan::TypesId) -> bool {
 }
 
 '''+visit[visit.index('pub(crate) type Excluded'):]
-    (src/'derives_payloads.rs').write_text((adapter/'payloads.rs').read_text())
-    visit=visit.replace('let fields = address_payloads::seeds(plan, sites);',
-                        'let mut tables=address_payloads::Tables::new(plan); let fields=tables.seeds(sites);')
-    visit=visit.replace('address_payloads::attach(&mut graph, plan)?;', 'tables.attach(&mut graph, plan)?;')
-    visit=visit[:visit.index('    for (site, origins) in fields')] + '''    let mut fields=fields.as_slice();
-    while !fields.is_empty() {
-        let site=fields[0] as usize;
-        let end=2+fields[1] as usize*2;
-        let seeds=fields[2..end].chunks_exact(2).map(|p| graph.actions[p[0] as usize].params+p[1] as usize).collect::<Vec<_>>();
-        fields=&fields[end..];
-'''+visit[visit.index('        let marked = graph.close(&seeds);'):]
+    # The provider uses the same shared converter and joined ABI. The
+    # derives wrapper supplies tracing and fault injection for every call.
+    payload=Path('../facts/oracle/adapter/address_payloads.rs').read_text()
+    payload=payload.replace('use crate::facts_k::traced;', 'use crate::derives_k as web_facts_k;')
+    payload=payload.replace('    traced(entry);','')
+    (src/'derives_payloads.rs').write_text(payload)
     visit=visit.replace('struct Graph {','struct Graph {\n    program:Vec<u32>, urls:Vec<u32>,')
     visit=visit.replace('edges: vec![Vec::new(); next],','''edges: vec![Vec::new(); next],
             program:vec![derives as u32,resources as u32,arms as u32,clean as u32],urls:vec![],''')

@@ -249,6 +249,7 @@ def joined():
         a,n=map(int,re.search(r'LEAN (\d+)/(\d+)',log).groups())
         stage[name]=dict(approved=a,residual=n-a)
     stage['wasm_calls']=int(run('node','oracle/wasm.mjs',path.with_suffix('.wasm')))
+    stage['shared_calls']=int(run('node','oracle/linked.mjs',path.with_suffix('.wasm')))
 
 
 def main():
@@ -282,7 +283,10 @@ def main():
     stage['vectors']=dict(Counter(row.split('\t')[0] for row in Path('oracle/vectors.tsv').read_text().splitlines()))
     stage['wasm_bypasses_refused']=json.loads(run('node','oracle/wasm.mjs',w/'webderives.wasm','skip'))
     assert set(stage['wasm_bypasses_refused'])==set(re.findall(r'(?m)^pub fn (web_\w+)',k.read_text()))
-    if mode=='k':return
+    if mode=='k':
+        stage=data['joined']=dict(commands=[])
+        joined()
+        return
     mutations()
     stage=data['joined']=dict(commands=[])
     joined()

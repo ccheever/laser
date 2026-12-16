@@ -66,6 +66,10 @@ def combined(work):
     deps+='\n'+Path('../active/walk.lsrk').read_text()
     deps+='\n'+re.search(r'(?m)^@export_abi\npub fn web_active_numeric\([^\n]*(?:\n\t[^\n]*)*',
                           Path('../active/active.lsrk').read_text())[0]
+    shutil.copyfile('../shared/plan_view.lsrk',out/'plan_view.lsrk')
+    for line in Path('order').read_text().splitlines():
+        if line.startswith('linked/'):
+            deps+='\n'+Path(line).read_text()
     ours=(work/'webderives.lsrk').read_text()
     base=(out/'text.lsrk').read_text()
     lines=[re.search(r'(?m)^pub fn base_compare\([^\n]*(?:\n\t[^\n]*)*',base)[0]]
