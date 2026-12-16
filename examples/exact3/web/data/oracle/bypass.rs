@@ -14,6 +14,8 @@ fn main(){
             assert_eq!(k::$name($($arg),*).unwrap(),$want,"control {}",stringify!($name));
             SKIP.store(number,Ordering::SeqCst);
             assert_ne!(k::$name($($arg),*).unwrap(),$want,"bypass {}",stringify!($name));
+            SKIP.store(number+1000,Ordering::SeqCst);
+            assert_ne!(k::$name($($arg),*).unwrap(),$want,"replacement {}",stringify!($name));
             println!("{}",stringify!($name));
         }}
     }
@@ -30,6 +32,7 @@ fn main(){
     probe!(web_data_fixed(false,false,false,false,0,0) == true);
     probe!(web_data_specialize(1,false,0,1024) == 2);
     probe!(web_data_reads(&[8],&mut []) == -2);
+    probe!(web_active_resource_inputs(&[0,0,1,0,0,0,0],&[9],&[],&mut [0]) == 1);
     probe!(web_rust_bake_entry_new(&[],&[],&[],&[],&[],&[],&[],&[],&mut [0;2]) == 1);
     probe!(web_rust_bake_entry_evaluate(b"x",&[6,0,0,0,0],&mut [0;16]) == 16);
     probe!(web_data_lookup(&[1,0,0,0,98],b"b") == 1);
@@ -51,7 +54,7 @@ fn main(){
     probe!(web_data_file(b"x",&mut [0]) == 1);
     probe!(web_data_location(&[255],1,1,&mut [0;3]) == 2);
     probe!(web_data_evaluator(true,false,false) == 1);
-    probe!(web_data_fix(b"toolchain.x") == 1);
+    probe!(web_data_report(0,b"x",b"",b"",b"",&[0;4],&mut [0;18],&mut [0;202]) == 202);
     probe!(web_data_protocol_message(true,b"x",&mut []) == -1);
     probe!(web_data_rust_specialize(b"x",true,true,&mut [],&mut [0]) == 1);
     probe!(web_data_refusal(b"{}",&mut [0;2],&mut [0;2],&mut [0;6]) == 2);
@@ -68,6 +71,7 @@ fn main(){
     probe!(web_data_runtime(b"x",b"",&[],0,false,false,false,false,&mut []) == -1);
     probe!(web_data_encode_arg(&[],&[],b"",0,b"x",0,false,&mut [],&mut []) == -1);
     probe!(web_data_resource_row(b"x",b"1",b"[]",b"",b"",false,false,false,false,&mut []) == -1);
+    probe!(web_data_files(&[],&[0;8],&mut [0;8]) == 8);
     probe!(web_data_prepare(b"x",&[1],false,&mut [0;12]) == 12);
     probe!(web_data_asset_path(b"012345abcdef",false,0,&mut [0;32]) == 27);
     probe!(web_data_page_calls(b"xx",&[0,1,1,1],1) == 1);

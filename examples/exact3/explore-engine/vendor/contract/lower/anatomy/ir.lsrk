@@ -1,0 +1,136 @@
+// Decode a complete library value before publishing any chain. Tape
+// rows are event, exclusive subtree end in words, byte start, byte end.
+// String bytes live in a snapshot-owned pool, including decoded keys.
+fn cl_anatomy_ir_parse(s: Slice[u8],edit tape: Slice[u32],edit data: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var st: FixedArray[u32,135]=fixed_new()
+  var stack: FixedArray[u32,128]=fixed_new()
+  var next: FixedArray[u32,1]=fixed_new()
+  var used: u32=0
+  var pos: u32=0
+  while true:
+    let event=base_pull(s:,edit state: st.as_mut_slice())
+    if event==0: return used
+    if event>=16: return CL_NONE-1
+    if event==2 or event==4:
+      tape[stack[st[1]]+1]=used
+      continue
+    if tape.len-used<4: return CL_NONE
+    tape[used]=event
+    tape[used+1]=used+4
+    tape[used+2]=pos
+    if event==1 or event==3: stack[st[1]-1]=used
+    if event==5 or event==6:
+      let n=base_unquote(s:,start: st[3],edit next: next.as_mut_slice(),edit dst: data.tail_mut(pos))
+      if n<0 or as_u64(n)>as_u64(data.len-pos): return CL_NONE
+      pos+=as_u32(n)
+    tape[used+3]=pos
+    used+=4
+  return used
+
+// The last occurrence of a key wins, including a wrong-typed value.
+fn cl_anatomy_ir_field(data,key: Slice[u8],t: Slice[u32],obj,kind: u32) -> u32:
+  facets no_gc, fuel
+  if t[obj]!=3: return CL_NONE
+  var at=obj+4
+  var result=CL_NONE
+  while at<t[obj+1]:
+    let start=t[at+2]
+    if t[at+3]-start==key.len and data.eq_at(start,key):
+      result=at+4
+    at=t[at+5]
+  if result!=CL_NONE and t[result]!=kind: return CL_NONE
+  return result
+
+fn cl_anatomy_ir_label(data,key: Slice[u8],t: Slice[u32],obj,kind: u32,edit rows: Slice[u32],pos: u32) -> u32:
+  facets no_gc, fuel
+  if rows.len-pos<3: return CL_NONE
+  let at=cl_anatomy_ir_field(data:,key:,t:,obj:,kind: 6)
+  rows[pos]=kind
+  rows[pos+1]=0
+  rows[pos+2]=0
+  if at!=CL_NONE:
+    rows[pos+1]=t[at+2]
+    rows[pos+2]=t[at+3]
+  return pos+3
+
+fn cl_anatomy_ir_token(data: Slice[u8],start,end,chain: u32,edit index: Slice[u32],used: u32) -> u32:
+  facets no_gc, fuel
+  let key=data.take(end).tail(start)
+  var at=used
+  while at!=0:
+    at-=3
+    if index[at+2]!=chain: break
+    if index[at+1]-index[at]==key.len and data.eq_at(index[at],key): return used
+  if index.len-used<3: return CL_NONE
+  index[used]=start
+  index[used+1]=end
+  index[used+2]=chain
+  return used+3
+
+fn cl_anatomy_ir_values(data: Slice[u8],t: Slice[u32],obj,chain: u32,edit rows: Slice[u32],edit index: Slice[u32],edit cursor: Slice[u32]) -> bool:
+  facets no_gc, fuel
+  let list=cl_anatomy_ir_field(data:,key: b"rows",t:,obj:,kind: 1)
+  var used=cursor[1]
+  if list!=CL_NONE:
+    var at=list+4
+    while at<t[list+1]:
+      let r=at
+      at=t[r+1]
+      if t[r]!=1 or at-r<12: continue
+      if t[r+4]!=6 or t[r+8]!=6: continue
+      let p=cursor[0]
+      if rows.len-p<6: return false
+      rows[p]=3
+      rows[p+1]=t[r+6]
+      rows[p+2]=t[r+7]
+      rows[p+3]=4
+      rows[p+4]=t[r+10]
+      rows[p+5]=t[r+11]
+      cursor[0]=p+6
+      let v=data.take(t[r+11]).tail(t[r+10])
+      let key=cl_params_trim(v)
+      let start=t[r+10]+key.start
+      used=cl_anatomy_ir_token(data:,start:,end: start+key.length,chain:,edit index:,used:)
+      if used==CL_NONE: return false
+  let tokens=cl_anatomy_ir_field(data:,key: b"tokens",t:,obj:,kind: 1)
+  if tokens!=CL_NONE:
+    var at=tokens+4
+    while at<t[tokens+1]:
+      if t[at]==6:
+        used=cl_anatomy_ir_token(data:,start: t[at+2],end: t[at+3],chain:,edit index:,used:)
+        if used==CL_NONE: return false
+      at=t[at+1]
+  cursor[1]=used
+  return true
+
+// Record triples (kind, start, end) form a flat stream. Kinds 1, 2,
+// 3, 4 denote component, tag, row name and value. The index stores
+// (start, end, chain ordinal). Return counts of triples, records high,
+// index low. All ones means retry. All ones minus one means bad JSON.
+@export_abi
+pub fn cl_anatomy_slot_read_ir(s: Slice[u8],edit tape: Slice[u32],edit data: Slice[u8],edit rows: Slice[u32],edit index: Slice[u32]) -> u64:
+  facets no_gc, fuel
+  let size=cl_anatomy_ir_parse(s:,edit tape:,edit data:)
+  if size==CL_NONE: return 0xffffffffffffffff
+  if size==CL_NONE-1: return 0xfffffffffffffffe
+  if size==0 or tape[0]!=1: return 0
+  var cursor: FixedArray[u32,2]=fixed_new()
+  var at: u32=4
+  var chain: u32=0
+  while at<size:
+    let obj=at
+    at=tape[obj+1]
+    if cl_anatomy_ir_field(data:,key: b"library",t: tape,obj:,kind: 8)==CL_NONE: continue
+    cursor[0]=cl_anatomy_ir_label(data:,key: b"name",t: tape,obj:,kind: 1,edit rows:,pos: cursor[0])
+    if cursor[0]==CL_NONE: return 0xffffffffffffffff
+    let nodes=cl_anatomy_ir_field(data:,key: b"chain",t: tape,obj:,kind: 1)
+    if nodes!=CL_NONE:
+      var node=nodes+4
+      while node<tape[nodes+1]:
+        cursor[0]=cl_anatomy_ir_label(data:,key: b"tag",t: tape,obj: node,kind: 2,edit rows:,pos: cursor[0])
+        if cursor[0]==CL_NONE: return 0xffffffffffffffff
+        if not cl_anatomy_ir_values(data:,t: tape,obj: node,chain:,edit rows:,edit index:,edit cursor: cursor.as_mut_slice()): return 0xffffffffffffffff
+        node=tape[node+1]
+    chain+=1
+  return (as_u64(cursor[0]/3)<<32)|as_u64(cursor[1]/3)

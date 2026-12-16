@@ -1,0 +1,861 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "passed": true,
+  "rungs": {
+    "1": {
+      "viewport": {
+        "commands": [
+          "laser verify viewport.lsrk --lean --target=native64 --json",
+          "laser build viewport.lsrk --lean --target=native64 --release --emit-abi abi --static-lib abi/libviewport.a",
+          "laser verify viewport.lsrk --lean --target=wasm32 --json",
+          "laser build viewport.lsrk --lean --target=wasm32 --release -o viewport.wasm"
+        ],
+        "native64": {
+          "approved": 658,
+          "residual": 175
+        },
+        "wasm32": {
+          "approved": 658,
+          "residual": 175
+        }
+      }
+    },
+    "2": {
+      "viewport": {
+        "verified": {
+          "native64": {
+            "approved": 701,
+            "residual": 177
+          },
+          "wasm32": {
+            "approved": 701,
+            "residual": 177
+          }
+        },
+        "commands": [
+          "laser verify geometry.lsrk --lean --target=native64 --json",
+          "laser verify geometry.lsrk --lean --target=wasm32 --json",
+          "laser test geometry.lsrk --json --native-timeout-ms 3600000",
+          "laser build geometry.lsrk --target=wasm32 --release --lean -o geometry.wasm",
+          "node ../oracle/wasm_test.js geometry.wasm",
+          "replace width by height"
+        ],
+        "source": "7900932ae9fd166c399d3f3dc8800d638442ac87505813dd189f6182b7e58d7d",
+        "tests": 28,
+        "wasm_tests": 28,
+        "arms": [
+          "Native -O3",
+          "ASan/UBSan",
+          "Pilot"
+        ],
+        "mutated_failures": 28,
+        "cases": {
+          "a_tree_without_env_lengths_returns_idle_and_retains_the_environment": [
+            0,
+            1
+          ],
+          "captions::a_native_button_owns_its_only_conditional_region": [
+            0
+          ],
+          "captions::landmark_activity_selects_symbol_paint_per_keyed_row": [
+            0
+          ],
+          "captions::landmark_activity_updates_the_native_symbol_without_replacing_the_button": [
+            0
+          ],
+          "captions::symbol_tint_belongs_to_the_native_button_face": [
+            0
+          ],
+          "duo_fold_tab_keeps_the_selected_detail_through_close_and_reopen": [
+            0,
+            1
+          ],
+          "duo_panes_stay_in_their_segments_when_the_document_is_taller_than_the_screen": [
+            0,
+            1
+          ],
+          "duo_reading_body_tracks_the_strip_without_centering_the_opposite_margin": [
+            0,
+            1
+          ],
+          "duo_visual_keyboard_keeps_list_frame_and_draft_across_dismissal": [
+            0,
+            1,
+            4
+          ],
+          "duo_visual_list_ends_above_the_home_indicator": [
+            0,
+            1,
+            4
+          ],
+          "env_safe_area_insets_relayout_readers_ignore_noop_and_refuse_non_finite": [
+            0,
+            1
+          ],
+          "fixed_window_padding_refreshes_credit_without_changing_rows": [
+            0,
+            3
+          ],
+          "grouped::controller_starts_a_headerless_first_section_at_the_list_origin": [
+            0,
+            4
+          ],
+          "grouped::grouped_authored_class_and_side_take_precedence": [
+            0,
+            4
+          ],
+          "grouped::grouped_list_pays_the_remaining_sides_once_inside_its_width": [
+            0,
+            4
+          ],
+          "grouped::grouped_list_reinstates_defaults_when_a_class_drops_its_padding": [
+            0,
+            4
+          ],
+          "grouped::inset_cards_follow_the_current_controllers_physical_minimum_margins": [
+            0,
+            4
+          ],
+          "grouped::keyboard_dismissal_follows_the_scroll_owner_through_edits": [
+            0
+          ],
+          "grouped::named_route_scroll_leaves_explicit_sides_and_overflow_to_the_app": [
+            0,
+            4
+          ],
+          "grouped::named_route_scroll_pays_local_sides_without_widening_the_document": [
+            0,
+            4
+          ],
+          "grouped::ordinary_lists_ignore_reported_controller_minimums": [
+            0
+          ],
+          "grouped::pinned_section_headers_follow_the_resolved_top_edge": [
+            0
+          ],
+          "grouped::reorder_list_publishes_credited_padding_and_document_rows_together": [
+            0,
+            1
+          ],
+          "image_edges_follow_inherited_direction_without_affecting_fit_or_loading": [
+            0
+          ],
+          "image_loading_lazy_projects_lazy_flag_while_eager_and_default_clear_it": [
+            0
+          ],
+          "inspector::keyed_info_attaches_only_to_its_live_detail_and_back_commits_once": [
+            0,
+            1
+          ],
+          "inspector::keyed_info_declined_by_an_expanded_host_keeps_the_sheet_until_back": [
+            0,
+            1
+          ],
+          "inspector::keyed_info_is_a_sheet_until_the_host_attaches_it": [
+            0
+          ],
+          "inspector::keyed_info_replacement_must_establish_its_own_attachment": [
+            0
+          ],
+          "keyboard_geometry_can_omit_event_and_cancel_dismissal": [
+            0
+          ],
+          "keyboard_geometry_follows_committed_overlap_only_at_rest": [
+            0
+          ],
+          "keyed_root_split_uses_the_route_projection_across_fold_changes": [
+            0,
+            1
+          ],
+          "local_regions::pane_regions_follow_placement_scroll_consumption_and_withdrawal": [
+            0,
+            1,
+            4
+          ],
+          "owners::author_padding_is_inside_the_extension_and_other_content_keeps_its_space": [
+            0,
+            4
+          ],
+          "owners::caltrain_cover_and_sheet_clear_once": [
+            0,
+            1,
+            4
+          ],
+          "owners::descendants_take_only_adjacent_edges_without_displacing_siblings": [
+            0,
+            4
+          ],
+          "owners::fit_sheet_measures_children_while_owner_updates_edges_and_width": [
+            0,
+            4
+          ],
+          "owners::host_placement_clears_the_keyboard_once_without_changing_its_reported_height": [
+            0
+          ],
+          "owners::keyboard_and_all_four_local_edges_remain_independent": [
+            0,
+            1,
+            4
+          ],
+          "owners::keyboard_remains_live_after_environment_fallback_substitution": [
+            0,
+            1
+          ],
+          "owners::landmarks_badges_clear_the_controller_while_the_hero_reads_the_window": [
+            0,
+            1,
+            4
+          ],
+          "owners::local_math_combines_document_and_owner_without_crossing_between_siblings": [
+            0,
+            1,
+            4
+          ],
+          "owners::moving_header_keeps_measured_rows_and_width_change_rewraps_them": [
+            0,
+            4
+          ],
+          "owners::nested_padding_only_charges_the_strip_a_child_reenters": [
+            0,
+            4
+          ],
+          "owners::overlay_composer_tracks_only_keyboard_overlap_inside_the_route": [
+            0,
+            1,
+            4
+          ],
+          "owners::owner_observations_stop_at_the_scroll_port_and_restore_percentage_width": [
+            0,
+            4
+          ],
+          "owners::owner_refusal_keeps_the_previous_allocation_and_reactive_restore": [
+            0,
+            4
+          ],
+          "owners::route_ignores_only_the_requested_region": [
+            0,
+            4
+          ],
+          "owners::scroll_padding_credits_only_the_matching_window_edge": [
+            0,
+            1
+          ],
+          "owners::scroll_padding_matches_math_edges_and_keyboard_without_cross_credit": [
+            0,
+            1
+          ],
+          "owners::scroll_padding_rechecks_the_source_when_the_used_length_stays_equal": [
+            0,
+            1
+          ],
+          "owners::scroll_padding_uses_the_settled_port_and_its_own_controller": [
+            0,
+            4
+          ],
+          "owners::self_moving_local_inset_refuses_without_publishing_intermediate_positions": [
+            0,
+            4
+          ],
+          "owners::visual_keyboard_only_reaches_outer_scroll_ports": [
+            0,
+            1
+          ],
+          "owners::visual_sidebar_uses_its_own_keyboard_and_keeps_its_frame": [
+            0,
+            1,
+            4
+          ],
+          "page_projects_the_platform_alongside_viewport_display_mode": [
+            0
+          ],
+          "refused_resize_with_sample_rolls_back_env_viewport_and_split_columns_atomically": [
+            0,
+            1
+          ],
+          "regions_fall_back_to_safe_area_update_independently_reset_and_refuse_non_finite": [
+            0,
+            1
+          ],
+          "segments_corpus_fixture_renders_two_panes_and_bottom_right_corner_marker": [
+            0,
+            1
+          ],
+          "segments_relayout_at_fixed_size_restore_on_flat_refuse_malformed_and_sync_exact_viewport": [
+            0,
+            1
+          ],
+          "textarea_publishes_field_multiline_flag_while_input_clears_it_1245_s2": [
+            0
+          ],
+          "zero_width_separating_crease_and_horizontal_tabletop_fold_agree_with_route_splits": [
+            0,
+            1
+          ],
+          "captions::native_button_caption_keeps_the_symbol_and_title_fonts_separate": [
+            0
+          ],
+          "captions::standalone_symbol_publishes_the_requested_point_size": [
+            0
+          ],
+          "grouped::empty_reorder_target_tracks_the_first_slot_through_safe_area_changes": [
+            0,
+            1
+          ],
+          "inspector::keyed_info_back_guard_survives_sheet_to_inspector_move": [
+            0,
+            1
+          ]
+        },
+        "comparisons": 1750
+      },
+      "clearance": {
+        "verified": {
+          "native64": {
+            "approved": 93,
+            "residual": 121
+          },
+          "wasm32": {
+            "approved": 93,
+            "residual": 121
+          }
+        },
+        "commands": [
+          "laser verify clearance.lsrk --lean --target=native64 --json",
+          "laser verify clearance.lsrk --lean --target=wasm32 --json",
+          "laser test clearance.lsrk --json --native-timeout-ms 3600000",
+          "laser build clearance.lsrk --target=wasm32 --release --lean -o clearance.wasm",
+          "node ../oracle/wasm_test.js clearance.wasm",
+          "reverse the bottom alignment check"
+        ],
+        "source": "60f6bd4493c5f9b7690916c5bd59986acab81e56b4cea9b873f73cb845d8c782",
+        "tests": 6,
+        "wasm_tests": 6,
+        "arms": [
+          "Native -O3",
+          "ASan/UBSan",
+          "Pilot"
+        ],
+        "mutated_failures": 2
+      },
+      "layout": {
+        "verified": {
+          "native64": {
+            "approved": 98,
+            "residual": 26
+          },
+          "wasm32": {
+            "approved": 98,
+            "residual": 26
+          }
+        },
+        "commands": [
+          "laser verify layout.lsrk --lean --target=native64 --json",
+          "laser verify layout.lsrk --lean --target=wasm32 --json",
+          "laser test layout.lsrk --json --native-timeout-ms 3600000",
+          "laser build layout.lsrk --target=wasm32 --release --lean -o layout.wasm",
+          "node ../oracle/wasm_test.js layout.wasm",
+          "subtract the segment width from its origin"
+        ],
+        "source": "52cbce5ea41b279ac18e460161534c429f49af1ebc6ac4684e20a675668e5dde",
+        "tests": 3,
+        "wasm_tests": 3,
+        "arms": [
+          "Native -O3",
+          "ASan/UBSan",
+          "Pilot"
+        ],
+        "mutated_failures": 1
+      },
+      "inspector_routes": {
+        "verified": {
+          "native64": {
+            "approved": 77,
+            "residual": 58
+          },
+          "wasm32": {
+            "approved": 77,
+            "residual": 58
+          }
+        },
+        "commands": [
+          "laser verify inspector_routes.lsrk --lean --target=native64 --json",
+          "laser verify inspector_routes.lsrk --lean --target=wasm32 --json",
+          "laser test inspector_routes.lsrk --json --native-timeout-ms 3600000",
+          "laser build inspector_routes.lsrk --target=wasm32 --release --lean -o inspector_routes.wasm",
+          "node ../oracle/wasm_test.js inspector_routes.wasm",
+          "keep an ordinary keyed sheet as a push"
+        ],
+        "source": "7cbbb21ce8d1ac5dfdecb6da350e6e2f9c5caf4e4fcc8eff7e3ffb1c8dedd004",
+        "tests": 11,
+        "wasm_tests": 11,
+        "arms": [
+          "Native -O3",
+          "ASan/UBSan",
+          "Pilot"
+        ],
+        "mutated_failures": 2
+      },
+      "inspector_plans": {
+        "verified": {
+          "native64": {
+            "approved": 1119,
+            "residual": 466
+          },
+          "wasm32": {
+            "approved": 1119,
+            "residual": 466
+          }
+        },
+        "commands": [
+          "laser verify inspector_plan.lsrk --lean --target=native64 --json",
+          "laser verify inspector_plan.lsrk --lean --target=wasm32 --json",
+          "laser test inspector_plan.lsrk --json --native-timeout-ms 3600000",
+          "laser build inspector_plan.lsrk --target=wasm32 --release --lean -o inspector_plan.wasm",
+          "node ../oracle/wasm_test.js inspector_plan.wasm",
+          "accept duplicate inspector requests"
+        ],
+        "source": "c50cc6d7b6741f619abb3a5f4df23ef62f95517b695a123da7950177f18b4323",
+        "tests": 10,
+        "wasm_tests": 10,
+        "arms": [
+          "Native -O3",
+          "ASan/UBSan",
+          "Pilot"
+        ],
+        "mutated_failures": 1
+      },
+      "grouped": {
+        "verified": {
+          "native64": {
+            "approved": 366,
+            "residual": 311
+          },
+          "wasm32": {
+            "approved": 366,
+            "residual": 311
+          }
+        },
+        "commands": [
+          "laser verify grouped.lsrk --lean --target=native64 --json",
+          "laser verify grouped.lsrk --lean --target=wasm32 --json",
+          "laser test grouped.lsrk --json --native-timeout-ms 3600000",
+          "laser build grouped.lsrk --target=wasm32 --release --lean -o grouped.wasm",
+          "node ../oracle/wasm_test.js grouped.wasm",
+          "reverse own-shorthand suppression"
+        ],
+        "source": "334ef7c9609ad2e971269d9950516897c484c9a785d1e865842222cab433d467",
+        "tests": 8,
+        "wasm_tests": 8,
+        "arms": [
+          "Native -O3",
+          "ASan/UBSan",
+          "Pilot"
+        ],
+        "mutated_failures": 8
+      }
+    }
+  },
+  "mode": "geometry",
+  "integration": {
+    "original-portable": {
+      "exit": 0,
+      "command": "cargo test --offline --locked -p exact-core-engine --features development --test layout_env_1245",
+      "cfg": [],
+      "passed": 79,
+      "assigned": 68
+    },
+    "original-native": {
+      "exit": 0,
+      "command": "cargo test --offline --locked -p exact-core-engine --features development --test layout_env_1245",
+      "cfg": [
+        "exact_native",
+        "exact_typography",
+        "exact_canvas_images"
+      ],
+      "passed": 83,
+      "assigned": 72
+    },
+    "adapted-portable": {
+      "exit": 0,
+      "command": "cargo test --offline --locked -p exact-core-engine --features development --test layout_env_1245",
+      "cfg": [],
+      "passed": 79,
+      "assigned": 68,
+      "compared": 430
+    },
+    "adapted-native": {
+      "exit": 0,
+      "command": "cargo test --offline --locked -p exact-core-engine --features development --test layout_env_1245",
+      "cfg": [
+        "exact_native",
+        "exact_typography",
+        "exact_canvas_images"
+      ],
+      "passed": 83,
+      "assigned": 72,
+      "compared": 445
+    }
+  },
+  "capture": {
+    "clearance": {
+      "command": "cargo test --offline --locked -p exact-core-engine --features development --test ce_clearance",
+      "case": "owners::route_clearance_does_not_silently_accept_unsupported_requests",
+      "sha256": "5c07f39e8c3aa77eac84987b0b72ae432a4d4d7d71389d6d9a98ac2ab253d0d1"
+    },
+    "grouped": {
+      "command": "cargo test --offline --locked -p exact-core-engine --features development --test ce_grouped",
+      "case": "grouped::grouped_class_padding_keeps_one_class_origin_and_refuses_computed_lists",
+      "rows": 8,
+      "sha256": "f23fad6c3f8d12abcad0bed7ab510c76345ad31fac305de0d7626826d04a357b"
+    },
+    "layout": {
+      "command": "cargo test --offline --locked -p exact-core-engine --features development --test ce_layout -- --test-threads=1",
+      "cases": [
+        "keyboard_geometry_only_on_root_main",
+        "env_math_preserves_f64_cancellation_and_2_to_25_clamping"
+      ],
+      "rows": 75,
+      "sha256": "25632dcfd5a26df444bea0a7ac44a05e4ba3e98cd3fdc8e7e36a86660819f87a"
+    },
+    "inspector": {
+      "command": "cargo test --offline --locked -p exact-core-engine --features development --test ce_inspector -- --test-threads=1",
+      "cases": [
+        "inspector::keyed_modal_without_an_inspector_is_an_ordinary_sheet",
+        "inspector::keyed_info_requires_a_keyed_sheet_and_unique_valid_routes"
+      ],
+      "rows": 20,
+      "sha256": "8a9eb5ed498064506b63e38cb29bb57cde16c4756896a71df2de0f94a1211f80"
+    },
+    "portable": {
+      "command": "cargo test --offline --locked -p exact-core-engine --features development --test ce_geometry -- --test-threads=1",
+      "cases": [
+        "a_tree_without_env_lengths_returns_idle_and_retains_the_environment",
+        "captions::a_native_button_owns_its_only_conditional_region",
+        "captions::landmark_activity_selects_symbol_paint_per_keyed_row",
+        "captions::landmark_activity_updates_the_native_symbol_without_replacing_the_button",
+        "captions::symbol_tint_belongs_to_the_native_button_face",
+        "duo_fold_tab_keeps_the_selected_detail_through_close_and_reopen",
+        "duo_panes_stay_in_their_segments_when_the_document_is_taller_than_the_screen",
+        "duo_reading_body_tracks_the_strip_without_centering_the_opposite_margin",
+        "duo_visual_keyboard_keeps_list_frame_and_draft_across_dismissal",
+        "duo_visual_list_ends_above_the_home_indicator",
+        "env_math_preserves_f64_cancellation_and_2_to_25_clamping",
+        "env_safe_area_insets_relayout_readers_ignore_noop_and_refuse_non_finite",
+        "fixed_window_padding_refreshes_credit_without_changing_rows",
+        "grouped::controller_starts_a_headerless_first_section_at_the_list_origin",
+        "grouped::grouped_authored_class_and_side_take_precedence",
+        "grouped::grouped_class_padding_keeps_one_class_origin_and_refuses_computed_lists",
+        "grouped::grouped_list_pays_the_remaining_sides_once_inside_its_width",
+        "grouped::grouped_list_reinstates_defaults_when_a_class_drops_its_padding",
+        "grouped::inset_cards_follow_the_current_controllers_physical_minimum_margins",
+        "grouped::keyboard_dismissal_follows_the_scroll_owner_through_edits",
+        "grouped::named_route_scroll_leaves_explicit_sides_and_overflow_to_the_app",
+        "grouped::named_route_scroll_pays_local_sides_without_widening_the_document",
+        "grouped::ordinary_lists_ignore_reported_controller_minimums",
+        "grouped::pinned_section_headers_follow_the_resolved_top_edge",
+        "grouped::reorder_list_publishes_credited_padding_and_document_rows_together",
+        "image_edges_follow_inherited_direction_without_affecting_fit_or_loading",
+        "image_loading_lazy_projects_lazy_flag_while_eager_and_default_clear_it",
+        "inspector::keyed_info_attaches_only_to_its_live_detail_and_back_commits_once",
+        "inspector::keyed_info_declined_by_an_expanded_host_keeps_the_sheet_until_back",
+        "inspector::keyed_info_is_a_sheet_until_the_host_attaches_it",
+        "inspector::keyed_info_replacement_must_establish_its_own_attachment",
+        "inspector::keyed_info_requires_a_keyed_sheet_and_unique_valid_routes",
+        "inspector::keyed_modal_without_an_inspector_is_an_ordinary_sheet",
+        "keyboard_geometry_can_omit_event_and_cancel_dismissal",
+        "keyboard_geometry_follows_committed_overlap_only_at_rest",
+        "keyboard_geometry_only_on_root_main",
+        "keyed_root_split_uses_the_route_projection_across_fold_changes",
+        "local_regions::pane_regions_follow_placement_scroll_consumption_and_withdrawal",
+        "owners::author_padding_is_inside_the_extension_and_other_content_keeps_its_space",
+        "owners::caltrain_cover_and_sheet_clear_once",
+        "owners::descendants_take_only_adjacent_edges_without_displacing_siblings",
+        "owners::fit_sheet_measures_children_while_owner_updates_edges_and_width",
+        "owners::host_placement_clears_the_keyboard_once_without_changing_its_reported_height",
+        "owners::keyboard_and_all_four_local_edges_remain_independent",
+        "owners::keyboard_remains_live_after_environment_fallback_substitution",
+        "owners::landmarks_badges_clear_the_controller_while_the_hero_reads_the_window",
+        "owners::local_math_combines_document_and_owner_without_crossing_between_siblings",
+        "owners::moving_header_keeps_measured_rows_and_width_change_rewraps_them",
+        "owners::nested_padding_only_charges_the_strip_a_child_reenters",
+        "owners::overlay_composer_tracks_only_keyboard_overlap_inside_the_route",
+        "owners::owner_observations_stop_at_the_scroll_port_and_restore_percentage_width",
+        "owners::owner_refusal_keeps_the_previous_allocation_and_reactive_restore",
+        "owners::route_clearance_does_not_silently_accept_unsupported_requests",
+        "owners::route_ignores_only_the_requested_region",
+        "owners::scroll_padding_credits_only_the_matching_window_edge",
+        "owners::scroll_padding_matches_math_edges_and_keyboard_without_cross_credit",
+        "owners::scroll_padding_rechecks_the_source_when_the_used_length_stays_equal",
+        "owners::scroll_padding_uses_the_settled_port_and_its_own_controller",
+        "owners::self_moving_local_inset_refuses_without_publishing_intermediate_positions",
+        "owners::visual_keyboard_only_reaches_outer_scroll_ports",
+        "owners::visual_sidebar_uses_its_own_keyboard_and_keeps_its_frame",
+        "page_projects_the_platform_alongside_viewport_display_mode",
+        "refused_resize_with_sample_rolls_back_env_viewport_and_split_columns_atomically",
+        "regions_fall_back_to_safe_area_update_independently_reset_and_refuse_non_finite",
+        "segments_corpus_fixture_renders_two_panes_and_bottom_right_corner_marker",
+        "segments_relayout_at_fixed_size_restore_on_flat_refuse_malformed_and_sync_exact_viewport",
+        "textarea_publishes_field_multiline_flag_while_input_clears_it_1245_s2",
+        "zero_width_separating_crease_and_horizontal_tabletop_fold_agree_with_route_splits"
+      ],
+      "engine_cases": [
+        "a_tree_without_env_lengths_returns_idle_and_retains_the_environment",
+        "captions::a_native_button_owns_its_only_conditional_region",
+        "captions::landmark_activity_selects_symbol_paint_per_keyed_row",
+        "captions::landmark_activity_updates_the_native_symbol_without_replacing_the_button",
+        "captions::symbol_tint_belongs_to_the_native_button_face",
+        "duo_fold_tab_keeps_the_selected_detail_through_close_and_reopen",
+        "duo_panes_stay_in_their_segments_when_the_document_is_taller_than_the_screen",
+        "duo_reading_body_tracks_the_strip_without_centering_the_opposite_margin",
+        "duo_visual_keyboard_keeps_list_frame_and_draft_across_dismissal",
+        "duo_visual_list_ends_above_the_home_indicator",
+        "env_safe_area_insets_relayout_readers_ignore_noop_and_refuse_non_finite",
+        "fixed_window_padding_refreshes_credit_without_changing_rows",
+        "grouped::controller_starts_a_headerless_first_section_at_the_list_origin",
+        "grouped::grouped_authored_class_and_side_take_precedence",
+        "grouped::grouped_list_pays_the_remaining_sides_once_inside_its_width",
+        "grouped::grouped_list_reinstates_defaults_when_a_class_drops_its_padding",
+        "grouped::inset_cards_follow_the_current_controllers_physical_minimum_margins",
+        "grouped::keyboard_dismissal_follows_the_scroll_owner_through_edits",
+        "grouped::named_route_scroll_leaves_explicit_sides_and_overflow_to_the_app",
+        "grouped::named_route_scroll_pays_local_sides_without_widening_the_document",
+        "grouped::ordinary_lists_ignore_reported_controller_minimums",
+        "grouped::pinned_section_headers_follow_the_resolved_top_edge",
+        "grouped::reorder_list_publishes_credited_padding_and_document_rows_together",
+        "image_edges_follow_inherited_direction_without_affecting_fit_or_loading",
+        "image_loading_lazy_projects_lazy_flag_while_eager_and_default_clear_it",
+        "inspector::keyed_info_attaches_only_to_its_live_detail_and_back_commits_once",
+        "inspector::keyed_info_declined_by_an_expanded_host_keeps_the_sheet_until_back",
+        "inspector::keyed_info_is_a_sheet_until_the_host_attaches_it",
+        "inspector::keyed_info_replacement_must_establish_its_own_attachment",
+        "keyboard_geometry_can_omit_event_and_cancel_dismissal",
+        "keyboard_geometry_follows_committed_overlap_only_at_rest",
+        "keyed_root_split_uses_the_route_projection_across_fold_changes",
+        "local_regions::pane_regions_follow_placement_scroll_consumption_and_withdrawal",
+        "owners::author_padding_is_inside_the_extension_and_other_content_keeps_its_space",
+        "owners::caltrain_cover_and_sheet_clear_once",
+        "owners::descendants_take_only_adjacent_edges_without_displacing_siblings",
+        "owners::fit_sheet_measures_children_while_owner_updates_edges_and_width",
+        "owners::host_placement_clears_the_keyboard_once_without_changing_its_reported_height",
+        "owners::keyboard_and_all_four_local_edges_remain_independent",
+        "owners::keyboard_remains_live_after_environment_fallback_substitution",
+        "owners::landmarks_badges_clear_the_controller_while_the_hero_reads_the_window",
+        "owners::local_math_combines_document_and_owner_without_crossing_between_siblings",
+        "owners::moving_header_keeps_measured_rows_and_width_change_rewraps_them",
+        "owners::nested_padding_only_charges_the_strip_a_child_reenters",
+        "owners::overlay_composer_tracks_only_keyboard_overlap_inside_the_route",
+        "owners::owner_observations_stop_at_the_scroll_port_and_restore_percentage_width",
+        "owners::owner_refusal_keeps_the_previous_allocation_and_reactive_restore",
+        "owners::route_ignores_only_the_requested_region",
+        "owners::scroll_padding_credits_only_the_matching_window_edge",
+        "owners::scroll_padding_matches_math_edges_and_keyboard_without_cross_credit",
+        "owners::scroll_padding_rechecks_the_source_when_the_used_length_stays_equal",
+        "owners::scroll_padding_uses_the_settled_port_and_its_own_controller",
+        "owners::self_moving_local_inset_refuses_without_publishing_intermediate_positions",
+        "owners::visual_keyboard_only_reaches_outer_scroll_ports",
+        "owners::visual_sidebar_uses_its_own_keyboard_and_keeps_its_frame",
+        "page_projects_the_platform_alongside_viewport_display_mode",
+        "refused_resize_with_sample_rolls_back_env_viewport_and_split_columns_atomically",
+        "regions_fall_back_to_safe_area_update_independently_reset_and_refuse_non_finite",
+        "segments_corpus_fixture_renders_two_panes_and_bottom_right_corner_marker",
+        "segments_relayout_at_fixed_size_restore_on_flat_refuse_malformed_and_sync_exact_viewport",
+        "textarea_publishes_field_multiline_flag_while_input_clears_it_1245_s2",
+        "zero_width_separating_crease_and_horizontal_tabletop_fold_agree_with_route_splits"
+      ],
+      "rows": 430,
+      "sha256": "c050bad25c56714c261ad0b40e02781026ac436bfde25d877ad953c700d2b695"
+    },
+    "native": {
+      "command": "cargo test --offline --locked -p exact-core-engine --features development --test ce_geometry -- --test-threads=1",
+      "cases": [
+        "a_tree_without_env_lengths_returns_idle_and_retains_the_environment",
+        "captions::a_native_button_owns_its_only_conditional_region",
+        "captions::landmark_activity_selects_symbol_paint_per_keyed_row",
+        "captions::landmark_activity_updates_the_native_symbol_without_replacing_the_button",
+        "captions::native_button_caption_keeps_the_symbol_and_title_fonts_separate",
+        "captions::standalone_symbol_publishes_the_requested_point_size",
+        "captions::symbol_tint_belongs_to_the_native_button_face",
+        "duo_fold_tab_keeps_the_selected_detail_through_close_and_reopen",
+        "duo_panes_stay_in_their_segments_when_the_document_is_taller_than_the_screen",
+        "duo_reading_body_tracks_the_strip_without_centering_the_opposite_margin",
+        "duo_visual_keyboard_keeps_list_frame_and_draft_across_dismissal",
+        "duo_visual_list_ends_above_the_home_indicator",
+        "env_math_preserves_f64_cancellation_and_2_to_25_clamping",
+        "env_safe_area_insets_relayout_readers_ignore_noop_and_refuse_non_finite",
+        "fixed_window_padding_refreshes_credit_without_changing_rows",
+        "grouped::controller_starts_a_headerless_first_section_at_the_list_origin",
+        "grouped::empty_reorder_target_tracks_the_first_slot_through_safe_area_changes",
+        "grouped::grouped_authored_class_and_side_take_precedence",
+        "grouped::grouped_class_padding_keeps_one_class_origin_and_refuses_computed_lists",
+        "grouped::grouped_list_pays_the_remaining_sides_once_inside_its_width",
+        "grouped::grouped_list_reinstates_defaults_when_a_class_drops_its_padding",
+        "grouped::inset_cards_follow_the_current_controllers_physical_minimum_margins",
+        "grouped::keyboard_dismissal_follows_the_scroll_owner_through_edits",
+        "grouped::named_route_scroll_leaves_explicit_sides_and_overflow_to_the_app",
+        "grouped::named_route_scroll_pays_local_sides_without_widening_the_document",
+        "grouped::ordinary_lists_ignore_reported_controller_minimums",
+        "grouped::pinned_section_headers_follow_the_resolved_top_edge",
+        "grouped::reorder_list_publishes_credited_padding_and_document_rows_together",
+        "image_edges_follow_inherited_direction_without_affecting_fit_or_loading",
+        "image_loading_lazy_projects_lazy_flag_while_eager_and_default_clear_it",
+        "inspector::keyed_info_attaches_only_to_its_live_detail_and_back_commits_once",
+        "inspector::keyed_info_back_guard_survives_sheet_to_inspector_move",
+        "inspector::keyed_info_declined_by_an_expanded_host_keeps_the_sheet_until_back",
+        "inspector::keyed_info_is_a_sheet_until_the_host_attaches_it",
+        "inspector::keyed_info_replacement_must_establish_its_own_attachment",
+        "inspector::keyed_info_requires_a_keyed_sheet_and_unique_valid_routes",
+        "inspector::keyed_modal_without_an_inspector_is_an_ordinary_sheet",
+        "keyboard_geometry_can_omit_event_and_cancel_dismissal",
+        "keyboard_geometry_follows_committed_overlap_only_at_rest",
+        "keyboard_geometry_only_on_root_main",
+        "keyed_root_split_uses_the_route_projection_across_fold_changes",
+        "local_regions::pane_regions_follow_placement_scroll_consumption_and_withdrawal",
+        "owners::author_padding_is_inside_the_extension_and_other_content_keeps_its_space",
+        "owners::caltrain_cover_and_sheet_clear_once",
+        "owners::descendants_take_only_adjacent_edges_without_displacing_siblings",
+        "owners::fit_sheet_measures_children_while_owner_updates_edges_and_width",
+        "owners::host_placement_clears_the_keyboard_once_without_changing_its_reported_height",
+        "owners::keyboard_and_all_four_local_edges_remain_independent",
+        "owners::keyboard_remains_live_after_environment_fallback_substitution",
+        "owners::landmarks_badges_clear_the_controller_while_the_hero_reads_the_window",
+        "owners::local_math_combines_document_and_owner_without_crossing_between_siblings",
+        "owners::moving_header_keeps_measured_rows_and_width_change_rewraps_them",
+        "owners::nested_padding_only_charges_the_strip_a_child_reenters",
+        "owners::overlay_composer_tracks_only_keyboard_overlap_inside_the_route",
+        "owners::owner_observations_stop_at_the_scroll_port_and_restore_percentage_width",
+        "owners::owner_refusal_keeps_the_previous_allocation_and_reactive_restore",
+        "owners::route_clearance_does_not_silently_accept_unsupported_requests",
+        "owners::route_ignores_only_the_requested_region",
+        "owners::scroll_padding_credits_only_the_matching_window_edge",
+        "owners::scroll_padding_matches_math_edges_and_keyboard_without_cross_credit",
+        "owners::scroll_padding_rechecks_the_source_when_the_used_length_stays_equal",
+        "owners::scroll_padding_uses_the_settled_port_and_its_own_controller",
+        "owners::self_moving_local_inset_refuses_without_publishing_intermediate_positions",
+        "owners::visual_keyboard_only_reaches_outer_scroll_ports",
+        "owners::visual_sidebar_uses_its_own_keyboard_and_keeps_its_frame",
+        "page_projects_the_platform_alongside_viewport_display_mode",
+        "refused_resize_with_sample_rolls_back_env_viewport_and_split_columns_atomically",
+        "regions_fall_back_to_safe_area_update_independently_reset_and_refuse_non_finite",
+        "segments_corpus_fixture_renders_two_panes_and_bottom_right_corner_marker",
+        "segments_relayout_at_fixed_size_restore_on_flat_refuse_malformed_and_sync_exact_viewport",
+        "textarea_publishes_field_multiline_flag_while_input_clears_it_1245_s2",
+        "zero_width_separating_crease_and_horizontal_tabletop_fold_agree_with_route_splits"
+      ],
+      "engine_cases": [
+        "a_tree_without_env_lengths_returns_idle_and_retains_the_environment",
+        "captions::a_native_button_owns_its_only_conditional_region",
+        "captions::landmark_activity_selects_symbol_paint_per_keyed_row",
+        "captions::landmark_activity_updates_the_native_symbol_without_replacing_the_button",
+        "captions::native_button_caption_keeps_the_symbol_and_title_fonts_separate",
+        "captions::standalone_symbol_publishes_the_requested_point_size",
+        "captions::symbol_tint_belongs_to_the_native_button_face",
+        "duo_fold_tab_keeps_the_selected_detail_through_close_and_reopen",
+        "duo_panes_stay_in_their_segments_when_the_document_is_taller_than_the_screen",
+        "duo_reading_body_tracks_the_strip_without_centering_the_opposite_margin",
+        "duo_visual_keyboard_keeps_list_frame_and_draft_across_dismissal",
+        "duo_visual_list_ends_above_the_home_indicator",
+        "env_safe_area_insets_relayout_readers_ignore_noop_and_refuse_non_finite",
+        "fixed_window_padding_refreshes_credit_without_changing_rows",
+        "grouped::controller_starts_a_headerless_first_section_at_the_list_origin",
+        "grouped::empty_reorder_target_tracks_the_first_slot_through_safe_area_changes",
+        "grouped::grouped_authored_class_and_side_take_precedence",
+        "grouped::grouped_list_pays_the_remaining_sides_once_inside_its_width",
+        "grouped::grouped_list_reinstates_defaults_when_a_class_drops_its_padding",
+        "grouped::inset_cards_follow_the_current_controllers_physical_minimum_margins",
+        "grouped::keyboard_dismissal_follows_the_scroll_owner_through_edits",
+        "grouped::named_route_scroll_leaves_explicit_sides_and_overflow_to_the_app",
+        "grouped::named_route_scroll_pays_local_sides_without_widening_the_document",
+        "grouped::ordinary_lists_ignore_reported_controller_minimums",
+        "grouped::pinned_section_headers_follow_the_resolved_top_edge",
+        "grouped::reorder_list_publishes_credited_padding_and_document_rows_together",
+        "image_edges_follow_inherited_direction_without_affecting_fit_or_loading",
+        "image_loading_lazy_projects_lazy_flag_while_eager_and_default_clear_it",
+        "inspector::keyed_info_attaches_only_to_its_live_detail_and_back_commits_once",
+        "inspector::keyed_info_back_guard_survives_sheet_to_inspector_move",
+        "inspector::keyed_info_declined_by_an_expanded_host_keeps_the_sheet_until_back",
+        "inspector::keyed_info_is_a_sheet_until_the_host_attaches_it",
+        "inspector::keyed_info_replacement_must_establish_its_own_attachment",
+        "keyboard_geometry_can_omit_event_and_cancel_dismissal",
+        "keyboard_geometry_follows_committed_overlap_only_at_rest",
+        "keyed_root_split_uses_the_route_projection_across_fold_changes",
+        "local_regions::pane_regions_follow_placement_scroll_consumption_and_withdrawal",
+        "owners::author_padding_is_inside_the_extension_and_other_content_keeps_its_space",
+        "owners::caltrain_cover_and_sheet_clear_once",
+        "owners::descendants_take_only_adjacent_edges_without_displacing_siblings",
+        "owners::fit_sheet_measures_children_while_owner_updates_edges_and_width",
+        "owners::host_placement_clears_the_keyboard_once_without_changing_its_reported_height",
+        "owners::keyboard_and_all_four_local_edges_remain_independent",
+        "owners::keyboard_remains_live_after_environment_fallback_substitution",
+        "owners::landmarks_badges_clear_the_controller_while_the_hero_reads_the_window",
+        "owners::local_math_combines_document_and_owner_without_crossing_between_siblings",
+        "owners::moving_header_keeps_measured_rows_and_width_change_rewraps_them",
+        "owners::nested_padding_only_charges_the_strip_a_child_reenters",
+        "owners::overlay_composer_tracks_only_keyboard_overlap_inside_the_route",
+        "owners::owner_observations_stop_at_the_scroll_port_and_restore_percentage_width",
+        "owners::owner_refusal_keeps_the_previous_allocation_and_reactive_restore",
+        "owners::route_ignores_only_the_requested_region",
+        "owners::scroll_padding_credits_only_the_matching_window_edge",
+        "owners::scroll_padding_matches_math_edges_and_keyboard_without_cross_credit",
+        "owners::scroll_padding_rechecks_the_source_when_the_used_length_stays_equal",
+        "owners::scroll_padding_uses_the_settled_port_and_its_own_controller",
+        "owners::self_moving_local_inset_refuses_without_publishing_intermediate_positions",
+        "owners::visual_keyboard_only_reaches_outer_scroll_ports",
+        "owners::visual_sidebar_uses_its_own_keyboard_and_keeps_its_frame",
+        "page_projects_the_platform_alongside_viewport_display_mode",
+        "refused_resize_with_sample_rolls_back_env_viewport_and_split_columns_atomically",
+        "regions_fall_back_to_safe_area_update_independently_reset_and_refuse_non_finite",
+        "segments_corpus_fixture_renders_two_panes_and_bottom_right_corner_marker",
+        "segments_relayout_at_fixed_size_restore_on_flat_refuse_malformed_and_sync_exact_viewport",
+        "textarea_publishes_field_multiline_flag_while_input_clears_it_1245_s2",
+        "zero_width_separating_crease_and_horizontal_tabletop_fold_agree_with_route_splits"
+      ],
+      "rows": 445,
+      "sha256": "80927d5dc9d0777cefa6c6d94570ec0e40f7b62ed027d90403ca38715ce1759d"
+    }
+  },
+  "compiler_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
+  "pending_dependencies": {},
+  "mutations": {
+    "inputs": {
+      "join.list": "be0c804580a9c70fcd634802274443bf2cae08fc7473ecea9772bdaf1602066c",
+      "oracle/layout.py": "0e59005905e2a5c2cf49a53a284707dda96719ff5a309f6373b86741ddffb591",
+      "oracle/layout.lsrk": "8f253a5fb9735f0b6811b682518fb3269fc60c94e89ae0ac0a0a267c5f7fb942",
+      "oracle/layout.jsonl": "25632dcfd5a26df444bea0a7ac44a05e4ba3e98cd3fdc8e7e36a86660819f87a",
+      "oracle/inspector.py": "1b0d62436bc154fad48689efaa9e0e3d0212312006d3ab7c7cd43cfc35c50efe",
+      "oracle/inspector.lsrk": "bca6ddc68d0c18b48d79bd764604720e3d95d95cb131a04e847bc55b4c5ef151",
+      "oracle/inspector.jsonl": "8a9eb5ed498064506b63e38cb29bb57cde16c4756896a71df2de0f94a1211f80",
+      "oracle/clearance.py": "8ea36d0b7cab2b66b45f2078f4e6cd529497b88568e02025655e849fd32b65de"
+    },
+    "files": {
+      "env_ops.lsrk": {
+        "source": "5f206380296de59805c165109157756432804716e6076f1cadeb55482a11f000",
+        "table": "d08cbd6b6b93888af57a64158cc71a6fc0b94fee9c4544aa1304af6f74e4731e",
+        "seeded": 40,
+        "refused": 39
+      },
+      "root.lsrk": {
+        "source": "fa382faadfdbd95d787565c12c227ad20bf229e8d6a92a1fa8a15c8f3382a058",
+        "table": "b24f91f6f55b10617f854acd688087f10ffcf3b5980f760cbae052d8f8376424",
+        "seeded": 15,
+        "refused": 15
+      },
+      "inspector.lsrk": {
+        "source": "40c03cf1ec24b1f8c4de6f6778da1f574741ca5263595c3073e0cd49c82a64f4",
+        "table": "fe50a86fa43981f5f704c865119ccf73de1756ea49d677a3d475a04660247650",
+        "seeded": 40,
+        "refused": 39
+      }
+    }
+  },
+  "replayed_files": [
+    "engine/core-engine/tests/layout_env_1245.rs",
+    "engine/core-engine/tests/layout_env_1245/captions.rs",
+    "engine/core-engine/tests/layout_env_1245/grouped.rs",
+    "engine/core-engine/tests/layout_env_1245/inspector.rs",
+    "engine/core-engine/tests/layout_env_1245/local_regions.rs",
+    "engine/core-engine/tests/layout_env_1245/owners.rs"
+  ],
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
+}

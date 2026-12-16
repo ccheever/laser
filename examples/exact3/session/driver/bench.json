@@ -1,0 +1,126 @@
+{
+  "host": "macOS-27.3-arm64-arm-64bit",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "commands": {
+    "rung1": [
+      "$LASER --version",
+      "rustc --version",
+      "$LASER verify $BUILD/session.lsrk --lean --target=native64 --json",
+      "$LASER verify $BUILD/session.lsrk --lean --target=wasm32 --json",
+      "$LASER build $BUILD/session.lsrk --lean --release --emit-abi $BUILD --static-lib $BUILD/libsession.a",
+      "$LASER build $BUILD/session.lsrk --lean --release --target=wasm32 -o $BUILD/session.wasm"
+    ],
+    "rung2": [
+      "rustc --edition=2021 -O private.rs",
+      "$BUILD/private",
+      "rustc --edition=2021 -O reference.rs",
+      "$BUILD/reference"
+    ],
+    "bench": [
+      "rustc -O --edition=2021 bench.rs -Lnative=. -lstatic=session",
+      "$BUILD/bench"
+    ]
+  },
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "base": {
+    "text.lsrk": "007",
+    "number.lsrk": "007",
+    "fields.lsrk": "007"
+  },
+  "rung1": {
+    "native64": {
+      "approved": 176,
+      "residual": 68
+    },
+    "wasm32": {
+      "approved": 176,
+      "residual": 68
+    }
+  },
+  "private_vectors": 51,
+  "vectors": 40,
+  "bench": {
+    "workload": "layout point and gap",
+    "calls": 350000,
+    "input_bytes": 1680,
+    "extra_heap_bytes_per_call": [
+      0,
+      0
+    ],
+    "fields": [
+      "rust_ns",
+      "k_ns",
+      "rust_control_ns",
+      "checksum"
+    ],
+    "samples": [
+      [
+        666958,
+        828500,
+        698000,
+        160000
+      ],
+      [
+        681500,
+        827000,
+        664416,
+        160000
+      ],
+      [
+        670500,
+        827208,
+        667334,
+        160000
+      ],
+      [
+        667625,
+        827334,
+        667875,
+        160000
+      ],
+      [
+        668750,
+        900125,
+        670625,
+        160000
+      ],
+      [
+        669167,
+        850708,
+        667416,
+        160000
+      ],
+      [
+        663417,
+        850875,
+        611041,
+        160000
+      ],
+      [
+        314584,
+        389750,
+        288375,
+        160000
+      ],
+      [
+        368708,
+        425792,
+        748166,
+        160000
+      ],
+      [
+        444084,
+        454667,
+        710583,
+        160000
+      ],
+      [
+        448792,
+        585709,
+        448584,
+        160000
+      ]
+    ]
+  }
+}

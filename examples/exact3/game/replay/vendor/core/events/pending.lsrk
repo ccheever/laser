@@ -1,0 +1,196 @@
+// The persisted layout has the queue directly after Held. Version 3 ends
+// there. Later versions include Press and ContactState and may omit the
+// moves or anchor extension.
+record GcEventsPending:
+	queue: u32
+	presses: u32
+	contacts: u32
+	moves: u32
+	anchors: u32
+	active: bool
+
+fn gc_events_skip_queue(src: Slice[u8], edit r: GcEventsReader, slots: bool) -> bool:
+	let n=gc_events_count(src:, edit r:)
+	for i in 0..<n:
+		if not gc_events_event(src:, edit r:, slots:): return false
+	return r.error==0
+
+fn gc_events_parse_pending(src: Slice[u8], version: u32, slots: bool, edit r: GcEventsReader) -> GcEventsPending:
+	var layout=GcEventsPending(queue: 0, presses: 0, contacts: 0, moves: 0, anchors: 0, active: false)
+	let players=gc_events_count(src:, edit r:)
+	for i in 0..<players:
+		if not gc_events_take(src:, edit r:, n: 1): return layout
+		for k in 0..<2:
+			let count=gc_events_count(src:, edit r:)
+			for j in 0..<count:
+				if not gc_events_blob(src:, edit r:, text: true): return layout
+				if k==1 and not gc_events_take(src:, edit r:, n: 8): return layout
+	layout.queue=r.pos
+	if not gc_events_skip_queue(src:, edit r:, slots:): return layout
+	layout.presses=r.pos
+	if version!=3:
+		let presses=gc_events_count(src:, edit r:)
+		for i in 0..<presses:
+			if not gc_events_take(src:, edit r:, n: 1): return layout
+			if not gc_events_blob(src:, edit r:, text: true): return layout
+			if not gc_events_take(src:, edit r:, n: 8): return layout
+		layout.contacts=r.pos
+		let contacts=gc_events_count(src:, edit r:)
+		for i in 0..<contacts:
+			if not gc_events_take(src:, edit r:, n: 5): return layout
+			if not gc_events_flag(src:, edit r:): return layout
+		layout.active=presses!=0 or contacts!=0
+	layout.moves=r.pos
+	if r.pos<src.len:
+		if not gc_events_skip_queue(src:, edit r:, slots:): return layout
+	layout.anchors=r.pos
+	let a=gc_events_read_anchors(src:, edit r:, slots:)
+	return layout
+
+// Read old or current bytes into the current canonical save. Hash mode
+// omits idle buffered state and leaves the move blocks to hash_moves.
+@export_abi
+pub fn gc_events_pending(src: Slice[u8], version: u32, slots, hashing: bool, edit dst: Slice[u8]) -> GcBlockResult:
+	var r=gc_events_start()
+	let s=gc_events_parse_pending(src:, version:, slots:, edit r:)
+	if r.error!=0 or r.pos!=src.len: return gc_events_result(r:, size: src.len, written: 0)
+	var end=s.moves
+	if hashing and not s.active: end=s.presses
+	var pos=gc_events_copy(edit dst:, at: 0, src:, first: 0, n: end)
+	if not hashing:
+		if version==3:
+			pos=gc_events_tick(edit dst:, at: pos, tick: 0)
+		let anchor_bytes=src.tail(s.anchors)
+		var cursor=gc_events_start()
+		let a=gc_events_read_anchors(src: anchor_bytes, edit r: cursor, slots:)
+		if s.anchors>s.moves and (src.read_u32_le(s.moves)!=0 or not gc_events_empty(a)):
+			pos=gc_events_copy(edit dst:, at: pos, src:, first: s.moves, n: s.anchors-s.moves)
+			if not gc_events_empty(a):
+				var size=a.end_pos
+				if a.slots==0: size=a.first
+				pos=gc_events_copy(edit dst:, at: pos, src:, first: s.anchors, n: size)
+	if pos!=GC_EVENTS_BAD and not gc_events_pending_bits(src:, s:, version:, hashing:, edit dst:): pos=GC_EVENTS_BAD
+	return gc_events_result(r:, size: src.len, written: pos)
+
+fn gc_events_distinct(src: Slice[u8], layout: GcEventsPending, player: u8) -> bool:
+	var indices: FixedArray[u32, 256]=fixed_new()
+	var used: u32=0
+	for k in 0..<2:
+		var r=gc_events_start()
+		r.pos=layout.presses
+		if k==1: r.pos=layout.queue
+		let n=gc_events_count(src:, edit r:)
+		for i in 0..<n:
+			let at=r.pos
+			var p=at+1
+			if k==0:
+				r.pos=at+13+src.read_u32_le(p)
+				if src[at]!=player: continue
+			else:
+				if not gc_events_event(src:, edit r:, slots: true): return false
+				if src[at+8]!=player or src[at+9]!=0: continue
+				p=at+13
+			var found=false
+			let count=used
+			for j in 0..<count:
+				if gc_events_names(src:, a: indices[j], b: p)==1:
+					found=true
+					break
+			if found: continue
+			if used>=GC_PLAYER_INPUT_MAX_ACTIONS: return false
+			indices[used]=p
+			used+=1
+	return true
+
+// Semantic errors 11..15 retain Rust's precedence. Structural errors
+// use the same positions as the input decoder.
+@export_abi
+pub fn gc_events_validate(src: Slice[u8], now: u64, slots: bool) -> u32:
+	var r=gc_events_start()
+	let s=gc_events_parse_pending(src:, version: 5, slots:, edit r:)
+	if r.error!=0: return r.error
+	if r.pos!=src.len: return 8
+	var seen: FixedArray[u8, 256]=fixed_new()
+	r.pos=s.queue
+	let n=gc_events_count(src:, edit r:)
+	var prev=now
+	for i in 0..<n:
+		let p=r.pos
+		let tick=src.read_u64_le(p)
+		if tick<prev: return 11
+		prev=tick
+		if src[p+9]==0: seen[as_u32(src[p+8])]=1
+		if not gc_events_event(src:, edit r:, slots:): return 7
+	let presses=gc_events_count(src:, edit r:)
+	for i in 0..<presses:
+		let p=r.pos
+		seen[as_u32(src[p])]=1
+		r.pos=p+13+src.read_u32_le(p+1)
+	for i in 0..<256:
+		if seen[i]==1 and not gc_events_distinct(src:, layout: s, player: as_u8(i)): return 12
+	if s.moves<s.anchors:
+		r.pos=s.moves
+		let m=gc_events_count(src:, edit r:)
+		for i in 0..<m:
+			let at=r.pos
+			let tag=src[at+9]
+			if src.read_u64_le(at)<now or (tag!=3 and tag!=7): return 13
+			var p=at+13
+			if tag==7: p+=4
+			if src[p+20]!=1: return 13
+			if not gc_events_event(src:, edit r:, slots:): return 7
+	if s.anchors==src.len: return 0
+	let a=src.read_u32_le(s.anchors)
+	let held=src.read_u32_le(s.contacts)
+	var duplicate=false
+	for i in 0..<a:
+		let p=s.anchors+4+i*13
+		var found=false
+		for j in 0..<held:
+			let q=s.contacts+4+j*6
+			if src[p]==src[q] and src.read_u32_le(p+1)==src.read_u32_le(q+1):
+				found=true
+				break
+		if not found: return 14
+		for j in 0..<i:
+			let q=s.anchors+4+j*13
+			if src[p]==src[q] and src.read_u32_le(p+1)==src.read_u32_le(q+1): duplicate=true
+	if duplicate: return 15
+	return 0
+
+// A successful Pending::read followed by write normalizes axis NaNs
+// even when the input is a legacy checkpoint. All spans have already
+// passed parse_pending. The move block shifts by eight bytes in v3.
+fn gc_events_axis_bits(src: Slice[u8], p, shift: u32, edit dst: Slice[u8]) -> bool:
+	let a=gc_events_word(edit dst:, at: p+shift, value: gd_canonical32(src.read_u32_le(p)))
+	let b=gc_events_word(edit dst:, at: a, value: gd_canonical32(src.read_u32_le(p+4)))
+	return b!=GC_EVENTS_BAD
+
+fn gc_events_queue_bits(src: Slice[u8], at, shift: u32, edit dst: Slice[u8]) -> bool:
+	var r=gc_events_start()
+	r.pos=at
+	let n=gc_events_count(src:, edit r:)
+	for i in 0..<n:
+		let p=r.pos
+		if not gc_events_event(src:, edit r:, slots: true): return false
+		if src[p+9]==2:
+			if not gc_events_axis_bits(src:, p: r.pos-8, shift:, edit dst:): return false
+	return true
+
+fn gc_events_pending_bits(src: Slice[u8], s: GcEventsPending, version: u32, hashing: bool, edit dst: Slice[u8]) -> bool:
+	var r=gc_events_start()
+	let players=gc_events_count(src:, edit r:)
+	for i in 0..<players:
+		r.pos+=1
+		for k in 0..<2:
+			let n=gc_events_count(src:, edit r:)
+			for j in 0..<n:
+				if not gc_events_blob(src:, edit r:, text: true): return false
+				if k==1:
+					if not gc_events_axis_bits(src:, p: r.pos, shift: 0, edit dst:): return false
+					r.pos+=8
+	if not gc_events_queue_bits(src:, at: s.queue, shift: 0, edit dst:): return false
+	if hashing or s.moves==s.anchors: return true
+	var shift: u32=0
+	if version==3: shift=8
+	return gc_events_queue_bits(src:, at: s.moves, shift:, edit dst:)

@@ -1,0 +1,47 @@
+from "operands.lsrk" import ct_operand_write
+
+// CsExpr tags are the original syntax document tags. The reply is
+// a type tag, 14 to enter an option binder, or a diagnostic (31..37).
+// Zero rejects an unsupported request. A template asks once per
+// interpolation. The caller checks a list's items before wrapping it.
+@export_abi
+pub fn ct_expr_type(tag, child, maxima: u32) -> u32:
+	if child>12 or maxima>1: return 0
+	if tag==0: return 3
+	if tag==1: return 4
+	if tag==2:
+		if child==0 or child==3 or child==4 or child==5: return 4
+		if child==1: return 32
+		return 31
+	if tag==3: return 5
+	if tag==4 or tag==6: return 7
+	if tag==5: return 8+maxima
+	if tag==11: return 33
+	if tag==14:
+		if child==5: return 5
+		return 36
+	if tag==15:
+		if child==7: return 14
+		return 37
+	if tag==19: return 12
+	if tag==20:
+		if child==12: return 5
+		return 34
+	if tag==21: return 35
+	return 0
+
+@export_abi
+pub fn ct_expr_text(code: u32, a,b: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if code==31 or code==32:
+		let part=b"a template part must be a number, string, or bool, not `"
+		if code==32: return ct_operand_write(before: part,a:,between: b"`: format an opaque `Id<T>` explicitly with `formatId(...)`",b: b"",after: b"",edit dst:)
+		return ct_operand_write(before: part,a:,between: b"`",b: b"",after: b"",edit dst:)
+	if code==33: return ct_operand_write(before: b"named arguments go to a component use, a shape's call (`Row(title=\xe2\x80\xa6)`), `empty(\xe2\x80\xa6)`, `t(\xe2\x80\xa6)`, a canvas `surface=` binding and `share`, `scrollIntoView`; another call's arguments are positional",a: b"",between: b"",b: b"",after: b"",edit dst:)
+	if code==34: return ct_operand_write(before: b"`is Ok|Pending|Failed|Idle` requires an unshadowed `resource` or `mutation`, given `",a:,between: b"`",b: b"",after: b"",edit dst:)
+	if code==35: return ct_operand_write(before: b"an arrow function is only the callback of `map`, `filter` or `sortBy`: `xs.map((item, index) => \xe2\x80\xa6)`, `sortBy(xs, item => key)`",a: b"",between: b"",b: b"",after: b"",edit dst:)
+	if code==36: return ct_operand_write(before: b"a condition must be a bool, given `",a:,between: b"`",b: b"",after: b"",edit dst:)
+	if code==37: return ct_operand_write(before: b"`match` needs an option, given `",a:,between: b"`",b: b"",after: b"",edit dst:)
+	if code==38: return ct_operand_write(before: b"branches disagree: `",a:,between: b"` and `",b:,after: b"`",edit dst:)
+	if code==39: return ct_operand_write(before: b"`match` arms disagree: `",a:,between: b"` and `",b:,after: b"`",edit dst:)
+	return 0

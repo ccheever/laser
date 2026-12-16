@@ -21,7 +21,9 @@ def aggregate(rows, groups):
         expected = group['paths'].split(',')
         for path in expected:
             output[path].update(status='untouched', rung='0', k_paths='', notes=root.name)
-        ledger = Path('coverage.csv') if root.name == 'paint' else root / 'coverage.csv'
+        ledger = root / 'coverage.csv'
+        if root.name == 'paint' and not ledger.exists():
+            ledger = Path('coverage.csv')
         if not ledger.exists():
             assert not root.is_dir(), ledger
             continue
@@ -42,8 +44,9 @@ def aggregate(rows, groups):
             paths = []
             for name in claim['k_paths'].split():
                 local = Path(name)
-                if root.name != 'paint' and local.parts[0] != root.name and not (
-                        root.name == 'engine' and local.parts[0] in ('vendor', 'shared')):
+                if ledger.parent != Path('.') and local.parts[0] != root.name and not (
+                        root.name in ('engine', 'paint') and local.parts[0] in ('vendor', 'shared', 'native')
+                        and not (root / local).exists()):
                     local = root / local
                 assert (local.is_file() or (row['kind']=='test' and local.is_dir())) and local.resolve().is_relative_to(Path.cwd()), local
                 paths.append(str(local))

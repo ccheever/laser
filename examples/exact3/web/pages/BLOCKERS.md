@@ -23,7 +23,11 @@ Rust transport and ownership work remains outside those intervals.
   engine boot and snapshot.rs has no K implementation in its ledger.
   Rust boots, walks the view and validates addresses. K advances the
   queue, orders targets, commits admissions and composes the row prefix.
-  Rust still owns document storage and serde_json::Value table edits.
+  K edits and publishes routes.json through WebFile. Rust retains typed
+  documents, converts the manifest Value and supplies the wrong-root
+  Vec visitor error. The file map, byte offsets and slices need segmented
+  transport above u32::MAX. The checked adapter now refuses excess sizes
+  instead of narrowing them with unwrap. That refusal remains an R12 gap.
 * [Probe](repro/native_route.lsrk) requests lowering then evaluation.
   Reading a handler body cannot determine which effects occurred.
   Rust supplies the snapshot, opcode facts, source locations and Scope
@@ -37,9 +41,9 @@ Rust transport and ownership work remains outside those intervals.
   remain partial. Rust still obtains content, applies census changes,
   evaluates route guards and supplies writable slots. K decodes the
   binary list of page segments, owns the ordering and merge tables and
-  constructs route requests. Rust lends
-  plan data, serializes the typed exact_route::Table, decodes manifest
-  fields and JSON rows and owns the output vectors and some diagnostics.
+  serializes the route table, constructs route requests and composes
+  diagnostics through records. Rust projects plan fields, converts JSON
+  rows and retains the external projection-error conversion.
 
 ## Integration gate
 
@@ -51,16 +55,16 @@ dependent suites fail on missing bin/esbuild, local server startup
 under network denial, differing recorded keys, size and script
 assertions and other fixtures. The offline rule includes loopback.
 No fixtures, ceilings or tests were relaxed. See [assertion excerpts](oracle/failures).
-Matching failures still leave the integration gate red. One stock
-mechanism matrix assertion for head+design-mode failed during the full
-run and [passed on its own](oracle/stock-matrix-repeat.txt). The full
-failure remains in the totals. The cause is unknown.
+Matching failures still prevent rung 3. The comparison fails on a new
+test failure or a missing target even when stock also fails. The earlier
+stock mechanism matrix failure passed on an isolated rerun. See the
+[historical log](oracle/stock-matrix-repeat.txt).
 
 ## Friction
 
 * Rust KnownUrls::insert couples set membership and credit. The shared
   ABI provides synchronous scalar and slice calls. The implementation
-  uses `web_pages_admit(url:, edit bytes:, edit ends:, edit state:)`
+  uses `web_pages_admit(url:, edit bytes:, edit ends:, edit state:, edit index:)`
   with an uncommitted last offset. A fallible owned UTF-8 table with
   atomic append and a retained handle across boots would replace the
   host vectors. This is an interface and ownership gap.

@@ -267,9 +267,33 @@ directory. Use the byte comparison for the version. The joined
 library always reads its base modules from the top-level vendor/base.
 
 The aggregate stages a private stage/contract/lower and sibling
-stage/base/snapshot under the invocation's work directory. Every
+stage/base/snapshot, stage/base/refresh.py and the upstream numeric
+sources under the invocation's work directory. The sites core driver
+replays the native and Wasm cases, fixed refusals, generated corpus
+and both adapter suites. Check its archived mutation campaign against
+the joined source hash and owned file list. Every
 group sees the original relative layout. Term and transforms emit
 their reports directly under CARGO_TARGET_DIR. Accept a report only
 when its file stamp advanced and its source and compiler hashes
 match. For transforms compare the staged types and vector hashes too.
 Other groups supply a fresh evidence.json inside their staged copy.
+
+### Plan builder and source maps
+
+The expression assembler and binding codec use the same Plan records
+as the active builder. For sibling builds run stage_admission after
+the two source joins in oracle/shared.py. Check every shared layout
+against the imported Plan module. For the aggregate, select the
+builder operations named by shared/admission.lsrk and shared/cli_result.lsrk.
+Check all
+common declarations against the original Plan modules before including
+only the missing ones. The duplicate helpers may carry a leading
+@export_abi only in the enclosing join. The full Plan modules remain byte-for-byte
+copies under vendor/plan/shared.
+
+The admitted code offset is the code ID stored per checked body.
+Attach accepted bindings in batch order. Each lowering generation
+keeps one immutable source and span table with the compiled plan,
+ordered nodes, bound and omitted styles and mapped token links.
+A failed generation releases its private builder and source tables.
+See EXPORTS.md for the builder and mapped sites contracts.

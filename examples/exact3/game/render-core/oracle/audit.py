@@ -2,6 +2,8 @@
 from collections import Counter
 import csv
 import json
+import hashlib
+import re
 from pathlib import Path
 
 from join import manifest
@@ -29,6 +31,38 @@ def audit_seams(rows, combined, joined):
     proof = joined['shared']
     assert proof['native'] == proof['wasm'] and proof['native']>0
     assert proof['native_arms']==3
+    assert proof['sources']=={
+        p.name:hashlib.sha256(p.read_bytes()).hexdigest()
+        for p in Path('shared').glob('*.lsrk')
+    }
+    # Every declared shared entry must be documented, linked and exercised.
+    # A direct binding witness covers links between two subscribers when
+    # the original programs register at most one in a renderer.
+    public=Path('EXPORTS.md').read_text()
+    exercised=set(combined['refused_bypasses']) | set(combined['direct_probes']['refused'])
+    for name in Path('shared/sources.order').read_text().split():
+        path=Path('shared')/name
+        assert str(path) in joined['sources'] and str(path) in public, path
+        source=path.read_text()
+        for symbol in re.findall(r'^pub (?:fn|record) (\w+)',source,re.M):
+            assert symbol in public, symbol
+        for entry in re.findall(r'@export_abi\npub fn (\w+)',source):
+            assert entry in exercised, entry
+    checks={
+        'producer::Deadline':{'rc_deadline_first','rc_deadline_admit','rc_deadline_resume'},
+        'arrival::Pending':{'rc_hook_install'},
+        'records::Payloads':{'rc_payload_vacant','rc_payload_issue','rc_payload_retire'},
+        'renderer::producer_of':{'rc_slot_find'},
+        'gpu::Gpu':{'rc_device_retarget'},
+    }
+    for entry in entries:
+        if entry['state']!='open':
+            calls=checks.get(entry['seam'],set())
+            assert calls <= combined['refused_bypasses'].keys()
+            assert calls <= set(combined['refused_replacements'])
+            assert calls <= combined['diagnostics'].keys()
+    if any(x['seam']=='arrival::Pending' and x['state']=='adopted' for x in entries):
+        assert 'rc_hook_pending' in combined['refused_bypasses']
     if by_path['game/render-core/src/time.rs']['status']=='complete':
         calls = {'rc_registration_set','rc_registration_has','rc_uniform_publish',
                  'rc_displayed_tick','rc_splice_time'}

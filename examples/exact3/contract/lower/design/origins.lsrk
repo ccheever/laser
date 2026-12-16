@@ -2,7 +2,6 @@
 // Select its original handle instead of rebuilding four visible fields.
 // On 1, span contains file coordinates. On 2 or 3 its first word is
 // the parameter or inline ordinal. Zero selects the default span.
-@export_abi
 pub fn cl_theme_token_span(sources: Slice[u32], params, tag, payload, line, col: u32, edit span: Slice[u32]) -> u32:
   if tag>1 or span.len<5: return CL_NONE
   let origin=ClThemeOrigin(tag:,payload:)
@@ -24,3 +23,18 @@ pub fn cl_theme_token_span(sources: Slice[u32], params, tag, payload, line, col:
   if i>=origin.payload: return 0
   span[0]=i
   return 3
+
+// Each loan has a stable ordinal followed by file coordinates and a
+// parser occurrence handle. Only the caller can dereference an occurrence.
+@export_abi
+pub fn cl_theme_location(sources, defaults, lines: Slice[u32], tag, payload, line, col: u32, edit dst: Slice[u32]) -> u64:
+  facets fuel
+  if tag>1: return 0xffffffffffffffff
+  var file=payload
+  if file==CL_NONE: file=0
+  let map=cl_source_map_open(generation: 1, tag:, payload: file, packages: sources.len, defaults: defaults.len/6, lines: lines.len/6)
+  let result=cl_source_map_span(map:,generation: 1,sources:,defaults:,lines:,line:,col:,edit dst:)
+  // The map reserves all ones. Raw Span::at also accepts that file ID.
+  if tag==0 and payload==CL_NONE and as_u32(result>>32)==1:
+    if as_u32(cl_theme_packages_band(line)>>32)>=sources.len: dst[0]=payload
+  return result

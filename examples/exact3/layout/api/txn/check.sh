@@ -2,9 +2,14 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 case "${1:-check}" in
-    check|bench) : "${RUST_TREE:?set RUST_TREE to the pinned Rust checkout}" ;;
+    check|bench) export RUST_TREE="${RUST_TREE:-${EXACT3_BASE:-}}"
+        : "${RUST_TREE:?set RUST_TREE to the pinned Rust checkout}" ;;
 esac
-unset TXN_TRACE TXN_SKIP TXN_CHANGE
+if [[ -z ${CARGO_TARGET_DIR:-} ]]; then
+    export CARGO_TARGET_DIR="$(mktemp -d "${TMPDIR:-/tmp}/txn.XXXXXXXX")"
+fi
+export LASER_CACHE_DIR="${LASER_CACHE_DIR:-$CARGO_TARGET_DIR/laser-cache}"
+unset TXN_TRACE TXN_SKIP TXN_CHANGE TXN_BYPASS
 export TMPDIR="$CARGO_TARGET_DIR/txn" CARGO_NET_OFFLINE=true
 mkdir -p "$TMPDIR"
 if [[ $(uname -s) == Darwin ]]; then export CCC_OVERRIDE_OPTIONS=x-fuse-ld=lld; fi

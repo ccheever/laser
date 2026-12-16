@@ -1,0 +1,7 @@
+from "gm_pacing_device.lsrk" import gm_pacing_access, gm_pacing_quarantine, gm_pacing_handoff
+
+fn gm_test_handoff(visible, pending, fault: bool, action: u32) -> bool:
+	let first=gm_pacing_handoff(visible:,polled: false,pending: false,fault: false)
+	if first==0: return action==0
+	if first!=1: return false
+	return gm_pacing_handoff(visible:,polled: true,pending:,fault:)==action

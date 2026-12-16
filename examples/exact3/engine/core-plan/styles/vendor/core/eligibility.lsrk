@@ -1,0 +1,162 @@
+// Plan admission takes a column of immutable facts per node. The
+// caller supplies parent indices for the selected layout tree.
+// parent, display, position, alignment, auto height, computed offset,
+// grid columns, relative, viewport flags, caption flags, leaf flags,
+// local colour (inherit, absent, present), exposed border sides.
+const CORE_BOX_WORDS: u32=13
+const CORE_NO_PARENT: u32=4294967295
+
+@export_abi
+pub fn core_viewport_edge(prop: u32) -> bool:
+	return prop==1 or prop==2 or prop==9 or prop==11 or (prop>=28 and prop<=31) or (prop>=36 and prop<=43) or (prop>=49 and prop<=52)
+
+@export_abi
+pub fn core_grid_limit(children, a, b: u64) -> bool:
+	if a>4096 or b>4096: return true
+	if children==0: return false
+	var tracks=a
+	if tracks==0: tracks=1
+	return (children-1)/tracks>=4096
+
+// Grid overflow is reported after alignments in plan order.
+// Flow counts occupy the first third of the workspace.
+@export_abi
+pub fn core_solver_gaps(rows: Slice[u32], edit work: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let n=rows.len/CORE_BOX_WORDS
+	if rows.len%CORE_BOX_WORDS!=0 or work.len<n*3: return CORE_NO_PARENT
+	for i in 0..<n:
+		work[i]=0
+	var used=n
+	for i in 0..<n:
+		let at=i*CORE_BOX_WORDS
+		let parent=rows[at]
+		let position=rows[at+2]
+		let align=rows[at+3]
+		var block=true
+		if parent!=CORE_NO_PARENT:
+			if parent>=n: return CORE_NO_PARENT
+			let p=parent*CORE_BOX_WORDS
+			block=rows[p+1]==0
+			if position==1 and rows[at+5]!=0 and rows[p+4]!=0:
+				work[used]=1
+				used+=1
+			if position!=2 and rows[at+1]!=2: work[parent]+=1
+		if position==2 and align>1 and align!=7 and block:
+			work[used]=2
+			used+=1
+	for i in 0..<n:
+		let at=i*CORE_BOX_WORDS
+		if rows[at+1]==3 and core_grid_limit(children: as_u64(work[i]), a: as_u64(rows[at+6]), b: 0):
+			work[used]=3
+			used+=1
+	return used
+
+// Paint gap tags are zero for no gap, one for paint order,
+// two for viewport geometry, three for constrained geometry.
+fn core_paint_gap(rows: Slice[u32], at, n: u32) -> u32:
+	facets no_gc, fuel
+	if rows[at+7]==0: return 0
+	var p=rows[at]
+	if p>=n: return 0
+	let parent=p*CORE_BOX_WORDS
+	let order=rows[parent]!=CORE_NO_PARENT and rows[parent+7]==0
+	if rows[at+2]==2:
+		for step in 0..<129:
+			if p>=n: break
+			let root=p*CORE_BOX_WORDS
+			if rows[root+7]!=0: break
+			p=rows[root]
+			if p==CORE_NO_PARENT:
+				if (rows[root+8]&1)!=0: return 3
+				if order and (rows[root+8]&2)==0: return 2
+				break
+	if order: return 1
+	return 0
+
+@export_abi
+pub fn core_paint_gaps(rows: Slice[u32], edit gaps: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	let n=rows.len/CORE_BOX_WORDS
+	if rows.len%CORE_BOX_WORDS!=0 or gaps.len<n: return false
+	for i in 0..<n:
+		gaps[i]=core_paint_gap(rows:, at: i*CORE_BOX_WORDS, n:)
+	return true
+
+@export_abi
+pub fn core_caption_gaps(rows: Slice[u32], edit gaps: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	let n=rows.len/CORE_BOX_WORDS
+	if rows.len%CORE_BOX_WORDS!=0 or gaps.len<n: return false
+	for i in 0..<n:
+		let at=i*CORE_BOX_WORDS
+		gaps[i]=CORE_NO_PARENT
+		if (rows[at+9]&7)!=1: continue
+		var p=rows[at]
+		for step in 0..<129:
+			if p>=n: break
+			let ancestor=p*CORE_BOX_WORDS
+			if (rows[ancestor+9]&2)!=0:
+				for j in 0..<n:
+					let child=j*CORE_BOX_WORDS
+					if (rows[child+9]&8)!=0 and rows[child]==i:
+						gaps[i]=j
+						break
+				break
+			p=rows[ancestor]
+	return true
+
+// The tree need not be topologically sorted. Memoize depth and colour
+// on the way back from the first resolved ancestor. Guard the path
+// length so an invalid parent cycle cannot exhaust the workspace.
+@export_abi
+pub fn core_tree_gaps(rows, repeated: Slice[u32], role: bool, edit work: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let n=rows.len/CORE_BOX_WORDS
+	if rows.len%CORE_BOX_WORDS!=0 or work.len<n*6 or repeated.len>work.len-n*6: return CORE_NO_PARENT
+	var used=n*3
+	for i in 0..<n:
+		work[i]=0
+	for i in 0..<repeated.len:
+		let j=repeated[i]
+		if j>=n: return CORE_NO_PARENT
+		if (rows[j*CORE_BOX_WORDS+10]&1)!=0:
+			work[used]=1
+			used+=1
+	for i in 0..<n:
+		let at=i*CORE_BOX_WORDS
+		let p=rows[at]
+		if p==CORE_NO_PARENT: continue
+		if p>=n: return CORE_NO_PARENT
+		let flags=rows[p*CORE_BOX_WORDS+10]
+		if (flags&1)!=0 and (flags&rows[at+10]&2)==0:
+			work[used]=2
+			used+=1
+	for i in 0..<n:
+		var j=i
+		var top=n*2
+		while j<n and work[j]==0:
+			if top>=n*3: return CORE_NO_PARENT
+			work[top]=j
+			top+=1
+			j=rows[j*CORE_BOX_WORDS]
+		var depth: u32=0
+		var colour: u32=1
+		if j<n:
+			depth=work[j]
+			colour=work[n+j]
+		while top>n*2:
+			top-=1
+			let id=work[top]
+			depth+=1
+			work[id]=depth
+			let own=rows[id*CORE_BOX_WORDS+11]
+			if own!=0: colour=own
+			work[n+id]=colour
+		if not role and work[n+i]!=2 and rows[i*CORE_BOX_WORDS+12]!=0:
+			work[used]=3
+			used+=1
+		if work[i]>128:
+			work[used]=4
+			used+=1
+	return used

@@ -1,3 +1,4 @@
+from wide_tests import wide_tests
 import lzma, hashlib, os, subprocess, tempfile
 from pathlib import Path
 from replay import replay
@@ -26,7 +27,7 @@ def program(path,small):
     vectors=path/'replay-inputs.jsonl'
     vectors.write_bytes(lzma.decompress(Path('oracle/vectors.jsonl.xz').read_bytes()))
     assert hashlib.sha256(vectors.read_bytes()).hexdigest()==Path('oracle/vectors.sha256').read_text().strip()
-    return replay(path,vectors,small)+hooks()+state(vectors)+Path('oracle/audit.lsrk').read_text()
+    return replay(path,vectors,small)+hooks()+state(vectors)+Path('oracle/audit.lsrk').read_text()+wide_tests()
 
 if __name__=='__main__':
     with tempfile.TemporaryDirectory(dir=w) as tmp:

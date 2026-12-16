@@ -97,13 +97,18 @@ ends of the run. The Rust revision comes from exact3-pin or EXACT3_PIN.
 Use the pinned Rust toolchain, Python 3.9 or later and Node. The Rust checks read the
 Bun pin from the supplied tree's package.json. Set BUN explicitly
 or use the versioned installation described in game/GUIDE.md or PATH.
+With the wasm32-unknown-unknown standard library installed, the check
+also builds the original and adapted Lens validators for wasm32 with
+debug assertions on and off. Node compares the caught panic messages.
+The receipt records a missing Rust target explicitly. The K wasm
+checks are unconditional.
 The workspace pin module rejects an old Bun before compilation. Each command prints
 a fresh output directory under CARGO_TARGET_DIR. Receipts, benchmark
 data and recordings stay in that directory.
 
 | Command | Work |
 |---|---|
-| `./check.sh build` | Assemble the standalone library without Rust. Verify both targets, emit a native static library, its Rust binding and freestanding wasm. Build both native owners. |
+| `./check.sh build` | Assemble the standalone library without Rust. Verify both targets, emit a native static library, its Rust binding and freestanding wasm. Build the three native owners. |
 | `./check.sh replay` | Build, harvest the pinned Rust cases, compare with oracle/vectors and run all checks on native, sanitized native, Pilot and wasm. |
 | `./check.sh adapter` | Build and run the unchanged core and camera suites against the combined native library. Require a baseline, one failed bypass per tracked entry and a native trace for every render case. |
 | `./check.sh` | Run both replay and adapter, then write evidence.json. |
@@ -120,10 +125,10 @@ a candidate vectors file in scratch. Review any changes before copying
 data into the checkout. The default check compares the recording with
 oracle/vectors and never rewrites it.
 
-The harness outside oracle/adapter has 5,672 physical lines in
-oracle/ (2,383 driver and recorder lines, 1,805 K test lines and
-1,484 data lines). The adapter directory adds 1,347 lines including
-the probes and site contract. The top-level check.sh adds 41 lines.
+The harness outside oracle/adapter has 6,338 physical lines in
+oracle/ (2,709 driver and recorder lines, 2,040 K test lines and
+1,589 data lines). The adapter directory adds 2,016 lines including
+the probes and site contract. The top-level check.sh adds 42 lines.
 These counts use wc -l on tracked files. All are excluded from port
 coverage.
 
@@ -204,25 +209,54 @@ scope store and uses gc_frames_since to select the reported value.
 
 ## Shared look owners
 
-[GcViewsLayer](layer.lsrk) and [GcViewsSnapshot](snapshot.lsrk) are
+[GcViewsLayer](layer.lsrk), [GcViewsSnapshot](snapshot.lsrk) and
+[GcViewsScene](scene.lsrk) are
 separate native sessions. Keep them out of the flat join per the
 [Core plan](../PLAN.md). They import the lead's providers directly.
 For the sibling tests [graph.sh](oracle/graph.sh) stages the original
 provider files unchanged in scratch. For native sessions the compiler
 requires an entry with all executable bodies. [owners.py](oracle/owners.py)
 uses Core's shared.internal projection in import order to build this
-entry and its generated Rust binding. Neither entry redeclares a look
+entry and its generated Rust binding. No entry redeclares a look
 record. The standalone library keeps the earlier immutable-token
 operations for consumers of the portable join.
+
+### Scene registration
+
+The [resize binding](oracle/adapter/resize.rs) compiles the original
+view_resize.rs in a probe module so it can name the private Overlay
+constructor. In the native probe a local Sim constructor registers
+the view and presentation bindings on the real simulation. The
+reference probe uses the original Game callbacks. Both run the
+original check with resize and reconstruction, then run a live
+presentation, a proof and three resizes. The assertions cover the
+numeric zero key, value, identity pose and raw lens height bits.
+The normal Cargo target runs the same test file without the extra
+registration. It uses the original producer and K overlay machinery.
+
+The view callback passes anchor presence and the two f32 words to
+gc_calls_view under tag 4. A per-view GcResizeView keeps the previous
+state on refusal. On success the Rust converter supplies the game's
+typed constructor and projects the identity camera at the returned
+height. Both presentation passes use gc_calls_present under the same
+tag. This Scene has no world declarations. The registered callback
+does not run setup or tick with tag 4. Arbitrary games still supply
+their own executable bodies. See [the requests](NOTES.md).
 
 ### View::apply
 
 Each view owns a session with its own value pool, physical slots,
-retained declarations, serial stamps and two declaration orders. A
-borrowed RowKey carries the insertion epoch of its Rust projection.
-This is unique within one overlay because Looks prepares each new
-key at a fresh epoch. Use that birth and the look id to find the
-retained declaration. Do not share a token between sessions.
+retained declarations, serial stamps and two declaration orders.
+Entity owners borrow the birth of their projected RowKey. For
+instances pass the scope and the whole Key::write encoding to
+instance. For ordered keys this includes both the channel and the
+ordinal. The K table keeps one claim per owner and look, sorted by
+gc_instance_order and look id. It retains the original birth until
+removal and releases stale claims only after the overlay commits.
+The converter copies the resolved bytes to the public Rc before
+any later release can move storage. gc_owner_ordered_ordinal reads
+that stable copy. No borrowed payload offset escapes a call.
+The staging Run, byte writer and borrowed Rust index remain live.
 
 Call put once per declaration in order. A successful call returns
 5 for insertion, 6 for equality and 7 for replacement. It supplies
@@ -243,8 +277,13 @@ The owner resumes at the pending row. On an open comparison panic
 the next live visit resets the unfinished layer and Rust projection
 while retaining the completed shot.
 
-The integrated closed producer is [Token](oracle/adapter/token.rs),
-a lossless u32 word. Both builds use the same component definition.
+The integrated closed producers are [Token](oracle/adapter/token.rs)
+and the explicitly bound resize Overlay. Both have reversible u32
+projections. After publication the read method uses gc_look_typed
+against the view's own pool. Status 0 means absence and status 2
+reports an empty committed value. A prior value is visible only
+when its claim exists and the change serial is current. The Rust
+converter reconstructs the public references from these words.
 Other game types take the open path. The game performs its original
 equality and clone operations. K stores a revision for an opaque
 value, retains the slot and produces the report. Rust maintains
@@ -269,14 +308,35 @@ calling the converter for occupied rows. The live Rust adapter uses
 plain scalar lifetimes. Brittle, Fragile and Allocated cleanup and
 Touchy comparison are exercised by the imported K tests. General
 producer values still need their own clone, comparison and release
-operations. Scopes, pending breaks, frame execution and first_unlike
-still run in Rust. See [the provider requests](NOTES.md).
+operations.
+
+[The snapshot owner](snapshot.lsrk) imports the shared proof root
+and capture and retirement operations. It pins the current claim
+and any stored previous claim of each registered scalar row before
+publishing a detached bank. The initial loans include the pending
+entity breaks and four-word scope records. Rust converts the real
+scope clocks, own masks, dependencies and sparse rows. The detached
+K cursor returns complete records and publishes breaks, projected
+words, absent settings and zero faults only with the final page.
+On success the original live report is returned. The proof report
+is private. A failure during either run retires the captured claims
+without releasing the live store.
+
+[The comparison](difference.lsrk) uses gc_looks_first_unlike in
+stream order on row pairs, log entries and the final serial, reset
+and break data. Keys compare by owner and canonical bytes. The
+adapter resolves the registered type to immutable words. K asks
+for current values after the key and change serial match, then
+previous values only if visible at the respective serials. Open
+values use the producer's equality callback. The driver lends
+its original typed layout, performs publication and executes game
+callbacks. See [the provider requests](NOTES.md).
 
 ## What the gates observe
 
 The byte differential seeds one million cases per operation for anchor
-admission and lookup, save equality, ordered instance keys and proof
-names. It checks both anchor layouts, success, refusal and output
+admission and lookup, save equality, ordered instance keys, ordinal decoding, proof
+row comparison and proof names. It checks both anchor layouts, success, refusal and output
 bytes. One million generated inputs each also exercise safe extents,
 pixels, lens fields and repeated live projection. The oracle links
 the original View::size_pixels and Lens::with_shift, and extracts
@@ -291,12 +351,21 @@ anchor coordinates through f32_to_bits canonicalizes NaNs to
 payload. A round trip through K does not preserve those bits. The missing camera
 word in a trace is an option sentinel, never a computed NaN.
 
+One million proof row cases include distinct owner allocations,
+different namespaces, equal and unequal canonical byte tails,
+changes at zero and both hidden and visible previous values.
+These compare the K request sequence with Rust owner and value
+equality, including the absence of a request for a hidden value.
+
 The generated game compares 1,024 frames with the unmodified crate.
 Two views interleave additions, substitutions, reuse, reordering and
 removal. Every frame also runs present_all. The trace compares reports,
-serials, owners, present and previous values and the proof outcome.
-The check suppresses each native owner operation separately, then
-corrupts each result after the native call succeeds.
+serials, owners, present and previous values and the seven shared
+fields of the live report on proof success. It also checks the
+absence of a debug-only outside read for this game.
+The check suppresses each adapter entry separately. It also changes
+each result after the native operation returns, preserving edits to
+the cursor or session.
 
 The [site contract](oracle/adapter/sites.tsv) pins each expected
 entry and its number of call sites per file. The baseline uses Rust
@@ -306,6 +375,13 @@ The skip processes disable recording and suppress one entry apiece.
 Five more skips cover each repeated site on its own, leaving the other
 calls to that same binding active.
 A skip must fail a behavioral assertion or produce an unexpected panic.
+Only registered call sites are faulted. Direct binding assertions
+run in the baseline alone. The stock source of each provider is
+checked against its required entry before compilation. A separate
+Cargo build keeps the native pixel call and returns the original Rust
+expression. Its probe must pass at mask zero and then expose the
+discarded answer by accepting a pixel skip. The check restores
+the source, rebuilds and requires that same skip to fail.
 See the [audit response](AUDIT-RESPONSE.md) for the observed results. No instrumentation
 is enabled during the unmodified suites. A separate driver then runs
 each render body in its own process with recording on. The receipt
@@ -317,5 +393,11 @@ For mutation checks, set TMPDIR to an empty scratch directory and run
 `source oracle/around_mutate.sh` for the advance implementation or
 `source oracle/mutate.sh view.lsrk` for the optional broader sample.
 [Per-file pins](oracle/mutation-pins.tsv) distinguish retained samples
-from new sweeps. The regular check also refuses named faults on all four execution
+from new sweeps. [The input table](oracle/mutation-inputs.tsv)
+identifies the commit of each recorded sample. For an older sweep
+the inputs were reconstructed at that commit. The combined SHA-256
+covers the ASCII compiler pin without a newline, the joined test
+program, the raw vector bytes and the imported siblings in that
+order. Each sibling contributes its filename, a zero byte and the
+binary SHA-256 digest of its contents, sorted by filename. The regular check also refuses named faults on all four execution
 paths. See [research.md](research.md) for counts and remaining limits.

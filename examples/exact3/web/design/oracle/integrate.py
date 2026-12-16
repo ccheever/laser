@@ -25,6 +25,13 @@ def execute(label,linked=False,package=web,extra=()):
     env=dict(os.environ,CARGO_PROFILE_TEST_DEBUG='0',RUST_TEST_THREADS='2',
              NODE_OPTIONS='--require="'+str(root.parent/'oracle/tempdir.cjs')+'"')
     if linked:
+        if label!='bypass' and not label.startswith('probe-'):
+            from witness import verify
+            variant='owners' if env.get('DESIGN_LOG') else 'scoped' if env.get('DESIGN_FORMA') else 'broad'
+            verify(variant,dest/'web/src')
+        path=work/(label+'.trace')
+        path.unlink(missing_ok=True)
+        env.update(DESIGN_WITNESS=str(path))
         lib=str(work/'liblinked_design.rlib')
         env.update(RUSTC_WRAPPER=str(root/'oracle/adapter/wrapper.py'),WEB_RLIB=lib,
                    RUSTDOCFLAGS='-L dependency='+str(work)+' --extern design='+lib)

@@ -3,6 +3,7 @@ from pathlib import Path as P
 import os, shutil, re
 
 package=P('engine/core-engine')
+modules=['publisher','publish','lib','state','submit','covered','input','host_commands','terminal_companion','dialogs','routing']
 
 def write(path,data):
     path.parent.mkdir(exist_ok=True,parents=True)
@@ -17,13 +18,20 @@ def tree_copy(rust,work):
 
 def bindings(abi):
     source=(abi/'publish.rs').read_text()
+    def controlled(body,op,error):
+        at=body.index('{')+1
+        return body[:at]+f'\n        if crate::skip("{op}") {{return Err({error});}}'+body[at:]
     def observe(match):
-        return match[0]+'\n    crate::observe("'+match[1]+'");'
+        return controlled(match[0],match[1],'LaserError::ContractViolation')+'\n    crate::observe("'+match[1]+'");'
     observed,n=re.subn(r'(?ms)^pub fn (ce_\w+)\([^}]*?\) -> [^\n]+? \{\n.*?LaserError::from_status\(st\)\?;',observe,source)
     assert n>0 and n==source.count('pub fn ce_')
-    observed,n=re.subn(r'(?ms)^    pub fn r#(\w+)\(.*?status\(\(pair >> 32\) as u32\)\?;',lambda m:m[0]+'\n        crate::observe("queue_'+m[1]+'");',observed)
-    assert n==source.count('pub fn r#') and n>0
-    return observed+part('observe')
+    def owner(text,prefix):
+        pattern=r'(?ms)^    pub fn r#(\w+)\(.*?^        status\([^\n]+\)\?;'
+        text,n=re.subn(pattern,lambda m:controlled(m[0],prefix+m[1],'Error::Refused')+'\n        crate::observe("'+prefix+m[1]+'");',text)
+        assert n==text.count('pub fn r#') and n>0
+        return text
+    view=owner((abi/'view.rs').read_text(),'view_')
+    return owner(observed,'queue_')+part('observe')+'\npub mod view {\n'+view+'\n}\n'
 
 def install(rust,tree,abi):
     dep=tree/package/'publish-k'
@@ -33,6 +41,8 @@ def install(rust,tree,abi):
     write(dep/'build.rs','''fn main(){
         println!("cargo:rustc-link-search=native={}",env!("PUBLISH_ABI"));
         println!("cargo:rustc-link-lib=static=publish");
+        println!("cargo:rustc-link-lib=static=view");
+        println!("cargo:rerun-if-changed={}/libview.a",env!("PUBLISH_ABI"));
         println!("cargo:rerun-if-changed={}/libpublish.a",env!("PUBLISH_ABI"));
         println!("cargo:rerun-if-env-changed=PUBLISH_ABI");
     }''')
@@ -41,7 +51,7 @@ def install(rust,tree,abi):
     lock=(rust/'Cargo.lock').read_text()
     at=lock.index('dependencies = [',lock.index('name = "exact-core-engine"'))+len('dependencies = [')
     write(tree/'Cargo.lock',lock[:at]+'\n "publish-k",'+lock[at:]+'\n[[package]]\nname = "publish-k"\nversion = "0.1.0"\n')
-    for name in ['publisher','publish','lib']:
+    for name in modules:
         path=package/f'src/{name}.rs'
         text=(rust/path).read_text()
         write(tree/path,patch(name,text))
@@ -60,11 +70,34 @@ def section(text,start,end,insert):
     return text[:a]+insert+'\n'+text[b:]
 
 def patch(name,text):
+    if name in ('input','lib'):
+        text,n=re.subn(r'self\s*\.receiver\s*\.refused\s*\.binary_search\(&target.revision\)\s*\.(is_ok|is_err)\(\)',
+            lambda m: ('!' if m[1]=='is_err' else '')+'self.receiver.refused.contains(target.revision)',text)
+        assert n==1
+    if name not in ('publisher','publish','lib'):
+        from .loans import patch_loan
+        return patch_loan(name,text)
     if name=='lib':
-        return section(text,'    let Some(rows) = held_rows else {','\n}\n',
+        text=section(text,'    let Some(rows) = held_rows else {','\n}\n',
                        part('matcher').replace('ce_bindings::','publish_k::'))
+        from guard_cases import probes
+        from run import rust
+        original=(rust/package/'src/publish.rs').read_text()
+        edges=P('oracle/guards.rs').read_text()+probes(publish(original))
+        capture=P('oracle/stock.rs').read_text()
+        edges+=capture[capture.index('#[test]\nfn repeated_receipt'):capture.index('#[cfg(feature="development")]')]
+        return text+'''\n#[cfg(all(test,not(exact_native)))]
+mod publication_guards {
+    use super::*;
+    use publish_k as k;
+    use exact_scene::{Item, Node, Tables};
+    fn item(node:u32,generation:u32,children:&[u32])->Item{
+        Item{node:Node::new(node,generation,0,0,0.,0.,10.,10.),children:children.to_vec()}
+    }
+'''+edges+'\n}\n'
     if name=='publish':
-        return publish(text)
+        from .loans import publish_loans
+        return publish_loans(publish(text))
     text=text.replace('use alloc::collections::BTreeMap;','').replace("/// Deltas published and not yet applied to the shown snapshot, at most.\nconst BEHIND: usize = 64;", "")
     text=section(text,'#[derive(Default)]\nstruct Behind','        #[cfg(debug_assertions)]\n        {\n            let named',part('queue'))
     change=text[text.index('pub(super) struct Change'):text.index('impl Publisher')]
@@ -80,8 +113,7 @@ def patch(name,text):
 def publish(text):
     text=text.replace('use super::*;', 'use publish_k as k;\nuse super::*;',1)
     text=replace(text,'set_row_pairs','''
-        let grant=k::ce_set_row_pairs(SELECT & exact_core_plan::WINDOWS!=0,1,2).unwrap();
-        if grant==2 { self.view.row_pairs=config; }''')
+        self.view.loans.register(SELECT & exact_core_plan::WINDOWS!=0,config);''')
     text=replace(text,'virtualized_list_node_ids_with','''
         let selected=SELECT & exact_core_plan::WINDOWS!=0;
         let held:Vec<_>=self.session.as_ref().filter(|_|selected).into_iter()
@@ -93,9 +125,10 @@ def publish(text):
         parents.truncate(n as usize);
         parents''')
     text=replace(text,'attach_row_pairs','''
-        if k::ce_publish_attach(SELECT & exact_core_plan::WINDOWS!=0,self.view.row_pairs.is_some(),
+        let requested=self.view.loans.collector(held_rows.is_some());
+        if k::ce_publish_attach(SELECT & exact_core_plan::WINDOWS!=0,requested.is_some(),
             rev.header.whole,!rev.removals.is_empty(),!list_parents.is_empty()).unwrap(){
-            let config=self.view.row_pairs.unwrap();
+            let config=requested.unwrap();
             rev.replaces=(config.collect)(held,held_rows,held_numbers,list_parents,rev);
         }''')
     text=section(text,'        if shown.session !=','        Verdict::Accepted',part('settle'))
@@ -129,9 +162,9 @@ def publish(text):
     text=section(text,'            c.bytes_copied += 2 * bytes;', '        });',part('work'))
     text=section(text,'            c.entries_compared += entries + held.map_or', '        });',"""
             let mut counts=[0;3];
-            assert!(k::ce_publish_work(false,self.view.scene.based(),false,held.is_some(),entries,0,0,
-                held.map_or(0,|t|publication::extent(t).0),&mut counts).unwrap());
-            c.entries_compared+=counts[0];
+            let fits=k::ce_publish_work(false,self.view.scene.based(),false,held.is_some(),entries,0,0,
+                held.map_or(0,|t|publication::extent(t).0),&mut counts).unwrap();
+            c.entries_compared+=if fits {counts[0]} else {entries+counts[0]};
             c.whole_projections+=counts[2];""")
     text=section(text,'                    if rev.header.whole == 0 && !rev.removals.is_empty() {\n                        // Only the projection',
                  '\n                }\n            }\n        }',part('pair_source'))

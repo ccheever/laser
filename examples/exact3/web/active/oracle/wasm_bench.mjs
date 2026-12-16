@@ -8,6 +8,7 @@ async function reader(path) {
   const module=await WebAssembly.compile(readFileSync(path));
   assert.deepEqual(WebAssembly.Module.imports(module),[]);
   const {exports:r}=await WebAssembly.instantiate(module);
+  const initialMemory=r.memory.buffer.byteLength;
   function batch(count,check=false) {
     let sum=0;
     const start=hrtime.bigint();
@@ -30,7 +31,7 @@ async function reader(path) {
   }
   batch(1,true);
   batch(4);
-  return {batch,bytes:readFileSync(path).length,memory:r.memory.buffer.byteLength};
+  return {batch,initialMemory,bytes:readFileSync(path).length,memory:r.memory.buffer.byteLength};
 }
 
 const rust=await reader(process.argv[2]), k=await reader(process.argv[3]);

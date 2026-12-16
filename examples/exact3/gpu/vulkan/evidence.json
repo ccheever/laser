@@ -1,6 +1,6 @@
 {
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "inventory": {
     "files": 120,
     "lines": 48021,
@@ -98,7 +98,7 @@
       "exit": 0
     },
     {
-      "command": "rustc --edition=2024 --crate-type=rlib --crate-name gv_bridge $S/bridge.rs -L native=$S -l static=gv -l static=gvslots -o $S/libgv_bridge-0960309fa3e8d10c.rlib",
+      "command": "rustc --edition=2024 --crate-type=rlib --crate-name gv_bridge $S/bridge.rs -L native=$S -l static=gv -l static=gvslots -o $S/libgv_bridge-a1a84ecd6a623efa.rlib",
       "exit": 0
     },
     {
@@ -178,135 +178,60 @@
       "exit": 0
     },
     {
-      "command": "GV_BYPASS=gv_buffer_usage $S/overlay-target/debug/build/exact-gpu-vulkan/a3b66796433135a4/out/gv_core-a3b66796433135a4 --test-threads=1",
+      "command": "GV_BYPASS=gv_buffer_usage $S/overlay-target/debug/build/exact-gpu-vulkan/d357ce7fd080a26c/out/gv_core-d357ce7fd080a26c --test-threads=1",
       "exit": 0
     },
     {
-      "command": "GV_BYPASS=gv_clamp_anisotropy $S/overlay-target/debug/build/exact-gpu-vulkan/a3b66796433135a4/out/gv_core-a3b66796433135a4 --test-threads=1",
+      "command": "GV_BYPASS=gv_clamp_anisotropy $S/overlay-target/debug/build/exact-gpu-vulkan/d357ce7fd080a26c/out/gv_core-d357ce7fd080a26c --test-threads=1",
       "exit": 101
     },
     {
-      "command": "GV_BYPASS=gv_convert $S/overlay-target/debug/build/exact-gpu-vulkan/a3b66796433135a4/out/gv_core-a3b66796433135a4 --test-threads=1",
+      "command": "GV_BYPASS=gv_convert $S/overlay-target/debug/build/exact-gpu-vulkan/d357ce7fd080a26c/out/gv_core-d357ce7fd080a26c --test-threads=1",
       "exit": 0
     },
     {
-      "command": "GV_BYPASS=gv_grant $S/overlay-target/debug/build/exact-gpu-vulkan/a3b66796433135a4/out/gv_core-a3b66796433135a4 --test-threads=1",
+      "command": "GV_BYPASS=gv_grant $S/overlay-target/debug/build/exact-gpu-vulkan/d357ce7fd080a26c/out/gv_core-d357ce7fd080a26c --test-threads=1",
       "exit": 101
     },
     {
-      "command": "GV_BYPASS=gv_profile_names $S/overlay-target/debug/build/exact-gpu-vulkan/a3b66796433135a4/out/gv_core-a3b66796433135a4 --test-threads=1",
+      "command": "GV_BYPASS=gv_profile_names $S/overlay-target/debug/build/exact-gpu-vulkan/d357ce7fd080a26c/out/gv_core-d357ce7fd080a26c --test-threads=1",
       "exit": 101
     },
     {
-      "command": "GV_BYPASS=gv_profile_refusal $S/overlay-target/debug/build/exact-gpu-vulkan/a3b66796433135a4/out/gv_core-a3b66796433135a4 --test-threads=1",
+      "command": "GV_BYPASS=gv_profile_refusal $S/overlay-target/debug/build/exact-gpu-vulkan/d357ce7fd080a26c/out/gv_core-d357ce7fd080a26c --test-threads=1",
       "exit": 101
     },
     {
-      "command": "GV_BYPASS=gv_profile_select $S/overlay-target/debug/build/exact-gpu-vulkan/a3b66796433135a4/out/gv_core-a3b66796433135a4 --test-threads=1",
+      "command": "GV_BYPASS=gv_profile_select $S/overlay-target/debug/build/exact-gpu-vulkan/d357ce7fd080a26c/out/gv_core-d357ce7fd080a26c --test-threads=1",
       "exit": 101
     },
     {
-      "command": "GV_BYPASS=gv_supported_capabilities $S/overlay-target/debug/build/exact-gpu-vulkan/a3b66796433135a4/out/gv_core-a3b66796433135a4 --test-threads=1",
+      "command": "GV_BYPASS=gv_supported_capabilities $S/overlay-target/debug/build/exact-gpu-vulkan/d357ce7fd080a26c/out/gv_core-d357ce7fd080a26c --test-threads=1",
       "exit": 0
     },
     {
-      "command": "GV_BYPASS=gv_texture_usage $S/overlay-target/debug/build/exact-gpu-vulkan/a3b66796433135a4/out/gv_core-a3b66796433135a4 --test-threads=1",
+      "command": "GV_BYPASS=gv_texture_usage $S/overlay-target/debug/build/exact-gpu-vulkan/d357ce7fd080a26c/out/gv_core-d357ce7fd080a26c --test-threads=1",
       "exit": 0
     },
     {
-      "command": "GV_BYPASS=gv_timing_step $S/overlay-target/debug/build/exact-gpu-vulkan/a3b66796433135a4/out/gv_core-a3b66796433135a4 --test-threads=1",
+      "command": "GV_BYPASS=gv_timing_step $S/overlay-target/debug/build/exact-gpu-vulkan/d357ce7fd080a26c/out/gv_core-d357ce7fd080a26c --test-threads=1",
       "exit": 101
     },
     {
-      "command": "GV_BYPASS=slots_find $S/overlay-target/debug/build/exact-gpu-vulkan/a3b66796433135a4/out/gv_core-a3b66796433135a4 --test-threads=1",
+      "command": "GV_BYPASS=slots_find $S/overlay-target/debug/build/exact-gpu-vulkan/d357ce7fd080a26c/out/gv_core-d357ce7fd080a26c --test-threads=1",
       "exit": 101
     },
     {
-      "command": "GV_BYPASS=slots_set $S/overlay-target/debug/build/exact-gpu-vulkan/a3b66796433135a4/out/gv_core-a3b66796433135a4 --test-threads=1",
+      "command": "GV_BYPASS=slots_set $S/overlay-target/debug/build/exact-gpu-vulkan/d357ce7fd080a26c/out/gv_core-d357ce7fd080a26c --test-threads=1",
       "exit": 0
     },
     {
-      "command": "GV_BYPASS=slots_word $S/overlay-target/debug/build/exact-gpu-vulkan/a3b66796433135a4/out/gv_core-a3b66796433135a4 --test-threads=1",
+      "command": "GV_BYPASS=slots_word $S/overlay-target/debug/build/exact-gpu-vulkan/d357ce7fd080a26c/out/gv_core-d357ce7fd080a26c --test-threads=1",
       "exit": 0
     },
     {
       "command": "$LASER test $S/replay.lsrk --json",
       "exit": 0
-    },
-    {
-      "command": "$LASER test $S/fault.lsrk --json",
-      "mutation": "drop presentation copy",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $S/fault.lsrk --json",
-      "mutation": "buffer indirect",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $S/fault.lsrk --json",
-      "mutation": "format table",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $S/fault.lsrk --json",
-      "mutation": "ignore zero actual time",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $S/fault.lsrk --json",
-      "mutation": "unbounded timing queue",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $S/fault.lsrk --json",
-      "mutation": "expiry equality",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $S/fault.lsrk --json",
-      "mutation": "miss fourth word",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $S/fault.lsrk --json",
-      "mutation": "map lower bound",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $S/fault.lsrk --json",
-      "mutation": "allow missing robustness",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $S/fault.lsrk --json",
-      "mutation": "promotion boundary",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $S/fault.lsrk --json",
-      "mutation": "omit probe",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $S/fault.lsrk --json",
-      "mutation": "display timing list",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $S/fault.lsrk --json",
-      "mutation": "clamp ceiling",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $S/fault.lsrk --json",
-      "mutation": "capability bit",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $S/fault.lsrk --json",
-      "mutation": "refusal text",
-      "exit": 1
     },
     {
       "command": "rustc --version",
@@ -337,22 +262,23 @@
     ]
   },
   "mutations": {
-    "drop presentation copy": 2,
     "buffer indirect": 1,
+    "drop presentation copy": 2,
     "format table": 1,
-    "ignore zero actual time": 2,
-    "unbounded timing queue": 2,
-    "expiry equality": 2,
-    "miss fourth word": 1,
-    "map lower bound": 1,
     "allow missing robustness": 8,
-    "promotion boundary": 32,
-    "omit probe": 30,
-    "display timing list": 47,
-    "clamp ceiling": 8,
     "capability bit": 56,
-    "refusal text": 59
+    "clamp ceiling": 8,
+    "display timing list": 47,
+    "omit probe": 30,
+    "promotion boundary": 32,
+    "refusal text": 59,
+    "map lower bound": 1,
+    "miss fourth word": 1,
+    "expiry equality": 2,
+    "ignore zero actual time": 2,
+    "unbounded timing queue": 2
   },
+  "explicit_records": {},
   "kmutate": {
     "convert": {
       "seeded": 40,

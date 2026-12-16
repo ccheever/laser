@@ -1,0 +1,16 @@
+skip cleanup	if state.candidate!=0: return	if state.candidate==0: return
+ignore epoch	r.epoch!=done.epoch	r.epoch==done.epoch
+retain secure payload	sent.payload=0	sent.payload=3
+ignore release owner	a.owner!=b.owner	a.owner==b.owner
+ignore secure barrier	present and first<wanted	present and first<=wanted
+journal omitted events	if disposition==0:	if disposition!=0:
+skip rollback	offer.failure=q.op	offer.failure=0
+acknowledge wrong replay	if disposition!=wanted:	if disposition==wanted:
+accept missing host	entry.name==0 or entry.held.host==0	entry.name==0 and entry.held.host==0
+replace another host	before>=run.count or rows[before].name!=entry.name	before>=run.count and rows[before].name!=entry.name
+misorder host names	keys[first+i]<name[i]	keys[first+i]>name[i]
+publish a stale ticket	if ses_host_equal(a: row.before,b: c,scoped: false): return row.after	if true: return row.after
+restore an obsolete barrier	if current<=n: target.first_secure=current	if current<n: target.first_secure=current
+lose the saved splice	if saved: splice=slot	if not saved: splice=slot
+mislabel an accepted reply	s: b"Accepted")	s: b"Rejected")
+duplicate the path separator	if root[root.len-1]==47:	if root[root.len-1]!=47:

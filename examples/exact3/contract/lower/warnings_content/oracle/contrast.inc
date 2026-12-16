@@ -22,6 +22,7 @@ pub(super) fn dark_accent_fill(e:&Expr)->bool{
     let mut t=Tree::new();
     t.expr(e);
     t.end();
+    t.classify();
     save(14,&t.data,&[result as u8]);
     result
 }

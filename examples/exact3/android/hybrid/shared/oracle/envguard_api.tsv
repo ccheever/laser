@@ -1,0 +1,3 @@
+file	line	class	was	became	result	seconds	source
+shared/envguard_api.lsrk	10	1	==	!=	refused	1	ah_env_reply(edit s:,success:status==0,present:)
+shared/envguard_api.lsrk	10	3	0	1	refused	1	ah_env_reply(edit s:,success:status==0,present:)

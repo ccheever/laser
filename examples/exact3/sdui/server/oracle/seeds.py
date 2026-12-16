@@ -1,7 +1,7 @@
 """Run kmutate for the requested files, retaining previous results with their pins."""
 from pathlib import Path
 import hashlib, os, subprocess, sys, tempfile
-from focused import suites
+from focused import suites, program
 
 files = sorted(set(suites) | {"transport","messages","scope","hub","request","parser_messages"})
 results = Path("oracle/kmutate.tsv")
@@ -10,8 +10,24 @@ pins = Path("oracle/kmutate-pins.tsv")
 def digest(path):
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
+def vendor_digest():
+    h=hashlib.sha256()
+    for path in sorted(Path("vendor").rglob("*")):
+        if path.is_file():
+            h.update(str(path).encode()+b"\0"+bytes.fromhex(digest(path)))
+    return h.hexdigest()
+
+def provenance_row(name,pin,vendor):
+    path=name+".lsrk"
+    # Include the complete selected program, with helper bodies and vectors.
+    selected=hashlib.sha256(program(name).encode()).hexdigest()
+    fields=[path,pin,digest(path),selected,vendor]
+    fingerprint=hashlib.sha256("\0".join(fields).encode()).hexdigest()
+    return "\t".join([*fields,fingerprint])
+
 def summarize(folder):
     assert set(files)=={p.stem for p in Path(".").glob("*.lsrk") if p.stem!="types"}
+    vendor = vendor_digest()
     rows = {}
     provenance = {}
     if results.exists():
@@ -24,13 +40,17 @@ def summarize(folder):
         trial = folder/(name+".tsv")
         if trial.exists():
             header,rows[path] = trial.read_text().splitlines()
-            provenance[path] = "\t".join([path,os.environ["K_PIN"],digest(path)])
+            provenance[path] = provenance_row(name,os.environ["K_PIN"],vendor)
         fields = rows[path].split("\t",7)
         assert fields[0]==path and fields[5]=="refused",rows[path]
         assert fields[-1].strip()==Path(path).read_text().splitlines()[int(fields[1])-1].strip(),rows[path]
-        assert provenance[path].split("\t")[2]==digest(path),path
+        record=provenance[path].split("\t")
+        assert record[2]==digest(path),path
+        assert hashlib.sha256("\0".join(record[:-1]).encode()).hexdigest()==record[-1]
+        if record[1]==os.environ["K_PIN"]:
+            assert provenance[path]==provenance_row(name,record[1],vendor),path
     results.write_text("\n".join([header]+[rows[n+".lsrk"] for n in files])+"\n")
-    pins.write_text("file\tcompiler\tsha256\n"+"".join(provenance[n+".lsrk"]+"\n" for n in files))
+    pins.write_text("file\tcompiler\tsha256\tprogram_sha256\tvendor_sha256\tinputs_sha256\n"+"".join(provenance[n+".lsrk"]+"\n" for n in files))
     print("Recorded",len(files),"survived 0")
 
 def sample(folder,names):

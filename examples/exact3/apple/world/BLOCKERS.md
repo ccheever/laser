@@ -1,6 +1,6 @@
 # Apple world boundary probes
 
-Compiler from lane-env, 9d7587d8. Each example is a separate input to
+Compiler from lane-env, 3214567e. Each example is a separate input to
 `$LASER check FILE.lsrk`. Host requests let portable policy proceed.
 
 ## Remaining source boundaries
@@ -17,11 +17,11 @@ portable decisions. They do not measure the share of work done at runtime.
 | src/hosted.rs | 222–225, 246–282, 289–356, 943–991, 999–1003 | 163/1,053 (15.5%) | Instantiate a caller-selected Rust Game registration with its typed ECS data. |
 | src/lib.rs | 143–232 | 90/1,039 (8.7%) | Expand a downstream Rust application's world table into its own exported mount function. |
 
-Run these individually from the crate on compiler 9d7587d8.
+Run these individually from the crate on compiler 3214567e.
 
 ```text
 $LASER check repro/ffi.lsrk
-repro/ffi.lsrk: K line 2: [LSR0005] expected type; found `fn`
+repro/ffi.lsrk: K line 3: expected one typed field per line
 $LASER check repro/hosted.lsrk
 repro/hosted.lsrk: K line 2: use fn name(parameters) -> type:
 $LASER check repro/lib.lsrk
@@ -56,7 +56,20 @@ M4 is a separate live Metal failure described below.
 
 ## Friction
 
-### Host operations and callbacks
+### Retained callback after Update 7
+
+The old public function probe now gives LSR0105. A private function
+with a concrete named operation passed all three arms. The C caller can
+supply a different target at every mount. The new probe stores such a
+target in a field and fails even before invocation. K now selects the
+signal or release slot and the exact context, including zero. Rust keeps
+the actual foreign targets in the native Arc and calls them on request.
+The two original private tests also construct WakeCallback directly.
+The resize driver gives K the main-thread and layer completions before
+forwarding the notice. The affected FFI spans above include operations
+that already have K implementations.
+
+### Host operations and callbacks (earlier compiler)
 
 clocks.rs continuous_ns, host.rs layer binding, store.rs File and ffi.rs
 dispatch need native operations. Wanted a typed effect import.
@@ -285,3 +298,61 @@ pairs stock failed the first trial and passed the other two. The
 integrated binary failed all three. This difference remains open.
 Each of the three anchor configurations passed all 20 isolated runs.
 The original tests, deadlines and callbacks are unchanged.
+
+### Hosted history under Update 7
+
+The fixture still needs the open Game type in repro/hosted.lsrk.
+The new nested numeric row and edit support does cover the private
+anchor history. The shared K state owns the count and writes the
+previous rows through an initialized 128-row loan. I tried borrowing
+a short list with rows.as_slice().take(2). This produced LSR0107
+(unknown method take for this receiver) and trailing LSR1003 alias
+errors. Separate one-, two- and three-row arrays work. A shorter
+read-only row window would let these tests use a single source.
+The focus bit, held pointer position and cancellation state now share
+one K record. The native host still instantiates the guest queue,
+lends strings and delivers the game and GPU commands.
+
+### Session records under Update 7
+
+The open application constructor in repro/lib.lsrk is still a Rust
+macro argument. A named K operation cannot supply a downstream Rust
+export. The session also retains a typed handle, thread captures and
+the Debug operation for an opaque refusal Fragment. The old retry
+slot held an Option<String> alongside K metadata. Now K selects the
+replacement, take and window boundaries, and writes the retained bytes
+through an edit slice. The host supplies resizable backing under the
+existing mutex and converts back to String on take. The private copy
+has a destination capacity precondition. A bounded reader can reject
+a record that a subsequent unbounded reader must still receive, so the
+allocation cannot assume MAX_RECORD_BYTES bounds the input.
+
+### Held actions and mutable rows
+
+Previously the host called Vec::retain and pushed a cloned String on
+each press. A fixed key count or byte ceiling would reject legal Rust
+inputs. K now runs a cursor across adjacent rows. It requests byte
+comparisons, compaction, press, release and cancellation. Two-row
+windows and chunked byte loans avoid narrowing the total to u32. Rust
+lends the allocations and emits the requested InputKind for Sim.
+
+The first negative-control build supplied integer zeroes for every
+mutable slice. Rust rejected that for AwAnchorRow with E0308. The
+generator now uses the element's Default value. The generated test
+build also caught an ungated test helper referring to a test-only K
+module (E0433). Both the helper and module now use cfg(test).
+
+### Update 7 integration
+
+Before edits stock passed 74/74 and integrated passed 73/74. In the
+final default run each passed 73/74. The only failing test on both was
+m3_m4_rendered_world_rests_when_hidden_and_recovers_after_suspend at
+tests/d33_and_m3_m4.rs:259.
+
+```
+M4: resumed visible RenderedWorld must resume producing pictures (pics=3, hidden=3, ended=false, refusal=None)
+```
+
+Isolated M4 passed 0/3 stock and 2/3 integrated. Each of the three
+anchor configurations passed 20/20. The matching failure does not
+identify the cause. No deadlines, filters or test assertions changed.

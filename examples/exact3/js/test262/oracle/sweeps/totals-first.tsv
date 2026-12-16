@@ -1,0 +1,6 @@
+file	line	class	was	became	result	seconds	source
+totals.lsrk	53	1	>=	>	SURVIVED	14	if c>=48 and c<=57:
+totals.lsrk	91	1	ends[n]!=data.len or n>ids.len or dst.len<16	true	refused	11	if ends[n]!=data.len or n>ids.len or dst.len<16: return false
+totals.lsrk	111	1	false	true	SURVIVED	14	if base_sha256(s:buf.take(p),edit dst:h.as_mut_slice())!=32: return false
+totals.lsrk	183	1	not	(removed)	SURVIVED	13	if not t262_eq(a:old,b:now): same=false
+totals.lsrk	213	1	shift>=58	true	SURVIVED	13	if shift>=58: return 0

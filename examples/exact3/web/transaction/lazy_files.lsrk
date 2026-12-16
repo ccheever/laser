@@ -1,0 +1,63 @@
+// Gather all present requested documents before compiling any replacement.
+// Keep request ordinals, not map row indices, since an insertion can shift
+// every later row. The ordered set of document names crosses as byte ends.
+fn web_transaction_files_gather(index: Arena[WebFile], bytes: Arena[u8], names: Slice[u8], ends: Slice[u32], edit selected: Slice[u32], edit stops: Slice[u32], edit docs: Slice[u8]) -> i64:
+	facets fuel
+	if selected.len<ends.len or stops.len<ends.len: return -1
+	var previous: u32=0
+	var start: u32=0
+	var n: u32=0
+	var used: u32=0
+	for i in 0..<ends.len:
+		let end=ends[i]
+		if end<start or end>names.len: return -3
+		let name=names.tail(start).take(end-start)
+		if base_validate(name)!=as_u64(name.len): return -2
+		if i!=0 and base_compare(a: names.tail(previous).take(start-previous), b: name)>=0: return -3
+		previous=start
+		start=end
+		let r=web_files_find(index:, bytes:, path: name)
+		if r==web_files_none(): continue
+		let f=index[r]
+		if f.body_len>docs.len-used: return -1
+		for j in 0..<f.body_len: docs[used+j]=bytes[f.body+j]
+		used+=f.body_len
+		selected[n]=i
+		stops[n]=used
+		n+=1
+	if start!=names.len: return -3
+	return as_i64(n)
+
+// The batch emits complete pending rows. Insert the HTML, then its optional
+// external payload. Shared modules are present only on the leader row.
+fn web_transaction_files_apply(edit index: Arena[WebFile], edit bytes: Arena[u8], names: Slice[u8], ends, selected, rows: Slice[u32], draft: Slice[u8]) -> bool:
+	facets fuel
+	for i in 0..<rows.len/4:
+		let k=i*4
+		let id=selected[rows[k]]
+		var start: u32=0
+		if id!=0: start=ends[id-1]
+		let path=names.tail(start).take(ends[id]-start)
+		let body=draft.tail(rows[k+1])
+		if web_files_insert(edit index:,edit bytes:,path:,content: body.take(rows[k+2]))==web_files_none(): return false
+		let size=rows[k+3]
+		if size!=0:
+			let module_bytes=body.tail(rows[k+2])
+			if web_files_insert(edit index:,edit bytes:,path: module_bytes.take(54),content: module_bytes.tail(54).take(size))==web_files_none(): return false
+	return true
+
+@export_abi
+pub fn web_transaction_files_lazy(flat, names: Slice[u8], ends: Slice[u32], resources, routed: bool, plan: Slice[u8], edit selected: Slice[u32], edit stops: Slice[u32], edit info: Slice[u32], edit leaders: Slice[u32], edit rows: Slice[u32], edit draft: Slice[u8], edit tmp: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var index: Arena[WebFile]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	if not web_files_load(edit index:, edit bytes:, flat:): return -3
+	let count=web_transaction_files_gather(index:, bytes:, names:, ends:, edit selected:, edit stops:, edit docs: dst)
+	if count<0: return count
+	if count!=0:
+		let n=as_u32(count)
+		let size=stops[n-1]
+		let pending=web_transaction_lazy_batch(docs: dst.take(size),ends: stops.take(n),resources:,routed:,plan:,edit info:,edit leaders:,edit rows:,edit dst: draft,edit tmp:)
+		if pending<0: return pending
+		if not web_transaction_files_apply(edit index:,edit bytes:,names:,ends:,selected: selected.take(n),rows: rows.take(as_u32(pending)*4),draft:): return -3
+	return web_transaction_files_flush(index:, bytes:, edit dst:)

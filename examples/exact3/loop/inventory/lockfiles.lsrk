@@ -1,0 +1,251 @@
+// One synchronous host operation per request. No OS handle outlives
+// a completion. Bytes below s[19] survive the next host operation.
+const LO_INVENTORY_GIT: Slice[u8]=b"git\x00ls-files\x00--cached\x00--others\x00--exclude-standard\x00-z\x00--\x00:(glob)**/Cargo.lock"
+const LO_INVENTORY_CARGO: Slice[u8]=b"cargo\x00tree\x00--locked\x00--offline\x00--depth\x000\x00--manifest-path\x00"
+const LO_INVENTORY_CHECK: Slice[u8]=b"cargo tree --locked --offline --depth 0 --manifest-path '"
+const LO_INVENTORY_FIX: Slice[u8]=b"cargo update --workspace --offline --manifest-path '"
+const LO_INVENTORY_CHANGED: Slice[u8]=b"Cargo changed the lock despite --locked"
+const LO_INVENTORY_REPO: Slice[u8]=b"git ls-files failed; run the lock check in a repository"
+
+fn lo_inventory_finish(edit s: Slice[u64], code, start, size: u64) -> u32:
+	s[0]=0
+	s[9]=start
+	s[10]=size
+	s[11]=0
+	if code!=0: s[11]=1
+	s[12]=size
+	if code==5: s[11]=2
+	s[15]=code
+	return 0
+
+fn lo_inventory_request(edit s: Slice[u64], op, stage, start, size: u64) -> u32:
+	s[0]=op
+	s[1]+=1
+	s[3]=s[1]&0xffffffff
+	s[4]=stage
+	s[7]=start
+	s[8]=size
+	s[9]=s[19]
+	s[10]=0xffffffff-s[19]
+	s[11]=4
+	if op==1: s[11]=3
+	s[13]+=1
+	return as_u32(op)
+
+fn lo_inventory_find_lock(b: Slice[u8], edit s: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	let last=b.tail(as_u32(s[20])).take(as_u32(s[21]))
+	let stop=as_u32(s[18])
+	var begin=as_u32(s[17])
+	var best=stop
+	var size: u32=0
+	while begin<stop:
+		var end=begin
+		while end<stop and b[end]!=0:
+			end+=1
+		let name=b.tail(begin).take(end-begin)
+		if name.len>=10 and name.eq_at(name.len-10,b"Cargo.lock") and (name.len==10 or name[name.len-11]==47):
+			if base_compare(a:name,b:last)>0 and (best==stop or base_compare(a:name,b:b.tail(best).take(size))<0):
+				best=begin
+				size=name.len
+		if end==stop: break
+		begin=end+1
+	s[20]=as_u64(best)
+	s[21]=as_u64(size)
+	return best!=stop
+
+fn lo_inventory_copy(edit b: Slice[u8], pos, start, size: u64) -> u64:
+	facets no_gc, fuel
+	for i in 0..<as_u32(size):
+		b[as_u32(pos)+i]=b[as_u32(start)+i]
+	return pos+size
+
+fn lo_inventory_quote(edit b: Slice[u8], start, size, pos: u64) -> u64:
+	facets no_gc, fuel
+	var end=pos
+	for i in 0..<as_u32(size):
+		let x=b[as_u32(start)+i]
+		if x==39: end=lo_inventory_put(edit dst:b,pos:end,s:b"'\\''")
+		else:
+			b[as_u32(end)]=x
+			end+=1
+	return lo_inventory_put(edit dst:b,pos:end,s:b"'")
+
+fn lo_inventory_word(edit b: Slice[u8], pos, x: u64) -> u32:
+	facets no_gc, fuel
+	for i in 0..<4:
+		b[as_u32(pos)+i]=as_u8((x>>(8*i))&255)
+	return 0
+
+// A failed Cargo run replaces canonical root occurrences and performs
+// lossy UTF-8 conversion. Preserve stderr including its final newline.
+fn lo_inventory_diagnostic(edit b: Slice[u8], s: Slice[u64], pos: u64) -> u64:
+	facets no_gc, fuel
+	var i=as_u32(s[26])
+	let stop=as_u32(s[26]+s[27])
+	var end=pos
+	let len=as_u32(s[30])
+	while i<stop:
+		if len!=0 and len<=stop-i and b.eq_at(i,b.tail(as_u32(s[29])).take(len)):
+			b[as_u32(end)]=46
+			end+=1
+			i+=len
+		else:
+			let scalar=base_scalar(s:b.take(stop),at:i)
+			let next=as_u32(scalar>>32)
+			if as_u32(scalar)==0xffffffff:
+				end=lo_inventory_put(edit dst:b,pos:end,s:b"\xef\xbf\xbd")
+				if next==0: break
+				i+=next
+			else:
+				end=lo_inventory_copy(edit b:,pos:end,start:as_u64(i),size:as_u64(next-i))
+				i=next
+	return end
+
+fn lo_inventory_record(edit s: Slice[u64], edit b: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let row=s[19]
+	let reason=row+36
+	var end=reason
+	if s[28]==1: end=lo_inventory_diagnostic(edit b:,s:,pos:end)
+	if s[28]==2: end=lo_inventory_copy(edit b:,pos:end,start:s[26],size:s[27])
+	if s[28]==3: end=lo_inventory_put(edit dst:b,pos:end,s:LO_INVENTORY_CHANGED)
+	let cmd=end
+	var fix=cmd
+	if s[28]!=0:
+		end=lo_inventory_put(edit dst:b,pos:end,s:LO_INVENTORY_CHECK)
+		end=lo_inventory_quote(edit b:,start:s[22],size:s[21],pos:end)
+		fix=end
+		end=lo_inventory_put(edit dst:b,pos:end,s:LO_INVENTORY_FIX)
+		end=lo_inventory_quote(edit b:,start:s[22],size:s[21],pos:end)
+		s[33]+=1
+	if s[31]==0: s[31]=row
+	if s[32]!=0:
+		let _=lo_inventory_word(edit b:,pos:s[32],x:row)
+	s[32]=row
+	let _=lo_inventory_word(edit b:,pos:row,x:0)
+	let _=lo_inventory_word(edit b:,pos:row+4,x:s[20])
+	let _=lo_inventory_word(edit b:,pos:row+8,x:s[21])
+	let _=lo_inventory_word(edit b:,pos:row+12,x:reason)
+	let _=lo_inventory_word(edit b:,pos:row+16,x:cmd-reason)
+	let _=lo_inventory_word(edit b:,pos:row+20,x:cmd)
+	let _=lo_inventory_word(edit b:,pos:row+24,x:fix-cmd)
+	let _=lo_inventory_word(edit b:,pos:row+28,x:fix)
+	let _=lo_inventory_word(edit b:,pos:row+32,x:end-fix)
+	s[19]=end
+	s[34]+=1
+	return 0
+
+fn lo_inventory_lock_drive(edit s: Slice[u64], edit b: Slice[u8], phase: u64) -> u32:
+	facets no_gc, fuel
+	var next=phase
+	if next==40:
+		s[6]=128
+		if b.len<128: return lo_inventory_request(edit s:,op:1,stage:40,start:0,size:0)
+		let end=lo_inventory_put(edit dst:b,pos:0,s:LO_INVENTORY_GIT)
+		s[19]=end
+		return lo_inventory_request(edit s:,op:12,stage:41,start:0,size:end)
+	if next==49:
+		s[6]=s[19]+256+(s[21]*8)+(s[27]*3)
+		if s[6]>0xffffffff: return lo_inventory_finish(edit s:,code:3,start:0,size:0)
+		if s[6]>as_u64(b.len): return lo_inventory_request(edit s:,op:1,stage:49,start:0,size:0)
+		let _=lo_inventory_record(edit s:,edit b:)
+		next=42
+	if next==42:
+		if not lo_inventory_find_lock(b:,edit s:):
+			var size: u64=0
+			if s[31]!=0: size=s[19]-s[31]
+			return lo_inventory_finish(edit s:,code:0,start:s[31],size:)
+		next=43
+	if next==43:
+		s[6]=s[19]+as_u64(LO_INVENTORY_CARGO.len)+s[21]
+		if s[6]>0xffffffff: return lo_inventory_finish(edit s:,code:3,start:0,size:0)
+		if s[6]>as_u64(b.len): return lo_inventory_request(edit s:,op:1,stage:43,start:0,size:0)
+		let manifest=lo_inventory_put(edit dst:b,pos:s[19],s:LO_INVENTORY_CARGO)
+		let end=lo_inventory_copy(edit b:,pos:manifest,start:s[20],size:s[21]-4)
+		s[19]=lo_inventory_put(edit dst:b,pos:end,s:b"toml")
+		s[22]=manifest
+		return lo_inventory_request(edit s:,op:6,stage:43,start:manifest,size:s[21])
+	if next==46:
+		s[35]+=1
+		return lo_inventory_request(edit s:,op:12,stage:46,start:s[22]-as_u64(LO_INVENTORY_CARGO.len),size:s[21]+as_u64(LO_INVENTORY_CARGO.len))
+	return lo_inventory_request(edit s:,op:3,stage:48,start:s[20],size:s[21])
+
+fn lo_inventory_locks(edit s: Slice[u64], edit b: Slice[u8], r: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let stage=s[4]
+	let start=s[9]
+	let size=r[5]
+	if s[0]==1:
+		if r[2]!=0 or s[6]>as_u64(b.len): return lo_inventory_finish(edit s:,code:3,start:0,size:0)
+		return lo_inventory_lock_drive(edit s:,edit b:,phase:stage)
+	if stage==43 or stage==44:
+		if r[2]!=0 or r[1]==0: return lo_inventory_lock_drive(edit s:,edit b:,phase:42)
+		if stage==43: return lo_inventory_request(edit s:,op:6,stage:44,start:s[20],size:s[21])
+		return lo_inventory_request(edit s:,op:3,stage:45,start:s[20],size:s[21])
+	if r[2]!=0 and stage!=46: return lo_inventory_finish(edit s:,code:1,start:,size:)
+	if stage==41:
+		if r[1]!=0:
+			let count=lo_inventory_put(edit dst:b,pos:0,s:LO_INVENTORY_REPO)
+			return lo_inventory_finish(edit s:,code:1,start:0,size:count)
+		let valid=base_validate(b.tail(as_u32(start)).take(as_u32(size)))
+		if valid!=size:
+			s[36]=valid
+			let end=lo_inventory_utf8_message(packed:valid,edit b:)
+			return lo_inventory_finish(edit s:,code:2,start:0,size:end)
+		s[17]=start
+		s[18]=start+size
+		s[19]=start+size
+		return lo_inventory_lock_drive(edit s:,edit b:,phase:42)
+	if stage==45:
+		if s[16]==0: return lo_inventory_finish(edit s:,code:4,start:0,size:0)
+		s[23]=start
+		s[24]=size
+		s[19]=start+size
+		s[25]=s[16]
+		return lo_inventory_lock_drive(edit s:,edit b:,phase:46)
+	if stage==46:
+		s[25]-=1
+		if s[25]!=0: return lo_inventory_lock_drive(edit s:,edit b:,phase:46)
+		s[26]=start
+		s[27]=size
+		s[28]=0
+		s[19]=start+size
+		if r[2]!=0: s[28]=2
+		else if r[1]!=0:
+			s[28]=1
+			return lo_inventory_request(edit s:,op:32,stage:47,start:0,size:0)
+		return lo_inventory_lock_drive(edit s:,edit b:,phase:48)
+	if stage==47:
+		s[29]=start
+		s[30]=size
+		s[19]=start+size
+		return lo_inventory_lock_drive(edit s:,edit b:,phase:48)
+	if s[28]==0 and (s[24]!=size or not b.eq_at(as_u32(start),b.tail(as_u32(s[23])).take(as_u32(s[24])))):
+		s[28]=3
+	return lo_inventory_lock_drive(edit s:,edit b:,phase:49)
+
+@export_abi
+pub fn lo_inventory_step(action: u32, operation: u32, input: Slice[u8], edit state: Slice[u64], edit bytes: Slice[u8], reply: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	requires state.len>=40
+	if action==0:
+		if state[39]!=0: return 0
+		state[39]=as_u64(operation)
+		if operation==2: return lo_inventory_snapshot_begin(input:,edit s:state)
+		if operation==1: return lo_inventory_request(edit s:state,op:20,stage:10,start:0,size:0)
+		if operation==5: return lo_inventory_build_drive(phase:50,edit s:state,edit b:bytes)
+		if operation==6: return lo_inventory_cache_begin(input:,edit s:state,edit b:bytes)
+		if operation==4 and input.len==8:
+			state[16]=input.read_u64_le(0)
+			return lo_inventory_lock_drive(edit s:state,edit b:bytes,phase:40)
+		return lo_inventory_finish(edit s:state,code:4,start:0,size:0)
+	if state[39]!=as_u64(operation) or state[0]==0 or action>2: return 0
+	if reply.len!=6 or reply[0]!=state[1] or reply[3]!=state[2] or reply[4]!=state[3]: return 0
+	if state[9]>as_u64(bytes.len) or reply[5]>as_u64(bytes.len)-state[9]: return lo_inventory_finish(edit s:state,code:3,start:0,size:0)
+	if operation==6: return lo_inventory_io(action:,input:,edit s:state,edit b:bytes,r:reply)
+	if action==2: return lo_inventory_finish(edit s:state,code:5,start:0,size:0)
+	if operation==2: return lo_inventory_sync(edit s:state,b:bytes,r:reply)
+	if operation==1: return lo_inventory_walk(root:input,edit s:state,edit b:bytes,r:reply)
+	if operation==5: return lo_inventory_build_reply(edit s:state,edit b:bytes,r:reply)
+	return lo_inventory_locks(edit s:state,edit b:bytes,r:reply)

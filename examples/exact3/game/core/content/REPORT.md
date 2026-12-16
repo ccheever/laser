@@ -1,34 +1,26 @@
 # Game core Content on compiler 3214567e49
 
-## What moved
+## Independent audit of 03cc742837
 
-No row changed status. The two requested rows now use the shared
-argument and payload providers. The group imports the published
-definitions through the lead's source join and tests sibling imports
-separately. No shared declarations were added to Content.
+**F1** stopped the review before Cargo could run. The standalone
+join now resolves the shared module imports, includes the lead's
+Game Data wire writer once, and checks its declarations before
+compilation. The build compares the three base sources with the
+latest snapshot. Content has no private copy of base.
 
-* **game/core/src/content.rs** remains partial at rung 3. Commit
-  da830ea21d separates setup and current arguments on four-byte loads
-  and hashes the canonical bytes of game resources in a detached K
-  pool. The game still supplies its decoder. The closed Blob maker
-  reads the immutable setup value. Commit 056cfb2b16 adds GcLiveSeal
-  for the closed native game. K keeps the argument state and sealed
-  resource claims across calls. Capture, open and fork share a single
-  allocation. The last branch can read its bytes after the other
-  three claims retire. The digest stays separate from the byte root.
-* **game/core/tests/content.rs** remains replayed at rung 3. Commit
-  84d2584e68 adds three NoContentSetup and eight Blob histories to the
-  stock observations. They cover changed arguments including zero and
-  u32::MAX. Opening and loading do not repeat setup. Reload rebuilds
-  the Blob with the sealed argument even when the current one differs.
-  The original Rust tests remain unchanged.
+**F2** identified missing tests. Stock Rust and unmodified K agreed
+on the inputs. The stock harvest now includes 36 examples around
+infinite floating-point bounds, named and positional one-member
+records and sign extension of i32, i16 and i8. The generator also
+uses these shapes. Seeded changes 200 through 202 reproduce A3,
+A4 and A8. See AUDIT-RESPONSE.md for the success and refusal cases.
 
-The published records cover one decoded scalar and an ordinary byte
-payload. A typed World borrow still needs the original registered
-resource. The live Rust adapter retains its Rc, identity, game-specific
-Clone and drop behavior, makers, decoders and deferred installation.
-The native and portable owner checks are separate from the Cargo
-runtime evidence. NOTES.md specifies the missing interfaces.
+Work continued on partial src/content.rs in 3d17abacc9. K builds the
+ordered typed arguments and receipt bytes of all eleven refusals
+using the shared GdsNotes and GdsFragment. The Rust host lends
+the static names, constructs a host Fragment and delivers it.
+The adapter check now derives its binding list from installed
+calls and exercises the entries individually.
 
 ## Coverage by highest evidence
 
@@ -65,77 +57,88 @@ counts measure affected source. They include decisions K already owns.
 
 ## Verification
 
-The first clean run used the archive at 84d2584e68 with fresh Cargo and
-compiler caches, compiler 3214567e49, Rust reference fa6a2bcc0b and
-rustc 1.100.1 on Linux x86-64. No macOS host was available. Commit
-5794d92ccf extends only the owner checks, the supporting evidence
-and documentation. The owner stage and evidence writer ran from a
-fresh archive of that extension against the clean run's outputs.
-A second full run from 056cfb2b16 included the native owner in
-check.sh. Repeating the extended owner stage on that run gave a
-byte-identical evidence.json and the same aggregate ledger. The
-archives, compiler and checker hashes stayed stable.
+The check started in a clean local clone of 3d17abacc9, including
+integration through aa4e82d684, with fresh Cargo and compiler caches.
+It used compiler 3214567e49, Rust reference fa6a2bcc0b and rustc
+1.100.1 on Linux x86-64. No macOS host was available.
 
-* The group joined 95 entries, six shared providers and three History
-  declarations. Lean approved 2,647 of 4,769 sites on native64 and
-  wasm32 with 2,122 residual checks per target. The build without
-  RUST_TREE reproduced the source and 212,370-byte Wasm byte for byte.
-* The eight million generated comparisons matched stock Rust. The
-  three new series accepted 500,000 argument pairs, 857,142 Blob
-  histories and a million digest calls. The endpoint matrix agreed
-  on 6,272 cases with 1,036 acceptances. Additional checks covered
-  45,056 refusals, 16,384 decimal writes and 100,000 queue operations.
-* The 450 stock vectors matched both committed bytes and the adapted
-  oracle. All 503 main cases, two direct import cases, four isolated
+* The group joined 101 production and provider files, ten shared
+  modules, the lead's wire projection and three History declarations.
+  Lean approved 2,887 of 5,172 sites on native64 and wasm32, leaving
+  2,285 residual checks per target. The build with RUST_TREE unset
+  reproduced the source and 237,100-byte Wasm byte for byte.
+* All eight million generated comparisons matched Rust. The
+  command comparison accepted 456,930 and refused 543,070 inputs.
+  The endpoint matrix agreed on 6,272 cases with 1,036 acceptances.
+  Additional checks covered 45,056 refusal messages, 90,112 typed
+  fragments including short output retries, 16,384 decimal writes
+  and 100,000 queue operations.
+* The 503 stock vectors matched both committed bytes and the adapted
+  oracle. All 560 main cases, five direct import cases, six isolated
   bounds checks and three History cases passed optimized native,
-  ASan/UBSan and Pilot. All 178 targeted mutations and five separate
+  ASan/UBSan and Pilot. All 220 targeted mutations and seven separate
   guard removals were detected. Wasm ran 108 ordinary, 68 delivery
-  and 31 argument and resource calls. The release Rust adapter type
+  and 41 argument, resource and registration calls. The release Rust adapter type
   checked for Wasm. Its bake probe matched three requests, and its
   release game matched all three presentation scopes.
 * Core passed 887 tests with 19 ignored. Scene passed 127 with two
   ignored. All 27 selected Scene Text tests passed. Each assigned
   test called K, with 19 in Content, 27 in initializers, four in bake
-  and five in rows. Cargo reached 54 Content bindings and two History
-  bindings. The oracle also exercised numeric classification directly.
+  and five in rows. Cargo reached 59 bindings including two History entries
+  and the Game Data hash. The separate harness also reached numeric
+  classification, Ordinary execution and its registered authoring
+  description.
   The four original Rust test files matched the pinned sources. The
-  adapter caught 26 bypasses. Three additional Cargo runs detected
-  skipped argument, digest and History calls in the original tests.
+  check detected a whole-adapter bypass, all 62 individual skips
+  and all 62 wrong answers substituted after successful K calls.
+  Four additional Cargo runs detected skipped setup, load, digest
+  and History calls in the original tests.
 * The separate owner matched eleven histories in the native host,
   all three K test arms and Wasm. Its seeded model ran 100,000 steps.
   Bypassing any of the eight methods or either construction call
   broke the observation. The 29,989-byte Wasm driver approved 181
   of 278 sites, leaving 97.
-* Both replacement controls in repro/substitute.sh detected incorrect
-  answers after successful K calls. Substituting the current argument
-  for the sealed one produced ContentMismatch in the original save
-  test. Replacing both digests with 42 produced "changed content
-  loaded" in the original mismatch test. See research.md for output.
-* Seed 19 sampled the three edited production K files only. The last
-  runs caught 22 of 24 edits with no timeout. The two surviving
-  returns in roots.lsrk gave a nonzero kmutate exit. Their branches
-  are unreachable after successful local shares and an identity
-  restore. See mutation-survivors.tsv. Additional full-capacity and
-  inactive-view cases caught the two other initial survivors.
+* All five replacement controls in repro/substitute.sh detected
+  incorrect answers after successful K calls. The original tests
+  failed on an incorrect setup size, a wrong load argument and a
+  fixed digest. Changing the first Ordinary argument or the registered
+  tick rate changed only its corresponding stock observation.
+* Seed 23 initially left three changes undetected. The log showed
+  `2 SURVIVED` in command_value.lsrk and `1 SURVIVED` in display.lsrk.
+  The new member bounds, member width and exact append tests cover
+  those three changes. The repeat on command_value, display and
+  fragment refused all 36 edits with zero timeouts. Two were invalid
+  range syntax. The compiler refused those before any test ran.
+  See mutation-survivors.tsv for equivalent
+  changes on earlier runs, including the two unreachable returns
+  in roots.lsrk. Earlier samples stay with their original pins.
 * The offline repository gate passed 22 budget tests, issue formatting
   and LLP validation. The lead's group ledger validated 166 paths.
   All nine Content rows matched their kinds, newlines, rungs and status.
 
+The independent count check caught an error in the original receipt.
+It said `adapter_entries: 12` because the last bake test reused the
+inventory variable. I fixed the writer and added assertions against
+both control lists and the union of Cargo and harness calls. Reissuing
+the receipt from the original logs changed only that count to 62.
+The final mutation digest verification ran separately on the same
+inputs. Neither change altered the K, adapter, tests or vectors.
+
 ## Aggregate check
 
-The lead's build without RUST_TREE passed at e8e8008207 with the new
-Content join. The 230-source join approved 7,255 of 13,035 checks per
-target with 5,780 residual. The 585,175-byte Wasm exported all 873
-public functions. The lead's change in 1c8318c03b fixed the earlier
-probe error for the unknown type `GcStatus`. No shared files changed here.
+At aa4e82d684 the lead's separate provider comparison stopped at
+`shared/records.lsrk differs from its provider`. Game Data has appended
+records. The Content fragment uses the fields present in both copies.
+NOTES.md requests synchronization by the lead. No shared file was
+edited here.
 
 ## Benchmark
 
-Nine paired samples of 20,000 content hashes gave medians of 14.215 ms
-in Rust and 20.449 ms in K. Each checksum was 9530260944857441600.
-The combined benchmark process peaked at 9,984 KiB RSS. This measures
-hashing only. Other checks were running on the shared machine.
-See oracle/benchmark-shared.txt.
+Nine paired samples of 20,000 content hashes gave medians of 20.665 ms
+in Rust and 25.537 ms in K. Each checksum was 9530260944857441600.
+The combined benchmark peaked at 10,752 KiB RSS. The measurement
+covers hashing only on a shared machine with other builds running.
+See repro/benchmark-9.txt.
 
 ## Process history
 

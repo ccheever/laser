@@ -1,0 +1,42 @@
+// Half-open offsets within one retained byte store. Each field has a
+// four-byte little-endian length, even when both names are empty.
+pub record XcliFixFile:
+	identity: u32
+	written: u32
+	end: u32
+
+pub fn xcli_fix_file_start(at: u32) -> XcliFixFile:
+	return XcliFixFile(identity: at,written: at,end: at)
+
+fn xc_fix_name(edit dst: Slice[u8],at: u32,name: Slice[u8]) -> unit:
+	facets fuel
+	dst[at]=as_u8(name.len)
+	dst[at+1]=as_u8(name.len>>8)
+	dst[at+2]=as_u8(name.len>>16)
+	dst[at+3]=as_u8(name.len>>24)
+	for i in 0..<name.len: dst[at+4+i]=name[i]
+
+pub fn xcli_fix_file_save(edit file: XcliFixFile,identity,written: Slice[u8],edit dst: Slice[u8]) -> bool:
+	requires file.end<=dst.len
+	facets fuel
+	let at=file.end
+	if dst.len-at<8: return false
+	let room=dst.len-at-8
+	if identity.len>room or written.len>room-identity.len: return false
+	let second=at+4+identity.len
+	xc_fix_name(edit dst:,at:,name: identity)
+	xc_fix_name(edit dst:,at: second,name: written)
+	file.identity=at
+	file.written=second
+	file.end=second+4+written.len
+	return true
+
+pub fn xcli_fix_file_find(data: Slice[u8],at: u32) -> XcliFixFile:
+	let empty=xcli_fix_file_start(at:)
+	if at>data.len or data.len-at<8: return empty
+	let n=data.read_u32_le(at)
+	if n>data.len-at-8: return empty
+	let second=at+4+n
+	let m=data.read_u32_le(second)
+	if m>data.len-second-4: return empty
+	return XcliFixFile(identity: at,written: second,end: second+4+m)

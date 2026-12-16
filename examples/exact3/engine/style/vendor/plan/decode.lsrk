@@ -72,7 +72,11 @@ fn plan_code_step(edit r: PlanReader, data: Slice[u8], validate, admitted: bool,
 					if i==1: ins.arg1=bits
 					if i==2: ins.arg2=bits
 			if not plan_sticky_failed(r): return ins
-	r.error=plan_code_error_at(code: error, table: PLAN_NONE, row: PLAN_NONE, field: PLAN_NONE)
+	let cause=r.error
+	var failure=plan_code_error_at(code: error, table: PLAN_NONE, row: PLAN_NONE, field: PLAN_NONE)
+	failure.x=cause.x
+	failure.y=cause.y
+	r.error=failure
 	return ins
 
 fn plan_bytecode_decode(edit r: PlanReader, data: Slice[u8]) -> PlanInstruction:

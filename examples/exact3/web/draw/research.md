@@ -56,9 +56,26 @@ ABI declarations, evaluates i32 expressions with wrapping arithmetic,
 checks available space and strips custom sections into a private arena.
 The type reader follows typed reference indices and non-i32 global
 initializers. Two SIMD vectors initially failed because the upstream
-reader rejects the opcode. K now reports the same hexadecimal offset. The trial does not
-replace wasmparser's general validation or all reference types. Calling
-the K reader alone on arbitrary bytes does not certify a safe module.
+reader rejects the opcode. K now reports the same hexadecimal offset.
+
+[Observed] The second audit found that the reader refused valid modules
+with an explicit recursion group or an `i31ref` global (the adapter then
+panicked). `module::check` reads types with wasmparser 0.228's
+`into_iter_err_on_gc_types`: a group must hold one final function type
+without a supertype, otherwise the error names the group's offset. K now
+does the same and writes the same text. Non-i32 globals are skipped over
+every constant operator the 0.228 validator admits ahead of that refusal
+(i32, i64 and float constants, i32 and i64 add/sub/mul, `global.get`,
+`ref.null`, `ref.func`, `ref.i31`). `any.convert_extern` and
+`extern.convert_any` are not constant in 0.228; a vector written with them
+came back from Rust as a validator error. `wat` writes `sub final` without
+supertypes as a bare `0x60`, so three vectors splice the explicit forms in
+as bytes. A seeded binary grammar (oracle/module_grammar.rs) now compares
+one million validated modules on every byte; on the pre-fix reader it
+finds 861,884 differences.
+
+The trial does not replace wasmparser's general validation. Calling the K
+reader alone on arbitrary bytes does not certify a safe module.
 Cargo panicked with “did not find features” for an isolated build of wat.
 The working harness takes the exact locked dev dependencies from Cargo's
 JSON output for the original commit-window-drawing test binary.
@@ -133,6 +150,41 @@ after that line, which still included the build path. The current binding
 digest covers the full generated Rust body after the comment header.
 The same body built in two different scratch paths gave identical hashes.
 The earlier disk interruption is recorded in the history of evidence.json.
+
+## Seams (json-value, publication-files)
+
+[observed] The adapter used to walk the manifest `Value` and insert into
+the two publication maps itself. Now it passes `serde_json::to_vec(manifest)`
+and `shared/adapter/file_map.rs::flat` of each map. manifest.lsrk reads
+the bytes with base_pull: the keys, then for one row the field framing
+that web_draw_manifest already consumed. publish.lsrk imports `WebFile`
+and `web_files_*` from shared/file_map.lsrk (not copied) and inserts with
+BTreeMap::insert semantics. web_drawing_publish shares one bundle builder
+with web_drawing_emit (carrier.lsrk `web_draw_emit_bundle`).
+
+[observed] Evidence: 199 harvested vectors (185 manifest, 8 input, 6
+assets; commit de6e57aa3f's message said 223, which counted the 24
+private tests of that replay) on the three native arms and on wasm32,
+where `wasm.mjs` makes 223 manifest, 16 input and 12 assets calls with
+short-buffer retries; the
+generators compared 1,000,000 manifests (2,353,036 rows), 1,000,000
+inserts and 1,000,000 publications with 0 differences (448 s, 3 MB, of
+which publications take 0.45 ms each, dominated by rebuilding the carrier
+script); focused rung 3 passed draw 21/21 and dependent 7/7, and the
+skip trial of each of the four new entries failed a test.
+
+[observed] Number tags: serde_json writes a nonnegative integer Value
+as digits, a negative one with a sign and any f64 with a fraction or
+exponent, so base_pull tag 9 is exactly the case where `as_u64` answers.
+The generator includes 2^32, u64::MAX, -0.0 and 1e300 to hold that.
+
+[inferred] Cost: each insert now copies the whole held map out and back
+(flat, K, unflat), O(map) per drawer instead of O(log n). The maps hold a
+handful of files per app; this was not measured against the Rust insert.
+
+Friction: a named argument must repeat the parameter's name exactly
+(LSR0109: `v:` for `version`), `out` is reserved, and `as_slice` needs a
+local owner (LSR1003), so helpers take slices rather than arenas.
 
 ## Tests and controls
 

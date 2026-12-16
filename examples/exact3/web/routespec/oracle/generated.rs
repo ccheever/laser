@@ -1,3 +1,6 @@
+// Generated cases kept as K replay vectors, per generator.
+const CAPTURED: usize = 400;
+
 // Fixed seed. Compose bounded bytecode for the stock Rust analyzer and K,
 // including malformed tails. Only valid indices are used for table reads.
 #[test]
@@ -11,12 +14,46 @@ fn routespec_generated() {
         seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
         (seed >> 32) as u32
     };
+    // Lists and options of the router's Entry type (nested both ways),
+    // each held by a slot, so typed loads, unwraps, maps and field reads
+    // reach every element rule of the analyzer.
+    {
+        use exact_plan::{SlotsRow, TypeKind, TypesId, TypesRow};
+        let entry = raw
+            .types
+            .iter()
+            .position(|t| raw.str(t.name) == "Entry")
+            .expect("router Entry type") as u32;
+        let name = raw.types[entry as usize].name;
+        let mut add = |raw: &mut exact_plan::Plan, kind, elem: u32| {
+            raw.types.push(TypesRow {
+                kind,
+                elem: Some(TypesId(elem)),
+                fields: Default::default(),
+                name,
+            });
+            raw.types.len() as u32 - 1
+        };
+        let list = add(&mut raw, TypeKind::List, entry);
+        let option = add(&mut raw, TypeKind::Option, entry);
+        let list_option = add(&mut raw, TypeKind::List, option);
+        let option_list = add(&mut raw, TypeKind::Option, list);
+        if !raw.list_maxima.is_empty() {
+            let n = raw.types.len();
+            raw.list_maxima.resize(n, exact_plan::ListMaximaRow { maximum: 0 });
+        }
+        for ty in [entry, list, option, list_option, option_list] {
+            let template = raw.slots[0].clone();
+            raw.slots.push(SlotsRow { ty: TypesId(ty), ..template });
+        }
+    }
+    let slots = raw.slots.len() as u32;
     let mut spans = Vec::new();
     let pool = raw.code.to_mut();
     for i in 0..1_000_000 {
         let start = pool.len();
         for _ in 0..next() % 9 {
-            let which = next() % 25;
+            let which = next() % 27;
             match which {
                 0 => pool.extend([33, next() as u8]),
                 1 => pool.extend([33, (next() % 63) as u8]),
@@ -50,6 +87,11 @@ fn routespec_generated() {
                 21 => pool.extend([35, 0, 0, 0, 0, (next() % 5) as u8, 0]),
                 22 => pool.extend([41, 0, 0, 0, 0, 0, 0, 0, 0, (next() % 5) as u8, 0]),
                 23 => pool.extend([48 + (next() % 2) as u8, 0, 0, 0, 0]),
+                24 => {
+                    pool.push(6);
+                    pool.extend((next() % slots).to_le_bytes());
+                }
+                25 => pool.push([5, 32, 32][(next() % 3) as usize]),
                 _ => pool.push(36),
             }
         }
@@ -90,6 +132,11 @@ fn routespec_generated() {
             "case {i} snapshot {snapshot}: {:?}",
             plan.code(c)
         );
+        // A fixed prefix of the stream becomes K replay vectors, so the
+        // mutation gate sees the same composed bytecode.
+        if i < CAPTURED {
+            save(11, Packet(packet.0.clone()), [snapshot as u8, expected as u8]);
+        }
     }
     println!("{} generated URL bytecode inputs matched", spans.len());
 }
@@ -153,6 +200,14 @@ fn routespec_generated_links() {
             "link {i} {:?}",
             plan.code(c)
         );
+        if i < CAPTURED {
+            let code = match expected {
+                Ok(false) => 0,
+                Ok(true) => 1,
+                Err(_) => 2,
+            };
+            save(17, Packet(packet.0.clone()), [code]);
+        }
         if matches!(expected, Ok(true)) {
             assert_eq!(
                 u32::from_le_bytes(dst),

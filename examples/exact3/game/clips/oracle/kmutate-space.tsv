@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+space.lsrk	17	1	bc>longest	true	refused	2	if bc>longest: longest=bc
+space.lsrk	17	1	>	>=	SURVIVED	2	if bc>longest: longest=bc
+space.lsrk	17	1	bc>longest	false	refused	2	if bc>longest: longest=bc
+space.lsrk	18	1	>	>=	SURVIVED	3	if ca>longest: longest=ca
+space.lsrk	18	1	ca>longest	false	refused	2	if ca>longest: longest=ca
+space.lsrk	23	1	<=	<	refused	2	return area<=limit and area>= -limit
+space.lsrk	23	1	and	or	refused	2	return area<=limit and area>= -limit
+space.lsrk	34	1	<=	<	refused	2	requires n<=points.len
+space.lsrk	35	1	==	!=	refused	2	if n==0: return GcxAdmission(status: 817, index: 0)
+space.lsrk	36	1	<	<=	refused	0	for i in 0..<n:
+space.lsrk	38	1	>=	>	refused	2	if (f32_to_bits(p.x)&0x7fffffff)>=0x7f800000 or (f32_to_bits(p.y)&0x7fffffff)>=0x7f800000:
+space.lsrk	38	1	(f32_to_bits(p.x)&0x7fffffff)>=0x7f800000 or (f32_to_bits(p.y)&0x7fffffff)>=0x7f800000	false	refused	2	if (f32_to_bits(p.x)&0x7fffffff)>=0x7f800000 or (f32_to_bits(p.y)&0x7fffffff)>=0x7f800000:
+space.lsrk	38	1	(f32_to_bits(p.x)&0x7fffffff)>=0x7f800000 or (f32_to_bits(p.y)&0x7fffffff)>=0x7f800000	true	refused	2	if (f32_to_bits(p.x)&0x7fffffff)>=0x7f800000 or (f32_to_bits(p.y)&0x7fffffff)>=0x7f800000:
+space.lsrk	38	1	or	and	refused	1	if (f32_to_bits(p.x)&0x7fffffff)>=0x7f800000 or (f32_to_bits(p.y)&0x7fffffff)>=0x7f800000:
+space.lsrk	40	1	<	<=	refused	0	for i in 0..<n:
+space.lsrk	41	1	gcx_search(rows: clips, id: points[i].clip)==clips.len	false	refused	2	if gcx_search(rows: clips, id: points[i].clip)==clips.len:
+space.lsrk	41	1	gcx_search(rows: clips, id: points[i].clip)==clips.len	true	refused	2	if gcx_search(rows: clips, id: points[i].clip)==clips.len:
+space.lsrk	41	1	==	!=	refused	2	if gcx_search(rows: clips, id: points[i].clip)==clips.len:
+space.lsrk	43	1	==	!=	refused	2	if triangles.len==0:
+space.lsrk	43	1	triangles.len==0	false	refused	3	if triangles.len==0:
+space.lsrk	45	1	f32_to_bits(points[i].y)!=0	true	refused	3	if f32_to_bits(points[i].y)!=0: return GcxAdmission(status: 819, index: i)
+space.lsrk	45	1	!=	==	refused	3	if f32_to_bits(points[i].y)!=0: return GcxAdmission(status: 819, index: i)
+space.lsrk	45	1	f32_to_bits(points[i].y)!=0	false	refused	2	if f32_to_bits(points[i].y)!=0: return GcxAdmission(status: 819, index: i)
+space.lsrk	46	1	i>0 and points[i-1].x>=points[i].x	true	refused	2	if i>0 and points[i-1].x>=points[i].x: return GcxAdmission(status: 819, index: i)
+space.lsrk	46	1	>	>=	refused	3	if i>0 and points[i-1].x>=points[i].x: return GcxAdmission(status: 819, index: i)
+space.lsrk	46	1	and	or	refused	2	if i>0 and points[i-1].x>=points[i].x: return GcxAdmission(status: 819, index: i)
+space.lsrk	46	1	>=	>	refused	2	if i>0 and points[i-1].x>=points[i].x: return GcxAdmission(status: 819, index: i)
+space.lsrk	46	1	i>0 and points[i-1].x>=points[i].x	false	refused	2	if i>0 and points[i-1].x>=points[i].x: return GcxAdmission(status: 819, index: i)
+space.lsrk	47	1	triangles.len%3!=0	false	refused	2	if triangles.len%3!=0: return GcxAdmission(status: 1, index: 0)
+space.lsrk	47	1	triangles.len%3!=0	true	refused	2	if triangles.len%3!=0: return GcxAdmission(status: 1, index: 0)
+space.lsrk	48	1	<	<=	refused	1	for i in 0..<triangles.len/3:
+space.lsrk	52	1	a>=n or b>=n or c>=n	true	refused	2	if a>=n or b>=n or c>=n: return GcxAdmission(status: 820, index: i)
+space.lsrk	52	1	a>=n or b>=n or c>=n	false	refused	2	if a>=n or b>=n or c>=n: return GcxAdmission(status: 820, index: i)
+space.lsrk	52	1	>=	>	refused	3	if a>=n or b>=n or c>=n: return GcxAdmission(status: 820, index: i)
+space.lsrk	52	1	>=	>	refused	2	if a>=n or b>=n or c>=n: return GcxAdmission(status: 820, index: i)
+space.lsrk	52	1	or	and	refused	2	if a>=n or b>=n or c>=n: return GcxAdmission(status: 820, index: i)
+space.lsrk	52	1	>=	>	refused	2	if a>=n or b>=n or c>=n: return GcxAdmission(status: 820, index: i)
+space.lsrk	52	1	or	and	refused	2	if a>=n or b>=n or c>=n: return GcxAdmission(status: 820, index: i)
+space.lsrk	53	1	gcx_thin(a: points[a], b: points[b], c: points[c])	true	refused	2	if gcx_thin(a: points[a], b: points[b], c: points[c]): return GcxAdmission(status: 821, index: i)
+space.lsrk	53	1	gcx_thin(a: points[a], b: points[b], c: points[c])	false	refused	1	if gcx_thin(a: points[a], b: points[b], c: points[c]): return GcxAdmission(status: 821, index: i)

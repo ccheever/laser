@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+cancellations.lsrk	2	1	<=	<	refused	4	requires end<=items.len
+cancellations.lsrk	6	1	and	or	refused	3	if child+1<end and items[child+1]>items[child]: child+=1
+cancellations.lsrk	6	1	child+1<end and items[child+1]>items[child]	true	refused	4	if child+1<end and items[child+1]>items[child]: child+=1
+cancellations.lsrk	6	1	child+1<end and items[child+1]>items[child]	false	refused	2	if child+1<end and items[child+1]>items[child]: child+=1
+cancellations.lsrk	6	1	<	<=	refused	4	if child+1<end and items[child+1]>items[child]: child+=1
+cancellations.lsrk	7	1	items[i]>=items[child]	true	refused	3	if items[i]>=items[child]: break
+cancellations.lsrk	21	1	i>1	false	refused	6	while i>1:
+cancellations.lsrk	21	1	>	>=	SURVIVED	3	while i>1:

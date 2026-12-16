@@ -1,0 +1,11 @@
+// Reject using an allocation transfer policy as a typed operation.
+// The host projects one presence word and performs the selected hook.
+@export_abi
+pub fn gs_clone_step(item: GsRegistration, word: u32, source, copied: u64) -> GsRowStep:
+	if item.owned!=1: return GsRowStep(row: 0, state: 2, mask: copied)
+	return gs_copy_page(rows: item.rows, word:, source:, copied:)
+
+@export_abi
+pub fn gs_destroy_step(item: GsRegistration, word: u32, live: u64) -> GsRowStep:
+	if item.drops!=1: return GsRowStep(row: 0, state: 2, mask: live)
+	return gs_drop_row(rows: item.rows, word:, live:)

@@ -1,3 +1,6 @@
 file	mutation	reason
 android.lsrk:39	<=end to <end	M6 tests for < at the closing >. The extra comparison is always false.
 validate.lsrk:322 (a819d4e9ef)	text.len>6 to text.len>=6	At length six local/ leaves an empty suffix, which ms_slug_valid rejects. Both package kinds now check the selected prefix width before eq_at.
+literals.lsrk:26 (9f99471796)	size<0 to size<=0	base_digits and base_display return a negative status for short storage and at least one byte on success, including 0, so neither can return zero.
+parse.lsrk:16 (9f99471796)	p+5>=msg.len to p+5>msg.len	At equality the copy source and destination are the same byte range. Forward and backward copies both leave every byte unchanged.
+toml.lsrk:79 (9f99471796)	end-at<2 to false	Only numeric conversion overflows (reader codes 17 and 18) reach this guard. A single-byte scalar cannot overflow an integer or float. The retry preserves all later token offsets.

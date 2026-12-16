@@ -1,0 +1,104 @@
+// Sizes in the wire are u64. The host can lend a field in many slices.
+// Each part measures before writing and leaves a short destination alone.
+fn and_word(edit dst:Slice[u8],p:u32,v:u64) -> u32:
+	facets no_gc, fuel
+	for i in 0..<8:
+		dst[p+i]=as_u8(v>>(i*8))
+	return p+8
+
+@export_abi
+pub fn and_text_part(s:Slice[u8],edit dst:Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if dst.len>=s.len:
+		for i in 0..<s.len: dst[i]=s[i]
+	return as_u64(s.len)
+
+@export_abi
+pub fn and_sequences(unrun:Slice[u64],edit dst:Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let need=as_u64(unrun.len)*8
+	if as_u64(dst.len)<need: return need
+	var pos:u32=0
+	for i in 0..<unrun.len:
+		pos=and_word(edit dst:,p:pos,v:unrun[i])
+	return as_u64(pos)
+
+@export_abi
+pub fn and_control_head(has:bool,lo,hi,notices,diagnostic:u64,edit dst:Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var need:u64=17
+	if has: need+=16
+	if as_u64(dst.len)<need: return need
+	dst[0]=0
+	var p:u32=1
+	if has:
+		dst[0]=1
+		p=and_word(edit dst:,p:,v:lo)
+		p=and_word(edit dst:,p:,v:hi)
+	p=and_word(edit dst:,p:,v:diagnostic)
+	return as_u64(and_word(edit dst:,p:,v:notices))
+
+// Kinds 0 verdict, 1 opened, 2 refused, 3 stopped.
+@export_abi
+pub fn and_notice_head(kind,code:u32,sequence,text,unrun:u64,edit dst:Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var need:u64=18
+	if kind==2: need+=1
+	if kind==3: need=10
+	if as_u64(dst.len)<need: return need
+	if kind==3:
+		dst[0]=2
+		dst[1]=as_u8(code)
+		return as_u64(and_word(edit dst:,p:2,v:unrun))
+	dst[0]=0
+	var p=and_word(edit dst:,p:1,v:sequence)
+	dst[p]=as_u8(code)
+	if kind!=0:
+		dst[0]=1
+		dst[p]=1
+		if kind==2:
+			dst[p]=0
+			p+=1
+			dst[p]=as_u8(code)
+	return as_u64(and_word(edit dst:,p:p+1,v:text))
+
+@export_abi
+pub fn and_fix_head(length:u64,edit dst:Slice[u8]) -> u64:
+	if dst.len<8: return 8
+	return as_u64(and_word(edit dst:,p:0,v:length))
+
+// Request a text field, repair length, repair field, sequence list or end.
+@export_abi
+pub fn and_part(kind,step:u32) -> u32:
+	if step==0:
+		if kind==3: return 4
+		return 1
+	if kind==2 and step<3: return step+1
+	return 0
+
+// Single-buffer callers use the same operations as the streaming adapter.
+@export_abi
+pub fn and_control(has:bool,lo,hi,notices:u64,diagnostic:Slice[u8],edit dst:Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var need=as_u64(diagnostic.len)+17
+	if has: need+=16
+	if as_u64(dst.len)<need: return need
+	let p=and_control_head(has:,lo:,hi:,notices:,diagnostic:as_u64(diagnostic.len),edit dst:)
+	return p+and_text_part(s:diagnostic,edit dst:dst.tail_mut(as_u32(p)))
+
+@export_abi
+pub fn and_notice(kind,code:u32,sequence:u64,text,fix:Slice[u8],unrun:Slice[u64],edit dst:Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var need=as_u64(text.len)+18
+	if kind==2: need+=9+as_u64(fix.len)
+	if kind==3: need=10+as_u64(unrun.len)*8
+	if as_u64(dst.len)<need: return need
+	var p=and_notice_head(kind:,code:,sequence:,text:as_u64(text.len),unrun:as_u64(unrun.len),edit dst:)
+	for i in 0..<4:
+		let op=and_part(kind:,step:i)
+		if op==0: break
+		if op==1: p+=and_text_part(s:text,edit dst:dst.tail_mut(as_u32(p)))
+		else if op==2: p+=and_fix_head(length:as_u64(fix.len),edit dst:dst.tail_mut(as_u32(p)))
+		else if op==3: p+=and_text_part(s:fix,edit dst:dst.tail_mut(as_u32(p)))
+		else: p+=and_sequences(unrun:,edit dst:dst.tail_mut(as_u32(p)))
+	return p

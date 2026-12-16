@@ -1,5 +1,9 @@
 # Core-link audit responses
 
+The counts below describe the audited revisions. For subsequent
+ownership changes and the current run, see [the study](research.md)
+and [evidence](evidence.json).
+
 ## Audit of 546253a9c
 
 The reviewer found two missed faults and a gate that could not finish
@@ -15,6 +19,8 @@ and rejects both infinities. The [mixed check](oracle/cross.rs) also
 calls WIDTH directly. [M2](oracle/regressions.py) changes only that
 comparison in a scratch copy and requires a failing exported test.
 The original K guard agrees with Rust and remains unchanged.
+Commit 6bf18522b1 froze 32 additional answers. Replaying the identical
+mutant now fails `laser_test_cl_20` in the 287-check box group.
 
 ### 2. A discarded Tier 2 answer on SVG plans
 
@@ -30,6 +36,14 @@ the K call only for SVG plans. The gate requires exit 42 with exactly
 for each input. The adapter reserves one output slot even for zero
 bindings so that changing an empty answer is observable.
 
+In a separate scratch copy I inserted the actual discarded-result
+branch after the FFI call. Plans containing kind 7 returned the stock
+core-plan computation with Rust SVG ancestry. The old executable
+accepted all 861 comparisons. With the same altered adapter, the new
+one made 90 challenges on 14 ordinary plans and one SVG plan. It exited
+42 with only `plan_tier2_text_promotions` missing. This test preceded
+the additional grid entry.
+
 ### 3. Reproducible check duration and exit status
 
 The [index](mutation-index.json) preserves compiler provenance for
@@ -42,6 +56,22 @@ adds the unmodified full-build requirement. Both modes run the same tests.
 The twenty unedited reference expressions still omit Links.clipboard.
 A different diagnostic, a changed failing fixture or a failure on only
 one side stops the gate.
+
+Commits 7a5ad043b8 and 76ab96fd5e record fresh sweeps on 3214567e for
+Tier 2, box values and the new template store. They refused 115 of 119.
+The other 24 files retain 909 refusals from 924 attempts on 335a4d45.
+All 19 surviving changes are documented in the [register](mutation-survivors.tsv).
+No sweep timed out.
+
+The final gate ran from a clean export of 76ab96fd5e in 1,348.68 s
+with the Cargo cache warm. It exited 0 for the claimed scope and
+recorded both unmodified builds at exit 101. The runner also repeated
+the 40 product mutations because the next private test added one
+trailing blank line to its generated suite. The result rows were
+byte-identical. The index keeps both runs. The clean gate validated 26
+retained groups and ran one. A scratch edit to a retained result row
+failed its digest check. The seven named mutations all failed in the
+expected test groups.
 
 ## Earlier reviews
 

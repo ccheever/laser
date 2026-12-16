@@ -49,6 +49,7 @@ fn decl(s:&[u8],kind:u8,emit:bool){
     assert_eq!(got.as_ref(),value,"decl {:?}",s);
 }
 fn main(){
+    if std::env::args().nth(1).as_deref()==Some("subjects"){println!("{}",subjects::sweep());return}
     let sweep=std::env::args().nth(1).is_some();
     for s in ["","/","/0","/12/123",":",":0:",":1:",":1:1",":1:α",":2:α",":+2:α",
               ":2:u0:11:u4294967295",":2:u7:11:u4294967296",":4294967296:x",":2:u2!",

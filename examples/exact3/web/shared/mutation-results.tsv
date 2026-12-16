@@ -1,0 +1,402 @@
+# kmutate --max 200 --seed 1, compiler 3214567e; command: laser test <tests file>
+file	line	class	was	became	result	seconds	source
+file_map.lsrk	38	1	<=	<	refused	6	return off<=size and len<=size-off
+file_map.lsrk	44	1	not web_files_span(off:, len:, size: bytes.len)	false	refused	4	if not web_files_span(off:, len:, size: bytes.len): return 1
+file_map.lsrk	44	1	not web_files_span(off:, len:, size: bytes.len)	true	refused	6	if not web_files_span(off:, len:, size: bytes.len): return 1
+file_map.lsrk	44	1	not	(removed)	refused	5	if not web_files_span(off:, len:, size: bytes.len): return 1
+file_map.lsrk	46	1	<	<=	SURVIVED	5	if key.len<n: n=key.len
+file_map.lsrk	46	1	key.len<n	false	refused	3	if key.len<n: n=key.len
+file_map.lsrk	46	1	key.len<n	true	refused	5	if key.len<n: n=key.len
+file_map.lsrk	47	1	<	<=	refused	0	for i in 0..<n:
+file_map.lsrk	50	1	<	<=	refused	5	if a<b: return -1
+file_map.lsrk	50	1	a<b	false	refused	5	if a<b: return -1
+file_map.lsrk	51	1	>	>=	refused	5	if a>b: return 1
+file_map.lsrk	51	1	a>b	true	refused	4	if a>b: return 1
+file_map.lsrk	52	1	len<key.len	true	refused	5	if len<key.len: return -1
+file_map.lsrk	52	1	<	<=	refused	4	if len<key.len: return -1
+file_map.lsrk	52	1	len<key.len	false	refused	7	if len<key.len: return -1
+file_map.lsrk	53	1	>	>=	refused	7	if len>key.len: return 1
+file_map.lsrk	53	1	len>key.len	false	refused	5	if len>key.len: return 1
+file_map.lsrk	59	1	not web_files_span(off: a, len: alen, size: bytes.len) or not web_files_span(off: b, len: blen, size: bytes.len)	true	refused	6	if not web_files_span(off: a, len: alen, size: bytes.len) or not web_files_span(off: b, len: blen, size: bytes.len): return 2
+file_map.lsrk	59	1	or	and	SURVIVED	4	if not web_files_span(off: a, len: alen, size: bytes.len) or not web_files_span(off: b, len: blen, size: bytes.len): return 2
+file_map.lsrk	59	1	not web_files_span(off: a, len: alen, size: bytes.len) or not web_files_span(off: b, len: blen, size: bytes.len)	false	SURVIVED	4	if not web_files_span(off: a, len: alen, size: bytes.len) or not web_files_span(off: b, len: blen, size: bytes.len): return 2
+file_map.lsrk	59	1	not	(removed)	refused	2	if not web_files_span(off: a, len: alen, size: bytes.len) or not web_files_span(off: b, len: blen, size: bytes.len): return 2
+file_map.lsrk	59	1	not	(removed)	refused	5	if not web_files_span(off: a, len: alen, size: bytes.len) or not web_files_span(off: b, len: blen, size: bytes.len): return 2
+file_map.lsrk	61	1	<	<=	SURVIVED	4	if blen<n: n=blen
+file_map.lsrk	61	1	blen<n	false	refused	5	if blen<n: n=blen
+file_map.lsrk	61	1	blen<n	true	refused	3	if blen<n: n=blen
+file_map.lsrk	62	1	<	<=	refused	0	for i in 0..<n:
+file_map.lsrk	65	1	x<y	true	refused	6	if x<y: return -1
+file_map.lsrk	65	1	<	<=	refused	6	if x<y: return -1
+file_map.lsrk	65	1	x<y	false	refused	4	if x<y: return -1
+file_map.lsrk	66	1	>	>=	refused	2	if x>y: return 1
+file_map.lsrk	66	1	x>y	true	refused	3	if x>y: return 1
+file_map.lsrk	66	1	x>y	false	refused	5	if x>y: return 1
+file_map.lsrk	67	1	alen<blen	false	refused	3	if alen<blen: return -1
+file_map.lsrk	68	1	alen>blen	true	SURVIVED	4	if alen>blen: return 1
+file_map.lsrk	68	1	alen>blen	false	SURVIVED	3	if alen>blen: return 1
+file_map.lsrk	68	1	>	>=	SURVIVED	7	if alen>blen: return 1
+file_map.lsrk	75	1	<	<=	refused	0	for r in 0..<index.len:
+file_map.lsrk	77	1	not web_files_span(off: f.path, len: f.path_len, size: bytes.len)	false	refused	5	if not web_files_span(off: f.path, len: f.path_len, size: bytes.len): return false
+file_map.lsrk	77	1	false	true	refused	3	if not web_files_span(off: f.path, len: f.path_len, size: bytes.len): return false
+file_map.lsrk	77	1	not	(removed)	refused	5	if not web_files_span(off: f.path, len: f.path_len, size: bytes.len): return false
+file_map.lsrk	78	1	not web_files_span(off: f.body, len: f.body_len, size: bytes.len)	true	refused	5	if not web_files_span(off: f.body, len: f.body_len, size: bytes.len): return false
+file_map.lsrk	78	1	false	true	refused	4	if not web_files_span(off: f.body, len: f.body_len, size: bytes.len): return false
+file_map.lsrk	78	1	not	(removed)	refused	4	if not web_files_span(off: f.body, len: f.body_len, size: bytes.len): return false
+file_map.lsrk	78	1	not web_files_span(off: f.body, len: f.body_len, size: bytes.len)	false	refused	6	if not web_files_span(off: f.body, len: f.body_len, size: bytes.len): return false
+file_map.lsrk	79	1	r>0	false	refused	4	if r>0:
+file_map.lsrk	79	1	r>0	true	refused	3	if r>0:
+file_map.lsrk	79	1	>	>=	refused	6	if r>0:
+file_map.lsrk	81	1	web_files_order(bytes:, a: p.path, alen: p.path_len, b: f.path, blen: f.path_len)!=-1	false	refused	5	if web_files_order(bytes:, a: p.path, alen: p.path_len, b: f.path, blen: f.path_len)!=-1: return false
+file_map.lsrk	81	1	web_files_order(bytes:, a: p.path, alen: p.path_len, b: f.path, blen: f.path_len)!=-1	true	refused	4	if web_files_order(bytes:, a: p.path, alen: p.path_len, b: f.path, blen: f.path_len)!=-1: return false
+file_map.lsrk	81	1	false	true	refused	4	if web_files_order(bytes:, a: p.path, alen: p.path_len, b: f.path, blen: f.path_len)!=-1: return false
+file_map.lsrk	90	1	lo<hi	false	refused	6	while lo<hi:
+file_map.lsrk	93	1	web_files_cmp(bytes:, off: f.path, len: f.path_len, key: path)<0	false	refused	7	if web_files_cmp(bytes:, off: f.path, len: f.path_len, key: path)<0: lo=mid+1
+file_map.lsrk	93	1	<	<=	refused	5	if web_files_cmp(bytes:, off: f.path, len: f.path_len, key: path)<0: lo=mid+1
+file_map.lsrk	93	1	web_files_cmp(bytes:, off: f.path, len: f.path_len, key: path)<0	true	refused	4	if web_files_cmp(bytes:, off: f.path, len: f.path_len, key: path)<0: lo=mid+1
+file_map.lsrk	101	1	r>=index.len	false	refused	4	if r>=index.len: return WEB_FILES_NONE
+file_map.lsrk	101	1	>=	>	refused	4	if r>=index.len: return WEB_FILES_NONE
+file_map.lsrk	103	1	web_files_cmp(bytes:, off: f.path, len: f.path_len, key: path)==0	false	refused	4	if web_files_cmp(bytes:, off: f.path, len: f.path_len, key: path)==0: return r
+file_map.lsrk	103	1	web_files_cmp(bytes:, off: f.path, len: f.path_len, key: path)==0	true	refused	5	if web_files_cmp(bytes:, off: f.path, len: f.path_len, key: path)==0: return r
+file_map.lsrk	108	1	<	<=	refused	0	for i in 0..<data.len:
+file_map.lsrk	109	1	not	(removed)	refused	3	if not bytes.push(data[i]): return false
+file_map.lsrk	109	1	false	true	SURVIVED	3	if not bytes.push(data[i]): return false
+file_map.lsrk	109	1	not bytes.push(data[i])	true	refused	5	if not bytes.push(data[i]): return false
+file_map.lsrk	109	1	not bytes.push(data[i])	false	refused	5	if not bytes.push(data[i]): return false
+file_map.lsrk	110	1	true	false	refused	5	return true
+file_map.lsrk	119	1	r<index.len	true	refused	4	if r<index.len:
+file_map.lsrk	119	1	<	<=	refused	4	if r<index.len:
+file_map.lsrk	121	1	==	!=	refused	4	found=web_files_cmp(bytes:, off: f.path, len: f.path_len, key: path)==0
+file_map.lsrk	122	1	>	>=	SURVIVED	4	if as_u64(bytes.len)+as_u64(path.len)+as_u64(content.len)>as_u64(WEB_FILES_NONE): return WEB_FILES_NONE
+file_map.lsrk	122	1	as_u64(bytes.len)+as_u64(path.len)+as_u64(content.len)>as_u64(WEB_FILES_NONE)	true	refused	7	if as_u64(bytes.len)+as_u64(path.len)+as_u64(content.len)>as_u64(WEB_FILES_NONE): return WEB_FILES_NONE
+file_map.lsrk	124	1	not found	false	refused	4	if not found:
+file_map.lsrk	124	1	not found	true	refused	3	if not found:
+file_map.lsrk	125	1	not	(removed)	refused	6	if not web_files_append(edit bytes:, data: path): return WEB_FILES_NONE
+file_map.lsrk	125	1	not web_files_append(edit bytes:, data: path)	false	refused	4	if not web_files_append(edit bytes:, data: path): return WEB_FILES_NONE
+file_map.lsrk	127	1	not web_files_append(edit bytes:, data: content)	true	refused	5	if not web_files_append(edit bytes:, data: content): return WEB_FILES_NONE
+file_map.lsrk	127	1	not web_files_append(edit bytes:, data: content)	false	refused	6	if not web_files_append(edit bytes:, data: content): return WEB_FILES_NONE
+file_map.lsrk	127	1	not	(removed)	refused	4	if not web_files_append(edit bytes:, data: content): return WEB_FILES_NONE
+file_map.lsrk	128	1	found	false	refused	5	if found:
+file_map.lsrk	128	1	found	true	refused	4	if found:
+file_map.lsrk	133	1	not	(removed)	refused	5	if not index.push(row): return WEB_FILES_NONE
+file_map.lsrk	135	1	i>r	false	refused	4	while i>r:
+file_map.lsrk	135	1	>	>=	refused	4	while i>r:
+file_map.lsrk	145	1	r==WEB_FILES_NONE	false	refused	5	if r==WEB_FILES_NONE: return false
+file_map.lsrk	145	1	r==WEB_FILES_NONE	true	refused	5	if r==WEB_FILES_NONE: return false
+file_map.lsrk	145	1	false	true	refused	4	if r==WEB_FILES_NONE: return false
+file_map.lsrk	155	1	r>=index.len	true	refused	4	if r>=index.len: return false
+file_map.lsrk	155	1	r>=index.len	false	refused	4	if r>=index.len: return false
+file_map.lsrk	155	1	>=	>	refused	3	if r>=index.len: return false
+file_map.lsrk	157	1	not web_files_span(off: f.body, len: f.body_len, size: bytes.len)	false	refused	5	if not web_files_span(off: f.body, len: f.body_len, size: bytes.len): return false
+file_map.lsrk	157	1	false	true	refused	4	if not web_files_span(off: f.body, len: f.body_len, size: bytes.len): return false
+file_map.lsrk	157	1	not web_files_span(off: f.body, len: f.body_len, size: bytes.len)	true	refused	6	if not web_files_span(off: f.body, len: f.body_len, size: bytes.len): return false
+file_map.lsrk	157	1	not	(removed)	refused	3	if not web_files_span(off: f.body, len: f.body_len, size: bytes.len): return false
+file_map.lsrk	158	1	at>f.body_len or remove>f.body_len-at	true	refused	5	if at>f.body_len or remove>f.body_len-at: return false
+file_map.lsrk	158	1	>	>=	refused	4	if at>f.body_len or remove>f.body_len-at: return false
+file_map.lsrk	158	1	>	>=	refused	5	if at>f.body_len or remove>f.body_len-at: return false
+file_map.lsrk	160	1	>	>=	SURVIVED	4	if insert.len>WEB_FILES_NONE-kept or bytes.len>WEB_FILES_NONE-kept-insert.len: return false
+file_map.lsrk	160	1	>	>=	SURVIVED	4	if insert.len>WEB_FILES_NONE-kept or bytes.len>WEB_FILES_NONE-kept-insert.len: return false
+file_map.lsrk	160	1	false	true	SURVIVED	5	if insert.len>WEB_FILES_NONE-kept or bytes.len>WEB_FILES_NONE-kept-insert.len: return false
+file_map.lsrk	160	1	or	and	SURVIVED	3	if insert.len>WEB_FILES_NONE-kept or bytes.len>WEB_FILES_NONE-kept-insert.len: return false
+file_map.lsrk	162	1	<	<=	refused	0	for i in 0..<at:
+file_map.lsrk	164	1	not bytes.push(b)	false	refused	4	if not bytes.push(b): return false
+file_map.lsrk	164	1	not	(removed)	refused	4	if not bytes.push(b): return false
+file_map.lsrk	164	1	not bytes.push(b)	true	refused	5	if not bytes.push(b): return false
+file_map.lsrk	165	1	not	(removed)	refused	5	if not web_files_append(edit bytes:, data: insert): return false
+file_map.lsrk	165	1	not web_files_append(edit bytes:, data: insert)	true	refused	4	if not web_files_append(edit bytes:, data: insert): return false
+file_map.lsrk	165	1	not web_files_append(edit bytes:, data: insert)	false	refused	5	if not web_files_append(edit bytes:, data: insert): return false
+file_map.lsrk	168	1	not bytes.push(b)	false	refused	4	if not bytes.push(b): return false
+file_map.lsrk	168	1	false	true	SURVIVED	3	if not bytes.push(b): return false
+file_map.lsrk	175	1	r>=index.len	true	refused	3	if r>=index.len: return WEB_FILES_NONE
+file_map.lsrk	175	1	r>=index.len	false	refused	6	if r>=index.len: return WEB_FILES_NONE
+file_map.lsrk	175	1	>=	>	refused	7	if r>=index.len: return WEB_FILES_NONE
+file_map.lsrk	180	1	>=	>	refused	4	if r>=index.len: return WEB_FILES_NONE
+file_map.lsrk	185	1	not web_files_span(off:, len:, size: bytes.len)	false	refused	4	if not web_files_span(off:, len:, size: bytes.len): return false
+file_map.lsrk	185	1	not web_files_span(off:, len:, size: bytes.len)	true	refused	5	if not web_files_span(off:, len:, size: bytes.len): return false
+file_map.lsrk	185	1	not	(removed)	refused	4	if not web_files_span(off:, len:, size: bytes.len): return false
+file_map.lsrk	186	1	false	true	SURVIVED	5	if at>len or want.len>len-at: return false
+file_map.lsrk	186	1	at>len or want.len>len-at	false	SURVIVED	4	if at>len or want.len>len-at: return false
+file_map.lsrk	186	1	or	and	SURVIVED	4	if at>len or want.len>len-at: return false
+file_map.lsrk	186	1	>	>=	refused	2	if at>len or want.len>len-at: return false
+file_map.lsrk	186	1	>	>=	refused	7	if at>len or want.len>len-at: return false
+file_map.lsrk	186	1	at>len or want.len>len-at	true	refused	6	if at>len or want.len>len-at: return false
+file_map.lsrk	187	1	<	<=	refused	0	for i in 0..<want.len:
+file_map.lsrk	188	1	false	true	refused	5	if bytes[off+at+i]!=want[i]: return false
+file_map.lsrk	188	1	bytes[off+at+i]!=want[i]	false	refused	4	if bytes[off+at+i]!=want[i]: return false
+file_map.lsrk	189	1	true	false	refused	4	return true
+file_map.lsrk	194	1	>=	>	refused	5	if r>=index.len: return false
+file_map.lsrk	194	1	r>=index.len	false	refused	3	if r>=index.len: return false
+file_map.lsrk	196	1	suffix.len>f.path_len	false	refused	4	if suffix.len>f.path_len: return false
+file_map.lsrk	196	1	false	true	refused	4	if suffix.len>f.path_len: return false
+file_map.lsrk	196	1	suffix.len>f.path_len	true	refused	3	if suffix.len>f.path_len: return false
+file_map.lsrk	202	1	r>=index.len	false	refused	6	if r>=index.len: return false
+file_map.lsrk	202	1	>=	>	refused	4	if r>=index.len: return false
+file_map.lsrk	202	1	r>=index.len	true	refused	4	if r>=index.len: return false
+file_map.lsrk	202	1	false	true	refused	5	if r>=index.len: return false
+file_map.lsrk	204	1	and	or	refused	6	return f.body_len==want.len and web_files_at(bytes:, off: f.body, len: f.body_len, at: 0, want:)
+file_map.lsrk	204	1	==	!=	refused	5	return f.body_len==want.len and web_files_at(bytes:, off: f.body, len: f.body_len, at: 0, want:)
+file_map.lsrk	210	1	>=	>	refused	6	if r>=index.len: return WEB_FILES_NONE
+file_map.lsrk	210	1	r>=index.len	true	refused	5	if r>=index.len: return WEB_FILES_NONE
+file_map.lsrk	210	1	r>=index.len	false	refused	6	if r>=index.len: return WEB_FILES_NONE
+file_map.lsrk	212	1	>	>=	refused	4	if needle.len>f.body_len: return WEB_FILES_NONE
+file_map.lsrk	212	1	needle.len>f.body_len	false	refused	4	if needle.len>f.body_len: return WEB_FILES_NONE
+file_map.lsrk	212	1	needle.len>f.body_len	true	refused	4	if needle.len>f.body_len: return WEB_FILES_NONE
+file_map.lsrk	214	1	at>0	false	refused	4	while at>0:
+file_map.lsrk	216	1	web_files_at(bytes:, off: f.body, len: f.body_len, at:, want: needle)	false	refused	5	if web_files_at(bytes:, off: f.body, len: f.body_len, at:, want: needle): return at
+file_map.lsrk	221	1	>=	>	SURVIVED	5	requires s.len>=4
+file_map.lsrk	222	1	at>s.len-4	true	refused	4	if at>s.len-4: return WEB_FILES_NONE
+file_map.lsrk	222	1	at>s.len-4	false	SURVIVED	6	if at>s.len-4: return WEB_FILES_NONE
+file_map.lsrk	231	1	<	<=	refused	5	while at<flat.len:
+file_map.lsrk	232	1	or	and	refused	5	if flat.len<4 or at>flat.len-4: return false
+file_map.lsrk	232	1	false	true	refused	3	if flat.len<4 or at>flat.len-4: return false
+file_map.lsrk	232	1	<	<=	SURVIVED	3	if flat.len<4 or at>flat.len-4: return false
+file_map.lsrk	232	1	>	>=	SURVIVED	4	if flat.len<4 or at>flat.len-4: return false
+file_map.lsrk	232	1	flat.len<4 or at>flat.len-4	true	refused	5	if flat.len<4 or at>flat.len-4: return false
+file_map.lsrk	232	1	flat.len<4 or at>flat.len-4	false	refused	4	if flat.len<4 or at>flat.len-4: return false
+file_map.lsrk	235	1	n>flat.len-at	false	refused	5	if n>flat.len-at: return false
+file_map.lsrk	235	1	n>flat.len-at	true	refused	5	if n>flat.len-at: return false
+file_map.lsrk	238	1	at>flat.len-4	false	refused	4	if at>flat.len-4: return false
+file_map.lsrk	238	1	false	true	refused	5	if at>flat.len-4: return false
+file_map.lsrk	238	1	at>flat.len-4	true	refused	5	if at>flat.len-4: return false
+file_map.lsrk	241	1	>	>=	refused	4	if m>flat.len-at: return false
+file_map.lsrk	241	1	m>flat.len-at	true	refused	4	if m>flat.len-at: return false
+file_map.lsrk	242	1	web_files_insert(edit index:, edit bytes:, path:, content: flat.tail(at).take(m))==WEB_FILES_NONE	false	refused	7	if web_files_insert(edit index:, edit bytes:, path:, content: flat.tail(at).take(m))==WEB_FILES_NONE: return false
+file_map.lsrk	242	1	web_files_insert(edit index:, edit bytes:, path:, content: flat.tail(at).take(m))==WEB_FILES_NONE	true	refused	5	if web_files_insert(edit index:, edit bytes:, path:, content: flat.tail(at).take(m))==WEB_FILES_NONE: return false
+file_map.lsrk	242	1	==	!=	refused	4	if web_files_insert(edit index:, edit bytes:, path:, content: flat.tail(at).take(m))==WEB_FILES_NONE: return false
+file_map.lsrk	242	1	false	true	SURVIVED	5	if web_files_insert(edit index:, edit bytes:, path:, content: flat.tail(at).take(m))==WEB_FILES_NONE: return false
+file_map.lsrk	244	1	true	false	refused	3	return true
+file_map.lsrk	248	1	dst.len<4 or at>dst.len-4	true	refused	6	if dst.len<4 or at>dst.len-4: return false
+file_map.lsrk	248	1	<	<=	SURVIVED	4	if dst.len<4 or at>dst.len-4: return false
+file_map.lsrk	248	1	>	>=	SURVIVED	4	if dst.len<4 or at>dst.len-4: return false
+file_map.lsrk	248	1	dst.len<4 or at>dst.len-4	false	SURVIVED	4	if dst.len<4 or at>dst.len-4: return false
+file_map.lsrk	248	1	or	and	SURVIVED	5	if dst.len<4 or at>dst.len-4: return false
+file_map.lsrk	248	1	false	true	SURVIVED	5	if dst.len<4 or at>dst.len-4: return false
+file_map.lsrk	253	1	true	false	refused	3	return true
+file_map.lsrk	257	1	not	(removed)	refused	4	if not web_files_span(off:, len:, size: bytes.len): return false
+file_map.lsrk	257	1	not web_files_span(off:, len:, size: bytes.len)	true	refused	7	if not web_files_span(off:, len:, size: bytes.len): return false
+file_map.lsrk	257	1	false	true	SURVIVED	5	if not web_files_span(off:, len:, size: bytes.len): return false
+file_map.lsrk	258	1	or	and	SURVIVED	4	if at>dst.len or len>dst.len-at: return false
+file_map.lsrk	258	1	at>dst.len or len>dst.len-at	true	refused	4	if at>dst.len or len>dst.len-at: return false
+file_map.lsrk	258	1	at>dst.len or len>dst.len-at	false	SURVIVED	5	if at>dst.len or len>dst.len-at: return false
+file_map.lsrk	258	1	>	>=	refused	4	if at>dst.len or len>dst.len-at: return false
+file_map.lsrk	258	1	false	true	SURVIVED	5	if at>dst.len or len>dst.len-at: return false
+file_map.lsrk	258	1	>	>=	SURVIVED	5	if at>dst.len or len>dst.len-at: return false
+file_map.lsrk	259	1	<	<=	refused	0	for i in 0..<len:
+file_map.lsrk	261	1	true	false	refused	4	return true
+file_map.lsrk	268	1	<	<=	refused	0	for r in 0..<index.len:
+file_map.lsrk	270	1	not	(removed)	refused	5	if not web_files_span(off: f.path, len: f.path_len, size: bytes.len) or not web_files_span(off: f.body, len: f.body_len, size: bytes.len): return -2
+file_map.lsrk	270	1	not	(removed)	refused	6	if not web_files_span(off: f.path, len: f.path_len, size: bytes.len) or not web_files_span(off: f.body, len: f.body_len, size: bytes.len): return -2
+file_map.lsrk	270	1	not web_files_span(off: f.path, len: f.path_len, size: bytes.len) or not web_files_span(off: f.body, len: f.body_len, size: bytes.len)	true	refused	2	if not web_files_span(off: f.path, len: f.path_len, size: bytes.len) or not web_files_span(off: f.body, len: f.body_len, size: bytes.len): return -2
+file_map.lsrk	270	1	not web_files_span(off: f.path, len: f.path_len, size: bytes.len) or not web_files_span(off: f.body, len: f.body_len, size: bytes.len)	false	refused	3	if not web_files_span(off: f.path, len: f.path_len, size: bytes.len) or not web_files_span(off: f.body, len: f.body_len, size: bytes.len): return -2
+file_map.lsrk	270	1	or	and	refused	5	if not web_files_span(off: f.path, len: f.path_len, size: bytes.len) or not web_files_span(off: f.body, len: f.body_len, size: bytes.len): return -2
+file_map.lsrk	271	1	>	>=	refused	3	if as_u64(at)+8+as_u64(f.path_len)+as_u64(f.body_len)>as_u64(dst.len): return -1
+file_map.lsrk	272	1	not web_files_put_word(edit dst:, at:, v: f.path_len)	false	refused	4	if not web_files_put_word(edit dst:, at:, v: f.path_len): return -1
+file_map.lsrk	272	1	not web_files_put_word(edit dst:, at:, v: f.path_len)	true	refused	5	if not web_files_put_word(edit dst:, at:, v: f.path_len): return -1
+file_map.lsrk	272	1	not	(removed)	refused	5	if not web_files_put_word(edit dst:, at:, v: f.path_len): return -1
+file_map.lsrk	274	1	not	(removed)	refused	5	if not web_files_put_span(edit dst:, at:, bytes:, off: f.path, len: f.path_len): return -1
+file_map.lsrk	276	1	not web_files_put_word(edit dst:, at:, v: f.body_len)	false	refused	5	if not web_files_put_word(edit dst:, at:, v: f.body_len): return -1
+file_map.lsrk	276	1	not	(removed)	refused	3	if not web_files_put_word(edit dst:, at:, v: f.body_len): return -1
+file_map.lsrk	276	1	not web_files_put_word(edit dst:, at:, v: f.body_len)	true	refused	4	if not web_files_put_word(edit dst:, at:, v: f.body_len): return -1
+file_map.lsrk	278	1	not	(removed)	refused	4	if not web_files_put_span(edit dst:, at:, bytes:, off: f.body, len: f.body_len): return -1
+file_map.lsrk	278	1	not web_files_put_span(edit dst:, at:, bytes:, off: f.body, len: f.body_len)	true	refused	3	if not web_files_put_span(edit dst:, at:, bytes:, off: f.body, len: f.body_len): return -1
+file_map.lsrk	286	1	<	<=	refused	0	for r in 0..<index.len:
+plan_view.lsrk	49	1	<=	<	refused	5	return first<=size and count<=size-first
+plan_view.lsrk	49	1	and	or	refused	3	return first<=size and count<=size-first
+plan_view.lsrk	49	1	<=	<	refused	5	return first<=size and count<=size-first
+plan_view.lsrk	53	1	<	<=	refused	3	return id==WEB_VIEW_NONE or id<size
+plan_view.lsrk	53	1	or	and	refused	3	return id==WEB_VIEW_NONE or id<size
+plan_view.lsrk	53	1	==	!=	refused	3	return id==WEB_VIEW_NONE or id<size
+plan_view.lsrk	60	1	nodes.len%WEB_VIEW_NODE!=0 or regions.len%WEB_VIEW_REGION!=0	true	refused	4	if nodes.len%WEB_VIEW_NODE!=0 or regions.len%WEB_VIEW_REGION!=0: return false
+plan_view.lsrk	60	1	or	and	refused	3	if nodes.len%WEB_VIEW_NODE!=0 or regions.len%WEB_VIEW_REGION!=0: return false
+plan_view.lsrk	60	1	!=	==	refused	3	if nodes.len%WEB_VIEW_NODE!=0 or regions.len%WEB_VIEW_REGION!=0: return false
+plan_view.lsrk	60	1	false	true	refused	4	if nodes.len%WEB_VIEW_NODE!=0 or regions.len%WEB_VIEW_REGION!=0: return false
+plan_view.lsrk	60	1	!=	==	refused	3	if nodes.len%WEB_VIEW_NODE!=0 or regions.len%WEB_VIEW_REGION!=0: return false
+plan_view.lsrk	60	1	nodes.len%WEB_VIEW_NODE!=0 or regions.len%WEB_VIEW_REGION!=0	false	refused	4	if nodes.len%WEB_VIEW_NODE!=0 or regions.len%WEB_VIEW_REGION!=0: return false
+plan_view.lsrk	61	1	!=	==	refused	4	if bindings.len%WEB_VIEW_BINDING!=0 or handlers.len%WEB_VIEW_HANDLER!=0 or actions.len%WEB_VIEW_ACTION!=0: return false
+plan_view.lsrk	61	1	!=	==	refused	4	if bindings.len%WEB_VIEW_BINDING!=0 or handlers.len%WEB_VIEW_HANDLER!=0 or actions.len%WEB_VIEW_ACTION!=0: return false
+plan_view.lsrk	61	1	bindings.len%WEB_VIEW_BINDING!=0 or handlers.len%WEB_VIEW_HANDLER!=0 or actions.len%WEB_VIEW_ACTION!=0	true	refused	3	if bindings.len%WEB_VIEW_BINDING!=0 or handlers.len%WEB_VIEW_HANDLER!=0 or actions.len%WEB_VIEW_ACTION!=0: return false
+plan_view.lsrk	61	1	false	true	refused	3	if bindings.len%WEB_VIEW_BINDING!=0 or handlers.len%WEB_VIEW_HANDLER!=0 or actions.len%WEB_VIEW_ACTION!=0: return false
+plan_view.lsrk	61	1	or	and	refused	3	if bindings.len%WEB_VIEW_BINDING!=0 or handlers.len%WEB_VIEW_HANDLER!=0 or actions.len%WEB_VIEW_ACTION!=0: return false
+plan_view.lsrk	61	1	bindings.len%WEB_VIEW_BINDING!=0 or handlers.len%WEB_VIEW_HANDLER!=0 or actions.len%WEB_VIEW_ACTION!=0	false	refused	3	if bindings.len%WEB_VIEW_BINDING!=0 or handlers.len%WEB_VIEW_HANDLER!=0 or actions.len%WEB_VIEW_ACTION!=0: return false
+plan_view.lsrk	61	1	or	and	refused	2	if bindings.len%WEB_VIEW_BINDING!=0 or handlers.len%WEB_VIEW_HANDLER!=0 or actions.len%WEB_VIEW_ACTION!=0: return false
+plan_view.lsrk	61	1	!=	==	refused	5	if bindings.len%WEB_VIEW_BINDING!=0 or handlers.len%WEB_VIEW_HANDLER!=0 or actions.len%WEB_VIEW_ACTION!=0: return false
+plan_view.lsrk	68	1	<	<=	refused	0	for s in 0..<nn:
+plan_view.lsrk	70	1	not	(removed)	refused	4	if not web_view_ref(id: nodes[at+1], size: nn) or not web_view_ref(id: nodes[at+2], size: na): return false
+plan_view.lsrk	70	1	false	true	refused	3	if not web_view_ref(id: nodes[at+1], size: nn) or not web_view_ref(id: nodes[at+2], size: na): return false
+plan_view.lsrk	70	1	not	(removed)	refused	3	if not web_view_ref(id: nodes[at+1], size: nn) or not web_view_ref(id: nodes[at+2], size: na): return false
+plan_view.lsrk	70	1	or	and	refused	3	if not web_view_ref(id: nodes[at+1], size: nn) or not web_view_ref(id: nodes[at+2], size: na): return false
+plan_view.lsrk	70	1	not web_view_ref(id: nodes[at+1], size: nn) or not web_view_ref(id: nodes[at+2], size: na)	true	refused	3	if not web_view_ref(id: nodes[at+1], size: nn) or not web_view_ref(id: nodes[at+2], size: na): return false
+plan_view.lsrk	70	1	not web_view_ref(id: nodes[at+1], size: nn) or not web_view_ref(id: nodes[at+2], size: na)	false	refused	3	if not web_view_ref(id: nodes[at+1], size: nn) or not web_view_ref(id: nodes[at+2], size: na): return false
+plan_view.lsrk	71	1	not web_view_span(first: nodes[at+4], count: nodes[at+5], size: nb)	true	refused	3	if not web_view_span(first: nodes[at+4], count: nodes[at+5], size: nb): return false
+plan_view.lsrk	71	1	false	true	refused	2	if not web_view_span(first: nodes[at+4], count: nodes[at+5], size: nb): return false
+plan_view.lsrk	71	1	not web_view_span(first: nodes[at+4], count: nodes[at+5], size: nb)	false	refused	3	if not web_view_span(first: nodes[at+4], count: nodes[at+5], size: nb): return false
+plan_view.lsrk	71	1	not	(removed)	refused	3	if not web_view_span(first: nodes[at+4], count: nodes[at+5], size: nb): return false
+plan_view.lsrk	71	2	+	-	refused	6	if not web_view_span(first: nodes[at+4], count: nodes[at+5], size: nb): return false
+plan_view.lsrk	71	2	+	-	refused	4	if not web_view_span(first: nodes[at+4], count: nodes[at+5], size: nb): return false
+plan_view.lsrk	72	1	not	(removed)	refused	4	if not web_view_span(first: nodes[at+6], count: nodes[at+7], size: nh): return false
+plan_view.lsrk	72	1	not web_view_span(first: nodes[at+6], count: nodes[at+7], size: nh)	true	refused	3	if not web_view_span(first: nodes[at+6], count: nodes[at+7], size: nh): return false
+plan_view.lsrk	72	1	false	true	refused	4	if not web_view_span(first: nodes[at+6], count: nodes[at+7], size: nh): return false
+plan_view.lsrk	72	1	not web_view_span(first: nodes[at+6], count: nodes[at+7], size: nh)	false	refused	4	if not web_view_span(first: nodes[at+6], count: nodes[at+7], size: nh): return false
+plan_view.lsrk	72	2	+	-	refused	4	if not web_view_span(first: nodes[at+6], count: nodes[at+7], size: nh): return false
+plan_view.lsrk	72	2	+	-	refused	3	if not web_view_span(first: nodes[at+6], count: nodes[at+7], size: nh): return false
+plan_view.lsrk	73	1	<	<=	refused	0	for r in 0..<nr:
+plan_view.lsrk	75	1	not	(removed)	refused	4	if not web_view_ref(id: regions[at+1], size: nn) or not web_view_ref(id: regions[at+2], size: na): return false
+plan_view.lsrk	75	1	or	and	refused	3	if not web_view_ref(id: regions[at+1], size: nn) or not web_view_ref(id: regions[at+2], size: na): return false
+plan_view.lsrk	75	1	false	true	refused	2	if not web_view_ref(id: regions[at+1], size: nn) or not web_view_ref(id: regions[at+2], size: na): return false
+plan_view.lsrk	75	1	not	(removed)	refused	4	if not web_view_ref(id: regions[at+1], size: nn) or not web_view_ref(id: regions[at+2], size: na): return false
+plan_view.lsrk	75	1	not web_view_ref(id: regions[at+1], size: nn) or not web_view_ref(id: regions[at+2], size: na)	false	refused	3	if not web_view_ref(id: regions[at+1], size: nn) or not web_view_ref(id: regions[at+2], size: na): return false
+plan_view.lsrk	75	1	not web_view_ref(id: regions[at+1], size: nn) or not web_view_ref(id: regions[at+2], size: na)	true	refused	4	if not web_view_ref(id: regions[at+1], size: nn) or not web_view_ref(id: regions[at+2], size: na): return false
+plan_view.lsrk	76	1	not web_view_span(first: regions[at+8], count: regions[at+9], size: na)	false	refused	4	if not web_view_span(first: regions[at+8], count: regions[at+9], size: na): return false
+plan_view.lsrk	76	1	not	(removed)	refused	3	if not web_view_span(first: regions[at+8], count: regions[at+9], size: na): return false
+plan_view.lsrk	76	1	not web_view_span(first: regions[at+8], count: regions[at+9], size: na)	true	refused	4	if not web_view_span(first: regions[at+8], count: regions[at+9], size: na): return false
+plan_view.lsrk	76	1	false	true	refused	5	if not web_view_span(first: regions[at+8], count: regions[at+9], size: na): return false
+plan_view.lsrk	76	2	+	-	refused	5	if not web_view_span(first: regions[at+8], count: regions[at+9], size: na): return false
+plan_view.lsrk	76	2	+	-	refused	3	if not web_view_span(first: regions[at+8], count: regions[at+9], size: na): return false
+plan_view.lsrk	77	1	<	<=	refused	0	for a in 0..<na:
+plan_view.lsrk	78	1	false	true	refused	4	if arms[a]>=nr: return false
+plan_view.lsrk	78	1	arms[a]>=nr	true	refused	3	if arms[a]>=nr: return false
+plan_view.lsrk	78	1	>=	>	refused	3	if arms[a]>=nr: return false
+plan_view.lsrk	78	1	arms[a]>=nr	false	refused	4	if arms[a]>=nr: return false
+plan_view.lsrk	79	1	<	<=	refused	0	for h in 0..<nh:
+plan_view.lsrk	80	1	handlers[h*WEB_VIEW_HANDLER+1]>=nc	false	refused	4	if handlers[h*WEB_VIEW_HANDLER+1]>=nc: return false
+plan_view.lsrk	80	1	handlers[h*WEB_VIEW_HANDLER+1]>=nc	true	refused	4	if handlers[h*WEB_VIEW_HANDLER+1]>=nc: return false
+plan_view.lsrk	80	1	>=	>	refused	3	if handlers[h*WEB_VIEW_HANDLER+1]>=nc: return false
+plan_view.lsrk	80	1	false	true	refused	5	if handlers[h*WEB_VIEW_HANDLER+1]>=nc: return false
+plan_view.lsrk	81	1	true	false	refused	4	return true
+plan_view.lsrk	90	2	+	-	refused	2	let bound=regions.len/WEB_VIEW_REGION+1
+plan_view.lsrk	91	1	<	<=	refused	0	for i in 0..<bound:
+plan_view.lsrk	92	1	!=	==	refused	4	if p!=WEB_VIEW_NONE: return p
+plan_view.lsrk	92	1	p!=WEB_VIEW_NONE	true	refused	3	if p!=WEB_VIEW_NONE: return p
+plan_view.lsrk	92	1	p!=WEB_VIEW_NONE	false	refused	4	if p!=WEB_VIEW_NONE: return p
+plan_view.lsrk	93	1	or	and	refused	4	if a==WEB_VIEW_NONE or a>=arms.len: return WEB_VIEW_NONE
+plan_view.lsrk	93	1	>=	>	refused	3	if a==WEB_VIEW_NONE or a>=arms.len: return WEB_VIEW_NONE
+plan_view.lsrk	93	1	a==WEB_VIEW_NONE or a>=arms.len	true	refused	3	if a==WEB_VIEW_NONE or a>=arms.len: return WEB_VIEW_NONE
+plan_view.lsrk	93	1	==	!=	refused	3	if a==WEB_VIEW_NONE or a>=arms.len: return WEB_VIEW_NONE
+plan_view.lsrk	93	1	a==WEB_VIEW_NONE or a>=arms.len	false	refused	4	if a==WEB_VIEW_NONE or a>=arms.len: return WEB_VIEW_NONE
+plan_view.lsrk	95	1	>=	>	refused	3	if r>=regions.len/WEB_VIEW_REGION: return WEB_VIEW_NONE
+plan_view.lsrk	95	1	r>=regions.len/WEB_VIEW_REGION	true	refused	2	if r>=regions.len/WEB_VIEW_REGION: return WEB_VIEW_NONE
+plan_view.lsrk	95	1	r>=regions.len/WEB_VIEW_REGION	false	refused	2	if r>=regions.len/WEB_VIEW_REGION: return WEB_VIEW_NONE
+plan_view.lsrk	105	1	site>=nodes.len/WEB_VIEW_NODE	true	refused	3	if site>=nodes.len/WEB_VIEW_NODE: return WEB_VIEW_NONE
+plan_view.lsrk	105	1	>=	>	refused	3	if site>=nodes.len/WEB_VIEW_NODE: return WEB_VIEW_NONE
+plan_view.lsrk	105	1	site>=nodes.len/WEB_VIEW_NODE	false	refused	3	if site>=nodes.len/WEB_VIEW_NODE: return WEB_VIEW_NONE
+plan_view.lsrk	107	2	+	-	refused	3	return web_view_containing_node(regions:, arms:, parent: nodes[at+1], arm: nodes[at+2])
+plan_view.lsrk	107	2	+	-	refused	4	return web_view_containing_node(regions:, arms:, parent: nodes[at+1], arm: nodes[at+2])
+plan_view.lsrk	114	1	site>=nodes.len/WEB_VIEW_NODE	false	refused	2	if site>=nodes.len/WEB_VIEW_NODE: return WEB_VIEW_NONE
+plan_view.lsrk	114	1	site>=nodes.len/WEB_VIEW_NODE	true	refused	2	if site>=nodes.len/WEB_VIEW_NODE: return WEB_VIEW_NONE
+plan_view.lsrk	114	1	>=	>	refused	4	if site>=nodes.len/WEB_VIEW_NODE: return WEB_VIEW_NONE
+plan_view.lsrk	117	1	not web_view_span(first:, count:, size: bindings.len/WEB_VIEW_BINDING)	false	refused	3	if not web_view_span(first:, count:, size: bindings.len/WEB_VIEW_BINDING): return WEB_VIEW_NONE
+plan_view.lsrk	117	1	not	(removed)	refused	3	if not web_view_span(first:, count:, size: bindings.len/WEB_VIEW_BINDING): return WEB_VIEW_NONE
+plan_view.lsrk	117	1	not web_view_span(first:, count:, size: bindings.len/WEB_VIEW_BINDING)	true	refused	2	if not web_view_span(first:, count:, size: bindings.len/WEB_VIEW_BINDING): return WEB_VIEW_NONE
+plan_view.lsrk	118	1	<	<=	refused	0	for i in 0..<count:
+plan_view.lsrk	120	1	bindings[b]==kind and bindings[b+1]==id	false	refused	3	if bindings[b]==kind and bindings[b+1]==id: return first+i
+plan_view.lsrk	120	1	and	or	refused	3	if bindings[b]==kind and bindings[b+1]==id: return first+i
+plan_view.lsrk	120	1	==	!=	refused	3	if bindings[b]==kind and bindings[b+1]==id: return first+i
+plan_view.lsrk	120	1	bindings[b]==kind and bindings[b+1]==id	true	refused	2	if bindings[b]==kind and bindings[b+1]==id: return first+i
+plan_view.lsrk	120	1	==	!=	refused	3	if bindings[b]==kind and bindings[b+1]==id: return first+i
+plan_view.lsrk	127	1	<	<=	refused	0	for i in 0..<inputs.len:
+plan_view.lsrk	128	1	inputs[i]==h	true	refused	4	if inputs[i]==h: return 0
+plan_view.lsrk	128	1	==	!=	refused	3	if inputs[i]==h: return 0
+plan_view.lsrk	128	1	inputs[i]==h	false	refused	4	if inputs[i]==h: return 0
+plan_view.lsrk	129	1	h>=handlers.len/WEB_VIEW_HANDLER	true	refused	3	if h>=handlers.len/WEB_VIEW_HANDLER: return WEB_VIEW_NONE
+plan_view.lsrk	129	1	>=	>	refused	3	if h>=handlers.len/WEB_VIEW_HANDLER: return WEB_VIEW_NONE
+plan_view.lsrk	129	1	h>=handlers.len/WEB_VIEW_HANDLER	false	refused	4	if h>=handlers.len/WEB_VIEW_HANDLER: return WEB_VIEW_NONE
+plan_view.lsrk	137	1	>=	>	refused	3	if site>=nodes.len/WEB_VIEW_NODE: return WEB_VIEW_NONE
+plan_view.lsrk	137	1	site>=nodes.len/WEB_VIEW_NODE	false	refused	4	if site>=nodes.len/WEB_VIEW_NODE: return WEB_VIEW_NONE
+plan_view.lsrk	137	1	site>=nodes.len/WEB_VIEW_NODE	true	refused	3	if site>=nodes.len/WEB_VIEW_NODE: return WEB_VIEW_NONE
+plan_view.lsrk	139	2	+	-	refused	3	let count=nodes[site*WEB_VIEW_NODE+7]
+plan_view.lsrk	140	1	not	(removed)	refused	4	if not web_view_span(first:, count:, size: handlers.len/WEB_VIEW_HANDLER): return WEB_VIEW_NONE
+plan_view.lsrk	140	1	not web_view_span(first:, count:, size: handlers.len/WEB_VIEW_HANDLER)	true	refused	3	if not web_view_span(first:, count:, size: handlers.len/WEB_VIEW_HANDLER): return WEB_VIEW_NONE
+plan_view.lsrk	140	1	not web_view_span(first:, count:, size: handlers.len/WEB_VIEW_HANDLER)	false	refused	3	if not web_view_span(first:, count:, size: handlers.len/WEB_VIEW_HANDLER): return WEB_VIEW_NONE
+plan_view.lsrk	141	1	<	<=	refused	0	for i in 0..<count:
+plan_view.lsrk	142	1	web_view_event(handlers:, inputs:, h: first+i)==event	false	refused	4	if web_view_event(handlers:, inputs:, h: first+i)==event: return first+i
+plan_view.lsrk	142	1	==	!=	refused	2	if web_view_event(handlers:, inputs:, h: first+i)==event: return first+i
+plan_view.lsrk	142	1	web_view_event(handlers:, inputs:, h: first+i)==event	true	refused	5	if web_view_event(handlers:, inputs:, h: first+i)==event: return first+i
+plan_view.lsrk	151	1	h>=handlers.len/WEB_VIEW_HANDLER	false	refused	4	if h>=handlers.len/WEB_VIEW_HANDLER: return WEB_VIEW_NONE
+plan_view.lsrk	151	1	>=	>	refused	4	if h>=handlers.len/WEB_VIEW_HANDLER: return WEB_VIEW_NONE
+plan_view.lsrk	151	1	h>=handlers.len/WEB_VIEW_HANDLER	true	refused	2	if h>=handlers.len/WEB_VIEW_HANDLER: return WEB_VIEW_NONE
+plan_view.lsrk	152	2	+	-	refused	4	let action=handlers[h*WEB_VIEW_HANDLER+1]
+plan_view.lsrk	153	1	action>=actions.len/WEB_VIEW_ACTION	true	refused	4	if action>=actions.len/WEB_VIEW_ACTION: return WEB_VIEW_NONE
+plan_view.lsrk	153	1	action>=actions.len/WEB_VIEW_ACTION	false	refused	4	if action>=actions.len/WEB_VIEW_ACTION: return WEB_VIEW_NONE
+plan_view.lsrk	153	1	>=	>	refused	4	if action>=actions.len/WEB_VIEW_ACTION: return WEB_VIEW_NONE
+plan_view.lsrk	155	1	offset>WEB_VIEW_NONE-args	false	refused	3	if offset>WEB_VIEW_NONE-args: return WEB_VIEW_NONE
+plan_view.lsrk	155	1	>	>=	SURVIVED	4	if offset>WEB_VIEW_NONE-args: return WEB_VIEW_NONE
+plan_view.lsrk	155	1	offset>WEB_VIEW_NONE-args	true	refused	3	if offset>WEB_VIEW_NONE-args: return WEB_VIEW_NONE
+plan_view.lsrk	156	2	+	-	refused	5	let p=args+offset
+plan_view.lsrk	157	1	<	<=	refused	3	if p<actions[action*WEB_VIEW_ACTION+2]: return p
+plan_view.lsrk	157	1	p<actions[action*WEB_VIEW_ACTION+2]	true	refused	2	if p<actions[action*WEB_VIEW_ACTION+2]: return p
+plan_view.lsrk	157	1	p<actions[action*WEB_VIEW_ACTION+2]	false	refused	4	if p<actions[action*WEB_VIEW_ACTION+2]: return p
+plan_view.lsrk	165	1	b>=bindings.len/WEB_VIEW_BINDING	false	refused	4	if b>=bindings.len/WEB_VIEW_BINDING: return WEB_VIEW_NONE
+plan_view.lsrk	165	1	>=	>	refused	4	if b>=bindings.len/WEB_VIEW_BINDING: return WEB_VIEW_NONE
+plan_view.lsrk	165	1	b>=bindings.len/WEB_VIEW_BINDING	true	refused	3	if b>=bindings.len/WEB_VIEW_BINDING: return WEB_VIEW_NONE
+plan_view.lsrk	168	1	len!=6 or off>code.len or 6>code.len-off	true	refused	3	if len!=6 or off>code.len or 6>code.len-off: return WEB_VIEW_NONE
+plan_view.lsrk	168	1	or	and	refused	4	if len!=6 or off>code.len or 6>code.len-off: return WEB_VIEW_NONE
+plan_view.lsrk	168	1	!=	==	refused	5	if len!=6 or off>code.len or 6>code.len-off: return WEB_VIEW_NONE
+plan_view.lsrk	168	1	len!=6 or off>code.len or 6>code.len-off	false	refused	4	if len!=6 or off>code.len or 6>code.len-off: return WEB_VIEW_NONE
+plan_view.lsrk	168	1	or	and	refused	3	if len!=6 or off>code.len or 6>code.len-off: return WEB_VIEW_NONE
+plan_view.lsrk	168	1	>	>=	refused	3	if len!=6 or off>code.len or 6>code.len-off: return WEB_VIEW_NONE
+plan_view.lsrk	168	1	>	>=	SURVIVED	4	if len!=6 or off>code.len or 6>code.len-off: return WEB_VIEW_NONE
+plan_view.lsrk	168	2	-	+	refused	5	if len!=6 or off>code.len or 6>code.len-off: return WEB_VIEW_NONE
+plan_view.lsrk	169	1	!=	==	refused	4	if code[off]!=2 or code[off+5]!=40: return WEB_VIEW_NONE
+plan_view.lsrk	169	1	code[off]!=2 or code[off+5]!=40	true	refused	4	if code[off]!=2 or code[off+5]!=40: return WEB_VIEW_NONE
+plan_view.lsrk	169	1	code[off]!=2 or code[off+5]!=40	false	refused	3	if code[off]!=2 or code[off+5]!=40: return WEB_VIEW_NONE
+plan_view.lsrk	169	1	!=	==	refused	3	if code[off]!=2 or code[off+5]!=40: return WEB_VIEW_NONE
+plan_view.lsrk	169	1	or	and	refused	3	if code[off]!=2 or code[off+5]!=40: return WEB_VIEW_NONE
+plan_view.lsrk	170	2	+	-	refused	5	return as_u32(code[off+1])|(as_u32(code[off+2])<<8)|(as_u32(code[off+3])<<16)|(as_u32(code[off+4])<<24)
+plan_view.lsrk	170	2	<<	>>	refused	4	return as_u32(code[off+1])|(as_u32(code[off+2])<<8)|(as_u32(code[off+3])<<16)|(as_u32(code[off+4])<<24)
+plan_view.lsrk	170	2	<<	>>	refused	4	return as_u32(code[off+1])|(as_u32(code[off+2])<<8)|(as_u32(code[off+3])<<16)|(as_u32(code[off+4])<<24)
+plan_view.lsrk	170	2	|	&	refused	3	return as_u32(code[off+1])|(as_u32(code[off+2])<<8)|(as_u32(code[off+3])<<16)|(as_u32(code[off+4])<<24)
+plan_view.lsrk	170	2	<<	>>	refused	5	return as_u32(code[off+1])|(as_u32(code[off+2])<<8)|(as_u32(code[off+3])<<16)|(as_u32(code[off+4])<<24)
+plan_view.lsrk	176	1	false	true	refused	4	if id>=strs.len/2: return false
+plan_view.lsrk	176	1	id>=strs.len/2	false	refused	3	if id>=strs.len/2: return false
+plan_view.lsrk	176	1	id>=strs.len/2	true	refused	3	if id>=strs.len/2: return false
+plan_view.lsrk	176	1	>=	>	refused	3	if id>=strs.len/2: return false
+plan_view.lsrk	178	2	+	-	refused	5	let len=strs[id*2+1]
+plan_view.lsrk	179	1	>	>=	refused	3	if off>text.len or len>text.len-off or len!=want.len: return false
+plan_view.lsrk	179	1	or	and	refused	3	if off>text.len or len>text.len-off or len!=want.len: return false
+plan_view.lsrk	179	1	off>text.len or len>text.len-off or len!=want.len	true	refused	3	if off>text.len or len>text.len-off or len!=want.len: return false
+plan_view.lsrk	179	1	false	true	refused	3	if off>text.len or len>text.len-off or len!=want.len: return false
+plan_view.lsrk	179	1	or	and	refused	3	if off>text.len or len>text.len-off or len!=want.len: return false
+plan_view.lsrk	179	1	!=	==	refused	3	if off>text.len or len>text.len-off or len!=want.len: return false
+plan_view.lsrk	179	1	off>text.len or len>text.len-off or len!=want.len	false	refused	3	if off>text.len or len>text.len-off or len!=want.len: return false
+plan_view.lsrk	179	1	>	>=	refused	3	if off>text.len or len>text.len-off or len!=want.len: return false
+plan_view.lsrk	179	2	-	+	refused	5	if off>text.len or len>text.len-off or len!=want.len: return false
+plan_view.lsrk	188	1	false	true	refused	4	if b==WEB_VIEW_NONE: return false
+plan_view.lsrk	188	1	==	!=	refused	3	if b==WEB_VIEW_NONE: return false
+plan_view.lsrk	188	1	b==WEB_VIEW_NONE	true	refused	3	if b==WEB_VIEW_NONE: return false
+plan_view.lsrk	188	1	b==WEB_VIEW_NONE	false	SURVIVED	5	if b==WEB_VIEW_NONE: return false
+plan_view.lsrk	197	1	>=	>	refused	4	if arm>=arms.len: return false
+plan_view.lsrk	197	1	false	true	refused	4	if arm>=arms.len: return false
+plan_view.lsrk	197	1	arm>=arms.len	false	refused	3	if arm>=arms.len: return false
+plan_view.lsrk	197	1	arm>=arms.len	true	refused	3	if arm>=arms.len: return false
+plan_view.lsrk	199	1	r>=regions.len/WEB_VIEW_REGION or r>=baked.len	false	refused	3	if r>=regions.len/WEB_VIEW_REGION or r>=baked.len: return false
+plan_view.lsrk	199	1	false	true	refused	4	if r>=regions.len/WEB_VIEW_REGION or r>=baked.len: return false
+plan_view.lsrk	199	1	or	and	refused	3	if r>=regions.len/WEB_VIEW_REGION or r>=baked.len: return false
+plan_view.lsrk	199	1	>=	>	refused	3	if r>=regions.len/WEB_VIEW_REGION or r>=baked.len: return false
+plan_view.lsrk	199	1	>=	>	refused	4	if r>=regions.len/WEB_VIEW_REGION or r>=baked.len: return false
+plan_view.lsrk	199	1	r>=regions.len/WEB_VIEW_REGION or r>=baked.len	true	refused	2	if r>=regions.len/WEB_VIEW_REGION or r>=baked.len: return false
+plan_view.lsrk	201	1	true	false	refused	4	if ordinal==WEB_VIEW_NONE: return true
+plan_view.lsrk	201	1	ordinal==WEB_VIEW_NONE	true	refused	4	if ordinal==WEB_VIEW_NONE: return true
+plan_view.lsrk	201	1	ordinal==WEB_VIEW_NONE	false	refused	3	if ordinal==WEB_VIEW_NONE: return true
+plan_view.lsrk	201	1	==	!=	refused	5	if ordinal==WEB_VIEW_NONE: return true
+plan_view.lsrk	204	1	>=	>	refused	3	return ordinal<count and arm>=first and arm-first==ordinal
+plan_view.lsrk	204	1	==	!=	refused	3	return ordinal<count and arm>=first and arm-first==ordinal
+plan_view.lsrk	204	1	and	or	refused	3	return ordinal<count and arm>=first and arm-first==ordinal
+plan_view.lsrk	204	1	<	<=	refused	3	return ordinal<count and arm>=first and arm-first==ordinal
+plan_view.lsrk	204	1	and	or	refused	4	return ordinal<count and arm>=first and arm-first==ordinal
+plan_view.lsrk	212	1	!=	==	refused	2	if arm!=WEB_VIEW_NONE and not web_view_baked_arm(regions:, arms:, baked:, arm:): return WEB_VIEW_NONE
+plan_view.lsrk	212	1	and	or	refused	3	if arm!=WEB_VIEW_NONE and not web_view_baked_arm(regions:, arms:, baked:, arm:): return WEB_VIEW_NONE
+plan_view.lsrk	212	1	arm!=WEB_VIEW_NONE and not web_view_baked_arm(regions:, arms:, baked:, arm:)	false	refused	3	if arm!=WEB_VIEW_NONE and not web_view_baked_arm(regions:, arms:, baked:, arm:): return WEB_VIEW_NONE
+plan_view.lsrk	212	1	not	(removed)	refused	3	if arm!=WEB_VIEW_NONE and not web_view_baked_arm(regions:, arms:, baked:, arm:): return WEB_VIEW_NONE
+plan_view.lsrk	212	1	arm!=WEB_VIEW_NONE and not web_view_baked_arm(regions:, arms:, baked:, arm:)	true	refused	3	if arm!=WEB_VIEW_NONE and not web_view_baked_arm(regions:, arms:, baked:, arm:): return WEB_VIEW_NONE
+plan_view.lsrk	214	1	component.len<nr	false	refused	4	if component.len<nr: return WEB_VIEW_NONE
+plan_view.lsrk	214	1	<	<=	refused	3	if component.len<nr: return WEB_VIEW_NONE
+plan_view.lsrk	214	1	component.len<nr	true	refused	4	if component.len<nr: return WEB_VIEW_NONE
+plan_view.lsrk	215	1	<	<=	refused	0	for r in 0..<nr:
+plan_view.lsrk	217	1	==	!=	refused	3	if regions[at+1]==parent and regions[at+2]==arm and component[r]==0: return r
+plan_view.lsrk	217	1	==	!=	refused	4	if regions[at+1]==parent and regions[at+2]==arm and component[r]==0: return r
+plan_view.lsrk	217	1	regions[at+1]==parent and regions[at+2]==arm and component[r]==0	false	refused	3	if regions[at+1]==parent and regions[at+2]==arm and component[r]==0: return r
+plan_view.lsrk	217	1	regions[at+1]==parent and regions[at+2]==arm and component[r]==0	true	refused	3	if regions[at+1]==parent and regions[at+2]==arm and component[r]==0: return r
+plan_view.lsrk	217	1	==	!=	refused	3	if regions[at+1]==parent and regions[at+2]==arm and component[r]==0: return r
+plan_view.lsrk	217	1	and	or	refused	2	if regions[at+1]==parent and regions[at+2]==arm and component[r]==0: return r
+plan_view.lsrk	217	1	and	or	refused	4	if regions[at+1]==parent and regions[at+2]==arm and component[r]==0: return r
+plan_view.lsrk	217	2	+	-	refused	5	if regions[at+1]==parent and regions[at+2]==arm and component[r]==0: return r

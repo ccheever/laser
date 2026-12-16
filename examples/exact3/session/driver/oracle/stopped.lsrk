@@ -1,0 +1,11 @@
+
+// Refusal ends the program even with unread steps remaining.
+pub fn test_ses_driver_stopped() -> bool:
+	var tags: FixedArray[u32,2]=fixed_new()
+	tags[0]=3
+	tags[1]=35
+	var c=ses_driver_begin(tags: tags.as_slice())
+	if ses_driver_next(tags: tags.as_slice(),edit cursor: c)!=0x400000000: return false
+	if c.phase!=3 or c.at!=1: return false
+	if ses_driver_next(tags: tags.as_slice(),edit cursor: c)!=0: return false
+	return c.at==1 and c.phase==3

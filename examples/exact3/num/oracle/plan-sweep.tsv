@@ -1,0 +1,41 @@
+file	line	was	became	result
+piece.lsrk	12	>	>=	refused
+piece.lsrk	16	tag==1	true	refused
+piece.lsrk	21	==	!=	refused
+piece.lsrk	21	value==1	true	SURVIVED
+piece.lsrk	24	tag==4	false	refused
+piece.lsrk	24	==	!=	refused
+piece.lsrk	25	==	!=	refused
+piece.lsrk	25	(value>>63)==0	false	refused
+piece.lsrk	28	==	!=	refused
+piece.lsrk	29	<=	<	SURVIVED
+piece.lsrk	29	==	!=	refused
+piece.lsrk	34	not num_prefix(edit dst:, at:)	true	refused
+piece.lsrk	34	not	(removed)	refused
+piece.lsrk	36	pos==NUM_INVALID	true	refused
+piece.lsrk	36	==	!=	refused
+piece.lsrk	43	or	and	refused
+piece.lsrk	43	(c==123 or c==125) and i+1<template.len	false	refused
+piece.lsrk	45	c==123 and after==125	false	refused
+piece.lsrk	45	==	!=	refused
+piece.lsrk	45	and	or	refused
+piece.lsrk	46	c==after	true	refused
+piece.lsrk	60	==	!=	refused
+piece.lsrk	60	token==1	false	refused
+piece.lsrk	60	true	false	refused
+piece.lsrk	71	not	(removed)	refused
+piece.lsrk	72	part.pos>as_u64(dst.len)	false	refused
+piece.lsrk	79	not num_prefix(edit dst:, at:)	true	refused
+piece.lsrk	79	not num_prefix(edit dst:, at:)	false	refused
+piece.lsrk	80	!=	==	refused
+piece.lsrk	88	not part.hole	true	refused
+piece.lsrk	90	next<args.len	true	refused
+piece.lsrk	90	next<args.len	false	refused
+piece.lsrk	92	==	!=	refused
+piece.lsrk	108	not	(removed)	refused
+piece.lsrk	113	i<template.len	false	refused
+piece.lsrk	115	==	!=	refused
+piece.lsrk	120	==	!=	refused
+piece.lsrk	125	n<rows.len	false	refused
+piece.lsrk	129	n<rows.len	true	refused
+piece.lsrk	129	<	<=	SURVIVED

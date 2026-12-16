@@ -1,0 +1,51 @@
+// One name index per expression graph. Counts and call offsets refer to
+// this generation only. Retain all distinct name bytes in append order.
+// A zeroed first word and slot pairs form an empty index. Only the two
+// operations here may write it. Grow into fresh storage and discard a
+// failed destination, keeping the previous generation until success.
+@export_abi
+pub fn cl_styles_fold_grow(names: Slice[u8], old: Slice[u64], edit next: Slice[u64]) -> bool:
+  facets no_gc, fuel
+  if old.len%2!=1 or next.len%2!=1 or next.len<=old.len: return false
+  for i in 0..<next.len: next[i]=0
+  for i in 0..<(old.len/2):
+    let key=old[1+2*i]
+    let meta=old[2+2*i]
+    if meta!=0:
+      if (meta>>32)!=1: return false
+      let code=base_map_bytes(edit slots: next.tail_mut(1), data: names, at: as_u32(key), n: as_u32(key>>32), op: 1, value: as_u32(meta))
+      if code!=0x200000000: return false
+      next[0]+=1
+  return next[0]==old[0]
+
+// First use reserves a call's target field and returns zero. Patch that
+// field before submitting any further names, even on a failed lookup.
+// Repeated uses read the original target including CL_NONE for misses.
+// Tag two requests growth, three refuses malformed arguments.
+fn cl_graph_link(kind: u8, graph, names: Slice[u8], start, stop, call: u32, edit index: Slice[u64]) -> u64:
+  facets no_gc, fuel
+  if index.len%2!=1 or start>stop or stop>names.len: return 0x300000000
+  if call==0 or call>graph.len or graph.len-call<4 or graph[call-1]!=kind: return 0x300000000
+  let size=stop-start
+  if not cl_text(names.tail(start).take(size)): return 0x300000000
+  let found=base_map_bytes(edit slots: index.tail_mut(1), data: names, at: start, n: size, op: 0, value: 0)
+  if (found>>32)==1:
+    let first=as_u32(found)
+    if first==0 or first>graph.len or graph.len-first<4 or graph[first-1]!=kind: return 0x300000000
+    return 0x100000000|as_u64(graph.read_u32_le(first))
+  if found!=0: return 0x300000000
+  if index[0]>=as_u64(index.len/4): return 0x200000000
+  let added=base_map_bytes(edit slots: index.tail_mut(1), data: names, at: start, n: size, op: 1, value: call)
+  if added!=0x200000000: return 0x300000000
+  index[0]+=1
+  return 0
+
+@export_abi
+pub fn cl_styles_fold_link(graph, names: Slice[u8], start, call: u32, edit index: Slice[u64]) -> u64:
+  facets no_gc, fuel
+  return cl_graph_link(kind: 6, graph:, names:, start:, stop: names.len, call:, edit index:)
+
+@export_abi
+pub fn cl_styles_computed_link(graph, names: Slice[u8], start, call: u32, edit index: Slice[u64]) -> u64:
+  facets no_gc, fuel
+  return cl_graph_link(kind: 7, graph:, names:, start:, stop: names.len, call:, edit index:)

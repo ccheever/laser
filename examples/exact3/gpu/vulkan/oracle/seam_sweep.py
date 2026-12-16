@@ -1,53 +1,81 @@
-"""Replay only the shared modules whose source or test inputs changed."""
+"""One fast, fixed-vector replay per changed shared or adapter implementation."""
 from pathlib import Path
-import csv,hashlib,json,os,shutil,subprocess,sys
-root=Path(__file__).resolve().parents[1]
-base=Path(os.environ['CARGO_TARGET_DIR']).resolve()/'vulkan_seam_faults'
-report=root/'shared/sweeps.json'
-def campaign(name):
-    result=json.loads(report.read_text()) if report.exists() else {}
-    folder=base/name
-    work=folder/'unit'
-    if work.exists():shutil.rmtree(work)
-    work.mkdir(parents=True)
-    shutil.copyfile(root/'shared.lsrk',work/'shared.lsrk')
-    command='if [ -n "$LANE_ROOT" ]; then . "$LANE_ROOT/lane-env.sh"; fi; '
-    if name=='reason':
-        for f in ('adapter/reason.lsrk','shared/native_result.lsrk','adapter/oracle/native-vectors','adapter/oracle/render.cjs'):
-            shutil.copyfile(root/f,work/Path(f).name)
-        shutil.copyfile(base.parent/'vulkan_result/prefix',work/'prefix')
-        command+='cat prefix reason.lsrk > render.lsrk && "$LASER" build render.lsrk --target=wasm32 --dev --lean && node render.cjs render.wasm native-vectors'
+import csv
+import json
+import sys
+
+import fault_run as run
+
+root = run.ROOT
+DRIVERS = {"runtime", "submit", "rules", "lifetime", "probe", "audit", "model",
+           "note", "device", "instance", "bootstrap", "dispatch"}
+
+
+def recipe(name):
+    files = {"shared.lsrk": (root / "shared.lsrk").read_bytes()}
+
+    def add(path):
+        path = root / path
+        files[path.name] = path.read_bytes()
+
+    if name in DRIVERS:
+        add("adapter/" + name + ".lsrk")
+        add("oracle/wasm.cjs")
+        stage = run.TARGET / ("vulkan_" + name)
+        add(stage / "tests")
+        prefix = ""
+        if name in ("audit", "note", "runtime", "dispatch"):
+            add(stage / "prefix")
+            prefix = "prefix "
+        if name in ("probe", "lifetime", "runtime"):
+            add("shared/" + {"probe":"adapter","lifetime":"context","runtime":"provider"}[name] + ".lsrk")
+        if name == "runtime":
+            assemble = "(head -1 runtime.lsrk && cat prefix && tail -n +2 runtime.lsrk && cat tests)"
+        else:
+            assemble = f"cat {prefix}{name}.lsrk tests"
+        cmds = run.commands(assemble + " > replay.lsrk && ", "replay")
+    elif name == "reason":
+        for path in ("adapter/reason.lsrk", "shared/native_result.lsrk",
+                     "adapter/oracle/native-vectors", "adapter/oracle/render.cjs"):
+            add(path)
+        add(run.TARGET / "vulkan_result/prefix")
+        cmds = run.commands("cat prefix reason.lsrk > render.lsrk && ", "render", render=True)
     else:
-        for f in [name+'.lsrk',name+'_tests.lsrk']:
-            shutil.copyfile(root/'shared'/f,work/f)
-        shutil.copyfile(root/'oracle/wasm.cjs',work/'wasm.cjs')
-        command+=f'"$LASER" build {name}_tests.lsrk --target=wasm32 --dev --lean && node wasm.cjs {name}_tests.wasm'
-    key=hashlib.sha256()
-    for p in sorted(work.iterdir()):key.update(hashlib.sha256(p.read_bytes()).digest())
-    stamp=key.hexdigest()
-    if result.get(name,{}).get('inputs_sha256')==stamp:return
-    table=folder/'mutants.tsv'
-    args=['kmutate',name+'.lsrk','--root','.','--jobs','2','--max','40','--seed','1','--timeout','60','--run',command,'--out','../mutants.tsv']
-    if not (folder/'stamp').exists() or (folder/'stamp').read_text()!=stamp or not table.exists():
-        table.unlink(missing_ok=True)
-        r=subprocess.run(args,cwd=work,capture_output=True,text=True)
-        (folder/'sweep.log').write_text(r.stdout+r.stderr)
-        if r.returncode not in (0,1) or not table.exists():sys.exit((r.stdout+r.stderr)[-1200:])
-        (folder/'stamp').write_text(stamp)
-    rows=list(csv.DictReader(table.open(),delimiter='\t'))
-    bad=[(r['line'],r['was'],r['became'],r['result'],r['source']) for r in rows if r['result']!='refused']
-    allowed=root/'shared/mutation-survivors.tsv'
-    accepted=[]
+        add(f"shared/{name}.lsrk")
+        add(f"shared/{name}_tests.lsrk")
+        add("oracle/wasm.cjs")
+        cmds = run.commands("", name + "_tests")
+    return files, cmds
+
+
+def campaign(name):
+    group = "adapter" if name in DRIVERS or name == "reason" else "shared"
+    key = group + "/" + name
+    report = root / (f"adapter/{name}-sweep.json" if name in DRIVERS else "shared/sweeps.json")
+    data = json.loads(report.read_text()) if report.exists() else {}
+    files, cmds = recipe(name)
+    saved = data.get(name)
+    if run.historical(key, saved, files) or run.matches(key, saved, files, cmds):
+        run.reuse(key, saved)
+        return True
+    result, bad = run.campaign(key, name + ".lsrk", files, cmds)
+    survivors = [(r["line"], r["was"], r["became"], r["result"], r["source"]) for r in bad]
+    allowed = report.parent / "mutation-survivors.tsv"
+    accepted = []
     if allowed.exists():
-        for r in csv.DictReader(allowed.open(),delimiter='\t'):
-            if r['file']==name+'.lsrk' and r['reason'].strip():accepted.append((r['line'],r['was'],r['became'],'SURVIVED',r['source']))
-    if not rows or sorted(accepted)!=sorted(bad):
-        print(name, 'unresolved',bad,flush=True)
-        return False
-    result[name]=dict(compiler=os.environ['K_PIN'],inputs_sha256=stamp,command=args,seeded=len(rows),refused=len(rows)-len(bad),equivalent=bad)
-    report.write_text(json.dumps(result,indent=2,sort_keys=True)+'\n')
-    print('sweep',name,len(rows)-len(bad),len(rows),flush=True)
+        with allowed.open() as handle:
+            for row in csv.DictReader(handle, delimiter="\t"):
+                if row["file"] == name + ".lsrk" and row["reason"].strip():
+                    accepted.append((row["line"], row["was"], row["became"], "SURVIVED", row["source"]))
+    if sorted(accepted) != sorted(survivors):
+        raise ValueError((key, "unresolved mutations", survivors))
+    result["equivalent"] = survivors
+    data[name] = result
+    report.write_text(json.dumps(data, indent=2, sort_keys=True) + "\n")
+    print("sweep", name, result["refused"], result["seeded"], flush=True)
     return True
-if __name__=='__main__':
-    failures=[n for n in sys.argv[1:] if campaign(n) is False]
-    if failures:sys.exit('unresolved mutations in '+', '.join(failures))
+
+
+if __name__ == "__main__":
+    for unit in sys.argv[1:]:
+        campaign(unit)

@@ -1,0 +1,15 @@
+const CP_SITES_NONE: u32=0xffffffff
+
+// Reject every non-ASCII byte as part of the canonical grammar.
+@export_abi
+pub fn cp_clock_minutes(value: Slice[u8]) -> u32:
+	if value.len!=5: return CP_SITES_NONE
+	let a=as_u32(value[0])
+	let b=as_u32(value[1])
+	let c=as_u32(value[3])
+	let d=as_u32(value[4])
+	if a<48 or a>50 or b<48 or b>57 or value[2]!=58: return CP_SITES_NONE
+	if c<48 or c>53 or d<48 or d>57: return CP_SITES_NONE
+	let hours=(a-48)*10+(b-48)
+	if hours>=24: return CP_SITES_NONE
+	return hours*60+(c-48)*10+(d-48)

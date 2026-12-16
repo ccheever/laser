@@ -1,0 +1,20 @@
+@export_abi
+pub fn test_cli_state() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,128]=fixed_new()
+	if mr_main(argc: 1, finished: false, errors: b"", edit dst: dst.as_mut_slice())!=-1: return false
+	if mr_main(argc: 1, finished: true, errors: b"", edit dst: dst.as_mut_slice())!=0: return false
+	if mr_main(argc: 1, finished: true, errors: b"a\nb", edit dst: dst.as_mut_slice().take_mut(3))!=-2: return false
+	if mr_main(argc: 1, finished: true, errors: b"a\nb", edit dst: dst.as_mut_slice().take_mut(4))!=4: return false
+	if not dst.as_slice().eq_at(0,b"a\nb\n"): return false
+	if mr_main(argc: 0, finished: false, errors: b"", edit dst: dst.as_mut_slice().take_mut(MR_USAGE.len-1))!=-2: return false
+	return mr_main(argc: 0, finished: false, errors: b"", edit dst: dst.as_mut_slice().take_mut(MR_USAGE.len))==as_i64(MR_USAGE.len)
+
+@export_abi
+pub fn test_messages() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,3]=fixed_new()
+	let s=b"\x0d\x00\x00\x00\x06\x02\x00\x00\x00\x01a\x02\x00\x00\x00\x01b"
+	if mr_messages(s:, edit dst: dst.as_mut_slice().take_mut(2))!=-1: return false
+	if mr_messages(s:, edit dst: dst.as_mut_slice())!=3: return false
+	return dst.as_slice().eq_at(0,b"a\nb")

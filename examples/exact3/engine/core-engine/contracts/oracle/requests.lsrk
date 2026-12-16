@@ -1,0 +1,23 @@
+// Each record carries the actual branch inputs and the stock result.
+// URL bytes follow an open request. Key effects are sampled after delivery.
+fn ce_contract_requests(data: Slice[u8]) -> bool:
+	facets fuel
+	var pos: u32=0
+	while pos<data.len:
+		let tag=data.read_u32_le(pos)
+		pos+=4
+		if tag==1:
+			let mask=ce_link_mask(properties:data.read_u32_le(pos),allow:data.read_u32_le(pos+4),tab_bit:data.read_u32_le(pos+8),plan_tabs:data.read_u32_le(pos+12))
+			if mask!=data.read_u32_le(pos+16): return false
+			pos+=20
+		else if tag==2:
+			let n=data.read_u32_le(pos+16)
+			let action=ce_open(routes:data.read_u32_le(pos)!=0,router:data.read_u32_le(pos+4)!=0,opened:data.read_u32_le(pos+8)!=0,url:data.tail(pos+20).take(n))
+			if action!=data.read_u32_le(pos+12): return false
+			pos+=20+n
+		else if tag==3:
+			let acted=ce_origin_acted(writes:data.read_u64_le(pos)!=0,font:data.read_u64_le(pos+8)!=0,modals:data.read_u64_le(pos+16)!=0,commands:data.read_u64_le(pos+24),prior_commands:data.read_u64_le(pos+32),work:data.read_u64_le(pos+40),prior_work:data.read_u64_le(pos+48))
+			if acted!=(data.read_u64_le(pos+56)!=0): return false
+			pos+=64
+		else: return false
+	return pos==data.len and pos!=0

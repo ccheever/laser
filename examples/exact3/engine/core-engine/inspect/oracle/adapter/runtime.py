@@ -11,50 +11,58 @@ def runtime(src,replace):
     src=src.replace('EventKind, Opcode, Plan, RegionKind, SlotsId','EventKind, Plan, SlotsId')
     src=src.replace('let mut engine = match (portable, test) {','let mut engine = match k::ce_compiled(portable.is_ok(),cfg!(exact_native),test).unwrap() {')
     src=src.replace('(Err(_), true) => {','2 => {').replace('(result, _) => result?,','_ => portable?,')
-    src=src.replace('details: BTreeMap<u64, Detail>,','details: Vec<Detail>,\n    turn_ids: Vec<u64>,')
-    src=src.replace('details: BTreeMap::new(),','details: Vec::new(),turn_ids:Vec::new(),')
+    src=src.replace('details: BTreeMap<u64, Detail>,','details: History,')
+    src=src.replace('details: BTreeMap::new(),','details: History::default(),')
     src=src.replace('use std::collections::{BTreeMap, BTreeSet};','use std::collections::BTreeSet;')
-    src=src.replace('dev.details.retain(|&index, _| index >= before);','''
-            let n=k::ce_inspect_forget(&mut dev.turn_ids,before).unwrap() as usize;
-            dev.turn_ids.truncate(dev.turn_ids.len()-n);
-            dev.details.drain(..n);''')
+    src=src.replace('dev.details.retain(|&index, _| index >= before);','dev.details.forget(before);')
     src=section(src,'            dev.details.insert(', '        }\n    }\n\n    pub(super) fn attach_write_sources','''
-            let detail=Detail{target,handler,old:vec![None;write_count],refusal};
-            dev.turn_ids.push(0);
-            let word=k::ce_inspect_record(&mut dev.turn_ids,index).unwrap();
-            assert!(word>=0);
-            let at=word as u32 as usize;
-            if word>>32!=0 {
-                dev.turn_ids.pop();
-                dev.details[at]=detail;
-            }else{
-                dev.details.insert(at,detail);
-            }
+            dev.details.put(index,target,handler,refusal,write_count);
 ''')
-    src=replace(src,'detail','''
-        let dev=self.inspect.dev.as_ref()?;
-        let at=usize::try_from(k::ce_detail(&dev.turn_ids,turn).unwrap()).ok()?;
-        dev.details.get(at)''')
-    src=src.replace('let Some(detail) = dev.details.get_mut(&index) else {','let Ok(at)=usize::try_from(k::ce_detail(&dev.turn_ids,index).unwrap()) else {return};\n        let Some(detail)=dev.details.get_mut(at) else {')
-    src=section(src,'        let mask = cfg!(exact_native) && secure;', '    }\n\n    /// Borrow the open', '''
-        let mask=k::ce_inspect_mask(cfg!(exact_native),secure,detail.refusal.is_some()).unwrap();
-        let mut names=Vec::new();
-        let ends:Vec<_>=old_slots.iter().map(|(name,_)|{
-            names.extend_from_slice(name.as_bytes());
-            u32::try_from(names.len()).unwrap()
-        }).collect();
-        detail.old=writes.iter().map(|name|{
-            match k::ce_inspect_old(&names,&ends,name.as_bytes(),mask&1!=0).unwrap(){
-                -2=>Some("\\"•••\\"".into()),
-                -1=>None,
-                n=>Some(old_slots[usize::try_from(n).unwrap()].1.clone()),
-            }
-        }).collect();
-        if mask&2!=0 {detail.refusal=Some("secure input was refused".into())}
+    src=replace(src,'detail','        self.inspect.dev.as_ref()?.details.get(turn)')
+    src=section(src,'        let writes: Vec<String> = self', '    }\n\n    /// Borrow the open', '''
+        let Some(dev)=&mut self.inspect.dev else {return};
+        let handle=k::ce_inspect_turn(&self.shell,self.log.forgotten,self.log.turns.len().try_into().unwrap(),index).unwrap();
+        let writes:Vec<&str>=handle.checked_sub(1).into_iter()
+            .flat_map(|i|self.log.turns[i as usize].writes.iter().map(|w|w.slot.as_str())).collect();
+        dev.details.patch(index,target,handler,&writes,&old_slots,secure);
 ''')
-    src=src.replace('if self.session.is_none() {\n            return Err("open a URL', 'if k::ce_read_development(self.session.is_some(),self.inspect.dev.is_some()).unwrap()==0 {\n            return Err("open a URL')
-    src=src.replace('let Some(session) = &self.session else {\n            return Ok(None);\n        };','if k::ce_walk(self.session.is_some(),0,cfg!(exact_native)).unwrap()==0 {return Ok(None)}\n        let session=self.session.as_ref().unwrap();')
-    src=src.replace('        self.view.scene.mark_input_stamp();','        if k::ce_walk(true,1,cfg!(exact_native)).unwrap()==3 {self.view.scene.mark_input_stamp()}')
+    src+='\n'+part('ledger')
+    src=section(src,'        let tokens = self\n            .style_snapshot()', '        let dev = self.inspect.dev.as_mut()?;', '''
+        let snapshot=self.style_snapshot().ok();
+        let tokens=inspect_site_tokens(&self.shell,snapshot.as_ref(),node);
+''')
+    src+='\n'+part('tokens')
+    src=section(src,'        if self.session.is_none() {\n            return Err("open a URL', '        read(self.plan(), app)', '''
+        let app=match k::ce_inspect_directory_loan(&self.shell,self.inspect.dev.is_some()).unwrap(){
+            0=>return Err("open a URL before reading development facts".into()),
+            1=>Path::new("."),
+            2=>self.inspect.dev.as_ref().unwrap().directory.as_path(),
+            _=>unreachable!(),
+        };
+''')
+    src=section(src,'        let Some(session) = &self.session else {', '        let mut numbers = self.view.numbers.clone();', '''
+        let mut work=[0u64;1];
+        if k::ce_inspect_projection(&self.shell,0,cfg!(exact_native),0,0,&mut work).unwrap()==0 {return Ok(None)}
+        let session=self.session.as_ref().unwrap();
+''')
+    src=section(src,'        #[cfg(debug_assertions)]\n        if let Some(dev) = self.inspect.dev.as_ref() {\n            dev.visits\n', '        Ok(Some(projection.tables))', '''
+        #[cfg(debug_assertions)]
+        let visits=self.inspect.dev.as_ref().map_or(0,|d|d.visits.get() as u64);
+        #[cfg(not(debug_assertions))]
+        let visits=0;
+        let action=k::ce_inspect_projection(&self.shell,1,cfg!(exact_native),visits,projection.tables.items.len() as u64,&mut work).unwrap();
+        assert!(action>=3);
+        #[cfg(debug_assertions)]
+        if let Some(dev)=self.inspect.dev.as_ref(){dev.visits.set(work[0] as usize)}
+        #[cfg(not(exact_native))]
+        if action==3 {self.view.scene.mark_input_stamp()}
+''')
+    src=section(src,'        let session = self\n            .session\n            .as_ref()\n            .ok_or("open the app before reading its state', '        paths\n', '''
+        if self.shell.session==0 {return Err("open the app before reading its state".into())}
+        let session=self.session.as_ref().unwrap();
+''')
+    src=src.replace('let session = self.session.as_ref()?;', 'if self.shell.session==0 {return None}\n        let session=self.session.as_ref().unwrap();')
+    src=src.replace('let Some(session) = self.session.as_ref() else {\n            return Ok(false);\n        };','if self.shell.session==0 {return Ok(false)}\n        let session=self.session.as_ref().unwrap();')
     src=section(src,'        Ok(scene\n            .reading_order()', '    }\n\n    /// The committed value','''
         let rows: Vec<_>=scene.reading_order().into_iter().map(|node|scene.row::<exact_scene::Text>(node)).collect();
         let present:Vec<_>=rows.iter().map(|v|v.is_some() as u8).collect();
@@ -69,24 +77,21 @@ def runtime(src,replace):
                     String::from_utf8(msg).unwrap()
                 }''')
     src=src.replace('dev.visits.replace(0)','{let mut n=[dev.visits.get() as u64];let v=k::ce_take_development_visits(&mut n).unwrap();dev.visits.set(n[0] as usize);v as usize}')
-    src=src.replace('|site| sites.contains(&site)','|site| k::ce_mounted(sites,site).unwrap()')
-    src=src.replace('if !self.plan().component_uses.is_empty() {\n            return None;', 'if !k::ce_plain_mounts(self.plan().component_uses.len().try_into().unwrap()).unwrap() {\n            return None;')
-    a=src.index('    fn mounts<const')
-    b=src.index('        let Some(dev)',a)
-    src=src[:b]+part('mounts')+src[src.index('    }\n\n    /// For each plan node',b):]
-    src=section(src,'                if live.contains(&(region, index, scope.use_id))','                let caller = node.use_id', '''
-                let live=live.contains(&(region,index,scope.use_id));
-                let (kind,now)=match k::ce_excluded(r.kind as u8,index as u64,live).unwrap() {
-                    0=>{frame_reads.push(Vec::new());continue}
-                    1=>{frame_reads.push(reads);continue}
-                    2=>("condition","false"),3=>("condition","true"),
-                    4=>("list","empty"),5=>("match","none"),6=>("match","some"),
-                    _=>unreachable!()
-                };
-''')
-    src=replace(src,'subject_reads',part('reads'),'')
+    src=replace(src,'scene','        self.inspect_mounts(0,&[]).into_iter().map(|(m,_)|m).collect()')
+    src=replace(src,'selection_scene','        self.inspect_mounts(1,&[])')
+    src=replace(src,'mounted','        self.inspect_mounts(2,sites).into_iter().map(|(m,_)|m).collect()')
+    src=replace(src,'plain_mounts','''
+        if !k::ce_plain_mounts(self.plan().component_uses.len().try_into().unwrap()).unwrap(){return None}
+        Some(self.inspect_mounts(3,&[]).into_iter().map(|(m,_)|(m.site,m.keys.unwrap_or_default())).collect())''')
+    src=section(src,'    fn mounts<const','    /// For each plan node',part('mounts')+'\n')
+    src=section(src,'        let live = self\n            .style_snapshot()', '                let caller = node.use_id',part('reads'))
+    src=src.replace('region: u64::from(region.0),','region: u64::from(region),')
+    src=section(src,'                break;\n            }\n        }\n        Some(out)', '        Some(out)', '        }\n')
+    src=section(src,'fn subject_reads(', '#[cfg(test)]\nmod tests;', '')
+    src=src.replace('use std::collections::BTreeSet;', '').replace('EnclosingArm, ResolvedNode, UseViews','UseViews')
     src=replace(src,'pending_more','''
-        let Some(values)=self.session.as_ref().and_then(|s|s.resource_tail(name)) else {return false};
+        if self.shell.session==0 {return false}
+        let Some(values)=self.session.as_ref().unwrap().resource_tail(name) else {return false};
         let tail=values.map(|v|match v {exact_plan::Value::Bool(true)=>2,exact_plan::Value::Bool(false)=>1,_=>0});
         k::ce_pending_more(&tail).unwrap()''')
     src=src.replace('if slots.len() < visible.len() {','if k::ce_failure_read(true,false,visible.len().try_into().unwrap(),slots.len().try_into().unwrap()).unwrap()==1 {')

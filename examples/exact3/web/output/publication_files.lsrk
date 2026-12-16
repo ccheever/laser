@@ -1,0 +1,71 @@
+from "file_map.lsrk" import WebFile, web_files_none, web_files_count, web_files_valid, web_files_find, web_files_insert, web_files_load, web_files_store, web_files_stored_len
+
+// A path in a flat file map is a Rust String. Content is arbitrary bytes.
+fn web_output_valid_files(index: Arena[WebFile], pool: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	for i in 0..<index.len:
+		let row=index[i]
+		if row.path>pool.len or row.path_len>pool.len-row.path: return false
+		let name=pool.tail(row.path).take(row.path_len)
+		if base_validate(name)!=as_u64(name.len): return false
+	return true
+
+// Load the prepared files and merge the external published paths. External
+// files have a zero-length placeholder in the stored map. The flag, never
+// the body length, distinguishes a placeholder from an empty prepared file.
+// Six words: file and fingerprint handles, path start/end, body start/end.
+@export_abi
+pub fn web_output_publication(flat, paths: Slice[u8], ends: Slice[u32], edit order: Slice[u32], edit flags: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var index: Arena[WebFile]=arena_new(0)
+	var pool: Arena[u8]=arena_new(0)
+	if not web_files_load(edit index:, edit bytes: pool, flat:): return -3
+	if not web_output_valid_files(index:, pool: pool.as_slice()): return -2
+	// Existing rows never change their spans when a new path is inserted.
+	var files: Arena[WebFile]=arena_new(0)
+	for i in 0..<index.len:
+		if not files.push(index[i]): return -1
+	var at: u32=0
+	for i in 0..<ends.len:
+		let end=ends[i]
+		if end<at or end>paths.len: return -3
+		let name=paths.tail(at).take(end-at)
+		if base_validate(name)!=as_u64(name.len): return -2
+		if web_files_find(index:, bytes: pool, path: name)==web_files_none():
+			if web_files_insert(edit index:, edit bytes: pool, path: name, content: b"")==web_files_none(): return -1
+		at=end
+	if at!=paths.len: return -3
+	let n=web_files_count(index:)
+	if n>order.len/6 or n>flags.len or web_files_stored_len(index:)>as_u64(dst.len): return -1
+	if not web_files_valid(index:, bytes: pool): return -3
+	var file: u32=0
+	var pos: u32=0
+	for i in 0..<n:
+		let f=index[i]
+		let slot=i*6
+		order[slot]=0
+		order[slot+1]=0
+		flags[i]=0
+		if file<files.len:
+			let old=files[file]
+			if old.path==f.path and old.path_len==f.path_len:
+				file+=1
+				order[slot]=file
+				flags[i]=1
+		order[slot+2]=pos+4
+		order[slot+3]=pos+4+f.path_len
+		pos+=8+f.path_len
+		order[slot+4]=pos
+		pos+=f.body_len
+		order[slot+5]=pos
+	if file!=files.len: return -3
+	at=0
+	for i in 0..<ends.len:
+		let r=web_files_find(index:, bytes: pool, path: paths.tail(at).take(ends[i]-at))
+		if r>=n: return -3
+		order[r*6+1]=i+1
+		flags[r]=flags[r]|2
+		at=ends[i]
+	let used=web_files_store(index:, bytes: pool, edit dst:)
+	if used!=as_i64(pos): return -3
+	return as_i64(n)

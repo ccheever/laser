@@ -358,3 +358,85 @@ pub fn test_ses_archive_directory_lifetime() -> bool:
 	if ses_archive_directory_token(edit h:, req: req.as_slice())!=3: return false
 	if ses_archive_directory_token(edit h:, req: req.as_slice())!=0: return false
 	return h.directory==0 and h.path.size==0 and not ses_archive_bind(edit h:, req: req.as_slice(), directory: 3, name:, edit pool: pool.as_mut_slice())
+
+// Reach both sides of the wrap without issuing 2^64 OS requests.
+pub fn test_ses_archive_serial_wrap() -> bool:
+	var a: FixedArray[u64,16980]=fixed_new()
+	if not ses_archive_new(edit s: a.as_mut_slice(), ram: 1, disk: 10, session: 8, epoch: 5): return false
+	a[SES_AR_SERIAL]=0xfffffffffffffffe
+	if ses_archive_issue(edit s: a.as_mut_slice(), op: SES_AR_CLEAN, limit: 0)!=SES_AR_CLEAN: return false
+	if ses_archive_request(a.as_slice()).serial!=0xffffffffffffffff: return false
+	if ses_archive_issue(edit s: a.as_mut_slice(), op: 0, limit: 0)!=0 or a[SES_AR_SERIAL]!=0xffffffffffffffff: return false
+	if ses_archive_issue(edit s: a.as_mut_slice(), op: SES_AR_END, limit: 0)!=SES_AR_END: return false
+	if ses_archive_request(a.as_slice()).serial!=0: return false
+	return ses_archive_issue(edit s: a.as_mut_slice(), op: SES_AR_DROP_DIR, limit: 0)==SES_AR_DROP_DIR and a[SES_AR_SERIAL]==1
+
+// An older match survives a failed active read only for a qualified
+// lookup whose pair is definitely absent from the active segment.
+pub fn test_ses_archive_active_read() -> bool:
+	var a: FixedArray[u64,16980]=fixed_new()
+	if not ses_archive_new(edit s: a.as_mut_slice(), ram: 1, disk: 10, session: 8, epoch: 5): return false
+	a[SES_AR_TICKET]=7
+	a[SES_AR_GEN]=4
+	for i in 0..<4:
+		a[SES_AR_ERROR]=0
+		a[SES_AR_TAG]=0
+		a[SES_AR_EXACT]=as_u64(i%2)
+		if i==3:
+			let key=ses_archive_key(ticket: 7, generation: 4, exact: true)
+			ses_archive_mark(edit bits: a.as_mut_slice(), base: SES_ARCHIVE_SEGMENTS, words: 256, h: key)
+		if ses_archive_read_done(edit s: a.as_mut_slice(), index: 0, failed: i!=0)!=0: return false
+		if a[SES_AR_ERROR]!=as_u64(i!=0) or a[SES_AR_ARG]!=0: return false
+		if i<2:
+			if a[SES_AR_TAG]!=0: return false
+		else if a[SES_AR_TAG]!=2: return false
+	return true
+
+pub fn test_ses_archive_max_page_id() -> bool:
+	let entry=SesAbandoned(capability: 1, requested: SES_AR_WIDE, sequence: 0)
+	var item=ses_pages_begin(value: entry, first: 0)
+	// One word page and 2^32-2 full byte pages.
+	let extent: u64=2251799812636672
+	if not ses_archive_plan(entry:, words: 7, bytes: extent, edit item:): return false
+	if item.count!=0xffffffff: return false
+	let tail=ses_archive_page(item:, channel: 1, at: extent-1)
+	if tail.page!=0xffffffff or tail.size!=524288 or tail.first!=extent-524288: return false
+	if ses_archive_plan(entry:, words: 7, bytes: extent+1, edit item:): return false
+	return item.bytes==extent and item.count==0xffffffff
+
+pub fn test_ses_archive_empty_generation() -> bool:
+	var a: FixedArray[u64,16970]=fixed_new()
+	if not ses_archive_new(edit s: a.as_mut_slice(), ram: 1, disk: 10, session: 8, epoch: 5): return false
+	if ses_archive_insert(edit s: a.as_mut_slice(), session: 8, generation: 1, owner: 1, kind: 1, ticket: 4, payload: 9)!=1: return false
+	var cell=ses_borrow_empty()
+	var old=cell.entry
+	cell.entry=SesAbandoned(capability: 1, requested: 10, sequence: 7)
+	if ses_archive_assign(s: a.as_slice(), slot: 1, edit cell:, edit displaced: old)!=1 or old.requested!=0: return false
+	return ses_archive_assign(s: a.as_slice(), slot: 1, edit cell:, edit displaced: old)==2 and old.requested==9
+
+pub fn test_ses_archive_empty_active() -> bool:
+	var a: FixedArray[u64,16970]=fixed_new()
+	if not ses_archive_new(edit s: a.as_mut_slice(), ram: 1, disk: 10, session: 8, epoch: 5): return false
+	a[SES_AR_COUNT+1]=1
+	if ses_archive_find(edit s: a.as_mut_slice(), ticket: 0, generation: 0, exact: true)!=SES_AR_READ_OPEN: return false
+	if ses_archive_read_done(edit s: a.as_mut_slice(), index: 1, failed: false)!=0: return false
+	return a[SES_AR_INDEX]==0 and a[SES_AR_TAG]==3
+
+pub fn test_ses_archive_close_pending() -> bool:
+	var a: FixedArray[u64,16970]=fixed_new()
+	if not ses_archive_new(edit s: a.as_mut_slice(), ram: 1, disk: 10, session: 8, epoch: 5): return false
+	if ses_archive_insert(edit s: a.as_mut_slice(), session: 8, generation: 1, owner: 7, kind: 1, ticket: 2, payload: 9)!=1: return false
+	if ses_archive_insert(edit s: a.as_mut_slice(), session: 8, generation: 2, owner: 7, kind: 3, ticket: 2, payload: 4)!=1: return false
+	if ses_archive_close(edit s: a.as_mut_slice())!=0: return false
+	return a[SES_AR_PENDING]==0 and a[SES_AR_DISABLED]==0 and a[SES_AR_LOST]==1
+
+pub fn test_ses_archive_short_loans() -> bool:
+	var name: FixedArray[u8,48]=fixed_new()
+	if ses_archive_directory(a: 0, b: 0, edit dst: name.as_mut_slice().take_mut(47)) or name[0]!=0: return false
+	if not ses_archive_directory(a: 0, b: 0, edit dst: name.as_mut_slice()): return false
+	var a: FixedArray[u64,16970]=fixed_new()
+	var r: FixedArray[u64,7]=fixed_new()
+	if not ses_archive_test_start(edit s: a.as_mut_slice()): return false
+	if not ses_archive_poll(s: a.as_slice(), edit dst: r.as_mut_slice()): return false
+	if ses_archive_ack(edit s: a.as_mut_slice(), req: r.as_slice().take(6), status: 0, count: 0, rows: r.as_slice())!=SES_AR_BAD: return false
+	return ses_archive_ack(edit s: a.as_mut_slice(), req: r.as_slice(), status: 0, count: 0, rows: r.as_slice())==SES_AR_OPEN_DIR

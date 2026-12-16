@@ -10,8 +10,11 @@
         for &slot in &schema.saved {
             let col=&world.store.columns()[slot];
             entries.extend([col.kind().id(),0,0]);
-            shapes.section(|w|col.kind().shape().unwrap().encode(w));
-            values.section(|w|col.encode(w,at));
+            let ty=col.kind().shape().unwrap();
+            shapes.section(|w|ty.encode(w));
+            let mut raw=Writer::new();
+            col.encode(&mut raw,at);
+            values.bytes(&column_bytes(&ty,col.kind().id(),schema.registration.page_rows,raw.as_bytes()));
         }
         for &slot in &schema.resources_by_id {
             let res=schema.resources[slot];
@@ -30,19 +33,29 @@
         }
         let mut shape=Writer::new();
         let ty=(self.calls.args_shape)();
-        ty.encode(&mut shape);
+        let mut registered=[0;32];
+        let n=registered_bytes(&ty,schema,&mut registered);
+        if n==0 {ty.encode(&mut shape)} else {shape.raw(&registered[..n]);}
         let mut args=Writer::new();
-        (self.calls.encode_args)(&*self.args,&mut args);
+        encode_saved(self.calls,&*self.args,&mut args);
         let mut sealed=Writer::new();
         if !schema.content.is_empty() {
-            (self.calls.encode_args)(&*self.content_args,&mut sealed);
+            encode_saved(self.calls,&*self.content_args,&mut sealed);
         }
         let mut words=[0;16];
         let (current,setup)=saved_words(&ty,args.as_bytes(),sealed.as_bytes(),&mut words);
         let mut allocator=Writer::new();
         world.store.encode_allocator(&mut allocator,at);
         let mut input=Writer::new();
-        self.pending().write(&self.input.moves,&self.input.anchors,&mut input);
+        self.pending().encode(&mut input);
+        self.input.moves.encode(&mut input);
+        self.input.anchors.primary.encode(&mut input);
+        #[cfg(exact_game_two_contacts)]
+        self.input.anchors.slots.encode(&mut input);
+        let mut scratch=Scratch::<u8,256>::new(input.as_bytes().len());
+        let mut pending=Scratch::<u8,256>::new(input.as_bytes().len());
+        let size=k::gc_saves_events(input.as_bytes(),5,cfg!(exact_game_two_contacts),true,&mut scratch,&mut pending).unwrap();
+        assert_ne!(size,u32::MAX);
         let outbox=world.outbox.borrow();
         let messages=crate::data::encode(&outbox.messages);
         let cues=crate::data::encode(&outbox.cues);
@@ -52,7 +65,7 @@
         loop {
             let result=k::gc_saves_write(self.identity.logic,self.identity.content,
                 schema.registration.hz,world.tick,world.seed,shape.as_bytes(),current,setup,allocator.as_bytes(),save_count(schema.saved.len()),&entries,
-                shapes.as_bytes(),values.as_bytes(),&omit,COMPRESS,content_bytes,false,input.as_bytes(),
+                shapes.as_bytes(),values.as_bytes(),&omit,COMPRESS,content_bytes,false,&pending[..size as usize],
                 &messages,&cues,outbox.digest,&caps,&mut tags,&mut dst).unwrap();
             if result.status==3 {
                 dst.resize(dst.len()*2,0);

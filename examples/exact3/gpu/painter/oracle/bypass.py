@@ -22,13 +22,19 @@ def verify(s,r,run,e):
             site.line(),site.column());
     }"""
         code=re.sub(r'pub fn (gp_\w+)\([^{}]+?\) -> [^{]+\{(?:(?!\npub fn ).)*?LaserError::from_status\(st\)\?;',traced,code,flags=re.S)
+        if name=='gp_k':
+            # Flip a successful K result only after the comparison has finished.
+            at=code.index('    Ok(out_ret)',code.index('pub fn gp_lookup_byte('))
+            code=code[:at]+"""    if crate::FLIP_MASK.load(std::sync::atomic::Ordering::Relaxed) { out_ret ^= 1; }
+"""+code[at:]+'\npub static FLIP_MASK: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);\n'
         unit=work/(name+'.rs')
         unit.write_text(code)
         lib=work/('lib'+name+'.rlib')
         run('rustc','--edition=2021','--crate-type=rlib','--crate-name='+name,unit,'-L',s,'-lstatic='+archive,'-o',lib)
         links.extend(['--extern',name+'='+str(lib)])
-    expected=set('gp_refusal gp_find gp_place gp_cache_budget gp_cache_count gp_bank_room gp_pack_cache gp_staging gp_enqueue gp_dequeue gp_forget gp_blur_samples gp_box_pass gp_map_point gp_device_points gp_raster gp_lookup_step gp_lookup_byte gp_row_at gp_save gp_restore gp_push_clip gp_stroke gp_gaussian_weights gp_exgl_error gp_decode_exgl gp_encode_exgl_v3 gp_unbounded gp_reads_destination gp_vertex_layout gp_append gp_visit gp_default_style gp_take gp_matrix gp_fits gp_cached gp_glyph_mask gp_sample gp_dimension gp_uniform gp_blur_group gp_blur_offset gp_close_copies gp_entry'.split())
-    restored={'gp_blur_samples','gp_box_pass','gp_raster','gp_lookup_step','gp_lookup_byte','gp_row_at','gp_save','gp_restore','gp_push_clip','gp_stroke','gp_gaussian_weights','gp_uniform'}
+    lookup(s,r,work,links,run,e)
+    expected=set('gp_refusal gp_find gp_place gp_cache_budget gp_cache_count gp_bank_room gp_read_cache gp_pack_cache gp_staging gp_enqueue gp_dequeue gp_forget gp_blur_samples gp_box_pass gp_map_point gp_device_points gp_raster gp_lookup_start gp_lookup_step gp_lookup_byte gp_row_at gp_save gp_restore gp_push_clip gp_stroke gp_gaussian_weights gp_exgl_error gp_decode_exgl gp_encode_exgl_v3 gp_unbounded gp_reads_destination gp_vertex_layout gp_append gp_visit gp_default_style gp_take gp_matrix gp_fits gp_cached gp_glyph_mask gp_sample gp_dimension gp_uniform gp_blur_group gp_blur_offset gp_close_copies gp_entry'.split())
+    restored={'gp_blur_samples','gp_box_pass','gp_raster','gp_lookup_start','gp_lookup_step','gp_lookup_byte','gp_row_at','gp_save','gp_restore','gp_push_clip','gp_stroke','gp_gaussian_weights','gp_uniform'}
     # Run the identical assertions on an independent, stock Rust source copy.
     stock=work/'stock'
     shutil.copytree(r/'src',stock,dirs_exist_ok=True)
@@ -123,3 +129,30 @@ def verify(s,r,run,e):
     assert targets==observed,('Unexercised adapter sites',targets-observed,observed-targets)
     e['bypass']['sites']=sorted(observed)
     e['bypass']['distinct_bindings']=len({x.split()[0] for x in observed})
+
+def lookup(s,r,work,links,run,e):
+    from adapter.wrapper import overflow_cfg
+    e['lookup']={}
+    for profile,flags,checked in [('release',['-O'],False),('checked',['-O','-C','overflow-checks=on'],True),
+                                  ('debug',[],True),('wrapping',['-Coverflow-checks=off'],False)]:
+        for adapted in (False,True):
+            src=work/'lookup'
+            shutil.copytree(s/'adapted/gpu/painter/src' if adapted else r/'src',src,dirs_exist_ok=True)
+            with (src/'lib.rs').open('a') as f:
+                f.write('\n'+Path('oracle/lookup.rs').read_text())
+            extra=[*links,*overflow_cfg(flags),'--cfg','adapted_probe'] if adapted else []
+            exe=work/'lookup_probe'
+            run('rustc','--edition=2024','--crate-name=exact_gpu_painter',src/'lib.rs',*flags,
+                '--extern','exact_gpu_device='+str(artifacts.device()),'-L','dependency='+str(artifacts.device().parent),
+                *extra,'-o',exe)
+            rows=[line[5:] for line in run(exe).splitlines() if line.startswith('mask ')]
+            if not adapted:
+                assert len(rows)==8199 and rows[:7]==['panic' if checked else '0']*6+['7'],rows[:7]
+                reference=rows
+            else:
+                assert rows.pop()=='perturbation observed'
+                assert len(rows)==len(reference)
+                for i,(expected,got) in enumerate(zip(reference,rows)):
+                    assert expected==got,(profile,i,expected,got)
+                e['lookup'][profile]=dict(compared=len(rows),panics=rows.count('panic'),perturbation=True)
+                print('Mask lookup',profile,e['lookup'][profile])

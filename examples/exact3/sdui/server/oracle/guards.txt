@@ -404,3 +404,64 @@ pub fn test_ss_exprguard_0() -> bool:
 	let n=ss_diagnostic(r:,t: t.as_slice(),p: d.as_slice(),a: a.as_slice(),pool: pool.as_slice(),edit dst: dst.as_mut_slice(),edit spans: spans.as_mut_slice())
 	if spans[2]!=80 or sw_len(spans[1])!=4 or not sw_eq(b: pool.as_slice(),p: as_u32(spans[1]),text: b"from"): return false
 	return n==dst.as_slice().read_u32_le(0) and dst.as_slice().eq_at(4,b"ParseError(\"unknown identifier `bad`\")")
+
+pub fn test_ss_exprguard_1() -> bool:
+	return ss_check_rejection(line: b"{\"op\":\"node\",\"kind\":\"text\",\"text\":\"{bad\"}",field: b"text",status: 82)
+
+pub fn test_ss_exprguard_2() -> bool:
+	return ss_check_rejection(line: b"{\"op\":\"node\",\"kind\":\"text\",\"label\":\"{bad}\"}",field: b"label",status: 82)
+
+pub fn test_ss_exprguard_3() -> bool:
+	return ss_check_rejection(line: b"{\"op\":\"node\",\"kind\":\"text\",\"when\":\"bad\"}",field: b"when",status: 83)
+
+pub fn test_ss_exprguard_4() -> bool:
+	return ss_check_rejection(line: b"{\"op\":\"node\",\"kind\":\"text\",\"text\":\"{bad}\",\"label\":\"{missing}\",\"when\":\"bad\"}",field: b"text",status: 82)
+
+pub fn test_ss_exprguard_5() -> bool:
+	return ss_check_rejection(line: b"{\"op\":\"series\",\"id\":\"s\",\"to\":1,\"x\":2,\"y\":3}",field: b"",status: 11)
+
+pub fn test_ss_exprguard_6() -> bool:
+	return ss_check_rejection(line: b"{\"op\":\"series\",\"id\":\"s\",\"from\":0,\"x\":2,\"y\":3}",field: b"",status: 85)
+
+pub fn test_ss_exprguard_7() -> bool:
+	return ss_check_rejection(line: b"{\"op\":\"series\",\"id\":\"s\",\"from\":0,\"to\":1,\"y\":3}",field: b"",status: 86)
+
+pub fn test_ss_exprguard_8() -> bool:
+	return ss_check_rejection(line: b"{\"op\":\"series\",\"id\":\"s\",\"from\":0,\"to\":1,\"x\":2}",field: b"",status: 87)
+
+pub fn test_ss_exprguard_9() -> bool:
+	return ss_check_rejection(line: b"{\"op\":\"series\",\"id\":\"s\",\"from\":null,\"to\":1,\"x\":2,\"y\":3}",field: b"",status: 88)
+
+pub fn test_ss_exprguard_10() -> bool:
+	return ss_check_rejection(line: b"{\"op\":\"series\",\"id\":\"s\",\"from\":0,\"to\":[],\"x\":2,\"y\":3}",field: b"",status: 89)
+
+pub fn test_ss_exprguard_11() -> bool:
+	return ss_check_rejection(line: b"{\"op\":\"series\",\"id\":\"s\",\"from\":0,\"to\":1,\"x\":{},\"y\":3}",field: b"",status: 90)
+
+pub fn test_ss_exprguard_12() -> bool:
+	return ss_check_rejection(line: b"{\"op\":\"series\",\"id\":\"s\",\"from\":0,\"to\":1,\"x\":2,\"y\":null}",field: b"",status: 91)
+
+pub fn test_ss_hintguard_0() -> bool:
+	// A single table t with column price, and a rejected expression
+	// {"from":"price"}. No partial suggestion may be published.
+	var t: FixedArray[u64,9]=fixed_new()
+	t[0]=9
+	t[1]=7
+	t[3]=6
+	t[4]=2
+	t[5]=sw_span(p: 0,n: 4)
+	t[6]=9
+	t[7]=2
+	t[8]=sw_span(p: 4,n: 5)
+	var p: FixedArray[u64,82]=fixed_new()
+	p[2]=1
+	var a: FixedArray[u64,3]=fixed_new()
+	a[0]=sw_span(p: 9,n: 1)
+	a[1]=1
+	a[2]=t[8]
+	var dst: FixedArray[u8,64]=fixed_new()
+	let expected=b"did you mean 't[i].price'?"
+	let pool=b"frompricet"
+	if ss_series_hint(t: t.as_slice(),p: p.as_slice(),a: a.as_slice(),pool:,edit dst: dst.as_mut_slice().take_mut(expected.len-1))!=0: return false
+	let n=ss_series_hint(t: t.as_slice(),p: p.as_slice(),a: a.as_slice(),pool:,edit dst: dst.as_mut_slice().take_mut(expected.len))
+	return n==expected.len and sw_eq(b: dst.as_slice(),p: 0,text: expected)

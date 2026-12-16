@@ -1,37 +1,53 @@
-file	line	class	was	became	result
-scan.lsrk	45	1	and	or	refused
-scan.lsrk	48	1	status==2	true	refused
-children.lsrk	27	1	true	false	refused
-children.lsrk	44	1	walk.len<5 or walk[0]==0	true	refused
-storage.lsrk	352	1	!=	==	refused
-storage.lsrk	355	1	false	true	refused
-heap.lsrk	49	1	<	<=	SURVIVED
-heap.lsrk	55	1	!=	==	refused
-job_tree.lsrk	28	1	false	true	refused
-job_tree.lsrk	108	1	not la_tree_writable(m:, key:)	true	refused
-bitmap.lsrk	113	1	marked	true	refused
-bitmap.lsrk	135	1	left==0	true	refused
-order.lsrk	178	1	!=	==	refused
-order.lsrk	231	1	a==z and (a-first.start<64 or end-z<64)	true	refused
-style.lsrk	147	1	or	and	refused
-style.lsrk	196	1	false	true	refused
-admission.lsrk	16	1	class==0	true	refused
-admission.lsrk	64	1	display==14	false	refused
-tree.lsrk	7	1	la_node_key_is_anonymous_text(node)	true	refused
-tree.lsrk	67	1	id==0	false	refused
-proofs.lsrk	23	1	!=	==	refused
-proofs.lsrk	135	1	attach	false	refused
-edit.lsrk	68	1	m[2]==0 and m[1]>=as_u64((m.len-LA_TREE_HEADER)/LA_TREE_ROW)	false	refused
-edit.lsrk	106	1	true	false	refused
-fields.lsrk	35	1	not	(removed)	refused
-fields.lsrk	56	1	i%8==0	true	refused
-undo.lsrk	180	1	!=	==	refused
-undo.lsrk	275	1	done==0	true	refused
-state.lsrk	133	1	==	!=	refused
-state.lsrk	183	1	not present	true	refused
-oracle/adapter/admission.lsrk	53	1	w.mark	true	refused
-oracle/adapter/admission.lsrk	53	1	w.mark	false	refused
-oracle/adapter/order.lsrk	30	1	!=	==	refused
-oracle/adapter/order.lsrk	105	1	<	<=	refused
-oracle/adapter/reads.lsrk	115	1	not la_simple_tree_new(edit m:, edit h:, identity: 1)	false	refused
-oracle/adapter/reads.lsrk	117	1	not k.present	true	refused
+file	line	class	was	became	result	compiler
+scan.lsrk	45	1	checkpoint[1]==identity and checkpoint[2]==as_u64(index) and checkpoint[3]==as_u64(generation) and checkpoint[4]==address and checkpoint[5]==length and checkpoint[6]==version and checkpoint[7]==as_u64(rule) and checkpoint[8]==present and checkpoint[0]<=length	true	refused	3214567e49a7c269f30b969994aa3e2fde1541a2
+scan.lsrk	93	1	>	>=	SURVIVED	3214567e49a7c269f30b969994aa3e2fde1541a2
+children.lsrk	27	1	true	false	refused	3214567e49a7c269f30b969994aa3e2fde1541a2
+children.lsrk	44	1	walk.len<5 or walk[0]==0	true	refused	3214567e49a7c269f30b969994aa3e2fde1541a2
+storage.lsrk	352	1	!=	==	refused	91ed8193ec878057442a32463ff2c33e4a7b57be
+storage.lsrk	355	1	false	true	refused	91ed8193ec878057442a32463ff2c33e4a7b57be
+heap.lsrk	49	1	<	<=	SURVIVED	91ed8193ec878057442a32463ff2c33e4a7b57be
+heap.lsrk	55	1	!=	==	refused	91ed8193ec878057442a32463ff2c33e4a7b57be
+job_tree.lsrk	28	1	false	true	refused	91ed8193ec878057442a32463ff2c33e4a7b57be
+job_tree.lsrk	108	1	not la_tree_writable(m:, key:)	true	refused	91ed8193ec878057442a32463ff2c33e4a7b57be
+bitmap.lsrk	113	1	marked	true	refused	91ed8193ec878057442a32463ff2c33e4a7b57be
+bitmap.lsrk	135	1	left==0	true	refused	91ed8193ec878057442a32463ff2c33e4a7b57be
+order.lsrk	178	1	!=	==	refused	91ed8193ec878057442a32463ff2c33e4a7b57be
+order.lsrk	231	1	a==z and (a-first.start<64 or end-z<64)	true	refused	91ed8193ec878057442a32463ff2c33e4a7b57be
+style.lsrk	147	1	or	and	refused	91ed8193ec878057442a32463ff2c33e4a7b57be
+style.lsrk	196	1	false	true	refused	91ed8193ec878057442a32463ff2c33e4a7b57be
+admission.lsrk	16	1	class==0	true	refused	91ed8193ec878057442a32463ff2c33e4a7b57be
+admission.lsrk	64	1	display==14	false	refused	91ed8193ec878057442a32463ff2c33e4a7b57be
+tree.lsrk	7	1	la_node_key_is_anonymous_text(node)	true	refused	91ed8193ec878057442a32463ff2c33e4a7b57be
+tree.lsrk	67	1	id==0	false	refused	91ed8193ec878057442a32463ff2c33e4a7b57be
+proofs.lsrk	23	1	!=	==	refused	91ed8193ec878057442a32463ff2c33e4a7b57be
+proofs.lsrk	135	1	attach	false	refused	91ed8193ec878057442a32463ff2c33e4a7b57be
+edit.lsrk	89	1	p!=0	true	refused	3214567e49a7c269f30b969994aa3e2fde1541a2
+edit.lsrk	142	1	not la_tree_writable(m:, key:)	true	refused	3214567e49a7c269f30b969994aa3e2fde1541a2
+fields.lsrk	65	1	n!=0 and id==0	true	refused	3214567e49a7c269f30b969994aa3e2fde1541a2
+fields.lsrk	315	1	or	and	refused	3214567e49a7c269f30b969994aa3e2fde1541a2
+undo.lsrk	49	1	as_u64(index)+la_tree_bit(p!=0)>m[pr+18]	true	refused	3214567e49a7c269f30b969994aa3e2fde1541a2
+undo.lsrk	225	1	done==1 and table	true	refused	3214567e49a7c269f30b969994aa3e2fde1541a2
+state.lsrk	272	1	i==1 or i==3	false	refused	3214567e49a7c269f30b969994aa3e2fde1541a2
+state.lsrk	308	1	values[0]==6	true	refused	3214567e49a7c269f30b969994aa3e2fde1541a2
+portable.lsrk	16	1	<	<=	refused	3214567e49a7c269f30b969994aa3e2fde1541a2
+portable.lsrk	43	1	true	false	refused	3214567e49a7c269f30b969994aa3e2fde1541a2
+session.lsrk	89	1	!=	==	refused	3214567e49a7c269f30b969994aa3e2fde1541a2
+session.lsrk	224	1	>	>=	refused	3214567e49a7c269f30b969994aa3e2fde1541a2
+oracle/adapter/admission.lsrk	53	1	w.mark	true	refused	91ed8193ec878057442a32463ff2c33e4a7b57be
+oracle/adapter/admission.lsrk	53	1	w.mark	false	refused	91ed8193ec878057442a32463ff2c33e4a7b57be
+oracle/adapter/order.lsrk	30	1	!=	==	refused	91ed8193ec878057442a32463ff2c33e4a7b57be
+oracle/adapter/order.lsrk	105	1	<	<=	refused	91ed8193ec878057442a32463ff2c33e4a7b57be
+oracle/adapter/reads.lsrk	115	1	not la_simple_tree_new(edit m:, edit h:, identity: 1)	false	refused	3214567e49a7c269f30b969994aa3e2fde1541a2
+oracle/adapter/reads.lsrk	117	1	not k.present	true	refused	3214567e49a7c269f30b969994aa3e2fde1541a2
+pages.lsrk	49	1	true	false	refused	3214567e49a7c269f30b969994aa3e2fde1541a2
+pages.lsrk	85	1	false	true	refused	3214567e49a7c269f30b969994aa3e2fde1541a2
+calcs.lsrk	24	1	false	true	refused	3214567e49a7c269f30b969994aa3e2fde1541a2
+calcs.lsrk	30	1	not la_calcs_put(edit program: program.as_mut_slice(), index: i, tag: code&255, arity: code>>8, literal: la_tree_literal(src:, i: i*5+1))	false	refused	3214567e49a7c269f30b969994aa3e2fde1541a2
+transactions.lsrk	7	1	false	true	refused	3214567e49a7c269f30b969994aa3e2fde1541a2
+transactions.lsrk	123	1	not	(removed)	refused	3214567e49a7c269f30b969994aa3e2fde1541a2
+debug.lsrk	85	1	or	and	refused	3214567e49a7c269f30b969994aa3e2fde1541a2
+debug.lsrk	93	1	or	and	refused	3214567e49a7c269f30b969994aa3e2fde1541a2
+provider.lsrk	20	1	saved.value.state==0	true	refused	3214567e49a7c269f30b969994aa3e2fde1541a2
+provider.lsrk	55	1	not la_source_save(tree:, node:, depth:, value: empty, edit refs:, edit saved:)	true	refused	3214567e49a7c269f30b969994aa3e2fde1541a2
+journal.lsrk	16	1	h[saved.row+53]!=m[4] or h[saved.row+55]!=la_tree_pack(saved.key)	false	refused	3214567e49a7c269f30b969994aa3e2fde1541a2
+journal.lsrk	96	1	child[1]!=as_u64(saved.key.index)+1	false	refused	3214567e49a7c269f30b969994aa3e2fde1541a2

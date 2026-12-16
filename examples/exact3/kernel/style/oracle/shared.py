@@ -133,18 +133,23 @@ def linked(work,run,laser,arms,body):
 
 
 def generated(cargo,stock,stage,env):
-    """Check consumer results against the stock styles, scale and shadow parsers."""
+    """Compare each published operation with public stock methods."""
     import shutil
-    example=stock/'kernel/style/examples/linked_style.rs'
-    shutil.copy('shared/oracle/client.rs',example)
-    try:
-        data=cargo('stock','run','-p','exact-kernel-style','--example',example.stem,env=env)
-    finally:
-        example.unlink(missing_ok=True)
-    count,counts=data.split(' ',1)
-    n=int(count)
-    accepted=json.loads(counts)
-    names=['columns','box','text','property']
-    assert n>=1000000 and len(accepted)==len(names) and all(0<x<n for x in accepted)
-    stage['linked_generated']=dict(per_entry=n,seed='517a30e5',accepted=dict(zip(names,accepted)))
-    print('linked style',n,accepted,flush=True)
+    jobs = [
+        ('client', 'linked', '517a30e5', ['columns', 'box', 'text', 'property']),
+        ('retained', 'retained', '5e1ec7ed', ['nonempty', 'equal', 'changed', 'text_pixels']),
+        ('scope', 'scoped', '1e7a53c1', ['theme_color', 'role_named', 'font_from_ancestor']),
+    ]
+    for source, key, seed, names in jobs:
+        example = stock / 'kernel/style/examples' / (key + '_style.rs')
+        shutil.copy(Path('shared/oracle') / (source + '.rs'), example)
+        try:
+            data = cargo('stock', 'run', '-p', 'exact-kernel-style', '--example', example.stem, env=env)
+        finally:
+            example.unlink(missing_ok=True)
+        count, counts = data.split(' ', 1)
+        n = int(count)
+        accepted = json.loads(counts)
+        assert n >= 1000000 and len(accepted) == len(names) and all(0 < x < n for x in accepted)
+        stage[key + '_generated'] = dict(per_entry=n, seed=seed, accepted=dict(zip(names, accepted)))
+        print(key, 'style', n, accepted, flush=True)

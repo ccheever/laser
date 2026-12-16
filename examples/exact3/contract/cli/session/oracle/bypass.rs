@@ -17,6 +17,10 @@ mod session {
     use std::sync::Arc;
     include!("adapter/views.rs");
     pub fn check() {
+        let mut state = k::cli_compile_session_new(0, 0).unwrap();
+        let updated = replace_view(&mut state, &[0, 1, 2, 3], b"abx");
+        assert_eq!(updated.get(Path::new("a"), Path::new("a")), Some("x"));
+        assert_eq!(updated.get(Path::new("b"), Path::new("b")), Some("x"));
         let mut watch = Observations::default();
         let frame = watch.begin();
         for name in ["z", "a", "z"] {
@@ -55,6 +59,14 @@ mod keys {
     pub fn check() {
         let dir = std::env::current_dir().unwrap();
         let relative = Path::new("session.lsrk");
+        assert!(design_matches(relative, relative, true));
+        assert!(!design_matches(relative, Path::new("other"), false));
+        let owner = k::cli_owner_new().unwrap();
+        assert_eq!(k::cli_cx_cache_loan(&owner, true).unwrap(), 2);
+        assert_eq!(
+            k::cli_cx_policy_root(&k::cli_cx_empty().unwrap(), 0).unwrap(),
+            u32::MAX
+        );
         assert_eq!(contract_key(relative), dir.join(relative));
         assert_eq!(design_key(relative), dir.join(relative));
         let absent = Path::new("./no-fixture.contract");
@@ -125,19 +137,63 @@ fn main() {
 
 mod retention {
     include!(concat!(env!("TMPDIR"), "/probe_retention.rs"));
+    struct Cell {
+        state: k::CliCompileSession,
+        retained: [Option<Kept>; 1],
+    }
+    include!(concat!(env!("TMPDIR"), "/probe_kept.rs"));
     pub fn check() {
         let file = contract_syntax::parse_source_partial_raw(super::OVERLAY_A, 0)
             .ok()
             .unwrap();
         let checked = contract_types::check(&file, |_| false).ok().unwrap();
-        let mut run = RetentionState::new(None, StopMode::RetentionOnly);
+        let mut run = RetentionState::new(None, StopMode::RetentionOnly, 7);
         assert_eq!(run.state.stop, 2);
         run.keep(&file, &None, false, checked);
-        let mut verify = RetentionState::new(run.kept, StopMode::FirstRefusal);
+        assert_eq!(run.kept.as_ref().unwrap().row.types, 8);
+        let foreign = file.clone();
+        run.keep(
+            &file,
+            &None,
+            false,
+            contract_types::check(&foreign, |_| false).ok().unwrap(),
+        );
+        assert_eq!(run.kept.as_ref().unwrap().row.types, 8);
+        run.state.keep = 0;
+        run.keep(
+            &file,
+            &None,
+            false,
+            contract_types::check(&file, |_| false).ok().unwrap(),
+        );
+        assert_eq!(run.kept.as_ref().unwrap().row.types, 8);
+        assert_eq!(run.generation, 10);
+        let mut cell = Cell {
+            state: k::cli_compile_session_new(0, 0).unwrap(),
+            retained: [None],
+        };
+        assert_eq!(
+            k::cli_compile_session_retained_mut(&mut cell.state, 0).unwrap(),
+            u32::MAX
+        );
+        assert!(cell.retained().is_none());
+        *cell.retained_mut() = run.kept;
+        assert_eq!(cell.retained().unwrap().file, cleared(&file));
+        let mut verify = RetentionState::new(cell.retained_mut().take(), StopMode::FirstRefusal, 0);
+        assert!(cell.retained().is_none());
         assert_eq!(verify.state.stop, 1);
+        assert!(verify.reuse(&file, &None, true).is_none());
         let (types, expanded) = verify.reuse(&file, &None, false).unwrap();
         assert!(verify.verify((&types, &expanded), (&types, &expanded)));
         assert!(verify.reuse(&file, &None, false).is_none());
+        verify.keep(
+            &file,
+            &None,
+            true,
+            contract_types::check(&file, |_| false).ok().unwrap(),
+        );
+        assert_eq!(verify.kept.as_ref().unwrap().row.types, 9);
+        assert_eq!(verify.kept.as_ref().unwrap().row.mapped, 1);
         verify.refused_fresh();
         assert_eq!(verify.state.stale, 1);
         let paths = ["z", "a", "z"].map(PathBuf::from);
@@ -157,7 +213,13 @@ fn staged_requests() {
     cx.verification_entry = 8;
     assert!(k::cli_cx_is_verification_edit(&cx, 8).unwrap());
     assert!(k::cli_retention_surfaces(1).unwrap());
-    assert_eq!(k::cli_retention_returned(true, 0, 1).unwrap(), 1);
+    let offer = k::CliRetentionState {
+        offered: 5,
+        kept: 9,
+        ..Default::default()
+    };
+    assert_eq!(k::cli_return_loan(&offer).unwrap(), 5);
+    assert_eq!(k::cli_retention_finish(&offer, 0, 0, 0, 0).unwrap().kept, 9);
     assert_eq!(
         k::cli_retention_result(&Default::default(), 0)
             .unwrap()
@@ -186,12 +248,86 @@ fn staged_requests() {
         4
     );
     assert_eq!(req.flags, 3);
-    let mut req = k::CliRequest::default();
-    assert_eq!(k::cli_compile_session_source_graph(&mut req, 0).unwrap(), 4);
+    assert_eq!(GraphSession.source_graph(Path::new("ok")), 41);
+    assert_eq!(GraphSession.source_graph(Path::new("no")), 42);
+    for start in [
+        k::cli_compile_session_compile_path as fn(&mut k::CliRequest, u32) -> _,
+        k::cli_compile_session_compile_path_for_build,
+        k::cli_compile_session_compile_path_mapped,
+        k::cli_compile_session_compile_path_ported,
+        k::cli_compile_session_compile_path_ported_for_target,
+        k::cli_compile_session_edit_design_token,
+        k::cli_compile_session_editor_symbols_json,
+        k::cli_compile_session_params_of,
+        k::cli_compile_session_retention_build,
+        k::cli_compile_session_source_graph_base,
+        k::cli_compile_session_symbols_json,
+        k::cli_compile_session_check_path_source,
+    ] {
+        assert_eq!(start(&mut k::CliRequest::default(), 0).unwrap(), 4);
+    }
+    let mut request = k::CliRequest::default();
+    assert_eq!(
+        k::cli_compile_session_check_path_reusing(&mut request, 0, 1).unwrap(),
+        4
+    );
+    let mut session = k::cli_compile_session_new(7, 0).unwrap();
+    assert_eq!(session.cache, 7);
+    assert_eq!(
+        k::cli_compile_session_workspace_policy(&session).unwrap(),
+        u32::MAX
+    );
+    assert_eq!(
+        k::cli_compile_session_set_workspace_policy(&mut session, 0).unwrap(),
+        u32::MAX
+    );
+    assert!(k::cli_scope_clear(&mut session).unwrap());
+    assert!(k::cli_scope_design(&mut session, true).unwrap());
+    let mut active = k::CliActivePolicy::default();
+    let mut call = k::cli_scope_open(
+        &mut session,
+        &Default::default(),
+        true,
+        &request,
+        &mut active,
+    )
+    .unwrap();
+    assert!(call.open);
     let reply = k::CliCompletion {
-        sequence: req.sequence,
+        sequence: request.sequence,
         ..Default::default()
     };
-    assert_eq!(k::cli_session_resume(&mut req, &reply).unwrap().status, 4);
-    assert_eq!(req.op, 28);
+    assert_eq!(
+        k::cli_scope_finish(&mut call, &mut session, &active, &reply)
+            .unwrap()
+            .progress,
+        1
+    );
+    assert!(!call.open);
+    let mut turn = k::cli_driver_start(3, true).unwrap();
+    assert_eq!(turn.stage, 10);
+    assert!(k::cli_driver_step(&mut turn, 10, 0, false).unwrap());
+    assert_eq!(turn.stage, 11);
+    assert_eq!(k::cli_driver_error(0).unwrap(), u32::MAX);
 }
+
+use ffi as k;
+use std::path::Path;
+type SourceGraph = u32;
+struct GraphSession;
+struct GraphBase;
+impl GraphBase {
+    fn tail(self) -> SourceGraph {
+        41
+    }
+}
+impl GraphSession {
+    fn source_graph_base(&mut self, path: &Path) -> Result<GraphBase, SourceGraph> {
+        if path == Path::new("ok") {
+            Ok(GraphBase)
+        } else {
+            Err(42)
+        }
+    }
+}
+include!(concat!(env!("TMPDIR"), "/probe_graph.rs"));

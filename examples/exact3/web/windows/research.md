@@ -394,3 +394,126 @@ and duplicate positive controls. The harness checks the strings for
 drift against the original test and fixture. Both stock and linked
 Rust stop at the same assertion before a publication can start.
 This is evidence of the block only. No keyed case counts as replayed.
+
+## Update 7
+
+[observed] The lane fast-forwarded to e8e8008207 during the linked
+run. Both native code and Wasm differ from the build on 335a4d45.
+I stopped the superseded run during the mechanism matrix after
+31 targets, kept the scratch logs and started a new full integration
+on 3214567e. The previous unmodified-adapter run of 88 targets on
+335a4d45 is in af103cebcd. No partial batch totals are pooled.
+
+[observed] Lean approvals rose from 4,610 to 4,613 of 5,852 sites
+on both targets. Replay has one assembled file per invocation. The
+version 2 check now requires exactly that entry, complete, with all
+tests accounted for. An invalidated run cannot kill a mutant. All
+267 tests passed on all three engines. Each of the 29 named changes
+and 82 individual early returns was detected. The per-file kmutate
+samples were run on 335a4d45. Their implementation inputs have not
+changed since sampling and Update 7 permits reuse on this pin.
+
+[observed] In the joint probes on 549c1a092f and compiler 335a4d45
+the 42-group module assembled but the images import resolved to the
+contract lower vendor. A 38-group probe has the same failure. Removing
+nodes alone from that probe leaves projection without webnodes.lsrk.
+Removing both verifies on both targets after the peer resolver adds
+history. The older six-group probe also lacks edits. See NOTES.md and
+oracle/failures/join.json. These are independent of the windows-only
+build and the linked tests.
+
+## Published plan view, list_window.rs
+
+[observed] The plan view is an imported module of flat columns. No
+record or module was copied. K converts the columns into the window
+index, validates references and uses the action parameter at offset 2
+for the scroll test. An early-return witness initially expected a bare
+end bit for margin tag zero. That tag means unresolved, so the correct
+existing web_margin_nonzero policy adds the margin bit. The test now
+checks the full mask. Imported plan/code/unsettled.lsrk is an unchanged
+vendor dependency, distinct from the shared view. It replaces the
+Rust dynamic-binding walk. The check compares literal classification
+with exact_plan::bytecode::is_literal across 65,536 bodies including
+derive aliases and malformed inputs. Routes in the live input set read
+as presses. The 21 focused cases passed with 398 link calls and 45
+handler scans. Kernel StyleProps still resolves text heights.
+
+## Published plan view, grouped.rs
+
+[observed] web_grouped_view reads the shared bindings and strings and
+stores owner, marker, image, hidden binding, card and guard fields
+as K records. K dispatches region and node children in Rust tuple
+order and selects When and Match arms, fixed Each repetitions and
+unknown-length loops. The adapter no longer sorts or recurses. A
+separate observer compiles the unmodified runs function against
+generated node facts. Its first refusal or success matched for all
+4,096 plans including 1,301 refusals. The plan generator uses root
+siblings, tied authored orders, When, Match and Each with two arms.
+The expression provider and projected styles remain Rust. Exact
+Str/Return image bindings are read directly. A nonliteral image
+binding may still lower to a string and needs props::literal.
+
+## Published plan view, list_window_lazy.rs
+
+The same view and child walk that admitted a window now feed lazy
+classification. K converts arm parents and checks event counts, route
+input remapping and both disqualifying property bindings. This removes
+the adapter's handler and binding loops and its per-node event vectors.
+The Rust provider still owns typed page, active-access and host
+admission facts. The slot-owner column is a raw plan projection.
+
+## Published plan view, height_drag.rs
+
+The release check reads live handlers through web_view_handler with
+the plan's route inputs. The shape check uses web_view_up across arms
+and both binding lookups by id. K reads literal ids, ranks the borrowed
+plan string pool by content and resolves the unique target. Equal text
+in two string slots has equal rank. The status word stays separate
+from the target count, since a refusal at site zero can also be a small
+positive integer. Expression evaluation still supplies the transition
+domain. Projected height validity, gesture membership and diagnostic
+source ranges are still external to the shared plan table.
+
+## Shared plan integration on 3214567e
+
+[observed] Each of the four plan rows passed the focused linked
+checks. The final replay has 271 tests on three engines, 95 ABI
+early-return checks and 33 named faults. The new files view.lsrk,
+cards.lsrk, lazy_view.lsrk and drag_view.lsrk each had a new kmutate
+sample. All four faults were refused. The other 21 samples were taken
+under 335a4d45. The version 2 check rejects incomplete entries.
+No host projection of scoped expressions is counted as K work.
+
+[observed] The overlay produced all 20 accepted drag files across
+four inputs and two modes and all 195 files in the 76 grouped cases.
+Fresh stock runs produced the same hashes. The stock fixture failure
+and pixel failure persist. The joint check using all available group
+directories from GROUPS.tsv and the shared peer verified both targets.
+The previous images collision is fixed in the lead assembler.
+
+[observed] Seven optimized cold-count samples under this pin gave
+medians of 11,447,825 ns (Rust) and 10,795,538 ns (K), with equal
+checksums and 21,292 KiB peak RSS for both. This measures the cold
+count kernel with process overhead on a shared host. It does not
+measure full-plan conversion or publication.
+
+## Completed linked inventory with the shared view
+
+[observed] At ed6e3fbcc8, compiler 3214567e, the 88 web targets had
+1,033 passes, 51 failures and 250 ignored. This includes the library
+and doc tests. No failing name was added or removed relative to the
+pre-change run recorded in af103cebcd. Fifty panic names and sites
+match the lead's stock log. Local stock reproduced the additional
+browser-parser failure. Routes had 85 passes, 6 failures and 21
+ignored, with 1,106 link projections. Its split record fails earlier
+locally on the parser import. Painted had 53 passes, 1 failure and
+1 ignored and no windows calls. All seven local failure comparisons
+matched after normalization. This is a failing integration check.
+
+[observed] The lead corrected the motion note at aa4e82d684.
+web/motion is a separate crate. No group in the web inventory is
+held. The verification of 42 groups plus shared applies to the
+shared-view changes through ed6e3fbcc8 on integration 03cc742837.
+The 271 tests, focused dispatch checks and file comparisons all
+passed. Four production rows still consume the external provider
+results detailed in NOTES.md. No status or rung was promoted.

@@ -14,7 +14,7 @@ assertion failed: source <= limits["routes_source"]["lines"].as_integer().unwrap
 error: Failed to start server. Is port 0 in use?
 error: test failed, to rerun pass `-p exact-web-routes-check --test routes`
 error: 1 target failed:
-test result: FAILED. 85 passed; 6 failed; 21 ignored; 0 measured; 0 filtered out; finished in 71.00s
+test result: FAILED. 85 passed; 6 failed; 21 ignored; 0 measured; 0 filtered out; finished in 39.33s
 
 stock-dependent
 awaited::seeded_routes_awaited_stale_missing_and_wrong_reason (web/tests/routes/awaited.rs:12:85:)
@@ -32,9 +32,11 @@ assertion failed: source <= limits["routes_source"]["lines"].as_integer().unwrap
 error: Failed to start server. Is port 0 in use?
 error: test failed, to rerun pass `-p exact-web-routes-check --test routes`
 error: 1 target failed:
-test result: FAILED. 85 passed; 6 failed; 21 ignored; 0 measured; 0 filtered out; finished in 51.85s
+test result: FAILED. 85 passed; 6 failed; 21 ignored; 0 measured; 0 filtered out; finished in 29.38s
 
 linked-web
+every_browser_fixture_script_parses_without_a_browser (web/tests/authored_data.rs:663:5:)
+error: Cannot find module 'rolldown/parseAst' from '$TMPDIR/workspace/web/[eval]'
 snapshot_constant_data_preserves_delivery (web/tests/authored_data.rs:1145:5:)
 assertion `left == right` failed
 counter_closure_ratchet (web/tests/browser_fixture.rs:827:9:)
@@ -49,6 +51,8 @@ std_site (web/tests/browser_fixture.rs:288:56:)
 called `Result::unwrap()` on an `Err` value: Os { code: 1, kind: PermissionDenied, message: "Operation not permitted" }
 seeded_text_geometry (web/tests/browser_fixture.rs:790:9:)
 assertion `left == right` failed: bun test v1.4.2 (744846f84)
+std_site (web/tests/browser_fixture.rs:288:56:)
+called `Result::unwrap()` on an `Err` value: Os { code: 1, kind: PermissionDenied, message: "Operation not permitted" }
 cold_entry_browser_subset (web/tests/cold-entries.rs:89:10:)
 The comparison must start its resource server before building
 cold_entries_match_full_publications_in_chromium (web/tests/cold-entries.rs:89:10:)
@@ -89,12 +93,10 @@ repairs::total_pin_publications (web/tests/mode-pins/repairs.rs:108:5:)
 total-equal-false: 6269 bytes, digest a83a65d39486cb3e97192b98fe5cf58929fe2a8b6b2b253001a604b6f9131695, expected bd5829b3dac129f8d3f6e1c12ca2f989542e94bffe47d0e64a888287513ca510
 seeded_static_mode_pin_ignored_by_the_emitter_fails_its_css_check (web/tests/mode_pins.rs:111:40:)
 called `Result::unwrap()` on an `Err` value: "reader needs row-gap:4px; in  class=\"e0\""
-static_mode_pins_fold_to_the_engines_css_without_release_script (web/tests/mode_pins.rs:90:40:)
-called `Result::unwrap()` on an `Err` value: "reader needs row-gap:8px; in  style=\"flex-direction:column;gap:8px;display:flex;\""
-window::window_mode_names_tokens_with_incompatible_shapes (web/tests/mode-pins/window.rs:409:9:)
-assertion `left != right` failed
 mode_delivery_is_selected_by_computed_pins_across_region_arms (web/tests/mode_pins.rs:1000:5:)
 selection-axes-false: 1182 bytes, digest c0a822c3c07feb0e397d335e85c90c2c17836401eba2e83760cad131bb47fcbf, expected ffbf6947eac93cee7969eee5f33a232f5068f36abcd691559b57f79a63ead46b
+static_mode_pins_fold_to_the_engines_css_without_release_script (web/tests/mode_pins.rs:90:40:)
+called `Result::unwrap()` on an `Err` value: "reader needs row-gap:8px; in  style=\"flex-direction:column;gap:8px;display:flex;\""
 window::window_mode_script_bytes (web/tests/mode-pins/window.rs:120:5:)
 window-mode script exceeds its Brotli allowance: [("static", false, "document", 279, 271), ("controls", false, "script", 526, 524), ("changing-pin", false, "document", 513, 505)]
 release_publications_keep_every_byte (web/tests/omitted.rs:228:5:)
@@ -113,14 +115,14 @@ refused_turns_hostless_product (web/tests/support/refusals.rs:799:85:)
 resource-both-refused: CompileError { pass: "syntax", id: "syntax-legacy-boolean-op", message: "`or` was retired in Contract Slate v1 (LLP 1248): write `||`", span: Span { line: 15, col: 35, end_col: 37, source_id: 0 }, file: Some("$CARGO_TARGET_DIR/webmutati
 release_refuses_navigation_with_a_windowed_row_without_a_site (web/tests/refusals.rs:189:28:)
 missing windowed list refusal: [Diagnostic { id: "web.static-required", class: Finding, severity: Error, message: "property navigationKey needs its structural projection", range: Some(Range { file: "app/app.contract", start: 118, end: 131, line: 8, column: 10 }), lost: Some("No site is published."),
-seeded_short_resource_recovery_leaves_the_reply_pending (web/tests/support/refusals.rs:799:85:)
-resource-both-refused: CompileError { pass: "syntax", id: "syntax-legacy-boolean-op", message: "`or` was retired in Contract Slate v1 (LLP 1248): write `||`", span: Span { line: 15, col: 35, end_col: 37, source_id: 0 }, file: Some("$CARGO_TARGET_DIR/webmutati
 seeded_carrier_without_the_startup_script_refuses_the_routed_case (web/tests/refusals.rs:71:5:)
 assertion failed: differences(&refusals::hostless(&payloads)).is_empty()
+seeded_short_resource_recovery_leaves_the_reply_pending (web/tests/support/refusals.rs:799:85:)
+resource-both-refused: CompileError { pass: "syntax", id: "syntax-legacy-boolean-op", message: "`or` was retired in Contract Slate v1 (LLP 1248): write `||`", span: Span { line: 15, col: 35, end_col: 37, source_id: 0 }, file: Some("$CARGO_TARGET_DIR/webmutati
 words_beside_live_fixture_reports_resource_reason_and_keeps_bytes (web/tests/root-static.rs:251:13:)
 index.html.brotli=3055/3054
 publish_route_requests (web/tests/route_requests.rs:292:5:)
-$TMPDIR/.tmp0fkJdB/site/control/development index.html raw: 52523 exceeds 51231
+$TMPDIR/.tmpSiGHpt/site/control/development index.html raw: 52523 exceeds 51231
 cold_and_prunes_only_route_invariant_guards (web/tests/scope_publications.rs:103:5:)
 assertion `left == right` failed: [Diagnostic { id: "web.input-invalid", class: Finding, severity: Error, message: "`and` was retired in Contract Slate v1 (LLP 1248): write `&&`", range: Some(Range { file: "app.contract", start: 577, end: 580, line: 21, column: 36 }), lost: Some("No site is publishe
 scalar_cold_counter_selects_its_fixed_helper (web/tests/scope_publications.rs:103:5:)
@@ -131,7 +133,10 @@ covered_members_fixture_publishes (web/tests/turn-correctness.rs:674:5:)
 member-deep-tab-release: script 1 uses 13022 B Brotli, limit 12998 B
 viewport_bytes_and_seeded_growth (web/tests/viewport.rs:223:5:)
 pointer_style: measured bytes exceed their row
+error: Cannot find module 'rolldown/parseAst' from '$TMPDIR/workspace/web/[eval]'
 error: test failed, to rerun pass `-p exact-static-web --test authored_data`
+error: browser_fixture exited before readiness: 101
+error: expect(received).toBe(expected)
 error: browser_fixture exited before readiness: 101
 error: expect(received).toBe(expected)
 error: test failed, to rerun pass `-p exact-static-web --test browser_fixture`
@@ -165,31 +170,32 @@ error: test failed, to rerun pass `-p exact-static-web --test token_edits`
 error: test failed, to rerun pass `-p exact-static-web --test turn-correctness`
 error: test failed, to rerun pass `-p exact-static-web --test viewport`
 error: 24 targets failed:
-test result: FAILED. 13 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out; finished in 21.58s
-test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 10 filtered out; finished in 9.81s
-test result: FAILED. 5 passed; 5 failed; 1 ignored; 0 measured; 0 filtered out; finished in 64.75s
-test result: FAILED. 0 passed; 2 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.53s
-test result: FAILED. 3 passed; 1 failed; 2 ignored; 0 measured; 0 filtered out; finished in 72.27s
-test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
-test result: FAILED. 18 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 182.72s
-test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.71s
-test result: FAILED. 5 passed; 1 failed; 3 ignored; 0 measured; 0 filtered out; finished in 0.29s
-test result: FAILED. 26 passed; 1 failed; 2 ignored; 0 measured; 0 filtered out; finished in 21.88s
-test result: FAILED. 9 passed; 2 failed; 1 ignored; 0 measured; 0 filtered out; finished in 1.83s
-test result: FAILED. 3 passed; 1 failed; 4 ignored; 0 measured; 0 filtered out; finished in 1.25s
-test result: FAILED. 7 passed; 3 failed; 1 ignored; 0 measured; 0 filtered out; finished in 2.05s
-test result: FAILED. 15 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.60s
-test result: FAILED. 1 passed; 8 failed; 32 ignored; 0 measured; 0 filtered out; finished in 11.87s
-test result: FAILED. 19 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 13.63s
-test result: FAILED. 13 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.88s
-test result: FAILED. 8 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.83s
-test result: FAILED. 7 passed; 5 failed; 2 ignored; 0 measured; 0 filtered out; finished in 16.15s
-test result: FAILED. 8 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.20s
-test result: FAILED. 4 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 52.46s
-test result: FAILED. 12 passed; 2 failed; 6 ignored; 0 measured; 0 filtered out; finished in 3.93s
-test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 38.23s
-test result: FAILED. 18 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out; finished in 47.77s
-test result: FAILED. 11 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out; finished in 135.89s
+test result: FAILED. 12 passed; 2 failed; 1 ignored; 0 measured; 0 filtered out; finished in 5.10s
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 10 filtered out; finished in 1.02s
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 10 filtered out; finished in 0.61s
+test result: FAILED. 5 passed; 5 failed; 1 ignored; 0 measured; 0 filtered out; finished in 42.00s
+test result: FAILED. 0 passed; 2 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.10s
+test result: FAILED. 3 passed; 1 failed; 2 ignored; 0 measured; 0 filtered out; finished in 23.34s
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: FAILED. 18 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 59.21s
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+test result: FAILED. 5 passed; 1 failed; 3 ignored; 0 measured; 0 filtered out; finished in 0.07s
+test result: FAILED. 26 passed; 1 failed; 2 ignored; 0 measured; 0 filtered out; finished in 15.69s
+test result: FAILED. 9 passed; 2 failed; 1 ignored; 0 measured; 0 filtered out; finished in 3.33s
+test result: FAILED. 3 passed; 1 failed; 4 ignored; 0 measured; 0 filtered out; finished in 0.63s
+test result: FAILED. 7 passed; 3 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.30s
+test result: FAILED. 15 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.10s
+test result: FAILED. 2 passed; 7 failed; 32 ignored; 0 measured; 0 filtered out; finished in 2.11s
+test result: FAILED. 19 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.50s
+test result: FAILED. 13 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.46s
+test result: FAILED. 8 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.44s
+test result: FAILED. 7 passed; 5 failed; 2 ignored; 0 measured; 0 filtered out; finished in 3.72s
+test result: FAILED. 8 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.39s
+test result: FAILED. 4 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 29.12s
+test result: FAILED. 12 passed; 2 failed; 6 ignored; 0 measured; 0 filtered out; finished in 1.34s
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 19.18s
+test result: FAILED. 18 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out; finished in 28.11s
+test result: FAILED. 11 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out; finished in 47.05s
 
 stock-web
 snapshot_constant_data_preserves_delivery (web/tests/authored_data.rs:1145:5:)
@@ -206,9 +212,11 @@ std_site (web/tests/browser_fixture.rs:288:56:)
 called `Result::unwrap()` on an `Err` value: Os { code: 1, kind: PermissionDenied, message: "Operation not permitted" }
 seeded_text_geometry (web/tests/browser_fixture.rs:790:9:)
 assertion `left == right` failed: bun test v1.4.2 (744846f84)
-cold_entry_browser_subset (web/tests/cold-entries.rs:89:10:)
-The comparison must start its resource server before building
+std_site (web/tests/browser_fixture.rs:288:56:)
+called `Result::unwrap()` on an `Err` value: Os { code: 1, kind: PermissionDenied, message: "Operation not permitted" }
 cold_entries_match_full_publications_in_chromium (web/tests/cold-entries.rs:89:10:)
+The comparison must start its resource server before building
+cold_entry_browser_subset (web/tests/cold-entries.rs:89:10:)
 The comparison must start its resource server before building
 opt_in_web_delivery_integrates_into_prepare_and_passes_webcrypto_rollback_suite (web/tests/delivery.rs:360:53:)
 called `Result::unwrap()` on an `Err` value: Os { code: 1, kind: PermissionDenied, message: "Operation not permitted" }
@@ -242,10 +250,10 @@ inherited_rows_awaiting_live_pin_projection_are_named (web/tests/mode_pins.rs:11
 called `Result::unwrap()` on an `Err` value: "implement missing format-7 constructs: {\"style.caret_color\": 1}"
 changing_modes_refuse_incompatible_binding_shapes_by_name (web/tests/mode_pins.rs:749:5:)
 0/false: exit=1 messages=["`not` was retired in Contract Slate v1 (LLP 1248): write `!`", "`color=\"ink\"` is not a valid `color`: a color is a CSS colour: hex, `rgb()`, `hsl()`, `hwb()`, a named colour, `transparent`, or one in its own space: `color(display-p3 1 0 0)`, `oklch()`, `oklab()`, `lab()`
-mode_delivery_is_selected_by_computed_pins_across_region_arms (web/tests/mode_pins.rs:1000:5:)
-selection-axes-false: 1182 bytes, digest c0a822c3c07feb0e397d335e85c90c2c17836401eba2e83760cad131bb47fcbf, expected ffbf6947eac93cee7969eee5f33a232f5068f36abcd691559b57f79a63ead46b
 repairs::total_pin_publications (web/tests/mode-pins/repairs.rs:108:5:)
 total-equal-false: 6269 bytes, digest a83a65d39486cb3e97192b98fe5cf58929fe2a8b6b2b253001a604b6f9131695, expected bd5829b3dac129f8d3f6e1c12ca2f989542e94bffe47d0e64a888287513ca510
+mode_delivery_is_selected_by_computed_pins_across_region_arms (web/tests/mode_pins.rs:1000:5:)
+selection-axes-false: 1182 bytes, digest c0a822c3c07feb0e397d335e85c90c2c17836401eba2e83760cad131bb47fcbf, expected ffbf6947eac93cee7969eee5f33a232f5068f36abcd691559b57f79a63ead46b
 seeded_static_mode_pin_ignored_by_the_emitter_fails_its_css_check (web/tests/mode_pins.rs:111:40:)
 called `Result::unwrap()` on an `Err` value: "reader needs row-gap:4px; in  class=\"e0\""
 static_mode_pins_fold_to_the_engines_css_without_release_script (web/tests/mode_pins.rs:90:40:)
@@ -275,7 +283,7 @@ resource-both-refused: CompileError { pass: "syntax", id: "syntax-legacy-boolean
 words_beside_live_fixture_reports_resource_reason_and_keeps_bytes (web/tests/root-static.rs:251:13:)
 index.html.brotli=3055/3054
 publish_route_requests (web/tests/route_requests.rs:292:5:)
-$TMPDIR/.tmplYfK00/site/control/development index.html raw: 52523 exceeds 51231
+$TMPDIR/.tmpobRGCm/site/control/development index.html raw: 52523 exceeds 51231
 cold_and_prunes_only_route_invariant_guards (web/tests/scope_publications.rs:103:5:)
 assertion `left == right` failed: [Diagnostic { id: "web.input-invalid", class: Finding, severity: Error, message: "`and` was retired in Contract Slate v1 (LLP 1248): write `&&`", range: Some(Range { file: "app.contract", start: 577, end: 580, line: 21, column: 36 }), lost: Some("No site is publishe
 scalar_cold_counter_selects_its_fixed_helper (web/tests/scope_publications.rs:103:5:)
@@ -287,6 +295,8 @@ member-deep-tab-release: script 1 uses 13022 B Brotli, limit 12998 B
 viewport_bytes_and_seeded_growth (web/tests/viewport.rs:223:5:)
 pointer_style: measured bytes exceed their row
 error: test failed, to rerun pass `-p exact-static-web --test authored_data`
+error: browser_fixture exited before readiness: 101
+error: expect(received).toBe(expected)
 error: browser_fixture exited before readiness: 101
 error: expect(received).toBe(expected)
 error: test failed, to rerun pass `-p exact-static-web --test browser_fixture`
@@ -320,31 +330,120 @@ error: test failed, to rerun pass `-p exact-static-web --test token_edits`
 error: test failed, to rerun pass `-p exact-static-web --test turn-correctness`
 error: test failed, to rerun pass `-p exact-static-web --test viewport`
 error: 24 targets failed:
-test result: FAILED. 13 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out; finished in 15.37s
-test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 10 filtered out; finished in 2.89s
-test result: FAILED. 5 passed; 5 failed; 1 ignored; 0 measured; 0 filtered out; finished in 61.15s
-test result: FAILED. 0 passed; 2 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.13s
-test result: FAILED. 3 passed; 1 failed; 2 ignored; 0 measured; 0 filtered out; finished in 50.58s
+test result: FAILED. 13 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out; finished in 8.48s
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 10 filtered out; finished in 0.70s
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 10 filtered out; finished in 0.65s
+test result: FAILED. 5 passed; 5 failed; 1 ignored; 0 measured; 0 filtered out; finished in 45.88s
+test result: FAILED. 0 passed; 2 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.07s
+test result: FAILED. 3 passed; 1 failed; 2 ignored; 0 measured; 0 filtered out; finished in 14.26s
 test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
-test result: FAILED. 18 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 155.81s
-test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.05s
-test result: FAILED. 5 passed; 1 failed; 3 ignored; 0 measured; 0 filtered out; finished in 0.29s
-test result: FAILED. 26 passed; 1 failed; 2 ignored; 0 measured; 0 filtered out; finished in 36.37s
-test result: FAILED. 9 passed; 2 failed; 1 ignored; 0 measured; 0 filtered out; finished in 1.39s
-test result: FAILED. 3 passed; 1 failed; 4 ignored; 0 measured; 0 filtered out; finished in 1.74s
-test result: FAILED. 7 passed; 3 failed; 1 ignored; 0 measured; 0 filtered out; finished in 3.36s
-test result: FAILED. 15 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.45s
-test result: FAILED. 2 passed; 7 failed; 32 ignored; 0 measured; 0 filtered out; finished in 6.83s
-test result: FAILED. 19 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.79s
-test result: FAILED. 13 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.64s
-test result: FAILED. 8 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.21s
-test result: FAILED. 7 passed; 5 failed; 2 ignored; 0 measured; 0 filtered out; finished in 10.22s
-test result: FAILED. 8 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.03s
-test result: FAILED. 4 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 31.35s
-test result: FAILED. 12 passed; 2 failed; 6 ignored; 0 measured; 0 filtered out; finished in 2.63s
-test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 29.36s
-test result: FAILED. 18 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out; finished in 44.71s
-test result: FAILED. 11 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out; finished in 128.08s
+test result: FAILED. 18 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 56.74s
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+test result: FAILED. 5 passed; 1 failed; 3 ignored; 0 measured; 0 filtered out; finished in 0.88s
+test result: FAILED. 26 passed; 1 failed; 2 ignored; 0 measured; 0 filtered out; finished in 14.30s
+test result: FAILED. 9 passed; 2 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.63s
+test result: FAILED. 3 passed; 1 failed; 4 ignored; 0 measured; 0 filtered out; finished in 0.90s
+test result: FAILED. 7 passed; 3 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.33s
+test result: FAILED. 15 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.36s
+test result: FAILED. 2 passed; 7 failed; 32 ignored; 0 measured; 0 filtered out; finished in 2.01s
+test result: FAILED. 19 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.59s
+test result: FAILED. 13 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.81s
+test result: FAILED. 8 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.37s
+test result: FAILED. 7 passed; 5 failed; 2 ignored; 0 measured; 0 filtered out; finished in 3.23s
+test result: FAILED. 8 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.22s
+test result: FAILED. 4 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 17.20s
+test result: FAILED. 12 passed; 2 failed; 6 ignored; 0 measured; 0 filtered out; finished in 1.43s
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 18.34s
+test result: FAILED. 18 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out; finished in 21.77s
+test result: FAILED. 11 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out; finished in 63.34s
+hourly
+panicked at web/tests/saves.rs:209:5:
+batch ending at "newest-1x1-trapfalse-revfalse-[200, 200]-assigntrue-deferfalse-gaptrue-refresh1-input2-hidetrue-bound0-separatefalse-thenfalse"
+batch ending at "newest-1x1-trapfalse-revfalse-[200, 200]-assigntrue-defertrue-gaptrue-refresh0-input1-hidetrue-bound0-separatefalse-thenfalse"
+batch ending at "newest-1x1-trapfalse-revfalse-[200, 0]-assignfalse-deferfalse-gapfalse-refresh2-input0-hidetrue-bound0-separatefalse-thentrue"
+batch ending at "newest-1x1-trapfalse-revfalse-[200, 0]-assigntrue-deferfalse-gapfalse-refresh2-input1-hidetrue-bound0-separatefalse-thenfalse"
+batch ending at "newest-1x1-trapfalse-revfalse-[200, 0]-assigntrue-defertrue-gapfalse-refresh1-input0-hidetrue-bound0-separatefalse-thenfalse"
+batch ending at "newest-1x1-trapfalse-revfalse-[200, 0]-assigntrue-defertrue-gaptrue-refresh2-input2-hidetrue-bound0-separatefalse-thentrue"
+batch ending at "newest-1x1-trapfalse-revfalse-[200, 500]-assigntrue-deferfalse-gaptrue-refresh1-input2-hidetrue-bound0-separatefalse-thenfalse"
+batch ending at "newest-1x1-trapfalse-revfalse-[200, 500]-assigntrue-defertrue-gaptrue-refresh0-input1-hidetrue-bound0-separatefalse-thenfalse"
+batch ending at "newest-1x1-trapfalse-revfalse-[0, 200]-assignfalse-deferfalse-gapfalse-refresh2-input0-hidetrue-bound0-separatefalse-thentrue"
+batch ending at "newest-1x1-trapfalse-revfalse-[0, 200]-assigntrue-deferfalse-gapfalse-refresh2-input1-hidetrue-bound0-separatefalse-thenfalse"
+batch ending at "newest-1x1-trapfalse-revfalse-[0, 200]-assigntrue-defertrue-gapfalse-refresh1-input0-hidetrue-bound0-separatefalse-thenfalse"
+batch ending at "newest-1x1-trapfalse-revfalse-[0, 200]-assigntrue-defertrue-gaptrue-refresh2-input2-hidetrue-bound0-separatefalse-thentrue"
+batch ending at "newest-1x1-trapfalse-revfalse-[0, 0]-assigntrue-deferfalse-gaptrue-refresh1-input2-hidetrue-bound0-separatefalse-thenfalse"
+batch ending at "newest-1x1-trapfalse-revfalse-[0, 0]-assigntrue-defertrue-gaptrue-refresh0-input1-hidetrue-bound0-separatefalse-thenfalse"
+batch ending at "newest-1x1-trapfalse-revfalse-[0, 500]-assignfalse-deferfalse-gapfalse-refresh2-input0-hidetrue-bound0-separatefalse-thentrue"
+batch ending at "newest-1x1-trapfalse-revfalse-[0, 500]-assigntrue-deferfalse-gapfalse-refresh2-input1-hidetrue-bound0-separatefalse-thenfalse"
+batch ending at "newest-1x1-trapfalse-revfalse-[0, 500]-assigntrue-defertrue-gapfalse-refresh1-input0-hidetrue-bound0-separatefalse-thenfalse"
+batch ending at "newest-1x1-trapfalse-revfalse-[0, 500]-assigntrue-defertrue-gaptrue-refresh2-input2-hidetrue-bound0-separatefalse-thentrue"
+batch ending at "newest-1x1-trapfalse-revfalse-[500, 200]-assigntrue-deferfalse-gaptrue-refresh1-input2-hidetrue-bound0-separatefalse-thenfalse"
+batch ending at "newest-1x1-trapfalse-revfalse-[500, 200]-assigntrue-defertrue-gaptrue-refresh0-input1-hidetrue-bound0-separatefalse-thenfalse"
+batch ending at "newest-1x1-trapfalse-revfalse-[500, 0]-assignfalse-deferfalse-gapfalse-refresh2-input0-hidetrue-bound0-separatefalse-thentrue"
+batch ending at "newest-1x1-trapfalse-revfalse-[500, 0]-assigntrue-deferfalse-gapfalse-refresh2-input1-hidetrue-bound0-separatefalse-thenfalse"
+batch ending at "newest-1x1-trapfalse-revfalse-[500, 0]-assigntrue-defertrue-gapfalse-refresh1-input0-hidetrue-bound0-separatefalse-thenfalse"
+batch ending at "newest-1x1-trapfalse-revfalse-[500, 0]-assigntrue-defertrue-gaptrue-refresh2-input2-hidetrue-bound0-separatefalse-thentrue"
+batch ending at "newest-1x1-trapfalse-revfalse-[500, 500]-assigntrue-deferfalse-gaptrue-refresh1-input2-hidetrue-bound0-separatefalse-thenfalse"
+batch ending at "newest-1x1-trapfalse-revfalse-[500, 500]-assigntrue-defertrue-gaptrue-refresh0-input1-hidetrue-bound0-separatefalse-thenfalse"
+batch ending at "newest-1x1-trapfalse-revtrue-[200, 200]-assignfalse-deferfalse-gapfalse-refresh2-input0-hidetrue-bound0-separatefalse-thentrue"
+batch ending at "newest-1x1-trapfalse-revtrue-[200, 200]-assigntrue-deferfalse-gapfalse-refresh0-input2-hidetrue-bound0-separatefalse-thentrue"
+batch ending at "newest-1x1-trapfalse-revtrue-[200, 0]-assignfalse-deferfalse-gapfalse-refresh2-input1-hidetrue-bound0-separatefalse-thenfalse"
+batch ending at "newest-1x1-trapfalse-revtrue-[200, 0]-assigntrue-deferfalse-gapfalse-refresh1-input0-hidetrue-bound0-separatefalse-thenfalse"
+batch ending at "newest-1x1-trapfalse-revtrue-[200, 0]-assigntrue-defertrue-gapfalse-refresh2-input2-hidetrue-bound0-separatefalse-thentrue"
+batch ending at "newest-1x1-trapfalse-revtrue-[200, 500]-assigntrue-defertrue-gapfalse-refresh0-input0-hidetrue-bound0-separatefalse-thentrue"
+batch ending at "newest-1x1-trapfalse-revtrue-[0, 200]-assignfalse-defertrue-gapfalse-refresh1-input2-hidetrue-bound0-separatefalse-thenfalse"
+batch ending at "newest-1x1-trapfalse-revtrue-[0, 200]-assigntrue-defertrue-gapfalse-refresh0-input1-hidetrue-bound0-separatefalse-thenfalse"
+batch ending at "newest-1x1-trapfalse-revtrue-[0, 0]-assignfalse-deferfalse-gapfalse-refresh2-input0-hidetrue-bound0-separatefalse-thentrue"
+batch ending at "newest-1x1-trapfalse-revtrue-[0, 0]-assigntrue-deferfalse-gapfalse-refresh0-input2-hidetrue-bound0-separatefalse-thentrue"
+batch ending at "newest-1x1-trapfalse-revtrue-[0, 500]-assignfalse-deferfalse-gapfalse-refresh2-input1-hidetrue-bound0-separatefalse-thenfalse"
+batch ending at "newest-1x1-trapfalse-revtrue-[0, 500]-assigntrue-deferfalse-gapfalse-refresh1-input0-hidetrue-bound0-separatefalse-thenfalse"
+batch ending at "newest-1x1-trapfalse-revtrue-[0, 500]-assigntrue-defertrue-gapfalse-refresh2-input2-hidetrue-bound0-separatefalse-thentrue"
+batch ending at "newest-1x1-trapfalse-revtrue-[500, 200]-assigntrue-defertrue-gapfalse-refresh0-input0-hidetrue-bound0-separatefalse-thentrue"
+batch ending at "newest-1x1-trapfalse-revtrue-[500, 0]-assignfalse-defertrue-gapfalse-refresh1-input2-hidetrue-bound0-separatefalse-thenfalse"
+batch ending at "newest-1x1-trapfalse-revtrue-[500, 0]-assigntrue-defertrue-gapfalse-refresh0-input1-hidetrue-bound0-separatefalse-thenfalse"
+batch ending at "newest-1x1-trapfalse-revtrue-[500, 500]-assignfalse-deferfalse-gapfalse-refresh2-input0-hidetrue-bound0-separatefalse-thentrue"
+batch ending at "newest-1x1-trapfalse-revtrue-[500, 500]-assigntrue-deferfalse-gapfalse-refresh0-input2-hidetrue-bound0-separatefalse-thentrue"
+batch ending at "newest-1x1-traptrue-revfalse-[200, 200]-assignfalse-deferfalse-gapfalse-refresh2-input1-hidetrue-bound0-separatefalse-thentrue"
+batch ending at "newest-1x1-traptrue-revfalse-[200, 200]-assigntrue-deferfalse-gapfalse-refresh1-input0-hidetrue-bound0-separatefalse-thentrue"
+batch ending at "newest-1x1-traptrue-revfalse-[200, 200]-assigntrue-defertrue-gaptrue-refresh2-input2-hidetrue-bound0-separatefalse-thentrue"
+batch ending at "newest-1x1-traptrue-revfalse-[200, 0]-assigntrue-defertrue-gaptrue-refresh0-input0-hidetrue-bound0-separatefalse-thentrue"
+batch ending at "newest-1x1-traptrue-revfalse-[200, 500]-assignfalse-defertrue-gapfalse-refresh1-input2-hidetrue-bound0-separatefalse-thentrue"
+batch ending at "newest-1x1-traptrue-revfalse-[200, 500]-assigntrue-defertrue-gapfalse-refresh0-input1-hidetrue-bound0-separatefalse-thentrue"
+batch ending at "newest-1x1-traptrue-revfalse-[0, 200]-assignfalse-deferfalse-gaptrue-refresh2-input0-hidetrue-bound0-separatefalse-thentrue"
+batch ending at "newest-1x1-traptrue-revfalse-[0, 200]-assigntrue-deferfalse-gaptrue-refresh0-input2-hidetrue-bound0-separatefalse-thentrue"
+batch ending at "newest-1x1-traptrue-revfalse-[0, 0]-assignfalse-deferfalse-gapfalse-refresh2-input1-hidetrue-bound0-separatefalse-thentrue"
+batch ending at "newest-1x1-traptrue-revfalse-[0, 0]-assigntrue-deferfalse-gapfalse-refresh1-input0-hidetrue-bound0-separatefalse-thentrue"
+batch ending at "newest-1x1-traptrue-revfalse-[0, 0]-assigntrue-defertrue-gaptrue-refresh2-input2-hidetrue-bound0-separatefalse-thentrue"
+batch ending at "newest-1x1-traptrue-revfalse-[0, 500]-assigntrue-defertrue-gaptrue-refresh0-input0-hidetrue-bound0-separatefalse-thentrue"
+batch ending at "newest-1x1-traptrue-revfalse-[500, 200]-assignfalse-defertrue-gapfalse-refresh1-input2-hidetrue-bound0-separatefalse-thentrue"
+batch ending at "newest-1x1-traptrue-revfalse-[500, 200]-assigntrue-defertrue-gapfalse-refresh0-input1-hidetrue-bound0-separatefalse-thentrue"
+batch ending at "newest-1x1-traptrue-revfalse-[500, 0]-assignfalse-deferfalse-gaptrue-refresh2-input0-hidetrue-bound0-separatefalse-thentrue"
+batch ending at "newest-1x1-traptrue-revfalse-[500, 0]-assigntrue-deferfalse-gaptrue-refresh0-input2-hidetrue-bound0-separatefalse-thentrue"
+batch ending at "newest-1x1-traptrue-revfalse-[500, 500]-assignfalse-deferfalse-gapfalse-refresh2-input1-hidetrue-bound0-separatefalse-thentrue"
+batch ending at "newest-1x1-traptrue-revfalse-[500, 500]-assigntrue-deferfalse-gapfalse-refresh1-input0-hidetrue-bound0-separatefalse-thentrue"
+batch ending at "newest-1x1-traptrue-revfalse-[500, 500]-assigntrue-defertrue-gaptrue-refresh2-input2-hidetrue-bound0-separatefalse-thentrue"
+batch ending at "newest-1x1-traptrue-revtrue-[200, 200]-assigntrue-defertrue-gapfalse-refresh1-input1-hidetrue-bound0-separatefalse-thentrue"
+batch ending at "newest-1x1-traptrue-revtrue-[200, 0]-assigntrue-defertrue-gapfalse-refresh0-input0-hidetrue-bound0-separatefalse-thentrue"
+batch ending at "newest-1x1-traptrue-revtrue-[200, 500]-assigntrue-deferfalse-gapfalse-refresh1-input2-hidetrue-bound0-separatefalse-thentrue"
+batch ending at "newest-1x1-traptrue-revtrue-[0, 200]-assigntrue-deferfalse-gapfalse-refresh0-input1-hidetrue-bound0-separatefalse-thentrue"
+batch ending at "newest-1x1-traptrue-revtrue-[0, 0]-assignfalse-defertrue-gapfalse-refresh2-input0-hidetrue-bound0-separatefalse-thentrue"
+batch ending at "newest-1x1-traptrue-revtrue-[0, 500]-assignfalse-defertrue-gapfalse-refresh0-input2-hidetrue-bound0-separatefalse-thentrue"
+batch ending at "newest-1x1-traptrue-revtrue-[500, 200]-assignfalse-deferfalse-gapfalse-refresh2-input1-hidetrue-bound0-separatefalse-thentrue"
+batch ending at "newest-1x1-traptrue-revtrue-[500, 0]-assignfalse-deferfalse-gapfalse-refresh1-input0-hidetrue-bound0-separatefalse-thentrue"
+batch ending at "newest-1x1-traptrue-revtrue-[500, 0]-assigntrue-defertrue-gapfalse-refresh2-input2-hidetrue-bound0-separatefalse-thentrue"
+batch ending at "newest-1x1-traptrue-revtrue-[500, 500]-assigntrue-defertrue-gapfalse-refresh1-input1-hidetrue-bound0-separatefalse-thentrue"
+batch ending at "newest-2x1-trapfalse-revfalse-[200, 200]-assignfalse-deferfalse-gaptrue-refresh0-input0-hidetrue-bound0-separatefalse-thentrue"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test saves_hourly_engine_product ... FAILED
+
+failures:
+
+failures:
+    saves_hourly_engine_product
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 16 filtered out; finished in 1090.95s
+
+error: test failed, to rerun pass `-p exact-static-web --test saves`
+
 stock-hourly
 panicked at web/tests/saves.rs:209:5:
 batch ending at "newest-1x1-trapfalse-revfalse-[200, 200]-assigntrue-deferfalse-gaptrue-refresh1-input2-hidetrue-bound0-separatefalse-thenfalse"
@@ -429,6 +528,26 @@ failures:
 failures:
     saves_hourly_engine_product
 
-test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 16 filtered out; finished in 954.20s
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 16 filtered out; finished in 1152.13s
 
+error: test failed, to rerun pass `-p exact-static-web --test saves`
+
+linked history audit
+saves histories: 29482 unique / 39291 schedules
+mutation_histories 39291 29482 546
+thread 'saves_hourly_distinct_histories' (1044946374) panicked at web/tests/mutation_witness.rs:326:5:
+assertion `left == right` failed: every candidate must resolve to the first equal program history
+  left: Array [Array [Number(0), Number(150)], Array [Number(162), Number(168)], Array [Number(180), Number(222)], Array [Number(234), Number(240)], Array [Number(252), Number(438)], Array [Number(450), Number(
+ right: Array [Array [Number(0), Number(2628)], Array [Number(2664), Number(2700)], Array [Number(2736), Number(2772)], Array [Number(2808), Number(2844)], Array [Number(2880), Number(2916)], Array [Number(2952
+mutation_histories 2 1 1
+test result: FAILED. 7 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2280.86s
+error: test failed, to rerun pass `-p exact-static-web --test mutation_witness`
+
+stock history audit
+saves histories: 29482 unique / 39291 schedules
+thread 'saves_hourly_distinct_histories' (1034668433) panicked at web/tests/saves.rs:512:5:
+assertion `left == right` failed: every candidate must resolve to the first equal program history
+  left: Array [Array [Number(0), Number(150)], Array [Number(162), Number(168)], Array [Number(180), Number(222)], Array [Number(234), Number(240)], Array [Number(252), Number(438)], Array [Number(450), Number(
+ right: Array [Array [Number(0), Number(2628)], Array [Number(2664), Number(2700)], Array [Number(2736), Number(2772)], Array [Number(2808), Number(2844)], Array [Number(2880), Number(2916)], Array [Number(2952
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 16 filtered out; finished in 2606.93s
 error: test failed, to rerun pass `-p exact-static-web --test saves`

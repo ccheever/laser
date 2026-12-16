@@ -22,7 +22,10 @@ def inventory():
         providers=folder/"oracle/providers"
         groups=providers.read_text().split() if providers.exists() else []
         digest=hashlib.sha256(library(groups=groups+[name]).encode()).hexdigest()
-        for file in (folder/"evidence.json",folder/"verification.json"):
+        # Provider updates change the closure without changing a group's
+        # own files. The lead may reverify that closure in isolation.
+        for file in (folder/"evidence.json",folder/"verification.json",
+                     Path("shared/verification")/(name+".json")):
             if not file.is_file(): continue
             report=json.loads(file.read_bytes())
             if report["compiler"]==pin and report["exact3"]==result["exact3"] and report["sha256"]==digest:

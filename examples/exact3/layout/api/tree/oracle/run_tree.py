@@ -16,6 +16,8 @@ def run(*args, cwd=out, fail=False, env=None):
     cmd = list(map(str,args))
     p = subprocess.run(cmd, cwd=cwd, env=env, stdout=subprocess.PIPE, text=True)
     prefix="CARGO_PROFILE_RELEASE_LTO=false " if env and env.get("CARGO_PROFILE_RELEASE_LTO")=="false" else ""
+    if env and env.get("CCC_OVERRIDE_OPTIONS")=="#x-fuse-ld=lld":
+        prefix="CCC_OVERRIDE_OPTIONS='#x-fuse-ld=lld' "+prefix
     evidence["commands"].append(prefix+" ".join(cmd).replace(str(pin),"$COMPILER_PIN").replace(str(here),"$TREE").replace(str(out),"$OUT")
                                 .replace(str(Path(os.environ["CARGO_TARGET_DIR"])),"$TARGET").replace(laser,"laser").replace(str(out.parent),"$TARGET"))
     if (p.returncode != 0) != fail:
@@ -30,8 +32,6 @@ def test_entry(name,fail=False):
     if sys.platform=="darwin":
         env={**os.environ,"CCC_OVERRIDE_OPTIONS":"#x-fuse-ld=lld"}
     data=json.loads(run(laser,"test",name,"--json","--native-timeout-ms","3600000",fail=fail,env=env))
-    if env:
-        evidence["commands"][-1]="CCC_OVERRIDE_OPTIONS='#x-fuse-ld=lld' "+evidence["commands"][-1]
     assert data["test_report_version"]==2 and not data["entry_errors"]
     entry,=data["entries"]
     assert entry["path"]==name and entry["status"]=="complete",entry
@@ -52,12 +52,12 @@ def production():
     paths=Path("SOURCES").read_text().split()
     if not os.environ.get("TREE_PORTABLE"):
         paths[paths.index("portable.lsrk")]="session.lsrk"
-        paths.append("provider.lsrk")
+        paths.extend(["provider.lsrk","journal.lsrk","pages.lsrk","calcs.lsrk","transactions.lsrk","debug.lsrk"])
     return paths
 
 def siblings():
     if os.environ.get("TREE_PORTABLE"): return []
-    return ["tree.lsrk","styles.lsrk","leaves.lsrk"]
+    return ["tree.lsrk","styles.lsrk","leaves.lsrk","fields.lsrk","calculations.lsrk","paged_tree.lsrk"]
 
 def stage(folder):
     for name in siblings():
@@ -70,6 +70,23 @@ def stage(folder):
         assert dst.read_bytes()==src.read_bytes()
         evidence.setdefault("modules",{})[name]=hashlib.sha256(src.read_bytes()).hexdigest()
 
+def implementation_file(path):
+    body=path.read_text()
+    if path==api/"txn/owners/capture.lsrk":
+        # Import just the node owner and operations. Its siblings also
+        # contain unrelated graph/cache operations with separate imports.
+        return body[body.index("record LaTxnNodeSave:"):body.index("// Keep the key returned")]
+    if path==api/"shared/node_journal.lsrk":
+        # capture now carries the complete field save. Older journal
+        # publications still refer to the former direct style member.
+        return body.replace("saved.style.", "saved.fields.styles.")
+    if path==here/"undo.lsrk" and not os.environ.get("TREE_PORTABLE"):
+        # The lead extracts its two independent reference loops by name
+        # from this file. Link the module-backed pair in journal.lsrk.
+        body,reference=body.split("// Parent reference loops.")
+        assert reference.count("\nfn ")==2
+    return body
+
 def sources():
     import ast
     recipe=ast.parse((api/"oracle/run.py").read_text())
@@ -77,8 +94,14 @@ def sources():
     files=[api/n for n in core]
     files.append(here/"vendor/base/002/text.lsrk")
     files.extend(api/"lengths"/n for n in (api/"lengths/SOURCES").read_text().split())
+    if not os.environ.get("TREE_PORTABLE"):
+        for name in ["calc_values.lsrk","paged_text.lsrk","ancestors.lsrk","node_journal.lsrk","style_debug.lsrk",
+                     "../graph/lifetime.lsrk","../txn/rollback.lsrk","../txn/owners/capture.lsrk"]:
+            path=(api/"shared"/name).resolve()
+            files.append(path)
+            evidence.setdefault("includes",{})[name]=hashlib.sha256(path.read_bytes()).hexdigest()
     stage(out)
-    items=[f.read_text() for f in files+[here/p for p in production()]]
+    items=[implementation_file(f) for f in files+[here/p for p in production()]]
     # Import directives must precede all joined private declarations.
     body="\n".join(items)
     import re
@@ -106,6 +129,10 @@ def compare_private():
     for name in ("bitmap","unicode","wide"):
         (out/(name+".rs")).write_text(Path("oracle",name+".rs").read_text())
         run("rustc","--edition=2024","-O","-Lnative=.","-lstatic=tree",name+".rs")
+    for source in ("oracle/refusals.rs","oracle/adapter/refusal.rs"):
+        shutil.copyfile(source,out/Path(source).name)
+    run("rustc",*flags(),out/"refusals.rs",f"-Lnative={out}","-lstatic=tree","-o",out/"refusals",cwd=rust)
+    evidence["rung2"]["refusals"]=int(run("./refusals"))
     counts=list(map(int,run("./bitmap").split()))
     assert sum(counts)>=200000 and min(counts)>0
     evidence["rung2"]["bitmap_ops"]=counts
@@ -183,18 +210,25 @@ def implementation():
     src+="\n"+Path("oracle/adapter/reads.lsrk").read_text()
     return src
 
+def session_calls(body):
+    # The published child operation needs a writable loan even on rewind.
+    if os.environ.get("TREE_PORTABLE"): return body
+    return body.replace("la_simple_tree_restore_children(edit m:, h:,", "la_simple_tree_restore_children(edit m:, edit h:,")
+
 def replay_source(src):
     if not os.environ.get("TREE_PORTABLE"):
         src+="\n"+Path("oracle/session.lsrk").read_text()
+        src+="\n"+(api/"shared/ancestors_tests.lsrk").read_text()
+        src+="\n"+(api/"shared/style_debug_tests.lsrk").read_text()
     src+="\n"+(api/"leaf/table.lsrk").read_text()
-    return src+"\n"+"\n".join(Path(f"oracle/{p}.lsrk").read_text() for p in ["lengths","trace","rollback","children","boundaries","regressions"])+"\n"+vectors()
+    return src+"\n"+"\n".join(session_calls(Path(f"oracle/{p}.lsrk").read_text()) for p in ["lengths","trace","rollback","children","boundaries","regressions"])+"\n"+vectors()
 
 def generated():
     (out/"generated.rs").write_text(Path("oracle/generated.rs").read_text())
     run("rustc",*flags(),out/"generated.rs",f"-Lnative={out}","-lstatic=tree","-o",out/"generated",cwd=rust)
-    count,steps,invalid,retries=map(int,run("./generated").split())
-    assert count>=1_000_000 and steps>count and invalid>0
-    evidence["rung2"]["generated"]=dict(valid=count,scan_steps=steps,invalid_utf8=invalid,heap_retries=retries,seed="0x5eed1248")
+    count,steps,invalid,retries,paged=map(int,run("./generated").split())
+    assert count>=paged>=1_000_000 and steps>count and invalid>0
+    evidence["rung2"]["generated"]=dict(valid=count,paged=paged,scan_steps=steps,invalid_utf8=invalid,heap_retries=retries,seed="0x5eed1248")
     print("Generated text cases",evidence["rung2"]["generated"],flush=True)
 
 def check():
@@ -271,7 +305,7 @@ def check():
         "let after=count-old+fresh":("let after=count-old+fresh+1","vertical_path"),
         "dst[2]=end-start":("dst[2]=0","order_16"),
         "return la_lengths_linear_at(expr: e, basis:)":("return la_lengths_linear_at(expr: e, basis: 0)",r"length_\d+"),
-        "m[r+4]=snap.style_epoch":("m[r+4]=m[0]","restyle"),
+        "style_epoch: snap.style_epoch":("style_epoch: m[0]","restyle"),
         'text: b"Some(0x"':('text: b"Some(0X"',"state_values"),
         "done==1 and was!=now":("done==1 and was==now","write_requests"),
         "if done==1 and table:":("if done==2 and table:","undo_services"),
@@ -281,6 +315,10 @@ def check():
         "if walk[0]!=0: walk[top+5]=LA_TREE_BEFORE":("if walk[0]!=0: walk[top+5]=0","audit_contents"),
         "if m.len==0 or m[0]==0xffffffffffffffff":("if m.len==0 or m[0]==0xfffffffffffffffe","audit_turn"),
         "result[1]=ticket.generation":("result[1]=0","directory"),
+        "dst[9]=saved.epoch":("dst[9]=saved.style_epoch","saved_fields"),
+        "wire[15]=2":("wire[15]=0","saved_fields"),
+        "child[2]=m[r+3]":("child[2]=m[0]","saved_row"),
+        "h[5]=saved.parent_epoch":("h[5]=0","saved_row"),
         "if stage==14:":("if stage==13:","debug_text"),
         "if x>=size.width or y>=size.height":("if x>size.width or y>=size.height","local_style"),
     }
@@ -311,13 +349,19 @@ def check():
         m=test_entry(name,fail=True)
         assert m["failed"]>0
     from concurrent.futures import ThreadPoolExecutor
-    with ThreadPoolExecutor(max_workers=2) as pool:
-        list(pool.map(reject,enumerate(seeds)))
-    evidence["mutations_refused"]=len(seeds)
-    if "quick" in sys.argv: return
+    # Mutants have individual roots. The uninstrumented archive and
+    # Cargo overlay have separate outputs. At most two workers each.
     sys.modules["run_tree"]=sys.modules[__name__]
     from adapter.integrate import integrate
-    evidence["rung3"]={"suites":integrate(),"bypassed":["style/children.rs","TextScan","renders_text","LengthValue predicates","FlexItemKeywords","text and limit edits","dependency walks","ancestor scheduling","undo reparent and field restore requests","job_tree.rs","style/order.rs","RefusingChildren","style/admission.rs projections","style/tree.rs selectors and reads","style/state.rs cursor and field writer","Display"]}
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        faults=[pool.submit(reject,item) for item in enumerate(seeds)]
+        if "quick" not in sys.argv: suites=integrate()
+        for result in faults: result.result()
+    evidence["mutations_refused"]=len(seeds)
+    if "quick" in sys.argv: return
+    evidence["rung3"]={"suites":suites,"bypassed":["style/children.rs","TextScan","renders_text","LengthValue predicates","FlexItemKeywords","text and limit edits","dependency walks","ancestor scheduling","undo reparent, field tickets, removed rows and child restoration","job_tree.rs","style/order.rs","RefusingChildren","style/admission.rs projections","style/tree.rs selectors and reads","style/state.rs cursor and field writer","Display",
+        "CalcTable storage and resolution","CalcValue installation","calculation intern and rollback",
+        "paged slot and StoredText ownership","field journal and ancestor page transitions"]}
     assert evidence["compiler_sha256"]==digest()
     (out/"main.json").write_text(json.dumps(evidence,indent=2)+"\n")
 

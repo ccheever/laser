@@ -1,0 +1,22 @@
+from "component_names.lsrk" import ClComponentName, cl_component_names_add, cl_component_def_name
+
+@export_abi
+pub fn cl_component_names_guard(op, value: u32) -> bool:
+  facets fuel
+  var rows: Arena[ClComponentName]=arena_new(0)
+  var ends: FixedArray[u32,1]=fixed_new()
+  return cl_component_names_add(edit rows:, generation: 0, name: value, identity: 4294967295, slot: false, parts: false, text: b"", ends: ends.as_slice(), packages: ends.as_slice(), exports: ends.as_slice())==0
+
+@export_abi
+pub fn cl_component_names_capacity() -> bool:
+  facets fuel
+  let none: u32=4294967295
+  var rows: Arena[ClComponentName]=arena_new(0)
+  var ends: FixedArray[u32,1]=fixed_new()
+  ends[0]=1
+  if cl_component_names_add(edit rows:, generation: 42, name: 0, identity: none, slot: false, parts: false, text: b"x", ends: ends.as_slice(), packages: ends.as_slice(), exports: ends.as_slice())!=none: return false
+  if rows.len!=0: return false
+  if cl_component_names_add(edit rows:, generation: 1, name: 0, identity: none, slot: false, parts: false, text: b"x", ends: ends.as_slice(), packages: ends.as_slice(), exports: ends.as_slice())!=0: return false
+  var dst: FixedArray[u8,5]=fixed_new()
+  if cl_component_def_name(rows:, generation: 1, component: 0, context: 2, text: b"x", ends: ends.as_slice(), edit dst: dst.as_mut_slice().take_mut(4))!=none: return false
+  return cl_component_def_name(rows:, generation: 1, component: 0, context: 2, text: b"x", ends: ends.as_slice(), edit dst: dst.as_mut_slice())==5 and dst.as_slice().eq_at(0,b"x$pop")

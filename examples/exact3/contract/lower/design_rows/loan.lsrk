@@ -1,0 +1,18 @@
+from "checked_job.lsrk" import ClCheckedJob, ClCheckedRegion, cl_checked_active
+from "scans.lsrk" import ClScanOwner, ClRetainedScan, cl_scan_find
+from "types.lsrk" import ClLowerCapture
+
+// Internal K entry for an owner lending a published capture to rows.
+// A reuse can keep the same scan ID across a rebind. Require the ticket
+// and bound context as well. Call only after a publishing pass.
+fn cl_rows_lend(job: ClCheckedJob, regions: Arena[ClCheckedRegion], owner: ClScanOwner, scans: Arena[ClRetainedScan], capture: ClLowerCapture, generation, ticket: u64, region, bound: u32) -> u32:
+  if not cl_checked_active(state: job, regions:, generation:, region:): return CL_NONE
+  if owner.generation!=generation or owner.ticket!=ticket or owner.action!=0: return CL_NONE
+  if owner.bound!=bound or bound==CL_NONE or owner.offer!=capture.design_scan: return CL_NONE
+  let id=cl_scan_find(rows: scans, generation:, id: capture.design_scan)
+  if id==CL_NONE: return CL_NONE
+  let snapshot=scans.at(id)
+  if snapshot.scan.rows!=capture.rows or snapshot.left!=capture.left: return CL_NONE
+  let typing=regions.at(region).typing
+  if not cl_rows_typing_eq(scope: typing.scope, shapes: typing.shapes, other_scope: snapshot.typing.scope, other_shapes: snapshot.typing.shapes): return CL_NONE
+  return snapshot.scan.rows
