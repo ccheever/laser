@@ -10,6 +10,7 @@ fi
 if [[ ${1:-} == k ]]; then
     bash oracle/build.sh
     bash oracle/check-matrix.sh k
+    python3 oracle/inputs.py
     exit
 fi
 : "${RUST_TREE:?set RUST_TREE to the Exact3 checkout}"
@@ -33,4 +34,5 @@ bash oracle/check-matrix.sh | tee "$s/matrix.log"
 python3 oracle/mutate.py > "$s/mutations.log"
 bash oracle/adapter/run.sh
 bash oracle/ignored.sh adapter
+python3 oracle/inputs.py
 python3 oracle/evidence.py

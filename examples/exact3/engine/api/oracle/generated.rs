@@ -49,6 +49,10 @@ fn main(){
     let mut seed=Seed(0xadd1357);
     let mut accepted=[0usize;9];
     let mut wire=vec![0u8;131072];
+    let words=[0x558f2d7e,0x5368d4a5,0x551184e7,0xd58f2d7e];
+    let [x,y,width,height]=words.map(f32::from_bits);
+    let expected=to_vec(&DrawBox{x,y,width,height}).unwrap();
+    encoded(k::ea_box_wire(&words,&mut wire).unwrap(),&wire,expected,b"exponent 13");
     let mut data=vec![0u8;65536];
     let mut stack=vec![0u8;65536];
     let mut chars=0;
@@ -67,10 +71,10 @@ fn main(){
     let unchanged=live;
     let mut batch=row.repeat(100_000);
     *batch.last_mut().unwrap()+=1;
-    assert_eq!(k::ea_image_sizes(1,1,false,&batch,&mut live,b"a",&[],&mut [0;4]).unwrap(),Verdict::AppRefused as u32);
+    assert_eq!(k::ea_image_sizes(1,1,false,&batch,&mut live,b"a",&[],&mut []).unwrap(),Verdict::AppRefused as u32);
     assert_eq!(live,unchanged);
     *batch.last_mut().unwrap()-=1;
-    assert_eq!(k::ea_image_sizes(1,1,false,&batch,&mut live,b"a",&[],&mut [0;4]).unwrap(),Verdict::Accepted as u32);
+    assert_eq!(k::ea_image_sizes(1,1,false,&batch,&mut live,b"a",&[],&mut []).unwrap(),Verdict::Accepted as u32);
     assert_eq!(live,row);
     println!("batch {}",batch.len()/6);
     for i in 0..N {
