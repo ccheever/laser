@@ -1,0 +1,75 @@
+use exact_gpu_manifest::{MetalMathMode, MetalTarget::*};
+use std::{env, fs, io::Write, path::PathBuf};
+
+// The oracle is also the recording tool at the platform boundary.
+// No real SDK is needed to observe the Rust command line.
+pub fn tool() -> bool {
+    let name = PathBuf::from(env::args().next().unwrap());
+    let tool = name.file_name().unwrap().to_str().unwrap();
+    if !matches!(tool, "metal" | "metallib") {
+        return false;
+    }
+    let args = env::args().skip(1).collect::<Vec<_>>();
+    let mut log = fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(env::var_os("SDKROOT").unwrap())
+        .unwrap();
+    writeln!(log, "{tool}\0{}", args.join("\0")).unwrap();
+    if tool == "metallib" {
+        fs::write(&args[2], b"test").unwrap();
+    }
+    println!("tool version\r\nother line");
+    true
+}
+
+pub fn vectors() {
+    let dir = PathBuf::from(env!("S")).join("instruments");
+    fs::create_dir_all(&dir).unwrap();
+    for tool in ["metal", "metallib"] {
+        let path = dir.join(tool);
+        let _ = fs::remove_file(&path);
+        std::os::unix::fs::symlink(env::current_exe().unwrap(), path).unwrap();
+    }
+    let log = dir.join("calls");
+    for target in [
+        MacOs,
+        Ios,
+        IosSimulator,
+        Tvos,
+        TvosSimulator,
+        VisionOs,
+        VisionOsSimulator,
+    ] {
+        for mode in [MetalMathMode::Safe, MetalMathMode::DefaultFast] {
+            let sdk = std::cell::RefCell::new(String::new());
+            let env = |key: &str| {
+                if key == "EXACT_METAL_TOOLCHAIN" {
+                    return Some(dir.clone().into_os_string());
+                }
+                *sdk.borrow_mut() = key.strip_prefix("EXACT_METAL_SDK_").unwrap().to_lowercase();
+                Some(log.clone().into_os_string())
+            };
+            fs::write(&log, []).unwrap();
+            let (abi, libs) =
+                crate::compiler::compile_in(&["a".into(), "b".into()], target, mode, &env).unwrap();
+            assert_eq!(libs, [b"test", b"test"]);
+            let calls = fs::read_to_string(&log).unwrap();
+            let mut calls = calls.lines();
+            for (op, index) in [(2, 0), (4, 0), (5, 0), (5, 1), (8, 0)] {
+                let packet = if op == 8 {
+                    abi.min_os.clone()
+                } else {
+                    format!("{}\0{}", sdk.borrow(), calls.next().unwrap())
+                };
+                println!(
+                    "command {op} {} {} {index} 2 {}",
+                    target as u32,
+                    mode as u32,
+                    crate::hex(packet.as_bytes())
+                );
+            }
+            assert!(calls.next().is_none());
+        }
+    }
+}

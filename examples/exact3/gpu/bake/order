@@ -8,3 +8,4 @@ vendor/manifest/records
 vendor/manifest/hash
 coordinate_one
 rewrite
+compiler

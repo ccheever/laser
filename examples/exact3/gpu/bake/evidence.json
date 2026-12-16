@@ -5,8 +5,8 @@
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rung1": {
     "command": "laser build bake.lsrk --target=native64 --release --lean --emit-abi abi --static-lib libbake.a",
-    "approved": 295,
-    "residual": 141,
+    "approved": 346,
+    "residual": 143,
     "wasm": "laser build bake.lsrk --target=wasm32 --release --lean --wasm-export laser_gb_coordinate"
   },
   "rung2": {
@@ -20,8 +20,8 @@
       "node oracle/wasm.js",
       "python3 oracle/seeds.py"
     ],
-    "vectors": 42,
-    "tests": 47,
+    "vectors": 112,
+    "tests": 120,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -30,6 +30,8 @@
     "native_generated": 1000000,
     "wasm": 35,
     "refused": [
+      "if op==6: next=5 -> if op==6: next=6",
+      "b\"-mmacosx-version-min=13.0\" -> b\"-mmacosx-version-min=14.0\"",
       "one=fresh -> one=uint",
       "one=b -> one=a",
       "ranges[p]=used-(next-start) -> ranges[p]=used",
@@ -47,6 +49,10 @@
       "exact-gpu-painter": {
         "passed": 60,
         "ignored": 7
+      },
+      "compiler": {
+        "passed": 4,
+        "ignored": 0
       }
     }
   }

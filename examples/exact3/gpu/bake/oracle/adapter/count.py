@@ -3,7 +3,7 @@ import re,os
 def results():
     s=Path(os.environ['S'])
     report={}
-    for name in ('exact-gpu-bake','exact-gpu-painter'):
+    for name in ['exact-gpu-bake','exact-gpu-painter']+(['compiler'] if os.uname().sysname=='Darwin' else []):
         log=(s/(name+'.log')).read_text()
         groups=re.findall(r'test result: ok\. (\d+) passed; 0 failed; (\d+) ignored;',log)
         assert groups and 'test result: FAILED' not in log

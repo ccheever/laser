@@ -1,4 +1,9 @@
+#![allow(dead_code)]
+mod reflect {
+    pub use exact_gpu_manifest::SHADER_TRANSLATOR as TRANSLATOR;
+}
 mod recording;
+mod tools;
 fn hex(bytes: &[u8]) -> String {
     if bytes.is_empty() {
         return "-".into();
@@ -101,6 +106,9 @@ fn bench(k: bool, cases: &[Vec<u32>]) -> (u128, u64) {
 }
 
 fn main() {
+    if tools::tool() {
+        return;
+    }
     let cases = cases();
     match std::env::args().nth(1).as_deref() {
         Some(mode @ ("rust" | "k")) => println!("{:?}", bench(mode == "k", &cases)),
@@ -131,6 +139,7 @@ fn main() {
             println!("{n}");
         }
         _ => {
+            tools::vectors();
             recording::vectors();
             for input in cases {
                 let mut rust = input.clone();

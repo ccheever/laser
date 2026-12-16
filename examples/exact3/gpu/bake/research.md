@@ -57,3 +57,19 @@ bound checks. See oracle/coordinate.tsv. The mixed overlay passed all
 enabled bake and painter tests on macOS. The painter suite does not
 exercise the optional SPIR-V path. The coordinate unit tests execute
 the replacement directly.
+
+## Compiler
+
+[observed] A recording tool at the simulator toolchain boundary collected
+the argv and SDK selected by unmodified compile_in for two entries under
+each of the 14 target/mode pairs. The K state machine requests a unique
+directory, compiler version, each source write, one batch compilation,
+each link immediately followed by its read, then directory release.
+A progress test first reported test_compile_progress false on all arms.
+The second read had no preceding link. The transition now returns to link
+until every library has been read. Both the synthetic failure traces and
+the original four macOS compiler tests run. The remaining xcrun route,
+error formatting, ABI carrier and storage of library bytes are Rust.
+Base text snapshot 006, the device shader records and manifest byte,
+reader, type, record, device and hashing functions are unchanged vendor
+copies. The build checks those files against their providers.

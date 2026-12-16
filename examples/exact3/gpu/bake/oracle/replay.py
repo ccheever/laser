@@ -16,6 +16,9 @@ with (s/'replay.lsrk').open('w') as f:
         if tag=='coordinate':
             a,b=args
             expr=f'gb_compare(input: {packed(a)}, expected: {packed(b)})'
+        elif tag=='command':
+            op,target,mode,index,count,packet=args
+            expr=f'gb_packet(op: {op}, target: {target}, mode: {mode}, index: {index}, count: {count}, expected: {raw(packet)})'
         elif tag=='compact':
             src,pairs,code,expected,data=args
             expr=f'gb_ranges(src: {raw(src)}, pairs: {packed(pairs)}, code: {code}, expected: {packed(expected)}, bytes: {raw(data)})'

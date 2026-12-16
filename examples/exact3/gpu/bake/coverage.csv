@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 gpu/bake/examples/bake_vulkan_reading.rs,61,example,untouched,0,,Pending
-gpu/bake/src/compiler.rs,166,src,untouched,0,,Pending
-gpu/bake/src/compiler_tests.rs,109,test,untouched,0,,Pending
+gpu/bake/src/compiler.rs,166,src,partial,2,compiler.lsrk rewrite.lsrk,K requests and argv. Rust xcrun routing and ABI projection
+gpu/bake/src/compiler_tests.rs,109,test,replayed,1,compiler.lsrk,Four live macOS compiler tests including child
 gpu/bake/src/coordinate_one.rs,55,src,complete,2,coordinate_one.lsrk,Immediate writer output with nonzero ids
 gpu/bake/src/coordinate_one_tests.rs,49,test,replayed,2,coordinate_one.lsrk,Both exact word streams
 gpu/bake/src/dxil.rs,453,src,untouched,0,,Pending
@@ -10,7 +10,7 @@ gpu/bake/src/game_tests.rs,111,test,untouched,0,,Pending
 gpu/bake/src/lib.rs,38,src,untouched,0,,Pending
 gpu/bake/src/metal.rs,283,src,untouched,0,,Pending
 gpu/bake/src/reflect.rs,504,src,untouched,0,,Pending
-gpu/bake/src/rewrite.rs,204,src,partial,1,rewrite.lsrk,Range union and atomic writer. Rust owns commands and layout planning
+gpu/bake/src/rewrite.rs,204,src,partial,2,rewrite.lsrk,Range union and atomic writer. Rust owns commands and layout planning
 gpu/bake/src/rewrite_tests.rs,37,test,replayed,1,rewrite.lsrk,Live write failure and retry in overlay
 gpu/bake/src/tests.rs,255,test,untouched,0,,Pending
 gpu/bake/src/vulkan.rs,391,src,untouched,0,,Pending

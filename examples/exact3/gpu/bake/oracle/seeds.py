@@ -2,7 +2,7 @@ from pathlib import Path
 import json,os,subprocess
 s=Path(os.environ['S'])
 source=(s/'replay.lsrk').read_text()
-for old,new in [('one=fresh','one=uint'),('one=b','one=a'),('ranges[p]=used-(next-start)','ranges[p]=used'),('if job[2]!=0: next=6','if job[2]!=0: next=5')]:
+for old,new in [('if op==6: next=5','if op==6: next=6'),('b"-mmacosx-version-min=13.0"','b"-mmacosx-version-min=14.0"'),('one=fresh','one=uint'),('one=b','one=a'),('ranges[p]=used-(next-start)','ranges[p]=used'),('if job[2]!=0: next=6','if job[2]!=0: next=5')]:
     assert source.count(old)==1
     path=s/'seed.lsrk'
     path.write_text(source.replace(old,new))

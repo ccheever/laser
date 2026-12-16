@@ -107,3 +107,52 @@ pub fn test_publish_closed() -> bool:
 	job[1]=4294967295
 	if gb_publish(edit job: job.as_mut_slice(), completion: 2)!=8: return false
 	return gb_publish(edit job: job.as_mut_slice(), completion: 0)==9
+
+fn gb_packet(op, target, mode, index, count: u32, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 512]=fixed_new()
+	let n=gb_command(op:, target:, mode:, index:, count:, edit dst: dst.as_mut_slice())
+	return n==expected.len and dst.as_slice().eq_at(0,expected)
+
+pub fn test_compile_progress() -> bool:
+	facets no_gc, fuel
+	let ops=b"\x01\x01\x02\x03\x03\x04\x05\x06\x05\x06\x07\x08"
+	let indices=b"\x00\x00\x00\x00\x01\x00\x00\x00\x01\x01\x00\x00"
+	var job: FixedArray[u32, 4]=fixed_new()
+	for i in 0..<ops.len:
+		var status: u32=0
+		if i==1: status=2
+		if gb_compile(edit job: job.as_mut_slice(), count: 2, completion: status)!=as_u32(ops[i]): return false
+		if job[1]!=as_u32(indices[i]): return false
+	if job[2]!=1: return false
+	if not gb_packet(op: 3, target: 0, mode: 0, index: 42, count: 43, expected: b"entry42.metal"): return false
+	return gb_packet(op: 6, target: 1, mode: 1, index: 0, count: 1, expected: b"entry0.metallib")
+
+pub fn test_compile_failure() -> bool:
+	facets no_gc, fuel
+	var job: FixedArray[u32, 4]=fixed_new()
+	for i in 2..<7:
+		job[0]=i
+		if gb_compile(edit job: job.as_mut_slice(), count: 1, completion: 1)!=7: return false
+		if job[3]!=i: return false
+		if gb_compile(edit job: job.as_mut_slice(), count: 1, completion: 1)!=9: return false
+	job[0]=1
+	if gb_compile(edit job: job.as_mut_slice(), count: 0, completion: 1)!=9: return false
+	job[0]=2
+	if gb_compile(edit job: job.as_mut_slice(), count: 0, completion: 0)!=4: return false
+	if gb_compile(edit job: job.as_mut_slice(), count: 0, completion: 0)!=7: return false
+	return gb_version(b"v\x0d\x0aextra")==1 and gb_version(b"x\x0a")==1 and gb_version(b"")==GM_NONE and gb_version(b"\x0a")==0 and gb_version(b"a\x0d")==2
+
+pub fn test_command_bounds() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 8]=fixed_new()
+	if gb_command(op: 4, target: 0, mode: 1, index: 0, count: 1, edit dst: dst.as_mut_slice())!=GM_NONE: return false
+	if gb_command(op: 8, target: 7, mode: 1, index: 0, count: 1, edit dst: dst.as_mut_slice())!=GM_NONE: return false
+	if gb_command(op: 8, target: 0, mode: 2, index: 0, count: 1, edit dst: dst.as_mut_slice())!=GM_NONE: return false
+	if gb_command(op: 9, target: 0, mode: 1, index: 0, count: 1, edit dst: dst.as_mut_slice())!=GM_NONE: return false
+	var job: FixedArray[u32, 4]=fixed_new()
+	if gb_compile(edit job: job.as_mut_slice().take_mut(3), count: 0, completion: 0)!=10: return false
+	job[0]=1
+	job[2]=4294967295
+	if gb_compile(edit job: job.as_mut_slice(), count: 1, completion: 2)!=9: return false
+	return gb_compile(edit job: job.as_mut_slice(), count: 1, completion: 0)==10
