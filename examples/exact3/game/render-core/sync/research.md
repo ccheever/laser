@@ -79,3 +79,66 @@ large-instance performance claim follows from the marked-page timing.
 The first sweep deleted an arena push while the loop depended on that
 arena growing. I stopped that runaway mutant, changed the loop to a
 bounded range and repeated the sweep. The aborted pass earns no credit.
+
+## Ordered look keys and publication
+
+Each known set uses one sorted prefix of entity keys and another of
+instance keys. The first compares index, generation and look. The second
+uses the shared RcInstanceLook comparator on namespace, index and full
+bytes before look. Removal releases the claim and shifts successors.
+The arena keeps spare space. Inserting into a full sorted table has a
+linear shift cost. A synthetic read of a stale claim and equal-look
+entities with different generations killed two initial survivors.
+
+The Rust adapter reconstructs a typed snapshot for a borrowed look
+iterator. Editing drops the snapshot. The restart and panic guards move
+the whole K owner to preserve the old keys, without retaining pointers
+into its arenas. World rotation consumes the last tick and lifetime.
+The page watermark changes before the producer reads and the new
+serial and tick publish only after the look callback returns. The host
+mirrors clock fields needed by the rest of the renderer.
+
+The renderer, logical poses and independent known sets each use an
+instance of the same native owner. This is additional allocation and
+keeps Rust in charge of tying their lifetimes together. The lane does
+not claim a fully K-owned Renderer. There is no new local external
+dependency. The K ordered prefixes, linked user free list, binary
+search, payload claims and queue compaction replace uses of Rust Vec
+and OrderedSet. No GPU or component handle is manufactured in K.
+
+## Verification on compiler 3214567e
+
+The portable group verified 22 functions with 32 of 46 sites approved
+and 14 residual on each target. The arena operations verified 42 with
+172 of 284 sites approved and 112 residual on each target. The production
+join approved 2,245 of 3,010 sites on each target. The remaining 765
+sites retain checks. Neither an entry precondition nor a Rust callback
+is proved by these counts.
+
+The differential compares 964 portable vectors plus 146 membership
+and movement observations. The 14 portable and 10 owner-helper tests
+ran on native optimized, ASan/UBSan, Pilot and Wasm. The native binding
+probe rejected all 25 method bypasses. The Rust suites caught disabled
+calls for 28 portable exports and 24 native methods. Remaining key
+capacity is the diagnostic exercised only by the direct probe. The
+full integration inputs stay in Rust. The vectors cover extracted
+transitions and operations, not a serialization of every host call.
+
+The 34 directed faults were refused. Bounded sweeps on 13 K files
+refused 509 of 517 trials. The eight equivalent survivors are listed
+in mutation-survivors.tsv. No final trial timed out. The native owner
+uses the binding probe and the remaining files use the Wasm suffix
+from the actual test run. The group verifies hashes of inputs including
+the compiler revision, vendor assembly, test suffix and scripts. An
+early owner pass had two timeouts. I reran after bounding pose growth,
+separating the high-bit index and strengthening probes. Only the final
+trials count.
+
+The first full manifest check failed at
+`AssertionError: game/render-core/src/faults.rs`. See NOTES.md for the
+lead's aggregate audit changes. An intermediate build failed with
+`error[E0308]: mismatched types` at rc_sync_commit, which borrows
+the large clock record. Passing a reference fixed the overlay. A
+slice literal as a receiver gave `[LSR0107] unsupported call target in K`.
+Binding the slice first made the test portable. The open callback,
+page loan and owner target limits are recorded in the lane BLOCKERS.md.

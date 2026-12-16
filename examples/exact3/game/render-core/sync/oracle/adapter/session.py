@@ -63,7 +63,7 @@ def install(src):
             self.revision = Revision(0);''','''        if phase&4!=0 {
             self.lifetime = Some(sim.lifetime().clone());''')
     change('self.revision = world.revision();','self.clock.revision=world.revision().0;')
-    change('(self.serial, self.tick) = (looks.serial(), sim.tick());','''self.clock=crate::rc_native::rc_sync_commit(self.clock,looks.serial(),sim.tick().0).unwrap();
+    change('(self.serial, self.tick) = (looks.serial(), sim.tick());','''self.clock=crate::rc_native::rc_sync_commit(&self.clock,looks.serial(),sim.tick().0).unwrap();
         (self.serial,self.tick)=(self.clock.serial,Tick(self.clock.tick));''')
     path.write_text(path.read_text().replace('self.revision','Revision(self.clock.revision)'))
     path=src/'renderer/sync.rs'

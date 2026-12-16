@@ -1,5 +1,6 @@
 from pathlib import Path
 import json
+import re
 import os
 import subprocess
 import sys
@@ -17,7 +18,7 @@ print('Owner checks', work, flush=True)
 os.environ['TMPDIR']=str(work)
 report={'sha256':session.build(work)}
 laser=session.laser
-commands=[]
+commands=['$LASER build rcsync.lsrk --release --lean --owner RcSyncSession --emit-abi bindings --static-lib librcsync.a']
 def run(*args):
     cmd=' '.join(map(str,args)).replace(str(root),'$root').replace(laser,'$LASER')
     cmd=cmd.replace(os.environ['RUST_TREE'],'$RUST_TREE').replace(os.environ['CARGO_TARGET_DIR'],'$CARGO_TARGET_DIR')
@@ -29,6 +30,20 @@ report['vectors'],literal=extra.harvest(work,group,'record' in sys.argv,run)
 (work/'owner.rs').write_bytes((group/'oracle/owner.rs').read_bytes())
 run('rustc','--edition=2021','-O','owner.rs','-Lnative=.','-lstatic=rcsync','-o','probe')
 run('./probe')
+# Observe the real generated calls and verify refusal of each independent
+# bypass in the same positive binding probe, including diagnostic methods.
+session.witness(work/'bindings/rcsync.rs')
+(work/'traced_probe.rs').write_text((work/'owner.rs').read_text().replace('bindings/rcsync.rs','bindings/traced.rs'))
+run('rustc','--edition=2021','-O','traced_probe.rs','-Lnative=.','-lstatic=rcsync','-o','traced_probe')
+run('./traced_probe')
+methods=re.findall(r'^\tfn (\w+)',(group/'native/owner.lsrk').read_text(),re.M)
+for name in methods:
+    entry='rc_owner_'+name
+    result=subprocess.run(['./traced_probe'],env=dict(os.environ,RC_CHECK_CALL=entry),cwd=work,
+                          stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+    assert result.returncode and 'BYPASSED '+entry in result.stdout,entry
+    commands.append('RC_CHECK_CALL='+entry+' ./traced_probe')
+report['probe_bypasses']=methods
 src=session.source(False)
 (work/'operations.lsrk').write_text(src)
 for target in ('native64','wasm32'):

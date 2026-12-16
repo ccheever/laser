@@ -24,3 +24,33 @@ of duplicate declarations. The session order is in native/sources.order.
 The slot adapter installs its generated rlib beside the lead's joined
 rlib under the configured target. Preserve this step in the combined
 adapter until there is a shared persistent owner build.
+
+Native session assembly now also imports shared/contracts/instance_rows.lsrk
+and the unchanged game/core/shared/owner.lsrk in the group vendor directory.
+The two independent ordered prefixes keep entity and instance owners separate.
+Use the generated visible method with the view, ticket and serial before
+frame and device reads. The frame adapter still needs to own those calls.
+The sync adapter checks on reacquisition. Its test rlib has method tracing
+only when RC_SYNC_TRACE is set. Keep calls to the sync slot adapter after
+the registration transformations.
+
+The K clock exports rc_renderer_new, rc_renderer_sync and rc_renderer_advance.
+They govern the clock, work accounting and step decisions. The surrounding
+facade still owns the host callbacks. The renderer group needs a live
+Store owner-change loan, a typed observer request and response channel,
+and a Sim page cursor shared by the core and renderer adapters to retire
+the remaining host orchestration. Neither a change to types.lsrk nor
+a new vendor fork is needed for the current build.
+
+The root audit currently counts only single-archive sources. Please
+extend oracle/audit.py to accept the native owner's exact assembly
+from sync/oracle/session.py as a second linked unit. Validate the
+source digest against sync/evidence.json owner.sha256 and include the
+native paths in the check on k_paths. The group check validates all
+six native sweep files under sync/oracle/sweeps. The existing combined
+oracle/kmutate.tsv projection contains the seven portable files. Also
+append the following tab-separated row to the root mutation-survivors.tsv.
+
+```tsv
+sync/marks.lsrk	37	<	<=	SURVIVED	When the next break equals end, assigning that break leaves end unchanged and it cannot equal first after the nonempty guard.
+```

@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
 mutant.lsrk	10	1	<	<=	refused	0	for i in 0..<seats.len:
-mutant.lsrk	12	1	candidate.phase!=0 and candidate.seat.view==view	false	refused	0	if candidate.phase!=0 and candidate.seat.view==view: return 0
+mutant.lsrk	12	1	candidate.phase!=0 and candidate.seat.view==view	false	refused	1	if candidate.phase!=0 and candidate.seat.view==view: return 0
 mutant.lsrk	12	1	!=	==	refused	1	if candidate.phase!=0 and candidate.seat.view==view: return 0
 mutant.lsrk	12	1	and	or	refused	1	if candidate.phase!=0 and candidate.seat.view==view: return 0
-mutant.lsrk	13	1	==	!=	refused	0	if candidate.phase==0 and candidate.seat.generation!=0xffffffff and at==seats.len:
-mutant.lsrk	13	1	!=	==	refused	0	if candidate.phase==0 and candidate.seat.generation!=0xffffffff and at==seats.len:
-mutant.lsrk	13	1	and	or	refused	0	if candidate.phase==0 and candidate.seat.generation!=0xffffffff and at==seats.len:
-mutant.lsrk	13	1	and	or	refused	0	if candidate.phase==0 and candidate.seat.generation!=0xffffffff and at==seats.len:
-mutant.lsrk	13	1	==	!=	refused	0	if candidate.phase==0 and candidate.seat.generation!=0xffffffff and at==seats.len:
-mutant.lsrk	13	1	candidate.phase==0 and candidate.seat.generation!=0xffffffff and at==seats.len	false	refused	0	if candidate.phase==0 and candidate.seat.generation!=0xffffffff and at==seats.len:
-mutant.lsrk	17	1	==	!=	refused	0	if at==0 or at>seats.len: return 0
-mutant.lsrk	20	1	row.phase!=2 or row.seat.generation!=generation	false	refused	0	if row.phase!=2 or row.seat.generation!=generation: return 0
-mutant.lsrk	20	1	or	and	refused	0	if row.phase!=2 or row.seat.generation!=generation: return 0
-mutant.lsrk	20	1	!=	==	refused	0	if row.phase!=2 or row.seat.generation!=generation: return 0
+mutant.lsrk	13	1	==	!=	refused	1	if candidate.phase==0 and candidate.seat.generation!=0xffffffff and at==seats.len:
+mutant.lsrk	13	1	!=	==	refused	1	if candidate.phase==0 and candidate.seat.generation!=0xffffffff and at==seats.len:
+mutant.lsrk	13	1	and	or	refused	2	if candidate.phase==0 and candidate.seat.generation!=0xffffffff and at==seats.len:
+mutant.lsrk	13	1	and	or	refused	1	if candidate.phase==0 and candidate.seat.generation!=0xffffffff and at==seats.len:
+mutant.lsrk	13	1	==	!=	refused	1	if candidate.phase==0 and candidate.seat.generation!=0xffffffff and at==seats.len:
+mutant.lsrk	13	1	candidate.phase==0 and candidate.seat.generation!=0xffffffff and at==seats.len	false	refused	1	if candidate.phase==0 and candidate.seat.generation!=0xffffffff and at==seats.len:
+mutant.lsrk	17	1	==	!=	refused	1	if at==0 or at>seats.len: return 0
+mutant.lsrk	20	1	row.phase!=2 or row.seat.generation!=generation	false	refused	1	if row.phase!=2 or row.seat.generation!=generation: return 0
+mutant.lsrk	20	1	or	and	refused	1	if row.phase!=2 or row.seat.generation!=generation: return 0
+mutant.lsrk	20	1	!=	==	refused	2	if row.phase!=2 or row.seat.generation!=generation: return 0
 mutant.lsrk	20	1	!=	==	refused	1	if row.phase!=2 or row.seat.generation!=generation: return 0
-mutant.lsrk	20	1	row.phase!=2 or row.seat.generation!=generation	true	refused	0	if row.phase!=2 or row.seat.generation!=generation: return 0
+mutant.lsrk	20	1	row.phase!=2 or row.seat.generation!=generation	true	refused	1	if row.phase!=2 or row.seat.generation!=generation: return 0
 mutant.lsrk	22	1	not	(removed)	refused	1	if not rc_seat_take(edit row:,view:,generation: prior): return 0
-mutant.lsrk	22	1	not rc_seat_take(edit row:,view:,generation: prior)	true	refused	0	if not rc_seat_take(edit row:,view:,generation: prior): return 0
-mutant.lsrk	23	1	==	!=	refused	0	if at==seats.len:
+mutant.lsrk	22	1	not rc_seat_take(edit row:,view:,generation: prior)	true	refused	1	if not rc_seat_take(edit row:,view:,generation: prior): return 0
+mutant.lsrk	23	1	==	!=	refused	1	if at==seats.len:
 mutant.lsrk	23	1	at==seats.len	true	refused	1	if at==seats.len:
-mutant.lsrk	23	1	at==seats.len	false	refused	0	if at==seats.len:
-mutant.lsrk	24	1	not seats.push(row)	true	refused	0	if not seats.push(row): return 0
-mutant.lsrk	31	1	>	>=	refused	0	if at==0 or at>seats.len: return false
+mutant.lsrk	23	1	at==seats.len	false	refused	1	if at==seats.len:
+mutant.lsrk	24	1	not seats.push(row)	true	refused	1	if not seats.push(row): return 0
+mutant.lsrk	31	1	>	>=	refused	1	if at==0 or at>seats.len: return false
 mutant.lsrk	31	1	false	true	refused	1	if at==0 or at>seats.len: return false
-mutant.lsrk	31	1	at==0 or at>seats.len	true	refused	0	if at==0 or at>seats.len: return false
-mutant.lsrk	31	1	at==0 or at>seats.len	false	refused	0	if at==0 or at>seats.len: return false
-mutant.lsrk	33	1	row.seat.view!=view	false	refused	0	if row.seat.view!=view: return false
-mutant.lsrk	33	1	!=	==	refused	0	if row.seat.view!=view: return false
-mutant.lsrk	40	1	>	>=	refused	0	if at==0 or at>seats.len: return false
-mutant.lsrk	40	1	false	true	refused	0	if at==0 or at>seats.len: return false
-mutant.lsrk	40	1	==	!=	refused	0	if at==0 or at>seats.len: return false
-mutant.lsrk	45	1	at==0 or at>seats.len	false	refused	0	if at==0 or at>seats.len: return false
+mutant.lsrk	31	1	at==0 or at>seats.len	true	refused	1	if at==0 or at>seats.len: return false
+mutant.lsrk	31	1	at==0 or at>seats.len	false	refused	1	if at==0 or at>seats.len: return false
+mutant.lsrk	33	1	row.seat.view!=view	false	refused	1	if row.seat.view!=view: return false
+mutant.lsrk	33	1	!=	==	refused	1	if row.seat.view!=view: return false
+mutant.lsrk	40	1	>	>=	refused	1	if at==0 or at>seats.len: return false
+mutant.lsrk	40	1	false	true	refused	1	if at==0 or at>seats.len: return false
+mutant.lsrk	40	1	==	!=	refused	1	if at==0 or at>seats.len: return false
+mutant.lsrk	45	1	at==0 or at>seats.len	false	refused	1	if at==0 or at>seats.len: return false
 mutant.lsrk	45	1	false	true	refused	1	if at==0 or at>seats.len: return false
-mutant.lsrk	47	1	not rc_seat_forget(edit row:,view:,generation: as_u32(token>>32))	true	refused	0	if not rc_seat_forget(edit row:,view:,generation: as_u32(token>>32)): return false
-mutant.lsrk	47	1	not rc_seat_forget(edit row:,view:,generation: as_u32(token>>32))	false	refused	0	if not rc_seat_forget(edit row:,view:,generation: as_u32(token>>32)): return false
-mutant.lsrk	47	1	not	(removed)	refused	0	if not rc_seat_forget(edit row:,view:,generation: as_u32(token>>32)): return false
-mutant.lsrk	47	1	false	true	refused	0	if not rc_seat_forget(edit row:,view:,generation: as_u32(token>>32)): return false
+mutant.lsrk	47	1	not rc_seat_forget(edit row:,view:,generation: as_u32(token>>32))	true	refused	1	if not rc_seat_forget(edit row:,view:,generation: as_u32(token>>32)): return false
+mutant.lsrk	47	1	not rc_seat_forget(edit row:,view:,generation: as_u32(token>>32))	false	refused	2	if not rc_seat_forget(edit row:,view:,generation: as_u32(token>>32)): return false
+mutant.lsrk	47	1	not	(removed)	refused	1	if not rc_seat_forget(edit row:,view:,generation: as_u32(token>>32)): return false
+mutant.lsrk	47	1	false	true	refused	1	if not rc_seat_forget(edit row:,view:,generation: as_u32(token>>32)): return false
 mutant.lsrk	49	1	true	false	refused	1	return true
-mutant.lsrk	52	1	hooks.post!=0	true	refused	0	if hooks.post!=0: return 0
-mutant.lsrk	59	1	or	and	refused	0	return old!=next or mips
+mutant.lsrk	52	1	hooks.post!=0	true	refused	1	if hooks.post!=0: return 0
+mutant.lsrk	59	1	or	and	refused	1	return old!=next or mips

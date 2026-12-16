@@ -85,6 +85,7 @@ for path in join.sources(group):
 methods={'rc_owner_'+name for name in re.findall(r'^\tfn (\w+)',(group/'native/owner.lsrk').read_text(),re.M)}
 observed=methods & set(re.findall(r'ENTERED (rc_owner_\w+)',trace))
 print('Native session methods reached by suite',len(observed),'probe only', sorted(methods-observed),flush=True)
+assert observed, "no native session method traces"
 entries.update(observed)
 passed = set(re.findall(r'^test ([\w:]+) \.\.\. ok$',trace,re.M))
 calls = {}

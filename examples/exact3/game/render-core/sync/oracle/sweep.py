@@ -43,7 +43,7 @@ def sweep(file,test):
         results.mkdir(exist_ok=True)
         out=results/(name+'.tsv')
         cmd='if test -f "$LANE_ROOT/lane-env.sh"; then . "$LANE_ROOT/lane-env.sh"; fi; python3 sweep.py'
-        proc=subprocess.run(['kmutate','mutant.lsrk','--root','.', '--max','40','--jobs','1','--run',cmd,
+        proc=subprocess.run(['kmutate','mutant.lsrk','--root','.', '--max','40','--jobs','1','--timeout','10','--run',cmd,
                              '--out',str(out)],cwd=path,env=dict(os.environ,TMPDIR=str(path.parent)))
         assert out.is_file()
         meta={'file':file,'compiler':os.environ['K_PIN'],'exit':proc.returncode,
