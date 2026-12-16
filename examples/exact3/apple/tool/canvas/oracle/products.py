@@ -20,14 +20,18 @@ def products(rust, root, work, run):
                 if '{{' not in s and 'component Work' not in s and 'component App\n  state saved' not in s]
     src += ['component App\n  view\n    text "No surfaces"\n']
     (work/'sources.json').write_text(json.dumps(src))
+    for file in ('build.rs','src/canvas_abi.rs'):
+        old=tree/'apple/tool'/file
+        if old.exists() and not (tool/file).exists():
+            old.unlink()
     path = Path('apple/tool/src/build/canvas.rs')
     for f in ['apple/tool/src/lib.rs','apple/tool/src/recorded_canvas.rs']:
         (tree/f).write_bytes((rust/f).read_bytes())
-    (tree/path).write_bytes((rust/path).read_bytes() + (root/'oracle/product.rs').read_bytes())
-    env = dict(os.environ,CANVAS_ROWS=str(work/'rows.json'),CANVAS_SOURCES=str(work/'sources.json'))
+    (tree/path).write_bytes((rust/path).read_bytes() + (root/'oracle/product.rs').read_bytes() + (root/'oracle/linked_recordings.rs').read_bytes())
+    env = dict(os.environ,CANVAS_VECTORS=str(root/'oracle/vectors.json'),CANVAS_ROWS=str(work/'rows.json'),CANVAS_SOURCES=str(work/'sources.json'))
     log = run(['cargo','test','--offline','--locked','-p','exact-apple-tool','--lib',
-               'build::canvas::canvas_reference::harvest','--','--exact'], cwd=tree, env=env)
-    assert '1 passed' in log
+               'build::canvas::','--','--skip','build::canvas::tests::'], cwd=tree, env=env)
+    assert '2 passed' in log
     return json.loads((work/'rows.json').read_text())
 
 

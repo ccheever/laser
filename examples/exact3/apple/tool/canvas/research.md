@@ -31,3 +31,24 @@ and 10,000 for 1,182,000 bytes for K and its adapter. K uses bounded stack
 arrays here. These are cumulative requested bytes, excluding stack and
 allocator overhead. The Rust control varied substantially under load.
 The measurements do not establish speed parity.
+
+## Products
+
+The private Rust harness takes the original configuration, resident kind,
+recipe and archive selectors from an isolated copy. The active tests include
+the remapping wrapper and ordering of duplicate Cargo artifacts. A separate
+seeded release loop feeds the pinned product_archive body one million
+Cargo outputs. It varies nesting, target type, duplicate keys, escaping,
+line endings and path components. No mismatch appeared. A mutation that
+compared only the first component offsets survived the small vector set.
+Equal-length unrelated path segments are now an explicit negative control.
+
+The lead's mutable row layout is imported by identity. Typed AtCanvasProduct
+stays in the K graph. Field events and secure text use the published
+selection scanners. The private Rust bridge supplies the other eight
+provider answers and the base resident recipe. Flag and archive logic runs
+in K. A host that holds a lock keeps it until K requests release. An
+unexpected completion does not advance the six-word state. The bridge is
+synchronous. The K-only cancellation tests exercise transitions, not
+mid-syscall cancellation. Time spent on Cargo and device hosts is outside
+the recorder benchmark.
