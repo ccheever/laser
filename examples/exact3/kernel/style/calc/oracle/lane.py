@@ -15,7 +15,7 @@ work = c.work
 abi = c.abi
 report = c.report
 bench = mode == ["bench"]
-assert mode in ([], ["bench"], ["build"])
+assert mode in ([], ["bench"], ["build"], ["slice"])
 las = c.laser
 run = c.run
 
@@ -175,6 +175,7 @@ def main():
     c.stage=report["setup"]
     vectors("stock",{})
     replay()
+    if mode==["slice"]: return
     c.stage=report["rung3"]
     vectors("integrated",env)
     suites("stock",{})
