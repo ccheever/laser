@@ -22,7 +22,7 @@ fn message(code: u32, line: u32, tag: &str, key: &str, value: &str) -> String {
     String::from_utf8(dst).unwrap()
 }
 fn warn(doc: &mut Document, code: u32, line: u32, tag: &str, key: &str, value: &str) {
-    if ffi::svg_warn(doc.warnings.len() as u32).unwrap() {
+    if ffi::svg_warn(u32::try_from(doc.warnings.len()).unwrap()).unwrap() {
         doc.warnings.push(message(code, line, tag, key, value));
     }
 }
@@ -191,10 +191,10 @@ impl Loans {
                 doc.ops.push(Op::SetProp {
                     id,
                     prop: PropId::SvgRelativeFontWeight,
-                    value: PropValue::Str(text(&relative, 0, rel as u32).into()),
+                    value: PropValue::Str(text(&relative, 0, u32::try_from(rel).unwrap()).into()),
                 });
             }
-            let v = values::presentation(name, raw, weight as u16);
+            let v = values::presentation(name, raw, u16::try_from(weight).unwrap());
             let mut payload = [0; 4];
             let kind =
                 ffi::svg_attribute(tag.as_bytes(), name.as_bytes(), v.as_bytes(), &mut payload)
@@ -211,12 +211,12 @@ impl Loans {
                     };
                     doc.ops.push(Op::SetProp {
                         id,
-                        prop: PropId::from_wire(wire as u16).unwrap(),
+                        prop: PropId::from_wire(u16::try_from(wire).unwrap()).unwrap(),
                         value,
                     });
                 }
                 5..=8 => {
-                    let row = StyleId::from_bit(wire as u32).unwrap();
+                    let row = StyleId::from_bit(u32::try_from(wire).unwrap()).unwrap();
                     let mut value = match kind {
                         5 => StyleValue::Text(v.clone()),
                         6 => StyleValue::Number(f64::from_bits(bits)),
@@ -242,7 +242,7 @@ impl Loans {
                                 let mut dst = vec![0; v.len().max(512)];
                                 let len =
                                     ffi::svg_rejected(kind, bits, v.as_bytes(), &mut dst).unwrap();
-                                warn(doc, 11, 0, tag, name, text(&dst, 0, len as u32));
+                                warn(doc, 11, 0, tag, name, text(&dst, 0, u32::try_from(len).unwrap()));
                                 break;
                             }
                         }
@@ -277,7 +277,7 @@ impl Loans {
         if state[3] != 0 {
             doc.ops.push(Op::SetProp {
                 id,
-                prop: PropId::from_wire(state[3] as u16).unwrap(),
+                prop: PropId::from_wire(u16::try_from(state[3]).unwrap()).unwrap(),
                 value: PropValue::Str(tag.into()),
             });
         }
@@ -286,15 +286,15 @@ impl Loans {
 
 pub fn parse(s: &[u8]) -> Result<Document, Error> {
     let mut meta = [0; 10];
-    let mut data = vec![0; s.len() + 192];
+    let mut data = vec![0; crate::scan_capacity(s.len())?];
     let mut rows = vec![0; 128];
     let mut ops = vec![0; 128];
     loop {
         match ffi::svg_parse(s, &mut data, &mut rows, &mut ops, &mut meta).unwrap() {
             0 => break,
             1 => {
-                rows.resize(rows.len() * 2, 0);
-                ops.resize(ops.len() * 2, 0);
+                rows.resize(crate::next_capacity(rows.len())?, 0);
+                ops.resize(crate::next_capacity(ops.len())?, 0);
             }
             _ => return Err(Error::at(meta[3] as usize, text(&data, 0, meta[4]))),
         }
@@ -321,7 +321,7 @@ pub fn parse(s: &[u8]) -> Result<Document, Error> {
             1 => {
                 doc.ops.push(Op::CreateView {
                     id,
-                    node_type: NodeType::from_wire(code as u8).unwrap(),
+                    node_type: NodeType::from_wire(u8::try_from(code).unwrap()).unwrap(),
                 });
                 if r[3] != u32::MAX {
                     let tag = text(s, r[4], r[5]);
