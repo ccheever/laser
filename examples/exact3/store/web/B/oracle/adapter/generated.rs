@@ -270,3 +270,45 @@ fn split_boundary() {
         compare_order!(rust, port);
     }
 }
+
+#[test]
+fn varied_batches() {
+    let mut state = 0x68a1cf3a08abe335;
+    // Repeated order calls interleaved with applies and further gathers,
+    // including duplicates and unsorted boundaries between batches.
+    for case in 0..128 {
+        let mut rust = rows::Rows::default();
+        let mut port = adapter::Rows::default();
+        for batch in 0..12usize {
+            let count = [255, 0, 256, 257, 1, 0, 513, 255, 1, 256, 0, 0][batch];
+            for i in 0..count {
+                let b = next(&mut state).to_be_bytes();
+                let key = &b[..(i + case + batch) % 9];
+                let v = match i % 4 {
+                    0 => None,
+                    1 => Some(&b[..0]),
+                    _ => Some(&b[3..]),
+                };
+                if batch % 3 == 0 {
+                    rust.apply(key, v);
+                    port.apply(key, v);
+                } else {
+                    gather_edit!(rust, key, v);
+                    gather_edit!(port, key, v);
+                }
+            }
+            rust.order();
+            port.order();
+            for _ in 0..8 {
+                let b = next(&mut state).to_be_bytes();
+                let key = &b[..(b[0] as usize) % 9];
+                assert_eq!(
+                    rust.get(key),
+                    port.get(key),
+                    "case {case}, batch {batch}, key {key:?}"
+                );
+            }
+            compare_order!(rust, port);
+        }
+    }
+}

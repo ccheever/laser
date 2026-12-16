@@ -32,7 +32,9 @@ counts, retained handles, mixed lengths and a no-op batch. The native
 `order_after_apply` and `order_twice` tests compare forward and reverse
 ranges, work and buffer contents. `split_boundary` also appends 257
 gathered keys after earlier splits, orders a tombstone and deletes
-the puts to expose any stale histogram counts.
+the puts to expose any stale histogram counts. The seeded
+`varied_batches` test interleaves applies, gathers, lookups and empty
+orders across 128 additional histories of twelve batches each.
 
 ## G2. Evidence referred to the old provider join
 

@@ -91,7 +91,7 @@ scaffolding excluded from coverage.
 | Rust timing harness, bench.rs | 89 |
 | Forwarding adapter, adapter/rows.rs | 330 |
 | Link glue and bypass probe, adapter/build.rs and control.rs | 90 |
-| Rust differential and panic tests, adapter/generated.rs | 272 |
+| Rust differential and panic tests, adapter/generated.rs | 314 |
 | K replay helpers and loan tests | 489 |
 | Generated K vectors | 641 |
 | Python check, integration, controls and mutation runners | 488 |

@@ -103,7 +103,7 @@ def generated():
         n = int(re.search(r"compared (\d+) generations", output)[1])
         passed = re.findall(r"^test (\w+) \.\.\.", output, re.M)
         assert n >= 1_000_000 and set(passed) == {
-            "generated", "refusals", "overflow_policy", "order_after_apply", "order_twice", "split_boundary"}
+            "generated", "refusals", "overflow_policy", "order_after_apply", "order_twice", "split_boundary", "varied_batches"}
         result[checks] = dict(generations=n, debug_assertions=debug, passed=passed)
         print("Overflow checks", checks, result[checks], flush=True)
     return result
