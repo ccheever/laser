@@ -8,6 +8,11 @@ def replace(path,name,body):
     j=s.index('\n}',i)
     path.write_text(s[:i+1]+'\n'+body+s[j:])
 
+def cache_methods(lib):
+    lib.write_text(lib.read_text()+P('oracle/adapter/cache.rs').read_text())
+    replace(lib,'write_json','cache_job::<()>(path,2,|_|unreachable!(),|temp|serde_json::to_writer(temp,value).map_err(|e|e.to_string())).map(|_|())')
+    replace(lib,"read_json<T: for<'de> Deserialize<'de>>",'cache_job(path,3,|bytes|serde_json::from_slice(bytes).map_err(|e|e.to_string()),|_|unreachable!())')
+
 def install(base,stage):
     src=base/'loop/src'
     build=base/'loop/build.rs'
@@ -32,12 +37,8 @@ fn main() {
     path=src/'lockfiles.rs'
     body=path.read_text()
     path.write_text(body[:body.index('pub(crate) fn check_runs')]+P('oracle/adapter/lockfiles.rs').read_text()+body[body.index('fn command('):])
-    lib.write_text(lib.read_text()+P('oracle/adapter/cache.rs').read_text())
+    cache_methods(lib)
     replace(lib,'table_error','diagnostic(1,file,error.message(),&error.to_string())')
-    replace(lib,'write_json','cache_job(path,true,|temp|serde_json::to_writer(temp,value).map_err(|e|e.to_string())).map(|_|())')
-    replace(lib,"read_json<T: for<'de> Deserialize<'de>>",'''let file=path.to_string_lossy();
-    cache_job(path,false,|_|unreachable!()).map_err(|e|diagnostic(2,&file,"",&e))?
-        .map(|bytes|serde_json::from_slice(&bytes).map_err(|e|diagnostic(3,&file,"",&e.to_string()))).transpose()''')
     replace(lib,'under','inventory::lo_inventory_under(path.as_bytes(),directory.as_bytes()).unwrap()')
     replace(lib,'validate_path','''if inventory::lo_inventory_validate(path.as_bytes()).unwrap() { Ok(()) }
     else { Err(diagnostic(0,path,"","")) }''')

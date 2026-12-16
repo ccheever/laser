@@ -30,14 +30,14 @@ pub fn lo_inventory_cache(status: u32, path, src, message: Slice[u8], cursor: u3
 // consumes the handle by rename. Closing an uncommitted file unlinks it.
 fn lo_inventory_cache_begin(input: Slice[u8], edit s: Slice[u64], edit b: Slice[u8]) -> u32:
 	facets no_gc, fuel
-	if input.len<16 or input.read_u64_le(0)>2: return lo_inventory_finish(edit s:,code:4,start:0,size:0)
+	if input.len<16 or input.read_u64_le(0)>3: return lo_inventory_finish(edit s:,code:4,start:0,size:0)
 	let path=input.read_u64_le(8)
-	if path==0 or path>as_u64(input.len)-16: return lo_inventory_finish(edit s:,code:4,start:0,size:0)
+	if path>as_u64(input.len)-16: return lo_inventory_finish(edit s:,code:4,start:0,size:0)
 	s[6]=as_u64(input.len)-16
 	if s[6]>as_u64(b.len): return lo_inventory_request(edit s:,op:1,stage:60,start:0,size:0)
 	s[19]=lo_inventory_put(edit dst:b,pos:0,s:input.tail(16))
 	s[20]=path
-	if input.read_u64_le(0)==0: return lo_inventory_request(edit s:,op:3,stage:61,start:0,size:path)
+	if input.read_u64_le(0)==0 or input.read_u64_le(0)==3: return lo_inventory_request(edit s:,op:3,stage:61,start:0,size:path)
 	return lo_inventory_request(edit s:,op:2,stage:62,start:0,size:path)
 
 fn lo_inventory_cache_request(edit s: Slice[u64], op, stage, start, size: u64) -> u32:
@@ -52,6 +52,22 @@ fn lo_inventory_io(action: u32, input: Slice[u8], edit s: Slice[u64], edit b: Sl
 	if stage==61 and r[2]==2 and action==1:
 		s[25]=1
 		return lo_inventory_finish(edit s:,code:0,start:0,size:0)
+	// Mode 3 asks the caller's concrete schema for a typed value.
+	// An unsuccessful visitor keeps its raw error as the message loan.
+	if stage==61 and input.read_u64_le(0)==3:
+		if r[2]!=0:
+			s[25]=2
+			return lo_inventory_finish(edit s:,code:1,start:s[9],size:r[5])
+		if action==2: return lo_inventory_finish(edit s:,code:5,start:0,size:0)
+		let start=s[9]
+		s[19]+=r[5]
+		return lo_inventory_request(edit s:,op:20,stage:67,start:,size:r[5])
+	if stage==67:
+		if r[2]!=0:
+			s[25]=3
+			return lo_inventory_finish(edit s:,code:1,start:s[9],size:r[5])
+		if action==2: return lo_inventory_finish(edit s:,code:5,start:0,size:0)
+		return lo_inventory_finish(edit s:,code:0,start:s[20],size:s[19]-s[20])
 	if stage==62 and r[2]==0:
 		s[2]=r[1]
 		s[21]=s[3]

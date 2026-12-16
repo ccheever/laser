@@ -187,3 +187,11 @@ report.lsrk	46	1	stage>14	false	refused	5	if stage>14: return 7
 report.lsrk	48	1	or	and	refused	8	if c[1]>as_u64(b.len) or as_u64(b.len)-c[1]<36: return 7
 report.lsrk	54	1	not lo_inventory_string(b:,pos:at+4,edit c:)	false	refused	7	if not lo_inventory_string(b:,pos:at+4,edit c:): return 7
 report.lsrk	97	1	n==0	false	refused	7	if n==0:
+cache.lsrk	7	1	>	>=	refused	15	if result.len<6 or status>3 or cursor>src.len: return 4
+cache.lsrk	13	1	end>as_u64(text.len)	false	refused	23	if end>as_u64(text.len): return 4
+cache.lsrk	40	1	input.read_u64_le(0)==0 or input.read_u64_le(0)==3	true	refused	18	if input.read_u64_le(0)==0 or input.read_u64_le(0)==3: return lo_inventory_request(edit s:,op:3,stage:61,start:0,size:path)
+cache.lsrk	51	1	stage==66	true	refused	25	if stage==66: return lo_inventory_finish(edit s:,code:s[15],start:s[23],size:s[24])
+cache.lsrk	51	1	==	!=	refused	22	if stage==66: return lo_inventory_finish(edit s:,code:s[15],start:s[23],size:s[24])
+cache.lsrk	61	1	action==2	false	refused	23	if action==2: return lo_inventory_finish(edit s:,code:5,start:0,size:0)
+cache.lsrk	85	1	==	!=	refused	22	if stage<62 or (stage==62 and r[2]!=0): return lo_inventory_finish(edit s:,code:s[15],start:s[23],size:s[24])
+cache.lsrk	94	1	stage==63	false	refused	22	if stage==63: return lo_inventory_cache_request(edit s:,op:10,stage:64,start:0,size:0)

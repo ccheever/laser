@@ -105,3 +105,41 @@ pub fn test_lo_inventory_cache_visitor() -> bool:
 	facets no_gc, fuel
 	let typed=b"\x02\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00a"
 	return lo_inventory_write_mode(fail_at:20,cancel:0,visitor:true,wire:typed) and lo_inventory_write_mode(fail_at:0,cancel:20,visitor:true,wire:typed)
+
+fn lo_inventory_read_visit(denied, cancel, expected: u64) -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u64,40]=fixed_new()
+	var r: FixedArray[u64,6]=fixed_new()
+	var bytes: FixedArray[u8,16]=fixed_new()
+	let input=b"\x03\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00a"
+	var op=lo_inventory_step(action:0,operation:6,input:,edit state:s.as_mut_slice(),edit bytes:bytes.as_mut_slice(),reply:r.as_slice())
+	if op!=3: return false
+	while op!=0:
+		if s[1]>2: return false
+		if op==20 and (s[4]!=67 or s[7]!=1 or s[8]!=1 or bytes[1]!=65): return false
+		r[0]=s[1]
+		r[3]=s[2]
+		r[4]=s[3]
+		r[5]=0
+		if op==3 or as_u64(op)==denied:
+			bytes[as_u32(s[9])]=65
+			r[5]=1
+		if denied==as_u64(op): r[2]=1
+		if denied==2: r[2]=2
+		var action: u32=1
+		if cancel==as_u64(op): action=2
+		op=lo_inventory_step(action:,operation:6,input:,edit state:s.as_mut_slice(),edit bytes:bytes.as_mut_slice(),reply:r.as_slice())
+	if cancel!=0: return s[11]==2
+	if s[25]!=expected: return false
+	if denied==0: return s[13]==2 and s[11]==0 and s[9]==1 and s[10]==1
+	if denied==2: return s[13]==1 and s[11]==0
+	return s[11]==1 and s[10]==1 and s[9]==s[13]
+
+pub fn test_lo_inventory_read_visitor() -> bool:
+	facets no_gc, fuel
+	if not lo_inventory_read_visit(denied:0,cancel:0,expected:0): return false
+	if not lo_inventory_read_visit(denied:0,cancel:3,expected:0): return false
+	if not lo_inventory_read_visit(denied:0,cancel:20,expected:0): return false
+	if not lo_inventory_read_visit(denied:2,cancel:0,expected:1): return false
+	if not lo_inventory_read_visit(denied:3,cancel:0,expected:2): return false
+	return lo_inventory_read_visit(denied:20,cancel:0,expected:3)

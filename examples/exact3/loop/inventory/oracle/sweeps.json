@@ -1,4 +1,42 @@
 {
+  "cache": {
+    "command": "LO_FAULT=cache kmutate cache.lsrk --root . --run 'bash check.sh fault' --max 8 --timeout 180",
+    "contents": {
+      "../types.lsrk": "0b609fc363afd21f38b5adfaefd706a6aaa7314d6a95223b3d9673d91ee7fa90",
+      "build.lsrk": "18139668e727da25eff11200a3bbcd1c28bb2ae0c504954d44bfd8fea857c45b",
+      "cache.lsrk": "18201afe2421c03c0c4cabf12dc283e442fa6c26faaa67a9e87680441d7146fc",
+      "check.sh": "201f392b79164e99864aa01b6f8e088496ded1d82c30ceec516ce30dce63ff24",
+      "hash.lsrk": "e13e93deb931a044f1321051f55d6193457918316b7d9e9505dd06b9e86efa87",
+      "inventory_walk.lsrk": "504d1beb7a0bbb67c87e1c9b3f399ee22c0e25d67f45ecb80ad2fff7b2141849",
+      "lock.lsrk": "4b9b54ec5f9e99dc791a98c19a66f857eab5613357b087319da205d0f0823047",
+      "lockfiles.lsrk": "eb6477f1be6eb52b8e4caa4b8eac86249c92b524f4bd50746870dc3cd1cda761",
+      "oracle/cache.lsrk": "6175cc1c7c385819daaaac13f0446448cfe792d8819d8af4039fcaf2e70ffca5",
+      "oracle/check.py": "3a4efa4bb6fc7876dccbc65816538fb35e786a11433ca8f69c820a97492b14ea",
+      "oracle/fault.py": "e7a135e6bcff1f2dd14afd0446488b555ab456715a3bd77afde91fbf312e4b39",
+      "oracle/vectors.json": "155397aa10c4f3d0c19828966e9dc7e60430b7d70e8e6f273c9f75defcdec4f9",
+      "project.lsrk": "f58392836c64ae5a27dab3139d3a60d2b67b789486714861a62b95618a4fce45",
+      "report.lsrk": "afa1fc3152015d161c7c901151b0c6998612f4552281d424d0ef58fd6d553533",
+      "snapshot.lsrk": "fc6a995abda620cea2b04ccfb7758198f5587bf84049329a305e856ae3b4bd13",
+      "tree.lsrk": "a47c459767a55b61361bcaebc5a99a78bbcac027748e7e1682bc3d1ea1a4f969",
+      "vendor/base/digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
+      "vendor/base/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+      "vendor/base/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+      "vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+      "vendor/base/toml/reader.lsrk": "d6f006aaa4cdc20083c7b6554fbc1810fdab301c4231283d60f122385497f7f7"
+    },
+    "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "refused": 8,
+    "trials": [
+      "cache.lsrk\t7\t1\t>\t>=\trefused\t15\tif result.len<6 or status>3 or cursor>src.len: return 4",
+      "cache.lsrk\t13\t1\tend>as_u64(text.len)\tfalse\trefused\t23\tif end>as_u64(text.len): return 4",
+      "cache.lsrk\t40\t1\tinput.read_u64_le(0)==0 or input.read_u64_le(0)==3\ttrue\trefused\t18\tif input.read_u64_le(0)==0 or input.read_u64_le(0)==3: return lo_inventory_request(edit s:,op:3,stage:61,start:0,size:path)",
+      "cache.lsrk\t51\t1\tstage==66\ttrue\trefused\t25\tif stage==66: return lo_inventory_finish(edit s:,code:s[15],start:s[23],size:s[24])",
+      "cache.lsrk\t51\t1\t==\t!=\trefused\t22\tif stage==66: return lo_inventory_finish(edit s:,code:s[15],start:s[23],size:s[24])",
+      "cache.lsrk\t61\t1\taction==2\tfalse\trefused\t23\tif action==2: return lo_inventory_finish(edit s:,code:5,start:0,size:0)",
+      "cache.lsrk\t85\t1\t==\t!=\trefused\t22\tif stage<62 or (stage==62 and r[2]!=0): return lo_inventory_finish(edit s:,code:s[15],start:s[23],size:s[24])",
+      "cache.lsrk\t94\t1\tstage==63\tfalse\trefused\t22\tif stage==63: return lo_inventory_cache_request(edit s:,op:10,stage:64,start:0,size:0)"
+    ]
+  },
   "catalog": {
     "command": "LO_FAULT=catalog kmutate catalog.lsrk --root . --run 'bash check.sh fault' --max 8 --timeout 180",
     "contents": {

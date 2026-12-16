@@ -6,10 +6,14 @@ mod adapted;
 use std::collections::BTreeSet;
 
 mod tree_cases;
+mod stock_cache;
+mod adapted_cache;
+mod cache_cases;
 mod lock_cases;
 fn main() {
     let n=std::env::args().nth(1).unwrap().parse().unwrap();
     tree_cases::run(n);
+    cache_cases::run();
     lock_cases::run(n);
     let mut random=0xf17c529du32;
     let mut compared=0;

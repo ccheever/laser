@@ -4,6 +4,7 @@ import shutil,re
 def compare(run,base,work,stage,limit=1_000_000):
     examples=base/'loop/examples'
     examples.mkdir(exist_ok=True)
+    cache_cases(base,examples)
     tree_cases(base,examples)
     lock_cases(base,examples)
     shutil.copy('oracle/generated.rs',examples/'inventory_cases.rs')
@@ -19,7 +20,9 @@ def compare(run,base,work,stage,limit=1_000_000):
     assert int(count)==limit and 0<int(accepted)<int(count)
     listing_count=int(re.search(r"listings=(\d+)",log)[1])
     assert listing_count==limit
-    return dict(listings=listing_count,command=' '.join(cmd[:-2]+['$K_BUILD',cmd[-1]]),compared=int(count),accepted=int(accepted),tree=tree)
+    cache=int(re.search(r'cache=(\d+)',log)[1])
+    assert cache>0
+    return dict(cache=cache,listings=listing_count,command=' '.join(cmd[:-2]+['$K_BUILD',cmd[-1]]),compared=int(count),accepted=int(accepted),tree=tree)
 
 def tree_cases(base,examples):
     original=(base/'loop/src/tree.rs').read_text()
@@ -69,3 +72,15 @@ def modes(run,tree,stage):
             assert (d=='true',c=='true')==(debug=='yes',checked=='yes')
             cases[' '.join(cmd)]=int(n)
     return cases
+
+def cache_cases(base,examples):
+    import adapter
+    text=(base/'loop/src/lib.rs').read_text()
+    methods=text[text.index('fn read_json'):text.index('const TABLE_SCHEMA')]
+    imports='use std::{path::Path, fs, io::Write}; use serde::{Deserialize,Serialize};\n'
+    stock=examples/'stock_cache.rs'
+    adapted=examples/'adapted_cache.rs'
+    stock.write_text(imports+methods.replace('fn ', 'pub(super) fn '))
+    adapted.write_text('use crate::inventory;\n'+stock.read_text())
+    adapter.cache_methods(adapted)
+    shutil.copy('oracle/cache_cases.rs',examples)

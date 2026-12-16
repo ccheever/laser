@@ -3,6 +3,8 @@ import re
 import json
 
 faults=[
+    ('io', 'if stage==67:', 'if stage==68:', 'read_visitor'),
+    ('io', 's[25]=3', 's[25]=2', 'read_visitor'),
     ('step','state[0]==0 or action>2','state[0]==0 and action>2','dead_step'),
     ('finish','if code!=0','if false','empty_repeats'),
     ('report','stage>14','false','report_bounds'),

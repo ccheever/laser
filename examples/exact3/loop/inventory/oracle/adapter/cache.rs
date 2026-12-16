@@ -18,15 +18,18 @@ fn diagnostic(tag: u32, file: &str, message: &str, display: &str) -> String {
     }
 }
 
-fn cache_job(
+fn cache_job<T>(
     path: &Path,
-    write: bool,
+    mode: u64,
+    decode: impl FnOnce(&[u8]) -> Result<T, String>,
     serialize: impl FnOnce(&mut tempfile::NamedTempFile) -> Result<(), String>,
-) -> Result<Option<Vec<u8>>, String> {
+) -> Result<Option<T>, String> {
     use std::os::unix::ffi::OsStrExt;
+    let mut decode = Some(decode);
+    let mut result = None;
     let mut serialize = Some(serialize);
     let mut temp = None;
-    let mut input = (if write { 2u64 } else { 0u64 }).to_le_bytes().to_vec();
+    let mut input = mode.to_le_bytes().to_vec();
     input.extend_from_slice(&(path.as_os_str().len() as u64).to_le_bytes());
     input.extend_from_slice(path.as_os_str().as_bytes());
     let mut b = Vec::new();
@@ -61,6 +64,11 @@ fn cache_job(
                 }
                 e.to_string()
             }),
+            20 if s[4] == 67 => decode.take().unwrap()(&b[s[7] as usize..(s[7] + s[8]) as usize])
+                .map(|v| {
+                    result = Some(v);
+                    vec![]
+                }),
             20 => serialize.take().unwrap()(temp.as_mut().unwrap()).map(|_| vec![]),
             10 => temp
                 .as_mut()
@@ -101,7 +109,11 @@ fn cache_job(
     assert!(temp.is_none());
     let output = &b[s[9] as usize..(s[9] + s[10]) as usize];
     if s[11] != 0 {
-        return Err(String::from_utf8(output.into()).unwrap());
+        let error = std::str::from_utf8(output).unwrap();
+        if mode == 3 {
+            return Err(diagnostic(s[25] as u32, &path.to_string_lossy(), "", error));
+        }
+        return Err(error.into());
     }
-    Ok((s[25] == 0).then(|| output.to_vec()))
+    Ok(result)
 }

@@ -7,16 +7,16 @@
   "harvest": "cargo test --locked --offline -p exact-loop --lib inventory_vectors -- --exact",
   "vectors": 179,
   "test": "laser test replay.lsrk --json",
-  "passed_per_arm": 224,
+  "passed_per_arm": 225,
   "native": {
     "command": "laser build inventory.lsrk --release --lean --emit-abi abi --static-lib libinventory.a --json",
-    "approved": 1592,
-    "residual": 1329
+    "approved": 1605,
+    "residual": 1342
   },
   "wasm32": {
     "command": "laser build inventory.lsrk --release --lean --target=wasm32 -o inventory.wasm --json",
-    "approved": 1592,
-    "residual": 1329,
+    "approved": 1605,
+    "residual": 1342,
     "run": "node oracle/wasm.js inventory.wasm oracle/vectors.json",
     "vectors": 133
   },
@@ -28,6 +28,7 @@
     "rustc --edition=2021 -O counters.rs -L . -lstatic=inventory -Cdebug-assertions=no -Coverflow-checks=no": 16
   },
   "locks": {
+    "cache": 130,
     "listings": 1000000,
     "command": "cargo rustc --locked --offline -p exact-loop --example inventory_cases -- -C opt-level=3 -L $K_BUILD -lstatic=inventory",
     "compared": 1000000,
@@ -153,8 +154,20 @@
   },
   "mutations": {
     "command": "laser test mutants.lsrk --json",
-    "refused": 94,
+    "refused": 96,
     "faults": [
+      [
+        "io",
+        "if stage==67:",
+        "if stage==68:",
+        "read_visitor"
+      ],
+      [
+        "io",
+        "s[25]=3",
+        "s[25]=2",
+        "read_visitor"
+      ],
       [
         "step",
         "state[0]==0 or action>2",
