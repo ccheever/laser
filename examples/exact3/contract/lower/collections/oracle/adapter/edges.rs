@@ -3,6 +3,25 @@
 use super::k;
 #[test]
 fn theme_and_flow() {
+    let mut resolved = [u32::MAX; 3];
+    assert_eq!(
+        k::cl_col_lookup(
+            2,
+            7,
+            &[1, 1, 1, 1],
+            &[7, 7, 0],
+            &mut [0; 15],
+            &mut [0; 4],
+            &mut resolved
+        )
+        .unwrap(),
+        1
+    );
+    assert_eq!(resolved, [7, 1, 0]);
+    assert_eq!(
+        k::cl_col_key(&[1, 2, 0, 3, 0, 0, 0, 8, 0, 0, 0], 1, 1, true).unwrap(),
+        3
+    );
     let mut modes = [0; 8];
     assert_eq!(
         k::cl_col_modes(
@@ -47,14 +66,14 @@ fn theme_and_flow() {
         1
     );
     assert_eq!(binding, [0, 213, 3, 7, 1]);
-    let mut receipt = [0; 4];
+    let mut receipt = [0; 8];
     let mut dst = [0; 16];
     assert_eq!(
-        k::cl_col_body(&[7, 0, 0, 0, 10], &[], 2, 1, 9, &mut dst, &mut receipt).unwrap(),
+        k::cl_col_body(&[7, 0, 0, 0, 10], &[], 1, 2, 1, 9, &mut dst, &mut receipt).unwrap(),
         4
     );
     assert_eq!(dst[..4], [38, 0, 0, 40]);
-    assert_eq!(k::cl_col_commit(&receipt, 2, 0, 4).unwrap(), 9);
+    assert_eq!(k::cl_col_commit(&mut receipt, 1, 2, 0, 4).unwrap(), 9);
     let mut notice = [0; 512];
     let n = k::cl_col_refusal(
         4,

@@ -5,9 +5,21 @@ adapter=Path(__file__).parent
 def services(lower,s):
     for name in ['lib.rs','asserts.rs']:
         p=lower/name
-        text=p.read_text().replace('    window_margin_themes: std::cell::OnceCell<Vec<exact_kernel_style::style::theme::Table>>,',"""    collection_file: &'a contract_syntax::File,
-    collection_shared: &'a [contract_syntax::Expr],""").replace('window_margin_themes: std::cell::OnceCell::new(),','collection_file: file, collection_shared: &shared,')
+        text=p.read_text().replace('    window_margin_themes: std::cell::OnceCell<Vec<exact_kernel_style::style::theme::Table>>,',"""    collection_generation: u32,
+    collection_file: &'a contract_syntax::File,
+    collection_shared: &'a [contract_syntax::Expr],""").replace('window_margin_themes: std::cell::OnceCell::new(),','collection_generation: crate::collection::collection_generation(), collection_file: file, collection_shared: &shared,')
         p.write_text(text)
+    types=lower.parents[1]/'types/src/lib.rs'
+    if 'fn collection_frames(' not in types.read_text():
+        with types.open('a') as f:
+            f.write("""
+impl Scope {
+    /// Lend the lexical frames without performing a name lookup.
+    pub fn collection_frames(&self) -> impl Iterator<Item=(bool,&[(String,Ref,Ty)])> {
+        self.frames.iter().map(|f|(f.region,f.names.as_slice()))
+    }
+}
+""")
     asm=lower.parents[2]/'plan/src/asm.rs'
     code=asm.read_text()
     if 'pub fn collection_append' not in code:
@@ -36,7 +48,7 @@ impl Asm {
     s=s.replace('self.typed_code(&attr.value, scope, locals)?','self.collection_code(&attr.value, scope, locals)?')
     s=s.replace('let (code, ty) = self.collection_code','let (code, ty, item) = self.collection_code').replace('let item=list_kind(&ty);','')
     cut('        bindings.push(super::prop_row(', '        Ok(())', '''        let mut out=[0;5];
-        assert_eq!(k::cl_col_publish(item,exact_kernel_style::PropId::KeepMounted as u32,code.offset,code.len,attr.written,&mut out).unwrap(),1);
+        assert_eq!(k::cl_col_publish(item,exact_kernel_style::PropId::KeepMounted as u32,code.offset,code.len,collection_document::written(attr),&mut out).unwrap(),1);
         assert_eq!(out[0],0);
         bindings.push(exact_plan::BindingsRow{kind:exact_plan::BindingKind::Prop,id:out[1] as u16,
             expr:exact_plan::Code{offset:out[2],len:out[3]},written:out[4]!=0});''')
@@ -64,4 +76,6 @@ impl Asm {
                 let written=authored.map(|(_,text)|text.as_ref());
                 if let Err(why)=self.window_margin_value(&value,written,flags&2!=0){""")
     assert all(t not in s for t in ['self.fns.get','self.class_rows','self.typed_code','self.window_margin_themes'])
-    return s+'\n'+(adapter/'session.rs').read_text()+'\n'+(adapter/'bodies.rs').read_text()
+    import runpy
+    document=runpy.run_path(str(adapter/'document.py'))['document']
+    return s+document(adapter)+'\n'+(adapter/'session.rs').read_text()+'\n'+(adapter/'bodies.rs').read_text()+'\n'+(adapter/'loans.rs').read_text()

@@ -42,7 +42,7 @@ def lit(s):
     return 'b"'+''.join(chr(x) if 32<=x<=126 and x not in (34,92) else f'\\x{x:02x}' for x in s)+'"'
 
 def suite(rows):
-    code = (oracle/'replay.lsrk').read_text()+'\n'+(oracle/'limits.lsrk').read_text()+'\n'+(oracle/'seams.lsrk').read_text()
+    code = (oracle/'replay.lsrk').read_text()+'\n'+(oracle/'limits.lsrk').read_text()+'\n'+(oracle/'seams.lsrk').read_text()+'\n'+(oracle/'handles.lsrk').read_text()
     for i,line in enumerate(rows):
         tag,*values = json.loads(line)
         labels = dict(names='text ends expected',notice='code name horizontal expected',overflow='n descriptor admission',dimension='bits expected',fixture='n expected',filter='offsets count',held='tag served kind inner expected',axis='name value horizontal id',reach='text status',port='ds a b text expect',actions='events coords table error expected',
@@ -98,7 +98,7 @@ def compiler():
             hashlib.sha256(Path(laser).read_bytes()).hexdigest())
 if not mode: started=compiler()
 def subset(module,raw):
-    tags=dict(arguments=[],margin=[],session=[],bodies=[],symbols=['names'],refusals=['notice'],port=['port'],work=['bound','fixture','filter','overflow'],actions=['actions','held','status','slot','subject'],
+    tags=dict(field_facts=[],document_view=[],loans=[],arguments=[],margin=[],session=[],bodies=[],symbols=['names'],refusals=['notice'],port=['port'],work=['bound','fixture','filter','overflow'],actions=['actions','held','status','slot','subject'],
         writes=['write','set'],origin=['order'],served=['graphql','paths'],flow=['axis','reach','dimension'])
     return suite([r for r in raw.splitlines() if json.loads(r)[0] in tags[module]])
 
@@ -219,7 +219,7 @@ if not mode:
     print(comparison,flush=True)
     generated=dict(v.split('=') for v in comparison.split())
     seed=generated.pop('seed')
-    assert set(generated)=={'instructions','bodies','modes','symbols','refusals','reach','graphql','fetch','paths','port','draft','subject'}
+    assert set(generated)=={'keys','lookups','instructions','bodies','modes','symbols','refusals','reach','graphql','fetch','paths','port','draft','subject'}
     draft_ns={n:int(ns) for n,ns in (line.split() for line in (work/'index-times').read_text().splitlines())}
     generated={name:int(n) for name,n in generated.items()}
     assert min(generated.values())>=1_000_000
@@ -231,6 +231,11 @@ total=parity(source,replay,'parity')
 mutations=[('port','if decls[0]!=0 or decls[6]!=0','if decls[0]!=0 and decls[6]!=0'),
            ('port','at=7','at=1'),('port','if row.len<9: return 2','if row.len<9: return 5')]
 mutations.extend([
+    ('loans','dst[1]=found.ref_id','dst[1]=0'),
+    ('loans','if ty.tag==3: return 3','if ty.tag==3: return 4'),
+    ('document_view','sign=sign^0x8000000000000000','sign=0'),
+    ('document_view','return visits.at(id).node+1','return 0'),
+    ('bodies','receipt[6]=state.job.pending\n  return bodies.at(0).type_id','receipt[6]=0\n  return bodies.at(0).type_id'),
     ('arguments','dst[i*2]=visit.node','dst[i*2]=0'),
     ('arguments','fragment: true, rows: row','fragment: false, rows: row'),
     ('margin','spans[6]<=spans[2]','spans[6]<spans[2]'),

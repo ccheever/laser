@@ -99,9 +99,15 @@ pub fn test_cl_col_class_rows() -> bool:
   var arena: FixedArray[u8,12]=fixed_new()
   var picks: FixedArray[u32,3]=fixed_new()
   // Empty raw, kept and omitted planes, empty query and trailing IDs.
+  if cl_col_visits(text: b"", ends: decls.as_slice().take(1), inline: 1, scope: 0, edit order: picks.as_mut_slice())!=0: return false
+  if cl_col_class(text: b"aa", decls: decls.as_slice(), ids: ids.as_slice().take(0), names: names.as_slice(), inline: 5, edit index: slots.as_mut_slice(), edit arena: arena.as_mut_slice(), edit dst: picks.as_mut_slice())!=CL_NONE: return false
+  if cl_col_class(text: b"aa", decls: decls.as_slice(), ids: ids.as_slice().take(0), names: names.as_slice(), inline: 0, edit index: slots.as_mut_slice().take_mut(2), edit arena: arena.as_mut_slice(), edit dst: picks.as_mut_slice())!=CL_NONE: return false
+  if cl_col_class(text: b"", decls: decls.as_slice(), ids: ids.as_slice().take(0), names: names.as_slice(), inline: 0, edit index: slots.as_mut_slice(), edit arena: arena.as_mut_slice(), edit dst: picks.as_mut_slice())!=1: return false
+  if cl_col_class(text: b"aa", decls: decls.as_slice(), ids: ids.as_slice().take(0), names: names.as_slice(), inline: 0, edit index: slots.as_mut_slice(), edit arena: arena.as_mut_slice().take_mut(0), edit dst: picks.as_mut_slice())!=CL_NONE: return false
   decls[0]=1
   decls[5]=2
   if cl_col_class(text: b"aa", decls: decls.as_slice(), ids: ids.as_slice().take(0), names: names.as_slice(), inline: 0, edit index: slots.as_mut_slice(), edit arena: arena.as_mut_slice(), edit dst: picks.as_mut_slice())!=0: return false
+  if slots[2]!=0: return false
   if cl_col_class(text: b"aa", decls: decls.as_slice(), ids: ids.as_slice(), names: names.as_slice(), inline: 0, edit index: slots.as_mut_slice(), edit arena: arena.as_mut_slice(), edit dst: picks.as_mut_slice())!=CL_NONE: return false
   decls[5]=0
   if cl_col_class(text: b"aa", decls: decls.as_slice(), ids: ids.as_slice().take(0), names: names.as_slice(), inline: 0, edit index: slots.as_mut_slice(), edit arena: arena.as_mut_slice(), edit dst: picks.as_mut_slice())!=CL_NONE: return false
@@ -152,44 +158,55 @@ pub fn test_cl_col_typed_rows() -> bool:
   facets fuel
   var rows: FixedArray[u32,5]=fixed_new()
   var dst: FixedArray[u8,16]=fixed_new()
-  var receipt: FixedArray[u32,4]=fixed_new()
+  var receipt: FixedArray[u32,8]=fixed_new()
   rows[0]=7
   rows[4]=10
-  if cl_col_body(rows: rows.as_slice(), edges: rows.as_slice().take(0), scope: 4, locals: 1, ty: 15, edit dst: dst.as_mut_slice().take_mut(4), edit receipt: receipt.as_mut_slice())!=4: return false
+  if cl_col_body(rows: rows.as_slice(), edges: rows.as_slice().take(0), generation: 1, scope: 4, locals: 1, ty: 15, edit dst: dst.as_mut_slice().take_mut(4), edit receipt: receipt.as_mut_slice())!=4: return false
   if dst[0]!=38 or dst[1]!=0 or dst[2]!=0 or dst[3]!=40: return false
   if receipt[0]!=4 or receipt[1]!=0 or receipt[2]!=15 or receipt[3]!=4: return false
-  if cl_col_commit(receipt: receipt.as_slice(), scope: 4, offset: 0, length: 4)!=15: return false
-  if cl_col_commit(receipt: receipt.as_slice(), scope: 5, offset: 0, length: 4)!=CL_NONE: return false
-  if cl_col_commit(receipt: receipt.as_slice(), scope: 4, offset: CL_NONE, length: 4)!=CL_NONE: return false
-  if cl_col_commit(receipt: receipt.as_slice(), scope: 4, offset: 0, length: 5)!=CL_NONE: return false
-  if cl_col_commit(receipt: receipt.as_slice().take(3), scope: 4, offset: 0, length: 4)!=CL_NONE: return false
+  if cl_col_commit(edit receipt: receipt.as_mut_slice(), generation: 2, scope: 4, offset: 0, length: 4)!=CL_NONE: return false
+  receipt[5]=1
+  if cl_col_commit(edit receipt: receipt.as_mut_slice(), generation: 1, scope: 4, offset: 0, length: 4)!=CL_NONE: return false
+  receipt[5]=0
+  receipt[7]=65536
+  if cl_col_commit(edit receipt: receipt.as_mut_slice(), generation: 1, scope: 4, offset: 0, length: 4)!=CL_NONE: return false
+  receipt[7]=1
+  if cl_col_commit(edit receipt: receipt.as_mut_slice(), generation: 1, scope: 5, offset: 0, length: 4)!=CL_NONE: return false
+  if cl_col_commit(edit receipt: receipt.as_mut_slice(), generation: 1, scope: 4, offset: CL_NONE, length: 4)!=CL_NONE: return false
+  if cl_col_commit(edit receipt: receipt.as_mut_slice(), generation: 1, scope: 4, offset: 0, length: 5)!=CL_NONE: return false
+  if cl_col_commit(edit receipt: receipt.as_mut_slice().take_mut(3), generation: 1, scope: 4, offset: 0, length: 4)!=CL_NONE: return false
   receipt[2]=CL_NONE
-  if cl_col_commit(receipt: receipt.as_slice(), scope: 4, offset: 0, length: 4)!=CL_NONE: return false
+  if cl_col_commit(edit receipt: receipt.as_mut_slice(), generation: 1, scope: 4, offset: 0, length: 4)!=CL_NONE: return false
   receipt[2]=15
   receipt[1]=1
-  if cl_col_commit(receipt: receipt.as_slice(), scope: 4, offset: 0, length: 4)!=CL_NONE: return false
+  if cl_col_commit(edit receipt: receipt.as_mut_slice(), generation: 1, scope: 4, offset: 0, length: 4)!=CL_NONE: return false
   receipt[1]=0
   receipt[3]=0
-  if cl_col_commit(receipt: receipt.as_slice(), scope: 4, offset: 0, length: 0)!=CL_NONE: return false
-  if cl_col_body(rows: rows.as_slice(), edges: rows.as_slice().take(0), scope: 0, locals: 1, ty: 1, edit dst: dst.as_mut_slice().take_mut(3), edit receipt: receipt.as_mut_slice())!=CL_NONE: return false
-  if cl_col_body(rows: rows.as_slice(), edges: rows.as_slice().take(0), scope: CL_NONE, locals: 1, ty: 1, edit dst: dst.as_mut_slice(), edit receipt: receipt.as_mut_slice())!=CL_NONE: return false
-  if cl_col_body(rows: rows.as_slice(), edges: rows.as_slice().take(0), scope: 0, locals: 1, ty: CL_NONE, edit dst: dst.as_mut_slice(), edit receipt: receipt.as_mut_slice())!=CL_NONE: return false
-  if cl_col_body(rows: rows.as_slice(), edges: rows.as_slice().take(0), scope: 0, locals: 65536, ty: 1, edit dst: dst.as_mut_slice(), edit receipt: receipt.as_mut_slice())!=CL_NONE: return false
-  if cl_col_body(rows: rows.as_slice(), edges: rows.as_slice().take(0), scope: 0, locals: 65535, ty: 1, edit dst: dst.as_mut_slice(), edit receipt: receipt.as_mut_slice())!=4: return false
-  if cl_col_body(rows: rows.as_slice().take(0), edges: rows.as_slice().take(0), scope: 0, locals: 1, ty: 1, edit dst: dst.as_mut_slice(), edit receipt: receipt.as_mut_slice())!=CL_NONE: return false
-  if cl_col_body(rows: rows.as_slice().take(4), edges: rows.as_slice().take(0), scope: 0, locals: 1, ty: 1, edit dst: dst.as_mut_slice(), edit receipt: receipt.as_mut_slice())!=CL_NONE: return false
-  if cl_col_body(rows: rows.as_slice(), edges: rows.as_slice().take(0), scope: 0, locals: 1, ty: 1, edit dst: dst.as_mut_slice(), edit receipt: receipt.as_mut_slice().take_mut(3))!=CL_NONE: return false
+  if cl_col_commit(edit receipt: receipt.as_mut_slice(), generation: 1, scope: 4, offset: 0, length: 0)!=CL_NONE: return false
+  receipt[3]=4
+  if cl_col_commit(edit receipt: receipt.as_mut_slice(), generation: 1, scope: 4, offset: 0, length: 4)!=15: return false
+  if cl_col_commit(edit receipt: receipt.as_mut_slice(), generation: 1, scope: 4, offset: 0, length: 4)!=CL_NONE: return false
+  if cl_col_body(rows: rows.as_slice(), edges: rows.as_slice().take(0), generation: 1, scope: 0, locals: 1, ty: 1, edit dst: dst.as_mut_slice().take_mut(3), edit receipt: receipt.as_mut_slice())!=CL_NONE: return false
+  if cl_col_body(rows: rows.as_slice(), edges: rows.as_slice().take(0), generation: 1, scope: CL_NONE, locals: 1, ty: 1, edit dst: dst.as_mut_slice(), edit receipt: receipt.as_mut_slice())!=CL_NONE: return false
+  if cl_col_body(rows: rows.as_slice(), edges: rows.as_slice().take(0), generation: 0, scope: 1, locals: 1, ty: 1, edit dst: dst.as_mut_slice(), edit receipt: receipt.as_mut_slice())!=CL_NONE: return false
+  if cl_col_body(rows: rows.as_slice(), edges: rows.as_slice().take(0), generation: CL_NONE, scope: 1, locals: 1, ty: 1, edit dst: dst.as_mut_slice(), edit receipt: receipt.as_mut_slice())!=CL_NONE: return false
+  if cl_col_body(rows: rows.as_slice(), edges: rows.as_slice().take(0), generation: 1, scope: 0, locals: 1, ty: CL_NONE, edit dst: dst.as_mut_slice(), edit receipt: receipt.as_mut_slice())!=CL_NONE: return false
+  if cl_col_body(rows: rows.as_slice(), edges: rows.as_slice().take(0), generation: 1, scope: 0, locals: 65536, ty: 1, edit dst: dst.as_mut_slice(), edit receipt: receipt.as_mut_slice())!=CL_NONE: return false
+  if cl_col_body(rows: rows.as_slice(), edges: rows.as_slice().take(0), generation: 1, scope: 0, locals: 65535, ty: 1, edit dst: dst.as_mut_slice(), edit receipt: receipt.as_mut_slice())!=4: return false
+  if cl_col_body(rows: rows.as_slice().take(0), edges: rows.as_slice().take(0), generation: 1, scope: 0, locals: 1, ty: 1, edit dst: dst.as_mut_slice(), edit receipt: receipt.as_mut_slice())!=CL_NONE: return false
+  if cl_col_body(rows: rows.as_slice().take(4), edges: rows.as_slice().take(0), generation: 1, scope: 0, locals: 1, ty: 1, edit dst: dst.as_mut_slice(), edit receipt: receipt.as_mut_slice())!=CL_NONE: return false
+  if cl_col_body(rows: rows.as_slice(), edges: rows.as_slice().take(0), generation: 1, scope: 0, locals: 1, ty: 1, edit dst: dst.as_mut_slice(), edit receipt: receipt.as_mut_slice().take_mut(3))!=CL_NONE: return false
   rows[3]=CL_NONE
-  if cl_col_body(rows: rows.as_slice(), edges: rows.as_slice().take(0), scope: 0, locals: 1, ty: 1, edit dst: dst.as_mut_slice(), edit receipt: receipt.as_mut_slice())!=CL_NONE: return false
+  if cl_col_body(rows: rows.as_slice(), edges: rows.as_slice().take(0), generation: 1, scope: 0, locals: 1, ty: 1, edit dst: dst.as_mut_slice(), edit receipt: receipt.as_mut_slice())!=CL_NONE: return false
   rows[3]=0
   rows[4]=CL_NONE
-  if cl_col_body(rows: rows.as_slice(), edges: rows.as_slice().take(0), scope: 0, locals: 1, ty: 1, edit dst: dst.as_mut_slice(), edit receipt: receipt.as_mut_slice())!=CL_NONE: return false
+  if cl_col_body(rows: rows.as_slice(), edges: rows.as_slice().take(0), generation: 1, scope: 0, locals: 1, ty: 1, edit dst: dst.as_mut_slice(), edit receipt: receipt.as_mut_slice())!=CL_NONE: return false
   // A NaN payload may contain the missing ID bits, but is no reference.
   rows[0]=0
-  if cl_col_body(rows: rows.as_slice(), edges: rows.as_slice().take(0), scope: 0, locals: 0, ty: 1, edit dst: dst.as_mut_slice(), edit receipt: receipt.as_mut_slice())!=10: return false
+  if cl_col_body(rows: rows.as_slice(), edges: rows.as_slice().take(0), generation: 1, scope: 0, locals: 0, ty: 1, edit dst: dst.as_mut_slice(), edit receipt: receipt.as_mut_slice())!=10: return false
   rows[0]=5
   rows[4]=0
-  return cl_col_body(rows: rows.as_slice(), edges: rows.as_slice().take(0), scope: 0, locals: 0, ty: 1, edit dst: dst.as_mut_slice(), edit receipt: receipt.as_mut_slice())==6
+  return cl_col_body(rows: rows.as_slice(), edges: rows.as_slice().take(0), generation: 1, scope: 0, locals: 0, ty: 1, edit dst: dst.as_mut_slice(), edit receipt: receipt.as_mut_slice())==6
 
 pub fn test_cl_col_margin_source() -> bool:
   facets fuel

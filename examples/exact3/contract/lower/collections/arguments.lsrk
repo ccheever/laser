@@ -1,5 +1,5 @@
 from "occurrences.lsrk" import ClOccurrence, cl_occ_add, cl_occ_find, cl_occ_resolve
-from "typed.lsrk" import ClTypedBody, cl_typed_emit, cl_typed_find, cl_typed_commit
+from "typed.lsrk" import ClTypedBody, cl_typed_emit, cl_typed_find
 
 // A write owns the visits in the order chosen by cl_col_arguments.
 // Projected field types are actual builder IDs. Return argument indices
