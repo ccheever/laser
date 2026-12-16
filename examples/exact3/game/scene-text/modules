@@ -22,3 +22,4 @@ vendor/game/core/content/command_value.lsrk
 describe.lsrk
 inspect.lsrk
 development.lsrk
+controls.lsrk

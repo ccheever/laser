@@ -24,6 +24,7 @@ st_control
 st_cycles
 st_decimal
 st_default
+st_describe
 st_dev_select
 st_diagnostic
 st_diagnostics
@@ -37,12 +38,15 @@ st_end_mark
 st_envelope
 st_expand
 st_fault_text
+st_field_next
 st_files
 st_fit
 st_float
+st_fragments
 st_grammar_fault
 st_has_seed
 st_header
+st_hints
 st_inline
 st_is_ident
 st_is_key

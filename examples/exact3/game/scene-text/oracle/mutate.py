@@ -43,6 +43,32 @@ probes=[name for name in defs if name.startswith('test_') and reach([name]) & lo
 assert vectors,(target,local)
 needed=reach(local | set(vectors) | set(probes))
 src='\n'.join(body for name,body in defs.items() if name in needed)
+if sys.argv[2:]==['--arms']:
+    import json
+    # Only surviving changes need a three-arm rerun. Keep the exact same
+    # declaration closure, boundary probes and saved vector families.
+    expected=set(probes)
+    for fn,data in vectors.items():
+        expected.add('test_sample_'+fn)
+        literal=''.join('\\x%02x'%b for b in data)
+        src+=f'\npub fn test_sample_{fn}() -> u32:\n\tfacets no_gc, fuel\n\treturn {fn}(b"{literal}")\n'
+    with tempfile.TemporaryDirectory(dir=os.environ['CARGO_TARGET_DIR']) as work:
+        path=Path(work,'sample.lsrk').resolve()
+        path.write_text(src)
+        command=[os.environ['LASER'],'test',str(path),'--pilot-fuel','100000000',
+                 '--native-timeout-ms','3600000','--json']
+        result=subprocess.run(command,cwd=work,stdout=subprocess.PIPE,timeout=3600)
+        report=json.loads(result.stdout)
+        entry,=report['entries']
+        assert (report['test_report_version']==2 and not report['entry_errors']
+                and entry['status']=='complete' and Path(entry['path']).resolve()==path
+                and set(report['arms'])=={'native-o3','native-asan-ubsan','pilot'}
+                and not report['fuel_exhausted'])
+        assert {t['name'] for t in entry['tests']}==expected
+        assert len(expected)==report['passed']+report['failed']
+        assert report['ok'] and not result.returncode and not report['failed']
+    sys.exit(0)
+assert len(sys.argv)==2
 src+='\n@export_abi\npub fn sample_checks() -> u32:\n\tfacets no_gc, fuel\n'
 for i,name in enumerate(probes):
     condition='not '+name+'()' if '-> bool:' in defs[name].splitlines()[0] else name+'()!=0'

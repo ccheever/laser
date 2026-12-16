@@ -22,6 +22,14 @@ def substitution(name, body):
         return 'if compare || out_ret!=1 { return Ok(out_ret); } out_ret=6;'
     if name=='st_lex_page':
         return 'if out_ret<=17 { return Ok(out_ret); } out_ret=st_lex(&[],ignore_nul,unlimited,dst)?;'
+    if name=='st_field_next':
+        return 'if out_ret!=1 { return Ok(out_ret); } out_ret=0;'
+    if name=='st_hints':
+        return 'if out_ret<=0 { return Ok(out_ret); } out_ret=0;'
+    if name=='st_fragments':
+        return 'if out_ret<=0 { return Ok(out_ret); } out_ret=0;'
+    if name=='st_describe':
+        return 'if out_ret<=0 { return Ok(out_ret); } out_ret=0;'
     if name=='st_bind':
         return 'if errors.is_empty() || errors[0]!=0 { return Ok(out_ret); } errors[0]=2;'
     if name=='st_table':

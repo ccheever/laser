@@ -1,0 +1,111 @@
+// Interactive controls are emitted in postorder. A frame remembers the
+// source flag inherited from the parent, independently of default text.
+pub record StControlLevel:
+	count: u32
+	index: u32
+	source: u32
+
+pub record StTraversal:
+	depth: u32
+	step: u32
+
+// 1 selects the current member. 2 requests its child record, even for
+// an empty record. 3 emits the parent with the finished child list.
+// count accompanies the root or a child completion. raw accompanies
+// selection. Only written descendants of written ancestors have source.
+@export_abi
+pub fn st_field_next(edit walk: StTraversal, edit levels: Slice[StControlLevel], count: u32, raw, source: bool) -> u32:
+	if walk.depth>=levels.len: return 4
+	let d=walk.depth
+	var frame=levels[d]
+	if walk.step==0:
+		frame=StControlLevel(count:, index: 0, source: as_u32(source))
+	else if walk.step==1:
+		if d+1>=levels.len: return 4
+		walk.depth=d+1
+		levels[d+1]=StControlLevel(count: 0, index: 0, source: as_u32(frame.source!=0 and raw))
+		walk.step=2
+		return 2
+	else if walk.step==2:
+		frame.count=count
+	else if walk.step==3:
+		if frame.index>=frame.count: return 4
+		frame.index+=1
+	else:
+		return 4
+	levels[d]=frame
+	if frame.index<frame.count:
+		walk.step=1
+		return 1
+	if d==0: return 0
+	walk.depth=d-1
+	walk.step=3
+	return 3
+
+fn st_hint_value(edit dst: Slice[u8], edit n: u32, bits: u64) -> bool:
+	facets no_gc, fuel
+	let width=base_display(bits:, single: false, json: false, edit dst: dst.tail_mut(n))
+	if width<0: return false
+	n+=as_u32(width)
+	return true
+
+fn st_hint_label(edit dst: Slice[u8], edit n: u32, s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if s.len==0: return st_emit(edit dst:, edit n:, s: b"null")
+	return st_json_string(edit dst:, edit n:, text: s)
+
+@export_abi
+pub fn st_hints(extent, step: bool, low, high, increment: u64, group, kind: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var n: u32=0
+	if not st_emit(edit dst:, edit n:, s: b"{\"extent\":"): return -1
+	if extent:
+		if not st_emit(edit dst:, edit n:, s: b"["): return -1
+		if not st_hint_value(edit dst:, edit n:, bits: low): return -1
+		if not st_emit(edit dst:, edit n:, s: b","): return -1
+		if not st_hint_value(edit dst:, edit n:, bits: high): return -1
+		if not st_emit(edit dst:, edit n:, s: b"]"): return -1
+	else if not st_emit(edit dst:, edit n:, s: b"null"): return -1
+	if not st_emit(edit dst:, edit n:, s: b",\"step\":"): return -1
+	if step:
+		if not st_hint_value(edit dst:, edit n:, bits: increment): return -1
+	else if not st_emit(edit dst:, edit n:, s: b"null"): return -1
+	if not st_emit(edit dst:, edit n:, s: b",\"group\":"): return -1
+	if not st_hint_label(edit dst:, edit n:, s: group): return -1
+	if not st_emit(edit dst:, edit n:, s: b",\"kind\":"): return -1
+	if not st_hint_label(edit dst:, edit n:, s: kind): return -1
+	if not st_emit(edit dst:, edit n:, s: b"}"): return -1
+	return as_i64(n)
+
+// The input rows are either raw variant names or completed controls.
+@export_abi
+pub fn st_fragments(pool: Slice[u8], ends: Slice[u32], names: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var start: u32=0
+	var n: u32=0
+	for i in 0..<ends.len:
+		let end=ends[i]
+		if end<start or end>pool.len: return -2
+		if i!=0 and not st_emit(edit dst:, edit n:, s: b","): return -1
+		let s=pool.tail(start).take(end-start)
+		if names:
+			if not st_json_string(edit dst:, edit n:, text: s): return -1
+		else if not st_emit(edit dst:, edit n:, s: s): return -1
+		start=end
+	if start!=pool.len: return -2
+	return as_i64(n)
+
+@export_abi
+pub fn st_describe(ty, key, file, fields: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var n: u32=0
+	if not st_emit(edit dst:, edit n:, s: b"{\"type\":"): return -1
+	if not st_json_string(edit dst:, edit n:, text: ty): return -1
+	if not st_emit(edit dst:, edit n:, s: b",\"key\":"): return -1
+	if not st_json_string(edit dst:, edit n:, text: key): return -1
+	if not st_emit(edit dst:, edit n:, s: b",\"file\":"): return -1
+	if not st_json_string(edit dst:, edit n:, text: file): return -1
+	if not st_emit(edit dst:, edit n:, s: b",\"fields\":["): return -1
+	if not st_emit(edit dst:, edit n:, s: fields): return -1
+	if not st_emit(edit dst:, edit n:, s: b"]}"): return -1
+	return as_i64(n)

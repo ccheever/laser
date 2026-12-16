@@ -41,6 +41,8 @@ fn shape(desc: &Desc, node: u32) -> String {
             dst.truncate(n.try_into().unwrap());
             return String::from_utf8(dst).unwrap();
         }
-        dst.resize(dst.len()*2, 0);
+        let next = dst.len().saturating_mul(2).min(u32::MAX as usize);
+        assert!(next > dst.len(), "display exceeds the K slice limit");
+        dst.resize(next, 0);
     }
 }
