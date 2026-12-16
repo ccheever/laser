@@ -385,3 +385,24 @@ changes remain. The 22 group tests, 12 SDK cases and 13 dependent tests
 passed. The one failure among 425 enabled library tests was the same
 Swift ceiling as in the unmodified control. No new row qualifies for
 complete or replayed status. See REPORT.md for the staged restart.
+
+## Cargo payload projection
+
+[observed] At 03cc742837 the sixteen additional discovery providers
+compile unchanged. K constructs the typed package and resolve ranges
+from interned Cargo observations and selects the ordered node, feature,
+kind and lookup results. The adapter retains decoded text and projects
+the selected slots back to borrowed values. The first settings refusal
+and dispatcher flags now come from K. Edited file payload.lsrk rejected
+all four sampled changes after adding an empty key and independent
+column length checks. The 477 native, sanitizer, Pilot and Wasm cases
+passed. The integrated probe caught 56 of 56 omitted calls.
+
+[inferred] The shared API would benefit from lookup on borrowed record
+slices for jobs with many callbacks. Rebuilding a name arena on lookup
+and reborrowing a state arena per observation adds allocation. The
+compiler refused consuming an arena local to a nested loop and the
+single large metadata function failed a Lean cutpoint check. Extracting
+feature ordering, target selection and dependency handling into helpers
+preserved the checks and reduced the function size. No new language
+feature is necessary for the current experiment.

@@ -67,3 +67,7 @@ handoff.lsrk	27	1	rows.len!=1	false	refused	6	if rows.len!=1: return false
 handoff.lsrk	57	1	!=	==	refused	9	if rows.len!=1 or path==4294967295: return false
 handoff.lsrk	63	1	rows.len!=1	true	refused	7	if rows.len!=1: return false
 handoff.lsrk	66	1	not at_recipe_read_complete(edit read:,done:)	false	refused	0	if not at_recipe_read_complete(edit read:,done:): return false
+payload.lsrk	36	1	or	and	refused	24	if dev==4294967295 or package_flags.len!=packages.len or selected.len!=targets.len or schedule.len!=deps.len or frame.len!=kinds.len: return false
+payload.lsrk	113	1	>	>=	refused	19	if result.len!=1 or rows.len!=keys.len or paths.len!=keys.len or query>raw.len: return false
+payload.lsrk	198	1	path==4294967295 or (stat.len!=11 and stat.len!=0)	true	refused	13	if path==4294967295 or (stat.len!=11 and stat.len!=0): return -1
+payload.lsrk	257	1	<	<=	refused	2	for i in 0..<kinds.len:

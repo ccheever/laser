@@ -64,7 +64,8 @@ def install():
             a=text.index('                let deps = nodes.get(id)')
             b=text.index('            }\n            roots.extend',a)
             text=text[:a]+'                if !found { return Err("missing archive dependency node".into()); }\n'+text[b:]
-            text=discovery.inputs(text)
+            import payload
+            text=payload.inputs(discovery.inputs(text))
         p.write_text(text)
     for name in ['catalogue_recipe_runner_tests','catalogue_metadata_tests','device_inputs_tests']:
         p=src/(name+'.rs')

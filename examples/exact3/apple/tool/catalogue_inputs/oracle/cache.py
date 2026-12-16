@@ -6,7 +6,7 @@ import mutate
 index=Path('oracle/mutation-pins.json')
 def signature(name):
     body=mutate.body(name)
-    if name in ('batch','handoff','watch'):
+    if name in ('batch','handoff','watch','payload'):
         import join
         for path in join.providers():
             if path.name in body or path.name=='types.lsrk':

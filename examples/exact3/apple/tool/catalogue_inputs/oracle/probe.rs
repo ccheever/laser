@@ -130,3 +130,43 @@ fn at_ci_probe_discovery(){
     snapshot.set_listing((vec!["one".into()],"files".into()));
     assert_eq!(snapshot.listings[snapshot.row[0].listing as usize].1,"files");
 }
+
+#[test]
+fn at_ci_probe_payload(){
+    let mut metadata:Metadata=serde_json::from_str(r#"{
+        "packages":[{"id":"reg","name":"a","version":"1","source":"registry","manifest_path":"reg","targets":[]},
+            {"id":"local","name":"a","version":"1","source":null,"manifest_path":"here",
+             "targets":[{"kind":["bin"],"src_path":"bin"},{"kind":["lib"],"src_path":"lib"}]}],
+        "resolve":{"nodes":[{"id":"local","features":["z","é","z","a"],"deps":[
+           {"name":"alias","pkg":"reg","dep_kinds":[{"kind":"dev","target":null},{"kind":null,"target":null}]},
+           {"name":"unused","pkg":"reg","dep_kinds":[]}]},
+           {"id":"local","features":[],"deps":[]}]},
+        "workspace_members":["local"]}"#).unwrap();
+    let (slots,last)=project(&mut metadata,&["a","missing"]).unwrap();
+    assert_eq!(slots,[1,u32::MAX]);
+    assert_eq!(last,[1,1]);
+    assert_eq!(metadata.packages[1].class,3);
+    assert_eq!(metadata.packages[1].targets.len(),1);
+    let n=&metadata.resolve.nodes[0];
+    assert_eq!(n.features,["a","z","é"]);
+    assert_eq!(n.deps.len(),1);
+    assert_eq!(n.deps[0].dep_kinds.len(),1);
+    assert!(normalized_path(Path::new("no-input-x"),Path::new("no-input-y")));
+    let mut covered=Covered::default();
+    let p=Path::new("p");
+    covered.add(p,Path::new("a"));
+    covered.add(p,Path::new("b"));
+    covered.add(p,Path::new("a"));
+    assert_eq!(covered.query(p,&["b".into()],true),4294967298);
+    assert_eq!(covered.query(p,&["b".into()],false),2);
+    let old=Libraries::order(1,vec!["z".into(),"a".into()],None).unwrap().unwrap();
+    assert_eq!(old,[PathBuf::from("a"),PathBuf::from("z")]);
+    assert!(Libraries::order(1,vec!["z".into(),"x".into()],Some(&old)).unwrap().is_none());
+    let mut reasons=Reasons::default();
+    reasons.push(Some("initial"));
+    reasons.push(Some("late"));
+    assert_eq!(reasons.first(),Some("initial"));
+    assert!(Discovery::published(reasons.row(true),reasons.first()).bypassed());
+    assert!(ci::at_catalogue_recent(true,false,false,9,10).unwrap());
+    assert_eq!(capture(4,&[1;11],&[2;4]).unwrap().len(),16);
+}

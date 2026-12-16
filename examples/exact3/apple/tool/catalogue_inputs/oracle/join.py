@@ -17,7 +17,10 @@ shared=('recipe_rows','recipe_set','snapshot_rows','input_rows','recipe_read')
 def providers():
     import os
     root=Path(os.environ.get('AT_CI_PROVIDER','..'))
-    return [root/'types.lsrk',*(root/'shared'/(name+'.lsrk') for name in shared)]
+    names=dict.fromkeys(shared)
+    for name in Path('order').read_text().splitlines():
+        names.update(dict.fromkeys(re.findall(r'^from "shared/(.+?)\.lsrk"',Path(name).read_text(),re.M)))
+    return [root/'types.lsrk',*(root/'shared'/(name+'.lsrk') for name in names)]
 
 def stage(folder):
     import shutil

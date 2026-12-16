@@ -43,24 +43,36 @@ A late bypass still selects the resolved digest and host directory.
 The K read continuation records the observation before issuing op 8.
 Only a tracked source may return absence on NotFound.
 
-To replace the remaining Rust payloads we need insert, lookup, ordered
-iteration and release for package digests and watches, covered paths,
-target digests and directories, common files, source roots and owners,
-shared watches, exempt paths and loader paths. We also need byte stores
-for wrapper, digest and host handles and the resolver's directory and
-manifest maps and listing. AtSnapshot.files now uses AtWatchedInput
-with a stable slot independent of sorted path position. The absence
-sentinel differs from an unknown path. The provider takes an Arena,
-which cannot survive an ABI return. Indexed Slice[AtWatchedInput]
-variants of find, present and first_change would remove the temporary
-one-row arena on each observation. No shared layout changes requested.
+### Cargo payloads and maps
 
-Metadata, Package, Target, Resolve, Node, Dependency, Kind, ArchiveInputs,
-FileState, Settings and Dispatcher still need complete payloads. Cargo
-resolution and file observations need host requests with failure and
-cleanup. The lockfile needs canonical Rust-compatible TOML output after
-projecting the package, dependency and unused-patch tables. The generic
-reader alone cannot supply the bytes fed to the digest.
+The sixteen providers published through 03cc742837 are connected in
+payload.lsrk. AtCargoMetadata and the resolve range back the graph
+projection. Full node order is retained for lock hashing. The last row
+for a repeated node ID selects traversal edges. Aliases remain distinct.
+The adapter converts the serde DTO and retains borrowed strings and
+paths. Archive and target lookups use the shared name table. Coverage
+keeps absent paths in the watch set and gates matching on presence.
+K sorts library filenames and compares their stable path IDs. The
+first settings refusal wins and dispatcher options are now K decisions.
+
+For the next step, provide a persistent job owner or slice variants of
+the arena-only find, publish and capture functions. A native ABI call
+cannot retain an arena on return. Name tables are currently rebuilt
+from borrowed keys. The host indexes directory loans by PathBuf and
+interns path components. K reborrows one path bucket for coverage and
+one candidate for capture. Snapshot capture publishes the state in a
+temporary arena and stores its serialized words in the stable watch
+loan. A direct indexed state tape would avoid the temporary arena.
+
+Remaining stores need ordered insertion, lookup and release for
+manifests, common files, source roots, owners, shared watches, exempt
+and loader paths, listing payloads and lock hashes. Cargo resolution
+and filesystem observations still need request and failure handling.
+JSON decoding needs an ordered Cargo projection with optional fields.
+The lockfile needs canonical TOML output after removing package and
+unused-patch tables and projecting each record without dependencies.
+The settings and dispatcher handles still need path storage and byte
+loans through library lookup. No shared layout was changed.
 
 stream.lsrk follows keys.lsrk in the join and uses the digest functions
 from the same source unit. at_catalogue_feed accepts raw or framed
