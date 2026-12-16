@@ -89,3 +89,25 @@ pub fn test_gv_clock_session_recovery() -> bool:
 	if gv_clock_retain(edit rows:, edit q: q.as_mut_slice())!=0: return false
 	let r=rows.at(0)
 	return r.generation==42 and r.context==0 and r.pending==0 and r.lost==0
+
+pub fn test_gv_clock_release_retained() -> bool:
+	facets fuel
+	var rows: Arena[GvGenerationState]=arena_new(0)
+	var q: FixedArray[u64,8]=fixed_new()
+	for stage in 0..<2:
+		q[5]=0
+		q[2]=1
+		q[3]=9
+		q[4]=10
+		if gv_clock_retain(edit rows:, edit q: q.as_mut_slice())!=1: return false
+		if rows.at(0).lost!=1 or rows.at(0).pending!=10: return false
+		if stage==1:
+			q[5]=1
+			if gv_clock_retain(edit rows:, edit q: q.as_mut_slice())!=8: return false
+			q[5]=2
+			if gv_clock_retain(edit rows:, edit q: q.as_mut_slice())!=9: return false
+			if rows.at(0).context!=2 or rows.at(0).lost!=1: return false
+		q[5]=5
+		if gv_clock_retain(edit rows:, edit q: q.as_mut_slice())!=11+stage: return false
+		if rows.at(0).pending!=0 or rows.at(0).lost!=0: return false
+	return true
