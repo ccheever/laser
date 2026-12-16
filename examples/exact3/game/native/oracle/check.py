@@ -263,7 +263,7 @@ else:
         bad.write_text(src.replace(old,new,1))
         test_entry(bad,mutant=True)
     from concurrent.futures import ThreadPoolExecutor
-    with ThreadPoolExecutor(max_workers=2) as jobs:
+    with ThreadPoolExecutor(max_workers=min(2,int(env.get('GN_TEST_JOBS','2')))) as jobs:
         list(jobs.map(mutate,range(len(mutations))))
     assert proof['binary']==hashlib.sha256(P(laser).read_bytes()).hexdigest(), 'compiler changed during check'
     proof['rung2']=dict(commands=commands.copy(),vectors=counts,tests=total,arms=3,
@@ -291,7 +291,7 @@ if 'isolated' not in sys.argv:
     proof['bypass']['discarded_results']=forwarding(work,run)
     proof['bypass']['commands']=commands.copy()
     commands.clear()
-    from integration import packages, record, test
+    from integration import packages, record, test, stock_failures
     observed={}
     for package in packages:
         directory=work/package
@@ -304,6 +304,11 @@ if 'isolated' not in sys.argv:
     if not proof['rung3']['packages']['exact-game-native']['exit']:
         subprocess.run([sys.executable,'-B','oracle/children.py'],check=True)
     if not ok:
+        # Distinguish host failures also seen in stock from regressions.
+        # Preserve the original exit and require successful linked tests.
+        proof=json.loads(evidence.read_text())
+        proof['stock_comparison']=stock_failures(proof,rust.parents[1],target)
+        evidence.write_text(json.dumps(proof,indent=2)+'\n')
         subprocess.run([sys.executable,'-B','oracle/audit.py'],check=True)
         sys.exit(1)
 else:
