@@ -1,0 +1,26 @@
+@export_abi
+fn test_ks_fx_publication() -> bool:
+	var state: FixedArray[u32,1]=fixed_new()
+	if ks_fx_link(slot: 6,web: true,publish: true,edit state: state.as_mut_slice())!=0: return false
+	if ks_fx_link(slot: 5,web: true,publish: true,edit state: state.as_mut_slice().take_mut(0))!=0: return false
+	for i in 0..<6:
+		if ks_fx_link(slot: i,web: true,publish: false,edit state: state.as_mut_slice())!=0: return false
+		if i==0:
+			if ks_fx_link(slot: i,web: false,publish: false,edit state: state.as_mut_slice())!=0: return false
+		else:
+			if ks_fx_link(slot: i,web: false,publish: true,edit state: state.as_mut_slice())!=1: return false
+			if ks_fx_link(slot: i,web: true,publish: false,edit state: state.as_mut_slice())!=0: return false
+		if ks_fx_link(slot: i,web: i!=0,publish: true,edit state: state.as_mut_slice())!=2: return false
+		if ks_fx_link(slot: i,web: true,publish: true,edit state: state.as_mut_slice())!=2: return false
+	for i in 0..<6:
+		if ks_fx_link(slot: i,web: true,publish: false,edit state: state.as_mut_slice())!=2: return false
+	return state[0]==63
+
+@export_abi
+fn test_ks_fx_initial() -> bool:
+	let a=ks_fx_initial_axis()
+	if a.xBits!=0 or a.yBits!=0 or a.zBits!=0x3f800000: return false
+	if not ks_fx_empty(0) or ks_fx_empty(1): return false
+	if ks_fx_is_3d(x: -0.0,y: 0.0): return false
+	if not ks_fx_is_3d(x: 0.0,y: -1.0): return false
+	return ks_fx_is_3d(x: 1.0,y: 0.0)

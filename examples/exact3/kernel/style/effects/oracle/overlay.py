@@ -18,15 +18,6 @@ def apply(dest):
             end=s.index('\n'+indent+'}',j)
             s=s[:j]+'\n'+indent+'    '+body+s[end:]
         p.write_text(s)
-    forward('effects',[('','parse<T>', '''
-    #[cfg(target_arch = "wasm32")]
-    let linked=LINKED.get().copied();
-    #[cfg(not(target_arch = "wasm32"))]
-    let linked: Option<&Effects>=None;
-    let effects=match laser_style::ks_fx_route(cfg!(target_arch = "wasm32"),linked.is_some()).unwrap(){
-        1=>&GRAMMARS, 2=>linked?, _=>return None,
-    };
-    pick(effects)(css)''')])
     forward('backdrop',[
         ('','parse(text: &str) -> Result','super::fx::backdrop(text)'),
         ('impl BackdropFilter','css(','super::fx::backdrop_css(self)'),
@@ -35,19 +26,11 @@ def apply(dest):
     forward('space',[
         ('','velocity(','''super::fx::space(1,text).map(|v|Vec2{x:v[0],y:v[1]}).ok_or(
         StyleValueError::WrongKind{style:StyleId::TranslateVelocity,expected:super::fx::ROW[0]})'''),
-        ('','rotate(','''#[cfg(target_arch = "wasm32")]
-    LINKED.get()?;
-    super::fx::space(2,text).map(|v|([v[0],v[1],v[2]],v[3]))'''),
         ('impl RotateAxis','grammar(','super::fx::space(3,css).map(|v|Self([v[0],v[1],v[2]]))'),
         ('impl RotateAxis','css(','super::fx::axis(self.0)'),
         ('','translate_parts(','super::fx::space(4,text).map(|v|(Vec2{x:v[0],y:v[1]},Vec2{x:v[2],y:v[3]},v[4]))'),
         ('','perspective(','super::fx::space(5,text).map(|v|v[0])'),
         ('','font_stretch(','super::fx::space(6,text).map(|v|v[0])'),
-        ('','f32_row(','''#[cfg(target_arch = "wasm32")]
-    let ready=LINKED.get().is_some();
-    #[cfg(not(target_arch = "wasm32"))]
-    let ready=true;
-    super::fx::value(style,value,ready,super::stroke::parse)''')
     ])
     forward('stroke',[('','grammar(','super::fx::stroke(text)')])
     forward('symbols',[
@@ -87,3 +70,5 @@ def apply(dest):
     a=s.index('let lum =')
     b=s.index('exact_color::Wide {',a)
     path.write_text(s[:a]+'assert!(laser_style::ks_fx_wide(shadowed,&mut c).unwrap());\n                '+s[b:])
+    import runpy
+    runpy.run_path(str(here/'adapter/links.py'))['install'](root,forward)

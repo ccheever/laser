@@ -73,3 +73,24 @@ source, archive and Wasm byte for byte. Repository checks passed
 all 22 cases, issue validation and 1,840 references in 299 LLPs.
 The regression trace was added to the root after this standalone
 run. It was also run separately on the integrated test binary.
+
+## Ownership pass
+
+[observed] The starting port reproduced 3,456 fixed records and ran
+146 focused tests on three arms. The shared ledger failed before
+compilation, so this pass uses the lead's production join, oracle
+workspace and binding instrumentation directly. The group runner
+adapts environment/oracle/standalone.py. The first matched workload
+parses seven backdrop strings, renders CSS or a named refusal and
+drops each result. The driver rotates Rust, integrated and Rust
+control order for nine samples after 7,000 warmups per process. The
+first median paired change was +76.9% over 140,000 calls. Peak RSS
+includes process startup and the Rust carrier. These noisy samples
+do not establish parity. The final baseline is rerun after changes.
+
+[observed] On compiler 3214567e public functions reject a callback
+parameter with LSR0105. Effects retains a caller-supplied generic
+picker. K now owns which grammar calls require a link and when each
+link is published. A Mutex protects the bytes across host calls.
+Repeated publication, independent slots, native and web admission,
+invalid slot and short state run in the focused K replay.

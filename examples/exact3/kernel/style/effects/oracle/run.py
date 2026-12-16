@@ -7,6 +7,7 @@ sys.path.insert(0,str(root/'oracle'))
 def tests():
     vectors=[bytes.fromhex(line.split()[1]) for line in (here/'vectors.txt').read_text().splitlines()]
     text=(here/'replay.lsrk').read_text()
+    text+='\n'+(here/'links.lsrk').read_text()
     for i in range(0,len(vectors),24):
         raw=b''.join(vectors[i:i+24])
         word=''.join('\\x%02x'%c for c in raw)

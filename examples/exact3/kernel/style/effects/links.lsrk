@@ -1,0 +1,24 @@
+from "types.lsrk" import KsRotateAxis, KsBackdropFilter
+
+// The caller synchronizes the word. Slot zero is backdrop, which
+// requires publication on native too. The other five are web gates.
+@export_abi
+fn ks_fx_link(slot: u32,web,publish: bool,edit state: Slice[u32]) -> u32:
+	if slot>5 or state.len==0: return 0
+	let bit: u32=1<<slot
+	let gated=web or slot==0
+	if publish and gated: state[0]=state[0]|bit
+	return ks_fx_route(web: gated,linked: (state[0]&bit)!=0)
+
+@export_abi
+fn ks_fx_empty(count: u32) -> bool:
+	let filter=KsBackdropFilter(first: 0,count:)
+	return filter.count==0
+
+@export_abi
+fn ks_fx_initial_axis() -> KsRotateAxis:
+	return KsRotateAxis(xBits: 0,yBits: 0,zBits: 0x3f800000)
+
+@export_abi
+fn ks_fx_is_3d(x,y: f32) -> bool:
+	return x!=0.0 or y!=0.0

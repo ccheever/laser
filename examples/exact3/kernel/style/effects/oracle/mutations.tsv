@@ -59,3 +59,8 @@ wideDark	k=(peak-0.33)/peak	k=(peak-0.31)/peak
 wideLight	if peak>ceiling: ceiling=peak	if peak>ceiling: ceiling=1.0
 wideCut	else if lum<=0.83077	else if lum<0.83077
 wideZero	rgb[i]=0.33	rgb[i]=0.32
+linkedNative	web or slot==0	web and slot==0
+linkWrite	state[0]=state[0]|bit	state[0]=bit
+axisDefault	zBits: 0x3f800000	zBits: 0
+plane	return x!=0.0 or y!=0.0	return x!=0.0 and y!=0.0
+none	return filter.count==0	return filter.count!=0

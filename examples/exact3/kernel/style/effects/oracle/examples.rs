@@ -216,7 +216,15 @@ fn color_test() {
     }
 }
 fn main() {
+    assert_eq!(BackdropFilter::check("none").unwrap_err(),
+        "`backdrop-filter` is not linked into this artifact (LLP 1053.000 §2)");
     st::link_backdrop_filter();
+    st::link_backdrop_filter();
+    assert!(BackdropFilter::check("none").unwrap().is_none());
+    assert!(!BackdropFilter::check("blur()").unwrap().is_none());
+    assert_eq!(space::RotateAxis::default().0.map(f32::to_bits), [0,0,1.0f32.to_bits()]);
+    assert!(!space::RotateAxis::default().is_3d());
+    assert!(space::RotateAxis::parse("y 30deg").unwrap().is_3d());
     let native = st::effects::parse("", |_| |_| Some(1u32)).unwrap_or_default();
     let before = st::fx_web::parse("", |_| |_| Some(2u32)).unwrap_or_default();
     st::fx_web::link();
