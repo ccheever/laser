@@ -2,7 +2,7 @@
 
 Experimental port of Exact3 game/store. The [plan](PLAN.md) fixes group ownership and the [group ledgers](#group-checks) identify the evidence for each file. The interface below includes planned operations. A declaration alone earns no coverage. Until replaced in the ledger, Rust still owns the behavior and integration, including generic values, lifetimes, panic unwinding and destruction.
 
-From the lane root source `lane-env.sh`, then run `./check.sh` in this directory. Use `./check.sh bench` for paired samples. The first workload compares a stream of rounded numeric keys with optimized Rust, counting the call boundary, alternating order and checking equal outputs. Record raw elapsed nanoseconds, median paired change, a Rust repeat and process peak memory. It is a baseline only. Harness source has 6,965 lines across the root and group oracle directories (Rust, Python, JS and K). The adapter has 1,791 Python and Rust lines including scratch staging and test accounting. Generated bindings and vectors are excluded.
+From the lane root source `lane-env.sh`, then run `./check.sh` in this directory. Use `./check.sh bench` for paired samples. The first workload compares a stream of rounded numeric keys with optimized Rust, counting the call boundary, alternating order and checking equal outputs. Record raw elapsed nanoseconds, median paired change, a Rust repeat and process peak memory. It is a baseline only. Harness source has 7,387 lines across the root and group oracle directories (Rust, Python, JS and K). The adapter has 1,855 Python and Rust lines including scratch staging and test accounting. Generated bindings and vectors are excluded.
 
 ## Public interface
 
@@ -247,6 +247,10 @@ Each group owns one ledger. Run its check.sh to rebuild the shared program and R
 | PagedVec::differing_rows and native PagedDifference display | gs_paged_visit, gs_paged_different, gs_paged_display | Persistent nodes, encoding, shape rendering and string ownership |
 
 The check compares every copy under vendor/base with the published snapshots. It prints the matching versions and rejects a file that differs from the newest one.
+
+## Consumer checks
+
+The [game/core exports](EXPORTS.md#interfaces-for-gamecore) are standalone K modules. Copy the indicated providers into one directory with their dependencies. The scripted client joins the tests and imports the unchanged provider files. Run `./check.sh providers` to regenerate [consumer evidence](shared/core/evidence.json), including fresh Rust answers from oracle/clients.rs and a cross-module restore and read. The normal check runs this first. The [audit](shared/core/mutations.json) records the original seeded changes and subsequent targeted retests. Use `./check.sh audit shared/core/banks.lsrk` for a fresh single-provider sweep.
 
 ## Shared operations
 

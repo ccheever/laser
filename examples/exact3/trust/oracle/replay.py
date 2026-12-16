@@ -48,6 +48,26 @@ for i,line in enumerate(Path(sys.argv[1]).read_text().splitlines()):
             bad=[flip(0,0),flip(last,32),flip(0,96),flip(last,len(items[last])//2-1),whole[:-2],whole+"00"]
             for n,ans in enumerate(bad):
                 cases.append(test(f'refuse_{i}_{n}',f'trust_replay_refused(data: {blob(data)},answers: {blob(ans)})'))
+        # Malformed requests a Rust caller cannot build (cases bounds9 and
+        # bounds10: no chain, so the epoch list ends the request): a huge,
+        # a 2^32-too-many or a one-too-many epoch count, the last byte
+        # missing, an invalid UTF-8 last byte.
+        raw=bytes.fromhex(data)
+        count=int.from_bytes(raw[40:48],'little')
+        if label in ('bounds9','bounds10') and int.from_bytes(raw[88:96],'little')==0 and 0<count<=32:
+            whole="01"+"".join(items)
+            bad=[raw[:40]+(1<<40).to_bytes(8,'little')+raw[48:],raw[:40]+(count+(1<<32)).to_bytes(8,'little')+raw[48:],raw[:40]+(count+1).to_bytes(8,'little')+raw[48:],raw[:-1]]
+            at=352+sum(int.from_bytes(raw[48+8*k:56+8*k],'little') for k in range(5))
+            for _ in range(count):
+                last=int.from_bytes(raw[at:at+4],'little')
+                at+=4+last
+            assert at==len(raw)
+            if last:
+                bad.append(raw[:-1]+b'\xff')
+            for n,req in enumerate(bad):
+                cases.append(test(f'abi_{i}_{n}',f'trust_replay_refused(data: {blob(req.hex())},answers: {blob(whole)})'))
+        if len(expect)//2-136>16480:
+            cases.append(test(f'fit_{i}',f'trust_replay_fit(data: {blob(data)},answers: {blob("01"+trace.replace(",",""))},expected: {blob(expect)})'))
         # A sample checked by K's own Ed25519 (no transcript), at most two
         # calls (three exceed the Pilot arm's step budget).
         if len(items)<=2 and i%5==0 and os.environ.get('KREPLAY_DIRECT')!='0':

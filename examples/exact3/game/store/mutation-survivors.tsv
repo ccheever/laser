@@ -32,3 +32,6 @@ paged/difference.lsrk	20	>=	>	At base equal to length the subtraction gives zero
 paged/difference.lsrk	22	>	>=	At equality the number of remaining positions equals the leaf size. Both paths return the same visit count.
 shared/slot.lsrk	22	>	>=	When base equals end the required 64 byte header cannot fit. The extent check independently refuses the zero-size span. The slot ending exactly at size is exercised by the first write.
 shared/slot.lsrk	30	>	>=	At first equal to limit no bytes are left and required is at least 64. Both versions deny the claim. A claim that consumes all remaining bytes is tested.
+shared/core/versions.lsrk	74	>=	>	An exhausted run returns first equal to the page width and count zero. At equality a zero-trip scan computes the identical pair.
+shared/core/fetch.lsrk	137	not ok	false	A failed row latches ok false. Extra iterations can append temporary values from the remainder of the run. All such rows are rolled back to the original length, holds are closed and no observer is called in the loop. The clients check the result and released holds, not temporary capacity or redundant visits.
+shared/core/effective.lsrk	69	>=	>	At id equal to base the difference is zero. The first comparison can skip checking that zero is below 64. The id still sets bit zero. The inclusive stop at the next word is tested separately.

@@ -1,0 +1,131 @@
+// Only the file owner begins, seals and releases a generation.
+// Store original syntax and expansion handles together. Never store a
+// syntax address. A refusal can be published even without an expansion.
+pub record CtFileLease:
+	generation: u32
+	status: u32
+	file: u32
+	expanded: u32
+	types: u32
+	expressions: u32
+	refusals: u32
+
+pub record CtCheckedExpr:
+	occurrence: u32
+	scope: u32
+	ty: u32
+	purity: u32
+	external: u32
+	expanded: u32
+	span: u32
+	kind: u32
+	index: u32
+
+pub record CtRefusalSite:
+	code: u32
+	message: u32
+	occurrence: u32
+	line: u32
+	col: u32
+	end_col: u32
+	source_id: u32
+
+pub fn ct_checked_create(edit file: Slice[u32], generation, authored, expanded, types: u32) -> bool:
+	requires file.len>=7
+	if generation==4294967295 or authored==4294967295: return false
+	file[0]=generation
+	file[1]=1
+	file[2]=authored
+	file[3]=expanded
+	file[4]=types
+	file[5]=0
+	file[6]=0
+	return true
+
+pub fn ct_checked_seal(edit file: Slice[u32], generation: u32) -> bool:
+	requires file.len>=7
+	if file[0]!=generation or file[1]!=1: return false
+	if file[6]==0 and (file[3]==4294967295 or file[4]==4294967295): return false
+	file[1]=2
+	return true
+
+pub fn ct_checked_release(edit file: Slice[u32], generation: u32) -> bool:
+	requires file.len>=7
+	if file[0]!=generation or file[1]==0: return false
+	file[1]=0
+	return true
+
+pub fn ct_checked_find(file: Slice[u32], generation: u32) -> CtFileLease:
+	requires file.len>=7
+	if file[0]!=generation or file[1]!=2:
+		return CtFileLease(generation:, status: 3, file: 4294967295, expanded: 4294967295, types: 4294967295, expressions: 0, refusals: 0)
+	var status: u32=2
+	if file[6]!=0: status=1
+	return CtFileLease(generation:, status:, file: file[2], expanded: file[3], types: file[4], expressions: file[5], refusals: file[6])
+
+fn ct_checked_slot(entries: Slice[u32], count, occurrence, scope: u32) -> u32:
+	facets no_gc, fuel
+	for i in 0..<count:
+		let at=9*i
+		if entries[at]==occurrence and entries[at+1]==scope: return i
+	return count
+
+// The caller supplies checked facts from the same syntax lease. A
+// repeated occurrence in a different lexical context is a distinct row.
+pub fn ct_checked_edit(edit file, edit entries: Slice[u32], generation: u32, row: CtCheckedExpr) -> bool:
+	facets no_gc, fuel
+	requires file.len>=7
+	if file[0]!=generation or file[1]!=1 or file[5]>entries.len/9: return false
+	if row.occurrence==4294967295 or row.scope==4294967295 or row.purity>2: return false
+	if row.kind>10 and row.kind!=4294967295: return false
+	if row.ty==4294967293: return false
+	let slot=ct_checked_slot(entries:, count: file[5], occurrence: row.occurrence, scope: row.scope)
+	if slot>=entries.len/9: return false
+	let at=9*slot
+	entries[at]=row.occurrence
+	entries[at+1]=row.scope
+	entries[at+2]=row.ty
+	entries[at+3]=row.purity
+	entries[at+4]=row.external
+	entries[at+5]=row.expanded
+	entries[at+6]=row.span
+	entries[at+7]=row.kind
+	entries[at+8]=row.index
+	if slot==file[5]: file[5]+=1
+	return true
+
+pub fn ct_checked_lookup(file, entries: Slice[u32], generation, occurrence, scope: u32) -> u32:
+	facets no_gc, fuel
+	requires file.len>=7
+	if file[0]!=generation or file[1]!=2 or file[5]>entries.len/9: return 4294967293
+	let slot=ct_checked_slot(entries:, count: file[5], occurrence:, scope:)
+	if slot==file[5]: return 4294967295
+	return slot
+
+pub fn ct_checked_expression(file, entries: Slice[u32], generation, slot: u32) -> CtCheckedExpr:
+	requires file.len>=7
+	if file[0]!=generation or file[1]!=2 or file[5]>entries.len/9 or slot>=file[5]:
+		return CtCheckedExpr(occurrence: 4294967295, scope: 4294967295, ty: 4294967293, purity: 0, external: 0, expanded: 4294967295, span: 4294967295, kind: 4294967295, index: 4294967295)
+	let at=slot*9
+	return CtCheckedExpr(occurrence: entries[at], scope: entries[at+1], ty: entries[at+2], purity: entries[at+3], external: entries[at+4], expanded: entries[at+5], span: entries[at+6], kind: entries[at+7], index: entries[at+8])
+
+pub fn ct_checked_refuse(edit file, edit errors: Slice[u32], generation: u32, row: CtRefusalSite) -> bool:
+	requires file.len>=7
+	if file[0]!=generation or file[1]!=1 or file[6]>=errors.len/7 or row.code==4294967295: return false
+	let at=7*file[6]
+	errors[at]=row.code
+	errors[at+1]=row.message
+	errors[at+2]=row.occurrence
+	errors[at+3]=row.line
+	errors[at+4]=row.col
+	errors[at+5]=row.end_col
+	errors[at+6]=row.source_id
+	file[6]+=1
+	return true
+
+pub fn ct_checked_refusal(file, errors: Slice[u32], generation, slot: u32) -> CtRefusalSite:
+	requires file.len>=7
+	if file[0]!=generation or file[1]!=2 or file[6]>errors.len/7 or slot>=file[6]:
+		return CtRefusalSite(code: 4294967295, message: 4294967295, occurrence: 4294967295, line: 0, col: 0, end_col: 0, source_id: 4294967295)
+	let at=7*slot
+	return CtRefusalSite(code: errors[at], message: errors[at+1], occurrence: errors[at+2], line: errors[at+3], col: errors[at+4], end_col: errors[at+5], source_id: errors[at+6])

@@ -1,6 +1,7 @@
 @export_abi
 pub fn test_collection_limits() -> bool:
 	facets no_gc, fuel
+	if not door_check_invalid_path(): return false
 	var rows: Arena[DoorRow]=arena_new(0)
 	var events: Arena[DoorTrace]=arena_new(64)
 	var done: Arena[DoorId]=arena_new(8)
@@ -46,3 +47,39 @@ pub fn test_collection_limits() -> bool:
 	if not door_mark_snapshots(edit rows:): return false
 	let frozen=rows.at(second)
 	return frozen.c==1 and frozen.d==0
+
+// A list contributes its field name but its element index is not a
+// symbol. Keep empty keys, dotted keys and the explicit result root.
+fn door_check_invalid_path() -> bool:
+	facets no_gc, fuel
+	var r: Arena[DoorRow]=arena_new(0)
+	var text: Arena[DoorChar]=arena_new(0)
+	var loans: Arena[DoorChar]=arena_new(0)
+	let prefix=door_name(edit text:,data: b"result")
+	let name=door_name(edit text:,data: b"a.b")
+	let empty=door_name(edit text:,data: b"")
+	let leaf=door_save(edit text: loans,data: b"leaf")+4294967296
+	let result=door_put(edit r:,v: door_row(t: 0,a: 0,b: leaf))
+	let root=door_put(edit r:,v: door_row(t: 73,a: 0,b: prefix))
+	r[root].c=7
+	let list=door_put(edit r:,v: door_row(t: 73,a: as_u64(root),b: name))
+	r[list].c=6
+	let elem=door_put(edit r:,v: door_row(t: 73,a: as_u64(list),b: 99))
+	r[elem].c=7
+	let object=door_put(edit r:,v: door_row(t: 73,a: as_u64(elem),b: empty))
+	let parent=as_u64(object)
+	r[result].d=parent
+	var dst: FixedArray[u8,16]=fixed_new()
+	var short: FixedArray[u8,15]=fixed_new()
+	if door_invalid_path(rows: r,text:,loans:,status: 4,edit dst: short.as_mut_slice())!=16: return false
+	if short[14]!=0: return false
+	if door_invalid_path(rows: r,text:,loans:,status: 4,edit dst: dst.as_mut_slice())!=16: return false
+	if not dst.as_slice().eq_at(0,b"result.a.b..leaf"): return false
+	r[root].b=0
+	if door_invalid_path(rows: r,text:,loans:,status: 20,edit dst: dst.as_mut_slice())!=9: return false
+	if not dst.as_slice().eq_at(0,b"a.b..leaf"): return false
+	if door_invalid_path(rows: r,text:,loans:,status: 3,edit dst: dst.as_mut_slice())!=4: return false
+	if not dst.as_slice().eq_at(0,b"leaf"): return false
+	r[result].b=name
+	if door_invalid_path(rows: r,text:,loans:,status: 21,edit dst: dst.as_mut_slice())!=3: return false
+	return dst.as_slice().eq_at(0,b"a.b")

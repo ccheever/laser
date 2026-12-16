@@ -8,12 +8,19 @@ import tempfile
 
 here = Path(__file__).resolve().parent
 sys.path.insert(0,str(here.parent/'oracle'))
-from join import library
+from join import library, stage
 
 base = here.parents[3]
 with tempfile.TemporaryDirectory(dir=os.environ['CARGO_TARGET_DIR']) as tmp:
     target = Path(tmp)/'request.lsrk'
-    for name in ['theme','builder','account','paging','steps','expand','format']:
+    stage(Path(tmp))
+    for name,suffix in [('envelope','account'), ('paging','paged')]:
+        writer = base/'plan/account'/(name+'.lsrk')
+        line = next(s for s in writer.read_text().splitlines()
+                    if 'fn plan_collection_plan_from_plan_'+suffix+'(' in s)
+        assert all(t in line for t in ('PlanHeader', 'PlanTable', 'PlanDeclaration', 'PlanWriteSite'))
+        print(suffix, 'writer present, requires typed Plan generation',flush=True)
+    for name in ['theme','builder','parse','expand','format']:
         unit = (here/(name+'.lsrk')).read_text()
         symbol = re.search(r'return (\w+)\(',unit)[1]
         pattern = re.compile(r'(?m)^(?:pub )?fn '+symbol+r'\(')

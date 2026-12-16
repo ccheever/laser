@@ -1,0 +1,229 @@
+@export_abi
+pub fn cl_check_layout_pan(a: Slice[u8], edit dst: Slice[u8]) -> u64:
+  if not cl_tags_valid(a): return CL_TAGS_BAD
+  let p=cl_tags_get(a:,name:b"pancancel",last:false)
+  if p==CL_NONE or (cl_attributes_has(a:,name:b"pan") and not cl_attributes_has(a:,name:b"gesture")): return 0
+  return cl_attributes_error(p:,msg:b"lower-layout-pan-cancel\x00`pancancel` needs a layout `pan` handler on the same element. Keep a gesture program on a separate element.",edit dst:)
+
+@export_abi
+pub fn cl_check_owner_clearance(a: Slice[u8], edit dst: Slice[u8]) -> u64:
+  facets fuel
+  if not cl_tags_valid(a): return CL_TAGS_BAD
+  let ignore=cl_tags_get(a:,name:b"-exact-safe-area-ignore",last:false)
+  let safe=cl_tags_get(a:,name:b"-exact-safe-area",last:false)
+  let key=cl_attributes_has(a:,name:b"navigationKey")
+  if ignore!=CL_NONE:
+    var conflict=safe!=CL_NONE or cl_attributes_has(a:,name:b"navigationBack")
+    if key and a[ignore]==1:
+      let s=a.take(cl_tags_after(a:,p:ignore)).tail(cl_tags_start(a:,p:ignore))
+      let parsed=cl_values_ignore(s:,plan:false)
+      if parsed!=SC_NONE and (parsed&32)!=0: conflict=true
+    if conflict: return cl_attributes_error(p:ignore,msg:b"lower-attr-value\x00Use one safe-area property on a route or descendant. Only descendants can align",edit dst:)
+  if key or safe==CL_NONE: return 0
+  var p: u32=0
+  while p<a.len:
+    if cl_tags_named(a:,p:,name:b"role") and cl_attributes_word(a:,p:,word:b"tabpanel"): return 0
+    p=cl_tags_after(a:,p:)
+  return cl_attributes_error(p:safe,msg:b"lower-attr-value\x00`-exact-safe-area` turns off a content owner's clearance of its chrome, so it goes on a route (a box with `navigationKey`) or a `tabpanel`; elsewhere pad with `var(--exact-safe-area-inset-*)`",edit dst:)
+
+// Explicit binding dispatch before valued target lookup. The editor uses
+// the same special cases as the builder. Zero continues to tag resolution.
+@export_abi
+pub fn cl_attrs(tag,name: Slice[u8]) -> u32:
+  if not cl_text(tag) or not cl_text(name): return CL_NONE
+  if cl_same(a:name,b:b"decorations"): return 1
+  if cl_same(a:name,b:b"atoms"): return 2
+  if cl_same(a:name,b:b"atomFaces"): return 3
+  if cl_same(a:name,b:b"keep-mounted"): return 4
+  if cl_same(a:name,b:b"navigationTabAccessory"): return 5
+  if cl_same(a:name,b:b"window") and cl_same(a:tag,b:b"link"): return 6
+  return 0
+
+@export_abi
+pub fn cl_compile_positional_prop(text,number: bool) -> bool:
+  return text and number
+
+// TRANSFER_FIELDS schema order. Append only after the field is admitted,
+// before lowering its code. The final set check follows the last binding.
+pub fn cl_attributes_transfer_field(name: Slice[u8],seen: u32) -> u32:
+  var id=CL_NONE
+  if cl_same(a:name,b:b"text"): id=0
+  if cl_same(a:name,b:b"html"): id=1
+  if cl_same(a:name,b:b"type"): id=2
+  if cl_same(a:name,b:b"data"): id=3
+  if cl_same(a:name,b:b"pictures"): id=4
+  if cl_same(a:name,b:b"files"): id=5
+  if cl_same(a:name,b:b"names"): id=6
+  if id==CL_NONE: return CL_NONE
+  if (seen&(as_u32(1)<<id))!=0: return CL_NONE-1
+  return id
+
+pub fn cl_attributes_transfer_valid(seen: u32) -> bool:
+  if (seen&96)!=0: return seen==96
+  if (seen&1)==0 or ((seen&16)!=0 and (seen&2)==0): return false
+  return (seen&12)==0 or (seen&12)==12
+
+// Stage zero precedes the shorthand and control producers. A successful
+// reply requests those checks. Stage one runs after both have accepted.
+@export_abi
+pub fn cl_attrs_guard(tag,name: Slice[u8],second,module,svg,only: bool,hint: Slice[u8],kind: u32,bits: u64,edit dst: Slice[u8]) -> u64:
+  if not cl_text(tag) or not cl_text(name) or not cl_text(hint): return CL_TAGS_BAD
+  if not second:
+    let iframe=cl_same(a:tag,b:b"iframe")
+    let image=cl_same(a:tag,b:b"image")
+    let sandbox=cl_same(a:name,b:b"sandbox")
+    let load=cl_same(a:name,b:b"load")
+    let message=cl_same(a:name,b:b"message")
+    let src=cl_same(a:name,b:b"src")
+    let media=cl_same(a:tag,b:b"video") or cl_same(a:tag,b:b"audio")
+    let special=(message and cl_same(a:tag,b:b"canvas")) or (load and image)
+    if not iframe and ((src and not media) or ((load or message or sandbox) and not special and not module)):
+      if image and src: return cl_attributes_error(p:0,msg:b"lower-attr-tag\x00write the source as the image's first argument, `image url`: an `image` takes no `src`",edit dst:)
+      let fmt=b"lower-attr-tag\x00`\x01` belongs to \x02, not `\x03`"
+      if message: return cl_attributes_diag(p:0,fmt:,a:name,b:b"`iframe` or `canvas`",c:tag,edit dst:)
+      if load: return cl_attributes_diag(p:0,fmt:,a:name,b:b"`iframe`, `image` or a native module",c:tag,edit dst:)
+      return cl_attributes_diag(p:0,fmt:,a:name,b:b"`iframe`",c:tag,edit dst:)
+    if not svg and not module and only:
+      return cl_attributes_diag(p:0,fmt:b"lower-attr-tag\x00`\x01` is an SVG element's attribute; it does nothing on `\x02`\x03",a:name,b:tag,c:hint,edit dst:)
+    return 0
+  if cl_same(a:name,b:b"alt") and not cl_same(a:tag,b:b"image"):
+    return cl_attributes_diag(p:0,fmt:b"lower-attr-tag\x00`alt` belongs to `image`, not `\x01`; another element's accessible name is `aria-label`",a:tag,b:b"",c:b"",edit dst:)
+  if not svg and not module and cl_same(a:name,b:b"mask"):
+    return cl_attributes_error(p:0,msg:b"lower-attr-tag\x00`mask` masks SVG elements so far; a box takes `mask-image` (a gradient)",edit dst:)
+  let head=cl_same(a:tag,b:b"head")
+  let status=cl_same(a:name,b:b"status")
+  let meta=cl_same(a:name,b:b"description") or cl_same(a:name,b:b"image") or cl_same(a:name,b:b"canonical")
+  let field=meta or status or cl_same(a:name,b:b"robots") or cl_same(a:name,b:b"edited") or (head and cl_same(a:name,b:b"title"))
+  if field!=head:
+    if field: return cl_attributes_diag(p:0,fmt:b"lower-attr-tag\x00`\x01` belongs to `head`, not `\x02`",a:name,b:tag,c:b"",edit dst:)
+    return cl_attributes_diag(p:0,fmt:b"lower-attr-tag\x00`head` takes only title, description, image, canonical, robots, status, edited; `\x01` is not one",a:name,b:b"",c:b"",edit dst:)
+  if cl_same(a:name,b:b"document") and not cl_same(a:tag,b:b"scroll"):
+    return cl_attributes_diag(p:0,fmt:b"lower-attr-tag\x00`document` belongs to `scroll`, not `\x01`",a:tag,b:b"",c:b"",edit dst:)
+  if status:
+    let n=f64_from_bits(bits)
+    if kind!=4 or (n!=404.0 and n!=410.0 and n!=503.0): return cl_attributes_error(p:0,msg:b"lower-attr-value\x00`status` is 404, 410 or 503, as a literal: the page answers with it",edit dst:)
+  let area=cl_same(a:tag,b:b"textarea")
+  let input=area or cl_same(a:tag,b:b"input")
+  if input and cl_same(a:name,b:b"text-transform"):
+    return cl_attributes_diag(p:0,fmt:b"lower-attr-tag\x00`text-transform` does not apply to `\x01`: a field shows what was typed on every host (the web's form controls reset it too); transform the value instead",a:tag,b:b"",c:b"",edit dst:)
+  if not cl_tags_paragraph(tag):
+    if not input and cl_same(a:name,b:b"selectionchange"):
+      return cl_attributes_diag(p:0,fmt:b"lower-attr-tag\x00`selectionchange` belongs to `text`: it reports the part of the reader's text selection inside one paragraph, not `\x01`",a:tag,b:b"",c:b"",edit dst:)
+    if not area and cl_same(a:name,b:b"markup"):
+      return cl_attributes_diag(p:0,fmt:b"lower-attr-tag\x00`markup` belongs to `text` (the reader) or `textarea` (the editor), not `\x01`",a:tag,b:b"",c:b"",edit dst:)
+  return 0
+
+// Validate a transfer in expression order. A successful field publishes
+// [mask, schema ordinal, list flag] before the caller starts compilation.
+// Abort on any error, retaining the already completed binding prefix.
+@export_abi
+pub fn cl_attributes_transfer(stage: u32,name: Slice[u8],edit state: Slice[u32],edit dst: Slice[u8]) -> u64:
+  if state.len<3 or not cl_text(name) or stage>3: return CL_TAGS_BAD
+  let guide=b"use DataTransfer(text=...) with optional html, pictures for html and paired type and data, or DataTransfer(files=..., names=...)"
+  if stage==0 and cl_same(a:name,b:b"DataTransfer"):
+    state[0]=0
+    return 0
+  if stage==3 and cl_attributes_transfer_valid(state[0]): return 0
+  if stage!=1:
+    return cl_attributes_diag(p:0,fmt:b"lower-attr-value\x00\x01",a:guide,b:b"",c:b"",edit dst:)
+  let id=cl_attributes_transfer_field(name:,seen:state[0])
+  if id==CL_NONE:
+    return cl_attributes_diag(p:0,fmt:b"lower-attr-value\x00unsupported transfer field `\x01`, \x02",a:name,b:guide,c:b"",edit dst:)
+  if id==CL_NONE-1:
+    return cl_attributes_diag(p:0,fmt:b"lower-attr-value\x00duplicate transfer field `\x01`",a:name,b:b"",c:b"",edit dst:)
+  state[0]=state[0]|(as_u32(1)<<id)
+  state[1]=id
+  state[2]=sc_flag(on:id>=4,mask:1)
+  return 0
+
+// One stream row per original template part. Text is kind 1. Embedded
+// expressions are opaque except for number literals, which retain their
+// bits for the radius check. Retain the original ordinal for a splice.
+fn cl_attributes_pixel(word: Slice[u8],part: u32,edit result: Slice[u64]) -> bool:
+  if cl_same(a:word,b:b"0"):
+    result[0]=0
+    return true
+  if word.len<3 or not word.eq_at(word.len-2,b"px"): return false
+  let raw=word.take(word.len-2)
+  if cl_same(a:raw,b:b"@"):
+    if part==CL_NONE: return false
+    result[0]=as_u64(part)
+    result[1]=1
+    return true
+  var parsed: FixedArray[u64,1]=fixed_new()
+  if base_float(s:raw,single:true,edit dst:parsed.as_mut_slice())!=0: return false
+  let bits=as_u32(parsed[0])
+  if (bits&0x7f800000)==0x7f800000: return false
+  result[0]=f64_to_bits(f32_to_f64(f32_from_bits(bits)))
+  return true
+
+fn cl_attributes_ascii_space(c: u8) -> bool:
+  return c==32 or c==9 or c==10 or c==12 or c==13
+
+// Reply 0 declines the lift. Reply 1 publishes one pair of
+// (raw f64 or ordinal, splice flag). No conversion of live values.
+@export_abi
+pub fn cl_attrs_geometry(parts: Slice[u8],edit shape: Slice[u8],edit pair: Slice[u64]) -> u32:
+  facets fuel
+  if pair.len<4 or not cl_tags_valid(parts): return CL_NONE
+  var source: FixedArray[u32,2]=fixed_new()
+  var negative: FixedArray[u32,2]=fixed_new()
+  source[0]=CL_NONE
+  source[1]=CL_NONE
+  var index: u32=0
+  var slots: u32=0
+  var p: u32=0
+  var length: u32=0
+  while p<parts.len:
+    let next=cl_tags_after(a:parts,p:)
+    if parts[p]==1:
+      let text=parts.take(next).tail(cl_tags_start(a:parts,p:))
+      if base_find(s:text,needle:b"@",start:0)>=0: return 0
+      length=cl_put(edit dst:shape,pos:length,part:text)
+    else:
+      if slots==2: return 0
+      source[slots]=index
+      if parts[p]==4 and cl_attributes_number(a:parts,p:)<0.0: negative[slots]=1
+      slots+=1
+      length=cl_put(edit dst:shape,pos:length,part:b"@")
+    if length==CL_NONE: return CL_NONE
+    index+=1
+    p=next
+  let trim=cl_tags_trim(shape.take(length))
+  let s=shape.take(as_u32(trim)).tail(as_u32(trim>>32))
+  if s.len<7 or not s.eq_at(0,b"inset(") or s[s.len-1]!=41: return 0
+  var candidate: FixedArray[u64,4]=fixed_new()
+  var words: u32=0
+  var used: u32=0
+  var i: u32=6
+  while i<s.len-1:
+    if cl_attributes_ascii_space(s[i]):
+      i+=1
+      continue
+    let start=i
+    while i<s.len-1 and not cl_attributes_ascii_space(s[i]): i+=1
+    let word=s.take(i).tail(start)
+    if words==1:
+      if not cl_same(a:word,b:b"round"): return 0
+    else:
+      if words>2 or used>=2: return 0
+      if not cl_attributes_pixel(word:,part:source[used],edit result:candidate.as_mut_slice().tail_mut(words)): return 0
+      if candidate[words+1]!=0:
+        if words==2 and negative[used]!=0: return 0
+        used+=1
+      else if words==2 and f64_from_bits(candidate[2])<0.0: return 0
+    words+=1
+  if words!=1 and words!=3: return 0
+  for k in 0..<4: pair[k]=candidate[k]
+  return 1
+
+// List tags 1 and 2 distinguish plain and bounded lists. Element tags
+// 1 and 2 are String and Unknown. The two local requests must follow
+// Map, even when the second allocation reaches the operand limit.
+@export_abi
+pub fn cl_attrs_drag(field: Slice[u8],list,element: u32,edit program: Slice[u8],edit dst: Slice[u8]) -> u64:
+  if not cl_text(field) or list>2 or element>2: return CL_TAGS_BAD
+  if list==0 or element==0:
+    return cl_attributes_diag(p:0,fmt:b"lower-attr-type\x00\x01 takes a list of strings",a:field,b:b"",c:b"",edit dst:)
+  if cl_put(edit dst:program,pos:0,part:b"MBNLEnC]eJ")==CL_NONE: return CL_TAGS_BAD
+  return 0

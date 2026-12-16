@@ -74,5 +74,5 @@ in the environment. The check regenerates Rust outputs, runs three-arm
 and Wasm tests, injects targeted faults, runs kmutate per implementation
 file and exercises both Cargo examples and suites. The K-only run needs
 no RUST_TREE. This group has no private base fork. Its seven shared
-modules match base snapshot 006 byte for byte. The audit stopped part
+modules matched snapshot 006 at audit time and now match 007 byte for byte. The audit stopped part
 of its Linux mutation run early. REPORT.md records the local run separately.

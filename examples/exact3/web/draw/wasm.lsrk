@@ -59,11 +59,39 @@ fn web_draw_valtype(s: Slice[u8],edit c: WebDrawCursor) -> u32:
 		let _=web_draw_leb(s:,edit c:,signed: true)
 	return ty
 
-fn web_draw_types(s: Slice[u8],edit types: Arena[u32]) -> bool:
+// A reader error as wasmparser prints it: the message, then the absolute
+// offset in lower-case hexadecimal without leading zeros.
+fn web_draw_reader_error(edit buf: Arena[u8],text: Slice[u8],offset: u32) -> bool:
+	if not web_draw_put(edit buf:,s: b"cannot read drawer module: "): return false
+	if not web_draw_put(edit buf:,s: text): return false
+	if not web_draw_put(edit buf:,s: b" (at offset 0x"): return false
+	let digits=b"0123456789abcdef"
+	var shift: u32=28
+	while shift!=0 and (offset>>shift)==0: shift=shift-4
+	while true:
+		if not buf.push(digits[(offset>>shift)&15]): return false
+		if shift==0: break
+		shift=shift-4
+	return buf.push(41)
+
+// Rust reads types with into_iter_err_on_gc_types: each recursion group
+// must hold exactly one final function type without a supertype. The first
+// group that does not is refused at its own offset. A supertype names an
+// earlier non-final type, so a valid module reaches the 0x50 refusal first.
+fn web_draw_types(s: Slice[u8],base: u32,edit buf: Arena[u8],edit types: Arena[u32]) -> bool:
 	var c=WebDrawCursor(pos: 0,bad: 0)
 	let n=web_draw_index(s:,edit c:)
 	for i in 0..<n:
-		if web_draw_byte(s:,edit c:)!=96: return false
+		let at=c.pos
+		var form=web_draw_byte(s:,edit c:)
+		if form==78:
+			if web_draw_index(s:,edit c:)!=1: return web_draw_reader_error(edit buf:,text: b"gc proposal not supported",offset: base+at)
+			form=web_draw_byte(s:,edit c:)
+		if form==79:
+			if web_draw_index(s:,edit c:)!=0: return web_draw_reader_error(edit buf:,text: b"gc proposal not supported",offset: base+at)
+			form=web_draw_byte(s:,edit c:)
+		if c.bad!=0: return false
+		if form!=96: return web_draw_reader_error(edit buf:,text: b"gc proposal not supported",offset: base+at)
 		let params=web_draw_index(s:,edit c:)
 		var arity=params
 		for j in 0..<params:
@@ -167,34 +195,37 @@ fn web_draw_init(s: Slice[u8],edit c: WebDrawCursor,globals: Arena[u64]) -> u64:
 			return WEB_DRAW_UNKNOWN
 	return WEB_DRAW_UNKNOWN
 
+// An unsigned or signed LEB128 immediate of at most ten bytes. Its value
+// does not matter to the drawer ABI.
+fn web_draw_skip_leb(s: Slice[u8],edit c: WebDrawCursor) -> bool:
+	for j in 0..<10:
+		if web_draw_byte(s:,edit c:)<128: return c.bad==0
+	c.bad=1
+	return false
+
 // These globals do not carry a heap address. Consume complete constant
 // expressions so later global indices and data offsets retain their meaning.
+// wasmparser 0.228 admits i32, i64, float and extended constants,
+// global.get, ref.null, ref.func and, under the GC prefix, ref.i31 and the
+// struct and array constructors. A constructor needs a GC type, which the
+// type section already refused, so ref.i31 (0xfb 0x1c) is the one GC
+// operator that reaches this point.
 fn web_draw_skip_init(s: Slice[u8],base: u32,edit buf: Arena[u8],edit c: WebDrawCursor) -> bool:
 	while c.bad==0:
 		let op=web_draw_byte(s:,edit c:)
 		if op==11: return true
-		if op>=124 and op<=126: continue
-		if op==66:
-			for j in 0..<10:
-				if web_draw_byte(s:,edit c:)<128: break
+		if (op>=106 and op<=108) or (op>=124 and op<=126): continue
+		if op==65 or op==66 or op==35 or op==208 or op==210:
+			if not web_draw_skip_leb(s:,edit c:): return false
 			continue
-		if op==35 or op==208 or op==210:
-			let _=web_draw_leb(s:,edit c:,signed: true)
-			continue
+		if op==251:
+			let sub=web_draw_index(s:,edit c:)
+			if sub==28: continue
+			return false
 		var size: u32=0
 		if op==67: size=4
 		if op==68: size=8
-		if op==253:
-			if not web_draw_put(edit buf:,s: b"cannot read drawer module: unexpected SIMD opcode: 0xfd (at offset 0x"): return false
-			let digits=b"0123456789abcdef"
-			let offset=base+c.pos-1
-			var shift: u32=28
-			while shift!=0 and (offset>>shift)==0: shift=shift-4
-			while true:
-				if not buf.push(digits[(offset>>shift)&15]): return false
-				if shift==0: break
-				shift=shift-4
-			return buf.push(41)
+		if op==253: return web_draw_reader_error(edit buf:,text: b"unexpected SIMD opcode: 0xfd",offset: base+c.pos-1)
 		if size==0 or size>s.len-c.pos: return false
 		c.pos=c.pos+size
 	return false

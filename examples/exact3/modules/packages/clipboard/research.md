@@ -368,8 +368,8 @@ including five Base 006 sources. I archived the port and published Base
 snapshot at 346f08b88 with fresh output and cache directories. With both
 Rust tree variables unset it produced the native and wasm32 libraries.
 A deliberately edited pull.lsrk in that archive failed the freshness gate.
-After restoration the source file digests matched. The archived
-[CRC baseline](oracle/baseline.json) produced identical checksums in seven
+After restoration the source file digests matched. The Update 5
+CRC baseline produced identical checksums in seven
 alternating pairs. Median elapsed time was 87.42 ms Rust and 91.50 ms K.
 Median peak process RSS was 2,048 KiB on both arms.
 
@@ -380,7 +380,7 @@ K growth requests. This leaves zero package lines blocked.
 
 ## Integrated result on Update 5
 
-The [full check](evidence.json) used K 91ed8193, Rust 1.100.1 and Exact3
+The previous full check used K 91ed8193, Rust 1.100.1 and Exact3
 fa6a2bcc. The join produced 151 distinct names. Lean approved 644 sites
 and retained 400 runtime checks. All 316 stock vectors and 27 private
 tests passed on four execution modes. The stock and adapter vector
@@ -401,4 +401,37 @@ Android VM, Swift client, Linux host or 4 GiB loan was exercised.
 
 Seven complete implementation files cover 1,867 physical Rust lines.
 Three replayed test files cover 1,404 lines. All ten rows reach rung 3.
-Independent review remains with the coordinator.
+The subsequent independent review confirmed all ten rows.
+
+
+## Follow-up audit on Update 7
+
+The reviewer found two edits that escaped the fixed replays. I repeated
+the edits on both corpora. Discarding the high expiry word of the AVL
+successor passed all four previous tracker traces and failed three of
+seven current traces. Moving the PNG payload limit by one passed all 68
+previous PNG cases and failed two of 73 current cases. The short IHDR
+now tests the exact failure the reviewer observed. The unmodified K
+already agreed with Rust. See [the response](AUDIT-RESPONSE.md) for the
+inputs on each side of both limits.
+
+An adapter returning stock Rust CRC above 64 bytes passed the old omission
+check. It failed the new check on the first long vector, 256 bytes.
+Calling K and then returning the Rust answer also failed. An independent
+test for each input prevents the short vector from hiding a long fallback.
+The controls at 64 and 65 bytes distinguish a missing call from an ignored
+result. This check covers the pinned lengths. It cannot exclude every
+possible data-dependent substitution.
+
+Each invocation of Laser names one test file. The new report check
+compares every name and status with the source. I exercised it on the full
+replay and both changed fault suites. For the old and new suites of both
+faults it also rejected all 16 altered reports with a missing test, an
+invalidated entry, an unrun case or a different path.
+
+K 3214567e built both targets from a clean archive with only the port and
+Base 007, empty caches and both Rust tree variables unset. The separate
+owner probe still reports the portable ABI restriction described above.
+The package uses slices. All 13 vendor files match the merged sources.
+The three renewed Door and Doubles files describe adjacent modules and
+do not participate in the joined library.

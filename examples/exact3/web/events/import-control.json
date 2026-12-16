@@ -1,0 +1,33 @@
+{
+  "all": {
+    "join_sha256": "d2822e0661bb086f5a775a663a4601645161f14bba7672fdcf6cc002011410bd",
+    "header": "from \"images.lsrk\" import web_assets_url_for",
+    "staged": "images/vendor/contract/lower/assets/images.lsrk",
+    "staged_sha256": "e59bed971bae9f5618c93b77458f42accae63d63ccf54162b6f42175a8a021fc",
+    "requested_by": "nodes/bytes.lsrk",
+    "defined_in": "images/paths.lsrk",
+    "symbol_in_staged": false,
+    "symbol_in_join": true
+  },
+  "without_events": {
+    "join_sha256": "ba071f3cab6835b5210e0433b7b08f38ed748b7d1a9f217af8847f1a6f026abb",
+    "header": "from \"images.lsrk\" import web_assets_url_for",
+    "staged": "images/vendor/contract/lower/assets/images.lsrk",
+    "staged_sha256": "e59bed971bae9f5618c93b77458f42accae63d63ccf54162b6f42175a8a021fc",
+    "requested_by": "nodes/bytes.lsrk",
+    "defined_in": "images/paths.lsrk",
+    "symbol_in_staged": false,
+    "symbol_in_join": true
+  },
+  "isolated": {
+    "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "exit": 1,
+    "first_errors": [
+      "images.lsrk: K line 6: [LSR0102] unknown K function `cl_text`",
+      "images.lsrk: K line 7: [LSR0102] unknown K function `cl_same`",
+      "images.lsrk: K line 8: [LSR0102] unknown K function `cl_same`",
+      "images.lsrk: K line 9: [LSR0102] unknown K function `cl_same`",
+      "images.lsrk: K line 17: [LSR0102] unknown K function `cl_text`"
+    ]
+  }
+}
