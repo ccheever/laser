@@ -497,3 +497,7 @@ declarations in scratch preserves the certification and the original
 declarations. The root resolver now also finds the already-vendored
 renderer when resolving an import in shared/. The two initially failing
 builds remain documented in the lane blocker log and report.
+
+## Verifying the Update 7 package change
+
+The 376-source rerun used the package writer’s current verification entry point. It cleared the package failure from the 371-source run. The Swift line ceiling still fails in the reference tree and in the linked tree. After the combined build returned, I checked the joined source digest and reused its library with a fresh Rust copy for the seven linked selections and field probes. All 169 tests and 111 refusal checks passed. Keeping these results separate from the combined exit prevents the reference failure from being masked.

@@ -1163,3 +1163,9 @@ Published `catalogue_inputs::Inputs::common_files` for the same 1,487-line catal
 ## Source root ordering
 
 Published `catalogue_inputs::Inputs::source_roots` for the same 1,487-line catalogue_inputs.rs row. 2 cases per target, 84 mutations refused. The combined `./check.sh targets` joined 383 files on native and wasm32, with 13989 Lean approvals and 7856 residuals on each. Five joined Wasm calls passed. The original sweep missed the one-byte root path. Added its explicit component encoding. Adoption and the row’s bypass and replacement checks remain with catalogue_inputs. No coverage change.
+
+## Update 7 combined build on 376 sources
+
+The guarded build on compiler `3214567e49` exited 1. Eleven of twelve groups passed, including packages with its current `verify` command (364 native, 364 Wasm, 38 mutations refused). The stock and linked haptics ratchet both counted 23,066 Swift lines against 23,000. The linked library had 423 passes, one failure, 43 ignored and the PID 1 test excluded. The dependent macOS runs passed 13 library and 128 full tests. Both targets joined with 13,947 Lean approvals and 7,822 residuals, and five joined Wasm calls passed.
+
+A separate run against this same joined library passed 169 original tests across seven invocations (125, 13, 13, 1, 6, 10, 1) and refused all 111 selection field bypasses. See `joined-update7-376-build.json` for both runs. Later per-seam checks use `targets`. They leave the combined failure and coverage in place.
