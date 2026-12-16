@@ -617,3 +617,25 @@ For jni/layout.rs the four-word float sample still has its own
 size and publication checks. The K transfer handles byte and
 integer regions. The VM owns global and local reference lifetimes.
 The refusal formatter is still host code.
+
+## Local call payloads
+
+### Effects
+
+Import `shared/pending_api.lsrk` for local_calls.rs. Use
+`ah_call_reserve` instead of sizing the pending bank from
+capability map length and Rust arithmetic. Lend the returned
+capacity to `ah_local_issue`. After checking admission through
+the engine, use `ah_call_output` before the existing K drain.
+
+### Session
+
+Import `shared/pending.lsrk` for lib.rs. Keep the table and
+payload together and preserve each on growth. A capability
+and any script promise are still owned by the engine.
+
+### JNI
+
+Import `shared/pending_api.lsrk` for jni.rs. Publish exactly
+the K drain result to the byte-array writer. The table and
+argument bytes never become Java-owned state.

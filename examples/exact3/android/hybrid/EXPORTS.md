@@ -322,3 +322,19 @@ rejected without advancing the header.
 | 18, 19 | Create current element, then check for exception |
 | 20, 21 | Write element and release it, then check for exception |
 | 22, 23 | Release element and array, or array alone |
+
+## Local call payloads
+
+[shared/pending.lsrk](shared/pending.lsrk) exposes
+`AhPendingFrames(count: u32, used: u32)`, `ah_pending_create`,
+`ah_pending_find` and `ah_pending_extend`. The table has five
+u64 header words and eight per active call. Each pending frame
+stores its ID, grant, two length-prefixed names and argument bytes.
+
+[shared/pending_api.lsrk](shared/pending_api.lsrk) supplies
+`ah_call_reserve` before `ah_local_issue` and `ah_call_output`
+before `ah_local_calls_take_local_calls`. Reserve returns the
+number of u64 table words above the number of frame bytes.
+Output returns the exact byte count for the admitted list.
+All ones rejects malformed or oversized input. Neither call
+changes the serial number or grant.

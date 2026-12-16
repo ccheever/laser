@@ -70,3 +70,8 @@ shared/loans.lsrk	20	6	7	The exported start operation refuses tags greater than 
 shared/loans.lsrk	30	6	7	The exported start operation refuses tags greater than six before entering the private constructor or selector.
 shared/loans.lsrk	50	6	7	The exported start operation refuses tags greater than six before entering the private constructor or selector.
 shared/loans_api.lsrk	4	5	4	The two ABI calls both guard the five-word header before saving the result.
+shared/pending.lsrk	18	>	>=	The word count is always 13 plus a multiple of eight. At the u32 ceiling the closest values are 4294967293 and 4294967301. Moving the comparison one step cannot affect admission.
+shared/pending.lsrk	18	0xffffffff	0x100000000	The word count is always 13 plus a multiple of eight. At the u32 ceiling the closest values are 4294967293 and 4294967301. Moving the comparison one step cannot affect admission.
+shared/pending.lsrk	18	0xffffffff	0xfffffffe	The word count is always 13 plus a multiple of eight. At the u32 ceiling the closest values are 4294967293 and 4294967301. Moving the comparison one step cannot affect admission.
+shared/pending_api.lsrk	28	bytes>0xffffffff	false	Size only increases and the same ceiling check runs after the loop. At most floor((2^32-6)/8) frames of at most 2^32+3 bytes fit the descriptor bank. Delayed refusal cannot overflow u64.
+shared/pending_api.lsrk	28	0xffffffff	0x100000000	Size only increases and the same ceiling check runs after the loop. At most floor((2^32-6)/8) frames of at most 2^32+3 bytes fit the descriptor bank. Delayed refusal cannot overflow u64.

@@ -1237,3 +1237,24 @@ new cases check an oversized expected length and the terminal
 state after an exception while publishing an array element.
 The resulting sweep refused 364 of 368 edits. The four weaker
 preconditions are unreachable through the checked entry points.
+
+## Isolated trial for pending — Pending local calls
+
+The original K writer already stored each frame and its offsets.
+The remaining Rust sizing decisions moved to a reservation and
+a read-only exact drain size calculation. The latter counts
+cancellations and omits already delivered byte ranges. The
+adapter passed 76 tests with one ignored. Skipping either new
+operation was refused by the existing local stream fixture.
+
+Four shared tests passed three-arm and wasm32 execution.
+One million native comparisons covered 1,005,066 cancellations,
+2,764,872 nonempty frames and 230,218 already delivered entries.
+The engine capability and script loans remain separate work.
+The first sweep exposed missing output lengths at the u32
+ceiling and a short descriptor check. The new cases raised
+the refusal count from 98 to 112 of 117. Three edits fall
+between representable table sizes. Two postpone a byte-count
+refusal until the final check, with no side effects.
+The added sizes passed all three arms and wasm32. The native
+comparison count remains one million.
