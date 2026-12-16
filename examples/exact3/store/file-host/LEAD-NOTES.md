@@ -352,6 +352,7 @@ keep their coverage status until their adapters invoke the shared owners.
 | `src/lib.rs` | [`shared/window.lsrk`](shared/window.lsrk) | Use witness_observe to open or reset the debt window. Pass the previous debt to the deadline calculation and charge a successful payment with witness_complete. |
 | `src/lib.rs` | [`shared/admission.lsrk`](shared/admission.lsrk) | Use admission_empty for the initial creation decision and admission_read after the guarded reread. Pass a sync refusal to admission_synced and keep the API batch with its provider. |
 | `src/lib.rs` | [`shared/made_files.lsrk`](shared/made_files.lsrk) | Use made_file for newly created numbers and made_synced for the release point. On Drop repeat made_next through the end sentinel, including after cleanup errors. |
+| `src/lib.rs` | [`shared/service_cells.lsrk`](shared/service_cells.lsrk) | Use cells_open to bind the service state and request. Publish an accepted batch with cells_measure and an attempted service transition with cells_service, even on refusal. |
 
 ### probes
 

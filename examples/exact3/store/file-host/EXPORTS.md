@@ -244,3 +244,9 @@ Use observer_bind and observer_take for the scoped callback slot. Call observer_
 [`shared/made_files.lsrk`](shared/made_files.lsrk) exports `MadeFiles`, `made_file`, `made_synced`, `made_next`.
 
 Use made_file for newly created numbers and made_synced for the release point. On Drop repeat made_next through the end sentinel, including after cleanup errors.
+
+### Service and Request cells
+
+[`shared/service_cells.lsrk`](shared/service_cells.lsrk) exports `ServiceCells`, `cells_open`, `cells_measure`, `cells_service`.
+
+Use cells_open to bind the service state and request. Publish an accepted batch with cells_measure and an attempted service transition with cells_service, even on refusal.
