@@ -81,7 +81,9 @@ assert vectors == (here/'oracle/numbers.tsv').read_text()
 
 from replay import cases
 tests = '\n'.join(cases(here/'oracle'))+'\n'
-(work/'test.lsrk').write_text(source+tests)
+# Formatter vectors have their own module and sweep. Keep the number
+# replay independent so that its original faults remain reproducible.
+(work/'test.lsrk').write_text(source.replace((here/'debug.lsrk').read_text()+'\n','')+tests)
 report = json.loads(run(laser, 'test', 'test.lsrk', '--json'))
 assert report['ok'] and report['test_report_version'] == 2
 assert [(e['path'],e['status']) for e in report['entries']] == [('test.lsrk','complete')]

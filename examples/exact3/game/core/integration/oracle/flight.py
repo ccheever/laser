@@ -64,5 +64,18 @@ def run(work,core,flags,prelude,laser,pin):
                             'laser build client.lsrk --lean --release --target=wasm32 -o client.wasm','node wasm.mjs client'],
                   lean=verify(d,laser,'client.lsrk'),wasm=wasm(d,laser,'client',r['passed']))
     from faults import sweep
+    # Preserve the portable R4 comparison and separately require raw
+    # bit parity on this host, including the generated NaN payloads.
+    same='return a==b or ((a&2147483647)>2139095040 and (b&2147483647)>2139095040)'
+    client_source=(d/'client.lsrk').read_text()
+    assert client_source.count(same)==1
+    (d/'exact.lsrk').write_text(client_source.replace(same,'return a==b'))
+    exact_test=['test','exact.lsrk',*test[2:]]
+    raw=json.loads(subprocess.check_output([laser,*exact_test],cwd=d))
+    assert raw['ok'] and raw['test_report_version']==2 and raw['passed']==len(rows)
+    assert [(x['path'],x['status']) for x in raw['entries']]==[('exact.lsrk','complete')]
+    evidence['bitwise']=dict(passed=raw['passed'],wasm=wasm(d,laser,'exact',raw['passed']))
+    evidence['commands'].extend(['laser '+' '.join(exact_test),
+        'laser build exact.lsrk --lean --release --target=wasm32 -o exact.wasm','node wasm.mjs exact'])
     evidence['sweep']=sweep(d,folder,'step.lsrk',pin,test)
     return evidence

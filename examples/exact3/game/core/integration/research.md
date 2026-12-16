@@ -20,9 +20,9 @@ constant. The private projection uses just the text half of shader_fns
 because the arithmetic prelude requires GM_RIGHT_TIE for min and max.
 No comparator is executed while composing shader text.
 
-On the developer machine the nine alternating pairs in
-[the samples](oracle/samples.json) gave median 5,347,875 ns K with
-the Rust ABI and 2,450,792 ns Rust for 500,000 Tick round trips.
+On the developer machine the nine refreshed alternating pairs in
+[the samples](oracle/samples.json) gave median 5,369,250 ns K with
+the Rust ABI and 2,422,834 ns Rust for 500,000 Tick round trips.
 Median whole-process peak RSS was 1,671,168 bytes for both. Each child
 warms up with the same workload. Both reuse a Rust writer and construct
 a reader on each iteration. The K path includes two calls and an
@@ -37,16 +37,16 @@ the granularity of the [five rows](coverage.csv).
 * Bell's three policies use canonical Game Data payloads, Delivery's
   actual Outbox and plan. K recomputes the ordered messages, cues,
   ordinals and digest for ten scripts. These cover ring inputs and
-  duplicate delivery. Tap, hold and the full simulation's restore
-  guard remain outside this replay. Double uses separate live and
+  duplicate delivery. A separate typed callback replay covers tap
+  and hold. The full simulation's restore guard remains with Rust. Double uses separate live and
   fork arenas with the shared capability and wire methods. The chance
   vector exercises entity, integer and string keys at two ticks.
 * The list catalog checks IDs and arities for all twelve concrete
   games in games/mod.rs. Its scope ends before invoking their callbacks.
   No local substitute for an entire Exact3 crate was introduced. The
   test-specific list declarations and Bell input projection are local.
-  History's shared call set lacks these games. K does not yet drive
-  the pinned 600-step Drift run, the three population sizes, the
+  History's shared call set lacks these games. K independently steps the 600-tick movement workload. Rust retains
+  the complete hash, the three population sizes, the
   detailed view and mark laws or generic save evolution by itself.
 * The full 1 and 16 MiB lists come from Rust's own Lists simulation
   after a save and load. The harness checks Rust's own decode and
@@ -73,12 +73,13 @@ the press traversal to gc_integration_ring made the proof pass without
 changing its vectors. Fixed rows carry numeric fields and the test's
 variable-size stores use arenas.
 
-Mutation sweeps cover the three production files. The string constant
+Mutation sweeps cover all four production files. The string constant
 supplied no automatic faults, so a separate mutation changes a shader
 function name. Negative controls also substitute an equal-width list,
 change each fixture family and skip or perturb each runtime number
-entry. The two decoder generators call the optimized native library.
-The million cases per type are not counted as Pilot or Wasm executions.
+entry. The native number and list generators call the optimized library.
+Each has one million cases per type. They are counted separately
+from Pilot and Wasm.
 Runtime checks remain at residual sites. This experiment establishes
 neither shipping parity nor a complete Rust replacement.
 
@@ -110,7 +111,8 @@ types.lsrk. No Drift K crate is present at this revision.
 
 Each of eight floating inputs receives signed zeros, both infinities,
 a NaN and a subnormal. Compare non-NaN words bitwise and NaNs by
-class under R4. The initial sweep missed a tangent at the edge and
+class under R4. An additional native, Pilot and Wasm replay also
+compares the exact NaN bits. The initial sweep missed a tangent at the edge and
 exact zero crossings. Adding both signs of zero, an endpoint calculated
 from Rust's first displacement, a zero dot product and crossing counts
 distinguished both strict tests. Only changing whether a discarded
@@ -146,3 +148,23 @@ and arena allocation failures. The remaining sweep survivors concern
 unreachable paused and inconsistent argument states, documented in
 mutation-survivors.tsv. K still needs the joined game dispatcher,
 camera and load installation paths.
+
+## Additional checks on Update 7
+
+The byte and Small list probes generate canonical lists, truncated
+elements and headers, oversized counts, trailing data, altered values
+and incorrect setup lengths. K checks fixture equality in addition
+to wire validity. The unmodified Rust decoder supplies the wire result,
+then the oracle compares the returned items with setup. The private
+list predicate exposes only a status. Public Tick and Player decode
+errors still compare offsets and display text. No new generic Vec
+decoder or save implementation is claimed.
+
+The root controls discover K entries from the adapter and both linked
+bridges. On omission, chance and compact results come from the pinned
+Rust modules in a separate executable. On perturbation the instrumented
+binding changes the value only after the C status check. The result
+must change the observed Rust answer or trigger the corresponding
+adapter assertion. Both controls run on every invocation. The original
+K mutation results are content checked before reuse. See
+[the equivalences](mutation-survivors.tsv).
