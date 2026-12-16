@@ -141,3 +141,21 @@ a validated str. The benchmark includes the binding cost. Separate
 whole-process peak resident sizes were 1,572,864 bytes for each.
 This is a shared-host baseline with high load. It cannot isolate
 per-call allocation or establish end-to-end session performance.
+
+## Package comparison
+
+The final default check ran the stock and linked packages unfiltered
+and serially with their own prebuilt CLI, offline and locked. Both
+exact-session runs produced 432 passes, 11 failures, 73 ignored and
+exit 101. The sets of failing names match. Both host-engine runs
+passed 14 of 14. The package comparison is green, but rung 3 remains
+false. See [the complete evidence](evidence.json) for both failure
+outputs, including the nested named-host failure counted separately
+from its parent.
+
+The linked pinned source and five style origin tests also passed as
+a separate fixture run. All five style cases called the native K style
+library successfully. The observer records the distinct entry names
+on each libtest thread. This supports replay at rung 1. The Linux
+build excludes the three ignored macOS retired-instruction benchmarks
+in style_cost.rs. Their inputs and instruction readings remain untested.

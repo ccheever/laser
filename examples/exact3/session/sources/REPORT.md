@@ -42,7 +42,21 @@ K validates column presence and path chains and formats positions.
 * The 11-pair baseline shows a median paired slowdown of 102.3 percent
   for Shift::range and 1.5 MiB process peak RSS on each side.
 
+## Package comparison
+
+After merging 31a620780c, the default `./check.sh` passed the comparison.
+Stock and linked exact-session each had 432 passes, 11 failures and
+73 ignored tests, with identical failing names and exit 101.
+Both exact-session-host-engine runs passed all 14 tests. A separate
+linked replay passed all six pinned and style cases. The full failure
+output and per-case K entry names are in sources/evidence.json. The
+repository check also passed. No rung 3 or rung 4 credit is claimed.
+
 ## Blockers
+
+* The stock failures cover ambiguous badge selections, Notes counts
+  and CLI walks, the fixture census, a launcher lookup, record_cli
+  and three seeded explanation cases. Rung 3 requires a passing suite.
 
 * Authored source discovery, compiler errors, syntax visitors and the
   borrowable held Identity payload need the providers in NOTES.md. The
