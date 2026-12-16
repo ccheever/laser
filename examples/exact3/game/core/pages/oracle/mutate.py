@@ -9,6 +9,7 @@ prefix=prelude(g)
 production=join(g,'join')
 assert prefix+production==Path('pages.lsrk').read_text()
 cases=[
+    ('owned_poison','state.poison=request.poison','state.poison=0','owned_poison'),
     ('rollover','if fresh==0: p[3]=4294967295','if false: p[3]=4294967295','private_rollover'),
     ('capacity_limit','if n>2147483647: return 4294967295','if n>2147483647: return 0','capacity_limit'),
     ('new_serial','if p[3]>=4294967295: return 0','if false: return 0','new_serial'),
