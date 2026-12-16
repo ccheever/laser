@@ -85,6 +85,8 @@ def harvest(root,rust,work,compile_test,run,mode):
     assert set(selected)=={name for name,_ in rows},set(selected)-{name for name,_ in rows}
     data=''.join(json.dumps(r,ensure_ascii=False,separators=(',',':'))+'\n' for r in rows).encode()
     recorded=root/'oracle/trace.jsonl.gz'
-    if mode=='capture': recorded.write_bytes(gzip.compress(data,mtime=0))
+    if mode=='capture':
+        (work/'results/oracle/trace.jsonl.gz').write_bytes(gzip.compress(data,mtime=0))
+        return len(selected)
     assert gzip.decompress(recorded.read_bytes())==data,'trace differs, inspect scratch/trace.jsonl'
     return len(selected)

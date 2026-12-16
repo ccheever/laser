@@ -8,7 +8,7 @@ fn component_text(src: &str, mode: u32) -> Result<Plan, CompileError> {
     loop {
         let request =
             cli_k::cli_component_request(mode, last, errors.len().try_into().unwrap()).unwrap();
-        let stage = request as u32;
+        let stage = u32::try_from(request & u64::from(u32::MAX)).unwrap();
         match stage {
             0 => return Ok(plan.take().unwrap()),
             1 => {
@@ -75,6 +75,18 @@ fn component_lower(file: &File, mode: u32) -> Result<Plan, Vec<CompileError>> {
 }
 
 fn component_errors(batch: Vec<CompileError>, first: bool) -> Vec<CompileError> {
+    const ROWS: usize = u32::MAX as usize / 6;
+    if batch.len() > ROWS {
+        return batch
+            .chunks(ROWS)
+            .take(if first { 1 } else { usize::MAX })
+            .flat_map(|chunk| component_error_chunk(chunk, first))
+            .collect();
+    }
+    component_error_chunk(&batch, first)
+}
+
+fn component_error_chunk(batch: &[CompileError], first: bool) -> Vec<CompileError> {
     let ids = batch
         .iter()
         .enumerate()

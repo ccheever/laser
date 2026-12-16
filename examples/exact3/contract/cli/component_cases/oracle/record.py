@@ -1,5 +1,5 @@
 """Record full suite output including the separately recovered tests."""
-import gzip, re
+import gzip
 from pathlib import Path
 
 def logs(root,work,results,clean):
@@ -13,4 +13,4 @@ def logs(root,work,results,clean):
         path='oracle/'+stage+'.log.gz'
         result['log']=path
         (root/path).write_bytes(gzip.compress(text.encode(),mtime=0))
-        assert not re.search(r'/Users/[^/]+/k-port/',text)
+        assert str(work) not in text and str(Path.home())+'/' not in text

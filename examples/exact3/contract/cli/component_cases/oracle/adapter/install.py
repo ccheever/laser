@@ -61,6 +61,14 @@ def install():
     # Preserve component_costs. Only replace the assigned code cost query.
     text=(root.parent/'locations/oracle/adapter/component_costs.rs').read_text()
     text=text[:text.index('    /// Instance and expanded')]+text[text.index('    /// Expanded code'):]
+    # Reject offsets outside a single K loan before any narrowing.
+    text=text.replace('names.len() as u32','u32::try_from(names.len()).expect("component name offset")')
+    text=text.replace('i.component.len() as u32','u32::try_from(i.component.len()).expect("component name length")')
+    text=text.replace('let mut names = vec![];',"""let mut names = vec![];
+        assert!(self.sites.instances.len() <= u32::MAX as usize / 4, "component result length");""")
+    text=text.replace('names.extend(i.component.as_bytes());','''assert!(names.len() <= u32::MAX as usize - i.component.len(), "component names length");
+            names.extend(i.component.as_bytes());''')
+    assert ' as u32' not in text
     (dest/'component_costs.rs').write_text(text)
 
 if __name__=='__main__':

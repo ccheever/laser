@@ -7,8 +7,8 @@ fn cli_component_copy(edit dst: Slice[u8], edit cursor: u32, part: Slice[u8]) ->
 	cursor+=part.len
 	return true
 
-fn cli_component_index(edit dst: Slice[u8], edit cursor: u32, id: u32) -> bool:
-	let size=base_digits(bits: as_u64(id), is_signed: false, edit dst: dst.tail_mut(cursor))
+fn cli_component_index(edit dst: Slice[u8], edit cursor: u32, id: u64) -> bool:
+	let size=base_digits(bits: id, is_signed: false, edit dst: dst.tail_mut(cursor))
 	if size<0: return false
 	cursor+=as_u32(size)
 	return true
@@ -17,16 +17,23 @@ fn cli_component_index(edit dst: Slice[u8], edit cursor: u32, id: u32) -> bool:
 @export_abi
 pub fn cli_component_alias_chain(links: u32, edit dst: Slice[u8]) -> i64:
 	facets no_gc, fuel
-	if links==0: return -2
+	return cli_component_alias_write(count: as_u64(links), checked: true, edit dst:)
+
+@export_abi
+pub fn cli_component_alias_write(count: u64, checked: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if count>4294967295: return -3
+	if count==0 and checked: return -2
+	let links=as_u32(count)
 	var cursor: u32=0
 	if not cli_component_copy(edit dst:, edit cursor:, part: b"component App\n  view\n    column\n      Chain(x=1)\n      Chain(x=2)\ncomponent Chain\n  props\n    x: number\n  derive d0 = x + 1\n"): return -1
 	for i in 1..<links:
 		if not cli_component_copy(edit dst:, edit cursor:, part: b"  derive d"): return -1
-		if not cli_component_index(edit dst:, edit cursor:, id: i): return -1
+		if not cli_component_index(edit dst:, edit cursor:, id: as_u64(i)): return -1
 		if not cli_component_copy(edit dst:, edit cursor:, part: b" = d"): return -1
-		if not cli_component_index(edit dst:, edit cursor:, id: i-1): return -1
+		if not cli_component_index(edit dst:, edit cursor:, id: as_u64(i-1)): return -1
 		if not cli_component_copy(edit dst:, edit cursor:, part: b"\n"): return -1
 	if not cli_component_copy(edit dst:, edit cursor:, part: b"  view\n    text `${d"): return -1
-	if not cli_component_index(edit dst:, edit cursor:, id: links-1): return -1
+	if not cli_component_index(edit dst:, edit cursor:, id: count-%1): return -1
 	if not cli_component_copy(edit dst:, edit cursor:, part: b"}`\n"): return -1
 	return as_i64(cursor)

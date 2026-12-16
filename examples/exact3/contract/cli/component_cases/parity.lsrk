@@ -3,7 +3,10 @@
 // 3 explore pressable nodes, 4 replay authored steps.
 @export_abi
 pub fn cli_component_pair(compiled, inline_id: Slice[u8], definitions, tests: u32) -> u32:
-	if compiled.len!=inline_id.len or not compiled.eq_at(0,inline_id): return 1
+	facets no_gc, fuel
+	if compiled.len!=inline_id.len: return 1
+	for i in 0..<compiled.len:
+		if compiled[i]!=inline_id[i]: return 1
 	if compiled.len!=0: return 0
 	if definitions==0: return 2
 	if tests==0: return 3

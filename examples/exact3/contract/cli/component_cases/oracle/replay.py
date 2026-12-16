@@ -76,14 +76,15 @@ pub fn test_cli_component_cases_alias_{links}() -> bool:
     def child(prefix,steps):
         observations,=[v for k,v in text.items() if k.startswith(prefix)]
         body=f'\npub fn test_cli_component_cases_{prefix}() -> bool:\n'
-        for key in sorted(set(s[0] for s in steps)): body+=f'\tvar child_{key}: i64=-1\n'
-        for key,start,press,read in steps:
-            body+=f'\tchild_{key}=cli_component_turn(current: child_{key},visible: {str(start>=0).lower()},initial: {max(start,0)},pressed: {str(press).lower()},accepted: true)\n'
+        keys=sorted(set(s[0] for s in steps))
+        body+=f'\tvar slots: FixedArray[CliComponentCounter,{len(keys)}]=fixed_new()\n'
+        for ix,(key,start,press,read) in enumerate(steps):
+            body+=f'\tlet value_{ix}=cli_component_step(edit rows: slots.as_mut_slice(),slot: {keys.index(key)},visible: {str(start>=0).lower()},initial: {max(start,0)},pressed: {str(press).lower()},accepted: true)\n'
             if read is not None:
                 name,values=observations[read]
                 assert name==key
                 expected=int(values[0]) if values else -1
-                body+=f'\tif child_{key}!={expected}: return false\n'
+                body+=f'\tif value_{ix}!={expected}: return false\n'
         return body+'\treturn true\n'
     code+=child('hiding_a_when',[
         ('c',5,False,0),('c',5,True,None),('c',5,True,1),('c',105,False,2),

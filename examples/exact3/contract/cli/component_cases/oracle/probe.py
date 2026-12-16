@@ -13,6 +13,11 @@ entries = {
 def controls(work,tree,original):
     # These injections live only in a third, disposable build after the suites.
     src=tree/'contract/cli/src'
+    installer=(Path(__file__).parent/'adapter/install.py').read_text()
+    installed=set(re.findall(r"lib=replace_fn\(lib,'(\w+)'",installer))
+    costs=(src/'component_costs.rs').read_text()
+    installed.update(re.findall(r'pub fn (\w+)\(',costs))
+    assert installed==set(entries),installed
     for entry in entries:
         cost=entry=='component_code_costs'
         path='component_costs.rs' if cost else 'lib.rs'

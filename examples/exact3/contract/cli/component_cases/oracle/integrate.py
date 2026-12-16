@@ -1,5 +1,5 @@
 """Compare every unmodified suite verdict by name, including after stack aborts."""
-import collections, gzip, json, os, re, runpy, subprocess
+import collections, gzip, hashlib, json, os, re, runpy, subprocess
 from pathlib import Path
 
 root=Path(__file__).resolve().parents[1]
@@ -30,6 +30,7 @@ def suite(stage):
     with log.open('w') as out:
         result=subprocess.run(command,cwd=tree,env=env,stdout=out,stderr=subprocess.STDOUT)
     text=log.read_text()
+    assert result.returncode in (0,101), clean(text[-1500:])
     extra=recover(text,tree,env,work/(stage+'-recovered.log'))
     parts=re.split(r'^ +Running unittests src/lib.rs \(.*exact[-_]agent[-_]mcp',text,maxsplit=1,flags=re.M)
     assert len(parts)==2,clean(text[-2000:])
@@ -41,7 +42,10 @@ def suite(stage):
         totals=collections.Counter(s for _,s in verdicts)
         record[name]=dict(passed=totals['ok'],ignored=totals['ignored'],failed=sorted(n for n,v in verdicts if v=='FAILED'))
         print(stage,name,totals,record['aborted'],flush=True)
+        names='\n'.join(sorted(n for n,_ in verdicts)+sorted(record['aborted'] if name=='contract' else []))
+        record[name]['inventory']=hashlib.sha256(names.encode()).hexdigest()
         assert totals['ok']
+    assert bool(result.returncode)==bool(record['aborted'] or record['contract']['failed'] or record['exact-agent-mcp']['failed'])
     targets={name for name,_ in map(json.loads,gzip.open(root/'oracle/trace.jsonl.gz'))}
     selected={n:v for n,v in re.findall(r'^test (\S+) \.\.\. (ok|FAILED)',parts[0],re.M) if n in targets}
     record['assigned']=dict(passed=sum(v=='ok' for v in selected.values()),failed=sorted(n for n,v in selected.items() if v=='FAILED'))
