@@ -23,19 +23,20 @@
     "./vectors": 1,
     "laser test replay.lsrk --target=native64 --json": 1,
     "laser build replay.lsrk --target=wasm32 --lean --release -o replay.wasm": 1,
-    "node $ROOT/oracle/wasm.js replay.wasm 179": 1,
+    "node $ROOT/oracle/wasm.js replay.wasm 180": 1,
     "laser build fault.lsrk --target=wasm32 --dev --lean -o fault.wasm": 36,
     "node $ROOT/oracle/wasm.js fault.wasm 51 fault": 5,
     "node $ROOT/oracle/wasm.js fault.wasm 20 fault": 8,
     "node $ROOT/oracle/wasm.js fault.wasm 18 fault": 15,
     "node $ROOT/oracle/wasm.js fault.wasm 29 fault": 4,
-    "node $ROOT/oracle/wasm.js fault.wasm 61 fault": 4,
+    "node $ROOT/oracle/wasm.js fault.wasm 62 fault": 4,
     "rustc --crate-type=rlib oracle/adapter/lib.rs -lstatic=jc": 1,
     "rustc --test with Cargo artifacts and adapter": 6,
     "stock unfiltered native test binaries": 5,
     "adapter unfiltered native test binaries": 5,
     "extra unfiltered native test binaries": 1,
-    "rustc --test with private probes and run probes:: --nocapture --test-threads=1": 2
+    "rustc --test with private probes and run probes:: --nocapture --test-threads=1": 2,
+    "rustc --test login.rs and run --exact jc_unconsumed_and_held_calls": 2
   },
   "rungs": {
     "1": {
@@ -49,18 +50,18 @@
       }
     },
     "2": {
-      "passed": 179,
+      "passed": 180,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
       ],
-      "wasm": 179,
+      "wasm": 180,
       "groups": {
         "deadline": 51,
         "carrier": 18,
         "messages": 29,
-        "frame": 61,
+        "frame": 62,
         "account": 20
       },
       "samples": {
@@ -257,7 +258,7 @@
           [
             "if d.value!=as_u64(id):",
             "if d.value==as_u64(id):",
-            "test_jc_wire_1_0"
+            "test_jc_frame_normal_budget"
           ]
         ]
       }
@@ -490,6 +491,7 @@
         {
           "exit": 0,
           "observations": [
+            "fault CallFailure { kind: UnknownSource, message: \"[js:unknown-export] absent: export `absent` not found\" }",
             "fault CallFailure { kind: BadArguments, message: \"[js:bad-arguments] heading: bad arguments: pass one plan list with 0 arguments\" }",
             "large \"Budget(BudgetError { field: \\\"max_text\\\", value: 4097, limit: 4096 })\"",
             "work Work { threads: 0, joined: 0, bundles: 0, runtimes: 3, dropped: 0, asked: 0, invoked: 2, answered: 0 }"
@@ -498,12 +500,28 @@
         {
           "exit": 0,
           "observations": [
+            "fault CallFailure { kind: UnknownSource, message: \"[js:unknown-export] absent: export `absent` not found\" }",
             "fault CallFailure { kind: BadArguments, message: \"[js:bad-arguments] heading: bad arguments: pass one plan list with 0 arguments\" }",
             "large \"Budget(BudgetError { field: \\\"max_text\\\", value: 4097, limit: 4096 })\"",
             "work Work { threads: 0, joined: 0, bundles: 0, runtimes: 3, dropped: 0, asked: 0, invoked: 2, answered: 0 }"
           ]
         }
       ],
+      "login": {
+        "stock": {
+          "exit": 0,
+          "counts": [
+            "1 1 1 1 2"
+          ]
+        },
+        "adapter": {
+          "exit": 0,
+          "counts": [
+            "1 1 1 1 2"
+          ]
+        }
+      },
+      "login_match": true,
       "dependent": null,
       "dependent_mentions_in_lock": 0,
       "all_passed": false,
@@ -517,12 +535,11 @@
     "js/api/faults.lsrk": "a4e2e513de0d5d0d645a6f6bb1e21bc7acc18ae21398fdf8c54ec37904051e78",
     "plan/semantics/sources.lsrk": "d78c2b3545188264549e38206e4846e161657d67c85364a15ef19ba96916d684",
     "plan/types.lsrk": "56c6fa004b608f50f6f913f11d860621bbcc18fe888dd2f83e8439497d016ce6",
-    "plan/shared/values.lsrk": "6120821b589deb057f6b665cbabdedb32edd9bc1197f0fbf104391d84013cfb0",
     "engine/wire/budget.lsrk": "a57d0fd3ed1fe06a02b7992d09617ac040cf392402b2bcef301375f44e9748bb",
     "engine/wire/codec.lsrk": "10d99ca3f542b23bfaef7304d25b683be2701f296b6199418317cd0b7b45ee9e",
     "engine/wire/records.lsrk": "f9cc249557c37bd4430210ae0f8383b34185286da3adc67058519586f1bd3725",
     "engine/wire/schema.lsrk": "d02475a25f3da5d1b545586b8bbdf91eb26c21567fb4651f36f978c2e4ea6158",
     "engine/wire/utf8.lsrk": "9896cad5fd3a5c027961df33aad50cf9a0f1ac8a3488d487330d905f0ca123e7"
   },
-  "program_sha256": "6e38b1d9ca08ccfda94f065a420af461003540bb03fef5d5227afebe1d34ab83"
+  "program_sha256": "b27467e9e4d21f62efb2b1c15d338a8c2e83b7db905251a00730a89c5c9e7486"
 }
