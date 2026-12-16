@@ -49,6 +49,8 @@ mod resources;
 mod direct;
 #[path = "outcomes/record_control.rs"]
 mod record_control;
+#[path = "outcomes/inline_import.rs"]
+mod inline_import;
 #[path = "outcomes/vx.rs"]
 mod vx;
 #[path = "outcomes/roots.rs"]

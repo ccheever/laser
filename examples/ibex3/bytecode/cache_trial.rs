@@ -200,8 +200,13 @@ fn full_rows(code: &[u8], expected: &[DecodedInst]) {
     verify!(replay);
 }
 
+#[cfg(feature = "imports")]
+mod imports;
+
 fn check(code: &[u8]) {
     let want = shipping(code);
+    #[cfg(feature = "imports")]
+    imports::verify(code, want);
     for result in [
         typed(code),
         direct_rust(code),
@@ -329,6 +334,13 @@ fn run(action: &str, name: &str, codes: &[&[u8]]) {
         );
         return;
     }
+    #[cfg(feature = "imports")]
+    imports::measure(action, name, codes, &ready);
+    #[cfg(not(feature = "imports"))]
+    baseline(action, name, codes, &ready);
+}
+
+fn baseline(action: &str, name: &str, codes: &[&[u8]], ready: &[Vec<DecodedInst>]) {
     macro_rules! walk {
         ($f:expr) => {
             || {
@@ -404,7 +416,7 @@ fn run(action: &str, name: &str, codes: &[&[u8]]) {
         name,
         "ready-graph",
         || {
-            for (&code, rows) in black_box(codes).iter().zip(black_box(&ready)) {
+            for (&code, rows) in black_box(codes).iter().zip(black_box(ready)) {
                 black_box(distinct_inline_caches(black_box(code), black_box(rows)));
             }
         },

@@ -13,6 +13,9 @@
 //!
 //! @ref LLP 0011.000#6-c11-codegen-portable-simd--runtime-contract — C11 codegen
 
+mod inline_import;
+pub use inline_import::ImportedRecord;
+
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 
@@ -205,6 +208,8 @@ pub(crate) struct CEmitter<'a> {
     pub(crate) page_constructor: Option<FnId>,
     pub(crate) script_context: bool,
     private_host: bool,
+    // Present only while rendering a private copy in another C unit.
+    pub(crate) copied_data: Option<inline_import::CopyData>,
     pub(crate) unbound: Option<String>,
     bindings: Option<BTreeMap<&'a str, ImportAbi<'a>>>,
     pub(crate) module: &'a IrModule,
@@ -288,6 +293,7 @@ impl<'a> CEmitter<'a> {
             page_constructor: None,
             script_context: false,
             private_host: false,
+            copied_data: None,
             bindings: None,
             unbound: None,
             asm_bodies: BTreeMap::new(),
@@ -411,6 +417,10 @@ impl<'a> CEmitter<'a> {
     }
 
     pub(crate) fn emit_c_unit(&mut self) {
+        self.emit_unit(None);
+    }
+
+    fn emit_unit(&mut self, copy: Option<(&str, &str)>) {
         // @ref LLP 0040.001.000#calls-with-an-explicit-shared-declaration
         // Validate both sides before any ABI query or type spelling.
         if let Err(e) = self.module.validate_record_slots() {
@@ -502,8 +512,17 @@ impl<'a> CEmitter<'a> {
             self.c.push('\n');
         }
 
+        // @ref LLP 0046.022#revised-mechanism — share the caller's
+        // declared record type. Never mix static and extern declarations.
+        if let Some((_, text)) = copy {
+            self.c.push_str(text);
+        }
+
         // 2b. Emit external prototypes for imported functions from sibling `.lsri` modules.
         for imp in &self.module.imported_fns {
+            if copy.is_some_and(|(name, _)| imp.name == name) {
+                continue;
+            }
             let Some(abi) = self.import_abi(&imp.name) else {
                 self.unbound = Some(format!("unbound imported call {}", imp.name));
                 return;
@@ -599,7 +618,9 @@ impl<'a> CEmitter<'a> {
     fn emit_fn_sig(&mut self, f: &IrFunction) {
         // @ref LLP 0036.002#revised-trial-without-syntax — use the same hint
         // on both declarations without touching the status or output arguments.
-        let linkage = if self.asm_bodies.get(&f.name).is_some_and(|body| body.keep_bridge) {
+        let linkage = if self.copied_data.is_some() {
+            if self.inline_records.contains(&f.id) { "static LASER_ALWAYS_INLINE " } else { "static " }
+        } else if self.asm_bodies.get(&f.name).is_some_and(|body| body.keep_bridge) {
             // @ref LLP 0046.011#revision — keep one inspectable enclosing bridge.
             if f.export_abi { "__attribute__((noinline)) " } else { "static __attribute__((noinline)) " }
         // @ref LLP 0046.016#proposal — private inline blocks use the same

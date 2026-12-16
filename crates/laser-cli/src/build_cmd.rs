@@ -207,6 +207,24 @@ pub(crate) fn cmd_build(args: &[String], json: bool, target: Target) -> i32 {
         .find(|w| w[0] == "--static-lib")
         .map(|w| PathBuf::from(&w[1]));
 
+    if let Some(name) = args.windows(2).find(|a| a[0] == "--inline-record")
+        && file_has_imports(Path::new(path))
+    {
+        // @ref LLP 0046.022#second-review — the normal experiment
+        // allowlist ran before dispatch. No native alternatives here.
+        let Some(lean) = lean_bin.as_deref().filter(|_| !target_wasm32 && !assembly) else {
+            eprintln!("imported record inlining requires portable native K with Lean");
+            return 2;
+        };
+        return match crate::inline_import::build(
+            Path::new(path), &name[1], &symbol_prefix, lean,
+            emit_abi_dir.as_deref(), static_lib_out.as_deref(), force_all_checks, json,
+        ) {
+            Ok(()) => 0,
+            Err(e) => { eprintln!("--inline-record: {e}"); 1 }
+        };
+    }
+
     if thin_lto || args.iter().any(|a| a.starts_with("--paged") || a == "--owner" || a.starts_with("--owner=")
         || matches!(a.as_str(), "--asm" | "--check-asm" | "--guard-loops" | "--guard-sums" | "--inline-record" | "--inline-records" | "--prefix-output")) {
         if batch_lean {

@@ -34,6 +34,19 @@ pub fn compile_c_to_object(
     compile_object(cmd, c_source)
 }
 
+/// Compile a staged C file with its sibling generated runtime header.
+/// Use the ordinary object flags. The output does not enter the cache.
+pub fn compile_staged_object(source: &Path, object: &Path) -> Result<(), String> {
+    let output = object_command("-O3")
+        .arg("-c").arg(source).arg("-o").arg(object).output()
+        .map_err(|e| format!("failed to spawn clang: {e}"))?;
+    if !output.status.success() {
+        return Err(format!("clang failed ({}):\n{}", output.status,
+            String::from_utf8_lossy(&output.stderr)));
+    }
+    Ok(())
+}
+
 /// @ref LLP 0035.002#opt-in-bitcode-archives — pass the same C and required
 /// arithmetic and aliasing flags to Clang. No fallback to a native object.
 pub fn compile_c_to_thin_lto(c_source: &str, out_obj: &Path) -> Result<(), String> {

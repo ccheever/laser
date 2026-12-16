@@ -693,6 +693,21 @@ impl SunfishCache {
         k: bool,
         report: Option<&FailureReport<'_>>,
     ) -> Result<(BuildArtifact, laser_verify::LeanCheckMask), String> {
+        let replay = self.replay_module(module, dep_lsri_hashes, lean_bin, policy, k, report)?;
+        self.replayed_object(replay, opt_flag, sanitize, policy, header_inline, symbol_prefix)
+    }
+
+    // @ref LLP 0046.022#revised-mechanism — defer only code generation. Both
+    // paths replay the same provider contracts, masks and certificates.
+    fn replay_module<'a>(
+        &self,
+        module: &'a mut IrModule,
+        dep_lsri_hashes: &'a [(String, String)],
+        lean_bin: &Path,
+        policy: BuildPolicy,
+        k: bool,
+        report: Option<&FailureReport<'_>>,
+    ) -> Result<Replayed<'a>, String> {
         let (lsri_hash, input, clauses) = self.prepare_replay(module, dep_lsri_hashes, k)?;
         let mask = if module.pointer_width.is_some() {
             let hash = Self::compute_normalized_ir_hash(module, dep_lsri_hashes);
@@ -704,20 +719,7 @@ impl SunfishCache {
         };
         drop(input);
         let certify_ok = Self::check_replay(module, &mask, policy, clauses, report)?;
-        self.replayed_object(
-            Replayed {
-                module,
-                deps: dep_lsri_hashes,
-                lsri_hash,
-                mask,
-                certify_ok,
-            },
-            opt_flag,
-            sanitize,
-            policy,
-            header_inline,
-            symbol_prefix,
-        )
+        Ok(Replayed { module, deps: dep_lsri_hashes, lsri_hash, mask, certify_ok })
     }
 
     fn replayed_object(

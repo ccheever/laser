@@ -15,6 +15,7 @@
 //! @ref LLP 0011#4-verification-explicit-tcb-ledger--agent-native-tooling — CLI
 
 mod bridge;
+mod inline_import;
 mod project;
 mod build_cmd;
 mod owner_cmd;
@@ -144,7 +145,7 @@ fn main() {
     };
     if let Some(flag) = experiment {
         if args[0] != "build" {
-            eprintln!("{flag} is only available for standalone K builds");
+            eprintln!("{flag} is only available for K builds");
             process::exit(2);
         }
         if let Err(e) = owner_cmd::validate_experiment(options, flag) {
@@ -215,6 +216,7 @@ fn print_help() {
            laser build <file.lsrk> --release --emit-object-listing <new-dir> [--lean|--tier1-only] [--static-lib <lib.a>] [--emit-abi <dir>] [--json] (standalone native, requires llvm-objdump)\n\
            laser build <file.lsrk> --release --prefix-output <function> [--guard-ranges] [--inline-records] --emit-abi <dir> [--static-lib <lib.a>] [--json] (experimental checked output, Lean required)\n\
            laser build <file.lsrk> --release --inline-record <function> [--asm|--check-asm] --emit-abi <dir> [--static-lib <lib.a>] [--json] (experimental record hint)\n\
+           laser build <entry.lsrk> --release --inline-record <import> --emit-abi <new-dir> --static-lib <new-dir/libNAME.a> [--lean] [--json] (experimental checked import)\n\
            laser build <file.lsrk> --release --inline-records --emit-abi <dir> [--static-lib <lib.a>] [--json] (experimental private loop hints, Lean required)\n\
            laser build <file.lsrk> --release --thin-lto --emit-abi <new-dir> --static-lib <new-dir/libNAME.a> [--symbol-prefix <pfx>] [--json] (experimental, requires llvm-ar and an LTO linker)\n\
            laser build <file.lsrk> --asm|--check-asm --emit-abi <dir> [--static-lib <lib.a>] [--release] [--json]\n\
@@ -262,6 +264,7 @@ pub(crate) fn first_positional(args: &[String]) -> Option<&str> {
                 | "--pilot-fuel"
                 | "--native-timeout-ms"
                 | "--prefix-output"
+                | "--inline-record"
                 | "--emit-abi"
                 | "--emit-object-listing"
                 | "--emit-inline-header"

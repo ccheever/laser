@@ -231,3 +231,51 @@ instruction corrupts a field the consumer ignores. The experiment
 requires a failed comparison and preserved caller output.
 The [assessment](../../../llp/0045.001-cache-use.research.md#measurements)
 explains why this does not establish a production win.
+
+## Inlining an imported decoder
+
+Keep `decode.lsrk` and `cache_use.lsrk` in separate modules. From
+this directory, choose a new output directory. The compiler publishes
+both sets of bindings, the C, the runtime header and the archive
+together. It needs the ordinary Clang toolchain and Lean.
+
+```sh
+../../../target/release/laser build cache_use.lsrk --release --lean \
+  --inline-record decode_inst --emit-abi out --static-lib out/libuse.a --json
+```
+
+For a supported record import the compiler emits a private copy in
+each caller, after verifying both modules. The original public function
+remains available. Inspect `imported_calls` and `copied_checks_emitted`.
+`linked_verified=false` means the request alone gives no evidence
+that the linked caller actually eliminated the call. Adding
+`--force-all-checks` keeps runtime checks in both copies. Imported
+inlining supports the portable implementation only. See
+[the RFC](../../../llp/0046.022-inline-imported-records.rfc.md#second-review)
+for the closure and size limits.
+
+The additional comparisons need matching LLVM 22 tools in PATH,
+including `llvm-link` for the bitcode controls. Use `--check` to
+skip timing, or repeat these runs to collect both link orders.
+
+```sh
+python3 -B cache_trial.py /path/to/3b2d0647 --imports > /tmp/forward.log
+python3 -B cache_trial.py /path/to/3b2d0647 --imports --reverse > /tmp/reverse.log
+python3 -B -c 'from placement_summary import report; report("cache", 56)' \
+  3b2d0647-normal=/tmp/forward.log 3b2d0647-reverse=/tmp/reverse.log > /tmp/imports.csv
+```
+
+[Measurements](imports.csv) follow the same right-over-left convention.
+Rows labeled `final` repeat both link orders after limiting byte
+literals before expansion. All the following cases use the two
+original K modules. `copied` asks
+for the imported hint. `forced` adds all checks and `plain` forces
+checks without the hint. `split` compiles two unoptimized bitcode
+files separately at O3, `joined` combines them first, and `hinted`
+also requests inlining in the provider. The suffix `all` forces all
+checks in those three controls. The driver checks global symbols in
+each archive, examines calls and instruction counts in the linked
+consumers and compares each result with Rust. The
+[assessment](../../../llp/0046.022-inline-imported-records.rfc.md#assessment)
+includes the regressions on repeat streams and the different starting
+point for a caller with decoded rows.

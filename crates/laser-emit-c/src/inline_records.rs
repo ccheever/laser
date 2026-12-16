@@ -35,43 +35,56 @@ struct Uses {
 
 // Count all incoming edges, even in helpers which could never be selected.
 // Any cycle involving a candidate has a non-root caller on an incoming edge.
-fn collect(stmts: &[IrStmt], caller: FnId, in_loop: bool, uses: &mut [Uses]) -> Option<()> {
+pub(super) enum CallTarget<'a> {
+    Local(FnId),
+    Imported(&'a str),
+    Tail(&'a str),
+}
+
+pub(super) fn collect(
+    stmts: &[IrStmt],
+    in_loop: bool,
+    visit: &mut impl FnMut(CallTarget<'_>, bool) -> Option<()>,
+) -> Option<()> {
     use IrStmt::*;
     for st in stmts {
         match st {
             Call { callee, .. } => {
-                let entry = uses.get_mut(callee.0 as usize)?;
-                entry.outside_loop |= !in_loop;
-                entry.callers.push(caller);
+                visit(CallTarget::Local(*callee), in_loop)?;
             }
-            Tailcall { .. } => return None,
-            ForCounted { body, .. } | While { body, .. } => collect(body, caller, true, uses)?,
+            BuiltinCall { name, .. } => {
+                if let Some(symbol) = name.strip_prefix("__modcall_") {
+                    visit(CallTarget::Imported(symbol), in_loop)?;
+                }
+            }
+            Tailcall { callee_name, .. } => visit(CallTarget::Tail(callee_name), in_loop)?,
+            ForCounted { body, .. } | While { body, .. } => collect(body, true, visit)?,
             If {
                 then_body,
                 else_body,
                 ..
             } => {
-                collect(then_body, caller, in_loop, uses)?;
-                collect(else_body, caller, in_loop, uses)?;
+                collect(then_body, in_loop, visit)?;
+                collect(else_body, in_loop, visit)?;
             }
             WithLock {
                 init_call, body, ..
             } => {
                 if let Some(init) = init_call.as_deref() {
-                    collect(std::slice::from_ref(init), caller, in_loop, uses)?;
+                    collect(std::slice::from_ref(init), in_loop, visit)?;
                 }
-                collect(body, caller, in_loop, uses)?;
+                collect(body, in_loop, visit)?;
             }
             Match { arms, .. } => {
                 for arm in arms {
-                    collect(&arm.body, caller, in_loop, uses)?;
+                    collect(&arm.body, in_loop, visit)?;
                 }
             }
             SwitchInt { arms, default, .. } => {
                 for arm in arms {
-                    collect(&arm.body, caller, in_loop, uses)?;
+                    collect(&arm.body, in_loop, visit)?;
                 }
-                collect(default, caller, in_loop, uses)?;
+                collect(default, in_loop, visit)?;
             }
             Let { .. }
             | Assign { .. }
@@ -102,7 +115,6 @@ fn collect(stmts: &[IrStmt], caller: FnId, in_loop: bool, uses: &mut [Uses]) -> 
             | PoolIsLive { .. }
             | CageLoad { .. }
             | CageStoreBarrier { .. }
-            | BuiltinCall { .. }
             | Return { .. }
             | Give { .. }
             | Fail { .. }
@@ -117,7 +129,15 @@ fn collect(stmts: &[IrStmt], caller: FnId, in_loop: bool, uses: &mut [Uses]) -> 
 fn incoming(m: &IrModule) -> Option<Vec<Uses>> {
     let mut uses: Vec<_> = m.functions.iter().map(|_| Uses::default()).collect();
     for f in &m.functions {
-        collect(&f.body, f.id, false, &mut uses)?;
+        collect(&f.body, false, &mut |target, in_loop| {
+            if matches!(target, CallTarget::Tail(_)) { return None; }
+            if let CallTarget::Local(id) = target {
+                let entry = uses.get_mut(id.0 as usize)?;
+                entry.outside_loop |= !in_loop;
+                entry.callers.push(f.id);
+            }
+            Some(())
+        })?;
     }
     Some(uses)
 }
@@ -286,15 +306,7 @@ pub(crate) fn apply_named(emitter: &mut CEmitter<'_>, name: &str) -> Result<(), 
     }
     let f = m.functions.iter().find(|f| f.name == name)
         .ok_or_else(|| format!("no record function {name}"))?;
-    let Ty::Record(id) = f.ret_ty else { return Err("expected a record return".into()); };
-    let r = m.record(id);
-    if !f.requires.is_empty() || !f.ensures.is_empty() || f.locals.len() > 256
-        || f.facets.must_tail || r.ownership != OwnershipKind::Copy || !(1..=64).contains(&r.size)
-        || !r.fields.iter().all(|field| matches!(field.ty, Ty::Scalar(t)
-            if !matches!(t, ScalarTy::Usize(_) | ScalarTy::Unit)))
-    {
-        return Err("expected an ordinary function returning a fixed scalar record up to 64 bytes".into());
-    }
+    check_record(m, f)?;
     let uses = incoming(m).ok_or("cannot analyze tail calls for named inlining")?;
     let mut stack = uses[f.id.0 as usize].callers.clone();
     if !(1..=8).contains(&stack.len()) {
@@ -312,4 +324,17 @@ pub(crate) fn apply_named(emitter: &mut CEmitter<'_>, name: &str) -> Result<(), 
     emitter.inline_records.insert(f.id);
     emitter.c.push_str("#if !defined(__clang__) && !defined(__GNUC__)\n#error Named record inlining needs always_inline support\n#endif\n");
     Ok(())
+}
+
+pub(super) fn check_record(m: &IrModule, f: &IrFunction) -> Result<RecordId, String> {
+    let Ty::Record(id) = f.ret_ty else { return Err("expected a record return".into()); };
+    let r = m.record(id);
+    if !f.requires.is_empty() || !f.ensures.is_empty() || f.locals.len() > 256
+        || f.facets.must_tail || r.ownership != OwnershipKind::Copy || !(1..=64).contains(&r.size)
+        || !r.fields.iter().all(|field| matches!(field.ty, Ty::Scalar(t)
+            if !matches!(t, ScalarTy::Usize(_) | ScalarTy::Unit)))
+    {
+        return Err("expected an ordinary function returning a fixed scalar record up to 64 bytes".into());
+    }
+    Ok(id)
 }

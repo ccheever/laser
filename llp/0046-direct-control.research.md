@@ -911,6 +911,38 @@ check mask preserved was substantially faster on both apps.
 proofs across real module boundaries. Making the low-level choice
 available is valuable even when a particular choice loses.
 
+## Removing a record call between modules
+
+[observed] The [Ibex consumer](0045.001-cache-use.research.md#measurements)
+took about 1.7 times matched Rust time with two modules. A combined
+portable variant with named inlining and the Lean mask was close to
+Rust. At d52eb117, `--inline-record decode_inst` on the importing
+file is rejected. In a local test, the two C units from that verified
+build were kept separate. Marking the provider declaration and body
+`always_inline`, compiling each to unoptimized bitcode with release
+flags, running `llvm-link` and compiling that bitcode at O3 produced
+a 6,856-byte native object on Apple Arm64. Both entry points survived.
+The consumer's only call relocation was a stack check failure path.
+
+[inferred] Give the K author the same choice without copying
+definitions between modules. Reuse the verifier at its existing
+boundary. Direct control includes deciding whether a record must
+cross a call at all. Measure how much work the larger optimization
+unit adds. Compare against the same pipeline without a hint where
+possible. See [the experiment](0046.022-inline-imported-records.rfc.md).
+
+[observed] After [two panel rounds and a code review](0046.022-inline-imported-records.rfc.md#code-review),
+the compiler emits a private copy from the verified provider IR
+for explicitly selected callers. With the same K modules and checks,
+the Ibex consumer took 55–57% of its previous time on the two apps.
+The linked call disappeared. Unhinted bitcode combination retained
+the call. [inferred] Keep explicit placement, including the ordinary
+public provider, and withdraw the bitcode dependency. Recompiling the
+specialized consumer adds to warm builds. Any future reuse must
+identify the actual code, data and check decisions behind the public
+interface. The [measurements](0046.022-inline-imported-records.rfc.md#assessment)
+also rule out generalizing the application result to repeat streams.
+
 ## Remaining work
 
 [inferred] The performance ceiling is still open. The next string decision

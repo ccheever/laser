@@ -135,10 +135,10 @@ impl SunfishCache {
     fn build_modules<T: Send>(
         &self,
         program: &mut ProgramIr,
-        extract_hashes: impl Fn(&T) -> (String, String),
+        artifact: impl Fn(&T) -> Option<&BuildArtifact>,
         build: impl Fn(&mut IrModule, &[(String, String)]) -> Result<T, String> + Sync,
     ) -> Result<Vec<T>, String> {
-        self.with_interfaces(program, extract_hashes, |modules, inputs| {
+        self.with_interfaces(program, artifact, |modules, inputs| {
             let jobs = modules.iter_mut().zip(inputs).collect();
             run_jobs(jobs, parallelism(), |(module, input)| {
                 build(module, &input.deps)
@@ -149,7 +149,7 @@ impl SunfishCache {
     fn with_interfaces<T>(
         &self,
         program: &mut ProgramIr,
-        extract_hashes: impl Fn(&T) -> (String, String),
+        artifact: impl Fn(&T) -> Option<&BuildArtifact>,
         build: impl FnOnce(&mut [IrModule], &[ModuleInputs]) -> Result<Vec<T>, String>,
     ) -> Result<Vec<T>, String> {
         let inputs = interfaces(program)?;
@@ -160,9 +160,10 @@ impl SunfishCache {
         let results = build(&mut program.modules, &inputs);
         if let Ok(ref items) = results {
             for item in items {
-                let (lsri_h, obj_h) = extract_hashes(item);
-                protected.insert(lsri_h);
-                protected.insert(obj_h);
+                if let Some(a) = artifact(item) {
+                    protected.insert(a.lsri_hash.clone());
+                    protected.insert(a.obj_hash.clone());
+                }
             }
         }
         // Single post-join LRU sweep protecting every artifact belonging to this active build!
@@ -204,7 +205,7 @@ impl SunfishCache {
         let k = !program.k_sources.is_empty();
         self.build_modules(
             program,
-            |a: &BuildArtifact| (a.lsri_hash.clone(), a.obj_hash.clone()),
+            |a: &BuildArtifact| Some(a),
             |m, deps| {
                 if k { check_tier1_contracts(m)?; }
                 self.build_object_no_evict(
@@ -254,6 +255,41 @@ impl SunfishCache {
         result
     }
 
+    /// @ref LLP 0046.022#second-review — replay every module. Defer native
+    /// emission for a named group without consulting or populating
+    /// standalone object entries for its members. Preserve result order.
+    pub fn build_k_with_deferred_objects(
+        &self,
+        program: &mut ProgramIr,
+        lean_bin: &Path,
+        prefix: &str,
+        force_all_checks: bool,
+        deferred: &BTreeSet<String>,
+    ) -> Result<Vec<(Option<BuildArtifact>, LeanCheckMask)>, String> {
+        if program.k_sources.is_empty() || deferred.is_empty()
+            || !deferred.iter().all(|name| program.k_sources.contains_key(name))
+        {
+            return Err("expected a nonempty group of native K modules".into());
+        }
+        let policy = BuildPolicy { force_all_checks, ..Default::default() };
+        self.build_modules(
+            program,
+            |(a, _): &(Option<BuildArtifact>, LeanCheckMask)| a.as_ref(),
+            |m, deps| {
+                let replay = self.replay_module(m, deps, lean_bin, policy, true, None)?;
+                if !replay.certify_ok {
+                    return Err(format!("missing certificate for {}", replay.module.name));
+                }
+                if deferred.contains(&replay.module.name) {
+                    return Ok((None, replay.mask));
+                }
+                let (object, mask) =
+                    self.replayed_object(replay, "-O3", false, policy, false, prefix)?;
+                Ok((Some(object), mask))
+            },
+        )
+    }
+
     pub fn build_program_lean_with_prefix_and_policy(
         &self,
         program: &mut ProgramIr,
@@ -266,7 +302,7 @@ impl SunfishCache {
         let k = !program.k_sources.is_empty();
         self.build_modules(
             program,
-            |(a, _): &(BuildArtifact, LeanCheckMask)| (a.lsri_hash.clone(), a.obj_hash.clone()),
+            |(a, _): &(BuildArtifact, LeanCheckMask)| Some(a),
             |m, deps| {
                 self.build_checked_object_no_evict(
                     m,
@@ -328,7 +364,7 @@ impl SunfishCache {
         let k = !program.k_sources.is_empty();
         self.with_interfaces(
             program,
-            |(a, _): &(BuildArtifact, LeanCheckMask)| (a.lsri_hash.clone(), a.obj_hash.clone()),
+            |(a, _): &(BuildArtifact, LeanCheckMask)| Some(a),
             |modules, inputs| {
                 let workers = parallelism();
                 let width = (modules.len() / workers).clamp(2, 8);

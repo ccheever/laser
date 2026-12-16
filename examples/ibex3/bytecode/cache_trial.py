@@ -94,13 +94,15 @@ def build(work, name):
             raise ValueError("unexpected assembly selection")
 
 
-def inspect(work, exe):
+def inspect(work, exe, imports):
     data = exe.read_bytes()
     print("linked cache", prove.digest(data), flush=True)
     stubs = subprocess.check_output(["llvm-objdump", "--macho", "--indirect-symbols", "-"],
                                     input=data).decode()
     external = {int(address, 16): fn for address, fn in
                 re.findall(r"^(0x[0-9a-f]+)\s+\d+\s+(\S+)$", stubs, re.M)}
+    if imports:
+        imports.inspect(data, external)
     for name in VARIANTS:
         prefix = "laser" if name == "graph" else name
         packets = []
@@ -160,14 +162,20 @@ def spellings(work):
             raise ValueError("reassess field comparison")
 
 
-def run(engine, work, check):
+def run(engine, work, check, imports=None, reverse=False):
     apps = fixtures(engine, engine / "target/release/ibex3c", work)
     spellings(work)
     manifest(work, engine / "crates/ibex-bc", True)
     (work / "bridge.rs").write_text(bridge((engine / "crates/ibex-bc/src/decode.rs").read_text()))
     for name in VARIANTS:
         build(work, name)
-    links = "\n".join(f'    println!("cargo:rustc-link-lib=static={n}");' for n in VARIANTS)
+    variants = VARIANTS
+    if imports:
+        imports.build(work, HERE, prove.LASER)
+        variants += imports.VARIANTS
+    if reverse:
+        variants = variants[::-1]
+    links = "\n".join(f'    println!("cargo:rustc-link-lib=static={n}");' for n in variants)
     (work / "build.rs").write_text("""fn main() {
     println!("cargo:rustc-link-search=native={}", env!("CARGO_MANIFEST_DIR"));
 """ + links + "\n}\n")
@@ -175,10 +183,12 @@ def run(engine, work, check):
         shutil.copy(HERE / file, work)
     shutil.copy(HERE / "cache_trial.rs", work / "main.rs")
     cmd = ["cargo", "+1.99.1", "build", "--release", "--offline", "--quiet"]
+    if imports:
+        cmd.extend(["--features", "imports"])
     exe = work / "target/release/compare"
     subprocess.run(cmd, cwd=work, check=True)
     subprocess.run([exe, "check", *apps], check=True)
-    inspect(work, exe)
+    inspect(work, exe, imports)
     if not check:
         for i in range(9):
             subprocess.run([exe, str(i), *apps], check=True)
@@ -192,6 +202,11 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("ibex", type=Path)
     parser.add_argument("--check", action="store_true")
+    parser.add_argument("--imports", action="store_true")
+    parser.add_argument("--reverse", action="store_true")
     args = parser.parse_args()
+    imports = None
+    if args.imports:
+        import imports
     with tempfile.TemporaryDirectory() as tmp:
-        run(args.ibex.resolve(), Path(tmp), args.check)
+        run(args.ibex.resolve(), Path(tmp), args.check, imports, args.reverse)

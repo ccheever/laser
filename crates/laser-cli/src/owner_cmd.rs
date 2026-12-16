@@ -49,7 +49,7 @@ pub(crate) fn validate_experiment(args: &[String], flag: &str) -> Result<(), Str
             _ => {
                 files += 1;
                 if !a.ends_with(".lsrk") || !Path::new(a).is_file() {
-                    return Err(format!("{flag} expects one standalone .lsrk file"));
+                    return Err(format!("{flag} expects one .lsrk entry file"));
                 }
                 continue;
             }

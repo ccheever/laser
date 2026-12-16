@@ -101,6 +101,7 @@ ibex-bc = {{ path = {json.dumps(str(crate))} }}
 [features]
 memory = []
 placement = []
+imports = []
 [profile.release]
 opt-level = 3
 lto = "fat"

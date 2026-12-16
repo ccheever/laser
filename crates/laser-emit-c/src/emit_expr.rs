@@ -281,6 +281,15 @@ impl<'a> CEmitter<'a> {
             PureExpr::ByteStr(bs, _) => {
                 let tid = self.next_tmp();
                 let n = bs.len();
+                // @ref LLP 0046.022#second-review — charge literal storage
+                // before expanding one C initializer per byte.
+                if let Some(data) = &mut self.copied_data {
+                    let Some(left) = data.literal_budget.checked_sub(n.max(1)) else {
+                        self.unbound = Some("oversized byte literal in imported inline body".into());
+                        return "((LaserSliceU8){0})".into();
+                    };
+                    data.literal_budget = left;
+                }
                 let lits: Vec<String> = bs.iter().map(|b| format!("{b}u")).collect();
                 let _ = writeln!(
                     self.c,
@@ -295,11 +304,16 @@ impl<'a> CEmitter<'a> {
                 name,
                 len,
                 ..
-            } => format!(
-                "((LaserSliceU8){{ {}{}_{name}, {len}u }})",
-                self.opts.symbol_prefix,
-                crate::ffi::module_tag("rom", defining_mod)
-            ),
+            } => {
+                if let Some(data) = &mut self.copied_data {
+                    data.roms.insert((defining_mod.clone(), name.clone(), *len));
+                }
+                format!(
+                    "((LaserSliceU8){{ {}{}_{name}, {len}u }})",
+                    self.opts.symbol_prefix,
+                    crate::ffi::module_tag("rom", defining_mod)
+                )
+            }
             PureExpr::Local(lid, _, _) => {
                 if self.is_ptr_param(*lid, f) {
                     format!("(*l_{})", lid.0)
