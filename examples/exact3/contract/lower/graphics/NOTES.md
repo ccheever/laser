@@ -19,7 +19,7 @@ syntax for the next lowering stage.
 The motion paths also reach params' folded tokens, values' edit clauses
 and foundation's renamed-token table. The aggregate can resolve them
 after concatenation. Keep those sources in the joined build. All nine
-local base files match snapshot 006. Run with a 256 KiB Wasm test stack
+local base files match snapshot 007. Run with a 256 KiB Wasm test stack
 for local keyframe test arrays. Production accepts that storage by loan.
 
 ### Keyframe requests at svg.rs 419 and 459
