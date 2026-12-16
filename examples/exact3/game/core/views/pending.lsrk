@@ -14,7 +14,10 @@ owner GcViewsPending:
 		var state=roots.at(0)
 		let entity=GcEntity(index:, generation:)
 		if indexed:
-			if not gc_breaks_push(edit state:, edit links:, edit pairs:, edit rows:, entity:): return 0
+			if not gc_breaks_push(edit state:, edit links:, edit pairs:, edit rows:, entity:):
+				// A row refusal can follow a successful table or page allocation.
+				roots[0]=state
+				return 0
 		else:
 			if state.count<rows.len: rows[state.count]=entity
 			else if not rows.push(entity): return 0
