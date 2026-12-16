@@ -95,7 +95,13 @@ fn cc_only(edit h: Slice[u32],edit check: Slice[u32],edit tmp: Slice[u8],edit er
 	if size==CA_FULL:
 		h[2]=1
 		return 0
-	let n=ca_check_only_writes(x: tmp.take(size), edit d: errors)
+	// ca_check_only_writes indexes two words per write row of the frame
+	// document, and every row is at least 25 bytes; cc_frame_doc is done
+	// with check, which cc_check sets up again below.
+	if check.len/2<size/25:
+		h[2]=1
+		return 0
+	let n=ca_check_only_writes(x: tmp.take(size), edit w: check, edit d: errors)
 	if n==CA_FULL:
 		h[2]=1
 		return 0
