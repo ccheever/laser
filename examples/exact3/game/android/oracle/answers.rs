@@ -57,7 +57,9 @@ mod readings;
 mod save;
 mod vulkan;
 mod dispatch;
+mod contacts;
 fn main() {
+    contacts::answers();
     dispatch::answers();
     readings::answers();
     hosted::answers();

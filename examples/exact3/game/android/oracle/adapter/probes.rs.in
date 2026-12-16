@@ -112,6 +112,12 @@ fn main() {
     )
     .unwrap();
     assert_eq!(s.active, 0);
+    let mut heads = [1; 53];
+    ga_clear(&mut heads).unwrap();
+    assert_eq!(heads[51], 0);
+    let mut links = [GaContact::default()];
+    ga_contact(&mut s, &mut q, &mut heads, &mut links, 1, 1, 7, true, 2).unwrap();
+    assert_eq!(heads[1], 1);
     assert!(ga_choose(b"a", b"a", true).unwrap());
     assert_eq!(ga_make(0, true, false).unwrap(), 2);
     assert_eq!(ga_host_facts(3., 4., 2., 1., 2., 3., 4.).unwrap().top, 2.);

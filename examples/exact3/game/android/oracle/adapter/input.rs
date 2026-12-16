@@ -8,6 +8,7 @@ type KeyLookup = for<'a> fn(
 ) -> Option<&'a mut Vec<KeyContact>>;
 type TailMove = fn(&[AndroidEvent], [f32; 2], [f32; 2], bool, &mut usize) -> Option<usize>;
 
+#[cfg(test)]
 fn lookup_key<'a>(
     keys: &'a mut HashMap<i32, Vec<KeyContact>>,
     key: i32,
@@ -17,6 +18,7 @@ fn lookup_key<'a>(
     keys.get_mut(&key)
 }
 
+#[cfg(test)]
 fn replaced_moves(
     pending: &[AndroidEvent],
     anchor: [f32; 2],
@@ -106,6 +108,9 @@ pub struct AndroidInputAdapter {
     pending: k::GaInput,
     queue: [k::GaEvent; 65],
     pads: [u64; 130],
+    heads: [u32; 53],
+    contacts: Vec<k::GaContact>,
+    #[cfg(test)]
     keys: HashMap<i32, Vec<KeyContact>>,
     pub dropped_downs: u64,
     visits: usize,
@@ -117,6 +122,9 @@ impl AndroidInputAdapter {
             pending: k::ga_input(density).unwrap(),
             queue: [Default::default(); 65],
             pads: [0; 130],
+            heads: [0; 53],
+            contacts: Vec::new(),
+            #[cfg(test)]
             keys: HashMap::new(),
             dropped_downs: 0,
             visits: 0,
@@ -146,6 +154,8 @@ impl AndroidInputAdapter {
         )
         .unwrap()
         {
+            k::ga_clear(&mut self.heads).unwrap();
+            #[cfg(test)]
             self.keys.clear();
         }
     }
@@ -177,7 +187,56 @@ impl AndroidInputAdapter {
         self.focus(4, false, 0, 0);
         result
     }
-    fn key(&mut self, code: i32, device: i32, scan: i32, down: bool, at: u64, lookup: KeyLookup) {
+    fn key(
+        &mut self,
+        code: i32,
+        device: i32,
+        scan: i32,
+        down: bool,
+        at: u64,
+        _lookup: Option<KeyLookup>,
+    ) {
+        #[cfg(test)]
+        if let Some(lookup) = _lookup {
+            return self.injected_key(code, device, scan, down, at, lookup);
+        }
+        let Some(key) = k::ga_key(code).unwrap().checked_sub(1) else {
+            return;
+        };
+        self.pending.drops = self.dropped_downs;
+        loop {
+            let requested = k::ga_contact(
+                &mut self.pending,
+                &mut self.queue,
+                &mut self.heads,
+                &mut self.contacts,
+                key,
+                device,
+                scan,
+                down,
+                at,
+            )
+            .unwrap();
+            if requested == 0 {
+                break;
+            }
+            assert!(requested as usize > self.contacts.len());
+            self.contacts.resize(requested as usize, Default::default());
+        }
+        self.visits += self.pending.touches as usize;
+        self.dropped_downs = self.pending.drops;
+    }
+    // The negative control in input_tests.rs supplies a concrete Rust map visitor.
+    #[cfg(test)]
+    fn injected_key(
+        &mut self,
+        code: i32,
+        device: i32,
+        scan: i32,
+        down: bool,
+        at: u64,
+        lookup: KeyLookup,
+    ) {
         let Some(key) = k::ga_key(code).unwrap().checked_sub(1) else {
             return;
         };
@@ -220,7 +279,7 @@ impl AndroidInputAdapter {
             0,
             action == AndroidKeyAction::Down,
             timestamp_ns,
-            lookup_key,
+            None,
         )
     }
     fn touch(
@@ -274,13 +333,13 @@ impl AndroidInputAdapter {
         )
     }
     pub fn on_shell_input(&mut self, input: ShellInput) {
-        self.shell(input, None, lookup_key)
+        self.shell(input, None, None)
     }
     #[cfg(test)]
     fn on_shell_input_with(&mut self, input: ShellInput, tail: TailMove, lookup: KeyLookup) {
-        self.shell(input, Some(tail), lookup)
+        self.shell(input, Some(tail), Some(lookup))
     }
-    fn shell(&mut self, input: ShellInput, tail: Option<TailMove>, lookup: KeyLookup) {
+    fn shell(&mut self, input: ShellInput, tail: Option<TailMove>, lookup: Option<KeyLookup>) {
         match input {
             ShellInput::Key(s) => self.key(
                 s.code,

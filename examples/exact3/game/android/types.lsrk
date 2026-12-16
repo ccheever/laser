@@ -131,3 +131,7 @@ pub record GaDispatch:
 	output: GaQueue
 	retry: GaQueue
 	registered: u32
+
+pub record GaContact:
+	code: u64
+	next: u32
