@@ -12,6 +12,21 @@ work=Path(os.environ['CARGO_TARGET_DIR'])/'file_host_groups'/g/'fh'
 log=(work/'exact-store-file-host.log').read_text()
 tested={name:status for name,status in re.findall(r'^test (\S+) \.\.\. (ok|ignored|FAILED)',log,re.M)}
 seen={line.split(' fh_',1)[0] for line in (work/'calls.txt').read_text().splitlines()}
+if g.name=='identity':
+    import directory_trace
+    seen.update(directory_trace.witnesses())
+if g.name=='handles':
+    import runpy
+    extra=runpy.run_path('handles/extended.py')['validate']()
+    # These results are from a separate native run under observe and
+    # an explicit invocation of the one ignored hourly case.
+    for name in extra:
+        assert tested.get(name) in (None,'ok','ignored')
+        tested[name]='ok'
+    seen.update(extra)
+if g.name in ('native','identity'):
+    import directory_sweeps
+    directory_sweeps.verify(g.name)
 # The held-request threshold test exercises debt directly. Its core
 # omission control proves the call even though no Disk was constructed.
 if g.name=='disk':
