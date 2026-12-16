@@ -1,0 +1,8 @@
+// Controls with caller-managed handles. The host owns all backing values.
+extern fn constant(plan,code,scope: u32) -> u32
+extern fn parse_light_dark(text: u32) -> u32
+extern fn style_get(style,id: u32) -> u32
+pub fn inspect(plan,code,scope,text,style,id: u32) -> bool:
+	if constant(plan:,code:,scope:)==0: return false
+	if parse_light_dark(text)==0: return false
+	return style_get(style:,id:)!=0
