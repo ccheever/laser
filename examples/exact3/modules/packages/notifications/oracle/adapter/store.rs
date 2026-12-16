@@ -100,27 +100,6 @@ impl<T> Indexed<T> {
         self.keys.keys()
     }
 }
-#[derive(Default)]
-pub(crate) struct Stream {
-    header: [u64; 2],
-    values: Vec<serde_json::Value>,
-}
-impl Stream {
-    pub fn push(&mut self, v: serde_json::Value) {
-        let rank = crate::k::nt_batch(&mut self.header, 31).unwrap();
-        if rank != 0 {
-            self.values.insert(usize::try_from(rank).unwrap() - 1, v);
-        }
-    }
-    pub fn drain(&mut self) -> Vec<serde_json::Value> {
-        let n = crate::k::nt_batch(&mut self.header, 34).unwrap();
-        self.values.drain(..usize::try_from(n).unwrap()).collect()
-    }
-    pub fn close(&mut self) {
-        crate::k::nt_batch(&mut self.header, 35).unwrap();
-    }
-}
-
 pub(crate) struct Fifo<T> {
     header: [u64; 2],
     values: Vec<T>,
@@ -147,34 +126,99 @@ impl<T> Fifo<T> {
     }
 }
 
-// nt_action already produced the exact string bytes. Keep them in a K
-// queue until door_stream commits a whole batch. Silent wakes separately
-// loan arbitrary JSON whose numbers must not be parsed a second time.
+// K packs the record and commits the header. Only the open JSON member
+// of a silent wake needs a Rust loan. Never round-trip its number bytes.
 #[derive(Default)]
-pub(crate) struct Actions {
-    header: [u64; 2],
-    rows: Table,
+pub(crate) struct Stream {
+    state: [u64; 3],
+    bytes: Vec<u8>,
+    loans: Vec<serde_json::Value>,
 }
-impl Actions {
-    pub fn push(&mut self, item: &[u8]) {
-        if crate::k::nt_batch(&mut self.header, 31).unwrap() != 0 {
-            assert!(self.rows.edit(4, &[], item));
+impl Stream {
+    pub fn push(
+        &mut self,
+        wake: bool,
+        id: &str,
+        label: &str,
+        flag: bool,
+        url: Option<&str>,
+        data: &[u8],
+    ) -> i64 {
+        loop {
+            match crate::k::nt_enqueue(
+                &mut self.state,
+                wake,
+                id.as_bytes(),
+                label.as_bytes(),
+                flag,
+                url.is_some(),
+                url.unwrap_or_default().as_bytes(),
+                data,
+                &mut self.bytes,
+            )
+            .unwrap()
+            {
+                -1 => self
+                    .bytes
+                    .resize(self.bytes.len().checked_mul(2).unwrap().max(256), 0),
+                n if n >= 0 => return n,
+                n => panic!("invalid stream input {n}"),
+            }
         }
     }
-    pub fn drain(&mut self) -> Vec<serde_json::Value> {
-        let n = crate::k::nt_batch(&mut self.header, 34).unwrap();
-        if n == 0 {
+    pub fn push_wake(&mut self, p: super::RemotePushPayload) {
+        let rank = self.push(
+            true,
+            &p.id,
+            p.title.as_deref().unwrap_or_default(),
+            p.title.is_some(),
+            p.navigate.as_deref(),
+            &[],
+        );
+        if rank != 0 {
+            self.loans
+                .insert(usize::try_from(rank).unwrap() - 1, p.data);
+        }
+    }
+    fn take(&mut self) -> &[u8] {
+        let end = crate::k::nt_take(&mut self.state).unwrap();
+        &self.bytes[..usize::try_from(end).unwrap()]
+    }
+    pub fn drain_actions(&mut self) -> Vec<serde_json::Value> {
+        fields(self.take())
+            .map(|s| std::str::from_utf8(s).unwrap().into())
+            .collect()
+    }
+    pub fn drain_wakes(&mut self) -> Vec<serde_json::Value> {
+        use serde_json::Value as Json;
+        let keys = bytes(|d| crate::k::nt_layout(1, d).unwrap());
+        let end = crate::k::nt_take(&mut self.state).unwrap();
+        if end == 0 {
             return vec![];
         }
-        let batch = self.rows.call(9, &[], &[]).unwrap();
-        let values = fields(&batch)
-            .map(|s| serde_json::Value::String(std::str::from_utf8(s).unwrap().into()))
-            .collect::<Vec<_>>();
-        assert_eq!(values.len(), usize::try_from(n).unwrap());
-        assert!(self.rows.edit(8, &[], &[]));
-        values
+        let mut loans = self.loans.drain(..);
+        let wakes = fields(&self.bytes[..usize::try_from(end).unwrap()])
+            .map(|s| {
+                let mut strings = fields(&s[2..]).map(|v| std::str::from_utf8(v).unwrap());
+                let data = [
+                    Json::from(strings.next().unwrap()),
+                    Json::from(true),
+                    Json::from((s[0] != 0).then(|| strings.next().unwrap())),
+                    Json::from((s[1] != 0).then(|| strings.next().unwrap())),
+                    loans.next().unwrap(),
+                ];
+                Json::Object(
+                    fields(&keys)
+                        .map(|v| std::str::from_utf8(v).unwrap().to_owned())
+                        .zip(data)
+                        .collect(),
+                )
+            })
+            .collect();
+        assert_eq!(loans.len(), 0);
+        wakes
     }
     pub fn close(&mut self) {
-        crate::k::nt_batch(&mut self.header, 35).unwrap();
+        crate::k::nt_batch(&mut self.state, 35).unwrap();
     }
 }

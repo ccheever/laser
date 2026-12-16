@@ -11,3 +11,4 @@ schema.lsrk
 lib.lsrk
 vendor/door/types.lsrk
 vendor/door/streams.lsrk
+stream.lsrk
