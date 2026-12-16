@@ -7,6 +7,17 @@ d = Path(os.environ["TMPDIR"])
 laser = os.environ["LASER"]
 tree = d/"tree"
 window = tree/"host/windows"
+def complete_entry(report, file):
+    assert report["test_report_version"] == 2 and report["entry_errors"] == 0
+    entry, = report["entries"]
+    assert entry["path"] == str(file) and entry["status"] == "complete", entry
+    tests = entry["tests"]
+    assert tests and all(t["status"] in ("passed", "failed") for t in tests)
+    assert sum(t["status"] == "passed" for t in tests) == report["passed"]
+    assert sum(t["status"] == "failed" for t in tests) == report["failed"]
+    entry["path"] = "$TMPDIR/" + file.name
+
+
 def identify():
     compiler = os.environ.get("LASER_PIN") or os.environ.get("K_PIN")
     if not compiler:
@@ -71,6 +82,7 @@ def check(source, reject=False):
     file=d/"cases.lsrk"
     file.write_text(source+replay)
     r=json.loads(run(laser,"test",file,"--json",reject=reject))
+    complete_entry(r, file)
     assert r["failed"]>0 if reject else r["ok"] and r["passed"]>=len(vectors)
     return r
 results["rung2"]=check(code)

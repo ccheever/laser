@@ -1,6 +1,6 @@
 {
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "commands": [
@@ -292,7 +292,316 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 2756.595
+    "elapsed_ms": 1048.455,
+    "test_report_version": 2,
+    "entry_errors": 0,
+    "entries": [
+      {
+        "path": "$TMPDIR/cases.lsrk",
+        "status": "complete",
+        "tests": [
+          {
+            "name": "test_win_ack",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_start",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_short_copy",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_message_contract",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_precedence",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_expose",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_start_0",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_start_1",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_start_2",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_start_3",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_start_4",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_start_5",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_start_6",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_0",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_1",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_2",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_3",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_4",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_5",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_6",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_7",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_8",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_9",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_10",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_11",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_12",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_13",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_14",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_15",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_16",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_17",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_18",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_19",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_20",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_21",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_22",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_23",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_24",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_25",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_26",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_27",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_28",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_29",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_30",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_31",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_32",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_33",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_34",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_35",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_36",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_37",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_38",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_39",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_40",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_41",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_42",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_43",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_44",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_45",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_46",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_47",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_48",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_49",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_50",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_51",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_52",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_53",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_54",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_55",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_56",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_57",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_58",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_59",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_60",
+            "status": "passed"
+          }
+        ],
+        "imported_tests": [],
+        "fuel_exhausted": 0,
+        "error": null
+      }
+    ]
   },
   "rung1": {
     "approved": 12,

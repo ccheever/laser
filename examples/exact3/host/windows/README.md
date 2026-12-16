@@ -19,7 +19,7 @@ Use Rust 1.100.1, RUST_TREE at EXACT3_PIN and LASER at LASER_PIN
 and CARGO_TARGET_DIR set, run `./check.sh` or `./check.sh bench`. The driver
 copies the reference into scratch, runs the recording tests, builds the
 joined K, runs the three test arms and Wasm, seeds mutations, then replaces
-dispatch in the copy and runs Cargo. The harness is 508 lines and the adapter
+dispatch in the copy and runs Cargo. The harness is 520 lines and the adapter
 158 lines, excluding generated bindings, the public Rust enum and test data.
 
 Host operations 1 through 6 correspond to input tags. Replies 10 and 11
@@ -78,3 +78,8 @@ The adapted tests must observe the K dispatch, coordinate conversion and
 refusal formatting they exercise. Startup checks the return sequence of
 each individual process. See AUDIT-RESPONSE.md for the signed coordinates
 and Expose cases and the two distinct controls.
+
+The compiler's version 2 test report must list the selected file as
+complete. The checker verifies its path and status totals before
+replacing the scratch prefix with `$TMPDIR` in the evidence. Unchanged
+mutation samples retain their original pin in oracle/km/update5/compiler.txt.
