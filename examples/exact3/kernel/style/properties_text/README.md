@@ -40,3 +40,28 @@ and 13 in its private build script. The shared bridge takes
 generator take 1,083 lines plus a 33-line math observer.
 These counts exclude the generated bindings. No adapter or
 oracle lines are counted as ported source.
+
+## Interface for the remaining work
+
+The short ABI names in the first table are the existing scalar bindings.
+The following additions use the shared declarations in ../types.lsrk and
+the provider in ../shared/linked/mono.lsrk. The ABI borrows for one call.
+
+| Rust item | K counterpart and owner |
+|---|---|
+| PropValue::{Str, Bool, Int, Float}, From<&str>, From<String>, From<bool>, From<i64>, From<f64> | KsPropValue and ks_prop_value_* constructors. The property owner holds string bytes and immutable long text references. |
+| PropValue::{kind, as_str, as_bool, as_int, as_float} | ks_prop_value_kind and ks_prop_value_as_* check the tag before the caller borrows or reads the payload. |
+| PropList::{new, len, is_empty, iter, clear} | KsPropList and ks_prop_list_* manage the published prefix and retirement. The Rust interface requires references to Rust enum values. |
+| ControlKind, Choice, Range, Progress | Schema tag, KsChoice, KsRange and KsProgress. The caller holds choice strings and supplies current metrics. The control call owns default selection and numeric resolution. |
+| decorations::{Range, Span, Edit, Decorations, Resolved} | KsDecorationsRange, KsDecorationSpan, KsSpanEdit, KsDecorations and KsResolved. ks_decorations_resolve publishes compacted spans and copied names independently of the app record. |
+| FromStyleRows::{from_style, from_rows} for TextStyle and Paragraph | ks_from_style_rows_* builds the request, projects the selected fields into an independent snapshot and resolves line height and alignment after the last callback. Rust transports the closure and result types. |
+| Monospace::{default, measure} | KsMonospace, ks_monospace_new and ks_pt_measure. The call owns line state and borrows run and glyph storage. |
+| AxisOffer, FontEdges, InlineBox, InlineEdges, Markup, MarkupAtoms, Paragraph, SymbolRequest, TextEdges, TextMetrics, TextRun, TextStyle | Borrowed schema data. Only measurement and projection use these reexports here. The caller retains runs, markup and symbols. |
+| FontFeatures, FontVariations, SnapAlign | Schema pair storage and SC_FEATURE_MAX, SC_FEATURE_LIMIT, SC_AXIS_MAX, sc_font_error and sc_along. K owns the live prefix and diagnostics. The public Rust types transport typed values and borrows. |
+| style/decoration.rs | Test module registration only. The oracle includes its two-keyword and rejection cases. |
+
+The timing workload for this group is option-label collapse over empty,
+single-word, ASCII whitespace, vertical-tab and multilingual inputs.
+Compare every output, warm both builds, rotate stock, integrated and
+stock control, and report raw paired time and peak process RSS. Use
+the median paired percentage only to describe this run.
