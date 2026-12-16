@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+shared/hits.lsrk	4	1	==	!=	refused	2	if event==0 or event-1!=hits.len or work==0 or reply==0: return false
+shared/hits.lsrk	4	1	false	true	refused	2	if event==0 or event-1!=hits.len or work==0 or reply==0: return false
+shared/hits.lsrk	4	1	==	!=	refused	2	if event==0 or event-1!=hits.len or work==0 or reply==0: return false
+shared/hits.lsrk	4	1	or	and	refused	2	if event==0 or event-1!=hits.len or work==0 or reply==0: return false
+shared/hits.lsrk	4	1	!=	==	refused	2	if event==0 or event-1!=hits.len or work==0 or reply==0: return false
+shared/hits.lsrk	4	1	or	and	refused	2	if event==0 or event-1!=hits.len or work==0 or reply==0: return false
+shared/hits.lsrk	8	1	>	>=	refused	4	requires observed.len>0
+shared/hits.lsrk	10	1	cursor>=hits.len	true	refused	2	if cursor>=hits.len: return false

@@ -16,7 +16,7 @@ evidence = dict(compiler_pin=env.get('K_PIN') or env['LASER_PIN'], host=platform
                 files={}, failures=[])
 commands = evidence['commands'] = []
 # Each shared file with the test file beside it.
-FILES = {'plan_view.lsrk': 'tests.lsrk'}
+FILES = {'plan_view.lsrk': 'tests.lsrk', 'file_map.lsrk': 'file_map_tests.lsrk'}
 # (label, good, bad): the good text occurs exactly once in its file.
 FAULTS = {'plan_view.lsrk': [
     ('containing parent', 'p=regions[r*WEB_VIEW_REGION+1]', 'p=regions[r*WEB_VIEW_REGION+2]'),
@@ -33,6 +33,24 @@ FAULTS = {'plan_view.lsrk': [
     ('handler action', 'if handlers[h*WEB_VIEW_HANDLER+1]>=nc: return false', 'if handlers[h*WEB_VIEW_HANDLER+1]>nc: return false'),
     ('loop bound', 'if a==WEB_VIEW_NONE or a>=arms.len: return WEB_VIEW_NONE', 'if a==WEB_VIEW_NONE: return WEB_VIEW_NONE'),
     ('string length', 'len!=want.len', 'len<want.len'),
+    ('node parent', 'web_view_ref(id: nodes[at+1], size: nn)', 'web_view_ref(id: nodes[at+1], size: nr)'),
+], 'file_map.lsrk': [
+    ('prefix order', '\tif len<key.len: return -1', '\tif len<key.len: return 1'),
+    ('byte order', '\t\tif a<b: return -1', '\t\tif a<=b: return -1'),
+    ('lower step', '<0: lo=mid+1', '<=0: lo=mid+1'),
+    ('replace in place', 'found=web_files_cmp(bytes:, off: f.path, len: f.path_len, key: path)==0', 'found=false'),
+    ('replaced length', 'index[r]=WebFile(path: f.path, path_len: f.path_len, body:, body_len: content.len)', 'index[r]=WebFile(path: f.path, path_len: f.path_len, body:, body_len: f.body_len)'),
+    ('insert shift', 'while i>r:', 'while i>r+1:'),
+    ('remove shift', 'for i in r+1..<index.len:', 'for i in r+2..<index.len:'),
+    ('splice suffix', 'for i in at+remove..<f.body_len:', 'for i in at..<f.body_len:'),
+    ('splice range', 'if at>f.body_len or remove>f.body_len-at: return false', 'if at>f.body_len: return false'),
+    ('suffix offset', 'at: f.path_len-suffix.len, want: suffix', 'at: 0, want: suffix'),
+    ('rfind start', 'var at=f.body_len-needle.len+1', 'var at=f.body_len-needle.len'),
+    ('store length', 'v: f.body_len', 'v: f.path_len'),
+    ('load bound', '\t\tif m>flat.len-at: return false\n', ''),
+    ('valid order', '!=-1: return false', '==1: return false'),
+    ('span end', 'return off<=size and len<=size-off', 'return off<=size'),
+    ('stored size', 'n+=8+', 'n+=4+'),
 ]}
 
 

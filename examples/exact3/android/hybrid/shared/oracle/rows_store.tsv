@@ -1,0 +1,232 @@
+file	line	class	was	became	result	seconds	source
+shared/rows_store.lsrk	15	1	>	>=	SURVIVED	1	requires dir.len>0
+shared/rows_store.lsrk	15	3	0	1	refused	1	requires dir.len>0
+shared/rows_store.lsrk	16	3	0	1	refused	1	dir[0]=0
+shared/rows_store.lsrk	16	3	0	1	refused	1	dir[0]=0
+shared/rows_store.lsrk	17	3	0	1	refused	1	return AhNodeRows(count:0,used:0)
+shared/rows_store.lsrk	17	3	0	1	refused	1	return AhNodeRows(count:0,used:0)
+shared/rows_store.lsrk	21	1	>	>=	SURVIVED	1	requires dir.len>0
+shared/rows_store.lsrk	21	3	0	1	refused	1	requires dir.len>0
+shared/rows_store.lsrk	22	1	<	<=	SURVIVED	1	requires s.count<dir.len
+shared/rows_store.lsrk	23	1	s.count>(dir.len-1)/2	true	refused	1	if s.count>(dir.len-1)/2: return AhNodeRange(rank:0,first:0,after:0,found:false)
+shared/rows_store.lsrk	23	1	>	>=	refused	1	if s.count>(dir.len-1)/2: return AhNodeRange(rank:0,first:0,after:0,found:false)
+shared/rows_store.lsrk	23	1	s.count>(dir.len-1)/2	false	refused	1	if s.count>(dir.len-1)/2: return AhNodeRange(rank:0,first:0,after:0,found:false)
+shared/rows_store.lsrk	23	1	false	true	refused	1	if s.count>(dir.len-1)/2: return AhNodeRange(rank:0,first:0,after:0,found:false)
+shared/rows_store.lsrk	23	2	-	+	refused	1	if s.count>(dir.len-1)/2: return AhNodeRange(rank:0,first:0,after:0,found:false)
+shared/rows_store.lsrk	23	3	1	2	refused	1	if s.count>(dir.len-1)/2: return AhNodeRange(rank:0,first:0,after:0,found:false)
+shared/rows_store.lsrk	23	3	2	3	refused	1	if s.count>(dir.len-1)/2: return AhNodeRange(rank:0,first:0,after:0,found:false)
+shared/rows_store.lsrk	23	3	0	1	refused	1	if s.count>(dir.len-1)/2: return AhNodeRange(rank:0,first:0,after:0,found:false)
+shared/rows_store.lsrk	23	3	0	1	refused	1	if s.count>(dir.len-1)/2: return AhNodeRange(rank:0,first:0,after:0,found:false)
+shared/rows_store.lsrk	23	3	2	1	refused	1	if s.count>(dir.len-1)/2: return AhNodeRange(rank:0,first:0,after:0,found:false)
+shared/rows_store.lsrk	23	3	0	1	refused	1	if s.count>(dir.len-1)/2: return AhNodeRange(rank:0,first:0,after:0,found:false)
+shared/rows_store.lsrk	23	3	1	0	refused	1	if s.count>(dir.len-1)/2: return AhNodeRange(rank:0,first:0,after:0,found:false)
+shared/rows_store.lsrk	24	3	0	1	refused	1	var lo: u32=0
+shared/rows_store.lsrk	26	1	<	<=	refused	27	while lo<hi:
+shared/rows_store.lsrk	26	1	lo<hi	false	refused	2	while lo<hi:
+shared/rows_store.lsrk	27	2	+	-	refused	1	let mid=lo+(hi-lo)/2
+shared/rows_store.lsrk	27	2	-	+	refused	1	let mid=lo+(hi-lo)/2
+shared/rows_store.lsrk	27	3	2	3	SURVIVED	1	let mid=lo+(hi-lo)/2
+shared/rows_store.lsrk	27	3	2	1	refused	1	let mid=lo+(hi-lo)/2
+shared/rows_store.lsrk	28	1	dir[1+2*mid]<id	true	refused	1	if dir[1+2*mid]<id: lo=mid+1
+shared/rows_store.lsrk	28	1	dir[1+2*mid]<id	false	refused	1	if dir[1+2*mid]<id: lo=mid+1
+shared/rows_store.lsrk	28	1	<	<=	refused	1	if dir[1+2*mid]<id: lo=mid+1
+shared/rows_store.lsrk	28	2	+	-	refused	1	if dir[1+2*mid]<id: lo=mid+1
+shared/rows_store.lsrk	28	2	+	-	refused	1	if dir[1+2*mid]<id: lo=mid+1
+shared/rows_store.lsrk	28	3	1	0	refused	27	if dir[1+2*mid]<id: lo=mid+1
+shared/rows_store.lsrk	28	3	2	1	refused	1	if dir[1+2*mid]<id: lo=mid+1
+shared/rows_store.lsrk	28	3	1	2	refused	1	if dir[1+2*mid]<id: lo=mid+1
+shared/rows_store.lsrk	28	3	2	3	refused	1	if dir[1+2*mid]<id: lo=mid+1
+shared/rows_store.lsrk	28	3	1	0	refused	1	if dir[1+2*mid]<id: lo=mid+1
+shared/rows_store.lsrk	28	3	1	2	refused	1	if dir[1+2*mid]<id: lo=mid+1
+shared/rows_store.lsrk	30	3	0	1	refused	1	var first: u32=0
+shared/rows_store.lsrk	31	1	lo!=0	true	refused	1	if lo!=0: first=dir[2*lo]
+shared/rows_store.lsrk	31	1	!=	==	refused	1	if lo!=0: first=dir[2*lo]
+shared/rows_store.lsrk	31	1	lo!=0	false	refused	1	if lo!=0: first=dir[2*lo]
+shared/rows_store.lsrk	31	3	2	3	refused	2	if lo!=0: first=dir[2*lo]
+shared/rows_store.lsrk	31	3	0	1	refused	1	if lo!=0: first=dir[2*lo]
+shared/rows_store.lsrk	31	3	2	1	refused	1	if lo!=0: first=dir[2*lo]
+shared/rows_store.lsrk	32	1	<	<=	refused	1	let hit=lo<s.count and dir[1+2*lo]==id
+shared/rows_store.lsrk	32	1	and	or	refused	1	let hit=lo<s.count and dir[1+2*lo]==id
+shared/rows_store.lsrk	32	1	==	!=	refused	1	let hit=lo<s.count and dir[1+2*lo]==id
+shared/rows_store.lsrk	32	2	+	-	refused	1	let hit=lo<s.count and dir[1+2*lo]==id
+shared/rows_store.lsrk	32	3	1	0	refused	1	let hit=lo<s.count and dir[1+2*lo]==id
+shared/rows_store.lsrk	32	3	2	3	refused	1	let hit=lo<s.count and dir[1+2*lo]==id
+shared/rows_store.lsrk	32	3	2	1	refused	1	let hit=lo<s.count and dir[1+2*lo]==id
+shared/rows_store.lsrk	32	3	1	2	refused	1	let hit=lo<s.count and dir[1+2*lo]==id
+shared/rows_store.lsrk	34	1	hit	false	refused	1	if hit: end=dir[2+2*lo]
+shared/rows_store.lsrk	34	1	hit	true	refused	1	if hit: end=dir[2+2*lo]
+shared/rows_store.lsrk	34	2	+	-	refused	1	if hit: end=dir[2+2*lo]
+shared/rows_store.lsrk	34	3	2	3	refused	1	if hit: end=dir[2+2*lo]
+shared/rows_store.lsrk	34	3	2	1	refused	1	if hit: end=dir[2+2*lo]
+shared/rows_store.lsrk	34	3	2	1	refused	1	if hit: end=dir[2+2*lo]
+shared/rows_store.lsrk	34	3	2	3	refused	1	if hit: end=dir[2+2*lo]
+shared/rows_store.lsrk	38	1	n>0xffffffff-remaining or count>0x7fffffff	true	refused	1	if n>0xffffffff-remaining or count>0x7fffffff: return 0xffffffffffffffff
+shared/rows_store.lsrk	38	1	n>0xffffffff-remaining or count>0x7fffffff	false	refused	1	if n>0xffffffff-remaining or count>0x7fffffff: return 0xffffffffffffffff
+shared/rows_store.lsrk	38	1	>	>=	refused	1	if n>0xffffffff-remaining or count>0x7fffffff: return 0xffffffffffffffff
+shared/rows_store.lsrk	38	1	or	and	refused	1	if n>0xffffffff-remaining or count>0x7fffffff: return 0xffffffffffffffff
+shared/rows_store.lsrk	38	1	>	>=	refused	1	if n>0xffffffff-remaining or count>0x7fffffff: return 0xffffffffffffffff
+shared/rows_store.lsrk	38	2	-	+	refused	1	if n>0xffffffff-remaining or count>0x7fffffff: return 0xffffffffffffffff
+shared/rows_store.lsrk	38	3	0xffffffff	0x100000000	refused	0	if n>0xffffffff-remaining or count>0x7fffffff: return 0xffffffffffffffff
+shared/rows_store.lsrk	38	3	0x7fffffff	0x80000000	refused	1	if n>0xffffffff-remaining or count>0x7fffffff: return 0xffffffffffffffff
+shared/rows_store.lsrk	38	3	0x7fffffff	0x7ffffffe	refused	1	if n>0xffffffff-remaining or count>0x7fffffff: return 0xffffffffffffffff
+shared/rows_store.lsrk	38	3	0xffffffff	0xfffffffe	refused	1	if n>0xffffffff-remaining or count>0x7fffffff: return 0xffffffffffffffff
+shared/rows_store.lsrk	38	3	0xffffffffffffffff	0x10000000000000000	refused	0	if n>0xffffffff-remaining or count>0x7fffffff: return 0xffffffffffffffff
+shared/rows_store.lsrk	38	3	0xffffffffffffffff	0xfffffffffffffffe	refused	1	if n>0xffffffff-remaining or count>0x7fffffff: return 0xffffffffffffffff
+shared/rows_store.lsrk	39	2	<<	>>	refused	1	return (as_u64(1+2*count)<<32)|as_u64(remaining+n)
+shared/rows_store.lsrk	39	2	|	&	refused	1	return (as_u64(1+2*count)<<32)|as_u64(remaining+n)
+shared/rows_store.lsrk	39	2	+	-	refused	1	return (as_u64(1+2*count)<<32)|as_u64(remaining+n)
+shared/rows_store.lsrk	39	2	+	-	refused	1	return (as_u64(1+2*count)<<32)|as_u64(remaining+n)
+shared/rows_store.lsrk	39	3	1	2	refused	1	return (as_u64(1+2*count)<<32)|as_u64(remaining+n)
+shared/rows_store.lsrk	39	3	2	1	refused	1	return (as_u64(1+2*count)<<32)|as_u64(remaining+n)
+shared/rows_store.lsrk	39	3	1	0	refused	1	return (as_u64(1+2*count)<<32)|as_u64(remaining+n)
+shared/rows_store.lsrk	39	3	2	3	refused	1	return (as_u64(1+2*count)<<32)|as_u64(remaining+n)
+shared/rows_store.lsrk	39	3	32	33	refused	1	return (as_u64(1+2*count)<<32)|as_u64(remaining+n)
+shared/rows_store.lsrk	39	3	32	31	refused	1	return (as_u64(1+2*count)<<32)|as_u64(remaining+n)
+shared/rows_store.lsrk	42	1	<=	<	refused	2	return lengths!=0xffffffffffffffff and as_u32(lengths>>32)<=directory and as_u32(lengths)<=words
+shared/rows_store.lsrk	42	1	!=	==	refused	1	return lengths!=0xffffffffffffffff and as_u32(lengths>>32)<=directory and as_u32(lengths)<=words
+shared/rows_store.lsrk	42	1	and	or	refused	1	return lengths!=0xffffffffffffffff and as_u32(lengths>>32)<=directory and as_u32(lengths)<=words
+shared/rows_store.lsrk	42	1	and	or	refused	1	return lengths!=0xffffffffffffffff and as_u32(lengths>>32)<=directory and as_u32(lengths)<=words
+shared/rows_store.lsrk	42	1	<=	<	refused	1	return lengths!=0xffffffffffffffff and as_u32(lengths>>32)<=directory and as_u32(lengths)<=words
+shared/rows_store.lsrk	42	2	>>	<<	refused	1	return lengths!=0xffffffffffffffff and as_u32(lengths>>32)<=directory and as_u32(lengths)<=words
+shared/rows_store.lsrk	42	3	0xffffffffffffffff	0xfffffffffffffffe	refused	1	return lengths!=0xffffffffffffffff and as_u32(lengths>>32)<=directory and as_u32(lengths)<=words
+shared/rows_store.lsrk	42	3	32	33	refused	1	return lengths!=0xffffffffffffffff and as_u32(lengths>>32)<=directory and as_u32(lengths)<=words
+shared/rows_store.lsrk	42	3	0xffffffffffffffff	0x10000000000000000	refused	0	return lengths!=0xffffffffffffffff and as_u32(lengths>>32)<=directory and as_u32(lengths)<=words
+shared/rows_store.lsrk	42	3	32	31	refused	1	return lengths!=0xffffffffffffffff and as_u32(lengths>>32)<=directory and as_u32(lengths)<=words
+shared/rows_store.lsrk	48	1	>	>=	SURVIVED	1	requires dir.len>0
+shared/rows_store.lsrk	48	3	0	1	refused	1	requires dir.len>0
+shared/rows_store.lsrk	49	1	<	<=	SURVIVED	1	requires s.count<dir.len
+shared/rows_store.lsrk	50	1	<=	<	refused	1	requires s.used<=data.len
+shared/rows_store.lsrk	51	1	s.count>(dir.len-1)/2	true	refused	1	if s.count>(dir.len-1)/2: return 0xffffffffffffffff
+shared/rows_store.lsrk	51	1	s.count>(dir.len-1)/2	false	refused	1	if s.count>(dir.len-1)/2: return 0xffffffffffffffff
+shared/rows_store.lsrk	51	1	>	>=	refused	1	if s.count>(dir.len-1)/2: return 0xffffffffffffffff
+shared/rows_store.lsrk	51	2	-	+	refused	1	if s.count>(dir.len-1)/2: return 0xffffffffffffffff
+shared/rows_store.lsrk	51	3	0xffffffffffffffff	0xfffffffffffffffe	refused	1	if s.count>(dir.len-1)/2: return 0xffffffffffffffff
+shared/rows_store.lsrk	51	3	0xffffffffffffffff	0x10000000000000000	refused	0	if s.count>(dir.len-1)/2: return 0xffffffffffffffff
+shared/rows_store.lsrk	51	3	1	2	refused	1	if s.count>(dir.len-1)/2: return 0xffffffffffffffff
+shared/rows_store.lsrk	51	3	2	3	refused	1	if s.count>(dir.len-1)/2: return 0xffffffffffffffff
+shared/rows_store.lsrk	51	3	1	0	refused	1	if s.count>(dir.len-1)/2: return 0xffffffffffffffff
+shared/rows_store.lsrk	51	3	2	1	refused	1	if s.count>(dir.len-1)/2: return 0xffffffffffffffff
+shared/rows_store.lsrk	53	1	not	(removed)	refused	1	if erase and not r.found: return 0
+shared/rows_store.lsrk	53	1	erase and not r.found	false	refused	1	if erase and not r.found: return 0
+shared/rows_store.lsrk	53	1	erase and not r.found	true	refused	1	if erase and not r.found: return 0
+shared/rows_store.lsrk	53	1	and	or	refused	1	if erase and not r.found: return 0
+shared/rows_store.lsrk	53	3	0	1	refused	1	if erase and not r.found: return 0
+shared/rows_store.lsrk	54	1	r.after<r.first or r.after>s.used	false	refused	1	if r.after<r.first or r.after>s.used: return 0xffffffffffffffff
+shared/rows_store.lsrk	54	1	<	<=	refused	1	if r.after<r.first or r.after>s.used: return 0xffffffffffffffff
+shared/rows_store.lsrk	54	1	>	>=	refused	1	if r.after<r.first or r.after>s.used: return 0xffffffffffffffff
+shared/rows_store.lsrk	54	1	or	and	refused	1	if r.after<r.first or r.after>s.used: return 0xffffffffffffffff
+shared/rows_store.lsrk	54	1	r.after<r.first or r.after>s.used	true	refused	1	if r.after<r.first or r.after>s.used: return 0xffffffffffffffff
+shared/rows_store.lsrk	54	3	0xffffffffffffffff	0xfffffffffffffffe	refused	1	if r.after<r.first or r.after>s.used: return 0xffffffffffffffff
+shared/rows_store.lsrk	54	3	0xffffffffffffffff	0x10000000000000000	refused	0	if r.after<r.first or r.after>s.used: return 0xffffffffffffffff
+shared/rows_store.lsrk	57	1	erase	true	refused	1	if erase:
+shared/rows_store.lsrk	57	1	erase	false	refused	1	if erase:
+shared/rows_store.lsrk	58	3	1	2	refused	1	count-=1
+shared/rows_store.lsrk	58	3	1	0	refused	1	count-=1
+shared/rows_store.lsrk	59	3	0	1	refused	1	n=0
+shared/rows_store.lsrk	60	1	not	(removed)	refused	1	else if not r.found: count+=1
+shared/rows_store.lsrk	60	1	not r.found	true	refused	1	else if not r.found: count+=1
+shared/rows_store.lsrk	60	1	not r.found	false	refused	1	else if not r.found: count+=1
+shared/rows_store.lsrk	60	3	1	2	refused	1	else if not r.found: count+=1
+shared/rows_store.lsrk	60	3	1	0	refused	1	else if not r.found: count+=1
+shared/rows_store.lsrk	61	2	-	+	refused	1	let remaining=s.used-(r.after-r.first)
+shared/rows_store.lsrk	61	2	-	+	refused	1	let remaining=s.used-(r.after-r.first)
+shared/rows_store.lsrk	63	1	not ah_rows_fits(lengths:,directory:dir.len,words:data.len)	false	refused	1	if not ah_rows_fits(lengths:,directory:dir.len,words:data.len): return lengths
+shared/rows_store.lsrk	63	1	not	(removed)	refused	1	if not ah_rows_fits(lengths:,directory:dir.len,words:data.len): return lengths
+shared/rows_store.lsrk	63	1	not ah_rows_fits(lengths:,directory:dir.len,words:data.len)	true	refused	1	if not ah_rows_fits(lengths:,directory:dir.len,words:data.len): return lengths
+shared/rows_store.lsrk	65	2	+	-	refused	1	let end=r.first+n
+shared/rows_store.lsrk	66	1	>	>=	SURVIVED	1	if end>r.after:
+shared/rows_store.lsrk	66	1	end>r.after	false	refused	1	if end>r.after:
+shared/rows_store.lsrk	66	1	end>r.after	true	refused	1	if end>r.after:
+shared/rows_store.lsrk	68	1	i>r.after	false	refused	1	while i>r.after:
+shared/rows_store.lsrk	68	1	>	>=	refused	1	while i>r.after:
+shared/rows_store.lsrk	69	3	1	0	refused	26	i-=1
+shared/rows_store.lsrk	69	3	1	2	refused	1	i-=1
+shared/rows_store.lsrk	70	2	+	-	refused	1	data[end+(i-r.after)]=data[i]
+shared/rows_store.lsrk	70	2	-	+	refused	1	data[end+(i-r.after)]=data[i]
+shared/rows_store.lsrk	71	1	end<r.after	true	SURVIVED	1	else if end<r.after:
+shared/rows_store.lsrk	71	1	end<r.after	false	refused	1	else if end<r.after:
+shared/rows_store.lsrk	71	1	<	<=	SURVIVED	1	else if end<r.after:
+shared/rows_store.lsrk	72	1	<	<=	refused	0	for i in r.after..<s.used: data[end+(i-r.after)]=data[i]
+shared/rows_store.lsrk	72	2	+	-	refused	1	for i in r.after..<s.used: data[end+(i-r.after)]=data[i]
+shared/rows_store.lsrk	72	2	-	+	refused	1	for i in r.after..<s.used: data[end+(i-r.after)]=data[i]
+shared/rows_store.lsrk	73	1	<	<=	refused	0	for i in 0..<n: data[r.first+i]=src[i]
+shared/rows_store.lsrk	73	2	+	-	refused	1	for i in 0..<n: data[r.first+i]=src[i]
+shared/rows_store.lsrk	74	1	erase	true	refused	1	if erase:
+shared/rows_store.lsrk	74	1	erase	false	refused	1	if erase:
+shared/rows_store.lsrk	75	1	<	<=	refused	0	for i in r.rank..<count: dir[1+2*i]=dir[3+2*i]
+shared/rows_store.lsrk	75	2	+	-	refused	1	for i in r.rank..<count: dir[1+2*i]=dir[3+2*i]
+shared/rows_store.lsrk	75	2	+	-	refused	1	for i in r.rank..<count: dir[1+2*i]=dir[3+2*i]
+shared/rows_store.lsrk	75	3	1	2	refused	1	for i in r.rank..<count: dir[1+2*i]=dir[3+2*i]
+shared/rows_store.lsrk	75	3	2	1	refused	1	for i in r.rank..<count: dir[1+2*i]=dir[3+2*i]
+shared/rows_store.lsrk	75	3	2	3	refused	1	for i in r.rank..<count: dir[1+2*i]=dir[3+2*i]
+shared/rows_store.lsrk	75	3	2	3	refused	1	for i in r.rank..<count: dir[1+2*i]=dir[3+2*i]
+shared/rows_store.lsrk	75	3	1	0	refused	1	for i in r.rank..<count: dir[1+2*i]=dir[3+2*i]
+shared/rows_store.lsrk	75	3	3	2	refused	1	for i in r.rank..<count: dir[1+2*i]=dir[3+2*i]
+shared/rows_store.lsrk	75	3	3	4	refused	1	for i in r.rank..<count: dir[1+2*i]=dir[3+2*i]
+shared/rows_store.lsrk	75	3	2	1	refused	1	for i in r.rank..<count: dir[1+2*i]=dir[3+2*i]
+shared/rows_store.lsrk	77	1	not r.found	false	refused	1	if not r.found:
+shared/rows_store.lsrk	77	1	not	(removed)	refused	1	if not r.found:
+shared/rows_store.lsrk	77	1	not r.found	true	refused	1	if not r.found:
+shared/rows_store.lsrk	79	1	>	>=	refused	1	while j>r.rank:
+shared/rows_store.lsrk	79	1	j>r.rank	false	refused	1	while j>r.rank:
+shared/rows_store.lsrk	80	2	+	-	refused	1	dir[1+2*j]=dir[2*j-1]
+shared/rows_store.lsrk	80	2	-	+	refused	1	dir[1+2*j]=dir[2*j-1]
+shared/rows_store.lsrk	80	3	1	0	refused	1	dir[1+2*j]=dir[2*j-1]
+shared/rows_store.lsrk	80	3	1	2	refused	2	dir[1+2*j]=dir[2*j-1]
+shared/rows_store.lsrk	80	3	2	1	refused	1	dir[1+2*j]=dir[2*j-1]
+shared/rows_store.lsrk	80	3	1	2	refused	1	dir[1+2*j]=dir[2*j-1]
+shared/rows_store.lsrk	80	3	1	0	refused	1	dir[1+2*j]=dir[2*j-1]
+shared/rows_store.lsrk	80	3	2	1	refused	1	dir[1+2*j]=dir[2*j-1]
+shared/rows_store.lsrk	80	3	2	3	refused	1	dir[1+2*j]=dir[2*j-1]
+shared/rows_store.lsrk	80	3	2	3	refused	1	dir[1+2*j]=dir[2*j-1]
+shared/rows_store.lsrk	81	3	1	2	refused	1	j-=1
+shared/rows_store.lsrk	81	3	1	0	refused	26	j-=1
+shared/rows_store.lsrk	82	2	+	-	refused	1	dir[1+2*r.rank]=id
+shared/rows_store.lsrk	82	3	2	3	refused	1	dir[1+2*r.rank]=id
+shared/rows_store.lsrk	82	3	1	2	refused	1	dir[1+2*r.rank]=id
+shared/rows_store.lsrk	82	3	1	0	refused	1	dir[1+2*r.rank]=id
+shared/rows_store.lsrk	82	3	2	1	refused	1	dir[1+2*r.rank]=id
+shared/rows_store.lsrk	83	1	not	(removed)	refused	1	if not r.found:
+shared/rows_store.lsrk	83	1	not r.found	false	refused	1	if not r.found:
+shared/rows_store.lsrk	83	1	not r.found	true	refused	1	if not r.found:
+shared/rows_store.lsrk	85	1	j>r.rank	false	refused	1	while j>r.rank:
+shared/rows_store.lsrk	85	1	>	>=	refused	1	while j>r.rank:
+shared/rows_store.lsrk	86	2	-	+	refused	1	dir[2+2*j]=end+(dir[2*j]-r.after)
+shared/rows_store.lsrk	86	2	+	-	refused	1	dir[2+2*j]=end+(dir[2*j]-r.after)
+shared/rows_store.lsrk	86	2	+	-	refused	1	dir[2+2*j]=end+(dir[2*j]-r.after)
+shared/rows_store.lsrk	86	3	2	3	refused	1	dir[2+2*j]=end+(dir[2*j]-r.after)
+shared/rows_store.lsrk	86	3	2	1	refused	1	dir[2+2*j]=end+(dir[2*j]-r.after)
+shared/rows_store.lsrk	86	3	2	3	refused	1	dir[2+2*j]=end+(dir[2*j]-r.after)
+shared/rows_store.lsrk	86	3	2	1	refused	1	dir[2+2*j]=end+(dir[2*j]-r.after)
+shared/rows_store.lsrk	86	3	2	1	refused	1	dir[2+2*j]=end+(dir[2*j]-r.after)
+shared/rows_store.lsrk	86	3	2	3	refused	1	dir[2+2*j]=end+(dir[2*j]-r.after)
+shared/rows_store.lsrk	87	3	1	2	refused	1	j-=1
+shared/rows_store.lsrk	87	3	1	0	refused	27	j-=1
+shared/rows_store.lsrk	89	1	<	<=	refused	0	for i in r.rank+1..<s.count:
+shared/rows_store.lsrk	89	2	+	-	refused	1	for i in r.rank+1..<s.count:
+shared/rows_store.lsrk	91	1	erase	false	refused	1	if erase: slot-=1
+shared/rows_store.lsrk	91	1	erase	true	refused	1	if erase: slot-=1
+shared/rows_store.lsrk	91	3	1	2	refused	1	if erase: slot-=1
+shared/rows_store.lsrk	91	3	1	0	refused	1	if erase: slot-=1
+shared/rows_store.lsrk	92	2	+	-	refused	1	dir[2+2*slot]=end+(dir[2+2*i]-r.after)
+shared/rows_store.lsrk	92	2	+	-	refused	1	dir[2+2*slot]=end+(dir[2+2*i]-r.after)
+shared/rows_store.lsrk	92	2	+	-	refused	1	dir[2+2*slot]=end+(dir[2+2*i]-r.after)
+shared/rows_store.lsrk	92	2	-	+	refused	1	dir[2+2*slot]=end+(dir[2+2*i]-r.after)
+shared/rows_store.lsrk	92	3	2	3	refused	1	dir[2+2*slot]=end+(dir[2+2*i]-r.after)
+shared/rows_store.lsrk	92	3	2	1	refused	1	dir[2+2*slot]=end+(dir[2+2*i]-r.after)
+shared/rows_store.lsrk	92	3	2	1	refused	1	dir[2+2*slot]=end+(dir[2+2*i]-r.after)
+shared/rows_store.lsrk	92	3	2	3	refused	1	dir[2+2*slot]=end+(dir[2+2*i]-r.after)
+shared/rows_store.lsrk	92	3	2	1	refused	1	dir[2+2*slot]=end+(dir[2+2*i]-r.after)
+shared/rows_store.lsrk	92	3	2	3	refused	1	dir[2+2*slot]=end+(dir[2+2*i]-r.after)
+shared/rows_store.lsrk	92	3	2	3	refused	1	dir[2+2*slot]=end+(dir[2+2*i]-r.after)
+shared/rows_store.lsrk	92	3	2	1	refused	1	dir[2+2*slot]=end+(dir[2+2*i]-r.after)
+shared/rows_store.lsrk	93	1	not erase	false	refused	1	if not erase: dir[2+2*r.rank]=end
+shared/rows_store.lsrk	93	1	not erase	true	refused	1	if not erase: dir[2+2*r.rank]=end
+shared/rows_store.lsrk	93	1	not	(removed)	refused	1	if not erase: dir[2+2*r.rank]=end
+shared/rows_store.lsrk	93	2	+	-	refused	1	if not erase: dir[2+2*r.rank]=end
+shared/rows_store.lsrk	93	3	2	3	refused	1	if not erase: dir[2+2*r.rank]=end
+shared/rows_store.lsrk	93	3	2	1	refused	1	if not erase: dir[2+2*r.rank]=end
+shared/rows_store.lsrk	93	3	2	3	refused	1	if not erase: dir[2+2*r.rank]=end
+shared/rows_store.lsrk	93	3	2	1	refused	1	if not erase: dir[2+2*r.rank]=end
+shared/rows_store.lsrk	96	3	0	1	refused	1	dir[0]=count
+shared/rows_store.lsrk	97	3	0	1	refused	1	return 0

@@ -7,7 +7,10 @@ include!(env!("SELECT"));
 mod kept {include!(env!("WIRE"));}
 mod active {pub mod events {include!(env!("EVENT"));}}
 
-type Writer=fn(&[u32],&[u8],&mut [u8])->Result<i64,ffi::LaserError>;
+mod history_ffi { pub use crate::ffi; }
+#[derive(Default)]
+struct Input {m:Vec<u32>,data:Vec<u8>}
+include!("adapter/forward.rs");
 fn check(name:&str,f:Writer,m:&[u32],data:&[u8],want:Option<&[u8]>,i:u32) {
     let len=want.map_or(-2,|v|v.len() as i64);
     let mut buf=vec![0xa5;want.map_or(32,|v|v.len())];
@@ -53,6 +56,19 @@ fn main() {
             out.extend(result.unwrap_or_else(|e|e).bytes());out
         });
         check("fragment_href",ffi::web_fragment_href,&[],&bytes,result.as_deref(),i);
+        // Feed every UTF-8 input through small loans. The hook, marker and
+        // scalars can straddle any boundary. Invalid text must fail in K.
+        if let Some(value)=s {
+            let part=32+(i%73) as usize;
+            let mut src=Input{m:vec![i%2],data:bytes.clone()};
+            assert_eq!(src.parts(0,part),commit.unwrap().into_bytes(),"commit {i} {value:?}");
+            src.m=vec![index,slot];
+            assert_eq!(src.parts(1,part),init.unwrap().into_bytes(),"init {i} {value:?}");
+            src.m.clear();
+            assert_eq!(src.parts(2,part),result.unwrap(),"fragment {i} {value:?}");
+        } else {
+            assert_eq!(ffi::web_history_part(&[0,1,1,0,1],&bytes,&mut [0;8]),Ok(-2),"invalid part {i} {bytes:?}");
+        }
         let mut wire=from.as_bytes().to_vec();wire.extend(&bytes);
         let answer=s.map(|s|{
             let result=kept::wire(s.into(),from,i%2!=0);

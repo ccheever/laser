@@ -1,0 +1,29 @@
+from "types.lsrk" import AtSettings
+
+// Construct in the discovery job. hash is unresolved until the final
+// bypass frames (if any) have been included in the common digest.
+pub fn at_settings_new(wrapper, sysroot, host: u32) -> AtSettings:
+	requires wrapper!=4294967295
+	requires sysroot!=4294967295
+	requires host!=4294967295
+	return AtSettings(hash: 4294967295, bypass: 4294967295, wrapper:, sysroot:, host:)
+
+pub fn at_settings_bypass(edit row: AtSettings, reason: u32) -> bool:
+	requires reason!=4294967295
+	if row.bypass!=4294967295: return false
+	row.bypass=reason
+	return true
+
+pub fn at_settings_publish(edit rows: Arena[AtSettings], row: AtSettings, hash: u32) -> bool:
+	facets fuel
+	requires hash!=4294967295
+	var done=row
+	done.hash=hash
+	return rows.push(done)
+
+pub fn at_settings_find(rows: Arena[AtSettings], hash: u32) -> u32:
+	facets no_gc, fuel
+	requires hash!=4294967295
+	for i in 0..<rows.len:
+		if rows.at(i).hash==hash: return i
+	return 4294967295

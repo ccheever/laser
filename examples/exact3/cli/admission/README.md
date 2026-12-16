@@ -199,3 +199,15 @@ returns the reserved all-ones word. The host converts a style bit to
 the Rust enum. xcli_admit_span converts the compiler coordinates to
 byte offsets, line and display column. The host exposes foreign map accessors
 for the operations requested by K.
+
+## Contract session loans
+
+The vendor/session directory copies contract/cli/shared.lsrk,
+paths/root.lsrk, the session K sources and session/oracle/adapter
+keys.rs and views.rs. The join selects whole declarations. The adapter
+uses the owner's key driver and the overlay portion of its views,
+rebinding the generated library import. The staged rows and bytes
+live until the last pair is transferred. Do not publish a rejected
+set. Run ./admission/check.sh k for the request and storage checks,
+and ./admission/check.sh for the public differential and its two
+controls. See [the study](research.md).

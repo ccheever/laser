@@ -1,0 +1,48 @@
+// The entry points of shared/builder.lsrk written here. publish.py adds
+// every production function, constant and group record they reach, and
+// makes public each PlanBuilder method m as plan_builder_m, each Asm
+// method m as plan_asm_m, and the starting and value functions listed in
+// publish.py's BUILDER_SUPPORT.
+//
+// The caller owns every store of one construction as sibling arenas
+// (builder/README.md): b, header, tables, cells, capacity, keys, pool,
+// spans, text, index, labels, code, bodies, links, bytes, pending,
+// targets and saved. An operation returns PLAN_NONE (an ID), a code or
+// range whose offset or start is PLAN_NONE, or false when it refuses;
+// the first such answer is the construction's first refusal.
+
+fn plan_builder_shared_zeros(edit dst: Arena[u8], n: u32) -> bool:
+	facets no_gc, fuel
+	for i in 0..<n:
+		if not dst.push(0): return false
+	return true
+
+// PlanBuilder::finish, then Plan::encode: drain the pending design values,
+// validate the candidate and append its canonical bytes to dst. Returns
+// PLAN_OK or the first refusal, as finish does; dst is unchanged unless
+// the answer is PLAN_OK, so the encoded range is dst.len before and after.
+// scratch is validation workspace. When it is short, the answer is
+// PLAN_CAPACITY with x the words needed and y scratch.len, and the builder
+// is left unfinished so the caller can retry. Otherwise the builder is
+// finished either way.
+pub fn plan_builder_save(edit b: PlanBuilder, edit tables: Arena[PlanTable], edit cells: Arena[u64], edit capacity: Arena[u32], edit pool: PlanStrings, edit spans: Arena[PlanText], edit text: Arena[u8], edit index: Arena[u32], edit pending: Arena[PlanText], edit targets: Arena[u64], edit saved: Arena[u8], header: PlanHeader, labels, bytes, code: Arena[u8], edit scratch: Slice[u32], edit dst: Arena[u8]) -> PlanError:
+	facets no_gc, fuel
+	let full=plan_error(tag: PLAN_CAPACITY, x: 0, y: 0)
+	if tables.len!=PLAN_TABLE_COUNT: return plan_error(tag: PLAN_INVALID, x: 0, y: 0)
+	let words=plan_codec_scratch(tables)
+	if words>as_u64(scratch.len): return plan_error(tag: PLAN_CAPACITY, x: words, y: as_u64(scratch.len))
+	let need=as_u64(text.len)+as_u64(saved.len)+as_u64(labels.len)
+	if need>as_u64(PLAN_MAX_STRING): return full
+	var strings: Arena[u8]=arena_new(0)
+	var raw: Arena[u8]=arena_new(0)
+	var instructions: Arena[u8]=arena_new(0)
+	if not plan_builder_shared_zeros(edit dst: strings, n: as_u32(need)): return full
+	if not plan_builder_shared_zeros(edit dst: raw, n: bytes.len): return full
+	if not plan_builder_shared_zeros(edit dst: instructions, n: code.len): return full
+	let e=plan_builder_finish(edit b:, edit tables:, edit cells:, edit capacity:, edit pool:, edit spans:, edit text:, edit index:, edit pending:, edit targets:, edit saved:, header:, labels:, bytes:, code:, edit strings: strings.as_mut_slice(), edit raw: raw.as_mut_slice(), edit instructions: instructions.as_mut_slice(), edit scratch:)
+	if e.tag!=PLAN_OK: return e
+	var loan=plan_codec_empty_header()
+	if not plan_builder_plan(header:, labels:, text:, bytes:, code:, edit loan:, edit strings: strings.as_mut_slice(), edit raw: raw.as_mut_slice(), edit instructions: instructions.as_mut_slice()): return full
+	let n=text.len+labels.len
+	if not plan_encode(header: loan, tables:, cells:, data: b"", spans:, text: strings.as_slice().take(n), bytes: raw.as_slice(), code: instructions.as_slice(), edit dst:): return full
+	return e

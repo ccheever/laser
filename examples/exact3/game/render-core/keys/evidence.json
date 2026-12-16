@@ -1,9 +1,9 @@
 {
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.2.1-arm64-arm-64bit",
-  "source_sha256": "9d59a0e85a65e92af16e252673f9e42cd0c8413462aca84907b122da75f31586",
+  "source_sha256": "d79d75a3dbb07297512ed9d252ebbfdf8511d0b81bae1d25c3d00c894eca20b2",
   "commands": [
     {
       "command": "$LASER verify unit.lsrk --lean --json --target=native64",
@@ -237,15 +237,15 @@
   "rungs": {
     "1": {
       "native64": {
-        "verified_fns": 26,
-        "lean_total_sites": 358,
-        "lean_approved_sites": 225,
+        "verified_fns": 27,
+        "lean_total_sites": 359,
+        "lean_approved_sites": 226,
         "residual_sites": 133
       },
       "wasm32": {
-        "verified_fns": 26,
-        "lean_total_sites": 358,
-        "lean_approved_sites": 225,
+        "verified_fns": 27,
+        "lean_total_sites": 359,
+        "lean_approved_sites": 226,
         "residual_sites": 133
       }
     },
@@ -301,7 +301,7 @@
       }
     },
     "3": {
-      "archive_sha256": "a4064727c3ec23980330bc48a705c0cd25339e7abafd341458b23fef3a712ad6",
+      "archive_sha256": "71aac320059566a6d7b85c43b17492d0ba9397bf61ffe940307a4aeba1acb535",
       "programs": 38,
       "packages": {
         "exact_game_render_core": {
@@ -318,8 +318,8 @@
         "keys": [
           "a_keyed_session_creates_each_module_by_its_key",
           "a_registration_outside_the_table_is_refused_by_name",
-          "a_stale_row_is_refused_by_name",
           "a_table_reads_back_as_written_and_refuses_disorder",
+          "a_stale_row_is_refused_by_name",
           "keys_are_installed_before_the_first_frame",
           "seeded_text_for_keys_is_refused",
           "text_with_no_selection_is_refused_with_how_to_declare_it",

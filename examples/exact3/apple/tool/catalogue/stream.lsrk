@@ -1,0 +1,22 @@
+// Select the next operation after the host returns its byte count.
+// 1 open, 2 initialise, 3 read, 4 absorb, 5 finish, 0 done, 6 misuse.
+@export_abi
+pub fn at_store_stream(step, count: u32, edit width: Slice[u32]) -> u32:
+	if width.len==0 or count>131072: return 6
+	if step==0:
+		width[0]=131072
+		return 1
+	if step==1: return 2
+	if step==2 or step==4: return 3
+	if step==3:
+		if count==0: return 5
+		return 4
+	if step==5: return 0
+	return 6
+
+// Choose the checksum record or the invalid-key error before encoding.
+@export_abi
+pub fn at_store_key(key: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if base_validate(s: key)!=as_u64(key.len): return 7
+	return 0

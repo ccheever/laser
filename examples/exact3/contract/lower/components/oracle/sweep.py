@@ -5,6 +5,13 @@ from check import tests,join,group,root,work,parent
 
 def single(name):
     prefix='const CL_NONE: u32=4294967295\n'
+    if name in ('visits','thunks','class_rows','subjects'):
+        from seams import imports
+        path=group/(name+'.lsrk')
+        code=imports(parent,group,[path])+prefix+join.joined(path)+'\n'+(root/path.name).read_text()
+        path=group/'fault.lsrk'
+        path.write_text(code)
+        return subprocess.call([os.environ['LASER'],'test',path],cwd=group)
     if name in ('names','projection','frames','contexts','calls','regions','catalog','directory','preparation','registry','vertices'):
         base=['fields','text','checksum','radix','cursor']
         prefix='\n'.join(join.joined(parent/'vendor/base'/(f+'.lsrk')).expandtabs(2) for f in base)

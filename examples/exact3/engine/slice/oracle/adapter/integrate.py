@@ -144,7 +144,7 @@ def integrate(cargo,workspace,tree,crate,dest,report):
         (target/"src/lib.rs").write_text(code)
         (target/"build.rs").write_text('fn main(){println!("cargo:rustc-link-search=native='+str(dest)+'");println!("cargo:rustc-link-lib=static=slice");println!("cargo:rerun-if-changed='+str(dest/'libslice.a')+'");}')
         for pkg in ["exact-engine-slice","exact-engine-worker"]:
-            p=cargo("test","-p",pkg,"--no-fail-fast",check=False)
+            p=cargo("test","-p",pkg,"--no-fail-fast","--","--test-threads=1",check=False)
             (dest/(pkg+".log")).write_text(p.stdout+p.stderr)
             if p.returncode: raise RuntimeError((p.stdout+p.stderr)[-2500:])
             report[pkg]=sum(map(int,re.findall(r"test result: ok. (\d+) passed",p.stdout)))

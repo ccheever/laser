@@ -23,3 +23,30 @@ file rows. A malformed row initially also failed because it removed the
 last referenced source. The final case references only the first source
 so it isolates the shape check.
 The final range sweep rejected all 40 seeded faults without a timeout.
+
+For receipt.lsrk use receipt_tests.lsrk in the sweep command.
+Five tests cover ambiguous projections, syntax and trailing errors,
+exact capacities, tags and both packet formats. The first sweep
+left two equivalent header comparisons. The expanded document
+sweep refused 39 of 40. See ../mutation-survivors.tsv. The client
+contains only two forwarding calls and had zero possible mutations.
+The linked adapter controls are in ../release/receipt-comparison.json.
+
+For host_pack.lsrk use host_pack_tests.lsrk. After two initial
+state mutations survived, the test began checking the entire
+initial selection. All 40 changes were then rejected. The release
+client refused 36 of 40. See ../mutation-survivors.tsv.
+
+For build_options.lsrk use build_options_tests.lsrk. The shared
+sweep refused all 40 changes. The release client refused 38. The two
+other changes toggle escaping of fixed ASCII names. See the ledger.
+
+For step_output.lsrk use step_output_tests.lsrk. Of 38 changes,
+30 were rejected normally, one loop failed to progress and seven
+were equivalent under the contract. The automatic log labels the
+manually stopped loop as refused. See ../release/research.md.
+
+For sign_bundle.lsrk use sign_bundle_tests.lsrk. The release/sign.lsrk
+sweep runs python3 -B release/oracle/sign_sample.py. Its C probe lends
+a read-only virtual region and supplies request zero. The operation
+inspects its length without accessing the region's contents.
