@@ -29,7 +29,7 @@ gpu, = [p for line in Path("integrated-artifacts.jsonl").read_text().splitlines(
         for item in [json.loads(line)] if item["reason"] == "compiler-artifact"
         and item["target"]["name"] == "exact_gpu_device"
         for p in item["filenames"] if p.endswith(".rlib")]
-cmd = ["rustc", "--edition=2024", "-L", "native=.", "-L", "dependency=skip",
+cmd = ["rustc", "--edition=2021", "-L", "native=.", "-L", "dependency=skip",
        "-L", "dependency=" + str(Path(gpu).parent)]
 subprocess.run(cmd + ["--crate-type=rlib", "--crate-name=laser_host_binding",
                        str(out/"ffi.rs"), "--out-dir", str(out)], check=True)
