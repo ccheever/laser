@@ -61,6 +61,17 @@ def builder_sources(src, source):
     return modules,suffix
 
 
+def stage_forma(src,work):
+    # Lower already publishes design.lsrk. Keep the unmodified Forma
+    # inputs in one sibling with their two external imports.
+    folder=src/'vendor/forma/shared'
+    shutil.copyfile(folder/'forma_parser.lsrk',work/'forma_parser.lsrk')
+    paths=[folder/(name+'.lsrk') for name in ('design','folding','materialize')]
+    imports=''.join(line for path in paths for line in path.read_text().splitlines(True)
+                    if line.startswith(('from "forma_types.lsrk"', 'from "forma_parser.lsrk"')))
+    (work/'forma_inputs.lsrk').write_text(imports+'\n'.join(joined(p) for p in paths))
+
+
 def stage_bindings(src, work):
     parts=[src/'vendor'/(name+'.lsrk') for name in PLAN_ROWS]
     parts.append(src/'shared/bindings.lsrk')
@@ -149,6 +160,7 @@ def shared_checks(run, src, work, laser):
     stage_expressions(src,work)
     stage_inherit(src,work)
     stage_scan(src,work)
+    stage_forma(src,work)
     stage_style_check(src,work)
     stage_anatomy(src,work)
     stage_roles(src,work)
