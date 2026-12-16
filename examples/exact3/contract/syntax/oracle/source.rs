@@ -484,9 +484,11 @@ fn literals(add: &mut impl FnMut(u32), attrs: &[contract_syntax::Attr], sites: b
 fn action_hash(actions: &[contract_syntax::Action], instances: &[u32]) -> u32 {
     use contract_syntax::{Expr, Stmt};
     fn read(e: &Expr, add: &mut impl FnMut(u32)) {
-        if let Expr::Ident(name, _) = e {
-            add(58);
-            word(add, name);
+        for operand in e.walk() {
+            if let Expr::Ident(name, _) = operand {
+                add(58);
+                word(add, name);
+            }
         }
     }
     fn body(stmts: &[Stmt], add: &mut impl FnMut(u32)) {

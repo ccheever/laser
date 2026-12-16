@@ -570,6 +570,7 @@ record CsVBinding:
   value: u32
 
 record CsVVisit:
+  active: u32
   id: u32
   binder: u32
   spelling: u32
@@ -640,11 +641,28 @@ fn cs_v_substitute(edit work: CsExpandLengths, edit nodes: Arena[u32], edit entr
   return status
 
 fn cs_v_scoped(edit work: CsExpandLengths, edit nodes: Arena[u32], edit entries: Arena[CsAstEntry], edit links: Arena[CsAstEdge], edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], text: Slice[u8], edit env: Arena[CsVBinding], frame: CsExpandFrame, id: u32, edit result: u32, edit locals: Arena[CsVLocal]) -> u32:
+  var hidden: Arena[u32]=arena_new(0)
+  return cs_v_rewrite(edit work:, edit nodes:, edit entries:, edit links:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, text:, edit env:, frame:, id:, edit result:, edit locals:, edit hidden:, inherited: 0)
+
+// Parameters and lets mask reads. An assignment still names the state
+// of this use, even when its right hand side reads a local of that name.
+fn cs_v_hide(edit hidden: Arena[u32], count, name: u32) -> bool:
+  if count==hidden.len: return hidden.push(name)
+  hidden[count]=name
+  return true
+
+fn cs_v_hidden(edit hidden: Arena[u32], count, name: u32, ranges: Slice[u32], text: Slice[u8]) -> bool:
+  for i in 0..<count:
+    if cs_v_same(a: hidden.at(i), b: name, ranges:, text:): return true
+  return false
+
+fn cs_v_rewrite(edit work: CsExpandLengths, edit nodes: Arena[u32], edit entries: Arena[CsAstEntry], edit links: Arena[CsAstEdge], edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], text: Slice[u8], edit env: Arena[CsVBinding], frame: CsExpandFrame, id: u32, edit result: u32, edit locals: Arena[CsVLocal], edit hidden: Arena[u32], inherited: u32) -> u32:
   result=id
   if frame.lo==frame.hi: return 0
   var todo: Arena[CsVVisit]=arena_new(0)
   var top: u32=0
-  var visit=CsVVisit(id:, binder: CS_V_NONE, spelling: CS_V_NONE, next: 0, first: work.count)
+  var active=inherited
+  var visit=CsVVisit(active:, id:, binder: CS_V_NONE, spelling: CS_V_NONE, next: 0, first: work.count)
   while true:
     let row=entries.at(visit.id)
     var value=visit.id
@@ -654,7 +672,7 @@ fn cs_v_scoped(edit work: CsExpandLengths, edit nodes: Arena[u32], edit entries:
       let target=cs_v_lookup(edit env:, lo: frame.lo, hi: frame.hi, name:, ranges:, text:)
       if spelling!=CS_V_NONE:
         if spelling!=name: value=cs_v_copy(edit work:, edit rows:, edit cells:, source: row, field: 0, value: spelling, instance: 0)
-      else if target!=CS_V_NONE:
+      else if target!=CS_V_NONE and not cs_v_hidden(edit hidden:, count: active, name:, ranges:, text:):
         value=target
         if rows[4*value+1]==7:
           let rename=as_u32(cells[rows[4*value+2]])
@@ -663,6 +681,8 @@ fn cs_v_scoped(edit work: CsExpandLengths, edit nodes: Arena[u32], edit entries:
       if row.kind==58 and (row.tag==15 or row.tag==18 or row.tag==21): return 4
       if visit.next<row.count:
         let child=links.at(row.first+visit.next)
+        if row.kind==51 and row.tag==7 and child.index==0:
+          active=visit.active
         if row.kind==58 and row.tag==22 and child.field==2:
           let name=as_u32(cells[row.start])
           let status=cs_v_enter_let(edit work:, edit locals:, edit env:, frame:, rows:, cells:, edit ranges:, edit kinds:, edges:, text:, name:, edit visit:)
@@ -673,16 +693,19 @@ fn cs_v_scoped(edit work: CsExpandLengths, edit nodes: Arena[u32], edit entries:
         else:
           todo[top]=visit
         top+=1
-        visit=CsVVisit(id: child.child, binder: CS_V_NONE, spelling: CS_V_NONE, next: 0, first: work.count)
+        visit=CsVVisit(active:, id: child.child, binder: CS_V_NONE, spelling: CS_V_NONE, next: 0, first: work.count)
         continue
       value=cs_v_fold(edit work:, edit nodes:, edit entries:, edit links:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, text:, edit env:, visit:)
       if value==CS_V_NONE: return 2
-      if (row.kind==58 and row.tag==10) or (row.kind==51 and row.tag<=1):
+      if row.kind==51 and row.tag==7: active=visit.active
+      if row.kind==51 and row.tag==0 and top!=0:
+        if not cs_v_hide(edit hidden:, count: active, name: as_u32(cells[row.start])): return 2
+        active+=1
+      if (row.kind==58 and row.tag==10) or (row.kind==51 and row.tag==1):
         let name=as_u32(cells[row.start])
         let index=cs_v_binding(edit env:, lo: frame.lo, hi: frame.hi, name:, ranges:, text:)
         if index!=CS_V_NONE:
           let binding=env.at(index)
-          if row.kind==51 and row.tag==0 and frame.serial!=CS_V_NONE: return 4
           if row.kind==51 and binding.role==1:
             let target=as_u32(cells[rows[4*binding.value+2]])
             if value==visit.id:
@@ -1757,26 +1780,27 @@ fn cs_v_action_copy(edit work: CsExpandLengths, edit nodes: Arena[u32], edit ent
     if not cs_v_push(edit work:, edit nodes:, node: edges[i]): return 2
   let arguments=cs_v_list(edit work:, edit nodes:, first:, edit ranges:, edit kinds:, edit edges:)
   if arguments==CS_V_NONE: return 2
-  var local: Arena[CsVBinding]=arena_new(0)
-  for i in 0..<closed.len:
-    let binding=closed.at(i)
-    var shadow=false
-    for j in lo..<hi:
-      let param=entries.at(edges[j])
-      if cs_v_same(a: binding.name, b: as_u32(cells[param.start]), ranges:, text:):
-        shadow=true
-        break
-    if not shadow and not local.push(binding): return 2
+  var hidden: Arena[u32]=arena_new(0)
+  var locals: Arena[CsVLocal]=arena_new(0)
+  for i in lo..<hi:
+    let param=entries.at(edges[i])
+    if not hidden.push(as_u32(cells[param.start])): return 2
+  var inherited=hidden.len
   var scope=cs_v_action_scope(start: 0)
-  scope.hi=local.len
+  scope.hi=closed.len
   scope.serial=1
   let list=as_u32(cells[action.start+3])
   let start=ranges[2*list]
   let end=ranges[2*list+1]
   for i in start..<end:
     var stmt=CS_V_NONE
-    let status=cs_v_substitute(edit work:, edit nodes:, edit entries:, edit links:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, text:, edit env: local, frame: scope, id: edges[i], edit result: stmt)
+    let status=cs_v_rewrite(edit work:, edit nodes:, edit entries:, edit links:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, text:, edit env: closed, frame: scope, id: edges[i], edit result: stmt, edit locals:, edit hidden:, inherited:)
     if status!=0: return status
+    if locals.len!=0: return 4
+    let original=entries.at(edges[i])
+    if original.tag==0:
+      if not cs_v_hide(edit hidden:, count: inherited, name: as_u32(cells[original.start])): return 2
+      inherited+=1
     if not cs_v_push(edit work:, edit nodes:, node: stmt): return 2
   let body=cs_v_list(edit work:, edit nodes:, first:, edit ranges:, edit kinds:, edit edges:)
   if body==CS_V_NONE: return 2

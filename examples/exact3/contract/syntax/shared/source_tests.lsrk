@@ -1961,3 +1961,11 @@ fn test_cs_read_component_rules() -> bool:
 
 fn test_cs_read_query() -> bool:
   return cs_probe_view_fields(src: b"component List:\n  query result = from t in rows where t.active order by t.age desc limit 5\n", digest: 1239713559)
+
+fn test_cs_lifted_write_shadow() -> bool:
+  var scratch: FixedArray[u64,4096]=fixed_new()
+  var s: FixedArray[u32,36]=fixed_new()
+  var sink: FixedArray[u8,1024]=fixed_new()
+  let src=b"component App:\n  view:\n    Editor(title=name)\ncomponent Editor(title: string):\n  state saved = \x22\x22\n  action store(saved: string):\n    saved = saved\n  view:\n    div\n"
+  let status=cs_probe_small(src:, mode: 60, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())
+  return status==52 and s[0]==1 and s[1]==3482363773 and s[2]==3482363773

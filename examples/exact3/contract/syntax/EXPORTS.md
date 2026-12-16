@@ -614,7 +614,8 @@ preserves the original document IDs.
   in prop then inject order. A handler call receives the supplied
   values before its explicit arguments. Use cs_expanded_owner with
   field 10 to recover the instance after selecting either root.
-  Child command and match bodies, conflicting locals and actions
+  Action parameters and branch-local lets mask reads. Writes still
+  name the lifted state. Child command and match bodies and actions
   that need a child derive plan still return 4.
 * Value injects use the nearest enclosing provider. Bind each value
   in the declaring component's environment before entering child

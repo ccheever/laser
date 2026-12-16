@@ -1099,6 +1099,17 @@ const actionLeaf='component Editor(title: string):\n  state saved = ""\n  action
 for (const body of ['Editor(title=name)', 'Editor(title=name)\n    Editor(title=alt)', 'if show:\n      Editor(title=name)\n    else:\n      Editor(title=alt)']) {
   graphs.push('component App:\n  view:\n    '+body+'\n'+actionLeaf)
 }
+for(const body of [
+  'store(saved: string):\n    saved = saved',
+  'store(saved: string):\n    saved = title + saved',
+  'store:\n    let saved = saved\n    saved = saved',
+  'store:\n    let title = title\n    saved = title',
+  'store:\n    let title = saved\n    if flag:\n      saved = title',
+  'store:\n    if flag:\n      let title = saved\n      saved = title\n    else:\n      saved = title',
+  'store:\n    if flag:\n      let saved = saved\n      saved = saved\n    saved = saved',
+  'store:\n    if flag:\n      let title = title\n      if ok:\n        saved = title\n    else:\n      saved = title',
+  'store:\n    if flag:\n      let saved = title\n    else:\n      let title = saved\n      saved = title\n    saved = title',
+]) graphs.push('component App:\n  view:\n    Editor(title=name)\n'+actionLeaf.replace('store:\n    saved = title',body))
 graphs.push('component App:\n  view:\n    Editor(title=name)\n'+actionLeaf.replace('store:', 'store(title: string):'),
   'component App:\n  view:\n    Editor(title=name)\n'+actionLeaf.replace('saved = title', 'let value = title\n    saved = value'),
   'component App:\n  view:\n    Editor(title=name)\n'+actionLeaf.replace('saved = title', 'if flag:\n      saved = title\n    else:\n      saved = saved'),

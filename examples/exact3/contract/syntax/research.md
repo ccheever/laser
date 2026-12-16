@@ -2963,3 +2963,11 @@ The oracle walks each leading chain of calls to check argument
 order, arrow parameters, body sites, descending sort and slice
 offsets. All 52 added cases matched Rust. All 67 tests passed on
 three engines and 2807 native responses matched Wasm.
+
+Lifted state assignment targets remain tied to the instance when
+a parameter or a let shadows the read name. A branch saves its
+incoming local count and restores it for its other arm and following
+statements. The nine new graphs include reads before and after each
+binding. Rust's Expr::walk also checks both operands of a computed
+value. All 36 checked and hygienic graphs agreed, all 68 tests
+passed on three engines and 2816 native responses matched Wasm.

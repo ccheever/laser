@@ -70,6 +70,6 @@ fn main() {
         }
         count += 1;
     }
-    assert!(count >= 2807);
+    assert!(count >= 2816);
     println!("{count} native source and expansion results matched Wasm byte for byte");
 }
