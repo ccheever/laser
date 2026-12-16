@@ -906,6 +906,16 @@ fn table_vectors() {
         }),
         Box::new(|p| p.actions[0].body.offset = u32::MAX),
         Box::new(|p| p.actions[0].body.len = u32::MAX),
+        // An end that wraps below a start inside the code: the debug build
+        // panics on the add, a wrapping build names both indices.
+        Box::new(|p| {
+            p.derives[0].body.offset = 1;
+            p.derives[0].body.len = u32::MAX;
+        }),
+        Box::new(|p| {
+            p.actions[0].body.offset = 2;
+            p.actions[0].body.len = u32::MAX - 1;
+        }),
     ];
     for edit in &edits {
         let mut p = base.clone();
