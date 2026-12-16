@@ -72,3 +72,9 @@ tests with 12 ignored. Both targets recorded 524 approved and 242 residual.
 The harness checked 6 million-case comparisons, 368 vectors, 10 joined
 and 2 focused tests, 41 bypass and stock controls and 39 directed edits.
 The mutation reports have 318 refusals and 2 documented equivalents.
+
+Full check after window.rs on 3214567e passed 194 reference and 193 adapter
+tests with 12 ignored. Both targets recorded 535 approved and 242 residual.
+The harness checked 8 million-case comparisons, 368 vectors, 10 joined
+and 3 focused tests, 43 bypass and stock controls and 39 directed edits.
+The mutation reports have 358 refusals and 2 documented equivalents.

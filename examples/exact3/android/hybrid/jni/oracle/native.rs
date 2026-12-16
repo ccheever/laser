@@ -145,6 +145,27 @@ fn ah_generated() {
         assert_eq!(&dst[..n as usize], want, "{i} {ids:?}");
         let v = random();
         {
+            use exact_engine_api::WindowIntent;
+            let inputs = || {
+                vec![
+                    WindowIntent::Open {
+                        url: s.clone(),
+                        target_id: (v & 1 == 0).then(|| s.clone()),
+                        reuse: v & 2 == 0,
+                        issued_epoch: v,
+                    },
+                    WindowIntent::Close {
+                        force: v & 4 == 0,
+                        issued_epoch: v,
+                    },
+                ]
+            };
+            assert_eq!(convert::intents(inputs()), vm::original_intents(inputs()));
+            let app = v & 8 == 0;
+            assert_eq!(convert::plan(app, &s), vm::plan(app, &s));
+        }
+
+        {
             use exact_motion::gesture::{GestureCommit, GestureCommitKind::*, ReorderDropCommit};
             let special = [
                 0.,
@@ -211,7 +232,7 @@ fn ah_generated() {
     std::fs::write(
         path,
         format!(
-            "utf16 {total} {} {}\nrefusal {total} {} {}\ngestures {total}\ndecode {total}\naborts {total}\ndecimal {total}\n",
+            "utf16 {total} {} {}\nrefusal {total} {} {}\nintents {total}\nplan {total}\ngestures {total}\ndecode {total}\naborts {total}\ndecimal {total}\n",
             counts[1], counts[0], counts[1], counts[0]
         ),
     )

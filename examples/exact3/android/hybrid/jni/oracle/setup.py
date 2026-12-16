@@ -22,6 +22,7 @@ def extra(pkg,oracle):
     lookup+=(oracle/"lookup.rs").read_text()
     fixture=cut((pkg/"tests/deadlines.rs").read_text(),"const STATIC_APP","const PARTIAL_FAIL")
     lookup+=(oracle/"projection.rs").read_text()
+    lookup+=(oracle/"launch.rs").read_text()
     lookup+=(oracle/"lease.rs").read_text()
     with (pkg/"src/jni/window.rs").open("a") as w:
         w.write("""
@@ -100,7 +101,7 @@ def patch(pkg,oracle,capture):
         helper+="pub fn original_units(s:&str)->Vec<u16>{"+units+"units}\n"
         helper+="pub fn original_safe(message:&str)->String{"+safe+"safe}\n"
         helper+="pub fn original_frame(aborted:Vec<u64>)->Vec<u8>{"+frame+"frame}\n"
-        helper+="fn original_intents(intents:Vec<WindowIntent>)->Vec<String>{"+flat+"flat}\n"
+        helper+="pub fn original_intents(intents:Vec<WindowIntent>)->Vec<String>{"+flat+"flat}\n"
     else:
         helper=(oracle/"adapter/convert.rs").read_text()
     # Expose the two stock hit projections and the untouched expressions to the fixture.
@@ -115,6 +116,14 @@ def patch(pkg,oracle,capture):
         g=replace(g,hits,"    let hit_u64=jni_hits(env,hit_nodes);\n")
         g=replace(g,cut(g,"    let mut hit: Vec<u64>", "    let session ="), "    let hit=jni_hits(env,hit_nodes);\n")
         g+="\n"+(oracle/"adapter/hit.rs").read_text()
+    app=cut(w,'format!("the app refused', ');')
+    session=cut(j,'format!("the session refused', ');')
+    if capture:
+        helper+="pub fn plan(app:bool,refusal:&str)->String{if app{"+app+"}else{"+session+"}}"
+    else:
+        w=replace(w,app,'super::vm::plan(true,&refusal)')
+        w=replace(w,'&refusal.to_string()', '&refusal')
+        j=replace(j,session,'vm::plan(false,&refusal)')
     j=replace(j,units,"let units=vm::units(s);")
     j=replace(j,frame,"let frame=vm::frame(aborted);\n")
     r=replace(r,safe,"let safe=super::vm::safe(message);")
@@ -179,9 +188,14 @@ def install(pkg,oracle):
     runpy.run_path(str(oracle/"handles.py"))["install"](pkg/"src")
     runpy.run_path(str(oracle/"lifetime.py"))["patch"](pkg,oracle)
     runpy.run_path(str(oracle/"policy.py"))["patch"](pkg/"src")
+    p=pkg/"src/jni/window.rs"
+    w=p.read_text()
+    p.write_text(replace(w,cut(w,"    let Some(url) = try_read_jstring(env, initial_url)", "    let viewport ="),(oracle/"adapter/launch.rs").read_text()))
     lifetime={name:("false" if name in ("ah_vm_release","ah_jm_admit") else "0","exact_android","ah_vm_lease")
               for name in ("ah_vm_query","ah_vm_complete","ah_vm_release","ah_jm_begin","ah_jm_complete","ah_jm_admit","ah_waker_begin","ah_waker_next","ah_waker_use")}
     return {**lifetime,
+        "ah_jni_launch":("0","exact_android","ah_vm_launch"),
+        "ah_jni_plan":("0","exact_android","ah_vm_launch"),
         "ah_jni_columns":("0","exact_android","ah_vm_projection"),
         "ah_jni_hits":("0","exact_android","ah_vm_projection"),
         "motion_gesture_commit_format_payload":("NumWrite{end:0,left:0,needed:0,status:0}","exact_android","ah_vm_projection"),

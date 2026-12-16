@@ -1,6 +1,6 @@
 {
   "adapter": {
-    "passed": 192,
+    "passed": 193,
     "failed": 0,
     "ignored": 12,
     "bypass_refused": [
@@ -13,6 +13,8 @@
       "ah_waker_begin",
       "ah_waker_next",
       "ah_waker_use",
+      "ah_jni_launch",
+      "ah_jni_plan",
       "ah_jni_columns",
       "ah_jni_hits",
       "motion_gesture_commit_format_payload",
@@ -51,6 +53,7 @@
       "jni::calls::ah_vm_bytes",
       "jni::calls::ah_vm_clipboard",
       "jni::calls::ah_vm_handles",
+      "jni::calls::ah_vm_launch",
       "jni::calls::ah_vm_lease",
       "jni::calls::ah_vm_lookup",
       "jni::calls::ah_vm_numbers",
@@ -78,7 +81,7 @@
       "native_view_tests::jvm_native_view_host_suite_runs",
       "jvm::android_predictive_back_jvm_compile_and_regressions"
     ],
-    "exports": 32,
+    "exports": 34,
     "stock_controls": {
       "ah_vm_query": [
         "jni::calls::ah_vm_lease"
@@ -106,6 +109,12 @@
       ],
       "ah_waker_use": [
         "jni::calls::ah_vm_lease"
+      ],
+      "ah_jni_launch": [
+        "jni::calls::ah_vm_launch"
+      ],
+      "ah_jni_plan": [
+        "jni::calls::ah_vm_launch"
       ],
       "ah_jni_columns": [
         "jni::calls::ah_vm_projection"
@@ -228,6 +237,11 @@
         "equivalent": 0
       },
       "jni/effects.lsrk": {
+        "tried": 40,
+        "refused": 40,
+        "equivalent": 0
+      },
+      "jni/launch.lsrk": {
         "tried": 40,
         "refused": 40,
         "equivalent": 0
@@ -419,7 +433,7 @@
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.3-arm64-arm-64bit",
   "reference": {
-    "passed": 193,
+    "passed": 194,
     "failed": 0,
     "ignored": 12,
     "detail": {
@@ -433,6 +447,7 @@
       "jni::calls::ah_vm_bytes",
       "jni::calls::ah_vm_clipboard",
       "jni::calls::ah_vm_handles",
+      "jni::calls::ah_vm_launch",
       "jni::calls::ah_vm_lease",
       "jni::calls::ah_vm_lookup",
       "jni::calls::ah_vm_numbers",
@@ -471,6 +486,12 @@
       1000000,
       656774,
       343226
+    ],
+    "intents": [
+      1000000
+    ],
+    "plan": [
+      1000000
     ],
     "gestures": [
       1000000
@@ -514,15 +535,16 @@
     "jni/vendor/num/digits.lsrk",
     "jni/vendor/num/num_text.lsrk",
     "jni/vendor/gesture_commit.lsrk",
-    "jni/columns.lsrk"
+    "jni/columns.lsrk",
+    "jni/launch.lsrk"
   ],
   "rung1": {
     "native": {
-      "approved": 524,
+      "approved": 535,
       "residual": 242
     },
     "wasm32": {
-      "approved": 524,
+      "approved": 535,
       "residual": 242
     }
   },
@@ -579,6 +601,8 @@
     "AH_SKIP=ah_waker_begin exact_android ah_vm_lease",
     "AH_SKIP=ah_waker_next exact_android ah_vm_lease",
     "AH_SKIP=ah_waker_use exact_android ah_vm_lease",
+    "AH_SKIP=ah_jni_launch exact_android ah_vm_launch",
+    "AH_SKIP=ah_jni_plan exact_android ah_vm_launch",
     "AH_SKIP=ah_jni_columns exact_android ah_vm_projection",
     "AH_SKIP=ah_jni_hits exact_android ah_vm_projection",
     "AH_SKIP=motion_gesture_commit_format_payload exact_android ah_vm_projection",
@@ -611,7 +635,7 @@
     "AH_SKIP=ah_jni_select@6 exact_android ah_vm_policy",
     "AH_SKIP=ah_jni_select@7 exact_android ah_vm_policy",
     "AH_SKIP=ah_jni_select@8 exact_android ah_vm_policy",
-    "$LASER test fault.lsrk --pilot-fuel 200000000 for each directed edit",
+    "$LASER build fault.lsrk --target=wasm32 --release --lean --wasm-ld-arg=-zstack-size=524288 -o cases.wasm && node $ROOT/oracle/group.js jni all for each directed edit",
     "rustc --version",
     "cargo metadata --offline --locked --format-version 1 --no-deps",
     "python3 jni/oracle/sweep.py"

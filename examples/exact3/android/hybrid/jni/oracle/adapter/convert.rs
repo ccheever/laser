@@ -186,3 +186,13 @@ pub(crate) fn commit(flat: &mut Vec<String>, c: GestureCommit) {
         return;
     }
 }
+pub(crate) fn plan(app: bool, refusal: &str) -> String {
+    let mut bytes = Vec::new();
+    chunks(refusal, |fragment| {
+        let start = bytes.len();
+        bytes.resize(start + fragment.len() + 32, 0);
+        let size = k::ah_jni_plan(app, start == 0, fragment, &mut bytes[start..]).unwrap();
+        bytes.truncate(start + size as usize);
+    });
+    String::from_utf8(bytes).unwrap()
+}

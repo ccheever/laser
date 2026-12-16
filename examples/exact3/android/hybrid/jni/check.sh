@@ -26,5 +26,5 @@ case "${1:-check}" in
 esac
 python3 jni/oracle/vendor.py
 python3 jni/oracle/focus.py test
-python3 oracle/group.py "$group"
+python3 jni/oracle/run.py "$group"
 python3 jni/oracle/receipt.py "${1:-check}"
