@@ -147,6 +147,12 @@ def harvest():
     generated=run(2,'./generated')
     Path('generated.log').write_text(generated)
     print('key inputs, valid, refused:',generated.strip(),flush=True)
+    shutil.copyfile(oracle/'owners.rs','owners.rs')
+    run(2,'rustc','--edition=2021','-O','-Coverflow-checks=yes','--extern',
+        core_lib,*paths,'-Lnative=.','-lstatic=pair','-lstatic=staging','owners.rs')
+    owners=run(2,'./owners')
+    Path('owners.log').write_text(owners)
+    print('owner inputs, equal, short pool refusals:',owners.strip(),flush=True)
     run(2,'rustc','--edition=2021','-O','--extern',core_lib,
         *paths,oracle/'keys.rs')
     encoded=run(2,'./keys')

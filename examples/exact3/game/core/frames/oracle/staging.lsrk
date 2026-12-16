@@ -184,7 +184,8 @@ pub fn test_gc_frames_zero_before() -> bool:
 	game.count=1
 	return gc_frames_dense(edit game:, args:, ticks: 1, edit values:, edit frame:, edit seen:)==3
 
-fn gc_frames_key_roundtrip(key: Slice[u8]) -> bool:
+@export_abi
+pub fn gc_frames_key_roundtrip(key: Slice[u8]) -> bool:
 	facets fuel
 	var pool=gc_payload_pool(key.len*2)
 	var cells: Arena[GcPayloadCell]=arena_new(0)
@@ -199,7 +200,7 @@ fn gc_frames_key_roundtrip(key: Slice[u8]) -> bool:
 	if not gc_frames_finish_key(edit pool:, edit cells:, edit bytes:, edit owner:, decl:, commit: true): return false
 	let live=owner.live
 	pool.limit=pool.used
-	if gc_frames_claim(edit pool:, edit cells:, edit bytes:, edit owner:, edit decl:, namespace: 1, index: 18, key:, look: 90): return false
+	if key.len>0 and gc_frames_claim(edit pool:, edit cells:, edit bytes:, edit owner:, edit decl:, namespace: 1, index: 18, key:, look: 90): return false
 	if gc_instance_token(edit cells:, key: owner.live)!=first or owner.staged.claim.generation!=0: return false
 	pool.limit=key.len*2
 	decl.hint.born=11

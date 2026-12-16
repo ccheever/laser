@@ -241,6 +241,7 @@ def digest(name):
     if name=='field':
         for src in ['field.txt','field.py','field.mjs','watch.h','field.c']:
             sha.update((here/src).read_bytes())
+    if name=='pair': sha.update((here/'owners.rs').read_bytes())
     if name=='machine': sha.update((home/'cleanup.lsrk').read_bytes())
     for part in [(home/(name+'.lsrk')).read_bytes(),replay(name).encode()]:
         sha.update(part)
@@ -297,7 +298,7 @@ def build(run):
             approved=result['lean_approved_sites']
             counts[name][target]=dict(approved=approved,residual=result['lean_total_sites']-approved)
             args=['--emit-abi',name+'_abi'] if target=='native64' else ['-o',name+'.wasm']
-            if name=='field' and target=='native64': args.extend(['--static-lib','libfield.a'])
+            if name in ('field','pair','staging') and target=='native64': args.extend(['--static-lib','lib'+name+'.a'])
             run(1,os.environ['LASER'],'build',app,'--release','--lean',flag,*args)
     print(counts,flush=True)
     return counts
