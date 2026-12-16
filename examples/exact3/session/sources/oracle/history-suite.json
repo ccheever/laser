@@ -3,7 +3,7 @@
   "cases": {
     "shared": 48,
     "archive": 137,
-    "sources": 270,
+    "sources": 275,
     "history": 281
   },
   "commands": [
@@ -99,7 +99,12 @@
       "ses_sources_open",
       "ses_sources_alias",
       "ses_sources_seal",
-      "ses_sources_redirect"
+      "ses_sources_redirect",
+      "ses_sources_store",
+      "ses_sources_imports",
+      "ses_sources_problem",
+      "ses_sources_begin",
+      "ses_sources_caller"
     ],
     "history": [
       "ses_history_source",
@@ -158,16 +163,16 @@
     "types.lsrk": "e12aff96f27d3abc1c80ae6b9c87a86b95a9b7ffde2e69e8572a34a5b38fd9e2",
     "verdict.lsrk": "a8bbea549132e6afaa5a6cf122a0226cd826c1ebf0d16a0d7f376675249181a5"
   },
-  "sha256": "c27e294df8f569f9cc754f1977663fada54955cdbe342697d5a995af29169c39",
+  "sha256": "07d23c59b639891dc9a670eefed53c3c508eeb1c124720b941184126ad90ede4",
   "shared": "ac4de5f03ad5f7f87cccd71ab4e404f10fd39217d5f7ce996e86179ca8b7dd8f",
-  "replay_sha256": "2feb96fc765e1c62e330c3253536c569cac2b1f22fcc9f8d3e28bc1e3b4549aa",
-  "group_passed": 688,
+  "replay_sha256": "844fbff59eb4ecc2ff2be35b52292718b6af18bb01a44a452713957668a574f3",
+  "group_passed": 693,
   "arms": [
     "native-o3",
     "native-asan-ubsan",
     "pilot"
   ],
-  "group_wasm": 688,
-  "passed": 736,
-  "wasm": 736
+  "group_wasm": 693,
+  "passed": 741,
+  "wasm": 741
 }

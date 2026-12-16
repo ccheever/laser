@@ -63,12 +63,12 @@ boundaries, edits, stale callers, graph updates, diagnostics, manifests,
 public revision labels and development locations. K-only tests add
 loan failures and invalid or repeated reader transitions. The initial 270
 tests ran on optimized native, sanitized native, Pilot and wasm32.
-The lead's isolated join of sources with shared code passed 318 on
+The latest isolated join of sources with shared code passed 323 on
 the same targets. It also checked 49 descriptor round trips and Rust
 ABI projections. See [joined.json](oracle/sources-joined.json) and
 [suite.json](oracle/sources-suite.json). This subset cannot establish
 that all other groups build together. A second join in TSV order
-with archive, sources and history passed 736 on each target, including
+with archive, sources and history passed 741 on each target, including
 the 48 shared cases. See [the build](oracle/history-joined.json)
 and [the replay](oracle/history-suite.json). Both joins used the
 lead's combined.joined and suite.replay in a separate scratch copy.
@@ -125,7 +125,7 @@ public symbols. The style selection fixture then linked both
 libraries' number and text functions, including laser_base_compare and
 laser_base_digits. The style assembly now keeps the shared base modules
 private. Only its narrow provider needs to expose base_extent. The
-resulting archives exported 96 and 67 Laser symbols with no overlap. A cached
+pre-edit archives exported 96 and 67 Laser symbols with no overlap. A cached
 Cargo build script also selected an older archive after the scratch ABI
 directory changed. The package now links a local copy named by its
 content digest. This preserves the vendored sources.
@@ -134,11 +134,12 @@ content digest. This preserves the vendored sources.
 
 [The baseline](bench.json) has eleven ordered samples of 100,000
 Shift::range calls on the same 32 UTF-8 lines. Median elapsed time
-was 49,614,088 ns in Rust, 102,862,030 ns for the native K binding,
-and 49,659,756 ns in the second Rust run. The median paired slowdown
-was 102.3 percent. K validates UTF-8 on each call and Rust receives
+was 25,147,916 ns in Rust, 66,857,627 ns for the native K binding,
+and 25,259,674 ns in the second Rust run. The median paired slowdown
+was 172.5 percent. K validates UTF-8 on each call and Rust receives
 a validated str. The benchmark includes the binding cost. Separate
-whole-process peak resident sizes were 1,572,864 bytes for each.
+whole-process peak resident sizes were 2,359,296 bytes in Rust and
+1,572,864 bytes in K.
 This is a shared-host baseline with high load. It cannot isolate
 per-call allocation or establish end-to-end session performance.
 
@@ -192,3 +193,39 @@ faults in the fast stage. The recorded base sweep is still verified
 against the original ordered list and renderer, now called base.order
 and frozen.py, as well as the compiler and dependencies. Separate
 hashes cover the catalog and its tests.
+
+## Update 7 follow-up for provenance.rs
+
+The old shim gathered a Vec of borrowed engine pairs, concatenated
+file paths and recorded the ends in a second Vec. The new interface
+consumes one borrowed path and two coordinates at a time. K stores
+a nested typed row, advances both cursors, and discards the entire
+prefix on a later invalid path. A short loan is retryable. Neither
+empty names nor reversed or maximum coordinates are normalized.
+The output Vec of host Place values is materialized from K's live
+prefix. No Rust iterator callback survives the request.
+
+ses_sources_begin combines initialization, optional column admission
+and query dispatch. Nil and column zero remain distinct. The twelve
+trait calls still require live CoreEngine objects. Only a synchronous
+host namespace is supported. A private named K operation cannot
+invoke an incoming host function on a borrowed engine.
+
+The fast sweep rejected all eight sampled changes in chain.lsrk. It
+verified the unchanged catalog result before running. The check
+pins the binding list separately so deleting a call cannot remove
+its negative test. Each binding is omitted and then given a changed
+answer in isolated processes. Two further negative controls execute
+the K call but return the Rust result for local imports or enclosing
+callers. Both must fail the changed-answer challenge. These controls
+are generated only in the comparison executable.
+
+One million seeded iterations also checked streamed caller ranges and
+the single-call query against the two-step protocol. Their input cases
+include split UTF-8 characters, empty paths, reversed coordinates and
+u32::MAX. The final library verified with 312 approved and 229 residual
+sites on both targets. All 275 cases passed on the three Laser arms
+and Wasm. The generated list now has 33 direct bindings, down from 35
+after grouping the reader calls. Each omission and each altered answer
+was refused. Only the two new collection projections additionally have
+explicit stock-result substitutions.

@@ -7,44 +7,53 @@
 | 0 | 1 | 180 | style_cost.rs untouched |
 | Total | 5 | 1,127 | Two partial, two replayed, one untouched |
 
-No source file is complete. Neither of the two source rows advanced in
-rung. The style origin test row rose from untouched to replayed after
-all five unmodified cases made successful K calls. Its fixture uses
-exact-style directly. It has no three-arm differential in this group.
+No rows advanced this pass. Both implementation files still depend
+on live foreign objects. The style origin tests already ran through
+native K style and have no three-arm differential in this group.
 
-## Shared types
+## What moved into K
 
-Worked on authored.rs first. K consumes the shared source path, ranked
-index, snapshot and shift capture. It owns raw path storage, both graph
-digests, selected design rank, publication label, shift bytes, delta
-and revision handles. K binds the held identity slot across revert. It now stores the path
-and graph together, chooses the buffer to grow on refusal, builds the
-ordered local import map and formats source diagnostics. One million
-local import results matched Rust including the raw path spellings.
-For provenance.rs the shared reader controls all twelve requests.
-K validates column presence and path chains and formats positions.
+For authored.rs the source store now checks graph and path capacities
+before changing either, reports which loan to grow, rejects a conflicting
+path and updates the design rank and both revisions on edit. K builds
+the local import map as sorted typed rows and formats five source
+diagnostics. Rust converts the map to the public BTreeMap.
+
+For provenance.rs K opens and admits each of the twelve requests
+in one call. It stores enclosing callers in typed rows with a path
+range and the original coordinates and discards the whole prefix
+on invalid UTF-8. The Rust host now supplies each caller directly
+from the engine iterator.
 
 ## Evidence
 
-* The standalone K library passed Lean verification with 305 approved
-  sites and 226 residual sites on each target. The separate native
+* The standalone K library passed Lean verification with 312 approved
+  sites and 229 residual sites on each target. The separate native
   style library has 1,488 approved sites and 869 residual sites.
-* 256 Rust observations matched. All 273 source tests passed on native
-  O3, ASan/UBSan, Pilot and wasm32. The earlier sources and shared subset passed
-  318 on each, plus 49 descriptor round trips and ABI checks. Adding
-  archive and history gave 736 passing tests on each target.
-* One million generated iterations, 10,000 path operations and 1,029
-  range cases for each arithmetic policy matched. The checked build
-  matched 527 panics. All 35 skipped entries and 35 changed answers
-  failed their adapter probes.
-* The baseline rejected all 59 explicit mutations. Its K-only run
-  with the Rust checkout unavailable passed all 270 original tests.
-  The catalog sweep rejected eight more mutations.
-* The per-file mutation sample refused 24 of 25. One equivalent column
-  flag survived. See mutation-survivors.tsv and the initial misses
-  recorded in research.md.
-* The 11-pair baseline shows a median paired slowdown of 102.3 percent
-  for Shift::range and 1.5 MiB process peak RSS on each side.
+* 256 Rust observations matched. All 275 source tests passed on native
+  O3, ASan/UBSan, Pilot and wasm32. The sources and shared subset passed
+  323 on each, plus 49 descriptor round trips and ABI checks. Adding
+  archive and history gave 741 passing tests on each target.
+* One million generated iterations compared imports, paths, caller
+  chains, reader queries and shifts. 10,000 additional path operations
+  and 1,029 range cases per arithmetic policy matched. The checked
+  build matched 527 panics.
+* All 33 skipped entries and 33 changed answers failed their adapter
+  probes. In two extra controls the adapter called K and returned the
+  Rust answer for local imports or enclosing callers. Both failed the
+  sensitivity check. These two explicit substitutions cover the new
+  collections. Other entries have the omission and changed-value tests.
+* The baseline rejected all 59 explicit mutations and 24 of 25 sampled
+  mutations. The equivalent column flag is in mutation-survivors.tsv.
+  The two additional sweeps rejected all 16 sampled changes. The final
+  K-only run with the Rust tree unavailable passed all 275 source tests.
+
+## Timing
+
+Eleven pairs of 100,000 Shift::range calls gave medians of 25.15 ms
+for Rust and 66.86 ms for K. The median paired slowdown was 172.5
+percent. Whole-process peak resident sizes were 2.25 MiB for Rust
+and 1.5 MiB for K on this shared machine.
 
 ## Package comparison
 
@@ -61,7 +70,6 @@ repository check also passed. No rung 3 or rung 4 credit is claimed.
 * The stock failures cover ambiguous badge selections, Notes counts
   and CLI walks, the fixture census, a launcher lookup, record_cli
   and three seeded explanation cases. Rung 3 requires a passing suite.
-
 * Authored source discovery, compiler errors, syntax visitors and the
   borrowable held Identity payload need the providers in NOTES.md. The
   graph still requires single u32-sized loans and Unix path operations.

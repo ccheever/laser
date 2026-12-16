@@ -18,9 +18,9 @@ Only the [coverage table](coverage.csv) records credit.
 | Sources::check_files_except, verify | ses_sources_check, ses_sources_verify | K chooses files, checks bytes and writes diagnostics. |
 | Sources::identity, mounted_identity, caller, resolve, test_ids | ses_sources_resolve, ses_sources_anchor, ses_sources_unique, ses_sources_mounted, ses_sources_file | Selection owns its caller evidence. Syntax provider owns parsed extents. |
 | Sources::slice | ses_sources_slice | Snapshot lends only ranges on UTF-8 boundaries. |
-| Provenance for CoreEngine | ses_sources_query, ses_sources_result | One SesReader per engine borrow. A pending query owns a serial until the matching completion. |
+| Provenance for CoreEngine | ses_sources_begin, ses_sources_query, ses_sources_result | One SesReader per engine borrow. A pending query owns a serial until the matching completion. |
 | detail, declared, place | ses_detail, ses_sources_position, methods 1–3 | Engine retains the turn and declaration objects. K formats public positions. |
-| mounted, mounted_at, enclosing_callers | methods 4–6, ses_provenance_request, ses_provenance_callers | Caller owns site and position inputs. Engine loans are valid until the projection returns. K admits the column and validates the whole path chain. |
+| mounted, mounted_at, enclosing_callers | methods 4–6, ses_provenance_request, ses_sources_caller | Caller owns site and position inputs. Engine loans are valid until the projection returns. K admits the column and validates the whole path chain. |
 | DevelopmentLocations, development_locations | SesLocations, method 7 | Development and optional component handles belong to the same snapshot. |
 | plain_mounts, scene, selection_scene | methods 8–10 | The engine lends ordered scene results with their keys and parents. |
 | located, excluded | methods 11–12, ses_sources_position | K distinguishes mutable location access from observation. The engine retains the cache and exclusions. |
@@ -46,9 +46,9 @@ runs must agree on test totals, exit status and failing names. The
 | `./check.sh sweep` | Sweep changed owners with a fast Wasm test followed by the frozen vectors |
 | `./check.sh bench` | Eleven paired Shift::range timings and process memory in bench.json |
 
-The 801 lines of local implementation K exclude dependencies. The
-oracle has 2,417 lines of Rust, Python and K including its replay.
-The adapter has another 878 lines, including its installer. There are
+The 837 lines of local implementation K exclude dependencies. The
+oracle has 2,547 lines of Rust, Python and K including its replay.
+The adapter has another 934 lines, including its installer. There are
 663 lines of borrowed style adapter Rust. None count toward coverage.
 The linked style fixtures exercise the separate exact-style library.
 The host supplies live engine data and file I/O. See
@@ -103,7 +103,7 @@ slot is -1, a missing source is zero and live graph slots are positive.
 ## Calls for other groups
 
 Use the public declarations in shift.lsrk, graph.lsrk, readers.lsrk,
-anchors.lsrk, names.lsrk and paths.lsrk. Keep the loans alive through a synchronous
+anchors.lsrk, names.lsrk, paths.lsrk, catalog.lsrk and chain.lsrk. Keep the loans alive through a synchronous
 call. Retain the publication revision across a host request. A second
 edit requires a new lookup before applying its result.
 
@@ -156,3 +156,13 @@ code. Zero means no fault, one means subtraction overflow and two means
 addition overflow. The caller implements Rust's overflow policy using
 the indicated arithmetic operation. The check compares both policies
 independently of debug assertions.
+
+For a single synchronous call use ses_sources_begin. It opens the
+reader, checks the column and issues the request together. An invalid
+request leaves the output untouched. Complete even an absent result.
+For enclosing callers, pass each borrowed path and its two offsets to
+ses_sources_caller in engine order. The local SesSrcFrame rows retain
+the raw path range and both coordinates. Grow the rows on -1 and the
+bytes on -2. An invalid path returns zero and clears both cursors.
+Only consume the prefix after the last successful append. An empty
+present sequence yields an empty vector.

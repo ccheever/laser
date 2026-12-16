@@ -53,3 +53,10 @@ operation. SesSrcImport is local output storage for a typed projection
 of the graph. The public BTreeMap is materialized only at the return
 boundary. The remaining held identity needs a host pool with a live
 borrow, as illustrated in repro/held.lsrk.
+
+For provenance the new SesSrcFrame rows are temporary conversion
+storage. They replace the two Rust collections of borrowed callers
+and path ends. The caller still needs the engine to supply the iterator
+from its own live generation. repro/engine.lsrk shows the missing
+dynamic host operation. The adapter now explicitly opens and completes
+each engine request without capturing it in a Rust FnOnce.

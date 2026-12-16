@@ -1,0 +1,30 @@
+pub fn test_ses_sources_begin() -> bool:
+	var locations=SesLocations(development: 1,components: 1)
+	var reader=ses_reader_new(snapshot: 12,engine: 8,locations:)
+	if ses_sources_begin(edit reader:,locations:,method: 5,argument: 0,present: false,column: 7)!=0: return false
+	if reader.engine!=8 or reader.snapshot!=12: return false
+	if ses_sources_begin(edit reader:,locations:,method: 5,argument: 9,present: true,column: 0)!=1: return false
+	if reader.argument!=0 or reader.engine!=1 or reader.snapshot!=1 or reader.serial!=1: return false
+	if ses_sources_begin(edit reader:,locations:,method: 11,argument: 18446744073709551615,present: false,column: 0)!=2: return false
+	if reader.argument!=18446744073709551615 or reader.method!=11: return false
+	locations.development=0
+	if ses_sources_begin(edit reader:,locations:,method: 1,argument: 4,present: true,column: 2)!=0: return false
+	return reader.method==11
+
+pub fn test_ses_sources_caller() -> bool:
+	var chain=SesSourceIndex(count: 0,used: 0)
+	var rows: FixedArray[SesSrcFrame,2]=fixed_new()
+	var bytes: FixedArray[u8,3]=fixed_new()
+	if ses_sources_caller(edit chain:,edit rows: rows.as_mut_slice(),edit bytes: bytes.as_mut_slice(),name: b"abcd",first: 7,last: 6)!= -2: return false
+	if chain.count!=0 or chain.used!=0: return false
+	if ses_sources_caller(edit chain:,edit rows: rows.as_mut_slice(),edit bytes: bytes.as_mut_slice(),name: b"a",first: 7,last: 6)!=1: return false
+	if chain.count!=1 or chain.used!=1 or rows[0].first!=7 or rows[0].last!=6: return false
+	if ses_sources_caller(edit chain:,edit rows: rows.as_mut_slice(),edit bytes: bytes.as_mut_slice(),name: b"\xc3\xa9",first: 0,last: 4294967295)!=1: return false
+	if chain.count!=2 or chain.used!=3 or rows[1].path.start!=1 or rows[1].path.size!=2: return false
+	if rows[1].first!=0 or rows[1].last!=4294967295 or not bytes.as_slice().eq_at(0,b"a\xc3\xa9"): return false
+	if ses_sources_caller(edit chain:,edit rows: rows.as_mut_slice(),edit bytes: bytes.as_mut_slice(),name: b"",first: 0,last: 0)!= -1: return false
+	if chain.count!=2 or chain.used!=3: return false
+	if ses_sources_caller(edit chain:,edit rows: rows.as_mut_slice(),edit bytes: bytes.as_mut_slice(),name: b"\xff",first: 0,last: 0)!=0: return false
+	if chain.count!=0 or chain.used!=0: return false
+	if ses_sources_caller(edit chain:,edit rows: rows.as_mut_slice(),edit bytes: bytes.as_mut_slice(),name: b"",first: 7,last: 3)!=1: return false
+	return chain.count==1 and chain.used==0 and rows[0].path.size==0 and rows[0].last==3

@@ -120,7 +120,12 @@
       "ses_sources_open",
       "ses_sources_alias",
       "ses_sources_seal",
-      "ses_sources_redirect"
+      "ses_sources_redirect",
+      "ses_sources_store",
+      "ses_sources_imports",
+      "ses_sources_problem",
+      "ses_sources_begin",
+      "ses_sources_caller"
     ]
   },
   "inputs": {
@@ -138,17 +143,17 @@
     "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
     "types.lsrk": "e12aff96f27d3abc1c80ae6b9c87a86b95a9b7ffde2e69e8572a34a5b38fd9e2"
   },
-  "sha256": "18dc6663a299f4ece5d9b7d225415f82b3ff473c1f88f34121050e7cfd4020f8",
+  "sha256": "93bc036bac7f4fca81004f4ea97a8d2f5c85273587edf81c09710b61deada094",
   "native64": {
-    "approved": 257,
-    "residual": 184
+    "approved": 325,
+    "residual": 234
   },
   "wasm32": {
-    "approved": 257,
-    "residual": 184
+    "approved": 325,
+    "residual": 234
   },
   "artifacts": {
-    "libsession.a": 230040,
-    "session.wasm": 190079
+    "libsession.a": 245288,
+    "session.wasm": 200935
   }
 }

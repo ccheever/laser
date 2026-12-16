@@ -1,5 +1,6 @@
 """Build the real overlays beside stock Rust. Refuse each missing K call."""
 import json
+import subprocess
 import resource
 from pathlib import Path
 import re
@@ -20,8 +21,12 @@ def compare(run,tree,target,dest,*,quick=False):
         src=replace((tree/f"session/src/{name}.rs").read_text())
         files[name]=src.replace("use ses_bindings as k;","use crate::ses_bindings as k;").replace(
             "=ses_bindings::","=crate::ses_bindings::").replace("!ses_bindings::","!crate::ses_bindings::")
-        (examples/f"{name}.rs").write_text(files[name])
+        (examples/f"{name}.rs").write_text(negative_control(name,files[name],tree))
     used=set(re.findall(r"(?:k|ses_bindings)::(ses_\w+)","\n".join(files.values())))
+    # Do not let deletion of a call also delete its fault test. The
+    # list is the independently observed inventory from the clean run.
+    required=set(Path("oracle/required-entries.txt").read_text().splitlines())
+    assert used==required,dict(removed=sorted(required-used),added=sorted(used-required))
     entries=[]
     def inject(match):
         if match[1] not in used:
@@ -51,9 +56,17 @@ def compare(run,tree,target,dest,*,quick=False):
     assert output[1:]==entries,output
     results=json.loads(output[0])
     assert results["iterations"]>=(2048 if quick else 1_000_000) and 0<results["stale"]<results["iterations"]
-    assert all(results[k]==results["iterations"] for k in ("imports","labels","aliases","slices","positions","caller_paths","shift_graphs","queries"))
+    assert all(results[k]==results["iterations"] for k in ("chains","imports","labels","aliases","slices","positions","caller_paths","shift_graphs","queries"))
     results["adapter_skips_rejected"]=output[1:]
     results["adapter_replacements_rejected"]=output[1:]
+    refused=[]
+    for entry in ("ses_sources_imports","ses_sources_caller"):
+        cmd=[str(target/"release/examples/ses_compare"),"--substitute",entry]
+        out=subprocess.run(cmd,capture_output=True,text=True)
+        assert out.returncode!=0 and f"missed replaced {entry}" in out.stderr and "stock fallback" in out.stderr,out.stderr
+        refused.append(entry)
+    results["stock_fallbacks_rejected"]=refused
+    results["stock_fallback_commands"]=["$CARGO_TARGET_DIR/release/examples/ses_compare --substitute "+e for e in refused]
     print(results,flush=True)
     return results
 
@@ -77,3 +90,22 @@ def overflow(run,tree,dest):
         stats.append(dict(overflow_checks=checks,debug_assertions=debug,cases=cases,panics=panics))
     print("Shift::range",stats,flush=True)
     return stats
+
+def negative_control(module,body,tree):
+    # Only the differential example receives these alternate bodies. The
+    # challenge must reject a real K call followed by the stock result.
+    if module=="authored":
+        stock=(tree/"session/src/authored.rs").read_text()
+        start=stock.index("        self.contracts()",stock.index("pub fn local_imports("))
+        end=stock.index("\n    }",start)
+        expr=stock[start:end].replace("&self.root)","self.root())")
+        marker="            if n == -1 {"
+        assert body.count(marker)==1
+        return body.replace(marker, '            if crate::fallback("ses_sources_imports") { return '+expr+'; }\n'+marker)
+    call=body.index("match k::ses_sources_caller(")
+    end=body.index("\n            {",call)
+    return (body[:call]+"let code = "+body[call+6:end]+""";
+            if crate::fallback("ses_sources_caller") {
+                return exact_session::Provenance::enclosing_callers(engine,use_id);
+            }
+            match code"""+body[end:])

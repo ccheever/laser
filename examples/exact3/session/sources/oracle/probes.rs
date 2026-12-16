@@ -283,19 +283,24 @@ pub fn missing_calls() {
     }
     for (i, name) in ENTRIES.iter().enumerate() {
         for (delta, action) in [(0, "omitted"), (1000, "replaced")] {
-            let out = std::process::Command::new(std::env::current_exe().unwrap())
-                .arg((i + 1 + delta).to_string())
-                .output()
-                .unwrap();
-            let err = String::from_utf8_lossy(&out.stderr);
-            assert!(
-                err.contains(&format!("{action} {name}"))
-                    && err.contains("panicked at")
-                    && !out.status.success(),
-                "missed {action} {name}: {err}"
-            );
+            challenge(i, name, delta, action, false);
         }
         println!("{name}");
     }
     probe();
+}
+
+pub fn challenge(i: usize, name: &str, delta: usize, action: &str, stock: bool) {
+    let mut command = std::process::Command::new(std::env::current_exe().unwrap());
+    if stock {
+        command.env("SES_ORACLE_STOCK", name);
+    }
+    let out = command.arg((i + 1 + delta).to_string()).output().unwrap();
+    let err = String::from_utf8_lossy(&out.stderr);
+    assert!(
+        err.contains(&format!("{action} {name}"))
+            && err.contains("panicked at")
+            && !out.status.success(),
+        "missed {action} {name}: {err}"
+    );
 }

@@ -42,7 +42,25 @@ fn make(seed: &mut u64) -> String {
     }
     result
 }
+fn fallback(entry: &str) -> bool {
+    if SKIP.load(Ordering::SeqCst) > 1000
+        && std::env::var("SES_ORACLE_STOCK").as_deref() == Ok(entry)
+    {
+        eprintln!("stock fallback {entry}");
+        return true;
+    }
+    false
+}
 fn main() {
+    if std::env::args().nth(1).as_deref() == Some("--substitute") {
+        let name = std::env::args().nth(2).unwrap();
+        let i = ses_bindings::ENTRIES
+            .iter()
+            .position(|v| *v == name)
+            .unwrap();
+        ses_probes::challenge(i, &name, 1000, "replaced", true);
+        return;
+    }
     let quick = std::env::args().nth(1).as_deref() == Some("--quick");
     if let Some(skip) = std::env::args().nth(1).filter(|_| !quick) {
         SKIP.store(skip.parse().unwrap(), Ordering::SeqCst);
@@ -89,6 +107,7 @@ fn main() {
     let mut observations = 0;
     let mut invalid = 0;
     let mut imports = 0;
+    let mut chains = 0;
     for i in 0..if quick { 2048 } else { 1_000_000 } {
         if i % 512 == 0 {
             original = rs.clone();
@@ -252,6 +271,35 @@ fn main() {
             ses_bindings::ses_provenance_callers(&raw, &ends).unwrap(),
             "caller {i} {raw:?} {split}"
         );
+        let mut frames = [ses_bindings::SesSrcFrame::default(); 2];
+        let mut bytes = vec![0; raw.len()];
+        let mut cursor = ses_bindings::SesSourceIndex::default();
+        for (j, name) in [&raw[..split], &raw[split..]].into_iter().enumerate() {
+            let code = ses_bindings::ses_sources_caller(
+                &mut cursor,
+                &mut frames,
+                &mut bytes,
+                name,
+                end,
+                start,
+            )
+            .unwrap();
+            let valid = std::str::from_utf8(name).is_ok();
+            assert_eq!(code, i32::from(valid), "frame {i} {raw:?} {split}");
+            if !valid {
+                assert_eq!((cursor.count, cursor.used), (0, 0));
+                break;
+            }
+            let frame = frames[j];
+            assert_eq!((frame.first, frame.last), (end, start));
+            assert_eq!(cursor.count as usize, j + 1);
+            let path = frame.path;
+            assert_eq!(
+                name,
+                &bytes[path.start as usize..(path.start + path.size) as usize]
+            );
+        }
+        chains += 1;
         paths += 1;
         let mut reader = ses_bindings::SesReader::default();
         let snap = seed;
@@ -263,6 +311,21 @@ fn main() {
         let message = i as u32 % 12 + 1;
         let column = if i % 5 == 0 { -1 } else { i64::from(end) };
         let action = ses_bindings::ses_sources_query(&mut reader, message, snap, column).unwrap();
+        let mut started = ses_bindings::SesReader::default();
+        let issued = ses_bindings::ses_sources_begin(
+            &mut started,
+            locations,
+            message,
+            snap,
+            column >= 0,
+            end,
+        )
+        .unwrap();
+        assert_eq!(issued, action, "begin {i}");
+        assert_eq!(
+            (started.argument, started.method),
+            (reader.argument, reader.method)
+        );
         if message == 5 && column < 0 {
             assert_eq!(action, 0);
             assert_eq!(reader.serial, 0);
@@ -322,7 +385,7 @@ fn main() {
     }
     println!(
         "{}",
-        serde_json::json!({"iterations":iterations,"imports":imports,"stale":stale,"invalid_utf8":invalid,"named_manifests":manifests,"labels":labels,"aliases":aliases,"slices":slices,"positions":positions,"caller_paths":paths,"shift_graphs":shifts,"queries":observations})
+        serde_json::json!({"iterations":iterations,"chains":chains,"imports":imports,"stale":stale,"invalid_utf8":invalid,"named_manifests":manifests,"labels":labels,"aliases":aliases,"slices":slices,"positions":positions,"caller_paths":paths,"shift_graphs":shifts,"queries":observations})
     );
     ses_probes::missing_calls();
 }

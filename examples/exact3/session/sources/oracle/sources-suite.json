@@ -2,7 +2,7 @@
   "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "cases": {
     "shared": 48,
-    "sources": 270
+    "sources": 275
   },
   "commands": [
     "$LASER test suite.lsrk --pilot-fuel 300000000 --json",
@@ -51,7 +51,12 @@
       "ses_sources_open",
       "ses_sources_alias",
       "ses_sources_seal",
-      "ses_sources_redirect"
+      "ses_sources_redirect",
+      "ses_sources_store",
+      "ses_sources_imports",
+      "ses_sources_problem",
+      "ses_sources_begin",
+      "ses_sources_caller"
     ]
   },
   "inputs": {
@@ -69,16 +74,16 @@
     "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
     "types.lsrk": "e12aff96f27d3abc1c80ae6b9c87a86b95a9b7ffde2e69e8572a34a5b38fd9e2"
   },
-  "sha256": "18dc6663a299f4ece5d9b7d225415f82b3ff473c1f88f34121050e7cfd4020f8",
+  "sha256": "93bc036bac7f4fca81004f4ea97a8d2f5c85273587edf81c09710b61deada094",
   "shared": "ac4de5f03ad5f7f87cccd71ab4e404f10fd39217d5f7ce996e86179ca8b7dd8f",
-  "replay_sha256": "2d1a17eb32b77fff3daf6d088bf6a49b2cdf91f477efdb239b30bc52f9d3fe29",
-  "group_passed": 270,
+  "replay_sha256": "eccb84375c25e7e735181ad66ed1eeb7334df78aa66c7060d2c2ea1db22d10bb",
+  "group_passed": 275,
   "arms": [
     "native-o3",
     "native-asan-ubsan",
     "pilot"
   ],
-  "group_wasm": 270,
-  "passed": 318,
-  "wasm": 318
+  "group_wasm": 275,
+  "passed": 323,
+  "wasm": 323
 }
