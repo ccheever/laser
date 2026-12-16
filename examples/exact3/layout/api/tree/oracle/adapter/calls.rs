@@ -39,6 +39,7 @@ fn main() {
     t.set_paragraph_limit(a,core::num::NonZeroU32::new(4));
     let mut scan=TextScan::default();
     println!("{:?} {:?} {:?} {:?}",rendered_text(&t,a),scan.step(&t,a),t.parent(a),t.child_index(b));
+    println!("anonymous {:?}",t.style(a.anonymous_text()));
     let mut children=BoxChildren::new(root);
     println!("{} {:?}",children.has_raw_text(&t,a),children.scan_text(&t,a));
     children=children.restarted(root);

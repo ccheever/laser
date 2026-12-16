@@ -1,6 +1,9 @@
 def install(src, folder, method):
     path=src/"style.rs"
     s=path.read_text()
+    a=s.index("fn anonymous_style(")
+    b=s.index("\n}",a)+2
+    s=s[:a]+(folder/"anonymous.rs").read_text()+s[b:]
     start=s.index('impl SimpleTree {')
     s=method(s,"contains",start=start,body="""
         let slot=self.slots.get(key.index as usize);

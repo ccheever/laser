@@ -64,3 +64,53 @@ pub fn test_la_tree_restart_short() -> bool:
 	dst[1]=99
 	if la_box_children_restarted(walk: src.as_slice(), edit other: dst.as_mut_slice(), index: 1, generation: 2): return false
 	return dst[1]==99
+
+// Present actual child replies on each side of the compact sentinel.
+// With display:contents the parent resumes at the next absolute index.
+pub fn test_la_tree_frame_limits() -> u32:
+	var w: FixedArray[u32, 8]=fixed_new()
+	var q: FixedArray[u32, 3]=fixed_new()
+	var item: FixedArray[u32, 2]=fixed_new()
+	var dst: FixedArray[u64, 3]=fixed_new()
+	let key: u64=0x100000002
+	let before: u64=0xffffffffffffffff
+	if la_tree_frame_open(raw: true, inline: false, key:, at: 0, edit walk: w.as_mut_slice().take_mut(7)): return 1
+	if la_tree_frame_finish(walk: w.as_slice().take(7), at: 0, edit dst: dst.as_mut_slice())!=4: return 2
+	if la_tree_frame_finish(walk: w.as_slice(), at: 0, edit dst: dst.as_mut_slice().take_mut(2))!=4: return 3
+	w[1]=3
+	if la_tree_frame_finish(walk: w.as_slice(), at: 0, edit dst: dst.as_mut_slice())!=4: return 4
+	if la_tree_frame_open(raw: false, inline: true, key:, at: 0xffffffff, edit walk: w.as_mut_slice()): return 5
+	if not la_tree_frame_open(raw: false, inline: true, key:, at: 0xfffffffe, edit walk: w.as_mut_slice()): return 6
+	if la_box_children_step(edit walk: w.as_mut_slice(), scan: 0, present: true, index: 0, generation: 1, display: 2, edit item: item.as_mut_slice())!=2: return 7
+	if la_tree_frame_finish(walk: w.as_slice(), at: 0xfffffffe, edit dst: dst.as_mut_slice())!=1 or dst[0]!=0xffffffff: return 8
+	for j in 0..<6:
+		let at=as_u64(0xfffffffe)+as_u64(j%3)
+		let raw=j<3
+		if not la_tree_frame_open(raw:, inline: false, key:, at:, edit walk: w.as_mut_slice()): return 9
+		if la_box_children_request(walk: w.as_slice(), edit query: q.as_mut_slice())!=6: return 10
+		if q[0]!=2 or q[1]!=1 or q[2]!=0: return 11
+		if la_box_children_step(edit walk: w.as_mut_slice(), scan: 0, present: true, index: 9, generation: 4, display: 14, edit item: item.as_mut_slice())!=1: return 12
+		dst[2]=42
+		if la_tree_frame_finish(walk: w.as_slice(), at:, edit dst: dst.as_mut_slice())!=2: return 13
+		if dst[0]!=at+1 or dst[1]!=0x400000009: return 14
+		if (raw and dst[2]!=before) or (not raw and dst[2]!=0): return 15
+	if not la_tree_frame_open(raw: true, inline: false, key:, at: before, edit walk: w.as_mut_slice()): return 16
+	if la_box_children_request(walk: w.as_slice(), edit query: q.as_mut_slice())!=5: return 17
+	if la_box_children_step(edit walk: w.as_mut_slice(), scan: 2, present: false, index: 0, generation: 0, display: 0, edit item: item.as_mut_slice())!=1: return 18
+	if la_tree_frame_finish(walk: w.as_slice(), at: before, edit dst: dst.as_mut_slice())!=1 or dst[0]!=before: return 19
+	if la_box_children_step(edit walk: w.as_mut_slice(), scan: 1, present: false, index: 0, generation: 0, display: 0, edit item: item.as_mut_slice())!=3: return 20
+	if la_tree_frame_finish(walk: w.as_slice(), at: before, edit dst: dst.as_mut_slice())!=1 or dst[0]!=0: return 21
+	if la_box_children_step(edit walk: w.as_mut_slice(), scan: 0, present: false, index: 0, generation: 0, display: 0, edit item: item.as_mut_slice())!=1: return 22
+	if la_tree_frame_finish(walk: w.as_slice(), at: 0, edit dst: dst.as_mut_slice())!=0: return 23
+	return 0
+
+pub fn test_la_tree_anonymous_fields() -> bool:
+	var a: FixedArray[u32, 3]=fixed_new()
+	if la_tree_anonymous_fields(mode: 0, direction: 0, edit dst: a.as_mut_slice().take_mut(2)): return false
+	for i in 0..<10:
+		if not la_tree_anonymous_fields(mode: i/2, direction: i%2, edit dst: a.as_mut_slice()): return false
+		if a[0]!=2 or a[1]!=i/2 or a[2]!=i%2: return false
+	return true
+
+pub fn test_la_tree_check_lengths_request() -> bool:
+	return la_tree_check_request(generation: 0, unsupported: 0, nan: 0)==0 and la_tree_check_request(generation: 0, unsupported: 0, nan: 1)==2
