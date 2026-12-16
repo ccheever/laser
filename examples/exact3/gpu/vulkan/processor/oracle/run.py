@@ -1,5 +1,7 @@
 """Keep all generated files in the target directory, including the shared runner's output."""
+import csv
 import json
+import re
 import os
 from pathlib import Path
 import shutil
@@ -26,5 +28,23 @@ data = json.loads((work/"evidence.json").read_text())
 data["standalone"] = json.loads((s/"standalone/evidence.json").read_text())
 assert data["compiler"] == data["standalone"]["compiler"]
 data["compiler"] = data["standalone"]["compiler"]
+with (work/"coverage.csv").open() as handle:
+    rows = list(csv.DictReader(handle))
+counts = {row["rust_path"]: (Path(env["RUST_TREE"]) / row["rust_path"]).read_bytes().count(b"\n")
+          for row in rows}
+assert len(counts) == len(rows) and all(counts[row["rust_path"]] == int(row["rust_lines"]) for row in rows)
+data["rust_lines"] = counts
+symbols = sorted(name for path in work.glob("*.lsrk")
+                 for name in re.findall(r"@export_abi\npub fn (gv_\w+)", path.read_text()))
+typed = data["observations"]
+skipped = data["native"]["bypasses_refused"] + typed["native"]["bypasses_refused"]
+damaged = typed["suite"]["damaged_results_refused"]
+assert symbols and sorted(skipped) == symbols == sorted(damaged)
+data["controls"] = dict(entries=len(symbols), skips_refused=len(skipped), corruptions_refused=len(damaged))
+with (work/"mutation-survivors.tsv").open() as handle:
+    listed = [[row[k] for k in ("line", "was", "became")] + ["SURVIVED", row["source"]]
+              for row in csv.DictReader(handle, delimiter="\t")
+              if row["file"] == "processor.lsrk" and row["reason"].strip()]
+assert listed == data["mutations"]["equivalent"]
 (s/"evidence.json").write_text(json.dumps(data, indent=2)+"\n")
 print("Processor evidence", s/"evidence.json")

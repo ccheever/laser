@@ -42,7 +42,7 @@ pub fn sampling_row(
     }
     let (code, result) = observe!(gv_processor_sampling, q, {
         match sampling_values(plain, more, times, frames) {
-            Some(values) => (1, values.map(f64::to_bits)),
+            Some(values) => (1, values.map(|x| if x.is_nan() { f64::NAN.to_bits() } else { x.to_bits() })),
             None => (0, [0;3]),
         }
     });

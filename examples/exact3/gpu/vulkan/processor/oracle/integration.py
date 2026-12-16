@@ -1,6 +1,7 @@
 """Exercise the unmodified test executables with the oracle expressions disabled."""
 import re
 import json
+from pathlib import Path
 
 def suite(g, manifest, label, env=None):
     log = g.run(["cargo", "test", "--offline", "--locked", "--release",
@@ -29,7 +30,7 @@ def compare(g, stage, s, bindings, expected):
     cases = [t for t in actual if t.startswith("processor_tests::")]
     assert cases == sorted(expected)
     refused = consumption(g, manifest, s, bindings, cases)
-    return dict(damaged_results_refused=refused, stock=len(stock), adapter=len(actual), processor=len(cases),
+    return dict(arithmetic=arithmetic(g, manifest, s), damaged_results_refused=refused, stock=len(stock), adapter=len(actual), processor=len(cases),
                 tests=actual, dependent="No library edge to private test support. Linux gpu-census belongs to the root overlay.")
 
 def consumption(g, manifest, s, bindings, cases):
@@ -79,3 +80,22 @@ def consumption(g, manifest, s, bindings, cases):
         assert failed and "damaged "+entry in log
         refused[entry] = failed
     return refused
+
+def arithmetic(g, manifest, s):
+    tests = manifest.parent / "vulkan/tests"
+    (tests/"support/original.rs").write_bytes((g.rust/"gpu/vulkan/tests/support/processor.rs").read_bytes())
+    (tests/"modes.rs").write_bytes(Path("oracle/modes.in").read_bytes())
+    results = {}
+    for overflow, debug in [("yes", "no"), ("no", "yes")]:
+        flags = ["--cfg","processor_checked"] if overflow == "yes" else []
+        args = ["cargo","rustc","--offline","--locked","--release","--manifest-path",manifest,
+                "-p","exact-gpu-vulkan","--test","modes","--message-format=json","--",
+                "--extern",f"bridge={s}/libadapter.rlib", "-C", f"overflow-checks={overflow}",
+                "-C", f"debug-assertions={debug}", *flags]
+        out = g.run(args,"arithmetic-build-"+overflow)
+        binary, = [a["executable"] for a in map(json.loads,out.splitlines()) if a.get("executable")]
+        log = g.run([binary,"--test-threads=1"],"arithmetic-"+overflow)
+        tests_run = re.findall(r"^test (\w+) \.\.\. ok$",log,re.M)
+        assert tests_run and "0 failed" in log
+        results[overflow] = dict(debug_assertions=debug, tests=tests_run)
+    return results

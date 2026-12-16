@@ -2,12 +2,12 @@
   "record.lsrk": {
     "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
     "files": {
-      "observations.lsrk": "a027237d7bc7cdc17045f5cbf2f085682197e9ab76a97685c676d8c2d59d5f13",
-      "processor.lsrk": "6b359c6ff4283c9ec7a6d7195c1a4a735c274928b29c8b2f750c9bc67d7d11e9",
+      "observations.lsrk": "2cc8ee48dbeb58a77ce7dc73954f3f3fa50f92aada63159febc64fb0346d45e7",
+      "processor.lsrk": "539e419ec5de2b33b202486a9831dbb3c16ee878e4269fb39cbac2fc26bf1f52",
       "processor_record.lsrk": "160df5f1843fe58475fa8fbb8e119379b813075afc2c0b81a628af3666f86f4e",
       "processor_sample.lsrk": "d327864ccfbdb8a3d9e480a061b8b1365a5e73893c7849ca246ea4899ffe756d",
-      "record.lsrk": "0a7f994bb7707050e3f4fb6eda8d3deef97f6fff5398e44da3038045c7ff4b40",
-      "tests": "8fdbd3736504a674b8e1de1843054270505ec57dbb022e3f45a2a2a00ed3de56",
+      "record.lsrk": "7f8e291f85456823c9ae174dbfda613fe26347e4a61e8ca69671e0754afb7eb4",
+      "tests": "4c65795cc34848b61c960aa59ee2d2100dd716f3150b04f72e4693274e066997",
       "wasm.cjs": "6968782d1a26df506dcca2d0b7dc243bfe832cd9f531664fe5a1d7a284bd12a3"
     },
     "command": [
@@ -30,19 +30,27 @@
       "--out",
       "../mutants.tsv"
     ],
-    "inputs_sha256": "636b99aad32e1b5a043a58da8995d17d3236217e3e1384bea916210c73536ce7",
+    "inputs_sha256": "4f2f6ae7dd6133d8be5e82fcf7a5e93326ebaa8ce22c487b8d4e440180da279a",
     "seeded": 40,
-    "refused": 40,
-    "fast_refused": 40,
-    "full_runs": 0,
-    "equivalent": []
+    "refused": 39,
+    "fast_refused": 39,
+    "full_runs": 1,
+    "equivalent": [
+      {
+        "file": "record.lsrk",
+        "line": "70",
+        "was": "or",
+        "became": "and",
+        "source": "if n!=1 or q[item.core_counts]!=one or q[item.core_counts+1]!=item.frames: return 7"
+      }
+    ]
   },
   "observations.lsrk": {
     "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
     "files": {
-      "observations.lsrk": "a027237d7bc7cdc17045f5cbf2f085682197e9ab76a97685c676d8c2d59d5f13",
-      "processor.lsrk": "6b359c6ff4283c9ec7a6d7195c1a4a735c274928b29c8b2f750c9bc67d7d11e9",
-      "tests": "df61ef74f0909f7d8fce7db54ac2ed70fca5680fc2a22d73ed347410f7d3bebd",
+      "observations.lsrk": "2cc8ee48dbeb58a77ce7dc73954f3f3fa50f92aada63159febc64fb0346d45e7",
+      "processor.lsrk": "539e419ec5de2b33b202486a9831dbb3c16ee878e4269fb39cbac2fc26bf1f52",
+      "tests": "a23ab81033451fbfc8f85adb10fe297a1510bdb41a41db3c986727d4a1f493ce",
       "wasm.cjs": "6968782d1a26df506dcca2d0b7dc243bfe832cd9f531664fe5a1d7a284bd12a3"
     },
     "command": [
@@ -65,7 +73,7 @@
       "--out",
       "../mutants.tsv"
     ],
-    "inputs_sha256": "a1a6d12f53ac5aba0b92eab46b11379f8292ba4ffea2590d6efc8c3267925380",
+    "inputs_sha256": "7243c00730dfdddddf467f81187db35fae35447f127657bd3209abbc8ecd881b",
     "seeded": 40,
     "refused": 40,
     "fast_refused": 40,

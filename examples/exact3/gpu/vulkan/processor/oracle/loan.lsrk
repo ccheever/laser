@@ -16,11 +16,15 @@ pub fn test_gv_processor_observation_loans() -> bool:
 	if gv_processor_identity(edit q: orphan.as_mut_slice())!=1 or orphan[0]!=0: return false
 	var odd: FixedArray[u64,12]=fixed_new()
 	if gv_processor_identity(edit q: odd.as_mut_slice())!=3: return false
-	var truncated: FixedArray[u64,7]=fixed_new()
+	var truncated: FixedArray[u64,8]=fixed_new()
 	truncated[6]=1
 	if gv_processor_rank(edit q: truncated.as_mut_slice())!=13: return false
+	truncated[6]=0
+	truncated[7]=2
+	if gv_processor_rank(edit q: truncated.as_mut_slice())!=13: return false
 	if gv_processor_sampling(edit q: truncated.as_mut_slice())!=3: return false
-	if gv_processor_exact(edit q: truncated.as_mut_slice())!=3: return false
+	var incomplete: FixedArray[u64,7]=fixed_new()
+	if gv_processor_exact(edit q: incomplete.as_mut_slice())!=3: return false
 	var short: FixedArray[u64,6]=fixed_new()
 	short[5]=1
 	if gv_processor_sampling(edit q: short.as_mut_slice())!=3: return false
@@ -46,15 +50,21 @@ pub fn test_gv_processor_record_loans() -> bool:
 	if gv_processor_record(edit q: header.as_mut_slice())!=14: return false
 	header[2]=4294967295
 	if gv_processor_record(edit q: header.as_mut_slice())!=0: return false
+	var meta: FixedArray[u64,8]=fixed_new()
+	meta[7]=1
+	if gv_processor_record(edit q: meta.as_mut_slice())!=14: return false
+	meta[7]=0
+	meta[6]=2
+	if gv_processor_record(edit q: meta.as_mut_slice())!=14: return false
+	meta[6]=1
+	if gv_processor_record(edit q: meta.as_mut_slice())!=0: return false
 	var item: FixedArray[u64,7]=fixed_new()
-	item[6]=1
 	if gv_processor_record(edit q: item.as_mut_slice())!=14: return false
-	item[6]=0
+	item[3]=1
 	item[4]=4294967296
 	if gv_processor_record(edit q: item.as_mut_slice())!=14: return false
 	item[4]=4294967295
 	if gv_processor_record(edit q: item.as_mut_slice())!=0: return false
-	item[3]=1
 	item[5]=2
 	if gv_processor_record(edit q: item.as_mut_slice())!=14: return false
 	item[5]=1
@@ -75,8 +85,14 @@ pub fn test_gv_processor_record_loans() -> bool:
 	block[27]=1
 	if gv_processor_record(edit q: block.as_mut_slice())!=14: return false
 	block[27]=0
+	block[7]=8
+	if gv_processor_record(edit q: block.as_mut_slice())!=14: return false
+	block[7]=0
+	block[18]=4294967296
+	if gv_processor_record(edit q: block.as_mut_slice())!=14: return false
+	block[18]=0
 	for i in 13..<25:
-		if i!=13 and i!=21 and i!=24: continue
+		if i!=13 and i!=19 and i!=21 and i!=24: continue
 		block[i]=2
 		if gv_processor_record(edit q: block.as_mut_slice())!=14: return false
 		block[i]=0
@@ -85,3 +101,28 @@ pub fn test_gv_processor_record_loans() -> bool:
 	repeated[3]=2
 	repeated[28]=2
 	return gv_processor_record(edit q: repeated.as_mut_slice())==14 and repeated[0]==1
+
+pub fn test_gv_processor_record_counts() -> bool:
+	facets fuel
+	var pair: FixedArray[u64,32]=fixed_new()
+	pair[2]=4294967295
+	pair[3]=2
+	pair[27]=2
+	pair[29]=4294967296
+	if gv_processor_record(edit q: pair.as_mut_slice())!=14: return false
+	pair[29]=4294967295
+	pair[1]=1
+	if gv_processor_record(edit q: pair.as_mut_slice())!=0: return false
+	pair[0]=0
+	pair[1]=1
+	pair[31]=1
+	if gv_processor_record(edit q: pair.as_mut_slice())!=16 or pair[0]!=0: return false
+	pair[1]=0
+	return gv_processor_record(edit q: pair.as_mut_slice())==3
+
+pub fn test_gv_processor_block_zero_ties() -> bool:
+	var q: FixedArray[u64,7]=fixed_new()
+	q[4]=9223372036854775808
+	if gv_processor_block(edit q: q.as_mut_slice())!=0 or q[2]!=0: return false
+	q[2]=1
+	return gv_processor_block(edit q: q.as_mut_slice())==0 and q[2]==9223372036854775808

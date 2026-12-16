@@ -31,22 +31,22 @@ pub fn gv_processor_identity(edit q: Slice[u64]) -> u32:
 	return 1
 
 // Header: chosen core, witness, current core, guest, class tags, allowed
-// count. Each allowed core has ID, optional capacity, frequency presence,
+// count and current-core presence. Each allowed core has ID, optional capacity, frequency presence,
 // kHz, identity and cache tokens. The tail is the performance class list.
 @export_abi
 pub fn gv_processor_rank(edit q: Slice[u64]) -> u32:
-	if q.len<7 or q[6]>as_u64((q.len-7)/6): return 13
+	if q.len<8 or q[6]>as_u64((q.len-8)/6) or q[7]>1: return 13
 	if q[6]==0: return 0
 	let n=as_u32(q[6])
-	let start=7+n*6
+	let start=8+n*6
 	var on=q[start-6]
 	var named=false
 	var best: u64=0
 	var chosen: u64=0
 	for i in 0..<n:
-		let at=7+i*6
+		let at=8+i*6
 		let core=q[at]
-		if core==q[2]: on=core
+		if q[7]==1 and core==q[2]: on=core
 		let cap=q[at+1]
 		if cap==18446744073709551615: continue
 		if not named or cap>best or (cap==best and core>chosen):
@@ -60,7 +60,7 @@ pub fn gv_processor_rank(edit q: Slice[u64]) -> u32:
 	if n==1: return 2
 	if q[4]==1 and q[5]==1:
 		for i in 0..<n:
-			let core=q[7+i*6]
+			let core=q[8+i*6]
 			for j in start..<q.len:
 				if q[j]==core: q[0]=core
 		return 3
@@ -71,13 +71,13 @@ pub fn gv_processor_rank(edit q: Slice[u64]) -> u32:
 	for k in 0..<3:
 		let field=3+k
 		for i in 0..<n:
-			let at=7+i*6
+			let at=8+i*6
 			var missing=q[at+field]==0
 			if k==0: missing=q[at+2]==0
 			if missing:
 				q[1]=q[at]
 				return 7+2*k
-			if q[at+field]!=q[7+field]:
+			if q[at+field]!=q[8+field]:
 				q[1]=q[at]
 				return 8+2*k
 	return 6

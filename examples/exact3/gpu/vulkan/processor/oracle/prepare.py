@@ -15,7 +15,7 @@ def support(original, harvest):
     macro = Path("oracle/adapter/observe.in").read_text()
     source = source[:prefix] + macro + source[prefix:]
     if harvest:
-        source += extra + Path("oracle/edges.in").read_text()
+        source += extra + Path("oracle/edges.in").read_text() + Path("oracle/generated.in").read_text()
     source = records(columns(source, harvest), harvest)
     if not harvest:
         for key in ["fn spread(", "pub fn mean_khz("]:

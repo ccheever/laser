@@ -1,0 +1,59 @@
+#[allow(dead_code)]
+#[path = "support/original.rs"]
+mod original;
+#[allow(dead_code)]
+#[path = "support/processor.rs"]
+mod processor;
+
+fn outcome<T>(f: impl FnOnce() -> T + std::panic::UnwindSafe) -> Result<T,String> {
+    std::panic::catch_unwind(f).map_err(|err| {
+        if let Some(s) = err.downcast_ref::<&str>() {return s.to_string()}
+        err.downcast_ref::<String>().unwrap().clone()
+    })
+}
+
+#[test]
+fn frequency_arithmetic() {
+    for (from, to) in [
+        (vec![],vec![[u64::MAX,1]]),
+        (vec![],vec![[u64::MAX,2]]),
+        (vec![],vec![[u64::MAX,1],[1,1]]),
+        (vec![],vec![[0,u64::MAX],[u64::MAX,2]]),
+        (vec![[1,2]],vec![[1,1],[u64::MAX,2]]),
+        (vec![[2,3]],vec![[u64::MAX,2],[2,1]]),
+    ] {
+        let rust = outcome(|| original::mean_khz(&from,&to));
+        let k = outcome(|| processor::mean_khz(&from,&to));
+        assert_eq!(rust, k, "{from:?} -> {to:?}");
+    }
+}
+
+#[test]
+fn frame_sum_and_error_order() {
+    let block = original::Block {
+        frames:2, times:[1.,2.,1.], drained:2., ends:[Some(1);2],
+        cores:vec![(1,u32::MAX),(1,3)], changes:0, mhz:None, capacity:None,
+        switches:None, clocks:[None;2], counted:[None;2], threads:None, spent:[None;2],
+    };
+    let of = "1\theavy\tfree\tvulkan";
+    for mut b in [block.clone(), original::Block {drained:0.,..block.clone()}, original::Block {times:[1.,2.,2.],..block}] {
+        for _ in 0..2 {
+            let record = format!("{}\n# cores\t1\t-\t-\tbogus",b.row(of,1));
+            let rust = outcome(|| original::checked(&record,2).unwrap_err());
+            let k = outcome(|| processor::checked(&record,2).unwrap_err());
+            assert_eq!(rust,k,"{record}");
+            b.cores[1].1=0;
+        }
+    }
+}
+
+#[test]
+fn signed_zero() {
+    let b = original::Block {
+        frames:1, times:[0.,-0.,0.], drained:0., ends:[None;2],
+        cores:vec![], changes:0, mhz:None, capacity:None, switches:None,
+        clocks:[None;2], counted:[None;2], threads:None, spent:[None;2],
+    };
+    let record=b.row("1\theavy\tfree\tvulkan",1);
+    assert_eq!(original::checked(&record,1).unwrap_err(),processor::checked(&record,1).unwrap_err());
+}

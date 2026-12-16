@@ -58,7 +58,14 @@ def harvest(entries):
     binary, = [a["executable"] for a in map(json.loads, out.splitlines()) if a.get("executable")]
     trace = s / "trace"
     trace.unlink(missing_ok=True)
-    args = [binary, "processor", "--test-threads=1"]
+    generated = "processor::generated_observations"
+    # The stream runs separately so it never becomes a million-line snapshot.
+    log = run([binary, "--exact", generated, "--nocapture"], "generated")
+    seed, count, reasons = re.search(r"observations (\d+) (\d+) (\[.*\])", log).groups()
+    totals = json.loads(reasons)
+    assert int(count) >= 1_000_000 and len(totals)==14 and min(totals)>0 and sum(totals)==int(count)
+    stream = dict(seed=int(seed), identity_inputs=int(count), record_inputs=int(count), results=totals)
+    args = [binary, "processor", "--test-threads=1", "--skip", generated]
     output = run(args, "typed-native", env={"GV_TRACE":str(trace)})
     tests = re.findall(r"^test (processor_tests::\w+) \.\.\. ok$", output, re.M)
     assert tests and "0 failed" in output
@@ -79,7 +86,7 @@ def harvest(entries):
     if g.mode == "record":
         fixed.write_text(captured)
     assert captured == fixed.read_text()
-    return dict(tests=tests, calls=calls, bypasses_refused=entries,
+    return dict(tests=tests, calls=calls, generated=stream, bypasses_refused=entries,
                 sha256=fault_run.digest(captured.encode()))
 
 def replay(entries):

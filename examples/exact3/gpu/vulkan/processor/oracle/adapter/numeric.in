@@ -6,13 +6,15 @@ fn spread(values: impl Iterator<Item=f64>) -> [f64;3] {
 }
 
 pub fn mean_khz(from: &States, to: &States) -> Option<f64> {
-    let mut q = vec![from.len() as u64, 0];
+    let mut q = vec![from.len() as u64, cfg!(processor_checked) as u64];
     for pair in from.iter().chain(to) {
         q.extend(pair);
     }
     match bridge::gv_processor_mean(&mut q).unwrap() {
         0 => None,
         1 => Some(f64::from_bits(q[1])),
+        4 => panic!("attempt to add with overflow"),
+        5 => panic!("attempt to multiply with overflow"),
         _ => panic!("frequency loan"),
     }
 }

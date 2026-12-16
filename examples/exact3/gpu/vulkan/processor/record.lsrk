@@ -16,7 +16,8 @@ pub fn gv_processor_block(edit q: Slice[u64]) -> u32:
 	var item=GvProcessorBlock(process: 0, workload: 0, block: 0, frames: 0, cpu: f64_from_bits(q[3]), wall: f64_from_bits(q[4]), off: 0.0, drained: 0.0, mhz: f64_from_bits(q[5]), estimate: 0.0, counted: GV_PROCESSOR_NONE, core_counts: GV_PROCESSOR_NONE, switches: GV_PROCESSOR_NONE, clock_known: as_u32(q[6]))
 	q[0]=f64_to_bits(gv_processor_sample_busy(item))
 	var off=item.wall-item.cpu
-	if off<0.0 or off!=off: off=0.0
+	// Rust max(-0, +0) may select either zero. The caller supplies its tie rule.
+	if off<0.0 or off!=off or (off==0.0 and q[2]==0): off=0.0
 	q[2]=f64_to_bits(off)
 	if not gv_processor_sample_estimate(edit row: item): return 0
 	q[1]=f64_to_bits(item.estimate)
@@ -30,7 +31,7 @@ fn gv_processor_lookup(rows: Arena[GvProcessRecord], process: u32) -> GvProcessR
 
 // Return the first disagreement, in held_to order. The two off-time
 // columns identify strings interned at the reader's display precision.
-fn gv_processor_validate(q: Slice[u64], item: GvProcessorBlock, row: GvProcessRecord, at: u32, held: bool) -> u32:
+fn gv_processor_validate(q: Slice[u64], item: GvProcessorBlock, row: GvProcessRecord, at: u32, flags: u64, checked: bool) -> u32:
 	if q[at+6]!=q[at+7]: return 1
 	if item.drained+0.0005<item.wall: return 2
 	let frames=as_u32(item.frames)
@@ -43,8 +44,11 @@ fn gv_processor_validate(q: Slice[u64], item: GvProcessorBlock, row: GvProcessRe
 	for i in 0..<n:
 		let p=item.core_counts+i*2
 		let core=q[p]
-		if core!=q[at+8]: moved+=1
-		total=total+%as_u32(q[p+1])
+		if (flags&2)!=0 or core!=q[at+8]: moved+=1
+		if q[p+1]>4294967295: return 14
+		let count=as_u32(q[p+1])
+		if checked and count>4294967295-total: return 16
+		total=total+%count
 		if core>=as_u64(row.count):
 			known=false
 		else:
@@ -60,11 +64,11 @@ fn gv_processor_validate(q: Slice[u64], item: GvProcessorBlock, row: GvProcessRe
 		if known:
 			let mean=weight/gv_processor_float(item.frames)
 			if f64_round(mean*100.0)/100.0!=f64_from_bits(q[at+12]): return 5
-	if held:
+	if (flags&1)!=0:
 		if row.most==GV_PROCESSOR_NONE: return 6
 		let one=q[row.most]
 		if n!=1 or q[item.core_counts]!=one or q[item.core_counts+1]!=item.frames: return 7
-		if q[at+8]!=one or q[at+9]!=one or changes!=0: return 7
+		if flags!=1 or q[at+8]!=one or q[at+9]!=one or changes!=0: return 7
 	let cycles=as_u32(q[item.counted-1])
 	let instructions=as_u32(q[item.counted+2])
 	let agree=gv_processor_record_counters(row:, cycles:, instructions:)
@@ -80,11 +84,14 @@ fn gv_processor_validate(q: Slice[u64], item: GvProcessorBlock, row: GvProcessRe
 
 // One call per parsed record. The reader consumes the first refusal
 // before a later parser error. All rows are private until success.
-// Codes 14 and 15 mean malformed transport and allocation failure.
+// 14 rejects malformed transport, 15 storage exhaustion and 16 checked
+// u32 overflow. The second header word selects checked sums on input.
 @export_abi
 pub fn gv_processor_record(edit q: Slice[u64]) -> u32:
 	facets fuel
 	if q.len<3 or q[2]>4294967295: return 14
+	let checked=q[1]==1
+	q[1]=0
 	var processes: Arena[GvProcessRecord]=arena_new(0)
 	var blocks: Arena[GvProcessorBlock]=arena_new(0)
 	var cursor: u32=3
@@ -94,10 +101,11 @@ pub fn gv_processor_record(edit q: Slice[u64]) -> u32:
 		let process=as_u32(q[cursor+1])
 		var row=gv_processor_lookup(rows: processes, process:)
 		if tag==0:
+			if q.len-cursor<5 or q[cursor+3]>1: return 14
 			row.most=GV_PROCESSOR_NONE
-			if q[cursor+2]!=18446744073709551615: row.most=cursor+2
-			let count=q[cursor+3]
-			cursor+=4
+			if q[cursor+3]==1: row.most=cursor+2
+			let count=q[cursor+4]
+			cursor+=5
 			if count!=18446744073709551615:
 				if count>as_u64(q.len-cursor): return 14
 				row.capacities=cursor
@@ -116,9 +124,10 @@ pub fn gv_processor_record(edit q: Slice[u64]) -> u32:
 				let at=cursor+5
 				let n=q[at+19]
 				if n>as_u64((q.len-at-20)/2): return 14
+				if q[cursor+4]>7 or q[at+10]>4294967295 or q[at+11]>1: return 14
 				if q[at+5]>1 or q[at+13]>1 or q[at+16]>1: return 14
 				let item=gv_processor_payload(process:, workload: as_u32(q[cursor+2]), block: as_u32(q[cursor+3]), frames: q[2], q:, at:)
-				let code=gv_processor_validate(q:, item:, row:, at:, held: q[cursor+4]!=0)
+				let code=gv_processor_validate(q:, item:, row:, at:, flags: q[cursor+4], checked:)
 				if code!=0:
 					if code==7: q[1]=q[row.most]
 					return code

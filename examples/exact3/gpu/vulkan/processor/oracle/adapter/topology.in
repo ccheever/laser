@@ -26,7 +26,7 @@ pub fn identities(cpuinfo: &str) -> (Vec<(usize, String)>, bool) {
         });
         assert_eq!(code, 1);
         guest |= result[0] != 0;
-        let value = |index: u64| fields[index as usize - 1].1;
+        let value = |index: u64| fields[usize::try_from(index).unwrap() - 1].1;
         if result[10] == 0 { continue }
         let Ok(core) = value(result[10]).parse() else { continue };
         let names = IDENTITY.into_iter().zip(&result[1..10]).filter_map(|(k,&index)| {
@@ -54,7 +54,7 @@ impl System {
             Class::Unread => 2,
         };
         let mut q = vec![u64::MAX, 0, self.on.map_or(u64::MAX, |v|v as u64), self.guest as u64,
-                         class(&self.classes[0]), class(&self.classes[1]), allowed.len() as u64];
+                         class(&self.classes[0]), class(&self.classes[1]), allowed.len() as u64, self.on.is_some() as u64];
         for &core in allowed {
             let cap = self.capacities.get(core).copied().flatten();
             let speed = self.greatest.get(core).copied().flatten();
@@ -86,7 +86,7 @@ impl System {
             };
             (kind, [chosen.map_or(u64::MAX, |v|v as u64), witness])
         });
-        let most = (code != 0).then_some(result[0] as usize);
+        let most = (code != 0).then(|| usize::try_from(result[0]).unwrap());
         let evidence = match code {
             0 => "none: its allowed cores were not read".into(),
             1 => {
