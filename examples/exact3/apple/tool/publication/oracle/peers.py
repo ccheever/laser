@@ -19,10 +19,8 @@ def build(run,laser):
     shutil.copy(vendor/'native/packet.lsrk',work)
     imports='from "apple.lsrk" import AppleTarget, AppleSpan\nfrom "packet.lsrk" import AimEnvelope\n'
     (work/'store.lsrk').write_text('\n'.join([imports,read('vendor/engine/api/types.lsrk'),read('types.lsrk'),read('storage.lsrk'),constants,flight,read('owner.lsrk')]))
-    sym=P('../symbols')
-    (work/'symbols.lsrk').write_text('\n'.join((sym/p).read_text() for p in (sym/'order').read_text().splitlines()))
     logs={}
-    for name in ['images','store','symbols']:
+    for name in ['images','store']:
         args=['--owner','AimStore'] if name=='store' else []
         log=run(laser,'build',name+'.lsrk',*args,'--release','--lean','--static-lib','lib'+name+'.a','--emit-abi',name+'abi')
         match=re.search(r'LEAN \d+/\d+|\d+/\d+ CheckIr',log)
@@ -57,13 +55,13 @@ def install():
     }
 }
 ''')
-    # Same-group symbol implementation, joined once in its own archive.
+    # Use the same native module as the publication and selection jobs.
     ledger=tool/'src/ledger.rs'
     raw=ledger.read_text()
     start=raw.index('pub fn live_symbols(')
     end=raw.index('\n}',start)+2
     adapter='''pub fn live_symbols(map: &[u8]) -> Result<Vec<&[u8]>> {
-        mod k { include!(concat!(env!("PUBLICATION_WORK"),"/symbolsabi/symbols.rs")); }
+        use crate::build::publication_k::ffi as k;
         let mut data=vec![0;256];
         let mut n=k::at_ledger_live_symbols(map,&mut data).unwrap();
         if n<0 {
@@ -80,8 +78,6 @@ def install():
         }).collect())
     }'''
     ledger.write_text(raw[:start]+adapter+raw[end:])
-    path=tool/'build.rs'
-    path.write_text(path.read_text().replace('fn main() {','fn main() {\n    println!("cargo:rustc-link-lib=static=symbols");'))
     return env
 
 def run_tests():

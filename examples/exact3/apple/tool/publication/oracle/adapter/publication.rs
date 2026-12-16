@@ -237,7 +237,72 @@ pub(super) fn plist_with_network(
     }
 }
 // The typed stamp builder remains the external consumer of options.
-// ORIGINAL_OPTIONS
+pub(super) fn plist_options(
+    identifier: &str,
+    name: &str,
+    images: bool,
+    high_refresh: bool,
+    multiple_scenes: bool,
+    app_fonts: Vec<String>,
+    manifest: &contract::Manifest,
+) -> exact_apple_stamp::plist::PlistOptions {
+    use exact_apple_stamp::plist::{AlternativeName, PlistOptions};
+    let source = serde_json::to_vec(&manifest.json).unwrap();
+    let mut scratch = vec![0; source.len().max(identifier.len() + 10)];
+    let mut fields = vec![0; 256];
+    loop {
+        let n = k::at_publication_preferences(
+            identifier.as_bytes(),
+            name.as_bytes(),
+            &source,
+            images,
+            high_refresh,
+            multiple_scenes,
+            &mut scratch,
+            &mut fields,
+        )
+        .unwrap();
+        assert_ne!(n, 0);
+        if n > 0 {
+            fields.truncate(n as usize);
+            break;
+        }
+        fields.resize((-n) as usize, 0);
+    }
+    let mut p = PlistOptions::minimal("", "");
+    p.url_schemes.clear();
+    p.app_fonts = app_fonts;
+    p.status_bar_hidden = fields[0] & 1 != 0;
+    p.multiple_scenes = fields[0] & 2 != 0;
+    p.allows_local_networking = fields[0] & 4 != 0;
+    p.high_refresh = fields[0] & 16 != 0;
+    let mut at = 1;
+    while at < fields.len() {
+        let tag = fields[at];
+        let n = u32::from_le_bytes(fields[at + 1..at + 5].try_into().unwrap()) as usize;
+        at += 5;
+        let value = String::from_utf8(fields[at..at + n].to_vec()).unwrap();
+        at += n;
+        match tag {
+            1 => p.bundle_id = value,
+            2 => p.executable_name = value,
+            3 => p.bundle_name = value,
+            5 => p.build_version = value,
+            6 => p.short_version = value,
+            7 => p.alternative_names.push(AlternativeName {
+                name: value,
+                pronunciation: None,
+            }),
+            8 => p.alternative_names.last_mut().unwrap().pronunciation = Some(value),
+            9 => p.minimum_os = value,
+            12 => p.url_schemes.push(value),
+            19 => p.orientations.push(value),
+            22 => p.query_schemes.push(value),
+            _ => unreachable!(),
+        }
+    }
+    p
+}
 
 pub(super) fn worlds(manifest: &serde_json::Value) -> Result<BTreeMap<String, String>> {
     let input = serde_json::to_vec(manifest).unwrap();
@@ -341,7 +406,7 @@ pub(super) fn record_product(
     };
     fs::write(
         out.join("product.json"),
-        serde_json::to_vec_pretty(&product).unwrap(),
+        product_bytes(&product),
     )
     .map_err(|e| e.to_string())?;
     Ok(product)
@@ -446,5 +511,36 @@ pub(super) fn finalize_bundle(
             5 => return record_product(out, bundle, executable, identifier),
             _ => unreachable!(),
         }
+    }
+}
+
+fn product_bytes(product: &Product) -> Vec<u8> {
+    use std::os::unix::ffi::OsStrExt;
+    let mut text = Vec::new();
+    let mut ends = Vec::new();
+    let mut numbers = vec![product.executable_bytes, product.bundle_bytes];
+    let mut longest = 0;
+    let mut field = |s: &[u8]| {
+        longest = longest.max(s.len());
+        text.extend_from_slice(s);
+        ends.push(u32::try_from(text.len()).unwrap());
+    };
+    field(product.bundle.as_os_str().as_bytes());
+    field(product.executable.as_os_str().as_bytes());
+    field(product.identifier.as_bytes());
+    for (key, &n) in &product.ledger {
+        field(key.as_bytes());
+        numbers.push(n);
+    }
+    let mut scratch = vec![0; longest * 6 + 2];
+    let mut output = vec![0; 512];
+    loop {
+        let n = k::at_publication_json(&text, &ends, &numbers, &mut scratch, &mut output).unwrap();
+        assert_ne!(n, 0);
+        if n > 0 {
+            output.truncate(n as usize);
+            return output;
+        }
+        output.resize((-n) as usize, 0);
     }
 }

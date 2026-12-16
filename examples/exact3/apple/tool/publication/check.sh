@@ -15,5 +15,6 @@ if [[ $(uname) = Darwin && -z ${AT_SDKROOT:-} ]]; then
     rel=$(pkgutil --files "$sdk" | awk '/SDKs\/MacOSX26[.0-9]*\.sdk$/ && !seen++ {print}') || rel=
     if [[ -n $rel && -d "${location%/}/$rel" ]]; then export AT_SDKROOT="${location%/}/$rel"; fi
 fi
+if [[ ${1:-} == extra ]]; then shift; exec python3 -B oracle/extra.py "$@"; fi
 if [[ ${1:-} == sweep ]]; then exec python3 -B oracle/mutate.py "$@"; fi
 exec python3 -B oracle/check.py "$@"

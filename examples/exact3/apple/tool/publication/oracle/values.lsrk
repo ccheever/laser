@@ -61,3 +61,10 @@ pub fn test_eof_array_refuses_before_append() -> bool:
 	var pool: Arena[u8]=arena_new(0)
 	if at_publication_document(s: b"[", edit scratch: scratch.as_mut_slice(), edit rows:, edit pool:): return false
 	return rows.len==1
+
+pub fn test_scheme_case_fold_boundary() -> bool:
+	facets fuel
+	var fields: Arena[u8]=arena_new(0)
+	if not at_publication_field(edit buf: fields, tag: 12, text: b"Az"): return false
+	if not at_publication_has_scheme(data: fields, name: b"aZ"): return false
+	return not at_publication_has_scheme(data: fields, name: b"a[")

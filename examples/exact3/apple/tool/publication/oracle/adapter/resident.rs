@@ -5,7 +5,7 @@ pub use publication::Publication;
 pub struct Resident;
 impl Resident {
     pub fn app_sources(bytes: &[u8]) -> Result<Vec<String>> {
-        crate::selection::app_sources(bytes)
+        // SELECTION_SOURCES
     }
     pub fn check(session: &str, app: &Path) -> Result<()> {
         if !k::at_resident_check(session.as_bytes()).unwrap() {
