@@ -51,7 +51,8 @@ fn lo_generated_holder() {
         messages+=1;
         let pid=seed;
         let expiry=(u64::from(seed)<<32)|u64::from(i);
-        let choice=i%32;
+        let choice=i%48;
+        let ws=[""," ","\n","\t\r\n  "][(i/48%4) as usize];
         let mut doc=match choice {
             0=>format!(r#"{{"pid":{pid},"expires":{expiry}}}"#),
             1=>format!(r#"{{"expires":{expiry},"\u0070id":{pid}}}"#),
@@ -87,12 +88,28 @@ fn lo_generated_holder() {
                 let c=char::from_u32(seed%0x110000).unwrap_or('x');
                 serde_json::to_string(&[c.to_string()]).unwrap()
             }
+            32=>format!("[{pid},{expiry}{ws}"),
+            33=>format!("[{pid},{expiry},{ws}]"),
+            34=>format!("[{pid},{expiry},{ws}{seed}00]"),
+            35=>format!(r#"{{"pid":{pid},"\u0070id"{ws}:0}}"#),
+            36=>format!(r#"{{"expires":{expiry},"expires"{ws}:0}}"#),
+            37=>format!(r#"{{"x":{ws}-"#),
+            38=>format!(r#"{{"x":{pid}e"#),
+            39=>format!(r#"{{"x":{expiry}."#),
+            40=>format!(r#"{{"x":[{pid},{ws}]}}"#),
+            41=>format!(r#"{{"x":{{"a":{expiry},{ws}}}}}"#),
+            42=>format!(r#"{{"x":["\udc00\ud{pid}"#).chars().take(14+(i/48%5) as usize).collect(),
+            43=>format!(r#"{{"x":"\udc00\ud80g","pid":{pid}}}"#),
+            44=>format!(r#"{{"x":[{pid},{{"a":{expiry},{ws}"#),
+            45=>format!(r#"{{"x":["\ud800",[{pid}e+"#),
+            46=>format!(r#"{{"x":[{expiry},"\udfff\q"]}}"#),
+            47=>format!(r#"{{"x":[{pid},[{expiry},{ws}]]}}"#),
             _=>{
                 let n=if i==23 {8192} else {(i%257) as usize};
                 format!(r#"{{"x":{}0{},"pid":{pid},"expires":{expiry}}}"#,"[".repeat(n),"]".repeat(n))
             }
         }.into_bytes();
-        if let Some(at)=doc.iter().position(|&x| x==b'?'){doc[at]=(i/32) as u8;}
+        if let Some(at)=doc.iter().position(|&x| x==b'?'){doc[at]=(i/48) as u8;}
         stack.resize(doc.len(),0);
         let mut result=[0;4];
         let ok=k::lo_process_read_holder(&doc,&mut result,&mut stack).unwrap();
@@ -114,7 +131,7 @@ fn lo_generated_holder() {
             }
         }
     }
-    let report=serde_json::json!({"paths":paths,"messages":messages,"no_parent":no_parent,"accepted":accepted,"refused":refused,
+    let report=serde_json::json!({"documents":accepted+refused,"paths":paths,"messages":messages,"no_parent":no_parent,"accepted":accepted,"refused":refused,
         "classes":classes,"message_differences":differing,"first_difference":first});
     std::fs::write(std::env::var("LO_HOLDER").unwrap(),report.to_string()).unwrap();
 }

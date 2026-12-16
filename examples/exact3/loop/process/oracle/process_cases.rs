@@ -87,9 +87,10 @@ fn lo_generated_process() {
         let want=match channel {Ok(v)=>v.as_bytes().to_vec(),Err(code)=>code.to_le_bytes().to_vec()};
         let got=if size<0 {size.to_le_bytes().to_vec()} else {output[..size as usize].to_vec()};
         check("channel",i,&doc,channel.is_ok(),&want,&got);
-        let name=match i%7 {
+        let name=match i%10 {
             0=>format!("+{n}"),1=>format!("-{n}"),2=>format!("0{n}"),3=>format!("{n} "),
-            4=>format!("000000000000000000000000{n}"),5=>format!("{n}é"),_=>n.clone()
+            4=>format!("000000000000000000000000{n}"),5=>format!("{n}é"),
+            6=>format!("{n}+"),7=>format!("++{n}"),8=>format!("{}+{}",seed%10000,i%1000),_=>n.clone()
         };
         let pid=name.parse::<i32>().ok().filter(|&n|n>0).unwrap_or(0) as u32;
         let got=k::lo_process_pid(name.as_bytes()).unwrap();
