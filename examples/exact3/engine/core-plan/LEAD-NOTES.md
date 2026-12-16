@@ -1167,3 +1167,20 @@ All 55 group base copies match snapshot 007.
   Session cases should keep the regions table and verify cost and
   census separately. The matching stock census failure still blocks
   integrated credit.
+
+## Through 6af607bf61
+
+The index ledger now supplies all three claims. The historical ledger
+is retired from aggregation. The original owner is still used by the
+parent overlay while the group checks its new lease protocol. The
+thread work and wide reservation requests are tracked below.
+
+Rows and clocks can use sibling paths and the shared vendor tree in
+coverage. If a group has its own private vendor copy it wins. The
+parent join normalizes the two-space admission source. The root
+aggregator now resolves the shared traps path from timers.rs too.
+
+Links should retain a single PlanRef owner across the graph. The public
+Arc conversion still fails on the unmodified client. Keep reporting
+that boundary and the census. Region cases can use the same parent
+ledger and existing display and region interfaces.

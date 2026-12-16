@@ -18,9 +18,9 @@ K code selected by links. External modules retain their own storage.
 Host driver results, settings I/O and external completions enter through
 tagged requests. Rust remains the reference and owns all untouched rows.
 
-The lead owns session. The [root ledger](coverage.csv) covers the original
-index implementation until the index writer supplies all three rows in
-`index/coverage.csv`. Each other landed group has its own ledger. With RUST_TREE set,
+The lead owns session. The [index ledger](index/coverage.csv) supersedes
+the three original rows in the [historical ledger](coverage.csv).
+Each landed group has its own ledger. With RUST_TREE set,
 run `python3 -B oracle/ledger.py --all` for the whole crate. This checks
 each claim and reports files without a claim as untouched. The brief reports 57,513 lines by
 including a final empty split in each of 115 files. The ledger uses

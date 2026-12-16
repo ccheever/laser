@@ -28,11 +28,7 @@ def render(rust):
         assigned.update(owned)
         for path in owned:
             paths[path].update(status="untouched", rung="0", k_paths="", notes=name)
-        # The original index ledger predates the handoff. A group
-        # ledger replaces it atomically, never combining two claims.
         ledger = Path(name, "coverage.csv")
-        if name == "index" and not ledger.exists():
-            ledger = Path("coverage.csv")
         if not ledger.exists():
             assert not Path(name).is_dir(), f"missing {ledger}"
             continue
@@ -51,7 +47,11 @@ def render(rust):
                 # Cross-group calls can credit published providers by
                 # their crate-relative path. Bare paths belong to the writer.
                 if entry.parts[0] not in roots:
-                    entry = Path(name, entry)
+                    local = Path(name, entry)
+                    # A writer may use either its pinned private copy or
+                    # the crate's provider. Prefer the private path if both exist.
+                    if entry.parts[0] != "vendor" or local.is_file():
+                        entry = local
                 entry = entry.resolve().relative_to(Path.cwd())
                 assert entry.is_file(), (ledger, entry)
                 locations.append(entry.as_posix())
@@ -61,8 +61,6 @@ def render(rust):
             assert seen == owned, (ledger, owned - seen)
     assert assigned == paths.keys()
     expected = set(Path(".").glob("*/coverage.csv"))
-    if Path("index/coverage.csv") not in expected:
-        expected.add(Path("coverage.csv"))
     assert claims == expected
     output = io.StringIO()
     writer = csv.DictWriter(output, rows[0].keys(), lineterminator="\n")

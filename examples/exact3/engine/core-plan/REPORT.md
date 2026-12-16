@@ -14,9 +14,9 @@ All 115 paths remain in their original groups. The lead keeps session
 with 6,516 production K lines. The index handoff preserves 1,770
 production K lines in place. All 21 other groups are open and every
 group is ready. Shared modules contain 2,585 production lines.
-Eighteen collaborator directories have landed through 31a620780c. The
+Eighteen collaborator directories have landed through 6af607bf61. The
 lead answered their notes without changing the shared layout. All
-517 vendored K files and four bridge files match upstream. All
+521 vendored K files and four bridge files match upstream. All
 55 group base copies match snapshot 007. See LEAD-NOTES.md.
 
 | Highest rung | Files | Physical Rust lines | Status |
@@ -3055,3 +3055,11 @@ passed 1,607/1,607 after a 104,046 ms build with LEAN 12,293/17,017.
 Adapter metadata passed with 18 warnings. The preceding npm run check
 passed 22/22 over 74,544 files, 337 LLP documents and 2,475 references
 in 20.97 seconds. No coverage promotion.
+
+### Provider refresh through 6af607bf61
+
+521 K files and four adapter files verified byte for byte. The first
+ledger check failed with AssertionError on clocks/vendor/engine/core-eval/traps.lsrk.
+The shared vendor path now resolves with precedence for any private
+copy. The aggregate contains 115 unique paths and the same rung totals
+after retiring the index fallback. Compiler and compiler notes unchanged.
