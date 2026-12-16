@@ -1,6 +1,7 @@
 """One fault per test family. Require each family to reject its own fault."""
 import re
 faults={
+    'classes':('if keep==1 or attrs[p]==0','if keep==1 and attrs[p]==0'),
     'visits':('if tag==4:\n        first=0','if tag==3:\n        first=0'),
     'reach':('if child==name: continue','if child!=name: continue'),
     'style':('or id==86 or id==145','or id==87 or id==145'),

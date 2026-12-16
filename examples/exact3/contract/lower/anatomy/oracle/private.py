@@ -36,6 +36,8 @@ def stage(tree, work, here):
         +item(a,'pub(crate) fn rows_of(')+item(a,'fn rows(')
         +'use super::word; use contract_syntax::anatomy::Anatomy; use contract_lower::anatomy::GROUPS;\n'
         +item(a,'pub(crate) fn check(')+item(a,'fn names(parts:')+(here/'declarations.rs').read_text()
+        +(here/'classes.rs').read_text().replace('mod slot_vectors {','mod slot_vectors {\n'+(here/'adapter/styles.rs').read_text())
+        +'pub fn class_cases() {slot_vectors::cases()}\n'
         +(here/'policy.rs').read_text()+'}\n'
         +'mod theme {pub mod scan {\n'
         +item((path/'theme/scan.rs').read_text(),'pub(crate) fn words(')
