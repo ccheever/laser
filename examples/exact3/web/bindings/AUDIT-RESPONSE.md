@@ -260,3 +260,13 @@ locations and printed assertions. It also requires complete publication
 pairs and rejects empty suites or unexplained exits. Matching failures
 do not promote any row. All ten assigned files have one coverage row
 each across the merged checkout.
+
+### Integration refresh at 9103dc16d5
+
+The merge appended two public functions to active/auth.lsrk. Only
+web_active_index enters the group assembly. The original manifest
+detected the whole-file difference. The [additional check](oracle/sweep-assembly.json)
+now binds the manifest to the original assembled bytes. Both checked
+builds have hash c0a832f4265e. Changes to the compiler pin, vectors,
+vendor contents or the imported function still invalidate the sweep.
+I exercised all four negative controls. No implementation changed.

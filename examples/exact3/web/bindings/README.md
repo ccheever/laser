@@ -75,7 +75,7 @@ integration and benchmark count as scaffolding. The original Rust oracle tree st
 
 The 21 top-level K implementation files total 1,982 lines. The 69 lines
 of linked/inline.lsrk come from the sanitize group. Vendor files are
-counted separately. Scaffolding comprises 5,742 lines of top-level
+counted separately. Scaffolding comprises 5,754 lines of top-level
 oracle sources, 1,203 lines in oracle/adapter and 9 in check.sh.
 The repro directory adds 86 lines of diagnostic code. These are
 physical lines including comments, excluding inputs, logs, generated
@@ -302,7 +302,10 @@ of the higher-level partial modules.
 After reviewing the sweep TSV in the build directory, run
 `python3 -B oracle/sweep.py --record` to bind the result to its
 source, compiler, vendor, vectors and tests. The full and differential
-checks recompute [the manifest](oracle/sweep.json). The earlier
+checks verify [the manifest](oracle/sweep.json) and [the assembled
+source hash](oracle/sweep-assembly.json). Only web_active_index enters
+the assembly from active/auth.lsrk. An edit outside that function
+cannot invalidate the sweep when the assembled K is byte-identical. The earlier
 sweeps are historical results with their original pins.
 
 The additional mutation tests in oracle/boundaries.lsrk
