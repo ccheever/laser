@@ -42,6 +42,9 @@ def generate(probe=None):
     n=run(lib.laser_sc_compile,raw,dst,refs)
     if not n: raise ValueError('schema parse failed')
     rom=bytes(dst[:n])
+    typed=run(lib.laser_sc_compile_schema,raw,dst,refs)
+    if typed!=n or bytes(dst[:typed])!=rom: raise ValueError('typed schema reader differed')
+    print('typed schema reader matched',flush=True)
     (S/'table.bin').write_bytes(rom)
     print('indexed bytes',n,flush=True)
     paths=['build.rs','build/schema_types.rs','build/tables.rs','../style/build.rs','../style/build/codec.rs','../style/src/style/calc/wire.rs','../style/src/style/calc/parse.rs','../style/src/style/relative.rs','../style/src/style/relative/wire.rs','../style/src/style/grid.rs','../style/src/style/grid/parse.rs','../style/src/wire/codec.rs']

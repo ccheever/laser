@@ -67,3 +67,6 @@ text+=imports('sc_schema','sc_over sc_under')
 text+=limits+text_types+body('text')+body('text_view')
 text=public(text,' '.join(re.findall(r'^(?:record|fn) (\w+)',text,flags=re.M)))
 publish('sc_text',text)
+
+reader=imports('sc_support','ScSpan base_validate sc_eq sc_css_number sc_hex sc_digit sc_space sc_flag sc_copy sc_delim')
+publish('sc_reader',reader+limits+public(body('build/json'),'ScRead sc_read sc_read_field'))

@@ -1,3 +1,4 @@
+from "sc_reader.lsrk" import ScRead, sc_read, sc_read_field
 from "sc_support.lsrk" import ScFontList, ScFontPair, ScSpan, sc_font_store, sc_font_range, sc_font_at, sc_font_error
 from "sc_schema.lsrk" import sc_style_bit, sc_style_from_bit, sc_style_codec, sc_style, sc_find
 from "sc_schema.lsrk" import sc_mask, sc_has, sc_next, sc_inherited_mask, sc_block_mask
@@ -114,3 +115,16 @@ fn test_sc_import_runs() -> bool:
 	let empty=ScSpan(a:0,b:0)
 	let request=sc_measure(runs:ScSpan(a:0,b:1),paragraph:para,offer:sc_definite(w:65.0,h:9.0),exclusions:empty,atoms:ScAtoms(kinds:empty,faces:empty))
 	return request.paragraph.white==4 and request.paragraph.strut.size==19.0 and request.offer.width.value==65.0 and request.runs.b==1
+
+@export_abi
+fn test_sc_import_reader() -> bool:
+	facets fuel
+	var image: FixedArray[u8,128]=fixed_new()
+	var refs: FixedArray[u32,12]=fixed_new()
+	var name: FixedArray[u8,16]=fixed_new()
+	let s=b"{\"styles\":[{\"bit\":\"oops\"}]}"
+	let r=sc_read(s:,typed:true,edit dst:image.as_mut_slice(),edit refs:refs.as_mut_slice())
+	if r.error!=6 or r.offset!=18 or r.size!=0: return false
+	if sc_read_field(s:,result:r,edit dst:name.as_mut_slice())!=3 or not name.as_slice().eq_at(0,b"bit"): return false
+	let ok=sc_read(s:,typed:false,edit dst:image.as_mut_slice(),edit refs:refs.as_mut_slice())
+	return ok.error==0 and ok.offset==s.len and ok.size>0 and image[1]==123
