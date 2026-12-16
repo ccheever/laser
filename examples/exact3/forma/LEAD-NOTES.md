@@ -227,3 +227,11 @@ before publication, including the case with no marks. Do not claim a
 whole importer or exporter row merely for moving the callback. The
 stock examples still call the original provider bodies until those
 groups land.
+
+### Adoption of source groups
+
+The three theme importers now share `FormaOrigins`. Astryx is the
+first complete row at this boundary, 575 lines. Shadcn and Tailwind
+retain partial status until K owns the sheet and the outstanding
+shadcn callback state. Reuse the settlement directory directly for
+ordered source groups and keep its loan alive across any check.

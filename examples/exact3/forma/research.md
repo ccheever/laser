@@ -955,3 +955,15 @@ This proves the callback protocol. DTCG conversion, Pen reading,
 edit planning and marking remain separate provider work. The probe
 uses the Rust implementations for those calls. No provider file or
 foreign row is counted on the strength of this test.
+
+### First completed importer
+
+The source-directory snapshot replayed 3,720
+stock calls in 193 test functions. It rejected all
+220 named faults and detected 32 missing bindings. Returning an
+incorrect order after successful settlement changed the result.
+The integrated tests matched stock for 279 Forma and
+205 lower tests plus three full-width cases.
+Each of four public import entry points ran one million generated
+comparisons. This closes Astryx. The archive is the source-directory
+snapshot, before the later package-table and override API for lower.
