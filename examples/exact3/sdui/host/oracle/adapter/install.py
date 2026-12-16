@@ -75,6 +75,8 @@ replace('runtime','acknowledge_and_bless','self.drive_ack(Some((message_id,widge
 replace('runtime','acknowledge_committed_revision','self.drive_ack(None)')
 replace('runtime','set_string_cell','self.set_cell(host,cell_idx,ScalarValue::Str(value.to_owned()))')
 remote='remote_runtime'
+transform(remote,'    closed_stream_gen: u64,','    pending_cold_sync:', '    push: crate::k::ShPush,')
+transform(remote,'            closed_stream_gen: 0,','            pending_cold_sync:', '            push: crate::k::ShPush::default(),')
 transform(remote,'    slot_values: BTreeMap<u16, ScalarValue>,','    last_seq:', '    slot_values: crate::bridge::Slots,','struct StagedColdSync')
 with open(src/'remote_runtime.rs','a') as f:
     f.write('\n'+(adapter/'remote.rs').read_text())

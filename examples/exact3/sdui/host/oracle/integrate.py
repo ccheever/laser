@@ -36,7 +36,7 @@ def integrate(run,root,work):
         seen=set().union(*calls.values())
         assert seen
         if package=='exact-sdui-host':
-            assert {'sh_host','sh_node','sh_frame','sh_commit','sh_edit','sh_mount','sh_index','sh_publish','sh_export','sh_json','sh_prj_encode','sh_prj_decode','sh_ledger_step'}<=seen,seen
+            assert {'sh_host','sh_node','sh_receive','sh_apply','sh_connect','sh_commit','sh_edit','sh_mount','sh_index','sh_publish','sh_export','sh_json','sh_prj_encode','sh_prj_decode','sh_ledger_step'}<=seen,seen
         del os.environ['SH_TRACE']
         controls(run,log,package,calls,skipped,work)
         observed.update(seen)
@@ -107,7 +107,7 @@ def extra(run,root,work,skipped):
         assert 'skipped before K '+symbol in text
         row.update(symbol=symbol,case='sh_routes')
         skipped.add(symbol)
-    # Two exported helpers are reached from K only. Every direct adapter
+    # Three exported helpers are reached from K only. Every direct adapter
     # entry must have been observed and independently refused.
     declared=set(re.findall(r'^pub fn (sh_\w+)\(',(work/'abi/host.rs').read_text(),re.M))
-    assert skipped==declared-{'sh_delta_gate','sh_lower_bound'},(declared-skipped,skipped-declared)
+    assert skipped==declared-{'sh_delta_gate','sh_lower_bound','sh_stage_slots'},(declared-skipped,skipped-declared)

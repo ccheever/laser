@@ -947,3 +947,45 @@ pub fn test_sh_publish() -> bool:
 	if as_u32(json)!=0 or dst[0]!=123 or dst[1]!=34: return false
 	let bin=sh_export(state: h,tape: t.as_slice().take(37),data: data.as_slice().take(5),binary: true,since: 3,edit dst: dst.as_mut_slice())
 	return as_u32(bin)==0 and dst[0]==80 and dst[5]==2
+
+// The recorder preserves all nine original stream observations.
+fn sh_stream(op: u32,id,epoch: u64,edit s: Slice[u64]) -> u32:
+	if s.len<9: return 5
+	var p=ShPush(active: s[0],generation: s[1],closed: s[2],rejected: s[3],refused: s[4],epoch: s[5],staged: s[6],reset: s[8])
+	let rc=sh_connect(op:,id:,epoch:,active: s[0],generation: s[1],staged: s[6]!=0,owner: s[7],edit p:)
+	s[0]=p.active
+	s[1]=p.generation
+	s[2]=p.closed
+	s[3]=p.rejected
+	s[4]=p.refused
+	s[5]=p.epoch
+	s[6]=p.staged
+	s[8]=p.reset
+	return rc
+
+pub fn test_sh_receive() -> bool:
+	var p=ShPush(active: 1,generation: 0,closed: 0,rejected: 0,refused: 0,epoch: 0,staged: 0,reset: 0)
+	var s: FixedArray[u64,15]=fixed_new()
+	s[13]=12
+	if sh_receive(mode: 2,op: 1,gen: 9,id: 11,arg: 0,count: 0,edit p:,edit s: s.as_mut_slice())!=1: return false
+	if p.rejected!=1 or p.refused!=9: return false
+	if sh_connect(op: 4,id: 9,epoch: 0,active: 9,generation: 9,staged: false,owner: 0,edit p:)!=1: return false
+	if sh_receive(mode: 0,op: 1,gen: 10,id: 12,arg: 0,count: 0,edit p:,edit s: s.as_mut_slice())!=20: return false
+	if p.rejected!=0 or p.refused!=9: return false
+	var t: FixedArray[u64,3]=fixed_new()
+	var ix: FixedArray[u32,1]=fixed_new()
+	var rows: FixedArray[u64,3]=fixed_new()
+	var data: FixedArray[u8,2]=fixed_new()
+	t[1]=2
+	t[2]=0x200000000
+	let a=sh_apply(t: t.as_slice(),old: 0,kinds: b"\x04",data: b"uv",edit index: ix.as_mut_slice(),edit rows: rows.as_mut_slice(),edit bytes: data.as_mut_slice())
+	if a.status!=256 or a.words!=3 or a.bytes!=2 or rows[2]!=t[2] or data[1]!=118: return false
+	ix[0]=0
+	let b=sh_apply(t: t.as_slice(),old: 1,kinds: b"\x04",data: b"uv",edit index: ix.as_mut_slice(),edit rows: rows.as_mut_slice(),edit bytes: data.as_mut_slice())
+	if b.status!=0 or b.words!=3 or b.bytes!=2: return false
+	ix[0]=0
+	let c=sh_apply(t: t.as_slice(),old: 0,kinds: b"\x04",data: b"uv",edit index: ix.as_mut_slice(),edit rows: rows.as_mut_slice().take_mut(2),edit bytes: data.as_mut_slice())
+	if c.status!=5 or c.words!=0 or c.bytes!=0: return false
+	ix[0]=0
+	let d=sh_apply(t: t.as_slice(),old: 0,kinds: b"\x03",data: b"uv",edit index: ix.as_mut_slice(),edit rows: rows.as_mut_slice(),edit bytes: data.as_mut_slice())
+	return d.status==4 and d.words==0 and d.bytes==0 and ix[0]==0

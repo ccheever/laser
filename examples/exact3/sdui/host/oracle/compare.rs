@@ -157,8 +157,7 @@ fn main(){
 fn traces(){
     let mut seed=0x73bf99881;
     let mut region=RemoteRegion::new(exact_core::sub_arena::SubArenaId(1),42,[],[]);
-    let mut state=[0;9];
-    state[0]=1;
+    let mut state=k::ShPush{active:1,..Default::default()};
     let mut accepted=0;
     let mut handles=[0u32;128];
     let mut live=std::collections::BTreeSet::new();
@@ -175,8 +174,8 @@ fn traces(){
             _=>{region.reset_push_stream();0}
         };
         if op==1 && expected==0 {accepted+=1;}
-        assert_eq!(k::sh_stream(op,id,epoch,&mut state).unwrap(),expected);
-        assert_eq!((state[0],state[1]),(region.active_stream_id,region.active_stream_gen));
+        assert_eq!(k::sh_connect(op,id,epoch,state.active,state.generation,false,0,&mut state).unwrap(),expected);
+        assert_eq!((state.active,state.generation),(region.active_stream_id,region.active_stream_gen));
         let key=(sample(&mut seed)%128) as u32;
         let n=live.len();
         let idx=live.range(..key).count() as u32;

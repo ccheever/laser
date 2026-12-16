@@ -41,10 +41,14 @@ fn check_slot_storage() {
             expected.insert(key, v);
         }
         let mut idx = [0; 8];
-        let status = k::sh_patches(&held.rows, old, &[4; 8], &held.data, &mut idx).unwrap();
+        let mut applied = bridge::Slots { rows: vec![0; held.rows.len()], data: vec![0; held.data.len()] };
+        let patch = k::sh_apply(&held.rows, old, &[4; 8], &held.data, &mut idx, &mut applied.rows, &mut applied.data).unwrap();
+        let status = patch.status;
         assert_eq!(status, (dirty as u32) << 8, "patch {i} seed {start:#x} {batch:?}");
         let mut out = bridge::Slots { rows: vec![0; held.rows.len()], data: vec![0; held.data.len()] };
         let size = k::sh_stage_slots(&held.rows, old, &idx, &held.data, &mut out.rows, &mut out.data).unwrap();
+        assert_eq!((patch.words,patch.bytes), (size as u32,(size>>32) as u32));
+        assert_eq!((applied.rows,applied.data), (out.rows.clone(),out.data.clone()));
         assert_ne!(size, u64::MAX, "store {i} seed {start:#x} {batch:?}");
         out.rows.truncate(size as u32 as usize);
         out.data.truncate((size >> 32) as usize);
