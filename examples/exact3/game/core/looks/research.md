@@ -1241,3 +1241,28 @@ matched 288 Rust observations for pieces, 360 for tracks and 65 for
 publication shapes. The shared lerp provider matched Game Math and
 the resourcewire sweep verified 40 of 40. This resolves the two
 integration failures reported in the preceding run.
+
+### Final clean check
+
+The full run used b98099527a2981af38a1495bc73fdde9dd9864d7 with
+Rust 1.100.1, Bun 1.4.5 and compiler 3214567e. The source tree was
+byte-identical before and after the check. The lead's receipt validator
+accepted the Exact3 and compiler pins and both executable hashes.
+The [receipt](evidence.json) also matches the generated owner, both
+trace outputs, clean fixture program, replay and production library.
+
+The three K builds passed the import case, 138 main cases and 109
+fixtures. Both case sets passed on Wasm. All 810 vectors, 20 private
+tests with 18 records, 14 panic checks and 22 million generated
+comparisons passed. The full check detected 83 targeted mutations and
+14 fixture faults. The 64 live observations and 64 reverse-order
+snapshot reads agreed byte for byte with Rust. Core passed 887 tests
+with 19 ignored. Session passed all 261. The suites and trace caught
+103 binding faults, 101 in Core and two in Session. The trace alone
+checks 35 bindings before and after dispatch. The ledger and offline
+repository checks passed.
+
+Neither partial file advances. The public Rc loans, game callbacks,
+shared Indexed lifetime and release behavior, custom Data operations
+and original Shape metadata still require the interfaces described
+in [For the lead](NOTES.md#for-the-lead).

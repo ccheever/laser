@@ -1,11 +1,11 @@
 {
   "source": {
-    "revision": "a5622e17956c70559183ade1d0d8c90350e02cad",
-    "looks_inputs_sha256": "47225559c995b10ea88bbd3c400110d63795042c8573bbf74df7a2b19f2664b6",
+    "revision": "b98099527a2981af38a1495bc73fdde9dd9864d7",
+    "looks_inputs_sha256": "a67bc5f2c8c8084661cede4500c88ecc1b64c01e4fba6e4397aa169388969457",
     "projection_sha256": "c465609a19bad010cc32691d983ae03ca27ac31994a8ed9f594e3bc36e9b80d2",
-    "trace_sha256": "377fe36375b20234d248a7384e789dc5143c16992b0bc6ea741d8fef45937545",
-    "fixture_sha256": "3f2a0331d58229e66b615fa3e140898c7518d7e4d03877f94c52da8cbe886c49",
-    "replay_sha256": "c88b3972ae43cf03f17b29a744f4d6ba4e17b5781c6463bf33714b97d1b2366f"
+    "trace_sha256": "b2b98553ba4cdfa0dd120d0190b678aae2d31fcc8aaa66ed613d565d8a06ab66",
+    "fixture_sha256": "c38307303dc75d2426b7700679c1bff13a5c1fed9da68f079b8f72f0219eaf00",
+    "replay_sha256": "c59f0afe3419ec6ed20e179b5dceb0d19649dc4d695b499a8001f7a90a7a5e70"
   },
   "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "compiler_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
@@ -13,7 +13,7 @@
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
-  "library_sha256": "e72713006edf4b416e99c31319d6ad4848478016a37816e5c9dd0c13f8d4c6c6",
+  "library_sha256": "390fe18cc2045dec80e57f7aca903d8975b4db270a7de39cd837613cde73e8c9",
   "rungs": {
     "3": {
       "exact-game-core": {
@@ -30,10 +30,6 @@
             "suite",
             "publications::seeded_reader_reports_the_publication_and_both_shapes"
           ],
-          "gc_looks_mix": [
-            "suite",
-            "track_phase::interpolation_keeps_a_fraction_finer_than_phase_units"
-          ],
           "gc_looks_until": [
             "suite",
             "track_deadline::a_declared_look_ends_at_its_last_track_and_an_unending_one_stays_awake"
@@ -48,7 +44,7 @@
           ],
           "gc_looks_shape_equal": [
             "suite",
-            "publications::seeded_reader_reports_the_publication_and_both_shapes"
+            "publications::equality_checks_shape_without_changing_debug_output"
           ],
           "gc_looks_touch": [
             "exact_game_core",
@@ -134,14 +130,6 @@
             "suite",
             "track_deadline::track_deadline_and_ends_account_for_nonzero_phase_and_overflow"
           ],
-          "gc_looks_sample_request": [
-            "suite",
-            "track_phase::zero_duration_completes_at_its_start_for_every_curve"
-          ],
-          "gc_looks_retarget_check": [
-            "suite",
-            "track_phase::retarget_refuses_a_non_finite_target_for_every_field_type"
-          ],
           "observer_since_answer": [
             "exact_game_core",
             "restarts::tests::an_unused_observer_holds_no_history"
@@ -153,10 +141,6 @@
           "gc_looks_decode_answer": [
             "suite",
             "publications::seeded_reader_reports_the_publication_and_both_shapes"
-          ],
-          "gc_looks_mix_answer": [
-            "suite",
-            "track_phase::interpolation_keeps_a_fraction_finer_than_phase_units"
           ],
           "gc_looks_until_answer": [
             "suite",
@@ -281,6 +265,166 @@
           "projection_snapshot_answer": [
             "trace-adapter",
             "oracle/projection.rs"
+          ],
+          "gc_looks_capture": [
+            "trace-adapter",
+            "oracle/projection.rs"
+          ],
+          "gc_looks_capture_answer": [
+            "trace-adapter",
+            "oracle/projection.rs"
+          ],
+          "gc_looks_page": [
+            "trace-adapter",
+            "oracle/projection.rs"
+          ],
+          "gc_looks_page_answer": [
+            "trace-adapter",
+            "oracle/projection.rs"
+          ],
+          "gc_looks_finish": [
+            "trace-adapter",
+            "oracle/projection.rs"
+          ],
+          "gc_looks_finish_answer": [
+            "trace-adapter",
+            "oracle/projection.rs"
+          ],
+          "gc_looks_release": [
+            "trace-adapter",
+            "oracle/projection.rs"
+          ],
+          "gc_looks_release_answer": [
+            "trace-adapter",
+            "oracle/projection.rs"
+          ],
+          "gc_looks_order": [
+            "trace-adapter",
+            "oracle/projection.rs"
+          ],
+          "gc_looks_order_answer": [
+            "trace-adapter",
+            "oracle/projection.rs"
+          ],
+          "gc_looks_compare": [
+            "trace-adapter",
+            "oracle/projection.rs"
+          ],
+          "gc_looks_compare_answer": [
+            "trace-adapter",
+            "oracle/projection.rs"
+          ],
+          "gc_looks_paged_ordinal": [
+            "trace-adapter",
+            "oracle/projection.rs"
+          ],
+          "gc_looks_paged_ordinal_answer": [
+            "trace-adapter",
+            "oracle/projection.rs"
+          ],
+          "gc_looks_finite": [
+            "trace-adapter",
+            "oracle/projection.rs"
+          ],
+          "gc_looks_finite_answer": [
+            "trace-adapter",
+            "oracle/projection.rs"
+          ],
+          "gc_looks_typed_sample": [
+            "trace-adapter",
+            "oracle/projection.rs"
+          ],
+          "gc_looks_typed_sample_answer": [
+            "trace-adapter",
+            "oracle/projection.rs"
+          ],
+          "gc_looks_splice": [
+            "trace-adapter",
+            "oracle/projection.rs"
+          ],
+          "gc_looks_splice_answer": [
+            "trace-adapter",
+            "oracle/projection.rs"
+          ],
+          "gc_looks_mix": [
+            "trace-adapter",
+            "oracle/projection.rs"
+          ],
+          "gc_looks_mix_answer": [
+            "trace-adapter",
+            "oracle/projection.rs"
+          ],
+          "gc_looks_sample_request": [
+            "trace-adapter",
+            "oracle/projection.rs"
+          ],
+          "gc_looks_sample_request_answer": [
+            "trace-adapter",
+            "oracle/projection.rs"
+          ],
+          "gc_looks_retarget_check": [
+            "trace-adapter",
+            "oracle/projection.rs"
+          ],
+          "gc_looks_retarget_check_answer": [
+            "trace-adapter",
+            "oracle/projection.rs"
+          ],
+          "gc_looks_catalog": [
+            "trace-adapter",
+            "oracle/projection.rs"
+          ],
+          "gc_looks_catalog_answer": [
+            "trace-adapter",
+            "oracle/projection.rs"
+          ],
+          "gc_looks_register": [
+            "trace-adapter",
+            "oracle/projection.rs"
+          ],
+          "gc_looks_register_answer": [
+            "trace-adapter",
+            "oracle/projection.rs"
+          ],
+          "gc_looks_freeze": [
+            "trace-adapter",
+            "oracle/projection.rs"
+          ],
+          "gc_looks_freeze_answer": [
+            "trace-adapter",
+            "oracle/projection.rs"
+          ],
+          "gc_looks_registered": [
+            "trace-adapter",
+            "oracle/projection.rs"
+          ],
+          "gc_looks_registered_answer": [
+            "trace-adapter",
+            "oracle/projection.rs"
+          ],
+          "gc_looks_rebind": [
+            "trace-adapter",
+            "oracle/projection.rs"
+          ],
+          "gc_looks_rebind_answer": [
+            "trace-adapter",
+            "oracle/projection.rs"
+          ],
+          "gc_looks_reader": [
+            "trace-adapter",
+            "oracle/projection.rs"
+          ],
+          "gc_looks_reader_answer": [
+            "trace-adapter",
+            "oracle/projection.rs"
+          ],
+          "gc_looks_sidecar": [
+            "trace-adapter",
+            "oracle/projection.rs"
+          ],
+          "gc_looks_sidecar_answer": [
+            "trace-adapter",
+            "oracle/projection.rs"
           ]
         }
       },
@@ -310,14 +454,14 @@
         "laser build session.lsrk --owner GcLooksProjection --lean --release --emit-abi abi --static-lib ../libprojection.a"
       ],
       "native64": {
-        "approved": 5197,
-        "total": 9759,
-        "residual": 4562
+        "approved": 6306,
+        "total": 11520,
+        "residual": 5214
       },
       "wasm32": {
-        "approved": 5197,
-        "total": 9759,
-        "residual": 4562
+        "approved": 6306,
+        "total": 11520,
+        "residual": 5214
       }
     },
     "2": {
@@ -340,11 +484,12 @@
         "laser test mutant.lsrk (oracle/mutations.py)"
       ],
       "fixtures": {
-        "cases": 101,
+        "cases": 109,
         "scalar_frames": 16,
         "spare_records": 84,
-        "wasm": 101,
+        "wasm": 109,
         "boundaries": [
+          "edges_catalog.lsrk",
           "edges_codec.lsrk",
           "edges_decisions.lsrk",
           "edges_declaration.lsrk",
@@ -361,6 +506,7 @@
           "edges_publish.lsrk",
           "edges_restarts.lsrk",
           "edges_rows.lsrk",
+          "edges_segmented.lsrk",
           "edges_spare_index.lsrk",
           "edges_tracks.lsrk",
           "edges_transaction.lsrk"
