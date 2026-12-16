@@ -11,7 +11,7 @@ from sdk import sdk
 target=Path(os.environ['CARGO_TARGET_DIR']).resolve()
 work=target/'xtc/transport'
 mode=sys.argv[1] if len(sys.argv)>1 else 'full'
-assert mode in ('build','harvest','full','mutate','replay','bench','native','controls','integration')
+assert mode in ('build','harvest','full','differential','mutate','replay','bench','native','controls','integration')
 if mode in ('mutate','bench','native','controls','integration'):
     temp=tempfile.TemporaryDirectory(dir=work/'tmp')
     work=Path(temp.name)
@@ -135,7 +135,7 @@ def check():
         if mode=='native':
             print(len(data.splitlines()),'native comparisons',flush=True)
             return
-    if mode=='full':
+    if mode in ('full','differential'):
         run(2,[sys.executable,'-B',oracle/'check.py','controls'],directory=root)
         proof=(oracle/'impact.json').read_bytes()
         control=json.loads(proof)
@@ -164,7 +164,7 @@ def check():
         counts['wasm32']=len(rows)
     else:
         counts['wasm_skip']='missing node or wasm-ld'
-        if mode=='full':raise RuntimeError('Wasm mutation runner unavailable')
+        if mode in ('full','differential'):raise RuntimeError('Wasm mutation runner unavailable')
     if mode=='replay':return
     from mutations import compare_seeds
     from integration import joined
@@ -175,6 +175,9 @@ def check():
         print('transport refused',counts['refused'],'mutations',flush=True)
     # The audit has a separate work tree and only writes rung 3.
     # With two Cargo jobs plus two mutation workers the lane uses four.
+    if mode=='differential':
+        mutations()
+        return
     if os.getenv('XTC_PARALLEL_JOIN')=='1':
         from concurrent.futures import ThreadPoolExecutor
         assert int(os.environ['CARGO_BUILD_JOBS'])<=2
@@ -193,10 +196,11 @@ except BaseException as exc:
     report.update(passed=False,error=str(exc)[-1500:])
     raise
 finally:
-    if mode in ('full','controls','integration'):
+    if mode in ('full','controls','integration','differential'):
         data=json.dumps(report,indent=2)
         for val,key in [(str(work),'$WORK'),(str(target),'$CARGO_TARGET_DIR'),(laser,'$LASER'),(str(root),'$CRATE')]:
             data=data.replace(val,key)
         destination={'full':src/'evidence.json','controls':oracle/'impact.json',
+                     'differential':work/'differential.json',
                      'integration':target/'xtc/transport/join.json'}[mode]
         destination.write_text(data+'\n')

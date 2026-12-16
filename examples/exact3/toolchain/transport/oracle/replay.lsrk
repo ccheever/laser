@@ -844,6 +844,7 @@ fn xtc_archive_pinned_request() -> bool:
 	if xtc_archive_guard_reply(usage: 7,parts: 1,edit job: job.as_mut_slice())!=255: return false
 	if job[0]!=7 or job[1]!=1: return false
 	job[0]=8
+	if xtc_release_archives_step(action: 2,usage: 7,parts: 2,expected: b"",actual: b"",edit job: job.as_mut_slice(),reply: r.as_slice())!=255: return false
 	if xtc_archive_guard_reply(usage: 7,parts: 2,edit job: job.as_mut_slice())!=255: return false
 	job[0]=1
 	r[0]=job[1]

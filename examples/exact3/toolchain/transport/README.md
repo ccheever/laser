@@ -340,7 +340,7 @@ buffers on failure, and a timed-out worker drops its own handle.
 | is_valid_semver_label | release_is_valid_semver_label | K borrows the supplied label. |
 | staged_file, sync_after_replace | release_stage | K orders writes, permissions, sync and cleanup. Host owns the named temporary file primitive. |
 
-The scaffold has 4,201 oracle lines and 1,488 adapter lines
+The scaffold has 4,206 oracle lines and 1,488 adapter lines
 by the lead's `oracle/lines.py` convention. Neither counts toward coverage.
 The baseline workload is a batch of release label validations, with
 alternating Rust and K order. Report paired elapsed times, result counts
@@ -366,6 +366,9 @@ fresh comparison with Rust, `./check.sh replay` for committed vectors,
 and `./check.sh bench` for the label workload.
 
 
+Use `./check.sh differential` to rerun the full differential including
+controls and mutations. Its receipt is
+`$CARGO_TARGET_DIR/xtc/transport/differential.json`.
 Use `./check.sh integration` for the joined stage alone. It writes
 `$CARGO_TARGET_DIR/xtc/transport/join.json` and leaves the group
 receipt alone. If the stock tree has no index, the check indexes a

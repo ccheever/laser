@@ -173,3 +173,17 @@ rebuilt from a scratch copy with fresh modification times. The check
 now compiles the stock archive suite with --no-run and checks the
 manifest path in the emitted executable before running either suite.
 The 96 stock tests, including that fixture, passed on this build.
+
+## Independent checks after the archive pin operation
+
+With the pin operation added, an input with a bad operation number
+also had no transfer slot. The slot check independently rejected it.
+The first seeded run stopped after 182 refusals with `seed 182
+('if op==0 or op>7 or job[5]!=as_u64(parts) or job[6]!=as_u64(usage)')
+failed: node run.js`. The changed program exited zero. Cancellation
+requires a valid operation before releasing the transfer. A new
+private test cancels that malformed request, distinguishing the
+operation guard from the later slot check. Both the differential and
+the indexed integration stage were run separately for the final
+receipt. Compare the two source digests, pins and imported module
+digests before pairing results. The private test only changes replay.
