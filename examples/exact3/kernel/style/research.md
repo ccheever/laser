@@ -2376,3 +2376,26 @@ shared/oracle/consumers.py check replayed 244 role and admission cases
 and 96 CLI text cases on native O3, ASan plus UBSan, Pilot and Node
 Wasm. Lean approved 1,071 of 1,471 and 586 of 790 sites respectively.
 The three changed providers failed 37, 96 and 96 comparisons.
+
+## Combined timing at ead0dc7224
+
+The clean native and wasm32 Lean build took 35.89 seconds. A fresh
+`./check.sh bench` used the release production library without tracing.
+All seven outputs and the checksum of 4,200,000 matched the earlier
+run. See [baseline.json](baseline.json) for the raw measurements.
+Each sample covers 140,000 position-try parse, canonical display and
+drop operations after 7,000 warmups. These are median wall times and
+median peak process RSS across nine matched triples.
+
+| Path | Time (ms) | RSS (bytes) |
+|---|---:|---:|
+| Stock Rust | 15.305 | 2,228,224 |
+| Integrated K | 10.119 | 2,211,840 |
+| Repeated stock control | 15.301 | 2,228,224 |
+
+Per pair the median time change was −34.65% with a range from
+−41.44% to −24.86%. Repeating stock gave −1.63% with a range
+from −4.50% to +2.75%. The full verification job was active on the
+same host. These samples describe the fallback parser, its ABI and
+the returned Rust string. They cannot establish timing or memory
+parity for the rest of the style crate.
