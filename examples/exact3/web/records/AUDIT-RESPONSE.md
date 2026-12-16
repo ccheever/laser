@@ -1,122 +1,136 @@
-# Web records audit response, round 2
+# Web records audit response, round 3
 
-The counts below refer to the audit run. See [the latest checks](research.md)
-for the subsequent plan and publication file imports.
+This answers the round 2 audit (`AUDIT.md` of 2026-12-15, findings F6 to
+F8, question Q4 and the stale vendored copies). The answer to round 1
+(its F1 to F5) is in commit 34d31a5e4 and the round 2 file before this
+one (`git show c56a81612a:examples/exact3/web/records/AUDIT-RESPONSE.md`);
+its regression cases stay in the replay and the differential.
 
-The [coverage table](coverage.csv) lists the seven assigned files. The
-first-round response is in commit 34d31a5e4. Its regression cases remain
-in the main replay. All builds below use Update 7, compiler 3214567e,
-and the pinned Exact3 source at fa6a2bcc. The per-file [mutation
-results](mutations.json) retain the original compiler for unchanged
-implementations and tests.
+Everything below ran on compiler `3214567e` (Update 7, `$K_PIN`), the
+Exact3 pin `fa6a2bcc`, rustc 1.100.1, Linux x86-64. The counts are
+those of the committed [evidence](evidence.json): see "Check run".
 
-## F1 · Diagnostic output above 2 GiB
+## F6 · The exact catalogue id was unguarded
 
-The reviewer supplied 357,913,950 copies of U+0001. Commit 1d516c5ddc
-added [the test](oracle/adapter/diagnostic_tests.rs) before the adapter
-fix. With the old adapter loop and the native K writer, the size after
-2,147,483,648 was 4,294,967,296. The generated binding returned
-`OverflowTrap` before K could use that slice.
+Mutant N4 (`diagnostic.lsrk`, the exact compare of `id` with
+`contract-module-target-unsupported` made a prefix compare) passed all
+385 replay tests.
 
-The [adapter](oracle/adapter/diagnostic.rs) now caps each retry at
-4,294,967,295 and drops the previous draft. It begins at a power of
-two covering the input message. This avoids scanning the entire input
-for every small allocation. The fixed writer returned 2,147,484,258
-bytes. The installed `web_records_large_refusal` compares the complete
-typed diagnostic with the original Rust answer. The ABI still requires
-each input and the complete rendered output to fit a u32-length slice.
-A short return at the maximum size fails explicitly. The check needs
-several GiB for this case.
+- The harvest ([harvest.rs](oracle/harvest.rs), `compiler_id`) now records
+  Rust's answer for the auditor's input: pass `""`, message `/: `, span
+  (2,5,3), app `//app`, file `//app/.x`, with the id one letter short,
+  exact, and one letter long (`contract-module-target-unsupportedx`).
+  Rust gives `web.input-invalid` for the short and long ids. The three
+  vectors replay on native O3, ASan/UBSan, Pilot and Wasm.
+- N4 is in `oracle/faults.py` as `audit_faults` entry `compiler_id`; the
+  check applies it on its own and requires the named test to fail. With
+  N4, `test_web_records_compiler_id_299` (the long id) fails on all three
+  native and Pilot arms.
+- The differential ([differential.rs](oracle/differential.rs)) draws the
+  id from exact, one short, one long and `input-{x}` (a quarter each) in
+  its 1,000,000 compiler cases, and its fixed grid now runs every cell
+  with id `x` and with the long id (5,600 cells, was 2,800).
+- `diagnostic.lsrk` was swept again with `kmutate --fast` (see
+  "Mutation sweeps").
 
-## F2 · Using the answer
+## F7 · `ir_hash` did not identify the IR
 
-Three tests compare the installed refusal, compiler refusal and usage
-values with the pinned Rust bodies. Skipping each K call in turn must
-still be detected by the trace. In a separate run, the instrumented
-[binding](oracle/adapter/run.py) changes the first byte of the lost
-message in successful K output. The three callers must see that change
-and every other field must still match.
+`lsri_hash` in the generated header is an ABI identifier: it does not
+change when only a function body does. The evidence no longer calls it
+an IR digest.
 
-The [discard controls](oracle/adapter/live.py) call K on another input,
-consume the payload, then return Rust's value. This includes the
-reviewer's dummy refusal. All three required call traces still pass.
-Each test must now fail specifically at the changed field. The harness
-requires the three names and three assertion messages and rejects a
-crash or a compilation failure. These switches exist only in scratch.
-See `integration.carriers` in [evidence](evidence.json).
+- [join.py](oracle/join.py) `build_hashes` records, per module,
+  `header_lsri` (the header value, under its own name), the sha256 of
+  each emitted C unit with only the `command:` comment line removed (it
+  holds the absolute input path), and the sha256 of `librecords.a`.
+- [run.py](oracle/run.py) builds the join twice in separate directories
+  and requires equal C and header hashes, then builds the auditor's N4
+  join (one body line changed) and requires its `records.c` hash and
+  archive hash to differ from the committed build's. Both comparisons
+  are asserted again by `./check.sh compare` from the evidence. They
+  are `native.generated_c_sha256`, `native.rebuilt`, `native.archive_sha256`
+  and `native.prefix_control` in the evidence.
+- The comment at `join.py` that called the header "the module's complete
+  IR digest" is gone, and README "Shared modules" says what each hash
+  identifies.
 
-## F3 · Exact output capacity
+## F8 · The stock server count differed between hosts
 
-The [capacity test](oracle/replay.lsrk) writes the 19 bytes of
-`web.static-required` into 18, 19 and 20 bytes, checks the short
-refusal and compares the exact-fit text. The independent N8 mutation
-changes the vendored writer's strict space comparison to an inclusive
-one. Both native builds and Pilot must fail
-`test_web_records_diagnostic_capacity`. The unmodified Wasm replay
-runs the same boundary cases. The check applies N8 on its own.
+The one server failure was
+`sdui_demo_runs_all_three_routes_live_in_chromium_with_zero_csp_errors`
+(`sdui/server/tests/sdui_demo_e2e.rs`). It binds two loopback ports at
+line 305 before anything else, and returns early with a pass at line 360
+when `node_modules/playwright-core` is absent. The check ran every suite
+under [offline.py](oracle/offline.py), which made `socket(AF_INET)`
+return EPERM, so the bind at line 305 panicked on this host. The
+auditor's run passed it, so on that host the bind succeeded.
 
-## F4 · Suite failures and nested output
+- Both server suites (stock before install, and with the adapter) now
+  run under `offline.py --bind-only`, which allows sockets and binds
+  and refuses `connect`, `accept`, `accept4`, `sendto`, `sendmsg` and
+  `sendmmsg`. The bind no longer depends on the host's socket rules.
+- The check records, per server suite, the demo test's outcome, the
+  runner, and whether `playwright-core` and a Chrome binary are present
+  (`integration.*.demo`), and [stock.py](oracle/adapter/stock.py)
+  requires the same runner for stock and adapter and an `ok` demo when
+  a suite has no failure.
+- I could not reproduce the auditor's host. The point stays open as the
+  coordinator says: this response shows the stock and adapter results
+  on this host under the same runner, nothing more.
 
-[The comparison](oracle/adapter/stock.py) reads the last libtest
-summary and failure list per target. The counts must agree. Nested
-browser output is labelled in the saved log. A match requires the
-target, test name and panic location. A negative control changes a
-location without changing the count. The check compares web with
-[the lead's stock log](../oracle/failures/stock-exact-static-web.txt)
-and runs the stock server before installing the adapter. It records
-both directions of the difference. The final gate rejects any failure
-without a stock match. The raw Cargo exits and the suite pass indicator
-remain separate from the comparison.
+## Q4 · The rendered diagnostic above `u32::MAX`
 
-The reviewer's macOS run had 48 web failures and no server failures.
-Its mechanism_matrix failure passed on a separate rerun in both trees.
-The comparison has no exception for that test or for load. Counts in
-[evidence](evidence.json) are for the recorded Linux run.
+The adapter asserted when the rendered diagnostic would exceed
+`u32::MAX` bytes, where Rust answers.
 
-One failure in this run is absent from the lead log.
-`every_browser_fixture_script_parses_without_a_browser` fails at
-`web/tests/authored_data.rs:663:5`. Bun cannot load Rolldown's Linux
-native binding. An [independent stock run](oracle/failures/stock-authored_data.txt)
-on the same machine reproduced it. In another fresh copy of the Rust
-pin I ran `cargo test --offline --locked --no-fail-fast -p exact-static-web
---test authored_data -- --test-threads=2` under the same offline and Node
-wrappers. Both targets had 12 passes, two failures and one ignored case.
-Both panic sites matched using the same comparison. The stock rerun
-leaves the lead comparison intact. The clean full run exited 1.
-After the stock rerun, I applied the final comparison with
-`./check.sh compare` to those same outputs. It passed and retained
-both Cargo exits of 101. The supplemental match requires the same
-case, panic site and missing Rolldown Linux binding. Changing the
-panic site or the cause independently rejected the result. The
-comparison also checked all three public functions from diagnostic.rs
-and every generated export against the recorded controls.
+- K gains `web_records_diag_part` ([diagnostic.lsrk](diagnostic.lsrk)),
+  which copies one piece of a long string field and keeps, in a
+  four-word state, the byte length so far, the app-pass mode and the two
+  offsets of the first `": "` after a leading `/`, also when the
+  separator straddles two pieces. Offsets are `u64`; a piece that would
+  overflow the running length is refused with `-3`.
+- When the message, fix or id is 1 MiB or more,
+  [the adapter](oracle/adapter/diagnostic.rs) renders the fixed fields
+  through the ordinary K call and moves the long fields through K in
+  1 MiB pieces. The pointer and remedy are cut at the offsets K returns.
+- Tests: `test_web_records_diagnostic_piece` in the replay (refusals for
+  a short state and short output, the separator split across pieces,
+  offsets past 2^32, the overflow refusal); in the installed adapter,
+  `web_records_large_refusal_over_u32` (4,294,967,298 rendered message
+  bytes), `web_records_large_refusal_raw_field` (a 2^32-byte field),
+  and `web_records_large_refusal_parts` (pieces at `PART-1`, `PART`,
+  `PART+1`, both passes, a separator at each piece boundary, an id over
+  1 MiB). All compare the whole typed diagnostic with the pinned Rust.
+- The differential cuts every one of its 1,000,000 compiler messages at
+  a generated byte (inside a scalar or the separator included) and
+  compares the two pieces' bytes and offsets with Rust's `split_once`
+  (`diagnostic_parts`, 1,000,000 matched).
+- A `parts` seam answer is marked and discarded like the other three:
+  the installed probe fails without K's answer.
+- What remains: the file path and the file text read for the range are
+  each passed whole and must fit a `u32` slice. The coverage row says so.
 
-## F5 · Dependency copies
+## Stale vendored copies
 
-Commit f0afad43b3 refreshed [host/build.lsrk](vendor/host/build.lsrk)
-from session/host including host_build_times. A byte comparison with
-the publisher passes. The join selects only reachable declarations.
-The check also verifies all seven base copies against snapshot 007.
+`vendor/diag/types.lsrk` and `vendor/op/{diag,envelope,records}.lsrk`
+were refreshed from their publishers (commit a0bc7f35bf); `cmp` with
+each publisher is equal. The seven `vendor/base` files equal snapshot
+007, the newest, which the check prints (`base/refresh.py`).
+`$KPORT/STALE-BASE.tsv` lists nothing for this directory.
 
-## F6 · Native timeouts
+## `check.sh` from any checkout
 
-[The runner](oracle/laser_test.py) gives each native test executable
-90 seconds, with a 600-second outer limit. Individual audit seeds use
-30 and 180 seconds. The runner checks the exact path, a complete entry,
-every test status, totals, exit code and top-level success. Invalidated
-entries cannot count as passing tests or as mutation failures.
-Reintroducing the N1 root loop in an isolated run with a 500 ms
-deadline produced an invalidated native-o3 entry, which the runner
-rejected.
+`check.sh` no longer reads `LANE_ROOT`. It takes the Rust tree from
+`RUST_TREE`, else `EXACT3_BASE` from `~/k-port/env.sh`, requires `LASER`,
+`LASER_PIN` and `EXACT3_PIN`, and puts build output under
+`CARGO_TARGET_DIR`, else under `TMPDIR`. No script names a lane or an
+absolute path. Generated K (`linked/private.lsrk`, `order`) is committed
+and the check asserts it equals a fresh join.
 
-## Work on the partial rows
+## Mutation sweeps
 
-The two [reduced discrepancies](repro/) now pass in the main replay.
-The receipt reader accepts positional input and rejects duplicate
-optional fields. Provenance handles null, booleans, sequence lengths
-and duplicate fields. The installed publisher lends typed map entries
-to [the K writer](table.lsrk), which emits the declared field order.
-Only the original tests derive Deserialize for that table. The three
-fixture files have separate K comparisons for script extraction,
-filename escaping and individual byte ceilings. The remaining visitor,
-plan and fixture work is named in the coverage table.
+SWEEPS
+
+## Check run
+
+CHECK
