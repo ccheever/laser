@@ -1,0 +1,933 @@
+{
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "rungs": {
+    "1": [
+      {
+        "name": "join_analysis",
+        "cwd": "$WORK",
+        "command": "python3 $AGENT/oracle/scans.py",
+        "exit": 0
+      },
+      {
+        "name": "verify_values",
+        "cwd": "$WORK",
+        "command": "$LASER verify values.lsrk --lean",
+        "exit": 0,
+        "approved": 81,
+        "residual": 87
+      },
+      {
+        "name": "build_values",
+        "cwd": "$WORK",
+        "command": "$LASER build values.lsrk --symbol-prefix cli_agent_ --release --lean --emit-abi abi --static-lib libvalues.a",
+        "exit": 0,
+        "approved": 964,
+        "residual": 660
+      },
+      {
+        "name": "verify_faces",
+        "cwd": "$WORK",
+        "command": "$LASER verify faces.lsrk --lean",
+        "exit": 0,
+        "approved": 47,
+        "residual": 86
+      },
+      {
+        "name": "build_faces",
+        "cwd": "$WORK",
+        "command": "$LASER build faces.lsrk --symbol-prefix cli_agent_ --release --lean --emit-abi abi --static-lib libfaces.a",
+        "exit": 0,
+        "approved": 1011,
+        "residual": 746
+      },
+      {
+        "name": "verify_manifest_value",
+        "cwd": "$WORK",
+        "command": "$LASER verify manifest_value.lsrk --lean",
+        "exit": 0,
+        "approved": 64,
+        "residual": 59
+      },
+      {
+        "name": "build_manifest_value",
+        "cwd": "$WORK",
+        "command": "$LASER build manifest_value.lsrk --symbol-prefix cli_agent_ --release --lean --emit-abi abi --static-lib libmanifest_value.a",
+        "exit": 0,
+        "approved": 1028,
+        "residual": 719
+      },
+      {
+        "name": "verify_projection",
+        "cwd": "$WORK",
+        "command": "$LASER verify projection.lsrk --lean",
+        "exit": 0,
+        "approved": 45,
+        "residual": 39
+      },
+      {
+        "name": "build_projection",
+        "cwd": "$WORK",
+        "command": "$LASER build projection.lsrk --symbol-prefix cli_agent_ --release --lean --emit-abi abi --static-lib libprojection.a",
+        "exit": 0,
+        "approved": 1119,
+        "residual": 774
+      },
+      {
+        "name": "verify_mcp",
+        "cwd": "$WORK",
+        "command": "$LASER verify mcp.lsrk --lean",
+        "exit": 0,
+        "approved": 36,
+        "residual": 11
+      },
+      {
+        "name": "build_mcp",
+        "cwd": "$WORK",
+        "command": "$LASER build mcp.lsrk --symbol-prefix cli_agent_ --release --lean --emit-abi abi --static-lib libmcp.a",
+        "exit": 0,
+        "approved": 1064,
+        "residual": 730
+      },
+      {
+        "name": "verify_web",
+        "cwd": "$WORK",
+        "command": "$LASER verify web.lsrk --lean",
+        "exit": 0,
+        "approved": 44,
+        "residual": 64
+      },
+      {
+        "name": "build_web",
+        "cwd": "$WORK",
+        "command": "$LASER build web.lsrk --symbol-prefix cli_agent_ --release --lean --emit-abi abi --static-lib libweb.a",
+        "exit": 0,
+        "approved": 1163,
+        "residual": 838
+      },
+      {
+        "name": "verify_face_read",
+        "cwd": "$WORK",
+        "command": "$LASER verify face_read.lsrk --lean",
+        "exit": 0,
+        "approved": 21,
+        "residual": 48
+      },
+      {
+        "name": "build_face_read",
+        "cwd": "$WORK",
+        "command": "$LASER build face_read.lsrk --symbol-prefix cli_agent_ --release --lean --emit-abi abi --static-lib libface_read.a",
+        "exit": 0,
+        "approved": 812,
+        "residual": 650
+      },
+      {
+        "name": "verify_effects",
+        "cwd": "$WORK",
+        "command": "$LASER verify effects.lsrk --lean",
+        "exit": 0,
+        "approved": 6,
+        "residual": 0
+      },
+      {
+        "name": "build_effects",
+        "cwd": "$WORK",
+        "command": "$LASER build effects.lsrk --symbol-prefix cli_agent_ --release --lean --emit-abi abi --static-lib libeffects.a",
+        "exit": 0,
+        "approved": 291,
+        "residual": 191
+      },
+      {
+        "name": "verify_schema",
+        "cwd": "$WORK",
+        "command": "$LASER verify schema.lsrk --lean",
+        "exit": 0,
+        "approved": 65,
+        "residual": 81
+      },
+      {
+        "name": "build_schema",
+        "cwd": "$WORK",
+        "command": "$LASER build schema.lsrk --symbol-prefix cli_agent_ --release --lean --emit-abi abi --static-lib libschema.a",
+        "exit": 0,
+        "approved": 1140,
+        "residual": 886
+      },
+      {
+        "name": "verify_tool_schema",
+        "cwd": "$WORK",
+        "command": "$LASER verify tool_schema.lsrk --lean",
+        "exit": 0,
+        "approved": 42,
+        "residual": 65
+      },
+      {
+        "name": "build_tool_schema",
+        "cwd": "$WORK",
+        "command": "$LASER build tool_schema.lsrk --symbol-prefix cli_agent_ --release --lean --emit-abi abi --static-lib libtool_schema.a",
+        "exit": 0,
+        "approved": 1182,
+        "residual": 951
+      },
+      {
+        "name": "verify_routes",
+        "cwd": "$WORK",
+        "command": "$LASER verify routes.lsrk --lean",
+        "exit": 0,
+        "approved": 66,
+        "residual": 118
+      },
+      {
+        "name": "build_routes",
+        "cwd": "$WORK",
+        "command": "$LASER build routes.lsrk --symbol-prefix cli_agent_ --release --lean --emit-abi abi --static-lib libroutes.a",
+        "exit": 0,
+        "approved": 1206,
+        "residual": 1004
+      },
+      {
+        "name": "verify_agent_manifest",
+        "cwd": "$WORK",
+        "command": "$LASER verify agent_manifest.lsrk --lean",
+        "exit": 0,
+        "approved": 60,
+        "residual": 104
+      },
+      {
+        "name": "build_agent_manifest",
+        "cwd": "$WORK",
+        "command": "$LASER build agent_manifest.lsrk --symbol-prefix cli_agent_ --release --lean --emit-abi abi --static-lib libagent_manifest.a",
+        "exit": 0,
+        "approved": 1416,
+        "residual": 1206
+      }
+    ],
+    "2": [
+      {
+        "name": "rustc",
+        "cwd": "$RUST_TREE",
+        "command": "rustc --version",
+        "exit": 0
+      },
+      {
+        "name": "cargo",
+        "cwd": "$RUST_TREE",
+        "command": "cargo build --offline --locked --release -p contract --lib --message-format=json",
+        "exit": 0
+      },
+      {
+        "name": "prepare",
+        "cwd": "$WORK",
+        "command": "python3 $AGENT/oracle/prepare.py",
+        "exit": 0
+      },
+      {
+        "name": "compile_bench",
+        "cwd": "$WORK",
+        "command": "rustc @bench.args",
+        "exit": 0
+      },
+      {
+        "name": "notes",
+        "cwd": "$WORK",
+        "command": "./bench",
+        "exit": 0
+      }
+    ],
+    "3": []
+  },
+  "env": {
+    "CARGO_MANIFEST_DIR": "$RUST_TREE/contract/cli",
+    "TMPDIR": "$WORK"
+  },
+  "rustc_version": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "workloads": {
+    "face": {
+      "pairs": [
+        [
+          0,
+          400,
+          2056834,
+          1346750,
+          1900750
+        ],
+        [
+          1,
+          400,
+          1838916,
+          1338167,
+          1805000
+        ],
+        [
+          2,
+          400,
+          1799792,
+          1336167,
+          1791875
+        ],
+        [
+          3,
+          400,
+          1784208,
+          1332333,
+          1783208
+        ],
+        [
+          4,
+          400,
+          1778791,
+          1338083,
+          1796416
+        ],
+        [
+          5,
+          400,
+          1796625,
+          1333791,
+          1759417
+        ],
+        [
+          6,
+          400,
+          1764291,
+          1336167,
+          1763333
+        ],
+        [
+          7,
+          400,
+          1746875,
+          1318750,
+          2339958
+        ],
+        [
+          8,
+          400,
+          1491584,
+          1046709,
+          1461417
+        ],
+        [
+          9,
+          400,
+          1461458,
+          1035958,
+          1447167
+        ],
+        [
+          10,
+          400,
+          23968708,
+          1071292,
+          1439250
+        ],
+        [
+          11,
+          400,
+          1428375,
+          1006291,
+          1427042
+        ],
+        [
+          12,
+          400,
+          1433583,
+          1011709,
+          4839708
+        ],
+        [
+          13,
+          400,
+          2300417,
+          1321500,
+          1772000
+        ],
+        [
+          14,
+          400,
+          1718500,
+          1276833,
+          1739917
+        ],
+        [
+          15,
+          400,
+          16609083,
+          1274833,
+          1452625
+        ],
+        [
+          16,
+          400,
+          1430834,
+          1033792,
+          1426750
+        ],
+        [
+          17,
+          400,
+          1432625,
+          1006500,
+          1423667
+        ],
+        [
+          18,
+          400,
+          14600042,
+          1687333,
+          5310125
+        ],
+        [
+          19,
+          400,
+          1743875,
+          1319583,
+          1733250
+        ],
+        [
+          20,
+          400,
+          1774625,
+          1327375,
+          1711125
+        ]
+      ],
+      "median_rust_ns": 4436.5625,
+      "median_k_ns": 3298.9575,
+      "median_change_pct": -27.748991147820078,
+      "interval_pct": [
+        -29.744350405723765,
+        -25.700727378527787
+      ],
+      "median_absolute_control_pct": 1.844347430769,
+      "peak_rss_bytes": {
+        "rust": [
+          9502720,
+          9388032,
+          9453568
+        ],
+        "k": [
+          9469952,
+          9486336,
+          9650176
+        ]
+      }
+    },
+    "manifest": {
+      "pairs": [
+        [
+          0,
+          40,
+          6875000,
+          7699459,
+          31177042
+        ],
+        [
+          1,
+          40,
+          24876958,
+          5403708,
+          6307250
+        ],
+        [
+          2,
+          40,
+          8003958,
+          4289709,
+          32384042
+        ],
+        [
+          3,
+          40,
+          6747875,
+          4341166,
+          9819875
+        ],
+        [
+          4,
+          40,
+          22063459,
+          5389583,
+          6214958
+        ],
+        [
+          5,
+          40,
+          6226042,
+          5648625,
+          5840000
+        ],
+        [
+          6,
+          40,
+          5050458,
+          24187375,
+          46050584
+        ],
+        [
+          7,
+          40,
+          6553958,
+          12302541,
+          5710750
+        ],
+        [
+          8,
+          40,
+          6138833,
+          5287708,
+          6186958
+        ],
+        [
+          9,
+          40,
+          11950584,
+          4294916,
+          47017000
+        ],
+        [
+          10,
+          40,
+          7588250,
+          4281666,
+          5851208
+        ],
+        [
+          11,
+          40,
+          6283375,
+          5375083,
+          7104417
+        ],
+        [
+          12,
+          40,
+          6346625,
+          5446208,
+          6363542
+        ],
+        [
+          13,
+          40,
+          6366709,
+          5410458,
+          7344792
+        ],
+        [
+          14,
+          40,
+          5014250,
+          4231875,
+          6271000
+        ],
+        [
+          15,
+          40,
+          6201792,
+          5320667,
+          6173375
+        ],
+        [
+          16,
+          40,
+          6345667,
+          5080166,
+          5193833
+        ],
+        [
+          17,
+          40,
+          6199375,
+          4735291,
+          6124917
+        ],
+        [
+          18,
+          40,
+          6179709,
+          5048292,
+          5188666
+        ],
+        [
+          19,
+          40,
+          6665708,
+          7148541,
+          6524500
+        ],
+        [
+          20,
+          40,
+          6493125,
+          5413458,
+          5685166
+        ]
+      ],
+      "median_rust_ns": 159167.725,
+      "median_k_ns": 134377.075,
+      "median_change_pct": -15.603031360622222,
+      "interval_pct": [
+        -23.616638774069965,
+        -14.187335788706601
+      ],
+      "median_absolute_control_pct": 16.037049641010604,
+      "peak_rss_bytes": {
+        "rust": [
+          9650176,
+          9928704,
+          9682944
+        ],
+        "k": [
+          10076160,
+          10125312,
+          10092544
+        ]
+      }
+    },
+    "web": {
+      "pairs": [
+        [
+          0,
+          40,
+          2030875,
+          2413042,
+          11533166
+        ],
+        [
+          1,
+          40,
+          2536916,
+          3103125,
+          2534375
+        ],
+        [
+          2,
+          40,
+          2556250,
+          3201166,
+          2631542
+        ],
+        [
+          3,
+          40,
+          2147459,
+          2865917,
+          2067959
+        ],
+        [
+          4,
+          40,
+          2065791,
+          2424917,
+          15871875
+        ],
+        [
+          5,
+          40,
+          2539041,
+          3166333,
+          2507250
+        ],
+        [
+          6,
+          40,
+          2501750,
+          3033042,
+          2576250
+        ],
+        [
+          7,
+          40,
+          2626750,
+          3126167,
+          25936375
+        ],
+        [
+          8,
+          40,
+          6686917,
+          2483500,
+          2075667
+        ],
+        [
+          9,
+          40,
+          5301625,
+          13950125,
+          2583333
+        ],
+        [
+          10,
+          40,
+          6930125,
+          3165208,
+          2570625
+        ],
+        [
+          11,
+          40,
+          2553917,
+          3083167,
+          2528250
+        ],
+        [
+          12,
+          40,
+          2533709,
+          3074333,
+          2550208
+        ],
+        [
+          13,
+          40,
+          4901750,
+          3083917,
+          2066209
+        ],
+        [
+          14,
+          40,
+          2058625,
+          2485250,
+          2440125
+        ],
+        [
+          15,
+          40,
+          2553000,
+          3142042,
+          2537875
+        ],
+        [
+          16,
+          40,
+          2551041,
+          3122416,
+          2604792
+        ],
+        [
+          17,
+          40,
+          2598500,
+          3152917,
+          2547208
+        ],
+        [
+          18,
+          40,
+          2541833,
+          3109334,
+          2585875
+        ],
+        [
+          19,
+          40,
+          2555542,
+          3100500,
+          2525000
+        ],
+        [
+          20,
+          40,
+          2528084,
+          3566709,
+          2228959
+        ]
+      ],
+      "median_rust_ns": 63776.025,
+      "median_k_ns": 77578.125,
+      "median_change_pct": 21.33604002309024,
+      "interval_pct": [
+        20.723069700385732,
+        22.397719205610578
+      ],
+      "median_absolute_control_pct": 2.9779154591785817,
+      "peak_rss_bytes": {
+        "rust": [
+          9764864,
+          9666560,
+          9633792
+        ],
+        "k": [
+          9945088,
+          9994240,
+          9961472
+        ]
+      }
+    },
+    "integrated": {
+      "pairs": [
+        [
+          0,
+          40,
+          14991125,
+          8632125,
+          8905541
+        ],
+        [
+          1,
+          40,
+          7378708,
+          8546750,
+          97881375
+        ],
+        [
+          2,
+          40,
+          78169834,
+          35238458,
+          7817417
+        ],
+        [
+          3,
+          40,
+          7062667,
+          6766958,
+          6994541
+        ],
+        [
+          4,
+          40,
+          8061875,
+          8650042,
+          9019125
+        ],
+        [
+          5,
+          40,
+          9030375,
+          8661209,
+          7200000
+        ],
+        [
+          6,
+          40,
+          8143250,
+          8534125,
+          13814666
+        ],
+        [
+          7,
+          40,
+          8930500,
+          19591250,
+          8810333
+        ],
+        [
+          8,
+          40,
+          7136333,
+          8328667,
+          9033000
+        ],
+        [
+          9,
+          40,
+          8597000,
+          8596125,
+          7209292
+        ],
+        [
+          10,
+          40,
+          9468083,
+          8594208,
+          9250000
+        ],
+        [
+          11,
+          40,
+          10677458,
+          25901459,
+          11725584
+        ],
+        [
+          12,
+          40,
+          8929791,
+          26912000,
+          14677667
+        ],
+        [
+          13,
+          40,
+          12724209,
+          8714208,
+          8695708
+        ],
+        [
+          14,
+          40,
+          69116042,
+          14573625,
+          43644958
+        ],
+        [
+          15,
+          40,
+          12796417,
+          53447125,
+          16040167
+        ],
+        [
+          16,
+          40,
+          7677042,
+          29164542,
+          8996292
+        ],
+        [
+          17,
+          40,
+          9063167,
+          13974917,
+          8749333
+        ],
+        [
+          18,
+          40,
+          9416875,
+          8723000,
+          20405958
+        ],
+        [
+          19,
+          40,
+          8899375,
+          52940041,
+          8753958
+        ],
+        [
+          20,
+          40,
+          7328584,
+          7999875,
+          60419333
+        ]
+      ],
+      "median_rust_ns": 223262.5,
+      "median_k_ns": 217855.2,
+      "median_change_pct": 7.2956601286921385,
+      "interval_pct": [
+        -4.186931084249057,
+        54.19463196474257
+      ],
+      "median_absolute_control_pct": 25.34889258454145,
+      "peak_rss_bytes": {
+        "rust": [
+          9830400,
+          9961472,
+          10043392
+        ],
+        "k": [
+          10289152,
+          10289152,
+          10240000
+        ]
+      }
+    }
+  },
+  "columns": "pair repetitions rust_ns k_ns rust_control_ns",
+  "peak_rss_command": "./bench WORKLOAD ARM"
+}

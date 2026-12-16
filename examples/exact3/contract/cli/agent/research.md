@@ -48,3 +48,65 @@ integrated profile. A K caller can already reuse a batch within one loan.
 Keep the existing language. There is no new syntax or compiler proposal
 to take to a sub-RFC. The lane forbids independent reviewers and remote
 commands. Astra 6.3, Fable and Neon seats remain open.
+
+## Correctness and authoring
+
+[observed] On the pinned arm64 host, the 12 individual Lean verifies
+approved 577 sites and retained 762 runtime checks. This excludes
+repeated dependencies in the library builds. No per-module approval
+count fell from the preceding group evidence. The native test driver
+reports every named test and all three arms. The nine suites also ran
+on Wasm. The oracle reproduced all 302 transcript rows including nine
+refused manifests. The four seeded sweeps each ran a million inputs.
+The face sweep checks canonical text, type spelling, signature and hash
+per input. The reader matched 490,066 errors, including 92,697 invalid
+UTF-8 inputs. The bytecode sweep included 129,016 sends. The manifest
+sweep matched 250,094 errors and included 499,840 send cases.
+
+[observed] The first mutation pass exposed two gaps. The checks now
+truncate the plan directory and the final tool, and pass five face
+words where even a root needs six. Both changes to those refusals
+failed the rerun. Short output attempts now assert all five published
+cursor words before retry. The web test checks the full selected
+manifest body, including rebased nested objects, and every incomplete
+output node. The final samples rejected 454 of 475 faults with zero
+timeouts. See [the ledger](mutation-survivors.tsv) for the other 21.
+These are sampled mutations. Unsampled changes remain a risk.
+
+[observed] The compiler required explicit imports of CliToolBatch even
+where the local binding inferred its type. Counted loops together in
+replay helpers failed Lean cutpoint checks. Explicit while cursors
+worked. Wasm's arena layout disallowed a stack override, so the replay
+now uses smaller fixture buffers sized against the same vectors. The
+first reduced signature loan failed fixture 29. Restoring the original
+face buffers fixed it. Production uses dynamic loans throughout.
+
+## Timing and memory
+
+[observed] [Raw pairs and tool identities](benchmark.json) come from
+./check.sh bench. The stock crate is the optimized Rust comparator.
+Both paths use the same compiled plan and face stamps. The web timing
+starts with a built manifest. The integrated timing starts with the plan
+and drops both records. Each pair times 400 digests or 40 calls on the
+other paths. The interval resamples 21 pairs 10,000 times. Delta is the
+median of the individual K/Rust ratios minus one. The separate time
+medians can therefore differ in sign from the paired statistic.
+
+| Notes workload | Rust µs | K µs | Paired change | 95% interval | Median absolute Rust control | Median process peak MiB, Rust / K |
+|---|---:|---:|---:|---:|---:|---:|
+| First face digest | 4.44 | 3.30 | −27.7% | −29.7 to −25.7% | 1.8% | 9.02 / 9.05 |
+| Build manifest | 159.17 | 134.38 | −15.6% | −23.6 to −14.2% | 16.0% | 9.23 / 9.62 |
+| Public web manifest | 63.78 | 77.58 | +21.3% | +20.7 to +22.4% | 3.0% | 9.22 / 9.50 |
+| Build and project | 223.26 | 217.86 | +7.3% | −4.2 to +54.2% | 25.3% | 9.50 / 9.81 |
+
+[observed] Each peak is the median of three child process high-water
+marks, including fixture compilation. It does not isolate allocation
+traffic. K includes the Rust representation boundary. The host was
+shared and some pairs had large scheduling delays. The integrated
+result is unresolved and web projection regressed. Keep shipping Rust.
+
+[inferred] Profile web conversion and the double traversal for the
+digest in the separate integrated optimization pass. Prioritize
+measuring an all-K caller that retains the value tree through hashing.
+The noise control is already as large as the apparent build improvement.
+There is no evidence here for adopting the combined path.

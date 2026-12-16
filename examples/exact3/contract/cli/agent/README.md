@@ -144,3 +144,17 @@ and result table before reuse. Set CLI_FRESH_MUTATIONS=1 for a fresh
 sample. The final step runs the lead's isolated Cargo comparison and
 retains both exit codes and named failures. Added failures, missing
 cases and changes in suite size or ignored counts fail the group check.
+
+## Scope and sizes
+
+The group has 1,633 K lines. Excluding TSV data, oracle/ contains 2,700
+lines of harness and replay templates. Its adapter subdirectory adds
+791 lines including the installer and the binding list. Neither count
+contributes to port coverage.
+
+The K inputs are compiler-validated Plan tables or typed Rust values.
+The index and byte fields in any one loan must fit u32. Rust strings
+already carry the UTF-8 invariant. The raw face reader checks bytes,
+including malformed input. The adapter caps buffer growth at u32::MAX.
+There is no segmented ABI for a single larger tree. The checks do not
+establish equivalence outside the borrowed representation.
