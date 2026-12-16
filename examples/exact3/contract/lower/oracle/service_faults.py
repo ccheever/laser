@@ -20,7 +20,7 @@ def check_faults(root, name):
                       'dataset_writer': ('dataset_writer', 3),
                       'hints': ('hints', 1), 'scale_batch': ('scale_batch', 2), 'frame_names': ('frame_names', 2),
                       'timing_sites': ('timing_sites', 3), 'atom_rows': ('atom_rows', 3), 'vocabulary_job': ('vocabulary_job', 1),
-                      'guard_names': ('guard_names', 1),
+                      'guard_names': ('guard_names', 2),
                       'collection_args': ('collection_args', 1), 'messages': ('messages', 1), 'font_store': ('font_store', 7), 'filters': ('filters', 2),
                       'checked_job': ('checked', 7), 'scans': ('scan', 3), 'style_check': ('style_check', 3),
                       'scope_walk': ('walk', 3), 'facts': ('facts', 10), 'syntax_index': ('syntax', 3),
@@ -105,8 +105,21 @@ def check_faults(root, name):
                      ('if not names.push(pending.at(i)):', 'if span==41 or not names.push(pending.at(i)):'),
                      ('return sites.push(site)', 'return span!=42 and sites.push(site)')]
         elif service=='guard_names':
-            # Exercise the real normalizer bump limit and output preflight.
-            changes=[]
+            # Reuse the parsed source vector with independently stale
+            # lease fields. Leave its backing rows and text unchanged.
+            fixture=work/'guard_names_test.lsrk'
+            sample=fixture.read_text()
+            marker='  var work: FixedArray[u64,2304]=fixed_new()'
+            assert sample.count(marker)==1
+            sample=sample.replace(marker, '  if mode==13: lease.root=117\n'
+                                  '  if mode==14: lease.edges=34\n'
+                                  '  if mode==15: lease.bytes=59\n'+marker)
+            sample=sample.replace('mode>=4 and mode<12:', '(mode>=4 and mode<12) or mode>=13:')
+            fixture.write_text(sample.replace('or limit<1024:', 'or limit<1024 or limit==2303:'))
+            # Poison the normalizer after it allocated the list. A
+            # nonzero partial list must never become the caller's result.
+            point='  let found=cs_guard_root_resources(edit a: work, file:, cond: expr)'
+            changes=[(point,point+'\n  if work.len==2303: work[0]=0')]
         elif service=='vocabulary_job':
             changes=[('or not diagnostics.push(messages[i]):', 'or messages[i]==42 or not diagnostics.push(messages[i]):')]
         elif service=='atom_rows':
