@@ -49,3 +49,4 @@ stream.lsrk	116	5	6	As for >=.
 stream.lsrk	121	-	+	eq_at returns false past the end.
 stream.lsrk	145	phase==8	true	Phases are 0 to 8, 10 and 11, all handled above, so the final else never runs.
 stream.lsrk	154	0	1	The final else never runs (see line 145).
+css.lsrk	211	last>s.len	last>=s.len	The peeked token after oblique ending at the end of the string leaves no room for the size and family a font needs, so Rust and the mutant both answer None.

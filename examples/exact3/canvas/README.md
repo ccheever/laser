@@ -409,6 +409,37 @@ Both build modes compare vendored base and libm files against snapshot
 007 under `../base/snapshot`. Keep that sibling directory when extracting
 an archive. Library builds need no reference source.
 
+### Mutation sweep records
+
+`oracle/kmutate.tsv` keeps one row per K file with the sweep's counts, the
+compiler pin it ran under and a hash. `oracle/sweep_hash.py` computes the
+hash from the program that the sweep command (`oracle/mutate.py
+FAMILY...`) compiles on the unchanged tree: the replay calls of those
+families' vectors, their private tests and every K declaration they
+reach, vendored base and libm included, plus the whole swept file and the
+pin. The full check runs `sweep_hash.py verify` and fails on a row whose
+hash no longer matches or on an implementation file with no row; it does
+not rerun the sweeps. Sweep a file again when its row goes stale, at most
+40 faults and two jobs:
+
+```sh
+kmutate FILE.lsrk --root . --max 40 --jobs 2 --run 'python3 oracle/mutate.py FAMILY...'
+python3 oracle/sweep_hash.py hash FILE.lsrk "$K_PIN" FAMILY...
+```
+
+## Shared records for other crates
+
+[shared/list.lsrk](shared/list.lsrk) lends the decoded records of a list
+(Rust's `list::Op` and `list::Record`) to `apple`, which keeps
+`apple/canvas/commands.rs` and its session in Rust until it can read
+them from K. The contract is in [EXPORTS.md](EXPORTS.md). The rows are
+offsets into the caller's bytes, so the operands and text are read in
+place for as long as the list lives. The `lend` vector family compares
+the rows, text, finiteness and refusal text with Rust on every harvested
+list, and `shared/list_tests.lsrk` imports the module as a sibling and
+runs on three arms. The canvas crate's own list code does not yet call
+the shared module; both are checked against the same Rust answers.
+
 ## EC2D and seam
 
 canvas_writer_new and canvas_writer_op return the publication cursor, zero on
