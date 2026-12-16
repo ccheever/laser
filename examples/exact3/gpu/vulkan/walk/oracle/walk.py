@@ -22,6 +22,21 @@ for entry in ("gv_present_queued","gv_present_extent"):
     log=g.run([binary,"--exact",case,"--test-threads=1","--nocapture"],"control-"+entry,(85,),{"GV_BYPASS":entry,"GV_FATAL_DIFF":"1"})
     assert "differential "+entry in (g.S/("control-"+entry+".log")).read_text()
 data["replay"]=g.replay(entries)
-data["mutations"]=g.mutate()
+import fault_run
+# The shared checker defaults to another group's scratch tree. Match
+# the verified history against this invocation's own generated tests.
+files=fault_run.original("present","present",g.S)
+key="present/present"
+saved=json.loads(Path("../oracle/previous-sweeps.json").read_text())[key]
+if fault_run.historical(key,saved,files):
+    data["mutations"]={**saved["results"],"compiler":saved["compiler"],"inputs_sha256":saved["inputs_sha256"]}
+else:
+    from sweeps import recipe
+    files,cmds=recipe("present","present",files)
+    result,bad=fault_run.campaign("walk/present","present.lsrk",files,cmds)
+    assert not bad,bad
+    data["mutations"]=result
+from driver import driver
+data["driver"]=driver(g,here)
 data["commands"]=g.commands
 (here/"evidence.json").write_text(json.dumps(data,indent=2)+"\n")

@@ -14,3 +14,14 @@ both observations. A second run showed the sample's valid extents could
 not distinguish a zero success tag from a skipped call. The K predicate
 now returns one for a valid extent. Both faults must fail the original
 blocking sample, in addition to the separate rejection tests.
+
+## Driver differential
+
+The standalone checker initially failed with FileNotFoundError for
+vulkan_present/prefix. The lead's history API accepts the actual scratch
+directory. The local check now passes its own generated inputs. An early
+driver overlay inherited compare! calls without the macro and failed
+to compile. Restoring the original present.rs isolated the driver.
+An injected wrong pending bit then gave “driver differential” followed
+by “panic in a destructor during cleanup”. The probe saves its observation
+across the original wait and makes the comparison after cleanup.
