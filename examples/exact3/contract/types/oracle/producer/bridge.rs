@@ -1,7 +1,7 @@
 // The loan is valid only while its owning Checked and syntax file are
 // retained. The host carries the Rust API's references and string pool.
 // The editable directory, type IDs, call tags and seal belong to K.
-use contract_syntax::{Expr, Node, Span};
+use contract_syntax::{Expr, Span};
 use contract_types::{infer, Checked, Ref, Scope, Shapes, Ty, TypeError};
 use ct_ffi::ffi as k;
 pub const NONE: u32 = u32::MAX;
@@ -29,6 +29,8 @@ pub struct Publication {
     pub header: [u32; 7],
     pub types: Vec<u32>,
     pub edges: Vec<u32>,
+    pub ranges: Vec<u32>,
+    pub pool: Vec<u8>,
     pub entries: Vec<u32>,
     pub errors: Vec<u32>,
     pub strings: Vec<String>,
@@ -39,6 +41,7 @@ impl Publication {
     pub fn open(generation: u32, file: u32, expansion: u32, directory: u32) -> Self {
         let mut p = Self {
             types: vec![0; 3],
+            ranges: vec![generation, 0, 0],
             ..Self::default()
         };
         assert_eq!(
@@ -97,7 +100,25 @@ impl Publication {
             Action(Some(args)) => (11, 0, 0, args.iter().map(|x| self.ty(x)).collect()),
             Unknown => (12, 0, 0, vec![]),
         };
-        self.intern(tag, first, aux, &items)
+        let id = self.intern(tag, first, aux, &items);
+        if self.ranges[1] == id {
+            // Display delegates to the installed algebra formatter.
+            let spelling = t.to_string();
+            self.ranges.resize(self.ranges.len() + 2, 0);
+            self.pool.resize(self.pool.len() + spelling.len(), 0);
+            assert_eq!(
+                k::ct_advice_record(
+                    &mut self.ranges,
+                    &mut self.pool,
+                    &self.types,
+                    self.header[0],
+                    id,
+                    spelling.as_bytes()
+                ),
+                Ok(2)
+            );
+        }
+        id
     }
 
     pub fn expression(
@@ -182,33 +203,6 @@ impl Publication {
     }
 }
 
-// Enumerate the actual expanded root before its children. Only stable
-// per-file indices cross the boundary, including for repeated spans.
-pub fn expressions<'a>(checked: &'a Checked<'_>) -> Vec<&'a Expr> {
-    let root = &checked.expanded.root;
-    let mut exprs: Vec<_> = root
-        .states
-        .iter()
-        .chain(&root.derives)
-        .chain(&root.provides)
-        .map(|b| &b.expr)
-        .collect();
-    for node in Node::walk(&root.view) {
-        exprs.extend(node.exprs());
-    }
-    if let Some(routes) = &checked.file.routes {
-        for row in &routes.rows {
-            exprs.extend(
-                row.fields
-                    .iter()
-                    .filter(|a| a.name == "pages")
-                    .map(|a| &a.value),
-            );
-        }
-    }
-    exprs
-}
-
 pub fn publish(
     result: &Result<Checked<'_>, Vec<TypeError>>,
     generation: u32,
@@ -228,11 +222,8 @@ pub fn publish(
             for (index, c) in checked.file.components.iter().enumerate().skip(1) {
                 directory.component(&mut p, checked, index, c);
             }
+            super::views::project(&mut p, &mut directory, checked, root_scope, &scope);
             p.directory = directory;
-            for (i, e) in expressions(checked).into_iter().enumerate() {
-                let id = u32::try_from(i).unwrap();
-                p.expression(id, root_scope, id, e, &scope, &checked.types.shapes);
-            }
             p.finish(&[]);
             p
         }

@@ -14,9 +14,12 @@ No handle or byte range crosses its check's lifetime.
 Use the [bridge](oracle/producer/bridge.rs) with the result of
 `check_all` or `check_all_expanded`. It borrows the actual expanded
 root, registered component and shapes. It projects states, derives,
-provides, view expressions and route pages. Use `expression` with
-the active scope and occurrence for additional sites or local
-bindings. Retain the actual check result and the returned storage
+provides, view expressions, route pages and their unbound operands.
+[views.rs](oracle/producer/views.rs) enters loop, match, conditional
+and let scopes before visiting their bodies. The loop key also sees
+the item and index. The producer numbers sites in preorder. Use
+`expression` with the active scope and occurrence for additional
+sites, including context-dependent callback operands. Retain the actual check result and the returned storage
 for every read. The [fixture](oracle/producer/main.rs) runs both
 expansion modes, including a lifted child, effectful descendant,
 external routes and a failed check.
@@ -57,8 +60,39 @@ For a computed operand pass 4294967295 in place of the name. Publish
 its check under that exact frame before sealing. A missing check
 returns 4294967295, a failed check 4294967294, and an invalid lease
 or conflicting type 4294967293. See [scopes.rs](oracle/producer/scopes.rs)
-for the mixed checker callback. The complete bridge uses these four
-files and `publish.lsrk`.
+for the mixed checker callback. The complete bridge uses the four
+files above, `publish.lsrk` and `advice.lsrk`. The CLI reader only
+needs the storage files for the rows it reads.
+
+## Handler advice
+
+| Consumer | Request | Files to vendor | Lines waiting |
+|---|---|---|---:|
+| `contract/analyze` | `Scope` and `Checked` | [advice.lsrk](shared/advice.lsrk), [component_lookup.lsrk](shared/component_lookup.lsrk), [lexical.lsrk](shared/lexical.lsrk), [checked.lsrk](shared/checked.lsrk) and [inferred.lsrk](shared/inferred.lsrk) | 721 |
+
+`ct_handler_target` resolves an action or action property in the
+active scope and writes the reference kind, index, declaration
+type, arity and frame. Only kind 4 needs the analyzer's action
+arity check. Kind 5 is a property. All ones denotes unknown arity.
+`ct_handler_parameter` reads one declared parameter ID by position.
+It returns 4294967295 for a missing parameter and 4294967293 for
+invalid input. Neither read changes a declaration.
+
+The producer starts with three words, generation, count and used
+bytes, with both counts zero. `ct_advice_record` appends an offset
+and length per type ID and retains its canonical UTF-8 display.
+The joined checker uses [ct_ag_display](algebra/ids.lsrk). An
+identical retry succeeds. A conflicting rewrite leaves the first
+spelling intact. A short destination returns 1.
+
+Pass the argument or receiver occurrence and its frame to
+`ct_advice_display`. Pass the name ID for an identifier and
+4294967295 for a computed expression. It returns 2 and writes
+the type ID, display offset and byte length on success. Status
+0 means absent, 1 means inference failed and 3 means invalid.
+A failed read leaves the answer untouched. In the
+[loop fixture](oracle/producer/main.rs), `ResultRow(score=x + 1)`
+displays as `ResultRow` and its `score` member displays as `number`.
 
 ## Files to vendor for lower and CLI
 

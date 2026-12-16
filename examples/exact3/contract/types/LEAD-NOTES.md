@@ -601,3 +601,12 @@ checks an identifier and a computation under the same two lexical
 frames. Shadowing changes the identifier from number to string and
 turns the computation into a failed inference. A missing computation
 stays distinct. These rows still belong to lower.
+
+The analyzer's `lib.rs` row (721 lines) can vendor
+[advice.lsrk](shared/advice.lsrk) and the four scope files listed
+in [EXPORTS.md](EXPORTS.md). A real expanded loop checks the item
+both as the key and inside a constructed receiver passed to an
+action. Its member and receiver keep separate inferred types.
+All three new requests are now published. The 10,505 downstream
+lines count the rows waiting on these requests only. They do not
+change this crate's coverage or any consumer's status.

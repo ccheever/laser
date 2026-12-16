@@ -19,4 +19,4 @@ Types	object	contract/types/src/lib.rs	1497	published
 infer_recording_ternaries.memo	map	contract/types/src/lib.rs	1497	published
 Checked	object	contract/types/src/lib.rs	1497	published
 infer_recording_ternaries (contract/lower)	map	contract/lower/src/expr.rs	1352	published
-Scope and Checked (contract/analyze)	callback	contract/analyze/src/lib.rs	721	open
+Scope and Checked (contract/analyze)	callback	contract/analyze/src/lib.rs	721	published
