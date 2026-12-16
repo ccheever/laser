@@ -52719,6 +52719,48 @@
         "6 wasm tests passed",
         "asset_windows 1 contract refusals and capacity test passed"
       ]
+    },
+    "asset_catalog": {
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "sha256": "129be3b76b1139aeadb404f81f7162aff99a1e3e830ffd7ac991c0f6a1a3d820",
+      "tests_sha256": "45ef1d139f37a86b32a27a6f69fed30329cf69c40e42ce6b3a5622dbf94ffe33",
+      "seeded": 40,
+      "refused": 37,
+      "extra_refused": 3,
+      "equivalent": 0,
+      "timed_out": 0,
+      "guard_cases": 2,
+      "capacity_cases": 1,
+      "timeout_seconds": 15,
+      "command": "kmutate asset_catalog.lsrk with all direct Wasm tests in asset_catalog_test.lsrk, then oracle/service_faults.py asset_catalog on surviving variants",
+      "guard_refusals": [
+        [
+          9,
+          "49",
+          "false",
+          "true"
+        ],
+        [
+          11,
+          "51",
+          "row.cache",
+          "false"
+        ],
+        [
+          33,
+          "103",
+          "false",
+          "true"
+        ]
+      ],
+      "guard_sha256": "0048691e3ce51e87eb40b865ee8286d960dd0eb6fba6d43d41fac789fcef8dff",
+      "results": [
+        "3-arm parity test asset_catalog_test.lsrk: 4/4 passed (Native -O3 == ASan/UBSan == Pilot) in 4374.97 ms",
+        "built suite (wasm32 freestanding, -O3, 41910 bytes, 2567.89 ms, elided=45, emitted=28, LEAN 72/100)",
+        "  wasm: suite.wasm",
+        "4 wasm tests passed",
+        "asset_catalog 2 contract refusals and capacity test passed"
+      ]
     }
   },
   "foundation_3214567e": {

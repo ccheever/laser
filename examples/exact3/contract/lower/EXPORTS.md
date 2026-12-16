@@ -988,3 +988,34 @@ The [tests](shared/asset_windows_test.lsrk) cross the u32 boundary,
 finish at u64 maximum and split a four-byte scalar at each interior
 position. Consumers requiring an entire SVG, WAV or other contiguous
 unit still need their own streaming algorithms.
+
+## Asset declaration indexes
+
+Stage [asset_catalog](shared/asset_catalog.lsrk) with font_store.lsrk,
+types.lsrk and vendor/base/table.lsrk. Keep the names, generation,
+ClResolved, ClTarget and ClFontStack arenas, the two ordered lists
+and an even-length u64 index together. Allow two words per unique
+(kind, ID) pair plus spare capacity.
+
+* Call `cl_catalog_build` on a private candidate with the empty text ID,
+  all written names, resolved icons, one export bit per resolved icon,
+  target and font rows, empty used list and a copy of prior refusals.
+  For a clear start a new generation with empty icon and refusal lists
+  and the new targets. For replacement rebuild from the final maps.
+  Publish only a live result. Discard failed candidates in full.
+* `cl_catalog_find` returns the first matching ordinal or 4294967295.
+  Kinds 0 and 1 address resolved names and nonempty SF names. Use 1
+  with the suffix ID for an sf/ reference. Kinds 2 and 3 address
+  used and refused spellings, 4 a target. Kind 5 uses the folded
+  member ID and 6 the exact list ID. Kinds 7 and 8 select just
+  declared fonts by folded and original ID respectively. Preserve
+  the original map iteration order when importing existing stacks.
+* After appending stacks with `cl_font_store_add`, call
+  `cl_catalog_fonts` before lookup. Discard an invalidated candidate
+  on failure. The original ClDeclaredFont and face range stay in the
+  stack arena. Keep file observations alongside the font snapshot.
+* Use `cl_catalog_mark` with the matching list. Refusals append even
+  on a repeat. Literal uses append once. Use 4294967295 with the used
+  list for a computed source. Call `cl_catalog_kept` for each resolved
+  row in order. The [tests](shared/asset_catalog_test.lsrk) include
+  duplicate exports, a cleared generation and separate cache lookups.

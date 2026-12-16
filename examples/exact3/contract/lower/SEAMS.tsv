@@ -40,11 +40,11 @@ Lowerer shape and expression equality	callback	contract/lower/src/components.rs,
 Theme role or color conversion	callback	contract/lower/src/theme.rs,contract/lower/src/theme/bind.rs,contract/lower/src/theme/scan.rs	2989	open
 Lowerer package component naming	callback	contract/lower/src/anatomy.rs,contract/lower/src/anatomy/platform.rs,contract/lower/src/components.rs	2848	published
 Asset byte and row windows	storage	contract/lower/src/bundled.rs,contract/lower/src/color_profile.rs,contract/lower/src/fonts.rs,contract/lower/src/icon_svg.rs,contract/lower/src/icons.rs,contract/lower/src/images.rs,contract/lower/src/sounds.rs	2655	published
-Lowerer declared icon and font identities	map	contract/lower/src/fonts.rs,contract/lower/src/icons.rs,contract/lower/src/theme/retained.rs,contract/lower/src/theme/rows.rs	2317	open
+Lowerer declared icon and font identities	map	contract/lower/src/fonts.rs,contract/lower/src/icons.rs,contract/lower/src/theme/retained.rs,contract/lower/src/theme/rows.rs	2317	published
 rows::Row	payload	contract/cli/src/forma_rows.rs,contract/cli/tests/it/forma_rows_bound.rs,contract/cli/tests/it/forma_rows_check.rs,contract/cli/tests/it/forma_rows_shorthand.rs,contract/cli/tests/it/forma_rows_style.rs	2251	published
 Sites	storage	contract/cli/src/map.rs,contract/cli/src/omitted_sites.rs,contract/cli/src/selection_sites.rs,contract/cli/src/style_sites.rs,contract/cli/src/surface.rs	2116	published
 Design package and override materialization	callback	contract/lower/src/params.rs,contract/lower/src/theme/bind.rs,contract/lower/src/theme/packages.rs	1994	adopted
-Lowerer icon names, used sources and refused targets	map	contract/lower/src/bundled.rs,contract/lower/src/icon_svg.rs,contract/lower/src/icons.rs	1641	open
+Lowerer icon names, used sources and refused targets	map	contract/lower/src/bundled.rs,contract/lower/src/icon_svg.rs,contract/lower/src/icons.rs	1641	published
 Lowerer asset reads and output publication	callback	contract/lower/src/bundled.rs,contract/lower/src/fonts.rs,contract/lower/src/icons.rs,contract/lower/src/sounds.rs	1557	open
 FnBudget.ternary_types	map	contract/lower/src/expr.rs	1352	published
 infer_recording_ternaries	callback	contract/lower/src/expr.rs	1352	adopted

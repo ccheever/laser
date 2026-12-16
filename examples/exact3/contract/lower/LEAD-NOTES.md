@@ -2114,3 +2114,17 @@ For packed sources issue in words with the correct row stride. Pass
 only state.used to the parser, including after a split UTF-8 scalar.
 See EXPORTS.md for release and cancellation. The lease supports paged
 consumption. It does not change whole-document parsers automatically.
+
+## Declared icon and font identities
+
+### assets, design and design_rows
+
+Use shared/asset_catalog.lsrk with shared/font_store.lsrk, types.lsrk
+and vendor/base/table.lsrk. cl_catalog_build and cl_catalog_find
+replace the repeated Rust projections of name, SF, target, used,
+refused and stack keys. Keep ClResolved, ClTarget and ClFontStack
+ordinals. For the declared font snapshot use lookup kinds 7 and 8.
+Update the table after stack insertion with cl_catalog_fonts, and
+rebuild privately on clear, replacement or generation change. Use
+cl_catalog_mark and cl_catalog_kept for subsequent source uses and
+retention. EXPORTS.md gives the key domains, capacity and release rules.

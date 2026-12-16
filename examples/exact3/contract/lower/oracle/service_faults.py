@@ -20,7 +20,8 @@ def check_faults(root, name):
                       'scope_walk': ('walk', 3), 'facts': ('facts', 10), 'syntax_index': ('syntax', 3),
                       'anatomy_store': ('parts', 3), 'role_store': ('roles', 2), 'source_map': ('source_map', 2),
                       'publication': ('publication', 3), 'admission': ('admission', 1), 'row_check': ('row_check', 4), 'equality': ('equality', 2),
-                      'component_names': ('component_names', 1), 'asset_windows': ('asset_windows', 1)}[name]
+                      'component_names': ('component_names', 1), 'asset_windows': ('asset_windows', 1),
+                      'asset_catalog': ('asset_catalog', 2)}[name]
     with tempfile.TemporaryDirectory(dir=root) as folder:
         work=Path(folder)
         for part in ('occurrences', 'typed', 'expressions', 'types', 'functions', 'table', 'bindings', 'theme', 'forma_types',
@@ -30,7 +31,7 @@ def check_faults(root, name):
                      'lexical', 'scope_walk', 'checked', 'checked_shapes', 'inferred', 'ternaries', 'facts',
                      'document', 'syntax_index', 'syntax_index_test', 'anatomy_ops', 'anatomy_store', 'role_store', 'role_ops', 'source_map', 'origin_ops', 'publication', 'publish_ops',
                      'records', 'builder', 'tables', 'rows', 'admission', 'row_check', 'row_ops', 'equality', 'equality_ops',
-                     'component_names', 'component_name_ops', 'asset_windows'):
+                     'component_names', 'component_name_ops', 'asset_windows', 'asset_catalog'):
             path=root/(part+'.lsrk')
             if path.exists():
                 shutil.copyfile(path,work/path.name)
@@ -38,7 +39,11 @@ def check_faults(root, name):
         body=source.read_text()
         # Substitute only the reported length or allocation result. The
         # response, cursor changes and rollback are the production logic.
-        if service=='component_names':
+        if service=='asset_catalog':
+            changes=[('if not names.push(name):','if name==42 or not names.push(name):'),
+                     ('or not used.push(row.name):','or row.name==42 or not used.push(row.name):'),
+                     ('or not refused.push(name):','or name==42 or not refused.push(name):')]
+        elif service=='component_names':
             changes=[('if not rows.push(ClComponentName(', 'if generation==42 or not rows.push(ClComponentName(')]
         elif service in ('equality','asset_windows'):
             changes=[]
