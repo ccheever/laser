@@ -1,0 +1,4 @@
+pub record SkyState:
+	flags:u32
+	action:u32
+	error:u32

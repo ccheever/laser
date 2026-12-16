@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+sky.lsrk	7	1	==	!=	refused	26	if a==b:
+sky.lsrk	8	1	and	or	refused	30	if arm and a==0.0:
+sky.lsrk	8	1	arm and a==0.0	true	refused	26	if arm and a==0.0:
+sky.lsrk	8	1	==	!=	refused	29	if arm and a==0.0:
+sky.lsrk	14	1	a<b	true	refused	30	if a<b: return a
+sky.lsrk	21	1	a>=b	false	refused	25	if a>=b: return a
+sky.lsrk	21	1	>=	>	refused	29	if a>=b: return a
+sky.lsrk	25	1	x>1.0	false	refused	31	if x>1.0: return 1.0
+sky.lsrk	25	1	>	>=	SURVIVED	135	if x>1.0: return 1.0
+sky.lsrk	30	1	s.len!=37	false	refused	34	if s.len!=37: return false
+sky.lsrk	48	1	true	false	SURVIVED	166	return true
+sky.lsrk	55	1	or	and	refused	33	if not gm_finite(s[k]) or not gm_finite(s[k+1]) or not gm_finite(s[k+2]): return 1
+sky.lsrk	58	1	<	<=	refused	4	for i in 0..<6:
+sky.lsrk	59	1	i!=2 and i!=3 and not gm_finite(s[i*4+3])	true	refused	29	if i!=2 and i!=3 and not gm_finite(s[i*4+3]): return 3
+sky.lsrk	59	1	i!=2 and i!=3 and not gm_finite(s[i*4+3])	false	SURVIVED	143	if i!=2 and i!=3 and not gm_finite(s[i*4+3]): return 3
+sky.lsrk	60	1	<	<=	refused	4	for i in 28..<37:
+sky.lsrk	62	1	<=	<	refused	32	if s[33]<=0.0 or s[35]<=s[33]: return 4
+sky.lsrk	62	1	s[33]<=0.0 or s[35]<=s[33]	false	refused	40	if s[33]<=0.0 or s[35]<=s[33]: return 4
+sky.lsrk	65	1	s[34]<=0.0	true	refused	34	if s[34]<=0.0: return 7
+sky.lsrk	75	1	status!=0	true	refused	38	if status!=0: return status
+sky.lsrk	75	1	status!=0	false	refused	33	if status!=0: return status
+sky.lsrk	76	1	payload.len<256	false	refused	29	if payload.len<256: return 9
+sky.lsrk	89	1	>	>=	SURVIVED	178	if sun>0.00001:
+sky.lsrk	96	1	false	true	SURVIVED	124	a[7]=sky_extreme(a:s[7],b:0.0,arm:,minimum:false)
+sky.lsrk	116	1	view	false	refused	33	if view: return state
+sky.lsrk	131	1	(state&4)!=0	true	refused	29	if (state&4)!=0: return 18446744073709551615
+sky.lsrk	136	1	and	or	refused	28	return colour and linear and pipeline and triangle
+sky.lsrk	136	1	and	or	refused	30	return colour and linear and pipeline and triangle
+sky.lsrk	140	1	!=	==	refused	27	if vertices.len!=6: return 0
+sky.lsrk	148	1	false	true	refused	30	if cloud.len>=dst.len or dst.len-cloud.len-1!=sky.len: return false
+sky.lsrk	149	1	<	<=	refused	4	for i in 0..<cloud.len: dst[i]=cloud[i]
+sky.lsrk	152	1	<	<=	refused	4	for i in 0..<sky.len: dst[start+i]=sky[i]
+sky.lsrk	174	1	>=	>	refused	34	requires dst.len>=96
+sky.lsrk	176	1	==	!=	refused	29	if code==2: return sky_error_text(s:b"StormSky requires finite origin_xz and storm_axis_xz",edit dst:)
+sky.lsrk	176	1	code==2	true	refused	27	if code==2: return sky_error_text(s:b"StormSky requires finite origin_xz and storm_axis_xz",edit dst:)
+sky.lsrk	177	1	code==3	false	refused	23	if code==3: return sky_error_text(s:b"StormSky requires finite scalar parameters",edit dst:)
+sky.lsrk	178	1	code==4	true	refused	31	if code==4: return sky_error_text(s:b"StormSky requires 0 < cloud_base_m < cloud_top_m",edit dst:)
+sky.lsrk	178	1	==	!=	refused	30	if code==4: return sky_error_text(s:b"StormSky requires 0 < cloud_base_m < cloud_top_m",edit dst:)
+sky.lsrk	179	1	code==5	true	refused	30	if code==5: return sky_error_text(s:b"StormSky requires non-negative finite cloud_density",edit dst:)
+sky.lsrk	180	1	==	!=	refused	41	if code==6: return sky_error_text(s:b"StormSky requires positive finite cloud_scale",edit dst:)

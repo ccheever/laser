@@ -1,3 +1,21 @@
+from "fields.lsrk" import SkyState
+
+// Rust f32 min/max keep the first zero on x86. On arm64 a zero tie
+// chooses the negative sign for min and the positive sign for max.
+@export_abi
+pub fn sky_extreme(a,b:f32,arm,minimum:bool) -> f32:
+	if a==b:
+		if arm and a==0.0:
+			if minimum: return f32_from_bits(f32_to_bits(a)|f32_to_bits(b))
+			return f32_from_bits(f32_to_bits(a)&f32_to_bits(b))
+		return a
+	if b!=b: return a
+	if minimum:
+		if a<b: return a
+	else:
+		if a>b: return a
+	return b
+
 // Word indices follow the shader slots. Lanes 11 and 15 are padding.
 fn sky_max(a,b:f32) -> f32:
 	if a>=b: return a
@@ -49,6 +67,10 @@ pub fn sky_validate(s:Slice[f32]) -> u32:
 
 @export_abi
 pub fn sky_encode(s:Slice[f32],edit payload:Slice[u8]) -> u32:
+	return sky_pack(s:,arm:false,edit payload:)
+
+@export_abi
+pub fn sky_pack(s:Slice[f32],arm:bool,edit payload:Slice[u8]) -> u32:
 	let status=sky_validate(s)
 	if status!=0: return status
 	if payload.len<256: return 9
@@ -70,10 +92,10 @@ pub fn sky_encode(s:Slice[f32],edit payload:Slice[u8]) -> u32:
 		a[0]=-0.8
 		a[1]=0.25
 		a[2]=-0.55
-	a[3]=sky_max(a:s[3],b:0.0)
-	a[7]=sky_max(a:s[7],b:0.0)
-	a[19]=sky_max(a:s[19],b:0.0)
-	a[23]=sky_max(a:s[23],b:0.0)
+	a[3]=sky_extreme(a:s[3],b:0.0,arm:,minimum:false)
+	a[7]=sky_extreme(a:s[7],b:0.0,arm:,minimum:false)
+	a[19]=sky_extreme(a:s[19],b:0.0,arm:,minimum:false)
+	a[23]=sky_extreme(a:s[23],b:0.0,arm:,minimum:false)
 	a[28]=sky_unit(s[28])
 	a[29]=sky_max(a:s[29],b:0.00001)
 	a[31]=sky_unit(s[31])
@@ -81,7 +103,7 @@ pub fn sky_encode(s:Slice[f32],edit payload:Slice[u8]) -> u32:
 	a[33]=sky_max(a:s[33],b:10.0)
 	a[34]=sky_max(a:s[34],b:1.0)
 	a[35]=sky_max(a:s[35],b:s[33]+20.0)
-	a[36]=sky_max(a:s[36],b:0.0)
+	a[36]=sky_extreme(a:s[36],b:0.0,arm:,minimum:false)
 	for i in 0..<64:
 		let bits=f32_to_bits(a[i])
 		for j in 0..<4: payload[i*4+j]=as_u8(bits>>(j*8))
@@ -129,3 +151,32 @@ pub fn sky_shader(cloud,sky:Slice[u8],edit dst:Slice[u8]) -> bool:
 	let start=cloud.len+1
 	for i in 0..<sky.len: dst[start+i]=sky[i]
 	return true
+
+// Commit the new flags only after successful validation and packing.
+// The host supplies identity equality and owns the opaque GPU handles.
+@export_abi
+pub fn sky_change(old:SkyState,view,added,same,arm:bool,s:Slice[f32],edit payload:Slice[u8]) -> SkyState:
+	requires s.len==37
+	requires payload.len==256
+	let op=sky_sync(state:old.flags,view:,added:,same:,speed:s[30],density:s[19])
+	if (op&768)!=0:
+		let error=sky_pack(s:,arm:,edit payload:)
+		if error!=0: return SkyState(flags:old.flags,action:0,error:)
+	return SkyState(flags:op&255,action:op&0xffffff00,error:0)
+
+fn sky_error_text(s:Slice[u8],edit dst:Slice[u8]) -> u32:
+	requires dst.len>=s.len
+	for i in 0..<s.len: dst[i]=s[i]
+	return s.len
+
+@export_abi
+pub fn sky_error(code:u32,edit dst:Slice[u8]) -> u32:
+	requires dst.len>=96
+	if code==1: return sky_error_text(s:b"StormSky requires finite vector and colour parameters",edit dst:)
+	if code==2: return sky_error_text(s:b"StormSky requires finite origin_xz and storm_axis_xz",edit dst:)
+	if code==3: return sky_error_text(s:b"StormSky requires finite scalar parameters",edit dst:)
+	if code==4: return sky_error_text(s:b"StormSky requires 0 < cloud_base_m < cloud_top_m",edit dst:)
+	if code==5: return sky_error_text(s:b"StormSky requires non-negative finite cloud_density",edit dst:)
+	if code==6: return sky_error_text(s:b"StormSky requires positive finite cloud_scale",edit dst:)
+	if code==7: return sky_error_text(s:b"StormSky requires positive finite tick_hz",edit dst:)
+	return 0

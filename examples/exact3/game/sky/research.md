@@ -62,3 +62,26 @@ The rebuilt adapter passed five Sky and three Storm cases. Changing the
 second pass's third input was refused. All ten K tests ran on the optimized,
 sanitized and Pilot builds. The typed registry, handles and constraints
 on associated constants keep the source rows partial.
+
+## Producer update
+
+The ABI now imports SkyState and returns the new state, drawing actions
+and validation result together. The held owner and payload IDs remain
+render-core handles. K packs the data before issuing a create or update
+and leaves both the flags and output bytes alone on rejection. The
+legacy sky_encode entry selects the first-operand tie rule. The live
+adapter uses sky_pack and sky_change with the target flag.
+
+The native comparison compiles the entire private Rust encode method
+verbatim as a trait method on the reference StormSky. It compares
+validation panic text, action flags and every byte of valid payloads.
+It probes Rust min and max at both zero signs before the generated run.
+The 37-word boundary includes two padding lanes. Each lane receives
+both infinities, negative zero, a NaN, a subnormal and finite extremes.
+
+The original samples are retained in oracle/mutations.tsv. For sky.lsrk
+use oracle/sky.tsv instead. Of 40 sampled edits 35 failed immediately.
+Run python3 oracle/thresholds.py to reproduce the four additional
+refusals recorded in oracle/thresholds.log. At line 25 the additional
+branch x == 1 returns 1.0. Falling through returns the same f32 bits.
+The truth value for every other input, including NaN, is unchanged.
