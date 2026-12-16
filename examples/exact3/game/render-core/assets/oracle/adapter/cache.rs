@@ -10,7 +10,7 @@
         let pair = if let Some(indices) = &self.indices {
             self.reaches.borrow_mut().query(self.elements, first, count, || {
                 let bytes = indices.bytes(first, first + count);
-                k::rc_geometry_reach(bytes, first, count, indices.stride() as u32).unwrap()
+                k::rc_geometry_reach(bytes, first, count, u32::try_from(indices.stride()).unwrap()).unwrap()
             })
         } else {
             k::rc_geometry_reach(&[], first, count, 0).unwrap()

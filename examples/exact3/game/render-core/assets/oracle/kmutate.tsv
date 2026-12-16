@@ -234,46 +234,46 @@ assets/world.lsrk	170	not rc_assets_change(edit world:,edit rows:,edit ids:,key:
 assets/world.lsrk	172	not	(removed)	refused	-
 assets/world.lsrk	175	forget and i==world.seats	true	refused	-
 assets/world.lsrk	188	i==world.seats	true	refused	-
-assets/geometry.lsrk	4	tag<4	false	refused	-
-assets/geometry.lsrk	4	<	<=	refused	-
-assets/geometry.lsrk	5	tag<=5	true	refused	-
-assets/geometry.lsrk	10	stride==0 or bytes==0 or bytes%stride!=0	true	refused	-
+assets/geometry.lsrk	5	<=	<	refused	-
 assets/geometry.lsrk	10	!=	==	refused	-
 assets/geometry.lsrk	10	or	and	refused	-
-assets/geometry.lsrk	10	or	and	refused	-
-assets/geometry.lsrk	19	width==0	false	refused	-
-assets/geometry.lsrk	20	or	and	refused	-
-assets/geometry.lsrk	23	<	<=	refused	-
-assets/geometry.lsrk	26	>=	>	refused	-
-assets/geometry.lsrk	26	high>=count	false	refused	-
-assets/geometry.lsrk	27	==	!=	refused	-
-assets/geometry.lsrk	34	width==4	true	refused	-
-assets/geometry.lsrk	34	width==4	false	refused	-
-assets/geometry.lsrk	34	==	!=	refused	-
-assets/geometry.lsrk	49	width==0	true	refused	-
-assets/geometry.lsrk	49	==	!=	refused	-
-assets/geometry.lsrk	51	end==0	true	refused	-
-assets/geometry.lsrk	51	end==0	false	refused	-
-assets/geometry.lsrk	53	(width!=2 and width!=4) or n>data.len/width	true	refused	-
-assets/geometry.lsrk	53	>	>=	refused	-
-assets/geometry.lsrk	58	<	<=	SURVIVED	Equal unsigned words have identical bits. Reassigning the same low endpoint cannot change the returned pair.
-assets/geometry.lsrk	58	x<lo	true	refused	-
-assets/geometry.lsrk	59	x>hi	true	refused	-
-assets/geometry.lsrk	59	x>hi	false	refused	-
-assets/geometry.lsrk	67	and	or	refused	-
-assets/geometry.lsrk	68	or	and	refused	-
-assets/geometry.lsrk	68	offset>dst.len/width or values.len>dst.len/width-offset	true	refused	-
-assets/geometry.lsrk	68	false	true	refused	-
-assets/geometry.lsrk	69	old.len!=0	false	refused	-
-assets/geometry.lsrk	70	width!=4 or old.len%2!=0 or old.len>dst.len/2	false	refused	-
-assets/geometry.lsrk	70	!=	==	refused	-
-assets/geometry.lsrk	70	or	and	refused	-
-assets/geometry.lsrk	70	width!=4 or old.len%2!=0 or old.len>dst.len/2	true	refused	-
-assets/geometry.lsrk	72	<	<=	refused	-
-assets/geometry.lsrk	77	<	<=	refused	-
-assets/geometry.lsrk	82	==	!=	refused	-
-assets/geometry.lsrk	82	width==4	false	refused	-
-assets/geometry.lsrk	85	true	false	refused	-
+assets/geometry.lsrk	13	bytes>0xffffffff	true	refused	-
+assets/geometry.lsrk	22	width!=2 and width!=4	false	refused	-
+assets/geometry.lsrk	22	!=	==	refused	-
+assets/geometry.lsrk	23	first>elements or values.len>elements-first	false	refused	-
+assets/geometry.lsrk	23	or	and	refused	-
+assets/geometry.lsrk	23	>	>=	refused	-
+assets/geometry.lsrk	24	values.len==0	true	refused	-
+assets/geometry.lsrk	27	>	>=	SURVIVED	On equal u32 values the maximum already holds the new value. Reassigning it changes neither the returned bound nor the decision.
+assets/geometry.lsrk	29	high>=count	false	refused	-
+assets/geometry.lsrk	29	high>=count	true	refused	-
+assets/geometry.lsrk	30	high>65535 or width==4	false	refused	-
+assets/geometry.lsrk	30	>	>=	refused	-
+assets/geometry.lsrk	36	!=	==	refused	-
+assets/geometry.lsrk	36	width!=2 and width!=4	true	refused	-
+assets/geometry.lsrk	37	n>0xffffffff-first	true	refused	-
+assets/geometry.lsrk	39	==	!=	refused	-
+assets/geometry.lsrk	40	==	!=	refused	-
+assets/geometry.lsrk	45	width!=2 and width!=4	true	refused	-
+assets/geometry.lsrk	45	!=	==	refused	-
+assets/geometry.lsrk	47	>	>=	refused	-
+assets/geometry.lsrk	47	size>0xfffffffc	false	refused	-
+assets/geometry.lsrk	47	size>0xfffffffc	true	refused	-
+assets/geometry.lsrk	51	width==4	true	refused	-
+assets/geometry.lsrk	51	width==4	false	refused	-
+assets/geometry.lsrk	51	==	!=	refused	-
+assets/geometry.lsrk	57	>	>=	refused	-
+assets/geometry.lsrk	58	width==0	true	refused	-
+assets/geometry.lsrk	62	(width!=2 and width!=4) or n>data.len/width	false	refused	-
+assets/geometry.lsrk	68	>	>=	SURVIVED	On equal u32 values the maximum already holds the new value. Reassigning it changes neither the returned bound nor the decision.
+assets/geometry.lsrk	76	!=	==	refused	-
+assets/geometry.lsrk	77	>	>=	refused	-
+assets/geometry.lsrk	77	offset>dst.len/width or values.len>dst.len/width-offset	true	refused	-
+assets/geometry.lsrk	78	old.len!=0	true	refused	-
+assets/geometry.lsrk	79	!=	==	refused	-
+assets/geometry.lsrk	79	width!=4 or old.len%2!=0 or old.len>dst.len/2	true	refused	-
+assets/geometry.lsrk	91	width==4	false	refused	-
+assets/geometry.lsrk	91	==	!=	refused	-
 assets/sampler.lsrk	10	==	!=	refused	-
 assets/sampler.lsrk	10	kind==0 or kind==3	true	refused	-
 assets/sampler.lsrk	10	or	and	refused	-

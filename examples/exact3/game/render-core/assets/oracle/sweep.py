@@ -89,7 +89,15 @@ def digest(data):
 def run(name, sweep):
     prefix, suffix = fixture(name)
     filename = name+'.lsrk'
-    command = ('if [ -f "$LANE_ROOT/lane-env.sh" ]; then . "$LANE_ROOT/lane-env.sh"; fi; '
+    setup='if [ -n "$CHECK_ENV" ]; then . "$CHECK_ENV"; fi; '
+    if not sweep:
+        # Check the exact archived setup as well as the test command.
+        # Historical setup text is metadata and is never executed.
+        archived=json.loads((assets/'oracle/sweeps'/(name+'.json')).read_text())
+        original=archived['command'].split('cat prefix',1)[0]
+        assert original==setup or digest(original.encode())=='e85ac04352dd45d27fbca8c692cd364e7f7d4b76a73b3d5e05a6ecd8b5b777c6'
+        setup=original
+    command = (setup+
                'cat prefix > tests.lsrk && sed "/^from /d" '+filename+' >> tests.lsrk && '
                'cat suffix >> tests.lsrk && "$LASER" build tests.lsrk --target=wasm32 --lean -o tests.wasm && node wasm.js')
     stamp = dict(compiler=os.environ['LASER_PIN'], prefix=digest(prefix.encode()), tests=digest(suffix.encode()),
@@ -113,7 +121,7 @@ def run(name, sweep):
                             '--fast',command,'--run',full,'--out',str(report)],cwd=stage)
             assert proc.returncode in (0,1)
             if proc.returncode:
-                assert 'SURVIVED' in report.read_text()
+                assert report.exists() and 'SURVIVED' in report.read_text(), name
         stamp['result']=digest(report.read_bytes())
         receipt.write_text(json.dumps(stamp,indent=2)+'\n')
     else:

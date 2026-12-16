@@ -35,8 +35,8 @@ def geometry(s, published=False):
     s=s.replace('use exact_game_core::data::{KeyMap, KeySet};','use exact_game_core::data::KeySet;')
     s=splice(s,'        if stride == 0','        Geometry {','''        let count=k::rc_vertex_count(stride as u64,vertices.len() as u64).unwrap();
         if count==0 {crate::refusal::geometry_vertices(producer,vertices.len(),stride);}
-        let count=count as u32;
-        let elements=indices.as_ref().map_or(count,|v|v.len() as u32);
+        let count=u32::try_from(count).expect("geometry vertex backing exceeds the mirror limit");
+        let elements=indices.as_ref().map_or(count,|v|u32::try_from(v.len()).expect("geometry index count exceeds u32"));
         let indices=indices.map(|values|{
             let plan=k::rc_index_plan(&values,count,2,0,elements).unwrap();
             let width=match plan as u32{
@@ -45,7 +45,8 @@ def geometry(s, published=False):
                 w@(2|4)=>w,
                 _=>unreachable!(),
             };
-            let mut bytes=vec![0;k::rc_index_size(elements,width).unwrap() as usize];
+            let size=k::rc_index_size(elements,width).unwrap();
+            let mut bytes=vec![0;u32::try_from(size).expect("index backing exceeds the mirror limit") as usize];
             assert!(k::rc_geometry_write(&[],&values,width,0,&mut bytes).unwrap());
             Mirror::of(width as usize,bytes)
         });
@@ -53,7 +54,11 @@ def geometry(s, published=False):
     s=s.replace('RefCell<KeyMap<(u32, u32), (u32, u32)>>','RefCell<Reaches>')
     s=s.replace('reaches: RefCell::new(KeyMap::new())','reaches: RefCell::new(Reaches::default())')
     s=splice(s,'    pub fn remember(', '    pub fn write_indices(', (Path(__file__).parent/'adapter/cache.rs').read_text())
-    return s[:s.index('        let Some(m) = &mut self.indices')]+'''        let width=self.indices.as_ref().map_or(0,|i|i.stride() as u32);
+    return s[:s.index('        let Some(m) = &mut self.indices')]+'''        let width=self.indices.as_ref().map_or(0,|i|u32::try_from(i.stride()).unwrap());
+        let Ok(n)=u32::try_from(values.len()) else {
+            if width==0 {crate::refusal::geometry_empty_indices("asset");}
+            crate::refusal::vertices_range("asset indices",values.len()*4,first,self.elements);
+        };
         let plan=k::rc_index_plan(values,self.vertices.len(),width,first,self.elements).unwrap();
         let next=match plan as u32{
             5=>crate::refusal::geometry_empty_indices("asset"),
@@ -64,16 +69,19 @@ def geometry(s, published=False):
             _=>unreachable!(),
         };
         let m=self.indices.as_mut().unwrap();
-        self.reaches.get_mut().clear(next);
         if width!=next{
             let size=k::rc_index_size(self.elements,next).unwrap();
-            let mut bytes=vec![0;size as usize];
+            let bytes_needed=u32::try_from(size).expect("promoted index backing exceeds the mirror limit");
+            let mut bytes=vec![0;bytes_needed as usize];
+            self.reaches.get_mut().clear(next);
             assert!(k::rc_geometry_write(m.bytes(0,self.elements),values,next,first,&mut bytes).unwrap());
             *m=Mirror::of(next as usize,bytes);
             m.mark_all();
             return size;
         }
-        let span=k::rc_index_dirty(first,values.len() as u32,width).unwrap();
+        let span=k::rc_index_dirty(first,n,width).unwrap();
+        assert_ne!(span,u64::MAX,"dirty extent exceeds u32");
+        self.reaches.get_mut().clear(next);
         let start=(span>>32) as u32;
         m.write_run(start,span as u32-start,|out|{
             assert!(k::rc_geometry_write(&[],values,width,first-start,out).unwrap());
@@ -109,7 +117,7 @@ use crate::rc_native as k;
     s=s.replace('let [x, y, width, height] = w.rect;', 'let LayerWrite{x,y,width,height,..}=*w;')
     s=splice(s,'            .map(|a| a.format.bytes_per_block())','        if bytes < min_bound', '''            .fold(4, |n, a| k::rc_assets_minimum(n, a.format as u32).unwrap());
 ''')
-    s=splice(s,'        let inside = |at:', '        let pixels = s.producer.layer','''        let head=k::RcLayerWrite{slot:slot as u32,array:array as u32,layer,mip,x,y,width,height,row:0};
+    s=splice(s,'        let inside = |at:', '        let pixels = s.producer.layer','''        let head=k::RcLayerWrite{slot:u32::try_from(slot).unwrap(),array:u32::try_from(array).unwrap(),layer,mip,x,y,width,height,row:0};
         if !k::rc_layer_accept(&head,a.format as u32,size[0],size[1],a.layers,a.levels,self.gpu.bound,rgba.len() as u64).unwrap(){refuse();}
         let binding=a.binding;
 ''')
