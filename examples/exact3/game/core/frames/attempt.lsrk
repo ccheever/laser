@@ -1,5 +1,5 @@
 from "breaks.lsrk" import GcPresentBreaks, gc_breaks_copy
-from "read_ops.lsrk" import GcEntity, GcRead, GcReadRecorder, GcReadState, gc_read_enter, gc_read_leave, gc_read_kind, gc_read_has_column
+from "read_ops.lsrk" import GcEntity, GcRead, GcReadRecorder, GcReadState, gc_read_enter, gc_read_leave, gc_read_kind, gc_read_has_column, gc_read_steps
 from "recording.lsrk" import GcRecordingCursor, gc_recording_start, gc_recording_next, gc_recording_step
 from "read_ops.lsrk" import GcPresent, GcHandle, GcPresentReport, gc_frames_record
 
@@ -51,6 +51,18 @@ pub fn gc_frames_observe_outside(edit recorder: GcReadRecorder, edit spill, edit
 	if route==3 or route==4: op=3
 	return gc_recording_step(edit recorder:, edit spill:, edit active:, edit outside:, op:, x: slot, y: 0, z: 0, step: 0)
 
+// The accepted step count is the retry cursor for one observation.
+// A short bank never restarts a changed_subtrees observation at zero.
+pub fn gc_frames_acquire(edit recorder: GcReadRecorder, edit spill, edit active, edit outside: Slice[u64], op: u32, x, y, z: u64, edit completed: u32) -> u32:
+	facets fuel
+	let end=gc_read_steps(op)
+	if completed>end: return 5
+	for i in completed..<end:
+		let code=gc_recording_step(edit recorder:, edit spill:, edit active:, edit outside:, op:, x:, y:, z:, step: i)
+		if code!=0: return code
+		completed=i+1
+	return 0
+
 // Counts are changed only for an already admitted dependency bank.
 // The caller lends one triple per registered column, then the nine
 // kind counters followed by the resource counters.
@@ -87,3 +99,17 @@ pub fn gc_frames_change_other(tag: u32, slot: u64, edit columns, edit kinds: Sli
 		if kinds.len<=9 or slot>=as_u64(kinds.len-9): return false
 		if not gc_frames_bump(edit counts: kinds, at: 9+as_u32(slot), add:): return false
 	return gc_frames_bump(edit counts: kinds, at: kind, add:)
+
+// The callback has returned and the read-only World loan is closed.
+// 0 abandons the attempt, 1 permits judgment and 2 reports a short
+// sequence. The caught-unwind seed deliberately ignores the latch.
+@export_abi
+pub fn gc_frames_decide(aborted, clear: bool, turns, groups: u64) -> u32:
+	if aborted and not clear: return 0
+	if turns<groups: return 2
+	return 1
+
+@export_abi
+pub fn gc_frames_epoch(epoch: bool, index: u32, values: Slice[u32]) -> u32:
+	if epoch and index<values.len: return values[index]
+	return 0

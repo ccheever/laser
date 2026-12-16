@@ -1,7 +1,7 @@
 from "read_ops.lsrk" import GcReadRecorder, GcRead, GcReadState, gc_read_begin
 from "recording.lsrk" import gc_recording_step
 from "read_ops.lsrk" import GcPresent, GcFramesScopes, GcPresentReport, GcHandle, gc_frames_begin, gc_frames_new
-from "attempt.lsrk" import gc_frames_enter, gc_frames_stop, gc_frames_external, gc_frames_seal, gc_frames_observe_outside, gc_frames_change_own, gc_frames_change_other
+from "attempt.lsrk" import gc_frames_enter, gc_frames_stop, gc_frames_external, gc_frames_seal, gc_frames_observe_outside, gc_frames_change_own, gc_frames_change_other, gc_frames_acquire, gc_frames_decide, gc_frames_epoch
 from "read_ops.lsrk" import GcEntity
 from "breaks.lsrk" import GcPresentBreaks, GcBreakPair, gc_breaks_push, gc_breaks_empty
 
@@ -149,3 +149,90 @@ pub fn test_gc_frames_change_counts() -> bool:
 	if gc_frames_change_other(tag: 2, slot: 0, edit columns: columns.as_mut_slice(), edit kinds: kinds.as_mut_slice().take_mut(8), add: true): return false
 	kinds[6]=4294967295
 	return not gc_frames_change_other(tag: 10, slot: 0, edit columns: columns.as_mut_slice(), edit kinds: kinds.as_mut_slice(), add: true)
+
+fn gc_frames_bank_matches(expected: Slice[u8], at: u32, bank: GcReadState, rows: Slice[u64], start: u32, scope: u64) -> bool:
+	facets fuel
+	if bank.first!=gc_frames_word(src: expected, i: at): return false
+	if as_u64(bank.words)!=gc_frames_word(src: expected, i: at+1): return false
+	if as_u64(bank.count)!=gc_frames_word(src: expected, i: at+2): return false
+	let n=as_u32(gc_frames_word(src: expected, i: at+3))
+	for i in 0..<n:
+		let offset=(start+i)*4
+		if rows[offset]!=scope: return false
+		for j in 0..<3:
+			if rows[offset+1+j]!=gc_frames_word(src: expected, i: at+4+i*3+j): return false
+	return true
+
+fn gc_frames_routes(input, expected: Slice[u8]) -> bool:
+	facets fuel
+	var pos: u32=0
+	for turn in 0..<12:
+		let at=turn*131
+		var r=gc_read_begin(recording: true, wake: false, faults: gc_frames_word(src: input, i: pos))
+		let owned=gc_frames_word(src: input, i: pos+1)!=0
+		let unwind=gc_frames_word(src: input, i: pos+2)!=0
+		pos+=3
+		var s=gc_frames_new()
+		var rows: FixedArray[u64, 128]=fixed_new()
+		var spill: FixedArray[u64, 2]=fixed_new()
+		var active: FixedArray[u64, 60]=fixed_new()
+		var outside: FixedArray[u64, 12]=fixed_new()
+		var p=gc_frames_begin(edit s:, old: rows.as_slice(), marks: rows.as_slice().take(0), now: 15, revision: 1, reset: 0, settings: 0)
+		for phase in 0..<3:
+			if phase==1:
+				if not gc_frames_enter(edit recorder: r, owned:, index: 9, generation: 4): return false
+			if phase==2:
+				if gc_frames_stop(edit recorder: r, panicking: unwind, edit pending: p, edit next: rows.as_mut_slice(), spill: spill.as_slice(), active: active.as_slice(), scope: 39)==unwind: return false
+				if r.aborted: break
+			let n=as_u32(gc_frames_word(src: input, i: pos))
+			pos+=1
+			for i in 0..<n:
+				var completed: u32=0
+				let op=as_u32(gc_frames_word(src: input, i: pos))
+				let x=gc_frames_word(src: input, i: pos+1)
+				let y=gc_frames_word(src: input, i: pos+2)
+				let z=gc_frames_word(src: input, i: pos+3)
+				if gc_frames_acquire(edit recorder: r, edit spill: spill.as_mut_slice(), edit active: active.as_mut_slice(), edit outside: outside.as_mut_slice(), op:, x:, y:, z:, edit completed:)!=0 or completed!=1: return false
+				pos+=4
+		if r.context.active!=(gc_frames_word(src: expected, i: at)!=0): return false
+		if r.aborted!=(gc_frames_word(src: expected, i: at+1)!=0): return false
+		if r.wake!=(gc_frames_word(src: expected, i: at+2)!=0): return false
+		let held=p.entries
+		let ok=gc_frames_external(recorder: r, edit pending: p, edit next: rows.as_mut_slice(), outside: outside.as_slice())
+		if unwind:
+			if ok or p.entries!=0: return false
+			continue
+		if not ok or as_u64(held)!=gc_frames_word(src: expected, i: at+6): return false
+		if as_u64(p.entries-held)!=gc_frames_word(src: expected, i: at+70): return false
+		if not gc_frames_bank_matches(expected:, at: at+3, bank: r.reads, rows: rows.as_slice(), start: 0, scope: 39): return false
+		if not gc_frames_bank_matches(expected:, at: at+67, bank: r.outside, rows: rows.as_slice(), start: held, scope: 18446744073709551615): return false
+	return pos*8==input.len
+
+pub fn test_gc_frames_routes() -> bool:
+	facets fuel
+	return gc_frames_routes(input: INPUT, expected: EXPECTED)
+
+pub fn test_gc_frames_retry_step() -> bool:
+	facets fuel
+	var r=gc_read_begin(recording: true, wake: false, faults: 0)
+	var spill: FixedArray[u64, 1]=fixed_new()
+	var active: FixedArray[u64, 3]=fixed_new()
+	var outside: FixedArray[u64, 12]=fixed_new()
+	var done: u32=0
+	for i in 0..<5:
+		let code=gc_frames_acquire(edit recorder: r, edit spill: spill.as_mut_slice(), edit active: active.as_mut_slice(), edit outside: outside.as_mut_slice().take_mut(i*3), op: 15, x: 7, y: 8, z: 9, edit completed: done)
+		if code!=3 and i!=4: return false
+		if i==4 and code!=0: return false
+		if done!=i or r.outside.count!=i: return false
+	if outside[0]!=1 or outside[1]!=7 or outside[4]!=8 or outside[7]!=9 or outside[9]!=5: return false
+	done=5
+	if gc_frames_acquire(edit recorder: r, edit spill: spill.as_mut_slice(), edit active: active.as_mut_slice(), edit outside: outside.as_mut_slice(), op: 15, x: 7, y: 8, z: 9, edit completed: done)!=5: return false
+	var values: FixedArray[u32, 2]=fixed_new()
+	values[0]=6
+	values[1]=7
+	if gc_frames_epoch(epoch: true, index: 1, values: values.as_slice())!=7: return false
+	if gc_frames_epoch(epoch: true, index: 2, values: values.as_slice())!=0: return false
+	if gc_frames_epoch(epoch: false, index: 0, values: values.as_slice())!=0: return false
+	if gc_frames_decide(aborted: true, clear: false, turns: 0, groups: 1)!=0: return false
+	if gc_frames_decide(aborted: true, clear: true, turns: 0, groups: 1)!=2: return false
+	return gc_frames_decide(aborted: false, clear: false, turns: 2, groups: 2)==1

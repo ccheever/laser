@@ -72,6 +72,14 @@ value lookup after commit and a common publication point with the typed
 deadline keepers and owner maps. A slot alone gives no access to the
 erased bytes or their lifetime.
 
+For src/present/driver.rs the live adapter now passes abort state, turn
+counts and epoch loans to K. The detached driver accepts only completed
+read steps and preserves the exact cursor on spill or triple refusal.
+Please provide the live World read-only token spanning the game call, a
+shared Recorder in the typed Reads callbacks, and direct access to the
+World pending owner from both Scopes and Looks. The recorder itself
+cannot lend a World or replace the captured callback environment.
+
 ### Joined provider check
 
 At aa4e82d684 the Rust-free Core check stops at shared/records.lsrk.

@@ -218,3 +218,19 @@ change('present/scopes',body[start:],'''    let columns = columns.as_flattened_m
     }
 }
 ''')
+
+change('present/driver','''if recorder.aborted.get() && !p.scopes.fault(PresentFault::CatchClearsAbort) {
+        return p.report;
+    }
+    if p.turn < p.scopes.groups.len() {''','''let decision = k::gc_frames_decide(recorder.aborted.get(),
+        p.scopes.fault(PresentFault::CatchClearsAbort), p.turn as u64,
+        p.scopes.groups.len() as u64).unwrap();
+    if decision == 0 { return p.report; }
+    if decision == 2 {''')
+change('present/driver','''map(|dep| match dep {
+            Dep::Epoch(i) => read.epochs.at.get(*i as usize).copied().unwrap_or(0),
+            _ => 0,
+        })''','''map(|dep| {
+            let epoch = if let Dep::Epoch(i) = dep { Some(*i) } else { None };
+            k::gc_frames_epoch(epoch.is_some(), epoch.unwrap_or_default(), &read.epochs.at).unwrap()
+        })''')

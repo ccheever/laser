@@ -1,6 +1,6 @@
 """Stage the lead's providers in scratch and drive the Frames session tests."""
 from pathlib import Path
-import os, re, subprocess as sp, sys
+import json, os, re, subprocess as sp, sys, tempfile
 
 here=Path(__file__).resolve().parent
 home=here.parents[1]
@@ -46,16 +46,23 @@ def stage(name):
     breaks.write_text(breaks.read_text().replace('"break_ops.lsrk"','"read_ops.lsrk"'))
     Path(name+'.lsrk').write_bytes((home/(name+'.lsrk')).read_bytes())
     data=bytes(map(int,(here.parent/'outside.txt').read_text().split()))
-    return (here/(name+'.lsrk')).read_text().replace('OUTSIDE','b"'+''.join('\\x%02x'%x for x in data)+'"')
+    return vector('recording',(here/(name+'.lsrk')).read_text()).replace('OUTSIDE','b"'+''.join('\\x%02x'%x for x in data)+'"')
 
 def replay(src,fast):
     n=src.count('pub fn test_gc_frames_')
     Path('tests.lsrk').write_text(src)
     if not fast:
-        sp.run([laser,'test','tests.lsrk'],check=True)
+        report=json.loads(sp.check_output([laser,'test','tests.lsrk','--json','--native-timeout-ms','3600000']))
+        Path('tests.json').write_text(json.dumps(report,indent=2))
+        assert report['ok'] and report['test_report_version']==2
+        entry,=report['entries']
+        assert entry['path']=='tests.lsrk' and entry['status']=='complete'
+        assert len(entry['tests'])==n>0 and all(t['status']=='passed' for t in entry['tests'])
+        print(n,'three-arm session tests passed',flush=True)
     Path('wasm.lsrk').write_text(src.replace('pub fn test_gc_', '@export_abi\npub fn test_gc_'))
     sp.run([laser,'build','wasm.lsrk','--target=wasm32','--dev' if fast else '--release','--lean','-o','tests.wasm'],check=True)
     sp.run(['node',here.parent/'wasm.mjs',str(n)],check=True)
 
 if __name__=='__main__':
+    os.chdir(tempfile.mkdtemp(prefix='frames-session.'))
     replay(stage(sys.argv[1]),bool(os.environ.get('KMUTATE_ROOT')))

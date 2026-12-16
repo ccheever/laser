@@ -3,6 +3,8 @@
 mod k { include!(env!("FRAME_ABI")); }
 use k::*;
 fn main() {
+    assert_eq!(gc_frames_decide(false,false,1,2).unwrap(),2);
+    assert_eq!(gc_frames_epoch(true,1,&[3,8]).unwrap(),8);
     let mut columns=[0;195];
     let mut kinds=[0;12];
     assert!(gc_frames_change_own(1,&[1],&mut columns,true).unwrap());
