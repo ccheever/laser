@@ -30,15 +30,16 @@ Nothing survives a trap. The dispatcher owns cross-pass order and the cap.
 | roles::dialog_role | cl_warnings_dialog_role | modal exclusions |
 | roles::level_without_heading | cl_warnings_level_without_heading | first level site |
 | sounds::undeclared | cl_warnings_sounds | media names, joined operands, path patterns and sites |
-| states::dead | cl_warnings_states | reverse sibling walk and state reads |
+| states::dead | cl_warnings_states | pending child stack, state reads and first matching row |
 | svg::use_foreign_object | cl_warnings_svg | conditional targets, uses and seen sites |
-| text_styles::TextStyles, TextStyle | ClTextStyles, ClTextStyle, cl_warnings_style_find, cl_warnings_style_insert, cl_warnings_style_store, cl_warnings_style_value | ordered span, instance and tag keys, stable slots, optional effective style and job attribute handles |
+| text_styles::TextStyles, TextStyle | ClTextStyles, ClTextStyle, cl_warnings_style_find, cl_warnings_style_lookup, cl_warnings_style_insert, cl_warnings_style_store, cl_warnings_style_value | ordered span, instance and tag keys, stable slots, optional effective style and job attribute handles |
 
 ## What crosses the boundary
 
 See [the projection](NOTES.md) and [the bridge](oracle/adapter/tree.rs).
 The caller lends checked syntax, occurrence handles and raw spellings.
-K chooses the message, occurrence, order, suppression and deduplication
+K assigns span classes from the original four coordinates with
+cl_warnings_span_keys. K chooses the message, occurrence, order, suppression and deduplication
 within each operation. The external dispatcher maps numeric diagnostic
 IDs to static Rust strings. It owns publication into the outer warning
 list. The generated ABI lives in a private Cargo dependency so the
@@ -47,7 +48,8 @@ caller can retain its ban on unsafe code.
 K collects controlled attributes into a fresh arena when checking a
 group with an id. The adapter keeps the expanded view alive until then.
 K stores sorted text-style keys as offsets, assigns stable slots and
-owns the optional payload rows in caller-supplied storage. A live row
+owns the optional payload rows in caller-supplied storage. Lookups
+borrow the key store and one query separately. A live row
 contains handles to the job's actual font and layout attributes. The
 adapter keeps the original typed objects for borrowed Rust references.
 The nodes.rs callback resolves conflicts between reused sites. That is
@@ -96,6 +98,9 @@ from the corpus. Within a call, repeats and order matter.
 | `./check.sh styles` | After a full build, compare seeded entry, lookup and ordered range operations with the original Rust TextStyles map |
 | `./check.sh bench` | Alternate the prepared path matchers and repeat Rust as a noise control. Columns are pair, implementation, calls, nanoseconds and hits |
 
+Run `python3 -B oracle/wide.py` after a full check to time wide state
+and SVG views. The columns are visitor, width, pair, implementation,
+nanoseconds and warning count. Prepared times exclude projection.
 Run `python3 -B oracle/count_bench.py` after the full check for the
 count comparison, including projection and type requests. A separate
 process checks malformed rows, capacity and 16,384 live frames. Timings use
