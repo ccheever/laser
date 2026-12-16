@@ -14,6 +14,10 @@ pub fn gv_admission_vertex(edit q: Slice[u64]) -> u32:
 @export_abi
 pub fn gv_admission_layout(edit q: Slice[u64]) -> u32:
 	facets fuel
+	return gv_admission_descriptors(q)
+
+fn gv_admission_descriptors(q: Slice[u64]) -> u32:
+	facets fuel
 	if q.len<13 or q.len%2==0: return 3
 	if q[0]>q[1]: return 1
 	var counts: FixedArray[u32, 20]=fixed_new()

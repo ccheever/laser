@@ -20,17 +20,6 @@ code = prefix+"\n"+"\n".join(Path(p).read_text() for p in files)
 g.group = "wide"
 oracle = work/"oracle"
 shutil.copytree("oracle",oracle,dirs_exist_ok=True)
-(oracle/"stage.py").write_text(Path("oracle/stage.py").read_text().replace("def stage(","def initial(")+'''
-def stage(crate):
-    text=initial(crate)
-    fixture=(crate/"tests/support/preflight_tests.rs").read_text()
-    fixture=fixture[fixture.index("fn limits()"):fixture.index("#[test]")]
-    inline=(crate/"src/preflight/limits.rs").read_text()
-    fixture+="use exact_gpu_manifest::vulkan::StageInterface;"+inline[inline.index("fn f16_artifact()"):inline.index("    #[test]")]
-    text+=Path("oracle/extended.in").read_text()
-    text+="mod fixtures { use super::*;"+fixture.replace("fn ","pub fn ")+"}"
-    return text
-''')
 (oracle/"guards.lsrk").write_text(Path("oracle/guards.lsrk").read_text()+Path("oracle/more_guards.lsrk").read_text())
 saved = root/"oracle/expanded"
 if saved.exists(): shutil.copyfile(saved,oracle/"vectors")

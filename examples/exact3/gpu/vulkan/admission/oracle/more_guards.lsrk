@@ -3,3 +3,27 @@ pub fn test_gv_admission_bad_layout() -> bool:
 	if gv_admission_layout(edit q: q.as_mut_slice())!=3: return false
 	if gv_admission_layout(edit q: q.as_mut_slice().take_mut(11))!=3: return false
 	return gv_admission_vertex(edit q: q.as_mut_slice().take_mut(0))==0
+
+pub fn test_gv_admission_truncated() -> bool:
+	var q: FixedArray[u64,37]=fixed_new()
+	if gv_admission_formats(edit q: q.as_mut_slice().take_mut(36))!=4294967295: return false
+	q[0]=22
+	if gv_admission_formats(edit q: q.as_mut_slice())!=4294967295: return false
+	if gv_admission_minimums(edit q: q.as_mut_slice())!=4294967295: return false
+	if gv_admission_transient(edit q: q.as_mut_slice().take_mut(3))!=3: return false
+	q[0]=0
+	q[1]=36
+	if gv_admission_shader(edit q: q.as_mut_slice().take_mut(0))!=2: return false
+	return gv_admission_shader(edit q: q.as_mut_slice())==2
+
+pub fn test_gv_admission_truncated_command() -> bool:
+	var q: FixedArray[u64,5]=fixed_new()
+	if gv_preflight_begin(edit q: q.as_mut_slice().take_mut(1))!=254: return false
+	if gv_preflight_begin(edit q: q.as_mut_slice())!=254: return false
+	q[1]=6
+	if gv_preflight_begin(edit q: q.as_mut_slice())!=254: return false
+	q[1]=3
+	if gv_preflight_begin(edit q: q.as_mut_slice())!=254: return false
+	q[1]=5
+	q[3]=2
+	return gv_preflight_begin(edit q: q.as_mut_slice())==254

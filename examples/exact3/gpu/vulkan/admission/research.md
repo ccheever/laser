@@ -36,3 +36,16 @@ The paired footprint run in oracle/footprint.csv included FFI and used
 one process for both arms. Median batch times were 1,556,486 ns for Rust
 and 4,510,803 ns for K. Linux reported 11,520 KiB peak RSS for the combined
 child. This does not isolate the allocator or prove a throughput ratio.
+
+## Command order
+
+The validation callback receives only commands that passed the device's
+shared validator. With an inert context, the pinned Rust preflight and its
+whole-check controls ran all 103 raw device_frames inputs and four frame
+literals extracted from the two ASTC tests. Vulkan registration and
+execution were absent. WGSL modules reach the expected source-shader
+refusal before a render pipeline is created. The comparison includes the
+successful native prefix length, which is not an assertion that the
+device accepted the frame. The first run exposed a Rust cast of SampleCount
+giving its enum ordinal instead of the native sample mask. Encoding now
+uses the pinned conversion.

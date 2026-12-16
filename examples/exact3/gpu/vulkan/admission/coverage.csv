@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-gpu/vulkan/src/preflight.rs,653,src,partial,2,admission.lsrk,K checks index format capability. Rust owns the ValidationView traversal and pass binding cache.
+gpu/vulkan/src/preflight.rs,653,src,partial,2,admission.lsrk preflight.lsrk,Command prefix and overlay checks. Rust retains pipeline and draw validation.
 gpu/vulkan/src/preflight/limits.rs,426,src,partial,2,admission.lsrk limits.lsrk,"K checks descriptors, vertex formats, workgroups, footprints, bindings and transient use. K schedules image queries and merges minimums. Snapshot storage and diagnostics remain Rust."
 gpu/vulkan/src/preflight/pipelines.rs,288,src,partial,2,admission.lsrk,"K applies the texture checks and first refusal. Rust owns snapshot lookup, pipeline matching and dispatch checks."
-gpu/vulkan/tests/support/preflight_tests.rs,232,test,untouched,0,,"Whole-draw comparison requires the live validation view, pipeline and shader state."
-gpu/vulkan/tests/support/device_frames.rs,829,test,untouched,0,,Frame cases require the live device and submission path.
-gpu/vulkan/tests/astc_zero_init.rs,316,test,untouched,0,,The ASTC validation target requires Linux or Android with a qualified driver.
+gpu/vulkan/tests/support/preflight_tests.rs,232,test,replayed,2,limits.lsrk admission.lsrk,Three support cases including combined sets. Whole-frame helpers run as Rust controls.
+gpu/vulkan/tests/support/device_frames.rs,829,test,partial,2,preflight.lsrk,103 raw frames through first refusal. Baked corpus and submission not run.
+gpu/vulkan/tests/astc_zero_init.rs,316,test,partial,2,preflight.lsrk,All four native preflight inputs. No validation layer for capability negotiation or readback.

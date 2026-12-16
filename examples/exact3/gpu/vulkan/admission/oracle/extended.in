@@ -10,6 +10,12 @@ mod ffi {
     use super::*;
     #[derive(Default)]
     pub struct Context {
+        pub profile:Profile,
+        pub max_buffer_size:u64,
+        pub properties:vk::PhysicalDeviceProperties,
+        pub trace:std::cell::RefCell<trace::Trace>,
+        pub laps:Laps,
+        pub accept:bool,
         pub flags:u32,
         pub probes:std::cell::RefCell<Vec<(u64,Vec<u64>)>>,
     }
@@ -23,6 +29,11 @@ mod ffi {
             let last=rows.last_mut().unwrap();
             assert_eq!(last.0,f.as_raw() as u64);
             last.1.push(u.as_raw() as u64);
+            if self.accept {
+                return Ok(vk::ImageFormatProperties{max_extent:vk::Extent3D{width:4096,height:4096,depth:1},
+                    max_mip_levels:32,max_array_layers:512,sample_counts:vk::SampleCountFlags::from_raw(7),
+                    max_resource_size:1<<31});
+            }
             Err(())
         }
     }
@@ -41,7 +52,7 @@ fn attributes() {
     }
 }
 
-fn descriptors(sets:&[&[BindingLayout]],l:&vk::PhysicalDeviceLimits) {
+fn descriptor_words(sets:&[&[BindingLayout]],l:&vk::PhysicalDeviceLimits) ->(Vec<u64>,u32){
     let mut q=vec![sets.len() as u64, l.max_bound_descriptor_sets as u64,
         l.max_per_stage_resources as u64];
     q.extend([l.max_per_stage_descriptor_uniform_buffers,l.max_per_stage_descriptor_storage_buffers,
@@ -56,6 +67,10 @@ fn descriptors(sets:&[&[BindingLayout]],l:&vk::PhysicalDeviceLimits) {
         Ok(())=>0, Err(e) if e.contains("set limit")=>1,
         Err(e) if e.contains("descriptor limit")=>2, Err(e)=>panic!("{e}")
     };
+    (q,status)
+}
+fn descriptors(sets:&[&[BindingLayout]],l:&vk::PhysicalDeviceLimits) {
+    let (q,status)=descriptor_words(sets,l);
     compare!(gv_admission_layout,q.clone(),q,status);
 }
 
