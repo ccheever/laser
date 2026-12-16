@@ -92,6 +92,18 @@ pub fn test_cl_design_fold_to_plan() -> bool:
   if not forma_folds_value(edit book: results,name: b"gap",css: b"2px",kind: 1,tuple: 0,variant: 1,bits: 0,edit dst: dst.as_mut_slice()): return false
   if not forma_folds_value(edit book: results,name: b"gap",css: b"6px",kind: 1,tuple: 1,variant: 1,bits: 0,edit dst: dst.as_mut_slice()): return false
   if forma_probe_fold(designs:,design: 0,probe: 0,warnings: 0,fallbacks: 0,dials: 0,edit book: results,edit dst: dst.as_mut_slice(),edit folds:)!=h: return false
+  var slices: Arena[PlanText]=arena_new(0)
+  let folded=dst.as_slice().take(results.end)
+  let row=folds.at(0)
+  for i in 0..<row.tuples:
+    let p=forma_folds_find(data: folded,h: row.tokens,name: b"gap",tuple: i,icon: false)
+    if p==0: return false
+    let css=p+28+folded.read_u32_le(p+24)
+    if not slices.push(PlanText(offset: css+4,len: folded.read_u32_le(css),lent: false)): return false
+  return cl_design_install_tuples(folded:,slices:)
+
+fn cl_design_install_tuples(folded: Slice[u8], slices: Arena[PlanText]) -> bool:
+  facets fuel
   var b=plan_builder_empty()
   var header=plan_codec_empty_header()
   var tables: Arena[PlanTable]=arena_new(0)
@@ -110,14 +122,6 @@ pub fn test_cl_design_fold_to_plan() -> bool:
   for i in 0..<2:
     if not values.push(PlanText(offset: i,len: 1,lent: false)): return false
   if plan_builder_axis(edit tables:,edit cells:,edit capacity:,edit pool:,edit spans:,edit text:,edit index:,name: b"scale",data: b"sl",values:)!=0: return false
-  var slices: Arena[PlanText]=arena_new(0)
-  let folded=dst.as_slice().take(results.end)
-  let row=folds.at(0)
-  for i in 0..<row.tuples:
-    let p=forma_folds_find(data: folded,h: row.tokens,name: b"gap",tuple: i,icon: false)
-    if p==0: return false
-    let css=p+28+folded.read_u32_le(p+24)
-    if not slices.push(PlanText(offset: css+4,len: folded.read_u32_le(css),lent: false)): return false
   let first=slices.at(0)
   let value=folded.tail(first.offset).take(first.len)
   if plan_builder_theme_token(edit b:,edit tables:,edit cells:,edit capacity:,edit pool:,edit spans:,edit text:,edit index:,edit pending:,edit targets:,edit saved:,name: b"gap",role: b"",value:,kind: 1,data: folded,slices:)!=0: return false

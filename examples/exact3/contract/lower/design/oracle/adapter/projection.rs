@@ -10,7 +10,7 @@ pub(super) fn scheme_rows(f: &forma::Folding) -> (u32, Vec<u32>, Vec<u64>) {
             (t.name.as_str(), 0),
             (d.name.value.as_str(), 1),
             (t.name.as_str(), 1),
-            (d.value.value.trim(), 1),
+            (d.value.value.as_str(), 129),
         ]
     }));
     let mut data = Vec::new();
@@ -109,7 +109,7 @@ pub(super) fn profile_rows(d: &forma::Design) -> (u32, Vec<u32>, Vec<u8>) {
     let (ids, first) = keys(
         d.tokens
             .iter()
-            .flat_map(|t| [(t.name.value.as_str(), 1), (t.value.value.trim(), 1)]),
+            .flat_map(|t| [(t.name.value.as_str(), 1), (t.value.value.as_str(), 129)]),
     );
     let mut rows = Vec::new();
     let mut data = Vec::new();

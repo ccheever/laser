@@ -62,6 +62,7 @@ def install(lower,work):
     original=original[:a]+"""                roles: super::design_packet::role_rows(1,&uses_left.words.iter().map(String::as_str).collect::<Vec<_>>())
                     .into_iter().map(|(_,name)|name).collect(),
 """+original[b:]
+    original=original.replace('use super::role_named;', '')
     scan.write_text(original+'\n'+(here.parent/'forest.rs').read_text()+(here/'forest.inc').read_text())
     patch(src/'theme/retained.rs','retained.rs')
     (src/'theme/design_doc.rs').write_text((here.parent/'document.rs').read_text()+(here/'document.inc').read_text())

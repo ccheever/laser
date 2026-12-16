@@ -8,6 +8,18 @@ unrelated groups. No ABI pointer may escape the call.
 
 ## For the lead
 
+### scheme.rs on aa4e82d684
+
+Mode 129 in cl_theme_keys trims the complete declared value in K before
+both role resolution and exact fallback. The adapter supplies raw strings,
+value discriminants, alpha bits and CSS. The scheme function emits no
+diagnostic and returns no spans. It silently drops parse and fold errors.
+The shared reply needs a connection to check_design over the merged app
+and packages with stand-in profiles and the real vocabulary. It must also
+supply fixed flags on checked tokens, matched declaration IDs, One versus
+light-dark and full wide alpha bits for each tuple. forma_folds_value
+stores explicit replies. It cannot derive these fields from source.
+
 ### bind.rs on aa4e82d684
 
 The admitted entry ordinal lends the already remapped span. Each binding
