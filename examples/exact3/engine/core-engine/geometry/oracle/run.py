@@ -10,6 +10,7 @@ import traceback
 import collect
 import clearance
 import layout
+import audit
 import replay
 
 home = Path.cwd()
@@ -105,6 +106,7 @@ def main():
     for trace in [*traces, diagnostics, lengths]:
         assert trace.read_bytes() == (home / 'oracle' / trace.name).read_bytes(), trace.name
     c.check_pins()
+    c.report['mutations'] = audit.check()
     c.report['replayed_files'] = sorted({file for file, _ in roster.values()} -
                                         {roster[name][0] for name in pending})
     c.report['passed'] = True

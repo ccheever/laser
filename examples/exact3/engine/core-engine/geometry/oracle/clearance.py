@@ -90,7 +90,7 @@ def generate(path):
         assert f'column {attr}\n' in src
         args = [attrs(attr), bytes([style]), diagnostic.encode(), msg.encode()]
         code += f'\n@export_abi\nfn test_ce_clearance_{i}() -> bool:\n'
-        code += '\treturn ce_geometry_clearance(' + ','.join(
+        code += '  return ce_geometry_clearance(' + ','.join(
             key + ':' + literal(data) for key, data in zip(('a', 'rows', 'id', 'message'), args)) + ')\n'
     return code, len(cases)
 
