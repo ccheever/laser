@@ -1,0 +1,129 @@
+{
+  "files": {
+    "model.lsrk": {
+      "record": "kmutate-final.tsv",
+      "revision": "02ce1da134",
+      "sha256": "e93cb4942a6ba9f22ac84aba1bd13ca16e00c9b5a4115122f5af4b6e2ffdf32d"
+    },
+    "owners.lsrk": {
+      "record": "kmutate-final.tsv",
+      "revision": "e48f9e7a35",
+      "sha256": "cd86a85283fe612161795b6e47a992b8e29f70fc5759b25feef8f9048e0065df"
+    },
+    "report.lsrk": {
+      "record": "kmutate-final.tsv",
+      "revision": "02ce1da134",
+      "sha256": "3395bc53c262db867fc35d4724d6194c6c520160beb6a59d0e7063f74a3357ff"
+    },
+    "shader.lsrk": {
+      "record": "kmutate-final.tsv",
+      "revision": "02ce1da134",
+      "sha256": "28d8cb610c314c47f0fd6bc613080f26a89ffaaa3eb5dc653399ec608215447d"
+    },
+    "sync.lsrk": {
+      "record": "kmutate-final.tsv",
+      "revision": "e48f9e7a35",
+      "sha256": "658a5cef70aec149bf06555c473ac086d5462654fe779d5db929b70c66a73098"
+    }
+  },
+  "inputs": {
+    "model.lsrk": "758b7430af5554890e9ed61faaba9dba6dfaf3380a7b3861e9792c7c0c5a9217",
+    "modules": "c46a7be1887548c858c5ad2f74c02e84eb78627e80c83c0e279e36a5cdd74e64",
+    "oracle/join.py": "fbf88bcf74ef4a8cb5a5ec29325eccd691f886d7473bdd0578bedbbf0f48c4d2",
+    "oracle/mutate.py": "e45d0b54eab5a688336631ac17e1bd839cc73346d1242b6774251ba66ca64218",
+    "oracle/mutations.tsv": "b9b1734ad68649aab86509655d7d8e4fce5e2d7dc62fcf1e22b4a76efe7e3e89",
+    "oracle/replay.lsrk": "e82e579434e48fc8f984b495ff82710a091479561dabcaf1f31af7715760d78e",
+    "oracle/vectors.txt": "0ec91aa192af8ac39217454320e3d57c688e71e575e1c738f19e5f7aa2e2ebef",
+    "oracle/wasm.mjs": "808af7c7406db86109f59272542a6f4f6fed35750a2c4086b967c3aaa52d4a98",
+    "owners.lsrk": "6bda72b9179587cdd4f12e6202ffd9c5679fed99a05560ef16fa7562bee9485a",
+    "report.lsrk": "1a4778c8c30deab4f125ff71de0ea677f68d50f89f0282d810930d446f15bb37",
+    "shader.lsrk": "5214b6ab70cdabf59be08a85ddba67b15e0bb53537fc504f3c31d4cf354deaa3",
+    "sync.lsrk": "28eabcf6fca43fb1e73fdc12b2eea71086aac8a28ec0b59c2b37574bcd40e97c",
+    "vendor/SOURCES.tsv": "d70c6b37cfe7398fe1648e6024d776bbca256335e733efc9831f2a2161b29adb",
+    "vendor/base/007/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+    "vendor/core/types.lsrk": "749d98737019b5cf8abe3594bc7f9a91b5434ad51f88e913b339f4ec2a8b942f",
+    "vendor/data/text.lsrk": "41528782d51ba4478a9e44c89a5b613f5c87d2e01a0e2eaf6a5c9fd17a441deb",
+    "vendor/math/definitions.lsrk": "a9f7ef6652e81c89a21c70ba3a26139c8ed246b3c70b31a4ea59d87f291487cf",
+    "vendor/math/libm-LICENSE.txt": "3823dda7cf046602f4b4e77ec8e227863dc4736037cc85bb33d9f19febe16bb7",
+    "vendor/math/mix.lsrk": "934b5d5ed0a2432a2a40acd90ad97115ce2b38f1e2a0fef72398b9507bec3ff2",
+    "vendor/math/scalar.lsrk": "c6b8cd8b30e249b355dea5fc088e239494c7daca0b7bf0ea496b918c784c0885",
+    "vendor/math/shader_fns.lsrk": "fa9d5523943e66b112b9b07e893cdee95c09c3d0ab56c50041313b2fce64abd9",
+    "vendor/math/turn.lsrk": "1edca2662742d1acf1a92a758b993e710329e2a00ce8b87291b9b4baccb9e3bb",
+    "vendor/math/types.lsrk": "3fbd1610f2f1a0753ba7113e7e063c74baaaa2a2882b1056deb144a93f8c27c6",
+    "vendor/math/vector.lsrk": "783c0c3e7fd09c0344cf7a13319c6e4ba46dbaaa2da817ddfa8af68316d2974a",
+    "vendor/render-core/endpoints.lsrk": "8ebc027fdf670a00c4333dc15fa29bdab2d0a73f55d69cdc276ff48f6f731e2d",
+    "vendor/render-core/project.lsrk": "3fa3d262567bd911fe31556502a48632a3355088b50d3d216afc57f932b958ee",
+    "vendor/render-core/projection.lsrk": "528ed890fcca909c6073d38a150803706a7e44c8ced4553258e322d38a788260",
+    "vendor/render-core/types.lsrk": "aa03b4811e6f1109d80c5d7819b3ab17f24d35cdf233d6c7fa98db75ad318de8",
+    "vendor/render-core/view.lsrk": "88f80e5fc9fa1a7ec804ac850eac97293a3762a47167a18875346f87041a2116"
+  },
+  "runs": {
+    "02ce1da134": {
+      "inputs": {
+        "model.lsrk": "758b7430af5554890e9ed61faaba9dba6dfaf3380a7b3861e9792c7c0c5a9217",
+        "modules": "b9812cc938d404bf9cf78365ad0c2621df4ca32f3f7f3e7ba846065b4e80a05e",
+        "oracle/join.py": "fbf88bcf74ef4a8cb5a5ec29325eccd691f886d7473bdd0578bedbbf0f48c4d2",
+        "oracle/mutate.py": "e45d0b54eab5a688336631ac17e1bd839cc73346d1242b6774251ba66ca64218",
+        "oracle/mutations.tsv": "911ade5e461775502ea2145ad4d018a79ef2ec0dcb8bfc0b464353062c0c1b6b",
+        "oracle/replay.lsrk": "03849533d1d946cd63271174760d1a18482973e9604a1a28c3280b3c717ecb0a",
+        "oracle/vectors.txt": "0ec91aa192af8ac39217454320e3d57c688e71e575e1c738f19e5f7aa2e2ebef",
+        "oracle/wasm.mjs": "808af7c7406db86109f59272542a6f4f6fed35750a2c4086b967c3aaa52d4a98",
+        "owners.lsrk": "6bda72b9179587cdd4f12e6202ffd9c5679fed99a05560ef16fa7562bee9485a",
+        "report.lsrk": "1a4778c8c30deab4f125ff71de0ea677f68d50f89f0282d810930d446f15bb37",
+        "shader.lsrk": "5214b6ab70cdabf59be08a85ddba67b15e0bb53537fc504f3c31d4cf354deaa3",
+        "sync.lsrk": "28eabcf6fca43fb1e73fdc12b2eea71086aac8a28ec0b59c2b37574bcd40e97c",
+        "vendor/base/006/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+        "vendor/core/types.lsrk": "749d98737019b5cf8abe3594bc7f9a91b5434ad51f88e913b339f4ec2a8b942f",
+        "vendor/data/text.lsrk": "41528782d51ba4478a9e44c89a5b613f5c87d2e01a0e2eaf6a5c9fd17a441deb",
+        "vendor/math/definitions.lsrk": "9d555c7fbc0fe39da8477870c93b3c3738ae8da4821b7cce6d9665b57d66b3a3",
+        "vendor/math/libm-LICENSE.txt": "3823dda7cf046602f4b4e77ec8e227863dc4736037cc85bb33d9f19febe16bb7",
+        "vendor/math/mix.lsrk": "934b5d5ed0a2432a2a40acd90ad97115ce2b38f1e2a0fef72398b9507bec3ff2",
+        "vendor/math/scalar.lsrk": "c6b8cd8b30e249b355dea5fc088e239494c7daca0b7bf0ea496b918c784c0885",
+        "vendor/math/shader_fns.lsrk": "fa9d5523943e66b112b9b07e893cdee95c09c3d0ab56c50041313b2fce64abd9",
+        "vendor/math/turn.lsrk": "1edca2662742d1acf1a92a758b993e710329e2a00ce8b87291b9b4baccb9e3bb",
+        "vendor/math/types.lsrk": "3fbd1610f2f1a0753ba7113e7e063c74baaaa2a2882b1056deb144a93f8c27c6",
+        "vendor/math/vector.lsrk": "783c0c3e7fd09c0344cf7a13319c6e4ba46dbaaa2da817ddfa8af68316d2974a",
+        "vendor/render-core/endpoints.lsrk": "8ebc027fdf670a00c4333dc15fa29bdab2d0a73f55d69cdc276ff48f6f731e2d",
+        "vendor/render-core/project.lsrk": "3fa3d262567bd911fe31556502a48632a3355088b50d3d216afc57f932b958ee",
+        "vendor/render-core/projection.lsrk": "528ed890fcca909c6073d38a150803706a7e44c8ced4553258e322d38a788260",
+        "vendor/render-core/types.lsrk": "aa03b4811e6f1109d80c5d7819b3ab17f24d35cdf233d6c7fa98db75ad318de8",
+        "vendor/render-core/view.lsrk": "88f80e5fc9fa1a7ec804ac850eac97293a3762a47167a18875346f87041a2116"
+      },
+      "key": "240b805b304dbaeff08eeb71aa85b61d84fb5b8c2f47a420aef4643f2804c5e4"
+    },
+    "e48f9e7a35": {
+      "inputs": {
+        "model.lsrk": "758b7430af5554890e9ed61faaba9dba6dfaf3380a7b3861e9792c7c0c5a9217",
+        "modules": "b9812cc938d404bf9cf78365ad0c2621df4ca32f3f7f3e7ba846065b4e80a05e",
+        "oracle/join.py": "fbf88bcf74ef4a8cb5a5ec29325eccd691f886d7473bdd0578bedbbf0f48c4d2",
+        "oracle/mutate.py": "e45d0b54eab5a688336631ac17e1bd839cc73346d1242b6774251ba66ca64218",
+        "oracle/mutations.tsv": "b9b1734ad68649aab86509655d7d8e4fce5e2d7dc62fcf1e22b4a76efe7e3e89",
+        "oracle/replay.lsrk": "e82e579434e48fc8f984b495ff82710a091479561dabcaf1f31af7715760d78e",
+        "oracle/vectors.txt": "0ec91aa192af8ac39217454320e3d57c688e71e575e1c738f19e5f7aa2e2ebef",
+        "oracle/wasm.mjs": "808af7c7406db86109f59272542a6f4f6fed35750a2c4086b967c3aaa52d4a98",
+        "owners.lsrk": "6bda72b9179587cdd4f12e6202ffd9c5679fed99a05560ef16fa7562bee9485a",
+        "report.lsrk": "1a4778c8c30deab4f125ff71de0ea677f68d50f89f0282d810930d446f15bb37",
+        "shader.lsrk": "5214b6ab70cdabf59be08a85ddba67b15e0bb53537fc504f3c31d4cf354deaa3",
+        "sync.lsrk": "28eabcf6fca43fb1e73fdc12b2eea71086aac8a28ec0b59c2b37574bcd40e97c",
+        "vendor/SOURCES.tsv": "7b0483fbc2cfb3895888c0e075390c9c26937fba94509e9c4e40591aec654514",
+        "vendor/base/006/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+        "vendor/core/types.lsrk": "749d98737019b5cf8abe3594bc7f9a91b5434ad51f88e913b339f4ec2a8b942f",
+        "vendor/data/text.lsrk": "41528782d51ba4478a9e44c89a5b613f5c87d2e01a0e2eaf6a5c9fd17a441deb",
+        "vendor/math/definitions.lsrk": "9d555c7fbc0fe39da8477870c93b3c3738ae8da4821b7cce6d9665b57d66b3a3",
+        "vendor/math/libm-LICENSE.txt": "3823dda7cf046602f4b4e77ec8e227863dc4736037cc85bb33d9f19febe16bb7",
+        "vendor/math/mix.lsrk": "934b5d5ed0a2432a2a40acd90ad97115ce2b38f1e2a0fef72398b9507bec3ff2",
+        "vendor/math/scalar.lsrk": "c6b8cd8b30e249b355dea5fc088e239494c7daca0b7bf0ea496b918c784c0885",
+        "vendor/math/shader_fns.lsrk": "fa9d5523943e66b112b9b07e893cdee95c09c3d0ab56c50041313b2fce64abd9",
+        "vendor/math/turn.lsrk": "1edca2662742d1acf1a92a758b993e710329e2a00ce8b87291b9b4baccb9e3bb",
+        "vendor/math/types.lsrk": "3fbd1610f2f1a0753ba7113e7e063c74baaaa2a2882b1056deb144a93f8c27c6",
+        "vendor/math/vector.lsrk": "783c0c3e7fd09c0344cf7a13319c6e4ba46dbaaa2da817ddfa8af68316d2974a",
+        "vendor/render-core/endpoints.lsrk": "8ebc027fdf670a00c4333dc15fa29bdab2d0a73f55d69cdc276ff48f6f731e2d",
+        "vendor/render-core/project.lsrk": "3fa3d262567bd911fe31556502a48632a3355088b50d3d216afc57f932b958ee",
+        "vendor/render-core/projection.lsrk": "528ed890fcca909c6073d38a150803706a7e44c8ced4553258e322d38a788260",
+        "vendor/render-core/types.lsrk": "aa03b4811e6f1109d80c5d7819b3ab17f24d35cdf233d6c7fa98db75ad318de8",
+        "vendor/render-core/view.lsrk": "88f80e5fc9fa1a7ec804ac850eac97293a3762a47167a18875346f87041a2116"
+      },
+      "key": "359b8c047d9290d1dc1f72cbf3b74b650d6f3ec13a1ed039ece2fe30749031c3"
+    }
+  }
+}

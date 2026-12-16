@@ -1,0 +1,70 @@
+{
+  "files": {
+    "check.lsrk": {
+      "record": "kmutate-final.tsv",
+      "revision": "5ed0f90d84",
+      "sha256": "c59bacb2c11b10d25c7f0307fd50ed8187091f7eca34d1db3a897396c2b7b4ee"
+    },
+    "oracle/registration.lsrk": {
+      "record": "kmutate-registration.tsv",
+      "revision": "8f958b4bad",
+      "sha256": "57632b11e6a6843a7a8dc47da87f2c207b32499729b65460620675c845dcdad5"
+    }
+  },
+  "inputs": {
+    "check.lsrk": "3f458a290de8fd4c66332770295cba9159e4d113d337737fb562bf844fd8edfb",
+    "modules": "354b02df1984c9924cbff9d6cba42a86f5368a992fccbbdec1d69e55a1638a3f",
+    "oracle/mutate.py": "5d96487917570d588c9e396165fe54d81a069ede4f78f845d93c9e8258617efb",
+    "oracle/mutations.tsv": "8d89e99b022bbe8f4532481b0b95ebd9964b261543be1ddd8e91d60a1ae48587",
+    "oracle/registration.lsrk": "3a1f1fa456bc89ca610e9e6663f9aa5dfa5e9dcde8c3875fa7eaa64f52d97f02",
+    "oracle/registration_replay.lsrk": "e805ef7cccd4c4236c906d080a376bb7430c4819c2832aff8148ae9078b376d1",
+    "oracle/replay.lsrk": "ce7ced4945fde365865804b827124a692948073e93d9c1ae58ffa0a2e5a67d60",
+    "oracle/vectors.txt": "cff6d123dea9a14287a72af580e08d6a31ab2688a015f6db9c713eefa3f29c03",
+    "oracle/wasm.mjs": "808af7c7406db86109f59272542a6f4f6fed35750a2c4086b967c3aaa52d4a98",
+    "vendor/SOURCES.tsv": "4c9bf89f9b809c567fa6f4e6574d14b698df70e34bfbfb4180e0b432ecf63ed6",
+    "vendor/base/007/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+    "vendor/core/head.lsrk": "348b2f4c3550d420b4b950e31fbda6778365430ec61ef90ba428681868d80c82",
+    "vendor/core/types.lsrk": "749d98737019b5cf8abe3594bc7f9a91b5434ad51f88e913b339f4ec2a8b942f",
+    "vendor/data/text.lsrk": "416f11aa9b1ff962ec691e63c54c9fd89f69df37fd59399c205b6be631a48d2c"
+  },
+  "runs": {
+    "5ed0f90d84": {
+      "inputs": {
+        "check.lsrk": "3f458a290de8fd4c66332770295cba9159e4d113d337737fb562bf844fd8edfb",
+        "modules": "354b02df1984c9924cbff9d6cba42a86f5368a992fccbbdec1d69e55a1638a3f",
+        "oracle/mutate.py": "5d96487917570d588c9e396165fe54d81a069ede4f78f845d93c9e8258617efb",
+        "oracle/mutations.tsv": "8d89e99b022bbe8f4532481b0b95ebd9964b261543be1ddd8e91d60a1ae48587",
+        "oracle/registration.lsrk": "3a1f1fa456bc89ca610e9e6663f9aa5dfa5e9dcde8c3875fa7eaa64f52d97f02",
+        "oracle/registration_replay.lsrk": "e805ef7cccd4c4236c906d080a376bb7430c4819c2832aff8148ae9078b376d1",
+        "oracle/replay.lsrk": "ce7ced4945fde365865804b827124a692948073e93d9c1ae58ffa0a2e5a67d60",
+        "oracle/vectors.txt": "cff6d123dea9a14287a72af580e08d6a31ab2688a015f6db9c713eefa3f29c03",
+        "oracle/wasm.mjs": "808af7c7406db86109f59272542a6f4f6fed35750a2c4086b967c3aaa52d4a98",
+        "vendor/SOURCES.tsv": "4c9bf89f9b809c567fa6f4e6574d14b698df70e34bfbfb4180e0b432ecf63ed6",
+        "vendor/base/007/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+        "vendor/core/head.lsrk": "348b2f4c3550d420b4b950e31fbda6778365430ec61ef90ba428681868d80c82",
+        "vendor/core/types.lsrk": "749d98737019b5cf8abe3594bc7f9a91b5434ad51f88e913b339f4ec2a8b942f",
+        "vendor/data/text.lsrk": "416f11aa9b1ff962ec691e63c54c9fd89f69df37fd59399c205b6be631a48d2c"
+      },
+      "key": "5992ba849b5b6c4fec4d0169be26acb40ca9c308302c1a6654ed339fb4bff2d6"
+    },
+    "8f958b4bad": {
+      "inputs": {
+        "check.lsrk": "3f458a290de8fd4c66332770295cba9159e4d113d337737fb562bf844fd8edfb",
+        "modules": "354b02df1984c9924cbff9d6cba42a86f5368a992fccbbdec1d69e55a1638a3f",
+        "oracle/mutate.py": "979db9c2fc7781225f4adae458e6934d70fe3f1bcf666f63ed91ecadb5aad796",
+        "oracle/mutations.tsv": "8d7c136288106630c825e07b43a5556cd9d1d2cac4562507c399a6135612f45f",
+        "oracle/registration.lsrk": "3a1f1fa456bc89ca610e9e6663f9aa5dfa5e9dcde8c3875fa7eaa64f52d97f02",
+        "oracle/registration_replay.lsrk": "e805ef7cccd4c4236c906d080a376bb7430c4819c2832aff8148ae9078b376d1",
+        "oracle/replay.lsrk": "ce7ced4945fde365865804b827124a692948073e93d9c1ae58ffa0a2e5a67d60",
+        "oracle/vectors.txt": "ef70d178bbf4db4e12c508751789fccc9f821a9fceccef59349ce0976dd9e78c",
+        "oracle/wasm.mjs": "808af7c7406db86109f59272542a6f4f6fed35750a2c4086b967c3aaa52d4a98",
+        "vendor/SOURCES.tsv": "4c9bf89f9b809c567fa6f4e6574d14b698df70e34bfbfb4180e0b432ecf63ed6",
+        "vendor/base/007/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+        "vendor/core/head.lsrk": "348b2f4c3550d420b4b950e31fbda6778365430ec61ef90ba428681868d80c82",
+        "vendor/core/types.lsrk": "749d98737019b5cf8abe3594bc7f9a91b5434ad51f88e913b339f4ec2a8b942f",
+        "vendor/data/text.lsrk": "416f11aa9b1ff962ec691e63c54c9fd89f69df37fd59399c205b6be631a48d2c"
+      },
+      "key": "51703e08b5ff4ddbbf299c820f0e3e845baab264971b1fa780632633273f5692"
+    }
+  }
+}

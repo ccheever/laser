@@ -176,13 +176,27 @@ def replay(code):
     assert f"{len(groups)}/{len(groups)} passed" in msg,msg
     run(laser,"build","suite.lsrk","--release","--lean","--target=wasm32","--wasm-ld-arg","-zstack-size=1048576","-o","suite.wasm")
     run("node",here/"oracle/wasm.mjs",*["laser_test_"+t for t in groups])
+    from sweeps import check
+    info["sweeps"]=check(info["compiler_pin"])
+    # The checked, unoptimized Wasm build is cheaper than three test
+    # engines per fault. Require identical baseline inputs to pass first.
+    def fast():
+        run(laser,"build","mutant.lsrk","--dev","--lean","--target=wasm32",
+            "--wasm-ld-arg","-zstack-size=1048576","-o","suite.wasm")
+        return run("node",here/"oracle/wasm.mjs",*["laser_test_"+t for t in groups],allow=True)
+    (work/"mutant.lsrk").write_text(tests)
+    assert fast().returncode==0
     killed=[]
     for line in Path("oracle/mutations.tsv").read_text().splitlines():
         tag,a,b=line.split("\t")
         assert code.count(a)==1,a
         (work/"mutant.lsrk").write_text(tests.replace(a,b,1))
-        m=run(laser,"test","mutant.lsrk",allow=True)
-        assert m.returncode and "FAIL test_" in m.stdout,(tag,m.stdout[-800:])
+        m=fast()
+        if m.returncode:
+            assert "AssertionError" in m.stdout and "laser_test_" in m.stdout,(tag,m.stdout[-800:])
+        else:
+            m=run(laser,"test","mutant.lsrk",allow=True)
+            assert m.returncode and "FAIL test_" in m.stdout,(tag,m.stdout[-800:])
         killed.append(tag)
     info["rungs"][2]=dict(vectors=groups,three_arm=len(groups),wasm=len(groups),rejected=killed,
         sha256=hashlib.sha256(data.encode()).hexdigest())
