@@ -46,9 +46,23 @@ pub fn test_incident_refusal() -> bool:
 	if p3_incident_edit(edit rows: tiny, row: a, live: true): return false
 	return tiny.len==0
 
+pub fn test_incident_front() -> bool:
+	facets fuel
+	var rows: Arena[P3IncidentRow]=arena_new(0)
+	for i in 0..<5:
+		let key=p3_incident_row(owner: 2, a: 8589934593, b: 12884901889, low: 0, high: i)
+		if not p3_incident_edit(edit rows:, row: key, live: true): return false
+	let first=rows.at(0)
+	if not p3_incident_edit(edit rows:, row: first, live: false): return false
+	if rows.len!=4: return false
+	for i in 0..<4:
+		if rows.at(i).parts!=as_u64(i+1): return false
+	return true
+
 @export_abi
 pub fn p3_replay() -> u32:
 	facets fuel
+	if not test_incident_front(): return 10
 	if not test_incident_order(): return 1
 	if not test_incident_remove(): return 2
 	if not test_incident_refusal(): return 3

@@ -1,0 +1,47 @@
+// The retry and reread lists belong to the same edit revision. Never
+// expose a partial replacement to the next retry. Keep input order
+// even when a boundary supplies a repeated id.
+@export_abi
+fn p3_refresh_copy(source: Slice[u32], clear: bool, edit dst: Slice[u32]) -> u32:
+	facets fuel
+	if clear: return 0
+	if source.len>dst.len: return 0xffffffff
+	var before: Arena[P3WorkId]=arena_new(0)
+	var after: Arena[P3WorkId]=arena_new(0)
+	for i in 0..<source.len:
+		if not before.push(p3_work_id(index: source[i], generation: 0)): return 0xffffffff
+	if not p3_work_snapshot(src: before, edit dst: after): return 0xffffffff
+	for k in 0..<after.len: dst[k]=after.at(k).index
+	return after.len
+
+// Filter retained holds by physical slot, preserving their full
+// generation. A rebuild discards the previous revision's holds.
+@export_abi
+fn p3_refresh_holds(source: Slice[u64], edited: Slice[u32], rebuild: bool, edit dst: Slice[u64]) -> u32:
+	facets fuel
+	if rebuild: return 0
+	var removed: Arena[P3WorkId]=arena_new(0)
+	for i in 0..<edited.len:
+		let at=p3_work_id(index: edited[i], generation: 0)
+		if not p3_work_add(edit rows: removed, id: at): return 0xffffffff
+	var keep: Arena[P3WorkId]=arena_new(0)
+	for k in 0..<source.len:
+		let raw=source[k]
+		let key=p3_work_id(index: as_u32(raw>>32), generation: as_u32(raw&0xffffffff))
+		if p3_work_find(rows: removed, id: p3_work_id(index: key.index, generation: 0))!=removed.len: continue
+		if not keep.push(key): return 0xffffffff
+	if keep.len>dst.len: return 0xffffffff
+	for j in 0..<keep.len:
+		let item=keep.at(j)
+		dst[j]=pc_entity_key(index: item.index, generation: item.generation)
+	return keep.len
+
+// A held target consumes a write without waking the body. A repair,
+// a changed shape table, or a child proxy always requires a reread.
+@export_abi
+fn p3_refresh_hold(repair, shapes, wake, root: bool, motion: u32, target: bool, active: u32, pose, prior: GMPose) -> bool:
+	if repair or shapes or wake or not root: return false
+	if motion!=1 or target or active!=1: return false
+	if not gm_finite3(pose.t) or not p3_finite_q(pose.q) or not gm_finite3(pose.s): return false
+	let checked=GMPose(t: p3_canonical_vec(pose.t), q: pc_canonical_quat(pose.q), s: p3_canonical_vec(pose.s))
+	return gm_pose_eq(a: checked, b: prior)

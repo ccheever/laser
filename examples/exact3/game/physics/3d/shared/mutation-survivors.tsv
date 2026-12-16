@@ -22,3 +22,7 @@ shared/ledger.lsrk	41	2	3	greater	At 47467334ce, the private comparator has only
 shared/ledger.lsrk	49	2	3	lower bound	At 47467334ce, the unbounded search can choose any pivot inside the half-open range. Dividing by three still shrinks the range on both branches.
 shared/changed_paths.lsrk	13	<=	<	loan start	At equality the remaining length is zero. The second check already requires seven words.
 shared/kernel.lsrk	30	false	true	initial readiness	The next if and else both assign ready before its first read. The branch callbacks depend only on cached and current.
+shared/adjacent.lsrk	22	<	<=	endpoint order	At 47467334ce, the branch is reached only for unequal endpoints.
+shared/adjacent.lsrk	23	<	<=	endpoint order	At 47467334ce, the branch is reached only for unequal endpoints.
+shared/adjacent.lsrk	32	2	3	lower bound	At 47467334ce, the unbounded search can choose any pivot inside the half-open range. Dividing by three still shrinks the range on both branches.
+shared/adjacent.lsrk	60	1	0	first equal row	At 47467334ce, the removal branch has already established that the first row is equal. Rescanning it leaves the same end index.

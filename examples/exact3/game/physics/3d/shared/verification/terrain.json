@@ -42,17 +42,17 @@
     "discover": 90,
     "ordinary": 72
   },
-  "sha256": "109ae9eee0b1f4ddfb842aa6eb430be736311c7054e1d27cad38172414d059c6",
+  "sha256": "6f7b68174eb9f9529e47e37ce8d7ff8430eff9387141675393e70c0142191cbf",
   "vectors_sha256": "69d2bd0deb81114edd47e8a2a183429075ead245a01e65627210cce412264bc3",
   "wasm_vectors": 837,
   "three_arm_tests": 837,
   "native64": {
-    "approved": 3676,
-    "residual": 1575
+    "approved": 3706,
+    "residual": 1586
   },
   "wasm32": {
-    "approved": 3676,
-    "residual": 1575
+    "approved": 3706,
+    "residual": 1586
   },
   "mode": "verify"
 }

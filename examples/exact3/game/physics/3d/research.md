@@ -611,3 +611,22 @@ for the linear capacity law. Each source row is resolved once and
 K remembers the position of the first failed pose. Five family
 sizes have traces in which the input order reverses two different
 pose failures.
+
+## Reading only the nodes a query visits
+
+The immutable word loan already lasts across descent and suspension.
+Loading every node into an arena on each batch made a sparse query
+linear in tree size before it had visited the root. A check of the
+node count against twice the complete slot count suffices for the
+loan. The cursor can then load a typed row as it reaches each node.
+On the seven paired native measurements the median time for 512
+queries fell from 18,609,056 to 397,708 ns. All runs visited 25,088
+nodes and returned the same ordered results. Both median process
+peaks were 20,135,936 bytes. These are two K versions on one host,
+with a disjoint tree and one hit per query. They do not measure
+broad refresh, allocation under sustained churn or the full step.
+
+The initial predictor bypass in the expanded observer stopped with
+an unwrapped nonfinite-scalar refusal. A fault can also omit a proxy
+during setup. Each planned case now emits its own refusal row in
+either situation. Neither change alters the stock successful results.

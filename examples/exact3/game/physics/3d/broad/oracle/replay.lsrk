@@ -266,6 +266,8 @@ fn p3_tb_slots(d: Slice[u8]) -> u32:
 @export_abi
 pub fn p3_probe_broad(d: Slice[u8]) -> u32:
 	facets fuel
+	if p3_tb_read(d:, i: 0)==18: return p3_tb_neighbors(d)
+	if p3_tb_read(d:, i: 0)==17: return p3_tb_retry(d)
 	if p3_tb_read(d:, i: 0)==16: return p3_tb_expand(d)
 	if p3_tb_read(d:, i: 0)==15: return p3_tb_owner(d)
 	if p3_tb_read(d:, i: 0)==14: return p3_tb_family(d)
@@ -278,6 +280,8 @@ pub fn p3_probe_broad(d: Slice[u8]) -> u32:
 		if status!=p3_tb_read(d:, i: 6): return 213
 		return 0
 	if p3_tb_read(d:, i: 0)>=9: return p3_tb_predict(d)
+	if not p3_tb_heap(): return 287
+	if not p3_tb_relist_short(): return 288
 	var words: FixedArray[u32, 600]=fixed_new()
 	if p3_tree_words(0xffffffff)!=0xffffffff: return 104
 	let a=P3Box(lo: gm_v3_zero(), hi: gm_v3_one())
@@ -486,4 +490,217 @@ fn p3_tb_expand(d: Slice[u8]) -> u32:
 	if count!=p3_bt_u(d:, i: end+1): return 268
 	for i in 0..<count:
 		if ids[i]!=p3_bt_u(d:, i: end+2+i): return 269
+	return 0
+
+fn p3_tb_retry_match(d: Slice[u8], start: u32, ids: Slice[u32]) -> u32:
+	facets fuel
+	if start==0 or p3_bt_u(d:, i: start)!=ids.len: return 0
+	for i in 0..<ids.len:
+		if ids[i]!=p3_bt_u(d:, i: start+1+i): return 0
+	return start+1+ids.len
+
+fn p3_tb_retry_guard() -> bool:
+	facets fuel
+	var ids: FixedArray[u32, 3]=fixed_new()
+	var saved: FixedArray[u32, 3]=fixed_new()
+	ids[0]=1
+	ids[1]=8
+	ids[2]=1
+	saved[0]=7
+	if p3_refresh_copy(source: ids.as_slice(), clear: false, edit dst: saved.as_mut_slice().take_mut(2))!=0xffffffff: return false
+	if saved[0]!=7: return false
+	if p3_refresh_copy(source: ids.as_slice(), clear: false, edit dst: saved.as_mut_slice())!=3: return false
+	if saved[0]!=1 or saved[1]!=8 or saved[2]!=1: return false
+	if p3_refresh_copy(source: ids.as_slice(), clear: true, edit dst: saved.as_mut_slice().take_mut(0))!=0: return false
+	var keys: FixedArray[u64, 3]=fixed_new()
+	var kept: FixedArray[u64, 3]=fixed_new()
+	keys[0]=0x10000000a
+	keys[1]=0x20000000b
+	keys[2]=0x30000000c
+	kept[0]=99
+	if p3_refresh_holds(source: keys.as_slice(), edited: ids.as_slice(), rebuild: false, edit dst: kept.as_mut_slice().take_mut(1))!=0xffffffff: return false
+	if kept[0]!=99: return false
+	if p3_refresh_holds(source: keys.as_slice(), edited: ids.as_slice(), rebuild: false, edit dst: kept.as_mut_slice().take_mut(2))!=2: return false
+	if kept[0]!=keys[1] or kept[1]!=keys[2]: return false
+	if p3_refresh_holds(source: keys.as_slice(), edited: ids.as_slice(), rebuild: true, edit dst: kept.as_mut_slice())!=0: return false
+	let p=gm_pose_identity()
+	for i in 0..<8:
+		var active: u32=1
+		var motion: u32=1
+		if i==5: motion=2
+		if i==7: active=2
+		let ok=p3_refresh_hold(repair: i==1, shapes: i==2, wake: i==3, root: i!=4, motion:, target: i==6, active:, pose: p, prior: p)
+		if ok!=(i==0): return false
+	return true
+
+fn p3_tb_retry_contains(ids: Slice[u64], key: u64) -> bool:
+	facets fuel
+	for k in 0..<ids.len:
+		if ids[k]==key: return true
+	return false
+
+fn p3_tb_retry_load(d: Slice[u8], start: u32, edit ids: Slice[u32]) -> bool:
+	facets fuel
+	for i in 0..<ids.len: ids[i]=p3_bt_u(d:, i: start+i)
+	return true
+
+fn p3_tb_retry_keys(d: Slice[u8], edit keys: Slice[u64]) -> bool:
+	facets fuel
+	for i in 0..<keys.len:
+		keys[i]=pc_entity_key(index: p3_bt_u(d:, i: 2+13*i), generation: p3_bt_u(d:, i: 3+13*i))
+	return true
+
+fn p3_tb_retry_reread(d: Slice[u8], begin: u32, wanted: Slice[u32], edit changes: Slice[u32], edit stationary: Slice[u32]) -> u32:
+	facets fuel
+	var count=begin
+	for i in 0..<4:
+		let start=2+i*13
+		let id=p3_bt_u(d:, i: start)
+		let active=p3_bt_u(d:, i: start+2)
+		let pose=p3_bt_pose(d:, i: start+3)
+		if p3_refresh_hold(repair: false, shapes: false, wake: false, root: true, motion: 1, target: false, active:, pose:, prior: gm_pose_identity()):
+			stationary[i]=1
+		else if p3_tree_gone(s: wanted, n: wanted.len, id:):
+			changes[count]=id
+			count=count+1
+	return count
+
+fn p3_tb_retry_compare(d: Slice[u8], start: u32, stationary: Slice[u32], kept, keys: Slice[u64]) -> u32:
+	facets fuel
+	var pos=start
+	let expected=p3_bt_u(d:, i: pos)
+	pos=pos+1
+	var held: u32=0
+	for i in 0..<4:
+		if stationary[i]==0 and not p3_tb_retry_contains(ids: kept, key: keys[i]): continue
+		if held>=expected: return 0
+		if keys[i]!=pc_entity_key(index: p3_bt_u(d:, i: pos), generation: p3_bt_u(d:, i: pos+1)): return 0
+		held=held+1
+		pos=pos+2
+	if held!=expected: return 0
+	return pos
+
+fn p3_tb_retry(d: Slice[u8]) -> u32:
+	facets fuel
+	if not p3_tb_retry_guard(): return 270
+	var saved: FixedArray[u32, 4]=fixed_new()
+	var targets: FixedArray[u32, 4]=fixed_new()
+	var keys: FixedArray[u64, 4]=fixed_new()
+	var filtered: FixedArray[u64, 4]=fixed_new()
+	var kept: FixedArray[u64, 4]=fixed_new()
+	var changes: FixedArray[u32, 8]=fixed_new()
+	var wanted: FixedArray[u32, 4]=fixed_new()
+	var checked: FixedArray[u32, 8]=fixed_new()
+	let n=p3_bt_u(d:, i: 54)
+	let m=p3_bt_u(d:, i: 55+n)
+	if n>4 or m>4: return 283
+	if not p3_tb_retry_load(d:, start: 55, edit ids: saved.as_mut_slice().take_mut(n)): return 284
+	if not p3_tb_retry_load(d:, start: 56+n, edit ids: targets.as_mut_slice().take_mut(m)): return 285
+	if not p3_tb_retry_keys(d:, edit keys: keys.as_mut_slice()): return 286
+	var count=p3_refresh_copy(source: saved.as_slice().take(n), clear: false, edit dst: changes.as_mut_slice())
+	if count!=n: return 271
+	var pos=p3_tb_retry_match(d:, start: 56+n+m, ids: changes.as_slice().take(n))
+	let size=p3_movers_retain(movers: targets.as_slice().take(m), edited: changes.as_slice().take(n), edit dst: wanted.as_mut_slice())
+	if size>4: return 272
+	pos=p3_tb_retry_match(d:, start: pos, ids: wanted.as_slice().take(size))
+	pos=p3_tb_retry_match(d:, start: pos, ids: wanted.as_slice().take(size))
+	if pos==0: return 273
+	let holds=p3_refresh_holds(source: keys.as_slice(), edited: wanted.as_slice().take(size), rebuild: false, edit dst: filtered.as_mut_slice())
+	if holds>4: return 274
+	var stationary: FixedArray[u32, 4]=fixed_new()
+	count=p3_tb_retry_reread(d:, begin: count, wanted: wanted.as_slice().take(size), edit changes: changes.as_mut_slice(), edit stationary: stationary.as_mut_slice())
+	count=p3_tree_unique(edit s: changes.as_mut_slice(), n: count)
+	if p3_refresh_copy(source: changes.as_slice().take(count), clear: false, edit dst: checked.as_mut_slice())!=count: return 275
+	pos=p3_tb_retry_match(d:, start: pos, ids: checked.as_slice().take(count))
+	if pos==0: return 276
+	let left=p3_refresh_holds(source: filtered.as_slice().take(holds), edited: checked.as_slice().take(count), rebuild: false, edit dst: kept.as_mut_slice())
+	if left>4: return 277
+	pos=p3_tb_retry_compare(d:, start: pos, stationary: stationary.as_slice(), kept: kept.as_slice().take(left), keys: keys.as_slice())
+	if pos==0: return 280
+	if p3_refresh_copy(source: saved.as_slice().take(n), clear: true, edit dst: checked.as_mut_slice())!=p3_bt_u(d:, i: pos): return 281
+	if p3_refresh_copy(source: wanted.as_slice().take(size), clear: true, edit dst: checked.as_mut_slice())!=p3_bt_u(d:, i: pos+1): return 282
+	return 0
+
+// Exercise the exact end of a movement loan. A sibling at end
+// belongs to the sorted suffix, outside the live heap.
+fn p3_tb_heap() -> bool:
+	facets fuel
+	var a: FixedArray[u32, 8]=fixed_new()
+	a[0]=1
+	a[1]=4
+	a[2]=7
+	a[3]=6
+	a[4]=2
+	a[5]=5
+	a[6]=3
+	a[7]=0
+	let n=p3_tree_unique(edit s: a.as_mut_slice(), n: 8)
+	if n!=8: return false
+	for i in 0..<8:
+		if a[i]!=i: return false
+		if not p3_tree_gone(s: a.as_slice(), n:, id: i): return false
+	if p3_tree_gone(s: a.as_slice(), n:, id: 8): return false
+	// A second pass must preserve an already sorted prefix.
+	let again=p3_tree_unique(edit s: a.as_mut_slice(), n: 8)
+	if again!=8: return false
+	for j in 0..<8:
+		if a[j]!=j: return false
+	return true
+
+// p3_tree_list normally reserves a pair beyond the bound. Give
+// the private relist helper a short loan to test its fallback.
+fn p3_tb_relist_short() -> bool:
+	facets fuel
+	var words: FixedArray[u32, 50]=fixed_new()
+	var moves: FixedArray[u32, 2]=fixed_new()
+	var pairs: FixedArray[u32, 2]=fixed_new()
+	let area=P3Box(lo: gm_v3_zero(), hi: gm_v3_one())
+	var t=p3_tree_empty()
+	if p3_tree_begin(t).count!=0: return false
+	for i in 0..<2:
+		t=p3_tree_update(tree: t, id: i, bound: area, stale: false, edit s: words.as_mut_slice(), edit moves: moves.as_mut_slice())
+	if p3_tree_pair_limit(t:, seed: false, limit: 0)!=96: return false
+	t.listed=true
+	t.moved=1
+	moves[0]=0
+	let r=p3_tree_relist(tree: t, s: words.as_slice(), edit moves: moves.as_mut_slice(), edit pairs: pairs.as_mut_slice().take_mut(0), bound: 1)
+	return not r.listed and r.moved==0 and r.pairs==0 and r.partial==1
+
+fn p3_tb_neighbor_row(d: Slice[u8], start: u32) -> P3ProxyRow:
+	let key=d.read_u64_le(start*4)
+	let root=d.read_u64_le(start*4+8)
+	let f=P3Filter(present: true, on: p3_bt_u(d:, i: start+4), touches: p3_bt_u(d:, i: start+5))
+	let area=P3Box(lo: p3_bt_v(d:, i: start+6), hi: p3_bt_v(d:, i: start+9))
+	var row=p3_tb_proxy(root:, f:, area:)
+	row.key=key
+	return row
+
+fn p3_tb_neighbors(d: Slice[u8]) -> u32:
+	facets fuel
+	let mode=p3_bt_u(d:, i: 1)
+	let n=p3_bt_u(d:, i: 2)
+	if n>12: return 298
+	let a=p3_tb_neighbor_row(d:, start: 3)
+	let id=as_u32(a.key&0xffffffff)
+	if p3_broad_include(mode: 3, id:, other: 9, marked: false): return 291
+	var invalid=a
+	invalid.root=a.root^1
+	if p3_broad_select(a:, b: invalid).found!=0: return 292
+	let end=15+12*n
+	let expected=p3_bt_u(d:, i: end)
+	var count: u32=0
+	for i in 0..<n:
+		let b=p3_tb_neighbor_row(d:, start: 15+12*i)
+		let other=as_u32(b.key&0xffffffff)
+		if not p3_broad_include(mode:, id:, other:, marked: other%2==0): continue
+		let pick=p3_broad_select(a:, b:)
+		if pick.found==0:
+			if pick.low!=0 or pick.high!=0: return 293
+			continue
+		if pick.found!=1 or count>=expected: return 294
+		let at=end+1+4*count
+		if pick.low!=pc_entity_key(index: p3_bt_u(d:, i: at), generation: p3_bt_u(d:, i: at+1)): return 295
+		if pick.high!=pc_entity_key(index: p3_bt_u(d:, i: at+2), generation: p3_bt_u(d:, i: at+3)): return 296
+		count=count+1
+	if count!=expected: return 297
 	return 0

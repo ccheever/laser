@@ -17,3 +17,9 @@ fn describe(t:&Tree,w:&mut Vec<u32>){
 fn slot_extent(view:&Derived,limit:u32)->usize {
     view.slot_snapshot(limit).1
 }
+
+fn neighbor_list(index:&Derived,id:u32,mode:u32)->Vec<Pair>{
+    let mut output=vec![];
+    index.neighbors(id,mode,|j|j%2==0,&mut output);
+    output
+}

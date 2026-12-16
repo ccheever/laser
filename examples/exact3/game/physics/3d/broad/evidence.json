@@ -117,6 +117,26 @@
       "exit": 0
     },
     {
+      "command": "env P3_FAULT=neighbors ./record",
+      "exit": 0
+    },
+    {
+      "command": "env P3_FAULT=copy_ids ./record",
+      "exit": 0
+    },
+    {
+      "command": "env P3_FAULT=filter_ids ./record",
+      "exit": 0
+    },
+    {
+      "command": "env P3_FAULT=filter_holds ./record",
+      "exit": 0
+    },
+    {
+      "command": "env P3_FAULT=unchanged_target ./record",
+      "exit": 0
+    },
+    {
       "command": "env P3_FAULT=expand ./record",
       "exit": 0
     },
@@ -911,6 +931,190 @@
     {
       "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/broad/oracle/vectors.txt p3_fault_1_probe_broad",
       "exit": 1
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/broad/oracle/vectors.txt p3_fault_2_probe_broad",
+      "exit": 1
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/broad/oracle/vectors.txt p3_fault_3_probe_broad",
+      "exit": 1
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/broad/oracle/vectors.txt p3_fault_4_probe_broad",
+      "exit": 1
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/broad/oracle/vectors.txt p3_fault_5_probe_broad",
+      "exit": 1
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/broad/oracle/vectors.txt p3_fault_6_probe_broad",
+      "exit": 1
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/broad/oracle/vectors.txt p3_fault_7_probe_broad",
+      "exit": 1
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/broad/oracle/vectors.txt p3_fault_8_probe_broad",
+      "exit": 1
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/broad/oracle/vectors.txt p3_fault_9_probe_broad",
+      "exit": 1
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/broad/oracle/vectors.txt p3_fault_10_probe_broad",
+      "exit": 1
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/broad/oracle/vectors.txt p3_fault_11_probe_broad",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build mutant.lsrk --lean --target=wasm32 --dev -o mutant.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/broad/oracle/vectors.txt p3_probe_broad",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/broad/oracle/vectors.txt p3_fault_0_probe_broad",
+      "exit": 1
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/broad/oracle/vectors.txt p3_fault_1_probe_broad",
+      "exit": 1
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/broad/oracle/vectors.txt p3_fault_2_probe_broad",
+      "exit": 1
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/broad/oracle/vectors.txt p3_fault_3_probe_broad",
+      "exit": 1
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/broad/oracle/vectors.txt p3_fault_4_probe_broad",
+      "exit": 1
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/broad/oracle/vectors.txt p3_fault_5_probe_broad",
+      "exit": 1
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/broad/oracle/vectors.txt p3_fault_6_probe_broad",
+      "exit": 1
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/broad/oracle/vectors.txt p3_fault_7_probe_broad",
+      "exit": 1
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/broad/oracle/vectors.txt p3_fault_8_probe_broad",
+      "exit": 1
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/broad/oracle/vectors.txt p3_fault_9_probe_broad",
+      "exit": 1
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/broad/oracle/vectors.txt p3_fault_10_probe_broad",
+      "exit": 1
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/broad/oracle/vectors.txt p3_fault_11_probe_broad",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build mutant.lsrk --lean --target=wasm32 --dev -o mutant.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/broad/oracle/vectors.txt p3_probe_broad",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/broad/oracle/vectors.txt p3_fault_0_probe_broad",
+      "exit": 1
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/broad/oracle/vectors.txt p3_fault_1_probe_broad",
+      "exit": 1
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/broad/oracle/vectors.txt p3_fault_2_probe_broad",
+      "exit": 1
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/broad/oracle/vectors.txt p3_fault_3_probe_broad",
+      "exit": 1
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/broad/oracle/vectors.txt p3_fault_4_probe_broad",
+      "exit": 1
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/broad/oracle/vectors.txt p3_fault_5_probe_broad",
+      "exit": 1
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/broad/oracle/vectors.txt p3_fault_6_probe_broad",
+      "exit": 1
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/broad/oracle/vectors.txt p3_fault_7_probe_broad",
+      "exit": 1
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/broad/oracle/vectors.txt p3_fault_8_probe_broad",
+      "exit": 1
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/broad/oracle/vectors.txt p3_fault_9_probe_broad",
+      "exit": 1
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/broad/oracle/vectors.txt p3_fault_10_probe_broad",
+      "exit": 1
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/broad/oracle/vectors.txt p3_fault_11_probe_broad",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build mutant.lsrk --lean --target=wasm32 --dev -o mutant.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/broad/oracle/vectors.txt p3_probe_broad",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/broad/oracle/vectors.txt p3_fault_0_probe_broad",
+      "exit": 1
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/broad/oracle/vectors.txt p3_fault_1_probe_broad",
+      "exit": 1
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/broad/oracle/vectors.txt p3_fault_2_probe_broad",
+      "exit": 1
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/broad/oracle/vectors.txt p3_fault_3_probe_broad",
+      "exit": 1
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/broad/oracle/vectors.txt p3_fault_4_probe_broad",
+      "exit": 1
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/broad/oracle/vectors.txt p3_fault_5_probe_broad",
+      "exit": 1
     }
   ],
   "vectors": {
@@ -918,38 +1122,45 @@
     "family": 12,
     "owner": 54,
     "expand": 55,
+    "retry": 32,
+    "neighbors": 36,
     "tree": 100,
     "predict": 132,
     "candidate": 132,
     "slots": 40,
     "material": 56
   },
-  "sha256": "54e990c07339888bd59d51eebd7da2cedba952b4946b8e7761b776a2a3a4c4ec",
-  "vectors_sha256": "2ff15c856b353b53b6b280f4dc15674547c6b00d4ed087b2cc3cc27b325f58ee",
-  "wasm_vectors": 605,
-  "three_arm_tests": 605,
+  "sha256": "b036306f2333b3d9a1430878e5463262cab782804da2342e444e4d80d2b980d9",
+  "vectors_sha256": "534b5e44e2f3cc3d1fe292f9e887bd8febfa86e884aa23f6ccad3d2d431fb292",
+  "wasm_vectors": 673,
+  "three_arm_tests": 673,
   "native64": {
-    "approved": 3311,
-    "residual": 1328
+    "approved": 3341,
+    "residual": 1339
   },
   "wasm32": {
-    "approved": 3311,
-    "residual": 1328
+    "approved": 3341,
+    "residual": 1339
   },
-  "rust_vectors": 605,
+  "rust_vectors": 673,
   "native_adapter": {
-    "rows": 605,
+    "rows": 673,
     "bypass_differences": {
       "remove": 84,
-      "update": 100,
-      "query": 85,
+      "update": 136,
+      "query": 121,
       "overlapping": 100,
-      "predict": 258,
+      "predict": 294,
       "resting_bound": 264,
       "endpoint_bound": 264,
       "allows": 82,
+      "neighbors": 32,
+      "copy_ids": 32,
+      "filter_ids": 32,
+      "filter_holds": 32,
+      "unchanged_target": 16,
       "expand": 45,
-      "owner": 115,
+      "owner": 177,
       "family": 12,
       "add_child": 66,
       "drop_child": 11,
@@ -957,7 +1168,7 @@
       "incidence": 24,
       "slots": 35,
       "held": 54,
-      "candidate": 20,
+      "candidate": 52,
       "cold_bound": 65,
       "material": 24,
       "rolling": 9
@@ -1121,6 +1332,46 @@
     "expand_short",
     "expand_stack",
     "expand_finish",
-    "expand_unique"
+    "expand_unique",
+    "retry_clear",
+    "retry_copy",
+    "retry_limit",
+    "retry_snapshot",
+    "retry_rebuild",
+    "retry_held",
+    "retry_remove",
+    "retry_fit",
+    "retry_repair",
+    "retry_shapes",
+    "retry_wake",
+    "retry_root",
+    "retry_motion",
+    "retry_target",
+    "retry_active",
+    "retry_pose",
+    "retry_same",
+    "heap_base",
+    "heap_size",
+    "heap_skips_id",
+    "heap_mid",
+    "query_start",
+    "query_leaf",
+    "query_right",
+    "query_ratio",
+    "query_failed",
+    "query_retry",
+    "node_loan",
+    "node_index",
+    "neighbor_ordinal",
+    "neighbor_generation",
+    "neighbor_mode",
+    "neighbor_reverse",
+    "neighbor_frontier",
+    "neighbor_admit",
+    "neighbor_identical",
+    "neighbor_order",
+    "neighbor_high",
+    "neighbor_refuse",
+    "neighbor_none"
   ]
 }

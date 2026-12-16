@@ -1,7 +1,7 @@
 from pathlib import Path
 from importlib.util import module_from_spec,spec_from_file_location
 projections=("bodies","geometry","mesh","convex")
-extra=("expand","owner","family","add_child","drop_child","movers","incidence","slots","held","candidate","cold_bound","material","rolling")
+extra=("neighbors","copy_ids","filter_ids","filter_holds","unchanged_target","expand","owner","family","add_child","drop_child","movers","incidence","slots","held","candidate","cold_bound","material","rolling")
 faults=("remove","update","query","overlapping","predict","resting_bound","endpoint_bound","allows")+extra
 def install(src,skip=False):
     spec=spec_from_file_location("bodies_project","bodies/oracle/project.py")
@@ -57,9 +57,23 @@ def install(src,skip=False):
     }
 }
 """+s[post:]
-    old="(p.body.id != q.body.id && bound.intersects(&q.bound) && p.allows(q))"
-    assert s.count(old)==1
-    s=s.replace(old,"""kp::p3_proxy_candidate(&k_proxy(p,bound),&k_proxy(q,q.bound)).unwrap()""")
+    neighbors=(adapter/"neighbors.rs").read_text()
+    if skip:
+        at=neighbors.index("{",neighbors.index("pub fn neighbors("))+1
+        neighbors=neighbors[:at]+'if std::env::var("P3_FAULT").as_deref()==Ok("neighbors"){return;}'+neighbors[at:]
+    a=s.index("    pub fn candidate(")
+    b=s.index("    /// The bound the cold walk",a)
+    s=s[:a]+neighbors+s[b:]
+    step=src/"step.rs"
+    caller=step.read_text()
+    for before,after in [
+        ("d.neighbors(id, |j| j > id,", "d.neighbors(id, 1, |_| false,"),
+        ("d.neighbors(id, |_| true,", "d.neighbors(id, 0, |_| false,"),
+        ("d.neighbors(id, include,", "d.neighbors(id, 2, |j| marked(&b.visiting,j),"),
+    ]:
+        assert caller.count(before)==1,before
+        caller=caller.replace(before,after)
+    step.write_text(caller)
     a=s.index("    pub fn held(")
     b=s.index("    pub fn update_bound(",a)
     s=s[:a]+"""
@@ -123,6 +137,33 @@ def install(src,skip=False):
         expand=expand[:at]+'if std::env::var("P3_FAULT").as_deref()==Ok("expand"){return Ok(());}'+expand[at:]
     a=s.index("    pub(crate) fn expand(")
     s=s[:a]+expand+s[s.index("    pub fn refresh(",a):]
+    refresh=(adapter/"refresh.rs").read_text()
+    if skip:
+        for name,reply in [('copy_ids',''),('filter_ids',''),('filter_holds',''),('unchanged_target','false')]:
+            at=refresh.index("{",refresh.index("fn "+name+"("))+1
+            refresh=refresh[:at]+'if std::env::var("P3_FAULT").as_deref()==Ok("'+name+'"){return '+reply+';}'+refresh[at:]
+    s=s.replace("    pub fn accepted(",refresh+"    pub fn accepted(")
+    for before,after in [
+        ('old.clone_from(&self.retry);','Self::copy_ids(old,&self.retry,false);'),
+        ('targets.clone_from(&self.retry_targets);','Self::copy_ids(targets,&self.retry_targets,false);'),
+        ('self.retry.clone_from(old);','Self::copy_ids(&mut self.retry,old,false);'),
+        ('self.retry_targets.clone_from(&targets);','Self::copy_ids(&mut self.retry_targets,&targets,false);'),
+        ('self.reread.clone_from(old);','Self::copy_ids(&mut self.reread,old,false);'),
+        ('self.reread.clear();','Self::copy_ids(&mut self.reread,&[],true);'),
+        ('self.retry.clear();','Self::copy_ids(&mut self.retry,&[],true);'),
+        ('self.retry_targets.clear();','Self::copy_ids(&mut self.retry_targets,&[],true);'),
+        ('targets.retain(|id| old.binary_search(id).is_err());','Self::filter_ids(targets,old);'),
+        ('self.target_only.retain(|id| old.binary_search(id).is_err());','Self::filter_ids(&mut self.target_only,old);'),
+        ('self.holds.retain(|e| old.binary_search(&e.index).is_err());','Self::filter_holds(&mut self.holds,old,false);'),
+    ]:
+        assert before in s,before
+        s=s.replace(before,after)
+    a=s.index('        self.holds\n            .retain(')
+    b=s.index('        if !rebuild {',a)
+    s=s[:a]+'        Self::filter_holds(&mut self.holds,&self.target_only,rebuild);\n'+s[b:]
+    a=s.index('                let held = self.get(id).filter(')
+    b=s.index('                if let Some(p) = held {',a)
+    s=s[:a]+'                let held=self.get(id).filter(|p|self.unchanged_target(w,p,repair,refresh_shapes));\n'+s[b:]
     phase.write_text(s)
 suites=[
     ("tree","3d",["--lib","--","--include-ignored","--test-threads=1","tree::overlap_tests"]),

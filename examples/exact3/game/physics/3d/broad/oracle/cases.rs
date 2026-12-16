@@ -34,6 +34,8 @@ pub(super) fn run(){
     family_cases();
     owner_cases();
     expansion_cases();
+    retry_cases();
+    neighbor_cases();
     let all=area(0.,0.,0.,256.);
     let a=area(0.,0.,0.,1.);
     let b=area(3.,0.,0.,1.);
@@ -462,4 +464,112 @@ fn expansion_cases(){
             }
         });
     }
+}
+
+fn retry_cases(){
+    use exact_game_collide::{Collider,Shape};
+    fn ids(dst:&mut Vec<u32>,list:&[u32]){
+        dst.push(list.len() as u32);
+        dst.extend_from_slice(list);
+    }
+    for mask in 0..32u32 {
+        let mut sim=Sim::new::<Scene>((),0,Identity::default()).unwrap();
+        sim.edit(|w|{
+            w.resource_mut::<Limits>().max_entity_slots=1<<20;
+            let mut entities=vec![];
+            let mut words=vec![17,mask];
+            for i in 0..4 {
+                let e=w.spawn((Transform(Pose::IDENTITY),Collider::new(Shape::Box{half:V::ONE})));
+                set(w,e,RigidBody3D{motion_kind:MotionKind::KINEMATIC,..Default::default()});
+                let mut t=KinematicTarget::default();
+                t.active=(mask>>i)&1;
+                t.pose=Pose::IDENTITY;
+                if i==3 {t.pose.rotation.w= -1.;}
+                if i==2 {t.pose.translation.x=1.;}
+                w.insert(e,t);
+                words.extend([e.index,e.generation,t.active as u32]);
+                pose(&mut words,t.pose);
+                entities.push(e);
+            }
+            let key=w.capability::<Physics3D>().key;
+            let mut state=Derived::default();
+            let mut dirty=vec![];
+            state.refresh(w,&key,&mut dirty,false).unwrap();
+            let revision=engine::marks(w,&key).revision();
+            state.accepted(revision);
+            state.holds.clone_from(&entities);
+            for (i,e) in entities.iter().enumerate(){
+                if i==0 || mask&16!=0 && i==1 {state.retry.push(e.index);}
+                if i!=3 || mask&16!=0 {state.retry_targets.push(e.index);}
+            }
+            ids(&mut words,&state.retry);
+            ids(&mut words,&state.retry_targets);
+            state.refresh(w,&key,&mut dirty,false).unwrap();
+            for list in [&state.retry,&state.retry_targets,&state.target_only,&state.reread]{ids(&mut words,list);}
+            words.push(state.holds.len() as u32);
+            for e in &state.holds{words.extend([e.index,e.generation]);}
+            state.accepted(revision);
+            words.extend([state.retry.len() as u32,state.retry_targets.len() as u32]);
+            emit("retry",words);
+        });
+    }
+}
+
+fn neighbor_cases(){
+    use exact_game_collide::{Collider,Shape};
+    let mut sim=Sim::new::<Scene>((),0,Identity::default()).unwrap();
+    sim.edit(|w|{
+        w.resource_mut::<Limits>().max_entity_slots=1<<20;
+        let mut centers=vec![];
+        for i in 0..12u32{
+            let c=Collider{on:1<<(i%3),touches:if i%4==0{3}else{7},
+                ..Collider::new(Shape::Box{half:V::splat(0.5)})};
+            let e=w.spawn((Transform(Pose{translation:V::new(i as f32*0.17,0.,0.),..Pose::IDENTITY}),c));
+            if i%4==3 {w.set_parent(e,Some(centers[(i-1) as usize])).unwrap();}
+            else {set(w,e,RigidBody3D::default());}
+            centers.push(e);
+        }
+        let key=w.capability::<Physics3D>().key;
+        let mut index=Derived::default();
+        index.refresh(w,&key,&mut vec![],false).unwrap();
+        let mut refused=None;
+        for &e in &centers{
+            if let Err(error)=index.update_bound(e.index,false){
+                refused=Some(match error{
+                    StepError::Invalid("nonfinite scalar")=>1,
+                    other=>panic!("{other:?}"),
+                });
+                break;
+            }
+            let Some(proxy)=index.get_mut(e.index) else {refused=Some(2);break};
+            proxy.id.generation=u32::MAX-e.index;
+            proxy.body.id.generation=u32::MAX-proxy.body.id.index;
+        }
+        let encode=|row:&mut Vec<u32>,p:&Proxy|{
+            let mask=p.collider.unwrap();
+            row.extend([p.id.index,p.id.generation,p.body.id.index,p.body.id.generation,mask.on,mask.touches]);
+            put(row,p.bound);
+        };
+        for &e in &centers{
+            let id=e.index;
+            if let Some(status)=refused{
+                for mode in 0..3{emit("neighbors",vec![18,mode,u32::MAX,status,id]);}
+                continue;
+            }
+            let low=index.get(id).unwrap();
+            let mut hits=vec![];
+            index.tree.query(low.bound,|j|hits.push(j));
+            for mode in 0..3 {
+                let mut words=vec![18,mode,hits.len() as u32];
+                encode(&mut words,low);
+                for &j in &hits{encode(&mut words,index.get(j).unwrap());}
+                let result=neighbor_list(&index,id,mode);
+                words.push(result.len() as u32);
+                for pair in result{
+                    words.extend([pair.low.index,pair.low.generation,pair.high.index,pair.high.generation]);
+                }
+                emit("neighbors",words);
+            }
+        }
+    });
 }

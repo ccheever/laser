@@ -101,8 +101,8 @@ slot_failed_count@slots	status: 1, count: 0	status: 1, count: 1
 slot_failed_extent@slots	count: 0, extent: 0	count: 0, extent: 1
 slot_presence@slots	row.proxy.present>1	row.proxy.present>=1
 slot_present@slots	row.proxy.present>1	row.proxy.present>0
-node_two@nodes	3*nodes.len	2*nodes.len
-node_four@nodes	3*nodes.len	4*nodes.len
+node_two@nodes	3*count	2*count
+node_four@nodes	3*count	4*count
 node_stop@nodes	r.at==0xffffffff	r.at==0xfffffffe
 node_exhaust@nodes	if r.at!=0xffffffff:	if true:
 node_finish@nodes	if r.at!=0xffffffff:	if r.at!=0xfffffffe:
@@ -156,3 +156,43 @@ expand_short@expand	saved.len>ids.len-r.count	false
 expand_stack@expand	if descend and live.len>walk.len:	if descend and live.len>=walk.len:
 expand_finish@expand	r.cursor!=r.roots	r.cursor==r.roots
 expand_unique@expand	return p3_tree_unique(edit s: ids, n: r.count)	return r.count
+retry_clear@refresh	if clear:	if false:
+retry_copy@refresh	dst[k]=after.at(k).index	dst[k]=source[0]
+retry_limit@refresh	source.len>dst.len	source.len>=dst.len
+retry_snapshot@refresh	if not p3_work_snapshot	if p3_work_snapshot
+retry_rebuild@refresh	if rebuild:	if false:
+retry_held@refresh	generation: item.generation	generation: 0
+retry_remove@refresh	!=removed.len	==removed.len
+retry_fit@refresh	keep.len>dst.len	keep.len>=dst.len
+retry_repair@refresh	if repair or shapes	if shapes
+retry_shapes@refresh	repair or shapes or wake	repair or wake
+retry_wake@refresh	or wake or not root	or not root
+retry_root@refresh	or not root:	or root:
+retry_motion@refresh	if motion!=1	if motion==1
+retry_target@refresh	or target or active	or active
+retry_active@refresh	active!=1	active==1
+retry_pose@refresh	q: pc_canonical_quat(pose.q)	q: pose.q
+retry_same@refresh	return gm_pose_eq(a: checked, b: prior)	return true
+heap_base@query	let i=n/2-1-step	let i=n/2-step
+heap_size@query	let end=n-1-step	let end=n-step
+heap_skips_id@query	if value<id: lo=mid+1	if value<id: lo=mid+2
+heap_mid@query	let mid=lo+(hi-lo)/2	let mid=lo+(hi+lo)/2
+query_start@query	count: 0, visits: 0	count: 1, visits: 0
+query_leaf@query	var child=2*root+1	var child=root+1
+query_right@query	child+1<end	child+1<=end
+query_ratio@query	16*t.slots+64	15*t.slots+64
+query_failed@query	if kept==0xffffffff:	if false:
+query_retry@query	t.listed=false	t.listed=true
+node_loan@nodes	if count>(words.len/25)*2:	if count>words.len/25:
+node_index@nodes	at: p3_tree_at(r.at)	at: p3_tree_at(0)
+neighbor_ordinal@neighbors	index: as_u32(packed&0xffffffff)	index: 0
+neighbor_generation@neighbors	generation: as_u32(packed>>32)	generation: 0
+neighbor_mode@neighbors	if mode>2:	if mode>=2:
+neighbor_reverse@neighbors	mode:, id:, other:, marked:	mode:, id: other, other: id, marked:
+neighbor_frontier@neighbors	other:, marked:)	other:, marked: not marked)
+neighbor_admit@neighbors	if not p3_proxy_candidate	if p3_proxy_candidate
+neighbor_identical@neighbors	if not pc_pair_new	if pc_pair_new
+neighbor_order@neighbors	low: keys[0]	low: keys[1]
+neighbor_high@neighbors	high: keys[1]	high: keys[0]
+neighbor_refuse@neighbors	found: 0, low: 0	found: 1, low: 0
+neighbor_none@neighbors	found: 1, low: keys	found: 0, low: keys

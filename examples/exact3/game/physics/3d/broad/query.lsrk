@@ -49,17 +49,16 @@ fn p3_tree_sift(edit s: Slice[u32], index, end: u32) -> u32:
 
 fn p3_tree_unique(edit s: Slice[u32], n: u32) -> u32:
 	facets fuel
-	var i=n/2
-	while i>0:
-		i=i-1
+	for step in 0..<(n/2):
+		let i=n/2-1-step
 		let placed=p3_tree_sift(edit s:, index: i, end: n)
-	var end=n
-	while end>1:
-		end=end-1
-		let first=s[0]
-		s[0]=s[end]
-		s[end]=first
-		let placed=p3_tree_sift(edit s:, index: 0, end:)
+	if n>1:
+		for step in 0..<(n-1):
+			let end=n-1-step
+			let first=s[0]
+			s[0]=s[end]
+			s[end]=first
+			let placed=p3_tree_sift(edit s:, index: 0, end:)
 	var count: u32=0
 	for j in 0..<n:
 		let value=s[j]
@@ -72,8 +71,9 @@ fn p3_tree_gone(s: Slice[u32], n, id: u32) -> bool:
 	facets fuel
 	var lo: u32=0
 	var hi=n
-	while lo<hi:
-		let mid=(lo+hi)/2
+	for probe in 0..<32:
+		if lo>=hi: break
+		let mid=lo+(hi-lo)/2
 		let value=s[mid]
 		if value==id: return true
 		if value<id: lo=mid+1

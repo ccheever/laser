@@ -1,0 +1,23 @@
+// Proxy keys keep the slot in the low word. physics/core compares the
+// physical index first and the generation second.
+record P3PairPick:
+	found: u32
+	low: u64
+	high: u64
+
+fn p3_neighbor_key(packed: u64) -> u64:
+	return pc_entity_key(index: as_u32(packed&0xffffffff), generation: as_u32(packed>>32))
+
+@export_abi
+fn p3_broad_include(mode, id, other: u32, marked: bool) -> bool:
+	if mode>2: return false
+	return p3_neighbor(mode:, id:, other:, marked:)
+
+@export_abi
+fn p3_broad_select(a, b: P3ProxyRow) -> P3PairPick:
+	facets fuel
+	let missing=P3PairPick(found: 0, low: 0, high: 0)
+	if not p3_proxy_candidate(a:, b:): return missing
+	var keys: FixedArray[u64, 2]=fixed_new()
+	if not pc_pair_new(a: p3_neighbor_key(a.key), b: p3_neighbor_key(b.key), edit keys: keys.as_mut_slice()): return missing
+	return P3PairPick(found: 1, low: keys[0], high: keys[1])

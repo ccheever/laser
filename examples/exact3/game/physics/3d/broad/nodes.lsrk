@@ -3,15 +3,15 @@ fn p3_node_box(row: P3TreeNodeRow) -> P3Box:
 
 // Parent-linked descent visits each leaf once and each branch at
 // most three times. The cursor survives a full destination batch.
-fn p3_node_query(nodes: Arena[P3TreeNodeRow], walk: P3TreeWalk, bound: P3Box, edit ids: Slice[u32]) -> P3TreeWalk:
+fn p3_node_query(words: Slice[u32], count: u32, walk: P3TreeWalk, bound: P3Box, edit ids: Slice[u32]) -> P3TreeWalk:
 	facets fuel
-	requires nodes.len<=1431655765
+	requires count<=1431655765
 	var r=walk
 	r.count=0
-	for visit in 0..<(3*nodes.len):
+	for visit in 0..<(3*count):
 		if r.at==0xffffffff or r.count==ids.len: return r
-		if r.at>=nodes.len: break
-		let row=nodes.at(r.at)
+		if r.at>=count: break
+		let row=p3_node_create(words:, at: p3_tree_at(r.at))
 		r.visits=r.visits+1
 		var next=row.parent
 		if r.prior==row.parent and p3_mesh_overlaps(a: bound, b: p3_node_box(row)):
@@ -24,13 +24,13 @@ fn p3_node_query(nodes: Arena[P3TreeNodeRow], walk: P3TreeWalk, bound: P3Box, ed
 	if r.at!=0xffffffff: r.count=0xffffffff
 	return r
 
-// A refused snapshot never publishes a partial sequence of callbacks.
+// Load only the typed rows visited in this batch. The loan spans
+// the entire query, so each cursor reads the same immutable tree.
 @export_abi
 fn p3_tree_node_batch(count: u32, walk: P3TreeWalk, words: Slice[u32], bound: P3Box, edit ids: Slice[u32]) -> P3TreeWalk:
 	facets fuel
-	var nodes: Arena[P3TreeNodeRow]=arena_new(0)
-	if not p3_node_load(edit nodes:, words:, count:):
+	if count>(words.len/25)*2:
 		var refused=walk
 		refused.count=0xffffffff
 		return refused
-	return p3_node_query(nodes:, walk:, bound:, edit ids:)
+	return p3_node_query(words:, count:, walk:, bound:, edit ids:)

@@ -1200,3 +1200,12 @@ child and preserves the remaining order. Motion filtering compares
 physical indices. Held-entity generations must be kept separately.
 The owners of the live World and the persistent backing vectors
 still supply loans to each call.
+
+## Broad retry, hold and neighbor adoption
+
+Broad uses the work-list module for holds, retry, reread and all
+three neighbor modes. The native step projection sends the visiting
+bit to K only as input to mode two. Use the full proxy generation
+when selecting pairs. The order in the physics-core key puts the
+physical index above the generation. The proxy loan puts it below.
+The four changes bring SEAMS.tsv to 20 adopted and 52 published.

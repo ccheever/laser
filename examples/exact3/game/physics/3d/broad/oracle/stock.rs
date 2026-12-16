@@ -22,3 +22,13 @@ fn slot_extent(view:&Derived,limit:u32)->usize {
         view.slots.len()
     }
 }
+
+fn neighbor_list(index:&Derived,id:u32,mode:u32)->Vec<Pair>{
+    let mut output=vec![];
+    match mode{
+        0=>index.neighbors(id,|_|true,&mut output),
+        1=>index.neighbors(id,|j|j>id,&mut output),
+        _=>index.neighbors(id,|j|j>id||j%2!=0,&mut output),
+    }
+    output
+}

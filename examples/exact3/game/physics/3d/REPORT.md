@@ -1165,3 +1165,41 @@ The kernel check refused 40 of 41 automated edits, with no timeouts.
 The remaining edit changes an initializer overwritten on both branches
 before it can be read. The ordinary, window and explicit source clients
 check registration state, a recursive call and release after an error.
+
+## Broad retry, neighbor and query results
+
+The local mirror still pointed at aa4e82d684 on December 16 at
+03:43 UTC. The 459 provider sources and update 7 were unchanged.
+Inventory checks 9,545 three-arm tests across 14 group reports.
+This includes fresh downstream checks of Terrain (837), Search
+(1,228) and Drift (480) with the bounded adjacency search.
+
+Broad matched all 673 vectors on native, Wasm and all three test
+builds. Both targets passed Lean with 3,341 approved sites and
+1,339 residual. All 26 adapter bypasses changed outputs. All 198
+targeted edits were refused, including the six query controls added
+after the earlier sweep. The first bypass run failed at probe.rs
+536:47 with `called Result::unwrap() on an Err value:
+Invalid("nonfinite scalar")`. The observer now records setup failures
+for the affected rows. The full rerun used identical stock vectors.
+
+The earlier adjacent sweep refused 66 of 75 edits with two timeouts.
+The bounded search and removal tests rejected seven follow-up edits
+including the stalled loops, both key shifts at each endpoint and
+the reversed copy index. Four equivalent edits are in the ledger.
+The direct adjacent suite passed four tests and both Lean checks.
+
+The query measurement in broad/query-bench.json compares two native
+K implementations. Across seven alternating pairs the median for
+512 queries fell from 18,609,056 to 397,708 ns with the same visits
+and checksum. Both process peak medians were 20,135,936 bytes.
+I reproduced both production digests in a scratch copy. An earlier
+attempt to reverse the join by text substitution hit AssertionError
+because the join changes arena visibility. The reproduction uses
+the original files and the ordinary join instead.
+
+The same native library passed all 11 overlap tests, 10 refresh
+tests and 10 topology tests including the originally ignored cases
+selected by the Broad projection. The Hulls dependent passed four
+with one ignored. The projection still uses Rust for the transaction
+surrounding the K calls. This run leaves the coverage rungs unchanged.

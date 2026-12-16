@@ -99,3 +99,40 @@ result before the adapter returns the original refusal. Input
 and output sets, including their order on error, are compared in
 55 expansion traces. The unmodified allocation law exercises
 families of eight and 64 children.
+
+## Retry state and neighborhood queries
+
+The refresh path hands K the prior retry lists, holds and dirty slots.
+K owns snapshot, clear, filtering and target classification. The
+retained hold carries the generation even when the edit that removes
+it names only a physical slot. K validates and canonicalizes a held
+target pose before comparing it with the prior pose. The observer
+checks four kinematic targets for each of 32 edit and activation masks,
+including the resulting hold order and the lists after acceptance.
+
+The native step supplies the mode and a read of the visiting bitmap.
+Mode zero visits all, one visits later indices and two also visits
+unmarked earlier indices. K applies both endpoint filters and the root
+exclusion, then orders the two full keys via physics-core. The 36
+neighbor cases retain the actual tree hit order and high generations.
+
+## Query measurement
+
+The native query reads the typed node at the current cursor directly
+from the immutable loan. The previous implementation made a typed
+snapshot of all nodes on every batch. Both enforce the two nodes per
+25 words limit. The query driver in oracle/tree_bench.rs measures
+512 single-hit queries after building 4,096 disjoint leaves. It checks
+the selected index, the terminal cursor, hit count and accumulated
+visits. Process peak memory includes setup.
+
+The two production inputs in query-bench.json predate neighbor mode
+selection. In a disposable copy of this revision remove neighbors.lsrk
+from broad/join. For the earlier input also restore broad/nodes.lsrk
+and shared/adjacent.lsrk from 47467334ce. The second file is outside
+the measured path. Generate the two libraries with broad/check.sh
+in separate P3_BUILD directories. After the libraries are built, run
+`python3 -B broad/oracle/tree_bench.py BEFORE AFTER` with those two
+directories. The script alternates the execution order for seven
+pairs of measurements. Compare the production digests before drawing
+conclusions about the timings.
