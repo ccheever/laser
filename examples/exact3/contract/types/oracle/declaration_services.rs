@@ -44,6 +44,7 @@ fn declaration_text(code: u32, a: &str, b: &str, c: &str) -> String {
     String::from_utf8(data).unwrap()
 }
 
+/// Resolve shared declarations, including modules without a root component.
 pub fn check_declarations(
     file: &File,
     strings: Option<Arc<strings::Strings>>,

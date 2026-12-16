@@ -1,9 +1,11 @@
 // The mixed checker still owns Ty and Expr. Expose the borrowed
 // children on demand without flattening a tree or cloning any names.
 impl Ty {
+    /// Whether the value is an ordinary string or a finite string vocabulary.
     pub fn is_string(&self) -> bool {
         ct_ffi::ffi::ct_value_string(ag::tag(self)).unwrap() == 1
     }
+    /// Whether every nested type has been inferred.
     pub fn is_complete(&self) -> bool {
         value_walk(self, 0, |t| {
             let children: &[Ty] = match t {
@@ -71,6 +73,7 @@ pub(crate) fn source_argument(
     err("type-cannot-infer", value_error(1, &t, source), arg.span())
 }
 
+/// Check an argument against the declared prop type.
 pub fn ascribe(
     t: &Ty,
     expr: &Expr,

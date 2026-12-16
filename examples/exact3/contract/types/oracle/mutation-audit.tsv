@@ -15,6 +15,7 @@ checked	40	40	0	0
 checked_shapes	40	40	0	0
 checker	40	39	0	1
 component_lookup	40	40	0	0
+declarations	40	39	0	1
 hole_store	40	39	0	1
 inferred	40	40	0	0
 lexical	40	40	0	0
@@ -24,3 +25,4 @@ refusals	40	38	0	2
 signatures	40	40	0	0
 ternaries	40	40	0	0
 type_rows	40	38	0	2
+values	40	40	0	0

@@ -1980,3 +1980,21 @@ and shared modules. Of 1,000 seeded changes 984 failed a check,
 The operator tests refused 40 of 40. The checker tests refused
 39 of 40. The timeout cases in placeholder and records still carry
 no credit.
+
+### Declaration and value services
+
+The initial value run at `cae5a78748` passed the K builds and
+Wasm replay. Rust then reported `error: missing documentation for
+a method` twice and `error: missing documentation for a function`
+in `ct_value_services.rs` on `is_string`, `is_complete` and
+`ascribe`. Added the public method documentation and the
+declaration service documentation. The missing-docs lint stays on.
+The first declaration test used Rust integer suffixes. K reported
+`K line 17: a number cannot touch a name`. Explicit `as_u64`
+conversions passed. All four value and three declaration tests
+passed native O3, ASan/UBSan, Pilot and Wasm. The new checks cover
+64 declaration count combinations, 24 collision outcomes, every
+type tag and all short message loans. The corresponding seeded
+runs rejected 40 and 39 changes. The remaining change is equivalent
+at the publication cursor. Checks also passed separately on update
+7 with 5,042 vectors and 94 rejected faults.
