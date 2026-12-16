@@ -1,0 +1,19 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+session/src/origin/observed.rs,66,src,untouched,0,,Interface only
+session/src/origin.rs,1064,src,untouched,0,,Interface only
+session/src/origin_tests/closed/dropped.rs,239,test,untouched,0,,Interface only
+session/src/origin_tests/closed/native.rs,103,test,untouched,0,,Interface only
+session/src/origin_tests/closed/owed.rs,125,test,untouched,0,,Interface only
+session/src/origin_tests/closed/refused.rs,201,test,untouched,0,,Interface only
+session/src/origin_tests/closed/store_close.rs,72,test,untouched,0,,Interface only
+session/src/origin_tests/closed/unconfirmed.rs,69,test,untouched,0,,Interface only
+session/src/origin_tests/closed/waiter.rs,79,test,untouched,0,,Interface only
+session/src/origin_tests/closed.rs,1052,test,untouched,0,,Interface only
+session/src/origin_tests/declared.rs,171,test,untouched,0,,Interface only
+session/src/origin_tests/given_back.rs,133,test,untouched,0,,Interface only
+session/src/origin_tests/manifest.rs,226,test,untouched,0,,Interface only
+session/src/origin_tests/native.rs,230,test,untouched,0,,Interface only
+session/src/origin_tests/paged.rs,41,test,untouched,0,,Interface only
+session/src/origin_tests/served.rs,271,test,untouched,0,,Interface only
+session/src/origin_tests/shape.rs,317,test,untouched,0,,Interface only
+session/src/origin_tests.rs,385,test,untouched,0,,Interface only
