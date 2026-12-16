@@ -38,5 +38,31 @@
     "command": "$LASER build session.lsrk --release --lean --target=wasm32 -o session.wasm",
     "exit": 0,
     "bytes": 400847
+  },
+  "replay": {
+    "commands": [
+      "$LASER test suite.lsrk --pilot-fuel 300000000 --json",
+      "$LASER build wasm_suite.lsrk --lean --release --target=wasm32 --wasm-ld-arg -zstack-size=1048576 -o suite.wasm",
+      "node wasm.js suite.wasm"
+    ],
+    "counts": {
+      "checks": 287,
+      "archive": 126,
+      "sources": 250,
+      "waits": 143,
+      "carriers": 25,
+      "jobs": 66,
+      "editing": 71,
+      "host_edits": 117
+    },
+    "passed": 1085,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "wasm": 1085,
+    "wasm_sha256": "8c64468e85c2fec57244dd0b8aa71c7e346e1f25e14ca5b2c2db83f1a5a8c3c2",
+    "sha256": "e6f8ef511bb0a8856823e920a7c1bf9262bb6ddd357c863de45d7c518f4dd658"
   }
 }

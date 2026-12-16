@@ -1,25 +1,62 @@
 # Host style edits and inverses
 
-This group covers the two private modules of exact-session listed in
-[coverage.csv](coverage.csv). The table describes the intended interface.
-Coverage records which parts actually run. All offsets count UTF-8 bytes.
-Journal points count accepted entries. Optional edit references start at
-one, so the first edit is distinct from an empty history.
+[Coverage](coverage.csv) covers two private modules of exact-session and
+their two Rust test files. Both source ports are partial. K owns decisions
+and byte algorithms within a synchronous offer. The resident still needs
+the surrounding host, compiler and journal owners to run without Rust.
 
-| Rust item | K interface | Owner and lifetime |
+## Interface and state
+
+Offsets count UTF-8 bytes. Journal points count accepted entries. Links
+are one-based so zero can represent absence. The public descriptor
+[SesAcceptedEdit](../types.lsrk) carries an argument splice reference in
+the replay view. Its checkpoint refers to the retained journal.
+
+| Rust item | K counterpart | Ownership at the adapter |
 |---|---|---|
-| Running::edit_style, style_selection | ses_host_style, ses_host_select | Running borrows the held selection until revalidation. Charge a send only after the target is known. |
-| Held::styled | ses_host_offer, ses_host_reply | One offer holds the checked edit, permit and writer until acceptance, drop or recovery. Held publishes one journal entry. |
-| Held::shift_selection | ses_host_shift | Held retains changed identities or loss of selection only after journal growth. The sources group maps each caller. |
-| protocol_refusal, protocol_error, edit_refused | ses_host_protocol, ses_host_refusal | The call owns diagnostic bytes through conversion into the reply. Preserve prior revisions on failure. |
-| AcceptedEdit (point, id, source, head, previous), saved | SesAcceptedEdit, ses_host_saved, ses_host_head | Held owns rows, ID and splice bytes up to truncation or close. A previous link skips intervening inverses. |
-| UndoEdit::Splice, Barrier, SavedSplice (splice, undid, argument), new, style, argument, design | ses_host_splice, ses_host_design | The offer owns before and written ranges, file, digest, inverse index and argument mark. Transfer only on commit. An external design inserts a barrier. |
-| argument_splice | ses_host_argument | Replay borrows the first matching argument splice for one journal point. |
-| Running::undo, undo_with, Held::undo | ses_host_undo, ses_host_inverse, ses_host_reply | One operation checks host and expected ID before reading the source. It owns the inverse through the commit decision. Wake waits only on journal growth. |
-| InverseInputs::journal, file, UndoInputs | ses_host_undo requests | The host performs one file read and one indexed journal read for a valid inverse. |
-| source_moved, nothing_to_undo | ses_host_refusal | Retain recovery detail with the first refusal until projection. |
+| Running::edit_style, style_selection | ses_host_select | K gates held selection and refusal order. Rust still resolves named targets, calls the typed reader and inspector, validates the mounted identity, builds the record and charges the send. |
+| Held::styled | ses_host_style, ses_host_revision, ses_host_offer, ses_host_complete, ses_host_reply | K chooses the carrier route, checks revision and permit observations, advances the outstanding request, and decides acceptance, restore or refusal. Rust keeps the selected target, checked compiler result, permit, writer, lease, staged candidate and host callbacks. |
+| Held::shift_selection | ses_host_shift | K gates changes on growth and identity difference. Rust applies the authored shift and appends the optional identity to Held. |
+| protocol_refusal, protocol_error, edit_refused | ses_host_refusal, kind 5 | K writes the protocol message. Rust supplies Debug of Answered, builds Diagnostic and Fix, preserves revisions and serializes Answer into Said. |
+| AcceptedEdit with point, id, source, head and previous, AcceptedEdit::saved, Held::undo_head | SesAcceptedEdit, ses_host_saved, ses_host_head | K checks availability and computes the head through an inverse or barrier. Held retains the edit vector, IDs, payloads and predecessor indices until truncation or close. |
+| UndoEdit::Splice, Barrier, SavedSplice with splice, undid and argument, new, style, argument, design | ses_host_path, ses_host_design, ses_host_splice, ses_host_saved | K selects an inside path spelling, finds the UTF-8 cut, hashes the file and fills the saved image. Rust canonicalizes paths, marks argument and inverse entries and retains the SourceSplice strings. |
+| argument_splice | ses_host_argument | K searches the prefix in order. Rust projects one temporary numeric view and borrows the chosen splice from Held. |
+| Running::undo, undo_with, Held::undo | ses_host_undo, ses_host_expect, ses_host_inverse, ses_host_offer, ses_host_complete, ses_host_shift | K checks eligibility and expected ID, validates the saved digest, generates the inverse and signed lines, and dispatches replies. Rust borrows the head, record and carrier, executes the writer and commit, increments sent on growth and builds Said. |
+| InverseInputs::journal and file, UndoInputs | input loans to ses_host_inverse and the offer | Rust implements both reads. The probe counts visits including refused attempts. |
+| source_moved, nothing_to_undo | ses_host_refusal, kinds 4 and 1 | K writes the message and recovery suffix into a caller loan. Rust supplies typed fix commands and diagnostics. |
 
-The [session plan](../PLAN.md) defines the shared types and publication
-rules. The carrier, source compiler, writer, host journal and response
-envelope have separate owners. The group check uses scratch copies of
-the pinned Rust tree and leaves both reference test files unchanged.
+[Style](style.lsrk) consumes an immutable host and offer reference per
+request. The adapter uses one local slot per synchronous invocation.
+It cannot resume an offer in another process. A stale completion returns
+zero without advancing the request. [Splice](splice.lsrk) publishes a
+digest, cut and replacement only on success. Discard scratch output
+after a negative status. Loans and indices are limited to u32. Some
+Rust conversions still assume a representable size and a valid saved
+journal. The full host must enforce these invariants before handoff.
+
+## Checks
+
+Use the toolchain environment in [PORTING.md](../../PORTING.md), with
+RUST_TREE pointing at the reference checkout. Run from this directory.
+All Cargo builds use offline locked resolution. The scratch overlay
+copies the tree, installs the generated bindings and rewrites only the
+two assigned implementation bodies. Both original test files stay intact.
+
+| Command | Scope |
+|---|---|
+| ./check.sh | Build and verify both targets, run vectors and seeded changes, compare live observations, run the package and dependent stock and linked, then test binding omissions and replacements. Write evidence.json and exit nonzero on integrated failures. |
+| ./check.sh k-only | Verify, build and run the committed replay on four targets without a Rust tree. |
+| ./check.sh differential | Regenerate the private lookup inputs, run the portable checks, random comparisons and 14 changes. Writes only the first two rungs. |
+| ./check.sh joined | Build the lead's combined library and replay all participating groups in scratch. Requires the full session checkout. Writes oracle/joined.json. |
+| ./check.sh mutations | Run the five kmutate sweeps in the Cargo target and repeat the three repaired misses. |
+| ./check.sh bench | Print the paired lookup samples and write bench.json. |
+
+The [evidence](evidence.json) includes partial results from separately
+run phases. The linked archive was byte-identical to the differential
+build. The K group contains 326 implementation lines, excluding vendors.
+The oracle contains 1,440 lines of Rust, Python and K harness code outside
+oracle/adapter and 407 lines of adapter and injection code inside it.
+These counts exclude recorded data, generated bindings and check.sh.
+
+See [research](research.md) for the limits of the evidence and
+[notes for the lead](NOTES.md) for assembly.

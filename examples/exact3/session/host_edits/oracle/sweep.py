@@ -3,7 +3,7 @@ from pathlib import Path
 import sys
 import os
 import shutil
-import subprocess
+from mutate import sweep
 from render import lookup
 from flow import undo,flow
 from messages import messages
@@ -23,6 +23,4 @@ for file,tests in [("lookup",lookup()),("undo",undo()),("style",flow()),("messag
     (dest/"jobs.lsrk").write_text(paint[paint.index("@export_abi"):paint.index("fn ses_jobs_copy")])
     shutil.copyfile(file+".lsrk",dest/(file+".lsrk"))
     (dest/"tests").write_text("\n"+tests)
-    cmd=f'if [ -f "$LANE_ROOT/lane-env.sh" ]; then source "$LANE_ROOT/lane-env.sh"; fi && cat {file}.lsrk tests > entry.lsrk && "$LASER" test entry.lsrk --json'
-    subprocess.run(["kmutate",file+".lsrk","--root",".","--run",cmd,"--jobs","1",
-                    "--out",str(target/(file+".tsv"))],cwd=dest,check=True)
+    sweep(file,dest,wasm=file=='messages')

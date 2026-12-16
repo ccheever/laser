@@ -3,6 +3,7 @@ import json
 import os
 from pathlib import Path
 import re
+import platform
 import runpy
 import shutil
 import subprocess
@@ -32,6 +33,14 @@ def select_env(target):
     temp.mkdir(exist_ok=True)
     os.environ.update(TMPDIR=str(temp),CARGO_NET_OFFLINE="true",CARGO_PROFILE_DEV_DEBUG="0",
                       CARGO_PROFILE_TEST_DEBUG="0")
+    # Some package fixtures hard-code a global temporary directory.
+    # The lane permits transient files only inside the lane, even there.
+    if sys.platform=="darwin" and lane and Path(lane) in target.parents:
+        runner=target/"host_k"/"tests.sb"
+        runner.write_text('(version 1)(allow default)(deny file-write* (require-not '
+            '(require-any (subpath '+json.dumps(str(Path(lane).resolve()))+') (subpath "/dev"))))')
+        arch={"arm64":"AARCH64","x86_64":"X86_64"}[platform.machine()]
+        os.environ[f"CARGO_TARGET_{arch}_APPLE_DARWIN_RUNNER"]="sandbox-exec -f "+str(runner)
     os.environ.pop("RUST_TEST_THREADS",None)
     os.environ.pop("EXACT_VERIFY_TEST_BINARY",None)
     os.environ.pop("EXACT_SESSION_TEST_PREBUILT",None)
@@ -43,6 +52,8 @@ def cargo(tree,report,label,*args,filtered=False):
     p=subprocess.run(cmd,cwd=tree,text=True,capture_output=True)
     (tree.parent/"host_k"/(label+".log")).write_text(p.stdout+p.stderr)
     row={"command":" ".join(cmd),"exit":p.returncode}
+    if args[0]=="test" and any(v.endswith("host_k/tests.sb") for v in os.environ.values()):
+        row["runner"]="sandbox-exec -f $TARGET/host_k/tests.sb (lane writes only)"
     report[label]=row
     if args[0]=="test":
         if filtered:

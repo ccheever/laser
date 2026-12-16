@@ -72,3 +72,96 @@ fault set checks this repair. The original message sweep missed a
 zero-length append at the exact end of a full buffer. A present empty
 recovery now tests this boundary. The other two survivors cannot
 change the observable result of formatting an unsigned decimal.
+
+## What crossed the boundary
+
+The stock probe runs inside a disposable copy of the pinned crate, in
+a separate child module built from the original fixture code. The live
+comparison checks eight staged or plain observations, thirteen undo
+operations and ten full saved images. A controlled carrier exercises
+the real session journal, input visits, file writer and revision calls.
+It can move the source before staging or before commit, refuse the
+operation, cross style and token replies, and reopen a token. It also
+exercises a barrier, stale ID, missing head and changed digest. The
+ten images include shared UTF-8 fragments, insertion, deletion, identity,
+a supplementary character, CRLF and NUL. Every recorded byte, field
+and visit count must agree. A temporary app path in one diagnostic is
+normalized on both sides. This probe cannot establish browser parity.
+
+The portable replay takes the projections K understands from the 31
+observations. For example, it compares the saved bytes and signed lines,
+the inverse dispatch and error text, or a refusal's lack of publication.
+It does not reconstruct a mounted tree from a typed selection reply.
+The independent call trace records binding returns for each case run
+by name. All fourteen style cases crossed the generated interface.
+The wrong-token case only reached the protocol message. Neither enabled
+undo case reached a binding. Nine browser cases fail before creating
+the resident. The undo row stays at rung 1 under the lead's caller rule.
+
+The production combined build uses shared providers unchanged. For
+the joined wasm test only, the archive owner's documented procedure
+inlines the abandoned page provider and gives the larger tests a 1 MiB
+stack. The first joined build with the stack flag on cross-module
+arena loans failed with "Wasm arena loans between modules exclude
+custom shims and linker arguments". The runner reacquires its result
+view after each call because growing memory can detach a prior view.
+
+The first dependent comparison failed all fourteen tests on both
+sides with "path must be shorter than SUN_LEN". Darwin's 103-byte
+limit applies to the longer staging socket too. Using the lane root
+for temporary sockets fits the name including the staging directory.
+No server or test code changed.
+
+## Remaining ownership
+
+The missing handoff is the retained Held and Running state in hosts.rs.
+Only that owner can publish, truncate or replace a live journal and
+coordinate the writer, selection and reopen. The temporary adapter
+projects accepted rows on every argument lookup. Its O(n) allocation
+and repeated crossings are excluded from the lookup timing. Some
+projection failures still panic, notably oversized lengths or impossible
+saved rows. There is no multi-window body for slices exceeding u32.
+
+The authored shift, checked style compiler, typed carrier answers,
+diagnostics and response serialization are still Rust. The resident
+cannot yet transfer a selected use site and its verified development
+snapshot through the K calls in ../NEEDS.md. A mode decision alone
+cannot supply those objects. The permit observation uses jobs, the
+replacement and signed lines use editing, and the host cut excerpt
+uses the same code as the vendored host builder. The K SHA-256 comes
+from base 007. No hashing library or platform string formatter is
+needed by the K implementation.
+
+The Rust adapter rewrites only a scratch copy of the two source
+modules. Recompiling the private probe target may reuse the exact
+external libraries selected by the stock Cargo fingerprints. On an
+unknown layout the probe falls back to Cargo. The package and dependent
+runs use Cargo itself with their original tests. The standalone Rust
+comparison uses only the original lookup bodies, and the generated
+Unicode test exercises native bindings. The full Rust package, the
+controlled probes and the portable replay answer different questions.
+
+## Cost and misses
+
+Median elapsed times for 100,000 queries were 714,000 ns in Rust,
+1,263,334 ns through the K binding and 706,750 ns in the second Rust
+control. Each returned checksum 893,750. The large scheduling outliers
+in bench.json make small effects hard to estimate. Rust inline storage
+includes pointers to strings. K's smaller descriptors require a
+separate payload store, so the row counts cannot predict peak RSS.
+
+The first splice sweep exposed two missing checks in the test inputs.
+A start past the text and a short destination now exercise the bounds
+and loan failures separately. Both splice changes and the empty recovery
+change in messages failed on the added inputs under laser test. The
+five sweeps sampled 180 changes. The four equivalent changes are
+explained in mutation-survivors.tsv. These samples are separate from
+the fourteen hand-selected K changes in the differential run and the
+two binding changes for each of sixteen generated calls. The binding
+test exercises a missing call and a corrupted return. It does not
+remove the Rust work listed in the interface table.
+
+The numeric record view lacks a prefix operation, so the K lookup takes
+a checked count. The fixed row array suffices for the fixture prefixes.
+Constructing the projected completion in Rust field order first failed
+because K constructor labels must follow declaration order.
