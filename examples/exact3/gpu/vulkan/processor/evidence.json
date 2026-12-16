@@ -113,10 +113,10 @@
   "observations": {
     "version": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
     "lean": {
-      "approved": 40,
-      "total": 65,
-      "residual": 25,
-      "sha256": "c149616e1814d0a40050168afe4e84b8db6f9f25aeb48ddf490e6ded02b20e77"
+      "approved": 107,
+      "total": 189,
+      "residual": 82,
+      "sha256": "7d1e04ab08ea9ec4e092b5463b663fb693687eee6ef38bff7038425dabfaf09a"
     },
     "native": {
       "tests": [
@@ -134,28 +134,69 @@
         "processor::counter_endpoints": {
           "gv_processor_delta": 20
         },
+        "processor::identity_fields": {
+          "gv_processor_identity": 4
+        },
+        "processor::topology": {
+          "gv_processor_rank": 31
+        },
+        "processor::whole_columns": {
+          "gv_processor_exact": 7,
+          "gv_processor_sampling": 70
+        },
+        "processor_tests::a_core_s_identity_is_read_from_its_part_of_cpuinfo": {
+          "gv_processor_identity": 6
+        },
+        "processor_tests::seeded_changes_to_the_processor_s_rows_are_each_refused": {
+          "gv_processor_exact": 24
+        },
+        "processor_tests::seeded_cores_rows_carry_the_evidence_the_judge_reads": {
+          "gv_processor_exact": 4,
+          "gv_processor_rank": 23
+        },
+        "processor_tests::seeded_count_is_judged_by_its_whole_numbers_from_the_writer_to_the_judge": {
+          "gv_processor_exact": 32
+        },
         "processor_tests::seeded_cycles_counter_opens_and_counts_where_the_instructions_are_refused": {
+          "gv_processor_rank": 2,
           "gv_processor_delta": 4
+        },
+        "processor_tests::seeded_discarded_attempt_s_rows_are_not_the_record_s_and_the_retake_is_judged": {
+          "gv_processor_exact": 8
+        },
+        "processor_tests::seeded_instructions_refused_or_counted_in_part_leave_the_cycles_judged": {
+          "gv_processor_exact": 22,
+          "gv_processor_rank": 1
+        },
+        "processor_tests::the_processor_s_rows_are_read_back_beside_the_rows_the_judge_reads": {
+          "gv_processor_exact": 12
+        },
+        "processor_tests::the_sampling_row_is_the_difference_of_its_blocks_medians": {
+          "gv_processor_sampling": 4
         }
       },
       "bypasses_refused": [
-        "gv_processor_delta"
+        "gv_processor_delta",
+        "gv_processor_identity",
+        "gv_processor_rank",
+        "gv_processor_exact",
+        "gv_processor_sampling"
       ],
-      "sha256": "84f3c82b9aae3a9f485134b569ff579b7f1062bbe18b8b488cf3143b6eb9449a"
+      "sha256": "4e94bc249b88b027ad225bb01bb4ad8efbe11eb79dc2f98e6011d1ecc3f28030"
     },
     "replay": {
-      "vectors": 22,
-      "tests": 3,
+      "vectors": 175,
+      "tests": 33,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
       ],
       "wasm_lean": [
-        57,
-        86
+        466,
+        604
       ],
-      "wasm": 3
+      "wasm": 33
     },
     "commands": [
       {
@@ -180,6 +221,22 @@
       },
       {
         "command": "GV_BYPASS=gv_processor_delta $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/19f41c030e716c36/out/admission-19f41c030e716c36 --exact processor::counter_endpoints",
+        "exit": 101
+      },
+      {
+        "command": "GV_BYPASS=gv_processor_identity $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/19f41c030e716c36/out/admission-19f41c030e716c36 --exact processor::identity_fields",
+        "exit": 101
+      },
+      {
+        "command": "GV_BYPASS=gv_processor_rank $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/19f41c030e716c36/out/admission-19f41c030e716c36 --exact processor::topology",
+        "exit": 101
+      },
+      {
+        "command": "GV_BYPASS=gv_processor_exact $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/19f41c030e716c36/out/admission-19f41c030e716c36 --exact processor::whole_columns",
+        "exit": 101
+      },
+      {
+        "command": "GV_BYPASS=gv_processor_sampling $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/19f41c030e716c36/out/admission-19f41c030e716c36 --exact processor::whole_columns",
         "exit": 101
       },
       {

@@ -33,3 +33,16 @@ differential build retains the original expression from Ended::drained.
 Seeded pairs with distinct enabled and running times detect swapped output
 and wrapping errors that the equal-time fixture misses. The file remains
 with Rust and no K state survives the synchronous delta call.
+
+## CPU observations and whole counts
+
+The typed stage now reaches all nine processor cases. K ranks allowed
+cores and selects the first mismatch by column and core. Capacity ties
+use numeric core ID, while hybrid performance ties use allowed order.
+The parser supplies name tags and interned values. In particular the
+flags of a part lacking a processor still contribute guest evidence.
+K scratch arenas sort the whole-count columns. Computing the floor
+median as the low endpoint plus half the distance avoids losing a
+carry when both counts approach u64::MAX. A separate bit retains .5.
+Sampling follows Rust's conversion to f64 before addition. The original
+formatter and assertions check the reconstructed text.

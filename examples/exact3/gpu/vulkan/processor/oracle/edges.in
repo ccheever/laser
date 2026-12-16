@@ -16,3 +16,54 @@ fn counter_endpoints() {
     perf_delta(sample, None);
     perf_delta(sample, Some([0, 0, u64::MAX]));
 }
+
+#[test]
+fn identity_fields() {
+    identities("processor: 2\nmodel: red\nmodel: blue\nflags: bare\nflags: hypervisor\nprocessor: 3");
+    identities("flags: hypervisor\nprocessor: invalid\n\nprocessor: 5\nmodel: \t\nflags: hypervisorX");
+    identities("processor: 0\nCPU revision: A\u{2003}B\nflags: hypervisor\nflags: x");
+}
+
+#[test]
+fn topology() {
+    System::default().ranked();
+    for on in [None, Some(0), Some(7)] {
+        for classes in [[Class::Absent, Class::Absent], [Class::Unread, Class::Absent],
+                        [Class::Listed(vec![0,2]), Class::Listed(vec![1])]] {
+            for capacities in [vec![], vec![Some(0)], vec![Some(1),Some(9),Some(9)]] {
+                let system = System {allowed:Some(Ok(vec![2,0,1])), classes: classes.clone(),
+                    capacities, greatest:vec![Some(0);3], on, ..Default::default()};
+                system.ranked();
+            }
+        }
+    }
+    for i in 0..3 {
+        let mut s = System {allowed:Some(Ok(vec![0,1])), greatest:vec![Some(u64::MAX);2],
+            identities:vec![Some("A".into());2], caches:vec![Some("B".into());2], ..Default::default()};
+        match i {
+            0 => s.greatest[1] = None,
+            1 => s.identities[1] = None,
+            _ => s.caches[1] = None,
+        }
+        s.ranked();
+    }
+}
+
+#[test]
+fn whole_columns() {
+    let counter = |n| Some([n, 1, 1]);
+    for counts in [vec![], vec![0], vec![u64::MAX], vec![u64::MAX-1, u64::MAX],
+                   vec![4, 4, 8, 1], vec![3, 0, 1], vec![1, u64::MAX]] {
+        let rows: Vec<_> = counts.iter().copied().map(counter).collect();
+        let blocks: Vec<_> = rows.iter().map(|&count| Block {
+            counted:[count,None], frames:1, times:[1.;3], drained:1., capacity:None,
+            ends:[None;2], cores:vec![], changes:0, switches:None, mhz:None, clocks:[None;2],
+            threads:None, spent:[None;2],
+        }).collect();
+        cycle_column(&blocks);
+        for other in [counter(19), Some([0,0,0]), Some([0,1,2]), Some([0,2,1]), None] {
+            sampling_row("x", [&[other], &rows], (3, 2), 1.);
+            sampling_row("x", [&rows, &[other]], (3, 2), 1.);
+        }
+    }
+}

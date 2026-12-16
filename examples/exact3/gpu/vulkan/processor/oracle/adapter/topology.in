@@ -1,0 +1,120 @@
+pub fn identities(cpuinfo: &str) -> (Vec<(usize, String)>, bool) {
+    let (mut each, mut guest) = (vec![], false);
+    for part in cpuinfo.split("\n\n") {
+        let fields: Vec<_> = part.lines().filter_map(|l| l.split_once(':'))
+            .map(|(k,v)| (k.trim(), v.trim())).collect();
+        let mut q = vec![0; 11];
+        for (i, &(name, value)) in fields.iter().enumerate() {
+            let tag = match name {
+                "processor" => 10,
+                "flags" => 11,
+                _ => IDENTITY.iter().position(|&k| k == name).map_or(0, |p| p+1),
+            };
+            q.extend([tag as u64, i as u64 + 1]);
+            if tag == 11 {
+                for flag in value.split(' ') {
+                    q.extend([if flag == "hypervisor" {12} else {0}, 0]);
+                }
+            }
+        }
+        let (code, result) = observe!(gv_processor_identity, q, {
+            let mut answer = vec![original_identities(part).1 as u64];
+            for key in IDENTITY.into_iter().chain(["processor"]) {
+                answer.push(fields.iter().position(|&(k,_)| k==key).map_or(0, |i| i as u64 + 1));
+            }
+            (1, answer)
+        });
+        assert_eq!(code, 1);
+        guest |= result[0] != 0;
+        let value = |index: u64| fields[index as usize - 1].1;
+        if result[10] == 0 { continue }
+        let Ok(core) = value(result[10]).parse() else { continue };
+        let names = IDENTITY.into_iter().zip(&result[1..10]).filter_map(|(k,&index)| {
+            (index != 0).then(|| format!("{}={}", k.replace(' ', "_"),
+                                          value(index).replace(char::is_whitespace, "_")))
+        });
+        each.push((core, names.collect::<Vec<_>>().join(",")));
+    }
+    #[cfg(harvest)]
+    assert_eq!((each.clone(), guest), original_identities(cpuinfo));
+    (each, guest)
+}
+
+fn intern<T: PartialEq>(values: &[Option<T>], core: usize) -> u64 {
+    let Some(Some(v)) = values.get(core) else {return 0};
+    values.iter().position(|it| it.as_ref() == Some(v)).unwrap() as u64 + 1
+}
+
+impl System {
+    pub fn ranked(&self) -> (String, Option<usize>) {
+        let allowed = self.allowed.as_ref().and_then(|v| v.as_deref().ok()).unwrap_or_default();
+        let class = |v: &Class| match v {
+            Class::Absent => 0,
+            Class::Listed(_) => 1,
+            Class::Unread => 2,
+        };
+        let mut q = vec![u64::MAX, 0, self.on.map_or(u64::MAX, |v|v as u64), self.guest as u64,
+                         class(&self.classes[0]), class(&self.classes[1]), allowed.len() as u64];
+        for &core in allowed {
+            let cap = self.capacities.get(core).copied().flatten();
+            let speed = self.greatest.get(core).copied().flatten();
+            q.extend([core as u64, cap.map_or(u64::MAX, u64::from),
+                      speed.is_some() as u64, speed.unwrap_or_default(),
+                      intern(&self.identities, core), intern(&self.caches, core)]);
+        }
+        if let Class::Listed(performance) = &self.classes[0] {
+            q.extend(performance.iter().map(|&v|v as u64));
+        }
+        let columns = ["cpuinfo_max_freq", "processor identity", "cache sizes"];
+        let (code, result) = observe!(gv_processor_rank, q, {
+            let (evidence, chosen) = self.original_ranked();
+            let mut witness = 0;
+            let kind = match evidence.split(' ').next().unwrap() {
+                "capacity" => 1,
+                "single" => 2,
+                "classes" => 3,
+                "symmetric" => 6,
+                _ if evidence.starts_with("none: its") => 0,
+                _ if evidence.starts_with("none: one") => 4,
+                _ if evidence.starts_with("none: a virtual") => 5,
+                _ => {
+                    let diff = evidence.starts_with("none: cores");
+                    witness = evidence.split(' ').nth(if diff {4} else {2}).unwrap().parse().unwrap();
+                    let field = columns.iter().position(|k| evidence.ends_with(k)).unwrap();
+                    7 + 2*field as u32 + diff as u32
+                }
+            };
+            (kind, [chosen.map_or(u64::MAX, |v|v as u64), witness])
+        });
+        let most = (code != 0).then_some(result[0] as usize);
+        let evidence = match code {
+            0 => "none: its allowed cores were not read".into(),
+            1 => {
+                let each = self.capacities.iter().map(|n| cell(n.map(|n|n.to_string()))).collect::<Vec<_>>();
+                format!("capacity {}", each.join(","))
+            },
+            2 => "single".into(),
+            3 => {
+                let [Class::Listed(p), Class::Listed(a)] = &self.classes else { unreachable!() };
+                format!("classes core {} atom {}", ranges(p), ranges(a))
+            }
+            4 => "none: one list of a hybrid processor's cores was read and not the other".into(),
+            5 => "none: a virtual machine, by the hypervisor flag of /proc/cpuinfo".into(),
+            6 => {
+                let first = allowed[0];
+                format!("symmetric cpuinfo_max_freq {} cpuinfo {} cache {} on {}",
+                    self.greatest[first].unwrap(), self.identities[first].as_ref().unwrap(),
+                    self.caches[first].as_ref().unwrap(), ranges(allowed))
+            }
+            7..=12 => {
+                let field = columns[((code-7)/2) as usize];
+                if code % 2 == 1 {format!("none: core {} gives no {field}",result[1])}
+                else {format!("none: cores {} and {} differ in {field}",allowed[0], result[1])}
+            }
+            _ => panic!("ranking loan"),
+        };
+        #[cfg(harvest)]
+        assert_eq!((evidence.clone(), most), self.original_ranked());
+        (evidence, most)
+    }
+}
