@@ -16,9 +16,9 @@ count: wait/1000	count: wait/100
 s: b" ms"	s: b" s"
 reply of the collection	reply from the collection
 replies of the collection	replies from the collection
-s: b"session.refused"	s: b"session.failed"
+let msg=ses_cli_put(at:,s: b"session.refused"	let msg=ses_cli_put(at:,s: b"session.failed"
 Read the rule for session.refused	Read the rule for session.failed
-\x07\x00\x00\x00explain	\x06\x00\x00\x00explain
+\x05\x00\x00\x00exact\x07\x00\x00\x00explain	\x05\x00\x00\x00exact\x06\x00\x00\x00explain
 row.severity=2	row.severity=1
 if kind<3:	if kind<2:
 loss=ses_cli_sentence(kind:,	loss=ses_cli_sentence(kind: 0,
@@ -42,3 +42,49 @@ cause[i]==1	cause[i]==2
 cause[i]==3	cause[i]==2
 accepted[i]==1	accepted[i]==0
 now+f64_from_bits	now-f64_from_bits
+if high==0: break	if high==0: return -1
+n=ses_cli_put(at: n,s: b"\xef\xbf\xbd"	n=ses_cli_put(at: n,s: b"?"
+s: body.tail(i).take(high-i)	s: body.tail(i).take(high-i-1)
+if size<0: return -1	if size<=0: return -1
+if forced: n=	if not forced: n=
+s: b"{\"body\":"	s: b"{\"data\":"
+x: count, hex: false	x: count, hex: true
+if display: n=	if not display: n=
+if k==verdict:	if k!=verdict:
+if verdict==21: n=	if verdict==15: n=
+if verdict!=22: m=	if verdict==22: m=
+verdict>22	verdict>=22
+verdict==22 and named	verdict==21 and named
+sizes.len!=2	sizes.len==2
+s: b",\"commit\":{"	s: b",\"refusal\":{"
+end<=prev	end<prev
+end>work.len	end>=work.len
+prev!=work.len	prev==work.len
+if i!=0: n=	if i==0: n=
+if m>as_u64(text.len)	if m>=as_u64(text.len)
+sizes[0]=as_u32(n)	sizes[0]=as_u32(m)
+sizes[1]=as_u32(m)	sizes[1]=as_u32(n)
+kind>13	kind>=13
+number>21	number>=21
+words.len!=14	words.len==14
+not named and host.len!=0	not named and host.len==0
+base_validate(detail)!=	base_validate(detail)==
+base_validate(host)!=	base_validate(host)==
+s: b"session.not-running"	s: b"session.not-started"
+s: b"cli.internal"	s: b"session.internal"
+s: b"session.unknown-checkpoint"	s: b"session.unknown"
+s: b"session.not-reproduced"	s: b"session.not-running"
+s: b"session.wait-missed"	s: b"session.missed"
+s: b"cli.host-unsupported"	s: b"session.host-unsupported"
+s: b"session.conflicting-arguments"	s: b"session.conflict"
+s: b"session.no-target"	s: b"session.no-app"
+s: b"session.no-app"	s: b"session.no-target"
+s: b"the session failed: "	s: b"session failed: "
+names: MODEL_FIXES	names: MODEL_VERDICTS
+if kind==10: row.applicability=1	if kind==10: row.applicability=2
+if kind==0: row.applicability=2	if kind==0: row.applicability=3
+size: host.len	size: 0
+flags=12	flags=0
+flags=3	flags=1
+s: b"an app directory"	s: b"app directory"
+s: b"Nothing ran."	s: b"Nothing ran"

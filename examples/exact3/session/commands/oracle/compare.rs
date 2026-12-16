@@ -51,5 +51,74 @@ fn main() {
         }
         n += 1;
     }
+    for line in include_str!("private/settlement.jsonl").lines() {
+        check_settlement(line);
+        n += 1;
+    }
+    for line in include_str!("private/refusal.jsonl").lines() {
+        let ((kind, number, detail, host), stock): (
+            (u32, u64, String, Option<String>),
+            Diagnostic,
+        ) = serde_json::from_str(line).unwrap();
+        assert_eq!(
+            linked::refused(kind, number, &detail, host.as_deref()),
+            stock
+        );
+        n += 1;
+    }
     println!("{n} matched");
+}
+
+mod result {
+    include!("private/settlement_adapter.rs");
+}
+
+fn check_settlement(line: &str) {
+    use exact_engine_api::{CapabilityInfo, Kind, Work};
+    use serde_json::Value;
+    let row: Vec<Value> = serde_json::from_str(line).unwrap();
+    match row[0].as_str().unwrap() {
+        "work" => {
+            let (ticket, target, method, url, forced, body) =
+                serde_json::from_value(row[1].clone()).unwrap();
+            let item = Work {
+                capability: CapabilityInfo {
+                    ticket,
+                    session: 1,
+                    generation: 2,
+                    owner: 3,
+                    kind: Kind::OneShot,
+                },
+                target,
+                method,
+                url,
+                forced,
+                body,
+                headers: vec![],
+                cacheable: false,
+            };
+            assert_eq!(result::released(&item), row[2]);
+        }
+        "settled" => {
+            let (checkpoint, url, work, cancelled, code, cause): (
+                String,
+                String,
+                Vec<Value>,
+                Vec<u64>,
+                usize,
+                Option<String>,
+            ) = serde_json::from_value(row[1].clone()).unwrap();
+            let (value, text) = result::settled_at(
+                &checkpoint,
+                &url,
+                &work,
+                &cancelled,
+                Verdict::ALL.get(code).copied(),
+                cause.as_deref(),
+            );
+            assert_eq!(value, row[2]);
+            assert_eq!(text, row[3].as_str().unwrap());
+        }
+        _ => panic!("bad capture"),
+    }
 }

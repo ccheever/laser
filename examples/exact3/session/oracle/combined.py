@@ -107,7 +107,7 @@ def module(group, dest, groups):
             (root/peer).symlink_to(Path("..",peer).resolve())
         sync_check_provider(group)
     stage=group/"oracle/stage.py"
-    if name in ("checks","sources","jobs","editing") and stage.exists():
+    if name in ("checks","sources","jobs","editing","commands") and stage.exists():
         cwd=Path.cwd()
         try:
             os.chdir(group)

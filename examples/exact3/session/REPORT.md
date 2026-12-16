@@ -90,6 +90,22 @@ comparison completed. No file reached rung 3.
 
 ## Results
 
+* The eighteen-group build including settlement and refusals passed
+  4,769 tests each on native O3, ASan/UBSan, Pilot and wasm32. The
+  library has 9,116 Lean approvals and 5,481 residual checks per width.
+  Both the assembled sources and replay digest matched a fresh staging.
+* Commands matched 224 Rust answers through the adapter. Its 231 tests
+  passed on all four arms with 216 Lean approvals and 51 residual checks
+  per width. The tests detected 90 targeted changes, seven omitted calls
+  and seven substituted results. The final samples rejected 40 of 40
+  mutations each in settlement and refusal. The first settlement sample
+  had 38 demonstrated refusals, one hung process I stopped and one
+  survivor at line 108 (`end<=prev` changed to `end<prev`). The
+  corrected tests reject both including a direct rerun of the truncation
+  change. See commands/oracle/history and research.md. I interrupted
+  the earlier 156-answer run during mutation checks to add refusal cases.
+  The command handlers, client sequencing and host routing still run
+  in Rust. Five command test and support files await replay.
 * The eighteen-group clock build passed 4,640 tests each on native
   O3, ASan/UBSan, Pilot and wasm32. The library has 8,967 Lean
   approvals and 5,454 residual checks on each width. The replay

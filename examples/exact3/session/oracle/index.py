@@ -194,6 +194,22 @@ def group_env(name):
     return env
 
 
+def command_adapter(group):
+    """Extend only the scratch installer for the joined library."""
+    if group.resolve()==Path("checks").resolve():
+        raise ValueError("the published checks installer is read-only")
+    module=group/"oracle/adapter/__init__.py"
+    source=module.read_text()
+    marker='            report["joined_groups"]=["checks","archive","sources","jobs","editing"]'
+    if source.count(marker)!=1:
+        raise ValueError("expected one joined adapter list")
+    adapter=Path("commands/oracle/adapter")
+    shutil.copytree(adapter,group.parent/adapter)
+    module.write_text(source.replace(marker,marker+"""
+            report["command_bodies"]=runpy.run_path("../commands/oracle/adapter/install.py")["install"](tree)
+            report["joined_groups"].append("commands")"""))
+
+
 def execute(name,group,library,build):
     path=group/"evidence.json"
     implementations=build["groups"]
@@ -217,6 +233,8 @@ def execute(name,group,library,build):
             env["RUST_TREE"]=str(control)
     if name=="checks" and build["ok"] and all(n in implementations for n in ("archive","sources","jobs","editing")):
         env["SES_JOINED"]=str(library)
+        if "commands" in implementations and Path("commands/oracle/adapter/install.py").is_file():
+            command_adapter(group)
         if "transport" in implementations:
             env["SES_TRANSPORT"]="1"
     print("Checking",name,flush=True)

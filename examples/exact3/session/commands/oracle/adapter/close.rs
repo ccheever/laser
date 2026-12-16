@@ -34,6 +34,28 @@ fn project(fields: &[u32], bytes: &[u8], at: &mut usize) -> Diagnostic {
             action: Action::Command { argv },
         });
     }
+    let mut expected = None;
+    let mut actual = None;
+    let mut host_fact = None;
+    if fields.len() == 14 {
+        let flags = fields[13];
+        let e = read(fields[9]);
+        let a = read(fields[10]);
+        let host = read(fields[11]);
+        let fact = read(fields[12]);
+        if flags & 1 != 0 {
+            expected = Some(text(e));
+        }
+        if flags & 2 != 0 {
+            actual = Some(text(a));
+        }
+        if flags & 4 != 0 {
+            host_fact = Some(exact_diag::HostFact {
+                host: text(host),
+                fact: text(fact),
+            });
+        }
+    }
     Diagnostic {
         id,
         message,
@@ -42,6 +64,9 @@ fn project(fields: &[u32], bytes: &[u8], at: &mut usize) -> Diagnostic {
         fixes,
         class: match fields[0] {
             1 => Class::Finding,
+            2 => Class::Usage,
+            3 => Class::Environment,
+            4 => Class::Internal,
             _ => panic!("bad class"),
         },
         severity: match fields[1] {
@@ -50,10 +75,10 @@ fn project(fields: &[u32], bytes: &[u8], at: &mut usize) -> Diagnostic {
             _ => panic!("bad severity"),
         },
         range: None,
-        expected: None,
-        actual: None,
+        expected,
+        actual,
         related: vec![],
-        host_fact: None,
+        host_fact,
         consequences: vec![],
     }
 }
@@ -95,4 +120,25 @@ pub fn summary(left: &api::Ended) -> String {
     )
     .unwrap();
     String::from_utf8(text[..usize::try_from(n).unwrap()].to_vec()).unwrap()
+}
+
+pub fn refused(kind: u32, number: u64, detail: &str, host: Option<&str>) -> Diagnostic {
+    let name = host.unwrap_or("").as_bytes();
+    let mut storage = vec![0; 1024 + detail.len() + name.len()];
+    let mut words = [0; 14];
+    let size = crate::k::ses_cli_refused(
+        kind,
+        number,
+        detail.as_bytes(),
+        host.is_some(),
+        name,
+        &mut words,
+        &mut storage,
+    )
+    .unwrap();
+    assert!(size > 0);
+    let mut end = 0;
+    let answer = project(&words, &storage, &mut end);
+    assert_eq!(end, size as usize);
+    answer
 }

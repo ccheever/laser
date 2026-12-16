@@ -73,3 +73,39 @@ acceptance field. Times are binary64 bits. K publishes one binary64
 word after the entire turn list validates. Firings set the time regardless
 of verdict. Only accepted seeks advance it. The adapter retains the
 original Turn objects until the call returns.
+
+## Settled work
+
+ses_cli_released captures the ticket, forced bit, method, URL, target
+and body of one Work. The caller lends a scratch buffer of at most
+three times the body length. K converts malformed UTF-8 by subsequence
+and uses the base JSON writer to quote the resulting string. A caller
+keeps the compact object bytes until settlement returns.
+
+ses_cli_settled_at borrows the final URL and checkpoint, concatenated
+released objects with exclusive ends, and cancellation tickets. Each
+object is a typed Value already produced by the work projection. This
+interface accepts trusted Values. It validates their byte boundaries
+and UTF-8. It preserves duplicates and array order. An absent delivery
+report has code 22. For a present report the code indexes the model
+verdict table and an independent bit says whether a cause was supplied.
+The first result size describes compact JSON, the second terminal text.
+The return is zero, -1 for short storage or -2 for malformed fields.
+Discard both outputs on either failure.
+
+## Refusals
+
+ses_cli_refused uses the session API Code ordering for tags 0 through
+8. Tags 9 through 13 select an engine rejection, reply ownership
+change, conflicting arguments, missing node or missing app. The number
+is a verdict ordinal for 9 and a ticket for 10. Only NoHost and owner
+changes use the optional host text. K writes a single diagnostic with
+the same nine leading words as the close projection, then exclusive
+ends for expected, actual, host and host fact. Their presence bits
+occupy the low four bits of the final word, in that order. The return
+is the total text length or -1 for short space or -2 for invalid input.
+
+The model tables are read from vendor/model/tags.lsrk. The stage copies
+the two original constant declarations into the command module because
+the model's private tag tables are not separate imports. Vendored files
+are checked against the local publications when present.

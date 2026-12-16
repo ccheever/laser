@@ -74,3 +74,21 @@ def harvest_settlement(run):
     run("cargo","build","--offline","--locked","--release","-p","exact-session",
         "--example","ses_settlement",cwd=tree)
     return run(target/"release/examples/ses_settlement",cwd=private)
+
+
+def harvest_refusal(run):
+    target=Path(os.environ["CARGO_TARGET_DIR"]).resolve()
+    tree=target/"session_commands_reference"
+    examples=tree/"session/examples"
+    private=examples/"private"
+    cli=(tree/"session/src/cli.rs").read_text()
+    functions=[next(l for l in cli.splitlines() if l.startswith("type Pick<"))]
+    for f in ("record","explained","not_running","internal","refused","engine_refused",
+              "reply_owner_refused","asked","find","conflicting","app"):
+        start=cli.index("fn "+f+("<" if f=="asked" else "("))
+        functions.append(cli[start:cli.index("\n}",start)+2])
+    (private/"refusal.rs").write_text("\n".join(functions)+"\n")
+    shutil.copyfile("oracle/refusal.rs",examples/"ses_refusal.rs")
+    run("cargo","build","--offline","--locked","--release","-p","exact-session",
+        "--example","ses_refusal",cwd=tree)
+    return run(target/"release/examples/ses_refusal",cwd=private)

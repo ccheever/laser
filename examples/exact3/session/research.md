@@ -1064,3 +1064,28 @@ seek, negative zero, gradual underflow and rounding above 2^53.
 The K comparison checks all 64 bits. The first 97-vector run was
 interrupted during mutation checks to add the unsigned negative
 zero case. Only the subsequent 98-vector run supplies evidence.
+
+### Command outcomes and diagnostic fields
+
+The work reference covers 27 structured Work values. It includes
+arbitrary bytes, incomplete multibyte sequences and invalid continuations.
+Base 007 exposes the exact rejected length from base_scalar. K emits
+one replacement for each malformed subsequence. In a first mutation
+sample, removing the break for a truncated scalar left the offset fixed.
+I stopped the spinning native child. The tool records a refusal on line
+15 of the first sample. Disregard that entry. A loop bounded by the
+number of input bytes makes a changed truncation rule observable as
+extra replacements on an incomplete multibyte suffix. A second fault
+admitted an empty release value. The original invalid case also had an
+unused suffix, so a later check caught it. A single zero end with an
+empty pool now tests that condition independently.
+
+The remaining settlement rows carry compact result objects and the
+printed form of each outcome, including the spacing of cancellations.
+The model verdict order and fix strings come from the original K
+tags module. The adapter loans the enum ordinal. It does not derive
+the diagnostic reason from the verdict. The refusal reference uses
+a scripted client returning a typed API refusal to the original asked
+function. A missing target uses the original find with a negative node
+reply. All command closures and session tests still use their Rust
+callers unless listed by the scratch adapter installer.
