@@ -256,3 +256,24 @@ run forever. That run was stopped and not counted. Iterating over the
 planned range removed the reliance on implicit progress. Four of four
 sampled edits then failed. The wider native reference range still
 blocks this row. The original lead allocator remains in its own join.
+
+## Published thread observer
+
+[observed] The thread now binds a generated owner. The total lives
+in K. Operation 52 borrows CpIndexWork and calls cp_index_observe.
+The group forwards overflow-checks independently of debug assertions.
+The initial unchecked addition failed the Wasm limit test at the wrap.
+Subtracting the space up to u64::MAX and carrying the remaining delta
+into a zeroed observer avoids an overflowing intermediate. The clean
+Wasm case and all four mutations then gave the expected results.
+The independent Rust probe runs count and entries with both overflow
+modes and opposite debug assertion modes, including catch_unwind.
+
+[observed] A separate adversarial check exposed a remaining R12
+difference. With two height-one rows and the thread total initialized
+to u64::MAX - 1, prefix(1) panics under checked arithmetic on both
+sides. Rust retains the first read and returns u64::MAX on the next
+entries(). K receives only a completed charge and retains u64::MAX - 1.
+Charging one unit at a time would break a single slice charge. A
+synchronous observer loan at each read or copy is required. See
+NOTES.md. No completed-file claim is made for this row.

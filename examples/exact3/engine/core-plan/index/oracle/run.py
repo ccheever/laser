@@ -78,6 +78,7 @@ def differential():
     extra, counts['extra_operations'] = boundary_tests(with_reader=False)
     suite += extra + (oracle/"geometry_test.lsrk").read_text()
     suite += (oracle/'sum_tree_test.lsrk').read_text()
+    suite += (oracle/'work_test.lsrk').read_text()
     counts['traces'] = len({s.split('\t')[1] for s in data.splitlines() if s.startswith('trace\t')})
     n = len(re.findall(r'^pub fn test_', suite, re.M))
     for narrow, file in [(False,'native.lsrk'), (True,'wasm.lsrk')]:
@@ -149,6 +150,7 @@ def mutations():
     assert not reasons
     sample('geometry',portable(True)+'// FRAGMENT\n')
     sample('sum_tree',tree_template(True))
+    sample('work',portable(True)+'// FRAGMENT\n')
     results = evidence['rungs']['2']
     results.append(dict(command='Wasm boundary regressions', mutation='budget faults',
                         cases=sorted(additional), retests=sorted(set(followups)-additional),

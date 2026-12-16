@@ -44,8 +44,16 @@ def probes():
     for file in ('sequences.rs', 'observer.rs', 'vectors.tsv'):
         shutil.copyfile(Path('oracle')/file, WORK/file)
     (directory/'index.rs').write_text(bridge())
-    flags = ('env', f'OUT_DIR={WORK}/loans', 'rustc', '--cfg', 'test', '--edition=2024',
-             '-Adead_code', '-Lnative=loans', '-lstatic=cpindex')
+    def compile_flags(checked):
+        return ('env', f'OUT_DIR={WORK}/loans', f'CP_INDEX_CHECKS={checked}',
+                'rustc', '--cfg', 'test', '--edition=2024', '-Adead_code', '-Lnative=loans',
+                '-lstatic=cpindex', f'-Coverflow-checks={checked}')
+
+    shutil.copyfile('index/oracle/observer_limits.rs', WORK/'observer_limits.rs')
+    for checked, debug in [('on','off'), ('off','on')]:
+        run(2, *compile_flags(checked), f'-Cdebug-assertions={debug}', 'observer_limits.rs', '-o', 'limits')
+        assert 'matched observer limits' in run(2, './limits')
+    flags = compile_flags('on')
     run(2, *flags, '-Copt-level=2', Path('index/oracle/views.rs').resolve(), '-o', 'views')
     report = run(2, './views')
     samples, = re.findall(r'^(\d+) loan cases (\d+) invalid UTF-8 (\d+) short outputs$', report, re.M)

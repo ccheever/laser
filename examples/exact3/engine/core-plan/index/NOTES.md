@@ -44,3 +44,14 @@ first, base and end and refuses a wider tree. Please publish a wide
 or segmented reservation and matching node and journal references
 before attempting that range. No new fields are needed for the tested
 portable domain.
+
+Join host/work.lsrk before cp_index_host. Route op 52 to
+cp_index_receive, with checked overflow in word 1. The original thread
+binding of a native Session now suffices. No counter storage in Rust.
+For exact caught-overflow behavior, publish a CpIndexWork loan at
+call entry with current total, overflow-checks flag and a failed bit.
+Lend it synchronously to each charged read and copy. Stop before the
+offending charge and leave earlier charges visible. A single completed
+delta in word 9 cannot identify the charge that overflowed. At
+u64::MAX - 1, prefix(1) on two positive rows retains one extra entry
+in Rust after panic. A single two-entry copy cannot be split that way.

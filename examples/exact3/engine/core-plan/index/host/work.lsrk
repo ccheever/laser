@@ -1,0 +1,20 @@
+from "index_types.lsrk" import CpIndexWork
+from "index_views.lsrk" import cp_index_observe
+from "types.lsrk" import CpIndexState
+
+// A dedicated K handle stores this thread's total. Word 1 carries
+// Rust's overflow-checks setting. Refusal leaves the last total live.
+fn cp_index_receive(edit s: CpIndexState, edit msg: Slice[u64]) -> u32:
+	facets no_gc
+	if s.base!=0 or msg[1]>1: return 8
+	var work=CpIndexWork(entries: s.entries)
+	var delta=msg[0]
+	let space=CP_UNUSED-s.entries
+	if delta>space:
+		if msg[1]==1: return 6
+		work.entries=0
+		delta=delta-space-1
+	cp_index_observe(edit work:, delta:)
+	s.entries=work.entries
+	msg[0]=work.entries
+	return 0

@@ -1,0 +1,24 @@
+pub fn test_cp_index_owned_work() -> bool:
+	facets no_gc
+	var s=cp_index_empty()
+	var m: FixedArray[u64,10]=fixed_new()
+	m[0]=0xffffffffffffffff
+	m[1]=1
+	if cp_index_receive(edit s:, edit msg: m.as_mut_slice())!=0: return false
+	if s.entries!=CP_UNUSED or m[0]!=CP_UNUSED: return false
+	m[0]=1
+	if cp_index_receive(edit s:, edit msg: m.as_mut_slice())!=6: return false
+	if s.entries!=CP_UNUSED: return false
+	m[1]=0
+	if cp_index_receive(edit s:, edit msg: m.as_mut_slice())!=0: return false
+	if s.entries!=0 or m[0]!=0: return false
+	m[1]=2
+	if cp_index_receive(edit s:, edit msg: m.as_mut_slice())!=8: return false
+	m[1]=1
+	m[0]=3
+	if cp_index_receive(edit s:, edit msg: m.as_mut_slice())!=0: return false
+	m[0]=1
+	if cp_index_receive(edit s:, edit msg: m.as_mut_slice())!=0: return false
+	if s.entries!=4 or m[0]!=4: return false
+	s.base=1
+	return cp_index_receive(edit s:, edit msg: m.as_mut_slice())==8 and s.entries==4

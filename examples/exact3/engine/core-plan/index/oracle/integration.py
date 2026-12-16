@@ -12,7 +12,8 @@ from check import WORK, RUST, TARGET, evidence
 
 def suite(mode, cwd, package):
     census = WORK / (mode + '.tsv')
-    env = dict(os.environ, INDEX_ABI=str(WORK/'loans'), EXACT_CORE_PLAN_CENSUS_OUTPUT=str(census))
+    env = dict(os.environ, CP_INDEX_CHECKS='on', CARGO_PROFILE_TEST_OVERFLOW_CHECKS='true',
+               INDEX_ABI=str(WORK/'loans'), EXACT_CORE_PLAN_CENSUS_OUTPUT=str(census))
     if mode == 'index':
         env['CARGO_TARGET_DIR'] = str(TARGET/'index-adapted')
     # column_edits samples process-wide work. Keep the other tests

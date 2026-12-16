@@ -1,0 +1,45 @@
+{
+  "sha256": "6b66ec1fdc5efc9ea379f5a537fcd2e67371573cff0a46d0d836a25b405056b4",
+  "rows": [
+    {
+      "file": "index/host/work.lsrk",
+      "line": "6",
+      "class": "1",
+      "was": "s.base!=0 or msg[1]>1",
+      "became": "false",
+      "result": "refused",
+      "seconds": "22",
+      "source": "if s.base!=0 or msg[1]>1: return 8"
+    },
+    {
+      "file": "index/host/work.lsrk",
+      "line": "10",
+      "class": "1",
+      "was": "delta>space",
+      "became": "false",
+      "result": "refused",
+      "seconds": "22",
+      "source": "if delta>space:"
+    },
+    {
+      "file": "index/host/work.lsrk",
+      "line": "10",
+      "class": "1",
+      "was": "delta>space",
+      "became": "true",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if delta>space:"
+    },
+    {
+      "file": "index/host/work.lsrk",
+      "line": "11",
+      "class": "1",
+      "was": "msg[1]==1",
+      "became": "false",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if msg[1]==1: return 6"
+    }
+  ]
+}

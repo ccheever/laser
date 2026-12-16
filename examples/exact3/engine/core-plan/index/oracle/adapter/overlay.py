@@ -15,20 +15,9 @@ def bridge():
         end = source.index(last, start)
         source = source[:start] + new + source[end:]
 
-    replace('    use super::native::host::Session;', '    pub(crate) fn count(n:', '''
-    std::thread_local! {
-        static OBSERVER: core::cell::Cell<[u64; 1]> = const { core::cell::Cell::new([0]) };
-    }
-
-    fn observe(n: u64) -> u64 {
-        OBSERVER.with(|slot| {
-            let mut counter = slot.get();
-            assert!(super::native::ffi::cp_index_charge(&mut counter, n).unwrap());
-            slot.set(counter);
-            counter[0]
-        })
-    }
-
+    replace('            let mut msg = super::word(n);', '            let result = owner.borrow_mut()', '''
+            let mut msg = super::word(n);
+            msg[1] = u64::from(matches!(option_env!("CP_INDEX_CHECKS"), Some("on")));
 ''')
     replace('                let key = if ends.is_empty()', '                Err(DuplicateKey', '''
                 let span = native::ffi::cp_index_rejected_key(op, ends, key.len() as u32, m[8]).unwrap();
