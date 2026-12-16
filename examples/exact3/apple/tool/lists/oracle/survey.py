@@ -52,7 +52,7 @@ if __name__=='__main__':
         import check
         from collections import defaultdict
         groups={'flick':'cadence','paging':'walk','recycle':'requests parent',
-                'measurements':'sessions counts corpus','engine':'width chrome',
+                'measurements':'sessions counts corpus','engine':'width chrome','trees':'trees',
                 'probes':'child scroll symbol probe wake'}
         suites={}
         for path in Path('order').read_text().splitlines():

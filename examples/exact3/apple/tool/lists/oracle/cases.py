@@ -4,6 +4,9 @@ def array(name, ty, xs):
     return body, f'{name}.as_slice().take({len(xs)})'
 
 def render(kind,args):
+    if kind=='trees':
+        import trees
+        return trees.render(args)
     if kind == 'walk':
         scenario,cold,url,dev,mode,paths,frames,pos,flags,rails,integer,expected,err=args
         a,p=array('p','u32',paths)

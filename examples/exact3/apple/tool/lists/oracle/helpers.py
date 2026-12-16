@@ -12,6 +12,7 @@ def helpers(rust):
         return src[start:src.index('\n}',start)+2]+'\n'
     src = '''use serde_json::{json,Value};
 use exact_apple_tool::Result;
+use std::collections::{BTreeMap,BTreeSet};
 '''
     src += function('list/flick','check_flick_cadence')
     paging=source('nested_paging')
@@ -25,6 +26,7 @@ use exact_apple_tool::Result;
         src += function('list/measurement',f)
     src += function('list/window_work','parenting_failure')
     src += function('list/row_recycle','compare_requests')
+    src += function('list/row_recycle','compare_tree_maps')+Path('oracle/trees.rs').read_text()
     from extract import observations
     src+='use std::process::{Command,Stdio};\n'+function('list/measurement','run_probe_child')
     from device import reference
@@ -34,5 +36,5 @@ use exact_apple_tool::Result;
     return src+'''fn main(){
         let args=std::env::args().collect::<Vec<_>>();
         if args.len()>1 && args[1]=="--child" {print!("{}",args[2]);std::process::exit(args[3].parse().unwrap());}
-        cadence();paging();metrics();recycle();probes();devices();
+        cadence();paging();metrics();recycle();probes();trees();devices();
     }'''

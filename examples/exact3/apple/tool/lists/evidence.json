@@ -4,7 +4,7 @@
   "laser": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "sha256": "533afb9bb0249ffb1ab60cea995b088529f32987395a77e9a8b151f82e0463b6",
+  "sha256": "49e53ce0fa67815cc8cb63ac01bd68dd270a395059527c94f3637b6e1d7e13ce",
   "rung1": {
     "command": [
       "laser",
@@ -17,8 +17,8 @@
       "--emit-abi",
       "abi"
     ],
-    "approved": 136,
-    "residual": 61
+    "approved": 173,
+    "residual": 76
   },
   "rung3": {
     "claimed": false
@@ -32,7 +32,7 @@
       "--pilot-fuel",
       "200000000"
     ],
-    "passed": 449,
+    "passed": 488,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -50,11 +50,11 @@
           "-o",
           "tests.wasm"
         ],
-        "approved": 5890,
-        "residual": 61
+        "approved": 8155,
+        "residual": 76
       },
       "command": "node oracle/wasm.js <count>",
-      "passed": 449
+      "passed": 488
     },
     "claimed": false,
     "vectors": {
@@ -71,9 +71,10 @@
       "probe": 48,
       "wake": 60,
       "width": 36,
-      "chrome": 6
+      "chrome": 6,
+      "trees": 38
     },
-    "misuse": 5,
+    "misuse": 6,
     "faults": {
       "build": {
         "command": [
@@ -86,8 +87,8 @@
           "-o",
           "faults.wasm"
         ],
-        "approved": 5959,
-        "residual": 102
+        "approved": 8251,
+        "residual": 132
       },
       "refused": {
         "cadence": "laser_test_at_lists_cadence_4",
@@ -97,6 +98,7 @@
         "corpus": "laser_test_at_lists_corpus_156",
         "parenting": "laser_test_at_lists_parenting_205",
         "requests": "laser_test_at_lists_requests_250",
+        "trees": "laser_test_at_lists_trees_462",
         "width": "laser_test_at_lists_width_408",
         "chrome": "laser_test_at_lists_chrome_438",
         "scroll": "laser_test_at_lists_scroll_261",

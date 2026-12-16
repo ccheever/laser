@@ -10,6 +10,7 @@ FAULTS=[
     ('corpus','x[17]>2048','x[17]>=2048','corpus'),
     ('parenting','parented>as_u64','parented>=as_u64','parent'),
     ('requests','bv[b[j+1]+k]','bv[b[j+1]]','requests'),
+    ('trees','if x!=y','if x==y','trees'),
     ('width','0x3f000000','0x3f800000','width'),
     ('chrome','retained==rebuilt','retained!=rebuilt','chrome'),
     ('scroll','Test Case','Test case','scroll'),

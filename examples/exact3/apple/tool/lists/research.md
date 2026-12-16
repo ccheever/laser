@@ -112,3 +112,21 @@ and the actual refusal independently for every input. It records 89 edit
 attempts. K matched the 17 distinct byte comparisons on all three arms,
 including both missing anchors. The Python wrapper still chooses the edits
 and enforces anchor uniqueness. No run reached the hover or image edits.
+
+## Fresh and recycled trees
+
+[observed] The original compare_tree_maps function supplied 38 answers,
+including 12 pairs generated with seed 1245. The fixtures use positive
+integers and three named property columns. Non-object and non-array
+inputs are retained. For a property mismatch Rust reports the first
+item and both values for each node-index and property pair. K keeps
+that order in an output table and aggregates all occurrences. The
+misuse check exercises a short table, a truncated node and a duplicate
+key. A failed call discards the private table. JSON decoding, sorting
+the keys, arbitrary property names and formatting the diagnostics stay
+outside this comparison.
+
+[observed] All 488 core comparisons passed on native-o3, native-asan-ubsan,
+Pilot and Wasm. The eighth file brings the production library to 173
+approvals and 76 residual sites. The exported Wasm test program had
+8,155 approvals and 76 residual sites.
