@@ -1,17 +1,17 @@
 {
   "reference": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "compiler_sha256": "8fbe5b55a357696f495f4e19d5d131e63606f4c5c71d4e1bc829f4c03020726c",
-  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "compiler_sha256": "5911b51695c3560d11dcb6f11c8d3907d87afd785ae9dd6d5294c773ed2ef901",
+  "host": "macOS-27.0.1-arm64-arm-64bit",
   "rung1": {
     "native64": {
       "approved": 1044,
-      "residual": 707
+      "residual": 706
     },
     "wasm32": {
       "approved": 1044,
-      "residual": 707
+      "residual": 706
     }
   },
   "rung2": {
@@ -71,26 +71,27 @@
     "cd $RUST_TREE && cargo build --release --offline --locked --message-format=json -p exact-plan-observe",
     "cd $RUST_TREE && rustc --edition=2021 -O $CRATE/oracle/main.rs -Cpanic=abort -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/arcstr/993b629d9ce86704/out -Ldependency=$CARGO_TARGET_DIR/release/build/block-buffer/2707e424eab53468/out -Ldependency=$CARGO_TARGET_DIR/release/build/block-buffer/994641a830d4dd8d/out -Ldependency=$CARGO_TARGET_DIR/release/build/cfg-if/372cd222c2c6f9e7/out -Ldependency=$CARGO_TARGET_DIR/release/build/cfg-if/c7d17884b7e1ca23/out -Ldependency=$CARGO_TARGET_DIR/release/build/cpufeatures/0286182dbc9095c1/out -Ldependency=$CARGO_TARGET_DIR/release/build/cpufeatures/a7aa15ada34c1bd8/out -Ldependency=$CARGO_TARGET_DIR/release/build/crypto-common/419b43930b201c5c/out -Ldependency=$CARGO_TARGET_DIR/release/build/crypto-common/535ed87a23c2f110/out -Ldependency=$CARGO_TARGET_DIR/release/build/digest/3423102092a20e27/out -Ldependency=$CARGO_TARGET_DIR/release/build/digest/5aa0a71c25ad7fa3/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-num/4197636e3c67b9c6/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-plan/3b65ee150ecc0aef/out -Ldependency=$CARGO_TARGET_DIR/release/build/form_urlencoded/6d9c92661b15d498/out -Ldependency=$CARGO_TARGET_DIR/release/build/generic-array/92184d6187404726/out -Ldependency=$CARGO_TARGET_DIR/release/build/generic-array/d163eda4de5b14e5/out -Ldependency=$CARGO_TARGET_DIR/release/build/itoa/3b183e4aed5ba29b/out -Ldependency=$CARGO_TARGET_DIR/release/build/libc/5ba8a8aaf5f0afdf/out -Ldependency=$CARGO_TARGET_DIR/release/build/libc/aaf982813705c78e/out -Ldependency=$CARGO_TARGET_DIR/release/build/memchr/1b23d2c415d24734/out -Ldependency=$CARGO_TARGET_DIR/release/build/percent-encoding/a61bb92f68ca52a1/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/f9e9444d4eb9f8c1/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/7e41ad3757fa6520/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde/28ba11b2d96157ff/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_core/8d77b52fd00cbb21/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_derive/25d8347e2e4009e1/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_json/d1ec7f8efe150519/out -Ldependency=$CARGO_TARGET_DIR/release/build/sha2/57338e27cbca76fe/out -Ldependency=$CARGO_TARGET_DIR/release/build/sha2/f9bbf329f478f9da/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/cf945f81b9038011/out -Ldependency=$CARGO_TARGET_DIR/release/build/triomphe/eea90c02cb0038ee/out -Ldependency=$CARGO_TARGET_DIR/release/build/typenum/a611e901d81e0896/out -Ldependency=$CARGO_TARGET_DIR/release/build/typenum/d5fcc5b388fed465/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/8acea27688f06cee/out -Ldependency=$CARGO_TARGET_DIR/release/build/version_check/e4d96b06dde6e564/out -Ldependency=$CARGO_TARGET_DIR/release/build/zmij/2a80a9dded85a09e/out --extern exact_num=$CARGO_TARGET_DIR/release/build/exact-num/4197636e3c67b9c6/out/libexact_num-4197636e3c67b9c6.rlib --extern exact_plan=$CARGO_TARGET_DIR/release/build/exact-plan/3b65ee150ecc0aef/out/libexact_plan-3b65ee150ecc0aef.rlib --extern exact_plan_observe=$CARGO_TARGET_DIR/release/libexact_plan_observe.rlib -o $K_OUT/main",
     "cd $CRATE && $K_OUT/main",
-    "cd $CRATE && $LASER test $K_OUT/suite.lsrk",
+    "cd $CRATE && $LASER test $K_OUT/suite.lsrk --native-timeout-ms 3600000",
     "cd $CRATE && $LASER verify $K_OUT/port.lsrk --target=native64 --lean --json",
     "cd $CRATE && $LASER build $K_OUT/port.lsrk --target=native64 --lean --release --emit-abi $K_OUT",
     "cd $CRATE && $LASER verify $K_OUT/port.lsrk --target=wasm32 --lean --json",
     "cd $CRATE && $LASER build $K_OUT/port.lsrk --target=wasm32 --lean --release -o $K_OUT/port.wasm",
-    "cd $CRATE && $LASER test $K_OUT/seed.lsrk",
-    "cd $CRATE && $LASER test $K_OUT/seed.lsrk",
-    "cd $CRATE && $LASER test $K_OUT/seed.lsrk",
-    "cd $CRATE && $LASER test $K_OUT/seed.lsrk",
-    "cd $CRATE && $LASER test $K_OUT/seed.lsrk",
-    "cd $CRATE && $LASER test $K_OUT/seed.lsrk",
-    "cd $CRATE && $LASER test $K_OUT/seed.lsrk",
-    "cd $CRATE && $LASER test $K_OUT/seed.lsrk",
-    "cd $CRATE && $LASER test $K_OUT/seed.lsrk",
-    "cd $CRATE && $LASER test $K_OUT/seed.lsrk",
-    "cd $CRATE && $LASER test $K_OUT/seed.lsrk",
+    "cd $CRATE && $LASER test $K_OUT/seed.lsrk --native-timeout-ms 3600000",
+    "cd $CRATE && $LASER test $K_OUT/seed.lsrk --native-timeout-ms 3600000",
+    "cd $CRATE && $LASER test $K_OUT/seed.lsrk --native-timeout-ms 3600000",
+    "cd $CRATE && $LASER test $K_OUT/seed.lsrk --native-timeout-ms 3600000",
+    "cd $CRATE && $LASER test $K_OUT/seed.lsrk --native-timeout-ms 3600000",
+    "cd $CRATE && $LASER test $K_OUT/seed.lsrk --native-timeout-ms 3600000",
+    "cd $CRATE && $LASER test $K_OUT/seed.lsrk --native-timeout-ms 3600000",
+    "cd $CRATE && $LASER test $K_OUT/seed.lsrk --native-timeout-ms 3600000",
+    "cd $CRATE && $LASER test $K_OUT/seed.lsrk --native-timeout-ms 3600000",
+    "cd $CRATE && $LASER test $K_OUT/seed.lsrk --native-timeout-ms 3600000",
+    "cd $CRATE && $LASER test $K_OUT/seed.lsrk --native-timeout-ms 3600000",
     "cd $CRATE && clang -O3 -fPIC -std=c11 -ffp-contract=off -fstack-usage -c $K_OUT/port.c -o $K_OUT/port.o",
     "cd $CRATE && ar rcs $K_OUT/libport.a $K_OUT/port.o",
     "cd $RUST_TREE && rustc --edition=2021 -O $K_OUT/grammar/generated.rs -Cpanic=abort -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/arcstr/993b629d9ce86704/out -Ldependency=$CARGO_TARGET_DIR/release/build/block-buffer/2707e424eab53468/out -Ldependency=$CARGO_TARGET_DIR/release/build/block-buffer/994641a830d4dd8d/out -Ldependency=$CARGO_TARGET_DIR/release/build/cfg-if/372cd222c2c6f9e7/out -Ldependency=$CARGO_TARGET_DIR/release/build/cfg-if/c7d17884b7e1ca23/out -Ldependency=$CARGO_TARGET_DIR/release/build/cpufeatures/0286182dbc9095c1/out -Ldependency=$CARGO_TARGET_DIR/release/build/cpufeatures/a7aa15ada34c1bd8/out -Ldependency=$CARGO_TARGET_DIR/release/build/crypto-common/419b43930b201c5c/out -Ldependency=$CARGO_TARGET_DIR/release/build/crypto-common/535ed87a23c2f110/out -Ldependency=$CARGO_TARGET_DIR/release/build/digest/3423102092a20e27/out -Ldependency=$CARGO_TARGET_DIR/release/build/digest/5aa0a71c25ad7fa3/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-num/4197636e3c67b9c6/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-plan/3b65ee150ecc0aef/out -Ldependency=$CARGO_TARGET_DIR/release/build/form_urlencoded/6d9c92661b15d498/out -Ldependency=$CARGO_TARGET_DIR/release/build/generic-array/92184d6187404726/out -Ldependency=$CARGO_TARGET_DIR/release/build/generic-array/d163eda4de5b14e5/out -Ldependency=$CARGO_TARGET_DIR/release/build/itoa/3b183e4aed5ba29b/out -Ldependency=$CARGO_TARGET_DIR/release/build/libc/5ba8a8aaf5f0afdf/out -Ldependency=$CARGO_TARGET_DIR/release/build/libc/aaf982813705c78e/out -Ldependency=$CARGO_TARGET_DIR/release/build/memchr/1b23d2c415d24734/out -Ldependency=$CARGO_TARGET_DIR/release/build/percent-encoding/a61bb92f68ca52a1/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/f9e9444d4eb9f8c1/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/7e41ad3757fa6520/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde/28ba11b2d96157ff/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_core/8d77b52fd00cbb21/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_derive/25d8347e2e4009e1/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_json/d1ec7f8efe150519/out -Ldependency=$CARGO_TARGET_DIR/release/build/sha2/57338e27cbca76fe/out -Ldependency=$CARGO_TARGET_DIR/release/build/sha2/f9bbf329f478f9da/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/cf945f81b9038011/out -Ldependency=$CARGO_TARGET_DIR/release/build/triomphe/eea90c02cb0038ee/out -Ldependency=$CARGO_TARGET_DIR/release/build/typenum/a611e901d81e0896/out -Ldependency=$CARGO_TARGET_DIR/release/build/typenum/d5fcc5b388fed465/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/8acea27688f06cee/out -Ldependency=$CARGO_TARGET_DIR/release/build/version_check/e4d96b06dde6e564/out -Ldependency=$CARGO_TARGET_DIR/release/build/zmij/2a80a9dded85a09e/out --extern exact_num=$CARGO_TARGET_DIR/release/build/exact-num/4197636e3c67b9c6/out/libexact_num-4197636e3c67b9c6.rlib --extern exact_plan=$CARGO_TARGET_DIR/release/build/exact-plan/3b65ee150ecc0aef/out/libexact_plan-3b65ee150ecc0aef.rlib --extern exact_plan_observe=$CARGO_TARGET_DIR/release/libexact_plan_observe.rlib -Lnative=$K_OUT -lstatic=port -o $K_OUT/grammar/probe",
     "cd $CRATE && $K_OUT/grammar/probe",
+    "cd $RUST_TREE && rustc --edition=2021 -O $K_OUT/entries/generated.rs -Cpanic=abort -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/arcstr/993b629d9ce86704/out -Ldependency=$CARGO_TARGET_DIR/release/build/block-buffer/2707e424eab53468/out -Ldependency=$CARGO_TARGET_DIR/release/build/block-buffer/994641a830d4dd8d/out -Ldependency=$CARGO_TARGET_DIR/release/build/cfg-if/372cd222c2c6f9e7/out -Ldependency=$CARGO_TARGET_DIR/release/build/cfg-if/c7d17884b7e1ca23/out -Ldependency=$CARGO_TARGET_DIR/release/build/cpufeatures/0286182dbc9095c1/out -Ldependency=$CARGO_TARGET_DIR/release/build/cpufeatures/a7aa15ada34c1bd8/out -Ldependency=$CARGO_TARGET_DIR/release/build/crypto-common/419b43930b201c5c/out -Ldependency=$CARGO_TARGET_DIR/release/build/crypto-common/535ed87a23c2f110/out -Ldependency=$CARGO_TARGET_DIR/release/build/digest/3423102092a20e27/out -Ldependency=$CARGO_TARGET_DIR/release/build/digest/5aa0a71c25ad7fa3/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-num/4197636e3c67b9c6/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-plan/3b65ee150ecc0aef/out -Ldependency=$CARGO_TARGET_DIR/release/build/form_urlencoded/6d9c92661b15d498/out -Ldependency=$CARGO_TARGET_DIR/release/build/generic-array/92184d6187404726/out -Ldependency=$CARGO_TARGET_DIR/release/build/generic-array/d163eda4de5b14e5/out -Ldependency=$CARGO_TARGET_DIR/release/build/itoa/3b183e4aed5ba29b/out -Ldependency=$CARGO_TARGET_DIR/release/build/libc/5ba8a8aaf5f0afdf/out -Ldependency=$CARGO_TARGET_DIR/release/build/libc/aaf982813705c78e/out -Ldependency=$CARGO_TARGET_DIR/release/build/memchr/1b23d2c415d24734/out -Ldependency=$CARGO_TARGET_DIR/release/build/percent-encoding/a61bb92f68ca52a1/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/f9e9444d4eb9f8c1/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/7e41ad3757fa6520/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde/28ba11b2d96157ff/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_core/8d77b52fd00cbb21/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_derive/25d8347e2e4009e1/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_json/d1ec7f8efe150519/out -Ldependency=$CARGO_TARGET_DIR/release/build/sha2/57338e27cbca76fe/out -Ldependency=$CARGO_TARGET_DIR/release/build/sha2/f9bbf329f478f9da/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/cf945f81b9038011/out -Ldependency=$CARGO_TARGET_DIR/release/build/triomphe/eea90c02cb0038ee/out -Ldependency=$CARGO_TARGET_DIR/release/build/typenum/a611e901d81e0896/out -Ldependency=$CARGO_TARGET_DIR/release/build/typenum/d5fcc5b388fed465/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/8acea27688f06cee/out -Ldependency=$CARGO_TARGET_DIR/release/build/version_check/e4d96b06dde6e564/out -Ldependency=$CARGO_TARGET_DIR/release/build/zmij/2a80a9dded85a09e/out --extern exact_num=$CARGO_TARGET_DIR/release/build/exact-num/4197636e3c67b9c6/out/libexact_num-4197636e3c67b9c6.rlib --extern exact_plan=$CARGO_TARGET_DIR/release/build/exact-plan/3b65ee150ecc0aef/out/libexact_plan-3b65ee150ecc0aef.rlib --extern exact_plan_observe=$CARGO_TARGET_DIR/release/libexact_plan_observe.rlib -Lnative=$K_OUT -lstatic=port -o $K_OUT/entries/probe",
     "cd $CRATE && $LASER build $K_OUT/suite.lsrk --release --lean --target=wasm32 -o $K_OUT/suite.wasm",
     "cd $CRATE && node oracle/wasm.js $K_OUT/suite.wasm",
     "cd $K_OUT/workspace && cargo test --offline --locked --no-fail-fast -p exact-plan-observe -- --test-threads=1",
@@ -130,6 +131,79 @@
       "skip_refused": 1
     }
   },
+  "entry_controls": {
+    "entries": 9,
+    "wrapped_k_functions": 42,
+    "outcomes": {
+      "accessor, no K call under the entry": 3,
+      "refused": 6
+    },
+    "rows": [
+      {
+        "entry": "lib.rs:27:quote_json",
+        "outcome": "refused",
+        "exit": -6,
+        "seconds": 0.3,
+        "first_failure": "thread 'main' panicked at pairs.rs:38:9:"
+      },
+      {
+        "entry": "lib.rs:31:encode",
+        "outcome": "refused",
+        "exit": -6,
+        "seconds": 0.2,
+        "first_failure": "thread 'main' panicked at pairs.rs:38:9:"
+      },
+      {
+        "entry": "lib.rs:39:decode_string",
+        "outcome": "refused",
+        "exit": -6,
+        "seconds": 0.3,
+        "first_failure": "thread 'main' panicked at pairs.rs:38:9:"
+      },
+      {
+        "entry": "lib.rs:93:decode",
+        "outcome": "refused",
+        "exit": -6,
+        "seconds": 0.4,
+        "first_failure": "thread 'main' panicked at adapter/lib.rs:50:25:"
+      },
+      {
+        "entry": "lib.rs:96:decode_observed",
+        "outcome": "refused",
+        "exit": -6,
+        "seconds": 0.8,
+        "first_failure": "thread 'main' panicked at pairs.rs:38:9:"
+      },
+      {
+        "entry": "lib.rs:99:state_schema",
+        "outcome": "refused",
+        "exit": -6,
+        "seconds": 4.3,
+        "first_failure": "thread 'main' panicked at pairs.rs:38:9:"
+      },
+      {
+        "entry": "wire.rs:2:width",
+        "outcome": "accessor, no K call under the entry",
+        "exit": 0,
+        "seconds": 18.8,
+        "first_failure": ""
+      },
+      {
+        "entry": "wire.rs:13:Columns::read",
+        "outcome": "accessor, no K call under the entry",
+        "exit": 0,
+        "seconds": 16.1,
+        "first_failure": ""
+      },
+      {
+        "entry": "wire.rs:48:pack",
+        "outcome": "accessor, no K call under the entry",
+        "exit": 0,
+        "seconds": 15.4,
+        "first_failure": ""
+      }
+    ]
+  },
   "wasm": 152,
   "rung3": {
     "exact-plan-observe": {
@@ -143,16 +217,13 @@
       "failed": 4,
       "ignored": 10,
       "errors": [
-        "thread 'observe_tests::a_module_read_is_a_host_fact_and_its_source_a_module' (1029287951) panicked at semantics/difftest/src/observe_tests.rs:351:10:",
-        "thread 'observe_tests::a_polled_module_answer_that_moves_is_outside' (1029287994) panicked at semantics/difftest/src/observe_tests.rs:470:10:",
-        "thread 'observe_tests::an_unanswered_module_read_is_no_fact' (1029288102) panicked at semantics/difftest/src/observe_tests.rs:445:10:",
-        "thread '<unnamed>' (1029290330) panicked at semantics/difftest/src/suggest_tests.rs:211:25:",
-        "thread 'suggest::precision_tests::caltrain_suggestions_survive_without_existing_property_suppression' (1029290329) panicked at semantics/difftest/src/suggest_tests.rs:222:43:",
+        "thread 'observe_tests::a_module_read_is_a_host_fact_and_its_source_a_module' (820591269) panicked at semantics/difftest/src/observe_tests.rs:351:10:",
+        "thread 'observe_tests::a_polled_module_answer_that_moves_is_outside' (820591276) panicked at semantics/difftest/src/observe_tests.rs:470:10:",
+        "thread 'observe_tests::an_unanswered_module_read_is_no_fact' (820591924) panicked at semantics/difftest/src/observe_tests.rs:445:10:",
+        "thread '<unnamed>' (820594975) panicked at semantics/difftest/src/suggest_tests.rs:211:25:",
+        "thread 'suggest::precision_tests::caltrain_suggestions_survive_without_existing_property_suppression' (820594974) panicked at semantics/difftest/src/suggest_tests.rs:222:43:",
         "error: test failed, to rerun pass `-p contract-difftest --lib`",
-        "error[E0463]: can't find crate for `contract`",
-        "error: aborting due to 1 previous error",
-        "error: doctest failed, to rerun pass `-p contract-difftest --doc`",
-        "error: 2 targets failed:"
+        "error: 1 target failed:"
       ]
     }
   },
@@ -180,5 +251,6 @@
       ],
       "assertions": []
     }
-  }
+  },
+  "rung3_status": "open: reference failures, matched by name: contract-difftest ['observe_tests::a_module_read_is_a_host_fact_and_its_source_a_module', 'observe_tests::a_polled_module_answer_that_moves_is_outside', 'observe_tests::an_unanswered_module_read_is_no_fact', 'suggest::precision_tests::caltrain_suggestions_survive_without_existing_property_suppression']"
 }

@@ -79,6 +79,20 @@ the call check to reject it. See `evidence.json` for the measured
 comparison and bypass counts. The fixed seed is in `oracle/generated.rs`.
 The driver reports the entry, iteration and input on disagreement.
 
+## Per-entry K controls
+
+That substituted answer skips K, so it cannot catch an entry that calls
+K and then returns Rust's answer. `./check.sh entries`, also part of the
+full check, builds the same probe again with a guard on every public
+function of `oracle/adapter/` and bindings that flip the low bit of every
+K result, both the return value and each `edit` buffer, while the
+selected entry is on the stack. One run per entry, chosen by
+`ENTRY_CONTROL`. Each entry ends `refused` (the comparison failed),
+`accessor` (no K call happens under it; it reads state that another
+entry built in K), `not reached` or `BYPASS`. A bypass fails the check.
+The table is `oracle/entries.tsv`. The counts are in `evidence.json`
+under `entry_controls`.
+
 A missing wasm-ld skips linking and execution of wasm32. Lean verification
 still runs on both targets. The recorded runs include wasm execution.
 Wire header words 42 and 43 preserve the original declaration bounds.

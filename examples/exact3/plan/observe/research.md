@@ -182,3 +182,28 @@ Rust repeat quartiles were −2.15% and +10.06%. Both sides use a
 wrapper and quote frames are 48 and 112 bytes. This isolated quote
 path regressed. Keep Rust and measure copying and full schema and
 codec costs in the integrated profiling pass.
+
+## Integration tip 03cc7428 on compiler 3214567e
+
+[observed] The num port changed after it was vendored. `vendor/num/utf8.lsrk`
+now calls `base_validate` from base text, which the join already holds,
+and `vendor/num/records.lsrk` adds `NumSegment`. Both are copied unchanged.
+All seven base files equal snapshot 007 byte for byte. The full check passed
+152 of 152 tests on each of the three arms and on wasm32. Lean approved 1,044
+sites with 706 residual on each target, one residual fewer than on 9d7587d8.
+Eleven seeds each failed at least one test. Seven generated groups compared
+their counts, three of them a million calls each.
+
+[observed] Per-entry K controls (review item 1, `./check.sh entries`). With
+every K result corrupted under one adapter entry at a time, all six public
+entries (`quote_json`, `encode`, `decode_string`, `decode`,
+`decode_observed`, `state_schema`) failed the generated comparison. The three
+helpers in `wire.rs` (`width`, `Columns::read`, `pack`) make no K call. They
+project the plan and value into words for K. None passed with K corrupted.
+See `oracle/entries.tsv`.
+
+[observed] The dependent gate is unchanged. contract-difftest passed 98,
+failed 4 and ignored 10, through the adapter and in the unmodified reference,
+and the four failures match by name and assertion. Following review item 7,
+the check now passes on that parity and records `rung3_status` as open
+rather than exiting nonzero. Rung 3 is not claimed. Keep Rust.
