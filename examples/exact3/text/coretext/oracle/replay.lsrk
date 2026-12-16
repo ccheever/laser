@@ -1253,3 +1253,26 @@ pub fn test_ct_interval_lengths() -> bool:
 	var full: FixedArray[u32,3]=fixed_new()
 	if ct_intervals(g: glyphs.as_slice(),ranges: ranges.as_slice().take(2),origin: 0,edit dst: full.as_mut_slice()): return false
 	return not ct_intervals(g: glyphs.as_slice(),ranges: ranges.as_slice(),origin: 0,edit dst: short.as_mut_slice())
+
+pub fn test_ct_font_capacity() -> bool:
+	facets fuel
+	var buf: FixedArray[u8,32]=fixed_new()
+	let dst=buf.as_mut_slice()
+	if ct_generic(slot: 4,which: 0,edit dst: dst.take_mut(6))!=0xffffffff: return false
+	if ct_generic(slot: 4,which: 0,edit dst: dst.take_mut(7))!=7: return false
+	if ct_generic(slot: 4,which: 2,edit dst:)!=0: return false
+	if ct_generic(slot: 1,which: 1,edit dst:)!=0: return false
+	if ct_suffix(bold: true,italic: false,n: 1,edit dst:)!=6: return false
+	if ct_suffix(bold: true,italic: false,n: 2,edit dst:)!=9: return false
+	if ct_suffix(bold: true,italic: false,n: 3,edit dst:)!=0: return false
+	if ct_candidate(name: "a b",bold: false,italic: false,attempt: 0,edit dst: dst.take_mut(3))!=3: return false
+	if ct_candidate(name: "a b",bold: false,italic: false,attempt: 1,edit dst:)!=2: return false
+	if ct_candidate(name: "a b",bold: false,italic: false,attempt: 2,edit dst:)!=0xffffffff: return false
+	if ct_norm(96)!=0 or ct_norm(97)!=97 or ct_norm(98)!=98: return false
+	if ct_norm(47)!=0 or ct_norm(48)!=48 or ct_norm(49)!=49: return false
+	var slots: FixedArray[u64,4]=fixed_new()
+	if ct_covers(mask: slots.as_slice().take(1),text: ""): return false
+	if not ct_covers(mask: slots.as_slice().take(2),text: ""): return false
+	if ct_covers(mask: slots.as_slice().take(3),text: ""): return false
+	// The appended loan is zeroed. It cannot satisfy the first key.
+	return ct_reserve(edit rows: slots.as_mut_slice(),a: 0,b: 0,c: 0,scalar: false)==0x100000001
