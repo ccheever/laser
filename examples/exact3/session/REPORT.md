@@ -80,10 +80,10 @@ The eighth header word cannot form an update pair by itself.
 ## Integration status
 
 The eight groups build together. Six supply Rust adapters for the
-combined Cargo run. An earlier five-adapter comparison linked after
-two [link failures](checks/oracle/stale-link.json). Its stock and K
-runs had matching failures. The full eight-group rerun is in progress.
-No file reached rung 3.
+combined Cargo run. The six-adapter run and the stock control
+had identical top-level failure lists in exact-session and its
+dependent verifier. Both passed the separate browser case. The
+individual group reproductions are in progress. No file reached rung 3.
 
 ## Results
 
@@ -218,8 +218,9 @@ The dependent exact-session-verify had 114 passes, six failures and
 failing filtered child summaries are recorded separately.
 All 31 edit and six archive tests, four test_faults tests and pinned_sources passed on
 both paths. The six default jobs cases and the separate hourly browser
-case passed on both. The shared library serves checks, archive, sources,
-jobs and editing.
+case passed on both. The shared library serves checks, archive,
+sources, transport, jobs and editing. The two
+[stale links](checks/oracle/stale-link.json) predate transport.
 A pinned playwright-core 1.65.2 cache cleared the five web failures
 from the earlier control. No package was installed.
 
