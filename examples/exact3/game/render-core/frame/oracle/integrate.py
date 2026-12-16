@@ -1,5 +1,6 @@
 """Use the lead's production join and overlay without publishing other groups."""
 import csv
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -85,16 +86,26 @@ def check():
            '-p','exact-game-2d','--','--test-threads=2','--show-output']
     log = run(*cmd, cwd=tree/'game', label='adapter.log', suite=True)
     counts = programs(log)
+    assert sum(v['failed'] for v in counts.values()) == len(failures(log))
+    assert len(set(failures(log))) == len(failures(log))
     print('Combined suite',counts,flush=True)
     summary = dict(commands=commands,source_sha256=graph['sha256'],archive_sha256=digest,
                    packages=counts,failures=failures(log),
                    lean={t:{k:v for k,v in graph[t].items() if k!='residuals_by_function'}
                          for t in ['native64','wasm32']})
+    contracts, = work.glob('contract.*')
+    summary['contracts'] = dict(
+        archive_sha256=hashlib.sha256((contracts/'libborrowed.a').read_bytes()).hexdigest(),
+        source_sha256=hashlib.sha256((contracts/'borrowed.lsrk').read_bytes()).hexdigest(),
+        build=(contracts/'laser.log').read_text().splitlines()[0],
+        command='$LASER build borrowed.lsrk --release --lean --emit-abi abi --static-lib libborrowed.a')
     if failures(log) or 'NOT RUN:' in log:
         base['CARGO_TARGET_DIR'] = str(target/'frame-adapter')
         base['RUSTFLAGS'] = os.environ['RUSTFLAGS']
         stock = run(*cmd, cwd=rust/'game', label='stock.log', suite=True, env=base)
         summary.update(stock=programs(stock), stock_failures=failures(stock))
+        skipped_names = lambda text: sorted(re.findall(r'^NOT RUN: (.+?): this machine',text,re.M))
+        assert skipped_names(stock)==skipped_names(log)
         assert summary['stock']==counts and failures(stock)==failures(log), summary
     dependent = run('cargo','test','--offline','--locked','-p','exact-game-scenario',
                     '--','--show-output','--test-threads=2', cwd=tree/'game',
@@ -133,7 +144,9 @@ def check():
                 if 'BYPASSED '+name in fault and 'test result: FAILED' in fault:
                     witnesses[name] = case
                     break
-    assert {'rc_frame_copy','rc_draw_new','rc_placed_new','rc_frame_stamp'}<=witnesses.keys(),witnesses
+    exports = {name for unit in join.sources(Path.cwd())
+               for name in re.findall(r'@export_abi\npub fn (\w+)',unit.read_text())}
+    assert exports==witnesses.keys(), sorted(exports-witnesses.keys())
     summary['refused_bypasses'] = witnesses
     summary['not_run_messages'] = dict(stock=stock.count('NOT RUN:'),adapter=log.count('NOT RUN:')) if 'stock' in summary else {}
     summary['failure_output'] = [line for line in log.splitlines() if line.startswith('test result: FAILED')]
@@ -143,6 +156,8 @@ def check():
                   cwd=tree/'game',label='measure.log')
     tested['measure'] = cases(measure,'measure')
     assert len(tested['measure'])==2 and 'cell=all,' in measure and 'cell=y/y' in measure
+    summary['readback_credit'] = not skipped and 'ADAPTER:' in log
+    summary['full_suite_passed'] = not failures(log) and 'NOT RUN:' not in log
     summary['measurements'] = [s for s in measure.splitlines() if s.startswith(('verdict ','cell='))]
     path = Path('evidence.json')
     report = json.loads(path.read_text())

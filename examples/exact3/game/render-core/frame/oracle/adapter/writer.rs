@@ -45,4 +45,3 @@
             self.commands.push(Command::WriteBuffer { buffer, offset, bytes });
         }
     }
-

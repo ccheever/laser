@@ -6,4 +6,3 @@
         }
         c::rc_post_actions(policy).unwrap()
     }
-

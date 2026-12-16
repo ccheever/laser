@@ -49,7 +49,7 @@ def plan(s):
             source.extent(pixels)==pass.target.extent(pixels)).unwrap(){
 ''')
     s=s.replace('self.range.1 >= 3 && !self.spans.is_empty()', 'k::rc_plan_emits(self.range.1,!self.spans.is_empty()).unwrap()')
-    s=splice(s,'    plans\n        .iter()', 'pub(super) fn check_colour_reads', adapter('has_draws'))
+    s=splice(s,'    plans\n        .iter()', 'pub(super) fn check_colour_reads', adapter('has_draws')+'\n')
     s=splice(s,'    let mut colour_targets', 'impl Renderer {', adapter('colours'))
     s=splice(s,'        struct Target<', '        let all = self.fault', adapter('checks'))
     return splice(s,'                    let wrong_color', '                }\n                if !batches.is_empty()', adapter('pipeline'))
@@ -59,10 +59,10 @@ def adapter(name):
     return (Path(__file__).parent/'adapter'/(name+'.rs')).read_text().replace('k::Rc','crate::rc_native::Rc')
 
 def present(s):
-    s=splice(s,'    #[inline(never)]\n    pub fn push', '    /// Writes the runs', adapter('writer'))
+    s=splice(s,'    #[inline(never)]\n    pub fn push', '    /// Writes the runs', adapter('writer')+'\n')
     s=s.replace('let offset = (base + start) as u64 * stride;', 'let offset = k::rc_frame_upload(base,start,stride).unwrap();')
     s=splice(s,'        let same = self.lifetime','        let facts = Facts',adapter('seat'))
-    s=s.replace('    pub fn frame(&mut self,',adapter('post')+'    pub fn frame(&mut self,')
+    s=s.replace('    pub fn frame(&mut self,',adapter('post')+'\n'+'    pub fn frame(&mut self,')
     s=s.replace('if let Some((_, hooks)) = self.post {\n            (hooks.frame)',
         'if k::rc_renderer_frame(self.frame_actions()).unwrap() {\n            let hooks=self.post.unwrap().1;\n            (hooks.frame)')
     s=splice(s,'        if self.seats.len() > 1', '        self.draw_schedule::<true, false>', """        let action = k::rc_renderer_frame_scheduled(self.frame_actions(), self.seats.len() as u64,
