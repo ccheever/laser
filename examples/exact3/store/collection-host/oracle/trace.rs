@@ -1,7 +1,11 @@
-extern crate exact_collection_host as stock;
+mod stock {
+    pub mod queue {
+        include!(env!("QUEUE_SOURCE"));
+    }
+}
 mod observed {
+    pub use crate::stock::queue::{price, Applied, Kind, Request, Step, Store, LIGHT};
     use std::{fs::OpenOptions, io::Write};
-    pub use stock::queue::{price, Applied, Kind, Request, Step, Store, LIGHT};
     fn log(line: String) {
         writeln!(
             OpenOptions::new()
@@ -13,7 +17,7 @@ mod observed {
         )
         .unwrap();
     }
-    pub struct Queue<R>(stock::queue::Queue<R>);
+    pub struct Queue<R>(crate::stock::queue::Queue<R>);
     impl Default for Queue<u32> {
         fn default() -> Self {
             log("new".into());
@@ -36,6 +40,14 @@ mod observed {
                     .collect::<String>()
             ));
             self.0.push(r)
+        }
+        pub fn close(&mut self) {
+            log("21 1 0 0 0".into());
+            self.0.close()
+        }
+        pub fn end_source(&mut self) {
+            log("21 2 0 0 0".into());
+            self.0.end_source()
         }
         pub fn settle(&mut self) {
             log("21 0 0 0 0".into());
@@ -257,5 +269,64 @@ fn zz_paid_retry() {
         } else {
             assert!(matches!(next, Step::Reply(42, 42)));
         }
+    }
+}
+
+// Same packet and debt on either side of close. The closed queue must
+// short-circuit before even asking for the packet debt.
+#[test]
+fn zzz_controls() {
+    struct Packets;
+    impl Store for Packets {
+        type Reply = u32;
+        fn read(&mut self, _: &[u8]) -> u32 {
+            99
+        }
+        fn debt(&self, n: usize) -> u32 {
+            u32::from(n != LIGHT)
+        }
+        fn barrier(&mut self, _: &[u8]) -> Result<u32, u32> {
+            Ok(7)
+        }
+        fn apply(&mut self, _: &[u8], _: bool) -> Applied<u32> {
+            Applied::Answer {
+                reply: 680,
+                packet: Some(64),
+            }
+        }
+        fn maintain(&mut self) -> Option<bool> {
+            Some(false)
+        }
+        fn reclaim(&mut self) -> Option<bool> {
+            None
+        }
+    }
+    for closed in [false, true] {
+        let mut q = Queue::default();
+        q.push(Request {
+            kind: Kind::Apply,
+            ticket: 40,
+            bytes: vec![42],
+        });
+        if closed {
+            q.settle();
+            q.close();
+            assert_eq!(q.step(&mut Packets), Step::Reply(40, 680));
+            assert_eq!(q.step(&mut Packets), Step::Idle);
+        } else {
+            assert_eq!(q.step(&mut Packets), Step::Progress);
+            assert_eq!(q.step(&mut Packets), Step::Progress);
+        }
+        for kind in [Kind::Read, Kind::Apply, Kind::Barrier] {
+            q.push(Request {
+                kind,
+                ticket: 41,
+                bytes: vec![1],
+            });
+        }
+        q.end_source();
+        assert_eq!(q.step(&mut Packets), Step::Reply(41, 7));
+        q.close();
+        assert_eq!(q.step(&mut Packets), Step::Idle);
     }
 }

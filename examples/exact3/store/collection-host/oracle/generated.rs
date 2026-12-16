@@ -579,6 +579,8 @@ fn main() {
     match std::env::args().nth(1).as_deref() {
         #[cfg(ch_calls)]
         Some("--calls") => return calls(),
+        #[cfg(ch_calls)]
+        Some("--effects") => return effects(),
         Some("--float") => return float_cases(),
         Some("--read-vectors") => return direct_reads(false),
         Some("--pages") => return page_vectors(),

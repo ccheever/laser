@@ -7,16 +7,27 @@ const CH_CAP: u64=1048576
 pub fn ch_price(pairs: Slice[u64], edit dst: Slice[u64]) -> u32:
 	facets no_gc, fuel
 	certify no_alloc
+	return ch_price_mode(pairs:, checked: false, edit dst:)
+
+// The adapter selects Rust's overflow-checks setting. Status 3 signals
+// its arithmetic panic before either output has been published.
+pub fn ch_price_mode(pairs: Slice[u64], checked: bool, edit dst: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	certify no_alloc
 	if dst.len<2 or (pairs.len&1)!=0: return 2
 	var bytes: u64=0
 	for i in 0..<pairs.len:
+		let before=bytes
 		bytes=bytes+%pairs[i]
+		if checked and bytes<before: return 3
 	let n=as_u64(pairs.len/2)
 	let size=(32+6*n)+%bytes
+	if checked and size<bytes: return 3
 	if size>CH_CAP:
 		dst[0]=size
 		dst[1]=CH_CAP
 		return 1
-	dst[0]=(4+8*n)+%bytes
+	let packet=(4+8*n)+%bytes
+	dst[0]=packet
 	dst[1]=size
 	return 0

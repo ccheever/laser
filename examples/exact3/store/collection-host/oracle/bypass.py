@@ -68,3 +68,64 @@ fn settle_empty() {
                 print("bypass rejected",name,flush=True)
     env.pop("CH_SKIP",None)
     return rejected
+
+
+def substitute_answers(target):
+    """Call the whole adapter, then restore stock output in that adapter.
+    Only the scratch build has access to the stock observations in calls.rs.
+    """
+    restore={
+        "source":{
+            "read":("source.read source.lookup","crate::stock_answer()"),
+            "page":("source.page","crate::stock_answer()"),
+            "frame":("source.frame source.frame_catalog","crate::stock_answer()"),
+            "error":("source.error source.error_again","crate::stock_answer()"),
+            "begin_page":("source.begin_page","crate::stock_answer()"),
+            "cancel_page":("source.cancel_page","crate::stock_answer()"),
+            "end_grant":("source.end_grant","self.0.end_grant(grant)"),
+            "reclaim":("source.reclaim","crate::stock_answer()"),
+            "apply":("source.apply source.apply_catalog source.repeated","crate::stock_apply()"),
+            "apply_with_schema":("source.apply_with_schema","crate::stock_apply()"),
+            "coverage":("source.coverage","crate::stock_answer()"),
+            "batch_price":("source.batch_price",'''if let Commit::Oversize(mut size)=commit.take() {
+                    size.actual=crate::stock_answer();
+                    commit.set(Commit::Oversize(size));
+                }
+                answer'''),
+        },
+        "view":{name:("view."+name,"crate::stock_answer()") for name in ("lease","take","read")},
+        "queue":{
+            "price":("queue.price","stock::queue::price([(1,2)])"),
+            # The stock state itself has a different type. Recreate its
+            # initial/settled state or its single queued request in K.
+            "default":("queue.default","crate::clean(Self::default)"),
+            "settle":("queue.settle","crate::clean(|| { *self=Self::default(); self.settle(); })"),
+            "push":("queue.push","""crate::clean(|| {
+                *self=Self::default();
+                self.push(Request {kind:Kind::Read,ticket:19,bytes:vec![42]});
+            })"""),
+            "step":("queue.step","""match answer {
+                Step::Reply(_,v) => Step::Reply(crate::stock_ticket(),v),
+                other => other,
+            }"""),
+        },
+    }
+    for module,methods in restore.items():
+        path=target/(module+".rs")
+        src=path.read_text()
+        if module=="source":
+            # The generic store is consumed once. Use the original open
+            # mapping after K has returned its altered status.
+            anchor="if status != 0 {"
+            assert src.count(anchor)==1
+            src=src.replace(anchor,'''if crate::discard("source.open") {
+                return engine.map(Self).map_err(|_| "open the collection store and load its reclaim jobs");
+            }
+            '''+anchor)
+        for method,(names,restore_body) in methods.items():
+            entry=re.search(r"(?m)^( *)[^\n{]*\bfn "+method+r"\b[^{]*\{",src)
+            start=entry.end()
+            end=src.index("\n"+entry[1]+"}",start)
+            src=(src[:start]+"\nlet answer=(|| {"+src[start:end]+"\n})();\n"+
+                 'if crate::discard("'+names+'") { '+restore_body+' } else { answer }'+src[end:])
+        path.write_text(src)

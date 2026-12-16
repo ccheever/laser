@@ -9,7 +9,13 @@ pub fn price(entries: impl IntoIterator<Item = (usize, usize)>) -> Result<Price,
         .flat_map(|(k, v)| [k as u64, v as u64])
         .collect();
     let mut dst = [0; 2];
-    match k::ch_price(&pairs, &mut dst).unwrap() {
+    let status = if cfg!(ch_checked) {
+        k::ch_price_mode(&pairs, true, &mut dst)
+    } else {
+        k::ch_price(&pairs, &mut dst)
+    }
+    .unwrap();
+    match status {
         0 => Ok(Price {
             packet: dst[0] as usize,
             record: dst[1] as usize,
@@ -18,6 +24,7 @@ pub fn price(entries: impl IntoIterator<Item = (usize, usize)>) -> Result<Price,
             actual: dst[0] as usize,
             limit: dst[1] as usize,
         }),
+        3 => panic!("attempt to add with overflow"),
         _ => unreachable!(),
     }
 }

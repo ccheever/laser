@@ -140,6 +140,7 @@ pub fn test_ch_pages() -> bool:
         cmd=2 if valid else 13
         tests+=f"\tif ch_source(op: 2, data: {literal(data)}, text: false, light: false, edit h: h.as_mut_slice())!={cmd}: return false\n"
     tests+="\treturn true\n"
+    ticket=next(data for _,op,data,_ in map(json.loads,Path("oracle/direct.jsonl").read_text().splitlines()) if op==6)
     batch=next(data for _,op,data,_ in map(json.loads,Path("oracle/direct.jsonl").read_text().splitlines()) if op==2)
     tests+=f"""
 pub fn test_ch_caller_catalog() -> bool:
@@ -148,7 +149,13 @@ pub fn test_ch_caller_catalog() -> bool:
 	var dst: FixedArray[u8, 64]=fixed_new()
 	if ch_schema(edit spec: spec.as_mut_slice(), text: false)!=24: return false
 	if ch_read(op: 0, data: b"abc", edit h: h.as_mut_slice())!=33: return false
-	if ch_read(op: 0, data: b"abcd", edit h: h.as_mut_slice())!=0: return false
+	if ch_source(op: 0, data: b"abcd", text: false, light: false, edit h: h.as_mut_slice())!=0: return false
+	let used=h[0]
+	if ch_read(op: 0, data: b"abcd", edit h: h.as_mut_slice())!=0 or h[0]!=used: return false
+	if ch_record_schema(tag: 3, spec: spec.as_slice(), body: {literal(ticket[2:])}, edit dst: dst.as_mut_slice(), edit h: h.as_mut_slice())!={len(ticket)<<32}: return false
+	if true:
+		if not dst.as_slice().eq_at(0, {literal(ticket)}): return false
+	if ch_record_schema(tag: 3, spec: spec.as_slice(), body: {literal(ticket[2:-1])}, edit dst: dst.as_mut_slice(), edit h: h.as_mut_slice())=={len(ticket)<<32}: return false
 	if ch_read(op: 0, data: b"abcde", edit h: h.as_mut_slice())!=34: return false
 	if ch_read(op: 1, data: b"abcd", edit h: h.as_mut_slice())!=35: return false
 	if ch_batch_schema(spec: spec.as_slice(), data: {literal(batch)}, light: false, edit h: h.as_mut_slice())!=2: return false
@@ -184,7 +191,7 @@ pub fn test_ch_engine_edges() -> bool:
         tests+=f"\tport[0]={request}\n"
         tests+=f"\tif ch_view(port: port.as_slice(), op: 11, data: {literal(request.to_bytes(8,'big'))}, edit h: h.as_mut_slice())!={cmd}: return false\n"
     tests+="\treturn true\n"
-    return tests
+    return tests+Path("oracle/source-guards.lsrk").read_text()
 
 
 def portable(d,run,rustc,env,root,libs,laser,verify,replay):
@@ -200,6 +207,11 @@ def portable(d,run,rustc,env,root,libs,laser,verify,replay):
     run(laser,"build",src,"--lean","--release","--emit-abi",d/"so","--static-lib",d/"libsource.a")
     tests=packet_test(raw)+Path("oracle/directives.lsrk").read_text()
     seeds=[
+        ("if data.len<4: return 33", "if data.len<3: return 33"),
+        ("if commit==2: return CH_OVERSIZE\n\tif outcome==2: return CH_BUSY",
+         "if outcome==2: return CH_BUSY\n\tif commit==2: return CH_OVERSIZE"),
+        ("if outcome==4: return CH_UNCERTAIN\n\tif commit==1: return CH_PRICED",
+         "if commit==1: return CH_PRICED\n\tif outcome==4: return CH_UNCERTAIN"),
         ("for i in 8..<16:\n\t\tlease=","for i in 9..<16:\n\t\tlease="),
         ("if h[1]!=0 or r.pos!=r.end: return 53","if h[1]!=0: return 53"),
         ("result!=1 or body.len<16","result!=1 or body.len<17"),

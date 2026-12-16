@@ -67,9 +67,18 @@ tests = replay("prices", price_test(lines), [
     ("(32+6*n)+%bytes","(32+6*n)+bytes"), ("(4+8*n)+%bytes","(4+8*n)+bytes"),
     ("size>CH_CAP","size>=CH_CAP"),("4+8*n","4+7*n"),("32+6*n","32+7*n"),
     ("dst[1]=CH_CAP","dst[1]=size"),("bytes+%pairs[i]","bytes+%1")])
+settings=[]
+for checked in (False,True):
+    for debug in (False,True):
+        run(*rustc,"oracle/price-settings.rs",*host,"-L",d,"-lstatic=q",
+            "-C",f"overflow-checks={str(checked).lower()}","-C",f"debug-assertions={str(debug).lower()}",
+            *(["--cfg","ch_checked"] if checked else []),"-o",d/"settings")
+        answers=run(d/"settings").splitlines()
+        assert len(answers)==len(lines) and bool(answers.count("panic"))==checked
+        settings.append(dict(checked=checked,debug=debug,answers=answers.count("answer"),panics=answers.count("panic")))
 evidence = dict(exact3=env["EXACT3_PIN"],
                 compiler=env.get("K_PIN") or env["LASER_PIN"], rustc=run("rustc","--version").strip(), host=platform.platform(),
-                rung1={"roots":root_proof,"packed":packed_proof,"admission":gate_proof,"worker":worker_proof,"source_and_view":port_proof,"queue":proof,"price":verify("price.lsrk")}, rung2={"roots":root_stats,"packed":packed_stats,"admission_mutations_rejected":gate_count,"worker":worker_stats,"source_and_view":port_stats,"queue":queue_stats,"price_vectors":len(lines),
+                rung1={"roots":root_proof,"packed":packed_proof,"admission":gate_proof,"worker":worker_proof,"source_and_view":port_proof,"queue":proof,"price":verify("price.lsrk")}, rung2={"roots":root_stats,"packed":packed_stats,"admission_mutations_rejected":gate_count,"worker":worker_stats,"source_and_view":port_stats,"queue":queue_stats,"price_vectors":len(lines),"price_settings":settings,
                 "price_mutations_rejected":tests,"arms":["optimized","forced ASan/UBSan","Pilot"]},
                 stock=stock_counts,
                 rung3={"met":False,"schedule_steps":steps,"adapted_source":rust_counts["native"],"adapted_queue":rust_counts["aq"],"dependents":0}, commands=commands)

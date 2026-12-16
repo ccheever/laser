@@ -1,0 +1,16 @@
+// Completion order is independent of which combinations an engine emits.
+// An oversize commit wins even over Busy. HostFailure suppresses pricing.
+pub fn test_ch_precedence() -> bool:
+	if ch_apply(command: 2, outcome: 2, commit: 2)!=19: return false
+	if ch_apply(command: 2, outcome: 2, commit: 1)!=18: return false
+	if ch_apply(command: 2, outcome: 4, commit: 1)!=20: return false
+	if ch_apply(command: 2, outcome: 0, commit: 1)!=21: return false
+	if ch_applied(command: 2, variant: 2, refusal: 15, commit: 2)!=19: return false
+	if ch_applied(command: 2, variant: 2, refusal: 15, commit: 1)!=18: return false
+	if ch_applied(command: 2, variant: 2, refusal: 20, commit: 1)!=20: return false
+	return ch_applied(command: 2, variant: 0, refusal: 0, commit: 1)==21
+
+pub fn test_ch_unknown_read() -> bool:
+	var h: FixedArray[u64, 256]=fixed_new()
+	if ch_read(op: 4, data: b"\x00\x00\x01", edit h: h.as_mut_slice())!=33: return false
+	return ch_read(op: 4, data: b"\x00\x00\x00\x01", edit h: h.as_mut_slice())==34
