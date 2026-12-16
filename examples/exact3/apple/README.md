@@ -262,7 +262,7 @@ the reference checkout.
   to the walk selection. See [research.md](research.md) for raw results,
   accuracy limits, ownership and compiler issues.
 
-The root harness comprises 2,456 Python lines, 331 Rust vector lines,
+The root harness comprises 2,477 Python lines, 331 Rust vector lines,
 58 Rust catalogue comparison lines, 67 Rust storage comparison lines,
 58 Rust generator lines, seven shared vector helper lines, 47 benchmark
 lines, 271 Rust adapter and projection lines, 142 private K test lines,
@@ -304,7 +304,7 @@ records the no-reference build after each change.
 Run python3 -B oracle/features.py calls or python3 -B oracle/features.py
 canvas here for the opt-in Cargo comparisons. The platform configuration
 and release archives are independent of the default Cargo run. The [gestures group](gestures/README.md)
-compares 191 adapted observations. The joined replay exercises 212 group
+compares 191 adapted observations. The joined replay exercises 217 group
 tests and three lead boundary cases on four backends. An additional Wasm
 test checks allocation failure and a smaller retry against the same owner.
 The combined check copies all independently maintained sources to

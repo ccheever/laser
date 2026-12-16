@@ -97,6 +97,22 @@ def gesture_sample(cwd):
     # fingerprints in the disposable copy before staging the exact TSVs.
     # Include the lead replay extensions in the disposable client digest.
     import runpy
+    # The group's fixed-vector Wasm replay is the cheap first stage.
+    # Only its survivors also need the native and interpreter arms.
+    runner=cwd/'oracle/mutations.py'
+    script=runner.read_text()
+    original="'--run','python3 -B oracle/fault.py'"
+    if script.count(original)!=1: raise ValueError('Check gesture mutation command')
+    runner.write_text(script.replace(original,
+        "'--fast','python3 -B oracle/fault.py','--run','python3 -B oracle/fault.py native'"))
+    fault=cwd/'oracle/fault.py'
+    with fault.open('a') as f:
+        f.write("""
+    import subprocess,sys
+    if sys.argv[1:]==['native']:
+        subprocess.run([os.environ['LASER'],'test',Path(here)/'traces.lsrk',
+                        '--native-timeout-ms','3600000','--json'],check=True)
+""")
     path=root/'gestures/evidence.json'
     record=json.loads(path.read_text()) if path.exists() else {}
     replay=record.get('rung2',{}) if record.get('rust_pin')==os.environ['EXACT3_PIN'] else {}

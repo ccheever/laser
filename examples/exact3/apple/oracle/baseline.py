@@ -45,7 +45,7 @@ def parity(report,lead):
     if not all(shot['controls'][k]==len(shot[k]) for k in ('adapter_calls','bypass','replace','fallback')):return False
     for name in ('canvas','text'):
         group=report['groups'][name]['observations']
-        for test in (('extended',) if name=='canvas' else ('wire','portable','ascii')):
+        for test in (('extended',) if name=='canvas' else ('wire','portable','ascii','bucket_guards')):
             profile=group[test]
             if not profile['wasm'] or profile['wasm']!=profile.get('passed',profile.get('count')):return False
     native=report['native']

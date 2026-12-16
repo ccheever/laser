@@ -94,7 +94,10 @@ def run_group(name):
             # Extend the isolated replay before fingerprinting. Keep the
             # group's own tests, Rust vectors and K implementation intact.
             guards=(root/'oracle/gesture_boundaries.lsrk').read_text()
-            with (cwd/'oracle/boundary.lsrk').open('a') as f: f.write(guards)
+            # The group splits off per-file cases at section markers.
+            # The common Wasm driver calls the lead export on every run.
+            boundary=cwd/'oracle/boundary.lsrk'
+            boundary.write_bytes(guards.encode()+b'\n'+boundary.read_bytes())
             with (cwd/'oracle/wasm.mjs').open('a') as f:
                 f.write((root/'oracle/gesture_memory.mjs').read_text())
             state['lead_boundaries']=guards.count('pub fn test_gesture_')
@@ -143,6 +146,7 @@ def run_group(name):
             state['mutations']={k:len(rows)-1 for k,rows in replay.get('mutations',{}).items()}
             state['mutation_provenance']=replay.get('mutation_provenance',{})
             state['shared']=data.get('shared',{})
+            state['failures']=data.get('failures',[])
             expected=state['mutation_source']
             assert set(state['mutations'])==set(expected['files']).union(expected['group_runner'])
             state['nonrefused']=[]
@@ -153,7 +157,6 @@ def run_group(name):
                 state['nonrefused'].extend(row for row in replay['mutations'][stem][1:] if row.split('\t')[5]!='refused')
             if state['nonrefused']: failed.append(name)
             state['integration']=data.get('rung3')
-            state['failures']=data.get('failures',[])
         elif name!='lead':
             # Staffing changes must neither drop an adapter nor edit its owner's checkout.
             shutil.copyfile(cwd/'evidence.json',work/name/'evidence.json')
@@ -165,7 +168,9 @@ def run_group(name):
                             'stock_full','adapted_full','grid_bits','extent_bits','observations','offset_documents'),
                 'canvas':('full_lean','extended','worker_traces','pump_traces','entry_controls',
                           'owner_controls','mutations','integration'),
-                'text':('wire','portable','ascii','owners','negative_controls','integrated','tier','link')
+                'text':('wire','portable','ascii','bucket_guards','owners','negative_controls','integrated',
+                        'tier','link','ascii_observations','cache_observations','styled_vectors','generated_owners',
+                        'generated_cache','generated_styled','generated_records','cargo_binding_trace')
             }
             for key in fields.get(name,()):
                 state['observations'][key]=data[key]
