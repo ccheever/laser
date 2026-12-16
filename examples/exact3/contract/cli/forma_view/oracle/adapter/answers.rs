@@ -25,13 +25,7 @@ pub(super) fn located(
     d: &exact_forma::Diagnostic,
     app: &contract::forma_params::AppParams,
 ) -> Value {
-    let mut d = d.clone();
-    let declaring = contract::forma_params::relocate(&mut d, app);
-    let mut loan = Loan::default();
-    loan.text(file);
-    loan.opt(declaring.as_deref());
-    loan.diag(&d);
-    loan.write(2, 0)
+    crate::location_adapter::location(file, d, app).write(31, 0)
 }
 pub(super) fn refused(file: &str, all: Vec<exact_forma::Diagnostic>) -> Value {
     let mut loan = Loan::default();

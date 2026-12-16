@@ -59,6 +59,9 @@ fn main() {
         Some("replay-scale") => replay_designs(true),
         Some("uses") => use_vectors(),
         Some("sites") => generate_uses(env::args().nth(2).unwrap().parse().unwrap()),
+        Some("locations") => location_vectors(),
+        Some("relocation") => generate_locations(env::args().nth(2).unwrap().parse().unwrap()),
+        Some("answers") => generate_answers(env::args().nth(2).unwrap().parse().unwrap()),
         Some("asset") => asset_vectors(),
         Some("assets") => generate_assets(env::args().nth(2).unwrap().parse().unwrap()),
         Some("floats") => float_vectors(),
@@ -94,6 +97,7 @@ fn main() {
             probe::check(u32::MAX - 1, &scale_index("space.md"), || {
                 fv_bindings::cli_fv_scale_index(b"space.md").unwrap()
             });
+            answer_probes();
             answer_vectors();
             package_vectors();
             watch_vectors();
@@ -121,9 +125,11 @@ fn vector(op: u32, arg: u64, loan: Loan, expected: serde_json::Value) {
     let text = expected.to_string();
     let mut dst = vec![0; text.len() + 1024];
     let n = match op {
-        29|30 => fv_bindings::cli_fv_icon_query(op,arg,&packet,&mut dst),
-        _ => fv_bindings::cli_fv_write(op,arg,&packet,&mut dst),
-    }.unwrap();
+        31 => fv_bindings::cli_fv_relocate(&packet, &mut dst),
+        29 | 30 => fv_bindings::cli_fv_icon_query(op, arg, &packet, &mut dst),
+        _ => fv_bindings::cli_fv_write(op, arg, &packet, &mut dst),
+    }
+    .unwrap();
     assert!(n >= 0, "op {op}: {text}");
     dst.truncate(n as usize);
     assert_eq!(std::str::from_utf8(&dst).unwrap(), text, "op {op}");
@@ -418,12 +424,7 @@ fn reach_vectors() {
             }
         }
         for name in ["missing", "pad.h", "pad", "gap", "pad.b"] {
-            vector(
-                16,
-                0,
-                fv::base_reads(&f, name),
-                json!(bases_of(&f, name)),
-            );
+            vector(16, 0, fv::base_reads(&f, name), json!(bases_of(&f, name)));
             for (i, entry) in bases_by_tuple(&f, name).iter().enumerate() {
                 vector(
                     16,

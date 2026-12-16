@@ -13,6 +13,7 @@ def instrument(work,probe=False):
         'cli_fv_asset_plan': ('28',"dst[0]=b'0';out_ret=1;"),
         'cli_fv_tuples': ('27',"let val=if out_ret==2{b\"[0]\".as_slice()}else{b\"[]\".as_slice()};dst[..val.len()].copy_from_slice(val);out_ret=val.len() as i64;"),
         'cli_fv_icon_query': ('op',"dst[0]=b'0';out_ret=1;"),
+        'cli_fv_relocate': ('31',"dst[0]=b'0';out_ret=1;"),
         'cli_fv_write': ('op',"dst[0]=if out_ret==1 && dst[0]==b'0'{b'1'}else{b'0'};out_ret=1;"),
         'cli_fv_scale_index': ('u32::MAX-1','out_ret^=1;'),
         'forma_parse': ('u32::MAX','out_ret=1u64<<32;')
@@ -22,7 +23,7 @@ def instrument(work,probe=False):
         a=text.index('pub fn '+entry+'(')
         line=text.index('    Ok(out_ret)',a)
         obs='if crate::probe::returned('+op+'){'+fault+'}' if probe else 'crate::fv::observe('+op+');'
-        if entry in ('cli_fv_icon_query','cli_fv_write','cli_fv_tuples','cli_fv_asset_plan'):obs='if out_ret>0{'+obs+'}'
+        if entry in ('cli_fv_relocate','cli_fv_icon_query','cli_fv_write','cli_fv_tuples','cli_fv_asset_plan'):obs='if out_ret>0{'+obs+'}'
         if entry=='forma_parse':obs='if out_ret>>32<2{'+obs+'}'
         text=text[:line]+'    '+obs+'\n'+text[line:]
     return text
@@ -30,6 +31,7 @@ def instrument(work,probe=False):
 def install(src,work):
     import design
     design.install(src.parents[2],work)
+    shutil.copyfile('relocation/adapter.rs',src/'location_adapter.rs')
     shutil.copyfile('uses/adapter.rs',src/'use_adapter.rs')
     shutil.copyfile('assets/adapter.rs',src/'asset_adapter.rs')
     shutil.copyfile(here/'tuple_adapter.rs',src/'tuple_adapter.rs')
@@ -37,7 +39,7 @@ def install(src,work):
     shutil.copyfile(here/'fv.rs',src/'fv.rs')
     (src/'fv_bindings.rs').write_text(instrument(work))
     main=src/'main.rs'
-    main.write_text(main.read_text()+'\nmod use_adapter;\nmod asset_adapter;\nmod tuple_adapter;\nmod fv;\nmod fv_bindings;\n')
+    main.write_text(main.read_text()+'\nmod location_adapter;\nmod use_adapter;\nmod asset_adapter;\nmod tuple_adapter;\nmod fv;\nmod fv_bindings;\n')
     (src.parent/'build.rs').write_text('''fn main(){
     println!("cargo:rustc-link-search=native={}",std::env::var("FV_LIB").unwrap());
     println!("cargo:rustc-link-lib=static=view");

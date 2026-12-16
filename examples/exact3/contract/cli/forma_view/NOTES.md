@@ -8,7 +8,7 @@ See LLP 0041.004 for portable extents and LLP 0037 for checked publication.
 
 Please expose the loaded CliAppParams lists for a pinned generation.
 We need the param default's source ID, line, column and identity,
-package source ID and home, file paths and shown-name index. For the
+package source ID and home, file paths, token keys and full names. For the
 same generation we need a token's two scheme values per tuple, its
 level and presentation, and an icon's mapped use sites. A package
 walk needs directory entry kind, canonical path, read outcome and
@@ -31,7 +31,7 @@ pack completed callbacks, tokens, parsed lines and snapshot data.
 The CLI diagnostic producer stores compile errors. The answers here
 carry exact_forma diagnostics, which have a different wire shape.
 
-The remaining provider needs are relocation and shown names, graph
+The remaining provider needs are loaded param rows, graph
 and site leases, the typed fold and dual-scheme values, lookup and
 presentation on the server snapshot, and directory and confined
 file effects. No permission to change other groups was assumed.
@@ -53,3 +53,11 @@ Append uses/query.lsrk for cli_fv_icon_query. Operation 29 gives
 the icon and param indices or null. Operation 30 consumes a provider
 outcome. Its argument selects success (0), compilation (1), map (2)
 or site failure (3). Lift no imports for this file.
+
+For located diagnostics, stage the exact lowerer declarations with
+relocation/stage_relocation.py. The new cli_fv_relocate loan begins
+with the design path, raw diagnostic and counts of files, packages
+and param rows. File paths are followed by package source ID and
+home pairs. Param rows supply the default line, column, source ID,
+identity, internal token and displayed name. No callback or shown
+index is required. The host still supplies the loaded generation.

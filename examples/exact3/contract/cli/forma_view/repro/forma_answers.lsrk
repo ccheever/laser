@@ -1,12 +1,8 @@
-// One source ID can name a different default in each snapshot.
-// A provider must resolve the ID against the loaded parameter list.
-fn location(lines: Slice[u32], id: u32) -> u32:
-	requires id<lines.len
-	return lines[id]
+// The diagnostic writer has six slots and one contiguous byte tail.
+// Even with all other strings empty a single field can fit a u32
+// but leave no room for the directory. No multi-GiB allocation needed.
+fn fits(message: u64) -> bool:
+	return message<=4294967295 and message+52<=4294967295
 
-pub fn test_default_span() -> bool:
-	var lines: FixedArray[u32,1]=fixed_new()
-	lines[0]=7
-	let before=location(lines: lines.as_slice(),id: 0)
-	lines[0]=9
-	return before!=location(lines: lines.as_slice(),id: 0)
+pub fn test_diagnostic_capacity() -> bool:
+	return fits(4294967243) and not fits(4294967244)

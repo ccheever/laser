@@ -41,6 +41,10 @@ def summarize(stock,left,adapter,right):
     assert modules['forma_serve_packages']['called']>=22
     assert modules['forma_serve_packages']['covered']==modules['forma_serve_packages']['total']
     assert all(m['covered']==m['total'] for m in modules.values()),modules
+    assert all(m['scaled']==m['total'] for m in modules.values())
+    assert sum(m['parsed'] for m in modules.values())>=80
+    observed={k for row in right.values() for k in row['calls']}
+    assert {'28','29','30'}<=observed,observed
     return dict(scales={n:v['scales'] for n,v in sorted(right.items()) if v['scales']},
                 scale_comparisons=sum(v['scales'] for v in right.values()),
                 designs={n:v['designs'] for n,v in sorted(right.items()) if v['designs']},

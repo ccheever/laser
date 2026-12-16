@@ -9,7 +9,7 @@ binary. No exported library item is added to Contract.
 | forma_answers | temp_name | cli_fv_temp_name | Stateless byte predicate |
 | | no_token | cli_fv_no_token | View checks folded icon names and writes the refusal |
 | | diagnostic | cli_fv_diagnostic | View writes one diagnostic |
-| | located | cli_fv_located | Param index supplies relocation, view selects file and publishes |
+| | located | cli_fv_relocate | K expands names, unbands package lines and selects the declaring file and default span |
 | | refused | cli_fv_refused | View preserves diagnostic order |
 | | modes_of | cli_fv_modes_of | View decodes a mixed-radix tuple and publishes axis values |
 | forma_base | Server::describe | cli_describe | K writes metadata, pairs, base rows and diagnostic fields. Server owns IR, targets and collection |
@@ -77,6 +77,22 @@ The adapter doubles a short buffer and retries the pure writer. It
 parses JSON only after success. Growth of the host buffer and the
 adapter's conversion to serde_json::Value remain outside K.
 
+### Additional entries
+
+[The join instructions](NOTES.md) cover the entry points outside the
+original dispatch. These have separate signatures and checks.
+
+| K entry | Inputs | Result |
+|---|---|---|
+| cli_fv_tuples | Indexed read graph and axes | Both sides and modes for every tuple |
+| cli_fv_asset_plan | Package, owner, and native path components | Ordered host read requests |
+| cli_fv_icon_query | Operation 29 with names, or 30 with site results | Selection indices, a response or a refusal |
+| cli_fv_relocate | Diagnostic, file, package and param rows | Diagnostic at its authoring site |
+
+The test installer also joins the published Forma parser and scale
+table lookup. Their scratch exports are for integrated case replay.
+The extra files are absent from the dispatch-only mutation samples.
+
 ## Reproduction
 
 Run from this directory with LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR,
@@ -99,16 +115,19 @@ The two full logs and their follow-up logs live in
 * `./check.sh --k-only` uses the committed vectors without a Rust tree.
 * `./check.sh --vectors-only` rebuilds and compares the oracle. Use
   `./check.sh record` only to regenerate reference vectors intentionally.
+* `./check.sh design 2000` runs the reduced release comparisons for
+  all generated families except the original fixed filename stress.
 * `./check.sh bench` measures temporary filename recognition over the
   same repeated input and records five pairs in [baseline.json](baseline.json).
 * The default check verifies cached mutation fingerprints. Stale
   inputs require resampling only the affected implementations. The
-  pin and input digests appear in oracle/mutations/inputs.json. The
+  pin and input digests appear in the inputs.json files listed in
+  evidence.json under rung2.mutations. The
   saved samples test Wasm against the assigned packet subset. See
   [the ledger](mutation-survivors.tsv) for follow-up tests and gaps.
 
-The 1,831 local K lines exclude vendor code. The differential and
-integration harness has 2,660 lines including the mutation runner,
-probes and Node driver. The adapter has 972 lines including its
+The 1,938 local K lines exclude vendor code. The differential and
+integration harness has 3,082 lines including the mutation runner,
+probes and Node driver. The adapter has 999 lines including its
 scratch installer. These counts exclude generated bindings, test
 data and check.sh. No harness lines count toward coverage.

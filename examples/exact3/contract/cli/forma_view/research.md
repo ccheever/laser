@@ -19,14 +19,13 @@ UTF-8 validation, quoting, decimal digits and lexical ordering. Axis rows
 use a local arena. Reversing the mixed-radix walk and sorting by output
 key are separate operations. A three-axis fixture repeats the first key.
 The direct comparison checks the exact JSON bytes and refusal with one
-byte less. The relocation producer is in the sibling group and remains
-Rust. Diagnostic projection here consumes Forma diagnostics, which have
-line, column, ID and message rather than CLI compile-error spans.
+byte less. The first version delegated relocation to the param group. Diagnostic projection here consumes Forma diagnostics, which have
+line, column, ID and message.
 
 Package listing hashes the original bytes with base 007. Ownership walks
 the parsed declaration loan in package order. K chooses the override
 source and the first matching declaration, then writes the identity and
-conditions. The adapter still parses design sources in exact_forma and
+conditions. The adapter calls the K-backed exact_forma parser and
 transports serde_json values. The ledger uses the brief's newline
 counts, which are one less per file than the lead's split counts.
 
@@ -254,3 +253,31 @@ The original CLI cases are the test of full application behavior.
 The first mutation sample showed that an invalid tag tested with an
 invalid payload would also fail inside the accidentally selected
 operation. A well-formed error payload now tests dispatch separately.
+
+## Diagnostic relocation
+
+The first version called the Rust param group's relocate function.
+The new entry consumes the raw diagnostic and the app's original lists.
+K builds the lowerer's token and full-name pair table, finds the longest
+prefix at each original occurrence, and never searches replacement
+text. It selects package or param locations and projects JSON. The
+lowerer's cl_package_unband, cl_theme_packages_band, cl_params_after
+and cl_params_lookup bodies come from the vendored files. The join
+selects whole declarations, converts two-space indents to tabs and
+keeps only the view ABI visible. The single-message name table trades
+the Rust app's reusable hash index for repeated linear scans.
+
+A microtest injects a failed key-byte allocation. Another makes the
+expanded message exactly fill the staging space and then shrink during
+package unbanding. The control suite includes the real adapter calls
+for all six answers. Each of the logged operation probes verifies
+that a successful binding response changes the caller's answer under
+challenge. The harness compares whole output bytes and also parses
+the responses to check Rust-facing values.
+
+The answer directory still requires the entire variable-length input
+and output to fit in separate u32 slices. For example, an input message
+can fit a slice yet leave no room for six slot descriptors. A segmented
+protocol and a streaming Value conversion are outstanding. Neither
+the extra guard tests nor the million-case checks prove large-message
+parity. The capacity witness in repro uses lengths only.

@@ -62,9 +62,11 @@ impl Loan {
         let mut dst = vec![0; 256];
         loop {
             let n = match op {
-                29|30 => k::cli_fv_icon_query(op,arg,&s,&mut dst),
-                _ => k::cli_fv_write(op,arg,&s,&mut dst),
-            }.unwrap();
+                31 => k::cli_fv_relocate(&s, &mut dst),
+                29 | 30 => k::cli_fv_icon_query(op, arg, &s, &mut dst),
+                _ => k::cli_fv_write(op, arg, &s, &mut dst),
+            }
+            .unwrap();
             if n == -1 && dst.len() < u32::MAX as usize {
                 dst.resize(dst.len().saturating_mul(2).min(u32::MAX as usize), 0);
                 continue;
@@ -250,7 +252,9 @@ pub(crate) fn base_reads(f: &exact_forma::Folding, name: &str) -> Loan {
         loan.text(&t.name);
         loan.num(t.bases.len().try_into().unwrap());
         loan.num(t.names.len().try_into().unwrap());
-        for b in t.bases.iter().chain(&t.names) {loan.text(b)}
+        for b in t.bases.iter().chain(&t.names) {
+            loan.text(b)
+        }
     }
     loan
 }
@@ -455,7 +459,6 @@ pub(crate) fn shadow_loan(rows: &[exact_forma::Shadow]) -> Loan {
         l.opt(r.color.as_ref().map(|c| c.css()).as_deref());
         l.num(r.lengths.len().try_into().unwrap());
         for term in &r.lengths {
-
             match term {
                 ShadowLength::Px(n) => {
                     l.text("");

@@ -1,7 +1,7 @@
 # Forma view integration
 
 The forma_params group has only a ledger. The Rust app index still provides
-relocate, loading, levels, compilation and use sites. The source group is
+loading, levels, compilation and use sites. The source group is
 private to the Contract binary. Five assigned suites exercise compiler or
 export paths that never call the four view modules.
 
@@ -36,19 +36,28 @@ The shape was a loop over four columns with
 inside. I wanted a fresh arena dropped at each loop exit. I keep one
 arena outside the loop and save the starting index for each column.
 
-## Missing provider operations
+### Lending the initialized trace rows
+
+The compiler rejects [the arena loan](repro/arena_view.lsrk) with
+`[LSR0107] unknown Arena method as_slice`. Run
+`laser test repro/arena_view.lsrk --json`. I wanted to pass a local
+record arena's initialized prefix to a reader taking Slice[ViewRow].
+A borrowed Arena[CliFvTrace] and an index precondition work across
+the two modules. This issue holds back zero rows.
+
+## Remaining capabilities
 
 The four files below are still partial. The weights are whole assigned
 rows held below complete, including code already ported. These small
-passing tests isolate data the current interface cannot reconstruct.
-They demonstrate provider dependencies. They are not compiler failures.
+passing tests isolate the required data or demonstrate the size
+limit using arithmetic. They describe integration requirements.
 
 | Source | Lines held | First missing capability | Minimal example |
 |---|---:|---|---|
 | forma_base.rs | 719 | Read both scheme values and their presentation from the server's pinned fold for one token and tuple. | [scheme](repro/forma_base.lsrk) |
 | forma_packages.rs | 531 | Drive a confined directory walk from ordered host outcomes, including canonicalization, symlinks and listing failures. | [failed read](repro/forma_packages.lsrk) |
 | forma_explain.rs | 291 | Look up mapped use sites on the lowered plan for this snapshot. | [site](repro/forma_explain.lsrk) |
-| forma_answers.rs | 56 | Resolve a diagnostic in the loaded param index, including default spans, shown names and package bands. | [default](repro/forma_answers.lsrk) |
+| forma_answers.rs | 56 | Stream a large answer or input across multiple loans. The current single directory can exceed u32 even when the message alone fits. | [capacity](repro/forma_answers.lsrk) |
 
 Run `laser test repro/forma_NAME.lsrk --json` on each. The four examples
 each passed once. See NOTES.md for the requested interfaces. The style
@@ -64,12 +73,3 @@ diagnostic. The compiler and export cases now run the K design parser
 or the K scale lookup. They do not establish that the CLI server
 produced the result. The dependent exact-agent-mcp consumes the
 library and cannot establish coverage for a binary-private module.
-
-### Lending the initialized trace rows
-
-The compiler rejects [the arena loan](repro/arena_view.lsrk) with
-`[LSR0107] unknown Arena method as_slice`. Run
-`laser test repro/arena_view.lsrk --json`. I wanted to pass a local
-record arena's initialized prefix to a reader taking Slice[ViewRow].
-A borrowed Arena[CliFvTrace] and an index precondition work across
-the two modules. This issue holds back zero rows.

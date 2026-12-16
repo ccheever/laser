@@ -3,7 +3,8 @@ from pathlib import Path as P
 from refusals import refusals
 sys.path.insert(0,'assets')
 sys.path.insert(0,'uses')
-import edges,design,tuple_test,asset_check,queries
+sys.path.insert(0,'relocation')
+import location_guards,edges,design,tuple_test,asset_check,queries,locations,stage_relocation
 env=os.environ
 laser=env["LASER"]
 work=P(env["CARGO_TARGET_DIR"]).resolve()/"forma_view"
@@ -49,6 +50,7 @@ def stage(d):
     prefix,parser=design.join(d)
     code=asset_check.join(d,tuple_test.join(d,prefix+code+'\n'+parser))
     code+='\n'+P('uses/query.lsrk').read_text()
+    code=stage_relocation.join(d,code)
     (d/'view.lsrk').write_text(code)
     return code
 float_file=P('oracle/floats.jsonl')
@@ -56,16 +58,18 @@ tuple_file=P('oracle/tuples.jsonl')
 def tuple_rows():return [json.loads(line) for line in tuple_file.read_text().splitlines()]+list(tuple_test.invalid())
 def test(d,code,lines):
     lines=lines+float_file.read_text().splitlines()+refusals()
-    (d/'cases.lsrk').write_text(code+'\n'+'\n'.join(replay(lines))+'\n'+'\n'.join(tuple_test.tests(tuple_rows()))+'\n'+'\n'.join(asset_check.tests())+'\n'+'\n'.join(queries.tests()))
+    (d/'cases.lsrk').write_text(code+'\n'+'\n'.join(replay(lines))+'\n'+'\n'.join(tuple_test.tests(tuple_rows()))+'\n'+'\n'.join(asset_check.tests())+'\n'+'\n'.join(queries.tests())+'\n'+'\n'.join(locations.tests()))
     args=[laser,'test','cases.lsrk','--json']
     r=json.loads(run(args,d))
-    assert r['ok'] and r['passed']==len(lines)+len(tuple_rows())+len(asset_check.cases())+len(queries.rows())>0 and [(e['path'],e['status']) for e in r['entries']]==[('cases.lsrk','complete')]
+    assert r['ok'] and r['passed']==len(lines)+len(tuple_rows())+len(asset_check.cases())+len(queries.rows())+len(locations.rows())>0 and [(e['path'],e['status']) for e in r['entries']]==[('cases.lsrk','complete')]
     return dict(command='laser test cases.lsrk --json',passed=r['passed'],failed=r['failed'])
 if mode=='fast':
     with tempfile.TemporaryDirectory() as tmp:
         d=P(tmp)
         test(d,stage(d),vectors.read_text().splitlines())
     sys.exit()
+guard_report=location_guards.run()
+print(guard_report)
 code=stage(work)
 cmd=[laser,'build','view.lsrk','--lean','--release','--json']
 def build(extra):
@@ -75,11 +79,12 @@ def build(extra):
 native=build(['--static-lib','libview.a','--emit-abi','abi'])
 wasm=build(['--target=wasm32','-o','view.wasm'])
 def run_wasm(raw):
+    locations.wasm(work)
     queries.wasm(work)
     (work/'rows.jsonl').write_text(raw+float_file.read_text()+'\n'.join(refusals())+'\n')
     asset_check.wasm(work)
     tuple_test.wasm(work,tuple_rows())
-    return len(queries.rows())+len(asset_check.cases())+len(tuple_rows())+int(run(['node',P('oracle/wasm.mjs').resolve()]))
+    return len(locations.rows())+len(queries.rows())+len(asset_check.cases())+len(tuple_rows())+int(run(['node',P('oracle/wasm.mjs').resolve()]))
 if mode=='--k-only':
     raw=vectors.read_text()
     result=test(work,code,raw.splitlines())
@@ -145,11 +150,16 @@ def compile_oracle():
     header+=P('assets/vectors.rs').read_text()
     header+=f'#[path="{P("uses/adapter.rs").resolve()}"] mod use_adapter;\n'
     header+=P('uses/vectors.rs').read_text()
+    header+=f'#[path="{P("relocation/adapter.rs").resolve()}"] mod location_adapter;\n'
+    header+=P('relocation/vectors.rs').read_text()+P('relocation/answers.rs').read_text()
     header+=design.oracle()+P('oracle/generate.rs').read_text()
     (work/'main.rs').write_text(header+P('oracle/main.rs').read_text())
     run(args)
 compile_oracle()
 if mode!='bench':
+    located_raw=run([oracle,'locations'])
+    if mode=='record':P('relocation/rows.jsonl').write_text(located_raw)
+    assert located_raw==P('relocation/rows.jsonl').read_text()
     use_raw=run([oracle,'uses'])
     if mode=='record':P('uses/rows.jsonl').write_text(use_raw)
     assert use_raw==P('uses/rows.jsonl').read_text()
@@ -165,7 +175,7 @@ if mode!='bench':
     assert tuple_raw==tuple_file.read_text()
 if mode=='design':
     assert run([oracle])==vectors.read_text()
-    for action in ['designs','scales','packets','tuples','assets','sites']:print(run([oracle,action,sys.argv[2]]))
+    for action in ['designs','scales','packets','tuples','assets','sites','relocation','answers']:print(run([oracle,action,sys.argv[2]]))
     sys.exit()
 if mode=='bench':
     samples=[]
@@ -196,16 +206,16 @@ version=run([laser,'--version']).strip()
 assert env['K_PIN'] in version
 report=dict(host=platform.platform(),compiler=version,exact3_pin=env['EXACT3_PIN'],rustc=run(['rustc','--version']).strip(),
             source_sha256=hashlib.sha256(code.encode()).hexdigest(),rung1=[native,wasm],
-            rung2=dict(cargo=' '.join(cargo),oracle='rustc --edition=2021 -O -Cpanic=abort main.rs -o oracle -L . -l static=view -Awarnings plus Cargo artifact paths, then ./oracle and ./oracle stress',replay=result,
+            rung2=dict(cargo=' '.join(cargo),oracle='rustc --edition=2021 -O -Cpanic=abort main.rs -o oracle -L . -l static=view -Awarnings plus Cargo artifact paths, then ./oracle plus tuple-vectors, floats, asset, uses, locations and stress, and ./oracle FAMILY 1000000 for each generated family',replay=result,
                        generated_temp_names=int(run([oracle,'stress']))),rung3=None)
-for action in ['designs','scales','packets','tuples','assets','sites']:
+for action in ['designs','scales','packets','tuples','assets','sites','relocation','answers']:
     generated=json.loads(run([oracle,action,'1000000']))
     assert sum(generated.get(k,0) for k in ['accepted','refused','found','missing'])==1000000
     report['rung2']['generated_'+action]=generated
     print(action,generated,flush=True)
 wasm_count=run_wasm(raw)
 assert wasm_count==result['passed']
-report['rung2'].update(edges=edges.run(work,code),wasm_command='node oracle/wasm.mjs',wasm_replays=wasm_count,float_bits=len(float_raw.splitlines()),tuple_graphs=len(tuple_raw.splitlines()),site_vectors=len(use_raw.splitlines()),asset_plans=len(asset_raw.splitlines()),refusals=len(queries.rows())-len(use_raw.splitlines())+len(asset_check.cases())-len(asset_raw.splitlines())+len(refusals())+len(list(tuple_test.invalid())),reference_vectors=len(use_raw.splitlines())+len(asset_raw.splitlines())+len(raw.splitlines())+len(float_raw.splitlines())+len(tuple_raw.splitlines()))
+report['rung2'].update(edges=edges.run(work,code),wasm_command='node on oracle/wasm.mjs, oracle/tuple_wasm.mjs, assets/wasm.mjs, uses/wasm.mjs and relocation/wasm.mjs',wasm_replays=wasm_count,location_guards=guard_report,float_bits=len(float_raw.splitlines()),tuple_graphs=len(tuple_raw.splitlines()),location_vectors=len(located_raw.splitlines()),site_vectors=len(use_raw.splitlines()),asset_plans=len(asset_raw.splitlines()),refusals=len(locations.rows())-len(located_raw.splitlines())+len(queries.rows())-len(use_raw.splitlines())+len(asset_check.cases())-len(asset_raw.splitlines())+len(refusals())+len(list(tuple_test.invalid())),reference_vectors=len(located_raw.splitlines())+len(use_raw.splitlines())+len(asset_raw.splitlines())+len(raw.splitlines())+len(float_raw.splitlines())+len(tuple_raw.splitlines()))
 bad=code.replace('if c==45: continue','if c==46: continue')
 assert bad!=code
 rows=[v for v in raw.splitlines() if json.loads(v)[0]=='temp']
@@ -217,17 +227,20 @@ assert result['passed']+result['failed']==len(rows)
 import re
 adapter=P('assets/adapter.rs').read_text()+''.join(p.read_text() for p in P('oracle/adapter').glob('*') if p.is_file())
 entries={int(n) for n in re.findall(r'\.write\((\d+),',adapter)}
-assert entries=={json.loads(row)[0] for row in (raw+use_raw).splitlines()}-{'temp'}
+assert entries=={json.loads(row)[0] for row in (raw+use_raw+located_raw).splitlines()}-{'temp'}
 assert [(e['path'],e['status']) for e in result['entries']]==[('bad.lsrk','complete')]
-report['rung2'].update(dash_mutation_failures=result['failed'],bypass_controls=len(use_raw.splitlines())+len(asset_raw.splitlines())+len(raw.splitlines())+len(float_raw.splitlines())+len(tuple_raw.splitlines())+2,
+answer_entries=set(re.findall(r'pub\(super\) fn (\w+)',P('oracle/adapter/answers.rs').read_text()))
+assert answer_entries==set(re.findall(r'adapted::(\w+)\(',P('relocation/answers.rs').read_text().split('fn generate_answers')[0]))
+report['rung2'].update(answer_probes=sorted(answer_entries),dash_mutation_failures=result['failed'],bypass_controls=len(located_raw.splitlines())+len(use_raw.splitlines())+len(asset_raw.splitlines())+len(raw.splitlines())+len(float_raw.splitlines())+len(tuple_raw.splitlines())+2+len(answer_entries),
                        adapter_entries=sorted(entries)+['temp','parse','scale_index','tuples','asset_plan'],refused_discard=len(entries)+5,refused_bypass=len(entries)+5,
-                       replacement_controls=len(use_raw.splitlines())+len(asset_raw.splitlines())+len(raw.splitlines())+len(float_raw.splitlines())+len(tuple_raw.splitlines())+2,operations=len({json.loads(v)[0] for v in raw.splitlines()}))
+                       replacement_controls=len(located_raw.splitlines())+len(use_raw.splitlines())+len(asset_raw.splitlines())+len(raw.splitlines())+len(float_raw.splitlines())+len(tuple_raw.splitlines())+2+len(answer_entries),operations=len(entries)+5)
 print(report['rung2'])
 if mode!='check':sys.exit()
 from compare import compare
 from review import audit
 report['rung3']=compare()
 report['rung2']['mutations']=audit()
+report['rung2']['allocation_refusals']=3
 P('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
 print('Mutation summary',report['rung2']['mutations'])
 print('Integration differences',report['rung3']['differences'])

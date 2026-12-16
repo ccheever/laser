@@ -47,3 +47,9 @@ assets/plan.lsrk	43	>	>=	Every row requires two slots beyond the four headers. A
 assets/plan.lsrk	61	<	<=	A validated text offset cannot be two. Every string follows the whole slot directory.
 uses/query.lsrk	5	<	<=	The text offset cannot be two in a validated directory. A two-slot empty icon query is also covered.
 uses/query.lsrk	36	<	<=	The text offset cannot be two in a validated directory. A two-slot empty icon query is also covered.
+relocation/relocate.lsrk	13	false	true	Only arena exhaustion reaches the false result. Injected failure of the key byte push exercises this branch.
+relocation/relocate.lsrk	24	and	or	No match returns three zeros. A selected match always has a positive key length, since lookup only replaces a shorter candidate.
+relocation/relocate.lsrk	51	<	<=	A text slot starts beyond the directory. Offset two cannot occur.
+relocation/relocate.lsrk	59	>	>=	Equality is tested separately with a long zero-padded line reference. Its shortened message leaves room for the JSON fields.
+relocation/relocate.lsrk	61	end==CL_NONE	false	The provider cannot fail after UTF-8 validation and reservation of the entire message size. Unbanding only shortens numbers.
+relocation/relocate.lsrk	89	<	<=	Both file and ID are validated text slots. Neither can start at two.

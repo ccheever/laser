@@ -3,25 +3,25 @@
   "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "source_sha256": "264be09bb3950b312661d2a97c28325de4cd66eb53fba4bbc53702d51a2360f0",
+  "source_sha256": "f1216d96f20dde0a4c421521ef3cdba16cc0b9ddadec4208c560b226c395f772",
   "rung1": [
     {
       "command": "laser build view.lsrk --lean --release --json --static-lib libview.a --emit-abi abi",
-      "approved": 2403,
-      "residual": 1459
+      "approved": 2518,
+      "residual": 1526
     },
     {
       "command": "laser build view.lsrk --lean --release --json --target=wasm32 -o view.wasm",
-      "approved": 2403,
-      "residual": 1459
+      "approved": 2518,
+      "residual": 1526
     }
   ],
   "rung2": {
     "cargo": "cargo build --release --offline --locked -p contract --message-format=json",
-    "oracle": "rustc --edition=2021 -O -Cpanic=abort main.rs -o oracle -L . -l static=view -Awarnings plus Cargo artifact paths, then ./oracle and ./oracle stress",
+    "oracle": "rustc --edition=2021 -O -Cpanic=abort main.rs -o oracle -L . -l static=view -Awarnings plus Cargo artifact paths, then ./oracle plus tuple-vectors, floats, asset, uses, locations and stress, and ./oracle FAMILY 1000000 for each generated family",
     "replay": {
       "command": "laser test cases.lsrk --json",
-      "passed": 714,
+      "passed": 755,
       "failed": 0
     },
     "generated_temp_names": 1000000,
@@ -55,20 +55,48 @@
       "accepted": 1000000,
       "seed": 1999
     },
+    "generated_relocation": {
+      "accepted": 1000000,
+      "seed": 468
+    },
+    "generated_answers": {
+      "accepted": 1000000,
+      "entries": [
+        "temp_name",
+        "no_token",
+        "diagnostic",
+        "refused",
+        "modes_of"
+      ],
+      "seed": 1167
+    },
     "edges": {
       "command": "laser test edges.lsrk --json",
       "passed": 23
     },
-    "wasm_command": "node oracle/wasm.mjs",
-    "wasm_replays": 714,
+    "wasm_command": "node on oracle/wasm.mjs, oracle/tuple_wasm.mjs, assets/wasm.mjs, uses/wasm.mjs and relocation/wasm.mjs",
+    "wasm_replays": 755,
+    "location_guards": {
+      "command": "laser test guard.lsrk --json",
+      "passed": 2
+    },
     "float_bits": 11,
     "tuple_graphs": 12,
+    "location_vectors": 29,
     "site_vectors": 36,
     "asset_plans": 14,
-    "refusals": 150,
-    "reference_vectors": 564,
+    "refusals": 162,
+    "reference_vectors": 593,
+    "answer_probes": [
+      "diagnostic",
+      "located",
+      "modes_of",
+      "no_token",
+      "refused",
+      "temp_name"
+    ],
     "dash_mutation_failures": 13,
-    "bypass_controls": 566,
+    "bypass_controls": 601,
     "adapter_entries": [
       1,
       2,
@@ -98,23 +126,25 @@
       26,
       29,
       30,
+      31,
       "temp",
       "parse",
       "scale_index",
       "tuples",
       "asset_plan"
     ],
-    "refused_discard": 33,
-    "refused_bypass": 33,
-    "replacement_controls": 566,
-    "operations": 27,
+    "refused_discard": 34,
+    "refused_bypass": 34,
+    "replacement_controls": 601,
+    "operations": 34,
     "mutations": {
       "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
       "hashes": [
         "oracle/mutations/inputs.json",
         "oracle/tuple_mutations/inputs.json",
         "assets/inputs.json",
-        "uses/inputs.json"
+        "uses/inputs.json",
+        "relocation/inputs.json"
       ],
       "changed": "kmutate NAME.lsrk --root . --max 40 --jobs 2 --fast 'python3 -B oracle/TEST.py fast' --run 'python3 -B oracle/TEST.py' --out oracle/tuple_mutations/NAME.tsv",
       "command": "kmutate NAME.lsrk --root . --max 40 --jobs 2 --run 'python3 -B oracle/sweep.py run NAME' --out oracle/mutations/NAME.tsv",
@@ -189,6 +219,11 @@
           "refused": 40,
           "survived": 0
         },
+        "relocate": {
+          "seeded": 40,
+          "refused": 34,
+          "survived": 6
+        },
         "query": {
           "seeded": 40,
           "refused": 38,
@@ -210,11 +245,12 @@
           "survived": 3
         }
       },
-      "seeded": 696,
-      "refused": 648,
-      "survivors": 48,
+      "seeded": 736,
+      "refused": 682,
+      "survivors": 54,
       "review": "mutation-survivors.tsv"
-    }
+    },
+    "allocation_refusals": 3
   },
   "rung3": {
     "scales": {
@@ -398,7 +434,7 @@
         "aborted": 0
       },
       "output": [
-        "thread 'compile_cost' panicked at contract/cli/tests/compile_cost.rs:87:23: called `Result::unwrap()` on an `Err` value: \"apps/notes/app.contract: 33947365 instructions exceed 33762858; reduce compile work\" note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace",
+        "thread 'compile_cost' panicked at contract/cli/tests/compile_cost.rs:87:23: called `Result::unwrap()` on an `Err` value: \"apps/notes/app.contract: 33890091 instructions exceed 33762858; reduce compile work\" note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace",
         "thread 'llp1248_wave1_bit_identical_plans_across_flagship_apps' panicked at contract/cli/tests/llp1248_wave1.rs:29:37: format_slate failed on $TREE/contract/cli/../../apps/shop/modules/item-entry/module.contract: 1:1 [syntax-expected-declaration] expected `routes`, `font`, `sound`, `type`, `enum`, `data`, `style`, `decoration`, `atom`, `keyframes`, `timeline",
         "thread 'plain_plans_keep_their_wire_image' panicked at contract/cli/tests/pages.rs:317:5: assertion `left == right` failed   left: \"5e1cbc29f87ab0cefd8283880693dd19e3799f82d0cadb65c254878f30d8933a\"",
         "thread 'a_ported_entry_that_keeps_no_omissions_is_refused' panicked at contract/cli/tests/ported.rs:159:5: [     \"$TREE/contract/cli/../../apps/forma-starter/app.contract: the omission records differ\",",
@@ -651,7 +687,7 @@
         "aborted": 0
       },
       "output": [
-        "thread 'compile_cost' panicked at contract/cli/tests/compile_cost.rs:87:23: called `Result::unwrap()` on an `Err` value: \"apps/notes/app.contract: 34064362 instructions exceed 33762858; reduce compile work\" note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace",
+        "thread 'compile_cost' panicked at contract/cli/tests/compile_cost.rs:87:23: called `Result::unwrap()` on an `Err` value: \"apps/notes/app.contract: 34027593 instructions exceed 33762858; reduce compile work\" note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace",
         "thread 'llp1248_wave1_bit_identical_plans_across_flagship_apps' panicked at contract/cli/tests/llp1248_wave1.rs:29:37: format_slate failed on $TREE/contract/cli/../../apps/shop/modules/item-entry/module.contract: 1:1 [syntax-expected-declaration] expected `routes`, `font`, `sound`, `type`, `enum`, `data`, `style`, `decoration`, `atom`, `keyframes`, `timeline",
         "thread 'plain_plans_keep_their_wire_image' panicked at contract/cli/tests/pages.rs:317:5: assertion `left == right` failed   left: \"5e1cbc29f87ab0cefd8283880693dd19e3799f82d0cadb65c254878f30d8933a\"",
         "thread 'a_ported_entry_that_keeps_no_omissions_is_refused' panicked at contract/cli/tests/ported.rs:159:5: [     \"$TREE/contract/cli/../../apps/forma-starter/app.contract: the omission records differ\",",
@@ -1119,7 +1155,7 @@
         "0": 1,
         "6": 1,
         "20": 1,
-        "2": 1
+        "31": 1
       },
       "forma_serve_packages::an_override_round_trip_and_an_app_design_that_is_a_packages_file": {
         "0": 2,
@@ -1209,7 +1245,7 @@
       },
       "forma_serve_packages::the_server_refuses_what_the_build_refuses_of_a_package_design": {
         "0": 1,
-        "2": 1
+        "31": 1
       }
     },
     "assigned_failures": {

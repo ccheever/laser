@@ -1,0 +1,107 @@
+// A parameter loan holds its default span, identity, token and full name.
+// Form the provider's pair table in K so callers do not build an index.
+fn cli_fv_pair_table(s: Slice[u8], first,count: u32, edit names: Arena[u8]) -> bool:
+	for i in 0..<count:
+		let row=first+6*i+4
+		for j in 0..<2:
+			let len=cli_fv_word(s:,i: row+j)
+			for b in 0..<4:
+				if not names.push(as_u8((len>>(8*b))&255)): return false
+		for j in 0..<2:
+			let at=cli_fv_start(s:,i: row+j)
+			for k in 0..<cli_fv_word(s:,i: row+j):
+				if not names.push(s[at+k]): return false
+	return true
+
+// Scan only the original message. Each hit consumes the longest token
+// at that byte, so replacement text cannot be matched a second time.
+fn cli_fv_shown(msg,names: Slice[u8], edit shown: Arena[u8]) -> bool:
+	facets fuel
+	var at: u32=0
+	while at<msg.len:
+		if msg.len-at>=6 and msg.eq_at(at,CL_PARAMS_PREFIX):
+			let pair=cl_params_lookup(data: names,key: msg.tail(at),prefix: true)
+			if pair.end>0 and pair.value>pair.key:
+				for i in pair.value..<pair.end:
+					if not shown.push(names[i]): return false
+				at+=pair.value-pair.key
+			else:
+				for i in 0..<6:
+					if not shown.push(msg[at+i]): return false
+				at+=6
+		else:
+			if not shown.push(msg[at]): return false
+			at+=1
+	return true
+
+@export_abi
+pub fn cli_fv_relocate(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if not cli_fv_valid(s): return -2
+	let n=cli_fv_size(s)
+	if n<8: return -2
+	let files=cli_fv_word(s:,i: 5)
+	let packages=cli_fv_word(s:,i: 6)
+	let params=cli_fv_word(s:,i: 7)
+	if files>n-8: return -2
+	let roots=8+files
+	if packages>(n-roots)/2: return -2
+	let first=roots+2*packages
+	if params!=(n-first)/6 or (n-first)%6!=0: return -2
+	let begin=cli_fv_start(s:,i: 4)
+	if begin<2: return -2
+	for i in 0..<params:
+		let name=first+6*i+4
+		if cli_fv_start(s:,i: name)<2 or cli_fv_start(s:,i: name+1)<2: return -2
+	var names: Arena[u8]=arena_new(0)
+	if not cli_fv_pair_table(s:,first:,count: params,edit names:): return -3
+	var shown: Arena[u8]=arena_new(0)
+	if not cli_fv_shown(msg: s.tail(begin).take(cli_fv_word(s:,i: 4)),names: names.as_slice(),edit shown:): return -3
+	if shown.len>dst.len: return -1
+	let end=cl_package_unband(message: shown.as_slice(),edit dst:)
+	if end==CL_NONE: return -2
+	var message: Arena[u8]=arena_new(0)
+	for i in 0..<end:
+		if not message.push(dst[i]): return -3
+	var file: u32=0
+	var line=cli_fv_word(s:,i: 1)
+	var col=cli_fv_word(s:,i: 2)
+	var identity=false
+	let band=cl_theme_packages_band(line)
+	if band!=0xffffffffffffffff:
+		let package=as_u32(band>>32)
+		if package<packages:
+			let row=roots+package*2
+			let id=cli_fv_word(s:,i: row)
+			file=row+1
+			if id<files: file=8+id
+			line=as_u32(band&0xffffffff)
+	else if line>=CL_PARAMS_LINE and line-CL_PARAMS_LINE<params:
+		let row=first+6*(line-CL_PARAMS_LINE)
+		line=cli_fv_word(s:,i: row)
+		col=cli_fv_word(s:,i: row+1)
+		let id=cli_fv_word(s:,i: row+2)
+		if id<files:
+			file=8+id
+		else:
+			file=row+3
+			identity=true
+	let offset=cli_fv_start(s:,i: file)
+	if offset<2 or cli_fv_start(s:,i: 3)<2: return -2
+	let path=s.tail(offset).take(cli_fv_word(s:,i: file))
+	var length=path.len
+	if identity:
+		let after=cl_params_after(s: path,sep: 35)
+		if after!=0: length=after-1
+	var p: i64=0
+	cli_fv_put(edit dst:,edit p:,v: b"{\"col\":")
+	cli_fv_num(edit dst:,edit p:,x: col)
+	cli_fv_put(edit dst:,edit p:,v: b",\"file\":")
+	cli_fv_quote(edit dst:,edit p:,v: path.take(length))
+	cli_fv_put(edit dst:,edit p:,v: b",\"id\":")
+	cli_fv_field(edit dst:,edit p:,s:,i: 3)
+	cli_fv_put(edit dst:,edit p:,v: b",\"line\":")
+	cli_fv_num(edit dst:,edit p:,x: line)
+	cli_fv_put(edit dst:,edit p:,v: b",\"message\":")
+	cli_fv_quote(edit dst:,edit p:,v: message.as_slice())
+	cli_fv_put(edit dst:,edit p:,v: b"}")
+	return p
