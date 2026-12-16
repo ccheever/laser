@@ -6,7 +6,7 @@ import sys
 import group_runner as g
 import verify_vectors,options_vectors,dispatch_vectors,ts_vectors,flow_vectors
 
-modules=('verify','options','dispatch','ts','ts_reply','ts_request','ts_io','build','advice')
+modules=('verify','options','dispatch','ts','ts_reply','ts_request','ts_io','build','advice','main')
 w=g.work
 
 def copy_sources():
@@ -17,6 +17,7 @@ def copy_sources():
     for src in [cli/'shared.lsrk',*(cli/'paths'/(name+'.lsrk') for name in ['root','exports','workspace_policy'])]:
         shutil.copyfile(src,w/src.name)
     ts_vectors.provider(cli,w)
+    ts_vectors.debug_provider(cli,w)
     import advice_vectors
     advice_vectors.provider(cli,w)
 
@@ -59,6 +60,10 @@ def generate():
     fixtures=advice_vectors.prepare(g.rust,w)
     g.run(2,'compile_advice',['rustc','@advice.args'])
     advice_vectors.generate(w,fixtures,observe('advice','advice.bin'))
+    import main_vectors
+    main_vectors.prepare(g.rust,w)
+    g.run(2,'compile_paired',['rustc','--edition=2024','paired.rs','-o','paired-ref'])
+    main_vectors.generate(w,observe('paired','paired.bin'))
     for src,dest in [('requests','ts_request'),('io','ts_io'),('flow','build')]:
         shutil.copyfile(w/(src+'_test.lsrk'),w/(dest+'_test.lsrk'))
     shutil.copyfile(w/'ts_test.lsrk',w/'ts_reply_test.lsrk')

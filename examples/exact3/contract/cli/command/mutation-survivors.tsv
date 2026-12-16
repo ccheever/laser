@@ -1,2 +1,5 @@
 file	line	was	became	reason
 dispatch.lsrk	187	false	true	The only read is gated by words == 1. The first accepted word always overwrites first_help before that read.
+ts_request.lsrk	9	<	<=	A quoted JSON string includes two quotes. base_quote returns at least two bytes on success and a negative error on failure. Zero is unreachable.
+ts_request.lsrk	57	>	>=	cli_parent drops at least one byte from a nonempty file path or returns the absent sentinel. The zero-length input uses the first guard.
+build.lsrk	84	op==4 or op==5	true	The caller rejects zero and only passes operations 1 through 5. Operations 1, 2 and 3 have already returned from this private helper.

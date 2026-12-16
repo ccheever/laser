@@ -33,7 +33,53 @@ def replies(work):
             tail=rest.encode()
             line,col=pos
         tests.append(f'pub fn test_cli_ts_{len(tests)}() -> bool:\n\treturn cli_ts_compare(s: {literal(raw.encode())},expected: {literal(a+b+tail)},status: {status},a: {len(a)},b: {len(a+b)},located: {located},line: {line},col: {col})\n')
-    for raw in ['', '{', 'x','{"Ok": [','{"Ok": ["a","b"]} true','{"Err": {"code":"A","code":"B"}}']:
+    for raw in [
+        '[]',
+        '{}',
+        'null',
+        'false',
+        '"Ok"',
+        '1',
+        '{"Bad":[]}',
+        '{"Ok":{}}',
+        '{"Ok":null}',
+        '{"Ok":[1]}',
+        '{"Ok":[false]}',
+        '{"Ok":[{}]}',
+        '{"Ok":["x",[]]}',
+        '{"Ok":[],"Err":null}',
+        '"Oops"',
+        '"Err"',
+        '{"Ok":"test"}',
+        '{"Ok":42}',
+        '{"Ok":-4.25}',
+        '{"Ok":[null]}',
+        '{"Err":true, "x":1}',
+        '{"Ok":["x","y"],"Err":null}',
+        '\n  false',
+        '{"Ok": [  false]}',
+        '{"Ok": [  [] ]}',
+        '{ "Ok": [ ]  ,"Ok": [] }',
+        '{"Ok":1.0}',
+        '{"Ok":1e2}',
+        '{"Ok":1.234567890123}',
+        '{"Ok":-0}',
+        '{"Ok":"a\\nb"}',
+        '{"Ok":[]}foo',
+        '{"Err":0,"Ok":0}',
+        '  {}',
+        '',
+        '{',
+        'x',
+        '{"Ok": [',
+        '{"Ok": ["a","b"]} true',
+        '{"Err": {"code":"A","code":"B"}}',
+        '{"Ok":"\\u0000"}',
+        '{"Ok":"\\u0001"}',
+        '{"Ok":"\\u0027"}',
+        '{"Ok":"A\\"B"}',
+        '{"Ok":"\\t"}',
+    ]:
         case(raw)
     for parts in [[],['one'],['',''],['a','b','c','d'],['日\x00"','\\s\n🎯']]:
         case(json.dumps({'Ok':parts}))
@@ -139,3 +185,17 @@ def ibc(work):
         call=','.join(f'{key}: {literal((v or "").encode())}' for key,v in zip(['root','cache','home','profile'],vals))
         tests.append(f'pub fn test_cli_driver_{len(tests)}() -> bool:\n\treturn cli_ts_compare_driver({call},c: {bit(vals[1]!=None)},h: {bit(vals[2]!=None)},p: {bit(vals[3]!=None)},expected: {literal(expected)})\n')
     (work/'ts_test.lsrk').write_text('\n'.join(tests))
+def debug_provider(cli,work):
+    api=cli/'vendor/layout/api'
+    types=(api/'shared.lsrk').read_text()
+    records=[]
+    for name in ['LaSpan','LaShapeParagraph']:
+        start=types.index('record '+name+':')
+        records.append(types[start:types.index('\n\n',start)])
+    body=(api/'text/debug.lsrk').read_text()
+    wrapper="""pub fn cli_debug_str(s: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let row=LaShapeParagraph(id: 0,text: LaSpan(start: 0,count: s.len),hash: 0)
+	return la_shape_paragraph_debug_fmt(p: row,store: s,edit dst:)
+"""
+    (work/'debug_str.lsrk').write_text('\n'.join(['from "text.lsrk" import base_scalar',*records,body,wrapper]))
