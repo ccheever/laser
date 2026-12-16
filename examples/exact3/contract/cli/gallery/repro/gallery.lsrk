@@ -1,0 +1,5 @@
+from "shared.lsrk" import CliSources
+
+// Package roots for gallery::roots need the package rows behind this ID.
+pub fn cli_gallery_first_root(s: CliSources) -> u32:
+	return s.packages[0].root

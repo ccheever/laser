@@ -83,8 +83,6 @@ def main():
     shutil.copyfile(oracle/'cells.rs', work/'cell_cases.rs')
     rustc('cell_cases','cell_cases','-Lnative=.','-lstatic=catalog')
     if sys.argv[1:]==['bench']:
-        import capture
-        capture.events(repo,work)
         for m in ('inert','handler','actions','bindings','previews','options','inspection'):
             build(m)
         capture.prepare(rust,work,repo)
@@ -110,11 +108,9 @@ def main():
     assert seed.split()[:2]==['783','pairs'] and int(seed.split()[2])>=1000000
     evidence['rungs']['2'][-1].update(vectors=len(cases.splitlines()),seeded_pairs=int(seed.split()[2]))
     replay('catalog',batch.catalog(cases)+(oracle/'catalog_test.in').read_text())
-    import capture
     import replay as vectors
     from retained import checked_audit
     from integration import suites
-    capture.events(repo,work)
     for name in ('inert','handler','actions','bindings','previews','options'):
         build(name)
     capture.prepare(rust,work,repo)
@@ -130,7 +126,7 @@ def main():
     transcript('inert/graph',graph)
     assert actions==(oracle/'inert/actions.tsv').read_text()
     evidence['rungs']['2'][-1]['role_and_action_cases']=len(actions.splitlines())
-    replay('bindings',batch.bindings(graph,actions))
+    replay('bindings',batch.bindings(graph,actions)+batch.binding_edges())
     capture.preview(rust,work,repo)
     rustc('preview_cases','preview_cases','-Lnative=.','-lstatic=options','-lstatic=previews',deps=('contract_syntax','serde_json'))
     options=run(2,'previews',['./preview_cases'])
@@ -177,6 +173,8 @@ def main():
     transcript('placement/paths',paths)
     evidence['rungs']['2'][-1]['seeded_paths']=int(seed.split()[2])
     replay('placement',vectors.placement(paths))
+    import driver
+    driver.prepare()
     from negative import controls
     controls()
     for name in ('cells','catalog','inert','handler','actions','bindings','previews','options','gallery','inspection','generate','placement'):

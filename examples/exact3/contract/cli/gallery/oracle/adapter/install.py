@@ -15,6 +15,27 @@ def replace(src, name, body):
 
 
 def install(src,work):
+    # Use the provider's complete text dispatcher. The host retains
+    # real syntax, analysis and plan objects across K stage transitions.
+    provider=here.parents[2]/'driver/oracle/adapter/compile.rs'
+    text_driver=provider.read_text().split('pub(super) fn path(',1)[0]
+    text_driver=text_driver.replace('use cli_k as k;', 'use cli_k::visual_driver as k;')
+    trace='''    if log.is_empty() {
+        if let Some(path)=std::env::var_os("CLI_GALLERY_DRIVER_TRACE") {
+            use std::io::Write;
+            let thread=std::thread::current();
+            let row=format!("{}\\n",thread.name().unwrap_or("unnamed"));
+            std::fs::OpenOptions::new().create(true).append(true).open(path).unwrap()
+                .write_all(row.as_bytes()).unwrap();
+        }
+    }
+'''
+    text_driver=text_driver.replace('    assert_eq!(stage, dst[0]);',trace+'    assert_eq!(stage, dst[0]);')
+    (src/'gallery_driver.rs').write_text(text_driver)
+    lib=src/'lib.rs'
+    lib.write_text(replace(lib.read_text(),'compile','''pub fn compile(src: &str) -> Result<Plan, CompileError> {
+    gallery_driver::text(src,None,None).0
+}''')+'\nmod gallery_driver;\n')
     gallery=src/'gallery.rs'
     text=replace(gallery.read_text(),'cells','pub use gallery_cells::cells;')
     cells=(here/'cells.rs').read_text().split('mod cell_abi;')[1]
@@ -27,7 +48,7 @@ def install(src,work):
 """+text[end:]
     abi=src/'abi'
     abi.mkdir(exist_ok=True)
-    modules=['catalog','inert','handler','actions','bindings','previews']
+    modules=['visual_driver','catalog','inert','handler','actions','bindings','previews']
     preview=src/'previews.rs'
     options=(here/'preview_options.rs').read_text()
     body=replace(preview.read_text(),'parse_preview_options',options)

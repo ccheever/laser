@@ -38,6 +38,9 @@ def suites():
             failures.append('focused_'+mode)
             evidence['rungs']['3'][-1].update(failed=summarize(log)['failed'])
         if mode=='adapter':
+            driver=re.findall(r'^driver hits (\w+) (\d+)$',log,re.M)
+            assert len(driver)==sum(n.startswith('visual::') for n in required)
+            evidence['rungs']['3'][-1]['driver_calls']={name:int(count) for name,count in driver}
             calls=re.findall(r'^placement hits (\w+) (\d+)$',log,re.M)
             assert len(calls)==sum(s.startswith('gallery::') and not s.startswith('gallery::tests::') for s in required)
             evidence['rungs']['3'][-1]['scope_calls']={name:int(count) for name,count in calls}
@@ -48,7 +51,7 @@ def suites():
                 failures.append('focused_'+mode)
         evidence['rungs']['3'][-1].update(passed=len(got),required=len(required),
             gallery=sum(n.startswith('gallery::') for n in got),
-            visual_rust_only=sum(n.startswith('visual::') for n in got))
+            visual=sum(n.startswith('visual::') for n in got))
     before=counts['stock']
     after=counts['adapter']
     extra=sorted(set(after['failed'])-set(before['failed']))
@@ -70,5 +73,5 @@ def observe_visual():
     observed=run(3,'visual_inputs',['python3','-B',oracle/'visual.py'])
     match=re.search(r'visual inputs (\d+) cases (\d+) accepted (\d+)',observed)
     assert match and int(match[2])==9
-    evidence['rungs']['3'][-1].update(inputs=int(match[1]),visual_rust_only=int(match[2]),
+    evidence['rungs']['3'][-1].update(inputs=int(match[1]),visual=int(match[2]),
                                       accepted=int(match[3]))

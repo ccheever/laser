@@ -9,8 +9,8 @@
 ## Interface and baseline
 
 [observed] The [assignment](../PLAN.md#dependency-order) puts the
-driver before this group. Its ledger currently supplies no running
-compiler. The active evidence gates are in [PORTING](../../../PORTING.md#proving-a-port).
+driver before this group. At the initial comparison it supplied only a ledger.
+The later driver join is described below. The active evidence gates are in [PORTING](../../../PORTING.md#proving-a-port).
 Use u32 offsets in portable loans per LLP 0041.004, separate u64 totals
 and explicit publication. The [measurement plan](README.md#measurement-plan)
 covers one eager owned result. The allocator counters include Rust
@@ -257,7 +257,7 @@ between the second and tenth observations. The Rust repeat median was
 −12.03%, with a range of −32.02 to +8.01%. Byte and call counts were
 unchanged. Parity remains unresolved.
 
-## Driver-only tests
+## Visual inputs before the driver merge
 
 [observed] A separate [observer](oracle/visual.in) ran the nine original
 visual tests, keeping every assertion. The [captured calls](oracle/visual/compile.jsonl)
@@ -273,7 +273,7 @@ limit. The previous check script stopped on that failure. The suite now
 retains failed case names, records any absent cases and continues to the
 other arm. The timing assertion and test profiles are unchanged.
 
-## Final comparison and decision
+## Initial comparison and decision
 
 [observed] The [evidence](evidence.json) combines the passing group
 rerun and the Cargo comparison on the same compiler, Rust pin and host.
@@ -350,3 +350,59 @@ its loop cutpoints. Splitting reservation from rendering verified.
 The syntax projection still depends on the host file and its node
 types. The fixed internal buffers cover the closed provider roster,
 which allows at most eight explicit and six event parameters.
+
+## Driver join and updated measurements
+
+[observed] The local integration merge brought in the text compiler
+dispatcher from the driver group. We stage it with the lead's compile
+protocol and preserve the driver's Rust pass adapters. The focused run
+recorded 39 calls from all nine visual tests. A separate observer
+compares acceptance and rejection details with the original transcript.
+This establishes a test path through real K compile dispatch. Rust
+still executes syntax, analysis, lowering, bake and the runner.
+
+[observed] The [new paired measurements](oracle/steer-pairs.txt) use the
+same 11-pair method and second-to-tenth ordered ranges as the earlier
+section baselines. A positive change means K took longer. The allocator
+sees only host requests. K arena allocations and peak retained memory
+are outside these counters.
+
+| Work | Median | Paired range | Rust repeat range | Rust bytes (calls) | K host bytes (calls) |
+|---|---:|---:|---:|---:|---:|
+| cells | +92.6% | +82.2 to +106.8% | -10.8 to +0.6% | 1,389 (43) | 1,787 (48) |
+| inert declarations | +420.0% | +407.2 to +425.7% | -1.7 to +0.8% | 8,414 (93) | 12,284 (93) |
+| preview options | +1069.7% | +1054.4 to +1272.0% | -0.4 to +0.5% | 9 (2) | 788 (14) |
+| inspect layout | +2.7% | -22.8 to +259.2% | -7.2 to +727.2% | 13,185 (156) | 15,147 (138) |
+| literal | +90.1% | +85.9 to +104.4% | -5.0 to +0.6% | 57 (4) | 128 (1) |
+| git reply | -71.8% | -76.5 to -71.6% | -5.7 to +0.2% | 1,024 (5) | 0 (0) |
+| relative | +132.0% | +93.9 to +1229.5% | -60.2 to -0.2% | 1,552 (12) | 464 (15) |
+| compile script | +52.9% | +43.3 to +53.9% | -8.0 to +0.4% | 195 (8) | 152 (12) |
+
+[observed] Inert host traffic fell from 126,562 bytes and 886 allocations
+to 12,284 bytes and 93 allocations. Reusing the syntax projection removed
+most of that work. The remaining timing gap and the additional option
+buffers warrant a separate profile. The direct Rust and adapter outputs
+have the same ownership in these measurements. No integrated release
+timing or peak-memory comparison is established. Rust stays in place.
+
+## Fault controls on the updated join
+
+[observed] We enumerated the adapter calls and the text dispatcher,
+then checked the independent differential jobs cover that same set.
+All 25 entries rejected early returns. Each also exposed a change in a
+valid K response. The same comparison then failed its sensitivity check
+when the instrumented boundary called K and returned the stock answer
+instead. The substitution is made at the typed comparison boundary in
+the negative binaries. It does not establish ownership of the retained
+Rust providers.
+
+[observed] The first bindings sample let an empty-prefix indexing
+fault through. We stopped the in-progress whole check before Cargo,
+added the empty prefix plus invalid type and name cases, replayed
+them in all modes, and reran the sample for bindings only. Five
+equivalent edits remained. All 14 receipts together account for
+507 sampled faults, 488 refused and 19 explained in the ledger.
+No timeout contributes a refusal. Tests and their raw transcripts,
+the reachable K files, vendored sources, compiler pin and table
+digests are checked on reuse. The full check compares sets of failed
+test names with stock and separately retains the fatal runtime error.

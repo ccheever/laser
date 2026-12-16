@@ -129,3 +129,22 @@ def bindings(graph,actions):
                 'ends[1]=999',f'if {call}!=-2: return false']
         code+=test('publish_'+str(i),lines)
     return code.replace('\tfacets no_gc, fuel\n','')
+
+
+def binding_edges():
+    # A caller can start with an empty namespace. Invalid term IDs and
+    # malformed UTF-8 cannot originate from Rust's typed Signature/str.
+    lines=['var pairs: FixedArray[u32, 1]=fixed_new()',
+           'var starts: FixedArray[u32, 2]=fixed_new()',
+           'var names: FixedArray[u8, 64]=fixed_new()',
+           'var ends: FixedArray[u32, 2]=fixed_new()',
+           'var order: FixedArray[u32, 1]=fixed_new()',
+           'var ids: FixedArray[u32, 1]=fixed_new()',
+           'var dst: FixedArray[u8, 128]=fixed_new()']
+    call='cli_inert_publish(pairs: pairs.as_slice(), starts: starts.as_slice(), taken: 0, edit names: names.as_mut_slice(), edit ends: ends.as_mut_slice(), edit order: order.as_mut_slice(), edit ids: ids.as_mut_slice(), edit dst: dst.as_mut_slice())'
+    lines+=[f'if {call}!=0: return false',
+            'starts[1]=1','pairs[0]=4294967295',f'if {call}!=-2: return false',
+            'pairs[0]=1835133','names[0]=255','ends[0]=1',
+            f'if {call.replace("taken: 0","taken: 1")}!=-2: return false',
+            'pairs[0]=1900543',f'if {call}!=-2: return false']
+    return test('reservation_boundary',lines).replace('\tfacets no_gc, fuel\n','')

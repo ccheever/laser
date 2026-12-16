@@ -23,7 +23,7 @@ def stock():
     build=source.parent/'build.rs'
     if build.exists() and not (original/'contract/cli/build.rs').exists():
         build.unlink()
-    for name in ('gallery.rs','gallery/inert.rs','previews.rs'):
+    for name in ('lib.rs','gallery.rs','gallery/inert.rs','previews.rs'):
         shutil.copyfile(original/'contract/cli/src'/name,source/name)
 
 
@@ -48,6 +48,9 @@ def suite(mode):
             trace=root/'placement.log'
             trace.write_text('')
             env['CLI_GALLERY_TRACE']=str(trace)
+            driver=root/'driver.log'
+            driver.write_text('')
+            env['CLI_GALLERY_DRIVER_TRACE']=str(driver)
         result=subprocess.run(cmd,cwd=tree,env=env)
         if mode!='stock':
             from collections import Counter
@@ -58,6 +61,12 @@ def suite(mode):
                 key='contract gallery' if '.arg("gallery")' in case else 'gallery::'+name
                 print('placement hits',name,hits[key],flush=True)
                 assert hits[key]>0,'missing K scope call for '+name
+            calls=Counter(driver.read_text().splitlines())
+            visual=(original/'contract/cli/tests/it/visual.rs').read_text()
+            for name in re.findall(r'#\[test\]\s*fn (\w+)\(',visual):
+                n=calls['visual::'+name]
+                print('driver hits',name,n,flush=True)
+                assert n>0,'missing K driver call for '+name
         sys.exit(result.returncode)
     result=subprocess.run(['cargo','test','--offline','--locked','--no-fail-fast',
                             '-p','contract','-p','exact-agent-mcp','--','--test-threads=2'],

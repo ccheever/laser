@@ -40,6 +40,7 @@ pub(crate) fn catalog(variants:&Variants) -> (Rows,Vec<u32>) {
     }
 }
 
+/// Return the default row followed by each single-property variation.
 pub fn cells(variants:&Variants)->Rows {
     catalog(variants).0
 }

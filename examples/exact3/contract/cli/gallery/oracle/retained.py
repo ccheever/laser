@@ -5,7 +5,6 @@ import inspect
 import json
 import os
 import re
-import shlex
 import shutil
 from pathlib import Path
 from group_runner import evidence, work, oracle, repo, run, clean, failures
@@ -38,6 +37,8 @@ def identity(module, directory, join):
             files[str(path.relative_to(repo))]=digest(path)
     if module in ('cells','catalog'):
         files['cells.tsv']=digest(oracle/'cells.tsv')
+    if module in ('inspection','bindings'):
+        files['fast_runner']=digest(repo.parent/'shared/oracle/wasm.js')
     files['kmutate']=digest(Path(shutil.which('kmutate')))
     files['pin']=evidence['compiler_pin']
     files['rust']=evidence['exact3_pin']
@@ -82,12 +83,22 @@ def checked_audit(module,directory=None):
             cmd='python3 -B "$JOIN_DRIVER" '+module
             fast=prefix+cmd
             full=prefix+cmd
+        elif module in ('inspection','bindings'):
+            # Replay the same fixed vectors in one freestanding Wasm
+            # instance. This avoids native linking and sanitizer startup.
+            tests=(directory/(module+'_test.lsrk')).read_text()
+            names=re.findall(r'^pub fn (test_cli_\w+)\(',tests,re.M)
+            assert names
+            shutil.copyfile(repo.parent/'shared/oracle/wasm.js',directory/'quick.js')
+            exports=' '.join('--wasm-export laser_'+n for n in names)
+            fast=prefix+f'"$LASER" build {module}_test.lsrk --release --lean --target=wasm32 {exports} -o quick.wasm && node quick.js quick.wasm '+' '.join(names)
+            full=prefix+f'exec "$LASER" test {module}_test.lsrk'
         else:
             cmd='"$LASER" test '+module+'_test.lsrk'
             fast=prefix+cmd
             full=prefix+cmd+' && "$LASER" verify '+src+' --lean'
         output=run(2,name,['kmutate',src,'--root','.', '--jobs','2','--max','40',
-                   '--seed','1','--timeout','180','--out',table,'--fast',fast,'--run',full],
+                   '--seed','1','--timeout','600','--out',table,'--fast',fast,'--run',full],
                    cwd=directory,exits=(0,1),**env)
         step=evidence['rungs']['2'][-1]
         m=re.search(r'(\d+) possible faults, trying (\d+)',output)
