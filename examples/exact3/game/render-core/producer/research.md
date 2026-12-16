@@ -12,9 +12,9 @@ The 21 timed triples follow three warmups with rotating order.
 Each traverses 262,144 choices from four formats and eleven valid
 levels, mixing both dimensions and the offset into the digest.
 Against the optimized Rust Array method the median paired K time
-was 10.10% lower (95% bootstrap interval 2.34% to 13.50% lower).
-Against a Rust loop that halves each side in place it was 17.66%
-lower (17.14% to 21.81% lower). Both use the same format methods
+was 10.42% lower (95% bootstrap interval 3.27% to 12.43% lower).
+Against a Rust loop that halves each side in place it was 22.85%
+lower (18.80% to 24.69% lower). Both use the same format methods
 and level range on valid arrays. The loop also checks the output
 length and level. No arm allocates per query. The extent uses
 eight bytes and the returned offset eight bytes on this host.
@@ -44,10 +44,14 @@ then delivers an accepted request to Renderer and refreshes the loan
 only after success. This path owns no allocation beyond the 16-byte
 lease. The user-supplied producer and its allocation belong to Renderer.
 
-The mip run in paired.csv used the workload above. All 21 digests agreed.
+The earlier mip run in paired-lease.csv used the workload above. All 21 digests agreed.
 K took 12.57% less time than the original Rust method (bootstrap interval
 10.29–18.30% less) and 21.99% less than the flat loop (18.61–27.53%).
-These data replace the prior sample for this host. No shipping conclusion.
+The final run in paired.csv moved both intervals. The additional nine
+rotating process samples in memory.csv measured identical median peak
+RSS of 1,671,168 bytes for all three arms on macOS via wait4. Each
+executes the same binary and one arm. Peaks include startup costs.
+No integrated speed or memory conclusion follows from the mip samples.
 
 ## Changed looks
 
@@ -83,3 +87,29 @@ On the first integrated builder run, the stock and overlay test outcomes
 matched. The direct ABI coverage audit found rc_pipeline_bias and
 rc_post_multi absent from the observed positive tests. Added binding
 probes, separately counted, to cover both.
+
+## Verification and remaining work
+
+Native and Wasm verification each accepted 99 of 181 sites. The other
+82 retain runtime checks. Isolated Lean archive builds of adding, rows
+and builder with the frozen types file beside each source also passed.
+Private storage in rc_rows_push is inside one call. Shared operations
+with typed edits are joined for the C ABI. Other groups supply the
+renderer, GPU, records, schedule, key and value operations, including
+the existing gd_row, gd_rows, gd_copy and mesh limit providers.
+No private dependency fork was added.
+
+The independent differential ran 32 tests per arm, 39 named faults
+and one million generated splice comparisons. The per-file sweep
+replayed just the matching vectors for each module on Wasm. Its
+317 changes include 314 rejections and three equivalent expressions
+in mutation-survivors.tsv. The original sweep file predates this
+experiment. Use the individual files in oracle/sweeps for this run.
+
+The FFI boundary cannot hold a Rust closure or persist a borrowed
+slice in a K record. The lane BLOCKERS.md contains both reproductions.
+The next shared work is a producer implementation with statically
+specialized callbacks and typed storage loans, particularly the
+lifetime of the user's look value. The host still publishes user lists,
+mesh resources and producer objects. A successful fixture alone says
+nothing about the lifetime of such an object during unwinding.

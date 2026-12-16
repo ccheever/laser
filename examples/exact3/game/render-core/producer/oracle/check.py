@@ -68,7 +68,27 @@ def mutations():
     return report
 
 def differential():
-    subprocess.run([sys.executable, '../oracle/group.py', mode], cwd=staged/'producer', check=True)
+    command=[sys.executable, '../oracle/group.py', mode]
+    if mode=='bench':
+        result=subprocess.run(command,cwd=staged/'producer',text=True,stdout=subprocess.PIPE,check=True)
+        print(result.stdout,end='')
+        folder=Path(result.stdout.splitlines()[0].split("Logs in ",1)[1])
+        expected=result.stdout.splitlines()[2].split(',')[-1]
+        print('process_sample,first,rust_peak_rss,k_peak_rss,flat_peak_rss,digest')
+        for i in range(9):
+            sizes=[0]*3
+            for j in range(3):
+                arm=(i+j)%3
+                output=folder/'digest'
+                with output.open('w') as f:
+                    p=subprocess.Popen([folder/'bench',str(arm)],cwd=folder,stdout=f)
+                    _,status,usage=os.wait4(p.pid,0)
+                    p.returncode=os.waitstatus_to_exitcode(status)
+                assert p.returncode==0 and output.read_text().strip()==expected
+                sizes[arm]=usage.ru_maxrss
+            print(i,i%3,*sizes,expected,sep=',')
+        return
+    subprocess.run(command,cwd=staged/'producer',check=True)
     if mode == 'record':
         shutil.copyfile(staged/'producer/oracle/vectors.txt', group/'oracle/vectors.txt')
 
