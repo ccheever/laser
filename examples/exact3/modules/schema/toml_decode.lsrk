@@ -1,7 +1,7 @@
 fn ms_t_match(e: Slice[u32], w: Slice[u8], p, tag: u32) -> u32:
 	facets no_gc, fuel
 	var key=base_toml_get(events: e, text: w, parent: p, key: b"kind")
-	if tag==54 and e[p]==5: key=e[p+10]
+	if tag>=50 and e[p]==5: key=e[p+10]
 	if key==0 or e[key]!=14: return MS_NONE
 	let start=e[key+5]
 	return ms_t_variant(text: w.tail(start).take(e[key+7]), tag:)
@@ -44,6 +44,9 @@ fn ms_t_walk(e: Slice[u32], w: Slice[u8], protocol: bool, predicates: u32, diagn
 		let list=tag>=128
 		if enter:
 			enter=false
+			if kind>=18 and (tag<100 or tag>=128 or (protocol and tag!=110) or err[4]!=0):
+				if kind==18: return 58
+				return 62
 			if err[4]!=0 and kind>=16:
 				err[1]=7
 				return 13
@@ -54,25 +57,43 @@ fn ms_t_walk(e: Slice[u32], w: Slice[u8], protocol: bool, predicates: u32, diagn
 			else if tag<10 or tag>=100:
 				var status: i32=0
 				if tag>=100 and kind!=14:
-					status=ms_t_enum(e:, w:, p:, tag:, flat: protocol and tag!=110, edit err:, edit dst:, edit n:)
+					status=ms_t_enum(e:, w:, p:, tag:, flat: (protocol and tag!=110) or err[4]!=0, edit err:, edit dst:, edit n:)
 				else:
 					status=ms_t_literal(e:, w:, p:, tag:, edit dst:, edit n:)
 				if status!=0: return status
 				depth-=1
 				continue
 			else:
-				if (kind<1 or kind>4) and not (kind==5 and tag==54): return 13
+				if kind==5 and tag<50 and e[p+10]==0: return 63
+				if kind>=10 and kind<=13 and tag>=50:
+					err[2]=0
+					err[3]=0
+					return 11
+				if (kind<1 or kind>4) and not (kind==5 and tag>=50): return 13
 				if not ms_put(edit dst:, edit n:, v: b"{"): return -1
 				next[depth]=0
 				variants[depth]=0
 				if tag>=50:
 					let v=ms_t_match(e:, w:, p:, tag:)
+					var item=base_toml_get(events: e, text: w, parent: p, key: b"kind")
+					if kind==5: item=e[p+10]
+					if e[7]!=0 and err[4]==0:
+						var stop: u32=0
+						if v==MS_NONE: stop=item
+						let pending=ms_t_pending(e:, root: p, stop:, missing: false, buffered: true)
+						if pending!=0:
+							err[0]=pending
+							err[1]=7
+							if e[pending]==18: return 58
+							if e[pending]==19: return 62
+							return 13
 					if v==MS_NONE:
-						var item=base_toml_get(events: e, text: w, parent: p, key: b"kind")
-						if kind==5: item=e[p+10]
 						if item!=0:
 							err[0]=item
+							if e[item]==19: return 62
+							if e[item]==18: return 58
 							if e[item]!=14:
+								err[2]=tag
 								err[1]=8
 								return 13
 							return 12
@@ -170,54 +191,6 @@ fn ms_t_walk(e: Slice[u32], w: Slice[u8], protocol: bool, predicates: u32, diagn
 		enter=true
 	return 14
 
-fn ms_t_syntax(code: i32, edit dst: Slice[u8], edit n: u32) -> bool:
-	facets no_gc, fuel
-	if code==15: return ms_put(edit dst:, edit n:, v: b"\x60_\x60 may only go between digits, expected nothing")
-	if code==16: return ms_put(edit dst:, edit n:, v: b"invalid binary number")
-	if code==17: return ms_put(edit dst:, edit n:, v: b"unexpected leading zero, expected nothing")
-	if code==18: return ms_put(edit dst:, edit n:, v: b"invalid literal string, expected \x60'\x60")
-	if code==1: return ms_put(edit dst:, edit n:, v: b"key with no value, expected \x60=\x60")
-	if code==2: return ms_put(edit dst:, edit n:, v: b"string values must be quoted, expected literal string")
-	if code==3: return ms_put(edit dst:, edit n:, v: b"unclosed array table, expected \x60]]\x60")
-	if code==4: return ms_put(edit dst:, edit n:, v: b"duplicate key")
-	if code==5: return ms_put(edit dst:, edit n:, v: b"invalid unquoted key, expected letters, numbers, \x60-\x60, \x60_\x60")
-	if code==6: return ms_put(edit dst:, edit n:, v: b"invalid basic string, expected \x60\x22\x60")
-	if code==7: return ms_put(edit dst:, edit n:, v: b"missing escaped value, expected \x60b\x60, \x60e\x60, \x60f\x60, \x60n\x60, \x60r\x60, \x60\x5c\x60, \x60\x22\x60, \x60x\x60, \x60u\x60, \x60U\x60")
-	if code==19: return ms_put(edit dst:, edit n:, v: b"unquoted keys cannot be empty, expected letters, numbers, \x60-\x60, \x60_\x60")
-	if code==20: return ms_put(edit dst:, edit n:, v: b"invalid octal number")
-	if code==21: return ms_put(edit dst:, edit n:, v: b"invalid hexadecimal number")
-	if code==22: return ms_put(edit dst:, edit n:, v: b"invalid mantissa, expected digits")
-	if code==23: return ms_put(edit dst:, edit n:, v: b"invalid fraction, expected digits")
-	if code==24: return ms_put(edit dst:, edit n:, v: b"invalid exponent, expected digits")
-	if code==25: return ms_put(edit dst:, edit n:, v: b"invalid float, expected nothing")
-	if code==26: return ms_put(edit dst:, edit n:, v: b"integer number overflowed")
-	if code==27: return ms_put(edit dst:, edit n:, v: b"floating-point number overflowed")
-	if code==28: return ms_put(edit dst:, edit n:, v: b"too few unicode value digits, expected unicode hexadecimal value")
-	if code==29: return ms_put(edit dst:, edit n:, v: b"invalid value, expected unicode hexadecimal value")
-	if code==30: return ms_put(edit dst:, edit n:, v: b"invalid boolean, expected \x60false\x60")
-	if code==31: return ms_put(edit dst:, edit n:, v: b"invalid boolean, expected \x60true\x60")
-	if code==32: return ms_put(edit dst:, edit n:, v: b"invalid float, expected \x60nan\x60")
-	if code==33: return ms_put(edit dst:, edit n:, v: b"invalid multi-line basic string, expected \x60\x22\x60")
-	if code==34: return ms_put(edit dst:, edit n:, v: b"invalid multi-line literal string, expected \x60'\x60")
-	if code==35: return ms_put(edit dst:, edit n:, v: b"unclosed array table, expected \x60]\x60")
-	if code==36: return ms_put(edit dst:, edit n:, v: b"extra \x60=\x60, expected nothing")
-	if code==37: return ms_put(edit dst:, edit n:, v: b"missing array opening, expected \x60[\x60")
-	if code==38: return ms_put(edit dst:, edit n:, v: b"unclosed inline table, expected \x60}\x60")
-	if code==39: return ms_put(edit dst:, edit n:, v: b"extra comma in array, expected value")
-	if code==40: return ms_put(edit dst:, edit n:, v: b"extra assignment between key-value pairs, expected \x60,\x60")
-	if code==41: return ms_put(edit dst:, edit n:, v: b"invalid date, expected month between 01 and 12")
-	if code==42: return ms_put(edit dst:, edit n:, v: b"invalid date, expected day between 01 and 28")
-	if code==43: return ms_put(edit dst:, edit n:, v: b"invalid date, expected day between 01 and 29")
-	if code==44: return ms_put(edit dst:, edit n:, v: b"invalid date, expected day between 01 and 30")
-	if code==45: return ms_put(edit dst:, edit n:, v: b"invalid date, expected day between 01 and 31")
-	if code==46: return ms_put(edit dst:, edit n:, v: b"invalid time, expected hour between 00 and 23")
-	if code==47: return ms_put(edit dst:, edit n:, v: b"invalid time, expected minute between 00 and 59")
-	if code==48: return ms_put(edit dst:, edit n:, v: b"invalid time, expected second between 00 and 60")
-	if code==49: return ms_put(edit dst:, edit n:, v: b"invalid float, expected \x60inf\x60")
-	if code==8: return ms_put(edit dst:, edit n:, v: b"unclosed table, expected \x60]\x60")
-	if code==9: return ms_put(edit dst:, edit n:, v: b"unclosed array, expected \x60]\x60")
-	return ms_put(edit dst:, edit n:, v: b"unexpected key or value, expected newline, \x60#\x60")
-
 fn ms_t_unknown(name: Slice[u8], tag: u32, edit dst: Slice[u8], edit n: u32) -> bool:
 	facets no_gc, fuel
 	if not ms_put(edit dst:, edit n:, v: b"unknown variant \x60"): return false
@@ -244,6 +217,15 @@ fn ms_t_unknown(name: Slice[u8], tag: u32, edit dst: Slice[u8], edit n: u32) -> 
 
 fn ms_t_message(s: Slice[u8], e: Slice[u32], w: Slice[u8], code: i32, err: Slice[u32], edit dst: Slice[u8], edit n: u32) -> bool:
 	facets no_gc, fuel
+	if code==62: return ms_put(edit dst:, edit n:, v: b"floating-point number overflowed")
+	if code==63:
+		if not ms_put(edit dst:, edit n:, v: b"invalid length 0, expected "): return false
+		if not ms_t_expected(tag: err[1], edit dst:, edit n:): return false
+		if not ms_put(edit dst:, edit n:, v: b" with "): return false
+		var count: u32=0
+		while count<32 and ms_t_rule(tag: err[1], v: 0, col: count)!=0: count+=1
+		if not ms_dec(edit dst:, edit n:, value: as_u64(count)): return false
+		return ms_put(edit dst:, edit n:, v: b" elements")
 	if code==60:
 		if not ms_put(edit dst:, edit n:, v: b"invalid length 0, expected struct variant PredicateTerm::"): return false
 		if not ms_word(words: b"RequestField ReplyField IntLit StrLit BoolLit", index: err[2], edit dst:, edit n:): return false
@@ -252,19 +234,6 @@ fn ms_t_message(s: Slice[u8], e: Slice[u32], w: Slice[u8], code: i32, err: Slice
 		if not ms_put(edit dst:, edit n:, v: b"invalid length "): return false
 		if not ms_dec(edit dst:, edit n:, value: as_u64(err[2])): return false
 		return ms_put(edit dst:, edit n:, v: b", expected 1 element in sequence")
-	if code==59: return ms_put(edit dst:, edit n:, v: b"missing comma between array elements, expected \x60,\x60")
-	if code==75: return ms_put(edit dst:, edit n:, v: b"cannot recurse further; max recursion depth met")
-	if code==76: return ms_put(edit dst:, edit n:, v: b"invalid basic string, expected non-double-quote visible characters, \x60\x5c\x60")
-	if code==77: return ms_put(edit dst:, edit n:, v: b"invalid literal string, expected non-single-quote visible characters")
-	if code==79: return ms_put(edit dst:, edit n:, v: b"invalid comment character, expected printable characters")
-	if code==80: return ms_put(edit dst:, edit n:, v: b"carriage return must be followed by newline, expected newline")
-	if code==78: return ms_put(edit dst:, edit n:, v: b"missing comma between key-value pairs, expected \x60,\x60")
-	if code>=64:
-		if not ms_put(edit dst:, edit n:, v: b"cannot extend value of type "): return false
-		if code==64:
-			if not ms_put(edit dst:, edit n:, v: b"inline "): return false
-		if not ms_word(words: b"table array array integer float boolean datetime datetime datetime datetime string", index: as_u32(code-64), edit dst:, edit n:): return false
-		return ms_put(edit dst:, edit n:, v: b" with a dotted key")
 	if code==51: return ms_put(edit dst:, edit n:, v: b"wanted string or table")
 	if code==52: return ms_put(edit dst:, edit n:, v: b"invalid value: map, expected map with a single key")
 	if code==53: return ms_put(edit dst:, edit n:, v: b"wanted exactly 1 element, found 0 elements")
@@ -272,12 +241,12 @@ fn ms_t_message(s: Slice[u8], e: Slice[u32], w: Slice[u8], code: i32, err: Slice
 	if code==55: return ms_put(edit dst:, edit n:, v: b"expected empty table")
 	if code==56: return ms_put(edit dst:, edit n:, v: b"expected empty array")
 	if code==58: return ms_put(edit dst:, edit n:, v: b"integer number overflowed")
-	if code<=10 or (code>=15 and code<50): return ms_t_syntax(code:, edit dst:, edit n:)
 	if code==11:
 		if not ms_put(edit dst:, edit n:, v: b"missing field \x60"): return false
 		if not ms_t_key_name(tag: err[1], variant: err[2], col: err[3], edit dst:, edit n:): return false
 		return ms_put(edit dst:, edit n:, v: b"\x60")
 	let p=err[0]
+	if code==64: return ms_t_unknown(name: b"$__toml_private_datetime", tag: err[1], edit dst:, edit n:)
 	if code==50: return ms_t_unknown(name: w.tail(e[p+2]).take(e[p+4]), tag: err[1], edit dst:, edit n:)
 	if code==12: return ms_t_unknown(name: w.tail(e[p+5]).take(e[p+7]), tag: err[1], edit dst:, edit n:)
 	if code==57:
@@ -285,7 +254,7 @@ fn ms_t_message(s: Slice[u8], e: Slice[u32], w: Slice[u8], code: i32, err: Slice
 		if e[p]>=15: return ms_put(edit dst:, edit n:, v: b"integer")
 		return ms_word(words: b"integer float boolean datetime datetime datetime datetime string", index: e[p]-7, edit dst:, edit n:)
 	if code==14: return ms_put(edit dst:, edit n:, v: b"recursion limit exceeded")
-	if (e[p]==15 and err[1]==4) or (err[1]==2 and (e[p]==7 or e[p]==15)):
+	if (e[p]==15 and (err[1]==4 or err[1]==8)) or (err[1]==2 and (e[p]==7 or e[p]==15)):
 		if not ms_put(edit dst:, edit n:, v: b"invalid value: "): return false
 	else:
 		if not ms_put(edit dst:, edit n:, v: b"invalid type: "): return false
@@ -297,7 +266,14 @@ fn ms_t_message(s: Slice[u8], e: Slice[u32], w: Slice[u8], code: i32, err: Slice
 			digits=base_digits(bits: ms_t_bits(e:, p:), is_signed: true, edit dst: dst.tail_mut(n))
 		else:
 			if not ms_put(edit dst:, edit n:, v: b"floating point \x60"): return false
-			digits=base_display(bits: ms_t_bits(e:, p:), single: false, json: true, edit dst: dst.tail_mut(n))
+			digits=base_display(bits: ms_t_bits(e:, p:), single: false, json: false, edit dst: dst.tail_mut(n))
+			if digits>0 and ms_digit(dst[n]) or (digits>1 and dst[n]==45 and ms_digit(dst[n+1])):
+				let end=n+as_u32(digits)
+				if ms_char(s: dst.take(end), i: n, c: 46)==end:
+					if dst.len-end<2: return false
+					dst[end]=46
+					dst[end+1]=48
+					digits+=2
 		if digits<0: return false
 		n+=as_u32(digits)
 		if not ms_put(edit dst:, edit n:, v: b"\x60"): return false
@@ -331,6 +307,15 @@ fn ms_t_message(s: Slice[u8], e: Slice[u32], w: Slice[u8], code: i32, err: Slice
 	else:
 		if not ms_put(edit dst:, edit n:, v: b"map"): return false
 	if not ms_put(edit dst:, edit n:, v: b", expected "): return false
+	if err[1]==8 and k==15:
+		if not ms_put(edit dst:, edit n:, v: b"variant index 0 <= i < "): return false
+		var bytes: FixedArray[u8,64]=fixed_new()
+		var variants: u32=0
+		while variants<14:
+			var size: u32=0
+			if not ms_case(tag: err[2], index: variants, edit dst: bytes.as_mut_slice(), edit n: size): break
+			variants+=1
+		return ms_dec(edit dst:, edit n:, value: as_u64(variants))
 	return ms_t_expected(tag: err[1], edit dst:, edit n:)
 
 fn ms_t_header(s: Slice[u8], protocol: bool, at, width: u32, edit dst: Slice[u8], edit n: u32) -> bool:
@@ -388,19 +373,22 @@ fn ms_toml(s: Slice[u8], protocol: bool, edit work: Slice[u8], edit tape: Slice[
 	var n: u32=0
 	var code: i32=0
 	if result<0:
-		if result>=-4294967296: at=as_u32(-1-result)
-		code=ms_t_diagnose(s:, at:, edit width:)
-		if code==4:
-			code=ms_t_extension(s:, at:, width:, edit tape:, edit work:, edit dst:)
-			if code<0: return -1
+		if protocol:
+			if not ms_put(edit dst:, edit n:, v: b"protocol"): return -1
+		else:
+			if not ms_put(edit dst:, edit n:, v: b"module"): return -1
+		if not ms_put(edit dst:, edit n:, v: b" schema parse error: "): return -1
+		let size=base_toml_diagnostic(s:, events: tape, full: true, edit dst: dst.tail_mut(n))
+		if size>dst.len-n: return -1
+		return -3-as_i64(n+size)
 	else:
 		var p: u32=bt_stride
+		// Word seven is the decoded string length on scalars, unused
+		// on the root. Record whether any deferred conversion exists.
+		tape[7]=0
 		while p<as_u32(result):
-			if tape[p]==18 or (protocol and tape[p]>=16):
-				err[0]=p
-				err[1]=7
-				code=13
-				if tape[p]==18: code=58
+			if tape[p]>=16:
+				tape[7]=1
 				break
 			p+=bt_stride
 		// serde consumes the non-flattened field first. Flattened fields
@@ -414,16 +402,30 @@ fn ms_toml(s: Slice[u8], protocol: bool, edit work: Slice[u8], edit tape: Slice[
 			n=0
 		if code==0:
 			code=ms_t_write(e: tape.take(as_u32(result)), w: work, protocol:, predicates: 0, edit err: err.as_mut_slice(), edit dst:, edit n:)
+		if tape[7]!=0 and code>=0:
+			var stop=err[0]
+			if code==0 or (protocol and not direct): stop=0
+			let overflow=ms_t_pending(e: tape.take(as_u32(result)), root: 0, stop:, missing: code==11, buffered: protocol)
+			if overflow!=0:
+				direct=true
+				code=13
+				if tape[overflow]==18: code=58
+				if tape[overflow]==19: code=62
+				err[0]=overflow
+				err[1]=7
 		if code==0: return as_i64(n)
 		if code<0: return as_i64(code)
 		if direct and err[0]!=0:
 			var span=err[0]
 			// Serde buffers the entire outer tagged value, including
 			// nested lists. Wide integers fail during buffering itself.
-			if err[4]!=0 and err[1]!=7: span=err[4]
+			if err[4]!=0 and err[1]!=7 and code!=62:
+				span=err[4]
+				let parent=tape[span+1]
+				if tape[parent]==5: span=parent
 			at=tape[span+5]
 			width=tape[span+6]-at
-			if code==50:
+			if code==50 and err[4]==0:
 				at=tape[err[0]+2]
 				width=tape[err[0]+3]-at
 	n=0
