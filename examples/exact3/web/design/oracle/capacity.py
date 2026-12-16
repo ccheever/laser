@@ -29,7 +29,7 @@ pub fn test_mark_capacity() -> bool:
     if extend(data: Length(len: 0xfffffff0), key: Length(len: 15))!=0: return false
     return extend(data: Length(len: 0xfffffff0), key: Length(len: 16))==1
 """
-    (work/'capacity.lsrk').write_text(doc.expandtabs(4))
+    (work/'capacity.lsrk').write_text(doc.replace('    ', '\t'))
     data=json.loads(subprocess.check_output([os.environ['LASER'],'test','capacity.lsrk','--json'],cwd=work))
     entry,=data.pop('entries')
     assert data['ok'] and not data['entry_errors'] and entry['status']=='complete'

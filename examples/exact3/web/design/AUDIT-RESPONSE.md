@@ -106,3 +106,35 @@ entries including native owner methods. These small builds and the
 Cargo call traces are separate evidence. The check does not rebuild
 the whole web crate 38 times. Host allocations, Arc identity, file and
 compiler calls, publication and serde conversions remain Rust work.
+
+## Mutation sample provenance
+
+The current run samples the changed K files only. Each new sample
+runs the committed replay on an unchanged copy before any injection.
+The optional fast stage selects a subset of the same K tests. Each
+accepted fault then runs the entire three-arm replay.
+
+The [old receipts](oracle/mutations/previous.json) preserve the
+original input and output hashes from e356060ea9 for eight unchanged
+files. These 80 observations belong to compiler 335a4d45. They earn
+no current-compiler credit. The new manifest also fingerprints the
+pin, vendored bytes, staging code, test inputs and results to detect
+changes on the next run. The staging and report readers changed since
+the earlier sample. The K files, their original test inputs, the
+vendored bytes and the sampled fault logs for those eight are unchanged.
+
+### Capacity and collision follow-up
+
+AB and A have the same first bucket in an eight-slot table. Their
+names differ in length, so a prefix comparison must keep two rows.
+Shortening the first script by one byte moves the next six bytes to
+the left. Copying in reverse corrupts that row. Both cases are covered
+in [the owner tests](oracle/audit_storage.lsrk).
+
+The [capacity probe](oracle/capacity.py) also takes the actual guard
+and return at each insertion site, together with the shared helper.
+It substitutes scalar lengths for physical allocations. The replacement
+and verdict paths must accept a live size of 2^32 − 1 and reject the
+next byte. These checks can distinguish removing the guard in one
+caller even if the shared helper still works. They do not establish
+successful physical allocation near the address limit.
