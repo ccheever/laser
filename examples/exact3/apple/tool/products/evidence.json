@@ -3,17 +3,17 @@
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.2.1-arm64-arm-64bit",
-  "source_sha256": "3b2c7e2b6e8a46c099cdb070d7b6fb335e7171b7c7efab1faf93f35318b19e03",
+  "source_sha256": "324a7bfa06aab02c5f199f76cd4df00c2a55dd217cbe9fde10a7ebe47e535bec",
   "rung1": [
     {
       "command": "laser build products.lsrk --lean --release --static-lib libproducts.a --emit-abi abi",
-      "approved": 80,
+      "approved": 95,
       "residual": 66
     },
     {
       "command": "laser build portable.lsrk --lean --release --target=wasm32 --wasm-ld-arg=-zstack-size=2097152 -o products.wasm",
-      "approved": 198,
-      "residual": 70
+      "approved": 300,
+      "residual": 75
     }
   ],
   "rung2": {
@@ -21,11 +21,13 @@
       "cargo build --offline --locked -p exact-apple-tool --lib --message-format=json",
       "rustc --edition=2021 oracle/paths.rs with exact_apple_tool",
       "./paths",
+      "rustc --edition=2021 oracle/entries.rs && ./entries <entry> <flags> <answer> <name>",
       "laser test replay.lsrk --json",
-      "node oracle/wasm.js products.wasm 111"
+      "node oracle/wasm.js products.wasm 183"
     ],
+    "dispatch_vectors": 70,
     "directory_vectors": 110,
-    "passed_per_arm": 111,
+    "passed_per_arm": 183,
     "arms": [
       "optimized",
       "sanitized",
@@ -35,7 +37,11 @@
     "mutation_failures": {
       "present and not": 99,
       "if need>": 109,
-      "name[0]==47": 44
+      "name[0]==47": 44,
+      "action: 8,": 3,
+      "if linked:": 42,
+      "if failed: return 2": 24,
+      "if (request&1024)!=0": 46
     }
   },
   "rung3": {

@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 apple/tool/src/build.rs,1482,build,untouched,0,,Pending
-apple/tool/src/build/products.rs,112,src,partial,1,directory.lsrk,Directory only. Dispatch pending mutation sweep.
+apple/tool/src/build/products.rs,112,src,partial,2,directory.lsrk entries.lsrk,All entry decisions. Raw path publication and child loans use Rust bindings. Integration pending.
 apple/tool/tests/origin/edits.rs,892,test,untouched,0,,Pending
 apple/tool/tests/origin/fixtures.rs,335,test,untouched,0,,Pending
 apple/tool/tests/origin/seed.rs,160,test,untouched,0,,Pending

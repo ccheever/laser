@@ -1,4 +1,5 @@
 from pathlib import Path
+import dispatch
 import hashlib, json, os, platform, re, subprocess, sys, tempfile
 
 env = os.environ
@@ -76,12 +77,15 @@ def harvest():
     tool = libs['exact_apple_tool']
     run(['rustc','--edition=2021',here/'oracle/paths.rs',*[f'-Ldependency={d}' for d in sorted(deps)],
          '--extern',f'exact_apple_tool={tool}','-o','paths'])
+    entries=dispatch.harvest(run,here)
+    if mode==['harvest']: Path('oracle/entries.tsv').write_text(entries)
+    elif entries!=Path('oracle/entries.tsv').read_text(): raise ValueError('entry oracle changed')
     vectors = run(['./paths'])
     if mode == ['harvest']:
         Path('oracle/paths.tsv').write_text(vectors)
     elif vectors!=Path('oracle/paths.tsv').read_text():
         raise ValueError('unmodified crate path answers differ')
-    return [' '.join(cmd),'rustc --edition=2021 oracle/paths.rs with exact_apple_tool','./paths']
+    return [' '.join(cmd),'rustc --edition=2021 oracle/paths.rs with exact_apple_tool','./paths','rustc --edition=2021 oracle/entries.rs && ./entries <entry> <flags> <answer> <name>']
 
 def main():
     src=source()
@@ -96,7 +100,7 @@ def main():
         commands=harvest()
         if mode==['harvest']: return
     rows=Path('oracle/paths.tsv').read_text().splitlines()
-    tests=paths(rows)
+    tests=paths(rows)+dispatch.tests(lit)
     n=tests.count('pub fn test_at_products_')
     if mode==['replay']:
         test(src+tests,n)
@@ -106,13 +110,13 @@ def main():
     wasm=build(src+tests.replace('pub fn test_', '@export_abi\npub fn test_'),True)
     print(run(['node',here/'oracle/wasm.js','products.wasm',str(n)]))
     faults={}
-    for a,b in [('present and not','present and'),('if need>','if need>='),('name[0]==47','name[0]!=47')]:
+    for a,b in [('present and not','present and'),('if need>','if need>='),('name[0]==47','name[0]!=47'),('action: 8,','action: 1,'),('if linked:', 'if not linked:'),('if failed: return 2','if failed: return 0'),('if (request&1024)!=0','if (request&1024)==0')]:
         if src.count(a)!=1: raise ValueError(a)
         faults[a]=test(src.replace(a,b)+tests,n,True)
     evidence=dict(compiler_pin=env['K_PIN'],rust_pin=env['EXACT3_PIN'],rustc=run(['rustc','--version']).strip(),
         host=platform.platform(),source_sha256=hashlib.sha256(src.encode()).hexdigest(),
         rung1=[library,wasm],rung2=dict(commands=commands+['laser test replay.lsrk --json','node oracle/wasm.js products.wasm '+str(n)],
-        directory_vectors=len(rows),passed_per_arm=n,arms=['optimized','sanitized','Pilot','Wasm32'],mutation_failures=faults),
+        dispatch_vectors=len(Path('oracle/entries.tsv').read_text().splitlines()),directory_vectors=len(rows),passed_per_arm=n,arms=['optimized','sanitized','Pilot','Wasm32'],mutation_failures=faults),
         rung3=dict(claimed=False))
     Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
 

@@ -34,3 +34,19 @@ Rust comparator takes a validated string. This favors Rust in that arm.
 The directory arm includes environment acquisition on both sides.
 Retain Rust. No language change proposed. The base 007 text provider
 supplies UTF-8 decoding and Unicode whitespace without a local character table.
+
+## Entry dispatch
+
+[observed] The original products module ran unchanged against observable
+build_at and stamp callees in oracle/entries.rs. The 70 rows include
+provider errors, empty successes and all action tags. The other 110
+rows link the unmodified tool directly. Three private cases check invalid
+action and UTF-8 inputs. Both bounded surveys refused 40 faults each.
+The dispatch trial does not time child providers. The ABI keeps payload
+loans live with the caller. The matching Rust enum is decoded only at
+the edge. K tests the action, optional arguments and success policy.
+
+[inferred] Passing a request value for an immediate child call avoids
+storing a callback in K. This uses the same pattern as the other group
+handoffs. No new syntax is needed for this boundary. A scalar tag cannot
+prove the lifetime of a foreign payload. Keep the adapter experimental.
