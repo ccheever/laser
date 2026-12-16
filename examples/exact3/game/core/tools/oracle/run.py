@@ -45,10 +45,27 @@ def build():
     return stats
 
 
-def harvest():
-    game = Path(os.environ['RUST_TREE'])/'game'
+def dependencies(game):
     artifacts = run('cargo','build','--offline','--locked','--message-format=json','-p','exact-game-core','-p','exact-game-drift',cwd=game)
     paths = sorted({Path(f).parent for line in artifacts.splitlines() for f in json.loads(line).get('filenames',[])})
+    return paths
+
+
+def generated():
+    paths=dependencies(Path(os.environ['RUST_TREE'])/'game')
+    Path('generated.rs').write_text((oracle/'generated.rs').read_text())
+    run('rustc','--edition=2021','-O','-Cdebug-assertions=yes','-Coverflow-checks=yes',
+        '--extern',f'exact_game_core={target}/debug/libexact_game_core.rlib',
+        *[f'-Ldependency={d}' for d in paths],'-Lnative=.','-lstatic=tools','generated.rs','-o','generated')
+    result=json.loads(run('./generated'))
+    print(result,flush=True)
+    assert result['per_entry']>=1_000_000 and result['tags']==256
+    return result
+
+
+def harvest():
+    game = Path(os.environ['RUST_TREE'])/'game'
+    paths = dependencies(game)
     for file in ('games/mod.rs','tools.rs','content_difference.rs'):
         out=Path(file)
         out.parent.mkdir(exist_ok=True)
@@ -88,6 +105,35 @@ def seeds():
     return count
 
 
+def vendor():
+    base=core.parents[1]/'base/snapshot'
+    snap=max(p for p in base.iterdir() if p.name.isdigit())
+    for directory,reference in (('base',snap),('game/data',core.parent/'data')):
+        for path in (home/'vendor'/directory).glob('*.lsrk'):
+            assert path.read_bytes()==(reference/path.name).read_bytes(),path
+    run(sys.executable,'-B',oracle/'project.py')
+    print('Compared vendor with Game Data and base',snap.name,flush=True)
+    return snap.name
+
+
+def integrated():
+    print(run('bash',oracle/'adapter/test.sh',oracle),flush=True)
+    summary={}
+    for package in ('exact-game-core','exact-game-scenario'):
+        log=Path(package+'.log').read_text()
+        totals=re.findall(r'^test result: ok\. (\d+) passed; 0 failed; (\d+) ignored; 0 measured; 0 filtered out;',log,re.M)
+        assert totals and 'FAILED' not in log and len(totals)==log.count('test result:')
+        summary[package]=dict(passed=sum(int(p) for p,_ in totals),ignored=sum(int(i) for _,i in totals),suites=len(totals))
+    print(run(sys.executable,'-B',oracle/'adapter/integration.py'),flush=True)
+    control=json.loads(Path('controls.json').read_text())
+    summary.update(controls=control['omissions'],omissions=len(control['omissions']),
+                   assigned=len(control['hits']),focused=len(control['inputs']))
+    return summary
+
+
+if mode=='generated':
+    generated()
+    sys.exit()
 if mode=='seeds':
     print(seeds())
     sys.exit()
@@ -103,15 +149,32 @@ if mode=='bench':
     build()
     measure(run,oracle)
     sys.exit()
+if mode=='integrated':
+    print(integrated())
+    sys.exit()
 if mode=='harvest': harvest()
-lean = build()
+assert mode in ('check','build')
+snapshot=vendor()
+lean=build()
 if mode=='build':
     sys.exit()
+pin=re.search(r'Exact3 .([0-9a-f]{40})', (core.parents[1]/'PORTING.md').read_text())[1]
+assert os.environ.get('EXACT3_PIN',pin)==pin
 receipt = dict(host=platform.platform(),compiler_pin=re.search('git=([0-9a-f]{40})',run(laser,'--version'))[1],
-               exact3_pin=os.environ['EXACT3_PIN'],rustc=run('rustc','--version').strip())
-receipt['rungs'] = {'1':dict(lean=lean,commands=commands.copy())}
+               exact3_pin=pin,rustc=run('rustc','--version').strip())
+receipt['rungs'] = {'1':dict(lean=lean,commands=commands.copy(),base=snapshot)}
 commands.clear()
 harvest()
-n = replay()
-receipt['rungs']['2'] = dict(mutations=seeds(),commands=commands,three_arm=n,wasm=n,vectors=len((oracle/'stock.tsv').read_text().splitlines()))
+import fixed
+fixed.commands=commands
+n=replay()
+result=generated()
+targeted=seeds()
+print(targeted,'seeded faults refused',flush=True)
+receipt['rungs']['2'] = dict(mutations=targeted,commands=commands.copy(),three_arm=n,wasm=n,
+                             vectors=len((oracle/'stock.tsv').read_text().splitlines()),generated=result)
+commands.clear()
+receipt['rungs']['3']=dict(integrated(),commands=commands.copy())
+from fingerprint import verify
+receipt['rungs']['2']['sweeps']=verify()
 (home/'evidence.json').write_text(json.dumps(receipt,indent=2)+'\n')

@@ -61,6 +61,21 @@ def probe(adapted):
     return names
 
 
+def exercised(names):
+    evidence={}
+    for name in names:
+        if name=='capability_and_allocator': continue
+        run=['./adapter_probe','--test-threads=1','--nocapture','--exact',name]
+        with Path('trace.log').open('w+') as f:
+            sp.run(run,env=dict(os.environ,GC_TOOLS_SKIP='trace'),stdout=f,stderr=sp.STDOUT,check=True)
+            f.seek(0)
+            hits=sorted({m[1] for line in f if (m:=re.search(r'entered (gc_\w+)',line))})
+        assert hits,name
+        evidence[name]=hits
+    print(len(evidence),'assigned tests called K',flush=True)
+    return evidence
+
+
 def bypass():
     names=Path('entries').read_text().splitlines()
     run=['./adapter_probe','--test-threads=1','--nocapture']
@@ -81,5 +96,6 @@ if __name__=='__main__':
     stock=probe(False)
     assert stock==probe(True)
     refused=bypass()
-    Path('controls.json').write_text(json.dumps(dict(inputs=stock,omissions=refused)))
+    hits=exercised(stock)
+    Path('controls.json').write_text(json.dumps(dict(inputs=stock,omissions=refused,hits=hits)))
     print('Omission controls refused',len(refused))

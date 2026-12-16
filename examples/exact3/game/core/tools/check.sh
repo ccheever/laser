@@ -10,3 +10,6 @@ export TMPDIR="$CARGO_TARGET_DIR/tools"
 mkdir -p "$TMPDIR"
 cd "$TMPDIR"
 python3 -B "$here/oracle/run.py" "${1:-check}"
+if [[ "${1:-check}" == check ]]; then
+    python3 -B "$here/oracle/followup.py" check
+fi
