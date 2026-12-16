@@ -65,3 +65,29 @@ the compiler update instructions.
   the dependent, by name and counts. It records upstream failures
   separately from the stock comparison. The earlier retry file is
   historical context only.
+
+## Follow-up on both partial tests
+
+The status of all six rows agrees with the audit. A repository-wide
+search found one coverage row for each of the six paths.
+
+* `form.rs` still passes five cases. Two release assertions and the
+  Chromium wrapper stop at 9,664 script bytes against an 8,909-byte cap.
+  The unchanged retained helper still panics at line 205 on both sides.
+  It expects a newline where the actual fixture has a colon. A separate
+  current-grammar test publishes both 8 and 64 retained values with and
+  without the slice helper. All 20 supplemental pages match, including
+  the four new ones.
+* `control_differential.rs` runs publication, runner replay and rebuild
+  on both sides. The supplementary driver now uses the upstream singles,
+  pairs, interruption families and six seeded schedules as well as the
+  mixed sequences. Its 8,682 synthetic traces yielded 25,856 frames and
+  720 unique rebuilds. All 3,837 compared files matched, including eight
+  publication refusals. The offline runner cannot start the loopback
+  host required by the hourly browser driver. Native event payloads and
+  browser frames remain unverified.
+
+The original 13 hook tests, root submit and the publication exchange
+passed through the adapter. Both sides accepted 342 of 344 original
+publications and matched all 927 files. The new probes supplement the
+original tests without editing their sources or changing a byte limit.
