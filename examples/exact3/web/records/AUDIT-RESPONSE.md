@@ -118,6 +118,15 @@ each publisher is equal. The seven `vendor/base` files equal snapshot
 007, the newest, which the check prints (`base/refresh.py`).
 `$KPORT/STALE-BASE.tsv` lists nothing for this directory.
 
+## Also in this round
+
+`build_fields.lsrk` now refuses a receipt whose publication object
+repeats `open_reused`, `reinstalled`, `plan_replaced_in_place` or
+`live_plan_revision`, even with a null value, as Rust's derive does.
+Four new `receipt_raw` vectors come from the Rust harvest
+([receipt.rs](oracle/receipt.rs) `product_cases`), and the differential
+covers them.
+
 ## `check.sh` from any checkout
 
 `check.sh` no longer reads `LANE_ROOT`. It takes the Rust tree from
@@ -168,4 +177,43 @@ compiler `3214567e` ([sweep.py](oracle/sweep.py)).
 
 ## Check run
 
-CHECK
+`./check.sh` ran unedited from a fresh `git clone` of this branch, with
+`lane-env.sh` sourced and `LANE_ROOT`, `LANE` and `RUST_TREE` removed
+from the environment. It took the Rust tree from `EXACT3_BASE`, exited 0
+and took 23m25s at a load of about 120 on 96 threads. The results are
+in the committed [evidence](evidence.json), and `./check.sh compare`
+passes on it in this checkout.
+
+| Stage | Result |
+|---|---|
+| vendored base | 7 files equal snapshot 007 |
+| sweep identity | `diagnostic.lsrk`, `build_fields.lsrk` verified against `inputs_sha256` |
+| harvest | regenerated `vectors.json` equal to the committed 304 vectors (297 before, plus 3 `compiler_id` and 4 `receipt_raw`) |
+| replay | 394 passed, 0 failed on native O3, ASan/UBSan, Pilot; Wasm 394 |
+| lane faults (`broken.lsrk`) | 28 faults, 174 failing tests, each fault's test named |
+| audit faults | 7 of 7 refused one at a time (N4: `test_web_records_compiler_id_299`) |
+| Lean | native 1,044 of 1,987 sites approved; Wasm 3,764 of 4,924 |
+| identity | rebuild equal on `generated_c_sha256` and `header_lsri`; N4 build: same `lsri_hash`, different `records.c` and archive hash |
+| ABI negative controls | 39 of 39 entries refused (38 before, plus `web_records_diag_part`) |
+| diagnostic skip / discard | 3 of 3 skips caught by the trace, 3 of 3 discards fail |
+| seams marked / original | `plan`, `table`, `inputs`, `parts` ok / all four FAILED |
+| large diagnostics | 4 passed (2 GiB rendered, 4,294,967,298 rendered message bytes, piece boundaries, 2^32-byte field) |
+| provenance tests (`--include-ignored`) | 9 passed, every case reached K |
+| differential, seed 0x5eed | 12 streams x 1,000,000 matched; grid 5,600 |
+| `exact-static-web` | 1,033 passed, 51 failed, 250 ignored; 50 match the lead's stock log and 1 the stock `authored_data` rerun; 0 unexpected |
+| stock `exact-sdui-server` | 40 passed, 0 failed (demo `ok`, `playwright-core` absent) |
+| `exact-sdui-server` with adapter | 40 passed, 0 failed (demo `ok`) |
+| stock gate | passed; `suites_passed` false because the web suite fails in stock too, so no rung 3 |
+
+Not rerun here: the auditor's other host, the 11 `kmutate` sweeps of
+unchanged files (their recorded results and pins stand), and the 1M
+differential against the N4 library. The replay refuses N4, and so
+does the audit-fault stage of the check.
+
+## Coverage
+
+Unchanged and, as far as I can tell, what the auditor would now find:
+`diagnostic.rs` complete, rung 2. `build_record.rs`, `provenance.rs`
+and the three `tests/support` files are partial, rung 2, with the
+remainder named in each row. `provenance_tests.rs` is replayed, rung 2.
+No row claims rung 3: the stock web suite does not pass.
