@@ -18,7 +18,7 @@ def snapshots():
 def replay(work):
     tests=''.join(gzip.decompress((oracle/(stem+'.txt.gz')).read_bytes()).decode()
                   for stem in ['edits','redecode'])
-    for name in ['edits','design','lookups','redecode','publication']:
+    for name in ['edits','design','lookups','redecode','publication','plan_ops','projection']:
         tests+=(oracle/('guard_'+name+'.lsrk')).read_text()+'\n'
     names=re.findall(r'(?m)^pub fn (test_plan_\w+)\(',tests)
     assert names and len(set(names))==len(names)
@@ -36,7 +36,7 @@ def finish(work, result):
     data=replay(work)
     assert data['components']==result['components']
     assert len(data['tests'])==sum(r['passed'] for r in result['rungs']['2']
-        if any(t+'test.lsrk' in r['command'] for t in ('redecode','edits','publication')))
+        if any(t+'test.lsrk' in r['command'] for t in ('redecode','edits','publication','plan_ops','projection')))
     result['wasm_shared']=data
 
 if __name__=='__main__':

@@ -54,6 +54,16 @@ fn cl_dr_extend(text: Slice[u8],expr,classes: Slice[u32],lo,hi: u32,old: ClDrBra
     if not branches.push(ClDrBranch(lo: first,hi: ids.len)): return false
   return true
 
+// A caller borrowing one element can defer projecting the entire style
+// table until K sees a class. A malformed projection is rejected by all.
+@export_abi
+pub fn cl_control_roles_needs_styles(text: Slice[u8], attrs: Slice[u32]) -> bool:
+  for i in 0..<attrs.len/5:
+    let p=i*5
+    if not cl_dr_range(text:,a: attrs[p],b: attrs[p+1]): return false
+    if cl_same(a: text.take(attrs[p+1]).tail(attrs[p]),b: b"class"): return true
+  return false
+
 // Branches are persistent ranges into ids. Extend the previous layer
 // once per alternative. An opaque class resets to one empty branch.
 fn cl_control_roles_rows(text: Slice[u8], attrs,expr,classes: Slice[u32], lo,hi: u32, edit ids: Arena[u32], edit branches: Arena[ClDrBranch]) -> u32:
@@ -179,6 +189,16 @@ record ClDrUse:
 fn cl_dr_element(text: Slice[u8],attrs,expr,classes,node: Slice[u32],around: u32,edit used: Arena[ClDrUse]) -> u64:
   var ids: Arena[u32]=arena_new(0)
   var branches: Arena[ClDrBranch]=arena_new(0)
+  // Node words are tag bounds, attribute bounds, line, first positional
+  // expression, parent and exclusive positional end. Only a bare identifier
+  // can select a switch. cl_dr_control applies this flag to input alone.
+  if node[5]>node[7] or node[7]>expr.len/3: return 4294967296
+  var positional=false
+  for i in node[5]..<node[7]:
+    let q=i*3
+    if expr[q]==2 and cl_same(a: text.take(expr[q+2]).tail(expr[q+1]),b: b"switch"):
+      positional=true
+      break
   let start=cl_control_roles_rows(text:,attrs:,expr:,classes:,lo: node[2],hi: node[3],edit ids:,edit branches:)
   if start==CL_NONE: return 4294967296
   var accent=CL_NONE
@@ -192,6 +212,6 @@ fn cl_dr_element(text: Slice[u8],attrs,expr,classes,node: Slice[u32],around: u32
     let here=cl_dr_accent(text:,attrs:,expr:,id: holds[7],around:)
     if accent==CL_NONE: accent=here
     let tag=text.take(node[1]).tail(node[0])
-    let bits=cl_dr_control(text:,tag:,attrs:,expr:,h: holds.as_slice(),positional: node[5]!=0)
+    let bits=cl_dr_control(text:,tag:,attrs:,expr:,h: holds.as_slice(),positional:)
     if bits!=0 and not used.push(ClDrUse(bits:,line: node[4],accent: here)): return 4294967296
   return as_u64(accent)

@@ -21,9 +21,7 @@ impl Payload {
     fn field(&self, n: u32) -> usize {
         self.0.borrow_mut().measure(0,n).unwrap().try_into().unwrap()
     }
-    fn key_bytes(&self) -> usize { self.field(0) }
     fn bytes(&self) -> usize { self.field(1) }
-    fn own(&self) -> bool { self.field(2)!=0 }
     fn len(&self) -> usize { self.field(4) }
     fn cells(&self) -> Vec<usize> {
         (0..self.field(3)).map(|i|

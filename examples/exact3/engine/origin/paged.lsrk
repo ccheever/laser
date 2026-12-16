@@ -6,59 +6,74 @@ pub fn eo_next(number, limit: u32, more, repeated: bool) -> u32:
 		if repeated: return 2
 	return 0
 
-// Page state: number, requests, commits, answered, high water, outstanding,
-// closed, has load, load id, has staged cursor, committing, pending ack, id.
+pub record EoPage:
+	number: u64
+	requests: u64
+	commits: u64
+	answered: u64
+	high: u64
+	outstanding: u64
+	closed: u64
+	loaded: u64
+	load: u64
+	staged: u64
+	committing: u64
+	pending: u64
+	next_load: u64
+
+fn eo_ledger() -> EoPage:
+	return EoPage(number: 0, requests: 0, commits: 0, answered: 0, high: 0, outstanding: 0, closed: 0, loaded: 0, load: 0, staged: 0, committing: 0, pending: 0, next_load: 0)
+
 // A refusal ends a commit only when the consuming door calls settle.
 @export_abi
-pub fn eo_page(edit state: Slice[u64], event: u32, value: u64, number: u32, final_page: bool) -> u32:
-	if state.len<13: return 0
+pub fn eo_page(edit state: EoPage, event: u32, value: u64, number: u32, final_page: bool) -> u32:
 	if event==1:
-		for j in 0..<13: state[j]=0
-		state[0]=1
-		state[1]=1
-		state[4]=1
-		state[5]=1
+		state=eo_ledger()
+		state.number=1
+		state.requests=1
+		state.high=1
+		state.outstanding=1
 		return 1
 	if event==2:
-		state[6]=1
-		state[9]=0
+		state.closed=1
+		state.staged=0
 		return 1
 	if event==3:
-		if state[5]!=0: state[5]-=1
+		if state.outstanding!=0: state.outstanding-=1
 		return 1
 	if event==4:
-		state[9]=1
+		state.staged=1
 		return 1
 	if event==5:
-		state[2]=state[2]+%1
-		state[5]=state[5]+%1
-		if state[5]>state[4]: state[4]=state[5]
-		state[10]=state[0]
-		return 1+as_u32(state[9]==0)
+		state.commits=state.commits+%1
+		state.outstanding=state.outstanding+%1
+		if state.outstanding>state.high: state.high=state.outstanding
+		state.committing=state.number
+		return 1+as_u32(state.staged==0)
 	if event==6 or event==7:
-		state[11]=as_u64(as_u32(event==6))
-		state[12]=value
-		if state[10]==0: return 0
+		state.pending=as_u64(as_u32(event==6))
+		state.next_load=value
+		if state.committing==0: return 0
 		if event==7: return 6
-		if state[6]!=0: return 2
-		if state[10]!=as_u64(number) or (state[7]!=0 and state[8]!=value) or final_page!=(state[9]==0): return 3
+		if state.closed!=0: return 2
+		if state.committing!=as_u64(number) or (state.loaded!=0 and state.load!=value) or final_page!=(state.staged==0): return 3
 		if value==1: return 1
 		if final_page: return 4
 		return 5
 	if event==8:
-		let ask=state[11]!=0 and state[9]!=0 and state[6]==0
-		state[11]=0
-		state[3]=state[3]+%1
-		if state[5]!=0: state[5]-=1
-		state[10]=0
-		state[9]=0
+		let ask=state.pending!=0 and state.staged!=0 and state.closed==0
+		state.pending=0
+		state.answered=state.answered+%1
+		if state.outstanding!=0: state.outstanding-=1
+		state.committing=0
+		state.staged=0
 		if not ask: return 1
-		state[7]=1
-		state[8]=state[12]
-		state[0]=state[0]+%1
-		state[1]=state[1]+%1
-		state[5]=state[5]+%1
-		if state[5]>state[4]: state[4]=state[5]
+		state.loaded=1
+		state.load=state.next_load
+		state.number=state.number+%1
+		state.requests=state.requests+%1
+		state.outstanding=state.outstanding+%1
+		if state.outstanding>state.high: state.high=state.outstanding
 		return 2
 	return 0
 
@@ -88,3 +103,47 @@ pub fn eo_page_result(failure: u32, field, ranked: bool) -> u32:
 @export_abi
 pub fn eo_recover(port: bool, kind: u32) -> bool:
 	return port and (kind==1 or kind==2 or kind==3)
+
+// Each row is both a bucket head and one insertion, with a one-based
+// index into the lender's frames. max_pages is u16. Only a cursor's
+// byte length can exceed the width of a loan.
+pub record EoCursor:
+	hash: u64
+	bytes: u64
+	head: u32
+	link: u32
+
+fn eo_chain(edit rows: Slice[EoCursor], i: u32, hash, bytes: u64) -> unit:
+	requires i<rows.len
+	let slot=as_u32(eo_bucket(hash:, bins: as_u64(rows.len)))
+	let head=rows[i].head
+	let link=rows[slot].head
+	rows[i]=EoCursor(hash:, bytes:, head:, link:)
+	let next=i+1
+	rows[slot].head=next
+
+// An empty backing slice, or the one after growth, is zero initialized.
+// When the lender grows a nonempty loan, rebuild its directory here.
+@export_abi
+pub fn eo_index(edit rows: Slice[EoCursor], count, old: u32, hash, bytes: u64) -> bool:
+	if count>=rows.len or old>rows.len or count>old: return false
+	if old!=rows.len:
+		for i in 0..<old: rows[i].head=0
+		for i in 0..<count:
+			let row=rows[i]
+			eo_chain(edit rows:, i:, hash: row.hash, bytes: row.bytes)
+	eo_chain(edit rows:, i: count, hash:, bytes:)
+	return true
+
+// Resume after an equal hash and length whose actual frames differed.
+@export_abi
+pub fn eo_candidate(rows: Slice[EoCursor], hash, bytes: u64, after: u32) -> u32:
+	if rows.len==0 or after>rows.len: return 0
+	let slot=as_u32(eo_bucket(hash:, bins: as_u64(rows.len)))
+	var p=rows[slot].head
+	if after!=0: p=rows[after-1].link
+	while p!=0:
+		let row=rows[p-1]
+		if row.hash==hash and row.bytes==bytes: return p
+		p=row.link
+	return 0

@@ -1,0 +1,268 @@
+// Inputs are concatenated UTF-8 strings and exclusive ends. The split
+// between documents and names is explicit, including a zero-name request.
+fn lcc_strings(data: Slice[u8], ends: Slice[u32], start, stop: u32, edit dst: Slice[u8], edit pos: Slice[u32]) -> i64:
+	facets fuel
+	for i in start..<stop:
+		var first: u32=0
+		if i!=0: first=ends[i-1]
+		if first>ends[i] or ends[i]>data.len: return -2
+		if i>start and not lcc_push(edit dst:, edit pos:, s: b","): return -1
+		let n=base_quote(s: data.take(ends[i]).tail(first), edit dst: dst.tail_mut(pos[0]))
+		if n<0: return n
+		pos[0]+=as_u32(n)
+	return 0
+
+@export_abi
+pub fn lc_browser_request(data: Slice[u8], ends: Slice[u32], documents: u32, computed: bool, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if documents>ends.len or (not computed and documents!=ends.len): return -2
+	if ends.len==0 and data.len!=0: return -2
+	if ends.len>0 and ends[ends.len-1]!=data.len: return -2
+	var state: FixedArray[u32, 2]=fixed_new()
+	let pos=state.as_mut_slice()
+	if not lcc_push(edit dst:, edit pos:, s: b"{\"documents\":["): return -1
+	let n=lcc_strings(data:, ends:, start: 0, stop: documents, edit dst:, edit pos:)
+	if n<0: return n
+	if computed:
+		if not lcc_push(edit dst:, edit pos:, s: b"],\"names\":["): return -1
+		let size=lcc_strings(data:, ends:, start: documents, stop: ends.len, edit dst:, edit pos:)
+		if size<0: return size
+	let _=lcc_push(edit dst:, edit pos:, s: b"]}\n")
+	return lcc_status(pos)
+
+// A validated top-level value precedes all typed checks. Store one
+// exclusive end per value so arity takes priority over child errors.
+fn lcc_ends(s: Slice[u8], edit ends: Slice[u32]) -> bool:
+	facets fuel
+	var state: FixedArray[u32, 135]=fixed_new()
+	var opened: FixedArray[u32, 128]=fixed_new()
+	while true:
+		let e=base_pull(s:, edit state: state.as_mut_slice())
+		if e==0: return true
+		if e>=16: return false
+		if e==1 or e==3:
+			opened[state[1]]=state[3]
+		else:
+			var first=state[3]
+			if e==2 or e==4: first=opened[state[1]+1]
+			ends[first]=state[4]
+	return false
+
+fn lcc_next(s: Slice[u8], ends: Slice[u32], at: u32) -> u32:
+	facets fuel
+	let end=base_space(s:, start: ends[at])
+	if s[end]==44: return base_space(s:, start: end+1)
+	return end
+
+fn lcc_count(s: Slice[u8], ends: Slice[u32], at: u32) -> u32:
+	facets fuel
+	var i=base_space(s:, start: at+1)
+	var n: u32=0
+	while s[i]!=93:
+		n+=1
+		i=lcc_next(s:, ends:, at: i)
+	return n
+
+fn lcc_arity(documents: bool, got, want: u32, edit msg: Slice[u8]) -> i64:
+	facets fuel
+	var state: FixedArray[u32, 2]=fixed_new()
+	let pos=state.as_mut_slice()
+	let _=lcc_push(edit dst: msg, edit pos:, s: b"browser returned ")
+	let _=lcc_num(edit dst: msg, edit pos:, n: as_u64(got))
+	let _=lcc_push(edit dst: msg, edit pos:, s: b" of ")
+	let _=lcc_num(edit dst: msg, edit pos:, n: as_u64(want))
+	if documents:
+		let _=lcc_push(edit dst: msg, edit pos:, s: b" documents")
+	else:
+		let _=lcc_push(edit dst: msg, edit pos:, s: b" boxes")
+	return lcc_status(pos)
+
+fn lcc_gutter(s: Slice[u8], start: u32, edit text: Slice[u8]) -> i64:
+	facets fuel
+	let prefix=b"browser gutter observation disagrees with the host input: "
+	if lc_ranges_copy(s: prefix, edit dst: text)<0: return -1
+	var next: FixedArray[u32, 1]=fixed_new()
+	let n=base_unquote(s:, start:, edit next: next.as_mut_slice(), edit dst: text.tail_mut(prefix.len))
+	if n<0: return n
+	return n+as_i64(prefix.len)
+
+// Index triples are (kind, first, count). Success refers to a run of
+// length-prefixed one-box tapes. Failure refers to UTF-8 in diagnostics.
+// A later malformed document invalidates even earlier gutter failures.
+@export_abi
+pub fn lc_browser_capture_candidates(s: Slice[u8], counts: Slice[u32], strict: bool, edit ends: Slice[u32], edit tape: Slice[u32], edit key: Slice[u8], edit index: Slice[u32], edit words: Slice[i32], edit diagnostics: Slice[u8], edit msg: Slice[u8]) -> i64:
+	facets fuel
+	if ends.len<s.len or tape.len<s.len or key.len<s.len or counts.len>index.len/3: return -1
+	if not lcc_ends(s:, edit ends:): return -2
+	let root=base_space(s:, start: 0)
+	if s[root]!=91: return lc_ranges_copy(s: b"browser did not return a document list", edit dst: msg)
+	let n=lcc_count(s:, ends:, at: root)
+	if n!=counts.len: return lcc_arity(documents: true, got: n, want: counts.len, edit msg:)
+	var at=base_space(s:, start: root+1)
+	var bytes: u32=0
+	var used: u32=0
+	var first_error: u32=0
+	for i in 0..<n:
+		let p=3*i
+		if s[at]==34:
+			let size=lcc_gutter(s:, start: at, edit text: diagnostics.tail_mut(bytes))
+			if size<0: return size
+			index[p]=1
+			index[p+1]=bytes
+			index[p+2]=as_u32(size)
+			if bytes==0: first_error=as_u32(size)
+			bytes+=as_u32(size)
+		else:
+			if s[at]!=91: return lc_ranges_copy(s: b"browser did not return a box list", edit dst: msg)
+			let boxes=lcc_count(s:, ends:, at:)
+			if boxes!=counts[i]: return lcc_arity(documents: false, got: boxes, want: counts[i], edit msg:)
+			index[p]=0
+			index[p+1]=used
+			index[p+2]=boxes
+			var start=base_space(s:, start: at+1)
+			for j in 0..<boxes:
+				if used>=words.len: return -1
+				let size=lc_browser_frame(s: s.take(ends[start]).tail(start), edit tape:, edit key:, edit dst: words.tail_mut(used+1))
+				if size== -1 or size== -2: return size
+				if size<0: return lc_captures_diagnostic(code: size, browser: true, seed: 0, data: key, detail: words.tail(used+1), edit dst: msg)
+				words[used]=as_i32(size)
+				used+=1+as_u32(size)
+				start=lcc_next(s:, ends:, at: start)
+		at=lcc_next(s:, ends:, at:)
+	if strict and first_error!=0: return lc_ranges_copy(s: diagnostics.take(first_error), edit dst: msg)
+	return 0
+
+// Preorder lengths for three arrays, then nullable strings. A null has
+// length 0xffffffff. Unlike capture, computed does not check row counts.
+@export_abi
+pub fn lc_browser_computed(s: Slice[u8], edit ends: Slice[u32], edit lengths: Slice[u32], edit bytes: Slice[u8]) -> i64:
+	facets fuel
+	if ends.len<s.len: return -1
+	if not lcc_ends(s:, edit ends:): return -2
+	var state: FixedArray[u32, 135]=fixed_new()
+	var next: FixedArray[u32, 1]=fixed_new()
+	var n: u32=0
+	var used: u32=0
+	while true:
+		let e=base_pull(s:, edit state: state.as_mut_slice())
+		if e==0: return as_i64(n)
+		if e==2: continue
+		if n==lengths.len: return -1
+		let depth=state[1]
+		if e==1 and depth<=3:
+			lengths[n]=lcc_count(s:, ends:, at: state[3])
+		else:
+			if depth!=3 or (e!=6 and e!=7): return -3
+			if e==7: lengths[n]=0xffffffff
+			else:
+				let size=base_unquote(s:, start: state[3], edit next: next.as_mut_slice(), edit dst: bytes.tail_mut(used))
+				if size<0: return size
+				lengths[n]=as_u32(size)
+				used+=as_u32(size)
+		n+=1
+	return -2
+
+@export_abi
+pub fn lc_browser_error(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var state: FixedArray[u32, 135]=fixed_new()
+	var e: u32=0
+	while e<16:
+		e=base_pull(s:, edit state: state.as_mut_slice())
+		if e==0: return 0
+	var line: u64=1
+	var column: u64=0
+	for i in 0..<state[0]:
+		if s[i]==10:
+			line+=1
+			column=0
+		else: column+=1
+	var buf: FixedArray[u32, 2]=fixed_new()
+	let pos=buf.as_mut_slice()
+	let _=lcc_push(edit dst:, edit pos:, s: b"invalid browser response: ")
+	if e==16:
+		let _=lcc_push(edit dst:, edit pos:, s: b"EOF while parsing a list")
+	if e==17:
+		let _=lcc_push(edit dst:, edit pos:, s: b"EOF while parsing an object")
+	if e==18:
+		let _=lcc_push(edit dst:, edit pos:, s: b"EOF while parsing a string")
+	if e==19:
+		let _=lcc_push(edit dst:, edit pos:, s: b"EOF while parsing a value")
+	if e==20:
+		let _=lcc_push(edit dst:, edit pos:, s: b"expected `:`")
+	if e==21:
+		let _=lcc_push(edit dst:, edit pos:, s: b"expected `,` or `]`")
+	if e==22:
+		let _=lcc_push(edit dst:, edit pos:, s: b"expected `,` or `}`")
+	if e==23:
+		let _=lcc_push(edit dst:, edit pos:, s: b"expected ident")
+	if e==24:
+		let _=lcc_push(edit dst:, edit pos:, s: b"expected value")
+	if e==25:
+		let _=lcc_push(edit dst:, edit pos:, s: b"invalid escape")
+	if e==26:
+		let _=lcc_push(edit dst:, edit pos:, s: b"invalid number")
+	if e==27:
+		let _=lcc_push(edit dst:, edit pos:, s: b"number out of range")
+	if e==28:
+		let _=lcc_push(edit dst:, edit pos:, s: b"invalid unicode code point")
+	if e==29:
+		let _=lcc_push(edit dst:, edit pos:, s: b"control character (\\u0000-\\u001F) found while parsing a string")
+	if e==30:
+		let _=lcc_push(edit dst:, edit pos:, s: b"key must be a string")
+	if e==31:
+		let _=lcc_push(edit dst:, edit pos:, s: b"lone leading surrogate in hex escape")
+	if e==32:
+		let _=lcc_push(edit dst:, edit pos:, s: b"trailing comma")
+	if e==33:
+		let _=lcc_push(edit dst:, edit pos:, s: b"trailing characters")
+	if e==34:
+		let _=lcc_push(edit dst:, edit pos:, s: b"unexpected end of hex escape")
+	if e==35:
+		let _=lcc_push(edit dst:, edit pos:, s: b"recursion limit exceeded")
+	let _=lcc_push(edit dst:, edit pos:, s: b" at line ")
+	let _=lcc_num(edit dst:, edit pos:, n: line)
+	let _=lcc_push(edit dst:, edit pos:, s: b" column ")
+	let _=lcc_num(edit dst:, edit pos:, n: column)
+	return lcc_status(pos)
+
+// Called for a syntactically valid reply rejected by the typed reader.
+// Depth before the event determines whether a sequence or a string was due.
+@export_abi
+pub fn lc_browser_computed_error(s: Slice[u8], edit tape: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var state: FixedArray[u32,135]=fixed_new()
+	var buf: FixedArray[u32,2]=fixed_new()
+	let pos=buf.as_mut_slice()
+	while true:
+		let depth=state[1]
+		let e=base_pull(s:, edit state: state.as_mut_slice())
+		if e==0 or e>=16: return -2
+		if e==2 or (e==1 and depth<3) or ((e==6 or e==7) and depth==3): continue
+		let _=lcc_push(edit dst:, edit pos:, s: b"invalid computed style: invalid type: ")
+		if e==1:
+			let _=lcc_push(edit dst:, edit pos:, s: b"sequence")
+		if e==3:
+			let _=lcc_push(edit dst:, edit pos:, s: b"map")
+		if e==7:
+			let _=lcc_push(edit dst:, edit pos:, s: b"null")
+		if e==6 or e>=8:
+			if e==6:
+				let _=lcc_push(edit dst:, edit pos:, s: b"string ")
+			if e==8 or e==12:
+				let _=lcc_push(edit dst:, edit pos:, s: b"boolean `")
+			if e==9 or e==10:
+				let _=lcc_push(edit dst:, edit pos:, s: b"integer `")
+			if e==11:
+				let _=lcc_push(edit dst:, edit pos:, s: b"floating point `")
+			let n=base_json(s: s.take(state[4]).tail(state[3]), edit tape:, edit dst: dst.tail_mut(pos[0]))
+			if n<0: return n
+			pos[0]+=as_u32(n)
+			if e!=6:
+				let _=lcc_push(edit dst:, edit pos:, s: b"`")
+		if depth==3:
+			let _=lcc_push(edit dst:, edit pos:, s: b", expected a string")
+		else:
+			let _=lcc_push(edit dst:, edit pos:, s: b", expected a sequence")
+		return lcc_status(pos)
+	return -2

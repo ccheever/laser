@@ -1,0 +1,21 @@
+from "records.lsrk" import PlanTable, PlanText, PlanSoundsRow, PlanStrId
+from "tables.lsrk" import plan_sounds_read
+
+// Read the admitted row, including the two potentially interned spans.
+// The file bytes are not part of the Plan string pool.
+fn cl_assets_sound_row(sounds: PlanTable, cells: Arena[u64], spans: Arena[PlanText], id: u32, edit result: Slice[u32]) -> bool:
+  facets fuel
+  if result.len<7 or id>=sounds.rows: return false
+  let row=plan_sounds_read(t: sounds,cells:,data: b"",id:)
+  if row.src.index>=spans.len or row.digest.index>=spans.len: return false
+  let path=spans.at(row.src.index)
+  let digest=spans.at(row.digest.index)
+  if digest.len!=64: return false
+  result[0]=path.offset
+  result[1]=path.offset+path.len
+  result[2]=digest.offset
+  result[3]=digest.offset+digest.len
+  result[4]=row.frames
+  result[5]=row.rate
+  result[6]=as_u32(row.channels)
+  return true

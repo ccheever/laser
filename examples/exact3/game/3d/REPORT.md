@@ -2,7 +2,7 @@
 
 The 13 groups cover 142 files and 37,373 physical Rust lines. All 41
 source files and all eight examples have integrated K counterparts.
-Eight source files are partial during the shared state migration.
+All three shared operations are adopted. No source file remains partial.
 Of 93 test files, 90 are replayed, one is partial and two are blocked.
 Each Rust path has exactly one writer and one coverage row.
 
@@ -16,21 +16,52 @@ Each Rust path has exactly one writer and one coverage row.
 
 ## Current result
 
-Before the shared state audit, the 13:35 production join passed on compiler 335a4d45. It ran
-360 replay batches on optimized native, checked native,
-Pilot and Wasm. It rejected 1,495 directed changes and 438 native
-early returns. Both targets recorded 4,834 Lean approvals and 3,760
-residual checks. The [joined receipt](evidence.json) records each
-command and the hashes of the twelve child receipts. The later check was interrupted during models. See the shared state
-audit at the end of this report for the reopened source rows.
+The [build-only check](oracle/wasm-build.json) now links the native
+archive and freestanding Wasm module with Lean in a clean checkout
+of aa4e82d684f plus the three-file fix. It passed in 54 seconds with
+Clang 20.1.8 targeting the Wasm MVP plus bulk memory. The full lane
+checkout passed in 60 seconds with Apple Clang 21. Both produced
+zero Wasm imports and all 449 expected ABI exports.
+
+All 13 groups are done on compiler 3214567e. No open group or
+unanswered type request appeared at the 19:43 or 19:59 merges.
+The [combined receipt](evidence.json) records the commands and
+hashes of all twelve child receipts. The 20:03 run passed 374 replay
+batches on optimized native, checked native, Pilot and Wasm. It
+revalidated the original refusals of 1,544 directed edits and caught
+449 native early returns and nine substitutions in the original Rust
+test programs. Lean approved 4,852 sites and
+retained 3,766 runtime checks on each target.
+
+The gate also required 82 named tests and clients to reach 371
+bindings. All 371 trace omissions were rejected. The other 78 bindings
+have direct probes without a named consumer in this set of traces.
+Trace omissions, native early returns and client substitutions measure
+different things. The counts overlap.
+
+The [seam ledger](SEAMS.tsv) covers eight distinct source files
+and 4,266 Rust lines. Each row below links to a cumulative check.
+The last three playback files also use the animation work record.
+
+| Shared operation | Affected files | Affected lines | Newly complete files | Newly complete lines |
+|---|---:|---:|---:|---:|
+| [Model accounting](shared/checks/model_work.json) | 4 | 2,568 | 4 | 2,568 |
+| [Animation and socket accounting](shared/checks/animation_work.json) | 4 | 1,698 | 1 | 115 |
+| [Playback lookup and publication](shared/checks/playing_slots.json) | 3 | 1,583 | 3 | 1,583 |
+
+[Imports by group](EXPORTS.md#imports-by-group) cover all assignments.
+[NEEDS.md](NEEDS.md) has no outstanding external type requests.
+The [provider comparison](oracle/provider-501.json) reconciles
+the 413 files present at the start of the checks with the current 501.
+All 26 compiled production and replay inputs matched byte for byte.
 
 The unmodified release programs passed 232 3D and five sky tests
 with 31 ignores. Terrain and foliage passed four each. The producer
 selection passed 70 cases, two also selected by other groups. The
 seven extra clients matched 14 frames, 6,520 glossy pairs, 288 energy
-totals, the setup digest and 3,844 loss values. The full development
-run used the same native archive and passed 354 cases with 44 ignored
-and one registration failure. These selections overlap. Their counts
+totals, the setup digest and 3,844 loss values. The [paired development run](oracle/development.json)
+used the same native archive. All 399 outcomes matched stock Rust,
+including 354 passes, 44 ignores and one registration failure. These selections overlap. Their counts
 must not be summed.
 
 [Two blockers](BLOCKERS.md) remain. The registration check requires
@@ -1882,3 +1913,237 @@ of its original compiler invocation. The three schema inputs also
 matched. The new vendor and assignment audit, including 91 record
 round trips and edits on both targets, passed on the refreshed tree.
 The combined receipt keeps the count from the original invocation.
+
+## Direct imports for the staffing handoff
+
+At 17:05 the group-only commit 07eb7e02b5 opened all assignments
+except animation. Each already had its own directory. The shared
+modules and their per-group import table cover all assignments.
+
+A first direct invocation in shared/ used a relative link there
+pointing to the root schema. It exited 1 with two passes and two
+entry errors. The diagnostics were
+
+```text
+animation_work.lsrk: K line 1: expected a unique sibling file for types.lsrk
+playing_slots.lsrk: K line 1: expected a unique sibling file for types.lsrk
+```
+
+The compiler requires an actual sibling. Moving the unchanged schema
+into shared/ and leaving the root path as the link fixed both imports.
+The SHA-256 is unchanged. All three entries completed, with seven
+passes on each native arm, Pilot and Wasm. The staged shared gate
+also passed. [Direct checks](shared/handoff.json) include commands
+and output hashes. Repeating the 91-record audit through the original
+path and recomposing all 26 production and replay inputs reproduced
+the provider comparison byte for byte.
+
+## Matching the newest base snapshot by content
+
+The 17:20 review notes described the same issue that stopped the two
+earlier checks on 006. The guard already compared digests, but also
+required the local directory name to be the newest label. It now
+chooses the newest publication by numeric order and requires each
+digest to match that publication. A missing file cannot fall back to
+an older version. All three staged 006 files matched identical bytes
+in 007, 9 and 10. Changed upstream bytes, a missing upstream file,
+an empty latest directory and a changed local copy each failed.
+The offline manifest and the current 007 directory both passed.
+
+## Adopting model work
+
+The [model-only check](shared/checks/model_work.json) ran the code
+from 44d704a78 with the base 007 paths from 4ffbdc46e8 and provider
+files from 909cbbf41b. Both targets verified 4,847 sites and retained
+3,755 checks. All 368 batches passed. The suite caught 1,517 directed
+edits, 441 native early returns and three substitutions in the original
+stand-in test. All 173 version 2 entries completed. Four rows with
+2,568 lines are complete, including the animated catalogue.
+
+## Adopting animation work
+
+The [two-record check](shared/checks/animation_work.json) used
+4ffbdc46e8 with providers from 909cbbf41b. The counts per target
+were 4,848 approvals and 3,764 residuals. All 370 batches passed,
+with 1,531 directed changes, 444 early returns and six adapter
+substitutions caught. All 176 version 2 entries completed. This
+accounts for four rows and 1,698 lines. Only the 115-line upload
+row became complete at this step. Three rows still needed playback.
+
+## Adopting the playback index
+
+The [three-record check](shared/checks/playing_slots.json) at 909cbbf41b
+verified 4,852 sites and retained 3,766 runtime checks on each target.
+It passed 374 batches, rejected 1,544 edits and caught 449 early
+returns and nine adapter substitutions. All 179 version 2 entries
+completed. The validator added during the runs was also applied to
+the raw reports from all three checks. The last three rows account
+for 1,583 lines already included in the animation total.
+
+The three full runs wrote their receipts after the steering message
+interrupted foreground monitoring. They continued in the original
+scratch directories. The full receipt names the 12 checked group
+reports by SHA-256. The final native archive has the same digest as
+the one in the separate development receipt.
+
+## Final reconciliation on 3214567e
+
+All 13 assignments have directories and verified implementations.
+There is no remaining open group without a directory. The pre-existing
+eight groups were checked against the frozen inventory, source ledgers,
+K files and new receipts before being marked done again. The final audit
+matched all 142 paths and their physical lengths to the Rust pin. It
+verified all 413 vendor digests, all 12 child receipt hashes, the
+development and release archive hashes and four benchmark receipts.
+
+The repository check at 17:38 passed in 37.73 seconds. Its 22 self-tests
+passed. The reference check covered 337 LLP documents and 2,306
+references, with zero errors and zero unchecked references.
+
+## Paired development check and audit controls
+
+The two unfiltered development commands on 15 December selected
+399 cases apiece across eight programs. Both exited 101. The first
+comparison stopped at `assert a==b and len(a)==sum(counts[:3])`.
+The three differences were rustdoc locations. Vertex examples moved
+from lines 25 and 34 to 13 and 22, and Spot::illuminance from 37
+to 39. All three passed in both builds. The comparison now reads
+the fenced examples at those locations and requires identical bytes,
+file, item, compile mode and outcome. All 399 outcomes agreed on
+the original logs. Changing the illuminance assertion in scratch
+changed its identity. Three additional controls rejected an unrelated
+failure, a filtered case and disagreement with the summary counts.
+
+The direct early-return sweep now compares the complete generated
+binding list with the K declarations. A separate check requires
+one named Rust caller for each binding seen in the 19 execution
+traces. Reassigning just the model work constructor to a different
+caller in a scratch trace produced this failure.
+
+```text
+missing successful K calls: [('g3_model_work_new', 'cluster-entries.tsv', 'cluster_pixels::room_picture')]
+```
+
+The model shader retry now visits the last representable output size.
+A scratch build with unchecked doubling restored failed as intended.
+
+```text
+error[E0080]: attempt to compute `2147483648_u32 * 2_u32`, which would overflow
+```
+
+At 18:38 `./check.sh development` completed a fresh build and both
+unfiltered runs. The [receipt](oracle/development.json) records all
+399 matching outcomes, 293 producer callers and both exit statuses.
+The 18:39 merge brought the provider selection to 501 files. The first
+scratch comparison imported the live shared modules into a staged
+tree and failed Python's relative path check. Separate processes
+rooted in each copy resolved the paths. All 26 input files were
+identical, including all shared operations. The 88 added and nine
+updated provider files are copied from aa4e82d684.
+
+The unfiltered whitespace check reported “new blank line at EOF”
+in the unchanged provider copies game/core/shared/diagnostics.lsrk,
+shapes.lsrk and values.lsrk. All three matched the upstream files
+with `cmp`. The authored changes passed the whitespace check.
+
+## Mutation report verification
+
+The combined run had already executed every mutation batch when
+the 19:05 sweep guidance arrived. No result in this run came from
+the new cache. Future runs store the raw successful reports in
+lane scratch. Each batch still compiles at most ten independent
+edits against fixed vectors. An unchanged batch can reuse the result
+only after checking its inputs and validating the complete report.
+All 161 raw batch reports from this run, covering 1,544 edits, passed
+the new verifier in an isolated cache. A fresh compiler invocation
+and a subsequent cache hit agreed on a ten-edit producer batch.
+Changing either pin, host, scripts, vendors, suite or batch forced a
+miss. A report with a skipped test and a matching recomputed digest
+was refused. The untouched suite, Rust comparisons, Lean and Wasm
+builds remain live checks.
+
+## Final comparison after the staffing update
+
+The complete `./check.sh` run exited zero at 19:17:56 Pacific. An
+independent replay of the report validator checked all 179 raw
+Laser entries. The 12 child receipts regenerated byte for byte.
+All 26 actual compiler inputs matched the refreshed provider hashes.
+The native archive digest matched the paired development run. The
+seven generated reader comparisons each used 1,000,000 inputs.
+All 501 provider files, 142 coverage paths, physical line counts,
+dependency order, target checks and four timing receipts passed the
+final audit. The three historical shared-operation receipts retain
+the revisions and hashes from their respective adoption checks.
+
+The full gate executed the fault batches before the cache change.
+A separate end-to-end test regenerated the producer's first batch
+byte for byte, compiled it, and replayed the verified cached result.
+
+At 19:15 the initial repository gate reported the following timeout
+after passing the budget checks and 22 self-tests.
+
+```text
+LLP references and metadata: spawnSync python3 ETIMEDOUT
+Gate exceeded its 60-second budget.
+2 check(s) failed in 60.01s.
+```
+
+The standalone `python3 ref-check` passed. The unchanged
+`npm run check` then passed in 54.07 seconds with 22 of 22
+self-tests and 2,376 references in 337 LLP documents. No errors or
+unchecked references remained.
+
+## Clean freestanding build after integration feedback
+
+The integration report at aa4e82d684f gave a 319-second failure
+in `./check.sh build`.
+
+```text
+wasm-ld: undefined symbol: memmove
+```
+
+The earlier successful comparison used a Clang that already lowered
+the copies. In the first local control, `-mno-bulk-memory` still
+produced `memory.copy` because bulk-memory optimization remained on.
+The expected-failure check therefore returned 1. With Clang 20.1.8
+and `-mcpu=mvp`, both the original K from request 59 and the full
+library failed with the reported undefined symbol. With the wrapper's
+`-mbulk-memory`, both linked. The fleet's Clang 18.1.3 was unavailable
+locally. The [reproducer](BLOCKERS.md#friction) uses the MVP target.
+
+The [receipt](oracle/wasm-build.json) compares three clean builds from
+empty caches, each with an absent Rust tree. The integration checkout
+contained only the changes to check.sh, oracle/check.py and
+oracle/wasm-cc.py on top of the reported revision. The 68-second
+compiler override and 54-second MVP builds passed there. A separate
+clone of the full lane passed in 60 seconds. Each ran exactly two
+Lean verifications and two production builds, left the checkout clean
+and emitted the same native archive as the previous Rust comparison.
+A scratch copy missing the producer directory stopped before verification
+with `missing groups in joined build: {'producer'}`.
+
+The post-build checks instantiated the three Wasm outputs with zero
+imports, checked the 449 ABI exports and exercised the model work and
+shadow defaults. The request 59 result preserved both identical copies
+and the intervening flag for 256 inputs. The verification of private
+record and function imports again gave LSR0203 for both on 3214567e.
+All 91 original public 3D records retain their frozen layout.
+
+The full `./check.sh` ran from 19:48:59 to 20:03:52 Pacific and
+exited zero. All 13 groups passed. The native archive, Wasm module
+and generated production source matched the clean lane build byte for
+byte. The two reference failures reproduced with the same diagnostics.
+
+No K implementation or vector changed. Before the run I regenerated
+each complete faulty unit, compared its bytes with the previous
+compilation, and verified the 161 original version 2 reports from the
+run recorded in 3819ee1ede. Only matching inputs entered the local
+cache. The new receipts label each reuse and store its input and
+report hashes. A second audit compared every reused report with the
+original raw log and checked all 1,544 edits. The other 18 Laser test
+entries ran live. The audit matched all 12 child digests, 501 vendor
+digests and all 142 unique coverage paths to the Rust inventory.
+
+The repository gate passed in 33.21 seconds. It passed 22 self-tests
+and checked 2,376 references across 337 LLP documents with zero
+errors and zero unchecked references.

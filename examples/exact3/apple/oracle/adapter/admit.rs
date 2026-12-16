@@ -10,6 +10,9 @@ pub fn check(bytes: &[u8], tables: u128) -> Result<u32, String> {
             scratch.resize(words[9] as usize, 0);
             continue
         }
-        return Err(crate::apple_errors::rejection(tag, &words, bytes).to_string())
+        let render = |dst: &mut [u8]| crate::apple_admit_k::apple_rejection(tag, &words, dst).unwrap();
+        let mut text = vec![0; render(&mut []) as usize];
+        assert_eq!(render(&mut text) as usize, text.len());
+        return Err(String::from_utf8(text).unwrap())
     }
 }

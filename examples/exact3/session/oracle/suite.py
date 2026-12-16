@@ -9,7 +9,7 @@ import shlex
 import shutil
 import subprocess
 import tempfile
-from combined import assemble
+from combined import assemble, namespaced
 
 
 def transport_calls():
@@ -40,9 +40,13 @@ def replay_source(dest):
     # needs a large stack, incompatible with a cross-file arena borrow.
     rows=source.splitlines(keepends=True)
     imports=[line for line in rows if line.startswith("from ")]
+    for i,line in enumerate(imports):
+        if line.startswith('from "engine_registry.lsrk"'):
+            imports[i]=line.rstrip()+(", ses_engine_registry, ses_engine_make, ses_engine_made, ses_engine_lend, "
+                "ses_engine_compare, ses_engine_dropped, ses_engine_post, ses_engine_posted, ses_engine_consumed\n")
     providers=[]
     staged=set()
-    for name in ("abandoned","calls","visit","targets","compiled","slots"):
+    for name in ("abandoned","calls","visit","targets","compiled","slots","candidate","selected"):
         header=f'from "{name}.lsrk" import '
         if not any(line.startswith(header) for line in imports):
             continue
@@ -51,7 +55,7 @@ def replay_source(dest):
         for line in lines:
             if line.startswith("from "):
                 assert line.split('"')[1] in staged or line in imports or (
-                    line=='from "types.lsrk" import SesAbandoned\n' and any("SesAbandoned" in row for row in imports)
+                    line.startswith('from "types.lsrk" import ') and any(line.split()[-1] in row.split(" import ")[1].strip().split(", ") for row in imports if row.startswith('from "types.lsrk"'))
                 ),line
             else:
                 providers.append(line.removeprefix("pub ") if line.startswith("pub fn ses_") else line)
@@ -63,9 +67,33 @@ def cases(group):
     root=Path.cwd()
     env=os.environ.copy()
     try:
+        if group=="inspect" and not Path(group,"oracle/vectors.jsonl").exists():
+            # The first inspection merge includes the Rust harvest but
+            # omits its output. Use this lane's capture in scratch.
+            with tempfile.TemporaryDirectory(dir=os.environ["CARGO_TARGET_DIR"]) as stage:
+                renderer=Path(stage,"oracle")
+                renderer.mkdir()
+                for file in ("positions.json","render.py"):
+                    shutil.copyfile(Path(group,"oracle",file),renderer/file)
+                shutil.copyfile("oracle/runs/inspect-vectors.jsonl",renderer/"vectors.jsonl")
+                os.chdir(stage)
+                try:
+                    return runpy.run_path("oracle/render.py")["replay"]()
+                finally:
+                    os.chdir(root)
         os.chdir(group)
-        if group in ("checks","sources","carriers","jobs","editing"):
-            return runpy.run_path("oracle/render.py")["replay"]()
+        if group in ("checks","sources","carriers","jobs","editing","selection","history","resident",
+                     "host_edits","hosting","origin","driver","inspect"):
+            tests=runpy.run_path("oracle/render.py")["replay"]()
+            if group=="resident":
+                tests+="\n"+Path("../oracle/registry_replay.lsrk").read_text()
+            if group=="history":
+                tests+="\n"+Path("oracle/links.lsrk").read_text()+"""
+pub fn test_ses_history_joined_archive() -> bool:
+	var memory: FixedArray[u64,16970]=fixed_new()
+	return ses_history_joined_archive(edit memory: memory.as_mut_slice())
+"""
+            return namespaced(group,tests)
         if group=="transport":
             return transport_calls()
         if group=="archive":
@@ -90,7 +118,17 @@ def replay(groups,full,incremental=False):
         dest=Path(scratch)
         def run(*cmd):
             report["commands"].append(shlex.join(cmd).replace(laser,"$LASER"))
-            return subprocess.check_output(cmd,cwd=dest,text=True,env={**os.environ,"TMPDIR":scratch})
+            try:
+                return subprocess.check_output(cmd,cwd=dest,text=True,env={**os.environ,"TMPDIR":scratch})
+            except subprocess.CalledProcessError as error:
+                # The compiler returns failed cases on stdout even on a nonzero exit.
+                try:
+                    details=json.loads(error.output)
+                    print("Joined replay failures",details.get("failures",[])[:10],
+                          details.get("entry_errors",[]),flush=True)
+                except (ValueError,AttributeError):
+                    print(error.output[-4000:],flush=True)
+                raise
         assemble(groups,dest,report)
         # Large archive replay frames need a custom stack. Borrowed
         # arena consumers must use the default linker on this compiler.

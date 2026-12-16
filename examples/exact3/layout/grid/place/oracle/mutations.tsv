@@ -34,3 +34,7 @@ phase	v.minor+=minor	v.minor-=minor
 phase	minor+=gd_minor(column: s.column, i: item.span_inline, b: item.span_block)	minor+=1
 phase	if s.cursors==0:	if s.cursors<=1:
 phase	if not gd_cursor_put(edit s:, edit table:, edit values:, key: left, minor: 1, major: 0): return false	if not gd_cursor_put(edit s:, edit table:, edit values:, key: left, minor: 1, major: 0): return true
+phase	for n in 0..<GD_CELLS_PER_CHARGE:	for n in 0..<GD_CELLS_PER_CHARGE-1:
+phase	for n in 0..<GD_CELLS_PER_CHARGE:	for n in 0..<GD_CELLS_PER_CHARGE+1:
+phase	\tif high.tag==3: return 2	\tif high.tag==4: return 2
+phase	else if not s.column and i.last>s.auto_span:	else if s.column and i.last>s.auto_span:

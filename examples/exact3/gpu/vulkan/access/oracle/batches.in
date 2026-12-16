@@ -1,0 +1,103 @@
+mod batches {
+    use super::*;
+    use std::cell::RefCell;
+    macro_rules! native { ($cx:expr, Barrier)=>{} }
+    struct Encoder {cx:Host,cmd:()}
+    #[derive(Default)]
+    struct Host{ raw:Raw,trace:RefCell<Trace> }
+    #[derive(Default)]
+    struct Trace;
+    impl Trace{
+        fn lowered(&self,_:u32,_:u32,_:&mut Vec<vk::BufferMemoryBarrier>,_:&mut Vec<vk::ImageMemoryBarrier>){}
+    }
+    #[derive(Default)]
+    struct Raw(RefCell<Vec<[u64;6]>>);
+    impl Raw{
+        unsafe fn cmd_pipeline_barrier(&self,_:(),src:vk::PipelineStageFlags,dst:vk::PipelineStageFlags,
+            dep:vk::DependencyFlags,mem:&[vk::MemoryBarrier],buffers:&[vk::BufferMemoryBarrier],images:&[vk::ImageMemoryBarrier]){
+            assert!(dep.is_empty() && mem.is_empty());
+            let mut first=1;
+            let mut record=|a:vk::AccessFlags,b:vk::AccessFlags,id:u64|{
+                self.0.borrow_mut().push([src.as_raw() as u64,a.as_raw() as u64,dst.as_raw() as u64,b.as_raw() as u64,id,first]);
+                first=0;
+            };
+            for b in buffers{
+                assert_eq!((b.offset,b.size),(11,u64::MAX));
+                record(b.src_access_mask,b.dst_access_mask,b.buffer.as_raw());
+            }
+            for b in images{
+                assert_eq!(b.subresource_range.base_mip_level,3);
+                record(b.src_access_mask,b.dst_access_mask,b.image.as_raw());
+            }
+        }
+    }
+    mod original {include!("../src/ffi/legacy_barriers.rs");}
+    #[test]
+    fn ordered_batches(){
+        let mut seed=0xc0ffeeu64;
+        for n in 0..=24 {
+            let count=n.min(6);
+            let enc=Encoder{cx:Host::default(),cmd:()};
+            let mut input=[0u64;38];input[0]=count;
+            let (mut bs,mut ims)=(vec![],vec![]);
+            for i in 0..count {
+                seed=seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+                let mut src=[0,8,1<<36,1<<37][(seed>>62) as usize];
+                let mut dst=[128,8,0,128][(seed>>60 & 3) as usize];
+                let mut a=seed&0x7ffffffff;
+                let b=seed>>29;
+                if n==20 {src=8;dst=8}
+                if n==21 {src=1<<55}
+                if n==22 {dst=1<<50;a=1<<60}
+                if n==23 {a=1<<55}
+                let b=if n==24 {1<<55}else{b};
+                let id=i+1;
+                let at=2+i as usize*6;
+                input[at..at+5].copy_from_slice(&[src,a,dst,b,id]);
+                let s=Stage::from_raw(src);let d=Stage::from_raw(dst);
+                let a=Access::from_raw(a);let b=Access::from_raw(b);
+                if i<3 {bs.push(vk::BufferMemoryBarrier2::default().buffer(vk::Buffer::from_raw(id))
+                    .offset(11).size(u64::MAX).src_stage_mask(s).dst_stage_mask(d).src_access_mask(a).dst_access_mask(b));}
+                else {ims.push(vk::ImageMemoryBarrier2::default().image(vk::Image::from_raw(id))
+                    .subresource_range(vk::ImageSubresourceRange::default().base_mip_level(3))
+                    .src_stage_mask(s).dst_stage_mask(d).src_access_mask(a).dst_access_mask(b));}
+            }
+            let mut after=input;
+            let result=std::panic::catch_unwind(std::panic::AssertUnwindSafe(||enc.legacy_barriers(&bs,&ims)));
+            let code=match result{
+                Ok(calls)=>{
+                    after[1]=calls;
+                    for (i,row) in enc.cx.raw.0.borrow().iter().enumerate(){after[2+i*6..8+i*6].copy_from_slice(row);}
+                    0
+                }
+                Err(e)=>{
+                    assert!(enc.cx.raw.0.borrow().is_empty());
+                    let s=e.downcast_ref::<String>().unwrap();
+                    if s.starts_with("unlowered Vulkan stage"){1}else{assert!(s.starts_with("unlowered Vulkan access"));2}
+                }
+            };
+            compare!(gv_access_batches,input,after,code);
+            let mut command=[0;41];
+            command[..38].copy_from_slice(&input);
+            command[38]=u64::MAX-5;
+            command[39]=bs.len() as u64;
+            for i in 0..count as usize{command[6+i*6]=i as u64;}
+            let mut result=command;
+            if code==0 {
+                result[1]=after[1];
+                result[40]=command[38];
+                let calls=enc.cx.raw.0.borrow();
+                for (i,row) in calls.iter().enumerate(){
+                    let at=2+i*6;
+                    let image=(row[4]>bs.len() as u64) as u64;
+                    let slot=row[4]-1-image*bs.len() as u64;
+                    let end=(i+1..calls.len()).find(|&j|calls[j][5]!=0).unwrap_or(calls.len());
+                    result[at..at+4].copy_from_slice(&row[..4]);
+                    result[at+4]=slot;
+                    result[at+5]=2*end as u64+image;
+                }
+            }
+            compare!(gv_access_legacy,command,result,code);
+        }
+    }
+}

@@ -1,0 +1,90 @@
+// Fixed schema metadata from this fixture's registration, in lexical id order.
+// The module renders compact bare names. No paged maps have competing owners.
+fn sounding_label(edit dst:Slice[u8],at:u32,id:u64,suffix,name:Slice[u8]) -> u32:
+	var n=at
+	if n!=0: n=gd_copy(edit dst:,at:n,src:b",")
+	n=gd_copy(edit dst:,at:n,src:b"\"0x")
+	n+=gd_hex16(edit dst:dst.tail_mut(n),n:id)
+	n=gd_copy(edit dst:,at:n,src:suffix)
+	n=gd_copy(edit dst:,at:n,src:b"\":\"")
+	n=gd_copy(edit dst:,at:n,src:name)
+	return gd_copy(edit dst:,at:n,src:b"\"")
+
+fn sounding_labels(edit dst:Slice[u8]) -> u32:
+	var n:u32=0
+	n=sounding_label(edit dst:,at:n,id:0x03332c2fe74ea3b1,suffix:b"",name:b"PointerPhase")
+	n=sounding_label(edit dst:,at:n,id:0x03332c2fe74ea3b1,suffix:b"/0",name:b"Down")
+	n=sounding_label(edit dst:,at:n,id:0x03332c2fe74ea3b1,suffix:b"/1",name:b"Move")
+	n=sounding_label(edit dst:,at:n,id:0x03332c2fe74ea3b1,suffix:b"/2",name:b"Up")
+	n=sounding_label(edit dst:,at:n,id:0x03332c2fe74ea3b1,suffix:b"/3",name:b"Cancel")
+	n=sounding_label(edit dst:,at:n,id:0x06f6318b554b3d5c,suffix:b"",name:b"Args")
+	n=sounding_label(edit dst:,at:n,id:0x13b3f5afa0862d1c,suffix:b"",name:b"Place")
+	n=sounding_label(edit dst:,at:n,id:0x1b0984b886676c5d,suffix:b"",name:b"exact-game-web-sounding::exact_game_web_sounding")
+	n=sounding_label(edit dst:,at:n,id:0x207a79333043f971,suffix:b"",name:b"Listener")
+	n=sounding_label(edit dst:,at:n,id:0x2492f5fb1b05b45e,suffix:b"",name:b"Text")
+	n=sounding_label(edit dst:,at:n,id:0x2b5e4bbded1a59d8,suffix:b"",name:b"exact-game-core::exact_game_core::pose")
+	n=sounding_label(edit dst:,at:n,id:0x2d359b082b6998d1,suffix:b"",name:b"PartTint")
+	n=sounding_label(edit dst:,at:n,id:0x2de969afacdaa7a6,suffix:b"",name:b"Shape")
+	n=sounding_label(edit dst:,at:n,id:0x4167562633a40dd2,suffix:b"",name:b"WorldPose")
+	n=sounding_label(edit dst:,at:n,id:0x42c1b36472c3bd9f,suffix:b"",name:b"exact.links")
+	n=sounding_label(edit dst:,at:n,id:0x45307213b112067e,suffix:b"",name:b"Quat")
+	n=sounding_label(edit dst:,at:n,id:0x47a9f592c61daa59,suffix:b"",name:b"Voice")
+	n=sounding_label(edit dst:,at:n,id:0x4840986c1ccf4b40,suffix:b"",name:b"Ears")
+	n=sounding_label(edit dst:,at:n,id:0x48d785fb3005fe2c,suffix:b"",name:b"Tint")
+	n=sounding_label(edit dst:,at:n,id:0x491d3119cd6ed171,suffix:b"",name:b"Hum")
+	n=sounding_label(edit dst:,at:n,id:0x53d81166f6f0bdf3,suffix:b"",name:b"Drifter")
+	n=sounding_label(edit dst:,at:n,id:0x5ed2d4d910800a8f,suffix:b"",name:b"Orbit")
+	n=sounding_label(edit dst:,at:n,id:0x6db209aee4a18a9c,suffix:b"",name:b"Mesh")
+	n=sounding_label(edit dst:,at:n,id:0x72becd9bc017709d,suffix:b"",name:b"exact-game-mesh::exact_game_mesh")
+	n=sounding_label(edit dst:,at:n,id:0x757a4c2248c0b9da,suffix:b"",name:b"Entity")
+	n=sounding_label(edit dst:,at:n,id:0x7a6212e94a3c7b09,suffix:b"",name:b"InputEvent")
+	n=sounding_label(edit dst:,at:n,id:0x9bce0e43ef398c96,suffix:b"",name:b"WorldMatrix")
+	n=sounding_label(edit dst:,at:n,id:0x9bfc89548d1236b8,suffix:b"",name:b"Reach")
+	n=sounding_label(edit dst:,at:n,id:0x9fffdb19feb853bf,suffix:b"",name:b"Ray")
+	n=sounding_label(edit dst:,at:n,id:0xad26da63e3f52e71,suffix:b"",name:b"InHierarchy")
+	n=sounding_label(edit dst:,at:n,id:0xaf5e911d84c019d1,suffix:b"",name:b"InputKind")
+	n=sounding_label(edit dst:,at:n,id:0xaf5e911d84c019d1,suffix:b"/0",name:b"Pressed")
+	n=sounding_label(edit dst:,at:n,id:0xaf5e911d84c019d1,suffix:b"/1",name:b"Released")
+	n=sounding_label(edit dst:,at:n,id:0xaf5e911d84c019d1,suffix:b"/2",name:b"Axis")
+	n=sounding_label(edit dst:,at:n,id:0xaf5e911d84c019d1,suffix:b"/3",name:b"Pointer")
+	n=sounding_label(edit dst:,at:n,id:0xaf5e911d84c019d1,suffix:b"/4",name:b"Arguments")
+	n=sounding_label(edit dst:,at:n,id:0xaf5e911d84c019d1,suffix:b"/5",name:b"Message")
+	n=sounding_label(edit dst:,at:n,id:0xaf5e911d84c019d1,suffix:b"/6",name:b"Content")
+	n=sounding_label(edit dst:,at:n,id:0xb1c80c63c66f764d,suffix:b"",name:b"exact-game-audio::exact_game_audio")
+	n=sounding_label(edit dst:,at:n,id:0xb357d919a722bb44,suffix:b"",name:b"Pose")
+	n=sounding_label(edit dst:,at:n,id:0xbbb97b1c63507dc0,suffix:b"",name:b"Number")
+	n=sounding_label(edit dst:,at:n,id:0xc1fff4f356dfb2fb,suffix:b"",name:b"Transform")
+	n=sounding_label(edit dst:,at:n,id:0xcb3342908c92f9db,suffix:b"",name:b"exact-game-2d::exact_game_2d")
+	n=sounding_label(edit dst:,at:n,id:0xcd48100253ee2fe7,suffix:b"",name:b"Wind")
+	n=sounding_label(edit dst:,at:n,id:0xcf2f037e142be39c,suffix:b"",name:b"Glow")
+	n=sounding_label(edit dst:,at:n,id:0xd1f45b46395d6eea,suffix:b"",name:b"Pointer")
+	n=sounding_label(edit dst:,at:n,id:0xd6cd099c566baef6,suffix:b"",name:b"Inbound")
+	n=sounding_label(edit dst:,at:n,id:0xe4b8150818d964a2,suffix:b"",name:b"Vec3")
+	n=sounding_label(edit dst:,at:n,id:0xe4b8160818d96655,suffix:b"",name:b"Vec2")
+	n=sounding_label(edit dst:,at:n,id:0xf34d0dd2e0a37379,suffix:b"",name:b"exact-game-drift::exact_game_drift")
+	n=sounding_label(edit dst:,at:n,id:0xf3a16a24b24eccdc,suffix:b"",name:b"Sprite")
+	n=sounding_label(edit dst:,at:n,id:0xf7dbe8a7c839a675,suffix:b"",name:b"Body")
+	n=sounding_label(edit dst:,at:n,id:0xffc28d752b99bd39,suffix:b"",name:b"exact-game-render-core::exact_game_render_core::looks")
+	return n
+
+@export_abi
+pub fn sounding_schema(edit dst:Slice[u8]) -> u32:
+	facets fuel
+	if dst.len<2746: return 0
+	let commands=b"[\"exact.dev/\"]"
+	let input=b"{record:[[\"at\",'U64'],[\"player\",'U8'],[\"kind\",{variants:[[0, \"Pressed\", [[\"0\",'Str']]],[1, \"Released\", [[\"0\",'Str']]],[2, \"Axis\", [[\"0\",'Str'],[\"1\",{array:[2,'F32']}]]],[3, \"Pointer\", [[\"0\",{record:[[\"position\",{array:[2,'I32']}],[\"view_size\",{array:[2,'U32']}],[\"view\",'U32'],[\"phase\",{variants:[[0, \"Down\", []],[1, \"Move\", []],[2, \"Up\", []],[3, \"Cancel\", []]]}],[\"ray\",{option:{record:[[\"origin\",{array:[3,'I32']}],[\"direction\",{array:[3,'I32']}]]}}]]}]]],[4, \"Arguments\", [[\"0\",{seq:'U8'}]]],[5, \"Message\", [[\"0\",{record:[[\"topic\",'Str'],[\"payload\",{seq:'U8'}]]}]]],[6, \"Content\", [[\"resource\",'U64'],[\"digest\",'U64']]]]}]]}"
+	let args=b"{record:[[\"bodies\",'U32'],[\"rest\",'Bool'],[\"panic_at\",'U64'],[\"paused\",'Bool']]}"
+	var names:FixedArray[u8,2048]=fixed_new()
+	let length=sounding_labels(edit dst:names.as_mut_slice())
+	var p=gw_export(edit dst:,slot:5,value:commands,number:0)
+	p+=gw_export(edit dst:dst.tail_mut(p),slot:6,value:input,number:0)
+	p+=gw_export(edit dst:dst.tail_mut(p),slot:7,value:args,number:0)
+	p+=gw_export(edit dst:dst.tail_mut(p),slot:8,value:b"",number:60)
+	p+=gw_export(edit dst:dst.tail_mut(p),slot:9,value:b"",number:59144312598626305)
+	return p+gw_export(edit dst:dst.tail_mut(p),slot:10,value:names.as_slice().take(length),number:0)
+
+// Kept and rollback both publish resume_live. Unhooked games have no store.
+@export_abi
+pub fn sounding_resume(kind,completed:u32,failed,poisoned:bool) -> u32:
+	if kind!=1 and kind!=2: return 0xffffffff
+	return gws_resume(completed:,failed:,poisoned:)

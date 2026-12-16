@@ -1,0 +1,20 @@
+text: b"oops"	text: b"ooPs"
+if kind>17: return 0	if kind>16: return 0
+if kind==15: p=wf_payload	if kind==14: p=wf_payload
+count+k*2	count+k*3
+w[d+1]=6	w[d+1]=7
+w[d+3]=gd_SampleCount_Four	w[d+3]=gd_SampleCount_One
+w[pipeline+7]=gd_Topology_TriangleList	w[pipeline+7]=gd_Topology_TriangleStrip
+if commit==0: return gd_cancel	if commit!=0: return gd_cancel
+attach: attached!=0	attach: attached==0
+w[6]=bits	w[6]=0
+w[63]=4096	w[63]=4095
+w[64]=1	w[64]=0
+x: id)	x: 0)
+phase!=0 and w[0]!=before	phase==0 and w[0]!=before
+phase!=0 and w[0]!=before	phase!=0 and w[0]==before
+phase!=0 and w[0]!=before	false
+native: false, runs: true, web:)	native: false, runs: false, web:)
+code==112 or code==1010	false
+code==112 or code==1010	code==112 and code==1010
+dst.len<52+n	dst.len<=52+n

@@ -66,6 +66,8 @@ fn te_push_cases(data: Slice[u8]) -> bool:
 fn test_te_item_refusal() -> bool:
 	facets no_gc, fuel
 	let invalid=te_items_push_text(text: b"\xff", start: 0, source: 0, style: 0)
+	let last=te_items_push_text(text: b"x", start: 0, source: 0xfffffffe, style: 0)
+	if last.kind!=0 or last.source_end!=0xffffffff: return false
 	let over=te_items_push_text(text: b"x", start: 0, source: 0xffffffff, style: 0)
 	let empty=te_items_push_text(text: b"", start: 0, source: 0, style: 0)
 	if invalid.kind!=0xffffffff or over.kind!=0xffffffff or empty.kind!=0xffffffff: return false

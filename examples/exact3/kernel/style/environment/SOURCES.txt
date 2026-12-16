@@ -2,3 +2,10 @@ env.lsrk
 cells.lsrk
 comparison.lsrk
 units.lsrk
+snapshot.lsrk
+names.lsrk
+session.lsrk
+browser.lsrk
+readers.lsrk
+resolve.lsrk
+typed.lsrk

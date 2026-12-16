@@ -1,0 +1,16 @@
+from "types.lsrk" import AtSeen
+from "observed_event.lsrk" import AtObservedEvent, at_observed_push
+
+@export_abi
+pub fn test_at_observed() -> bool:
+	facets fuel
+	var rows: Arena[AtObservedEvent]=arena_new(0)
+	if at_observed_push(edit rows:, tag: 3, message: 0, messages: 1, pid: 8): return false
+	if at_observed_push(edit rows:, tag: 4, message: 0, messages: 1, pid: 8): return false
+	if at_observed_push(edit rows:, tag: 1, message: 1, messages: 1, pid: 8): return false
+	if rows.len!=0: return false
+	for i in 0..<3:
+		if not at_observed_push(edit rows:, tag: i, message: 2-i, messages: 3, pid: -9): return false
+		let r=rows.at(i)
+		if r.kind.tag!=i or r.kind.payload!=i or r.message!=2-i: return false
+	return rows.at(0).pid== -9 and rows.at(1).pid==0 and rows.at(2).pid==0

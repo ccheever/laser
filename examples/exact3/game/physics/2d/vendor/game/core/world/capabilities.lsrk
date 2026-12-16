@@ -33,3 +33,13 @@ pub fn gc_world_capability_result(edit search: GcCapabilitySearch, slot: u32, ma
 		search.slot=slot+1
 		if search.slot==search.count: search.action=0
 	return true
+
+// An unsuccessful search reports the full Rust type path. An
+// insufficient output loan must not expose part of a diagnostic.
+@export_abi
+pub fn gc_world_capability_missing(name: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if dst.len<70 or name.len>dst.len-70: return 0
+	let first=gd_copy(edit dst:, at: 0, src: b"the capability `")
+	let last=gd_copy(edit dst:, at: first, src: name)
+	return gd_copy(edit dst:, at: last, src: b"` is not registered; add it to the game's registration")

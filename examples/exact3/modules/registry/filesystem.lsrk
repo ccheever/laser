@@ -1,0 +1,140 @@
+// Pending op, current tuple offset, unique count, error cursor, write
+// failure flag, temporary name length. A zeroed loan starts a session.
+const MR_STAT: u32=1
+const MR_OPEN: u32=2
+const MR_NEXT: u32=3
+const MR_TYPE: u32=4
+const MR_READ: u32=5
+const MR_CREATE: u32=6
+const MR_WRITE: u32=7
+const MR_CLOSE: u32=8
+const MR_RENAME: u32=9
+const MR_REMOVE: u32=10
+const MR_DONE: u32=11
+
+fn mr_problem(a,b,c: Slice[u8], edit errors: Slice[u8], edit n: u32) -> bool:
+	facets no_gc, fuel
+	let start=n
+	if not ms_open(tag: 1, edit dst: errors, edit n:): return false
+	if not ms_put(edit dst: errors, edit n:, v: a): return false
+	if not ms_put(edit dst: errors, edit n:, v: b): return false
+	if not ms_put(edit dst: errors, edit n:, v: c): return false
+	let close=ms_close(edit dst: errors, start:, n:)
+	return true
+
+fn mr_known(s, name: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var p: u32=5
+	while p<s.len:
+		if ms_is(s:, p: p+5, text: name): return true
+		p=ms_next(s:, p:)
+	return false
+
+// Visit equal keys once, retaining the last value like BTreeMap::insert.
+fn mr_next(s: Slice[u8], prev: u32) -> u32:
+	facets no_gc, fuel
+	var p: u32=5
+	var best=MS_NONE
+	while p<s.len:
+		if prev==MS_NONE or ms_cmp(s:, a: p+5, b: prev+5)>0:
+			if best==MS_NONE or ms_cmp(s:, a: p+5, b: best+5)<=0: best=p
+		p=ms_next(s:, p:)
+	return best
+
+// mode 0 checks, 1 writes, 2 stops after directory preflight.
+// status 0 success, 1 IO error, 2 wrong kind or iterator end.
+// Only the pending request may complete. On -1 grow and retry the
+// same completion. The immutable plan and mode belong to this session.
+@export_abi
+pub fn mr_step(s, dir: Slice[u8], mode, completed, status: u32, name, data: Slice[u8], edit state: Slice[u32], edit errors: Slice[u8], edit tmp: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if state.len<6 or completed!=state[0] or completed>=MR_DONE or mode>2 or status>2: return -2
+	let op=completed
+	var next=MR_DONE
+	var p=state[1]
+	var count=state[2]
+	var n=state[3]
+	var failed=state[4]
+	var size=state[5]
+	var advance=false
+	if op==0:
+		if not ms_rows(s) or s[4]!=6 or base_validate(dir)!=as_u64(dir.len): return -2
+		var q: u32=5
+		while q<s.len:
+			if s[q+4]!=7: return -2
+			let key=ms_at(s:, p: q, i: 0)
+			let value=ms_at(s:, p: q, i: 1)
+			if key==MS_NONE or value==MS_NONE or s[key+4]!=1 or s[value+4]!=1: return -2
+			q=ms_next(s:, p: q)
+		if errors.len<5: return -1
+		errors[4]=6
+		n=5
+		p=MS_NONE
+		next=MR_STAT
+	else if op<=MR_TYPE:
+		if status==1:
+			n=5
+			if not mr_problem(a: dir, b: b": ", c: data, edit errors:, edit n:): return -1
+		else if op==MR_STAT:
+			if status==0:
+				next=MR_OPEN
+			else:
+				if not mr_problem(a: dir, b: b" must be the registry's real declarations directory", c: b"", edit errors:, edit n:): return -1
+		else if op==MR_OPEN:
+			next=MR_NEXT
+		else if op==MR_NEXT and status==2:
+			advance=n==5 and mode!=2
+		else if op==MR_NEXT and mr_known(s:, name:):
+			next=MR_TYPE
+		else:
+			if op==MR_NEXT or status!=0:
+				if not mr_problem(a: b"unrecognised declaration entry ", b: data, c: b"; move it out of the declarations directory", edit errors:, edit n:): return -1
+			next=MR_NEXT
+	else:
+		let file=s.tail(p+10).take(s.read_u32_le(p+5)-1)
+		if op==MR_READ:
+			let v=ms_next(s:, p: p+5)
+			if status!=0 or not ms_is(s:, p: v, text: data):
+				if not mr_problem(a: b"exported declaration ", b: file, c: b" is missing or drifted; run `cargo run -p exact-module-registry --bin export-declarations`", edit errors:, edit n:): return -1
+			advance=true
+		else if op==MR_CLOSE:
+			next=MR_RENAME
+			if failed!=0: next=MR_REMOVE
+		else if op==MR_REMOVE:
+			advance=true
+		else:
+			if status!=0:
+				if not mr_problem(a: file, b: b": ", c: data, edit errors:, edit n:): return -1
+			if op==MR_CREATE:
+				if status==0:
+					next=MR_WRITE
+				else:
+					advance=true
+			else if op==MR_WRITE:
+				failed=status
+				next=MR_CLOSE
+			else if status!=0:
+				next=MR_REMOVE
+			else:
+				advance=true
+	if advance:
+		p=mr_next(s:, prev: p)
+		if p!=MS_NONE:
+			count+=1
+			next=MR_READ
+			if mode==1:
+				let len=s.read_u32_le(p+5)-1
+				if len<5: return -2
+				size=0
+				if not ms_put(edit dst: tmp, edit n: size, v: s.tail(p+10).take(len-5)): return -1
+				if not ms_put(edit dst: tmp, edit n: size, v: b".tmp"): return -1
+				next=MR_CREATE
+	if next==MR_DONE:
+		let seal=ms_close(edit dst: errors, start: 0, n:)
+	state[0]=next
+	state[1]=p
+	state[2]=count
+	state[3]=n
+	state[4]=failed
+	state[5]=size
+	return as_i64(next)

@@ -1,0 +1,50 @@
+// After the tree provider has published bitmap and refusal changes,
+// the remaining cursor only needs the directory's proof and keyword
+// columns. The job keeps a single loan across a 64-level suspension.
+@export_abi
+pub fn la_txn_ancestors(edit m: Slice[u64], edit image: Slice[u64], levels: u32) -> u32:
+	facets fuel
+	if image.len!=32 or levels>64 or m.len<24: return 0
+	if image[0]>m[1] or image[1]>m[1]: return 0
+	let job=m[4]
+	var owner=la_ancestors_new(job:, tree: job, turn: m[0])
+	var held: Arena[LaAncestorUndo]=arena_new(0)
+	var walk=la_tree_idle()
+	walk.deps=as_u32(image[0])
+	walk.keywords=as_u32(image[1])
+	walk.prior=LaIndexPair(first: as_u32(image[2]), second: as_u32(image[3]))
+	walk.after=LaIndexPair(first: as_u32(image[4]), second: as_u32(image[5]))
+	walk.old=la_tree_proof(m: image, at: 6)
+	walk.fresh=la_tree_proof(m: image, at: 17)
+	if image[30]!=0:
+		owner.tree=image[28]
+		owner.turn=image[29]
+		owner.boxed=true
+		owner.suspended=true
+		if not held.push(walk): return 0
+		walk=la_tree_idle()
+		if not la_ancestors_resume(edit owner:, job:, m:, edit saved: held, edit walk:): return 0
+	var cursor=la_layout_job_rollback_txn(0)
+	cursor.ancestors=levels
+	cursor.records=1
+	var unused: FixedArray[u64, 2]=fixed_new()
+	let result=la_ancestors_advance(owner:, job:, edit m:, edit h: unused.as_mut_slice(), edit walk:, edit cursor:)
+	if result==0: return 0
+	if result==1:
+		if not la_ancestors_save(edit owner:, job:, m:, edit saved: held, edit walk:): return 0
+		walk=held.at(0)
+	else:
+		if not la_ancestors_finish(edit owner:, job:, m:, walk:): return 0
+	image[0]=as_u64(walk.deps)
+	image[1]=as_u64(walk.keywords)
+	image[2]=as_u64(walk.prior.first)
+	image[3]=as_u64(walk.prior.second)
+	image[4]=as_u64(walk.after.first)
+	image[5]=as_u64(walk.after.second)
+	let _=la_tree_store_proof(edit m: image, at: 6, p: walk.old)
+	let _=la_tree_store_proof(edit m: image, at: 17, p: walk.fresh)
+	image[28]=owner.tree
+	image[29]=owner.turn
+	image[30]=as_u64(owner.suspended)
+	image[31]=as_u64(cursor.ancestors)
+	return result

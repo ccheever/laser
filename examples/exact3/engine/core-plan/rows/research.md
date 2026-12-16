@@ -94,12 +94,12 @@ instance retirement and remounts still need the mounted owner. See
 Short loans, a full epoch, alias table endpoints, the exact u64 charge
 limit, decimal overflow, equal heap keys, overlapping selectors and
 invalid cursor offsets required extra tests after mutation. The selective
-[sweep](oracle/sweep.tsv) caught 298 of 301 samples. Its three surviving
+[sweep](oracle/sweep.tsv) caught 310 of 313 samples. Its three surviving
 changes affect an unreachable return and two private guards implied by
 caller checks. [The survivor ledger](mutation-survivors.tsv) records
 the reasons. Repeat a changed sample with `./check.sh sweep runs` or
 omit the name to check all source digests and sample changed sources.
-The two tie failures must be actual test failures. The 19 named faults
+The two tie failures must be actual test failures. The 20 named faults
 must compile, then fail at runtime.
 The native audit also skips each generated call separately. A second
 control runs the real map wrappers on the 94 inputs with each of 15
@@ -132,16 +132,23 @@ separate integrated measurements before any shipping change.
 
 ## Joint build
 
-The parent oracle/ledger.py --all accepted the seven claims. Calling
-the parent combined.build with a new scratch directory, an empty
-result list and combined.groups() on the twelve-group checkout passed
-[all 52 steps](oracle/combined-evidence.json). The schema clients,
-loan tests, shared contracts and their Wasm checks passed. The joined
-library, external regions archive and seven separately prefixed native
-owners linked with every object loaded. The rows group supplied
-CpRowsIndex, CpRowsPayload and CpRowsPatch. Joined verification
-approved 9,808 of 17,083 sites. This proves link
-compatibility only. The product test uses the isolated rows overlay.
+At integration commit aa4e82d684, the parent oracle/ledger.py --all
+treats a session path in clocks/coverage.csv as relative to clocks.
+The rows-only validation matched all seven assigned paths, their pinned
+line counts, kinds and K files. The [full build](oracle/combined-evidence.json)
+passed 100 of 110 steps. The first failing line is the two-space
+indentation of cp_direct from admission/direct.lsrk in the tab-indented
+combined file. The same issue prevents the library and eight owner
+builds. No other group or shared source was edited.
+
+A diagnostic rerun of combined.build excluded only admission.
+It passed 112 steps including a second whole-archive link with
+libcohort.a inserted just before --no-whole-archive. Verification
+approved 10,204 of 17,721 sites across 19 groups. The result is
+under without_admission in the same evidence file. The joined
+owner list still lacks the kept and loan modules. The extra link
+checks symbol compatibility with the actual group archive. Cargo
+uses the isolated rows overlay.
 
 ## Update 7 retained storage
 
@@ -236,3 +243,57 @@ and all five Recurring calls. Disabling each of eleven methods in turn
 has to fail the comparison. The count of transitions comes from the
 calls that finished. The million raw-bit key pairs are also embedded in
 up to five alternating option, record and list layers.
+
+## Kept batch migration
+
+The native owner build resolves the published record imports and joins
+the executable helper text from the lead for owner mode. The shared
+portable tests import the exact same providers normally. Wasm arena
+loans reject custom linker arguments. Building this separate suite with
+the parent flags and using its boolean-aware Node runner solved that.
+
+The adapter converts aggregate children in postorder. The plan store
+takes their existing holds on successful construction. This avoids
+routing non-finite numbers through a wire decoder that rejects them.
+The original Rust allocation remains pinned when identity is observable.
+The first abort mutation exposed an untested stack after unpublished
+discard. The new test opens a later generation and publishes again.
+The first generated metadata expectation transposed own and bytes.
+The published CpKept layout and the independent owner test confirmed
+the field order, so the trace now reads key bytes, own, body bytes
+and nested count in order.
+
+
+### Frame and replacement tests
+
+The generator publishes a number pair in every iteration. Every
+sixteenth iteration also publishes an aggregate or scalar pair and
+a string and boolean pair. This totals 1,125,000 batches in a million
+iterations. In the first 4,096 iterations all 4,608 calls also check
+frame paths and replacement. Depth ranges from zero to twelve. Cases
+distinguish absent values from Unit, absent indices from zero and
+check usize::MAX. An extra pin reads the original row, item and frames
+after replacement. A weak reference checks retirement on final drop.
+The direct native probe also checks branching, stale generations,
+refusal with a short destination, unpublished discard and reuse.
+
+The bridge allocates a separate plan store for each occurrence. That
+is additional allocation and conversion work outside the selection
+benchmark. Heap strings, Some, lists and records still need the exact
+Rust allocation to preserve pointer identity across providers. The
+bridge keeps those pins, contexts and lazy calls until final release.
+K returns row and frame facts. Rust converts them at the renderer.
+CpKept records the charge at publication. Later nested repricing uses
+the existing mutable CpRowsPayload.
+
+### Append provider
+
+The same 4,096 run cases also compare the appending length query and
+lookup of each supplied identity without incrementing row visits.
+The first isolated rerun used the main build directory for the trace
+and a second directory for the skip check. The next lacked walk.rs.
+Running the trace and skips together with the original walk fixture
+passed. The actual suffix path calls unique_len and identity_index
+through dyn Kept, including list::Standing and Fresh. Retained frames
+are created only at render time. The ledger, suffix and committed cache
+stay in the data provider. No per-row scan was added to the append path.

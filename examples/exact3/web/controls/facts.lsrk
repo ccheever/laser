@@ -25,15 +25,21 @@ pub fn web_control_fresh(bits: u64, known, mounted, reader: u8) -> bool:
 // Parent IDs are one based. A cyclic or out-of-range ancestry cannot
 // establish a permanent mount.
 @export_abi
+pub fn web_control_ancestor(parent: u32, armed, window: u8) -> i64:
+	if armed!=0 or window!=0: return -1
+	return as_i64(parent)
+
+@export_abi
 pub fn web_control_unconditional(parents: Slice[u32], armed: Slice[u8], site: u32, window: u8) -> bool:
 	facets fuel
-	if window!=0 or parents.len!=armed.len: return false
+	if parents.len!=armed.len: return false
 	var node=site
 	for step in 0..<parents.len:
-		if node>=parents.len or armed[node]!=0: return false
-		let parent=parents[node]
+		if node>=parents.len: return false
+		let parent=web_control_ancestor(parent: parents[node], armed: armed[node], window:)
+		if parent<0: return false
 		if parent==0: return true
-		node=parent-1
+		node=as_u32(parent)-1
 	return false
 
 @export_abi

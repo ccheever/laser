@@ -7,34 +7,6 @@
   "rungs": {
     "1": [
       {
-        "command": "$LASER verify plans.lsrk --lean",
-        "cwd": "$BUILD",
-        "exit": 0,
-        "lean_approved": 801,
-        "lean_residual": 600
-      },
-      {
-        "command": "$LASER build plans.lsrk --release --lean --target=wasm32 --wasm-ld-arg -zstack-size=2097152 -o plans.wasm",
-        "cwd": "$BUILD",
-        "exit": 0,
-        "lean_approved": 801,
-        "lean_residual": 600
-      },
-      {
-        "command": "$LASER verify windows.lsrk --lean",
-        "cwd": "$BUILD",
-        "exit": 0,
-        "lean_approved": 442,
-        "lean_residual": 626
-      },
-      {
-        "command": "$LASER build windows.lsrk --release --lean --target=wasm32 --wasm-ld-arg -zstack-size=2097152 -o windows.wasm",
-        "cwd": "$BUILD",
-        "exit": 0,
-        "lean_approved": 442,
-        "lean_residual": 626
-      },
-      {
         "command": "$LASER build idx.lsrk --release --lean --owner CpSizeIndex --emit-abi abi --static-lib abi/libcpindex.a",
         "cwd": "$BUILD",
         "exit": 0
@@ -72,6 +44,34 @@
         "command": "rustc --edition=2021 --crate-name regions_k --crate-type rlib regions_abi/regions.rs -L regions_abi -lstatic=regions -o regions_abi/libregions_k.rlib",
         "cwd": "$BUILD",
         "exit": 0
+      },
+      {
+        "command": "$LASER verify plans.lsrk --lean",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "lean_approved": 801,
+        "lean_residual": 600
+      },
+      {
+        "command": "$LASER build plans.lsrk --release --lean --target=wasm32 --wasm-ld-arg -zstack-size=2097152 -o plans.wasm",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "lean_approved": 801,
+        "lean_residual": 600
+      },
+      {
+        "command": "$LASER verify windows.lsrk --lean",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "lean_approved": 443,
+        "lean_residual": 628
+      },
+      {
+        "command": "$LASER build windows.lsrk --release --lean --target=wasm32 --wasm-ld-arg -zstack-size=2097152 -o windows.wasm",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "lean_approved": 443,
+        "lean_residual": 628
       }
     ],
     "2": [
@@ -115,8 +115,8 @@
         "command": "$LASER test windows.lsrk --json --pilot-fuel 4000000000 --native-timeout-ms 3600000",
         "cwd": "$BUILD",
         "exit": 0,
-        "queries": 9907,
-        "distinct": 3084,
+        "queries": 9967,
+        "distinct": 3143,
         "largest": 1001000,
         "passed": 16,
         "tests": 16,
@@ -373,20 +373,51 @@
         "different": [],
         "configuration": "appkit",
         "exercised": {
-          "window": 24,
           "launch": 27,
-          "inspect": 27
+          "inspect": 27,
+          "window": 24
         }
       }
     ]
+  },
+  "base": {
+    "vendor/base/checksum.lsrk": "007",
+    "vendor/base/codec.lsrk": "007",
+    "vendor/base/cursor.lsrk": "007",
+    "vendor/base/digest.lsrk": "007",
+    "vendor/base/fields.lsrk": "007",
+    "vendor/base/ignore.lsrk": "007",
+    "vendor/base/json.lsrk": "007",
+    "vendor/base/libm/binary.lsrk": "007",
+    "vendor/base/libm/cube.lsrk": "007",
+    "vendor/base/libm/elementary.lsrk": "007",
+    "vendor/base/libm/fused.lsrk": "007",
+    "vendor/base/libm/integral.lsrk": "007",
+    "vendor/base/libm/logarithm.lsrk": "007",
+    "vendor/base/libm/power.lsrk": "007",
+    "vendor/base/libm/remainder.lsrk": "007",
+    "vendor/base/libm/roots.lsrk": "007",
+    "vendor/base/libm/selection.lsrk": "007",
+    "vendor/base/libm/single.lsrk": "007",
+    "vendor/base/libm/trig.lsrk": "007",
+    "vendor/base/number.lsrk": "007",
+    "vendor/base/order.lsrk": "007",
+    "vendor/base/pull.lsrk": "007",
+    "vendor/base/radix.lsrk": "007",
+    "vendor/base/table.lsrk": "007",
+    "vendor/base/text.lsrk": "007",
+    "vendor/base/vector.lsrk": "007",
+    "lists/vendor/base/006/fields.lsrk": "007",
+    "lists/vendor/base/006/number.lsrk": "007",
+    "lists/vendor/base/006/text.lsrk": "007"
   },
   "compact.z": {
     "sha256": "cf08df305f1665edee40b1cd45a0ad5b5e6872d0ac8b113c3b809aed658c0292",
     "bytes": 101330
   },
   "cases.z": {
-    "sha256": "b2cd9d936fac78dbc4c1dc4655937fb567b4b8f5608980b711b519bef5d0c8ca",
-    "bytes": 2709834
+    "sha256": "035c0fe345de536c28433bfb11b5dcfeafd6362201a695e5d539f80e9ba8e626",
+    "bytes": 2719677
   },
   "plans.z": {
     "sha256": "8f6bdb8c46cdcb6003a0ed49bb7f702463211a4b97ab7a0b3d7ea26db30635ac",
@@ -396,7 +427,7 @@
     "appkit": {
       "tests": 28,
       "plan_calls": 50,
-      "windows": 2063,
+      "windows": 2123,
       "events": {
         "feedback": 592,
         "action": 26,
@@ -419,7 +450,6 @@
   },
   "test_files": 6,
   "rust_cases": 91,
-  "staged": true,
   "integrated": false,
   "failure": [
     {

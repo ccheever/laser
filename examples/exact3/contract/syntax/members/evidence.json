@@ -4,7 +4,7 @@
   "laser_sha256": "831042dc085cfce907e04baa807a417e388d91a514e6abae69d55e71b9a39abe",
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "module": "9169f16c893294c2a32f3b85481c0e33bcb8893907197a81660856a57fee0b11",
+  "module": "977c45cb75ed5402f4d17992072833183c74132d8565c1a009767eb50a99feff",
   "vectors": "1cc4181b4b3911732501341498d19318df3c1da3c67f2fea2914145b7173a94a",
   "build": {
     "rung": 1,
@@ -20,15 +20,17 @@
       "text.lsrk": "007"
     },
     "sources": 23,
-    "lean_approved": 973,
-    "residual": 570
+    "lean_approved": 976,
+    "residual": 572
   },
   "replay": {
     "rung": 2,
     "command": "./check.sh (laser test cases.lsrk, node oracle/wasm.js)",
-    "tests": 587,
-    "wasm32": 587,
+    "tests": 596,
+    "wasm32": 596,
     "vectors": 2032,
+    "streamed_bytes": 4294967333,
+    "stream_loans": 65537,
     "differential": "./generated",
     "inputs_per_text_entry": 1000000,
     "invalid_bytes": 128,
@@ -39,18 +41,10 @@
   },
   "mutations": {
     "command": "./check.sh (laser test negative.lsrk)",
-    "targeted_refused": 42,
-    "negative_tests": 74,
+    "targeted_refused": 51,
+    "negative_tests": 92,
     "sweep_command": "./check.sh sweep (kmutate --max 12 --seed 41)",
-    "sweep_pins": {
-      "tool": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-      "idioms": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-      "test_steps": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-      "params": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-      "anatomy": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-      "members": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-      "payload": "91ed8193ec878057442a32463ff2c33e4a7b57be"
-    },
+    "sweep_record": "fdc2a63c6539682ffec41c7f6ecf00b67a04a69de2325840d14b21466acfda58",
     "sweep_refused": {
       "tool.lsrk": 12,
       "idioms.lsrk": 12,
@@ -60,6 +54,7 @@
       "members.lsrk": 12,
       "payload.lsrk": 12
     },
+    "retained_refusals": {},
     "survived": 0
   },
   "integrated": {
@@ -68,11 +63,27 @@
     "layouts": 91,
     "step_kinds": 47,
     "panic_checks": 2,
-    "abi_entries": 22,
-    "runtime_routes": 160,
-    "stock_fallbacks_rejected": 160,
-    "result_probes": 1023,
-    "probed_routes": 160,
+    "abi_entries": 25,
+    "runtime_routes": 163,
+    "stock_routes_absent": 163,
+    "public_bodies": 23,
+    "stock_fallbacks_rejected": 23,
+    "overflow_checks": {
+      "yes": {
+        "arguments": 18,
+        "splice_states": 16,
+        "logical_boundaries": 42
+      },
+      "no": {
+        "arguments": 18,
+        "splice_states": 16,
+        "logical_boundaries": 42
+      }
+    },
+    "wide_answers": 68,
+    "wide_sha256": "e32b7eec224df4184562d3a4edae70b7d938cc0e38ef2064863ec6e36e4d0fc1",
+    "result_probes": 1026,
+    "probed_routes": 163,
     "contract_syntax": 167,
     "contract_validate": 1,
     "adapter_driver": "CS_ROUTES=adapted.routes ./adapted > adapted.tsv && cmp answers.tsv adapted.tsv && python3 oracle/routes.py verify",

@@ -117,7 +117,7 @@ def run_matrix(tree, work, run, overlay, report, compact=False):
     required=set("""ao_accept ao_arrive ao_base ao_bind ao_boot ao_bracket ao_collection
         ao_deadline ao_directory ao_directory_result ao_drain ao_due ao_elapsed
         ao_entry ao_leeway ao_lend ao_live ao_offset ao_open ao_partition ao_read
-        ao_registry ao_route ao_scheme ao_session ao_start ao_style ao_time ao_view
+        ao_register ao_check_links ao_route ao_scheme ao_session ao_start ao_style ao_time ao_view
         ao_wall ao_zone ea_location_of queue_base queue_calibrate queue_count queue_pop
         queue_push queue_size""".split())
     observed={symbol for row in cases for symbol in row.split('\t')[2].split()}

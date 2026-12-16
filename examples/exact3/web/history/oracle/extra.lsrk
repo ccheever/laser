@@ -513,7 +513,23 @@ pub fn test_web_history_part_9003() -> bool:
 	w[3]=3
 	if web_test_part(w: w.as_slice(), len: 6, data: b"r", cap: 4096)!= -3: return false
 	w[3]=2
-	return web_test_part(w: w.as_slice(), len: 6, data: b"r", cap: 4096)>=8
+	if web_test_part(w: w.as_slice(), len: 6, data: b"r", cap: 4096)<8: return false
+	// A continuation part whose quoted text does not fit the destination.
+	w[1]=0
+	w[3]=0
+	let s=b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+	for cap in 8..<50:
+		if web_test_part(w: w.as_slice(), len: 6, data: s, cap:)!= -1: return false
+	if web_test_part(w: w.as_slice(), len: 6, data: s, cap: 4096)<48: return false
+	// A last part whose quoted text fits but whose escaped piece does not,
+	// with room left for the long listener tail: the answer is still -1.
+	var big: Arena[u8]=arena_new(0)
+	for i in 0..<3000:
+		if not big.push(97): return false
+	w[2]=1
+	for cap in 3002..<3010:
+		if web_test_part(w: w.as_slice(), len: 6, data: big.as_slice(), cap:)!= -1: return false
+	return true
 
 pub fn test_web_history_part_9004() -> bool:
 	// A part may end inside a scalar unless it is the last. Invalid bytes
@@ -526,3 +542,320 @@ pub fn test_web_history_part_9004() -> bool:
 	w[2]=1
 	if web_test_part(w: w.as_slice(), len: 5, data: s, cap: 64)!= -2: return false
 	return web_test_part(w: w.as_slice(), len: 5, data: b"a\xce\xbb", cap: 64)==11
+
+// The scalar boundary at or before at+part, as the adapter cuts parts.
+fn web_test_edge(s: Slice[u8], at, part: u32) -> u32:
+	var end=s.len
+	if s.len-at>part: end=at+part
+	for k in 0..<4:
+		if end<s.len and end>at and (s[end]&192)==128: end-=1
+	return end
+
+fn web_test_send(edit pair: Arena[u8], s: Slice[u8]) -> bool:
+	for i in 0..<s.len:
+		if not pair.push(s[i]): return false
+	return true
+
+// Verify a candidate key at `at` one piece at a time: 0 rejects, 2 or
+// 514 accepts (514 when the key ends with an identifier), 9 fails.
+// Pieces are at most 9 bytes, so a fixed buffer holds key and lookahead.
+fn web_test_verify(key, s: Slice[u8], at, part: u32) -> u32:
+	if part>9: return 9
+	var pair: FixedArray[u8,32]=fixed_new()
+	var pos: u32=0
+	for step in 0..<(key.len+1):
+		var stop=key.len
+		if key.len-pos>part: stop=pos+part
+		for k in 0..<4:
+			if stop<key.len and stop>pos and (key[stop]&192)==128: stop-=1
+		var n: u32=0
+		for i in pos..<stop:
+			pair[n]=key[i]
+			n+=1
+		if at+pos>s.len: return 9
+		for i in (at+pos)..<s.len:
+			if i>=at+stop+4: break
+			pair[n]=s[i]
+			n+=1
+		var w: FixedArray[u32,4]=fixed_new()
+		w[0]=1
+		w[1]=1
+		if stop==key.len: w[2]=1
+		w[3]=stop-pos
+		var r: FixedArray[u8,8]=fixed_new()
+		let view=pair.as_slice()
+		if web_script_part(m: w.as_slice(), data: view.take(n), edit dst: r.as_mut_slice())!=8: return 9
+		let result=as_u32(r[4])|(as_u32(r[5])<<8)
+		if result!=1: return result
+		pos=stop
+	return 9
+
+// One scan step of the part-wise code_replace. st holds the carry state,
+// the skip flag, the cursor and the start of the unspliced text.
+fn web_test_code_step(key, s, to: Slice[u8], edit st: Slice[u32], edit stream: Arena[u8], part: u32) -> bool:
+	if st.len!=4 or key.len==0 or st[2]>=s.len: return false
+	let at=st[2]
+	let end=web_test_edge(s:, at:, part:)
+	var w: FixedArray[u32,5]=fixed_new()
+	w[1]=1
+	w[2]=st[0]
+	w[3]=st[1]
+	w[4]=as_u32(key[0])
+	var r: FixedArray[u8,8]=fixed_new()
+	let rest=s.tail(at)
+	if web_script_part(m: w.as_slice(), data: rest.take(end-at), edit dst: r.as_mut_slice())!=8: return false
+	let used=as_u32(r[0])|(as_u32(r[1])<<8)|(as_u32(r[2])<<16)|(as_u32(r[3])<<24)
+	if used>end-at: return false
+	let here=at+used
+	st[2]=here
+	st[0]=as_u32(r[4])|(as_u32(r[5])<<8)
+	st[1]=0
+	if st[0]!=1024: return true
+	let result=web_test_verify(key:, s:, at: here, part:)
+	if result==9 or result==1: return false
+	if result==0:
+		st[1]=1
+		st[0]=0
+		return true
+	st[0]=result-2
+	if here<st[3] or here>s.len or key.len>s.len-here: return false
+	let head=s.tail(st[3])
+	if not web_test_send(edit pair: stream, s: head.take(here-st[3])): return false
+	if not web_test_send(edit pair: stream, s: to): return false
+	st[3]=here+key.len
+	st[2]=st[3]
+	return true
+
+// Stream a Rust code_replace vector (three text spans) through the
+// part-wise scanner and compare the spliced result with Rust's answer.
+fn web_test_code_stream(m: Slice[u32], data, want: Slice[u8], part: u32) -> bool:
+	if m.len!=6: return false
+	let a=data.tail(m[0])
+	let s=a.take(m[1])
+	let b=data.tail(m[2])
+	let key=b.take(m[3])
+	let c=data.tail(m[4])
+	let to=c.take(m[5])
+	var stream: Arena[u8]=arena_new(0)
+	var st: FixedArray[u32,4]=fixed_new()
+	for step in 0..<(2*s.len+2):
+		if st[2]>=s.len: break
+		if not web_test_code_step(key:, s:, to:, edit st: st.as_mut_slice(), edit stream:, part:): return false
+	if st[3]>s.len: return false
+	let tail=s.tail(st[3])
+	if not web_test_send(edit pair: stream, s: tail): return false
+	let got=stream.as_slice()
+	return got.len==want.len and got.eq_at(0,want)
+
+fn web_test_indices(w: Slice[u32], len: u32, data: Slice[u8], want: i64, bit: u8) -> bool:
+	var d: FixedArray[u8,4]=fixed_new()
+	d[0]=9
+	let r=web_keep_indices(m: w.take(len), data:, edit dst: d.as_mut_slice())
+	if r!=want: return false
+	return want<0 or d[0]==bit
+
+pub fn test_web_keep_indices_9001() -> bool:
+	// web_keep.rs eligible_indices: the first fetch whose name equals the
+	// resource source decides, and a header value containing `{` (here at
+	// offset 0) excludes the resource.
+	var w: FixedArray[u32,16]=fixed_new()
+	w[1]=1
+	w[2]=1
+	w[4]=1
+	w[5]=1
+	w[6]=1
+	w[8]=2
+	w[9]=1
+	w[10]=1
+	w[11]=3
+	w[12]=3
+	w[13]=6
+	w[14]=5
+	if not web_test_indices(w: w.as_slice(), len: 15, data: b"babx-v{tok}", want: 1, bit: 0): return false
+	if not web_test_indices(w: w.as_slice(), len: 15, data: b"babx-vtokok", want: 1, bit: 1): return false
+	// Malformed rows: a short fetch row, a header count past the words,
+	// and bad name, key and value spans.
+	if not web_test_indices(w: w.as_slice(), len: 7, data: b"babx-v{tok}", want: -3, bit: 0): return false
+	w[7]=1
+	if not web_test_indices(w: w.as_slice(), len: 8, data: b"babx-v{tok}", want: -3, bit: 0): return false
+	w[7]=0
+	w[5]=99
+	if not web_test_indices(w: w.as_slice(), len: 8, data: b"babx-v{tok}", want: -2, bit: 0): return false
+	w[5]=1
+	w[11]=99
+	if not web_test_indices(w: w.as_slice(), len: 15, data: b"babx-v{tok}", want: -2, bit: 0): return false
+	w[11]=3
+	w[13]=99
+	return web_test_indices(w: w.as_slice(), len: 15, data: b"babx-v{tok}", want: -2, bit: 0)
+
+pub fn test_web_instance_edit_9100() -> bool:
+	// Unknown edit operations and hook ids are refused.
+	var a: FixedArray[u32,2]=fixed_new()
+	var d: FixedArray[u8,256]=fixed_new()
+	for op in 0..<20:
+		a[0]=op
+		a[1]=0
+		let known=op==1 or op==2 or op==4 or op==9 or op==10 or op==11 or op==12 or op==13 or op==15 or op==16
+		let r=web_instance_edit(m: a.as_slice(), data: b"", edit dst: d.as_mut_slice())
+		if known and r<0: return false
+		if not known and r!= -3: return false
+	a[0]=9
+	a[1]=4
+	return web_instance_edit(m: a.as_slice(), data: b"", edit dst: d.as_mut_slice())== -3
+
+pub fn test_web_instance_plan_9100() -> bool:
+	// A handler count past the remaining words is refused.
+	var a: FixedArray[u32,17]=fixed_new()
+	var d: FixedArray[u8,256]=fixed_new()
+	a[14]=1
+	if web_instance_plan(m: a.as_slice(), data: b"", edit dst: d.as_mut_slice())<0: return false
+	a[14]=2
+	return web_instance_plan(m: a.as_slice(), data: b"", edit dst: d.as_mut_slice())== -3
+
+fn web_test_depths(w: Slice[u32], len: u32, want: i64) -> bool:
+	var d: FixedArray[u8,64]=fixed_new()
+	let r=web_instance_depths(m: w.take(len), data: b"", edit dst: d.as_mut_slice())
+	if want<0: return r==want
+	return r==want and d[0]==0 and d[1]==1 and d[2]==91 and d[3]==48 and d[4]==93
+
+pub fn test_web_instance_depths_9300() -> bool:
+	// Arm rows: an enclosing arm may name any arm (here the last, m[0]),
+	// never past it; each and frame flags are bits; a slot owner is an arm.
+	// route_instances.rs walks region.arm through any arm, so a slot owned
+	// by arm 0 inside a `when` arm 1 has depth 0.
+	var w: FixedArray[u32,10]=fixed_new()
+	w[0]=2
+	w[2]=2
+	w[8]=1
+	if not web_test_depths(w: w.as_slice(), len: 10, want: 5): return false
+	w[2]=3
+	if not web_test_depths(w: w.as_slice(), len: 10, want: -3): return false
+	w[2]=2
+	w[3]=2
+	if not web_test_depths(w: w.as_slice(), len: 10, want: -3): return false
+	w[3]=0
+	w[4]=2
+	if not web_test_depths(w: w.as_slice(), len: 10, want: -3): return false
+	w[4]=0
+	w[8]=3
+	return web_test_depths(w: w.as_slice(), len: 10, want: -3)
+
+// The quote, span, digest and text helpers on the edges no writer
+// reaches with well-formed words. serde_json::to_string("</script>") is
+// "\"</script>\"": only inline scripts escape the closing tag.
+pub fn test_web_history_bytes_9500() -> bool:
+	var d: FixedArray[u8,16]=fixed_new()
+	if web_history_quote(edit dst: d.as_mut_slice(), pos: 0, s: b"</script>", inline_js: false)!=11: return false
+	if not web_history_equal(a: d.as_slice().take(11), b: b"\"</script>\""): return false
+	var e: FixedArray[u8,16]=fixed_new()
+	if web_history_quote(edit dst: e.as_mut_slice(), pos: 0, s: b"</script>", inline_js: true)<=11: return false
+	// Short at a nonzero position: plain, inline before and after escaping.
+	var f: FixedArray[u8,16]=fixed_new()
+	let s4=f.as_mut_slice()
+	if web_history_quote(edit dst: s4.take_mut(4), pos: 1, s: b"abcd", inline_js: false)!= -1: return false
+	if web_history_quote(edit dst: s4.take_mut(4), pos: 1, s: b"ab", inline_js: true)!= -1: return false
+	if web_history_quote(edit dst: s4.take_mut(12), pos: 1, s: b"</script>", inline_js: true)!= -1: return false
+	if web_history_quote(edit dst: s4.take_mut(12), pos: -3, s: b"", inline_js: false)!= -3: return false
+	if web_history_quote(edit dst: s4.take_mut(12), pos: 1, s: b"\xff", inline_js: false)!= -2: return false
+	return web_history_quote(edit dst: s4.take_mut(12), pos: 1, s: b"</script", inline_js: false)==11
+
+pub fn test_web_history_bytes_9501() -> bool:
+	var w: FixedArray[u32,3]=fixed_new()
+	w[1]=2
+	let m=w.as_slice()
+	if not web_history_span(m:, at: 0, data: b"ab"): return false
+	if web_history_span(m: m.take(1), at: 0, data: b"ab"): return false
+	if web_history_span(m: m.take(2), at: 1, data: b"ab"): return false
+	if web_history_span(m: m.take(2), at: 2, data: b"ab"): return false
+	if web_history_span(m: m.take(2), at: 3, data: b"ab"): return false
+	if web_history_span(m:, at: 0, data: b"a"): return false
+	var d: FixedArray[u8,64]=fixed_new()
+	if web_history_text(m:, at: 0, data: b"a", edit dst: d.as_mut_slice(), pos: 0, mode: 0)!= -2: return false
+	if web_history_text(m:, at: 2, data: b"ab", edit dst: d.as_mut_slice(), pos: 0, mode: 0)!= -2: return false
+	if web_history_text(m:, at: 0, data: b"ab", edit dst: d.as_mut_slice(), pos: 0, mode: 1)!=4: return false
+	if web_history_sha(s: b"", bytes: 8, edit dst: d.as_mut_slice(), pos: -1)!= -1: return false
+	if web_history_sha(s: b"", bytes: 8, edit dst: d.as_mut_slice(), pos: -3)!= -3: return false
+	// sha256("") starts e3b0c442 98fc1c14.
+	if web_history_sha(s: b"", bytes: 8, edit dst: d.as_mut_slice(), pos: 1)!=17: return false
+	return web_history_equal(a: d.as_slice().tail(1).take(16), b: b"e3b0c44298fc1c14")
+
+// Family words name a parent row at most the row count; guard rows hold
+// two flags and a tag of at most 3. The adapter never sends others.
+pub fn test_web_tab_select_9500() -> bool:
+	var w: FixedArray[u32,6]=fixed_new()
+	var d: FixedArray[u8,4]=fixed_new()
+	w[0]=2
+	if web_tab_select(m: w.as_slice().take(3), data: b"", edit dst: d.as_mut_slice())!= -3: return false
+	// The last row may be a parent.
+	return web_tab_select(m: w.as_slice(), data: b"", edit dst: d.as_mut_slice())==3
+
+pub fn test_web_tab_guards_9500() -> bool:
+	var w: FixedArray[u32,5]=fixed_new()
+	var d: FixedArray[u8,4]=fixed_new()
+	w[0]=9
+	if web_tab_guards(m: w.as_slice().take(2), data: b"", edit dst: d.as_mut_slice())!=1 or d[0]!=0: return false
+	if web_tab_guards(m: w.as_slice().take(1), data: b"", edit dst: d.as_mut_slice())!= -3: return false
+	w[2]=1
+	w[3]=1
+	w[4]=3
+	if web_tab_guards(m: w.as_slice(), data: b"", edit dst: d.as_mut_slice())!=2: return false
+	w[2]=2
+	if web_tab_guards(m: w.as_slice(), data: b"", edit dst: d.as_mut_slice())!= -3: return false
+	w[2]=1
+	w[3]=2
+	if web_tab_guards(m: w.as_slice(), data: b"", edit dst: d.as_mut_slice())!= -3: return false
+	w[3]=1
+	w[4]=4
+	return web_tab_guards(m: w.as_slice(), data: b"", edit dst: d.as_mut_slice())== -3
+
+// Policy and parameter counts whose rows would overflow the word list, and
+// an origin span past the data, with no routes.
+fn web_test_window(p, q, at: u32, want: i64) -> bool:
+	var w: FixedArray[u32,10]=fixed_new()
+	var d: FixedArray[u8,4096]=fixed_new()
+	w[3]=1
+	w[4]=1
+	w[6]=at
+	w[7]=1
+	w[8]=p
+	w[9]=q
+	let r=web_window_emit(m: w.as_slice(), data: b"/", edit dst: d.as_mut_slice())
+	if want>0: return r>want
+	return r==want
+
+pub fn test_web_window_emit_9500() -> bool:
+	if not web_test_window(p: 0, q: 0, at: 0, want: 1000): return false
+	if not web_test_window(p: 0x80000000, q: 0, at: 0, want: -3): return false
+	if not web_test_window(p: 1, q: 0, at: 0, want: -3): return false
+	if not web_test_window(p: 0, q: 0x30000000, at: 0, want: -3): return false
+	if not web_test_window(p: 0, q: 1, at: 0, want: -3): return false
+	return web_test_window(p: 0, q: 0, at: 5, want: -2)
+
+// A parameter row naming route m[0] is past the route table (Rust's
+// plan.routes.get is None) even when the words it would read as a name
+// spell a real route name: one route "a", and the router and openWindow
+// flags read as span (1,1) of "aa". The answer is that of the table
+// without the row.
+fn web_test_far(params: u32, edit d: Slice[u8]) -> i64:
+	var w: FixedArray[u32,29]=fixed_new()
+	w[0]=1
+	w[4]=1
+	w[7]=0xffffffff
+	w[8]=1
+	w[9]=1
+	w[14]=params
+	w[16]=1
+	w[17]=1
+	w[19]=1
+	w[22]=1
+	w[23]=1
+	w[24]=1
+	w[26]=1
+	return web_window_emit(m: w.as_slice().take(15+params*7), data: b"aa", edit dst: d)
+
+pub fn test_web_window_emit_9501() -> bool:
+	var a: FixedArray[u8,4096]=fixed_new()
+	var b: FixedArray[u8,4096]=fixed_new()
+	let n=web_test_far(params: 2, edit d: a.as_mut_slice())
+	if n<=0 or web_test_far(params: 1, edit d: b.as_mut_slice())!=n: return false
+	return web_history_equal(a: a.as_slice().take(as_u32(n)), b: b.as_slice().take(as_u32(n)))

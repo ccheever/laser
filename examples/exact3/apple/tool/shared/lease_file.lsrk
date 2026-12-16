@@ -1,0 +1,14 @@
+from "types.lsrk" import AtLease
+
+// An exclusive create has already succeeded. Retain the file across
+// record_lease and unlink on error, or lend it until session release.
+pub fn at_lease_file_open(generation: u64, file: u32) -> AtLease:
+	requires file!=4294967295
+	return AtLease(generation:, slot: file, held: 1)
+
+pub fn at_lease_file_close(edit lease: AtLease, generation: u64) -> u32:
+	if generation!=lease.generation or lease.held!=1: return 4294967295
+	lease.held=0
+	let file=lease.slot
+	lease.slot=4294967295
+	return file

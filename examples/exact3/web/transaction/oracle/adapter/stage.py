@@ -4,14 +4,12 @@ from pathlib import Path
 
 root = Path(os.environ['RUST_TREE']).resolve()
 tree = Path(os.environ['CARGO_TARGET_DIR']).resolve()/('transaction-timing' if os.getenv('TX_TIMING') else 'transaction-workspace')
-if not (tree/'Cargo.toml').exists():
-    shutil.copytree(root,tree,symlinks=True,ignore=shutil.ignore_patterns('.git','target'),dirs_exist_ok=True)
-
 import re, subprocess, sys
 if __package__:
-    from . import dispatch, flags, publication
+    from . import control, dispatch, flags, gate, publication
 else:
-    import dispatch, flags, publication
+    import control, dispatch, flags, gate, publication
+control.workspace(root,tree)
 adapter=Path(__file__).resolve().parent
 work=Path(os.environ['TMPDIR']).resolve()
 def install():
@@ -86,24 +84,21 @@ def suite(label,opts,env):
     with path.open('w') as log:
         proc=subprocess.run(cmd,env=env,cwd=tree,stdout=log,stderr=subprocess.STDOUT)
     msg=path.read_text()
-    matches=[]
-    for part in re.split(r'(?m)(?=^ +(?:Running [^\n]+\.rs \(|Doc-tests ))',msg)[1:]:
-        rows=re.findall(r"(?m)^test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored",part)
-        if rows: matches.append(rows[-1])
-    result=dict(command=' '.join(cmd),code=proc.returncode,suites=len(matches),
-                passed=sum(int(x[0]) for x in matches),failed=sum(int(x[1]) for x in matches),
-                ignored=sum(int(x[2]) for x in matches))
+    result=gate.report(cmd,proc.returncode,msg)
     if proc.returncode:
-        result['failures']=re.findall(r'^test (\S+) \.\.\. FAILED$',msg,re.M)
         examples=re.findall(r'(?ms)^(?:error\[|thread .*? panicked at ).{0,420}',msg)
         tail='\n'.join(examples[:2]+[msg[-800:]])
         result['output']=tail.replace(str(tree),'$WORKSPACE').replace(str(work),'$TMPDIR').replace(str(tree.parent),'$CARGO_TARGET_DIR').replace(str(Path.home()),'$HOME')
     if label=='assigned' and not proc.returncode:
         dispatch.audit(work,env,msg,result)
-    print(label,result,flush=True)
     return result
 
 def checks():
+    gate.self_test()
+    stock={}
+    for label,cmd,code,path in control.control(root,tree.parent,work):
+        stock[label]=gate.report(cmd,code,path.read_text())
+        print('stock',label,stock[label],flush=True)
     env=install()
     web=['-p','exact-static-web']
     # Record the two assigned suites separately even if other suites fail.
@@ -113,7 +108,14 @@ def checks():
         ('routes',['-p','exact-web-routes-check']),
         ('whole',web)
     ]:
-        yield label,suite(label,opts,env)
+        result=suite(label,opts,env)
+        if label in stock:
+            result['stock']=stock[label]
+            result['accepted']=gate.matches(result,stock[label])
+        else:
+            result['accepted']=result['valid'] and result['code']==0
+        print(label,result,flush=True)
+        yield label,result
 if __name__=='__main__':
     results=list(checks())
-    sys.exit(any(row['code'] for _,row in results))
+    sys.exit(any(not row['accepted'] for _,row in results))

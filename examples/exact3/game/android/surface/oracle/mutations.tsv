@@ -1,0 +1,37 @@
+file	line	class	was	became	result	seconds	source
+surface.lsrk	10	1	index==0	false	refused	22	if index==0: return GasGame(factory: 1, digest: false, assets: false)
+surface.lsrk	10	1	index==0	true	refused	16	if index==0: return GasGame(factory: 1, digest: false, assets: false)
+surface.lsrk	10	1	==	!=	refused	21	if index==0: return GasGame(factory: 1, digest: false, assets: false)
+surface.lsrk	10	1	false	true	refused	29	if index==0: return GasGame(factory: 1, digest: false, assets: false)
+surface.lsrk	10	1	false	true	refused	40	if index==0: return GasGame(factory: 1, digest: false, assets: false)
+surface.lsrk	10	3	1	0	refused	29	if index==0: return GasGame(factory: 1, digest: false, assets: false)
+surface.lsrk	10	3	0	1	refused	36	if index==0: return GasGame(factory: 1, digest: false, assets: false)
+surface.lsrk	10	3	1	2	refused	35	if index==0: return GasGame(factory: 1, digest: false, assets: false)
+surface.lsrk	11	1	false	true	refused	17	if index==1: return GasGame(factory: 2, digest: false, assets: false)
+surface.lsrk	11	1	==	!=	refused	25	if index==1: return GasGame(factory: 2, digest: false, assets: false)
+surface.lsrk	11	1	index==1	true	refused	35	if index==1: return GasGame(factory: 2, digest: false, assets: false)
+surface.lsrk	11	1	index==1	false	refused	30	if index==1: return GasGame(factory: 2, digest: false, assets: false)
+surface.lsrk	11	1	false	true	refused	36	if index==1: return GasGame(factory: 2, digest: false, assets: false)
+surface.lsrk	11	3	1	0	refused	37	if index==1: return GasGame(factory: 2, digest: false, assets: false)
+surface.lsrk	11	3	2	1	refused	36	if index==1: return GasGame(factory: 2, digest: false, assets: false)
+surface.lsrk	11	3	1	2	refused	39	if index==1: return GasGame(factory: 2, digest: false, assets: false)
+surface.lsrk	11	3	2	3	refused	42	if index==1: return GasGame(factory: 2, digest: false, assets: false)
+surface.lsrk	12	1	false	true	refused	22	return GasGame(factory: 0, digest: false, assets: false)
+surface.lsrk	12	1	false	true	refused	39	return GasGame(factory: 0, digest: false, assets: false)
+surface.lsrk	12	3	0	1	refused	36	return GasGame(factory: 0, digest: false, assets: false)
+surface.lsrk	15	1	dst.len<name.len	true	refused	22	if dst.len<name.len: return 0
+surface.lsrk	15	1	dst.len<name.len	false	refused	26	if dst.len<name.len: return 0
+surface.lsrk	15	1	<	<=	refused	38	if dst.len<name.len: return 0
+surface.lsrk	15	3	0	1	refused	33	if dst.len<name.len: return 0
+surface.lsrk	16	1	<	<=	refused	10	for i in 0..<name.len: dst[i]=name[i]
+surface.lsrk	22	1	game.factory==1	false	refused	25	if game.factory==1: return gas_copy(name: b"drift", edit dst:)
+surface.lsrk	22	1	==	!=	refused	31	if game.factory==1: return gas_copy(name: b"drift", edit dst:)
+surface.lsrk	22	1	game.factory==1	true	refused	30	if game.factory==1: return gas_copy(name: b"drift", edit dst:)
+surface.lsrk	22	3	1	0	refused	52	if game.factory==1: return gas_copy(name: b"drift", edit dst:)
+surface.lsrk	22	3	1	2	refused	40	if game.factory==1: return gas_copy(name: b"drift", edit dst:)
+surface.lsrk	23	1	game.factory==2	true	refused	20	if game.factory==2: return gas_copy(name: b"greybox", edit dst:)
+surface.lsrk	23	1	game.factory==2	false	refused	28	if game.factory==2: return gas_copy(name: b"greybox", edit dst:)
+surface.lsrk	23	1	==	!=	refused	31	if game.factory==2: return gas_copy(name: b"greybox", edit dst:)
+surface.lsrk	23	3	2	1	refused	41	if game.factory==2: return gas_copy(name: b"greybox", edit dst:)
+surface.lsrk	23	3	2	3	refused	37	if game.factory==2: return gas_copy(name: b"greybox", edit dst:)
+surface.lsrk	24	3	0	1	refused	41	return 0

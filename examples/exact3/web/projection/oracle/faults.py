@@ -3,6 +3,8 @@ import json
 
 def seeded(laser, run, work, source, fixtures):
     faults = [
+        ("painted","if mounted[site]==0","if mounted[site]!=0"),
+        ("waves","if op==6:\n\t\t\tif id>=seen_slots","if op==5:\n\t\t\tif id>=seen_slots"),
         ("route_rows","nested or load!=10","nested and load!=10"),
         ("shift","edits[2*i]>=end","edits[2*i]>end"),
         ("nested","data-submit","no-submit"),
@@ -23,7 +25,9 @@ def seeded(laser, run, work, source, fixtures):
         witnesses.add("test_web_projection_seed_"+name)
     path=work/"seeded.lsrk"
     path.write_text(source+"\n"+fixtures)
-    r=json.loads(run(laser,"test",path,"--json",reject=True))
+    r=json.loads(run(laser,"test",path,"--native-timeout-ms","3600000","--json",reject=True))
+    from entries import complete
+    complete(r,path)
     failed={x["test"] for x in r["failures"]}
     assert not r["ok"] and not r["fuel_exhausted"] and witnesses<=failed, (witnesses-failed,r)
     return sorted(witnesses)

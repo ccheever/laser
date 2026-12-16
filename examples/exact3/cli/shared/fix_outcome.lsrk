@@ -1,0 +1,57 @@
+from "fix_item.lsrk" import XcliFixItem
+
+// One completed file decision per group, irrespective of edit count.
+// The table holds six u32 fields per group. The payload bytes live
+// in data, except a non-machine reason borrows the schedule tail.
+pub record XcliFixResults:
+	count: u32
+	used: u32
+
+pub record XcliFixOutcome:
+	tag: u32
+	id: u32
+	start: u32
+	size: u32
+	low: u32
+	high: u32
+
+pub fn xcli_results_open() -> XcliFixResults:
+	return XcliFixResults(count: 0,used: 0)
+
+pub fn xcli_results_save(edit s: XcliFixResults,state: Slice[u64],payload: Slice[u8],edit table: Slice[u32],edit data: Slice[u8]) -> bool:
+	requires s.used<=data.len
+	facets fuel
+	if state.len<6 or state[0]!=5 or state[2]>3: return false
+	if state[3]>3 or (state[2]<2)!=(state[3]==0): return false
+	if s.count>=table.len/6 or state[1]>as_u64(payload.len): return false
+	let n=as_u32(state[1])
+	if n>data.len-s.used: return false
+	let i=6*s.count
+	table[i]=as_u32(state[2])
+	table[i+1]=as_u32(state[3])
+	table[i+2]=s.used
+	table[i+3]=n
+	var bytes: u64=0
+	if state[2]<2: bytes=state[5]
+	table[i+4]=as_u32(bytes)
+	table[i+5]=as_u32(bytes>>32)
+	for j in 0..<n: data[s.used+j]=payload[j]
+	s.used+=n
+	s.count+=1
+	return true
+
+pub fn xcli_results_get(s: XcliFixResults,table: Slice[u32],item: XcliFixItem,tail: Slice[u8]) -> XcliFixOutcome:
+	requires s.count<=table.len
+	let bad=XcliFixOutcome(tag: 4,id: 0,start: 0,size: 0,low: 0,high: 0)
+	if s.count>table.len/6 or item.ask==4294967295 or item.group>s.count: return bad
+	if item.group==0:
+		let at=item.detail
+		if at>tail.len or tail.len-at<4: return bad
+		let size=tail.read_u32_le(at)
+		if size>tail.len-at-4: return bad
+		return XcliFixOutcome(tag: 2,id: 4,start: at+4,size:,low: 0,high: 0)
+	let i=6*(item.group-1)
+	let start=table[i+2]
+	let size=table[i+3]
+	if start>s.used or size>s.used-start: return bad
+	return XcliFixOutcome(tag: table[i],id: table[i+1],start:,size:,low: table[i+4],high: table[i+5])

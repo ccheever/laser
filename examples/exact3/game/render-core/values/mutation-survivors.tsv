@@ -1,0 +1,2 @@
+file	line	was	became	result	reason
+values/refusal.lsrk	129	>	>=	SURVIVED	The two comparisons differ only at byte 16. Bytes come exclusively from the immutable catalog. Its hex slots start at 17. A zero low nibble would also trap on the preceding checked subtraction before reaching this branch.

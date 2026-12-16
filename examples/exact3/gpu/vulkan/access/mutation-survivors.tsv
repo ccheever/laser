@@ -1,0 +1,15 @@
+file	line	was	became	source	reason
+timestamps.lsrk	14	>	>=	if n>GV_ACCESS_PASS_LIMIT: n=GV_ACCESS_PASS_LIMIT	At equality the clamp assigns n its current value of 2048.
+timestamps.lsrk	120	>	>=	if q[7]>q[2]: q[7]=q[2]	When request and capacity coincide the extra assignment copies the identical count.
+timestamps.lsrk	39	<	<=	if q.len<7: return 3	At length seven room is zero so every unsigned slot immediately returns 3 without edits.
+timestamps.lsrk	110	>	>=	if op>5: return 4	Operation five always returns from the metadata branch immediately above.
+publication.lsrk	41	pos==owners.len or owners.at(pos).staged!=0	false	if pos==owners.len or owners.at(pos).staged!=0: return 4	Every changed key was successfully indexed in owners and every owner published or the function already returned.
+publication.lsrk	41	or	and	if pos==owners.len or owners.at(pos).staged!=0: return 4	Both operands are false after the two preceding successful loops, including when multiple keys name one object.
+publication.lsrk	43	old==live.len	true	if old==live.len:	Updating an existing key in place preserves its order and writes the identical row selected by gv_hazards_changed in the next loop.
+dispatch.lsrk	22	<	<=	if grow<8: grow=8	At equality the assignment preserves 8.
+dispatch.lsrk	23	<	<=	if grow<rows: grow=rows	At equality the requested count already equals grow.
+dispatch.lsrk	24	>	>=	if grow>max_rows: grow=max_rows	At equality the row count is unchanged.
+dispatch.lsrk	27	>	>=	if length>4294967295: length=4294967295	At the largest slice length the clamp writes exactly the previous value.
+staging.lsrk	59	<	<=	if q.len<9 or q[8]>=as_u64((q.len-9)/8): return 3	A header of exactly nine words has zero slots and fails the following unsigned count check before a write.
+pools.lsrk	19	>	>=	if n>2048: n=2048	The extra assignment at the 2048 pass ceiling preserves the exact count.
+transfer.lsrk	113	false	true	var discard=false	Both branches assign discard before its first read, so its initial value is never observed.

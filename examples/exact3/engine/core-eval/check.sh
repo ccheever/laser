@@ -24,10 +24,13 @@ rustc --edition=2021 -O oracle/debug_table.rs -o "$S/debug_table"
 cmp debug_ranges.lsrk "$S/debug_ranges.lsrk"
 source oracle/collect.sh
 python3 oracle/corpus.py
+# The published shared API against Rust, through the vendored files only.
+python3 oracle/shared_cases.py "$S/shared-cases" "$S/ref/vectors/shared.bin" | tee "$S/shared-cases.log"
+"$LASER" test "$S/shared-cases/cases_test.lsrk" --target=native64 2>&1 | tee "$S/shared-replay.log"
 (cd "$S/ref" && CE_FIELD_TRACE="$S/reference-fields" cargo test --offline --locked --tests > "$S/rust-tests.log")
 source oracle/run.sh
 "$LASER" verify "$S/ce.lsrk" --target=native64 --lean > "$S/verify.log"
-python3 oracle/replay.py text number quadratic rem lists record bounds wire calls routes traps link "fmt-*"
+python3 oracle/replay.py text number quadratic rem lists record bounds wire calls routes traps marks debug link "fmt-*"
 "$LASER" test "$S/replay.lsrk" --target=native64 2>&1 | tee "$S/replay.log"
 cp "$S/counts.json" "$S/replayed.json"
 python3 -u oracle/mutate.py | tee "$S/fault.log"
