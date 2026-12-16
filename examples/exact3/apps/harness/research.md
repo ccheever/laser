@@ -102,12 +102,14 @@ the original Rust scrub function on the same strings.
 
 ## Results at the pin
 
-At compiler 335a4d45 the three native arms and Wasm each passed
+At compiler 3214567e the three native arms and Wasm each passed
 247 tests. All 18 seeded mutations failed parity. The
-adapter matched 232 reference vectors. The main K unit has
-652 sites approved by Lean and 347 residual sites.
-Including Markdown, the integrated library has 2503 approved sites and
-2873 residual sites. This total includes the application.
+adapter matched 232 reference vectors, plus 27 `#adapter` lines that only
+the adapter prints. All 21,497 adapter invocations in the probe were
+answered by K. The main K unit has 653 sites approved by Lean and 346
+residual sites (652 and 347 under 335a4d45, with the same source).
+Including Markdown, the integrated library has 2509 approved sites and
+2867 residual sites. This total includes the application.
 
 The paired timings below were measured at compiler 2f0700f0 and were not
 repeated in this round.

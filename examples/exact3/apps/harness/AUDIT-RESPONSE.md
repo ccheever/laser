@@ -36,22 +36,45 @@ The probe files are byte-identical in the four crates, and caltrain/data's
 - every invocation of every `calls.tsv` entry must see a return from one
   of its own K functions, or the check fails (`K_MISSING`);
 - each entry is run again with every K return inside it replaced by
-  another answer K gave in the same run, and the adapter must answer
-  differently.
+  another answer K gave in the same run that fits the call. How the
+  adapter reacts must equal the entry's row in the committed
+  `oracle/dependence.tsv`. That table is a ratchet: an adapter that calls
+  K and then returns another answer stops reacting, its class changes,
+  and the check fails.
+
+`keys.rs::has` and `lib.rs::entry_models` were only asserted in
+`ref.rs`, so no swap of their answers could show. `ref.rs` now prints
+them as 27 `#adapter` lines: `has` for a present and an absent key after
+each key-file error, and the entry models after every session step. The
+K replay skips those lines and the adapter run compares them.
 
 Covered by: `./check.sh` stage "observed ... invocations, each answered by
-K; ... refused N of N entries" (`adapter_calls.invocations` and
-`adapter_calls.perturbed` in `evidence.json`). Each trial records how it
-was refused:
-- `answer`: the vectors changed or a suite test failed;
-- `panic`: the adapter panicked or stalled on the other answer;
-- `alter`: K's only answer was a constant, so its bytes were altered.
+K; ... refused N of N entries and branches ..., as oracle/dependence.tsv
+records" (`adapter_calls` in `evidence.json`).
 
-Here: {HA_INV} invocations, all answered by K, and {HA_REF} of {HA_REF}
-entries refused, {HA_ANS} of them by another answer from K. The others
-drive `ha_access` or the key file step by step, and another step answer
-makes the adapter panic or stall. That is weaker evidence than a changed
-answer. `evidence.json` lists each trial.
+Here: 21,497 invocations, all answered by K; 1 Rust substitute caught on
+every invocation; and 17 of 17 entries and branches refused, with these
+classes:
+- `swap:answer`, 12: another K answer changed the answers.
+  `keys.rs::default_dir`, `keys.rs::scrub`, `keys.rs::var_for`,
+  `keys.rs::write_line`, `lib.rs::active_model`, `lib.rs::call`,
+  `lib.rs::entry_count`, `lib.rs::entry_models`,
+  `lib.rs::markdown_to_blocks`, `lib.rs::poll_changed`,
+  `lib.rs::push_background_notice`, `lib.rs::retired_count`.
+- `swap:panic;one:answer`, 2: every return swapped crashes the adapter;
+  one return swapped alone changed the answers. `keys.rs::has`,
+  `keys.rs::set`.
+- `swap:panic`, 2: the adapter crashes on another answer, and none of
+  the first four returns swapped alone changed the answers.
+  `keys.rs::load`, `keys.rs::secrets`.
+- `unseen;alter:answer`, 1: K's answers differed only in state nothing
+  shows; altered bytes changed the answers. `lib.rs::new`.
+
+The weak entries are `keys.rs::load`, `keys.rs::secrets`, `lib.rs::new`.
+A crash or an altered byte shows that the adapter reads K's answer. It
+cannot show that the adapter returns it: an adapter that decodes K's
+answer and then returns another one would react in the same way. The
+lane report lists them.
 
 ### R12: loans that double
 
@@ -69,8 +92,11 @@ names. The row now names this divergence as well.
 
 ### Mutation sweep
 
-No harness K file, K test or vector changed in this round. The seven
-samples are kept as recorded under `335a4d45`. `oracle/kmutate/inputs.tsv`
+No harness K file, K test or replayed vector changed in this round; the
+only vector lines added are `#adapter` lines, which the K replay skips.
+The seven samples are kept as recorded under `335a4d45`. Their input
+hashes were renewed after checking that each matched at the previous
+commit; since then `replay.py` gained only the filter for `#` lines. `oracle/kmutate/inputs.tsv`
 names each sample's compiler and the SHA-256 of what its replay read. The
 check fails if those inputs change before the file is swept again.
 

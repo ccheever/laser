@@ -28,19 +28,33 @@ The probe files are byte-identical in the four crates, and caltrain/data's
 - every invocation of every `calls.tsv` entry must see a return from one
   of its own K functions, or the check fails (`K_MISSING`);
 - each entry is run again with every K return inside it replaced by
-  another answer K gave in the same run, and the adapter must answer
-  differently.
+  another answer K gave in the same run that fits the call. How the
+  adapter reacts must equal the entry's row in the committed
+  `oracle/dependence.tsv`. That table is a ratchet: an adapter that calls
+  K and then returns another answer stops reacting, its class changes,
+  and the check fails.
 
 Covered by: `./check.sh` stage "observed ... invocations, each answered by
-K; ... refused N of N entries" (`adapter_calls.invocations` and
-`adapter_calls.perturbed` in `evidence.json`). Each trial records how it
-was refused:
-- `answer`: the vectors changed or a suite test failed;
-- `panic`: the adapter panicked or stalled on the other answer;
-- `alter`: K's only answer was a constant, so its bytes were altered.
+K; ... refused N of N entries and branches ..., as oracle/dependence.tsv
+records" (`adapter_calls` in `evidence.json`).
 
-Here: {LLP_INV} invocations, all answered by K, and {LLP_REF} of {LLP_REF}
-entries refused, {LLP_ANS} of them by another answer from K.
+Here: 255 invocations, all answered by K; 1 Rust substitute caught on
+every invocation; and 5 of 5 entries and branches refused, with these
+classes:
+- `swap:answer`, 2: another K answer changed the answers.
+  `corpus.rs::count_ci`, `lib.rs::call`.
+- `swap:panic;one:answer`, 1: every return swapped crashes the adapter;
+  one return swapped alone changed the answers.
+  `corpus.rs::parse_llp_number`.
+- `swap:panic`, 2: the adapter crashes on another answer, and none of
+  the first four returns swapped alone changed the answers.
+  `corpus.rs::discover_default_root`, `corpus.rs::scan_corpus`.
+
+The weak entries are `corpus.rs::discover_default_root`,
+`corpus.rs::scan_corpus`. A crash or an altered byte shows that the
+adapter reads K's answer. It cannot show that the adapter returns it: an
+adapter that decodes K's answer and then returns another one would react
+in the same way. The lane report lists them.
 
 ### R12: loans that double
 
@@ -63,7 +77,9 @@ again under `3214567e`, at seed 2. The sample matches the earlier one,
 fault for fault: 886 faults, 856 refused at once, and 30 survivors, each
 with a row in `mutation-survivors.tsv`. `oracle/rechecked.tsv` re-applies
 every survivor to the committed source. `oracle/kmutate/inputs.tsv` names
-each sample's compiler and inputs.
+each sample's compiler and inputs. The input hashes were renewed after
+`replay.py` gained only a filter for `#` lines; each matched its inputs
+at the previous commit.
 
 ### Rows
 

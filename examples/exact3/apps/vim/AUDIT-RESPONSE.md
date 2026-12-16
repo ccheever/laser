@@ -50,8 +50,27 @@ with snapshot `007`.
   where Rust's `apply_delta` panics. The adapter already asserts on the
   refusal after K returns, so its buffers hold the popped state, as Rust's
   do.
-- Covered by: the 70 edit-script vectors (602 calls on which Rust panics),
-  in the K replay, on three arms and Wasm, and through the adapter.
+- The mutation sample of `buffer.lsrk` then found that the vectors
+  barely saw what `vim_drop` leaves. The changed program survived when it
+  removed the saved bytes at another place, kept the wrong byte count, or
+  moved the later entries wrongly. In those scripts each dropped entry was
+  an insert, whose undo entry saves no text, and no entries lay above it.
+  Three more directed scripts replace characters of 1, 2 and 3 bytes, so
+  every entry keeps text of its own size:
+  - an undo panics under two redo entries, which are then redone and
+    undone;
+  - a redo panics under three redo entries, and under two.
+  In Rust two later redos also panic: their byte offsets fall inside a
+  character that the dropped entry would have replaced.
+  `test_dropped_entry_text` in `oracle/test.lsrk` checks the retained text
+  count after the undo panic: 4 bytes, from Rust's stacks (`é` kept by the
+  undo entry left, `w` and `z` by the two redo entries; 7 before the
+  panic). That count is otherwise seen only by Rust's private
+  `undo_retained_bytes`. With these, every `vim_drop` survivor is refused,
+  except two that are the same program (rows in `mutation-survivors.tsv`).
+- Covered by: the 73 edit-script vectors (607 calls on which Rust panics)
+  and `test_dropped_entry_text`, in the K replay, on three arms and Wasm,
+  and through the adapter.
 
 ### F2, inferred here: a Rust answer for one input of an entry
 
