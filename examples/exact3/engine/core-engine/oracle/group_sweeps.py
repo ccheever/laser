@@ -83,6 +83,66 @@ def stage_windows(base):
     path.write_text(source.replace(default, selected))
 
 
+def input_sources(base):
+    # The group hashes the assembled K and replay. Also bind the scripts,
+    # source vectors, original evidence and sampler identities we consumed.
+    paths = [base / 'input' / 'check.sh', base / 'input' / 'join.list',
+             base / 'input' / 'evidence.json']
+    paths.extend((base / 'input').rglob('*.lsrk'))
+    paths.extend(p for p in (base / 'input/oracle').rglob('*') if p.is_file()
+                 and p.suffix in ('.py', '.tsv', '.pin'))
+    return {str(p.relative_to(base)): sha(p) for p in sorted(paths)}
+
+
+def input_sweeps(report, replay, sweep):
+    """Authenticate the recorded campaign after rebuilding the actual inputs."""
+    prior = json.loads(Path('evidence.json').read_text())
+    for key in ('compiler', 'exact3', 'source_sha256'):
+        assert prior[key] == report[key], key
+    two = prior['rungs']['2']
+    assert hashlib.sha256(replay.encode()).hexdigest() == two['replay_sha256']
+    results = two['sweeps']
+    files = list(sweep.implementations())
+    assert sorted(results) == sorted(p.name for p in files)
+    for path in files:
+        manifest = Path('oracle/sweeps', path.stem + '.tsv')
+        data = results[path.name]
+        assert data['manifest_sha256'] == sha(manifest), path
+        assert data['manifest_pin'] == re.search(r'git=([0-9a-f]{40})', manifest.with_suffix('.pin').read_text())[1]
+        assert data['compiler'] == report['compiler'], path
+        rows = sweep.rows(manifest)
+        assert len(rows) == data['seeded'] == data['refused'] == 40 and data['survived'] == 0
+        assert data['test_failures'] + data['compile_rejected'] == len(rows)
+        lines = path.read_text().splitlines()
+        for row in rows:
+            assert row['file'] == path.name and row['result'] == 'refused', row
+            assert 0 < int(row['line']) <= len(lines)
+            assert lines[int(row['line']) - 1].strip() == row['source'], row
+        data['original_command'] = data.pop('command')
+        data['command'] = 'verify saved manifest and replay hashes'
+    print('Input verified', len(files), 'recorded sweeps', flush=True)
+    return results
+
+
+def stage_input(base):
+    assert base.resolve() != Path.cwd().resolve()
+    hashes = json.loads(Path('oracle/input-sweep.json').read_text())
+    assert input_sources(base) == hashes, 'Input check or dependency changed'
+    # Keep every standalone test and both generated-source comparisons.
+    # Substitute only the unconditional queue of fresh random campaigns.
+    path = base / 'input/oracle/check.py'
+    source = path.read_text()
+    default = '        sweeps={p.name:pool.submit(sweep.replay,p,p.name in refresh) for p in files}'
+    collect = "    report['rungs'][2]['sweeps']={p:f.result() for p,f in sweeps.items()}"
+    assert source.count(default) == source.count(collect) == 1
+    selected = '''        import runpy
+        assert not refresh
+        verify = runpy.run_path('../oracle/group_sweeps.py')['input_sweeps']
+        sweeps = verify(report, replay_source(), sweep)'''
+    path.write_text(source.replace(default, selected).replace(
+        collect, "    report['rungs'][2]['sweeps']=sweeps"))
+
+
 def native_failures(results):
     # The diagnostic runs all integration targets with a regenerated
     # fixture. It must not add failures to the stock mirror's roster.

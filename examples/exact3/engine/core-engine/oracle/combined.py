@@ -305,10 +305,11 @@ def group_checks(c, groups, result):
             evidence = c.target / 'ce-publish' / 'evidence.json'
         log = c.scratch / (name + '-check.log')
         cmd = ['bash', 'check.sh']
-        if name == 'windows':
+        if name in ('windows', 'input'):
             import group_sweeps
             try:
-                group_sweeps.stage_windows(path)
+                stage = group_sweeps.stage_input if name == 'input' else group_sweeps.stage_windows
+                stage(path)
             except (AssertionError, OSError, ValueError) as error:
                 result[name] = dict(passed=False, error=str(error))
                 print(name, error, flush=True)

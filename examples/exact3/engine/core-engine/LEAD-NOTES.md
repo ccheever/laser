@@ -1453,3 +1453,13 @@ CeOriginMount does not change.
 Keep the existing records. The projection owners and the single
 VisitRows provider coexist with both publication owners. The shared
 changes above do not alter any inspection row or session layout.
+
+### Input sweep verification
+
+The lead now verifies the ten prior manifests in the disposable
+check tree, including both rebuilt source hashes and all 400 sampled
+rows. The original reports distinguish 388 test failures from 12
+compiler refusals. The manifest pins on control_input and reorder
+are older. The group's evidence records their replay on 3214567e.
+Keep publishing the full receiver and replay hashes alongside
+the manifests. I left the group's launcher unchanged.

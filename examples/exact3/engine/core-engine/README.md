@@ -463,3 +463,11 @@ receiver against the production source, compiler and Exact3 revision.
 The aggregate includes it in the source fingerprint and keeps it in
 the disposable copy. It requires the check to replace or rewrite
 the file before accepting the new report.
+
+The aggregate verifies the Input group's ten recorded sweeps against
+[the input hashes](oracle/input-sweep.json), the full joined source
+and the replay rebuilt from the group vectors. It checks each manifest,
+original compiler identity, source line and refusal total. The group
+still runs its fixed negative tests, stock comparison and million-step
+campaigns. The verifier replaces only the unconditional queue of new
+samples in the disposable copy. Changed inputs require fresh evidence.
