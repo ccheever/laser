@@ -25,7 +25,7 @@ def prepare(tree,work):
         owners[owners.index('    let mut out: Vec<(String, Vec<usize>)>'):owners.index('\n}',owners.index('fn owners('))+2].replace('file.components.iter()','classes.into_iter()').replace('let mut named = Vec::new();','let named = c;').replace('classes(&c.view, &mut named);',''))
     emit('timing','use contract_syntax::{Expr,TemplatePart,Span}; type Named=Vec<(Span,Vec<String>)>;\n'+items('motion','row','text','layout_property_refusal','rewrite','folded','helper_literal')+
          '\nconst INPUTS:&[&str]=&['+','.join(inputs('motion'))+'];')
-    emit('role','use exact_kernel_style::style::roles;\n'+items('theme','role_named'))
+    emit('role','use exact_forma as forma;\nuse exact_kernel_style::style::roles;\n'+items('theme','role_named','stand_in_profiles'))
     emit('ref','use contract_syntax::Attr; use crate::{LowerError,Span}; use exact_forma as forma;\n'+items('var_tokens','refusal','kind_words'))
     emit('vars','use contract_syntax::TemplatePart;\n'+items('var_tokens','completed','Why','Found','call_name','host_property','reads_owner','calls','close','text')+
          '\nconst INPUTS:&[&str]=&['+','.join(inputs('var_tokens'))+'];')

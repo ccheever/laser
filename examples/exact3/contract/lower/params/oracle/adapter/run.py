@@ -28,6 +28,8 @@ def install(lower,tree,overlay,log=None):
     replace('params','names')
     path=lower/'params.rs'
     replace('params','entries')
+    replace('params','written')
+    replace('params','metadata')
     shown=(adapter/'shown.rs').read_text()
     text,n=re.subn(r"(?ms)^pub struct Shown .*?^impl Shown .*?^}",lambda _:shown,path.read_text())
     assert n==1
@@ -44,15 +46,6 @@ def install(lower,tree,overlay,log=None):
     text=text[:a]+(adapter/'checked.rs').read_text()+'\n'+text[b:]
     text=text.replace('folding.tokens.get(t.token.as_str()).copied()', 'folding.token(t.token.as_str())').replace('folding.icons.contains(name)','folding.pick(name,true).is_some()').replace('folding.tokens.get(name)','folding.token(name)')
     replaced.append('params::Folded and folded_in lookups')
-    a=text.index('    let taken = |stem:',text.index('pub fn written_ranges('))
-    b=text.index('        probe = exact_forma::params::laid',a)
-    text=text[:a]+"""
-        let stem=probe_stem(design.tokens.iter().chain(&design.icons).chain(&design.params)
-            .map(|t|t.name.value.as_str()).chain(design.dials.iter().map(|d|d.name.value.as_str()))
-            .chain(design.axes.iter().map(|a|a.name.value.as_str())));
-        let probe = |at: &[(usize, &exact_forma::At<String>)]| {
-            let mut probe=probe_tables(design,at,&stem);
-    """+text[b:]
     path.write_text(text.replace('#[cfg(test)]',(adapter/'file.rs').read_text()+'\n'+(adapter/'probe.rs').read_text()+'\n#[cfg(test)]',1))
     path.write_text(path.read_text().replace("mod rewrite;", "mod rewrite;\npub(crate) mod live {\n"+(adapter/"live.rs").read_text()+"\n}",1))
     replaced.append('params::written_ranges probe tables')

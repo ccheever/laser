@@ -1,0 +1,202 @@
+from "types.lsrk" import ClParamToken
+from "cli_params.lsrk" import ClCliResolver, ClCliFold, cl_cli_params_new, cl_cli_params_resolve, cl_cli_params_names, cl_cli_params_fold
+from "param_ranges.lsrk" import ClParamLine, ClParamValue, ClRangeProbe, ClRangeError, cl_range_reads, cl_range_line, cl_range_begin, cl_range_next, cl_range_reply, cl_range_error
+from "forma_inputs.lsrk" import FormaDesignRows, forma_design_create, forma_design_merge, forma_design_value
+
+// Words in written values include file and component spellings. A word's
+// ID is its first byte offset in the immutable Forma book, in domain 5.
+fn cl_params_range_byte(c: u8) -> bool:
+  return cl_params_word(c) or c==35
+
+// The wire carries a name, then base and when values in source order.
+// Validate the projected grammar rows before following their fields.
+fn cl_params_range_wire(wire: Slice[u8]) -> bool:
+  facets fuel
+  var p: u32=0
+  var parent=false
+  while p<wire.len:
+    if wire.len-p<20: return false
+    let n=wire.read_u32_le(p)
+    if n<20 or n>wire.len-p: return false
+    let tag=wire.read_u32_le(p+4)
+    let end=p+n
+    if p==0:
+      if tag!=1 or wire.read_u32_le(p+16)!=n-20: return false
+    else:
+      var v=p+16
+      if tag==11 and not parent: return false
+      if tag!=11:
+        parent=true
+        if tag!=4 and tag!=6: return false
+        let size=wire.read_u32_le(v)
+        if size>n-20 or n-20-size<4: return false
+        if wire.read_u32_le(v+4+size)!=CL_NONE: return false
+        v=v+8+size
+      if end-v<8 or wire.read_u32_le(v+4)!=end-v-8: return false
+    p=end
+  return p!=0
+
+// Seed even unresolved authored names. Only token bodies form graph
+// edges. A param body consumes the resulting marks, never propagates them.
+fn cl_params_range_graph(data, bindings: Slice[u8], resolver: ClCliResolver, slots: Slice[u32], edit ids: Slice[u32], edit edges: Slice[u32], edit marks: Slice[u8]) -> bool:
+  facets fuel
+  if marks.len<data.len: return false
+  for i in 0..<ids.len: ids[i]=0
+  for i in 0..<data.len: marks[i]=0
+  var p=data.read_u32_le(4)
+  var owner=CL_NONE
+  var n: u32=0
+  while p<data.len:
+    let tag=data.read_u32_le(p+24)
+    if tag!=11:
+      let start=p+40
+      let key=cl_params_insert(data:, start:, end: start+data.read_u32_le(p+36), domain: 5, id: start, edit slots: ids)
+      if key==CL_NONE: return false
+      owner=key
+      if tag==6:
+        marks[key]=1
+        owner=CL_NONE
+    let v=forma_design_value(data:, row: p)
+    let end=data.read_u32_le(p)
+    var i=v+8
+    while i<end:
+      if not cl_params_range_byte(data[i]):
+        i+=1
+        continue
+      let start=i
+      while i<end and cl_params_range_byte(data[i]): i+=1
+      let key=cl_params_insert(data:, start:, end: i, domain: 5, id: start, edit slots: ids)
+      if key==CL_NONE: return false
+      if marks[key]==0 and cl_cli_params_names(resolver:, generation: 1, data: bindings, slots:, name: data.tail(start).take(i-start)): marks[key]=1
+      if owner!=CL_NONE:
+        if edges.len-n<2: return false
+        edges[n]=owner
+        edges[n+1]=key
+        n+=2
+    p=end
+  return cl_range_reads(edges: edges.take(n), edit marks:)
+
+// Each metadata row indexes identity and range in fields and references
+// the declaration's original optional package and root, never a basename.
+fn cl_params_range_specs(meta: Slice[u32], fields, file: Slice[u8], present: bool, edit defaults: Slice[u8], edit why: Slice[u8], edit specs: Arena[ClCliFold]) -> bool:
+  facets fuel
+  for id in 0..<defaults.len:
+    let at=id*5
+    let first=meta[at]
+    let mid=meta[at+1]
+    let limit=meta[at+2]
+    if first>mid or mid>limit or limit>fields.len: return false
+    let attrs=fields.tail(mid).take(limit-mid)
+    if not cl_params_table(attrs): return false
+    let bound=cl_params_lookup(data: attrs, key: b"range", prefix: false)
+    let declaration=ClParamToken(token: id, full: id, identity: first, param: id, package: meta[at+3], root: meta[at+4])
+    let spec=cl_cli_params_fold(declaration:, identity: fields.tail(first).take(mid-first), file:, present:, bounded: bound.end!=0, text: attrs.tail(bound.value).take(bound.end-bound.value), edit why:)
+    if spec.status==2 or spec.status>3 or not specs.push(spec): return false
+    defaults[id]=as_u8(spec.from_design)
+  return true
+
+fn cl_params_range_lines(data, bindings: Slice[u8], specs: Arena[ClCliFold], slots, ids: Slice[u32], resolver: ClCliResolver, marks: Slice[u8], edit words: Slice[u32], edit triples: Slice[u32], edit why: Slice[u8], edit lines: Arena[ClParamLine], edit values: Arena[ClParamValue]) -> bool:
+  facets fuel
+  var index: u32=0
+  var p=data.read_u32_le(4)
+  var hit: FixedArray[u32,3]=fixed_new()
+  while p<data.len:
+    if data.read_u32_le(p+24)!=6:
+      p=data.read_u32_le(p)
+      continue
+    let name=data.tail(p+40).take(data.read_u32_le(p+36))
+    let status=cl_cli_params_resolve(resolver:, generation: 1, data: bindings, slots:, name:, edit meta: hit.as_mut_slice(), edit dst: why)
+    if status==0:
+      let id=hit[0]
+      if id>=specs.len: return false
+      let spec=specs.at(id)
+      var n: u32=0
+      var count: u32=0
+      while p<data.len:
+        let v=forma_design_value(data:, row: p)
+        let end=data.read_u32_le(p)
+        if triples.len-count<3: return false
+        triples[count]=p
+        triples[count+1]=data.read_u32_le(p+28)
+        triples[count+2]=data.read_u32_le(v)
+        count+=3
+        var i=v+8
+        while i<end:
+          if not cl_params_range_byte(data[i]):
+            i+=1
+            continue
+          let start=i
+          while i<end and cl_params_range_byte(data[i]): i+=1
+          let slot=cl_params_bucket(data:, key: data.tail(start).take(i-start), domain: 5, slots: ids)
+          if slot==CL_NONE or ids[slot]==0 or n>=words.len: return false
+          words[n]=ids[slot+3]
+          n+=1
+        p=end
+        if p==data.len or data.read_u32_le(p+24)!=11: break
+      if not cl_range_line(edit lines:, edit values:, generation: 1, index:, spec:, words: words.take(n), rows: triples.take(count), marks:): return false
+    else:
+      if status!=1 and status!=3: return false
+      p=data.read_u32_le(p)
+    index+=1
+  return true
+
+// A job owns one immutable wire, resolver, book, index and mark table.
+// Rehydrate the provider's cursor after a checker callback. Only the
+// first invocation computes reachability. The result references data.
+@export_abi
+pub fn cl_params_written(wire, bindings, fields, file: Slice[u8], present: bool, meta: Slice[u32], reply: u32, serial: u64, edit state: Slice[u64], edit defaults: Slice[u8], edit data: Slice[u8], edit marks: Slice[u8], edit why: Slice[u8], edit slots: Slice[u32], edit ids: Slice[u32], edit edges: Slice[u32], edit words: Slice[u32], edit triples: Slice[u32], edit chosen: Slice[u32], edit owners: Slice[u32]) -> u32:
+  facets fuel
+  if state.len!=6 or data.len<4 or meta.len%5!=0 or defaults.len!=meta.len/5 or reply>2: return CL_NONE
+  var cursor=cl_range_begin(generation: 1)
+  var book=forma_design_create()
+  var resolver=ClCliResolver(generation: 1, bytes: bindings.len, words: slots.len, status: 0)
+  if reply==0:
+    if serial!=0 or state[0]!=0 or not cl_params_range_wire(wire): return CL_NONE
+    resolver=cl_cli_params_new(generation: 1, data: bindings, edit slots:)
+    if resolver.status!=0: return CL_NONE
+    if forma_design_merge(edit book:, s: wire, home: b"", source: 0, band: 0, edit dst: data)!=0: return CL_NONE
+    if not cl_params_range_graph(data: data.take(book.end), bindings:, resolver:, slots:, edit ids:, edit edges:, edit marks:): return CL_NONE
+    state[5]=as_u64(book.end)
+  else:
+    if state[5]>as_u64(data.len) or state[5]<40: return CL_NONE
+    book.end=as_u32(state[5])
+    cursor.serial=state[0]
+    cursor.phase=as_u32(state[1])
+    cursor.line=as_u32(state[2])
+    cursor.value=as_u32(state[3])
+    cursor.pending=as_u32(state[4])
+    if not cl_range_reply(edit state: cursor, generation: 1, serial:, folded: reply==1): return CL_NONE
+  var lines: Arena[ClParamLine]=arena_new(0)
+  var values: Arena[ClParamValue]=arena_new(0)
+  let src=data.take(book.end)
+  var specs: Arena[ClCliFold]=arena_new(0)
+  if not cl_params_range_specs(meta:, fields:, file:, present:, edit defaults:, edit why:, edit specs:): return CL_NONE
+  if not cl_params_range_lines(data: src, bindings:, specs:, slots:, ids:, resolver:, marks:, edit words:, edit triples:, edit why:, edit lines:, edit values:): return CL_NONE
+  let n=cl_range_next(edit state: cursor, lines:, values:, edit chosen:, edit owners:)
+  if n==CL_NONE or n>owners.len/4: return CL_NONE
+  for j in 0..<n:
+    let i=n-1-j
+    let row=lines.at(owners[i])
+    let handle=chosen[i]
+    owners[4*i]=row.index
+    owners[4*i+1]=row.spec.declaration.param
+    owners[4*i+2]=src.read_u32_le(handle+28)
+    owners[4*i+3]=forma_design_value(data: src, row: handle)
+  state[0]=cursor.serial
+  state[1]=as_u64(cursor.phase)
+  state[2]=as_u64(cursor.line)
+  state[3]=as_u64(cursor.value)
+  state[4]=as_u64(cursor.pending)
+  return n
+
+@export_abi
+pub fn cl_params_findings(rows: Slice[u32], edit order: Slice[u32]) -> u32:
+  facets fuel
+  if rows.len%4!=0: return CL_NONE
+  var errors: Arena[ClRangeError]=arena_new(0)
+  for i in 0..<rows.len/4:
+    let v=ClParamValue(handle: rows[4*i], line: rows[4*i+1], col: rows[4*i+2])
+    if v.handle==0 or not cl_range_error(edit errors:, value: v, kind: rows[4*i+3], message: i): return CL_NONE
+  if errors.len>order.len: return CL_NONE
+  for i in 0..<errors.len: order[i]=errors.at(i).message
+  return errors.len

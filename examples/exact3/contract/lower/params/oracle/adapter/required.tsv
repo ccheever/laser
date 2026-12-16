@@ -20,15 +20,15 @@ names.rs	cl_params_declared
 file.rs	cl_params_file	contract-lower	exact-core-eval
 file.rs	cl_params_identities	contract-lower	exact-core-eval
 names.rs	cl_params_tokens	contract-lower	exact-core-eval
-names.rs	cl_params_folds	contract-lower
+names.rs	cl_params_folds
 owner.rs	cl_params_source	contract-lower	exact-core-eval
 owner.rs	cl_params_source	contract-lower	exact-core-eval
 owner.rs	cl_params_symbolic
 owner.rs	cl_params_scoped
 refusal.rs	cl_var_tokens_refusal	contract-lower
 resolve.rs	cl_params_resolver_new	contract-lower
-resolve.rs	cl_params_resolver_resolve	contract-lower
-resolve.rs	cl_params_resolver_names_a_param	contract-lower
+resolve.rs	cl_params_resolver_resolve
+resolve.rs	cl_params_resolver_names_a_param
 resolve.rs	cl_params_entries	contract-lower
 run.py	cl_params_unused
 motion_job.rs	cl_motion_design
@@ -74,3 +74,6 @@ fold.rs	cl_motion_timing
 columns.rs	cl_scale_column
 columns.rs	cl_scale_evaluate
 columns.rs	cl_scale_shadow_reason
+written.rs	cl_params_written	contract-lower
+written.rs	cl_params_findings	contract-lower
+metadata.rs	cl_params_metadata

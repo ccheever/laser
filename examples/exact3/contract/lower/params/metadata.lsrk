@@ -1,0 +1,122 @@
+from "types.lsrk" import ClParamToken
+
+// A component's parsed range is an optional first low/high pair.
+// Metadata follows in parse order. Explicit range= is never an alias
+// for the dedicated syntax, even when there is no earlier range.
+const CL_PARAMS_META_KEYS: Slice[u8]=b"step, control, options, label, help, group, priority"
+
+fn cl_params_unknown_default(component, bad, declared: Slice[u8], pos: u32, edit dst: Slice[u8]) -> u32:
+  facets fuel
+  var n=cl_put(edit dst:, pos:, part: b"`param.")
+  n=cl_put(edit dst:, pos: n, part: bad)
+  n=cl_put(edit dst:, pos: n, part: b"`: `")
+  n=cl_put(edit dst:, pos: n, part: component)
+  n=cl_put(edit dst:, pos: n, part: b"` declares no param `")
+  n=cl_put(edit dst:, pos: n, part: bad)
+  n=cl_put(edit dst:, pos: n, part: b"` (its params: ")
+  var p: u32=0
+  while p<declared.len:
+    let entry=cl_params_pair(data: declared, pos: p)
+    if p!=0: n=cl_put(edit dst:, pos: n, part: b", ")
+    n=cl_put(edit dst:, pos: n, part: declared.tail(entry.key).take(entry.value-entry.key))
+    p=entry.end
+  return cl_put(edit dst:, pos: n, part: b")")
+
+// Header: identity length, token, full and default starts, default end,
+// declaration, package and root handles. Each following triple gives the
+// kind and two end offsets. Attribute bytes are name then value. Kind 2
+// is a bad attribute and 3 an undeclared default reference.
+@export_abi
+pub fn cl_params_metadata(home, component, declared, name, value, attrs: Slice[u8], bounded: bool, id, package, root: u32, edit identity: Slice[u8], edit dst: Slice[u8], edit hits: Slice[u32], edit rows: Slice[u32]) -> u32:
+  facets fuel
+  if rows.len<8 or not cl_params_table(declared) or not cl_params_table(attrs): return CL_NONE
+  if bounded and attrs.len==0: return CL_NONE
+  var end=cl_put(edit dst: identity, pos: 0, part: home)
+  end=cl_put(edit dst: identity, pos: end, part: b"#")
+  end=cl_put(edit dst: identity, pos: end, part: component)
+  if end==CL_NONE: return CL_NONE
+  let owner=identity.take(end)
+  var n=cl_params_token_name(identity: owner, param: name, edit dst:)
+  if n==CL_NONE: return CL_NONE
+  let decl=ClParamToken(token: 0, full: n, identity: 0, param: id, package:, root:)
+  let full=cl_params_full_name(identity: owner, param: name, edit dst: dst.tail_mut(n))
+  if full==CL_NONE: return CL_NONE
+  n+=full
+  rows[0]=end
+  rows[1]=decl.token
+  rows[2]=decl.full
+  rows[3]=n
+  rows[5]=decl.param
+  rows[6]=decl.package
+  rows[7]=decl.root
+  let count=cl_params_found(text: value, flags: 0, edit hits:)
+  if count==CL_NONE: return CL_NONE
+  var pos: u32=0
+  var missing: u32=0
+  for i in 0..<count:
+    let start=hits[1+2*i]
+    let next=hits[2+2*i]
+    let key=value.tail(start+6).take(next-start-6)
+    if cl_params_lookup(data: declared, key:, prefix: false).end==0:
+      hits[2*missing]=start+6
+      hits[2*missing+1]=next
+      missing+=1
+    else:
+      n=cl_put(edit dst:, pos: n, part: value.tail(pos).take(start-pos))
+      if n==CL_NONE: return CL_NONE
+      let token=cl_params_token_name(identity: owner, param: key, edit dst: dst.tail_mut(n))
+      if token==CL_NONE: return CL_NONE
+      n+=token
+      pos=next
+  n=cl_put(edit dst:, pos: n, part: value.tail(pos))
+  if n==CL_NONE: return CL_NONE
+  rows[4]=n
+  var r: u32=8
+  for i in 0..<missing:
+    if rows.len-r<3: return CL_NONE
+    let start=hits[2*i]
+    n=cl_params_unknown_default(component:, bad: value.tail(start).take(hits[2*i+1]-start), declared:, pos: n, edit dst:)
+    if n==CL_NONE: return CL_NONE
+    rows[r]=3
+    rows[r+1]=n
+    rows[r+2]=n
+    r+=3
+  return cl_params_metadata_attrs(attrs:, name:, bounded:, start: r, pos: n, edit dst:, edit rows:)
+
+fn cl_params_metadata_attrs(attrs, name: Slice[u8], bounded: bool, start, pos: u32, edit dst: Slice[u8], edit rows: Slice[u32]) -> u32:
+  facets fuel
+  if start>rows.len: return CL_NONE
+  var r=start
+  var n=pos
+  var at: u32=0
+  while at<attrs.len:
+    if rows.len-r<3: return CL_NONE
+    let entry=cl_params_pair(data: attrs, pos: at)
+    let k=attrs.tail(entry.key).take(entry.value-entry.key)
+    let v=attrs.tail(entry.value).take(entry.end-entry.value)
+    rows[r]=1
+    if at==0 and bounded:
+      n=cl_put(edit dst:, pos: n, part: b"range")
+      rows[r+1]=n
+      n=cl_put(edit dst:, pos: n, part: k)
+      n=cl_put(edit dst:, pos: n, part: b"..")
+      n=cl_put(edit dst:, pos: n, part: v)
+    else if cl_params_ordinal(list: CL_PARAMS_META_KEYS, key: k)!=CL_NONE:
+      n=cl_put(edit dst:, pos: n, part: k)
+      rows[r+1]=n
+      n=cl_put(edit dst:, pos: n, part: v)
+    else:
+      rows[r]=2
+      n=cl_put(edit dst:, pos: n, part: b"param `")
+      n=cl_put(edit dst:, pos: n, part: name)
+      n=cl_put(edit dst:, pos: n, part: b"`: `")
+      n=cl_put(edit dst:, pos: n, part: k)
+      n=cl_put(edit dst:, pos: n, part: b"=` is no param attribute here (")
+      n=cl_put(edit dst:, pos: n, part: CL_PARAMS_META_KEYS)
+      n=cl_put(edit dst:, pos: n, part: b"; a range is `in low..high`)")
+      rows[r+1]=n
+    if n==CL_NONE: return CL_NONE
+    rows[r+2]=n
+    r+=3
+    at=entry.end
+  return r

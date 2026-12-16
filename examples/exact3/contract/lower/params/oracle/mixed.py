@@ -94,16 +94,20 @@ def visitor(path):
     params=(path/'params.rs').read_text()
     if path==lower:
         parts += [item(params,'fn probe_'+name) for name in ['stem','plan','tables']]
-    start=params.index("    // The dial readers' stem:")
-    end=params.index('probe = exact_forma::params::laid',start)
+        start=params.index("    let stem = probe_stem(")
+        end=params.index("    let n = wire.0.len();",start)
+        make=params[start:end]+"    probe_tables(design, changes, &stem)"
+    else:
+        start=params.index("    // The dial readers' stem:")
+        end=params.index('probe = exact_forma::params::laid',start)
+        make=params[start:end]+"""
+            probe
+        };
+        probe(changes)
+        """
     parts.append("""
     pub fn build(design:&exact_forma::Design, changes:&[(usize,&exact_forma::At<String>)]) ->exact_forma::Design {
-    """+params[start:end]+"""
-        probe
-    };
-    probe(changes)
-    }
-    """)
+    """+make+"\n}")
     return '\n'.join(parts)
 (probe/'before.rs').write_text(visitor(src))
 (probe/'after.rs').write_text(visitor(lower))
