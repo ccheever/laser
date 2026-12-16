@@ -1,4 +1,5 @@
 """Stage shared declarations and test only this group's production K."""
+from mutants import plan_view
 import vectors, suites, frames, combine
 import json, os, platform, re, shlex, shutil, subprocess, sys
 from pathlib import Path
@@ -70,7 +71,8 @@ def stage():
         if f.parts[0]=='vendor' and f.parts[1] in ('routing','draw'):
             assert f.read_bytes()==(Path('..')/f.relative_to('vendor')).read_bytes()
         if f.parts[:2]==('vendor','plan'): assert f.read_bytes()==(Path('../..')/f.relative_to('vendor')).read_bytes()
-    unit=re.sub(r'(?m)^from .* import .*\n','','\n'.join(p.read_text() for p in files))
+    unit='\n'.join(p.read_text() for p in files)
+    unit=plan_view(unit,work)
     unit='from "types.lsrk" import WebTransport, WebSpan\n'+unit
     unit=re.sub(r'(?m)^(?:  )+',lambda m:'\t'*(len(m[0])//2),unit)
     sanitize=Path('../sanitize/sanitize.lsrk').read_text()
@@ -102,6 +104,7 @@ def build(path):
     rows=Path('code/mutation_rows.lsrk')
     directory=work/'release'
     directory.mkdir(exist_ok=True)
+    plan_view('',directory)
     shutil.copy(rows,directory)
     shutil.copy('../types.lsrk',directory)
     names=re.findall(r'(?m)^pub record (\w+):',rows.read_text())
@@ -122,6 +125,15 @@ def build(path):
         a,t=map(int,re.search(r'(?:LEAN |^  )(\d+)/(\d+)',log,re.M).groups())
         report[target]=dict(approved=a,residual=t-a)
         print(target,report[target],flush=True)
+
+def first_request():
+    (work/'local_request_rows.rs').write_text(item('mutation_host','local_request_rows'))
+    shutil.copy('oracle/first_request.rs',work)
+    env['BINDINGS']=str(work/'webmutation.rs')
+    run('rustc','--edition=2021','-O',work/'first_request.rs','-L',work,'-lstatic=webmutation','-o',work/'first_request')
+    ok,refused=map(int,run(work/'first_request').split())
+    assert min(ok,refused)>0 and ok+refused==1000000
+    return dict(ok=ok,refused=refused)
 
 def bench():
     import resource,statistics
@@ -201,6 +213,7 @@ def main():
     report['boundary_rows']=len(rows)
     report['random_native']=matrix.compare(work,run)
     report['generated_wire']=wire.generated(work,item,run)
+    report['first_request']=first_request()
     report['generated_mount']=mount.generated(work,run)
     report['generated_scripts']=frames.generated(work,run)
     if mode=='matrix': return
@@ -221,7 +234,7 @@ def main():
     if mode=='focused': return
     if mode in ('check','resume'):
         import resume
-        stamp=resume.fingerprint(source,cases,['../types.lsrk','order','oracle/saves/order','oracle/mutants.py'])
+        stamp=resume.fingerprint(source,cases,['../types.lsrk','../shared/plan_view.lsrk','order','oracle/saves/order','oracle/mutants.py'])
         stamp.update(limit=5)
         root=work/'audit'
         reused=mode=='resume' and resume.verify(root,stamp)

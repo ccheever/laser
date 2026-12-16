@@ -2,11 +2,21 @@
 import csv,os,sys,subprocess,shutil
 from pathlib import Path
 work=Path(os.environ['TMPDIR'])
+def plan_view(unit,directory,base=Path('../shared')):
+    import re
+    view=directory/'plan_view.lsrk'
+    target=(base/view.name).resolve(strict=True)
+    if view.is_symlink() or not view.exists() or not view.samefile(target):
+        view.unlink(missing_ok=True)
+        os.link(target,view)
+    header=re.findall(r'(?m)^from "plan_view.lsrk" import .*\n',unit)
+    return ''.join(header)+re.sub(r'(?m)^from .* import .*\n','',unit)
+
 if os.environ.get('KMUTATE_ROOT'):
     import re
     root=Path(os.environ['MUTATION_STAGE'])
     unit='\n'.join(Path(p).read_text() for p in (Path('order').read_text()+Path('oracle/saves/order').read_text()).splitlines())
-    unit=re.sub(r'(?m)^from .* import .*\n','',unit)
+    unit=plan_view(unit,Path('.'),root)
     unit='from "types.lsrk" import WebTransport, WebSpan\n'+unit
     unit=re.sub(r'(?m)^(?:  )+',lambda m:'\t'*(len(m[0])//2),unit)
     shutil.copy(root/'types.lsrk','types.lsrk')
@@ -18,10 +28,11 @@ def audit(source,cases,limit):
     root=work/os.environ.get('AUDIT_ROOT','audit')
     root.mkdir(exist_ok=True)
     import resume
-    inputs=resume.fingerprint(source,cases,['../types.lsrk','order','oracle/saves/order','oracle/mutants.py'])
+    inputs=resume.fingerprint(source,cases,['../types.lsrk','../shared/plan_view.lsrk','order','oracle/saves/order','oracle/mutants.py'])
     inputs.update(limit=limit)
     (root/'stamp.json').unlink(missing_ok=True)
     os.environ['MUTATION_STAGE']=str(root)
+    plan_view('',root)
     shutil.copy('../types.lsrk',root)
     sanitizer=source[source.index('\nfn web_sanitize_append'):]
     (root/'tests.inc').write_text(sanitizer+'\n'+cases)

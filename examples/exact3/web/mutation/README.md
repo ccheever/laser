@@ -16,12 +16,12 @@ call. The caller provides scratch capacity and releases it after the call.
 | guard_gates | web_mutation_guard_gates | Install bounded retry and page hooks in a private script. |
 | resource_gate, keyed_gate | web_mutation_gate | Choose ordinary or family closure and reset on unmount. |
 | unread_router | web_mutation_walk, web_mutation_unread_router | Check reads and writes in the router-excluded walk. |
-| host::mutation_sends | web_mutation_actions | Decode borrowed action spans, match exported names, find writes and preserve decode errors before mixed-action refusal. |
+| host::mutation_sends | web_mutation_actions | Read shared plan action rows, match exported names through web_view_str_is, find writes and preserve decode errors before mixed-action refusal. |
 | host_runtime | web_mutation_site_host, web_mutation_host_emit, web_mutation_omitted | K scans site keys and selects development assets, stamp, selection, style, member and visit patches. |
 | host_reply, reply_recovery | web_mutation_reply | Install reply observer or recovery and return the first anchor fault. |
 | checkpoint | web_mutation_checkpoint | Select paired late and instance save/restore operations. |
 | request_template | web_mutation_request_template | Select scheduled and writes alternatives in that order. |
-| local_request_rows | web_mutation_local_rows | Refuse the first fetch, resource or mutation in that order. |
+| local_request_rows | web_mutation_first_request, web_mutation_local_rows | Resolve source and slot ids and refuse the first fetch, resource or mutation in that order. |
 | DELIVERY_MARKERS, transaction_with_requests | web_mutation_wire | Validate marker counts, run web_draw_turn and web_route_requests_emit, then apply web_mutation_transaction. Preserve the first error. |
 | inspector_sites | web_mutation_inspector | Emit inline JSON or a quoted JSON.parse call. |
 | transaction_template, plan_transaction, full_transaction | test driver over request_template, reply, transaction | Test-only combinations of the same writers. |
@@ -39,6 +39,11 @@ tests compare complete byte strings. The original Rust runner owns
 scenario generation, compilation, engine state and trace production.
 
 ## Ownership boundary
+
+The K code imports web/shared/plan_view.lsrk. The standalone harness
+links that file into scratch as a sibling. Its Rust adapter uses the
+lead’s view and code converters. The string pool and application exports
+are separate arguments. Each plan id indexes the original pool.
 
 K uses typed, per-call arenas for slot lookup, nested JSON containers,
 code traversal and history interning. It matches action bodies against

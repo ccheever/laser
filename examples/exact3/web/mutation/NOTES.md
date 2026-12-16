@@ -1,5 +1,21 @@
 ## For the lead
 
+### mutation_host.rs
+
+The published view and code converters supply actions, strings and
+resources. K now resolves action spans, export names and the first
+request. Please add fetch source ids, source name ids, mutation slot
+ids and slot name ids to the generation that supplies view.strs.
+The bridge currently lends those columns separately. Also expose
+app_module.exports as UTF-8 spans, the component-use count and the
+window, retained, leaf-update and keyed-source predicates for that
+generation. WebCensus needs the ordered top-level keys of each site,
+session_selection, uses_omitted_style_reader, paint.install_ranges and
+editable_button_layout. Rust still obtains these flags and walks JSON
+objects to gather keys. K decides whether any key equals tuple.
+
+### Common dependencies
+
 The mutation order includes unchanged draw/bytes, draw/turn, routing/bytes
 and routing/transport. Coalesce duplicate declarations with their owning
 groups, as for the plan reader. Keep the WebTransport import from types.
