@@ -141,7 +141,7 @@ fn ks_style_roles_session_bind(current,incoming,restore: bool) -> u32:
 // bytes. A repeated site still requests a debug assertion. When the
 // log lock is poisoned, skip only the diagnostic.
 @export_abi
-fn ks_roles_unbound(sites: Slice[u64],files,file: Slice[u8],line: u32,available,debug: bool) -> u32:
+fn ks_role_site_flags(sites: Slice[u64],files,file: Slice[u8],line: u32,available,debug: bool) -> u32:
 	if not num_utf8(file): return 0
 	var action: u32=4
 	if debug: action=action|2

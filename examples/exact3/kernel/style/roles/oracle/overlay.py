@@ -21,7 +21,7 @@ def apply(dest):
     ]
     literal=re.search(r'KS_STYLE_ROLES_SCHEME_COLOR: Slice\[u8\]=b(".*")', (here.parent/"css.lsrk").read_text())[1]
     chunks.append("pub const SCHEME_COLOR: &str = "+literal+";")
-    for name in ('role','report','adapter/output','adapter/color','adapter/resolve','adapter/css'):
+    for name in ('role','report','adapter/output','adapter/color','adapter/paint','adapter/resolve','adapter/css'):
         chunks.append((here/(name+'.rs')).read_text())
     chunks.append(original[original.index('#[cfg(test)]'):])
     p.write_text('\n'.join(chunks))

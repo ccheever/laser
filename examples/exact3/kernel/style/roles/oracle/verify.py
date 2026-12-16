@@ -4,7 +4,7 @@ from pathlib import Path
 
 here = Path("roles/oracle")
 mode = sys.argv[1:]
-assert mode in ([], ["build"], ["bench"], ["harvest"], ["slice"])
+assert mode in ([], ["build"], ["bench"], ["harvest"], ["slice"], ["joined"])
 sys.argv[1:] = []
 sys.path.insert(0, str(Path("oracle").resolve()))
 import check as c
@@ -15,7 +15,7 @@ c.work = c.target / "roles"
 work = c.work
 work.mkdir(parents=True, exist_ok=True)
 abi = work/"abi"
-runner = runpy.run_path(str(here/"run.py"))
+runner = runpy.run_path(str(here/"linked.py"))
 report = c.report
 report.pop("crate_rung3")
 run = c.run
@@ -105,6 +105,17 @@ def suites(name, env=None):
 def check():
     report["compiler_pin"]=run("git","rev-parse","--verify",os.environ["LASER_PIN"]+"^{commit}").strip()
     report["setup"]["base"]=evidence["validate"]()
+    if mode==["joined"]:
+        body=runner["code"]()
+        replay(body)
+        c.stage=report["rung2"]
+        evidence["mutations"](c,runner)
+        stage=c.stage
+        result=dict(tests=stage["passed"],arms=stage["arms"],
+                    refused=list(stage["mutations"]["refused"]),commands=stage["commands"],
+                    unit_sweeps=stage["unit_sweeps"])
+        (here.parent/"joined.json").write_text(json.dumps(result,indent=2)+"\n")
+        return
     if mode!=["build"]:
         report["rustc"]=run("rustc","--version").strip()
         assert report["rustc"].split()[1]==os.environ["RUSTUP_TOOLCHAIN"] and report["rust_pin"]

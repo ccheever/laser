@@ -335,6 +335,10 @@ fn main() {
     for _ in 0..n {
         session_sample(&mut sessions);
     }
+    let mut paint = Gen(0x5041494e54);
+    for _ in 0..n {
+        paint_sample(&mut paint);
+    }
     println!("{n} {good:?}")
 }
 
@@ -422,4 +426,32 @@ fn raw(c: Option<V>) -> (u32, u64) {
         ),
         Some(V::Profiled(i)) => (6, i.into()),
     }
+}
+
+// Compare the linked resolver on a bound role, with all raw moving
+// lanes and both appearances. The reference keeps its original bodies.
+fn paint_sample(g: &mut Gen) {
+    let x = g.next() as u64;
+    let value = match x % 3 {
+        0 => V::Fixed(Color(x as u32)),
+        1 => V::LightDark(Color(x as u32), Color((x >> 32) as u32)),
+        _ => V::Moving(
+            [x as i16, (x >> 16) as i16, (x >> 32) as i16],
+            (x >> 48) as u8,
+        ),
+    };
+    let v = V::Role(0);
+    let owner = r::Roles::new(vec![(0, value)]);
+    let _guard = r::bind(&owner);
+    let (tag, bits) = raw(Some(value));
+    let mut rows = [k::KsPaintRow::default()];
+    assert!(k::ks_roles_layers(&[65536], &[tag], &[bits], &mut rows).unwrap());
+    let root = k::KsPackedColor { tag: 2, bits: 0 };
+    let fallback = k::ks_roles_clip(root, &rows, false).unwrap();
+    assert_eq!((fallback.tag, fallback.bits), raw(Some(v.fallback())));
+    let dark = x >> 63 != 0;
+    assert_eq!(
+        k::ks_roles_sample(root, &rows, dark, false).unwrap(),
+        v.resolve(dark).0
+    );
 }

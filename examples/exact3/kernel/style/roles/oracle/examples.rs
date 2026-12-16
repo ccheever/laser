@@ -173,6 +173,7 @@ fn main() {
     ] {
         let mut count = 0;
         while r::platform(count).is_some() {
+            assert!(count < 1024);
             count += 1
         }
         r::intern_literals(lit);
@@ -281,6 +282,7 @@ fn main() {
     session(&[], &[(255, 257), (0, 257), (43, 43), (0, 258)], 0);
     let mut n = 0;
     while r::platform(n).is_some() {
+        assert!(n < 1024);
         n += 1
     }
     for i in n..1024 {
@@ -309,6 +311,29 @@ fn main() {
     sessions();
     registrations();
     paint();
+    // A report on the scoped role must reach the accent resolver.
+    let canvas=V::Role(r::role("Canvas").unwrap());
+    let accent=V::Role(r::accent());
+    let owner=r::Roles::new(vec![]);
+    let _bound=r::bind(&owner);
+    r::set_reported([(canvas,false,Color(1234)),(canvas,true,Color(4321))]);
+    let _scope=r::authored_accent(Some(canvas));
+    assert_eq!(r::painted_accent(accent,false),Some(Color(1234)));
+    assert_eq!(r::painted_accent(accent,true),Some(Color(4321)));
+    let _live=r::live_properties(true);
+    let label=r::role("-exact-label").unwrap();
+    owner.set(&[(label,V::Platform(0))]);
+    let resource=r::platform(0).unwrap();
+    assert_eq!(spelling(V::Role(label),true),resource.text.as_ref());
+    assert_eq!(V::Role(label).fallback(),resource.fallback);
+    let wide=V::parse_light_dark("color(display-p3 1 0 0)").unwrap();
+    assert!(matches!(wide,V::Wide(_)));
+    assert_eq!(wide.fallback(),V::Fixed(Color(0xff0000ff)));
+    assert_eq!(spelling(wide,true),"color(display-p3 1 0 0)");
+    let before=spelling(V::Role(label),false);
+    assert!(before.starts_with("var(--exact-"));
+    { let _inner=r::live_properties(false); assert_ne!(before,spelling(V::Role(label),false)); }
+    assert_eq!(before,spelling(V::Role(label),false));
     for name in [
         "", "aBC", "a0X", "ABC", "Éxact", "A", "Z", "[", "@", "LinkText",
     ] {

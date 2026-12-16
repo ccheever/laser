@@ -291,3 +291,21 @@ Rust control and 13,819,667 ns for integrated K. Median peak RSS was
 1,654,784 bytes for both Rust runs and 1,785,856 for integrated K.
 The combined lookup and binding remained slower. The trial does not
 isolate binding overhead or measure the entire crate.
+
+## Linked paint and reports
+
+The first shared API run used integration 2eb275736a. The lead vendor
+command stopped at the empty storage ledger. The group harness now
+builds the same API from the manifest paths via the lead's module writer.
+It uses the linked paint, role_sheet, insets, projection and wide_values
+providers. K selects the required external entries before borrowing
+them so unrelated stale wide IDs do not trigger diagnostics. The first
+skip run missed ks_roles_request and ks_roles_composite. Added nested
+live, reported appearance and wide-root assertions to the stock and
+overlay example. The fixed vectors stayed byte-identical.
+
+The full check passed 83 tests, 14 million generated comparisons and
+46 skip and 47 post-call controls. All 40 mutations per changed unit
+were refused including 25 session, two edits and 18 views mutations
+caught by additional native controls. The earlier session receipt is
+historical. Count only the replacement in the current total.

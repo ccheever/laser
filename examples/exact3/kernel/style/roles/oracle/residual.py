@@ -3,9 +3,11 @@ from pathlib import Path
 import csv, json, os, re, runpy, subprocess, sys
 
 here=Path("roles/oracle")
-units=runpy.run_path(str(here/"targeted.py"))
+
 
 def extra(name):
+    linked=name in ("views.lsrk","lifetime.lsrk")
+    units=runpy.run_path(str(here/("linked_sweep.py" if linked else "targeted.py")))
     rows,data=units["check"](name)
     work,stamp=units["stage"](name)
     before=(work/"before").read_text()
@@ -24,7 +26,7 @@ def extra(name):
         test=work/"abi_test.rs"
         test.write_text((output/"unit.rs").read_text()+"\n"+tests.read_text())
         exe=work/"abi_test"
-        subprocess.run(["rustc","--edition=2021",test,"-Lnative="+str(work),"-lstatic=unit","-o",exe],check=True)
+        subprocess.run(["rustc","--edition=2021","-Anon_snake_case",test,"-Lnative="+str(work),"-lstatic=unit","-o",exe],check=True)
         trial=subprocess.run([exe],cwd=work,capture_output=True)
         return trial.returncode,trial.stderr
     eq=list(csv.DictReader((here/"extra/equivalent.tsv").read_text().splitlines(),delimiter="\t"))
@@ -49,7 +51,7 @@ def extra(name):
         matches=list(re.finditer(pattern,original))
         assert matches
         for m in matches:
-            lines[i]=original[:m.start()]+row["became"]+original[m.end():]
+            lines[i]=original[:m.start()]+row["became"].replace("(removed)", "")+original[m.end():]
             key=(i,lines[i])
             if key in seen: continue
             seen.add(key)
@@ -61,4 +63,5 @@ def extra(name):
 
 if __name__=="__main__":
     sys.path.insert(0,str(Path("oracle").resolve()))
-    extra(sys.argv[1])
+    name=sys.argv.pop()
+    extra(name)

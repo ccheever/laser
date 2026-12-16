@@ -7,3 +7,4 @@ css.lsrk
 registry.lsrk
 edits.lsrk
 chunks.lsrk
+views.lsrk

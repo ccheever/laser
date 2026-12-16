@@ -33,20 +33,20 @@ The resolver asks the owning registry for external color values.
 | is_css_system, web_accent, follows_accent, is_tint_role | ks_role_flags | Schema |
 | is_known_reference | ks_style_roles_is_known_reference | Registry |
 | role_pair, role_fallback | ks_style_roles_role_pair and ks_role_pair | Schema and supplied column |
-| PlatformColor, platform | ks_style_roles_platform, source ranges and canonical bytes from ks_parse_platform | Host owns immutable Arc objects |
+| PlatformColor, platform | KsPlatformColor, ks_roles_platform_handle and ks_roles_parse_platform | Host owns immutable Arc objects |
 | native_name_ok, intern_literals, parse_platform | ks_roles_native_chunk, ks_native_name_ok, ks_platform_literal, ks_parse_platform, ks_roles_intern, ks_platform_probe, ks_platform_slot | K probe and locked registry |
 | references | ks_roles_reference_next and ks_style_roles_references | Registry snapshot |
-| set_reported, reported, reported_generation | ks_roles_collect_report, ks_role_report_word, ks_style_roles_set_reported, ks_reports, ks_style_roles_reported and atomic completion | Report owner |
+| set_reported, reported, reported_generation | KsReportedTable, ks_roles_publish, ks_roles_read_report and atomic publication | Report owner |
 | accent, tint | ks_style_roles_accent, ks_style_roles_tint | Schema |
 | overridden | ks_style_roles_overridden, ks_roles_override | Bound session |
-| AccentScope, authored_accent, scoped_accent, drop | ks_style_roles_authored_accent with saved packed color and restore bit | Painting thread |
+| AccentScope, authored_accent, scoped_accent, drop | KsAccentScope and ks_roles_accent_scope | Painting thread |
 | accented, painted_accent, painted_override | ks_style_roles_accented, ks_style_roles_painted_accent, ks_style_roles_painted_override | Session and painting thread |
-| ColorValue::themed, fallback, system_name | ks_color_value_themed, ks_color_value_fallback, ks_color_value_system_name | Resolver and child registry |
-| theme_css, theme_property | ks_role_theme_next, ks_style_roles_theme_css, ks_roles_property_chunk, ks_theme_property | CSS call |
+| ColorValue::themed, fallback, system_name | ks_roles_sample, ks_roles_clip, ks_color_value_themed, ks_color_value_fallback, ks_color_value_system_name | Resolver and child registry |
+| theme_css, theme_property | ks_roles_theme_css, ks_roles_property_chunk, ks_theme_property | CSS call |
 | SCHEME_COLOR, scheme_classes, scheme_color | KS_STYLE_ROLES_SCHEME_COLOR, ks_style_roles_scheme_classes, ks_style_roles_scheme_color | CSS call |
 | overridden_canvas_text | ks_style_roles_overridden_canvas_text | Session |
-| LiveProperties, live_properties, drop | ks_style_roles_live_properties | Thread, saved bit |
-| reference_css | ks_role_reference_plan, ks_style_roles_reference_css | CSS call and external gradient writer |
+| LiveProperties, live_properties, drop | KsLiveProperties and ks_roles_live | Thread, saved bit |
+| reference_css | ks_roles_layers, ks_roles_request, ks_roles_attach, ks_roles_render and ks_style_roles_reference_css | CSS call and external gradient writer |
 | session reexports | Defining entries below | Session |
 
 ## Session interface

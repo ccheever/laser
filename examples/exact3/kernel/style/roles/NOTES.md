@@ -2,7 +2,36 @@
 
 ## For the lead
 
-No changes to frozen records are required. Include shared/color.lsrk
+At integration revision 2eb275736a, the published `shared/vendor.py`
+stops in `oracle/groups.py:25` with `AssertionError: storage`.
+The storage ledger is header-only and GROUPS.tsv assigns it 12 paths.
+Please reconcile these in the lead checkout. The group check reads
+the same manifest entries with group_paths and uses the lead's
+production and shared/vendor.module functions to generate a scratch
+api.lsrk. It checks duplicate and unresolved names. Whole-crate ledger
+validation stays with the lead. I renamed the local diagnostic helper
+to ks_role_site_flags to free ks_roles_unbound for role_sheet.
+
+The published paint and role_sheet callbacks now handle the live
+rendering, theme, fallback and scoped resolution paths. The remaining
+platform seam needs a foreign Arc lease preserving allocation identity
+on clone and a lock-scoped publication token. KsPlatformColor and
+KsSpan can address a handle but cannot create or retain the public Arc.
+For KsLiveProperties and KsAccentScope the missing operation is a
+thread-local guard with a destructor. The shared report generation
+still needs an acquire/release atomic publication primitive.
+
+The shared wire parser returns a tagged platform span without the
+three original field ranges and fallback channels. We use it for
+admission and ask ks_parse_platform to project those fields. Please
+expose that parse result to avoid scanning the accepted text twice.
+The shared parse_light_dark operation includes theme substitution,
+unlike the legacy pair-only fallback in parse_platform. The latter
+still uses the existing strict K pair parser. The typed theme and
+metrics entry points are available to callers. Neither a theme map
+nor the metrics lookup is owned by the assigned Rust files.
+
+Include shared/color.lsrk
 and the schema and shapes providers once, before the files named in
 SOURCES.txt. The focused script removes resolved imports like the
 combined driver. The shared ColorValue payload is KsPackedColor, tags

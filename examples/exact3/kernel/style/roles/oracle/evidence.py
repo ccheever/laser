@@ -37,6 +37,12 @@ def mutations(c, runner):
     assert original+new==manifest
     shutil.copytree("roles",archive/"roles")
     (archive/"roles/SOURCES.txt").write_text("".join(p+"\n" for p in original))
+    # Reconstruct only the identifier spelling from the original closure.
+    # The hash assertion verifies every archived byte. The renamed session
+    # code also has its own current sweep and is counted only there.
+    for rel in ("session.lsrk", "oracle/refusal.lsrk", "oracle/extra/boundaries.lsrk"):
+        unit=archive/"roles"/rel
+        unit.write_text(unit.read_text().replace("ks_role_site_flags(", "ks_roles_unbound("))
     try:
         os.chdir(archive)
         sweep=runpy.run_path(str(here/"sweep.py"))
@@ -47,9 +53,10 @@ def mutations(c, runner):
         c.stage["mutations"]=named["named"]()
         body=runpy.run_path(str(here/"run.py"))["code"]()
         data=runpy.run_path(str(here/"audit.py"))["audit"](c,body)
+        data["superseded_session"]=data["counts"].pop("session.lsrk")
         data.update(compiler_pin=os.environ["LASER_PIN"],inputs=stamp)
         c.stage["sweep"]=data
     finally:
         os.chdir(root)
     extra=runpy.run_path(str(here/"residual.py"))["extra"]
-    c.stage["unit_sweeps"]={name:extra(name) for name in new}
+    c.stage["unit_sweeps"]={name:extra(name) for name in ["session.lsrk",*new]}

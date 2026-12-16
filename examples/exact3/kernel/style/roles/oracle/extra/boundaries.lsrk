@@ -5,7 +5,7 @@ fn test_ks_roles_site_order() -> bool:
 	var sites: FixedArray[u64,2]=fixed_new()
 	sites[0]=0x400000003
 	sites[1]=0x300000004
-	return ks_roles_unbound(sites: sites.as_slice(),files: b"abc",file: b"d",line: 7,available: true,debug: false)==0
+	return ks_role_site_flags(sites: sites.as_slice(),files: b"abc",file: b"d",line: 7,available: true,debug: false)==0
 
 // The transferable image reserves both appearances for every u8
 // role and every platform. A full-size loan can be compacted to zero.

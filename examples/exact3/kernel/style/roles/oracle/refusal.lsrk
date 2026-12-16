@@ -161,17 +161,17 @@ fn test_ks_roles_unbound_site() -> bool:
 	sites[0]=0x100000003
 	sites[1]=0x300000004
 	let both=b"abc"
-	if ks_roles_unbound(sites: sites.as_slice(),files: both,file: b"a",line: 3,available: true,debug: false)!=4: return false
-	if ks_roles_unbound(sites: sites.as_slice(),files: both,file: b"bc",line: 4,available: true,debug: true)!=6: return false
-	if ks_roles_unbound(sites: sites.as_slice(),files: both,file: b"bc",line: 3,available: true,debug: false)!=5: return false
-	if ks_roles_unbound(sites: sites.as_slice(),files: both,file: b"b",line: 4,available: true,debug: true)!=7: return false
-	if ks_roles_unbound(sites: sites.as_slice(),files: both,file: b"ba",line: 4,available: true,debug: false)!=5: return false
-	if ks_roles_unbound(sites: sites.as_slice(),files: both,file: b"c",line: 5,available: false,debug: true)!=6: return false
-	if ks_roles_unbound(sites: sites.as_slice(),files: both,file: b"\xff",line: 3,available: true,debug: false)!=0: return false
-	if ks_roles_unbound(sites: sites.as_slice(),files: b"a",file: b"",line: 0,available: true,debug: false)!=0: return false
-	if ks_roles_unbound(sites: sites.as_slice().take(1),files: both,file: b"c",line: 5,available: true,debug: false)!=0: return false
+	if ks_role_site_flags(sites: sites.as_slice(),files: both,file: b"a",line: 3,available: true,debug: false)!=4: return false
+	if ks_role_site_flags(sites: sites.as_slice(),files: both,file: b"bc",line: 4,available: true,debug: true)!=6: return false
+	if ks_role_site_flags(sites: sites.as_slice(),files: both,file: b"bc",line: 3,available: true,debug: false)!=5: return false
+	if ks_role_site_flags(sites: sites.as_slice(),files: both,file: b"b",line: 4,available: true,debug: true)!=7: return false
+	if ks_role_site_flags(sites: sites.as_slice(),files: both,file: b"ba",line: 4,available: true,debug: false)!=5: return false
+	if ks_role_site_flags(sites: sites.as_slice(),files: both,file: b"c",line: 5,available: false,debug: true)!=6: return false
+	if ks_role_site_flags(sites: sites.as_slice(),files: both,file: b"\xff",line: 3,available: true,debug: false)!=0: return false
+	if ks_role_site_flags(sites: sites.as_slice(),files: b"a",file: b"",line: 0,available: true,debug: false)!=0: return false
+	if ks_role_site_flags(sites: sites.as_slice().take(1),files: both,file: b"c",line: 5,available: true,debug: false)!=0: return false
 	sites[1]=0
-	return ks_roles_unbound(sites: sites.as_slice(),files: both,file: b"",line: 5,available: true,debug: false)==0
+	return ks_role_site_flags(sites: sites.as_slice(),files: both,file: b"",line: 5,available: true,debug: false)==0
 
 @export_abi
 fn test_ks_roles_reference_cycle() -> bool:

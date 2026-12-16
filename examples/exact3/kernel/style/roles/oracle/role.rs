@@ -89,7 +89,8 @@ pub fn intern_literals(text: &str) {
 }
 pub fn parse_platform(text: &str) -> Option<ColorValue> {
     let mut v = [0; 9];
-    let canonical = write_css(|dst| k::ks_parse_platform(text.as_bytes(), &mut v, dst).unwrap())?;
+    let canonical =
+        write_css(|dst| k::ks_roles_parse_platform(text.as_bytes(), &mut v, dst).unwrap())?;
     let mut registry = PLATFORM.lock().ok()?;
     let (handles, rows, lengths, tags, bits) = &mut *registry;
     let mut cursor = 0;

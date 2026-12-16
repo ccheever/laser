@@ -34,7 +34,7 @@ fn ks_roles_apply(old,oldtags: Slice[u32],oldbits: Slice[u64],changes: Slice[KsR
 @export_abi
 fn ks_roles_log(edit sites: Slice[u64],edit names: Slice[u8],count,used: u32,file: Slice[u8],line: u32,available,debug: bool) -> u32:
 	if count>sites.len or used>names.len: return 0
-	let action=ks_roles_unbound(sites: sites.take(count),files: names.take(used),file:,line:,available:,debug:)
+	let action=ks_role_site_flags(sites: sites.take(count),files: names.take(used),file:,line:,available:,debug:)
 	if (action&1)==0: return action
 	if count==sites.len or file.len>names.len-used: return 0
 	for i in 0..<file.len:

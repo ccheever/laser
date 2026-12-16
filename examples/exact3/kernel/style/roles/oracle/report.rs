@@ -1,5 +1,12 @@
-type Reports = (Vec<u32>, Vec<u32>, Vec<u64>);
-static REPORTED: RwLock<Reports> = RwLock::new((Vec::new(), Vec::new(), Vec::new()));
+type Reports = (k::KsReportedTable, Vec<k::KsReportedColor>);
+static REPORTED: RwLock<Reports> = RwLock::new((
+    k::KsReportedTable {
+        first: 0,
+        count: 0,
+        generation: 0,
+    },
+    Vec::new(),
+));
 static GENERATION: AtomicU64 = AtomicU64::new(0);
 
 pub fn reported_generation() -> u64 {
@@ -13,8 +20,7 @@ pub fn is_known_reference(c: ColorValue) -> bool {
 }
 pub fn reported(c: ColorValue, dark: bool) -> Option<Color> {
     let table = REPORTED.read().ok()?;
-    let word =
-        k::ks_style_roles_reported(&table.0, &table.1, &table.2, pack(Some(c)), dark).unwrap();
+    let word = k::ks_roles_read_report(&table.1, pack(Some(c)), dark).unwrap();
     (word >> 32 != 0).then_some(Color(word as u32))
 }
 pub fn set_reported(entries: impl IntoIterator<Item = (ColorValue, bool, Color)>) -> u64 {
@@ -32,27 +38,21 @@ pub fn set_reported(entries: impl IntoIterator<Item = (ColorValue, bool, Color)>
     let Ok(mut table) = REPORTED.write() else {
         return reported_generation();
     };
-    let (mut ids, mut tags, mut bits) = (vec![0; 2560], vec![0; 2560], vec![0; 2560]);
-    let result = k::ks_style_roles_set_reported(
-        &table.0,
+    let mut rows = vec![Default::default(); 2560];
+    let next = k::ks_roles_publish(
+        table.0,
         &table.1,
-        &table.2,
         &input,
-        &mut vec![0; table.0.len()],
+        &mut vec![0; table.1.len()],
         &mut vec![0; 2560],
-        &mut ids,
-        &mut tags,
-        &mut bits,
+        &mut rows,
     )
     .unwrap();
-    assert!(result >> 32 <= 1);
-    if result >> 32 != 0 {
-        let n = result as u32 as usize;
-        ids.truncate(n);
-        tags.truncate(n);
-        bits.truncate(n);
-        *table = (ids, tags, bits);
-        GENERATION.fetch_add(1, Ordering::AcqRel);
+    assert_eq!(next.first, 0);
+    if next.generation != table.0.generation {
+        rows.truncate(next.count as usize);
+        *table = (next, rows);
+        GENERATION.store(next.generation, Ordering::Release);
     }
     reported_generation()
 }
@@ -76,9 +76,12 @@ static PLATFORM: std::sync::LazyLock<Mutex<Platforms>> = std::sync::LazyLock::ne
 });
 pub fn platform(id: u16) -> Option<Arc<PlatformColor>> {
     let registry = PLATFORM.lock().ok()?;
-    k::ks_style_roles_platform(id.into(), registry.0.len() as u32)
-        .unwrap()
-        .then(|| registry.0[registry.1[id as usize].text as usize].clone())
+    let span = k::KsSpan {
+        first: 0,
+        count: registry.0.len() as u32,
+    };
+    let slot = k::ks_roles_platform_handle(span, &registry.1, id.into()).unwrap();
+    registry.0.get(slot as usize).cloned()
 }
 pub fn references(macos: bool) -> Vec<(ColorValue, Box<str>)> {
     let guard = PLATFORM.lock().ok();

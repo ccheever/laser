@@ -50,17 +50,17 @@
     }
   },
   "rung1": {
-    "sha256": "2acedfe0643f266790bcc7891471f8a3de8688a728c8c9ad9ae8034d714b3cc8",
+    "sha256": "1eebe9353af08a1a5b4a35273b024b1f988fab61405fd90b2751ce9d2ca19f61",
     "compiler_sha256": "b1a3a4272cdc253a449be480cda977f6b569c0f5eb329915cf444e73744014ca",
     "commands": [
       "$LASER verify $CARGO_TARGET_DIR/roles/roles.lsrk --lean --target=native64 --json",
       "$LASER build $CARGO_TARGET_DIR/roles/roles.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/roles/abi --static-lib $CARGO_TARGET_DIR/roles/abi/libroles.a --json"
     ],
     "native64": {
-      "approved": 1134,
-      "residual": 398,
-      "functions": 236,
-      "verified": 153
+      "approved": 1711,
+      "residual": 589,
+      "functions": 338,
+      "verified": 209
     }
   },
   "rung2": {
@@ -79,7 +79,7 @@
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 78,
+    "passed": 83,
     "roles_generated": {
       "per_entry": 1000000,
       "seed": "46213",
@@ -98,6 +98,9 @@
       "session_seed": "0x524f4c45",
       "session_create": 1000000,
       "session_set": 1000000,
+      "paint_seed": "0x5041494e54",
+      "linked_fallback": 1000000,
+      "linked_resolve": 1000000,
       "registry_roundtrips": 87632
     },
     "mutations": {
@@ -212,12 +215,6 @@
           "equivalent": 1,
           "additional": 0
         },
-        "session.lsrk": {
-          "seeded": 40,
-          "refused": 39,
-          "equivalent": 0,
-          "additional": 1
-        },
         "platform.lsrk": {
           "seeded": 40,
           "refused": 38,
@@ -244,6 +241,12 @@
         }
       },
       "sha256": "05e05b6d59233019d626eccd7ccab992cd38a47710d0b5c2b7242940058ee2be",
+      "superseded_session": {
+        "seeded": 40,
+        "refused": 39,
+        "equivalent": 0,
+        "additional": 1
+      },
       "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
       "inputs": {
         "providers": "8a8cc59e4fe0ccf8a37da561e1b709b0030e706117bbffff0087c872737ed260",
@@ -269,6 +272,45 @@
       }
     },
     "unit_sweeps": {
+      "session.lsrk": {
+        "counts": {
+          "seeded": 40,
+          "refused": 15,
+          "additional": 25,
+          "equivalent": 0
+        },
+        "tests": "roles/oracle/extra/session.rs",
+        "inputs": {
+          "roles/session.lsrk": "8b3ab78c898d04baa894d273c51b4ffd6fc50e30d5fc6cf8004b71acd4b9891f",
+          "roles/oracle/extra/session.lsrk": "4c7d5784d47b09ffbbacf0bff2d5c53b525920ca359d66250a0a583dbce19fbd",
+          "roles/oracle/targeted.py": "98254fb277714009a4e53722d230e66c479eef617904e1f0bdc5debf8dcd6757",
+          "roles/oracle/run.py": "57fb0c89eb776c8701e21c8fc896ec130996268cc52ae0ed8e23a40ea7ecfa25",
+          "roles/oracle/provider.py": "7e11c4bec536c0318bd3bb5699d1109ad82378fb51458917a61f1a03e78579f2",
+          "roles/oracle/vectors.txt": "33e35ae9d2518a7114b7c8228b34ba4301ba852bc68dc39ecf85be456acb9db8",
+          "oracle/focus.py": "fef962afa5de10975693f3c056b51c4dda46c1c7fb8a2491e7f925ef2165edb9",
+          "oracle/wasm.mjs": "39be3286830c01a8e1b6b3eb4420ffa6153d89a03ca99fc44cc195a2da7337a2",
+          "before": "747a206e6a4b6e02bfc2f0aadc4fb9449742f35864e47d69e297c733ae0f9ed6",
+          "after": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2"
+        },
+        "sha256": "723714951862bfdf06db94c6f00c541573fb99a1f6dd7a4f6a50d3b75002447f",
+        "command": [
+          "kmutate",
+          "roles/session.lsrk",
+          "--root",
+          "roles",
+          "--max",
+          "40",
+          "--jobs",
+          "2",
+          "--fast",
+          "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B oracle/targeted.py --fast",
+          "--run",
+          "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B oracle/targeted.py --run",
+          "--out",
+          "$CARGO_TARGET_DIR/roles-faults/session/results.tsv"
+        ]
+      },
       "registry.lsrk": {
         "counts": {
           "seeded": 40,
@@ -317,7 +359,7 @@
         },
         "tests": "roles/oracle/extra/edits.rs",
         "inputs": {
-          "roles/edits.lsrk": "60f2c4b8838d2cea8e25676de7673f6b4939f6a34fcf602481bf66bdb7f4cfcf",
+          "roles/edits.lsrk": "aa372468161bc8d70a43555203e62a9702efdf25c1e86d36c9afdde742103f23",
           "roles/oracle/extra/edits.lsrk": "9623b42030067ba7a21490d7ca831d0100dd3b28cbb6d1cbce5907d93d7a5086",
           "roles/oracle/targeted.py": "98254fb277714009a4e53722d230e66c479eef617904e1f0bdc5debf8dcd6757",
           "roles/oracle/run.py": "57fb0c89eb776c8701e21c8fc896ec130996268cc52ae0ed8e23a40ea7ecfa25",
@@ -325,11 +367,11 @@
           "roles/oracle/vectors.txt": "33e35ae9d2518a7114b7c8228b34ba4301ba852bc68dc39ecf85be456acb9db8",
           "oracle/focus.py": "fef962afa5de10975693f3c056b51c4dda46c1c7fb8a2491e7f925ef2165edb9",
           "oracle/wasm.mjs": "39be3286830c01a8e1b6b3eb4420ffa6153d89a03ca99fc44cc195a2da7337a2",
-          "before": "bbf6766c67a66c6c1f14281dbcb3f255de78de38606a5c0cf897b2aae5e07297",
+          "before": "59504325bc11fd9037b31d10dcb5a4de309b8f48614e610738d747f347daae1b",
           "after": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
           "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2"
         },
-        "sha256": "9eb02fb53aa9ca977f3ab85c69f32f511b644c017400b2e020ae4ddcd87d34d3",
+        "sha256": "46c7b5522a789380af9c41bc0b6657ee695f796ad64ddb40141fda8f2ebb3f90",
         "command": [
           "kmutate",
           "roles/edits.lsrk",
@@ -385,6 +427,45 @@
           "--out",
           "$CARGO_TARGET_DIR/roles-faults/chunks/results.tsv"
         ]
+      },
+      "views.lsrk": {
+        "counts": {
+          "seeded": 40,
+          "refused": 22,
+          "additional": 18,
+          "equivalent": 0
+        },
+        "tests": "roles/oracle/extra/views.rs",
+        "inputs": {
+          "roles/views.lsrk": "41ce2a68b3e5680e00018f56badbeb75ee55d0250a241d8b525240e995df74a4",
+          "roles/oracle/linked.py": "c2ca93600cb49c184b8a08f3c03964ac32b86fab459a60775c2e4ea49472ccc6",
+          "roles/oracle/linked_sweep.py": "90fc3fb07db154fac707d12a31c58b1737e509053dbb10fbd947fc5ff5a3e96a",
+          "roles/oracle/targeted.py": "98254fb277714009a4e53722d230e66c479eef617904e1f0bdc5debf8dcd6757",
+          "roles/oracle/vectors.txt": "33e35ae9d2518a7114b7c8228b34ba4301ba852bc68dc39ecf85be456acb9db8",
+          "oracle/focus.py": "fef962afa5de10975693f3c056b51c4dda46c1c7fb8a2491e7f925ef2165edb9",
+          "oracle/wasm.mjs": "39be3286830c01a8e1b6b3eb4420ffa6153d89a03ca99fc44cc195a2da7337a2",
+          "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "before": "620d28cccc6d5415ca94e445f8758edd933bb5dfb9cc54efe5abcf499de7f4aa",
+          "after": "d2a14080d305d185606251e6ce5139f071c71d4328e04ff0241f0682c99e2530",
+          "tests": "e7e78c0d63055f39e487108625940d92fe271bae2cf0c236baab6f8213cc53d8"
+        },
+        "sha256": "81c423d6c372dfc62f049d03581d61ce73048ebde37bf2e93d9524952b649f18",
+        "command": [
+          "kmutate",
+          "roles/views.lsrk",
+          "--root",
+          "roles",
+          "--max",
+          "40",
+          "--jobs",
+          "2",
+          "--fast",
+          "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B oracle/targeted.py --fast",
+          "--run",
+          "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B oracle/targeted.py --run",
+          "--out",
+          "$CARGO_TARGET_DIR/roles-faults/views/results.tsv"
+        ]
       }
     }
   },
@@ -402,12 +483,8 @@
       "sha256": "33e35ae9d2518a7114b7c8228b34ba4301ba852bc68dc39ecf85be456acb9db8"
     },
     "skipped_calls": {
-      "entries": 43,
+      "entries": 46,
       "refused": {
-        "ks_color_value_fallback": {
-          "exit": 0,
-          "changed": true
-        },
         "ks_color_value_system_name": {
           "exit": 0,
           "changed": true
@@ -416,35 +493,39 @@
           "exit": -6,
           "changed": true
         },
-        "ks_parse_platform": {
-          "exit": -6,
-          "changed": true
-        },
         "ks_platform_literal": {
           "exit": -6,
           "changed": true
         },
         "ks_role": {
-          "exit": 0,
+          "exit": -6,
           "changed": true
         },
         "ks_role_flags": {
           "exit": 0,
           "changed": true
         },
-        "ks_role_reference_plan": {
-          "exit": 0,
-          "changed": true
-        },
-        "ks_role_theme_next": {
-          "exit": 0,
+        "ks_roles_accent_scope": {
+          "exit": -6,
           "changed": true
         },
         "ks_roles_apply": {
-          "exit": 0,
+          "exit": -6,
+          "changed": true
+        },
+        "ks_roles_attach": {
+          "exit": -6,
+          "changed": true
+        },
+        "ks_roles_clip": {
+          "exit": -6,
           "changed": true
         },
         "ks_roles_collect_report": {
+          "exit": -6,
+          "changed": true
+        },
+        "ks_roles_composite": {
           "exit": -6,
           "changed": true
         },
@@ -456,7 +537,19 @@
           "exit": -6,
           "changed": true
         },
+        "ks_roles_layers": {
+          "exit": -6,
+          "changed": true
+        },
+        "ks_roles_live": {
+          "exit": -6,
+          "changed": true
+        },
         "ks_roles_log": {
+          "exit": -6,
+          "changed": true
+        },
+        "ks_roles_mask": {
           "exit": -6,
           "changed": true
         },
@@ -472,7 +565,23 @@
           "exit": 0,
           "changed": true
         },
+        "ks_roles_parse_platform": {
+          "exit": -6,
+          "changed": true
+        },
+        "ks_roles_platform_handle": {
+          "exit": -6,
+          "changed": true
+        },
         "ks_roles_property_chunk": {
+          "exit": 0,
+          "changed": true
+        },
+        "ks_roles_publish": {
+          "exit": -6,
+          "changed": true
+        },
+        "ks_roles_read_report": {
           "exit": 0,
           "changed": true
         },
@@ -480,23 +589,27 @@
           "exit": -6,
           "changed": true
         },
+        "ks_roles_render": {
+          "exit": -6,
+          "changed": true
+        },
+        "ks_roles_request": {
+          "exit": -6,
+          "changed": true
+        },
+        "ks_roles_sample": {
+          "exit": -6,
+          "changed": true
+        },
         "ks_style_roles_accent": {
-          "exit": 0,
+          "exit": -6,
           "changed": true
         },
         "ks_style_roles_accented": {
           "exit": 0,
           "changed": true
         },
-        "ks_style_roles_authored_accent": {
-          "exit": -6,
-          "changed": true
-        },
         "ks_style_roles_is_known_reference": {
-          "exit": 0,
-          "changed": true
-        },
-        "ks_style_roles_live_properties": {
           "exit": 0,
           "changed": true
         },
@@ -516,19 +629,7 @@
           "exit": -6,
           "changed": true
         },
-        "ks_style_roles_platform": {
-          "exit": -6,
-          "changed": true
-        },
-        "ks_style_roles_reference_css": {
-          "exit": 0,
-          "changed": true
-        },
         "ks_style_roles_references": {
-          "exit": 0,
-          "changed": true
-        },
-        "ks_style_roles_reported": {
           "exit": 0,
           "changed": true
         },
@@ -549,11 +650,11 @@
           "changed": true
         },
         "ks_style_roles_session_bind": {
-          "exit": 0,
+          "exit": -6,
           "changed": true
         },
         "ks_style_roles_session_bound": {
-          "exit": 0,
+          "exit": -6,
           "changed": true
         },
         "ks_style_roles_session_install": {
@@ -561,14 +662,6 @@
           "changed": true
         },
         "ks_style_roles_session_set_overrides": {
-          "exit": 0,
-          "changed": true
-        },
-        "ks_style_roles_set_reported": {
-          "exit": 0,
-          "changed": true
-        },
-        "ks_style_roles_theme_css": {
           "exit": 0,
           "changed": true
         },
@@ -580,14 +673,14 @@
       "command": "KS_SKIP_K=<entry> $CARGO_TARGET_DIR/integrated/release/examples/roles"
     },
     "after_calls": {
-      "entries": 45,
+      "entries": 47,
       "refused": {
         "ks_role_flags_0": {
           "exit": 0,
           "changed": true
         },
         "ks_role_1": {
-          "exit": 0,
+          "exit": -6,
           "changed": true
         },
         "ks_roles_property_chunk_2": {
@@ -606,7 +699,7 @@
           "exit": -6,
           "changed": true
         },
-        "ks_parse_platform_6": {
+        "ks_roles_parse_platform_6": {
           "exit": -6,
           "changed": true
         },
@@ -622,7 +715,7 @@
           "exit": 0,
           "changed": true
         },
-        "ks_style_roles_reported_10": {
+        "ks_roles_read_report_10": {
           "exit": 0,
           "changed": true
         },
@@ -630,11 +723,11 @@
           "exit": -6,
           "changed": true
         },
-        "ks_style_roles_set_reported_12": {
-          "exit": 0,
+        "ks_roles_publish_12": {
+          "exit": -6,
           "changed": true
         },
-        "ks_style_roles_platform_13": {
+        "ks_roles_platform_handle_13": {
           "exit": -6,
           "changed": true
         },
@@ -646,119 +739,127 @@
           "exit": 0,
           "changed": true
         },
-        "ks_style_roles_role_of_16": {
+        "ks_roles_layers_16": {
           "exit": -6,
           "changed": true
         },
-        "ks_style_roles_role_pair_17": {
-          "exit": 0,
-          "changed": true
-        },
-        "ks_style_roles_accent_18": {
-          "exit": 0,
-          "changed": true
-        },
-        "ks_style_roles_tint_19": {
-          "exit": 0,
-          "changed": true
-        },
-        "ks_style_roles_authored_accent_20": {
+        "ks_roles_request_17": {
           "exit": -6,
           "changed": true
         },
-        "ks_style_roles_accented_21": {
-          "exit": 0,
-          "changed": true
-        },
-        "ks_style_roles_painted_accent_22": {
+        "ks_roles_attach_18": {
           "exit": -6,
           "changed": true
         },
-        "ks_style_roles_painted_override_23": {
+        "ks_roles_render_19": {
           "exit": -6,
           "changed": true
         },
-        "ks_color_value_themed_24": {
+        "ks_roles_composite_20": {
           "exit": -6,
           "changed": true
         },
-        "ks_color_value_system_name_25": {
-          "exit": 0,
-          "changed": true
-        },
-        "ks_color_value_fallback_26": {
-          "exit": 0,
-          "changed": true
-        },
-        "ks_style_roles_live_properties_27": {
-          "exit": 0,
-          "changed": true
-        },
-        "ks_role_reference_plan_28": {
-          "exit": 0,
-          "changed": true
-        },
-        "ks_style_roles_reference_css_29": {
-          "exit": 0,
-          "changed": true
-        },
-        "ks_role_theme_next_30": {
-          "exit": 0,
-          "changed": true
-        },
-        "ks_roles_overrides_31": {
-          "exit": 0,
-          "changed": true
-        },
-        "ks_style_roles_theme_css_32": {
-          "exit": 0,
-          "changed": true
-        },
-        "ks_style_roles_scheme_classes_33": {
-          "exit": 0,
-          "changed": true
-        },
-        "ks_style_roles_overridden_canvas_text_34": {
-          "exit": 0,
-          "changed": true
-        },
-        "ks_style_roles_scheme_color_35": {
+        "ks_roles_sample_21": {
           "exit": -6,
           "changed": true
         },
-        "ks_roles_apply_36": {
+        "ks_style_roles_role_of_22": {
+          "exit": -6,
+          "changed": true
+        },
+        "ks_style_roles_role_pair_23": {
           "exit": 0,
           "changed": true
         },
-        "ks_roles_new_37": {
+        "ks_style_roles_accent_24": {
+          "exit": -6,
+          "changed": true
+        },
+        "ks_style_roles_tint_25": {
           "exit": 0,
           "changed": true
         },
-        "ks_roles_overrides_38": {
+        "ks_roles_accent_scope_26": {
+          "exit": -6,
+          "changed": true
+        },
+        "ks_style_roles_accented_27": {
           "exit": 0,
           "changed": true
         },
-        "ks_style_roles_session_bound_39": {
+        "ks_style_roles_painted_accent_28": {
+          "exit": -6,
+          "changed": true
+        },
+        "ks_style_roles_painted_override_29": {
+          "exit": -6,
+          "changed": true
+        },
+        "ks_color_value_themed_30": {
+          "exit": -6,
+          "changed": true
+        },
+        "ks_color_value_system_name_31": {
           "exit": 0,
           "changed": true
         },
-        "ks_style_roles_session_bind_40": {
+        "ks_roles_clip_32": {
+          "exit": -6,
+          "changed": true
+        },
+        "ks_roles_live_33": {
+          "exit": -6,
+          "changed": true
+        },
+        "ks_style_roles_scheme_classes_34": {
           "exit": 0,
           "changed": true
         },
-        "ks_style_roles_session_install_41": {
+        "ks_style_roles_overridden_canvas_text_35": {
           "exit": 0,
           "changed": true
         },
-        "ks_roles_generation_42": {
+        "ks_roles_mask_36": {
+          "exit": -6,
+          "changed": true
+        },
+        "ks_style_roles_scheme_color_37": {
+          "exit": -6,
+          "changed": true
+        },
+        "ks_roles_apply_38": {
+          "exit": -6,
+          "changed": true
+        },
+        "ks_roles_new_39": {
           "exit": 0,
           "changed": true
         },
-        "ks_style_roles_session_set_overrides_43": {
+        "ks_roles_overrides_40": {
           "exit": 0,
           "changed": true
         },
-        "ks_roles_log_44": {
+        "ks_style_roles_session_bound_41": {
+          "exit": -6,
+          "changed": true
+        },
+        "ks_style_roles_session_bind_42": {
+          "exit": -6,
+          "changed": true
+        },
+        "ks_style_roles_session_install_43": {
+          "exit": 0,
+          "changed": true
+        },
+        "ks_roles_generation_44": {
+          "exit": 0,
+          "changed": true
+        },
+        "ks_style_roles_session_set_overrides_45": {
+          "exit": 0,
+          "changed": true
+        },
+        "ks_roles_log_46": {
           "exit": -6,
           "changed": true
         }
@@ -771,36 +872,36 @@
     },
     "bindings": {
       "exact-kernel-style": [
-        "ks_color_value_fallback",
         "ks_color_value_system_name",
-        "ks_parse_platform",
         "ks_platform_literal",
         "ks_role",
         "ks_role_flags",
-        "ks_role_reference_plan",
-        "ks_role_theme_next",
         "ks_roles_apply",
+        "ks_roles_attach",
+        "ks_roles_clip",
         "ks_roles_collect_report",
         "ks_roles_intern",
+        "ks_roles_layers",
         "ks_roles_new",
         "ks_roles_overrides",
+        "ks_roles_parse_platform",
+        "ks_roles_platform_handle",
+        "ks_roles_publish",
+        "ks_roles_read_report",
         "ks_roles_reference_next",
+        "ks_roles_render",
+        "ks_roles_request",
         "ks_style_roles_accent",
         "ks_style_roles_is_known_reference",
         "ks_style_roles_overridden",
         "ks_style_roles_painted_accent",
         "ks_style_roles_painted_override",
-        "ks_style_roles_platform",
-        "ks_style_roles_reference_css",
         "ks_style_roles_references",
-        "ks_style_roles_reported",
         "ks_style_roles_role_of",
         "ks_style_roles_role_pair",
         "ks_style_roles_session_bound",
         "ks_style_roles_session_install",
-        "ks_style_roles_session_set_overrides",
-        "ks_style_roles_set_reported",
-        "ks_style_roles_theme_css"
+        "ks_style_roles_session_set_overrides"
       ],
       "exact-svg-file": [
         "ks_role"
@@ -819,10 +920,10 @@
       "node oracle/wasm.mjs $CARGO_TARGET_DIR/roles/replay.wasm"
     ],
     "wasm32": {
-      "approved": 1134,
-      "residual": 398,
-      "functions": 236,
-      "verified": 153
+      "approved": 1711,
+      "residual": 589,
+      "functions": 338,
+      "verified": 209
     },
     "tests": [
       "laser_test_ks_roles_report_admission",
@@ -902,7 +1003,12 @@
       "laser_test_ks_roles_log",
       "laser_test_ks_roles_registry",
       "laser_test_ks_roles_registry_refusals",
-      "laser_test_ks_roles_stream"
+      "laser_test_ks_roles_stream",
+      "laser_test_ks_linked_session_table",
+      "laser_test_ks_linked_session_slots",
+      "laser_test_ks_roles_linked_reports",
+      "laser_test_ks_roles_linked_paint",
+      "laser_test_ks_roles_linked_scopes"
     ]
   },
   "failures": [],

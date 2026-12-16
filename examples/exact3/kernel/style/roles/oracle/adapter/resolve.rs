@@ -16,19 +16,34 @@ pub fn tint(id: u8) -> bool {
 thread_local! {
     static AUTHORED: std::cell::Cell<Packed> = std::cell::Cell::new(pack(None));
 }
-pub struct AccentScope(Packed, std::marker::PhantomData<std::rc::Rc<()>>);
-fn exchange_accent(next: Packed, restore: bool) -> Packed {
-    AUTHORED.with(|a| a.replace(k::ks_style_roles_authored_accent(a.get(), next, restore).unwrap()))
+pub struct AccentScope(
+    k::KsAccentScope,
+    [Packed; 2],
+    std::marker::PhantomData<std::rc::Rc<()>>,
+);
+fn exchange_accent(next: Packed, restore: bool) -> (k::KsAccentScope, [Packed; 2]) {
+    AUTHORED.with(|slot| {
+        let mut values = [Packed::default(); 2];
+        let guard = k::ks_roles_accent_scope(
+            slot as *const _ as usize as u64,
+            slot.get(),
+            next,
+            restore,
+            &mut values,
+        )
+        .unwrap();
+        slot.set(values[0]);
+        (guard, values)
+    })
 }
 pub fn authored_accent(accent: Option<ColorValue>) -> AccentScope {
-    AccentScope(
-        exchange_accent(pack(accent), false),
-        std::marker::PhantomData,
-    )
+    let (guard, values) = exchange_accent(pack(accent), false);
+    AccentScope(guard, values, std::marker::PhantomData)
 }
 impl Drop for AccentScope {
     fn drop(&mut self) {
-        exchange_accent(self.0, true);
+        let saved = self.1[self.0.previous as usize];
+        exchange_accent(saved, true);
     }
 }
 pub fn scoped_accent() -> Option<ColorValue> {
@@ -41,7 +56,8 @@ pub fn accented(c: ColorValue, accent: Option<ColorValue>) -> ColorValue {
 pub fn painted_accent(c: ColorValue, dark: bool) -> Option<Color> {
     let a = unpack(k::ks_style_roles_painted_accent(pack(Some(c)), AUTHORED.get()).unwrap())?;
     let _scope = authored_accent(None);
-    Some(a.resolve(dark))
+    let v = pack(Some(a));
+    Some(Paint::new(v, 3).resolve(v, dark))
 }
 #[track_caller]
 fn replacement(c: ColorValue) -> Packed {
@@ -76,22 +92,8 @@ impl ColorValue {
     }
     #[track_caller]
     pub fn fallback(self) -> Self {
-        let value = replacement(self);
-        let resolve = |ready, response| {
-            k::ks_color_value_fallback(
-                pack(Some(self)),
-                value,
-                column() == Column::Neutral,
-                ready,
-                pack(response),
-            )
-            .unwrap()
-        };
-        let child = match unpack(resolve(false, None)).unwrap() {
-            Self::Platform(id) => platform(id).map(|p| p.fallback),
-            Self::Wide(id) => super::wide::wide(id).map(|w| w.fallback()),
-            done => return done,
-        };
-        unpack(resolve(true, child)).unwrap()
+        let c = pack(Some(self));
+        let p = Paint::new(c, 2);
+        unpack(k::ks_roles_clip(c, &p.rows, column() == Column::Neutral).unwrap()).unwrap()
     }
 }
