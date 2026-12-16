@@ -2248,3 +2248,25 @@ identities and rejects a deliberately altered generated token module.
 The group still supplies the expanded argument mapping, authored
 syntax lease and expression edges. The isolated occurrence fixtures
 establish the callback semantics only. No Rust row advances.
+
+## Selection and publication of collection diagnostics
+
+At 8ec02a7f68 a pending ClCollectionArgs keeps a packed refusal,
+generation, axis and both key classes. The K writer selects the
+container, key or authored attribute before rendering. It sends
+edge wording to vocabulary and all other wording to collections.
+It then commits the original span and UTF-8 bytes with the shared
+message store. Retrying an interrupted write is safe. A consumed
+code cannot emit twice.
+
+Three cases passed on the three parity arms and release Wasm. They
+cover the 34 adapter IDs, five span fields and origin, a real check
+on a non-list edge and malformed input. The first isolated attempt
+hit LSR0203 for duplicate base text exports and LSR1005 for arena
+construction inside a test loop. The direct projection keeps base
+helpers private and allocates one pair of arenas per case in a helper.
+The reserved code and failed store checks passed. The one-job sweep
+refused 37 changes with the fast Wasm vectors and two with the full
+stage. A non-final attribute with different spelling and span caught
+the last one. The manifest now checks 42 identities. None of these
+cases is evidence of a complete collection job in K.
