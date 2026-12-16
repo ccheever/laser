@@ -1,0 +1,37 @@
+from "pose_banks.lsrk" import RcPoseMap, RcPoseAddress, RcGenerationBanks, rc_pose_address, rc_pose_publish, rc_pose_rotate
+
+pub fn test_rc_logical_banks() -> bool:
+	var map=RcPoseMap(entities: 3,instances: 6)
+	let a=rc_pose_address(map:,slot: 3,write: false)
+	if not a.identity or a.required!=3 or a.index!=3 or a.instance: return false
+	let b=rc_pose_address(map:,slot: 0x80000003,write: true)
+	if b.identity or b.required!=6 or b.index!=3 or not b.instance: return false
+	if rc_pose_publish(edit map:,slot: 0x80000004,capacity: 6,request: b): return false
+	if rc_pose_publish(edit map:,slot: 3,capacity: 6,request: b): return false
+	if not rc_pose_publish(edit map:,slot: 0x80000003,capacity: 6,request: b): return false
+	let c=rc_pose_address(map:,slot: 4,write: true)
+	if rc_pose_publish(edit map:,slot: 4,capacity: 4,request: c): return false
+	if map.entities!=3 or map.instances!=6: return false
+	if not rc_pose_publish(edit map:,slot: 4,capacity: 5,request: c): return false
+	if rc_pose_publish(edit map:,slot: 4,capacity: 5,request: c): return false
+	if map.entities!=5 or map.instances!=6: return false
+	let d=rc_pose_address(map:,slot: 0xffffffff,write: true)
+	if d.index!=0x7fffffff or d.required!=0x80000000: return false
+	if not rc_pose_publish(edit map:,slot: 0xffffffff,capacity: 0x80000000,request: d): return false
+	if map.instances!=0x80000000 or map.entities!=5: return false
+	let e=rc_pose_address(map:,slot: 0x80000000,write: false)
+	return e.instance and e.index==0 and not e.identity and e.required==0x80000000
+
+pub fn test_rc_generation_banks() -> bool:
+	var banks=RcGenerationBanks(now: 0,pending: 1,unsettled: 2,fresh: 3)
+	if rc_pose_rotate(edit banks:,command: 0,empty: 4)!=0: return false
+	if rc_pose_rotate(edit banks:,command: 5,empty: 4)!=0: return false
+	for i in 0..<4:
+		if rc_pose_rotate(edit banks:,command: 3,empty: i)!=0: return false
+	if banks.now!=0 or banks.pending!=1 or banks.unsettled!=2 or banks.fresh!=3: return false
+	if rc_pose_rotate(edit banks:,command: 1,empty: 9)!=2: return false
+	if banks.now!=1 or banks.unsettled!=1 or banks.fresh!=3: return false
+	if rc_pose_rotate(edit banks:,command: 2,empty: 4)!=1: return false
+	if banks.now!=0 or banks.pending!=1 or banks.unsettled!=4 or banks.fresh!=3: return false
+	if rc_pose_rotate(edit banks:,command: 3,empty: 6)!=4: return false
+	return banks.now==1 and banks.pending==4 and banks.unsettled==6 and banks.fresh==3

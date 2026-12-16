@@ -440,3 +440,14 @@ Order passes the first occupied slot of a touched chunk. Keep owner
 comparison in the provider's order even if the slot number changes.
 Records validates pose-order output before the eager check returns.
 See [the interfaces](EXPORTS.md#frame-dispatch-and-ordering).
+
+## Resource and generation loans
+
+Frame, phases and device use the presentation loan and target
+dispatch rows in target_loans.lsrk. Check the complete texture token.
+For producer and records, issuer.lsrk checks the held run after the
+renderer and producer checks. Keys supplies the byte ordering of
+the names before comparing the recorded shader words. Renderer,
+storage and sync share pose_banks.lsrk. The instance bit selects the
+vector. Keep the fresh directory when swapping pending and unsettled.
+See [the loan conventions](EXPORTS.md#targets-tokens-and-pose-banks).

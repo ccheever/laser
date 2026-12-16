@@ -1,0 +1,23 @@
+from "types.lsrk" import RcPayloadId, RcSelection
+
+// Check payload identity against the issuing allocation after checking
+// renderer and owner. The entire length belongs to this one generation.
+pub fn rc_payload_held(token: RcPayloadId, index,length,generation: u32) -> bool:
+	if token.len==0: return false
+	return token.index==index and token.len==length and token.generation==generation
+
+// Named rows borrow UTF-8 through the name table. Its comparison result
+// precedes the word comparison. A start is an element index, not a byte
+// offset. Never index an invalid selection. Invalid loans return zero.
+pub fn rc_selection_order(left,right: RcSelection, names: u32, words: Slice[u32]) -> u32:
+	if left.words>words.len or right.words>words.len: return 0
+	if left.count>words.len-left.words or right.count>words.len-right.words: return 0
+	if names!=2: return names
+	for i in 0..<left.count:
+		if i>=right.count: return 3
+		let a=words[left.words+i]
+		let b=words[right.words+i]
+		if a<b: return 1
+		if a>b: return 3
+	if left.count<right.count: return 1
+	return 2

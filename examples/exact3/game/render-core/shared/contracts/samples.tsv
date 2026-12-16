@@ -518,3 +518,123 @@ observer.lsrk	46	or	and	refused
 observer.lsrk	46	==	!=	refused
 observer.lsrk	46	eager or before==after	false	refused
 observer.lsrk	46	eager or before==after	true	refused
+issuer.lsrk	6	token.len==0	true	refused
+issuer.lsrk	6	false	true	refused
+issuer.lsrk	6	==	!=	refused
+issuer.lsrk	6	token.len==0	false	refused
+issuer.lsrk	7	==	!=	refused
+issuer.lsrk	7	==	!=	refused
+issuer.lsrk	7	==	!=	refused
+issuer.lsrk	7	and	or	refused
+issuer.lsrk	7	and	or	refused
+issuer.lsrk	13	left.words>words.len or right.words>words.len	false	refused
+issuer.lsrk	13	>	>=	refused
+issuer.lsrk	13	>	>=	refused
+issuer.lsrk	13	left.words>words.len or right.words>words.len	true	refused
+issuer.lsrk	13	or	and	refused
+issuer.lsrk	14	left.count>words.len-left.words or right.count>words.len-right.words	true	refused
+issuer.lsrk	14	or	and	refused
+issuer.lsrk	14	>	>=	refused
+issuer.lsrk	14	>	>=	refused
+issuer.lsrk	14	left.count>words.len-left.words or right.count>words.len-right.words	false	refused
+issuer.lsrk	14	-	+	refused
+issuer.lsrk	14	-	+	refused
+issuer.lsrk	14	0	1	refused
+issuer.lsrk	15	names!=2	false	refused
+issuer.lsrk	15	names!=2	true	refused
+issuer.lsrk	15	!=	==	refused
+issuer.lsrk	16	<	<=	refused
+issuer.lsrk	17	>=	>	refused
+issuer.lsrk	17	i>=right.count	false	refused
+issuer.lsrk	17	i>=right.count	true	refused
+issuer.lsrk	18	+	-	refused
+issuer.lsrk	19	+	-	refused
+issuer.lsrk	20	a<b	true	refused
+issuer.lsrk	20	a<b	false	refused
+issuer.lsrk	20	<	<=	refused
+issuer.lsrk	21	a>b	false	refused
+issuer.lsrk	21	a>b	true	refused
+issuer.lsrk	21	>	>=	refused
+issuer.lsrk	22	left.count<right.count	true	refused
+issuer.lsrk	22	left.count<right.count	false	refused
+issuer.lsrk	22	<	<=	refused
+pose_banks.lsrk	15	>=	>	refused
+pose_banks.lsrk	18	instance	false	refused
+pose_banks.lsrk	18	instance	true	refused
+pose_banks.lsrk	19	>=	>	refused
+pose_banks.lsrk	21	write and identity	false	refused
+pose_banks.lsrk	21	and	or	refused
+pose_banks.lsrk	21	write and identity	true	refused
+pose_banks.lsrk	27	true	false	refused
+pose_banks.lsrk	28	!=	==	refused
+pose_banks.lsrk	28	or	and	refused
+pose_banks.lsrk	28	false	true	refused
+pose_banks.lsrk	28	!=	==	refused
+pose_banks.lsrk	28	current.instance!=request.instance or current.index!=request.index	true	refused
+pose_banks.lsrk	28	current.instance!=request.instance or current.index!=request.index	false	refused
+pose_banks.lsrk	29	current.required!=request.required or current.identity!=request.identity	true	refused
+pose_banks.lsrk	29	current.required!=request.required or current.identity!=request.identity	false	refused
+pose_banks.lsrk	29	false	true	refused
+pose_banks.lsrk	29	!=	==	refused
+pose_banks.lsrk	30	false	true	refused
+pose_banks.lsrk	30	current.required>capacity	false	refused
+pose_banks.lsrk	30	current.required>capacity	true	refused
+pose_banks.lsrk	30	>	>=	refused
+pose_banks.lsrk	31	current.instance	false	refused
+pose_banks.lsrk	33	true	false	refused
+pose_banks.lsrk	45	or	and	refused
+pose_banks.lsrk	45	command>3 or (command&1)==banks.now	false	refused
+pose_banks.lsrk	45	==	!=	refused
+pose_banks.lsrk	45	command>3 or (command&1)==banks.now	true	refused
+pose_banks.lsrk	45	>	>=	refused
+pose_banks.lsrk	47	>=	>	refused
+pose_banks.lsrk	47	command>=2	false	refused
+pose_banks.lsrk	47	command>=2	true	refused
+pose_banks.lsrk	48	==	!=	refused
+pose_banks.lsrk	48	empty==0 or empty==banks.pending or empty==banks.unsettled or empty==banks.fresh	true	refused
+pose_banks.lsrk	48	or	and	refused
+pose_banks.lsrk	48	==	!=	refused
+pose_banks.lsrk	48	or	and	refused
+pose_banks.lsrk	48	empty==0 or empty==banks.pending or empty==banks.unsettled or empty==banks.fresh	false	refused
+pose_banks.lsrk	48	or	and	refused
+pose_banks.lsrk	48	==	!=	refused
+target_loans.lsrk	16	loan.texture!=texture or loan.width!=width or loan.height!=height	true	refused
+target_loans.lsrk	16	!=	==	refused
+target_loans.lsrk	16	!=	==	refused
+target_loans.lsrk	16	loan.texture!=texture or loan.width!=width or loan.height!=height	false	refused
+target_loans.lsrk	16	or	and	refused
+target_loans.lsrk	16	or	and	refused
+target_loans.lsrk	16	!=	==	refused
+target_loans.lsrk	26	false	true	refused
+target_loans.lsrk	26	==	!=	refused
+target_loans.lsrk	26	targets.root==0 or release==0	true	refused
+target_loans.lsrk	26	==	!=	refused
+target_loans.lsrk	26	targets.root==0 or release==0	false	refused
+target_loans.lsrk	26	or	and	refused
+target_loans.lsrk	26	0	1	refused
+target_loans.lsrk	26	0	1	refused
+target_loans.lsrk	28	true	false	refused
+target_loans.lsrk	31	==	!=	refused
+target_loans.lsrk	31	targets.root==0	false	refused
+target_loans.lsrk	31	targets.root==0	true	refused
+target_loans.lsrk	31	0	1	refused
+target_loans.lsrk	44	request==1	true	refused
+target_loans.lsrk	44	request==1	false	refused
+target_loans.lsrk	44	==	!=	refused
+target_loans.lsrk	44	1	0	refused
+target_loans.lsrk	44	1	2	refused
+target_loans.lsrk	45	request==2	false	refused
+target_loans.lsrk	45	request==2	true	refused
+target_loans.lsrk	45	==	!=	refused
+target_loans.lsrk	46	request==3	true	refused
+target_loans.lsrk	46	==	!=	refused
+target_loans.lsrk	46	request==3	false	refused
+target_loans.lsrk	46	3	4	refused
+target_loans.lsrk	47	request==4 and post	false	refused
+target_loans.lsrk	47	and	or	refused
+target_loans.lsrk	47	request==4 and post	true	refused
+target_loans.lsrk	47	==	!=	refused
+target_loans.lsrk	48	==	!=	refused
+target_loans.lsrk	48	request==5	true	refused
+target_loans.lsrk	48	request==5	false	refused
+target_loans.lsrk	49	0	1	refused

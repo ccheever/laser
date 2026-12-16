@@ -1236,3 +1236,19 @@ zero length. Preserve the original owner and end the derived loan
 before a mutable edit. Reject an oversized prefix before accessing
 any element. Compare with the explicit used count in observer.lsrk
 and a Rust slice on equal lengths and the same unsuccessful requests.
+
+## Target, issuer and generation handoff
+
+These contracts give the frame and sync consumers the same loan
+semantics without copying the device tables. A texture's generation
+participates in view reuse, even if the surface id and extent match.
+The key registry compares the selected producer's name before words.
+The word table can be shared across selections and must stay borrowed
+until comparison ends. Pose growth uses the selected logical bank and
+publishes the new length only after allocation succeeds.
+
+The first rotation test rejected 39 of 40 sampled changes. It checked
+a valid physical generation zero after reallocation but tested generation
+one only with invalid ids. A successful generation-one reallocation
+using a new directory makes the upper bound observable. All 40 failed
+on repeat. No new production coverage is claimed by this handoff.

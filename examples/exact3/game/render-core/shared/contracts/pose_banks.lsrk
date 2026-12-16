@@ -1,0 +1,53 @@
+// Entity and instance slots address different logical pose vectors.
+// Select the bank before removing the high tag. Missing rows read
+// identity. On a write grow only the selected bank to the requested end.
+pub record RcPoseMap:
+	entities: u32
+	instances: u32
+
+pub record RcPoseAddress:
+	instance: bool
+	index: u32
+	identity: bool
+	required: u32
+
+pub fn rc_pose_address(map: RcPoseMap, slot: u32, write: bool) -> RcPoseAddress:
+	let instance=slot>=0x80000000
+	let index=slot&0x7fffffff
+	var length=map.entities
+	if instance: length=map.instances
+	let identity=index>=length
+	var required=length
+	if write and identity: required=index+1
+	return RcPoseAddress(instance:,index:,identity:,required:)
+
+// Publish one length only after the owner has filled the gap with
+// identity poses and written the new logical pose. Reject a stale loan.
+pub fn rc_pose_publish(edit map: RcPoseMap, slot,capacity: u32, request: RcPoseAddress) -> bool:
+	let current=rc_pose_address(map:,slot:,write: true)
+	if current.instance!=request.instance or current.index!=request.index: return false
+	if current.required!=request.required or current.identity!=request.identity: return false
+	if current.required>capacity: return false
+	if current.instance: map.instances=current.required
+	else: map.entities=current.required
+	return true
+
+// Each id names a distinct sparse directory owned by one range.
+// Pass the result of storage/generations.lsrk rc_poses_turn. For the
+// reallocation seed pass a fresh empty id and release the displaced one.
+pub record RcGenerationBanks:
+	now: u32
+	pending: u32
+	unsettled: u32
+	fresh: u32
+
+pub fn rc_pose_rotate(edit banks: RcGenerationBanks, command,empty: u32) -> u32:
+	if command>3 or (command&1)==banks.now: return 0
+	var next=banks.pending
+	if command>=2:
+		if empty==0 or empty==banks.pending or empty==banks.unsettled or empty==banks.fresh: return 0
+		next=empty
+	banks.pending=banks.unsettled
+	banks.unsettled=next
+	banks.now=command&1
+	return banks.pending

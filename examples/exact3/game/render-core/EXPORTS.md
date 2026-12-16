@@ -399,3 +399,37 @@ one and an id reset on bit two. rc_observer_moved requests queueing
 only for a tracked row outside its fitted cell. Pass the registered
 pose rule's result to rc_pose_result. Zero refuses the reserved key,
 one keeps the order, two asks the list to rekey the surviving record.
+
+### Targets, tokens and pose banks
+
+Use shared/contracts/target_loans.lsrk for a presentation loan.
+rc_target_loan produces an RcTargetLoan from the issued texture
+and view tokens and the image extent. Only reuse rc_target_read
+when it returns a nonzero view. The surface key is insufficient
+when a supplied texture has changed.
+
+RcNamedTargets pairs the renderer's live view root with the optional
+retirement callback index. Install it with rc_named_enable and read
+it with rc_named_detach. A zero result requests no action.
+RcMsaaOps supplies five typed callbacks. Requests 1 through 5 to
+rc_msaa_hook select attach, release, size retirement, post depth or
+renewal in that order. Zero for post depth on a renderer without
+post means to keep the pass's declared depth.
+
+Use shared/contracts/issuer.lsrk after validating renderer and owner.
+rc_payload_held matches RcPayloadId against the held index, length
+and generation. Length zero denotes a free slot. rc_selection_order
+compares two RcSelection loans to one word table. Supply the UTF-8
+comparison of the names as 1, 2 or 3 for less, equal or greater.
+An invalid span returns zero. Symbol ids do not order the names.
+
+Use shared/contracts/pose_banks.lsrk for logical poses. RcPoseMap
+holds the two live lengths. rc_pose_address returns an RcPoseAddress
+with the selected bank, untagged index, missing flag and required
+length. Fill a gap with identities, then call rc_pose_publish with
+the granted capacity before releasing the write loan. Read a missing
+pose as identity. RcGenerationBanks names the three sparse directories
+in one physical range. After finishing the prior tick, pass the
+rc_poses_turn result to rc_pose_rotate. Save the old pending id for
+release only after a successful reallocation. Zero rejects without
+changing the directories.
