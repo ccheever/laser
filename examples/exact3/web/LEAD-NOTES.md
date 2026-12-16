@@ -922,6 +922,95 @@ refused. The plan owner's typed tables (`plan/shared/tables.lsrk`,
 `plan_<t>_read`) hold the same rows. A group may read them instead once
 the plan owner's reader imports its shared records (PlanBytes above).
 
+## Decisions of the merge at 7dad70e7d6 (09:49 CET), 2026-12-16
+
+origin/port/exact3 2eb275736a merged cleanly. 18 groups changed their
+K, checks or notes: events, bindings, shapes, publication, draw, census,
+split, history, chunks, active, nodes, modules, surfaces, viewport,
+output, routespec, controls and projection. Assembly of all 43 groups,
+none held, stops at one conflict:
+
+    1 conflicting declarations, first: split/selector.lsrk:
+    web_split_stack differs from history/route_split_cold.lsrk
+
+### history: rename the three `web_split_*` exports (still open)
+
+history/route_split_cold.lsrk still declares `pub fn web_split_stack`
+(line 4), `web_split_columns` (line 58) and `web_split_modal` (line 101),
+the split group's names. Rename them `web_history_split_stack`,
+`web_history_split_columns` and `web_history_split_modal`, with their
+callers in history/oracle/adapter/bodies.rs, history/oracle/extra.lsrk
+and history/oracle/generated.rs. This is the only fault left in
+`./check.sh build` on the integration branch. The lead's scratch copy
+with this rename joins all 43 groups and builds both targets.
+
+### bindings, chunks, events, nodes: the route `rt*` conflicts (resolved)
+
+The nine route helpers (`rtQuoted`, `rtParse`, ...) no longer conflict.
+Since 3c4c373070 the join renames a whole-module vendor's private
+declarations when another copy differs (oracle/join.py
+`private_names`). routing, regions and bindings need not change their
+route snapshots for the joined build.
+
+### draw, output, split: shared/file_map.lsrk in the joined unit (done)
+
+The join stages every shared/*.lsrk outside shared/order that a group
+imports as a side module, as it does vendored modules (oracle/join.py,
+before the importer loop). draw, output and split need nothing more.
+
+### draw: arena write past its length (compiler)
+
+Reproduced on 3214567e with a one-function file. Pilot traps; native -O3
+and ASan/UBSan write past the arena and return. It is recorded under
+`## Friction` in BLOCKERS.md for the compiler owner. draw changes
+nothing.
+
+### census: ordered key spans and a cache by handle (stays in census)
+
+`web_census_heads` and `web_census_entries` are census's own functions
+and already give the order. A shared K cache that holds rows by handle
+for a publication's lifetime waits for a second group to need it. That
+lifetime is publication's to define. There is no shared change now.
+
+### events, records: one `base_quote`
+
+events reports that records' staging (`stage_records`) writes a
+names.lsrk that inlines `base_quote`, which records/vendor/base/json.lsrk
+already exports. records: import `base_quote` from the vendored json.lsrk
+in the staged module instead of inlining it. The join drops identical
+declarations, so this is not a build fault today, only a duplicate each
+consumer must check.
+
+### nodes: id_text, finite and origin chains (expressions, lower)
+
+`id_text` on the unselected plan, `finite` on the selected scope, and an
+authored origin chain per site are the expression evaluator's outputs
+(the expr-eval seam: expressions and lower). They are not shared types.
+nodes waits on those groups.
+
+### publication: compiler session and frame helpers
+
+The generation-bound compiler, cache and output completion belong to
+the contract crate's `CompileSession` (NEEDS.md, contract) and the
+engine. They are not a web shared type. Shared exports for indexing
+borrowed frames and merging sorted spans will be published when a second
+group asks, as publication suggests.
+
+### shapes: userinfo in the URL join (base)
+
+Rust admits `mailto://user@example.com/` at the markup base, and the
+fetch parser's authority check refuses it. The URL parser is base's;
+this goes to the base owner with shapes' repro (repro/fetch/authority.lsrk,
+repro/url.rs). The group-check join note (controls, hooks, events and
+active with shapes) needs nothing from the lead: the combined join
+includes every group.
+
+### split, projection: no request
+
+split's extra dependencies (events, controls, hooks) are in the full
+join already. GROUPS.tsv `needs` stays as published. projection reports
+a checked subset only.
+
 ### oracle_turns (lead), 2026-12-16
 
 The lead took oracle_turns (cabfd6eedb) after a fetch showed no

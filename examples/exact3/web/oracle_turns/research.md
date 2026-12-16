@@ -11,6 +11,7 @@ port", without the panel review the brief excludes.
 | support.lsrk | script_bytes.rs (bodies, failures), collections.rs | about 55 | 200 |
 | sensitive.lsrk | routes.rs `prop`, `ops`, `sensitive` | 45 | 100 |
 | kept.lsrk | routes.rs `visit_frame`, `kept_controls` | 80 | 175 |
+| fixture_text.lsrk | turn-correctness.rs fixture text (8 functions) | 180 | 330 |
 
 The host still owns:
 - Brotli (an external crate; the brotli seam);
@@ -64,12 +65,26 @@ mutation-survivors.tsv.
   For these, equal (opcode, first operand) lists mean equal bytes. A
   pattern with a multi-operand or F64 opcode would need a K decoder.
 
+- [observed] `stack_visit_loop` sums `str::lines` lengths plus one and
+  splits there. A CRLF line counts one byte short, so the cut moves one
+  byte earlier per CRLF line, and the split panics off a character
+  boundary or past the end. fixture_text.lsrk reproduces this exactly:
+  - `lines` drops a carriage return only before a line feed;
+  - -2 is returned where `split_at` or `line[2..]` panics.
+
+  The text differential covers it with generated CRLF and non-ASCII
+  sources.
+
 ## Authoring friction
 
 - [observed] A function cannot return a byte-string literal as a slice
   (LSR1002, "returns a second-class view without exactly one `project`
   root parameter"). The tests use a private `const ...: Slice[u8]`
   instead.
+- [observed] An `edit` slice parameter has no `as_slice`; `take(n)` gives
+  the read-only view. A call that reads a buffer (`d.as_slice()`) and
+  writes it (`edit dst: d.as_mut_slice()`) as two arguments is an
+  aliasing error (LSR1003), so the tests bind the result first.
 - [observed] `out` is a keyword; `.as_mut_slice().take(n)` gives an
   immutable slice, so short output buffers are separate FixedArrays.
 - [observed] The opcode, enum and property ids are copied from

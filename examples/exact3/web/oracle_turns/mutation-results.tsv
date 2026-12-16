@@ -1,4 +1,4 @@
-# kmutate --max 40 --jobs 2 --seed 1, compiler 3214567e; --fast laser test FILE_tests.lsrk; --run adds its wasm32 build and node ../shared/oracle/wasm.mjs. sensitive.lsrk and kept.lsrk ran staged beside shared/plan_view.lsrk; kept.lsrk rows are the rerun after its new tests (36 of 40 refused, up from 33).
+# kmutate --max 40 --jobs 2 --seed 1, compiler 3214567e; --fast laser test FILE_tests.lsrk; --run adds its wasm32 build and node ../shared/oracle/wasm.mjs. sensitive.lsrk and kept.lsrk ran staged beside shared/plan_view.lsrk; kept.lsrk rows are the rerun after its new tests (36 of 40 refused, up from 33); fixture_text.lsrk rows are the rerun after its new tests (39 of 40, up from 37).
 file	line	class	was	became	result	seconds	source
 support.lsrk	11	1	>	>=	SURVIVED	3	if at>s.len or want.len>s.len-at: return false
 support.lsrk	11	1	or	and	refused	1	if at>s.len or want.len>s.len-at: return false
@@ -120,3 +120,43 @@ kept.lsrk	159	1	f==-2	true	refused	2	if f==-2: return -2
 kept.lsrk	159	1	f==-2	false	refused	2	if f==-2: return -2
 kept.lsrk	160	1	>=	>	refused	3	if f>=0:
 kept.lsrk	160	1	f>=0	false	refused	2	if f>=0:
+fixture_text.lsrk	17	1	>	>=	refused	2	if at==WEB_TURNS_FULL or at>dst.len or text.len>dst.len-at: return WEB_TURNS_FULL
+fixture_text.lsrk	17	1	at==WEB_TURNS_FULL or at>dst.len or text.len>dst.len-at	false	refused	2	if at==WEB_TURNS_FULL or at>dst.len or text.len>dst.len-at: return WEB_TURNS_FULL
+fixture_text.lsrk	55	1	<	<=	refused	0	for step in 0..<s.len+1:
+fixture_text.lsrk	81	1	arms>1	true	refused	2	if arms>1:
+fixture_text.lsrk	81	1	>	>=	refused	2	if arms>1:
+fixture_text.lsrk	86	1	arms>1	true	refused	2	if arms>1: children=arms-1
+fixture_text.lsrk	94	1	distinct	true	refused	2	if distinct:
+fixture_text.lsrk	100	1	distinct	false	refused	2	if distinct:
+fixture_text.lsrk	101	1	<	<=	refused	0	for k in 0..<children:
+fixture_text.lsrk	110	1	<	<=	refused	0	for k in 0..<children:
+fixture_text.lsrk	126	1	<	<=	refused	0	for k in 0..<children+1:
+fixture_text.lsrk	128	1	<	<=	refused	2	if k<children: arm=k+1
+fixture_text.lsrk	144	1	from.len==0	true	refused	2	if from.len==0:
+fixture_text.lsrk	160	1	and	or	SURVIVED	5	requires span.len==1 and at<s.len
+fixture_text.lsrk	166	1	and	or	refused	2	if nl>at and s[nl-1]==13: end=nl-1
+fixture_text.lsrk	177	1	web_turns_text_count(s: source, want: tabs)!=1	true	refused	2	if web_turns_text_count(s: source, want: tabs)!=1: return -2
+fixture_text.lsrk	177	1	web_turns_text_count(s: source, want: tabs)!=1	false	refused	2	if web_turns_text_count(s: source, want: tabs)!=1: return -2
+fixture_text.lsrk	184	1	<	<=	refused	0	for step in 0..<views.len:
+fixture_text.lsrk	185	1	at<views.len	false	refused	2	if at<views.len:
+fixture_text.lsrk	195	1	cut<views.len and web_turns_text_inside(c: views[cut])	false	refused	2	if cut<views.len and web_turns_text_inside(c: views[cut]): return -2
+fixture_text.lsrk	195	1	<	<=	refused	2	if cut<views.len and web_turns_text_inside(c: views[cut]): return -2
+fixture_text.lsrk	201	1	true	false	refused	2	var first=true
+fixture_text.lsrk	203	1	v<visits.len	false	refused	2	if v<visits.len:
+fixture_text.lsrk	206	1	len<2	true	refused	2	if len<2: return -2
+fixture_text.lsrk	219	1	n<0	true	refused	2	if n<0: return n
+fixture_text.lsrk	230	1	a<0	false	refused	2	if a<0: return a
+fixture_text.lsrk	232	1	b<0	true	refused	2	if b<0: return b
+fixture_text.lsrk	241	1	a<0	true	refused	2	if a<0: return a
+fixture_text.lsrk	241	1	a<0	false	refused	2	if a<0: return a
+fixture_text.lsrk	286	1	==	!=	refused	2	if after<reader.len and (reader[after]==44 or reader[after]==93): return true
+fixture_text.lsrk	286	1	and	or	refused	2	if after<reader.len and (reader[after]==44 or reader[after]==93): return true
+fixture_text.lsrk	286	1	==	!=	refused	2	if after<reader.len and (reader[after]==44 or reader[after]==93): return true
+fixture_text.lsrk	295	1	not	(removed)	refused	2	if not web_turns_text_gate(reader:, arm: 0, gate: 1): return false
+fixture_text.lsrk	298	1	not web_turns_text_gate(reader:, arm: k, gate: k+1)	true	refused	2	if not web_turns_text_gate(reader:, arm: k, gate: k+1): return false
+fixture_text.lsrk	310	1	<	<=	refused	2	if i<reader.len:
+fixture_text.lsrk	312	1	<=	<	refused	2	word=(c>=48 and c<=57) or (c>=65 and c<=90) or (c>=97 and c<=122)
+fixture_text.lsrk	314	1	==	!=	refused	2	if i>start+1 and reader[start]==115:
+fixture_text.lsrk	324	1	ok	true	refused	2	if ok: v=v*10+d
+fixture_text.lsrk	325	1	and	or	refused	2	if ok and v!=0: n+=1
+fixture_text.lsrk	325	1	!=	==	refused	2	if ok and v!=0: n+=1

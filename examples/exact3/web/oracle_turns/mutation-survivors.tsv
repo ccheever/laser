@@ -13,3 +13,4 @@ kept.lsrk	26	1	>	>=	Equivalent: off==code.len leaves no room, so len>code.len-of
 kept.lsrk	39	1	r>=regions.len/10	false	Unreachable: callers pass the stack region, already checked against the region count, and a tab frame web_turns_frame_at found in the chain.
 kept.lsrk	119	1	>=	>	Equivalent: at tab_at==frames web_turns_frame_at runs off the chain and returns NONE, which is never the second Each frame.
 kept.lsrk	119	1	tab_at>=frames	false	Equivalent: past the chain web_turns_frame_at returns NONE, which is never the second Each frame; the guard mirrors Rust frames.get(..)?.
+fixture_text.lsrk	160	1	and	or	Equivalent: a weaker requires clause changes what Lean may assume, not what the function does; every caller passes a one-word span and at<s.len.

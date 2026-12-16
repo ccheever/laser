@@ -1,9 +1,10 @@
-"""oracle_turns: support.lsrk, sensitive.lsrk and kept.lsrk under Lean on
-native64 and wasm32, their tests on every native arm and on Wasm,
-differentials against the unmodified Rust they port (script_bytes.rs and
-collections.rs on generated cases; routes.rs `sensitive`, `visit_frame`
-and `kept_controls` on compiled plans), and seeded faults that the tests
-or the differential must refuse. sensitive.lsrk and kept.lsrk import
+"""oracle_turns: support.lsrk, sensitive.lsrk, kept.lsrk and
+fixture_text.lsrk under Lean on native64 and wasm32, their tests on every
+native arm and on Wasm, differentials against the unmodified Rust they
+port (script_bytes.rs and collections.rs on generated cases; routes.rs
+`sensitive`, `visit_frame` and `kept_controls` on compiled plans;
+turn-correctness.rs's fixture text on fixtures and generated text), and
+seeded faults that the tests or the differential must refuse. sensitive.lsrk and kept.lsrk import
 shared/plan_view.lsrk, staged beside them."""
 import json
 import os
@@ -91,8 +92,33 @@ KEPT_FAULTS = [
     ('frame panic', '					if f==-2: return -2\n', '\n'),
     ('triple region', 'dst[n*3+2]=as_u32(f)', 'dst[n*3+2]=slot'),
 ]
-FAULTS = {'support': SUPPORT_FAULTS, 'sensitive': SENSITIVE_FAULTS, 'kept': KEPT_FAULTS}
-FILES = ('support', 'sensitive', 'kept')
+TEXT_FAULTS = [
+    ('arm padding', 'x: as_u64(arm), width: 2)', 'x: as_u64(arm), width: 1)'),
+    ('child arms', 'if arms>1: children=arms-1', 'if arms>2: children=arms-1'),
+    ('root gate', 'if distinct and arm!=0:', 'if distinct:'),
+    ('root last', 'if k<children: arm=k+1', 'if k<=children: arm=k+1'),
+    ('toggle text', 'b" = !enabled")', 'b" = !enable")'),
+    ('empty pattern', 'if source.len!=0: return -2', 'if source.len>1: return -2'),
+    ('one match', 'if web_turns_text_count(s: source, want: from)!=1: return -2', 'if web_turns_text_count(s: source, want: from)>1: return -2'),
+    ('non-overlapping', 'at=i+want.len', 'at=i+1'),
+    ('carriage return', 'if nl>at and s[nl-1]==13: end=nl-1', 'if nl>at and s[nl-1]==10: end=nl-1'),
+    ('split past end', 'if end>as_u64(views.len): return -2', 'if end>=as_u64(views.len): return -2'),
+    ('char boundary', '	if cut<views.len and web_turns_text_inside(c: views[cut]): return -2\n', '\n'),
+    ('two dropped', 'text: visits.tail(v+2).take(len-2))', 'text: visits.tail(v+1).take(len-1))'),
+    ('line join', 'if not first: w=web_turns_text_put(edit dst:, at: w, text: b"\\n")', 'if first: w=web_turns_text_put(edit dst:, at: w, text: b"\\n")'),
+    ('loop header', 'b"      for visit in stack(nav) key=visit.id:\\n")', 'b"      for visit in stack(nav) key=visit.id:")'),
+    ('gate state', 'b" = true\\n  state count = 0")', 'b" = true\\n  state count = 1")'),
+    ('gate follower', 'if after<reader.len and (reader[after]==44 or reader[after]==93): return true',
+     'if after<reader.len and reader[after]==44: return true'),
+    ('root gate slot', 'if not web_turns_text_gate(reader:, arm: 0, gate: 1): return false', 'if not web_turns_text_gate(reader:, arm: 0, gate: 0): return false'),
+    ('child gate slot', 'if not web_turns_text_gate(reader:, arm: k, gate: k+1): return false', 'if not web_turns_text_gate(reader:, arm: k, gate: k): return false'),
+    ('zero slot', 'if ok and v!=0: n+=1', 'if ok: n+=1'),
+    ('slot letter', 'reader[start]==115', 'reader[start]==83'),
+    ('slot overflow', '						if ok and v>(18446744073709551615-d)/10: ok=false\n', '\n'),
+    ('word upper', 'word=(c>=48 and c<=57) or (c>=65 and c<=90) or (c>=97 and c<=122)', 'word=(c>=48 and c<=57) or (c>=97 and c<=122)'),
+]
+FAULTS = {'support': SUPPORT_FAULTS, 'sensitive': SENSITIVE_FAULTS, 'kept': KEPT_FAULTS, 'fixture_text': TEXT_FAULTS}
+FILES = ('support', 'sensitive', 'kept', 'fixture_text')
 shared = (here/'..'/'shared').resolve()
 
 
@@ -216,20 +242,60 @@ exact-plan = {{ path = "{rust/'plan'}" }}
     return pkg
 
 
+def text_cut():
+    """turn-correctness.rs from `fn distinct_narrow_gates` to its end,
+    verbatim but for the covered-gates `include_str!` path."""
+    text = (rust/'web'/'tests'/'turn-correctness.rs').read_text()
+    cut = text[text.index('\nfn distinct_narrow_gates(')+1:]
+    old = 'include_str!("fixtures/covered-gates.contract")'
+    assert cut.count(old) == 1
+    return cut.replace(old, 'include_str!("'+str(rust/'web'/'tests'/'fixtures'/'covered-gates.contract')+'")')
+
+
+def text_harness():
+    """The cargo package of oracle/text.rs (no dependencies), linked to
+    the K library built from fixture_text.lsrk in work/abi-text."""
+    pkg = work/'text-differential'
+    abi = work/'abi-text'
+    (pkg/'src').mkdir(parents=True, exist_ok=True)
+    (pkg/'Cargo.toml').write_text('''[package]
+name = "turns-text"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[workspace]
+''')
+    (pkg/'build.rs').write_text(f'''fn main() {{
+    println!("cargo:rustc-link-search=native={abi}");
+    println!("cargo:rustc-link-lib=static=fixture_text");
+    println!("cargo:rerun-if-changed={abi/'libfixture_text.a'}");
+}}
+''')
+    main = (here/'oracle'/'text.rs').read_text()
+    main = main.replace('@RUST@', str(rust)).replace('@ABI@', str(abi))
+    (pkg/'src'/'main.rs').write_text(main.replace('@CUT@', text_cut()))
+    return pkg
+
+
 def differential(folder, name):
-    """support.lsrk's harness, or for sensitive and kept the plans harness
-    over the library built from kept.lsrk."""
-    plans = name != 'support'
-    abi = work/('abi-routes' if plans else 'abi')
+    """support.lsrk's harness; for sensitive and kept the plans harness
+    over the library built from kept.lsrk; for fixture_text the text
+    harness."""
+    top, lib, harness_of, target = {
+        'support': ('support', 'abi', harness, 'differential-target'),
+        'sensitive': ('kept', 'abi-routes', plans_harness, 'sensitive-target'),
+        'kept': ('kept', 'abi-routes', plans_harness, 'sensitive-target'),
+        'fixture_text': ('fixture_text', 'abi-text', text_harness, 'text-target'),
+    }[name]
+    abi = work/lib
     if abi.exists():
         shutil.rmtree(abi)
     abi.mkdir()
-    top = 'kept' if plans else 'support'
     run(laser, 'build', folder/(top+'.lsrk'), '--release', '--lean', '--static-lib', abi/('lib'+top+'.a'), '--emit-abi', abi)
-    pkg = plans_harness() if plans else harness()
+    pkg = harness_of()
     cmd = ['cargo', 'run', '--release', '--offline', '--quiet', '--manifest-path', str(pkg/'Cargo.toml')]
     evidence['commands'].append(clean(shlex.join(cmd)))
-    target = 'sensitive-target' if plans else 'differential-target'
     p = subprocess.run(cmd, capture_output=True, text=True,
                        env={**env, 'CARGO_TARGET_DIR': str(work/target),
                             'TURNS_SCRATCH': str(work/'docs')})

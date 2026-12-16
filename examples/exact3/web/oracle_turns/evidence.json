@@ -89,7 +89,40 @@
     "$LASER test $TMPDIR/seeded/kept_tests.lsrk --json --native-timeout-ms 3600000",
     "$LASER test $TMPDIR/seeded/kept_tests.lsrk --json --native-timeout-ms 3600000",
     "$LASER build $TMPDIR/stage/kept.lsrk --release --lean --static-lib $TMPDIR/abi-routes/libkept.a --emit-abi $TMPDIR/abi-routes",
-    "cargo run --release --offline --quiet --manifest-path $TMPDIR/sensitive-differential/Cargo.toml"
+    "cargo run --release --offline --quiet --manifest-path $TMPDIR/sensitive-differential/Cargo.toml",
+    "$LASER verify $TMPDIR/stage/fixture_text.lsrk --lean --target=native64 --json",
+    "$LASER verify $TMPDIR/stage/fixture_text.lsrk --lean --target=wasm32 --json",
+    "$LASER test $TMPDIR/stage/fixture_text_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER build $TMPDIR/stage/fixture_text_tests.lsrk --release --lean --target=wasm32 -o $TMPDIR/fixture_text_tests.wasm",
+    "node $GROUP/../shared/oracle/wasm.mjs $TMPDIR/fixture_text_tests.wasm 5",
+    "$LASER build $TMPDIR/stage/fixture_text.lsrk --release --lean --static-lib $TMPDIR/abi-text/libfixture_text.a --emit-abi $TMPDIR/abi-text",
+    "cargo run --release --offline --quiet --manifest-path $TMPDIR/text-differential/Cargo.toml",
+    "$LASER test $TMPDIR/seeded/fixture_text_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/fixture_text_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/fixture_text_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/fixture_text_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/fixture_text_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/fixture_text_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/fixture_text_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/fixture_text_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/fixture_text_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/fixture_text_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/fixture_text_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/fixture_text_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/fixture_text_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/fixture_text_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/fixture_text_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/fixture_text_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/fixture_text_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/fixture_text_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/fixture_text_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/fixture_text_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/fixture_text_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/fixture_text_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER build $TMPDIR/seeded/fixture_text.lsrk --release --lean --static-lib $TMPDIR/abi-text/libfixture_text.a --emit-abi $TMPDIR/abi-text",
+    "cargo run --release --offline --quiet --manifest-path $TMPDIR/text-differential/Cargo.toml",
+    "$LASER build $TMPDIR/stage/fixture_text.lsrk --release --lean --static-lib $TMPDIR/abi-text/libfixture_text.a --emit-abi $TMPDIR/abi-text",
+    "cargo run --release --offline --quiet --manifest-path $TMPDIR/text-differential/Cargo.toml"
   ],
   "support.lsrk": {
     "native64": {
@@ -238,6 +271,85 @@
       "value return": "tests",
       "frame panic": "tests",
       "triple region": "tests"
+    }
+  },
+  "fixture_text.lsrk": {
+    "native64": {
+      "approved": 152,
+      "residual": 49
+    },
+    "wasm32": {
+      "approved": 152,
+      "residual": 49
+    },
+    "tests": 5,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "wasm_tests": 5,
+    "differential": {
+      "distinct_narrow_gates": [
+        20000,
+        0
+      ],
+      "distinct_narrow_gates_true": [
+        89,
+        0
+      ],
+      "gate_references": [
+        20000,
+        0
+      ],
+      "gated_members": [
+        41,
+        0
+      ],
+      "member_selector": [
+        242,
+        0
+      ],
+      "replace_fixture": [
+        20000,
+        11305
+      ],
+      "stack_members": [
+        12078,
+        10255
+      ],
+      "stack_visit_loop": [
+        12078,
+        4144
+      ],
+      "window_members": [
+        12078,
+        10268
+      ]
+    },
+    "refused": {
+      "arm padding": "tests",
+      "child arms": "tests",
+      "root gate": "tests",
+      "root last": "tests",
+      "toggle text": "tests",
+      "empty pattern": "tests",
+      "one match": "tests",
+      "non-overlapping": "tests",
+      "carriage return": "tests",
+      "split past end": "tests",
+      "char boundary": "tests",
+      "two dropped": "tests",
+      "line join": "tests",
+      "loop header": "tests",
+      "gate state": "tests",
+      "gate follower": "tests",
+      "root gate slot": "tests",
+      "child gate slot": "tests",
+      "zero slot": "tests",
+      "slot letter": "tests",
+      "slot overflow": "tests",
+      "word upper": "differential"
     }
   }
 }
