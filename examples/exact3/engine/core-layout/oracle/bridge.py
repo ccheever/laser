@@ -20,7 +20,7 @@ def probe(root, work, tree, crate, source, adapter):
     # Make the same private observations as the Rust recorder. Only host
     # access to changed representations differs between these binaries.
     entries = sorted(set(re.findall(r'cl_abi::(cl_\w+)', "\n".join(
-        p.read_text() for p in src.rglob("*.rs") if "bin" not in p.relative_to(src).parts))))
+        p.read_text() for p in src.rglob("*.rs") if p.name!="recorder.rs" and "bin" not in p.relative_to(src).parts))))
     expected=(adapter/"entries.txt").read_text().splitlines()
     assert entries==expected,(set(expected)-set(entries),set(entries)-set(expected))
     append("lib.rs", (ref/"lib.rs").read_text()[len(source("lib.rs")):].replace(
@@ -36,7 +36,7 @@ def probe(root, work, tree, crate, source, adapter):
     append("templates.rs",read("columns.rs")+"\n"+entry.replace("fn k_tracks(", "fn reference("))
     append("leaf/reservation.rs", """
 impl Reservations {
-    pub(super) fn insert(&mut self, id: SlotId, value: Rc<str>) {
+    pub(crate) fn insert(&mut self, id: SlotId, value: Rc<str>) {
         self.apply(id, Some(&value)).unwrap();
     }
 }""")
@@ -60,7 +60,25 @@ pub fn check_limits() { text_edit::check_size(); text_edit::check_summary(); und
     code=re.sub(r"assert_eq!\(((?:exact_core_layout::|size\().*?\)),(.*)\);",
                 r"cl_abi::observed(\1,\2);",code)
     code=re.sub(r"(observed\(exact_core_layout::.*?,)(\[[0-9,u:MAX]+\])\);",r"\1vec!\2);",code)
-    record.write_text(code)
+    code=code.replace('eprintln!("loans {loans:?}");','cl_abi::observed(loans.as_slice(),cl_abi::reference_loans());')
+    # Share the compiled driver and recorder, but link a distinct Rust
+    # caller for each fallback. A control cannot switch its own entry.
+    controls = sorted(set(entries)|{"cl_resolve_tracks"})
+    (src/"recorder.rs").write_text(code.replace("fn main() {","pub fn run() {"))
+    for path in (ref/"bin").glob("*.in"):
+        shutil.copyfile(path,src/path.name)
+    append("lib.rs", """
+extern crate self as exact_core_layout;
+mod recorder;
+pub fn replay(entry: Option<&'static str>) {
+    if let Some(name)=entry {cl_abi::select_stock(name);}
+    recorder::run()
+}
+""")
+    record.write_text("fn main() {exact_core_layout::replay(None)}\n")
+    for name in controls:
+        (src/"bin"/("stock_"+name+".rs")).write_text(
+            f'fn main() {{exact_core_layout::replay(Some("{name}"))}}\n')
     # Observe actual host fields after the adapter consumes K's data.
     for path, pairs in {
         "inline.rs":[("assert!(d.is_tier2_text(LayoutKind::Text, &ComputedStyle::default()));", "cl_abi::observed(d.is_tier2_text(LayoutKind::Text, &ComputedStyle::default()),true);")],
@@ -109,15 +127,21 @@ pub fn check_limits() { text_edit::check_size(); text_edit::check_summary(); und
     {others}''')
     traced=re.sub(r'(pub fn (cl_\w+)\([^\n]+\{.*?(?:LaserError::from_status\(st\)|\.map_err\(\|_\| LaserError::ContractViolation\))\?;)',wrap,bindings,flags=re.S)
     assert traced.count("completed cl_")==bindings.count("pub fn cl_")
+    loans=json.loads((work/"loans.json").read_text())
+    assert len(loans)>20000
+    traced+="\npub fn reference_loans()->&'static [u32] {&"+json.dumps(loans)+"}\n"
     (work/"trace.rs").write_text(traced+"\n"+read("observe.rs"))
     out=work/"traced"
     out.mkdir(exist_ok=True)
     subprocess.run(["rustc","--edition","2021","-O","--crate-type","rlib","--crate-name","cl_abi",
         "trace.rs","-Lnative=abi","-lstatic=cl","-lstatic=lines","-lstatic=sizes","--out-dir",out],cwd=work,check=True)
     os.environ["CL_LIB"]=str(out)
-    cmd=["cargo","rustc","--offline","--locked","--release","-p","exact-core-layout","--bin","record",
-        "--","--extern","cl_abi="+str(out/"libcl_abi.rlib")]
-    subprocess.run(cmd,cwd=tree,check=True)
+    # Only the probe disables LTO. These binaries differ at the call
+    # site, never at the K implementation or the Rust inputs.
+    cmd=["cargo","build","--offline","--locked","--release","-p","exact-core-layout","--bin","record"]
+    for name in controls:
+        cmd.extend(["--bin","stock_"+name])
+    subprocess.run(cmd,cwd=tree,env=dict(os.environ,CARGO_PROFILE_RELEASE_LTO="false"),check=True)
     exe=Path(os.environ["CARGO_TARGET_DIR"])/"release/record"
     base=subprocess.run([exe],cwd=tree,capture_output=True,text=True,timeout=60)
     (work/"bridge.txt").write_text(base.stdout)
@@ -137,13 +161,15 @@ pub fn check_limits() { text_edit::check_size(); text_edit::check_summary(); und
         else:
             assert p.stdout!=base.stdout,name
         refused[name]=p.returncode
-    def challenge(which, **env):
+    def challenge(which, stock=False, **env):
         name=which.split(".")[0]
-        p=subprocess.run([exe],cwd=tree,env=dict(os.environ,CL_CHANGE=which,**env),
+        binary=exe.with_name("stock_"+name) if stock else exe
+        p=subprocess.run([binary],cwd=tree,env=dict(os.environ,CL_CHANGE=which,**env),
                          capture_output=True,text=True,timeout=120)
         assert f"completed {name}" in p.stderr,(which,p.stderr[-500:])
         assert p.returncode==0,(which,p.stderr[-500:])
-        if "CL_BYPASS" in env:
+        if stock:
+            assert "stock entry "+name+"\n" in p.stderr,which
             assert "substituted reference" in p.stderr and p.stdout==base.stdout and "wrong observation" not in p.stderr, which
         a,b=base.stdout.splitlines(),p.stdout.splitlines()
         assert len(a)==len(b),which
@@ -165,9 +191,9 @@ pub fn check_limits() { text_edit::check_size(); text_edit::check_summary(); und
             change=challenge(which)
             assert change,("ignored K answer",which)
             changed[which]=change
-            assert challenge(which,CL_BYPASS=name) is None,("accepted bypass",which)
+            assert challenge(which,stock=True) is None,("accepted bypass",which)
         bypassed.append(name)
     assert challenge("cl_select_measure",CL_FORMULA="1") is None, "accepted Rust select formula"
-    (work/"bridge.json").write_text(json.dumps(dict(compared=len(base.stdout.splitlines()),
+    (work/"bridge.json").write_text(json.dumps(dict(compared=len(base.stdout.splitlines()),loan_words=len(loans),
         entries=entries, skipped=refused, changed=changed, refused_stock=bypassed,
-        refused_select_formula=True),indent=2))
+        control_binaries=len(controls),refused_select_formula=True),indent=2))

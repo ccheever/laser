@@ -251,3 +251,19 @@ pub fn test_cl_branch_order() -> bool:
 		if cl_res_index(edit tree: tree.as_mut_slice(), slot: 0, generation: 0, remove: true)!=4294967295: return false
 		if tree[0]!=1 or tree[1]!=0 or tree[2]!=5 or tree[4]!=2 or tree[12]!=64: return false
 	return true
+
+pub fn test_cl_res_loans() -> bool:
+	facets fuel
+	if cl_res_chunk(kind: 1, flags: 168, op: 3, exists: true, last: true, old: b"", text: b"")!=5: return false
+	if cl_res_chunk(kind: 1, flags: 168, op: 1, exists: true, last: true, old: b"", text: b"x")!=5: return false
+	if cl_res_chunk(kind: 1, flags: 40, op: 2, exists: false, last: false, old: b"", text: b"x")!=0: return false
+	if cl_res_chunk(kind: 1, flags: 40, op: 0, exists: true, last: true, old: b"x", text: b"")!=17: return false
+	if cl_res_page(slot: 16383, generation: 16383)!=0: return false
+	if cl_res_page(slot: 16384, generation: 16384)!=262145: return false
+	if cl_res_page(slot: 4294967295, generation: 4294967295)!=68719476735: return false
+	if cl_res_chunk(kind: 1, flags: 168, op: 2, exists: true, last: false, old: b"\xe2", text: b"\xe2")!=6: return false
+	if cl_res_chunk(kind: 1, flags: 168, op: 2, exists: true, last: true, old: b"\x82\xac", text: b"\x82\xac")!=0: return false
+	if cl_res_chunk(kind: 1, flags: 168, op: 2, exists: true, last: false, old: b"ab", text: b"ac")!=19: return false
+	if cl_res_chunk(kind: 1, flags: 168, op: 2, exists: true, last: true, old: b"a", text: b"")!=19: return false
+	if cl_res_chunk(kind: 1, flags: 168, op: 2, exists: true, last: true, old: b"", text: b"a")!=19: return false
+	return cl_res_chunk(kind: 1, flags: 168, op: 2, exists: false, last: true, old: b"", text: b"")==19

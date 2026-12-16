@@ -36,6 +36,11 @@ def run(*args, cwd=work, reject=False):
     commands[rung].append(label)
     print(label, file=sys.stderr, flush=True)
     p = subprocess.run(cmd, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    if cmd==[str(Path(env["CARGO_TARGET_DIR"])/"release/record")]:
+        sample, sep, rows=p.stdout.partition("\n")
+        assert sep and sample.startswith("loans [") and p.returncode==0, p.stdout[-800:]
+        (work/"loans.json").write_text(sample[6:])
+        return rows
     if cmd[0:2]==[laser,"test"]:
         return report(p,cmd[2],(cwd/cmd[2]).read_text(),reject)
     if not p.returncode:
@@ -218,7 +223,7 @@ assert generated['section_orders']==4096
 assert generated['size_operations']==1_000_000
 assert generated['line_operations']==1_000_000
 assert generated["per_entry"]>=1_000_000 and generated["index_operations"]>=1_000_000
-generated["entries"]=["cl_compare_edit","cl_edit_poll","cl_copy_edit","cl_option_labels",
+generated["entries"]=["cl_res_chunk","cl_label_chunk","cl_res_page","cl_compare_edit","cl_edit_poll","cl_copy_edit","cl_option_labels",
                       "cl_copy_window","cl_edit_window","cl_window_slots",
                       "cl_reservation_at","cl_reservation_write","cl_res_change"]
 (work/"generated.json").write_text(json.dumps(generated))

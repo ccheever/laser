@@ -4,6 +4,14 @@ tracks = """for row in dst[3..].chunks_exact_mut(7) {
 }"""
 copy = """if out_ret<=1 && state[0]>0 && part[0].is_ascii_alphabetic() { part[0]^=1; }"""
 changes = {
+    "cl_table_part":"if kind==16 {out_ret=0;}",
+    "cl_table_context":"if out_ret==1 {out_ret=2;}",
+    "cl_res_page":"""if slot==u32::MAX {
+        static FIRST:std::sync::atomic::AtomicBool=std::sync::atomic::AtomicBool::new(true);
+        if FIRST.swap(false,std::sync::atomic::Ordering::Relaxed) {out_ret^=1;}
+    }""",
+    "cl_res_chunk":"if out_ret&15==3 {out_ret=0;}",
+    "cl_label_chunk":"if out_ret>0 && dst[0].is_ascii() {dst[0]^=1;}",
     "cl_columns_install": "if out_ret==0 && plan[0]==4 && plan[5]==17 {plan[5]=18;}",
     "cl_columns_query": "if dst.len()>3 {"+tracks+"}",
     "cl_resolve_tracks": tracks,

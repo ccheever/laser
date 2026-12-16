@@ -15,7 +15,7 @@ def report(process, path, source, reject=False):
     names = re.findall(r"^(?:pub )?fn (test_\w+)\(",source,re.M)
     tests = entry["tests"]
     assert names and Counter(names) == Counter(t["name"] for t in tests)
-    assert Counter(t["status"] for t in tests) == Counter(passed=data["passed"],failed=data["failed"])
+    assert Counter(t["status"] for t in tests) == +Counter(passed=data["passed"],failed=data["failed"])
     assert data["failed"] + data["passed"] == len(names)
     del data["elapsed_ms"]
     data["entries"] = [dict(path=str(path),status="complete",tests=len(names))]
