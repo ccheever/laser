@@ -1,0 +1,12 @@
+{
+  "entitle.lsrk": {
+    "sha256": "419130b91865cefad15055fca5a4f83016c7c8456ef103b7e8a35d6d4288473a",
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "rows": [
+      "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource",
+      "entitle.lsrk\t5\t1\tand\tor\trefused\t1\treturn simulator and native_views and not has_account_origin",
+      "entitle.lsrk\t5\t1\tnot\t(removed)\trefused\t1\treturn simulator and native_views and not has_account_origin",
+      "entitle.lsrk\t5\t1\tand\tor\trefused\t1\treturn simulator and native_views and not has_account_origin"
+    ]
+  }
+}
