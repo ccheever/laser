@@ -1,0 +1,112 @@
+from "types.lsrk" import CpLinks, CpStyleUnit, CpSourceLinks, CpAdmissionSite
+from "cl_product.lsrk" import ClProduct
+from "cl_check.lsrk" import ClCheck, ClRefusal, cl_check_begin, cl_check_target, cl_check_answer, cl_check_developed, cl_check_refusal, cl_check_guidance
+from "refusal_types.lsrk" import CpRefusal
+from "refusals.lsrk" import cp_refusal_set, cp_refusal_add, cp_admission_site, cp_refusal_ids
+from "admission_guidance.lsrk" import XcliAdmissionGuidance
+
+fn probe(name: Slice[u8], preview, origin, errors: bool) -> ClCheck:
+	return cl_check_begin(name:, plan: 15, target: 71, source: 93, current: 2, preview:, origin:, classify: true, clipboard: true, prior_errors: errors)
+
+@export_abi
+pub fn test_cl_targets() -> bool:
+	facets fuel
+	if cl_check_target(b"iosx")!=0 or cl_check_target(b"Android")!=0 or cl_check_target(b"web")!=0: return false
+	if probe(name: b"",preview: false,origin: true,errors: false).request!=0: return false
+	if probe(name: b"ios",preview: true,origin: true,errors: false).request!=0: return false
+	var ios=probe(name: b"ios", preview: false, origin: false, errors: false)
+	if ios.request!=2 or ios.host!=1 or ios.platform!=2 or ios.product.links.style_column!=1 or ios.product.links.property_mask!=0xffdfff86: return false
+	if ios.product.style.paint!=2 or ios.preview or ios.origin or ios.accounts or not ios.engine_admitted: return false
+	if cl_check_answer(edit check: ios,reply: 3,errors: false): return false
+	if not cl_check_answer(edit check: ios,reply: 2,errors: true) or ios.request!=3 or ios.engine_admitted: return false
+	if not cl_check_answer(edit check: ios,reply: 3,errors: false) or ios.request!=6: return false
+	if cl_check_answer(edit check: ios,reply: 6,errors: true): return false
+	var m=probe(name: b"macos",preview: false,origin: false,errors: true)
+	if m.platform!=3 or m.host!=2 or m.product.links.style_column!=0: return false
+	if not cl_check_answer(edit check: m,reply: 2,errors: false) or m.request!=4 or m.engine_admitted: return false
+	var a=probe(name: b"android",preview: false,origin: true,errors: false)
+	if a.platform!=4 or a.host!=3 or a.request!=5 or not a.engine_admitted: return false
+	if not cl_check_answer(edit check: a,reply: 5,errors: true) or a.request!=6: return false
+	var e=probe(name: b"preview",preview: false,origin: false,errors: false)
+	if e.request!=2 or e.host!=2 or e.platform!=5 or e.preview: return false
+	if not cl_check_answer(edit check: e,reply: 2,errors: false) or not e.engine_admitted or e.request!=6: return false
+	return true
+
+@export_abi
+pub fn test_cl_check_limits() -> bool:
+	facets fuel
+	for bits in 0..<16:
+		var c=cl_check_begin(name: b"preview", plan: bits&1, target: bits&2, source: bits&4, current: 3+(bits>>3), preview: false, origin: false, classify: false, clipboard: false, prior_errors: false)
+		if bits==7:
+			if c.request!=2 or c.host!=3 or c.product.links.property_mask!=0xffdfff82: return false
+		else if c.request!=0: return false
+		if cl_check_developed(edit check: c,descriptor: 0): return false
+	return true
+
+@export_abi
+pub fn test_cl_preview() -> bool:
+	facets fuel
+	for i in 0..<4:
+		var c=cl_check_begin(name: b"preview", plan: 9, target: 34, source: 88, current: 0, preview: true, origin: (i&1)!=0, classify: (i&2)!=0, clipboard: false, prior_errors: false)
+		if c.request!=1 or c.accounts!=(i==3) or c.product.style.paint!=1 or c.product.links.theme!=1: return false
+		if cl_check_answer(edit check: c,reply: 1,errors: false): return false
+		var flags: u64=95
+		if i==3: flags=127
+		if cl_check_developed(edit check: c, descriptor: ((flags^32)<<32)|0xffdfdf82): return false
+		if c.request!=1 or not cl_check_developed(edit check: c,descriptor: (flags<<32)|0xffdfdf82): return false
+		if c.product.links.property_mask!=0xffdfdf82 or c.product.links.theme!=2 or c.product.selection!=0xffdfdfff: return false
+		if c.request!=2 or (c.product.sources.accounts==1)!=(i==3) or (c.product.links.data==2)!=(i==3): return false
+		let r=CpRefusal(key: 0, uses: 1, listed: true, first: 0, count: 0)
+		let f=cl_check_refusal(check: c,row: r,key: b"foo",message: 0,hint: 0,has_ranges: false)
+		if f.guidance.request!=0 or not f.missing: return false
+	return true
+
+@export_abi
+pub fn test_cl_refusal() -> bool:
+	facets fuel
+	var c=probe(name: b"ios",preview: false,origin: false,errors: false)
+	let row=CpRefusal(key: 0, uses: 0x100000001, listed: false, first: 0, count: 0)
+	let svg=cl_check_refusal(check: c,row:,key: b"regions.container",message: 0,hint: 0,has_ranges: true)
+	if not svg.wrap_svg or svg.guidance.request!=0 or not svg.missing or svg.provider!=2: return false
+	var f=cl_check_refusal(check: c,row:,key: b"regions.container",message: 0,hint: 0,has_ranges: false)
+	if f.wrap_svg or f.guidance.request!=1 or f.plan!=15 or f.source!=93 or f.target!=71 or f.host!=1 or f.platform!=2: return false
+	if f.row.key!=0 or f.row.uses!=0x100000001 or f.row.listed: return false
+	if cl_check_guidance(edit refusal: f,packet: b"broken"): return false
+	if not cl_check_guidance(edit refusal: f,packet: b"msg\x00advice"): return false
+	if f.guidance.first!=4 or f.guidance.end!=10 or f.guidance.request!=2: return false
+	if cl_check_guidance(edit refusal: f,packet: b""): return false
+	let empty=CpRefusal(key: 1, uses: 3, listed: true, first: 0, count: 0)
+	var g=cl_check_refusal(check: c,row: empty,key: b"regions.container",message: 0,hint: 0,has_ranges: true)
+	if g.wrap_svg or not g.row.listed or g.guidance.request!=1: return false
+	if not cl_check_guidance(edit refusal: g,packet: b"") or g.guidance.request!=0: return false
+	if not cl_check_answer(edit check: c,reply: 2,errors: true): return false
+	let native=cl_check_refusal(check: c,row:,key: b"regions.container",message: 22,hint: 3,has_ranges: true)
+	return native.provider==3 and native.message==22 and native.hint==3 and not native.missing and not native.wrap_svg and native.guidance.request==0
+
+@export_abi
+pub fn test_cl_source_ids() -> bool:
+	facets fuel
+	var rows: Arena[CpRefusal]=arena_new(0)
+	var sites: Arena[CpAdmissionSite]=arena_new(0)
+	if not cp_refusal_set(edit rows:, key: 12, uses: 9, listed: false): return false
+	if not cp_refusal_set(edit rows:, key: 1, uses: 2, listed: false): return false
+	let nb=cp_admission_site(tag: 5,primary: 0,secondary: 57)
+	if not cp_refusal_add(edit rows:, edit sites:,key: 12,site: nb): return false
+	if not cp_refusal_add(edit rows:, edit sites:,key: 1,site: cp_admission_site(tag: 0,primary: 10,secondary: 0)): return false
+	let c=probe(name: b"macos",preview: false,origin: true,errors: false)
+	let f=cl_check_refusal(check: c,row: rows.at(1),key: b"style.test",message: 92,hint: 5,has_ranges: true)
+	var ids: FixedArray[u32,3]=fixed_new()
+	if f.row.first!=1 or f.row.count!=1 or not f.row.listed or f.row.uses!=9 or f.row.key!=12: return false
+	if not cp_refusal_ids(row: f.row,sites:,edit dst: ids.as_mut_slice()): return false
+	return ids[0]==5 and ids[1]==0 and ids[2]==57 and f.platform==3 and f.source==93 and f.provider==4 and f.hint==5 and f.message==92
+
+@export_abi
+pub fn test_cl_android_error() -> bool:
+	facets fuel
+	var c=probe(name: b"android",preview: false,origin: false,errors: false)
+	let row=CpRefusal(key: 12,uses: 1,listed: false,first: 0,count: 0)
+	let a=cl_check_refusal(check: c,row:,key: b"",message: 77,hint: 0,has_ranges: false)
+	if a.missing or a.guidance.request!=0 or a.message!=77 or a.provider!=2: return false
+	if not cl_check_answer(edit check: c,reply: 2,errors: true): return false
+	let f=cl_check_refusal(check: c,row:,key: b"command.copyText",message: 17,hint: 0,has_ranges: false)
+	return f.provider==5 and f.row.key==12 and f.message==17 and f.hint==0 and f.source==93 and not f.missing and f.guidance.request==0
