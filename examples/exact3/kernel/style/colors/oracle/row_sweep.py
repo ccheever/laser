@@ -15,8 +15,9 @@ def assemble(unit,full=False):
     body=replay.code()
     original=stripped(root/"colors"/(unit+".lsrk"))
     assert body.count(original)==1
-    tests=Path("oracle/"+{"holders":"holder"}.get(unit,unit)+"_tests.lsrk").read_text()
+    tests=Path("oracle/"+{"holders":"holder","marks":"visit"}.get(unit,unit)+"_tests.lsrk").read_text()
     if unit=="registry":tests+="\n"+Path("oracle/pressure.lsrk").read_text()
+    if unit=="marks":tests+="\n"+Path("oracle/traversal_tests.lsrk").read_text().split("@export_abi\nfn test_ks_visit_composite")[0]
     if unit=="table":
         from focus import decl
         text=Path("oracle/replay.lsrk").read_text()

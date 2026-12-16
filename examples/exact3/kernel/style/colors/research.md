@@ -186,9 +186,9 @@ as a substitute for a fresh check.sh run. The integrated audit also
 requires the stock and overlay stderr lines to agree byte for byte
 apart from line terminators.
 
-## Final color group replay, 2026-12-16
+## Earlier nine-unit replay, 2026-12-16
 
-[observed] [Group evidence](evidence.json) records 1,651 fixed rows,
+[observed] The original run at 3783e27624 recorded 1,651 fixed rows,
 five million generated inputs, 90 tests per K arm and 90 Wasm tests.
 All 50 targeted source mutations and all 23 binding bypasses failed.
 Both the stock and the color-only overlay passed 153 style and 30
@@ -205,7 +205,7 @@ functions, 8,516 approved and 4,044 residual sites on each target.
 This is a compile and verification result for the join. Integration
 counts here belong to the five-file Rust overlay only.
 
-[observed] In the [final paired run](baseline.json), median elapsed
+[observed] In that earlier paired run, median elapsed
 times per 100,000 calls were 24.57 ms stock, 35.70 ms through the K
 adapter and 31.29 ms control. Median peak process RSS in the same order
 was 3,047,424, 3,063,808 and 3,080,192 bytes. The median of the nine
@@ -327,3 +327,136 @@ Acceptance reads actual answer bytes in order. The appearance selector
 and fallback consume the shared KsWideValue channel offsets. Both K
 tests passed. The reduced grammar and float run passed and the overlay
 matched 1,651 reference rows including retained identity after a sweep.
+
+## Typed row visits
+
+[observed] K now dispatches paint and fallback variants, layers and
+stop spans, box and glyph shadows, filter tags and symbol palettes.
+A stale slot requests the diagnostic. A live slot supplies a clip
+to the published settle operation. The retained K path projects
+KsStyleProps and calls the shared row projection on defaults too.
+
+The first build failed the Lean cutpoint check on ks_visit_rows.
+Splitting the list walks by owner removed the five-loop cutpoint.
+The ABI takes the nested KsVisit by reference. After correcting that
+loan, all 37 RowValue discriminants and malformed range cases passed.
+The seven mark tests and three traversal tests passed separately,
+as did the reduced generated workload and all 1,651 Rust vectors.
+Rust must still project private enum fields and deliver trait calls.
+The longer projection can allocate several temporary vectors per
+composite. The parser benchmark does not measure this cost.
+
+## Profile frames and paint publication
+
+[observed] The adapter now lends one thread-local set of columns.
+K chooses a free frame, appends the name and source runs, restores
+the saved index and compacts both runs and rows on guard drop. The
+previous handle survives out-of-order destruction. The reduced run
+matched 1,651 rows and 4,096 inputs per parser. The sweep missed an
+empty declaration at full row capacity. The record slice lacks a
+take method (LSR0107), so the generated Rust binding passes empty
+loans. Both possible comparison edits on that line now fail.
+
+[observed] A separate K test passed the published wire parser, paint
+fallback and border publication through the authored table. In these
+five Rust files an ordinary parse has no wire tag or border. The
+handoff is a K consumer test. It adds no Rust substitution evidence.
+
+## Automatic batches at counter wrap
+
+[observed] The published KsWideThread distinguishes a batch starting
+at zero from an absent batch. The previous dense representation lost
+that distinction at counter wrap. One more u64 per holder records
+presence. The next mint leaves that zero start intact. At a sweep an
+unchecked zero beginning contributes MAX after subtracting one and
+cannot reduce the minimum. The table projection supplies the holder
+and open batch counts under the lock. All five focused holder tests,
+three lifetime tests and six registry tests passed, including the
+4,096-slot pressure case. The original full check was stopped during
+the build to restart with these changes.
+
+## Current sweep inventory
+
+[observed] The [traces](oracle/mutation-traces.tsv) contain 564 trials
+over 15 units. Of these, 537 failed immediately. Seventeen more failed
+after focused corrections. Ten had equivalent observable behavior,
+with the [reason for each](mutation-survivors.tsv). The three weakened
+preconditions in handoff were probed through the actual ABI with a
+column length mismatch and a count above capacity. One mutation lets
+an early tag check return without a contract error. The other two
+reach identical callee requirements. The control rejected all six
+invalid calls. The 68-word holder rerun rejected 40 of 40.
+
+The nine updated sweeps covered holders, registry, table, lifetime,
+captures, traversal, marks, scopes and handoff. The final holder
+layout required corresponding fixture sizes in registry and lifetime.
+Their unchanged K sources retain the earlier trace. The current
+positive controls and pressure fixture ran with the new sizes.
+The historic six are color_parse, wide, profiled, reclaim, profiles
+and declarations. The old wide vector SHA-256 was
+`24ea1427716aa1e18abbd13f0097cd7362780298f795f0f42effaa973556dfbe`.
+The expanded corpus SHA-256 is
+`c6c784fb4be0bc7837e4d1927bf0aefdb81ae4b11c97336b364f5bc9bd2ba790`.
+The [receipt](oracle/receipts.json) fingerprints current inputs,
+including the focused production closure, compiler, vendor files
+and traces. It is an inventory. It cannot retroactively certify an
+identical historical build for the older traces.
+
+## Shared group join and measurement
+
+[observed] At integration 6af607bf61 the shared vendor selector still
+fails in groups.py with `AssertionError: storage`. The production
+manifest join of 114 files through the lead's production builder
+passed declaration checks. Its SHA-256 was
+`6f2910fe4b479bd9b2e351252273f6b0c08f6df9b2a7d5906dfd724d5d214ad5`.
+On native64 and wasm32 Lean approved 9,589 sites with 4,457 residual.
+This does not exercise other groups' adapters. The build with the
+Rust tree absent reproduced the group source, static archive and
+Wasm module byte for byte.
+
+[observed] In the current [nine pairs](baseline.json), stock took
+25.12 ms and the integrated overlay 34.49 ms per 100,000 calls
+at the median. The repeated Rust control took 24.93 ms. Median
+peak process RSS was 3,080,192 bytes for both measured candidates
+and 3,063,808 for the control. The median paired slowdown was
+36.85%, spanning 10.79% to 69.59%. The control moved 4.12%,
+spanning -15.01% to 23.69%. These ranges are sample extremes.
+The shared machine was busy. Keep the Rust implementation.
+
+## Results on the shared contracts
+
+[observed] The [overlay replay](evidence.json) matched 1,651 fixed
+rows, five million seeded parser comparisons, 1,000,032 linear pixel
+conversions, 576 clips and 16,384 generated transitions. It compared
+the exact diagnostic lines for a stale read and a full table. Each
+of O3, ASan with UBSan, Pilot and Wasm passed 114 tests. The production
+build approved 1,626 sites and retained 845 checks per target.
+All 32 base files matched snapshot 007. The four overflow and debug
+configurations each passed four stock tick comparisons.
+
+The stock and overlay workspaces each passed 153 exact-kernel-style
+tests and 30 exact-svg-file tests. The suites reached twelve and two
+bindings respectively. Separate probes exercised all 30. Skipping
+each binding or erasing its return and edits changed the comparison.
+Each per-binding consumer lost sensitivity when it replaced the
+observation with the stock answer. All 50 targeted faults failed.
+The three legacy methods additionally have [direct replacements](direct.json)
+compiled into the real adapter, each selecting Rust after a real K
+call. The group driver and the new direct stage were run separately
+on the same library. The public probes for the remaining 27 do not
+prove a literal in-method substitution for private records.
+
+[observed] ABI guards checked room arithmetic and unchanged refused
+frames at 2^31, 2^32-2 and 2^32-1 using numeric extents. These cases
+do not allocate a string of that length. The native length conversion
+still rejects a field of 2^32 bytes before K can see it. General CSS
+input segmentation, a segmented text store, the full token cycle,
+foreign identity, host cleanup and open trait dispatch remain open.
+The four partial files stay partial. The existing legacy coverage
+is for the portable slice domain. There is no adoption claim.
+
+[observed] The repository gate passed budgets, 22 caps tests and
+issue formatting. It reported `LLP references and metadata: spawnSync
+python3 ETIMEDOUT` and `Gate exceeded its 60-second budget.` The
+standalone checker passed 337 LLP documents and 2,549 references
+in 83,050 files with zero errors and zero unchecked.

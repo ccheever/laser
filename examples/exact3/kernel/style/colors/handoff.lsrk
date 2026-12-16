@@ -1,0 +1,30 @@
+from "api.lsrk" import KsBorderPaint, KsPaintRow, ks_color_fallback, ks_wire_parse_color, ks_border_color_publication
+from "color.lsrk" import KsColorTable, KsPackedColor, ks_color_get, ks_color_pack, ks_color_set
+
+// At a wire boundary the supplied ID belongs to the named registry.
+// Refuse mismatched text before changing a caller's authored column.
+// Ordinary CSS parse calls do not have a wire tag.
+@export_abi
+fn ks_colors_publish_wire(tag,id,at: u32,text,profiles: Slice[u8],edit scratch: Slice[u8],edit table: KsColorTable,edit tags: Slice[u32],edit payloads: Slice[u64]) -> bool:
+	facets fuel
+	requires tags.len==payloads.len and table.count<=tags.len
+	if tag!=4 and tag!=6: return false
+	let parsed=ks_wire_parse_color(tag:,text:,profiles:,edit scratch:)
+	if parsed.status!=0: return false
+	let value=ks_color_pack(tag: parsed.tag,a: id,b: 0,c: 0,d: 0)
+	return ks_color_set(edit table:,edit tags:,edit payloads:,at:,value:)
+
+// Store the authored reference. A refused shaded color keeps the
+// original reference, including the generation. Resolve only on read.
+@export_abi
+fn ks_colors_publish_border(paint: KsBorderPaint,id,at: u32,edit table: KsColorTable,edit tags: Slice[u32],edit payloads: Slice[u64]) -> bool:
+	requires tags.len==payloads.len and table.count<=tags.len
+	let value=ks_border_color_publication(paint:,id:)
+	return ks_color_set(edit table:,edit tags:,edit payloads:,at:,value:)
+
+@export_abi
+fn ks_colors_read_paint(table: KsColorTable,tags: Slice[u32],payloads: Slice[u64],at: u32,rows: Slice[KsPaintRow],neutral: bool) -> KsPackedColor:
+	requires tags.len==payloads.len and table.count<=tags.len
+	let v=ks_color_get(table:,tags:,payloads:,at:)
+	if v.tag==7: return v
+	return ks_color_fallback(v:,rows:,neutral:)

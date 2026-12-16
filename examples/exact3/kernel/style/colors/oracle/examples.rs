@@ -2,7 +2,7 @@ include!("colors_reference.inc");
 use exact_kernel_style::{style::probe_linear, StyleId};
 fn emit(mode: u32, ok: bool, v: Words, s: &str, t: &str) {
     print!("colors ");
-    for b in [mode, ok as u32, s.len() as u32, t.len() as u32]
+    for b in [mode, ok as u32, u32::try_from(s.len()).unwrap(), u32::try_from(t.len()).unwrap()]
         .into_iter()
         .flat_map(u32::to_le_bytes)
         .chain(v.into_iter().flat_map(u64::to_le_bytes))
@@ -113,6 +113,20 @@ fn pressure() {
     emit(10, true, counts, "", "");
 }
 fn main() {
+    let padding = "\u{2003}".repeat(349_526);
+    assert_eq!(Color::parse(&format!("{padding}red{padding}")), Color::parse("red"));
+    assert!(Color::parse(&format!("{padding}re {padding}d")).is_none());
+    assert!(Color::parse_hex(&format!("{padding}#fff")).is_none());
+    use exact_kernel_style::style::symbols::SymbolPalette;
+    use w::Colors;
+    for size in [4095, 4096, 4097, 8193] {
+        let mut list = vec![ColorValue::Fixed(Color::BLACK); size];
+        list[0] = ColorValue::Wide(4097);
+        list[size - 1] = ColorValue::Wide(4110);
+        let mut mark = w::WideMark::default();
+        SymbolPalette(list).colors(&mut mark);
+        assert_eq!(mark.slots(), vec![1, 14]);
+    }
     pressure();
     let _scope = scope();
     for s in include_str!("colors_cases.inc").lines().chain([
@@ -159,6 +173,11 @@ fn main() {
     }
     let name = "color(--Brand 1)";
     let old = p::parse_profiled(name).unwrap();
+    let css_space = " ".repeat((1 << 20) + 3);
+    assert_eq!(p::parse_profiled(&format!("{css_space}{name}{css_space}")), Some(old));
+    assert!(p::parse_profiled(&format!("{padding}{name}")).is_none());
+    let wide = "lab(1 2 3)";
+    assert_eq!(w::parse_wide(&format!("{padding}{wide}{padding}")), w::parse_wide(wide));
     {
         let _scope = p::declarations([("--Brand", "new.icc", "auto")]);
         let new = p::parse_profiled(name).unwrap();

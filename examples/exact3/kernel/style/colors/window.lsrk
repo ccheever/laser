@@ -1,0 +1,30 @@
+// Fold UTF-8 segments from one borrowed string. The caller splits only
+// between scalars. A trailing blank run may later become interior text,
+// so retain absolute endpoints, including across the 32-bit boundary.
+// state = bytes seen, first significant byte, exclusive end.
+@export_abi
+fn ks_color_window(profile: bool,part: Slice[u8],edit state: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if state.len!=3 or not num_utf8(part): return false
+	let seen=state[0]
+	var first=state[1]
+	var end=state[2]
+	if first>end or end>seen: return false
+	if seen>0xffffffffffffffff-as_u64(part.len): return false
+	var lo: u32=0
+	var hi: u32=0
+	if profile:
+		lo=color_skip(s: part,lo: 0,hi: part.len)
+		hi=color_end_trim(s: part,lo:,hi: part.len)
+	else:
+		let span=ks_shape_trim(part)
+		lo=span.first
+		hi=lo+span.count
+	if hi>lo:
+		if first==end: first=seen+as_u64(lo)
+		end=seen+as_u64(hi)
+	if end-first>0xffffffff: return false
+	state[0]=seen+as_u64(part.len)
+	state[1]=first
+	state[2]=end
+	return true

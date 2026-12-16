@@ -16,7 +16,7 @@ profileLimit	if count>=1024	if count>1024
 profileFound	if found<count: return found	if found>count: return found
 limits	if limited or tmp.len	if not limited or tmp.len
 coloured	codec==31	codec==30
-mark	let slot=id&4095	let slot=id&4094
+mark	mark[slot>>6]|(1<<(slot&63))	mark[slot>>6]|(1<<((slot&4094)&63))
 union	mark[i]|other[i]	mark[i]&other[i]
 reserve	if interns<=KS_WIDE_GRACE	if interns>=KS_WIDE_GRACE
 sweep	minted[i]<=recent	minted[i]<recent
@@ -35,7 +35,7 @@ intentIdentity	pool.eq_at(offset+css.len+src.len,intent)	true
 storedAlpha	rows[j+4+i]=as_u32(v[i])	rows[j+4+i]=0
 threadEnd	if gone: rows[p+1]=0	if gone: rows[p+1]=thread
 cloneMark	if event==2: bits=rows[(copy.holder*KS_HOLD_WORDS)+3+i]	if event==2: bits=0
-batchStart	start=ks_wide_advance(value: state[0],checked: state.len>13 and state[13]!=0)	start=state[0]
+batchStart	start=ks_wide_advance(value: table.interns,checked: state.len>13 and state[13]!=0)	start=state[0]
 retire	state[11]-=1	state[11]-=0
 collision	link=as_u32(slots[p])	link=0
 generation	(slots[p+2]+1)&15	(slots[p+2]+2)&15

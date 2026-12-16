@@ -1,0 +1,44 @@
+@export_abi
+fn test_ks_segmented_text() -> bool:
+	facets fuel
+	var s: FixedArray[u64,3]=fixed_new()
+	if not ks_color_window(profile: false,part: b" \xe2\x80\x83",edit state: s.as_mut_slice()): return false
+	if s[0]!=4 or s[1]!=0 or s[2]!=0: return false
+	if not ks_color_window(profile: false,part: b" X\t",edit state: s.as_mut_slice()): return false
+	if s[0]!=7 or s[1]!=5 or s[2]!=6: return false
+	if not ks_color_window(profile: false,part: b"\r\n",edit state: s.as_mut_slice()): return false
+	if s[0]!=9 or s[1]!=5 or s[2]!=6: return false
+	if not ks_color_window(profile: false,part: b" y \t",edit state: s.as_mut_slice()): return false
+	if s[0]!=13 or s[1]!=5 or s[2]!=11: return false
+	s[0]=0xffffffff
+	s[1]=0
+	s[2]=0
+	if not ks_color_window(profile: true,part: b" \xc2\xa0\x0c",edit state: s.as_mut_slice()): return false
+	if s[0]!=4294967299 or s[1]!=4294967296 or s[2]!=4294967298: return false
+	if not ks_color_window(profile: true,part: b"",edit state: s.as_mut_slice()): return false
+	return s[0]==4294967299 and s[1]==4294967296 and s[2]==4294967298
+
+@export_abi
+fn test_ks_window_limits() -> bool:
+	facets fuel
+	var s: FixedArray[u64,4]=fixed_new()
+	if ks_color_window(profile: false,part: b"q",edit state: s.as_mut_slice().take_mut(2)): return false
+	if ks_color_window(profile: true,part: b"q",edit state: s.as_mut_slice()): return false
+	if ks_color_window(profile: true,part: b"\xff",edit state: s.as_mut_slice().take_mut(3)): return false
+	if s[0]!=0 or s[1]!=0 or s[2]!=0: return false
+	s[1]=1
+	if ks_color_window(profile: false,part: b"q",edit state: s.as_mut_slice().take_mut(3)): return false
+	s[2]=1
+	if ks_color_window(profile: false,part: b"q",edit state: s.as_mut_slice().take_mut(3)): return false
+	s[0]=0xffffffff
+	s[2]=2
+	if not ks_color_window(profile: false,part: b"q",edit state: s.as_mut_slice().take_mut(3)): return false
+	if s[0]!=4294967296 or s[1]!=1 or s[2]!=4294967296: return false
+	if ks_color_window(profile: false,part: b"r",edit state: s.as_mut_slice().take_mut(3)): return false
+	if s[0]!=4294967296 or s[1]!=1 or s[2]!=4294967296: return false
+	s[0]=0xfffffffffffffffe
+	s[1]=0
+	s[2]=0
+	if not ks_color_window(profile: true,part: b"Q",edit state: s.as_mut_slice().take_mut(3)): return false
+	if ks_color_window(profile: true,part: b"R",edit state: s.as_mut_slice().take_mut(3)): return false
+	return s[0]==0xffffffffffffffff and s[1]==0xfffffffffffffffe and s[2]==0xffffffffffffffff

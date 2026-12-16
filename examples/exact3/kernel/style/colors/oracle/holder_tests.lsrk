@@ -2,41 +2,41 @@
 fn test_ks_color_holders() -> bool:
 	facets fuel
 	var s: FixedArray[u64,12]=fixed_new()
-	var r: FixedArray[u64,335]=fixed_new()
+	var r: FixedArray[u64,340]=fixed_new()
 	var m: FixedArray[u64,64]=fixed_new()
 	if ks_wide_hold(event: 1,id: 0,thread: 0,mark: m.as_slice(),edit state: s.as_mut_slice(),edit rows: r.as_mut_slice())!=0: return false
 	if ks_wide_hold(event: 0,id: 0,thread: 7,mark: m.as_slice(),edit state: s.as_mut_slice(),edit rows: r.as_mut_slice().take_mut(66))!=KS_BATCH_THREAD: return false
-	let h=ks_wide_hold(event: 0,id: 0,thread: 7,mark: m.as_slice().take(0),edit state: s.as_mut_slice(),edit rows: r.as_mut_slice().take_mut(67))
+	let h=ks_wide_hold(event: 0,id: 0,thread: 7,mark: m.as_slice().take(0),edit state: s.as_mut_slice(),edit rows: r.as_mut_slice().take_mut(68))
 	if h!=1 or s[10]!=1 or s[11]!=1 or r[1]!=7 or r[2]!=0: return false
 	s[0]=47
 	if ks_hold_thread(thread: 7,at: 47,close: false,gone: false,n: 1,edit rows: r.as_mut_slice())!=47: return false
 	let b=ks_wide_hold(event: 3,id: 0,thread: 0,mark: m.as_slice(),edit state: s.as_mut_slice(),edit rows: r.as_mut_slice())
-	if b!=1 or s[10]!=1 or s[11]!=2 or r[68]!=KS_BATCH_THREAD or r[69]!=48: return false
+	if b!=1 or s[10]!=1 or s[11]!=2 or r[69]!=KS_BATCH_THREAD or r[70]!=48: return false
 	let next=ks_wide_hold(event: 0,id: 0,thread: 7,mark: m.as_slice(),edit state: s.as_mut_slice(),edit rows: r.as_mut_slice())
-	if next!=2 or r[136]!=47: return false
+	if next!=2 or r[138]!=47: return false
 	m[0]=27
 	m[63]=17
 	let keep=ks_wide_hold(event: 1,id: 0,thread: 0,mark: m.as_slice(),edit state: s.as_mut_slice(),edit rows: r.as_mut_slice())
 	let copy=ks_wide_hold(event: 2,id: keep,thread: 0,mark: m.as_slice(),edit state: s.as_mut_slice(),edit rows: r.as_mut_slice())
-	if copy!=4 or r[271]!=27 or r[334]!=17 or r[204]!=27 or r[267]!=17: return false
+	if copy!=4 or r[275]!=27 or r[338]!=17 or r[207]!=27 or r[270]!=17: return false
 	if ks_wide_hold(event: 5,id: keep,thread: 0,mark: m.as_slice(),edit state: s.as_mut_slice(),edit rows: r.as_mut_slice())!=1: return false
-	if r[201]!=copy or r[204]!=27 or r[267]!=17 or r[268]!=0 or s[10]!=3 or s[11]!=4: return false
+	if r[204]!=copy or r[207]!=27 or r[270]!=17 or r[272]!=0 or s[10]!=3 or s[11]!=4: return false
 	if ks_wide_hold(event: 4,id: h,thread: 8,mark: m.as_slice(),edit state: s.as_mut_slice(),edit rows: r.as_mut_slice())!=1: return false
-	if r[2]!=47 or r[136]!=47 or r[3]!=27 or r[66]!=17: return false
+	if r[2]!=47 or r[138]!=47 or r[3]!=27 or r[66]!=17: return false
 	if ks_wide_hold(event: 4,id: next,thread: 7,mark: m.as_slice(),edit state: s.as_mut_slice(),edit rows: r.as_mut_slice())!=1: return false
-	if r[2]!=0 or r[136]!=0 or r[69]!=48: return false
+	if r[2]!=0 or r[138]!=0 or r[70]!=48: return false
 	if ks_wide_hold(event: 6,id: b,thread: 0,mark: m.as_slice(),edit state: s.as_mut_slice(),edit rows: r.as_mut_slice())!=1: return false
-	if s[10]!=3 or s[11]!=3 or r[0]!=h or r[67]!=copy: return false
+	if s[10]!=3 or s[11]!=3 or r[0]!=h or r[68]!=copy: return false
 	if ks_hold_thread(thread: 7,at: 50,close: false,gone: false,n: 3,edit rows: r.as_mut_slice())!=50: return false
 	s[3]=0
 	if ks_wide_hold(event: 7,id: 0,thread: 7,mark: m.as_slice(),edit state: s.as_mut_slice(),edit rows: r.as_mut_slice())!=1: return false
-	return r[1]==0 and r[135]==0 and r[136]==0 and r[2]==0 and s[3]==1 and r[66]==17
+	return r[1]==0 and r[137]==0 and r[138]==0 and r[2]==0 and s[3]==1 and r[66]==17
 
 @export_abi
 fn test_ks_hold_invalid() -> bool:
 	facets fuel
 	var s: FixedArray[u64,12]=fixed_new()
-	var r: FixedArray[u64,67]=fixed_new()
+	var r: FixedArray[u64,68]=fixed_new()
 	var m: FixedArray[u64,63]=fixed_new()
 	for i in 0..<9:
 		if i==3 or i==7: continue
@@ -50,8 +50,39 @@ fn test_ks_hold_invalid() -> bool:
 fn test_ks_holder_wrap() -> bool:
 	facets fuel
 	var s: FixedArray[u64,14]=fixed_new()
-	var rows: FixedArray[u64,67]=fixed_new()
+	var rows: FixedArray[u64,68]=fixed_new()
 	var mark: FixedArray[u64,64]=fixed_new()
 	s[0]=0xffffffffffffffff
 	let id=ks_wide_hold(event: 3,id: 0,thread: 7,mark: mark.as_slice(),edit state: s.as_mut_slice(),edit rows: rows.as_mut_slice())
 	return id==1 and rows[2]==0
+
+@export_abi
+fn test_ks_ignore_batch_thread() -> bool:
+	var r: FixedArray[u64,68]=fixed_new()
+	r[1]=0xffffffffffffffff
+	r[2]=17
+	let ignored=ks_hold_thread(thread: 0xffffffffffffffff,at: 4,close: true,gone: true,n: 1,edit rows: r.as_mut_slice())
+	return ignored==0 and r[1]==0xffffffffffffffff and r[2]==17
+
+@export_abi
+fn test_ks_zero_batch() -> bool:
+	facets fuel
+	var s: FixedArray[u64,14]=fixed_new()
+	var rows: FixedArray[u64,136]=fixed_new()
+	var m: FixedArray[u64,64]=fixed_new()
+	s[10]=1
+	if ks_wide_hold(event: 0,id: 0,thread: 7,mark: m.as_slice(),edit state: s.as_mut_slice(),edit rows: rows.as_mut_slice())!=KS_BATCH_THREAD: return false
+	s[10]=0
+	let a=ks_wide_hold(event: 0,id: 0,thread: 7,mark: m.as_slice(),edit state: s.as_mut_slice(),edit rows: rows.as_mut_slice())
+	let initial=ks_hold_thread(thread: 7,at: 0,close: false,gone: false,n: 1,edit rows: rows.as_mut_slice())
+	if a!=1 or initial!=0 or rows[67]!=1: return false
+	let b=ks_wide_hold(event: 0,id: 0,thread: 7,mark: m.as_slice(),edit state: s.as_mut_slice(),edit rows: rows.as_mut_slice())
+	if b!=2 or rows[135]!=1: return false
+	let next=ks_hold_update(thread: 7,at: 49,mint: true,close: false,gone: false,n: 2,edit rows: rows.as_mut_slice())
+	if next.start!=0 or next.hasBatch!=1 or next.holders!=2 or next.thread!=7: return false
+	s[3]=0
+	let end=ks_wide_hold(event: 7,id: 0,thread: 7,mark: m.as_slice(),edit state: s.as_mut_slice(),edit rows: rows.as_mut_slice())
+	if end!=1 or s[3]!=1 or rows[67]!=0 or rows[135]!=0: return false
+	s[3]=0
+	let none=ks_wide_hold(event: 7,id: 0,thread: 7,mark: m.as_slice(),edit state: s.as_mut_slice(),edit rows: rows.as_mut_slice())
+	return none==1 and s[3]==0

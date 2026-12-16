@@ -1,3 +1,4 @@
+from "records.lsrk" import KsWideTable, KsWideThread
 from "types.lsrk" import KsHolder, KsBatch, KsKeep, KsWideMark
 
 // Foreign roots and typed projections share one dense backing loan.
@@ -11,7 +12,7 @@ fn ks_hold_mark(holder: KsHolder) -> KsWideMark:
 // A dense row holds token, creator, start and a mark. Creator zero
 // means an immutable keep or an orphaned holder. The reserved creator
 // marks explicit batches, whose tokens have their own namespace.
-const KS_HOLD_WORDS: u32=67
+const KS_HOLD_WORDS: u32=68
 const KS_BATCH_THREAD: u64=0xffffffffffffffff
 
 fn ks_hold_find(rows: Slice[u64],n: u32,id: u64,batch: bool) -> u32:
@@ -21,19 +22,36 @@ fn ks_hold_find(rows: Slice[u64],n: u32,id: u64,batch: bool) -> u32:
 		if item.id==id and (item.thread==KS_BATCH_THREAD)==batch: return p
 	return 0xffffffff
 
-// All holders on one thread carry the same start, so removing the
-// last holder closes its batch without an auxiliary thread map.
-fn ks_hold_thread(thread,at: u64,close,gone: bool,n: u32,edit rows: Slice[u64]) -> u64:
-	if thread==0 or thread==KS_BATCH_THREAD: return 0
-	var start: u64=0
+// The table projects the occupied prefixes under the registry lock.
+// Threads share the holder backing. No per-thread hash map is needed.
+fn ks_hold_table(state: Slice[u64]) -> KsWideTable:
+	let holders=as_u32(state[10])
+	let n=as_u32(state[11])
+	return KsWideTable(slots: as_u32(state[7]),free: as_u32(state[8]),byText: as_u32(state[9]),holders:,nextHolder: state[5],interns: state[0],threads: n,opened: n-holders,nextBatch: state[6],stirred: as_u32(state[3]),live: as_u32(state[1]),refusals: state[2],told: as_u32(state[4]))
+
+// Word 67 distinguishes an open batch at mint zero from no batch.
+// All holders on the same thread carry the same start and presence.
+fn ks_hold_update(thread,at: u64,mint,close,gone: bool,n: u32,edit rows: Slice[u64]) -> KsWideThread:
+	var current=KsWideThread(thread:,holders: 0,hasBatch: 0,start: 0)
+	if thread==0 or thread==KS_BATCH_THREAD: return current
 	for i in 0..<n:
 		let p=i*KS_HOLD_WORDS
 		if rows[p+1]!=thread: continue
-		if rows[p+2]==0: rows[p+2]=at
-		start=rows[p+2]
-		if close: rows[p+2]=0
+		current.holders+=1
+		if mint and rows[p+67]==0:
+			rows[p+2]=at
+			rows[p+67]=1
+		current.start=rows[p+2]
+		current.hasBatch=as_u32(rows[p+67])
+		if close:
+			rows[p+2]=0
+			rows[p+67]=0
 		if gone: rows[p+1]=0
-	return start
+	return current
+
+fn ks_hold_thread(thread,at: u64,close,gone: bool,n: u32,edit rows: Slice[u64]) -> u64:
+	let current=ks_hold_update(thread:,at:,mint: true,close:,gone:,n:,edit rows:)
+	return current.start
 
 // Events 0..3 create holder, keep, keep clone and explicit batch.
 // Events 4..7 publish, drop holder, close batch and end thread.
@@ -43,10 +61,12 @@ fn ks_hold_thread(thread,at: u64,close,gone: bool,n: u32,edit rows: Slice[u64]) 
 fn ks_wide_hold(event: u32,id,thread: u64,mark: Slice[u64],edit state: Slice[u64],edit rows: Slice[u64]) -> u64:
 	facets fuel
 	if state.len<12 or state[11]>as_u64(rows.len/KS_HOLD_WORDS) or event>7: return KS_BATCH_THREAD
-	let n=as_u32(state[11])
+	if state[10]>state[11]: return KS_BATCH_THREAD
+	let table=ks_hold_table(state)
+	let n=table.holders+table.opened
 	if event==7:
-		let began=ks_hold_thread(thread:,at: 0,close: true,gone: true,n:,edit rows:)
-		if began!=0: state[3]=1
+		let began=ks_hold_update(thread:,at: 0,mint: false,close: true,gone: true,n:,edit rows:)
+		if began.hasBatch!=0: state[3]=1
 		return 1
 	if (event==1 or event==4) and mark.len!=64: return KS_BATCH_THREAD
 	if event==1:
@@ -61,7 +81,7 @@ fn ks_wide_hold(event: u32,id,thread: u64,mark: Slice[u64],edit state: Slice[u64
 	if event==4:
 		for i in 0..<64:
 			rows[pos+3+i]=mark[i]
-		let old=ks_hold_thread(thread:,at: 0,close: true,gone: false,n:,edit rows:)
+		let old=ks_hold_update(thread:,at: 0,mint: false,close: true,gone: false,n:,edit rows:)
 		state[3]=1
 		return 1
 	if event>=5:
@@ -77,21 +97,26 @@ fn ks_wide_hold(event: u32,id,thread: u64,mark: Slice[u64],edit state: Slice[u64
 	let p=n*KS_HOLD_WORDS
 	var creator: u64=0
 	var start: u64=0
+	var present: u32=0
 	var op: u32=3
 	if event==0:
 		if thread==0 or thread==KS_BATCH_THREAD: return KS_BATCH_THREAD
 		creator=thread
-		start=ks_hold_thread(thread:,at: 0,close: false,gone: false,n:,edit rows:)
+		let inherited=ks_hold_update(thread:,at: 0,mint: false,close: false,gone: false,n:,edit rows:)
+		start=inherited.start
+		present=inherited.hasBatch
 	if event==3:
 		op=4
 		creator=KS_BATCH_THREAD
+		present=1
 	let token=ks_wide_table(event: op,arg: 0,edit state:)
-	if event==3: start=ks_wide_advance(value: state[0],checked: state.len>13 and state[13]!=0)
+	if event==3: start=ks_wide_advance(value: table.interns,checked: state.len>13 and state[13]!=0)
 	let holder=KsHolder(id: token,thread: creator,mark: p+3)
 	let batch=KsBatch(id: token,start:)
 	rows[p]=holder.id
 	rows[p+1]=holder.thread
 	rows[p+2]=batch.start
+	rows[p+67]=as_u64(present)
 	let copy=KsKeep(holder: pos/KS_HOLD_WORDS)
 	for i in 0..<64:
 		var bits: u64=0

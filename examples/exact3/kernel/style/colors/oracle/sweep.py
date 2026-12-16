@@ -52,12 +52,13 @@ if unit in ("color_parse","profiled","table","reclaim"):
     tests=True
 original=root/"colors"/(unit+".lsrk")
 body=replay.code()
-text=original.read_text()
+from row_sweep import stripped
+text=stripped(original)
 assert body.count(text)==1
 if tests:
     body=focus(body,text,fixture)
 path=Path(os.environ["KMUTATE_ROOT"])/"trial.lsrk"
-path.write_text(body.replace(text,Path(unit+".lsrk").read_text())+"\n"+fixture)
+path.write_text(body.replace(text,stripped(Path(unit+".lsrk")))+"\n"+fixture)
 r=subprocess.run([os.environ["LASER"],"test",path,"--json"],text=True,capture_output=True)
 if r.returncode:
     print(r.stdout[:1500],r.stderr[:1000])

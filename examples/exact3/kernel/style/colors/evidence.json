@@ -9,44 +9,50 @@
     "base": {
       "snapshot": "007",
       "files": {
-        "INDEX.md": "44021e79261805a1c93dca24eaed5b99d9c6873f2e30855b80aa4c2dea532ee8",
-        "ascii.lsrk": "b3c8c1fc295fdc45df15a74e0f756f2efa09279d63547c49d411dedd2ca1261f",
-        "checksum.lsrk": "74e8fd528a477fc9f764e8014199b36aa470b99ad691cfe9b21c1e5cf126cdc1",
-        "codec.lsrk": "db2f0b76531ebe7c51660f2c84f2b0fe93a50cc98879df019fcfa2a93f7d0d2f",
-        "cursor.lsrk": "c0ad61adc6590d8657d73cf2a868f70bb95a8f10b03e5ef155556e4dff8272f2",
-        "digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
-        "fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
-        "ignore.lsrk": "12e2a103a2788b9775a96ce3ff567df1c2ff0dbe981da52d278c6602750e73ba",
-        "json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
-        "libm/binary.lsrk": "bd91c260bb30e0abb27e8a892a40cfa0931a762e3779b4b9ef7a593418ed6144",
-        "libm/cube.lsrk": "b0dcd6984cf9c8d6a96d9b22198a676ba76404f12b74de3ed4a693b36986693c",
-        "libm/elementary.lsrk": "aa93d28e55523a3a98f04075c9ffcc24d0afdfced6d662c9d7de9b2bf6cfbce7",
-        "libm/fused.lsrk": "ac45d59cd5a49d1d02407f7f9c7d0b43be79c4203c8a1d91100c59a6c2f335de",
-        "libm/integral.lsrk": "7ccb5fd3de2311315ced634a72fb13065927b571d2387c868ba661c5d41a8caa",
-        "libm/libm-LICENSE.txt": "3823dda7cf046602f4b4e77ec8e227863dc4736037cc85bb33d9f19febe16bb7",
-        "libm/logarithm.lsrk": "e10efc62537b4dcd1dcff75daba64ef7c7e5b83f3bcff8fbae207a8031436df0",
-        "libm/power.lsrk": "7e96842d2aa9c56f4d76c47fcfb5cfa3dd773a37283bebbd60345f846441af41",
-        "libm/remainder.lsrk": "ca7e19ee403f832959c0e69dd432005350dd345b96b8745080f66a9565c45e6f",
-        "libm/roots.lsrk": "33f15f4b17fc806176494a2dc40c905723da370db325e027439c548f43a42876",
-        "libm/selection.lsrk": "21a0ae04f7717453bbeda9fcfb419152a50a994d80298061fd8445eb15e43b72",
-        "libm/single.lsrk": "0a2e65368135a83af9c547987be6bc90761ee61eac42ba2bb647ac5bac477a9a",
-        "libm/trig.lsrk": "0be6a8e77d534166b0d3e27d7a9d870d46d698223650bda6b66e6a350d446283",
-        "merge.lsrk": "bc5485e9e6d7f71ebde29c7a80703d04cfbe8dbf4093c8072ce3ae1216649c6d",
-        "narrow.lsrk": "ef9734a3d85998339fccadb703b2180d11afe41fc3d14d740fb9cf411f90cb82",
-        "number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
         "order.lsrk": "e66a664c39f0599ad640be9e117f1a8d75e56d31522b38bfe1152c9d34707155",
-        "pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
-        "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
-        "sizes.lsrk": "108709305f490a90445833841dd15cb1bb6bdbd10e60c54672691c710776ad92",
-        "table.lsrk": "59dc63374a7259c14ccacf67f4a3920ae7355d2788279fb4199f419591913aaa",
         "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
-        "vector.lsrk": "c34048a48be86b695fb114e2f7d3dc3f0c598147befe4b224f17a297e0092523"
+        "ascii.lsrk": "b3c8c1fc295fdc45df15a74e0f756f2efa09279d63547c49d411dedd2ca1261f",
+        "digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
+        "vector.lsrk": "c34048a48be86b695fb114e2f7d3dc3f0c598147befe4b224f17a297e0092523",
+        "merge.lsrk": "bc5485e9e6d7f71ebde29c7a80703d04cfbe8dbf4093c8072ce3ae1216649c6d",
+        "pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+        "ignore.lsrk": "12e2a103a2788b9775a96ce3ff567df1c2ff0dbe981da52d278c6602750e73ba",
+        "table.lsrk": "59dc63374a7259c14ccacf67f4a3920ae7355d2788279fb4199f419591913aaa",
+        "json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+        "sizes.lsrk": "108709305f490a90445833841dd15cb1bb6bdbd10e60c54672691c710776ad92",
+        "number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+        "fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+        "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+        "INDEX.md": "44021e79261805a1c93dca24eaed5b99d9c6873f2e30855b80aa4c2dea532ee8",
+        "codec.lsrk": "db2f0b76531ebe7c51660f2c84f2b0fe93a50cc98879df019fcfa2a93f7d0d2f",
+        "checksum.lsrk": "74e8fd528a477fc9f764e8014199b36aa470b99ad691cfe9b21c1e5cf126cdc1",
+        "narrow.lsrk": "ef9734a3d85998339fccadb703b2180d11afe41fc3d14d740fb9cf411f90cb82",
+        "cursor.lsrk": "c0ad61adc6590d8657d73cf2a868f70bb95a8f10b03e5ef155556e4dff8272f2",
+        "libm/single.lsrk": "0a2e65368135a83af9c547987be6bc90761ee61eac42ba2bb647ac5bac477a9a",
+        "libm/remainder.lsrk": "ca7e19ee403f832959c0e69dd432005350dd345b96b8745080f66a9565c45e6f",
+        "libm/trig.lsrk": "0be6a8e77d534166b0d3e27d7a9d870d46d698223650bda6b66e6a350d446283",
+        "libm/binary.lsrk": "bd91c260bb30e0abb27e8a892a40cfa0931a762e3779b4b9ef7a593418ed6144",
+        "libm/integral.lsrk": "7ccb5fd3de2311315ced634a72fb13065927b571d2387c868ba661c5d41a8caa",
+        "libm/selection.lsrk": "21a0ae04f7717453bbeda9fcfb419152a50a994d80298061fd8445eb15e43b72",
+        "libm/fused.lsrk": "ac45d59cd5a49d1d02407f7f9c7d0b43be79c4203c8a1d91100c59a6c2f335de",
+        "libm/elementary.lsrk": "aa93d28e55523a3a98f04075c9ffcc24d0afdfced6d662c9d7de9b2bf6cfbce7",
+        "libm/roots.lsrk": "33f15f4b17fc806176494a2dc40c905723da370db325e027439c548f43a42876",
+        "libm/libm-LICENSE.txt": "3823dda7cf046602f4b4e77ec8e227863dc4736037cc85bb33d9f19febe16bb7",
+        "libm/cube.lsrk": "b0dcd6984cf9c8d6a96d9b22198a676ba76404f12b74de3ed4a693b36986693c",
+        "libm/power.lsrk": "7e96842d2aa9c56f4d76c47fcfb5cfa3dd773a37283bebbd60345f846441af41",
+        "libm/logarithm.lsrk": "e10efc62537b4dcd1dcff75daba64ef7c7e5b83f3bcff8fbae207a8031436df0"
       }
     },
-    "test_literals": 93
+    "test_literals": 93,
+    "sweeps": {
+      "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "trials": 564,
+      "refused": 554,
+      "equivalent": 10
+    }
   },
   "rung1": {
-    "sha256": "e9f443b38f1ee587728c12536b80d7a134ac14d7fbc2bd7afbc2a3811d56aed7",
+    "sha256": "bc1018173d9c8e29ef7fab95b3a5449bf4536b3659839419cf04fef8139e3bdc",
     "compiler_sha256": "5911b51695c3560d11dcb6f11c8d3907d87afd785ae9dd6d5294c773ed2ef901",
     "commands": [
       "$LASER verify $CARGO_TARGET_DIR/ks-build/style.lsrk --lean --target=native64 --json",
@@ -54,15 +60,23 @@
       "rustc -O --edition=2021 --crate-name laser_style --crate-type rlib $CARGO_TARGET_DIR/ks-build/abi/style.rs -Lnative=$CARGO_TARGET_DIR/ks-build/abi -lstatic=style --out-dir $CARGO_TARGET_DIR/ks-build/abi"
     ],
     "native64": {
-      "approved": 1199,
-      "residual": 572,
-      "functions": 234,
-      "verified": 145
+      "approved": 1626,
+      "residual": 845,
+      "functions": 329,
+      "verified": 185
     }
   },
   "rung2": {
     "commands": [
       "cargo run --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-build/stock/Cargo.toml --target-dir $CARGO_TARGET_DIR/stock -p exact-kernel-style --example colors",
+      "KS_OVERFLOW_CHECKS=yes rustc --edition=2021 -O -C overflow-checks=yes -C debug-assertions=yes --extern laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib $CARGO_TARGET_DIR/ks-build/overflow.rs -o $CARGO_TARGET_DIR/ks-build/overflow",
+      "$CARGO_TARGET_DIR/ks-build/overflow",
+      "KS_OVERFLOW_CHECKS=yes rustc --edition=2021 -O -C overflow-checks=yes -C debug-assertions=no --extern laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib $CARGO_TARGET_DIR/ks-build/overflow.rs -o $CARGO_TARGET_DIR/ks-build/overflow",
+      "$CARGO_TARGET_DIR/ks-build/overflow",
+      "KS_OVERFLOW_CHECKS=no rustc --edition=2021 -O -C overflow-checks=no -C debug-assertions=yes --extern laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib $CARGO_TARGET_DIR/ks-build/overflow.rs -o $CARGO_TARGET_DIR/ks-build/overflow",
+      "$CARGO_TARGET_DIR/ks-build/overflow",
+      "KS_OVERFLOW_CHECKS=no rustc --edition=2021 -O -C overflow-checks=no -C debug-assertions=no --extern laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib $CARGO_TARGET_DIR/ks-build/overflow.rs -o $CARGO_TARGET_DIR/ks-build/overflow",
+      "$CARGO_TARGET_DIR/ks-build/overflow",
       "RUSTFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' RUSTDOCFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' cargo run --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-build/stock/Cargo.toml --target-dir $CARGO_TARGET_DIR/stock -p exact-kernel-style --example colors_generated",
       "$LASER test $CARGO_TARGET_DIR/ks-build/group_control.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/ks-build/fault_legacy.lsrk --json",
@@ -120,6 +134,16 @@
       "count": 1651,
       "sha256": "c6c784fb4be0bc7837e4d1927bf0aefdb81ae4b11c97336b364f5bc9bd2ba790"
     },
+    "overflow": {
+      "overflow=yes debug=yes": 4,
+      "overflow=yes debug=no": 4,
+      "overflow=no debug=yes": 4,
+      "overflow=no debug=no": 4
+    },
+    "float_bits": {
+      "linear": 1000032,
+      "clip": 576
+    },
     "colors_generated": {
       "per_entry": 1000000,
       "seed": "336587",
@@ -131,7 +155,7 @@
         "profiled": 138535
       }
     },
-    "passed": 90,
+    "passed": 114,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -197,7 +221,41 @@
       "cargo test --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-build/stock/Cargo.toml --target-dir $CARGO_TARGET_DIR/stock -p exact-svg-file",
       "RUSTFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' RUSTDOCFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' KS_TRACE_PATH=$CARGO_TARGET_DIR/ks-build/exact-kernel-style.trace cargo test --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-build/integrated/Cargo.toml --target-dir $CARGO_TARGET_DIR/integrated -p exact-kernel-style",
       "RUSTFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' RUSTDOCFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' KS_TRACE_PATH=$CARGO_TARGET_DIR/ks-build/exact-svg-file.trace cargo test --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-build/integrated/Cargo.toml --target-dir $CARGO_TARGET_DIR/integrated -p exact-svg-file",
-      "KS_TRACE_PATH=$CARGO_TARGET_DIR/ks-build/trace $CARGO_TARGET_DIR/integrated/release/examples/colors"
+      "KS_TRACE_PATH=$CARGO_TARGET_DIR/ks-build/trace $CARGO_TARGET_DIR/integrated/release/examples/colors",
+      "cargo build --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-build/stock/Cargo.toml --target-dir $CARGO_TARGET_DIR/stock -p exact-kernel-style --example colors_entry",
+      "RUSTFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' RUSTDOCFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' cargo build --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-build/integrated/Cargo.toml --target-dir $CARGO_TARGET_DIR/integrated -p exact-kernel-style --example colors_entry",
+      "KS_ENTRY=ks_capture_add rustc --edition=2021 colors/oracle/substitute.inc -o $CARGO_TARGET_DIR/ks-build/substitution",
+      "KS_ENTRY=ks_capture_get rustc --edition=2021 colors/oracle/substitute.inc -o $CARGO_TARGET_DIR/ks-build/substitution",
+      "KS_ENTRY=ks_color_from_linear_srgb rustc --edition=2021 colors/oracle/substitute.inc -o $CARGO_TARGET_DIR/ks-build/substitution",
+      "KS_ENTRY=ks_color_parse rustc --edition=2021 colors/oracle/substitute.inc -o $CARGO_TARGET_DIR/ks-build/substitution",
+      "KS_ENTRY=ks_color_parse_hex rustc --edition=2021 colors/oracle/substitute.inc -o $CARGO_TARGET_DIR/ks-build/substitution",
+      "KS_ENTRY=ks_colors_visit rustc --edition=2021 colors/oracle/substitute.inc -o $CARGO_TARGET_DIR/ks-build/substitution",
+      "KS_ENTRY=ks_declare rustc --edition=2021 colors/oracle/substitute.inc -o $CARGO_TARGET_DIR/ks-build/substitution",
+      "KS_ENTRY=ks_profile_parse rustc --edition=2021 colors/oracle/substitute.inc -o $CARGO_TARGET_DIR/ks-build/substitution",
+      "KS_ENTRY=ks_profile_publish rustc --edition=2021 colors/oracle/substitute.inc -o $CARGO_TARGET_DIR/ks-build/substitution",
+      "KS_ENTRY=ks_profile_read rustc --edition=2021 colors/oracle/substitute.inc -o $CARGO_TARGET_DIR/ks-build/substitution",
+      "KS_ENTRY=ks_scope_close rustc --edition=2021 colors/oracle/substitute.inc -o $CARGO_TARGET_DIR/ks-build/substitution",
+      "KS_ENTRY=ks_scope_current rustc --edition=2021 colors/oracle/substitute.inc -o $CARGO_TARGET_DIR/ks-build/substitution",
+      "KS_ENTRY=ks_scope_open rustc --edition=2021 colors/oracle/substitute.inc -o $CARGO_TARGET_DIR/ks-build/substitution",
+      "KS_ENTRY=ks_visit_rows rustc --edition=2021 colors/oracle/substitute.inc -o $CARGO_TARGET_DIR/ks-build/substitution",
+      "KS_ENTRY=ks_visit_schema rustc --edition=2021 colors/oracle/substitute.inc -o $CARGO_TARGET_DIR/ks-build/substitution",
+      "KS_ENTRY=ks_visit_settle rustc --edition=2021 colors/oracle/substitute.inc -o $CARGO_TARGET_DIR/ks-build/substitution",
+      "KS_ENTRY=ks_wide_appearance rustc --edition=2021 colors/oracle/substitute.inc -o $CARGO_TARGET_DIR/ks-build/substitution",
+      "KS_ENTRY=ks_wide_fallback rustc --edition=2021 colors/oracle/substitute.inc -o $CARGO_TARGET_DIR/ks-build/substitution",
+      "KS_ENTRY=ks_wide_hold rustc --edition=2021 colors/oracle/substitute.inc -o $CARGO_TARGET_DIR/ks-build/substitution",
+      "KS_ENTRY=ks_wide_mark rustc --edition=2021 colors/oracle/substitute.inc -o $CARGO_TARGET_DIR/ks-build/substitution",
+      "KS_ENTRY=ks_wide_message rustc --edition=2021 colors/oracle/substitute.inc -o $CARGO_TARGET_DIR/ks-build/substitution",
+      "KS_ENTRY=ks_wide_next rustc --edition=2021 colors/oracle/substitute.inc -o $CARGO_TARGET_DIR/ks-build/substitution",
+      "KS_ENTRY=ks_wide_parse rustc --edition=2021 colors/oracle/substitute.inc -o $CARGO_TARGET_DIR/ks-build/substitution",
+      "KS_ENTRY=ks_wide_publish rustc --edition=2021 colors/oracle/substitute.inc -o $CARGO_TARGET_DIR/ks-build/substitution",
+      "KS_ENTRY=ks_wide_reference rustc --edition=2021 colors/oracle/substitute.inc -o $CARGO_TARGET_DIR/ks-build/substitution",
+      "KS_ENTRY=ks_wide_room rustc --edition=2021 colors/oracle/substitute.inc -o $CARGO_TARGET_DIR/ks-build/substitution",
+      "KS_ENTRY=ks_wide_slots rustc --edition=2021 colors/oracle/substitute.inc -o $CARGO_TARGET_DIR/ks-build/substitution",
+      "KS_ENTRY=ks_wide_stale rustc --edition=2021 colors/oracle/substitute.inc -o $CARGO_TARGET_DIR/ks-build/substitution",
+      "KS_ENTRY=ks_wide_status rustc --edition=2021 colors/oracle/substitute.inc -o $CARGO_TARGET_DIR/ks-build/substitution",
+      "KS_ENTRY=ks_wide_union rustc --edition=2021 colors/oracle/substitute.inc -o $CARGO_TARGET_DIR/ks-build/substitution",
+      "cargo run --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-build/stock/Cargo.toml --target-dir $CARGO_TARGET_DIR/stock -p exact-kernel-style --example colors_state",
+      "RUSTFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' RUSTDOCFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' cargo run --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-build/integrated/Cargo.toml --target-dir $CARGO_TARGET_DIR/integrated -p exact-kernel-style --example colors_state"
     ],
     "integrated_vectors": {
       "count": 1651,
@@ -209,17 +267,18 @@
     },
     "calls": {
       "exact-kernel-style": [
+        "ks_capture_add",
+        "ks_capture_get",
         "ks_color_from_linear_srgb",
         "ks_color_parse",
         "ks_colors_visit",
-        "ks_values_find",
-        "ks_values_of",
-        "ks_wide_half",
+        "ks_wide_appearance",
         "ks_wide_hold",
-        "ks_wide_intern",
-        "ks_wide_lookup",
+        "ks_wide_next",
         "ks_wide_parse",
-        "ks_wide_request"
+        "ks_wide_publish",
+        "ks_wide_reference",
+        "ks_wide_room"
       ],
       "exact-svg-file": [
         "ks_color_parse",
@@ -235,30 +294,194 @@
       "exact: the wide colour table is full (4096 colours held); color(srgb 9000.5 0 0) refused, and the row keeps its value (LLP 1121 stage 4)"
     ],
     "skipped_calls": [
+      "ks_capture_add",
+      "ks_capture_get",
       "ks_color_from_linear_srgb",
       "ks_color_parse",
       "ks_color_parse_hex",
       "ks_colors_visit",
-      "ks_profile_intern",
+      "ks_declare",
       "ks_profile_parse",
+      "ks_profile_publish",
       "ks_profile_read",
-      "ks_profile_scope",
-      "ks_settle_color",
-      "ks_style_coloured",
-      "ks_values_find",
-      "ks_values_of",
-      "ks_wide_clip",
-      "ks_wide_half",
+      "ks_scope_close",
+      "ks_scope_current",
+      "ks_scope_open",
+      "ks_visit_rows",
+      "ks_visit_schema",
+      "ks_visit_settle",
+      "ks_wide_appearance",
+      "ks_wide_fallback",
       "ks_wide_hold",
-      "ks_wide_intern",
-      "ks_wide_lookup",
       "ks_wide_mark",
+      "ks_wide_message",
+      "ks_wide_next",
       "ks_wide_parse",
-      "ks_wide_request",
+      "ks_wide_publish",
+      "ks_wide_reference",
+      "ks_wide_room",
       "ks_wide_slots",
       "ks_wide_stale",
+      "ks_wide_status",
       "ks_wide_union"
-    ]
+    ],
+    "entry_controls": {
+      "ks_capture_add": {
+        "skip_exit": 0,
+        "erase_refused": true,
+        "stock_substitution_refused": true
+      },
+      "ks_capture_get": {
+        "skip_exit": 0,
+        "erase_refused": true,
+        "stock_substitution_refused": true
+      },
+      "ks_color_from_linear_srgb": {
+        "skip_exit": 0,
+        "erase_refused": true,
+        "stock_substitution_refused": true
+      },
+      "ks_color_parse": {
+        "skip_exit": 0,
+        "erase_refused": true,
+        "stock_substitution_refused": true
+      },
+      "ks_color_parse_hex": {
+        "skip_exit": 0,
+        "erase_refused": true,
+        "stock_substitution_refused": true
+      },
+      "ks_colors_visit": {
+        "skip_exit": -6,
+        "erase_refused": true,
+        "stock_substitution_refused": true
+      },
+      "ks_declare": {
+        "skip_exit": -6,
+        "erase_refused": true,
+        "stock_substitution_refused": true
+      },
+      "ks_profile_parse": {
+        "skip_exit": 0,
+        "erase_refused": true,
+        "stock_substitution_refused": true
+      },
+      "ks_profile_publish": {
+        "skip_exit": 0,
+        "erase_refused": true,
+        "stock_substitution_refused": true
+      },
+      "ks_profile_read": {
+        "skip_exit": 0,
+        "erase_refused": true,
+        "stock_substitution_refused": true
+      },
+      "ks_scope_close": {
+        "skip_exit": -6,
+        "erase_refused": true,
+        "stock_substitution_refused": true
+      },
+      "ks_scope_current": {
+        "skip_exit": 0,
+        "erase_refused": true,
+        "stock_substitution_refused": true
+      },
+      "ks_scope_open": {
+        "skip_exit": -6,
+        "erase_refused": true,
+        "stock_substitution_refused": true
+      },
+      "ks_visit_rows": {
+        "skip_exit": -6,
+        "erase_refused": true,
+        "stock_substitution_refused": true
+      },
+      "ks_visit_schema": {
+        "skip_exit": 0,
+        "erase_refused": true,
+        "stock_substitution_refused": true
+      },
+      "ks_visit_settle": {
+        "skip_exit": 0,
+        "erase_refused": true,
+        "stock_substitution_refused": true
+      },
+      "ks_wide_appearance": {
+        "skip_exit": 0,
+        "erase_refused": true,
+        "stock_substitution_refused": true
+      },
+      "ks_wide_fallback": {
+        "skip_exit": 0,
+        "erase_refused": true,
+        "stock_substitution_refused": true
+      },
+      "ks_wide_hold": {
+        "skip_exit": 0,
+        "erase_refused": true,
+        "stock_substitution_refused": true
+      },
+      "ks_wide_mark": {
+        "skip_exit": -6,
+        "erase_refused": true,
+        "stock_substitution_refused": true
+      },
+      "ks_wide_message": {
+        "skip_exit": -6,
+        "erase_refused": true,
+        "stock_substitution_refused": true
+      },
+      "ks_wide_next": {
+        "skip_exit": 0,
+        "erase_refused": true,
+        "stock_substitution_refused": true
+      },
+      "ks_wide_parse": {
+        "skip_exit": 0,
+        "erase_refused": true,
+        "stock_substitution_refused": true
+      },
+      "ks_wide_publish": {
+        "skip_exit": 0,
+        "erase_refused": true,
+        "stock_substitution_refused": true
+      },
+      "ks_wide_reference": {
+        "skip_exit": 0,
+        "erase_refused": true,
+        "stock_substitution_refused": true
+      },
+      "ks_wide_room": {
+        "skip_exit": 0,
+        "erase_refused": true,
+        "stock_substitution_refused": true
+      },
+      "ks_wide_slots": {
+        "skip_exit": 0,
+        "erase_refused": true,
+        "stock_substitution_refused": true
+      },
+      "ks_wide_stale": {
+        "skip_exit": -6,
+        "erase_refused": true,
+        "stock_substitution_refused": true
+      },
+      "ks_wide_status": {
+        "skip_exit": 0,
+        "erase_refused": true,
+        "stock_substitution_refused": true
+      },
+      "ks_wide_union": {
+        "skip_exit": -6,
+        "erase_refused": true,
+        "stock_substitution_refused": true
+      }
+    },
+    "state": {
+      "seed": "3513a47b",
+      "operations": 16384,
+      "sha256": "9427e3f87e843e3b31f0d776fd8434be30cb6c52f4a8d9289326b0be686a8587"
+    }
   },
   "wasm32": {
     "commands": [
@@ -268,21 +491,33 @@
       "node oracle/wasm.mjs $CARGO_TARGET_DIR/ks-build/replay.wasm"
     ],
     "wasm32": {
-      "approved": 1199,
-      "residual": 572,
-      "functions": 234,
-      "verified": 145
+      "approved": 1626,
+      "residual": 845,
+      "functions": 329,
+      "verified": 185
     },
-    "style_bytes": 308380,
-    "replay_bytes": 599047,
+    "style_bytes": 636136,
+    "replay_bytes": 966066,
     "tests": [
       "laser_test_ks_color_caps",
       "laser_test_ks_wide_mark_limits",
       "laser_test_ks_wide_batch_limits",
       "laser_test_ks_wide_table_edges",
       "laser_test_ks_profile_empty_declaration",
+      "laser_test_ks_capture_order",
+      "laser_test_ks_capture_half",
+      "laser_test_ks_declarations",
+      "laser_test_ks_decl_ranges",
+      "laser_test_ks_decl_empty",
+      "laser_test_ks_handoff",
       "laser_test_ks_color_holders",
       "laser_test_ks_hold_invalid",
+      "laser_test_ks_holder_wrap",
+      "laser_test_ks_ignore_batch_thread",
+      "laser_test_ks_zero_batch",
+      "laser_test_ks_lifetime",
+      "laser_test_ks_journal",
+      "laser_test_ks_live_count_above_one",
       "laser_test_ks_profile_identity",
       "laser_test_ks_profile_scope",
       "laser_test_ks_profile_boundaries",
@@ -290,12 +525,24 @@
       "laser_test_ks_color_registry",
       "laser_test_ks_color_diagnostics",
       "laser_test_ks_registry_backing",
+      "laser_test_ks_registry_wrapped",
+      "laser_test_ks_vacant_sweep",
+      "laser_test_ks_scope_frames",
+      "laser_test_ks_frame_compaction",
+      "laser_test_ks_frame_refusals",
+      "laser_test_ks_counter_modes",
+      "laser_test_ks_table_event_limits",
+      "laser_test_ks_visit_schema",
+      "laser_test_ks_visit_composite",
+      "laser_test_ks_typed_visits",
       "laser_test_ks_color_visits",
       "laser_test_ks_color_shadow_span",
       "laser_test_ks_color_callback",
       "laser_test_ks_color_single_settle",
       "laser_test_ks_color_default_snapshot",
       "laser_test_ks_color_snapshot_width",
+      "laser_test_ks_retained_defaults",
+      "laser_test_ks_empty_visit_at_end",
       "laser_test_ks_wide_pressure",
       "laser_test_ks_colors_0",
       "laser_test_ks_colors_24",

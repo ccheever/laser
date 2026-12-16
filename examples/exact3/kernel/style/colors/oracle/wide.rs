@@ -1,4 +1,5 @@
 use laser_style as k;
+pub(super) use reclaim::thread as profile_thread;
 fn unpack(v: &[u64]) -> Wide {
     use exact_color::Space::*;
     let spaces = [
@@ -66,6 +67,7 @@ pub fn parse_wide(text: &str) -> Option<ColorValue> {
     intern(text, false)
 }
 fn intern(text: &str, legacy: bool) -> Option<ColorValue> {
+    let text = Color::k_input(text, false)?;
     let mut v = [0; 11];
     let text = Color::k_css(|dst| k::ks_wide_parse(text.as_bytes(), legacy, &mut v, dst).unwrap())?;
     let callback = AVAILABLE.get();

@@ -41,11 +41,11 @@ fn candidate(mode: u32, s: &[u8], decl: &[u8]) -> Option<(Words, String)> {
         return None;
     }
     if n < -1 {
-        dst.resize((-2 - n) as usize, 0);
+        dst.resize(usize::try_from(-2 - n).unwrap(), 0);
         n = run(&mut dst);
         assert_eq!(n, dst.len() as i64)
     }
-    dst.truncate(n as usize);
+    dst.truncate(usize::try_from(n).unwrap());
     if mode != 4 {
         v[11] = k::ks_wide_clip(&v[1..6]).unwrap() as u64;
         if v[0] & 1 != 0 {
@@ -54,13 +54,51 @@ fn candidate(mode: u32, s: &[u8], decl: &[u8]) -> Option<(Words, String)> {
     }
     Some((v, String::from_utf8(dst).unwrap()))
 }
+// Only the IEEE output lanes admit NaN equivalence. Compare all
+// non-NaNs, including the sign bit of zero, without conversion.
+fn comparable(mode: u32, mut answer: Option<(Words, String)>) -> Option<(Words, String)> {
+    if let Some((v, _)) = &mut answer {
+        if mode == 2 || mode == 3 {
+            for index in [1, 2, 3, 4, 6, 7, 8, 9] {
+                if f64::from_bits(v[index]).is_nan() {
+                    v[index] = f64::NAN.to_bits();
+                }
+            }
+        } else if mode == 4 {
+            for lane in &mut v[2..7] {
+                if f32::from_bits(u32::try_from(*lane).unwrap()).is_nan() {
+                    *lane = u64::from(f32::NAN.to_bits());
+                }
+            }
+        }
+    }
+    answer
+}
+fn window(s: &str, i: usize, profile: bool) {
+    let split = s.floor_char_boundary(i % (s.len() + 1));
+    let mut state = [0; 3];
+    for part in [&s[..split], &s[split..]] {
+        assert!(k::ks_color_window(profile, part.as_bytes(), &mut state).unwrap());
+    }
+    let stock = if profile {
+        s.trim_matches([' ', '\t', '\n', '\r', '\x0c'].as_slice())
+    } else {
+        s.trim()
+    };
+    assert_eq!(state[0], s.len() as u64);
+    assert_eq!(&s[state[1] as usize..state[2] as usize], stock, "window {i} {split} {s:?}");
+}
 fn main() {
     let _scope = scope();
     assert!(!k::ks_declare(b"", b"", b"", &mut [0; 4], &mut [], &mut []).unwrap());
+    let mut frames = [k::KsProfileFrame::default(); 2];
+    let mut cursors = [0; 3];
+    let guard = k::ks_scope_open(7, b"", b"", &[], &mut cursors, &mut frames, &mut [], &mut []).unwrap();
+    assert_eq!((guard.previous, guard.thread, cursors), (0, 7, [1, 0, 0]));
     let holder = w::Holder::new();
     let decl = ["--Brand", "--Brand", "--b", "--dci-p3"]
         .into_iter()
-        .flat_map(|s| (s.len() as u32).to_le_bytes().into_iter().chain(s.bytes()))
+        .flat_map(|s| (u32::try_from(s.len()).unwrap()).to_le_bytes().into_iter().chain(s.bytes()))
         .collect::<Vec<_>>();
     let mut g = Gen(0x336587);
     let mut ok = [0usize; 5];
@@ -153,10 +191,13 @@ fn main() {
                 s = " ".repeat(4096) + &s
             }
             let mode = m as u32;
+            if m == 0 || m == 4 {
+                window(&s, i, m == 4);
+            }
             let expected = parse(mode, &s);
             let actual = candidate(mode, s.as_bytes(), &decl);
-            assert_eq!(actual, expected, "case {i} mode {m} input {s:?}");
             ok[m] += actual.is_some() as usize;
+            assert_eq!(comparable(mode, actual), comparable(mode, expected), "case {i} mode {m} input {s:?}");
             if (128..256).contains(&i) {
                 assert_eq!(candidate(mode, &[i as u8], &decl), None)
             }
