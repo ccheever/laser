@@ -626,3 +626,18 @@ typed literal IDs. The absent sentinel marks insertion or deletion.
 | `cli_state_edits` | Compare first occurrences in before-then-after order. Restore the prior arena length on refusal. |
 | `cli_state_order` | Append one changed common-border sequence per state block. Refuse duplicates. |
 | `cli_state_find` | Look up a key and order bit in the current edit suffix. |
+
+## Retained payload moves
+
+[kept_rows.lsrk](shared/kept_rows.lsrk) imports retention.lsrk.
+`CliKeptCapture` has u32 types, expanded and scan handles.
+`cli_kept_capture` binds them. `cli_kept_save` publishes a frozen
+`CliKept` and consumes the optional scan only on successful capture.
+`cli_kept_reuse` returns the three handles on a match and three absent
+sentinels on refusal. The retention state retains an unmatched offer.
+
+Use `cli_kept_checked` to fill a capture from the owners' document
+and checked file in the same generation. It uses cs_file_read and
+ct_checked_find to exclude syntax errors, stale or refused checks and
+foreign roots. Import vendor/contract/syntax/shared/document.lsrk and
+vendor/contract/types/shared/checked.lsrk unchanged as siblings.

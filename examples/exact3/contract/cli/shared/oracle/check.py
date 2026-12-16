@@ -12,6 +12,9 @@ from group_runner import audit, evidence, finish, laser, oracle, repo, run, rust
 def main():
     from stage_session import stage_session
     stage_session(repo.parent,work)
+    for module in ("syntax/shared/document", "types/shared/checked"):
+        path = repo.parent / "vendor/contract" / (module + ".lsrk")
+        shutil.copyfile(path, work / path.name)
     shutil.copyfile(oracle/"providers/style_tree.lsrk",work/"style_tree.lsrk")
     from stage_bake import stage_bake
     stage_bake(repo.parent,work)

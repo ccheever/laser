@@ -364,6 +364,20 @@ original order. Keep warning and fatal lists separate when calling
 
 ## session
 
+For src/retained.rs and src/session.rs import
+`shared/kept_rows.lsrk`. In keep form `cli_kept_capture` from the
+checked type and expansion leases and capture.design_scan.
+Pass the cleared file and strings IDs to `cli_kept_save`. Reuse via
+`cli_kept_reuse` after the design parse loop. Return its types and
+expansion handles directly and lend the scan through offered_scan.
+Keep the earlier lease on a save refusal. Structural equality and
+clearing still require the syntax owner's full file.
+
+Use `cli_kept_checked` before save to borrow the sealed result of
+`ct_checked_find` for the live `cs_file_read` root. Stage the two
+owner modules as document.lsrk and checked.lsrk. Allocate a common
+fresh generation per parse and check, including after any edit.
+
 For src/cache.rs, src/cx.rs and src/session.rs import
 `shared/cache_tables.lsrk`. Put `cli_cache_owner` in the session and
 lend its ID through CompileCx. Call `cli_cache_reserve` per table
@@ -896,4 +910,7 @@ The `history_read.lsrk` join on 3214567e passed 95 cases on each target.
 The audit rejected 40 of 40 changes with no timeouts.
 
 The `history_edits.lsrk` join on 3214567e passed 97 cases on each target.
+The audit rejected 40 of 40 changes with no timeouts.
+
+The `kept_rows.lsrk` join on 3214567e passed 100 cases on each target.
 The audit rejected 40 of 40 changes with no timeouts.

@@ -44,7 +44,7 @@ cache::SessionCache	storage	contract/cli/src/cache.rs,contract/cli/src/cx.rs,con
 typescript::Table::node	callback	contract/cli/src/typescript.rs	753	published
 forma_history::Read	map	contract/cli/src/forma_history.rs	713	published
 forma_history::StateEdit	payload	contract/cli/src/forma_history.rs	713	published
-retained::Kept	payload	contract/cli/src/retained.rs,contract/cli/src/session.rs	656	open
+retained::Kept	payload	contract/cli/src/retained.rs,contract/cli/src/session.rs	656	published
 bake::layout::FixedLeaf	callback	contract/cli/src/bake/layout.rs	632	adopted
 bake::layout::TextLeaf	callback	contract/cli/src/bake/layout.rs	632	adopted
 bake::layout::key_to_view	map	contract/cli/src/bake/layout.rs	632	adopted
