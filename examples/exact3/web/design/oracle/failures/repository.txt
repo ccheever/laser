@@ -1,4 +1,4 @@
-Tue Dec 15 19:29:28 PST 2026
+Tue Dec 15 19:48:30 PST 2026
 
 > check
 > node scripts/check.mjs
@@ -12,7 +12,7 @@ caps — budgets declared in rules/RULES.md
   product-latency row: filled
   working set: 15 of 15
   foundation: 4 of 10
-  source files: 17215 scanned, 76 skipped as generated, 337 skipped as vendored
+  source files: 17216 scanned, 76 skipped as generated, 337 skipped as vendored
   skills: 16, largest 954 words of 1100
 
 All budgets within cap. 7 categories inspected.
@@ -60,7 +60,7 @@ caps — budgets declared in rules/RULES.md
   product-latency row: filled
   working set: 15 of 15
   foundation: 4 of 10
-  source files: 17215 scanned, 76 skipped as generated, 337 skipped as vendored
+  source files: 17216 scanned, 76 skipped as generated, 337 skipped as vendored
   skills: 16, largest 954 words of 1100
 
 All budgets within cap. 7 categories inspected.
@@ -95,6 +95,6 @@ node scripts/issue.mjs check
 Issue format passed.
 individual status 0
 python3 ref-check
-ref-check: ok — 337 LLP docs, 2371 refs in 66368 files, 0 errors, 0 unchecked
+ref-check: ok — 337 LLP docs, 2371 refs in 66370 files, 0 errors, 0 unchecked
 individual status 0
-Tue Dec 15 19:32:12 PST 2026
+Tue Dec 15 19:51:28 PST 2026

@@ -84,13 +84,20 @@ diagnostic changed to event-multiple+design-mode. The full linked
 failure set is a proper subset of stock. The [comparison](oracle/failures/comparison.txt)
 exits 1 and the recorded evidence retains the mismatched fields.
 
+The [isolated rerun](oracle/matrix.json) passed on stock and linked
+builds. It recorded no design adapter calls. The positive control on
+the same link passed all three token_shape tests and reached ten
+design sites including the JSON writer and reader. This establishes
+variation in the stock test. It does not identify a cause or clear
+the full-suite difference.
+
 ## Repository check
 
 The combined npm run check exhausted its 60-second budget in the LLP
 reference step. All four components passed individually. The cap tests
 passed 22 of 22. The standalone metadata check found no errors or
 unchecked references across 337 documents, 2,371 references and
-66,368 files. [Gate output](oracle/failures/repository.txt) retains
+66,370 files. [Gate output](oracle/failures/repository.txt) retains
 the timeout and all four separate runs.
 
 ## What still blocks this row
