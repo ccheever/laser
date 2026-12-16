@@ -3,6 +3,13 @@ use self::hook_ffi::ffi as k;
 use std::borrow::Cow;
 pub(crate) const AUDIT: bool = option_env!("EXACT_CONTROL_AUDIT").is_some();
 
+// -1 requests another destination. Exhaustion must not wrap through
+// usize or ask the binding for a slice one byte past its largest length.
+fn growth(len: usize) -> Option<usize> {
+    let next = len.saturating_mul(2).min(u32::MAX as usize);
+    (next > len).then_some(next)
+}
+
 pub(crate) fn write(
     mut call: impl FnMut(&mut [u8]) -> Result<i64, k::LaserError>,
 ) -> Result<String, i64> {
@@ -10,7 +17,9 @@ pub(crate) fn write(
     loop {
         let status = call(&mut draft).unwrap();
         if status == -1 {
-            draft.resize(draft.len().checked_mul(2).unwrap(), 0);
+            let next = growth(draft.len()).ok_or(-1i64)?;
+            draft.try_reserve_exact(next - draft.len()).map_err(|_| -1i64)?;
+            draft.resize(next, 0);
             continue;
         }
         if status < 0 {
