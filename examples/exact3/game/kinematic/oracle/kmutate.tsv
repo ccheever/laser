@@ -161,46 +161,6 @@ digest.lsrk	15	3	87	86	refused	1	else: dst[i+2]=as_u8(87+digit)	9d7587d8ff26367b
 digest.lsrk	16	3	18	19	refused	1	dst[18]=10	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
 digest_wasm.lsrk	5	3	2	1	refused	1	let done=kin_script(phase: 2, script:, world:)	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
 digest_wasm.lsrk	5	3	2	3	SURVIVED	1	let done=kin_script(phase: 2, script:, world:)	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-lib.lsrk	5	1	outside	true	refused	1	if outside: return 0	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-lib.lsrk	5	1	outside	false	refused	1	if outside: return 0	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-lib.lsrk	7	1	since or (walked and not keep_bodies) or fork	false	refused	1	if since or (walked and not keep_bodies) or fork: flags=flags|1	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-lib.lsrk	7	1	not	(removed)	refused	1	if since or (walked and not keep_bodies) or fork: flags=flags|1	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-lib.lsrk	7	1	and	or	refused	1	if since or (walked and not keep_bodies) or fork: flags=flags|1	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-lib.lsrk	8	1	not	(removed)	refused	1	if not rebuild: flags=flags|4	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-lib.lsrk	8	1	not rebuild	true	refused	1	if not rebuild: flags=flags|4	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-lib.lsrk	9	1	not keep_seen	false	refused	1	if not keep_seen: flags=flags|8	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-lib.lsrk	9	1	not	(removed)	refused	1	if not keep_seen: flags=flags|8	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-lib.lsrk	26	1	bodies	false	refused	1	if bodies: flags=1	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-lib.lsrk	26	1	bodies	true	refused	1	if bodies: flags=1	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-lib.lsrk	27	1	riding	true	refused	1	if riding: flags=flags|2	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-lib.lsrk	27	1	riding	false	refused	1	if riding: flags=flags|2	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-lib.lsrk	40	1	not	(removed)	refused	1	return not outside	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-lib.lsrk	49	1	updated	false	refused	1	if updated: mark.valid=1	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-lib.lsrk	50	1	walked	false	refused	1	if walked: mark.valid=mark.valid|2	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-lib.lsrk	51	1	pairs	true	refused	1	if pairs: mark.pairs=1	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-lib.lsrk	52	1	seen	false	refused	1	if seen: mark.seen=2	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-lib.lsrk	52	1	seen	true	refused	1	if seen: mark.seen=2	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-lib.lsrk	59	1	!=	==	refused	1	let flags=kin_restore(since: (now.valid&1)!=0, walked: (now.valid&2)!=0, outside: kin_has(seeds: r.seeds, seed: 0), keep_bodies: kin_has(seeds: r.seeds, seed: 8), fork: kin_has(seeds: r.seeds, seed: 7), rebuild: kin_has(seeds: r.seeds, seed: 19), keep_seen: kin_has(seeds: r.seeds, seed: 25))	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-lib.lsrk	64	1	!=	==	refused	1	if (flags&1)!=0:	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-lib.lsrk	64	1	(flags&1)!=0	true	refused	1	if (flags&1)!=0:	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-lib.lsrk	64	1	(flags&1)!=0	false	refused	1	if (flags&1)!=0:	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-lib.lsrk	68	1	!=	==	refused	1	if (flags&2)!=0:	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-lib.lsrk	68	1	(flags&2)!=0	false	refused	1	if (flags&2)!=0:	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-lib.lsrk	68	1	(flags&2)!=0	true	refused	1	if (flags&2)!=0:	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-lib.lsrk	70	1	!=	==	refused	1	if (flags&4)!=0: r.pairs=saved.pairs	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-lib.lsrk	70	1	(flags&4)!=0	false	refused	1	if (flags&4)!=0: r.pairs=saved.pairs	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-lib.lsrk	71	1	!=	==	refused	1	if (flags&8)!=0: r.seen=saved.seen	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-lib.lsrk	77	1	counter==0	true	refused	1	if counter==0: r.looked+=delta	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-lib.lsrk	78	1	==	!=	refused	1	if counter==1: r.visited+=delta	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-lib.lsrk	79	1	==	!=	refused	1	if counter==2: r.pairs+=delta	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-lib.lsrk	79	1	counter==2	true	refused	1	if counter==2: r.pairs+=delta	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-lib.lsrk	79	1	counter==2	false	refused	1	if counter==2: r.pairs+=delta	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-lib.lsrk	80	1	counter==3	true	refused	1	if counter==3: r.written+=delta	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-lib.lsrk	81	1	==	!=	refused	1	if counter==4: r.published+=delta	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-lib.lsrk	81	1	counter==4	true	refused	1	if counter==4: r.published+=delta	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-lib.lsrk	81	1	counter==4	false	refused	1	if counter==4: r.published+=delta	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-lib.lsrk	96	1	dst.len<24	true	refused	1	if dst.len<24: return 0	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-lib.lsrk	97	1	<	<=	refused	0	for i in 0..<4:	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
 mover.lsrk	6	1	not	(removed)	refused	1	if not fixed: radius+=c.skin	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
 mover.lsrk	21	1	sourced	true	refused	1	if sourced: r.action=3	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
 mover.lsrk	21	1	sourced	false	refused	1	if sourced: r.action=3	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
@@ -515,3 +475,43 @@ timing.lsrk	15	1	total>as_u64(dst.len)	false	refused	1	if total>as_u64(dst.len):
 timing.lsrk	15	1	>	>=	refused	1	if total>as_u64(dst.len): return 0	3214567e49a7c269f30b969994aa3e2fde1541a2
 timing.lsrk	15	1	total>as_u64(dst.len)	true	refused	1	if total>as_u64(dst.len): return 0	3214567e49a7c269f30b969994aa3e2fde1541a2
 timing.lsrk	15	3	0	1	refused	1	if total>as_u64(dst.len): return 0	3214567e49a7c269f30b969994aa3e2fde1541a2
+lib.lsrk	6	1	outside	true	refused	2	if outside: return 0	3214567e49a7c269f30b969994aa3e2fde1541a2
+lib.lsrk	6	1	outside	false	refused	2	if outside: return 0	3214567e49a7c269f30b969994aa3e2fde1541a2
+lib.lsrk	8	1	since or (walked and not keep_bodies) or fork	false	refused	1	if since or (walked and not keep_bodies) or fork: flags=flags|1	3214567e49a7c269f30b969994aa3e2fde1541a2
+lib.lsrk	8	1	not	(removed)	refused	2	if since or (walked and not keep_bodies) or fork: flags=flags|1	3214567e49a7c269f30b969994aa3e2fde1541a2
+lib.lsrk	8	1	and	or	refused	2	if since or (walked and not keep_bodies) or fork: flags=flags|1	3214567e49a7c269f30b969994aa3e2fde1541a2
+lib.lsrk	9	1	not	(removed)	refused	1	if not rebuild: flags=flags|4	3214567e49a7c269f30b969994aa3e2fde1541a2
+lib.lsrk	9	1	not rebuild	true	refused	1	if not rebuild: flags=flags|4	3214567e49a7c269f30b969994aa3e2fde1541a2
+lib.lsrk	10	1	not keep_seen	false	refused	1	if not keep_seen: flags=flags|8	3214567e49a7c269f30b969994aa3e2fde1541a2
+lib.lsrk	10	1	not	(removed)	refused	1	if not keep_seen: flags=flags|8	3214567e49a7c269f30b969994aa3e2fde1541a2
+lib.lsrk	27	1	bodies	false	refused	2	if bodies: flags=1	3214567e49a7c269f30b969994aa3e2fde1541a2
+lib.lsrk	27	1	bodies	true	refused	3	if bodies: flags=1	3214567e49a7c269f30b969994aa3e2fde1541a2
+lib.lsrk	28	1	riding	true	refused	2	if riding: flags=flags|2	3214567e49a7c269f30b969994aa3e2fde1541a2
+lib.lsrk	28	1	riding	false	refused	2	if riding: flags=flags|2	3214567e49a7c269f30b969994aa3e2fde1541a2
+lib.lsrk	41	1	not	(removed)	refused	3	return not outside	3214567e49a7c269f30b969994aa3e2fde1541a2
+lib.lsrk	50	1	updated	false	refused	1	if updated: mark.valid=1	3214567e49a7c269f30b969994aa3e2fde1541a2
+lib.lsrk	51	1	walked	false	refused	2	if walked: mark.valid=mark.valid|2	3214567e49a7c269f30b969994aa3e2fde1541a2
+lib.lsrk	52	1	pairs	true	refused	2	if pairs: mark.pairs=1	3214567e49a7c269f30b969994aa3e2fde1541a2
+lib.lsrk	53	1	seen	false	refused	2	if seen: mark.seen=2	3214567e49a7c269f30b969994aa3e2fde1541a2
+lib.lsrk	53	1	seen	true	refused	3	if seen: mark.seen=2	3214567e49a7c269f30b969994aa3e2fde1541a2
+lib.lsrk	60	1	!=	==	refused	2	let flags=kin_restore(since: (now.valid&1)!=0, walked: (now.valid&2)!=0, outside: kin_has(seeds: r.seeds, seed: 0), keep_bodies: kin_has(seeds: r.seeds, seed: 8), fork: kin_has(seeds: r.seeds, seed: 7), rebuild: kin_has(seeds: r.seeds, seed: 19), keep_seen: kin_has(seeds: r.seeds, seed: 25))	3214567e49a7c269f30b969994aa3e2fde1541a2
+lib.lsrk	65	1	!=	==	refused	1	if (flags&1)!=0:	3214567e49a7c269f30b969994aa3e2fde1541a2
+lib.lsrk	65	1	(flags&1)!=0	true	refused	1	if (flags&1)!=0:	3214567e49a7c269f30b969994aa3e2fde1541a2
+lib.lsrk	65	1	(flags&1)!=0	false	refused	3	if (flags&1)!=0:	3214567e49a7c269f30b969994aa3e2fde1541a2
+lib.lsrk	69	1	!=	==	refused	2	if (flags&2)!=0:	3214567e49a7c269f30b969994aa3e2fde1541a2
+lib.lsrk	69	1	(flags&2)!=0	false	refused	2	if (flags&2)!=0:	3214567e49a7c269f30b969994aa3e2fde1541a2
+lib.lsrk	69	1	(flags&2)!=0	true	refused	1	if (flags&2)!=0:	3214567e49a7c269f30b969994aa3e2fde1541a2
+lib.lsrk	71	1	!=	==	refused	1	if (flags&4)!=0: r.pairs=saved.pairs	3214567e49a7c269f30b969994aa3e2fde1541a2
+lib.lsrk	71	1	(flags&4)!=0	false	refused	3	if (flags&4)!=0: r.pairs=saved.pairs	3214567e49a7c269f30b969994aa3e2fde1541a2
+lib.lsrk	72	1	!=	==	refused	2	if (flags&8)!=0: r.seen=saved.seen	3214567e49a7c269f30b969994aa3e2fde1541a2
+lib.lsrk	78	1	counter==0	true	refused	2	if counter==0: r.looked+=delta	3214567e49a7c269f30b969994aa3e2fde1541a2
+lib.lsrk	79	1	==	!=	refused	1	if counter==1: r.visited+=delta	3214567e49a7c269f30b969994aa3e2fde1541a2
+lib.lsrk	80	1	==	!=	refused	2	if counter==2: r.pairs+=delta	3214567e49a7c269f30b969994aa3e2fde1541a2
+lib.lsrk	80	1	counter==2	true	refused	1	if counter==2: r.pairs+=delta	3214567e49a7c269f30b969994aa3e2fde1541a2
+lib.lsrk	80	1	counter==2	false	refused	1	if counter==2: r.pairs+=delta	3214567e49a7c269f30b969994aa3e2fde1541a2
+lib.lsrk	81	1	counter==3	true	refused	2	if counter==3: r.written+=delta	3214567e49a7c269f30b969994aa3e2fde1541a2
+lib.lsrk	82	1	==	!=	refused	1	if counter==4: r.published+=delta	3214567e49a7c269f30b969994aa3e2fde1541a2
+lib.lsrk	82	1	counter==4	true	refused	2	if counter==4: r.published+=delta	3214567e49a7c269f30b969994aa3e2fde1541a2
+lib.lsrk	82	1	counter==4	false	refused	1	if counter==4: r.published+=delta	3214567e49a7c269f30b969994aa3e2fde1541a2
+lib.lsrk	97	1	dst.len<24	true	refused	2	if dst.len<24: return 0	3214567e49a7c269f30b969994aa3e2fde1541a2
+lib.lsrk	98	1	<	<=	refused	1	for i in 0..<4:	3214567e49a7c269f30b969994aa3e2fde1541a2

@@ -86,8 +86,19 @@ def rust(source,link=False):
     run(*cmd,cwd=game)
 # Check the public row import directly as well as in the single ABI unit.
 if sys.argv[1:]!=['mutant']: run(laser,'check','hits.lsrk')
+shared_records=set(re.findall(r'^pub record (\w+):',Path('checkpoint.lsrk').read_text(),re.M))
+assert shared_records
+run(laser,'check','checkpoint.lsrk')
 def module(p):
     text=Path(p).read_text()
+    # The ABI driver links the source fragments in module order. Verify
+    # each shared record import before folding its one definition into it.
+    if '/' not in p and p!='checkpoint.lsrk':
+        body=text.split('\n',1)[1] if text.startswith('from "checkpoint.lsrk" import ') else text
+        used=sorted(set(re.findall(r'\b\w+\b',body)) & shared_records)
+        if used:
+            assert text=='from "checkpoint.lsrk" import '+', '.join(used)+'\n'+body,p
+            return body
     if p=='motions.lsrk':
         assert text.startswith('from "motion_row.lsrk" import KinMotionRow\n')
         return text.split('\n',1)[1]
