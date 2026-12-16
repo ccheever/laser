@@ -40,10 +40,17 @@ The planned interface below is wider than the current bindings.
 See each group's oracle/native.txt for the measured engine exports.
 Native owners are built separately.
 
+The [record transport test](oracle/row_probe.py) writes and reads all
+380 fields of the 78 frozen records across a sibling import. Use the
+[explicit import recipe](PLAN.md#shared-data-and-linkage). The
+[inline stack](flow/inline.lsrk) uses its own private backing row.
+The K function commits a live prefix by depth and accepts the next
+operation on a fresh loan. No borrowed pointer survives a call.
+
 | Group | Work in K | Rust still needed |
 |---|---|---|
 | Core | Grapheme and line scans, pause, publication, work and page decisions | Module root, typed queues, future polling and projection to public vectors |
-| Flow | Run splitting, whitespace, UTF-16 and byte indexes, cell and side-table construction | Typed payloads and borrowed views |
+| Flow | Run splitting, inline stack and decoration, whitespace, UTF-16 and byte indexes, cell and side-table construction | Typed payloads and borrowed views |
 | Bidi | Explicit embedding, sequence rules, level and visual operations, CSS break decisions | Run and isolate indexes, fast path and output vectors |
 | Itemize | Script and shaping decisions | Shaper calls, glyph responses and range storage |
 | Prepare | Paragraph splitting, intrinsic breaks and preparation decisions | Suspended preparation and typed caches |
@@ -135,7 +142,7 @@ Rust view and uses the Rust test shapers, closures and fixture providers.
 | `Items::items` | `te_items_items` | Item builder and flow |
 | `Items::utf16_offset` | `te_items_utf16_offset` | Item builder and flow |
 | `Items::push_text` | `te_items_push_text` | Item builder and flow |
-| `Items::push` | `te_items_push` | Item builder and flow |
+| `Items::push` | `te_items_push`, `te_inline_update` | Item builder and flow |
 | `Items::push_bidi_edge` | `TeItemsOwner.append` with virtual_edge and bidi controls | Item builder and flow |
 | `AtomicCell` | `TeAtomicCell` | Item builder and flow |
 | `Cell` | `TeCell` | Item builder and flow |

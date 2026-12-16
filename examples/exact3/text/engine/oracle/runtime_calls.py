@@ -13,7 +13,10 @@ def instrument():
     text = binding.read_text()
     def insert(m):
         name = m[2]
-        return m[1]+"""
+        trace = ""
+        if name == "te_inline_update":
+            trace = '\n    if out_ret == -2 { println!("TE_INLINE_GROW"); }\n'
+        return m[1]+trace+"""
     static FIRST: std::sync::Once = std::sync::Once::new();
     FIRST.call_once(|| std::fs::write(concat!(env!("TMPDIR"),"/called/"""+name+""""), b"").unwrap());
 """
@@ -65,7 +68,10 @@ def extra(run,stock,staged,only_engine):
                     "te_witness_native","--","--nocapture",cwd=root,env=env)
             match,=re.findall(r"TE_NATIVE (\[[^\n]+\])",log)
             traces.append(match)
+            if root == staged:
+                growth = log.count("TE_INLINE_GROW")
+                assert growth == 4, growth
         finally:
             lib.write_bytes(original)
     assert traces[0]==traces[1]
-    return dict(values=len(json.loads(traces[0])),sha256=hashlib.sha256(traces[0].encode()).hexdigest())
+    return dict(values=len(json.loads(traces[0])),inline_extensions=growth,sha256=hashlib.sha256(traces[0].encode()).hexdigest())

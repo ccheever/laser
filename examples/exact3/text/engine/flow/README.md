@@ -31,7 +31,9 @@ types come from the shared engine and vendor declarations.
   Items type lends stack storage to te_inline_update. K finds the last
   matching generation, truncates through a matching close and propagates
   decoration from enclosing boxes. A short loan asks for another row
-  without changing any stack entry. Rust retains the typed projections,
+  without changing any stack entry. The adapter retains initialized
+  slots after a close. K reads only the committed prefix and writes a
+  new opening row before increasing the depth. Rust retains the typed projections,
   live layout values, release holds and contiguous cache. Native item-owner
   tests are separate. The public result type still uses Rust for some
   edge iterators, cell copying and shaping handles. K selects the

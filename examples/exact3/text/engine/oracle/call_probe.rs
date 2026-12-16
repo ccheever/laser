@@ -19,6 +19,34 @@ fn te_witness_native() {
         values.push(kind.glyphless_interval() as u32);
         values.push(kind.place() as u32);
     }
+    // Reopen the same depths with fresh generations. Cloning an open
+    // prefix must retain its depth, even after a previous deeper loan.
+    let mut nested = crate::items::Items::default();
+    let z = exact_layout::LayoutUnit::ZERO;
+    for generation in 0..6 {
+        for index in 0..4 {
+            let node = exact_layout::NodeKey { index, generation };
+            nested.push(ItemKind::InlineBoxStart {
+                node, direction: exact_layout::Direction::Ltr, continuation: false,
+                padding_start: z, border_start: z, margin_start: z,
+                vertical_align: Default::default(), paint_only: generation % 2 == 0,
+            }, 0..0, 0);
+            if index == 1 {
+                nested = nested.clone();
+            }
+        }
+        for index in (0..4).rev() {
+            let node = exact_layout::NodeKey { index, generation };
+            nested.push(ItemKind::InlineBoxEnd {
+                node, padding_end: z, border_end: z, margin_end: z,
+            }, 0..0, 0);
+        }
+        values.push(nested.items().len() as u32);
+        match nested.items()[nested.items().len() - 5].kind {
+            ItemKind::EmptyInline { decorated } => values.push(decorated as u32),
+            _ => panic!("missing empty inline"),
+        }
+    }
     let styles=[exact_layout::TextStyle::default()];
     let flow=crate::whitespace::phase_one(&crate::items::Items::plain("text"),&styles);
     values.push(flow.styles_valid(&styles)as u32);

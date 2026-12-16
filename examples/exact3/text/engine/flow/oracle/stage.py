@@ -17,7 +17,7 @@ def stage(engine):
     raw = items.read_text()
     tests = raw[raw.index("#[cfg(test)]"):]
     raw = raw.replace("utf16: OnceCell<Vec<(usize, usize)>>", "utf16: OnceCell<Vec<u64>>")
-    raw = raw.replace("open: Vec<(NodeKey, bool)>", "open: Vec<engine_k::TeInlineOpen>")
+    raw = raw.replace("open: Vec<(NodeKey, bool)>", "open_depth: u32,\n    open: Vec<engine_k::TeInlineOpen>")
     raw = (raw[:raw.index("impl ItemKind {")] + (adapter / "kind.rs").read_text()
            + raw[raw.index("#[derive(Clone, Debug, PartialEq)]\npub struct Item {"):])
     raw = (raw[:raw.index("    pub fn utf16_offset(")] + (adapter / "items.rs").read_text()

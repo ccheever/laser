@@ -2,7 +2,7 @@
 
 ## Update 7 on 3214567e
 
-The lead owns core and the integration checks. The other eight
+The lead owns core, flow and the integration checks. The other seven
 groups have directories and published interfaces. See [the assignments](GROUPS.tsv).
 A group lane can change its own coverage and evidence while working.
 The lead reruns each group in scratch and records the local summary in
@@ -569,11 +569,23 @@ to the vendor files.
 
 ## Flow limitations
 
+The inline fixture first failed with `LSR0002 expected binding name`
+on `out`, then `LSR0117` on a signed right shift. Naming the result
+`answer` and converting the nonnegative status to u64 before shifting
+fixed both. The [replay](flow/oracle/inline.lsrk) exercises the word
+boundary with a position above 4 GiB. The tested public stack uses a
+u32 depth. The existing item batch, UTF-16 table and paragraph owner
+still accept only u32 lengths and ranges. Full-width inputs need a
+segmented owner and validated cross-segment source and style IDs.
+
 The native item store has byte, row, open-box and UTF-16 tables plus
 the real layout drain. The current typed Rust API still returns borrowed
 str, slices, iterators and cloned payloads. The adapter retains those
-Rust projections and the typed open stack. Full replacement needs the
-typed consumers of the other groups. The layout publication experiment
+Rust projections. K now maintains the active inline stack and matches
+each closing edge by both node words. The adapter owns the initialized
+backing vector and lends it for one operation. Public contiguous borrows,
+typed layout payloads and retirement of the projected views still need
+the [layout services](NEEDS.md) and the consuming groups. The layout publication experiment
 transfers normalized bytes to the unmodified layout/api/text paragraph
 implementation. The integrated result still uses Rust ShapeParagraph
 and typed payloads. K selects the optional side tables and returns
