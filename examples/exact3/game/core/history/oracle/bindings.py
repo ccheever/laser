@@ -14,7 +14,7 @@ def install(path):
 
     # After one trailing byte the fixed-size readers decide the exact
     # refusal and its offset without inspecting any additional input.
-    for name, arg, limit in [('identity_read', 'src', 17), ('signed_arg', 'raw', 5),
+    for name, arg, limit in [('identity_read', 'src', 17), ('signed_arg', 'raw', 5), ('cap_read', 'src', 9),
                              ('decode', 'raw', 9), ('reason', 'raw', 9)]:
         before(name, f'    let {arg} = &{arg}[..{arg}.len().min({limit})];\n')
     for name in ('identity_write', 'encode', 'reason', 'display', 'display_piece'):

@@ -13,6 +13,12 @@ offsets and Saves still calls gd_error_text and gd_number with u32.
 To retire the bridge update those three consumers together to the
 wide gd_describe signature and load the diagnostics once. The six group rows are unique after the lead cleanup.
 
+Edges — Double and Twins now exercise the shared name-ordered save,
+duplicate registration and detached load, including the final length
+check. The six closed capability bodies cannot encode the custom Drift
+and Bell game schemas, resource destructors or revision migrations.
+Keep a validated name-to-body mapping for any new callback.
+
 Edges — Signed and Uneven now use the registered scalar codec. Signed queues immutable Events handles via shared/pending.lsrk and the Cache fixture checks READS before invoking the empty rebuild. Still needed are actual Signed and Uneven game and error callbacks (including Lopsided’s asymmetric writer), Drift and Bell schemas, revision migrations, and the throwing Ledger destructor. Unknown game tags cannot stand in for these fixtures.
 
 Simulation — Calls and registration now cover Scene, Field, Ordinary and Example, with one list arena and one world per simulation. DecodeArgs and EncodeArgs use K for the six primitive types at the live boundary. For other games we need compiled body and declaration IDs with a typed component store, non-scalar evolution plans, supplied operations and read dependencies. The rebuild provider accepts an existing transform and frame pass. It cannot traverse an erased store or execute custom rebuild bodies. The four registered views are empty. Resize is a separate view-only tag.

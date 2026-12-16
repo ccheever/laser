@@ -42,13 +42,18 @@ def run(*cmd, cwd=work, **kwargs):
 def record():
     game = Path(os.environ['RUST_TREE']).resolve() / 'game'
     report = run('cargo', 'build', '--offline', '--locked', '--release', '-p',
-                 'exact-game-core', '--message-format=json', cwd=game)
+                 'exact-game-core', '-p', 'exact-game-drift', '--message-format=json', cwd=game)
     artifacts = [json.loads(row) for row in report.splitlines() if row.startswith('{')]
+    def rlib(name):
+        lib, = {f for row in artifacts if row.get('target', {}).get('name') == name
+                for f in row.get('filenames', []) if f.endswith('.rlib')}
+        return lib
     deps = sorted({str(Path(f).parent) for a in artifacts for f in a.get('filenames', [])})
     shutil.copy(game / 'core/examples/physics_baseline.rs', work)
     shutil.copy(here / 'record.rs', work)
     flags = ['--edition=2021', '-O', '-C', 'overflow-checks=yes', '--extern',
-             f'exact_game_core={target}/release/libexact_game_core.rlib',
+             'exact_game_core=' + rlib('exact_game_core'),
+             '--extern', 'exact_game_drift=' + rlib('exact_game_drift'),
              *['-Ldependency=' + d for d in deps]]
     if mode in ('edges', 'record-edges', 'check', 'differential'):
         result = edges.check(core, group, work, game, flags, laser, run, mode == 'record-edges')
@@ -261,7 +266,7 @@ evidence = dict(exact3=pin('exact3'), compiler=pin('compiler'), rustc=run('rustc
                            edges=json.loads((work / 'edges.json').read_text()),
                            large_action_bytes=(work / 'large-count').read_text(),
                            overflow_modes=json.loads((work / 'modes.json').read_text()),
-                           generated_entries=['identity_read', 'identity_write', 'signed_arg', 'display',
+                           generated_entries=['identity_read', 'identity_write', 'signed_arg', 'display', 'cap_read',
                                               *[op + '_' + kind for kind in ('unit', 'bool', 'u32', 'u64', 'f32', 'f64')
                                                 for op in ('decode', 'encode')]],
                            generated_per_entry=int((work / 'generated-count').read_text())))

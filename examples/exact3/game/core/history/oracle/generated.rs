@@ -4,6 +4,9 @@ use exact_game_core::{data, Identity, Refused, ForkRefused, Player, Tick};
 #[allow(dead_code, unused_imports)]
 mod k { include!("abi/history.rs"); }
 
+use exact_game_core::{Capability, Cost};
+include!("double.rs");
+
 struct Stream(u64);
 impl Stream {
     fn next(&mut self) -> u64 {
@@ -52,6 +55,18 @@ fn main() {
         bytes[16..].copy_from_slice(&random.next().to_le_bytes());
         let n = if i % 2 == 0 { 16 } else { random.next() as usize % 25 };
         verify_leaves(i as usize, &bytes, b);
+        let section = &bytes[..if i%2==0 {8} else {n}];
+        let mut detached = Double { count: b };
+        let mut r = data::Reader::new(section);
+        let (status, at) = match detached.load(&mut r).and_then(|_| r.finish()) {
+            Ok(()) => (0, 0),
+            Err(data::DecodeError::End { at }) => (1, at),
+            Err(data::DecodeError::Invalid { at, .. }) => (2, at),
+            other => panic!("{other:?}"),
+        };
+        let got = k::gc_history_cap_read(5, b, section).unwrap();
+        assert_eq!((got.status, got.at as usize, got.word), (status, at, detached.count),
+                   "Double {i} {section:?} {b}");
         let n_float = if i % 2 == 0 { 4 } else { (b % 9) as usize };
         let single = &bytes[..n_float];
         let expected = data::decode::<f32>(single).map(|v| u64::from(v.to_bits())).unwrap_or(u64::MAX);

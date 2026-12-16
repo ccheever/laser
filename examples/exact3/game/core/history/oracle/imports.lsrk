@@ -10,3 +10,5 @@ from "rebuild.lsrk" import GcRebuildColumn, gc_rebuild_new, gc_rebuild_run, GcRe
 from "calls.lsrk" import GcGameCalls, gc_calls_new, gc_calls_setup, gc_calls_tick
 from "registration.lsrk" import GcGameRegistration, GcRegisteredList, gc_game_register_new, gc_game_register_bind, gc_game_register_list, gc_game_register_shape
 from "presentation.lsrk" import GcFieldFrame, GcFieldSeen, gc_field_empty, gc_calls_present, GcResizeView, gc_resize_empty, gc_calls_view
+from "capability.lsrk" import GcCapability, gc_capability_make, gc_capability_write
+from "capwire.lsrk" import GcCapabilityLoad, gc_capability_save, gc_capability_load
