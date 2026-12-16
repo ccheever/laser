@@ -133,11 +133,12 @@ pub(crate) fn walk_mode(
         if span == u64::MAX {
             return Err(io::ErrorKind::InvalidInput.into());
         }
-        let end = (span >> 32) as u32 & 0x7fff_ffff;
-        let part = &path[span as u32 as usize..end as usize];
-        if span >> 63 != 0 {
-            return Ok(Parent(dir, part.into()));
+        let (a, b) = (span as u32 as usize, (span >> 32) as usize);
+        if a >= b {
+            return Ok(Parent(dir, path[b..a].into()));
         }
+        let end = b as u32;
+        let part = &path[a..b];
         dir = directory(&dir, part, create, mode)?;
         cursor = end;
     }
@@ -216,8 +217,8 @@ pub fn read_bounded_file(
             5 => {
                 return Err(failure.unwrap_or_else(|| match state[3] {
                     12 => io::Error::other(unix_detail(12)),
-                    13 => io::Error::new(io::ErrorKind::Interrupted, "read abandoned"),
-                    _ => io::Error::other("read needs a regular file"),
+                    13 => io::Error::new(io::ErrorKind::Interrupted, unix_detail(22)),
+                    _ => io::Error::other(unix_detail(23)),
                 }))
             }
             _ => unreachable!(),
@@ -553,13 +554,9 @@ pub(crate) fn execute(
             }
             103 if doc => return Err(guest(4, path)),
             103 => {
-                return Err(error(
-                    3,
-                    format!(
-                        "filesystem: {} needs a regular file: {}",
-                        if op == 9 { "copy" } else { "read" },
-                        io::Error::from_raw_os_error(libc::EISDIR)
-                    ),
+                return Err(FsError::from_io(
+                    unix_detail(if op == 9 { 24 } else { 19 }),
+                    io::Error::from_raw_os_error(libc::EISDIR),
                 ))
             }
             n if n >= 100 => return Err(error(n - 100, path)),

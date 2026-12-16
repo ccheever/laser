@@ -42,15 +42,13 @@ impl FsRoots {
             return Err(error(8, path));
         }
         if span >> 56 == 6 {
-            return Err(error(6, "TypeError: path has a . or .. part or NUL"));
+            return Err(error(6, unix_detail(30)));
         }
         let role = &path[..name];
-        let resolver = self.known_folder.as_ref().ok_or_else(|| {
-            error(
-                7,
-                "NotSupportedError: well-known folders are unavailable on this host",
-            )
-        })?;
+        let resolver = self
+            .known_folder
+            .as_ref()
+            .ok_or_else(|| error(7, unix_detail(31)))?;
         let root = resolver(role).map_err(|e| FsError::from_io(role, e))?;
         let status =
             efs_resolver_status(true, root.path.is_absolute(), root.directory.is_some()).unwrap();
@@ -130,10 +128,7 @@ impl FsRoots {
                 return Ok(folder);
             }
             if efs_resolver_status(true, folder.path.is_absolute(), false).unwrap() == 8 {
-                return Err(io::Error::new(
-                    io::ErrorKind::InvalidInput,
-                    "folder path is relative",
-                ));
+                return Err(io::Error::new(io::ErrorKind::InvalidInput, unix_detail(32)));
             }
             let mut ids = Vec::new();
             let entries: Vec<_> = state
@@ -194,12 +189,15 @@ impl Table {
             }
             let used = self.rows[1] as usize;
             if self.rows[0] as usize == (self.rows.len() - 3) / 7 {
-                let cap = self.rows[0].max(1) as usize * 2;
-                self.rows.resize(3 + 7 * cap, 0);
+                let n = efs_grow(self.rows.len() as u32, self.rows.len() as u64 + 7).unwrap();
+                assert_ne!(n, 0);
+                self.rows.resize(n as usize, 0);
             }
             let need = used + role.len() + text.len();
             if need > self.bytes.len() {
-                self.bytes.resize(need.max(self.bytes.len() * 2), 0);
+                let n = efs_grow(self.bytes.len() as u32, need as u64).unwrap();
+                assert_ne!(n, 0);
+                self.bytes.resize(n as usize, 0);
             }
         }
     }

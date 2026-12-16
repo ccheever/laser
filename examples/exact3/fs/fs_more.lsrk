@@ -329,3 +329,13 @@ pub fn efs_digest_part(edit bytes: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	let _=base_ascii(edit s: bytes,upper: true)
 	return bytes.len
+
+// Round up the borrowed table without ever asking for a 2^32-element
+// slice. Zero means that the table has no representable larger size.
+pub fn efs_grow(words: u32,need: u64) -> u32:
+	facets no_gc
+	if need>4294967295 or words==gr_NONE: return 0
+	let n=efs_capacity(words)
+	if n==0: return gr_NONE
+	if need>as_u64(n): return as_u32(need)
+	return n

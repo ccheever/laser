@@ -4,8 +4,8 @@
     "sha256": "b6f2c96e91d138d30481f759583c6677a5bf99e05e1d0eaf9eb8fc30fcc5ec5b"
   },
   "app_fs_create.lsrk": {
-    "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
-    "sha256": "f44d512145422e364468777739250e7bd0a391890433e30390464582e1709f69"
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": "060cc6ddf71bf5cfc76fe5f09edb8e03d9a6b7304fe4cf137fa36b756fb73042"
   },
   "app_fs_publish.lsrk": {
     "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
@@ -13,7 +13,7 @@
   },
   "app_fs_unix.lsrk": {
     "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-    "sha256": "42524c024bccb69f4de41e15689c7600f98b12289e1c0b0b76ecf0333e06baf5"
+    "sha256": "385fff32acb94761a4df84c2e9786ef8ffe3da2af1ff66e7349a96e2bea87c82"
   },
   "documents.lsrk": {
     "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
@@ -25,7 +25,7 @@
   },
   "fs_more.lsrk": {
     "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-    "sha256": "9fefcc31bd9985cea4f4e3e4d0777241a8f9149df30adf478d5ed0cc1b413940"
+    "sha256": "28e1a24d6e17bfd2f49d8f902fffdc800ac2616931892f321b135957e3a7919d"
   },
   "fs_roots.lsrk": {
     "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",

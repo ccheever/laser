@@ -19,10 +19,19 @@ pub fn run() {
     let ro = GrantSet::parse("fs.read doc:/dir").unwrap();
     let file = "doc:/dir/f.txt";
     let sql = GrantSet::parse("sqlite.open app:/").unwrap();
-    println!("sqlite missing {:?}", resolve_sqlite(&sql, None, "app:/data/db"));
+    println!(
+        "sqlite missing {:?}",
+        resolve_sqlite(&sql, None, "app:/data/db")
+    );
     fs::create_dir(root.join("stage")).unwrap();
-    println!("stage directory {:?}", dirs.stage(&all, "app:/data/stage").map(|_| ()));
-    println!("sqlite directory {:?}", resolve_sqlite(&sql, Some(&dirs), "app:/data/stage").map(|_| ()));
+    println!(
+        "stage directory {:?}",
+        dirs.stage(&all, "app:/data/stage").map(|_| ())
+    );
+    println!(
+        "sqlite directory {:?}",
+        resolve_sqlite(&sql, Some(&dirs), "app:/data/stage").map(|_| ())
+    );
     fs::write(root.join("f.txt"), b"file").unwrap();
     let held = Arc::new(fs::File::open(root).unwrap());
     let calls = Arc::new(std::sync::atomic::AtomicUsize::new(0));
@@ -112,7 +121,8 @@ pub fn run() {
     );
     println!("argument window {hash:?}");
     let bad = format!("{}éz", "a".repeat((1 << 20) - 1));
-    let message = digest(fs::File::open(root.join("f.txt")).unwrap(), &bad).unwrap_err();
+    let message =
+        exact_fs::fs_more::digest(fs::File::open(root.join("f.txt")).unwrap(), &bad).unwrap_err();
     println!(
         "digest window {} {}",
         message.len(),
