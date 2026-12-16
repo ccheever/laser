@@ -7,6 +7,7 @@ import subprocess
 # A command from the wrong branch, a changed output word, or a flipped byte.
 # Err from the ABI is never a successful wrong-answer control.
 CHANGES = {
+    'base_validate':'return Ok(out_ret ^ 1);',
     'med_admission':'return Ok(!out_ret);',
     'med_bridge':'return Ok(1);',
     'med_capture':'return Ok(1);',

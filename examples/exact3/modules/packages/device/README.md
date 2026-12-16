@@ -107,4 +107,4 @@ The full check verifies oracle/mutation-pins.tsv against the pin, source, joined
 
 All outputs go under `$CARGO_TARGET_DIR/audit_device` or `$CARGO_TARGET_DIR/audit_combined` for the combined run. The driver never refreshes the tracked copies. To retain a successful run, copy `evidence.json` to the package root and `baseline.json` to `oracle/`. The combined report belongs in `../media/oracle/combined.json`.
 
-Excluded scaffolding includes 306 package-specific Rust oracle lines, 561 Rust adapter lines, 23 benchmark lines, 266 private K test lines and 5 launcher lines. The four packages share 695 Python lines, 20 JavaScript lines, 94 Rust template lines and 135 Rust lines for chunk transport. Generated bindings stay in build storage.
+Excluded scaffolding includes 306 package-specific Rust oracle lines, 561 Rust adapter lines, 23 benchmark lines, 266 private K test lines and 5 launcher lines. The four packages share 704 Python lines, 20 JavaScript lines, 94 Rust template lines and 135 Rust lines for chunk transport. Generated bindings stay in build storage.

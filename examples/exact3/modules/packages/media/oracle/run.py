@@ -175,7 +175,7 @@ native_entries={
 # calls fail even if a modified adapter never reaches the selected binding.
 package_entries={
     'device': 'dev_batch dev_battery dev_command dev_device_info_json dev_event dev_initial dev_logical_cpus dev_monitor dev_network_state_json dev_queue dev_request dev_schema dev_script dev_step dev_wakes',
-    'media': 'med_admission med_bridge med_capture med_drain med_file med_filename med_host med_initial med_message med_metadata med_profile_step med_push med_recording_json med_request med_scenario med_schema med_text',
+    'media': 'base_validate med_admission med_bridge med_capture med_drain med_file med_filename med_host med_initial med_message med_metadata med_profile_step med_push med_recording_json med_request med_scenario med_schema med_text',
     'photos': 'ph_asset_json ph_call ph_cleanup ph_default ph_forward ph_initial ph_load ph_message ph_mime ph_next ph_operation ph_queue ph_result ph_schema ph_stage ph_step ph_validate_android_media_uri ph_wakes',
     'sign-in': 'si_assertion si_authorize_request si_door si_host si_initial si_label si_next si_revocations si_scenario si_schema si_step si_unbound si_verify_assertion_nonce',
 }
@@ -410,7 +410,7 @@ for key,package in [('package',pkg),('dependent','exact-module-registry')]:
         assert (crate/'src/tests.rs').read_bytes()==(rust/'modules/packages'/name/'src/tests.rs').read_bytes()
         stage['matched_package_tests']=len(original)
         entries=set(package_entries[name].split())
-        reached={n for n in calls if n.startswith(prefix+'_')}
+        reached=set(calls)
         assert required<=entries and reached==entries,(reached-entries,entries-reached)
         binary=executable(cargo)
         refused=check(binary,crate,entries,env)

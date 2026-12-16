@@ -90,4 +90,4 @@ The two post-discovery MIME tests in oracle/regressions.lsrk run on all four rep
 
 All outputs go under `$CARGO_TARGET_DIR/audit_photos` or `$CARGO_TARGET_DIR/audit_combined` for the combined run. The driver never refreshes the tracked copies. To retain a successful run, copy `evidence.json` to the package root and `baseline.json` to `oracle/`. The combined report belongs in `../media/oracle/combined.json`.
 
-Excluded scaffolding includes 382 package-specific Rust oracle lines, 652 Rust adapter lines, 21 benchmark lines, 269 private K test lines, 16 post-discovery K test lines and 5 launcher lines. The four packages share 695 Python lines, 20 JavaScript lines, 94 Rust template lines and 135 Rust lines for chunk transport. Generated bindings stay in build storage.
+Excluded scaffolding includes 382 package-specific Rust oracle lines, 652 Rust adapter lines, 21 benchmark lines, 269 private K test lines, 16 post-discovery K test lines and 5 launcher lines. The four packages share 704 Python lines, 20 JavaScript lines, 94 Rust template lines and 135 Rust lines for chunk transport. Generated bindings stay in build storage.
