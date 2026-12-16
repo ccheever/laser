@@ -44,3 +44,30 @@ Run `python3 -B extra/progress.py` in the same environment to
 reproduce the three stalls as wrong cursor values. It runs
 the single progress probe so each change fails before the next
 loop can consume a non-advancing index.
+
+## Grid interface and ownership
+
+This group extends the existing rung 3 slice. The following map includes
+the planned raw reader, snapshot and dispatch work. See coverage.csv
+for the supported subset at each commit.
+
+| Rust item | K interface | Owner |
+| --- | --- | --- |
+| GridTrackMin, GridTrackMax, GridFitContent | KsGridBreadth, ks_grid_breadth | Track list holds binary32 bits or a comparison key. |
+| GridTrack | KsGridTrack, ks_grid_track | Track list holds the tag and adjacent breadths for minmax. |
+| GridRepeatCount | KsGridRepeatCount, ks_grid_repeat | Repeat stores a fixed count or an automatic tag. |
+| GridRepeat (count, tracks, line_names), GridTrackComponent | KsGridRepeat, KsGridTrackComponent, ks_grid_template | The event range owns ordered components, fragments and line-name spans. |
+| GridTracks, default, from_tracks, equal | KsGridTracks, ks_grid_tracks_from_tracks, ks_grid_tracks_equal | The snapshot owns the event prefix, referenced UTF-8 and cached CSS. |
+| GridTracks::parse, parse_wire, parse::tracks | ks_grid_tracks_parse, ks_grid_tracks_parse_wire, ks_grid_scan | The reader stages tokens, spans and events until the list and calculations succeed. The calc owner retains trees. |
+| GridTracks::css, storage_len | ks_grid_tracks_css, ks_grid_tracks_storage_len | The writer counts bytes even on short output. Storage counts the unexpanded snapshot. |
+| GridTracks::is_finite, is_valid, reads_rem | ks_grid_tracks_is_finite, ks_grid_tracks_is_valid, ks_grid_tracks_reads_rem | The snapshot retains dependency flags until the final read. |
+| GridTracks::components, line_names | ks_grid_tracks_components, ks_grid_tracks_line_names | The snapshot lends component and name ranges. Rust callers require a typed projection. |
+| GridLine, is_valid | KsGridLine, ks_grid_valid_line | One four-word edge refers to decoded UTF-8. |
+| GridPlacement (start, end), default, parse, from_lines | KsGridPlacement, ks_grid_placement, ks_grid_placement_from_lines | A placement owns two edges and names. |
+| GridPlacement::css, is_valid | ks_grid_css, ks_grid_placement_is_valid | The writer borrows edges, the caller owns output. |
+| link, set_dynamic, decode, encode | ks_style_grid_link, ks_grid_route, ks_grid_next | The style session owns the link bit, row storage and wire cursors. Grid selects operations in mask order. |
+
+The grid timing workload will parse authored templates, read canonical CSS,
+storage and validity, then release each value. Compare all results before
+timing. Alternate optimized stock and overlay samples after warmup, include
+a second stock run and record peak process RSS and paired median changes.
