@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/cli/tests/it/llp1259.rs,197,test,untouched,0,,vnext_cases
-contract/cli/tests/it/llp1261.rs,132,test,untouched,0,,vnext_cases
-contract/cli/tests/vnext/llp1223_001.rs,1102,test,untouched,0,,vnext_cases
-contract/cli/tests/vnext/llp1223_002.rs,823,test,untouched,0,,vnext_cases
-contract/cli/tests/vnext/llp1223_003.rs,892,test,untouched,0,,vnext_cases
-contract/cli/tests/vnext/main.rs,1003,test,untouched,0,,vnext_cases
+contract/cli/tests/it/llp1259.rs,196,test,untouched,0,,vnext_cases
+contract/cli/tests/it/llp1261.rs,131,test,untouched,0,,vnext_cases
+contract/cli/tests/vnext/llp1223_001.rs,1101,test,untouched,0,,vnext_cases
+contract/cli/tests/vnext/llp1223_002.rs,822,test,untouched,0,,vnext_cases
+contract/cli/tests/vnext/llp1223_003.rs,891,test,untouched,0,,vnext_cases
+contract/cli/tests/vnext/main.rs,1002,test,untouched,0,,vnext_cases
