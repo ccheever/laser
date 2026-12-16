@@ -7,16 +7,16 @@ pub record ExportSymbol:
 	first: u32
 	last: u32
 
-fn forma_ex_hash(key: Slice[u8],scope: u32) -> u32:
+fn forma_ex_home(key: Slice[u8],scope,count: u32) -> u32:
 	facets no_gc, fuel
+	if count==0: return FORMA_SHORT
 	var h: u32=2166136261^scope
 	for i in 0..<key.len: h=as_u32(as_u64(h^as_u32(key[i]))*16777619)
-	return h
+	return h%count
 
 fn forma_ex_slot(s,key: Slice[u8],scope: u32,rows: Slice[ExportSymbol]) -> u32:
 	facets no_gc, fuel
-	if rows.len==0: return FORMA_SHORT
-	var j=forma_ex_hash(key:,scope:)%rows.len
+	var j=forma_ex_home(key:,scope:,count: rows.len)
 	for i in 0..<rows.len:
 		let row=rows[j]
 		if row.key==0: return j
@@ -27,9 +27,8 @@ fn forma_ex_slot(s,key: Slice[u8],scope: u32,rows: Slice[ExportSymbol]) -> u32:
 
 fn forma_ex_define(s: Slice[u8],scope,key,v: u32,edit rows: Slice[ExportSymbol]) -> u32:
 	facets no_gc, fuel
-	if rows.len==0: return FORMA_SHORT
 	let name=s.tail(key+4).take(s.read_u32_le(key))
-	var p=forma_ex_hash(key: name,scope:)%rows.len
+	var p=forma_ex_home(key: name,scope:,count: rows.len)
 	for i in 0..<rows.len:
 		let old=rows[p]
 		if old.key==0:
