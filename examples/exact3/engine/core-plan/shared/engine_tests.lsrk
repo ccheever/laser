@@ -1,0 +1,58 @@
+from "types.lsrk" import CpLinks, CpAdmitted, CpSessionRoot
+from "admission_types.lsrk" import CpBootCursor
+from "product_types.lsrk" import CpProductKey, CpEngineProduct
+from "engine_types.lsrk" import CpEngineSession, CpTurnReceipt
+from "engine.lsrk" import cp_engine_boot, cp_engine_send, cp_engine_loan, cp_turn_receipt, cp_engine_return, cp_engine_drain, cp_engine_step, cp_engine_close
+
+fn sample_engine(key: CpProductKey) -> CpEngineProduct:
+	facets no_gc
+	let links=CpLinks(product: 17, clipboard: 0, style_column: 2, property_mask: 0, body: 1, opcodes: 2, layout: 3, run: 0, styles: 4, routes: 5, regions: 6, clips: 7, data: 0, fetches: 8, theme: 9, columns: 0, native: 10)
+	let boot=CpBootCursor(entry: CpAdmitted(plan: 12, links: 15, used: 2, settings: 98), step: 4)
+	return CpEngineProduct(key:, links:, boot:, host_column: 1, features: 0, selection: 0xffffffff, tables: 0, data_enabled: 1, row_pairs: 0, plan_holder: 12)
+
+pub fn test_cp_engine_turns() -> bool:
+	facets no_gc, fuel
+	let key=CpProductKey(engine: 0, generation: 1, image: 3)
+	let product=sample_engine(key:)
+	var s=cp_engine_boot(product:, key:, entry: 3, offered: 13, input: 5, now_bits: 0)
+	if s.options!=15 or s.phase!=1 or s.settings!=98: return false
+	var root=s.root
+	var receipt=s.receipt
+	for i in 1..<20:
+		let seq=as_u64(i)
+		if i!=1 and cp_engine_send(edit session: s, key:, operation: i, input: 5)!=seq: return false
+		if not cp_engine_loan(session: s, key:, sequence: seq, operation: i, edit root:): return false
+		if root.plan!=12 or root.core!=i-1: return false
+		root.core=i
+		root.state=13
+		let r=cp_turn_receipt(sequence: seq, operation: i, failure: 0, changed: 1, journal: i, route: 2, surface: 3, result: 4)
+		if not cp_engine_return(edit session: s, key:, candidate: root, receipt: r): return false
+		if cp_engine_send(edit session: s, key:, operation: i, input: 7)!=0: return false
+		if cp_engine_drain(edit session: s, key:, sequence: seq+1, edit receipt:): return false
+		if not cp_engine_drain(edit session: s, key:, sequence: seq, edit receipt:): return false
+		if receipt.journal!=i or receipt.route!=2 or receipt.surface!=3 or receipt.result!=4: return false
+		if cp_engine_drain(edit session: s, key:, sequence: seq, edit receipt:): return false
+	if cp_engine_step(edit session: s, key:, delta: f64_to_bits(3.0))!=0: return false
+	if cp_engine_step(edit session: s, key:, delta: 0x7ff0000000000000)!=3: return false
+	if not cp_engine_close(edit session: s, key:, edit released: root): return false
+	return root.now_bits==f64_to_bits(3.0) and root.core==19 and not cp_engine_close(edit session: s, key:, edit released: root)
+
+pub fn test_cp_engine_refusal() -> bool:
+	facets no_gc
+	let key=CpProductKey(engine: 0, generation: 1, image: 3)
+	let product=sample_engine(key:)
+	var bad=key
+	bad.image=99
+	if cp_engine_boot(product:, key: bad, entry: 0, offered: 0, input: 1, now_bits: 0).phase!=0: return false
+	if cp_engine_boot(product:, key:, entry: 1, offered: 5, input: 1, now_bits: 0x7ff8000000000031).phase!=0: return false
+	var s=cp_engine_boot(product:, key:, entry: 0, offered: 0, input: 3, now_bits: 0)
+	var root=s.root
+	root.plan=13
+	var reply=cp_turn_receipt(sequence: 1, operation: 1, failure: 0, changed: 1, journal: 0, route: 0, surface: 0, result: 0)
+	if cp_engine_return(edit session: s, key:, candidate: root, receipt: reply): return false
+	reply.failure=1
+	if cp_engine_return(edit session: s, key:, candidate: root, receipt: reply): return false
+	reply.changed=0
+	if not cp_engine_return(edit session: s, key:, candidate: root, receipt: reply): return false
+	if not cp_engine_drain(edit session: s, key:, sequence: 1, edit receipt: reply): return false
+	return s.phase==0 and s.root.plan==12 and reply.failure==1

@@ -1,0 +1,104 @@
+from "types.lsrk" import CpLinks, CpAdmitted, CpSessionRoot
+from "admission_types.lsrk" import CpBootCursor
+from "admission.lsrk" import cp_admitted_boot
+from "product_types.lsrk" import CpProductKey, CpEngineProduct
+from "product.lsrk" import cp_product_same, cp_product_lend
+from "engine_types.lsrk" import CpTurnReceipt, CpEngineSession
+from "clock.lsrk" import cp_session_launchable, cp_session_advance
+
+pub fn cp_turn_receipt(sequence: u64, operation, failure, changed, journal, route, surface, result: u32) -> CpTurnReceipt:
+	facets no_gc
+	return CpTurnReceipt(sequence:, operation:, failure:, changed:, journal:, route:, surface:, result:)
+
+fn cp_engine_empty() -> CpTurnReceipt:
+	facets no_gc
+	return cp_turn_receipt(sequence: 0, operation: 0, failure: 0, changed: 0, journal: 0, route: 0, surface: 0, result: 0)
+
+// Phase 0 invalid, 1 mounting, 2 idle, 3 issued, 4 receipt,
+// 5 refused boot awaiting drain, 6 closed. Sequence numbers are
+// scoped to this construction and must never wrap.
+pub fn cp_engine_boot(product: CpEngineProduct, key: CpProductKey, entry, offered, input: u32, now_bits: u64) -> CpEngineSession:
+	facets no_gc
+	let plan=cp_product_lend(product:, key:, member: 1)
+	let options=cp_admitted_boot(boot: product.boot, entry:, offered:)
+	let status=cp_session_launchable(now_bits:, column: product.links.style_column<6)
+	var phase: u32=0
+	if plan!=0 and options!=0xffffffff and status==0: phase=1
+	let root=CpSessionRoot(core: 0, styles: 0, plan:, state: 0, mounted: 0, journal: 0, now_bits:, data_enabled: product.data_enabled, selection: product.selection)
+	let settings=cp_product_lend(product:, key:, member: 4)
+	return CpEngineSession(key:, root:, sequence: 1, phase:, operation: 1, input:, options:, settings:, receipt: cp_engine_empty())
+
+// The caller passes a nonzero operation-specific loan for payloads.
+// Zero is allowed for operations such as ticking a live-time binding.
+pub fn cp_engine_send(edit session: CpEngineSession, key: CpProductKey, operation, input: u32) -> u64:
+	facets no_gc
+	if session.phase!=2 or not cp_product_same(a: session.key, b: key): return 0
+	if operation<2 or operation>19 or session.sequence==0xffffffffffffffff: return 0
+	session.sequence+=1
+	session.phase=3
+	session.operation=operation
+	session.input=input
+	return session.sequence
+
+// Borrow the typed session only for the outstanding request.
+pub fn cp_engine_loan(session: CpEngineSession, key: CpProductKey, sequence: u64, operation: u32, edit root: CpSessionRoot) -> bool:
+	facets no_gc
+	if session.phase!=1 and session.phase!=3: return false
+	if not cp_product_same(a: session.key, b: key): return false
+	if sequence!=session.sequence or operation!=session.operation: return false
+	root=session.root
+	return true
+
+// The provider keeps candidate state separate until acceptance.
+// A refusal carries only its diagnostic, never unpublished effects.
+pub fn cp_engine_return(edit session: CpEngineSession, key: CpProductKey, candidate: CpSessionRoot, receipt: CpTurnReceipt) -> bool:
+	facets no_gc
+	if session.phase!=1 and session.phase!=3: return false
+	if not cp_product_same(a: session.key, b: key): return false
+	if receipt.sequence!=session.sequence or receipt.operation!=session.operation: return false
+	var state: u32=4
+	if receipt.failure==0:
+		let old=session.root
+		if candidate.plan!=old.plan or candidate.selection!=old.selection or candidate.data_enabled!=old.data_enabled: return false
+		if cp_session_launchable(now_bits: candidate.now_bits, column: true)!=0: return false
+		if session.phase==1 and candidate.now_bits!=old.now_bits: return false
+		session.root=candidate
+	else:
+		if receipt.changed!=0 or receipt.journal!=0 or receipt.route!=0 or receipt.surface!=0 or receipt.result!=0: return false
+		if session.phase==1: state=5
+	session.receipt=receipt
+	session.phase=state
+	return true
+
+pub fn cp_engine_drain(edit session: CpEngineSession, key: CpProductKey, sequence: u64, edit receipt: CpTurnReceipt) -> bool:
+	facets no_gc
+	if session.phase!=4 and session.phase!=5: return false
+	if sequence!=session.sequence or not cp_product_same(a: session.key, b: key): return false
+	receipt=session.receipt
+	session.receipt=cp_engine_empty()
+	session.operation=0
+	session.input=0
+	if session.phase==5: session.phase=0
+	else: session.phase=2
+	return true
+
+// Apply the same nonnegative delta and representability checks as
+// the session clock before lending the new time to a work provider.
+pub fn cp_engine_step(edit session: CpEngineSession, key: CpProductKey, delta: u64) -> u32:
+	facets no_gc
+	if session.phase!=2 or not cp_product_same(a: session.key, b: key): return 8
+	var now: FixedArray[u64,1]=fixed_new()
+	now[0]=session.root.now_bits
+	let status=cp_session_advance(edit clock: now.as_mut_slice(), delta:)
+	if status==0:
+		var root=session.root
+		root.now_bits=now[0]
+		session.root=root
+	return status
+
+pub fn cp_engine_close(edit session: CpEngineSession, key: CpProductKey, edit released: CpSessionRoot) -> bool:
+	facets no_gc
+	if session.phase!=2 or not cp_product_same(a: session.key, b: key): return false
+	released=session.root
+	session.phase=6
+	return true

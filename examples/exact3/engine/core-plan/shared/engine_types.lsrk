@@ -1,0 +1,25 @@
+from "types.lsrk" import CpSessionRoot
+from "product_types.lsrk" import CpProductKey
+
+// One issued operation and one ordered completion per root. Every
+// borrowed payload remains with the corresponding provider until drain.
+pub record CpTurnReceipt:
+	sequence: u64
+	operation: u32
+	failure: u32
+	changed: u32
+	journal: u32
+	route: u32
+	surface: u32
+	result: u32
+
+pub record CpEngineSession:
+	key: CpProductKey
+	root: CpSessionRoot
+	sequence: u64
+	phase: u32
+	operation: u32
+	input: u32
+	options: u32
+	settings: u32
+	receipt: CpTurnReceipt

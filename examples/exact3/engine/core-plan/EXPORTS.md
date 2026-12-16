@@ -983,3 +983,30 @@ CpHostSettings from their type modules. No second store table is needed.
    The original reply codes apply. Request 3 rejects an invalid loan.
 4. cp_host_release returns the session reference in word 0 exactly once.
    Finish a pending callback first. Deallocate only on final provider drop.
+
+### Live session requests for core-engine and difftest
+
+Vendor shared/{engine_types,engine}.lsrk, session/clock.lsrk and the
+admitted product dependencies above under their original basenames.
+Keep the admitted product, settings and plan references alive across
+the session. One CpEngineSession belongs to one CpProductKey. Use a
+fresh mutable owner per boot. Serialize its calls.
+
+* cp_engine_boot checks selection, options and time. Phase 0 refuses
+  locally. Phase 1 issues mount with sequence 1 and the supplied inputs.
+  cp_engine_loan copies the current CpSessionRoot for that outstanding
+  request only. The provider owns the candidate storage.
+* cp_engine_send issues one operation on an idle root. A zero sequence
+  refuses. Operations 2 through 9 are work, layout, action, measure,
+  settle, reveal, shown base and reader. Operations 10 through 19 are
+  run due, defer, reschedule, ticket, host facts, intrinsic image batch,
+  journal, supply, completions and transaction. input is a provider loan.
+* cp_engine_return takes a matching CpTurnReceipt and candidate. On
+  success the root changes and the receipt holds ordered changed slots,
+  journal, route, surface and result loans. On failure pass only the
+  diagnostic handle. A rejected reply leaves the request outstanding.
+  cp_engine_drain transfers the receipt once to the caller. A failed
+  mount leaves no session. Release borrowed provider results after use.
+* cp_engine_step advances an idle clock. cp_engine_close hands the
+  idle root back once for teardown. These calls govern publication and
+  lifetime. Each operation still needs its owning implementation.

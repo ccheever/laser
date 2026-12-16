@@ -474,6 +474,7 @@ def build(records, work, landed):
     shutil.copyfile("types.lsrk", shared / "types.lsrk")
     shutil.copyfile("links/links.lsrk", shared / "links.lsrk")
     shutil.copyfile("admission/links.lsrk", shared / "product_mask.lsrk")
+    shutil.copyfile("session/clock.lsrk", shared / "clock.lsrk")
     shutil.copyfile("vendor/base/text.lsrk", shared / "text.lsrk")
     for name in ("records.lsrk", "rows.lsrk", "tables.lsrk", "values.lsrk"):
         shutil.copyfile(Path("vendor/plan/shared", name), shared / name)
