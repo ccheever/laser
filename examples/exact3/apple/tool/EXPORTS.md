@@ -305,3 +305,7 @@ order files owned by the two writers.
 ## Root Cargo manifest projection
 
 `shared/root_manifest.lsrk` exports `at_catalogue_manifest(s, events, text, dst)`. Supply separate writable TOML event words, text scratch and output. A nonnegative result gives the canonical length. Negative results give the negated error length except -4294967297, which requests larger scratch. Grow short output to the absolute length and retry with the original bytes. No output loan escapes.
+
+## Archive compiler callback
+
+`shared/compile_call.lsrk` exports `AtCompileCall`, `at_compile_copy`, `at_compile_new`, `at_compile_take` and `at_compile_finish`. Argument copies share immutable bytes and isolate edits. The tag selects archive compilation (1) or a fixture (2). Invalid ranges and zero jobs cannot be taken. Finish checks the generation and entry, retaining an output in phase 2 or error in phase 3.

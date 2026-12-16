@@ -139,6 +139,8 @@ source-range and account failures before any product selection.
 
 ## catalogue
 
+For `apple/tool/src/build/catalogue.rs` (1,439 lines), import `shared/compile_call.lsrk`, `AtRecipeRange` from `shared/recipe_rows.lsrk` and `AtSpan` from `types.lsrk`. For a store miss use `at_compile_copy` with the target argument index and the generation-specific target path. Insert private config if required. Pass that worker’s final range, loader, wrapper and job count to `at_compile_new`. Use `at_compile_take` and `at_compile_finish` to dispatch and retain the output or error before auditing.
+
 For `apple/tool/src/build/catalogue.rs` (1,439 lines), import `shared/root_manifest.lsrk` and call `at_catalogue_manifest` on the original bytes in `root_manifest_input`. Use the signed result as documented in EXPORTS.md. For `catalogue_metadata_tests.rs` (949 lines) pass those bytes through the joined ABI and compare the original success or diagnostic before the digest. Keep all workspace fields except members, exclude and default-members.
 
 Two requested catalogue entry points are tracked separately at the catalogue.rs weight (1,439 lines). `at_catalogue_manifest` supplies the workspace projection to catalogue_metadata_tests.rs (949 lines). `at_catalogue_host_artifacts` selects all three outputs for device_inputs_tests.rs (1,154 lines), using the existing AtHostInputs layout. Both tests are still at rung 0 and are excluded from partial-line totals. Publication and replay are separate steps.
