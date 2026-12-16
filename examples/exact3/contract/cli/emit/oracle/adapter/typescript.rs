@@ -14,12 +14,16 @@ pub fn typescript_exporting(
 }
 /// Read the design's optional export list.
 pub fn design_exports(contract: &std::path::Path) -> Option<Vec<String>> {
-    design(Some(contract), None)
+    design(Some(contract), None, None)
 }
 pub(crate) fn design_exports_from(text: &str) -> Option<Vec<String>> {
-    design(None, Some(text))
+    design(None, Some(text), None)
 }
-fn design(contract: Option<&std::path::Path>, input: Option<&str>) -> Option<Vec<String>> {
+pub(crate) fn design(
+    contract: Option<&std::path::Path>,
+    input: Option<&str>,
+    overlay: Option<&str>,
+) -> Option<Vec<String>> {
     let mut calls = crate::rust::Calls::new(if input.is_some() { 2 } else { 1 });
     let mut path = None;
     let mut bytes = None;
@@ -33,7 +37,17 @@ fn design(contract: Option<&std::path::Path>, input: Option<&str>) -> Option<Vec
                 path.is_some()
             }
             27 => {
-                bytes = std::fs::read(path.take().unwrap()).ok();
+                let entries: &[u32] = if overlay.is_some() { &[0, 0, 0] } else { &[] };
+                let id = cli_k::cli_emit_overlay(27, 0, 0, entries).unwrap();
+                bytes = if id == i64::from(u32::MAX) {
+                    std::fs::read(path.take().unwrap()).ok()
+                } else {
+                    Some(
+                        [overlay.unwrap()][usize::try_from(id).unwrap()]
+                            .as_bytes()
+                            .to_vec(),
+                    )
+                };
                 bytes.is_some()
             }
             28 => {
@@ -122,7 +136,10 @@ pub(crate) fn record<T: Table>(types: &T, ty: &T::Id, shapes: &mut Noted<T::Id>)
 }
 fn string(t: &mut Vec<u32>, bytes: &mut Vec<u8>, s: &str) -> u32 {
     let id = (t.len() / 2).try_into().unwrap();
-    t.extend([u32::try_from(bytes.len()).unwrap(), u32::try_from(s.len()).unwrap()]);
+    t.extend([
+        u32::try_from(bytes.len()).unwrap(),
+        u32::try_from(s.len()).unwrap(),
+    ]);
     bytes.extend(s.as_bytes());
     id
 }

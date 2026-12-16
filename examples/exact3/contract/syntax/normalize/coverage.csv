@@ -1,0 +1,4 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+contract/syntax/src/normalize_vnext.rs,1376,src,partial,1,normalize/store.lsrk normalize/root.lsrk normalize/document.lsrk normalize/objects.lsrk normalize/entry.lsrk normalize/normalize.lsrk normalize/inheritance.lsrk normalize/vocab.lsrk normalize/component.lsrk normalize/splits.lsrk,Full pass implemented. Corpus parity and fault checks pending
+contract/syntax/src/normalize_vnext/outcome.rs,632,src,partial,1,normalize/outcome.lsrk,Outcome rewriting and hoists. Corpus parity and fault checks pending
+contract/syntax/src/normalize_vnext/view.rs,924,src,partial,1,normalize/view.lsrk normalize/style.lsrk normalize/sections.lsrk,View fragment and list transformations. Corpus parity and fault checks pending

@@ -1,0 +1,42 @@
+from "types.lsrk" import SesBody
+
+// Use on the completed seven-word parser tape. The reader retains the
+// tape and its byte loan together. Zero in a link is the end marker.
+fn ses_node_at(t: Slice[u64], p: u64) -> bool:
+	if p>=as_u64(t.len): return false
+	return p>=7 and p%7==0 and as_u64(t.len)-p>=7
+
+pub fn ses_body_view(t: Slice[u64], data: Slice[u8], pos: u64, edit row: SesBody) -> bool:
+	if not ses_node_at(t:,p: pos): return false
+	let p=as_u32(pos)
+	if t[p]>6: return false
+	let tag=as_u32(t[p])
+	var r=SesBody(tag:,first: 0,count: 0,scale: 0)
+	if tag>=5:
+		if t[p+3]>as_u64(t.len/7-2): return false
+		if (t[p+3]==0)!=(t[p+2]==0): return false
+		if t[p+2]!=0 and not ses_node_at(t:,p: t[p+2]): return false
+		r.first=as_u32(t[p+2])
+		r.count=as_u32(t[p+3])
+	else:
+		if tag>=3:
+			r.first=as_u32(t[p+2]>>32)
+			r.count=as_u32(t[p+2])
+			if r.first>data.len or r.count>data.len-r.first: return false
+			if tag==4: r.scale=as_i64(t[p+3])
+	row=r
+	return true
+
+pub fn ses_body_member(t: Slice[u64], pos: u64, index: u32) -> u32:
+	facets fuel
+	if not ses_node_at(t:,p: pos): return 0
+	let p=as_u32(pos)
+	if (t[p]!=5 and t[p]!=6) or as_u64(index)>=t[p+3] or index>=t.len/7: return 0
+	var child=t[p+2]
+	for i in 0..<index+1:
+		if not ses_node_at(t:,p: child): return 0
+		let at=as_u32(child)
+		if t[at+5]!=pos: return 0
+		if i==index: return at
+		child=t[at+4]
+	return 0

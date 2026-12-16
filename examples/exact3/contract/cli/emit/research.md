@@ -242,3 +242,30 @@ compare a K sizing pass or retained output with those retries and account
 for peak memory on tiny and large inputs. A shared Rust comparison should
 retain its normal growing String. No adoption decision follows from
 the faster individual K samples.
+
+## Shared compiler turns
+
+[observed] The published CLI modules let the emitter construct its
+context, diagnostic batches, source table and graph directly in K.
+The adapter lends separate dictionaries for each invocation. A path
+miss causes a read, a refusal stops the turn, and the producer receives
+the ordered lease after sealing. The two callback forms distinguish the
+file provider from an all-diagnostics query. File compilation still
+returns the full joined failure list even though the shared path turn
+counts only its first error. See [the handoff](NOTES.md) for the
+boundary with the external loader. This follows LLP 0042, “How the
+work is organized”.
+
+[observed] The first seed sweep admitted changing the first module
+boundary from >= to >. Corrupting each operation in a successful
+six-operation history exposed it. On 3214567e the repeated sweep
+rejected all ten changes without timeouts. An independent Rust map
+and operation model matched 1,000,000 generated turns with arbitrary
+non-sentinel field IDs, optional homes, repeated aliases and failures.
+These compare the protocol, not the external compiler implementation.
+
+[inferred] Replaying immutable completion prefixes revisits earlier
+operations for each module. Passing the cursor as a typed value between
+host calls could reduce that cost. It would need generation and owner
+checks on every resume. The current internal K calls already share the
+records without scalar reconstruction. No additional syntax needed.

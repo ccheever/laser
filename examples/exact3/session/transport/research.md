@@ -1,0 +1,135 @@
+# Transport observations
+
+The first 32 comparisons use the unchanged directories module and its
+digest from the pinned lib.rs. They exercise canonical root names and
+missing-path socket bytes including invalid UTF-8. Both exact space and
+one byte short are tested. The socket directory in the portable replay
+varies independently of the OS temporary directory. A short loan has no
+published prefix. Snapshot 007 supplies FNV-1a and radix padding.
+The Cargo examples match on both stock and linked builds.
+
+The shared SesClient descriptor and request types cross the generated
+interface without duplicating declarations. K records byte ranges over
+host loans, so directory and client logic join in that order. The
+private state checks cover repeated completions, clone cleanup, buffer
+shortage and retirement. Session API send and receive are calls into the
+existing API boundary. This group does not replace the foreign serde
+implementations. The capability projection uses the frozen SesCapability.
+
+An initial directory sweep exposed a missing assertion on retries for
+errors other than NotFound and a loosened entry precondition. The tests
+now cover these and reject invalid operation numbers as values. A seeded
+serial increment initially survived because the check tested freshness
+alone. The new trace also checks the exact serial.
+
+## Directory checks
+
+The reference library includes the unchanged directories.rs with the
+digest function copied from lib.rs in scratch. The Cargo-linked example
+separately compares the public paths with the frozen outputs. A native
+stress test compares one million seeded pairs per operation against
+Unix Path::starts_with, component suffix application and spelling of the
+default directory. It includes control characters, empty paths, repeated
+separators, dots and invalid UTF-8. Synthetic component tests start from
+an already resolved prefix. The real filesystem check adds symlinks,
+missing components, a symlink loop, a non-directory, embedded NUL,
+exclusive creation, an existing ignore file and errors.
+
+Directory capacity and client message capacity are bounded by a u32
+slice. The reference can express a larger aggregate refusal log on a
+64-bit machine. A line with that much retained text would require
+paging and a different loan interface. No claim is made for that case.
+The filesystem provides absolute and canonical names, including symlink
+semantics. K selects the fallback, prefix walk and suffix reconstruction.
+The adapter performs the short-circuit transition to a canonical root
+after K rejects a lexical match.
+
+## Reference boundaries
+
+The shared descriptors are imported directly. The common text, radix
+and checksum providers are byte copies of base snapshot 007. The
+directory and layout graph examples illustrate private owners and
+checked slots. Neither data structure represents a Unix path. No code
+from them was needed. Session API and Engine types sit on the other
+side of the public interface, as assigned by PLAN.md. The adapter
+calls their existing typed operations. This is a limit on the combined
+port. No claim is made for their Rust implementations.
+
+The benchmark includes canonicalization failure on absent paths,
+temporary-directory discovery, construction, return and comparison of
+each owned path. Short Rust and K runs alternate order in one process
+with an extra Rust control. The separate RSS runs include process
+startup and allocator overhead. The workload covers only the socket
+path. It cannot establish integrated performance or peak per-client
+allocation.
+
+The script checks generated binding signatures against every K call in
+both adapter files. The first run rejected 22 early returns, including
+the poisoned empty line. The one default client sweep survivor changes
+an impossible zero midpoint in diagnostic formatting. See
+mutation-survivors.tsv and the raw sweep in oracle/client.tsv.
+
+## Observed calls
+
+An extra Cargo integration target imports the unchanged test files and
+client.rs. The API observer forwards to the stock session API, retaining
+only request and reply fields needed by the transport. A Cargo example
+could not see the support module's CARGO_TARGET_TMPDIR. A test target
+receives it and passes the original 35 enabled cases. The observation
+run stored in oracle/calls.jsonl has 443 calls, including a failed send.
+Each line gives the case or anonymous worker, sent sequence, operation
+ordinal and receive or failure status. Received rows also give the reply
+sequence, checkpoint, answer ordinal and refusal code. Cases on separate
+threads have no global ordering. The harness regenerates a fresh sample
+for each full check and replays each publication decision independently.
+Counts can vary when a descriptor check needs another poll. The dynamic
+replay checks sequence and publication. The 51 linked scripted exchanges
+also compare refusal history, diagnostic text and Engine return values.
+Full payloads and cross-call state are exercised by the unmodified
+integration tests.
+
+## Baseline and mutations
+
+In bench.json, nine runs of 8,192 checked absent-path lookups gave
+medians of 78.63 ms in Rust, 74.54 ms with K and 54.76 ms in the extra
+Rust control. The median of the paired differences was +10.58% for K
+with quartiles of -34.89% and +34.99%. Both process peaks were
+1,572,864 bytes. The noisy results and control preclude a speed claim.
+
+All 30 targeted mutations failed. The default kmutate samples rejected
+39 of 40 changes to client.lsrk and 38 of 40 changes to directories.lsrk.
+The three survivors change strict checks on a length that cannot be
+zero. See mutation-survivors.tsv and the two sweep tables under oracle.
+Each sample is a subset of possible edits. The initial directory sweep
+also tested an extra iteration at the terminal prefix. That iteration
+always found a zero-length component and broke without reading a byte.
+
+## Package comparison
+
+The two Rust bodies were replaced in a disposable copy. The five
+unmodified targets passed the same 35 enabled tests and the explicit
+browser lease on both builds. Descriptors contributed one, engine
+client 21, isolation five, leases four and lifecycle five. The dependent
+exact-session-host-engine passed 14 on each build. Both unfiltered
+exact-session runs passed 432, failed 11 and ignored 73. Both exited
+101. No failing name appeared on just one side. The nested host walk
+has its own child process. The child summary is kept separate so the
+same failure contributes once. See evidence.json for failure output
+and BLOCKERS.md for the affected targets. Rung 3 remains blocked.
+
+The three enabled lease tests exercise Registry directly. To reach K
+for them, the harness also links the unchanged leases.rs against the
+K host registry and its host adapter, copied unchanged from session/host
+at 4871f2178e. Its base dependencies match snapshot 007. The scratch
+module makes helpers private to share the executable with transport.
+All four cases passed there, including reading a lease written by the
+resident. This extra executable substitutes the test's registry only.
+The CLI retains the original host provider.
+
+I ran the stages separately to overlap Cargo builds and portable checks
+on the shared machine. The recorded commands, results and failure text
+come from those runs. The selected browser summary has three filtered
+cases and is counted as a parent when invoked explicitly. I recomputed
+the counts from both Cargo logs after correcting this distinction.
+The default runner performs the stages serially and returns a failing
+exit status on the recorded package failures.

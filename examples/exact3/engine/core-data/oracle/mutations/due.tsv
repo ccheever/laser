@@ -1,9 +1,9 @@
 file	line	class	was	became	result	seconds	source
-due.lsrk	2	1	a.tag==0	true	refused	1	if a.tag==0: return b
+due.lsrk	2	1	a.tag==0	true	refused	2	if a.tag==0: return b
 due.lsrk	2	1	==	!=	refused	2	if a.tag==0: return b
-due.lsrk	3	1	b.tag==0	false	refused	3	if b.tag==0: return a
-due.lsrk	6	1	<	<=	refused	2	if a.tag<b.tag: return a
-due.lsrk	7	1	<	<=	refused	2	if b.tag<a.tag: return b
-due.lsrk	8	1	a.id<b.id	false	refused	2	if a.id<b.id: return a
+due.lsrk	3	1	b.tag==0	false	refused	2	if b.tag==0: return a
+due.lsrk	6	1	<	<=	refused	1	if a.tag<b.tag: return a
+due.lsrk	7	1	<	<=	refused	5	if b.tag<a.tag: return b
+due.lsrk	8	1	a.id<b.id	false	refused	4	if a.id<b.id: return a
 due.lsrk	8	1	a.id<b.id	true	refused	2	if a.id<b.id: return a
-due.lsrk	32	1	>	>=	refused	3	while p>1:
+due.lsrk	32	1	>	>=	refused	2	while p>1:

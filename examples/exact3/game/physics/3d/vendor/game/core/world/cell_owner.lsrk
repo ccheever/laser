@@ -1,0 +1,41 @@
+// The value may be held by the host across a call. Keep its revision,
+// presence tag and optional digest together, including during early drop.
+owner GcResourceCells:
+	cells: Arena[GcResourceCell]=arena_new(0)
+
+	fn register() -> bool:
+		facets no_gc
+		return cells.push(gc_cell_set(revision: 0, present: false, known: false, digest: 0))
+
+	fn set(slot: u32, revision: u64, present, known: bool, digest: u64) -> bool:
+		facets no_gc
+		if slot>=cells.len: return false
+		cells[slot]=gc_cell_set(revision:, present:, known:, digest:)
+		return true
+
+	fn swap(slot: u32, revision: u64, present, first: bool) -> u32:
+		facets no_gc
+		if slot>=cells.len: return 2
+		var cell=cells.at(slot)
+		let pending=gc_cell_swap(edit cell:, revision:, present:, first:)
+		cells[slot]=cell
+		if pending: return 1
+		return 0
+
+	fn cache(slot: u32, digest: u64) -> bool:
+		facets no_gc
+		if slot>=cells.len: return false
+		let row=cells.at(slot)
+		cells[slot]=gc_cell_cache(cell: row, digest:)
+		return true
+
+	fn read(slot: u32, edit words: Slice[u64]) -> bool:
+		facets no_gc
+		if slot>=cells.len or words.len<4: return false
+		let row=cells.at(slot)
+		words[0]=row.revision
+		words[1]=0
+		if row.known: words[1]=1
+		words[2]=row.digest
+		words[3]=as_u64(row.tag)
+		return true

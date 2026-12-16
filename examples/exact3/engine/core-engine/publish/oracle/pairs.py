@@ -24,3 +24,16 @@ fn test_ce_publish_pairs_{i}() -> bool:
     return stored=={stored} and grant=={bit(expected)}
 """.replace('    ','\t')
     return code
+
+def matcher():
+    import json,struct
+    def words(values):
+        return 'b"'+''.join('\\x%02x'%b for b in struct.pack('<%dI'%len(values),*values))+'"'
+    code=P('oracle/matcher.lsrk').read_text()
+    rows=P('oracle/matcher.jsonl').read_text().splitlines()
+    assert rows
+    for i,line in enumerate(rows):
+        mode,images,packet,answers,expected=json.loads(line)
+        code+=f'\n@export_abi\nfn test_ce_publish_matcher_{i}() -> bool:\n'
+        code+=f'\treturn ce_pair_trace(indexed:{str(bool(mode)).lower()},images:{str(images).lower()},packet:{words(packet)},answers:{words(answers)},expected:{words(expected)})\n'
+    return code

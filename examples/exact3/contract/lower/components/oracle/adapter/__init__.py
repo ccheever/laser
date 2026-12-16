@@ -61,7 +61,8 @@ def install(lower):
     services=here.parents[2]/'styles/oracle/adapter'
     link=(services/'fold_link.rs').read_text().replace('cl_ffi::','cl_ffi::ffi::')
     link='\n'.join(line for line in link.splitlines() if 'crate::tags::record(' not in line)
-    graph=(services/'fold_graph.rs').read_text()
+    graph=(services/'fold_graph.rs').read_text().replace('cl_ffi::','cl_ffi::ffi::')
+    graph='\n'.join(line for line in graph.splitlines() if 'crate::tags::record(' not in line)
     code=code.replace('crate::keyframes::condition(', 'component_condition(')
     p.write_text(code+'\nmod component_graph {\n'+link+'\n'+graph+'\n}\n'+(here/'svg.rs').read_text())
 

@@ -1,0 +1,15 @@
+pub fn test_ses_design_cache() -> bool:
+	var d=ses_design_empty()
+	let empty: SesSourcePath=d.path
+	var b: FixedArray[u8,2]=fixed_new()
+	if empty.size!=0 or ses_design_get(edit design: d,host: 1,live: true)!=0: return false
+	if ses_design_bind(edit design: d,host: 1,names: 2,path: b"",edit pool: b.as_mut_slice()): return false
+	if ses_design_bind(edit design: d,host: 1,names: 2,path: b"abc",edit pool: b.as_mut_slice()): return false
+	if not ses_design_bind(edit design: d,host: 1,names: 2,path: b"ab",edit pool: b.as_mut_slice()): return false
+	if ses_design_bind(edit design: d,host: 3,names: 5,path: b"cd",edit pool: b.as_mut_slice()): return false
+	if not ses_path_matches(row: d.path,pool: b.as_slice(),name: b"ab"): return false
+	if ses_design_get(edit design: d,host: 1,live: true)!=2 or ses_design_get(edit design: d,host: 2,live: true)!=0: return false
+	if not ses_design_bind(edit design: d,host: 1,names: 4,path: b"a",edit pool: b.as_mut_slice()): return false
+	if ses_design_get(edit design: d,host: 1,live: false)!=0 or d.host!=0: return false
+	if not ses_design_bind(edit design: d,host: 1,names: 4,path: b"a",edit pool: b.as_mut_slice()): return false
+	return ses_design_clear(edit design: d)==4 and ses_design_clear(edit design: d)==0 and d.path.size==0

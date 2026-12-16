@@ -48,7 +48,49 @@ def harvest():
     publish=(tree/'toolchain/src/publish.rs').read_text()
     start=publish.index('    fn record_path(&self,')
     (work/'record_method.rs').write_text('impl Signer {\n'+publish[start:publish.index('\n    }',start)+6]+'\n}\n')
-    for name in ('check_record.rs','backup_cases.rs','legs.rs','legs_driver.rs','live_stage.rs','origin_driver.rs','main.rs','driver.rs','generated.rs','receipts.rs','stage_cases.rs','stage_host.rs','Cargo.lock'):
+    catalog=(tree/'toolchain/src/catalog.rs').read_text()
+    i=catalog.index('pub struct PreparedCatalog {')
+    j=catalog.index('impl PreparedCatalog {',i)
+    (work/'reference_pages.rs').write_text(catalog[i:catalog.index('\n}',j)+2]+'\n')
+    i=publish.index('    let current_hash = digest(current_record);')
+    j=publish.index('    let rows = catalog::derive_rows(',i)
+    k=publish.index('        if h.record_sha256 == current_hash',j)
+    end=publish.index('\n    })?;',k)
+    (work/'reference_reader.rs').write_text(
+        'fn original(signer:&Signer,h:&Head,current_record:&[u8])->Result<Vec<u8>>{\n'+
+        publish[i:j]+publish[k:end]+'\n}\n')
+    i=publish.index('struct Signer {')
+    j=publish.index('fn load_signer(')
+    (work/'reference_signer.rs').write_text('#[derive(Debug,PartialEq)]\n'+
+        publish[i:publish.index('\n}',i)+2]+'\n'+publish[j:publish.index('\n}',j)+2]+'\n')
+    backup=(tree/'toolchain/src/backup.rs').read_text()
+    i=backup.index('        let directory = self.receipt.parent()')
+    prefix=('impl Backup { fn original(&self,signer:&Signer,receipt:[u8;RECEIPT_BYTES],'
+            'trust_receipt:Option<[u8;TRUST_RECEIPT_BYTES]>,failed:impl Fn()->exact_toolchain::Refusal)->Result<()>{\n')
+    (work/'reference_receipts.rs').write_text(prefix+backup[i:])
+    trust=(tree/'toolchain/src/trust_ledger.rs').read_text()
+    i=trust.index('pub(super) struct TrustLedger')
+    j=trust.index('fn sign_signer_floor(',i)
+    (work/'reference_trustledger.rs').write_text(trust[i:j])
+    ledger=(tree/'toolchain/src/ledger.rs').read_text()
+    i=ledger.index('    pub(super) fn append(')
+    j=publish.index('    fn settle(&self,')
+    (work/'reference_durable.rs').write_text(
+        'struct Durable;\nimpl Ledger {\n'+ledger[i:ledger.index('\n}',i)+2]+
+        '\nimpl Signer {\n'+publish[j:publish.index('\n}',j)+2]+
+        '\npub(super) fn run(append:bool,s:&Signer,p:&Path,mut ledger:Ledger,h:&[u8])->Result<()>{'
+        'if append { ledger.append(&s.path,&File,h) } else { s.settle(p) }.map(|_|()) }\n')
+    i=ledger.index('    pub(super) fn recorded(')
+    j=ledger.index('        self.bytes.extend_from_slice(head);')
+    (work/'reference_headlog.rs').write_text(
+        'impl Ledger {\n'+ledger[i:ledger.index('\n    }',i)+6]+
+        '\nfn original_extend(&mut self,head:&[u8]){\n'+
+        ledger[j:ledger.index('        observe("write"',j)]+'}\n}\n')
+    i=publish.index("impl<'a> Pending<'a> {")
+    (work/'reference_held.rs').write_text(publish[i:publish.index('\n    }',i)+6]+'\n}\n')
+    j=publish.index('    fn install(self, directory: &File, shown: &str)')
+    (work/'reference_staged.rs').write_text("impl Pending<'_> {\n"+publish[j:publish.index('\n}',j)+2]+'\n')
+    for name in ('check_staged.rs','staged_driver.rs','check_held.rs','held_driver.rs','check_headlog.rs','headlog_driver.rs','check_durable.rs','durable_driver.rs','check_trustledger.rs','trustledger_driver.rs','receipt_driver.rs','check_install.rs','check_signer.rs','signer_driver.rs','check_reader.rs','check_pages.rs','pages_driver.rs','check_record.rs','backup_cases.rs','legs.rs','legs_driver.rs','live_stage.rs','origin_driver.rs','main.rs','driver.rs','generated.rs','receipts.rs','stage_cases.rs','stage_host.rs','Cargo.lock'):
         shutil.copyfile(oracle/name,work/name)
     (work/'Cargo.toml').write_text((oracle/'Cargo.toml').read_text().replace('reference/',str(tree)+'/'))
     report['rustc']=run(2,['rustc','--version']).strip()
@@ -77,7 +119,7 @@ def harvest():
     report['rungs']['2']['stage_controls']=controls
     print(len(controls),'omitted or altered stage calls rejected',flush=True)
     results=[json.loads(row) for row in run(2,[exe,'generated']).splitlines()]
-    assert [r['kind'] for r in results]==['sequence','line','accept','age','freshness','action','floor','hex','command','backup','name','clock','receipt','stage','backed','ack','legs','record_path']
+    assert [r['kind'] for r in results]==['sequence','line','accept','age','freshness','action','floor','hex','command','backup','name','clock','receipt','stage','backed','ack','legs','record_path','pages','reader','signer','install','trustledger','durable','headlog','held','staged']
     assert all(r['ok']+r['refused']>=1_000_000 for r in results)
     report['rungs']['2']['generated']=results
     print(sum(r['ok']+r['refused'] for r in results),'generated publish comparisons',flush=True)
@@ -124,6 +166,24 @@ def check():
         report['checkpoint_sha256']=sha((root/'shared/checkpoint/evidence.json').read_bytes())
         run(2,[root/'shared/paths/check.sh'])
         report['paths_sha256']=sha((root/'shared/paths/evidence.json').read_bytes())
+        run(2,[root/'shared/pages/check.sh'])
+        report['pages_sha256']=sha((root/'shared/pages/evidence.json').read_bytes())
+        run(2,[root/'shared/reader/check.sh'])
+        report['reader_sha256']=sha((root/'shared/reader/evidence.json').read_bytes())
+        run(2,[root/'shared/signer/check.sh'])
+        report['signer_sha256']=sha((root/'shared/signer/evidence.json').read_bytes())
+        run(2,[root/'shared/backup/check.sh'])
+        report['backup_sha256']=sha((root/'shared/backup/evidence.json').read_bytes())
+        run(2,[root/'shared/trustledger/check.sh'])
+        report['trustledger_sha256']=sha((root/'shared/trustledger/evidence.json').read_bytes())
+        run(2,[root/'shared/durable/check.sh'])
+        report['durable_sha256']=sha((root/'shared/durable/evidence.json').read_bytes())
+        run(2,[root/'shared/headlog/check.sh'])
+        report['headlog_sha256']=sha((root/'shared/headlog/evidence.json').read_bytes())
+        run(2,[root/'shared/held/check.sh'])
+        report['held_sha256']=sha((root/'shared/held/evidence.json').read_bytes())
+        run(2,[root/'shared/staged/check.sh'])
+        report['staged_sha256']=sha((root/'shared/staged/evidence.json').read_bytes())
         data=harvest()
         if mode=='harvest':
             (oracle/'vectors.jsonl').write_bytes(data)

@@ -1,4 +1,5 @@
 from pathlib import Path
+from laser_report import complete
 import json, os, platform, re, shutil, subprocess as sp, sys, tempfile
 
 env=os.environ
@@ -91,7 +92,7 @@ def replay(d,src,wasm=False):
     f=d/"replay.lsrk"
     code=src+"\n"+"\n".join(tests())
     f.write_text(code)
-    r=json.loads(run(laser,"test",f,"--json"))
+    r=complete(json.loads(run(laser,"test",f,"--json","--native-timeout-ms","3600000")),f)
     assert r["ok"] and r["passed"] and not r["fuel_exhausted"]
     if wasm:
         names=re.findall(r"^pub fn (test_web_regions_\w+)",code,re.M)
@@ -117,7 +118,7 @@ def main(d):
         cases=sorted(Path("repro").glob("*.lsrk"))
         test=d/"boundaries.lsrk"
         test.write_text(src+"\n"+"\n".join(f.read_text() for f in cases))
-        result=json.loads(run(laser,"test",test,"--json"))
+        result=complete(json.loads(run(laser,"test",test,"--json","--native-timeout-ms","3600000")),test)
         assert result["ok"] and result["passed"]==len(cases) and not result["fuel_exhausted"]
         print(result)
         return

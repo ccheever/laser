@@ -85,10 +85,13 @@ def main():
     passed=not issues
     wasm_linker()
     (build/"fields.lsrk").write_text(headers())
-    for action in ("joins","imports","shared"):
+    for action in ("joins","imports","shared","contact"):
         try:
             if action=="joins":
                 joined(groups)
+            elif action=="contact":
+                from contact_limits import limits
+                evidence["contact_limits"]=limits()
             elif action=="shared":
                 subprocess.run(["bash","shared/check.sh"],check=True)
                 direct=json.loads(Path("shared/evidence.json").read_bytes())

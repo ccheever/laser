@@ -12,9 +12,14 @@ def joined(path):
     # Shared arena loans stay inside the module. In the flattened build
     # a public K helper would otherwise become a Wasm host entry.
     if path == src/'design/retained.lsrk':
-        # The retained scan and shared design job each have a reuse
-        # predicate. Qualify the scan's private helper in this join.
-        body=body.replace('cl_design_reuse(', 'cl_retained_design_reuse(')
+        # Only the flattened assembly needs to distinguish these private
+        # scan helpers from the shared design generation operations.
+        for name in ('reuse','publish'):
+            body=body.replace(f'cl_design_{name}(', f'cl_retained_design_{name}(')
+    if path.parent == src/'vendor/contract/syntax/shared':
+        return body.replace('pub fn cs_', 'fn cs_')
+    if path.parent == src/'vendor/contract/types/shared':
+        return body.replace('pub fn ct_', 'fn ct_')
     if path.parent == src/'shared':
         return body.replace('pub fn cl_', 'fn cl_')
     return body

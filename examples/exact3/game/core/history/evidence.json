@@ -1,37 +1,44 @@
 {
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
-  "laser_sha256": "f6fc6201a7929e4bb081d61aedc31f8ed9d14e48a2cbc25bdbbf844c15048cb4",
-  "source": "e255fc294cb8de6b26ca71329ba17b6d31d680904a178fba3c0dc7c78e091a05",
+  "laser_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
+  "source": "f7e9f6577b2928123226dc2677731f97464cfb48b803d5b57d7824e29b8ce9b2",
   "rung1": {
     "command": "laser verify --lean and laser build --lean --release",
     "targets": {
       "native64": {
-        "approved": 460,
-        "residual": 199
+        "approved": 549,
+        "residual": 292
       },
       "wasm32": {
-        "approved": 460,
-        "residual": 199
+        "approved": 549,
+        "residual": 292
       }
     }
   },
   "rung2": {
     "command": "./check.sh (cargo build --offline --locked --release, rustc -O, laser test, node wasm.mjs and wasm-replay.mjs)",
-    "tests": 184,
-    "vectors": 151,
-    "wasm": 184,
+    "tests": 193,
+    "vectors": 154,
+    "wasm": 193,
     "wasm_physics": 26,
-    "mutants": 33,
+    "mutants": 40,
     "edges": {
-      "tests": 13,
-      "wasm": 13,
-      "mutants": 2,
+      "tests": 23,
+      "wasm": 23,
+      "mutants": 5,
       "command": "./check.sh edges"
     },
-    "generated_per_entry": 1000000
+    "generated_entries": [
+      "identity_read",
+      "identity_write",
+      "signed_arg",
+      "display"
+    ],
+    "generated_per_entry": 1000000,
+    "imports": 216
   },
   "rung3": {
     "physics": 26,
@@ -47,6 +54,7 @@
       "gc_history_equal",
       "gc_history_frame",
       "gc_history_keep_input",
+      "gc_history_preview",
       "gc_history_publish",
       "gc_history_restore_check",
       "gc_history_restore_input",

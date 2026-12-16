@@ -3,6 +3,7 @@ from pathlib import Path
 from inventory import audit
 from tool_identity import identity, require_unchanged
 from base_snapshots import audit_base
+from parity_report import parity_report
 from join import import_records, library
 import hashlib, json, os, platform, re, shutil, subprocess, sys, tempfile
 
@@ -130,8 +131,11 @@ if (oracle/'vectors.tsv').read_text()!=raw:
     sys.exit('oracle drift, inspect scratch vectors.log')
 def parity(code, name, success=True):
     (work/(name+'.lsrk')).write_text(code)
-    return run(laser,'test',name+'.lsrk',log=name,success=success)
-parity_log = parity(source+replay(cases),'parity').stdout
+    if success: return run(laser,'test','--json',name+'.lsrk',log=name)
+    return run(laser,'test',name+'.lsrk',log=name,success=False)
+parity_source=source+replay(cases)
+parity_log=parity_report(parity(parity_source,'parity').stdout,'parity.lsrk',
+                         re.findall(r'^pub fn (test_cl_\w+)\(',parity_source,re.M))
 print(parity_log, flush=True)
 passed, total = map(int,re.search(r'(\d+)/(\d+) passed',parity_log).groups())
 assert passed==total and total>0 and '3-arm parity' in parity_log

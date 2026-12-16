@@ -6,7 +6,7 @@
 
 This is a lane appendix to the parallel port study. The brief limits
 writes to this group and bars reviewers. Astra 6.3, Fable and Neon have
-open seats. No independent review was conducted. This draft proposes no
+open seats. The coordinator supplied an independent audit. No panel was convened. This draft proposes no
 language change. No adoption is recommended.
 
 ## What K owns
@@ -20,17 +20,17 @@ names every dependency that remains in the host. This is partial coverage
 of all three Rust sources. The generated bindings cross a safe Rust
 interface in a separate library because the web crate forbids unsafe code.
 
-[observed] The source graph uses unchanged base snapshot 006 under vendor.
+[observed] The source graph uses unchanged base snapshot 007 under vendor.
 The K portions use base text validation, comparison, search and
 JSON quoting. SHA-256 and encoding come through the regions and chunks
 helpers. [Staging](oracle/siblings.py) imports the same-crate implementation
-of chunk addressing, map integrity and SDUI style rewriting. It removes a redundant routing
+of chunk addressing, map integrity, static page eligibility and SDUI style rewriting. It removes a redundant routing
 import and an unused display import in scratch. No private replacement
 of a shared Exact3 crate was added. The lead join also needs routing.
 Omitting it in the first combined build left routing_bytes.lsrk unresolved.
 Adding the owning group resolved it. The [lead recipe](oracle/joined.py)
-verified and built both targets with nine groups. Each had 6,418 approved
-sites and 3,845 residual checks. All 17 split exports survived.
+verified and built both targets with ten groups. Each had 7,344 approved
+sites and 4,319 residual checks. All 18 split exports survived.
 The lead's embed smoke check ran 189 wasm calls. It tests the combined
 artifact's embed interface. The split tests use the smaller staged graph.
 
@@ -72,21 +72,24 @@ The generated boot omitted the closing parenthesis on the runtime import.
 Fixing the bytes made the three vectors and all 16 tests pass. Rerunning
 after moving the route views and publishing the import map kept all 16 green.
 
-[observed] On compiler 335a4d45 with Rust 1.100.1, five injected Rust
-tests and the extracted loader supplied 168 vectors. These cover 85
-selectors, 35 initializer classifications, 15 common libraries, 13 arm
-moves, five style rewrites, four publications, four boots, four runtimes
-and three census values. Another 16 cases exercise limits, invalid tables
-and misuse. All 184 passed optimized native, ASan/UBSan, Pilot and wasm32.
-Eight direct wasm ABI checks passed. A fresh K-only run with RUST_TREE
-pointing at an absent directory also passed.
+[observed] On compiler 3214567e with Rust 1.100.1, six injected Rust
+tests and the extracted loader supplied 230 vectors. These cover 85
+selectors, 38 admission decisions, 35 initializer classifications, 15
+common libraries, 13 arm moves, 12 chains, nine boots, five style
+rewrites, four publications, four runtimes, four tab expressions, three
+sets of route rows and three census values. Another 22 cases exercise
+limits, invalid tables, ordering and misuse. All 252 passed optimized
+native, ASan/UBSan, Pilot and wasm32. Eight direct wasm ABI checks
+passed. A fresh Git export with an empty cache and no configured Rust
+tree passed the K-only run.
 
-[observed] The local construction audit compared all nine vendored
-snapshot 006 sources to the base files. It found 68 distinct declarations,
-19 eq_at calls and no f32, Slice[i64] or fixed arrays in the production
-split unit. The current compiler resolves calls and accepts variable
-needles. The variable-needle test checks a same-size final-byte mismatch.
-The replay unit, which does use local arrays, runs every test on wasm.
+[observed] All nine vendored snapshot 007 files matched the base.
+The split unit has 75 distinct declarations, 16 eq_at calls and no f32,
+Slice[i64] or fixed arrays. Each target recorded 2,261 approved sites
+and 1,507 residual checks. The variable-needle test checks a same-size
+final-byte mismatch. The replay unit uses local arrays and runs every
+test on wasm. The staged source hash, per-file hashes and entry completion
+counts are in the [ledger](evidence.json).
 
 [observed] The first hostile inline route strings exposed a byte error.
 The original quote call emitted valid JSON but left inline script
@@ -104,11 +107,10 @@ using new.target outside its enclosing function. Oxc reported
 `Unexpected new.target expression`. The test now parses each expression
 inside an activation as the publisher does. Staging the style provider
 first raised `ValueError: substring not found` looking for a brace at the
-end of a K function. Extracting the three helper definitions by paragraph
-fixed the isolated build. The first verification run was stopped and
+end of a K function. The extractor now reads to the next top-level definition. The first verification run was stopped and
 restarted to include the newly available surfaces provider.
 
-[observed] Four seeded native comparisons each ran one million cases.
+[observed] Five seeded native comparisons each ran one million cases.
 The two envelope readers and SDUI rewriter check bytes, capacity and
 refusal class. Arrow cases compare lexical capture, including Unicode
 neighbors, with Rust's predicate. The generated cases do not compare
@@ -122,6 +124,7 @@ JSON to the host Value type, which is still Rust work.
 | Arm library | 207,779 | 102,311 | 507,557 | 182,353 bad wrappers |
 | Arrow initializer | 291,756 inert | n/a | 507,557 | 200,687 captured |
 | Style module | 73,775 rewritten | 159,205 | 457,081 | 309,939 unchanged |
+| Tab panel | 259,116 nonempty and 104,894 empty expressions | 182,140 | 362,873 | 90,977 no panel |
 
 [observed] Each of the 1,112,064 Unicode scalars flanked `this` once on
 the left and once on the right. The K reader agreed with Rust 1.100.1 on
@@ -141,7 +144,7 @@ caller slices, with validated offsets replacing stored loans.
 
 [observed] A first reduction of the cold-scroll mismatch passed on both
 native builds but trapped on Pilot for a short eq_at window. Update 2
-specifies a trap. A separate two-byte reproducer still differs on 335a4d45.
+specifies a trap. A separate two-byte reproducer still differs on 3214567e.
 The corrected reduction guards the available length. See [blocker
 examples](BLOCKERS.md) for the output and the checked production paths.
 
@@ -160,8 +163,8 @@ Three changed an exclusive range into invalid syntax. They are compiler
 refusals. The reduced diagnostic for census line 59, documents line 104
 and runtime line 6 was `expected exclusive upper bound '..<'`.
 
-[observed] For those three loops [ranges.py](oracle/ranges.py) also
-inserts a valid break before the last iteration. All three variants
+[observed] For those three operations [ranges.py](oracle/ranges.py) also
+excludes the last template, import or byte. All three variants
 compiled and returned false on real vectors across all three test arms.
 Census vector 122, boot vector 85 and runtime vector 0 were the first
 witnesses. The first detector incorrectly treated the runner success
@@ -170,7 +173,7 @@ despite both native rows returning `0 0`. The gate now requires successful
 native execution, false result rows and Pilot Ok(0) together.
 
 [observed] The zero-result bypass experiment
-also has a failing witness for each of the 17 exported split functions.
+also has a failing witness for each of the 18 exported split functions.
 That experiment changes direct replay calls. It cannot detect Rust work
 left outside those calls. Mutation sampling leaves untested combinations.
 
@@ -187,6 +190,29 @@ ledger identify the trees. The case order matches [sites.rs](oracle/sites.rs).
 | Stack routes | 10 | 93,129 |
 | Shop | 16 | 507,740 |
 
+## Audit and language reassessment
+
+[observed] The [audit response](AUDIT-RESPONSE.md) maps the six findings
+to corrected code and controls. The empty tab case returned no bytes on
+all builds until the K test distinguished a missing panel from an empty
+Scope item. A plan-derived vector now guards the 108-byte result. The
+three accepted mutations returned false on the corresponding original
+Rust vectors after the new harvest.
+
+[observed] The Update 7 reporter distinguishes completed entries from
+files that failed before execution. The check verifies the path, entry
+status, count and terminal status of each test. It records hashes of the
+actual source because the compiler cache log may reuse the same interface
+identifier for two different bodies.
+
+[inferred] Explicit edited slice parameters make the two sort workspaces
+reviewable. Reusing the pair table avoids a separate allocation and
+preserves the export signature. Sharing declarations and borrowing
+arenas across calls do not supply Oxc scope facts, plan matches or a
+mutable WebPrepared. No language extension is proposed. The new blockers
+are about the information available to the caller and the unported
+publisher. The word arena and suffix problems remain reduced examples.
+
 ## Authoring and performance
 
 [observed] Named slice arguments make ownership and edit permissions easy
@@ -202,21 +228,44 @@ after one discarded warm-up pair for each input. Both allocate and compare
 every byte to the same answer. Rust uses the pinned format expression.
 K uses the generated ABI with a zeroed destination and checked conversion
 back into a String. Both implementations run in one process.
-Peak resident memory was 2,605,056 bytes. The [raw pairs](baseline.json)
+Peak resident memory was 2,621,440 bytes. The [raw pairs](baseline.json)
 give these batch medians and observed ranges in milliseconds.
 
 | Input | Rust median [range] | K median [range] | Median paired K/Rust |
 |---|---:|---:|---:|
-| No library | 1.430 [0.793, 2.001] | 10.336 [9.442, 14.584] | 9.46 |
-| With library | 0.921 [0.846, 3.564] | 12.031 [10.505, 15.631] | 11.85 |
+| No library | 1.164 [0.937, 2.236] | 12.565 [9.116, 35.674] | 10.79 |
+| With library | 1.263 [1.029, 6.734] | 17.608 [11.960, 32.643] | 13.38 |
 
-[observed] K lost all 14 pairs. This is one loader microbenchmark on a
-shared host while other checks were active. Paired ratios ranged from
-6.00 to 11.91 without a library and 4.27 to 16.26 with one. Seven pairs
-per input and one combined RSS cannot establish
-uncertainty for a full build or memory by implementation. No integrated
-optimized comparison was run. An earlier run without RUST_TREE raised
-KeyError. The launcher now uses the reference under LANE_ROOT when present.
+[observed] K lost all 14 pairs. Paired ratios ranged from 6.29 to 21.65
+without a library and 3.16 to 28.79 with one. A previous invocation
+without RUST_TREE raised KeyError. The top-level script now requires
+the variable in modes that need the pinned tree.
+
+[observed] The [descending census comparison](oracle/scale/main.rs)
+uses equal numbers of templates and documents. Both programs index
+and serialize their own outputs. The prepared Rust strings and K span
+inputs are outside the timer. K allocates an order vector and a zeroed
+output prefix inside it. The reference builds two BTreeMaps and
+serde_json values. This is an equivalent isolated calculation. The
+shipping publisher takes additional steps to update the census. Each
+pair checks exact bytes. One warm-up and five measured pairs alternate
+the order of the two arms at each size.
+
+| Keys per side | Original K median ms | Revised K median [range] ms | Paired Rust median [range] ms | Revised K/Rust median [range] |
+|---:|---:|---:|---:|---:|
+| 1,000 | 1.797 | 2.226 [0.606, 21.788] | 2.092 [0.685, 5.944] | 1.064 [0.484, 11.124] |
+| 10,000 | 247.296 | 23.701 [6.334, 49.705] | 11.652 [7.594, 55.229] | 2.347 [0.429, 4.266] |
+| 40,000 | 4,079.997 | 27.607 [26.108, 150.471] | 68.265 [35.018, 128.080] | 0.788 [0.214, 3.429] |
+
+[observed] At 2117bd5c38 the [original](scale-before.json) census process
+peaked at 109,379,584 bytes. The [revised](scale.json) process peaked at
+109,166,592 bytes. Each figure covers both arms. K now bounds ordering
+by O(n log n) comparisons with constant extra sort state, then uses
+binary search per document. Input string lengths still affect the cost
+per comparison. The previous descending inserts shifted the entire
+sorted prefix. Only the census was timed at scale. The paired ranges
+span both outcomes on the shared machine. They provide no parity evidence
+for the publisher. No integrated optimized comparison was run.
 
 [inferred] Packing the entire plan for each selector query and repeatedly
 validating strings could dominate a real build. Profile the integrated
@@ -234,7 +283,7 @@ records only a completed call and associates it with the Rust test thread.
 The loader is called inside the publication graph. The trace sees calls
 from Rust to K, so it does not count that internal edge separately.
 
-[observed] The trace then forced a return of zero in each generated Rust
+[observed] The earlier trace forced a return of zero in each generated Rust
 binding before entering K. For each of 18 entries the selected test had
 to reach the injected return and fail, then complete the real K call and
 pass on restoration. Seventeen use an original test. One additional loader
@@ -272,15 +321,10 @@ updated. See [evidence.json](evidence.json) for the failures and the
 selected comparisons with unmodified Rust.
 
 
-[observed] The final full gate exited 1. It recorded 1,041 web passes,
+[observed] The prior 335a4d45 full gate exited 1. It recorded 1,041 web passes,
 43 failures and 250 ignored tests across 88 harnesses. The separate
 reference reproduced cold-scroll, the authored-data snapshot, Notes and
 the route-request size limit. Both route-request outputs measured 52,523
 bytes with a 51,231-byte ceiling. Their scratch prefixes differed. The
 routes dependent failed the same five tests with the same messages on
 both builds. The remaining 39 web failures have no paired reference run.
-The two additional checks were combined with the gate via
-`python3 -B oracle/report.py`. The rerun preserved every integration
-result and failure. It added the style and scalar differentials and
-the three valid range mutations. The standalone verification reproduced
-the same K source, replay unit and wasm binaries byte for byte.
