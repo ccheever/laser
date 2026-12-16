@@ -147,3 +147,22 @@ compiled fixture and hit/miss order from optimized Rust and the full
 K binding. Record nine rotating Rust, repeat-control and K elapsed
 times and process peak resident bytes. Include table projection and
 output construction. No shipping decision follows from this sample.
+
+## Nested wire traversal
+
+The synchronous ABI retains six words per ancestor in a caller loan.
+An option consumes depth without acquiring a root. Lists and records
+save the current root and next child before any VM effect. The argument
+path zips a record with its declared fields. The reply path requests
+every declared field. Errors unwind in reverse order and request
+index or field context for replies only. A 398-word (3,184-byte)
+workspace holds the header and all 65 open containers. The visit at
+depth 65 must refuse before opening another. Breadth does not increase
+that workspace. All dynamic VM storage and Plan Debug rendering still
+belong to Rust. Unpublished reply bytes die with the failed call.
+
+The first focused conversion run passed 12 tests in each arm. The
+new trace checks nested option/list/record entry and exit, failure
+at several levels, two arguments, a failed push, the last frame and
+a short loan. The raw state loan is internal to the trusted binding.
+It must start zeroed and must only be resumed with a matching effect.

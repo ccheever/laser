@@ -6,7 +6,9 @@ fn dispatch<T>(
     events: &[(String, T)],
     logs: &Logs,
     build: fn(&mut Vm, T) -> Result<JsValue, JsValue>,
-) where T: Copy {
+) where
+    T: Copy,
+{
     let Some(registry) = SURFACE_CTX.with(|c| c.borrow().as_ref().map(|x| x.r_listeners)) else {
         return;
     };
@@ -17,7 +19,8 @@ fn dispatch<T>(
     let mut thrown = JsValue::UNDEFINED;
     let mut result = 0;
     loop {
-        let op = ffi::tui_surface_dispatch(&mut cursor, event, events.len() as u64, result).unwrap();
+        let op =
+            ffi::tui_surface_dispatch(&mut cursor, event, events.len() as u64, result).unwrap();
         let i = cursor[1] as usize;
         result = 0;
         match op {
