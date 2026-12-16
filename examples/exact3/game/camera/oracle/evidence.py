@@ -39,6 +39,10 @@ text_inputs,text_differ=map(int,(w/'text.log').read_text().split())
 assert text_inputs>=1_000_000 and text_differ==0
 fuzz_scenarios,fuzz_lines,fuzz_panics=map(int,(w/'fuzz.log').read_text().split())
 assert fuzz_scenarios>=20000 and fuzz_panics>0
+depth=[line.split()[0] for line in (w/'depth.log').read_text().splitlines()]
+assert depth==['1024','2048','4096','8192'],depth
+leak_runs=(w/'alloc.log').read_text().split()
+assert len(leak_runs)==4,leak_runs
 typed_refusals=int((w/'typed-refusals.log').read_text())
 errors=sum(len((w/(name+'.errors')).read_text().splitlines()) for name in ['rect','rigs'])
 data=dict(compiler=pin,rust=os.environ['EXACT3_PIN'],host=platform.platform(),
@@ -65,5 +69,9 @@ data=dict(compiler=pin,rust=os.environ['EXACT3_PIN'],host=platform.platform(),
         text_command='rustc -O oracle/text.rs; K refusal text against format! for five templates',
         text_inputs=text_inputs,
         fuzz_command='rustc -O -Cdebug-assertions=on oracle/fuzz.rs against stock and adapter; equal transcripts',
+        depth_command='rustc oracle/depth.rs (opt-level 1 and -O) against stock and adapter; 8 MiB thread',
+        nested_interruptions_equal=list(map(int,depth)),
+        alloc_command='rustc -O oracle/alloc.rs; live heap growth over 10,000 caught refusals of three kinds',
+        caught_refusals_keep_nothing=leak_runs,
         fuzz_scenarios=fuzz_scenarios,fuzz_transcript_lines=fuzz_lines,fuzz_panics=fuzz_panics,text_templates_per_input=5,typed=counts('typed'),unit=counts('unit'),skip_entrypoints=bypass,skips_refused=len(bypass)))
 (w/'evidence.json').write_text(json.dumps(data,indent=2)+'\n')

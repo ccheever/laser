@@ -343,3 +343,8 @@ Nested interruptions measured on an 8 MiB stack: stock about 19,900,
 adapter about 12,600 after moving its buffers to the heap and stepping a
 child before its slot's K call (under 1,024 before). The gap is in the
 adapter's frames, not in K, which returns before the host recurses.
+
+The sweep of the nine edited files (1,425 faults, compiler 3214567e)
+and a recheck of every survivor leave 139 survivors of 2,688 faults on
+record, all documented; four new survivors were observable and became
+vectors or private tests.

@@ -83,7 +83,22 @@ growth in all twelve.
 
 ### Mutations
 
-MUTATIONS2
+The nine K files this round edited (api, blend, codec, director,
+follow, frame, orbit, rig, shake) were swept again on compiler 3214567e:
+every condition and arithmetic fault and 40 constants per file, 1,425
+faults, through `oracle/mutant.sh` (which now also replays the refusal
+continuations, the private tests, the unit tests and the continuing
+generator). The other five files (config, math, message, refusal,
+script) keep their recorded sweep from compiler 335a4d45. Every survivor
+of both was then rerun against the final check: of the 2,688 faults on
+record, 2,549 are refused or time out and 139 survive (136 distinct
+changes), each with its reason in `mutation-survivors.tsv`;
+`oracle/audit.py` accepts the per-file results (`oracle/mutations.tsv`).
+New survivors became vectors or private tests where a change is
+observable: the fit equality under FrameBreaksLimit, the shared
+transition counters of a Director, the hook on the step that completes a
+blend, and non-uniform scales across a transition's requests. 71 named
+faults in `oracle/faults.py` are refused by the default check.
 
 ---
 
