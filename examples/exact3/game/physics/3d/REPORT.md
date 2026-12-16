@@ -1362,3 +1362,13 @@ constructor field root), LSR0105 (expected u64, found u32) and
 LSR1003 (P3SupportRow.indexed needs a fixed-width numeric type or
 ordinary numeric record). I put the fields in declaration order
 and passed flags in u32 cells at the slice boundary.
+
+All 56 shared visitor mutations were refused without timeouts.
+The work-list sweep reported 79 refusals and one surviving pivot.
+The recorded counts correct this to 78 refusals, one timeout
+and one equivalent edit. I interrupted the stalled Wasm instance
+after its lower-bound mutation advanced by zero. The log records
+170 seconds. A 32-probe version in scratch rejected the same
+mutation with `1 !== 0` and passed three direct tests on all arms
+and Wasm, with five approved and two residual sites per target.
+The bounded version still needs verification in the full Broad join.

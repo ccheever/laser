@@ -1,0 +1,20 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "file": "shared/visitors.lsrk",
+  "sha256": "dd367e97bbc4683adddc23a0f83702a8adad29a9f86e07f0e54e6f6b387f76fd",
+  "command": [
+    "kmutate",
+    "shared/visitors.lsrk",
+    "--root",
+    ".",
+    "--run",
+    "./shared/check.sh audit visitors",
+    "--max",
+    "150"
+  ],
+  "tried": 56,
+  "refused": 56,
+  "timed_out": 0,
+  "survivors": []
+}
