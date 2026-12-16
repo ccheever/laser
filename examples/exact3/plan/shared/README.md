@@ -12,7 +12,7 @@ consumer imports from these files instead of joining the lead's sources.
 | rows_test.lsrk | five tests in a separate, importing module | written here |
 | tables_test.lsrk | a round trip of every table in a separate, importing module | publish.py |
 | plan.lsrk | one plan opened, edited, validated and encoded, and its collection envelope (the functions of plan_api.lsrk.in) | plan_api.lsrk.in plus every production function, constant and group record it reaches (codec, semantics, schema, values, code, texts, collection) |
-| builder.lsrk | PlanBuilder and Asm: 92 builder and 41 Asm functions, value constructors and plan_builder_save (147 public) | builder_api.lsrk.in plus the builder, code, values, codec, semantics and schema functions it reaches |
+| builder.lsrk | PlanBuilder and Asm: 92 builder and 41 Asm functions, value constructors, staged-bindings attach and plan_builder_save (149 public) | builder_api.lsrk.in plus the builder, code, values, codec, semantics and schema functions it reaches |
 | values.lsrk | Value, Str and Items in a caller-owned value store (53 public) | values_api.lsrk.in plus the values functions it reaches |
 | oracle/plan_fixture.rs | Rust oracle printing plan_test.lsrk's plan tests | written here |
 | oracle/collection_fixture.rs, oracle/collection.lsrk | Rust oracle printing plan_test.lsrk's collection tests, and the K comparators they call | written here |
@@ -175,7 +175,7 @@ operation the ones it uses.
 | `b.code(a)` | `plan_asm_finish(edit state, edit body, labels, patches)`, then `plan_builder_code(edit code, edit bodies, edit links, body) -> PlanCode` |
 | `b.str(s)`, `b.primitive(k)`, `b.record(name, fields)`, … | `plan_builder_str`, `plan_builder_primitive`, `plan_builder_record` (field names as spans of data), … |
 | `b.constant(&v)`, `b.data(&v)` | `plan_value_*` constructors, then `plan_builder_constant` or `plan_builder_data` |
-| `b.node(…, bindings, handlers, surface)` | `plan_builder_node(…, items, events, exprs, surface)`; `plan_builder_bindings` alone appends bindings and returns their PlanRange |
+| `b.node(…, bindings, handlers, surface)` | `plan_builder_node(…, items, events, exprs, surface)`; `plan_builder_bindings` alone appends bindings and returns their PlanRange. Bindings staged in the caller's own table: `plan_builder_attach_bindings(…, staged, staged_cells, data, part)`, then `plan_builder_node_attached(…, bindings, events, exprs, surface)` |
 | `b.finish()` then `plan.encode()` | `plan_builder_save(…, edit scratch, edit dst) -> PlanError` |
 
 A refusal is PLAN_NONE for an ID, a PlanCode or PlanRange whose offset
@@ -185,8 +185,11 @@ not match its opcode, a finish after finish), K refuses.
 oracle/builder_fixture.rs prints three tests. One drives one body
 through all 41 Asm methods, with Rust's bytes and positions and a
 refused operand. One builds tests/format.rs's sample plan, extended by
-option, capped list, string enum, data, no_data and a theme token,
-comparing every ID, code and data range with Rust's and the saved
+option, capped list, string enum, data, no_data, a theme token and a
+node whose two bindings K stages in its own table and attaches (after
+refused attaches of a part past the table and a node over a range past
+the bindings), comparing every ID, code and data range with Rust's and
+the saved
 bytes with `finish().encode()`. It saves first with a one-word scratch
 (PLAN_CAPACITY, builder unfinished) and resumes the result with
 from_plan. The third finishes a plan with a dangling router and must
@@ -241,7 +244,7 @@ targets, builds the Rust oracles against the release exact-plan, and
 runs plan_test.lsrk (54 tests), builder_test.lsrk (5) and
 values_test.lsrk (15) on the three native arms and on wasm32. It skips
 each public function of plan.lsrk (14 functions, 21 skips), builder.lsrk
-(147, 273) and values.lsrk (53, 76) by every constant answer;
+(149, 276) and values.lsrk (53, 76) by every constant answer;
 each skip must fail the wasm32 run of its module's tests. A constructor
 whose whole body returns the skipped answer (plan_asm_new and
 plan_builder_empty, returning all-zero records) cannot be told apart and

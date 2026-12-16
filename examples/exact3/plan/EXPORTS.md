@@ -15,7 +15,7 @@ From STEER (other leads' NEEDS.md), largest first.
 | contract/cli | Plan: leased tool, module, expression, resource and view rows; the updated plan after hatch, face and substitute writes | 5965 | shared/records.lsrk, shared/tables.lsrk, shared/plan.lsrk | `plan_open` lends every table from the encoded bytes; `plan_<t>_of(tables)` and `plan_<t>_read` read tools, modules, resources, views and the code ranges (`PlanCode`) of expression rows; `plan_edit_add_hatch`, `plan_edit_tool_face`, `plan_edit_module_substitute` and `plan_edit_add_view` update the caller's tables, cells and strings in place; `plan_str` reads a string; `plan_save` encodes the updated plan | published |
 | contract/lower | Asm and Code: assemble and intern code in the active builder; code ID, string and type reservations, first refusal | 5790 | shared/records.lsrk, shared/rows.lsrk, shared/tables.lsrk, shared/builder.lsrk | `plan_asm_*` (each Asm method) append to a body; `plan_asm_finish` closes it; `plan_builder_code` interns it and returns its PlanCode; `plan_builder_str` and the type functions (`plan_builder_primitive`, `_record`, `_list`, `_option`, `_list_with_maximum`, `_string_enum`) return IDs; a refusal is PLAN_NONE, offset PLAN_NONE or false, and `plan_builder_save` returns finish's first refusal | published |
 | contract/cli | Value: compound values across evaluation, cache and frame writes; aliases and equality | 4870 | shared/records.lsrk, shared/values.lsrk | A value store (slots and cells) the caller owns holds every compound value. `plan_value_retain` and `plan_value_release` are Rust's clone and drop of a holder, with strong counts, identity and pointer equality for aliases; `plan_value_eq` is Rust's equality; `plan_value_to_bytes` and `plan_value_from_bytes` give a cache form; Debug and JSON text match Rust. The evaluator that writes frames stays the caller's | published |
-| contract/lower | BindingsRow: append ordered bindings and return the admitted range | 2850 | shared/records.lsrk, shared/rows.lsrk, shared/tables.lsrk, shared/builder.lsrk | `plan_builder_bindings(edit tables, edit cells, edit capacity, items, part) -> PlanRange` appends `items[part]` in order (kind, id, code, written) and returns the rows it admitted, or start PLAN_NONE; `plan_builder_node` and `plan_builder_set_looks` do the same for a node or look | published |
+| contract/lower | BindingsRow: attach the ordered Plan cells to the active builder and return its admitted row range (lower stages with the vendored plan_bindings_append and plan_bindings_read) | 4473 | shared/records.lsrk, shared/rows.lsrk, shared/tables.lsrk, shared/builder.lsrk | `plan_builder_attach_bindings(edit tables, edit cells, edit capacity, staged, staged_cells, data, part) -> PlanRange` appends rows `part` of the staged bindings table in order and returns the range they occupy, or start PLAN_NONE with nothing attached; `plan_builder_node_attached` builds the node over that range, as PlanBuilder::node does. `plan_builder_bindings` (from an Arena[PlanBindingsRow]), `plan_builder_node` and `plan_builder_set_looks` remain | published |
 | contract/lower | Plan: admit and encode a finalized plan; the refusal and the encoded byte range | 781 | shared/builder.lsrk, or shared/plan.lsrk for an opened plan | `plan_builder_save` finishes the builder (Plan::validate) and appends the canonical bytes to dst: PLAN_OK or the first refusal, dst unchanged on refusal, so the range is dst.len before and after. `plan_admit` and `plan_save` do the same for an opened or edited plan. Paged and account plans are encoded through the CollectionPlan row's `plan_collection_save_paged` and `plan_collection_save_account` | published |
 | contract/lower | CollectionPlan: check the ordinary, paged or account declaration and return the first refusal or encoded table after the account callback | 781 | shared/records.lsrk, shared/plan.lsrk | Over an opened or edited plan (plan_open's stores) and one declaration that lends from the caller's text: `plan_collection_save` is CollectionPlan::from_plan, `plan_collection_save_paged` from_plan_paged and `plan_collection_save_account` from_plan_account (keep_sealed is policy 0). Each returns PlanCollectionError (tag 0 accepted, 1 plan error, 2 named Refusal), appends the envelope to dst and sets the opened PlanCollectionPlan; dst and opened are unchanged on refusal. `plan_collection_origin_order` is encode_origin_order and `plan_collection_display` the error's Display | published |
 
@@ -214,7 +214,7 @@ file by publish.py from builder_api.lsrk.in.
 
 Each Rust method `PlanBuilder::m` is `plan_builder_m` and each
 `Asm::m` is `plan_asm_m`, with the signatures listed in builder/README.md
-and the builder's K sources: 92 builder and 41 Asm functions, 147 public
+and the builder's K sources: 92 builder and 41 Asm functions, 149 public
 functions in all. A caller
 owns every store as a sibling arena. Also public:
 
@@ -223,6 +223,8 @@ owns every store as a sibling arena. Also public:
 | plan_builder_empty() -> PlanBuilder | the state plan_builder_new starts from |
 | plan_builder_pair(first, second: u32) -> u64 | a font_stack member (kind, family) |
 | plan_builder_bindings(edit tables, edit cells, edit capacity, items: Arena[PlanBindingsRow], part: PlanRange) -> PlanRange | items[part] appended to bindings in order; the admitted range, or start PLAN_NONE |
+| plan_builder_attach_bindings(edit tables, edit cells, edit capacity, staged: PlanTable, staged_cells: Arena[u64], data: Slice[u8], part: PlanRange) -> PlanRange | rows `part` of a bindings table the caller staged with tables.lsrk (`plan_bindings_new`, `plan_bindings_append`) appended to the builder's bindings in order; the admitted range, or start PLAN_NONE with nothing attached for an invalid table or part |
+| plan_builder_node_attached(edit tables, edit cells, edit capacity, node_type: u8, parent, arm, order: u32, bindings: PlanRange, events: Arena[PlanHandlersRow], exprs: Arena[PlanCode], surface: u32) -> u32 | PlanBuilder::node over an attached range: after plan_builder_attach_bindings it equals node(…, &bindings, …); PLAN_NONE for a range outside the builder's bindings |
 | plan_strings_new(edit session: PlanSession) -> PlanStrings | the string pool of a new construction |
 | plan_codec_empty_header() -> PlanHeader | the header plan_builder_new fills |
 | plan_value_unit, _bool, _number, _str, _some, _list, _record | Value constructors for constant, data and resource values |
@@ -240,6 +242,9 @@ BindingsRow: `plan_builder_node(…, items: Arena[PlanBindingsRow], …)`
 appends a node's bindings in order and `plan_builder_set_looks` a look's;
 the node row's `bindings` is the admitted PlanRange
 (`plan_nodes_read(plan_nodes_of(tables), cells, data, id).bindings`).
+A caller that stages bindings in its own table (contract/lower's
+shared/bindings.lsrk) attaches them with `plan_builder_attach_bindings`
+and builds the node with `plan_builder_node_attached`.
 
 
 ## shared/values.lsrk
