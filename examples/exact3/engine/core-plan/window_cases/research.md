@@ -115,10 +115,10 @@ launch in the branch subscription case caused MissingRouter.
 [observed] Default session traces matched 312 actions, 2,569 feedback
 calls, 259 position reads, seven seeks and 85 deliveries. As an
 independent check of the comparator, deleting the first record of
-each event type in turn produced five mismatches. Deleting a first
-inspection, window or launch marker also failed the comparison in
-each case. These eight log perturbations are separate from the K
-faults and runtime bypasses.
+each event type in turn produced five mismatches. Separately I removed all
+markers for each of the ten entry names one at a time. Each altered
+log failed comparison. These 15 log perturbations are separate from
+the K faults and runtime bypasses.
 
 [inferred] A session marker proves a particular call happened. It
 cannot establish that all nested steps are K. The earlier direct row
@@ -253,3 +253,14 @@ test markers write to stderr outside libtest capture. The two targeted
 tests passed at 154,848 bytes held and 32,190 allocated respectively.
 The distribution of per-row storage and nested render publication
 remain reasons to keep partial credit. See [the diagnostics](BLOCKERS.md).
+
+[observed] The final archive run exited zero with the single matched
+census failure and no integration credit. The 162 plan tests and 23
+window batches passed on all four arms. The verified programs reported
+801 of 1,401 plan sites and 466 of 1,113 window sites approved. The
+nested replay initially failed Lean cutpoint verification. Passing the
+same K state and arenas into separate key setup and query functions
+allowed Lean to check both traversals. The final comparison retained
+3,232 default and 663 AppKit events. The [archive record](oracle/archive.json)
+covers the two subtrees used by this check and the [main evidence](evidence.json)
+records the command outcomes, including the stock and adapted failures.
