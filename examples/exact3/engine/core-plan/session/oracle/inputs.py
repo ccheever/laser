@@ -862,6 +862,12 @@ use exact_core_plan::AdmissionSite;
         methods.append(hooks[start:hooks.index("\n    }",start)+6])
     (work/"original_book_step.rs").write_text("impl<const DATA:bool> Session<DATA> {\n"+"\n".join(methods)+"\n}")
     shutil.copy(Path(__file__).with_name("book_step.rs"),work)
+    start=cells.index("pub(super) fn mutation_cell(")
+    original="mod data {\n"+cells[start:cells.index("\n}",start)+2]+"\n}\n"
+    start=hooks.index("    pub fn failure_read_target(")
+    method=hooks[start:hooks.index("\n    }",start)+6].replace("crate::vocab","exact_core_plan::vocab")
+    (work/"original_read_step.rs").write_text(original+"impl<const DATA:bool> Session<DATA> {\n"+method+"\n}\n")
+    shutil.copy(Path(__file__).with_name("read_step.rs"),work)
     splits = (pin / "engine/core-plan/src/state/splits.rs").read_text()
     start=splits.index("    fn apply(")
     apply=splits[start:splits.index("\n    }",start)+6].replace("Turn<'_>", "Turn")

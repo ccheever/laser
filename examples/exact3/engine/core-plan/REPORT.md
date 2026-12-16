@@ -11,7 +11,7 @@ join. A mutable arena loan across ordinary modules now works. See BLOCKERS.md.
 ## Coverage
 
 All 115 paths remain in their original groups. The lead keeps session
-with 5,713 production K lines. The index handoff preserves 1,770
+with 5,755 production K lines. The index handoff preserves 1,770
 production K lines in place. All 21 other groups are open and every
 group is ready. Shared modules contain 2,585 production lines.
 Eighteen collaborator directories have landed through 31a620780c. The
@@ -2687,3 +2687,20 @@ Both full traces passed 1,071/1,071. Native three-arm took
 10,972/15,227. The initial Rust bridge failed E0599 because
 MountedState has no is_some. Calling as_ref first fixed it and
 the adapter compiled with 15 warnings.
+
+## Joined graph through 6d93378f93
+
+The joined run passed 128/128 steps across 20 group directories.
+All 86 shared tests passed on native and wasm32. LEAN approved
+12,732 of 21,774 sites. Ten native owners linked successfully.
+
+## Visible failure reads
+
+The first graph fixture panicked at read_step.rs:68 with "index
+out of bounds: the len is 12 but the index is 12". The fixture
+now reserves the final out-of-range mutation's sentinel cell.
+The stock probe added 5,120 observations, reaching 73,990 default
+and 90 AppKit. Focused native passed 21/21 and refused 8/8 faults.
+Both full traces passed 1,092/1,092. Three-arm native took 113,206
+ms. The wasm32 build took 72,965 ms with LEAN 11,038/15,318.
+Rust metadata compiled with 15 warnings.

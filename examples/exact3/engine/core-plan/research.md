@@ -2591,3 +2591,14 @@ stand-in from op 51. The account probe checks an absent seal
 and an existing seal before and after the enabling call.
 The adapter forwards the mutable borrow only during enable.
 The data provider still holds the typed values and seals.
+
+## Visible failure reads
+
+One K continuation holds the chosen target across missing sites
+and each node's binding and enclosing region walk. Resource lookup
+wins even if the mutation would have succeeded. Each row request
+uses the existing failure_visit logic. The pinned probe records
+resource calls, mutation addresses, missing occurrences and
+evaluation order for direct bindings and conditional subjects.
+Typed code, values, contexts and evaluator errors stay in the
+adapter. The real component cases also exercise op 68.

@@ -680,3 +680,79 @@ pub fn test_cp_book_step_invalid() -> bool:
 	if cp_session_book_step(mode: 4, data: true, mounted: true, book: true, reply: 1, edit cursor: c.as_mut_slice())!=10: return false
 	if cp_session_book_step(mode: 4, data: true, mounted: true, book: true, reply: 2, edit cursor: c.as_mut_slice())!=9: return false
 	return cp_session_book_step(mode: 4, data: true, mounted: true, book: true, reply: 2, edit cursor: c.as_mut_slice())==10
+
+fn cp_read_step_trace(edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let mask=msg[0]
+	let stop=msg[1]
+	let data=(mask&1)!=0
+	let index=(mask>>4)&3
+	let kind=(mask>>8)&3
+	let mutation=(mask&8)!=0
+	var slots: FixedArray[u64,4]=fixed_new()
+	slots[0]=2
+	slots[2]=3
+	slots[3]=1
+	if mutation:
+		for i in 0..<4: slots[i]=as_u64(i)
+	for i in 0..<5: msg[i]=0
+	var c: FixedArray[u64,3]=fixed_new()
+	var v: FixedArray[u64,10]=fixed_new()
+	var reply: u32=0
+	var slot: u64=0
+	var expr: u64=0
+	var tag: u64=0
+	for step in 0..<32:
+		let code=cp_session_read_step(data:, mounted: (mask&2)!=0, resource: (mask&4)!=0, mutation:, index:, mutations: 2, start: 5, slots: 4, reply:, edit visit: v.as_mut_slice(), edit cursor: c.as_mut_slice())
+		reply=2
+		if code==0:
+			if c[0]!=9: return 8
+			return 0
+		else if code==1:
+			msg[1]+=1
+			if not data or kind==0 or kind==3: reply=1
+			if kind==1: tag=2
+			if kind==2: tag=5
+		else if code==2:
+			msg[2]=c[2]
+			tag=7+index
+			if (mask&64)==0: reply=1
+		else if code==3:
+			if c[1]>=4: return 8
+			slot=slots[as_u32(c[1])]
+			msg[3]=msg[3]*8+slot+1
+			if slot==0:
+				reply=1
+				continue
+			for i in 0..<10: v[i]=0
+			v[1]=2*(slot-1)
+			v[3]=2
+			if slot==2: v[5]=1
+		else if code==4:
+			for i in 6..<10: v[i]=0
+			if v[0]==1:
+				expr=v[1]
+				v[7]=expr&1
+			else if v[0]==3:
+				v[5]=0
+				expr=7
+			else if v[0]!=0: return 8
+		else if code==5:
+			msg[4]=msg[4]*256+tag*16+as_u64(slot==1)*8+expr
+			if stop!=expr: reply=1
+			else if (mask&128)!=0: reply=3
+		else if code==6 or code==7:
+			if c[0]!=as_u64(code): return 8
+			msg[0]=as_u64(code-5)
+			return 0
+		else: return 8
+	return 8
+
+pub fn test_cp_read_step_invalid() -> bool:
+	facets no_gc
+	var c: FixedArray[u64,3]=fixed_new()
+	var v: FixedArray[u64,10]=fixed_new()
+	if cp_session_read_step(data: true, mounted: true, resource: true, mutation: true, index: 0, mutations: 1, start: 0, slots: 1, reply: 0, edit visit: v.as_mut_slice().take_mut(9), edit cursor: c.as_mut_slice())!=8: return false
+	if cp_session_read_step(data: true, mounted: true, resource: false, mutation: true, index: 0, mutations: 1, start: 0xffffffffffffffff, slots: 1, reply: 0, edit visit: v.as_mut_slice(), edit cursor: c.as_mut_slice())!=8: return false
+	if cp_session_read_step(data: true, mounted: true, resource: true, mutation: true, index: 0, mutations: 1, start: 0, slots: 0, reply: 0, edit visit: v.as_mut_slice(), edit cursor: c.as_mut_slice())!=1: return false
+	return cp_session_read_step(data: true, mounted: true, resource: true, mutation: true, index: 0, mutations: 1, start: 0, slots: 0, reply: 2, edit visit: v.as_mut_slice(), edit cursor: c.as_mut_slice())==0

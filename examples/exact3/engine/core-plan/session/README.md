@@ -1738,3 +1738,14 @@ accounts. Start with a two-word zero cursor and reply 0. Use
 select the name, failed, pending, arguments, value, visibility,
 seal and enable operations. Result 0 is absent, 9 returns the
 loan and 10 rejects the reply. Op 221 checks the call order.
+
+## Control visible failure reads and evaluator exits in K
+
+cp_session_read_step holds the outer request, slot ordinal and
+mutation cell in a three-word cursor. A second cursor carries
+the ten op 68 visit words. Requests 1 to 5 take the resource
+target, mutation cell, node site, plan row and evaluated result.
+Reply 0 starts the scan. Use 1 for absent or false, 2 for present
+or true and 3 for evaluator error. Results 0, 6, 7 and 8 mean
+miss, match, propagate the error and invalid continuation.
+Op 222 checks the visited slots, addresses, expressions and exits.

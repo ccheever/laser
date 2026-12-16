@@ -1390,3 +1390,14 @@ EDITS.update({
     "book_step_pending": ("cursor[1]=as_u64(reply==3)", "cursor[1]=as_u64(reply!=3)"),
     "book_step_settled": ("if mode==2: next=6", "if mode==2: next=9"),
 })
+
+EDITS.update({
+    "read_step_priority": ("if resource: next=1", "if resource and not mutation: next=1"),
+    "read_step_range": ("mutation and data and index<mutations", "mutation and data and index<=mutations"),
+    "read_step_cell": ("index: as_u32(index), failed: true)", "index: as_u32(index), failed: false)"),
+    "read_step_present": ("if reply==2 and slots!=0: next=3", "if reply!=2 and slots!=0: next=3"),
+    "read_step_evaluate": ("if visit[6]!=0: next=5", "if visit[6]==0: next=5"),
+    "read_step_continue": ("if cursor[1]<slots: next=3", "if cursor[1]+1<slots: next=3"),
+    "read_step_result": ("if reply==2: next=6\n\t\t\telse if reply==3: next=7", "if reply==2: next=7\n\t\t\telse if reply==3: next=6"),
+    "read_step_next": ("else if visit[0]!=0: next=4\n\t\tif next==0:", "else if visit[0]!=0: next=0\n\t\tif next==0:"),
+})

@@ -596,62 +596,10 @@ impl<S: Scope> Scope for FailureObserver<'_, S> {
 
 
 def install_walk(hooks):
-    replace(hooks, "        for &slot in slots {\n            let (node_id, ctx) = if let Some((id, ctx)) = self.occurrence(slot)",
-            "\n        }\n        Ok(false)", """        for &slot in slots {
-            let Some(node_id) = self.node_site(slot) else { continue };
-            let ctx = self.occurrence(slot).map(|(_, ctx)| ctx);
-            let uses = self.component_use_chain(slot);
-            let node = p.node(node_id);
-            let link = |parent: Option<exact_plan::NodesId>, arm: Option<exact_plan::ArmsId>| {
-                [parent.map_or(0, |i| i.0 as u64 + 1), arm.map_or(0, |i| i.0 as u64 + 1)]
-            };
-            let mut cursor = [0; 10];
-            cursor[1] = node.bindings.start as u64;
-            cursor[2] = uses.len() as u64;
-            cursor[3] = node.bindings.len as u64;
-            cursor[4..6].copy_from_slice(&link(node.parent, node.arm));
-            loop {
-                let id = cursor[1] as u32;
-                cursor[6..].fill(0);
-                let code = match cursor[0] {
-                    0 => None,
-                    1 => {
-                        let b = p.binding(exact_plan::BindingsId(id));
-                        cursor[6..].copy_from_slice(&[b.kind as u64, b.id as u64,
-                            exact_plan::BindingKind::Prop as u64, crate::vocab::PropId::TestId as u64]);
-                        Some(b.expr)
-                    }
-                    2 => {
-                        let n = p.node(exact_plan::NodesId(id));
-                        cursor[4..6].copy_from_slice(&link(n.parent, n.arm));
-                        None
-                    }
-                    3 => {
-                        let r = p.arm(exact_plan::ArmsId(id)).region;
-                        let row = p.region(r);
-                        cursor[6] = p.is_component_region(r) as u64;
-                        cursor[4..6].copy_from_slice(&link(row.parent, row.arm));
-                        Some(row.subject)
-                    }
-                    4 => {
-                        let u = p.component_use(exact_plan::ComponentUsesId(uses[id as usize]));
-                        cursor[4..6].copy_from_slice(&link(u.parent, u.arm));
-                        None
-                    }
-                    _ => unreachable!(),
-                };
-                let input = cursor;
-                assert_eq!(self.port.call(68, &mut cursor), 0);
-                if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
-                    std::eprintln!("K visit {input:?} {:?}", &cursor[..7]);
-                }
-                if cursor[6] != 0 && eval_reads_failure::<DATA>(
-                    p, state, &changes, ctx, &uses[..cursor[2] as usize], code.unwrap(), target,
-                )? {
-                    return Ok(true);
-                }
-                if cursor[0] == 0 { break; }
-            }""")
+    text = hooks.read_text()
+    start = text.index(" {\n", text.index("    pub fn failure_read_target(")) + 3
+    body = Path(__file__).with_name("read_bridge.rs").read_text().rstrip()
+    hooks.write_text(text[:start] + body + text[text.index("\n    }", start):])
 
 
 def install_order(hooks):
