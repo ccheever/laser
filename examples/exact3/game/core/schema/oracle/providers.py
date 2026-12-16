@@ -102,7 +102,19 @@ def declarations(root, rust, game):
             assert ('altered ' in trial.stdout)==(mode in ('alter','discard')),trial.stdout
             assert ('1 passed' in trial.stdout and trial.returncode==0) if mode in ('normal','discard') else (
                 '1 failed' in trial.stdout and 'assertion' in trial.stdout and trial.returncode),trial.stdout
-    return dict(pairs=8,metadata=12,skip_refused=2,alteration_refused=2,discard_refused=2)
+    for mode in ('normal','skip','alter','discard'):
+        trial = subprocess.run([command,'--nocapture','--exact','schema_projection::retained_paths'],
+            env=dict(env,CAPTURE_CONTROL=mode,PROJECTION_CONTROL='normal'),
+            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        (source/('capture-'+mode+'.log')).write_text(trial.stdout)
+        assert ('altered capture' in trial.stdout)==(mode in ('alter','discard')),trial.stdout
+        if mode in ('normal','discard'):
+            assert trial.returncode==0 and '1 passed' in trial.stdout,trial.stdout
+            captures=trial.stdout.count('verified capture')
+            assert captures==4
+        else:
+            assert trial.returncode and 'assertion' in trial.stdout and '1 failed' in trial.stdout,trial.stdout
+    return dict(pairs=8,metadata=12,captures=captures,skip_refused=3,alteration_refused=3,discard_refused=3)
 
 
 def paired(root):

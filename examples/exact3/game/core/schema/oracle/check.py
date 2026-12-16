@@ -63,6 +63,7 @@ evidence['scalar_import'] = imports(root,'scalar',['argwire.lsrk'],'wire_provide
 evidence['makers_import'] = imports(root,'makers',['capability.lsrk','boundary.lsrk','capwire.lsrk','factory.lsrk'],'wire_provider.py')
 evidence['declared_import'] = imports(root,'declared',['kind.lsrk','versions.lsrk','detached.lsrk','page_layout.lsrk','columnkind.lsrk','rowread.lsrk','gdr_fields.lsrk','gdr_codec.lsrk','gdr_construct.lsrk','gdr_core.lsrk','records.lsrk','shapes.lsrk','values.lsrk'],None)
 evidence['windows_import'] = imports(root,'windows',['versions.lsrk','fetch.lsrk','effective.lsrk','markcache.lsrk','gameterms.lsrk','loan.lsrk','slot.lsrk'],None)
+evidence['captured_import'] = imports(root,'captured',['payload.lsrk','capture.lsrk'],'capture_provider.py')
 evidence['paged_import'] = imports(root,'paged',['pagehash.lsrk'],'pagehash_provider.py')
 evidence['retained_import'] = imports(root,'retained',['versions.lsrk','records.lsrk','shapes.lsrk','values.lsrk'],None)
 evidence['catalog_import'] = imports(root,'catalog',['kind.lsrk','page_layout.lsrk','columnkind.lsrk','payload.lsrk','resourcewire.lsrk','records.lsrk','shapes.lsrk','resourceinfo.lsrk'],'wire_provider.py')

@@ -36,6 +36,18 @@ The production group needs no additional frozen declarations.
 
 ## For the lead
 
+**Declarations at 2eb275736a.** The Shapes comparison holds the
+single resource, replaces it, restores the pin, reads both claims
+and retires the displaced owner. It checks the restored bytes
+against a real Sim restore for both paged and ordinary registration.
+To remove the remaining host step, supply the live ResourceNested
+slot loan, its concrete constructor, encoder and paged difference
+function, and link its schema lifetime to the allocator, columns,
+dependencies and presentation roots of the same checkpoint. The
+current projection transports canonical values. It cannot restore
+an entire simulation or perform arbitrary authoring traversal.
+
+
 **Engine at 2eb275736a.** The Store probe returns K cursor order
 from each sealed primary and fallback word. To retain it across
 calls, supply a cache owner for each Store column, the actual
