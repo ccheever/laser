@@ -43,11 +43,15 @@ fn trust_replay_request(data,answers,want: Slice[u8]) -> bool:
     if r[j]!=0: return false
   return trust_equal(a: want,x: 0,b: dst.as_slice(),y: 0,n: want.len)
 
+// A refusal (99) leaves the reply as the caller passed it.
 fn trust_replay_refused(data,answers: Slice[u8]) -> bool:
   facets no_gc, fuel
   var r: FixedArray[u64,17]=fixed_new()
   var dst: FixedArray[u8,16480]=fixed_new()
-  return trust_dispatch(data:,answers:,edit reply: r.as_mut_slice(),edit dst: dst.as_mut_slice())==99
+  if trust_dispatch(data:,answers:,edit reply: r.as_mut_slice(),edit dst: dst.as_mut_slice())!=99: return false
+  for i in 0..<17:
+    if r[i]!=0: return false
+  return true
 
 fn trust_replay_ed(pair: Slice[u8],valid: bool) -> bool:
   facets no_gc, fuel

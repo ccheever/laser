@@ -47,7 +47,7 @@ def packets(raw):
         for _ in range(keys):
             role2+=36+int.from_bytes(body[role2:role2+4],'little')
         assert keys and body[49:50] and role2<len(body)
-        out.update({'body49':supplied(body[:49]),'fresh0':supplied(put(body,16,0)),'fresh3':supplied(put(body,16,3)),
+        out.update({'body49':supplied(body[:49]),'body10':supplied(body[:10]),'fresh0':supplied(put(body,16,0)),'fresh3':supplied(put(body,16,3)),
             'rolecut':supplied(body[:role2+4]),'keycut':supplied(body[:45+35]),
             'labellen':supplied(body[:45]+(len(body)-45-36+1).to_bytes(4,'little')+body[49:]),
             'labelutf8':supplied(body[:49]+b'\xff'+body[50:]),'bodytrailing':supplied(body+b'\x00')})
@@ -114,17 +114,33 @@ for i,line in enumerate(Path(sys.argv[1]).read_text().splitlines()):
             for n,req in enumerate(bad):
                 cases.append(test(f'abi_{i}_{n}',f'trust_replay_refused(data: {blob(req.hex())},answers: {blob(whole)})'))
         # Malformed packets, from the first accepted request of each mode
-        # with and without a chain: each must be refused (99).
+        # with and without a chain: each must be refused (99) with the reply
+        # untouched. They carry no transcript (K's own Ed25519), because a
+        # transcript left unread turns any answer into 99. Only the trailing
+        # byte, read after the chain's signatures, keeps the recorded one.
         kind=(int.from_bytes(raw[280:288],'little'),int.from_bytes(raw[88:96],'little')>0)
+        whole="01"+"".join(items)
         if int(expect[:16],16)==0 and kind not in bases and os.environ.get('KREPLAY_PACKETS')!='0':
             bases.add(kind)
-            whole="01"+"".join(items)
             for tag,req in packets(raw).items():
-                cases.append(test(f'pkt_{i}_{tag}',f'trust_replay_refused(data: {blob(req.hex())},answers: {blob(whole)})'))
+                ans=whole if tag=='trailing' else ''
+                cases.append(test(f'pkt_{i}_{tag}',f'trust_replay_refused(data: {blob(req.hex())},answers: {blob(ans)})'))
             cases.append(test(f'small_{i}',f'trust_replay_small(data: {blob(data)},answers: {blob(whole)})'))
-        # Without a clock the word holding the time is not read.
+            # Words K does not read in this mode: the check counts outside
+            # stage two give the same reply when set.
+            if kind[0]!=2:
+                odd=raw[:256]+b''.join(((0xff<<56)|k).to_bytes(8,'little') for k in (5,6,7))+raw[280:]
+                cases.append(test(f'counts_{i}',f'trust_replay(data: {blob(odd.hex())},answers: {blob(whole)},expected: {blob(expect)})'))
+        # Without a clock neither the time nor the chain count is read.
         if int.from_bytes(raw[96:104],'little')==0:
-            cases.append(test(f'noclock_{i}',f'trust_replay(data: {blob((raw[:104]+bytes([1])*8+raw[112:]).hex())},answers: {blob("01"+trace.replace(",",""))},expected: {blob(expect)})'))
+            odd=raw[:88]+(1<<63).to_bytes(8,'little')+raw[96:104]+bytes([1])*8+raw[112:]
+            cases.append(test(f'noclock_{i}',f'trust_replay(data: {blob(odd.hex())},answers: {blob(whole)},expected: {blob(expect)})'))
+        # A transcript K has no use for is refused (one byte past the header)
+        # once the request passes the clock, time floor and step count checks
+        # (statuses 45, 46 and 48 are returned before the transcript is read).
+        status=int.from_bytes(bytes.fromhex(expect[:16]),'little')
+        if not items and status not in (45,46,48) and i%3==0 and os.environ.get('KREPLAY_TRANSCRIPTS')!='0':
+            cases.append(test(f'leftover_{i}',f'trust_replay_refused(data: {blob(data)},answers: b"\\x01\\x00")'))
         if len(expect)//2-136>16480:
             cases.append(test(f'fit_{i}',f'trust_replay_fit(data: {blob(data)},answers: {blob("01"+trace.replace(",",""))},expected: {blob(expect)})'))
         # A sample checked by K's own Ed25519 (no transcript), at most two

@@ -16,7 +16,7 @@ sh "$shared/join.sh" "$s/trust"
 if [ "${1:-}" != bench ]; then
   cat "$s/trust.lsrk" oracle/replay.lsrk "$s/verifytests.lsrk" >"$s/replaytrust.lsrk"
   sh "$shared/join.sh" "$s/replaytrust"
-  "$LASER" test "$s/replaytrust.lsr"
+  "$LASER" test "$s/replaytrust.lsr" --native-timeout-ms 3600000
   "$LASER" verify "$s/trust.lsr" --lean >"$s/trust.verify"
 fi
 cd "$s"
