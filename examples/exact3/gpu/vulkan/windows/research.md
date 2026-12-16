@@ -72,3 +72,15 @@ covers exact completion vs one early and abort before submission. The
 shared view_lease module supplies the release check. The independent
 pre-transform and rotation Rust test functions run unchanged against
 a narrow runtime adapter. No device or GPU command submission runs there.
+
+## Draw sequencing
+
+An ash-compatible recording endpoint consumes the pin's unmodified drawer
+implementation, including shader creation and binding, pipeline selection,
+view creation and command encoding. It observes the selected arguments and
+call order, including cache hits, for four rotations on each of three paths.
+The set checkout is observed through the descriptor write. No shader runs.
+The first sweep missed growth, cancellation and two misuse checks. All four
+are now exercised. The 15-manifest scratch build checks the production
+join on both targets. It does not validate files missing from manifests.
+See NOTES.md for the separate root failure.

@@ -19,6 +19,7 @@ def stage(crate):
     body=body.replace("// ROTATION ENUM", draw[draw.index("#[derive(Clone"):draw.index("impl PresentRotation")])
     body=body.replace("// TRANSFORM TEST",swap[swap.index("#[cfg(test)]\nmod pre_transform_tests"):])
     body=body.replace("// ROTATION TEST",draw[draw.index("#[test]"):draw.index("    #[test]\n    fn present_drawer")])
+    body=body.replace("// ORIGINAL DRAWER",draw[draw.index("use exact_gpu_device::Size;"):draw.index("#[cfg(test)]\nmod tests")])
     prefix=""
     body=body.replace("// ENUMERATE",swap[swap.index("fn enumerate<"):swap.index("#[cfg(test)]\nmod pre_transform_tests")])
     if "// ORIGINAL CHAIN" in body:

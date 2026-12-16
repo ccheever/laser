@@ -19,4 +19,5 @@ if [[ $(uname -s) == Darwin && -z ${SDKROOT:-} ]]; then
         done
     fi
 fi
+if [[ ${1:-} == link ]]; then exec python3 oracle/link.py; fi
 exec python3 oracle/run.py "$@"

@@ -73,10 +73,10 @@
   ],
   "extended": {
     "lean": {
-      "approved": 301,
-      "total": 411,
-      "residual": 110,
-      "sha256": "e8c2f6fd26902ad47d939e556199a4cf56d660cac660f689e690e4dbca81cf46"
+      "approved": 400,
+      "total": 584,
+      "residual": 184,
+      "sha256": "805f627eef5cadb835cd72e784bcf7e9b0483a789b67b40c93f2e09efc09a9f4"
     },
     "native": {
       "cases": [
@@ -85,6 +85,7 @@
         "windows::drawer::shader_words",
         "windows::lists::enumerate_calls",
         "windows::operations::enqueue",
+        "windows::rendering::rendering",
         "windows::rotations",
         "windows::selection",
         "windows::sticky_turn"
@@ -101,20 +102,21 @@
         "gv_chain_step",
         "gv_window_step",
         "gv_windows_shader",
-        "gv_windows_sets"
+        "gv_windows_sets",
+        "gv_windows_draw"
       ],
-      "sha256": "e4e6be11ccffbb74978608e3a91e5d6197c1a65c94ef7525a2b34ead714cf630"
+      "sha256": "186b840a0066357d2fff1e41766c38c25fea2135162a2fc4987e4e61abe1a3f9"
     },
     "replay": {
-      "vectors": 585,
-      "tests": 66,
+      "vectors": 749,
+      "tests": 85,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
       ]
     },
-    "wasm": 66,
+    "wasm": 85,
     "mutations": {
       "rotation.lsrk": {
         "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
@@ -325,6 +327,42 @@
         "fast_refused": 40,
         "full_runs": 0,
         "equivalent": []
+      },
+      "draw.lsrk": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "files": {
+          "draw.lsrk": "b2f7c3800a872d9f5674199b7e8b135b0c0d8d94db98618398806d850c6684e1",
+          "effects.lsrk": "937590f712401a10b25b58eaa36705ec5783ba28390e4754f4c4ab893c418514",
+          "shared.lsrk": "b3c2d672389077c9d9d20b073587090662dea85ddf25359fd7478bad5322c86b",
+          "tests": "069fd5156c442c4738c841daccd9057159d71289a45b17b5d5b5108045f619f8",
+          "wasm.cjs": "6968782d1a26df506dcca2d0b7dc243bfe832cd9f531664fe5a1d7a284bd12a3"
+        },
+        "command": [
+          "kmutate",
+          "draw.lsrk",
+          "--root",
+          ".",
+          "--jobs",
+          "2",
+          "--max",
+          "40",
+          "--seed",
+          "1",
+          "--timeout",
+          "60",
+          "--fast",
+          "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; cat effects.lsrk draw.lsrk tests > mutated.lsrk && \"$LASER\" build mutated.lsrk --target=wasm32 --dev --lean && node wasm.cjs mutated.wasm",
+          "--run",
+          "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; cat effects.lsrk draw.lsrk tests > mutated.lsrk && \"$LASER\" test mutated.lsrk --json",
+          "--out",
+          "../mutants.tsv"
+        ],
+        "inputs_sha256": "0c1c4e301903ae3d2bb8626ca18f9a56bf8c3392e1b8bf35f865349a3ee40dee",
+        "seeded": 40,
+        "refused": 40,
+        "fast_refused": 40,
+        "full_runs": 0,
+        "equivalent": []
       }
     },
     "commands": [
@@ -374,6 +412,10 @@
       },
       {
         "command": "GV_BYPASS=gv_windows_sets $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/08abdb6a92d3661f/out/gv_windows-08abdb6a92d3661f --test-threads=1",
+        "exit": 101
+      },
+      {
+        "command": "GV_BYPASS=gv_windows_draw $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/08abdb6a92d3661f/out/gv_windows-08abdb6a92d3661f --test-threads=1",
         "exit": 101
       },
       {
