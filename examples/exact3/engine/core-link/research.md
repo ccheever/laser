@@ -16,8 +16,8 @@ The twenty .expr fixtures all omit the required field. Building the two
 libraries directly allows a differential without changing fixtures.
 
 [observed] Nine alternating pairs of 30,000 image scans with 14,000
-hits each gave medians of 1,141,959 ns for Rust and 27,506,084 ns for
-K including ABI packing, a ratio of 24.09 ([timings](bench.csv)).
+hits each gave medians of 1,141,542 ns for Rust and 7,438,542 ns for
+K including ABI packing, a ratio of 6.52 ([timings](bench.csv)).
 Both callers used rustc -O on the same Cargo dependencies. Rust reads
 the original iterator. The K caller allocated and copied up to 420
 bytes per call. Neither measurement includes decoding the 15 plans.
@@ -26,7 +26,7 @@ should reuse a column of kind bytes on a retained plan.
 
 [observed] For five more alternating pairs on this Mac, each process
 ran just one arm. Median maximum resident set size from /usr/bin/time
--l was 3,981,312 bytes for Rust and 4,177,920 for K ([RSS](bench-memory.csv)).
+-l was 3,964,928 bytes for Rust and 4,063,232 for K ([RSS](bench-memory.csv)).
 The runs were on a shared host. These are whole processes including common plan
 storage, harness, linked code and allocator. The small median difference
 does not measure the cost of the loan. No whole-crate benchmark ran.
