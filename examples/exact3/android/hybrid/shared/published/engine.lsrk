@@ -1,0 +1,65 @@
+from "ce_android.lsrk" import CeEngine, CePublicationState, CeReceiver, CeEngineServices, ce_shell_new, ce_shell_open, ce_shell_exchange_closed, ce_shell_retire, ce_shell_detach, ce_services_new, ce_services_bind, ce_request_data
+
+// One Android boot owns its plan, links and host slots. Requests are
+// consumed in order. A failure at guard selection stops the sequence.
+@export_abi
+pub fn ah_core_setup(first, guarded, native, views: bool, edit calls: Slice[u32]) -> u32:
+	if calls.len<8: return 0
+	calls[0]=1
+	calls[1]=2
+	calls[2]=3
+	if first: calls[2]=4
+	var n: u32=3
+	if guarded:
+		calls[n]=5
+		n+=1
+	if native:
+		calls[n]=6
+		calls[n+1]=7
+		n+=2
+		if views:
+			calls[n]=8
+			calls[n+1]=9
+			n+=2
+	return n
+
+// Bank: owner, plan, product links, admitted tables, host, session,
+// URL, closed layout, retired, data enabled, product selection, submit.
+// Zero means absent in each independent table of one-based handles.
+// A failed or stale completion cannot publish or steal a release.
+@export_abi
+pub fn ah_core_shell(edit bank: Slice[u64], id: u64, op, a, b: u32) -> i64:
+	if bank.len!=12 or bank[0]!=id: return -1
+	if bank[1]==0 or bank[4]==0: return -1
+	for i in 1..<12:
+		if bank[i]>4294967295: return -1
+	if bank[8]>1 or bank[9]>1 or bank[11]>1: return -1
+	var shell=ce_shell_new(id:, plan: as_u32(bank[1]), links: as_u32(bank[2]), admitted: as_u32(bank[3]), queue: 0, fences: 0, receiver: 0, epoch: 0, window: 0, host: as_u32(bank[4]), log: 0, timing: 0, view: 0, calls: 0, modules: 0, inspection: 0)
+	shell.session=as_u32(bank[5])
+	shell.url=as_u32(bank[6])
+	shell.closed=as_u32(bank[7])
+	shell.retired=as_u8(bank[8])
+	var old: u32=0
+	if op==1:
+		if a==0 or b==0 or shell.retired!=0: return -1
+		old=ce_shell_open(edit shell:, session: a, url: b)
+	else if op==2:
+		old=ce_shell_exchange_closed(edit shell:, closed: a)
+	else if op==3:
+		old=ce_shell_retire(edit shell:)
+	else if op==4:
+		if shell.session==0: return -1
+		old=ce_shell_detach(edit shell:, closed: a)
+	else if op==5:
+		if shell.retired!=0 or shell.session==0 or a>=12 or b>1: return -1
+		let item=ce_services_new(scene: 0, generation: 0, sites: 0, epoch: 0, refused: 0, composing: 0, data: as_u32(bank[9]), select: as_u32(bank[10]))
+		var services: Arena[CeEngineServices]=arena_new(0)
+		if not ce_services_bind(edit engine: shell, edit rows: services, item:, submit: bank[11]!=0): return -1
+		return as_i64(ce_request_data(item: services.at(shell.view-1), op: a, same: b!=0))
+	else:
+		return -1
+	bank[5]=as_u64(shell.session)
+	bank[6]=as_u64(shell.url)
+	bank[7]=as_u64(shell.closed)
+	bank[8]=as_u64(shell.retired)
+	return as_i64(old)

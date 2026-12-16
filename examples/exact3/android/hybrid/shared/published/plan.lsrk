@@ -1,0 +1,51 @@
+from "records.lsrk" import PlanCodeError, PlanSourcesRow, PlanModulesRow, PlanMutationsRow, PlanStrId, PlanRange, PlanMutationMode, PlanBytes, PlanCodecView, PlanHeader, PlanText, PlanTable, PlanError
+from "plan.lsrk" import plan_open, plan_admit, plan_str
+from "tables.lsrk" import plan_mutations_of, plan_modules_of, plan_sources_of, plan_sources_read, plan_modules_read, plan_mutations_read
+from "android_launch.lsrk" import ah_plan_derive
+
+fn ah_plan_equal(data: Slice[u8], item: PlanText, name: Slice[u8]) -> bool:
+	return item.lent and item.len==name.len and data.eq_at(item.offset,name)
+
+fn ah_plan_failure(error: PlanError, edit result: Slice[u64]) -> u32:
+	result[0]=error.x
+	result[1]=error.y
+	return error.tag
+
+// A plan loan lasts exactly one operation. Operation 0 resolves a
+// mutation grant and the first matching module, 1 derives the launch
+// set and 2 revalidates the opened tables. Tag 36 can request scratch.
+@export_abi
+pub fn ah_plan_read(data: Slice[u8], op: u32, target, source: Slice[u8], activation: u64, edit scratch: Slice[u32], edit result: Slice[u64]) -> u32:
+	if result.len<4 or op>2: return 4294967295
+	var view=PlanCodecView(header: PlanHeader(kernel_schema_digest: 0, compiler_identity: 0, app_id: PlanText(offset: 0, len: 0, lent: true), router: 0, locale: 0, format: 0, snapshot_entry: PlanText(offset: 0, len: 0, lent: true), surface: PlanText(offset: 0, len: 0, lent: true), snapshot_refresh: 0), code: PlanBytes(offset: 0, len: 0), bytes: PlanBytes(offset: 0, len: 0))
+	var spans: Arena[PlanText]=arena_new(0)
+	var tables: Arena[PlanTable]=arena_new(0)
+	var cells: Arena[u64]=arena_new(0)
+	let error=plan_open(data:, mode: 0, entry: b"", edit view:, edit spans:, edit tables:, edit cells:, edit scratch:)
+	if error.tag!=0: return ah_plan_failure(error:, edit result:)
+	if op==1:
+		return ah_plan_derive(tables:,cells:,data:,spans:,router: view.header.router,code: view.code,edit result:)
+	if op==2:
+		var owned: Arena[u8]=arena_new(0)
+		let verdict=plan_admit(header: view.header,tables:,cells:,spans:,owned:,data:,bytes: data.tail(view.bytes.offset).take(view.bytes.len),code: data.tail(view.code.offset).take(view.code.len),edit scratch:)
+		if verdict.tag!=0: return ah_plan_failure(error: verdict, edit result:)
+	let mutations=plan_mutations_of(tables:)
+	let modules=plan_modules_of(tables:)
+	let sources=plan_sources_of(tables:)
+	result[0]=0
+	result[1]=0
+	result[2]=as_u64(modules.rows)
+	result[3]=as_u64(mutations.rows)
+	if activation!=0:
+		for i in 0..<mutations.rows:
+			let m=plan_mutations_read(t: mutations, cells:, data:, id: i)
+			if ah_plan_equal(data:,item: plan_str(spans:,id: m.name.index),name: target):
+				result[1]=activation
+				break
+	for i in 0..<modules.rows:
+		let row=plan_modules_read(t: modules,cells:,data:,id: i)
+		let src=plan_sources_read(t: sources,cells:,data:,id: row.source)
+		if ah_plan_equal(data:,item: plan_str(spans:,id: src.name.index),name: source):
+			result[0]=as_u64(i)+1
+			break
+	return 0

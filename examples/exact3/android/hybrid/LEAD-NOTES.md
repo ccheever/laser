@@ -1278,3 +1278,40 @@ harvest example. A workspace lock alone cannot invalidate those
 artifacts. The parent now gives the fields check its own target
 under `$CARGO_TARGET_DIR/standalone-fields` in both entry points.
 No change to the group's K or vectors is needed.
+
+## Published engine and plan providers at 6af607bf61
+
+The [assembly](oracle/published.py) stages the owner's unchanged
+files under [shared/published/vendor](shared/published/vendor).
+The parent adds the interfaces after the group releases. Do not
+copy declarations or include a second engine types.lsrk in the
+hybrid module. The [calling conventions](EXPORTS.md#engine-and-plan-providers)
+list the K operations and storage.
+
+### Session, window, flight, dialogs, delta and media
+
+Use `ah_core_setup` for the ordered engine configuration calls.
+Use `ah_core_shell` for the publication, retirement, layout exchange
+and detach of a single session. It imports the provider's CeEngine
+and release operations. Keep one-based handles local to their owner.
+A stale owner must fail before changing an active lease. Actual
+engine projection, callbacks and revision transfer still need the
+[engine requests](NEEDS.md).
+
+### Effects, session and delta
+
+The live data selection goes through `ah_core_shell` operation 5.
+Pass the original DataPath trait ordinal, including conditional
+methods. Operation 9 selects released calls. A 6 requests an empty
+collection. A 1 requests the retained engine operation. The decision
+does not transfer authority over a capability.
+
+### Effects, session, window, colours and media
+
+Use `ah_plan_read` for ordinary plan opening, local mutation and
+module selection, launch derivation and validation. Supply the
+encoded plan unchanged. The launch group publishes a private
+production composition. Its term, header, value and row stores are
+local to a derivation. Continue to use the loader for URL resolution.
+The product mask and the direct loan into product construction
+remain open in NEEDS.md.

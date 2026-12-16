@@ -62,7 +62,7 @@ def stage(folder, group):
     if group not in PINNED:
         return
     before = list(releases(folder, group))
-    pin(folder, "check.py", {"assignments"})
+    pin(folder, "check.py", {"assignments", "main"})
     if group != "lead":
         pin(folder, "combined.py", {"group_copy", "execute_groups", "main"})
     if group == "flight":
@@ -83,6 +83,15 @@ def stage(folder, group):
                      for line in manifest.read_text().splitlines()}
             if paths.intersection(folder / name for name in additions):
                 raise RuntimeError(f"{owner} now imports a queue extension")
+        # These providers are composed by the parent only. No group
+        # can import them through the pre-publication effects graph.
+        published = folder / "shared/published"
+        for owner in ("effects", "flight", "session"):
+            paths = (folder / owner / "join.txt").read_text().splitlines()
+            if any((folder / owner / name).resolve().is_relative_to(published)
+                   for name in paths):
+                raise RuntimeError(f"{owner} now uses published providers")
+        shutil.rmtree(published)
         for name in additions:
             path = folder / name
             assert path.resolve().is_relative_to(folder / "shared")

@@ -10,10 +10,13 @@ line counts together.
 
 | Rust owner or operation | Waiting groups | Import in join.txt |
 |---|---|---|
+| `CoreEngine` | delta, dialogs, effects, flight, media, session, window | [`../shared/published/engine.lsrk`](published/engine.lsrk) |
 | `BTreeSet<u32> node membership` | delta, dialogs, flight, media, motion, session, text, views | [`../shared/nodes_api.lsrk`](nodes_api.lsrk) |
+| `Plan` | colours, effects, media, session, window | [`../shared/published/plan.lsrk`](published/plan.lsrk) |
 | `Session delta_buf` | delta, dialogs, flight, jni, session | [`../shared/frame_api.lsrk`](frame_api.lsrk) |
 | `Session error` | effects, flight, jni, session, window | [`../shared/error_api.lsrk`](error_api.lsrk) |
 | `Session prev_gesture_styles` | delta, flight, motion, session | [`../shared/rows_api.lsrk`](rows_api.lsrk) |
+| `DataPath` | delta, effects, session | [`../shared/published/engine.lsrk`](published/engine.lsrk) |
 | `DialogHostState open` | delta, dialogs, flight, session | [`../shared/modal_api.lsrk`](modal_api.lsrk) |
 | `DynamicColourState accent_ancestors` | colours, delta, flight, session | [`../shared/accent_api.lsrk`](accent_api.lsrk) |
 | `DynamicColourState accent_text_nodes` | colours, delta, flight, session | [`../shared/accent_api.lsrk`](accent_api.lsrk) |
@@ -34,6 +37,7 @@ line counts together.
 | `PauseableClock` | effects, jni, session | [`../shared/clock_api.lsrk`](clock_api.lsrk) |
 | `PendingHttp started` | effects, jni, session | [`../shared/packets_api.lsrk`](packets_api.lsrk) |
 | `QueueTransport aborted` | effects, jni, session | [`../shared/aborted_api.lsrk`](aborted_api.lsrk) |
+| `LaunchSet` | effects, session, window | [`../shared/published/launch.lsrk`](published/launch.lsrk) |
 | `PendingInvokerTransition queue` | dialogs, flight, session | [`../shared/invokers_api.lsrk`](invokers_api.lsrk) |
 | `JniMeasure bridge` | jni | [`../shared/measurer_api.lsrk`](measurer_api.lsrk) |
 | `ScopedEnv release` | jni | [`../shared/envguard_api.lsrk`](envguard_api.lsrk) |

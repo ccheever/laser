@@ -13,7 +13,7 @@ def check(root):
     owner = {p: g["group"] for g in groups for p in g["paths"].split(",")}
     sizes = {p: len((source / p).read_bytes().splitlines()) for p in owner}
     index = (root / "shared/README.md").read_text()
-    links = re.findall(r"^\| `([^`]+)` \| (.+?) \| \[`\.\./shared/([\w.]+)`\]\(\3\) \|$", index, re.M)
+    links = re.findall(r"^\| `([^`]+)` \| (.+?) \| \[`\.\./shared/([\w./]+)`\]\(\3\) \|$", index, re.M)
 
     with (root / "SEAMS.tsv").open() as fp:
         rows = list(csv.DictReader(fp, delimiter="\t"))

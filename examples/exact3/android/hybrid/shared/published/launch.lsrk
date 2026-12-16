@@ -1,0 +1,20 @@
+// The launch group owns the term, name, value and row stores. A count
+// of zero skips URL resolution. A failed derivation publishes no rows.
+pub fn ah_plan_derive(tables: Arena[PlanTable], cells: Arena[u64], data: Slice[u8], spans: Arena[PlanText], router: u32, code: PlanBytes, edit result: Slice[u64]) -> u32:
+	var nodes: Arena[PlanLaunch]=arena_new(0)
+	var children: Arena[u32]=arena_new(0)
+	var names: Arena[PlanText]=arena_new(0)
+	var vslots: Arena[PlanValuesSlot]=arena_new(0)
+	var vcells: Arena[PlanValue]=arena_new(0)
+	var text: Arena[u8]=arena_new(0)
+	var rows: Arena[PlanLaunchRow]=arena_new(0)
+	var headers: Arena[PlanLaunchHeader]=arena_new(0)
+	var refused: Arena[PlanLaunchRefusal]=arena_new(0)
+	let p=PlanLaunchPlan(router:,code:)
+	let zero=PlanRange(start: 0,len: 0)
+	var set=PlanLaunchSet(rows: zero, refused: zero, visits: PlanReads(resources: 0, instructions: 0, nodes: 0, sources: 0, headers: 0, tokens: 0, rows: 0, text: 0))
+	let status=plan_launch_set_derive(tables:, cells:, data:, spans:, p:, edit nodes:, edit children:, edit names:, edit vslots:, edit vcells:, edit text:, edit rows:, edit headers:, edit refused:, edit set:)
+	if status!=0: return status
+	result[0]=as_u64(set.rows.len)
+	result[1]=as_u64(set.refused.len)
+	return 0
