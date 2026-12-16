@@ -1,9 +1,6 @@
 """Reuse a sample only for the same compiler and complete import closure."""
 import json
-import os
-import shutil
-from group_runner import audit, evidence, work, oracle
-import samples
+from group_runner import audit, evidence, work
 
 
 def checked_sample(module):

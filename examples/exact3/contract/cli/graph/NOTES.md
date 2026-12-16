@@ -13,3 +13,19 @@ use diagnostics, package declaration traversal and target admission.
 The fixture runner uses the original test inputs and keeps stock and
 adapted tests separate from capture. The script needs the parent CLI
 oracle helpers as well as the environment in PORTING.md.
+
+## Join order
+
+Stage shared.lsrk, shared/{diagnostics,source_graph,source_table} and
+the lead's vendor/base/{text,codec,digest} as siblings. Group order is
+sources, static_data, load, data, walk, tail, then the replay roots.
+Use the shared declarations directly. The walk imports load and
+the lead's table. Tail imports the same table and graph plus the
+diagnostic batch. One joined replay tests walk and tail.
+
+The lead's graph and table operations are adopted in the experiment.
+The Rust adapter replaces nine individual calls across four modules.
+It does not replace the live GraphBase. The new private traversal
+frames need no shared layout. A future join needs the producer leases
+listed in [NEEDS](../NEEDS.md), especially syntax File, design folding,
+checked types and lowering.

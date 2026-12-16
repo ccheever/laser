@@ -68,3 +68,61 @@ no heap on this path. The extra UTF-8 walk and checked ABI are included
 in K. The source row holds five u32 fields and a cache entry holds four.
 The session supplies interned bytes. No integrated memory or speed win
 established. No new language change proposed.
+
+## Source loading
+
+[inferred] Measure 4,000 digests of the locals test corpus per sample
+with the same comparison rule. Compare the shipping plan_digest to K
+with a fresh 64-byte vector converted to a string and check all bytes.
+
+[observed] All 50 captured revisions matched the shipping digest.
+[Digest pairs](oracle/hash_bench.csv) had medians of 28157083 ns Rust,
+33848625 K and 34617541 Rust repeat, median paired delta +9078042 ns.
+The K wrapper borrows a 64-byte output, uses a 32-byte hash buffer and
+the shared base SHA-256 and hex routines. Each source row and traversal
+edge holds five u32 fields, with another u32 per active ID. Failed child
+slots survive for diagnostics. This does not measure retained Rust ASTs.
+Keep Rust. No new compiler feature is necessary for these rows.
+
+[observed] The first load build said "Lean certify gate failed on
+\`load\` (5 residual site(s)): cli_graph_digest failed certify no_alloc".
+The shared hex function exposes no such guarantee. The ordinary full
+Lean build succeeded. There is no allocation certificate for this entry.
+
+## Package and graph work
+
+[observed] data.lsrk writes each candidate into an exclusive byte
+loan. It keeps .ts and .tsx substitution after both index files and
+returns a distinct end status. The oracle copies the Rust ts_file body
+unchanged from the pin and varies directory contents. Its 160 queries
+include short names, a non-ASCII stem, misses and collisions. The
+named binding and alias walk tests use provider rows. The live parser
+and package reader still run in Rust. No K OXC equivalent was found.
+
+[observed] The resolved walk stores a document ID and cursor per
+active frame (eight payload bytes) in addition to source and edge
+storage. Per-call arenas drop on all exits. It traverses uses in
+order, skips completed files, distinguishes a conflicting local
+origin, and leaves a consulted prefix and source table on ordinary
+failure. The joined tail consumes that table, so file IDs, repeated
+consultations and cycle errors are compared in publication order.
+Seven Rust graphs with and without an explicitly selected design
+supply 14 answers. Alias and rejection controls use constructed rows.
+The final directory is five pairs of u32 endpoints. Temporary table
+sorting uses one u32 index per entry. These are logical costs before
+arena capacity, metadata, provider payloads and growth.
+
+[observed] The first joined tail verify reported "no proof slot for
+`i` at the 32-variable limit" and a failed cutpoint. Moving separate
+loops to head, assets and missing-path helpers restored the full Lean
+gate with runtime checks. A row slice lacks the scalar take method,
+so the tail checks explicit counts before any publication. Recording
+the compiler limit and reusing the existing row-slice work is enough
+for now. No separate language change is proposed.
+
+[inferred] The next performance experiment should measure the entire
+joined graph after the file and design providers land. Linear scans
+of active IDs and insertion sorting may lose on large packages. Try a
+K-owned path index and an order vector, keeping first-match behavior,
+disjoint loans and refusal rollback. Raw pairs here measure individual
+sections. No speed or memory parity claim extends to the full graph.

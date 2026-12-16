@@ -1,15 +1,14 @@
 from pathlib import Path
 import json
-import os
 import re
 import shutil
 import sys
 
 sys.path.insert(0, str(Path.cwd().parent/'oracle'))
-from group_runner import (audit, evidence, finish, laser, oracle, repo, run,
+from group_runner import (evidence, finish, laser, oracle, repo, run,
                           rust, rustc, wasm_replay, work)
 
-modules = ['sources','static_data']
+modules = ['sources','static_data','load','data','walk','tail']
 cli = rust/'contract/cli'
 
 
@@ -24,8 +23,6 @@ def capture():
     rustc('harvest', 'harvest', deps=['serde_json'])
     rows = run(2, 'harvest', ['./harvest'])
     vectors = oracle/'beside.tsv'
-    if 'record' in sys.argv:
-        vectors.write_text(rows)
     assert rows == vectors.read_text()
     evidence['rungs']['2'][-1].update(vectors=len(rows.splitlines()), manifests=len(snippets))
     lines = ['from "sources.lsrk" import cli_code_beside, cli_design_path, cli_design_path_in',
@@ -36,6 +33,9 @@ def capture():
                   f'\tif cli_design_path(parent: true, named: {named}, app: {app}, exists: {exists}, beside: 12)!={design}: return false']
     lines += ['\tif cli_design_path(parent: false, named: 1, app: true, exists: true, beside: 2)!=4294967295: return false',
               '\treturn cli_design_path_in(parent: true, named: 4294967295, app: true, exists: false, overlay: true, beside: 2)==2']
+    support=(oracle/'source_tests.lsrk').read_text().splitlines()
+    lines[0]+= ', '+support[0].split(' import ')[1]
+    lines.extend(support[1:])
     (work/'sources_test.lsrk').write_text('\n'.join(lines)+'\n')
 
 
@@ -48,7 +48,7 @@ def main():
                    '--lib','--message-format=json'],cwd=rust)
     shutil.copyfile(repo.parent/'shared.lsrk',work/'shared.lsrk')
     run(1,'snapshot',['python3',repo.parent/'oracle/snapshot.py'])
-    for mod in ['source_table','source_graph']:
+    for mod in ['source_table','source_graph','diagnostics']:
         shutil.copyfile(repo.parent/'shared'/(mod+'.lsrk'),work/(mod+'.lsrk'))
     for mod in ['text','digest','codec']:
         shutil.copyfile(repo.parent/'vendor/base'/(mod+'.lsrk'),work/(mod+'.lsrk'))
@@ -59,30 +59,57 @@ def main():
         run(1,'build_'+module,[laser,'build',name,'--lean','--release',
                                '--static-lib','lib'+module+'.a','--emit-abi','abi'])
     capture()
+    from observations import hash_bench, digest_tests, data_tests, tail_tests, source_oracles
     if 'bench' in sys.argv:
+        hash_bench()
         shutil.copyfile(oracle/'bench.rs',work/'bench.rs')
         rustc('bench','bench','-L','native=.','-l','static=sources')
         samples = run(2,'bench',['./bench'])
         from static_check import generate
         generate()
         paths = run(2,'bench_specs',['./generate','bench'])
-        (oracle/'spec_bench.csv').write_text(paths)
         print(samples, paths)
-        (oracle/'bench.csv').write_text(samples)
         return
     from static_check import static
     static()
-    entries = [m+'_test.lsrk' for m in modules]
+    source_oracles()
+    digest_tests()
+    data_tests()
+    tail_tests()
+    # The walk and tail share one joined test root.
+    roots = [m for m in modules if m!='walk']
+    entries = [m+'_test.lsrk' for m in roots]
     report = json.loads(run(2,'native',[laser,'test',*entries,'--json']))
     assert report['ok'] and report['passed'] and all(e['status']=='complete' for e in report['entries'])
     assert [Path(e['path']).name for e in report['entries']]==entries
     evidence['rungs']['2'][-1].update(passed=report['passed'], failed=report['failed'])
-    wasm_replay('graph_join',modules)
+    for module in roots:
+        wasm_replay('graph_'+module,[module])
+    integrate()
     for module in modules:
         checked_sample(module)
 
 
-if 'bench' in sys.argv:
-    main()
-else:
-    finish(main)
+def integrate():
+    from cases import harvest_cases, stock
+    from adapter.install import install
+    from adapter.suite import compare, suite
+    from adapter.controls import controls
+    run(3,'stock_tree',['python3',stock,'stock'])
+    assert harvest_cases()==(oracle/'inputs.jsonl').read_text()
+    baseline=suite(False)
+    install(['sources','static_data','load','data'])
+    controls()
+    compare(baseline,suite(True))
+    for rung in evidence['rungs'].values():
+        for step in rung:
+            if 'TMPDIR' in step.get('env',{}):
+                step['env']['TMPDIR']='$CARGO_TARGET_DIR/../graph-fixtures'
+    evidence['integration_scope']='Nine binding calls in four partial source files. No whole-file replacement.'
+
+
+if __name__=='__main__':
+    if 'bench' in sys.argv:
+        main()
+    else:
+        finish(main)

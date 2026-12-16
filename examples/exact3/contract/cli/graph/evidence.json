@@ -21,8 +21,8 @@
         "cwd": "$WORK",
         "command": "$LASER verify sources.lsrk --lean",
         "exit": 0,
-        "approved": 1,
-        "residual": 0
+        "approved": 4,
+        "residual": 2
       },
       {
         "name": "build_sources",
@@ -47,12 +47,43 @@
         "residual": 67
       },
       {
-        "name": "build_graph_join",
+        "name": "verify_load",
         "cwd": "$WORK",
-        "command": "$LASER build graph_join.lsrk --release --lean --target=wasm32 --wasm-export laser_test_cli_graph_beside --wasm-export laser_test_cli_graph_cache --wasm-export laser_test_cli_graph_bounds --wasm-export laser_test_cli_graph_data_size --wasm-export laser_test_cli_graph_file_0 --wasm-export laser_test_cli_graph_file_1 --wasm-export laser_test_cli_graph_file_2 --wasm-export laser_test_cli_graph_file_3 --wasm-export laser_test_cli_graph_file_4 --wasm-export laser_test_cli_graph_file_5 --wasm-export laser_test_cli_graph_file_6 --wasm-export laser_test_cli_graph_file_7 --wasm-export laser_test_cli_graph_file_8 --wasm-export laser_test_cli_graph_file_9 --wasm-export laser_test_cli_graph_file_10 --wasm-export laser_test_cli_graph_file_11 --wasm-export laser_test_cli_graph_file_12 --wasm-export laser_test_cli_graph_file_13 --wasm-export laser_test_cli_graph_file_14 --wasm-export laser_test_cli_graph_file_15 --wasm-export laser_test_cli_graph_file_16 --wasm-export laser_test_cli_graph_file_17 --wasm-export laser_test_cli_graph_file_18 --wasm-export laser_test_cli_graph_file_19 --wasm-export laser_test_cli_graph_file_20 --wasm-export laser_test_cli_graph_file_21 --wasm-export laser_test_cli_graph_file_22 --wasm-export laser_test_cli_graph_file_23 --wasm-export laser_test_cli_graph_file_24 --wasm-export laser_test_cli_graph_file_25 --wasm-export laser_test_cli_graph_raw -o graph_join.wasm",
+        "command": "$LASER verify load.lsrk --lean",
         "exit": 0,
-        "approved": 121,
-        "residual": 67
+        "approved": 22,
+        "residual": 5
+      },
+      {
+        "name": "build_load",
+        "cwd": "$WORK",
+        "command": "$LASER build load.lsrk --lean --release --static-lib libload.a --emit-abi abi",
+        "exit": 0,
+        "approved": 224,
+        "residual": 75
+      },
+      {
+        "name": "verify_data",
+        "cwd": "$WORK",
+        "command": "$LASER verify data.lsrk --lean",
+        "exit": 0,
+        "approved": 42,
+        "residual": 21
+      },
+      {
+        "name": "build_data",
+        "cwd": "$WORK",
+        "command": "$LASER build data.lsrk --lean --release --static-lib libdata.a --emit-abi abi",
+        "exit": 0,
+        "approved": 105,
+        "residual": 62
+      },
+      {
+        "name": "verify_tail",
+        "cwd": "$WORK",
+        "command": "$LASER verify tail.lsrk --lean",
+        "exit": 1,
+        "error": "CUTPOINT_FAIL] cli_graph_base_tail_with_design (line 84:3 (4157..4174)) site #20 [bounds_check]: site #20 (bounds_check) revoked because a loop/branch cutpoint in `cli_graph_base_tail_with_design` failed\n      hint: Strengthen the enclosing loop `invariant` so entry and back-edge Farkas certificates succeed.\n    [LEAN_CUTPOINT_FAIL] cli_graph_base_tail_with_design (line 87:3 (4331..4377)) site #21 [bounds_check]: site #21 (bounds_check) revoked because a loop/branch cutpoint in `cli_graph_base_tail_with_design` failed\n      hint: Strengthen the enclosing loop `invariant` so entry and back-edge Farkas certificates succeed.\n    [LEAN_CONSERVATIVE_OP] cli_graph_base_tail_with_design (line 89:3 (4406..4429)) site #22 [bounds_check]: no proof slot for `i` at the 32-variable limit\n      hint: Extract the guarded access into a smaller helper.\n    [LEAN_CONSERVATIVE_OP] cli_graph_base_tail_with_design (line 90:4 (4433..4484)) site #23 [bounds_check]: no proof slot for `i` at the 32-variable limit\n      hint: Extract the guarded access into a smaller helper. (enclosing guard note: this record field read has no tracked scalar value; Bind the field to a local after the last possible write or call. Guard and use that same local. For a bound from another field of the same record, compare the fields first in `and` or `or` only if both tests can safely run in either order.)\n    [LEAN_CONSERVATIVE_OP] cli_graph_base_tail_with_design (line 92:3 (4514..4561)) site #24 [bounds_check]: no proof slot for `i` at the 32-variable limit\n      hint: Extract the guarded access into a smaller helper.\n"
       }
     ],
     "2": [
@@ -67,96 +98,6 @@
         "cwd": "$RUST_TREE",
         "command": "cargo build --release --offline --locked -p contract --lib --message-format=json",
         "exit": 0
-      },
-      {
-        "name": "compile_harvest",
-        "cwd": "$WORK",
-        "command": "rustc @harvest.args",
-        "exit": 0
-      },
-      {
-        "name": "harvest",
-        "cwd": "$WORK",
-        "command": "./harvest",
-        "exit": 0,
-        "vectors": 54,
-        "manifests": 13
-      },
-      {
-        "name": "compile_generate",
-        "cwd": "$WORK",
-        "command": "rustc --edition=2024 -O generate.rs -L native=. -l static=static_data -o generate",
-        "exit": 0
-      },
-      {
-        "name": "generate",
-        "cwd": "$WORK",
-        "command": "./generate",
-        "exit": 0,
-        "json_text_invalid_unsupported": [
-          18296,
-          49698,
-          843275,
-          88731
-        ]
-      },
-      {
-        "name": "compile_static",
-        "cwd": "$WORK",
-        "command": "rustc @static.args",
-        "exit": 0
-      },
-      {
-        "name": "static",
-        "cwd": "$WORK",
-        "command": "./static",
-        "exit": 0,
-        "observations": 27
-      },
-      {
-        "name": "native",
-        "cwd": "$WORK",
-        "command": "$LASER test sources_test.lsrk static_data_test.lsrk --json",
-        "exit": 0,
-        "passed": 31,
-        "failed": 0
-      },
-      {
-        "name": "wasm_graph_join",
-        "cwd": "$WORK",
-        "command": "node $CLI/shared/oracle/wasm.js graph_join.wasm test_cli_graph_beside test_cli_graph_cache test_cli_graph_bounds test_cli_graph_data_size test_cli_graph_file_0 test_cli_graph_file_1 test_cli_graph_file_2 test_cli_graph_file_3 test_cli_graph_file_4 test_cli_graph_file_5 test_cli_graph_file_6 test_cli_graph_file_7 test_cli_graph_file_8 test_cli_graph_file_9 test_cli_graph_file_10 test_cli_graph_file_11 test_cli_graph_file_12 test_cli_graph_file_13 test_cli_graph_file_14 test_cli_graph_file_15 test_cli_graph_file_16 test_cli_graph_file_17 test_cli_graph_file_18 test_cli_graph_file_19 test_cli_graph_file_20 test_cli_graph_file_21 test_cli_graph_file_22 test_cli_graph_file_23 test_cli_graph_file_24 test_cli_graph_file_25 test_cli_graph_raw",
-        "exit": 0,
-        "passed": 31,
-        "tests": 31,
-        "target": "wasm32"
-      },
-      {
-        "name": "audit_sources",
-        "cwd": "$WORK/audit",
-        "command": "kmutate sources.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/sources-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test sources_test.lsrk'",
-        "exit": 0,
-        "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-        "inputs_sha256": "b0049cf993961e2fff9e3a75be269aff7db503a1d60ba092bd6e4e7285d7d72c",
-        "replay_sha256": "b0049cf993961e2fff9e3a75be269aff7db503a1d60ba092bd6e4e7285d7d72c",
-        "possible": 24,
-        "seeded": 24,
-        "refused": 24,
-        "survivors": [],
-        "timeouts": []
-      },
-      {
-        "name": "audit_static_data",
-        "cwd": "$WORK/audit",
-        "command": "kmutate static_data.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/static_data-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test static_data_test.lsrk'",
-        "exit": 0,
-        "reused": true,
-        "inputs_sha256": "86d52181e9c65390fab163963915df0e84d030286e824cfae545040e5622e256",
-        "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-        "possible": 299,
-        "seeded": 40,
-        "refused": 40,
-        "survivors": [],
-        "timeouts": []
       }
     ],
     "3": []
@@ -166,5 +107,7 @@
     "TMPDIR": "$WORK"
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "failed_steps": []
+  "failed_steps": [
+    "verify_tail: CUTPOINT_FAIL] cli_graph_base_tail_with_design (line 84:3 (4157..4174)) site #20 [bounds_check]: site #20 (bounds_check) revoked because a loop/branch cutpoint in `cli_graph_base_tail_with_design` failed\n      hint: Strengthen the enclosing loop `invariant` so entry and back-edge Farkas certificates succeed.\n    [LEAN_CUTPOINT_FAIL] cli_graph_base_tail_with_design (line 87:3 (4331..4377)) site #21 [bounds_check]: site #21 (bounds_check) revoked because a loop/branch cutpoint in `cli_graph_base_tail_with_design` failed\n      hint: Strengthen the enclosing loop `invariant` so entry and back-edge Farkas certificates succeed.\n    [LEAN_CONSERVATIVE_OP] cli_graph_base_tail_with_design (line 89:3 (4406..4429)) site #22 [bounds_check]: no proof slot for `i` at the 32-variable limit\n      hint: Extract the guarded access into a smaller helper.\n    [LEAN_CONSERVATIVE_OP] cli_graph_base_tail_with_design (line 90:4 (4433..4484)) site #23 [bounds_check]: no proof slot for `i` at the 32-variable limit\n      hint: Extract the guarded access into a smaller helper. (enclosing guard note: this record field read has no tracked scalar value; Bind the field to a local after the last possible write or call. Guard and use that same local. For a bound from another field of the same record, compare the fields first in `and` or `or` only if both tests can safely run in either order.)\n    [LEAN_CONSERVATIVE_OP] cli_graph_base_tail_with_design (line 92:3 (4514..4561)) site #24 [bounds_check]: no proof slot for `i` at the 32-variable limit\n      hint: Extract the guarded access into a smaller helper.\n"
+  ]
 }
