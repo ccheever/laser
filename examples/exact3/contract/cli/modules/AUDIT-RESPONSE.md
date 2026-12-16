@@ -51,6 +51,24 @@ invalidated tests. Every targeted fault must fail a named test.
 With LANE_ROOT and RUST_TREE unset, the standalone K build passed all
 289 tests on native, ASan/UBSan and Pilot.
 
+The full check also passed all 289 tests on Wasm. Six fresh kmutate
+samples for each of bounds.lsrk, rewrite.lsrk and json.lsrk produced
+16 named Wasm test failures and two compiler rejections. None survived.
+The other twelve files kept their 72 samples from commit 6df33a1156
+under compiler 335a4d45. The harness compared the source bytes with
+that commit and verified the old vectors were unchanged before it
+reused those records. The three equivalent changes are listed in
+[mutation-survivors.tsv](mutation-survivors.tsv).
+
+To reproduce the scoped sweep with the original history available, run
+
+```sh
+CLI_MODULES_AUDIT_FROM=6df33a115696524acb10bb600548da665a8e99c6 \
+CLI_MODULES_RESAMPLE=bounds.lsrk,json.lsrk,rewrite.lsrk ./check.sh
+```
+
+An ordinary `./check.sh` runs all fifteen files from the current checkout.
+
 ## Round 2
 
 The [ledger](coverage.csv) marked modules.rs and shape_schema.rs partial
