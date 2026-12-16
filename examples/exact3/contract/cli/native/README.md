@@ -46,3 +46,5 @@ for raw paired measurements. Initial workload is platform mask lookup over
 all seven names and near misses. Rotate optimized Rust, a Rust repeat and
 K in each round, compare checksums and report paired ratios and memory.
 Keep shipping Rust until the integrated workloads establish parity.
+
+Initial oracle scaffolding includes reference.rs and bench.rs. No runtime adapter yet.

@@ -1,0 +1,96 @@
+{
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "rungs": {
+    "1": [
+      {
+        "name": "rustc",
+        "cwd": "$RUST_TREE",
+        "command": "rustc --version",
+        "exit": 0
+      },
+      {
+        "name": "compiler",
+        "cwd": "$WORK",
+        "command": "$LASER --version",
+        "exit": 0
+      },
+      {
+        "name": "verify_platform",
+        "cwd": "$WORK",
+        "command": "$LASER verify platform.lsrk --lean",
+        "exit": 0,
+        "approved": 3,
+        "residual": 6
+      },
+      {
+        "name": "build_platform",
+        "cwd": "$WORK",
+        "command": "$LASER build platform.lsrk --release --lean --emit-abi abi --static-lib libplatform.a",
+        "exit": 0
+      },
+      {
+        "name": "build_platform_wasm",
+        "cwd": "$WORK",
+        "command": "$LASER build platform_wasm.lsrk --release --lean --target=wasm32 --wasm-export laser_test_cli_platform_0 --wasm-export laser_test_cli_platform_1 --wasm-export laser_test_cli_platform_2 --wasm-export laser_test_cli_platform_3 --wasm-export laser_test_cli_platform_4 --wasm-export laser_test_cli_platform_5 --wasm-export laser_test_cli_platform_6 --wasm-export laser_test_cli_platform_7 --wasm-export laser_test_cli_platform_8 --wasm-export laser_test_cli_platform_9 --wasm-export laser_test_cli_platform_10 --wasm-export laser_test_cli_platform_11 --wasm-export laser_test_cli_platform_12 --wasm-export laser_test_cli_platform_13 --wasm-export laser_test_cli_platform_14 --wasm-export laser_test_cli_platform_15 --wasm-export laser_test_cli_platform_16 --wasm-export laser_test_cli_platform_17 --wasm-export laser_test_cli_platform_18 --wasm-export laser_test_cli_platform_19 --wasm-export laser_test_cli_platform_20 --wasm-export laser_test_cli_platform_21 --wasm-export laser_test_cli_platform_22 --wasm-export laser_test_cli_platform_23 --wasm-export laser_test_cli_platform_24 --wasm-export laser_test_cli_platform_25 --wasm-export laser_test_cli_platform_26 --wasm-export laser_test_cli_platform_27 --wasm-export laser_test_cli_platform_28 --wasm-export laser_test_cli_platform_29 --wasm-export laser_test_cli_platform_30 --wasm-export laser_test_cli_platform_31 --wasm-export laser_test_cli_platform_32 --wasm-export laser_test_cli_platform_33 --wasm-export laser_test_cli_platform_34 --wasm-export laser_test_cli_platform_35 --wasm-export laser_test_cli_platform_36 --wasm-export laser_test_cli_platform_37 --wasm-export laser_test_cli_platform_38 --wasm-export laser_test_cli_platform_39 --wasm-export laser_test_cli_platform_40 --wasm-export laser_test_cli_platform_41 --wasm-export laser_test_cli_platform_42 --wasm-export laser_test_cli_platform_43 --wasm-export laser_test_cli_platform_44 --wasm-export laser_test_cli_platform_45 --wasm-export laser_test_cli_platform_46 --wasm-export laser_test_cli_platform_47 --wasm-export laser_test_cli_platform_48 --wasm-export laser_test_cli_platform_49 --wasm-export laser_test_cli_platform_50 --wasm-export laser_test_cli_platform_51 --wasm-export laser_test_cli_platform_52 --wasm-export laser_test_cli_platform_53 --wasm-export laser_test_cli_platform_54 --wasm-export laser_test_cli_platform_55 --wasm-export laser_test_cli_platform_56 --wasm-export laser_test_cli_platform_57 --wasm-export laser_test_cli_platform_58 --wasm-export laser_test_cli_platform_59 --wasm-export laser_test_cli_platform_60 --wasm-export laser_test_cli_platform_61 --wasm-export laser_test_cli_platform_62 --wasm-export laser_test_cli_platform_63 --wasm-export laser_test_cli_platform_64 --wasm-export laser_test_cli_platform_65 --wasm-export laser_test_cli_platform_66 --wasm-export laser_test_cli_platform_67 --wasm-export laser_test_cli_platform_68 --wasm-export laser_test_cli_platform_69 --wasm-export laser_test_cli_platform_70 --wasm-export laser_test_cli_platform_71 --wasm-export laser_test_cli_platform_72 --wasm-export laser_test_cli_platform_73 --wasm-export laser_test_cli_platform_74 --wasm-export laser_test_cli_platform_75 --wasm-export laser_test_cli_platform_76 --wasm-export laser_test_cli_platform_77 --wasm-export laser_test_cli_platform_78 --wasm-export laser_test_cli_platform_79 --wasm-export laser_test_cli_platform_80 --wasm-export laser_test_cli_platform_81 --wasm-export laser_test_cli_platform_82 --wasm-export laser_test_cli_platform_83 --wasm-export laser_test_cli_platform_84 --wasm-export laser_test_cli_platform_85 --wasm-export laser_test_cli_platform_86 --wasm-export laser_test_cli_platform_87 --wasm-export laser_test_cli_platform_88 --wasm-export laser_test_cli_platform_89 --wasm-export laser_test_cli_platform_90 --wasm-export laser_test_cli_platform_91 --wasm-export laser_test_cli_platform_92 --wasm-export laser_test_cli_platform_93 --wasm-export laser_test_cli_platform_94 --wasm-export laser_test_cli_platform_95 --wasm-export laser_test_cli_platform_96 --wasm-export laser_test_cli_platform_97 --wasm-export laser_test_cli_platform_98 --wasm-export laser_test_cli_platform_99 --wasm-export laser_test_cli_platform_100 --wasm-export laser_test_cli_platform_101 --wasm-export laser_test_cli_platform_102 --wasm-export laser_test_cli_platform_103 --wasm-export laser_test_cli_platform_104 --wasm-export laser_test_cli_platform_105 --wasm-export laser_test_cli_platform_106 --wasm-export laser_test_cli_platform_107 --wasm-export laser_test_cli_platform_108 --wasm-export laser_test_cli_platform_109 --wasm-export laser_test_cli_platform_110 --wasm-export laser_test_cli_platform_111 --wasm-export laser_test_cli_platform_112 --wasm-export laser_test_cli_platform_113 --wasm-export laser_test_cli_platform_114 --wasm-export laser_test_cli_platform_115 --wasm-export laser_test_cli_platform_116 --wasm-export laser_test_cli_platform_117 --wasm-export laser_test_cli_platform_118 --wasm-export laser_test_cli_platform_119 --wasm-export laser_test_cli_platform_120 --wasm-export laser_test_cli_platform_121 --wasm-export laser_test_cli_platform_122 --wasm-export laser_test_cli_platform_123 --wasm-export laser_test_cli_platform_124 --wasm-export laser_test_cli_platform_125 --wasm-export laser_test_cli_platform_126 --wasm-export laser_test_cli_platform_127 --wasm-export laser_test_cli_platform_128 --wasm-export laser_test_cli_platform_129 --wasm-export laser_test_cli_platform_130 --wasm-export laser_test_cli_platform_131 --wasm-export laser_test_cli_platform_132 --wasm-export laser_test_cli_platform_133 --wasm-export laser_test_cli_platform_134 --wasm-export laser_test_cli_platform_135 --wasm-export laser_test_cli_platform_136 --wasm-export laser_test_cli_platform_137 --wasm-export laser_test_cli_platform_138 --wasm-export laser_test_cli_platform_139 --wasm-export laser_test_cli_platform_140 --wasm-export laser_test_cli_platform_141 --wasm-export laser_test_cli_platform_142 --wasm-export laser_test_cli_platform_143 --wasm-export laser_test_cli_platform_144 --wasm-export laser_test_cli_platform_145 --wasm-export laser_test_cli_platform_146 --wasm-export laser_test_cli_platform_147 --wasm-export laser_test_cli_platform_148 --wasm-export laser_test_cli_platform_149 --wasm-export laser_test_cli_platform_150 --wasm-export laser_test_cli_platform_151 --wasm-export laser_test_cli_platform_152 --wasm-export laser_test_cli_platform_153 --wasm-export laser_test_cli_platform_154 --wasm-export laser_test_cli_platform_155 --wasm-export laser_test_cli_platform_156 --wasm-export laser_test_cli_platform_157 --wasm-export laser_test_cli_platform_158 --wasm-export laser_test_cli_platform_159 --wasm-export laser_test_cli_platform_160 --wasm-export laser_test_cli_platform_161 --wasm-export laser_test_cli_platform_162 -o platform_wasm.wasm",
+        "exit": 0,
+        "approved": 3,
+        "residual": 6
+      }
+    ],
+    "2": [
+      {
+        "name": "cargo",
+        "cwd": "$RUST_TREE",
+        "command": "cargo build --offline --locked -p contract --lib --message-format=json",
+        "exit": 0
+      },
+      {
+        "name": "link_reference",
+        "cwd": "$WORK",
+        "command": "rustc @reference.args",
+        "exit": 0
+      },
+      {
+        "name": "vectors",
+        "cwd": "$WORK",
+        "command": "./reference",
+        "exit": 0
+      },
+      {
+        "name": "replay_platform",
+        "cwd": "$WORK",
+        "command": "$LASER test platform_test.lsrk --json",
+        "exit": 0,
+        "passed": 163
+      },
+      {
+        "name": "wasm_platform_wasm",
+        "cwd": "$WORK",
+        "command": "node $CLI/shared/oracle/wasm.js platform_wasm.wasm test_cli_platform_0 test_cli_platform_1 test_cli_platform_2 test_cli_platform_3 test_cli_platform_4 test_cli_platform_5 test_cli_platform_6 test_cli_platform_7 test_cli_platform_8 test_cli_platform_9 test_cli_platform_10 test_cli_platform_11 test_cli_platform_12 test_cli_platform_13 test_cli_platform_14 test_cli_platform_15 test_cli_platform_16 test_cli_platform_17 test_cli_platform_18 test_cli_platform_19 test_cli_platform_20 test_cli_platform_21 test_cli_platform_22 test_cli_platform_23 test_cli_platform_24 test_cli_platform_25 test_cli_platform_26 test_cli_platform_27 test_cli_platform_28 test_cli_platform_29 test_cli_platform_30 test_cli_platform_31 test_cli_platform_32 test_cli_platform_33 test_cli_platform_34 test_cli_platform_35 test_cli_platform_36 test_cli_platform_37 test_cli_platform_38 test_cli_platform_39 test_cli_platform_40 test_cli_platform_41 test_cli_platform_42 test_cli_platform_43 test_cli_platform_44 test_cli_platform_45 test_cli_platform_46 test_cli_platform_47 test_cli_platform_48 test_cli_platform_49 test_cli_platform_50 test_cli_platform_51 test_cli_platform_52 test_cli_platform_53 test_cli_platform_54 test_cli_platform_55 test_cli_platform_56 test_cli_platform_57 test_cli_platform_58 test_cli_platform_59 test_cli_platform_60 test_cli_platform_61 test_cli_platform_62 test_cli_platform_63 test_cli_platform_64 test_cli_platform_65 test_cli_platform_66 test_cli_platform_67 test_cli_platform_68 test_cli_platform_69 test_cli_platform_70 test_cli_platform_71 test_cli_platform_72 test_cli_platform_73 test_cli_platform_74 test_cli_platform_75 test_cli_platform_76 test_cli_platform_77 test_cli_platform_78 test_cli_platform_79 test_cli_platform_80 test_cli_platform_81 test_cli_platform_82 test_cli_platform_83 test_cli_platform_84 test_cli_platform_85 test_cli_platform_86 test_cli_platform_87 test_cli_platform_88 test_cli_platform_89 test_cli_platform_90 test_cli_platform_91 test_cli_platform_92 test_cli_platform_93 test_cli_platform_94 test_cli_platform_95 test_cli_platform_96 test_cli_platform_97 test_cli_platform_98 test_cli_platform_99 test_cli_platform_100 test_cli_platform_101 test_cli_platform_102 test_cli_platform_103 test_cli_platform_104 test_cli_platform_105 test_cli_platform_106 test_cli_platform_107 test_cli_platform_108 test_cli_platform_109 test_cli_platform_110 test_cli_platform_111 test_cli_platform_112 test_cli_platform_113 test_cli_platform_114 test_cli_platform_115 test_cli_platform_116 test_cli_platform_117 test_cli_platform_118 test_cli_platform_119 test_cli_platform_120 test_cli_platform_121 test_cli_platform_122 test_cli_platform_123 test_cli_platform_124 test_cli_platform_125 test_cli_platform_126 test_cli_platform_127 test_cli_platform_128 test_cli_platform_129 test_cli_platform_130 test_cli_platform_131 test_cli_platform_132 test_cli_platform_133 test_cli_platform_134 test_cli_platform_135 test_cli_platform_136 test_cli_platform_137 test_cli_platform_138 test_cli_platform_139 test_cli_platform_140 test_cli_platform_141 test_cli_platform_142 test_cli_platform_143 test_cli_platform_144 test_cli_platform_145 test_cli_platform_146 test_cli_platform_147 test_cli_platform_148 test_cli_platform_149 test_cli_platform_150 test_cli_platform_151 test_cli_platform_152 test_cli_platform_153 test_cli_platform_154 test_cli_platform_155 test_cli_platform_156 test_cli_platform_157 test_cli_platform_158 test_cli_platform_159 test_cli_platform_160 test_cli_platform_161 test_cli_platform_162",
+        "exit": 0,
+        "passed": 163,
+        "tests": 163,
+        "target": "wasm32"
+      },
+      {
+        "name": "audit_platform",
+        "cwd": "$WORK/mutate-platform",
+        "command": "kmutate platform.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 240 --out $WORK/platform.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test platform_test.lsrk'",
+        "exit": 0,
+        "seeded": 40,
+        "refused": 40,
+        "survivors": [],
+        "sha256": "ed3146b2c305781c6ce855f1b6377d04009fdb8f20d5aecefcd73d9a12fb88c5"
+      }
+    ],
+    "3": []
+  },
+  "env": {
+    "CARGO_MANIFEST_DIR": "$RUST_TREE/contract/cli",
+    "TMPDIR": "$WORK"
+  },
+  "rustc_version": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "failed_steps": []
+}
