@@ -58,3 +58,18 @@ pub fn layouts() -> Vec<(Result<u64>, Vec<u8>)> {
         })
         .collect()
 }
+
+pub fn generated(seed: u64) -> (Result<u64>, Vec<u8>) {
+    let cx = Rc::new(Context {
+        raw: Raw((seed % 4) as u32, Default::default()),
+    });
+    let binding = vk::DescriptorSetLayoutBinding::default()
+        .binding((seed >> 32) as u32)
+        .descriptor_type(vk::DescriptorType::UNIFORM_BUFFER)
+        .descriptor_count(1)
+        .stage_flags(vk::ShaderStageFlags::VERTEX);
+    let slice = [binding];
+    let info = vk::DescriptorSetLayoutCreateInfo::default().bindings(&slice);
+    let answer = cx.set_layout(&info).map(|x| x.0.as_raw());
+    (answer, cx.raw.1.take())
+}

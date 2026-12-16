@@ -44,3 +44,32 @@ pub fn test_gv_objects_memory_widths() -> bool:
 	if gv_objects_memory(edit q: a.as_mut_slice())!=4: return false
 	a[10]=0
 	return gv_objects_memory(edit q: a.as_mut_slice())==1
+
+pub fn test_gv_objects_memory_release_protocol() -> bool:
+	var a: FixedArray[u64, 58]=fixed_new()
+	a[0]=3
+	a[57]=1
+	if gv_objects_memory(edit q: a.as_mut_slice())!=0 or a[3]!=2: return false
+	a[57]=0
+	a[3]=1535
+	if gv_objects_memory(edit q: a.as_mut_slice())!=4: return false
+	a[3]=1547
+	if gv_objects_memory(edit q: a.as_mut_slice())!=4: return false
+	a[3]=1
+	a[9]=42
+	a[10]=43
+	a[16]=1
+	if gv_objects_memory(edit q: a.as_mut_slice())!=4: return false
+	a[57]=1
+	if gv_objects_memory(edit q: a.as_mut_slice())!=1 or a[3]!=1545 or a[4]!=42: return false
+	a[18]=a[2]
+	a[19]=1
+	if gv_objects_memory(edit q: a.as_mut_slice())!=4: return false
+	a[19]=0
+	a[4]=43
+	if gv_objects_memory(edit q: a.as_mut_slice())!=4 or a[9]!=42: return false
+	a[4]=42
+	if gv_objects_memory(edit q: a.as_mut_slice())!=1 or a[4]!=43 or a[3]!=1546: return false
+	a[18]=a[2]
+	if gv_objects_memory(edit q: a.as_mut_slice())!=0 or a[10]!=0: return false
+	return gv_objects_memory(edit q: a.as_mut_slice())==4

@@ -9,28 +9,36 @@ pub fn traces() -> Vec<(String, Vec<[u64; 4]>)> {
     for fail in [0, 1537, 1541, 1543, 1, 2, 3] {
         for mask in [1, 2, 3] {
             for dedicated in [0, 1] {
-                let input = [3, fail, dedicated, mask, 0];
-                let raw = Rc::new(Raw {
-                    input,
-                    trace: RefCell::new(Vec::new()),
-                });
-                let cx = Rc::new(Context {
-                    raw: raw.clone(),
-                    instance: Instance { raw: raw.clone() },
-                    physical: vk::PhysicalDevice::null(),
-                });
-                let answer = cx
-                    .transient_image(&vk::ImageCreateInfo::default())
-                    .map(|image| image.raw().as_raw());
-                assert_eq!(Rc::strong_count(&cx), 1);
-                let log = raw.trace.take();
-                assert_eq!(log.len() % 4, 0);
-                cases.push((
-                    format!("{answer:?}"),
-                    log.chunks_exact(4).map(|p| p.try_into().unwrap()).collect(),
-                ));
+                cases.push(one([3, fail, dedicated, mask, 0]));
             }
         }
     }
     cases
+}
+
+pub fn generated(seed: u64) -> (String, Vec<[u64; 4]>) {
+    let fail = [0, 0, 0, 0, 1, 2, 3, 1537, 1541, 1543][(seed % 10) as usize];
+    one([3, fail, (seed >> 4) & 1, seed >> 32, seed])
+}
+
+fn one(input: [u64; 5]) -> (String, Vec<[u64; 4]>) {
+    let raw = Rc::new(Raw {
+        input,
+        trace: RefCell::new(Vec::new()),
+    });
+    let cx = Rc::new(Context {
+        raw: raw.clone(),
+        instance: Instance { raw: raw.clone() },
+        physical: vk::PhysicalDevice::null(),
+    });
+    let answer = cx
+        .transient_image(&vk::ImageCreateInfo::default())
+        .map(|image| image.raw().as_raw());
+    assert_eq!(Rc::strong_count(&cx), 1);
+    let log = raw.trace.take();
+    assert_eq!(log.len() % 4, 0);
+    (
+        format!("{answer:?}"),
+        log.chunks_exact(4).map(|p| p.try_into().unwrap()).collect(),
+    )
 }

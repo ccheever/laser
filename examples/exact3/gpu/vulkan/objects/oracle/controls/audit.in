@@ -71,8 +71,17 @@ fn main(){
     let mut seed=0x9e3779b97f4a7c15u64;
     let count=std::env::var("GV_GENERATED").unwrap().parse::<usize>().unwrap();
     let mut ran=[0usize;3];
+    let mut native=0;
     for i in 0..count {
         seed=seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+        assert_eq!(port::render_case::generated(seed),stock::render_case::generated(seed),"render {i} {seed}");
+        assert_eq!(port::transient_case::generated(seed),stock::transient_case::generated(seed),"transient {i} {seed}");
+        assert_eq!(port::heap_generated(seed),stock::heap_generated(seed),"lazy {i} {seed}");
+        assert_eq!(port::dimensions_generated(seed),stock::dimensions_generated(seed),"mip {i} {seed}");
+        assert_eq!(port::flags_generated(seed),stock::flags_generated(seed),"feedback {i} {seed}");
+        assert_eq!(port::layout::generated(seed),stock::layout::generated(seed),"layout {i} {seed}");
+        assert_eq!(port::eviction_generated(seed),stock::eviction_generated(seed),"evict {i} {seed}");
+        native+=1;
         let n=(seed>>32) as usize%65;
         data[i%64]=i as u8;
         data[(seed&63) as usize]=(seed>>56) as u8;
@@ -87,5 +96,6 @@ fn main(){
         let v=vec![0xff;n];
         assert_eq!(port::digest(1,&v,0),stock::digest(1,&v,0));
     }
+    for tag in ["render","transient","lazy","mip","feedback","evict","layout"] {println!("native {tag} {native}");}
     println!("hash comparisons {} {} {}",ran[0],ran[1],ran[2]);
 }

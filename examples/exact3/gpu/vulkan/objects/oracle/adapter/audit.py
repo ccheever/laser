@@ -24,6 +24,15 @@ def transient(src):
         self.raw.event([1547,0,p as u64,0]).unwrap();
         if self.raw.input[1]==p as u64 {Err(vk::Result::ERROR_DEVICE_LOST)}else{Ok(())}
     }""").replace("pub enum Point {","#[derive(Copy,Clone)] pub enum Point {")
+    # Give both implementations the same generated heap and allocation.
+    setup=setup.replace("memory_requirements.size=SIZE","memory_requirements.size=SIZE^self.input[4]")
+    setup=setup.replace("[1,17].into_iter()", "[(self.input[4] as u32 & 31)|1,17].into_iter()")
+    setup=setup.replace("fn count(&self,_:bool) {}", """
+    fn count(&self,created:bool) {
+        self.raw.event([1600,created as u64,0,0]).unwrap();
+    }""")
+    setup=setup.replace("Self{raw,cx:cx.clone()}", "cx.count(true);Self{raw,cx:cx.clone()}")
+    setup=setup.replace("self.raw.as_raw(),0,0]).unwrap();","self.raw.as_raw(),0,0]).unwrap();self.cx.count(false);")
     body=(src/"ffi/transient.rs").read_text()
     body=body[body.index("use super::*;"):body.index("#[cfg(test)]\nmod tests")]
     return ("pub mod transient_case { use super::gv_objects_bridge;\n"+
@@ -121,6 +130,12 @@ def audit(work,rust,overlay,run,entries,quick=False):
     assert re.findall(r"controlled (\S+)",log)==checks
     totals=list(map(int,re.search(r"hash comparisons (\d+) (\d+) (\d+)",log).groups()))
     assert totals==[count]*3
+    generated=dict(zip(["bytes","u32","u64"],totals))
+    native=re.findall(r"native (\w+) (\d+)",log)
+    assert {name for name,_ in native}=={"render","transient","lazy","feedback","mip","evict","layout"}
+    for name,n in native:
+        assert int(n)==count
+        generated[name]=int(n)
     refused={}
     for mode,error in [("skip","skipped"),("discard","discarded")]:
         refused[mode]=[]
@@ -128,4 +143,4 @@ def audit(work,rust,overlay,run,entries,quick=False):
             output=run([work/"controls",mode,entry],mode+"-"+entry,allowed=(101,))
             assert error+" K in "+entry in output,output
             refused[mode].append(entry)
-    return dict(entries=checks,refused=refused,generated=dict(zip(["bytes","u32","u64"],totals)))
+    return dict(entries=checks,refused=refused,generated=generated)
