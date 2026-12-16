@@ -34,6 +34,9 @@ def prepare_vectors(harness, web, shared, env):
     split="    let split = entry.len() / 2;"
     assert generated.count(split)==1
     generated=generated.replace(split,Path("oracle/format_generated.rs").read_text()+split)
+    selector="    let selector = web::Selector {"
+    assert generated.count(selector)==1
+    generated=generated.replace(selector,Path("oracle/stream_generated.rs").read_text()+selector)
     (harness/"generate.rs").write_text(generated)
     (harness/"adapter").mkdir(exist_ok=True)
     shutil.copy(shared/"adapter/codec.rs",harness/"adapter")

@@ -29,17 +29,25 @@ pub(super) fn for_reads() -> Wide {
 }
 
 impl Instructions {
-    #[allow(unsafe_code)]
     fn apply(&self, mut sum: u32, bytes: &[u8], ieee: bool) -> u32 {
-        let mut req = [0; 2];
+        for piece in super::windows(bytes) {
+            sum = self.piece(sum, piece, ieee);
+        }
+        sum
+    }
+
+    #[allow(unsafe_code)]
+    fn piece(&self, mut reply: u32, bytes: &[u8], ieee: bool) -> u32 {
+        let mut req = [0; 3];
         loop {
-            let op = k::sw_a_instruction(ieee, bytes, &mut req).unwrap();
+            let op = k::sw_a_register(ieee, bytes, reply, &mut req).unwrap();
+            let sum = req[2] as u32;
             // The token exists only after feature detection. No operand is
             // read from host memory by these register-only operations.
             #[cfg(target_arch = "x86_64")]
             unsafe {
                 use core::arch::x86_64::*;
-                sum = match op {
+                reply = match op {
                     0 => return sum,
                     1 => _mm_crc32_u8(sum, req[1] as u8),
                     2 => _mm_crc32_u64(sum.into(), req[1]) as u32,
@@ -49,7 +57,7 @@ impl Instructions {
             #[cfg(target_arch = "aarch64")]
             unsafe {
                 use core::arch::aarch64::*;
-                sum = match op {
+                reply = match op {
                     0 => return sum,
                     1 => __crc32cb(sum, req[1] as u8),
                     2 => __crc32cd(sum, req[1]),
@@ -87,37 +95,61 @@ pub(super) fn extend(sum: &mut Checksum, out: &mut Vec<u8>, bytes: &[u8]) -> boo
     sum.0 = cpu.unwrap().span_update(sum.0, bytes);
     let at = out.len();
     out.resize(at + bytes.len(), 0);
-    assert!(k::sw_a_copy(bytes, &mut out[at..]).unwrap());
+    super::copy_loan(bytes, &mut out[at..]);
     true
 }
 
 pub(crate) fn checksum(parts: &[&[u8]]) -> u32 {
     let cpu = available();
-    let mut state = [0; 3];
+    stream(parts, false, cpu.as_ref(), 0).0
+}
+
+pub(crate) fn stream(
+    parts: &[&[u8]],
+    ieee: bool,
+    cpu: Option<&Instructions>,
+    meter: u64,
+) -> (u32, u64) {
+    let mut state = [0, 0, 0, meter, 0];
     let mut reply = 0;
-    let mut bytes = &[][..];
-    let count = parts.len().try_into().unwrap();
+    let mut size = 0;
+    let mut piece = &[][..];
     #[cfg(feature = "observe")]
-    let mut scalar = None;
+    let mut span = None;
     loop {
-        let op = k::sw_crc_next(&mut state, count, cpu.is_some(), bytes, reply).unwrap();
+        let op = k::sw_a_stream(
+            &mut state,
+            parts.len() as u64,
+            size,
+            ieee,
+            cpu.is_some(),
+            piece,
+            reply,
+        )
+        .unwrap();
         #[cfg(feature = "observe")]
-        drop(scalar.take());
+        drop(span.take());
+        if op == 0 {
+            return (state[2] as u32, state[3]);
+        }
+        let part = parts[state[1] as usize];
+        size = part.len() as u64;
+        let rest = &part[state[4] as usize..];
+        piece = &rest[..k::sw_a_window(rest.len() as u64).unwrap() as usize];
+        #[cfg(feature = "observe")]
+        if !ieee {
+            span = Some(if op == 1 {
+                super::scalar_span(piece.len())
+            } else {
+                crate::observe::write::span(
+                    crate::observe::write::Cause::Checksum,
+                    super::work(2, piece.len()),
+                )
+            });
+        }
         match op {
-            0 => return state[2],
-            1 => {
-                bytes = parts[state[1] as usize];
-                #[cfg(feature = "observe")]
-                {
-                    scalar = Some(super::scalar_span(bytes.len()));
-                }
-            }
-            2 => {
-                reply = cpu
-                    .as_ref()
-                    .unwrap()
-                    .span_update(state[2], parts[state[1] as usize]);
-            }
+            1 => {}
+            2 => reply = cpu.unwrap().piece(state[2] as u32, piece, ieee),
             _ => unreachable!(),
         }
     }

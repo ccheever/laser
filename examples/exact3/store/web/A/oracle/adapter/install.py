@@ -133,9 +133,12 @@ fn project_layout(f: &[u64]) -> Option<runs::Layout> {
     let status = k::sw_a_open_slots(b,store as u64,(store >> 64) as u64,
         rule as u32,&mut f,&mut layout,&mut meter).unwrap();
     #[cfg(any(test,feature="observe"))]
-    CRC32_BYTES.set(meter[0]);
+    CRC32_BYTES.set(super::format::publish_meter(CRC32_BYTES.get(),meter[0]));
     k::outcome(status)?;
 """+text[end:]
     text = text.replace("    let at = f[0] as usize;\n","")
     text = text.replace("root: slot(at).unwrap()", "root: as_slot(&f[182..])")
+    body,marker,meter=text.partition("fn meter(event:")
+    assert marker and meter.count("c.set(m[0]);")==1
+    text=body+marker+meter.replace("c.set(m[0]);","c.set(super::format::publish_meter(c.get(),m[0]));")
     return text.replace("decode_layout(&b[at * UNIT..(at + 1) * UNIT], false)", "project_layout(&layout)")

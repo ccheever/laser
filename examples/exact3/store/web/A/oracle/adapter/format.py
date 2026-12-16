@@ -44,7 +44,20 @@ def adapt(text, forward):
                 self.0=u32::try_from(k::sw_a_extend(self.0,piece,part).unwrap()).unwrap();
                 dst=tail;
             }""")
+    text=text.replace('use native::{checksum, checksum_by, crc32_instructions};',
+                      'use native::{checksum, checksum_by, crc32_instructions, stream};')
+    text=text.replace("c.set(m.map(|v|v as usize));", "publish_meter(c.get()[form] as u64,m[form]); c.set(m.map(|v|v as usize));")
     return text + """
+// Rust selects the overflow policy for this compilation. On a K carry,
+// execute a single overflowing operation under exactly that policy
+// before the caller can publish the new counter.
+pub(crate) fn publish_meter(before:u64, after:u64)->u64 {
+    if k::sw_a_carry(before,after).unwrap() {
+        let _ = std::hint::black_box(u64::MAX) + 1;
+    }
+    after
+}
+
 fn word_loan(bytes:&[u8], at:usize, len:usize) -> Option<&[u8]> {
     k::sw_a_word_fits(bytes.len() as u64,at as u64,len as u64).unwrap().then(||&bytes[at..at+len])
 }

@@ -31,3 +31,8 @@ edges_format	large_entry	return size+value	return size
 edges_format	reg_initial	let result=sw_extend(prior: ~raw	let result=sw_extend(prior: raw
 edges_format	register_tail	return ~sw_wide_update	return sw_wide_update
 edges_format	append_raw	as_u64(~as_u32(result))	as_u64(as_u32(result))
+edges_work	stream_progress	state[4]=at+n	state[4]=at
+edges_work	stream_register	request[2]=as_u64(reply)	request[2]=0
+edges_work	stream_count	if ieee: state[3]=sw_a_add	if not ieee: state[3]=sw_a_add
+edges_work	wrap_low	b-(SW_MAX-a)-1	b-(SW_MAX-a)
+edges_work	wrap_carry	return after<before	return after<=before
