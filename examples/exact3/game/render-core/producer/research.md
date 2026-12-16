@@ -113,3 +113,22 @@ specialized callbacks and typed storage loans, particularly the
 lifetime of the user's look value. The host still publishes user lists,
 mesh resources and producer objects. A successful fixture alone says
 nothing about the lifetime of such an object during unwinding.
+
+## Joined test results
+
+The production join retained 790 runtime checks on each target after
+2,253 approvals. The two Cargo runs agreed on test names and outcomes
+across 38 programs. In each run, render-core had 499 passes, eight
+ignored tests and the same registration failure because Bun was
+unavailable. The dependent 2d had 236 passes and two ignored tests.
+The additional cinematic post test passed on the adapter.
+
+Among passing cases in the traced render-core binaries, 50 of 51 unit
+tests and 411 of 414 suite tests entered K. The four exceptions check
+binding handles and track text. All 54 assigned cases entered K.
+The suite refused 311 early returns and 14 substituted results. The
+direct probe refused 30 bypasses. Together these witnesses cover 324
+distinct entries referenced by the overlay. The direct probe can
+establish the result of a call but cannot establish that ordinary
+renderer traffic exercises that branch. The matching registration
+failure stays in integration_attempt and limits the ledger to rung 2.

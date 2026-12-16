@@ -21,4 +21,3 @@ impl StepPipelines {
             filter_binding:(row.has_filter!=0).then_some(row.filter_binding) }
     }
 }
-

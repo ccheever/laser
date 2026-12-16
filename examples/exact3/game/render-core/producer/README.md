@@ -80,7 +80,8 @@ The Rust reference, generated splice probe and benchmark have 295, 58
 and 79 lines. The Python extractor has 128. The overlay uses 297 lines
 of Python in prepare, registration and callback_adapter plus 105 in
 adapter/changes and adapter/declarations. Rust templates in adapter
-contribute 123 lines and the separate direct binding probes 19.
-The K replay has 325 lines. None earn implementation credit.
+contribute 121 lines and the separate direct binding probes 19.
+The K replay has 325 lines. The local check, comparison and mutation
+drivers have 183, 74 and 82 lines. None earn implementation credit.
 The parent group supplies group.py, join.py and the generic binding,
 tracing and overlay drivers. All their generated products stay in scratch.

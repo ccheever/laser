@@ -23,4 +23,3 @@
         let tag=k::rc_post_install(&mut self.registered.hooks,LIT,true).unwrap();
         self.use_post(tag);
     }
-

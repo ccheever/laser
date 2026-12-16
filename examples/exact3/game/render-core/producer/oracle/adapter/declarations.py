@@ -10,7 +10,7 @@ def file(name):
 
 def install(src):
     path=src/'producer.rs'
-    s=replace(path.read_text(),'pub struct StepPipelines(', '/// Something that draws looks',file('steps'))
+    s=replace(path.read_text(),'pub struct StepPipelines(', '/// Something that draws looks',file('steps')+'\n')
     s=replace(s,'impl Pipeline {','    pub fn procedural(',file('builder'))
     for tag,field in enumerate(['procedural','back_to_front','lazy','linear']):
         s=s.replace(f'self.{field} = true;', f'self.{field}=self.option({tag},0).{field}!=0;')
@@ -51,7 +51,7 @@ def install(src):
         registered.hooks=crate::rc_native::rc_pass_hooks().unwrap();
 '''+start))
     path=src/'producer/registrar.rs'
-    s=replace(path.read_text(),'        self.registered.pipelines.push(pipeline);','    /// Registers a pipeline for a declared target',file('admit'))
+    s=replace(path.read_text(),'        self.registered.pipelines.push(pipeline);','    /// Registers a pipeline for a declared target',file('admit')+'\n')
     s=replace(s,'        if MIPS || self.registered.layers.is_none()', '        self.registered.arrays.push', '''        self.registered.layers=Some(match k::rc_layer_install(&mut self.registered.hooks,MIPS).unwrap(){
             1=>&crate::layers::LAYERS, 2=>&crate::layers::MIPS, _=>unreachable!()
         });
