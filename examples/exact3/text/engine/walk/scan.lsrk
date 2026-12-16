@@ -1,0 +1,197 @@
+// The next request is the only continuation. The caller lends the
+// specified dependency result for one transition, then forgets it.
+from "shared.lsrk" import TeLineOffer, TeLineCursor, TeLineRange, TeTextBlockMetrics, TeWalkOutcome, TeSettings, TeTightWidthNeedsShaper
+from "flow.lsrk" import te_slot
+from "lines.lsrk" import te_candidate
+
+pub record TeWalkInput:
+	cells: u32
+	bytes: u32
+	breaks: u32
+	runs: u32
+	metrics: u32
+	tabs: u32
+	edges: u32
+	hyphens: u32
+	places: u32
+	boxes: u32
+	header: u32
+	soft_safe: u32
+
+pub record TeWalkJob:
+	mode: u32
+	shaper: u32
+	phase: u32
+	serial: u64
+	start: u32
+	origin: f64
+	width: f64
+	closing: f64
+	plain: u32
+	prefix: u32
+	estimated: u32
+	previous: u32
+	hint: u32
+	run_hint: u32
+	low: u32
+	high: u32
+	index: u32
+	first_byte: u32
+	last_byte: u32
+	leading: u32
+	measure: u32
+	base: f64
+	cell: u32
+	byte: u32
+	kind: u32
+	soft: u32
+	used: f64
+	fits_line: u32
+	fit: u32
+	run: u32
+	above: f64
+	below: f64
+	root_above: f64
+	root_below: f64
+	cached_above: f64
+	cached_below: f64
+	via_prefix: u32
+	continuation: u32
+
+pub record TeWalkReply:
+	phase: u32
+	serial: u64
+	a: u32
+	b: u32
+	c: u32
+	d: u32
+	x: f64
+	y: f64
+
+// 0 done, 1 ready to start, 2 deliver a line, 3 refused, 4 cancelled.
+const TE_WALK_ROOT: u32=5
+const TE_WALK_UNIFORM: u32=6
+const TE_WALK_CAPS: u32=7
+const TE_WALK_BEGIN: u32=8
+const TE_WALK_HINT: u32=9
+const TE_WALK_SEARCH: u32=10
+const TE_WALK_BREAK: u32=11
+const TE_WALK_OFFSET: u32=12
+const TE_WALK_ALLOWED: u32=13
+const TE_WALK_TRIM: u32=14
+const TE_WALK_PREFIX: u32=15
+const TE_WALK_THROUGH: u32=16
+const TE_WALK_CLOSING: u32=17
+const TE_WALK_HANG: u32=18
+const TE_WALK_WRAP: u32=19
+const TE_WALK_WINNER: u32=20
+const TE_WALK_NEWLINE: u32=21
+const TE_WALK_ENDS: u32=22
+const TE_WALK_BOUNDARY: u32=23
+const TE_WALK_LEFT: u32=24
+const TE_WALK_RIGHT: u32=25
+const TE_WALK_EXTENT: u32=26
+const TE_WALK_PAINT: u32=27
+const TE_WALK_JOB: u32=28
+const TE_WALK_POLL: u32=29
+const TE_WALK_SOURCE: u32=30
+const TE_WALK_INDEX: u32=31
+
+// Refusal details are outside the request range. Only phase 3 persists.
+const TE_WALK_NO_BREAK: u32=32
+const TE_WALK_NO_BUDGET: u32=33
+const TE_WALK_NO_CHOICE: u32=34
+const TE_WALK_FILTERED: u32=35
+const TE_WALK_NO_LINE: u32=36
+const TE_WALK_NAN: u32=37
+
+fn te_walk_search(edit j: TeWalkJob) -> u32:
+	if j.low==j.high:
+		j.index=j.low
+		return TE_WALK_BREAK
+	j.index=j.low+(j.high-j.low)/2
+	return TE_WALK_SEARCH
+
+fn te_walk_choice(edit j: TeWalkJob, edit q: Slice[u64], hang, wrap: bool) -> u32:
+	let tag=te_candidate(kind: j.kind, any: q[4]!=0 or q[9]!=0, fits: j.fits_line!=0, hang:, wrap:)
+	let status=te_scan_choice(edit q:, tag:, index: j.index, end: j.cell, used: j.used)
+	if status<0: return TE_WALK_NO_CHOICE
+	if status==0:
+		j.index+=1
+		return TE_WALK_BREAK
+	j.index=as_u32(q[1])
+	j.cell=as_u32(q[2])
+	j.used=f64_from_bits(q[3])
+	return TE_WALK_WINNER
+
+fn te_walk_classify(edit j: TeWalkJob, edit q: Slice[u64]) -> u32:
+	if j.fits_line==0 and q[4]==0 and q[9]==0: return TE_WALK_HANG
+	return te_walk_choice(edit j:, edit q:, hang: false, wrap: false)
+
+fn te_walk_scan(edit j: TeWalkJob, h: TeWalkInput, r: TeWalkReply, edit q: Slice[u64]) -> u32:
+	let phase=j.phase
+	if phase==TE_WALK_BEGIN:
+		// Measure::new supplies the trimmed start even on a plain flow.
+		j.leading=r.a
+		j.measure=r.b
+		j.first_byte=r.c
+		j.base=r.x
+		j.cell=j.start
+		j.low=0
+		j.high=h.breaks
+		if j.hint<h.breaks:
+			j.index=j.hint
+			return TE_WALK_HINT
+		return te_walk_search(edit j:)
+	if phase==TE_WALK_HINT:
+		if r.a>j.first_byte and (j.hint==0 or r.b<=j.first_byte): return TE_WALK_BREAK
+		return te_walk_search(edit j:)
+	if phase==TE_WALK_SEARCH:
+		if r.a<=j.first_byte: j.low=j.index+1
+		else: j.high=j.index
+		return te_walk_search(edit j:)
+	if phase==TE_WALK_BREAK:
+		if r.b==4:
+			j.index+=1
+			return TE_WALK_BREAK
+		if r.b>3: return 3
+		j.byte=r.a
+		j.kind=r.b
+		j.soft=as_u32(r.b==0 or r.b==2)
+		return TE_WALK_OFFSET
+	if phase==TE_WALK_OFFSET:
+		let slot=te_slot(index: j.cell, byte: r.a, packed: 0)
+		let answer=te_walk_advance(cells: h.cells, bytes: h.bytes, cursor: as_u64(slot.index), offset: slot.byte, target: as_u64(j.byte))
+		j.cell=as_u32(answer.at)
+		if answer.more!=0: return TE_WALK_OFFSET
+		if j.cell<=j.leading and j.soft==1:
+			j.index+=1
+			return TE_WALK_BREAK
+		return TE_WALK_ALLOWED
+	if phase==TE_WALK_ALLOWED:
+		if r.a==0:
+			j.index+=1
+			return TE_WALK_BREAK
+		if j.plain==1: return TE_WALK_TRIM
+		return TE_WALK_THROUGH
+	if phase==TE_WALK_TRIM:
+		j.fit=r.a
+		if j.fit<j.measure: j.fit=j.measure
+		if j.fit>j.cell: j.fit=j.cell
+		return TE_WALK_PREFIX
+	if phase==TE_WALK_THROUGH and r.a!=0: return TE_WALK_NO_BUDGET
+	if phase==TE_WALK_PREFIX or phase==TE_WALK_THROUGH:
+		j.used=r.x
+		if phase==TE_WALK_PREFIX: j.used=(j.origin+(r.x-j.base))-j.origin
+		j.fits_line=as_u32(lu_fits(used: j.used, offer: j.width))
+		if j.fits_line==1 and j.soft==1 and j.plain==0: return TE_WALK_CLOSING
+		return te_walk_classify(edit j:, edit q:)
+	if phase==TE_WALK_CLOSING:
+		j.fits_line=as_u32(r.a==0)
+		return te_walk_classify(edit j:, edit q:)
+	if phase==TE_WALK_HANG:
+		if r.a==0 and j.kind==1: return TE_WALK_WRAP
+		return te_walk_choice(edit j:, edit q:, hang: r.a!=0, wrap: false)
+	if phase==TE_WALK_WRAP:
+		return te_walk_choice(edit j:, edit q:, hang: false, wrap: r.a!=0)
+	return 3
