@@ -1,5 +1,5 @@
 from pathlib import Path
-import projection, dispatch, jobs, verify, prelayout, session
+import projection, dispatch, jobs, verify, prelayout, session, features
 import hashlib, json, os, platform, re, subprocess, sys, tempfile
 
 env = os.environ
@@ -84,6 +84,9 @@ def harvest():
     jobs_raw=jobs.harvest(tree,work,run)
     if mode==['harvest']: Path('oracle/jobs.tsv').write_text(jobs_raw)
     elif jobs_raw!=Path('oracle/jobs.tsv').read_text(): raise ValueError('build oracle changed')
+    lattice=features.harvest(tree,work,run)
+    if mode==['harvest']: Path('oracle/features.tsv').write_text(lattice)
+    elif lattice!=Path('oracle/features.tsv').read_text(): raise ValueError('feature lattice oracle changed')
     entries=dispatch.harvest(run,here)
     if mode==['harvest']: Path('oracle/entries.tsv').write_text(entries)
     elif entries!=Path('oracle/entries.tsv').read_text(): raise ValueError('entry oracle changed')
@@ -92,7 +95,7 @@ def harvest():
         Path('oracle/paths.tsv').write_text(vectors)
     elif vectors!=Path('oracle/paths.tsv').read_text():
         raise ValueError('unmodified crate path answers differ')
-    return libs['serde_json'],deps,[' '.join(cmd),'rustc --edition=2021 session.rs && ./session','rustc --edition=2021 --cfg test jobs.rs && ./jobs <fixture names>','rustc --edition=2021 oracle/paths.rs with exact_apple_tool','./paths','rustc --edition=2021 oracle/entries.rs && ./entries <entry> <flags> <answer> <name>']
+    return libs['serde_json'],deps,[' '.join(cmd),'rustc --edition=2021 session.rs && ./session','rustc --edition=2021 --cfg test jobs.rs && ./jobs <fixture names>','rustc --edition=2021 -O features.rs && ./features '+str(features.CASES)+' <apps>','rustc --edition=2021 oracle/paths.rs with exact_apple_tool','./paths','rustc --edition=2021 oracle/entries.rs && ./entries <entry> <flags> <answer> <name>']
 
 def mutants():
     from sweep import inputs
@@ -103,6 +106,7 @@ def mutants():
         'build.lsrk':[('if action==5','if action==4'),('or own==3','or own==2'),('if file==2','if file==1')],
         'fixtures.lsrk':[('flags=flags|8192','flags=flags|4096')],
         'identity.lsrk':[('if action==7:', 'if action==6:'),('b"-origin"','b"-origim"'),('if identifier and resident:', 'if identifier or resident:')],
+        'features.lsrk':[('or (core and images)','or (core or images)'),('if (refusal&1)!=0 and q.status==0: q.status=3','if (refusal&1)!=0 and q.status==0: q.status=2'),('i: 54, on: every_row','i: 53, on: every_row')],
         'directory.lsrk':[('present and not','present and'),('if need>','if need>='),('name[0]==47','name[0]!=47')],
         'entries.lsrk':[('return not present or','return not present and'),('action: 8,','action: 1,'),('if linked:', 'if not linked:'),('if failed: return 2','if failed: return 0'),('if (request&1024)!=0','if (request&1024)==0')],
     }
@@ -131,6 +135,7 @@ def main():
     for file in ['build.lsrk','fixtures.lsrk','identity.lsrk','inputs.lsrk','session.lsrk']:
         tests+=jobs.replay(file,lit)[1]
     tests+=projection.tests(lit)
+    tests+=features.tests(lit)
     n=tests.count('pub fn test_at_products_')
     if mode==['replay']:
         test(src+tests,n)
@@ -158,7 +163,7 @@ def main():
     evidence=dict(compiler_pin=env['K_PIN'],rust_pin=env['EXACT3_PIN'],rustc=run(['rustc','--version']).strip(),
         host=platform.platform(),source_sha256=hashlib.sha256(src.encode()).hexdigest(),
         rung1=[library,wasm],rung2=dict(commands=commands+['laser test replay.lsrk --json','node oracle/wasm.js products.wasm '+str(n)],
-        surveys=surveys,generated=generated,manifest_vectors=len(fixed.splitlines()),build_vectors=jobs_counts,session_vectors=len(Path('oracle/session.tsv').read_text().splitlines()),dispatch_vectors=len(Path('oracle/entries.tsv').read_text().splitlines()),directory_vectors=len(rows),passed_per_arm=n,arms=['optimized','sanitized','Pilot','Wasm32'],mutation_failures=faults),
+        surveys=surveys,generated=generated,manifest_vectors=len(fixed.splitlines()),feature_vectors=len(Path('oracle/features.tsv').read_text().splitlines()),build_vectors=jobs_counts,session_vectors=len(Path('oracle/session.tsv').read_text().splitlines()),dispatch_vectors=len(Path('oracle/entries.tsv').read_text().splitlines()),directory_vectors=len(rows),passed_per_arm=n,arms=['optimized','sanitized','Pilot','Wasm32'],mutation_failures=faults),
         rung3=dict(claimed=False,linked_library=linked_library,entry_controls=controls,comparison=results,prelayout_compile_only=device))
     Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
 

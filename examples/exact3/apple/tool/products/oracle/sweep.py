@@ -10,6 +10,10 @@ def inputs(path):
     elif path=='entries.lsrk':
         tests=dispatch.tests(check.lit)
         files=['vendor/base/007/text.lsrk','directory.lsrk',path]
+    elif path=='features.lsrk':
+        import features
+        tests=features.tests(check.lit)
+        files=['vendor/base/007/text.lsrk','directory.lsrk','fixtures.lsrk',path]
     else:
         import jobs
         files,tests=jobs.replay(path,check.lit)

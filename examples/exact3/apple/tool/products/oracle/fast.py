@@ -6,6 +6,9 @@ import check, sweep as legacy, projection
 def inputs(name):
     if name=='manifest.lsrk':
         return ['vendor/base/007/text.lsrk','inputs.lsrk',name],projection.tests(check.lit)
+    if name=='features.lsrk':
+        import features
+        return ['vendor/base/007/text.lsrk','directory.lsrk','fixtures.lsrk',name],features.tests(check.lit)
     return legacy.inputs(name)
 
 def prefix(files):
@@ -22,7 +25,7 @@ def identity(files,tests):
 
 def stamp(name,body):
     files,tests=inputs(name)
-    if name!='manifest.lsrk' and not body.get('fast'):
+    if name not in ('manifest.lsrk','features.lsrk') and not body.get('fast'):
         previous=legacy.identity(files,tests)
         if previous=={k:body.get(k) for k in previous}: return previous
     return identity(files,tests)

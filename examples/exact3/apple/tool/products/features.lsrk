@@ -1,0 +1,312 @@
+// Feature lattice of build_at, from the vector bake through every_row.
+// K decides every flag, which provider is asked, in what order and with
+// which arguments, and the order of the Swift sources. The caller only
+// performs a requested provider call and returns its answer word.
+//
+// Each call replays the lattice from the start over the answers so far.
+// The result packs the script length in bits 0..31, the status in bits
+// 32..39 and the number of requests in bits 40..55. Status 0 is done, 1
+// needs the answer to the last request, 2 is a provider failure at the
+// last request and 3 is the sharing refusal. A short script window
+// returns the negative required size and nothing else is published.
+//
+// Context bits: 0 resident, 1 dynamic core, 2 standalone drawers, 3 Canvas
+// product, 4..5 its images and field events, 6 origin, 7 core engine,
+// 8 development, 9 simulator, 10 vector data, 11..18 the Canvas
+// product's submit, hidden, announcements, inert, prompts, change, keys
+// and hover.
+record AtProductsLattice:
+	pos: u32
+	status: u32
+	used: u32
+
+fn at_products_lattice_bit(word: u32, i: u32) -> bool:
+	return ((word>>i)&1)!=0
+
+fn at_products_lattice_query(answers: Slice[u32], edit requests: Slice[u32], edit q: AtProductsLattice, id, args: u32) -> u32:
+	facets no_gc
+	if q.status!=0: return 0
+	let p=q.pos
+	let slot=as_u64(p)*2
+	if slot+1<as_u64(requests.len):
+		requests[as_u32(slot)]=id
+		requests[as_u32(slot)+1]=args
+	q.pos=p+1
+	if p>=answers.len:
+		q.status=1
+		return 0
+	return answers[p]
+
+fn at_products_lattice_ask(answers: Slice[u32], edit requests: Slice[u32], edit q: AtProductsLattice, id: u32) -> bool:
+	facets no_gc
+	return (at_products_lattice_query(answers:, edit requests:, edit q:, id:, args: 0)&1)!=0
+
+// A provider whose answer has the top bit set failed. Stop at it.
+fn at_products_lattice_try(answers: Slice[u32], edit requests: Slice[u32], edit q: AtProductsLattice, id, args: u32) -> u32:
+	facets no_gc
+	let a=at_products_lattice_query(answers:, edit requests:, edit q:, id:, args:)
+	if q.status==0 and (a&0x80000000)!=0: q.status=2
+	return a
+
+fn at_products_lattice_emit(edit script: Slice[u8], edit q: AtProductsLattice, line: Slice[u8]) -> unit:
+	facets no_gc, fuel
+	if q.status!=0: return
+	let n=q.used
+	for i in 0..<line.len:
+		if as_u64(n)+as_u64(i)<as_u64(script.len): script[n+i]=line[i]
+	let end=as_u64(n)+as_u64(line.len)
+	if end<as_u64(script.len): script[as_u32(end)]=10
+	q.used=as_u32(end+1)
+
+fn at_products_lattice_source(edit script: Slice[u8], edit q: AtProductsLattice, name: Slice[u8]) -> unit:
+	facets no_gc, fuel
+	var line: FixedArray[u8,64]=fixed_new()
+	let prefix=b"apple/swift/"
+	if prefix.len+name.len+6>line.len: return
+	var n=at_products_append(edit dst: line.as_mut_slice(), cursor: 0, bytes: prefix)
+	n=at_products_append(edit dst: line.as_mut_slice(), cursor: n, bytes: name)
+	n=at_products_append(edit dst: line.as_mut_slice(), cursor: n, bytes: b".swift")
+	at_products_lattice_emit(edit script:, edit q:, line: line.as_slice().take(n))
+
+// "@q<request>" splices the sources a provider pushed when it ran, and
+// "@e<bits>" or "@v<bits>" asks for the editor or event sources then.
+fn at_products_lattice_marker(edit script: Slice[u8], edit q: AtProductsLattice, kind: u8, value: u32) -> unit:
+	facets no_gc, fuel
+	var line: FixedArray[u8,8]=fixed_new()
+	line[0]=64
+	line[1]=kind
+	var n: u32=2
+	if value>=10:
+		if value>=100: return
+		line[n]=as_u8(48+(value/10))
+		n+=1
+	line[n]=as_u8(48+(value%10))
+	at_products_lattice_emit(edit script:, edit q:, line: line.as_slice().take(n+1))
+
+fn at_products_lattice_three(a, b, c: bool) -> u32:
+	var v: u32=0
+	if a: v=v|1
+	if b: v=v|2
+	if c: v=v|4
+	return v
+
+fn at_products_lattice_set(edit flags: u64, i: u32, on: bool) -> unit:
+	if on: flags=flags|(as_u64(1)<<as_u64(i))
+
+@export_abi
+pub fn at_products_features(context: u32, app: Slice[u8], answers: Slice[u32], edit requests: Slice[u32], edit script: Slice[u8], edit flags: Slice[u64]) -> i64:
+	facets no_gc, fuel
+	let fixtures=at_products_fixtures(app:, simulator: at_products_lattice_bit(word: context, i: 9), development: at_products_lattice_bit(word: context, i: 8), resident: at_products_lattice_bit(word: context, i: 0))
+	if fixtures==0xffffffff: return -9223372036854775807
+	var q=AtProductsLattice(pos: 0, status: 0, used: 0)
+	let resident=at_products_lattice_bit(word: context, i: 0)
+	let dynamic_core=at_products_lattice_bit(word: context, i: 1)
+	let drawers=at_products_lattice_bit(word: context, i: 2)
+	let canvas=at_products_lattice_bit(word: context, i: 3)
+	let canvas_images=canvas and at_products_lattice_bit(word: context, i: 4)
+	let canvas_field_events=canvas and at_products_lattice_bit(word: context, i: 5)
+	let origin=at_products_lattice_bit(word: context, i: 6)
+	let core=at_products_lattice_bit(word: context, i: 7)
+	let development=at_products_lattice_bit(word: context, i: 8)
+	let vectors=at_products_lattice_bit(word: context, i: 10)
+	let sdui=at_products_lattice_ask(answers:, edit requests:, edit q:, id: 1)
+	if vectors:
+		let _=at_products_lattice_try(answers:, edit requests:, edit q:, id: 2, args: 0)
+		at_products_lattice_emit(edit script:, edit q:, line: b"apple/vectors/Host.swift")
+		if (fixtures&16384)!=0: at_products_lattice_emit(edit script:, edit q:, line: b"apple/tool/tests/vectors/Checks.swift")
+	var images=canvas_images
+	if not images and not canvas:
+		images=resident or at_products_lattice_ask(answers:, edit requests:, edit q:, id: 3)
+	let at_hosts=q.pos
+	let hosts=at_products_lattice_try(answers:, edit requests:, edit q:, id: 4, args: at_products_lattice_three(a: canvas, b: resident, c: dynamic_core))
+	if q.status==0: at_products_lattice_marker(edit script:, edit q:, kind: 113, value: at_hosts)
+	let video=at_products_lattice_bit(word: hosts, i: 0)
+	let native_views=at_products_lattice_bit(word: hosts, i: 1)
+	let select_control=at_products_lattice_bit(word: hosts, i: 2)
+	let slider=at_products_lattice_bit(word: hosts, i: 3)
+	let switch_control=at_products_lattice_bit(word: hosts, i: 4)
+	let date_picker=at_products_lattice_bit(word: hosts, i: 5)
+	let material=at_products_lattice_bit(word: hosts, i: 6)
+	let box_shadow=at_products_lattice_bit(word: hosts, i: 7)
+	let transform=at_products_lattice_bit(word: hosts, i: 9)
+	let scroll_edge=at_products_lattice_bit(word: hosts, i: 10)
+	let refresh=at_products_lattice_bit(word: hosts, i: 11)
+	let motion=at_products_lattice_bit(word: hosts, i: 12)
+	let native_tab_bar=at_products_lattice_bit(word: hosts, i: 13)
+	var image_control_hit=false
+	if images: image_control_hit=resident or at_products_lattice_ask(answers:, edit requests:, edit q:, id: 5)
+	let reloadable=resident or dynamic_core
+	let events=(at_products_lattice_query(answers:, edit requests:, edit q:, id: 6, args: at_products_lattice_three(a: images, b: resident and not canvas, c: false))&1)!=0
+	var accessibility=reloadable or at_products_lattice_ask(answers:, edit requests:, edit q:, id: 7)
+	let test_identifiers=reloadable or at_products_lattice_ask(answers:, edit requests:, edit q:, id: 8)
+	let visual_effects=at_products_lattice_ask(answers:, edit requests:, edit q:, id: 9) or resident
+	let snap=at_products_lattice_ask(answers:, edit requests:, edit q:, id: 10) or resident
+	if visual_effects: at_products_lattice_source(edit script:, edit q:, name: b"NativeAppearance")
+	if snap: at_products_lattice_source(edit script:, edit q:, name: b"Snap")
+	if (fixtures&1)!=0: at_products_lattice_emit(edit script:, edit q:, line: b"apple/tool/tests/appearance/Checks.swift")
+	let document_head=at_products_lattice_ask(answers:, edit requests:, edit q:, id: 11) or resident
+	let landmarks=at_products_lattice_ask(answers:, edit requests:, edit q:, id: 12) or resident
+	let colour_scopes=at_products_lattice_ask(answers:, edit requests:, edit q:, id: 13) or resident
+	let scheme=at_products_lattice_ask(answers:, edit requests:, edit q:, id: 14)
+	let scene_admission=canvas or document_head or landmarks or colour_scopes or scheme
+	if colour_scopes: at_products_lattice_source(edit script:, edit q:, name: b"ColourScopes")
+	if document_head: at_products_lattice_source(edit script:, edit q:, name: b"Head")
+	let hrefs=at_products_lattice_ask(answers:, edit requests:, edit q:, id: 15) or resident
+	let owner=at_products_lattice_query(answers:, edit requests:, edit q:, id: 16, args: 0)
+	let owner_enabled=at_products_lattice_bit(word: owner, i: 0)
+	let element_scroll=(at_products_lattice_bit(word: owner, i: 2) or reloadable) and not canvas and not origin
+	let fold_env=owner_enabled or resident or at_products_lattice_ask(answers:, edit requests:, edit q:, id: 17)
+	let viewport=at_products_lattice_ask(answers:, edit requests:, edit q:, id: 18) or fold_env or resident
+	let search=reloadable or at_products_lattice_ask(answers:, edit requests:, edit q:, id: 19)
+	let bar_menus=reloadable or at_products_lattice_ask(answers:, edit requests:, edit q:, id: 20)
+	// Rust's |= evaluates the whole right side before the old value.
+	let chrome=bar_menus or search or at_products_lattice_ask(answers:, edit requests:, edit q:, id: 21) or native_tab_bar or (owner_enabled and at_products_lattice_bit(word: owner, i: 1))
+	let nav_chrome=resident or chrome
+	if hrefs: at_products_lattice_source(edit script:, edit q:, name: b"Href")
+	if viewport: at_products_lattice_source(edit script:, edit q:, name: b"Viewport")
+	if fold_env:
+		at_products_lattice_source(edit script:, edit q:, name: b"FoldHost")
+		if at_products_lattice_ask(answers:, edit requests:, edit q:, id: 22): at_products_lattice_source(edit script:, edit q:, name: b"ViewportPreferences")
+		let at_fold=q.pos
+		let _=at_products_lattice_try(answers:, edit requests:, edit q:, id: 23, args: 0)
+		if q.status==0: at_products_lattice_marker(edit script:, edit q:, kind: 113, value: at_fold)
+	if nav_chrome: at_products_lattice_source(edit script:, edit q:, name: b"Chrome")
+	if (fixtures&2048)!=0: at_products_lattice_emit(edit script:, edit q:, line: b"apple/tool/tests/navigation/Tabs.swift")
+	if (fixtures&32)!=0:
+		at_products_lattice_emit(edit script:, edit q:, line: b"apple/tool/tests/navigation/Checks.swift")
+		at_products_lattice_emit(edit script:, edit q:, line: b"apple/tool/tests/navigation/LateScroll.swift")
+	let companion=not canvas and not core and (images or vectors)
+	let dialogs=at_products_lattice_query(answers:, edit requests:, edit q:, id: 24, args: at_products_lattice_three(a: canvas, b: resident, c: companion))
+	let has_dialogs=at_products_lattice_bit(word: dialogs, i: 0)
+	let dialog_commands=has_dialogs and at_products_lattice_bit(word: dialogs, i: 1)
+	let back_guards=has_dialogs and at_products_lattice_bit(word: dialogs, i: 2)
+	let alerted=dialog_commands or at_products_lattice_ask(answers:, edit requests:, edit q:, id: 25)
+	let alerts=resident or alerted
+	accessibility=accessibility or alerts
+	let refusal=at_products_lattice_query(answers:, edit requests:, edit q:, id: 26, args: at_products_lattice_three(a: canvas, b: origin, c: false))
+	if (refusal&1)!=0 and q.status==0: q.status=3
+	let captured=reloadable and not canvas and not origin
+	let share=captured or at_products_lattice_ask(answers:, edit requests:, edit q:, id: 27)
+	let open_url=captured or at_products_lattice_ask(answers:, edit requests:, edit q:, id: 28)
+	let field_commands=reloadable or at_products_lattice_ask(answers:, edit requests:, edit q:, id: 29)
+	let field=reloadable or at_products_lattice_ask(answers:, edit requests:, edit q:, id: 30)
+	let keyboard_host=field or fold_env or native_views
+	let padded_fields=field and (reloadable or at_products_lattice_ask(answers:, edit requests:, edit q:, id: 31))
+	let textarea=field and (reloadable or at_products_lattice_ask(answers:, edit requests:, edit q:, id: 32))
+	let growing_textarea=textarea and (reloadable or at_products_lattice_ask(answers:, edit requests:, edit q:, id: 33))
+	if growing_textarea: at_products_lattice_source(edit script:, edit q:, name: b"GrowingTextArea")
+	at_products_lattice_marker(edit script:, edit q:, kind: 101, value: at_products_lattice_three(a: keyboard_host, b: padded_fields, c: textarea))
+	let field_policy=reloadable or at_products_lattice_ask(answers:, edit requests:, edit q:, id: 34)
+	let resident_submit=resident and not canvas
+	var field_submit=resident_submit
+	if not field_submit:
+		if canvas: field_submit=at_products_lattice_bit(word: context, i: 11)
+		else: field_submit=at_products_lattice_ask(answers:, edit requests:, edit q:, id: 35)
+	var accessibility_hidden=false
+	var status_announcements=false
+	var authored_inert=false
+	var prompt_fields=false
+	var field_change=false
+	var field_keys=false
+	var hover=false
+	if canvas:
+		accessibility_hidden=at_products_lattice_bit(word: context, i: 12)
+		status_announcements=at_products_lattice_bit(word: context, i: 13)
+		authored_inert=at_products_lattice_bit(word: context, i: 14)
+		prompt_fields=at_products_lattice_bit(word: context, i: 15)
+		field_change=at_products_lattice_bit(word: context, i: 16)
+		field_keys=at_products_lattice_bit(word: context, i: 17)
+		hover=at_products_lattice_bit(word: context, i: 18)
+	else:
+		accessibility_hidden=dynamic_core or at_products_lattice_ask(answers:, edit requests:, edit q:, id: 36)
+		status_announcements=at_products_lattice_ask(answers:, edit requests:, edit q:, id: 37)
+		authored_inert=at_products_lattice_ask(answers:, edit requests:, edit q:, id: 38)
+		prompt_fields=alerts and field and at_products_lattice_ask(answers:, edit requests:, edit q:, id: 39)
+		field_change=resident or at_products_lattice_ask(answers:, edit requests:, edit q:, id: 40)
+		field_keys=resident or at_products_lattice_ask(answers:, edit requests:, edit q:, id: 41)
+		hover=resident or at_products_lattice_ask(answers:, edit requests:, edit q:, id: 42)
+	let field_input=reloadable or field_change or at_products_lattice_ask(answers:, edit requests:, edit q:, id: 43)
+	let gestures=at_products_lattice_ask(answers:, edit requests:, edit q:, id: 44)
+	let layout_pan=at_products_lattice_ask(answers:, edit requests:, edit q:, id: 45)
+	let gesture_commits=at_products_lattice_ask(answers:, edit requests:, edit q:, id: 46)
+	let separator_keys=resident_submit or at_products_lattice_ask(answers:, edit requests:, edit q:, id: 47)
+	if separator_keys: at_products_lattice_source(edit script:, edit q:, name: b"Separator")
+	let keys=field_keys or separator_keys
+	let native_interactions=alerts or hrefs or keys or hover or gesture_commits or search or refresh
+	let other=native_interactions or growing_textarea or canvas_field_events or native_views or events or slider or switch_control or date_picker
+	at_products_lattice_marker(edit script:, edit q:, kind: 118, value: at_products_lattice_three(a: field and not origin, b: reloadable or canvas_field_events, c: other))
+	let hinted=at_products_lattice_ask(answers:, edit requests:, edit q:, id: 48) or padded_fields or scene_admission or alerts or visual_effects or snap or nav_chrome or hrefs or viewport or field_policy or hover or gestures or video or native_views or select_control or slider or switch_control or date_picker or material or box_shadow or transform or scroll_edge or refresh or motion or native_tab_bar or events
+	let native_hints=resident or drawers or hinted
+	if alerts: at_products_lattice_source(edit script:, edit q:, name: b"Dialogs")
+	if (fixtures&32768)!=0: at_products_lattice_emit(edit script:, edit q:, line: b"apple/tool/tests/alerts/Checks.swift")
+	let paragraphs=reloadable or at_products_lattice_ask(answers:, edit requests:, edit q:, id: 49)
+	let typed=paragraphs or at_products_lattice_ask(answers:, edit requests:, edit q:, id: 50) or native_hints or (core and images)
+	let typography=resident or dynamic_core or typed
+	let every_row=resident or (canvas and alerts and authored_inert)
+	if q.used>script.len: return 0-as_i64(q.used)
+	var word: u64=0
+	at_products_lattice_set(edit flags: word, i: 0, on: vectors)
+	at_products_lattice_set(edit flags: word, i: 1, on: sdui)
+	at_products_lattice_set(edit flags: word, i: 2, on: images)
+	at_products_lattice_set(edit flags: word, i: 3, on: image_control_hit)
+	at_products_lattice_set(edit flags: word, i: 4, on: reloadable)
+	at_products_lattice_set(edit flags: word, i: 5, on: accessibility)
+	at_products_lattice_set(edit flags: word, i: 6, on: test_identifiers)
+	at_products_lattice_set(edit flags: word, i: 7, on: visual_effects)
+	at_products_lattice_set(edit flags: word, i: 8, on: snap)
+	at_products_lattice_set(edit flags: word, i: 9, on: document_head)
+	at_products_lattice_set(edit flags: word, i: 10, on: landmarks)
+	at_products_lattice_set(edit flags: word, i: 11, on: colour_scopes)
+	at_products_lattice_set(edit flags: word, i: 12, on: scheme)
+	at_products_lattice_set(edit flags: word, i: 13, on: scene_admission)
+	at_products_lattice_set(edit flags: word, i: 14, on: hrefs)
+	at_products_lattice_set(edit flags: word, i: 15, on: element_scroll)
+	at_products_lattice_set(edit flags: word, i: 16, on: fold_env)
+	at_products_lattice_set(edit flags: word, i: 17, on: viewport)
+	at_products_lattice_set(edit flags: word, i: 18, on: search)
+	at_products_lattice_set(edit flags: word, i: 19, on: bar_menus)
+	at_products_lattice_set(edit flags: word, i: 20, on: nav_chrome)
+	at_products_lattice_set(edit flags: word, i: 21, on: companion)
+	at_products_lattice_set(edit flags: word, i: 22, on: dialog_commands)
+	at_products_lattice_set(edit flags: word, i: 23, on: back_guards)
+	at_products_lattice_set(edit flags: word, i: 24, on: alerts)
+	at_products_lattice_set(edit flags: word, i: 25, on: captured)
+	at_products_lattice_set(edit flags: word, i: 26, on: share)
+	at_products_lattice_set(edit flags: word, i: 27, on: open_url)
+	at_products_lattice_set(edit flags: word, i: 28, on: field_commands)
+	at_products_lattice_set(edit flags: word, i: 29, on: field)
+	at_products_lattice_set(edit flags: word, i: 30, on: keyboard_host)
+	at_products_lattice_set(edit flags: word, i: 31, on: padded_fields)
+	at_products_lattice_set(edit flags: word, i: 32, on: textarea)
+	at_products_lattice_set(edit flags: word, i: 33, on: growing_textarea)
+	at_products_lattice_set(edit flags: word, i: 34, on: field_policy)
+	at_products_lattice_set(edit flags: word, i: 35, on: resident_submit)
+	at_products_lattice_set(edit flags: word, i: 36, on: field_submit)
+	at_products_lattice_set(edit flags: word, i: 37, on: accessibility_hidden)
+	at_products_lattice_set(edit flags: word, i: 38, on: status_announcements)
+	at_products_lattice_set(edit flags: word, i: 39, on: authored_inert)
+	at_products_lattice_set(edit flags: word, i: 40, on: prompt_fields)
+	at_products_lattice_set(edit flags: word, i: 41, on: field_change)
+	at_products_lattice_set(edit flags: word, i: 42, on: field_keys)
+	at_products_lattice_set(edit flags: word, i: 43, on: hover)
+	at_products_lattice_set(edit flags: word, i: 44, on: field_input)
+	at_products_lattice_set(edit flags: word, i: 45, on: gestures)
+	at_products_lattice_set(edit flags: word, i: 46, on: layout_pan)
+	at_products_lattice_set(edit flags: word, i: 47, on: gesture_commits)
+	at_products_lattice_set(edit flags: word, i: 48, on: separator_keys)
+	at_products_lattice_set(edit flags: word, i: 49, on: keys)
+	at_products_lattice_set(edit flags: word, i: 50, on: native_interactions)
+	at_products_lattice_set(edit flags: word, i: 51, on: native_hints)
+	at_products_lattice_set(edit flags: word, i: 52, on: paragraphs)
+	at_products_lattice_set(edit flags: word, i: 53, on: typography)
+	at_products_lattice_set(edit flags: word, i: 54, on: every_row)
+	at_products_lattice_set(edit flags: word, i: 55, on: has_dialogs)
+	// The caller copies date_picker, bar_menus and gestures into the
+	// selection after a complete answer.
+	at_products_lattice_set(edit flags: word, i: 56, on: true)
+	at_products_lattice_set(edit flags: word, i: 57, on: true)
+	at_products_lattice_set(edit flags: word, i: 58, on: true)
+	if flags.len>0:
+		if q.status==0: flags[0]=word
+		else: flags[0]=0
+	return as_i64(as_u64(q.used)|(as_u64(q.status)<<32)|(as_u64(q.pos)<<40))
