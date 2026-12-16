@@ -836,3 +836,24 @@ old directory. The caller supplies the declaration check to gc_held_get.
 Its u64 maximum sentinel denotes a failed read. Only debug lookups
 increment the binary search probe counter. Read slots remain fixed
 for each loan. Other encoded shapes still require a matching codec.
+
+## Computed and supplied Blob initializers
+
+Stage data_shape.lsrk, seal_hash.lsrk and maker_ops.lsrk via
+oracle/base/{shape,seal_provider,maker_provider}.py, passing the
+Core directory to each generator. Import shared/maker.lsrk with
+arguments, payload, seal and the generated siblings. GcBlobMaker
+is the immutable schema registration for the repeated-byte maker or
+the supplied Blob resolver. GcMakerInput carries the argument type
+and the source lookup for this invocation. gc_maker_check verifies
+the plan against its slot and applies Content's refusal order.
+
+gc_make_blob reads setup arguments for computed values. Supplied
+values go through the selected resolver with canonical re-encoding
+and digest comparison. Both branches use a detached empty GcSealedSlot.
+Only success publishes work and assigns a claim. Use gc_seal_release
+on abandoned candidates. The session lends scratch and owns the pool.
+Status 8 denotes insufficient space or an invalid destination or
+resolver. Content refusals keep the E0490 through E0497 numbers.
+The source budget, batch transaction and pending edits stay with
+the enclosing Content session.

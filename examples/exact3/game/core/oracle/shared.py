@@ -38,6 +38,8 @@ def internal(path):
                 assert (directory.parent/'saves/parse.lsrk').is_file()
             elif dependency == 'projection_ops.lsrk':
                 assert (directory.parent/'looks/directory.lsrk').is_file()
+            elif dependency == "maker_ops.lsrk":
+                assert (directory.parent/"content/content.lsrk").is_file()
             elif dependency == 'seal_hash.lsrk':
                 assert (directory.parent/'content/content.lsrk').is_file()
             elif dependency == 'load_routes.lsrk':
@@ -78,6 +80,7 @@ def joined(*, meter=False, wire=True, looks=False, content=False, loadhooks=Fals
         excluded.add('projection.lsrk')
     if not content:
         excluded.add('seal.lsrk')
+        excluded.add("maker.lsrk")
     if not loadhooks:
         excluded.add('loadhook.lsrk')
     if not reads:

@@ -45,3 +45,4 @@ resourceinfo.lsrk	55	0	1	For Plain, gd_about returns gd_plain without reading na
 recording.lsrk	41	word==0	false	A zero word has no set bit. Visiting its 64 positions still returns false with an unchanged cursor.
 recording.lsrk	60	cursor.slot<64	true	Starting the scan at word zero adds already visited words. The slot check skips every one of their bits.
 recording.lsrk	60	<	<=	At slot 64 every inline bit is below the cursor and the spill scan starts at zero either way.
+maker.lsrk	53	count>temporary.len	false	A successful gc_content_resolve requires temporary.len >= bytes.len and returns bytes.len. A successful gc_content_make_blob requires count <= bytes.len-4 and returns count+4. Both lengths fit the supplied temporary slice.

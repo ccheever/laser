@@ -3141,3 +3141,31 @@ oracle/shared.py internal on that file for the private projection.
 The source has no sibling imports. Please rerun the World parity
 test and the Pose check with this dependency. Keep the existing
 packet and adapter tests and check the JSON entry is complete.
+
+## Blob initializers with sealed arguments
+
+### Content
+
+Use shared/maker.lsrk to replace the computed Blob Make closure
+and supplied Blob resolver in src/content.rs. Register GcBlobMaker
+with a stable argument type token. gc_make_blob reuses the gate,
+maker and canonical resolver from content/content.lsrk. Keep the
+source budget check before invoking it. Pass an empty detached slot
+per initializer and release earlier claims on any batch refusal.
+For sibling builds stage maker_ops.lsrk with oracle/base/maker_provider.py
+alongside the shape and seal providers.
+
+### Saves
+
+For src/save.rs use gc_make_blob to construct a candidate at load,
+with the setup value pinned in GcArgumentState even if the current
+argument has changed. Check the resulting digest against the saved
+entry before publication. Keep the existing section validation.
+
+### History
+
+For src/sim.rs run gc_make_blob during creation before setup.
+Pass the argument type token from registration, keep the setup
+word immutable across later argument edits, and reuse sealed
+claims on checkpoint open. Run gc_maker_check with request=true
+to reject computed edits before changing the queue.

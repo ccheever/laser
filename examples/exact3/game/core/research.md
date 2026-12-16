@@ -2917,3 +2917,26 @@ All four tests passed on the three native arms and Wasm at 3214567e.
 Both release targets approved 271 of 473 sites. The clients matched
 64 Rust observation words and rejected the skip and replacement seeds.
 The fixed-vector sweep rejected all 40 sampled faults with no timeout.
+
+### Blob maker registration
+
+The pinned Computed game constructs a repeated byte from a u32 setup
+argument. For 1, 8, 127 and 1,024 bytes the probe observes the original
+resource, sets its current argument to 8,192, steps and loads from the
+saved frame. It then starts the Supplied game with one more byte than
+the computed length. The initial attempt selected the second supplied
+digest, whose byte 29 violates setup's explicit check for 17. The
+recorded probe uses the first digest as the author requires. It compares
+the saved ID and digest, length, first byte and a rolling checksum over
+the full value. It also checks E0495 on a computed edit with unchanged
+save bytes and E0497 for the wrong argument game before setup.
+The K tests separately cover metadata mismatches, missing sources,
+malformed or changed candidates, resolver refusal and capacity retry.
+No general-purpose Rust callback or batch transaction is claimed.
+
+At 3214567e three tests passed on all three native arms and Wasm,
+392 of 639 sites were approved on both targets and both clients
+matched all 62 Rust observations. Skip and replacement controls
+failed as intended. A new occupied-slot case caught a surviving
+guard mutation. The repeated sweep rejected 39 of 40 faults and
+the redundant temporary-length check is recorded as equivalent.

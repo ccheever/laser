@@ -513,3 +513,21 @@ if (name === 'held') {
   assert.deepEqual([...new BigUint64Array(k.memory.buffer, ret + 16384, 64)], values)
   console.log('Wasm matched', values.length, 'Rust held observations')
 }
+
+if (name === 'maker') {
+  const input = readFileSync(new URL('../oracle/base/maker-input.txt', import.meta.url), 'utf8').trim().split(/\s+/).map(BigInt)
+  const values = readFileSync(new URL('../oracle/base/maker.txt', import.meta.url), 'utf8').trim().split(/\s+/).map(BigInt)
+  assert.equal(input.length, 9)
+  assert.equal(values.length, 62)
+  const view = new DataView(k.memory.buffer)
+  view.setUint32(ret + 8, ret + 32, true)
+  view.setUint32(ret + 12, 9, true)
+  view.setUint32(ret + 16, ret + 16384, true)
+  view.setUint32(ret + 20, 62, true)
+  new BigUint64Array(k.memory.buffer, ret + 32, 9).set(input)
+  new Uint8Array(k.memory.buffer, ret + 16384, 62 * 8).fill(0xff)
+  assert.equal(k.laser_gc_maker_trace(ret + 8, ret + 16, ret), 0)
+  assert.equal(new DataView(k.memory.buffer).getUint8(ret), 1)
+  assert.deepEqual([...new BigUint64Array(k.memory.buffer, ret + 16384, 62)], values)
+  console.log('Wasm matched', values.length, 'Rust maker observations')
+}
