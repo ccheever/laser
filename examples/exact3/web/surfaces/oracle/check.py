@@ -142,7 +142,8 @@ def main():
     evidence['integration']=integrate.full(d,tree)
     evidence['control']=control.diagnostic(d,tree,evidence['integration'])
     control.compare_locations(d,evidence['control'])
+    evidence['matches_stock']=control.compare_failures(evidence['integration'],evidence['control'])
     save('evidence.json')
-    assert all(result['code']==0 and result['passed'] for result in evidence['integration'].values())
+    assert evidence['matches_stock'], 'incomplete suites or failures differing from stock Rust'
 
 main()

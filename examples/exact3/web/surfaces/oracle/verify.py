@@ -42,27 +42,8 @@ def generated(d,laser,src,tree,libs):
         seed=1184,per_entry=n,publication_documents=documents,publication_batches=batches,entries=['sha256_b64','emit_streaming_document_head','emit_module_js','emit_deferred_slot_template','rewrite_dynamic_styles_to_cssom','hoist_inline_styles','push_surface_attr','plan_uses_sdui'])
 
 def adapter_probe(d,tree,libs):
-    import integrate
-    base=publish.reference(tree).replace('fn main(){plans();','fn fixed_vectors(){plans();')
-    # The fixture supplies the same fact surface as the compiled plan.
-    text=adapter_source()
-    skipped=text
-    for key,answer in [('emit_module_js','String::new()'),('sha256_b64','String::new()'),
-                       ('emit_streaming_document_head','Err(CspError::InvalidDigest)'),
-                       ('emit_deferred_slot_template','Ok(String::new())'),
-                       ('rewrite_dynamic_styles_to_cssom','String::new()'),
-                       ('plan_uses_sdui','false'),('push_surface_attr','()'),('attach','Ok(())')]:
-        start=skipped.index('{',skipped.index('fn '+key+'('))+1
-        skipped=skipped[:start]+'return '+answer+';'+skipped[start:]
-    base+='mod adapted {\n'+text+'\n}\n#[allow(unreachable_code,unused_variables)] mod skipped {\n'+skipped+'\n}\n'
-    probe=base+P('oracle/large.rs').read_text()+P('oracle/adapter/probe.rs').read_text()
-    exe=link.compile_rs(d,libs+integrate.link(d),'probe_adapter',probe)
-    passed,refused=map(int,sp.check_output([exe]).split())
-    assert passed==refused==8
-    size=int(sp.check_output([exe,'large']))
-    assert size==1<<30
-    return dict(command='rustc -O probe_adapter.rs + ./probe_adapter + ./probe_adapter large',
-                passed=passed,skips_refused=refused,publication_asset_bytes=size)
+    import ownership
+    return ownership.run(d,tree,libs,adapter_source())
 
 def lead_join(d,laser):
     import sys,tempfile
