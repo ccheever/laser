@@ -1,0 +1,10 @@
+// A checkpoint lookup returns the first matching splice handle,
+// including a zero that shadows later edits. Whether that payload
+// permits argument replay is checked by host_edits separately.
+pub fn ses_checkpoint_splice(rows: Slice[SesAcceptedEdit], count, index: u32) -> u32:
+	facets no_gc, fuel
+	requires count<=rows.len
+	let checkpoint=as_u64(index)+1
+	for i in 0..<count:
+		if as_u64(rows[i].checkpoint)==checkpoint: return rows[i].splice
+	return 0

@@ -1,0 +1,25 @@
+// The two field loans come from independent Contract trees. Each
+// (tag, value) describes an integer, discriminant or count (0), f64
+// bits (1), or a string length (2). Equal string lengths keep the
+// separate UTF-8 byte stream aligned. Counts and variant ordinals
+// preserve list, optional and expression boundaries.
+@export_abi
+pub fn ses_edit_structure(left: Slice[u64], a: Slice[u8], right: Slice[u64], b: Slice[u8]) -> bool:
+	facets fuel
+	if left.len==0 or left.len!=right.len or left.len%2!=0: return false
+	if a.len!=b.len or not a.eq_at(0,b) or not num_utf8(a): return false
+	var used: u32=0
+	for i in 0..<left.len/2:
+		let tag=left[2*i]
+		if tag!=right[2*i] or tag>2: return false
+		let x=left[2*i+1]
+		let y=right[2*i+1]
+		if tag==1:
+			if f64_from_bits(x)!=f64_from_bits(y): return false
+		else:
+			if x!=y: return false
+			if tag==2:
+				if x>as_u64(a.len-used): return false
+				used+=as_u32(x)
+				if used<a.len and (a[used]&192)==128: return false
+	return used==a.len
