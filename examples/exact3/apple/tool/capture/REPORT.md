@@ -24,7 +24,7 @@ The 133-line open_url_tests.rs row is replayed.
 
 * The Rust-free build approved 479 sites with 292 residual in capture and
   678 with 351 residual in the Swift provider. The 214-file lead join
-  approved 6,627 sites with 4,163 residual.
+  approved 6,630 sites with 4,166 residual.
 * Optimized native, native ASan/UBSan, Pilot and Wasm each passed 1,744
   capture tests and one Swift generation test. The latter matched all
   1,539 bytes. The corpus has 1,738 Rust vector rows.
@@ -56,3 +56,50 @@ optimized Rust (95% bootstrap interval 1.146 to 1.183). Per call the
 bridge and K requested 21 allocations and 1,403 bytes versus 27 and
 2,053 for Rust. The 17 raw pairs are in baseline.json. This does not
 establish integrated performance or peak memory use.
+
+## Integration findings
+
+The broad stock and final adapter runs used the same Cargo output
+directory as an earlier build of the pinned original tree. Each reported
+422 passed, 2 failed, 43 ignored and 1 filtered. The two messages were
+
+```
+error: package collision in the lockfile: packages exact-canvas v0.1.0 ($LANE_ROOT/rust/canvas) and exact-canvas v0.1.0 ($CAP/exact3/canvas) are different, but only one can be written to lockfile unambiguously
+Swift has 23066 lines, ceiling 23000; reduce its source
+```
+
+The cached engine-carrier library contained the original Rust path.
+The checker now separates Cargo output by workspace. An isolated run
+of the intermediate adapter passed 423 tests with only the existing
+Swift ceiling failure. The isolated follow-up with `./check.sh resident`
+passed on stock Rust and the final adapter (1/1 on each). The Swift ratchet is outside capture's ownership.
+The broader comparison excludes the one signal test. Its other failures
+and raw diagnostics are part of the evidence, even when stock and
+adapter results agree.
+
+The checks were run in stages while the harness was developed. The
+final evidence combines those stage outputs. The two linked archives,
+their bindings, the original answers and the Swift file were checked
+for byte identity across the two scratch workspaces. A subsequent
+integration merge added comments to the controls dependency. A rebuild
+produced identical archives and bindings and the updated lead join
+passed. The shared K schema snapshot is pinned at aa4e82d684. Its source
+files are identified by the hashes in oracle/swift-mutations.json.
+
+## Repository checks
+
+`npm run check` timed out on three attempts. The gate printed
+`Gate exceeded its 60-second budget.` and
+`4 check(s) failed in 60.02s.` on the second run. The budget scan passed all
+seven categories. The first two runs reported ETIMEDOUT for the caps
+tests, issue check and LLP checker. After the integration merge the
+gate passed the first three components, timed out at LLP validation
+and printed `2 check(s) failed in 60.01s.` Running the remaining commands separately
+gave 22/22 caps tests, `Issue format passed.` and
+`ref-check: ok — 337 LLP docs, 2477 refs in 74467 files, 0 errors, 0 unchecked`.
+Before the merge the validator passed 2,373 references in 66,423 files.
+The separate success does not clear the gate timeout.
+
+`git diff --check` flagged a blank line at the end of
+vendor/schema/fields.lsrk on import. That file compares byte for byte
+with the shared source. The vendoring rule requires retaining the line.

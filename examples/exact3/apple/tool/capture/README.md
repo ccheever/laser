@@ -45,8 +45,9 @@ REPORT.md. Ignored simulator cases remain ignored. Rung 3 is open.
 * After a previous linked run, `./check.sh resident` restores the
   original bodies in scratch, runs the isolated resident Canvas test,
   reinstalls the K adapter and runs it again.
-* Delete only the local copy of oracle/mutations.json to force a fresh
-  sweep. The normal run checks its graph digest and replays every
+* The mutation records are oracle/mutations.json for capture and
+  oracle/swift-mutations.json for the Swift provider. Removing the
+  corresponding local record forces a fresh sweep. The normal run checks its graph digest and replays every
   survivor. The mutation table includes unchanged and changed tokens.
 
 ## What crosses the boundary
@@ -70,7 +71,7 @@ selection order. The adapter uses the unmodified core-plan Tables encoder
 and selection's view encoder. All harness, bridge and generated ABI code
 is excluded from port coverage.
 
-The Swift provider has a 21-line entry and a one-line constant schema
+The provider snapshot comes from aa4e82d684. The Swift provider has a 21-line entry and a one-line constant schema
 loan. `provider/order` lists 25 unchanged module-schema sources. The
 build takes only reachable declarations, keeping shared base helpers
 private to that archive. `oracle/schema.py` checks the loan against the
@@ -86,7 +87,7 @@ contents with Rust before the adapter is accepted.
 | Rust adapter and instrumentation in oracle/adapter, including the 216-line Tables encoder | 679 |
 | Selection view encoder copied into scratch from the lead adapter | 43 |
 | K test helpers in oracle | 200 |
-| Python check drivers in oracle | 786 |
+| Python check drivers in oracle | 810 |
 | Python adapter installation and bypass probes | 152 |
 
 Generated bindings and per-case wrappers are build output. The additional

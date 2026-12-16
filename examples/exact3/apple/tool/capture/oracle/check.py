@@ -5,7 +5,7 @@ root = Path.cwd()
 work = Path(os.environ['CAP'])
 laser = os.environ['LASER']
 sys.path.append(str(root.parent/'oracle'))
-import compiler_guard, project, results, generate, trace, more, mutate, controls, schema_check
+import compiler_guard, project, results, generate, trace, more, mutate, controls, schema_check, schema_cache
 
 def run(args, cwd=work):
     p = subprocess.run(args, cwd=cwd, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
@@ -101,7 +101,7 @@ def main():
     parity=fixed(code)
     generated=generate.generated()
     faults=controls.survivors(work,code,root,mutate.sweep())
-    faults['clipboard_provider']=schema_check.verified_sweep()
+    faults['clipboard_provider']=schema_cache.verified()
     integration=link_checks()
     compiler_guard.verify(pin)
     report(pin,native,parity,generated,faults,integration)

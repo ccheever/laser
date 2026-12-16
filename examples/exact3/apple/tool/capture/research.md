@@ -118,7 +118,8 @@ found Slice[u8]. Explicit qualifiers are clearer at this boundary.
 collision between the original workspace and the scratch copy. Separate
 Cargo outputs avoid cross-tree reuse. The first stock comparison had
 the same collision. The other failure is a Swift source ceiling outside
-the seven assigned paths. Both are retained in the integration record.
+the seven assigned paths. Both are retained in the integration record. The isolated Canvas
+preflight passed with stock and final linked bodies.
 
 ## Final measurements
 

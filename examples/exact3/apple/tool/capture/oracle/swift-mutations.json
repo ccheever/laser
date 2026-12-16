@@ -1,0 +1,47 @@
+{
+  "inputs": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sources": {
+      "provider/order": "1d2bbf312cbe5deeba14c57b16ced1c2079a7b67bebc347698e91d43fc3ee186",
+      "provider/package.lsrk": "94b8865beb3661c8ca66d61c52973d0d28447ed180790c3b02b45f683a302f71",
+      "provider/swift.lsrk": "7dea2a37c134bd11c418f49f43c7bd9881e0f8c14acd4686cd67724a76754d7c",
+      "vendor/package.lsrk": "aa1beded97895a29bb810cad4c4d62b047d6a9977c86cc5ac0bcb92419a97649",
+      "../oracle/wasm.js": "bde407d73cd2e9b5d4228c1b9ff6d35072ea14d2bba11f3c7fbefcdef041aee0",
+      "oracle/swift_test.lsrk": "34099fe7234bdeda152189d5b2295722e489d27c45b2016f82d26b33a6982ab0",
+      "oracle/clipboard.swift.txt": "c216fecdf6a8d3336208dc781dd55de8ef0a141a44e812b63c3eea2331bc47fd",
+      "oracle/schema.py": "ed3643d413a634eff2f3015abe4093fe1a6ae4a5228e006bfa1bb0842e197e27",
+      "oracle/schema_check.py": "a3e34caf8e44d91eb8c8900f767276a2558a35bfc8a639754d72ee5ec82212c9",
+      "oracle/workspace.py": "6b0c5d6da01386a0ef4f95f52788911ed12c9bc7eed81ab115746065b1061493",
+      "vendor/schema/vendor/base/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+      "vendor/schema/vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+      "vendor/schema/wire.lsrk": "2726dbd6415ac084a33782cba44868ba4ca3371dec85fa7a9659d3a1c7391873",
+      "vendor/schema/vendor/base/codec.lsrk": "db2f0b76531ebe7c51660f2c84f2b0fe93a50cc98879df019fcfa2a93f7d0d2f",
+      "vendor/schema/rows.lsrk": "0b352c6665d39dee53442261c499db679d7e4899d67f2daff6c1d708dbdd00ca",
+      "vendor/schema/unicode.lsrk": "643484309b67152723a4ade6b5d9cb27f5c741dfcc40f37accd3b917b01eb6db",
+      "vendor/schema/debug.lsrk": "9bf9f8fd3ad23116db91c2d0b40117e381db96be3299aad8012e6e172073223b",
+      "vendor/schema/local.lsrk": "e0eadcedcc541627c9b069b9335f724cae37a8e1a5d00c8e2bb1934b958fe4d1",
+      "vendor/schema/type_name.lsrk": "9beb14eba53e7a8e0b952b4970594d0d518393b232b9d0bd168c13d2aab94484",
+      "vendor/schema/reach.lsrk": "de4972218be2070b1241c987893099e35e49f9c77d411242911074a397d7288b",
+      "vendor/schema/vendor/base/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+      "vendor/schema/vendor/base/json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+      "vendor/schema/fields.lsrk": "6d3c8d3196cfd8d24b4f2c29aa31db925298982b5f33f6756b39cff0b2defc1b",
+      "vendor/schema/json.lsrk": "68ddb0b3854b18096dc9edcecde8ae03916f646b3b2ef6cdb5405ce5b9a6e1ea",
+      "vendor/schema/projection.lsrk": "9ed21b6564f11a92aef0e3b9fa0782ddbdff067f060f4723dc00c7874ddcbf2a",
+      "vendor/schema/format.lsrk": "46e1a264ec52f6005372926f672e304e980be519a81567b27cec83b2a6f2d22b",
+      "vendor/schema/support.lsrk": "d30b121acbdbc885fe7e53c57d97406d48fa245d3c9003a652194372cc109ad6",
+      "vendor/schema/preflight.lsrk": "86f8d7131ed0feb6957c877a11c55cad56bf5e1d418e43788690ac425bf9be58",
+      "vendor/schema/closure_json.lsrk": "3ebdcbbb92a199f5048c4e570e560efcc6461eaf7b155f0dffb1c61454036ff8",
+      "vendor/schema/pretty.lsrk": "c43cd0e42594b5e9194394b5ab4b3dd4b0759ea70661bebfb9b7c1007a33a2fc",
+      "vendor/schema/generated.lsrk": "64cf793a8fa57f597e325225070642d7deb8bef774d649d6f0aa29aa6c8106a0",
+      "vendor/schema/native.lsrk": "e2d3883b07c401affc05e66ac621db47ca8b38948fc531c70c45fcabf67a4644",
+      "vendor/schema/names.lsrk": "0e4adfa2f237da42d0d2af1d03bf200b779fe538ca92f36ed1f47c3e5c0e7dab",
+      "vendor/schema/manifest.lsrk": "70603006195230eb407a4cc4b459bce316046f2fc22f45fed0521ac39e4e297f",
+      "vendor/schema/construct.lsrk": "c89e2b4403e6bd1193c00d0d0171e28a969a6364fccf371f495b93abea5f80e6"
+    }
+  },
+  "result": {
+    "command": "kmutate provider/swift.lsrk --root . --jobs 1 --max 8 --seed 1 --run if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B oracle/schema_check.py --out",
+    "sha256": "efc6a282f555ce49fbdcf4cdfddf2da8f6777a4cc691e2df7ce4afac1543eba0",
+    "report": "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource\nprovider/swift.lsrk\t7\t1\tnot ms_open(tag: 7, edit dst: frame, edit n:)\tfalse\trefused\t3\tif not ms_open(tag: 7, edit dst: frame, edit n:): return -1\nprovider/swift.lsrk\t8\t1\tnot ms_put(edit dst: frame, edit n:, v: AT_CAPTURE_PACKAGE)\tfalse\trefused\t4\tif not ms_put(edit dst: frame, edit n:, v: AT_CAPTURE_PACKAGE): return -1\nprovider/swift.lsrk\t10\t1\tnot ms_open(tag: 6, edit dst: frame, edit n:)\tfalse\trefused\t4\tif not ms_open(tag: 6, edit dst: frame, edit n:): return -1\nprovider/swift.lsrk\t10\t1\tnot ms_open(tag: 6, edit dst: frame, edit n:)\ttrue\trefused\t3\tif not ms_open(tag: 6, edit dst: frame, edit n:): return -1\nprovider/swift.lsrk\t11\t1\tnot\t(removed)\trefused\t5\tif not ms_str(v: slice, edit dst: frame, edit n:): return -1\nprovider/swift.lsrk\t16\t1\twritten<0\tfalse\trefused\t4\tif written<0: return written\nprovider/swift.lsrk\t20\t1\tstart+size!=as_u32(written)\ttrue\trefused\t3\tif start+size!=as_u32(written): return -2\nprovider/swift.lsrk\t20\t1\tstart+size!=as_u32(written)\tfalse\tSURVIVED\t4\tif start+size!=as_u32(written): return -2\n"
+  }
+}
