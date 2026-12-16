@@ -2270,3 +2270,51 @@ refused 37 changes with the fast Wasm vectors and two with the full
 stage. A non-final attribute with different spelling and span caught
 the last one. The manifest now checks 42 identities. None of these
 cases is evidence of a complete collection job in K.
+
+## Joining the checked builder and live element targets
+
+The full shared run with 646 inputs linked the group selectors and
+the real Plan builder. Its 45 siblings passed 162 cases per arm,
+120 reserved values and 45 capacity cases. All 83 CLI and three
+linked style cases passed on all four arms. The CLI comparison
+included 690 Rust answers, four Plan wire cases and three checked
+lowering calls. The frozen import visited 143 records and 647 fields.
+All five production files, including the archive and Wasm, matched
+an independent cold build. The separate verify of the combined unit
+covered 36,988 of 58,804 sites. Both release builds also counted
+the kernel API, reporting 39,076 of 62,004.
+
+Integration 31a620780c did not include the build driver. Clean clones
+at this base fast-forwarded to 5c289226fb and c7c7e6e848 passed the
+648 and 649 input builds in 523.63 and 489.55 seconds respectively.
+Both used fresh cache directories with Rust tools and Node disabled.
+The latter used 1,618,700 KiB maximum RSS. Both targets approved
+39,156 of 62,132 sites on that run. Three exported calls passed
+separately after the manifest and binaries were checked.
+
+The active element test at c7c7e6e848 borrows pool entries for control
+and tag, enters a child on the same builder, refuses the old choice,
+then restores the parent. Three tests passed on all four arms.
+The one-job sweep refused 24 changes with direct Wasm cases and
+two more with allocation probes. Fourteen surviving changes failed
+after adding mismatched frame lengths, wrong builder, malformed
+names, early attribute dispatch, an empty reset, undersized event storage,
+stale selection and a non-text input placeholder. No record changed.
+
+## Projecting layout and style host inputs
+
+At 02eb692c73 the sealed component walk links the group's original
+Rows::all and the assets origin and description writers. The input
+uses separate design and tags expressions joined by attribute ID.
+Three cases per arm checked an SVG root with a conditional and a
+following box, duplicate matching classes, attribute provenance,
+origin order and exact output capacities. The direct import and
+capacity checks passed. The one-job sweep refused 30 changes with
+Wasm cases, one at the guard stage and seven with extra probes.
+The two remaining changes to the private copy routine preserve the
+result for all validated attribute IDs. See mutation-survivors.tsv.
+The input audit checked 51 identities including the view dependency
+and rejected a changed token selector. The walk still needs the
+caller's checked file, spans and expression leases. The slot filter
+has different precedence and remains a separate operation. Neither
+this projection nor the isolated target tests advance a Rust row.
