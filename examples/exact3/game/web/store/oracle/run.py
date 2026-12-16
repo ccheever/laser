@@ -45,8 +45,8 @@ def run(*cmd, reject=False, quiet=False):
 def read(name):
     return P("vendor/"+name+".lsrk").read_text()
 
-def body():
-    return c.prefix(read)+"\n"+P(c.name+".lsrk").read_text()
+def body(full=False):
+    return (c.prefix(read) if full else getattr(c, "replay_prefix", c.prefix)(read))+"\n"+P(c.name+".lsrk").read_text()
 
 def build(text, stem):
     src=work/(stem+".lsrk")
@@ -75,7 +75,7 @@ def native():
     abi=work/"abi"
     abi.mkdir(exist_ok=True)
     src=work/(c.name+".lsrk")
-    src.write_text(body())
+    src.write_text(body(True))
     output=run(laser,"build",src,"--release","--lean","--emit-abi",abi)
     m=re.search(r"(\d+)/(\d+) CheckIr sites approved by Lean(?:, (\d+) residual)?",output)
     assert m,output
@@ -87,7 +87,7 @@ def native():
     shutil.copyfile(obj.group(1),work/"port.o")
     run("llvm-ar" if shutil.which("llvm-ar") else "ar","rcs",archive,work/"port.o")
     env["TINY_ABI"]=str(abi/(c.name+".rs"))
-    build(body(),c.name)
+    build(body(True),c.name)
 
 def rustc(src,out,libs=None,flags=(),link=False,reject=False):
     args=["rustc","--edition=2021","-C","overflow-checks=yes",src,"-o",out,*flags]
@@ -176,6 +176,7 @@ if P("vendor/base").exists():
 if mode!="record": native()
 if mode=="build": sys.exit()
 if mode=="bench":
+    if hasattr(c,"prepare_source"): c.prepare_source(root,work,env)
     env["TINY_BENCH"]=str(here/"oracle/bench.rs")
     rustc(shared/"timing.rs",work/"timing",flags=["-O"],link=True)
     proc=subprocess.Popen([work/"timing",str(getattr(c,"iterations",100000))],stdout=subprocess.PIPE,text=True)
@@ -214,7 +215,7 @@ for i,(old,new) in enumerate(c.seeds):
     assert old in body()
     mutant=P(c.name+".lsrk").read_text()
     assert old in mutant
-    replay(c.prefix(read)+"\n"+mutant.replace(old,new,1)+"\n"+recorded(),"fault"+str(i),True)
+    replay(getattr(c, "replay_prefix", c.prefix)(read)+"\n"+mutant.replace(old,new,1)+"\n"+recorded(),"fault"+str(i),True)
 counts["refused_mutations"]=len(c.seeds)
 if hasattr(c,"stock"): c.stock(globals(),libs)
 else: tests(package,cargo("test",[package],"--lib"))

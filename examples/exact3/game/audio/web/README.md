@@ -10,7 +10,7 @@ The worklet retains a handle to one Player. Input and output loans expire on mut
 | exports! and named shell arm | gaw_* | Rust emits symbols and owns foreign storage. |
 | player_new, player_clock | gaw_held | K interprets held words. |
 | player_input | gaw_resize | K preserves the prefix and zeroes new bytes. |
-| player_open, player_push, player_render | gaw_open and Player | K selects bank policy. Player consumes input and publishes planar samples. |
+| player_open, player_push, player_render | gaw_mixer, gaw_plain and Player | K selects bank policy. Player consumes input and publishes planar samples. |
 | player_pause, player_volume | gaw_pause, gaw_volume | K updates bits and translates failure. |
 | player_count | gaw_count | K reads a bounded counter loan or returns the sentinel. |
 | player_keys, player_keys_len | gaw_words | Ledger owns word storage until mutation. |
@@ -20,3 +20,5 @@ The worklet retains a handle to one Player. Input and output loans expire on mut
 ## Reproduction
 
 Set RUST_TREE to the pinned Exact3 root and use the coordinator environment for LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR and CARGO_TARGET_DIR. Run `./check.sh` or `./check.sh bench`. See coverage.csv for verified scope.
+
+The two policies are gaw_mixer and gaw_plain. They use the same ply_bank operation. Only Rust expands the chosen player_open symbol. The separate vector files cover one expansion each.

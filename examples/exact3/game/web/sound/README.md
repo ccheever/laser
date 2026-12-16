@@ -14,7 +14,7 @@ One Sound per successful creation. The web session owns its reader identity, con
 | sound_output, sound_output_len | gwn_length | Sound lends batch bytes. |
 | sound_count | gwn_count | K checks the index and selects the sentinel. |
 | sound_keys, sound_keys_len | gwn_words | Ledger owns key storage. |
-| sound_hold, sound_rewind, sound_confirm | gwn_rollback | Session performs checkpoint, restoration or delivery. |
+| sound_hold, sound_rewind, sound_confirm | gwn_hold, gwn_rewind, gwn_confirm | Session performs checkpoint, restoration or delivery. |
 
 ## Reproduction
 
