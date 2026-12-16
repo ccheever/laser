@@ -392,3 +392,10 @@ The original and mixed suites passed 177 origin and five dependent cases.
 Both ignored models passed at seed 7. There were 74,998 observations,
 474 distinct events, 294 direct vectors, 192 successful-call traces,
 71 rejected skipped calls and 26 rejected changes to successful results.
+
+[The linked result](oracle/linked.json) uses the same library hash,
+compiler and Rust pin. It passed the same 177 origin and five dependent
+cases, two ignored models, five default endpoints and nine fixtures,
+including all 71 skip and 26 wrong-result challenges. Its six additional
+libraries cover core-fetch, core-eval and origin-state. The native state
+owner build emits no ordinary site summary.
