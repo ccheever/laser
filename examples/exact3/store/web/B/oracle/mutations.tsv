@@ -55,3 +55,5 @@ order	first_handle	index: first*256+i	index: i
 order	accumulate_bytes	var bytes=owner.put_bytes	var bytes: u64=0
 order	keep_longest	var longest=owner.key_lengths.count	var longest: u32=0
 order	prior_histogram	var n=counts.len	var n: u32=0
+order	odd_run_forced	if pair+2<s[2]: s[6]=runs[pair+2]	if true: s[6]=runs[pair+2]
+order	odd_run_boundary	if pair+2<s[2]: s[6]=runs[pair+2]	if pair+2<=s[2]: s[6]=runs[pair+2]

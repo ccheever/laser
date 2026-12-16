@@ -104,10 +104,10 @@ fixture throughout.
 
 [Raw samples](oracle/bench.csv) cover 11,262 entries in the first
 Indexed log. All nine pairs matched on the scan digest, entry count,
-put bytes, longest key, maximum live put key and buffer count. With
-the added width checks, Rust's median was 3.873 ms and K's was 7.752 ms.
-K took longer in all nine pairs. The median paired ratio was 2.07.
-Rust ranged from 3.638 to 6.296 ms and K from 7.533 to 17.482 ms.
+put bytes, longest key, maximum live put key and buffer count. Rust's
+median was 3.360 ms and K's was 8.421 ms.
+K took longer in all nine pairs. The median paired ratio was 2.12.
+Rust ranged from 3.277 to 4.341 ms and K from 6.978 to 9.501 ms.
 
 Both paths made 36 measured allocations and peaked at 1,712,976 live
 heap bytes per sample. This includes the reusable gathered array
@@ -154,8 +154,10 @@ its active arithmetic policy before exposing the new total.
 
 The checked adapter uses the existing SwRows and SwEdit declarations,
 byte helpers and shared join order. The original log lends buffers and
-calls order once on the pending generation. Applying arbitrary edits
-before ordering the same generation lies outside that protocol. Rust
+calls order once on the pending generation. The independent audit also
+applied edits before ordering and called order twice. These are valid
+private calls. K now appends to the existing padded directory and keeps
+the histogram and charge across batches. Rust
 owns physical allocation and drops, plus the test-only allocation faults.
 The check does not exercise allocator failure or allocate multi-gigabyte
 tables. Counter tests start next to the carry boundary. Two high halves
@@ -173,16 +175,30 @@ Forcing the pair-zero block repeats the unchanged endpoints on later
 pairs. [The equivalence table](mutation-survivors.tsv) records that
 case and the three equivalent rows mutations. A timeout, a missing
 report or any survivor without an exact matching entry fails the check.
-The targeted faults run against the committed vectors on every full run.
+The current check verifies each cached result against its input hashes.
+Both mutation paths start with the committed vectors in development
+Wasm. The release stage runs for survivors. The latest outcomes are in
+[AUDIT-RESPONSE.md](AUDIT-RESPONSE.md).
 
 ## Composition
 
-The separate group join verified 697 sites on each target and retained
-508 runtime checks. Reusing the lead's source order and shared module
+The separate group join verified 795 sites on each target and retained
+551 runtime checks. Reusing the lead's source order and shared module
 import step in scratch, the 97-source join passed Lean verification
-on native64 and wasm32 with 4,580 of 7,184 sites approved across 751
+on native64 and wasm32 with 4,678 of 7,325 sites approved across 772
 functions. Runtime checks remain active. Verification does not establish
 Rust equality. The parent inventory still adds a final empty field to
 each file. Its mismatches with the required wc counts for B are
 393 versus 392, 453 versus 452 and 176 versus 175. Only the lead can
 change the shared inventory. See [NOTES.md](NOTES.md).
+
+## Order review and directory size
+
+The first audit-response sweep reported `order.lsrk: 40 seeded, 38
+refused, 0 timed out, 2 SURVIVED`. Both faults read the boundary
+after an unpaired run. The replay had lent its entire 97-word directory.
+A read of the next zero word left the same output. It now lends only
+the requested prefix on each step. The unchanged replay passed, while
+forcing the condition true or admitting equality each failed. Both
+faults also have directed cases. This changed the common replay used
+by both implementation files.

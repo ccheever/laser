@@ -62,18 +62,22 @@ fn sw_test_merge(edit src: Slice[u32], data, want: Slice[u8], max_key: u32, puts
 	while op!=0:
 		if calls>=1024: return false
 		calls+=1
+		// An odd final run has no next boundary. Lend the exact directory
+		// requested by the previous step so one extra read cannot see padding.
+		let need=s[2]
+		if need>runs.len: return false
 		if flip:
 			let a_range=sw_test_key(rows: dst.as_slice(), i: left, stride: 6)
 			let a=data.tail(a_range.start).take(a_range.count)
 			let b_range=sw_test_key(rows: dst.as_slice(), i: right, stride: 6)
 			let b=data.tail(b_range.start).take(b_range.count)
-			op=sw_rows_merge(edit s: s.as_mut_slice(), src: dst.as_slice().take(src.len), edit dst: src, edit runs: runs.as_mut_slice(), a:, b:, stale: false)
+			op=sw_rows_merge(edit s: s.as_mut_slice(), src: dst.as_slice().take(src.len), edit dst: src, edit runs: runs.as_mut_slice().take_mut(need), a:, b:, stale: false)
 		else:
 			let a_range=sw_test_key(rows: src, i: left, stride: 6)
 			let a=data.tail(a_range.start).take(a_range.count)
 			let b_range=sw_test_key(rows: src, i: right, stride: 6)
 			let b=data.tail(b_range.start).take(b_range.count)
-			op=sw_rows_merge(edit s: s.as_mut_slice(), src:, edit dst: dst.as_mut_slice(), edit runs: runs.as_mut_slice(), a:, b:, stale: false)
+			op=sw_rows_merge(edit s: s.as_mut_slice(), src:, edit dst: dst.as_mut_slice(), edit runs: runs.as_mut_slice().take_mut(need), a:, b:, stale: false)
 		if op==3: flip=not flip
 		if op==4:
 			left=s[8]
