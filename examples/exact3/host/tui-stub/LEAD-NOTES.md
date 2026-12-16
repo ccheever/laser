@@ -56,19 +56,22 @@ frozen. Five additional imports now have live consumers in the group.
 
 ## Joined build
 
-The 05:47 UTC fetch on December 16 brought in 31a620780c. Its TUI
-subtree matches 9103dc16d5. Both revisions predate the build command.
-The lane contains the command and the integrated surface group.
-The coordinator can merge the lane without a separate patch.
-For the original snapshot the lane root has host-tui-stub-build.patch,
-which changes only check.sh and oracle/build.py. It includes both
-surface owners and the group's Plan formatter. The earlier patch
-for aa4e82d684f is archived as host-tui-stub-build-aa4e82d684f.patch.
+The December 16 fetch at 07:25 UTC found 31a620780c. Its TUI
+subtree matches 9103dc16d5. Both revisions print usage and exit 2
+on `./check.sh build` until the coordinator merges the fix.
 
-Keep each production source in the group order or the controller
-manifest. Missing inputs now stop the build before compilation.
-Put test fixtures under oracle/ and sibling records in the shared
-catalog. No surface group request changed in this merge.
+The full lead includes the standalone commit c566ee6d12. Its parent
+is 31a620780c and its only changes are check.sh and oracle/build.py.
+The coordinator can merge the full lane directly, or fast-forward
+first to that commit and later to the full lane. The lane root has
+host-tui-stub-build.bundle for the isolated commit and
+host-tui-stub-lead.bundle for the full lane. The two-file patch
+host-tui-stub-build.patch also applies to the reported 9103dc16d5.
+
+Keep production files in the group order, controller manifest or
+shared catalog. The build reports omitted files before invoking
+Laser. Put fixtures in oracle/ or tests/ and compiler examples in
+repro/. The surface group has no new requests.
 
 ## Serve integration
 

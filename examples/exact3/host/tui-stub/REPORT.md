@@ -66,14 +66,23 @@ distinct production sources contributed 674 top-level functions,
 230 records, 11 sums and two owners. The group K check in scratch
 also passed its 32 scalar and 13 storage cases per arm independently.
 
-The 31a620780c integration tip has the same TUI sources as
-9103dc16d5. Both predate the build dispatch. The isolated two-file
-fix on that source graph passed in 23.966 seconds from a clean clone.
-Both targets verified 2,365 of 3,345 sites and exported 130 operations.
-Only the two release builds ran. The driver also rejects incomplete
-checkouts. The previous version returned success without the two
-surface owners when their directory was missing. See research.md for
-the failure, corrected checks and the isolated patch digest.
+The integration revisions 31a620780c and 9103dc16d5 have the same TUI
+tree. Both exit 2 on `./check.sh build` before the fix. Commit c566ee6d12
+adds the command directly on 31a620780c. The full lane includes this
+commit. Empty-cache times include both Lean release builds.
+
+| Clean checkout | Seconds | Lean per target | ABI exports | TUI exports |
+| --- | ---: | ---: | ---: | ---: |
+| 9103dc16d5 with just the two-file patch | 22.470 | 2,365 / 3,345 | 130 | 72 |
+| 31a620780c with c566ee6d12 | 23.745 | 2,365 / 3,345 | 130 | 72 |
+| Full lane at 94dde041bd | 22.658 | 2,616 / 3,636 | 154 | 89 |
+
+Only the two release builds ran. The earlier driver accepted an
+incomplete graph after a group and a catalog row were removed.
+The current driver reports both files. On each tree the staging
+probe rejected every single missing production source and all 62
+manifest omissions. Each target rejected six simulated compiler
+failures. See research.md for the inputs and results.
 
 ### Earlier build at aa4e82d684f
 

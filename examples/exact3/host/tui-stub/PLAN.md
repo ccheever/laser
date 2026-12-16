@@ -57,8 +57,11 @@ any probe, test vector or Rust source. It reads GROUPS.tsv in dependency
 order and includes each group's order entries and additional top-level
 K controllers. The build also requires every declared runtime helper,
 controller source and surface storage module. Missing directories or
-modules fail the build. Put test helpers under oracle. Maintain the shared catalog
-when adding a sibling. The build retains live imports and joins the
+modules fail the build. The driver also inventories the crate root,
+vendor/ and each directory with a group or shared check.sh. A K file
+omitted by the manifests fails staging with its path. Keep fixtures
+under oracle/ or tests/ and compiler examples under repro/. Maintain
+the shared catalog when adding a sibling. The build retains live imports and joins the
 bodies of catalog modules that lack a consumer, keeping their arena
 functions private in the generated entry. See BLOCKERS.md for the two
 compiler diagnostics. Both release targets use the same staged entry.

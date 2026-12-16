@@ -870,7 +870,65 @@ including 72 TUI bindings. Their bytes matched the complete run before
 the correction. The command log contained exactly two release builds
 using the same source and Lean. The check invoked no test or Rust tool.
 
-The isolated host-tui-stub-build.patch applies to 31a620780c too.
-Its SHA-256 is `d537e040e5e1deca51b072a5e0ca771e582322cc00bd4580aac982e19602b7c9`.
+The earlier isolated patch also applied to 31a620780c.
+Its SHA-256 was `d537e040e5e1deca51b072a5e0ca771e582322cc00bd4580aac982e19602b7c9`.
 The full lead merge adds the controllers and their providers, bringing
 the total to 138 distinct sources and 89 TUI bindings.
+
+## Build coverage when manifests lose an entry
+
+At 07:25 UTC on December 16 the integration branch still pointed to
+31a620780c. A clean checkout printed `usage: ./check.sh
+[check|k|replay|record|mutate|bench|seam|prefixes|payload-bench|units]`
+and exited 2. A local hard-link clone initially failed with
+`Invalid cross-device link`. A shared local clone with its own
+checkout in scratch worked.
+
+In a copy of 31d0d64fc1 I removed driver from GROUPS.tsv and
+DevReloadOpts from shared/catalog.tsv, leaving all K files in place.
+Both compilers returned 0 and approved 2,593 of 3,604 sites. The entry
+contained neither tui_driver_profile nor TuiDevReloadOptsRow. The
+staging pass now compares resolved inputs with the K files at the
+crate root, under vendor/ and under each checked group and shared
+directory. It excludes the test, oracle and repro trees and the
+existing shared/text_test.lsrk. Repeating the case stopped before
+the first compiler call with this diagnostic.
+
+    ValueError: unjoined production sources: driver/driver.lsrk, shared/dev_reload_opts.lsrk
+
+I removed one production source at a time in disposable copies.
+All 126 removals in the integration snapshot and all 143 in the full
+lane failed staging. The five overlapping numeric files are checked
+against their provider, leaving 138 distinct sources in the full lane.
+Each graph separately rejected a missing driver row, each of 61
+missing catalog entries and extra unlisted files in production
+directories. All 21 complete staged K files matched the preceding
+full revision byte for byte. No K, vectors or tests changed.
+
+I simulated six compiler results on each target of each graph.
+The command propagated exit 23 and rejected a false ok flag, malformed
+JSON, disabled Lean, an empty file and a missing output. A native
+failure always stopped the command before the Wasm build.
+
+Commit c566ee6d12 is a direct child of 31a620780c. The bundle contains
+only this build commit. Its patch has SHA-256
+`a0e263291338a5cce9d876d8c63a9c97d0b13757e753007760ee7c0637f35d35`.
+The scratch merge initially reported conflicts in check.sh and
+oracle/build.py. The lead retained its two additional benchmark
+modes and took the complete isolated build driver. A receiver on
+31a620780c then fast-forwarded to c566ee6d12 and to 94dde041bd.
+
+With Rust and Cargo variables unset, an empty cache and a guard
+against cargo, rustc, node or a Laser test, each invocation logged
+only the native64 and wasm32 release builds of the same source with
+Lean. The reported snapshot with the patch took 22.470 seconds.
+The single commit on 31a620780c took 23.745 seconds and produced
+identical bytes for each output. The full lane took 22.658 seconds.
+All checkouts remained clean. See REPORT.md for the Lean counts.
+
+An initial scratch export audit counted only functions marked pub and
+failed its total count assertion. Three numeric functions in the
+integration graph and ten in the full graph have @export_abi without
+pub. Reading both forms and checking each declared name with nm and
+WebAssembly.Module.exports found all 130 and 154 exports respectively.
+Both graphs included TuiRegistry and TuiWire.
