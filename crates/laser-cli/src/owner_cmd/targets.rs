@@ -48,7 +48,7 @@ pub(crate) fn validate(args: &[String], target: Target) -> Result<(), &'static s
     Ok(())
 }
 
-pub(super) fn owner_stem(name: &str) -> bool {
+pub(crate) fn owner_stem(name: &str) -> bool {
     !name.is_empty()
         && !name.starts_with('-')
         && !name.ends_with('-')

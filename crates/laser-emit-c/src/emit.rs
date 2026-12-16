@@ -107,6 +107,23 @@ pub fn emit_c_source_only(module: &IrModule, opts: EmitOptions) -> Result<(Strin
     Ok((e.c, e.checks_elided, e.checks_emitted))
 }
 
+/// @ref LLP 0043.034.001#binding — keep the checked K functions
+/// private. The typed adapter alone supplies the context on entry.
+pub fn emit_host_body(module: &IrModule) -> Result<String, String> {
+    let mut emitter = CEmitter::new(module, EmitOptions {
+        force_all_checks: true,
+        symbol_prefix: "laserk_body_".into(),
+        ..Default::default()
+    });
+    emitter.script_context = true;
+    emitter.private_host = true;
+    emitter.bindings = Some(module.imported_fns.iter()
+        .map(|imp| (imp.name.as_str(), ImportAbi::Host)).collect());
+    emitter.emit_c_unit();
+    emitter.check_bindings()?;
+    Ok(emitter.c)
+}
+
 /// Fail before publishing C, headers, or bindings for an incomplete lowering.
 pub fn try_emit_module(module: &IrModule, opts: EmitOptions) -> Result<EmittedBundle, String> {
     CEmitter::new(module, opts).try_finish(&[])
@@ -163,16 +180,18 @@ pub fn emit_script_caller(
 pub(crate) enum ImportAbi<'a> {
     Native(&'a str),
     Callback,
+    Host,
 }
 
 impl<'a> ImportAbi<'a> {
     pub(crate) fn context(self) -> bool {
-        matches!(self, Self::Callback)
+        matches!(self, Self::Callback | Self::Host)
     }
     pub(crate) fn prefix(self) -> &'a str {
         match self {
             Self::Native(p) => p,
             Self::Callback => "laser_app_",
+            Self::Host => "laserk_hook_",
         }
     }
 }
@@ -185,6 +204,7 @@ pub(crate) struct CEmitter<'a> {
     pub(crate) paged: bool,
     pub(crate) page_constructor: Option<FnId>,
     pub(crate) script_context: bool,
+    private_host: bool,
     pub(crate) unbound: Option<String>,
     bindings: Option<BTreeMap<&'a str, ImportAbi<'a>>>,
     pub(crate) module: &'a IrModule,
@@ -267,6 +287,7 @@ impl<'a> CEmitter<'a> {
             paged: false,
             page_constructor: None,
             script_context: false,
+            private_host: false,
             bindings: None,
             unbound: None,
             asm_bodies: BTreeMap::new(),
@@ -488,7 +509,8 @@ impl<'a> CEmitter<'a> {
                 return;
             };
             let callback = abi.context();
-            let head = format!("extern uint32_t {}{}(", abi.prefix(), imp.name);
+            let linkage = if matches!(abi, ImportAbi::Host) { "static" } else { "extern" };
+            let head = format!("{linkage} uint32_t {}{}(", abi.prefix(), imp.name);
             self.c.push_str(&head);
             if callback {
                 self.c.push_str("void *");
@@ -584,6 +606,8 @@ impl<'a> CEmitter<'a> {
             "static LASER_ALWAYS_INLINE "
         // @ref LLP 0041.004#conversions — a private cast relies on its
         // checked caller, including with the Wasm export-all default.
+        } else if self.private_host {
+            "static "
         } else if f.export_abi || (!self.opts.static_internal && self.module.pointer_width.is_none()) {
             ""
         } else {

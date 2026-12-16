@@ -5,7 +5,7 @@
 **Systems:** Language, Compiler, Verification, Pilot, Sunfish, Interop, Exact3
 **Author:** Codex
 **Date:** 2026-12-15
-**Related:** LLP 0034, LLP 0037, LLP 0039, LLP 0040, LLP 0041, [Test roots](0043.026-test-roots.research.md), [Port survey](0043.027-everyday-port-code.research.md), [Reuse](0043.028-reusing-algorithms.research.md), [Proof order](0043.029-proof-order.research.md), [Records and edits](0043.030-record-families.research.md), [Check time](0043.031-check-costs.research.md), [Owner values](0043.032-owner-interfaces.research.md), [Portable owners](0043.033-portable-owners.research.md)
+**Related:** LLP 0034, LLP 0037, LLP 0039, LLP 0040, LLP 0041, [Test roots](0043.026-test-roots.research.md), [Port survey](0043.027-everyday-port-code.research.md), [Reuse](0043.028-reusing-algorithms.research.md), [Proof order](0043.029-proof-order.research.md), [Records and edits](0043.030-record-families.research.md), [Check time](0043.031-check-costs.research.md), [Owner values](0043.032-owner-interfaces.research.md), [Portable owners](0043.033-portable-owners.research.md), [Host calls](0043.034-calling-the-host.research.md)
 
 ## Question
 

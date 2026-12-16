@@ -1,0 +1,94 @@
+//! @ref LLP 0043.034.000#resolution — only the host entry point
+//! consumes these declarations. There is no executable fallback body.
+use super::{Result, SourceMap, expressions as ex, lines, translate};
+use crate::{TokenKind, lex};
+
+#[derive(Debug, PartialEq, Eq)]
+pub struct HostOperation {
+    pub name: String,
+    pub args: Vec<(String, String)>,
+    pub result: String,
+}
+
+pub fn has_host(source: &str) -> bool {
+    source.lines().any(|s| {
+        let s = s.trim_start();
+        if !s.starts_with("extern") {
+            return false;
+        }
+        let mut kinds = lex(s)
+            .into_iter()
+            .map(|t| t.kind)
+            .filter(|k| !k.is_trivia());
+        kinds.next() == Some(TokenKind::KwExtern) && kinds.next() == Some(TokenKind::KwFn)
+    })
+}
+
+fn identifier(s: &str) -> bool {
+    ex::name(s) && s != "_" && lex(s)[0].kind == TokenKind::Ident
+}
+
+fn operation(t: &[&str]) -> Result<HostOperation> {
+    let ["extern", "fn", name, "(", args @ .., ")", "->", result] = t else {
+        return Err("use extern fn operation(inputs) -> scalar without a body".into());
+    };
+    if !identifier(name) {
+        return Err(format!("invalid host operation name {name}"));
+    }
+    let mut fields = vec![];
+    for p in ex::parameters(args)? {
+        let [ty] = p.ty else {
+            return Err("host inputs must be integer or bool copies".into());
+        };
+        if p.edit || !identifier(p.name) || fields.iter().any(|(n, _)| n == p.name) {
+            return Err(format!(
+                "expected a distinct input by value, found {}",
+                p.name
+            ));
+        }
+        fields.push((p.name.to_owned(), (*ty).to_owned()));
+    }
+    Ok(HostOperation {
+        name: (*name).into(),
+        args: fields,
+        result: (*result).into(),
+    })
+}
+
+pub fn lower_host(source: &str) -> Result<(String, Vec<HostOperation>, SourceMap)> {
+    let mut input = lines(source)?;
+    let mut ops = vec![];
+    let mut body = false;
+    for row in &mut input {
+        let Some(first) = row.tokens.first() else {
+            continue;
+        };
+        let error = |s: &str| format!("K line {}: {s}", row.number);
+        if *first == "extern" {
+            if body || row.depth != 0 {
+                return Err(error(
+                    "put host declarations before definitions at the top level",
+                ));
+            }
+            ops.push(operation(&row.tokens).map_err(|s| error(&s))?);
+            row.tokens.clear();
+        } else {
+            if row.depth == 0 && matches!(*first, "from" | "owner") {
+                return Err(error(
+                    "a host unit cannot import a sibling or define an owner",
+                ));
+            }
+            body = true;
+        }
+    }
+    if ops.is_empty() {
+        return Err("expected at least one extern fn declaration".into());
+    }
+    ex::prepare_calls(&mut input)?;
+    let mut map = SourceMap::new(source, &input);
+    let (beam, variants) = translate(input, &mut map)?;
+    if !variants.is_empty() {
+        return Err("host operations require portable K bodies".into());
+    }
+    Ok((beam.text, ops, map))
+}

@@ -18,6 +18,7 @@ mod bridge;
 mod project;
 mod build_cmd;
 mod owner_cmd;
+mod host_cmd;
 mod feedback;
 mod thin_lto;
 mod target;
@@ -102,6 +103,13 @@ fn main() {
         eprintln!("{e}");
         process::exit(2)
     });
+    if options.iter().any(|s| s.starts_with("--host")) {
+        if args[0] != "build" {
+            eprintln!("--host applies to build only");
+            process::exit(2);
+        }
+        process::exit(host_cmd::command(options, target, None));
+    }
     if options.iter().any(|s| s.starts_with("--k-modules"))
         && (!matches!(args[0].as_str(), "check" | "build")
             || options.iter().filter(|s| *s == "--k-modules").count() != 1
@@ -197,6 +205,7 @@ fn print_help() {
            laser build <file.lsrk> --release --inline-records --emit-abi <dir> [--static-lib <lib.a>] [--json] (experimental private loop hints, Lean required)\n\
            laser build <file.lsrk> --release --thin-lto --emit-abi <new-dir> --static-lib <new-dir/libNAME.a> [--symbol-prefix <pfx>] [--json] (experimental, requires llvm-ar and an LTO linker)\n\
            laser build <file.lsrk> --asm|--check-asm --emit-abi <dir> [--static-lib <lib.a>] [--release] [--json]\n\
+           laser build <file.lsrk> --host [--release] (--emit-abi <dir> [--static-lib <lib.a>] | --target=wasm32 -o <file.wasm>) [--json] (extern fn, all runtime checks, no proof)\n\
            laser build <file.lsrk> --owner <Name> --target=wasm32 -o <file.wasm> [--release] [--lean|--tier1-only] [--json]\n\
            laser build <file.lsrk> [--owner <Name> [--paged] [--target=native32|native64]] --emit-abi <dir> [--guard-loops] [--guard-sums] [--static-lib <lib.a>] [--release] [--lean|--tier1-only] [--json]\n\
            laser build <file.lsr|file.lsrk|dir> [--k-modules] [--std-dir <dir>] [--dev|--release] [--lean|--tier1-only] [--batch-lean[=N]] [--force-all-checks] [--symbol-prefix <pfx>] [--emit-abi <dir>] [--emit-inline-header <file.h>] [--static-lib <lib.a>] [--target=wasm32 --wasm-export <fn> --wasm-ld-arg <arg> --wasm-opt-size --wasm-shim <c> --wasm-custom-section <name=path>] [--json]\n\
@@ -409,6 +418,9 @@ fn cmd_check(args: &[String], json: bool, target: Target) -> i32 {
     } else {
         None
     };
+    if let Some(source) = k_source.as_deref().filter(|s| laser_syntax::compact::has_host(s)) {
+        return host_cmd::command(args, target, Some(source));
+    }
     if let Some(rc) = bridge::check_program(args, path, k_source.as_deref(), json) {
         return rc;
     }

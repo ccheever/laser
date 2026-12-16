@@ -45,6 +45,8 @@ mod row_calls;
 mod rows;
 #[path = "outcomes/targets.rs"]
 mod targets;
+#[path = "outcomes/host.rs"]
+mod host;
 #[path = "outcomes/owner_targets.rs"]
 mod owner_targets;
 #[path = "outcomes/wasm_storage.rs"]

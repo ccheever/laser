@@ -4,6 +4,8 @@
 mod assembly;
 pub use assembly::{AsmVariant, Instruction as AsmInstruction, Operand as AsmOperand};
 mod expressions;
+mod host;
+pub use host::{HostOperation, has_host, lower_host};
 mod imports;
 pub use imports::{
     BUNDLED_FMT, ImportRow, NativeModule, ScriptHeader, has_native_import, lower_native_module,
@@ -175,6 +177,9 @@ fn expand_chains(rows: Vec<Line<'_>>) -> Result<Vec<Line<'_>>> {
 /// parameters. The formatter reads the unexpanded tokens from `lines`.
 fn program_lines(src: &str) -> Result<Vec<Line<'_>>> {
     let mut rows = lines(src)?;
+    if let Some(r) = rows.iter().find(|r| r.tokens.starts_with(&["extern", "fn"])) {
+        return Err(format!("K line {}: host operations need standalone check or build --host", r.number));
+    }
     if let Some(row) = rows.iter().find(|r| r.depth == 0 && r.tokens.first() == Some(&"from")) {
         return Err(format!("K line {}: imports require a native K project or a script entry", row.number));
     }
@@ -610,7 +615,14 @@ pub fn format(src: &str, layout: Layout) -> Result<String> {
             lower_with_asm(text)
         }
     };
-    let beam = lowered(src)?;
+    let checked = |s: &str| {
+        if has_host(s) {
+            lower_host(s).map(|(beam, ops, _)| (beam, vec![], ops))
+        } else {
+            lowered(s).map(|(beam, variants)| (beam, variants, vec![]))
+        }
+    };
+    let beam = checked(src)?;
     let mut out = String::new();
     for line in lines(src)? {
         out.push_str(&unit.repeat(line.depth));
@@ -632,7 +644,7 @@ pub fn format(src: &str, layout: Layout) -> Result<String> {
         }
         out.push('\n');
     }
-    if lowered(&out)? != beam {
+    if checked(&out)? != beam {
         return Err("K: formatting would change the lowered program".into());
     }
     Ok(out)
