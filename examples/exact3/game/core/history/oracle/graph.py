@@ -21,12 +21,16 @@ def check_graph(core, group, work, laser):
     # Diagnostics carries its own private GDReader. The K graph rejects
     # a collision with the public codec record even for private types.
     # Apply the same private symbol prefix as the lead's aggregate join.
-    diagnostics = work / 'diagnostics.lsrk'
     project = runpy.run_path(str(core / 'oracle/shared.py'))['data_module']
-    diagnostics.write_text(project(diagnostics, diagnostics.read_text()))
+    for name in ('diagnostics', 'shapes', 'values'):
+        sibling = work / (name + '.lsrk')
+        sibling.write_text(project(sibling, sibling.read_text()))
     for script in ('wire_provider.py', 'shape.py', 'save_provider.py', 'mail_provider.py',
-                   'roots_provider.py', 'capture_provider.py', 'rigslot_provider.py', 'bake_provider.py', 'loadcontent_provider.py', 'maker_provider.py', 'seal_provider.py', 'loadhook_provider.py'):
+                   'paths_provider.py', 'identity_provider.py', 'describe_provider.py', 'roots_provider.py', 'capture_provider.py', 'rigslot_provider.py', 'bake_provider.py', 'loadcontent_provider.py', 'maker_provider.py', 'seal_provider.py', 'loadhook_provider.py'):
         subprocess.run([sys.executable, core / 'oracle/base' / script, core], cwd=work, check=True)
+    # Describe and Seal both use Content's hash internally.
+    desc = work / 'describe_ops.lsrk'
+    desc.write_text(desc.read_text().replace('pub fn gc_content_hash(', 'fn gc_content_hash('))
     # Load and Make share the same Work record and resolver. Project
     # their existing Content definitions once for this combined graph.
     maker = work / 'maker.lsrk'
@@ -37,12 +41,17 @@ def check_graph(core, group, work, laser):
         text = text.replace('\nfn ' + symbol + '(', '\npub fn ' + symbol + '(')
     private_symbols = runpy.run_path(str(core / 'oracle/shared.py'))['private_symbols']
     load.write_text(private_symbols(load, text, re.findall(r'^record (\w+)', text, re.M)))
+    for name in ('gdr_fields', 'gdr_codec'):
+        sibling = work / (name + '.lsrk')
+        text = sibling.read_text()
+        names = re.findall(r'^(?:fn|record|const) (\w+)', text, re.M)
+        sibling.write_text(private_symbols(sibling, text, names))
     # As in the lead's Data projection, keep private helper records
     # local to the generated parser (in particular its GDReader).
     parser = work / 'save_parser.lsrk'
     body = parser.read_text()
-    private = set(re.findall(r'^record (\w+):', body, re.M))
-    parser.write_text(re.sub(r'\b\w+\b', lambda m: 'HistoryParser' + m[0] if m[0] in private else m[0], body))
+    private = re.findall(r'^record (\w+):', body, re.M)
+    parser.write_text(private_symbols(parser, body, private))
     # These generated siblings share vendored dependencies with the
     # aggregate. Only export the root ABI once in this graph.
     for name in ('data_shape.lsrk', 'data_codec.lsrk'):
@@ -72,14 +81,14 @@ def check_graph(core, group, work, laser):
     # Resolve the aggregate's duplicate public codec calls against
     # their defining sibling, including the diagnostic in vendor/wire.
     source = re.sub(r'^(?:@export_abi\n)?pub fn gd_(?:describe|put)\(.*\n(?:\t.*\n|\n)*', '', source, flags=re.M)
-    for name in ('root_ops', 'capture_ops'):
+    for name in ('root_ops', 'capture_ops', 'identity_ops'):
         # Resolve all local users against the same published declarations.
         provider = (work / (name + '.lsrk')).read_text()
         names = re.findall(r'^pub (?:record|fn) (\w+)', provider, re.M)
         for symbol in names:
             source = re.sub(r'^(?:@export_abi\n)?(?:pub )?(?:record|fn) ' + symbol +
                             r'\b.*\n(?:\t.*\n|\n)*', '', source, flags=re.M)
-        used = [sym for sym in names if re.search(r'\b' + sym + r'\b', source)]
+        used = [sym for sym in names if sym == 'GcHistoryIdentityRead' or re.search(r'\b' + sym + r'\b', source)]
         source = f'from "{name}.lsrk" import ' + ', '.join(used) + '\n' + source
     (work / 'graph.lsrk').write_text(source)
     return native.parity(core, work, laser, 'graph.lsrk')

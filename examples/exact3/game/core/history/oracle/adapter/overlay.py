@@ -140,6 +140,9 @@ for test in (root / 'game').rglob('*.rs'):
         assert test.read_bytes() == (reference / test.relative_to(root)).read_bytes()
 p = src / 'sim/types.rs'
 s = p.read_text()
+replace('#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Data)]',
+        '#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]')
+s += '\n' + Path(__file__).with_name('identity.rs').read_text()
 replace('pub struct Lifetime(Rc<()>);', 'pub struct Lifetime(pub(super) u64, std::marker::PhantomData<Rc<()>>);')
 replace('Lifetime(Rc::new(()))', '''thread_local! {
             static SERIAL: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };

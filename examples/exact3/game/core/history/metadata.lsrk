@@ -1,0 +1,50 @@
+// The registration owns the graph. The generated Identity descriptor
+// fixes both field tags and the name-derived record id.
+@export_abi
+pub fn gc_history_identity_shape(edit dst: Slice[u8]) -> u32:
+	facets fuel
+	var graph=gdr_graph()
+	var words: FixedArray[u64,256]=fixed_new()
+	var names: FixedArray[u8,128]=fixed_new()
+	let s=gdr_core_register(name: b"Identity", contacts: false, edit graph:, edit words: words.as_mut_slice(), edit bytes: names.as_mut_slice())
+	if s.code!=0: return GD_NONE
+	return gds_shape_encode(graph:, words: words.as_slice(), shape: s.shape, edit dst:)
+
+fn gc_history_canonical_identity(graph: GdsGraph, words: Slice[u64], shape: u32, src: Slice[u8], edit dst: Slice[u8]) -> bool:
+	facets fuel
+	var events: FixedArray[GdrValue,4]=fixed_new()
+	let decoded=gdr_stage(graph:, words:, shape:, expected: gdr_id(b"Identity"), src:, edit events: events.as_mut_slice())
+	if decoded.code!=0: return false
+	var pool: FixedArray[u8,1]=fixed_new()
+	let used=gdr_retain(edit events: events.as_mut_slice(), used: decoded.count, src:, edit pool: pool.as_mut_slice())
+	if used!=0: return false
+	let encoded=gdr_encode(graph:, words:, shape:, events: events.as_slice(), used: decoded.count, text: pool.as_slice().take(0), edit dst:)
+	return encoded.code==0 and encoded.pos==16
+
+// Direct continuations retain the source identities in declaration order.
+// Publish no binding if the temporary route directory is too short.
+fn gc_history_registration(binding: u64, limit: u32, current: GcIdentity, sources: Slice[GcIdentity], edit pairs: Slice[u64], edit directory: Arena[GcIdentity]) -> GcIdentityProvider:
+	facets fuel
+	var paths=gc_paths_new(logic: current.logic, content: current.content, named: 0)
+	var routes: Arena[GcMigrationPath]=arena_new(0)
+	var key=binding
+	for i in 0..<sources.len:
+		let source=sources[i]
+		if not gc_paths_commit(edit m: paths, edit paths: routes, edit ids: pairs, logic: source.logic, content: source.content, current_logic: current.logic, current_content: current.content):
+			key=0
+			break
+	return gc_identity_bind(binding: key, limit:, m: paths, pairs: pairs.tail(0), edit directory:)
+
+fn gc_history_listing_export(edit d: GcBuildDescription, edit tools: Slice[u64], edit nodes: Slice[u64], edit assets: Slice[u64], names: Slice[u64], text: Slice[u8], path: u64, asset: GcBuildAsset, edit ends: Slice[u32], edit scratch: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	let empty=names.take(0)
+	if d.tools!=0 or d.nodes!=0 or d.assets!=0: return 0
+	let word=gc_build_node(tag: 0, item: 4)
+	let leaf=gc_build_intern(edit d:, edit nodes:, members: empty, names:, text:, edit ends:, edit scratch:, n: word)
+	if leaf==GD_NONE: return 0
+	let opt=gc_build_node(tag: 4, item: leaf)
+	let choice=gc_build_intern(edit d:, edit nodes:, members: empty, names:, text:, edit ends:, edit scratch:, n: opt)
+	if choice==GD_NONE: return 0
+	if not gc_build_tool(edit d:, edit tools:, role: 0, node: choice, path:): return 0
+	if not gc_build_declare(edit d:, edit assets:, asset:): return 0
+	return gc_build_export(edit d:, lists: empty, columns: empty, tools: tools.tail(0), nodes: nodes.tail(0), members: empty, names:, assets: assets.tail(0), text:, edit scratch:, edit dst:)

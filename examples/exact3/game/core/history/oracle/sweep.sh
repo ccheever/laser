@@ -11,7 +11,7 @@ echo "$out"
 python3 oracle/pilot.py build
 python3 oracle/pilot.py
 if [[ $# == 0 ]]; then
-    set -- control.lsrk delivery.lsrk types.lsrk checkpoints.lsrk sim.lsrk loaded.lsrk physics.lsrk arguments.lsrk retries.lsrk resources.lsrk dispatch.lsrk sections.lsrk hooks.lsrk interruptions.lsrk versions.lsrk fragments.lsrk incoming.lsrk mailbox.lsrk initial.lsrk retained.lsrk
+    set -- control.lsrk delivery.lsrk types.lsrk checkpoints.lsrk sim.lsrk loaded.lsrk physics.lsrk arguments.lsrk retries.lsrk resources.lsrk dispatch.lsrk sections.lsrk hooks.lsrk interruptions.lsrk versions.lsrk fragments.lsrk incoming.lsrk mailbox.lsrk initial.lsrk retained.lsrk session.lsrk publication.lsrk directory.lsrk metadata.lsrk
 fi
 for f in "$@"; do
     kmutate "$f" --root . --jobs "${HISTORY_SWEEP_JOBS:-1}" --max 5000 --seed 1 --out "$out/$f.tsv" \

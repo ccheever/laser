@@ -251,6 +251,9 @@ mutations = [('if not same and serial==GC_HISTORY_NONE: return GC_HISTORY_FULL',
 mutations.append(('old=next\n\treturn changed', 'old=live\n\treturn changed'))
 mutations.append(('return f.receipt_len','return f.text_len'))
 mutations.extend([
+    ('if decoded.code!=0: return false', 'if decoded.code==0: return false'),
+    ('let opt=gc_build_node(tag: 4', 'let opt=gc_build_node(tag: 3'),
+    ('logic: source.logic, content: source.content, current_logic:', 'logic: source.content, content: source.logic, current_logic:'),
     ('if id.generation!=0: dest=staged', 'if id.generation==0: dest=staged'),
     ('loan.word=saved.word', 'loan.word=0'),
     ('return gc_roots_window(state:, edit slots:, id:, trace: cp.trace)', 'return true'),
