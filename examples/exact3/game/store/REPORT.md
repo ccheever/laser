@@ -2,6 +2,20 @@
 
 This is a **partial port** on `lane/game-store-lead`. The full crate has no rung 3 claim. Shipping Rust stays. The original public interface, plan and shared record file were frozen together at `18252870`. SHA-256 of types.lsrk remains `8a9160f1a510f9ceae8e9122d3e47420f81f94a370dc2a1fe5a4514c03180131`. All 61 paths and physical line counts match BRIEF.md.
 
+## Integration build fix for 9103dc16d5
+
+I reproduced the coordinator's failure on a clean checkout of `9103dc16d5`. The old dispatcher passed `build` to the Rust harness. It stopped at `oracle/run.py:280` on `assert sys.argv[1:] in ([], ['bench'])` with `AssertionError`. The unchanged integration tip at `31a620780c` had the same store files.
+
+The standalone commit `fe1e465743` has parent `9103dc16d5` and changes only [check.sh](check.sh) and [oracle/build.py](oracle/build.py). It runs the two Lean builds before any Rust workspace setup. The lead branch includes this commit through `a21610a5c2`. The first attempt to merge the separate fix and the full lead changes conflicted in check.sh where both inserted dispatch branches. The merge keeps the standalone build command and the lead's group and consumer checks. I verified that merging the standalone commit first and the full lead branch second now gives exactly the same Git tree as merging the lead directly.
+
+| Clean checkout with empty cache | Production K files | Owners | Lean approvals on each target | Elapsed |
+|---|---:|---:|---:|---:|
+| 9103dc16d5 with the standalone fix | 77 | 6 | 928 / 1,492 | 3.518 s |
+| 31a620780c with the standalone fix | 77 | 6 | 928 / 1,492 | 2.988 s |
+| 31a620780c with the fix and then the full lead branch | 80 | 6 | 1,020 / 1,620 | 3.284 s |
+
+These runs used local clones with only game/store and the base snapshots selected. I unset the lane and Rust checkout variables. A command guard allowed exactly two compiler invocations, one release build for native64 and one for wasm32, both with Lean. Extra arguments failed before compilation. Forcing either build to fail returned a nonzero status. The checkouts stayed clean. No K source or test vector changed during this integration check.
+
 ## Shared operations at 312292ba53
 
 The [combined check](evidence.json) with the witness and sweep checks at `8c80995371` passed in 24 minutes 9 seconds. This includes Rust compilation, integration and all omission probes. The separate K-only build took 92.62 seconds. All 2,520 checkpoint inputs matched the lead tree. The eight groups replayed 350 cases and caught all 700 individual omissions. All 33 shared tests passed on native, the sanitizer build, Pilot and Wasm. The independent group files stayed intact.

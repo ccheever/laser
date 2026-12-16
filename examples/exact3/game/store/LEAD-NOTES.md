@@ -1,5 +1,7 @@
 # Store integration notes
 
+For the coordinator, the [build failure on 9103dc16d5](REPORT.md#integration-build-fix-for-9103dc16d5) is fixed on this branch. The standalone fix `fe1e465743` changes only check.sh and oracle/build.py. Merging the full lead branch also brings it in. Both merge orders were tested against `31a620780c`. No group changes are required.
+
 Base and index remain with the lead. The merge of `9103dc16d5` takes the holds and store notes, ledgers and independent reports exactly as published. The lead runs the combined check in scratch. The per-group results from that run live under [oracle/joined](oracle/joined). Each independent report stays with its writer.
 
 See [native imports](PLAN.md#native-record-imports) for generating fields.lsrk in scratch. The name, field order, widths and hash of types.lsrk have not changed. The join resolves direct fields.lsrk, operations.lsrk and callbacks.lsrk imports. The harness stages one copy of each provider even if several groups use it. For a standalone test put the imported modules and fields.lsrk beside your client in scratch.
