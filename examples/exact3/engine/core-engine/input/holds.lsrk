@@ -1,78 +1,114 @@
-from "input_records.lsrk" import CeInputHold
-
-fn ce_input_hold_lower(rows:Arena[CeInputHold],node:u32) -> u32:
-	var low:u32=0
-	var high=rows.len
-	while low<high:
-		let mid=low+((high-low)/2)
-		if rows.at(mid).node<node: low=mid+1
-		else: high=mid
-	return low
+from "types.lsrk" import CeReceiver, CeSpan
+from "../shared/services.lsrk" import CeComposition, ce_composition_find, ce_composition_enter, ce_composition_end, ce_receiver_refused
 
 fn ce_input_hold_fits(width,used:u32) -> bool:
 	return width!=4294967295 and width<=4294967295-used
 
 fn ce_input_shrink(edit pool:Arena[u8],used:u32) -> unit:
-	while pool.len>used: pool.pop()
+	for i in used..<pool.len: pool.pop()
 
-// Rows and UTF-8 bytes survive turns. Size zero is absent and size one
-// is a present empty string. Byte ranges follow the sorted row order.
+fn ce_input_receiver(descriptors:Arena[CeReceiver]) -> CeReceiver:
+	if descriptors.len!=0: return descriptors.at(0)
+	return CeReceiver(epoch:1,captured:0,refused:1,held_text:0,composing:1)
+
+fn ce_input_update_receiver(edit descriptors:Arena[CeReceiver],item:CeReceiver) -> bool:
+	if descriptors.len==0: return descriptors.push(item)
+	descriptors[0]=item
+	return true
+
+// One live prefix per receiver. The text handle addresses a span in the
+// same sorted position. Count includes a presence byte, so an empty
+// string has a nonzero handle and uses no space in the UTF-8 pool.
 owner CeInputHolds:
-	rows:Arena[CeInputHold]=arena_new(0)
+	descriptors:Arena[CeReceiver]=arena_new(0)
+	refusals:Arena[u64]=arena_new(0)
+	rows:Arena[CeComposition]=arena_new(0)
+	spans:Arena[CeSpan]=arena_new(0)
 	bytes:Arena[u8]=arena_new(0)
-	held:bool=false
+	live:u32=0
+
+	fn capture(on:bool) -> bool:
+		var r=ce_input_receiver(descriptors:)
+		r.captured=0
+		if on: r.captured=1
+		return ce_input_update_receiver(edit descriptors:,item:r)
+
+	fn captured() -> bool:
+		return ce_input_receiver(descriptors:).captured!=0
+
+	fn refuse(revision:u64) -> bool:
+		if refusals.len!=0 and revision<refusals.at(refusals.len-1): return false
+		return refusals.push(revision)
+
+	fn refused(revision:u64) -> bool:
+		return ce_receiver_refused(edit rows:refusals,revision:)
+
+	fn refused_count() -> u32:
+		return refusals.len
+
+	fn refused_at(index:u32) -> u64:
+		return refusals.at(index)
 
 	fn compare_text() -> bool:
-		return held or rows.len!=0
+		return ce_input_receiver(descriptors:).held_text!=0 or live!=0
 
 	fn count() -> u32:
-		return rows.len
+		return live
 
 	fn identity(index:u32) -> u64:
 		let row=rows.at(index)
 		return (as_u64(row.generation)<<32)|as_u64(row.node)
 
 	fn status(node,generation,interaction:u32) -> u32:
-		let i=ce_input_hold_lower(rows:,node:)
-		if i==rows.len: return 0
-		let row=rows.at(i)
-		if row.node!=node: return 0
+		let pos=ce_composition_find(edit rows:,count:live,node:)
+		if pos==0: return 0
+		let row=rows.at(pos-1)
 		if row.generation==generation and row.interaction==interaction: return 2
 		return 3
 
 	fn size_at(index:u32) -> u32:
-		return rows.at(index).size
+		let handle=rows.at(index).text
+		if handle==0: return 0
+		return spans.at(handle-1).count
 
 	fn read_text(index:u32,edit dst:Slice[u8]) -> bool:
-		let row=rows.at(index)
-		if row.size==0 or dst.len!=row.size-1: return false
-		for i in 0..<dst.len: dst[i]=bytes.at(row.start+i)
+		let handle=rows.at(index).text
+		if handle==0: return false
+		let row=spans.at(handle-1)
+		if dst.len!=row.count-1: return false
+		for i in 0..<dst.len: dst[i]=bytes.at(row.first+i)
 		return true
 
 	fn acquire(node,generation,interaction:u32,present:bool,text:Slice[u8]) -> u32:
-		let at=ce_input_hold_lower(rows:,node:)
-		if at<rows.len:
-			let old=rows.at(at)
-			if old.node==node:
-				if old.generation==generation and old.interaction==interaction: return 2
-				return 3
+		let pos=ce_composition_find(edit rows:,count:live,node:)
+		if pos!=0:
+			let old=rows.at(pos-1)
+			if old.generation==generation and old.interaction==interaction: return 2
+			return 3
+		var at:u32=0
+		while at<live and rows.at(at).node<node: at+=1
 		var width:u32=0
 		var size:u32=0
+		var handle:u32=0
 		if present:
 			if not ce_input_hold_fits(width:text.len,used:bytes.len): return 0
 			width=text.len
 			size=width+1
-		let n=rows.len
+			handle=at+1
+		let n=live
 		let used=bytes.len
 		var start=used
-		if at<n: start=rows.at(at).start
-		let row=CeInputHold(node:,generation:,interaction:,start:,size:)
-		if not rows.push(row): return 0
+		if at<n: start=spans.at(at).first
+		let item=CeComposition(node:,generation:,interaction:,text:handle)
+		let span=CeSpan(first:start,count:size)
+		if n==spans.len and not spans.push(span): return 0
 		for i in 0..<width:
 			if not bytes.push(0):
 				ce_input_shrink(edit pool:bytes,used:)
-				rows.pop()
 				return 0
+		if not ce_composition_enter(edit rows:,edit count:live,item:):
+			ce_input_shrink(edit pool:bytes,used:)
+			return 0
 		var j=used
 		while j>start:
 			j-=1
@@ -81,40 +117,51 @@ owner CeInputHolds:
 		var k=n
 		while k>at:
 			var next=rows.at(k-1)
-			next.start+=width
+			if next.text!=0: next.text+=1
+			var range=spans.at(k-1)
+			range.first+=width
 			rows[k]=next
+			spans[k]=range
 			k-=1
-		rows[at]=row
+		rows[at]=item
+		spans[at]=span
 		return 1
 
-	// Cancellation leaves the comparison latch unchanged until publication.
 	fn release(retired:Slice[u32],published:bool) -> bool:
 		for i in 0..<retired.len:
-			let at=ce_input_hold_lower(rows:,node:retired[i])
-			if at==rows.len: continue
-			let row=rows.at(at)
-			if row.node!=retired[i]: continue
+			let pos=ce_composition_find(edit rows:,count:live,node:retired[i])
+			if pos==0: continue
+			let at=pos-1
+			var removed=rows.at(at)
+			if not ce_composition_end(edit rows:,edit count:live,node:retired[i],edit removed:): return false
+			let span=spans.at(at)
 			var width:u32=0
-			if row.size!=0: width=row.size-1
+			if removed.text!=0: width=span.count-1
 			let used=bytes.len-width
-			for j in row.start..<used: bytes[j]=bytes.at(j+width)
+			for j in span.first..<used: bytes[j]=bytes.at(j+width)
 			ce_input_shrink(edit pool:bytes,used:)
-			for k in at+1..<rows.len:
+			for k in at..<live:
 				var next=rows.at(k)
-				next.start-=width
-				rows[k-1]=next
-			rows.pop()
-		if published: held=rows.len!=0
+				if next.text!=0: next.text-=1
+				var range=spans.at(k+1)
+				range.first-=width
+				rows[k]=next
+				spans[k]=range
+		if published:
+			var r=ce_input_receiver(descriptors:)
+			r.held_text=0
+			if live!=0: r.held_text=1
+			return ce_input_update_receiver(edit descriptors:,item:r)
 		return true
 
 	fn occupied() -> u32:
 		return bytes.len
 
-	// Scroll uses a separate instance keyed by plan slot. Compare the
-	// canonical journal bytes, which also fold equal numeric zeroes.
 	fn differs(index:u32,text:Slice[u8]) -> bool:
-		let row=rows.at(index)
-		if row.size==0 or row.size-1!=text.len: return true
+		let handle=rows.at(index).text
+		if handle==0: return true
+		let row=spans.at(handle-1)
+		if row.count-1!=text.len: return true
 		for i in 0..<text.len:
-			if bytes.at(row.start+i)!=text[i]: return true
+			if bytes.at(row.first+i)!=text[i]: return true
 		return false

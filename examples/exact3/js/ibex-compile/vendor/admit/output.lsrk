@@ -1,0 +1,221 @@
+// Zero code means no finding. A site can consume more tokens than it
+// reports, or report a wide span and continue inside it.
+const JA_PROBE: u32=0
+const JA_BRIDGE: u32=1
+const JA_TRAP: u32=2
+const JA_REFUSE: u32=3
+
+fn ja_site(tok: JaToken, inside: bool, next: u32) -> JaSite:
+  facets no_gc
+  return JaSite(code:0,tag:JA_REFUSE,line:tok.line,start:tok.start,end:tok.end,inside:,shorthand:false,lo:tok.lo,hi:tok.hi,member:false,left:0,right:0,next:)
+
+fn ja_bit(x: bool) -> u32:
+  facets no_gc
+  if x: return 1
+  return 0
+
+fn ja_store(edit dst: Slice[u8], pos, x: u32) -> unit:
+  facets no_gc
+  dst[pos]=as_u8(x)
+  dst[pos+1]=as_u8(x>>8)
+  dst[pos+2]=as_u8(x>>16)
+  dst[pos+3]=as_u8(x>>24)
+  return
+
+fn ja_append(edit dst: Slice[u8], pos: u32, src: Slice[u8], lo, hi: u32) -> u32:
+  facets no_gc, fuel
+  if pos>dst.len or hi-lo>dst.len-pos: return JA_BAD
+  let n=hi-lo
+  for i in 0..<n:
+    dst[pos+i]=src[lo+i]
+  return pos+n
+
+fn ja_put(edit dst: Slice[u8], pos: u32, text: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  return ja_append(edit dst:,pos:,src:text,lo:0,hi:text.len)
+const JA_BRACKET_DEPTH: u32=31
+const JA_BRACKET_CODE: u32=32
+const JA_DYNAMIC_KEY: u32=33
+const JA_QUOTED: u32=34
+const JA_MEMBER: u32=35
+const JA_IN_PROBE: u32=36
+const JA_EVAL: u32=37
+const JA_NEW_FUNCTION: u32=38
+const JA_FUNCTION: u32=39
+const JA_META: u32=40
+const JA_IMPORT: u32=41
+const JA_WITH: u32=42
+const JA_CTOR: u32=43
+const JA_REQUIRE_DEPTH: u32=44
+const JA_REQUIRE_BUILTIN: u32=45
+const JA_REQUIRE_DYNAMIC: u32=46
+const JA_REQUIRE_ALIAS: u32=47
+const JA_IMPORT_BUILTIN: u32=48
+const JA_TYPE_PROBE: u32=49
+const JA_GLOBAL: u32=50
+const JA_CRYPTO_OK: u32=51
+const JA_CRYPTO: u32=52
+const JA_CLOCK_OK: u32=53
+const JA_CLOCK: u32=54
+const JA_MATH_CTOR: u32=55
+const JA_MATH_PROP: u32=56
+const JA_MATH: u32=57
+const JA_TIMER_OK: u32=58
+const JA_TIMER: u32=59
+const JA_FOREIGN: u32=60
+
+fn ja_reason(edit dst: Slice[u8], pos, code, tag: u32) -> u32:
+  facets no_gc, fuel
+  if tag==JA_TRAP: return ja_put(edit dst:,pos:,text:b"wrapped as ExactForbiddenGlobalError runtime trap")
+  if code==1: return ja_put(edit dst:,pos:,text:b"unterminated escape sequence")
+  if code==2: return ja_put(edit dst:,pos:,text:b"octal escape sequence is build-refused")
+  if code==3: return ja_put(edit dst:,pos:,text:b"malformed hex string escape")
+  if code==4: return ja_put(edit dst:,pos:,text:b"malformed unicode string escape")
+  if code==5: return ja_put(edit dst:,pos:,text:b"unterminated template literal (unknown syntax build-refused)")
+  if code==6: return ja_put(edit dst:,pos:,text:b"unterminated block comment (unknown syntax build-refused)")
+  if code==7: return ja_put(edit dst:,pos:,text:b"ambiguous slash after contextual keyword or closing brace is build-refused")
+  if code==8: return ja_put(edit dst:,pos:,text:b"unterminated regex literal (unknown syntax build-refused)")
+  if code==10: return ja_put(edit dst:,pos:,text:b"unterminated string literal (unknown syntax build-refused)")
+  if code==11: return ja_put(edit dst:,pos:,text:b"malformed numeric separator in radix literal")
+  if code==12: return ja_put(edit dst:,pos:,text:b"malformed radix numeric literal")
+  if code==13: return ja_put(edit dst:,pos:,text:b"malformed numeric separator in fractional literal")
+  if code==14: return ja_put(edit dst:,pos:,text:b"malformed fractional numeric literal")
+  if code==15: return ja_put(edit dst:,pos:,text:b"leading-zero decimal literal is illegal in strict mode")
+  if code==16: return ja_put(edit dst:,pos:,text:b"malformed numeric separator in decimal literal")
+  if code==17: return ja_put(edit dst:,pos:,text:b"malformed decimal numeric literal")
+  if code==18: return ja_put(edit dst:,pos:,text:b"malformed numeric separator after decimal point")
+  if code==19: return ja_put(edit dst:,pos:,text:b"malformed numeric separator in exponent")
+  if code==20: return ja_put(edit dst:,pos:,text:b"malformed exponent in numeric literal")
+  if code==21: return ja_put(edit dst:,pos:,text:b"BigInt suffix is illegal on decimal literal")
+  if code==22: return ja_put(edit dst:,pos:,text:b"malformed numeric literal followed immediately by identifier or digit")
+  if code==23: return ja_put(edit dst:,pos:,text:b"malformed unicode identifier escape")
+  if code==24: return ja_put(edit dst:,pos:,text:b"unicode escape in identifier is not a valid identifier character")
+  if code==25: return ja_put(edit dst:,pos:,text:b"unsupported non-ASCII token outside string/comment is build-refused")
+  if code==26: return ja_put(edit dst:,pos:,text:b"unterminated template interpolation")
+  if code==JA_BRACKET_DEPTH: return ja_put(edit dst:,pos:,text:b"computed property expression nesting exceeds limit")
+  if code==JA_BRACKET_CODE: return ja_put(edit dst:,pos:,text:b"computed dynamic code/require property access is build-refused")
+  if code==JA_DYNAMIC_KEY: return ja_put(edit dst:,pos:,text:b"unresolved dynamic computed member/property key is build-refused")
+  if code==JA_QUOTED: return ja_put(edit dst:,pos:,text:b"quoted dynamic code/require property key is build-refused")
+  if code==JA_MEMBER: return ja_put(edit dst:,pos:,text:b"member dynamic code/require access (.constructor/.eval/.Function/.require) is build-refused")
+  if code==JA_IN_PROBE: return ja_put(edit dst:,pos:,text:b"recognized feature-detection probe")
+  if code==JA_EVAL: return ja_put(edit dst:,pos:,text:b"eval is build-refused across all origins")
+  if code==JA_NEW_FUNCTION: return ja_put(edit dst:,pos:,text:b"dynamic Function constructor is build-refused")
+  if code==JA_FUNCTION: return ja_put(edit dst:,pos:,text:b"dynamic Function invocation is build-refused")
+  if code==JA_META: return ja_put(edit dst:,pos:,text:b"App logic has no module URL. Pass the URL as an argument or use an explicit configured URL.")
+  if code==JA_IMPORT: return ja_put(edit dst:,pos:,text:b"dynamic import() is build-refused")
+  if code==JA_WITH: return ja_put(edit dst:,pos:,text:b"with statement creates dynamic object scope and is build-refused")
+  if code==JA_CTOR: return ja_put(edit dst:,pos:,text:b"constructor identifier/destructuring access is build-refused")
+  if code==JA_REQUIRE_DEPTH: return ja_put(edit dst:,pos:,text:b"require() specifier nesting exceeds limit")
+  if code==JA_REQUIRE_BUILTIN: return ja_put(edit dst:,pos:,text:b"builtin host module require() is build-refused")
+  if code==JA_REQUIRE_DYNAMIC: return ja_put(edit dst:,pos:,text:b"dynamic require() specifier is build-refused")
+  if code==JA_REQUIRE_ALIAS: return ja_put(edit dst:,pos:,text:b"aliased or indirect require reference is build-refused")
+  if code==JA_IMPORT_BUILTIN: return ja_put(edit dst:,pos:,text:b"builtin host module import is build-refused")
+  if code==JA_TYPE_PROBE: return ja_put(edit dst:,pos:,text:b"recognized non-evaluating typeof feature-detection probe")
+  if code==JA_GLOBAL: return ja_put(edit dst:,pos:,text:b"unguarded globalThis access is build-refused")
+  if code==JA_CRYPTO_OK: return ja_put(edit dst:,pos:,text:b"bridged E14 deterministic crypto under grant")
+  if code==JA_CRYPTO: return ja_put(edit dst:,pos:,text:b"crypto grant missing or unresolved crypto alias/access")
+  if code==JA_CLOCK_OK: return ja_put(edit dst:,pos:,text:b"bridged E14 deterministic clock under grant")
+  if code==JA_CLOCK: return ja_put(edit dst:,pos:,text:b"ungranted Date clock access or alias")
+  if code==JA_MATH_CTOR: return ja_put(edit dst:,pos:,text:b"member dynamic code access (.constructor) is build-refused")
+  if code==JA_MATH_PROP: return ja_put(edit dst:,pos:,text:b"non-allowlisted Math member (random or alias-exposing inherited method)")
+  if code==JA_MATH: return ja_put(edit dst:,pos:,text:b"unresolved Math alias or dynamic computed access")
+  if code==JA_TIMER_OK: return ja_put(edit dst:,pos:,text:b"bridged E14 deterministic timer under grant")
+  if code==JA_TIMER: return ja_put(edit dst:,pos:,text:b"ungranted setTimeout")
+  if code==JA_FOREIGN: return ja_put(edit dst:,pos:,text:b"foreign host or nondeterministic global")
+  return JA_BAD
+
+fn ja_symbol(edit dst: Slice[u8], pos: u32, buf: Slice[u8], site: JaSite) -> u32:
+  facets no_gc, fuel
+  let code=site.code
+  if code<=4: return ja_put(edit dst:,pos:,text:b"\\")
+  if code==5: return ja_put(edit dst:,pos:,text:b"`")
+  if code==6: return ja_put(edit dst:,pos:,text:b"/*")
+  if code==7 or code==8: return ja_put(edit dst:,pos:,text:b"/")
+  if code==10: return ja_append(edit dst:,pos:,src:buf,lo:site.start,hi:site.start+1)
+  if code==23: return ja_put(edit dst:,pos:,text:b"\\u")
+  if code==26: return ja_put(edit dst:,pos:,text:b"${")
+  if code==JA_BRACKET_DEPTH: return ja_put(edit dst:,pos:,text:b"[<deep>]")
+  if code==JA_DYNAMIC_KEY: return ja_put(edit dst:,pos:,text:b"[<dynamic>]")
+  if code==JA_NEW_FUNCTION: return ja_put(edit dst:,pos:,text:b"new Function")
+  if code==JA_META: return ja_put(edit dst:,pos:,text:b"import.meta")
+  if code==JA_IMPORT: return ja_put(edit dst:,pos:,text:b"import(...)")
+  if code==JA_REQUIRE_DEPTH: return ja_put(edit dst:,pos:,text:b"require(<deep>)")
+  if code==JA_REQUIRE_DYNAMIC: return ja_put(edit dst:,pos:,text:b"require(<dynamic>)")
+  var p=pos
+  if code==JA_BRACKET_CODE: p=ja_put(edit dst:,pos:p,text:b"[\x22")
+  if code==JA_QUOTED or code==JA_IN_PROBE: p=ja_put(edit dst:,pos:p,text:b"\x22")
+  if code==JA_MEMBER: p=ja_put(edit dst:,pos:p,text:b".")
+  if code==JA_TYPE_PROBE: p=ja_put(edit dst:,pos:p,text:b"typeof ")
+  p=ja_append(edit dst:,pos:p,src:buf,lo:site.lo,hi:site.hi)
+  if code==JA_BRACKET_CODE: return ja_put(edit dst:,pos:p,text:b"\x22]")
+  if code==JA_QUOTED: return ja_put(edit dst:,pos:p,text:b"\x22:")
+  if code==JA_IN_PROBE: return ja_put(edit dst:,pos:p,text:b"\x22 in globalThis")
+  if site.member:
+    p=ja_put(edit dst:,pos:p,text:b".")
+    p=ja_append(edit dst:,pos:p,src:buf,lo:site.left,hi:site.right)
+  return p
+
+fn ja_emit(edit dst: Slice[u8], buf: Slice[u8], site: JaSite, edit report: JaReport) -> bool:
+  facets no_gc, fuel
+  let p=report.used
+  if dst.len-p<28: return false
+  let mid=ja_symbol(edit dst:,pos:p+28,buf:,site:)
+  if mid==JA_BAD: return false
+  let end=ja_reason(edit dst:,pos:mid,code:site.code,tag:site.tag)
+  if end==JA_BAD: return false
+  let a=ja_store(edit dst:,pos:p,x:site.tag)
+  let b=ja_store(edit dst:,pos:p+4,x:site.line)
+  let c=ja_store(edit dst:,pos:p+8,x:site.start)
+  let d=ja_store(edit dst:,pos:p+12,x:site.end)
+  let e=ja_store(edit dst:,pos:p+16,x:ja_bit(site.inside)+2*ja_bit(site.shorthand))
+  let f=ja_store(edit dst:,pos:p+20,x:mid-p-28)
+  let g=ja_store(edit dst:,pos:p+24,x:end-mid)
+  report.used=end
+  if site.tag==JA_PROBE: report.probes=report.probes+1
+  if site.tag==JA_BRIDGE: report.bridges=report.bridges+1
+  if site.tag==JA_TRAP: report.traps=report.traps+1
+  if site.tag==JA_REFUSE: report.refused=report.refused+1
+  return true
+
+// Traps consume disjoint ranges in source order. Copy the gaps once and
+// escape decoded symbol bytes. Keep raw key spelling for shorthand.
+fn ja_rewrite(s: Slice[u8], edit dst: Slice[u8], end: u32, edit state: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  var pos=state[1]
+  var p=state[2]
+  var cursor=state[3]
+  while p<end:
+    let n=dst.read_u32_le(p+20)
+    let reason=dst.read_u32_le(p+24)
+    if dst.read_u32_le(p)==JA_TRAP:
+      // The current replacement is atomic. On exhaustion retry this
+      // trap only, retaining the completed prefix of the rewrite.
+      state[1]=pos
+      state[2]=p
+      state[3]=cursor
+      let start=dst.read_u32_le(p+8)
+      let stop=dst.read_u32_le(p+12)
+      pos=ja_append(edit dst:,pos:,src:s,lo:cursor,hi:start)
+      if (dst.read_u32_le(p+16)&2)!=0:
+        pos=ja_append(edit dst:,pos:,src:s,lo:start,hi:stop)
+        pos=ja_put(edit dst:,pos:,text:b": ")
+      pos=ja_put(edit dst:,pos:,text:b"(()=>{throw new ExactForbiddenGlobalError(\x22")
+      for j in 0..<n:
+        let c=dst[p+28+j]
+        if pos>=dst.len: return JA_BAD
+        if c==34 or c==92:
+          dst[pos]=92
+          pos+=1
+          if pos>=dst.len: return JA_BAD
+        dst[pos]=c
+        pos+=1
+      pos=ja_put(edit dst:,pos:,text:b"\x22);})()")
+      if pos==JA_BAD: return JA_BAD
+      cursor=stop
+      // Count completed replacements across resumptions.
+      state[5]=state[5]+1
+    p=p+28+n+reason
+  state[1]=pos
+  state[2]=end
+  state[3]=cursor
+  return ja_append(edit dst:,pos:,src:s,lo:cursor,hi:s.len)

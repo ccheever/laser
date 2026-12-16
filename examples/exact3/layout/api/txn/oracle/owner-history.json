@@ -1,0 +1,91 @@
+{
+  "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "cases": {
+    "owners/review.lsrk": [
+      {
+        "line": 12,
+        "was": "!=",
+        "became": "==",
+        "result": "refused"
+      },
+      {
+        "line": 12,
+        "was": "!=",
+        "became": "==",
+        "result": "refused"
+      },
+      {
+        "line": 29,
+        "was": "la_patch_publish(edit rows:, slot: 0, node:, fragment: as_u32(patch[0]), edit reply: old.as_mut_slice())!=1",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "line": 48,
+        "was": "row[8]!=0",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "line": 65,
+        "was": "not la_fragment_arena_release(edit slots:, edit fifo:, id:)",
+        "became": "false",
+        "result": "refused"
+      },
+      {
+        "line": 74,
+        "was": "image.len!=25 or not la_diff_reserve(edit store:)",
+        "became": "false",
+        "result": "refused"
+      }
+    ],
+    "owners/answers.lsrk": [
+      {
+        "line": 8,
+        "was": "!=",
+        "became": "==",
+        "result": "refused"
+      },
+      {
+        "line": 10,
+        "was": "and",
+        "became": "or",
+        "result": "refused"
+      },
+      {
+        "line": 21,
+        "was": "not la_child_supply(edit owner:, answer: child)",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "line": 23,
+        "was": "answer.tag==1",
+        "became": "false",
+        "result": "refused"
+      },
+      {
+        "line": 34,
+        "was": "==",
+        "became": "!=",
+        "result": "refused"
+      },
+      {
+        "line": 37,
+        "was": "not la_frame_end(edit owner:, call: turn.call, left:, edit budget:)",
+        "became": "false",
+        "result": "refused"
+      }
+    ]
+  },
+  "inputs": {
+    "owners/review.lsrk": {
+      "owners/review.lsrk": "72e09d46f5a1dc1c2288d0f990ec25904938b4875d64e986000a347136b5be74",
+      "oracle/owners/review.lsrk": "d06b602337384d812aae199ac06fea186647998af60dd689fc7c4aa6c0297e5f"
+    },
+    "owners/answers.lsrk": {
+      "owners/answers.lsrk": "eaaeca8054f59b555d05e0247e2e997e6af185356e7f3c157b2c22929f2b289c",
+      "oracle/owners/answers.lsrk": "ca332e613cdac2903c9b27c7d4c23c9bd265d70f21133d6e02defef91fc5b2f8"
+    }
+  }
+}

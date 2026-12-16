@@ -1,0 +1,117 @@
+from "document.lsrk" import CsAstLease, CsAstEntry, CsAstEdge, CsAstSpan, CsParseDiagnostic, cs_file_declaration, cs_component_view, cs_ast_empty, cs_ast_field, cs_ast_span, cs_ast_text, cs_file_diagnostic
+from "source.lsrk" import CsSourceReply, cs_source_read, cs_source_normalize
+from "equality.lsrk" import cs_file_cleared_equal
+
+from "expanded.lsrk" import CsExpandedView, CsInstanceView, CsOwnedView, CsOwnerView, CsRetainedCall, cs_expanded_begin, cs_expanded_instance, cs_expanded_call
+from "expand_views.lsrk" import cs_expand_views
+
+@export_abi
+pub fn cs_probe_source(src: Slice[u8], mode: u32, edit summary: Slice[u32], edit output: Slice[u8], edit scratch: Slice[u64]) -> u32:
+  if summary.len<34 or output.len<1024: return 7
+  var raw: FixedArray[u32,384]=fixed_new()
+  var tokens: FixedArray[u32,768]=fixed_new()
+  var errors: FixedArray[u32,140]=fixed_new()
+  var stack: FixedArray[u32,384]=fixed_new()
+  var side: FixedArray[u32,384]=fixed_new()
+  var lines: FixedArray[u32,384]=fixed_new()
+  var prior: FixedArray[u32,128]=fixed_new()
+  var text: FixedArray[u8,1024]=fixed_new()
+  var msg: FixedArray[u8,1024]=fixed_new()
+  var rows: FixedArray[u32,384]=fixed_new()
+  var cells: FixedArray[u64,512]=fixed_new()
+  var ranges: FixedArray[u32,384]=fixed_new()
+  var kinds: FixedArray[u8,256]=fixed_new()
+  var edges: FixedArray[u32,384]=fixed_new()
+  var buf: FixedArray[u8,1024]=fixed_new()
+  var a=cs_ast_empty()
+  var left: Arena[CsAstEntry]=arena_new(0)
+  var la: Arena[CsAstEdge]=arena_new(0)
+  var cap: u32=384
+  if mode==1: cap=2
+  let reply=cs_source_read(src:, source_id: 47, generation: 1, edit lease: a, edit entries: left, edit links: la, edit raw: raw.as_mut_slice(), edit tokens: tokens.as_mut_slice(), edit errors: errors.as_mut_slice(), edit stack: stack.as_mut_slice(), edit side: side.as_mut_slice(), edit lines: lines.as_mut_slice(), edit prior: prior.as_mut_slice(), edit text: text.as_mut_slice(), edit msg: msg.as_mut_slice(), edit rows: rows.as_mut_slice().take_mut(cap), edit cells: cells.as_mut_slice(), edit ranges: ranges.as_mut_slice(), edit kinds: kinds.as_mut_slice(), edit edges: edges.as_mut_slice(), edit buf: buf.as_mut_slice())
+  summary[0]=reply.pos
+  summary[1]=reply.production
+  if reply.status>1:
+    if a.generation!=0 or left.len!=0: return 8
+    return reply.status
+  if a.generation!=1: return 9
+  if reply.status==1:
+    if a.root!=4294967295 or a.errors==0: return 10
+    let d=cs_file_diagnostic(lease: a, edit entries: left, edit links: la, cells: cells.as_slice(), index: 0)
+    let span=cs_ast_span(lease: a, edit entries: left, cells: cells.as_slice(), node: d.span)
+    summary[0]=span.line
+    summary[1]=span.col
+    summary[2]=span.end_col
+    summary[3]=span.source_id
+    let n=cs_ast_text(lease: a, id: d.code, ranges: ranges.as_slice(), kinds: kinds.as_slice(), text: buf.as_slice(), edit dst: output)
+    if n>=output.len: return 11
+    summary[4]=n
+    summary[5]=cs_ast_text(lease: a, id: d.message, ranges: ranges.as_slice(), kinds: kinds.as_slice(), text: buf.as_slice(), edit dst: output.tail_mut(n))
+    return 1
+  var right: Arena[CsAstEntry]=arena_new(0)
+  var lb: Arena[CsAstEdge]=arena_new(0)
+  var b=cs_ast_empty()
+  var dst: FixedArray[u32,768]=fixed_new()
+  var payload: FixedArray[u64,512]=fixed_new()
+  var spans: FixedArray[u32,384]=fixed_new()
+  var types: FixedArray[u8,512]=fixed_new()
+  var items: FixedArray[u32,384]=fixed_new()
+  var bytes: FixedArray[u8,1024]=fixed_new()
+  var limit=scratch.len
+  if mode==2: limit=1
+  var generation: u32=2
+  if mode==3: generation=1
+  let normalized=cs_source_normalize(input: a, rows: rows.as_slice(), cells: cells.as_slice(), ranges: ranges.as_slice(), edges: edges.as_slice(), buf: buf.as_slice(), generation:, edit lease: b, edit entries: right, edit links: lb, edit scratch: scratch.take_mut(limit), edit dst: dst.as_mut_slice(), edit payload: payload.as_mut_slice(), edit spans: spans.as_mut_slice(), edit kinds: types.as_mut_slice(), edit items: items.as_mut_slice(), edit bytes: bytes.as_mut_slice())
+  if normalized.status!=0:
+    if b.generation!=0: return 12
+    return normalized.status
+  if b.generation!=2 or b.errors!=0 or b.root>=b.rows: return 13
+  if mode>=4:
+    var instances: Arena[CsInstanceView]=arena_new(0)
+    var owners: Arena[CsOwnedView]=arena_new(0)
+    var calls: Arena[CsRetainedCall]=arena_new(0)
+    var which=mode-4
+    if mode>=6: which=2
+    var view=cs_expanded_begin(lease: b, edit entries: right, edit links: lb, cells: payload.as_slice(), edit instances:, edit owners:, mode: which, capture_callers: true)
+    var compiled: FixedArray[u32,1]=fixed_new()
+    var sites: FixedArray[u32,1]=fixed_new()
+    compiled[0]=cs_file_declaration(lease: b, edit entries: right, edit links: lb, field: 26, index: 1)
+    sites[0]=cs_component_view(lease: b, edit entries: right, edit links: lb, node: view.original, index: 0)
+    if mode==7: sites[0]=4294967295
+    let status=cs_expand_views(edit view:, edit lease: b, edit entries: right, edit links: lb, edit instances:, edit owners:, edit calls:, edit rows: dst.as_mut_slice(), edit cells: payload.as_mut_slice(), edit ranges: spans.as_mut_slice(), edit kinds: types.as_mut_slice(), edit edges: items.as_mut_slice(), text: bytes.as_slice(), compiled: compiled.as_slice(), sites: sites.as_slice(), restrict_sites: mode>=7)
+    if status!=0: return status
+    if view.sealed!=1 or view.root==view.original or view.instances!=2: return 15
+    let child=cs_expanded_instance(view:, lease: b, edit instances:, index: 1)
+    if child.parent!=0 or child.component!=compiled[0] or (child.span==4294967295)!=(mode==5): return 16
+    let result=cs_component_view(lease: b, edit entries: right, edit links: lb, node: view.root, index: 0)
+    if mode==6 or mode==8:
+      let site=cs_expanded_call(view:, lease: b, edit calls:, index: 0)
+      if site.node!=sites[0] or site.node!=result or site.instance!=1: return 17
+    else:
+      if result==sites[0] or view.unexpanded!=0: return 18
+      if cs_ast_field(lease: b, edit entries: right, cells: payload.as_slice(), node: result, field: 5)!=1: return 19
+    return 42
+  summary[33]=0
+  if cs_file_cleared_equal(a:, edit left:, ac: cells.as_slice(), ar: ranges.as_slice(), ae: edges.as_slice(), at: buf.as_slice(), b:, edit right:, bc: payload.as_slice(), br: spans.as_slice(), be: items.as_slice(), bt: bytes.as_slice()): summary[33]=1
+  let names=as_u32(cs_ast_field(lease: b, edit entries: right, cells: payload.as_slice(), node: b.root, field: 0))
+  for i in 0..<4:
+    let id=as_u32(cs_ast_field(lease: b, edit entries: right, cells: payload.as_slice(), node: names, field: i))
+    summary[i]=spans[2*id+1]-spans[2*id]
+  for i in 2..<29:
+    if i==15 or i==16 or i==27: continue
+    let id=as_u32(cs_ast_field(lease: b, edit entries: right, cells: payload.as_slice(), node: b.root, field: i))
+    summary[4+i]=spans[2*id+1]-spans[2*id]
+  return 0
+
+fn test_cs_read_source() -> bool:
+  var scratch: FixedArray[u64,2048]=fixed_new()
+  var s: FixedArray[u32,34]=fixed_new()
+  var sink: FixedArray[u8,1024]=fixed_new()
+  let src=b"use A, B as C from \x22./x.contract\x22\ntimeline demo\nsound \x22x.wav\x22\n"
+  if cs_probe_source(src:, mode: 0, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())!=0: return false
+  if s[1]!=2 or s[6]!=1 or s[8]!=1 or s[17]!=1: return false
+  if cs_probe_source(src:, mode: 1, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())!=2: return false
+  if cs_probe_source(src:, mode: 2, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())!=2: return false
+  if cs_probe_source(src:, mode: 3, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())!=3: return false
+  if cs_probe_source(src: b"use A from \x22b.js\x22", mode: 0, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())!=1: return false
+  return s[0]==1 and s[1]==1 and s[3]==47 and s[4]==19

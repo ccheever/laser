@@ -110,6 +110,8 @@ fn main() {
     assert_eq!(s, [3, 1, 8, 0, 0, 0, 0]);
     s[1] = 0;
     assert_eq!(step(0, 0, true, true, 5, &mut rows, &mut s), 0);
+    assert!(ce_routes_index(false, &packet, &[], &mut g, &mut rows, &mut s).unwrap());
+    assert_eq!((s[0], rows[2].origin, rows[2].stack), (3, 0, 0));
     packet[3] = 0;
     assert!(index(&packet, 2, 2, 7));
     assert!(!index(&packet, 1, 2, 7));

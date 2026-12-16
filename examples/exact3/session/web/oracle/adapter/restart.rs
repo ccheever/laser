@@ -10,7 +10,6 @@ impl Web {
         let mut last=0;
         let mut spawned=None;
         let mut retired=None;
-        let mut reply=None;
         let mut claim=None;
         let mut failure=None;
         loop {
@@ -33,8 +32,8 @@ impl Web {
                 }
                 3=>retired.as_mut().unwrap().wait().map(drop)
                     .map_err(|e|format!("Reap the retired web helper: {e}")),
-                4=>self.read().map(|v|reply=Some(v)),
-                5=>self.claim_port(reply.as_ref().unwrap()["port"].as_u64()).map(|p|claim=Some(p)),
+                4=>self.read().map(drop),
+                5=>self.claim_port(sw_value(self.payload.port)).map(|p|claim=Some(p)),
                 6=>{self.replace_port(claim.take().unwrap());Ok(())}
                 7=>return Err(failure.unwrap()),
                 _=>unreachable!(),

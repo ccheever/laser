@@ -1,0 +1,168 @@
+from pathlib import Path
+import os, shutil, subprocess
+
+def dependency(work):
+    src=Path('vendor/ost/src')
+    order='store model path refused account launch run'.split()
+    (work/'ost.lsrk').write_text('\n'.join((src/(name+'.lsrk')).read_text() for name in order))
+    subprocess.run([os.environ['LASER'],'build','ost.lsrk','--lean','--release','--emit-abi','.','--static-lib','libost.a'],cwd=work,check=True)
+
+def bindings(site,work):
+    dep=site/'engine/origin-start'
+    os.environ['OST_LIB']=str(work)
+    for p in Path('vendor/ost/adapter').glob('*.rs'):
+        shutil.copy(p,dep if p.name=='build.rs' else dep/'src')
+    crate=site/'session'
+    lib=crate/'origin_bindings'
+    lib.mkdir(exist_ok=True)
+    (lib/'Cargo.toml').write_text('[package]\nname="ses_origin_bindings"\nversion="0.1.0"\nedition="2021"\n[lib]\npath="lib.rs"\n')
+    shutil.copy(work/'origin.rs',lib/'lib.rs')
+    shutil.copy(work/'liborigin.a',lib)
+    (lib/'build.rs').write_text('''fn main(){
+    println!("cargo:rustc-link-search=native={}",env!("CARGO_MANIFEST_DIR"));
+    println!("cargo:rustc-link-lib=static=origin");
+    println!("cargo:rerun-if-changed=liborigin.a");
+}
+''')
+    p=crate/'Cargo.toml'
+    p.write_text(p.read_text().replace('[dependencies]\n','[dependencies]\nses_origin_bindings = {path="origin_bindings"}\n',1))
+    p=site/'Cargo.lock'
+    s=p.read_text()
+    at=s.index('dependencies = [',s.index('name = "exact-session"'))+len('dependencies = [')
+    p.write_text(s[:at]+'\n "ses_origin_bindings",'+s[at:]+'\n[[package]]\nname = "ses_origin_bindings"\nversion = "0.1.0"\n')
+
+def section(s,a,b,body):
+    i=s.index(a)
+    j=s.index(b,i+len(a))
+    return s[:i]+body+s[j:]
+
+def once(s,left,right):
+    assert s.count(left)==1,left
+    return s.replace(left,right)
+
+def install(tree,work):
+    site=work/'tree'
+    bindings(site,work)
+    src=tree/'session/src'
+    dest=site/'session/src'
+    s=(src/'origin.rs').read_text()
+    s=section(s,'fn dangling_link(', 'pub(super) type PrepareLink','')
+    s=section(s,"fn checked_app_id<'a>",'/// Pump the writer','')
+    s=section(s,'pub(crate) fn rendered(', '/// 16 bytes',Path('oracle/adapter/glue.rs').read_text()+'\n')
+    s=once(s,'let compiled = match mode {','let tag=ses_origin_prepare(mode as u32,true).unwrap();\n        let compiled = match tag {')
+    s=once(s,'CompileMode::Development | CompileMode::Authored =>','1 | 2 =>')
+    s=once(s,'CompileMode::Verification =>','_ =>')
+    s=once(s,'return Err("the app declares no origin collection; reopen it".into());','return Err(simple(21));')
+    s=once(s,'matches!(mode, CompileMode::Authored)','tag==2')
+    s=section(s,'        let cannot_open = |reason: &str| {','        if !path.is_absolute()', '''        let name=&compiled.plan.declaration().name;
+        let cannot_open=|reason:&str|at(6,name,&path,reason);
+''')
+    s=once(s,'cannot_open("the data path is a file. Provide a directory.")','at(17,name,&path,"")')
+    s=section(s,'return Err(cannot_open(\n','            Ok(_) => {}','return Err(at(18,name,&path,""));\n            }\n')
+    s=section(s,'return Err(cannot_open(&match link == path','                }\n            }\n            Err(error)', 'return Err(at(if link==path{19}else{20},name,&path,&link.to_string_lossy()));\n')
+    s=once(s,'if prepared.has_app_sources() {','if ses_origin_start(prepared.has_app_sources(),false).unwrap()==1 {')
+    s=once(s,'if !prepared.has_app_sources() {','if ses_origin_start(prepared.has_app_sources(),true).unwrap()==0 {')
+    s=once(s,'panic!("the platform\'s secure source refused a key\'s 16 bytes: {why}");','panic!("{}",at(27,"",Path::new(""),&why.to_string()));')
+    s=section(s,'    let cannot_open = |reason: &str| {','    #[cfg(test)]\n    let told', '''    let cannot_open=|reason:&str|at(6,&name,&path,reason);
+    let root=app.join(".exact");
+    let canonical=if default_path{None}else{crate::canonical_destination(&path).ok()};
+    let parent=ses_origin_root(default_path,canonical.is_some(),root.as_os_str().as_bytes(),
+        canonical.as_deref().unwrap_or(Path::new("")).as_os_str().as_bytes()).unwrap();
+    let mut q=ses_origin_launch(1,1,parent,carried).unwrap();
+    let mut prepare=Some(prepare_session);
+    while q.op!=4 {
+        match q.op {
+            1=>NativeDirectory::new(0,Default::default()).prepare_parent(&root.join(".gitignore")).map_err(|e|cannot_open(&e.to_string()))?,
+            2=>crate::ignore_session_root(&root).map_err(|e|cannot_open(&e.to_string()))?,
+            3=>prepare.take().unwrap()()?,
+            _=>unreachable!()
+        };
+        complete(&mut q,0)
+    }
+''')
+    # Only the carrier start has an arm callback. The test launch helper
+    # retains the original signature for callers in private tests.
+    i=s.index('pub(crate) fn launch_prepared')
+    j=s.index('    let PreparedCollection {',i)
+    h=s[i:j]
+    s=s[:i]+h+'''    drive_launch(inbox,tell,app,prepared,prepare_session,door,false)
+}
+'''+h.replace('pub(crate) fn launch_prepared','fn drive_launch').replace(') -> Result<Collected','    carried:bool,\n) -> Result<Collected')+s[j:]
+    i=s.index('fn start_carried')
+    j=s.index('    // The writer',i)
+    s=s[:i]+s[i:j].replace('let engine = launch_prepared','let mut engine = drive_launch').replace('        door,','        door,true,')+s[j:]
+    s=once(s,'    started: Started<Opened, Posts<D>>,','    started: Started<Opened, Posts<D>>,\n    request: SesRequest,')
+    s=once(s,'        LAUNCH,','        Duration::from_millis(ses_origin_wait(true).unwrap()),')
+    s=section(s,'    let started = loop {','    let started = started.with_door', '''    complete(&mut q,0);
+    let started = loop {
+        if q.op==5 {
+            let left=starting.deadline().saturating_duration_since(Instant::now());
+            let event=match inbox.recv_timeout(left) {
+                Ok(Msg::Collected)=>0,
+                Err(mpsc::RecvTimeoutError::Timeout)=>1,
+                Ok(_)=>2,
+                Err(mpsc::RecvTimeoutError::Disconnected)=>return Err(at(11,&name,&path,""))
+            };
+            complete(&mut q,event);
+            continue
+        }
+        assert_eq!(q.op,6);
+        starting=match starting.pump(){
+            Progress::Waiting(next)=>{complete(&mut q,0);next},
+            Progress::Ready(done)=>{complete(&mut q,1);break done},
+            Progress::Refused(why)=>return Err(refused(why))
+        };
+    };
+    assert_eq!(q.op,7);
+''')
+    s=once(s,'Collected { started, wait: END }','Collected { started, request:q, wait: Duration::from_millis(ses_origin_wait(false).unwrap()) }')
+    s=once(s,'    engine.post_released();\n    Ok(engine)','    engine.post_released();\n    complete(&mut engine.request,0);\n    Ok(engine)')
+    s=once(s,'    carried::arm_session(&carrier, begun.tell.clone());','    assert_eq!(engine.request.op,9);\n    carried::arm_session(&carrier, begun.tell.clone());\n    complete(&mut engine.request,0);')
+    s=s.replace('Ok(engine) => {','Ok(mut engine) => {').replace('let engine = launch_prepared(', 'let mut engine = launch_prepared(')
+    s=s.replace('let _ = ready.send(Ok(()));','''assert_eq!(engine.request.op,8);
+    let _ = ready.send(Ok(()));
+    complete(&mut engine.request,0);
+    assert_eq!(engine.request.op,10);''')
+    s=section(s,'fn writes(op: &Op)', 'impl<D: Door> Collected<D>', '''fn writes(op:&Op)->bool{
+    use exact_session_host::Record;
+    use exact_studio::api::Op as Board;
+    let (tag,inner)=match op {
+        Op::SetStyle{..}=>(34,0), Op::EditStyle{..}=>(35,0),
+        Op::EditToken{..}=>(36,0), Op::EditHostToken{..}=>(37,0),
+        Op::UndoHost{..}=>(38,0), Op::Reopen(_)=>(32,0),
+        Op::Sync(Question::SetToken{..})=>(8,4),
+        Op::Studio{op:Board::Edit{..},..}=>(5,4),
+        Op::Host{record,..}=>(39,match serde_json::from_value(record.clone()){
+            Ok(Record::SetToken{..})=>20,Ok(Record::SetStyle{..})=>21,_=>u32::MAX
+        }),
+        _=>(0,0)
+    };
+    !ses_origin_admit(true,tag,inner).unwrap()
+}
+''')
+    s=once(s,'match engine.fixed() {','match engine.fixed().filter(|_| !ses_origin_admit(true,35,0).unwrap()) {')
+    s=section(s,'            if self.started.outstanding == 0','                Ok(self.engine.counts()', '''            if ses_origin_drained(self.started.outstanding as u64,ended.unsaved as u64,ended.unstored_replies as u64,ended.store_close.is_some()).unwrap() {
+''')
+    s=once(s,'Err("the collection writer did not drain and close".into())','Err(simple(25))')
+    s=once(s,'ended.waited.as_millis() as u64','ses_origin_end(ended.waited.as_secs(),ended.waited.subsec_nanos()).unwrap()')
+    assert s.count('        self.post_released();')==9
+    for n in range(9):
+        s=s.replace('        self.post_released();',f'        if ses_origin_release({n}).unwrap(){{self.post_released();}}',1)
+    (dest/'origin.rs').write_text(s)
+    obs=(src/'origin/observed.rs').read_text()
+    obs=section(obs,'        if !prepared.has_app_sources()', '        let app = app.to_owned()', '''        match ses_origin_observed(prepared.has_app_sources(),carriers.module.is_some()).unwrap(){
+            1=>return Err(simple(22)),
+            2=>return Err(simple(23)),
+            0=>{},
+            _=>unreachable!()
+        }
+        let module=carriers.module.unwrap();
+''')
+    obs=once(obs,'count: Cell::new(Some(count)),','count: Cell::new(Some(count)), slot:Cell::new([1]),')
+    obs=once(obs,'count: Cell<Option<O>>,','count: Cell<Option<O>>, slot:Cell<[u32;1]>,')
+    obs=once(obs,'if let Some(count) = self.count.take() {','''let mut slot=self.slot.get();
+        let token=ses_origin_observe(&mut slot).unwrap();
+        self.slot.set(slot);
+        if token!=0 {
+            let count=self.count.take().unwrap();''')
+    (dest/'origin/observed.rs').write_text(obs)

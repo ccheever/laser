@@ -107,6 +107,7 @@ fn ah_generated() {
         std::fs::write(path, lines).unwrap();
         return;
     }
+    let [refusals, fences, pumps] = check_turns();
     let mut stats = [[0; 2]; 2];
     for i in 0..1_000_000 {
         let b = sample(i, &mut seed);
@@ -134,9 +135,76 @@ fn ah_generated() {
     std::fs::write(
         path,
         format!(
-            "exact 1000000 {} {}\nprefix 1000000 {} {}\n",
+            "exact 1000000 {} {}\nprefix 1000000 {} {}\nturn 1000000 {refusals} {fences} {pumps}\n",
             stats[0][0], stats[0][1], stats[1][0], stats[1][1]
         ),
     )
     .unwrap();
+}
+
+// Independent event trace for every engine reply combination. The
+// verdicts use the provider's enum, including refusals that still pump.
+fn check_turns() -> [u32; 3] {
+    use exact_engine_api::Verdict;
+    let (mut seed, mut counts) = (0x1b701fd5, [0u32; 3]);
+    for _ in 0..1_000_000 {
+        let v = roll(&mut seed);
+        let fenced = v & 4 != 0;
+        let post = [
+            Verdict::Queued,
+            Verdict::QueueFull,
+            Verdict::Accepted,
+            Verdict::Queued,
+        ][v as usize & 3];
+        let result = if v & 8 == 0 {
+            Verdict::Accepted
+        } else {
+            Verdict::Dropped
+        };
+        let mut op = k::ah_dg_post(0, 0, fenced).unwrap();
+        assert_eq!(op, 1);
+        op = k::ah_dg_post(op, post as u32, fenced).unwrap();
+        if post != Verdict::Queued {
+            assert_eq!(op, 0);
+            counts[0] += 1;
+        } else {
+            if fenced {
+                assert_eq!(op, 2);
+                op = k::ah_dg_post(op, 0, fenced).unwrap();
+                counts[1] += 1;
+            }
+            assert_eq!(op, 3);
+            op = k::ah_dg_post(op, 0, fenced).unwrap();
+            assert_eq!(op, 4);
+            op = k::ah_dg_post(op, result as u32, fenced).unwrap();
+            assert_eq!(op, if result == Verdict::Accepted { 5 } else { 6 });
+            assert_eq!(
+                k::ah_dg_post(op, 0, fenced).unwrap(),
+                if result == Verdict::Accepted { 7 } else { 0 }
+            );
+            counts[2] += 1;
+        }
+        let (now, last) = ((v as u64) << 32, roll(&mut seed) as u64 * 0x100000001);
+        assert_eq!(k::ah_dg_tick(last, now).unwrap(), last.max(now));
+        let (changed, enabled, pending) = (v & 16 != 0, v & 32 != 0, v & 64 != 0);
+        let flags =
+            (changed && enabled) as u32 + 2 * (changed || pending) as u32 + 4 * changed as u32;
+        assert_eq!(k::ah_dg_finish(changed, enabled, pending).unwrap(), flags);
+        assert_eq!(
+            k::ah_dg_suppressed(enabled, pending).unwrap(),
+            enabled && pending
+        );
+        let rows = v >> 5;
+        let edges = roll(&mut seed);
+        let data = roll(&mut seed);
+        let words = rows as u64 * 2 + 1 + edges as u64;
+        let bytes = 12 + rows as u64 * 64 + data as u64;
+        let expected = match (u32::try_from(words), u32::try_from(bytes)) {
+            (Ok(_), Ok(_)) => (words << 32) | bytes,
+            _ => u64::MAX,
+        };
+        assert_eq!(k::ah_dg_capacity(rows, edges, data).unwrap(), expected);
+    }
+    assert!(counts.iter().all(|n| *n > 0));
+    counts
 }

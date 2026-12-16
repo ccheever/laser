@@ -1,0 +1,94 @@
+fn cl_wl_distance(d: Slice[u8], i, j, prev, pass: u32) -> u32:
+  facets no_gc, fuel
+  let a=d.tail(cl_wl_start(d:, i: i))
+  let b=d.tail(cl_wl_start(d:, i: j))
+  let c=d.tail(cl_wl_start(d:, i: prev))
+  return cs_suggestion_step(name: a.take(cl_wl_len(d:, i: i)), word: b.take(cl_wl_len(d:, i: j)), previous: c.take(cl_wl_len(d:, i: prev)), second: pass!=0, have: prev!=0, done: false)
+
+fn cl_wl_near(d: Slice[u8], i: u32, ids: Arena[u32]) -> u32:
+  facets no_gc, fuel
+  for pass in 0..<2:
+    var prev: u32=0
+    for j in 0..<ids.len:
+      let id=ids.at(j)
+      let step=cl_wl_distance(d:, i:, j: id, prev:, pass:)
+      if step==2: return 0
+      if step==1: prev=id
+    if prev!=0: return prev
+  return 0
+
+fn cl_wl_contains(d: Slice[u8], i: u32, ids: Arena[u32]) -> bool:
+  facets no_gc, fuel
+  for j in 0..<ids.len:
+    if cl_wl_same(d:, i:, j: ids.at(j)): return true
+  return false
+
+fn cl_wl_read_seen(d: Slice[u8], i: u32, reads: Arena[u32]) -> bool:
+  facets no_gc, fuel
+  for k in 0..<reads.len:
+    let j=reads.at(k)
+    if d.read_u32_le(i*48+32)!=d.read_u32_le(j*48+32): continue
+    if d.read_u32_le(i*48+20)!=d.read_u32_le(j*48+20): continue
+    if d.read_u32_le(i*48+24)==d.read_u32_le(j*48+24) and cl_wl_same(d:, i:, j:): return true
+  return false
+
+fn cl_warnings_geometry(d: Slice[u8], edit o: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var own: Arena[u32]=arena_new(0)
+  var ids: Arena[u32]=arena_new(0)
+  var tests: Arena[u32]=arena_new(0)
+  var reads: Arena[u32]=arena_new(0)
+  let n=cl_wl_end(d:, i: 0)
+  for i in 1..<n:
+    if cl_wl_kind(d:, i: i)==26 or cl_wl_kind(d:, i: i)==27:
+      if not own.push(i): return CL_NONE
+    if cl_wl_kind(d:, i: i)==2: return 0
+    if cl_wl_kind(d:, i: i)==1:
+      let id=cl_wl_raw(d:, i: i, s: b"id")
+      if id!=0:
+        let v=cl_wl_val(d:, i: id)
+        if cl_wl_kind(d:, i: v)!=31: return 0
+        if not ids.push(v): return CL_NONE
+      let test=cl_wl_expr(d:, i:, s: b"testId")
+      if cl_wl_kind(d:, i: test)==31 and not tests.push(test): return CL_NONE
+  var p: u32=0
+  var j: u32=1
+  while j<n:
+    let end=cl_wl_end(d:, i: j)
+    if cl_wl_kind(d:, i: j)==26:
+      for call in j+1..<end:
+        if cl_wl_kind(d:, i: call)!=36 or not cl_wl_in(d:, i: call, s: b"frame|rangeFrame|measure"): continue
+        let i=cl_wl_val(d:, i: call)
+        if cl_wl_kind(d:, i: i)!=31 or cl_wl_contains(d:, i: call, ids: own) or cl_wl_read_seen(d:, i:, reads:): continue
+        if not reads.push(i): return CL_NONE
+        if cl_wl_contains(d:, i:, ids:): continue
+        let at=p
+        p=cl_wl_begin(d:, i:, code: 6, edit o:, p:)
+        p=cl_wl_put(edit o:, p:, s: b"`")
+        p=cl_wl_name(d:, i: call, edit o:, p:)
+        p=cl_wl_put(edit o:, p:, s: b"(\x22")
+        p=cl_wl_name(d:, i: i, edit o:, p:)
+        p=cl_wl_put(edit o:, p:, s: b"\x22)` names no element: nothing in the view has `id=\x22")
+        p=cl_wl_name(d:, i: i, edit o:, p:)
+        p=cl_wl_put(edit o:, p:, s: b"\x22`, so the read answers `unavailable` on every host, as it does before the first layout; ")
+        if cl_wl_contains(d:, i:, ids: tests):
+          p=cl_wl_put(edit o:, p:, s: b"`testId=\x22")
+          p=cl_wl_name(d:, i: i, edit o:, p:)
+          p=cl_wl_put(edit o:, p:, s: b"\x22` names an element for tests and the agent, not for a geometry read: give that element `id=\x22")
+          p=cl_wl_name(d:, i: i, edit o:, p:)
+          p=cl_wl_put(edit o:, p:, s: b"\x22` as well")
+        else:
+          let near=cl_wl_near(d:, i:, ids:)
+          if near!=0:
+            p=cl_wl_put(edit o:, p:, s: b"did you mean `")
+            p=cl_wl_name(d:, i: call, edit o:, p:)
+            p=cl_wl_put(edit o:, p:, s: b"(\x22")
+            p=cl_wl_name(d:, i: near, edit o:, p:)
+            p=cl_wl_put(edit o:, p:, s: b"\x22)`? Otherwise ")
+          p=cl_wl_put(edit o:, p:, s: b"give the element to read `id=\x22")
+          p=cl_wl_name(d:, i: i, edit o:, p:)
+          p=cl_wl_put(edit o:, p:, s: b"\x22`")
+        p=cl_wl_finish(edit o:, at:, p:)
+        if p==CL_NONE: return p
+    j=end
+  return p

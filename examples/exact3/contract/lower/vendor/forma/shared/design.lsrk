@@ -1,0 +1,174 @@
+from "forma_parser.lsrk" import forma_parse
+
+// Each linked row carries the input source ID, the diagnostic line
+// band, its parent, its header and an unmodified grammar record.
+pub record FormaDesignRows:
+	end: u32
+	app_end: u32
+	sources: u32
+	probes: u32
+
+pub fn forma_design_create() -> FormaDesignRows:
+	return FormaDesignRows(end: 4,app_end: 4,sources: 0,probes: 0)
+
+fn forma_design_word(edit dst: Slice[u8],p,v: u32) -> u32:
+	requires p+4<=dst.len
+	dst[p]=as_u8(v)
+	dst[p+1]=as_u8(v>>8)
+	dst[p+2]=as_u8(v>>16)
+	dst[p+3]=as_u8(v>>24)
+	return p+4
+
+fn forma_design_match(data: Slice[u8],field: u32,name: Slice[u8]) -> bool:
+	return data.read_u32_le(field)==name.len and data.eq_at(field+4,name)
+
+fn forma_design_lookup(data: Slice[u8],end,tag: u32,name: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var p: u32=4
+	while p<end:
+		if data.read_u32_le(p+24)==tag and forma_design_match(data:,field: p+36,name:): return p
+		p=data.read_u32_le(p)
+	return 0
+
+pub fn forma_design_find(book: FormaDesignRows,data: Slice[u8],tag: u32,name: Slice[u8]) -> u32:
+	requires book.end<=data.len
+	if tag==7 or tag==11: return 0
+	return forma_design_lookup(data:,end: book.end,tag:,name:)
+
+// Merge only approved sources. The caller's package policy owns
+// namespace and allowed-section diagnostics. An app token or icon
+// hides the entire package declaration including its when clauses.
+pub fn forma_design_merge(edit book: FormaDesignRows,s,home: Slice[u8],source,band: u32,edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	requires book.end<=dst.len
+	if band==0 and book.sources!=0: return 3
+	let header=book.end
+	var end=header
+	var parent: u32=0
+	var probes=book.probes
+	var i: u32=0
+	while i<s.len:
+		if s.len-i<16: return 3
+		let n=s.read_u32_le(i)
+		let tag=s.read_u32_le(i+4)
+		if n<16 or n>s.len-i or tag<1 or tag>11 or (i==0)!=(tag==1): return 3
+		let start=i
+		i+=n
+		if tag!=11 and tag!=9: parent=0
+		if band!=0 and (tag==4 or tag==5):
+			if n<20 or s.read_u32_le(start+16)>n-20: return 3
+			let key=s.tail(start+20).take(s.read_u32_le(start+16))
+			if forma_design_lookup(data: dst,end: book.app_end,tag:,name: key)!=0: continue
+		if (tag==11 or tag==9) and parent==0: continue
+		var size=as_u64(n)+20
+		if tag==1: size+=4+as_u64(home.len)
+		if size>as_u64(dst.len-end): return 2
+		let row=end
+		end+=as_u32(size)
+		let a=forma_design_word(edit dst:,p: row,v: end)
+		let b=forma_design_word(edit dst:,p: a,v: source)
+		let c=forma_design_word(edit dst:,p: b,v: band)
+		let d=forma_design_word(edit dst:,p: c,v: parent)
+		let pos=forma_design_word(edit dst:,p: d,v: header)
+		for j in 0..<n:
+			dst[pos+j]=s[start+j]
+		if tag==1:
+			let h=forma_design_word(edit dst:,p: pos+n,v: home.len)
+			for j in 0..<home.len:
+				dst[h+j]=home[j]
+		if tag==4 or tag==5 or tag==6 or tag==8: parent=row
+		if tag==6 or (tag==11 and dst.read_u32_le(parent+24)==6): probes+=1
+	if end==header: return 3
+	book.end=end
+	if band==0: book.app_end=end
+	book.sources+=1
+	book.probes=probes
+	return 0
+
+// High word 0 success, 1 grammar diagnostics, 2 short loan, 3
+// invalid source/order. The low word is the size in parsed.
+pub fn forma_design_parse(edit book: FormaDesignRows,src,home: Slice[u8],source,band: u32,edit lines: Slice[u32],edit words: Slice[u32],edit tmp: Slice[u8],edit parsed: Slice[u8],edit dst: Slice[u8]) -> u64:
+	requires book.end<=dst.len
+	let r=forma_parse(src:,edit lines:,edit words:,edit tmp:,edit dst: parsed)
+	if (r>>32)!=0: return r
+	let status=forma_design_merge(edit book:,s: parsed.take(as_u32(r)),home:,source:,band:,edit dst:)
+	return (as_u64(status)<<32)|r
+
+// Value column followed by text. A when has its own original line.
+pub fn forma_design_value(data: Slice[u8],row: u32) -> u32:
+	if row==0: return 0
+	let tag=data.read_u32_le(row+24)
+	if tag==11: return row+36
+	if tag!=3 and tag!=4 and tag!=5 and tag!=6 and tag!=9: return 0
+	let p=row+40+data.read_u32_le(row+36)
+	if tag==3 or data.read_u32_le(p)==0xffffffff: return p+4
+	return p+4+data.read_u32_le(p)
+
+// The handle for a probe is the param row or its selected when. The
+// remaining lines still refer to the same, immutable merged design.
+pub fn forma_design_probe(book: FormaDesignRows,data: Slice[u8],i: u32) -> u32:
+	facets no_gc, fuel
+	requires book.end<=data.len
+	if i>=book.probes: return 0
+	var p: u32=4
+	var index: u32=0
+	while p<book.end:
+		let tag=data.read_u32_le(p+24)
+		if tag==6 or (tag==11 and data.read_u32_le(data.read_u32_le(p+12)+24)==6):
+			if index==i: return p
+			index+=1
+		p=data.read_u32_le(p)
+	return 0
+
+// A selection may contain multiple independent overrides. Return zero
+// for an omitted when, the chosen value row for a replaced base and
+// the original handle otherwise. First selection wins per param.
+pub fn forma_design_select(data: Slice[u8],row: u32,chosen: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if row==0: return 0
+	let tag=data.read_u32_le(row+24)
+	var parent=row
+	if tag==11: parent=data.read_u32_le(row+12)
+	if data.read_u32_le(parent+24)!=6: return row
+	for i in 0..<chosen.len:
+		let r=chosen[i]
+		if r==0: continue
+		if r==parent or data.read_u32_le(r+12)==parent:
+			if row!=parent: return 0
+			return r
+	return row
+
+fn forma_design_piece(data: Slice[u8],field: u32,name: Slice[u8],pos: u32,sep: u8) -> u32:
+	let n=data.read_u32_le(field)
+	if n>=name.len-pos or name[pos+n]!=sep: return 0
+	if not name.eq_at(pos,data.tail(field+4).take(n)): return 0
+	return pos+n+1
+
+// An exact home#Component.param always wins. Component.param is usable
+// only for a unique component identity, even when one lacks this param.
+pub fn forma_design_resolve(book: FormaDesignRows,data: Slice[u8],name: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	requires book.end<=data.len
+	var p: u32=4
+	var identity: u32=0
+	var declaration: u32=0
+	var offset: u32=0
+	var full=false
+	var ambiguous=false
+	while p<book.end:
+		let tag=data.read_u32_le(p+24)
+		if tag==8:
+			let h=data.read_u32_le(p+16)
+			let home=h+20+data.read_u32_le(h+20)
+			let start=forma_design_piece(data:,field: home,name:,pos: 0,sep: 35)
+			full=start!=0
+			offset=forma_design_piece(data:,field: p+36,name:,pos: start,sep: 46)
+			if offset!=0 and not full:
+				if identity==0: identity=home
+				else if not forma_design_match(data:,field: identity,name: data.tail(home+4).take(data.read_u32_le(home))): ambiguous=true
+		else if tag==9 and offset!=0 and forma_design_match(data:,field: p+36,name: name.tail(offset)):
+			if full: return p
+			if declaration==0: declaration=p
+		p=data.read_u32_le(p)
+	if declaration!=0 and ambiguous: return 0xfffffffe
+	return declaration

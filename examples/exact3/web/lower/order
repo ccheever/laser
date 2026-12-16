@@ -35,3 +35,5 @@ vendor/web/derives/visit.lsrk
 alternative_fields.lsrk
 witness_publish.lsrk
 witness_check.lsrk
+witness_map.lsrk
+witness_review.lsrk

@@ -3,6 +3,23 @@ from pathlib import Path
 import re, os, subprocess, sys
 
 mutations=[
+ ('nested_phase_limits','ops[limit]<=90','ops[limit]<90'),
+ ('witness','count>texts.len-at','count>=texts.len-at'),
+ ('witness','if row==0: return ec_rows_check','if row!=0: return ec_rows_check'),
+ ('press_report','offset: at, length: n','offset: 0, length: n'),
+ ('press_report','ROW_PHASE ','ROW_PHAZE '),
+ ('press_report','ns: lows[2*j+1]','ns: lows[2*j]'),
+ ('press_report','4*(i/7)+j','4*(i/7)'),
+
+ ('drain','if r.by_node!=0','if r.by_node==0'),
+ ('drain','if r.table==0','if r.table!=0'),
+ ('drain','s.count+=1','s.count+=0'),
+ ('drain','s.completed+=1','s.completed+=2'),
+ ('drain','if op==112: value=k','if op==112: value=0'),
+ ('values','parent.value+=1','parent.value+=2'),
+ ('values','as_u64(st[6])<<32','as_u64(st[6])<<31'),
+ ('values','v.offset=p','v.offset=0'),
+ ('values_report','if size==EC_SHORT: return EC_SHORT','if size!=EC_SHORT: return EC_SHORT'),
  ('trial','size*3+p','size*2+p'),
  ('trial','b"row-"','b"Row-"'),
  ('trial','b"positions.10"','b"positions.11"'),

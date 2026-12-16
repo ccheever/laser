@@ -1,6 +1,6 @@
+use crate::host::Effects;
 use crate::{Boundary, CannotTake, Harness, Prepared, Subject, ffi::*, pack};
 use exact_model::{PressMode, Schedule, Verdict};
-use std::collections::BTreeMap;
 
 #[derive(Debug, Default)]
 pub struct Comparison {
@@ -19,65 +19,58 @@ pub struct Difference {
     pub detail: String,
 }
 
-const REASONS: [&str; 8] = [
-    "the native task or mutation supersedes its pending instance; the fixture asks for independent work",
-    "oracle models running sessions only",
-    "the fixture has no owner-pause input",
-    "the posted comparison drives posted presses only",
-    "the fixture has no reload input",
-    "the fixture has no durable checkpoint import",
-    "Contract work belongs to the mounted root; child unmount cannot retire its request",
-    "the fixture has one mounted sender bound to its requesting owner",
-];
-const SLOTS: [&str; 13] = [
-    "p0",
-    "p1",
-    "p2",
-    "visible",
-    "divisor",
-    "primary",
-    "secondary",
-    "again",
-    "serial",
-    "armed",
-    "timerValue",
-    "timerFailed",
-    "timerRefuse",
-];
-
-fn text(m: &[u64], key: u32) -> String {
-    let mut dst = [0; 96];
-    let n = ee_expected_text(m, key, &mut dst).unwrap();
-    String::from_utf8(dst[..n as usize].to_vec()).unwrap()
-}
 struct Rows {
     index: Vec<u32>,
+    a: Vec<u8>,
+    b: Vec<u8>,
     bytes: Vec<u8>,
 }
 impl Rows {
     fn new() -> Self {
         Self {
             index: vec![0; 6],
+            a: vec![0; 128],
+            b: vec![0; 128],
             bytes: vec![0; 128],
         }
     }
-    fn compare<T: std::fmt::Debug>(&mut self, step: usize, channel: u32, a: &T, b: &T) {
-        let (x, y) = (format!("{a:?}"), format!("{b:?}"));
+    fn compare(
+        &mut self,
+        step: usize,
+        m: &[u64],
+        result: u32,
+        actual: Verdict,
+        host: Option<(&Effects, &str)>,
+    ) {
+        let empty = Effects::default();
+        let (e, content) = host.unwrap_or((&empty, ""));
         loop {
-            match ee_report(
+            match ee_channels(
+                m,
+                step.try_into().unwrap(),
+                result,
+                actual as _,
+                host.is_some(),
+                &e.calls.rows,
+                &e.calls.data,
+                &e.writes.rows,
+                &e.writes.data,
+                e.deadline.is_some(),
+                e.deadline.unwrap_or_default(),
+                content.as_bytes(),
+                &mut self.a,
+                &mut self.b,
                 &mut self.index,
                 &mut self.bytes,
-                step.try_into().unwrap(),
-                channel,
-                x.as_bytes(),
-                y.as_bytes(),
             )
             .unwrap()
             {
-                1 | 2 => return,
+                1 => return,
                 0 => {
                     self.index.resize(self.index.len() * 2, 0);
-                    self.bytes.resize(self.bytes.len() * 2, 0);
+                    for buf in [&mut self.bytes, &mut self.a, &mut self.b] {
+                        buf.resize(buf.len() * 2, 0);
+                    }
                 }
                 _ => unreachable!("invalid comparison channel"),
             }
@@ -134,7 +127,11 @@ impl Harness {
                 if reason != 0 {
                     report.reference_cannot_take = Some(CannotTake {
                         transition: command.to_text(),
-                        lacks: REASONS[reason as usize - 1].into(),
+                        lacks: {
+                            let mut dst = [0; 128];
+                            let n = ee_reference_reason(reason, &mut dst).unwrap();
+                            String::from_utf8(dst[..n as usize].to_vec()).unwrap()
+                        },
                     });
                 } else {
                     let releases = witness.records.last().map_or(&[][..], |r| &r.released[..]);
@@ -176,39 +173,16 @@ impl Harness {
                     report.not_driven.push((step, engine.not_driven().unwrap()));
                     continue;
                 }
-                2 => {}
-                v => {
-                    let a = Verdict::ALL[v as usize - 3];
-                    let b = observed.unwrap();
-                    rows.compare(step, 0, &a, &b);
-                }
-            }
-            if let Some(host) = &engine.host {
-                let mut calls = vec![];
-                for i in 0.. {
-                    let code = ee_call(&m, i).unwrap() as usize;
-                    if code == 0 {
-                        break;
-                    }
-                    calls.push((
-                        SLOTS[code & 15].into(),
-                        ["reply", "mutate"][code >> 4].into(),
-                        vec![6, 0, 0, 0, 0],
-                    ));
-                }
-                let mut writes = BTreeMap::new();
-                for (key, name) in SLOTS.iter().enumerate() {
-                    let value = text(&m, key as u32);
-                    if !value.is_empty() {
-                        writes.insert((*name).to_string(), vec![value]);
-                    }
-                }
-                let deadline = (m[12] != 0).then_some(m[12]);
-                let actual = &host.effects;
-                rows.compare(step, 1, &calls, &actual.calls);
-                rows.compare(step, 2, &writes, &actual.writes);
-                rows.compare(step, 3, &deadline, &actual.deadline);
-                rows.compare(step, 4, &text(&m, 13), &host.content);
+                _ => rows.compare(
+                    step,
+                    &m,
+                    result,
+                    observed.unwrap(),
+                    engine
+                        .host
+                        .as_ref()
+                        .map(|h| (&h.effects, h.content.as_str())),
+                ),
             }
         }
         report.differences = rows.finish();

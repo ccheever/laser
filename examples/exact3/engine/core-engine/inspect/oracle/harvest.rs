@@ -35,3 +35,29 @@ fn sample(engine: &CoreEngine, phase: &str) {
         log(format!("detail\t{name}\t{t}\t{:?}",engine.detail(t)));
     }
 }
+
+fn inspect_after(engine:&mut CoreEngine) {
+    let path=std::env::var_os("INSPECT_EXTRA").unwrap();
+    let mut trace=std::fs::OpenOptions::new().create(true).append(true).open(path).unwrap();
+    let scene=engine.scene();
+    let selected=engine.selection_scene();
+    assert_eq!(scene,selected.iter().map(|(m,_)|m.clone()).collect::<Vec<_>>());
+    let sites:Vec<_>=scene.iter().step_by(2).map(|m|m.site).collect();
+    let subset=engine.mounted(&sites);
+    assert_eq!(subset,scene.iter().filter(|m|sites.contains(&m.site)).cloned().collect::<Vec<_>>());
+    assert!(engine.mounted(&[]).is_empty());
+    let plain=engine.plain_mounts();
+    let Answered::Texts(files)=engine.sync(Question::Sources).unwrap() else {panic!()};
+    let revision=engine.check_contract_revision("wrong","app.contract");
+    writeln!(trace,"selection\t{selected:?}").unwrap();
+    writeln!(trace,"mounted\t{subset:?}").unwrap();
+    writeln!(trace,"plain\t{plain:?}").unwrap();
+    writeln!(trace,"sources\t{files:?}").unwrap();
+    writeln!(trace,"revision\t{revision:?}").unwrap();
+    let next=engine.next_turn_index();
+    let latest=engine.detail(next-1).cloned();
+    engine.forget_turns(next);
+    assert_eq!(engine.detail(next-1),latest.as_ref());
+    for i in 0..next-1 {assert!(engine.detail(i).is_none())}
+    writeln!(trace,"forgot\t{next}").unwrap();
+}

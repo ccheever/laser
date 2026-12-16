@@ -24,9 +24,10 @@ evidence = dict(host=platform.platform(), rungs=rungs)
 types = Path(os.environ.get("CP_TYPES","../types.lsrk")).resolve()
 
 
-def run(n, *args, cwd=work, refusal=False, **meta):
+def run(n, *args, cwd=work, refusal=False, extra_env=None, **meta):
     cmd = list(map(str, args))
     env=os.environ.copy()
+    if extra_env: env.update(extra_env)
     if cmd[:2]==[str(laser),"test"] and platform.system()=="Darwin":
         # The system SDK includes arm64e.x1, unknown to lld 21.
         env["CCC_OVERRIDE_OPTIONS"]="x-fuse-ld=lld"
@@ -35,6 +36,8 @@ def run(n, *args, cwd=work, refusal=False, **meta):
     # without filling the evidence with machine-specific build hashes.
     if cmd[0]=="rustc" and "--extern" in cmd:
         label="rustc --edition=2024 $CARGO_EXTERNS $CARGO_DEPENDENCIES "+shlex.join(cmd[cmd.index("-o")-1:])
+        if "--test" in cmd:
+            label=shlex.join(cmd[:cmd.index("--extern")])+" $CARGO_EXTERNS $CARGO_DEPENDENCIES "+shlex.join(cmd[cmd.index("-o")-1:])
         if cmd[-1]=="generated":
             label="rustc --edition=2024 $CARGO_EXTERNS $CARGO_DEPENDENCIES -O -Lnative=abi -lstatic=links generated.rs -o generated"
     else:
@@ -51,18 +54,33 @@ def run(n, *args, cwd=work, refusal=False, **meta):
     if lean:
         a,b = [int(x) for x in lean.groups() if x]
         entry.update(approved=a,residual=b-a)
-    summary = re.search(r'(\d+)/(\d+) passed',log)
-    if summary:
-        entry.update(passed=int(summary[1]), tests=int(summary[2]))
-    if refusal:
-        if result.returncode and summary and int(summary[1])<int(summary[2]):
-            entry["refused"] = True
-            return
-        raise RuntimeError(label+" mutation escaped or failed to compile\n"+log[-800:])
+    if cmd[:2]==[str(laser),"test"]:
+        try:
+            report=json.loads(result.stdout)
+        except ValueError:
+            raise RuntimeError(label+" invalid test report\n"+log[-1600:])
+        entries=report.get("entries",[])
+        if (report.get("test_report_version")!=2 or report["entry_errors"] or
+            [row["path"] for row in entries]!=[cmd[2]] or entries[0]["status"]!="complete"):
+            raise RuntimeError(label+" incomplete test run\n"+log[-1600:])
+        tests=entries[0]["tests"]
+        passed=sum(t["status"]=="passed" for t in tests)
+        failed=[t["name"] for t in tests if t["status"]=="failed"]
+        if (not tests or passed+len(failed)!=len(tests) or report["fuel_exhausted"] or
+            passed!=report["passed"] or len(failed)!=report["failed"]):
+            raise RuntimeError(label+" inconsistent test report\n"+log[-1600:])
+        entry.update(passed=passed,tests=len(tests),arms=report["arms"])
+        if refusal:
+            if result.returncode==1 and not report["ok"] and failed:
+                entry.update(refused=True,failed_tests=failed)
+                return
+            raise RuntimeError(label+" mutation escaped\n"+log[-800:])
+        if result.returncode or not report["ok"] or failed:
+            raise RuntimeError(label+" test failures "+str(failed)+"\n"+log[-800:])
     if result.returncode:
         entry["diagnostic"]=log[-2000:].replace(str(work),"$BUILD").replace(str(rust),"$RUST_TREE")
         raise RuntimeError(label+"\n"+log[-2400:])
-    if lean or summary:
+    if lean or 'passed' in entry:
         print(entry,flush=True)
     return result.stdout
 
@@ -115,7 +133,7 @@ def suite(group="all",seed=None):
     test=replay(data,group)
     (work/"suite.lsrk").write_text(src+test)
     details={"mutation":seed} if seed else {"vectors":len(data.splitlines())} if group=="all" else {}
-    run(2,laser,"test","suite.lsrk",refusal=bool(seed),group=group,**details)
+    run(2,laser,"test","suite.lsrk","--json",refusal=bool(seed),group=group,**details)
     return test
 
 def main():
@@ -125,11 +143,15 @@ def main():
     snapshots=snapshots.replace(str(root)+os.sep,"")
     print(snapshots,flush=True,end="")
     evidence["base_snapshots"]=dict(line.split("\t") for line in snapshots.splitlines() if "\t" in line)
+    import holders
+    context=sys.modules[__name__]
     if args[:1]==["replay"]:
-        suite(*args[1:])
+        if args[1:]!=["plan_store"]: suite(*args[1:])
+        if args[1:] in ([],["plan_store"]): holders.replay(context,False)
         return
     source=implementation(types)
     build(source)
+    holders.build(context)
     if args==["build"]: return
     pins=identify()
     if pins["rustc"].split()[1]!="1.100.1":
@@ -141,6 +163,7 @@ def main():
     if platform.system()=="Darwin":
         evidence["darwin_native_linker"]="CCC_OVERRIDE_OPTIONS=x-fuse-ld=lld"
     evidence["schema_sha256"]=hashlib.sha256(types.read_bytes()).hexdigest()
+    holders.replay(context,True)
     from gates import check
     check(args,source,sys.modules[__name__])
 
