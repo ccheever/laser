@@ -824,3 +824,12 @@ words (operation, parent, arm, node count, item count). Lend that exact
 prefix to `cli_index_query` with the live ID. It edits only the first
 three words and returns the byte count from cli_tree_members or the
 same capacity or invalid-request error. One mutable query at a time.
+
+## Line starts
+
+[line_starts.lsrk](shared/line_starts.lsrk) uses `CliLineStarts`
+(u32 source, first, count and length). `cli_lines_ensure` builds an
+index for one immutable source, retaining a terminal empty line.
+`cli_lines_find` selects its record. `cli_line_byte` returns the byte
+offset from one-based line and column, or -1, -2 and -3 for invalid
+line, column and offset respectively.

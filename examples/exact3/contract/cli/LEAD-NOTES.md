@@ -682,6 +682,14 @@ remain necessary.
 
 ## locations
 
+For src/selection_sites.rs import `shared/line_starts.lsrk`.
+Replace LineStarts::new and the source_range entry cache with
+one index arena and a u32 offset arena per source generation.
+Call `cli_lines_ensure` once per source. Reuse `cli_lines_find`
+and `cli_line_byte` on both endpoints for token and declaration
+ranges. Keep cli_source_range's diagnostic messages. Share this
+cache with written_there for src/map.rs.
+
 For src/map.rs import `shared/development.lsrk`. After
 locations/map/table.lsrk validates and sorts the portable XST index,
 replace the BTreeMap with `cli_development_begin` and
@@ -1097,4 +1105,7 @@ The `terminal_compile.lsrk` join on 3214567e passed 115 cases on each target.
 The audit rejected 40 of 40 changes with no timeouts.
 
 The `builder_index.lsrk` join on 3214567e passed 117 cases on each target.
+The audit rejected 40 of 40 changes with no timeouts.
+
+The `line_starts.lsrk` join on 3214567e passed 119 cases on each target.
 The audit rejected 40 of 40 changes with no timeouts.

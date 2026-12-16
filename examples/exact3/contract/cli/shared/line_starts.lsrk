@@ -1,0 +1,40 @@
+pub record CliLineStarts:
+	source: u32
+	first: u32
+	count: u32
+	length: u32
+
+pub fn cli_lines_find(index: Arena[CliLineStarts], source: u32) -> u32:
+	facets no_gc, fuel
+	for i in 0..<index.len:
+		if index.at(i).source==source: return i
+	return 4294967295
+
+// One immutable source generation per index. A terminal LF gives a
+// final empty line. Failure restores the prior offset arena prefix.
+pub fn cli_lines_ensure(edit index: Arena[CliLineStarts], edit starts: Arena[u32], source: u32, text: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let found=cli_lines_find(index:,source:)
+	if found!=4294967295: return found
+	let first=starts.len
+	if not starts.push(0): return 4294967295
+	var ok=true
+	for i in 0..<text.len:
+		if text[i]==10 and not starts.push(i+1):
+			ok=false
+			break
+	let count=starts.len-first
+	if ok and index.push(CliLineStarts(source: source,first: first,count: count,length: text.len)): return index.len-1
+	for i in 0..<count: starts.pop()
+	return 4294967295
+
+// Columns are byte offsets. The source boundary, not the next LF,
+// is the upper limit used by SourceMap::source_range.
+pub fn cli_line_byte(starts: Arena[u32], row: CliLineStarts, line,col: u32) -> i64:
+	requires row.first<=starts.len
+	if row.count>starts.len-row.first: return -1
+	if line==0 or line>row.count: return -1
+	if col==0: return -2
+	let at=as_u64(starts.at(row.first+(line-1)))+as_u64(col-1)
+	if at>as_u64(row.length): return -3
+	return as_i64(at)

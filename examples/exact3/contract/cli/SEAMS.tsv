@@ -62,7 +62,7 @@ grants::commands	callback	contract/cli/src/grants.rs	402	adopted
 grants::sources	storage	contract/cli/src/grants.rs	402	adopted
 route_pages::page_owners	map	contract/cli/src/route_pages.rs	354	adopted
 route_pages::slugs	map	contract/cli/src/route_pages.rs	354	adopted
-selection_sites::LineStarts	map	contract/cli/src/selection_sites.rs	334	open
+selection_sites::LineStarts	map	contract/cli/src/selection_sites.rs	334	published
 Manifest	payload	contract/cli/src/reach.rs	246	open
 manifest::auth::check_build	callback	contract/cli/src/reach.rs	246	open
 native::hatch_rows	callback	contract/cli/src/reach.rs	246	open

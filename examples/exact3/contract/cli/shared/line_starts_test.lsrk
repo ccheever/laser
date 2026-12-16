@@ -1,0 +1,36 @@
+from "line_starts.lsrk" import CliLineStarts, cli_lines_find, cli_lines_ensure, cli_line_byte
+
+pub fn test_cli_line_bytes() -> bool:
+	facets no_gc, fuel
+	var index: Arena[CliLineStarts]=arena_new(0)
+	var starts: Arena[u32]=arena_new(0)
+	if cli_lines_ensure(edit index:,edit starts:,source: 2,text: b"")!=0: return false
+	if cli_line_byte(starts:,row: index.at(0),line: 1,col: 1)!=0: return false
+	if cli_lines_ensure(edit index:,edit starts:,source: 0,text: b"\xc3\xa9\r\nx\n")!=1: return false
+	if cli_lines_ensure(edit index:,edit starts:,source: 0,text: b"\xc3\xa9\r\nx\n")!=1: return false
+	if cli_lines_find(index:,source: 2)!=0 or cli_lines_find(index:,source: 1)!=4294967295: return false
+	if index.len!=2 or starts.len!=4: return false
+	let r=index.at(1)
+	var invalid=r
+	invalid.count+=1
+	if cli_line_byte(starts:,row: invalid,line: 1,col: 1)!= -1: return false
+	if r.count!=3 or r.length!=6 or r.first!=1 or r.source!=0: return false
+	if cli_line_byte(starts:,row: r,line: 2,col: 1)!=4 or cli_line_byte(starts:,row: r,line: 3,col: 1)!=6: return false
+	if cli_line_byte(starts:,row: r,line: 1,col: 7)!=6 or cli_line_byte(starts:,row: r,line: 1,col: 8)!= -3: return false
+	if cli_line_byte(starts:,row: r,line: 3,col: 4294967295)!= -3: return false
+	if cli_line_byte(starts:,row: r,line: 0,col: 0)!= -1 or cli_line_byte(starts:,row: r,line: 4,col: 1)!= -1: return false
+	return cli_line_byte(starts:,row: r,line: 1,col: 0)== -2
+
+pub fn test_cli_line_short() -> bool:
+	facets no_gc, fuel
+	var index: Arena[CliLineStarts]=arena_new(0)
+	var empty: Arena[CliLineStarts]=arena_new(1)
+	var small: Arena[u32]=arena_new(8)
+	var full: Arena[u32]=arena_new(1)
+	let absent=CliLineStarts(source: 5,first: 0,count: 0,length: 0)
+	if cli_line_byte(starts: full,row: absent,line: 1,col: 1)!= -1: return false
+	if cli_lines_ensure(edit index:,edit starts: full,source: 2,text: b"")!=4294967295: return false
+	if not small.push(9): return false
+	if cli_lines_ensure(edit index:,edit starts: small,source: 3,text: b"\n\n\n")!=4294967295 or small.len!=1: return false
+	if cli_lines_ensure(edit index: empty,edit starts: small,source: 2,text: b"")!=4294967295: return false
+	return small.len==1 and small.at(0)==9 and index.len==0
