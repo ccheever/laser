@@ -310,3 +310,13 @@ fn at_ci_probe_projection(){
         assert!(err.to_string().contains(msg),"{raw} {err}");
     }
 }
+
+#[test]
+fn at_ci_probe_manifest(){
+    let raw=fs::read(root().join("Cargo.toml")).unwrap();
+    for bytes in [raw.as_slice(),b"",b"[workspace]\nmembers=['a']\nresolver='3'\n",
+                  b"workspace.exclude=['excluded']\n", b"[package]\nname='demo'\n", b"\xff",b"abc\xe2\x82"] {
+        assert_eq!(root_manifest_input(bytes).map_err(|e|e.to_string()),
+                   reference_manifest(bytes).map_err(|e|e.to_string()));
+    }
+}

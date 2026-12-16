@@ -14,12 +14,15 @@ def run(*args,cwd=w,native=False):
         raise RuntimeError((args,p.stdout[-4000:]))
     return p.stdout
 
+def manifest_provider():
+    return Path(os.environ.get("AT_CI_PROVIDER",".."))/"shared/root_manifest.lsrk"
+
 def source():
     join.stage(w)
     for path in Path('vendor/base').rglob('*.lsrk'): shutil.copyfile(path,w/path.name)
     body=''.join(Path(f).read_text()+'\n' for f in Path('order').read_text().splitlines())
 
-    return join.join(body)
+    return join.join(manifest_provider().read_text()+'\n'+body)
 
 def tests():
     for path in sorted(Path('oracle/bounds').glob('*.lsrk')):

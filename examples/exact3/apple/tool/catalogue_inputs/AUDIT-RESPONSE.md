@@ -131,7 +131,13 @@ stack with its frame overhead. The arena keeps the same input size.
 
 The 12 opt-in metadata fixtures require macOS. The check runs them
 there and records their omission on Linux. They are separate from
-the portable archive tests.
+the portable archive tests. The follow-up replay checked all 20
+metadata test names against the original declarations on macOS.
+The shared reader now projects the root manifest before hashing.
+The original edit fixture, eight fixed inputs and one million
+generated cases compare its full result against Rust. Two portable
+tests reject retaining default-members and reversing the distinction
+between incomplete and invalid UTF-8.
 
 ## Other controls
 

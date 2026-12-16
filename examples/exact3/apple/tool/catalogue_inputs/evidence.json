@@ -46,30 +46,31 @@
     "render.lsrk": "86db5ca44aff9b4e8938a1efefb195e34f43b031f020895f7394c05efdb56006",
     "diagnostic.lsrk": "804a973c4fd3e3c58e80313cf101433aefed342b4cfe7112ea22a99ba7f98cd8",
     "map.lsrk": "2af2de4df64d46105effc3bf0eaf64e523685846e4850fc4c29353f743004cdb",
-    "position.lsrk": "68fea4b0e810e633b817475f698976010e8883e5db228199014dd9c8537d17a7"
+    "position.lsrk": "68fea4b0e810e633b817475f698976010e8883e5db228199014dd9c8537d17a7",
+    "root_manifest.lsrk": "15379061f3385e1de3e95c31d91520d7d091656824a107f081095b389dfdb1c4"
   },
   "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "laser_version": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.2.1-arm64-arm-64bit",
-  "source_sha256": "5fc87ba32f06071a3f2484d2824e19f8ca4c3d7f32003264151e7517f81dc6a3",
+  "source_sha256": "dd669dd72156c2e80328f7f079152ad6e97d049c2bf1c640fdc8cd536d116f37",
   "base": "007",
   "lean": {
     "command": "laser build catalogue.lsrk --lean --release --static-lib libcatalogue.a --emit-abi abi",
-    "approved": 2589,
-    "residual": 1528
+    "approved": 2614,
+    "residual": 1533
   },
   "replay": {
     "command": "laser test replay.lsrk --json --native-timeout-ms 3600000",
-    "passed": 523
+    "passed": 525
   },
   "wasm": {
     "command": "laser build portable.lsrk --lean --release --target=wasm32 -o portable.wasm",
-    "approved": 7917,
-    "residual": 1814,
-    "replay": "node oracle/wasm.js 523",
-    "passed": 523,
+    "approved": 7953,
+    "residual": 1822,
+    "replay": "node oracle/wasm.js 525",
+    "passed": 525,
     "wrapper": "wasm-cc.sh",
     "clang": "Apple clang version 21.0.0 (clang-2100.4.1.1)"
   },
@@ -92,6 +93,13 @@
     "generated_jobs": 1000000,
     "generated_lossy_stdout": 1000000
   },
+  "manifest": {
+    "dependency": "cargo build --offline --locked --release -p toml --message-format=json",
+    "command": "manifest_compare",
+    "generated": 1000000,
+    "fixture": "root_manifest_input_excludes_only_workspace_member_lists",
+    "fixed": 8
+  },
   "reference": {
     "command": "cargo test --offline --locked -p exact-apple-tool --lib -- --test-threads=1 at_ci_reference at_ci_more_reference at_ci_scope_reference at_ci_config_reference at_ci_stream_reference",
     "exit": 0,
@@ -113,7 +121,7 @@
     "failed_tests": [
       "ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result"
     ],
-    "failure": "me ... ok\ntest simulator::pin_tests::missing_or_unsupported_device_type_is_an_environment_refusal_by_name ... ok\ntest simulator::pin_tests::selects_the_pinned_runtime_and_device_from_the_recorded_inventory ... ok\ntest simulator::tests::a_stopped_simctl_wait_is_killed_and_reaped_at_the_deadline ... ok\ntest tests::a_carrier_build_starts_under_a_raised_open_file_limit ... ok\ntest tests::a_tool_that_will_not_start_is_the_environment ... ok\ntest tests::build_request_checks_the_plan_before_prebuilding ... ok\ntest tests::failed_qualification_keeps_its_artifacts ... ok\ntest tests::plain_label_styles_agree_in_per_app_and_stamped_hosts ... ok\ntest tests::suspension_image_carrier::image_companion_keeps_a_suspended_reply_until_resume ... ok\ntest tests::suspension_image_carrier::image_companion_refuses_a_foreign_ticket_without_spending_the_owners_ticket ... ok\ntest tests::suspension_publication::image_publisher_settles_the_same_committed_revision_while_suspended ... ok\ntest tests::terminating_an_exited_process_is_done_and_a_refused_signal_is_not ... ok\ntest tests::tool_children_inherit_a_raised_open_file_limit ... ok\n\nfailures:\n\n---- ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result stdout ----\nhello interim byte debt: 1 - 3781968 = -3781967 bytes\nhello executable_bytes: measured 1 bytes against ceiling 3866624 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nhello bundle_bytes: measured 1 bytes against ceiling 3862528 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\nreference executable_bytes: measured 1 bytes against ceiling 98304 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nreference bundle_bytes: measured 1 bytes against ceiling 94208 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\n\nthread 'ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result' (1069033501) panicked at apple/tool/src/ratchets_tests.rs:119:51:\ncalled `Result::unwrap()` on an `Err` value: Findings([Diagnostic { id: \"apple.check-failed\", class: Finding, severity: Error, message: \"Swift has 23066 lines, ceiling 23000; reduce its source\", range: None, lost: Some(\"This check does not qualify.\"), expected: None, actual: None, related: [], host_fact: None, fixes: [Fix { title: \"Repair what the check names and rerun it\", applicability: None, action: Command { argv: [\"cargo\", \"test\", \"-p\", \"exact-apple-tool\", \"--test\", \"ratchets\", \"--\", \"--ignored\"] } }], doc: \"diag/REFERENCE.md#apple.check-failed\", consequences: [] }])\n\n\nfailures:\n    ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result\n\ntest result: FAILED. 424 passed; 1 failed; 43 ignored; 0 measured; 0 filtered out; finished in 634.72s\n\nerror: test failed, to rerun pass `-p exact-apple-tool --lib`\n"
+    "failure": "me ... ok\ntest simulator::pin_tests::missing_or_unsupported_device_type_is_an_environment_refusal_by_name ... ok\ntest simulator::pin_tests::selects_the_pinned_runtime_and_device_from_the_recorded_inventory ... ok\ntest simulator::tests::a_stopped_simctl_wait_is_killed_and_reaped_at_the_deadline ... ok\ntest tests::a_carrier_build_starts_under_a_raised_open_file_limit ... ok\ntest tests::a_tool_that_will_not_start_is_the_environment ... ok\ntest tests::build_request_checks_the_plan_before_prebuilding ... ok\ntest tests::failed_qualification_keeps_its_artifacts ... ok\ntest tests::plain_label_styles_agree_in_per_app_and_stamped_hosts ... ok\ntest tests::suspension_image_carrier::image_companion_keeps_a_suspended_reply_until_resume ... ok\ntest tests::suspension_image_carrier::image_companion_refuses_a_foreign_ticket_without_spending_the_owners_ticket ... ok\ntest tests::suspension_publication::image_publisher_settles_the_same_committed_revision_while_suspended ... ok\ntest tests::terminating_an_exited_process_is_done_and_a_refused_signal_is_not ... ok\ntest tests::tool_children_inherit_a_raised_open_file_limit ... ok\n\nfailures:\n\n---- ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result stdout ----\nhello interim byte debt: 1 - 3781968 = -3781967 bytes\nhello executable_bytes: measured 1 bytes against ceiling 3866624 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nhello bundle_bytes: measured 1 bytes against ceiling 3862528 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\nreference executable_bytes: measured 1 bytes against ceiling 98304 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nreference bundle_bytes: measured 1 bytes against ceiling 94208 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\n\nthread 'ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result' (1072043684) panicked at apple/tool/src/ratchets_tests.rs:119:51:\ncalled `Result::unwrap()` on an `Err` value: Findings([Diagnostic { id: \"apple.check-failed\", class: Finding, severity: Error, message: \"Swift has 23066 lines, ceiling 23000; reduce its source\", range: None, lost: Some(\"This check does not qualify.\"), expected: None, actual: None, related: [], host_fact: None, fixes: [Fix { title: \"Repair what the check names and rerun it\", applicability: None, action: Command { argv: [\"cargo\", \"test\", \"-p\", \"exact-apple-tool\", \"--test\", \"ratchets\", \"--\", \"--ignored\"] } }], doc: \"diag/REFERENCE.md#apple.check-failed\", consequences: [] }])\n\n\nfailures:\n    ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result\n\ntest result: FAILED. 424 passed; 1 failed; 43 ignored; 0 measured; 0 filtered out; finished in 539.80s\n\nerror: test failed, to rerun pass `-p exact-apple-tool --lib`\n"
   },
   "integration": [
     {
@@ -157,8 +165,30 @@
       "failed_tests": [
         "ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result"
       ],
-      "failure": "me ... ok\ntest simulator::pin_tests::missing_or_unsupported_device_type_is_an_environment_refusal_by_name ... ok\ntest simulator::pin_tests::selects_the_pinned_runtime_and_device_from_the_recorded_inventory ... ok\ntest simulator::tests::a_stopped_simctl_wait_is_killed_and_reaped_at_the_deadline ... ok\ntest tests::a_carrier_build_starts_under_a_raised_open_file_limit ... ok\ntest tests::a_tool_that_will_not_start_is_the_environment ... ok\ntest tests::build_request_checks_the_plan_before_prebuilding ... ok\ntest tests::failed_qualification_keeps_its_artifacts ... ok\ntest tests::plain_label_styles_agree_in_per_app_and_stamped_hosts ... ok\ntest tests::suspension_image_carrier::image_companion_keeps_a_suspended_reply_until_resume ... ok\ntest tests::suspension_image_carrier::image_companion_refuses_a_foreign_ticket_without_spending_the_owners_ticket ... ok\ntest tests::suspension_publication::image_publisher_settles_the_same_committed_revision_while_suspended ... ok\ntest tests::terminating_an_exited_process_is_done_and_a_refused_signal_is_not ... ok\ntest tests::tool_children_inherit_a_raised_open_file_limit ... ok\n\nfailures:\n\n---- ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result stdout ----\nhello interim byte debt: 1 - 3781968 = -3781967 bytes\nhello executable_bytes: measured 1 bytes against ceiling 3866624 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nhello bundle_bytes: measured 1 bytes against ceiling 3862528 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\nreference executable_bytes: measured 1 bytes against ceiling 98304 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nreference bundle_bytes: measured 1 bytes against ceiling 94208 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\n\nthread 'ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result' (1070699887) panicked at apple/tool/src/ratchets_tests.rs:119:51:\ncalled `Result::unwrap()` on an `Err` value: Findings([Diagnostic { id: \"apple.check-failed\", class: Finding, severity: Error, message: \"Swift has 23066 lines, ceiling 23000; reduce its source\", range: None, lost: Some(\"This check does not qualify.\"), expected: None, actual: None, related: [], host_fact: None, fixes: [Fix { title: \"Repair what the check names and rerun it\", applicability: None, action: Command { argv: [\"cargo\", \"test\", \"-p\", \"exact-apple-tool\", \"--test\", \"ratchets\", \"--\", \"--ignored\"] } }], doc: \"diag/REFERENCE.md#apple.check-failed\", consequences: [] }])\n\n\nfailures:\n    ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result\n\ntest result: FAILED. 424 passed; 1 failed; 43 ignored; 0 measured; 0 filtered out; finished in 519.53s\n\nerror: test failed, to rerun pass `-p exact-apple-tool --lib`\n"
+      "failure": "me ... ok\ntest simulator::pin_tests::missing_or_unsupported_device_type_is_an_environment_refusal_by_name ... ok\ntest simulator::pin_tests::selects_the_pinned_runtime_and_device_from_the_recorded_inventory ... ok\ntest simulator::tests::a_stopped_simctl_wait_is_killed_and_reaped_at_the_deadline ... ok\ntest tests::a_carrier_build_starts_under_a_raised_open_file_limit ... ok\ntest tests::a_tool_that_will_not_start_is_the_environment ... ok\ntest tests::build_request_checks_the_plan_before_prebuilding ... ok\ntest tests::failed_qualification_keeps_its_artifacts ... ok\ntest tests::plain_label_styles_agree_in_per_app_and_stamped_hosts ... ok\ntest tests::suspension_image_carrier::image_companion_keeps_a_suspended_reply_until_resume ... ok\ntest tests::suspension_image_carrier::image_companion_refuses_a_foreign_ticket_without_spending_the_owners_ticket ... ok\ntest tests::suspension_publication::image_publisher_settles_the_same_committed_revision_while_suspended ... ok\ntest tests::terminating_an_exited_process_is_done_and_a_refused_signal_is_not ... ok\ntest tests::tool_children_inherit_a_raised_open_file_limit ... ok\n\nfailures:\n\n---- ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result stdout ----\nhello interim byte debt: 1 - 3781968 = -3781967 bytes\nhello executable_bytes: measured 1 bytes against ceiling 3866624 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nhello bundle_bytes: measured 1 bytes against ceiling 3862528 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\nreference executable_bytes: measured 1 bytes against ceiling 98304 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nreference bundle_bytes: measured 1 bytes against ceiling 94208 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\n\nthread 'ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result' (1072771821) panicked at apple/tool/src/ratchets_tests.rs:119:51:\ncalled `Result::unwrap()` on an `Err` value: Findings([Diagnostic { id: \"apple.check-failed\", class: Finding, severity: Error, message: \"Swift has 23066 lines, ceiling 23000; reduce its source\", range: None, lost: Some(\"This check does not qualify.\"), expected: None, actual: None, related: [], host_fact: None, fixes: [Fix { title: \"Repair what the check names and rerun it\", applicability: None, action: Command { argv: [\"cargo\", \"test\", \"-p\", \"exact-apple-tool\", \"--test\", \"ratchets\", \"--\", \"--ignored\"] } }], doc: \"diag/REFERENCE.md#apple.check-failed\", consequences: [] }])\n\n\nfailures:\n    ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result\n\ntest result: FAILED. 424 passed; 1 failed; 43 ignored; 0 measured; 0 filtered out; finished in 360.05s\n\nerror: test failed, to rerun pass `-p exact-apple-tool --lib`\n"
     }
+  ],
+  "metadata_replay": [
+    "catalogue_and_resident_keys_include_reached_workspace_membership",
+    "catalogue_audit_refuses_a_compiler_read_of_the_root_manifest",
+    "catalogue_compiler_observes_the_keyed_loader_path",
+    "catalogue_dispatcher_loader_keeps_the_manual_key",
+    "catalogue_keys_conservatively_include_features_requested_by_an_unrelated_member",
+    "catalogue_keys_include_a_root_patch_for_a_reached_package",
+    "catalogue_keys_include_build_dependency_checksums",
+    "catalogue_keys_include_resolved_features",
+    "catalogue_keys_include_root_profile_settings",
+    "catalogue_keys_include_the_inherited_workspace_dependency_version_requirement",
+    "catalogue_keys_survive_an_edit_to_the_unrelated_members_manifest",
+    "catalogue_keys_survive_an_unrelated_workspace_member",
+    "catalogue_refuses_a_manifest_edit_after_resolution",
+    "catalogue_snapshot_tracks_both_a_symlink_and_its_target",
+    "core_plan_keys_the_clipboard_identity_it_compiles",
+    "dispatched_test_loader_prefix_leaves_explicit_overrides_keyed",
+    "exact_schema_declares_scale_measured_markdown_as_keyed_input",
+    "metadata_follows_recipe_override_and_classifies_its_local_source",
+    "release_metadata_refuses_resolution_overrides",
+    "root_manifest_input_excludes_only_workspace_member_lists"
   ],
   "same_library_results": true,
   "adapter": {
@@ -175,6 +205,7 @@
       "at_catalogue_identities": "assertion",
       "at_catalogue_loader_list": "assertion",
       "at_catalogue_lookup": "assertion",
+      "at_catalogue_manifest": "assertion",
       "at_catalogue_manifests": "assertion",
       "at_catalogue_nearest": "assertion",
       "at_catalogue_observed": "assertion",
@@ -241,6 +272,7 @@
       "at_catalogue_loader": "assertion",
       "at_catalogue_loader_list": "assertion",
       "at_catalogue_lookup": "assertion",
+      "at_catalogue_manifest": "assertion",
       "at_catalogue_manifests": "assertion",
       "at_catalogue_metadata": "assertion",
       "at_catalogue_nearest": "assertion",
@@ -284,7 +316,7 @@
       "at_catalogue_watch_next": "assertion",
       "at_catalogue_watch_request": "assertion"
     },
-    "refused": 88
+    "refused": 89
   },
   "mutations": {
     "command": null,
@@ -325,8 +357,9 @@
   },
   "targeted": {
     "command": "python3 -B oracle/targeted.py",
-    "refused": 21,
-    "observations": [
+    "refused": 0,
+    "observations": [],
+    "historical": [
       {
         "file": "archive.lsrk",
         "was": "return prior",
@@ -351,236 +384,6 @@
         "key": "20b4a522df0c3bbc795515eda401c4059b71f18ee1c32e04c83a72bd49392954",
         "driver": "8dc168b3ecd9e559e4d4c22225796b657fe0d0a10436fd4f3a999ba0dcf0039e"
       },
-      {
-        "file": "jobs.lsrk",
-        "was": "n>limit",
-        "became": "n>=limit",
-        "exit": 1,
-        "failed": 4,
-        "first": "test_job_24",
-        "sha256": "f558ff2249eb43d84d421e145c1e6b7098282b5d9e9ee916751bdddc6f150daf",
-        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-        "key": "4b0987bb9e718c85d7c298bc4068f05058a53a1371f52d6c8cde3471ca04fa65",
-        "driver": "8dc168b3ecd9e559e4d4c22225796b657fe0d0a10436fd4f3a999ba0dcf0039e"
-      },
-      {
-        "file": "jobs.lsrk",
-        "was": "return cores-n",
-        "became": "return cores",
-        "exit": 1,
-        "failed": 8,
-        "first": "test_job_3",
-        "sha256": "f558ff2249eb43d84d421e145c1e6b7098282b5d9e9ee916751bdddc6f150daf",
-        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-        "key": "4b0987bb9e718c85d7c298bc4068f05058a53a1371f52d6c8cde3471ca04fa65",
-        "driver": "8dc168b3ecd9e559e4d4c22225796b657fe0d0a10436fd4f3a999ba0dcf0039e"
-      },
-      {
-        "file": "schedule.lsrk",
-        "was": "if failed: state[tail+1]=1",
-        "became": "if failed: state[tail+1]=0",
-        "exit": 1,
-        "failed": 1,
-        "first": "test_ci_queue",
-        "sha256": "78796bb51bae931cbc4b9e07f3a8726725bbcd24167c43633eb074d5aa52dff1",
-        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-        "key": "7f24ac943bf747510b68123ad451ba8f6458fe1f8d9e4f35acda7d6f656be746",
-        "driver": "8dc168b3ecd9e559e4d4c22225796b657fe0d0a10436fd4f3a999ba0dcf0039e"
-      },
-      {
-        "file": "schedule.lsrk",
-        "was": "return base+1",
-        "became": "return base",
-        "exit": 1,
-        "failed": 2,
-        "first": "test_ci_schedule_endpoints",
-        "sha256": "78796bb51bae931cbc4b9e07f3a8726725bbcd24167c43633eb074d5aa52dff1",
-        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-        "key": "7f24ac943bf747510b68123ad451ba8f6458fe1f8d9e4f35acda7d6f656be746",
-        "driver": "8dc168b3ecd9e559e4d4c22225796b657fe0d0a10436fd4f3a999ba0dcf0039e"
-      },
-      {
-        "file": "schedule.lsrk",
-        "was": "if not present: return 0",
-        "became": "if not present: return 1",
-        "exit": 1,
-        "failed": 1,
-        "first": "test_ci_cargo_279",
-        "sha256": "78796bb51bae931cbc4b9e07f3a8726725bbcd24167c43633eb074d5aa52dff1",
-        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-        "key": "7f24ac943bf747510b68123ad451ba8f6458fe1f8d9e4f35acda7d6f656be746",
-        "driver": "8dc168b3ecd9e559e4d4c22225796b657fe0d0a10436fd4f3a999ba0dcf0039e"
-      },
-      {
-        "file": "archive.lsrk",
-        "was": "let images=vectors and i%6>=3",
-        "became": "let images=vectors and i%6>3",
-        "exit": 1,
-        "failed": 8,
-        "first": "test_ci_recipe_4",
-        "sha256": "3d1ec71e4af128d8675c25c931cd6c306b3bfad6c9f53dc6711a68801b2fb271",
-        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-        "key": "20b4a522df0c3bbc795515eda401c4059b71f18ee1c32e04c83a72bd49392954",
-        "driver": "8dc168b3ecd9e559e4d4c22225796b657fe0d0a10436fd4f3a999ba0dcf0039e"
-      },
-      {
-        "file": "archive.lsrk",
-        "was": "stop<start or stop>data.len",
-        "became": "stop>data.len",
-        "exit": 1,
-        "failed": 1,
-        "first": "test_ci_archive_loans",
-        "sha256": "3d1ec71e4af128d8675c25c931cd6c306b3bfad6c9f53dc6711a68801b2fb271",
-        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-        "key": "20b4a522df0c3bbc795515eda401c4059b71f18ee1c32e04c83a72bd49392954",
-        "driver": "8dc168b3ecd9e559e4d4c22225796b657fe0d0a10436fd4f3a999ba0dcf0039e"
-      },
-      {
-        "file": "archive.lsrk",
-        "was": "if i>51: return 0",
-        "became": "if i>52: return 0",
-        "exit": 1,
-        "failed": 1,
-        "first": "test_ci_archive_loans",
-        "sha256": "3d1ec71e4af128d8675c25c931cd6c306b3bfad6c9f53dc6711a68801b2fb271",
-        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-        "key": "20b4a522df0c3bbc795515eda401c4059b71f18ee1c32e04c83a72bd49392954",
-        "driver": "8dc168b3ecd9e559e4d4c22225796b657fe0d0a10436fd4f3a999ba0dcf0039e"
-      },
-      {
-        "file": "archive.lsrk",
-        "was": "if i>51: return 0",
-        "became": "if false: return 0",
-        "exit": 1,
-        "failed": 1,
-        "first": "test_ci_archive_loans",
-        "sha256": "3d1ec71e4af128d8675c25c931cd6c306b3bfad6c9f53dc6711a68801b2fb271",
-        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-        "key": "20b4a522df0c3bbc795515eda401c4059b71f18ee1c32e04c83a72bd49392954",
-        "driver": "8dc168b3ecd9e559e4d4c22225796b657fe0d0a10436fd4f3a999ba0dcf0039e"
-      },
-      {
-        "file": "archive.lsrk",
-        "was": "at_ci_copy(b\"exact_canvas_images\"",
-        "became": "at_ci_copy(b\"wrong_canvas_images\"",
-        "exit": 1,
-        "failed": 26,
-        "first": "test_ci_flags_111",
-        "sha256": "3d1ec71e4af128d8675c25c931cd6c306b3bfad6c9f53dc6711a68801b2fb271",
-        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-        "key": "20b4a522df0c3bbc795515eda401c4059b71f18ee1c32e04c83a72bd49392954",
-        "driver": "8dc168b3ecd9e559e4d4c22225796b657fe0d0a10436fd4f3a999ba0dcf0039e"
-      },
-      {
-        "file": "inputs.lsrk",
-        "was": "if at_ci_response(arg): return 6",
-        "became": "if at_ci_response(arg): return 7",
-        "exit": 1,
-        "failed": 3,
-        "first": "test_ci_bypass_235",
-        "sha256": "8780a93b47a360e07c095e3f368857dfe4d58f66fbfc92beaa5ed4dc01a46e1f",
-        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-        "key": "0b864caddcb3fee704680654bd42e531f62294023ff1ee30122f3e52ca66cccd",
-        "driver": "8dc168b3ecd9e559e4d4c22225796b657fe0d0a10436fd4f3a999ba0dcf0039e"
-      },
-      {
-        "file": "inputs.lsrk",
-        "was": "b\"ICU4X_DATA_DIR\"): return 4",
-        "became": "b\"ICU4X_DATA_DIR\"): return 5",
-        "exit": 1,
-        "failed": 3,
-        "first": "test_ci_env_162",
-        "sha256": "8780a93b47a360e07c095e3f368857dfe4d58f66fbfc92beaa5ed4dc01a46e1f",
-        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-        "key": "0b864caddcb3fee704680654bd42e531f62294023ff1ee30122f3e52ca66cccd",
-        "driver": "8dc168b3ecd9e559e4d4c22225796b657fe0d0a10436fd4f3a999ba0dcf0039e"
-      },
-      {
-        "file": "keys.lsrk",
-        "was": "if not bypass:",
-        "became": "if bypass:",
-        "exit": 1,
-        "failed": 5,
-        "first": "test_ci_composite_284",
-        "sha256": "bd2d930fbd792c7e2b2243323b631ca797f31f4f4239bbc1d2ef9b0150e8dcd0",
-        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-        "key": "2a3b09e11c10680f743cdaaa06f9428edbba789605e767b958558ad08cb5d4b0",
-        "driver": "8dc168b3ecd9e559e4d4c22225796b657fe0d0a10436fd4f3a999ba0dcf0039e"
-      },
-      {
-        "file": "scope.lsrk",
-        "was": "if dev[j]!=0: continue",
-        "became": "if dev[j]==0: continue",
-        "exit": 1,
-        "failed": 1,
-        "first": "test_ci_closure",
-        "sha256": "eefe4b40b2a4e9e70f5af64832c6544542d5f0d093a3e5485589cf3de3967edf",
-        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-        "key": "eec3ffa457230ce9a6343a900f2d3dc19aaf3bbc6b1ac47018c160a6271df85c",
-        "driver": "8dc168b3ecd9e559e4d4c22225796b657fe0d0a10436fd4f3a999ba0dcf0039e"
-      },
-      {
-        "file": "scope.lsrk",
-        "was": "name.len-9,b\"_tests.rs\"",
-        "became": "name.len-9,b\"_tests.rx\"",
-        "exit": 1,
-        "failed": 2,
-        "first": "test_ci_scope_bounds",
-        "sha256": "eefe4b40b2a4e9e70f5af64832c6544542d5f0d093a3e5485589cf3de3967edf",
-        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-        "key": "eec3ffa457230ce9a6343a900f2d3dc19aaf3bbc6b1ac47018c160a6271df85c",
-        "driver": "8dc168b3ecd9e559e4d4c22225796b657fe0d0a10436fd4f3a999ba0dcf0039e"
-      },
-      {
-        "file": "loader.lsrk",
-        "was": "remaining>=3 and",
-        "became": "remaining>3 and",
-        "exit": 1,
-        "failed": 2,
-        "first": "test_ci_loader_suffix",
-        "sha256": "d5d45e43758858dfe70c63d9b82d5deb1d1066f9dd18aedb79fc6a20c878ff56",
-        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-        "key": "0a71b479cd11ee3d6bedd41af92b89b9e29d6f557d5ac05f5d4083e55f00526d",
-        "driver": "8dc168b3ecd9e559e4d4c22225796b657fe0d0a10436fd4f3a999ba0dcf0039e"
-      },
-      {
-        "file": "output.lsrk",
-        "was": "if outcome==1:",
-        "became": "if outcome==2:",
-        "exit": 1,
-        "failed": 3,
-        "first": "test_ci_command_274",
-        "sha256": "c43aeecfb30b2f0b8b09a592a673cf72acc0219b575626ab1a81474fbfb42ef4",
-        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-        "key": "15e9dda2447004514c95805af780f49fa50930b073dd7f5b7706ec4b3e35216f",
-        "driver": "8dc168b3ecd9e559e4d4c22225796b657fe0d0a10436fd4f3a999ba0dcf0039e"
-      },
-      {
-        "file": "stream.lsrk",
-        "was": "if used>=56:",
-        "became": "if used>56:",
-        "exit": 1,
-        "failed": 4,
-        "first": "test_ci_stream_48_true",
-        "sha256": "fac458f123a71c1a20ac275e4077c60cb33f8fc5716d9d1ee99e11a042bead74",
-        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-        "key": "ce39adc1e280e5c605868886a63100bb210ed06fdfd1a0de508348ac96881923",
-        "driver": "8dc168b3ecd9e559e4d4c22225796b657fe0d0a10436fd4f3a999ba0dcf0039e"
-      },
-      {
-        "file": "stream.lsrk",
-        "was": "if framed: prefix=8",
-        "became": "if framed: prefix=7",
-        "exit": 1,
-        "failed": 19,
-        "first": "test_ci_stream_loans",
-        "sha256": "fac458f123a71c1a20ac275e4077c60cb33f8fc5716d9d1ee99e11a042bead74",
-        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-        "key": "ce39adc1e280e5c605868886a63100bb210ed06fdfd1a0de508348ac96881923",
-        "driver": "8dc168b3ecd9e559e4d4c22225796b657fe0d0a10436fd4f3a999ba0dcf0039e"
-      }
-    ],
-    "historical": [
       {
         "file": "queue.lsrk",
         "was": "if q.failed: queue[2]=1",
@@ -738,6 +541,66 @@
         "carried": "5a9dd86e0f"
       },
       {
+        "file": "jobs.lsrk",
+        "was": "n>limit",
+        "became": "n>=limit",
+        "exit": 1,
+        "failed": 4,
+        "first": "test_job_24",
+        "sha256": "f558ff2249eb43d84d421e145c1e6b7098282b5d9e9ee916751bdddc6f150daf",
+        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "key": "4b0987bb9e718c85d7c298bc4068f05058a53a1371f52d6c8cde3471ca04fa65",
+        "driver": "8dc168b3ecd9e559e4d4c22225796b657fe0d0a10436fd4f3a999ba0dcf0039e"
+      },
+      {
+        "file": "jobs.lsrk",
+        "was": "return cores-n",
+        "became": "return cores",
+        "exit": 1,
+        "failed": 8,
+        "first": "test_job_3",
+        "sha256": "f558ff2249eb43d84d421e145c1e6b7098282b5d9e9ee916751bdddc6f150daf",
+        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "key": "4b0987bb9e718c85d7c298bc4068f05058a53a1371f52d6c8cde3471ca04fa65",
+        "driver": "8dc168b3ecd9e559e4d4c22225796b657fe0d0a10436fd4f3a999ba0dcf0039e"
+      },
+      {
+        "file": "schedule.lsrk",
+        "was": "if failed: state[tail+1]=1",
+        "became": "if failed: state[tail+1]=0",
+        "exit": 1,
+        "failed": 1,
+        "first": "test_ci_queue",
+        "sha256": "78796bb51bae931cbc4b9e07f3a8726725bbcd24167c43633eb074d5aa52dff1",
+        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "key": "7f24ac943bf747510b68123ad451ba8f6458fe1f8d9e4f35acda7d6f656be746",
+        "driver": "8dc168b3ecd9e559e4d4c22225796b657fe0d0a10436fd4f3a999ba0dcf0039e"
+      },
+      {
+        "file": "schedule.lsrk",
+        "was": "return base+1",
+        "became": "return base",
+        "exit": 1,
+        "failed": 2,
+        "first": "test_ci_schedule_endpoints",
+        "sha256": "78796bb51bae931cbc4b9e07f3a8726725bbcd24167c43633eb074d5aa52dff1",
+        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "key": "7f24ac943bf747510b68123ad451ba8f6458fe1f8d9e4f35acda7d6f656be746",
+        "driver": "8dc168b3ecd9e559e4d4c22225796b657fe0d0a10436fd4f3a999ba0dcf0039e"
+      },
+      {
+        "file": "schedule.lsrk",
+        "was": "if not present: return 0",
+        "became": "if not present: return 1",
+        "exit": 1,
+        "failed": 1,
+        "first": "test_ci_cargo_279",
+        "sha256": "78796bb51bae931cbc4b9e07f3a8726725bbcd24167c43633eb074d5aa52dff1",
+        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "key": "7f24ac943bf747510b68123ad451ba8f6458fe1f8d9e4f35acda7d6f656be746",
+        "driver": "8dc168b3ecd9e559e4d4c22225796b657fe0d0a10436fd4f3a999ba0dcf0039e"
+      },
+      {
         "file": "recipe.lsrk",
         "was": "if simulator: return at_ci_copy",
         "became": "if not simulator: return at_ci_copy",
@@ -749,6 +612,54 @@
         "key": "f196029637a9b3f743e101bca61da2cc0fb95e842db0e973c2bdfcf3f0b34da8",
         "driver": "8dc168b3ecd9e559e4d4c22225796b657fe0d0a10436fd4f3a999ba0dcf0039e",
         "carried": "5a9dd86e0f"
+      },
+      {
+        "file": "archive.lsrk",
+        "was": "let images=vectors and i%6>=3",
+        "became": "let images=vectors and i%6>3",
+        "exit": 1,
+        "failed": 8,
+        "first": "test_ci_recipe_4",
+        "sha256": "3d1ec71e4af128d8675c25c931cd6c306b3bfad6c9f53dc6711a68801b2fb271",
+        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "key": "20b4a522df0c3bbc795515eda401c4059b71f18ee1c32e04c83a72bd49392954",
+        "driver": "8dc168b3ecd9e559e4d4c22225796b657fe0d0a10436fd4f3a999ba0dcf0039e"
+      },
+      {
+        "file": "archive.lsrk",
+        "was": "stop<start or stop>data.len",
+        "became": "stop>data.len",
+        "exit": 1,
+        "failed": 1,
+        "first": "test_ci_archive_loans",
+        "sha256": "3d1ec71e4af128d8675c25c931cd6c306b3bfad6c9f53dc6711a68801b2fb271",
+        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "key": "20b4a522df0c3bbc795515eda401c4059b71f18ee1c32e04c83a72bd49392954",
+        "driver": "8dc168b3ecd9e559e4d4c22225796b657fe0d0a10436fd4f3a999ba0dcf0039e"
+      },
+      {
+        "file": "archive.lsrk",
+        "was": "if i>51: return 0",
+        "became": "if i>52: return 0",
+        "exit": 1,
+        "failed": 1,
+        "first": "test_ci_archive_loans",
+        "sha256": "3d1ec71e4af128d8675c25c931cd6c306b3bfad6c9f53dc6711a68801b2fb271",
+        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "key": "20b4a522df0c3bbc795515eda401c4059b71f18ee1c32e04c83a72bd49392954",
+        "driver": "8dc168b3ecd9e559e4d4c22225796b657fe0d0a10436fd4f3a999ba0dcf0039e"
+      },
+      {
+        "file": "archive.lsrk",
+        "was": "if i>51: return 0",
+        "became": "if false: return 0",
+        "exit": 1,
+        "failed": 1,
+        "first": "test_ci_archive_loans",
+        "sha256": "3d1ec71e4af128d8675c25c931cd6c306b3bfad6c9f53dc6711a68801b2fb271",
+        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "key": "20b4a522df0c3bbc795515eda401c4059b71f18ee1c32e04c83a72bd49392954",
+        "driver": "8dc168b3ecd9e559e4d4c22225796b657fe0d0a10436fd4f3a999ba0dcf0039e"
       },
       {
         "file": "recipe.lsrk",
@@ -790,6 +701,102 @@
         "carried": "5a9dd86e0f"
       },
       {
+        "file": "archive.lsrk",
+        "was": "at_ci_copy(b\"exact_canvas_images\"",
+        "became": "at_ci_copy(b\"wrong_canvas_images\"",
+        "exit": 1,
+        "failed": 26,
+        "first": "test_ci_flags_111",
+        "sha256": "3d1ec71e4af128d8675c25c931cd6c306b3bfad6c9f53dc6711a68801b2fb271",
+        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "key": "20b4a522df0c3bbc795515eda401c4059b71f18ee1c32e04c83a72bd49392954",
+        "driver": "8dc168b3ecd9e559e4d4c22225796b657fe0d0a10436fd4f3a999ba0dcf0039e"
+      },
+      {
+        "file": "inputs.lsrk",
+        "was": "if at_ci_response(arg): return 6",
+        "became": "if at_ci_response(arg): return 7",
+        "exit": 1,
+        "failed": 3,
+        "first": "test_ci_bypass_235",
+        "sha256": "8780a93b47a360e07c095e3f368857dfe4d58f66fbfc92beaa5ed4dc01a46e1f",
+        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "key": "0b864caddcb3fee704680654bd42e531f62294023ff1ee30122f3e52ca66cccd",
+        "driver": "8dc168b3ecd9e559e4d4c22225796b657fe0d0a10436fd4f3a999ba0dcf0039e"
+      },
+      {
+        "file": "inputs.lsrk",
+        "was": "b\"ICU4X_DATA_DIR\"): return 4",
+        "became": "b\"ICU4X_DATA_DIR\"): return 5",
+        "exit": 1,
+        "failed": 3,
+        "first": "test_ci_env_162",
+        "sha256": "8780a93b47a360e07c095e3f368857dfe4d58f66fbfc92beaa5ed4dc01a46e1f",
+        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "key": "0b864caddcb3fee704680654bd42e531f62294023ff1ee30122f3e52ca66cccd",
+        "driver": "8dc168b3ecd9e559e4d4c22225796b657fe0d0a10436fd4f3a999ba0dcf0039e"
+      },
+      {
+        "file": "keys.lsrk",
+        "was": "if not bypass:",
+        "became": "if bypass:",
+        "exit": 1,
+        "failed": 5,
+        "first": "test_ci_composite_284",
+        "sha256": "bd2d930fbd792c7e2b2243323b631ca797f31f4f4239bbc1d2ef9b0150e8dcd0",
+        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "key": "2a3b09e11c10680f743cdaaa06f9428edbba789605e767b958558ad08cb5d4b0",
+        "driver": "8dc168b3ecd9e559e4d4c22225796b657fe0d0a10436fd4f3a999ba0dcf0039e"
+      },
+      {
+        "file": "scope.lsrk",
+        "was": "if dev[j]!=0: continue",
+        "became": "if dev[j]==0: continue",
+        "exit": 1,
+        "failed": 1,
+        "first": "test_ci_closure",
+        "sha256": "eefe4b40b2a4e9e70f5af64832c6544542d5f0d093a3e5485589cf3de3967edf",
+        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "key": "eec3ffa457230ce9a6343a900f2d3dc19aaf3bbc6b1ac47018c160a6271df85c",
+        "driver": "8dc168b3ecd9e559e4d4c22225796b657fe0d0a10436fd4f3a999ba0dcf0039e"
+      },
+      {
+        "file": "scope.lsrk",
+        "was": "name.len-9,b\"_tests.rs\"",
+        "became": "name.len-9,b\"_tests.rx\"",
+        "exit": 1,
+        "failed": 2,
+        "first": "test_ci_scope_bounds",
+        "sha256": "eefe4b40b2a4e9e70f5af64832c6544542d5f0d093a3e5485589cf3de3967edf",
+        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "key": "eec3ffa457230ce9a6343a900f2d3dc19aaf3bbc6b1ac47018c160a6271df85c",
+        "driver": "8dc168b3ecd9e559e4d4c22225796b657fe0d0a10436fd4f3a999ba0dcf0039e"
+      },
+      {
+        "file": "loader.lsrk",
+        "was": "remaining>=3 and",
+        "became": "remaining>3 and",
+        "exit": 1,
+        "failed": 2,
+        "first": "test_ci_loader_suffix",
+        "sha256": "d5d45e43758858dfe70c63d9b82d5deb1d1066f9dd18aedb79fc6a20c878ff56",
+        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "key": "0a71b479cd11ee3d6bedd41af92b89b9e29d6f557d5ac05f5d4083e55f00526d",
+        "driver": "8dc168b3ecd9e559e4d4c22225796b657fe0d0a10436fd4f3a999ba0dcf0039e"
+      },
+      {
+        "file": "output.lsrk",
+        "was": "if outcome==1:",
+        "became": "if outcome==2:",
+        "exit": 1,
+        "failed": 3,
+        "first": "test_ci_command_274",
+        "sha256": "c43aeecfb30b2f0b8b09a592a673cf72acc0219b575626ab1a81474fbfb42ef4",
+        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "key": "15e9dda2447004514c95805af780f49fa50930b073dd7f5b7706ec4b3e35216f",
+        "driver": "8dc168b3ecd9e559e4d4c22225796b657fe0d0a10436fd4f3a999ba0dcf0039e"
+      },
+      {
         "file": "cargo_config.lsrk",
         "was": "if release and not valid: return 1",
         "became": "if release and not valid: return 0",
@@ -801,6 +808,30 @@
         "driver": "8dc168b3ecd9e559e4d4c22225796b657fe0d0a10436fd4f3a999ba0dcf0039e",
         "key": "4d884e418263c8f1916b167cdee19ab2f530a857902ebe5e0cc42177e13749d0",
         "carried": "5a9dd86e0f"
+      },
+      {
+        "file": "stream.lsrk",
+        "was": "if used>=56:",
+        "became": "if used>56:",
+        "exit": 1,
+        "failed": 4,
+        "first": "test_ci_stream_48_true",
+        "sha256": "fac458f123a71c1a20ac275e4077c60cb33f8fc5716d9d1ee99e11a042bead74",
+        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "key": "ce39adc1e280e5c605868886a63100bb210ed06fdfd1a0de508348ac96881923",
+        "driver": "8dc168b3ecd9e559e4d4c22225796b657fe0d0a10436fd4f3a999ba0dcf0039e"
+      },
+      {
+        "file": "stream.lsrk",
+        "was": "if framed: prefix=8",
+        "became": "if framed: prefix=7",
+        "exit": 1,
+        "failed": 19,
+        "first": "test_ci_stream_loans",
+        "sha256": "fac458f123a71c1a20ac275e4077c60cb33f8fc5716d9d1ee99e11a042bead74",
+        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "key": "ce39adc1e280e5c605868886a63100bb210ed06fdfd1a0de508348ac96881923",
+        "driver": "8dc168b3ecd9e559e4d4c22225796b657fe0d0a10436fd4f3a999ba0dcf0039e"
       }
     ]
   },
@@ -821,23 +852,22 @@
       "rust_archive_in"
     ]
   },
-  "first_build": {
-    "source_sha256": "9be4cd4a11bb0fc3b321b6740e50025c3e84f1b374c3f61f61f23557e5de4608",
-    "lean": {
-      "command": "laser build catalogue.lsrk --lean --release --static-lib libcatalogue.a --emit-abi abi",
-      "approved": 2587,
-      "residual": 1527
-    },
+  "full_run": {
     "replay": {
       "command": "laser test replay.lsrk --json --native-timeout-ms 3600000",
-      "passed": 517
+      "passed": 523
+    },
+    "lean": {
+      "command": "laser build catalogue.lsrk --lean --release --static-lib libcatalogue.a --emit-abi abi",
+      "approved": 2614,
+      "residual": 1533
     },
     "wasm": {
       "command": "laser build portable.lsrk --lean --release --target=wasm32 -o portable.wasm",
-      "approved": 7866,
-      "residual": 1812,
-      "replay": "node oracle/wasm.js 519",
-      "passed": 519,
+      "approved": 7942,
+      "residual": 1819,
+      "replay": "node oracle/wasm.js 523",
+      "passed": 523,
       "wrapper": "wasm-cc.sh",
       "clang": "Apple clang version 21.0.0 (clang-2100.4.1.1)"
     }
@@ -845,111 +875,44 @@
   "check": {
     "command": "./check.sh",
     "exit": 0,
-    "refresh": "The standalone stage ran again after adding boundary tests. The linked suite used the rebuilt library before the final UTF-8 cursor helper refactor. See the following integrated run for the final tree."
+    "tree": "clean git archive from the staged tree, including Apple providers and Wasm wrapper",
+    "refresh": "Repeated results.standalone() on a second clean export after two additional manifest boundary tests. Same K implementation, providers, ABI and native comparisons."
   },
-  "previous_archive_audit": {
-    "commit": "90e40d4003",
-    "results": {
-      "wrong_answer_before_fix": "false \"t\\0u\" \"d\" \"p\" expected 14 got 15\ntrue \"t\\0u\" \"d\" \"p\" expected 14 got 15\nfalse \"t\" \"d\\0\" \"p\" expected 14 got 15\ntrue \"t\" \"d\\0\" \"p\" expected 14 got 15\nfalse \"t\" \"d\" \"\\0\" expected 14 got 15\ntrue \"t\" \"d\" \"\\0\" expected 14 got 15",
-      "wrong_answer_after_fix": {
-        "cases": 6,
-        "differences": 0
-      },
-      "large": {
-        "command": "./check.sh large",
-        "bytes": 4294967296
-      },
-      "physical_run": [
-        "4294967296",
-        "        3.31 real         0.80 user         1.44 sys",
-        "         12889702400  maximum resident set size"
-      ],
-      "without_rust_tree": "{'command': 'laser build catalogue.lsrk --lean --release --static-lib libcatalogue.a --emit-abi abi', 'approved': 2069, 'residual': 1281}",
-      "whole_replay": {
-        "m03": {
-          "was": "stop<start or stop>data.len: return -9223372036854775807",
-          "became": "stop>data.len: return -9223372036854775807",
-          "exit": 1,
-          "passed": 492,
-          "failed": 1,
-          "failures": [
-            "test_ci_archive_loans"
-          ]
-        },
-        "m05": {
-          "was": "if i>51: return 0",
-          "became": "if i>52: return 0",
-          "exit": 1,
-          "passed": 492,
-          "failed": 1,
-          "failures": [
-            "test_ci_archive_loans"
-          ]
-        },
-        "m14": {
-          "was": "if index==3: return at_ci_copy",
-          "became": "if index>=3: return at_ci_copy",
-          "exit": 1,
-          "passed": 492,
-          "failed": 1,
-          "failures": [
-            "test_ci_recipe_boundaries"
-          ]
-        },
-        "m23": {
-          "was": "if index==3: return at_ci_copy",
-          "became": "if index!=3: return at_ci_copy",
-          "exit": 1,
-          "passed": 492,
-          "failed": 1,
-          "failures": [
-            "test_ci_recipe_boundaries"
-          ]
-        }
-      },
-      "repeated_sweeps": [
-        {
-          "fresh_logs": 11,
-          "seeded": 80,
-          "refused": 80,
-          "targeted": 9
-        },
-        {
-          "fresh_logs": 11,
-          "seeded": 80,
-          "refused": 80,
-          "targeted": 9
-        }
-      ]
-    }
-  },
-  "coverage": {
-    "0": {
-      "files": 2,
-      "rust_lines": 2103
-    },
-    "1": {
-      "files": 0,
-      "rust_lines": 0
-    },
-    "2": {
-      "files": 5,
-      "rust_lines": 1912
-    },
-    "3": {
-      "files": 0,
-      "rust_lines": 0
-    },
-    "4": {
-      "files": 0,
-      "rust_lines": 0
-    }
-  },
-  "bench": {
-    "command": "python3 -B oracle/bench.py",
+  "without_rust": {
+    "command": "RUST_TREE=<absent> ./check.sh build",
     "exit": 0,
-    "raw": "oracle/pairs.json",
-    "pairs_per_workload": 9
+    "approved": 2614,
+    "residual": 1533
+  },
+  "manifest_faults": {
+    "command": "python3 -B oracle/manifest_fault.py",
+    "baseline": 2,
+    "faults": [
+      {
+        "was": "key: b\"default-members\"",
+        "became": "key: b\"default-memberx\"",
+        "exit": 1,
+        "refused_by": "test_ci_manifest_workspace"
+      },
+      {
+        "was": "if width==0:\n",
+        "became": "if width!=0:\n",
+        "exit": 1,
+        "refused_by": "test_ci_manifest_diagnostics"
+      }
+    ]
+  },
+  "repo": {
+    "command": "npm run check",
+    "exit": 1,
+    "output": "\n> check\n> node scripts/check.mjs\n\n\nChecking budgets\ncaps \u2014 budgets declared in rules/RULES.md\n\n  rules/RULES.md: 522 words\n  blocking checks: 1 (caps)\n  product-latency row: filled\n  working set: 15 of 15\n  foundation: 4 of 10\n  source files: 19767 scanned, 76 skipped as generated, 446 skipped as vendored\n  skills: 16, largest 954 words of 1100\n\nAll budgets within cap. 7 categories inspected.\n\nChecking caps tests\nok    missing rules file fails\nok    unparseable budget fails closed\nok    over the word cap fails\nok    too many blocking checks fails\nok    unfilled product-latency row fails\nok    oversize source file fails\nok    generated file is exempt\nok    a marker matching every file is caught\nok    an over-full working set fails\nok    an over-full foundation fails\nok    a large corpus with a small working set passes\nok    a baseline tolerates pre-existing oversize files\nok    a baseline still catches the file that exceeds it\nok    llp/reviews are not counted as design docs\nok    vendored source is not held to the line cap\nok    an oversize skill fails\nok    a skill within cap passes\nok    an oversize Codex skill fails\nok    an oversize Claude skill fails\nok    oversize Laser source fails\nok    a missing skill budget fails closed\nok    a clean repository passes\n\n22/22 passed\n\nChecking issues\nIssue format passed.\n\nChecking LLP references and metadata\nLLP references and metadata: spawnSync python3 ETIMEDOUT\nGate exceeded its 60-second budget.\n\n2 check(s) failed in 60.02s.\n",
+    "separate": "caps \u2014 budgets declared in rules/RULES.md\n\n  rules/RULES.md: 522 words\n  blocking checks: 1 (caps)\n  product-latency row: filled\n  working set: 15 of 15\n  foundation: 4 of 10\n  source files: 19767 scanned, 76 skipped as generated, 446 skipped as vendored\n  skills: 16, largest 954 words of 1100\n\nAll budgets within cap. 7 categories inspected.\ncaps=0\nok    missing rules file fails\nok    unparseable budget fails closed\nok    over the word cap fails\nok    too many blocking checks fails\nok    unfilled product-latency row fails\nok    oversize source file fails\nok    generated file is exempt\nok    a marker matching every file is caught\nok    an over-full working set fails\nok    an over-full foundation fails\nok    a large corpus with a small working set passes\nok    a baseline tolerates pre-existing oversize files\nok    a baseline still catches the file that exceeds it\nok    llp/reviews are not counted as design docs\nok    vendored source is not held to the line cap\nok    an oversize skill fails\nok    a skill within cap passes\nok    an oversize Codex skill fails\nok    an oversize Claude skill fails\nok    oversize Laser source fails\nok    a missing skill budget fails closed\nok    a clean repository passes\n\n22/22 passed\ntests=0\nIssue format passed.\nissue=0\nref-check: ok \u2014 337 LLP docs, 2475 refs in 74431 files, 0 errors, 0 unchecked\nreferences=0\n"
+  },
+  "repo_previous": {
+    "command": "npm run check",
+    "exit": 1,
+    "output": "\n> check\n> node scripts/check.mjs\n\n\nChecking budgets\nbudgets: spawnSync /opt/homebrew/Cellar/node@24/24.21.0_1/bin/node ETIMEDOUT\n\nChecking caps tests\ncaps tests: spawnSync /opt/homebrew/Cellar/node@24/24.21.0_1/bin/node ETIMEDOUT\n\nChecking issues\nissues: spawnSync /opt/homebrew/Cellar/node@24/24.21.0_1/bin/node ETIMEDOUT\n\nChecking LLP references and metadata\nLLP references and metadata: spawnSync python3 ETIMEDOUT\nGate exceeded its 60-second budget.\n\n5 check(s) failed in 60.03s.\n",
+    "separate": "caps \u2014 budgets declared in rules/RULES.md\n\n  rules/RULES.md: 522 words\n  blocking checks: 1 (caps)\n  product-latency row: filled\n  working set: 15 of 15\n  foundation: 4 of 10\n  source files: 19766 scanned, 76 skipped as generated, 446 skipped as vendored\n  skills: 16, largest 954 words of 1100\n\nAll budgets within cap. 7 categories inspected.\ncaps=0\nok    missing rules file fails\nok    unparseable budget fails closed\nok    over the word cap fails\nok    too many blocking checks fails\nok    unfilled product-latency row fails\nok    oversize source file fails\nok    generated file is exempt\nok    a marker matching every file is caught\nok    an over-full working set fails\nok    an over-full foundation fails\nok    a large corpus with a small working set passes\nok    a baseline tolerates pre-existing oversize files\nok    a baseline still catches the file that exceeds it\nok    llp/reviews are not counted as design docs\nok    vendored source is not held to the line cap\nok    an oversize skill fails\nok    a skill within cap passes\nok    an oversize Codex skill fails\nok    an oversize Claude skill fails\nok    oversize Laser source fails\nok    a missing skill budget fails closed\nok    a clean repository passes\n\n22/22 passed\ntests=0\nIssue format passed.\nissue=0\nref-check: ok \u2014 337 LLP docs, 2475 refs in 74429 files, 0 errors, 0 unchecked\nreferences=0\n"
   },
   "round_two": {
     "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
@@ -1069,11 +1032,81 @@
     ],
     "method": "Final samples only. Discarded interrupted samples for inputs and loader. Changed replay cases trigger another sweep. Every row is in oracle/mutations.tsv."
   },
-  "repo": {
-    "command": "npm run check",
-    "exit": 1,
-    "output": "\n> check\n> node scripts/check.mjs\n\n\nChecking budgets\ncaps \u2014 budgets declared in rules/RULES.md\n\n  rules/RULES.md: 522 words\n  blocking checks: 1 (caps)\n  product-latency row: filled\n  working set: 15 of 15\n  foundation: 4 of 10\n  source files: 19761 scanned, 76 skipped as generated, 446 skipped as vendored\n  skills: 16, largest 954 words of 1100\n\nAll budgets within cap. 7 categories inspected.\n\nChecking caps tests\nok    missing rules file fails\nok    unparseable budget fails closed\nok    over the word cap fails\nok    too many blocking checks fails\nok    unfilled product-latency row fails\nok    oversize source file fails\nok    generated file is exempt\nok    a marker matching every file is caught\nok    an over-full working set fails\nok    an over-full foundation fails\nok    a large corpus with a small working set passes\nok    a baseline tolerates pre-existing oversize files\nok    a baseline still catches the file that exceeds it\nok    llp/reviews are not counted as design docs\nok    vendored source is not held to the line cap\ncaps tests: spawnSync /opt/homebrew/Cellar/node@24/24.21.0_1/bin/node ETIMEDOUT\n\nChecking issues\nissues: spawnSync /opt/homebrew/Cellar/node@24/24.21.0_1/bin/node ETIMEDOUT\n\nChecking LLP references and metadata\nLLP references and metadata: spawnSync python3 ETIMEDOUT\nGate exceeded its 60-second budget.\n\n4 check(s) failed in 60.09s.\n",
-    "separate": "caps \u2014 budgets declared in rules/RULES.md\n\n  rules/RULES.md: 522 words\n  blocking checks: 1 (caps)\n  product-latency row: filled\n  working set: 15 of 15\n  foundation: 4 of 10\n  source files: 19761 scanned, 76 skipped as generated, 446 skipped as vendored\n  skills: 16, largest 954 words of 1100\n\nAll budgets within cap. 7 categories inspected.\ncaps=0\nok    missing rules file fails\nok    unparseable budget fails closed\nok    over the word cap fails\nok    too many blocking checks fails\nok    unfilled product-latency row fails\nok    oversize source file fails\nok    generated file is exempt\nok    a marker matching every file is caught\nok    an over-full working set fails\nok    an over-full foundation fails\nok    a large corpus with a small working set passes\nok    a baseline tolerates pre-existing oversize files\nok    a baseline still catches the file that exceeds it\nok    llp/reviews are not counted as design docs\nok    vendored source is not held to the line cap\nok    an oversize skill fails\nok    a skill within cap passes\nok    an oversize Codex skill fails\nok    an oversize Claude skill fails\nok    oversize Laser source fails\nok    a missing skill budget fails closed\nok    a clean repository passes\n\n22/22 passed\ntests=0\nIssue format passed.\nissue=0\nref-check: ok \u2014 337 LLP docs, 2475 refs in 74422 files, 0 errors, 0 unchecked\nreferences=0\n"
+  "previous_archive_audit": {
+    "commit": "90e40d4003",
+    "results": {
+      "wrong_answer_before_fix": "false \"t\\0u\" \"d\" \"p\" expected 14 got 15\ntrue \"t\\0u\" \"d\" \"p\" expected 14 got 15\nfalse \"t\" \"d\\0\" \"p\" expected 14 got 15\ntrue \"t\" \"d\\0\" \"p\" expected 14 got 15\nfalse \"t\" \"d\" \"\\0\" expected 14 got 15\ntrue \"t\" \"d\" \"\\0\" expected 14 got 15",
+      "wrong_answer_after_fix": {
+        "cases": 6,
+        "differences": 0
+      },
+      "large": {
+        "command": "./check.sh large",
+        "bytes": 4294967296
+      },
+      "physical_run": [
+        "4294967296",
+        "        3.31 real         0.80 user         1.44 sys",
+        "         12889702400  maximum resident set size"
+      ],
+      "without_rust_tree": "{'command': 'laser build catalogue.lsrk --lean --release --static-lib libcatalogue.a --emit-abi abi', 'approved': 2069, 'residual': 1281}",
+      "whole_replay": {
+        "m03": {
+          "was": "stop<start or stop>data.len: return -9223372036854775807",
+          "became": "stop>data.len: return -9223372036854775807",
+          "exit": 1,
+          "passed": 492,
+          "failed": 1,
+          "failures": [
+            "test_ci_archive_loans"
+          ]
+        },
+        "m05": {
+          "was": "if i>51: return 0",
+          "became": "if i>52: return 0",
+          "exit": 1,
+          "passed": 492,
+          "failed": 1,
+          "failures": [
+            "test_ci_archive_loans"
+          ]
+        },
+        "m14": {
+          "was": "if index==3: return at_ci_copy",
+          "became": "if index>=3: return at_ci_copy",
+          "exit": 1,
+          "passed": 492,
+          "failed": 1,
+          "failures": [
+            "test_ci_recipe_boundaries"
+          ]
+        },
+        "m23": {
+          "was": "if index==3: return at_ci_copy",
+          "became": "if index!=3: return at_ci_copy",
+          "exit": 1,
+          "passed": 492,
+          "failed": 1,
+          "failures": [
+            "test_ci_recipe_boundaries"
+          ]
+        }
+      },
+      "repeated_sweeps": [
+        {
+          "fresh_logs": 11,
+          "seeded": 80,
+          "refused": 80,
+          "targeted": 9
+        },
+        {
+          "fresh_logs": 11,
+          "seeded": 80,
+          "refused": 80,
+          "targeted": 9
+        }
+      ]
+    }
   },
   "joint_build": {
     "files": 503,
@@ -1097,5 +1130,39 @@
     "sha256": "748a3b73321e0ef10a9f8e8a5f5b597e1f012299c37157684b7d85800a10be24",
     "approved": 16715,
     "residual": 9539
+  },
+  "bench": {
+    "command": "python3 -B oracle/bench.py",
+    "exit": 0,
+    "raw": "oracle/pairs.json",
+    "pairs_per_workload": 9
+  },
+  "manifest_bench": {
+    "command": "python3 -B oracle/manifest_bench.py",
+    "exit": 0,
+    "raw": "oracle/manifest-pairs.json",
+    "pairs_per_workload": 9
+  },
+  "coverage": {
+    "0": {
+      "files": 1,
+      "rust_lines": 1154
+    },
+    "1": {
+      "files": 0,
+      "rust_lines": 0
+    },
+    "2": {
+      "files": 6,
+      "rust_lines": 2861
+    },
+    "3": {
+      "files": 0,
+      "rust_lines": 0
+    },
+    "4": {
+      "files": 0,
+      "rust_lines": 0
+    }
   }
 }

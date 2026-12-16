@@ -184,7 +184,11 @@ HostInputs handles alive until their final consumer releases the job.
 
 ### Root manifest reader
 
-The lead now publishes at_catalogue_manifest in shared/root_manifest.lsrk.
-The lock projection uses the same reader and renderer. It does not
-exercise the workspace projection directly. Keep full-file metadata
-replay separate from the successful SDK integration.
+The standalone check now joins ../shared/root_manifest.lsrk without
+copying its definition into the group sources. The adapter passes
+the original bytes into at_catalogue_manifest. It keeps the result
+as text or an error and lends successful text to the existing frame
+call. The oracle extracts the original workspace edit test and checks
+its inputs against Rust before hashing. The metadata test count comes
+from the names in the two linked logs. Use the group coverage.csv
+when refreshing the metadata row in aggregate.csv.

@@ -742,3 +742,69 @@ nine pairs. The scalar jobs measurement does not predict the linked
 Result path. Queue reconstruction and repeated conversions across
 the ABI remain expensive. Keep Rust in place. The integrated test
 runs compare outcomes and cannot establish timing parity.
+
+## Root manifest in the metadata replay
+
+The direct workspace test edits members, exclude and default-members
+and then changes resolver. The input and the serialized edits pass
+through the published K ABI. The differential oracle compares every
+result before the digest and separately supplies eight fixed inputs
+and a million generated cases. The generator varies the layout,
+workspace lists, nested tables, line endings and invalid UTF-8. It
+is a structured sample, not a claim of complete TOML compatibility.
+The group sources do not redeclare or replace the shared provider.
+No group implementation or its per-file vectors changed after
+the second mutation pass. The new portable manifest tests target
+the shared provider separately. An initial selector matched a width
+branch in more than one function. The final selector includes the
+line ending and requires one match in both provider and joined code.
+
+The ABI returns a signed length. A distinct negative value requests
+scratch space. Successful output and diagnostics both require a
+second call on a short destination. Returning the magnitude of the
+scratch request as a normal length would allocate outside the u32
+range. A typed result carrying a status and a size would remove
+that ambiguity. The present ABI retains the lead's convention.
+
+### Projection and framed digest
+
+The original Cargo.toml has 7,656 bytes and produces 1,622 bytes.
+The shipping and equivalent Rust arm uses the original function,
+the locked optimized TOML crate and, for the digest, the original
+frame function with sha2 0.10. The K arm includes allocation,
+adapter calls and string construction. The second workload feeds
+that result to the installed K framing and SHA implementation. The
+experiment checks equality of text and final hash before measuring.
+Reading the manifest and verifying results are outside the timer.
+
+Each of nine pairs per row alternates the first arm. The time columns
+are medians for 200 calls. The ratio and range use the individual
+pairs. RSS includes each complete process. See oracle/manifest-pairs.json.
+
+| Path | K ms | Rust ms | Median K/Rust | Min–max | K RSS bytes | Rust RSS bytes |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Projection | 16.306 | 11.106 | 1.771 | 0.440–4.814 | 2,932,736 | 3,751,936 |
+| With framed digest | 20.634 | 14.866 | 1.710 | 0.900–6.826 | 2,932,736 | 3,735,552 |
+
+The lower memory peaks do not establish a timing win. Both paths
+have wide ranges on the shared host. Neither measures full discovery,
+which includes Cargo, filesystem observations and graph traversal.
+A separate performance pass should measure workspace reuse and
+allocator cost before changing the shared interface.
+
+### Earlier workloads on the joined manifest build
+
+The same five comparisons ran again with the final linked library.
+Raw pairs are in oracle/pairs.json. The previous run remains in the
+archive audit commit. As before, timing columns give whole batches.
+
+| Workload | K ms | Rust ms | Control ms | Paired K/Rust | Min–max | K RSS bytes | Rust RSS bytes |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| jobs_for 20000 cycles | 10.939 | 9.314 | 10.668 | 0.840 | 0.233–5.466 | 2,588,672 | 2,637,824 |
+| jobs_result 20000 cycles | 35.249 | 18.961 | 28.935 | 2.566 | 0.255–5.524 | 2,752,512 | 2,752,512 |
+| one_directory 10000 cycles | 432.831 | 22.052 | 24.560 | 21.327 | 4.516–50.447 | 3,260,416 | 2,949,120 |
+| recipe_batch 10000 cycles | 1257.385 | 47.742 | 44.774 | 29.856 | 13.857–58.106 | 3,620,864 | 2,965,504 |
+| archive_rows 2000 cycles | 185.299 | 72.459 | 90.963 | 2.790 | 1.139–4.515 | 3,309,568 | 3,555,328 |
+
+The two runner batches and archive path lost to Rust in every pair.
+The two jobs ranges cross parity. None supports switching the caller.
