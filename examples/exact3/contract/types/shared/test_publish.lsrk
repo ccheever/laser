@@ -10,7 +10,9 @@ pub fn test_ct_publish_owner() -> bool:
 	var walk: FixedArray[u32,6]=fixed_new()
 	var zero: FixedArray[u32,1]=fixed_new()
 	let nil=zero.as_slice().take(0)
+	t[1]=91
 	if ct_publish_begin(edit file: f.as_mut_slice(),edit types: t.as_mut_slice(),generation: 7,authored: 4294967295,expanded: 19,directory: 30)!=0: return false
+	if t[1]!=91: return false
 	if ct_publish_begin(edit file: f.as_mut_slice(),edit types: t.as_mut_slice(),generation: 4294967295,authored: 18,expanded: 19,directory: 30)!=0: return false
 	t[1]=22
 	if ct_publish_begin(edit file: f.as_mut_slice(),edit types: t.as_mut_slice(),generation: 7,authored: 18,expanded: 19,directory: 30)!=1: return false
@@ -30,6 +32,8 @@ pub fn test_ct_publish_owner() -> bool:
 	data[4]=1
 	if ct_publish_expression(edit file: f.as_mut_slice(),edit entries: e.as_mut_slice(),types: t.as_slice(),generation: 7,meta: data.as_slice(),walk: walk.as_slice(),text: b"performanceNow")!=0: return false
 	data[4]=0
+	var long: FixedArray[u32,9]=fixed_new()
+	if ct_publish_expression(edit file: f.as_mut_slice(),edit entries: e.as_mut_slice(),types: t.as_slice(),generation: 7,meta: long.as_slice(),walk: walk.as_slice(),text: b"performanceNow")!=0: return false
 	if ct_publish_expression(edit file: f.as_mut_slice(),edit entries: e.as_mut_slice(),types: t.as_slice(),generation: 7,meta: data.as_slice(),walk: nil,text: b"")!=0: return false
 	if ct_publish_expression(edit file: f.as_mut_slice(),edit entries: e.as_mut_slice(),types: t.as_slice(),generation: 7,meta: data.as_slice(),walk: walk.as_slice(),text: b"performanceNow")!=1: return false
 	if ct_publish_finish(edit file: f.as_mut_slice(),edit errors: b.as_mut_slice(),generation: 7,diagnostics: data.as_slice().take(0))!=1: return false

@@ -3,7 +3,7 @@ Ty (contract/lower)	payload	contract/lower/src/atoms.rs,contract/lower/src/colle
 Scope (contract/lower)	storage	contract/lower/src/atoms.rs,contract/lower/src/collection.rs,contract/lower/src/decorations.rs,contract/lower/src/expr.rs,contract/lower/src/origin.rs,contract/lower/src/shorthands.rs,contract/lower/src/states.rs,contract/lower/src/type_tokens.rs	5790	published
 Checked producer (contract/cli)	object	contract/cli/src/assert_scenarios.rs,contract/cli/src/forma_gen.rs,contract/cli/src/lean.rs,contract/cli/src/lean/components.rs,contract/cli/src/lean/sharing.rs,contract/cli/src/retained.rs,contract/cli/src/route_pages.rs,contract/cli/src/vnext.rs	5542	published
 Checked (contract/cli)	object	contract/cli/src/assert_scenarios.rs,contract/cli/src/lean.rs,contract/cli/src/route_pages.rs,contract/cli/src/vnext.rs	4342	published
-Scope component lookup and inference	callback	contract/lower/src/components.rs,contract/lower/src/handlers.rs,contract/lower/src/match_view.rs,contract/lower/src/theme/scan.rs,contract/lower/src/warnings/counts.rs	4242	open
+Scope component lookup and inference	callback	contract/lower/src/components.rs,contract/lower/src/handlers.rs,contract/lower/src/match_view.rs,contract/lower/src/theme/scan.rs,contract/lower/src/warnings/counts.rs	4242	published
 Checked (contract/lower)	object	contract/lower/src/expr.rs,contract/lower/src/origin.rs,contract/lower/src/var_tokens.rs	3146	published
 Sink	storage	contract/types/src/lib.rs	1497	published
 Ty	payload	contract/types/src/lib.rs	1497	published

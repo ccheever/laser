@@ -35,6 +35,31 @@ separate CLI checks. `ct_publish_finish` preflights all refusals,
 copies the seven fields of each `CtRefusalSite` in order and seals
 the lease. A short refusal buffer is safe to grow and retry.
 
+## Component and lexical scopes
+
+| Consumer | Request | Files to vendor | Lines waiting |
+|---|---|---|---:|
+| `contract/lower` | `Scope` component lookup and inference | [component_lookup.lsrk](shared/component_lookup.lsrk), [lexical.lsrk](shared/lexical.lsrk), [checked.lsrk](shared/checked.lsrk) and [inferred.lsrk](shared/inferred.lsrk) | 4,242 |
+
+Use `ct_component_begin` to reserve the empty frame. The directory
+has a generation, component count and pairs of name and scope ID.
+`ct_component_scope` accepts counts of props including injects,
+slots, derives, resources, mutations and actions in that order.
+Give one name and type ID per declaration. Insert two pairs before
+the actions for the default resource and router slot, using all ones
+for a missing name. K assigns reference kinds and indices and omits
+shadowed synthetic names. `ct_component_find` returns the scope ID.
+
+`ct_component_child` adds a lexical frame with rows of name, reference
+kind, index and declared type. Pass the frame and occurrence ID to
+`ct_infer_occurrence`. A name resolves in the active frame chain.
+For a computed operand pass 4294967295 in place of the name. Publish
+its check under that exact frame before sealing. A missing check
+returns 4294967295, a failed check 4294967294, and an invalid lease
+or conflicting type 4294967293. See [scopes.rs](oracle/producer/scopes.rs)
+for the mixed checker callback. The complete bridge uses these four
+files and `publish.lsrk`.
+
 ## Files to vendor for lower and CLI
 
 | Consumer | Rust request | K entry points | Files to vendor together | Lines waiting |

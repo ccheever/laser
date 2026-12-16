@@ -25,6 +25,7 @@ pub fn reference(r: Ref) -> (u32, u32) {
 
 #[derive(Default)]
 pub struct Publication {
+    pub directory: super::scopes::Directory,
     pub header: [u32; 7],
     pub types: Vec<u32>,
     pub edges: Vec<u32>,
@@ -222,9 +223,15 @@ pub fn publish(
             let scope = checked
                 .types
                 .component_scope(root, &checked.types.components[0]);
+            let mut directory = super::scopes::Directory::open(generation);
+            let root_scope = directory.component(&mut p, checked, 0, root);
+            for (index, c) in checked.file.components.iter().enumerate().skip(1) {
+                directory.component(&mut p, checked, index, c);
+            }
+            p.directory = directory;
             for (i, e) in expressions(checked).into_iter().enumerate() {
                 let id = u32::try_from(i).unwrap();
-                p.expression(id, 0, id, e, &scope, &checked.types.shapes);
+                p.expression(id, root_scope, id, e, &scope, &checked.types.shapes);
             }
             p.finish(&[]);
             p

@@ -1,7 +1,8 @@
 mod bridge;
+mod scopes;
 use bridge::{expressions, publish, FAILED, NONE};
 use contract_syntax::{parse, Expr};
-use contract_types::{check_all, check_all_expanded, infer, routes, Ty};
+use contract_types::{check_all, check_all_expanded, infer, routes, Checked, Ty};
 
 fn pure(e: &Expr) -> u32 {
     if e.walk().any(|x| match x {
@@ -64,8 +65,17 @@ fn main() {
                 assert_eq!(p.header[5] as usize, exprs.len());
                 for (slot, e) in exprs.iter().enumerate() {
                     let row = &p.entries[slot * 9..][..9];
-                    assert_eq!((row[0], row[1], row[5]), (slot as u32, 0, slot as u32));
+                    assert_eq!((row[0], row[1], row[5]), (slot as u32, 1, slot as u32));
                     assert_eq!(p.spans[row[6] as usize], e.span());
+                    let name = if let Expr::Ident(name, _) = e {
+                        p.strings
+                            .iter()
+                            .position(|s| s == name)
+                            .map_or(NONE, |x| x as u32)
+                    } else {
+                        NONE
+                    };
+                    assert_eq!(p.directory.infer(&p, slot as u32, 1, name), row[2]);
                     assert_eq!(row[3], pure(e));
                     assert_eq!(
                         row[4],
@@ -101,6 +111,9 @@ fn main() {
                     totals[3] += row[4] as usize;
                     println!("entry {i} {row:?}");
                 }
+                if i == 0 {
+                    active_scope(checked);
+                }
                 totals[0] += 1;
             }
             Err(ref errors) => {
@@ -120,4 +133,38 @@ fn main() {
     }
     assert!(totals.iter().all(|n| *n > 0), "{totals:?}");
     println!("publication {totals:?}");
+}
+
+fn active_scope(checked: &Checked<'_>) {
+    use contract_types::Ref;
+    let root = &checked.expanded.root;
+    let mut p = bridge::Publication::open(80, 0, 1, 1);
+    let mut dir = scopes::Directory::open(80);
+    let parent = dir.component(&mut p, checked, 0, root);
+    let scope = checked
+        .types
+        .component_scope(root, &checked.types.components[0]);
+    let (child, inner) = scopes::call(
+        &mut p,
+        &mut dir,
+        parent,
+        &scope,
+        vec![("n".to_string(), Ref::Param(3), Ty::String)],
+    );
+    let name = p.name("n");
+    let number = p.ty(&Ty::Number);
+    let text = p.ty(&Ty::String);
+    let e = &root.derives[1].expr;
+    let calc = &root.derives[0].expr;
+    for (id, s) in [(parent, &scope), (child, &inner)] {
+        p.expression(71, id, 201, e, s, &checked.types.shapes);
+        p.expression(72, id, 202, calc, s, &checked.types.shapes);
+    }
+    p.finish(&[]);
+    assert_eq!(dir.infer(&p, 71, parent, name), number);
+    assert_eq!(dir.infer(&p, 71, child, name), text);
+    assert_eq!(dir.infer(&p, 72, parent, NONE), number);
+    assert_eq!(dir.infer(&p, 72, child, NONE), FAILED);
+    assert_eq!(dir.infer(&p, 73, child, NONE), NONE);
+    println!("scopes {parent} {child} {number} {text}");
 }
