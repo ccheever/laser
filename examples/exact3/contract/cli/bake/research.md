@@ -720,3 +720,17 @@ flags for publication. The adapter adds names, calls cli_catalog_publish
 through the public entry, and retains only the prefix selected in the
 CliCatalogSession. K finds the session and reads flags by resource ID.
 The old four-column constructor remains available to the Rust oracle.
+
+### Rechecking layout.rs
+
+The lead marks FixedLeaf, TextLeaf and key_to_view adopted. I traced
+the two callback paths in oracle/adapter/measure.rs to cli_layout_measure
+and cli_layout_text. The temporary node and generation pairs enter
+cli_layout_fragments. The K index does lookup and the K view table
+retains frames. I kept all three implementations unchanged as advised.
+The public map conversion is still required by the unmodified tests.
+The new layout job API expects a solver continuation and a LaSolverReply
+per turn. The Rust layout job returns an accepted layout, a budget yield,
+a shaping batch or refusal. It does not expose those internal solver
+turns. An actual solver for each display mode and the inherited style
+provider are still necessary for full ownership.
