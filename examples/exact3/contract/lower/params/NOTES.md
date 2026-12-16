@@ -3,7 +3,7 @@
 Use sources.txt, or append `python3 -B oracle/join.py --body` after the
 foundation, frozen records, Forma records, contract syntax document,
 contract types (lexical, inferred, checked, checked_shapes, ternaries)
-and shared design, occurrences, expansion, classes, syntax_index and facts. Include base/table. Omit --body for a standalone module.
+and shared design, occurrences, expansion, classes, syntax_index, facts and source_map. Include base/table and base/number. Omit --body for a standalone module.
 Use the original numeric sources only once per aggregate.
 
 ## For the lead
@@ -58,7 +58,7 @@ Use the original numeric sources only once per aggregate.
   rows through document.lsrk. The file operations here are reads.
   K returns parameter ordinals and original design IDs in file order.
   The projection elides unobserved fields. To finish, supply a Forma
-  metadata converter for design_tokens, checked override materialization
+  metadata converter for design_tokens, checked override layout
   and tuple folding. File IDs alone cannot answer these queries.
 * var_tokens.rs now distinguishes authored and expanded file handles
   via CtFileLease. It indexes real literal, let and template bodies,
@@ -80,8 +80,7 @@ Use the original numeric sources only once per aggregate.
 * motion.rs now selects rows via cs_attr_at and ClSyntaxUse. Each
   substitute call stages changes across style, keyframe and element
   attributes, commits once and reindexes. Component use sites stay
-  read-only. Supply package design merge and checked Forma folding,
-  ordered timing values, a checked component parameter resolver and
+  read-only. Supply the checked Forma fold producer, a checked component parameter resolver and
   Site storage for the original span, component and token names.
   Rust still marshals the per-parent lists and source site payloads.
 
@@ -97,10 +96,8 @@ parent projection with this call so new sites stay synchronized.
 
 * params.rs uses shared/design.lsrk for each written_ranges probe.
   cl_design_probe selects new params and token table handles. Please
-  supply access to the immutable Forma token/when and dial tables,
-  creation of replacement tables and a checked laid design with
-  profile stand-ins, tuple values and icons. The handles alone cannot
-  perform folded_in or materialize the replacement values.
+  supply a checker for the materialized design with profile stand-ins,
+  tuple values and icons to complete folded_in.
 * var_tokens.rs now registers original and expanded visits in separate
   scopes and owns the noted design cache and carried-row decisions.
   The remaining inputs needed are an ordered Element/Attr visitor
@@ -127,7 +124,7 @@ parent projection with this call so new sites stay synchronized.
 
 
 The earlier color vendor conflict is resolved in the lead assembly.
-The 558-file aggregate now includes the 29 params files, verifies
+The earlier 558-file aggregate included the 29 params files, verifies
 and builds with 31,848 of 50,178 sites certified.
 The params body strips its sibling imports before concatenation.
 
@@ -144,7 +141,7 @@ those slices for this call. Fewer than two markers need no scratch.
 CL_NONE means an invalid input or insufficient space. All existing
 call sites are in this group. The three tests named by the lead,
 test_cl_params_resolve_0, test_cl_params_shown_0 and test_cl_params_shown_8,
-pass in the current 167-test replay.
+pass in the group replay.
 
 cl_scale_plan issues four words per kernel fold, the original and
 rewritten half-open byte ranges. Supply one row for an ordinary
@@ -166,7 +163,7 @@ implementations. It passed verification and release library build
 with 12,959 of 21,280 sites certified and 8,321 residual checks.
 
 The aggregate still needs a checked view generation with pre-expansion
-source spans, the merged design fold and a per-column kernel evaluator.
+source spans, the merged design fold and retained typed column batches.
 See BLOCKERS.md for reproducers. Do not treat word or template edits as
 a whole-file visitor. All workspaces in these bindings are borrowed.
 Discard their contents when releasing the matching source generation.

@@ -1121,3 +1121,56 @@ reference validation. A retry passed unchanged in 51.43 seconds,
 including 22 regression tests and 2,305 reference checks. The
 compiler, source, vector, sibling input and replay hashes match
 evidence.json. All five assigned paths appear once in the ledgers.
+
+## Design, Folding and kernel style after aa4e82d684
+
+I took the four affected files in descending size. For params.rs
+the source book holds parsed records and each selected override in
+one generation. The K materializer emits handles for the original
+and selected design in one arena. The adapter copies the returned
+At fields and dial spans before calling layout and the checker.
+The response writer accepts actual checked CSS, numeric bits and
+icon fields. K seals a fold with the provider and builds a first-name
+index in the existing disjoint token and icon domains. The 5,000
+override probes compare the design presented to layout. They leave
+the checker and range validation in the reference implementation.
+
+For var_tokens.rs, cl_var_tokens_package checks the namespace,
+row framing and tags, and uses the app as the fixed precedence
+table. Token names and icon names belong to different domains.
+Source lines for declarations and each conditional branch use
+cl_source_map_line. The checked declaration zip reads the kind
+of the first tuple. For motion.rs the same package and answer
+paths support forma_folds_timing. The cursor advances through all
+replies, skipping other tuples. The adapter decodes name and
+CSS ranges from the same sealed answer. These projections still
+require the parsed inputs and the checker for each selection.
+
+For scale.rs the kernel provider uses a different column order
+from the schema metric IDs. cl_scale_column gives the spelling,
+and cl_scale_evaluate returns presence plus raw binary32 bits.
+cl_scale_shadow_reason links up to eight box shadows or one text
+shadow and asks the provider for its diagnostic. The original
+source and shadow substitution rows survive until the final edit.
+The adapter still makes the typed batches and carries responses.
+
+The first mixed run found a difference for an unclosed CaLc(radius.full
+in a shadow. Rust's CSS parser implicitly closes the nested function
+and returns 9999px. The linked evaluator reported a syntax error.
+On that status the consumer counts opening parentheses, rejects an
+unmatched closer, and retries the provider with at most 32 closers.
+Regression cases cover that spelling, exact and short scratch and
+excess closing punctuation. All 100,000 mixed scale inputs then
+matched. This covers the tested CSS subset. The retry is a delimiter
+scan and does not implement arbitrary CSS tokenization.
+
+The unmodified provider came from the kernel style vendor script
+with scale and shadows selected. The sibling consumer test imports
+its public records and functions. In the lead's flat join, 181
+symbols collided. A deterministic projection qualifies internal
+names, leaves quoted table data alone and makes the functions
+private. The first projection retained public helpers and failed
+the generated ABI inventory. Hiding those helpers restored the
+exact set of exports. The full gate checks projection equality before
+building. The ABI inventory tests each forwarding site, and separate
+negative controls discard or corrupt individual K answers.
