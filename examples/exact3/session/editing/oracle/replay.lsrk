@@ -1136,3 +1136,47 @@ pub fn test_ses_edit_candidates_arguments() -> bool:
 	arg[2]=7
 	arg[3]=0
 	return ses_edit_component_target(p:,derives: empty,slots: empty,request: call.as_slice(),args: arg.as_slice(),bytes: b"a",text: b"",data:,id: b"x",value: b"x",known: true)== -1
+
+pub fn test_ses_edit_arg_edges_alias() -> bool:
+	let bytes=b"xxy"
+	if not ses_edit_arg_agree(bytes:,prior: 18446744073709551615,next: 1): return false
+	if not ses_edit_arg_agree(bytes:,prior: 1,next: 4294967297): return false
+	if ses_edit_arg_agree(bytes:,prior: 1,next: 8589934593): return false
+	if ses_edit_arg_agree(bytes:,prior: 1,next: 2): return false
+	if ses_edit_arg_agree(bytes:,prior: 1,next: 18446744073709551615): return false
+	if ses_edit_arg_agree(bytes:,prior: 18446744073709551615,next: 12884901889): return false
+	if ses_edit_arg_agree(bytes:,prior: 12884901889,next: 1): return false
+	var args: FixedArray[u32,4]=fixed_new()
+	args[0]=2
+	args[1]=1
+	if ses_edit_argument_pick(prop: b"y",names: bytes,args: args.as_slice())!=1: return false
+	args[0]=3
+	return ses_edit_argument_pick(prop: b"y",names: bytes,args: args.as_slice())== -1
+
+pub fn test_ses_edit_arg_edges_string() -> bool:
+	var styles: FixedArray[u32,1]=fixed_new()
+	var token: FixedArray[u8,5]=fixed_new()
+	let empty=styles.as_slice().take(0)
+	if ses_edit_argument_value(property: b"gap",value: b"1",previous: b"",theme: b"",styles: empty,tag: 4,child: 0,edit dst: token.as_mut_slice())!=3: return false
+	if not token.as_slice().eq_at(0,b"\x221\x22"): return false
+	if ses_edit_argument_value(property: b"gap",value: b"",previous: b"",theme: b"",styles: empty,tag: 4,child: 0,edit dst: token.as_mut_slice())!=2: return false
+	return token.as_slice().eq_at(0,b"\x22\x22")
+
+pub fn test_ses_edit_arg_edges_attribute() -> bool:
+	var a: FixedArray[u32,7]=fixed_new()
+	a[0]=2
+	a[1]=3
+	a[2]=1
+	a[4]=1
+	a[5]=8
+	let path=b"/app/file"
+	if ses_edit_argument_attribute(attrs: a.as_slice().take(6),names: b"x",property: b"x",root: b"/app",path:,line: 2,col: 3)!= -1: return false
+	if ses_edit_argument_attribute(attrs: a.as_slice(),names: b"x",property: b"x",root: b"/other",path:,line: 2,col: 3)!= -2: return false
+	if ses_edit_argument_attribute(attrs: a.as_slice(),names: b"x",property: b"x",root: b"/app/.",path:,line: 2,col: 3)!=1: return false
+	if ses_edit_argument_attribute(attrs: a.as_slice(),names: b"x",property: b"x",root: b"/app",path:,line: 1,col: 3)!=0: return false
+	if ses_edit_argument_attribute(attrs: a.as_slice(),names: b"x",property: b"x",root: b"/app",path:,line: 2,col: 4)!=0: return false
+	a[2]=0
+	if ses_edit_argument_attribute(attrs: a.as_slice(),names: b"x",property: b"x",root: b"/app",path:,line: 2,col: 3)!=0: return false
+	a[2]=1
+	a[3]=1
+	return ses_edit_argument_attribute(attrs: a.as_slice(),names: b"x",property: b"x",root: b"/app",path:,line: 2,col: 3)== -1

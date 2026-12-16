@@ -11,9 +11,13 @@ fn ses_edit_arg_alias(p: Slice[u32], bytes: Slice[u8], view: Slice[u32], binding
 fn ses_edit_arg_agree(bytes: Slice[u8], prior, next: u64) -> bool:
 	facets fuel
 	if next==18446744073709551615: return false
-	if prior==18446744073709551615: return true
+	let start=as_u32(next>>32)
 	let n=as_u32(next)
-	return n==as_u32(prior) and bytes.eq_at(as_u32(prior>>32),bytes.tail(as_u32(next>>32)).take(n))
+	if start>bytes.len or n>bytes.len-start: return false
+	if prior==18446744073709551615: return true
+	let before=as_u32(prior>>32)
+	if n!=as_u32(prior) or before>bytes.len or n>bytes.len-before: return false
+	return bytes.eq_at(before,bytes.tail(start).take(n))
 
 // Resolve before looking for a declaration. A missing use refuses the
 // edit even when no attribute of the requested name was written.
@@ -63,6 +67,7 @@ fn ses_edit_argument_pick(prop, names: Slice[u8], args: Slice[u32]) -> i64:
 	facets fuel
 	if args.len%4!=0: return -1
 	for i in 0..<args.len/4:
+		if args[i*4]>names.len or args[i*4+1]>names.len-args[i*4]: return -1
 		if args[i*4+1]==prop.len and names.eq_at(args[i*4],prop): return as_i64(i)+1
 	return 0
 
@@ -96,6 +101,7 @@ pub fn ses_edit_argument_attribute(attrs: Slice[u32], names, property, root, pat
 	for i in 0..<attrs.len/7:
 		let a=i*7
 		if attrs[a]!=line or attrs[a+1]!=col or attrs[a+2]==0: continue
+		if attrs[a+3]>names.len or attrs[a+4]>names.len-attrs[a+3]: return -1
 		if attrs[a+4]!=property.len or not names.eq_at(attrs[a+3],property): continue
 		if attrs[a+5]==4 or ses_edit_numeric(tag: attrs[a+5],child: attrs[a+6]): return 0
 		if base_compare(a: property,b: b"testId")==0: return 4294967297+as_i64(i)

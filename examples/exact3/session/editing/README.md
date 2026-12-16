@@ -414,3 +414,9 @@ covers short view and result buffers, alias failures, disjoint IDs,
 truncated requests, malformed names and exact end offsets. Its 38
 unchanged tests passed. Five survivors were detected and the remaining
 strict start check is documented in mutation-survivors.tsv.
+
+Five argument mutations survived the same 692-vector sample. Three
+focused tests reject each mutation, including both possible changes
+of the coordinate disjunction. They cover aliases at different byte
+offsets, an empty unquoted string, malformed name loans, partial
+attribute rows and trailing dots in the application path.
