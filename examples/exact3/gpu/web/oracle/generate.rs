@@ -92,7 +92,19 @@ fn main() {
         match decode_replies(&b) {
             Ok(v) => {
                 assert_eq!(got, 0, "input {i} {b:x?}");
-                assert_eq!(ffi::wb_poll(&mut w, &mut dst).unwrap(), 0);
+                let web = ffi::wb_poll(&mut w, &mut dst).unwrap();
+                if v.iter()
+                    .any(|r| matches!(r.body, ReplyBody::PresentSkipped { .. }))
+                {
+                    assert_eq!(web, 168, "native-only input {i} {b:x?}");
+                } else {
+                    assert_eq!(web, 0, "web input {i} {b:x?}");
+                }
+                assert_eq!(
+                    ffi::gd_encode(&mut w, &mut dst, 2, false).unwrap(),
+                    0,
+                    "input {i} {b:x?}"
+                );
                 assert_eq!(encode_replies(&v), dst[..w[2] as usize], "input {i} {b:x?}");
             }
             Err(e) => {

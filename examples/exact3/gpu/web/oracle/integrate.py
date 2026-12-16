@@ -30,7 +30,7 @@ def adapter():
     variants=(a/"variants.in").read_text().replace('$(Self::$variant','$($(#[cfg(not(target_arch = $target))])? Self::$variant').replace('$($tag=>','$($(#[cfg(not(target_arch = $target))])? $tag=>')
     path.write_text(p+(a/"record.in").read_text()+marker+q+variants+marker+r)
     flat=(a/"flat.rs").read_text().split('pub fn schema(')[0].replace('use gd_api::ffi as k;', 'use crate::port_api as k;')
-    flat=flat.replace('k::gd_encode(&mut w, &mut out, mode, false)','k::wb_poll(&mut w, &mut out)').replace('k::gd_decode(&mut w, b, mode, false)','k::wb_replies(&mut w, b)')
+    flat=flat.replace('k::gd_encode(&mut w, &mut out, mode, false)','if cfg!(target_arch="wasm32"){k::wb_poll(&mut w, &mut out)}else{k::gd_encode(&mut w, &mut out, mode, false)}').replace('k::gd_decode(&mut w, b, mode, false)','k::wb_replies(&mut w, b)')
     flat=flat.replace('pub fn examples()', '#[cfg(not(target_arch="wasm32"))]\npub fn examples()')
     labels=re.findall('b"([^"]+)"',Path('vendor/device/wire.lsrk').read_text())
     labels+=re.findall(r'const gd_(\w+)_\w+: u32=',Path('vendor/device/schema.lsrk').read_text())

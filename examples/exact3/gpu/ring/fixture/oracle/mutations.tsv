@@ -11,3 +11,10 @@ w[6]=bits	w[6]=0
 w[63]=4096	w[63]=4095
 w[64]=1	w[64]=0
 x: id)	x: 0)
+phase!=0 and w[0]!=before	phase==0 and w[0]!=before
+phase!=0 and w[0]!=before	phase!=0 and w[0]==before
+phase!=0 and w[0]!=before	false
+native: false, runs: true, web:)	native: false, runs: false, web:)
+code==112 or code==1010	false
+code==112 or code==1010	code==112 and code==1010
+dst.len<52+n	dst.len<=52+n

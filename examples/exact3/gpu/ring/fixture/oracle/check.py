@@ -61,7 +61,8 @@ if mode==["replay"]:
     names=re.findall(r"^pub fn (test_\w+)\(",cases,re.M)
     assert names
     src.write_text(raw+cases+"\npub fn replay() -> u32:\n"+"".join(f"\tif not {n}(): return {i}\n" for i,n in enumerate(names,1))+"\treturn 0\n")
-    assert run(laser,"run",src,"--entry","replay").strip()=="0"
+    baseline=int(run(laser,"run",src,"--entry","replay"))
+    assert baseline==0,names[baseline-1]
     sys.exit()
 
 rust = Path(os.environ["RUST_TREE"]).resolve()
@@ -168,7 +169,8 @@ def faults():
     harness=cases+"\npub fn replay() -> u32:\n"+"".join(f"\tif not {n}(): return {i}\n" for i,n in enumerate(names,1))+"\treturn 0\n"
     test=job/"fault.lsrk"
     test.write_text(raw+harness)
-    assert run(laser,"run",test,"--entry","replay").strip()=="0"
+    baseline=int(run(laser,"run",test,"--entry","replay"))
+    assert baseline==0,names[baseline-1]
     rejected=[]
     for line in Path("oracle/mutations.tsv").read_text().splitlines():
         old,new=line.split("\t")
@@ -178,6 +180,11 @@ def faults():
         assert 1<=result<=len(names),line
         rejected.append([old,new,names[result-1]])
     section["rejected"]=rejected
+    log=Path("oracle/kmutate.tsv").read_text().splitlines()[1:]
+    assert log and all(line.split("\t")[5] in ("refused","SURVIVED") for line in log)
+    section["sweep"]={"commands":["kmutate "+name+" --root . --seed 17 --run './check.sh replay'" for name in sorted({row.split("\t")[0] for row in log})],
+                      "sampled":len(log),"initial_survivors":sum("\tSURVIVED\t" in line for line in log),
+                      "log_sha256":sha(Path("oracle/kmutate.tsv").read_bytes())}
 
 if mode==["bench"]:
     benchmark()

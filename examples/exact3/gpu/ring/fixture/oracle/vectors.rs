@@ -90,7 +90,7 @@ fn main() {
             .or_else(|| err.downcast_ref::<String>().map(String::as_str))
             .unwrap();
         println!(
-            "pub fn test_bad_{k}() -> bool:\n\tvar d: FixedArray[u8,16]=fixed_new()\n\treturn rf_case(g: 0, kind: {k}, k: 0, edit dst: d.as_mut_slice())==0 and rf_unknown(kind: {k}, edit dst: d.as_mut_slice())=={}",
+            "pub fn test_bad_{k}() -> bool:\n\tvar d: FixedArray[u8,96]=fixed_new()\n\treturn rf_case(g: 0, kind: {k}, k: 0, edit dst: d.as_mut_slice())==0 and rf_unknown(kind: {k}, edit dst: d.as_mut_slice())=={} and d.as_slice().eq_at(0,b\"{msg}\")",
             msg.len()
         );
     }
