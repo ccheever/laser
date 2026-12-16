@@ -15,6 +15,7 @@ def negative(source,replay,run,work):
         ('end','1000000','1000001','modes'),
         ('release','call<9','call<=9','modes'),
         ('root','default_path or','default_path and','paths'),
+        ('directory','return 33','return 31','directory'),
         ('identity','return 2','return 1','paths'),
         ('manifest','return -2','return -1','paths'),
         ('path','path[0]!=47','path[0]==47','paths'),

@@ -36,7 +36,6 @@ def portable():
         cases+=[f'if ses_origin_error(s: b"", code: {code}, cursor: 0, edit dst: dst.as_mut_slice())!={len(msg)}: return false',
                 f'if not dst.as_slice().eq_at(0,{literal(msg)}): return false']
     tests+=test('error_labels',cases)
-    if not Path('oracle/vectors.tsv').exists(): return tests
     for i,line in enumerate(Path('oracle/vectors.tsv').read_text().split('\n')):
         if not line: continue
         tag,*fields=line.split('\t')

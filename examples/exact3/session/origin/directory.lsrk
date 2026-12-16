@@ -1,0 +1,24 @@
+// Local synchronous lookup. The caller holds the path and performs only
+// the requested OS operation. A missing leaf restarts without link following.
+// 30 stat, 31 lstat, 32 exists, 33 ascend. 0 accept, 6/9/17..20 message.
+@export_abi
+pub fn ses_origin_directory(op, result: u32, leaf: bool, path: Slice[u8]) -> u32:
+	if op==0:
+		if path.len==0 or path[0]!=47: return 9
+		return 30
+	// Metadata result is missing, directory, file, symlink, other or I/O.
+	if op==30:
+		if result==0: return 31
+		if result==1: return 0
+		if result==2: return 17
+		if result==4: return 18
+	else if op==31:
+		if result==0: return 33
+		if result==3: return 32
+		if result<=4: return 0
+	else if op==32:
+		if result==1: return 0
+		if result==0:
+			if leaf: return 19
+			return 20
+	return 6

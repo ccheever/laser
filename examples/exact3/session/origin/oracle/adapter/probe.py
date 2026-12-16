@@ -16,3 +16,33 @@ def vectors(work,phase):
         return vector.read_text()
     finally:
         p.write_text(original)
+
+def observer(work,phase):
+    site=work/'tree'
+    tests=site/'session/tests'
+    module=(tests/'origin_module.rs').read_text()
+    source=module[module.index('const SOURCE:'):module.index('const PLAIN:')]
+    helpers=module[module.index('fn shows('):module.index('#[test]')]
+    p=tests/'ses_origin_observer.rs'
+    result=work/(phase+'_observer.txt')
+    cmd=['cargo','test','--offline','--locked','-p','exact-session','--test','ses_origin_observer']
+    log=work/(phase+'_observer.log')
+    result.unlink(missing_ok=True)
+    try:
+        p.write_text(Path('oracle/adapter/observer.rs').read_text()+'\n'+source+helpers)
+        with log.open('w') as f:
+            rc=subprocess.call(cmd,cwd=site,stdout=f,stderr=subprocess.STDOUT,env=dict(os.environ,SES_ORIGIN_OBSERVER=str(result)))
+        if rc or '1 passed' not in log.read_text():
+            return dict(command=' '.join(cmd),exit=rc,output=log.read_text()[-2200:].replace(str(work.parent.parent),'$SCRATCH'))
+        row=dict(command=' '.join(cmd),exit=rc,observations=result.read_text().splitlines())
+        if phase=='linked':
+            row['bypass']={}
+            for name in ['ses_origin_manifest','ses_origin_observed','ses_origin_observe']:
+                run=subprocess.run(cmd,cwd=site,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,
+                    env=dict(os.environ,SES_ORIGIN_OBSERVER=str(result),SES_ORIGIN_DROP=name))
+                rejected=run.returncode!=0 and 'omitted '+name in run.stdout and 'test registered_observer ... FAILED' in run.stdout
+                row['bypass'][name]=dict(exit=run.returncode,refused=rejected)
+                if not rejected: row['bypass'][name]['output']=run.stdout[-1000:]
+        return row
+    finally:
+        p.unlink()

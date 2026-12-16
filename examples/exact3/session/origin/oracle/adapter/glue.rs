@@ -1,5 +1,5 @@
 use ses_origin_bindings::*;
-use std::os::unix::ffi::{OsStrExt,OsStringExt};
+use std::os::unix::ffi::OsStrExt;
 
 fn message(tag:u32,name:&str,path:&Path,id:&str,detail:&str,file:&Path,generated:&Path)->String {
     let path=path.to_string_lossy();
@@ -84,20 +84,48 @@ fn checked_app_id<'a>(app:&Path,compiled:&'a contract::CompiledCollection)->Resu
     }
 }
 
-fn dangling_link(path:&Path)->Result<Option<PathBuf>,String>{
+fn metadata_kind(result:io::Result<std::fs::Metadata>)->(u32,String) {
+    let kind=match result {
+        Ok(m) if m.is_dir()=>1,
+        Ok(m) if m.is_file()=>2,
+        Ok(m) if m.is_symlink()=>3,
+        Ok(_)=>4,
+        Err(e) if e.kind()==io::ErrorKind::NotFound=>0,
+        Err(e)=>return (5,e.to_string())
+    };
+    (kind,String::new())
+}
+
+fn validate_directory(name:&str,path:&Path)->Result<(),String> {
     let bytes=path.as_os_str().as_bytes();
+    let mut op=ses_origin_directory(0,0,true,bytes).unwrap();
     let mut normalized=vec![0;bytes.len()];
-    let mut len=usize::try_from(ses_origin_path(bytes,&mut normalized).unwrap()).unwrap();
-    while len!=0 {
-        let at=Path::new(std::ffi::OsStr::from_bytes(&normalized[..len]));
-        match at.symlink_metadata() {
-            Err(e) if e.kind()==io::ErrorKind::NotFound=>len=ses_origin_parent(&normalized[..len]).unwrap() as usize,
-            Err(e)=>return Err(e.to_string()),
-            Ok(entry) if entry.is_symlink() && !at.exists()=>return Ok(Some(at.into())),
-            Ok(_)=>break
+    let mut len=0;
+    let mut leaf=true;
+    let mut detail=String::new();
+    loop {
+        if op==31 && len==0 {
+            len=usize::try_from(ses_origin_path(bytes,&mut normalized).unwrap()).unwrap();
         }
+        let current=Path::new(std::ffi::OsStr::from_bytes(&normalized[..len]));
+        let (kind,why)=match op {
+            0=>return Ok(()),
+            30=>metadata_kind(path.metadata()),
+            31=>metadata_kind(current.symlink_metadata()),
+            32=>(current.exists() as u32,String::new()),
+            33=>{
+                len=ses_origin_parent(&normalized[..len]).unwrap() as usize;
+                if len==0 {return Ok(())}
+                leaf=false;
+                op=31;
+                continue
+            }
+            20=>return Err(at(op,name,path,&current.to_string_lossy())),
+            _=>return Err(at(op,name,path,&detail)),
+        };
+        detail=why;
+        op=ses_origin_directory(op,kind,leaf,&[]).unwrap();
     }
-    Ok(None)
 }
 
 fn complete(q:&mut SesRequest,payload:u32) {

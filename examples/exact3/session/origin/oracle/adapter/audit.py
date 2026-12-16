@@ -31,6 +31,10 @@ def instrument(lib):
     s=path.read_text()
     def insert(match):
         return match[0]+f'''
+    if std::env::var("SES_ORIGIN_DROP").as_deref()==Ok("{match[1]}") {{
+        eprintln!("omitted {match[1]}");
+        return Ok(Default::default());
+    }}
     if std::env::var_os("SES_ORIGIN_AUDIT").is_some() {{ eprintln!("@call={match[1]}"); }}
 '''
     path.write_text(re.sub(r'pub fn (ses_origin_\w+)\([^\n]*?\) -> Result<\w+, LaserError> \{',insert,s))

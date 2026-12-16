@@ -7,6 +7,9 @@ work=Path(env['TMPDIR']).resolve()
 root=Path.cwd()
 laser=env['LASER']
 mode=sys.argv[1] if len(sys.argv)>1 else 'all'
+if mode not in ('k','bench','all') or len(sys.argv)>2:
+    sys.exit('usage: ./check.sh [k|bench]')
+if mode!='k' and 'RUST_TREE' not in env: sys.exit('set RUST_TREE to the pinned Rust workspace')
 tree=Path(env.get('RUST_TREE','')).resolve()
 def string(*args):
     return subprocess.check_output(args,text=True).strip()
@@ -32,7 +35,6 @@ def harvest():
     run('rustc','--edition=2021','-O','observe.rs')
     actual=run('./observe')
     path=Path('oracle/observe.tsv')
-    if mode=='record': path.write_text(actual)
     assert actual==path.read_text()
     stage['drain_vectors']=len(actual.splitlines())
     guard=observed[observed.index('        if !prepared'):observed.index('        let app = app.to_owned')]
@@ -81,11 +83,11 @@ from adapter.install import dependency
 from generate import generate
 from skip import reject_skips
 from negative import negative
-full=mode in ('all','resume')
+full=mode=='all'
 if full:
     dependency(work)
     stage['dependency_command']='$LASER build ost.lsrk --lean --release --emit-abi . --static-lib libost.a'
-    reference(tree,work,log,mode=='resume')
+    reference(tree,work,log)
     stage['generated']=generate(work)
     snapshot(log)
 tests=replay()

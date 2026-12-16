@@ -16,6 +16,7 @@ def sample(work,names):
     env=dict(os.environ,SES_ORIGIN_GROUPS=str(Path('..').resolve()))
     for name in names:
         cmd=['kmutate',name+'.lsrk','--root','.','--max','3','--run','./check.sh mutant','--timeout','900','--out',str(work/(name+'.tsv'))]
+        (work/(name+'.tsv')).unlink(missing_ok=True)
         print(' '.join(cmd),flush=True)
         r=subprocess.run(cmd,env=env,capture_output=True,text=True)
         (work/(name+'.log')).write_text(r.stdout+r.stderr)
@@ -26,13 +27,19 @@ if __name__=='__main__':
     else: sample(Path(os.environ['TMPDIR']),sys.argv[1:])
 
 def sweep(work):
-    import csv
     names=[p.stem for p in sorted(Path('.').glob('*.lsrk'))]
     sample(work,names)
+    return summarize(work,names)
+
+def summarize(work,names):
+    import csv
     data=[]
     for name in names:
         with (work/(name+'.tsv')).open() as f:
-            data.extend(csv.DictReader(f,delimiter='\t'))
+            trials=list(csv.DictReader(f,delimiter='\t'))
+            lines=Path(name+'.lsrk').read_text().splitlines()
+            assert len(trials)==3 and all(row['source']==lines[int(row['line'])-1].strip() for row in trials),name
+            data.extend(trials)
     Path('mutations.tsv').write_text('\t'.join(data[0])+'\n'+''.join('\t'.join(row.values())+'\n' for row in data))
     return dict(command="kmutate FILE.lsrk --root . --max 3 --run './check.sh mutant' --timeout 900",
                 files=names,total=len(data),refused=sum(r['result']=='refused' for r in data),

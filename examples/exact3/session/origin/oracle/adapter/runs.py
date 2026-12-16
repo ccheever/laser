@@ -62,6 +62,7 @@ def suite(tree,work,phase):
       ('cli',['build','-p','exact-cli','--bins']),
       ('session',['test','--no-fail-fast','-p','exact-session','--','--test-threads=1']),
       ('hourly',['test','-p','exact-session','--lib','--','--ignored','origin_tests::','--test-threads=1']),
+      ('host',['test','--no-fail-fast','-p','exact-session-host-engine','--','--test-threads=1']),
       ('dependent',['test','--no-fail-fast','-p','exact-engine-js-carrier','--','--test-threads=1'])]:
         log[name]=execute(work,phase,name,*cmd)
         (work/(phase+'.json')).write_text(json.dumps(log,indent=2)+'\n')

@@ -56,12 +56,8 @@ def install(tree,work):
     s=once(s,'CompileMode::Verification =>','_ =>')
     s=once(s,'return Err("the app declares no origin collection; reopen it".into());','return Err(simple(21));')
     s=once(s,'matches!(mode, CompileMode::Authored)','tag==2')
-    s=section(s,'        let cannot_open = |reason: &str| {','        if !path.is_absolute()', '''        let name=&compiled.plan.declaration().name;
-        let cannot_open=|reason:&str|at(6,name,&path,reason);
-''')
-    s=once(s,'cannot_open("the data path is a file. Provide a directory.")','at(17,name,&path,"")')
-    s=section(s,'return Err(cannot_open(\n','            Ok(_) => {}','return Err(at(18,name,&path,""));\n            }\n')
-    s=section(s,'return Err(cannot_open(&match link == path','                }\n            }\n            Err(error)', 'return Err(at(if link==path{19}else{20},name,&path,&link.to_string_lossy()));\n')
+    s=section(s,'        let cannot_open = |reason: &str| {','        Ok(Self {',
+        '        validate_directory(&compiled.plan.declaration().name,&path)?;\n')
     s=once(s,'if prepared.has_app_sources() {','if ses_origin_start(prepared.has_app_sources(),false).unwrap()==1 {')
     s=once(s,'if !prepared.has_app_sources() {','if ses_origin_start(prepared.has_app_sources(),true).unwrap()==0 {')
     s=once(s,'panic!("the platform\'s secure source refused a key\'s 16 bytes: {why}");','panic!("{}",at(27,"",Path::new(""),&why.to_string()));')
@@ -127,7 +123,13 @@ def install(tree,work):
     let _ = ready.send(Ok(()));
     complete(&mut engine.request,0);
     assert_eq!(engine.request.op,10);''')
-    s=section(s,'fn writes(op: &Op)', 'impl<D: Door> Collected<D>', '''fn writes(op:&Op)->bool{
+    s=once(s,'match engine.fixed().filter(|_| writes(&op)) {','''let fixed=engine.fixed();
+    let allow=permits(fixed.is_some(),&op);
+    match fixed.filter(|_| !allow) {''')
+    s=section(s,'fn writes(op: &Op)', 'impl<D: Door> Collected<D>', '''#[cfg(test)]
+fn writes(op:&Op)->bool{ !permits(true,op) }
+
+fn permits(fixed:bool,op:&Op)->bool{
     use exact_studio::api::Op as Board;
     let (tag,inner)=match op {
         Op::SetStyle{..}=>(34,0), Op::EditStyle{..}=>(35,0),
@@ -138,7 +140,7 @@ def install(tree,work):
         Op::Host{record,..}=>(39,host_tag(record)),
         _=>(0,0)
     };
-    !ses_origin_admit(true,tag,inner).unwrap()
+    ses_origin_admit(fixed,tag,inner).unwrap()
 }
 ''')
     s=once(s,'match engine.fixed() {','match engine.fixed().filter(|_| !ses_origin_admit(true,35,0).unwrap()) {')

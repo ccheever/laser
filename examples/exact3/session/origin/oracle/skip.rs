@@ -3,6 +3,7 @@ fn main() {
     assert_eq!(ses_origin_observe(&mut [17]).unwrap(),17);
     assert!(ses_origin_drained(0,0,0,false).unwrap());
     assert_eq!(ses_origin_observed(false,false).unwrap(),1);
+    assert_eq!(ses_origin_directory(0,0,true,b"/").unwrap(),30);
     assert_eq!(ses_origin_wait(false).unwrap(),10000);
     assert!(ses_origin_admit(true,39,26).unwrap());
     assert!(ses_origin_release(8).unwrap());
