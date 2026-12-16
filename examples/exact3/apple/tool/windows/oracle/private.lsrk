@@ -29,6 +29,11 @@ pub fn test_at_route_misuse() -> bool:
 	var dst: FixedArray[u32, 4]=fixed_new()
 	rows[0]=0xffffffff
 	if at_route_split_specs(rows: rows.as_slice(), edit dst: dst.as_mut_slice())!=AT_WINDOWS_INVALID: return false
+	if at_windows_split_mode(rows: rows.as_slice(), checked: false, edit dst: dst.as_mut_slice())!=4 or dst[0]!=0: return false
+	rows[0]=0xfffffffe
+	if at_route_split_specs(rows: rows.as_slice(), edit dst: dst.as_mut_slice())!=4 or dst[0]!=0xffffffff: return false
+	dst[0]=0
+	rows[0]=0xffffffff
 	if at_route_split_specs(rows: rows.as_slice().take(3), edit dst: dst.as_mut_slice())!=AT_WINDOWS_INVALID: return false
 	rows[0]=1
 	if at_route_detent_specs(ends: rows.as_slice().take(1), text: b"\xff", edit dst: dst.as_mut_slice())!=AT_WINDOWS_INVALID: return false

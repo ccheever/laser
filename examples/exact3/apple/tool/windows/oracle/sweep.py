@@ -27,7 +27,7 @@ def select(k,tests):
         pending.update(keys(parts[key])-used)
     return '\n'.join(v for key,v in parts.items() if key in used)+'\n'+tests
 
-def trial(which):
+def trial(which,full=False):
     # The baseline unit is assembled once. Substitute the mutated implementation
     # intact. Keep its dependencies, the unit tests and the recorded oracles.
     data=Path(os.environ['WINDOWS_TRIAL']).read_text()
@@ -36,7 +36,9 @@ def trial(which):
     cmd=[os.environ['LASER'],'build','trial.lsrk','--target=wasm32','--lean','--wasm-ld-arg','-zstack-size=1048576','-o','trial.wasm']
     if subprocess.call(cmd,stdout=subprocess.DEVNULL): return 1
     try:
-        return subprocess.call(['node',str(tool/'oracle/wasm.js'),'trial.wasm',str(k.count('pub fn test_'))],timeout=8)
+        if subprocess.call(['node',str(tool/'oracle/wasm.js'),'trial.wasm',str(k.count('pub fn test_'))],timeout=8): return 1
+        if full: return subprocess.call([os.environ['LASER'],'test','trial.lsrk','--json'])
+        return 0
     except subprocess.TimeoutExpired:
         from difflib import unified_diff
         changed=Path(which+'.lsrk')
@@ -58,7 +60,11 @@ def prepare(k,rows,name):
     return reduced.replace(fragment,'// INSERT')
 
 def identity(k):
-    h=hashlib.sha256(k.encode())
+    h=hashlib.sha256(os.environ['K_PIN'].encode())
+    h.update(k.encode())
+    for dep in sorted(Path('vendor').rglob('*.lsrk')):
+        h.update(str(dep).encode())
+        h.update(dep.read_bytes())
     for path in ['oracle/vectors.json','oracle/replay.py','oracle/private.lsrk','oracle/sweep.py','oracle/join.py','../oracle/wasm.js','vendor/style/env.lsrk','order']:
         h.update(Path(path).read_bytes())
     return dict(pin=os.environ['K_PIN'],sha256=h.hexdigest())
@@ -73,15 +79,14 @@ def sweep(names):
         path=work/(name+'-trial.txt')
         path.write_text(prepare(k,rows,name))
         command='python3 -B "$WINDOWS_ORACLE/sweep.py" trial '+name
-        cmd=['kmutate',name+'.lsrk','--root','.','--max','40','--jobs','2','--run',command,'--out',str(results/(name+'.tsv'))]
+        cmd=['kmutate',name+'.lsrk','--root','.','--max','40','--jobs','2','--fast',command,'--run',command+' full','--out',str(results/(name+'.tsv'))]
         out=results/(name+'.tsv')
         if out.is_file(): out.unlink()
         print(' '.join(cmd),flush=True)
         result=subprocess.run(cmd,env=dict(os.environ,WINDOWS_ORACLE=str(Path('oracle').resolve()),WINDOWS_TRIAL=str(path)))
         print(name,result.returncode,flush=True)
         if not (results/(name+'.tsv')).is_file(): raise RuntimeError(name)
-    if set(names)==set(groups):
-        (results/'identity.json').write_text(json.dumps(identity(k),indent=2)+'\n')
+
 if __name__=='__main__':
-    if sys.argv[1]=='trial': sys.exit(trial(sys.argv[2]))
+    if sys.argv[1]=='trial': sys.exit(trial(sys.argv[2],len(sys.argv)>3))
     sweep(sys.argv[1:] if sys.argv[1]!='all' else groups)

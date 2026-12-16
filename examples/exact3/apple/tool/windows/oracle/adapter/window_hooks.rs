@@ -10,7 +10,17 @@ pub const SCROLL_EDGE_HOOKS: &str = include_str!(concat!(env!("WINDOWS_WORK"), "
 
 pub(super) fn route_split_specs(plan: &exact_plan::Plan) -> Vec<(u32, u32, u32, u32)> {
     let rows = col::split_rows(plan);
-    words(|dst| k::at_route_split_specs(&rows, dst))
+    words(|dst| {
+        let n = k::at_route_split_specs(&rows, dst)?;
+        if n != -i64::MAX {
+            return Ok(n);
+        }
+        // The typed column has four words per row. Only MAX + 1 can
+        // signal invalid here. Let this crate's actual overflow setting
+        // raise the original panic before allocation, or request wrapping.
+        let wrap = std::hint::black_box(u32::MAX) + 1 == 0;
+        k::at_windows_split_mode(&rows, !wrap, dst)
+    })
         .chunks_exact(4)
         .map(|r| (r[0], r[1], r[2], r[3]))
         .collect()

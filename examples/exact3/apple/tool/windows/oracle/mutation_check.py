@@ -8,15 +8,20 @@ import hashlib
 def counts(k,force=False):
     folder=Path('oracle/mutations')
     proof=folder/'identity.json'
-    if force or not proof.exists() or json.loads(proof.read_text())['sha256']!=identity(k)['sha256']:
-        rows=[json.loads(r) for r in dict.fromkeys(json.dumps(r) for r in json.loads(Path('oracle/vectors.json').read_text()))]
-        targets={n:hashlib.sha256(prepare(k,rows,n).replace('// INSERT',Path(n+'.lsrk').read_text()).encode()).hexdigest() for n in groups}
-        previous=json.loads(proof.read_text()).get('targets',{}) if proof.exists() else {}
-        todo=[n for n in groups if force or previous.get(n)!=targets[n]]
-        sweep(todo)
-        proof.write_text(json.dumps(dict(**identity(k),targets=targets),indent=2)+'\n')
-    stored=json.loads(proof.read_text())
-    assert stored['sha256']==identity(k)['sha256']
+    old=json.loads(proof.read_text()) if proof.exists() else {}
+    rows=[json.loads(r) for r in dict.fromkeys(json.dumps(r) for r in json.loads(Path('oracle/vectors.json').read_text()))]
+    targets={n:hashlib.sha256(prepare(k,rows,n).replace('// INSERT',Path(n+'.lsrk').read_text()).encode()).hexdigest() for n in groups}
+    # A pre-migration record already binds the byte-exact assembled units.
+    # Keep their historic pin. Only changed replay units need a new trial.
+    assert old.get('pin',identity(k)['pin'])==identity(k)['pin'], 'compiler pin changed: retain old results separately and run the freeze sweep'
+    previous=old.get('targets',{})
+    todo=[n for n in groups if force or previous.get(n)!=targets[n]]
+    if todo: sweep(todo)
+    hashes={n:hashlib.sha256((folder/(n+'.tsv')).read_bytes()).hexdigest() for n in groups}
+    for n,h in old.get('results',{}).items():
+        if n not in todo: assert hashes[n]==h,n
+    stored=dict(**identity(k),targets=targets,results=hashes)
+    if not todo and old.get('results'): assert old==stored,'mutation inputs changed'
     exceptions=set()
     notes=Path('mutation-survivors.tsv')
     if notes.exists():
@@ -38,6 +43,7 @@ def counts(k,force=False):
                 exceptions.remove(tuple(r[s] for s in ('file','line','was','became')))
         totals[name]=dict(seeded=len(rows),refused=refused,equivalent=len(rows)-refused)
     assert not exceptions
-    return dict(**stored,command='python3 -B oracle/sweep.py all',per_file=totals,
+    if old!=stored: proof.write_text(json.dumps(stored,indent=2)+'\n')
+    return dict(**stored,command='kmutate --fast Wasm --run Wasm+native --max 40 --jobs 2 for changed units',per_file=totals,
                 seeded=sum(x['seeded'] for x in totals.values()),
                 refused=sum(x['refused'] for x in totals.values()))
