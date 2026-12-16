@@ -1602,3 +1602,18 @@ the results named faces and retained. The runner now stores the result
 at build time under its module key and checks every API filename against
 the report. It also checks the test counts and comparison count before
 writing. The first receipt is excluded from the totals.
+
+### Standalone dialog result on 3214567e49
+
+The original capture passed 53 with one ignored and produced 1,087
+observations, including 340 unique vectors. The replacement passed 52
+with one ignored. All 42 selected bypasses and 23 directed edits failed
+their controls. The 18 three-arm tests and 340 wasm32 vector replays
+passed. Each target approved 450 of 1,000 sites. The six archives
+contain 243 refusals and three equivalent changes in 246 trials.
+
+A million exact reads accepted 425,090 frames. A million prefix reads
+accepted 517,097. A separate million comparison sequences exercised
+499,352 refused posts, 250,189 fences and 500,648 loader pumps.
+The engine is the authority for the verdict. The independent turn
+oracle uses the engine's original enum to construct the expected order.
