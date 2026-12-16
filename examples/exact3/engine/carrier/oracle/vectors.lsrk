@@ -154,6 +154,14 @@ pub fn test_ec_reply_kind_6() -> bool:
 	return ec_check(line: b"{\x22key\x22:1,\x22reply\x22:\x22Called\x22}", reply: true, key: 0, tag: 0, text: b"", data: b"")
 pub fn test_ec_reply_kind_7() -> bool:
 	return ec_check(line: b"{\x22key\x22:1,\x22reply\x22:0}", reply: true, key: 0, tag: 0, text: b"", data: b"")
+pub fn test_ec_reply_kind_8() -> bool:
+	return ec_check(line: b"{\x22key\x22:1,\x22reply\x22:{\x22Called\x22:{\x22Err\x22:{\x22kind\x22:\x22BadArguments\x22,\x22message\x22:\x22\x5cu+041\x22}}}}", reply: true, key: 0, tag: 0, text: b"", data: b"")
+pub fn test_ec_reply_kind_9() -> bool:
+	return ec_check(line: b"{\x22key\x22:1,\x22reply\x22:{\x22Called\x22:{\x22Err\x22:{\x22kind\x22:\x22BadArguments\x22,\x22message\x22:\x22\x5cu0041\x22}}}}", reply: true, key: 1, tag: 4, text: b"A", data: b"")
+pub fn test_ec_reply_kind_10() -> bool:
+	return ec_check(line: b"{\x22k\x5cu+065y\x22:1,\x22reply\x22:{\x22Called\x22:{\x22Err\x22:{\x22kind\x22:\x22BadArguments\x22,\x22message\x22:\x22m\x22}}}}", reply: true, key: 0, tag: 0, text: b"", data: b"")
+pub fn test_ec_reply_kind_11() -> bool:
+	return ec_check(line: b"{\x22key\x22:1,\x22x\x22:\x22\x5cu+041\x22,\x22reply\x22:{\x22Called\x22:{\x22Err\x22:{\x22kind\x22:\x22BadArguments\x22,\x22message\x22:\x22m\x22}}}}", reply: true, key: 0, tag: 0, text: b"", data: b"")
 pub fn test_ec_asked_126() -> bool:
 	return ec_check(line: b"{\x22key\x22:1,\x22source\x22:\x22s\x22,\x22args\x22:[],\x22extra\x22:[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[0]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]}", reply: false, key: 1, tag: 1, text: b"s", data: b"")
 pub fn test_ec_answered_126() -> bool:
