@@ -10,6 +10,19 @@ const sections = ['@header:\n      text "Title"', '@header', '@header:', '@heade
   '@header {\n      div\n    }'].map(body=>'component Foo:\n  view:\n    '+body+'\n')
 const cases = [
   ...sections,
+  ...['', ' uses []', ' uses [storage,http("https://a.example/"),timers,routes,custom]',
+    ' uses [/- timers,storage,storage,/- http("a"),custom,]', ' uses [http("a"),http("b")]',
+    ' uses [storage,/- routes]', ' uses [/- storage]', ' uses [custom,custom]'].map(
+      caps=>'app Root'+caps+'\ncomponent Root:\n  view:\n    div\n'),
+  'app Root\n', 'app Root uses []\n', 'app Root uses [storage,http("https://a.example/"),timers,routes,custom]\n',
+  'app Root uses [/- timers,storage,storage,/- http("a"),custom,]\n',
+  'app A uses [routes]\ncomponent A:\n  view:\n    div\n',
+  'app Root uses [http("a"), http("b"),storage]\n',
+  '/- app Root uses [storage]\napp Other uses [routes]\n',
+  'app Root\napp Other\n', 'app Root\n/- app Other\n', 'app 1\n', 'app Root uses\n',
+  'app Root uses [http(unquoted)]\n', 'app Root uses [/- http(unquoted)]\n',
+  'app Root uses [http("origin"]\n', 'app Root uses [a b]\n', 'app Root uses [42]\n',
+  'app Root uses [storage\n', 'app Root uses [http]\n', 'app Root ignored\n',
   'component Card(x: number = 1):\n  view:\n    text x\n',
   'component Card(x: number = 2+3, @name, a: string = "title"):\n  view:\n    @name\n',
   'component Card(x: string? = none):\n  view:\n    text x\n',

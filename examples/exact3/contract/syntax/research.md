@@ -2873,3 +2873,9 @@ restores the original stack, rows and side tables after each subtree.
 The 49 tests agreed on all three engines. All 2358 native and Wasm
 responses matched, including 1961 Rust source projections, 36 region
 walks and 138 instance and thunk tables.
+
+The source adapter now consumes the app grammar's grant triples.
+A disabled declaration ignores an earlier app for duplicate checking.
+The normalized comparison distinguishes missing root errors from
+parse errors. All 27 new fixtures agreed with Rust. The 50 tests
+passed on all three engines. All 2385 native responses matched Wasm.

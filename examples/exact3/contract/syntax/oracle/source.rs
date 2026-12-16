@@ -199,6 +199,30 @@ fn extensions(add: &mut impl FnMut(u32), file: &contract_syntax::File) {
         }
     }
     if let Some(v) = file.vnext() {
+        if let Some(app) = &v.app {
+            use contract_syntax::AppCapability::*;
+            add(98);
+            word(add, &app.root);
+            add(app.span.line);
+            add(app.span.col);
+            add(app.capabilities.len() as u32);
+            for grant in &app.capabilities {
+                let (kind, name, site) = match grant {
+                    Http(s, at) => (0, Some(s), at),
+                    Routes(at) => (1, None, at),
+                    Timers(at) => (2, None, at),
+                    Storage(at) => (3, None, at),
+                    Named(s, at) => (4, Some(s), at),
+                };
+                add(kind);
+                if let Some(s) = name {
+                    word(add, s);
+                }
+                for n in [site.line, site.col, site.end_col, site.source_id] {
+                    add(n);
+                }
+            }
+        }
         for ((component, name), expr) in &v.prop_defaults {
             add(187);
             word(add, component);

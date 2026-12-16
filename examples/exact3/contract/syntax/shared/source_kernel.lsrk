@@ -265,6 +265,7 @@ fn cs_source_declarations(src, text: Slice[u8], tokens: Slice[u32], count, sourc
   p.source=src.len
   var timelines: u32=0
   var theme=CS_NONE
+  var app=CS_NONE
   var routes=false
   var events: FixedArray[u32,1]=fixed_new()
   while p.pos<count:
@@ -324,6 +325,12 @@ fn cs_source_declarations(src, text: Slice[u8], tokens: Slice[u32], count, sourc
         result=cs_source_api(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events: events.as_mut_slice(), edit decl:, edit lines:, edit msg:, edit items:, discard:)
         if result==CS_NONE:
           return cs_source_failure(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, msg:, edit prior:, edit lengths:)
+      else if op==CS_D_APP:
+        slot=CS_SOURCE_APP
+        result=cs_source_app(first: app, discard:, edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit events: events.as_mut_slice(), edit decl:, edit msg:)
+        if result==CS_NONE:
+          return cs_source_failure(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, msg:, edit prior:, edit lengths:)
+        if not discard: app=head
       else if op==CS_D_PREVIEW:
         slot=CS_SOURCE_PREVIEW
         result=cs_source_preview(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events: events.as_mut_slice(), edit decl:, edit msg:)
@@ -445,7 +452,7 @@ fn cs_source_declarations(src, text: Slice[u8], tokens: Slice[u32], count, sourc
       x=cs_source_discard(before:, after: x, edit side:)
       continue
     if op==CS_D_COLLECTION or op==CS_D_API: continue
-    if slot==CS_SOURCE_DATA or slot==7 or slot==12 or slot==13 or (slot==2 and decl[2]!=0):
+    if slot==CS_SOURCE_APP or slot==CS_SOURCE_DATA or slot==7 or slot==12 or slot==13 or (slot==2 and decl[2]!=0):
       var name=head+1
       if slot==2: name=decl[3]
       if not cs_ex_log(edit x:, edit side:, kind: 2, a: head, b: name, c: 0): return 2

@@ -1268,6 +1268,7 @@ fn cs_probe_extensions(b: CsAstLease, edit right: Arena[CsAstEntry], payload: Sl
         h=h*%257+%ty.tag
   if payload[names.start+6]==4294967295: return h
   let v=right.at(as_u32(payload[names.start+6]))
+  h=cs_probe_app(start: h, v:, edit right:, payload:, spans:, items:, bytes:)
   h=cs_probe_defaults(start: h, v:, edit right:, payload:, spans:, items:, bytes:)
   h=cs_probe_slots(start: h, v:, edit right:, payload:, spans:, items:, bytes:)
   h=cs_probe_maps(start: h, v:, edit right:, payload:, spans:, items:, bytes:)
@@ -1367,6 +1368,26 @@ fn test_cs_guard_derived_resource() -> bool:
   let src=b"routes nav:\n  home \x22/\x22 Home\n    when active else redirect login\n  login \x22/login\x22\ncomponent App:\n  resource r = fetch() as shape Item\n  derive active = r\n  view:\n    div\n"
   let status=cs_probe_small(src:, mode: 31, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())
   return status==47 and s[0]==1 and s[1]==1 and sink[0]==114
+
+fn cs_probe_app(start: u32, v: CsAstEntry, edit right: Arena[CsAstEntry], payload: Slice[u64], spans, items: Slice[u32], bytes: Slice[u8]) -> u32:
+  if payload[v.start+9]==4294967295: return start
+  let app=right.at(as_u32(payload[v.start+9]))
+  var h=cs_probe_word(hash: start*%257+%98, id: as_u32(payload[app.start]), spans:, bytes:)
+  let at=right.at(as_u32(payload[app.start+2]))
+  h=(h*%257+%as_u32(payload[at.start]))*%257+%as_u32(payload[at.start+1])
+  let list=as_u32(payload[app.start+1])
+  h=h*%257+%(spans[2*list+1]-spans[2*list])
+  for i in spans[2*list]..<spans[2*list+1]:
+    let grant=right.at(items[i])
+    h=h*%257+%grant.tag
+    var field=grant.start
+    if grant.tag==0 or grant.tag==4:
+      h=cs_probe_word(hash: h, id: as_u32(payload[field]), spans:, bytes:)
+      field+=1
+    let site=right.at(as_u32(payload[field]))
+    for j in 0..<4:
+      h=h*%257+%as_u32(payload[site.start+j])
+  return h
 
 fn cs_probe_defaults(start: u32, v: CsAstEntry, edit right: Arena[CsAstEntry], payload: Slice[u64], spans, items: Slice[u32], bytes: Slice[u8]) -> u32:
   var h=start
@@ -1590,3 +1611,6 @@ fn test_cs_bound_view_loop() -> bool:
   let src=b"component App:\n  view:\n    Rows(data=source)\ncomponent Rows(data: number[]):\n  view:\n    for row in data key=row.id:\n      if row:\n        div\n"
   let status=cs_probe_small(src:, mode: 22, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())
   return status==46 and s[2]==2 and s[3]==2 and sink.as_slice().eq_at(0,b"sourcerow#view1row#view1row#view1")
+
+fn test_cs_read_app() -> bool:
+  return cs_probe_view_fields(src: b"app Root uses [storage,http(\x22https://a.example/\x22),timers,routes,custom]\ncomponent Root:\n  view:\n    div\n", digest: 536314271)

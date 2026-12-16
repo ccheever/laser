@@ -395,7 +395,11 @@ adapter, fixture or host parsing callback enters the module.
   the key span and the string expression with its own span.
   NameSpans field 6 may hold type 84. Field 6 of that row lists
   type 94 expression assertions in order, with an optional right
-  operand. Field 13 lists type 87 data declarations. Inline data
+  operand. Its optional field 9 stores the app declaration (type 98)
+  with its root, ordered type 99 capabilities and span. The HTTP
+  and named grants carry a string and a span. Routes, timers and
+  storage carry just a span. Disabled grants leave no entries.
+  Field 13 lists type 87 data declarations. Inline data
   has an empty path and its expression's span as the path site.
   Path declarations keep the path literal and its span. The loaded
   file is absent in both cases. Route field 7 holds the screen even
