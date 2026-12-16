@@ -1891,3 +1891,19 @@ inputs include keyboard walks, guarded navigation, publication choices,
 XCTest observation and Swift probes. The capture and product groups
 have no published implementations in this checkout. Reuse devices and
 keep any narrower substitute visible in research.md.
+
+## Dialog check and combined targets
+
+The full standalone dialog run regenerated both recorders, checked source
+digests and compiled 37 Swift probes. It reproduced all 247 cases per arm
+and validated the same 80 refused edits as the source-free run. The
+521-file graph including dialogs built for native and Wasm with 17,062
+approved and 9,637 residual sites in each. The Wasm smoke test recorded
+946 exports and five calls. See joined-dialogs.json.
+
+The earlier full crate run reached symbols and stopped that group with
+"RuntimeError: stale evidence mutations.json". Both symbols receipts
+use compiler 9d7587d8ff26. The checker runs on 3214567e49a7. Its regular
+620 cases passed all three native modes before the metadata failure.
+The group remains a failed check in this run. A private copy is
+rechecking the pinned evidence. Other groups continue in order.

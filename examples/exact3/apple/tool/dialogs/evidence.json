@@ -17,23 +17,23 @@
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "commands": [
     {
-      "cmd": "python3 -B oracle/check.py build",
+      "cmd": "python3 -B oracle/check.py swift",
       "exit": 0,
-      "seconds": 5.631
+      "seconds": 454.79
     },
     {
-      "cmd": "python3 -B oracle/access.py build",
+      "cmd": "python3 -B oracle/access.py",
       "exit": 0,
-      "seconds": 12.73
+      "seconds": 52.092
     },
     {
       "cmd": "python3 -B oracle/sweep.py",
       "exit": 0,
-      "seconds": 0.35
+      "seconds": 0.193
     }
   ],
-  "harvested": false,
-  "swift_builds": 0,
+  "harvested": true,
+  "swift_builds": 37,
   "library": {
     "approved": 104,
     "residual": 19
