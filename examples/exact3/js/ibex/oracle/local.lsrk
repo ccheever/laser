@@ -61,3 +61,16 @@ pub fn test_ibx_zero_ticket() -> bool:
 	ids[0]=18446744073709551614
 	if ibx_local_ticket(edit ids: ids.as_mut_slice(),edit rows: rows.as_mut_slice(),complete: false,wrap: false,id: 0)!=0: return false
 	return ids[0]==18446744073709551615 and ids[1]==1 and rows[0].live==1 and rows[1].live==0
+
+@export_abi
+pub fn test_ibx_local_boundaries() -> bool:
+	facets no_gc, fuel
+	if ibx_local_allowed(package: b"local",op: b"x",send: true): return false
+	if not ibx_local_allowed(package: b"local/",op: b"x",send: true): return false
+	if not ibx_local_allowed(package: b"local/a",op: b"x",send: true): return false
+	if ibx_local_op(op: b"x",text: b"{}",known: true,options: false)!=3: return false
+	if ibx_local_op(op: b"#x",text: b"{}",known: true,options: false)!=6: return false
+	if ibx_local_op(op: b"x#",text: b"{}",known: true,options: false)!=6: return false
+	var extra: FixedArray[u64,3]=fixed_new()
+	var rows: FixedArray[IbxPending,1]=fixed_new()
+	return ibx_local_ticket(edit ids: extra.as_mut_slice(),edit rows: rows.as_mut_slice(),complete: false,wrap: false,id: 0)==4294967295 and rows[0].live==0

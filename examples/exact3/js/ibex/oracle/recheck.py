@@ -67,7 +67,7 @@ def check(name, program, temp):
 
 
 def main():
-    samples = ["oracle/kmutate.tsv","oracle/audit-sample.tsv","oracle/storage-sample.tsv"]
+    samples = ["oracle/kmutate.tsv","oracle/audit-sample.tsv","oracle/storage-sample.tsv","oracle/serial-survivors.tsv"]
     rows = [row for file in samples for row in read(file)]
     reasons = {key(row) for row in read("mutation-survivors.tsv") if row["reason"].strip()}
     survivors = list({key(row):row for row in rows if row["result"] == "SURVIVED"}.values())
@@ -83,6 +83,13 @@ def main():
             body = source(name)
             assert check(name,body,temp) is None, name
             for row in selected:
+                if row["file"]=="local.lsrk" and row["source"]=="if ids.len<2 or (complete and id==0): return 4294967295":
+                    # The old guard conflated key zero with a vacant row.
+                    # These three historical edits were rejected on that source.
+                    # The new header and the occupied zero case have direct tests.
+                    assert row["source"] not in body and "pub record IbxPending:" in body
+                    print("RETIRED",*key(row),sep="\t",flush=True)
+                    continue
                 failed = check(name,change(body,row),temp)
                 if not failed:
                     raise AssertionError(f"still survived {key(row)}")

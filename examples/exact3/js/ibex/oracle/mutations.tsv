@@ -168,3 +168,6 @@ payloads	: return shape:	: return shapX:
 local	if not wrap: return 4294967294	if wrap: return 4294967294
 local	else: ids[0]=key	else: ids[0]=0
 carrier	counter[0]=0	counter[0]=1
+local	package.len<6	package.len<=6
+local	needle: b"#", start: 0)<0	needle: b"#", start: 0)<=0
+local	if ids.len!=2: return 4294967295	if ids.len<2: return 4294967295
