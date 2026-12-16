@@ -2578,3 +2578,12 @@ tree needs the updated capture constructor and import, txn needs
 generated exchange imports and its service dependencies, and graph
 still lacks the peer bindings described in LEAD-NOTES.md. No group
 claim was increased by the lead's scratch repairs.
+
+The lists build now accepts the compiler pin and both targets approved
+1,464 of 2,798 sites with 1,334 residual. The scene group's Wasm runner
+read its archived vectors against the complete joined module. All 308
+eligible canonical, receipt and line cases passed, including the
+previously failing receipt at index 308. The scratch transaction recipe
+in LEAD-NOTES.md passed the two separate answer tests and 187 combined
+tests on native O3, ASan/UBSan and Pilot. No producer files or producer
+evidence changed during these trials.

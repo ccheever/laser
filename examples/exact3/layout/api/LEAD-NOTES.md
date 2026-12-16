@@ -2037,7 +2037,10 @@ the following changes in the group loader.
 
 This recipe passed the unchanged source audit with 3,305 declarations,
 nine rows and 56,880 bytes of largest local arrays. Both production
-and test entries passed native64 laser check in scratch.
+and test entries passed native64 laser check in scratch. The separate
+answer entry passed two tests and the joined test entry passed 187 on
+native O3, ASan/UBSan and Pilot. These are scratch results. The group
+still needs to land the changes and regenerate its own evidence.
 
 For validation, keep the current LaValidation cursor for the complete
 directory. The live window needs the producer's parent and epoch pages,
@@ -2081,16 +2084,18 @@ live join now instantiates the named hash and batch callbacks with the
 text adapter operations. Keep the paragraph, glyph and safety pages
 borrowed until the last consumer drops the run. A local posting ID has
 only the lifetime of that provider. End each move-only line reader with
-view_end. Retain the host projection wherever Rc clones, borrowed str,
+la_line_view_end. Retain the host projection wherever Rc clones, borrowed str,
 generic Hasher, Any or foreign shaper lifetimes remain observable.
 The graph peer installer still needs k::owned and crate::debug_sink
 as detailed above.
 
 ### lists and scene
 
-The lists pin now matches 3214567e. Keep the trace limits explicit.
+The lists pin now matches 3214567e. Its build passed on both targets
+with 1,464 of 2,798 sites approved. Keep the trace limits explicit.
 Large calls omitted by the bounded recorder cannot count as replayed.
 The scene Wasm runner now requests the K page bound instead of the
-fixed 1,024-word pool that failed case 308. The earlier stale pin and
-constant pool reports refer to the prior revisions. These independent
-full suites were not rerun by the lead.
+fixed 1,024-word pool that failed case 308. Replaying all 308 eligible
+scene vectors on the complete joined Wasm passed, including the
+receipt at index 308. These checks cover the prior pin and pool issues.
+The independent full suites were not rerun by the lead.
