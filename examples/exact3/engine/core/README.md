@@ -50,8 +50,11 @@ arms and wasm32 with Lean on both targets, and the root check runs it
 first. [SEAMS.tsv](SEAMS.tsv) lists each Rust-held type or callback
 that keeps a row partial, largest first, with its state.
 [NEEDS.md](NEEDS.md) lists those owned by other crates.
-Native sources join `types.lsrk` once, followed by base snapshot 005
-and the production sources in the order recorded by the build. The
+Native sources join `types.lsrk` once, followed by the vendored base
+(`vendor/base`, snapshot 007) and the production sources in the order
+recorded by the build. `check.sh` compares each vendored base file with
+the published snapshots by content, prints the newest one it equals, and
+fails when it equals none (`oracle/base_snapshot.py`). The
 initial shared file at `c4524635` now has additional records for
 style values, token entries, reader marks and their visit cursor. See [PLAN.md](PLAN.md) for
 the importable subset, group manifests and integration procedure.
