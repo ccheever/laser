@@ -1467,7 +1467,7 @@ another short loan on every open even when capacity remained. The
 second adapter keeps those slots, passes the depth separately and
 dispatches stack work only when K returns its edge code. It can now
 reuse all 32 initialized slots for the next block. The [first run](first-inline-bench.json)
-and [repeat](bench.json) produced identical nested item digests.
+and [repeat](pre-edges-bench.json) produced identical nested item digests.
 
 | Comparison | Rust median ns | K path median ns | Paired change | Bounds | Peak bytes Rust / K |
 |---|---:|---:|---:|---|---:|
@@ -1482,7 +1482,7 @@ so the difference does not isolate the optimization. Equivalent Rust
 can inline the loop and avoid foreign calls. Shipping Rust stores a
 smaller stack row. The Rust control interval for layout was −32.98%
 to +113.26%, making the size of its regression uncertain. The
-[copy profile](cow-profile.json) also found that avoiding clean copies
+[copy profile](pre-edges-cow-profile.json) also found that avoiding clean copies
 saved 6,274 peak bytes while the integrated path remained slower than
 Rust. There is no evidence for adoption. Keep shipping Rust.
 
@@ -1549,3 +1549,108 @@ original shaping-run assertion. Generated comparisons matched on
 separates the vector count, per-arm tests, Wasm tests and mutations.
 The repository wrapper timed out after 60.10 seconds. Its four
 component commands passed separately.
+
+## Borrowed edge queries
+
+[scope] The integration branch remained at aa4e82d684. Flow now
+uses [a K cursor](flow/edges.lsrk) for the borrowed edge range,
+opening and resumption tests, decoration and text continuity. Each
+query operates on one immutable borrow. The cursor requests a row
+by index. It never owns a pointer to a Rust Item. The typed
+public vector can change before the next call. Reusing a private
+index across calls would require a new publication contract. Both
+implementations assume the edge vector is ordered by byte.
+
+[observed] The [Rust observer](flow/oracle/edges.rs) changes the
+vector between 160 searches and records the range, the order of
+opening decorations, both predicates and the continuity decision.
+A missing key still has a precise insertion point. Equal byte
+offsets include ties at the maximum native offset. The K tests
+also exercise a maximum u64 count without allocating a table
+that large. A query with different styles needs no row.
+
+The [adapter](flow/oracle/adapter/edges.rs) supplies byte offsets
+during binary search. Only phase 3 asks for an item kind and
+paint flag. The initial version projected both fields on every
+request. Both runs returned identical hashes for the [boxed
+paragraph, nested item stream and complete layout](bench.json).
+
+### Cost of the borrowed view
+
+The [query comparison](oracle/edge_bench.rs) runs 3,101 keys over
+4,097 sorted rows and checks every result against Rust before
+timing. Eight iterations make a timing sample. The two sides receive
+the same borrowed rows and keys. Optimized Rust can reuse bounds
+across all three answers. K requests three independent queries to
+match the current public call pattern. The comparison includes that
+difference in work. It cannot isolate the cost of the search loop
+alone. The [shipping comparison](oracle/layout_bench.rs) builds and
+lays out a paragraph containing 128 inline boxes. Its input is
+outside the measurement. Four preparations and layouts make a
+timing sample. One call supplies peak requested heap bytes.
+
+The [first run](first-edges-bench.json) and [repeat](bench.json)
+each include 21 alternating pairs on 31 workloads. The change is
+the median of paired ratios. The bounds are the fifth and seventeenth
+ordered changes. The final two columns report a second observation
+of Rust and peak requested bytes.
+
+| Case | Rust ns | K path ns | Change | Bounds | Rust control bounds | Peak bytes Rust / K |
+|---|---:|---:|---:|---|---|---:|
+| Queries, first | 957,625 | 4,607,375 | +381.63% | +365.21 to +544.42% | −26.45 to +1.80% | 0 / 0 |
+| Queries, repeat | 952,541 | 4,801,667 | +394.98% | +375.07 to +420.96% | −27.56 to +0.98% | 0 / 0 |
+| Boxes, first | 629,875 | 1,087,875 | +81.40% | +68.50 to +122.27% | −3.51 to +27.04% | 161,876 / 161,876 |
+| Boxes, repeat | 636,333 | 1,080,834 | +71.05% | +64.74 to +76.38% | −0.86 to +1.22% | 161,876 / 161,876 |
+| Complete layout, repeat | 9,730,375 | 14,697,833 | +46.61% | −3.17 to +59.68% | −42.83 to +41.99% | 292,348 / 323,220 |
+
+The [separate profile](cow-profile.json) runs the same query cases
+with counters compiled only for the untimed binary. It measured 9,303
+begins, 74,426 lower-bound requests, 65,472 upper-bound requests,
+5,149 tie scans and 2,657 successor checks. Just 3.49% of the 147,704
+row requests needed the extra payload. Reducing those reads left
+the number of calls unchanged. The repeat did not establish a
+speedup. The raw boxed medians were close across runs, and both
+remained much slower than shipping Rust. Keep shipping Rust.
+
+### Sub-RFC G. A checked view of a projected field
+
+[proposal] Allow a callee to read the ordered byte column of a
+borrowed row table without copying the table or calling the host
+per element. The producer would attest the element layout, width,
+stride, count and generation. Restrict the first version to numeric
+fields with checked alignment and bounds. Reject any view derived
+from an unstable Rust enum layout. Today the caller keeps each
+typed Item in Rust and lends one requested byte offset at a time.
+
+[test] Refuse offset and stride overflow, escaping a temporary loan,
+resizing while borrowed, overlapping writes and use after generation
+change. Repeat the tied and missing key cases at full width. Compare
+a fused query against both optimized Rust and the three current
+calls. The main alternative is to move the caller into the arena
+that already owns ordered TeFlowEdge rows. Measure that path too
+before proposing an ABI addition. Astra 6.3, Fable and Neon remain
+open under the lane's prohibition on independent review.
+
+### Mutation costs and controls
+
+The [sample driver](oracle/mutate.py) and [sibling driver](oracle/shared_mutate.py)
+share the same limits and require explicit changed files. A native
+development build with Lean runs the fixed answers first. The
+[fast runner](oracle/fast_replay.py) reads the previously recorded
+K suite. It compiles an owner observer once and links it with the
+changed library. The first failed assertion ends the run. A
+survivor goes to the full command.
+
+Only flow/edges.lsrk was sampled in this pass. The first 16 changes
+gave 13 fast refusals and three survivors after full replay. Separate
+checks for each guard and for unnecessary requests caught the
+survivors. Extending the recorded answers to cover the exact empty
+range yielded 16 fast refusals, zero slow fallbacks and no timeouts.
+The ledger counts the final sample once. All 46 distinct unchanged
+K test units and four owner observers passed in separate controls.
+Two unchanged sample requests and limits of −1, 0 and 41 launched
+no mutation processes. Changing a source, replay unit or answer digest
+invalidated reuse. The [input manifest](sample-inputs.json) keeps
+the original inline launcher hash for provenance and verifies the
+unchanged replay function. The new edge row includes both script
+hashes and the exact vector, test unit, source, vendor and pin data.

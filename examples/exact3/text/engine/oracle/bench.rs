@@ -3,6 +3,7 @@
 mod memory;
 mod inline_bench;
 mod inline_stack;
+mod edge_bench;
 #[allow(dead_code)]
 #[path = "adapter/scan.rs"]
 mod scan;
@@ -96,6 +97,7 @@ fn samples(name: &str, mut f: impl FnMut(bool) -> usize) {
 
 fn main() {
     inline_stack::cases();
+    edge_bench::cases();
     work_cases();
     retirement_cases();
     let corpus =

@@ -84,6 +84,7 @@
       "flow/items.lsrk",
       "flow/index.lsrk",
       "flow/inline.lsrk",
+      "flow/edges.lsrk",
       "flow/paragraph.lsrk",
       "flow/store.lsrk",
       "flow/publish.lsrk",
@@ -109,13 +110,13 @@
       "edit/source.lsrk",
       "edit/edit.lsrk"
     ],
-    "symbols": 1422,
-    "sha256": "96e81fe3fe02e720916ac6acd1eadd88ba3aabd94202586558dff8f19a23f69a",
-    "approved": 1450,
-    "residual": 938,
+    "symbols": 1426,
+    "sha256": "5b0bbfe21e5388aef773a276ad77b153ff9086b7d2f4c2d4e1391a5cac901475",
+    "approved": 1453,
+    "residual": 942,
     "wasm32": {
-      "approved": 1450,
-      "residual": 938
+      "approved": 1453,
+      "residual": 942
     }
   }
 }
