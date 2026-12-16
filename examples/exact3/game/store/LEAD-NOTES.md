@@ -8,6 +8,8 @@ See [native imports](PLAN.md#native-record-imports) for generating fields.lsrk i
 
 ## base
 
+The component.rs adapter now calls gs_listed_lookup from [shared/listed.lsrk](shared/listed.lsrk) through gs_listed_slot. It preserves the first matching base, missing-list panic and overflow diagnostic. Keep the concrete type check at the Rust boundary.
+
 Import [shared/kind.lsrk](shared/kind.lsrk) for GsRegistration. page.rs now registers Kind using gs_kind_install, including layout offsets, stride, class, drop and copy tags. gs_kind_copy selects the typed or byte-copy operation. In component.rs and column_stats.rs use gs_kind_find on the registered descriptors before resolving class or static name. The host retains the type witness and name.
 
 Import [shared/slot.lsrk](shared/slot.lsrk) for byte storage. In page.rs use gs_slot_address for typed backing. For initialized bytes claim a GsByteSlot with gs_slot_claim and publish each row with gs_slot_write. Use gs_slot_erase on removal. The existing slab retains reference ownership.
@@ -27,6 +29,8 @@ Keep stack.lsrk, owner.lsrk and bounded.lsrk separate. The lead checks them alon
 The inherited stack audit timed out after 90 seconds with the comparison at stack.lsrk line 60 changed from `pass==1` to `pass!=1`. Reaching the end on pass 2 restarts pass 2 forever. The scan now counts at most two complete passes and its restart fault is detected.
 
 ## store
+
+For lib.rs and column.rs, build one Arena[GsListedQuery] per schema with gs_listed_register from [shared/listed.lsrk](shared/listed.lsrk). Supply the column bases for saved and derived members. A look position can have the same number and belongs to a different table.
 
 Import [shared/kind.lsrk](shared/kind.lsrk) for GsRegistration. In column.rs and lib.rs read the row size, width and stored class from GsRegistration. Check the width against the store width before accepting a column. Use gs_kind_copy before handing a registered clone to the component implementation.
 
@@ -59,6 +63,8 @@ Import [shared/loan.lsrk](shared/loan.lsrk) for GsRowLoan. In column/derive.rs, 
 The existing word and span calls are included in the combined build. No pending request.
 
 ## query
+
+For query.rs bind the requested GsListed with gs_listed_query in [shared/listed.lsrk](shared/listed.lsrk) before creating a stored term. Require a successful bind and a saved or derived declaration. Rebind when the schema changes.
 
 Import [shared/loan.lsrk](shared/loan.lsrk) for GsRowLoan. In dense.rs, lending.rs and query.rs apply gs_loan_open and gs_loan_find to the interval on each selected backing. A failed search for a dense run cannot be interpreted as an absent first row unless count is zero.
 
@@ -131,3 +137,7 @@ The [contracts](EXPORTS.md) include the files to vendor. Counts below cover over
 * Work / PresentWork uses [shared/core/meter.lsrk](shared/core/meter.lsrk) for 2,162 waiting lines. At publication the cumulative graph passed 12 tests on each native arm and 12 Wasm exports.
 
 The [expanded consumer check](shared/core/evidence.json) now passes 24 tests on each native arm and Wasm. The [combined scenario](oracle/clients.lsrk) uses all six interfaces in one restore and query. The checks use the pinned Rust reader and map as well as the existing K operations. Core controls vendor adoption and its own coverage ledger.
+
+## game/render-core consumer
+
+Component::LISTED uses [shared/listed.lsrk](shared/listed.lsrk) for the 16 lines in looks.rs. Register the four Place constants with the schema owner's type key and the look base table. Bind and check the result before using the look index. See the [contract](EXPORTS.md#componentlisted-for-gamerender-core) and [import example](shared/listed_test.lsrk). Three tests passed on each native arm and Wasm, and all 40 seeded faults were refused. Downstream adoption belongs to game/render-core.

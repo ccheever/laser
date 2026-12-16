@@ -11,8 +11,8 @@ Read a method cell as the given K prefix followed by each Rust method name. An e
 | Rust public item | K counterpart | Owner |
 |---|---|---|
 | Entity { index, generation }, Default, Ord, Hash, Display, Data { encode, decode, shape }, SavedField::INLINE | GsEntity, gs_entity_default, gs_entity_compare, gs_entity_hash, gs_entity_display, gs_entity_encode, gs_entity_decode, gs_entity_shape, gs_entity_schema, inline true | Allocator issues pairs, borrower owns encoded window |
-| ListId.0, Class { Saved, Derived, Look }, Listed::by_the_list_macro, Component { ID, LIST, INDEX, CLASS, LISTED }, Stored | u64, GS_CLASS_*, GsComponent { id, list, index, class, schema } with checked list witness and stored-class restriction | Registration |
-| listed_slot | gs_listed_slot | Registration borrows bases |
+| ListId.0, Class { Saved, Derived, Look }, Listed::by_the_list_macro, Component { ID, LIST, INDEX, CLASS, LISTED }, Stored | u64, GS_CLASS_*, [GsListed, GsListedQuery, gs_listed_register, gs_listed_query](shared/listed.lsrk) with separate look and column spaces. Rust retains TypeId and the Stored trait | Registration |
+| listed_slot | gs_listed_slot via gs_listed_lookup | Registration borrows bases |
 | Revision.0, Store, Bundle::insert, ReadOnly::drop | u64, GsStore, gs_bundle_insert, gs_read_only_drop | Store publishes allocator and freeze flag |
 | Store { new, set_fallback, fallback, own_has, own_has_slot, own_pages, poisoned, columns, clear, slot, len, is_empty, alive, at, spawn, despawn, insert, remove, has, get, get_mut, require, require_mut, pages, query, observed_query, read_only, frozen, work, pages_copied, column_stats, reset_column_counters } | gs_store_ | Store, each returned guard owns a release token |
 | Kind { saved, saved_owned, derived, derived_owned, id, name, class, shape, page_bytes }, Drop | GsKind, gs_kind_ including drop | Kind pool owns slabs and schema |

@@ -1,6 +1,7 @@
 """Replay only the entries relevant to the K source under kmutate."""
 from pathlib import Path
 import json
+from test_report import test_arguments, complete
 import os
 import re
 import shutil
@@ -17,7 +18,7 @@ CASES = {
     'base/reduce': ('rounded distance walk', 'base/reduce base/work'),
     'base/work': ('counter fault walk', 'base/work base/reduce'),
     'base/present_work': ('present present_tags', 'base/present_work'),
-    'base/component': ('identity entity list schema', 'base/component'),
+    'base/component': ('identity entity list schema', 'base/component shared/listed'),
     'base/column_stats': ('stats charges wide equalstats', 'base/column_stats base/page/layout'),
     'base/page/decode': ('address windows', 'base/page/table base/page/decode shared/slot'),
     'base/page/layout': ('layout generations', 'base/page/layout base/page/table'),
@@ -91,6 +92,15 @@ def native(src, dest):
     return code+'\n'+tests
 
 
+def exercise(root):
+    args = test_arguments((os.environ['LASER'], 'test', root, '--json'))
+    result = subprocess.run(args, text=True, stdout=subprocess.PIPE)
+    complete(args, result.stdout, result.returncode, reject=result.returncode != 0)
+    if result.returncode:
+        print(result.stdout)
+        sys.exit(result.returncode)
+
+
 def check(file):
     src = Path(file).with_suffix('').as_posix()
     with tempfile.TemporaryDirectory(dir=os.environ['TMPDIR']) as directory:
@@ -102,10 +112,7 @@ def check(file):
                 for p in [*root.parent.glob("*.lsrk"), Path("shared/kind.lsrk")]:
                     shutil.copyfile(p, Path(directory)/p.name)
                 root = Path(directory)/root.name
-            out = subprocess.run([os.environ['LASER'], 'test', root, '--json'], text=True, stdout=subprocess.PIPE)
-            if out.returncode:
-                sys.exit(out.returncode)
-            assert json.loads(out.stdout)['passed'] > 0
+            exercise(root)
             return
         if extra.exists() and Path(file).name in extra.read_text().splitlines():
             from local import program
@@ -117,13 +124,7 @@ def check(file):
             return
         root = Path(directory)/'check.lsrk'
         root.write_text(code)
-        out = subprocess.run([os.environ['LASER'],'test',root,'--json'],
-                             text=True, stdout=subprocess.PIPE)
-        if out.returncode:
-            print(out.stdout)
-            sys.exit(out.returncode)
-        result = json.loads(out.stdout)
-        assert result['ok'] and result['passed'] > 0
+        exercise(root)
 
 
 if __name__ == '__main__':

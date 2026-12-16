@@ -1118,5 +1118,255 @@
         "result": "refused"
       }
     ]
+  },
+  {
+    "file": "shared/listed.lsrk",
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": "3cc1623b9891b69efe5dde00149ff08ec3834cd08efddd8f9c3ca404dc030fc1",
+    "seed": 1,
+    "seeded": 40,
+    "refused": 40,
+    "edits": [
+      {
+        "line": "18",
+        "was": "!=",
+        "became": "==",
+        "result": "refused"
+      },
+      {
+        "line": "18",
+        "was": "(bases.len&1)!=0",
+        "became": "false",
+        "result": "refused"
+      },
+      {
+        "line": "22",
+        "was": "bases[at]==list",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "line": "22",
+        "was": "bases[at]==list",
+        "became": "false",
+        "result": "refused"
+      },
+      {
+        "line": "24",
+        "was": ">",
+        "became": ">=",
+        "result": "refused"
+      },
+      {
+        "line": "31",
+        "was": "==",
+        "became": "!=",
+        "result": "refused"
+      },
+      {
+        "line": "31",
+        "was": "false",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "line": "31",
+        "was": "member.schema==0 or member.type_key==0 or member.class>2",
+        "became": "false",
+        "result": "refused"
+      },
+      {
+        "line": "33",
+        "was": "false",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "line": "33",
+        "was": ">",
+        "became": ">=",
+        "result": "refused"
+      },
+      {
+        "line": "33",
+        "was": "at>4294967295",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "line": "35",
+        "was": "<",
+        "became": "<=",
+        "result": "refused"
+      },
+      {
+        "line": "38",
+        "was": "!=",
+        "became": "==",
+        "result": "refused"
+      },
+      {
+        "line": "38",
+        "was": "==",
+        "became": "!=",
+        "result": "refused"
+      },
+      {
+        "line": "38",
+        "was": "or",
+        "became": "and",
+        "result": "refused"
+      },
+      {
+        "line": "38",
+        "was": "==",
+        "became": "!=",
+        "result": "refused"
+      },
+      {
+        "line": "38",
+        "was": "or",
+        "became": "and",
+        "result": "refused"
+      },
+      {
+        "line": "38",
+        "was": "prior.schema!=member.schema or prior.type_key==member.type_key or prior.id==member.id",
+        "became": "false",
+        "result": "refused"
+      },
+      {
+        "line": "38",
+        "was": "prior.schema!=member.schema or prior.type_key==member.type_key or prior.id==member.id",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "line": "39",
+        "was": "==",
+        "became": "!=",
+        "result": "refused"
+      },
+      {
+        "line": "39",
+        "was": "==",
+        "became": "!=",
+        "result": "refused"
+      },
+      {
+        "line": "40",
+        "was": "row.slot==slot",
+        "became": "false",
+        "result": "refused"
+      },
+      {
+        "line": "41",
+        "was": "and",
+        "became": "or",
+        "result": "refused"
+      },
+      {
+        "line": "41",
+        "was": "==",
+        "became": "!=",
+        "result": "refused"
+      },
+      {
+        "line": "41",
+        "was": "false",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "line": "47",
+        "was": "false",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "line": "48",
+        "was": "<",
+        "became": "<=",
+        "result": "refused"
+      },
+      {
+        "line": "51",
+        "was": "==",
+        "became": "!=",
+        "result": "refused"
+      },
+      {
+        "line": "51",
+        "was": "prior.type_key==member.type_key",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "line": "51",
+        "was": "prior.type_key==member.type_key",
+        "became": "false",
+        "result": "refused"
+      },
+      {
+        "line": "52",
+        "was": "!=",
+        "became": "==",
+        "result": "refused"
+      },
+      {
+        "line": "52",
+        "was": "prior.schema!=schema or prior.id!=member.id or prior.list!=member.list",
+        "became": "false",
+        "result": "refused"
+      },
+      {
+        "line": "52",
+        "was": "prior.schema!=schema or prior.id!=member.id or prior.list!=member.list",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "line": "53",
+        "was": "false",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "line": "53",
+        "was": "!=",
+        "became": "==",
+        "result": "refused"
+      },
+      {
+        "line": "53",
+        "was": "prior.index!=member.index or prior.class!=member.class",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "line": "53",
+        "was": "!=",
+        "became": "==",
+        "result": "refused"
+      },
+      {
+        "line": "53",
+        "was": "or",
+        "became": "and",
+        "result": "refused"
+      },
+      {
+        "line": "55",
+        "was": "true",
+        "became": "false",
+        "result": "refused"
+      },
+      {
+        "line": "56",
+        "was": "false",
+        "became": "true",
+        "result": "refused"
+      }
+    ]
   }
 ]

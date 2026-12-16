@@ -1,6 +1,6 @@
 # Shared store interface
 
-Copy the provider unchanged beside the importing K file. Import each function and record by name. The three base providers have no crate-local imports. Their tests use the same import graph as a downstream caller. New layouts will have new names.
+Copy the provider unchanged beside the importing K file. Import each function and record by name. The four base providers have no crate-local imports. Their tests use the same import graph as a downstream caller. New layouts will have new names.
 
 ## Table row loans
 
@@ -124,3 +124,15 @@ Vendor [shared/core/meter.lsrk](shared/core/meter.lsrk). Its GsPresentWork is th
 * gs_meter_add and gs_meter_get take the Count tag from types.lsrk for slots 0 through 38, including pages copied, bytes copied and pages allocated at 18, 19 and 20. Slots 39 through 53 follow GsPresentWork field order. gs_meter_present returns the snapshot used by the presentation driver.
 * gs_meter_pass adds one scan's actual page and row probes to Count and PresentWork together, then the presentation's visited, copied, allocated, lookups and replayed deltas. Pass the search delta from the consumer's index and the replay delta from GsPreparedBanks. Charge each event once. Temporary list entries and candidate slots have different units from page copies and allocations. Overflow refuses the entire pass.
 * gs_meter_reset clears presentation counters or all counters. It preserves fault and permutation controls. gs_meter_fault, gs_meter_inject and gs_meter_permute implement the two-limb mask and ordering seed from base/work.lsrk. Privileged injection belongs only to the unsafe test boundary. Unmetered banks report zero and reject fault injection.
+
+## Component::LISTED for game/render-core
+
+Vendor [shared/listed.lsrk](shared/listed.lsrk) alone for the 16 lines in `game/render-core/src/looks.rs`. The [importing client](shared/listed_test.lsrk) registers Place alongside a stored column and exercises both queries. The [Rust oracle](oracle/listed.rs) reads the constants from the actual macro expansion, checks the marker and verifies the entry in the published look list.
+
+* Construct `GsListed(schema, type_key, list, id, index, class)`. The first four fields are u64 and the last two are u32. The schema owner assigns a fresh nonzero key to each schema and a distinct nonzero type key to each concrete type within it. Keep those assignments stable until all queries expire. The type key stands for concrete type identity, independently of the name hash. Use the same schema and type keys at registration and query time.
+* For Place, pass `rc_place_list()`, `rc_place_id()`, `rc_place_index()` and `rc_place_class()` in that order. They must equal `0xffc28d752b99bd39`, `0x13b3f5afa0862d1c`, 0 and 2. The render crate owns the value, the pose and its equality.
+* Start one empty `Arena[GsListedQuery]` per schema. Call `gs_listed_register(edit rows:, member:, bases:)` for each declaration before publication. The borrowed u64 pairs hold list and base. Use column bases for saved (0) and derived (1) members, look bases for looks (2). The two spaces may share numeric positions. A false result leaves the registration unpublished. Discard an incomplete schema.
+* Call `gs_listed_query(edit rows:, schema:, member:, edit bound:)` against that registry. Success returns true and writes a `GsListedQuery` holding the registered `member` and its u32 `slot`. Failure preserves the previous output. Use it only on success. Rebind against the active schema before using a cached declaration. A look slot indexes the look space only.
+* `gs_listed_lookup(bases:, list:, index:)` implements the base search used by the store ABI. It returns the first matching base plus index, 4294967296 for absence and 4294967297 for malformed pairs or overflow. This arithmetic alone conveys no type authority.
+
+The owner builds the registry from trusted declarations and keeps it immutable after publication. Plain numeric records do not seal a Rust trait implementation. Rust callers retain their TypeId comparison and registration lifetime.
