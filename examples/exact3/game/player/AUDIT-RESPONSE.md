@@ -56,3 +56,9 @@ The reviewer confirmed the existing rows. P-N7 is equivalent through the current
 The realtime destinations now use u64 frame counts and offsets. Rust lends a block for each channel write and bounded windows for clearing the tail. K computes the prefix to preserve in each window, including an odd trailing sample and failure paths. The large-offset checks exercise arithmetic for more than two full u32 windows without allocating a multi-gigabyte buffer. This change does not widen the non-realtime Player sample store.
 
 The first output sweep exposed four missing cases. The new checks distinguish failed and successful bank opens, increment a nonsaturated drop counter, keep a packet pending at the command limit and distinguish an exact fit from one byte too little. The new sweep refused 38 of 40 changes. Both remaining changes give equal outputs at equality.
+
+### Return paths
+
+The harness checks the generated consumers against the reviewed sources in `oracle/adapter/consumers.json`. The source checks rejected both restoring the stock body and retaining the K call before returning the stock body in 43 changed methods with matching Rust names and occurrence counts. These variants stop before Rust typechecking. Extra helpers and methods with changed multiplicity have no individual stock substitution. The complete generated modules are still checked.
+
+In a fresh test process for each of 71 local bindings reached by the original and supplemental test binaries, the wrapper calls K, traces success and replaces the returned value with an error. Each run must fail the selected test with that error. The separate value controls alter successful results and check specific Rust assertions. The evidence lists these three checks separately.

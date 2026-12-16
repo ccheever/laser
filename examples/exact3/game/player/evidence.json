@@ -79,124 +79,132 @@
       "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
-      "exit": 1
+      "command": "$LASER run $S/suite.lsrk --entry run_vectors",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
-      "exit": 1
+      "command": "$LASER run $S/suite.lsrk --entry run_vectors",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
-      "exit": 1
+      "command": "$LASER run $S/suite.lsrk --entry run_vectors",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
-      "exit": 1
+      "command": "$LASER run $S/suite.lsrk --entry run_vectors",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
-      "exit": 1
+      "command": "$LASER run $S/suite.lsrk --entry run_vectors",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
-      "exit": 1
+      "command": "$LASER run $S/suite.lsrk --entry run_vectors",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
-      "exit": 1
+      "command": "$LASER run $S/suite.lsrk --entry run_vectors",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
-      "exit": 1
+      "command": "$LASER run $S/suite.lsrk --entry run_vectors",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
-      "exit": 1
+      "command": "$LASER run $S/suite.lsrk --entry run_vectors",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
-      "exit": 1
+      "command": "$LASER run $S/suite.lsrk --entry run_vectors",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
-      "exit": 1
+      "command": "$LASER run $S/suite.lsrk --entry run_vectors",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
-      "exit": 1
+      "command": "$LASER run $S/suite.lsrk --entry run_vectors",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
-      "exit": 1
+      "command": "$LASER run $S/suite.lsrk --entry run_vectors",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
-      "exit": 1
+      "command": "$LASER run $S/suite.lsrk --entry run_vectors",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
-      "exit": 1
+      "command": "$LASER run $S/suite.lsrk --entry run_vectors",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
-      "exit": 1
+      "command": "$LASER run $S/suite.lsrk --entry run_vectors",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
-      "exit": 1
+      "command": "$LASER run $S/suite.lsrk --entry run_vectors",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
-      "exit": 1
+      "command": "$LASER run $S/suite.lsrk --entry run_vectors",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
-      "exit": 1
+      "command": "$LASER run $S/suite.lsrk --entry run_vectors",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
-      "exit": 1
+      "command": "$LASER run $S/suite.lsrk --entry run_vectors",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
-      "exit": 1
+      "command": "$LASER run $S/suite.lsrk --entry run_vectors",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
-      "exit": 1
+      "command": "$LASER run $S/suite.lsrk --entry run_vectors",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
-      "exit": 1
+      "command": "$LASER run $S/suite.lsrk --entry run_vectors",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
-      "exit": 1
+      "command": "$LASER run $S/suite.lsrk --entry run_vectors",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
-      "exit": 1
+      "command": "$LASER run $S/suite.lsrk --entry run_vectors",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
-      "exit": 1
+      "command": "$LASER run $S/suite.lsrk --entry run_vectors",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
-      "exit": 1
+      "command": "$LASER run $S/suite.lsrk --entry run_vectors",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
-      "exit": 1
+      "command": "$LASER run $S/suite.lsrk --entry run_vectors",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
-      "exit": 1
+      "command": "$LASER run $S/suite.lsrk --entry run_vectors",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
-      "exit": 1
+      "command": "$LASER run $S/suite.lsrk --entry run_vectors",
+      "exit": 0
+    },
+    {
+      "command": "$LASER run $S/suite.lsrk --entry run_vectors",
+      "exit": 0
+    },
+    {
+      "command": "$LASER run $S/suite.lsrk --entry run_vectors",
+      "exit": 0
     },
     {
       "command": "python3 oracle/adapter/run.py",
@@ -228,19 +236,24 @@
     "largest_fixed_locals_bytes": 10,
     "wasm_stack_bytes": 1048576
   },
-  "source_sha256": "13fc85196267f309a564c42dac2f43b455dc216254f8a315ad5f5f1283bf9c27",
+  "source_sha256": "709e0aee4c789fabd0e59fe0b43442d00f1739d2fc4e5c8264c2a02dffb574cb",
   "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "sweep": {
+    "file": "output.lsrk",
+    "refused": 38,
+    "manifest_sha256": "2c2aef59cc108d0023def38f0af65147ae3ace1143b598bc446a74560ca27221"
+  },
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "native64": {
-    "lean_approved_sites": 257,
-    "lean_total_sites": 391,
+    "lean_approved_sites": 258,
+    "lean_total_sites": 392,
     "lean_certify_ok": true,
     "residual": 134
   },
   "wasm32": {
-    "lean_approved_sites": 257,
-    "lean_total_sites": 391,
+    "lean_approved_sites": 258,
+    "lean_total_sites": 392,
     "lean_certify_ok": true,
     "residual": 134
   },
@@ -251,7 +264,7 @@
     "largest_fixed_locals_bytes": 1940,
     "wasm_stack_bytes": 1048576
   },
-  "audio_sha256": "7bd7f2830c5026d7436c1372da7f92407aad8bbe2a7098fc2c41a674bc64b05b",
+  "audio_sha256": "e48449e795da737cb2ee513d6352664800c82b38222a627d98156746be3cc578",
   "audio_wasm_exports": [
     "laser_ply_admit",
     "laser_ply_all",
@@ -331,8 +344,8 @@
     "laser_ply_volume"
   ],
   "cargo_artifacts": {
-    "exact_game_core": "release/libexact_game_core.rlib",
     "exact_game_host": "release/libexact_game_host.rlib",
+    "exact_game_core": "release/libexact_game_core.rlib",
     "exact_game_audio": "release/libexact_game_audio.rlib",
     "exact_game_audio_player": "release/libexact_game_audio_player.rlib"
   },
@@ -382,10 +395,13 @@
     "audit_packet_offsets",
     "audit_packet_lending",
     "audit_fifo",
-    "audit_enqueue"
+    "audit_enqueue",
+    "audit_busy_precedence",
+    "audit_wide_destinations",
+    "audit_consume_failures"
   ],
   "replay_audit": {
-    "declarations": 373,
+    "declarations": 379,
     "unresolved": [],
     "duplicates": [],
     "largest_fixed_locals_bytes": 131074,
@@ -400,161 +416,323 @@
     "native-asan-ubsan",
     "pilot"
   ],
-  "three_arm_passed": 188,
-  "wasm_passed": 188,
+  "three_arm_passed": 191,
+  "wasm_passed": 191,
   "mutations": [
     [
       "rate/1000",
       "rate/999",
-      18
+      {
+        "stage": "run_vectors",
+        "first_vector": 143
+      }
     ],
     [
       "q.count>=q.capacity",
       "q.count>q.capacity",
-      12
+      {
+        "stage": "run_vectors",
+        "first_vector": 12
+      }
     ],
     [
       "level>1000",
       "level>=1000",
-      2
+      {
+        "stage": "run_vectors",
+        "first_vector": 16
+      }
     ],
     [
       "previous+%1",
       "previous+%2",
-      7
+      {
+        "stage": "run_vectors",
+        "first_vector": 23
+      }
     ],
     [
       "counts.at(12)+%1",
       "counts.at(12)+%2",
-      3
+      {
+        "stage": "run_vectors",
+        "first_vector": 20
+      }
     ],
     [
       "lead<delay",
       "lead<=delay",
-      6
+      {
+        "stage": "run_vectors",
+        "first_vector": 32
+      }
     ],
     [
       "error< -ply_resync",
       "error<= -ply_resync",
-      3
+      {
+        "stage": "run_vectors",
+        "first_vector": 35
+      }
     ],
     [
       "ply_skip: u64=8",
       "ply_skip: u64=7",
-      10
+      {
+        "stage": "run_vectors",
+        "first_vector": 37
+      }
     ],
     [
       "lead+8",
       "lead+7",
-      19
+      {
+        "stage": "run_vectors",
+        "first_vector": 32
+      }
     ],
     [
       "current==expected",
       "current!=expected",
-      4
+      {
+        "stage": "run_vectors",
+        "first_vector": 85
+      }
     ],
     [
       "rate!=active",
       "rate==active",
-      4
+      {
+        "stage": "run_vectors",
+        "first_vector": 81
+      }
     ],
     [
       "if remaining>512",
       "if remaining>514",
-      1
+      {
+        "stage": "run_vectors",
+        "first_vector": 83
+      }
     ],
     [
       "if not gd_utf8(data): return v",
       "if true: return v",
-      3
+      {
+        "stage": "run_vectors",
+        "first_vector": 94
+      }
     ],
     [
       "if cap<32",
       "if cap<31",
-      1
+      {
+        "stage": "run_vectors",
+        "first_vector": 102
+      }
     ],
     [
       "bytes>r.maximum",
       "bytes>=r.maximum",
-      1
+      {
+        "stage": "run_vectors",
+        "first_vector": 109
+      }
     ],
     [
       "result==0: d.applied",
       "result!=0: d.applied",
-      8
+      {
+        "stage": "run_vectors",
+        "first_vector": 99
+      }
     ],
     [
       "meta[at]=arrived",
       "meta[at]=0",
-      7
+      {
+        "stage": "run_vectors",
+        "first_vector": 101
+      }
     ],
     [
       "if not ready or refused: return 6",
       "if ready or refused: return 6",
-      4
+      {
+        "stage": "run_vectors",
+        "first_vector": 112
+      }
     ],
     [
       "if first==0 and history: return 4",
       "if first!=0 and history: return 4",
-      3
+      {
+        "stage": "run_vectors",
+        "first_vector": 116
+      }
     ],
     [
       "if plain: return 2",
       "if not plain: return 2",
-      9
+      {
+        "stage": "run_vectors",
+        "first_vector": 111
+      }
     ],
     [
       "second: bit^0xffffffff",
       "second: bit^0xfffffffe",
-      2
+      {
+        "stage": "run_vectors",
+        "first_vector": 125
+      }
     ],
     [
       "if left<right: return left",
       "if left>right: return left",
-      4
+      {
+        "stage": "run_vectors",
+        "first_vector": 135
+      }
     ],
     [
       "else if phase==3: c.action=4",
       "else if phase==3: c.action=3",
-      3
+      {
+        "stage": "run_vectors",
+        "first_vector": 130
+      }
     ],
     [
       "if n<=src.len-32: commands=n",
       "if n<src.len-32: commands=n",
-      1
+      {
+        "stage": "run_vectors",
+        "first_vector": 5
+      }
     ],
     [
       "if not gd_utf8(name) or not gd_utf8(variant): return 0",
       "if not gd_utf8(name): return 0",
-      1
+      {
+        "stage": "run_vectors",
+        "first_vector": 93
+      }
     ],
     [
       "q.head+1)%q.capacity",
       "q.head+2)%q.capacity",
-      1
+      {
+        "stage": "run_vectors",
+        "first_vector": 181
+      }
     ],
     [
       "dst[2*i]=left.at(i)\n\t\tdst[2*i+1]=right.at(i)",
       "dst[2*i]=right.at(i)\n\t\tdst[2*i+1]=left.at(i)",
-      1
+      {
+        "stage": "run_vectors",
+        "first_vector": 180
+      }
     ],
     [
       "if stopped: return level|32768",
       "if stopped: return level|16384",
-      1
+      {
+        "stage": "run_vectors",
+        "first_vector": 182
+      }
     ],
     [
       "Hz; expected 8000..=192000",
       "Hz; expected 8001..=192000",
-      1
+      {
+        "stage": "run_vectors",
+        "first_vector": 183
+      }
     ],
     [
       "invalid master volume; fix: choose 0 through 1000",
       "invalid master volume; fix: choose 0 through 999",
-      1
+      {
+        "stage": "run_vectors",
+        "first_vector": 183
+      }
+    ],
+    [
+      "if active==0 or rate!=active: return 2",
+      "if (active==0 or rate!=active) and not busy: return 2",
+      {
+        "stage": "run_vectors",
+        "first_vector": 189
+      }
+    ],
+    [
+      "let keep=written-at",
+      "let keep=written",
+      {
+        "stage": "run_vectors",
+        "first_vector": 190
+      }
     ]
   ],
   "integration": {
+    "adapter_source_controls": {
+      "entries": 43,
+      "stock_refused": 43,
+      "discard_refused": 43,
+      "methods": {
+        "src/handoff.rs": [
+          "drain_into",
+          "dropped",
+          "is_empty",
+          "len",
+          "new#0",
+          "new#1",
+          "render_mixed",
+          "set_gains",
+          "try_push"
+        ],
+        "src/lib.rs": [
+          "hold",
+          "interleave",
+          "mix",
+          "new",
+          "open",
+          "open_plain",
+          "produce",
+          "push",
+          "queued",
+          "refuse",
+          "render",
+          "render_interleaved",
+          "reserve",
+          "set_volume",
+          "stretch",
+          "tick",
+          "validate_volume"
+        ],
+        "src/output.rs": [
+          "apply",
+          "clear",
+          "configure",
+          "drain_into_no_alloc",
+          "dropped",
+          "is_empty",
+          "len",
+          "new#0",
+          "new#1",
+          "push",
+          "render_chunks_realtime",
+          "render_interleaved_realtime",
+          "render_planar_realtime",
+          "set",
+          "set_pause_bit",
+          "try_push_for_generation",
+          "unpack_stream_state"
+        ]
+      }
+    },
     "audio-player": {
       "k_bodies": [
         "ga_bank_bytes",
@@ -875,6 +1053,83 @@
         "ply_tick"
       ],
       "examples": []
+    },
+    "missing_returns": {
+      "entries": 71,
+      "refused": 71,
+      "cases": {
+        "ply_admit": "abi_helpers",
+        "ply_all": "a_pause_is_silence_that_resumes_from_where_it_was",
+        "ply_apply": "a_history_past_the_bound_counts_what_it_does_not_hold",
+        "ply_bank": "sounds_cross_as_bytes_and_bad_ones_are_refused",
+        "ply_batch": "a_history_past_the_bound_counts_what_it_does_not_hold",
+        "ply_begin": "a_history_past_the_bound_counts_what_it_does_not_hold",
+        "ply_bridge": "abi_helpers",
+        "ply_callback": "seeded_invalid_audio_bank_rates_and_mismatch_are_refused",
+        "ply_channel": "same_rate_reconnect_ring_full_recovery_and_burst_drain_stay_zero_alloc_and_refusal_free",
+        "ply_chunk": "abi_helpers",
+        "ply_clear": "seeded_invalid_audio_bank_rates_and_mismatch_are_refused",
+        "ply_compact": "a_history_past_the_bound_counts_what_it_does_not_hold",
+        "ply_configure": "abi_helpers",
+        "ply_consume": "dynamic_sample_rate_reconfigure_and_pause_interrupt_fade_work_cleanly",
+        "ply_control": "seeded_invalid_audio_bank_rates_and_mismatch_are_refused",
+        "ply_decode_words": "a_history_past_the_bound_counts_what_it_does_not_hold",
+        "ply_drain": "exm1_music_scheduler_mixes_pre_clamp_beside_player_output",
+        "ply_empty": "hosted_world_sound_sink_hands_off_batches_to_player_without_frame_thread_mixing",
+        "ply_enqueue": "handoff_queue_enforces_capacity_and_size_bounds_without_blocking",
+        "ply_envelope": "handoff_queue_enforces_capacity_and_size_bounds_without_blocking",
+        "ply_fast": "abi_helpers",
+        "ply_feed": "a_history_past_the_bound_counts_what_it_does_not_hold",
+        "ply_fetch": "dynamic_sample_rate_reconfigure_and_pause_interrupt_fade_work_cleanly",
+        "ply_gain_new": "sounds_cross_as_bytes_and_bad_ones_are_refused",
+        "ply_generation": "dynamic_sample_rate_reconfigure_and_pause_interrupt_fade_work_cleanly",
+        "ply_held": "a_history_begun_late_or_anew_plays_from_its_first_tick",
+        "ply_interleave": "exm1_music_scheduler_mixes_pre_clamp_beside_player_output",
+        "ply_layout": "seeded_invalid_audio_bank_rates_and_mismatch_are_refused",
+        "ply_ledger": "a_history_past_the_bound_counts_what_it_does_not_hold",
+        "ply_message": "seeded_invalid_audio_bank_rates_and_mismatch_are_refused",
+        "ply_mix": "a_history_past_the_bound_counts_what_it_does_not_hold",
+        "ply_mix_begin": "a_history_past_the_bound_counts_what_it_does_not_hold",
+        "ply_mix_new": "sounds_cross_as_bytes_and_bad_ones_are_refused",
+        "ply_music_gains": "abi_helpers",
+        "ply_music_new": "music_bridge_renders_combined_player_and_exm1_stream",
+        "ply_music_step": "music_bridge_renders_combined_player_and_exm1_stream",
+        "ply_music_trim": "abi_helpers",
+        "ply_node": "seeded_invalid_audio_bank_rates_and_mismatch_are_refused",
+        "ply_packet_read": "abi_helpers",
+        "ply_packet_write": "abi_helpers",
+        "ply_pause": "dynamic_sample_rate_reconfigure_and_pause_interrupt_fade_work_cleanly",
+        "ply_plan": "handoff_queue_enforces_capacity_and_size_bounds_without_blocking",
+        "ply_player_new": "sounds_cross_as_bytes_and_bad_ones_are_refused",
+        "ply_player_push": "a_history_past_the_bound_counts_what_it_does_not_hold",
+        "ply_pop": "abi_helpers",
+        "ply_post": "abi_helpers",
+        "ply_produce": "a_history_past_the_bound_counts_what_it_does_not_hold",
+        "ply_queue": "handoff_queue_enforces_capacity_and_size_bounds_without_blocking",
+        "ply_ramp": "a_skip_fades_out_and_in",
+        "ply_ready": "a_history_past_the_bound_counts_what_it_does_not_hold",
+        "ply_refuse": "sounds_cross_as_bytes_and_bad_ones_are_refused",
+        "ply_render": "abi_helpers",
+        "ply_reserve": "abi_helpers",
+        "ply_sample_count": "a_history_past_the_bound_counts_what_it_does_not_hold",
+        "ply_set_volume": "master_reaches_buffered_hits_and_loops_without_a_tick_or_a_digest_change",
+        "ply_silence_tail": "seeded_invalid_audio_bank_rates_and_mismatch_are_refused",
+        "ply_slot_capacity": "abi_helpers",
+        "ply_started": "abi_helpers",
+        "ply_stereo": "dynamic_sample_rate_reconfigure_and_pause_interrupt_fade_work_cleanly",
+        "ply_stopped": "master_reaches_buffered_hits_and_loops_without_a_tick_or_a_digest_change",
+        "ply_storage": "seeded_invalid_audio_bank_rates_and_mismatch_are_refused",
+        "ply_storage_bytes": "seeded_invalid_audio_bank_rates_and_mismatch_are_refused",
+        "ply_store": "dynamic_sample_rate_reconfigure_and_pause_interrupt_fade_work_cleanly",
+        "ply_stream": "abi_helpers",
+        "ply_stretch": "public_stretch",
+        "ply_tail": "seeded_invalid_audio_bank_rates_and_mismatch_are_refused",
+        "ply_tick": "abi_helpers",
+        "ply_transfer": "abi_helpers",
+        "ply_unmute": "dynamic_sample_rate_reconfigure_and_pause_interrupt_fade_work_cleanly",
+        "ply_unpack": "seeded_invalid_audio_bank_rates_and_mismatch_are_refused",
+        "ply_volume": "master_reaches_buffered_hits_and_loops_without_a_tick_or_a_digest_change"
+      }
     }
   }
 }
