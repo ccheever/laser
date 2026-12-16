@@ -16,7 +16,7 @@ The record declarations were frozen in 5f1f9f83f before the plan in
 | 4 | 0 | 0 |
 | Total | 102 | 29,942 |
 
-Coverage by status includes 20 complete (4,858 lines), 80 partial (24,784 lines), 2 replayed (300 lines).
+Coverage by status includes 21 complete (5,002 lines), 79 partial (24,640 lines), 2 replayed (300 lines).
 
 Each source or test appears in one group only. The root coverage table
 contains frames. Every other table is under the named directory. Rung 2
@@ -27,7 +27,7 @@ on a partial row applies to the described behavior only.
 All 16 groups reached differential testing. Integration is blocked
 across the crate. For each partial file the coverage note identifies
 the tested behavior and the part still in Rust. The incomplete named
-solver-removal target stays at rung 0. The other 79 partial files have
+solver-removal target stays at rung 0. The other 78 partial files have
 rung 2 for the stated subset. No release change is proposed.
 
 ### Shared interfaces and completed rows
@@ -41,11 +41,12 @@ now use the shared storage in place of their Rust constructors.
 |---|---:|---|---|
 | `controls/scroll_flex.rs` | 94 | Property payloads, family, 52 ordered names and full trees | [Flex](flex/evidence.json) |
 | `controls/viewport_direction.rs` | 56 | Case and name arenas, family, 24 ordered names and full trees | [Blocks](blocks/evidence.json) |
+| `controls/margins.rs` | 144 | Two families, 138 ordered names and full trees | [Blocks](blocks/evidence.json) |
 | `generate.rs` | 870 | Family labels, all 19,000 trees and 84 distinct-key counts | [Generator](generator/evidence.json) |
 
 The adapters decode K output. Omitted calls and substituted answers
-fail the checks. These three changes move 1,020 lines to complete at rung 2.
-The 79 partial files with 24,772 lines still use at least one Rust boundary.
+fail the checks. These four changes move 1,164 lines to complete at rung 2.
+The 78 partial files with 24,628 lines still use at least one Rust boundary.
 A file can depend on several interfaces. Their waiting counts overlap.
 The separate 12-line solver removal test needs upstream source repairs.
 
@@ -54,7 +55,7 @@ records and 81 public operations. [LEAD-NOTES.md](LEAD-NOTES.md) maps
 imports to each group's remaining Rust work. [NEEDS.md](NEEDS.md) lists
 the APIs required from other owners. The [publication log](shared/gates.tsv)
 records each module's sibling tests and both joined library builds.
-The [latest joined check](shared/joined.json) checks all three adoptions.
+The [latest joined check](shared/joined.json) includes all four producers.
 The paired Rust suites run separately as part of the full crate command.
 
 Two [layout API tests](providers.json) exercise acceptance and refusal
@@ -77,9 +78,9 @@ first full property run on 33fccc41a4. No fixture was changed.
 | Release parity consumer | 161 / 0 / 39 | 161 / 0 / 39 |
 | Debug inline controls | 30 / 2 / 13 | 30 / 2 / 13 |
 
-On compiler 3214567e the joined library includes 151 distinct portable
-sources. Both targets verified 8,591 of 11,405 sites with Lean and kept
-2,814 runtime checks. The frozen import probe checks all 159 fields of
+On compiler 3214567e the joined library includes 152 distinct portable
+sources. Both targets verified 8,770 of 11,663 sites with Lean and kept
+2,893 runtime checks. The frozen import probe checks all 159 fields of
 28 records on both targets. All 24 vendored base files match snapshot
 007. The Exact3 oracle is fa6a2bcc.
 
@@ -100,8 +101,9 @@ Pilot. Each runs the same tests. The two private measurement tests use
 a native owner. The targeted fault column counts separate changes
 that each caused at least one test to fail. It excludes sweep and
 skip trials. The [supplementary sample](mutation-pins.tsv) covers 141
-production files. The new population producer rejected five of five on 3214567e. The 26 new modules and two edited producers account
-for 85 refusals in 87 trials on 335a4d45. The other 112 files retain
+production files. The population and margin producers rejected all ten
+sampled faults on 3214567e. The 26 shared modules and two prior producers
+account for 85 refusals in 87 trials on 335a4d45. The other 111 files retain
 their earlier samples. [Nine survivors](mutation-survivors.tsv) have
 equivalent results on the stated domains.
 
@@ -116,7 +118,7 @@ equivalent results on the stated domains.
 | ledger | 326 | 326 | 13 | 12 | 12 |
 | controls | 541 | 541 | 11 | 14 | 14 |
 | inline | 555 | 555 | 34 | 204 | 204 |
-| blocks | 313 | 313 | 41 | 28 | 28 |
+| blocks | 452 | 452 | 47 | 31 | 31 |
 | columns | 368 | 368 | 10 | 16 | 16 |
 | grid | 490 | 490 | 9 | 15 | 16 |
 | flex | 897 | 897 | 12 | 26 | 26 |
@@ -125,7 +127,7 @@ equivalent results on the stated domains.
 | equivalence | 635 | 635 | 11 | 8 | 8 |
 | shared | 47 | 47 | 0 | 77 | 79 |
 | layout API borrower | 2 | 2 | 0 | 0 | 0 |
-| Total | 9,847 | 9,845 | 248 | 746 | 755 |
+| Total | 9,986 | 9,984 | 254 | 749 | 758 |
 
 ### Equivalence
 
@@ -199,11 +201,11 @@ and published trees.
 ### Blocks
 
 The offline harness compared 1,810 entries and ran 42 original release
-test bodies. K publishes 102 of the trees directly. The 24 viewport
-trees now also have a complete ordered batch with names. The 313 checks
-passed on each target and all 41 targeted faults were caught. K selects
-writing modes and handles special calculated displacements. The test
-rejects a bypass of each of 31 parameter generators. Most typed control
+test bodies. K publishes 162 trees and their names across 24 viewport,
+78 minimum-height and 60 scroll-margin cases. All 452 checks passed
+on each target. The suite caught all 47 targeted faults and rejected
+32 adapter bypasses. K also selects writing modes and handles special
+calculated displacements. Most typed control
 templates still use Rust. See [block research](blocks/research.md).
 
 ### Controls

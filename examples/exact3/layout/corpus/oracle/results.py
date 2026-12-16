@@ -155,6 +155,18 @@ def audit_groups(groups, joined, root):
         for row in table(base / 'coverage.csv', ','):
             for path in row['k_paths'].split():
                 assert (base / path).is_file() or Path(path).is_file(), (name, path)
+        if name == 'generator':
+            result = proof['differential']
+            assert result['families'] == [1000] * 19 and result['labels'] == 19000
+            assert result['variety'] == 84
+            assert result['population_sets'] == result['wasm_population_sets'] == 28
+            assert result['bypass_refused']
+            assert set(result['population_refused']) == {'variety-skip', 'variety-replace', 'labels-skip'}
+        if name == 'blocks':
+            result = proof['differential']
+            assert {'viewport', 'minimum', 'scroll'} <= set(result['bypass_refused'])
+            assert len(result['offline']) == 42 and result['templates'] == 1810
+            assert result['offsets'] == {'known': 625000, 'unknown': 375000}
         if name == 'frames':
             proof = proof['rung2']
             tests = [proof['tests'], proof['measurements']]

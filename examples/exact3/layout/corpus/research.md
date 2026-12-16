@@ -422,3 +422,13 @@ checks exact bytes per family before the population totals can conceal
 a projection error. The recorder keeps the previous vector prefix and
 adds 19 single trees, 19 prefixes and all 28 sets. See
 [generator findings](generator/research.md) for retry and ownership rules.
+
+## Block margin cases on Update 7
+
+The Rust recorder produced 138 complete names and trees from the two
+original functions. The K path derives both the label and each typed
+property from the same table of signed pairs. The bridge unpacks a
+length-prefixed name and the returned preorder tree. Separate bypasses
+target the two calls. The 452 tests per arm and in Wasm now include both
+streams, exact and short destinations, family names and end markers.
+See [the block checks](blocks/research.md).

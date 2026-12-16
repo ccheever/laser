@@ -183,7 +183,7 @@ Run `python3 -B oracle/counts.py` from this directory to refresh both tables.
 
 | Group | Rust bridge | Rust oracle | K replay | Scripts |
 |---|---:|---:|---:|---:|
-| frames | 579 | 752 | 443 | 1,933 |
+| frames | 579 | 752 | 443 | 1,945 |
 | styles | 312 | 182 | 62 | 68 |
 | generator | 632 | 269 | 117 | 142 |
 | engine | 261 | 332 | 143 | 187 |
@@ -192,7 +192,7 @@ Run `python3 -B oracle/counts.py` from this directory to refresh both tables.
 | ledger | 154 | 521 | 113 | 216 |
 | controls | 178 | 330 | 71 | 189 |
 | inline | 652 | 286 | 263 | 570 |
-| blocks | 21 | 39 | 42 | 217 |
+| blocks | 38 | 40 | 69 | 249 |
 | columns | 0 | 1 | 0 | 150 |
 | grid | 0 | 1 | 22 | 146 |
 | flex | 62 | 124 | 67 | 372 |
@@ -608,8 +608,8 @@ return ordered names and roots. Constants with data are immutable K tables.
 | `controls::floats::empty_offers` | `lc_controls_floats_empty_offers` | blocks |
 | `controls::floats::cleared_empty` | `lc_controls_floats_cleared_empty` | blocks |
 | `controls::floats::cleared_parent_with_negative_child` | `lc_controls_floats_cleared_parent_with_negative_child` | blocks |
-| `controls::margins::controls` | `lc_controls_margins_controls` | blocks |
-| `controls::margins::scroll_controls` | `lc_controls_margins_scroll_controls` | blocks |
+| `controls::margins::controls` | `lc_blocks_margin_case(false, index, dst)` | blocks |
+| `controls::margins::scroll_controls` | `lc_blocks_margin_case(true, index, dst)` | blocks |
 | `controls::rtl_overflow::OVERFLOWING` | `LC_CONTROLS_RTL_OVERFLOW_OVERFLOWING` | blocks |
 | `controls::rtl_overflow::overflowing` | `lc_controls_rtl_overflow_overflowing` | blocks |
 | `controls::rtl_placement::PLACEMENT` | `LC_CONTROLS_RTL_PLACEMENT_PLACEMENT` | blocks |
