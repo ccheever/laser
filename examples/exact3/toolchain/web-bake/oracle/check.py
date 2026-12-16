@@ -408,3 +408,8 @@ sweep_status()
 Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
 print('evidence:',work/'evidence.json',flush=True)
 if record: (root/'evidence.json').write_bytes(Path('evidence.json').read_bytes())
+# R3: committed evidence must name the compiler and rustc this run used.
+# `record` replaces it; a plain run on a stale copy fails after every stage.
+kept=json.loads((root/'evidence.json').read_text()) if (root/'evidence.json').exists() else {}
+stale={k:(kept.get(k),evidence[k]) for k in ('compiler','rustc') if k in evidence and kept.get(k)!=evidence[k]}
+if stale: sys.exit(f'committed evidence.json names another toolchain {stale}; rerun ./check.sh record')
