@@ -11,7 +11,7 @@ join. A mutable arena loan across ordinary modules now works. See BLOCKERS.md.
 ## Coverage
 
 All 115 paths remain in their original groups. The lead keeps session
-with 4,819 production K lines. The index handoff preserves 1,770
+with 4,854 production K lines. The index handoff preserves 1,770
 production K lines in place. All 21 other groups are open and every
 group is ready. Shared modules contain 2,585 production lines.
 Eighteen collaborator directories have landed through aa4e82d684. The
@@ -2210,3 +2210,17 @@ numerical cases, 175,000 constructed ranges and 25,000 invalid
 range cases, plus the prior 2,050,000 text, list and scalar cases.
 The general evaluator and identity-bearing list operations remain
 provider loans.
+
+## Number and Boolean formatting
+
+The original probe used boolean and the compiler reported
+"type-unknown". Changing the fixture to bool yielded 33,864
+default and 90 AppKit observations. Both targets passed 741/741.
+LEAN approved 9,540/13,271 sites on wasm32. The two focused tests
+caught seven seeded changes. The metadata build passed with 15
+warnings. The native generated call comparison passed 540,000
+formatting results and 60,000 invalid precision checks alongside
+the previous 3,050,000 numerical, text, list and scalar calls.
+The expanded adapter now requires 241 public value calls and
+443 stores, preserving the six command checks. Integration of
+the expanded evaluator is still pending.

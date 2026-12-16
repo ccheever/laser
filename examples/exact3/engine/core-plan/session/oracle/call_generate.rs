@@ -100,8 +100,10 @@ fn differential_calls() {
     let mut numbers=0;
     let mut ranges=0;
     let mut invalid_ranges=0;
-    for id in [6,7,52,53,57u8] {
-        let binary=matches!(id,6|7);
+    let mut formatted=0;
+    let mut invalid_digits=0;
+    for id in [6,7,52,53,57,4,49,50u8] {
+        let binary=matches!(id,6|7|49|50);
         let mut code=vec![9,0,0];
         if binary {code.extend([9,1,0]);}
         code.extend([33,id,34,1,0,0,0,40]);
@@ -126,7 +128,19 @@ fn differential_calls() {
                 }
             };
             let mut args=vec![Value::Number(x)];
-            if binary {
+            if id==4 && trial%3==0 {
+                args[0]=Value::Bool(trial%2==0);
+            } else if id==49 || id==50 {
+                let limit=if id==49 {100} else {20};
+                let places=match trial%20 {
+                    0=>-1.,
+                    1=>limit as f64+1.,
+                    2=>1.5,
+                    3=>limit as f64,
+                    _=>(math.next()%(limit+1)) as f64,
+                };
+                args.push(Value::Number(places));
+            } else if binary {
                 let y=match trial%8 {0=>0.,1=>x,_=>finite(math.next())};
                 args.push(Value::Number(y));
             }
@@ -141,8 +155,15 @@ fn differential_calls() {
             let result=exact_core_eval::run(&body,&plan,&mut scope);
             let mut msg=[7,8,n,n,2,1,77];
             let mut stores=[0;3];
-            let mut output=[0;300];
+            let mut output=[0;400];
             let status=ffi::cp_session_values(&code,&input,&keys,&mut msg,&mut stores,&mut output).unwrap();
+            if let Err(Trap::TypeMismatch{..})=result {
+                assert!(matches!(id,49|50) && trial%20<3);
+                assert!(scope.store.is_none());
+                assert_eq!((status,stores),(12,[0;3]));
+                invalid_digits+=1;
+                continue;
+            }
             if let Err(Trap::RangeCount{..})=result {
                 assert_eq!(id,57);
                 assert!(scope.store.is_none());
@@ -157,10 +178,14 @@ fn differential_calls() {
             assert_eq!((msg[0],msg[1],msg[6]),(1,expected.len() as u64,0));
             assert_eq!(stores,[slot.0 as u64,msg[1],7<<32|pc as u64]);
             assert_eq!(&output[..expected.len()],&expected,"math call {id} trial {trial} {:?}",scope.args);
-            if id==57 {ranges+=1;} else {numbers+=1;}
+            match id {
+                57=>ranges+=1,
+                4|49|50=>formatted+=1,
+                _=>numbers+=1,
+            }
         }
     }
-    print!("{numbers} {ranges} {invalid_ranges} ");
+    print!("{numbers} {ranges} {invalid_ranges} {formatted} {invalid_digits} ");
     // Fresh results only. Compare outer failure and refusal to publish
     // for invalid path segments, and every canonical result byte otherwise.
     let mut random=Seed(0xda7a55c01507);

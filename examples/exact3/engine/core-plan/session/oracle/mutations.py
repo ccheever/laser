@@ -1133,3 +1133,13 @@ EDITS.update({
     "math_call_range": ("id==7 or id==52 or id==53 or id==57", "id==7 or id==52 or id==53"),
     "math_call_offset": ("ce_math(edit f: frame, id:, s: args, b:,", "ce_math(edit f: frame, id:, s: args, b: 5,"),
 })
+
+EDITS.update({
+    "format_call_borrow": ("if id==4 and first==2: return 0", "if id==4 and first==2: return CE_BAD"),
+    "format_call_bool": ("bit: h[p+1]!=0): return writer.err", "bit: h[p+1]==0): return writer.err"),
+    "format_call_number": ("var mode: u32=0\n\t\tvar places:", "var mode: u32=1\n\t\tvar places:"),
+    "format_call_places": ("mode=id-47", "mode=id-48"),
+    "format_call_fixed": ("if id==4 or id==49 or id==50:", "if id==4 or id==50:"),
+    "format_call_decimal": ("if id==4 or id==49 or id==50:", "if id==4 or id==49:"),
+    "format_call_detail": ("frame.detail=1\n\tvar empty:", "frame.detail=0\n\tvar empty:"),
+})

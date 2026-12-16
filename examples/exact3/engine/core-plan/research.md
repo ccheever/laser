@@ -2277,3 +2277,13 @@ of a stored zero observable. The bounded range writer uses the
 same charge and error path as the provider. The integration check
 now requires 201 value calls and 365 stores, up by 33 calls and
 61 stores. The six command observations remain mandatory.
+
+## Decimal action results
+
+The two precision bounds differ. A noninteger count of minor units
+yields empty text. An invalid precision instead causes a typed
+evaluator trap. The generated comparison checks both branches
+and forces negative or fractional precision, a digit above each
+maximum and the exact boundary. Replaying a text input through
+toString also verifies that the original loan survives. A fresh
+equal byte string would fail that identity check.

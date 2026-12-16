@@ -12,7 +12,8 @@ def evaluator():
         "strings": "CE_BAD CE_LONG CE_SPACE CE_UNCHANGED ce_width ce_scalar ce_valid ce_rank "
                    "ce_writer ce_byte ce_copy ce_put ce_match ce_length ce_index_of",
         "calls": "ce_round_op ce_math",
-        "numbers": "CE_NAN CE_INF CE_ABS ce_uint",
+        "numbers": "CE_NAN CE_INF CE_ABS ce_uint ce_numeric",
+        "format": "ce_digits",
         "value": "ce_end ce_value_len ce_valid_value ce_word ce_value_number ce_text_cmp ce_checked_length ce_check_value",
         "locale": "ce_is ce_part ce_piece",
         "record": "ce_hex",

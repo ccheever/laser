@@ -766,3 +766,17 @@ pub fn test_cp_mutation_step_invalid() -> bool:
 	var keys: FixedArray[u64,2]=fixed_new()
 	var order: FixedArray[u32,2]=fixed_new()
 	return cp_session_mutation_demands(prior: 2, keys: keys.as_slice(), edit tags: tags.as_mut_slice(), edit order: order.as_mut_slice(), edit dst: m.as_mut_slice())==0xffffffff
+
+pub fn test_cp_format_borrow() -> bool:
+	facets no_gc, fuel
+	var msg: FixedArray[u64,7]=fixed_new()
+	var args: FixedArray[u64,3]=fixed_new()
+	var stores: FixedArray[u64,3]=fixed_new()
+	var dst: FixedArray[u8,16]=fixed_new()
+	for i in 1..<6: msg[i]=1
+	args[1]=0x900000000
+	let text=b"\x02\x03\x00\x00\x00a\x00b"
+	args[2]=as_u64(text.len)
+	let code=b"\x09\x00\x00\x21\x04\x22\x00\x00\x00\x00\x28"
+	if cp_session_values(code:, loans: text, rows: args.as_slice(), edit msg: msg.as_mut_slice(), edit stores: stores.as_mut_slice(), edit output: dst.as_mut_slice())!=0: return false
+	return msg[0]==1 and msg[1]==as_u64(text.len) and msg[6]==1 and dst.as_slice().eq_at(0,text)

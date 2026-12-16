@@ -1457,3 +1457,13 @@ Invalid counts leave no staged store. Op 112 includes public stored
 bytes as well as loan order and write sites. The independent
 generator compares the lowered evaluator with the native K ABI
 on signed zero, finite random bits and arguments near quadrants.
+
+## Action formatting
+
+Op 112 now compares number and Boolean toString, toFixed and
+formatDecimal. K uses the core-eval digit validator and decimal
+writer. Integer minor units permit 0 through 20 places and fixed
+numbers permit 0 through 100. Invalid precision requests preserve
+the typed evaluator's trap path. A string conversion of existing
+text keeps the input's identity. The private test checks the
+source reference, length and embedded NUL.
