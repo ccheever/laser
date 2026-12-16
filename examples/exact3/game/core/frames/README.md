@@ -17,7 +17,11 @@ in the first column are Rust items in game/core/src/present.
 | Out, Out::instance, Out::resource, Out::look | GcOut, gc_out_instance, gc_out_resource, gc_out_look | Entity generation belongs to World. Run owns its declarations. |
 | Present, Present::each, Present::each_always, Present::global | GcPresent, gc_present_each, gc_present_each_always, gc_present_global | Driver owns the ordered turn cursor. Each group owns membership, reverse readers and staging slots. |
 | Read::shared_fold | gc_frames_fold_step and gc_read_shared_fold | One opaque Copy slot per returned function. K requests a column record on every call, even on a hit. |
-| PendingBreaks::push | gc_frames_push | One pending slot per index until publication. |
+| PendingBreaks::push | GcFrameNotifications.update | Epochs keeps the K directory and lends an ordinal for the World vector. |
+| change_reads | gc_frames_change_own and gc_frames_change_other | K updates column, kind and resource counts on the live slices. |
+| Recorder, Dependencies | gc_frames_acquire, gc_frames_stop, gc_frames_external | A private frame pins the stopped banks until capture. |
+| LookRows | gc_frames_held | Read both directories while emitting new and changed keys before removals. |
+| Projection | gc_frames_project and gc_frames_resolve | A private directory pins the original names and resolves sets from the committed Looks slots. |
 | Scopes, Wake, wake_due | GcFramesScopes, gc_frames_due | Published world clocks and dependency tables survive failed attempts. |
 | Run::new, set, instance, ordered_instance | gc_frames_prepare, gc_frames_stage, gc_out_instance, gc_frames_ordered | Scratch remains private until preparation succeeds. |
 | Scopes::work, reset, inject, seed, since, each_staged | gc_frames_work, gc_frames_reset, gc_frames_inject, gc_sim_seed_present, gc_frames_since, gc_frames_changed | Development counters and staged rows belong to the frame. |
@@ -45,7 +49,7 @@ The sum's overflow refusal belongs to this specialization. Generic
 callers get their operation's own overflow and panic behavior.
 
 The table describes the destination interface. The full proof,
-PresentMismatch diagnostic, live counter backing, staged projection,
+PresentMismatch diagnostic, live counter backing, erased publication values,
 typed query and callback dispatch, and general Key and Look storage
 still use Rust. The K resource methods record slots. They do not
 construct Rust resource guards. The caller supplies membership and
@@ -153,6 +157,31 @@ complete game still needs live page selection, the retained observer,
 a joint commit of the typed reverse maps and per-run allocation data.
 See [requests to the lead](NOTES.md#for-the-lead).
 
+## Recording and publication
+
+The [native owner](pending_owner.lsrk) keeps the shared break tables,
+paired leaves and ordered entity rows through consecutive updates.
+The adapter supplies the new entity and whether the World vector
+is empty. It writes the resulting ordinal in that vector. A proof
+or a presentation reader may still borrow the Rust representation.
+The [detached attempt](attempt.lsrk) uses gc_breaks_copy for a
+non-consuming preview and takes the list only on a successful pass.
+
+The live scope adapter lends three counters per column and a separate
+kind and resource slice. Explicit dependency variants supply a tag
+and optional slot. Owner masks use the shared recording cursor. The
+linked driver asks K whether to abandon, judge or report a missing
+turn, then snapshots the epoch of each outside dependency. Rust
+still supplies game execution and the original Recorder backing.
+
+The [publication replay](publication.lsrk) consumes a completed
+directory of one-word rows. On first install the prior directory is
+the sorted bake. It stages a private projection, reserves space for
+the ordered edits and resolves sets using the committed slots.
+Withdrawals keep their names through removal. The immutable table
+of typed values and the World observer are still required for the
+general game. See [the six requests](NOTES.md#frame-recorder-and-publication).
+
 ## Running checks
 
 Source the coordinator environment to supply LASER, LASER_LEAN_CHECK,
@@ -170,8 +199,11 @@ reference checkout for the second command.
 ./check.sh
 ```
 
-The first command verifies and builds the release library and the ten
-separate K programs for native64 and wasm32 using committed sources. The full command also rebuilds
+The first command verifies and builds the release library and ten
+standalone games for native64 and wasm32 using committed sources.
+It also runs the three session replays. Use `./check.sh session`
+to run just those replays and their five live fault controls.
+The input check verifies the [new samples](oracle/session/sweeps.json). The full command also rebuilds
 the Rust vectors, compares generated inputs and runs core and Drift in
 a scratch overlay. It prints a fresh directory on the first line and
 the completed receipt path on success. CARGO_TARGET_DIR and
@@ -212,11 +244,12 @@ resident memory of the combined sorting process. The results describe
 only the target-order workload. See [the audit notes](research.md) for
 mutation commands and the limits of the implementation.
 
-The core join includes 804 lines of Frames K. Nine additional
-modules contain 910 lines of K. Separate scaffolding comprises
+The core join includes 804 lines of Frames K. Twelve additional
+modules contain 1,112 lines of K. Separate scaffolding comprises
 990 lines of Rust harvesters, 3,176 lines of K tests and private
-providers, 1,262 lines of Python, 47 lines of JavaScript, 92 lines
-of C including the allocator header and a 52-line shell entry.
+providers, 1,277 lines of Python, 47 lines of JavaScript, 92 lines
+of C including the allocator header and a 60-line shell entry.
 The two Store sweep checks add 122 lines of Python.
-The adapter directory adds 693 lines of Rust, Python and shell.
+The adapter directory adds 854 lines of Rust, Python and shell.
+The session harness adds 544 lines of K tests and 235 lines of Python.
 Counts exclude generated bindings, vectors and upstream fixtures.

@@ -1229,3 +1229,154 @@ build script independently as a diagnostic joined 274 sources on
 both targets. Lean approved 8,799 of 16,008 sites, with 7,209 left
 over. Wasm exported all 898 public functions. That diagnostic
 leaves the provider check unresolved.
+
+## Frame recorder and projection
+
+The [six follow-ups](NOTES.md#frame-recorder-and-publication) cover
+the published Reads, pending break, projection and Held interfaces.
+Each row remains partial. The [coverage ledger](coverage.csv) lists
+which K paths run for each Rust file.
+
+### Recorder and counts
+
+A frame starts with one Reads recorder. The active scope can change
+without replacing the outside bank. The step cursor advances after
+acceptance. The four-step subtree test lends room for zero, one,
+two, three and four triples in turn. At each refusal the completed
+count equals the occupied prefix. Repeating the current step reaches
+the same final list of three column reads and one Lives observation.
+
+An unwind passes through gc_read_leave even when the game catches
+the panic. A stopped scope walks its inline and spilled owner bits
+before the other dependencies. The four-word records carry the
+scope key and the observer triple. A short frame is discarded. The
+read_scene replay models an outside panic and a duplicate judgment
+as callback results. It checks the pending prefix, a short break
+transfer and the retry. Only a successful live pass consumes breaks.
+For the seven Outside routes, 28 recorded frames check the outside
+change decision. A missed read drops the dependency through Reads'
+fault mask. Route six observes the resource inside the active scope.
+
+The linked scope method lends one flattened slice of column triples.
+The shared recorder cursor expands the own mask. K updates the first
+counter for each of those columns, the two explicit column counters,
+nine dependency kinds and the resource suffix. The Rust conversion
+of an explicit dependency passes its tag and its slot if present.
+The third kind covers both Look and Resource. Only Resource changes
+the resource suffix. Before and Tick share the seventh kind. K also
+selects the post-callback action and takes each epoch reading from
+the loan. Typed callback execution, capture and sparse range lookup
+still belong to the Rust host.
+
+### Breaks, directories and publication
+
+The [persistent owner](pending_owner.lsrk) uses the complete break
+provider and its original slot check. It retains the page tables,
+paired leaf slots and rows. A successful update returns one plus the
+ordinal to change in the World mirror. The owner sees a drain or
+rollback at the next push when the mirror is empty. World still owns
+the vector consumed by existing Looks. A separate K frame exercises
+the proof and consuming transfers through gc_breaks_copy. The
+notification replay compares 344 updates and eight pairs of preview
+and post-turn observations with the crate's PendingBreaks.
+
+The [directory replay](publication.lsrk) compares each completed Style
+directory with a pinned prior root. The first root is the sorted bake.
+The eight loans compare live and prior sizes, change counts and an
+ordered hash of every changed pair. Additional cases check the
+old and new typed values through the two loans. These comparisons
+do not establish a codec for another registered shape.
+
+The nine projection turns use the lead's original Rust Rows and
+Projection fixture. A detached candidate begins at the new serial,
+records edits in order and reserves the publication prefix. Only
+sets request committed slots. Withdrawals keep the old name through
+removal. All 264 output words are compared, including name positions,
+births and the surviving log. A bad second slot can leave the private
+candidate partially advanced. The next attempt recopies the old
+root. Refusal before commit cannot expose the partial log.
+
+Both provider generators export GcEntity. Directly importing the two
+failed at the duplicate declaration. The session runner checks that
+the definitions agree and puts the original slot helper and recorder
+in one provider. It changes only the import path of the scratch
+breaks source. The root join uses the lead's own module order.
+The native owner uses the lead's internal projection of breaks.lsrk.
+The [fixture runner](oracle/session/stock.py) recompiles four stock
+Rust programs using the pinned offline Cargo artifacts and compares
+both their inputs and outputs byte for byte with the lead's vectors.
+
+### Session sweeps
+
+From Frames, use a temporary directory outside the checkout. The
+unchanged run must pass. The program returns 1 for survivors.
+
+```sh
+export FRAMES_CORE="$(cd .. && pwd -P)"
+for file in attempt publication pending_owner; do
+    kmutate "$file.lsrk" --root . --run "python3 -B oracle/session/run.py $file" \
+        --max 40 --jobs 1 --seed 13 --out "$TMPDIR/$file.tsv"
+done
+```
+
+| File | Sample | Initial refusals | Final refusals | Equivalent |
+| --- | ---: | ---: | ---: | ---: |
+| attempt | 40 | 32 | 38 | 2 |
+| publication | 40 | 36 | 39 | 1 |
+| pending_owner | 30 | 24 | 28 | 2 |
+
+The changed tests cover an undersized dependency bank, partial
+column triples, absent counters, high resource indices and stale
+projection cursors. Secondary builds exercise rejected projection
+copies and refused row writes by injecting failure in scratch after
+the unchanged provider has passed. A private probe checks the
+initial and retained table and page counts. There were no timeouts.
+The [five surviving changes](mutation-survivors.tsv) affect unreachable
+returns or guards repeated by the next checked operation.
+
+The [sweep verifier](oracle/session/check.py) hashes each generated
+graph, script, provider, test body, vector and sample with the
+compiler pin. It checks the same ordered fault positions in the
+initial and final samples. The previous Store samples retain their
+original results. Before refreshing their manifest I verified the
+prior hashes against the integration archive and compared the
+unchanged mutation path, vectors and helpers. The wrapper now runs
+the session tests separately. The native checker requires the
+complete version 2 report and successful test statuses.
+
+### Session measurements
+
+The [eight paired rounds](bench-session.csv) ran the archive's
+optimized ordering binary with 2,000 overlapping orders per round.
+Median times were 117.83 ms Rust and 51.81 ms K. Linux wait4 gave
+12,288 KiB for the paired process. After 20 warmups the 51st sorted
+sample of 100 at 64,000 rows was 480,020 ns for the fixed callback
+and 18,091,325 ns for the regular callback. The regular samples ran
+from 13,501,866 to 79,496,793 ns. Both cases counted zero allocations
+in the presentation step. This was a shared host.
+
+### Clean run
+
+The Linux x86-64 archive at 1d2be2e499 passed all 435 K cases and
+refused 137 live faults. The 16 new cases include two capacity
+failures. The Rust fixture inputs and answers matched byte for byte.
+Both library targets discharged 487 of 860 checks with Lean. The
+remaining 373 checks are still required at runtime on each target.
+
+The linked Core tests passed 887 cases with 19 ignored. The assigned
+files contributed 98 passes and three ignored cases. Those three
+passed separately in release. Drift passed all 16 cases. The overlay
+preserved all 103 Core test files and nine Drift Rust files byte for
+byte. All 23 function entries were observed, and skipping each call
+or replacing each result failed a test. All three native owner
+operations were observed. Omitting any of them or substituting a
+different ordinal also failed.
+
+The enclosing Core build stopped on the shared lerp provider.
+Running its build script independently with the compiler pin stopped
+on the resourcewire sweep for shared/data_codec.lsrk. The provider
+requests are in [NOTES.md](NOTES.md). As a separate diagnostic the
+310 joined sources built on both targets with 9,500 of 17,199 checks
+discharged and 7,699 residual checks per target. The Wasm module
+exported all 933 public functions. Both Core gates remain open.
+The timings and results above cover Linux only.
