@@ -707,3 +707,27 @@ and the flat caller domain. Each is recorded in mutation-survivors.tsv.
 A first sweep launch while the new graph source was absent failed its
 unchanged-copy check and seeded nothing. It was repeated with the full
 manifest. All checks use the same pinned compiler.
+
+### Archive verification
+
+The refresh of 1fb16d50c7 checked native64 and wasm32 with 2,741 of
+4,984 Lean sites approved on each. The combined Core join had 279
+sources and 8,888 approvals of 16,152 on each target. The two builds
+with and without Rust paths produced byte-identical K, static library,
+bindings and Wasm. All 68,734 file hashes of the refresh archive
+matched after the run. The [receipt](evidence.json) records the tool
+hashes and all individual input and result counts.
+
+The new adapter controls detected changed capability framing, restored
+word, boundary tick, installed scalar byte, wire plan, typed value,
+converted row and adoption sentence. Migration separately refused both
+a skipped and a replaced registration result and both faults in the
+evolution call. The full run detected all 59 skipped entries, all 22
+result substitutions, the four migration controls and all three header
+field edits. All 52 named K faults failed a designated test.
+
+The default check on a clean archive of 53bb2ac384 ran with fresh
+target and compiler caches. The receipt matched byte for byte and all
+68,735 archived regular file hashes remained unchanged. Both ledger
+modes agreed on ownership and status for all seven rows. The group's
+newline count is 3,250 and the assignment inventory counts 3,257.
