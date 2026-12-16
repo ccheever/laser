@@ -104,6 +104,7 @@ def prepare(run, work, rust, target, laser, trace=False):
                 runpy.run_path(str(script))['install'](overlay/'game/render-core/src')
         runpy.run_path(str(here.parents[1]/'producer/oracle/registration.py'))['install'](
             overlay/'game/render-core/src')
+        runpy.run_path(str(here.parents[1] / 'producer/oracle/callback_adapter.py'))['install'](overlay/'game/render-core/src')
     for crate in ['render-core','2d','post']:
         for path in (rust/'game'/crate/'tests').rglob('*'):
             if path.is_file():

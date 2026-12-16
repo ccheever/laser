@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+release/step.lsrk	12	1	<	<=	refused	1	for i in 0..<6:
+release/step.lsrk	12	3	6	5	refused	14	for i in 0..<6:
+release/step.lsrk	12	3	6	7	SURVIVED	13	for i in 0..<6:
+release/step.lsrk	15	1	field==1	true	refused	25	if field==1:
+release/step.lsrk	15	1	==	!=	refused	17	if field==1:
+release/step.lsrk	15	1	field==1	false	refused	17	if field==1:
+release/step.lsrk	15	3	1	2	refused	14	if field==1:
+release/step.lsrk	18	1	field==2	false	refused	18	else if field==2:
+release/step.lsrk	18	1	==	!=	refused	14	else if field==2:
+release/step.lsrk	18	1	field==2	true	refused	23	else if field==2:
+release/step.lsrk	21	1	field==3	true	refused	19	else if field==3:
+release/step.lsrk	21	1	==	!=	refused	19	else if field==3:
+release/step.lsrk	21	1	field==3	false	refused	16	else if field==3:
+release/step.lsrk	21	3	3	2	refused	12	else if field==3:
+release/step.lsrk	22	1	(ast_event(done:)&1)==0	false	refused	14	if (ast_event(done:)&1)==0: p=xcli_copy(edit dst: d,at: p,text: b",\"phase\":\"start\"")
+release/step.lsrk	22	1	(ast_event(done:)&1)==0	true	refused	18	if (ast_event(done:)&1)==0: p=xcli_copy(edit dst: d,at: p,text: b",\"phase\":\"start\"")
+release/step.lsrk	22	1	==	!=	refused	18	if (ast_event(done:)&1)==0: p=xcli_copy(edit dst: d,at: p,text: b",\"phase\":\"start\"")
+release/step.lsrk	22	2	&	|	refused	11	if (ast_event(done:)&1)==0: p=xcli_copy(edit dst: d,at: p,text: b",\"phase\":\"start\"")
+release/step.lsrk	22	3	1	0	refused	12	if (ast_event(done:)&1)==0: p=xcli_copy(edit dst: d,at: p,text: b",\"phase\":\"start\"")
+release/step.lsrk	24	1	field==4	false	refused	18	else if field==4:
+release/step.lsrk	24	1	field==4	true	refused	23	else if field==4:
+release/step.lsrk	24	1	==	!=	refused	15	else if field==4:
+release/step.lsrk	27	1	field==5	true	refused	14	else if field==5:
+release/step.lsrk	27	1	==	!=	refused	16	else if field==5:
+release/step.lsrk	27	1	field==5	false	refused	15	else if field==5:
+release/step.lsrk	29	1	false	true	refused	18	n=base_digits(bits: elapsed,is_signed: false,edit dst: tmp)
+release/step.lsrk	32	1	p>as_u64(d.len)	false	refused	18	if p>as_u64(d.len): return -1
+release/step.lsrk	32	1	>	>=	refused	14	if p>as_u64(d.len): return -1
+release/step.lsrk	32	1	p>as_u64(d.len)	true	refused	18	if p>as_u64(d.len): return -1
+release/step.lsrk	32	2	-	+	refused	1	if p>as_u64(d.len): return -1
+release/step.lsrk	32	3	1	0	refused	13	if p>as_u64(d.len): return -1
+release/step.lsrk	35	1	n<0	false	refused	14	if n<0: return n
+release/step.lsrk	35	1	<	<=	refused	18	if n<0: return n
+release/step.lsrk	35	1	n<0	true	refused	18	if n<0: return n
+release/step.lsrk	35	3	0	1	refused	13	if n<0: return n
+release/step.lsrk	37	2	-	+	refused	1	return -2
+release/step.lsrk	41	1	or	and	refused	14	requires state.field==6 or state.field==7
+release/step.lsrk	41	1	==	!=	refused	14	requires state.field==6 or state.field==7
+release/step.lsrk	41	1	==	!=	refused	18	requires state.field==6 or state.field==7
+release/step.lsrk	41	3	7	6	refused	15	requires state.field==6 or state.field==7

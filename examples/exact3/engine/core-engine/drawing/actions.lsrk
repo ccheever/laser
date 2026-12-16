@@ -1,0 +1,15 @@
+from "types.lsrk" import CeCoreDrawing, CeLifecycle
+from "../shared/hooks.lsrk" import CeLifecycleTarget, ce_hook_drawing, ce_hook_resize
+
+// A posted viewport has already reached the front of the lifecycle queue.
+@export_abi
+pub fn ce_drawing_posted(owner: CeLifecycle, drawing: CeCoreDrawing, prior, verdict: u32) -> u32:
+	if owner.engine==0 or drawing.engine==0 or prior>2: return 3
+	let target=ce_hook_drawing(owner:,drawing:)
+	return ce_hook_resize(target:,prior:,accepted:verdict==0)
+
+// The ordinary paths have the same commit rule. An ordinary delivery
+// refreshes even on refusal because the resource ticket has settled.
+@export_abi
+pub fn ce_drawing_commit(delivery: bool, verdict: u32) -> bool:
+	return delivery or verdict==0

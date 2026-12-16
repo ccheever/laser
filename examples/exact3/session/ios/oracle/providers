@@ -1,14 +1,15 @@
-vendor/apple/tool/devices/candidates.lsrk
 vendor/apple/tool/devices/commands.lsrk
+vendor/apple/tool/devices/diagnostics.lsrk
 vendor/apple/tool/devices/events.lsrk
 vendor/apple/tool/devices/human.lsrk
 vendor/apple/tool/devices/interactive.lsrk
 vendor/apple/tool/devices/lifecycle.lsrk
 vendor/apple/tool/devices/memory.lsrk
+vendor/apple/tool/devices/native.lsrk
 vendor/apple/tool/devices/pin.lsrk
 vendor/apple/tool/devices/select.lsrk
+vendor/apple/tool/devices/storage.lsrk
 vendor/apple/tool/devices/tree.lsrk
-vendor/apple/tool/devices/values.lsrk
 vendor/apple/tool/types.lsrk
 vendor/forma/edit/batch.lsrk
 vendor/forma/edit/declarations.lsrk
@@ -34,6 +35,7 @@ vendor/session/carriers/wake.lsrk
 vendor/session/editing/calls.lsrk
 vendor/session/editing/lines.lsrk
 vendor/session/editing/stage.lsrk
+vendor/session/editing/storage.lsrk
 vendor/session/host/build_json.lsrk
 vendor/session/host/identity.lsrk
 vendor/session/host/lease.lsrk

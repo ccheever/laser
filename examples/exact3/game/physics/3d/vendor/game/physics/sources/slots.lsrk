@@ -23,7 +23,11 @@ pub fn ps_feature(x, y: i32, ordinal: u32, edit block: Slice[u64]) -> bool:
 
 @export_abi
 pub fn ps_rows(contacts, assigned, far: u64) -> u64:
-	return contacts+assigned+far
+	let limit: u64=0xffffffffffffffff
+	if assigned>limit-contacts: return limit
+	let count=contacts+assigned
+	if far>limit-count: return limit
+	return count+far
 
 fn ps_same(a: Slice[u64], i: u32, b: Slice[u64], j: u32) -> bool:
 	return a[i]==b[j] and a[i+1]==b[j+1] and a[i+2]==b[j+2]
@@ -51,37 +55,12 @@ pub fn ps_after(rows: Slice[u64], high: u64) -> u64:
 		i=i+5
 	return n
 
-// State = next, high, append. Candidate ids advance monotonically. Only
-// persistent slots can obstruct the cursor, even after a failed attempt.
-@export_abi
-pub fn ps_assign(rows, added, key: Slice[u64], last: u64, edit state: Slice[u64]) -> u64:
-	facets fuel
-	state[2]=0
-	let old=ps_get(rows:, key:)
-	if old!=PS_NONE: return old
-	let prior=ps_get(rows: added, key:)
-	if prior!=PS_NONE: return prior
-	var next=state[0]
-	while next<=last:
-		var busy=false
-		var i: u32=3
-		while i<rows.len:
-			if rows[i]==next:
-				busy=true
-				break
-			i=i+5
-		if not busy: break
-		next=next+1
-	state[0]=next
-	if next>last: return PS_NONE
-	state[0]=next+1
-	state[1]=ps_after(rows:, high: next+1)
-	state[2]=1
-	return next
-
 @export_abi
 pub fn ps_refs(users: u64, retain: bool) -> u64:
-	if retain: return users+1
+	if retain:
+		if users==0xffffffffffffffff: return users
+		return users+1
+	if users==0: return 0
 	return users-1
 
 // Preserve the first occurrence of each patch across both pieces.
@@ -116,8 +95,7 @@ pub fn ps_contact(features, named: Slice[u32], side: u32, edit picks: Slice[u32]
 		for j in 0..<used:
 			if named[picks[j]]==id: seen=true
 		if seen: continue
-		var at: u32=0
-		while at<named.len and named[at]!=id: at=at+1
+		let at=ps_first(ids: named, id:)
 		if at==named.len or n==4: return 5
 		picks[n]=at
 		n=n+1
@@ -125,55 +103,81 @@ pub fn ps_contact(features, named: Slice[u32], side: u32, edit picks: Slice[u32]
 
 // Contact lanes: low, high, two subshapes, patch triple, then four
 // optional feature triples. An absent ordinal is PS_NONE.
-fn ps_counts(rows, parts: Slice[u64], far: bool) -> bool:
+// Sort row IDs twice in one lent workspace. The second half holds observed
+// counts by sorted key. A single contact pass joins references to slots.
+fn ps_search(rows, parts: Slice[u64], pos: u32, order: Slice[u32]) -> u32:
 	facets fuel
-	var i: u32=0
-	while i<rows.len:
+	let n=rows.len/5
+	var lo: u32=0
+	var hi=n
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let i=order[mid]*5
+		if rows[i]==parts[pos]:
+			if rows[i+1]==parts[pos+1]:
+				if rows[i+2]==parts[pos+2]: return mid
+				if rows[i+2]<parts[pos+2]: lo=mid+1
+				else: hi=mid
+			else if rows[i+1]<parts[pos+1]: lo=mid+1
+			else: hi=mid
+		else if rows[i]<parts[pos]: lo=mid+1
+		else: hi=mid
+	return n
+
+fn ps_counts(owner: u64, rows, parts: Slice[u64], far: bool, edit tmp: Slice[u32]) -> bool:
+	facets fuel
+	let n=rows.len/5
+	if n>tmp.len/2: return false
+	let _=ps_sort(keys: rows, width: 4, edit ids: tmp)
+	for r in 0..<n:
+		let i=tmp[r]*5
 		let id=rows[i+3]
 		if far:
 			if id<=PS_FACE or id>=PS_NONE or rows[i+2]>=PS_FACE: return false
 			if rows[i]==0 and rows[i+1]==0: return false
 		else:
 			if id>4294967293: return false
-		var prev: u32=0
-		while prev<i:
+		if r!=0:
+			let prev=tmp[r-1]*5
 			if rows[prev+3]==id: return false
-			prev=prev+5
-		var count: u64=0
-		var pos: u32=0
-		while pos<parts.len:
-			if far:
-				for f in 0..<4:
-					if ps_same(a: rows, i:, b: parts, j: pos+7+f*3): count=count+1
-			else:
-				if ps_same(a: rows, i:, b: parts, j: pos+4): count=count+1
-			pos=pos+19
+		tmp[n+r]=0
+	let _=ps_sort(keys: rows, width: 5, edit ids: tmp)
+	var pos: u32=0
+	while pos<parts.len:
+		if far:
+			var gap=false
+			for f in 0..<4:
+				let k=pos+7+f*3
+				if parts[k+2]==PS_NONE:
+					gap=true
+					continue
+				let hit=ps_search(rows:, parts:, pos: k, order: tmp)
+				if gap or hit==n: return false
+				for j in 0..<f:
+					if ps_same(a: parts, i: k, b: parts, j: pos+7+j*3): return false
+				tmp[n+hit]=tmp[n+hit]+1
+		else:
+			let a=parts[pos]
+			let b=parts[pos+1]
+			if a>=b or (owner!=a and owner!=b): return false
+			var side: u32=0
+			if owner==b: side=1
+			let hit=ps_search(rows:, parts:, pos: pos+4, order: tmp)
+			if hit==n or rows[tmp[hit]*5+3]!=parts[pos+2+side]: return false
+			tmp[n+hit]=tmp[n+hit]+1
+		pos=pos+19
+	for r in 0..<n:
+		let count=as_u64(tmp[n+r])
+		let i=tmp[r]*5
 		if count==0 or count!=rows[i+4]: return false
-		i=i+5
 	return true
 
 @export_abi
-pub fn ps_valid(owner: u64, patches, far, parts: Slice[u64]) -> bool:
+pub fn ps_valid(owner: u64, patches, far, parts: Slice[u64], edit tmp: Slice[u32]) -> bool:
 	facets fuel
-	var pos: u32=0
-	while pos<parts.len:
-		let a=parts[pos]
-		let b=parts[pos+1]
-		if a>=b or (owner!=a and owner!=b): return false
-		var side: u32=0
-		if owner==b: side=1
-		if ps_find(rows: patches, key: parts, pos: pos+4)!=parts[pos+2+side]: return false
-		var gap=false
-		for f in 0..<4:
-			let k=pos+7+f*3
-			if parts[k+2]==PS_NONE:
-				gap=true
-				continue
-			if gap or ps_find(rows: far, key: parts, pos: k)==PS_NONE: return false
-			for j in 0..<f:
-				if ps_same(a: parts, i: k, b: parts, j: pos+7+j*3): return false
-		pos=pos+19
-	return ps_counts(rows: patches, parts:, far: false) and ps_counts(rows: far, parts:, far: true)
+	if patches.len%5!=0 or far.len%5!=0 or parts.len%19!=0: return false
+	if not ps_counts(owner:, rows: patches, parts:, far: false, edit tmp:): return false
+	return ps_counts(owner:, rows: far, parts:, far: true, edit tmp:)
 
 // Each contact has one patch and up to four far features. Issue map edits
 // in dependency order. 0 removes the old contact, 1..5 release its names,
@@ -220,23 +224,82 @@ pub fn ps_remember(ids: Slice[u32], id: u32) -> u64:
 	if lo<ids.len and ids[lo]==id: return PS_NONE
 	return as_u64(lo)
 
-// A temporary table owns a cursor, high-water mark, append flag, occupied
-// bit and live word count. The caller lends one spare row on each request.
-@export_abi
-pub fn ps_intern(rows, key: Slice[u64], last: u64, edit added: Slice[u64], edit state: Slice[u64]) -> u64:
+// The first live-count entries of the index order occupied IDs. The rest
+// are an open-addressed directory of one-based live or provisional rows.
+// A resize invalidates only the directory. No slot name stores a pointer.
+fn ps_bucket(key: Slice[u64], pos, cap: u32) -> u32:
+	let h=(key[pos]*%0x9e3779b97f4a7c15)^(key[pos+1]*%0xbf58476d1ce4e5b9)^(key[pos+2]*%0x94d049bb133111eb)
+	let mixed=(h^(h>>30))*%0xbf58476d1ce4e5b9
+	return as_u32((mixed^(mixed>>32))%as_u64(cap))
+
+fn ps_locate(rows, added, key: Slice[u64], pos: u32, table: Slice[u32]) -> u32:
 	facets fuel
-	let n=as_u32(state[4])
-	let id=ps_assign(rows:, added: added.take(n), key:, last:, edit state:)
-	if id==PS_NONE: state[3]=1
-	if state[2]!=0:
-		added[n]=key[0]
-		added[n+1]=key[1]
-		added[n+2]=key[2]
-		added[n+3]=id
-		added[n+4]=0
-		state[3]=1
-		state[4]=as_u64(n)+5
-	return id
+	let n=rows.len/5
+	let cap=table.len-n
+	var bucket=n+ps_bucket(key:, pos:, cap:)
+	while table[bucket]!=0:
+		let row=table[bucket]-1
+		if row<n:
+			if ps_same(a: rows, i: row*5, b: key, j: pos): return bucket
+		else:
+			if ps_same(a: added, i: (row-n)*5, b: key, j: pos): return bucket
+		bucket=bucket+1
+		if bucket==table.len: bucket=n
+	return bucket
+
+// State words: next, high, appended, occupied, used words, directory
+// capacity, next live index. The source table stays fixed for this solve.
+@export_abi
+pub fn ps_intern(rows, key: Slice[u64], last: u64, edit added: Slice[u64], edit state: Slice[u64], edit table: Slice[u32]) -> u64:
+	facets fuel
+	let n=rows.len/5
+	let words=as_u32(state[4])
+	let size=words/5
+	state[2]=0
+	if table.len<=n+n+size: return PS_NONE
+	let cap=as_u64(table.len-n)
+	if state[5]!=cap:
+		if state[5]==0:
+			let _=ps_sort(keys: rows, width: 4, edit ids: table)
+		for i in n..<table.len: table[i]=0
+		for i in 0..<n:
+			let k=ps_locate(rows:, added:, key: rows, pos: i*5, table:)
+			table[k]=i+1
+		for i in 0..<size:
+			let k=ps_locate(rows:, added:, key: added, pos: i*5, table:)
+			table[k]=n+i+1
+		state[5]=cap
+	let k=ps_locate(rows:, added:, key:, pos: 0, table:)
+	if table[k]!=0:
+		let row=table[k]-1
+		if row<n: return rows[row*5+3]
+		return added[(row-n)*5+3]
+	var next=state[0]
+	var cursor=as_u32(state[6])
+	while cursor<n and next<=last:
+		let busy=rows[table[cursor]*5+3]
+		if busy>next: break
+		if busy==next: next=next+1
+		cursor=cursor+1
+	state[0]=next
+	state[6]=as_u64(cursor)
+	state[3]=1
+	if next>last: return PS_NONE
+	if added.len<words or added.len-words<5: return PS_NONE
+	state[0]=next+1
+	state[1]=next+1
+	if n>0:
+		let high=rows[table[n-1]*5+3]+1
+		if high>next: state[1]=high
+	added[words]=key[0]
+	added[words+1]=key[1]
+	added[words+2]=key[2]
+	added[words+3]=next
+	added[words+4]=0
+	state[2]=1
+	state[4]=as_u64(words)+5
+	table[k]=n+size+1
+	return next
 
 @export_abi
 pub fn ps_high(rows, state: Slice[u64]) -> u64:

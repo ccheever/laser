@@ -1,7 +1,7 @@
 # Contract lowering collections
 
 The group is partially integrated at Exact3 fa6a2bcc with Laser
-335a4d45 and Rust 1.100.1. The seven paths assigned to this group
+3214567e and Rust 1.100.1. The seven paths assigned to this group
 contain 3,580 physical lines. A rung describes evidence for the
 claimed behavior. A partial row's line count includes the remaining
 Rust work.
@@ -13,7 +13,85 @@ Rust work.
 | 1 | 0 | 0 | |
 | 0 | 3 | 1,617 | Other integration suites awaiting full replay |
 
-## Update 6
+## Shared services and compiler update 7
+
+Neither partial row was raised. Commit aa63bb5e89 covers collection.rs
+first. Commit fabb3d5d29 then covers origin.rs. The group imports all
+six services identified by the lead. [NOTES.md](NOTES.md) specifies
+the remaining provider requests.
+
+* **collection.rs** uses K for kept class lookup and inline overrides,
+  attribute visits, authored margin spans and row references, theme
+  defaults and mode variation, paired function bodies, simple checked
+  expressions and keep-mounted binding publication. Rust still owns
+  the checked syntax projection, inherited and conditional style
+  expansion, kernel evaluation, inference, folding and some errors.
+* **origin.rs** resolves arguments under their write using K visits and
+  schema field IDs. K emits complete simple subjects and removal
+  arguments and appends checked leaf instructions through the live
+  assembler. The host still supplies complex expressions, coercion,
+  code interning, job state, typed Plan admission and account callbacks.
+  The two additional Plan writers need the same live tables.
+* All 19 shared base files matched 007. The merge of e8e8008207 left
+  the current K join and its sibling modules byte-identical. The
+  parent installer accepted the new adapter in scratch. The parent
+  library could not be assembled because its controls vendor check
+  reported `unreviewed vendor difference` for color/common.lsrk.
+  This result covers the standalone group.
+* The entry verification certified 1,448 of 2,265 sites with 817
+  residual checks. The native library with all eleven modules certified
+  2,662 of 3,600 with 938 residual. The Wasm suite certified 4,412 of
+  5,496 with 1,084 residual. Each laser test invocation names one
+  nonempty file. The updated multiple-file behavior adds no test here.
+* The 51-case reference recorded 169 calls and 139 distinct inputs.
+  The 408 reference vectors and 44 private tests passed on native
+  optimized, ASan/UBSan, Pilot and Wasm. The generated total was
+  15,000,014 comparisons. In addition to the earlier twelve families,
+  each of the mode tables, bodies and fragments had one million cases.
+  The [per-case table](oracle/reach.tsv) was unchanged.
+* The 60 explicit mutations each failed a named test. Only the four
+  new production files were swept. Of 160 sampled faults, 151 failed
+  the standard probe, two failed the separate first-append refusal
+  test, and [seven preserved the result](mutation-survivors.tsv).
+  The earlier 360 samples retain their original compiler pins and
+  include one timeout. The extra refusal checks ran separately from
+  the full check in this run. The default script now invokes them
+  after the main driver.
+* The hosted suites passed 205 original contract-lower tests and
+  13 additional probes, with three ignored. exact-engine-origin
+  passed 177 including its doctest, with two ignored. The two suites
+  traced 8,650 and 2,145 stage events respectively.
+* All 75 binding skips failed their selected tests. Of the original
+  lower tests, 23 reached both new write calls and 46 reached body
+  emission and commit. The live-list probe checked the Plan bytes,
+  paired function lookup and keep-mounted binding. The harness ran
+  that same source through the original reference.
+* The separate build with LANE, LANE_ROOT, RUST_TREE and EXACT3_BASE
+  unset produced the same staged K inputs. The repository checks
+  passed, including 22 tests, issue formatting and 2,288 references
+  across 337 LLP documents. The five missing producers in repro/
+  each gave the expected LSR0102. The probe verified that both
+  account and paged writers take typed Plan data.
+
+### Issues encountered during this update
+
+* The first standalone shared join reported duplicate base_Decimal
+  and later a duplicate native cl_next_local. Staging the emitter
+  closure with only its two entry points public fixed both. A Lean
+  cutpoint failure in cl_col_class was resolved by splitting the
+  declaration and kept-row loops.
+* Rust reported `missing documentation for a method` for the builder
+  bridge. It now documents its intern operation. During development
+  a changed entry list tripped `binding list drift`. The updated
+  registration and fresh archive passed the bypass check.
+* The first focused session sweep lost the implicit ClFunctionRef
+  import. Its results were discarded. The next sweep left six
+  survivors. Empty and malformed planes and trailing IDs are now
+  covered. The final session sample has two equivalent survivors.
+* The first merge attempt encountered uncommitted dependency probe work.
+  Commit d5b71546ab preserved the changes before the merge.
+
+## Update 6 history
 
 The full unchanged run passed first. Commit 87720b5b18 records 389
 reference vectors, 421 tests on each backend, ten million generated
@@ -99,7 +177,7 @@ machine was running other builds during the benchmark.
 
 ## Remaining dependencies
 
-The seven [minimal consumers](repro/README.md) each report LSR0102
+The five [minimal consumers](repro/README.md) each report LSR0102
 on the current compiler. The lane BLOCKERS.md gives exact ranges.
 The old draft and short-buffer compiler failures now build, with
 8/25 and 21/23 sites certified respectively.
@@ -117,7 +195,9 @@ include the bodies whose final answer still needs Rust. Only the two
 format tests and the parser case have no traced K stage. cl_expr_code
 is available for checked rows, but it does not own the generation.
 The ordinary Plan writer also expects an existing typed K Plan.
-Separate probes cover the missing account and paged constructors.
+The account and paged writers are now in plan/account. Both consume
+typed Plan tables, declaration and write sites owned by the entry job.
+The cursor's action parser alone does not provide cs_parse on a file.
 
 ## Earlier failures and recovery
 

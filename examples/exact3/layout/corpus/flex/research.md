@@ -66,3 +66,16 @@ rules for which the independent source scan found no match. All other
 rules reproduce the complete rows in their stored TSVs, totaling 2,046
 named edges. The 42 successes include all nine grid controls. The
 integration target therefore remains partial at rung 0.
+
+## Shared property adoption
+
+In scroll_flex.lsrk, lc_flex_gutter uses the property arena for all 52
+cases. It emits both zero offers per direction and keeps sorted keys.
+The family and the full ordered names come from K. The scratch Rust bridge
+decodes the returned case. Regeneration compared every prior record
+byte-for-byte and added 52 complete name/tree observations from the
+unchanged Rust function. All 897 tests ran on each build and Wasm.
+The native matrix rejects omission of either selector. The separate
+behavioral checks include an omitted case and a replaced output. All
+12 targeted changes and four supplementary scroll_flex samples failed
+as expected. The other eleven flex files retain their original samples.
