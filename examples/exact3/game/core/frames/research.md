@@ -847,3 +847,28 @@ sites.
 | readers | 12 | 8 |
 | instances | 48 | 15 |
 | declarations | 18 | 18 |
+
+### Archive verification
+
+The clean archive at dbdf3c8f03 passed with fresh build and compiler
+caches on Linux x86-64. The run left every file under Frames unchanged.
+The receipt records 311 K tests across optimized native, forced ASan and
+UBSan, Pilot and wasm32. It also records 966 stock observations and
+102 live refusals with named failing tests. Three key operations each
+matched Rust over a million inputs, including 486,715 invalid UTF-8
+channels. The linked overlay passed 887 Core tests with 19 ignored
+and 16 Drift tests. The assigned files account for 98 default passes
+and three ignored measurements run successfully in release. All 18
+runtime bindings ran and each bypass was refused.
+
+The nine standalone programs account for 360 sampled positions across
+the recorded pins. Of those, 324 were initially refused and 14 more
+failed on the added tests. The remaining 22 equivalent positions are
+explained in the ledger. Separate scratch runs also refused seven
+earlier arrival faults and three preparation faults after migration.
+
+The stale input check rejected ten changes in game modules, tests or
+the observer, four changes to shared providers and three changes to
+the recorded compiler, checker or pin. Restoring the inputs passed.
+The compiler and Lean checker were unchanged during the run. The macOS
+linker branch was untested. The observer ran on Linux only.
