@@ -34,7 +34,13 @@ def tests():
         lines.append(f'\tif jc_clock(limit: {s}, ns: {n}, elapsed: {t}, sub: {m})!={y}: return false')
         if i%16==15 or i+1==len(rows):
             lines.append('\treturn true')
-    return '\n'.join(lines)+'\n'
+    for i,row in enumerate((oracle/'process.txt').read_text().splitlines()):
+        ops = [token.split('/') for token in row.split()]
+        lines += ['@export_abi',f'pub fn test_jc_process_{i}() -> bool:']
+        for (op,result), (want,_) in zip([('0','0')]+ops,ops):
+            lines.append(f'\tif jc_output(op: {op}, result: {result})!={want}: return false')
+        lines.append('\treturn true')
+    return '\n'.join(lines)+'\n'+(oracle/'private.lsrk').read_text()
 
 def replay(text):
     (work/'replay.lsrk').write_text(text)
@@ -75,11 +81,13 @@ if mode=='bench':
 if mode!='k':
     call('rustc','--edition=2021','-O',oracle/'clock.rs','-o','clock')
     assert call('./clock')==(oracle/'clock.txt').read_text()
+    call('rustc','--edition=2021','-Awarnings','-O',oracle/'process.rs','-o','process')
+    assert call('./process')==(oracle/'process.txt').read_text()
 v=tests()
 passed=replay(src+'\n'+v)
 print(lean,passed,'Laser tests passed',flush=True)
 if mode=='k': sys.exit()
-mutations=[('sub>=ns','sub<=ns'),('left>5000000','left>5000001')]
+mutations=[('return 10','return 17'),('return 12','return 9'),('limit[1]=0','limit[1]=1'),('sub>=ns','sub<=ns'),('left>5000000','left>5000001')]
 for i,(before,after) in enumerate(mutations):
     assert before in src
     (work/'mutant.lsrk').write_text(src.replace(before,after,1)+'\n'+v)
@@ -87,6 +95,6 @@ for i,(before,after) in enumerate(mutations):
     p=subprocess.run([laser,'test','mutant.lsrk','--json'],cwd=work,text=True,stdout=subprocess.PIPE)
     j=json.loads(p.stdout)
     assert p.returncode==1 and j['failed']>0 and not j['entry_errors'],(before,j)
-e['rungs'][2]=dict(clock_vectors=len((oracle/'clock.txt').read_text().splitlines()),passed=passed,
+e['rungs'][2]=dict(process_traces=len((oracle/'process.txt').read_text().splitlines()),clock_vectors=len((oracle/'clock.txt').read_text().splitlines()),passed=passed,
                    builds=['optimized','asan+ubsan','Pilot'],mutations=mutations)
 (root/'evidence.json').write_text(json.dumps(e,indent=2)+'\n')

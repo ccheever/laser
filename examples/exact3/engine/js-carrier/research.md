@@ -18,3 +18,14 @@ including compilation peaked at 134135808 resident bytes on Darwin.
 The measured interval excludes compilation. Shared-machine scheduling
 and different error representations rule out a speed comparison.
 K uses no heap for the clock calculation.
+
+## Command output
+
+[observed] The private output body was compiled a second time with
+deterministic file, process and clock doubles. Its 34 ordered traces
+include both empty and repeated polls, every fallible step, initial
+timeout, timeout with a live child and cleanup failures. The OS driver
+keeps a physical handle per resource and projects the latest failed
+operation. K chooses the operation sequence and whether a failure
+requires kill and wait. The doubles check status and stream identity.
+Live command timing needs a separate integration run.
