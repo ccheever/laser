@@ -1,0 +1,100 @@
+from "types.lsrk" import LoOutput, LoTarget
+from "process_output.lsrk" import lo_output_get, lo_output_put
+
+// The transport holds a manifest and directory, a target count, then
+// source, name, all kind labels and the test flag for each target.
+// Offsets address the backing bytes. The indexed rows live in K.
+pub record LoArtifactsMember:
+	manifest: u64
+	directory: u64
+
+fn lo_artifacts_string_at(raw: Slice[u8],at: u32) -> u64:
+	if at>raw.len or raw.len-at<4: return LO_ARTIFACTS_ABSENT
+	let n=raw.read_u32_le(at)
+	if n>raw.len-at-4: return LO_ARTIFACTS_ABSENT
+	if base_validate(raw.tail(at+4).take(n))!=as_u64(n): return LO_ARTIFACTS_ABSENT
+	return lo_artifacts_span(start: at+4,n:)
+
+fn lo_artifacts_end(t: u64) -> u32:
+	return as_u32(t>>32)+as_u32(t)
+
+pub record LoArtifactsDeclaration:
+	member: LoArtifactsMember
+	source: u64
+	name: u64
+	kind: u64
+
+fn lo_artifacts_member_row(edit index: Arena[LoArtifactsDeclaration],member: LoArtifactsMember,source,name,kind: u64) -> bool:
+	facets no_gc, fuel
+	return index.push(LoArtifactsDeclaration(member:,source:,name:,kind:))
+
+fn lo_artifacts_index(raw: Slice[u8],edit index: Arena[LoArtifactsDeclaration]) -> u32:
+	facets no_gc, fuel
+	var i: u32=0
+	var labels: Arena[u64]=arena_new(0)
+	while i<raw.len:
+		let manifest=lo_artifacts_string_at(raw:,at: i)
+		if manifest==LO_ARTIFACTS_ABSENT: return 5
+		let directory=lo_artifacts_string_at(raw:,at: lo_artifacts_end(manifest))
+		if directory==LO_ARTIFACTS_ABSENT: return 5
+		let member=LoArtifactsMember(manifest:,directory:)
+		if not lo_artifacts_member_row(edit index:,member:,source: 0,name: 0,kind: 0): return 4
+		i=lo_artifacts_end(directory)
+		if raw.len-i<4: return 5
+		let count=raw.read_u32_le(i)
+		i+=4
+		for j in 0..<count:
+			let src=lo_artifacts_string_at(raw:,at: i)
+			if src==LO_ARTIFACTS_ABSENT: return 5
+			let name=lo_artifacts_string_at(raw:,at: lo_artifacts_end(src))
+			if name==LO_ARTIFACTS_ABSENT: return 5
+			i=lo_artifacts_end(name)
+			if raw.len-i<5 or raw[i]>1: return 5
+			let n=raw.read_u32_le(i+1)
+			let first=labels.len
+			let target=LoTarget(name: first+1,kind: first+2,src_path: first,test: as_u32(raw[i]))
+			if not labels.push(src) or not labels.push(name): return 4
+			i+=5
+			for k in 0..<n:
+				let t=lo_artifacts_string_at(raw:,at: i)
+				if t==LO_ARTIFACTS_ABSENT: return 5
+				if not labels.push(t): return 4
+				i=lo_artifacts_end(t)
+			if n==0: continue
+			let kind=labels.at(target.kind)
+			if lo_artifacts_is(data: raw,span: kind,word: b"custom-build"): continue
+			if not lo_artifacts_member_row(edit index:,member:,source: labels.at(target.src_path),name: labels.at(target.name),kind:): return 4
+	return 0
+
+// Only publish a changed LoOutput after the entire message fits. The
+// caller translates its exit code and appends the committed suffix.
+@export_abi
+pub fn lo_artifacts_publish(line,log,raw: Slice[u8],blocking: bool,edit output: Slice[u64],edit suffix: Slice[u8],edit data: Slice[u8],edit rows: Slice[u64],edit targets: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	requires output.len>=6
+	if output[0]>1 or output[1]>1 or output[2]>0xffffffff or output[3]>0xffffffff: return 5
+	if output[0]==0: return 0
+	if base_validate(line)!=as_u64(line.len) or base_validate(log)!=as_u64(log.len): return 5
+	var index: Arena[LoArtifactsDeclaration]=arena_new(0)
+	let status=lo_artifacts_index(raw:,edit index:)
+	if status!=0: return status
+	if index.len>targets.len/5: return 4
+	for i in 0..<index.len:
+		let d=index.at(i)
+		targets[5*i]=d.member.manifest
+		targets[5*i+1]=d.member.directory
+		targets[5*i+2]=d.source
+		targets[5*i+3]=d.name
+		targets[5*i+4]=d.kind
+	let size=lo_artifacts_steps(line:,edit data:,edit rows:)
+	if size==LO_ARTIFACTS_GROW: return 4
+	if size==LO_ARTIFACTS_ABSENT: return 0
+	let verdict=lo_artifacts_judge(data: data.take(as_u32(size)),rows: rows.take(as_u32(size>>32)),log:,blocking:,text: raw,targets: targets.take(index.len*5))
+	if (verdict&2)!=0: return 0
+	let n=lo_artifacts_refusal(edit dst: suffix)
+	if n>suffix.len: return 4
+	var result=lo_output_get(w: output,row: 0)
+	result.success=0
+	result.code=1
+	let after=lo_output_put(o: result,edit w: output,row: 0)
+	return n

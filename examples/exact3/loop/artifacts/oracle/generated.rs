@@ -118,6 +118,12 @@ fn shell(line:&str,log:&str,data:&mut [u8],rows:&mut [u64],buf:&mut [u8]){
     refuse_empty_tests(line,&mut output,true,&Targets::default());
     let verdict=lo_artifacts_evidence(line.as_bytes(),log.as_bytes(),true,&[],&[],data,rows).unwrap();
     assert_eq!(verdict,needs_test_evidence(line) as u32+2*output.success as u32,"verdict {line:?} {log:?}");
+    let mut state=[1,0,u32::MAX as u64,0,0,0];
+    let mut suffix=[0;256];
+    let used=lo_artifacts_publish(line.as_bytes(),log.as_bytes(),&[],true,&mut state,&mut suffix,data,rows,&mut []).unwrap();
+    assert_eq!(state[0],output.success as u64);
+    assert_eq!(state[2],output.code.map_or(u32::MAX as u64,|v|v as u32 as u64));
+    assert_eq!(&suffix[..used as usize],&output.log.as_bytes()[log.len()..],"{line:?}");
     assert_eq!(lo_artifacts_count(log.as_bytes(),true).unwrap(),libtest_count(log),"{log:?}");
 }
 
@@ -265,7 +271,7 @@ fn artifact_generated(){
             std::panic::resume_unwind(e);
         }
         *calls.entry("metadata").or_default()+=1;
-        for key in ["parse","key","plan","steps","chain","evidence","count","option","relative","metadata","products","diagnostic","counts","documentation","directory","cache","package"]{*calls.entry(key).or_default()+=1}
+        for key in ["publish","parse","key","plan","steps","chain","evidence","count","option","relative","metadata","products","diagnostic","counts","documentation","directory","cache","package"]{*calls.entry(key).or_default()+=1}
     }
     std::fs::write(dir.join("generated.json"),serde_json::json!({"seed":initial,"calls":calls,"valid_json":valid,"invalid_json":invalid,"tag_bytes":bytes}).to_string()).unwrap();
 }

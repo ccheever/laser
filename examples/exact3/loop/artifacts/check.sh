@@ -10,4 +10,5 @@ if [[ $(uname -s) == Darwin ]]; then export CCC_OVERRIDE_OPTIONS="#x-fuse-ld=lld
 python3 -B oracle/check.py "$@"
 if [[ ${1:-check} == check || ${1:-} == summarize ]]; then
   python3 -B oracle/children/replay.py
+  python3 -B oracle/overflow/check.py
 fi

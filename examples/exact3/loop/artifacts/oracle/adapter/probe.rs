@@ -16,6 +16,8 @@ fn artifact_binding_contract() {
     assert_eq!(steps("env A=x true").unwrap()[0].assignments,["A=x"]);
     assert_eq!(chained_bun_steps("bun test a && bun test b").unwrap(),["bun test a","bun test b"]);
     let mut result=Output{success:true,..Default::default()};
+    assert!(needs_test_evidence("cargo test --lib"));
+    assert!(lo_artifacts_refusal(&mut data).unwrap()>0);
     refuse_empty_tests("cargo test --lib",&mut result,true,&Targets::default());
     assert!(!result.success && result.log.starts_with("\ntest-filter-empty:"));
     assert_eq!(option_values(&["-pabc"],"--package","-p"),["abc"]);

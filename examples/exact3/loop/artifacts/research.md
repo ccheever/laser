@@ -311,3 +311,24 @@ It checks good outcomes and both invalid worker values, 0 and wrong.
 The child cases exercise K command inputs. Dispatch still consumes
 the worker setting, topology, readings and calibrated budget. A
 named call alone cannot establish the processor comparison.
+
+## Ownership checks on compiler 3214567e
+
+The adapter still owns operating-system objects. The port moves typed
+decisions from those objects into synchronous K functions. The Rust
+test files stay byte-identical in both indexed trees. The separate
+oracle copies private functions from the pin and supplies deterministic
+host replies to compare pure phases. No production ABI parameter
+is floating-point. Coverage follows the tested parts of each row.
+
+### Evidence
+
+A length-framed package stream replaces the Rust target lookup layout.
+K decodes declarations into an arena containing LoTarget, constructs
+the five selector spans, judges the log and publishes the changed
+LoOutput only after the message fits. Return 4 requests growth. The
+output row and the previous failure survive refusal. Borrowing a
+Slice[u64] from an Arena[u64] failed in the small target_view example,
+so the projection uses a caller-provided scratch slice. Loading a
+very large declaration stream and materializing steps still require
+a segmented ABI. The adapter quotes length limits in BLOCKERS.md.

@@ -19,7 +19,7 @@ def controls(root,work,cargo):
         entries.append(name)
         short=name.removeprefix('lo_artifacts_')
         altered={'policy':'out_ret ^ 1','step':'0','counts':'!out_ret',
-                 'evidence':'3','parse':'0','steps':'u64::MAX',
+                 'publish':'0','evidence':'0','parse':'0','steps':'u64::MAX',
                  'plan':'0','option':'u64::MAX','chain':'0','relative':'u32::MAX',
                  'key':'0','refusal':'0','accumulate':'0','directory':'0'}.get(short,'out_ret ^ 1')
         return head+f'''

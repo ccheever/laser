@@ -218,6 +218,9 @@ if mode=='controls':
     build()
     print(controls())
     sys.exit()
+if mode=='evidence':
+    print(adapter(['hourly::artifacts::evidence_tests::']))
+    sys.exit()
 if mode=='adapter':
     build()
     print(adapter(['hourly::artifacts::']))
