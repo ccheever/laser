@@ -49,7 +49,6 @@ fn cs_source_action(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit 
   x.top=0
   var frame: FixedArray[u32,5]=fixed_new()
   if cs_p_block_open(edit p:, tokens:, text:, edit frame: frame.as_mut_slice())!=0: return CS_NONE
-  var keys: FixedArray[u32,1]=fixed_new()
   while true:
     let phase=cs_p_block_next(edit p:, tokens:, text:, edit frame: frame.as_mut_slice())
     if phase==CS_P_DONE: break
@@ -58,14 +57,7 @@ fn cs_source_action(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit 
     let before=x
     var logs: u32=0
     x.top=frame[1]
-    let head=cs_p_action_begin(edit p:, tokens:, text:, edit maps: decl, edit logs:)
-    var item=head
-    if head.status==CS_ST_WRITE:
-      let write=cs_source_write(edit p:, tokens:, text:, action: span, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit a: decl, edit msg:)
-      if write==CS_NONE: return CS_NONE
-      item=cs_p_stmt_end(edit p:, tokens:, text:, request: head, child: CsResult(status: 0, value: write))
-    else:
-      item=cs_action_run(edit p:, tokens:, text:, head:, aliases: keys.as_slice().take(0), names: b"", edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stk: stack, edit side:, edit events:, edit msg:, edit maps: decl, edit logs:, control: true)
+    let item=cs_source_statement(edit p:, tokens:, text:, action: span, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit msg:, edit maps: decl, edit logs:)
     if item.status==CS_EX_FULL: return cs_ex_full(edit x:)
     if item.status!=0 or x.status!=0: return CS_NONE
     let resumed=cs_p_block_resume(edit p:, tokens:, saved:, item:, edit frame: frame.as_mut_slice(), edit events:, edit items: stack)
@@ -78,7 +70,7 @@ fn cs_source_action(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit 
       frame[1]+=1
       x.logs=before.logs
       continue
-    if head.status!=CS_ST_WRITE and not cs_source_expression_logs(edit side:, start: before.logs, end: x.logs): return CS_NONE
+    if not cs_source_expression_logs(edit side:, start: before.logs, end: x.logs): return CS_NONE
     for i in 0..<logs:
       var tag=decl[4*i]
       let owner=decl[4*i+1]
@@ -88,7 +80,7 @@ fn cs_source_action(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit 
         target=decl[4*i+3]
       else if tag==CS_SIDE_SOURCE:
         tag=3
-      else if tag!=CS_SIDE_NAME:
+      else if tag!=CS_SIDE_NAME and tag!=CS_SOURCE_WRITE:
         return CS_NONE
       if not cs_ex_log(edit x:, edit side:, kind: tag, a: owner, b: target, c: 0): return CS_NONE
   x.top=0

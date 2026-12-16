@@ -775,6 +775,49 @@ fn cs_probe_write_map(names: u32, edit right: Arena[CsAstEntry], payload: Slice[
           hash=hash*%257+%as_u32(bytes[j])
   return hash
 
+// Push children in reverse to visit commands in authored arm order.
+fn cs_probe_stmts(list: u32, spans, items: Slice[u32], edit stack: Arena[u32], edit top: u32) -> bool:
+  var end=spans[2*list+1]
+  while end>spans[2*list]:
+    end-=1
+    if top==stack.len:
+      if not stack.push(items[end]): return false
+    else:
+      stack[top]=items[end]
+    top+=1
+  return true
+
+fn cs_probe_commands(hash, body: u32, edit right: Arena[CsAstEntry], payload: Slice[u64], spans, items: Slice[u32], bytes: Slice[u8]) -> u32:
+  var stack: Arena[u32]=arena_new(0)
+  var top: u32=0
+  var h=hash
+  if not cs_probe_stmts(list: body, spans:, items:, edit stack:, edit top:): return 4294967295
+  while top>0:
+    top-=1
+    let stmt=right.at(stack.at(top))
+    if stmt.tag==2:
+      let name=as_u32(payload[stmt.start])
+      let args=as_u32(payload[stmt.start+1])
+      h=cs_probe_word(hash: h, id: name, spans:, bytes:)
+      h=h*%257+%(spans[2*args+1]-spans[2*args])
+    else if stmt.tag==7 or stmt.tag==8:
+      var first=as_u32(payload[stmt.start+1])
+      if stmt.tag==8:
+        let pair=right.at(first)
+        first=as_u32(payload[pair.start+1])
+      let second=as_u32(payload[stmt.start+2])
+      if not cs_probe_stmts(list: second, spans:, items:, edit stack:, edit top:): return 4294967295
+      if not cs_probe_stmts(list: first, spans:, items:, edit stack:, edit top:): return 4294967295
+    else if stmt.tag==9:
+      let arms=as_u32(payload[stmt.start+2])
+      var end=spans[2*arms+1]
+      while end>spans[2*arms]:
+        end-=1
+        let arm=right.at(items[end])
+        let list=as_u32(payload[arm.start+1])
+        if not cs_probe_stmts(list:, spans:, items:, edit stack:, edit top:): return 4294967295
+  return h
+
 fn cs_probe_writes(b: CsAstLease, names: u32, edit right: Arena[CsAstEntry], payload: Slice[u64], spans, items: Slice[u32], bytes: Slice[u8]) -> u32:
   var hash=cs_probe_write_map(names:, edit right:, payload:, spans:, items:, bytes:)
   let comps=as_u32(cs_ast_field(lease: b, edit entries: right, cells: payload, node: b.root, field: 26))
@@ -784,15 +827,21 @@ fn cs_probe_writes(b: CsAstLease, names: u32, edit right: Arena[CsAstEntry], pay
     for j in spans[2*actions]..<spans[2*actions+1]:
       let action=right.at(items[j])
       let body=as_u32(payload[action.start+3])
-      for k in spans[2*body]..<spans[2*body+1]:
-        let stmt=right.at(items[k])
-        if stmt.tag!=2: continue
-        let name=as_u32(payload[stmt.start])
-        for m in spans[2*name]..<spans[2*name+1]:
-          hash=hash*%257+%as_u32(bytes[m])
-        let args=as_u32(payload[stmt.start+1])
-        hash=hash*%257+%(spans[2*args+1]-spans[2*args])
+      hash=cs_probe_commands(hash:, body:, edit right:, payload:, spans:, items:, bytes:)
   return hash
+
+fn test_cs_read_nested_write() -> bool:
+  var scratch: FixedArray[u64,4096]=fixed_new()
+  var s: FixedArray[u32,36]=fixed_new()
+  var sink: FixedArray[u8,1024]=fixed_new()
+  let src=b"component A:\n  action go:\n    if ok:\n      write notes.remove(1)\n"
+  let status=cs_probe_small(src:, mode: 0, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())
+  if status!=0 or s[15]!=2630657094: return false
+  let arms=b"component A:\n  action go:\n    match x:\n      some(v):\n        write notes.put(v)\n      none:\n        write notes.remove(1)\n"
+  let short=cs_probe_small(src: arms, mode: 0, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice().take_mut(2048))
+  if short!=2: return false
+  let second=cs_probe_small(src: arms, mode: 0, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())
+  return second==0 and s[15]==2416518774
 
 fn test_cs_read_collection_write() -> bool:
   var scratch: FixedArray[u64,2048]=fixed_new()

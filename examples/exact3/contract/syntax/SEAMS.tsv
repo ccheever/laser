@@ -10,7 +10,7 @@ syntax_errors	payload	contract/syntax/src/parser.rs,contract/syntax/src/parser/b
 migration_edits	storage	contract/syntax/src/parser.rs,contract/syntax/src/parser/blocks.rs,contract/syntax/src/parser/migration.rs	2157	published
 child_results	payload	contract/syntax/src/parser.rs,contract/syntax/src/parser/blocks.rs	1842	published
 block_item	callback	contract/syntax/src/parser.rs,contract/syntax/src/parser/blocks.rs	1842	published
-statement_parser	callback	contract/syntax/src/parser.rs,contract/syntax/src/parser/blocks.rs	1842	partial
+statement_parser	callback	contract/syntax/src/parser.rs,contract/syntax/src/parser/blocks.rs	1842	adopted
 discarding	callback	contract/syntax/src/parser.rs,contract/syntax/src/parser/blocks.rs	1842	published
 pending_calls	storage	contract/syntax/src/parser.rs,contract/syntax/src/parser/blocks.rs	1842	published
 hidden_declarations	storage	contract/syntax/src/parser.rs,contract/syntax/src/parser/blocks.rs	1842	published

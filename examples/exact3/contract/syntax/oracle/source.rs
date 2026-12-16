@@ -424,14 +424,33 @@ fn main() {
                     }
                     for c in &f.components {
                         for action in &c.actions {
-                            for stmt in &action.body {
-                                if let Stmt::Command { name, args, .. } = stmt {
-                                    for byte in name.bytes() {
-                                        add(byte as u32);
+                            fn commands(body: &[Stmt], add: &mut impl FnMut(u32)) {
+                                for stmt in body {
+                                    match stmt {
+                                        Stmt::Command { name, args, .. } => {
+                                            for byte in name.bytes() {
+                                                add(byte as u32);
+                                            }
+                                            add(args.len() as u32);
+                                        }
+                                        Stmt::If { then, otherwise, .. } => {
+                                            commands(then, add);
+                                            commands(otherwise, add);
+                                        }
+                                        Stmt::Match { some, none, .. } => {
+                                            commands(&some.1, add);
+                                            commands(none, add);
+                                        }
+                                        Stmt::MatchArms { arms, .. } => {
+                                            for arm in arms {
+                                                commands(&arm.body, add);
+                                            }
+                                        }
+                                        _ => {}
                                     }
-                                    add(args.len() as u32);
                                 }
                             }
+                            commands(&action.body, &mut add);
                         }
                     }
                     hash

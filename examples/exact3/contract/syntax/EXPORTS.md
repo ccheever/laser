@@ -343,10 +343,12 @@ adapter, fixture or host parsing callback enters the module.
   with typed parameters, shape or remote profile and word lines, and components
   with inline parameters, props, inject, provide,
   state, derive, resource, mutation, action, task and view members.
-  Direct action writes populate both a command statement and the
+  Direct and nested action writes populate a command statement and the
   ordered write pairs in field 1 of CollectionSyntax, accessed through
   NameSpans field 5. The type 186 pair links the statement span to a
-  type 70 payload. Nested writes still require the statement child.
+  type 70 payload. cs_source_statement supplies the collection child
+  inside if, elif, else, option matches and pattern matches. It uses
+  cs_action_step with the same rollback checkpoints as the cursor.
   CollectionSyntax field 0 contains type 68 declarations, including
   authority, optional second key, partition and ordered field mappings.
   Field 2 stores original list-expression spans for implicit key reads.
@@ -541,7 +543,11 @@ including EOF. The cursor owns the unpublished suffixes.
 * Use cs_p_statement and cs_p_statement_close for a statement head and
   its terminator. cs_p_action consumes supported nested actions over the
   expression builder. See [the cursor guide](cursor/README.md) for action
-  state, terminator and collection child requests. cs_p_attr_value has
+  state, terminator and collection child requests. For status 201 the
+  source reader provides the write-aware statement operation in
+  shared/source_writes.lsrk. Standalone callers can use cs_source_read
+  on the enclosing source to get the complete action and write table.
+  cs_p_attr_value has
   the cs_ex_parse state and loans without its mode argument. Start at
   the first value token, with the EOF-inclusive count in word 1. It
   returns a type 58 row and updates the existing occurrence when

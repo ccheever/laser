@@ -990,3 +990,26 @@ check compares 164 pinned files up to 3,584 bytes plus focused cases.
 Type 54 tags 5 and 6 are live in the source reader. The option
 binder links to the match site in NameSpans. Disabled pattern arms
 do not enter the final type 82 list or the expression side tables.
+
+## Statement children in the File reader
+
+### cursor
+
+The standalone cs_p_action response 201 remains a request for a
+collection-aware caller. cs_source_statement in shared/source_writes.lsrk
+now supplies that caller. It uses cs_action_step for each control frame,
+cs_action_run for ordinary leaves and cs_source_write for the collection
+child. The write and its extent share the action map checkpoint.
+
+### decl
+
+cs_source_collection_parse leaves write argument effects in expression
+order until the surrounding action commits. A declaration's argument
+list still translates its own effects. No change to operation 2.
+
+### parse_cases
+
+Use cs_source_read for writes nested in if, elif, else and both kinds
+of match. The source probe compares the write map and command names
+and arities through nested arms. It includes a disabled body and
+disabled suffixes.

@@ -22,7 +22,10 @@ fn cs_source_collection_parse(edit p: CsParser, tokens: Slice[u32], text: Slice[
     replies[0]=2
     replies[1]=p.pos
     let args=cs_p_call_args(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stk: stack, edit side:, edit events:, edit msg:)
-    if args==CS_NONE or not cs_source_expression_logs(edit side:, start: logs, end: x.logs): return CS_NONE
+    if args==CS_NONE: return CS_NONE
+    // The statement owner translates the complete expression log once
+    // it knows which conditional and match arms survived rollback.
+    if not write and not cs_source_expression_logs(edit side:, start: logs, end: x.logs): return CS_NONE
     replies[2]=p.pos
     replies[3]=args
     count=4

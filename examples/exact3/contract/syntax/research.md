@@ -2553,3 +2553,20 @@ probe takes small buffers for inputs through 480 bytes. All 637
 Wasm source projections now match Rust, including the 164 pinned
 files. This is a comparison of selected fields and first diagnostics.
 It is insufficient to upgrade an entire parser row.
+
+## Nested statement children
+
+The standalone cursor cannot attach a collection write without an
+action span. The source reader now supplies that span and lends the
+unused suffix of the action map to the collection grammar. A successful
+write replaces this temporary space with the write pair and extent.
+The cursor's existing control checkpoints trim both maps together.
+Ordinary leaf statements still go through cs_action_run.
+
+All 18 additional cases matched the pinned reader. The first
+three-arm run reported 18/19, test_cs_read_nested_write returning
+false on all targets. Replaying both loans showed the first conditional
+fits in 2048 scratch words, while the two-arm case returns status 2
+there and succeeds at 4096. The test now checks the small refusal
+as well as the larger result. The command projection visits nested
+arm bodies in addition to the collection table.
