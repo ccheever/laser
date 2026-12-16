@@ -454,6 +454,7 @@ fn heights() {
     }
 }
 fn finite() {
+    nested_payloads();
     for v in [
         0.,
         1.,
@@ -706,5 +707,22 @@ fn inputs(){
     for text in ["min(20%, 4px)","env(safe-area-inset-top)","calc(2px + 3px)"]{
         let d=style::ks_rows_length_info(StyleId::Width,StyleValue::Text(text.into()),true).unwrap();
         assert_eq!(d.at_basis(&env,100.),Dimension::parse_env(text).unwrap().at_basis(&env,100.))
+    }
+}
+
+fn nested_payloads() {
+    use exact_motion::{Animations,Animation,Transition,TimingFunction,Easing};
+    for n in [0.,1.,-1.,f64::NAN,f64::INFINITY,f64::NEG_INFINITY] {
+        let t=Transitions(vec![Transition{duration:n,..Transition::INITIAL}]);
+        let a=Animations(vec![Animation{duration:n,..Default::default()}]);
+        assert_eq!(style::ks_rows_check(RowValue::Transitions(&t)),n.is_finite());
+        assert_eq!(style::ks_rows_check(RowValue::Animations(&a)),n.is_finite());
+        let t=Transitions(vec![Transition{timing:TimingFunction::Easing(
+            Easing::CubicBezier{x1:0.,y1:n,x2:0.5,y2:1.}),..Transition::INITIAL}]);
+        assert_eq!(style::ks_rows_check(RowValue::Transitions(&t)),n.is_finite());
+        let tracks=GridTracks::from_tracks(vec![GridTrack::Fr(n as f32)]);
+        assert_eq!(style::ks_rows_check(RowValue::Tracks(&tracks)),n.is_finite());
+        let blur=style::BackdropFilter(vec![style::BackdropOp::Blur(n as f32)]);
+        assert_eq!(style::ks_rows_check(RowValue::BackdropFilter(&blur)),n.is_finite() && n>=0.);
     }
 }

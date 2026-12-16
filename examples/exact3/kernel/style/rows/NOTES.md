@@ -110,3 +110,12 @@ The text arm of a comparison still needs an immutable authored string
 view. The current public accessor copies through Comparison::css.
 Please expose a single borrow of either the text span or the tree for
 the lifetime of a render operation.
+
+### Nested row checks
+
+The finite adapter now projects raw data and calls ks_rows_nested_finite
+and the two motion validators. For TransformOrigin the published check
+reads only two floats. The Rust payload contains two Dimensions. The
+local K check uses both scalar words on each axis including both Calc
+offsets. Please add that representation to the shared check. Pending
+projection tag 37 is private to the masked scan.

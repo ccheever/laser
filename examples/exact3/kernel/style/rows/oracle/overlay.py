@@ -15,6 +15,11 @@ def apply(dest):
         prefix=s[:s.index("/// The shorthands")]+'pub use crate::generated::FAMILIES;\n' if name=='sides' else ''
         tail=s[s.index('#[cfg(test)]'):] if '#[cfg(test)]' in s else ''
         code=(here/(name+'.inc')).read_text()
+        if name=='finite':
+            code+='\n'+(here/'children.inc').read_text()
+            for item in ('range','scroll'):
+                target=src/'timeline'/(item+'.rs')
+                target.write_text(target.read_text().replace("    fn words(&self)", "    pub(crate) fn words(&self)"))
         if name=='css':
             import json,re
             names=re.search(r'KS_ROWS_EDGES: Slice\[u8\]=b"([^"]+)"',(here.parent/'output.lsrk').read_text())[1]

@@ -1,0 +1,41 @@
+486693dead714a893b38e29df370b204b2a5cc98891e53e50b67ccddf840410f
+file	line	class	was	became	result	seconds	source
+palette.lsrk	10	1	>=	>	refused	19	if phase>=4 or (v.tag>=2 and v.tag<=4):
+palette.lsrk	10	1	<=	<	refused	16	if phase>=4 or (v.tag>=2 and v.tag<=4):
+palette.lsrk	10	1	and	or	refused	12	if phase>=4 or (v.tag>=2 and v.tag<=4):
+palette.lsrk	10	1	phase>=4 or (v.tag>=2 and v.tag<=4)	true	refused	10	if phase>=4 or (v.tag>=2 and v.tag<=4):
+palette.lsrk	10	1	phase>=4 or (v.tag>=2 and v.tag<=4)	false	refused	10	if phase>=4 or (v.tag>=2 and v.tag<=4):
+palette.lsrk	10	1	or	and	refused	9	if phase>=4 or (v.tag>=2 and v.tag<=4):
+palette.lsrk	10	1	>=	>	SURVIVED	10	if phase>=4 or (v.tag>=2 and v.tag<=4):
+palette.lsrk	10	3	2	3	refused	11	if phase>=4 or (v.tag>=2 and v.tag<=4):
+palette.lsrk	10	3	4	3	SURVIVED	12	if phase>=4 or (v.tag>=2 and v.tag<=4):
+palette.lsrk	10	3	4	5	refused	15	if phase>=4 or (v.tag>=2 and v.tag<=4):
+palette.lsrk	10	3	4	3	refused	16	if phase>=4 or (v.tag>=2 and v.tag<=4):
+palette.lsrk	10	3	4	5	SURVIVED	22	if phase>=4 or (v.tag>=2 and v.tag<=4):
+palette.lsrk	10	3	2	1	SURVIVED	23	if phase>=4 or (v.tag>=2 and v.tag<=4):
+palette.lsrk	13	1	p.tag==7	false	SURVIVED	18	if p.tag==7: return 0
+palette.lsrk	13	1	==	!=	refused	16	if p.tag==7: return 0
+palette.lsrk	13	1	p.tag==7	true	refused	16	if p.tag==7: return 0
+palette.lsrk	13	3	7	8	SURVIVED	15	if p.tag==7: return 0
+palette.lsrk	13	3	7	6	SURVIVED	22	if p.tag==7: return 0
+palette.lsrk	13	3	0	1	refused	24	if p.tag==7: return 0
+palette.lsrk	14	3	1	2	SURVIVED	14	var entries: FixedArray[KsPaintRow,1]=fixed_new()
+palette.lsrk	14	3	1	0	refused	0	var entries: FixedArray[KsPaintRow,1]=fixed_new()
+palette.lsrk	15	3	7	8	SURVIVED	14	let absent=KsPackedColor(tag: 7,bits: 0)
+palette.lsrk	15	3	7	6	SURVIVED	12	let absent=KsPackedColor(tag: 7,bits: 0)
+palette.lsrk	15	3	0	1	SURVIVED	19	let absent=KsPackedColor(tag: 7,bits: 0)
+palette.lsrk	16	1	false	true	SURVIVED	17	return as_u64(ks_color_resolve(v: p,accent: absent,rows: entries.as_slice(),dark:,neutral: false))
+palette.lsrk	25	3	1	0	refused	0	var rows: FixedArray[u32,1]=fixed_new()
+palette.lsrk	25	3	1	2	SURVIVED	19	var rows: FixedArray[u32,1]=fixed_new()
+palette.lsrk	26	1	true	false	SURVIVED	14	let selected=ks_color_parse_light_dark(table: ks_theme_table(0),rows: rows.as_slice(),pool: text,query: text,profiles: b"",inside: true,edit scratch:)
+palette.lsrk	26	3	0	1	SURVIVED	19	let selected=ks_color_parse_light_dark(table: ks_theme_table(0),rows: rows.as_slice(),pool: text,query: text,profiles: b"",inside: true,edit scratch:)
+palette.lsrk	27	1	selected.status!=0 or selected.tag!=2	true	refused	13	if selected.status!=0 or selected.tag!=2: return 256
+palette.lsrk	27	1	or	and	refused	11	if selected.status!=0 or selected.tag!=2: return 256
+palette.lsrk	27	1	!=	==	refused	10	if selected.status!=0 or selected.tag!=2: return 256
+palette.lsrk	27	1	selected.status!=0 or selected.tag!=2	false	refused	11	if selected.status!=0 or selected.tag!=2: return 256
+palette.lsrk	27	1	!=	==	refused	11	if selected.status!=0 or selected.tag!=2: return 256
+palette.lsrk	27	3	2	1	refused	10	if selected.status!=0 or selected.tag!=2: return 256
+palette.lsrk	27	3	0	1	refused	14	if selected.status!=0 or selected.tag!=2: return 256
+palette.lsrk	27	3	256	257	refused	18	if selected.status!=0 or selected.tag!=2: return 256
+palette.lsrk	27	3	256	255	refused	17	if selected.status!=0 or selected.tag!=2: return 256
+palette.lsrk	27	3	2	3	refused	16	if selected.status!=0 or selected.tag!=2: return 256

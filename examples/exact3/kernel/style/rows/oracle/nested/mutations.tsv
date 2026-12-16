@@ -1,0 +1,3 @@
+nested_hold	row.payload!=id: return 0	row.payload==id: return 0
+nested_axis	let at=i*3	let at=i*0
+nested_motion	if animation: return ks_wire_animation_check	if not animation: return ks_wire_animation_check

@@ -1,0 +1,34 @@
+from "types.lsrk" import KsRowValue
+from "api.lsrk" import ks_rows_nested_finite, ks_wire_transition_check, ks_wire_animation_check, ks_style_props_row_projection
+
+// A pending handle is the masked ID plus one on success. Never read a
+// previously committed payload as a second projection request.
+@export_abi
+fn ks_rows_pending(table: KsPropertySnapshot,data: Slice[u64],step: u32) -> u32:
+	if step<512 or step>767: return 0
+	let id=step-512
+	let row=ks_style_props_row_projection(table:,data:,id:)
+	if row.tag!=37 or row.payload!=id: return 0
+	return id+1
+
+// The motion validator distinguishes invalid declarations from a
+// nonfinite number. Feed its complete result into the nested scan.
+@export_abi
+fn ks_rows_timing(animation: bool,row,frames,values,curves: Slice[f64]) -> u64:
+	facets fuel
+	if animation: return ks_wire_animation_check(row:,frames:,values:,curves:)
+	return ks_wire_transition_check(row:)
+
+// A transform origin has two full dimensions. Its calc arm carries
+// two floats per axis. The other children use the shared projections.
+@export_abi
+fn ks_rows_nested(row: KsRowValue,data: Slice[u32],words,pool: Slice[u64]) -> bool:
+	facets fuel
+	if row.tag==14:
+		if data.len!=6: return false
+		for i in 0..<2:
+			let at=i*3
+			if not ks_rows_scalar(action: 6,tag: data[at],a: data[at+1],b: data[at+2]): return false
+		return true
+	var lanes: FixedArray[f32,1]=fixed_new()
+	return ks_rows_nested_finite(row:,lanes: lanes.as_slice().take(0),data:,words:,pool:)

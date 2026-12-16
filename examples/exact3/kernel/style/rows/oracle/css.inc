@@ -44,7 +44,7 @@ pub fn relative_into(out: &mut String, unit: Unit, value: f32, hairline: Option<
         Unit::TextStyleAtMost(v)=>(5,v.into()),Unit::Hairline=>(6,0),Unit::FontMath(_)=>(7,0)
     };
     let entry=k::KsRelativeEntry{unit:kind,argument:id,valueBits:value.to_bits(),..Default::default()};
-    let basis=k::ks_rows_relative_basis(&entry,hairline.is_some()).unwrap();
+    let basis=k::ks_rows_relative_basis(entry,hairline.is_some()).unwrap();
     let mut buf = [0; 128];
     match k::ks_rows_relative(kind, id, value, basis, hairline.is_some(), &mut buf).unwrap()
         as usize
