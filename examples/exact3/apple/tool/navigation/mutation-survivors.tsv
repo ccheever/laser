@@ -2,3 +2,4 @@ file	line	was	became	reason
 extract.lsrk	10	<	<=	A closing marker cannot start at zero. Either the opening marker was consumed or its first byte differs from the closing newline.
 extract.lsrk	10	0	1	The search returns minus one or a strictly positive closing offset in all three modes.
 wakes.lsrk	19	<	<=	Equal wake counters subtract to zero, which already fails the required delta of two.
+scroll.lsrk	53	>=	>	A second placeholder can never begin at offset zero because the first match has nonzero length.

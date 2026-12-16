@@ -1,0 +1,163 @@
+{
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "compiler_sha256": "b1a3a4272cdc253a449be480cda977f6b569c0f5eb329915cf444e73744014ca",
+  "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "macOS-27.3-arm64-arm-64bit",
+  "invocation": "./check.sh",
+  "commands": [
+    {
+      "command": "python3 -B oracle/stock.py",
+      "exit": 0,
+      "seconds": 0.978
+    },
+    {
+      "command": "python3 -B oracle/helper_check.py",
+      "exit": 0,
+      "seconds": 6.048
+    },
+    {
+      "command": "python3 -B oracle/scroll_check.py",
+      "exit": 0,
+      "seconds": 2.522
+    },
+    {
+      "command": "python3 -B oracle/phase_check.py",
+      "exit": 0,
+      "seconds": 10.866
+    },
+    {
+      "command": "python3 -B oracle/plan_check.py",
+      "exit": 0,
+      "seconds": 0.477
+    },
+    {
+      "command": "python3 -B oracle/sweep.py",
+      "exit": 0,
+      "seconds": 0.103
+    },
+    {
+      "command": "python3 -B oracle/scroll_sweep.py",
+      "exit": 0,
+      "seconds": 0.046
+    },
+    {
+      "command": "python3 -B oracle/probe_sweep.py",
+      "exit": 0,
+      "seconds": 0.05
+    }
+  ],
+  "fresh_oracle": true,
+  "stock": {
+    "command": "cargo test --offline --locked --jobs 1 -p exact-apple-tool --no-fail-fast --test navigation --test navigation_phase --test tab_observation -- --test-threads=1",
+    "exit": 0,
+    "results": [
+      "test result: ok. 7 passed; 0 failed; 14 ignored; 0 measured; 0 filtered out; finished in 0.17s",
+      "test result: ok. 6 passed; 0 failed; 36 ignored; 0 measured; 0 filtered out; finished in 0.29s",
+      "test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+    ]
+  },
+  "suites": {
+    "helper": {
+      "cases": 92,
+      "controls": 26,
+      "source": "fbdb3a89ed3cb42217ab29bb75fa83734286c6c0fb6a693b54f7561d6d33f059",
+      "vectors": "ddf26f1a76eb8754a2c37ca13cede0d04a3ad6f712d18aa6f28f82680bb9d1b4",
+      "per_arm": 118,
+      "wasm": {
+        "approved": 934,
+        "residual": 50
+      },
+      "library": {
+        "approved": 213,
+        "residual": 50
+      }
+    },
+    "scroll": {
+      "cases": 53,
+      "controls": 21,
+      "source": "fbdb3a89ed3cb42217ab29bb75fa83734286c6c0fb6a693b54f7561d6d33f059",
+      "vectors": "96352bbe8b30d73556f9e27d8e3c8f90517dd05045bad1d4ce848d4d07534f73",
+      "per_arm": 74,
+      "wasm": {
+        "approved": 626,
+        "residual": 50
+      },
+      "library": {
+        "approved": 213,
+        "residual": 50
+      }
+    },
+    "phase": {
+      "cases": 1309,
+      "requests": 1642,
+      "controls": 49,
+      "source": "f5216dc0c45af813dfabb83b6aeeff013aa9f85bbd45e8c5e4f0cf753e36ccd1",
+      "vectors": "ff2aedcb774cc0afaa62e2883a6dd15749168036df6234aa2992b087d6f09ac5",
+      "per_arm": 1358,
+      "wasm": {
+        "approved": 9590,
+        "residual": 61
+      },
+      "library": {
+        "approved": 254,
+        "residual": 61
+      }
+    },
+    "plan": {
+      "cases": 1,
+      "controls": 0,
+      "bindings": 51,
+      "source": "b41ad0b94309ffecfbff2ebb911a5232bfa8400c3784805906002c1636bb6e45",
+      "vectors": "efd2273004887cba50c4ceaaef7265f6180c35612c1a80689ea1a3129f85ad96",
+      "per_arm": 1,
+      "wasm": {
+        "approved": 4,
+        "residual": 4
+      }
+    }
+  },
+  "arms": [
+    "native-o3",
+    "native-asan-ubsan",
+    "pilot",
+    "wasm32"
+  ],
+  "passed_per_arm": 1551,
+  "mutations": {
+    "extract.lsrk": {
+      "seeded": 32,
+      "refused": 30,
+      "equivalent": 2
+    },
+    "wakes.lsrk": {
+      "seeded": 40,
+      "refused": 39,
+      "equivalent": 1
+    },
+    "tab.lsrk": {
+      "seeded": 40,
+      "refused": 40,
+      "equivalent": 0
+    },
+    "phase.lsrk": {
+      "seeded": 40,
+      "refused": 40,
+      "equivalent": 0
+    },
+    "scroll.lsrk": {
+      "seeded": 40,
+      "refused": 39,
+      "equivalent": 1
+    },
+    "probe.lsrk": {
+      "seeded": 40,
+      "refused": 40,
+      "equivalent": 0
+    }
+  },
+  "rung": 2,
+  "rung3": false,
+  "simulator": "unobserved"
+}

@@ -860,3 +860,25 @@ oracle projects label visibility and optional numbers from Rust JSON.
 K compares the counts and revisions and formats ordered failures. The
 tab wire borrows the live capability metadata for a single reply. No
 device or socket was exercised by this comparison.
+
+## Phase, inset and scroll requests
+
+On the restored machine the Rust navigation binaries passed 13 non-ignored
+tests and listed 51 ignored. The phase recorder retained 25 cases, 83 product
+requests, 216 walks with 925 checkpoints, 56 appearance commands and 48
+hostless engine traversals. The latter contain 88 states. The direct ABI
+checked all 1,642 phase requests in order. Removing identical argument and
+answer pairs for the independent runs gave 1,309 cases plus 49 controls.
+The painted scroll plan selected appearance through selection/styles.lsrk.
+The inset and late-scroll recorder retained 23 launches, six source edits
+and 24 response actions. A second placeholder cannot have offset zero,
+the only equivalent scroll edit. In total the first six navigation units
+passed 1,551 tests per target and refused 228 of 232 seeded changes.
+
+The extraction scripts compile the pinned input construction in scratch.
+They omit device observations. Rust still runs the hostless engine, projects
+its reads and provides fixture text. K formats the requests and checks
+bounds, optional fields, source anchors, tab reads and exclusion order.
+The phase joins borrow forms' existing JSON writer, product formatter and
+replacement helper. The test ABI loans 16 KiB per call for comparison.
+No claims about the compositor or a shipping performance win follow.
