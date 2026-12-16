@@ -392,7 +392,7 @@ The first four graphs have these counts on both native and wasm32.
 The four owner libraries build with Lean and publish no numeric
 totals. All 39 portable tests passed in the archive with RUST_TREE
 unset. The nine alternating retained-bit pairs measured medians
-of 2373209 ns for Rust and 2166417 ns for K with 1048576 bytes
+of 1522500 ns for Rust and 1164709 ns for K with 1048576 bytes
 of input and output per arm. Run order and load still matter.
 
 The paged path holds three u64 words per instruction before the
@@ -409,3 +409,30 @@ appeared exactly once across 775 coverage ledgers. Base 007
 matched all 26 files. The new route prefix uses unchanged location
 sources. Its input.lsrk includes the extra EOF line flagged by
 git diff --check. It remains byte-identical to 4eb6bba6cd.
+
+
+### Native controls after the merge
+
+At c8db06e090 the observers agreed but the previous witness table
+correctly failed the gate. The merged session overlay removed three
+calls and added sixteen. The 33 original witness tests and source
+edits account for those changes. The first attempt at changing the
+send response after the call wrote a zero status where success
+already returned zero. The message contents had been set by K and
+that case passed. The challenge now flips a bit of the returned
+status. The four plan allocation failures reproduced in the
+linked binary without tracing. The three list diagnostics and both
+tab counts matched with and without CP_CASE_TRACE.
+
+The repository check passed all seven budget categories, 22 cap tests,
+issue formatting and 2475 references in 337 LLP documents.
+
+The c4783ede15 archive verified 112 early returns and 112 changes
+after K returned. All 224 runs failed only their named witness with
+exit 101. With the original Rust one_nan substituted after the K
+return, both the normal receipt and the challenged receipt came
+from passing tests. The gate detects that loss of dependence.
+The assigned original tests all passed in both trees. The observers
+matched byte for byte and the 76867-path archive was unchanged.
+See evidence.json for the five additional failures that keep the
+Cargo comparison red.

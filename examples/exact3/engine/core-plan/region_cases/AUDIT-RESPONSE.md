@@ -1,7 +1,7 @@
 # Region cases audit response
 
 The review examined 9103dc16d5. The rerun uses the core-plan tree at
-31a620780c with this group's fixes through c8db06e090. Laser reported
+31a620780c with this group's fixes through c4783ede15. Laser reported
 3214567e49a7c269f30b969994aa3e2fde1541a2 and rustc reported 1.100.1
 (20ddd0171 2026-11-25). The reference was fa6a2bcc. This lane owns
 seven Rust test and fixture paths and claims zero production lines.
@@ -28,9 +28,17 @@ In oracle/integration.py each forced early return needs the exact
 named test, its FAILED outcome, exit 101, a skip marker and no
 successful receipt for the entry. A pass contributes zero refusals
 and fails the gate. A process crash or missing test also fails the
-gate. Five entries return a default value. The rest return a binding
+gate. Five early returns use a default value. The rest return a binding
 error. The normal run requires every committed witness. Additional
 entries get a witness from the observed calls.
+
+The first merged run stopped after comparing the observer streams.
+The session adapter had stopped calling cp_session_access,
+cp_session_hook_commit and cp_session_preflight. Source inspection
+and a direct rerun of the 33 existing witness tests confirmed these
+were the only missing calls. The updated table retains the other 96
+entries and adds 16 calls in the current adapter. Each has a named
+witness in the original tests.
 
 ## F3. Use of the native answer
 
@@ -38,7 +46,11 @@ The generated bindings now have a second injection point, after the
 actual native call, status check and receipt. For each exercised entry
 the runner replaces a result there in a separate process. That same
 test must fail with exit 101 even though the K receipt is present.
-The previous synthetic trace deletion is gone.
+The previous synthetic trace deletion is gone. The first post-call
+trial returned zero for CpSession.send. That successful call already
+returned zero and had written the output message. The test passed,
+which is a missed fault under the new rule. The challenge now flips
+one bit of the actual return while leaving the message intact.
 
 The explicit Rust substitution control in oracle/adapter/providers.py
 takes the pinned one_nan body, including the original held_bits, into
@@ -121,3 +133,23 @@ survivors are explained in mutation-survivors.tsv. The unchanged
 NaN join retained its four rejections at the same pin. The runner
 checks hashes of the joined programs, inputs, scripts, compiler,
 vendor inventory and mutation reports in oracle/sweeps.py.
+
+## Final integrated run
+
+The macOS arm64 archive contained 76,867 paths and had identical
+manifests before and after the run. All seven original test files
+matched the reference byte for byte. All 73 tests passed on both
+sides. The native streams agreed on 287 row runs and 669245 evaluator
+calls. The 2,486 distinct case and entry pairs covered 112 bindings.
+All 112 early returns and 112 after-call changes failed the intended
+tests with exit 101. The separate Rust substitution ran twice with
+exit 0 despite the second run changing the native bool. The gate
+therefore distinguished it from the ordinary facade.
+
+The check reached the Cargo comparison and exited 1. Stock and
+linked census candidates are identical, with 83 apps against 81.
+The linked run still adds the four plan allocation failures and the
+dependent's 155048-byte first revision against a limit of 155000.
+See REPORT.md for the suite counts and BLOCKERS.md for the measured
+differences. All seven rows remain replayed at rung 1. None claims
+production ownership or rung 3.
