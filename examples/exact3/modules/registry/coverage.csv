@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-modules/registry/src/bin/export_declarations.rs,10,src,untouched,0,,Pending
+modules/registry/src/bin/export_declarations.rs,10,src,partial,1,main.lsrk,Usage and exit decisions verified
 modules/registry/src/lib.rs,240,src,untouched,0,,Pending
 modules/registry/src/tests.rs,1132,test,untouched,0,,Pending
 modules/registry/tests/android_hooks.rs,664,test,untouched,0,,Pending
@@ -18,6 +18,6 @@ modules/registry/tests/betapkg_s2_apple/surfaces.rs,405,test,untouched,0,,Pendin
 modules/registry/tests/betapkg_s2_apple/system.rs,284,test,untouched,0,,Pending
 modules/registry/tests/betapkg_s3_media_edge/mod.rs,103,test,untouched,0,,Pending
 modules/registry/tests/betapkg_s3_qualification.rs,1405,test,untouched,0,,Pending
-modules/registry/tests/export.rs,16,test,untouched,0,,Pending
+modules/registry/tests/export.rs,16,test,replayed,1,main.lsrk,Destination refusal
 modules/registry/tests/kotlin_tools/mod.rs,153,test,untouched,0,,Pending
 modules/registry/tests/package_codegen.rs,535,test,untouched,0,,Pending
