@@ -56,6 +56,15 @@ each exited 0. The suite failures remain recorded in
 [lead-evidence.json](lead-evidence.json). The aggregate covers the
 four joined adapters. It lists 41 separate drivers as pending.
 
+The run at 60d6e75719 failed at the same write. Its last captured
+reply was `symbols app.contract --name --stdin`. The next call this
+time was the duplicate `symbols` refusal. This puts the race at the
+pinned unsaved.rs line 27 in two different invocations. The render
+observer can supply the same stdin bytes through a prefilled file
+for the invalid invocations, retaining all original arguments,
+status assertions, captured input and reply comparisons. The
+original Rust integration tests must continue to run unchanged.
+
 ## Published interfaces
 
 At f81c6e78ee all 67 requested interfaces are available. There are 50

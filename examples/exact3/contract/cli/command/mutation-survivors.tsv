@@ -12,3 +12,5 @@ output.lsrk	36	false	true	The builtin prefix append leaves the sticky cursor err
 output.lsrk	47	false	true	A failed comma append poisons the cursor. Every group is followed by a required delimiter on that same cursor, so the public result remains -1.
 output.lsrk	55	<	<=	A valid JSON value occupies at least one byte. base_json returns a positive size, -1 or -2. It never returns zero.
 summary.lsrk	70	n==4294967295	false	The provider uses u32::MAX for a refused line. Setting the append position to that sentinel guarantees failure on the required final newline even for a maximum-length destination with an empty excerpt.
+preview.lsrk	15	<	<=	The node table was just decoded from the same complete JSON value. After the last node only closing tokens and end of input remain. Closing tokens continue without indexing the table and tag zero breaks the loop.
+preview.lsrk	17	tag==0	false	With the strict table limit in place every iteration starts before the last decoded node has been consumed. The second pass cannot reach end of input before producing that node. The zero-tag guard defends against a changed traversal.
