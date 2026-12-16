@@ -105,3 +105,13 @@ Forest::appended with the original mutable Scope and a key ledger that
 can be recorded once on success. A committed projection also needs a
 borrow of the original aggregate. Synthesizing retained rows here
 would lose the distinction between candidates and mounted occurrences.
+
+### Parent checks at aa4e82d684
+
+The 20-group build reaches admission/direct.lsrk and rejects the
+two-space body of cp_direct in the joined tab-indented file. The
+first diagnostic is at joined.lsrk line 24091. In addition,
+oracle/ledger.py --all resolves session/live_store.lsrk in
+clocks/coverage.csv as clocks/session/live_store.lsrk. The ledger
+accepts cross-group references only under shared/. Please coordinate
+the path and join fixes with clocks and admission.
