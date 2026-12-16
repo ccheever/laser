@@ -1,0 +1,156 @@
+// Keep the uncompressed tail private until finalization. Words 8 and
+// 9 carry a byte count so a file group can exceed one u32 window.
+@export_abi
+pub fn at_prebuilt_hash_init(edit state: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if state.len!=10: return false
+	let h=base_sha256_init_state()
+	for i in 0..<8: state[i]=h[i]
+	state[8]=0
+	state[9]=0
+	return true
+
+@export_abi
+pub fn at_prebuilt_hash(edit state: Slice[u32], edit pending: Slice[u8], data: Slice[u8], framed: bool) -> bool:
+	facets no_gc, fuel
+	if state.len!=10 or pending.len!=64: return false
+	var h: FixedArray[u32,8]=fixed_new()
+	var block: FixedArray[u8,64]=fixed_new()
+	for j in 0..<8: h[j]=state[j]
+	let size=as_u64(state[8])|(as_u64(state[9])<<32)
+	var at=state[8]&63
+	for j in 0..<at: block[j]=pending[j]
+	var total=size+%as_u64(data.len)
+	if framed:
+		total=total+%8
+		for j in 0..<8:
+			block[at]=as_u8(as_u64(data.len)>>(8*j))
+			at+=1
+			if at==64:
+				let _=base_sha256_compress(edit h:,block:)
+				at=0
+	for j in 0..<data.len:
+		block[at]=data[j]
+		at+=1
+		if at==64:
+			let _=base_sha256_compress(edit h:,block:)
+			at=0
+	for j in 0..<at: pending[j]=block[j]
+	for j in 0..<8: state[j]=h[j]
+	state[8]=as_u32(total)
+	state[9]=as_u32(total>>32)
+	return true
+
+@export_abi
+pub fn at_prebuilt_key(state: Slice[u32], pending: Slice[u8], edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if state.len!=10 or pending.len!=64 or dst.len<64: return false
+	var h: FixedArray[u32,8]=fixed_new()
+	var block: FixedArray[u8,64]=fixed_new()
+	for j in 0..<8: h[j]=state[j]
+	let size=as_u64(state[8])|(as_u64(state[9])<<32)
+	let at=state[8]&63
+	for j in 0..<at: block[j]=pending[j]
+	block[at]=128
+	if at>=56:
+		let _=base_sha256_compress(edit h:,block:)
+		for j in 0..<64: block[j]=0
+	base_pad256(edit block:,size:)
+	let _=base_sha256_compress(edit h:,block:)
+	// A 96-byte destination also requests the binary digest for
+	// compound callers that feed it directly to another hash.
+	if dst.len==96:
+		for j in 0..<32:
+			dst[64+j]=as_u8(h[j>>2]>>((3-(j&3))*8))
+	let alphabet=b"0123456789abcdef"
+	for j in 0..<64:
+		let shift=(7-(j&7))*4
+		dst[j]=alphabet[(h[j>>3]>>shift)&15]
+	return true
+
+@export_abi
+pub fn at_prebuilt_digest(data: Slice[u8], edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var state: FixedArray[u32,10]=fixed_new()
+	var pending: FixedArray[u8,64]=fixed_new()
+	if not at_prebuilt_hash_init(edit state: state.as_mut_slice()): return false
+	if not at_prebuilt_hash(edit state: state.as_mut_slice(),edit pending: pending.as_mut_slice(),data:,framed: false): return false
+	return at_prebuilt_key(state: state.as_slice(),pending: pending.as_slice(),edit dst:)
+
+@export_abi
+pub fn at_prebuilt_env(name: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if at_ci_prefix(a: name,b: b"SDKROOT") or at_ci_prefix(a: name,b: b"DEVELOPER_DIR") or at_ci_prefix(a: name,b: b"DYLD_"): return false
+	return at_catalogue_build_environment(name:)
+
+fn at_prebuilt_suffix(path, word: Slice[u8]) -> bool:
+	return path.len>=word.len and path.eq_at(path.len-word.len,word)
+
+@export_abi
+pub fn at_prebuilt_file(path: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if base_validate(path)!=as_u64(path.len): return false
+	if at_prebuilt_suffix(path:,word: b"_tests.rs") or at_prebuilt_suffix(path:,word: b".md"): return false
+	var tests=false
+	var start: u32=0
+	while start<path.len:
+		var end=start
+		while end<path.len and path[end]!=47: end+=1
+		let part=path.tail(start).take(end-start)
+		if at_ci_equal(a: part,b: b"benches") or at_ci_equal(a: part,b: b"target"): return false
+		if at_ci_equal(a: part,b: b"tests"): tests=true
+		if end==path.len: break
+		start=end+1
+	if not tests: return true
+	if at_ci_prefix(a: path,b: b"apple/tool/tests/accessibility/"): return true
+	return at_ci_equal(a: path,b: b"apple/tool/tests/images/MixedChecks.swift") or at_ci_equal(a: path,b: b"apple/transport/tests/bridge.rs")
+
+// Sort retained spans by raw UTF-8 and collapse duplicates before the
+// first read. Each caller slot holds (length << 32) | start.
+fn at_prebuilt_compare(bytes: Slice[u8], a,b: u64) -> i32:
+	facets no_gc, fuel
+	return base_compare(a: bytes.tail(as_u32(a)).take(as_u32(a>>32)),b: bytes.tail(as_u32(b)).take(as_u32(b>>32)))
+
+@export_abi
+pub fn at_prebuilt_files(bytes: Slice[u8], edit rows: Slice[u64]) -> i64:
+	facets no_gc, fuel
+	if base_validate(bytes)!=as_u64(bytes.len): return -1
+	var start: u32=0
+	var n: u32=0
+	var tmp: Arena[u64]=arena_new(0)
+	while start<bytes.len:
+		var end=start
+		while end<bytes.len and bytes[end]!=0: end+=1
+		if at_prebuilt_file(bytes.tail(start).take(end-start)):
+			if n==rows.len or not tmp.push(0): return -1
+			rows[n]=(as_u64(end-start)<<32)|as_u64(start)
+			n+=1
+		if end==bytes.len: break
+		start=end+1
+	var width: u32=1
+	while width<n:
+		var lo: u32=0
+		while lo<n:
+			var mid=n
+			if width<n-lo: mid=lo+width
+			var hi=n
+			if width<n-mid: hi=mid+width
+			var a=lo
+			var b=mid
+			for j in lo..<hi:
+				if b==hi or (a<mid and at_prebuilt_compare(bytes:,a: rows[a],b: rows[b])<=0):
+					tmp[j]=rows[a]
+					a+=1
+				else:
+					tmp[j]=rows[b]
+					b+=1
+			lo=hi
+		for j in 0..<n: rows[j]=tmp.at(j)
+		if width>=n-width: break
+		width+=width
+	var count: u32=0
+	for j in 0..<n:
+		if count>0 and at_prebuilt_compare(bytes:,a: rows[count-1],b: rows[j])==0: continue
+		rows[count]=rows[j]
+		count+=1
+	return as_i64(count)

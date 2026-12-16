@@ -1,0 +1,34 @@
+const CS_ATTRIBUTES: Slice[u8]=b"range\x00step\x00control\x00options\x00label\x00help\x00group\x00priority\x00"
+
+// Project each ordered pair to (start, end, value handle). Duplicate
+// keys are intentional. Return the first match even if a later key repeats.
+fn cs_mem_find(name, text: Slice[u8], pairs: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if pairs.len%3!=0 or cs_invalid_utf8(name)!=CS_NONE or cs_invalid_utf8(text)!=CS_NONE: return CS_NONE
+  let count=pairs.len/3
+  for i in 0..<count:
+    let start=pairs[3*i]
+    let end=pairs[3*i+1]
+    if end>text.len or start>end: return CS_NONE
+    if end-start==name.len and text.eq_at(start, name): return pairs[3*i+2]
+  return CS_NONE
+
+@export_abi
+pub fn cs_param_attr(name, text: Slice[u8], pairs: Slice[u32]) -> u32:
+  return cs_mem_find(name:, text:, pairs:)
+
+@export_abi
+pub fn cs_sequence_option(name, text: Slice[u8], pairs: Slice[u32]) -> u32:
+  return cs_mem_find(name:, text:, pairs:)
+
+@export_abi
+pub fn cs_param_text(number: bool, bits: u64, text: Slice[u8], edit dst: Slice[u8]) -> u32:
+  if not number:
+    if cs_invalid_utf8(text)!=CS_NONE: return CS_NONE
+    return cs_bytes(edit dst:, pos: 0, src: text)
+  // Rust Display already prints integral values without a point. The
+  // integer cast in ParamValue::text additionally folds negative zero.
+  if bits==0x8000000000000000: return cs_bytes(edit dst:, pos: 0, src: b"0")
+  let n=base_display(bits:, single: false, json: false, edit dst:)
+  if n<0: return CS_NONE
+  return as_u32(n)

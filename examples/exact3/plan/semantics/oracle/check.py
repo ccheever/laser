@@ -203,7 +203,7 @@ def integrated():
         assert answers.endswith(stock_output),name
         result['runtime_replays'][name]=hashlib.sha256(stock_output.encode()).hexdigest()
     import bypass
-    result['bypass_rejected']=bypass.check(tree,work,run)
+    result['method_replacements'],result['bypass_rejected']=bypass.check(tree,work,run)
     result['extra_output_lines']=len(expected.splitlines())
     result['extra_sha256']=hashlib.sha256(expected.encode()).hexdigest()
 
@@ -253,7 +253,7 @@ def validation_tests(code):
         refuse(|bad| bad.resource_pages[0].query_key_expr.offset=0);
         refuse(|bad| {bad.resources[0].source=StrId(u32::try_from(bad.strings.len()).unwrap()); bad.strings.push("exactPage");});
         refuse(|bad| {bad.list_maxima.clear();bad.resource_pages[0].max_pages=0;});'''
-    (work/'pages.rs').write_text('{'+setup+'vector(&plan); let refuse=|f:fn(&mut Plan)|{let mut bad=plan.clone();f(&mut bad);if bad.resource_pages[0].next_expr.len==u32::MAX {assert!(Plan::decode(&bad.encode()).is_err());} else {vector(&bad);}};'+faults+'}')
+    (work/'pages.rs').write_text('{'+setup+'pagination_cases(&plan.resource_pages[0]); vector(&plan); let refuse=|f:fn(&mut Plan)|{let mut bad=plan.clone();f(&mut bad);if bad.resource_pages[0].next_expr.len==u32::MAX {assert!(Plan::decode(&bad.encode()).is_err());} else {vector(&bad);}};'+faults+'}')
     shutil.copy(src/'oracle/adapter/labels.rs',work)
     shutil.copy(src/'oracle/validate.rs',work)
     compile_rust('validate')
@@ -262,6 +262,8 @@ def validation_tests(code):
     result['validation']=len(cases)
     result['validation_sha256']=hashlib.sha256(vectors.encode()).hexdigest()
     replay('validation',code,vectors,[
+        ('if site>=first:', 'if site>first:'),
+        ('if count>PLAN_NONE-first: return plan_semantics_full()', 'if false: return plan_semantics_full()'),
         ('stack.members.len>64','stack.members.len>=64'),
         (' and f.stretch_max==g.stretch_max',''),
         ('stacks>65536','stacks>65537'),
@@ -394,7 +396,9 @@ def main():
     result['wasm_arena']=2
     full()
     finish(work,result)
-    mutation_receipt(campaign.result())
+    # Only spend time on seeded mutations after the unmodified suites pass.
+    from receipts import seed
+    mutation_receipt(seed(work,run,result['compiler_pin']))
     assert result['compiler_sha256']==hashlib.sha256(Path(shutil.which(laser)).read_bytes()).hexdigest()
     with (src/'coverage.csv').open() as file:
         coverage=list(csv.DictReader(file))
@@ -406,13 +410,8 @@ def main():
     result['mutations_rejected']=sum('edit' in x for x in result['rungs']['2'])
     result['ok']=True
 
-from concurrent.futures import ThreadPoolExecutor
-from receipts import seed
 try:
-    with ThreadPoolExecutor(max_workers=1) as executor:
-        if not sys.argv[1:]:
-            campaign=executor.submit(seed,work,run,result['compiler_pin'])
-        main()
+    main()
 finally:
     if not sys.argv[1:]:
         report=json.dumps(result,indent=2)+'\n'

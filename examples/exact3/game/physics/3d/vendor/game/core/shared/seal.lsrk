@@ -1,0 +1,85 @@
+from "payload.lsrk" import GcPayload, GcPayloadCell, GcPayloadPool, gc_payload_empty, gc_payload_find, gc_payload_put, gc_payload_share, gc_payload_restore, gc_payload_release
+from "seal_hash.lsrk" import gc_content_hash
+
+// A sealed slot retains exactly one claim in its schema's pool. The
+// immutable root and digest travel together through a ResourceCapture.
+pub record GcSealedSlot:
+	schema: u64
+	slot: u64
+	value: GcPayload
+	digest: u64
+	revision: u64
+
+pub record GcSealedBlob:
+	ready: bool
+	start: u32
+	size: u32
+
+pub fn gc_seal_empty(schema, slot, id: u64) -> GcSealedSlot:
+	return GcSealedSlot(schema:, slot:, value: gc_payload_empty(kind: id), digest: 0, revision: 0)
+
+fn gc_seal_matches(a, b: GcSealedSlot) -> bool:
+	return a.schema==b.schema and a.slot==b.slot and a.value.kind==b.value.kind
+
+// Specialization for the supplied resource Blob(Vec<u8>). Accept only
+// the canonical encoding. The source and maker have already succeeded.
+pub fn gc_seal_blob(edit pool: GcPayloadPool, edit cells: Arena[GcPayloadCell], edit bytes: Arena[u8], edit dst: GcSealedSlot, wire: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	requires pool.used<=pool.limit
+	requires pool.used<=bytes.len
+	if wire.len<4 or wire.read_u32_le(0)!=wire.len-4: return false
+	var root=dst.value
+	if not gc_payload_put(edit pool:, edit cells:, edit bytes:, edit root:, value: wire): return false
+	dst.value=root
+	dst.digest=gc_content_hash(bytes: wire)
+	return true
+
+// The caller holds a read loan until the last byte read. Resolve the
+// handle again after any release that could compact the byte table.
+pub fn gc_seal_read(edit cells: Arena[GcPayloadCell], item: GcSealedSlot, schema, slot, id: u64) -> GcSealedBlob:
+	let bad=GcSealedBlob(ready: false, start: 0, size: 0)
+	if item.schema!=schema or item.slot!=slot or item.value.kind!=id: return bad
+	let cell=gc_payload_find(edit cells:, root: item.value)
+	if cell.claims==0 or cell.size<4: return bad
+	return GcSealedBlob(ready: true, start: cell.start+4, size: cell.size-4)
+
+pub fn gc_seal_capture(edit cells: Arena[GcPayloadCell], item: GcSealedSlot, edit saved: GcSealedSlot) -> bool:
+	if not gc_seal_matches(a: item, b: saved): return false
+	var root=saved.value
+	if not gc_payload_share(edit cells:, source: item.value, edit dst: root): return false
+	saved.value=root
+	saved.digest=item.digest
+	return true
+
+// Status 1 leaves the mark unchanged on restore. Status 2 transfers
+// the displaced claim to held until the whole restore has completed.
+pub fn gc_seal_restore(edit cells: Arena[GcPayloadCell], saved: GcSealedSlot, revision: u64, edit live: GcSealedSlot, edit held: GcSealedSlot) -> u32:
+	if not gc_seal_matches(a: live, b: saved) or not gc_seal_matches(a: live, b: held): return 0
+	var root=live.value
+	var old=held.value
+	let status=gc_payload_restore(edit cells:, capture: saved.value, edit live: root, edit held: old)
+	if status==2:
+		held=live
+		live.value=root
+		live.digest=saved.digest
+		live.revision=revision
+	return status
+
+// Admission marks even a repeated Resolved. A missing value cannot be
+// admitted as supplied content. The old claim can now be released.
+pub fn gc_seal_set(edit cells: Arena[GcPayloadCell], resolved: GcSealedSlot, revision: u64, edit live: GcSealedSlot, edit held: GcSealedSlot) -> bool:
+	if resolved.value.generation==0: return false
+	let status=gc_seal_restore(edit cells:, saved: resolved, revision:, edit live:, edit held:)
+	if status==0: return false
+	live.revision=revision
+	return true
+
+pub fn gc_seal_release(edit pool: GcPayloadPool, edit cells: Arena[GcPayloadCell], edit bytes: Arena[u8], edit item: GcSealedSlot) -> bool:
+	facets no_gc, fuel
+	requires pool.used<=bytes.len
+	var root=item.value
+	if not gc_payload_release(edit pool:, edit cells:, edit bytes:, edit root:): return false
+	item.value=root
+	item.digest=0
+	item.revision=0
+	return true

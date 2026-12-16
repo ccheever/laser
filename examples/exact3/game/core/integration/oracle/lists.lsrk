@@ -1,0 +1,33 @@
+// Closed fixture for measure_lists. Rebuild both typed lists, checking
+// every field in the Rust wire stream before comparing with Lists::setup.
+record GcIntegrationSmall:
+	kind: u8
+	at: u32
+
+@export_abi
+pub fn gc_integration_lists(src: Slice[u8], records: bool, size: u32) -> u32:
+	facets fuel
+	var cursor=gd_reader()
+	let n=gd_length(edit r: cursor, src:, count: true)
+	if cursor.code!=0: return cursor.code
+	if records:
+		if n!=size/3: return 3
+		var rows: Arena[GcIntegrationSmall]=arena_new(0)
+		for i in 0..<n:
+			let kind=gd_read(edit r: cursor, src:, kind: 1)
+			let at=gd_read(edit r: cursor, src:, kind: 2)
+			if cursor.code!=0: return cursor.code
+			if not rows.push(GcIntegrationSmall(kind: as_u8(kind), at: as_u32(at))): return 8
+		for i in 0..<rows.len:
+			let row=rows.at(i)
+			if row.kind!=as_u8(i) or row.at!=((i>>8)&65535): return 4
+	else:
+		if n!=size: return 3
+		var bytes: Arena[u8]=arena_new(0)
+		for i in 0..<n:
+			if not bytes.push(src[i+4]): return 8
+		cursor.pos+=n
+		for i in 0..<bytes.len:
+			if bytes.at(i)!=as_u8(i*%7): return 4
+	if not gd_end(edit r: cursor, limit: src.len): return cursor.code
+	return 0

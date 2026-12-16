@@ -1,0 +1,368 @@
+{
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "signature": "136b29034ced2ea1e353294749d6cb36b3a4e72c534dbba3ac9eea0494d9700b",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "laser": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+  "rung1": {
+    "native": {
+      "command": "laser build artifacts.lsrk --release --lean --json --emit-abi abi --static-lib libart.a",
+      "approved": 1332,
+      "residual": 1098
+    },
+    "wasm": {
+      "command": "laser build artifacts.lsrk --release --lean --json --target=wasm32 -o art.wasm",
+      "approved": 1332,
+      "residual": 1098
+    }
+  },
+  "rung2": {
+    "command": "laser test replay.lsrk --json",
+    "vectors": 454,
+    "arms": 3,
+    "plans_command": "laser test plans.lsrk --json",
+    "plan_cases": 29,
+    "protocol_command": "laser test protocol.lsrk --json",
+    "protocol": [
+      "test_lo_artifacts_discovery",
+      "test_lo_artifacts_cancel",
+      "test_lo_artifacts_drain",
+      "test_lo_artifacts_reap_once",
+      "test_lo_artifacts_script_0",
+      "test_lo_artifacts_script_1",
+      "test_lo_artifacts_script_2",
+      "test_lo_artifacts_script_3"
+    ],
+    "oracle": [
+      "cargo test --offline --locked -p exact-loop --lib artifact_vectors",
+      "cargo test --offline --locked -p exact-loop --lib plan_vectors",
+      "cargo test --offline --locked -p exact-loop --lib evidence_tests:: -- --test-threads=1"
+    ],
+    "guards": "rustc --edition=2021 -Cdebug-assertions={yes,no} guard.rs",
+    "wasm": "node oracle/wasm.js art.wasm",
+    "mutation_command": "python3 -B oracle/quick.py",
+    "refused": [
+      [
+        "chain",
+        "bun<2",
+        "bun<3",
+        318
+      ],
+      [
+        "evidence",
+        "summary==1 or",
+        "summary==4 or",
+        376
+      ],
+      [
+        "evidence",
+        "--lib --test --tests",
+        "--lib --test --xxxxx",
+        165
+      ],
+      [
+        "evidence",
+        "if not lo_artifacts_bun",
+        "if lo_artifacts_bun",
+        376
+      ],
+      [
+        "steps",
+        "c==35",
+        "c==34",
+        305
+      ],
+      [
+        "relative",
+        "text[0]==47",
+        "text[0]!=47",
+        53
+      ],
+      [
+        "directory",
+        "workspace\"",
+        "workspacE\"",
+        52
+      ],
+      [
+        "count",
+        "total+=count.value",
+        "total+=0",
+        0
+      ],
+      [
+        "parse",
+        "if run: rows[5]=1",
+        "if run: rows[5]=0",
+        146
+      ],
+      [
+        "key",
+        "s: b\"null\"",
+        "s: b\"none\"",
+        122
+      ],
+      [
+        "policy",
+        "if warm: undeclared=false",
+        "if warm: undeclared=true",
+        282
+      ],
+      [
+        "option",
+        "word[flag.len]==61",
+        "word[flag.len]!=61",
+        99
+      ]
+    ],
+    "watchdog_retries": 0,
+    "counterexamples": [
+      "stock",
+      "adapted"
+    ],
+    "counterexample_command": "cargo test --offline --locked -p exact-loop --lib artifact_counterexamples"
+  },
+  "rung3": {
+    "claimed": false,
+    "dependents": [],
+    "bypass_command": "ART_SKIP=$ENTRY exact_loop_tests artifact_binding_contract",
+    "bypasses_rejected": [
+      "lo_artifacts_count",
+      "lo_artifacts_relative",
+      "lo_artifacts_directory",
+      "lo_artifacts_steps",
+      "lo_artifacts_evidence",
+      "lo_artifacts_refusal",
+      "lo_artifacts_chain",
+      "lo_artifacts_option",
+      "lo_artifacts_parse",
+      "lo_artifacts_key",
+      "lo_artifacts_policy",
+      "lo_artifacts_cache",
+      "lo_artifacts_step",
+      "lo_artifacts_identify",
+      "lo_artifacts_script",
+      "lo_artifacts_counts",
+      "lo_artifacts_documentation",
+      "lo_artifacts_accumulate",
+      "lo_artifacts_package",
+      "lo_artifacts_plan",
+      "lo_artifacts_private_targets"
+    ],
+    "stock": {
+      "passed": 48,
+      "failed": [
+        "hourly::artifact_tests::artifacts_keep_filters_cwd_environment_bins_and_no_shared_cargo",
+        "hourly::regressions_tests::cargo_admission::cargo_output_selectors_used_by_hourly_rows_are_admitted",
+        "units::table_checks::tool_paths::unit_commands_open_only_declared_tool_paths"
+      ]
+    },
+    "adapted": {
+      "passed": 49,
+      "failed": [
+        "hourly::artifact_tests::artifacts_keep_filters_cwd_environment_bins_and_no_shared_cargo",
+        "units::table_checks::tool_paths::unit_commands_open_only_declared_tool_paths"
+      ]
+    },
+    "command": "cargo test --offline --locked -p exact-loop --lib -- hourly::artifacts:: hourly::artifact_tests:: ::cargo_admission:: ::tool_paths:: --include-ignored --test-threads=1",
+    "regressions": []
+  },
+  "sweep": {
+    "signature": "0fc319509ed19cc8689cf51015ab1e977eb3902827725b7dd4a3f948cc146de5",
+    "command": "kmutate FILE --root . --max 8 --jobs 1 --run 'python3 -B oracle/quick.py'",
+    "files": {
+      "count.lsrk": {
+        "seeded": 8,
+        "refused": 8,
+        "survivors": []
+      },
+      "workspaces.lsrk": {
+        "seeded": 8,
+        "refused": 7,
+        "survivors": [
+          "39"
+        ]
+      },
+      "steps.lsrk": {
+        "seeded": 8,
+        "refused": 8,
+        "survivors": []
+      },
+      "selectors.lsrk": {
+        "seeded": 8,
+        "refused": 8,
+        "survivors": []
+      },
+      "runs.lsrk": {
+        "seeded": 8,
+        "refused": 8,
+        "survivors": []
+      },
+      "evidence.lsrk": {
+        "seeded": 8,
+        "refused": 8,
+        "survivors": []
+      },
+      "chain.lsrk": {
+        "seeded": 8,
+        "refused": 8,
+        "survivors": []
+      },
+      "cargo.lsrk": {
+        "seeded": 8,
+        "refused": 8,
+        "survivors": []
+      },
+      "key.lsrk": {
+        "seeded": 8,
+        "refused": 8,
+        "survivors": []
+      },
+      "discovery.lsrk": {
+        "seeded": 8,
+        "refused": 8,
+        "survivors": []
+      },
+      "guard.lsrk": {
+        "seeded": 8,
+        "refused": 6,
+        "survivors": [
+          "49",
+          "55"
+        ]
+      },
+      "lifetime.lsrk": {
+        "seeded": 8,
+        "refused": 7,
+        "survivors": [
+          "76"
+        ]
+      },
+      "plan.lsrk": {
+        "seeded": 8,
+        "refused": 8,
+        "survivors": []
+      },
+      "targets.lsrk": {
+        "seeded": 8,
+        "refused": 8,
+        "survivors": []
+      }
+    },
+    "followup": {
+      "slow_rechecked": [
+        [
+          "chain.lsrk",
+          12,
+          ">",
+          ">=",
+          1
+        ],
+        [
+          "chain.lsrk",
+          65,
+          "==",
+          "!=",
+          1
+        ],
+        [
+          "evidence.lsrk",
+          19,
+          "!=",
+          "==",
+          1
+        ],
+        [
+          "evidence.lsrk",
+          28,
+          "n!=LO_ARTIFACTS_NONE",
+          "false",
+          1
+        ],
+        [
+          "evidence.lsrk",
+          63,
+          "or",
+          "and",
+          1
+        ],
+        [
+          "evidence.lsrk",
+          72,
+          "not",
+          "(removed)",
+          1
+        ],
+        [
+          "evidence.lsrk",
+          75,
+          "==",
+          "!=",
+          1
+        ],
+        [
+          "runs.lsrk",
+          154,
+          "false",
+          "true",
+          1
+        ]
+      ],
+      "nonprogress": [
+        [
+          "count.lsrk",
+          70,
+          "start<log.len"
+        ],
+        [
+          "evidence.lsrk",
+          10,
+          "i<log.len"
+        ],
+        [
+          "workspaces.lsrk",
+          16,
+          "i<text.len"
+        ]
+      ],
+      "equivalent": [
+        [
+          "guard.lsrk",
+          "49",
+          "n==LO_ARTIFACTS_NONE",
+          "false"
+        ],
+        [
+          "guard.lsrk",
+          "55",
+          "n==LO_ARTIFACTS_NONE",
+          "false"
+        ]
+      ],
+      "script_sha256": "b59e19e1882f4452ebfc07e8751637729ab03db382756ff9b4ded8461e7e087e",
+      "refused": [
+        [
+          "lifetime.lsrk",
+          76,
+          "pos<log.len",
+          "true",
+          1
+        ],
+        [
+          "workspaces.lsrk",
+          39,
+          "path.len>0xffffffff-25",
+          "false",
+          1
+        ]
+      ]
+    },
+    "totals": {
+      "seeded": 112,
+      "nonprogress": 3,
+      "equivalent": 2,
+      "refused": 107
+    }
+  },
+  "passed": true
+}

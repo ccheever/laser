@@ -24,7 +24,7 @@ tests = dict(items(Path('oracle/vectors.txt').read_text()))
 code.update(tests)
 closure=reachable(code)
 chosen=[key for key in tests if not changed or closure([key]) & changed]
-if not chosen:
+if not chosen or os.environ.get("MUT_ALL"):
     chosen=list(tests)
 live=closure(chosen+list(changed))
 program='\n'.join(('@export_abi\n' if key in tests else '')+src for key,src in code.items() if key in live)

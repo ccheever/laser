@@ -1,0 +1,4 @@
+// The CompileSession owner must keep both objects live while the caller
+// checks the target. A valid plan handle does not contain the source text.
+pub fn at_origin_repro_compile(plan, map, generation, current: u32) -> bool:
+	return generation==current and plan!=0xffffffff and map!=0xffffffff

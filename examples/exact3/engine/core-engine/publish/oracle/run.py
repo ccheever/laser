@@ -80,7 +80,7 @@ def source_code():
     # the same imports from join.list, including the drain back-reference.
     root=P(os.environ.get('CE_ENGINE_ROOT','..'))
     providers=[root/'types.lsrk',root/'shared/shown.lsrk',root/'shared/epochs.lsrk']
-    providers.extend(root/'shared'/f'{name}.lsrk' for name in ['commands','services','visit_store'])
+    providers.extend(root/'shared'/f'{name}.lsrk' for name in ['commands','services','visit_store','covered_slots'])
     providers.append(root/'routes/visits.lsrk')
     chunks=[p.read_text() for p in providers]
     for name,stop in [('cache','ce_routes_contains'),('routing','ce_routes_expire')]:

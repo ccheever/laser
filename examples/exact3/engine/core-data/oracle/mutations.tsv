@@ -80,3 +80,5 @@ if a.at<b.at: return a	if a.at<=b.at: return a
 if p==first: return CD_NONE	if p<first: return CD_NONE
 if rows.len%3!=0: return CD_NONE	if rows.len%3>1: return CD_NONE
 if dst.len<live.len: return CD_NONE	if dst.len+1<live.len: return CD_NONE
+while i<end/2:	while i<(end-1)/2:
+if index!=0: result[1]=1	if index>1: result[1]=1

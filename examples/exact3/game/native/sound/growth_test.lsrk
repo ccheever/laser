@@ -1,0 +1,15 @@
+pub fn test_ns_growth() -> bool:
+	if ns_growth(current:0,increment:1)!=1: return false
+	if ns_growth(current:10,increment:32)!=52: return false
+	if ns_growth(current:2147483647,increment:0)!=4294967294: return false
+	if ns_growth(current:2147483647,increment:1)!=4294967295: return false
+	if ns_growth(current:2147483648,increment:0)!=4294967295: return false
+	return ns_growth(current:4294967295,increment:4294967295)==4294967295
+
+pub fn test_pending_pages() -> bool:
+	if ns_page(current:0,limit:8)!=1: return false
+	if ns_page(current:3,limit:8)!=7: return false
+	if ns_page(current:7,limit:8)!=8: return false
+	if ns_page(current:8,limit:8)!=0: return false
+	if ns_page(current:4294967294,limit:4294967295)!=4294967295: return false
+	return ns_page(current:4294967295,limit:4294967295)==0

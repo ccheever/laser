@@ -1,0 +1,162 @@
+[
+  [
+    "",
+    "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc"
+  ],
+  [
+    "%2u:\\jl*:;Oo9.hQ(vbci;E[s(;P.G2(Pd,:,ZJo>TvC>E(!*=J0R 0yEs5RXPC",
+    "c579ee7de040a44846d34cb9ed348277e871d71503a0b70c3cdf23278407b4a2"
+  ],
+  [
+    "(L!T0uMgOPQ>@WAWUN_/k^Rv#UL\\.jlv)#eYDRw]RM=;$,N5+qq?$[u",
+    "7d885e9cb8830ac7eef6b8c8559916b09690eed8a169591bddd665b42dfa4b10"
+  ],
+  [
+    "4iT)!_\\GPj/foJteT2mr5-R5<u0!\\$Gl+8$6Z4,l<7x'+o@w\\dZ:j1aYDbQR41y-7/Y!M(52cM`HYnm94=Fv$U1(8Vl%B*=OQ2!Vc[)Drx7t>=3GCXkRF$jO",
+    "beb210df6569a04ba423d93c0da7b1d9e1c4633fa66a232e015b4b39c797cd2f"
+  ],
+  [
+    "<h4f8i.uv%O&2jR\\0cTvcjz$p38Fwo!=CLEZdrF 0x'*GLP",
+    "abdd980817df5af9c0f863d2949d00e9072c93b7756603719527a14f51f46218"
+  ],
+  [
+    "ZS<z3U\"a8h6!%l-[8;c!4aNEdXs4>.DN,'pOcVnt:-uFy:s2f-wo'G4Z$Kc?T'G!",
+    "c1b881ffe0e623811d0823313a47a56b019e34299fa27200d6a270148e393338"
+  ],
+  [
+    "]>xjVdiru)8f%6sEi8u@rjb[3f_zJ)U@\"uzaJ6IvKgo.4G2lx^+%M0)V",
+    "5d20273d1a7910e6a8bcc6063c7192b51fbc32173fce8b6488a14a1daaae29d5"
+  ],
+  [
+    "cargo test -p app",
+    "c102e768ed7ed6ecf2265f16575903c016ef185e4f757bdb3bae3b77097b689d"
+  ],
+  [
+    "echo bun test ./leaf/fixture.test.mjs",
+    "e1f002573c3847901bd3ee6a81bc98bf339b26eed94afb5eefa498ac3546cc09"
+  ],
+  [
+    "grep -qx settled data/readings/ignored.txt",
+    "c9285d8d92e843abf1bbe0805483c6e2bc2a05b743a08f723076a51a94f3e80a"
+  ],
+  [
+    "grep -qx settled leaf/ignored.txt",
+    "d2b3668431a060e7b07f8d065ab3375c2c9fcf221e0f6802ec2b0bc30dd7ad1c"
+  ],
+  [
+    "grep -qx settled leaf/tracked-link.txt",
+    "3659c392b1721e3a5c6e4bbc3b6d96c6214dd46328100e29857a8f0e1c86b113"
+  ],
+  [
+    "rD=Jm;/(-lK/wEJv*W7#^.TRb:[<7s6AmOj<XP^U;u@+y+BP",
+    "dad01114cc281b5ecdc9df2916f7588618153754b946d905d3c9fbbd4211e7c8"
+  ],
+  [
+    "test -s app/src/lib.rs",
+    "98f87c5874ebeba9dfcd04621da21f9bb9876175abb92eb261b9d041209a4442"
+  ],
+  [
+    "test -s data/leaf.txt",
+    "507d282053a1e8de8f06d569a8226fd7191c9e7ef4d4649742cd91dfa46d07df"
+  ],
+  [
+    "test -s leaf/src/lib.rs",
+    "c8d40b842333d0b4d7f654d6725752e7a6d131d0856069c300f9eec78028d022"
+  ],
+  [
+    "true",
+    "46d058fc4ef77f3fd874fde10d5335b24dbbb60eb4f66d45d732ab1c5b0d7250"
+  ],
+  [
+    "true # app",
+    "436b4cfb6d5285a441bd1852fc93eaecb2c68a2c4ba1398e0910a8547fad3075"
+  ],
+  [
+    "true # captures config",
+    "f32706982b3821e737561a1fb83576e88d1476e793b71b0937fa761e77592ee2"
+  ],
+  [
+    "true # captures tables",
+    "e614c0c1a36ca8ff55a747f829a3279db0b75e919352b2342906b2eec2301411"
+  ],
+  [
+    "true # copy",
+    "769519a09ac16a7caeb3c32031b70ea3c2c033759167646d4553ba8c61fb75d7"
+  ],
+  [
+    "true # everywhere",
+    "7381ac401bba2da0959bfecf0c7d6ae6d137ccae0254246e5d059493af5a286b"
+  ],
+  [
+    "true # explicit directory",
+    "e9df60b882573ea7dfbaf8091990a3cc77fba6f4d52f1466e14c6cfe75c427e1"
+  ],
+  [
+    "true # explicit file",
+    "085a3b689f56943badf674d82483291c73bc8e627d9a07ce6b976619eddecff4"
+  ],
+  [
+    "true # explicit reader",
+    "6200cd44dd803abbc592d820a738634527481bff9cbf03a05a19061452a92c0f"
+  ],
+  [
+    "true # first",
+    "9e3345a39fa1cfe16f2898a167bbb809864a52ad20f866757ec3ceb93c5d56e4"
+  ],
+  [
+    "true # hourly directory",
+    "4eabc9b292ec677cae303aea5998267534a0bb390ae5863761b9b8c5b6014a51"
+  ],
+  [
+    "true # implicit package directory",
+    "2e7bda4593634d2b7af27177adec2ab0bb7e9cc2bed4bc428fe8acade9fd3e89"
+  ],
+  [
+    "true # inspected",
+    "5378416fb9943808908bc4804997b9bc4622a95a2f4b258b9d4f372444a87967"
+  ],
+  [
+    "true # installed",
+    "d92a615664309ac517150a300030c4b7717ecc894d437771f91be1a400a49828"
+  ],
+  [
+    "true # leaf",
+    "8eca1120a14fab9193ee3e0be8fddb8a05e48288432df46907804476dd23e236"
+  ],
+  [
+    "true # second",
+    "a4bb7a3ccdea810ed5f177c0872c9f0c3927cc7b29c458b00ba970920a1fb32a"
+  ],
+  [
+    "true # shard coverage",
+    "e4986e565362d9afbed6f92fc9430d5e38bbfbe4e44f3a2fce7045efbd7e46c2"
+  ],
+  [
+    "true # spare",
+    "f450e5ccee399d260c99c0dc356466e40035667dcf130dec2302f287809ec11a"
+  ],
+  [
+    "true # tables",
+    "575a578ff650aac238c81239d4be470f02553ec4f7a21af08229706cd44f2f1d"
+  ],
+  [
+    "true # unrelated",
+    "d583a99bbc7e072a1a34ba35c95894597c7bf37f032a5d30c599d95262035fdf"
+  ],
+  [
+    "true # whole",
+    "b3c341aa6b7d9a0cedfede6acc0fd698e44d5bff40a6f89304288bdd0413a13f"
+  ],
+  [
+    "true # workspace directory",
+    "c13d6572e10db8dec0e360c99ff3af19433c5099ec14ff4b9b445f174e26d2f8"
+  ],
+  [
+    "y",
+    "8cacb7ffbf52a5cf26d81a62a8778e0044fdf0fb259c38ae79d008591592923a"
+  ],
+  [
+    "🦀\u0000\n",
+    "269a93a8cff0cdc932707150680bd0a6db6050b97fabe885ee1e6b30d8a5ed8e"
+  ]
+]

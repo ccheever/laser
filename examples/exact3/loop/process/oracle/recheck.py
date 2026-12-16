@@ -13,8 +13,8 @@ def replay(directory):
     return subprocess.run(['bash','check.sh','fault'],cwd=directory,
                           text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
 
-if not __debug__ or sys.argv[1:] not in ([],['steer'],['audit'],['update6']):
-    raise RuntimeError('Usage: python3 oracle/recheck.py [steer|audit|update6]')
+if not __debug__ or sys.argv[1:] not in ([],['steer'],['audit'],['update6'],['update7']):
+    raise RuntimeError('Usage: python3 oracle/recheck.py [steer|audit|update6|update7]')
 root=Path('oracle')/(sys.argv[1] if len(sys.argv)>1 else 'audit')
 samples=sorted(root.glob('*.tsv'))
 assert samples
@@ -24,6 +24,8 @@ report=[]
 with tempfile.TemporaryDirectory(dir=os.environ['CARGO_TARGET_DIR']) as tmp:
     copy=Path(tmp)/'process'
     shutil.copy('../types.lsrk',tmp)
+    (Path(tmp)/'shared').mkdir()
+    shutil.copy('../shared/process_output.lsrk',Path(tmp)/'shared')
     shutil.copytree('.',copy)
     control=replay(copy)
     if control.returncode: raise RuntimeError(control.stdout)
@@ -61,4 +63,5 @@ with tempfile.TemporaryDirectory(dir=os.environ['CARGO_TARGET_DIR']) as tmp:
                 report.append([name,line,old,new,'refused',match.start()+1,
                                [f['test'] for f in result['failures']]])
                 print(report[-1],flush=True)
-(root/'recheck.json').write_text(json.dumps(dict(control=json.loads(control.stdout),survivors=report),indent=2)+'\n')
+import sweeps
+(root/'recheck.json').write_text(json.dumps(dict(k_pin=os.environ.get('K_PIN'),inputs=sweeps.inputs(),control=json.loads(control.stdout),survivors=report),indent=2)+'\n')

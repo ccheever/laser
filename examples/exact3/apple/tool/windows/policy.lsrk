@@ -1,0 +1,106 @@
+// Plan columns are the validated loans used by the selection group.
+// A navigation bar's last binding wins. Scroll must be on the same node.
+fn at_windows_clear(nodes, bindings: Slice[u8], derives: Slice[u32], pool, spans, text: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	for i in 0..<nodes.len/33:
+		let start=nodes.read_u32_le(i*33+13)
+		let count=nodes.read_u32_le(i*33+17)
+		var clear=false
+		var scroll=false
+		for j in 0..<count:
+			let p=(start+j)*12
+			if bindings[p]!=0: continue
+			let id=bindings.read_u16_le(p+1)
+			if id==259:
+				let v=at_selection_binding_literal(bindings:, p:, derives:, pool:)
+				clear=v==PLAN_NONE or at_selection_string_matches(spans:, text:, id: v, word: b"transparent", fold: false)
+			if id==220: scroll=true
+		if clear and scroll: return true
+	return false
+
+fn at_windows_element_scroll(code, spans, text: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var pc: u32=0
+	var ins=cp_bytecode_empty()
+	while pc<code.len:
+		pc=cp_bytecode_step(code:, pc:, edit ins:)
+		if pc==CE_BAD: break
+		if ins.op!=35: continue
+		if (ins.second==4 or ins.second==7) and at_selection_string_matches(spans:, text:, id: ins.string_id, word: b"scrollIntoView", fold: false): return true
+		if ins.second==3 and at_selection_string_matches(spans:, text:, id: ins.string_id, word: b"scrollBy", fold: false): return true
+	return false
+
+fn at_windows_commands(codes, derives: Slice[u32], pool, spans, text: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	for i in 0..<codes.len/2:
+		let body=pool.tail(codes[i*2]).take(codes[i*2+1])
+		let alias=plan_read_code(rows: derives, pool:, body:)
+		if alias==PLAN_NONE:
+			if at_windows_element_scroll(code: body, spans:, text:): return true
+		else:
+			let span=plan_code_derive(rows: derives, index: alias)
+			if at_windows_element_scroll(code: pool.tail(span.offset).take(span.len), spans:, text:): return true
+	return false
+
+fn at_windows_flag(value: bool) -> u8:
+	if value: return 1
+	return 0
+
+@export_abi
+pub fn at_owner_policy(router, inspector: bool, sites: Slice[u32], nodes, bindings, events: Slice[u8], derives, codes: Slice[u32], pool, spans, text: Slice[u8], edit scratch: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if dst.len<14: return -14
+	var widget=PLAN_NONE
+	var safe=false
+	for i in 0..<bindings.len/12:
+		let p=i*12
+		if bindings[p]==0 and bindings.read_u16_le(p+1)==41:
+			widget=at_selection_binding_literal(bindings:, p:, derives:, pool:)
+			break
+	for i in 0..<bindings.len/12:
+		if bindings[i*12]==1 and bindings.read_u16_le(i*12+1)==242: safe=true
+	var regions=false
+	var local=false
+	var inset=false
+	var padding=false
+	var dynamic=false
+	var cursor: FixedArray[u32, 3]=fixed_new()
+	while at_selection_style_reads(bindings:, pool:, edit cursor: cursor.as_mut_slice()):
+		let at=cursor[2]*8
+		let word=text.tail(spans.read_u32_le(at)).take(spans.read_u32_le(at+4))
+		let region=ks_style_env_reads_local_region(text: word)
+		let here=region or base_find(s: word, needle: b"--exact-safe-area-inset-", start: 0)>=0 or base_find(s: word, needle: b"--exact-keyboard-inset-bottom", start: 0)>=0
+		regions=regions or region
+		local=local or here
+		if not here and base_find(s: word, needle: b"env(safe-area-inset-", start: 0)<0: continue
+		inset=true
+		let p=cursor[0]*12
+		let id=bindings.read_u16_le(p+1)
+		if id>=6 and id<=9:
+			padding=true
+			if at_selection_binding_literal(bindings:, p:, derives:, pool:)==PLAN_NONE: dynamic=true
+	let routed=router and at_selection_has_prop(bindings:, id: 52)
+	let clear=routed and at_windows_clear(nodes:, bindings:, derives:, pool:, spans:, text:)
+	var keyboard=inspector
+	if routed and not inspector:
+		let search=at_selection_header_search(sites:, nodes:, bindings:, derives:, pool:, spans:, text:, router:, edit scratch:)
+		if search==2: return -15
+		if search>2: return AT_WINDOWS_INVALID
+		keyboard=safe or search==1
+	let keep=keyboard or (widget!=PLAN_NONE and (at_selection_string_matches(spans:, text:, id: widget, word: b"overlays-content", fold: false) or at_selection_string_matches(spans:, text:, id: widget, word: b"resizes-visual", fold: false)))
+	let credit=clear or padding
+	dst[0]=at_windows_flag(widget!=PLAN_NONE or local or keyboard or clear)
+	dst[1]=at_windows_flag(keep)
+	dst[2]=at_windows_flag(keyboard)
+	dst[3]=at_windows_flag(regions)
+	dst[4]=at_windows_flag(inspector)
+	dst[5]=at_windows_flag(keyboard and at_selection_has_prop(bindings:, id: 317))
+	dst[6]=at_windows_flag(inset)
+	dst[7]=at_windows_flag(dynamic)
+	dst[8]=at_windows_flag(credit)
+	dst[9]=at_windows_flag(credit and at_selection_has_prop(bindings:, id: 77))
+	dst[10]=at_windows_flag(at_windows_commands(codes:, derives:, pool:, spans:, text:))
+	dst[11]=at_windows_flag(at_selection_scroll_indicators(bindings:))
+	dst[12]=at_windows_flag(at_selection_has_event(events:, event: 65))
+	dst[13]=at_windows_flag(routed)
+	return 14

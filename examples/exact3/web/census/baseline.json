@@ -14,19 +14,21 @@
       "text.lsrk": "007",
       "fields.lsrk": "007"
     },
-    "sha256": "db4a345c8cf7ceebd439d30152b0712a4aeb0aab42bf081eb7798b5331cbaae4",
+    "sha256": "0a4f6189804352d67838882a0a18f5130965fc51a2846ea2073b7e9de2dfac5c",
     "native64": {
-      "approved": 353,
-      "residual": 168
+      "approved": 404,
+      "residual": 199
     },
     "wasm32": {
-      "approved": 353,
-      "residual": 168
+      "approved": 404,
+      "residual": 199
     }
   },
   "rung2": {
     "commands": [
       "rustc --version",
+      "rustc --edition=2021 -O ../../kernel/style/oracle/debug_data.rs -o $WORK/debug_data",
+      "$WORK/debug_data",
       "rustc -O --edition=2021 oracle/bench.rs -L $WORK -lstatic=webcensus -o $WORK/bench",
       "/usr/bin/time -o $WORK/rss -f %M $WORK/bench rust",
       "/usr/bin/time -o $WORK/rss -f %M $WORK/bench k",
@@ -34,7 +36,8 @@
       "/usr/bin/time -o $WORK/rss -f %M $WORK/bench rust",
       "/usr/bin/time -o $WORK/rss -f %M $WORK/bench rust",
       "/usr/bin/time -o $WORK/rss -f %M $WORK/bench k"
-    ]
+    ],
+    "debug_table_sha256": "05ec50d082776064753c899e128b519eb1286c96019228f5ef447b22460573cd"
   },
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
@@ -43,33 +46,33 @@
   "samples": [
     {
       "arm": "rust",
-      "ns": 6385902,
-      "peak_kib": 2564
+      "ns": 7776018,
+      "peak_kib": 2264
     },
     {
       "arm": "k",
-      "ns": 12387202,
-      "peak_kib": 2292
+      "ns": 7740481,
+      "peak_kib": 2460
     },
     {
       "arm": "k",
-      "ns": 8509597,
-      "peak_kib": 2340
+      "ns": 11669672,
+      "peak_kib": 2440
     },
     {
       "arm": "rust",
-      "ns": 6083994,
-      "peak_kib": 2192
+      "ns": 7863693,
+      "peak_kib": 2448
     },
     {
       "arm": "rust",
-      "ns": 6486261,
-      "peak_kib": 2532
+      "ns": 8068758,
+      "peak_kib": 2520
     },
     {
       "arm": "k",
-      "ns": 11129867,
-      "peak_kib": 2564
+      "ns": 7712017,
+      "peak_kib": 2536
     }
   ]
 }

@@ -3,9 +3,18 @@
 include!(concat!(env!("TMPDIR"),"/abi/derive.rs"));
 use exact_game_asset::{Asset,Picture,Sound,Texture,Model,Rectangle};
 
+#[allow(dead_code)]
+mod pieces {
+    use crate as gdr;
+    include!("adapter/pieces.rs");
+}
 fn main(){
     let old=std::panic::take_hook();
-    std::panic::set_hook(Box::new(|_|{}));
+    let hook=std::sync::Arc::new(old);
+    let forward=hook.clone();
+    std::panic::set_hook(Box::new(move |p|{
+        if !p.to_string().contains("a rectangle is written") { forward(p); }
+    }));
     let mut x=0x17761b2debb022efu64;
     let mut count=0u64;
     let mut refused=0u64;
@@ -30,6 +39,9 @@ fn main(){
         let kind=Rectangle::KIND as u32;
         assert_eq!(gdr_asset_kind(b"Rectangle").unwrap(),kind,"{path:?}");
         let row=gdr_asset(path.as_bytes(),kind,0,0,0,0,0).unwrap();
+        let split=pieces::asset(&path,kind,0,0,0);
+        assert_eq!((split.code,split.handle,split.key),(row.code,row.handle,row.key),"split {path:?}");
+        assert_eq!(pieces::asset(&path,1,0,0,0).handle,Picture::named(&path).0,"split {path:?}");
         match std::panic::catch_unwind(|| Rectangle::named(&path)) {
             Ok(r)=>assert_eq!((row.code,row.handle,row.key),(0,r.picture.0,r.key),"{path:?}"),
             Err(e)=>{
@@ -41,6 +53,6 @@ fn main(){
         }
         count+=1;
     }
-    std::panic::set_hook(old);
+    std::panic::set_hook(Box::new(move |p|hook(p)));
     println!("{count} {refused}");
 }

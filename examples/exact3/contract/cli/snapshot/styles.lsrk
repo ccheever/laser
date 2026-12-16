@@ -1,0 +1,46 @@
+from "text.lsrk" import base_validate
+
+// Declarations precede triples of attribute name, first and second operand.
+// A direct identifier occupies the first operand. A ternary has bit 2 set.
+// Zero-length identifiers and absent operands are distinct.
+pub record CliSnapshotWord:
+	start: u32
+	size: u32
+
+@export_abi
+pub fn cli_snapshot_styles(text: Slice[u8], ends: Slice[u32], shapes: Slice[u8], edit keep: Slice[u8], edit issues: Slice[u8]) -> bool:
+	return cli_snapshot_styles_limited(text:, ends:, shapes:, edit keep:, edit issues:, capacity: 0)
+
+pub fn cli_snapshot_styles_limited(text: Slice[u8], ends: Slice[u32], shapes: Slice[u8], edit keep: Slice[u8], edit issues: Slice[u8], capacity: u32) -> bool:
+	facets no_gc, fuel
+	if ends.len<keep.len or shapes.len!=issues.len: return false
+	let rest=ends.len-keep.len
+	if rest%3!=0 or rest/3!=shapes.len: return false
+	var words: Arena[CliSnapshotWord]=arena_new(capacity)
+	var start: u32=0
+	for i in 0..<ends.len:
+		let end=ends[i]
+		if end<start or end>text.len: return false
+		let size=end-start
+		if base_validate(text.tail(start).take(size))!=as_u64(size): return false
+		if not words.push(CliSnapshotWord(start:, size:)): return false
+		start=end
+	if start!=text.len: return false
+	for i in 0..<keep.len: keep[i]=0
+	for i in 0..<shapes.len:
+		issues[i]=0
+		let pos=keep.len+i*3
+		let name=words.at(pos)
+		if name.size!=5 or not text.eq_at(name.start,b"class"): continue
+		let shape=shapes[i]
+		if shape!=1 and shape!=7:
+			issues[i]=2
+			if shape>=4: issues[i]=1
+			continue
+		let a=words.at(pos+1)
+		let b=words.at(pos+2)
+		for j in 0..<keep.len:
+			let word=words.at(j)
+			let s=text.tail(word.start).take(word.size)
+			if (word.size==a.size and text.eq_at(a.start,s)) or (shape==7 and word.size==b.size and text.eq_at(b.start,s)): keep[j]=1
+	return true

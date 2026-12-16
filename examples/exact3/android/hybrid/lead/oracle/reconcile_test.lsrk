@@ -1,0 +1,139 @@
+from "reconcile.lsrk" import ah_fields_reconcile
+
+fn ah_test_load(s: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	for i in 0..<s.len:
+		dst[i]=s[i]
+	return s.len
+
+fn ah_test_eq(s, want: Slice[u8]) -> bool:
+	return s.len>=want.len and s.eq_at(0, want)
+
+// The corpus carries both states, including absent versus present-empty.
+// Replay with exactly the space needed by each individual buffer.
+fn ah_test_transition(s: Slice[u8]) -> bool:
+	facets fuel
+	var state: FixedArray[u64, 8]=fixed_new()
+	var live: FixedArray[u8, 64]=fixed_new()
+	var sent: FixedArray[u8, 64]=fixed_new()
+	var applied: FixedArray[u8, 64]=fixed_new()
+	var held: FixedArray[u8, 64]=fixed_new()
+	var cap: FixedArray[u32, 4]=fixed_new()
+	for i in 0..<8:
+		state[i]=as_u64(s[4+i])
+	for i in 0..<4:
+		cap[i]=as_u32(s[4+i])
+		if s[12+i]>s[4+i]: cap[i]=as_u32(s[12+i])
+	let text=s.tail(20).take(as_u32(s[3]))
+	var at=20+text.len
+	at+=ah_test_load(s: s.tail(at).take(as_u32(state[0])), edit dst: live.as_mut_slice())
+	at+=ah_test_load(s: s.tail(at).take(as_u32(state[1])), edit dst: sent.as_mut_slice())
+	at+=ah_test_load(s: s.tail(at).take(as_u32(state[2])), edit dst: applied.as_mut_slice())
+	at+=ah_test_load(s: s.tail(at).take(as_u32(state[3])), edit dst: held.as_mut_slice())
+	let got=ah_fields_reconcile(edit state: state.as_mut_slice(), op: as_u32(s[0]), text:, queued: s[1]!=0, edit live: live.as_mut_slice().take_mut(cap[0]), edit sent: sent.as_mut_slice().take_mut(cap[1]), edit applied: applied.as_mut_slice().take_mut(cap[2]), edit held: held.as_mut_slice().take_mut(cap[3]))
+	if got!=as_i32(s[2]): return false
+	for i in 0..<8:
+		if state[i]!=as_u64(s[12+i]): return false
+	if not ah_test_eq(s: live.as_slice(), want: s.tail(at).take(as_u32(s[12]))): return false
+	at+=as_u32(s[12])
+	if not ah_test_eq(s: sent.as_slice(), want: s.tail(at).take(as_u32(s[13]))): return false
+	at+=as_u32(s[13])
+	if not ah_test_eq(s: applied.as_slice(), want: s.tail(at).take(as_u32(s[14]))): return false
+	at+=as_u32(s[14])
+	return ah_test_eq(s: held.as_slice(), want: s.tail(at).take(as_u32(s[15])))
+
+pub fn test_ah_reconcile() -> bool:
+	facets fuel
+	var pos: u32=0
+	while pos<AH_R.len:
+		let n=AH_R.read_u32_le(pos)
+		if not ah_test_transition(AH_R.tail(pos+4).take(n)): return false
+		pos+=4+n
+	return pos==AH_R.len and pos!=0
+
+// Capacity faults at each write and malformed public-state loans must
+// preserve the old buffers and the post count, even on a held release.
+fn ah_test_rejected(which: u32) -> bool:
+	facets fuel
+	var state: FixedArray[u64, 9]=fixed_new()
+	var prior: FixedArray[u64, 9]=fixed_new()
+	var live: FixedArray[u8, 2]=fixed_new()
+	var sent: FixedArray[u8, 2]=fixed_new()
+	var applied: FixedArray[u8, 2]=fixed_new()
+	var held: FixedArray[u8, 2]=fixed_new()
+	var text: FixedArray[u8, 2]=fixed_new()
+	var cap: FixedArray[u32, 4]=fixed_new()
+	for i in 0..<4:
+		cap[i]=2
+		state[i]=1
+	state[4]=1
+	live[0]=65
+	sent[0]=66
+	applied[0]=67
+	held[0]=68
+	text[0]=97
+	text[1]=98
+	var n: u32=8
+	var op: u32=2
+	var want: i32=-2
+	if which<4:
+		state[which]=3
+	if which==4: state[4]=0
+	if which==5: state[4]=2
+	if which==6: state[6]=2
+	if which==7: state[7]=2
+	if which==8: n=7
+	if which==9: n=9
+	if which==10: op=0
+	if which==11: op=5
+	if which==12: text[0]=255
+	if which==13: live[0]=192
+	if which==14: sent[0]=128
+	if which==15: applied[0]=254
+	if which==16: held[0]=255
+	if which==17:
+		state[5]=0xffffffffffffffff
+		op=1
+		want=-3
+	if which>=18:
+		want=-1
+		if which<22:
+			cap[which-18]=1
+			if which==21: state[6]=1
+		else:
+			if which<24:
+				op=1
+				cap[which-22]=1
+			else:
+				state[3]=2
+				cap[2]=1
+				op=3
+				state[5]=1
+	for i in 0..<9:
+		prior[i]=state[i]
+	let l=live[0]
+	let d=sent[0]
+	let a=applied[0]
+	let h=held[0]
+	let status=ah_fields_reconcile(edit state: state.as_mut_slice().take_mut(n), op:, text: text.as_slice(), queued: false, edit live: live.as_mut_slice().take_mut(cap[0]), edit sent: sent.as_mut_slice().take_mut(cap[1]), edit applied: applied.as_mut_slice().take_mut(cap[2]), edit held: held.as_mut_slice().take_mut(cap[3]))
+	if status!=want: return false
+	for i in 0..<9:
+		if state[i]!=prior[i]: return false
+	return live[0]==l and sent[0]==d and applied[0]==a and held[0]==h and live[1]==0 and sent[1]==0 and applied[1]==0 and held[1]==0
+
+pub fn test_ah_field_refusal() -> bool:
+	for i in 0..<25:
+		if not ah_test_rejected(i): return false
+	return true
+
+pub fn test_ah_field_retry() -> bool:
+	var state: FixedArray[u64, 8]=fixed_new()
+	var live: FixedArray[u8, 2]=fixed_new()
+	var sent: FixedArray[u8, 2]=fixed_new()
+	var applied: FixedArray[u8, 2]=fixed_new()
+	var held: FixedArray[u8, 2]=fixed_new()
+	state[5]=0xfffffffffffffffe
+	let short=ah_fields_reconcile(edit state: state.as_mut_slice(), op: 1, text: b"ok", queued: false, edit live: live.as_mut_slice(), edit sent: sent.as_mut_slice().take_mut(1), edit applied: applied.as_mut_slice(), edit held: held.as_mut_slice())
+	if short!=-1 or state[5]!=0xfffffffffffffffe: return false
+	let ok=ah_fields_reconcile(edit state: state.as_mut_slice(), op: 1, text: b"ok", queued: false, edit live: live.as_mut_slice(), edit sent: sent.as_mut_slice(), edit applied: applied.as_mut_slice(), edit held: held.as_mut_slice())
+	return ok==1 and state[5]==0xffffffffffffffff and live[1]==107 and sent[0]==111

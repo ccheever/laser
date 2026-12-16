@@ -1,0 +1,11 @@
+// Per-column growth for a refused site insertion or a short ID list.
+// Required sizes are computed in u64 before narrowing to the ABI.
+// Zero means that this request needs a segmented loan.
+@export_abi
+pub fn xcli_admission_capacity(current: u32, required: u64) -> u32:
+	if required>4294967295: return 0
+	if required<=as_u64(current): return current
+	let doubled=as_u64(current)*2
+	if doubled>4294967295: return 4294967295
+	if doubled>required: return as_u32(doubled)
+	return as_u32(required)

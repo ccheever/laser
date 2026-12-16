@@ -2,12 +2,11 @@ from pathlib import Path
 import os
 folder=Path('ledger/oracle')
 def read(name): return (folder/(name+'.rs')).read_text()
-rust=Path(os.environ['RUST_TREE'])/'layout/corpus/src'
 pack=Path('styles/oracle/pack.rs').read_text()
 # Preserve the actual argument patterns, validation closures and precedence.
 # Stop at the effects. A dry command must never rewrite a reference ledger.
 def dry():
-    s=(rust/'main.rs').read_text()
+    s=(Path(os.environ['RUST_TREE'])/'layout/corpus/src/main.rs').read_text()
     s=s[s.index('fn run('):s.index('fn main(')]
     s=s.replace('fn run(args: &[String]) -> Result<(), String>', 'fn plan(args: &[String],unwind:bool) -> Result<(i32,u64), String>').replace('cfg!(panic = "unwind")','unwind')
     s=s[:s.index('    let each =')]+'''    let id=|c| ranges::CORPORA.iter().position(|x|*x==c).unwrap() as u64;
@@ -37,7 +36,8 @@ import runpy
 bridge=runpy.run_path('ledger/oracle/score_source.py')['bridge']
 tape=bridge().split('use crate::')[0]+'use geometry::{Difference,Frame,Frames};'
 modules={'ledger.rs':read('record')+read('score_cases')+read('summary_cases')+read('recovery_cases'),'representatives.rs':lambda s:representatives(s)+read('html_cases')}
-support=tape+pack+'\n'+dry()
+def support():
+    return tape+pack+'\n'+dry()
 
 def candidates(s):
     i=s.index('fn collect_candidates(')

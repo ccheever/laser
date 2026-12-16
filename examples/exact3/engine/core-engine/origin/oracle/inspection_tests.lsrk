@@ -1,5 +1,5 @@
 fn ce_origin_example(key,parent:u64,has_parent,scrolls,observed,horizontal:u8,offset:f64) -> CeOriginBox:
-	return CeOriginBox(key:,parent:,has_parent:,scrolls:,observed:,horizontal:,offset:,x:2.0,y:8.0,width:4.0,height:5.0)
+	return CeOriginBox(key:,parent:,has_parent:,scrolls:,observed:,horizontal:,offset:,x:2.0,y:8.0,width:4.0,height:5.0,head:99,link:99)
 
 @export_abi
 pub fn test_ce_origin_frames() -> bool:
@@ -256,3 +256,56 @@ pub fn test_ce_origin_turn_owner() -> bool:
 	if ce_origin_append(edit store:,edit handles:h.as_mut_slice(),index:18446744073709551615)!=8589934592 or store.count!=2: return false
 	if ce_origin_discard(edit store:,edit handles:h.as_mut_slice(),before:18446744073709551615,edit released:r.as_mut_slice())!=1: return false
 	return store.count==1 and h[0]==1 and store.log.forgotten==18446744073709551614
+
+@export_abi
+pub fn test_ce_origin_stale_root() -> bool:
+	var rows:FixedArray[CeOriginMount,1]=fixed_new()
+	var roots:FixedArray[u64,2]=fixed_new()
+	roots[0]=9
+	roots[1]=9
+	var ids:FixedArray[u32,1]=fixed_new()
+	return ce_origin_preorder(rows:rows.as_slice(),roots:roots.as_slice(),edges:roots.as_slice().take(0),images:false,edit dst:ids.as_mut_slice())==0
+
+@export_abi
+pub fn test_ce_origin_stale_children() -> bool:
+	var rows:FixedArray[CeOriginMount,4]=fixed_new()
+	rows[0]=CeOriginMount(key:1,first:0,count:5,kind:0,number:10)
+	rows[1]=CeOriginMount(key:2,first:0,count:0,kind:3,number:20)
+	rows[2]=CeOriginMount(key:3,first:0,count:0,kind:2,number:40)
+	rows[3]=CeOriginMount(key:4,first:5,count:0,kind:4,number:30)
+	var roots:FixedArray[u64,1]=fixed_new()
+	roots[0]=1
+	var edges:FixedArray[u64,5]=fixed_new()
+	edges[0]=2
+	edges[1]=7
+	edges[2]=8
+	edges[3]=9
+	edges[4]=4
+	var ids:FixedArray[u32,2]=fixed_new()
+	if ce_origin_preorder(rows:rows.as_slice(),roots:roots.as_slice(),edges:edges.as_slice(),images:false,edit dst:ids.as_mut_slice())!=2: return false
+	return ids[0]==20 and ids[1]==30
+
+@export_abi
+pub fn test_ce_origin_revisit() -> bool:
+	var rows:FixedArray[CeOriginMount,2]=fixed_new()
+	rows[0]=CeOriginMount(key:1,first:0,count:2,kind:2,number:10)
+	rows[1]=CeOriginMount(key:2,first:2,count:0,kind:2,number:20)
+	var roots:FixedArray[u64,2]=fixed_new()
+	roots[0]=1
+	roots[1]=1
+	var edges:FixedArray[u64,2]=fixed_new()
+	edges[0]=2
+	edges[1]=2
+	var ids:FixedArray[u32,6]=fixed_new()
+	if ce_origin_preorder(rows:rows.as_slice(),roots:roots.as_slice(),edges:edges.as_slice(),images:true,edit dst:ids.as_mut_slice())!=6: return false
+	return ids[0]==10 and ids[1]==20 and ids[2]==20 and ids[3]==10 and ids[4]==20 and ids[5]==20
+
+@export_abi
+pub fn test_ce_origin_repeated_frames() -> bool:
+	var rows:FixedArray[CeOriginBox,4]=fixed_new()
+	rows[0]=ce_origin_example(key:5,parent:5,has_parent:1,scrolls:0,observed:0,horizontal:0,offset:0.0)
+	rows[1]=ce_origin_example(key:1,parent:5,has_parent:1,scrolls:0,observed:0,horizontal:0,offset:0.0)
+	rows[2]=ce_origin_example(key:5,parent:1,has_parent:1,scrolls:1,observed:0,horizontal:1,offset:3.0)
+	rows[3]=ce_origin_example(key:6,parent:5,has_parent:1,scrolls:0,observed:0,horizontal:0,offset:0.0)
+	if ce_sync_geometry_frames(edit rows:rows.as_mut_slice())!=0: return false
+	return rows[0].x==2.0 and rows[1].x==4.0 and rows[2].x==6.0 and rows[3].x==5.0 and rows[3].y==32.0

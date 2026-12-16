@@ -13,7 +13,7 @@ feedback.lsrk
 vendor/base/007/order.lsrk
 shrink.lsrk
 sweep.lsrk
-run/types.lsrk
+step_types.lsrk
 start.lsrk
 run.lsrk
 run/observe.lsrk
@@ -22,3 +22,8 @@ run/replay.lsrk
 wasm.lsrk
 example.lsrk
 plan.lsrk
+runtime.lsrk
+authored.lsrk
+pins.lsrk
+drive_items.lsrk
+sources.lsrk

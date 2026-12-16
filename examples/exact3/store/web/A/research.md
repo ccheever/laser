@@ -117,13 +117,12 @@ extension, so it cannot establish nested span parity. All three source
 rows remain partial. The reference CRC32 constant in the scratch adapter
 is compiled only for the crate's independent test comparator.
 
-## Automatic mutation survey
+## Automatic mutation survey at 9dd4637fb5
 
 [observed] The clean `./oracle/sweep.sh` run on the committed vectors
 seeded 40 faults per implementation file on compiler 3214567e. It
-refused 358 of 360 with zero timeouts. The [nine reports](oracle/sweep)
-record the source line and substitution. The two
-[unchanged results](mutation-survivors.tsv) both occur in layout.lsrk.
+refused 358 of 360 with zero timeouts. The nine reports recorded the source line and substitution. The two
+unchanged results both occurred in layout.lsrk.
 The binary search returned on equality one line earlier. The extra clamp
 would assign 4092 when end already equals 4092. The survey is a sample.
 It does not establish that every possible mutation will be caught.
@@ -246,7 +245,7 @@ reversed. Each build matched all 12 results, including the meter value
 after a caught panic. K reports a carry. Rust follows the build's
 overflow policy before publishing the updated cell.
 
-## Full check after the ownership changes
+## Full check before the independent audit
 
 [observed] On Linux x86-64 all 414 cases in 32 suites passed native-o3,
 native-asan-ubsan, Pilot and release Wasm. Lean approved 554 of 863
@@ -264,3 +263,41 @@ and five targeted skips each failed a previously passing Rust test.
 The refreshed 97-source parent join passed with four modules and no
 diagnostics. See [evidence.json](evidence.json) for the group commands,
 host, pins and individual outcomes.
+
+## Audit follow-up on 3214567e
+
+[observed] The reference writer can produce a list reference that its
+reader rejects. The original Rust loan conflated `None` with a present
+root whose file is zero. Only the latter should write an unhydrated list
+with count one. On the original K, the new root and head regressions
+failed on the three arms and the six controls passed. The revised writer
+takes one extra word after the file rows and tests that word before
+both validation and emission. With the old adapter projection restored
+in isolation, the entry control again failed at the writer assertion.
+The reader still refuses this slot, as Rust does. The [audit response](AUDIT-RESPONSE.md)
+gives the exact cases and controls.
+
+[observed] The layout sampler changed with the K text. It first accepted
+`end>4092` replaced by true, `n>SW_LISTED_FILES` changed to an inclusive
+comparison and an unconditional table write. The new edge cases reject
+all three. The two previously sampled equivalent changes were absent
+from this sample. The current [reports](oracle/sweep) contain 360 refused
+faults and no timeouts. Layout, slot and format use the changed shared
+layout suite. The remaining six reports are unchanged. The compressed
+vector SHA-256 is
+`6ad681ae031641ded9ee3a4f313a9003244aa7ea3a9cdeee367c8af22d00abd7`.
+
+[observed] The [benchmark rerun](oracle/bench-audit.txt) used the same
+K source as the clean checkout. For eight 1 MiB IEEE sums the median
+was 4.941 ms Rust, 4.931 ms K and 4.954 ms Rust repeat. Combined peak
+RSS was 10,752 KiB. These timings do not measure layout encoding.
+
+[observed] The clean-clone run after the fixes passed 425 cases in 32
+suites on all three arms and Wasm. Lean approved 556 of 869 sites with
+313 residual on both targets. Both million-trial streams matched Rust.
+All 107 targeted mutations failed the expected suites, including the
+two new writer mutations at test_sw_layout_20. Integration passed 456
+ordinary, 457 observe and all 141 scheduled cases. The entry controls
+matched 55 answers and rejected 55 substitutions. All 24 overflow
+checks and five bypass controls passed. See [evidence.json](evidence.json)
+for the actual compiler, host, interpreter, commands and input hashes.

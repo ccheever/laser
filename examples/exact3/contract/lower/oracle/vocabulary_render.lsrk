@@ -1,0 +1,6 @@
+from "vocabulary_job.lsrk" import cl_render_vocabulary
+
+@export_abi
+pub fn cl_render_probe(src: Slice[u8], edit scan: Slice[u8], edit dst: Slice[u8]) -> u64:
+  facets fuel
+  return cl_render_vocabulary(src:, edit scan:, edit dst:)

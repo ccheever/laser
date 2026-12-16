@@ -1,0 +1,28 @@
+{
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "host": "macOS-27.0.1-arm64-arm-64bit",
+  "command": "./check.sh lending",
+  "failures": [],
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "source_sha256": "15ee1a24227f1d4fef5775be0b7a54757c171d392b23dea183a34f4d8a2cf562",
+  "rust_sha256": "0c9eb323b8a1251fec01c752f6dfc94bd4bf5604c77ad6e23a8afd642a9de264",
+  "cases": [
+    "row_over=true check=true n=0 slot=None",
+    "row_over=true check=true n=1 slot=None",
+    "row_over=true check=false n=0 slot=None",
+    "row_over=true check=false n=1 slot=Some(1)",
+    "row_over=false check=true n=0 slot=None",
+    "row_over=false check=true n=1 slot=None",
+    "row_over=false check=false n=0 slot=None",
+    "row_over=false check=false n=1 slot=Some(1)"
+  ],
+  "commands": {
+    "lending": [
+      "$LASER build $LANE_ROOT/scratch/holds-lending/holds.lsrk --owner GsHolds --release --lean --emit-abi $LANE_ROOT/scratch/holds-lending/loans --static-lib $LANE_ROOT/scratch/holds-lending/libholds.a",
+      "cd $LANE_ROOT/scratch/holds-lending && env STORE_OWNER=$LANE_ROOT/scratch/holds-lending/loans/holds.rs rustc --edition=2021 -C debug-assertions=yes main.rs -L . -l static=holds -o compare",
+      "$LANE_ROOT/scratch/holds-lending/compare",
+      "rustc --version"
+    ]
+  }
+}

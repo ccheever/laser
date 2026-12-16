@@ -1,0 +1,13 @@
+// A single diagnostic borrows the same fields and vendored Exact
+// catalog as the process renderer. Exclude its list separator.
+@export_abi
+pub fn xcli_dev_diagnostic(g: Slice[u8],edit t: Slice[u64],edit b: Slice[u8],edit stack: Slice[u32],edit tmp: Slice[u8],edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if g.len<4 or g.read_u32_le(0)!=1: return -2
+	let n=xcli_render_field(g:,schema: 20,edit stack:,edit dst: tmp)
+	if n<0: return n
+	var w=dg_writer()
+	let status=xr_findings(s: tmp.take(as_u32(n)),edit t:,edit b:,edit w:,edit dst:)
+	if status<0: return status
+	if w.pos==0: return -2
+	return as_i64(w.pos-1)

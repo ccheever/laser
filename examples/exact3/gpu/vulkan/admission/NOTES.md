@@ -1,11 +1,16 @@
 ## For the lead
 
-The typed consumer is in owner.txt. Add those units after join.txt when
-assembling the production archive. Combine their imports by module with
-the existing imports at the top of the file. The current combined.py
-drops each import and restores a fixed list. The local joined test builds
-the unchanged aggregate first, then compiles the combined source with
-these extra units and imports in scratch. See oracle/joined.py.
+Please reconcile the root inventory with the standalone owner rule
+in PLAN.md. combined.py rejects workers/compiler.lsrk, compiler_owner.lsrk,
+handoff.lsrk and warm_queue.lsrk, then would reject the five files in
+admission/owner.txt. The workers notes require a separate native owner.
+The scratch `joined manifests` run stages the listed sources and adds
+the admission owner with its imports from interfaces.lsrk and shared.lsrk.
+The ordinary shared invocation remains a failing check.
+
+The shared manifest vendor contains base/001/text.lsrk from before
+snapshot 007. Please refresh it in the parent directory. Admission
+links only the radix file, which compares equal to snapshot 007.
 
 The first consumer uses shared/objects, pass_bindings, shader, surface
 and offscreen without changing their definitions. Their lookup helpers
@@ -46,8 +51,8 @@ The pipeline owner consumes GvMinimum from shared.lsrk and the shader,
 object, pass and format lookups from the admission owner. Rendering
 and compute still need a canonical checked descriptor view. Please
 add a span of GvMinimum rows per selected pipeline and indexable group
-binding spans with their resource fields. Dispatch now borrows each
-group's bindings once, on its first minimum. The bridge still has to
+binding spans with their resource fields. Dispatch now borrows up to 4,096
+bindings per request for one minimum at a time. The bridge still has to
 obtain those lists from ValidationView. For a shader entry, publish
 the checked name slice and reflection offsets with the generation.
 Please specify how a consumer returns the shared view's own error

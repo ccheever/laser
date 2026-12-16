@@ -2,8 +2,10 @@
 // the stack are (action or expanded call, resume cursor, incoming edge).
 fn ca_save_chain(edit w: Slice[u32], prefix,depth,slot,cycle: u32) -> bool:
 	facets no_gc, fuel
+	requires w.len>=25
 	let start=w[16]
-	if w.len-(depth*3)-start<depth+4: return false
+	if start>w.len-4: return false
+	if depth>(w.len-start-4)/4: return false
 	w[start]=0
 	w[start+1]=prefix
 	w[start+2]=slot
@@ -24,6 +26,7 @@ fn ca_save_chain(edit w: Slice[u32], prefix,depth,slot,cycle: u32) -> bool:
 
 fn ca_write(x: Slice[u8], edit w: Slice[u32], c,i,prefix,depth: u32, suggest: bool) -> bool:
 	facets no_gc, fuel
+	requires w.len>=25
 	if suggest:
 		let slot=ca_slot(x:, c:, key: i)
 		if slot==0: return true
@@ -34,6 +37,17 @@ fn ca_write(x: Slice[u8], edit w: Slice[u32], c,i,prefix,depth: u32, suggest: bo
 	if ca_add(x:, edit w:, set: 1, item: i) and not suggest:
 		return ca_save_chain(edit w:, prefix:, depth:, slot: i, cycle: 0)
 	return true
+
+// Facts clears action+4 at the start of a suggestion request. A failed
+// walk stores its first witness on every caller still on the path. A
+// later property can enter the same cycle through a different action.
+fn ca_failed_action(edit w: Slice[u32], sp,reason: u32) -> u32:
+	facets no_gc, fuel
+	var at=sp
+	while at<w.len:
+		w[w[at]+4]=reason
+		at+=3
+	return reason
 
 fn ca_host_command(x: Slice[u8], i: u32) -> bool:
 	facets no_gc, fuel
@@ -50,16 +64,22 @@ fn ca_host_command(x: Slice[u8], i: u32) -> bool:
 
 fn ca_walk_action(x: Slice[u8], c,action,prefix: u32, suggest: bool, edit w: Slice[u32]) -> u32:
 	facets no_gc, fuel
+	requires w.len>=25
+	if suggest:
+		let failure=w[action+4]
+		if failure!=0: return failure
 	let end=w.len
-	if end-w[16]<3: return CA_FULL
+	let floor=w[16]
+	if end-floor<3: return CA_FULL
 	var sp=end-3
 	w[sp]=action
 	w[sp+1]=ca_start(x:, i: action)
 	w[sp+2]=action
-	while sp<end:
+	while sp<=w.len-3:
 		let a=w[sp]
 		let i=w[sp+1]
 		if i>=ca_end(x:, i: a):
+			if suggest: w[a+18]=1
 			sp+=3
 			continue
 		let t=ca_tag(x:, i:)
@@ -82,11 +102,11 @@ fn ca_walk_action(x: Slice[u8], c,action,prefix: u32, suggest: bool, edit w: Sli
 					j=ca_start(x:, i: j)
 			else:
 				let m=ca_find(x:, root: c, tag: CA_MUTATION, key: i)
-				if m==0 and suggest: return i
+				if m==0 and suggest: return ca_failed_action(edit w:, sp:, reason: i)
 				link=ca_first(x:, root: m, tag: CA_THEN)
 				if link!=0:
 					next=ca_find(x:, root: c, tag: CA_ACTION, key: link)
-					if next==0 and suggest: return link
+					if next==0 and suggest: return ca_failed_action(edit w:, sp:, reason: link)
 		if t==CA_CALL or t==CA_COMMAND:
 			w[sp+1]=ca_end(x:, i:)
 			if t==CA_CALL and not suggest and ca_next(x:, i: ca_first(x:, root: i, tag: CA_ARGS))!=0:
@@ -94,17 +114,21 @@ fn ca_walk_action(x: Slice[u8], c,action,prefix: u32, suggest: bool, edit w: Sli
 			else:
 				next=ca_find(x:, root: c, tag: CA_ACTION, key: i)
 				if next==0:
-					if suggest and (t==CA_CALL or not ca_host_command(x:, i:)): return i
+					if suggest and (t==CA_CALL or not ca_host_command(x:, i:)): return ca_failed_action(edit w:, sp:, reason: i)
 					if t==CA_COMMAND:
 						let added=ca_add(x:, edit w:, set: 3, item: i)
 		if next!=0:
+			if suggest:
+				let reason=w[next+4]
+				if reason!=0: return ca_failed_action(edit w:, sp:, reason:)
+				if w[next+18]!=0: continue
 			var k=sp
 			var cycle=false
 			while k<end:
 				if w[k]==next: cycle=true
 				k+=3
 			if cycle:
-				if suggest: return next
+				if suggest: return ca_failed_action(edit w:, sp:, reason: next)
 				if not ca_save_chain(edit w:, prefix:, depth: (end-sp)/3, slot: link, cycle: 1): return CA_FULL
 			else:
 				if sp-w[16]<3: return CA_FULL
@@ -116,6 +140,7 @@ fn ca_walk_action(x: Slice[u8], c,action,prefix: u32, suggest: bool, edit w: Sli
 
 fn ca_action(x: Slice[u8], c,action: u32, suggest: bool, edit w: Slice[u32]) -> u32:
 	facets no_gc, fuel
+	requires w.len>=25
 	w[1]=0
 	w[2]=0
 	w[3]=0
@@ -124,7 +149,11 @@ fn ca_action(x: Slice[u8], c,action: u32, suggest: bool, edit w: Slice[u32]) -> 
 	w[15]=0
 	w[21]=0
 	w[16]=x.len
-	if suggest: w[16]=w[23]
+	if suggest:
+		// Successful descendants have already contributed all writes to
+		// this set. A new frame starts with an empty set.
+		let reset=ca_clear(x:, root: c, offset: 18, edit w:)
+		w[16]=w[23]
 	if action!=0: return ca_walk_action(x:, c:, action:, prefix: 0, suggest:, edit w:)
 	for k in 0..<2:
 		var i=ca_child(x:, i: c)

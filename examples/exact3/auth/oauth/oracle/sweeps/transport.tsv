@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-transport.lsrk	14	1	x==0 or y==0	true	refused	4	if x==0 or y==0: return x==y
-transport.lsrk	15	1	false	true	refused	5	if oa_len(x)!=oa_len(y): return false
-transport.lsrk	22	1	true	false	refused	3	if base_find(s: subject,needle: token,start: 0)>=0: return true
-transport.lsrk	28	1	not oa_account_key(issuer:,subject:,edit dst: key.as_mut_slice())	false	refused	3	if not oa_account_key(issuer:,subject:,edit dst: key.as_mut_slice()): return true
-transport.lsrk	40	1	or	and	refused	4	if gr_alpha(c) or gr_digit(c): continue
-transport.lsrk	41	1	gr_find(s: b"-._~+/",c:)==6	false	refused	4	if gr_find(s: b"-._~+/",c:)==6: return false
-transport.lsrk	55	1	gr_eq(a: s,b: b"refresh_token")	false	refused	3	if gr_eq(a: s,b: b"refresh_token"): return 1
-transport.lsrk	70	1	root!=3 and root!=1	false	SURVIVED	4	if root!=3 and root!=1: return false
-transport.lsrk	70	1	false	true	refused	4	if root!=3 and root!=1: return false
-transport.lsrk	83	1	false	true	SURVIVED	3	if count<0: return false
-transport.lsrk	90	1	ev==2	false	refused	4	if ev==2: break
-transport.lsrk	94	1	(seen&bit)!=0	true	refused	4	if (seen&bit)!=0: return false
-transport.lsrk	97	1	field==4	false	refused	4	if field==4:
-transport.lsrk	98	1	ev!=9	true	refused	4	if ev!=9: return false
-transport.lsrk	104	1	false	true	refused	4	if count<=0: return false
-transport.lsrk	106	1	field==5	false	refused	5	if field==5:
-transport.lsrk	106	1	field==5	true	refused	4	if field==5:
-transport.lsrk	114	1	false	true	refused	5	if not oa_bearer(a): return false
-transport.lsrk	127	1	false	true	refused	4	var seen=false
-transport.lsrk	128	1	true	false	refused	3	while true:
-transport.lsrk	130	1	ev==4	false	refused	4	if ev==4: break
-transport.lsrk	130	1	==	!=	refused	3	if ev==4: break
-transport.lsrk	131	1	ev!=5	true	refused	4	if ev!=5: return false
-transport.lsrk	131	1	false	true	refused	3	if ev!=5: return false
-transport.lsrk	133	1	and	or	refused	3	let key=size==5 and buf.as_slice().eq_at(0,b"error")
-transport.lsrk	135	1	==	!=	refused	4	if v==0 or v>=16: return false
-transport.lsrk	137	1	!=	==	refused	4	if seen or v!=6: return false
-transport.lsrk	137	1	false	true	refused	4	if seen or v!=6: return false
-transport.lsrk	138	1	oa_string(s:,at: st[3],edit dst: buf.as_mut_slice())!=13	true	refused	5	if oa_string(s:,at: st[3],edit dst: buf.as_mut_slice())!=13: return false
-transport.lsrk	141	1	>	>=	refused	3	while st[1]>1:
-transport.lsrk	143	1	==	!=	refused	3	if v==0 or v>=16: return false
-transport.lsrk	144	1	==	!=	refused	3	return seen and base_pull(s:,edit state: st.as_mut_slice())==0
-transport.lsrk	149	1	<=	<	refused	4	if (status==400 or status==401) and s.len<=32768 and oa_grant(s): return OA_InvalidGrant
-transport.lsrk	158	1	not read_ok	true	refused	3	if not read_ok: return 65536+status
-transport.lsrk	166	1	oa_target(s:,role:)==0	true	refused	3	if oa_target(s:,role:)==0: return false
-transport.lsrk	172	1	local	true	refused	5	if local: policy[4]=1
-transport.lsrk	181	1	or	and	refused	3	if dst.len<96 or s.len>dst.len-96: return false
-transport.lsrk	188	1	q<n	false	refused	5	if q<n: n=q
-transport.lsrk	211	1	present	false	refused	4	if present:
-transport.lsrk	233	1	oa_http_request(s:,local:,edit policy:,edit dst:)	false	refused	4	if oa_http_request(s:,local:,edit policy:,edit dst:): return true
+transport.lsrk	15	1	oa_len(x)!=oa_len(y)	true	refused	1	if oa_len(x)!=oa_len(y): return false
+transport.lsrk	20	1	token.len==0	false	refused	1	if token.len==0: return false
+transport.lsrk	22	1	true	false	refused	1	if base_find(s: subject,needle: token,start: 0)>=0: return true
+transport.lsrk	36	1	s[n-1]!=61	true	refused	1	if s[n-1]!=61: break
+transport.lsrk	54	1	gr_eq(a: s,b: b"access_token")	false	refused	1	if gr_eq(a: s,b: b"access_token"): return 0
+transport.lsrk	59	1	gr_eq(a: s,b: b"token_type")	false	refused	1	if gr_eq(a: s,b: b"token_type"): return 5
+transport.lsrk	67	1	false	true	refused	1	if s.len>32768 or dst.len<s.len or t.len<7: return false
+transport.lsrk	67	1	or	and	SURVIVED	2	if s.len>32768 or dst.len<s.len or t.len<7: return false
+transport.lsrk	70	1	root!=3 and root!=1	false	SURVIVED	2	if root!=3 and root!=1: return false
+transport.lsrk	70	1	!=	==	refused	1	if root!=3 and root!=1: return false
+transport.lsrk	70	1	false	true	refused	1	if root!=3 and root!=1: return false
+transport.lsrk	76	1	true	false	refused	1	while true:
+transport.lsrk	79	1	==	!=	refused	1	if root==3:
+transport.lsrk	81	1	ev!=5	false	SURVIVED	2	if ev!=5: return false
+transport.lsrk	81	1	false	true	SURVIVED	2	if ev!=5: return false
+transport.lsrk	86	1	base_skip_field(s:,edit state: st.as_mut_slice(),edit stack: dst.tail_mut(n))<0	false	refused	1	if base_skip_field(s:,edit state: st.as_mut_slice(),edit stack: dst.tail_mut(n))<0: return false
+transport.lsrk	86	1	false	true	SURVIVED	2	if base_skip_field(s:,edit state: st.as_mut_slice(),edit stack: dst.tail_mut(n))<0: return false
+transport.lsrk	96	1	==	!=	refused	1	if ev==7 and (field==1 or field==4): continue
+transport.lsrk	96	1	or	and	refused	1	if ev==7 and (field==1 or field==4): continue
+transport.lsrk	98	1	ev!=9	true	refused	1	if ev!=9: return false
+transport.lsrk	98	1	ev!=9	false	refused	1	if ev!=9: return false
+transport.lsrk	107	1	not gr_ci(a: dst.tail(n).take(len),b: b"Bearer")	false	refused	1	if not gr_ci(a: dst.tail(n).take(len),b: b"Bearer"): return false
+transport.lsrk	126	1	base_pull(s:,edit state: st.as_mut_slice())!=3	false	refused	1	if base_pull(s:,edit state: st.as_mut_slice())!=3: return false
+transport.lsrk	131	1	!=	==	refused	1	if ev!=5: return false
+transport.lsrk	135	1	or	and	SURVIVED	2	if v==0 or v>=16: return false
+transport.lsrk	135	1	==	!=	refused	1	if v==0 or v>=16: return false
+transport.lsrk	135	1	v==0 or v>=16	true	refused	1	if v==0 or v>=16: return false
+transport.lsrk	137	1	seen or v!=6	true	refused	1	if seen or v!=6: return false
+transport.lsrk	143	1	v==0 or v>=16	true	refused	1	if v==0 or v>=16: return false
+transport.lsrk	149	1	and	or	refused	1	if (status==400 or status==401) and s.len<=32768 and oa_grant(s): return OA_InvalidGrant
+transport.lsrk	149	1	(status==400 or status==401) and s.len<=32768 and oa_grant(s)	true	refused	1	if (status==400 or status==401) and s.len<=32768 and oa_grant(s): return OA_InvalidGrant
+transport.lsrk	166	1	oa_target(s:,role:)==0	true	refused	1	if oa_target(s:,role:)==0: return false
+transport.lsrk	182	1	false	true	refused	1	if local and s.len>dst.len-96: return false
+transport.lsrk	189	1	q<n	false	refused	1	if q<n: n=q
+transport.lsrk	189	1	<	<=	SURVIVED	2	if q<n: n=q
+transport.lsrk	198	1	s.len<=dst.len-96	true	refused	1	if s.len<=dst.len-96: p=gr_put(edit dst:,p:,s:)
+transport.lsrk	214	1	present	false	refused	1	if present:
+transport.lsrk	244	1	not sent	false	refused	1	if not sent: return OA_TokenTransport
+transport.lsrk	244	1	not	(removed)	refused	1	if not sent: return OA_TokenTransport
+transport.lsrk	254	1	or	and	refused	1	if c==35 or c==92 or c<32 or c==127: return false

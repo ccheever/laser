@@ -45,6 +45,12 @@ rust('--crate-name','k','--crate-type=rlib',out/'abi'/(name+'.rs'),'-L','native=
 lib=out/('lib'+crate+'.rlib')
 libs['k']=str(klib)
 dirs.add(out)
+# Only the original compile-time Effect declaration uses generated data.
+decl=out/'effect_constants'
+rust(P.cwd()/'oracle/adapter/constants.rs','-o',decl,pkgs={'k'})
+p=dst/'vortex.rs'
+s=p.read_text()
+p.write_text(s[:s.index('const VORTEX_STEPS')]+call(decl)+s[s.index('    fn parameters('):])
 os.environ['CARGO_MANIFEST_DIR']=str(source)
 rust('--crate-name',crate,'--crate-type=rlib',dst/'lib.rs','-o',lib,pkgs=packages(source)|{'k'})
 libs[crate]=str(lib)
@@ -93,6 +99,13 @@ def test(folder,f,unit=False):
     print(log,flush=True)
     results[str(folder.relative_to(game))+'/'+f.name]=int(re.search(r'(\d+) passed;',log).group(1))
 if len(sys.argv)==3 and sys.argv[2]=='witness':sys.exit()
+if len(sys.argv)==2:
+    from controls import audit
+    def compile_control(path):
+        rust('--crate-name',crate,'--crate-type=rlib','--emit=metadata','-Awarnings',path,
+             '-o',out/'control.rmeta',pkgs=packages(source)|{'k'})
+    counts=audit(name,source,dst,compile_control)
+    (out/'controls.json').write_text(json.dumps(counts))
 if name!='sounding' and 'dependent' not in sys.argv:test(source,dst/'lib.rs',True)
 for f in sorted((source/'tests').glob('*.rs')):
     if 'dependent' not in sys.argv:test(source,f)

@@ -17,6 +17,9 @@ case "${1:-all}" in
         ./fix/check.sh bench
         ./admission/check.sh bench
         ./release/check.sh bench
+        ./launch/check.sh bench
+        ./dev/check.sh bench
+        ./feedback/check.sh bench
         exec ./process/check.sh bench ;;
     join) exec python3 -B oracle/join.py join ;;
     all|k)

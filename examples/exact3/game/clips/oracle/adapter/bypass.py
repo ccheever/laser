@@ -32,6 +32,17 @@ def bypass_check():
     witnesses={}
     passed=set()
     os.environ["SKIP_K"]=""
+    # A witness from curves::sample would miss a fallback in Sampled.
+    target="audit_probe::cursor_interpolates_named_channel"
+    binary=next(path for path in tests if target+": test" in run(path,"--list",cwd=src.parent).stdout)
+    good=run(binary,target,"--exact","--nocapture",cwd=src.parent)
+    assert "1 passed" in good.stdout and "REACHED gcx_interpolate " in good.stdout
+    os.environ["SKIP_K"]="gcx_interpolate"
+    bad=run(binary,target,"--exact","--nocapture",cwd=src.parent,allow=True)
+    os.environ["SKIP_K"]=""
+    assert bad.returncode and "ContractViolation" in bad.stdout and target in bad.stdout
+    witnesses["gcx_interpolate"]=target
+    evidence["reader_control"]["witness"]=target
     for path in sorted(tests):
         result=run(path,"--nocapture","--test-threads=1",cwd=src.parent,allow=True)
         for test in re.findall(r"(?m)^test (audit_probe::\w+) \.\.\.",result.stdout):

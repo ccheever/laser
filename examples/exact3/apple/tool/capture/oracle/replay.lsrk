@@ -1,0 +1,35 @@
+fn at_capture_compare(op, flags, part: u32, text, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var bytes: FixedArray[u8, 8192]=fixed_new()
+	let size=expected.len
+	if size>bytes.len: return false
+	if size>0:
+		let short=at_capture_render(op:, flags:, part:, text:, edit dst: bytes.as_mut_slice().take_mut(size-1))
+		if short!= -as_i64(size): return false
+		for i in 0..<size:
+			if bytes[i]!=0: return false
+	let n=at_capture_render(op:, flags:, part:, text:, edit dst: bytes.as_mut_slice().take_mut(size))
+	return n==as_i64(size) and bytes.as_slice().eq_at(0,expected)
+
+pub fn test_at_boundaries() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 8]=fixed_new()
+	dst[0]=113
+	if at_capture_render(op: 14, flags: 0, part: 0, text: b"\xff", edit dst: dst.as_mut_slice())!= -9223372036854775807: return false
+	if at_capture_render(op: 14, flags: 0, part: 0, text: b"", edit dst: dst.as_mut_slice())>=0 or dst[0]!=113: return false
+	if at_capture_command(seen: 0, name: b"share", argc: 4294967297)!=1: return false
+	if at_capture_command(seen: 0, name: b"openURL", argc: 4294967297)!=0: return false
+	if at_capture_command(seen: 3, name: b"openURL", argc: 0)!=3: return false
+	if at_capture_command(seen: 0, name: b"openURLs", argc: 1)!=0: return false
+	if at_capture_command(seen: 0, name: b"sharex", argc: 1)!=0: return false
+	if at_capture_command(seen: 0, name: b"SHARE", argc: 1)!=0: return false
+	if at_capture_refusal(seen: 0, canvas: true, origin: true)!=0: return false
+	if at_capture_refusal(seen: 7, canvas: true, origin: true)!=1: return false
+	if at_captured_inputs_for_plan(facts: 0, events: b"\x03\x04\x09\x1f\x21\x24\x26")!=0: return false
+	let shown=b"\x00\x01\x02\x05\x06\x07\x08\x20\x25\x0a\x56"
+	for i in 0..<shown.len:
+		let tail=shown.tail(i)
+		if at_captured_inputs_for_plan(facts: 1, events: tail.take(1))!=7: return false
+	for i in 3..<14:
+		if at_captured_inputs_for_plan(facts: 1<<i, events: b"")!=5: return false
+	return true

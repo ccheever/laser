@@ -1,17 +1,17 @@
 file	line	class	was	became	result	seconds	source
-bytes.lsrk	4	1	pos<0	true	refused	2	if pos<0: return false
+bytes.lsrk	4	1	pos<0	true	refused	1	if pos<0: return false
 bytes.lsrk	4	1	pos<0	false	refused	1	if pos<0: return false
 bytes.lsrk	4	1	<	<=	refused	1	if pos<0: return false
 bytes.lsrk	4	1	false	true	refused	1	if pos<0: return false
-bytes.lsrk	4	3	0	1	refused	3	if pos<0: return false
-bytes.lsrk	6	1	s.len>dst.len-start	true	refused	2	if s.len>dst.len-start:
-bytes.lsrk	6	1	s.len>dst.len-start	false	refused	2	if s.len>dst.len-start:
-bytes.lsrk	6	1	>	>=	refused	3	if s.len>dst.len-start:
-bytes.lsrk	6	2	-	+	refused	3	if s.len>dst.len-start:
-bytes.lsrk	7	3	1	0	refused	2	pos=-1
-bytes.lsrk	7	3	1	2	refused	3	pos=-1
-bytes.lsrk	8	1	false	true	refused	3	return false
-bytes.lsrk	9	1	<	<=	refused	1	for i in 0..<s.len: dst[start+i]=s[i]
-bytes.lsrk	9	2	+	-	refused	2	for i in 0..<s.len: dst[start+i]=s[i]
-bytes.lsrk	11	1	true	false	refused	2	return true
-bytes.lsrk	15	3	0	1	refused	3	var pos: i64=0
+bytes.lsrk	4	3	0	1	refused	1	if pos<0: return false
+bytes.lsrk	6	1	s.len>dst.len-start	true	refused	1	if s.len>dst.len-start:
+bytes.lsrk	6	1	s.len>dst.len-start	false	refused	1	if s.len>dst.len-start:
+bytes.lsrk	6	1	>	>=	refused	1	if s.len>dst.len-start:
+bytes.lsrk	6	2	-	+	refused	1	if s.len>dst.len-start:
+bytes.lsrk	7	3	1	0	refused	1	pos=-1
+bytes.lsrk	7	3	1	2	refused	1	pos=-1
+bytes.lsrk	8	1	false	true	refused	1	return false
+bytes.lsrk	9	1	<	<=	refused	0	for i in 0..<s.len: dst[start+i]=s[i]
+bytes.lsrk	9	2	+	-	refused	1	for i in 0..<s.len: dst[start+i]=s[i]
+bytes.lsrk	11	1	true	false	refused	1	return true
+bytes.lsrk	15	3	0	1	refused	1	var pos: i64=0

@@ -21,7 +21,10 @@ The Cargo build guard checks the installed function and macro bodies
 against a committed manifest. Every changed body has a separate negative
 build. A source rejection occurs before type checking. Some original
 bodies also refer to fields removed by the port. The guard alone cannot
-establish semantic dependence on the value returned by K.
+establish semantic dependence on the value returned by K. Ten controls
+now change live return values or output buffers in the traced bindings.
+They cover all eight rung 3 source rows. Each requires a passing control,
+an injection marker and a failing assertion in the same test executable.
 
 ## Archive procedure
 
@@ -32,7 +35,11 @@ standalone run unsets both Rust source variables. The full run uses a
 separate build directory, copies the reference tree into scratch, and
 requires a byte-identical Rust harvest. A second inventory checks for
 checkout writes after both commands. The Cargo and Laser caches may
-already contain dependencies. No Linux host or Android runtime was available.
+already contain dependencies. All 84,655 entries in the archive of
+`9b5693ccd6` matched after both runs. The portable join had 867 approved
+and 662 residual Lean sites on each target. No Linux host or Android
+runtime was available. See [the audit response](AUDIT-RESPONSE.md) for
+the supplemental Darwin x86-64 execution and Linux ELF link.
 
 ## Observations and representation
 
@@ -79,18 +86,22 @@ already contain dependencies. No Linux host or Android runtime was available.
 
 ## Differential and integration
 
-The pinned corpus contains 200 Rust observations. They cover 60 scrub
+The pinned corpus contains 202 Rust observations. They cover 61 scrub
 queries, 47 extents, 19 input results, nine each for measurement and
-viewport, eight target tables, seven touch slops, six each for signed
+viewport, nine target tables, seven touch slops, six each for signed
 arguments, borrow decisions and digests, five settlements, four each for
 release JSON, notifications and haptic codes, and three each for handle
 kinds and vector records. The three laser test arms and the Wasm runner
-also execute 20 private-state and boundary probes. The Wasm executable
+also execute 21 private-state and boundary probes. The Wasm executable
 uses a 1 MiB stack for the oversized wire fixture. The native JVM bridge
 and the entire Rust crate were never run in Wasm.
 
 The native generator compares one million examples each for target rows
-and labels, vector wire decoding, digest bytes and input actions. The wire
+and labels, vector wire decoding, digest bytes and input actions. A quarter
+of the target cases pair adjacent negative floats in reverse point order.
+An additional million public target lists compare both the packed and
+borrowed scrub paths with stock. All 799,007 partitioned and 200,993
+unpartitioned cases agreed. The wire
 generator changes one byte of the chart and sometimes truncates it. Both
 the validator and the full adapter projection run beside the original
 decoder. The 491,262 accepted cases compare records, re-encoded bytes,
@@ -116,8 +127,11 @@ expressions in isolation and checks the scalar timing and slop rules.
 The harness compares NaNs by class, other float results by bits and
 admission by status. This Mac selected
 negative zero on both mixed-sign min ties and positive zero on max ties.
-The adapter probes those choices on the machine doing the build.
-Only arm64 macOS was available. The other target remains unmeasured.
+The adapter and edge harness use the same non-inlined measurement and
+observation expressions with independent inputs in each order. Both
+debug and optimized Darwin x86-64 runs selected the second operand on
+both ties. These supplementary runs used Rosetta and rustc 1.99.1, the
+installed toolchain with that target. The arm64 oracle uses the pin.
 
 The Android host suite passed 43 tests and ignored one JVM case. The
 SDUI suite passed all 40. All 43 Android test threads and nine SDUI test
@@ -201,13 +215,16 @@ reference-free storage.
   diagnostic guard changed from >= to >. The replacement probe checks
   both exact size and one byte short. A redundant inactive status bit
   was equivalent. The writer now uses one status flag.
-  The audit pass retained six seed-1 samples on each of eight unchanged
-  files and ran twelve per changed file on boot, control, delivery,
-  ranges, scrub, session and targets. Of 132 samples, 130 failed the check. The two
-  [surviving changes](mutation-survivors.tsv) conditionally reassign an
-  identical value. Both are matched by statement, line and operator.
-  A mutant that prevents arena cleanup from terminating is refused by the
-  harness deadline. A second check rejects 41 [named faults](oracle/faults.tsv).
+  Twelve unchanged modules retain 96 seed-1 samples. New 40-fault sweeps
+  for boot, targets and scrub initially left 12 survivors. Added tests
+  cover infinity and NaN classification, unsigned negative zero, absent
+  gradients, path labels and closure, and the last scrub comparison.
+  The final sweeps refused 116 of 120 faults. The four
+  [equivalent changes](mutation-survivors.tsv) assign identical values
+  or remove unreachable bounds checks. Across all 15 implementations
+  212 of 216 samples were refused. A mutant that prevents arena cleanup
+  from terminating is refused by the harness deadline. A separate check
+  rejects 42 [named faults](oracle/faults.tsv), including audit M12.
   Each module must pass an unchanged control, then the altered module must
   compile and fail a test without fuel exhaustion. These checks cover queue
   compaction, stale loans, recovery, dropped replies, diagnostic lengths,
@@ -255,9 +272,11 @@ reference-free storage.
 
 [Raw samples](oracle/bench.txt) compare 100,000 chart queries over 4,096
 ordered targets, alternating call order for nine pairs. Every checksum
-was 204730416. Median time was 1,470,042 ns for Rust and 2,159,042 ns
+was 204730416. Median time was 2,403,583 ns for Rust and 7,404,625 ns
 for K. Packed coordinates occupy 16,384 bytes versus 163,840 for the
 full Rust rows including empty labels. These representations serve the
 same query but store different information. Peak RSS was 2,112 KiB for
 the combined process. There is no per-language RSS attribution. The
 benchmark excludes decoding and the integrated per-probe boundary.
+The shared machine was busy. Rust samples ranged from 1.51 to 16.52 ms
+and K samples from 3.88 to 18.80 ms. These timings are descriptive.

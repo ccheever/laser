@@ -49,19 +49,20 @@ The first 20-fault sample refused 12 and accepted eight. Added a long
 quoted name, the original clock cases through rescope, unknown attributes,
 conditional nesting and direct checks for binding capacity, refusal logs,
 ordered map collisions and roster suppression. The same 20 were then
-refused. See oracle/mutations.tsv. This is a sample from the full fault
+refused. The current TSV supersedes that run. This is a sample from the full fault
 space. No exhaustive mutation result is claimed.
 
 ## Evidence and limits
 
-The audit replay contains 17 clock decisions, 82 packed document
-cases, 88 role cases and 12 private checks. Optimized
-native, ASan/UBSan with forced checks and Pilot passed the same 199
-tests. Node replayed the 170 document and role cases through wasm32.
-The standalone library has 1,263 Lean-approved and 532 residual sites.
-The lex, tree, members, walk and scope graph has 2,726 approved and
-1,522 residual on each target. The remaining sites keep their checks.
-A separate full syntax join checked 136 sources with zero diagnostics.
+The audit replay contains 17 clock decisions, 105 packed document
+cases, 88 role cases and 57 private checks. Optimized
+native, ASan/UBSan with forced checks and Pilot passed the same 267
+tests. Node replayed the 193 document and role cases through wasm32
+and compared the link targets for seven eligible screens.
+The standalone library has 1,288 Lean-approved and 541 residual sites.
+The lex, tree, members, walk and scope graph has 2,751 approved and
+1,531 residual on each target. The remaining sites keep their checks.
+
 
 The seeded generator compared one million role sequences natively
 against the unchanged Rust motion module. For the native File comparison
@@ -71,10 +72,10 @@ source ID. It does not reconstruct the caller's line and column offset.
 Of 13,142 inputs, 56 yielded no File and therefore no scope probe.
 The two 205,132,385-byte outputs matched. Sets are sorted before
 comparison. Command visits, errors, edits, missing names and refusal
-logs keep their order. The 139 extra result lines cover loader queries,
+logs keep their order. The 152 extra result lines cover loader queries,
 caller predicates, templates, route screens and other constructed cases.
 
-Each of the ten generated runtime entry points was bypassed separately
+Each of the eleven generated runtime entry points was bypassed separately
 in scratch. Each bypass failed a probe or changed output. The clean
 wrapper then passed 167 syntax tests and 78 contract-types tests.
 This exercises the assigned group only. The decoder still relies on
@@ -85,9 +86,10 @@ It does not prove equivalence for all constructed syntax values.
 
 The K traversal uses arena stacks. The adapter projects recursively and
 therefore still depends on Rust stack depth. The loader lends a flat
-table. K uses linear equality searches on UTF-8 bytes for names and
-set membership and insertion order when rebuilding sorted maps. Large
-sets and reversed maps can cost quadratic time. A roster query replays
+table. K indexes loader and local names by namespace and UTF-8 bytes.
+A collision requires an exact byte comparison. The undo stack restores
+the previous head at a frame boundary. Summary deduplication and
+rebuilding reversed sorted maps can still cost quadratic time. A roster query replays
 the traversal with the saved answer prefix. Capacity refusal discards
 an unpublished attempt. Replaying a fresh attempt keeps the callback
 history and avoids duplicate calls. The test decoder uses a fixed array
@@ -102,14 +104,15 @@ operations. The four files vendored by the lead match snapshot 007.
 The standalone join requires no Rust source. The check writes evidence
 only into the scratch directory. The checked-in copy is published
 separately. The checks use Cargo JSON artifact paths and no lane path.
-The archive test ran on Linux x86-64. macOS arm64 remains untested.
+The archive test ran on Linux x86-64. The independent reviewer also ran the earlier revision on macOS arm64.
 A second cold build with RUST_TREE unset used fresh output and cache
 directories. Its native library, standalone wasm32 and graph wasm32
 were byte-identical to those built for the full check.
 
 The adapter previously attempted to convert a Rust loader unit index
 directly to u32. A legal index above that limit would panic. A per-loan
-handle map now preserves identity across the whole usize range. K
+handle map initially preserved identity across the whole usize range.
+The later loader page interface removes that handle count limit. K
 continues to choose the matching owner. The probes include 2^32 - 2,
 2^32 - 1, 2^32 and usize::MAX. Rust wire growth checks use both
 endpoints, with exact-limit, past-limit and overflowing addition cases.
@@ -125,7 +128,7 @@ run refused 32 of 50. The 18 survivors included an early style return,
 unclosed bindings, omitted work, a dropped rekey, unchecked capacity,
 a missing child in a template clock and a rejected screen request.
 The added tests refused those same edits, including three in private
-motion helpers. The TSV records the actual final faults. This sample
+motion helpers. The new TSV supersedes that sample. The earlier sample
 leaves untested mutations, including other errors in the vendored
 number conversion. The vendored dependencies receive no coverage rows.
 
@@ -145,9 +148,27 @@ bench.json records five alternating pairs after one warm-up pair. Each
 process clones a parsed component and resolves its local timeline P
 10,000 times. It excludes parsing from elapsed time and includes Rust
 projection, copying and conversion in the adapted samples. Median
-elapsed times were 15.67 ms for stock and 56.97 ms for adapted. The
-median paired time ratio was 3.59. Peak process RSS was 3,932,160 bytes
-on both sides in every recorded pair, measured with GNU time on Linux.
-That does not distinguish allocator costs. The host was shared and
-sample times varied substantially. These results apply to this single
-workload. No speed or memory advantage was observed.
+elapsed times were 16.42 ms for stock and 58.31 ms for adapted. The
+median paired time ratio was 3.23. Maximum process RSS was 3,932,160
+bytes for Rust and 4,718,592 for adapted, measured with GNU time on
+Linux. The host was shared and the individual timings varied.
+
+## Independent audit
+
+The reviewer's 8,000-call case exposed a repeated scan of every loader
+name. The new scaling check creates one different call per element,
+with one entry per name. It times rescope after construction and prints
+each new value outside the timer. Both versions must match the expected
+target at every position and each other's output. The benchmark used
+the compiler pin and optimized settings recorded in bench.json.
+
+| Distinct names | Rust ms | K with conversion ms |
+|---:|---:|---:|
+| 1,000 | 0.28 | 2.38 |
+| 2,000 | 0.58 | 4.87 |
+| 4,000 | 1.15 | 10.84 |
+| 8,000 | 2.43 | 21.94 |
+
+Those four samples cover the indexed path. Large loader projection can
+still scan document bytes when pruning entries. They do not measure
+the aggregate cost of many loader queries on different Files.
