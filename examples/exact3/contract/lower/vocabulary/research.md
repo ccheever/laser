@@ -349,3 +349,14 @@ The combined process peaked at 1,949,696 bytes RSS. The K samples
 range from 5,877,042 to 236,675,583 ns under shared load. No speed
 or memory advantage follows from this measurement. It covers the
 word predicate alone and excludes document projection and allocation.
+
+The first incomplete-expression probe used an ordinary attribute.
+cl_tags_rows revalidates that input and masked a missing check in
+cl_style_hosts_visit. State-prefixed names use the descriptor directly.
+A second case now uses an incomplete expression on a hover attribute.
+
+After the differential run, Python imported the parent driver's
+bypass.py and failed with "ImportError: cannot import name 'skipped'
+from 'bypass'". The local helper is now vocabulary_bypass.py.
+The integrate mode checks the pinned compiler, checker, source,
+module and vector hashes before consuming the differential result.

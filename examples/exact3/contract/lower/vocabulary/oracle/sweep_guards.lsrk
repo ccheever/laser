@@ -106,7 +106,11 @@ pub fn test_cl_vocabulary_incomplete_expression() -> bool:
   expr[0]=4
   var columns: FixedArray[u32,6]=fixed_new()
   var found: FixedArray[u32,11]=fixed_new()
-  return cl_style_hosts_visit(text: b"x", attrs: attrs.as_slice(), exprs: expr.as_slice(), spans: attrs.as_slice().take(0), a: 0, start: 0, svg: false, columns: columns.as_slice(), count: 0, edit found: found.as_mut_slice())==CL_NONE
+  if cl_style_hosts_visit(text: b"x", attrs: attrs.as_slice(), exprs: expr.as_slice(), spans: attrs.as_slice().take(0), a: 0, start: 0, svg: false, columns: columns.as_slice(), count: 0, edit found: found.as_mut_slice())!=CL_NONE: return false
+  // State attributes resolve a descriptor without cl_tags_rows.
+  // This path relies on the host visitor's own expression validation.
+  attrs[1]=8
+  return cl_style_hosts_visit(text: b":hover x", attrs: attrs.as_slice(), exprs: expr.as_slice(), spans: attrs.as_slice().take(0), a: 0, start: 0, svg: false, columns: columns.as_slice(), count: 0, edit found: found.as_mut_slice())==CL_NONE
 
 pub fn test_cl_vocabulary_longhand_color() -> bool:
   facets fuel

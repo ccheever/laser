@@ -1,5 +1,5 @@
 """Run supplemental application fixtures in the original and adapted crates."""
-from bypass import instrument, skipped, build_bypasses
+from vocabulary_bypass import instrument, skipped, build_bypasses
 import re
 import json
 import os

@@ -108,7 +108,7 @@ providers required by the Rust test bridge. The application comparison
 requires all 13 paint triples and two admitted and two refused slider
 declarations. It compares complete lines including diagnostic spans,
 dataset binding rows and assembled bytecode. For every exercised adapter
-entry bypass.py substitutes a default response, verifies execution and
+entry vocabulary_bypass.py substitutes a default response, verifies execution and
 requires an observable change or failure.
 The separate compare mode checks just the linked Rust answers against
 oracle/answers.tsv. The check, integrate and differential modes have
