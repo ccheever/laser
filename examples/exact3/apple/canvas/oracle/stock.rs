@@ -126,6 +126,9 @@ fn samples(){
             }
         }
     }
+    for mode in [0,4] {
+        measure(&[" )a"," \u{2060}z"],mode,false,1,0);
+    }
     for fault in 1..=4 {
         measure(&["a\u{ad}b"],0,false,1,fault);
         measure(&["a b"],0,false,1,fault);
