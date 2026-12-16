@@ -1,6 +1,33 @@
 ## For the lead
 
-No shared type changes. Keep the existing owner build and the import of
+### Mut::set_if_neq on 2eb275736a
+
+The held u64 path now imports gs_set_if_neq from shared/groups/callbacks.lsrk.
+Include holds/conditional.lsrk with guard.lsrk. The new store.gs_guard_set_u64
+probe uses lib and guard::conditional::held_scalar. The overlay includes
+this supplemental unit test for the aggregate. The group runner builds it
+separately for stock and adapted store so the unmodified suite totals stay
+comparable. None of the stock store tests calls this method directly.
+
+The shared function accepts only u64. A generic guard still needs a way
+to call the registered C::ne with both borrowed operands, preserve a panic
+before any mark, and move or drop the typed value exactly once. A width or
+byte comparison cannot implement that contract. The guard also needs typed
+row projections, Debug and Drop hooks, watch observation and publication,
+and release of held roots during unwinding. Keep guard.rs partial.
+
+In oracle/records.py, stage computes field imports while the provider
+bodies are still present. After extracting callbacks.lsrk the store join
+failed with LSR0202 for GsHandle. The smaller group client also had an
+unused GsProjection. Please compute client imports after removing provider
+bodies, including any types inferred through called signatures. The local
+check removes just these two imports when unused in the staged client.
+All provider files stay unchanged. The corrected join passed 66 families
+on all three native arms across 577 declarations.
+
+### Earlier integration notes
+
+Keep the existing owner build and the import of
 shared/loan.lsrk. Import shared/slot.lsrk for the private offset. The group adds presence.lsrk, location.lsrk and notice.lsrk to portable sources and
 presence to the observed families. The scratch patch in oracle/adapter.py
 runs after oracle/adapter/holds.py and before registration. It installs
@@ -23,9 +50,7 @@ record 51cdc1130d for the shared vendor directory. The difference is the
 extracted gd_limit helper for oversized lengths. The group uses the
 existing shared directory unchanged.
 
-The root Rust integration needs the extra overlay and twelve probe rows
-above before it can attribute the new entries. The group-local adapter
-covers all 17 independently. The shared graph at 31a620780c passed
+Before the scalar addition the group-local adapter covered 17 entries independently. The shared graph at 31a620780c passed
 555 declarations and 63 replay families on each native arm with the group sources included.
 
 ### holds.rs after STEER
@@ -35,22 +60,18 @@ exclusion and fallback masks, and column IDs directly in the owner.
 The adapter now retains only static Location, via and store roots per
 slot. Include holds.gs_held in the combined probes and use the extra
 session check in oracle/slot_check.py during owner mutation testing.
-The published GsAt has no intern or lookup operation. Please supply
-gs_at_intern(file, line, column) and gs_at_resolve(id) with a stable
-bank and a typed host mapping for a Rust static Location. The store
-also needs a typed root resolver for a live via or term column. A
-column ID alone cannot give the caller a Rust reference with provenance.
+The lead has since published gs_at_intern, gs_at_resolve, the witness
+table and scoped ColumnRoots. The persistent stack still needs a typed
+owner that lives for the entire hold. ColumnRoots requires a live Store
+borrow at the caller. Keep the original root where only a pointer exists.
 
 ### guard.rs after STEER
 
 gs_guard_watch now issues open, close or skip from GsWatching.bits.
 The typed watch API in watch.rs exposes only bits and watch_write.
-Please publish an observation operation for GsWatching with borrowed
-GsWatchedRow storage, duplicate selection, poison and fault handling,
-and a way to publish GsWrote with retained before/after spans and GsAt
-index. The private watch codec, vector and observe method are inaccessible
-from guard.rs. They belong to the watch group. Do not duplicate the event
-in the guard. Typed comparison, Debug, Drop and reference projection
+Delegate gs_watch_select and gs_wrote_publish to watch.rs as directed.
+The private watch codec, vector and observe method belong to that group.
+Typed comparison, Debug, Drop and reference projection
 still need a host operation beyond GsRowLoan.
 
 ### refusal.rs after STEER
@@ -58,7 +79,7 @@ still need a host operation beyond GsRowLoan.
 The group now uses GsAt and GsConflict for all native locations and
 prior flags. Apply locate in oracle/adapter.py after the root advice
 overlay and install the new probes. gs_at_text borrows one file window.
-An indexed GsAt file bank and a typed Location resolver are still missing.
+The lead now supplies the location operations and witness table.
 A host completion for panic delivery and for web trap publication is also
 required to replace through completely.
 
@@ -88,7 +109,7 @@ All eight mutation results now have verified input hashes.
 ### Independent audit follow-up
 
 The [audit response](AUDIT-RESPONSE.md) describes G1 through G4. The
-group now checks a fixed inventory of 17 entries and refuses a missing
+group checked a fixed inventory of 17 entries and refuses a missing
 call before integration. The extra owner tests in oracle/review/lending.lsrk
 exercise a one-term writer and the whole-column writer with check disabled.
 Please include these boundaries when updating the shared owner suite.

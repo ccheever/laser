@@ -55,7 +55,12 @@ impl<C> Mut<'_, C> {
 
     fn prepare(&mut self, differs: bool, mark: bool) -> bool {
         let mut next = self.loan;
-        match crate::k::gs_guard_write(&mut next, differs, mark).unwrap() {
+        let action = crate::k::gs_guard_write(&mut next, differs, mark).unwrap();
+        self.apply_write(next, action)
+    }
+
+    fn apply_write(&mut self, next: crate::k::GsRowLoan, action: u32) -> bool {
+        match action {
             0 => {}
             1 => return false,
             2 => {

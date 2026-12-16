@@ -32,7 +32,7 @@ fn main() {
 # must fail even when the Rust replacement would give the same answer.
 EXPECTED = {
     'guard.rs': {'gs_guard_drop', 'gs_guard_new', 'gs_guard_offset', 'gs_guard_read',
-                 'gs_guard_watch', 'gs_guard_write'},
+                 'gs_guard_watch', 'gs_guard_write', 'gs_guard_set_u64'},
     'holds.rs': {'gs_acquire', 'gs_empty', 'gs_held', 'gs_hold_conflict', 'gs_probe',
                  'gs_release', 'gs_resume', 'gs_shape_matches', 'gs_shape_push', 'gs_writer'},
     'refusal.rs': {'gs_notice'},
@@ -51,7 +51,7 @@ def stage_modules(stock, stage):
     stage.mkdir(exist_ok=True)
     (stage/'holds.rs').write_text(holds((stock/'holds.rs').read_text(),replace,body))
     patch=runpy.run_path('holds/oracle/adapter.py')
-    patch['install'](stage,stock,replace,body)
+    patch['install'](stage,stock,replace,body,fixture=False)
     (stage/'refusal.rs').write_text(patch['locate'](advice((stock/'refusal.rs').read_text(),replace),replace))
     return {name:(stage/name).read_text() for name in EXPECTED}
 
@@ -98,7 +98,7 @@ def instrument(work, src):
                 'gs_empty':'(pair as u32) == 0', 'gs_release':'u32::MAX',
                 'gs_held':'u32::MAX', 'gs_guard_new':'GsRowLoan::default()',
                 'gs_guard_offset':'u64::MAX', 'gs_guard_read':'u32::MAX', 'gs_guard_write':'u32::MAX',
-                'gs_guard_drop':'u32::MAX', 'gs_guard_watch':'u32::MAX',
+                'gs_guard_set_u64':'u32::MAX', 'gs_guard_drop':'u32::MAX', 'gs_guard_watch':'u32::MAX',
                 'gs_shape_matches':'!out_ret', 'gs_shape_push':'GsShape::default()',
                 'gs_hold_conflict':'GsConflict { at: u32::MAX, ..Default::default() }',
                 'gs_notice':'u32::MAX',
@@ -230,6 +230,10 @@ def bypass(game,paths,entries,run,stock_game,stock_paths):
         assert 'test result: ok. 1 passed' in stock and 'CALLED '+tag not in stock
         good=probe('trace')
         assert 'CALLED '+tag in good and 'test result: ok. 1 passed' in good,(tag,good)
+        if tag=='gs_guard_set_u64':
+            def records(log):
+                return re.findall(r'SCALAR .*',log)
+            assert len(records(stock))==2 and records(stock)==records(good)
         sentence=''
         if tag=='gs_notice':
             sentence=next(line for line in stock.splitlines() if line.startswith('`Source` of entity'))
@@ -250,7 +254,7 @@ def bypass(game,paths,entries,run,stock_game,stock_paths):
 
 
 def compare(rust,work,target,run):
-    for var in ('SHAPES_PROGRAMS','SHAPES_REPLAY','HOLDS_PROBE'):
+    for var in ('SHAPES_PROGRAMS','SHAPES_REPLAY','HOLDS_PROBE','HOLDS_SCALAR_OUTPUT'):
         os.environ.pop(var,None)
     packages=['--locked','--offline','-p','exact-game-store','-p','exact-game-core']
     def suite(game,directory,name):
@@ -272,7 +276,9 @@ def compare(rust,work,target,run):
     assert all(value=='ok' for group in cases.values() for value in group.values())
     evidence={group:sorted(names) for group,names in cases.items()}
     run('cargo','check','--release',*packages,cwd=game)
+    held=runpy.run_path('holds/oracle/conditional/held.py')
+    stock_paths['lib'],paths['lib'],scalar=held['build'](rust,game,work,run)
     probes=bypass(game,paths,entries,run,rust/'game',stock_paths)
-    return dict(stock=stock,adapted=stats,assigned=evidence,release_check='passed',
+    return dict(held_scalar=scalar,stock=stock,adapted=stats,assigned=evidence,release_check='passed',
                 shape_verdicts=verdicts,entries=entries,stock_answers_rejected=len(probes),
                 stock_missing_calls_rejected=len(probes),wrong_answers_rejected=len(probes),skips_and_discards_rejected=probes)

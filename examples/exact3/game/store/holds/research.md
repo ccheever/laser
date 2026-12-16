@@ -323,3 +323,63 @@ shape verdicts. All 17 missing-call checks and runtime control sets
 passed. The 53 tests per arm include the six new boundary tests. The
 [response](AUDIT-RESPONSE.md) records the cache use and the one
 Rust-only judge among the 182 assigned tests.
+
+## Held scalar callback on 2eb275736a
+
+[Observed] The published setter compares and edits a u64. Mut::new checks
+the concrete type against the column registration. For u64 the adapter
+lends a single initialized word and a copy of GsRowLoan. The K entry
+validates the loan, invokes the shared setter and requests a private write
+only on change. A watch reads the old value before the host installs the
+new word. The page stays shared on an equal call. An already private loan
+reuses its page. No integer comparison is applied to a user-defined type.
+
+[Observed] The stock store tests contain no call to this setter. A
+supplemental private unit test builds against the original guard body
+and the staged body separately. It compares 9,000,000 bytes, one result
+and eight value bytes for each call. With seed 293797955, 100,000 guards
+at the two page widths yielded 700,000 changes and 300,000 skips. Captured,
+watched rows at the end of each page produced identical before and after
+bytes, one copy and one write. A same-size type with custom parity equality
+kept 3 on assignment of 5. A panic in ne left the row writable and unmarked.
+The initial fixture counted the insertion as a write. Stock reported
+1 instead of 0. Resetting the counter after setup isolated the setter.
+
+[Observed] Staging originally rejected unused GsHandle and GsProjection
+imports with LSR0202. Both belonged to other callback signatures. The
+group removes the unused imports only in the generated client and checks
+that the real gs_set_if_neq import is present. The independent join passed
+577 declarations with 596 Lean approvals and 222 residual sites. All 66
+joined families passed on native O3, ASan/UBSan and Pilot.
+
+[Observed] The conditional replay passed those arms and Wasm and rejected
+all 22 possible kmutate faults. The portable suite also rejects a wrong
+equal action, a wrong edited word and a comparison inversion in a scratch
+copy of the shared callback. No other production K file changed. An export
+at 3cb7d9b63b validated the earlier input hashes. Regenerating those eight
+programs with the merged drivers produced byte-identical K. The audit
+retains their original hashes, checks the generated programs and records
+327 refusals out of 338 faults including 11 prior equivalences.
+
+[Observed] The existing Place benchmark uses custom equality and measures
+the full public guard path. Its 11 checksums matched. The paired median
+overhead was 127.58% with a -15.22% stock repeat. Peak RSS was 2,146,304
+bytes stock and 2,179,072 bytes adapted. These samples do not isolate
+the scalar callback.
+
+
+[Observed] In a separate scratch run I changed a successful first-write
+reply to the valid skip action. The call setting u64::MAX then returned
+false and the held-row test failed. Flipping bit zero in the returned
+word while keeping the correct action also failed. The row held
+18446744073709551614 instead of 18446744073709551615. These two
+manual trials supplement the automated controls.
+
+[Observed] The group check rejected all 18 missing calls and all 18
+sets of skip, discard, wrong-answer and correct-answer substitutions.
+Stock and adapted store passed 370 tests each with five ignored. Core
+passed 887 with 19 ignored. Release checking passed. The 4,003 sample
+and 200,000 wide shape outcomes agreed. Of 182 assigned cases 181
+called K directly. The remaining sentence judge has separate delivery
+coverage. All 54 group tests passed on each native arm and Node Wasm.
+The supplemental setter comparison is separate from those counts.
