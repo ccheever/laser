@@ -15,13 +15,13 @@ def discover():
         (here/name).read_text() for name in (
             'session.rs','document.rs','loans.rs','services.py','bodies.rs','origin.rs','port.rs','work.rs','flow.rs','install.py','inset.inc','template.inc','check.inc','theme.rs','nested.inc'))))) + frontend.entries()
 
-def instrument(path):
+def instrument(path, names=None, prefix='laser_'):
     code=path.read_text().replace('pub mod ffi {','pub mod ffi {\n'+(here/'observe.rs').read_text())
-    for name in entries():
+    for name in (entries() if names is None else names):
         start=code.index('pub fn '+name+'(')
         end=code.index('\n}',start)
         body=code[start:end]
-        assert 'Ok(out_ret)' in body and ('laser_'+name+'(') in body
+        assert 'Ok(out_ret)' in body and (prefix+name+'(') in body
         body=body.replace('    let st = unsafe',f'    if cl_skip("{name}") {{return Ok(Default::default())}}\n    let st = unsafe')
         body=body.replace('    Ok(out_ret)',f'    cl_observe("{name}",false);\n    Ok(out_ret)')
         assert 'cl_skip(' in body
@@ -33,6 +33,8 @@ def traces(path):
     return [s.split('\t') for s in path.read_text().splitlines()]
 
 def verify(work):
+    import providers
+    targets=entries()+providers.entries()
     folder=work/'skip'
     folder.mkdir(exist_ok=True)
     observed=traces(work/'contract-lower.abi')
@@ -47,10 +49,10 @@ def verify(work):
         assert skip=='0'
         if test not in ('-','main'):
             groups.setdefault(name,(binary,test))
-    missing=set(entries())-groups.keys()
+    missing=set(targets)-groups.keys()
     if missing: raise RuntimeError(f'unexercised adapter entries: {sorted(missing)}')
     results={}
-    for name in entries():
+    for name in targets:
         binary,test=groups[name]
         trace=folder/(name+'.trace')
         trace.unlink(missing_ok=True)

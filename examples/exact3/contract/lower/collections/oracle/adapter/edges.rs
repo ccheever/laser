@@ -3,6 +3,10 @@
 use super::k;
 #[test]
 fn theme_and_flow() {
+    // The statement token window can include units. Exercise its unit
+    // encoder even on corpora that only write strings.
+    assert_eq!(format_ffi::cs_known_unit_static(b"em").unwrap(), 5);
+    assert_eq!(format_ffi::cs_known_unit_static(b"EM").unwrap(), u32::MAX);
     let mut instruction = [0; 3];
     assert_eq!(k::cl_col_assemble(0x10226, 0, &mut instruction).unwrap(), 3);
     assert_eq!(instruction, [38, 2, 1]);
@@ -304,4 +308,18 @@ fn deep_document_literals() {
     }
     assert!(crate::values::numeric_literal(&list).is_none());
     assert!(crate::collection::numeric_literal(&list).is_none());
+}
+
+#[test]
+fn statement_boundary() {
+    // The Rust parser refuses the second statement at column 11. Without
+    // K's close operation, both assignments are silently accepted.
+    let source = "component A:\n  action start:\n    x = 1 x = 2\n  view:\n    text \"ok\"\n";
+    let error = contract_syntax::parse(source).unwrap_err();
+    assert_eq!(error.id, "syntax-expected-newline");
+    assert_eq!(error.message, "expected end of line, found `x`");
+    assert_eq!(
+        (error.span.line, error.span.col, error.span.end_col),
+        (3, 11, 12)
+    );
 }
