@@ -1380,3 +1380,124 @@ requests are in [NOTES.md](NOTES.md). As a separate diagnostic the
 discharged and 7,699 residual checks per target. The Wasm module
 exported all 933 public functions. Both Core gates remain open.
 The timings and results above cover Linux only.
+
+## Frames with the published presentation types
+
+### What crossed the native boundary
+
+I worked through the nine requested files in descending newline
+count. The [ledger](coverage.csv) keeps them at rung 2. These
+operations now run in the unmodified tests through the adapter.
+
+* Each Run owns a [K directory](live_run.lsrk). A declaration returns
+  the physical slot, new prefix, equality bit, prior birth validity,
+  searches, builds and initialized links. K drops its temporary
+  owner claim after gc_run_declare acquires the retained claim. The
+  adapter places an erased value at the chosen slot. It clears the
+  resolved hint on a new key. A proof copy rebuilds its private
+  directory from the retained rows on first use.
+* On a changed publication, the comparison can be against an older
+  list than the previous attempt. The fallback uses gc_frames_pair
+  for contiguous instance keys. Competing writers lend pages of up
+  to 4096 bytes to [gc_frames_piece](run_loans.lsrk) with the full
+  scope and both lengths. The helper uses gc_pieces_compare and
+  returns a u64 position when the prefixes are equal. The host keeps
+  both byte owners pinned. A single Run still interns into a u32 pool.
+* Each group owns a [sparse page directory](live_pages.lsrk). Active
+  page order, slot placement, removal reservation and compaction come
+  from gc_scope operations. Stable boxes hold the typed Rust payload.
+  The private memory test passes its own layout size. K deducts the
+  own mask storage already charged by the host. This measures the
+  logical Rust layout. Physical arena slack is still unknown.
+* The [reader owner](live_users.lsrk) loads four words per key from
+  the committed map on change. It keeps both a prepared bank and a
+  Wake index. All eleven tags retain their original ordering, with
+  the scope last. Exact ranges charge no terminating mismatch.
+  Before charges one final out-of-range entry. The live Outside path
+  uses its folded minimum. A proof gets an independent reader owner.
+  Both target paths call gc_read_contains. The driver also projects
+  observed and staged epochs through the same K operation.
+
+The first linked Look-row fault run gave 38 passes and one failure.
+At look_rows.rs line 132 the assertion that the seeded law must
+panic failed. The scan had charged each visited row but missed the
+extra cost of appending the matches. GcFrameUsers now charges both
+for the injected walk. The normal lower bound already charges matches.
+A [direct check](oracle/banks/live_users.lsrk) fixes the expected
+work, and the original linked assertion now rejects the injected walk.
+
+### What the separate provider tests establish
+
+[stock.py](oracle/banks/stock.py) reharvests nine independent Rust
+fixtures from the pin. The check compares both streams byte for byte.
+The tests compare every output word, including failed operations.
+
+| Provider | Output words | Additional Frames observation |
+| --- | ---: | --- |
+| pieces | 288 | Whole key order and the resume position of a partial comparison |
+| runindex | 54 | All nine declaration turns through the same persistent owner used by Rust |
+| wake | 121 | Outside minimum and group selection at tick boundaries |
+| summary | 90 | Shared sum over the actual Source inputs and a charged column hit |
+| markcache | 42 | Two stamp windows, presence, removal and positioned member counts |
+| scopetable | 549 | Slot reuse, active order, reservation and typed layout bytes |
+| depusers | 264 | Missing keys, all tags and the final Before probe |
+| scopeloans | 312 | Group turns and a resource search on each retained proof page |
+| roots | 88 | Shorter sequence after opening a checkpoint and a lost-stale control |
+
+The first standalone pieces graph dropped the lead's private tests,
+which left unused imports and failed with LSR0202. The harness keeps
+the tests and adds the word comparison. A second fixed array for
+4,486 Run input words made the development wasm32 stack frame
+72,816 bytes against a 65,536 byte limit. The [Run replay](oracle/banks/live_run.lsrk)
+reads the original little-endian bytes as needed. It checks all six
+observations per turn, including slot and birth order, and consumes
+the entire input without changing the stack limit.
+
+These fixtures do not supply a live World mark epoch, an arbitrary
+fold closure, a shared typed proof root, or Sim::restore. The History
+case opens a child. The proof test searches each page separately.
+The concrete folds run only the registered bodies. The adapter still
+enumerates the changed reverse map and the Rust publisher still owns
+the value operation. See [the requests by file](NOTES.md#published-frame-operations-at-2eb275736a).
+
+### Sweeps for the five changed implementations
+
+Use a fresh scratch directory for TMPDIR. Set FRAMES_CORE before
+kmutate copies Frames. A return code of 1 reports surviving faults.
+
+```sh
+export FRAMES_CORE="$(cd .. && pwd -P)"
+for file in live_run run_loans live_pages live_users; do
+    kmutate "$file.lsrk" --root . --run "python3 -B oracle/banks/run.py $file" \
+        --max 40 --jobs 1 --seed 13 --out "$TMPDIR/$file.tsv"
+done
+kmutate readers.lsrk --root . --run './check.sh readers' \
+    --max 40 --jobs 1 --seed 13 --out "$TMPDIR/readers.tsv"
+```
+
+| File | Seeded | Initially refused | Finally refused | Equivalent |
+| --- | ---: | ---: | ---: | ---: |
+| live_run | 40 | 30 | 33 | 7 |
+| run_loans | 40 | 30 | 35 | 5 |
+| live_pages | 40 | 38 | 40 | 0 |
+| live_users | 40 | 37 | 40 | 0 |
+| readers | 40 | 37 | 39 | 1 |
+
+All five confirmations used the same positions as their respective
+initial samples. No timeout occurred. The scan cost correction
+changed the set of possible faults in live_users, so both samples
+for that file start from the corrected version. The other four
+production sources were unchanged between samples. The reader
+sample now includes meter pressure from its first run. The two
+unmodified Store games retain their earlier samples. Their manifest
+also hashes the common shell and receipt code, refreshed here.
+
+The [bank manifest](oracle/banks/sweeps.json) binds the generated
+graphs, vectors, compiler pin and both sets of results. Five extra
+builds force refused operations in Run or give a single arena a
+one-byte limit. Four new controls change a successful slot, resume
+position, page count or work count and require a named Wasm test
+failure. The [survivor ledger](mutation-survivors.tsv) explains
+every unchanged behavior. Two distinct literals on the same line
+have the same recorded replacement in run_loans. The shared reason
+covers both the serial and the claims field.
