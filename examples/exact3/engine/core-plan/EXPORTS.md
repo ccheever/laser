@@ -917,3 +917,11 @@ checkpoint generations and their release.
   false and publish the successful prefix even after refusal. A bulk
   copy is atomic. Separate reads can fail between updates. Unchecked
   counters wrap. Apply no subsequent word 9 increment to this loan.
+
+## Cross-crate consumers
+
+CLI can use the AdmissionSite and ordered refusals section above
+for check_admit.rs, check.rs and release.rs. Vendor types.lsrk,
+shared/refusal_types.lsrk and shared/refusals.lsrk. The zero-based
+handler id is local to the node. Iterate keys with cp_refusal_next
+even when the site count is zero. Preserve row.listed independently.

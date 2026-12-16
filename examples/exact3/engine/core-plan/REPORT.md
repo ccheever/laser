@@ -3114,3 +3114,11 @@ passed 1,625/1,625 in 212,044 ms. Wasm32 replay passed 1,625/1,625
 after a 135,383 ms build with LEAN 12,442/17,259. Metadata passed with
 19 warnings including the unused Rust lengths function. The adapter
 still allocates projections. The integrated comparison is running.
+
+### CLI handoff
+
+The existing AdmissionSite and refusal interface covers the 1,999
+requested CLI lines. Added the vendor index to EXPORTS.md. Rechecked
+4/4 native three-arm and 4/4 wasm32 tests, LEAN 55/102. The earlier
+joined and integrated checks were interrupted before completion.
+The integrated retry now includes resource matching.
