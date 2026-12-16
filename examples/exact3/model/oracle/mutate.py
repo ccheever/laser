@@ -8,6 +8,10 @@ text=(s/'model.lsrk').read_text()
 owner='\tlet v=model_owner_verdict(m:, id: owner)\n\tif v!=MODEL_ACCEPTED: return v\n'
 identity='\tif p==0 or ns!=m[p+2] or gen!=m[p+3] or owner!=m[e] or kind!=m[e+1]: return MODEL_UNKNOWN_CAPABILITY\n'
 mutations=[
+    ('P1 lone low endpoint','v>=56320 and v<=57343','v>=56320 and v<57343'),
+    ('P2 pair upper bound','lo<56320 or lo>57343','lo<56320'),
+    ('P4 hair space','d<=138','d<=137'),
+    ('P8 operation ceiling','op>=m[d+2] or ',''),
     ('M1b owner precedence',owner+identity,identity+owner),
     ('M3 exponent','c==69 or c==101','c==101'),
     ('M4 checked operation','op+%1','op+1'),

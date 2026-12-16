@@ -31,14 +31,15 @@ assert verified['ok'] and verified['certify_ok'] and verified['verification_mode
 approved,total=map(int,re.search(r'(\d+)/(\d+) CheckIr sites approved by Lean',log('build.log')).groups())
 assert f'LEAN {approved}/{total}' in log('wasm.log')
 groups=[arm(f'v{i}.log') for i in range(3)]
-counts={k:len(log(k+'.cases').splitlines()) for k in ['turns','json','codec']}
+counts={k:len(log(k+'.cases').splitlines()) for k in ['turns','json','codec','audit']}
 wasm=int(first(r'wasm matched (\d+)','wasm-run.log'))
 assert sum(groups)==sum(counts.values())==wasm
 mutants=int(first(r'MUTANTS_FOUND (\d+)','integrated.log'))
 assert mutants==int(first(r'MUTANTS_FOUND (\d+)','tests.log'))==48
 seeds=log('seed.log').count('refused ')
 assert all(f'refused audit {c} ' in log('seed.log') for c in 'ABCDEFGHIJKL')
-assert seeds==37 and '"failed":1' in log('spend.log')
+assert all(f'refused P{i} ' in log('seed.log') for i in [1,2,4,8])
+assert seeds==41 and '"failed":1' in log('spend.log')
 assert tests('tests.log')==tests('integrated.log')==58 and tests('dependent.log')==2
 states,edges=map(int,re.search(r'matched (\d+) states (\d+) transitions',log('search.log')).groups())
 assert f'GATE_STATES {states} TRANSITIONS {edges}' in log('integrated.log')
@@ -46,7 +47,10 @@ echo=arm('echo/results.log',s/'echo/testecho.lsrk')
 assert echo==8 and f'wasm matched {echo} vectors' in log('echo.log')
 caps=log('reference-cap.log').splitlines()
 assert Path('oracle/carrier.txt').read_text().splitlines()==[line.split(' Observation ')[0] for line in caps[:11]]
-assert gzip.decompress(Path('oracle/vectors.json.gz').read_bytes())==(s/'vectors.json').read_bytes()
+fixed=json.loads(gzip.decompress(Path('oracle/vectors.json.gz').read_bytes()))
+assert Path('oracle/audit.json').read_bytes()==(s/'audit.json').read_bytes()
+assert fixed+json.loads(log('audit.json'))==json.loads(log('vectors.json'))
+assert log('vectors.json')==log('control/vectors.json')
 assert len(caps)==52 and caps==log('integrated-cap.log').splitlines()
 assert 'UnknownCapability' in caps[0]
 assert verified['lean_certify_ok'] and approved==verified['lean_approved_sites'] and total==verified['lean_total_sites']
@@ -85,8 +89,8 @@ result={
   '1':{'commands':['python3 oracle/identity.py','bash oracle/join.sh','laser verify model.lsrk --lean --target=native64 --json',
                    'bash oracle/native.sh vectors codec loans search cap protocol','laser build model.lsrk --release --lean --target=wasm32 -o model.wasm'],
        'lean_approved':approved,'lean_residual':total-approved,'verified':verified['lean_certify_ok'],'verified_fns':verified['verified_fns'],'total_fns':verified['total_fns'],'targets':['native64','wasm32']},
-  '2':{'commands':['bash oracle/reference.sh','python3 oracle/harvest.py','bash oracle/json.sh','bash oracle/generated.sh','TRIAL_DIR=$S/control bash oracle/mutation.sh','python3 oracle/typed.py','laser test repro/closed.lsrk --json','bash oracle/slice.sh','bash oracle/echo.sh','vectors','codec','loans',
-                   'python3 oracle/cases.py turns json codec','node oracle/wasm.js','laser test loans.lsrk --json',
+  '2':{'commands':['bash oracle/reference.sh','python3 oracle/harvest.py','bash oracle/json.sh','bash oracle/generated.sh','TRIAL_DIR=$S/control bash oracle/fast.sh','TRIAL_DIR=$S/control bash oracle/fast.sh replay','python3 oracle/typed.py','laser test repro/closed.lsrk --json','bash oracle/slice.sh','bash oracle/echo.sh','vectors','codec','loans',
+                   'python3 oracle/cases.py turns json codec audit','node oracle/wasm.js','laser test loans.lsrk --json',
                    'laser test v{0,1,2}.lsrk --json (separately)','search','python3 oracle/mutate.py','bash oracle/adapter/run.sh'],
        'reference_tests':tests('tests.log'),'prefixes':int(first(r'harvested (\d+)','harvest.log')),
        'three_arm_vectors':counts,'three_arm_groups':groups,'echo_app_vectors':echo,'three_arm_total':echo+sum(groups)+arm('loantest.log',s/'loans.lsrk')+arm('slice.log',s/'verdict.lsrk')+arm('closed.log','repro/closed.lsrk'),

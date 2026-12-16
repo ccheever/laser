@@ -27,6 +27,7 @@ tests=[]
 vectors=[]
 helpers={}
 for suite in sys.argv[1:]:
+    start=len(vectors)
     for i,line in enumerate((scratch/(suite+'.cases')).read_text().splitlines()):
         mode,press,status,rest=line.split(' ',3)
         rest=re.sub(r'\\u\{([0-9a-f]+)\}',lambda m: json.dumps(chr(int(m[1],16)))[1:-1],rest)
@@ -48,6 +49,8 @@ pub fn test_model_{suite}_{i}() -> bool:
     facets no_gc, fuel
     return {helper_name}(data: {literal(data)}, wanted: {literal(expected)}, mode: {mode}, press: {press}, status: {status}, session: {session})
 """)
+    if suite=='audit':
+        (scratch/'audit.json').write_text(json.dumps(vectors[start:],indent=2)+'\n')
 (scratch/'vectors.json').write_text(json.dumps(vectors))
 source+=pathlib.Path('oracle/stream.lsrk').read_text()
 source+=re.sub('(?m)^    ', '\t', ''.join(helpers.values())).replace('\t    if dst', '\t\tif dst')

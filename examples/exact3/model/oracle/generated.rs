@@ -346,6 +346,12 @@ fn main() {
                 data[j] = i as u8;
             } else if i == 256 {
                 data.clear();
+            } else if mode == 16 && i % 4096 >= 4088 {
+                let segment = [
+                    r"\uD7FF", r"\uDC00", r"\uDFFE", r"\uDFFF", r"\uE000",
+                    r"\uD800\uDFFF", r"\uD800\uE000", r"\uDBFF\uDFFF",
+                ][i % 8];
+                data = format!(r#"{{"parent_instance":{value},"use_or_slot_site":2,"keyed_row_path":["{segment}"],"mount_incarnation":3}}"#).into_bytes();
             } else if i == 257 && mode == 18 {
                 data = format!(
                     "{{\"file\":1,\"start\":0,\"end\":2,\"x\":{}0{}}}",

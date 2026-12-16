@@ -22,7 +22,7 @@ bash oracle/echo.sh | tee "$S/echo.log"
 "$S/vectors"
 "$S/codec" | tee "$S/codec.log"
 "$S/loans" | tee "$S/loans.log"
-python3 oracle/cases.py turns json codec
+python3 oracle/cases.py turns json codec audit
 "$LASER" build "$S/model.lsrk" --release --lean --target=wasm32 -o "$S/model.wasm" > "$S/wasm.log"
 node oracle/wasm.js | tee "$S/wasm-run.log"
 cat "$S/model.lsrk" oracle/loans.lsrk oracle/guards.lsrk oracle/ledger.lsrk > "$S/loans.lsrk"
@@ -43,7 +43,8 @@ cat "$S"/v[012].log
 [[ $failed == 0 ]]
 bash oracle/adapter/run.sh
 # Compare the unchanged mutation harness with the same committed corpus.
-TRIAL_DIR="$S/control" bash oracle/mutation.sh >"$S/control.log"
+TRIAL_DIR="$S/control" bash oracle/fast.sh >"$S/fast.log"
+TRIAL_DIR="$S/control" bash oracle/fast.sh replay >"$S/control.log"
 python3 oracle/typed.py | tee "$S/typed.log"
 "$LASER" test repro/closed.lsrk --json > "$S/closed.log"
 python3 oracle/identity.py > "$S/end.json"

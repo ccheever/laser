@@ -2,6 +2,7 @@ use exact_model::*;
 use serde_json::to_string as text;
 use std::fmt::Write;
 fn main() {
+    audit();
     let mut cases = String::new();
     macro_rules! emit {
         ($mode:expr,$data:expr,$answer:expr) => {
@@ -269,4 +270,43 @@ fn main() {
         writeln!(cases, "{mode} 0 {status} {input:?} {wanted:?}").unwrap();
     }
     std::fs::write(std::env::var("S").unwrap() + "/json.cases", cases).unwrap();
+}
+
+// Round 3. Keep these Rust answers separate so earlier fixed corpora
+// remain reproducible at their recorded pins.
+fn audit() {
+    let mut cases = String::new();
+    let mut record = |mode, input: &str, failure, result: Result<String, String>| {
+        let status = if result.is_ok() { 0 } else { failure };
+        let answer = result.unwrap_or_else(|e| e);
+        writeln!(cases, "{mode} 0 {status} {input:?} {answer:?}").unwrap();
+    };
+    for segment in [
+        r"\uD7FF", r"\uD800", r"\uDBFF", r"\uDC00", r"\uDFFE", r"\uDFFF", r"\uE000",
+        r"\uD800\uDBFF", r"\uD800\uDC00", r"\uD800\uDFFF", r"\uD800\uE000",
+        r"\uDBFF\uDFFF", r"\udfff", r"\uD800",
+    ] {
+        let input = format!(r#"{{"parent_instance":1,"use_or_slot_site":2,"keyed_row_path":["{segment}"],"mount_incarnation":3}}"#);
+        record(16, &input, 48, serde_json::from_str::<InstanceKey>(&input)
+            .map(|v| text(&v).unwrap()).map_err(|_| "Invalid protocol value.".to_owned()));
+    }
+    for space in ['\u{2009}', '\u{200a}', '\u{200b}'] {
+        let input = format!("call Agent{space}3 1");
+        record(5, &input, 5, Command::from_text(&input).map(|v| v.to_text()));
+    }
+    let f = fixtures::Fixture::Durable;
+    let mut model = f.model();
+    for c in f.setup() { model.step(c); }
+    let image = model.into_durable().to_text();
+    let raw = String::from_utf8((0..image.len()).step_by(2)
+        .map(|i| u8::from_str_radix(&image[i..i+2],16).unwrap()).collect()).unwrap();
+    let (header, rows) = raw.split_once('\n').unwrap();
+    let (prefix, next) = header.rsplit_once(' ').unwrap();
+    assert_eq!(next, "2");
+    for value in [1,2,3] {
+        let input = format!("{prefix} {value}\n{rows}").bytes()
+            .map(|b|format!("{b:02x}")).collect::<String>();
+        record(4, &input, 39, DurableState::from_text(&input).map(|v|v.to_text()));
+    }
+    std::fs::write(std::env::var("S").unwrap() + "/audit.cases", cases).unwrap();
 }
