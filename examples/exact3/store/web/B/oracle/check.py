@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import platform
+import re
 import shlex
 import shutil
 import subprocess as sp
@@ -15,13 +16,21 @@ from seeds import seeded, sweep
 
 base = Path.cwd()
 d = Path(os.environ["TMPDIR"]).resolve()
-tree = Path(os.environ["RUST_TREE"]).resolve()
-rust = tree / "store/web"
+k_only = sys.argv[1:] in (["k-only"], ["sweep"])
+tree = None if k_only else Path(os.environ["RUST_TREE"]).resolve()
+rust = None if k_only else tree / "store/web"
 laser = os.environ["LASER"]
 env = dict(os.environ)
-proof = dict(compiler_pin=env["K_PIN"], rust_pin=env["EXACT3_PIN"], host=platform.platform(),
-             rustc=sp.check_output(["rustc", "--version"], text=True).strip(),
+version = sp.check_output([laser, "--version"], text=True).strip()
+pin = re.search(r"\bgit=([0-9a-f]{40})\b", version)[1]
+assert pin == env["K_PIN"], (pin, env["K_PIN"])
+proof = dict(compiler_pin=pin, compiler_version=version, host=platform.platform(),
              rung1={"commands": []}, rung2={"commands": []}, rung3={"commands": []})
+if not k_only:
+    rustc = sp.check_output(["rustc", "--version"], text=True).strip()
+    toolchain = (tree / "rust-toolchain.toml").read_text()
+    assert rustc.split()[1] == re.search(r'channel\s*=\s*"([^"]+)"', toolchain)[1]
+    proof.update(rustc=rustc, rust_pin=env["EXACT3_PIN"])
 providers = "vendor/api/utf8 vendor/api/bytes vendor/api/api vendor/api/batch vendor/files/utf8 vendor/files/files types A/crc A/eight A/format A/header A/manifest A/layout A/slot A/heads A/work".split()
 files = [Path("..", name + ".lsrk") for name in providers] + [Path("rows.lsrk"), Path("order.lsrk")]
 code = "\n".join(f.read_text() for f in files)
@@ -31,7 +40,9 @@ src.write_text(code)
 
 
 def run(rung, *args, cwd=base):
-    cmd = shlex.join(list(map(str, args))).replace(laser, "$LASER").replace(str(d), "$TMPDIR").replace(str(tree), "$RUST_TREE")
+    cmd = shlex.join(list(map(str, args))).replace(laser, "$LASER").replace(str(d), "$TMPDIR")
+    if tree:
+        cmd = cmd.replace(str(tree), "$RUST_TREE")
     cmd = cmd.replace(str(d.parent), "$CARGO_TARGET_DIR")
     if cwd != base:
         cmd = "cd " + str(cwd).replace(str(d), "$TMPDIR").replace(str(tree), "$RUST_TREE") + " && " + cmd
@@ -87,8 +98,10 @@ def inventory():
     for row in rows:
         path = tree / row["rust_path"]
         data = path.read_bytes()
-        assert len(data.split(b"\n")) == int(row["rust_lines"])
-        row.update(physical_lines=len(data.splitlines()), sha256=hashlib.sha256(data).hexdigest())
+        assert data.count(b"\n") == int(row["rust_lines"])
+        row.update(rust_lines=int(row["rust_lines"]), rung=int(row["rung"]),
+                   sha256=hashlib.sha256(data).hexdigest())
+        assert row["status"] == ("replayed" if row["kind"] == "test" else "complete")
         assert all(Path(k).is_file() for k in row["k_paths"].split())
     return rows
 
@@ -96,8 +109,9 @@ def inventory():
 def check():
     proof["group"] = "B"
     proof["sources"] = [str(f) for f in files]
-    proof["rung3"].update(adapter="oracle/adapter/rows.rs", overlay="only store/web/src/rows.rs plus binding and link glue")
-    proof["rows"] = inventory()
+    if not k_only:
+        proof["rung3"].update(adapter="oracle/adapter/rows.rs", overlay="only store/web/src/rows.rs plus binding and link glue")
+        proof["rows"] = inventory()
     build()
     for target in ["native64", "wasm32"]:
         v = json.loads(run("rung1", laser, "verify", src, "--lean", "--target="+target, "--json"))
@@ -106,14 +120,18 @@ def check():
         proof["rung1"][target] = dict(approved=n, residual=v["lean_total_sites"]-n)
         print(target, proof["rung1"][target], flush=True)
     tests = d / "replay.lsrk"
-    vectors = oracle()
-    (d / "vectors.lsrk").write_text(vectors)
-    assert vectors == Path("oracle/vectors.lsrk").read_text()
+    vectors = Path("oracle/vectors.lsrk").read_text()
+    if not k_only:
+        fresh = oracle()
+        (d / "vectors.lsrk").write_text(fresh)
+        assert fresh == vectors
     helpers = [Path(f"oracle/{part}.lsrk").read_text() for part in ["replay", "loans"]]
     tests.write_text("\n".join([code, *helpers, vectors]))
     report = json.loads(run("rung2", laser, "test", tests, "--json"))
     assert report["ok"] and report["passed"] == tests.read_text().count("pub fn test_sw_") > 0
     assert len(report["entries"]) == 1 and report["entries"][0]["status"] == "complete"
+    entry = report["entries"][0]
+    assert Path(entry["path"]) == tests and all(t["status"] == "passed" for t in entry["tests"])
     proof["rung2"].update(tests=report["passed"], arms=report["arms"])
     print("Laser", report["passed"], report["arms"], flush=True)
     assert set(report["arms"]) == {"native-o3", "native-asan-ubsan", "pilot"}
@@ -125,6 +143,9 @@ def check():
     proof["rung2"].update(wasm32_passed=passed, vectors=vectors.count("pub fn test_sw_"),
                           replay_sha256=hashlib.sha256(tests.read_bytes()).hexdigest())
     print("Wasm", passed, flush=True)
+    if k_only:
+        print("K-only replay from committed vectors", flush=True)
+        return
     proof["rung3"].update(integrated(tree, d, run, env))
     proof["rung2"]["history"] = comparison(tree, d, run, env)
     proof["rung3"]["bypasses_refused"] = controls(d, run, env)
@@ -135,7 +156,9 @@ def check():
     assert helpers == [Path(f"oracle/{part}.lsrk").read_text() for part in ["replay", "loans"]]
     assert vectors == Path("oracle/vectors.lsrk").read_text()
     assert src.read_text() == code == "\n".join(f.read_text() for f in files)
-    Path("evidence.json").write_text(json.dumps(proof, indent=2) + "\n")
+    output = d / "evidence.json"
+    output.write_text(json.dumps(proof, indent=2) + "\n")
+    print("Evidence", output)
 
 
 if __name__ == "__main__":
@@ -143,7 +166,7 @@ if __name__ == "__main__":
         bench()
     elif sys.argv[1:] == ["sweep"]:
         print(sweep(d, files, True))
-    elif not sys.argv[1:]:
+    elif not sys.argv[1:] or k_only:
         check()
     else:
-        sys.exit("usage: ./check.sh [bench|sweep]")
+        sys.exit("usage: ./check.sh [bench|sweep|k-only]")

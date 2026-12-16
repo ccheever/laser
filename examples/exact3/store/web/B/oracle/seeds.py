@@ -45,12 +45,12 @@ def sweep(d, files, force):
             (d / path.name).unlink(missing_ok=True)
             p = sp.run(command, env=dict(os.environ, ROWS_WEB=str(Path("..").resolve())))
             assert p.returncode in (0, 1) and (d / path.name).is_file()
-            path.write_bytes((d / path.name).read_bytes())
+            path = d / path.name
         with path.open() as f:
             rows = list(csv.DictReader(f, delimiter="\t"))
         assert rows and all(r["result"] == "refused" for r in rows), name
         output["results"][name] = dict(refused=len(rows), tsv=hashlib.sha256(path.read_bytes()).hexdigest())
-    stored.write_text(json.dumps(output, indent=2) + "\n")
+    (d / "sweep.json").write_text(json.dumps(output, indent=2) + "\n")
     return output
 
 
