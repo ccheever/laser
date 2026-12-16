@@ -112,8 +112,8 @@ def vocabulary_motion(source):
     return used,body
 
 
-def syntax_guards(source):
-    """Import the production normalizer and the guard name visitor."""
+def syntax_helpers(source):
+    """Import the production normalizer and the guard, derive and action helpers."""
     from cli import declarations, normalized, reachable
     from shared import private
     root=src/'vendor/contract/syntax'
@@ -121,12 +121,21 @@ def syntax_guards(source):
            'walk/walk','normalize/store','normalize/objects','normalize/document','inline/routes')]
     package='\n'.join(joined(p).expandtabs(2) for p in paths)
     code=reachable(package,['cs_norm_read','cs_guard_root_resources']).replace('@export_abi\n','')
-    parts=declarations(code)[1]
+    # The syntax owner's derive and action pass reuses the same tree
+    # accessors. Share only identical declarations across both closures.
+    action=root/'shared/action_kernel.lsrk'
+    paths.append(action)
     live=declarations(source)[1]
-    for key in parts.keys() & live.keys():
-        if normalized(live[key])!=normalized(parts[key]):
-            raise ValueError(f'guard dependency differs: {key}')
-    return paths,private('\n'.join(body for name,body in parts.items() if name not in live))
+    helpers=[]
+    for part in (code,joined(action).expandtabs(2)):
+        for name,body in declarations(part)[1].items():
+            if name in live:
+                if normalized(live[name])!=normalized(body):
+                    raise ValueError(f'syntax dependency differs: {name}')
+            else:
+                live[name]=body
+                helpers.append(body)
+    return paths,private('\n'.join(helpers))
 
 
 def owner_providers(source):
@@ -272,7 +281,7 @@ def assemble():
     providers,helpers=owner_providers(source)
     source+='\n'+helpers
     paths.extend(providers)
-    syntax,helpers=syntax_guards(source)
+    syntax,helpers=syntax_helpers(source)
     source+='\n'+helpers
     paths.extend(p for p in syntax if p not in paths)
     assert len(set(map(Path.resolve,paths)))==len(paths)
