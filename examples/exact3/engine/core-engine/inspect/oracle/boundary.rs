@@ -45,7 +45,7 @@ impl CoreEngine {
 }
 fn main(){
     let mut x=0x5eeda17e_u64;
-    for n in 0..32u32 {
+    for n in 0..36u32 {
         x=x.wrapping_mul(6364136223846793005).wrapping_add(1);
         let b=|i:u32| (n>>i)&1!=0;
         let width=x as u32;
@@ -58,15 +58,18 @@ fn main(){
         let keyboard=width^height;
         let opened=!b(2);
         let queue=if b(0){0}else if b(3){1}else{16};
+        // The extra cases force opposite acknowledgement and input stamps
+        // with both flight states, while the stamp relation is present.
+        let (acked,stamp,flight)=if n<32 {(b(1),b(0),b(4))} else {(b(0),!b(0),b(1))};
         let e=CoreEngine {
             width:f32::from_bits(width),height:f32::from_bits(height),font:f32::from_bits(font),
             url:url.into(),session:opened.then_some(Session),queue:Size(queue),turn:x,
             window:Window{fold:Fold{posture,cols,rows,separating:b(3)},regions:Regions{present:b(4)},
                 keyboard_height:f32::from_bits(keyboard),rooted:b(1),back_to_first_tab:b(3),
                 intents:Size(x as usize),surface_messages:Size(u64::MAX as usize)},
-            view:View{generation:width,scene:Scene(b(1),b(4),b(0)),sites:Sites{roots:()}}
+            view:View{generation:width,scene:Scene(acked,flight,stamp),sites:Sites{roots:()}}
         };
-        let flags=(n*19)%64;
+        let flags=if n<32 {(n*19)%64} else {n&1};
         let c=e.canonical(CanonicalCoreOptions{
             include_raw_epoch_seed:flags&1!=0,omit_stamp_relation_seed:flags&2!=0,
             omit_first_slot_seed:flags&4!=0,omit_cached_resources_seed:flags&8!=0,
@@ -76,7 +79,7 @@ fn main(){
         let plan=if opened {c.bytes[36+url.len()]} else {0};
         println!("image\t{flags} {width} {height} {font} {} {posture} {cols} {rows} {} {} {keyboard} {} {} {opened} {} {} {width} {x} {} {} {} {} {queue} {x} {}\t{plan}\t{}\t{}\t{}\t{}\t{}",
             hex(url.as_bytes()),b(3),b(4),b(1),b(3),if opened{format!("{plan:02x}")}else{String::new()},
-            if opened{17}else{0},cfg!(exact_native),b(1),b(4),b(0),u64::MAX,
+            if opened{17}else{0},cfg!(exact_native),acked,flight,stamp,u64::MAX,
             hex(&c.bytes),c.work_items,c.work_bytes,c.boundary_violations.join(","),c.opaque.join(","));
     }
 }

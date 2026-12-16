@@ -49,7 +49,7 @@ let raw = match self.now_fn {
     None => self.boot.elapsed().as_secs_f64() * 1000.,
 };
 self.last_ms = crate::k::ai_sample(self.last_ms, raw, self.host_origin.unwrap_or_default(),
-                                   self.host_origin.is_some()).unwrap();
+                                   self.host_origin.is_some(),cfg!(target_arch="aarch64")).unwrap();
 self.last_ms
 // @to_host_ms
 crate::k::ai_translate(engine_ms, self.host_origin.unwrap_or_default(),

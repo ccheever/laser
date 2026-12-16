@@ -187,10 +187,10 @@ identifies the static archive by digest. Cleaning the local packages between
 overlays also fixes the separate stale render observer. The check rejects
 an empty capture, a mismatch against committed bytes or a leaked observer.
 
-## Changes after the independent audit
+## First independent audit
 
-The original harvest needed a device at vector 181. The revised portable
-test regenerates 2,546 of the 2,918 answers before a separate test asks
+The original harvest needed a device at vector 181. The first revision of the portable
+test regenerated 2,546 of the 2,918 answers before a separate test asks
 for a device. The 372 remaining answers concern surface, upload, session
 and resource-limit behavior. A portable run retains these as saved answers
 and labels the live comparison unrun. Blend arithmetic is called directly
@@ -207,8 +207,8 @@ belt. The resulting bounds panic was insufficient evidence. The final
 control observes that request in a separate belt and discards it before
 flush. The negative controls operate in disposable processes.
 
-K now chooses the inter-stage variable limit, handles the fixture argument
-count and writes ten platform errors. The Rust harness evaluates the
+That revision moved the inter-stage variable limit, the fixture argument
+count and ten platform errors into K. The Rust harness evaluates the
 original formatting expressions with empty, ASCII and non-ASCII details
 where applicable. The driver still supplies typed platform errors and
 opaque file names. All example paths use the original quad checker.
@@ -251,17 +251,50 @@ stencil fix come directly from the dependency.
   in the K panic text. The complete row covers the ten-line entry point.
   It does not claim a port of the separate measurements checker.
 
+## Second independent audit
+
+The reviewer confirmed the four complete rows and found two replay
+gaps. Substituting the remaining in-flight count in the return guard
+or requiring spare space in a feature-error loan passed the previous
+replay. Both now fail their named tests. See [the response](AUDIT-RESPONSE.md)
+for the inputs and the new mutation manifest.
+
+The original example main runs with a controlled open result and a
+checker that observes the fixture bytes. The harness traces real argument
+iteration and file reads. Twenty recorded transitions cover all five
+paths. In a separate comparison the scratch device instance enables no
+backends. All three drivers then fail before looking at argv, including
+a non-UTF-8 argument. Their complete panic payloads must agree.
+
+The callback registration test injects an error and a loss after the
+session generation changes from 37 to 38. Both Rust and the adapter
+issue two replies at 37. The loss signal stays clear until the second
+event. Clearing K's signal bit changes the final observation. The
+probe uses the actual callback bodies and ReplySender with a stand-in
+for the device event source.
+
+Platform messages now cross the ABI in bounded UTF-8 pieces. A release
+test compares a million inputs with the original eleven formatting
+expressions and checks the inter-stage clamp. Of these, 718,576 span
+multiple pieces at test limits of 4 to 32 bytes. A 2,097,155-byte detail
+crosses the production boundary inside a four-byte character. Each
+expression is checked on that detail too. A 4 GiB allocation was not
+attempted. The total output size stays in the host's usize.
+
 ## Final measurements and exclusions
 
-At the pins in [evidence](evidence.json), 2,918 harvested answers, 21
+At the pins in [evidence](evidence.json), 2,941 harvested answers, 21
 distinct product checks from 1,153 observations and 172 dispatch spans
-give 3,111 replay expressions. Together with private and platform tests
-they passed 178/178 on the three arms and in freestanding Wasm. The ten
+give 3,134 replay expressions. Together with private and platform tests
+they passed 183/183 on the three arms and in freestanding Wasm. The ten
 direct device refusals passed separately on all four. Lean approved
-502/943 sites in the executor and 1,492/3,344 in the joint build for
-both native and Wasm. The respective residual counts are 441 and 1,852.
-With the Rust checkout path deliberately missing, the K build, all 178
+506/948 sites in the executor and 1,497/3,352 in the joint build for
+both native and Wasm. The respective residual counts are 442 and 1,855.
+With the Rust checkout path deliberately missing, the K build, all 183
 three-arm replay tests and six separate boundary probes passed.
+The 90-command clean portable run matched every shared comparison
+in the 296-command live run. The former marked the GPU suites unrun.
+The latter recorded failure parity and a false raw suite verdict.
 
 The seeded release run compares a million instances each of position,
 error span, diagnostic, duration, raw tick decoding, row unpadding, byte
@@ -273,15 +306,15 @@ nonempty diagnostics. It also compared 2,224,128 Unicode escapes. The
 generated command spans and query counts use independent Rust models.
 The full reference executor supplies the separate dispatch traces.
 The conversion probe compares 1,065,536 masks for each usage function
-and two million feature requests, including the exact refusal text.
+and two million feature requests, including 1,755,989 exact-size refusal loans.
 The other generators use the original functions or Rust operations on
 the same input. Cases print the differing bytes, tags or generation seed.
 
-Six refreshed seed 1 sweeps rejected 238 of 240 sampled faults
-under Update 7. The two equivalent changes concern clipping a shader
-excerpt and clamping query capacity at equality. Six unchanged samples
-remain pinned to their original compiler. Together the twelve archives
-contain 475 refused faults of 480 with five equivalences and no timeouts.
+All twelve seed 1 reports use Update 7. Eight were regenerated,
+including the six previously on the older compiler. For the other four,
+the old runner at 87e89b5966 and the new runner emitted byte-identical
+focused K programs. The manifest records both hashes. The archive
+contains 474 refused faults of 480 with six equivalences and no timeouts.
 The first queue sample exposed missing tests for an empty suffix and a
 range extending beyond the loan. Both cases now have assertions.
 [The survivor table](mutation-survivors.tsv) distinguishes the two seeds. Earlier
@@ -301,7 +334,9 @@ runs failed the hardware time assertion for render pass 7. The stock
 counter trace above shows a reversed pair. The later split and empty
 blocks ran separately with their original assertions. The split case
 also failed for pass 7. The empty frame committed with no pending timers.
-These probes give input coverage without changing the gate. The matched
+The gate
+requires parity by failure name with the stock suite. It records
+whether every test passed separately. The matched
 example verified the original quad recording. The dependent exact-gpu-bake
 passed 24 active tests with its four existing ignores.
 
@@ -313,12 +348,12 @@ above. A completion identifies a tested path. The full crate remains
 below rung 3.
 
 [Raw release samples](oracle/bench.csv) cover one million masks in each
-of eleven alternating pairs. Median elapsed time was 518,916 ns in Rust
-and 937,625 ns in K. K took longer in ten of eleven pairs. The median
-paired difference (K minus Rust) was 552,542 ns and the range was
-−408,583 to 878,000 ns. The eleven checksums agree.
+of eleven alternating pairs. Median elapsed time was 488,792 ns in Rust
+and 821,042 ns in K. K took longer in all eleven pairs. The median
+paired difference (K minus Rust) was 448,042 ns and the range was
+306,749 to 823,042 ns. All checksums agree.
 [Separate process measurements](oracle/memory.json) include the test
-runtime and show 6,930,432 bytes peak RSS for each implementation.
+runtime and show 6,897,664 bytes peak RSS for Rust and 6,946,816 for K.
 Neither scalar kernel allocates. The shared host and cross-language call
 cost limit interpretation. This workload does not measure GPU throughput.
 
@@ -328,6 +363,6 @@ The Rust driver retains descriptor construction, table publication,
 some scheduling and error formatting, and frame and reply storage.
 The retained-source section in evidence.json measures unchanged lines
 within each host-facing region. The platform cases in repro exercise
-the decisions on either side of those effects. An independent reviewer confirmed the three
-complete logic rows at rung 2 in the earlier revision. The new
-checks and expanded rows have not been independently reviewed.
+the decisions on either side of those effects. An independent reviewer confirmed the four
+complete rows at rung 2. The subsequent changes have not been
+independently reviewed.

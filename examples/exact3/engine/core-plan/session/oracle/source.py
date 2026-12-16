@@ -11,13 +11,14 @@ def evaluator():
         "types": "CeWriter CeSize CeFrame CeSpan",
         "strings": "CE_BAD CE_LONG CE_SPACE CE_UNCHANGED ce_width ce_scalar ce_valid ce_rank "
                    "ce_writer ce_byte ce_copy ce_put ce_match ce_length ce_index_of",
-        "calls": "ce_round_op",
-        "numbers": "CE_NAN CE_INF CE_ABS ce_uint",
+        "calls": "ce_round_op ce_math",
+        "numbers": "CE_NAN CE_INF CE_ABS ce_uint ce_numeric",
+        "format": "ce_digits",
         "value": "ce_end ce_value_len ce_valid_value ce_word ce_value_number ce_text_cmp ce_checked_length ce_check_value",
         "locale": "ce_is ce_part ce_piece",
         "record": "ce_hex",
         "debug_ranges": "CE_DEBUG_RANGES",
-        "traps": "CE_QDEBUG CE_RDEBUG ce_debug_escape ce_debug_string ce_debug_leaf ce_debug_cause",
+        "traps": "CE_QDEBUG CE_RDEBUG ce_debug_escape ce_debug_string ce_debug_leaf ce_debug_cause ce_site_debug",
         "bounds": "ce_container ce_add ce_size ce_add_value",
         "wire": "CE_WIDTH CE_ARITY CE_OP_NAMES ce_name ce_named ce_roster ce_jump_op ce_instruction ce_failure ce_lower",
         "handles": "ce_alias",
@@ -45,7 +46,24 @@ def evaluator():
         "ce_flat ce_flat_len ce_sum")
     selections["numbers"] += (
         " ce_number ce_places ce_digit ce_shortest ce_round_digits ce_roundtrip ce_exact_digits")
+    # Select only the dependencies of the two deterministic kernels.
+    # Preserve the upstream copyright notices in generated K units.
+    base = root.parents[1] / "base/libm"
     chunks = []
+    for module, names in [
+        ("cube", "base_m_abs"),
+        ("power", "base_m_ldexp"),
+        ("trig", "BaseMathReduced BaseMathAnglePart BaseMathTriple BASE_M_TWO_OVER_PI "
+                 "base_m_chunk base_m_distill base_m_leading base_m_angle_term base_m_compress "
+                 "base_m_large_angle base_m_reduce base_m_sincos"),
+        ("elementary", "base_sin base_cos"),
+    ]:
+        source = (base / (module + ".lsrk")).read_text()
+        chunks.append(re.match(r"(?://[^\n]*\n)*", source)[0])
+        for name in names.split():
+            block, = re.findall(r"^(?:pub )?(?:fn|const|record) " + name +
+                                r"\b[^\n]*(?:\n[\t ]+[^\n]*)*", source, re.M)
+            chunks.append(block.removeprefix("pub "))
     for module, names in selections.items():
         source = (root / (module + ".lsrk")).read_text()
         blocks = re.split(r"(?=^(?:pub )?(?:fn|record|const) )", source, flags=re.M)
@@ -149,6 +167,7 @@ def fault_declarations():
     """Use the core's error variants and allocation rules for both sites."""
     vendor = Path(__file__).resolve().parents[2] / "vendor/engine/core"
     types = (vendor / "types.lsrk").read_text()
+    yield "vendor/engine/core/scene/host.lsrk", (vendor / "scene/host.lsrk").read_text().replace("@export_abi\n", "")
     for start, end in [("const CORE_OK:", "fn core_fault_code("),
                        ("fn core_fault(code:", "// Indices are local"),
                        ("record CoreSpan:", "record CoreText:"),
@@ -195,7 +214,7 @@ def shared_declarations():
     # Executable imports cannot be used by --owner. Preserve the same
     # bodies that ordinary clients import from the shared modules.
     folder = Path(__file__).resolve().parents[2] / "shared"
-    for filename in ("settings_types.lsrk", "settings.lsrk", "admission_types.lsrk", "admission.lsrk",
+    for filename in ("pane_types.lsrk", "panes.lsrk", "step_types.lsrk", "steps.lsrk", "settings_types.lsrk", "settings.lsrk", "admission_types.lsrk", "admission.lsrk",
                      "image_types.lsrk", "image.lsrk", "guard_types.lsrk", "guards.lsrk", "run_types.lsrk", "run.lsrk", "hook_types.lsrk", "hooks.lsrk",
                      "derive_types.lsrk", "derives.lsrk", "demands.lsrk", "view_types.lsrk", "views.lsrk", "before_types.lsrk", "before.lsrk", "prepared_types.lsrk", "prepared.lsrk",
                      "timer_types.lsrk", "timer_table.lsrk", "boot_error.lsrk", "bound_types.lsrk", "bound.lsrk", "mounted.lsrk", "region_dispatch.lsrk",
@@ -224,7 +243,7 @@ def shared_declarations():
             source = source.replace("pub fn cp_timer_", "fn cp_timer_")
         if filename == "live.lsrk":
             source = source.replace("pub fn cp_live_", "fn cp_live_")
-        if filename in ("guards.lsrk", "prepared.lsrk", "intents.lsrk", "writes.lsrk", "mounted_state.lsrk", "hooks.lsrk", "derives.lsrk"):
+        if filename in ("panes.lsrk", "steps.lsrk", "guards.lsrk", "prepared.lsrk", "intents.lsrk", "writes.lsrk", "mounted_state.lsrk", "hooks.lsrk", "derives.lsrk"):
             source = source.replace("pub fn ", "fn ")
         yield "shared/" + filename, source
 
@@ -286,6 +305,28 @@ def implementation():
         for name in names.split():
             block, = re.findall(r"^(?:fn|const) " + name + r"\b[^\n]*(?:\n[\t ]+[^\n]*)*", source, re.M)
             chunks.append(block)
+    # The full join contains the data group. The session ABI needs
+    # only its carry eligibility and structural type declarations.
+    reload = (root.parent / "data/terminal_reload.lsrk").read_text()
+    for name in ("CP_DATA_NONE", "cp_data_types_compatible", "cp_session_data_snapshot"):
+        block, = re.findall(r"^(?:pub )?(?:fn|const) " + name + r"\b[^\n]*(?:\n[\t ]+[^\n]*)*", reload, re.M)
+        chunks.append(block)
+    # The complete graph already links the styles group. Session
+    # projects these dependencies for its stand-alone ABI as well.
+    for module, names in [
+        ("vendor/engine/core/fonts/range", "CORE_FONT_SIZE_END CORE_FONT_REFUSED core_range_font_size"),
+        ("vendor/num/lib", "num_is_css_number num_css num_css_f64 num_css_percent"),
+        ("styles/resolve", "cp_styles_exact"),
+        ("styles/root_font", "cp_styles_readers cp_styles_effective cp_styles_resized cp_styles_font_new cp_styles_stage cp_styles_commands"),
+    ]:
+        source = (root.parent / (module + ".lsrk")).read_text()
+        for name in names.split():
+            block, = re.findall(r"^(?:pub )?(?:fn|const) " + name + r"\b[^\n]*(?:\n[\t ]+[^\n]*)*", source, re.M)
+            chunks.append(block)
+    chunks.append((root.parent / "vendor/num/decimal.lsrk").read_text())
+    geometry = (root / "../vendor/route/geometry.lsrk").read_text()
+    hinge = geometry[geometry.index("pub fn route_hinge"):geometry.index("pub fn test_route_crease")]
+    chunks.append(hinge.replace("\n  ", "\n\t"))
     chunks.extend(code for _, code in shared_declarations())
     chunks.extend(runner_declarations())
     chunks.extend(code for _, code in frame_declarations())
@@ -306,7 +347,7 @@ def implementation():
 def private_tests():
     sample = Path("../shared/mounted_state_tests.lsrk").read_text()
     helper = sample[sample.index("fn cp_sample_state("):sample.index("pub fn test_cp_state_products(")]
-    return helper + "\n".join(Path("oracle", name).read_text() for name in ("private.lsrk", "transaction_private.lsrk", "command_private.lsrk", "setting_private.lsrk", "boot_private.lsrk", "image_trace.lsrk", "run_trace.lsrk", "timer_private.lsrk", "style_trace.lsrk", "region_private.lsrk", "clock_trace.lsrk", "write_private.lsrk", "state_trace.lsrk"))
+    return helper + "\n".join(Path("oracle", name).read_text() for name in ("private.lsrk", "transaction_private.lsrk", "command_private.lsrk", "setting_private.lsrk", "boot_private.lsrk", "image_trace.lsrk", "run_trace.lsrk", "boot_trace.lsrk", "timer_private.lsrk", "style_trace.lsrk", "region_private.lsrk", "clock_trace.lsrk", "write_private.lsrk", "state_trace.lsrk"))
 
 
 def tests(data):

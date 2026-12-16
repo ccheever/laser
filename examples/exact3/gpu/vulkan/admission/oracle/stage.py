@@ -11,7 +11,14 @@ def initial(crate):
     return '#[path="../src/convert.rs"] mod cv;\n#[path="../src/gv_admit.rs"] mod admit;\n'
 
 def stage(crate):
-    text=initial(crate)
+    # The original production dependency is target-specific. The oracle
+    # uses the same package as a dev-dependency on non-Vulkan hosts.
+    manifest=crate/"Cargo.toml"
+    content=manifest.read_text()
+    dep='exact-gpu-manifest = { path = "../manifest" }'
+    if dep not in content.split("[dev-dependencies]")[1]:
+        manifest.write_text(content.replace("[dev-dependencies]", "[dev-dependencies]\n"+dep))
+    text="extern crate bridge;\n"+initial(crate)
     fixture=(crate/"tests/support/preflight_tests.rs").read_text()
     fixture=fixture[fixture.index("fn limits()"):fixture.index("#[test]")]
     inline=(crate/"src/preflight/limits.rs").read_text()
@@ -29,7 +36,7 @@ def stage(crate):
     for name in ("bad_multi","bad_scissor","good"):
         start=astc.index(f"let {name} =")
         cases+=[astc[start:astc.index("dev.submit",start)],f"replay_frame(&{name},&d);"]
-    body=original+Path("oracle/adapter/pipeline.in").read_text()+Path("oracle/frames.in").read_text()+Path("oracle/maps.in").read_text()+Path("oracle/buffer.in").read_text()
+    body=original+Path("oracle/adapter/pipeline.in").read_text()+Path("oracle/frames.in").read_text()+Path("oracle/maps.in").read_text()+Path("oracle/buffer.in").read_text()+Path("oracle/draw.in").read_text()
     body+=Path("oracle/adapter/dispatch.in").read_text()+Path("oracle/selection.in").read_text()+Path("oracle/names.in").read_text()
     body+="#[test] fn astc_frames(){ let d=fixture_queue();"+"".join(cases)+"}"
     (crate/"src/gv_queue.rs").write_text(body)

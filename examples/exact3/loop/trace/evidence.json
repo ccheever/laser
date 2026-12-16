@@ -1,0 +1,473 @@
+{
+  "host": "macOS-27.3-arm64-arm-64bit",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "rung1": {
+    "native": {
+      "command": "laser build trace.lsrk --release --lean --json --static-lib libtrace.a --emit-abi abi",
+      "approved": 1617,
+      "residual": 932
+    },
+    "wasm": {
+      "command": "laser build trace.lsrk --release --lean --json --target=wasm32 -o trace.wasm",
+      "approved": 1617,
+      "residual": 932
+    },
+    "owner": {
+      "command": "laser build trace_store.lsrk --owner TraceStore --release --lean --static-lib libstore.a --emit-abi abi --json",
+      "approved": 18,
+      "total": 29
+    }
+  },
+  "focused": {
+    "trace_store": {
+      "command": "python3 -B oracle/focus.py trace_store both",
+      "three_arm": 2,
+      "wasm": 2
+    },
+    "project": {
+      "command": "python3 -B oracle/focus.py project both",
+      "three_arm": 13,
+      "wasm": 13
+    },
+    "publish": {
+      "command": "python3 -B oracle/focus.py publish both",
+      "three_arm": 22,
+      "wasm": 22
+    },
+    "codec": {
+      "command": "python3 -B oracle/focus.py codec both",
+      "three_arm": 62,
+      "wasm": 62
+    }
+  },
+  "workspace": {
+    "command": "cargo metadata --offline --locked --no-deps --format-version 1",
+    "dependents": []
+  },
+  "oracle": "cargo run --offline --locked --release -p exact-loop --example trace -- vectors",
+  "dispatch": {
+    "command": "trace dispatch",
+    "generated": 4096,
+    "fixed": 20
+  },
+  "parser": {
+    "command": "trace parse",
+    "accepted": 447083,
+    "refused": 552917,
+    "fixed": 60
+  },
+  "events": {
+    "command": "trace parse",
+    "accepted": 968768,
+    "refused": 31232
+  },
+  "wasm_run": {
+    "command": "laser build run.lsrk --release --target=wasm32 --lean -o run.wasm && node oracle/wasm.js run.wasm tests.json",
+    "passed": 121
+  },
+  "differential": {
+    "command": "laser test test.lsrk --json",
+    "messages": 489,
+    "decodes": 60,
+    "audits": 21,
+    "captures": 8,
+    "tests": 121,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ]
+  },
+  "controls": {
+    "command": "rustc --edition=2021 control.rs -L . -lstatic=trace -lstatic=store && ./control",
+    "entries": 34,
+    "direct": [
+      "lo_store_append",
+      "lo_store_begin",
+      "lo_store_boundary",
+      "lo_store_finish",
+      "lo_store_id_size",
+      "lo_store_observe",
+      "lo_store_read_stats",
+      "lo_store_read_text",
+      "lo_store_size",
+      "lo_trace_audit_read",
+      "lo_trace_coverage",
+      "lo_trace_directory",
+      "lo_trace_identities",
+      "lo_trace_lookup",
+      "lo_trace_members",
+      "lo_trace_message",
+      "lo_trace_needed",
+      "lo_trace_parse",
+      "lo_trace_pretty",
+      "lo_trace_project",
+      "lo_trace_publish_table",
+      "lo_trace_recorded_for",
+      "lo_trace_recording",
+      "lo_trace_refusals",
+      "lo_trace_request",
+      "lo_trace_seal",
+      "lo_trace_snapshot",
+      "lo_trace_step",
+      "lo_trace_unchanged"
+    ],
+    "skips_refused": 34,
+    "replacements_refused": 34,
+    "names": [
+      "lo_store_append",
+      "lo_store_begin",
+      "lo_store_boundary",
+      "lo_store_finish",
+      "lo_store_id_size",
+      "lo_store_observe",
+      "lo_store_read_stats",
+      "lo_store_read_text",
+      "lo_store_size",
+      "lo_trace_audit_read",
+      "lo_trace_coverage",
+      "lo_trace_delta",
+      "lo_trace_directory",
+      "lo_trace_events",
+      "lo_trace_frame",
+      "lo_trace_identities",
+      "lo_trace_lookup",
+      "lo_trace_mac",
+      "lo_trace_members",
+      "lo_trace_message",
+      "lo_trace_needed",
+      "lo_trace_outcome",
+      "lo_trace_parse",
+      "lo_trace_pretty",
+      "lo_trace_project",
+      "lo_trace_publish_table",
+      "lo_trace_recorded_for",
+      "lo_trace_recording",
+      "lo_trace_refusals",
+      "lo_trace_request",
+      "lo_trace_seal",
+      "lo_trace_snapshot",
+      "lo_trace_step",
+      "lo_trace_unchanged"
+    ]
+  },
+  "stock": {
+    "command": "cargo test --offline --locked -p exact-loop --no-fail-fast --lib --test apple_trace_refresh -- apple_trace recorded_apple_writers apple_simulator_calls a_daily_run_advertises_the_trace_of_the_hourly_publisher_it_pulls --test-threads=1",
+    "reservation": null,
+    "passed": [
+      "checks::tests::apple_trace::a_changed_copy_row_names_its_full_id_and_runnable_refresh",
+      "checks::tests::apple_trace::an_unrelated_landing_skips_even_a_malformed_trace",
+      "checks::tests::apple_trace::changed_command_requires_a_recording_or_a_provisional_entry",
+      "checks::tests::apple_trace::changing_any_preparation_stales_the_recorded_identity",
+      "checks::tests::apple_trace::one_stale_command_names_the_row_and_its_refresh",
+      "checks::tests::apple_trace::refreshed_entries_pass_and_rows_without_a_trace_are_allowed",
+      "checks::tests::apple_trace::removing_a_unit_retires_its_trace_but_dropping_a_live_entry_is_refused",
+      "checks::tests::apple_trace::renaming_a_unit_requires_moving_its_trace",
+      "checks::tests::apple_trace::trace_audit_bounds_decoding_and_rename_visits",
+      "checks::tests::apple_trace::two_stale_commands_name_both_rows_and_their_refreshes",
+      "hourly::apple_trace_tests::an_already_booted_simulator_still_needs_a_reservation",
+      "hourly::apple_trace_tests::both_table_checks_name_every_provisional_row",
+      "hourly::apple_trace_tests::guarded_rows_never_borrow_the_callers_simulator",
+      "hourly::apple_trace_tests::real_simctl_guard_refuses_unreserved_creation_and_boot",
+      "hourly::tier_tests::a_daily_run_advertises_the_trace_of_the_hourly_publisher_it_pulls",
+      "hourly::tier_tests::a_record_advertises_its_own_tier_apple_traces_and_a_refresh_finds_a_daily_row",
+      "units::table_checks::apple_simulator_calls_hold_a_slot",
+      "units::table_checks::recorded_apple_writers_respect_the_real_schedule",
+      "apple_trace_refresh_records_only_successful_requested_rows"
+    ],
+    "platform_exclusions": [],
+    "failed": [],
+    "exit": 0,
+    "entries": []
+  },
+  "harvest": {
+    "command": "cargo test --offline --locked -p exact-loop --lib -- checks::tests::apple_trace:: observe_trace_capture --test-threads=1",
+    "audits": 21,
+    "captures": 8
+  },
+  "schedule": {
+    "command": "laser build admission.lsrk --release --lean --emit-abi abi --static-lib libschedule.a --json",
+    "approved": 77,
+    "residual": 40
+  },
+  "rung3": {
+    "claimed": false,
+    "adapter": {
+      "command": "cargo test --offline --locked -p exact-loop --no-fail-fast --lib --test apple_trace_refresh -- apple_trace recorded_apple_writers apple_simulator_calls a_daily_run_advertises_the_trace_of_the_hourly_publisher_it_pulls --test-threads=1",
+      "reservation": {
+        "case": "hourly::apple_trace_tests::an_already_booted_simulator_still_needs_a_reservation",
+        "calls": [
+          "defaults",
+          "reserved",
+          "reserved"
+        ],
+        "command": "LOOP_BYPASS=reserved_simulator_slots exact_loop_tests --exact hourly::apple_trace_tests::an_already_booted_simulator_still_needs_a_reservation --test-threads=1",
+        "refused": true
+      },
+      "passed": [
+        "checks::tests::apple_trace::a_changed_copy_row_names_its_full_id_and_runnable_refresh",
+        "checks::tests::apple_trace::an_unrelated_landing_skips_even_a_malformed_trace",
+        "checks::tests::apple_trace::changed_command_requires_a_recording_or_a_provisional_entry",
+        "checks::tests::apple_trace::changing_any_preparation_stales_the_recorded_identity",
+        "checks::tests::apple_trace::one_stale_command_names_the_row_and_its_refresh",
+        "checks::tests::apple_trace::refreshed_entries_pass_and_rows_without_a_trace_are_allowed",
+        "checks::tests::apple_trace::removing_a_unit_retires_its_trace_but_dropping_a_live_entry_is_refused",
+        "checks::tests::apple_trace::renaming_a_unit_requires_moving_its_trace",
+        "checks::tests::apple_trace::trace_audit_bounds_decoding_and_rename_visits",
+        "checks::tests::apple_trace::two_stale_commands_name_both_rows_and_their_refreshes",
+        "hourly::apple_trace_tests::an_already_booted_simulator_still_needs_a_reservation",
+        "hourly::apple_trace_tests::both_table_checks_name_every_provisional_row",
+        "hourly::apple_trace_tests::guarded_rows_never_borrow_the_callers_simulator",
+        "hourly::apple_trace_tests::real_simctl_guard_refuses_unreserved_creation_and_boot",
+        "hourly::tier_tests::a_daily_run_advertises_the_trace_of_the_hourly_publisher_it_pulls",
+        "hourly::tier_tests::a_record_advertises_its_own_tier_apple_traces_and_a_refresh_finds_a_daily_row",
+        "units::table_checks::apple_simulator_calls_hold_a_slot",
+        "units::table_checks::recorded_apple_writers_respect_the_real_schedule",
+        "apple_trace_refresh_records_only_successful_requested_rows"
+      ],
+      "platform_exclusions": [],
+      "failed": [],
+      "exit": 0,
+      "entries": [
+        "lo_store_append",
+        "lo_store_begin",
+        "lo_store_boundary",
+        "lo_store_finish",
+        "lo_store_id_size",
+        "lo_store_observe",
+        "lo_store_read_stats",
+        "lo_store_read_text",
+        "lo_store_size",
+        "lo_trace_audit_read",
+        "lo_trace_coverage",
+        "lo_trace_directory",
+        "lo_trace_identities",
+        "lo_trace_lookup",
+        "lo_trace_members",
+        "lo_trace_message",
+        "lo_trace_needed",
+        "lo_trace_parse",
+        "lo_trace_pretty",
+        "lo_trace_project",
+        "lo_trace_publish_table",
+        "lo_trace_recorded_for",
+        "lo_trace_recording",
+        "lo_trace_refusals",
+        "lo_trace_request",
+        "lo_trace_seal",
+        "lo_trace_snapshot",
+        "lo_trace_step",
+        "lo_trace_unchanged"
+      ]
+    },
+    "reason": "Group overlay only. No dependent at the workspace pin."
+  },
+  "staging_probe": {
+    "command": "python3 -B oracle/join.py",
+    "records": 89,
+    "fields": 503,
+    "group_round_trips": 4,
+    "native": {
+      "approved": 5063,
+      "residual": 4401
+    },
+    "wasm": {
+      "approved": 5063,
+      "residual": 4401
+    },
+    "test": {
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "passed": 1
+    }
+  },
+  "mutations": {
+    "historical": {
+      "message.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "parse.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "audit.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "selection.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "capture.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "refresh.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2"
+    },
+    "commands": [
+      [
+        "kmutate",
+        "message.lsrk",
+        "--root",
+        ".",
+        "--max",
+        "40",
+        "--jobs",
+        "2",
+        "--timeout",
+        "40",
+        "--run",
+        "python3 -B oracle/replay.py fault",
+        "--out",
+        "oracle/sweep/message.tsv"
+      ],
+      [
+        "kmutate",
+        "codec.lsrk",
+        "--root",
+        ".",
+        "--max",
+        "40",
+        "--jobs",
+        "2",
+        "--timeout",
+        "60",
+        "--fast",
+        "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B oracle/focus.py codec fast",
+        "--run",
+        "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B oracle/focus.py codec full",
+        "--out",
+        "oracle/sweep/codec.tsv"
+      ],
+      [
+        "kmutate",
+        "parse.lsrk",
+        "--root",
+        ".",
+        "--max",
+        "40",
+        "--jobs",
+        "2",
+        "--timeout",
+        "40",
+        "--run",
+        "python3 -B oracle/replay.py fault",
+        "--out",
+        "oracle/sweep/parse.tsv"
+      ],
+      [
+        "kmutate",
+        "audit.lsrk",
+        "--root",
+        ".",
+        "--max",
+        "40",
+        "--jobs",
+        "2",
+        "--timeout",
+        "40",
+        "--run",
+        "python3 -B oracle/replay.py fault",
+        "--out",
+        "oracle/sweep/audit.tsv"
+      ],
+      [
+        "kmutate",
+        "selection.lsrk",
+        "--root",
+        ".",
+        "--max",
+        "40",
+        "--jobs",
+        "2",
+        "--timeout",
+        "40",
+        "--run",
+        "python3 -B oracle/replay.py fault",
+        "--out",
+        "oracle/sweep/selection.tsv"
+      ],
+      [
+        "kmutate",
+        "capture.lsrk",
+        "--root",
+        ".",
+        "--max",
+        "40",
+        "--jobs",
+        "2",
+        "--timeout",
+        "40",
+        "--run",
+        "python3 -B oracle/replay.py fault",
+        "--out",
+        "oracle/sweep/capture.tsv"
+      ],
+      [
+        "kmutate",
+        "refresh.lsrk",
+        "--root",
+        ".",
+        "--max",
+        "40",
+        "--jobs",
+        "2",
+        "--timeout",
+        "40",
+        "--run",
+        "python3 -B oracle/replay.py fault",
+        "--out",
+        "oracle/sweep/refresh.tsv"
+      ],
+      [
+        "kmutate",
+        "project.lsrk",
+        "--root",
+        ".",
+        "--max",
+        "40",
+        "--jobs",
+        "2",
+        "--timeout",
+        "60",
+        "--fast",
+        "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B oracle/focus.py project fast",
+        "--run",
+        "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B oracle/focus.py project full",
+        "--out",
+        "oracle/sweep/project.tsv"
+      ],
+      [
+        "kmutate",
+        "publish.lsrk",
+        "--root",
+        ".",
+        "--max",
+        "40",
+        "--jobs",
+        "2",
+        "--timeout",
+        "60",
+        "--fast",
+        "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B oracle/focus.py publish fast",
+        "--run",
+        "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B oracle/focus.py publish full",
+        "--out",
+        "oracle/sweep/publish.tsv"
+      ],
+      [
+        "kmutate",
+        "owner/trace_store.lsrk",
+        "--root",
+        ".",
+        "--max",
+        "40",
+        "--jobs",
+        "2",
+        "--timeout",
+        "60",
+        "--fast",
+        "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B oracle/focus.py trace_store fast",
+        "--run",
+        "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B oracle/focus.py trace_store full",
+        "--out",
+        "oracle/sweep/trace_store.tsv"
+      ]
+    ],
+    "seeded": 400,
+    "refused": 396,
+    "explained": 4
+  },
+  "passed": true
+}

@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+pixel_grid.lsrk	9	1	magnitude>=0x7ff0000000000000	true	refused	5	if magnitude>=0x7ff0000000000000: return value-value
+pixel_grid.lsrk	22	1	size	false	refused	5	if size: return extent
+pixel_grid.lsrk	28	1	size	true	refused	4	if size: return (scene_pixel(p: start+extent, scale:)-left)/scale
+pixel_grid.lsrk	34	1	false	true	refused	5	if grid.len<3 or rect.len!=4 or dst.len<4: return false
+pixel_grid.lsrk	36	1	!=	==	refused	4	if parent<grid.len/3 and grid[parent*3]!=0.0: slot=parent
+pixel_grid.lsrk	52	1	!=	==	refused	4	while at!=0 and grid[3*at]==0.0:
+pixel_grid.lsrk	53	1	false	true	refused	4	if depth==stack.len: return false
+pixel_grid.lsrk	73	1	<	<=	refused	0	for i in 0..<n:
+pixel_grid.lsrk	77	1	at!=0	false	refused	5	while at!=0:
+pixel_grid.lsrk	96	1	==	!=	refused	4	if id==0 or id>=n: continue
+pixel_grid.lsrk	99	1	not moved	true	refused	5	if not moved:
+pixel_grid.lsrk	99	1	not	(removed)	refused	5	if not moved:
+pixel_grid.lsrk	99	1	not moved	false	refused	4	if not moved:
+pixel_grid.lsrk	118	1	grid[at*3]!=0.0	false	refused	4	if grid[at*3]!=0.0:
+pixel_grid.lsrk	118	1	!=	==	refused	4	if grid[at*3]!=0.0:
+pixel_grid.lsrk	124	1	child!=0	false	refused	5	if child!=0:
+pixel_grid.lsrk	139	1	<	<=	refused	5	if n==0 or grid.len/3<n or xy.len/2<n: return SCENE_DEAD
+pixel_grid.lsrk	142	1	not (s>0.0) or (f64_to_bits(s)>>52)==2047	false	refused	5	if not (s>0.0) or (f64_to_bits(s)>>52)==2047: s=1.0
+pixel_grid.lsrk	191	1	child<size and keys[child]<keys[child+1]	false	refused	4	if child<size and keys[child]<keys[child+1]: child+=1
+pixel_grid.lsrk	200	1	root>0	false	refused	5	while root>0:
+pixel_grid.lsrk	203	1	>	>=	SURVIVED	6	while size>1:
+pixel_grid.lsrk	214	1	grid[3*i]==0.0	true	refused	5	if grid[3*i]==0.0: continue
+pixel_grid.lsrk	223	1	keys[0]==0	true	refused	5	if keys[0]==0:
+pixel_grid.lsrk	225	1	<	<=	refused	0	for i in 1..<keys.len:
+pixel_grid.lsrk	226	1	==	!=	refused	4	if keys[i]==id and grid[3*i]!=0.0: return i
+pixel_grid.lsrk	230	1	slot!=0 and grid[3*slot]!=0.0	true	refused	5	if slot!=0 and grid[3*slot]!=0.0: return slot
+pixel_grid.lsrk	242	1	<	<=	refused	5	if grid.len/3<keys.len: return false
+pixel_grid.lsrk	254	1	or	and	refused	5	if ids.len>=n or n>grid.len/3 or n>xy.len/2 or n!=links.len/3: return SCENE_DEAD
+pixel_grid.lsrk	255	1	>	>=	refused	4	if dirty.len>seeds.len or ids.len>coords.len/2 or stack.len<n or stack.len<dirty.len or changed.len<n-1: return SCENE_DEAD
+pixel_grid.lsrk	255	1	<	<=	refused	5	if dirty.len>seeds.len or ids.len>coords.len/2 or stack.len<n or stack.len<dirty.len or changed.len<n-1: return SCENE_DEAD
+pixel_grid.lsrk	255	1	dirty.len>seeds.len or ids.len>coords.len/2 or stack.len<n or stack.len<dirty.len or changed.len<n-1	false	refused	5	if dirty.len>seeds.len or ids.len>coords.len/2 or stack.len<n or stack.len<dirty.len or changed.len<n-1: return SCENE_DEAD
+pixel_grid.lsrk	256	1	forest.len==0	false	refused	5	if forest.len==0: return SCENE_DEAD
+pixel_grid.lsrk	258	1	not (s>0.0) or (f64_to_bits(s)>>52)==2047	true	refused	5	if not (s>0.0) or (f64_to_bits(s)>>52)==2047: s=1.0
+pixel_grid.lsrk	264	1	fresh and i!=0	false	refused	4	if fresh and i!=0: grid[3*i]=0.0
+pixel_grid.lsrk	275	1	!=	==	refused	4	if slot!=0: grid[3*slot]=0.0
+pixel_grid.lsrk	279	1	scene_grid_search(keys:, end: retained, id: ids[i])!=0	true	refused	4	if scene_grid_search(keys:, end: retained, id: ids[i])!=0: continue
+pixel_grid.lsrk	299	1	i!=0	true	refused	4	if i!=0: p=scene_grid_link(keys:, links:, id: ids[i-1])
+pixel_grid.lsrk	299	1	i!=0	false	refused	5	if i!=0: p=scene_grid_link(keys:, links:, id: ids[i-1])
+pixel_grid.lsrk	302	1	==	!=	refused	5	if c==0: return SCENE_DEAD
+pixel_grid.lsrk	302	1	c==0	false	refused	5	if c==0: return SCENE_DEAD

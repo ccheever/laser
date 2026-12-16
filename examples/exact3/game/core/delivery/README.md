@@ -19,6 +19,7 @@ Append the files in [join](join) once, in order.
 | Outbound::{Message,Cue,Replayed}, Policy::{Live,Staged,Replay} | GcOutbound, GcEmission, GcPolicy | History chooses policy and confirmation. The recipient owns transferred rows. |
 | Delivery::new, lifetime, through | GcDelivery, gc_delivery_new | Host holds the cursor. History issues lifetime stamps. |
 | Outbox::{default,message,cue,take,discard}, messages, cues, digest | GcPending, GcOutbox, gc_outbox_new, gc_outbox_message, gc_outbox_cue, gc_outbox_take, gc_outbox_discard | Session owns two pending streams and one independent rolling digest. |
+| Outbox clone, restore, take and discard in the native adapter | GcDetached, GcOutboxImage, gc_mail_capture, gc_mail_cut, gc_mail_read | The detached owner owns both row and byte arenas and the reader tickets for a complete checkpoint or a split. |
 | Counts::{next,slot,clone,eq} | gc_delivery_next, gc_delivery_slot, gc_outbox_snapshot, gc_outbox_equal | Derived probe table belongs to the cue stream. It is cold on clone and excluded from equality. |
 
 ## Registered Data codecs
@@ -42,11 +43,12 @@ codec faults. See [the lead handoff](NOTES.md) for the open contract.
 
 ## Publication
 
-The native adapter holds one generated GcPending session in a RefCell.
-The owner retains two typed row arenas, their canonical byte arenas, a
+The native adapter holds one generated session for GcPending and
+GcDetached. Each has its own fields, arenas and methods.
+GcPending retains two typed row arenas, their canonical byte arenas, a
 header and the cue probe table. Growth precedes publication. Debug
 probe counts and ordinals leave the cue call together. Cloning and
-loading create fresh sessions. A drain that leaves all cues in place
+loading start with a cold live table. A drain that leaves all cues in place
 preserves the warm table. A shorter cue prefix invalidates it.
 Arena capacity can stay at the high-water mark until the session drops.
 
@@ -58,9 +60,21 @@ with unknown charge. Hand off only the two confirmed prefixes, then
 reclaim their ranges. Retain the digest across handoff and discard.
 Checkpoints retain both streams and the digest.
 
-The scratch adapter supplies temporary buffers for snapshot, equality,
-policy, loading and handoff. It copies the live prefixes for these
-operations. The surrounding simulation and public Rust types stay in
+[GcDetached](detached.lsrk) imports the lead's mail owner records
+and functions. [The builder](oracle/detached.py) stages the declared
+provider graph for portable tests and uses Core's internal projection
+for native sessions. One describe and both reads run under the same
+borrow of GcPending. Capturing these buffers or a verified open makes
+a detached K image. For a drain, gc_mail_cut counts each confirmed
+prefix. Both reads of the remainder use the same loan as the prefix.
+The live owner receives rebased offsets and the unchanged digest.
+K clears the image only after returning its ticket. It retains storage
+and identity across restores. Every fork receives a new host identity.
+A checkpoint uses the full image including tick u64::MAX. Saves and
+autosaves take both byte lists and the digest in one call.
+
+The scratch adapter reuses its temporary input buffers as output
+after capture. The surrounding simulation and public Rust types stay in
 the host. For open decoders Rust calls T::decode with a reader
 that gets its scalar bits, ranges, progress and errors from K. Rust
 chooses the field sequence and constructs the concrete T. K decodes
@@ -184,9 +198,16 @@ by path. All scratch trees are created under CARGO_TARGET_DIR.
       bash oracle/sweep.sh "$CARGO_TARGET_DIR/sweep" delivery/{counts,pending}.lsrk
       python3 oracle/audit.py "$CARGO_TARGET_DIR/sweep" delivery/{counts,pending}.lsrk
 
-  The [registered sweep](oracle/registered-sweep.json) covers the
-  new client alone. The check verifies its compiler pin and hashes
-  of the driver, vectors, shared modules and implementation. Pass delivery/registered.lsrk to both commands.
+  The [registered sweep](oracle/registered-sweep.json) is historical.
+  The lead appended four unused records after that sweep. The receipt
+  distinguishes the current graph from the older sweep inputs.
+  To reproduce the [detached sweep](oracle/detached-sweep.json), run
+
+      bash oracle/detached_sweep.sh "$CARGO_TARGET_DIR/mail"
+      python3 oracle/detached_audit.py "$CARGO_TARGET_DIR/mail"
+
+  This tests only detached.lsrk. The receipt checks the compiler,
+  generated siblings, provider, vectors, client and driver hashes.
   The separate targeted mutations in check.sh require runtime failures.
 
 The separate names.rs bridge uses `RUSTC_BOOTSTRAP=gc_names` for one
@@ -197,8 +218,8 @@ feature settings. No tests or reference files are edited.
 
 ## Accounting
 
-The group has 1,074 lines of production K, including the native owner,
+The group has 1,149 lines of production K, including the two native owners,
 registered entry and two record projections. This excludes vendored sources and the
-lead base. The oracle has 3,118 lines outside the 1,420-line adapter.
-check.sh adds 74. These counts exclude generated bindings, CSV and JSON
+lead base. The oracle has 3,485 lines outside the 1,609-line adapter.
+check.sh adds 78. These counts exclude generated bindings, CSV and JSON
 data and scratch copies. No scaffolding earns coverage.

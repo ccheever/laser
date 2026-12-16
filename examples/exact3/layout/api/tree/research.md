@@ -1007,3 +1007,74 @@ at the transition to the parallel fault phase of the earlier
 ebc3adf179 run. I paused that comparison until the independent
 workers finished. The final clean comparison ran its own fault
 workers and Cargo without a concurrent random sweep.
+
+## Follow-up to the independent review of aa4e82d684
+
+The public selector can return request 2 and the packed caller can
+still wrongly return zero. The Rust method probes alone cannot catch
+that mistake. The packed nan_subtree fixture compares the error number
+through two real nodes as the style changes. It also distinguishes a
+writing-mode refusal from invalid lengths. Changing the packed result
+to zero failed this test. The separate zero-length-count selector
+check catches a redundant slow request on a valid node.
+
+For order, an equality test on the final child list missed M4. The
+group may split unnecessarily and still present the same children.
+The insert_limit fixture records both group heads, the last follower
+and the number of ordinal writes. Its 127-child insertion failed with
+the lowered threshold. The 128-child case forces the opposite branch.
+The bitmap comparison now follows Rust's special append dispatch at
+children.len() in addition to the standalone planner.
+
+The initial local test used an existing group_limit name and the compiler
+rejected the duplicate. The insertion case now has its own name.
+An early hints check compared node flags after writing the height field.
+The original returned 21. The assertion now reads the height it seeds.
+The separate order sweeps exposed non-progress on corrupt permutations.
+The permanent isolated cases in oracle/receipts.py stop at the first
+incorrect permutation, head, write count or tail. See AUDIT-RESPONSE.md
+for the original results and surviving equivalences.
+
+A compact before-text sentinel must be interpreted in the correct
+coordinate system. With a wide external list, 0xffffffff is a possible
+position. In the inline measured Rust path it is the completed marker.
+The new frame loan keeps absolute and relative positions separate.
+It also limits each cross-language loan to the top of the stack and
+space for a single new frame. Rust supplies storage for arbitrary depth.
+
+The parent `./check.sh build` still failed on aa4e82d684 with
+`AssertionError` at oracle/groups.py line 121. The reserved fields.lsrk
+name conflicts with the published field module. The requested parent
+change remains in NOTES.md. No parent files changed in this lane.
+
+The separate oracle/frames.py probe linked the clean build's generated
+bindings and archive. It compiled the unmodified private Rust children
+module and the projection against the stock tree. It seeded each cursor
+at zero, one and high out-of-range ordinals on a tree with nested
+contents and visible text. The 64-bit raw path included usize::MAX
+for text. The measured inline path ended at u32::MAX. All 19 traces
+agreed across five successive calls, 95 steps total. This probe uses
+the existing Rust text scan on both sides to isolate frame behavior.
+The integrated suites use the K scan.
+
+### Verification of the independent review changes
+
+On 920d9be32b the K-only and full group commands both exited zero.
+Both targets approved 3,530 of 5,634 sites with 2,104 residual, up
+29 approvals and one residual from fea82fd4dc. The native and Wasm
+release outputs were built without RUST_TREE. The archive's 1,164
+file hashes were unchanged. The replay passed 198 tests and the
+limits stage passed 30. The adapter suites passed 112 and 67, including
+the ignored cases. The negative builds refused 35 method omissions,
+89 binding bypasses and 16 changed answers. All 39 directed mutations
+failed tests. The sweep verifier accepted the 139 earlier fast-stage
+refusals and repeated 15 comparisons against single-test witnesses.
+
+The original limits reporter assumed a single shared test. Adding
+nan_subtree to trace.lsrk made that count stale. On 50c069c24b I
+reran the limits stage in another clean archive with the main-stage
+outputs. It now intersects the test names and finds trace and
+nan_subtree. The two runs had byte-identical K inputs and reach
+tables, with 441 of 441 entries observed. Only the overlap count
+changed in evidence.json. The second archive retained all 1,166
+original file hashes.

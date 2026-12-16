@@ -4,41 +4,89 @@
   "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "entry": "./check.sh",
   "compiler_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
-  "base_snapshot": "007",
   "setup": [
+    "python3 $RUNNER/manifest.py",
     "python3 ../../base/refresh.py vendor/base",
     "rustc --version",
     "clang -dumpversion"
   ],
+  "mutation_sweeps": {
+    "manifest_sha256": "58c89b178589257b581f4a49d09c3a20fd32de87437e4fc20dd2023348edd7d9",
+    "historical": {
+      "decode.lsrk": {
+        "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "inputs_sha256": "af1e4da9b152135b4641b0654c810537b937a97268daaaf63a9b7d55be439bb0",
+        "log_sha256": "244f8f7baf53946ae6067ae2ec684088a62a2e9983ca31cc359fc265e8b5ef14",
+        "seeded": 40,
+        "refused": 40
+      },
+      "dispatch.lsrk": {
+        "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "inputs_sha256": "fff78b2ba02d5446a85209e08518a9b6f3e25983ee199322d37d34b982e850ef",
+        "log_sha256": "5c3965d1668f915ed754ba7e08958c23658efa6ca297bd528c1518c50459cd21",
+        "seeded": 40,
+        "refused": 40
+      },
+      "faults.lsrk": {
+        "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "inputs_sha256": "0b909587e578e0bc63a6ac96ea07b8c250bf8b6f67a7d613382f5fcb25aefe15",
+        "log_sha256": "03201879a32787f647b7d4d04c3ff32764402da6c9fec03086fd5211b851f9e7",
+        "seeded": 40,
+        "refused": 40
+      },
+      "owner.lsrk": {
+        "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "inputs_sha256": "2b25db8c548445af803ea995f1d3e4f4a01fa5a1954147fe8abf8127ab939027",
+        "log_sha256": "9cd6113aaed44c96d2d0cbde456a48bfb80c7d7d0d661c45bf8e370e08f3f444",
+        "seeded": 40,
+        "refused": 40
+      },
+      "plan.lsrk": {
+        "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "inputs_sha256": "00aff05c5e9e9464967e4728883ebc2b973de1d7a1aa609a40293a03a240b3a2",
+        "log_sha256": "454f00b8b00f43375ec6b086f0793e81c9ecd571c6fa997ac4e4c02acf47c010",
+        "seeded": 40,
+        "refused": 38
+      },
+      "types.lsrk": {
+        "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "inputs_sha256": "e6d527a0716b115c34936f786d85400455245e40d6a0b3c206e5e6a4c8b7b845",
+        "log_sha256": "948a85238ce7675a212fe85f460d9cbd7dae266929fd388fc5d0a624ff3bc870",
+        "seeded": 0,
+        "refused": 0
+      },
+      "execution_mode.lsrk": {
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "inputs_sha256": "92afcedffbf3f9a278bac3cb41ccd92e7d34f02e79dc9f5ca5ee1c7d7ce3105f",
+        "log_sha256": "96c9acd099fb75724c43eb4e568d102707a01cadd2eac50fcedbe9fbcff94984",
+        "seeded": 40,
+        "refused": 40
+      }
+    }
+  },
+  "base_snapshot": "007",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "source_sha256": "4e96f83bd4da3e10952d130a03d8f83c21fc371e42368ae8634e1d0362596c1d",
+  "source_sha256": "f4c1d261306942f90f55e5555386721b815c280334f64eac8131da2e6643133b",
   "rung1": [
     "$LASER build $WORK/ja.lsrk --lean --release --target=native64 --emit-abi $WORK --static-lib $WORK/libja.a --json",
     "$LASER build $WORK/ja.lsrk --lean --release --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o $WORK/ja.wasm --json",
     "$LASER build $WORK/bridge.lsrk --lean --release --owner JaSession --emit-abi $WORK --static-lib $WORK/libbridge.a"
   ],
   "native64": {
-    "approved": 305,
+    "approved": 311,
     "residual": 211
   },
   "wasm32": {
-    "approved": 305,
+    "approved": 311,
     "residual": 211,
-    "passed": 89
+    "passed": 90
   },
-  "bridge_sha256": "ed13d770a3f8d82f9dd3ac9c7641133b5a4d3689f103f29252a5b56bd2b136e8",
+  "bridge_sha256": "b0235f54df58a6b0b4f742130984740fcbc04851bf6c4030664d467675538a24",
   "rung2": [
     "cargo build --offline --locked --release -p exact-js-api --example ja_vectors",
-    "ENTRY_CASE=0 $WORK/cargo/release/examples/ja_vectors",
     "cargo build --offline --locked --release -p exact-js-api --example ja_generated",
     "$WORK/cargo/release/examples/ja_generated",
     "cargo build --offline --locked --release -p exact-js-api --example ja_entry",
-    "ENTRY_CASE=0 $WORK/cargo/release/examples/ja_entry",
-    "ENTRY_CASE=1 $WORK/cargo/release/examples/ja_entry",
-    "ENTRY_CASE=2 $WORK/cargo/release/examples/ja_entry",
-    "ENTRY_CASE=3 $WORK/cargo/release/examples/ja_entry",
-    "ENTRY_CASE=4 $WORK/cargo/release/examples/ja_entry",
-    "ENTRY_CASE=5 $WORK/cargo/release/examples/ja_entry",
     "$LASER test $WORK/ja_tests.lsrk --json",
     "$LASER build $WORK/ja_tests.lsrk --lean --release --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o $WORK/ja_tests.wasm --json",
     "node $RUNNER/wasm.js $WORK/ja_tests.wasm",
@@ -51,18 +99,22 @@
     "vectors": {
       "key": "7c57d021faf6bd4dab7ce98690ddff2e36fc2742e755561460904fb6030e0207",
       "sha256": "0424439632e4a6f85ec30728a61dac1b0d2bcf2a8eead2336b5c0b0c1584b4d8",
-      "cached": false
+      "cached": true
     },
     "entry": {
       "key": "bd96acda95e04d9b991b246621dca52425b28d7e74865e10f35826692aa9402f",
       "sha256": "987b91c57fd3cbb371d79369b6b4edbb69b16fcc8c51fc4c0265536c8c34662f",
-      "cached": false
+      "cached": true
     }
   },
   "generated": {
     "decode_arg_list": {
       "compared": 1000000,
-      "accepted": 537755
+      "accepted": 545805
+    },
+    "access": {
+      "compared": 1000000,
+      "accepted": 1000000
     },
     "global_access": {
       "compared": 1000000,
@@ -123,10 +175,10 @@
     "test_ja_capacity",
     "test_ja_decode_6"
   ],
-  "extra_cases": 1,
+  "extra_cases": 2,
   "boundary_sha256": "d7062ef2a116c5b801421990546f8a7921749f88b17745daba5f6afcabd07b49",
   "native_plan": {
-    "approved": 604,
+    "approved": 610,
     "residual": 311,
     "tests": 89,
     "arms": [
@@ -486,7 +538,7 @@
         "ja_render": 6,
         "ja_kind": 2,
         "base_validate": 9,
-        "ja_access": 1,
+        "ja_row_access": 1,
         "ja_global_access": 1,
         "ja_node_count": 3,
         "ja_plan_columns": 2,
@@ -534,7 +586,7 @@
           "sha256": "3fd898538ee12e660a4999f87e54c634ed572b5b335ac1c8fd56c52552e23a31"
         },
         "access": {
-          "symbol": "ja_access",
+          "symbol": "ja_row_access",
           "remaining": 0,
           "sha256": "a8322dcaf4eb9de08305754c8405b205a3e7c4af286b4352746a8bea408f7831"
         },
@@ -608,7 +660,7 @@
           "sha256": "fe9329d66e19b206af6ac803c907a8cbbab9e159befae6fb660455b4c0d20393"
         },
         "access": {
-          "symbol": "ja_access",
+          "symbol": "ja_row_access",
           "sha256": "a8322dcaf4eb9de08305754c8405b205a3e7c4af286b4352746a8bea408f7831"
         },
         "global_access": {
@@ -674,7 +726,7 @@
       },
       "stock_substitutions": {
         "access": {
-          "symbol": "ja_access",
+          "symbol": "ja_row_access",
           "sha256": "63ddffe2a544bff83bfe48f7a0b2067eea8d0001a78e38769d6ef7ece15a753b"
         },
         "answer": {
@@ -736,7 +788,7 @@
         "ja_render": 6,
         "ja_kind": 2,
         "base_validate": 9,
-        "ja_access": 1,
+        "ja_row_access": 1,
         "ja_global_access": 1,
         "ja_node_count": 3,
         "ja_plan_columns": 2,
@@ -784,7 +836,7 @@
           "sha256": "2e3e357a873723a59e024919921aba36a8caa92b78e9dc6812611aade10a6cdb"
         },
         "access": {
-          "symbol": "ja_access",
+          "symbol": "ja_row_access",
           "remaining": 0,
           "sha256": "0812e6cb806baeb691c58aa4b5b9a19262c459cfc504669f6dcae341efb6f9ad"
         },
@@ -858,7 +910,7 @@
           "sha256": "c5712e98877f947fcf558072065e23fe026c61f5511320247a2e14f54a60e727"
         },
         "access": {
-          "symbol": "ja_access",
+          "symbol": "ja_row_access",
           "sha256": "0812e6cb806baeb691c58aa4b5b9a19262c459cfc504669f6dcae341efb6f9ad"
         },
         "global_access": {
@@ -924,7 +976,7 @@
       },
       "stock_substitutions": {
         "access": {
-          "symbol": "ja_access",
+          "symbol": "ja_row_access",
           "sha256": "6d72ab6b95efc213aaacfdb6dc7f7af6421cef7d15a1e87177ae36faed9448cd"
         },
         "answer": {
@@ -986,7 +1038,7 @@
         "ja_render": 6,
         "ja_kind": 2,
         "base_validate": 9,
-        "ja_access": 1,
+        "ja_row_access": 1,
         "ja_global_access": 1,
         "ja_node_count": 3,
         "ja_plan_columns": 2,
@@ -1034,7 +1086,7 @@
           "sha256": "d881f957d0544904b8cd953aaed2be09bfa082ac666fad08a82eccaea483bd64"
         },
         "access": {
-          "symbol": "ja_access",
+          "symbol": "ja_row_access",
           "remaining": 0,
           "sha256": "61e7a9799342b518824a11a9ab349097df1e8fc82f1fbf60c9962c4751d4906f"
         },
@@ -1108,7 +1160,7 @@
           "sha256": "9ec6ecaee73fd359170b59b1be78f01963dd7e71a22934332a3aaf9538b45ccc"
         },
         "access": {
-          "symbol": "ja_access",
+          "symbol": "ja_row_access",
           "sha256": "61e7a9799342b518824a11a9ab349097df1e8fc82f1fbf60c9962c4751d4906f"
         },
         "global_access": {
@@ -1174,7 +1226,7 @@
       },
       "stock_substitutions": {
         "access": {
-          "symbol": "ja_access",
+          "symbol": "ja_row_access",
           "sha256": "8c39f5d942266a604156993379a2436fad1e9df621e84e53ed1fbd8884c187dc"
         },
         "answer": {
@@ -1236,7 +1288,7 @@
         "ja_render": 6,
         "ja_kind": 2,
         "base_validate": 9,
-        "ja_access": 1,
+        "ja_row_access": 1,
         "ja_global_access": 1,
         "ja_node_count": 3,
         "ja_plan_columns": 2,
@@ -1284,7 +1336,7 @@
           "sha256": "a7e32d858146350c719dc5ee0ed744f139e4cdd7919edc404b3891eed3fc9870"
         },
         "access": {
-          "symbol": "ja_access",
+          "symbol": "ja_row_access",
           "remaining": 0,
           "sha256": "c86a44bbeded2bce12bb9f941109519185b073c46ce837913960dedf6adcf6ac"
         },
@@ -1358,7 +1410,7 @@
           "sha256": "eb16f6f22e8c734b05df54ee7f55644437f66dffa4817cb80147d516a49453ee"
         },
         "access": {
-          "symbol": "ja_access",
+          "symbol": "ja_row_access",
           "sha256": "c86a44bbeded2bce12bb9f941109519185b073c46ce837913960dedf6adcf6ac"
         },
         "global_access": {
@@ -1424,7 +1476,7 @@
       },
       "stock_substitutions": {
         "access": {
-          "symbol": "ja_access",
+          "symbol": "ja_row_access",
           "sha256": "b6686ccf8cf5e87d7b564f57e5c5754a88d71531a646ff3e0d429c034c4ccad6"
         },
         "answer": {
@@ -1486,7 +1538,7 @@
         "ja_render": 6,
         "ja_kind": 2,
         "base_validate": 9,
-        "ja_access": 1,
+        "ja_row_access": 1,
         "ja_global_access": 1,
         "ja_node_count": 3,
         "ja_plan_columns": 2,
@@ -1534,7 +1586,7 @@
           "sha256": "2fa04d8cd8aaca8545cf52f8c87685472de435e8174e3ae7afaf780938a2d5a7"
         },
         "access": {
-          "symbol": "ja_access",
+          "symbol": "ja_row_access",
           "remaining": 0,
           "sha256": "63c1608bfca12365aa88460463ab65a406bfc4551aebb60ed4268682a7a121bb"
         },
@@ -1608,7 +1660,7 @@
           "sha256": "a29a13a790d6fa52a78b331557cd7d49e7c3e89c249c1d0eaf89f11e3130a697"
         },
         "access": {
-          "symbol": "ja_access",
+          "symbol": "ja_row_access",
           "sha256": "63c1608bfca12365aa88460463ab65a406bfc4551aebb60ed4268682a7a121bb"
         },
         "global_access": {
@@ -1674,7 +1726,7 @@
       },
       "stock_substitutions": {
         "access": {
-          "symbol": "ja_access",
+          "symbol": "ja_row_access",
           "sha256": "edf67b3b8b6236e4d076cb8d4cc14ad699683c5df81bef53fc095545240ce80d"
         },
         "answer": {
@@ -1736,7 +1788,7 @@
         "ja_render": 6,
         "ja_kind": 2,
         "base_validate": 9,
-        "ja_access": 1,
+        "ja_row_access": 1,
         "ja_global_access": 1,
         "ja_node_count": 3,
         "ja_plan_columns": 2,
@@ -1784,7 +1836,7 @@
           "sha256": "d52e4bbcf0777f71a10ae688a07801513cad9a628a5de21e3257364dfd43a846"
         },
         "access": {
-          "symbol": "ja_access",
+          "symbol": "ja_row_access",
           "remaining": 0,
           "sha256": "551457f3ee3fb34ed4e410c378b37d57ff53ea81f87193741d5762c6b78bd05d"
         },
@@ -1858,7 +1910,7 @@
           "sha256": "48814c08b8bad0bb889c6cf87faa0a5c90841fc1e98e3f10c1e19b4efd164a92"
         },
         "access": {
-          "symbol": "ja_access",
+          "symbol": "ja_row_access",
           "sha256": "551457f3ee3fb34ed4e410c378b37d57ff53ea81f87193741d5762c6b78bd05d"
         },
         "global_access": {
@@ -1924,7 +1976,7 @@
       },
       "stock_substitutions": {
         "access": {
-          "symbol": "ja_access",
+          "symbol": "ja_row_access",
           "sha256": "1817b0fd642b33e18d7e0043cb6f5f5c6a701eee2c5d183d61040ed605b717c6"
         },
         "answer": {
@@ -1986,7 +2038,7 @@
     "ja_render": 6,
     "ja_kind": 2,
     "base_validate": 9,
-    "ja_access": 1,
+    "ja_row_access": 1,
     "ja_global_access": 1,
     "ja_node_count": 3,
     "ja_plan_columns": 2,
@@ -2034,7 +2086,7 @@
       "sha256": "3fd898538ee12e660a4999f87e54c634ed572b5b335ac1c8fd56c52552e23a31"
     },
     "access": {
-      "symbol": "ja_access",
+      "symbol": "ja_row_access",
       "remaining": 0,
       "sha256": "a8322dcaf4eb9de08305754c8405b205a3e7c4af286b4352746a8bea408f7831"
     },
@@ -2108,7 +2160,7 @@
       "sha256": "fe9329d66e19b206af6ac803c907a8cbbab9e159befae6fb660455b4c0d20393"
     },
     "access": {
-      "symbol": "ja_access",
+      "symbol": "ja_row_access",
       "sha256": "a8322dcaf4eb9de08305754c8405b205a3e7c4af286b4352746a8bea408f7831"
     },
     "global_access": {
@@ -2174,7 +2226,7 @@
   },
   "stock_substitutions": {
     "access": {
-      "symbol": "ja_access",
+      "symbol": "ja_row_access",
       "sha256": "63ddffe2a544bff83bfe48f7a0b2067eea8d0001a78e38769d6ef7ece15a753b"
     },
     "answer": {

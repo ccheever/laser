@@ -1,4 +1,11 @@
 mod paths_host;
+#[cfg(not(transport_bench))]
+mod witness {
+    use crate::adapted;
+    use exact_session as reference;
+    include!("witness.rs");
+}
+mod walk;
 use std::ffi::OsStr;
 use std::hint::black_box;
 use std::os::unix::ffi::{OsStrExt, OsStringExt};
@@ -101,6 +108,8 @@ fn compare_pages(a: &[u8], b: &[u8], step: usize) -> bool {
 
 fn generated() {
     let mut seed = 0x5e5510;
+    let mut cases = walk::Cases::default();
+    let mut fallback = 0;
     let mut matched = 0;
     let mut count = 0;
     for _ in 0..1_000_000 {
@@ -109,6 +118,21 @@ fn generated() {
         if next(&mut seed) % 3 == 0 {
             b.splice(0..0, a.iter().copied());
         }
+        cases.check(count);
+        // An embedded NUL always rejects canonicalization with InvalidInput.
+        let mut bad = vec![0];
+        bad.extend_from_slice(&a);
+        let bad = path(&bad);
+        assert_eq!(
+            bad.canonicalize().unwrap_err().kind(),
+            std::io::ErrorKind::InvalidInput
+        );
+        assert_eq!(
+            adapted::socket(bad).as_os_str(),
+            exact_session::socket(bad).as_os_str(),
+            "{count} {bad:?}"
+        );
+        fallback += 1;
         let expected = path(&b).starts_with(path(&a));
         assert_eq!(k::ses_under_root(&a, &b).unwrap(), expected, "{a:?} {b:?}");
         assert_eq!(
@@ -183,7 +207,10 @@ fn generated() {
         );
         count += 1;
     }
-    println!("{count} {matched}");
+    println!(
+        "{count} {matched} {fallback} {} {} {} {} {}",
+        cases.root, cases.partial, cases.full, cases.denied, cases.missing
+    );
 }
 
 fn fixtures() -> Vec<PathBuf> {
@@ -209,6 +236,13 @@ fn measure(f: fn(&Path) -> PathBuf, paths: &[PathBuf], answers: &[PathBuf]) -> u
 
 fn main() {
     let side = std::env::args().nth(1).unwrap();
+    #[cfg(not(transport_bench))]
+    if matches!(side.as_str(), "host" | "generated" | "proof") {
+        witness::compare();
+        if side == "proof" {
+            return;
+        }
+    }
     if side == "host" {
         return paths_host::compare();
     }

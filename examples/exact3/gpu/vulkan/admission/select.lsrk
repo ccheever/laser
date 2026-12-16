@@ -90,6 +90,7 @@ pub fn gv_admission_select(edit q: Slice[u64]) -> u32:
 	if q.len<40: return 255
 	var info: FixedArray[u64,7]=fixed_new()
 	let code=gv_admission_decide(a: q, edit info: info.as_mut_slice())
+	if code>=256: return code
 	if code!=0: return gv_admission_refusal(edit q:, code:, info: info.as_slice())
 	var rows: Arena[GvMinimum]=arena_new(0)
 	for i in 0..<2:
@@ -120,11 +121,15 @@ pub fn gv_admission_dispatch(edit q: Slice[u64]) -> u32:
 	if q[0]!=0: return 0
 	var info: FixedArray[u64,7]=fixed_new()
 	if q[1]==0: return gv_admission_refusal(edit q:, code: 28, info: info.as_slice())
+	// A request with bit 32 asks for the first page. Bit 33
+	// promises another binding page for this same minimum.
+	if q[2]==4294967296: return 30
+	let more=q[2]==8589934593
 	var at: u32=3
 	var first: u32=0
 	var n: u32=0
 	var group: u32=0
-	let count=as_u32(q[2])
+	let count=as_u32(q[2]&4294967295)
 	for i in 0..<count:
 		if q.len-at<3: return 255
 		let minimum=GvMinimum(group: as_u32(q[at]), binding: as_u32(q[at+1]), bytes: q[at+2])
@@ -140,8 +145,10 @@ pub fn gv_admission_dispatch(edit q: Slice[u64]) -> u32:
 		for j in 0..<n:
 			let pos=first+3*j
 			if q[pos]!=as_u64(minimum.binding) or q[pos+1]==0: continue
-			found=q[pos+2]>=minimum.bytes
+			if q[pos+2]<minimum.bytes: return gv_admission_refusal(edit q:, code: 29, info: info.as_slice())
+			found=true
 			break
+		if not found and more: return 30
 		if not found: return gv_admission_refusal(edit q:, code: 29, info: info.as_slice())
 	q[0]=1
 	return 0

@@ -1,0 +1,42 @@
+// Test-side projections for the three cases with no SwiftHooks emission.
+// The inspector case has no widget, safe-area input, local region or search.
+fn at_swift_fixture_inspector(routes: u32, window: bool) -> u32:
+	if routes==0: return 0
+	if window: return 3
+	return 2
+
+fn at_swift_fixture_sdk(present: bool, s: Slice[u8]) -> u32:
+	facets fuel
+	if not present: return 0
+	var state: FixedArray[u32,135]=fixed_new()
+	var number: FixedArray[u64,1]=fixed_new()
+	var version=false
+	var result: u32=0
+	while true:
+		let depth=state[1]
+		let tag=base_pull(s:, edit state: state.as_mut_slice())
+		if tag>=16: return 0
+		if tag==0: return result
+		if depth!=1: continue
+		if tag==5:
+			version=at_swift_token(s:, pos: state[3], word: b"Version")
+		else if version:
+			if tag!=6 or result!=0: return 0
+			let text=s.take(state[0]-1).tail(state[3]+1)
+			var end: u32=0
+			while end<text.len and text[end]!=46: end+=1
+			if base_integer(s: text.take(end), is_signed: false, edit dst: number.as_mut_slice())!=0: return 0
+			let major=number[0]
+			if major>0xffffffff: return 0
+			var minor: u64=0
+			if end<text.len:
+				let start=end+1
+				end=start
+				while end<text.len and text[end]!=46: end+=1
+				if base_integer(s: text.take(end).tail(start), is_signed: false, edit dst: number.as_mut_slice())!=0: return 0
+				minor=number[0]
+				if minor>0xffffffff: return 0
+			result=1
+			if major>27 or (major==27 and minor>=1): result=2
+			version=false
+	return 0

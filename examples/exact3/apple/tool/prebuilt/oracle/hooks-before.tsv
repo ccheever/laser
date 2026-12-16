@@ -1,0 +1,3 @@
+file	line	class	was	became	result	seconds	source
+hooks.lsrk	14	1	not	(removed)	SURVIVED	12	if word.len!=0 and not at_ci_equal(a: word,b: b"."):
+hooks.lsrk	45	1	==	!=	SURVIVED	10	if index==11: return -104

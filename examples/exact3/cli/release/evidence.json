@@ -1,6 +1,6 @@
 {
-  "host": "macOS-27.2.1-arm64-arm-64bit",
-  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "host": "macOS-27.3-arm64-arm-64bit",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "commands": [
     {
@@ -8,11 +8,11 @@
       "exit": 0
     },
     {
-      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
       "exit": 0
     },
     {
-      "cmd": "$LASER build manual.lsrk --release --lean --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152 --wasm-export laser_xcli_replay --wasm-export laser_xcli_verify --wasm-export laser_xcli_wait --wasm-export laser_xcli_update --json",
+      "cmd": "$LASER build manual.lsrk --release --lean --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152 --wasm-export laser_xcli_record_append --wasm-export laser_xcli_lookup --wasm-export laser_xcli_catalog_append --wasm-export laser_xcli_session_step --wasm-export laser_xcli_archive_advance --wasm-export laser_xcli_archive_site --wasm-export laser_xcli_update_success --wasm-export laser_xcli_macos --wasm-export laser_xcli_ios --wasm-export laser_xcli_replay --wasm-export laser_xcli_verify --wasm-export laser_xcli_wait --wasm-export laser_xcli_update --wasm-export laser_xcli_android_stderr --wasm-export laser_xcli_android_begin --wasm-export laser_xcli_android_packet --wasm-export laser_xcli_android_reply --wasm-export laser_xcli_sign_choice --wasm-export laser_xcli_sign_action --wasm-export laser_xcli_step_line --wasm-export laser_xcli_step_finish --wasm-export laser_xcli_revision --wasm-export laser_xcli_why --wasm-export laser_xcli_why_result --wasm-export laser_xcli_setup --wasm-export laser_xcli_host_pack --wasm-export laser_xcli_build --wasm-export laser_xcli_web_measure --wasm-export laser_xcli_build_sdk --wasm-export laser_xcli_setup_probe --wasm-export laser_xcli_signing_unavailable --wasm-export laser_xcli_push_receipt --wasm-export laser_xcli_push_pair --wasm-export laser_xcli_push --wasm-export laser_xcli_symbolicate --wasm-export laser_xcli_files_begin --wasm-export laser_xcli_files_push --wasm-export laser_xcli_files_select --wasm-export laser_xcli_symbols --wasm-export laser_xcli_migrate --json",
       "exit": 0
     },
     {
@@ -40,7 +40,59 @@
       "exit": 0
     },
     {
+      "cmd": "rustc $WORK/stock_control_kverify.rs @flags --cfg typed -L . -lstatic=manual -o probe_kverify",
+      "exit": 0
+    },
+    {
       "cmd": "$WORK/kverify",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/ios_cases.rs @flags -L . -lstatic=manual -o ios_cases",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/control_ios_cases.rs @flags -L . -lstatic=manual -o probe_ios_cases",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/ios_cases",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/mac_cases.rs @flags -L . -lstatic=manual -o mac_cases",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/control_mac_cases.rs @flags -L . -lstatic=manual -o probe_mac_cases",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/mac_cases",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc ./release/oracle/success_cases.rs @flags -o success_cases",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/success_cases",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc ./release/oracle/catalog_cases.rs @flags -o catalog_cases",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/catalog_cases",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/catalog_cases.rs @flags --cfg typed -L . -lstatic=manual -o generated_catalog",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/generated_catalog",
       "exit": 0
     },
     {
@@ -64,7 +116,91 @@
       "exit": 0
     },
     {
+      "cmd": "rustc $WORK/control_kupdate.rs @flags --cfg typed -L . -lstatic=manual -o probe_kupdate",
+      "exit": 0
+    },
+    {
       "cmd": "$WORK/kupdate",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/probe.rs @flags --cfg typed -L . -lstatic=manual -o xcli_ios_changed",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/xcli_ios_changed",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/probe.rs @flags --cfg typed -L . -lstatic=manual --cfg bypass -o xcli_ios_bypass",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/xcli_ios_bypass",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/probe.rs @flags --cfg typed -L . -lstatic=manual -o xcli_macos_changed",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/xcli_macos_changed",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/probe.rs @flags --cfg typed -L . -lstatic=manual --cfg bypass -o xcli_macos_bypass",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/xcli_macos_bypass",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/probe.rs @flags --cfg typed -L . -lstatic=manual -o xcli_update_success_changed",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/xcli_update_success_changed",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/probe.rs @flags --cfg typed -L . -lstatic=manual --cfg bypass -o xcli_update_success_bypass",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/xcli_update_success_bypass",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/probe.rs @flags --cfg typed -L . -lstatic=manual -o xcli_catalog_append_changed",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/xcli_catalog_append_changed",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/probe.rs @flags --cfg typed -L . -lstatic=manual --cfg bypass -o xcli_catalog_append_bypass",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/xcli_catalog_append_bypass",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/probe.rs @flags --cfg typed -L . -lstatic=manual -o xcli_update_changed",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/xcli_update_changed",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/probe.rs @flags --cfg typed -L . -lstatic=manual --cfg bypass -o xcli_update_bypass",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/xcli_update_bypass",
       "exit": 0
     },
     {
@@ -76,46 +212,366 @@
       "exit": 0
     },
     {
-      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
-      "exit": 1
+      "cmd": "rustc $WORK/why_cases.rs @flags -o stockwhy",
+      "exit": 0
     },
     {
-      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
-      "exit": 1
+      "cmd": "$WORK/stockwhy",
+      "exit": 0
     },
     {
-      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
-      "exit": 1
+      "cmd": "rustc $WORK/why_cases.rs @flags --cfg typed -L . -lstatic=manual -o kwhy",
+      "exit": 0
     },
     {
-      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
-      "exit": 1
+      "cmd": "rustc $WORK/stock_control_kwhy.rs @flags --cfg typed -L . -lstatic=manual -o probe_kwhy",
+      "exit": 0
     },
     {
-      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
-      "exit": 1
+      "cmd": "$WORK/kwhy",
+      "exit": 0
     },
     {
-      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
-      "exit": 1
+      "cmd": "rustc $WORK/generated_why.rs @flags -L . -lstatic=manual -o generated_why",
+      "exit": 0
     },
     {
-      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
-      "exit": 1
+      "cmd": "$WORK/generated_why",
+      "exit": 0
     },
     {
-      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
-      "exit": 1
+      "cmd": "rustc ./release/oracle/record_cases.rs @flags -o record_cases",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/record_cases",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/generated_records.rs @flags -L . -lstatic=manual -o generated_records",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/generated_records",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/setup_cases.rs @flags -L . -lstatic=manual -o setup_cases",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/stock_control_setup_cases.rs @flags -L . -lstatic=manual -o probe_setup_cases",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/setup_cases",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/build_cases.rs @flags -L . -lstatic=manual -o build_cases",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/stock_control_build_cases.rs @flags -L . -lstatic=manual -o probe_build_cases",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/build_cases",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/build_cases generated",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/probe_tests.rs @flags -L . -lstatic=manual -o stockprobes",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/stockprobes",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/probe_tests.rs @flags -L . -lstatic=manual -o kprobes",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/stock_control_kprobes.rs @flags -L . -lstatic=manual -o probe_kprobes",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/kprobes",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/stderr_cases.rs @flags -L . -lstatic=manual -o stderr_cases",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/stock_control_stderr_cases.rs @flags -L . -lstatic=manual -o probe_stderr_cases",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/stderr_cases",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/stderr_cases generated",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/tail_control.rs @flags -L . -lstatic=manual -o tail_control",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/tail_control",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/tail_control.rs @flags -L . -lstatic=manual -o tail_control",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/tail_control",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/android_cases.rs @flags -L . -lstatic=manual -o android_cases",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/stock_control_android_cases.rs @flags -L . -lstatic=manual -o probe_android_cases",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/android_cases",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/android_controls.rs @flags -L . -lstatic=manual -o android_controls",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/android_controls",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/android_controls",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/android_controls",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/sign_cases.rs @flags -L . -lstatic=manual -o sign_cases",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/stock_control_sign_cases.rs @flags -L . -lstatic=manual -o probe_sign_cases",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/sign_cases",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/fault_sign.rs @flags -L . -lstatic=manual -o fault_sign",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/fault_sign",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/fault_sign.rs @flags -L . -lstatic=manual -o fault_sign",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/fault_sign",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/fault_sign.rs @flags -L . -lstatic=manual -o fault_sign",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/fault_sign",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/fault_sign.rs @flags -L . -lstatic=manual -o fault_sign",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/fault_sign",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/step_cases.rs @flags -L . -lstatic=manual -o step_cases",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/stock_control_step_cases.rs @flags -L . -lstatic=manual -o probe_step_cases",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/step_cases",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/control_step.rs @flags -L . -lstatic=manual -o control_step",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/control_step",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/control_step.rs @flags -L . -lstatic=manual -o control_step",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/control_step",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/host_cases.rs @flags -L . -lstatic=manual -o host_cases",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/stock_control_host_cases.rs @flags -L . -lstatic=manual -o probe_host_cases",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/host_cases",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/host_control.rs @flags -L . -lstatic=manual -o host_control",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/host_control",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/host_control",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/host_control",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/push_cases.rs @flags -L . -lstatic=manual -o push_cases",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/stock_control_push_cases.rs @flags -L . -lstatic=manual -o probe_push_cases",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/push_cases",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/push_cases documents",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/push_cases generated",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/receipt_control.rs @flags -L . -lstatic=manual -o receipt_control",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/receipt_control",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/receipt_control",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/receipt_control",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/receipt_control",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/receipt_control",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/symbol_cases.rs @flags -L . -lstatic=manual -o symbol_cases",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/stock_control_symbol_cases.rs @flags -L . -lstatic=manual -o probe_symbol_cases",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/symbol_cases",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/symbol_cases generated",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/migration_cases.rs @flags -L . -lstatic=manual -o migration_cases",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/stock_control_migration_cases.rs @flags -L . -lstatic=manual -o probe_migration_cases",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/migration_cases",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/file_checks.rs @flags -L . -lstatic=manual -o file_checks",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/file_checks",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/file_checks.rs @flags -L . -lstatic=manual -o file_checks",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/file_checks",
+      "exit": 0
     }
   ],
+  "base": {
+    "vendor/base/fields.lsrk": "../base/snapshot/007/fields.lsrk",
+    "vendor/base/json.lsrk": "../base/snapshot/007/json.lsrk",
+    "vendor/base/number.lsrk": "../base/snapshot/007/number.lsrk",
+    "vendor/base/pull.lsrk": "../base/snapshot/007/pull.lsrk",
+    "vendor/base/radix.lsrk": "../base/snapshot/007/radix.lsrk",
+    "vendor/base/text.lsrk": "../base/snapshot/007/text.lsrk",
+    "catalog/vendor/base/dg_reader.lsrk": "../base/snapshot/007/toml/reader.lsrk",
+    "catalog/vendor/base/diagnostic.lsrk": "../base/toml/diagnostic.lsrk",
+    "catalog/vendor/base/digest.lsrk": "../base/snapshot/007/digest.lsrk",
+    "catalog/vendor/base/position.lsrk": "../base/snapshot/007/toml/position.lsrk"
+  },
   "lean": {
-    "approved": 4294,
-    "residual": 2617,
-    "modules": 10
+    "approved": 7072,
+    "residual": 3797,
+    "modules": 28
   },
   "tests": {
     "ok": true,
-    "passed": 352,
+    "passed": 3274,
     "failed": 0,
     "pilot_fuel": 200000000,
     "fuel_exhausted": 0,
@@ -125,26 +581,2591 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 46421.641
+    "elapsed_ms": 52051.379,
+    "test_report_version": 2,
+    "entry_errors": 0
   },
   "wasm32": {
-    "approved": 4294,
-    "residual": 2617,
-    "calls": 2278
+    "approved": 7072,
+    "residual": 3797,
+    "calls": 23064
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "entry_controls": {
+    "xcli_replay": {
+      "driver": "kverify",
+      "skip": "changed output",
+      "replace": "changed output",
+      "stock_returns": 91,
+      "bypass_refused": true
+    },
+    "xcli_session_step": {
+      "driver": "kverify",
+      "skip": "changed output",
+      "replace": "changed output",
+      "stock_returns": 105,
+      "bypass_refused": true
+    },
+    "xcli_ios": {
+      "driver": "ios_cases",
+      "skip": "rejected",
+      "replace": "rejected",
+      "bypass_refused": true
+    },
+    "xcli_macos": {
+      "driver": "mac_cases",
+      "skip": "rejected",
+      "replace": "rejected",
+      "bypass_refused": true
+    },
+    "xcli_update_success": {
+      "driver": "kupdate",
+      "skip": "rejected",
+      "replace": "rejected",
+      "bypass_refused": true
+    },
+    "xcli_catalog_append": {
+      "driver": "kupdate",
+      "skip": "rejected",
+      "replace": "rejected",
+      "bypass_refused": true
+    },
+    "xcli_update": {
+      "driver": "kupdate",
+      "skip": "rejected",
+      "replace": "rejected",
+      "bypass_refused": true
+    },
+    "xcli_revision": {
+      "driver": "kwhy",
+      "skip": "rejected",
+      "replace": "rejected",
+      "stock_returns": 34,
+      "bypass_refused": true
+    },
+    "xcli_why": {
+      "driver": "kwhy",
+      "skip": "changed output",
+      "replace": "changed output",
+      "stock_returns": 84,
+      "bypass_refused": true
+    },
+    "xcli_why_result": {
+      "driver": "kwhy",
+      "skip": "rejected",
+      "replace": "rejected",
+      "stock_returns": 34,
+      "bypass_refused": true
+    },
+    "xcli_record_append": {
+      "driver": "kwhy",
+      "skip": "rejected",
+      "replace": "rejected",
+      "stock_returns": 32,
+      "bypass_refused": true
+    },
+    "xcli_lookup": {
+      "driver": "kwhy",
+      "skip": "rejected",
+      "replace": "rejected",
+      "stock_returns": 34,
+      "bypass_refused": true
+    },
+    "xcli_setup_probe": {
+      "driver": "setup_cases",
+      "skip": "rejected",
+      "replace": "rejected",
+      "stock_returns": 2,
+      "bypass_refused": true
+    },
+    "xcli_setup": {
+      "driver": "setup_cases",
+      "skip": "rejected",
+      "replace": "rejected",
+      "stock_returns": 258,
+      "bypass_refused": true
+    },
+    "xcli_signing_unavailable": {
+      "driver": "setup_cases",
+      "skip": "rejected",
+      "replace": "rejected",
+      "stock_returns": 8,
+      "bypass_refused": true
+    },
+    "xcli_build": {
+      "driver": "build_cases",
+      "skip": "rejected",
+      "replace": "rejected",
+      "stock_returns": 266,
+      "bypass_refused": true
+    },
+    "xcli_build_sdk": {
+      "driver": "kprobes",
+      "skip": "rejected",
+      "replace": "rejected",
+      "stock_returns": 3,
+      "bypass_refused": true
+    },
+    "xcli_web_measure": {
+      "driver": "kprobes",
+      "skip": "rejected",
+      "replace": "rejected",
+      "stock_returns": 2,
+      "bypass_refused": true
+    },
+    "xcli_android_stderr": {
+      "driver": "stderr_cases",
+      "skip": "rejected",
+      "replace": "rejected",
+      "stock_returns": 130,
+      "bypass_refused": true
+    },
+    "xcli_android_begin": {
+      "driver": "android_cases",
+      "skip": "rejected",
+      "replace": "rejected",
+      "stock_returns": 192,
+      "bypass_refused": true
+    },
+    "xcli_android_packet": {
+      "driver": "android_cases",
+      "skip": "rejected",
+      "replace": "rejected",
+      "stock_returns": 192,
+      "bypass_refused": true
+    },
+    "xcli_android_reply": {
+      "driver": "android_cases",
+      "skip": "rejected",
+      "replace": "rejected",
+      "stock_returns": 192,
+      "bypass_refused": true
+    },
+    "xcli_sign_action": {
+      "driver": "sign_cases",
+      "skip": "rejected",
+      "replace": "rejected",
+      "stock_returns": 32,
+      "bypass_refused": true
+    },
+    "xcli_step_line": {
+      "driver": "step_cases",
+      "skip": "rejected",
+      "replace": "rejected",
+      "stock_returns": 102,
+      "bypass_refused": true
+    },
+    "xcli_step_finish": {
+      "driver": "step_cases",
+      "skip": "rejected",
+      "replace": "rejected",
+      "stock_returns": 102,
+      "bypass_refused": true
+    },
+    "xcli_host_pack": {
+      "driver": "host_cases",
+      "skip": "rejected",
+      "replace": "rejected",
+      "stock_returns": 128,
+      "bypass_refused": true
+    },
+    "xcli_push_receipt": {
+      "driver": "push_cases",
+      "skip": "rejected",
+      "replace": "rejected",
+      "stock_returns": 90,
+      "bypass_refused": true
+    },
+    "xcli_push_pair": {
+      "driver": "push_cases",
+      "skip": "rejected",
+      "replace": "rejected",
+      "stock_returns": 74,
+      "bypass_refused": true
+    },
+    "xcli_push": {
+      "driver": "push_cases",
+      "skip": "rejected",
+      "replace": "rejected",
+      "stock_returns": 196,
+      "bypass_refused": true
+    },
+    "xcli_archive_site": {
+      "driver": "symbol_cases",
+      "skip": "rejected",
+      "replace": "rejected",
+      "stock_returns": 12,
+      "bypass_refused": true
+    },
+    "xcli_symbols": {
+      "driver": "symbol_cases",
+      "skip": "rejected",
+      "replace": "rejected",
+      "stock_returns": 60,
+      "bypass_refused": true
+    },
+    "xcli_symbolicate": {
+      "driver": "symbol_cases",
+      "skip": "rejected",
+      "replace": "rejected",
+      "stock_returns": 72,
+      "bypass_refused": true
+    },
+    "xcli_archive_advance": {
+      "driver": "symbol_cases",
+      "skip": "rejected",
+      "replace": "rejected",
+      "stock_returns": 66,
+      "bypass_refused": true
+    },
+    "xcli_files_begin": {
+      "driver": "migration_cases",
+      "skip": "rejected",
+      "replace": "rejected",
+      "stock_returns": 48,
+      "bypass_refused": true
+    },
+    "xcli_migrate": {
+      "driver": "migration_cases",
+      "skip": "rejected",
+      "replace": "rejected",
+      "stock_returns": 48,
+      "bypass_refused": true
+    },
+    "xcli_files_push": {
+      "driver": "migration_cases",
+      "skip": "rejected",
+      "replace": "rejected",
+      "stock_returns": 6,
+      "bypass_refused": true
+    },
+    "xcli_files_select": {
+      "driver": "migration_cases",
+      "skip": "rejected",
+      "replace": "rejected",
+      "stock_returns": 6,
+      "bypass_refused": true
+    }
+  },
   "verify_cases": 196,
+  "ios": {
+    "cases": 48,
+    "steps": 234
+  },
+  "macos": {
+    "cases": 65,
+    "steps": 116
+  },
+  "update_success": 21,
+  "catalog_results": 6,
+  "generated_catalog": 1000000,
   "generated_verify": {
     "total": 1000000,
     "accepted": 359447,
     "documents": 32259
   },
   "update_cases": 104,
+  "adapter_controls": {
+    "xcli_ios": {
+      "changes": 15,
+      "trials": 48,
+      "bypass_refused": true
+    },
+    "xcli_macos": {
+      "changes": 20,
+      "trials": 65,
+      "bypass_refused": true
+    },
+    "xcli_update_success": {
+      "changes": 6,
+      "trials": 104,
+      "bypass_refused": true
+    },
+    "xcli_catalog_append": {
+      "changes": 10,
+      "trials": 104,
+      "bypass_refused": true
+    },
+    "xcli_update": {
+      "changes": 24,
+      "trials": 104,
+      "bypass_refused": true
+    }
+  },
   "update_live": {
     "commands": 4,
     "offline_requests": 1000000
   },
+  "why_cases": 152,
+  "generated_why": {
+    "paths": 1000000,
+    "pins": 508593,
+    "requests": 165817,
+    "original": 12
+  },
+  "record_cases": {
+    "typed": 34,
+    "generated": 1000000
+  },
+  "setup_cases": {
+    "answers": 264,
+    "traces": 256,
+    "live": 2
+  },
+  "build_cases": 266,
+  "build_generated": {
+    "cases": 1000000,
+    "accepted": 242710
+  },
+  "stockprobes": 2,
+  "kprobes": 2,
+  "builder_stderr": {
+    "cases": 130,
+    "generated": 1000000,
+    "invalid": 977368
+  },
+  "stderr_controls": {
+    "skip": 127,
+    "replace": 130
+  },
+  "android_cases": {
+    "cases": 192,
+    "steps": 1064
+  },
+  "android_controls": {
+    "skip": {
+      "answers": 168,
+      "effects": 120
+    },
+    "replace": {
+      "answers": 168,
+      "effects": 120
+    }
+  },
+  "sign_cases": 32,
+  "sign_controls": {
+    "request_skip": 32,
+    "request_replace": 32,
+    "reply_skip": 28,
+    "reply_replace": 28
+  },
+  "step_cases": 51,
+  "step_controls": {
+    "skip": 51,
+    "replace": 51
+  },
+  "host_selection": {
+    "cases": 128,
+    "steps": 600
+  },
+  "host_controls": {
+    "skip": {
+      "answers": 128,
+      "effects": 128
+    },
+    "replace": {
+      "answers": 128,
+      "effects": 128
+    }
+  },
+  "push_cases": 196,
+  "receipt_documents": 25,
+  "generated_push": {
+    "cases": 1000000,
+    "successes": 55472,
+    "invalid_profiles": 666666
+  },
+  "receipt_faults": {
+    "skip_receipt": 48,
+    "replace_receipt": 48,
+    "skip_pair": 48,
+    "replace_pair": 48
+  },
+  "symbol_cases": 72,
+  "generated_symbols": {
+    "cases": 1000000,
+    "successes": 415403,
+    "refusals": 584597
+  },
+  "migration_cases": 48,
+  "migration_controls": {
+    "skip": 6,
+    "replace": 6
+  },
+  "integration": {
+    "stock": {
+      "exact-cli": {
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-cli",
+        "exit": 101,
+        "passed": 163,
+        "failed": 4,
+        "ignored": 0,
+        "failures": [
+          "every_cli_id_is_produced_by_its_fixture",
+          "macos_check_locates_refresh_and_active_motion_alongside_engine_refusals",
+          "macos_reader_refuses_remote_frames_on_every_developer_host",
+          "macos_source_refusals_are_findings"
+        ],
+        "output": [
+          "\"message\": \"The candidate failed the compatibility check: RequiresStagedRecovery { surface: \\\"byte_store\\\", recovery_max_reader: 1, candidate_written: 2 }\",",
+          "\"message\": \"The candidate failed the persisted-state compatibility check: RequiresStagedRecovery { surface: \\\"byte_store\\\", recovery_max_reader: 1, candidate_written: 2 }\","
+        ],
+        "cases": [
+          [
+            "a_build_without_bun_reports_its_brotli_counts",
+            "ok"
+          ],
+          [
+            "a_closed_pipe_keeps_the_verdict",
+            "ok"
+          ],
+          [
+            "a_disabled_press_cue_needs_no_presenter",
+            "ok"
+          ],
+          [
+            "a_file_at_the_old_temporary_name_is_left_alone",
+            "ok"
+          ],
+          [
+            "a_file_with_a_second_hard_link_is_skipped_and_the_others_applied",
+            "ok"
+          ],
+          [
+            "a_full_disk_is_an_environment_error_on_stderr",
+            "ok"
+          ],
+          [
+            "a_host_the_session_cannot_hold_is_refused_by_name",
+            "ok"
+          ],
+          [
+            "a_location_outside_the_workspace_keeps_only_its_crate_path",
+            "ok"
+          ],
+          [
+            "a_panic_is_recorded_with_where_it_happened_and_no_absolute_path",
+            "ok"
+          ],
+          [
+            "a_printed_envelope_keeps_its_code",
+            "ok"
+          ],
+          [
+            "a_private_file_stays_private",
+            "ok"
+          ],
+          [
+            "a_records_file_cut_inside_a_character_is_refused_not_a_panic",
+            "ok"
+          ],
+          [
+            "a_session_verb_with_no_host_acts_on_the_engine_and_takes_a_host_its_row_names",
+            "ok"
+          ],
+          [
+            "a_stale_envelope_suggests_the_command_that_produced_it",
+            "ok"
+          ],
+          [
+            "a_tenfold_governs_record_fits_and_counts_each_cut",
+            "ok"
+          ],
+          [
+            "a_terminal_gets_results_on_stdout_and_refusals_on_stderr",
+            "ok"
+          ],
+          [
+            "a_value_bearing_argument_refuses_a_declared_option_as_its_value",
+            "ok"
+          ],
+          [
+            "an_argument_that_is_not_unicode_is_refused_in_an_envelope",
+            "ok"
+          ],
+          [
+            "an_edit_after_a_command_fix_is_applied_and_every_command_is_next",
+            "ok"
+          ],
+          [
+            "an_installed_browser_open_refuses_absence_in_its_envelope_before_fetch",
+            "ok"
+          ],
+          [
+            "an_installed_web_build_plan_needs_no_browser",
+            "ok"
+          ],
+          [
+            "an_integer_outside_its_range_is_refused_by_name",
+            "ok"
+          ],
+          [
+            "an_unmeasured_document_survives_the_cut",
+            "ok"
+          ],
+          [
+            "android_build_does_not_claim_a_release_without_an_apk",
+            "ok"
+          ],
+          [
+            "android_check_locates_rotation_outside_the_canvas_presenter",
+            "ok"
+          ],
+          [
+            "android_check_uses_the_packagers_collection_port",
+            "ok"
+          ],
+          [
+            "android_motion_requires_a_leaf_after_mounting",
+            "ok"
+          ],
+          [
+            "android_setup_and_build_use_the_selected_sdk_platform",
+            "ok"
+          ],
+          [
+            "apple_collection_preflight_selects_the_standalone_product",
+            "ok"
+          ],
+          [
+            "authored::check_pairs_unsupported_bindings_with_their_own_repairs",
+            "ok"
+          ],
+          [
+            "authored::conditional_root_drawing_names_a_parent_that_admits_the_same_shapes",
+            "ok"
+          ],
+          [
+            "authored::hostless_test_refuses_an_unsupported_native_style",
+            "ok"
+          ],
+          [
+            "authored::hostless_tests_run_actions_on_an_ios_card",
+            "ok"
+          ],
+          [
+            "authored::ios_vector_refusals_locate_each_dynamic_operand",
+            "ok"
+          ],
+          [
+            "authored::native_clipboard_package_write_uses_the_app_grant",
+            "ok"
+          ],
+          [
+            "authored::preview_locates_only_the_refused_literal_link_properties",
+            "ok"
+          ],
+          [
+            "authored::standalone_copy_uses_the_compiled_apps_grant",
+            "ok"
+          ],
+          [
+            "binary_returns_one_envelope_with_the_matching_exit_code",
+            "ok"
+          ],
+          [
+            "board_refusal_fixtures",
+            "ok"
+          ],
+          [
+            "build_ios_plan_classifies_in_process_without_download_or_checkout",
+            "ok"
+          ],
+          [
+            "build_ios_release_unsigned_is_always_refused",
+            "ok"
+          ],
+          [
+            "build_ios_unsigned_emits_pure_stdout_envelope_and_stderr_ndjson_events",
+            "ok"
+          ],
+          [
+            "build_macos_dmg_and_sign_identity_refusal_matrix_and_plan_contract",
+            "ok"
+          ],
+          [
+            "build_macos_notarization_requires_an_explicit_direct_release_identity",
+            "ok"
+          ],
+          [
+            "check_admits_the_editor_buffer_for_the_selected_host_or_preview",
+            "ok"
+          ],
+          [
+            "concurrent_feedback_sends_preserve_all_receipts_and_valid_sent_json",
+            "ok"
+          ],
+          [
+            "dev_refuses_unsupported_registered_host_without_session_engine_wording",
+            "ok"
+          ],
+          [
+            "documented_web_builds_parse",
+            "ok"
+          ],
+          [
+            "every_cli_id_is_produced_by_its_fixture",
+            "FAILED"
+          ],
+          [
+            "every_id_file_verb_and_verdict_of_the_json_is_printed",
+            "ok"
+          ],
+          [
+            "every_machine_applicable_edit_is_applied_and_every_other_is_a_finding",
+            "ok"
+          ],
+          [
+            "every_verb_passes_with_an_envelope_its_schema_accepts",
+            "ok"
+          ],
+          [
+            "exact_build_web_writes_site_and_artifacts_and_refuses_missing_app",
+            "ok"
+          ],
+          [
+            "exact_check_json_piped_into_exact_fix_stdin_repairs_in_one_shot",
+            "ok"
+          ],
+          [
+            "exact_dev_preflight_delegates_stdio_mcp_and_defaults_to_cwd",
+            "ok"
+          ],
+          [
+            "exact_dev_preflight_refuses_unexpected_flags",
+            "ok"
+          ],
+          [
+            "exact_feedback_conforms_to_shared_redaction_vectors",
+            "ok"
+          ],
+          [
+            "exact_feedback_lifecycle_redaction_and_identifier_free_surface",
+            "ok"
+          ],
+          [
+            "exact_holds_the_session_mode",
+            "ok"
+          ],
+          [
+            "exit_status_agrees_with_the_verdict_for_every_verb",
+            "ok"
+          ],
+          [
+            "feedback_send_refuses_path_traversal_and_endpoint_flag_injection",
+            "ok"
+          ],
+          [
+            "fix_states_its_model_in_the_same_words_in_its_schema_and_its_rule",
+            "ok"
+          ],
+          [
+            "fix_writes_the_edit_and_lists_the_rest_as_next",
+            "ok"
+          ],
+          [
+            "git_status_parser_counts_one_char_unstaged_same_suffix_staged_and_renamed_paths",
+            "ok"
+          ],
+          [
+            "host_fact_refusals_locate_only_the_incompatible_resources",
+            "ok"
+          ],
+          [
+            "installed_preflight_refuses_non_utf8_before_selecting_parts",
+            "ok"
+          ],
+          [
+            "ios_and_web_admit_one_height_drag_in_a_keyed_route_stack",
+            "ok"
+          ],
+          [
+            "ios_and_web_share_platform_and_compositor_styles",
+            "ok"
+          ],
+          [
+            "ios_check_locates_each_unpresented_control_alongside_engine_refusals",
+            "ok"
+          ],
+          [
+            "ios_check_locates_repeated_roles_and_a_popover_alongside_engine_refusals",
+            "ok"
+          ],
+          [
+            "ios_distinguishes_a_photo_handle_from_a_release_only_gesture",
+            "ok"
+          ],
+          [
+            "ios_drag_handle_refusals_locate_the_authored_properties",
+            "ok"
+          ],
+          [
+            "ios_style_findings_locate_only_refused_declarations",
+            "ok"
+          ],
+          [
+            "ios_text_and_input_wrap_anywhere",
+            "ok"
+          ],
+          [
+            "list_admission_locates_only_refused_styles_and_lists",
+            "ok"
+          ],
+          [
+            "local_module_starter_preserves_the_manifest_and_refuses_overwrites",
+            "ok"
+          ],
+          [
+            "locale_admission_points_to_the_translation_calls_and_catalog_files",
+            "ok"
+          ],
+          [
+            "mac_host_packs_require_one_pinned_release_operation",
+            "ok"
+          ],
+          [
+            "macos_check_accepts_vertical_padding_on_virtual_lists",
+            "ok"
+          ],
+          [
+            "macos_check_locates_refresh_and_active_motion_alongside_engine_refusals",
+            "FAILED"
+          ],
+          [
+            "macos_check_recognizes_native_scroll_padding_and_margins",
+            "ok"
+          ],
+          [
+            "macos_check_uses_appkit_for_pointer_handlers_and_text_fields",
+            "ok"
+          ],
+          [
+            "macos_checks_keyboard_overlay_support_for_the_window_host",
+            "ok"
+          ],
+          [
+            "macos_reader_refuses_remote_frames_on_every_developer_host",
+            "FAILED"
+          ],
+          [
+            "macos_source_refusals_are_findings",
+            "FAILED"
+          ],
+          [
+            "migration_checklist_inspects_the_named_project_without_writing",
+            "ok"
+          ],
+          [
+            "module_refusals_locate_only_the_calls_that_contribute_to_each_key",
+            "ok"
+          ],
+          [
+            "native_checks_use_the_compiled_entries_own_app",
+            "ok"
+          ],
+          [
+            "native_command_refusals_locate_every_authored_call_once",
+            "ok"
+          ],
+          [
+            "native_computed_style_refusals_skip_admitted_bindings",
+            "ok"
+          ],
+          [
+            "one_carrier_runs_under_several_registry_names",
+            "ok"
+          ],
+          [
+            "one_run_decides_every_file_on_its_own",
+            "ok"
+          ],
+          [
+            "ops::check::stdin_bound_tests::read_bounded_stdin_enforces_limit",
+            "ok"
+          ],
+          [
+            "ops::dev::dev_tests::dev_once_builds_and_returns_valid_envelope",
+            "ok"
+          ],
+          [
+            "ops::dev::dev_tests::dev_refuses_missing_app_contract",
+            "ok"
+          ],
+          [
+            "ops::dev::dev_tests::dev_refuses_pick_with_once_or_web",
+            "ok"
+          ],
+          [
+            "ops::dev::dev_tests::dev_server_advances_version_on_error_and_recovers_on_fix",
+            "ok"
+          ],
+          [
+            "ops::dev::dev_tests::dev_server_enforces_host_origin_line_bounds_symlinks_and_concurrency",
+            "ok"
+          ],
+          [
+            "ops::dev::dev_tests::dev_server_serves_pages_routes_redirects_404_and_reload_script",
+            "ok"
+          ],
+          [
+            "ops::dev::dev_tests::dev_watch_detects_edits_and_new_optional_files",
+            "ok"
+          ],
+          [
+            "ops::dev::watch::publisher_tests::package_design_watches_default_and_required_files",
+            "ok"
+          ],
+          [
+            "ops::dev::watch::publisher_tests::provider_entry_and_declaration_recover_and_retire",
+            "ok"
+          ],
+          [
+            "ops::dev::watch::publisher_tests::published_files_follow_edits_refusals_and_removed_edges",
+            "ok"
+          ],
+          [
+            "ops::dev::watch::publisher_tests::reached_drawer_reports_its_missing_authored_path",
+            "ok"
+          ],
+          [
+            "ops::dev::watch::publisher_tests::surface_admission_rebuilds_on_creation_repair_and_removal",
+            "ok"
+          ],
+          [
+            "ops::dev::watch::publisher_tests::web_preview_tracks_hidden_typescript_imports_through_repair_and_removal",
+            "ok"
+          ],
+          [
+            "ops::dev::watch::tests::discovered_imports_follow_edits_refusals_and_removed_edges",
+            "ok"
+          ],
+          [
+            "ops::dev::watch::tests::seeded_macos_dev_watch_tracks_only_reachable_package_inputs",
+            "ok"
+          ],
+          [
+            "ops::dev::watch::tests::unavailable_inputs_remain_watched_until_each_target_retires_them",
+            "ok"
+          ],
+          [
+            "ops::fix::model::tests::every_derived_output_is_a_function_of_the_items",
+            "ok"
+          ],
+          [
+            "ops::fix::model::tests::next_commands_keep_their_order_and_level_each_exact_duplicate_once",
+            "ok"
+          ],
+          [
+            "ops::fix::replace::tests::a_failed_rename_leaves_the_file_and_no_copy",
+            "ok"
+          ],
+          [
+            "ops::fix::replace::tests::a_file_that_changed_is_left_as_it_is_now",
+            "ok"
+          ],
+          [
+            "ops::fix::replace::tests::a_name_already_taken_is_never_reused_nor_followed",
+            "ok"
+          ],
+          [
+            "ops::fix::replace::tests::a_rehearsal_runs_every_step_but_the_rename_and_leaves_no_copy",
+            "ok"
+          ],
+          [
+            "ops::fix::replace::tests::extended_attributes_and_acls_are_kept_on_macos",
+            "ok"
+          ],
+          [
+            "ops::fix::replace::tests::the_mode_is_kept_even_when_it_forbids_writing",
+            "ok"
+          ],
+          [
+            "ops::fmt::tests::write_atomic_source_replaces_file_and_leaves_no_temp_files",
+            "ok"
+          ],
+          [
+            "ops::release::tests::macos_sdk_accepts_a_versioned_xcode_bundle_or_its_developer_directory",
+            "ok"
+          ],
+          [
+            "ops::release::tests::web_bundle_skips_size_measurement",
+            "ok"
+          ],
+          [
+            "ops::verify::tests::hostless_replays_require_a_positional_target_and_an_os_argument",
+            "ok"
+          ],
+          [
+            "outbox_write_failure_returns_error_and_preserves_staged_diary",
+            "ok"
+          ],
+          [
+            "overlapping_edits_through_two_spellings_skip_the_file",
+            "ok"
+          ],
+          [
+            "parallel_cli_commands_retain_all_telemetry_events_with_unique_ids",
+            "ok"
+          ],
+          [
+            "parse::tests::a_host_the_row_does_not_name_is_refused_by_name",
+            "ok"
+          ],
+          [
+            "parse::tests::a_verb_with_hosts_needs_one",
+            "ok"
+          ],
+          [
+            "parse::tests::a_verb_with_hosts_reads_its_host_then_its_target",
+            "ok"
+          ],
+          [
+            "parse::tests::every_problem_in_a_command_is_reported",
+            "ok"
+          ],
+          [
+            "parse::tests::help_flag_runs_help_for_the_verb",
+            "ok"
+          ],
+          [
+            "parse::tests::help_is_refused_for_what_the_verb_is_refused_for_but_needs_no_host",
+            "ok"
+          ],
+          [
+            "parse::tests::nearest_finds_a_slip_and_nothing_else",
+            "ok"
+          ],
+          [
+            "parse::tests::version_flag_runs_version_verb",
+            "ok"
+          ],
+          [
+            "pem_redaction_strips_private_keys_after_public_certificates_and_unterminated_blocks",
+            "ok"
+          ],
+          [
+            "ported_styles_and_actions_use_the_selected_host_and_grants",
+            "ok"
+          ],
+          [
+            "push_checks_signed_package_siblings_and_refuses_changed_provider_code",
+            "ok"
+          ],
+          [
+            "push_only_succeeds_for_an_explicit_local_check",
+            "ok"
+          ],
+          [
+            "receipt_ids_remain_unique_across_retention_limit_for_independent_streaks",
+            "ok"
+          ],
+          [
+            "records_file_obeys_the_stdin_limit",
+            "ok"
+          ],
+          [
+            "release_plan_derives_metadata_without_opening_a_development_pack",
+            "ok"
+          ],
+          [
+            "release_verbs_report_an_unknown_profile_as_usage",
+            "ok"
+          ],
+          [
+            "renamed_executable_starts_and_verifies_sessions_without_an_alias",
+            "ok"
+          ],
+          [
+            "seeded_a_board_operation_that_keeps_the_checkpoint",
+            "ok"
+          ],
+          [
+            "seeded_a_reopen_that_restores_only_the_declaration",
+            "ok"
+          ],
+          [
+            "seeded_a_select_that_launches_past_the_bound",
+            "ok"
+          ],
+          [
+            "seeded_an_edit_that_reaches_only_one_live_card",
+            "ok"
+          ],
+          [
+            "seeded_static_web_agent_manifest_flag_is_opt_in",
+            "ok"
+          ],
+          [
+            "seeded_web_build_spellings_are_refused",
+            "ok"
+          ],
+          [
+            "session_rows_take_the_hosts_they_list",
+            "ok"
+          ],
+          [
+            "sixty_governing_documents_fit_one_screen",
+            "ok"
+          ],
+          [
+            "static_web::tests::embed_history_and_element_cli_flags_validate_cleanly_1212_002",
+            "ok"
+          ],
+          [
+            "static_web::tests::embed_history_and_element_cli_flags_validate_cleanly_1212_002",
+            "ok"
+          ],
+          [
+            "strict_check_reports_preview_refusals_at_each_use",
+            "ok"
+          ],
+          [
+            "studio_cli",
+            "ok"
+          ],
+          [
+            "the_link_check_detects_both_module_starters_and_their_closures",
+            "ok"
+          ],
+          [
+            "the_process_cli_does_not_link_module_startup",
+            "ok"
+          ],
+          [
+            "the_reference_page_is_current",
+            "ok"
+          ],
+          [
+            "the_reopen_schema_admits_scoped_text_verification",
+            "ok"
+          ],
+          [
+            "the_target_is_found_from_the_end_of_the_command",
+            "ok"
+          ],
+          [
+            "the_terminal_form_of_governs_is_one_screen",
+            "ok"
+          ],
+          [
+            "tool_table_refusals_locate_the_tool_names_even_when_they_share_an_action",
+            "ok"
+          ],
+          [
+            "two_spellings_of_one_file_are_one_file",
+            "ok"
+          ],
+          [
+            "update_releases_flags_enforce_readonly_and_fail_closed_without_trust",
+            "ok"
+          ],
+          [
+            "verbs_and_help_bytes_are_within_their_budget",
+            "ok"
+          ],
+          [
+            "web_check_uses_the_entire_unsaved_buffer_set",
+            "ok"
+          ],
+          [
+            "web_check_uses_the_selected_entry_and_unsaved_source",
+            "ok"
+          ],
+          [
+            "web_checks_the_saved_or_overlaid_contract_against_the_typescript_export",
+            "ok"
+          ],
+          [
+            "web_refusal_points_to_a_command_the_cli_parses",
+            "ok"
+          ]
+        ]
+      },
+      "exact-session-verify": {
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-session-verify --test cli",
+        "exit": 101,
+        "passed": 24,
+        "failed": 2,
+        "ignored": 7,
+        "failures": [
+          "seeded_lost_clear_replays_each_edit_and_reports_the_missing_patch",
+          "seeded_notes_save_reports_the_wire_body_and_replays_the_two_inputs"
+        ],
+        "output": [
+          "left: String(\"incomplete (hostless): 9 held, 0 false, 1 unknown\")",
+          "right: \"incomplete (hostless): 8 held, 0 false, 2 unknown\"",
+          "called `Option::unwrap()` on a `None` value"
+        ],
+        "cases": [
+          [
+            "a_false_claim_is_a_finding_with_the_commands_that_replay_it",
+            "ok"
+          ],
+          [
+            "a_handle_answers_at_once_and_wait_takes_the_receipt",
+            "ok"
+          ],
+          [
+            "an_option_like_edit_replays_as_a_value",
+            "ok"
+          ],
+          [
+            "due_timers_can_reach_a_state_in_deadline_order",
+            "ok"
+          ],
+          [
+            "failure_witness_tries_a_replay_even_after_an_outcome_with_no_named_view",
+            "ok"
+          ],
+          [
+            "hello_passes_with_its_receipt",
+            "ok"
+          ],
+          [
+            "hourly_app_call_failure_covers_a_release_that_a_later_reply_cancels",
+            "ignored"
+          ],
+          [
+            "hourly_app_call_failures_read_the_settled_scene",
+            "ignored"
+          ],
+          [
+            "hourly_app_call_ordering_uses_retired_capabilities",
+            "ignored"
+          ],
+          [
+            "hourly_seeded_app_call_duplicate_sent_to_a_live_call_is_refused",
+            "ignored"
+          ],
+          [
+            "hourly_seeded_app_call_without_a_presentation_check_is_refused",
+            "ignored"
+          ],
+          [
+            "no_app_is_refused_by_name",
+            "ok"
+          ],
+          [
+            "one_time_results_are_probed_and_restore_refuses_a_stale_reply",
+            "ok"
+          ],
+          [
+            "request_failures_are_delivered_and_the_declared_failed_state_is_shown",
+            "ok"
+          ],
+          [
+            "seeded_a_duplicate_delivered_to_another_live_capability_is_refused",
+            "ok"
+          ],
+          [
+            "seeded_an_unnamed_failure_cannot_mask_a_replayable_witness",
+            "ok"
+          ],
+          [
+            "seeded_lost_clear_replays_each_edit_and_reports_the_missing_patch",
+            "FAILED"
+          ],
+          [
+            "seeded_notes_save_reports_the_wire_body_and_replays_the_two_inputs",
+            "FAILED"
+          ],
+          [
+            "seeded_request_without_a_presentation_check_is_refused",
+            "ok"
+          ],
+          [
+            "seeded_skipping_the_due_timer_is_refused",
+            "ok"
+          ],
+          [
+            "seeded_term_obligation_that_drops_a_warning_is_refused",
+            "ok"
+          ],
+          [
+            "seeded_term_obligation_that_omits_render_work_is_refused",
+            "ok"
+          ],
+          [
+            "seeded_url_comparing_the_live_state_to_itself_is_refused",
+            "ok"
+          ],
+          [
+            "termination_has_one_identical_claim_at_one_and_eight_states",
+            "ok"
+          ],
+          [
+            "termination_names_each_input_even_when_the_runtime_meter_trips",
+            "ok"
+          ],
+          [
+            "termination_points_to_timer_and_sequence_declarations",
+            "ok"
+          ],
+          [
+            "the_routed_fixture_has_its_receipt_and_its_session_does_not_move",
+            "ok"
+          ],
+          [
+            "typed_failures::hourly_app_sources_are_validated_and_unmatched_calls_use_the_carrier",
+            "ignored"
+          ],
+          [
+            "typed_failures::hourly_typed_call_counterexamples_run_as_authored_tests",
+            "ignored"
+          ],
+          [
+            "typed_failures::seeded_a_different_failure_word_cannot_refute_the_fact",
+            "ok"
+          ],
+          [
+            "typed_failures::typed_fetch_counterexamples_run_as_authored_tests",
+            "ok"
+          ],
+          [
+            "url_cold_open_keeps_the_declared_context_and_leaves_local_state_out",
+            "ok"
+          ],
+          [
+            "verify_reads_image_routes_and_names_unread_records_without_moving_the_session",
+            "ok"
+          ]
+        ]
+      }
+    },
+    "adapter": {
+      "exact-cli": {
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-cli",
+        "exit": 101,
+        "passed": 163,
+        "failed": 4,
+        "ignored": 0,
+        "failures": [
+          "every_cli_id_is_produced_by_its_fixture",
+          "macos_check_locates_refresh_and_active_motion_alongside_engine_refusals",
+          "macos_reader_refuses_remote_frames_on_every_developer_host",
+          "macos_source_refusals_are_findings"
+        ],
+        "output": [
+          "\"message\": \"The candidate failed the compatibility check: RequiresStagedRecovery { surface: \\\"byte_store\\\", recovery_max_reader: 1, candidate_written: 2 }\",",
+          "\"message\": \"The candidate failed the persisted-state compatibility check: RequiresStagedRecovery { surface: \\\"byte_store\\\", recovery_max_reader: 1, candidate_written: 2 }\","
+        ],
+        "cases": [
+          [
+            "a_build_without_bun_reports_its_brotli_counts",
+            "ok"
+          ],
+          [
+            "a_closed_pipe_keeps_the_verdict",
+            "ok"
+          ],
+          [
+            "a_disabled_press_cue_needs_no_presenter",
+            "ok"
+          ],
+          [
+            "a_file_at_the_old_temporary_name_is_left_alone",
+            "ok"
+          ],
+          [
+            "a_file_with_a_second_hard_link_is_skipped_and_the_others_applied",
+            "ok"
+          ],
+          [
+            "a_full_disk_is_an_environment_error_on_stderr",
+            "ok"
+          ],
+          [
+            "a_host_the_session_cannot_hold_is_refused_by_name",
+            "ok"
+          ],
+          [
+            "a_location_outside_the_workspace_keeps_only_its_crate_path",
+            "ok"
+          ],
+          [
+            "a_panic_is_recorded_with_where_it_happened_and_no_absolute_path",
+            "ok"
+          ],
+          [
+            "a_printed_envelope_keeps_its_code",
+            "ok"
+          ],
+          [
+            "a_private_file_stays_private",
+            "ok"
+          ],
+          [
+            "a_records_file_cut_inside_a_character_is_refused_not_a_panic",
+            "ok"
+          ],
+          [
+            "a_session_verb_with_no_host_acts_on_the_engine_and_takes_a_host_its_row_names",
+            "ok"
+          ],
+          [
+            "a_stale_envelope_suggests_the_command_that_produced_it",
+            "ok"
+          ],
+          [
+            "a_tenfold_governs_record_fits_and_counts_each_cut",
+            "ok"
+          ],
+          [
+            "a_terminal_gets_results_on_stdout_and_refusals_on_stderr",
+            "ok"
+          ],
+          [
+            "a_value_bearing_argument_refuses_a_declared_option_as_its_value",
+            "ok"
+          ],
+          [
+            "an_argument_that_is_not_unicode_is_refused_in_an_envelope",
+            "ok"
+          ],
+          [
+            "an_edit_after_a_command_fix_is_applied_and_every_command_is_next",
+            "ok"
+          ],
+          [
+            "an_installed_browser_open_refuses_absence_in_its_envelope_before_fetch",
+            "ok"
+          ],
+          [
+            "an_installed_web_build_plan_needs_no_browser",
+            "ok"
+          ],
+          [
+            "an_integer_outside_its_range_is_refused_by_name",
+            "ok"
+          ],
+          [
+            "an_unmeasured_document_survives_the_cut",
+            "ok"
+          ],
+          [
+            "android_build_does_not_claim_a_release_without_an_apk",
+            "ok"
+          ],
+          [
+            "android_check_locates_rotation_outside_the_canvas_presenter",
+            "ok"
+          ],
+          [
+            "android_check_uses_the_packagers_collection_port",
+            "ok"
+          ],
+          [
+            "android_motion_requires_a_leaf_after_mounting",
+            "ok"
+          ],
+          [
+            "android_setup_and_build_use_the_selected_sdk_platform",
+            "ok"
+          ],
+          [
+            "apple_collection_preflight_selects_the_standalone_product",
+            "ok"
+          ],
+          [
+            "authored::check_pairs_unsupported_bindings_with_their_own_repairs",
+            "ok"
+          ],
+          [
+            "authored::conditional_root_drawing_names_a_parent_that_admits_the_same_shapes",
+            "ok"
+          ],
+          [
+            "authored::hostless_test_refuses_an_unsupported_native_style",
+            "ok"
+          ],
+          [
+            "authored::hostless_tests_run_actions_on_an_ios_card",
+            "ok"
+          ],
+          [
+            "authored::ios_vector_refusals_locate_each_dynamic_operand",
+            "ok"
+          ],
+          [
+            "authored::native_clipboard_package_write_uses_the_app_grant",
+            "ok"
+          ],
+          [
+            "authored::preview_locates_only_the_refused_literal_link_properties",
+            "ok"
+          ],
+          [
+            "authored::standalone_copy_uses_the_compiled_apps_grant",
+            "ok"
+          ],
+          [
+            "binary_returns_one_envelope_with_the_matching_exit_code",
+            "ok"
+          ],
+          [
+            "board_refusal_fixtures",
+            "ok"
+          ],
+          [
+            "build_ios_plan_classifies_in_process_without_download_or_checkout",
+            "ok"
+          ],
+          [
+            "build_ios_release_unsigned_is_always_refused",
+            "ok"
+          ],
+          [
+            "build_ios_unsigned_emits_pure_stdout_envelope_and_stderr_ndjson_events",
+            "ok"
+          ],
+          [
+            "build_macos_dmg_and_sign_identity_refusal_matrix_and_plan_contract",
+            "ok"
+          ],
+          [
+            "build_macos_notarization_requires_an_explicit_direct_release_identity",
+            "ok"
+          ],
+          [
+            "check_admits_the_editor_buffer_for_the_selected_host_or_preview",
+            "ok"
+          ],
+          [
+            "concurrent_feedback_sends_preserve_all_receipts_and_valid_sent_json",
+            "ok"
+          ],
+          [
+            "dev_refuses_unsupported_registered_host_without_session_engine_wording",
+            "ok"
+          ],
+          [
+            "documented_web_builds_parse",
+            "ok"
+          ],
+          [
+            "every_cli_id_is_produced_by_its_fixture",
+            "FAILED"
+          ],
+          [
+            "every_id_file_verb_and_verdict_of_the_json_is_printed",
+            "ok"
+          ],
+          [
+            "every_machine_applicable_edit_is_applied_and_every_other_is_a_finding",
+            "ok"
+          ],
+          [
+            "every_verb_passes_with_an_envelope_its_schema_accepts",
+            "ok"
+          ],
+          [
+            "exact_build_web_writes_site_and_artifacts_and_refuses_missing_app",
+            "ok"
+          ],
+          [
+            "exact_check_json_piped_into_exact_fix_stdin_repairs_in_one_shot",
+            "ok"
+          ],
+          [
+            "exact_dev_preflight_delegates_stdio_mcp_and_defaults_to_cwd",
+            "ok"
+          ],
+          [
+            "exact_dev_preflight_refuses_unexpected_flags",
+            "ok"
+          ],
+          [
+            "exact_feedback_conforms_to_shared_redaction_vectors",
+            "ok"
+          ],
+          [
+            "exact_feedback_lifecycle_redaction_and_identifier_free_surface",
+            "ok"
+          ],
+          [
+            "exact_holds_the_session_mode",
+            "ok"
+          ],
+          [
+            "exit_status_agrees_with_the_verdict_for_every_verb",
+            "ok"
+          ],
+          [
+            "feedback_send_refuses_path_traversal_and_endpoint_flag_injection",
+            "ok"
+          ],
+          [
+            "fix_states_its_model_in_the_same_words_in_its_schema_and_its_rule",
+            "ok"
+          ],
+          [
+            "fix_writes_the_edit_and_lists_the_rest_as_next",
+            "ok"
+          ],
+          [
+            "git_status_parser_counts_one_char_unstaged_same_suffix_staged_and_renamed_paths",
+            "ok"
+          ],
+          [
+            "host_fact_refusals_locate_only_the_incompatible_resources",
+            "ok"
+          ],
+          [
+            "installed_preflight_refuses_non_utf8_before_selecting_parts",
+            "ok"
+          ],
+          [
+            "ios_and_web_admit_one_height_drag_in_a_keyed_route_stack",
+            "ok"
+          ],
+          [
+            "ios_and_web_share_platform_and_compositor_styles",
+            "ok"
+          ],
+          [
+            "ios_check_locates_each_unpresented_control_alongside_engine_refusals",
+            "ok"
+          ],
+          [
+            "ios_check_locates_repeated_roles_and_a_popover_alongside_engine_refusals",
+            "ok"
+          ],
+          [
+            "ios_distinguishes_a_photo_handle_from_a_release_only_gesture",
+            "ok"
+          ],
+          [
+            "ios_drag_handle_refusals_locate_the_authored_properties",
+            "ok"
+          ],
+          [
+            "ios_style_findings_locate_only_refused_declarations",
+            "ok"
+          ],
+          [
+            "ios_text_and_input_wrap_anywhere",
+            "ok"
+          ],
+          [
+            "list_admission_locates_only_refused_styles_and_lists",
+            "ok"
+          ],
+          [
+            "local_module_starter_preserves_the_manifest_and_refuses_overwrites",
+            "ok"
+          ],
+          [
+            "locale_admission_points_to_the_translation_calls_and_catalog_files",
+            "ok"
+          ],
+          [
+            "mac_host_packs_require_one_pinned_release_operation",
+            "ok"
+          ],
+          [
+            "macos_check_accepts_vertical_padding_on_virtual_lists",
+            "ok"
+          ],
+          [
+            "macos_check_locates_refresh_and_active_motion_alongside_engine_refusals",
+            "FAILED"
+          ],
+          [
+            "macos_check_recognizes_native_scroll_padding_and_margins",
+            "ok"
+          ],
+          [
+            "macos_check_uses_appkit_for_pointer_handlers_and_text_fields",
+            "ok"
+          ],
+          [
+            "macos_checks_keyboard_overlay_support_for_the_window_host",
+            "ok"
+          ],
+          [
+            "macos_reader_refuses_remote_frames_on_every_developer_host",
+            "FAILED"
+          ],
+          [
+            "macos_source_refusals_are_findings",
+            "FAILED"
+          ],
+          [
+            "migration_checklist_inspects_the_named_project_without_writing",
+            "ok"
+          ],
+          [
+            "module_refusals_locate_only_the_calls_that_contribute_to_each_key",
+            "ok"
+          ],
+          [
+            "native_checks_use_the_compiled_entries_own_app",
+            "ok"
+          ],
+          [
+            "native_command_refusals_locate_every_authored_call_once",
+            "ok"
+          ],
+          [
+            "native_computed_style_refusals_skip_admitted_bindings",
+            "ok"
+          ],
+          [
+            "one_carrier_runs_under_several_registry_names",
+            "ok"
+          ],
+          [
+            "one_run_decides_every_file_on_its_own",
+            "ok"
+          ],
+          [
+            "ops::check::stdin_bound_tests::read_bounded_stdin_enforces_limit",
+            "ok"
+          ],
+          [
+            "ops::dev::dev_tests::dev_once_builds_and_returns_valid_envelope",
+            "ok"
+          ],
+          [
+            "ops::dev::dev_tests::dev_refuses_missing_app_contract",
+            "ok"
+          ],
+          [
+            "ops::dev::dev_tests::dev_refuses_pick_with_once_or_web",
+            "ok"
+          ],
+          [
+            "ops::dev::dev_tests::dev_server_advances_version_on_error_and_recovers_on_fix",
+            "ok"
+          ],
+          [
+            "ops::dev::dev_tests::dev_server_enforces_host_origin_line_bounds_symlinks_and_concurrency",
+            "ok"
+          ],
+          [
+            "ops::dev::dev_tests::dev_server_serves_pages_routes_redirects_404_and_reload_script",
+            "ok"
+          ],
+          [
+            "ops::dev::dev_tests::dev_watch_detects_edits_and_new_optional_files",
+            "ok"
+          ],
+          [
+            "ops::dev::watch::publisher_tests::package_design_watches_default_and_required_files",
+            "ok"
+          ],
+          [
+            "ops::dev::watch::publisher_tests::provider_entry_and_declaration_recover_and_retire",
+            "ok"
+          ],
+          [
+            "ops::dev::watch::publisher_tests::published_files_follow_edits_refusals_and_removed_edges",
+            "ok"
+          ],
+          [
+            "ops::dev::watch::publisher_tests::reached_drawer_reports_its_missing_authored_path",
+            "ok"
+          ],
+          [
+            "ops::dev::watch::publisher_tests::surface_admission_rebuilds_on_creation_repair_and_removal",
+            "ok"
+          ],
+          [
+            "ops::dev::watch::publisher_tests::web_preview_tracks_hidden_typescript_imports_through_repair_and_removal",
+            "ok"
+          ],
+          [
+            "ops::dev::watch::tests::discovered_imports_follow_edits_refusals_and_removed_edges",
+            "ok"
+          ],
+          [
+            "ops::dev::watch::tests::seeded_macos_dev_watch_tracks_only_reachable_package_inputs",
+            "ok"
+          ],
+          [
+            "ops::dev::watch::tests::unavailable_inputs_remain_watched_until_each_target_retires_them",
+            "ok"
+          ],
+          [
+            "ops::fix::model::tests::every_derived_output_is_a_function_of_the_items",
+            "ok"
+          ],
+          [
+            "ops::fix::model::tests::next_commands_keep_their_order_and_level_each_exact_duplicate_once",
+            "ok"
+          ],
+          [
+            "ops::fix::replace::tests::a_failed_rename_leaves_the_file_and_no_copy",
+            "ok"
+          ],
+          [
+            "ops::fix::replace::tests::a_file_that_changed_is_left_as_it_is_now",
+            "ok"
+          ],
+          [
+            "ops::fix::replace::tests::a_name_already_taken_is_never_reused_nor_followed",
+            "ok"
+          ],
+          [
+            "ops::fix::replace::tests::a_rehearsal_runs_every_step_but_the_rename_and_leaves_no_copy",
+            "ok"
+          ],
+          [
+            "ops::fix::replace::tests::extended_attributes_and_acls_are_kept_on_macos",
+            "ok"
+          ],
+          [
+            "ops::fix::replace::tests::the_mode_is_kept_even_when_it_forbids_writing",
+            "ok"
+          ],
+          [
+            "ops::fmt::tests::write_atomic_source_replaces_file_and_leaves_no_temp_files",
+            "ok"
+          ],
+          [
+            "ops::release::tests::macos_sdk_accepts_a_versioned_xcode_bundle_or_its_developer_directory",
+            "ok"
+          ],
+          [
+            "ops::release::tests::web_bundle_skips_size_measurement",
+            "ok"
+          ],
+          [
+            "ops::verify::tests::hostless_replays_require_a_positional_target_and_an_os_argument",
+            "ok"
+          ],
+          [
+            "outbox_write_failure_returns_error_and_preserves_staged_diary",
+            "ok"
+          ],
+          [
+            "overlapping_edits_through_two_spellings_skip_the_file",
+            "ok"
+          ],
+          [
+            "parallel_cli_commands_retain_all_telemetry_events_with_unique_ids",
+            "ok"
+          ],
+          [
+            "parse::tests::a_host_the_row_does_not_name_is_refused_by_name",
+            "ok"
+          ],
+          [
+            "parse::tests::a_verb_with_hosts_needs_one",
+            "ok"
+          ],
+          [
+            "parse::tests::a_verb_with_hosts_reads_its_host_then_its_target",
+            "ok"
+          ],
+          [
+            "parse::tests::every_problem_in_a_command_is_reported",
+            "ok"
+          ],
+          [
+            "parse::tests::help_flag_runs_help_for_the_verb",
+            "ok"
+          ],
+          [
+            "parse::tests::help_is_refused_for_what_the_verb_is_refused_for_but_needs_no_host",
+            "ok"
+          ],
+          [
+            "parse::tests::nearest_finds_a_slip_and_nothing_else",
+            "ok"
+          ],
+          [
+            "parse::tests::version_flag_runs_version_verb",
+            "ok"
+          ],
+          [
+            "pem_redaction_strips_private_keys_after_public_certificates_and_unterminated_blocks",
+            "ok"
+          ],
+          [
+            "ported_styles_and_actions_use_the_selected_host_and_grants",
+            "ok"
+          ],
+          [
+            "push_checks_signed_package_siblings_and_refuses_changed_provider_code",
+            "ok"
+          ],
+          [
+            "push_only_succeeds_for_an_explicit_local_check",
+            "ok"
+          ],
+          [
+            "receipt_ids_remain_unique_across_retention_limit_for_independent_streaks",
+            "ok"
+          ],
+          [
+            "records_file_obeys_the_stdin_limit",
+            "ok"
+          ],
+          [
+            "release_plan_derives_metadata_without_opening_a_development_pack",
+            "ok"
+          ],
+          [
+            "release_verbs_report_an_unknown_profile_as_usage",
+            "ok"
+          ],
+          [
+            "renamed_executable_starts_and_verifies_sessions_without_an_alias",
+            "ok"
+          ],
+          [
+            "seeded_a_board_operation_that_keeps_the_checkpoint",
+            "ok"
+          ],
+          [
+            "seeded_a_reopen_that_restores_only_the_declaration",
+            "ok"
+          ],
+          [
+            "seeded_a_select_that_launches_past_the_bound",
+            "ok"
+          ],
+          [
+            "seeded_an_edit_that_reaches_only_one_live_card",
+            "ok"
+          ],
+          [
+            "seeded_static_web_agent_manifest_flag_is_opt_in",
+            "ok"
+          ],
+          [
+            "seeded_web_build_spellings_are_refused",
+            "ok"
+          ],
+          [
+            "session_rows_take_the_hosts_they_list",
+            "ok"
+          ],
+          [
+            "sixty_governing_documents_fit_one_screen",
+            "ok"
+          ],
+          [
+            "static_web::tests::embed_history_and_element_cli_flags_validate_cleanly_1212_002",
+            "ok"
+          ],
+          [
+            "static_web::tests::embed_history_and_element_cli_flags_validate_cleanly_1212_002",
+            "ok"
+          ],
+          [
+            "strict_check_reports_preview_refusals_at_each_use",
+            "ok"
+          ],
+          [
+            "studio_cli",
+            "ok"
+          ],
+          [
+            "the_link_check_detects_both_module_starters_and_their_closures",
+            "ok"
+          ],
+          [
+            "the_process_cli_does_not_link_module_startup",
+            "ok"
+          ],
+          [
+            "the_reference_page_is_current",
+            "ok"
+          ],
+          [
+            "the_reopen_schema_admits_scoped_text_verification",
+            "ok"
+          ],
+          [
+            "the_target_is_found_from_the_end_of_the_command",
+            "ok"
+          ],
+          [
+            "the_terminal_form_of_governs_is_one_screen",
+            "ok"
+          ],
+          [
+            "tool_table_refusals_locate_the_tool_names_even_when_they_share_an_action",
+            "ok"
+          ],
+          [
+            "two_spellings_of_one_file_are_one_file",
+            "ok"
+          ],
+          [
+            "update_releases_flags_enforce_readonly_and_fail_closed_without_trust",
+            "ok"
+          ],
+          [
+            "verbs_and_help_bytes_are_within_their_budget",
+            "ok"
+          ],
+          [
+            "web_check_uses_the_entire_unsaved_buffer_set",
+            "ok"
+          ],
+          [
+            "web_check_uses_the_selected_entry_and_unsaved_source",
+            "ok"
+          ],
+          [
+            "web_checks_the_saved_or_overlaid_contract_against_the_typescript_export",
+            "ok"
+          ],
+          [
+            "web_refusal_points_to_a_command_the_cli_parses",
+            "ok"
+          ]
+        ]
+      },
+      "exact-session-verify": {
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-session-verify --test cli",
+        "exit": 101,
+        "passed": 24,
+        "failed": 2,
+        "ignored": 7,
+        "failures": [
+          "seeded_lost_clear_replays_each_edit_and_reports_the_missing_patch",
+          "seeded_notes_save_reports_the_wire_body_and_replays_the_two_inputs"
+        ],
+        "output": [
+          "left: String(\"incomplete (hostless): 9 held, 0 false, 1 unknown\")",
+          "right: \"incomplete (hostless): 8 held, 0 false, 2 unknown\"",
+          "called `Option::unwrap()` on a `None` value"
+        ],
+        "cases": [
+          [
+            "a_false_claim_is_a_finding_with_the_commands_that_replay_it",
+            "ok"
+          ],
+          [
+            "a_handle_answers_at_once_and_wait_takes_the_receipt",
+            "ok"
+          ],
+          [
+            "an_option_like_edit_replays_as_a_value",
+            "ok"
+          ],
+          [
+            "due_timers_can_reach_a_state_in_deadline_order",
+            "ok"
+          ],
+          [
+            "failure_witness_tries_a_replay_even_after_an_outcome_with_no_named_view",
+            "ok"
+          ],
+          [
+            "hello_passes_with_its_receipt",
+            "ok"
+          ],
+          [
+            "hourly_app_call_failure_covers_a_release_that_a_later_reply_cancels",
+            "ignored"
+          ],
+          [
+            "hourly_app_call_failures_read_the_settled_scene",
+            "ignored"
+          ],
+          [
+            "hourly_app_call_ordering_uses_retired_capabilities",
+            "ignored"
+          ],
+          [
+            "hourly_seeded_app_call_duplicate_sent_to_a_live_call_is_refused",
+            "ignored"
+          ],
+          [
+            "hourly_seeded_app_call_without_a_presentation_check_is_refused",
+            "ignored"
+          ],
+          [
+            "no_app_is_refused_by_name",
+            "ok"
+          ],
+          [
+            "one_time_results_are_probed_and_restore_refuses_a_stale_reply",
+            "ok"
+          ],
+          [
+            "request_failures_are_delivered_and_the_declared_failed_state_is_shown",
+            "ok"
+          ],
+          [
+            "seeded_a_duplicate_delivered_to_another_live_capability_is_refused",
+            "ok"
+          ],
+          [
+            "seeded_an_unnamed_failure_cannot_mask_a_replayable_witness",
+            "ok"
+          ],
+          [
+            "seeded_lost_clear_replays_each_edit_and_reports_the_missing_patch",
+            "FAILED"
+          ],
+          [
+            "seeded_notes_save_reports_the_wire_body_and_replays_the_two_inputs",
+            "FAILED"
+          ],
+          [
+            "seeded_request_without_a_presentation_check_is_refused",
+            "ok"
+          ],
+          [
+            "seeded_skipping_the_due_timer_is_refused",
+            "ok"
+          ],
+          [
+            "seeded_term_obligation_that_drops_a_warning_is_refused",
+            "ok"
+          ],
+          [
+            "seeded_term_obligation_that_omits_render_work_is_refused",
+            "ok"
+          ],
+          [
+            "seeded_url_comparing_the_live_state_to_itself_is_refused",
+            "ok"
+          ],
+          [
+            "termination_has_one_identical_claim_at_one_and_eight_states",
+            "ok"
+          ],
+          [
+            "termination_names_each_input_even_when_the_runtime_meter_trips",
+            "ok"
+          ],
+          [
+            "termination_points_to_timer_and_sequence_declarations",
+            "ok"
+          ],
+          [
+            "the_routed_fixture_has_its_receipt_and_its_session_does_not_move",
+            "ok"
+          ],
+          [
+            "typed_failures::hourly_app_sources_are_validated_and_unmatched_calls_use_the_carrier",
+            "ignored"
+          ],
+          [
+            "typed_failures::hourly_typed_call_counterexamples_run_as_authored_tests",
+            "ignored"
+          ],
+          [
+            "typed_failures::seeded_a_different_failure_word_cannot_refute_the_fact",
+            "ok"
+          ],
+          [
+            "typed_failures::typed_fetch_counterexamples_run_as_authored_tests",
+            "ok"
+          ],
+          [
+            "url_cold_open_keeps_the_declared_context_and_leaves_local_state_out",
+            "ok"
+          ],
+          [
+            "verify_reads_image_routes_and_names_unread_records_without_moving_the_session",
+            "ok"
+          ]
+        ]
+      }
+    }
+  },
+  "ios_mutations": {
+    "sha256": "0d9d14206eda080a42ae6ad04c322ab0bc24ab45ea313eced61f3312494a1a56",
+    "command": "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat prefix ios.lsrk vectors > check.lsrk && \"$LASER\" test check.lsrk --pilot-fuel 200000000 --json",
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "refused": 40,
+    "equivalent": []
+  },
+  "macos_mutations": {
+    "sha256": "91f2c1fd82e9a399d90f16c758aa331cfe45fea54061e8ab032f5ebbe3a7a7fe",
+    "command": "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat prefix macos.lsrk vectors > check.lsrk && \"$LASER\" test check.lsrk --pilot-fuel 200000000 --json",
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "refused": 39,
+    "equivalent": [
+      [
+        "macos.lsrk",
+        "97",
+        "n==0",
+        "false"
+      ]
+    ]
+  },
+  "success_mutations": {
+    "sha256": "3093340a35a163cc2a18d7029456c2c1d9680f71de2694e5da8afd4116e49104",
+    "command": "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; head -1 success.lsrk > check.lsrk && cat prefix >> check.lsrk && tail -n +2 success.lsrk >> check.lsrk && cat vectors >> check.lsrk && \"$LASER\" test check.lsrk --pilot-fuel 200000000 --json",
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "refused": 38,
+    "equivalent": [
+      [
+        "success.lsrk",
+        "38",
+        ">",
+        ">="
+      ],
+      [
+        "success.lsrk",
+        "38",
+        "<",
+        "<="
+      ]
+    ]
+  },
+  "archive_mutations": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": "61492f73cce43f718369a01ec2d282d374d0a469438d7e653a55af6e8e93a762",
+    "fast": "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; head -1 archive.lsrk > check.lsrk && cat prefix >> check.lsrk && tail -n +2 archive.lsrk >> check.lsrk && cat fast >> check.lsrk && \"$LASER\" test check.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+    "command": "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; head -1 archive.lsrk > check.lsrk && cat prefix >> check.lsrk && tail -n +2 archive.lsrk >> check.lsrk && cat vectors >> check.lsrk && \"$LASER\" test check.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+    "table": "ba8453bd7c3e5c8dfc2338660ceb2ef5c075407f22af054fc6534f0cb804d77a",
+    "refused": 40,
+    "equivalent": []
+  },
+  "catalog_writer_mutations": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": "caaea8d602521b54f0e3c1ecd7774a4f36ee98255c4ab61471cc11f12fc3deca",
+    "fast": "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; head -1 catalog_writer.lsrk > check.lsrk && cat prefix >> check.lsrk && tail -n +2 catalog_writer.lsrk >> check.lsrk && cat fast >> check.lsrk && \"$LASER\" test check.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+    "command": "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; head -1 catalog_writer.lsrk > check.lsrk && cat prefix >> check.lsrk && tail -n +2 catalog_writer.lsrk >> check.lsrk && cat vectors >> check.lsrk && \"$LASER\" test check.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+    "table": "04b7bc73e13182f61782429bf0897d4e75848b49d70234a8aa05622b7a2a9a89",
+    "refused": 40,
+    "equivalent": []
+  },
+  "session_rows_mutations": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": "cdf965a86dc1846600eeaff5f0d0a597e1fcdbfaa768a5014c06a81b5af693d9",
+    "fast": "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; head -1 session_rows.lsrk > check.lsrk && cat prefix >> check.lsrk && tail -n +2 session_rows.lsrk >> check.lsrk && cat fast >> check.lsrk && \"$LASER\" test check.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+    "command": "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; head -1 session_rows.lsrk > check.lsrk && cat prefix >> check.lsrk && tail -n +2 session_rows.lsrk >> check.lsrk && cat vectors >> check.lsrk && \"$LASER\" test check.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+    "table": "b84236158cc7aca7b221c7d7f4cff2327cbccb2e2cabcab384d228dd1734774f",
+    "refused": 40,
+    "equivalent": []
+  },
+  "build_record_mutations": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": "f2a4189fe6879a45f58dece88b2e2115a3d15b234740b0efd82408b0658cbeab",
+    "fast": "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; head -1 build_record.lsrk > check.lsrk && cat prefix >> check.lsrk && tail -n +2 build_record.lsrk >> check.lsrk && cat fast >> check.lsrk && \"$LASER\" test check.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+    "command": "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; head -1 build_record.lsrk > check.lsrk && cat prefix >> check.lsrk && tail -n +2 build_record.lsrk >> check.lsrk && cat vectors >> check.lsrk && \"$LASER\" test check.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+    "table": "1fe0628d156f9e5eb7a089d7b8475a5bc833ff7687c8397466acbb52eadc0952",
+    "refused": 40,
+    "equivalent": []
+  },
+  "sweeps": {
+    "ios": {
+      "sha256": "99eb9752de079509d10d2e62890b5d89293501849eaf5f81af90491ccdd49f4a",
+      "refused": [
+        "default sdk",
+        "release skips metadata",
+        "source finding",
+        "stamp refusal",
+        "release gate",
+        "plan before release",
+        "blocked stamp",
+        "blocker separator",
+        "host label",
+        "host required",
+        "store policy",
+        "output root",
+        "signing gate",
+        "allow unpinned",
+        "product summary",
+        "product paths"
+      ],
+      "commands": [
+        {
+          "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+          "exit": 1
+        },
+        {
+          "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+          "exit": 1
+        }
+      ]
+    },
+    "verify": {
+      "sha256": "3f7cc64e3968565500aae3807c0bc4b6df77d9f56ef10614efdf3f4e6ac7ce53",
+      "refused": [
+        "bare dash",
+        "dash option",
+        "host name",
+        "duration prefix",
+        "negative zero",
+        "finite",
+        "duration sign",
+        "float parse",
+        "JSON delimiter",
+        "JSON suffix",
+        "JSON whitespace",
+        "type option",
+        "decoded NUL",
+        "text flag",
+        "input NUL",
+        "first space",
+        "history",
+        "node prefix",
+        "unknown operation",
+        "type arity",
+        "verdict",
+        "counterexample",
+        "inputs",
+        "fact text",
+        "explanation",
+        "nonstring",
+        "empty inputs",
+        "count",
+        "rollback",
+        "claims",
+        "properties",
+        "item depth"
+      ],
+      "commands": [
+        {
+          "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+          "exit": 1
+        },
+        {
+          "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+          "exit": 1
+        },
+        {
+          "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+          "exit": 1
+        },
+        {
+          "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+          "exit": 1
+        }
+      ]
+    },
+    "update": {
+      "sha256": "94637e6b5c095e9d1b39988092a540d6eb25086c5723179c823f7c81d671954a",
+      "refused": [
+        "pages precedence",
+        "explicit root",
+        "read only",
+        "origin",
+        "check",
+        "update",
+        "default anchor",
+        "environment",
+        "explicit beats environment",
+        "all pages",
+        "json flag",
+        "fix title",
+        "trust fix",
+        "missing id",
+        "offline text",
+        "known id",
+        "internal",
+        "default remedy",
+        "own remedy",
+        "remedy separator",
+        "durability",
+        "pending",
+        "saved",
+        "reason",
+        "actual",
+        "empty remedy",
+        "successful check",
+        "age warning",
+        "age document",
+        "app loss",
+        "request completion",
+        "terminal success"
+      ],
+      "commands": [
+        {
+          "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+          "exit": 1
+        },
+        {
+          "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+          "exit": 1
+        },
+        {
+          "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+          "exit": 1
+        },
+        {
+          "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+          "exit": 1
+        }
+      ]
+    },
+    "why": {
+      "sha256": "643b2b49ce62744e0b1227a468799d65df11e1b3472c845f1f6b723ff6ad36b8",
+      "refused": [
+        "separator",
+        "trailing dot",
+        "parent",
+        "UTF-8",
+        "installed first",
+        "invalid pin",
+        "file component",
+        "compiled revision",
+        "source presence",
+        "executable read",
+        "read error",
+        "read detail",
+        "digest input",
+        "digest length",
+        "host subject",
+        "property subject",
+        "absolute",
+        "relative",
+        "parent path",
+        "app file",
+        "refusal text",
+        "build text",
+        "subject field",
+        "typed record"
+      ],
+      "commands": [
+        {
+          "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+          "exit": 1
+        },
+        {
+          "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+          "exit": 1
+        },
+        {
+          "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+          "exit": 1
+        }
+      ]
+    },
+    "setup": {
+      "sha256": "0f74e2f55213a7643a6e16eff475670eaa3d54a6dbf9fb578d40a624d411ee5a",
+      "refused": [
+        "non-Apple sequence",
+        "remote variable",
+        "skip macOS",
+        "ios application",
+        "developer path",
+        "explicit selection",
+        "symlink selection",
+        "preferred directory",
+        "secondary path",
+        "SDK test",
+        "ios presence",
+        "remote presence",
+        "macos presence",
+        "android presence",
+        "host fallback",
+        "host parse",
+        "check mode",
+        "ios target",
+        "macos target",
+        "android sdk",
+        "remote host",
+        "platform order",
+        "ready mode",
+        "reason",
+        "remedy",
+        "separator",
+        "bundle error",
+        "lost",
+        "repair",
+        "command arity",
+        "executable",
+        "unsigned"
+      ],
+      "commands": [
+        {
+          "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+          "exit": 1
+        },
+        {
+          "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+          "exit": 1
+        },
+        {
+          "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+          "exit": 1
+        },
+        {
+          "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+          "exit": 1
+        }
+      ]
+    },
+    "push": {
+      "sha256": "181b05c96c1e7b949c891dd00791a0cebd5a8f9de6dbdb41a2adfdee7371a446",
+      "refused": [
+        "Unicode profile",
+        "default profile",
+        "unknown profile",
+        "profile omission",
+        "malformed profile",
+        "missing pair",
+        "pair diagnostic",
+        "read recovery",
+        "read candidate",
+        "provider request",
+        "first error",
+        "second error",
+        "diagnostic fix",
+        "mixed inputs",
+        "local check only",
+        "no publication",
+        "repair count",
+        "check option",
+        "profile option",
+        "no receipts",
+        "rollback verdict",
+        "native verdict",
+        "release target",
+        "publish label",
+        "evolution heading",
+        "compatibility",
+        "repair",
+        "range",
+        "sourced collection",
+        "staged recovery",
+        "surface",
+        "reader version",
+        "candidate version"
+      ],
+      "commands": [
+        {
+          "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+          "exit": 1
+        },
+        {
+          "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+          "exit": 1
+        },
+        {
+          "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+          "exit": 1
+        }
+      ]
+    },
+    "symbols": {
+      "sha256": "b18b179176df77b2b0b7414b8ff4f03b386176e80eb353a1ac5a77d1305e7ce9",
+      "refused": [
+        "target optional",
+        "archive required",
+        "precedence",
+        "fault usage",
+        "archive usage",
+        "read fault",
+        "read archive",
+        "fault label",
+        "archive label",
+        "as entered",
+        "resolved",
+        "decode error",
+        "refusal",
+        "digest priority",
+        "bundle debug",
+        "binary debug",
+        "digest type",
+        "table",
+        "panic kind",
+        "bytecode module",
+        "first missing",
+        "unknown site",
+        "location order",
+        "source file",
+        "source line",
+        "source column",
+        "no symbol",
+        "empty symbol",
+        "fatal code",
+        "rollback sequence",
+        "rollback reason",
+        "rollback exits",
+        "empty frames",
+        "frame separator",
+        "release text",
+        "summary"
+      ],
+      "commands": [
+        {
+          "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+          "exit": 1
+        },
+        {
+          "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+          "exit": 1
+        },
+        {
+          "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+          "exit": 1
+        }
+      ]
+    },
+    "migrate": {
+      "sha256": "6aa5f476a954f24a1b5a9d6b4dc9301a8900c3b2fad0bddf26dc50ab35095df7",
+      "refused": [
+        "authoring",
+        "data layer",
+        "persistence",
+        "keychain",
+        "copy order",
+        "database",
+        "trust",
+        "precedence",
+        "inventory",
+        "inventory count",
+        "policy",
+        "inventory text",
+        "early return",
+        "open limit",
+        "manifest request",
+        "walk request",
+        "walk depth",
+        "empty walk",
+        "migration request",
+        "another file",
+        "manifest label",
+        "manifest pointer",
+        "file column",
+        "file line",
+        "unchanged",
+        "ready",
+        "inspection",
+        "late failure",
+        "walk failure",
+        "truncated",
+        "depth warning",
+        "lines",
+        "bad pointer"
+      ],
+      "commands": [
+        {
+          "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+          "exit": 1
+        },
+        {
+          "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+          "exit": 1
+        },
+        {
+          "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+          "exit": 1
+        }
+      ]
+    }
+  },
   "mutations": [
+    "default sdk",
+    "release skips metadata",
+    "source finding",
+    "stamp refusal",
+    "release gate",
+    "plan before release",
+    "blocked stamp",
+    "blocker separator",
+    "host label",
+    "host required",
+    "store policy",
+    "output root",
+    "signing gate",
+    "allow unpinned",
+    "product summary",
+    "product paths",
     "bare dash",
     "dash option",
     "host name",
@@ -208,6 +3229,169 @@
     "age document",
     "app loss",
     "request completion",
-    "terminal success"
-  ]
+    "terminal success",
+    "separator",
+    "trailing dot",
+    "parent",
+    "UTF-8",
+    "installed first",
+    "invalid pin",
+    "file component",
+    "compiled revision",
+    "source presence",
+    "executable read",
+    "read error",
+    "read detail",
+    "digest input",
+    "digest length",
+    "host subject",
+    "property subject",
+    "absolute",
+    "relative",
+    "parent path",
+    "app file",
+    "refusal text",
+    "build text",
+    "subject field",
+    "typed record",
+    "non-Apple sequence",
+    "remote variable",
+    "skip macOS",
+    "ios application",
+    "developer path",
+    "explicit selection",
+    "symlink selection",
+    "preferred directory",
+    "secondary path",
+    "SDK test",
+    "ios presence",
+    "remote presence",
+    "macos presence",
+    "android presence",
+    "host fallback",
+    "host parse",
+    "check mode",
+    "ios target",
+    "macos target",
+    "android sdk",
+    "remote host",
+    "platform order",
+    "ready mode",
+    "reason",
+    "remedy",
+    "separator",
+    "bundle error",
+    "lost",
+    "repair",
+    "command arity",
+    "executable",
+    "unsigned",
+    "Unicode profile",
+    "default profile",
+    "unknown profile",
+    "profile omission",
+    "malformed profile",
+    "missing pair",
+    "pair diagnostic",
+    "read recovery",
+    "read candidate",
+    "provider request",
+    "first error",
+    "second error",
+    "diagnostic fix",
+    "mixed inputs",
+    "local check only",
+    "no publication",
+    "repair count",
+    "check option",
+    "profile option",
+    "no receipts",
+    "rollback verdict",
+    "native verdict",
+    "release target",
+    "publish label",
+    "evolution heading",
+    "compatibility",
+    "repair",
+    "range",
+    "sourced collection",
+    "staged recovery",
+    "surface",
+    "reader version",
+    "candidate version",
+    "target optional",
+    "archive required",
+    "precedence",
+    "fault usage",
+    "archive usage",
+    "read fault",
+    "read archive",
+    "fault label",
+    "archive label",
+    "as entered",
+    "resolved",
+    "decode error",
+    "refusal",
+    "digest priority",
+    "bundle debug",
+    "binary debug",
+    "digest type",
+    "table",
+    "panic kind",
+    "bytecode module",
+    "first missing",
+    "unknown site",
+    "location order",
+    "source file",
+    "source line",
+    "source column",
+    "no symbol",
+    "empty symbol",
+    "fatal code",
+    "rollback sequence",
+    "rollback reason",
+    "rollback exits",
+    "empty frames",
+    "frame separator",
+    "release text",
+    "summary",
+    "authoring",
+    "data layer",
+    "persistence",
+    "keychain",
+    "copy order",
+    "database",
+    "trust",
+    "precedence",
+    "inventory",
+    "inventory count",
+    "policy",
+    "inventory text",
+    "early return",
+    "open limit",
+    "manifest request",
+    "walk request",
+    "walk depth",
+    "empty walk",
+    "migration request",
+    "another file",
+    "manifest label",
+    "manifest pointer",
+    "file column",
+    "file line",
+    "unchanged",
+    "ready",
+    "inspection",
+    "late failure",
+    "walk failure",
+    "truncated",
+    "depth warning",
+    "lines",
+    "bad pointer"
+  ],
+  "rungs": {
+    "1": "lean and wasm32",
+    "2": "tests, Rust comparisons and mutations",
+    "3": "integration compared by name, stock failures remain"
+  }
 }

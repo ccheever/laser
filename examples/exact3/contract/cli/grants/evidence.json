@@ -515,6 +515,39 @@
         "exit": 0
       },
       {
+        "name": "loan_bounds",
+        "cwd": "$WORK",
+        "command": "./app_cases capacities",
+        "exit": 0,
+        "comparisons": 56
+      },
+      {
+        "name": "compile_loan_yes",
+        "cwd": "$WORK",
+        "command": "rustc --edition=2024 -O -C overflow-checks=yes -C debug-assertions=no loan_test.rs",
+        "exit": 0
+      },
+      {
+        "name": "overflow_yes",
+        "cwd": "$WORK",
+        "command": "./loan_test",
+        "exit": 0,
+        "comparisons": 56
+      },
+      {
+        "name": "compile_loan_no",
+        "cwd": "$WORK",
+        "command": "rustc --edition=2024 -O -C overflow-checks=no -C debug-assertions=yes loan_test.rs",
+        "exit": 0
+      },
+      {
+        "name": "overflow_no",
+        "cwd": "$WORK",
+        "command": "./loan_test",
+        "exit": 0,
+        "comparisons": 56
+      },
+      {
         "name": "compile_runtime_probe",
         "cwd": "$WORK",
         "command": "rustc @runtime_probe.args",
@@ -526,7 +559,9 @@
         "command": "./runtime_probe literals native",
         "exit": 0,
         "equal": true,
-        "called": true
+        "called": true,
+        "consumed": true,
+        "refused": false
       },
       {
         "name": "rust_literals",
@@ -534,7 +569,19 @@
         "command": "./runtime_probe literals rust",
         "exit": 7,
         "equal": true,
-        "called": false
+        "called": false,
+        "consumed": false,
+        "refused": true
+      },
+      {
+        "name": "after_literals",
+        "cwd": "$WORK",
+        "command": "./runtime_probe literals after",
+        "exit": 7,
+        "equal": true,
+        "called": true,
+        "consumed": false,
+        "refused": true
       },
       {
         "name": "native_keys",
@@ -542,7 +589,9 @@
         "command": "./runtime_probe keys native",
         "exit": 0,
         "equal": true,
-        "called": true
+        "called": true,
+        "consumed": true,
+        "refused": false
       },
       {
         "name": "rust_keys",
@@ -550,7 +599,19 @@
         "command": "./runtime_probe keys rust",
         "exit": 7,
         "equal": true,
-        "called": false
+        "called": false,
+        "consumed": false,
+        "refused": true
+      },
+      {
+        "name": "after_keys",
+        "cwd": "$WORK",
+        "command": "./runtime_probe keys after",
+        "exit": 7,
+        "equal": true,
+        "called": true,
+        "consumed": false,
+        "refused": true
       },
       {
         "name": "native_decode_grant",
@@ -558,7 +619,9 @@
         "command": "./runtime_probe decode_grant native",
         "exit": 0,
         "equal": true,
-        "called": true
+        "called": true,
+        "consumed": true,
+        "refused": false
       },
       {
         "name": "rust_decode_grant",
@@ -566,7 +629,19 @@
         "command": "./runtime_probe decode_grant rust",
         "exit": 7,
         "equal": true,
-        "called": false
+        "called": false,
+        "consumed": false,
+        "refused": true
+      },
+      {
+        "name": "after_decode_grant",
+        "cwd": "$WORK",
+        "command": "./runtime_probe decode_grant after",
+        "exit": 7,
+        "equal": true,
+        "called": true,
+        "consumed": false,
+        "refused": true
       },
       {
         "name": "native_kept_names",
@@ -574,7 +649,9 @@
         "command": "./runtime_probe kept_names native",
         "exit": 0,
         "equal": true,
-        "called": true
+        "called": true,
+        "consumed": true,
+        "refused": false
       },
       {
         "name": "rust_kept_names",
@@ -582,7 +659,19 @@
         "command": "./runtime_probe kept_names rust",
         "exit": 7,
         "equal": true,
-        "called": false
+        "called": false,
+        "consumed": false,
+        "refused": true
+      },
+      {
+        "name": "after_kept_names",
+        "cwd": "$WORK",
+        "command": "./runtime_probe kept_names after",
+        "exit": 7,
+        "equal": true,
+        "called": true,
+        "consumed": false,
+        "refused": true
       },
       {
         "name": "native_source_use",
@@ -590,7 +679,9 @@
         "command": "./runtime_probe source_use native",
         "exit": 0,
         "equal": true,
-        "called": true
+        "called": true,
+        "consumed": true,
+        "refused": false
       },
       {
         "name": "rust_source_use",
@@ -598,7 +689,19 @@
         "command": "./runtime_probe source_use rust",
         "exit": 7,
         "equal": true,
-        "called": false
+        "called": false,
+        "consumed": false,
+        "refused": true
+      },
+      {
+        "name": "after_source_use",
+        "cwd": "$WORK",
+        "command": "./runtime_probe source_use after",
+        "exit": 7,
+        "equal": true,
+        "called": true,
+        "consumed": false,
+        "refused": true
       },
       {
         "name": "native_check",
@@ -606,7 +709,9 @@
         "command": "./runtime_probe check native",
         "exit": 0,
         "equal": true,
-        "called": true
+        "called": true,
+        "consumed": true,
+        "refused": false
       },
       {
         "name": "rust_check",
@@ -614,7 +719,19 @@
         "command": "./runtime_probe check rust",
         "exit": 7,
         "equal": true,
-        "called": false
+        "called": false,
+        "consumed": false,
+        "refused": true
+      },
+      {
+        "name": "after_check",
+        "cwd": "$WORK",
+        "command": "./runtime_probe check after",
+        "exit": 7,
+        "equal": true,
+        "called": true,
+        "consumed": false,
+        "refused": true
       },
       {
         "name": "app_answers",
@@ -1023,7 +1140,9 @@
             "source": "if c<128: return as_u8(c)"
           }
         ],
-        "timeouts": []
+        "timeouts": [],
+        "verified_inputs_sha256": "f726033b77bc874e62e0e1c7f99d9878b3a3b4c077684f332edf2ec14983f0b3",
+        "verified_revision": "5d622d4113"
       },
       {
         "name": "audit_keywords",
@@ -1048,7 +1167,9 @@
             "source": "if start>s.len or s.len-start<word.len: return CLI_NO_WORD"
           }
         ],
-        "timeouts": []
+        "timeouts": [],
+        "verified_inputs_sha256": "00738f4ee1f38496d90e0f93f4782135a9853ad31f2df02c72e55b6ea11f8a28",
+        "verified_revision": "5d622d4113"
       },
       {
         "name": "audit_literals",
@@ -1073,7 +1194,9 @@
             "source": "if i==s.len: break"
           }
         ],
-        "timeouts": []
+        "timeouts": [],
+        "verified_inputs_sha256": "662c1c92975575baee18166b93710d5f19ab2db02966b7b2ca260c39fe2e66e6",
+        "verified_revision": "5d622d4113"
       },
       {
         "name": "audit_keys",
@@ -1128,7 +1251,9 @@
             "source": "more=false"
           }
         ],
-        "timeouts": []
+        "timeouts": [],
+        "verified_inputs_sha256": "a3f02b06da52437c2573dd5605d96bd04c54d608f95661fb756cdc7f5f795ec5",
+        "verified_revision": "5d622d4113"
       },
       {
         "name": "audit_escape",
@@ -1142,7 +1267,9 @@
         "seeded": 40,
         "refused": 40,
         "survivors": [],
-        "timeouts": []
+        "timeouts": [],
+        "verified_inputs_sha256": "88bd8d8a3728f40ef168936302150fa39970b90102056b75d914fdbb865116e1",
+        "verified_revision": "5d622d4113"
       },
       {
         "name": "audit_collect",
@@ -1167,7 +1294,9 @@
             "source": "if size<0: return size"
           }
         ],
-        "timeouts": []
+        "timeouts": [],
+        "verified_inputs_sha256": "3e034466ba09be806823bd7185828f2c3f4db461093ec56807b525ffe77955b4",
+        "verified_revision": "5d622d4113"
       },
       {
         "name": "audit_files",
@@ -1181,7 +1310,9 @@
         "seeded": 40,
         "refused": 40,
         "survivors": [],
-        "timeouts": []
+        "timeouts": [],
+        "verified_inputs_sha256": "695709efc2397a3ae44b0fb2630ecd47b7c301f52f0be19384bd1216d3d3a248",
+        "verified_revision": "5d622d4113"
       },
       {
         "name": "audit_metadata",
@@ -1206,7 +1337,9 @@
             "source": "if end<0: return 0"
           }
         ],
-        "timeouts": []
+        "timeouts": [],
+        "verified_inputs_sha256": "681f316c7a69ec95cff35b56f21d06aba6a0ee75961d608b6bac2a4dc8a94dd0",
+        "verified_revision": "5d622d4113"
       },
       {
         "name": "audit_uses",
@@ -1220,7 +1353,9 @@
         "seeded": 40,
         "refused": 40,
         "survivors": [],
-        "timeouts": []
+        "timeouts": [],
+        "verified_inputs_sha256": "7c4b37717f96f47ca10e0d90e8633944b49c216776642c5a8129b9e4e3268a18",
+        "verified_revision": "5d622d4113"
       },
       {
         "name": "audit_kept",
@@ -1235,7 +1370,9 @@
         "refused": 40,
         "survivors": [],
         "timeouts": [],
-        "reused": true
+        "reused": true,
+        "verified_inputs_sha256": "7f574bd5206508d60e6e79ffcfa856cc6396b3df62a421c7ddfe143c39dbba37",
+        "verified_revision": "5d622d4113"
       },
       {
         "name": "audit_warnings",
@@ -1272,7 +1409,9 @@
             "source": "return cli_message_size(cli_midi_message(call:, key:, base:, ts:, granted: true, has: false, edit dst:))"
           }
         ],
-        "timeouts": []
+        "timeouts": [],
+        "verified_inputs_sha256": "15f12c2924eb914ca973a989f8fa7b2db251116812431d94069f09876ef08c84",
+        "verified_revision": "5d622d4113"
       },
       {
         "name": "audit_schedule",
@@ -1286,7 +1425,9 @@
         "seeded": 40,
         "refused": 40,
         "survivors": [],
-        "timeouts": []
+        "timeouts": [],
+        "verified_inputs_sha256": "f1a0a137619ec3204204606276ff005b5a4659d72f5904c7252d730b11bf8ae6",
+        "verified_revision": "5d622d4113"
       },
       {
         "name": "audit_publish_warnings",
@@ -1323,7 +1464,9 @@
             "source": "if kind<3: id=0"
           }
         ],
-        "timeouts": []
+        "timeouts": [],
+        "verified_inputs_sha256": "edb23093d4a21ac8cd51c23e6ab4e54aa89a8da17298a547e25e1c9a20ca5afc",
+        "verified_revision": "5d622d4113"
       },
       {
         "name": "audit_walk_statements",
@@ -1348,7 +1491,9 @@
             "source": "if depth==0: return -2"
           }
         ],
-        "timeouts": []
+        "timeouts": [],
+        "verified_inputs_sha256": "68e563be642a5978217e4066db3b29abfbd5c50502a0494982b1857fcf825edc",
+        "verified_revision": "5d622d4113"
       },
       {
         "name": "account_adapter",
@@ -1384,10 +1529,10 @@
         "cwd": "$WORK/tree",
         "command": "cargo test --offline --locked --no-fail-fast -p contract -p exact-agent-mcp -- --test-threads=2",
         "exit": 101,
-        "error": "     Running tests/hardening_and_reads.rs (target/debug/build/exact-agent-mcp/28bc7c2cf9d6959e/out/hardening_and_reads-28bc7c2cf9d6959e)\n\nrunning 6 tests\ntest seeded_approval_request_carries_verified_diffs ... ok\ntest seeded_context_resource_validates_p10_route ... ok\ntest seeded_drift_reports_actionable_context_without_replacement_receipt ... ok\ntest seeded_query_enforces_policy_and_byte_bounds ... ok\ntest seeded_redacted_fields_never_leak_to_agent ... ok\ntest seeded_commit_audit_isolation_session_budgets_and_unbounded_replay ... ok\n\ntest result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.23s\n\n     Running tests/mcp.rs (target/debug/build/exact-agent-mcp/31723a62854991e2/out/mcp-31723a62854991e2)\n\nrunning 4 tests\ntest seeded_constant_tool_surface_and_bounded_describe ... ok\ntest seeded_invoke_refuses_drifted_receipt_and_preserves_store ... ok\ntest seeded_handoff_url_and_bounded_audit_ring ... ok\ntest seeded_malformed_and_oversized_frames_fail_closed ... ok\n\ntest result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s\n\n   Doc-tests contract\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n   Doc-tests exact_agent_mcp\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: 6 targets failed:\n    `-p contract --test it`\n    `-p contract --test llp1248_wave1`\n    `-p contract --test pages`\n    `-p contract --test ported`\n    `-p contract --test preflight`\n    `-p contract --test vnext`\n",
+        "error": "0 filtered out; finished in 0.23s\n\n     Running tests/hardening_and_reads.rs (target/debug/build/exact-agent-mcp/28bc7c2cf9d6959e/out/hardening_and_reads-28bc7c2cf9d6959e)\n\nrunning 6 tests\ntest seeded_approval_request_carries_verified_diffs ... ok\ntest seeded_context_resource_validates_p10_route ... ok\ntest seeded_drift_reports_actionable_context_without_replacement_receipt ... ok\ntest seeded_query_enforces_policy_and_byte_bounds ... ok\ntest seeded_redacted_fields_never_leak_to_agent ... ok\ntest seeded_commit_audit_isolation_session_budgets_and_unbounded_replay ... ok\n\ntest result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s\n\n     Running tests/mcp.rs (target/debug/build/exact-agent-mcp/31723a62854991e2/out/mcp-31723a62854991e2)\n\nrunning 4 tests\ntest seeded_constant_tool_surface_and_bounded_describe ... ok\ntest seeded_invoke_refuses_drifted_receipt_and_preserves_store ... ok\ntest seeded_handoff_url_and_bounded_audit_ring ... ok\ntest seeded_malformed_and_oversized_frames_fail_closed ... ok\n\ntest result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s\n\n   Doc-tests contract\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n   Doc-tests exact_agent_mcp\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: 5 targets failed:\n    `-p contract --test it`\n    `-p contract --test llp1248_wave1`\n    `-p contract --test pages`\n    `-p contract --test ported`\n    `-p contract --test vnext`\n",
         "contract": {
-          "passed": 2274,
-          "failed": 117,
+          "passed": 2275,
+          "failed": 116,
           "ignored": 4
         },
         "exact-agent-mcp": {
@@ -1480,7 +1625,6 @@
           "refreshes::a_network_resource_is_asked_the_host_only_when_the_reply_lands",
           "refreshes::a_send_shows_through_the_overlay_and_refreshes_what_it_declares_when_answered",
           "refreshes::an_argument_change_keeps_the_identical_request_in_flight",
-          "regressions::interrupted_publication_recovers_before_retrying",
           "rem::a_root_font_size_rescales_rem_and_em_in_one_commit",
           "rem::the_apps_percentage_follows_the_hosts_size",
           "rem::the_apps_root_font_size_lands_in_its_commit_over_the_hosts",
@@ -1538,10 +1682,10 @@
         "cwd": "$WORK/tree",
         "command": "cargo test --offline --locked --no-fail-fast -p contract -p exact-agent-mcp -- --test-threads=2",
         "exit": 101,
-        "error": "     Running tests/hardening_and_reads.rs (target/debug/build/exact-agent-mcp/28bc7c2cf9d6959e/out/hardening_and_reads-28bc7c2cf9d6959e)\n\nrunning 6 tests\ntest seeded_approval_request_carries_verified_diffs ... ok\ntest seeded_context_resource_validates_p10_route ... ok\ntest seeded_drift_reports_actionable_context_without_replacement_receipt ... ok\ntest seeded_query_enforces_policy_and_byte_bounds ... ok\ntest seeded_redacted_fields_never_leak_to_agent ... ok\ntest seeded_commit_audit_isolation_session_budgets_and_unbounded_replay ... ok\n\ntest result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.31s\n\n     Running tests/mcp.rs (target/debug/build/exact-agent-mcp/31723a62854991e2/out/mcp-31723a62854991e2)\n\nrunning 4 tests\ntest seeded_constant_tool_surface_and_bounded_describe ... ok\ntest seeded_invoke_refuses_drifted_receipt_and_preserves_store ... ok\ntest seeded_malformed_and_oversized_frames_fail_closed ... ok\ntest seeded_handoff_url_and_bounded_audit_ring ... ok\n\ntest result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s\n\n   Doc-tests contract\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n   Doc-tests exact_agent_mcp\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: 6 targets failed:\n    `-p contract --test it`\n    `-p contract --test llp1248_wave1`\n    `-p contract --test pages`\n    `-p contract --test ported`\n    `-p contract --test preflight`\n    `-p contract --test vnext`\n",
+        "error": "0 filtered out; finished in 0.22s\n\n     Running tests/hardening_and_reads.rs (target/debug/build/exact-agent-mcp/28bc7c2cf9d6959e/out/hardening_and_reads-28bc7c2cf9d6959e)\n\nrunning 6 tests\ntest seeded_approval_request_carries_verified_diffs ... ok\ntest seeded_context_resource_validates_p10_route ... ok\ntest seeded_drift_reports_actionable_context_without_replacement_receipt ... ok\ntest seeded_query_enforces_policy_and_byte_bounds ... ok\ntest seeded_redacted_fields_never_leak_to_agent ... ok\ntest seeded_commit_audit_isolation_session_budgets_and_unbounded_replay ... ok\n\ntest result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s\n\n     Running tests/mcp.rs (target/debug/build/exact-agent-mcp/31723a62854991e2/out/mcp-31723a62854991e2)\n\nrunning 4 tests\ntest seeded_constant_tool_surface_and_bounded_describe ... ok\ntest seeded_invoke_refuses_drifted_receipt_and_preserves_store ... ok\ntest seeded_handoff_url_and_bounded_audit_ring ... ok\ntest seeded_malformed_and_oversized_frames_fail_closed ... ok\n\ntest result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s\n\n   Doc-tests contract\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n   Doc-tests exact_agent_mcp\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: 5 targets failed:\n    `-p contract --test it`\n    `-p contract --test llp1248_wave1`\n    `-p contract --test pages`\n    `-p contract --test ported`\n    `-p contract --test vnext`\n",
         "contract": {
-          "passed": 2274,
-          "failed": 117,
+          "passed": 2275,
+          "failed": 116,
           "ignored": 4
         },
         "exact-agent-mcp": {
@@ -1634,7 +1778,6 @@
           "refreshes::a_network_resource_is_asked_the_host_only_when_the_reply_lands",
           "refreshes::a_send_shows_through_the_overlay_and_refreshes_what_it_declares_when_answered",
           "refreshes::an_argument_change_keeps_the_identical_request_in_flight",
-          "regressions::interrupted_publication_recovers_before_retrying",
           "rem::a_root_font_size_rescales_rem_and_em_in_one_commit",
           "rem::the_apps_percentage_follows_the_hosts_size",
           "rem::the_apps_root_font_size_lands_in_its_commit_over_the_hosts",
@@ -1687,6 +1830,115 @@
     "CARGO_MANIFEST_DIR": "$RUST_TREE/contract/cli",
     "TMPDIR": "$WORK"
   },
+  "base": {
+    "snapshot": "007",
+    "matches": {
+      "ascii.lsrk": [
+        "005",
+        "006",
+        "007"
+      ],
+      "checksum.lsrk": [
+        "003",
+        "004",
+        "005",
+        "006",
+        "007"
+      ],
+      "codec.lsrk": [
+        "006",
+        "007"
+      ],
+      "cursor.lsrk": [
+        "003",
+        "004",
+        "005",
+        "006",
+        "007"
+      ],
+      "digest.lsrk": [
+        "006",
+        "007"
+      ],
+      "fields.lsrk": [
+        "003",
+        "004",
+        "005",
+        "006",
+        "007"
+      ],
+      "ignore.lsrk": [
+        "006",
+        "007"
+      ],
+      "json.lsrk": [
+        "006",
+        "007"
+      ],
+      "merge.lsrk": [
+        "005",
+        "006",
+        "007"
+      ],
+      "narrow.lsrk": [
+        "005",
+        "006",
+        "007"
+      ],
+      "number.lsrk": [
+        "006",
+        "007"
+      ],
+      "order.lsrk": [
+        "002",
+        "003",
+        "004",
+        "005",
+        "006",
+        "007"
+      ],
+      "pull.lsrk": [
+        "006",
+        "007"
+      ],
+      "radix.lsrk": [
+        "006",
+        "007"
+      ],
+      "sizes.lsrk": [
+        "005",
+        "006",
+        "007"
+      ],
+      "table.lsrk": [
+        "003",
+        "004",
+        "005",
+        "006",
+        "007"
+      ],
+      "text.lsrk": [
+        "005",
+        "006",
+        "007"
+      ],
+      "toml/position.lsrk": [
+        "005",
+        "006",
+        "007"
+      ],
+      "toml/reader.lsrk": [
+        "007"
+      ],
+      "vector.lsrk": [
+        "003",
+        "004",
+        "005",
+        "006",
+        "007"
+      ]
+    }
+  },
   "compiler_version": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
   "rustc_version": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "runtime_controls": [
@@ -1697,6 +1949,11 @@
     "source_use",
     "check"
   ],
+  "runtime_counts": {
+    "entries": 6,
+    "skipped": 6,
+    "discarded": 6
+  },
   "integration_groups": [
     "grants"
   ],
@@ -1759,7 +2016,17 @@
     "unsaved::unsaved_text_of_a_used_file_is_built_with_its_app",
     "unsaved::unsaved_text_on_stdin_gives_what_the_same_text_saved_gives"
   ],
-  "failed_steps": [
-    "integration"
-  ]
+  "integration_comparison": {
+    "matched": 2414,
+    "required": 51,
+    "outcomes_sha256": "5eeff4b9744edbdc5ee2dbc158258e91de42c65a20582cd6f4391c992eb8649a",
+    "shared_failures": 116,
+    "cargo_passed": false,
+    "driver_exit": 1,
+    "failed_steps": [
+      "reference_suite",
+      "adapter_suite"
+    ]
+  },
+  "failed_steps": []
 }

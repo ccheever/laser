@@ -31,7 +31,7 @@ def suite(tree,work,label,args,stock=False):
     reached=sorted(set(re.findall(r'CE_K Some\("([^"]+)"\)',text)))
     if reached: entry["motion_calls"]=reached
     canvas=re.findall(r'test ((?:canvas::|drawing::)\S+) \.\.\. ok',text)
-    if canvas: entry["canvas_tests"]=canvas
+    if canvas: entry["canvas_tests"]=sorted(canvas)
     print(label,proc.returncode,counts,flush=True)
     return entry
 
@@ -43,6 +43,9 @@ def check(rust,work,abi,features):
     results["reference_motion"]=suite(rust,work,"reference_motion",engine+motion,True)
     results["reference_library"]=suite(rust,work,"reference_library",engine+["--lib"],True)
     results["reference_contract"]=suite(rust,work,"reference_contract",engine+["--test","contract"],True)
+    results["reference_engine"]=suite(rust,work,"reference_engine",engine,True)
+    from reference_apple import control
+    results["reference_apple"]=control()
     tree=install(rust,work,abi)
     for name,args in [
         ("motion",engine+motion),
@@ -55,6 +58,19 @@ def check(rust,work,abi,features):
     results["passed"]=all(x["exit"]==0 and x["passed"]>0 for x in results.values())
     results["motion_reached"]=len(results["motion"].get("motion_calls",[]))==results["motion"]["passed"]==7
     results["passed"] &= results["motion_reached"]
+    # Stock failures remain visible. Refuse any additional, missing or
+    # unaccounted failure, including a different compiler diagnostic.
+    def signature(entry):
+        return tuple(entry.get(k,[]) for k in ("exit","passed","failed","ignored","failed_cases","errors","diagnostics"))
+    def accounted(entry):
+        if entry["exit"]==0: return entry["passed"]>0
+        return bool(entry["failed"] or entry["errors"]) and len(entry["failed_cases"])==entry["failed"]
+    results["stock_matches"]={name:accounted(results[name]) and
+        signature(results[name])==signature(results["reference_"+name])
+        for name in ("motion","library","engine","apple")}
+    results["parity"]=all(results["stock_matches"].values()) and results["motion_reached"] and (
+        results["worker"]["exit"]==0 and results["worker"]["passed"]>0 and
+        results["reference_contract"].get("errors",[])==results["engine"].get("errors",[]))
     os.environ["CE_PROBE_BINDINGS"]="1"
     try:
         tree=install(rust,work,abi)

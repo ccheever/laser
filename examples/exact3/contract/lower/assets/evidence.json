@@ -5,8 +5,8 @@
   },
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "rust": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "k_sha256": "88320b2fa7a70804853f08e1eebb1c41560732b7188091f93f7f8d9866a33293",
-  "suite_sha256": "4f96092291fe86f75dc2c92c1df7b2ac3e4d030c66a412d02eabc1c7535e7801",
+  "k_sha256": "c7417cb3309f886494bdf940112b694f600380b6e786e39782d42a220d66847f",
+  "suite_sha256": "d5faf867b31bc42a67f5c7e32af7ee66d22cdae291f874e52abb705b92f220aa",
   "vectors_sha256": "9c41afd3bfc703e5c8c538ac0bd289268dcb7710b6c615808b43ada92d6840f3",
   "commands": [
     {
@@ -339,6 +339,30 @@
         "--target=wasm32",
         "--release",
         "--lean",
+        "--wasm-export",
+        "laser_test_cl_assets_text_pages",
+        "--wasm-export",
+        "laser_test_cl_assets_page_transaction",
+        "--wasm-export",
+        "laser_test_cl_assets_page_failure",
+        "--wasm-export",
+        "laser_test_cl_assets_sfnt_loans",
+        "--wasm-export",
+        "laser_test_cl_assets_quiet_font_request",
+        "--wasm-export",
+        "laser_test_cl_assets_catalog_shape",
+        "--wasm-export",
+        "laser_test_cl_assets_indexed_refusals",
+        "--wasm-export",
+        "laser_test_cl_assets_index_page",
+        "--wasm-export",
+        "laser_test_cl_assets_missing_invalid_text",
+        "--wasm-export",
+        "laser_test_cl_assets_wide_watcher",
+        "--wasm-export",
+        "laser_test_cl_assets_sound_collision",
+        "--wasm-export",
+        "laser_test_cl_assets_sound_pages_refuse",
         "--wasm-export",
         "laser_test_cl_assets_plan_family",
         "--wasm-export",
@@ -930,7 +954,7 @@
       "argv": [
         "node",
         "$ORACLE/wasm.js",
-        "291"
+        "303"
       ],
       "exit": 0
     },
@@ -1301,6 +1325,36 @@
       "ASSET_SKIP": "cl_sounds_parse"
     },
     {
+      "log": "corrupt_cl_assets_text_page",
+      "cwd": "$WORK/workspace/contract/lower",
+      "argv": [
+        "$CARGO_TARGET_DIR/debug/build/contract-lower/101cabfc8ce4cddc/out/contract_lower-101cabfc8ce4cddc",
+        "--test-threads=1"
+      ],
+      "exit": 101,
+      "ASSET_CORRUPT": "cl_assets_text_page"
+    },
+    {
+      "log": "corrupt_cl_icon_svg_read",
+      "cwd": "$WORK/workspace/contract/lower",
+      "argv": [
+        "$CARGO_TARGET_DIR/debug/build/contract-lower/101cabfc8ce4cddc/out/contract_lower-101cabfc8ce4cddc",
+        "--test-threads=1"
+      ],
+      "exit": 101,
+      "ASSET_CORRUPT": "cl_icon_svg_read"
+    },
+    {
+      "log": "corrupt_cl_sounds_parse",
+      "cwd": "$WORK/workspace/contract/lower",
+      "argv": [
+        "$CARGO_TARGET_DIR/debug/build/contract-lower/101cabfc8ce4cddc/out/contract_lower-101cabfc8ce4cddc",
+        "--test-threads=1"
+      ],
+      "exit": 101,
+      "ASSET_CORRUPT": "cl_sounds_parse"
+    },
+    {
       "log": "corrupt_cl_font_axes_read",
       "cwd": "$WORK/workspace/contract/lower",
       "argv": [
@@ -1475,6 +1529,76 @@
       "ASSET_TRACE": "$WORK/trace/supplement"
     },
     {
+      "log": "corrupt_cl_assets_sound_key",
+      "cwd": "$WORK",
+      "argv": [
+        "./adapted"
+      ],
+      "exit": 0,
+      "ASSET_CORRUPT": "cl_assets_sound_key",
+      "ASSET_TRACE": "$WORK/trace/supplement"
+    },
+    {
+      "log": "corrupt_cl_assets_sound_step",
+      "cwd": "$WORK",
+      "argv": [
+        "./adapted"
+      ],
+      "exit": 0,
+      "ASSET_CORRUPT": "cl_assets_sound_step",
+      "ASSET_TRACE": "$WORK/trace/supplement"
+    },
+    {
+      "log": "corrupt_cl_image_svg_paths",
+      "cwd": "$WORK",
+      "argv": [
+        "./adapted"
+      ],
+      "exit": 0,
+      "ASSET_CORRUPT": "cl_image_svg_paths",
+      "ASSET_TRACE": "$WORK/trace/supplement"
+    },
+    {
+      "log": "corrupt_cl_assets_utf8",
+      "cwd": "$WORK",
+      "argv": [
+        "./adapted"
+      ],
+      "exit": 0,
+      "ASSET_CORRUPT": "cl_assets_utf8",
+      "ASSET_TRACE": "$WORK/trace/supplement"
+    },
+    {
+      "log": "corrupt_cl_assets_sfnt_range",
+      "cwd": "$WORK",
+      "argv": [
+        "./adapted"
+      ],
+      "exit": 0,
+      "ASSET_CORRUPT": "cl_assets_sfnt_range",
+      "ASSET_TRACE": "$WORK/trace/supplement"
+    },
+    {
+      "log": "corrupt_cl_assets_read_complete",
+      "cwd": "$WORK",
+      "argv": [
+        "./adapted"
+      ],
+      "exit": 0,
+      "ASSET_CORRUPT": "cl_assets_read_complete",
+      "ASSET_TRACE": "$WORK/trace/supplement"
+    },
+    {
+      "log": "corrupt_cl_assets_read_open",
+      "cwd": "$WORK",
+      "argv": [
+        "./adapted"
+      ],
+      "exit": 0,
+      "ASSET_CORRUPT": "cl_assets_read_open",
+      "ASSET_TRACE": "$WORK/trace/supplement"
+    },
+    {
       "log": "corrupt_cl_assets_plan_profile",
       "cwd": "$WORK",
       "argv": [
@@ -1561,6 +1685,71 @@
         "--test-threads=1"
       ],
       "exit": 0,
+      "ASSET_TRACE": "$WORK/trace/private"
+    },
+    {
+      "log": "corrupt_cl_icons_named",
+      "cwd": "$WORK/workspace/contract/lower",
+      "argv": [
+        "$CARGO_TARGET_DIR/debug/build/contract-lower/101cabfc8ce4cddc/out/contract_lower-101cabfc8ce4cddc",
+        "asset_private",
+        "--nocapture",
+        "--test-threads=1"
+      ],
+      "exit": 0,
+      "ASSET_CORRUPT": "cl_icons_named",
+      "ASSET_TRACE": "$WORK/trace/private"
+    },
+    {
+      "log": "corrupt_cl_icons_used",
+      "cwd": "$WORK/workspace/contract/lower",
+      "argv": [
+        "$CARGO_TARGET_DIR/debug/build/contract-lower/101cabfc8ce4cddc/out/contract_lower-101cabfc8ce4cddc",
+        "asset_private",
+        "--nocapture",
+        "--test-threads=1"
+      ],
+      "exit": 0,
+      "ASSET_CORRUPT": "cl_icons_used",
+      "ASSET_TRACE": "$WORK/trace/private"
+    },
+    {
+      "log": "corrupt_cl_icons_is_refused",
+      "cwd": "$WORK/workspace/contract/lower",
+      "argv": [
+        "$CARGO_TARGET_DIR/debug/build/contract-lower/101cabfc8ce4cddc/out/contract_lower-101cabfc8ce4cddc",
+        "asset_private",
+        "--nocapture",
+        "--test-threads=1"
+      ],
+      "exit": 0,
+      "ASSET_CORRUPT": "cl_icons_is_refused",
+      "ASSET_TRACE": "$WORK/trace/private"
+    },
+    {
+      "log": "corrupt_cl_icons_kept",
+      "cwd": "$WORK/workspace/contract/lower",
+      "argv": [
+        "$CARGO_TARGET_DIR/debug/build/contract-lower/101cabfc8ce4cddc/out/contract_lower-101cabfc8ce4cddc",
+        "asset_private",
+        "--nocapture",
+        "--test-threads=1"
+      ],
+      "exit": 0,
+      "ASSET_CORRUPT": "cl_icons_kept",
+      "ASSET_TRACE": "$WORK/trace/private"
+    },
+    {
+      "log": "corrupt_cl_assets_icon_commit",
+      "cwd": "$WORK/workspace/contract/lower",
+      "argv": [
+        "$CARGO_TARGET_DIR/debug/build/contract-lower/101cabfc8ce4cddc/out/contract_lower-101cabfc8ce4cddc",
+        "asset_private",
+        "--nocapture",
+        "--test-threads=1"
+      ],
+      "exit": 0,
+      "ASSET_CORRUPT": "cl_assets_icon_commit",
       "ASSET_TRACE": "$WORK/trace/private"
     },
     {
@@ -2098,6 +2287,24 @@
       "ASSET_SKIP": "cl_assets_plan_stack"
     },
     {
+      "log": "skip_cl_assets_read_complete",
+      "cwd": "$WORK",
+      "argv": [
+        "$WORK/adapted"
+      ],
+      "exit": 101,
+      "ASSET_SKIP": "cl_assets_read_complete"
+    },
+    {
+      "log": "skip_cl_assets_read_open",
+      "cwd": "$WORK",
+      "argv": [
+        "$WORK/adapted"
+      ],
+      "exit": 101,
+      "ASSET_SKIP": "cl_assets_read_open"
+    },
+    {
       "log": "skip_cl_assets_request",
       "cwd": "$WORK",
       "argv": [
@@ -2114,6 +2321,24 @@
       ],
       "exit": 101,
       "ASSET_SKIP": "cl_assets_root"
+    },
+    {
+      "log": "skip_cl_assets_sfnt_range",
+      "cwd": "$WORK",
+      "argv": [
+        "$WORK/adapted"
+      ],
+      "exit": 101,
+      "ASSET_SKIP": "cl_assets_sfnt_range"
+    },
+    {
+      "log": "skip_cl_assets_sound_key",
+      "cwd": "$WORK",
+      "argv": [
+        "$WORK/adapted"
+      ],
+      "exit": 101,
+      "ASSET_SKIP": "cl_assets_sound_key"
     },
     {
       "log": "skip_cl_assets_sound_step",
@@ -2150,6 +2375,15 @@
       ],
       "exit": 101,
       "ASSET_SKIP": "cl_assets_svg_message"
+    },
+    {
+      "log": "skip_cl_assets_text_page",
+      "cwd": "$WORK",
+      "argv": [
+        "$WORK/adapted"
+      ],
+      "exit": 101,
+      "ASSET_SKIP": "cl_assets_text_page"
     },
     {
       "log": "skip_cl_assets_utf8",
@@ -2371,8 +2605,8 @@
     "contract/lower/src/sounds.rs": 228
   },
   "rung1": {
-    "approved": 3600,
-    "residual": 2138
+    "approved": 3772,
+    "residual": 2187
   },
   "rung3": {
     "contract-lower": {
@@ -2399,6 +2633,7 @@
         "cl_assets_sound_step",
         "cl_assets_stack_step",
         "cl_assets_syntax_attrs",
+        "cl_assets_text_page",
         "cl_bundled_outside",
         "cl_family_stacks",
         "cl_font_axes_read",
@@ -2439,7 +2674,7 @@
       ]
     },
     "supplement": {
-      "observations": 27,
+      "observations": 29,
       "entries": [
         "cl_assets_bundled_arm",
         "cl_assets_declarations",
@@ -2460,14 +2695,19 @@
         "cl_assets_plan_profile",
         "cl_assets_plan_sound",
         "cl_assets_plan_stack",
+        "cl_assets_read_complete",
+        "cl_assets_read_open",
         "cl_assets_request",
         "cl_assets_root",
+        "cl_assets_sfnt_range",
+        "cl_assets_sound_key",
         "cl_assets_sound_step",
         "cl_assets_sources",
         "cl_assets_stack_step",
         "cl_assets_svg_message",
         "cl_assets_svg_phase",
         "cl_assets_syntax_attrs",
+        "cl_assets_text_page",
         "cl_assets_utf8",
         "cl_assets_visit",
         "cl_bundled_check",
@@ -2512,6 +2752,8 @@
         "cl_assets_measure",
         "cl_assets_missing",
         "cl_assets_origin",
+        "cl_assets_read_complete",
+        "cl_assets_read_open",
         "cl_assets_resolve",
         "cl_assets_svg_phase",
         "cl_assets_symbol_role",
@@ -2564,9 +2806,13 @@
       "cl_assets_plan_profile",
       "cl_assets_plan_sound",
       "cl_assets_plan_stack",
+      "cl_assets_read_complete",
+      "cl_assets_read_open",
       "cl_assets_request",
       "cl_assets_resolve",
       "cl_assets_root",
+      "cl_assets_sfnt_range",
+      "cl_assets_sound_key",
       "cl_assets_sound_step",
       "cl_assets_sources",
       "cl_assets_stack_step",
@@ -2575,6 +2821,7 @@
       "cl_assets_symbol_role",
       "cl_assets_syntax_attrs",
       "cl_assets_template",
+      "cl_assets_text_page",
       "cl_assets_utf8",
       "cl_assets_visit",
       "cl_bundled_check",
@@ -2622,19 +2869,34 @@
       "cl_assets_declarations",
       "cl_assets_family_values",
       "cl_assets_font_walk",
+      "cl_assets_icon_commit",
       "cl_assets_image_page",
       "cl_assets_measure",
       "cl_assets_plan_family",
       "cl_assets_plan_profile",
       "cl_assets_plan_sound",
       "cl_assets_plan_stack",
+      "cl_assets_read_complete",
+      "cl_assets_read_open",
+      "cl_assets_sfnt_range",
+      "cl_assets_sound_key",
+      "cl_assets_sound_step",
       "cl_assets_sources",
       "cl_assets_syntax_attrs",
+      "cl_assets_text_page",
+      "cl_assets_utf8",
       "cl_declare_color_profiles",
       "cl_font_axes_read",
+      "cl_icon_svg_read",
+      "cl_icons_is_refused",
+      "cl_icons_kept",
+      "cl_icons_named",
       "cl_icons_read_confined",
+      "cl_icons_used",
+      "cl_image_svg_paths",
       "cl_images_check_value",
-      "cl_replace_family"
+      "cl_replace_family",
+      "cl_sounds_parse"
     ]
   },
   "rung2": {
@@ -2681,8 +2943,8 @@
       "confined": 5
     },
     "total": 1115,
-    "three_arm": 291,
-    "wasm": 291,
+    "three_arm": 303,
+    "wasm": 303,
     "refused": [
       [
         "font_axes",
@@ -2694,7 +2956,7 @@
         "bundled",
         "if size==0:",
         "if size!=0:",
-        "test_cl_assets_file_text_fault_1"
+        "test_cl_assets_wide_watcher_fault_1"
       ],
       [
         "targets",

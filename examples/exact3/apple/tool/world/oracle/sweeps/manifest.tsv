@@ -1,5 +1,41 @@
 file	line	class	was	became	result	seconds	source
-manifest.lsrk	41	1	<	<=	refused	11	if e.len<8 or t.len<s.len: return -4294967296
-manifest.lsrk	91	1	!=	==	refused	11	if x.stop!=0:
-manifest.lsrk	164	1	not	(removed)	refused	10	if not at_world_match(e:,t:,parent: 4,key: b"reason",value: b"compiler-artifact"): continue
-manifest.lsrk	196	1	r<0	false	refused	11	if r<0: return r-as_i64(n)
+manifest.lsrk	4	1	==	!=	refused	4	if code==16: at_world_put(edit d:, edit n:, s: b"EOF while parsing a list")
+manifest.lsrk	5	1	code==17	true	refused	5	if code==17: at_world_put(edit d:, edit n:, s: b"EOF while parsing an object")
+manifest.lsrk	9	1	code==21	false	refused	6	if code==21: at_world_put(edit d:, edit n:, s: b"expected `,` or `]`")
+manifest.lsrk	9	1	==	!=	refused	5	if code==21: at_world_put(edit d:, edit n:, s: b"expected `,` or `]`")
+manifest.lsrk	9	1	code==21	true	refused	6	if code==21: at_world_put(edit d:, edit n:, s: b"expected `,` or `]`")
+manifest.lsrk	11	1	==	!=	refused	5	if code==23: at_world_put(edit d:, edit n:, s: b"expected ident")
+manifest.lsrk	11	1	code==23	true	refused	5	if code==23: at_world_put(edit d:, edit n:, s: b"expected ident")
+manifest.lsrk	12	1	==	!=	refused	5	if code==24: at_world_put(edit d:, edit n:, s: b"expected value")
+manifest.lsrk	16	1	code==28	false	refused	5	if code==28: at_world_put(edit d:, edit n:, s: b"invalid unicode code point")
+manifest.lsrk	17	1	code==29	true	refused	5	if code==29: at_world_put(edit d:, edit n:, s: b"control character (\\u0000-\\u001F) found while parsing a string")
+manifest.lsrk	18	1	code==30	false	refused	5	if code==30: at_world_put(edit d:, edit n:, s: b"key must be a string")
+manifest.lsrk	18	1	code==30	true	refused	8	if code==30: at_world_put(edit d:, edit n:, s: b"key must be a string")
+manifest.lsrk	20	1	code==32	false	refused	7	if code==32: at_world_put(edit d:, edit n:, s: b"trailing comma")
+manifest.lsrk	22	1	code==34	false	refused	5	if code==34: at_world_put(edit d:, edit n:, s: b"unexpected end of hex escape")
+manifest.lsrk	22	1	==	!=	refused	5	if code==34: at_world_put(edit d:, edit n:, s: b"unexpected end of hex escape")
+manifest.lsrk	27	1	s[i]==10	false	refused	6	if s[i]==10:
+manifest.lsrk	41	1	<	<=	refused	5	if e.len<8 or t.len<s.len: return -4294967296
+manifest.lsrk	49	1	tag==0	false	refused	5	if tag==0: break
+manifest.lsrk	51	1	==	!=	refused	5	if tag==2 or tag==4:
+manifest.lsrk	54	1	e.len-i<4	true	refused	5	if e.len-i<4: return -4294967296
+manifest.lsrk	54	1	e.len-i<4	false	refused	5	if e.len-i<4: return -4294967296
+manifest.lsrk	54	1	<	<=	refused	4	if e.len-i<4: return -4294967296
+manifest.lsrk	60	1	tag==5 or tag==6	false	refused	5	if tag==5 or tag==6:
+manifest.lsrk	60	1	==	!=	refused	5	if tag==5 or tag==6:
+manifest.lsrk	73	1	at_world_eq(a: t.take(e[i+2]).tail(e[i+1]), b: key)	true	refused	5	if at_world_eq(a: t.take(e[i+2]).tail(e[i+1]), b: key): value=i+4
+manifest.lsrk	91	1	!=	==	refused	5	if x.stop!=0:
+manifest.lsrk	112	1	!=	==	refused	6	if e[arr]!=1:
+manifest.lsrk	112	1	e[arr]!=1	false	refused	4	if e[arr]!=1:
+manifest.lsrk	119	1	e[i]!=6 or not at_world_has(keys:, key: name)	true	refused	4	if e[i]!=6 or not at_world_has(keys:, key: name):
+manifest.lsrk	123	1	r==2	false	SURVIVED	16	if r==2: return -4294967296
+manifest.lsrk	143	1	status!=0	false	refused	6	if status!=0: return status
+manifest.lsrk	143	1	!=	==	refused	5	if status!=0: return status
+manifest.lsrk	158	1	!=	==	refused	6	while p<s.len and s[p]!=10: p+=1
+manifest.lsrk	160	1	<	<=	SURVIVED	19	if p<s.len: p+=1
+manifest.lsrk	164	1	not	(removed)	refused	5	if not at_world_match(e:,t:,parent: 4,key: b"reason",value: b"compiler-artifact"): continue
+manifest.lsrk	164	1	not at_world_match(e:,t:,parent: 4,key: b"reason",value: b"compiler-artifact")	false	refused	5	if not at_world_match(e:,t:,parent: 4,key: b"reason",value: b"compiler-artifact"): continue
+manifest.lsrk	166	1	not at_world_match(e:,t:,parent: target,key: b"name",value: b"exact_apple_world_table")	false	refused	6	if not at_world_match(e:,t:,parent: target,key: b"name",value: b"exact_apple_world_table"): continue
+manifest.lsrk	177	1	false	true	refused	7	return at_world_done(n:,limit: d.len,bad: false)
+manifest.lsrk	188	1	status<0	false	refused	5	if status<0: return status
+manifest.lsrk	196	1	r<0	false	refused	5	if r<0: return r-as_i64(n)

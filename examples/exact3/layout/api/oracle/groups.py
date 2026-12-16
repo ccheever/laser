@@ -60,30 +60,62 @@ def production(group, *, with_owners=False):
                        if not {"oracle","tests","vendor","fixtures"} & set(p.parts)
                        and p.stem not in ("bench","test","tests") and not p.stem.startswith("test_")
                        and not p.stem.endswith("_tests"))
+    if with_owners and group=="text":
+        # These adapters supply the real named glyph writer and batch collector.
+        for file in ("shape_abi", "line_abi", "adapter_ops", "delivery"):
+            paths.append(folder/"oracle"/(file+".lsrk"))
     if with_owners and group=="tree":
         paths=[folder/"session.lsrk" if p.name=="portable.lsrk" else p for p in paths]
-        for file in ("provider.lsrk","journal.lsrk"):
+        for file in ("provider.lsrk","journal.lsrk","pages.lsrk","calcs.lsrk",
+                     "transactions.lsrk","debug.lsrk"):
             if folder/file not in paths:
                 paths.append(folder/file)
     if with_owners and group=="observe" and folder/"saved.lsrk" not in paths:
         paths.append(folder/"saved.lsrk")
     if with_owners and group=="jobs":
-        # The adapter calls live-frame operations from these six clients.
+        # Stage the live-frame, service, cold and shaping clients.
         # link() merges the import headers before emitting any bodies.
         for file in (folder/"CONSUMERS").read_text().split():
             if folder/file not in paths:
                 paths.append(folder/file)
     if with_owners and group=="txn":
-        owners=folder/"owners"
-        for file in (owners/"SOURCES").read_text().split():
-            if owners/file not in paths:
-                paths.append(owners/file)
+        for owners in (folder/"owners", folder/"live"):
+            for file in (owners/"SOURCES").read_text().split():
+                if owners/file not in paths:
+                    paths.append(owners/file)
     for path in paths:
         assert path.resolve().is_relative_to(folder.resolve()) and path.suffix==".lsrk" and path.is_file(),path
     return list(map(str, paths))
 
 
+def shared_services():
+    # These private implementations call declarations in the joined entry.
+    # Shared public modules stay separate and are discovered from imports.
+    names = ["glyph_hash", "line_holds", "inline_cache", "writes", "cold_context",
+             "shape_dispatch", "paged_text", "style_debug"]
+    names.extend(Path("txn/live/SHARED").read_text().split())
+    paths = []
+    for name in dict.fromkeys(names):
+        assert re.fullmatch(r"[a-z0-9_]+", name), name
+        path = Path("shared") / (name + ".lsrk")
+        assert path.is_file() and path.resolve().is_relative_to(Path("shared").resolve()), path
+        paths.append(str(path))
+    return paths
+
+
 IMPORT=re.compile(r'^from "(\w+\.lsrk)" import (.+)$',re.M)
+
+
+def imported_modules(source, folder):
+    """List the staged siblings read by a test, including indirect imports."""
+    pending = [name for name, _ in IMPORT.findall(source)]
+    modules = set()
+    while pending:
+        path = folder / pending.pop()
+        if path not in modules:
+            modules.add(path)
+            pending.extend(name for name, _ in IMPORT.findall(path.read_text()))
+    return sorted(modules)
 
 
 def _collect_names(path,text,declarations,calls):
@@ -132,10 +164,23 @@ def link(sources,folder):
             # heap, unlike the read-only reference loop in the flat join.
             text=text.replace("la_simple_tree_restore_children(edit m:, h:,",
                               "la_simple_tree_restore_children(edit m:, edit h:,")
+        if path=="tree/transactions.lsrk":
+            # txn now moves the style out of the field save. Keep one live
+            # hold when projecting the tree wire image in either direction.
+            text=text.replace("var style=f.styles", "var style=row.saved.style")
+            if "LaTxnNodeSave(fields:, leaf:)" in text:
+                assert text.count("let fields=LaFieldSave(styles:,")==1, path
+                text=text.replace("let fields=LaFieldSave(styles:,",
+                                  "let fields=LaFieldSave(styles: la_style_empty(),")
+                text=text.replace("LaTxnNodeSave(fields:, leaf:)",
+                                  "LaTxnNodeSave(fields:, style: styles, leaf:)")
         # Disambiguate only the private helper in the generated entry.
         if path=="lists/child_list.lsrk":
             text=re.sub(r"\bla_child_empty\b","la_list_empty_placement",text)
         if path=="oracle/storage/bookmarks.lsrk":
+            # The portable group manifests omit both live view clients.
+            imports.setdefault("bookmarks.lsrk",set()).update(
+                ("LaOverlayCursor","la_overlay_begin","la_overlay_next"))
             text=text.replace("var cursor=", "var cursor: LaOverlayCursor=")
         for file,symbols in IMPORT.findall(text):
             imports.setdefault(file,set()).update(symbols.split(", "))
@@ -152,10 +197,16 @@ def link(sources,folder):
     _check_names(declarations,calls)
     folder.mkdir(parents=True,exist_ok=True)
     dependencies={}
+    portable="tree/portable.lsrk" in sources
     todo=list(imports.items())
     while todo:
         file,symbols=todo.pop()
-        assert file!="exchange.lsrk" and re.fullmatch(r"\w+\.lsrk",file)
+        if file=="exchange.lsrk":
+            # postings imports the same generated record closure as the entry.
+            portable=False
+            assert not symbols-set(public), (file, sorted(symbols-set(public)))
+            continue
+        assert re.fullmatch(r"\w+\.lsrk",file)
         path=Path("shared")/file
         text=path.read_text()
         published=set(re.findall(r"^pub (?:fn|record|const) (\w+)",text,re.M))
@@ -164,7 +215,9 @@ def link(sources,folder):
             shutil.copyfile(path,folder/file)
             dependencies[file]=hashlib.sha256(path.read_bytes()).hexdigest()
             todo.extend((name,set(items.split(", "))) for name,items in IMPORT.findall(text))
-    sibling=folder/"exchange.lsrk"
+    # Portable callers still consume the original generated fields module.
+    # The session entry needs that filename for the handwritten journal.
+    sibling=folder/("fields.lsrk" if portable and "fields.lsrk" not in dependencies else "exchange.lsrk")
     sibling.write_text(fields)
     body="\n".join(header+parts)
     assert body.count("\nfn lu_product(")==1
@@ -270,6 +323,14 @@ def check_group(tree,group,entry):
         entry["evidence_sha256"]=hashlib.sha256(report.read_bytes()).hexdigest()
     else:
         entry["evidence"]="no fresh report"
+    if group=="jobs" and proc.returncode==0:
+        # Keep the independent suite and also check the public borrowed set
+        # on its actual generated bindings in the disposable Rust workspace.
+        probe=subprocess.run([sys.executable,"-B","oracle/adapter/bookmark.py"],cwd=tree)
+        entry["bookmark_probe_status"]=probe.returncode
+        if probe.returncode:
+            entry["status"]=probe.returncode
+            return probe.returncode
     return proc.returncode
 
 
@@ -285,7 +346,13 @@ def combined(evidence, check_groups=True, checkpoint=None, *, build_only=False):
         if group == "core":
             continue
         files = production(group, with_owners=True)
-        sources.extend(files)
+        if group=="txn":
+            live=next(i for i,file in enumerate(files) if file.startswith("txn/live/"))
+            sources.extend(files[:live])
+            sources.extend(shared_services())
+            sources.extend(files[live:])
+        else:
+            sources.extend(files)
         command = Path(group) / "check.sh"
         if not (files or command.exists()):
             continue

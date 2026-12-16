@@ -664,3 +664,572 @@ for types that belong to other providers.
 | `profiled::DeclarationScope` | [KsDeclarationScope](shared/types.lsrk) | Restore the previous declarations on the owner thread. | 129 |
 | `profiled::PROFILED` | [KsSpan](shared/types.lsrk), [KsProfiledValue](shared/types.lsrk) | Store up to 1,024 interned rows in ID order. | 129 |
 | `profiled::Source` | [KsSource](shared/types.lsrk) | Select a named color space or an ICC source with its rendering intent. | 129 |
+
+## Shared paint and property callbacks
+
+Generate both sets together with `python3 -B shared/vendor.py out/api.lsrk paint projection`
+from the style root. Either selector works on its own. The caller owns all
+tables, pools and output buffers. Use `shared/callbacks.tsv` to map a seam
+to its selector and public operation.
+
+- `projection` includes `KsPropertySnapshot`, `KsStoredProperty` and
+  `ks_props_new`, `ks_props_set`, `ks_props_find`, `ks_props_remove`,
+  `ks_props_next` and `ks_props_clone`. Give `ks_style_props_row_projection`
+  the table, its eight mask words and two words per row in one u64 slice,
+  and the schema bit. A default still projects when both flags are clear.
+  Tag 0xffffffff signals absence, an invalid width or a short slice.
+  The returned KsRowValue borrows a payload handle for the snapshot lifetime.
+- `paint` includes `ks_color_pack`, `ks_theme_table` and `ks_theme_put`.
+  Pass a table and six words per entry to `ks_color_parse_light_dark`.
+  Set inside during replacement parsing. An unbound plain legacy spelling
+  falls through with status 4. `ks_wire_parse_color` requires the declared
+  registry tag 3, 4 or 6. Intern the returned span in its registry before
+  storing a reference. The caller retains the pool for that read.
+- Use `ks_paint_row` to fill a slice of KsPaintRow indexed by
+  `ks_paint_lookup` on tag and id. A role stores its override and registry
+  entries carry their fallback. Tag 7 means no value. Flags 1 and 2 select
+  reports for light and dark. Flag 4 selects an explicit web span.
+  Offsets first/count and web/size address the same immutable byte pool.
+  `ks_color_fallback` returns a packed value. `ks_color_resolve` takes
+  an additional authored accent, or tag 7, and returns one RGBA word.
+- `ks_color_reference_css` and `ks_color_wire_text` return the byte count
+  needed, including on a short destination. The live setting applies to
+  CSS. `ks_wire_color_form` maps missing registry IDs to fixed transparent
+  before binary encoding. The registry and profile hosts keep ownership
+  of their entries.
+
+The projection selector also exports `ks_storage_capture`,
+`ks_storage_project`, `ks_storage_inherit` and `ks_style_props_get`.
+Capture stores the 256 source columns in four borrowed blocks of
+128, 69, 58 and 1 rows. Project takes those blocks, the payload slice,
+both masks and 520 output words. A zero width refuses the loan and
+leaves the previous snapshot available. Scope all payload handles to
+the pinned source. Publish a replacement only after its children
+have been acquired.
+
+## Calculation and grid imports
+
+Generate a single module with `python3 -B shared/vendor.py out/api.lsrk calculation grid_wire`.
+Both selectors also work alone. Reuse the frozen types, the group's grammar
+and its scratch conventions in [calc/NOTES.md](calc/NOTES.md) and
+[grid/NOTES.md](grid/NOTES.md).
+
+### calculation
+
+- `ks_calc_parse_dimension` applies candidate recognition, author limits
+  and simplification. A nonzero high word counts two-word nodes. Pass
+  exactly those pairs to `ks_calc_parsed_dimension`. A zero high word
+  carries the parser refusal, 64 for a noncandidate or 0xffffffff to
+  retry from byte zero with more scratch. A zero or odd word count
+  gives tag 10. Tag 9 needs the original simplified pairs held.
+- `ks_comparison_new`, `ks_comparison_insert` and `ks_comparison_remove`
+  operate on the existing two-word directory header and immutable pairs.
+  `ks_calc_expression_lookup` returns a KsComparisonView. Key zero is
+  absent. Pin the registration for the complete borrow. A view becomes
+  invalid on compaction. The local dimension index is distinct from
+  the caller's full registration key.
+- `ks_calc_environment_lookup` projects the original pairs into disjoint
+  scratch using 36 environment words and optional segment rectangles.
+  Codes 1, 2 and 0 mean defined, absent term and invalid input.
+  `ks_calc_substitution` reads the retained pairs by key and uses
+  calc's five-word context. Results 0 through 3 mean undefined or stale,
+  a wide result in stack[0], a text receiver request and a request to
+  localize the projected tree. Key zero selects the text receiver for
+  a comparison. A stale nonzero key refuses substitution.
+- `ks_calc_canonical_reparse` checks limits, writes CSS, parses and
+  simplifies it, then compares every word. Codes 0, 1 and 2 mean
+  refusal, equality and insufficient scratch.
+
+### grid_wire
+
+- `ks_grid_next` finds the next selected bit from 36 to 41 in mask
+  word zero, or returns 42. Start at zero. Pass the next field to
+  `ks_grid_check_decode` and use KsGridField.consumed to advance a
+  wide cursor. On success advance start to id + 1. The operation ends
+  at id 42. The values for 36 and 41 are enum ordinals. Status 1
+  indicates a short field, 2 excessive length, 3 invalid UTF-8 and
+  4 an invalid ordinal. Status 5 requests canonical tracks and 6
+  placement, with value bytes beginning just after the u32 prefix.
+- `ks_grid_check_encode` accepts the selected ordinal or typed owner's
+  canonical UTF-8 text. On a short destination status 1 gives the
+  required size in value and leaves the field untouched.
+- `ks_grid_parsers` dispatches by id. Supply three times the text length
+  plus three scratch bytes. For enum values subtract one from the
+  successful result. Placement writes two four-word edges and returns
+  one. Tracks return the event count plus one. A missing token stream
+  requests lexical input with 0xfffffffe. All ones requests more space.
+  Zero refuses the row. Classify decoded names with `ks_grid_parser_token`,
+  resolve calculation references in the original canonical mode and
+  commit the row only after these requests succeed. For stored placements
+  call `ks_grid_line_valid` on both edges and `ks_grid_placement_css` on
+  their decoded names. The CSS token carrier and comparison registration
+  still belong to the producer.
+
+## Environment and role sessions
+
+Use the `insets` module with the same rectangle arena that backs the
+current `KsEnv`. Call `ks_env_hooks` at link time and pass the returned
+state to `ks_env_hook_term`, `ks_env_hook_decode`, `ks_env_hook_css` and
+`ks_env_hook_resolve`. A missing segment preserves the caller's sample.
+Resolution writes the wide side value before applying any pixel offset.
+`ks_env_region_substitution` takes the region word pool and replaces
+inset tags 5 and 6 with points or an invalid dimension. Segment and
+other tags pass through. `ks_env_region_css` rewrites browser text
+with a scratch stack.
+
+`ks_env_root_font_readers` takes four mask words and 256 projected
+`KsRowValue` entries. For dimension tag 28 use the dimension kind in
+payload. For tags 28 and 33 use the two dependency bits in bits.
+Resolve arena handles before this call. Supply root, reference, device,
+sample and quantity as f32 words to `ks_relative_unit_px`. The caller
+supplies viewport or FontMath measurements. `ks_metrics_override`
+returns the length of a Mac role name only when the current paint rows
+override that role. Keep the measured value on zero.
+
+Use `role_sheet` with the captured paint rows and string pool.
+`ks_roles_theme_css` renders the whole rule set in schema order. Size
+it first with an empty destination. `ks_roles_unbound` takes the
+thread's live count, binding state and a file ID interned by content.
+Hold the diagnostic lock while passing the used length and editing
+the file and line keys. Bit 0 requests a write and commits one key,
+bit 1 requests a debug assertion and bit 2 asks for more space and a
+retry. `ks_roles_unbound_message` renders the file, line and column
+for either action. The caller owns locking and stderr.
+
+## Recursive checks for rows and wire
+
+Select `validation` once for both entry points. `ks_rows_nested_finite`
+uses the declaration ordinal and scalar bits from `KsRowValue`. The
+payload holds the child tag for line height and dimension, using the
+dimension wire numbering. Pass a dash slice in lanes, backdrop pairs
+or six computed SVG matrix components in data, and the timeline
+owner's five words for animation ranges and view insets. A transform
+origin packs x then y from low to high. Unused slices may be empty.
+
+For tracks, pass the grid event stream in words. Resolve each tag 7
+comparison to a high-word offset in pool. Store the word count at the
+offset followed by the original admitted preorder tree. Missing trees,
+viewport and container units and environment reads fail. Negative
+finite lengths are handled separately by structural validation.
+
+For motion rows, put one K result per item into words. Use
+`ks_wire_transition_check` with one transition parse row including
+the exact stop pairs. Use `ks_wire_animation_check` with the animation
+parse header, five-number frames, six-number values and the curve
+pool starting at the main easing. Offsets count numbers. Borrowed
+ranges must fit the supplied slices. Each low word is the motion
+validator status. All low bits set indicates a malformed projection.
+Bit 32 records finiteness, including the case of a finite negative
+duration that fails validation. `ks_wire_motion_validation` consumes
+these same results, checks the list limit before the first failure
+and returns zero on success. The wire reader still owns decoding.
+
+## Live and retained wide colors
+
+Import `wide_values` with `paint` for the paint row constructors and
+clip fallbacks. `ks_wide_lookup` returns an immutable value handle or
+0xffffffff. Live lookup checks both the low 12 slot bits and the
+generation. Captured lookup uses the full ID in the supplied
+`KsValues` range of parallel key and handle arrays. A captured miss
+must stay a miss even if there is a live value with that ID.
+
+Use `ks_wide_capture` once per authored color in order. Zero skips a
+duplicate or an unrelated color, one appends, two signals a stale
+reference and three asks for a valid range with more room. The caller
+retains the immutable value, text and channel stores while a snapshot
+exists. A capture keeps no live slot occupied.
+
+`ks_wide_available` returns zero for acceptance, one for refusal,
+two for a light query and three for a dark query. Supply the host's
+availability bits in query order, one byte each. When unbounded,
+no host call occurs. In `KsWideValue`, light and dark are offsets
+into five-word channel records as written by the colors group. Use
+0xffffffff for an absent dark half. `ks_wide_sample` selects the
+appearance and `ks_wide_snapshot_clip` forms a fixed or light-dark
+fallback. Tag 7 signals a truncated channel record. Install each valid
+clip as a tag 4 paint row. `ks_wide_settle` edits only wide operands in
+a caller-selected paint or URL fallback slice, returning the number
+changed. Retained gradients need the captured values for interpolation.
+
+## Gradient ramp resolution
+
+Select `gradient_ramp` with `wide_values`. `ks_gradient_linked` takes
+the target and registry bits. It returns 6 on unlinked web, 5 on
+invalid layer input and otherwise the layer count up to four. For
+nonempty layers also select `grammar_ops`. Import `ks_gradient_header`,
+`ks_gradient_read_stop` and `ks_gradient_finish` with the gradient
+owner's token buffers. This
+link check leaves the owner's full grammar and diagnostics intact.
+
+Call `ks_gradient_stop` with the fixed-up percentage as f32 bits, the
+active paint session and the immutable wide values. Use the handle
+from `ks_wide_lookup` for a wide color, with 0xffffffff for a miss.
+The stop retains unrounded data for the requested appearance.
+A missing wide ID is transparent in the legacy path. An interpolated
+ramp skips it. Pass zero for implicit interpolation or the encoded
+method from the gradient prelude in slot 8. `ks_gradient_how` resolves
+the implicit mode after inspecting the selected halves.
+
+`ks_gradient_interpolated_with` returns a sample count. All bits set
+requests the legacy ramp. One less rejects an invalid space or channel
+mask. Each sample has five words, the normalized f32 position then
+linear sRGB and alpha as four f64 bit patterns. `ks_gradient_resolved_with`
+returns the final count and places the position in the low word of
+each u64 with RGBA in the high word. Size first with empty slices.
+Supply five scratch words and one destination word per sample on
+the second pass. The legacy path needs only the destination.
+
+## Scale substitution and theme reads
+
+Select `variables`. `ks_scale_substitute` replaces complete scale words
+in UTF-8 using column indices 0 through 4 for iOS, Mac, neutral, Material
+and terminal. The returned length counts bytes even past the end of the
+output slice. Pass an empty destination to measure. All ones means invalid
+input. Terminal zeros are written as `0ch`, including radius values.
+
+Use `ks_theme_table` and `ks_theme_put` on a caller-owned array of six
+u32s per entry. Each row holds name start and size, value start and size,
+kind, and flags. Role uses bit 0 and a varying value uses bit 1. Keep the
+backing UTF-8 pool live across the read session. The admission mask uses
+bits `2*kind` for constant and `2*kind+1` for varying entries.
+
+`ks_theme_measurement` trims the supplied span and returns a step with
+its kind, entry index (all ones for no entry), byte range and next
+recursion depth. `ks_theme_follow` follows direct aliases through depth
+eight with the same admission mask. Use the step's range in the same
+pool and dispatch by action.
+
+| Action | Operation |
+| --- | --- |
+| 0 | No admitted value |
+| 1 | Borrow the original value bytes |
+| 2 | Read the base length through `ks_scale_substitute` |
+| 3 | Measure the alias at the next depth |
+| 4 | Substitute base lengths in the entry expression |
+| 5 | Substitute base lengths in the shadow value |
+| 6 | Resolve the complete math expression |
+| 7 | Reject a malformed projection or insufficient span space |
+
+Also select `grammar_ops` to import `ks_theme_scan`, `ks_theme_insert`
+and `ks_theme_admits`. The scanner uses modes 0 for base, 1 for math
+and 2 for shadow. Insertion trims and parenthesizes a substitution.
+Admission checks the kind and schema row. `ks_scale_evaluate` evaluates a
+base expression. The caller supplies the surrounding math resolver.
+
+Start with `ks_theme_reads()`. Save that value before assigning
+`ks_theme_recorded(saved)`. Measurements record names automatically.
+`ks_theme_note` records other explicit reads. `ks_theme_take_named`
+consumes the filter bits. The scope's exact list compares bytes and
+preserves first occurrence even when two names share one bit. Close
+with `ks_theme_record_end(saved:,edit state: reads)` to restore the saved
+bits and length. The result packs first index low and count high, or
+all ones on invalid nesting. Copy out the returned u64 spans before the
+next write. Each packs start low and size high in the shared pool.
+
+## Reserved patch bits
+
+Select `wire_mask`. Fill a four-word u64 buffer once with
+`ks_patch_reserved`, which reads mode 5 of the vendored schema mask.
+After decoding four words, call `ks_wire_patch_reserved_bits` with
+the decoded words and that reserved mask. Code 0 admits the words,
+13 means ReservedMaskBits and 12 means a wrong slice length.
+
+Alternatively call `ks_wire_patch_mask` on the unread input with the
+same reserved mask and the wire decoder's seven-word scratch buffer.
+Slot 0 gives bytes consumed, slot 1 gives the width on short input,
+and slots 3 through 6 hold complete little-endian words. Code 1
+reports the first short word. Code 13 consumes all 32 bytes.
+
+## Timeline grammar
+
+Select `animation`. The session owns a `KsGrammar` from
+`ks_grammar_new()`. `ks_timeline_link` sets bit 0 once under that
+session's exclusive edit and returns true on the first call.
+`ks_timeline_is_linked` reads the bit. Publish the updated session
+before sharing it with readers. Other session flags are preserved.
+
+Call `ks_timeline_grammar` with the session, kind, CSS, five u64 words
+and a byte destination. Kinds 0 through 5 are drag, animation timeline,
+scope, name, range and view inset in the timelines group's order.
+A result of −1 rejects an unlinked session, unknown kind, invalid UTF-8,
+bad grammar or insufficient value storage. A nonnegative result gives
+the written CSS length. A result of −2 minus the length requests more
+destination space. The parsed words use the group's existing layout.
+
+## Byte-key interning
+
+Select `byte_keys` for the calculation table's encoded keys. The
+caller serializes access to the same six-u64 index rows used by calc
+and one parallel `KsByteOwner` per row. Start both arrays at zero.
+The index header occupies slot zero. Keep the key pool immutable
+for registered spans. Each owner records its key start, byte size,
+payload handle, serial and strong reference count. `ks_intern_hash`
+uses base 007 FNV-1a. `ks_intern_equal` checks length and every byte.
+Hashes stay internal to this table.
+
+Call `ks_intern_bytes` with the proposed span and payload handle.
+A zero result means failure. A nonzero high word requests that many
+rows including the header. Grow both arrays preserving their prefixes,
+clear the new suffix and retry. The low word on success is the slot.
+Read its entry for the retained serial and payload. A hit increments
+the existing owner count and leaves the proposal unused. Pass
+`wide: false` for a 32-bit handle space and true for a 64-bit space.
+
+`ks_intern_weak_upgrade` takes a serial and returns the acquired slot
+or zero. Release each acquired reference with `ks_intern_release`.
+Zero rejects an invalid release, one leaves other owners and two
+expires the weak handle immediately. In the last case save the
+payload handle and call `ks_intern_finalize` with that serial and slot.
+This removes both index links and clears the owner. Zero rejects a
+stale finalizer, one indicates remaining registrations and two an
+empty table. Release the payload after successful retirement.
+Preserve the header serial across empty periods. Delayed cleanup
+cannot remove a newer entry for the same bytes.
+
+## Border color publication
+
+Select `borders`. `ks_border_prepare` takes side indices 0 through 3
+in top, right, bottom and left order. Pass tag 7 for an absent color.
+Use the same fallback rows as paint and live slots as wide_values.
+The slot value indexes a `KsWideValue` whose light and optional dark
+offsets select unrounded five-word appearances. Retain those inputs
+while the selector reads them.
+
+Status 0 returns the final packed color. Status 3 rejects invalid
+input. Status 2 requests the reported byte capacity and a retry.
+Status 1 returns complete linear-sRGB CSS for the wide table. Pass the
+written bytes to `ks_border_reparse` with eleven words and a byte
+buffer. Use the canonical text for the table lookup. On a valid parse,
+`ks_border_table` accepts the existing seven-word table state with
+hit, holder and free-slot flags in bits 0, 1 and 2. Command 1 uses the
+existing id. Command 2 requests a sweep and retry. Commands 3 and 4
+select a free or fresh slot. Commands 5 and 6 refuse the insertion
+with and without a diagnostic respectively.
+
+Call `ks_border_color_publication` with the resulting id or 0xffffffff
+for a refused parse or insertion. Refusal preserves the original
+wide generation. A profiled side always keeps the host reference.
+
+## Control sizes
+
+Select `box_controls`. `ks_control_metric_lookup` resolves the four
+requests from the properties_text size pair and preserves other u32
+words. `ks_control_default_size` takes a control kind in the group's
+order, stored metric column, neutral-role flag and f32 em size.
+The stored column runs from web 0 through terminal 5. A zero or
+unknown stored column uses neutral 3 when the role flag is set.
+An invalid control kind returns all ones. Read the width bits low
+and height bits high. Both axes receive em as the root size.
+
+## Filter and clip-path grammars
+
+Select `effect_link` and import `KsClipPath`, `KsEffectParse` and
+`KsGrammar` with the functions. `ks_effects_grammar_link` on the web
+sets bit 1 once in the same session as the timeline grammar. It leaves
+a native session unchanged. `ks_effects_picker` selects filter for
+kind 0 and clip-path for 1. Route 0 means unlinked web, route 1
+native and route 2 linked web. Status 0 admits the result, 1 refuses
+unlinked input, 2 rejects bad input and 3 requests larger buffers.
+
+Filter results give the count of six-u32 rows. Clip results carry
+the shapes group's `KsClipPath`. Supply 130 shape words, seven u32
+words per path segment and nine scratch words per authored command.
+A URL borrows its source span until the caller copies it.
+
+## Inherited text and paragraph rows
+
+Select `font_rows`. `ks_mono_request` fills a four-word mask for twelve
+text fields, plus eleven paragraph fields when requested. The index
+in `ks_mono_row_id` follows TextStyle::ROWS then PARAGRAPH_ROWS.
+Initialize the output rows using `ks_mono_from_style_rows` on the
+own snapshot with a zero-length mask. Then use the same call once
+per ancestor snapshot with the four supplied mask words. The entire
+selection must be present. Failure leaves the prior row values intact.
+Keep the owners of all selected handles live.
+
+After inheritance call `ks_mono_resolve_rows` with eight metric words
+for paragraphs or an empty slice for text alone. Read raw scalar
+values and font payloads from the selected rows. Use the returned
+height and physical alignment in place of their authored values.
+Height tag 0 means natural metrics, tag 2 is an explicit resolved
+f32 including zero. Markup and boldText are zero. Status 1 rejects
+insufficient storage, a bad line-height tag or invalid direction or
+alignment. Successful paragraph metrics feed `ks_monospace_measure`.
+
+## Build requests
+
+Select `build_files`. Begin with `ks_build_file_start()` and pass
+completion 0 to `ks_build_file_requests`. It advances the existing
+build protocol and supplies the path or diagnostic in the byte
+buffer at the returned request's first and count. Report success
+with 0, failure with 1 and cancellation with 2. A result of −2
+minus the required length leaves the request unchanged for a retry
+with the same completion. A result of −1 rejects an invalid key.
+Only the requested I/O goes to the host. See README.md for opcodes.
+
+## Optional CSS grammars
+
+Select `entry_parsers`. Start with the session's `KsGrammar` and
+register one family at a time using `ks_css_link`. It returns true
+only on a new registration. Family 5 needs registration on every
+target. The other five are always available on native builds.
+Each web family occupies its own bit numbered as below.
+
+| Family | Entry | Output |
+| --- | --- | --- |
+| 2 | `ks_shadow_parsers` | Box or glyph list in ten-word rows, status 22 before linking |
+| 3 | `ks_space_parsers` | Five words, axis components first and angle in slot 3 for rotate |
+| 4 | `ks_corner_linked` | Four expanded u64 values with the corner owner's status |
+| 5 | `ks_backdrop_parse` | Zero to two opcode and argument pairs, or a diagnostic above two |
+| 6 | `ks_symbols_linked` | Palette reader using fourteen scratch words |
+| 7 | `ks_stroke_parse` | Stroke reader using fourteen scratch words |
+
+Families 4 through 7 return all ones when unavailable. The two
+paint readers start with event 0. For result 1, resolve the span in
+words 11 and 12 and pass event 1 for success or 2 for failure.
+`ks_css_paint_response` recognizes the same direct colors as shadows.
+Use the full session registry for named replacements and retained
+wide identities. Result 2 publishes the stroke with width bits in
+word 7. Event 3 advances. Result 0 terminates the list and values
+above 2 are diagnostic codes.
+
+## SVG measurements
+
+Select `geometry`. For attribute strings call `ks_svg_text_property`.
+For a dimension call `ks_svg_resolve_property` with modes 0 through 4
+for x, y, diagonal, default coordinate and optional length. The upper
+word is 1 for a value, 0 for absence or 4 for bad storage. The lower
+word contains binary32 bits. Pass the five calculation context words
+and environment fields from the same snapshot. Supply the admitted
+comparison tree, projection space of at least its length and one stack
+word per node, at least one word in all. SVG percentages use the
+selected local basis. Viewport units keep the outer window dimensions.
+
+Pass seven words per segment to `ks_svg_dash_scale` and the authored
+pathLength as binary64. Missing, nonpositive and nonfinite lengths
+select unity. `ks_svg_dash_path` writes these segments into caller
+storage. It returns the segment count, 0xfffffffe on short buffers
+and 0xffffffff for an incomplete path. Reject those errors before
+scaling. Existing parsed paths can be measured directly.
+
+## Named range callbacks
+
+Select `arc_ranges`. Pass five words from timeline parser mode 4,
+or use `ks_range_read` inside a linked parser. `ks_range_resolver`
+accepts the whole interval, one five-word measurement per named
+call and an availability bit per call. Each measurement holds start,
+size, port, first inset and last inset as binary64 bits. A repeated
+name still consumes two calls. The low and high nibbles of the result
+identify the names in order. All ones means an error. The two output
+words hold the final start and end.
+
+For a custom source, call `ks_range_request` for edges 0 and 1 and
+answer every nonzero name. Give `ks_range_replies` the whole pair,
+then one pair per edge and a presence bit per edge. In both paths,
+`ks_range_opposite_zero` accepts the four binary64 results for min
+and max of (+0, -0) and (-0, +0), in that order. Empty input selects
+IEEE minimumNumber and maximumNumber. The resulting mask is reusable
+across the session. Reject all ones.
+
+## Typeface stack lookup
+
+Select `family`. Append stacks in lookup order with
+`ks_typeface_stack_add`. The caller owns the key bytes and pairs of
+exclusive end and stack ID. Increment the count only after a successful
+append. Pass exactly twice the count in row words for lookup. ID zero
+is valid. `ks_typeface_key` writes the canonical key and returns the
+needed bytes. `ks_typeface_stack_lookup` returns the first match or
+0xffffffff. `ks_typeface_entry` combines parsing, lookup and entry
+assembly using kind 5 for type and 6 for family. It returns the output
+length, -1 for invalid or missing input or -2 for insufficient key
+space. Retry a short output with the returned capacity.
+
+## Diagnostic delivery
+
+Select `dispatch`. `ks_diagnostic_arguments` writes the message without
+a newline and returns the required byte count. All ones indicates an
+invalid input. Retry if short. For kind 0 pass file, line and column.
+Kind 1 takes rejected color text, kind 2 takes the slot identifier in
+`a`, and kind 3 accepts a borrowed UTF-8 message.
+
+Start with `ks_diagnostic_start`. Pass that request and completion 0 to
+`ks_diagnostic_stderr`. Keep the exact rendered bytes until operation 5
+ends the transaction. Execute 1 to lock stderr, 2 to write the requested
+slice, 3 to write the byte in `key` and 4 to release the lock. Pass back
+the request, completion and number of bytes written. Use completion 0
+for success, 1 for interruption, 2 for failure and 3 for cancellation.
+K controls retries, short writes, newline delivery and lock release.
+
+## Typed row equality
+
+Select `equivalence`. Use `ks_style_props_typed_equality` for one
+borrowed pair of RowValues. Its results are 0 different, 1 equal,
+2 invalid. Never equate source-local column handles. Inline rows 29,
+31 and 32 carry a binary64 value, two binary32 components in low and
+high halves, or a shared vocabulary ordinal in `bits`.
+
+For a composite, borrow an even, nonempty slice of field words from
+each snapshot. Each pair holds a kind and a value. Use 0 for an
+exact word including variant tags, lengths and bytes, 1 for binary32
+bits, 2 for binary64 bits, 3 for a nonzero retained comparison ID in
+the same identity table. Include the active fields in declaration
+order, prefix variant contents by the discriminant and prefix lists
+and strings by their lengths. Empty lists still have a length word.
+For comparison IDs keep the strong holds until both loans end.
+Numeric signed zeros compare equal. NaNs compare unequal. Exact words
+preserve all bits.
+
+Use `ks_inherited_typed_delta` for the 63 compact inherited positions.
+Lend two row views, two arrays of 63 KsRows spans and their field pools.
+The view start indexes the row views. Span index zero always names the
+first compact position. Composite spans carry a nonzero reference count.
+The result uses the storage group's compact order. All ones is failure.
+The 20 child projections in `shared/oracle/equivalence.rs` illustrate
+the field encoding. A producer must supply the complete active arm.
+
+## Shared blocks of typed child handles
+
+Select `hold_rows`. Each table has one fixed width from `initial`.
+Pass a separate table per block class. Every column contains either
+a live child index or 0xffffffff for no child. Child records are
+KsRows spans in one stable arena. Their reference counts include
+each occupied physical column once, plus every external hold. Keep
+one hold per occupied default column for the lifetime of the table.
+
+Use `ks_typed_rows_at` to read, `ks_typed_rows_bind` to share a
+source or release an owner with source 0xffffffff, and
+`ks_typed_rows_set` to detach if needed and replace one column.
+The read returns status in the high word and the handle in the low
+word. Edits return 0 on success, 1 for exhausted capacity, 2 for
+invalid owner or column and 3 for stale references. Serialize edits
+and keep all inputs fixed through each operation. On refusal a
+retry sees the original block and child counts.
+
+Use `ks_row_child_acquire` before retaining a borrowed result past an
+edit, and `ks_row_child_release` to drop that reference. A zero count
+makes a slot unavailable for reads until its payload owner reuses it.
+Keep the comparison and color owners pinned until the payload retires.
+The block functions never observe direct mutations through a host Arc.
+
+## Child field storage
+
+Select `block_pool`, `hold_rows` and `equivalence` together. For payloads
+with comparison fields also include `byte_keys` and use its live ID table.
+Initialize the KsRows descriptors to zero and keep the field pool fixed
+while any span is occupied. Serialize edits to both tables.
+
+`ks_row_payload_create` validates the field stream, reserves an unused
+descriptor and a contiguous span, pins each retained comparison and
+copies the fields. Its result is a child slot with one strong hold,
+or 0xffffffff for invalid input, a missing identity or short space.
+A failed pin rolls back every earlier pin. Use `ks_row_payload_view`
+to borrow the span while holding a reference. A zero count rejects
+a stale or released handle.
+
+Acquire before sharing and drop the previous hold after replacement.
+Call `ks_row_payload_retire` on descriptors with zero references and
+nonzero length. It checks all nested holds, releases the comparisons,
+unlinks the last one when necessary and clears the descriptor. A
+pending descriptor remains reserved, even at zero references. Drop
+external color keeps separately. Only reuse a handle after retirement
+and after all outstanding reads have ended.

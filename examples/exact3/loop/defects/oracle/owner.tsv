@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+owner.lsrk	32	1	>	>=	refused	2	if words.len<5 or phase>4 or flags>255: return LO_DEFECTS_ABSENT
+owner.lsrk	33	1	base_validate(log)!=as_u64(log.len) or base_validate(cleanup)!=as_u64(cleanup.len)	false	refused	2	if base_validate(log)!=as_u64(log.len) or base_validate(cleanup)!=as_u64(cleanup.len): return LO_DEFECTS_ABSENT
+owner.lsrk	36	1	>	>=	refused	3	if need>as_u64(dst.len): return need
+owner.lsrk	36	1	need>as_u64(dst.len)	false	refused	2	if need>as_u64(dst.len): return need
+owner.lsrk	45	1	(flags&128)!=0	true	refused	3	if (flags&128)!=0:
+owner.lsrk	46	1	(bits&1)!=0	false	refused	2	if (bits&1)!=0: n=lo_defects_put(edit dst:,pos:n,s:b"; ")
+owner.lsrk	51	1	(bits&16)!=0	true	refused	2	if (bits&16)!=0: code_word=as_u64(as_u32(code))
+owner.lsrk	51	1	!=	==	refused	2	if (bits&16)!=0: code_word=as_u64(as_u32(code))
+owner.lsrk	66	1	>	>=	SURVIVED	10	requires records.len>0
+owner.lsrk	69	1	line!=LO_DEFECTS_ABSENT	true	refused	2	if line!=LO_DEFECTS_ABSENT: witness=8
+owner.lsrk	72	1	exit_code!=LO_DEFECTS_ABSENT	false	refused	2	if exit_code!=LO_DEFECTS_ABSENT: exit_id=0
+owner.lsrk	79	1	i==2	true	refused	2	if i==2: return r.seed
+owner.lsrk	80	1	i==3	false	refused	3	if i==3: return r.platform
+owner.lsrk	82	1	==	!=	refused	2	if i==5: return r.witness
+owner.lsrk	82	1	i==5	false	refused	3	if i==5: return r.witness
+owner.lsrk	83	1	==	!=	refused	2	if i==6: return r.exit_code
+owner.lsrk	85	1	i==8	false	refused	3	if i==8: return r.tree
+owner.lsrk	94	1	<	<=	refused	2	if answer.len<5 or row.len!=7 or words.len<5 or request<1 or request>3: return 2
+owner.lsrk	94	1	<	<=	refused	3	if answer.len<5 or row.len!=7 or words.len<5 or request<1 or request>3: return 2
+owner.lsrk	94	1	answer.len<5 or row.len!=7 or words.len<5 or request<1 or request>3	true	refused	2	if answer.len<5 or row.len!=7 or words.len<5 or request<1 or request>3: return 2
+owner.lsrk	95	1	<	<=	refused	0	for j in 0..<7:
+owner.lsrk	96	1	j==6 and row[j]==LO_DEFECTS_ABSENT	false	refused	2	if j==6 and row[j]==LO_DEFECTS_ABSENT: continue
+owner.lsrk	96	1	==	!=	refused	2	if j==6 and row[j]==LO_DEFECTS_ABSENT: continue
+owner.lsrk	105	1	<	<=	refused	0	for j in 0..<5:
+owner.lsrk	107	1	request==3	true	refused	3	if request==3:
+owner.lsrk	111	1	or	and	refused	3	if words[0]>17 or words[3]>as_u64(payload.len) or words[4]>as_u64(check.len): return 2
+owner.lsrk	112	1	(run.flags&8)!=0 and words[3]+64>as_u64(payload.len)	false	refused	2	if (run.flags&8)!=0 and words[3]+64>as_u64(payload.len): return 2
+owner.lsrk	112	1	>	>=	refused	2	if (run.flags&8)!=0 and words[3]+64>as_u64(payload.len): return 2
+owner.lsrk	115	1	prefix>as_u64(scratch.len)	true	refused	2	if prefix>as_u64(scratch.len): return 1
+owner.lsrk	127	1	<	<=	refused	0	for i in 0..<10:
+owner.lsrk	130	1	id==LO_DEFECTS_NONE	true	refused	2	if id==LO_DEFECTS_NONE: fields[i]=LO_DEFECTS_ABSENT
+owner.lsrk	130	1	id==LO_DEFECTS_NONE	false	refused	2	if id==LO_DEFECTS_NONE: fields[i]=LO_DEFECTS_ABSENT
+owner.lsrk	131	1	i==6	true	refused	3	else if i==6: fields[i]=run.exit_code
+owner.lsrk	131	1	==	!=	refused	2	else if i==6: fields[i]=run.exit_code
+owner.lsrk	134	1	==	!=	refused	2	else if id==7: pos=lo_defects_put(edit dst:scratch,pos:,s:status.as_slice().take(as_u32(count)))
+owner.lsrk	137	1	id==10	true	refused	3	else if id==10: pos=lo_defects_put(edit dst:scratch,pos:,s:tree)
+owner.lsrk	137	1	id==10	false	refused	3	else if id==10: pos=lo_defects_put(edit dst:scratch,pos:,s:tree)
+owner.lsrk	143	1	n==LO_DEFECTS_ABSENT	false	refused	3	if n==LO_DEFECTS_ABSENT: return 2
+owner.lsrk	145	1	n>as_u64(dst.len) or info[1]>as_u64(reason.len)	true	refused	2	if n>as_u64(dst.len) or info[1]>as_u64(reason.len): return 1
+owner.lsrk	145	1	n>as_u64(dst.len) or info[1]>as_u64(reason.len)	false	refused	2	if n>as_u64(dst.len) or info[1]>as_u64(reason.len): return 1

@@ -71,8 +71,11 @@ fn run(corpus: Corpus) -> Result<[Replay; 2], String> {
             )
             .unwrap()
         });
-        let matched = matches[..count[0] as usize].iter().copied().collect();
-        ledgers.push(Replay { ledger, matched });
+        matches.truncate(count[0] as usize);
+        ledgers.push(Replay {
+            ledger,
+            matched: matches,
+        });
     }
     Ok(ledgers.try_into().ok().unwrap())
 }

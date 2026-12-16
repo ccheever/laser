@@ -7,12 +7,8 @@ fn ordered(mode: u32, input: &[u32]) -> Result<Vec<u32>, String> {
             dst.truncate(low as usize);
             Ok(dst)
         }
-        1 => Err(format!(
-            "unsupported stage interface type at location {low}"
-        )),
-        2 => Err(format!(
-            "unsupported stage interface kind at location {low}"
-        )),
+        1 => Err(report_text(4, "", "", [low, 0, 0])),
+        2 => Err(report_text(5, "", "", [low, 0, 0])),
         _ => Err("reflection table storage exhausted".into()),
     }
 }

@@ -1,0 +1,139 @@
+use ash::vk::{self,Handle as _};
+use std::{cell::{Cell,RefCell},rc::Rc};
+type Result<T>=std::result::Result<T,vk::Result>;
+enum Point {AllocateCommand,Begin}
+struct Sink {
+    trace:RefCell<Vec<[u64;4]>>,
+    count:Cell<u64>,
+    failure:u64
+}
+impl Sink {
+    fn record(&self,op:u64,target:u64,arg:u64)->Result<()> {
+        self.trace.borrow_mut().push([op,target,arg,self.count.get()]);
+        if op==self.failure {Err(vk::Result::ERROR_DEVICE_LOST)} else {Ok(())}
+    }
+    fn create_command_pool(&self,info:&vk::CommandPoolCreateInfo,_:Option<()>)->Result<vk::CommandPool>{
+        self.record(1794,info.queue_family_index as u64,info.flags.as_raw() as u64)?;
+        Ok(vk::CommandPool::from_raw(1<<50))
+    }
+    fn allocate_command_buffers(&self,info:&vk::CommandBufferAllocateInfo)->Result<Vec<vk::CommandBuffer>>{
+        assert_eq!(info.level,vk::CommandBufferLevel::PRIMARY);
+        self.record(1795,info.command_pool.as_raw(),info.command_buffer_count as u64)?;
+        Ok(vec![vk::CommandBuffer::from_raw(1<<52)])
+    }
+    fn destroy_command_pool(&self,p:vk::CommandPool,_:Option<()>) { self.record(1800,p.as_raw(),0).unwrap(); }
+    fn free_command_buffers(&self,p:vk::CommandPool,b:&[vk::CommandBuffer]){self.record(1806,p.as_raw(),b[0].as_raw()).unwrap()}
+    fn reset_command_pool(&self,p:vk::CommandPool,f:vk::CommandPoolResetFlags)->Result<()> {
+        self.record(1796,p.as_raw(),f.as_raw() as u64)
+    }
+    fn reset_command_buffer(&self,c:vk::CommandBuffer,f:vk::CommandBufferResetFlags)->Result<()> {
+        self.record(1797,c.as_raw(),f.as_raw() as u64)
+    }
+    fn begin_command_buffer(&self,c:vk::CommandBuffer,i:&vk::CommandBufferBeginInfo)->Result<()> {
+        self.record(1799,c.as_raw(),i.flags.as_raw() as u64)
+    }
+}
+struct Context{raw:Sink,commands:RefCell<original::SharedPool>,family:u32}
+impl Context{
+    fn count(&self,held:bool){self.raw.count.set(held as u64)}
+    fn inject(&self,p:Point)->Result<()> {
+        self.raw.record(match p{Point::AllocateCommand=>1793,Point::Begin=>1798},0,0)
+    }
+}
+trait Mode {type PoolCache:original::PoolCache;const PACED:bool;}
+struct Plain;
+struct Paced;
+impl Mode for Plain {type PoolCache=();const PACED:bool=false;}
+impl Mode for Paced {type PoolCache=original::DedicatedPools;const PACED:bool=true;}
+mod original {
+    use super::*;
+    use std::mem::size_of;
+    macro_rules! native {($($x:tt)*)=>{}}
+    include!("encoder_body.rs");
+}
+fn cases<M:Mode>() {
+    use original::PoolCache;
+    for recycled in [false,true] {
+        let path=match (M::PACED,recycled){
+            (_,false) if M::PACED=>vec![0,1793,1794,1795,1798,1799],
+            (_,false)=>vec![0,1793,1795,1798,1799],
+            (true,true)=>vec![0,1793,1796,1798,1799],
+            _=>vec![0,1793,1797,1798,1799],
+        };
+        for failure in path {
+            let raw=Sink{trace:Default::default(),count:Default::default(),failure};
+            let shared=vk::CommandPool::from_raw(u64::MAX);
+            let cx=Rc::new(Context{raw,commands:RefCell::new(original::SharedPool::new(shared)),family:23});
+            let cache=M::PoolCache::default();
+            let pool=if M::PACED {1<<50}else{u64::MAX};
+            if recycled {
+                let owner=cache.hold(vk::CommandPool::from_raw(pool));
+                assert!(M::PoolCache::recycle(&owner,&cx.commands,vk::CommandBuffer::from_raw(1<<52)).is_none());
+            }
+            let result=cx.begin::<M>(&cache);
+            let mut q=[M::PACED as u64,recycled as u64,17,1<<48,0,0,0,0,23,pool,1<<52,0,0,0,0];
+            for &event in cx.raw.trace.borrow().iter(){
+                let mut out=q;
+                out[3]+=1;
+                out[4]=event[0];
+                out[11..].copy_from_slice(&event);
+                compare!(gv_commands_encoder,q,out,1);
+                q=out;
+                q[5]=q[2];q[6]=q[3];q[7]=(event[0]==failure) as u64;
+            }
+            let mut out=q;
+            out[4]=1;
+            out[11..].fill(0);
+            let status=if result.is_err(){
+                if failure!=1793 && cache.take(&cx.commands).is_some(){out[14]=2;}
+                2
+            } else {
+                out[14]=cx.raw.count.get();
+                0
+            };
+            compare!(gv_commands_encoder,q,out,status);
+            drop(result);
+            assert_eq!(cx.raw.count.get(),0);
+        }
+    }
+}
+#[test]
+fn command_buffers(){cases::<Plain>();cases::<Paced>();}
+
+fn retire<M:Mode>(){
+    use original::PoolCache;
+    for n in 0..=4 {
+        let raw=Sink{trace:Default::default(),count:Default::default(),failure:0};
+        let cx=Rc::new(Context{raw,commands:RefCell::new(original::SharedPool::new(vk::CommandPool::from_raw(29))),family:23});
+        let cache=M::PoolCache::default();
+        let lease=cx.begin::<M>(&cache).unwrap();
+        let mut q=[0u64;27];
+        q[0]=M::PACED as u64;q[2]=29;q[3]=lease.commands.cmd.as_raw();q[4]=1<<50;q[5]=n;
+        for i in 0..n {
+            let loan=cache.hold(vk::CommandPool::from_raw(19+i));
+            assert!(M::PoolCache::recycle(&loan,&cx.commands,vk::CommandBuffer::from_raw(39+i)).is_none());
+        }
+        let mut items=vec![];
+        while let Some((b,p))=cache.take(&cx.commands){items.push((b,p));}
+        for (i,(b,p)) in items.into_iter().rev().enumerate(){
+            q[6+2*i]=b.as_raw();q[7+2*i]=p.as_raw();
+            assert!(M::PoolCache::recycle(&cache.hold(p),&cx.commands,b).is_none());
+        }
+        q[19..24].copy_from_slice(&[42,1<<46,1,(1<<46)+n,42]);
+        q[24..].fill(42);
+        cx.raw.trace.borrow_mut().clear();
+        drop(lease);
+        let mut expected=q;
+        expected[1]=1;expected[21]=cx.raw.count.get();expected[24..].fill(0);
+        if let Some(event)=cx.raw.trace.borrow().first(){
+            expected[14]=1;expected[15]=event[1];expected[24..].copy_from_slice(&event[..3]);
+        }
+        let mut remaining=vec![];
+        while let Some((b,p))=cache.take(&cx.commands){remaining.push((b,p));}
+        expected[5]=remaining.len() as u64;
+        for (i,(b,p)) in remaining.into_iter().rev().enumerate(){expected[6+2*i]=b.as_raw();expected[7+2*i]=p.as_raw();}
+        compare!(gv_commands_retire,q,expected,0);
+    }
+}
+#[test]
+fn retirement(){retire::<Plain>();retire::<Paced>();}

@@ -34,9 +34,10 @@ def overlay(kind):
 
 if not __debug__:
     raise RuntimeError('Assertions required')
-if mode not in ('fault','mutate'):
+if mode not in ('fault','mutate','build'):
     tree = P(env['RUST_TREE']).resolve()
-    import adapter
+    import adapter,controls
+    controls.selection_regression(tree)
     if mode=='adapter':
         print(adapter.exercise(run,tree,overlay,work,work/'library',cargo))
         sys.exit()
@@ -160,7 +161,20 @@ imports=re.findall('^from "(?:text|reader).lsrk" import (.*)$',source,re.M)
 source='from "base.lsrk" import '+', '.join(imports)+'\n'+re.sub('^from "(?:text|reader).lsrk" import .*$','',source,flags=re.M)
 source='\n'.join(sorted(source.splitlines(),key=lambda x:not x.startswith('from "')))+'\n'
 (stage/'inventory.lsrk').write_text(source)
-suite=P('oracle/selection.lsrk').read_text()+P('oracle/report.lsrk').read_text()+P('oracle/directories.lsrk').read_text()+P('oracle/catalog.lsrk').read_text()+P('oracle/prefetch.lsrk').read_text()+P('oracle/diagnostic.lsrk').read_text()+P('oracle/snapshot.lsrk').read_text()+P('oracle/walk.lsrk').read_text()+P('oracle/build.lsrk').read_text()+P('oracle/cache.lsrk').read_text()+P('oracle/tree.lsrk').read_text()+P('oracle/hash.lsrk').read_text()+P('oracle/work.lsrk').read_text()+P('oracle/graph.lsrk').read_text()+P('oracle/locks.lsrk').read_text()+'\n'.join(tests(rows))+'\n'
+def build(report):
+    for target,flags in [('native',['--emit-abi','abi','--static-lib','libinventory.a']),('wasm32',['--target=wasm32','-o','inventory.wasm'])]:
+        args=['build','inventory.lsrk','--release','--lean',*flags,'--json']
+        r=json.loads(run([laser,*args],stage))
+        assert r['ok'] and r['verification_mode']=='lean4'
+        report[target]=dict(command='laser '+' '.join(args),approved=r['lean_approved'],residual=r['lean_total']-r['lean_approved'])
+
+if mode=='build':
+    targets={}
+    build(targets)
+    print(json.dumps(targets))
+    sys.exit()
+
+suite=P('oracle/links.lsrk').read_text()+P('oracle/selection.lsrk').read_text()+P('oracle/report.lsrk').read_text()+P('oracle/directories.lsrk').read_text()+P('oracle/catalog.lsrk').read_text()+P('oracle/prefetch.lsrk').read_text()+P('oracle/diagnostic.lsrk').read_text()+P('oracle/snapshot.lsrk').read_text()+P('oracle/walk.lsrk').read_text()+P('oracle/build.lsrk').read_text()+P('oracle/cache.lsrk').read_text()+P('oracle/tree.lsrk').read_text()+P('oracle/hash.lsrk').read_text()+P('oracle/work.lsrk').read_text()+P('oracle/graph.lsrk').read_text()+P('oracle/locks.lsrk').read_text()+'\n'.join(tests(rows))+'\n'
 if mode=='fault':
     import fault
     rows,source,custom=fault.select(rows,source)
@@ -168,7 +182,7 @@ if mode=='fault':
 def exercise(body,reject=False):
     (stage/'replay.lsrk').write_text(body+'\n'+suite)
     result=json.loads(run([laser,'test','replay.lsrk','--json'],stage,reject))
-    assert len(result['entries'])==1 and result['entry_errors']==0 and result['entries'][0]['status']=='complete' and len(result['arms'])==3
+    assert [e['path'] for e in result['entries']]==['replay.lsrk'] and result['entry_errors']==0 and result['entries'][0]['status']=='complete' and len(result['arms'])==3
     assert (result['failed']>0 if reject else result['ok'] and result['passed']>=len(rows))
     return result['passed']
 if mode=="mutate":
@@ -181,11 +195,9 @@ compiler=run([laser,'--version']).strip()
 report=dict(group='inventory',host=platform.platform(),exact3=env.get('EXACT3_PIN') or run(['git','rev-parse','HEAD'],tree).strip(),
     laser=re.search('git=(\\w+)',compiler)[1],rustc=run(['rustc','--version']).strip(),
     harvest=' '.join(harvest),vectors=len(rows),test='laser test replay.lsrk --json',passed_per_arm=count)
-for target,flags in [('native',['--emit-abi','abi','--static-lib','libinventory.a']),('wasm32',['--target=wasm32','-o','inventory.wasm'])]:
-    args=['build','inventory.lsrk','--release','--lean',*flags,'--json']
-    r=json.loads(run([laser,*args],stage))
-    assert r['ok'] and r['verification_mode']=='lean4'
-    report[target]=dict(command='laser '+' '.join(args),approved=r['lean_approved'],residual=r['lean_total']-r['lean_approved'])
+import samples
+report["sweeps"]=samples.verify(report["laser"])
+build(report)
 shutil.copy(stage/'abi/inventory.rs',stage)
 src=tree/'loop/src'
 bench='use std::path::{Component,Path};\n'+P('oracle/bench.rs').read_text()

@@ -14,8 +14,8 @@ suite = {
              'terminating_an_exited_process_is_done_and_a_refused_signal_is_not'],
     'device': ['--test','native_input_links','--','--ignored','--test-threads=1'],
 }
-source=re.sub(r"^from .*$","", "\n".join(Path(p).read_text() for p in
-    Path("order").read_text().splitlines()),flags=re.M)
+import graph
+source=graph.standalone()
 assert (i.work/'packages.lsrk').read_text()==source
 assert (i.src/'packages.rs').read_bytes()==(i.work/'abi/packages.rs').read_bytes()
 import linked

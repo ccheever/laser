@@ -1,0 +1,7 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+apple/tool/tests/accessibility.rs,1038,test,partial,1,socket.lsrk ../admission/job.lsrk ../devices/tree.lsrk,Rust owns Contract compilation and socket I/O. No live accessibility reports or link maps.
+apple/tool/tests/accessibility/duplicate.rs,1154,test,partial,1,visits.lsrk ../admission/job.lsrk,Rust constructs five variants and runs XCTest. K looks up visit counts in synthetic reports only.
+apple/tool/tests/accessibility/status.rs,1111,test,partial,1,status.lsrk inert.lsrk vendor/scene/read.lsrk ../admission/job.lsrk ../devices/lifecycle.lsrk,"K checks framed receipts and counted inert paths. Rust owns Snapshot and engine state, panic cleanup and simulator I/O."
+apple/tool/tests/alerts.rs,754,test,partial,1,../selection/parents.lsrk ../admission/job.lsrk ../devices/tree.lsrk,Rust projects plan bindings and runs the CLI. No live controller or CLI observations.
+apple/tool/tests/alerts/action_duplicates.rs,606,test,partial,1,seed.lsrk ../selection/parents.lsrk ../selection/properties.lsrk,K compares the Swift seed bytes. Rust and Xcode own compilation and XCTest. SDK unavailable.
+apple/tool/tests/test_identifiers.rs,101,test,partial,1,../selection/properties.lsrk ../admission/job.lsrk,K checks both plans. Rust builds both apps and runs the outside reader. No live publication.

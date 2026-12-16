@@ -1,0 +1,39 @@
+// One acquisition into the currently borrowed bank. The host retains
+// the bank and transports explicit dependencies as tag,a,b triples.
+// Only a successful append can attach a new authored site.
+record GcSchemaObservation:
+	code: u32
+	first: u64
+	words: u32
+	count: u32
+	deadline: u32
+
+@export_abi
+pub fn gc_schema_record(active, owned: bool, owner, generation: u32, faults, first: u64, count, op: u32, x, y, z: u64, edit spill, edit entries: Slice[u64]) -> GcSchemaObservation:
+	facets no_gc, fuel
+	var state=gc_read_begin(recording: true, wake: false, faults:)
+	var result=GcSchemaObservation(code: 5, first:, words: spill.len, count:, deadline: 4294967295)
+	if count>entries.len/3: return result
+	let bank=GcReadState(first:, words: spill.len, count:)
+	var empty: FixedArray[u64, 1]=fixed_new()
+	if active:
+		if not gc_read_enter(edit recorder: state, owned:, owner: GcEntity(index: owner, generation:)): return result
+		state.reads=bank
+		result.code=gc_recording_step(edit recorder: state, edit spill:, edit active: entries, edit outside: empty.as_mut_slice(), op:, x:, y:, z:, step: 0)
+		result.first=state.reads.first
+		result.words=state.reads.words
+		result.count=state.reads.count
+	else:
+		state.outside=bank
+		result.code=gc_recording_step(edit recorder: state, edit spill:, edit active: empty.as_mut_slice(), edit outside: entries, op:, x:, y:, z:, step: 0)
+		result.count=state.outside.count
+	if result.code==0 and state.wake:
+		// Traverse only explicit entries. Owner bits cannot be deadlines.
+		let explicit=GcReadState(first: 0, words: 0, count: result.count)
+		var cursor=gc_recording_start()
+		for i in 0..<result.count:
+			if gc_recording_next(edit cursor:, bank: explicit, spill:, entries:, owner:)!=1: break
+			if cursor.tag==10:
+				result.deadline=i
+				break
+	return result

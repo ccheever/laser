@@ -2,6 +2,8 @@ from pathlib import Path
 import shutil, runpy
 here=Path(__file__).resolve().parent
 def project(lower):
+    shutil.copyfile(here/'attribute_path.rs',lower/'attribute_path.rs')
+    with (lower/'lib.rs').open('a') as f: f.write('\nmod attribute_path;\n')
     stream=(here.parents[2]/'tags/oracle/adapter/attrs.rs').read_text().split('    pub fn fixed(')[0]+'}\n'
     stream=stream.replace('Attr, Expr, Span, UnOp','Attr, Expr, UnOp')
     (lower/'attribute_projection.rs').write_text((here/'projection.rs').read_text()+'\nmod stream {\n'+stream+'}\n')
@@ -43,8 +45,8 @@ def install(lower):
     code=code[:code.index("/// Possible links from the first")]+code[code.index("fn may_name("):]
     start=code.index('        let default_pending =', code.index('fn compile_route_guards('))
     code=code[:start]+(here/'guards.rs').read_text()+'\n'+code[code.index('    pub(crate) fn compile_path(',start):]
-    start=code.index('        for (i, part) in parts.iter().enumerate()',code.index('    pub(crate) fn compile_path('))
-    code=code[:start]+(here/'path.rs').read_text()+code[code.index('        Ok(Ty::String)',start):]
+    start=code.index('        let parts = contract_types::routes::expand_path(')
+    code=code[:start]+(here/'expand.rs').read_text()+(here/'path.rs').read_text()+code[code.index('        Ok(Ty::String)',start):]
     asm=lower.parents[2]/'plan/src/asm.rs'
     if 'pub fn expressions_append(' in asm.read_text():
         code=code.replace('asm.attribute_append(', 'asm.expressions_append(')
@@ -180,13 +182,21 @@ def probes(lower):
     routes=lower/'routes.rs'
     code=routes.read_text()
     start=code.index('        for (i, part) in parts.iter().enumerate()',code.index('    pub(crate) fn compile_path('))
+    project_pieces=''
+    if 'cl_ffi::cl_routes_expand(' in code:
+        project_pieces='''        let rows: Vec<u32>=parts.iter().flat_map(|part| {
+            let kind=match part {PathPart::Text(_)=>0,PathPart::Segment(_)=>1,PathPart::Query(_)=>2};
+            [kind,0,0]
+        }).collect();
+        let pieces=rows.as_slice();
+'''
     with routes.open('a') as f:
         # Exercise the real path emission loop with the checked expansion supplied.
         f.write('''\n#[cfg(test)] impl Lowerer<'_>{
     pub(crate) fn attribute_path(&mut self, asm:&mut exact_plan::asm::Asm, parts:&[contract_types::routes::PathPart<'_>], scope:&Scope, locals:&mut u16)->Result<Ty,LowerError>{
         use contract_types::routes::PathPart;
         use exact_plan::{Opcode, Stdlib};
-''' + code[start:code.index('        Ok(Ty::String)',start)] + '        Ok(Ty::String)\n    }\n}\n')
+''' + project_pieces + code[start:code.index('        Ok(Ty::String)',start)] + '        Ok(Ty::String)\n    }\n}\n')
         f.write('''
 #[cfg(test)]
 pub(crate) fn attribute_tabs(nodes:&[Node])->(Vec<Expr>,bool){linked_tabs(nodes)}
@@ -207,6 +217,9 @@ pub(crate) fn attribute_policy(row:&contract_syntax::RouteDecl)->Result<(exact_p
         cases.write_text(code+"\nfn real_action()->&'static str{\n"+fixture+'    src\n}\n')
     lib=lower/'lib.rs'
     code=lib.read_text()
+    init='    let mut l = Lowerer {'
+    assert code.count(init)==1
+    code=code.replace(init,'    #[cfg(test)] let types=&crate::attribute_cases::path_types(types);\n'+init)
     marker='    l.sharing.root_scope = scope.clone();'
     assert code.count(marker)==1
     lib.write_text(code.replace(marker,marker+'\n    #[cfg(test)] crate::attribute_cases::observe(l,&scope);'))

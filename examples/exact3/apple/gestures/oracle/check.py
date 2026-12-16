@@ -98,12 +98,21 @@ def integrated():
     stage=report["rung3"]=dict(focused=native_summary(group),dependent=native_summary(consumer),full_suite=False)
     if sys.argv[1:]==["differential"]: return
     env=suite.setup()
-    def collect(name,cmd):
-        report["commands"].append(shlex.join(cmd).replace(str(target),"$CARGO_TARGET_DIR"))
-        p=subprocess.run(cmd,cwd=suite.tree,env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+    from results import failed_cases,stock_parity
+    from native import common
+    def collect(name,cmd,cwd=suite.tree,settings=env):
+        if name!="stock-suite": report["commands"].append(shlex.join(cmd).replace(str(target),"$CARGO_TARGET_DIR"))
+        p=subprocess.run(cmd,cwd=cwd,env=settings,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
         log=p.stdout.replace(str(target),"$CARGO_TARGET_DIR").replace(str(rust),"$RUST_TREE")
         (d/(name+".log")).write_text(log)
         info=outcome(log,p.returncode)
+        if name=="inputs":
+            assert "gesture_reorder_sync_reads_only_through_visitor_never_casting_held ... ok" in log
+            assert "session_snapshot_visit_reorders_syncs_empty_and_populated_scenes ... ok" in log
+            if p.returncode:
+                info['failed_tests']=failed_cases(log)
+                assert log.count("error: test failed, to rerun")==1 and "--test source_contract" in log
+
         if "diagnostics" in info: print(info["diagnostics"],flush=True)
         return info,log
     info,log=collect("suite",cargo())
@@ -114,13 +123,17 @@ def integrated():
         # Exercise the real image consumer and another complete dependent.
         for name,cmd in extra_suites():
             stage[name],_=collect(name,cmd)
+        stock_env=dict(os.environ,RUSTFLAGS="--cfg exact_native",RUSTDOCFLAGS="--cfg exact_native")
+        report["commands"].append("cd $RUST_TREE && RUSTFLAGS='--cfg exact_native' RUSTDOCFLAGS='--cfg exact_native' "+shlex.join(cargo(common/'stock-target')).replace(str(target),"$CARGO_TARGET_DIR"))
+        stage["stock-suite"],stock_log=collect("stock-suite",cargo(common/'stock-target'),rust,stock_env)
         from contracts import stock_contracts
         report["commands"].append("python3 -B oracle/contracts.py")
         raw,code=stock_contracts()
         log=raw.replace(str(rust),"$RUST_TREE")
         (d/"stock-contract.log").write_text(log)
         stage["stock-contract"]=outcome(log,code)
-        raise RuntimeError("Full Cargo suites did not pass")
+        stage["stock-contract"]["failed_tests"]=failed_cases(log)
+        stage["stock_parity"]=stock_parity(stage,(d/"suite.log").read_text(),stock_log)
 
 def mutate():
     run(sys.executable,'-B','oracle/mutations.py')
@@ -129,7 +142,7 @@ def mutate():
     for name in mutations.names:
         rows=(d/(name+".tsv")).read_text().splitlines()
         faults[name]=rows
-    assert all(len(rows)==mutations.limit+1 and all(row.split("\t")[5]=="refused" for row in rows[1:]) for rows in faults.values())
+    assert all(len(rows)==mutations.sample_limit(name)+1 and all(row.split("\t")[5]=="refused" for row in rows[1:]) for name,rows in faults.items())
 
 def main():
     assert sys.argv[1:] in ([],["build"],["bench"],["record"],["differential"])

@@ -19,7 +19,7 @@ path = "lib.rs"
     # Several disposable workspaces share a Cargo target. A cached build
     # script must never point into a previous workspace or link its K.
     script=['fn main() {', '    println!("cargo:rustc-link-search=native={}",std::env::var("CARGO_MANIFEST_DIR").unwrap());']
-    for lib in ("transport","line"):
+    for lib in ("transport","line","frame"):
         archive=dest/f"lib{lib}.a"
         name="session_"+hashlib.sha256(archive.read_bytes()).hexdigest()
         shutil.copyfile(archive,bindings/("lib"+name+".a"))

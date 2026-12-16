@@ -1,3 +1,4 @@
+from "types.lsrk" import ScRect
 fn sc_max(a,b: f32) -> f32:
 	if a>b or b!=b: return a
 	return b

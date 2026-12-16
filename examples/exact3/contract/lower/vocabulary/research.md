@@ -369,3 +369,64 @@ and host sweeps ran again. Fifteen were refused including the parser
 rejection. The pinned Windows case is recorded in mutation-survivors.tsv.
 The separate native three-arm mutation test failed 17 groups for eight
 deliberate edits. This sample is not exhaustive.
+
+## Dataset publication on 3214567e
+
+The host now supplies the f64 bits. K uses the same base_display as
+the pinned base, returning spelling ranges for the syntax projection.
+One million fixed and seeded numbers matched Rust Display, including
+negative zero and the least subnormal. On a range input the pinned
+crate emits property 219 for width 24 and refuses 3.5 at the source
+span. The application comparison now includes both cases.
+
+cl_dataset_commit extends the current binding batch and calls
+cl_admit_bindings once. The focused tests cover an earlier style row,
+generation mismatch, a short cell arena, an invalid written bit,
+missing Return and a body ending at the u32 limit. The Rust overlay
+lends only the admitted body's bytes. A private Plan builder reads
+back the binding and rebases its code offset. The live K path can
+use the job's original pools. An expression compiler and the owner
+of the node are still required for a full handoff.
+
+The four new tests passed on all three arms and Wasm. Wasm memory
+growth invalidated the JS result view. Reloading the view fixed the
+host read without changing the program. The first sweep missed one
+malformed triple because the fixture also had too many numbers.
+After an independent malformed case, 38 of 40 changes were refused.
+The remaining two affect impossible lengths from a 350-byte formatter.
+The original and current dependency hashes accompany the same focused
+K program. Expanded upstream files added unrelated helpers.
+
+The extra builder and table copies belong to the scratch bridge.
+This path does more allocation than the native Rust append. The earlier
+word benchmark measures neither of those costs.
+
+## Vocabulary descriptor projection
+
+The first adapter used K to filter spellings, then called Rust's tag,
+attribute and rename lookups. The bridge now passes each emitted name
+to the tags group's K lookup and reads the K payload by ordinal.
+The static projection uses that same group's literals, with style
+targets from foundation. K locates the shorthand slice in a fixed
+array, removing the Rust shorthand map. The host still owns Rust's
+static attribute slice and string lifetimes. No timing improvement
+is inferred from replacing a cache with repeated calls.
+
+An intermediate projection matched 375 application lines including
+full typed descriptors and detected 56 runtime skips. The final
+comparison also checks the numeric slider cases. It checks the
+actual installed call list against a recorded list so a deleted
+entry cannot silently shrink the experiment. Each entry is skipped
+and separately exercised with both its return and edits discarded.
+A replacement that ignores the K answer would leave the stock output
+unchanged under the probe, which the check rejects.
+
+## Matched word workload after the Plan join
+
+On arm64 macOS with 3214567e, seven release pairs on the original
+word workload each accepted 200,000 words. Median time was
+95,148,292 ns for Rust and 39,216,250 ns for K. Combined peak
+RSS was 1,949,696 bytes. See oracle/benchmark.csv for all samples.
+The concurrent load varied throughout. This is a baseline for the
+word predicate only. The Plan table handoff and typed descriptor
+materialization have no isolated comparison.

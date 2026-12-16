@@ -1,0 +1,8 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+apple/tool/src/build/captured_inputs.rs,1500,src,complete,2,selection.lsrk providers.lsrk links.lsrk fields.lsrk extras.lsrk render.lsrk,Validated plan loans. K handles facts and link bytes including field failure state. Caller owns destination buffers.
+apple/tool/src/build/clipboard.rs,121,src,complete,2,clipboard.lsrk requests.lsrk providers.lsrk render.lsrk provider/swift.lsrk provider/package.lsrk vendor/clipboard.lsrk,K owns selection and grant state plus Swift bytes and argument spans including write errors. Host calls fs::write cache_flags sdk_directory and run_swift.
+apple/tool/src/build/open_url_tests.rs,133,test,replayed,2,sharing.lsrk providers.lsrk,All three cases and their command inputs. Admission remains external.
+apple/tool/src/build/sharing.rs,185,src,complete,2,sharing.lsrk providers.lsrk write.lsrk render.lsrk,K scans the plan and selects errors and all emitter output. Caller owns plan and destination.
+apple/tool/tests/clipboard.rs,53,test,untouched,0,,Contract replayed. Device pasteboard unavailable.
+apple/tool/tests/native_callbacks.rs,862,test,untouched,0,,Five contracts replayed. Simulator::named and Simulator::tree_in require live UIKit publication reports.
+apple/tool/tests/open_url.rs,67,test,replayed,2,sharing.lsrk providers.lsrk oracle/url.lsrk,Release linking calls K. OpenURLHarness.swift replays every scheme and command on K with Foundation URL parsing and the original UIApplication observer.

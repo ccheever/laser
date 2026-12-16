@@ -101,6 +101,32 @@ against the Rust parsers and canonical writers. Cases include malformed
 UTF-8, whitespace, controls, numeric overflow, truncated fields, nested
 waits and missing counts. No serde derive or vendored base file is used.
 
+## Audit response and compiler update 7
+
+An outside audit (AUDIT-RESPONSE.md) found no wrong answer. It did find
+test gaps: a region guard tested on one side only, and a refusal vector
+that checked fewer words than its comment claimed. On 3214567e the check
+passed 264 groups on three arms and wasm32 (207 Rust vectors and 57
+transcripts of the model's own tests). Lean approval is unchanged at
+1,600 sites, with 2,030 residual. [observed, evidence.json]
+
+The default kmutate sample of 40 per file hid most gaps. Its result
+stayed at 237 of 239, while a 150-mutant sample began at 88 survivors.
+Rust-answered vectors cut this to 26. Twenty-two are law clauses or
+scratch requests that no generated subject reaches. Four are recorded
+as equivalent. The largest single source of new vectors is a
+perturbation harness. Its subject bends one reply in one of 44 ways, in
+chosen press modes or subjects. In 40,920 runs K equaled the stock
+explorer. [observed] A one-word scratch offered before each request
+made K trap. The explorer relies on a scratch size checked in an
+earlier call. This is safe under the adapter, which only grows regions.
+A caller that shrinks a region between calls gets a trap instead of a
+request. [observed trap; inferred contract]
+
+Schedule validation remains quadratic (AUDIT F2) in the vendored model
+port. The vendor gate rightly prevents a local fix. [inferred cause from
+reading model_row and model_last]
+
 ## Baseline
 
 Each pair builds 20,000 ordered command lists for the same post-setup Subscription

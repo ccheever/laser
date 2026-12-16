@@ -43,6 +43,6 @@ pub fn emit(root: &Path) {
             Err(SecretError::Unavailable(_)) => 1,
             _ => panic!(),
         };
-        println!("pub fn test_sec_xml_{i}() -> bool:\n\tfacets no_gc, fuel\n\tvar tmp: FixedArray[u8,{}]=fixed_new()\n\treturn sec_backup(xml: {},edit tmp: tmp.as_mut_slice())=={code}",s.len(),bytes(s));
+        println!("pub fn test_sec_xml_{i}() -> bool:\n\tfacets no_gc, fuel\n\treturn sec_backup(xml: {})=={code}",bytes(s));
     }
 }

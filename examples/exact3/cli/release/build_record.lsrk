@@ -1,0 +1,109 @@
+from "cli_transfers.lsrk" import XcliReceiptLookup
+
+// Slot zero is absent. Request 1 calls the receipt owner. Request 2
+// projects a record. Request 3 projects a failure, including revision
+// errors before a lookup. All slots belong to this invocation.
+@export_abi
+pub fn xcli_lookup(edit loan: XcliReceiptLookup,has_app,failed: bool,slot: u32) -> u32:
+	if slot==0 or loan.error!=0 or loan.build!=0: return 0
+	if failed:
+		loan.error=slot
+		return 3
+	if loan.revision==0:
+		loan.directory=4
+		if has_app: loan.app=8
+		loan.revision=slot
+		return 1
+	loan.build=slot
+	return 2
+
+fn xcli_record_range(a: Slice[u8],has: bool,v: Slice[u64],edit dst: Slice[u8],edit p: u32) -> bool:
+	facets fuel
+	xcli_p_b(edit d: dst,edit p:,s: b"{\"file\":")
+	if not xcli_c_quoted(edit d: dst,edit p:,s: a): return false
+	xcli_p_b(edit d: dst,edit p:,s: b",\"range\":")
+	if has:
+		xcli_p_b(edit d: dst,edit p:,s: b"[")
+		for i in 0..<4:
+			if i!=0: xcli_p_b(edit d: dst,edit p:,s: b",")
+			xcli_update_number(value: v[i],edit d: dst,edit p:)
+		xcli_p_b(edit d: dst,edit p:,s: b"]")
+	else: xcli_p_b(edit d: dst,edit p:,s: b"null")
+	xcli_p_b(edit d: dst,edit p:,s: b"}")
+	return true
+
+// Each event lends one typed record. The K writer owns separators,
+// optional fields and the JSON representation of all nested values.
+// State is the byte cursor followed by step, input and selection counts.
+@export_abi
+pub fn xcli_record_append(op: u32,a,b,c: Slice[u8],flags: u32,v: Slice[u64],edit state: Slice[u32],edit dst: Slice[u8]) -> i32:
+	facets fuel
+	requires state.len==4
+	requires v.len==4
+	var p=state[0]
+	if p>dst.len: return -2
+	if op==0:
+		xcli_p_b(edit d: dst,edit p:,s: b"{\"target\":")
+		if not xcli_c_quoted(edit d: dst,edit p:,s: a): return -1
+		xcli_p_b(edit d: dst,edit p:,s: b",\"key\":")
+		if not xcli_c_quoted(edit d: dst,edit p:,s: b): return -1
+		xcli_p_b(edit d: dst,edit p:,s: b",\"previous_key\":")
+		if flags==0: xcli_p_b(edit d: dst,edit p:,s: b"null")
+		else if not xcli_c_quoted(edit d: dst,edit p:,s: c): return -1
+		xcli_p_b(edit d: dst,edit p:,s: b",\"steps\":[")
+	else if op==1:
+		if state[1]!=0: xcli_p_b(edit d: dst,edit p:,s: b",")
+		xcli_p_b(edit d: dst,edit p:,s: b"{\"name\":")
+		if not xcli_c_quoted(edit d: dst,edit p:,s: a): return -1
+		if flags==0: xcli_p_b(edit d: dst,edit p:,s: b",\"status\":\"rebuilt\"")
+		else: xcli_p_b(edit d: dst,edit p:,s: b",\"status\":\"reused\"")
+		xcli_p_b(edit d: dst,edit p:,s: b",\"inputs\":[")
+	else if op==2 or op==7:
+		if op==7: xcli_p_b(edit d: dst,edit p:,s: b",\"plan_replaced_in_place\":")
+		else if state[2]!=0: xcli_p_b(edit d: dst,edit p:,s: b",")
+		if not xcli_record_range(a:,has: flags!=0,v:,edit dst:,edit p:): return -1
+	else if op==3:
+		xcli_p_b(edit d: dst,edit p:,s: b"]")
+		if (flags&1)!=0:
+			xcli_p_b(edit d: dst,edit p:,s: b",\"reason\":")
+			if not xcli_c_quoted(edit d: dst,edit p:,s: a): return -1
+		if (flags&2)!=0:
+			xcli_p_b(edit d: dst,edit p:,s: b",\"elapsed_ms\":")
+			xcli_update_number(value: v[0],edit d: dst,edit p:)
+		xcli_p_b(edit d: dst,edit p:,s: b"}")
+	else if op==4:
+		xcli_p_b(edit d: dst,edit p:,s: b"],\"publication\":{\"selection\":{")
+	else if op==5:
+		if state[3]!=0: xcli_p_b(edit d: dst,edit p:,s: b",")
+		if not xcli_c_quoted(edit d: dst,edit p:,s: a): return -1
+		xcli_p_b(edit d: dst,edit p:,s: b":")
+		if not xcli_c_quoted(edit d: dst,edit p:,s: b): return -1
+	else if op==6:
+		xcli_p_b(edit d: dst,edit p:,s: b"},\"cache_key\":")
+		if not xcli_c_quoted(edit d: dst,edit p:,s: a): return -1
+		xcli_p_b(edit d: dst,edit p:,s: b",\"executable_bytes\":")
+		xcli_update_number(value: v[0],edit d: dst,edit p:)
+		xcli_p_b(edit d: dst,edit p:,s: b",\"bundle_bytes\":")
+		xcli_update_number(value: v[1],edit d: dst,edit p:)
+		if (flags&1)!=0:
+			xcli_p_b(edit d: dst,edit p:,s: b",\"open_reused\":")
+			xcli_ct_bool(x: flags&2,edit d: dst,edit p:)
+		xcli_p_b(edit d: dst,edit p:,s: b",\"reinstalled\":")
+		xcli_ct_bool(x: flags&4,edit d: dst,edit p:)
+	else if op==8:
+		if flags==0: xcli_p_b(edit d: dst,edit p:,s: b"]")
+		else:
+			if flags==2:
+				xcli_p_b(edit d: dst,edit p:,s: b",\"live_plan_revision\":")
+				xcli_update_number(value: v[0],edit d: dst,edit p:)
+			xcli_p_b(edit d: dst,edit p:,s: b"}")
+		xcli_p_b(edit d: dst,edit p:,s: b"}")
+	else: return -2
+	if p>dst.len: return -1
+	if op==1:
+		state[1]+=1
+		state[2]=0
+	if op==2: state[2]+=1
+	if op==5: state[3]+=1
+	state[0]=p
+	return 0

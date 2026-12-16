@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+vector_build.lsrk	11	1	pos>names.len or names.len-pos<4	false	refused	4	if pos>names.len or names.len-pos<4: return false
+vector_build.lsrk	16	1	false	true	refused	4	if names.read_u32_le(pos)!=text.len: return false
+vector_build.lsrk	23	1	scene_schema_is(names:, pos:, text: b"vectors")	true	refused	5	if scene_schema_is(names:, pos:, text: b"vectors"): return 1
+vector_build.lsrk	25	1	scene_schema_is(names:, pos:, text: b"native")	true	refused	4	if scene_schema_is(names:, pos:, text: b"native"): return 3
+vector_build.lsrk	27	1	scene_schema_is(names:, pos:, text: b"images")	true	refused	5	if scene_schema_is(names:, pos:, text: b"images"): return 5
+vector_build.lsrk	31	1	mode==0	true	refused	4	if mode==0: return group!=2 or feature!=1
+vector_build.lsrk	33	1	group==2 and (flavor&32)==0 and feature==4	false	refused	4	if group==2 and (flavor&32)==0 and feature==4: return false
+vector_build.lsrk	34	1	group==2 and (flavor&1)==0 and feature==2	false	refused	4	if group==2 and (flavor&1)==0 and feature==2: return false
+vector_build.lsrk	34	1	and	or	refused	4	if group==2 and (flavor&1)==0 and feature==2: return false
+vector_build.lsrk	36	1	!=	==	refused	5	if mode==5 and (flavor&8)==0 and group!=4 and feature==5: return false
+vector_build.lsrk	38	1	and	or	refused	5	if group==2 and flavor<3 and feature==2: return false
+vector_build.lsrk	38	1	==	!=	refused	5	if group==2 and flavor<3 and feature==2: return false
+vector_build.lsrk	38	1	group==2 and flavor<3 and feature==2	false	refused	4	if group==2 and flavor<3 and feature==2: return false
+vector_build.lsrk	39	1	==	!=	refused	4	if (group==2 or group==3) and flavor<2 and feature==3: return false
+vector_build.lsrk	39	1	and	or	refused	3	if (group==2 or group==3) and flavor<2 and feature==3: return false
+vector_build.lsrk	39	1	==	!=	refused	4	if (group==2 or group==3) and flavor<2 and feature==3: return false
+vector_build.lsrk	48	1	scene_schema_is(names:, pos: key, text: span.take(names.read_u32_le(name)))	true	refused	3	if scene_schema_is(names:, pos: key, text: span.take(names.read_u32_le(name))): return base+i
+vector_build.lsrk	54	1	data.len<35 or data[0]>5	false	refused	4	if data.len<35 or data[0]>5: return -2
+vector_build.lsrk	57	1	or	and	refused	5	if (mode<3 and flavor>3) or flavor>63: return -2
+vector_build.lsrk	58	1	mode==3	true	refused	5	if mode==3:
+vector_build.lsrk	60	1	(flavor&1)!=0	true	refused	4	if (flavor&1)!=0: flavor=3
+vector_build.lsrk	67	1	>=	>	refused	4	if pos>=data.len: return -2
+vector_build.lsrk	69	1	>	>=	refused	6	if count>(data.len-pos-1)/3: return -2
+vector_build.lsrk	72	1	not scene_schema_span(names:, pos: data[at]) or not scene_schema_span(names:, pos: data[at+1])	false	refused	3	if not scene_schema_span(names:, pos: data[at]) or not scene_schema_span(names:, pos: data[at+1]): return -2
+vector_build.lsrk	80	1	<	<=	refused	0	for i in 0..<5:
+vector_build.lsrk	84	1	i==2 and (flavor&2)!=0	false	refused	4	if i==2 and (flavor&2)!=0: source=11+3*(flavor&1)
+vector_build.lsrk	90	1	and	or	refused	4	if data[source]>1 or (mode<3 and source!=field and data[source]==0): return -2
+vector_build.lsrk	90	1	data[source]>1 or (mode<3 and source!=field and data[source]==0)	true	refused	3	if data[source]>1 or (mode<3 and source!=field and data[source]==0): return -2
+vector_build.lsrk	96	1	<	<=	refused	0	for group in 0..<6:
+vector_build.lsrk	99	1	used>=dst.len	false	refused	4	if used>=dst.len: return -1
+vector_build.lsrk	103	1	<	<=	refused	0	for i in 0..<count:
+vector_build.lsrk	106	1	dst.len-used<2	true	refused	3	if dst.len-used<2: return -1
+vector_build.lsrk	109	1	(mode==1 or mode==2) and group==0 and scene_schema_is(names:, pos: data[at], text: b"image")	false	refused	4	if (mode==1 or mode==2) and group==0 and scene_schema_is(names:, pos: data[at], text: b"image"): suffix=4294967295
+vector_build.lsrk	110	1	and	or	refused	4	if (mode==1 or mode==2) and group==1:
+vector_build.lsrk	130	1	not refresh and (value&512)!=0	true	refused	4	if not refresh and (value&512)!=0: continue
+vector_build.lsrk	132	1	==	!=	refused	4	var keep=(value&256)==0
+vector_build.lsrk	135	1	feature==3	false	refused	4	if feature==3: keep=(mask&6)==6
+vector_build.lsrk	135	1	==	!=	refused	5	if feature==3: keep=(mask&6)==6
+vector_build.lsrk	135	1	==	!=	refused	4	if feature==3: keep=(mask&6)==6
+vector_build.lsrk	137	1	feature==5	false	refused	4	if feature==5: keep=(mask&16)!=0

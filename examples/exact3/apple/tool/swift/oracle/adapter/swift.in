@@ -1,0 +1,73 @@
+account_delivery_hooks
+    k::string(k::at_account_delivery_hooks)
+
+emit_image_loader_hooks
+    source.push_str(&k::render(&[],2,&[],&[],&[],&[],&[]));
+
+configure_window_hosts
+        let presentations:Vec<u8>=plan.routes.iter().map(|r| match r.presentation {
+            exact_plan::RoutePresentation::Sheet=>1,
+            exact_plan::RoutePresentation::ModalOnCompact=>2,
+            _=>0
+        }).collect();
+        let events:Vec<u8>=plan.handlers.iter().map(|h|h.event as u8).collect();
+        let splits:Vec<u32>=plan.route_splits.iter().flat_map(|s|[s.route.0,s.width,s.min_pane,s.max_pane]).collect();
+        let mut words=Vec::new();
+        for r in &plan.routes {
+            let t=plan.str(r.detents);
+            words.extend(u32::try_from(t.len()).unwrap().to_le_bytes());
+            words.extend(t.as_bytes());
+        }
+        let data=k::bytes(|d|k::at_swift_plan(self.resident,navigation,in_app_abi,styled,development,dynamic_core,
+            &events,&presentations,&splits,&words,d));
+        let (header,mut rows)=data.split_at(7);
+        let mut bits:[u8;7]=header.try_into().unwrap();
+        let overflow=bits[6]&2!=0;
+        bits[6]&=1;
+        [self.window_host,self.keyboard_geometry,self.in_app_abi,self.in_app_styled,self.route_split,
+            self.modal_sheets,_]=bits.map(|x|x!=0);
+        if overflow {
+            // Only K detects a wrapping route id. Match rustc's overflow-checks
+            // setting at the original publication point, before replacing rows.
+            let _=std::hint::black_box(u32::MAX)+1;
+        }
+        self.route_splits=(0..k::cell(&mut rows)).map(|_|(k::cell(&mut rows),k::cell(&mut rows),
+            k::cell(&mut rows),k::cell(&mut rows))).collect();
+        self.route_detents.clear();
+        while !rows.is_empty(){
+            let id=k::cell(&mut rows);
+            let v=(0..k::cell(&mut rows)).map(|_|k::frame(&mut rows)).collect();
+            self.route_detents.push((id,v));
+        }
+        self.window_split_acceptance=bits[6]!=0;
+
+scene_catalogue
+    k::string(|d|k::at_scene_catalogue(vectors,scene_admission,native_hints,typography,images,d))
+
+optional_feature_archive_args
+    let output=k::bytes(|d|k::at_optional_feature_archive_args(target.as_bytes(),catalogue.as_bytes(),piece.as_bytes(),gestures,ibex_carrier,d));
+    let mut fields=k::frames(&output).into_iter().map(k::text);
+    (fields.next().unwrap(),fields.next().unwrap(),fields.collect())
+
+optional_feature_session_archive
+    let (package,library,args)=optional_feature_archive_args(target,catalogue,piece,gestures,ibex_carrier);
+    let reply=super::run("cargo",&args)?;
+    let mut scratch=vec![0;reply.len()];
+    let (bad,bytes)=k::publish(|d|k::at_swift_archive_result(reply.as_bytes(),library.as_bytes(),package.as_bytes(),&mut scratch,d));
+    if bad{return Err(crate::Failure::Internal(k::text(&bytes)))}
+    Ok(k::path(&bytes))
+
+create_app_session
+    k::string(|d|k::at_create_app_session(create.as_bytes(),measure.as_bytes(),resident,d))
+
+launch_hooks
+    k::string(|d|k::at_launch_hooks(marks,audit,transport,origin_observation,observed_unmarked,d))
+
+has_acceptance
+        k::at_swift_window_flags(&self.swift_bits()).unwrap()&1!=0
+
+emit
+        self.write_k(false,out)
+
+emit_host_hooks
+        self.write_k(true,out)

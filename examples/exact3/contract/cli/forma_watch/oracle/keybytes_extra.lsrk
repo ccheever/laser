@@ -1,0 +1,5 @@
+pub fn test_cli_fw_text_escapes() -> bool:
+	if not cli_fw_key_matches(text: b"\"\\\x00\t\n\r\x1f\x7f",stream: b"\x02\x08",expected: b"token \"\\\"\\\\\\0\\t\\n\\r\\u{1f}\\u{7f}\""): return false
+	if not cli_fw_key_matches(text: b"'\xc3\xa9\xcc\x81\xe2\x80\x8b",stream: b"\x03\x08",expected: b"icon \"'\xc3\xa9\\u{301}\\u{200b}\""): return false
+	if not cli_fw_key_matches(text: b"A x Ink   Ink  ",stream: b"\x1d\x0f",expected: b"=\"A x Ink   Ink\" [Ink Ink]"): return false
+	return cli_fw_key_matches(text: b"\x08\x0c\x0b\x1b",stream: b"\x0e\x04",expected: b" \"\\u{8}\\u{c}\\u{b}\\u{1b}\"")
