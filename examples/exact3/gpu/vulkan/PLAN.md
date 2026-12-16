@@ -23,8 +23,8 @@ names it uses, including nested field types. Use Gv, gv_, GV_ and
 test_gv_ prefixes and include the group name on private helpers. List
 production files in join.txt in dependency order, relative to the
 group. The combined runner assembles the private group helpers and
-vendor providers in scratch and imports the frozen schema and adopted
-result module as siblings. Keep conflicting vendor graphs separate.
+vendor providers in scratch and imports the frozen schema plus native_result, provider, context and
+adapter as siblings. Keep conflicting vendor graphs separate.
 Manifest includes its own shader snapshot. Pass validated device wire
 tags or immutable bytes between them. Scalar and slice exports carry
 host calls. The published storage and callback modules have a separate
@@ -161,7 +161,7 @@ a chain that still owes replies.
 
 ## Verified imports and combined build
 
-With 335a4d45 all 64 integer records and 407 fields pass through two
+With 3214567e all 64 integer records and 407 fields pass through two
 consumers of the same declaration file on native O3, native sanitizers,
 Pilot and wasm32. The graph also builds for explicit native64 with Lean.
 The probe in oracle/schema.py supplies a distinct value for each field,
@@ -231,3 +231,29 @@ present and commands implementations respectively and supply no duplicate
 production code. Admission uses vendor/device/types.lsrk unchanged in the
 standalone and combined builds. The root stages a single copy in the
 combined archive. No new shared record or private type fork was added.
+
+
+## Adapter calls on Update 7
+
+Read the [adapter ABI](adapter/README.md) before lending a row. Preserve
+the row until a terminal answer. Native handles and echoed identifiers
+are opaque 64-bit values. Keep their actual backing objects alive for
+the requested duration. K decides whether to publish, destroy or retain
+each partially created context. The caller must retain the instance
+independently of the old device through a recovery.
+
+| K entry | Rust counterpart and scope |
+|---|---|
+| gv_runtime | with_provider, checked_version and ReopenInstance retain, open and release |
+| gv_submit_next | Submit, completion, fence and timeline waits, bounded queue idle, late collection |
+| gv_rules_next | Model restrictions and validation message filters |
+| gv_lifetime_next | Context::prepare and Drop |
+| gv_probe_next | Adapter::probe query plan and choose over shared candidate rows |
+| gv_device_next | Device enablement, loader selection, FIFO probe and choose refusal list |
+| gv_model_next | Selection, matching, logging, injection and render pass counters on each calling thread |
+| gv_audit_next | Device, image, pass, pipeline, index and sampling checks in the model |
+| gv_note_next | Ordered model violation bytes and take_violations |
+
+See the [adapter ledger](adapter/coverage.csv) for the two partial native
+paths. All 13 other unfinished groups are open and ready. Every assigned
+group already has a directory. Keep existing writer boundaries.

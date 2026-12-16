@@ -78,9 +78,10 @@ The names, contracts and field order are stable. Existing numeric probes
 remain useful during integration. A publication by itself earns no
 coverage. See EXPORTS.md for lifetimes and NEEDS.md for other owners.
 The [checkpoints](shared/checkpoints.tsv) give each successful build
-in publication order. The first adoption is src/native_result.rs in
-adapter. All other waiting paths keep their existing coverage. Full-file
-line counts in SEAMS.tsv overlap across modules.
+in publication order. The first adoption was src/native_result.rs. The provider row also uses
+its published module end to end. The partial ffi.rs and ffi/adapter.rs
+paths now consume context and adapter. Full-file line counts in SEAMS.tsv
+describe the starting inventory and overlap across modules.
 
 ### workers
 
@@ -132,7 +133,10 @@ Import [shared/transient_image.lsrk](shared/transient_image.lsrk) for `src/ffi/a
 
 Import [shared/provider.lsrk](shared/provider.lsrk) for `src/ffi.rs`, `src/ffi/adapter.rs`, `src/ffi/provider.rs`. Replace VulkanProvider callback state. Dispatch stored API, instance, physical device and device calls and reject foreign adapter identities. Use `GvProviderCall`, `gv_provider_find`, `gv_provider_store`, `gv_provider_accept`.
 
-The native_result.rs replacement uses gv_native_render for failure, reason, loss, submission diagnostics and point names. The real and both damaged bindings are checked in adapter/oracle/native.py. This frees the 118-line row. Other consumers still need their device and queue adapters.
+The native_result.rs replacement uses gv_native_render for failure, reason, loss, submission diagnostics and point names. The real and both damaged bindings are checked in adapter/oracle/native.py. The controller and field contracts are in the [adapter README](adapter/README.md).
+The provider, reopening, submission and model files now have full
+rung-2 counterparts. The instance and physical adapter paths still need
+live integration. Other consumers still need their device and queue adapters.
 
 ### objects
 
