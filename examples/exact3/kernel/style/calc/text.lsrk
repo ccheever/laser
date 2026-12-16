@@ -1,3 +1,5 @@
+from "types.lsrk" import KsCalcNode, KsEnvTerm
+
 // Canonical CSS names. Tags 40..59 and 60 are transient owner terms.
 fn ks_calc_suffix(unit: u32,edit dst: Slice[u8]) -> u32:
 	if unit==0: return 0
@@ -79,7 +81,7 @@ fn ks_calc_css_number(bits: u64,unit: u32,strip: bool,pos: u64,edit dst: Slice[u
 fn ks_comparison_css(tree: Slice[u64],edit frames: Slice[u64],edit dst: Slice[u8]) -> u64:
 	facets fuel
 	if tree.len==0 or (tree.len&1)!=0 or frames.len==0: return 0
-	let root=as_u32(tree[0])&255
+	let root=ks_calc_node_at(tree:,i: 0).tag
 	var p: u64=0
 	if root!=1 and root<6: p=num_bytes(edit dst:,pos: p,s: b"calc(")
 	var depth: u32=0
@@ -106,10 +108,11 @@ fn ks_comparison_css(tree: Slice[u64],edit frames: Slice[u64],edit dst: Slice[u8
 			p=num_bytes(edit dst:,pos: p,s: b"none")
 			continue
 		if i>=tree.len: return 0
-		let code=as_u32(tree[i])
-		let tag=code&255
-		let arg=code>>8
-		var bits=tree[i+1]
+		let item=ks_calc_node_at(tree:,i: i/2)
+		let tag=item.tag
+		let arg=item.arg
+		let code=tag|(arg<<8)
+		var bits=item.numberBits
 		i+=2
 		let strip=depth==0 or parent>=6
 		var skip=false
@@ -129,8 +132,8 @@ fn ks_comparison_css(tree: Slice[u64],edit frames: Slice[u64],edit dst: Slice[u8
 			p=ks_calc_css_number(bits:,unit: arg,strip:,pos: p,edit dst:)
 			if p==0: return 0
 		else if tag==1:
-			let t=arg&255
-			if t==14 or t==15 or t>60: return 0
+			let term=ks_calc_term_at(arg)
+			if term.tag>6: return 0
 			p=ks_calc_env_css(field: arg,pos: p,edit dst:)
 		else:
 			if tag>8 or (tag==8 and arg>7): return 0
