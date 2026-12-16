@@ -26,6 +26,7 @@ import audit_tests
 import rule_tests
 import normalize_tests
 import record_tests
+import hourly_tests
 import audit_generated
 import location_tests
 import directive_tests
@@ -52,7 +53,7 @@ def stage_store(folder):
 def source():
     # Keep arena functions internal to K. A pub function flattened into
     # the root would also be exposed to the Wasm host.
-    parts = [selected(Path(x).read_text(),"base_scalar base_validate") if x=="../vendor/base/text.lsrk" else Path(x).read_text() for x in Path("order").read_text().splitlines()
+    parts = [selected(Path(x).read_text(),"base_scalar base_validate BASE_PAGES BASE_FLAGS base_flags base_whitespace") if x=="../vendor/base/text.lsrk" else Path(x).read_text() for x in Path("order").read_text().splitlines()
              if not x.startswith("../shared/")]
     parts.insert(0,selected((root/"catalogue_inputs/recipe.lsrk").read_text(),"at_ci_equal at_catalogue_declared"))
     parts.insert(0,(root/"shared/publication.lsrk").read_text())
@@ -134,6 +135,7 @@ def cases():
     result.extend(rule_tests.cases())
     result.extend(normalize_tests.cases())
     result.extend(record_tests.cases())
+    result.extend(hourly_tests.cases())
     result.extend(location_tests.cases())
     result.extend(directive_tests.cases())
     result.extend(visit_tests.cases())
@@ -319,7 +321,7 @@ def mutations():
         output = work/(unit+".tsv")
         output.unlink(missing_ok=True)
         check = "check.py once"
-        if unit in ("audit_visit.lsrk","audit_location.lsrk","audit_directives.lsrk","dependency_path.lsrk","normalized_path.lsrk","dependency_rule.lsrk","audit_environment.lsrk","machine.lsrk","store_io.lsrk","lifecycle.lsrk","message.lsrk","stream.lsrk"):
+        if unit in ("hourly.lsrk","audit_visit.lsrk","audit_location.lsrk","audit_directives.lsrk","dependency_path.lsrk","normalized_path.lsrk","dependency_rule.lsrk","audit_environment.lsrk","machine.lsrk","store_io.lsrk","lifecycle.lsrk","message.lsrk","stream.lsrk"):
             check = "focus.py " + unit
         cmd = ["kmutate", "catalogue/"+unit, "--root", ".", "--seed", "1",
                "--max", "1000", "--jobs", "1", "--out", output, "--run",
@@ -358,6 +360,7 @@ def main():
         assert visit_tests.harvest(work) == visit_tests.vectors.read_text()
         assert directive_tests.harvest(work) == directive_tests.vectors.read_text()
         assert location_tests.harvest(work) == location_tests.vectors.read_text()
+        assert hourly_tests.harvest(work) == hourly_tests.vectors.read_text()
         assert record_tests.harvest(work) == record_tests.vectors.read_text()
         assert normalize_tests.harvest(work) == normalize_tests.vectors.read_text()
         assert rule_tests.harvest(work) == rule_tests.vectors.read_text()

@@ -58,6 +58,7 @@ impl Random {
 
 fn main() {
     let mut rng = Random(0x451a_42cd_6b17_0191);
+    let mut extra_rng=Random(0x1837_0977_aa44_2019);
     let mut raw = Vec::new();
     let mut child = Vec::new();
     let mut text = String::new();
@@ -69,6 +70,7 @@ fn main() {
         rng.path(&mut child, i+1);
         rng.lines(&mut text, i);
         let path=Path::new(OsStr::from_bytes(&raw));
+        extra(&mut extra_rng,path,i);
         let name=Path::new(OsStr::from_bytes(&child));
         buf.resize(raw.len()+child.len()+text.len()+256,0);
         words.resize(text.len()+2,0);
@@ -135,4 +137,67 @@ fn main() {
         completed+=1;
     }
     println!("{completed}");
+}
+
+mod recipe_reference {
+    use super::{Path,PathBuf};
+    #[derive(Debug)]
+    enum Failure {Internal(String)}
+    impl From<&str> for Failure {
+        fn from(text:&str)->Self {Failure::Internal(text.to_owned())}
+    }
+    type Result<T> = std::result::Result<T,Failure>;
+    include!("catalogue_reference.rs");
+    include!("recipe_reference.rs");
+
+    pub(super) fn compare(workspace:&Path,args:&[String],data:&[u8],cuts:&[u32]) {
+        let expected=evaluate(workspace,args,data,cuts);
+        assert_eq!(expected,linked::call(workspace,args,data,cuts),"workspace={workspace:?} args={args:?}");
+    }
+    mod linked {
+        use super::Path;
+        use crate::k as at_bridge;
+        include!("recipe_linked.rs");
+        pub(super) fn call(workspace:&Path,args:&[String],data:&[u8],cuts:&[u32])
+                -> (Vec<u32>,Vec<u8>,Vec<u8>) {
+            evaluate(workspace,args,data,cuts)
+        }
+    }
+}
+
+fn extra(rng:&mut Random, workspace:&Path, i:usize) {
+    // Give each empty borrow an independent address, just as in recipes.rs.
+    let mut argv=Vec::new();
+    let mut cuts=vec![0];
+    let mut data=Vec::new();
+    let n=rng.next()%20;
+    let prefix=if i%3==0 {6} else {0};
+    for j in 0..n+prefix {
+        let s=match j {
+            0 if prefix>0=>"-p",
+            2 if prefix>0=>"--target",
+            4 if prefix>0=>"--target-dir",
+            _=>rng.pick(&["-p","--","--target","--target-dir","--config","--config=",
+                "--config=a=b","--config=\0","--config=🍒","--target=bad","--configs","",
+                "x-y","-","--target-dir=x","/","/out/","a//b","./",".","..","/文/","😸"]),
+        };
+        let mut arg=String::with_capacity(s.len()+1);
+        arg.push_str(s);
+        if i%32749==0 && j==1 {arg.push_str(&"a-z".repeat(4096));}
+        data.extend_from_slice(arg.as_bytes());
+        cuts.push(data.len() as u32);
+        argv.push(arg);
+    }
+    recipe_reference::compare(workspace,&argv,&data,&cuts);
+    let mut names=Vec::new();
+    for _ in 0..rng.next()%10 {
+        names.extend_from_slice(rng.pick::<&[u8]>(&[b"x",b" ",b"cache:apple-device",b"cache:apple-simulator",
+           b"\n",b"\t",b"\x0b",b"\xff",b"\xe2\x80","猫".as_bytes(),"\u{3000}".as_bytes(),
+           "\u{200b}".as_bytes(),"\u{2009}".as_bytes(),"\u{a0}".as_bytes()]));
+    }
+    let name=rng.pick(&["","x","cache:apple-device","猫","cache:apple-simulator"," "]);
+    // This standalone executable is single-threaded. No parent environment changes.
+    std::env::set_var("EXACT_HOURLY_PREBUILT",OsStr::from_bytes(&names));
+    assert_eq!(recipe_reference::declared(name),k::at_catalogue_hourly_declared(&names,name.as_bytes()).unwrap(),
+        "names={names:?} name={name:?}");
 }

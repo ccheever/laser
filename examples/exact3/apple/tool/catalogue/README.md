@@ -55,7 +55,7 @@ Run ./check.sh for the Rust reference, linked comparison and mutations.
 The original functions are compiled by path on macOS. This exercises
 the non-Unix implementation without changing the target of the crate.
 
-The catalogue harness has 565 Rust reference and probe lines, 692 Rust adapter lines and 2,025 Python, JavaScript and shell lines. Counts exclude vectors and generated bindings.
+The catalogue harness has 630 Rust reference and probe lines, 692 Rust adapter lines and 2,098 Python, JavaScript and shell lines. Counts exclude vectors and generated bindings.
 
 ## Cargo arguments
 
@@ -197,3 +197,9 @@ linked case still uses Rust to assemble paths. See oracle/location-check.json.
 ## Generated audit checks
 
 Run ./check.sh generated after ./check.sh build in the same scratch directory. The full checker also runs the generator. The driver compares the release ABI with the original Rust audit functions and Unix Path operations. The fixed seed and digests are in oracle/generated.json. It covers normalization, dependency record naming, location derivation, visit conditions, environment checks, rerun paths and dependency rules. It does not simulate a full Cargo build.
+
+## Hourly reader
+
+Lend the original Unix bytes of EXACT_HOURLY_PREBUILT to at_catalogue_hourly_declared. A missing variable lends an empty slice. K validates the whole value before matching tokens with the snapshot Unicode whitespace table. The 54 fixed cases include every Unicode whitespace scalar and malformed suffixes after a match.
+
+The generated driver now also checks hourly declarations, Cargo argument spans, directory and archive bytes against pinned Rust. It uses separate seeds for the two input streams and changes only its own process environment. The current oracle/generated.json covers both streams. The single-variant Failure used by the recipe reference makes its catch-all arm unreachable in this standalone executable.

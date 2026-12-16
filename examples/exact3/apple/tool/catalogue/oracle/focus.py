@@ -13,6 +13,11 @@ import native_report
 
 
 def focused(unit):
+    if unit=="hourly.lsrk":
+        import hourly_tests
+        from projections import selected
+        return replay(list(hourly_tests.cases()),[selected(Path("../vendor/base/text.lsrk").read_text(),
+                    "base_scalar base_validate BASE_PAGES BASE_FLAGS base_flags base_whitespace"),Path(unit).read_text()])
     if unit=="audit_location.lsrk":
         import location_tests
         from projections import selected

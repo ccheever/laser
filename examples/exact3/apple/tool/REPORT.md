@@ -1487,3 +1487,9 @@ Separately, all twelve builds at 451 sources passed. Seven filtered linked runs 
 One million generated inputs per audit reader passed against pinned Rust. The first run failed at input 258. Rust maps a final ..x component to .., while ..x/ becomes ..d. K now preserves this difference, with 13 new direct regression cases. The 632 catalogue cases passed O3, ASan/UBSan, Pilot and Wasm. The path sweep rejected 170 of 172 faults. The two overwritten initializers are documented in catalogue/mutation-survivors.tsv. The unchanged visit and location projections compared byte for byte with their previous sweep inputs.
 
 The corrected 479-source graph passed both Lean builds, each with 15,658 approvals and 8,838 residual sites, and all five Wasm calls. Eight linked adapters passed four distinct original tests. Each of the 20 skips and replacements failed its test. All 20 controls passed when substituting Rust results. See joined-generated-audit.json and catalogue/oracle/provider-check.json. No coverage rung changed.
+
+## Hourly declarations
+
+The hourly declaration reader passed 54 cases, including absent and malformed environment values. The catalogue passed 686 cases on O3, ASan/UBSan, Pilot and Wasm. The first sweep exposed a missing case with one leading space. After adding two cases, 27 of 28 changes failed. The remaining edit reads continuation bytes whose invalid scalar is never whitespace.
+
+The generator compared one million cases each for declarations, Cargo argument spans, archive and directory paths, as well as the audit readers. The 480-source graph passed native and Wasm Lean builds and five Wasm probes. The eight linked adapter checks passed with all 20 controls. See joined-hourly.json and catalogue/oracle/generated.json. Hourly application tests remain uncredited.

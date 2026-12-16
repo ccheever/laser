@@ -587,3 +587,7 @@ The first join at aa4e82d684 repeated 17 declarations from the vendored number r
 ## Dot stems in dep-info paths
 
 Generated input 258 ended in two dots followed by byte 02. The original uses Path::with_extension on the replaced stem. A stem of two dots has no file name when it ends the path. A trailing slash or dot component changes which bytes Rust uses when replacing the extension. Regression vectors come from dependency_record itself. Preserve raw spelling until the extension decision. See catalogue/oracle/generated.json for the seed and binary digests.
+
+## Hourly declaration loans
+
+The split_whitespace decision uses base_scalar, base_validate and the unmodified Unicode flags in vendor/base/text.lsrk. Validate the whole loan to preserve std::env::var semantics for an invalid suffix after a matching token. The driver compiles the pinned declared body by path extraction and calls it with raw OsStr values in its own single-threaded process. Empty arguments in the separate recipe generator have independent allocation addresses so the oracle can locate borrowed spans.
