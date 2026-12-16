@@ -18,24 +18,12 @@ fn sample(turns:&[Revision],ids:&[u32]) {
         let h=exact_snapshot_create();
         for (step,r) in turns.iter().enumerate() {
             let (wire,rects,roles,removed)=columns(r);
-            #[cfg(not(exact_scene_admission))]
             let ok=exact_snapshot_apply(h,(r as *const Revision).cast());
-            #[cfg(exact_scene_admission)]
-            let mut work=[0usize;2];
-            #[cfg(exact_scene_admission)]
-            let ok=exact_snapshot_apply_measured(h,(r as *const Revision).cast(),work.as_mut_ptr());
             let mut n=0;
             let error=exact_snapshot_error(h,&mut n);
             let reason=String::from_utf8_lossy(std::slice::from_raw_parts(error,n));
             let all=exact_snapshot_all(h,&mut n);
             let all=std::slice::from_raw_parts(all,n).to_vec();
-            let live=exact_snapshot_order(h,&mut n);
-            let reading=std::slice::from_raw_parts(live,n).to_vec();
-            assert_eq!(live,exact_snapshot_order(h,&mut n));
-            assert_eq!(n,reading.len());
-            #[cfg(exact_scene_admission)]
-            println!("{}",json!(["measured",ok,work,all.len(),reading.len()]));
-            let hidden:Vec<_>=all.iter().copied().filter(|id|exact_snapshot_inert(h,*id)).collect();
             let mut observations=vec![];
             for &id in ids {
                 let mut x=0.0;
@@ -46,7 +34,7 @@ fn sample(turns:&[Revision],ids:&[u32]) {
                 observations.push(json!([id,exact_snapshot_parent(h,id),exact_snapshot_place(h,id),
                     x.to_bits(),y.to_bits(),children,exact_snapshot_node_table_mask(h,id)]));
             }
-            println!("{}",json!(["turn",step,wire,rects,roles,removed,ok,reason,all,observations,exact_snapshot_has_modal(h),reading,hidden]));
+            println!("{}",json!(["turn",step,wire,rects,roles,removed,ok,reason,all,observations,exact_snapshot_has_modal(h)]));
         }
         exact_snapshot_free(h);
     }
@@ -93,12 +81,23 @@ fn retained(){
         whole:1,tables:1,..Default::default()};
     sample(&[empty],&[0]);
 }
-fn points(clipped:bool){
+fn points(mode:u32){
+    let clipped=mode%2!=0;
     let mut t=Tables{roots:vec![9],..Default::default()};
     let flags=exact_scene::flag::SCROLLS;
     for (id,x,y,children) in [(9,0.5,-3.0,vec![0]),(0,-8.,1.5,vec![1]),(1,12.,32.,vec![])] {
+        let mut flags=flags;
+        if mode>=2 {
+            flags|=exact_scene::flag::PRESSABLE;
+            if mode==4 && id==1 {flags|=exact_scene::flag::DISABLED;}
+            if mode==5 && id==0 {flags|=exact_scene::flag::AUTHOREDINERT;}
+            if mode==6 && id==1 {flags=exact_scene::flag::EDITABLE;}
+        }
         let node=Node{node:id,generation:1,x,y,width:32.5,height:16.,flags,..Default::default()};
         t.items.push(Item{node,children});
+    }
+    if mode>=4 {
+        t.sides.slops.insert(1,(exact_scene::Slop{node:1,left:2.5,top:4.,right:6.,bottom:8.},String::new()));
     }
     let mut clips=vec![];
     if clipped {
@@ -119,58 +118,20 @@ fn points(clipped:bool){
         let value:serde_json::Value=serde_json::from_slice(&bytes).unwrap();
         let points:Vec<_>=value["points"].as_array().unwrap().iter().map(|p|
            [(p[0].as_f64().unwrap() as f32).to_bits(),(p[1].as_f64().unwrap() as f32).to_bits()]).collect();
+        let hits:Vec<_>=value["points"].as_array().unwrap().iter().map(|p| p[2].as_i64().unwrap_or(-1)).collect();
+        let mut scene=exact_scene::Snapshot::default();
+        scene.apply(&r).unwrap();
+        let paint=scene.paint_order();
+        let side:Vec<_>=r.nodes.iter().flat_map(|n|{
+            let id=n.node;
+            let c=scene.row::<exact_scene::ClipRect>(id);
+            let sl=scene.row::<exact_scene::Slop>(id).map(|v|v.0).unwrap_or_default();
+            let clip=c.map(|v|v.0).unwrap_or_default();
+            [scene.inert(id) as u32,c.is_some() as u32,clip.x.to_bits(),clip.y.to_bits(),
+             clip.width.to_bits(),clip.height.to_bits(),sl.left.to_bits(),sl.top.to_bits(),sl.right.to_bits(),sl.bottom.to_bits()]
+        }).collect();
         let (wire,rects,_,_)=columns(&r);
-        println!("{}",json!(["points",wire,rects,[[9u32,(-1.5f32).to_bits(),2.25f32.to_bits()],[0,4f32.to_bits(),6f32.to_bits()]],points,length,clips,bytes.iter().fold(0u64,|v,b| v.wrapping_mul(257).wrapping_add(*b as u64))]));
-        exact_snapshot_free(h);
-    }
-}
-fn covered() {
-    let mut t=Tables{roots:vec![17,8],..Default::default()};
-    for (id,children) in [(17,vec![0]),(0,vec![u32::MAX]),(u32::MAX,vec![]),(8,vec![])] {
-        let flags=if id==0 {exact_scene::flag::AUTHOREDINERT} else {0};
-        let node=Node{node:id,generation:1,flags,..Default::default()};
-        t.items.push(Item{node,children});
-    }
-    let r=Producer::new(1,1).unwrap().walked(t).unwrap().unwrap();
-    sample(&[r],&[17,0,u32::MAX,8]);
-}
-fn accessibility(mode:u32) {
-    let ids=[17,0,u32::MAX,8,42];
-    let mut t=Tables{roots:ids.to_vec(),..Default::default()};
-    for (index,id) in ids.into_iter().enumerate() {
-        let flags=if id==8 { exact_scene::flag::AUTHOREDINERT } else { 0 };
-        let node=Node{node:id,generation:1,flags,..Default::default()};
-        t.items.push(Item{node,children:vec![]});
-        let role=if mode==1 || (mode==0 && (index==0 || index==4)) {
-            Role::None
-        } else { Role::Heading };
-        t.sides.roles.insert(u64::from(id),(exact_scene::Authored::new(id,role as u32,0,0),String::new()));
-    }
-    let r=Producer::new(1,1).unwrap().walked(t).unwrap().unwrap();
-    let mut scene=exact_scene::Snapshot::default();
-    scene.apply(&r).unwrap();
-    let order=scene.reading_order();
-    let roles:Vec<_>=order.iter().map(|&id|scene.role(id).map_or(u32::MAX,|v|v as u32)).collect();
-    unsafe {
-        let h=exact_snapshot_create();
-        assert!(exact_snapshot_apply(h,(&r as *const Revision).cast()));
-        let offsets=b"{}";
-        let read=|out:*mut u8,n| exact_snapshot_observe(h,offsets.as_ptr(),offsets.len(),out,n);
-        let required=read(ptr::null_mut(),0);
-        assert!(required>1);
-        let mut bytes=vec![0x55;required+1];
-        assert_eq!(read(bytes.as_mut_ptr(),required-1),required);
-        assert!(bytes.iter().all(|&b| b==0x55));
-        assert_eq!(read(bytes.as_mut_ptr(),required),required);
-        assert_eq!(bytes[required],0x55);
-        let value:serde_json::Value=serde_json::from_slice(&bytes[..required]).unwrap();
-        let selected:Vec<_>=value["accessibility"].as_array().unwrap().iter()
-            .map(|item|item["node"].as_u64().unwrap() as u32).collect();
-        let mut wide=vec![0x55;required+1];
-        assert_eq!(read(wide.as_mut_ptr(),wide.len()),required);
-        assert_eq!(bytes,wide);
-        println!("{}",json!(["ax",order,roles,Role::None as u32,selected,required,
-            bytes[..required].iter().fold(0u64,|v,b|v.wrapping_mul(257).wrapping_add(*b as u64))]));
+        println!("{}",json!(["points",wire,rects,[[9u32,(-1.5f32).to_bits(),2.25f32.to_bits()],[0,4f32.to_bits(),6f32.to_bits()]],points,length,clips,bytes.iter().fold(0u64,|v,b| v.wrapping_mul(257).wrapping_add(*b as u64)),hits,side,paint,offsets.as_slice()]));
         exact_snapshot_free(h);
     }
 }
@@ -183,9 +144,37 @@ fn main(){
     }
     harvested();
     geometry();
-    points(false);
-    points(true);
+    for mode in 0..7 { points(mode); }
     retained();
-    covered();
-    for mode in 0..3 { accessibility(mode); }
+    document();
+    stacking();
+}
+include!("shot_document.inc");
+
+fn stacking() {
+    let mut tables=Tables{roots:vec![0,8],..Default::default()};
+    for (id,children,rank) in [(0,vec![5,3,7,2],10i64),(2,vec![],3),(3,vec![],-7),
+        (5,vec![9,1],3),(7,vec![],0),(1,vec![],-1),(9,vec![],4),(8,vec![],-10)] {
+        let node=Node{node:id,generation:1,x:if id==8 {100.} else {0.},width:10.,height:10.,flags:exact_scene::flag::PRESSABLE,..Default::default()};
+        tables.items.push(Item{node,children});
+        if rank!=0 {
+            tables.sides.stacking.insert(id.into(),(exact_scene::PaintOrder{node:id,rank,isolated:0,policy:0},String::new()));
+        }
+    }
+    let r=Producer::new(1,1).unwrap().walked(tables).unwrap().unwrap();
+    let mut scene=exact_scene::Snapshot::default();
+    scene.apply(&r).unwrap();
+    let (wire,rects,_,_)=columns(&r);
+    let ranks:Vec<_>=r.nodes.iter().map(|n|scene.row::<exact_scene::PaintOrder>(n.node).map_or(0,|v|v.0.rank)).collect();
+    unsafe {
+        let h=exact_snapshot_create();
+        assert!(exact_snapshot_apply(h,(&r as *const Revision).cast()));
+        let src=b"{}";
+        let len=exact_snapshot_observe(h,src.as_ptr(),2,ptr::null_mut(),0);
+        let mut buf=vec![0;len];
+        assert_eq!(exact_snapshot_observe(h,src.as_ptr(),2,buf.as_mut_ptr(),len),len);
+        let value:serde_json::Value=serde_json::from_slice(&buf).unwrap();
+        println!("{}",json!(["paint",wire,rects,ranks,scene.paint_order(),value["points"]]));
+        exact_snapshot_free(h);
+    }
 }

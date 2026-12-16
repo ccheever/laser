@@ -1,14 +1,14 @@
 {
-  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "dependencies": {
     "fetch": {
       "sites": [
         [
-          2020,
+          2023,
           3985,
-          1965
+          1962
         ]
       ],
       "sha256": "309466c423d3aa637def11f47284071a91370f6b0140ebcdc6ea6cadec732f8c"
@@ -40,9 +40,9 @@
     "eval": {
       "sites": [
         [
-          2232,
+          2233,
           3670,
-          1438
+          1437
         ]
       ],
       "sha256": "2abf91a9bb845c523a0091bb10f2a170f599a175b4746b98e7903036cc58ba6a"
@@ -59,10 +59,10 @@
     }
   },
   "library": {
-    "approved": 482,
-    "sites": 759,
-    "residual": 277,
-    "sha256": "4a2db13b88dbbf7a67dada48f7cbd745b5f0f1b450309c59c6fcc2315fca0a45"
+    "approved": 406,
+    "sites": 670,
+    "residual": 264,
+    "sha256": "76db884f7ab8fde773aeddb40f68fb35425543843a37fea3420ffd137d04694a"
   },
   "cases": {
     "passed": 182,
@@ -126,6 +126,10 @@
       "exact_engine_origin",
       "development_tests::reply_tests::an_equal_reply_retries_a_nonfinite_derive"
     ],
+    "eo_bind": [
+      "exact_engine_origin",
+      "styled::tests::a_link_only_a_write_argument_needs_refuses_the_styled_selected_origin_engine"
+    ],
     "eo_bins": [
       "exact_engine_origin",
       "paged::paged_tests::the_window_law_refuses_a_page_that_hands_the_window_the_whole_load"
@@ -138,7 +142,7 @@
       "exact_engine_origin",
       "served_tests::a_source_with_a_kept_secret_is_refused_at_admission"
     ],
-    "eo_bucket": [
+    "eo_candidate": [
       "exact_engine_origin",
       "paged::paged_tests::the_window_law_refuses_a_page_that_hands_the_window_the_whole_load"
     ],
@@ -214,10 +218,6 @@
       "eo_endpoints",
       "origin_endpoints"
     ],
-    "eo_global": [
-      "exact_engine_origin",
-      "served_tests::the_request_is_cancelled_at_close"
-    ],
     "eo_hash": [
       "exact_engine_origin",
       "paged::paged_tests::the_window_law_refuses_a_page_that_hands_the_window_the_whole_load"
@@ -225,6 +225,10 @@
     "eo_http_ok": [
       "exact_engine_origin",
       "served_tests::seeded_replace_per_row_fails_the_law"
+    ],
+    "eo_index": [
+      "exact_engine_origin",
+      "paged::paged_tests::the_window_law_refuses_a_page_that_hands_the_window_the_whole_load"
     ],
     "eo_inexact": [
       "exact_engine_origin",
@@ -241,10 +245,6 @@
     "eo_layout": [
       "exact_engine_origin",
       "served_tests::a_source_with_a_kept_secret_is_refused_at_admission"
-    ],
-    "eo_local": [
-      "exact_engine_origin",
-      "development_tests::reply_tests::an_equal_reply_retries_a_nonfinite_derive"
     ],
     "eo_matches": [
       "exact_engine_origin",
@@ -284,7 +284,7 @@
     ],
     "eo_prepare": [
       "exact_engine_origin",
-      "development_tests::reply_tests::an_equal_reply_retries_a_nonfinite_derive"
+      "served_tests::the_request_is_cancelled_at_close"
     ],
     "eo_prohibited": [
       "exact_engine_origin",
@@ -310,13 +310,17 @@
       "eo_endpoints",
       "origin_recovery"
     ],
+    "eo_reservation": [
+      "exact_engine_origin",
+      "served_tests::the_request_is_cancelled_at_close"
+    ],
     "eo_resources": [
       "eo_endpoints",
       "origin_endpoints"
     ],
     "eo_row": [
       "exact_engine_origin",
-      "served_outcome_tests::served_window_refusals_leave_the_read_capability_live"
+      "development_tests::a_changed_app_reply_retries_the_owed_collection_failure"
     ],
     "eo_run": [
       "exact_engine_origin",
@@ -366,6 +370,10 @@
       "exact_engine_origin",
       "styled::tests::a_link_only_a_write_argument_needs_refuses_the_styled_selected_origin_engine"
     ],
+    "eo_ticket_capacity": [
+      "exact_engine_origin",
+      "served_tests::the_request_is_cancelled_at_close"
+    ],
     "eo_ticket_page": [
       "exact_engine_origin",
       "development_tests::reply_tests::an_equal_reply_retries_a_nonfinite_derive"
@@ -396,11 +404,31 @@
     ]
   },
   "wrong_results": {
+    "eo_account": [
+      "eo_endpoints",
+      "origin_endpoints"
+    ],
+    "eo_admit": [
+      "eo_endpoints",
+      "origin_endpoints"
+    ],
+    "eo_bind": [
+      "eo_endpoints",
+      "origin_endpoints"
+    ],
     "eo_bits": [
       "eo_endpoints",
       "origin_endpoints"
     ],
+    "eo_candidate": [
+      "exact_engine_origin",
+      "paged::paged_tests::the_opaque_cursor_check_refuses_a_commit_of_the_encoded_request_url"
+    ],
     "eo_catalog": [
+      "eo_endpoints",
+      "origin_endpoints"
+    ],
+    "eo_delivery": [
       "eo_endpoints",
       "origin_endpoints"
     ],
@@ -412,13 +440,29 @@
       "exact_engine_origin",
       "development_tests::reply_tests::an_equal_reply_retries_a_nonfinite_derive"
     ],
+    "eo_executable": [
+      "exact_engine_origin",
+      "development_tests::reply_tests::a_failed_app_mutation_wakes_a_projection_without_writing_a_result"
+    ],
     "eo_field_kind": [
       "eo_endpoints",
       "origin_endpoints"
     ],
+    "eo_index": [
+      "exact_engine_origin",
+      "paged::paged_tests::the_opaque_cursor_check_refuses_a_commit_of_the_encoded_request_url"
+    ],
     "eo_layout": [
       "eo_endpoints",
       "origin_endpoints"
+    ],
+    "eo_mint": [
+      "eo_endpoints",
+      "origin_endpoints"
+    ],
+    "eo_page": [
+      "exact_engine_origin",
+      "paged::paged_tests::the_opaque_cursor_check_refuses_a_commit_of_the_encoded_request_url"
     ],
     "eo_part_fits": [
       "eo_endpoints",
@@ -428,15 +472,31 @@
       "exact_engine_origin",
       "served_tests::nested_composite_served_order_law_holds_at_32_256_2048"
     ],
+    "eo_prepare": [
+      "eo_endpoints",
+      "origin_endpoints"
+    ],
     "eo_record": [
       "exact_engine_origin",
       "served_outcome_tests::a_recorded_delivery_is_admitted_before_it_is_saved"
+    ],
+    "eo_reservation": [
+      "eo_endpoints",
+      "origin_endpoints"
     ],
     "eo_running": [
       "exact_engine_origin",
       "development::tests::running_plan_opens_the_compiled_account_envelope"
     ],
+    "eo_settle": [
+      "eo_endpoints",
+      "origin_endpoints"
+    ],
     "eo_shape_id": [
+      "eo_endpoints",
+      "origin_endpoints"
+    ],
+    "eo_source": [
       "eo_endpoints",
       "origin_endpoints"
     ],

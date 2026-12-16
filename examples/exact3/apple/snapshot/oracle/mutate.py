@@ -1,32 +1,46 @@
-"""Sample one changed source at a time. Reuse the results during normal checks."""
-import csv, json, os, shutil, subprocess, sys
+"""Run the reproducible seeded sample against each implementation file."""
 from pathlib import Path
-import samples
-
-if not sys.argv[1:]: raise SystemExit('specify the changed K file stem, e.g. ./check.sh mutate held')
+import sys, os, csv, subprocess, shutil, tempfile
 work=Path(os.environ['TMPDIR'])
-stage=work/'mutation_source'
-if stage.exists(): shutil.rmtree(stage)
-stage.mkdir()
+copies=tempfile.TemporaryDirectory(prefix='mutant-',dir=work)
+stage=Path(copies.name)
 for dest in [*Path('.').glob('*.lsrk'),Path('oracle'),Path('vendor')]:
     if dest.is_dir(): shutil.copytree(dest,stage/dest)
     else: shutil.copyfile(dest,stage/dest)
-for path in map(Path,('../types.lsrk','../shared/revisions.lsrk','../oracle/wasm.js','../oracle/test_reports.py')):
-    shutil.copyfile(path,(stage/'oracle' if path.name=='test_reports.py' else stage)/path.name)
-for name in sys.argv[1:]:
-    assert name in ('admission','forest','geometry','held','observation','row','visitor')
-    fingerprint=samples.inputs(name)
+import program, sweeps
+program.stage(stage)
+shutil.copyfile('../oracle/wasm.js',stage/'wasm.js')
+def key(r): return tuple(r[k] for k in ['file','line','was','became'])
+with open('mutation-survivors.tsv') as f:
+    equivalent={key(r) for r in csv.DictReader(f,delimiter='\t')}
+failed=[]
+names=sys.argv[1:] or ['admission','forest','geometry','observation','row','visitor','held','visibility','handoff','offsets','hit','document','paint','render',*sorted(sweeps.extras)]
+for name in names:
     out=work/(name+'.tsv')
     out.unlink(missing_ok=True)
-    run='python3 -B oracle/mutant.py '+name
-    cmd=['kmutate',name+'.lsrk','--root','.', '--fast',run+' fast','--run',run,
-         '--max',str(fingerprint['limit']),'--seed',str(fingerprint['seed']),'--timeout','3600',
-         '--jobs','2','--out',str(out)]
+    replay='python3 -B oracle/mutant.py '+name
+    fast=[]
+    if name in sweeps.extras or name=='render':
+        replay='python3 -B oracle/renderquick.py' if name=='render' else 'python3 -B oracle/quick.py '+name
+        fast=['--fast',replay]
+        replay+=' full'
+    cmd=['kmutate',name+'.lsrk','--root','.', '--run',replay,*fast,
+        '--max','12','--seed','1','--timeout','600','--jobs','1','--out',str(out)]
     result=subprocess.run(cmd,cwd=stage)
     if result.returncode not in (0,1) or not out.exists(): raise RuntimeError(name)
     with out.open() as f: rows=list(csv.DictReader(f,delimiter='\t'))
-    print(name,samples.verify(name,rows),flush=True)
-    assert fingerprint==samples.inputs(name)
-    folder=Path('oracle/samples')
-    folder.mkdir(exist_ok=True)
-    (folder/(name+'.json')).write_text(json.dumps(dict(inputs=fingerprint,rows=rows),indent=2)+'\n')
+    assert rows
+    for row in rows:
+        if row['result']=='refused': continue
+        if row['result']=='SURVIVED' and key(row) in equivalent: continue
+        failed.append(row)
+    print(name,len(rows),'trials',flush=True)
+    for row in rows:
+        if row['result']!='refused': print(row,flush=True)
+if failed: raise RuntimeError(failed)
+old=sweeps.table.read_text().splitlines()
+lines=[line for line in old[1:] if line.split('.lsrk')[0] not in names]
+for name in names: lines.extend((work/(name+'.tsv')).read_text().splitlines()[1:])
+lines.sort(key=lambda line:line.split('\t')[0])
+sweeps.table.write_text('\n'.join([old[0],*lines])+'\n')
+sweeps.update(names)

@@ -12,25 +12,49 @@ fn eo_site(key: u64, bins: u32) -> u32:
 	let h=(m^(m>>27))*%0x94d049bb133111eb
 	return as_u32((h^(h>>31))%as_u64(bins))
 
-fn eo_argument(keys: Slice[u64], heads, links: Slice[u32], key: u64) -> u32:
-	if heads.len==0: return 0
-	var i=heads[eo_site(key:, bins: heads.len)]
-	while i!=0:
-		if keys[i-1]==key: return i
-		i=links[i-1]
-	return 0
+pub record EoRange:
+	offset: u32
+	size: u32
+
+pub record EoSite:
+	code: EoRange
+	head: u32
+	link: u32
+
+fn eo_bin(code: EoRange, bins: u32) -> u32:
+	return eo_site(key: (as_u64(code.offset)<<32)|as_u64(code.size), bins:)
+
+fn eo_same(code, target: EoRange) -> bool:
+	return code.offset==target.offset and code.size==target.size
+
+// The first occurrence fixes the lowering order. Store both the bucket
+// directory and the executable identities in the same caller loan.
+fn eo_place(edit rows: Slice[EoSite], count: u32, code: EoRange) -> u32:
+	if count>rows.len or rows.len==0: return 0
+	let slot=eo_bin(code:, bins: rows.len)
+	let link=rows[slot].head
+	var i=link
+	for step in 0..<count:
+		if i==0: break
+		if i>count: return 0
+		let prior=rows[i-1]
+		if eo_same(code: prior.code, target: code): return 1
+		i=prior.link
+	if i!=0 or count==rows.len: return 0
+	let head=rows[count].head
+	rows[count]=EoSite(code:, head:, link:)
+	let next=count+1
+	rows[slot].head=next
+	return 2
 
 @export_abi
-pub fn eo_prepare(edit keys: Slice[u64], edit heads: Slice[u32], edit links: Slice[u32], count, offset, size: u32) -> u32:
-	if count>keys.len or heads.len==0 or links.len<keys.len: return 0
-	let key=(as_u64(offset)<<32)|as_u64(size)
-	if eo_argument(keys:, heads:, links:, key:)!=0: return 1
-	if count==keys.len: return 0
-	let slot=eo_site(key:, bins: heads.len)
-	keys[count]=key
-	links[count]=heads[slot]
-	heads[slot]=count+1
-	return 2
+pub fn eo_prepare(sites: Slice[EoRange], edit rows: Slice[EoSite]) -> u32:
+	requires sites.len<=rows.len
+	for i in 0..<rows.len: rows[i].head=0
+	var count: u32=0
+	for i in 0..<sites.len:
+		if eo_place(edit rows:, count:, code: sites[i])==2: count+=1
+	return count
 
 // Start ordinary/stamped capture, propagate a trap without appending,
 // or publish returned writes. The core owns the live marked frame.
@@ -45,7 +69,14 @@ pub fn eo_capture(stamped: bool, previous: u32, ok: bool) -> u32:
 // Return a one-based executable index, or the malformed PC with the
 // high bit set. PC zero must not look like a successful lookup.
 @export_abi
-pub fn eo_executable(keys: Slice[u64], heads, links: Slice[u32], offset, size: u32) -> u64:
-	let i=eo_argument(keys:, heads:, links:, key: (as_u64(offset)<<32)|as_u64(size))
-	if i==0: return 0x8000000000000000|as_u64(offset)
-	return as_u64(i)
+pub fn eo_executable(rows: Slice[EoSite], offset, size: u32) -> u64:
+	if rows.len!=0:
+		let code=EoRange(offset:, size:)
+		let slot=eo_bin(code:, bins: rows.len)
+		var i=rows[slot].head
+		for step in 0..<rows.len:
+			if i==0 or i>rows.len: break
+			let row=rows[i-1]
+			if eo_same(code: row.code, target: code): return as_u64(i)
+			i=row.link
+	return 0x8000000000000000|as_u64(offset)

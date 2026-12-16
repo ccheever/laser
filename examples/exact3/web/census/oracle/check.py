@@ -75,10 +75,9 @@ def reference():
 
 def harvest(rust):
     tree = work/'oracle-tree'
-    if tree.exists():
-        shutil.rmtree(tree)
-    shutil.copytree(rust,tree,symlinks=True,ignore=shutil.ignore_patterns('target','.git'))
-    from diagnostic_probe import install, PROBES
+    from scratch import refresh
+    refresh(rust,tree)
+    from diagnostic_probe import install, entries
     run('rustc','--edition=2021','-O','--crate-type=rlib','--crate-name','census_native',
         '-L','native='+str(work),'-l','static=webcensus',install(work),'-o',work/'libcensus_native.rlib')
     build = (rust/'web/build.rs').read_text()
@@ -93,10 +92,9 @@ def harvest(rust):
     with (tree/'web/src/census.rs').open('a') as f:
         f.write('\n#[cfg(test)] #[path = "census_oracle.rs"] mod census_oracle;\n')
     (tree/'web/src/census_issue.rs').write_text(Path('oracle/adapter/issue.rs').read_text().replace('crate::web_k','crate::census_native'))
-    (tree/'web/src/census_oracle.rs').write_text(Path('oracle/harvest.rs').read_text()+'\n'+Path('oracle/diagnostic_oracle.rs').read_text())
+    (tree/'web/src/census_oracle.rs').write_text(Path('oracle/harvest.rs').read_text()+'\n'+Path('oracle/diagnostic_oracle.rs').read_text()+'\n'+Path('oracle/controls.rs').read_text())
     fresh = work/'actual.tsv'
     fresh.unlink(missing_ok=True)
-    fresh.with_suffix('.live').unlink(missing_ok=True)
     guard = [sys.executable,'-B',str(Path('../oracle/offline.py').resolve())] if sys.platform.startswith('linux') else []
     output = run(*guard,'cargo', 'test', '--offline', '--locked', '-p', 'exact-static-web', '--lib',
                  'census::census_oracle::harvest_web_census', '--', '--exact','--nocapture', cwd=tree,
@@ -106,11 +104,16 @@ def harvest(rust):
     if mode == 'harvest':
         vectors.write_bytes(canonical)
     assert canonical == vectors.read_bytes(), 'oracle changed'
-    stage['diagnostic_controls'] = int(re.search(r'diagnostic_controls (\d+)',output)[1])
-    assert stage['diagnostic_controls']==len(PROBES)*2
+    names=entries(work)
+    detected=int(re.search(r'binding_controls (\d+)',output)[1])
+    assert detected==len(names)*3
+    stage['binding_controls']=dict(names=names,detected=detected,
+        modes=['skip','default after K','replay verified answer without forwarding'])
+    stage['vectors_sha256']=hashlib.sha256(canonical).hexdigest()
+    assert 'diagnostic_capacity ok' in output
     stage['oracle_tests'] = 1
     generated = dict(re.findall(r'census_generated (\w+) (\d+)',output))
-    assert set(generated) == {'data','record','site','line','source_index','compile_refusal','warning','issue','change','unmapped','apply','active_message','hatch_message','compiler','account_location'}
+    assert set(generated) == {'delta','entries','events','data','record','site','line','source_index','compile_refusal','warning','issue','change','unmapped','apply','active_message','hatch_message','compiler','account_location'}
     stage['generated'] = {name:int(n) for name,n in generated.items()}
     assert min(stage['generated'].values()) >= 1_000_000
 
@@ -130,7 +133,8 @@ def replay():
     stage.update(passed=data['passed'], arms=data['arms'], vectors=len(vectors.read_text().splitlines()))
     wasm = work/'replay.wasm'
     run(laser, 'build', src, '--target=wasm32', '--release', '--lean', '-o', wasm)
-    stage['facts_view_fixtures'] = tail.count('pub fn test_web_census_claims_')
+    from replay import claim_tests
+    stage['facts_view_fixtures'] = claim_tests().count('pub fn test_web_')
     stage['wasm'] = json.loads(run('node', 'oracle/wasm.mjs', wasm, str(data['passed'])))
     from seeds import faults
     stage['refused'] = faults(program,tail,work,run,laser)
@@ -161,26 +165,52 @@ def bench(rust):
     Path('baseline.json').write_text(json.dumps(baseline, indent=2)+'\n')
 
 
+def limits(rust):
+    from install import install
+    folder=work/'limits'
+    folder.mkdir(exist_ok=True)
+    for stem in ['admission','census','lib']:
+        shutil.copyfile(rust/'web/src'/(stem+'.rs'),folder/(stem+'.rs'))
+    install(folder/'admission.rs',folder/'census.rs')
+    def method(src):
+        return re.search(r'pub\(crate\) fn record_url_write\(.*?\n    }',src.read_text(),re.S)[0]
+    methods=folder/'methods.rs'
+    methods.write_text('impl Counters {\n'+method(rust/'web/src/census.rs')+'\n'+
+        method(folder/'census.rs').replace('record_url_write','adapter')+'\n}\n')
+    stage['overflow']=[]
+    for checks,debug in [('yes','no'),('no','yes')]:
+        exe=folder/'overflow'
+        run('rustc','--edition=2021','-C','overflow-checks='+checks,'-C','debug-assertions='+debug,
+            'oracle/overflow.rs','-L',work,'-lstatic=webcensus','-o',exe,
+            env=dict(env,WORK_METHODS=str(methods),BINDINGS=str(work/'webcensus.rs')))
+        cases,panics=map(int,run(exe).split())
+        assert cases>0 and bool(panics)==(checks=='yes')
+        stage['overflow'].append(dict(overflow_checks=checks,debug_assertions=debug,cases=cases,panics=panics))
+    run('rustc','--edition=2021','-O','oracle/scale.rs','-L',work,'-lstatic=webcensus','-o',folder/'scale',
+        env=dict(env,BINDINGS=str(work/'webcensus.rs')))
+    stage['scale']=[]
+    for row in run(folder/'scale').splitlines():
+        n,desc,size,ns=row.split()
+        stage['scale'].append(dict(keys=int(n),descending=desc=='true',bytes=int(size),finish_ns=int(ns)))
+    assert max(row['keys'] for row in stage['scale'] if row['descending'])>=1_000_000
+
+
 def main():
-    global stage
+    global stage, audit, log
     assert mode in ['check','k','bench','harvest','vectors','verify']
     stage_sources()
     build()
     if mode == 'verify':
         return
     stage = report['rung2'] = dict(commands=[])
-    if mode == 'check':
-        # Independent of the Rust build. Two mutation workers and the
-        # lane's two Cargo jobs fit the four-process budget.
-        log = (work/'mutation.log').open('w')
-        audit = subprocess.Popen([sys.executable,'-B','oracle/audit.py'],stdout=log,stderr=subprocess.STDOUT)
+    audit = None
     try:
         compare()
     except Exception as error:
         report['failures'].append(clean(repr(error)))
         print(report['failures'][-1],flush=True)
     finally:
-        if mode == 'check':
+        if audit is not None:
             status = audit.wait()
             log.close()
             results = work/'audit/counts.json'
@@ -198,7 +228,7 @@ def main():
                 raise RuntimeError('Mutation audit failed')
 
 def compare():
-    global stage
+    global stage, audit, log
     if mode != 'k':
         rust = reference()
         if mode == 'bench':
@@ -210,13 +240,14 @@ def compare():
     replay()
     print('Passed',stage['passed'],'including',stage['vectors'],'oracle comparisons')
     if mode == 'check':
-        from bypass import detect
-        stage['bypass'] = detect(work,run)
+        limits(rust)
         run(sys.executable,'-B','oracle/recheck.py')
         stage['rechecked'] = json.loads((work/'tmp/rechecks.json').read_text())
         (work/'before-rust.json').write_text(json.dumps(report,indent=2)+'\n')
         harvest(rust)
         (work/'before-integration.json').write_text(json.dumps(report,indent=2)+'\n')
+        log = (work/'mutation.log').open('w')
+        audit = subprocess.Popen([sys.executable,'-B','oracle/audit.py'],stdout=log,stderr=subprocess.STDOUT)
         from integration import integrate
         stage = report['rung3'] = dict(commands=[])
         try:

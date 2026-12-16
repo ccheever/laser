@@ -1,0 +1,5 @@
+// A single ABI argument cannot span an unbounded authored string.
+@export_abi
+fn ks_probe_window(text: Slice[u8],at: u64) -> u8:
+	if at>=as_u64(text.len): return 0
+	return text[at]

@@ -1,6 +1,6 @@
-// A mutable guard resolves the page afresh up to its first write.
-// Actions: 0 use cached row, 1 reload, 2 detach and mark, 3 release,
-// 4 keep the query's hold. The watch ends on either drop action.
+from "fields.lsrk" import GsWatching
+// 0 cached, 1 reload, 2 prepare and mark, 3 release, 4 covered.
+// The caller closes the watch before releasing a private write hold.
 @export_abi
 pub fn gs_guard_action(operation: u32, written: bool, hold: u32) -> u32:
 	if operation==2:
@@ -9,3 +9,58 @@ pub fn gs_guard_action(operation: u32, written: bool, hold: u32) -> u32:
 	if written: return 0
 	if operation==1: return 2
 	return 1
+
+// The hold preceded construction. Even for a cached row, keep only the
+// scalar loan here. The typed pointer must remain with the column owner.
+@export_abi
+pub fn gs_guard_new(index, rows: u32, mask: Slice[u64]) -> GsRowLoan:
+	if index==GS_NONE or (rows!=64 and rows!=512):
+		return GsRowLoan(start: index, first: 0, count: GS_NONE, width: rows, ready: 0)
+	var loan=gs_loan_open(start: index, len: index+1, rows:)
+	let present=gs_loan_find(edit loan:, mask:)
+	return loan
+
+@export_abi
+pub fn gs_guard_read(loan: GsRowLoan) -> u32:
+	if loan.count!=1: return GS_NONE
+	return gs_guard_action(operation: 0, written: loan.ready!=0, hold: GS_NONE)
+
+// A failed comparison leaves the loan alone. Issue an effect on a copy,
+// then install it only after the column delivers its private address.
+// 0 reuse, 1 skip, 2 counted first write, 3 uncounted seeded mark.
+@export_abi
+pub fn gs_guard_write(edit loan: GsRowLoan, differs, mark: bool) -> u32:
+	if not differs: return 1
+	if loan.count!=1: return GS_NONE
+	let action=gs_loan_write(loan:)
+	if action==0: return GS_NONE
+	if action==2: return 0
+	var unused: FixedArray[u64, 1]=fixed_new()
+	if not gs_loan_publish(edit loan:, edit marks: unused.as_mut_slice(), track: false): return GS_NONE
+	if mark: return 3
+	return gs_guard_action(operation: 1, written: false, hold: GS_NONE)
+
+// Read guards release the extra column first. A covered write guard
+// belongs to the query. No two releases are coalesced, even for equal IDs.
+@export_abi
+pub fn gs_guard_drop(hold, extra: u32, mutable: bool) -> u32:
+	if mutable:
+		if gs_guard_action(operation: 2, written: false, hold:)==4: return 0
+		return 2
+	if extra!=GS_NONE: return 33
+	return 2
+
+// Only the watch mask is borrowed by a guard. The watch owner keeps the
+// ordered rows, codec and before bytes until it observes the close.
+@export_abi
+pub fn gs_guard_watch(watch: GsWatching, closing: bool) -> u32:
+	if watch.bits==0: return 0
+	if closing: return 2
+	return 1
+
+// Recover a private row from its retained page without a cached host
+// address. The type witness supplies the layout of the actual allocation.
+@export_abi
+pub fn gs_guard_offset(loan: GsRowLoan, offset, stride, bytes: u64) -> u64:
+	if loan.count!=1 or gs_loan_write(loan:)!=2: return 18446744073709551615
+	return gs_slot_address(row: loan.first, rows: loan.width, offset:, stride:, size: bytes)

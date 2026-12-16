@@ -18,6 +18,9 @@ export function edges(call,assert){
     for(const p of [[],[0],[0,0],[0,0,0],[0,0,0,0,0],[4,3,7,9],[3,5,4,9],[3,5,7,6],[3,5,7,10]])check(u(...p))
     check(pack([]),2)
     check(pack([]),0,[10])
+    check(pack([start,row(14),end]),0,[10])
+    check(pack([start,load,row(37),end,start,row(38),end]),0,[1],-4)
+    check(pack([start,row(14),row(36),row(9,9),end]),0,[])
     check(pack([]),0,[],-3,[],11)
     check(pack([]),0,[9,9],[9])
     check(pack([row(61,10,9),end]),1,[],[])
@@ -68,6 +71,17 @@ export function edges(call,assert){
             invoke([load,cb,row(39),other,ret],mode,[],-4)
             invoke([load,cb,ret],mode,[],-4)
         }
+        invoke([row(41)],mode,[],[])
+        invoke([load,row(37),other,row(30),row(39),jump,ret,row(38)],mode,[1],[0,1])
+        invoke([load,row(30),other,other,jump,ret],mode,[],-4)
+        invoke([load,other,row(30),jump,row(0),ret,row(36)],mode,[1],[0,1])
+        invoke([load,row(30),other,row(37),jump,ret],mode,[],-4)
+        invoke([row(48,8),row(64)],mode,[],-4)
+        // Both arms keep a pre-existing local. Its depth does not change.
+        invoke([load,row(37),other,row(30),load,jump,row(0),ret],mode,[1],[0,1])
+        // A short circuit may consume one local but cannot remove two.
+        invoke([load,row(37),load,row(37),other,row(30),row(39),row(39),jump,ret],mode,[],-4)
+        invoke([load,row(14,1)],mode,[1],[0,1])
         const branch=[load,row(30),other,jump,row(0),ret]
         invoke(branch,mode,[1],mode?[1]:[0,1])
         invoke(branch,mode,[2],[0,2])
@@ -78,8 +92,16 @@ export function edges(call,assert){
         invoke([load,row(37),load,row(30),row(39),other,jump,row(0),ret],mode,[2],mode?[2]:[0,2])
         for(const store of [row(34),row(41,0,1)])invoke([load,row(30),row(0),store,jump,ret],mode,[1],mode?[1]:[0,1],[1])
     }
+    // A new vertex starts with no edges even when the edge arena is nonempty.
+    const unrelated=row(63,2,3)
+    check(pack([unrelated,start,load,row(5),end]),0,[1],[0,1])
+    check(pack([unrelated,start,load,row(30),row(29,8),row(40,0,0,0,8),end]),0,[1],[1])
     invoke([row(10,0,10)],1,[],-3)
     invoke([row(44,0,10)],0,[],-3)
     for(const [op,urls] of [[row(41,0,0,1),[]],[row(41,0,1,1),[1]],[row(41,0,1),[11]]])invoke([load,op],1,[],-3,urls)
+    invoke([load,row(41,0,1)],1,[1],[1,9],[10])
+    invoke([load,row(34,0,10)],1,[1],[1,9])
     invoke([row(41,3)],0,[],-3)
+    invoke([row(46,2147483648)],0,[],-4)
+    invoke([load,row(48,8),row(38,1),row(34,2),row(0),row(40,0,0,0,8)],0,[1],[0,1,2])
 }

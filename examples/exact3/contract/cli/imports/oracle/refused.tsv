@@ -1,0 +1,332 @@
+contract-use-unknown	`lib` declares no component, shape, style, function, keyframes, or timeline `x`; available	x	use	false	2	3	true
+contract-use-unknown	`lib` declares no component, shape, style, function, keyframes, or timeline `x`; available	x	use	false	2	5	true
+contract-use-unknown	`lib` declares no component, shape, style, function, keyframes, or timeline `x`; available	x	use	false	2	2	false
+contract-use-unknown	`lib` declares no component, shape, style, function, keyframes, or timeline `x`; available	x	use	false	2	6	false
+contract-use-unknown	`lib` declares no component, shape, style, function, keyframes, or timeline `x`; available	x	use	false	1	3	false
+contract-use-unknown	`lib` declares no component, shape, style, function, keyframes, or timeline `x`; available	other	use	false	2	4	false
+contract-use-unknown	`lib` declares no component, shape, style, function, keyframes, or timeline `x`; available	x	use	true	2	4	false
+contract-use-unknown	`lib` declares no component, shape, style, function, keyframes, or timeline `x`; available!	x	use	false	2	4	true
+type-unknown-name	unknown name `x`!	x	routes	false	2	3	true
+type-unknown-name	unknown name `x`!	x	routes	false	2	5	true
+type-unknown-name	unknown name `x`!	x	routes	false	2	2	false
+type-unknown-name	unknown name `x`!	x	routes	false	2	6	false
+type-unknown-name	unknown name `x`!	x	routes	false	1	3	false
+type-unknown-name	unknown name `x`!	other	routes	false	2	4	false
+type-unknown-name	unknown name `x`!	x	routes	true	2	4	true
+type-unknown-name	unknown name `x`!!	x	routes	false	2	4	true
+type-unknown	unknown type `x`	x	shape	false	2	3	true
+type-unknown	unknown type `x`	x	shape	false	2	5	true
+type-unknown	unknown type `x`	x	shape	false	2	2	false
+type-unknown	unknown type `x`	x	shape	false	2	6	false
+type-unknown	unknown type `x`	x	shape	false	1	3	false
+type-unknown	unknown type `x`	other	shape	false	2	4	false
+type-unknown	unknown type `x`	x	shape	true	2	4	false
+type-unknown	unknown type `x`!	x	shape	false	2	4	true
+syntax-unknown-component	unknown component `x`	x	component	false	2	3	true
+syntax-unknown-component	unknown component `x`	x	component	false	2	5	true
+syntax-unknown-component	unknown component `x`	x	component	false	2	2	false
+syntax-unknown-component	unknown component `x`	x	component	false	2	6	false
+syntax-unknown-component	unknown component `x`	x	component	false	1	3	false
+syntax-unknown-component	unknown component `x`	other	component	false	2	4	false
+syntax-unknown-component	unknown component `x`	x	component	true	2	4	false
+syntax-unknown-component	unknown component `x`!	x	component	false	2	4	true
+type-unknown-component	unknown component `x`!	x	use	false	2	3	true
+type-unknown-component	unknown component `x`!	x	use	false	2	5	true
+type-unknown-component	unknown component `x`!	x	use	false	2	2	false
+type-unknown-component	unknown component `x`!	x	use	false	2	6	false
+type-unknown-component	unknown component `x`!	x	use	false	1	3	false
+type-unknown-component	unknown component `x`!	other	use	false	2	4	false
+type-unknown-component	unknown component `x`!	x	use	true	2	4	false
+type-unknown-component	unknown component `x`!!	x	use	false	2	4	true
+analyze-unknown-component	unknown component `x`	x	component	false	2	3	true
+analyze-unknown-component	unknown component `x`	x	component	false	2	5	true
+analyze-unknown-component	unknown component `x`	x	component	false	2	2	false
+analyze-unknown-component	unknown component `x`	x	component	false	2	6	false
+analyze-unknown-component	unknown component `x`	x	component	false	1	3	false
+analyze-unknown-component	unknown component `x`	other	component	false	2	4	false
+analyze-unknown-component	unknown component `x`	x	component	true	2	4	false
+analyze-unknown-component	unknown component `x`!	x	component	false	2	4	true
+type-unknown-function	`x` is not in the stdlib roster	x	type	false	2	3	true
+type-unknown-function	`x` is not in the stdlib roster	x	type	false	2	5	true
+type-unknown-function	`x` is not in the stdlib roster	x	type	false	2	2	false
+type-unknown-function	`x` is not in the stdlib roster	x	type	false	2	6	false
+type-unknown-function	`x` is not in the stdlib roster	x	type	false	1	3	false
+type-unknown-function	`x` is not in the stdlib roster	other	type	false	2	4	false
+type-unknown-function	`x` is not in the stdlib roster	x	type	true	2	4	false
+type-unknown-function	`x` is not in the stdlib roster!	x	type	false	2	4	true
+type-unknown-function	declare `routes` to use `x`	x	source	false	2	3	true
+type-unknown-function	declare `routes` to use `x`	x	source	false	2	5	true
+type-unknown-function	declare `routes` to use `x`	x	source	false	2	2	false
+type-unknown-function	declare `routes` to use `x`	x	source	false	2	6	false
+type-unknown-function	declare `routes` to use `x`	x	source	false	1	3	false
+type-unknown-function	declare `routes` to use `x`	other	source	false	2	4	false
+type-unknown-function	declare `routes` to use `x`	x	source	true	2	4	false
+type-unknown-function	declare `routes` to use `x`!	x	source	false	2	4	false
+type-unknown-function	write `[]` for an empty list; `empty()` is only a resource's `else`	empty	fn	false	2	3	true
+type-unknown-function	write `[]` for an empty list; `empty()` is only a resource's `else`	empty	fn	false	2	5	true
+type-unknown-function	write `[]` for an empty list; `empty()` is only a resource's `else`	empty	fn	false	2	2	false
+type-unknown-function	write `[]` for an empty list; `empty()` is only a resource's `else`	empty	fn	false	2	6	false
+type-unknown-function	write `[]` for an empty list; `empty()` is only a resource's `else`	empty	fn	false	1	3	false
+type-unknown-function	write `[]` for an empty list; `empty()` is only a resource's `else`	other	fn	false	2	4	false
+type-unknown-function	write `[]` for an empty list; `empty()` is only a resource's `else`	empty	fn	true	2	4	false
+type-unknown-function	write `[]` for an empty list; `empty()` is only a resource's `else`!	empty	fn	false	2	4	false
+lower-unknown-class	`class=x`: no `style x` in this file	x	style	false	2	3	true
+lower-unknown-class	`class=x`: no `style x` in this file	x	style	false	2	5	true
+lower-unknown-class	`class=x`: no `style x` in this file	x	style	false	2	2	false
+lower-unknown-class	`class=x`: no `style x` in this file	x	style	false	2	6	false
+lower-unknown-class	`class=x`: no `style x` in this file	x	style	false	1	3	false
+lower-unknown-class	`class=x`: no `style x` in this file	other	style	false	2	4	false
+lower-unknown-class	`class=x`: no `style x` in this file	x	style	true	2	4	false
+lower-unknown-class	`class=x`: no `style x` in this file!	x	style	false	2	4	false
+lower-animation-name	`animation` names `x`, and no `keyframes x` is declared	x	keyframes	false	2	3	true
+lower-animation-name	`animation` names `x`, and no `keyframes x` is declared	x	keyframes	false	2	5	true
+lower-animation-name	`animation` names `x`, and no `keyframes x` is declared	x	keyframes	false	2	2	false
+lower-animation-name	`animation` names `x`, and no `keyframes x` is declared	x	keyframes	false	2	6	false
+lower-animation-name	`animation` names `x`, and no `keyframes x` is declared	x	keyframes	false	1	3	false
+lower-animation-name	`animation` names `x`, and no `keyframes x` is declared	other	keyframes	false	2	4	false
+lower-animation-name	`animation` names `x`, and no `keyframes x` is declared	x	keyframes	true	2	4	false
+lower-animation-name	`animation` names `x`, and no `keyframes x` is declared!	x	keyframes	false	2	4	false
+syntax-call-target	`x` is no action	x	action	true	2	3	true
+syntax-call-target	`x` is no action	x	action	true	2	5	true
+syntax-call-target	`x` is no action	x	action	true	2	2	true
+syntax-call-target	`x` is no action	x	action	true	2	6	true
+syntax-call-target	`x` is no action	x	action	true	1	3	true
+syntax-call-target	`x` is no action	other	action	true	2	4	false
+syntax-call-target	`x` is no action	x	action	false	2	4	false
+syntax-call-target	`x` is no action!	x	action	true	2	4	true
+analyze-unknown-action	`x` is no action	x	state	true	2	3	true
+analyze-unknown-action	`x` is no action	x	state	true	2	5	true
+analyze-unknown-action	`x` is no action	x	state	true	2	2	true
+analyze-unknown-action	`x` is no action	x	state	true	2	6	true
+analyze-unknown-action	`x` is no action	x	state	true	1	3	true
+analyze-unknown-action	`x` is no action	other	state	true	2	4	false
+analyze-unknown-action	`x` is no action	x	state	false	2	4	false
+analyze-unknown-action	`x` is no action!	x	state	true	2	4	true
+type-unknown-command	`x` is no action	x	fn	false	2	3	true
+type-unknown-command	`x` is no action	x	fn	false	2	5	true
+type-unknown-command	`x` is no action	x	fn	false	2	2	true
+type-unknown-command	`x` is no action	x	fn	false	2	6	true
+type-unknown-command	`x` is no action	x	fn	false	1	3	true
+type-unknown-command	`x` is no action	other	fn	false	2	4	false
+type-unknown-command	`x` is no action	x	fn	true	2	4	true
+type-unknown-command	`x` is no action!	x	fn	false	2	4	true
+type-assign-not-state	`x` is immutable	x	state	true	2	3	true
+type-assign-not-state	`x` is immutable	x	state	true	2	5	true
+type-assign-not-state	`x` is immutable	x	state	true	2	2	false
+type-assign-not-state	`x` is immutable	x	state	true	2	6	false
+type-assign-not-state	`x` is immutable	x	state	true	1	3	false
+type-assign-not-state	`x` is immutable	other	state	true	2	4	false
+type-assign-not-state	`x` is immutable	x	state	false	2	4	false
+type-assign-not-state	`x` is immutable!	x	state	true	2	4	true
+type-send-not-mutation	`x` is missing	x	mutation	true	2	3	true
+type-send-not-mutation	`x` is missing	x	mutation	true	2	5	true
+type-send-not-mutation	`x` is missing	x	mutation	true	2	2	false
+type-send-not-mutation	`x` is missing	x	mutation	true	2	6	false
+type-send-not-mutation	`x` is missing	x	mutation	true	1	3	false
+type-send-not-mutation	`x` is missing	other	mutation	true	2	4	false
+type-send-not-mutation	`x` is missing	x	mutation	false	2	4	false
+type-send-not-mutation	`x` is missing!	x	mutation	true	2	4	true
+type-refresh-not-resource	`x` is missing	x	resource	true	2	3	true
+type-refresh-not-resource	`x` is missing	x	resource	true	2	5	true
+type-refresh-not-resource	`x` is missing	x	resource	true	2	2	false
+type-refresh-not-resource	`x` is missing	x	resource	true	2	6	false
+type-refresh-not-resource	`x` is missing	x	resource	true	1	3	false
+type-refresh-not-resource	`x` is missing	other	resource	true	2	4	false
+type-refresh-not-resource	`x` is missing	x	resource	false	2	4	false
+type-refresh-not-resource	`x` is missing!	x	resource	true	2	4	true
+type-refreshes-not-resource	`x` is missing	x	resource	true	2	3	true
+type-refreshes-not-resource	`x` is missing	x	resource	true	2	5	true
+type-refreshes-not-resource	`x` is missing	x	resource	true	2	2	false
+type-refreshes-not-resource	`x` is missing	x	resource	true	2	6	false
+type-refreshes-not-resource	`x` is missing	x	resource	true	1	3	false
+type-refreshes-not-resource	`x` is missing	other	resource	true	2	4	false
+type-refreshes-not-resource	`x` is missing	x	resource	false	2	4	false
+type-refreshes-not-resource	`x` is missing!	x	resource	true	2	4	true
+type-current-argument	`x` is missing	x	resource	true	2	3	true
+type-current-argument	`x` is missing	x	resource	true	2	5	true
+type-current-argument	`x` is missing	x	resource	true	2	2	false
+type-current-argument	`x` is missing	x	resource	true	2	6	false
+type-current-argument	`x` is missing	x	resource	true	1	3	false
+type-current-argument	`x` is missing	other	resource	true	2	4	false
+type-current-argument	`x` is missing	x	resource	false	2	4	false
+type-current-argument	`x` is missing!	x	resource	true	2	4	true
+type-pending-argument	`x` is missing	x	mutation	true	2	3	true
+type-pending-argument	`x` is missing	x	mutation	true	2	5	true
+type-pending-argument	`x` is missing	x	mutation	true	2	2	false
+type-pending-argument	`x` is missing	x	mutation	true	2	6	false
+type-pending-argument	`x` is missing	x	mutation	true	1	3	false
+type-pending-argument	`x` is missing	other	mutation	true	2	4	false
+type-pending-argument	`x` is missing	x	mutation	false	2	4	false
+type-pending-argument	`x` is missing!	x	mutation	true	2	4	true
+type-failed-argument	`x` is missing	x	resource	true	2	3	true
+type-failed-argument	`x` is missing	x	resource	true	2	5	true
+type-failed-argument	`x` is missing	x	resource	true	2	2	false
+type-failed-argument	`x` is missing	x	resource	true	2	6	false
+type-failed-argument	`x` is missing	x	resource	true	1	3	false
+type-failed-argument	`x` is missing	other	resource	true	2	4	false
+type-failed-argument	`x` is missing	x	resource	false	2	4	false
+type-failed-argument	`x` is missing!	x	resource	true	2	4	true
+type-failure-argument	`x` is missing	x	mutation	true	2	3	true
+type-failure-argument	`x` is missing	x	mutation	true	2	5	true
+type-failure-argument	`x` is missing	x	mutation	true	2	2	false
+type-failure-argument	`x` is missing	x	mutation	true	2	6	false
+type-failure-argument	`x` is missing	x	mutation	true	1	3	false
+type-failure-argument	`x` is missing	other	mutation	true	2	4	false
+type-failure-argument	`x` is missing	x	mutation	false	2	4	false
+type-failure-argument	`x` is missing!	x	mutation	true	2	4	true
+route-unknown	route	path	fn	false	2	3	true
+route-unknown	route	path	fn	false	2	5	true
+route-unknown	route	path	fn	false	2	2	false
+route-unknown	route	path	fn	false	2	6	false
+route-unknown	route	path	fn	false	1	3	false
+route-unknown	route	other	fn	false	2	4	false
+route-unknown	route	path	fn	true	2	4	false
+route-unknown	route!	path	fn	false	2	4	true
+type-now-renamed	`now()` is not in Contract: write `performanceNow()` for durations and timers (milliseconds since this launch of the app, restarting at 0 on every launch, the web's `performance.now()`), or `time.epochAtZero + performanceNow()` for the date, with `resource time = exactTime() as shape Clock` declared and `shape Clock` holding `epochAtZero: number`	now	fn	false	2	3	true
+type-now-renamed	`now()` is not in Contract: write `performanceNow()` for durations and timers (milliseconds since this launch of the app, restarting at 0 on every launch, the web's `performance.now()`), or `time.epochAtZero + performanceNow()` for the date, with `resource time = exactTime() as shape Clock` declared and `shape Clock` holding `epochAtZero: number`	now	fn	false	2	5	true
+type-now-renamed	`now()` is not in Contract: write `performanceNow()` for durations and timers (milliseconds since this launch of the app, restarting at 0 on every launch, the web's `performance.now()`), or `time.epochAtZero + performanceNow()` for the date, with `resource time = exactTime() as shape Clock` declared and `shape Clock` holding `epochAtZero: number`	now	fn	false	2	2	false
+type-now-renamed	`now()` is not in Contract: write `performanceNow()` for durations and timers (milliseconds since this launch of the app, restarting at 0 on every launch, the web's `performance.now()`), or `time.epochAtZero + performanceNow()` for the date, with `resource time = exactTime() as shape Clock` declared and `shape Clock` holding `epochAtZero: number`	now	fn	false	2	6	false
+type-now-renamed	`now()` is not in Contract: write `performanceNow()` for durations and timers (milliseconds since this launch of the app, restarting at 0 on every launch, the web's `performance.now()`), or `time.epochAtZero + performanceNow()` for the date, with `resource time = exactTime() as shape Clock` declared and `shape Clock` holding `epochAtZero: number`	now	fn	false	1	3	false
+type-now-renamed	`now()` is not in Contract: write `performanceNow()` for durations and timers (milliseconds since this launch of the app, restarting at 0 on every launch, the web's `performance.now()`), or `time.epochAtZero + performanceNow()` for the date, with `resource time = exactTime() as shape Clock` declared and `shape Clock` holding `epochAtZero: number`	other	fn	false	2	4	false
+type-now-renamed	`now()` is not in Contract: write `performanceNow()` for durations and timers (milliseconds since this launch of the app, restarting at 0 on every launch, the web's `performance.now()`), or `time.epochAtZero + performanceNow()` for the date, with `resource time = exactTime() as shape Clock` declared and `shape Clock` holding `epochAtZero: number`	now	fn	true	2	4	false
+type-now-renamed	`now()` is not in Contract: write `performanceNow()` for durations and timers (milliseconds since this launch of the app, restarting at 0 on every launch, the web's `performance.now()`), or `time.epochAtZero + performanceNow()` for the date, with `resource time = exactTime() as shape Clock` declared and `shape Clock` holding `epochAtZero: number`!	now	fn	false	2	4	false
+type-refused-idiom	`replace(nav, location)` is the router's	replace	action	true	2	3	true
+type-refused-idiom	`replace(nav, location)` is the router's	replace	action	true	2	5	true
+type-refused-idiom	`replace(nav, location)` is the router's	replace	action	true	2	2	false
+type-refused-idiom	`replace(nav, location)` is the router's	replace	action	true	2	6	false
+type-refused-idiom	`replace(nav, location)` is the router's	replace	action	true	1	3	false
+type-refused-idiom	`replace(nav, location)` is the router's	other	action	true	2	4	false
+type-refused-idiom	`replace(nav, location)` is the router's	replace	action	false	2	4	false
+type-refused-idiom	`replace(nav, location)` is the router's!	replace	action	true	2	4	true
+type-argument	`path()` expects a string, number, or `Id<T>`, given `x`	path	fn	false	2	3	true
+type-argument	`path()` expects a string, number, or `Id<T>`, given `x`	path	fn	false	2	5	true
+type-argument	`path()` expects a string, number, or `Id<T>`, given `x`	path	fn	false	2	2	false
+type-argument	`path()` expects a string, number, or `Id<T>`, given `x`	path	fn	false	2	6	false
+type-argument	`path()` expects a string, number, or `Id<T>`, given `x`	path	fn	false	1	3	false
+type-argument	`path()` expects a string, number, or `Id<T>`, given `x`	other	fn	false	2	4	false
+type-argument	`path()` expects a string, number, or `Id<T>`, given `x`	path	fn	true	2	4	false
+type-argument	`path()` expects a string, number, or `Id<T>`, given `x`!	path	fn	false	2	4	true
+type-argument	`path()` expects a string, number, bool, enum, or `Id<T>`, given `x`	path	use	false	2	3	true
+type-argument	`path()` expects a string, number, bool, enum, or `Id<T>`, given `x`	path	use	false	2	5	true
+type-argument	`path()` expects a string, number, bool, enum, or `Id<T>`, given `x`	path	use	false	2	2	false
+type-argument	`path()` expects a string, number, bool, enum, or `Id<T>`, given `x`	path	use	false	2	6	false
+type-argument	`path()` expects a string, number, bool, enum, or `Id<T>`, given `x`	path	use	false	1	3	false
+type-argument	`path()` expects a string, number, bool, enum, or `Id<T>`, given `x`	other	use	false	2	4	false
+type-argument	`path()` expects a string, number, bool, enum, or `Id<T>`, given `x`	path	use	true	2	4	false
+type-argument	`path()` expects a string, number, bool, enum, or `Id<T>`, given `x`!	path	use	false	2	4	true
+type-argument	argument 2 of `x` expects a list	x	source	false	2	3	true
+type-argument	argument 2 of `x` expects a list	x	source	false	2	5	true
+type-argument	argument 2 of `x` expects a list	x	source	false	2	2	false
+type-argument	argument 2 of `x` expects a list	x	source	false	2	6	false
+type-argument	argument 2 of `x` expects a list	x	source	false	1	3	false
+type-argument	argument 2 of `x` expects a list	other	source	false	2	4	false
+type-argument	argument 2 of `x` expects a list	x	source	true	2	4	false
+type-argument	argument 2 of `x` expects a list!	x	source	false	2	4	true
+type-arity	`x` takes 0	x	action	true	2	3	true
+type-arity	`x` takes 0	x	action	true	2	5	true
+type-arity	`x` takes 0	x	action	true	2	2	false
+type-arity	`x` takes 0	x	action	true	2	6	false
+type-arity	`x` takes 0	x	action	true	1	3	false
+type-arity	`x` takes 0	other	action	true	2	4	false
+type-arity	`x` takes 0	x	action	false	2	4	false
+type-arity	`x` takes 0!	x	action	true	2	4	true
+type-other	`x` takes 0	x	action	true	2	3	false
+type-other	`x` takes 0	x	action	true	2	5	false
+type-other	`x` takes 0	x	action	true	2	2	false
+type-other	`x` takes 0	x	action	true	2	6	false
+type-other	`x` takes 0	x	action	true	1	3	false
+type-other	`x` takes 0	other	action	true	2	4	false
+type-other	`x` takes 0	x	action	false	2	4	false
+type-other	`x` takes 0!	x	action	true	2	4	false
+type-refused-idiom	`findIndex` is refused (LLP 1017.003): write `xs.map(x => …).indexOf(true)`, `-1` for none, or compute it in the data source and hand the view the result	findIndex	fn	false	2	4	true
+type-refused-idiom		findIndex	fn	false	2	4	false
+type-refused-idiom	`sort` is refused: a list is never changed in place, and a comparator is not Contract's; write `sortBy(xs, x => x.name)`, a stable sort by one number or string key (`sortBy(xs, x => x.count, "desc")` for descending, equal keys keeping their order, so a second key is an earlier `sortBy`). A locale's collation, a stored or canonical order, and rows the view has not loaded are still the data module's: order the list in the data source and name the order where the view reads it (`resource tasks = loadTasksByDueDate()`)	sort	fn	false	2	4	true
+type-refused-idiom		sort	fn	false	2	4	false
+type-refused-idiom	`toSorted` is refused: a list is never changed in place, and a comparator is not Contract's; write `sortBy(xs, x => x.name)`, a stable sort by one number or string key (`sortBy(xs, x => x.count, "desc")` for descending, equal keys keeping their order, so a second key is an earlier `sortBy`). A locale's collation, a stored or canonical order, and rows the view has not loaded are still the data module's: order the list in the data source and name the order where the view reads it (`resource tasks = loadTasksByDueDate()`)	toSorted	fn	false	2	4	true
+type-refused-idiom		toSorted	fn	false	2	4	false
+type-refused-idiom	`reverse` is refused: a list the view holds reads last to first as `sortBy(xs, (x, i) => i, "desc")`, a step an item; a stored order is the data module's: order the list in the data source and name the order where the view reads it (`resource tasks = loadTasksByDueDate()`)	reverse	fn	false	2	4	true
+type-refused-idiom		reverse	fn	false	2	4	false
+type-refused-idiom	`toReversed` is refused: a list the view holds reads last to first as `sortBy(xs, (x, i) => i, "desc")`, a step an item; a stored order is the data module's: order the list in the data source and name the order where the view reads it (`resource tasks = loadTasksByDueDate()`)	toReversed	fn	false	2	4	true
+type-refused-idiom		toReversed	fn	false	2	4	false
+type-refused-idiom	`reduce` is refused (LLP 1017.003): a total is `sum(xs)`, or `sum(xs.map(x => …))` over a field; compute any other fold in the data source and hand the view the result	reduce	fn	false	2	4	true
+type-refused-idiom		reduce	fn	false	2	4	false
+type-refused-idiom	`reduceRight` is refused (LLP 1017.003): a total is `sum(xs)`, or `sum(xs.map(x => …))` over a field; compute any other fold in the data source and hand the view the result	reduceRight	fn	false	2	4	true
+type-refused-idiom		reduceRight	fn	false	2	4	false
+type-refused-idiom	`flatMap` is refused (LLP 1017.003): when the callback returns a list, write `xs.map(x => …).flat()`, which joins them; when it returns one value, `xs.map(x => …)` is the same list	flatMap	fn	false	2	4	true
+type-refused-idiom		flatMap	fn	false	2	4	false
+type-refused-idiom	`findLast` is refused (LLP 1017.003: lists have `map`, `filter`, `join`, `concat`, `slice`, `includes` and `indexOf`); compute it in the data source and hand the view the result, as the crypto port keeps `lo` and `hi` beside its series	findLast	fn	false	2	4	true
+type-refused-idiom		findLast	fn	false	2	4	false
+type-refused-idiom	`forEach` is refused (LLP 1017.003: lists have `map`, `filter`, `join`, `concat`, `slice`, `includes` and `indexOf`); compute it in the data source and hand the view the result, as the crypto port keeps `lo` and `hi` beside its series	forEach	fn	false	2	4	true
+type-refused-idiom		forEach	fn	false	2	4	false
+type-refused-idiom	a list is a value in Contract, not changed in place: `push` is `concat`, as in `xs = xs.concat([x])` (LLP 1088 §9.1); a router's is `push(nav, location)`	push	fn	false	2	4	true
+type-refused-idiom		push	fn	false	2	4	false
+type-refused-idiom	a list is a value in Contract, not changed in place: `append` is `concat`, as in `xs = xs.concat([x])` (LLP 1088 §9.1); a router's is `push(nav, location)`	append	fn	false	2	4	true
+type-refused-idiom		append	fn	false	2	4	false
+type-refused-idiom	a list is a value in Contract, not changed in place: `unshift` is `concat`, as in `xs = xs.concat([x])` (LLP 1088 §9.1); a router's is `push(nav, location)`	unshift	fn	false	2	4	true
+type-refused-idiom		unshift	fn	false	2	4	false
+type-refused-idiom	Contract has no locale order (it would differ by device): `a < b` compares by UTF-16 code unit, as TypeScript's `<` does; an order for people to read is the data source's	localeCompare	fn	false	2	4	true
+type-refused-idiom		localeCompare	fn	false	2	4	false
+type-refused-idiom	write `floor(n)`: `Math.floor(n)`, written as a function	floor	fn	false	2	4	true
+type-refused-idiom		floor	fn	false	2	4	false
+type-refused-idiom	write `ceil(n)`: `Math.ceil(n)`, written as a function	ceil	fn	false	2	4	true
+type-refused-idiom		ceil	fn	false	2	4	false
+type-refused-idiom	write `round(n)`: `Math.round(n)`, written as a function	round	fn	false	2	4	true
+type-refused-idiom		round	fn	false	2	4	false
+type-refused-idiom	write `sin(n)`: `Math.sin(n)`, written as a function	sin	fn	false	2	4	true
+type-refused-idiom		sin	fn	false	2	4	false
+type-refused-idiom	write `cos(n)`: `Math.cos(n)`, written as a function	cos	fn	false	2	4	true
+type-refused-idiom		cos	fn	false	2	4	false
+type-refused-idiom	Contract has no ambient randomness (LLP 1027.000 D1): a draw comes from a seed passed to a pure function. For rolls in an expression, copy `roll(seed, k, n)` from docs/recipes/random-rolls.md: `1 + roll(time.seed, rolls, 6)` is a die, with `time` an `exactTime()` resource and `rolls` a counter in state; a deal or a shuffle is the data module's (docs/recipes/random-and-shuffle.md)	random	fn	false	2	4	true
+type-refused-idiom		random	fn	false	2	4	false
+type-refused-idiom	write `x.toString()`, or a template, `` `${x}` ``	String	fn	false	2	4	true
+type-refused-idiom		String	fn	false	2	4	false
+type-refused-idiom	Contract has no `useEffect`, nor code that runs because a value changed (LLP 1116.016 D0): an action runs on an event and assigns what changes, a `derive` is a value computed from others, and a timer is a gated `task` (`task t when cond` with `after(ms, action)`)	useEffect	fn	false	2	4	true
+type-refused-idiom		useEffect	fn	false	2	4	false
+type-refused-idiom	Contract has no `useState`, nor code that runs because a value changed (LLP 1116.016 D0): an action runs on an event and assigns what changes, a `derive` is a value computed from others, and a timer is a gated `task` (`task t when cond` with `after(ms, action)`)	useState	fn	false	2	4	true
+type-refused-idiom		useState	fn	false	2	4	false
+type-refused-idiom	Contract has no `useMemo`, nor code that runs because a value changed (LLP 1116.016 D0): an action runs on an event and assigns what changes, a `derive` is a value computed from others, and a timer is a gated `task` (`task t when cond` with `after(ms, action)`)	useMemo	fn	false	2	4	true
+type-refused-idiom		useMemo	fn	false	2	4	false
+type-refused-idiom	Contract has no `watch`, nor code that runs because a value changed (LLP 1116.016 D0): an action runs on an event and assigns what changes, a `derive` is a value computed from others, and a timer is a gated `task` (`task t when cond` with `after(ms, action)`)	watch	fn	false	2	4	true
+type-refused-idiom		watch	fn	false	2	4	false
+type-refused-idiom	Contract has no `effect`, nor code that runs because a value changed (LLP 1116.016 D0): an action runs on an event and assigns what changes, a `derive` is a value computed from others, and a timer is a gated `task` (`task t when cond` with `after(ms, action)`)	effect	fn	false	2	4	true
+type-refused-idiom		effect	fn	false	2	4	false
+type-refused-idiom	Contract has no `onChange`, nor code that runs because a value changed (LLP 1116.016 D0): an action runs on an event and assigns what changes, a `derive` is a value computed from others, and a timer is a gated `task` (`task t when cond` with `after(ms, action)`)	onChange	fn	false	2	4	true
+type-refused-idiom		onChange	fn	false	2	4	false
+type-refused-idiom	`substring` is not in Contract: write `s.slice(start, end)`, the web's `String.prototype.slice` (LLP 1088 D2)	substring	fn	false	2	4	true
+type-refused-idiom		substring	fn	false	2	4	false
+type-refused-idiom	`substr` is not in Contract: write `s.slice(start, end)`, the web's `String.prototype.slice` (LLP 1088 D2)	substr	fn	false	2	4	true
+type-refused-idiom		substr	fn	false	2	4	false
+type-refused-idiom	`padStart` is not in Contract (LLP 1088 D2 defers it): pad in the data module, or align with CSS (`text-align`, a fixed `width`)	padStart	fn	false	2	4	true
+type-refused-idiom		padStart	fn	false	2	4	false
+type-refused-idiom	`padEnd` is not in Contract (LLP 1088 D2 defers it): pad in the data module, or align with CSS (`text-align`, a fixed `width`)	padEnd	fn	false	2	4	true
+type-refused-idiom		padEnd	fn	false	2	4	false
+type-refused-idiom	`pow` is not in Contract: `x * x` is a square and `max(x, -x)` a magnitude; compute other maths in the data source and hand the view the result	pow	fn	false	2	4	true
+type-refused-idiom		pow	fn	false	2	4	false
+type-refused-idiom	`sqrt` is not in Contract: `x * x` is a square and `max(x, -x)` a magnitude; compute other maths in the data source and hand the view the result	sqrt	fn	false	2	4	true
+type-refused-idiom		sqrt	fn	false	2	4	false
+type-refused-idiom	`abs` is not in Contract: `x * x` is a square and `max(x, -x)` a magnitude; compute other maths in the data source and hand the view the result	abs	fn	false	2	4	true
+type-refused-idiom		abs	fn	false	2	4	false
+type-refused-idiom	`len` is not in Contract: write `x.length`, of text or of a list	len	fn	false	2	4	true
+type-refused-idiom		len	fn	false	2	4	false
+type-refused-idiom	`count` is not in Contract: write `x.length`, of text or of a list	count	fn	false	2	4	true
+type-refused-idiom		count	fn	false	2	4	false
+type-refused-idiom	`size` is not in Contract: write `x.length`, of text or of a list	size	fn	false	2	4	true
+type-refused-idiom		size	fn	false	2	4	false
+type-refused-idiom	write `min(a, b)` for two numbers; `Math.min(...xs)` over a list is refused (LLP 1017.003): compute it in the data source, as the crypto port keeps `lo` and `hi` beside its series	min	fn	false	2	4	true
+type-refused-idiom		min	fn	false	2	4	false
+type-refused-idiom	write `max(a, b)` for two numbers; `Math.max(...xs)` over a list is refused (LLP 1017.003): compute it in the data source, as the crypto port keeps `lo` and `hi` beside its series	max	fn	false	2	4	true
+type-refused-idiom		max	fn	false	2	4	false
+type-refused-idiom	write `s.includes(t)`, or `xs.includes(x)` for a list: the web's `String.prototype.includes` and `Array.prototype.includes`; `s.startsWith(t)` and `s.endsWith(t)` are the web's too	contains	fn	false	2	4	true
+type-refused-idiom		contains	fn	false	2	4	false
+type-refused-idiom	`toLocaleString` is not in Contract: `formatNumber(n, "decimal")` is `Intl.NumberFormat("en-US")`'s grouped number (`1,234.5`), `formatNumber(n, "currency", "USD")` its money (`$1,481.47`) and `formatNumber(n, "percent")` its percent (`26%`); `formatDate` prints a date (LLP 1116 D8)	toLocaleString	fn	false	2	4	true
+type-refused-idiom		toLocaleString	fn	false	2	4	false
+type-refused-idiom	`toPrecision` is not in Contract: `x.toFixed(digits)` is the web's fixed-decimal format (`(2.5).toFixed(1)` is `"2.5"`), `formatDecimal(cents, 2)` prints a count of cents exactly, and `formatNumber(n, "compact")` prints a count as `1.2K` (LLP 1102 §3.2)	toPrecision	fn	false	2	4	true
+type-refused-idiom		toPrecision	fn	false	2	4	false
+type-refused-idiom	`toExponential` is not in Contract: `x.toFixed(digits)` is the web's fixed-decimal format (`(2.5).toFixed(1)` is `"2.5"`), `formatDecimal(cents, 2)` prints a count of cents exactly, and `formatNumber(n, "compact")` prints a count as `1.2K` (LLP 1102 §3.2)	toExponential	fn	false	2	4	true
+type-refused-idiom		toExponential	fn	false	2	4	false
+type-refused-idiom	write `parseNumber(s)` for `Number`: `some(n)` for a decimal number in the text (`" 12.5 "`, `"-3"`, `"1e3"`), `none` for anything else (`""`, `"12px"`, hex), so `match parseNumber(s) { case some(n) => n, case none => 0 }` says what an unreadable field counts as; `Number` reads `""` as 0 (LLP 1102 §3.1)	Number	fn	false	2	4	true
+type-refused-idiom		Number	fn	false	2	4	false
+type-refused-idiom	write `parseNumber(s)` for `parseInt`: `some(n)` for a decimal number in the text (`" 12.5 "`, `"-3"`, `"1e3"`), `none` for anything else (`""`, `"12px"`, hex), so `match parseNumber(s) { case some(n) => n, case none => 0 }` says what an unreadable field counts as; `parseInt` reads `"12.5"` and `"12px"` as 12 (LLP 1102 §3.1)	parseInt	fn	false	2	4	true
+type-refused-idiom		parseInt	fn	false	2	4	false
+type-refused-idiom	write `parseNumber(s)` for `parseFloat`: `some(n)` for a decimal number in the text (`" 12.5 "`, `"-3"`, `"1e3"`), `none` for anything else (`""`, `"12px"`, hex), so `match parseNumber(s) { case some(n) => n, case none => 0 }` says what an unreadable field counts as; `parseFloat` reads `"12px"` as 12 and `""` as `NaN` (LLP 1102 §3.1)	parseFloat	fn	false	2	4	true
+type-refused-idiom		parseFloat	fn	false	2	4	false

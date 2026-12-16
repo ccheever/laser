@@ -1,0 +1,66 @@
+pub fn test_ga_contacts() -> bool:
+	facets fuel
+	var s=ga_input(1.0)
+	var q: FixedArray[GaEvent,65]=fixed_new()
+	var heads: FixedArray[u32,53]=fixed_new()
+	var rows: FixedArray[GaContact,65]=fixed_new()
+	let d=ga_contacts_data
+	for i in 0..<d.len/12:
+		if i%64==0:
+			s=ga_input(1.0)
+			s.resumed=true
+			s.window=true
+			ga_clear(edit heads: heads.as_mut_slice())
+		let p=i*12
+		let key=as_u32(d[p])
+		let device=as_i32(d.read_u32_le(p+4))
+		let scan=as_i32(d.read_u32_le(p+8))
+		let down=d[p+1]!=0
+		if ga_contact(edit s:, edit q: q.as_mut_slice(), edit heads: heads.as_mut_slice(), edit rows: rows.as_mut_slice(), key:, device:, scan:, down:, time: as_u64(i))!=0: return false
+		if s.keys!=as_u32(d[p+3]) or s.drops!=0: return false
+		if d[p+2]==0:
+			if s.n!=0: return false
+		else:
+			if s.n!=1 or q[0].index!=key or q[0].tag!=4 or q[0].time!=as_u64(i): return false
+			if q[0].value+as_u32(d[p+2])!=2: return false
+		s.n=0
+	return true
+
+pub fn test_ga_contact_reuse() -> bool:
+	facets fuel
+	var s=ga_input(1.0)
+	var q: FixedArray[GaEvent,65]=fixed_new()
+	var heads: FixedArray[u32,53]=fixed_new()
+	var rows: FixedArray[GaContact,2]=fixed_new()
+	for i in 0..<4:
+		if i==1: s.resumed=true
+		if i==2: s.window=true
+		if i==3: s.focused=true
+		if i==2: s.focused=false
+		if ga_contact(edit s:, edit q: q.as_mut_slice(), edit heads: heads.as_mut_slice(), edit rows: rows.as_mut_slice(), key: 0, device: 5, scan: 1, down: true, time: 0)!=0: return false
+		if i<3 and (s.keys!=0 or heads[51]!=0): return false
+	if s.keys!=1 or heads[0]!=1 or heads[51]!=1 or s.touches!=1: return false
+	for i in 0..<3:
+		let need=ga_contact(edit s:, edit q: q.as_mut_slice(), edit heads: heads.as_mut_slice(), edit rows: rows.as_mut_slice(), key: 0, device: 5, scan: as_i32(i+1), down: true, time: 1)
+		if (need==8)!=(i==2) or s.n!=1: return false
+		if s.touches!=2+i/2: return false
+	if heads[0]!=2 or heads[51]!=2 or rows[1].next!=1: return false
+	if rows[1].code!=0x500000002: return false
+	for i in 0..<2:
+		if ga_contact(edit s:, edit q: q.as_mut_slice(), edit heads: heads.as_mut_slice(), edit rows: rows.as_mut_slice(), key: 0, device: 5, scan: as_i32(i+1), down: false, time: 2)!=0: return false
+		if heads[52]!=i+1 or rows[1].next!=i: return false
+		if s.touches!=3-i: return false
+	if s.keys!=0 or s.n!=2: return false
+	s.n=63
+	if ga_contact(edit s:, edit q: q.as_mut_slice(), edit heads: heads.as_mut_slice(), edit rows: rows.as_mut_slice(), key: 50, device: 3, scan: 4, down: true, time: 4)!=0: return false
+	if s.drops!=1 or s.keys!=0 or s.n!=63: return false
+	s.n=62
+	if ga_contact(edit s:, edit q: q.as_mut_slice(), edit heads: heads.as_mut_slice(), edit rows: rows.as_mut_slice(), key: 50, device: 3, scan: 4, down: true, time: 4)!=0: return false
+	if heads[50]!=2 or heads[52]!=1 or s.keys!=1 or s.n!=63: return false
+	ga_clear(edit heads: heads.as_mut_slice())
+	for i in 0..<53:
+		if heads[i]!=0: return false
+	return true
+
+pub fn test_ga_key_grow() -> bool:
+	return ga_key_grow(7)==8 and ga_key_grow(8)==16 and ga_key_grow(0x7fffffff)==0xfffffffe and ga_key_grow(0x80000000)==0xffffffff

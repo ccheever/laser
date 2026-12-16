@@ -1,0 +1,19 @@
+Traceback (most recent call last):
+  File "$CHECKOUT/examples/exact3/motion/oracle/check.py", line 39, in <module>
+    assert bench or resume or not sys.argv[1:]
+AssertionError
+
+Build from a clean checkout with an empty cache
+success 0 20.62 ['laser build motion.lsrk --target=native64 --release --lean --json --static-lib libmotion.a', 'laser build motion.lsrk --target=wasm32 --release --lean --json --wasm-ld-arg -zstack-size=1048576 -o motion.wasm']
+native64 1 0.3 ['laser build motion.lsrk --target=native64 --release --lean --json --static-lib libmotion.a']
+wasm32 1 1.75 ['laser build motion.lsrk --target=native64 --release --lean --json --static-lib libmotion.a', 'laser build motion.lsrk --target=wasm32 --release --lean --json --wasm-ld-arg -zstack-size=1048576 -o motion.wasm']
+
+Negative controls with a forced compiler exit
+native64 build exited 42
+
+wasm32 build exited 42
+
+The wasm module and native archive were checked in a temporary directory.
+
+Successful build report
+{"joined_files": 78, "module_sha256": {"clock_rows.lsrk": "3672f7915d00c147c0f6b9f543e6cc95dddbd2b69237e0c68146f740a746d1ab", "motion.lsrk": "7a51c44653ff9dce41265563819664e6bbe38be308a089275bec02f2a8b526aa", "schema.lsrk": "79811959432eb67004d55ba0975609c537aaed5edfe5612c8269eb8a38f00503", "timeline_rows.lsrk": "4ea18202685b84b389747d7451a9e6073a1542009a1f58a7ea6d18564e6c1633"}, "native64": {"approved": 5789, "bytes": 811456, "total": 9903, "verification": "lean4"}, "ok": true, "schema_imports": ["MotionSpan", "MotionProgress", "MotionPoint", "MotionFour", "MotionPointer", "MotionVelocityTracker", "MotionCurve", "MotionSpringCurve", "MotionSpringMath", "MotionSpringAxis", "MotionNumber", "MotionSerialRequest", "MotionKeyframes", "MotionAnimation", "MotionSlots", "MotionRgba", "MotionValue", "MotionSpringConfig", "MotionSpringDescriptor", "MotionEngine", "MotionHoldToken", "MotionHoldStart", "MotionTransformHold", "MotionPathTrack", "MotionPlayedTransition", "MotionTransitionEnds", "MotionEdgeDistances", "MotionPointerSample", "MotionPlatformFeel", "MotionSpringSample", "MotionTransition", "MotionRunning", "MotionRunningSample", "MotionResolved"], "sha256": "19c9c023f1670ef1696065dfb57a7528386a81de968a320272e8aafbe91e99ff", "wasm32": {"approved": 5789, "bytes": 636282, "total": 9903, "verification": "lean4"}}

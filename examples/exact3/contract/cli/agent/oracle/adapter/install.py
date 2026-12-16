@@ -2,8 +2,8 @@
 from pathlib import Path
 
 here = Path(__file__).resolve().parent
-modules = ('faces','web','mcp','routes','agent_manifest','commit','web_rows')
-bindings = ('faces','web','mcp','projection','manifest_value','routes','agent_manifest','commit','web_rows')
+modules = ('faces','web','mcp','routes','agent_manifest')
+bindings = ('faces','web','mcp','projection','manifest_value','routes','agent_manifest')
 
 
 def install(tree, source, digest):

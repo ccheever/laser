@@ -80,7 +80,7 @@ fn visibility_plan(plan:&Plan, inputs:&Inputs, sheet:&mut Sheet)->Vec<(usize,Opt
         let rc=k::web_viewport_visibility(&v.nodes,&v.regions,&v.arms,&v.bindings,&baked,&tags,
             &local,&surfaces,&marked,&component,&choices,&plan.code,&c.derives,&unsettled,
             &mut stack,&mut ins,&mut sites,&mut branches,&mut owners,&mut hidden,&mut mount).unwrap();
-        if rc==-1 {stack.resize(stack.len()*2,0);ins.resize(ins.len()*2,0);continue}
+        if rc==-1 {assert!(crate::vp::grow(stack.len()).is_some() || crate::vp::grow(ins.len()).is_some());stack.resize(crate::vp::grow(stack.len()).unwrap_or(stack.len()),0);ins.resize(crate::vp::grow(ins.len()).unwrap_or(ins.len()),0);continue}
         assert_eq!(rc,0);
         break
     }

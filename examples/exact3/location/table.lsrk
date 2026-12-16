@@ -19,6 +19,13 @@ fn loc_table(edit a: Slice[u32], config: Slice[u8]) -> u32:
         a[15]=queries
         line=loc_next(a: a, e: line)
         continue
+      // Routes::with_static_pages with a non-empty map, whether or not a
+      // row carries one of its names: Rust then checks static paths and
+      // keeps looking past the first matching row.
+      if loc_is(a: a, s: s, b: b"*"):
+        a[9]=1
+        line=loc_next(a: a, e: line)
+        continue
       if loc_byte(a: a, s: s, i: 0)==62:
         let _=loc_push(edit a: a, xs: redirects, k: s, v: fields)
       else:

@@ -1,0 +1,182 @@
+fn ks_snap_bits(n: u32) -> u32:
+	return f32_to_bits(f64_to_f32(u32_to_f64(n)))
+
+fn ks_snap_finite(at,v: u32) -> bool:
+	var words: FixedArray[u32,55]=fixed_new()
+	for i in 0..<55:
+		words[i]=ks_snap_bits(i+1)
+	words[at]=v
+	words[42]=15
+	var e=ks_env_new(top: words[51],right: words[52],bottom: words[53],left: words[54])
+	e.local=30
+	e.rootLocal=26
+	e.borderScale=34
+	e.buttonFonts=38
+	e.controlTextStyles=35
+	e.regions=0
+	e.titlebarArea=22
+	e.screen=20
+	return ks_env_is_finite(e:,words: words.as_slice().take(51))
+
+fn ks_snap_case(tag,a,b,c,d,f,g,h,j,x,y: u32) -> bool:
+	if tag==13: return ks_snap_finite(at: a,v: b)==(c==1)
+	var old: FixedArray[u32,43]=fixed_new()
+	var dst: FixedArray[u32,51]=fixed_new()
+	var v: FixedArray[u32,20]=fixed_new()
+	var e=ks_env_new(top: 0x3f800000,right: 0x40000000,bottom: 0x40400000,left: 0x40800000)
+	if tag==14:
+		for i in 0..<20:
+			v[i]=ks_snap_bits(i+10)
+		var count: u32=0
+		if (a&1)!=0: count=20
+		if ks_env_replace(edit e:,old: old.as_slice(),op: 4,a: 0,b: 0,v: v.as_slice().take(count),edit dst: dst.as_mut_slice())!=43: return false
+		for i in 0..<4:
+			v[i]=ks_snap_bits(i+30)
+			dst[26+i]=ks_snap_bits(i+38)
+			dst[30+i]=ks_snap_bits(i+34)
+		if (a&4)!=0: e.local=30
+		if (a&8)!=0: e.rootLocal=26
+		count=0
+		if (a&2)!=0: count=4
+		if ks_env_replace(edit e:,old: dst.as_slice().take(43),op: 5,a: 0,b: 0,v: v.as_slice().take(count),edit dst: old.as_mut_slice())!=43: return false
+		let data=old.as_slice()
+		if ks_env_read(e:,words: data,kind: 0,edge: b)!=as_u64(d): return false
+		if ks_env_read(e:,words: data,kind: 1,edge: b)!=as_u64(f): return false
+		let local=ks_env_read(e:,words: data,kind: 2,edge: b)
+		if g==0xffffffff:
+			if local!=4294967296+as_u64(f): return false
+		else if local!=as_u64(g): return false
+		if ks_env_read(e:,words: data,kind: 3+c,edge: b)!=as_u64(h): return false
+		let title=ks_env_titlebar(e:,words: data,v: b)
+		if j==0xffffffff: return title==4294967296
+		return title==as_u64(j)
+	if tag==15:
+		e.viewportWidthBits=ks_snap_bits(7)
+		e.viewportHeightBits=ks_snap_bits(8)
+		v[0]=b
+		v[1]=c
+		if ks_env_replace(edit e:,old: old.as_slice(),op: 7,a:,b: 0,v: v.as_slice().take(2),edit dst: dst.as_mut_slice())!=43: return false
+		return e.viewportWidthBits==d and e.viewportHeightBits==f
+	for i in 0..<8:
+		v[i]=ks_snap_bits(3+i%4)
+	if ks_env_replace(edit e:,old: old.as_slice(),op: 0,a: 1,b: 2,v: v.as_slice().take(8),edit dst: dst.as_mut_slice())!=51: return false
+	if e.cols!=x or e.rows!=y or dst[50]!=j: return false
+	for i in 0..<4:
+		v[i]=ks_snap_bits(i+9)
+	if ks_env_replace(edit e:,old: old.as_slice(),op: 6,a: 0,b: 0,v: v.as_slice().take(4),edit dst: dst.as_mut_slice())!=43: return false
+	if e.topBits!=d or e.leftBits!=f or e.rootFontSizeBits!=g: return false
+	if ks_env_replace(edit e:,old: old.as_slice(),op: 1,a: 1-a,b: 0,v: v.as_slice(),edit dst: dst.as_mut_slice())!=43: return false
+	if ks_env_replace(edit e:,old: old.as_slice(),op: 2,a:,b: 0,v: v.as_slice(),edit dst: dst.as_mut_slice())!=43: return false
+	v[0]=ks_snap_bits(5)
+	v[1]=ks_snap_bits(6)
+	if ks_env_replace(edit e:,old: old.as_slice(),op: 3,a: 0,b: 0,v: v.as_slice().take(2),edit dst: dst.as_mut_slice())!=43: return false
+	return e.cellBorders==b and e.cellSpaces==c and dst[e.screen+1]==h
+
+fn ks_snapshot_replay(data: Slice[u8]) -> bool:
+	facets fuel
+	var i: u32=0
+	while i<data.len:
+		if not ks_snap_case(tag: data.read_u32_le(i),a: data.read_u32_le(i+12),b: data.read_u32_le(i+16),c: data.read_u32_le(i+20),d: data.read_u32_le(i+24),f: data.read_u32_le(i+28),g: data.read_u32_le(i+32),h: data.read_u32_le(i+36),j: data.read_u32_le(i+40),x: data.read_u32_le(i+44),y: data.read_u32_le(i+48)): return false
+		i+=52
+	return i==data.len
+
+@export_abi
+fn test_ks_env_transaction() -> bool:
+	var old: FixedArray[u32,47]=fixed_new()
+	var dst: FixedArray[u32,47]=fixed_new()
+	var args: FixedArray[u32,21]=fixed_new()
+	var e=ks_env_new(top: 1,right: 2,bottom: 3,left: 4)
+	if e.cols!=1 or e.rows!=1 or e.cellSpaces!=0 or e.cellBorders!=0 or e.viewportWidthBits!=0 or e.viewportHeightBits!=0: return false
+	if e.segments!=43 or e.rootLocal!=0xffffffff or e.local!=0xffffffff or e.titlebarArea!=0xffffffff: return false
+	if e.regions!=0xffffffff or e.screen!=0xffffffff or e.borderScale!=0xffffffff or e.controlTextStyles!=0xffffffff or e.buttonFonts!=0xffffffff: return false
+	let r=ks_rect_new(x: 1,y: 2,w: 3,h: 4)
+	if r.xBits!=1 or r.yBits!=2 or r.widthBits!=3 or r.heightBits!=4: return false
+	if not ks_env_is_finite(e:,words: old.as_slice()): return false
+	if ks_env_is_finite(e:,words: old.as_slice().take(42)): return false
+	for i in 0..<47:
+		dst[i]=99
+		old[i]=i
+	for i in 0..<21:
+		args[i]=100+i
+	for op in 0..<10:
+		for n in 0..<22:
+			var ok=op==1 or op==2 or op==8
+			if op==0: ok=n%4==0
+			if op==3: ok=n==0 or n==2
+			if op==4: ok=n==0 or n==20
+			if op==5: ok=n==0 or n==4
+			if op==6: ok=n==4
+			if op==7: ok=n==2
+			var copy=e
+			let need=ks_env_replace(edit e: copy,old: old.as_slice(),op:,a: 1,b: 1,v: args.as_slice().take(n),edit dst: dst.as_mut_slice().take_mut(42))
+			if not ok and need!=0: return false
+			if ok and op==0 and need!=43+as_u64(n): return false
+			if ok and op!=0 and need!=47: return false
+			if dst[0]!=99 or copy.topBits!=1 or copy.cellBorders!=0 or copy.cellSpaces!=0: return false
+	for n in 0..<47:
+		if n==43: continue
+		if ks_env_replace(edit e:,old: old.as_slice().take(n),op: 8,a: 0,b: 0,v: args.as_slice(),edit dst: dst.as_mut_slice())!=0: return false
+	if ks_env_replace(edit e:,old: old.as_slice(),op: 8,a: 0,b: 0,v: args.as_slice(),edit dst: dst.as_mut_slice())!=47: return false
+	for i in 0..<47:
+		if dst[i]!=i: return false
+	if ks_env_read(e:,words: old.as_slice(),kind: 8,edge: 0)!=0xffffffffffffffff: return false
+	if ks_env_read(e:,words: old.as_slice(),kind: 0,edge: 4)!=0xffffffffffffffff: return false
+	return true
+
+@export_abi
+fn test_ks_env_invalid_snapshot() -> bool:
+	var w: FixedArray[u32,43]=fixed_new()
+	var dst: FixedArray[u32,47]=fixed_new()
+	var v: FixedArray[u32,4]=fixed_new()
+	var e=ks_env_new(top: 0,right: 1,bottom: 2,left: 3)
+	for i in 0..<2:
+		if ks_env_replace(edit e:,old: w.as_slice(),op: 0,a: 255+i,b: 256-i,v: v.as_slice(),edit dst: dst.as_mut_slice())!=0: return false
+		if ks_env_replace(edit e:,old: w.as_slice(),op: 1+i,a: 2,b: 0,v: v.as_slice(),edit dst: dst.as_mut_slice())!=0: return false
+		if ks_env_replace(edit e:,old: w.as_slice(),op: 7,a: 4,b: 0,v: v.as_slice().take(2),edit dst: dst.as_mut_slice())!=0: return false
+	if ks_env_replace(edit e:,old: w.as_slice(),op: 0,a: 255,b: 255,v: v.as_slice(),edit dst: dst.as_mut_slice())!=47: return false
+	if e.titlebarArea!=0xffffffff or e.screen!=0xffffffff: return false
+	if ks_env_replace(edit e:,old: w.as_slice(),op: 3,a: 0,b: 0,v: v.as_slice().take(2),edit dst: dst.as_mut_slice())!=43: return false
+	if e.screen!=20 or e.titlebarArea!=0xffffffff: return false
+	if ks_env_replace(edit e:,old: w.as_slice(),op: 3,a: 0,b: 0,v: v.as_slice().take(0),edit dst: dst.as_mut_slice())!=43: return false
+	if e.screen!=0xffffffff: return false
+	for i in 40..<45:
+		e.local=i
+		if ks_env_read(e:,words: w.as_slice(),kind: 2,edge: 3)!=0xffffffffffffffff: return false
+		if ks_env_is_finite(e:,words: w.as_slice()): return false
+		e.local=0xffffffff
+		e.buttonFonts=i
+		w[42]=15
+		if ks_env_is_finite(e:,words: w.as_slice()): return false
+		e.buttonFonts=0xffffffff
+	e.buttonFonts=38
+	w[42]=0
+	return ks_env_is_finite(e:,words: w.as_slice())
+
+@export_abi
+fn test_ks_env_grid_publication() -> bool:
+	var a: FixedArray[KsRect,2]=fixed_new()
+	var b: FixedArray[KsRect,2]=fixed_new()
+	var c: FixedArray[KsRect,1]=fixed_new()
+	var e=ks_env_new(top: 0,right: 1,bottom: 2,left: 3)
+	a[1]=ks_rect_new(x: 0x80000000,y: 2,w: 3,h: 0x7fc00007)
+	e.cols=2
+	if ks_env_publish(edit e:,source: a.as_slice(),edit arena: c.as_mut_slice())!=0 or e.segments!=43: return false
+	if ks_env_publish(edit e:,source: a.as_slice(),edit arena: b.as_mut_slice())!=1: return false
+	if e.segments!=0 or b[1].heightBits!=0x7fc00007: return false
+	if ks_env_grid_slot(e:,arena: b.as_slice(),x: 1,y: 0)!=1: return false
+	if ks_env_grid_slot(e:,arena: b.as_slice(),x: 2,y: 0)!=0xffffffff: return false
+	e.cols=3
+	if ks_env_publish(edit e:,source: a.as_slice(),edit arena: c.as_mut_slice())!=0 or e.segments!=0: return false
+	if ks_env_publish(edit e:,source: a.as_slice(),edit arena: b.as_mut_slice())!=2: return false
+	if e.segments!=0xffffffff or b[1].xBits!=0x80000000: return false
+	if ks_env_grid_slot(e:,arena: b.as_slice(),x: 1,y: 0)!=1: return false
+	e.cols=1
+	if ks_env_empty_grid(edit e:,count: 1): return false
+	e.rows=2
+	if ks_env_empty_grid(edit e:,count: 0): return false
+	e.rows=1
+	e.cols=2
+	if ks_env_empty_grid(edit e:,count: 0): return false
+	e.cols=1
+	if ks_env_detach(edit e:,count: 0)!=1: return false
+	return e.cols==1 and e.rows==1 and e.segments==0xffffffff

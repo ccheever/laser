@@ -25,6 +25,7 @@ fn load(op:u8,at:u32)->[u8;5] {
     let [a,b,c,d]=at.to_le_bytes();[op,a,b,c,d]
 }
 pub fn sweep()->usize{
+    let engine=super::CeEngine{plan:1,session:1,..Default::default()};
     let mut plan=Plan{code:Vec::new(),slots:vec![Row{name:"z"},Row{name:"a"}],
         resources:vec![Row{name:"a"}],mutations:vec![Row{name:"β"}],derives:Vec::new()};
     let mut seed=0x5c71aa19u32;
@@ -74,7 +75,7 @@ pub fn sweep()->usize{
             caller:5,kind:2,subject:span(parent)},CeInspectScope{region:8,kind:0,subject:span(root),..Default::default()}];
         let live=[CeActiveRegion{region:7,arm:0,present:caller.is_some() as u32,caller:5}];
         let (mut order,mut paths)=([0;4],[0;8]);
-        let reply=ce_inspect_exclusion(&plan.code,&scopes,&live,&derives,2,1,"zaaβ".as_bytes(),&[1,2,3,5],
+        let reply=ce_inspect_exclusion(&engine,true,&plan.code,&scopes,&live,&derives,2,1,"zaaβ".as_bytes(),&[1,2,3,5],
             &mut order,&mut [0;4],&mut vec![0;args.len()],&mut vec![CeInspectJob::default();args.len()+1],
             &mut [0;2],&mut [CeSpan::default();2],&mut paths).unwrap();
         assert_eq!((reply.status,reply.scope),(2,1),"iteration {i}, {:?}",plan.code);

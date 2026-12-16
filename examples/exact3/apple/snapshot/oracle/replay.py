@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 
 def tests(path):
-    vectors=[json.loads(line) for line in path.read_text().splitlines()]
+    vectors=[json.loads(line) for line in path.read_text().splitlines() if not line.startswith('["document"')]
     # Keep the original sequence identities for the seeded fault set.
     vectors.sort(key=lambda row: row[0]=='foreign')
     groups=[]
@@ -33,19 +33,31 @@ def tests(path):
             line('return true')
             continue
         empty=buf('empty',0)
-        if seq[0][0]=='ax':
-            _,order,roles,none,expected,required,_=seq[0]
-            assert len(order)==len(roles)
-            live=data('live',order)
-            role=data('roles',roles)
-            buf('selected',len(order))
-            line('var cache: FixedArray[AppleHeld,1]=fixed_new()')
-            check(f'apple_snapshot_retain(edit cache: cache.as_mut_slice(), live: true, count: {len(order)})')
-            check(f'apple_snapshot_cached(cache: cache.as_slice(), live: true)=={len(order)}')
-            check(f'apple_snapshot_accessible(cache: cache.as_slice(), order: {live}, roles: {role}, none: {none}, edit dst: selected.as_mut_slice())=={len(expected)}')
-            for i,v in enumerate(expected): check(f'selected[{i}]=={v}')
-            for size in [0,required-1,required,required+1]:
-                check(f'apple_snapshot_copy_bytes(required: {required}, capacity: {size})=={0 if size<required else required}')
+        if seq[0][0]=='paint':
+            _,wire,rects,ranks,order,points=seq[0]
+            n=len(order)
+            raw='b"'+''.join('\\x%02x'%x for x in wire)+'"'
+            r=data('rects',rects)
+            initial=buf('initial',8)
+            rows=buf('rows',8+8*n)
+            buf('geom',5*n)
+            check(f'apple_snapshot_apply(wire: {raw}, schema: 61, rects: {r}, roles: {empty}, removed: {empty}, held: {initial}, prior: {empty}, edit rows: rows.as_mut_slice(), edit geom: geom.as_mut_slice())==0')
+            line(f'var ranks: FixedArray[i64,{n}]=fixed_new()')
+            for j,value in enumerate(ranks): line(f'ranks[{j}]={value}')
+            for short in (0,1):
+                buf('tmp'+str(short),8+8*n-short)
+                buf('out'+str(short),n-short)
+            line(f'var few: FixedArray[i64,{n-1}]=fixed_new()')
+            for rank,storage,dst in [('few',0,0),('ranks',1,0),('ranks',0,1),('ranks',0,0)]:
+                success=rank=='ranks' and not storage and not dst
+                check(f'apple_snapshot_paint(rows: {rows}, ranks: {rank}.as_slice(), edit scratch: tmp{storage}.as_mut_slice(), edit dst: out{dst}.as_mut_slice())=={flag(success)}')
+            for j,value in enumerate(order): check(f'out0[{j}]=={value}')
+            buf('sides',10*n)
+            buf('path',n)
+            import struct
+            def bits(v): return struct.unpack('<I',struct.pack('<f',v))[0]
+            for x,y,id in sorted(set(map(tuple,points))):
+                check(f'apple_snapshot_hit(rows: {rows}, geom: geom.as_slice(), offsets: {empty}, sides: sides.as_slice(), paint: out0.as_slice(), x: {bits(x)}, y: {bits(y)}, edit path: path.as_mut_slice())=={-1 if id is None else id}')
             line('return true')
             continue
         if seq[0][0]=='foreign':
@@ -54,24 +66,33 @@ def tests(path):
             buf('dst',9)
             check(f'apple_snapshot_visit(rows: {empty}, geom: {empty}, row: {item}, external: true, edit dst: dst.as_mut_slice())')
             for i,w in enumerate(words): check(f'dst[{i}]=={w}')
+            payload='b"'+''.join('\\x%02x'%b for b in text)+'"'
+            line('var pending=AppleRequest(operation: 0, session: 0, generation: 0, ticket: 0, handle: 0, start: 0, len: 0, flags: 0)')
+            line('var emitted=AppleReorderRow(node: 0, role: 0, parent_list: 0, row_node: 0, flags: 0, index: 0, id_len: 0, row_y: 0, row_height: 0)')
+            line(f'var loan: FixedArray[u8,{max(len(text),1)}]=fixed_new()')
+            check(f'apple_snapshot_visit_reorders(edit pending:, session: 1, generation: 1, ticket: {index}, words: dst.as_slice(), text: {payload}, edit emitted:, edit payload: loan.as_mut_slice())')
+            check(f'loan.as_slice().eq_at(0,{payload})')
+            for i,field in enumerate('node role parent_list row_node flags index id_len row_y row_height'.split()):
+                check(f'emitted.{field}=={words[i]}')
+            check(f'pending.handle=={words[0]} and pending.start==0 and pending.len=={len(text)} and pending.flags=={words[6]}')
+            line(f'let reply=AppleCompletion(operation: 310, session: 1, generation: 1, ticket: {index}, status: 0, handle: 0, count: 0)')
+            check('apple_snapshot_finish(edit pending:, reply:)')
             line('return true')
             continue
         held=buf('start',8)
-        if seq[0][0]=='turn':
-            line('var cache: FixedArray[AppleHeld,1]=fixed_new()')
         authored=set()
         prior=empty
         count=0
         for step,row in enumerate(seq):
             points=row[0]=='points'
             if points:
-                _,wire,rects,offsets,pairs,_,clips,digest=row
+                _,wire,rects,offsets,pairs,_,clips,digest,hits,sides,paint,src=row
                 roles=removed=[]
                 ok=True
                 reason=''
                 order=[9,0,1]
             else:
-                _,_,wire,rects,roles,removed,ok,reason,order,observations,modal,reading,hidden=row
+                _,_,wire,rects,roles,removed,ok,reason,order,observations,modal=row
             raw='b"'+''.join('\\x%02x'%x for x in wire)+'"'
             r=data('rects'+str(step),rects)
             a=data('roles'+str(step),roles)
@@ -96,7 +117,16 @@ def tests(path):
             check(f'apple_snapshot_walk(rows: {held}, hidden: {empty}, edit dst: order{step}.as_mut_slice())=={len(order)}')
             for i,v in enumerate(order): check(f'order{step}[{i}]=={v}')
             if points:
-                off=data('offsets',sum(offsets,[]))
+                off=buf('offsets',9)
+                hit_sides=data('sides',sides)
+                paint_order=data('paint',paint)
+                buf('path',3)
+                source='b"'+''.join('\\x%02x'%x for x in src)+'"'
+                check(f'apple_snapshot_offsets(src: {source}, ids: {order_view}, edit dst: offsets.as_mut_slice())==0')
+                expected={v[0]:v[1:] for v in offsets}
+                for j,id in enumerate(order):
+                    for k,val in enumerate([id]+expected.get(id,[0,0])):
+                        check(f'offsets[{3*j+k}]=={val}')
                 buf('xy',82)
                 at=0
                 for k,node in enumerate(order):
@@ -105,31 +135,11 @@ def tests(path):
                     n=41 if values else 25
                     check(f'apple_snapshot_observe(rows: {held}, geom: {prior}, offsets: {off}, id: {node}, clip: {clip}, edit dst: xy.as_mut_slice())=={2*n}')
                     for i,v in enumerate(sum(pairs[at:at+n],[])): check(f'xy[{i}]=={v}')
+                    for i,h in enumerate(hits[at:at+n]):
+                        check(f'apple_snapshot_hit(rows: {held}, geom: {prior}, offsets: {off}, sides: {hit_sides}, paint: {paint_order}, x: xy[{2*i}], y: xy[{2*i+1}], edit path: path.as_mut_slice())=={h}')
                     at+=n
                 assert at==len(pairs)
                 continue
-            # Use the Rust scene's inert facts, keyed by node ID. Slot
-            # order can differ from both traversals after publication.
-            if ok:
-                word=lambda i:int.from_bytes(bytes(wire[i:i+4]),'little')
-                start=56+word(40)*20+word(44)*12
-                roots=[word(start+i*4) for i in range(word(36))]
-                children=data('children'+str(step),roots)
-                buf('roots'+str(step),len(roots))
-                check(f'apple_snapshot_publish(edit cache: cache.as_mut_slice(), scene: 1, grid: 2, children: {children}, count: {len(roots)}, entries: 0, edit roots: roots{step}.as_mut_slice())')
-                for i,v in enumerate(roots): check(f'roots{step}[{i}]=={v}')
-            for live,expected in [(False,order),(True,reading)]:
-                query=f'apple_snapshot_cached(cache: cache.as_slice(), live: {flag(live)})'
-                if ok or step==0:
-                    check(query+'== -1')
-                    check(f'apple_snapshot_retain(edit cache: cache.as_mut_slice(), live: {flag(live)}, count: {len(expected)})')
-                check(query+f'=={len(expected)}')
-            mask=buf('hide'+str(step),len(order))
-            for node in hidden:
-                line(f'hide{step}[apple_snapshot_index(rows: {held}, id: {node})]=1')
-            buf('live'+str(step),len(order))
-            check(f'apple_snapshot_walk(rows: {held}, hidden: {mask}, edit dst: live{step}.as_mut_slice())=={len(reading)}')
-            for i,v in enumerate(reading): check(f'live{step}[{i}]=={v}')
             check(f'apple_snapshot_modal(geom: {prior})=={flag(modal)}')
             buf(f'aux{step}',len(order))
             for j,(node,parent,place,x,y,children,mask) in enumerate(observations):

@@ -1,0 +1,48 @@
+
+fn cli_public_tuple(src: Slice[u32], data, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var keep: FixedArray[u8, 96]=fixed_new()
+	var queue: FixedArray[u32, 96]=fixed_new()
+	var ids: FixedArray[u32, 96]=fixed_new()
+	var used: FixedArray[u32, 3]=fixed_new()
+	var rows: FixedArray[u32, 512]=fixed_new()
+	var buf: FixedArray[u8, 2048]=fixed_new()
+	let size=cli_web_manifest(src:, data:, edit keep: keep.as_mut_slice(), edit queue: queue.as_mut_slice(), edit ids: ids.as_mut_slice(), edit used: used.as_mut_slice(), edit rows: rows.as_mut_slice(), edit buf: buf.as_mut_slice())
+	if size!=as_i64(used[0]) or size<48: return false
+	if rows[18]!=6 or rows[21]!=rows[22]: return false
+	let nr=used[0]
+	let nb=used[1]
+	var result: FixedArray[u32, 3]=fixed_new()
+	var tree: FixedArray[u32, 768]=fixed_new()
+	var bytes: FixedArray[u8, 3072]=fixed_new()
+	var body: FixedArray[u8, 4096]=fixed_new()
+	var stack: FixedArray[u32, 512]=fixed_new()
+	var order: FixedArray[u32, 128]=fixed_new()
+	var tmp: FixedArray[u32, 128]=fixed_new()
+	let count=cli_to_json(kind: 6, src: rows.as_slice().take(nr), data: buf.as_slice().take(nb), edit used: result.as_mut_slice(), edit rows: tree.as_mut_slice(), edit buf: bytes.as_mut_slice())
+	if count!=as_i64(result[0]): return false
+	let n=cli_canonical(skip_digest: false, rows: tree.as_slice().take(result[0]), buf: bytes.as_slice().take(result[1]), edit stack: stack.as_mut_slice(), edit order: order.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit dst: body.as_mut_slice())
+	if n!=as_i64(expected.len) or not body.as_slice().eq_at(0,expected): return false
+	var fault: u32=0
+	// Probe every incomplete node and then the exact output capacity.
+	while fault<4+nr/6:
+		var marks=keep.len
+		var length=used.len
+		var room=nr
+		var space=nb
+		var want: i64=-1
+		if fault==0:
+			length=2
+			want=-2
+		if fault==1: marks=src.len/6-1
+		if fault==2:
+			if nb==0:
+				want=size
+			else:
+				space=nb-1
+		if fault==3: want=size
+		if fault>=4: room=(fault-4)*6+5
+		let actual=cli_web_manifest(src:, data:, edit keep: keep.as_mut_slice().take_mut(marks), edit queue: queue.as_mut_slice(), edit ids: ids.as_mut_slice(), edit used: used.as_mut_slice().take_mut(length), edit rows: rows.as_mut_slice().take_mut(room), edit buf: buf.as_mut_slice().take_mut(space))
+		if actual!=want: return false
+		fault+=1
+	return true

@@ -1,0 +1,985 @@
+[
+  [
+    "forma t\naxes\n  scale = s | l\ntheme\n  ink = #111111\n  space.row = 12px\n    when scale=l: 8px\n  size.em = 2em\n  size.rem = 1.25rem\n  opacity.faded: number = 0.5\n  family.text = \"Inter\", system-ui\n  type.bold = italic 700 18px/22px Georgia, serif\n  shadow.card: box-shadow = 0 1px 2px #00000033\n  glow: text-shadow = 0 0 2px currentcolor\n  duration.fast = 150ms\n  easing.out = ease-out\n  easing.curve = cubic-bezier(0.2, 0, 0, 1)\n",
+    {
+      "icons": [],
+      "tuples": 2,
+      "values": [
+        [
+          "ink",
+          0,
+          0,
+          "#111111ff",
+          6,
+          0
+        ],
+        [
+          "ink",
+          0,
+          1,
+          "#111111ff",
+          6,
+          0
+        ],
+        [
+          "space.row",
+          1,
+          0,
+          "12px",
+          1,
+          4622945017495814144
+        ],
+        [
+          "space.row",
+          1,
+          1,
+          "8px",
+          1,
+          4620693217682128896
+        ],
+        [
+          "size.em",
+          1,
+          0,
+          "2em",
+          3,
+          4611686018427387904
+        ],
+        [
+          "size.em",
+          1,
+          1,
+          "2em",
+          3,
+          4611686018427387904
+        ],
+        [
+          "size.rem",
+          1,
+          0,
+          "1.25rem",
+          2,
+          4608308318706860032
+        ],
+        [
+          "size.rem",
+          1,
+          1,
+          "1.25rem",
+          2,
+          4608308318706860032
+        ],
+        [
+          "opacity.faded",
+          2,
+          0,
+          "0.5",
+          6,
+          4602678819172646912
+        ],
+        [
+          "opacity.faded",
+          2,
+          1,
+          "0.5",
+          6,
+          4602678819172646912
+        ],
+        [
+          "family.text",
+          8,
+          0,
+          "\"Inter\", system-ui",
+          6,
+          0
+        ],
+        [
+          "family.text",
+          8,
+          1,
+          "\"Inter\", system-ui",
+          6,
+          0
+        ],
+        [
+          "type.bold",
+          7,
+          0,
+          "italic 700 18px/22px Georgia, serif",
+          6,
+          0
+        ],
+        [
+          "type.bold",
+          7,
+          1,
+          "italic 700 18px/22px Georgia, serif",
+          6,
+          0
+        ],
+        [
+          "shadow.card",
+          3,
+          0,
+          "0px 1px 2px #00000033",
+          6,
+          0
+        ],
+        [
+          "shadow.card",
+          3,
+          1,
+          "0px 1px 2px #00000033",
+          6,
+          0
+        ],
+        [
+          "glow",
+          4,
+          0,
+          "0px 0px 2px currentcolor",
+          6,
+          0
+        ],
+        [
+          "glow",
+          4,
+          1,
+          "0px 0px 2px currentcolor",
+          6,
+          0
+        ],
+        [
+          "duration.fast",
+          5,
+          0,
+          "150ms",
+          6,
+          4639481672377565184
+        ],
+        [
+          "duration.fast",
+          5,
+          1,
+          "150ms",
+          6,
+          4639481672377565184
+        ],
+        [
+          "easing.out",
+          6,
+          0,
+          "ease-out",
+          6,
+          0
+        ],
+        [
+          "easing.out",
+          6,
+          1,
+          "ease-out",
+          6,
+          0
+        ],
+        [
+          "easing.curve",
+          6,
+          0,
+          "cubic-bezier(0.2, 0, 0, 1)",
+          6,
+          0
+        ],
+        [
+          "easing.curve",
+          6,
+          1,
+          "cubic-bezier(0.2, 0, 0, 1)",
+          6,
+          0
+        ]
+      ]
+    }
+  ],
+  [
+    "forma t\ntheme\n  sum: length = calc(gap + 3px)\n  accent = ink\n  ink = #f44\n  gap = 2px\n  less: number = calc(1 - 0.25)\n  duration.edge = 0.2s\n",
+    {
+      "icons": [],
+      "tuples": 1,
+      "values": [
+        [
+          "sum",
+          1,
+          0,
+          "5px",
+          1,
+          4617315517961601024
+        ],
+        [
+          "accent",
+          0,
+          0,
+          "#ff4444ff",
+          6,
+          0
+        ],
+        [
+          "ink",
+          0,
+          0,
+          "#ff4444ff",
+          6,
+          0
+        ],
+        [
+          "gap",
+          1,
+          0,
+          "2px",
+          1,
+          4611686018427387904
+        ],
+        [
+          "less",
+          2,
+          0,
+          "0.75",
+          6,
+          4604930618986332160
+        ],
+        [
+          "duration.edge",
+          5,
+          0,
+          "200ms",
+          6,
+          4641240890982006784
+        ]
+      ]
+    }
+  ],
+  [
+    "forma t\naxes\n  contrast = small | large\ntheme\n  accent = unknown\n  second: length = missing\n  other: length = 0.5\n",
+    {
+      "errors": [
+        [
+          3,
+          3,
+          "forma-axis-host",
+          "`contrast` is the host's trait, not an app axis: a token varies by it through `light-dark()` or a role (D5)"
+        ],
+        [
+          5,
+          12,
+          "forma-unknown-token",
+          "`unknown` is no token, dial, role or CSS colour"
+        ],
+        [
+          6,
+          20,
+          "forma-unknown-token",
+          "`missing` is no token, dial or named length"
+        ],
+        [
+          7,
+          19,
+          "forma-kind",
+          "`0.5` is a number; a length says its unit (`0.5px`)"
+        ]
+      ]
+    }
+  ],
+  [
+    "forma t\ndials\n  row: length = 1px  in 0px..4px\n  fade: number = 0.1  in 0..1\n  brand: color = #123456\ntheme\n  fill = brand\n  gap = row\n  opacity: number = fade\n",
+    {
+      "icons": [],
+      "tuples": 1,
+      "values": [
+        [
+          "fill",
+          0,
+          0,
+          "#123456ff",
+          6,
+          0
+        ],
+        [
+          "gap",
+          1,
+          0,
+          "1px",
+          1,
+          4607182418800017408
+        ],
+        [
+          "opacity",
+          2,
+          0,
+          "0.1",
+          6,
+          4591870180066957722
+        ]
+      ]
+    }
+  ],
+  [
+    "forma t\ndials\n  unused: number = 0.2  in 0..1\ntheme\n  fixed = 1px\n",
+    {
+      "errors": [
+        [
+          3,
+          3,
+          "forma-dial-inert",
+          "`unused` moves no token; every dial moves at least one (D4)"
+        ]
+      ]
+    }
+  ],
+  [
+    "forma t\ntheme\n  a = b\n  b = a\n",
+    {
+      "errors": [
+        [
+          3,
+          3,
+          "forma-cycle",
+          "a cycle: a \u2192 b \u2192 a"
+        ]
+      ]
+    }
+  ],
+  [
+    "forma t\ntheme\n  shade = light-dark(#112233, #ffccaa)\nicons\n  ui.first = icon(sf \"star\")\n  ui.second = ui.first\n",
+    {
+      "icons": [
+        [
+          "ui.first",
+          "star",
+          null,
+          null
+        ],
+        [
+          "ui.second",
+          "star",
+          null,
+          null
+        ]
+      ],
+      "tuples": 1,
+      "values": [
+        [
+          "shade",
+          0,
+          0,
+          "light-dark(#112233ff, #ffccaaff)",
+          6,
+          0
+        ]
+      ]
+    }
+  ],
+  [
+    "forma t\ntheme\n  shade = icon(sf \"star\")\nicons\n  ordinary = icon(sf \"star\")\n",
+    {
+      "errors": [
+        [
+          3,
+          3,
+          "forma-kind",
+          "`shade`: an icon token is declared under `icons`"
+        ],
+        [
+          5,
+          3,
+          "forma-icon-name",
+          "`ordinary`: an icon's name is dotted (`icon.ordinary`), so no dial, role or CSS word is spelled as one"
+        ]
+      ]
+    }
+  ],
+  [
+    "forma t\naxes\n  mood = plain | quick\ntheme\n  delay = 120ms\n    when mood=quick: 80ms\n",
+    {
+      "errors": [
+        [
+          5,
+          3,
+          "forma-motion-axis",
+          "a duration or an easing is written into its `transition` or `animation` at build, so it has one value: no `when` (vary the row instead)"
+        ]
+      ]
+    }
+  ],
+  [
+    "forma t\naxes\n  night = a | b  under scheme=dark\ntheme\n  ink = #123456\n    when night=b: #ffffff\n",
+    {
+      "icons": [],
+      "tuples": 2,
+      "values": [
+        [
+          "ink",
+          0,
+          0,
+          "#123456ff",
+          6,
+          0
+        ],
+        [
+          "ink",
+          0,
+          1,
+          "light-dark(#123456ff, #ffffffff)",
+          6,
+          0
+        ]
+      ]
+    }
+  ],
+  [
+    "forma t\n",
+    {
+      "icons": [],
+      "tuples": 1,
+      "values": []
+    }
+  ],
+  [
+    "forma t\ndials\n  accent: color = inherit\n  roundness: length = inherit\ntheme\n  control.accent = accent\n  control.radius = roundness\n  paint = control.accent\n  radius = control.radius\n",
+    {
+      "icons": [],
+      "tuples": 1,
+      "values": [
+        [
+          "control.accent",
+          0,
+          0,
+          "inherit",
+          0,
+          0
+        ],
+        [
+          "control.radius",
+          1,
+          0,
+          "inherit",
+          0,
+          0
+        ],
+        [
+          "paint",
+          0,
+          0,
+          "inherit",
+          0,
+          0
+        ],
+        [
+          "radius",
+          1,
+          0,
+          "inherit",
+          0,
+          0
+        ]
+      ]
+    }
+  ],
+  [
+    "forma t\ndials\n  roundness: length = inherit\ntheme\n  computed = calc(roundness * 2)\n",
+    {
+      "errors": [
+        [
+          5,
+          14,
+          "forma.inherit-computed",
+          "`roundness` inherits the platform's value, which cannot be computed from: author the dial, or use it directly"
+        ]
+      ]
+    }
+  ],
+  [
+    "forma t\ndials\n  roundness: length = inherit\ntheme\n  title: type = roundness\n",
+    {
+      "errors": [
+        [
+          5,
+          17,
+          "forma-kind",
+          "`roundness` inherits a length; use it directly in a length token"
+        ]
+      ]
+    }
+  ],
+  [
+    "forma t\ntheme\n  ink = #ff0000\n  sea = #0000ff\n  blended: color = color-mix(in srgb, ink 50%, sea)\n  margin: length = 1em\n  spacing: length = calc(2px + margin)\n",
+    {
+      "errors": [
+        [
+          7,
+          21,
+          "forma-kind",
+          "`margin` in `calc(2px + margin)`: the kernel takes only px inside `calc()`, `min()`, `max()` and `clamp()`; use px values"
+        ]
+      ]
+    }
+  ],
+  [
+    "forma t\ntheme\n  main = #123456\n  gap = 3px\n  card: box-shadow = 0 1px gap main\n  body: type = 400 18px/22px Georgia, serif\n  alt: type = body\n",
+    {
+      "icons": [],
+      "tuples": 1,
+      "values": [
+        [
+          "main",
+          0,
+          0,
+          "#123456ff",
+          6,
+          0
+        ],
+        [
+          "gap",
+          1,
+          0,
+          "3px",
+          1,
+          4613937818241073152
+        ],
+        [
+          "card",
+          3,
+          0,
+          "0px 1px 3px #123456ff",
+          6,
+          0
+        ],
+        [
+          "body",
+          7,
+          0,
+          "400 18px/22px Georgia, serif",
+          6,
+          0
+        ],
+        [
+          "alt",
+          7,
+          0,
+          "400 18px/22px Georgia, serif",
+          6,
+          0
+        ]
+      ]
+    }
+  ],
+  [
+    "forma t\naxes\n  tone = light | dark\n  size = s | l\ntheme\n  ink = #333\n    when tone=dark: #ccc\n  gap = 2px\n    when size=l: 4px\n  sum: length = calc(gap * 3)\n",
+    {
+      "icons": [],
+      "tuples": 4,
+      "values": [
+        [
+          "ink",
+          0,
+          0,
+          "#333333ff",
+          6,
+          0
+        ],
+        [
+          "ink",
+          0,
+          1,
+          "#333333ff",
+          6,
+          0
+        ],
+        [
+          "ink",
+          0,
+          2,
+          "#ccccccff",
+          6,
+          0
+        ],
+        [
+          "ink",
+          0,
+          3,
+          "#ccccccff",
+          6,
+          0
+        ],
+        [
+          "gap",
+          1,
+          0,
+          "2px",
+          1,
+          4611686018427387904
+        ],
+        [
+          "gap",
+          1,
+          1,
+          "4px",
+          1,
+          4616189618054758400
+        ],
+        [
+          "gap",
+          1,
+          2,
+          "2px",
+          1,
+          4611686018427387904
+        ],
+        [
+          "gap",
+          1,
+          3,
+          "4px",
+          1,
+          4616189618054758400
+        ],
+        [
+          "sum",
+          1,
+          0,
+          "6px",
+          1,
+          4618441417868443648
+        ],
+        [
+          "sum",
+          1,
+          1,
+          "12px",
+          1,
+          4622945017495814144
+        ],
+        [
+          "sum",
+          1,
+          2,
+          "6px",
+          1,
+          4618441417868443648
+        ],
+        [
+          "sum",
+          1,
+          3,
+          "12px",
+          1,
+          4622945017495814144
+        ]
+      ]
+    }
+  ],
+  [
+    "forma t\ntheme\n  ink = #ff0000\n  sea = #0000ff\n  blended: color = color-mix(in srgb, ink 50%, sea)\n  sp: length = calc(2px + 4px)\n",
+    {
+      "icons": [],
+      "tuples": 1,
+      "values": [
+        [
+          "ink",
+          0,
+          0,
+          "#ff0000ff",
+          6,
+          0
+        ],
+        [
+          "sea",
+          0,
+          0,
+          "#0000ffff",
+          6,
+          0
+        ],
+        [
+          "blended",
+          0,
+          0,
+          "color(srgb 0.5 0 0.5)",
+          6,
+          0
+        ],
+        [
+          "sp",
+          1,
+          0,
+          "6px",
+          1,
+          4618441417868443648
+        ]
+      ]
+    }
+  ],
+  [
+    "forma t\ntheme\n  speed = 100ms\n  easing = linear\n  bad: length = speed\nicons\n  ui.clock = missing\n",
+    {
+      "errors": [
+        [
+          3,
+          3,
+          "forma-motion-name",
+          "`speed`: a duration's or an easing's name is dotted (`duration.speed`), so a `transition` or `animation` reads it as the token wherever it stands, never as a property, a keyframes name or a keyword"
+        ],
+        [
+          4,
+          3,
+          "forma-motion-name",
+          "`easing`: a duration's or an easing's name is dotted (`easing.easing`), so a `transition` or `animation` reads it as the token wherever it stands, never as a property, a keyframes name or a keyword"
+        ],
+        [
+          5,
+          17,
+          "forma-kind",
+          "`speed` is a motion token"
+        ],
+        [
+          7,
+          14,
+          "forma-kind",
+          "an icon is `icon(sf \"\u2026\", material \"\u2026\", svg \"\u2026\")`"
+        ]
+      ]
+    }
+  ],
+  [
+    "forma t\ntheme\n  brand = light-dark(#112233, #445566)  scheme=fixed\n",
+    {
+      "errors": [
+        [
+          3,
+          3,
+          "forma-scheme-fixed",
+          "`brand` is marked `scheme=fixed` but its value differs between light and dark: drop the mark, or give it one colour"
+        ]
+      ]
+    }
+  ],
+  [
+    "forma t\ndials\n  paint: color = currentcolor\ntheme\n  ink = paint\n",
+    {
+      "errors": [
+        [
+          3,
+          18,
+          "forma-kind",
+          "`currentcolor` is the element's own colour, which no token can hold"
+        ]
+      ]
+    }
+  ],
+  [
+    "forma t\ndials\n  paint: color = light-dark(#111111, #222222)\ntheme\n  ink = paint\n",
+    {
+      "icons": [],
+      "tuples": 1,
+      "values": [
+        [
+          "ink",
+          0,
+          0,
+          "light-dark(#111111ff, #222222ff)",
+          6,
+          0
+        ]
+      ]
+    }
+  ],
+  [
+    "forma t\naxes\n  shade = a | b  under scheme=dark\ntheme\n  ink = misspelled\n    when shade=b: #000000\n",
+    {
+      "errors": [
+        [
+          5,
+          9,
+          "forma-unknown-token",
+          "`misspelled` is no token, dial, role or CSS colour"
+        ]
+      ]
+    }
+  ],
+  [
+    "forma t\naxes\n  state = a | b\ntheme\n  ink = missing\n    when state=a: #f00\n    when state=b: #f80\n",
+    {
+      "errors": [
+        [
+          5,
+          9,
+          "forma-unknown-token",
+          "`missing` is no token, dial, role or CSS colour"
+        ]
+      ]
+    }
+  ],
+  [
+    "forma t\naxes\n  state = a | b\ntheme\n  ink = #112233\n    when state=b: #000\n    when state=b: #f00\n",
+    {
+      "errors": [
+        [
+          7,
+          5,
+          "forma-when-ambiguous",
+          "this `when` and the one on line 6 both hold and name as many axes"
+        ]
+      ]
+    }
+  ],
+  [
+    "forma t\ntheme\n  color.surface = #123456\n",
+    {
+      "icons": [],
+      "tuples": 1,
+      "values": [
+        [
+          "color.surface",
+          0,
+          0,
+          "#123456ff",
+          6,
+          0
+        ]
+      ]
+    }
+  ],
+  [
+    "forma t\ndials\n  brand: color = #123456\ntheme\n  fill = brand\n",
+    {
+      "icons": [],
+      "tuples": 1,
+      "values": [
+        [
+          "fill",
+          0,
+          0,
+          "#123456ff",
+          6,
+          0
+        ]
+      ]
+    }
+  ],
+  [
+    "forma t\ntheme\n  card: box-shadow = 0 1px 2px #00000033\n  button: box-shadow = card\n  glow: text-shadow = 1px 1px 1px #123456\n  halo: text-shadow = glow\n",
+    {
+      "icons": [],
+      "tuples": 1,
+      "values": [
+        [
+          "card",
+          3,
+          0,
+          "0px 1px 2px #00000033",
+          6,
+          0
+        ],
+        [
+          "button",
+          3,
+          0,
+          "0px 1px 2px #00000033",
+          6,
+          0
+        ],
+        [
+          "glow",
+          4,
+          0,
+          "1px 1px 1px #123456ff",
+          6,
+          0
+        ],
+        [
+          "halo",
+          4,
+          0,
+          "1px 1px 1px #123456ff",
+          6,
+          0
+        ]
+      ]
+    }
+  ],
+  [
+    "forma t\ntheme\n  shade: box-shadow = 0 2px 4px missing\n",
+    {
+      "errors": [
+        [
+          3,
+          23,
+          "forma-unknown-token",
+          "`missing` is no token, dial, role or CSS colour"
+        ]
+      ]
+    }
+  ],
+  [
+    "forma t\ntheme\n  shade: box-shadow = 0 2px 4px ink\n  ink = #aaaaaa\n  glow: text-shadow = 1px 2px 0 ink\n",
+    {
+      "icons": [],
+      "tuples": 1,
+      "values": [
+        [
+          "shade",
+          3,
+          0,
+          "0px 2px 4px #aaaaaaff",
+          6,
+          0
+        ],
+        [
+          "ink",
+          0,
+          0,
+          "#aaaaaaff",
+          6,
+          0
+        ],
+        [
+          "glow",
+          4,
+          0,
+          "1px 2px 0px #aaaaaaff",
+          6,
+          0
+        ]
+      ]
+    }
+  ],
+  [
+    "forma t\ntheme\n  delay: duration = 80ms\n  speed: duration = delay\n  glide: easing = ease-in\n  moving: easing = glide\n",
+    {
+      "errors": [
+        [
+          3,
+          3,
+          "forma-motion-name",
+          "`delay`: a duration's or an easing's name is dotted (`duration.delay`), so a `transition` or `animation` reads it as the token wherever it stands, never as a property, a keyframes name or a keyword"
+        ],
+        [
+          4,
+          3,
+          "forma-motion-name",
+          "`speed`: a duration's or an easing's name is dotted (`duration.speed`), so a `transition` or `animation` reads it as the token wherever it stands, never as a property, a keyframes name or a keyword"
+        ],
+        [
+          5,
+          3,
+          "forma-motion-name",
+          "`glide`: a duration's or an easing's name is dotted (`easing.glide`), so a `transition` or `animation` reads it as the token wherever it stands, never as a property, a keyframes name or a keyword"
+        ],
+        [
+          6,
+          3,
+          "forma-motion-name",
+          "`moving`: a duration's or an easing's name is dotted (`easing.moving`), so a `transition` or `animation` reads it as the token wherever it stands, never as a property, a keyframes name or a keyword"
+        ]
+      ]
+    }
+  ]
+]

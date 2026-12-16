@@ -37,6 +37,8 @@ def bypass(tree,stage):
         ('ce_routes_publication','false','a_hundred_refused_repeats_are_a_hundred_turns_each_with_its_diagnostic',''),
         ('ce_routes_index','false','a_hundred_refused_repeats_are_a_hundred_turns_each_with_its_diagnostic',''),
         ('ce_routes_apply','1','a_hundred_refused_repeats_are_a_hundred_turns_each_with_its_diagnostic',''),
+        ('ce_routes_covered','0','a_scrolls_answer_is_the_whole_rule_over_the_live_scene',''),
+        ('ce_routes_mounts','0','a_scrolls_answer_is_the_whole_rule_over_the_live_scene',''),
         ('ce_routes_cover','0','a_scrolls_answer_is_the_whole_rule_over_the_live_scene',''),
         ('ce_routes_judge','0','a_scroll_is_judged_by_the_route_and_not_by_the_presented_scene',''),
         ('ce_routes_scan','2','a_clean_scroll_reads_the_same_entries_whatever_was_visited',''),
@@ -76,6 +78,8 @@ def integration(rust,tree,abi,stage):
     reset(rust,tree)
     cargo(tree,'stock_contract',[engine,'--test','contract'],stage,allow=True)
     install(rust,tree,abi,['covered','routing','dialogs'])
+    import entries
+    entries.controls(rust,tree,stage)
     cases=assigned(rust,tree,stage)
     full(rust,tree,stage)
     bypass(tree,stage)
@@ -86,6 +90,10 @@ def integration(rust,tree,abi,stage):
     stage['passed']=not failures
     if failures:
         assert set(failures)=={'engine','stock_contract'},failures
+        def errors(label):
+            output=(P(os.environ['TMPDIR'])/(label+'.log')).read_text()
+            return sorted(re.findall(r'(?m)^error\[E\d+\].*\n +--> .*$',output))
+        assert errors('engine')==errors('stock_contract') and len(errors('engine'))==1
         for key in failures:
             failure=stage[key]['failure']
             assert 'error[E0063]: missing field `clipboard` in initializer of `Links`' in failure and 'core-link/tests/fixtures/body.expr:1:1' in failure

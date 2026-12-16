@@ -1,0 +1,162 @@
+@export_abi
+pub fn cl_warning_rank_web_only(id, message: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if not cl_same(a: id, b: b"lower-symbol-platform") or not cl_text(message): return false
+  let shipped=base_find(s: message, needle: b" ships ", start: 0)
+  if shipped>=0:
+    let at=as_u32(shipped)+7
+    let end=base_find(s: message, needle: b", where it is blank", start: at)
+    if end>=0:
+      let prefix=message.take(as_u32(end))
+      let targets=prefix.tail(at)
+      return targets.len>=5 and targets.eq_at(0,b"web (") and base_find(s: targets, needle: b") and ", start: 0)<0
+  return base_find(s: message, needle: b" blank on web too", start: 0)>=0
+
+@export_abi
+pub fn cl_warning_rank_information(id: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  return cl_same(a: id, b: b"forma-unreachable") or cl_same(a: id, b: b"style-undrawn")
+
+@export_abi
+pub fn cl_warning_rank_one_scheme_site(id, message: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  return cl_same(a: id, b: b"lower-colour-one-scheme") and cl_text(message) and (message.len<6 or not message.eq_at(0,b"these "))
+
+@export_abi
+pub fn cl_warning_rank_one_scheme_close(id, message: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  return cl_same(a: id, b: b"lower-colour-one-scheme") and cl_text(message) and message.len>=6 and message.eq_at(0,b"these ")
+
+@export_abi
+pub fn cl_warning_rank_rank(id, message: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not cl_text(id) or not cl_text(message): return CL_NONE
+  if cl_warning_rank_web_only(id:, message:): return 3
+  if cl_same(a: id, b: b"lower-symbol-alias"): return 2
+  if cl_same(a: id, b: b"lower-header-unplaced"): return 0
+  if cl_same(a: id, b: b"lower-header-nested"): return 0
+  if cl_same(a: id, b: b"lower-header-routeless"): return 0
+  if cl_same(a: id, b: b"lower-header-no-bar"): return 0
+  if cl_same(a: id, b: b"lower-navigation-key"): return 0
+  if cl_same(a: id, b: b"lower-navigation-back-id"): return 0
+  if cl_same(a: id, b: b"lower-screen-by-state"): return 0
+  if cl_same(a: id, b: b"lower-nested-button"): return 0
+  if cl_same(a: id, b: b"lower-round-button-label"): return 0
+  if cl_same(a: id, b: b"lower-dialog-role"): return 0
+  if cl_same(a: id, b: b"lower-level-without-heading"): return 0
+  if cl_same(a: id, b: b"lower-role-keys"): return 0
+  if cl_same(a: id, b: b"lower-scroll-grows"): return 0
+  if cl_same(a: id, b: b"lower-flex-on-block"): return 0
+  if cl_same(a: id, b: b"lower-width-padding"): return 0
+  if cl_same(a: id, b: b"lower-swipe-wiring"): return 0
+  if cl_same(a: id, b: b"lower-transform-drag-ineligible"): return 0
+  if cl_same(a: id, b: b"lower-row-delete-button"): return 0
+  if cl_same(a: id, b: b"lower-delete-row"): return 0
+  if cl_same(a: id, b: b"lower-sound-undeclared"): return 0
+  if cl_same(a: id, b: b"lower-symbol-tint"): return 0
+  return 1
+
+// Four stable passes preserve source order even at the truncation boundary.
+@export_abi
+pub fn cl_keep_first(data: Slice[u8], rows: Slice[u32], edit order: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if rows.len%9!=0: return CL_NONE
+  let size=rows.len/9
+  var count: u32=0
+  for rank in 0..<4:
+    for i in 0..<size:
+      let d=cl_diag(rows:, i:)
+      if not cl_valid_diag(data:, d:): return CL_NONE
+      let ids=data.take(d.id_end)
+      let messages=data.take(d.message_end)
+      let key=cl_warning_rank_rank(id: ids.tail(d.id_start), message: messages.tail(d.message_start))
+      if key==rank:
+        if count>=order.len: return CL_NONE
+        order[count]=i
+        count+=1
+        if count==20: return count
+  return count
+
+fn cl_place(s: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let at=base_find(s:, needle: b" warning [", start: 0)
+  if at<0: return 0
+  return as_u32(at)
+
+fn cl_site_line(s: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let end=cl_place(s)
+  var line=end
+  for i in 0..<end:
+    if s[i]==58: line=i
+  return line
+
+fn cl_named(message: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let a=base_find(s: message, needle: b" colours ", start: 0)
+  let b=base_find(s: message, needle: b" tokens ", start: 0)
+  if a>=0 and (b<0 or a+8<=b+7): return as_u32(a)+8
+  if b>=0: return as_u32(b)+7
+  return message.len
+
+// Insert site locations before rewriting repairs. A location can itself
+// contain the words that trigger replacement, even across a join.
+fn cl_insert_sites(message, sites: Slice[u8], ends: Slice[u32], edit tmp: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let cut=cl_named(message)
+  var n=cl_put(edit dst: tmp, pos: 0, part: message.take(cut))
+  n=cl_put(edit dst: tmp, pos: n, part: b" (")
+  var start: u32=0
+  for i in 0..<ends.len:
+    let end=ends[i]
+    if end<start or end>sites.len: return CL_NONE
+    let bytes=sites.take(end)
+    let said=bytes.tail(start)
+    if not cl_text(said): return CL_NONE
+    if i<3:
+      if i>0: n=cl_put(edit dst: tmp, pos: n, part: b", ")
+      let line=cl_site_line(said)
+      n=cl_put(edit dst: tmp, pos: n, part: said.take(line))
+    start=end
+  if start!=sites.len: return CL_NONE
+  if ends.len>3: n=cl_put(edit dst: tmp, pos: n, part: b", \xe2\x80\xa6")
+  n=cl_put(edit dst: tmp, pos: n, part: b")")
+  return cl_put(edit dst: tmp, pos: n, part: message.tail(cut))
+
+fn cl_repairs(s: Slice[u8], pos: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var json=false
+  var n=pos
+  var i: u32=0
+  while i<s.len:
+    if s.len-i>=37 and s.eq_at(i,b"each line above says how to repair it"):
+      n=cl_put(edit dst:, pos: n, part: b"`contract build --json` says how to repair each")
+      i+=37
+      json=true
+    else if s.len-i>=40 and s.eq_at(i,b" (each token's line says its own repair)"):
+      n=cl_put(edit dst:, pos: n, part: b" (`contract build --json` says each token's repair)")
+      i+=40
+      json=true
+    else:
+      if s.len-i>=23 and s.eq_at(i,b"`contract build --json`"): json=true
+      if n>=dst.len: return CL_NONE
+      dst[n]=s[i]
+      n+=1
+      i+=1
+  if json: return n
+  return cl_put(edit dst:, pos: n, part: b" `contract build --json` names each.")
+
+@export_abi
+pub fn cl_warning_rank_one_scheme_line(close, sites: Slice[u8], ends: Slice[u32], edit tmp: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if ends.len==0 or not cl_text(close): return CL_NONE
+  let prefix=base_find(s: close, needle: b"] ", start: 0)
+  var start: u32=0
+  if prefix>=0: start=as_u32(prefix)+2
+  let size=cl_insert_sites(message: close.tail(start), sites:, ends:, edit tmp:)
+  if size==CL_NONE: return CL_NONE
+  let first=sites.take(ends[0])
+  let at=cl_place(first)
+  let n=cl_put(edit dst:, pos: 0, part: first.take(at))
+  let p=cl_put(edit dst:, pos: n, part: b" warning [lower-colour-one-scheme] ")
+  return cl_repairs(s: tmp.take(size), pos: p, edit dst:)

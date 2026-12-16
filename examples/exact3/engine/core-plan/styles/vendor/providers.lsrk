@@ -1,0 +1,8 @@
+fn cp_style_operand(found, primary, fallback: u32) -> u32:
+	if found==1: return primary
+	return fallback
+
+pub fn cp_paint_bind_dynamic(choices, guarded, paint: bool) -> u32:
+	if choices: return 1
+	if not guarded and paint: return 2
+	return 0

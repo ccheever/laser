@@ -208,3 +208,41 @@ for line in Path('oracle/vectors.txt').read_text().splitlines():
     print(f'\tif cc_group(notes: false, i: {i})!=cc_row(n: 10, i: {i}): return false')
     print(f'\tif cc_subject_name(notes: false, i: {i}, edit dst: d.as_mut_slice())!={len(name)} or not d.as_slice().eq_at(0,b"{name}"): return false')
 print('\treturn true')
+print(Path('oracle/transfer.lsrk').read_text())
+
+# These observations are harvested from the Rust API, including the
+# binary32 inputs before promotion and the unmodified counter groups.
+facts=[line.split('\t') for line in Path('oracle/facts.tsv').read_text().splitlines()]
+coords=[f[1:] for f in facts if f[0]=='class']
+for first in range(0,len(coords),11):
+    print(f'''pub fn test_cc_coordinates_{first}() -> bool:
+	facets fuel
+	var core: FixedArray[f32, 1]=fixed_new()
+	var reference: FixedArray[f32, 1]=fixed_new()''')
+    for x,y,k in coords[first:first+11]:
+        print(f'''	core[0]=f32_from_bits({x})
+	reference[0]=f32_from_bits({y})
+	if cc_compare(a: reference.as_slice(),b: core.as_slice())!={k}: return false''')
+    print('\treturn true')
+for i,(kind,*values) in enumerate(facts):
+    if kind=='capture':
+        print(f'''pub fn test_cc_empty_capture() -> bool:
+	var state: FixedArray[CCCapture, 1]=fixed_new()
+	if cc_capture_event(event: 0,checked: true,charge: 0,edit state: state.as_mut_slice())!=0: return false
+	return cc_capture_event(event: 2,checked: true,charge: 0,edit state: state.as_mut_slice())=={values[0]}''')
+    if kind!='counts':continue
+    group,text,*fields=values
+    size=len(fields)//2
+    print(f'''pub fn test_cc_counted_{i}() -> bool:
+	facets fuel
+	var t: FixedArray[u64, {size*3}]=fixed_new()
+	var r: FixedArray[CCCount, {size}]=fixed_new()
+	var d: FixedArray[u8, 512]=fixed_new()
+	if cc_counts(group: {group},text: {lit(text.encode())},edit triples: t.as_mut_slice(),edit rows: r.as_mut_slice(),edit names: d.as_mut_slice())!={size}: return false''')
+    start=0
+    for j,(key,value) in enumerate(zip(fields[::2],fields[1::2])):
+        end=start+len(key.encode())
+        print(f'''	if r[{j}].start!={start} or r[{j}].end!={end} or r[{j}].value!={value}: return false
+	if not d.as_slice().eq_at({start},{lit(key.encode())}): return false''')
+        start=end
+    print('\treturn true')

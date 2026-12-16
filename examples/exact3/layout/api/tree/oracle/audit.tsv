@@ -33,13 +33,21 @@ portable.lsrk	16	1	<	<=	refused	3214567e49a7c269f30b969994aa3e2fde1541a2
 portable.lsrk	43	1	true	false	refused	3214567e49a7c269f30b969994aa3e2fde1541a2
 session.lsrk	89	1	!=	==	refused	3214567e49a7c269f30b969994aa3e2fde1541a2
 session.lsrk	224	1	>	>=	refused	3214567e49a7c269f30b969994aa3e2fde1541a2
-provider.lsrk	40	1	!=	==	refused	3214567e49a7c269f30b969994aa3e2fde1541a2
-provider.lsrk	45	1	retire	false	refused	3214567e49a7c269f30b969994aa3e2fde1541a2
 oracle/adapter/admission.lsrk	53	1	w.mark	true	refused	91ed8193ec878057442a32463ff2c33e4a7b57be
 oracle/adapter/admission.lsrk	53	1	w.mark	false	refused	91ed8193ec878057442a32463ff2c33e4a7b57be
 oracle/adapter/order.lsrk	30	1	!=	==	refused	91ed8193ec878057442a32463ff2c33e4a7b57be
 oracle/adapter/order.lsrk	105	1	<	<=	refused	91ed8193ec878057442a32463ff2c33e4a7b57be
 oracle/adapter/reads.lsrk	115	1	not la_simple_tree_new(edit m:, edit h:, identity: 1)	false	refused	3214567e49a7c269f30b969994aa3e2fde1541a2
 oracle/adapter/reads.lsrk	117	1	not k.present	true	refused	3214567e49a7c269f30b969994aa3e2fde1541a2
-journal.lsrk	115	1	not ok	true	refused	3214567e49a7c269f30b969994aa3e2fde1541a2
-journal.lsrk	118	1	<	<=	refused	3214567e49a7c269f30b969994aa3e2fde1541a2
+pages.lsrk	49	1	true	false	refused	3214567e49a7c269f30b969994aa3e2fde1541a2
+pages.lsrk	85	1	false	true	refused	3214567e49a7c269f30b969994aa3e2fde1541a2
+calcs.lsrk	24	1	false	true	refused	3214567e49a7c269f30b969994aa3e2fde1541a2
+calcs.lsrk	30	1	not la_calcs_put(edit program: program.as_mut_slice(), index: i, tag: code&255, arity: code>>8, literal: la_tree_literal(src:, i: i*5+1))	false	refused	3214567e49a7c269f30b969994aa3e2fde1541a2
+transactions.lsrk	7	1	false	true	refused	3214567e49a7c269f30b969994aa3e2fde1541a2
+transactions.lsrk	123	1	not	(removed)	refused	3214567e49a7c269f30b969994aa3e2fde1541a2
+debug.lsrk	85	1	or	and	refused	3214567e49a7c269f30b969994aa3e2fde1541a2
+debug.lsrk	93	1	or	and	refused	3214567e49a7c269f30b969994aa3e2fde1541a2
+provider.lsrk	20	1	saved.value.state==0	true	refused	3214567e49a7c269f30b969994aa3e2fde1541a2
+provider.lsrk	55	1	not la_source_save(tree:, node:, depth:, value: empty, edit refs:, edit saved:)	true	refused	3214567e49a7c269f30b969994aa3e2fde1541a2
+journal.lsrk	16	1	h[saved.row+53]!=m[4] or h[saved.row+55]!=la_tree_pack(saved.key)	false	refused	3214567e49a7c269f30b969994aa3e2fde1541a2
+journal.lsrk	96	1	child[1]!=as_u64(saved.key.index)+1	false	refused	3214567e49a7c269f30b969994aa3e2fde1541a2

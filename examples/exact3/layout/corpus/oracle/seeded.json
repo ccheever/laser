@@ -1,0 +1,90 @@
+{
+  "revision": "b3c13542cb70838b79f60a73b45a08e562a505a3",
+  "toolchain": {
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+    "compiler_sha256": "5e415e8e96258aab0154d945b7419d4346b0521c87d914570234ed6bfcda5eb8"
+  },
+  "groups": {
+    "frames": {
+      "inputs": "a9a3395cefe66a433e7f5ff036cf157499282bcc42fe1020348223ace2ec3691",
+      "program": "69e225fbb82a9f8e0e2a3e6ac26b2cf23550673e58fe4e584ba4c58cbc9e7e8d",
+      "results": "cecc17fe7dfeb006dc82c92ba91ae6e3f6a89943667c0f0717f5d60d7db86fb7"
+    },
+    "styles": {
+      "inputs": "58bbe77b5ac699c8a5730af64c6eaca84ad2de23a66f1885339484448e901757",
+      "program": "1614b0995f8bddc82d55b1c38eb810f5c605dd585ee36fd12aaaf51e7b084a52",
+      "results": "c600d6dcd40c83c8edfcfd64712a4e29647c085cf0804713537f03d8199a58e7"
+    },
+    "generator": {
+      "inputs": "88a136ee642ad6f7612da408e87e806f6d4a4d3ddf021504c5ea4519da6248cb",
+      "program": "a4a3bc20f2fcffea528a2318fb6187db034ec370e2bb5a6760493abc12881454",
+      "results": "c97852b3d932d91022778889aa93be91d91bf17ca70b77beb7c2b0ad8e3d1dc7"
+    },
+    "engine": {
+      "inputs": "8c70ed8487768f3b48dcacbaa6f53d021d0c71d545e2c1b17b918ff836c5c1d3",
+      "program": "4f52090c0202a6905efbf0cc2eaabe67dbe4eb7ac0e89ed6a58c3decfcb6b116",
+      "results": "de91e7bb31e8f12d5eaf1a790044c186c58fff50d730d36ed0cab2600e1f515f"
+    },
+    "captures": {
+      "inputs": "3ed6985de90a423d70e6235e4c5365959df2d4830568d51bf80cd25bec944221",
+      "program": "f15719fbb6ab0dae537f12e96a8dbdff078591214720feb577520806bb6df80f",
+      "results": "9068688d028d16087a46a67e81688a4ebe8839fe12380dce25ddb0154b0648c5"
+    },
+    "computed": {
+      "inputs": "8a15d5fa7a374e57e0d377b790608bbcf55eb7acfbc93e833a167307baeb491a",
+      "program": "216d8cb49a9ea38a1a4931facc5452fdea0a65a2598e6037584780dda5a820da",
+      "results": "d16789553e9e01acb124dc383f2326f8aa3b84ef64e38c45b74927e13af9dc75"
+    },
+    "ledger": {
+      "inputs": "c01d040cfe7a9c6c59f36b5bdec0c496743541f01a2dbebae73c5c58aa8d6c7b",
+      "program": "d8c964406eb5f4b137b0f177019ebffbc55a63dd865040118b6c754b3c7f176d",
+      "results": "bcae70cf7085ac1c372ed9fb7162b08c33640ca5ee68120f8e71e195e16ecf60"
+    },
+    "controls": {
+      "inputs": "0ed97999a72156397c04b6eccae585acd0c9bfbfee87874a86dd41d457f4bd65",
+      "program": "2121eb5e1cfe36bbe444927383cd0baf1ce1428bc368915f5fc3f28ba79d7804",
+      "results": "3fff4c519698474f60d34d7e60b59d026e6db262d12bee680656f8d08d919562"
+    },
+    "inline": {
+      "inputs": "ad87b70fe431dcaddd4b078f3a92a1c29bc7b7601602607c0a40388004dc8766",
+      "program": "b92a0a338c03386b2bead5626e50062c6a607a466d9fdf27785e34f6c7c5e9a0",
+      "results": "29b50711316eb65f5a8fdc5d35f19364e1d34b83996f2d87bffff760bfc07d23"
+    },
+    "blocks": {
+      "inputs": "7aa50f7b259c5d00d58cd2a7ec2ed5e858f2a23bca25b49ad4da33876bfac054",
+      "program": "f580b98e2ab77e3159545730e7ec5c176082a42eb020923de9ed259db7687b7f",
+      "results": "368987d0dea6f49fc32baff34e166cce4ff3f2f41d310f32397e95f056ecd742"
+    },
+    "columns": {
+      "inputs": "89c0b4d7155abc88b89f04ae219101ae6b2b1e7f9bff3059d1cf31f49127ca33",
+      "program": "6cbf9aaec0e13d381a3e96d50fad30d07726ff6867f70578d1ae44f8b11ce9c6",
+      "results": "7b07e22d1eaaaf435d1b677e29e2479f98028c236c0acd7003645a23049eabb1"
+    },
+    "grid": {
+      "inputs": "2acb9527902e300ccbec927176444a075130f353fc82ca6c6d9182a4930353ce",
+      "program": "134f7eaa4d6cee0206c24bc4f0c70b5288d3c2370a719e6510d0aa721031cbc1",
+      "results": "ad729fc39526fa7c6cdd62b57584b52305157321a5631f06da6e663c3aa88050"
+    },
+    "flex": {
+      "inputs": "d305abf1f14f5fd7dc1d88916997f1128fe10399c68bd3404290c29a4663cbb6",
+      "program": "ac1ea814998faf79afce9ca4dd68b9a11665d93d5dc210de3083aeed144c41dd",
+      "results": "e4a5d53c5f275e9af677162d138e1aaaafed2cb1ec24a13fc6ca92ecaff1bd0f"
+    },
+    "position": {
+      "inputs": "27aaef3ca83f2df32f3077c9c17876179f308243d6fc5fcac919008ef71c6773",
+      "program": "71b92bd095cebb9ddbecd41b6cdefac2812e56c4eb3b5ccfb05e85de3430457f",
+      "results": "199871e6357529c9ae67a8270e436dc573970a8c1a16d29f94299a475d5da1e4"
+    },
+    "replaced": {
+      "inputs": "03b8a5a0c2e6304c20496065789e5801b94588c45d887d952cca08f35b9f5e5c",
+      "program": "1593252dbd898138d3aacf71c4ce243ece665a92d93265285bda6af69cc4c318",
+      "results": "dbd32cbfa87ba36b80174e0d3bc5e1ca926695c9adefe69e0e66844276247208"
+    },
+    "equivalence": {
+      "inputs": "ca326767f3abe3658f3e4188ead30c827de344255bccb4572405f8db38545549",
+      "program": "e1bbf4fa4d9848568abb013c92f01cf91828e2ee69bca617d793d80410b10bd9",
+      "results": "6eaef25966fd4cc8a3e6c669d1b87626452838a3016914e3df7563dffa7364ce"
+    }
+  }
+}

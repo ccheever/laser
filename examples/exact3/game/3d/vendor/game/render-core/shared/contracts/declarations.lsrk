@@ -1,0 +1,49 @@
+from "types.lsrk" import RcPipeline, RcRegistrar, RcSample
+
+// The registrar and its rows are local to one producer. String and
+// layout handles refer to immutable storage for the renderer lifetime.
+pub record RcPipelineBook:
+	owner: RcRegistrar
+	used: u32
+
+pub fn rc_pipeline_book(producer: u32, epoch: u64) -> RcPipelineBook:
+	return RcPipelineBook(owner: RcRegistrar(producer:,epoch:),used: 0)
+
+pub fn rc_pipeline_new(role, vertex, layout, samples: u32) -> RcPipeline:
+	requires role<=1
+	return RcPipeline(role:,vertex:,fragment: 0,has_fragment: 0,layout:,procedural: 0,blend: 0,depth_write: 1,samples:,sample_count: 0,linear: 0,cull_back: 0,cull_front: 0,bias_constant: 0,bias_slope: 0,back_to_front: 0,lazy: 0)
+
+// Front/back setters are mutually exclusive. Retain raw depth bias bits.
+pub fn rc_pipeline_bias(edit p: RcPipeline, constant: i32, slope: u32) -> bool:
+	p.bias_constant=constant
+	p.bias_slope=slope
+	return true
+
+pub fn rc_pipeline_faces(edit p: RcPipeline, front: bool) -> bool:
+	if front:
+		p.cull_back=0
+		p.cull_front=1
+	else:
+		p.cull_front=0
+		p.cull_back=1
+	return true
+
+pub fn rc_pipeline_sample(edit p: RcPipeline, edit rows: Slice[RcSample], sample: RcSample) -> bool:
+	let at=as_u64(p.samples)+as_u64(p.sample_count)
+	if at>=as_u64(rows.len): return false
+	rows[as_u32(at)]=sample
+	p.sample_count+=1
+	return true
+
+// Return a dense pipeline id or 2^32 + reason. A target check precedes
+// the fragment check, as in Registrar::pipeline_for. Depth ignores both.
+pub fn rc_pipeline_register(edit book: RcPipelineBook, edit rows: Slice[RcPipeline], issuer: RcRegistrar, p: RcPipeline, targeted, linear: bool) -> u64:
+	if book.owner.producer!=issuer.producer or book.owner.epoch!=issuer.epoch: return 4294967296
+	if p.role==0:
+		if targeted and (p.linear!=0)!=linear: return 4294967297
+		if p.has_fragment==0: return 4294967298
+	if book.used>=rows.len: return 4294967299
+	let id=book.used
+	rows[id]=p
+	book.used+=1
+	return as_u64(id)

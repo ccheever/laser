@@ -5,7 +5,7 @@ from pathlib import Path
 import replay
 
 def body(name):
-    if name in ('batch','handoff','payload','execution','host'):
+    if name in ('batch','handoff','payload','execution','host','storage'):
         return join.imports(Path(name+'.lsrk').read_text()+'\n'+Path('oracle/'+name+'.lsrk').read_text())
     if name=='command':
         s='\n'.join(Path(f).read_text() for f in ('recipe.lsrk','output.lsrk','command.lsrk','oracle/command.lsrk'))
@@ -34,6 +34,7 @@ def body(name):
         for i,line in enumerate(Path('oracle/jobs.tsv').read_text().splitlines()):
             cores,v,n=line.split('\t')
             s+=f'\npub fn test_job_{i}() -> bool:\n\treturn at_catalogue_jobs(cores: {cores},value: b"{v}")=={n}\n'
+    if name in ('recipe','archive'): s+=Path('oracle/'+name+'.lsrk').read_text()
     if name in ('inputs','schedule','recipe'):
         tests=Path('oracle/state.lsrk').read_text()
         cut=tests.index('pub fn test_ci_snapshot')
@@ -48,7 +49,7 @@ if __name__=='__main__':
     with tempfile.TemporaryDirectory(dir=os.environ['W']) as temp:
         p=Path(temp)
         for f in Path('vendor/base').rglob('*.lsrk'): shutil.copyfile(f,p/f.name)
-        if sys.argv[1] in ("batch","handoff","watch","payload","execution","host"): join.stage(p)
+        if sys.argv[1] in ("batch","handoff","watch","payload","execution","host","storage"): join.stage(p)
         s=body(sys.argv[1])
         (p/'probe.lsrk').write_text(s)
         if os.environ.get('AT_SDKROOT'): os.environ['SDKROOT']=os.environ['AT_SDKROOT']

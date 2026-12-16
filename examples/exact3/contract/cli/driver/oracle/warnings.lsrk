@@ -1,0 +1,17 @@
+fn cli_driver_warning_case(id, message, said: Slice[u8], count: u64, rank: u32, web, info, parsed: bool, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if cli_warning_rank(id:, message:)!=rank: return false
+	if cli_web_only(id:, message:)!=web: return false
+	if cli_information(id)!=info: return false
+	if cli_web_only_said(said)!=parsed: return false
+	var dst: FixedArray[u8,1024]=fixed_new()
+	for i in 0..<expected.len:
+		if cli_web_only_line(first: said, count:, edit dst: dst.as_mut_slice().take_mut(i))!=-1: return false
+	let size=cli_web_only_line(first: said, count:, edit dst: dst.as_mut_slice().take_mut(expected.len))
+	return size==as_i64(expected.len) and dst.as_slice().eq_at(0,expected)
+
+pub fn test_cli_driver_invalid_text() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,256]=fixed_new()
+	if cli_web_only_said(b"\xc0 warning [lower-symbol-platform] x blank on web too"): return false
+	return cli_web_only_line(first: b"\xff", count: 1, edit dst: dst.as_mut_slice())==-2

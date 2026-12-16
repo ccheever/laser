@@ -529,3 +529,49 @@ I ran `./check.sh layout` before the combined check wrote its reports.
 The [pin assertion](oracle/parser-layout-preflight.log) rejected the previous
 335a4d45 evidence. The same command passed once all twelve reports
 were regenerated on 3214567e.
+
+## Joined build without a Rust workspace
+
+[observed] A clean checkout of aa4e82d684f rejected `./check.sh build`
+at the argument assertion in oracle/check.py. All twelve groups already
+had fixed ownership, complete coverage and no pending requests. No K
+source, test or vector changed in this follow-up.
+
+[observed] The [build trace](oracle/joined-build.log) records the failure
+and a 20.62 second run after applying 45883f8aca to that checkout. The
+working tree was clean before and after. The run used an empty compiler
+cache, a new output directory and no lane or Rust workspace variables.
+A command recorder allowed only Laser builds with Lean and rejected
+Cargo, rustc, rustup, rustdoc and Node. It recorded two Laser invocations.
+In separate negative controls, forcing the native compiler command to
+exit 42 stopped the build immediately. Forcing the wasm32 command to
+exit 42 also made the script fail.
+
+[observed] The [shared assembly code](oracle/library.py) reproduced the
+78 inputs, 34 imported record names and four module hashes from the
+combined check. The native archive and wasm32 module were produced in
+a temporary directory. Each release build reported Lean approval for
+5,789 of 9,903 sites. These numbers come from `laser build`. The combined
+check records the counts from `laser verify` separately.
+
+[observed] The full run on 3214567e before this change had no reused
+mutation results. For each of its 656 negative reports I checked the
+original command key, source digest, a single specified change from
+the corresponding unmodified control, the test count and complete
+per-test statuses. I replaced the scratch path with its filename in the
+[portable reports](oracle/refusals.json.gz). The [new keys](oracle/refusals.py)
+also cover the clean input and shared dependencies. Changing the input,
+tool identity, command, Rust pin or dependency list prevented reuse.
+An invalidated entry was rejected. The separate sampled mutation
+measurements remain historical results for their recorded compiler pins.
+
+[observed] The combined check passed all twelve groups. The 188 records passed
+sibling probes on both targets. The 58 sums still require the existing
+join. All 89,453 records matched, 55 joined tests and ten import tests
+passed in each of four modes, and the import tests included 2,832
+comparisons. All 29 clean controls ran again and the 656 saved
+negative reports matched. No K file or vector changed, so the checker
+launched no new mutation runs. Stock and integrated builds each passed
+273 motion and 13 web-motion tests. The adapter passed 21 million
+generated comparisons. The check rejected omissions in 37 modules,
+410 individual missing bindings and ten answer substitutions.

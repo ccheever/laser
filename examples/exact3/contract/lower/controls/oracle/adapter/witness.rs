@@ -14,8 +14,12 @@ pub fn expected(op: u32, packet: &[u8]) -> Option<&'static [u8]> {
         .get_or_init(|| {
             let mut table = Cases::new();
             if let Ok(path) = std::env::var("CL_EXPECT") {
-                let only = omitted();
-                for line in std::fs::read_to_string(path).unwrap().lines() {
+                let only = omitted().or_else(substituted);
+                let mut data = std::fs::read_to_string(path).unwrap();
+                data.push_str(
+                    &std::fs::read_to_string(std::env::var("CL_PUBLIC").unwrap()).unwrap(),
+                );
+                for line in data.lines() {
                     let mut fields = line.split('\t');
                     let code = fields.next().unwrap().parse().unwrap();
                     if only.is_some_and(|id| id != code) {
@@ -39,10 +43,18 @@ pub fn expected(op: u32, packet: &[u8]) -> Option<&'static [u8]> {
 fn omitted() -> Option<u32> {
     std::env::var("CL_OMIT_OP").ok().map(|s| s.parse().unwrap())
 }
-fn controls_trace(op: u32) -> bool {
-    if omitted() == Some(op) {
-        return true;
-    }
+fn substituted() -> Option<u32> {
+    std::env::var("CL_SUBSTITUTE_OP")
+        .ok()
+        .map(|s| s.parse().unwrap())
+}
+// An identical replayed value must not qualify as a dynamic call. Only
+// a completed native FFI call may issue a receipt on this thread.
+std::thread_local! {
+    static RECEIPT: std::cell::Cell<Option<u32>> = const {std::cell::Cell::new(None)};
+}
+fn controls_trace(op: u32) {
+    RECEIPT.set(Some(op));
     if let Ok(path) = std::env::var("CL_TRACE") {
         use std::io::Write;
         std::fs::OpenOptions::new()
@@ -53,5 +65,18 @@ fn controls_trace(op: u32) -> bool {
             .write_all(&[u8::try_from(op).unwrap()])
             .unwrap();
     }
-    false
+}
+pub fn checked<T>(op: u32, invoke: impl FnOnce() -> T) -> T {
+    // The omit run must fail on an incorrect value alone.
+    if omitted() == Some(op) {
+        return invoke();
+    }
+    RECEIPT.set(None);
+    let value = invoke();
+    assert_eq!(
+        RECEIPT.replace(None),
+        Some(op),
+        "missing K reply for op {op}"
+    );
+    value
 }

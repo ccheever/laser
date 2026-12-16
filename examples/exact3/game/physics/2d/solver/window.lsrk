@@ -17,7 +17,7 @@ fn p2_unpack_cell(cell: P2Cell) -> P2Endpoint:
 // Keep a mutable pair of body cells locally. A shared endpoint has a
 // single live cell. The solver updates in row order, the transport
 // always reads and writes in body-array order.
-pub fn p2_window(op: u32, old: P2Constraint, c: P2Config, start: bool, low, high: P2Cell) -> P2Updated:
+pub fn p2_window(op: u32, old: P2Constraint, c: P2Config, start: bool, low, high: P2Cell, ieee_zero: bool) -> P2Updated:
 	let targets=p2_targets(op:, old:, relax: c.relax)
 	var a: u32=0
 	var b: u32=0
@@ -26,7 +26,7 @@ pub fn p2_window(op: u32, old: P2Constraint, c: P2Config, start: bool, low, high
 	var cells: FixedArray[P2Cell, 2]=fixed_new()
 	cells[0]=low
 	cells[1]=high
-	let next=p2_update(op:, old:, c:, start:, first: p2_unpack_cell(cells[a]), second: p2_unpack_cell(cells[b]))
+	let next=p2_update(op:, old:, c:, start:, first: p2_unpack_cell(cells[a]), second: p2_unpack_cell(cells[b]), ieee_zero:)
 	var first=cells[a]
 	first.vx=next.pair.a.v.x
 	first.vy=next.pair.a.v.y

@@ -142,6 +142,21 @@ fn trees() {
     }
     let _ = l.heading_style("text", &[a("role", "heading", 52)], &scope, 0, &mut vec![]);
     let label = elem("text", vec![], vec![], 101);
+    for command in [
+        "close",
+        "show-modal",
+        "show-popover",
+        "toggle-popover",
+        "toggle-popover ",
+        "hide-popover",
+        "TOGGLE-POPOVER",
+        "",
+        "?",
+    ] {
+        let attrs = [a("commandfor", "id", 102), a("command", command, 103)];
+        let _ = l.check_native_button(&attrs, std::slice::from_ref(&label), sp(100));
+        let _ = l.check_native_button(&attrs, &[], sp(100));
+    }
     let mut image = elem("image", vec![], vec![], 102);
     for source in [
         "symbol:add",

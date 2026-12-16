@@ -399,3 +399,43 @@ world.lsrk	76	1	or	and	refused	3	if keys.len%4!=0 or p.len!=keys.len/4: return f
 world.lsrk	76	1	!=	==	refused	4	if keys.len%4!=0 or p.len!=keys.len/4: return false	initial replay
 world.lsrk	78	1	<	<=	refused	1	for i in 0..<n: p[i]=i	initial replay
 world.lsrk	88	1	true	false	refused	3	return true	initial replay
+state.lsrk	6	1	>=	>	refused	8	if slot>=rows.len: return 0x100000000	initial replay
+state.lsrk	13	1	<	<=	refused	7	requires slot<rows.len	follow-up replay
+state.lsrk	15	1	and	or	refused	9	let previous=old.live!=0 and old.generation==generation	initial replay
+state.lsrk	17	1	previous	true	refused	7	if previous: rows[slot]=CoOwner(live: 0,generation: 0)	initial replay
+state.lsrk	26	1	!=	==	refused	5	let cmp=co_order(x: a.distance,y: b.distance,a: a.entity,b: b.entity,has_a: a.has_part!=0,has_b: b.has_part!=0,i: a.part,j: b.part)	initial replay
+state.lsrk	42	1	true	false	refused	8	return true	follow-up replay
+state.lsrk	67	1	==	!=	refused	10	if code==1: rows[slot]=CoAuditRow(digest:,seen: 1)	initial replay
+state.lsrk	109	1	==	!=	refused	10	if left==right: return CoSearch(lo: left,hi: right,at: left,code: 1)	initial replay
+state.lsrk	115	1	kind<3	true	refused	8	if kind<3: return co_message(code: 302+kind,args:,ends:,edit dst:)	initial replay
+state.lsrk	115	1	kind<3	false	refused	12	if kind<3: return co_message(code: 302+kind,args:,ends:,edit dst:)	initial replay
+state.lsrk	116	1	==	!=	refused	7	if kind==3: return co_fill(pattern: b"Vec3 { x: \x10, y: \x11, z: \x12 }",args:,ends:,edit dst:)	initial replay
+state.lsrk	116	1	kind==3	false	refused	7	if kind==3: return co_fill(pattern: b"Vec3 { x: \x10, y: \x11, z: \x12 }",args:,ends:,edit dst:)	initial replay
+state.lsrk	117	1	kind==4	true	refused	8	if kind==4: return co_fill(pattern: b"Pose { translation: Vec3 { x: \x10, y: \x11, z: \x12 }, rotation: Quat { x: \x13, y: \x14, z: \x15, w: \x16 }, scale: Vec3 { x: \x17, y: \x18, z: \x19 } }",args:,ends:,edit dst:)	follow-up replay
+state.lsrk	122	1	==	!=	refused	5	if name.len==14 and name.eq_at(0,b"batch_mismatch"): return 0	initial replay
+state.lsrk	122	1	name.len==14 and name.eq_at(0,b"batch_mismatch")	false	refused	9	if name.len==14 and name.eq_at(0,b"batch_mismatch"): return 0	initial replay
+state.lsrk	122	1	and	or	refused	9	if name.len==14 and name.eq_at(0,b"batch_mismatch"): return 0	initial replay
+state.lsrk	124	1	name.len==14 and name.eq_at(0,b"contact_repeat")	true	refused	8	if name.len==14 and name.eq_at(0,b"contact_repeat"): return 2	initial replay
+state.lsrk	125	1	==	!=	refused	7	if name.len==12 and name.eq_at(0,b"contact_self"): return 3	initial replay
+state.lsrk	126	1	and	or	refused	6	if name.len==21 and name.eq_at(0,b"heights_changed_inner"): return 4	initial replay
+state.lsrk	127	1	==	!=	refused	7	if name.len==20 and name.eq_at(0,b"query_unplaced_inner"): return 5	initial replay
+state.lsrk	128	1	==	!=	refused	5	if name.len==13 and name.eq_at(0,b"ray_direction"): return 6	initial replay
+state.lsrk	129	1	name.len==7 and name.eq_at(0,b"ray_max")	true	refused	7	if name.len==7 and name.eq_at(0,b"ray_max"): return 7	initial replay
+state.lsrk	129	1	==	!=	refused	11	if name.len==7 and name.eq_at(0,b"ray_max"): return 7	initial replay
+state.lsrk	131	1	and	or	refused	7	if name.len==9 and name.eq_at(0,b"shape_box"): return 9	initial replay
+state.lsrk	132	1	name.len==13 and name.eq_at(0,b"shape_capsule")	false	refused	7	if name.len==13 and name.eq_at(0,b"shape_capsule"): return 10	initial replay
+state.lsrk	133	1	==	!=	refused	5	if name.len==12 and name.eq_at(0,b"shape_sphere"): return 11	initial replay
+state.lsrk	134	1	and	or	refused	7	if name.len==11 and name.eq_at(0,b"shear_inner"): return 12	initial replay
+state.lsrk	134	1	name.len==11 and name.eq_at(0,b"shear_inner")	true	refused	6	if name.len==11 and name.eq_at(0,b"shear_inner"): return 12	initial replay
+state.lsrk	135	1	name.len==12 and name.eq_at(0,b"sweep_motion")	true	refused	7	if name.len==12 and name.eq_at(0,b"sweep_motion"): return 13	initial replay
+state.lsrk	136	1	name.len==15 and name.eq_at(0,b"unplaced_offset")	true	refused	6	if name.len==15 and name.eq_at(0,b"unplaced_offset"): return 14	initial replay
+state.lsrk	137	1	==	!=	refused	8	if name.len==13 and name.eq_at(0,b"unplaced_pose"): return 15	initial replay
+state.lsrk	138	1	==	!=	refused	7	if name.len==13 and name.eq_at(0,b"unplaced_size"): return 16	initial replay
+state.lsrk	138	1	name.len==13 and name.eq_at(0,b"unplaced_size")	false	refused	7	if name.len==13 and name.eq_at(0,b"unplaced_size"): return 16	initial replay
+state.lsrk	161	1	true	false	refused	9	if child+1<size and co_after_row(a: events[child+1],b: events[child],phase: true): child+=1	follow-up replay
+state.lsrk	162	1	not co_after_row(a: events[child],b: saved,phase: true)	true	refused	11	if not co_after_row(a: events[child],b: saved,phase: true): break	initial replay
+state.lsrk	166	1	true	false	refused	8	return true	follow-up replay
+state.lsrk	173	1	not by_phase	true	refused	7	if not by_phase:	initial replay
+state.lsrk	193	1	>=	>	refused	6	if not sort and row.low>=row.high: return rank+1	initial replay
+state.lsrk	196	1	==	!=	refused	7	if prev.low==row.low and prev.high==row.high and prev.phase==row.phase: return rank+1	initial replay
+state.lsrk	197	1	not sort and co_after_row(a: prev,b: row,phase: false)	true	refused	7	if not sort and co_after_row(a: prev,b: row,phase: false): return rank+1	initial replay

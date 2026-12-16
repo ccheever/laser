@@ -16,6 +16,6 @@ def source_replay(pkg,cargo,tree,tmp,lit,laser,run):
         expected=pos if pos is not None else -1
         cases.append(f'pub fn test_bg_source_{i}() -> bool:\n\treturn base_find(s: {lit(text)}, needle: {lit(needle)}, start: 0)=={expected}\n')
     (tmp/'source.lsrk').write_text(body+'\n'+'\n'.join(cases))
-    result=run('platform',[laser,'test','source.lsrk'])
-    assert cases and f'{len(cases)}/{len(cases)} passed' in result
+    from test_report import verify_tests
+    assert len(verify_tests(run,laser,'platform','source.lsrk',(tmp/'source.lsrk').read_text()))==len(cases)
     return len(cases)

@@ -336,6 +336,27 @@ fn web_records_harvest() {
     crate::build_record::web_records_stage_trace::trace();
     projections(&mut cases);
     crate::build_record::web_records_receipt::vectors(&mut cases);
+    for data in [
+        "[1",
+        "truX",
+        r#"{"version":1,"inputs_sha256":"","elements":{"x":{}}}"#,
+        "null",
+        " \n null  ",
+        "true",
+        "false",
+        "[]",
+        "[1]",
+        r#"[1,""]"#,
+        r#"[1,"",{},1]"#,
+        r#"{"version":1,"version":2}"#,
+        r#"{"inputs_sha256":"","inputs_sha256":""}"#,
+        r#"{"elements":{},"elements":{}}"#,
+    ] {
+        std::fs::write(&path, data).unwrap();
+        cases.push(json!(["why", data, "x", why(dir.path(), "x").unwrap_err()]));
+    }
+    records_fixture::vectors(&mut cases);
+    crate::plan::records_cases(&mut cases);
     std::fs::write(
         std::env::var("WEB_VECTORS").unwrap(),
         serde_json::to_vec(&cases).unwrap(),

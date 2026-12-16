@@ -631,3 +631,220 @@ render cases reached K, three through Tree alone. The projected
 workspace still warns about unused dependencies and Scopes::since.
 The K-only build and these tests establish the operations listed
 in coverage.csv. Neither partial source is promoted.
+
+## Audit follow-up on 3214567e
+
+The [review response](AUDIT-RESPONSE.md) covers F1 and G1 through
+G3. The first new long advance case exposed a replay budget issue.
+An admitted step can leave the clock unchanged and produce neither
+a tick nor an after-hook event. Allowing one more cursor transition
+lets replay reach Done while preserving the original event checks.
+After that correction M16 still failed two groups and the clean
+cursor passed all fifteen. The named test also runs on wasm32.
+
+For the retained mutation results I reconstructed each unmutated
+test program from the revision committing its sample. I checked
+the implementation digest and every sample row against the current
+pin and sample tables. The reconstruction used the prelude in that
+revision's mutate.sh, then the assembly stages in mutant.sh through
+test.lsrk and the local sibling copies. The three owner fixtures
+carry all their inputs in the programs. Their separate vector input
+is empty. Reassembling the new advance run in the same way yielded
+the exact 58,315 bytes of the direct control. See the [input
+hashes](oracle/mutation-inputs.tsv). The retained rows describe
+historical inputs. Only the advance sweep ran again.
+
+### Negative controls
+
+In an auxiliary run with the direct decision assertions removed,
+four zero defaults still passed. The small scene had no findings,
+resetting an interrupted overlay was unnecessary on ordinary calls,
+and both default tree requests meant Done. The probe now changes
+only registered native calls and confines direct assertions to the
+baseline. I forced an overflow refusal in the audit cursor, reset
+on every recovery and an invalid operation in each Tree request.
+The second control for every entry changes its result after the
+native operation, retaining owner or cursor edits. A separate
+process for each fault must observe a behavioral failure. The
+normal test suites have the fault switches disabled.
+
+I rebuilt the exact review pixel seed through the adapter path
+before automating it. The old check reached the expected error
+`RuntimeError: ('gc_views_pixels', 0, ...)`. The built-in fault
+now requires a successful instrumented probe at mask zero followed
+by `accepted skip gc_views_pixels`. No incidental failure counts.
+See [discard.py](oracle/adapter/discard.py).
+
+### Boundaries
+
+The stock Cargo workspace explicitly enables overflow checks in
+release and uses checked development arithmetic. The copy-audit
+occupancy refusal follows those settings, including the short
+circuit when no occupancy is required. Neither profile uses
+wrapping occupancy multiplication. The ordinal increment wraps
+explicitly in both. The wasm Lens comparison varies debug assertions
+while keeping overflow checks enabled. Rust supplies the target
+panic payload for a reason selected in K.
+
+The 64 KiB anchor and save loans avoid aggregate u32 narrowing.
+The newer layer owner has a separate bound. Its generated r#instance
+binding rejects a single input or output over i32::MAX bytes and
+the shared pool addresses at most u32::MAX bytes in total. I found
+this in the generated binding and provider source. No physical
+multi-GiB test was run. The [provider request](NOTES.md) describes
+why separate chunk identities would violate owner order. The
+slot and detached-scope probes still fail at line 4 and at LSR0106
+on line 16 respectively. Both source rows remain partial.
+
+## Final clean check at 2c0d7d4765
+
+On compiler 3214567e49a7c269f30b969994aa3e2fde1541a2 the final
+Git export and the earlier ba91203d83 export both finished with
+identical before and after source hashes within each checkout.
+The final [receipt](evidence.json) comes from the stronger controls.
+I compared the multiset of case names and dispositions between
+runs. There were no differences. Core passed 887 cases across ten
+suites with 19 ignored. Camera passed 147 across fourteen suites
+with none ignored. All 15 render bodies matched their traces,
+including three using only Tree. The unused workspace dependencies
+and unused Scopes::since generated warnings.
+
+* The same 835 vectors, 120 regular checks and 68 named faults
+  passed on native, ASan/UBSan, Pilot and wasm32. The import
+  tests passed 1, 7, 8 and 3 cases for anchors, layer, snapshot
+  and Scene respectively on all paths. The original Rust and
+  adapted validators agreed on all eight lenses in both wasm modes.
+* Each of twelve operations passed one million generated inputs.
+  The original and integrated game traces matched for 1,024 frames.
+  All 39 sites returned. The baseline, 36 entry skips, five
+  single-site skips and 36 post-return changes passed their gates.
+  I applied the external pixel substitution again to an export
+  of 2167e2b7bb. The regular adapter run observed all 39 sites and
+  exited 1 with `accepted skip gc_views_pixels`, even with the
+  automated seed enabled.
+* Lean approved 475 of 812 sites on each standalone target and
+  2,598 of 4,603 in the combined library. The 337 and 2,005
+  remaining checks stayed in place. The build with no Rust tree
+  supplied matched thirteen artifacts byte for byte. The full
+  243-source join checked with no diagnostics. The 166-row ledger
+  accepted the individual group receipt with --groups --newlines.
+  The repository's npm run check passed.
+* Seven alternating pairs of two million pixel conversions had
+  identical checksums. The medians in [bench.csv](bench.csv) were
+  6.302 ms in Rust and 10.487 ms through the native K binding,
+  with median peak RSS of 12,288 KiB each.
+
+## Detached presentation from aa4e82d684
+
+The [scope provider](../shared/proof.lsrk) is imported directly
+by [snapshot.lsrk](snapshot.lsrk). The native owner is built with
+the lead's visibility projection. The combined join also uses
+with_meter to share the published Store counter layout with World.
+No local proof layout or copy of the provider was added.
+
+### Lifetime and publication
+
+Before the live run, the adapter traverses the actual physical
+Indexed values in clone order, retaining the native sparse map,
+key index and holes. A registered one-word Token projects its
+current value and any previous box, even when the previous change
+is hidden. A slot in the loan carries the actual look ID, birth,
+change serial and K claims. The shared snapshot pins those claims.
+An unregistered row remains in the typed projection and lends
+no word claim. A previous token failure rolls back the current
+claim and all earlier snapshot pins. The containing guard releases
+the root before clearing the source and cloned boxes on normal
+return, mismatch or unwind.
+
+[The argument conversion](oracle/adapter/scopes.rs) lends clocks,
+sequence and restart flags, per-group and per-scope state, own
+column words and all dependency variants. It preserves outside
+and staged outside reads separately. GcProofSnapshot retains those
+four-word records and the exact ordered pending entities. Only
+the active branch consumes the old world's notification vector.
+The proof reads its own cursor in pages of 256 records. The last
+page returns the pinned values, notifications, absent settings and
+cleared faults. The open driver still needs typed group directories,
+staging and game-specific lifetimes. See [NOTES.md](NOTES.md).
+
+### First difference
+
+[The comparison](difference.lsrk) calls gc_looks_first_unlike in
+sorted pair order, then in log order, then on the two stores'
+metadata. It checks owner bytes, look identity and change serial
+before requesting a comparison. The adapter lends the actual u32
+for registered scalars and invokes same for open values. K tests
+previous visibility independently at the two serials. It requests
+the previous words only if both are visible and current values
+match. A hidden word never invokes the game's comparison. A key
+or value difference keeps the left key, with the right key used
+for a right-only tail. The original live PresentReport survives
+a successful proof.
+
+During development a test at serial zero exposed a comparison of
+the previous word during the current phase. The code now enables
+the previous field only in its own comparison phase. The generated
+differential checks the owner and previous-value rules over arbitrary
+byte tails. Passing a whole Debug report across profiles initially
+differed at the development-only outside_read field. It was None
+on every frame. The trace now compares all seven common fields
+and independently asserts that outside_read is absent.
+
+### Control fixes
+
+The first tracker rejected snapshot_acquire because the method
+and receiver were on separate lines. Tracking now identifies the
+method token. Changing the temporary acquisition word also became
+ineffective once the proof read its retained copy. The post-return
+fault now changes the returned claim used to pin the bank.
+
+The first sample accepted two snapshot changes. The initial test
+had already attempted a failed pin before its first valid capture.
+It also drained the cursor before testing retirement. A separate
+test now captures directly into a fresh root and interrupts the
+live branch before the first read. The original comparison sample
+missed replacing an OR by AND on the minimum record length. Row
+width validation masked the change. The new cases supply a short
+log entry on each side independently.
+
+The second sweep refused 40/40 changes in each implementation
+with zero timeouts. The unchanged historical rows keep their own
+pins. Across the sixteen files the sample now totals 719 changes,
+712 refusals and seven documented equivalents. No other K file
+was swept again.
+
+The shared scratch volume filled during testing. The preliminary
+run at 4c42fe7c21 had passed the 189 regular and fault checks when
+I stopped that older run to switch to the new fixtures. Its graph
+log recorded a clang output failure. The first attempt to export
+8c1b440064 also reported no space left. I restarted from a new
+Git export. To rule out disk-related false refusals I independently
+replayed the early edits overlapping the storage issue. The two
+unchanged controls passed. Twenty-three changed programs failed
+assertions, including the fresh-capture test. One more removed
+the capture call and failed with LSR0202 for an unused import.
+The replay included both locations of a repeated comparison.
+
+### Clean verification of 8c1b440064
+
+The clean Git export passed check.sh on Linux x86-64 with compiler
+3214567e. The source hashes were unchanged. The [receipt](evidence.json)
+records 835 matching vectors and 189 checks on each of optimized
+native, ASan/UBSan, Pilot and wasm32. The imported graphs added one
+anchor, seven layer, ten snapshot and three Scene cases per path.
+All thirteen generated operations matched a million inputs each.
+The 1,024 frames matched the original crate byte for byte.
+
+All 42 registered sites returned. The harness rejected 39 entry
+skips, five individual site skips and 39 changed results. The
+discarded pixel result was caught in a separate build. The stock
+substitutions for all 39 entries were checked before compilation.
+Core passed 887 cases across ten suites with 19 ignored. Camera
+passed 147 across fourteen suites with none ignored. All 15 render
+traces reached K. Three reached Tree alone. The 166-row Core ledger
+accepted the individual Views receipt.
+
+The standalone build with RUST_TREE unset reproduced all thirteen
+artifacts. The 275-source Core join checked with zero diagnostics.
+The repository checks passed. The two remaining partial sources
+and the scope of the registered games are detailed in [NOTES.md](NOTES.md).
