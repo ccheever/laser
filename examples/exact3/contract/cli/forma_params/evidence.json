@@ -65,7 +65,93 @@
         "passed": 81
       }
     ],
-    "3": []
+    "3": [
+      {
+        "command": "python3 -Bu oracle/integrate.py",
+        "exit": 1,
+        "detail": "oracle/integration.json",
+        "sha256": "5582007ef89b6cced094b84c0dadf2d60ec324fba1b6160cd84793e14c8236da",
+        "rung3": false,
+        "only_stock": [],
+        "only_adapted": [
+          "compile_cost"
+        ],
+        "runs": [
+          {
+            "stage": "stock",
+            "command": "cargo test --offline --locked --no-fail-fast -p contract -p exact-agent-mcp -- --test-threads=2",
+            "exit": 101,
+            "contract": {
+              "passed": 2274,
+              "failed": 117,
+              "ignored": 2
+            },
+            "exact-agent-mcp": {
+              "passed": 19,
+              "failed": 0,
+              "ignored": 0
+            },
+            "missing": [],
+            "assigned_passed": 73,
+            "aborted": [
+              "ABORT stack_depth::deep_whens_fit_a_small_stack exit -6"
+            ],
+            "recovered": 516,
+            "output": [
+              "thread '<unknown>' (5401044) has overflowed its stack",
+              "fatal runtime error: stack overflow, aborting",
+              "error: test failed, to rerun pass `-p contract --test it`",
+              "error: test failed, to rerun pass `-p contract --test llp1248_wave1`",
+              "error: test failed, to rerun pass `-p contract --test pages`",
+              "error: test failed, to rerun pass `-p contract --test ported`",
+              "error: test failed, to rerun pass `-p contract --test preflight`",
+              "error: test failed, to rerun pass `-p contract --test vnext`",
+              "thread '<unknown>' (5405169) has overflowed its stack",
+              "fatal runtime error: stack overflow, aborting",
+              "error: 6 targets failed:"
+            ]
+          },
+          {
+            "stage": "adapted",
+            "command": "cargo test --offline --locked --no-fail-fast -p contract -p exact-agent-mcp -- --test-threads=2",
+            "exit": 101,
+            "contract": {
+              "passed": 2273,
+              "failed": 118,
+              "ignored": 2
+            },
+            "exact-agent-mcp": {
+              "passed": 19,
+              "failed": 0,
+              "ignored": 0
+            },
+            "missing": [],
+            "assigned_passed": 73,
+            "aborted": [
+              "ABORT stack_depth::deep_whens_fit_a_small_stack exit -6"
+            ],
+            "recovered": 516,
+            "output": [
+              "error: test failed, to rerun pass `-p contract --test compile_cost`",
+              "thread '<unknown>' (5445339) has overflowed its stack",
+              "fatal runtime error: stack overflow, aborting",
+              "error: test failed, to rerun pass `-p contract --test it`",
+              "error: test failed, to rerun pass `-p contract --test llp1248_wave1`",
+              "error: test failed, to rerun pass `-p contract --test pages`",
+              "error: test failed, to rerun pass `-p contract --test ported`",
+              "error: test failed, to rerun pass `-p contract --test preflight`",
+              "error: test failed, to rerun pass `-p contract --test vnext`",
+              "thread '<unknown>' (5452141) has overflowed its stack",
+              "fatal runtime error: stack overflow, aborting",
+              "error: 7 targets failed:"
+            ]
+          }
+        ],
+        "trace_command": "it --exact <case> (FP_TRACE enabled)",
+        "traced": 73,
+        "entered_k": 47
+      }
+    ]
   },
   "snapshot": "007",
   "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",

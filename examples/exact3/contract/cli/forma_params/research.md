@@ -164,3 +164,16 @@ five notes compiles. Two failed and one passed. None of those isolated
 runs recorded a call into the K library. This is a variable gate and
 the comparison still reports any added failure. The last paired run is
 recorded independently in oracle/integration.json.
+
+## Final comparison
+
+The second stock and adapted runs had the same counts as the first pair.
+The adapter alone again failed compile_cost, with "apps/notes/app.contract:
+34707512 instructions exceed 33762858; reduce compile work". The three
+isolated reruns on that binary all failed, with minima of 33,834,330,
+34,319,765 and 34,206,340. See oracle/cost.json for the raw lines. No
+instrumented entry ran in these isolated cases. This rules out charging
+the measured work directly to those K calls. It does not rule out an
+effect of changing the linked binary. The cost regression remains open.
+Both dependent runs passed all 19 cases. Both Cargo exits were 101 and
+the comparison exits 1. The integration result earns no rung 3 credit.
