@@ -9,8 +9,8 @@
       "laser build migration.lsrk --lean --release --target=native64 --emit-abi abi --static-lib libmigration.a",
       "laser build migration.lsrk --lean --release --target=wasm32"
     ],
-    "approved": 15,
-    "residual": 2
+    "approved": 95,
+    "residual": 53
   },
   "rung2": {
     "commands": [
@@ -21,7 +21,7 @@
     ],
     "harvested": 132,
     "cases": 29,
-    "passed": 39,
-    "refused": 2
+    "passed": 314,
+    "refused": 4
   }
 }

@@ -23,6 +23,7 @@ rustc --edition 2021 -C panic=abort capture.rs -O "${deps[@]}" -o capture
 ./capture >capture.log
 cmp calls "$dir/oracle/calls"
 cmp ids "$dir/oracle/ids"
+source "$dir/oracle/observe.sh"
 python3 "$dir/oracle/replay.py"
 "$LASER" test replay.lsrk --json >test.json
 sed '/^  if cs_p_exact_id/s/syntax-legacy-enum/syntax-legacy-enumx/' replay.lsrk >mutant.lsrk
