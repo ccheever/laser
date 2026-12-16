@@ -12,7 +12,7 @@ def sweep():
         assert r['result']=='refused' or (r['result']=='SURVIVED' and (r['file'],r['line'],r['was']+' to '+r['became']) in survivors),r
         assert r['source'].strip()==Path(r['file']).read_text().splitlines()[int(r['line'])-1].strip(),r
     with Path('oracle/mutations.tsv').open('w') as handle:
-        writer=csv.DictWriter(handle,fieldnames=list(live[0]),delimiter='\t',lineterminator='\n')
+        writer=csv.DictWriter(handle,fieldnames=list((live or history)[0]),delimiter='\t',lineterminator='\n')
         writer.writeheader()
         for name in files:
             writer.writerows(r for r in live+history if r['file']==name+'.lsrk')
@@ -21,7 +21,7 @@ def sweep():
         return dict(seeded=len(rows),refused=sum(r['result']=='refused' for r in rows),
                     equivalent=sum(r['result']=='SURVIVED' for r in rows),
                     pins={k:v['pin'] for k,v in pins.items() if any(r['file']==k+'.lsrk' for r in rows)})
-    return dict(command='bash oracle/sweep.sh '+' '.join(current),**counts(live),historical=counts(history))
+    return dict(command='bash oracle/sweep.sh '+' '.join(current) if current else None,**counts(live),historical=counts(history))
 
 def identity():
     base=Path("../../../base/snapshot")

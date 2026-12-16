@@ -76,8 +76,6 @@ provider files beside the entry module. No shared declaration is
 maintained here. The lead join and this group use the same snapshot
 007 TOML reader. stream.lsrk uses the joined digest compressor directly.
 
-Scaffolding comprises 3,129 lines of oracle code and 1,057 lines of adapter
-Rust. Counts exclude data, generated bindings, docs and check.sh.
 
 
 ## What was measured
@@ -103,12 +101,13 @@ eight extra UTF-8 window cases. A seeded generator runs 5.4 million
 comparisons. It covers both archive builders, catalogue flags and
 rustflags on selected tokens and independent lists.
 
-For this revision the full check seeds projection.lsrk and queue.lsrk
-and runs the targeted regressions for these two edited modules.
-A change to other implementations or their vectors invalidates
-their earlier measurements. Evidence separates live results from historical
-records, which retain their original compiler pins. New fingerprints
-cover the compiler, replay body and vendor bytes. The bypass probe
+The full check verifies the recorded mutation inputs before reuse.
+A changed signature, driver, compiler or row digest triggers a sweep
+of the affected module. The first stage runs only that module's
+vectors in Wasm with the shared layout bulk-memory wrapper. The
+second uses native and Pilot replay with the existing loan controls.
+Earlier records retain their compiler pins under historical.
+The bypass probe
 checks the entire forwarding list. The same instrumented build
 also calls each edited export and replaces the answer in turn. The return-value control also
 builds one Rust substitution for each of the five archive APIs.

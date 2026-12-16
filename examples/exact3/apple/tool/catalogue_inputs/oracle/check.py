@@ -22,6 +22,8 @@ def source():
     return join.join(body)
 
 def tests():
+    for path in sorted(Path('oracle/bounds').glob('*.lsrk')):
+        yield path.read_text()
     yield Path("oracle/queue.lsrk").read_text()
     yield Path("oracle/projection.lsrk").read_text()
     yield Path("oracle/recipe.lsrk").read_text()
@@ -79,4 +81,5 @@ def wasm():
     passed=int(run('node',root/'oracle/wasm.js',str(count)))
     assert passed==count
     good,total=map(int,re.search(r'LEAN (\d+)/(\d+)',log).groups())
-    return dict(command="laser "+" ".join(cmd),approved=good,residual=total-good,replay=f"node oracle/wasm.js {count}",passed=passed)
+    return dict(command="laser "+" ".join(cmd),approved=good,residual=total-good,replay=f"node oracle/wasm.js {count}",passed=passed,
+                wrapper=Path(os.environ['LASER_WASM_CC']).name, clang=run(os.environ['LA_WASM_CLANG'],'--version').splitlines()[0])

@@ -704,3 +704,41 @@ mutable task slice plus an issued length would remove those copies.
 A per-worker index could avoid a linear search for each reply, with
 the same identity, ownership, cancellation and order checks. Neither
 optimization has been measured here.
+
+## Second archive audit on 3214567e
+
+The high byte of a short length is always zero. The 255, 256 and
+389 byte examples exercise both sides of the first carry and check
+the start of the following argument. For the flag scan a single
+loan cannot expose changes to an incoming flag. The new 100,007
+byte case checks that a second loan can introduce a flag and cannot
+invent one. Both faults now fail in the per-file and whole-group K
+replays. The archive and eleven stale samples each ran with two
+workers and at most 40 mutants. See oracle/audit-round-two.json.
+
+The small Wasm stack made a local array the wrong representation
+for the second loan. A sized arena lets all four modes run exactly
+the same example. The wrapper selects bulk memory for the group so
+a lowered copy does not need a libc memmove symbol. This run used
+Apple clang 21. The independent audit used Clang 18 on Linux.
+
+These nine pairs per workload are from the audit refresh before
+joining the root manifest provider. Each timing column is a median
+for a whole batch. The ratio column takes the median of individual
+pairs, with the full observed range beside it. Peak resident bytes
+include the process. Workloads and controls follow the archive
+audit above. The control is reported without subtracting its cost.
+
+| Workload | K ms | Rust ms | Control ms | Paired K/Rust | Min–max | K RSS bytes | Rust RSS bytes |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| jobs_for 20000 cycles | 6.887 | 15.293 | 10.565 | 0.438 | 0.187–1.217 | 2,588,672 | 2,637,824 |
+| jobs_result 20000 cycles | 17.598 | 10.840 | 9.424 | 1.726 | 1.152–3.334 | 2,768,896 | 2,768,896 |
+| one_directory 10000 cycles | 387.910 | 16.170 | 13.898 | 15.112 | 9.689–30.918 | 3,260,416 | 2,949,120 |
+| recipe_batch 10000 cycles | 959.145 | 35.339 | 26.044 | 25.796 | 13.634–37.910 | 3,620,864 | 2,981,888 |
+| archive_rows 2000 cycles | 108.630 | 61.532 | 50.981 | 1.548 | 1.160–2.813 | 3,293,184 | 3,620,864 |
+
+The archive adapter used less peak memory but was slower in all
+nine pairs. The scalar jobs measurement does not predict the linked
+Result path. Queue reconstruction and repeated conversions across
+the ABI remain expensive. Keep Rust in place. The integrated test
+runs compare outcomes and cannot establish timing parity.

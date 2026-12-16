@@ -268,6 +268,10 @@ fn at_ci_probe_storage(){
 
 #[test]
 fn at_ci_probe_projection(){
+    assert_eq!(LockProjection::growth(0),1);
+    assert_eq!(LockProjection::growth(0x7fff_ffff),0xffff_fffe);
+    assert_eq!(LockProjection::growth(0x8000_0000),0xffff_ffff);
+    assert_eq!(LockProjection::growth(0xffff_ffff),0xffff_ffff);
     // Only the oracle uses toml::to_string. Compare the exact bytes
     // before hashing, including the real workspace and every package.
     let full=fs::read(root().join("Cargo.lock")).unwrap();

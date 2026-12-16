@@ -17,8 +17,10 @@ u32 ends. It emits the 64 lowercase hex bytes.
 
 ## For the lead
 
-Please refresh aggregate.csv from this coverage.csv. The resolver
-uses cargo_config.lsrk. The current aggregate names config.lsrk.
+Please refresh the archive_recipes.rs note in aggregate.csv from
+coverage.csv. The older "Host lends valid UTF-8 process arguments"
+omits the window loans, u64 continuation check and string materialization.
+The cargo_config.lsrk filename is now correct.
 The archive interfaces now preserve embedded NUL. at_catalogue_recipe
 keeps its call signature. Consumers must decode length-prefixed frames.
 at_catalogue_flags accepts two additional fields (offset and prior,

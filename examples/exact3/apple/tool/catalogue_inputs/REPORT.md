@@ -13,7 +13,7 @@ ordering remain in Rust. Keep shipping Rust.
 | 1 | 0 | 0 | |
 | 2 | 5 | 1,912 | One complete, three partial, one replayed. |
 | 3 | 0 | 0 | Adapter ownership and the Swift gate remain open. |
-| 4 | 0 | 0 | Coordinator re-audit pending. |
+| 4 | 0 | 0 | No adoption claim. |
 | Total | 7 | 4,015 | See coverage.csv. |
 
 ## Changes and outstanding work
@@ -62,61 +62,55 @@ Nine rotated comparisons are in oracle/projection-pairs.json.
 
 ## Combined verification
 
-The full comparison in oracle/results.py passed in a new disposable
-workspace. It waited for the lock-only SDK run to finish before
-replacing that workspace. Both rows remain partial at rung 2.
-The compiler was 3214567e. The original Rust pin was fa6a2bcc and
-rustc reported 1.100.1. All five vendored files matched snapshot 007.
+The second audit confirmed archive_recipes.rs at rung 2. All 523
+cases passed in optimized native, ASan/UBSan, Pilot and Wasm on
+3214567e. Native Lean approved 2,589 sites with 1,528 residual checks.
+Wasm approved 7,917 with 1,814 residual checks using the shared
+bulk-memory wrapper and Apple clang 21. Linux Clang 18 was tested by
+the auditor only. The original Rust pin is fa6a2bcc. All five
+vendored files match snapshot 007.
 
-All 506 cases passed on optimized native, ASan/UBSan, Pilot and
-Wasm. Lean approved 2,584 native sites with 1,528 residual checks.
-After adding two queue assertions and rerunning all replay modes,
-Wasm had 7,632 approvals and 1,806 residuals. The full Apple build
-at 9103dc16d5 compiled 503 sources in 14 groups with 16,710 approvals
-and 9,539 residuals. The earlier duplicate numeric definitions no
-longer block this build.
+The archive comparison matched 179 fixed cases and 5.4 million
+generated calls. The continuation test streamed 4 GiB. Other checks
+matched one million job values, one million lossy UTF-8 conversions,
+one million Unix path lookups, 10,002 runner cases and 120 process
+results. The loan tests and all five Rust harvest tests passed.
 
-The archive differential matched 179 fixed comparisons and 5.4
-million generated calls. Other comparisons matched one million job
-values, one million lossy UTF-8 conversions, one million Unix path
-lookups, 10,002 runner cases and 120 process results. The loan
-checks and all five Rust harvest tests passed.
+The initial full run began with 517 cases. The final standalone
+rerun includes the new boundary checks and a factored cursor step.
+The linked library was rebuilt before the cursor step changed.
+The initial results are recorded separately in evidence.json.
 
 All 22 group tests, 12 opt-in SDK metadata tests and 13 exact-macos
-library tests passed. One dependent test was ignored. The linked
-and unmodified exact-apple-tool libraries each passed 424 tests,
-ignored 43 and failed one. Both library commands exited 101. The
-same test at ratchets_tests.rs:119 reported "Swift has 23066 lines,
-ceiling 23000" in both runs. Failure names and suite counts matched.
-These were macOS library targets.
+library tests passed. One dependent test was ignored. Both stock
+and linked exact-apple-tool runs exited 101 with 424 passed, 43
+ignored and one failure. Both reported "Swift has 23066 lines,
+ceiling 23000" at ratchets_tests.rs:119. The harness compares
+failure names and suite counts. This gate still blocks rung 3.
 
 The probe compared 2,048 batches and detected 88 of 88 disabled
-forwards and 27 of 27 changed answers. This includes queue creation,
-dispatch, settlement and the lock projection. Five Rust archive
-substitutions were detected separately. Two queue mutations initially
-survived. New assertions reject excess issued counts and a serial
-zero-job reply with the wrong entry. The final sweep rejected all
-four queue changes and three of four projection changes. See the
-validation invariant in mutation-survivors.tsv. All seven targeted
-changes were rejected. The earlier 156 sampled and 29 targeted
-measurements retain their own pins outside the live counts.
+forwards and 27 of 27 changed answers. Five Rust archive substitutions
+were detected separately. The twelve new mutation samples rejected
+457 of 466 changes. With 80 carried results the total is 535 refused
+and 11 equivalent. See mutation-survivors.tsv for each reason. The
+whole check validated all 546 stored results without counting them
+as live mutations. The targeted checks refused 21 new faults and retained
+17 previously refused changes.
 
-The repository command npm run check timed out at 60.01, 60.05
-and 60.02 seconds. All four components passed separately, including
-seven budget categories, 22 cap tests, issue format and 2,475
-references in 337 LLP documents. The failures and individual
-outputs are in evidence.json.
+The repository command npm run check timed out after 60.09 seconds.
+All four components passed separately, covering seven budget
+categories, 22 cap tests, issue format and 2,475 references across
+337 documents. See evidence.json for output and exit codes.
+
+The Apple join across 14 groups compiled 503 sources with 16,715
+Lean approvals and 9,539 residual checks.
 
 ## Performance
 
-The linked queue took 11.816 times as long as the optimized shipping
-Rust runner for 50 entries sharing one directory (nine paired runs,
-5.536–33.233). Median process peaks were 3,260,416 and 2,932,736
-bytes. Each batch copies 2,550 dispatch records to rebuild arenas.
-The lock projection alone took 0.979 times as long as optimized Rust
-with moves and 0.721 times as long as the shipping clone path. Both
-ranges crossed parity. The complete discovery comparison is open.
-See research.md and oracle/{queue,projection}-pairs.json.
+The linked archive took 1.548 times as long as optimized Rust at
+the median of nine pairs (1.160–2.813). Median process peaks were
+3,293,184 and 3,620,864 bytes. See research.md and oracle/pairs.json.
+The integrated discovery timing is still open. Keep Rust in place.
 
 ## Earlier measurements
 
