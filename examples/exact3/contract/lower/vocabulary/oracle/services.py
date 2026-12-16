@@ -8,7 +8,8 @@ from join import joined,src
 # including helpers already present in the standalone library.
 exports={'vocabulary_job':['cl_render_vocabulary'],
          'hints':['cl_hint_open','cl_hint_tag','cl_hint_refusal']}
-services={'vocabulary_job':['test_cl_rule_render','test_cl_editor_success','test_cl_editor_errors'],
+services={'host_rows':['test_cl_host_descriptions','test_cl_host_invalid_targets','test_cl_host_tree'],
+          'vocabulary_job':['test_cl_rule_render','test_cl_editor_success','test_cl_editor_errors'],
           'dataset_writer': ['test_cl_dataset_body','test_cl_dataset_failures','test_cl_dataset_begin'],
           'hints': ['test_cl_hint_tags','test_cl_hint_words']}
 
@@ -28,7 +29,7 @@ def add_services(source, siblings):
     external=set()
     for path in siblings:
         external.update(declarations(path.read_text())[1])
-    roots=['cl_dataset_write_project','cl_editor_grammar_job','plan_asm_bool']
+    roots=['cl_dataset_write_project','cl_editor_grammar_job','cl_style_hosts_walk','cl_style_hosts_targets','plan_asm_bool']
     exported=set()
     for module,keys in exports.items():
         published=declarations(joined(src/'shared'/(module+'.lsrk')))[1]
@@ -44,4 +45,11 @@ def add_services(source, siblings):
             assert value.startswith('fn '+key+'('),key
             value='@export_abi\npub '+value
         extra.append(value)
-    return source+'\n'+'\n'.join(extra)
+    return expose_predicates(source)+'\n'+'\n'.join(extra)
+
+def expose_predicates(source):
+    # Expose the actual private predicates to the generated differential.
+    for key in ('cl_style_hosts_sets','cl_style_hosts_column'):
+        assert source.count('\nfn '+key+'(')==1
+        source=source.replace('\nfn '+key+'(', '\n@export_abi\npub fn '+key+'(')
+    return source

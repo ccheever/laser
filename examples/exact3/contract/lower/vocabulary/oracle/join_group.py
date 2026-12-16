@@ -42,6 +42,7 @@ def assemble(work):
         if match[1] not in present:
             end=starts[i+1].start() if i+1<len(starts) else len(staged)
             body.append('\n'+staged[match.start():end].expandtabs(2))
+    imports=[s.replace("cl_view_add, cl_view_next","cl_view_add, cl_view_find, cl_view_next") for s in imports]
     from services import add_services
     result=add_services(joined(root/'shared/messages.lsrk')+'\n'+''.join(body),siblings)
     return '\n'.join(imports)+'\n'+import_records(result)

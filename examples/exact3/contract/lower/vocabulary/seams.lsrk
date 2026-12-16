@@ -1,3 +1,6 @@
+from "views.lsrk" import ClViewRow, cl_view_add, cl_view_find, cl_view_next
+from "host_rows.lsrk" import cl_host_walk, cl_host_targets
+from "host_ops.lsrk" import cl_assets_origin
 from "vocabulary_job.lsrk" import ClEditorJob, cl_editor_begin, cl_editor_reply
 from "dataset_writer.lsrk" import ClDatasetWriter, cl_dataset_write_begin, cl_dataset_write_key, cl_dataset_write_reply, cl_dataset_write_finish
 from "records.lsrk" import PlanSession, PlanText, PlanCodePatch, PlanTable, PlanAsm, PlanCode, PlanStrings
@@ -114,3 +117,68 @@ pub fn cl_editor_grammar_job(root: u32, handles, errors: Slice[u32], edit diagno
       diagnostics[i]=messages.at(job.first+i)
   else if errors.len!=0: return none
   return job.stage
+
+// A non-element lends every child list separately. elements has one
+// tag and attribute range per preorder item, with zero tag width on
+// branches. The lease owns list boundaries and parent links.
+@export_abi
+pub fn cl_style_hosts_walk(roots: u32, lists, widths: Slice[u32], text: Slice[u8], elements, attrs, expr, classes, details: Slice[u32], edit index: Slice[u32], edit ids: Slice[u32], edit nodes: Slice[u32], edit projected: Slice[u32], edit svg: Slice[u8]) -> u64:
+  facets fuel
+  let bad: u64=0xffffffffffffffff
+  let none: u32=4294967295
+  if elements.len%4!=0 or elements.len/4!=lists.len: return bad
+  var rows: Arena[ClViewRow]=arena_new(0)
+  if cl_view_add(edit rows:, generation: 1, source: 0, scope: 0, kind: 13, width: roots)!=0: return bad
+  var node: u32=0
+  while true:
+    let pending=rows.at(rows.len-1).pending
+    if pending==none: break
+    let head=rows.at(pending)
+    if head.kind==13:
+      if node>=lists.len: return bad
+      let stop=lists[node]
+      var start: u32=0
+      if node>0: start=lists[node-1]
+      if start>stop or stop>widths.len: return bad
+      var kind: u32=6
+      if elements[node*4]!=elements[node*4+1]:
+        if stop-start!=1: return bad
+        kind=0
+      if cl_view_add(edit rows:, generation: 1, source: node, scope: 0, kind:, width: stop-start)==none: return bad
+      node+=1
+    else:
+      let child=lists[head.source]-head.arity+head.count
+      if cl_view_add(edit rows:, generation: 1, source: child, scope: 0, kind: 13, width: widths[child])==none: return bad
+  if node!=lists.len or rows.len-1-node!=widths.len: return bad
+  return cl_host_walk(rows:, generation: 1, component: 0, text:, elements:, attrs:, expr:, classes:, details:, edit index:, edit ids:, edit nodes:, edit projected:, edit svg:)
+
+// The Rust provider exposes name and origin strings. Recover the same
+// source mask as cl_icons_targets without parsing English in the adapter.
+@export_abi
+pub fn cl_style_hosts_targets(names: Slice[u8], ends: Slice[u32], edit shipped: Slice[u32], edit origins: Slice[u8], edit text: Slice[u8], edit targets: Slice[u32]) -> u32:
+  facets fuel
+  let none: u32=4294967295
+  if shipped.len%3!=0: return none
+  var at: u32=0
+  for i in 0..<shipped.len/3:
+    let p=i*3
+    let stop=shipped[p+2]
+    if shipped[p]>shipped[p+1] or shipped[p+1]>names.len or at>=stop or stop>ends.len: return none
+    let name=names.take(shipped[p+1]).tail(shipped[p])
+    var mask: u32=0
+    var start=shipped[p+1]
+    for j in 0..<4:
+      if at==stop: break
+      let end=ends[at]
+      if end<start or end>names.len: return none
+      let bit=as_u32(1)<<j
+      let size=cl_assets_origin(name:, bit:, edit dst: origins)
+      if size==none: return none
+      if size==end-start and names.eq_at(start,origins.take(size)):
+        mask=mask|bit
+        at+=1
+        start=end
+    if at!=stop: return none
+    shipped[p+2]=mask
+  if at!=ends.len: return none
+  return cl_host_targets(names:, shipped:, start: 0, edit origins:, edit text:, edit targets:)

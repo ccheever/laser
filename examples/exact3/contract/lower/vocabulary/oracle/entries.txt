@@ -28,8 +28,9 @@ runtime cl_part_colors_components
 runtime cl_part_colors_declaration
 runtime cl_part_colors_property
 runtime cl_part_colors_style
-runtime cl_style_hosts_parents
+runtime cl_style_hosts_targets
 runtime cl_style_hosts_undrawn
+runtime cl_style_hosts_walk
 runtime cl_tags_attr
 runtime cl_tags_entry
 runtime cl_tags_html_tag

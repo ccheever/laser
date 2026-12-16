@@ -11,7 +11,7 @@ from pathlib import Path
 
 from join_group import assemble, wasm_join, modules
 from vocabulary_cases import tests
-from services import examples
+from services import examples, expose_predicates
 from tool_identity import identity, require_unchanged
 from base_snapshots import audit_base
 from inputs import generated
@@ -77,7 +77,7 @@ def rust():
     args = ['rustc','--edition=2021','-O','-C','panic=abort']
     for folder in sorted(search):
         args.extend(['-L',f'dependency={folder}'])
-    for name in ['contract_lower','exact_kernel_style','exact_motion']:
+    for name in ['contract_lower','exact_kernel_style','exact_motion','contract_syntax']:
         args.extend(['--extern',f'{name}={libs[name]}'])
     return args
 
@@ -174,6 +174,7 @@ if mode!='integrate':
     changed=source
     for file,before,after in seeds:
         original=''.join(line for line in Path(file).read_text().splitlines(True) if not line.startswith('from '))
+        if file=='style_hosts.lsrk': original=expose_predicates(original)
         assert original in changed and before in original
         changed=changed.replace(original,original.replace(before,after,1))
     mutant.write_text(changed+'\n'+cases)
@@ -195,7 +196,7 @@ if mode!='integrate':
                            approved=approved,residual=total-approved),
                 rung2=dict(rendered_bytes=constants.stat().st_size,rendered_sha256=hashlib.sha256(constants.read_bytes()).hexdigest(),commands=['cargo build --release --offline --locked -p contract-lower',
                                      'rustc -O oracle/scan.rs','rustc -O oracle/generated.rs',
-                                     'rustc -O oracle/reference.rs','rustc -O oracle/job_cases.rs','laser test parity.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json',
+                                     'rustc -O oracle/reference.rs','rustc -O oracle/job_cases.rs','rustc -O oracle/host_cases.rs','laser test parity.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json',
                                      'laser build suite.lsrk --release --lean --target=wasm32',
                                      'node oracle/wasm.js','laser test mutated.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json'],
                            declarations=len(declarations(constants)),passed=passed,vectors=len(raw.splitlines()),
