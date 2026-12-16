@@ -25,5 +25,4 @@ attach_optional_bridges
     (carrier,raster)
 
 emit_row_raster_list_links
-    let [session,viewport,owner,_]=super::SwiftHooks{row_recycle:true,row_raster,scroll:true,..Default::default()}.provider_loans(false);
-    k::string(|d|k::at_emit_row_raster_list_links(row_raster,session.as_bytes(),viewport.as_bytes(),owner.as_bytes(),d))
+    k::render(&[],3+row_raster as u32,&[],&[],&[],&[],&[])

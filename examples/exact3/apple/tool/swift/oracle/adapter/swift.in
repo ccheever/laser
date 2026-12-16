@@ -2,8 +2,7 @@ account_delivery_hooks
     k::string(k::at_account_delivery_hooks)
 
 emit_image_loader_hooks
-    let [session,viewport,owner,_]=SwiftHooks{images:true,..Default::default()}.provider_loans(false);
-    source.push_str(&k::string(|d|k::at_emit_image_loader_hooks(session.as_bytes(),viewport.as_bytes(),owner.as_bytes(),d)));
+    source.push_str(&k::render(&[],2,&[],&[],&[],&[],&[]));
 
 configure_window_hosts
         let presentations:Vec<u8>=plan.routes.iter().map(|r| match r.presentation {
@@ -11,14 +10,28 @@ configure_window_hosts
             exact_plan::RoutePresentation::ModalOnCompact=>2,
             _=>0
         }).collect();
-        let mut bits=[0;7];
-        let n=k::at_swift_configure_window_hosts(self.resident,navigation,in_app_abi,styled,development,dynamic_core,
-            crate::selection::keyboard_geometry(plan),plan.route_splits.len().try_into().unwrap(),&presentations,&mut bits).unwrap();
-        assert_eq!(n,7);
+        let events:Vec<u8>=plan.handlers.iter().map(|h|h.event as u8).collect();
+        let splits:Vec<u32>=plan.route_splits.iter().flat_map(|s|[s.route.0,s.width,s.min_pane,s.max_pane]).collect();
+        let mut words=Vec::new();
+        for r in &plan.routes {
+            let t=plan.str(r.detents);
+            words.extend(u32::try_from(t.len()).unwrap().to_le_bytes());
+            words.extend(t.as_bytes());
+        }
+        let data=k::bytes(|d|k::at_swift_plan(self.resident,navigation,in_app_abi,styled,development,dynamic_core,
+            &events,&presentations,&splits,&words,d));
+        let (header,mut rows)=data.split_at(7);
+        let bits:[u8;7]=header.try_into().unwrap();
         [self.window_host,self.keyboard_geometry,self.in_app_abi,self.in_app_styled,self.route_split,
             self.modal_sheets,self.window_split_acceptance]=bits.map(|x|x!=0);
-        self.route_splits=window_hooks::route_split_specs(plan);
-        self.route_detents=window_hooks::route_detent_specs(plan);
+        self.route_splits=(0..k::cell(&mut rows)).map(|_|(k::cell(&mut rows),k::cell(&mut rows),
+            k::cell(&mut rows),k::cell(&mut rows))).collect();
+        self.route_detents.clear();
+        while !rows.is_empty(){
+            let id=k::cell(&mut rows);
+            let v=(0..k::cell(&mut rows)).map(|_|k::frame(&mut rows)).collect();
+            self.route_detents.push((id,v));
+        }
 
 scene_catalogue
     k::string(|d|k::at_scene_catalogue(vectors,scene_admission,native_hints,typography,images,d))

@@ -1,0 +1,63 @@
+@export_abi
+pub fn test_at_plan_rows() -> bool:
+	facets fuel
+	var splits: FixedArray[u32,4]=fixed_new()
+	splits[0]=19
+	splits[1]=1024
+	splits[2]=400
+	splits[3]=0xffffffff
+	var dst: FixedArray[u8,128]=fixed_new()
+	let words=b"\x00\x00\x00\x00\x12\x00\x00\x00\xc2\xa0medium, large \xc2\xa0"
+	let n=at_swift_plan(resident: false, navigation: true, abi: false, styled: true, development: true, dynamic_core: false, events: b"\x01W", presentations: b"\x00\x02", splits: splits.as_slice(), words:, edit dst: dst.as_mut_slice())
+	if n!=54: return false
+	if not dst.as_slice().eq_at(0,b"\x01\x01\x00\x01\x01\x01\x01\x01\x00\x00\x00"): return false
+	if dst.as_slice().read_u32_le(11)!=20 or dst.as_slice().read_u32_le(23)!=0xffffffff: return false
+	if dst.as_slice().read_u32_le(27)!=2 or dst.as_slice().read_u32_le(31)!=2: return false
+	return dst.as_slice().eq_at(35,b"\x06\x00\x00\x00medium\x05\x00\x00\x00large")
+
+@export_abi
+pub fn test_at_plan_invalid() -> bool:
+	facets fuel
+	var s: FixedArray[u32,4]=fixed_new()
+	var dst: FixedArray[u8,48]=fixed_new()
+	let short=b"\x01\x00\x00\x00"
+	for n in 0..<5:
+		if at_swift_plan(resident: false, navigation: true, abi: false, styled: false, development: false, dynamic_core: false, events: b"", presentations: b"x", splits: s.as_slice(), words: short.take(n), edit dst: dst.as_mut_slice())!= -4294967296: return false
+	s[0]=0xffffffff
+	for n in 1..<5:
+		if at_swift_plan(resident: false, navigation: true, abi: false, styled: false, development: false, dynamic_core: false, events: b"", presentations: b"", splits: s.as_slice().take(n), words: b"", edit dst: dst.as_mut_slice())!= -4294967296: return false
+	return true
+
+@export_abi
+pub fn test_at_job_rejections() -> bool:
+	facets fuel
+	var s: FixedArray[u32,3]=fixed_new()
+	var flags: FixedArray[u8,121]=fixed_new()
+	var d: FixedArray[u8,128]=fixed_new()
+	var b: FixedArray[u8,1]=fixed_new()
+	flags[95]=1
+	flags[98]=1
+	let bytes=b"\x02\x00\x00\x00\x01\x00\x00\x00\x01\x00\x00\x00\xff"
+	for i in 1..<14:
+		if at_swift_job(flags: flags.as_slice(), mode: 0, splits: s.as_slice().take(0), routes: bytes.take(i), auth: b"", surface: b"", contacts: b"", edit scratch: b.as_mut_slice(), edit dst: d.as_mut_slice())!= -4294967296: return false
+	if at_swift_job(flags: flags.as_slice(), mode: 1, splits: s.as_slice(), routes: b"", auth: b"", surface: b"", contacts: b"", edit scratch: b.as_mut_slice(), edit dst: d.as_mut_slice())!= -4294967296: return false
+	if at_swift_job(flags: flags.as_slice(), mode: 5, splits: s.as_slice(), routes: b"", auth: b"", surface: b"", contacts: b"", edit scratch: b.as_mut_slice(), edit dst: d.as_mut_slice())!= -4294967296: return false
+	if at_swift_job(flags: b"", mode: 0, splits: s.as_slice(), routes: b"", auth: b"", surface: b"", contacts: b"", edit scratch: b.as_mut_slice(), edit dst: d.as_mut_slice())!= -4294967296: return false
+	let n=at_swift_job(flags: flags.as_slice(), mode: 1, splits: s.as_slice().take(0), routes: b"", auth: b"", surface: b"", contacts: b"", edit scratch: b.as_mut_slice(), edit dst: d.as_mut_slice())
+	return n< -1 and n> -4294967296
+
+@export_abi
+pub fn test_at_plan_words() -> bool:
+	facets fuel
+	var s: FixedArray[u32,1]=fixed_new()
+	var dst: FixedArray[u8,128]=fixed_new()
+	let raw=b"\x03\x00\x00\x00,, \x05\x00\x00\x00a\tb,c"
+	let size=at_swift_plan(resident: false, navigation: false, abi: true, styled: false, development: true, dynamic_core: false, events: b"", presentations: b"ab", splits: s.as_slice().take(0), words: raw, edit dst: dst.as_mut_slice())
+	if size!=34 or dst.as_slice().read_u32_le(11)!=2 or dst.as_slice().read_u32_le(15)!=3: return false
+	if not dst.as_slice().eq_at(19,b"\x01\x00\x00\x00a\x01\x00\x00\x00b\x01\x00\x00\x00c"): return false
+	for i in 0..<34:
+		let count=at_swift_plan(resident: false, navigation: false, abi: true, styled: false, development: true, dynamic_core: false, events: b"", presentations: b"ab", splits: s.as_slice().take(0), words: raw, edit dst: dst.as_mut_slice().take_mut(i))
+		if i<7:
+			if count!= -7: return false
+		else if count!= -34: return false
+	return at_swift_plan(resident: false, navigation: true, abi: false, styled: false, development: true, dynamic_core: false, events: b"", presentations: b"a", splits: s.as_slice().take(0), words: b"\x01\x00\x00\x00\xff", edit dst: dst.as_mut_slice())== -4294967296

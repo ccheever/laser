@@ -10,12 +10,29 @@ fn save(row: serde_json::Value) {
 
 #[cfg(test)]
 impl SwiftHooks {
+    fn provider_loans(&self, shared: bool) -> [String;4] {
+        let [mut session, mut viewport, mut owner, mut app] = [String::new(),String::new(),String::new(),String::new()];
+        window_hooks::emit_session_hooks(&mut session, self.window_host, self.in_app_abi,
+            self.in_app_styled, self.resident, self.route_split, &self.route_splits, &self.route_detents);
+        self.emit_viewport_hooks(&mut viewport);
+        window_hooks::emit_owner_hooks(&mut owner, self);
+        window_hooks::emit_app_hooks(&mut app, shared, self.ibex_carrier);
+        [session,viewport,owner,app]
+    }
+
     fn capture(&self, part: &str, answer: &str) {
+        self.trace_job(part,answer);
         let shared=self.window_host && self.in_app_abi && self.delivery==DeliveryHooks::View;
         let [session,viewport,owner,app]=self.provider_loans(shared);
         save(serde_json::json!([part,self.swift_bits().to_vec(),session,viewport,owner,app,
               self.auth.as_deref().unwrap_or_default(),self.world_surface.as_deref().unwrap_or_default(),
               self.contacts(),answer]));
+    }
+
+    fn trace_job(&self, part:&str, answer:&str) {
+        save(serde_json::json!(["job",part,self.swift_bits().to_vec(),self.split_cells(),self.route_bytes(),
+            self.auth.as_deref().unwrap_or_default(),self.world_surface.as_deref().unwrap_or_default(),
+            self.contacts(),answer]));
     }
 
     fn trace_emit(&self, dst:&mut String) {
@@ -93,5 +110,17 @@ fn swift_reference() {
         h.world_surface=Some("view".into());
         h.contact_surfaces=vec!["a".into(),"中".into()];
         h.trace_emit(&mut String::new());
+    }
+    for i in 0..12 {
+        let mut h=SwiftHooks{window_host:true,route_split:true,modal_sheets:true,in_app_abi:true,
+            in_app_styled:i%2==0,resident:i%3==1,appearance:i%2!=0,ibex_carrier:i%3==0,
+            delivery:DeliveryHooks::View,..Default::default()};
+        h.route_splits=(0..i*3).map(|id|(id+1,id*300,u32::MAX-id,0)).collect();
+        h.route_detents=vec![(0,vec![]),(1,vec!["unknown".into()]),(2,vec!["medium".into(),"large".into()]),
+            (u32::MAX,vec!["fit-content".into(),"fit-content".into(),"1e70".into(),"60%".into(),"0".into()]),
+            (4,vec!["5e-324%".into(),"1.25".into(),"100.01%".into(),"NaN".into(),"123.000004".into(),"∞".into()])];
+        let mut answer=String::new();
+        h.emit(&mut answer);
+        h.trace_job("emit",&answer);
     }
 }

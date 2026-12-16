@@ -5,7 +5,7 @@ def join(work):
     shutil.copyfile("../types.lsrk",work/'types.lsrk')
     modules = Path('order').read_text().splitlines()
     providers = ['controls/append','controls/gesture_hooks','controls/control_hooks','seeds/hooks','packages/hooks',
-                 'world/escape','world/bytes','world/headers','world/emit']
+                 'selection/properties','world/escape','world/bytes','world/headers','world/emit']
     inputs = [Path(m) for m in modules if m.startswith('vendor/')]
     inputs += [Path('../'+m+'.lsrk') for m in providers]
     inputs += [Path(m) for m in modules if not m.startswith('vendor/')]

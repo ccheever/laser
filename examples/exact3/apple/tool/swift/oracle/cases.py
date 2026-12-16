@@ -32,24 +32,27 @@ def collect(trace,names,record):
     matched={name:set() for name in names}
     standard=set()
     extra=set()
+    windows=set()
     for line in trace.read_bytes().splitlines():
         name,raw=line.split(b'\t',1)
+        if json.loads(raw)[0]=='job':
+            windows.add(raw)
+            continue
         if name: matched[name.decode()].add(hashlib.sha256(raw).hexdigest())
         if json.loads(raw)[0] in ('origin_source','sdk','inspector'): extra.add(raw)
         else: standard.add(raw)
     missing=[key for key,items in matched.items() if not items]
     assert not missing,missing
-    files={'hooks':sorted(standard),'fixtures':sorted(extra)}
+    files={'hooks':sorted(standard),'fixtures':sorted(extra),'jobs':sorted(windows)}
     for field,rows in files.items():
         raw=b'\n'.join(rows)+b'\n'
         path=Path('oracle/'+field+'.jsonl.gz')
-        if record and field=='fixtures': path.write_bytes(gzip.compress(raw,mtime=0))
+        if record and field=='jobs': path.write_bytes(gzip.compress(raw,mtime=0))
         assert raw==gzip.decompress(path.read_bytes()),field
     index={k:sorted(v) for k,v in matched.items()}
     path=Path('oracle/case-index.json')
-    if record: path.write_text(json.dumps(index,indent=2)+'\n')
     assert index==json.loads(path.read_text())
-    return dict(hooks=len(standard),fixtures=len(extra),original_cases=len(matched))
+    return dict(hooks=len(standard),fixtures=len(extra),original_cases=len(matched),jobs=len(windows))
 
 def tests():
     cases=[Path('oracle/fixtures.lsrk').read_text()]

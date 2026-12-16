@@ -55,3 +55,22 @@ pub fn selection(dir:&Path, var:&str, ask:impl Fn(u32,bool,&[u8])->Result<u32,La
     assert!(result<2);
     result==1
 }
+
+pub fn render(flags:&[u8],mode:u32,splits:&[u32],routes:&[u8],auth:&[u8],surface:&[u8],contacts:&[u8])->String {
+    let mut scratch=Vec::new();
+    string(|dst|{
+        scratch.resize(dst.len(),0);
+        at_swift_job(flags,mode,splits,routes,auth,surface,contacts,&mut scratch,dst)
+    })
+}
+pub fn cell(data:&mut &[u8])->u32 {
+    let (head,tail)=data.split_at(4);
+    *data=tail;
+    u32::from_le_bytes(head.try_into().unwrap())
+}
+pub fn frame(data:&mut &[u8])->String {
+    let n=cell(data);
+    let (word,tail)=data.split_at(n as usize);
+    *data=tail;
+    text(word)
+}

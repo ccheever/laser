@@ -3,14 +3,21 @@ impl SwiftHooks {
         [/* fields */]
     }
 
-    fn provider_loans(&self, shared: bool) -> [String;4] {
-        let [mut session, mut viewport, mut owner, mut app] = [String::new(),String::new(),String::new(),String::new()];
-        window_hooks::emit_session_hooks(&mut session, self.window_host, self.in_app_abi,
-            self.in_app_styled, self.resident, self.route_split, &self.route_splits, &self.route_detents);
-        self.emit_viewport_hooks(&mut viewport);
-        window_hooks::emit_owner_hooks(&mut owner, self);
-        window_hooks::emit_app_hooks(&mut app, shared, self.ibex_carrier);
-        [session,viewport,owner,app]
+    fn split_cells(&self) -> Vec<u32> {
+        self.route_splits.iter().flat_map(|&(id,w,min,max)|[id,w,min,max]).collect()
+    }
+
+    fn route_bytes(&self)->Vec<u8>{
+        let mut b=Vec::new();
+        for (id,words) in &self.route_detents {
+            b.extend(id.to_le_bytes());
+            b.extend(u32::try_from(words.len()).unwrap().to_le_bytes());
+            for text in words {
+                b.extend(u32::try_from(text.len()).unwrap().to_le_bytes());
+                b.extend(text.as_bytes());
+            }
+        }
+        b
     }
 
     fn contacts(&self) -> Vec<u8> {
