@@ -24,7 +24,7 @@ these measurements separate from the session-only overlay.
 At the initial sizes in vendor/eval/oracle/adapter/bridge.rs:463,
 the seven scratch vectors total 36,864 bytes per execution. That
 exceeds the 32,768 byte one-cell allowance at 100 rows on its own.
-The first-revision live measurement has a separate increase of 5,632
+The first-revision live measurement has a separate increase of 5,496
 bytes for both one and 10,000 rows. It needs a retained-store audit.
 
 The cross-group ledger path problem seen at aa4e82d684 is resolved

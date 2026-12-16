@@ -61,7 +61,10 @@ def instrument(path, owner=None):
         entries.append(name)
         response = 'Ok(Default::default())' if name in DEFAULTS else fallback
         skip = BYPASS.replace('NAME',name).replace('RESPONSE',response)
-        changed = AFTER.replace('NAME',name).replace('RESPONSE',response)
+        # send returns a zero status on success and also writes a message.
+        # Replacing just the status with zero would be a no-op after K ran.
+        poison = 'Ok((pair as u32) ^ 1)' if name=='CpSession.send' else response
+        changed = AFTER.replace('NAME',name).replace('RESPONSE',poison)
         return header+skip+body[:check.end()]+SEEN.replace('NAME',name)+changed+body[check.end():]
     binding = r'^((?:    )?pub fn ((?!(?:new|create|destroy|from_status)\()(?:r#)?\w+)\([^\n]*\) -> Result<[^\n,]+, (?:LaserError|Error)> \{\n)((?:    [^\n]*\n|\n)*?)(?=^(?:    )?\})'
     # Exclude generated lifecycle methods and the conversion of a raw status.

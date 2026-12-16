@@ -346,3 +346,66 @@ removed. After freezing the seven new witnesses, the final table
 matched every command and receipt in evidence.json. Validation against
 that table also rejected each individual deletion. The pre-run and
 post-run archive manifests were identical for 68,812 paths.
+
+## Independent audit response
+
+The following measurements supersede the earlier joins above.
+[The response](AUDIT-RESPONSE.md) maps all five findings and the
+large-output limit to code and tests. On 31a620780c the old join
+failed LSR0105 at 1602. Keeping internal blank lines preserved
+ce_dec_inverse. The unmodified Rust oracle still yields 18 actions,
+256 retained-bit inputs and 282 distinct lowered bodies.
+
+### Guard coverage and faults
+
+The candidate finiteness refusal is reachable after a host writes
+infinity directly. Retrying with max finite succeeds. The first
+sweep over the new test exposed assertions whose deletion was
+invisible. Feed all twelve observations to the checker as data and
+change each expected field separately. This made all 40 sampled
+division faults fail. An earlier search probe accepted failure to
+reset the lower bound after the first jump. Using a second jump to
+an earlier valid byte exposed that stale search state.
+
+The final changed sweeps with two jobs and 40 faults each refused
+118 of 120. The unpaired step word and comparison after equality
+have equivalence arguments in mutation-survivors.tsv. NaN retains
+its four original rejections. Each wasm run uses the same joined K
+and committed answers as the corresponding portable test. The
+recorded Node-first sweeps passed on the unchanged copies. The
+linked check also exercises 12 specific provider mutations.
+
+### Rebuilt evidence
+
+| Graph | Approved | Residual |
+|---|---:|---:|
+| Division and pending | 644 | 836 |
+| Retention | 14 | 5 |
+| Paged jump lookup | 51 | 21 |
+| Lowering | 92 | 51 |
+| Native evaluator including paging | 2550 | 1593 |
+| Native redirects | 2569 | 457 |
+| Native mounted regions | 71 | 25 |
+| Native catalogue with selection | 721 | 380 |
+
+The first four graphs have these counts on both native and wasm32.
+The four owner libraries build with Lean and publish no numeric
+totals. All 39 portable tests passed in the archive with RUST_TREE
+unset. The nine alternating retained-bit pairs measured medians
+of 2373209 ns for Rust and 2166417 ns for K with 1048576 bytes
+of input and output per arm. Run order and load still matter.
+
+The paged path holds three u64 words per instruction before the
+caller assembles its output. Each K loan spans up to 4096 steps.
+K requests global PCs one at a time only for unresolved jumps.
+All syntax, roster and range failures precede relocation. Linked
+source and public errors preserve wide offsets. The synthetic high
+base does not measure peak memory at 2^31 instructions. Pages
+remove the two-word slice limit and still require host memory
+proportional to the result.
+
+The parent ledger accepts all 115 paths. Each group test path
+appeared exactly once across 775 coverage ledgers. Base 007
+matched all 26 files. The new route prefix uses unchanged location
+sources. Its input.lsrk includes the extra EOF line flagged by
+git diff --check. It remains byte-identical to 4eb6bba6cd.

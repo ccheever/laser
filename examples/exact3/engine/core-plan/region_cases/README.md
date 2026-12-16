@@ -103,8 +103,8 @@ Wide pc tests use a base near 2^32 without allocating a 4 GiB wire.
 ## Scaffolding
 
 Four Rust harness files total 391 lines and the Rust page adapter
-adds 60. The Python runner has 1000 lines and the adapter builders
-have 348. The four K test files total 143 lines. The local K jump
+adds 60. The Python runner has 1001 lines and the adapter builders
+have 351. The four K test files total 143 lines. The local K jump
 resolver adds 37 lines. The copied evaluator oracle has 2,028 Rust
 lines, including the harvest file from which the adapter uses selected
 helpers. Generated bindings and the lead's shared providers are

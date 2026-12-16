@@ -133,8 +133,9 @@ def bypass(work,tree,env,rows,after):
     # The case must still pass despite the wrong K answer. Such an adapter
     # would violate the check above, even though it logged a K return.
     case = witnesses['ce_one_nan']
-    assert not attempt('ce_one_nan',case,None,True)
-    assert not attempt('ce_one_nan',case,'AFTER',True)
+    stock_intact = attempt('ce_one_nan',case,None,True)
+    stock_changed = attempt('ce_one_nan',case,'AFTER',True)
+    assert not stock_intact and not stock_changed, 'Rust substitution control did not preserve the answer'
     after['bypasses'] = dict(entries=len(witnesses),
         early_returns_refused=len(witnesses)-len(results['SKIP']),
         after_call_changes_refused=len(witnesses)-len(results['AFTER']),
