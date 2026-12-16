@@ -5,6 +5,14 @@ The interface table maps public Rust names to the K code that implements
 them. See [coverage.csv](coverage.csv) for file status, [evidence.json](evidence.json)
 for completed checks and [research.md](research.md) for limitations.
 
+## Shared timer limit
+
+[EXPORTS.md](EXPORTS.md) lists the standalone K module for the
+`semantics/difftest` due loop. Run `./check.sh shared` with Laser
+and its caches configured. It needs no Rust checkout. It checks the
+import against the production constant and the committed Rust answer
+for values operation 7. The default check also runs this comparison.
+
 ## Run
 
 Set `RUST_TREE` to the pinned Exact3 checkout, `LASER` and
@@ -64,7 +72,7 @@ and supplies backing storage. Generated bindings are build output.
 
 | Rust module and public items | K counterpart and owner |
 |---|---|
-| lib TIMER_FIRE_LIMIT | PA_TIMER_FIRE_LIMIT in ROM |
+| lib TIMER_FIRE_LIMIT | PA_TIMER_FIRE_LIMIT in ROM and [pa_timer_fire_limit()](shared/timer.lsrk) for K callers |
 | midi SOURCE, FIELDS, PORT_FIELDS, SENT_FIELDS and transport SOURCE, FIELDS | PA_MIDI_* and PA_TRANSPORT_* in ROM |
 | orientation WORDS, ORIENTATIONS, ALL, types | PA_WORDS, PA_ORIENTATIONS, PA_ALL, pa_orientation selects mask |
 | press_writes_router_at, press_writes_router | pa_press scans the first handler at a site or all handlers |
@@ -204,7 +212,8 @@ results and remaining limits.
 | JavaScript Wasm replay and scalar checks | 40 |
 | K replay and private tests | 300 |
 | Hand-seeded mutation table | 92 |
-| Shell driver | 6 |
+| Shared timer check and K import test | 41 Python, 5 K |
+| Shell driver | 10 |
 
 ## Supplementary audit
 
