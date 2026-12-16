@@ -479,14 +479,7 @@
     "refused": 236,
     "equivalent": 4
   },
-  "unoptimized_stock": {
-    "command": "cargo test --offline --locked --no-fail-fast -p contract -p exact-agent-mcp -- --test-threads=2",
-    "log": "oracle/unoptimized.log.gz",
-    "passed": 1813,
-    "failed": 82,
-    "failure": "stack_depth aborted with signal 6 before assigned modules"
-  },
-  "only_stock": [],
   "only_adapter": [],
+  "only_stock": [],
   "failure": "rung 3 blocked by Cargo failures, see oracle/*.log.gz"
 }

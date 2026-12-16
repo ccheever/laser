@@ -1,0 +1,88 @@
+"""Small, independently swept additions to the original projection library."""
+import hashlib, json, os, re, shutil, subprocess
+from pathlib import Path
+
+def additions():
+    return Path('extensions').read_text().split()
+
+def source():
+    return ''.join('\n'+Path(name).read_text() for name in additions())
+
+def vectors(work,rust,run,report,trials=1_000_000):
+    # Keep all of the option scan and match from the pinned CLI. Only replace
+    # the two exit values, discard terminal output and expose the selected args.
+    cli=(rust/'contract/cli/src/main.rs').read_text()
+    body=cli[cli.index('fn symbols(args:'):].split('    let path = std::path::Path::new(input);')[0]
+    body=body.replace('fn symbols(args: &[String]) -> ExitCode','fn verdict(args: &[String]) -> String')
+    body=body.replace('ExitCode::SUCCESS','"H".into()').replace('ExitCode::from(2)','"E".into()')
+    body=body.replace('eprintln!("{USAGE}");','').replace('println!("{USAGE}");','')
+    body+='    let mut reply=format!("{stdin}{editor}{input}");\n    if let Some(s)=name {reply.push(char::from(0));reply.push_str(s);}\n    reply\n}\n'
+    common=Path('oracle/generated.rs').read_text()
+    compare=common[common.index('fn compare('):common.index('fn main()')]
+    src='#[path="abi/symbols.rs"] mod cli_k;\nmod pack;\nuse pack::Pack;\n'+compare+body
+    shutil.copyfile('oracle/case-index.json',work/'case-index.json')
+    for f in additions():
+        src+=Path('oracle/'+Path(f).stem+'.rs').read_text()+'\n'
+    src+='\nfn main(){\n'+''.join(Path(f).stem+'('+str(trials)+');\n' for f in additions())+'}\n'
+    (work/'extended.rs').write_text(src)
+    run(2,['rustc','@libs.args','-Awarnings','-L','native=.','-lstatic=symbols','extended.rs','-o','extended'])
+    cases=[]
+    totals={}
+    for row in run(2,['./extended']).splitlines():
+        if row.startswith('['): cases.append(json.loads(row))
+        else:
+            name,n=row.split()
+            totals[name]=int(n)
+    assert {k for k,_,_ in cases}==set(totals) and min(totals.values())>=trials
+    report['extended_generated']=totals
+    return cases
+
+def mutants(work,cases,report):
+    counts=report['mutations']
+    saved=Path('oracle/mutations')
+    for name in additions():
+        key=Path(name).stem
+        site=work/('faults-'+key)
+        if site.exists(): shutil.rmtree(site)
+        site.mkdir()
+        exports=re.findall(r'@export_abi\s+pub fn (cli_\w+)',Path(name).read_text())
+        chosen=[row for row in cases if 'cli_'+row[0] in exports]
+        assert chosen and set(exports)=={'cli_'+row[0] for row in chosen}
+        (site/'cases.json').write_text(json.dumps(chosen))
+        for file in [Path('writer.lsrk'),Path(name),Path('../shared.lsrk'),Path('oracle/wasm.js'),
+                     Path('oracle/fault.py'),*Path('vendor/base').glob('*.lsrk')]:
+            shutil.copyfile(file,site/file.name)
+        writer=site/'writer.lsrk'
+        writer.write_text(writer.read_text().replace('CliElement, CliSpan, CliShadow','CliSpan'))
+        (site/'order').write_text('writer.lsrk\n'+name+'\n')
+        (site/'exports').write_text('\n'.join(exports))
+        (site/'deps.txt').write_text('')
+        guards=Path('oracle/'+key+'.js')
+        (site/'limits.js').write_text(Path('oracle/wasm.js').read_text()+'\n'+guards.read_text())
+        pin=os.environ['K_PIN']
+        hashes={f.name:hashlib.sha256(f.read_bytes()).hexdigest() for f in sorted(site.iterdir())}
+        tsv=saved/(name+'.tsv')
+        sig=saved/(name+'.json')
+        cmd=['kmutate',name,'--root','.','--max','40','--jobs','2','--fast','python3 fault.py',
+             '--run','node limits.js','--out','results.tsv']
+        def fingerprint():
+            return dict(pin=pin,files=hashes,command=cmd,result=hashlib.sha256(tsv.read_bytes()).hexdigest())
+        if not sig.exists() or not tsv.exists() or json.loads(sig.read_text())!=fingerprint():
+            print(*cmd,flush=True)
+            # The fast command builds the Wasm used for the follow-up checks.
+            subprocess.run(['python3','fault.py'],cwd=site,check=True)
+            subprocess.run(['node','limits.js'],cwd=site,check=True)
+            proc=subprocess.run(cmd,cwd=site)
+            assert proc.returncode in (0,1) and (site/'results.tsv').is_file()
+            (site/'results.tsv').replace(tsv)
+            sig.write_text(json.dumps(fingerprint(),indent=2)+'\n')
+        import csv
+        rows=list(csv.DictReader(tsv.open(),delimiter='\t'))
+        remaining=[[r['file'],r['line'],r['was'],r['became']] for r in rows if r['result']=='SURVIVED']
+        ledger=list(csv.reader(Path('mutation-survivors.tsv').open(),delimiter='\t'))[1:]
+        assert rows and all(r['file']==name and r['result'] in ('refused','SURVIVED') for r in rows)
+        assert sorted(remaining)==sorted(r[:4] for r in ledger if r[0]==name and r[4]),remaining
+        counts['seeded']+=len(rows)
+        counts['refused']+=len(rows)-len(remaining)
+        counts['equivalent']+=len(remaining)
+        report['rungs']['2'].append(dict(command=' '.join(cmd),pin=pin,results=len(rows),survivors=len(remaining),hashes=str(sig)))

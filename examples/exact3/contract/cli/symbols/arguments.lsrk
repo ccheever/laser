@@ -1,0 +1,46 @@
+// Local test stand-in for command::symbols until the command group lands.
+// Reply H for help, E for usage, or the two flags, path and optional NUL + name.
+@export_abi
+pub fn cli_symbol_arguments(p: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if p.len<4: return -2
+	let count=p.read_u32_le(0)
+	if count>(p.len-4)/4: return -2
+	var stdin: u32=0
+	var editor: u32=0
+	var literal=false
+	var input=CLI_SYM_NONE
+	var named=false
+	var name=CLI_SYM_NONE
+	var n: u32=0
+	for i in 0..<count:
+		let id=p.read_u32_le(4+i*4)
+		if not cli_sym_valid(p:, id:): return -2
+		let flag=not literal
+		literal=cli_sym_key(p:, id:, key: b"--name")
+		if flag and cli_sym_key(p:, id:, key: b"--stdin"):
+			stdin+=1
+		else if flag and cli_sym_key(p:, id:, key: b"--editor"):
+			editor+=1
+		else:
+			if n==0: input=id
+			if n==1: named=literal
+			if n==2: name=id
+			n+=1
+	if dst.len==0: return -1
+	dst[0]=69
+	if n==1 and (cli_sym_key(p:, id: input, key: b"--help") or cli_sym_key(p:, id: input, key: b"-h")):
+		dst[0]=72
+		return 1
+	if n!=1 and (n!=3 or not named): return 1
+	if stdin>1 or editor>1: return 1
+	if p.read_u32_le(input)>0 and p[input+4]==45: return 1
+	if dst.len<2: return -1
+	dst[0]=as_u8(48+stdin)
+	dst[1]=as_u8(48+editor)
+	var w=CliSymbolWriter(pos: 2, status: 0)
+	cli_sym_text(edit w:, edit dst:, p:, id: input, raw: true)
+	if n==3:
+		cli_sym_put(edit w:, edit dst:, s: b"\x00")
+		cli_sym_text(edit w:, edit dst:, p:, id: name, raw: true)
+	return cli_sym_length(w)

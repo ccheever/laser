@@ -1,0 +1,562 @@
+{
+  "symbols::a_bounded_lists_binders_read_the_element_shapes_fields": {
+    "calls": [
+      238,
+      397
+    ],
+    "argv": []
+  },
+  "symbols::a_call_refers_to_its_callee_and_the_caller_writes_what_it_writes": {
+    "calls": [
+      233,
+      361
+    ],
+    "argv": []
+  },
+  "symbols::a_declaration_the_check_leaves_out_has_no_type_of_its_namesake": {
+    "calls": [
+      228,
+      247,
+      255,
+      258,
+      335
+    ],
+    "argv": []
+  },
+  "symbols::a_file_of_routes_alone_is_read_without_a_component": {
+    "calls": [
+      233,
+      233,
+      236,
+      251,
+      252,
+      262,
+      266,
+      354,
+      386
+    ],
+    "argv": [
+      [
+        "fixtures/partial-routes/app.contract"
+      ],
+      [
+        "fixtures/partial-routes/app.contract"
+      ]
+    ]
+  },
+  "symbols::a_fn_that_calls_t_keeps_its_edges_when_something_else_is_refused": {
+    "calls": [
+      233,
+      364
+    ],
+    "argv": [
+      [
+        "fixtures/partial-strings/app.contract"
+      ]
+    ]
+  },
+  "symbols::a_let_is_a_local_for_its_block_and_a_record_names_its_shape_and_fields": {
+    "calls": [
+      234,
+      395
+    ],
+    "argv": []
+  },
+  "symbols::a_name_declared_twice_has_no_edge_whatever_reads_it": {
+    "calls": [
+      233,
+      237,
+      254,
+      380,
+      389
+    ],
+    "argv": [
+      [
+        "fixtures/partial-twice-target/app.contract"
+      ],
+      [
+        "fixtures/partial-twice-target/app.contract"
+      ]
+    ]
+  },
+  "symbols::a_name_declared_twice_in_one_scope_has_no_edge": {
+    "calls": [
+      233,
+      390
+    ],
+    "argv": [
+      [
+        "fixtures/partial-twice/app.contract"
+      ]
+    ]
+  },
+  "symbols::a_program_that_does_not_load_keeps_each_file_that_parsed": {
+    "calls": [
+      233,
+      233,
+      233,
+      233,
+      264,
+      267,
+      381,
+      382
+    ],
+    "argv": [
+      [
+        "fixtures/partial-load/app.contract"
+      ],
+      [
+        "fixtures/partial-load/app.contract"
+      ]
+    ]
+  },
+  "symbols::a_program_with_no_refusal_prints_exactly_its_definitions_and_references": {
+    "calls": [
+      243,
+      243,
+      371,
+      371
+    ],
+    "argv": [
+      [
+        "fixtures/whole/app.contract"
+      ]
+    ]
+  },
+  "symbols::a_refusal_in_a_members_file_keeps_its_other_members": {
+    "calls": [
+      233,
+      296,
+      297,
+      298,
+      326,
+      367
+    ],
+    "argv": [
+      [
+        "fixtures/partial-members/app.contract"
+      ]
+    ]
+  },
+  "symbols::a_refused_check_keeps_the_declared_types_of_shapes_and_fields_only": {
+    "calls": [
+      38,
+      247
+    ],
+    "argv": []
+  },
+  "symbols::a_refused_member_hides_its_name_in_its_own_component_only": {
+    "calls": [
+      233,
+      282,
+      283,
+      284,
+      285,
+      286,
+      287,
+      325,
+      393
+    ],
+    "argv": [
+      [
+        "fixtures/partial-scope/app.contract"
+      ]
+    ]
+  },
+  "symbols::a_refused_name_is_hidden_in_its_own_file_and_component": {
+    "calls": [
+      233,
+      268,
+      268,
+      269,
+      270,
+      271,
+      272,
+      272,
+      273,
+      274,
+      274,
+      275,
+      288,
+      288,
+      289,
+      290,
+      291,
+      292,
+      292,
+      293,
+      294,
+      294,
+      295,
+      328,
+      329,
+      396
+    ],
+    "argv": [
+      [
+        "fixtures/partial-identity/app.contract"
+      ]
+    ]
+  },
+  "symbols::a_refused_route_table_leaves_shapes_and_functions_their_edges": {
+    "calls": [
+      236,
+      236,
+      253,
+      257,
+      356,
+      357
+    ],
+    "argv": [
+      [
+        "fixtures/partial-route-table/app.contract"
+      ],
+      [
+        "fixtures/partial-route-table/app.contract"
+      ]
+    ]
+  },
+  "symbols::a_refused_shape_or_function_leaves_the_others_their_edges": {
+    "calls": [
+      235,
+      256,
+      259,
+      360
+    ],
+    "argv": [
+      [
+        "fixtures/partial-declarations/app.contract"
+      ]
+    ]
+  },
+  "symbols::a_shape_typescript_cannot_name_is_written_by_an_alias_no_shape_has": {
+    "calls": [
+      1,
+      249,
+      333,
+      338
+    ],
+    "argv": []
+  },
+  "symbols::a_syntax_refusal_in_one_file_keeps_the_symbols_of_what_parsed": {
+    "calls": [
+      233,
+      276,
+      277,
+      278,
+      278,
+      279,
+      280,
+      281,
+      327,
+      392
+    ],
+    "argv": [
+      [
+        "fixtures/partial-syntax/app.contract"
+      ]
+    ]
+  },
+  "symbols::a_type_refusal_keeps_what_names_alone_resolve": {
+    "calls": [
+      236,
+      391
+    ],
+    "argv": [
+      [
+        "fixtures/partial-types/app.contract"
+      ]
+    ]
+  },
+  "symbols::an_ambiguous_call_in_an_imported_component_is_refused_alike_with_its_declaration": {
+    "calls": [
+      233,
+      394
+    ],
+    "argv": []
+  },
+  "symbols::an_unresolved_name_has_no_reference_and_the_rest_resolve": {
+    "calls": [
+      233,
+      366
+    ],
+    "argv": [
+      [
+        "fixtures/partial-unknown/app.contract"
+      ]
+    ]
+  },
+  "symbols::bounded_lists_keep_the_element_shape_symbol": {
+    "calls": [
+      244,
+      385
+    ],
+    "argv": []
+  },
+  "symbols::built_in_type_names_do_not_resolve_to_unrelated_authored_shapes": {
+    "calls": [
+      239,
+      240,
+      241,
+      242,
+      376,
+      377,
+      378,
+      379
+    ],
+    "argv": []
+  },
+  "symbols::cli_is_read_only_json_and_refuses_extra_arguments": {
+    "calls": [
+      243,
+      369
+    ],
+    "argv": [
+      [
+        "fixtures/cli/app.contract"
+      ],
+      [],
+      [
+        "--unknown"
+      ],
+      [
+        "fixtures/cli/app.contract",
+        "extra"
+      ]
+    ]
+  },
+  "symbols::cli_named_queries_accept_literal_names_and_keep_json_read_only": {
+    "calls": [
+      233,
+      233,
+      233,
+      349,
+      350,
+      351
+    ],
+    "argv": [
+      [
+        "fixtures/named-cli/app.contract",
+        "--name",
+        "\u00c9lan Display"
+      ],
+      [
+        "fixtures/named-cli/app.contract",
+        "--name",
+        "--entry"
+      ],
+      [
+        "fixtures/named-cli/app.contract",
+        "--name",
+        "missing"
+      ],
+      [
+        "fixtures/named-cli/app.contract",
+        "--name"
+      ],
+      [
+        "fixtures/named-cli/app.contract",
+        "--wrong",
+        "App"
+      ],
+      [
+        "fixtures/named-cli/app.contract",
+        "--name",
+        "App",
+        "extra"
+      ],
+      [
+        "--help"
+      ],
+      [
+        "-h"
+      ]
+    ]
+  },
+  "symbols::duplicate_ids_report_all_authored_targets": {
+    "calls": [
+      233,
+      388
+    ],
+    "argv": []
+  },
+  "symbols::each_definition_has_its_type_as_typescript_and_the_shapes_its_types_name": {
+    "calls": [
+      5,
+      250,
+      335,
+      337
+    ],
+    "argv": []
+  },
+  "symbols::editor_adds_types_shapes_and_elements_and_changes_nothing_else": {
+    "calls": [
+      37,
+      243,
+      248,
+      330,
+      331,
+      332,
+      335,
+      336,
+      375
+    ],
+    "argv": [
+      [
+        "--editor",
+        "fixtures/editor-cli/app.contract"
+      ],
+      [
+        "fixtures/editor-cli/app.contract"
+      ]
+    ]
+  },
+  "symbols::elements_report_their_tag_attribute_names_string_values_and_open_line_ends": {
+    "calls": [
+      217,
+      232,
+      246,
+      246,
+      330,
+      330
+    ],
+    "argv": []
+  },
+  "symbols::exact_name_queries_preserve_ambiguous_definitions_and_reference_targets": {
+    "calls": [
+      233,
+      233,
+      243,
+      243,
+      243,
+      243,
+      243,
+      243,
+      243,
+      243,
+      243,
+      339,
+      340,
+      341,
+      342,
+      343,
+      344,
+      345,
+      346,
+      347,
+      362,
+      370
+    ],
+    "argv": []
+  },
+  "symbols::exact_ranges_cover_declarations_sources_locals_fields_and_ids": {
+    "calls": [
+      243,
+      373
+    ],
+    "argv": []
+  },
+  "symbols::field_references_use_the_inferred_shape_and_component_arguments_name_props": {
+    "calls": [
+      243,
+      372
+    ],
+    "argv": []
+  },
+  "symbols::files_read_on_their_own_keep_their_own_shapes_of_one_name": {
+    "calls": [
+      229,
+      247,
+      247,
+      265,
+      334,
+      335
+    ],
+    "argv": []
+  },
+  "symbols::font_families_resolve_literal_element_and_style_uses_with_exact_ranges": {
+    "calls": [
+      233,
+      383
+    ],
+    "argv": []
+  },
+  "symbols::imported_definitions_are_canonical_and_imports_point_at_names": {
+    "calls": [
+      233,
+      368
+    ],
+    "argv": []
+  },
+  "symbols::imported_fonts_keep_their_declaration_and_use_locations": {
+    "calls": [
+      233,
+      233,
+      352,
+      384
+    ],
+    "argv": []
+  },
+  "symbols::navigation_uses_build_import_refusals_including_cached_name_checks_and_cycles": {
+    "calls": [
+      233,
+      233,
+      233,
+      233,
+      233,
+      233,
+      233,
+      233,
+      261,
+      261,
+      261,
+      261,
+      263,
+      263,
+      348,
+      353,
+      355,
+      363,
+      399,
+      400
+    ],
+    "argv": []
+  },
+  "symbols::parameters_and_branch_bindings_shadow_reads_but_never_assignment_targets": {
+    "calls": [
+      243,
+      374
+    ],
+    "argv": []
+  },
+  "symbols::resource_context_references_resolve_at_their_original_source_ranges": {
+    "calls": [
+      233,
+      398
+    ],
+    "argv": []
+  },
+  "symbols::resource_gate_each_mutation_refreshes_and_sequence_references_resolve": {
+    "calls": [
+      233,
+      359
+    ],
+    "argv": []
+  },
+  "symbols::route_paths_and_router_slot_offsets_follow_the_type_checker": {
+    "calls": [
+      233,
+      245,
+      358,
+      365
+    ],
+    "argv": []
+  },
+  "symbols::shape_and_function_only_modules_are_queryable_without_a_fake_app": {
+    "calls": [
+      236,
+      387
+    ],
+    "argv": []
+  }
+}

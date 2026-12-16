@@ -7,9 +7,15 @@ def audit(work,src,cases,run,report):
     from sweep import sweep
     from guard import guards
     native(work,Path(os.environ['RUST_TREE']).resolve(),run,report)
-    assert report['projection_calls']==len(cases)
-    sweep(work,src,report)
-    remaining=guards(work,src,report)
+    assert report['projection_calls']==report['vectors']
+    packet=work/'cases.json'
+    joined=packet.read_bytes()
+    try:
+        packet.write_text(json.dumps(cases))
+        sweep(work,src,report)
+        remaining=guards(work,src,report)
+    finally:
+        packet.write_bytes(joined)
     files=Path('order').read_text().split()
     rows=[]
     for name in files:
@@ -21,7 +27,7 @@ def audit(work,src,cases,run,report):
     retests=json.loads(Path('oracle/refusals.json').read_text())['results']
     assert sorted(initial)==sorted(r[:4] for r in retests)
     ledger=list(csv.reader(Path('mutation-survivors.tsv').open(),delimiter='\t'))[1:]
-    reasons=[[f,int(i),a,b] for f,i,a,b,reason in ledger if reason]
+    reasons=[[f,int(i),a,b] for f,i,a,b,reason in ledger if reason and f in files]
     assert sorted(reasons)==sorted(remaining)
     report['mutations']=dict(seeded=len(rows),initial_survivors=len(initial),refused=len(rows)-len(remaining),equivalent=len(remaining))
 
@@ -43,11 +49,22 @@ def suites(work,rust,report):
     baseline(work,rust,stage(work,rust),report)
     data,meta=capture(work,rust)
     captured(work,rust,data,meta,report)
+    from case_index import index_cases
+    index_cases(work,rust,report)
     integrated(work,rust,report)
 
 def require_pass(report):
     stock,focused,adapter=report['rungs']['3']
     if stock['failures']!=adapter['failures'] or stock['ignored']!=adapter['ignored']:
         raise RuntimeError('stock and adapter have different test outcomes')
-    if any(item['exit'] or item['missing'] or item['failed'] for item in (stock,focused,adapter)):
-        raise RuntimeError('rung 3 blocked by Cargo failures, see oracle/*.log.gz')
+    # A failing stock case stays visible. Require the same named outcome in
+    # both suites, including ignored tests. An incomplete suite is never parity.
+    assert stock['outcomes']==adapter['outcomes']
+    assert stock['exit']==adapter['exit']
+    for item in (stock,focused,adapter):
+        assert item['exit']==(101 if item['failed'] else 0)
+        assert item['assigned'] and item['assigned']==stock['assigned']
+        assert item['missing']==stock['missing']
+    assert focused['failures']==stock['missing']
+    report['stock_matched']=True
+    report['rung_3_passed']=False

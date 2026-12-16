@@ -93,3 +93,22 @@ schedule and diagnostic choices can still mask bugs there. Full tests
 also fail before reaching some later assertions. Keep those test rows
 partial. The next comparison needs a live checking lease from driver
 and the same document generation for checked and expanded nodes.
+
+## Update 7 rerun and per-case replay
+
+[observed] The unchanged command ran first on 3214567e. It approved
+827 sites and left 560 checked. All 509 tests and 508 Wasm vectors
+matched again. Stock and adapter each passed 2,295 and failed 116,
+with two ignored. The old gate failed on the matching Cargo exits.
+Compare the complete named outcome set and process exits. A baseline
+failure remains a failed test and keeps rung 3 open.
+
+[observed] Running each pinned symbols test in a separate process with
+an argument observer connected 42 tests to 225 projection calls and 32
+CLI invocations. The argument replay includes requests that stop at usage
+or help. The stand-in in arguments.lsrk is local to this test group
+until command owns option parsing. The oracle uses the CLI scan and match
+from the pin with terminal output suppressed. It returns the two mode
+bits and the exact path and optional name, or the exit category.
+The initial isolated sweep failed to build because writer imported
+two unused shared types. The isolated join now imports only CliSpan.

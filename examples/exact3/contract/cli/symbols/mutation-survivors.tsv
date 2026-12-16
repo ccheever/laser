@@ -3,3 +3,4 @@ graph.lsrk	52	w.status!=0	false	Diagnostic count is bounded before the loop. Aft
 partial.lsrk	97	false	true	A u32 row ID widened to u64 always has a clear sign bit. Both branches of base_digits produce the same decimal bytes and length.
 types.lsrk	63	<	<=	The only differing byte is 0xc0. An overlong UTF-8 lead byte is rejected by cli_sym_valid before the alias loop.
 writer.lsrk	31	false	true	The writer always zero extends its u32 argument. The signed flag changes base_digits only when bit 63 is set.
+arguments.lsrk	28	n==2	true	Only the three-argument success reads name. Its last non-flag word has ordinal two. Earlier assignments are overwritten.

@@ -30,7 +30,8 @@ def assemble():
     for f in [*Path('vendor/base').glob('*.lsrk'),Path('../shared.lsrk')]:
         shutil.copyfile(f,work/f.name)
     from join import assemble_group
-    src=assemble_group(root)
+    from extended import source
+    src=assemble_group(root)+source()
     (work/'symbols.lsrk').write_text(src)
     report['source_sha256']=hashlib.sha256(src.encode()).hexdigest()
     log=run(1,[laser,'build','symbols.lsrk','--lean','--release','--emit-abi','abi','--static-lib','libsymbols.a'])
@@ -91,7 +92,9 @@ def replay(src,cases):
     (work/'replay.lsrk').write_text(src+'\n'+Path('oracle/private.lsrk').read_text()+'\n'+'\n'.join(tests).replace('    ', '\t'))
     res=json.loads(run(2,[laser,'test','replay.lsrk','--json','--pilot-fuel','20000000']))
     assert res['ok'] and res['passed']==len(tests)+1 and not res['fuel_exhausted']
+    assert res['test_report_version']==2 and not res['entry_errors']
     assert len(res['entries'])==1 and res['entries'][0]['status']=='complete'
+    assert Path(res['entries'][0]['path']).name=='replay.lsrk'
     from collections import Counter
     report.update(tests=res['passed'],vectors=len(cases),arms=res['arms'],by_entry=Counter(x[0] for x in cases))
     (work/'cases.json').write_text(json.dumps(cases))
@@ -110,9 +113,13 @@ def main():
     extra=boundary(work,rust,run)
     assert extra==json.loads(Path('oracle/boundary.json').read_text())
     cases.extend(extra)
-    replay(src,cases)
+    from extended import vectors, mutants
+    from join import assemble_group
+    extra=vectors(work,rust,run,report)
+    replay(src,cases+extra)
     from gates import audit, suites, require_pass
-    audit(work,src,cases,run,report)
+    audit(work,assemble_group(root),cases,run,report)
+    mutants(work,extra,report)
     if 'vectors' not in sys.argv:
         suites(work,rust,report)
         require_pass(report)

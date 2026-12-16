@@ -1,6 +1,6 @@
 import collections, gzip, hashlib, json, os, re, shutil, struct, subprocess
 from pathlib import Path
-from adapter.install import focused, install, suite
+from adapter.install import focused, install, suite, restore
 
 group=Path.cwd()
 
@@ -89,6 +89,10 @@ def counts(work,rust,name,code,cmd):
     path=work/(name+'.log')
     s=path.read_text(errors='replace')
     results=re.findall(r'^test (.*?) \.\.\. (ok|FAILED|ignored[^\n]*)$',s,re.M)
+    summaries=re.findall(r'test result: \S+ (\d+) passed; (\d+) failed; (\d+) ignored',s)
+    observed=tuple(sum(map(int,column)) for column in zip(*summaries))
+    assert observed and sum(observed)==len(results) and 'fatal runtime error' not in s
+    outcomes=hashlib.sha256(json.dumps(sorted(results)).encode()).hexdigest()
     expected=set()
     for m in ('symbols','visible_fields'):
         path=Path('contract/cli/tests/it')/(m+'.rs')
@@ -99,14 +103,26 @@ def counts(work,rust,name,code,cmd):
     dep=re.split('Running unittests src/lib.rs .*?exact[-_]agent[-_]mcp',s,maxsplit=1)
     logs=s.replace(str(work.parent),'$SCRATCH').replace(str(rust),'$RUST_TREE')
     (group/'oracle'/(name+'.log.gz')).write_bytes(gzip.compress(logs.encode(),mtime=0))
-    return dict(command=' '.join(cmd),log='oracle/'+name+'.log.gz',exit=code,passed=len(passed),failed=len(failures),failures=failures,
+    return dict(command=' '.join(cmd),outcomes=outcomes,log='oracle/'+name+'.log.gz',exit=code,passed=len(passed),failed=len(failures),failures=failures,
                 ignored=sum(r.startswith('ignored') for _,r in results),
                 dependent=len(re.findall(r'^test .* \.\.\. ok$',dep[1],re.M)) if len(dep)>1 else 0,
                 assigned=len(expected.intersection(passed)),missing=sorted(expected-set(passed)))
 
 def stage(work,rust):
     script=group.parent/'oracle/adapter/integrate.py'
-    subprocess.run(['python3',script,'stock'],cwd=work,check=True)
+    tree=work/'tree'
+    marker=work/'verified-stock'
+    origin=str(rust)+' '+os.environ['EXACT3_PIN']
+    cached=(tree/'.cli-scratch-copy').is_file() and (tree/'.git/index').is_file()
+    if cached and marker.exists() and marker.read_text()==origin:
+        restore(work,rust)
+        dirty=subprocess.run(['git','diff','--quiet'],cwd=tree)
+        added=subprocess.check_output(['git','ls-files','--others','--exclude-standard','--',':!target'],cwd=tree,text=True)
+        cached=not dirty.returncode and not (set(added.splitlines())-{'.cli-scratch-copy'})
+    else: cached=False
+    if not cached:
+        subprocess.run(['python3',script,'stock'],cwd=work,check=True)
+        marker.write_text(origin)
     # Do not let old adapter artifacts survive an mtime-preserving copy.
     for f in (work/'tree/contract/cli/src').glob('symbols*.rs'):
         f.touch()

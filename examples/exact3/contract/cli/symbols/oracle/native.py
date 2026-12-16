@@ -13,15 +13,9 @@ def native(work,rust,run,report):
     args=['rustc','@libs.args','-Awarnings','-L','native=.','-lstatic=symbols']
     run(2,[*args,'native.rs','-o','native'])
     count=int(run(2,['./native']))
-    controls=0
-    for name in exports:
-        for fault in ('skip','replace'):
-            proc=subprocess.run(['./native',name,fault],cwd=work,capture_output=True,text=True)
-            assert proc.returncode==41 and proc.stderr.strip()=='response bypass: '+name
-            controls+=1
-    report['rungs']['2'].append(dict(command='./native ENTRY skip|replace',refused=controls))
-    assert controls==2*len(exports)
-    report.update(projection_calls=count,control_checks=controls,entry_points=exports)
+    from controls import controls
+    report.update(projection_calls=count)
+    controls(work,report)
     t=(src/'symbols.rs').read_text()
     p=(src/'symbols/partial.rs').read_text()
     ty=(src/'symbols/types.rs').read_text()
