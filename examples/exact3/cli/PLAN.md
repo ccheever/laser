@@ -122,7 +122,9 @@ Run `./check.sh build` for the two release builds alone. The driver
 reads each group in table order, stages its imports and joins the
 implementations in a temporary directory. Both the native archive
 and wasm32 module must build with Lean. Missing groups and failed
-verification stop the build. This path runs no probes, tests or
+verification stop the build. Each function in the native ABI headers
+must survive Wasm linking. Node reads the export table without
+instantiating the module. This path runs no probes, tests or
 Cargo commands and leaves the evidence files unchanged.
 
 Use `./check.sh join` to add the shared record and module tests and

@@ -46,7 +46,8 @@ Envelope, Diagnostic and Id retain the op and diag layouts.
 Run `./check.sh build` with LASER, LASER_LEAN_CHECK and LASER_CACHE_DIR
 to compile every group together for native and wasm32 with Lean.
 The build uses vendored inputs and temporary output. It needs no Rust
-tree or Cargo and runs no tests. It prints both verification counts
+tree or Cargo and runs no tests. Node reads the Wasm export table
+without instantiating the module. The build prints both verification counts
 without refreshing any evidence.
 
 For the full comparison use the pinned LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR,
