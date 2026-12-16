@@ -47,11 +47,11 @@ routes.lsrk	330	1	true	false	refused	2	if a[x]!=1 or a[y]!=1: return true
 routes.lsrk	415	1	(list.certain&control.certain&panel.certain)!=0 and fields[control.control]==1 and fields[panel.panel]==1	false	refused	2	if (list.certain&control.certain&panel.certain)!=0 and fields[control.control]==1 and fields[panel.panel]==1: stop=true
 routes.lsrk	415	1	!=	==	refused	2	if (list.certain&control.certain&panel.certain)!=0 and fields[control.control]==1 and fields[panel.panel]==1: stop=true
 routes.lsrk	483	1	used==result.len	true	refused	2	if used==result.len: return CL_NONE
-match_view.lsrk	26	1	"inline or cl_same(a:tag,b:b""p"") or cl_same(a:tag,b:b""button"") or cl_same(a:tag,b:b""link"")"	false	refused	1	"if inline or cl_same(a:tag,b:b""p"") or cl_same(a:tag,b:b""button"") or cl_same(a:tag,b:b""link""): return 2047"
-match_view.lsrk	44	1	not positions.push(p)	true	refused	1	if not positions.push(p): return CL_NONE
-match_view.lsrk	77	1	ordinal>=fields	true	refused	1	if ordinal>=fields: return empty
-match_view.lsrk	137	1	==	!=	refused	1	"if pattern==0: return cl_put(edit dst:,pos:0,part:b""T"")"
-match_view.lsrk	176	1	source==2	false	refused	1	if source==2: dst[0]=114
-match_view.lsrk	188	1	outcome==0	false	refused	1	if outcome==0:
-match_view.lsrk	223	1	<	<=	refused	1	while p<names.len:
-match_view.lsrk	256	1	==	!=	refused	1	if top==CL_NONE: return CL_NONE
+match_view.lsrk	11	1	"cl_same(a:name,b:b""color-scheme"")"	false	refused	1	"if cl_same(a:name,b:b""color-scheme""): return 1"
+match_view.lsrk	12	1	"cl_same(a:name,b:b""direction"")"	true	refused	1	"if cl_same(a:name,b:b""direction""): return 2"
+match_view.lsrk	42	1	p<existing.len	false	refused	1	while p<existing.len:
+match_view.lsrk	48	1	<	<=	refused	1	while p<frames.len:
+match_view.lsrk	141	1	>	>=	refused	1	if kind>3 or pattern>2 or not cl_text(variant): return CL_NONE
+match_view.lsrk	223	1	>=	>	refused	2	if p>=shapes.len: return CL_NONE
+match_view.lsrk	229	1	counts[i]>CL_NONE-offset	false	refused	2	if counts[i]>CL_NONE-offset: return CL_NONE
+match_view.lsrk	241	1	or	and	refused	1	if result.len<2 or ordinal>CL_NONE-offset: return CL_NONE

@@ -47,7 +47,22 @@ guard, return the actual interned predicate range and the resource names
 from guard_root_resources. K collects unique resource IDs in Plan order
 and returns the pending field location and hold slot index.
 
-The match visitor now iterates K's ordered region schedule. Supply
+The match visitor iterates K's ordered region schedule. The let
+scan now uses ClValueScope to hold the queried capture, ClScopeWalk
+op 68 and pop for lexical shadowing, and ClOccurrence for references.
+The capture's type is explicitly Unknown in this syntactic scan.
+The existing flat cl_lower_let_node test helper is local only.
+
+For match_view the missing reply is the live arm's ordered
+(name, Ref::Derive, type) entries after push_unsettled_derive and the
+owner's arm ID, region site and assembler. cl_walk_step op 68 installs
+Ref::Local. It cannot replace a Ref::Derive load. cl_locals_push
+assigns VM slots, whereas these bindings must leave locals unchanged.
+Please lend the active ClCheckedJob and ClCheckedRegion plus
+a derive-aware scope operation, and return a branch ClViewRow root
+associated with that exact job and arm. Neither a Rust Scope clone
+nor a site index alone supplies those IDs. Then cl_checked_enter,
+cl_checked_active and cl_checked_leave can bracket the child call. Supply
 entry's scope push and restoration, typed occurrence lookup, and a
 single builder for each region and its arm sites. Variant declaration
 order and counts travel with the checked scope. See repro/match_scope.lsrk.
