@@ -70,7 +70,8 @@
     "reproduce": "./check.sh audit",
     "fresh": false,
     "hashes": "oracle/sweep.json",
-    "command": "kmutate flight/FILE.lsrk --root . --run 'CARGO_TARGET_DIR=\"$KMUTATE_ROOT/target\" ./flight/check.sh mutant' --jobs 2 --max 40"
+    "command": "kmutate flight/FILE.lsrk --root . --run 'CARGO_TARGET_DIR=\"$KMUTATE_ROOT/target\" ./flight/check.sh mutant' --jobs 2 --max 40",
+    "integration_inputs": "oracle/seam-inputs.json"
   },
   "faults": [
     [
@@ -218,6 +219,8 @@
     "shared/frame_api.lsrk",
     "shared/visits_api.lsrk",
     "shared/rows_api.lsrk",
+    "shared/retained_api.lsrk",
+    "shared/modal_api.lsrk",
     "shared/invokers_api.lsrk",
     "shared/nodes_api.lsrk",
     "shared/faces_api.lsrk",
@@ -232,12 +235,12 @@
   ],
   "rung1": {
     "native": {
-      "approved": 370,
-      "residual": 341
+      "approved": 389,
+      "residual": 352
     },
     "wasm32": {
-      "approved": 370,
-      "residual": 341
+      "approved": 389,
+      "residual": 352
     }
   },
   "replay": {
@@ -364,9 +367,16 @@
   "rung3": {
     "established": false,
     "package": {
+      "owner_sequences": 1000000,
       "matched_tests": 190,
+      "extra_test": "measure::nested::reentrant_measurement_can_publish_before_its_caller",
       "groups": [
+        "text",
+        "motion",
+        "colours",
         "media",
+        "views",
+        "navigation",
         "dialogs",
         "delta",
         "flight"
@@ -374,6 +384,41 @@
       "inputs": [
         "vendor/scene/bytes.lsrk",
         "vendor/base/text.lsrk",
+        "shared/shaper_api.lsrk",
+        "shared/faces_api.lsrk",
+        "shared/paragraph_api.lsrk",
+        "text/vendor/base/libm/integral.lsrk",
+        "text/jni_measure.lsrk",
+        "text/measure.lsrk",
+        "text/cache.lsrk",
+        "text/tier2_text.lsrk",
+        "text/boot.lsrk",
+        "shared/haptics_api.lsrk",
+        "shared/commits_api.lsrk",
+        "shared/binding_api.lsrk",
+        "shared/drive_api.lsrk",
+        "shared/rows_api.lsrk",
+        "motion/gestures.lsrk",
+        "motion/layout_motion.lsrk",
+        "motion/reorder.lsrk",
+        "motion/tail.lsrk",
+        "shared/nodes_api.lsrk",
+        "motion/membership.lsrk",
+        "motion/outputs.lsrk",
+        "shared/traversal_api.lsrk",
+        "shared/rows_api.lsrk",
+        "shared/accent_api.lsrk",
+        "colours/vendor/base/libm/single.lsrk",
+        "colours/vendor/schema/types.lsrk",
+        "colours/vendor/schema/common.lsrk",
+        "colours/vendor/schema/rom.lsrk",
+        "colours/vendor/schema/build/rows.lsrk",
+        "colours/vendor/engine/paint/linear.lsrk",
+        "colours/vendor/engine/paint/inset.lsrk",
+        "colours/material.lsrk",
+        "colours/dynamic_colours.lsrk",
+        "colours/scopes.lsrk",
+        "colours/events.lsrk",
         "vendor/base/order.lsrk",
         "shared/nodes_api.lsrk",
         "media/vendor/base/libm/cube.lsrk",
@@ -415,6 +460,21 @@
         "media/transforms.lsrk",
         "media/vectors.lsrk",
         "media/publish.lsrk",
+        "views/vendor/base/order.lsrk",
+        "views/codec.lsrk",
+        "views/paths.lsrk",
+        "views/writer.lsrk",
+        "shared/nodes_api.lsrk",
+        "shared/rows_api.lsrk",
+        "shared/flags_api.lsrk",
+        "vendor/scene/types.lsrk",
+        "vendor/scene/revision.lsrk",
+        "vendor/scene/presented_stack.lsrk",
+        "vendor/scene/entry_index.lsrk",
+        "navigation/vendor/route/project.lsrk",
+        "navigation/wire.lsrk",
+        "navigation/entries.lsrk",
+        "shared/visits_api.lsrk",
         "shared/nodes_api.lsrk",
         "shared/rows_api.lsrk",
         "shared/invokers_api.lsrk",
@@ -426,6 +486,10 @@
         "dialogs/stack.lsrk",
         "dialogs/writer.lsrk",
         "dialogs/turn.lsrk",
+        "shared/traversal_api.lsrk",
+        "shared/rows_api.lsrk",
+        "shared/retained_api.lsrk",
+        "shared/names_api.lsrk",
         "shared/frame_api.lsrk",
         "delta/frame.lsrk",
         "delta/motion.lsrk",
@@ -433,10 +497,16 @@
         "delta/rgba.lsrk",
         "delta/rows.lsrk",
         "delta/tree.lsrk",
+        "delta/retained.lsrk",
+        "delta/sets.lsrk",
+        "delta/updates.lsrk",
+        "delta/project.lsrk",
         "shared/error_api.lsrk",
         "shared/frame_api.lsrk",
         "shared/visits_api.lsrk",
         "shared/rows_api.lsrk",
+        "shared/retained_api.lsrk",
+        "shared/modal_api.lsrk",
         "shared/invokers_api.lsrk",
         "shared/nodes_api.lsrk",
         "shared/faces_api.lsrk",
@@ -455,18 +525,82 @@
         "ignored": 12
       },
       "linked": {
-        "passed": 178,
+        "passed": 179,
         "failed": 0,
         "ignored": 12
       },
       "commands": [
         "cargo tree --offline --locked --workspace -i exact-android --depth 1",
         "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --no-fail-fast",
+        "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --features tier2-text --test flight_1247 --test tier2_text",
+        "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --test predictive_back ah_back_reveals_guarded_home -- --exact (stock)",
         "$LASER build hybrid.lsrk --release --lean --static-lib libfields.a --emit-abi abi",
-        "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --no-fail-fast"
+        "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --no-fail-fast",
+        "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --features tier2-text --test flight_1247 --test tier2_text",
+        "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --test predictive_back ah_back_reveals_guarded_home -- --exact (control)",
+        "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --test predictive_back ah_back_reveals_guarded_home -- --exact with AH_SKIP=ah_popped_publish",
+        "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --test predictive_back ah_back_reveals_guarded_home -- --exact with AH_SKIP=ah_popped_view",
+        "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --features tier2-text --test flight_1247 --no-run --message-format=json",
+        "rustc -O --edition=2021 $ROOT/flight/oracle/owners.rs -L . -lstatic=fields -o owners",
+        "./owners 1000000"
       ],
       "dependents": [],
-      "rustflags": "--cfg exact_android_canvas --cfg exact_native --cfg exact_scene_admission --cfg exact_typography --cfg exact_canvas_images --cfg exact_vectors --cfg exact_vector_images --cfg exact_video --cfg exact_transforms --cfg exact_hrefs --cfg exact_dynamic_colours --cfg exact_dialogs"
+      "rustflags": "--cfg exact_android_canvas --cfg exact_native --cfg exact_scene_admission --cfg exact_typography --cfg exact_canvas_images --cfg exact_vectors --cfg exact_vector_images --cfg exact_video --cfg exact_transforms --cfg exact_hrefs --cfg exact_dynamic_colours --cfg exact_dialogs",
+      "tier2": {
+        "stock": {
+          "passed": 11,
+          "failed": 0,
+          "ignored": 0
+        },
+        "linked": {
+          "passed": 11,
+          "failed": 0,
+          "ignored": 0
+        },
+        "rustflags": "--cfg exact_android_canvas --cfg exact_native --cfg exact_scene_admission --cfg exact_typography --cfg exact_canvas_images --cfg exact_vectors --cfg exact_vector_images --cfg exact_video --cfg exact_transforms --cfg exact_hrefs --cfg exact_dynamic_colours --cfg exact_dialogs --cfg exact_tier2_text"
+      },
+      "visits": {
+        "reference": {
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0
+        },
+        "linked": {
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0
+        },
+        "refused": [
+          "ah_popped_publish",
+          "ah_popped_view"
+        ]
+      },
+      "reset": {
+        "requests": 17,
+        "skips_refused": 19,
+        "replacements_refused": 19,
+        "calls": [
+          "1/ah_index_reset",
+          "2/ah_index_reset",
+          "3/ah_index_reset",
+          "4/ah_index_reset",
+          "5/ah_index_reset",
+          "6/ah_index_reset",
+          "8/ah_index_reset",
+          "7/ah_live_reset",
+          "10/ah_live_reset",
+          "11/ah_live_reset",
+          "12/ah_live_reset",
+          "13/ah_live_reset",
+          "16/ah_live_reset",
+          "9/ah_face_reset",
+          "13/ah_dialogs_clear_cache",
+          "13/ah_buffer_begin",
+          "14/ah_scope_store",
+          "15/ah_accent_reset",
+          "17/ah_path_reset"
+        ]
+      }
     },
     "reason": "No downstream Cargo package"
   },

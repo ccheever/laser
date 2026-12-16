@@ -22,7 +22,7 @@ impl Session {
                 7 => self.gesture_nodes.clear(),
                 8 => self.prev_gesture_styles.clear(),
                 #[cfg(all(feature = "tier2-text", exact_tier2_text))]
-                9 => self.tier2_delta = Default::default(),
+                9 => self.tier2_delta.reset(),
                 #[cfg(all(exact_native, exact_video))]
                 10 => self.live_videos.clear(),
                 #[cfg(exact_vectors)]
@@ -41,27 +41,6 @@ impl Session {
                 17 => self.live_native_view_flags.clear(),
                 _ => unreachable!(),
             }
-        }
-    }
-
-    #[cfg(any(exact_back_fence, not(target_os = "android")))]
-    fn publish_visits(&mut self, visits: &[u64]) {
-        self.snapshot_back_popped.resize(visits.len(), 0);
-        let mut out = self.snapshot_back_popped.as_mut_slice();
-        let mut input = visits;
-        loop {
-            let n = input.len().min(u32::MAX as usize);
-            let (visits, rest) = input.split_at(n);
-            let (dst, tail) = out.split_at_mut(n);
-            let mut count = [0];
-            let need = k::ah_popped_publish(&mut count, dst, visits).unwrap();
-            assert_eq!(need, 0);
-            assert_eq!(count[0] as usize, n);
-            if rest.is_empty() {
-                break;
-            }
-            input = rest;
-            out = tail;
         }
     }
 }

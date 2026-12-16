@@ -77,9 +77,34 @@ def install(pkg,oracle):
     s=path.read_text()
     header=s[:s.index("impl FlightState {")]
     loan=(oracle/"loan.rs").read_text().split("impl Session {")[0]
-    path.write_text(header+loan+(oracle/"adapter/caches.rs").read_text()+(oracle/"adapter/flight.rs").read_text())
     lib=pkg/"src/lib.rs"
     body=lib.read_text()
+    template=(oracle/"adapter/caches.rs").read_text()+(oracle/"adapter/flight.rs").read_text()
+    if "roots: delta::Roots," in body:
+        # The directory is private to delta. Expose its immutable loan
+        # inside the disposable module, without copying or repacking it.
+        with (pkg/"src/delta.rs").open("a") as out:
+            out.write("""
+impl Roots {
+    pub(crate) fn flight_loan(&self) -> (&[u32], u32) {
+        (&self.0.dir, self.0.words.len().try_into().unwrap())
+    }
+}
+""")
+        # Parent navigation.install_visits binds both operations after
+        # all participating modules have been installed.
+    else:
+        assert "roots: Vec<u32>," in body
+        template=template.replace("let (dir, space) = self.roots.flight_loan();",
+                                  """let space=self.roots.len().try_into().unwrap_or(u32::MAX);
+        let dir=&[1,0,space];""")
+        template=template.replace("self.snapshot_back_popped = self.engine.back_popped_visits();",
+                                  "self.publish_visits(&self.engine.back_popped_visits());")
+        template=template.replace("self.snapshot_back_popped.clear();","self.publish_visits(&[]);")
+        template+="\n"+(oracle/"standalone.rs").read_text()
+    if "pub(crate) fn reset(&mut self)" not in (pkg/"src/tier2_text.rs").read_text():
+        template=template.replace("self.tier2_delta.reset()", "self.tier2_delta = Default::default()")
+    path.write_text(header+loan+template)
     for name in ("next_flight_seq","need_whole_delta","seed_eager_ack","seed_skip_encoder_reset_on_refuse"):
         body="".join(line for line in body.splitlines(keepends=True)
                      if not line.strip().startswith((name+":", "pub(crate) "+name+":")))

@@ -81,11 +81,36 @@ The adapter translates the public Rust enum, lends storage, performs
 requested engine, scene, delta and feature operations, and propagates
 Rust's configured overflow panic. K detects the carry and performs
 wrapping arithmetic where allowed. No original flight method body
-is installed. The engine and scene remain separate owners. See
-[NOTES.md](NOTES.md) for shared storage adoption and remaining Rust
-feature banks. The joined check exercises the providers' frame extent,
-invoker queue, dialog projection and live media bank APIs. The
-standalone check also tests K bank resets on supplied headers.
+is installed. The engine and scene remain separate owners.
+
+## Shared state in the joined package
+
+[The provider installer](oracle/joined.py) composes text, motion,
+colours, media, views, navigation, dialogs, delta and flight. Each
+row below points to the shared API in [the release list](join.txt).
+The owning group holds the backing loan. Flight borrows it or
+dispatches the retirement request. An engine acknowledgement
+is a separate operation from lending a frame.
+
+| Session data | K operations at the boundary |
+|---|---|
+| Frame and last dialog tail | ah_buffer_view at offset zero, ah_buffer_begin on invalidation |
+| Error | ah_message_write for engine and scene errors or the unsupported colour diagnostic |
+| Roots | ah_flight_roots reads the actual directory with ah_index_get at key zero |
+| Generations, children, quiet rows, gesture styles | ah_retained_update or ah_index_set by the writer, ah_index_reset on refusal |
+| Entry and inert membership, covered roots | Distinct row directories cleared by ah_index_reset |
+| Gesture, media, dialog and native view membership | ah_live_reset on the owner's node bank |
+| Path flags | ah_path_reset alongside native view membership |
+| Accent subscribers and ancestors | One ah_accent_reset clears both directions |
+| Tier-2 sent faces | ah_face_reset discards both sent count and pending write |
+| Open dialogs | ah_modal_view and ah_modal_publish in command order |
+| Deferred invokers | ah_invoker_view and ah_invoker_detach before callbacks |
+| Popped visits | ah_popped_publish after the engine reply or on an empty update, ah_popped_view during encoding |
+
+In the isolated group check the reference session still exposes its
+own Vec fields. Its one-row conversion and chunked visit publication
+are excluded from the joined package. See [NOTES.md](NOTES.md)
+for limits on shared prefixes.
 
 ## Reproduction
 
@@ -107,9 +132,9 @@ generated bindings are outside these counts.
 
 | Scaffolding | Lines |
 |---|---:|
-| Rust adapter files | 338 |
-| Rust observation, conversion and native tests under oracle/ | 411 |
-| Python under oracle/ excluding probes | 447 |
+| Rust adapter files | 317 |
+| Rust observation, conversion and native tests under oracle/ including standalone conversion | 531 |
+| Python under oracle/ excluding probes | 666 |
 | Shell | 20 |
 | K trace replay | 374 |
 | Test-only K consumers and fixed cases | 461 |

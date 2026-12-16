@@ -59,7 +59,7 @@ impl Session {
     }
     fn facts(&self, id: [u64; 4], status: u64, detail: bool) -> [u64; 13] {
         let h = self.snapshot.header;
-        let n = self.roots.len().try_into().unwrap_or(u32::MAX);
+        let (dir, space) = self.roots.flight_loan();
         #[cfg(all(exact_native, exact_dialogs))]
         let d = [
             self.dialogs.pending_tail_sync as u64,
@@ -73,7 +73,7 @@ impl Session {
             id[1],
             id[2],
             id[3],
-            k::ah_flight_roots(&[1, 0, n], n).unwrap() as u64,
+            k::ah_flight_roots(dir, space).unwrap() as u64,
             d[0],
             d[1],
             d[2],
@@ -171,7 +171,7 @@ impl Session {
                 #[cfg(any(exact_back_fence, not(target_os = "android")))]
                 25 => {
                     self.snapshot_back_top = self.engine.back_top_visit();
-                    self.publish_visits(&self.engine.back_popped_visits());
+                    self.snapshot_back_popped = self.engine.back_popped_visits();
                     self.snapshot_col_rects = self.column_rects();
                     #[cfg(not(exact_native))]
                     {
@@ -185,7 +185,7 @@ impl Session {
                 #[cfg(any(exact_back_fence, not(target_os = "android")))]
                 26 => {
                     self.snapshot_back_top = None;
-                    self.publish_visits(&[]);
+                    self.snapshot_back_popped.clear();
                     self.snapshot_col_rects.clear();
                     #[cfg(not(exact_native))]
                     {

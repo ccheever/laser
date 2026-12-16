@@ -43,13 +43,11 @@ There is no new external library implementation or local substitute.
 K emits one ordered retirement list for the product. Tests exhaust
 all 256 feature combinations. The reference trace observes the
 installed product's actual reset order. The adapter routes each
-entry to its owning feature. In the joined path media uses the shared
-live set, dialogs use the modal, invoker and frame interfaces, and
-delta supplies its checked frame view. The standalone header test
-covers ah_flight_reset_bank for the remaining K stores. Delta and
-other features still back some of their own caches with Rust maps.
-Those banks have no integrated K storage claim here. The adapter
-lends the single root row with its existing length at key zero.
+entry to its owning feature. In the joined path the provider of
+each store clears its actual K state. The standalone header test
+also covers ah_flight_reset_bank. The isolated group still sees
+the reference session's Vec of roots and converts its length to a
+single row at key zero. The joined package reads the actual row.
 
 A sequence carry asks the host whether its overflow setting permits
 wrapping. K either wraps or aborts publication before the host
@@ -71,8 +69,9 @@ operations. The integrated control uses the uninstrumented flight
 source. All 17 cases passed on optimized native, forced sanitizer
 and Pilot. Wasm replay compared the same trace. The separate Wasm
 mutation control also runs the private boundary cases. Lean approved
-370 sites on each target and left 341 checks at runtime. The parent
-release graph built on both targets with 4,153 of 7,313 approved.
+389 of 741 sites on each target with the retained and modal
+interfaces included. This leaves 352 checks at runtime. The full
+parent graph built on both targets with 4,440 of 7,728 approved.
 
 The native differential ran a million seeded settlements. Of
 500,355 acknowledgements, 250,447 succeeded. Of 499,645 refusals,
@@ -111,7 +110,7 @@ support shipping replacement. The original Rust remains in place.
 
 ## Package comparison
 
-On the selected native product, both the stock crate and the joined
+Before the shared-state handoff both the stock crate and the joined
 media, dialogs, delta and flight adapters passed 178 tests with 12
 ignored and no failures. The joined check compares each Rust test
 file with its pinned bytes before running. The narrower reference
@@ -181,8 +180,8 @@ Neither consumer changes the production query benchmark.
 
 ## Dependence on K results
 
-The adapter splits byte frames, popped visits and ink loans at the
-u32 element limit. Only root and role presence is needed, so larger
+The isolated adapter splits byte frames, popped visits and ink loans
+at the u32 element limit. Only root and role presence is needed, so larger
 lengths saturate. The scratch harness also forces seven-element
 loans, checks the frame against the original source buffer and tests
 duplicate visits, u64::MAX and empty replacement. No multi-gigabyte
@@ -214,3 +213,58 @@ release mutation tables retained their original pin and results.
 The paint build includes the assistive parser. Each native binary
 also reports one ignored Android test. The [host input examples](repro/)
 passed one three-arm test apiece. Both device rows remain partial.
+
+## Shared state handoff
+
+The prior comparison installed four providers and measured the length
+of a Vec to synthesize a root directory. In the nine-group build,
+delta owns AhNodeRows. The adapter borrows the directory and word
+capacity directly inside the disposable module. K reads key zero
+including the difference between an absent key and an empty list.
+The original directory and ID cursor survive refusal.
+
+The navigation installer expects the two original assignments in
+the flight template. The earlier helper hid those sites, which would
+prevent the parent installer from binding the shared owner. Those
+sites now reach one AhPoppedVisits bank. Delta reads its published
+prefix. The test-only conversion for a reference session is isolated
+in [standalone.rs](oracle/standalone.rs). The face reset now acts on
+the live cursor. It discards both sent and pending state.
+
+[Reset controls](oracle/reset.py) isolate a request inside the
+original recovery test. A thread-local request number is inserted
+in a disposable build after the package comparison. This distinguishes
+six delta directories even though they all call ah_index_reset. Each
+of the 17 requests has an early return, a changed return after the real
+call and a Rust success substituted after the change. Request 13 has
+three such checks, for the dialog projection, hidden membership and
+tail. A substituted success makes the Rust case pass, which violates
+the check's requirement that changing the K result must fail the case.
+The harness restores both files after running the controls.
+
+[Owner comparisons](oracle/owners.rs) use the published Rust adapters
+for visits, messages and frames and call the retained, modal and
+invoker exports on the same generated sequence. Rust values supply
+expected prefixes and ordering. Cases include duplicated IDs,
+placeholder bits, lossy UTF-8 diagnostics, zero-length replacements
+and a split frame reused after a longer publication. These checks are
+separate from the unchanged package tests. They do not simulate a
+million UI turns. Large logical counts beyond one shared prefix need
+the owner interfaces described in [NOTES.md](NOTES.md).
+
+The five authored K files and their fixed replay and vectors did not
+change. The original compiler pin, hashes and mutation tables remain
+in [sweep.json](oracle/sweep.json). The check separately pins the
+two extra imports, their module, the integration scripts, manifest
+and sweep driver in [seam-inputs.json](oracle/seam-inputs.json).
+It verifies the old join digest after removing exactly the two new
+imports. No fresh mutation result is claimed for this handoff.
+
+The [handoff run](evidence.json) matched all 190 original outcomes
+by name, with 178 passed and 12 ignored. The joined package passed
+one extra private text reentrancy case. Both tier-2 runs passed all
+11 cases. The navigation probe passed on both builds and detected
+both missing publication and missing read. The recovery test detected
+all 19 skips and all 19 substituted results. One million owner
+sequences matched. The paired timings above concern only the
+unchanged flight query. They do not measure the nine-group package.
