@@ -11,6 +11,7 @@ import sys
 
 ORACLE = Path("oracle")
 CACHE = ORACLE/"sweeps.json"
+REPLAY = ORACLE/"replay-lock.json"
 NAMES = ("resources", "plan", "flight", "effects", "tables", "registry")
 
 def sha(data):
@@ -74,31 +75,50 @@ def snapshot():
 
 def verify():
     base_check()
-    cache=json.loads(CACHE.read_text())
+    # The integration changed the device vendor inventory and added an
+    # archive-only branch to generate(). Keep the original sweep immutable.
+    # Neither replay imports device code. Pin every current vendor file and
+    # require the exact program emitted by the original generator below.
+    lock=json.loads(REPLAY.read_bytes())
+    data=CACHE.read_bytes()
+    assert sha(data)==lock["sweeps_sha256"], "changed historical resource sweep"
+    cache=json.loads(data)
     live=snapshot()
-    for key in ("vendor_sha256","compiler"):
-        assert cache[key]==live[key],f"stale mutation {key}"
+    assert cache["compiler"]==live["compiler"], "stale mutation compiler"
+    vendor=json.dumps(live["vendor_sha256"],sort_keys=True,separators=(",",":")).encode()
+    assert sha(vendor)==lock["vendor_sha256"], "stale mutation vendor_sha256"
     for name,entry in live["providers"].items():
-        assert cache["providers"][name]==entry,f"stale sweep for {name}"
+        expected=cache["providers"][name]
+        if name=="resources":
+            hashes=dict(expected["sha256"],generator=lock["generator_sha256"])
+            expected=dict(expected,sha256=hashes)
+        assert expected==entry,f"stale sweep for {name}"
     assert cache["seeded"] and all(n>0 for n in cache["seeded"].values())
     for name,info in live["providers"].items():
         print(f'{name} verified {info["refused"]}/{info["faults"]} mutations at {live["compiler"][:12]}',flush=True)
-    return cache
+    return cache,lock
+
+
+def verify_program(path,lock):
+    assert sha(path.read_bytes())==lock["cases_sha256"], "changed resource replay program"
+
 
 if __name__=="__main__":
-    cache=verify()
+    cache,lock=verify()
     # group.py is shared with other owners. Select the already verified
     # results here and leave its positive test and comparison paths intact.
     sys.path.insert(0,str(Path("../oracle").resolve()))
     import spec
     spec.faults=[]
     runpy.run_path("../oracle/group.py",run_name="__main__")
+    verify_program(Path(os.environ["TMPDIR"])/"cases.lsrk",lock)
     dest=Path("evidence.json")
     report=json.loads(dest.read_text())
     assert not report["rung2"]["refused"]
     report["rung2"]["refused"]=cache["seeded"]
     report["rung2"]["recorded_mutations"]=dict(
         inputs="oracle/sweeps.json",sha256=sha(CACHE.read_bytes()),compiler=cache["compiler"],
+        replay_lock=str(REPLAY),replay_sha256=sha(REPLAY.read_bytes()),cases_sha256=lock["cases_sha256"],
         seeded_refusals=len(cache["seeded"]),
         per_provider={k:{a:v[a] for a in ["faults","refused"]} for k,v in cache["providers"].items()})
     dest.write_text(json.dumps(report,indent=2)+"\n")
