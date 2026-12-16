@@ -10,6 +10,12 @@ const CLI_VIEW_ABSENT: u32=4294967295
 
 @export_abi
 pub fn cli_preview_round(bits: u32) -> u64:
+	// Widen the payload and quiet a signaling NaN just as the host
+	// conversion does. Arithmetic in the portable backend canonicalizes.
+	if (bits&0x7fffffff)>0x7f800000:
+		let sign=as_u64(bits&0x80000000)<<32
+		let payload=as_u64(bits&0x7fffff)<<29
+		return sign|0x7ff8000000000000|payload
 	let v=f32_to_f64(f32_from_bits(bits))
 	return f64_to_bits(f64_from_bits(base_round(f64_to_bits(v*10.0)))/10.0)
 

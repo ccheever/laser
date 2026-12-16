@@ -1,0 +1,23 @@
+
+pub fn test_cli_options_bounds() -> bool:
+	var attrs: FixedArray[u32, 3]=fixed_new()
+	var bits: FixedArray[u64, 1]=fixed_new()
+	var s: FixedArray[u64, 6]=fixed_new()
+	var e: FixedArray[u32, 3]=fixed_new()
+	var b: FixedArray[u8, 256]=fixed_new()
+	var d: FixedArray[u8, 256]=fixed_new()
+	if cli_preview_parse(text: b"x", attrs: attrs.as_slice().take(2), bits: bits.as_slice(), edit state: s.as_mut_slice(), edit issues: e.as_mut_slice(), edit scratch: b.as_mut_slice(), edit messages: d.as_mut_slice())!=-2: return false
+	if cli_preview_parse(text: b"x", attrs: attrs.as_slice(), bits: bits.as_slice().take(0), edit state: s.as_mut_slice(), edit issues: e.as_mut_slice(), edit scratch: b.as_mut_slice(), edit messages: d.as_mut_slice())!=-2: return false
+	if cli_preview_parse(text: b"x", attrs: attrs.as_slice(), bits: bits.as_slice(), edit state: s.as_mut_slice().take_mut(5), edit issues: e.as_mut_slice(), edit scratch: b.as_mut_slice(), edit messages: d.as_mut_slice())!=-1: return false
+	if cli_preview_parse(text: b"x", attrs: attrs.as_slice(), bits: bits.as_slice(), edit state: s.as_mut_slice(), edit issues: e.as_mut_slice().take_mut(2), edit scratch: b.as_mut_slice(), edit messages: d.as_mut_slice())!=-1: return false
+	if cli_preview_parse(text: b"x", attrs: attrs.as_slice(), bits: bits.as_slice(), edit state: s.as_mut_slice(), edit issues: e.as_mut_slice(), edit scratch: b.as_mut_slice().take_mut(1), edit messages: d.as_mut_slice())!=-1: return false
+	attrs[0]=1
+	attrs[1]=0
+	if cli_preview_parse(text: b"x", attrs: attrs.as_slice(), bits: bits.as_slice(), edit state: s.as_mut_slice(), edit issues: e.as_mut_slice(), edit scratch: b.as_mut_slice(), edit messages: d.as_mut_slice())!=-2: return false
+	attrs[0]=0
+	attrs[1]=2
+	if cli_preview_parse(text: b"x", attrs: attrs.as_slice(), bits: bits.as_slice(), edit state: s.as_mut_slice(), edit issues: e.as_mut_slice(), edit scratch: b.as_mut_slice(), edit messages: d.as_mut_slice())!=-2: return false
+	attrs[0]=1
+	attrs[1]=1
+	if cli_preview_parse(text: b"\xff", attrs: attrs.as_slice(), bits: bits.as_slice(), edit state: s.as_mut_slice(), edit issues: e.as_mut_slice(), edit scratch: b.as_mut_slice(), edit messages: d.as_mut_slice())!=-2: return false
+	return true

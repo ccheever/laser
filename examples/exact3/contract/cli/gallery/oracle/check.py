@@ -85,14 +85,14 @@ def main():
     if sys.argv[1:]==['bench']:
         import capture
         capture.events(repo,work)
-        for m in ('inert','handler','actions','previews','inspection'):
+        for m in ('inert','handler','actions','previews','options','inspection'):
             build(m)
         capture.prepare(rust,work,repo)
         capture.preview(rust,work,repo)
         capture.inspection(rust,work,repo)
         rustc('inert_cases','inert_cases','-Lnative=.','-lstatic=handler','-lstatic=inert','-lstatic=actions',
               deps=('contract_syntax','contract_types','exact_kernel_style','contract_lower'))
-        rustc('preview_cases','preview_cases','-Lnative=.','-lstatic=previews',deps=('contract_syntax','serde_json'))
+        rustc('preview_cases','preview_cases','-Lnative=.','-lstatic=options','-lstatic=previews',deps=('contract_syntax','serde_json'))
         rustc('view_cases','view_cases','-Lnative=.','-lstatic=inspection',deps=('contract_syntax','serde_json','exact_kernel_style'))
         for section in ('cell','inert','preview','view'):
             print(run(2,'bench_'+section,['./'+section+'_cases','bench']))
@@ -115,7 +115,7 @@ def main():
     from retained import checked_audit
     from integration import suites
     capture.events(repo,work)
-    for name in ('inert','handler','actions','previews'):
+    for name in ('inert','handler','actions','previews','options'):
         build(name)
     capture.prepare(rust,work,repo)
     rustc('inert_cases','inert_cases','-Lnative=.','-lstatic=handler','-lstatic=inert','-lstatic=actions',
@@ -127,9 +127,13 @@ def main():
     assert actions==(oracle/'inert/actions.tsv').read_text()
     evidence['rungs']['2'][-1]['role_and_action_cases']=len(actions.splitlines())
     capture.preview(rust,work,repo)
-    rustc('preview_cases','preview_cases','-Lnative=.','-lstatic=previews',deps=('contract_syntax','serde_json'))
+    rustc('preview_cases','preview_cases','-Lnative=.','-lstatic=options','-lstatic=previews',deps=('contract_syntax','serde_json'))
     options=run(2,'previews',['./preview_cases'])
+    options,seed=options.rsplit('seed ',1)
+    assert seed.split()[:2]==['1009','options'] and int(seed.split()[2])>=1000000
+    evidence['rungs']['2'][-1]['seeded_options_and_filters']=int(seed.split()[2])
     transcript('previews/options',options)
+    replay('options',batch.options(options)+(oracle/'options_test.in').read_text())
     for name,program in [('inert',vectors.inert(graph,'inert')),('handler',vectors.inert(graph,'handler')),
                          ('actions',vectors.actions(actions)),('previews',vectors.previews(options))]:
         extra=oracle/(name+'_test.in')
@@ -147,7 +151,10 @@ def main():
     capture.inspection(rust,work,repo)
     rustc('view_cases','view_cases','-Lnative=.','-lstatic=inspection',deps=('contract_syntax','serde_json','exact_kernel_style'))
     views=run(2,'inspection',['./view_cases'])
-    transcript('inspection/frames',views)
+    m=re.search(r'^seed 47 frames (\d+)\n',views,re.M)
+    assert m and int(m[1])>=1000000
+    evidence['rungs']['2'][-1]['seeded_frames']=int(m[1])
+    transcript('inspection/frames',views:=views.replace(m[0],''))
     replay('inspection',vectors.inspection(views))
     build('generate')
     capture.generate(rust,work,repo)
@@ -167,7 +174,7 @@ def main():
     replay('placement',vectors.placement(paths))
     from negative import controls
     controls()
-    for name in ('cells','catalog','inert','handler','actions','previews','gallery','inspection','generate','placement'):
+    for name in ('cells','catalog','inert','handler','actions','previews','options','gallery','inspection','generate','placement'):
         checked_audit(name)
     from joins import run_audits
     run_audits()

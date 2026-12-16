@@ -16,7 +16,7 @@ def controls():
         ('cell_cases',['catalog'],[],['adapter']),
         ('inert_cases',['inert','handler','actions'],
          ['contract_syntax','contract_types','exact_kernel_style','contract_lower'],['adapted']),
-        ('preview_cases',['previews'],['contract_syntax','serde_json'],['preview_options']),
+        ('preview_cases',['options','previews'],['contract_syntax','serde_json'],['preview_options']),
         ('gallery_cases',['gallery'],[],[]),
         ('view_cases',['inspection'],['contract_syntax','serde_json','exact_kernel_style'],['inspection_adapter']),
         ('generate_cases',['generate'],[],[]),

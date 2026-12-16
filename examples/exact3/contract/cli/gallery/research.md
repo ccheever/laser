@@ -318,3 +318,18 @@ Wasm cases. Linear search favors small variant groups. Measure the cost
 of constructing the arena separately from owned Rust strings before
 considering adoption. The new arena removes the need for a language
 change for this step.
+
+## Preview batching and float widening
+
+[observed] One invocation initializes the options, consumes the complete
+attribute sequence, stores issues in a typed arena and writes messages
+in attribute order. The Rust side still creates serde_json values from
+the codes, byte spans and source locations. In reduced comparisons 512
+generated option lists and filters agreed, with 19 K replay cases on
+each target. Another 512 frames compare x, y, width, height and viewport
+and compare round1 outputs directly by bits. The first run disagreed
+on input 0xffe3b294. The host returned 0xfffc765280000000 and K returned
+0x7ff8000000000000. Explicit payload widening and setting the quiet bit
+fixed it. The 17 inspection replays include both infinities, a subnormal
+and the original failure. This is a tested arm64 result. Other targets
+must repeat the comparison before adoption.

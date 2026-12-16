@@ -32,7 +32,7 @@ def install(src,work):
     options=(here/'preview_options.rs').read_text()
     body=replace(preview.read_text(),'parse_preview_options',options)
     body=body.replace('p.name.contains(f)','kpreview::cli_preview_match(p.name.as_bytes(),f.as_bytes()).unwrap()')
-    modules.append('inspection')
+    modules.extend(['options','inspection'])
     start=body.index('    let (a11y_tree, a11y_diags) = inspect_a11y')
     end=body.index('    let status =',start)
     body=body[:start]+"""    let (a11y_tree, a11y_diags, overflows) =
@@ -41,7 +41,7 @@ def install(src,work):
 """+body[end:]
     body=body[:body.index('fn read_text_runs')]+'use cli_k::inspection as kview;\n'+(here/'inspection.rs').read_text()
     body=body.replace('use exact_kernel_style::style_tree::{StyleNodeRef, StyleTree};','')
-    preview.write_text(body+'\nuse cli_k::previews as kpreview;\n')
+    preview.write_text(body+'\nuse cli_k::{previews as kpreview,options as koptions};\n')
     shutil.copyfile(here/'inert.rs',src/'gallery/inert.rs')
     shutil.copyfile(here/'tree.rs',abi/'tree.rs')
     (abi/'mod.rs').write_text('pub use cli_k::{inert,actions,handler};\npub mod tree;\n')

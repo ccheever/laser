@@ -66,7 +66,7 @@ fn main(){
         ops.extend(kids);
         let mut tree=StyleTree::new();
         tree.apply(&ops).unwrap();
-        let runner=BakedSession(tree,frames);
+        let mut runner=BakedSession(tree,frames);
         let span=Span::default();
         let width=if i%2==0 {99.0} else {100.0};
         if std::env::args().nth(1).as_deref()==Some("bench") {
@@ -79,6 +79,31 @@ fn main(){
         let o=inspect_overflows(&runner,&ids,width);
         let got=inspect_preview(&runner,&ids,span,width);
         assert_eq!(got,(a,d,o),"case {i}");
+        if i==2 {
+            let specials=[-0.0,0.0,f32::INFINITY,f32::NEG_INFINITY,f32::NAN,f32::from_bits(1)];
+            let mut seed=47u32;
+            let mut draw=|| {seed=seed.wrapping_mul(1664525).wrapping_add(1013904223); f32::from_bits(seed)};
+            let mut checked=0;
+            let orig=runner.1[1];
+            for j in 0..std::env::var("GALLERY_COUNT").ok().map(|s|s.parse::<usize>().unwrap()).unwrap_or(1_000_000) {
+                let mut bits=[draw(),draw(),draw(),draw(),draw()];
+                if j<30 {bits[j%5]=specials[j/5];}
+                let [x,y,width,height,v]=bits;
+                runner.1[1]=Frame{x,y,width,height};
+                let got=inspect_preview(&runner,&ids,span,v);
+                let (all,diag)=inspect_a11y(&runner,&ids,span);
+                let overflow=inspect_overflows(&runner,&ids,v);
+                assert_eq!(got,(all,diag,overflow),"seed 47 #{j} {:?}",bits.map(f32::to_bits));
+                for val in bits {
+                    let want=round1(val).to_bits();
+                    let result=kview::cli_preview_round(val.to_bits()).unwrap();
+                    assert_eq!(result,want,"round {:#x}",val.to_bits());
+                }
+                checked+=1;
+            }
+            runner.1[1]=orig;
+            eprintln!("seed 47 frames {checked}");
+        }
         let (rows,text)=view_loan(&runner,&ids);
         let mut state=Vec::<u32>::new();
         let mut dst=Vec::new();
@@ -105,7 +130,7 @@ fn main(){
         }
         println!("V\t{rows:?}\t{text:?}\t{}\t{state:?}\t{dst:?}",width.to_bits());
     }
-    for v in [0.0,-0.0,0.05,-0.05,0.25,-0.25,100.11,100.15,0.049,f32::MAX,f32::INFINITY] {
+    for v in [0.0,-0.0,0.05,-0.05,0.25,-0.25,100.11,100.15,0.049,f32::MAX,f32::INFINITY,f32::NEG_INFINITY,f32::from_bits(1),f32::from_bits(0xffe3b294),f32::from_bits(0x7f800001),f32::NAN] {
         let expected=round1(v).to_bits();
         assert_eq!(kview::cli_preview_round(v.to_bits()).unwrap(),expected);
         println!("N\t{}\t{expected}",v.to_bits());
