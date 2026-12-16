@@ -8,11 +8,11 @@ import json, os, re, subprocess
 from pathlib import Path
 
 ENTRY = {
-    "auth": {"prepare":"at_auth_prepare","hooks":"at_auth_hooks","link":"at_auth_link"},
+    "auth": {"prepare":"at_auth_selection","hooks":"at_auth_hooks","link":"at_auth_arguments"},
     "delivery": {"prepare":"at_delivery_prepare","hooks":"at_delivery_hooks",
                  "stage_bundle_assets":"at_delivery_stage_bundle_assets",
                  "write_bundle":"at_delivery_write_bundle","record":"at_distribution_begin_record",
-                 "link":"at_delivery_link","target_archive":"at_delivery_target_archive",
+                 "link":"at_delivery_arguments","target_archive":"at_delivery_target_archive",
                  "build_archive":"at_distribution_begin_archive"}
 }
 
@@ -81,7 +81,7 @@ pub(super) fn check_prefixes(plan:&[u8]) {
     env=dict(os.environ,DIST_LIB=str(work),DIST_BINDINGS=str(work/"traced.rs"),DIST_TRACE=str(trace))
     # Distort the loan or scalar only *after* the FFI call succeeds.
     bindings=(work/"traced.rs").read_text()
-    for entries in ENTRY.values():
+    for entries in [*ENTRY.values(),{"recipe":"at_distribution_recipe"}]:
         for symbol in entries.values():
             start=bindings.index(f"pub fn {symbol}(")
             end=bindings.index("    Ok(out_ret)",start)
@@ -106,7 +106,7 @@ pub(super) fn check_prefixes(plan:&[u8]) {
         return set(trace.read_text().splitlines())
     positive=run()
     distorted=[]
-    for module,entries in ENTRY.items():
+    for module,entries in [*ENTRY.items(),("delivery",{"recipe":"at_distribution_recipe"})]:
         for name,required in entries.items():
             trace.unlink(missing_ok=True)
             p=subprocess.run(cmd,cwd=tree,capture_output=True,text=True,env=dict(env,DIST_POISON=required))
@@ -126,6 +126,7 @@ pub(super) fn check_prefixes(plan:&[u8]) {
             try:
                 calls=run()
                 assert required not in calls, (module,name,required)
+                if name=="build_archive": assert "at_distribution_recipe" not in calls
                 refused.append(module+"::"+name)
             finally:
                 path.write_text(base[module])

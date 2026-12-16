@@ -2,10 +2,14 @@
 from pathlib import Path
 import hashlib, os, subprocess, json, re, shutil
 
-def build(work):
+def source():
     paths=[Path("vendor/loader/types.lsrk"),Path("vendor/base/text.lsrk"),Path("vendor/base/digest.lsrk")]
     paths.extend(Path("vendor/loader")/(n+".lsrk") for n in ("common","digest","exls","plan"))
-    src="\n".join(p.read_text() for p in paths).expandtabs(2)
+    paths.append(Path("oracle/adapter/requests.lsrk"))
+    return "\n".join(p.read_text() for p in paths).expandtabs(2)
+
+def build(work):
+    src=source()
     (work/"launch_provider.lsrk").write_text(src)
     shutil.copyfile("oracle/adapter/loader.rs",work/"loader_adapter.rs")
     (work/"launch.plan").write_bytes(bytes.fromhex(Path("vendor/loader/launch.hex").read_text()))

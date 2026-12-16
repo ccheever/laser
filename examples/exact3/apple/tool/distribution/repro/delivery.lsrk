@@ -1,0 +1,9 @@
+// Minimal typed handoff from Delivery into the tool.
+pub record DeliveryBootstrap:
+	root_version: u64
+	targets_seq_floor: u64
+	root_text: Slice[u8]
+
+@export_abi
+pub fn delivery_root(config: DeliveryBootstrap) -> u64:
+	return config.root_version

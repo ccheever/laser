@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+oracle/adapter/requests.lsrk	7	1	m.len!=575 or op>2	false	refused	2	if m.len!=575 or op>2: return false
+oracle/adapter/requests.lsrk	7	1	or	and	refused	2	if m.len!=575 or op>2: return false
+oracle/adapter/requests.lsrk	7	1	!=	==	refused	2	if m.len!=575 or op>2: return false
+oracle/adapter/requests.lsrk	7	1	m.len!=575 or op>2	true	refused	2	if m.len!=575 or op>2: return false
+oracle/adapter/requests.lsrk	7	1	false	true	refused	2	if m.len!=575 or op>2: return false
+oracle/adapter/requests.lsrk	9	1	pos==0	true	refused	3	if pos==0: pos=4
+oracle/adapter/requests.lsrk	12	1	>	>=	refused	2	if pos<4 or pos>572 or at>data.len or a.len>data.len-at: return false
+oracle/adapter/requests.lsrk	12	1	>	>=	SURVIVED	4	if pos<4 or pos>572 or at>data.len or a.len>data.len-at: return false
+oracle/adapter/requests.lsrk	12	1	or	and	refused	2	if pos<4 or pos>572 or at>data.len or a.len>data.len-at: return false
+oracle/adapter/requests.lsrk	12	1	false	true	refused	2	if pos<4 or pos>572 or at>data.len or a.len>data.len-at: return false
+oracle/adapter/requests.lsrk	14	1	>	>=	refused	2	if b.len>data.len-mid: return false
+oracle/adapter/requests.lsrk	14	1	b.len>data.len-mid	true	refused	2	if b.len>data.len-mid: return false
+oracle/adapter/requests.lsrk	14	1	b.len>data.len-mid	false	refused	2	if b.len>data.len-mid: return false
+oracle/adapter/requests.lsrk	15	1	op==0	false	refused	2	if op==0:
+oracle/adapter/requests.lsrk	16	1	false	true	refused	2	if left!=0 or m[1]>=8 or headers>16 or pos>567: return false
+oracle/adapter/requests.lsrk	16	1	!=	==	refused	3	if left!=0 or m[1]>=8 or headers>16 or pos>567: return false
+oracle/adapter/requests.lsrk	16	1	or	and	refused	2	if left!=0 or m[1]>=8 or headers>16 or pos>567: return false
+oracle/adapter/requests.lsrk	16	1	>	>=	refused	2	if left!=0 or m[1]>=8 or headers>16 or pos>567: return false
+oracle/adapter/requests.lsrk	16	1	>=	>	refused	2	if left!=0 or m[1]>=8 or headers>16 or pos>567: return false
+oracle/adapter/requests.lsrk	16	1	left!=0 or m[1]>=8 or headers>16 or pos>567	false	refused	2	if left!=0 or m[1]>=8 or headers>16 or pos>567: return false
+oracle/adapter/requests.lsrk	21	1	==	!=	refused	2	if op==1:
+oracle/adapter/requests.lsrk	21	1	op==1	false	refused	2	if op==1:
+oracle/adapter/requests.lsrk	22	1	>	>=	refused	2	if left<2 or pos>568: return false
+oracle/adapter/requests.lsrk	22	1	false	true	refused	2	if left<2 or pos>568: return false
+oracle/adapter/requests.lsrk	22	1	left<2 or pos>568	true	refused	2	if left<2 or pos>568: return false
+oracle/adapter/requests.lsrk	24	1	>	>=	refused	2	if m[1]>=8 or left!=1 or pos>570 or b.len!=0: return false
+oracle/adapter/requests.lsrk	24	1	>=	>	refused	2	if m[1]>=8 or left!=1 or pos>570 or b.len!=0: return false
+oracle/adapter/requests.lsrk	24	1	m[1]>=8 or left!=1 or pos>570 or b.len!=0	true	refused	2	if m[1]>=8 or left!=1 or pos>570 or b.len!=0: return false
+oracle/adapter/requests.lsrk	24	1	!=	==	refused	2	if m[1]>=8 or left!=1 or pos>570 or b.len!=0: return false
+oracle/adapter/requests.lsrk	24	1	or	and	refused	2	if m[1]>=8 or left!=1 or pos>570 or b.len!=0: return false
+oracle/adapter/requests.lsrk	24	1	m[1]>=8 or left!=1 or pos>570 or b.len!=0	false	refused	2	if m[1]>=8 or left!=1 or pos>570 or b.len!=0: return false
+oracle/adapter/requests.lsrk	24	1	or	and	refused	2	if m[1]>=8 or left!=1 or pos>570 or b.len!=0: return false
+oracle/adapter/requests.lsrk	24	1	or	and	refused	2	if m[1]>=8 or left!=1 or pos>570 or b.len!=0: return false
+oracle/adapter/requests.lsrk	31	1	!=	==	refused	2	if op!=2:
+oracle/adapter/requests.lsrk	42	1	m.len!=575 or m[574]!=0 or m[573]>data.len	false	refused	2	if m.len!=575 or m[574]!=0 or m[573]>data.len: return 0
+oracle/adapter/requests.lsrk	42	1	or	and	refused	2	if m.len!=575 or m[574]!=0 or m[573]>data.len: return 0
+oracle/adapter/requests.lsrk	42	1	!=	==	refused	2	if m.len!=575 or m[574]!=0 or m[573]>data.len: return 0
+oracle/adapter/requests.lsrk	42	1	m.len!=575 or m[574]!=0 or m[573]>data.len	true	refused	2	if m.len!=575 or m[574]!=0 or m[573]>data.len: return 0
+oracle/adapter/requests.lsrk	45	1	loader_encode(s: data.take(m[573]),digest:,edit m: m.take_mut(572),edit dst:)!=0	true	refused	2	if loader_encode(s: data.take(m[573]),digest:,edit m: m.take_mut(572),edit dst:)!=0: return 0
+oracle/adapter/requests.lsrk	45	1	!=	==	refused	2	if loader_encode(s: data.take(m[573]),digest:,edit m: m.take_mut(572),edit dst:)!=0: return 0

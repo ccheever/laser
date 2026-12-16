@@ -1,0 +1,68 @@
+// Private, bounded recipe rows. The ABI publishes cumulative byte offsets,
+// never the address of the local rows. No edit is visible on short space.
+pub record AtDistributionArgument:
+	slot: u32
+	end: u64
+
+// 0 = Cargo (including the expected library), 1 = delivery, 2 = auth,
+// 3 = manifest header, host source and callback.
+fn at_distribution_piece(kind,slot,mode: u32, simulator: bool, value,base,unit: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if kind==1: return at_delivery_link(enabled: true,simulator:,slot:,archive: value,edit dst:)
+	if kind==2: return at_auth_link(enabled: true,simulator:,slot:,archive: value,edit dst:)
+	if kind==3: return at_auth_prepare(present: true,part: slot,callback: value,edit dst:)
+	if slot==11: return at_distribution_directory(mode:,base:,unit:,edit dst:)
+	return at_delivery_build_archive(slot:,target: value,directory: b"",unit:,edit dst:)
+
+fn at_distribution_pack(kind,first,count,mode: u32, simulator: bool, value,base,unit: Slice[u8], edit cuts: Slice[u32], edit dst: Slice[u8]) -> i64:
+	requires count<=16
+	if cuts.len<19: return -1
+	var rows: FixedArray[AtDistributionArgument,16]=fixed_new()
+	var total: u64=0
+	for i in 0..<count:
+		let slot=first+i
+		let size=at_distribution_piece(kind:,slot:,mode:,simulator:,value:,base:,unit:,edit dst: dst.take_mut(0))
+		if kind==0 and slot==11 and size==-1: return -1
+		total+=as_u64(-size)
+		rows[i]=AtDistributionArgument(slot:,end: total)
+	if total>as_u64(dst.len): return -as_i64(total)
+	var start: u32=0
+	for i in 0..<count:
+		let row=rows[i]
+		let n=at_distribution_piece(kind:,slot: row.slot,mode:,simulator:,value:,base:,unit:,edit dst: dst.tail_mut(start))
+		if kind==0 and row.slot==11:
+			cuts[17]=start
+			cuts[18]=as_u32(row.end)
+		start=as_u32(row.end)
+		cuts[1+i]=start
+	cuts[0]=count
+	return as_i64(total)
+
+@export_abi
+pub fn at_distribution_recipe(mode: u32, target,base,unit: Slice[u8], edit cuts: Slice[u32], edit dst: Slice[u8]) -> i64:
+	return at_distribution_pack(kind: 0,first: 0,count: 16,mode:,simulator: false,value: target,base:,unit:,edit cuts:,edit dst:)
+
+fn at_distribution_link_batch(kind: u32, enabled,simulator,built: bool, archive: Slice[u8], edit cuts: Slice[u32], edit dst: Slice[u8]) -> i64:
+	var first: u32=0
+	var count: u32=2
+	if built:
+		first=2
+		count=1
+		if kind==2: count=7
+	if not enabled: count=0
+	return at_distribution_pack(kind:,first:,count:,mode: 0,simulator:,value: archive,base: b"",unit: b"",edit cuts:,edit dst:)
+
+@export_abi
+pub fn at_delivery_arguments(enabled,simulator,built: bool, archive: Slice[u8], edit cuts: Slice[u32], edit dst: Slice[u8]) -> i64:
+	return at_distribution_link_batch(kind: 1,enabled:,simulator:,built:,archive:,edit cuts:,edit dst:)
+
+@export_abi
+pub fn at_auth_arguments(enabled,simulator,built: bool, archive: Slice[u8], edit cuts: Slice[u32], edit dst: Slice[u8]) -> i64:
+	return at_distribution_link_batch(kind: 2,enabled:,simulator:,built:,archive:,edit cuts:,edit dst:)
+
+@export_abi
+pub fn at_auth_selection(present: bool, callback: Slice[u8], edit cuts: Slice[u32], edit dst: Slice[u8]) -> i64:
+	var count: u32=0
+	if present:
+		if base_validate(callback)!=as_u64(callback.len): return -1
+		count=3
+	return at_distribution_pack(kind: 3,first: 0,count:,mode: 0,simulator: false,value: callback,base: b"",unit: b"",edit cuts:,edit dst:)

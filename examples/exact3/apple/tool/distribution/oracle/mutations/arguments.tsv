@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+arguments.lsrk	10	1	kind==1	false	refused	2	if kind==1: return at_delivery_link(enabled: true,simulator:,slot:,archive: value,edit dst:)
+arguments.lsrk	10	1	true	false	refused	3	if kind==1: return at_delivery_link(enabled: true,simulator:,slot:,archive: value,edit dst:)
+arguments.lsrk	10	1	kind==1	true	refused	2	if kind==1: return at_delivery_link(enabled: true,simulator:,slot:,archive: value,edit dst:)
+arguments.lsrk	10	1	==	!=	refused	2	if kind==1: return at_delivery_link(enabled: true,simulator:,slot:,archive: value,edit dst:)
+arguments.lsrk	11	1	true	false	refused	2	if kind==2: return at_auth_link(enabled: true,simulator:,slot:,archive: value,edit dst:)
+arguments.lsrk	11	1	kind==2	true	refused	2	if kind==2: return at_auth_link(enabled: true,simulator:,slot:,archive: value,edit dst:)
+arguments.lsrk	11	1	==	!=	refused	2	if kind==2: return at_auth_link(enabled: true,simulator:,slot:,archive: value,edit dst:)
+arguments.lsrk	12	1	==	!=	refused	2	if kind==3: return at_auth_prepare(present: true,part: slot,callback: value,edit dst:)
+arguments.lsrk	12	1	kind==3	true	refused	2	if kind==3: return at_auth_prepare(present: true,part: slot,callback: value,edit dst:)
+arguments.lsrk	12	1	true	false	refused	2	if kind==3: return at_auth_prepare(present: true,part: slot,callback: value,edit dst:)
+arguments.lsrk	13	1	slot==11	false	refused	2	if slot==11: return at_distribution_directory(mode:,base:,unit:,edit dst:)
+arguments.lsrk	13	1	==	!=	refused	2	if slot==11: return at_distribution_directory(mode:,base:,unit:,edit dst:)
+arguments.lsrk	17	1	<=	<	refused	2	requires count<=16
+arguments.lsrk	18	1	cuts.len<19	false	refused	2	if cuts.len<19: return -1
+arguments.lsrk	18	1	<	<=	refused	2	if cuts.len<19: return -1
+arguments.lsrk	18	1	cuts.len<19	true	refused	2	if cuts.len<19: return -1
+arguments.lsrk	21	1	<	<=	refused	0	for i in 0..<count:
+arguments.lsrk	24	1	==	!=	refused	2	if kind==0 and slot==11 and size==-1: return -1
+arguments.lsrk	24	1	kind==0 and slot==11 and size==-1	true	refused	2	if kind==0 and slot==11 and size==-1: return -1
+arguments.lsrk	24	1	and	or	refused	2	if kind==0 and slot==11 and size==-1: return -1
+arguments.lsrk	24	1	==	!=	refused	2	if kind==0 and slot==11 and size==-1: return -1
+arguments.lsrk	27	1	>	>=	refused	2	if total>as_u64(dst.len): return -as_i64(total)
+arguments.lsrk	27	1	total>as_u64(dst.len)	false	refused	2	if total>as_u64(dst.len): return -as_i64(total)
+arguments.lsrk	27	1	total>as_u64(dst.len)	true	refused	2	if total>as_u64(dst.len): return -as_i64(total)
+arguments.lsrk	29	1	<	<=	refused	0	for i in 0..<count:
+arguments.lsrk	32	1	kind==0 and row.slot==11	true	refused	2	if kind==0 and row.slot==11:
+arguments.lsrk	32	1	and	or	refused	2	if kind==0 and row.slot==11:
+arguments.lsrk	32	1	kind==0 and row.slot==11	false	refused	2	if kind==0 and row.slot==11:
+arguments.lsrk	42	1	false	true	SURVIVED	4	return at_distribution_pack(kind: 0,first: 0,count: 16,mode:,simulator: false,value: target,base:,unit:,edit cuts:,edit dst:)
+arguments.lsrk	47	1	built	false	refused	3	if built:
+arguments.lsrk	50	1	==	!=	refused	2	if kind==2: count=7
+arguments.lsrk	50	1	kind==2	true	refused	2	if kind==2: count=7
+arguments.lsrk	50	1	kind==2	false	refused	2	if kind==2: count=7
+arguments.lsrk	51	1	not enabled	false	refused	2	if not enabled: count=0
+arguments.lsrk	51	1	not	(removed)	refused	2	if not enabled: count=0
+arguments.lsrk	51	1	not enabled	true	refused	2	if not enabled: count=0
+arguments.lsrk	65	1	present	true	refused	2	if present:
+arguments.lsrk	66	1	base_validate(callback)!=as_u64(callback.len)	true	refused	2	if base_validate(callback)!=as_u64(callback.len): return -1
+arguments.lsrk	66	1	base_validate(callback)!=as_u64(callback.len)	false	refused	2	if base_validate(callback)!=as_u64(callback.len): return -1
+arguments.lsrk	66	1	!=	==	refused	2	if base_validate(callback)!=as_u64(callback.len): return -1

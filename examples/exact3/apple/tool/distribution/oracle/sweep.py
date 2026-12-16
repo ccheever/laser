@@ -1,26 +1,30 @@
 import csv, hashlib, json, os, subprocess, sys
 from pathlib import Path
 
+folder=Path("oracle/mutations")
+baseline=(folder/"base-order").read_bytes()
+assert Path("order").read_bytes()==baseline+b"arguments.lsrk\n"
+
 def identity():
     h=hashlib.sha256()
-    paths=[Path(p) for p in Path("order").read_text().splitlines()]
+    paths=[Path(p) for p in baseline.decode().splitlines()]
     paths += [Path("order"),Path("oracle/cases.py"),Path("oracle/join.py"),Path("oracle/fast.py"),*sorted(Path("oracle").glob("*.json")),Path("oracle/wasm.js"),Path("oracle/jobs.lsrk")]
     for p in paths:
-        h.update(str(p).encode()+b"\0"+p.read_bytes())
+        h.update(str(p).encode()+b"\0"+(baseline if p==Path("order") else p.read_bytes()))
     h.update(os.environ["K_PIN"].encode())
     return h.hexdigest()
 
 def sweep(refresh=False):
-    sources=sorted(p.name for p in Path(".").glob("*.lsrk"))
+    sources=sorted(p for p in baseline.decode().splitlines() if "/" not in p)
+    assert set(sources)|{"arguments.lsrk"}=={p.name for p in Path(".").glob("*.lsrk")}
     results=[]
-    folder=Path("oracle/mutations")
     folder.mkdir(exist_ok=True)
     start=identity()
     for src in sources:
         name=folder/(Path(src).stem+".tsv")
         if refresh:
             env=dict(os.environ,DIST_PEER=str(Path("..").resolve()))
-            cmd=["kmutate",src,"--root",".","--max","40","--jobs","2","--timeout","60","--out",name.resolve(),"--run","python3 -B oracle/fast.py"]
+            cmd=["kmutate",src,"--root",".","--max","40","--jobs","2","--timeout","60","--out",name.resolve(),"--fast","python3 -B oracle/fast.py","--run","python3 -B oracle/fast.py"]
             proc=subprocess.run(cmd,env=env)
             if proc.returncode not in (0,1): proc.check_returncode()
         rows=list(csv.DictReader(name.open(),delimiter="\t"))
@@ -36,3 +40,42 @@ def sweep(refresh=False):
 
 if __name__=="__main__":
     print(sweep(True))
+
+
+def batch_identity():
+    h=hashlib.sha256()
+    files=Path("order").read_text().splitlines()
+    for name in files+["order","oracle/arguments.py","oracle/private.json","oracle/cases.py",
+                       "oracle/join.py","oracle/wasm.js","oracle/mutations/arguments.tsv"]:
+        h.update(name.encode()+b"\0"+Path(name).read_bytes())
+    h.update(os.environ["K_PIN"].encode())
+    return h.hexdigest()
+
+def batch_result():
+    digest=batch_identity()
+    assert digest==(folder/"arguments.sha256").read_text().strip(),"stale argument sweep"
+    rows=list(csv.DictReader((folder/"arguments.tsv").open(),delimiter="\t"))
+    assert len(rows)==40 and all(r["file"]=="arguments.lsrk" for r in rows)
+    assert [(r["line"],r["was"],r["became"],r["result"]) for r in rows if r["result"]!="refused"]==[("42","false","true","SURVIVED")]
+    return dict(sha256=digest,compiler=os.environ["K_PIN"],seeded=40,refused=39,equivalent=["arguments.lsrk:42"],
+                command="kmutate arguments.lsrk --root . --max 40 --jobs 2 --timeout 60 --fast 'python3 -B oracle/arguments.py fast' --run 'python3 -B oracle/arguments.py'")
+
+def provider_digest(stem,source,files):
+    h=hashlib.sha256(source.encode())
+    for name in [*files,"oracle/cases.py","oracle/wasm.js",f"oracle/mutations/{stem}.tsv"]:
+        h.update(name.encode()+b"\0"+Path(name).read_bytes())
+    h.update(os.environ["K_PIN"].encode())
+    return h.hexdigest()
+
+def request_digest():
+    from adapter.provider import source
+    return provider_digest("requests",source(),["oracle/adapter/provider.py","oracle/exls_check.py","oracle/fixtures/exls.json"])
+
+def request_result():
+    digest=request_digest()
+    assert digest==(folder/"requests.sha256").read_text().strip()
+    rows=list(csv.DictReader((folder/"requests.tsv").open(),delimiter="\t"))
+    assert len(rows)==40 and all(r["file"]=="oracle/adapter/requests.lsrk" for r in rows)
+    assert [(r["line"],r["was"],r["became"],r["result"]) for r in rows if r["result"]!="refused"]==[("12",">",">=","SURVIVED")]
+    return dict(sha256=digest,compiler=os.environ["K_PIN"],seeded=40,refused=39,equivalent=["requests.lsrk:12"],
+                command="kmutate oracle/adapter/requests.lsrk --root . --max 40 --jobs 2 --timeout 60 --fast 'python3 -B oracle/exls_check.py fast' --run 'python3 -B oracle/exls_check.py'")

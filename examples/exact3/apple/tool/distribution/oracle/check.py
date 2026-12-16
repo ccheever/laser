@@ -40,7 +40,7 @@ def copy():
     shutil.copyfile("oracle/vectors.rs", tool/"examples/distribution_vectors.rs")
 
 from cases import private, archives, replay
-import fixtures, supplement, journey
+import fixtures, supplement, journey, arguments
 
 def verify():
     snapshots = Path("../../../base/snapshot")
@@ -66,6 +66,7 @@ def verify():
         return
     paired=["cargo","run","--release","--locked","--offline","-q"]
     lib=dict(os.environ,DIST_LIB=str(work),CARGO_TARGET_DIR=str(work/"paired"))
+    for key in ("EXACT_HOURLY_PRIVATE_TARGET","EXACT_HOURLY_PRODUCTS"): lib.pop(key,None)
     if "bench" in sys.argv:
         bench=json.loads(run(paired, Path("oracle/paired"),lib))
         exe=str(work/"paired/release/distribution-paired")
@@ -103,10 +104,15 @@ def verify():
     if "--record" in sys.argv: path.write_text(json.dumps(more,ensure_ascii=False)+"\n")
     assert more==json.loads(path.read_text())
     tests=list(replay(rows))+list(private(extra))+list(archives(extra))+list(build_cases(extra))+list(supplement.tests(more))
+    import exls_check
+    shutil.copyfile("oracle/exls.rs", examples/"distribution_exls.rs")
+    exls=json.loads(run(cargo+["distribution_exls"],tree))
+    assert exls==json.loads(Path("oracle/fixtures/exls.json").read_text())
+    evidence["requests"]=dict(native=exls_check.run(False,native),wasm=exls_check.run(True,native),vectors=len(exls))
     journey.extract(root, examples)
     launches=json.loads(run(cargo+["distribution_journey"],tree))
     assert launches==json.loads(Path("oracle/fixtures/journeys.json").read_text())
-    tests+=list(journey.tests(launches))
+    tests+=list(journey.tests(launches))+list(arguments.tests(extra))
     (work/"replay.lsrk").write_text(source+"".join(tests))
     report=json.loads(run([laser,"test","replay.lsrk","--json","--pilot-fuel=100000000"],env=native))
     assert report["ok"] and report["passed"]==count_tests(tests) and [x["status"] for x in report["entries"]]==["complete"]
@@ -124,8 +130,11 @@ def verify():
                              configs=len(extra["build"]["configs"])+1,stage_sets=len(extra["build"]["stages"]))
     evidence["joined"]=supplement.joined(more,work,native)
     evidence["generated"]=json.loads(run(paired+["--","generate"],Path("oracle/paired"),lib))
-    assert all(evidence["generated"][k]==1000000 for k in ("asset_maps","hooks","cargo_streams"))
+    assert all(evidence["generated"][k]==1000000 for k in ("asset_maps","hooks","cargo_streams","recipes","links"))
     evidence["mutations"]=supplement.mutations(more,work,"--sweep" in sys.argv)
+    import sweep
+    evidence["argument_mutations"]=sweep.batch_result()
+    evidence["request_mutations"]=sweep.request_result()
     print(evidence["mutations"],flush=True)
     def script(name):
         command=["python3","-B",f"oracle/adapter/{name}.py"]

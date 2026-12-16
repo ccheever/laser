@@ -297,31 +297,55 @@ fn drive(
     Ok(())
 }
 
+// Decode the packed strings only after K has published the complete batch.
+pub(super) fn batch(
+    mut call: impl FnMut(&mut [u32], &mut [u8]) -> std::result::Result<i64, k::LaserError>,
+) -> Result<(Vec<String>, PathBuf)> {
+    let mut cuts = [0u32; 19];
+    let mut dst = vec![0u8; 512];
+    let mut n = call(&mut cuts, &mut dst).unwrap();
+    if n == -1 {
+        return Err(message(17, "", "", "", 0).into());
+    }
+    if n < 0 {
+        dst.resize(
+            u32::try_from(-n).map_err(|_| "recipe exceeds one ABI loan")? as usize,
+            0,
+        );
+        n = call(&mut cuts, &mut dst).unwrap();
+    }
+    assert_eq!(n, i64::from(cuts[cuts[0] as usize]));
+    let directory = std::str::from_utf8(&dst[cuts[17] as usize..cuts[18] as usize]).unwrap();
+    let mut start = 0;
+    let args = cuts[1..1 + cuts[0] as usize]
+        .iter()
+        .map(|&end| {
+            let s = String::from_utf8(dst[start..end as usize].to_owned()).unwrap();
+            start = end as usize;
+            s
+        })
+        .collect();
+    Ok((args, PathBuf::from(directory)))
+}
+type Link =
+    fn(bool, bool, bool, &[u8], &mut [u32], &mut [u8]) -> std::result::Result<i64, k::LaserError>;
 pub(super) fn append(
     args: &mut Vec<String>,
-    mut slot: impl FnMut(u32, &[u8], &mut [u8]) -> std::result::Result<i64, k::LaserError>,
+    enabled: bool,
+    simulator: bool,
+    link: Link,
 ) -> Result<()> {
-    let target = text(|d| slot(0, &[], d));
-    if target.is_empty() {
+    let (request, _) = batch(|cuts, d| link(enabled, simulator, false, &[], cuts, d))?;
+    if request.is_empty() {
         return Ok(());
     }
-    let unit = text(|d| slot(1, &[], d));
-    let archive = build_archive(&root(), &target, &unit)?
-        .display()
-        .to_string();
-    for i in 2.. {
-        let arg = text(|d| slot(i, archive.as_bytes(), d));
-        if arg.is_empty() {
-            break;
-        }
-        args.push(arg);
-    }
+    let archive = build_archive(&root(), &request[0], &request[1])?;
+    let path = archive.to_string_lossy();
+    args.extend(batch(|cuts, d| link(enabled, simulator, true, path.as_bytes(), cuts, d))?.0);
     Ok(())
 }
 pub(super) fn link(args: &mut Vec<String>, delivery: bool, simulator: bool) -> Result<()> {
-    append(args, |slot, archive, d| {
-        k::at_delivery_link(delivery, simulator, slot, archive, d)
-    })
+    append(args, delivery, simulator, k::at_delivery_arguments)
 }
 pub fn target_archive(target: &str) -> Result<PathBuf> {
     build_archive(&root(), target, &text(k::at_delivery_target_archive))
@@ -338,31 +362,22 @@ pub(super) fn build_archive(root: &Path, target: &str, unit: &str) -> Result<Pat
         }
     }
     assert_eq!(j[3], 21);
-    let dir = |d: &mut [u8]| {
-        k::at_distribution_directory(j[19] as u32, base.as_encoded_bytes(), unit.as_bytes(), d)
-    };
-    if dir(&mut []).unwrap() == -1 {
-        return Err(message(17, "", "", "", 0).into());
-    }
-    let directory = text(dir);
-    let arg = |i| {
-        text(|d| {
-            k::at_delivery_build_archive(
-                i,
-                target.as_bytes(),
-                directory.as_bytes(),
-                unit.as_bytes(),
-                d,
-            )
-        })
-    };
-    let mut args: Vec<_> = (0..15).map(arg).collect();
-    let cargo = catalogue::device_cargo(root, Path::new(&directory), &mut args)?;
+    let (mut args, directory) = batch(|cuts, d| {
+        k::at_distribution_recipe(
+            j[19] as u32,
+            target.as_bytes(),
+            base.as_encoded_bytes(),
+            unit.as_bytes(),
+            cuts,
+            d,
+        )
+    })?;
+    let library = args.pop().unwrap();
+    let cargo = catalogue::device_cargo(root, &directory, &mut args)?;
     let result = catalogue::run_recipe_command(root, cargo, "cargo", &args);
     complete(&mut j, true, result.is_err());
     let output = result.map_err(|e| message(19, unit, &e.to_string(), target, 0))?;
     let mut scratch = vec![0; output.len()];
-    let library = arg(15);
     let archive = text(|d| {
         k::at_distribution_artifact(output.as_bytes(), library.as_bytes(), &mut scratch, d)
     });

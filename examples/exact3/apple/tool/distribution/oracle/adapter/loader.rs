@@ -16,8 +16,8 @@ fn launch_bytes(bytes: &[u8]) -> Option<Vec<u8>> {
     let mut plan = None;
     let mut set: Option<LaunchSet<String>> = None;
     let mut pending = None;
-    let mut strings = Vec::new();
-    let mut fields = vec![0u32; 4];
+    let mut strings = vec![0u8; exact_loader::exls::EXLS_MAX_BYTES];
+    let mut fields = [0u32; 575];
     loop {
         let index = state[2] as usize;
         let (ok, method, n, size) = match op {
@@ -55,31 +55,31 @@ fn launch_bytes(bytes: &[u8]) -> Option<Vec<u8>> {
             }
             5 => {
                 let req = pending.take()?;
-                fields[1] += 1;
-                fields.push(req.headers.len().try_into().ok()?);
-                let mut loan = |s: &[u8]| -> Option<()> {
-                    fields.push(strings.len().try_into().ok()?);
-                    fields.push(s.len().try_into().ok()?);
-                    strings.extend_from_slice(s);
-                    Some(())
+                let mut receive = |op, headers, a: &[u8], b: &[u8]| {
+                    at_distribution_receive(op, headers, a, b, &mut fields, &mut strings)
+                        .unwrap()
+                        .then_some(())
                 };
-                loan(req.method.as_bytes())?;
-                loan(req.url.as_bytes())?;
-                for (k, v) in &req.headers {
-                    loan(k.as_bytes())?;
-                    loan(v.as_bytes())?;
+                receive(
+                    0,
+                    req.headers.len().try_into().ok()?,
+                    req.method.as_bytes(),
+                    req.url.as_bytes(),
+                )?;
+                for (key, value) in &req.headers {
+                    receive(1, 0, key.as_bytes(), value.as_bytes())?;
                 }
-                loan(&req.body)?;
+                receive(2, 0, &req.body, &[])?;
                 (true, "", 0, 0)
             }
             6 => {
-                fields[0] = state[0];
                 let mut out = vec![0; exact_loader::exls::EXLS_MAX_BYTES];
-                let prefix = loader_sha256_prefix_8(bytes).unwrap();
-                if loader_encode(&strings, prefix, &mut fields, &mut out).unwrap() != 0 {
+                let n = at_distribution_publish(state[0], bytes, &strings, &mut fields, &mut out)
+                    .unwrap();
+                if n == 0 {
                     return None;
                 }
-                out.truncate(fields[2] as usize);
+                out.truncate(n as usize);
                 return Some(out);
             }
             _ => return None,

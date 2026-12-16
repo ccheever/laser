@@ -21,6 +21,7 @@ fn rust(name: &str, plan: &[u8], ibc: &[u8], exls: &[u8]) -> Vec<u8> {
 }
 
 mod generate;
+mod recipes;
 fn main() {
     if std::env::args().nth(1).as_deref() == Some("generate") {
         return generate::run();

@@ -15,29 +15,25 @@ pub(super) fn prepare(
     sources: &mut Vec<PathBuf>,
 ) -> Result<Option<String>> {
     let auth = manifest.auth()?;
-    let piece = |i| {
-        text(|d| {
-            k::at_auth_prepare(
-                auth.is_some(),
-                i,
-                auth.as_ref().map_or(&[], |a| a.callback.as_bytes()),
-                d,
-            )
-        })
-    };
-    let source = piece(1);
-    if source.is_empty() {
+    let (selected, _) = delivery::batch(|cuts, d| {
+        k::at_auth_selection(
+            auth.is_some(),
+            auth.as_ref().map_or(&[], |a| a.callback.as_bytes()),
+            cuts,
+            d,
+        )
+    })?;
+    if selected.is_empty() {
         return Ok(None);
     }
-    header.push_str(&piece(0));
+    let [declarations, source, callback]: [String; 3] = selected.try_into().unwrap();
+    header.push_str(&declarations);
     sources.push(root().join(source));
-    Ok(Some(piece(2)))
+    Ok(Some(callback))
 }
 pub(super) fn hooks(callback: &str) -> String {
     text(|d| k::at_auth_hooks(callback.as_bytes(), d))
 }
 pub(super) fn link(args: &mut Vec<String>, auth: bool, simulator: bool) -> Result<()> {
-    delivery::append(args, |slot, archive, d| {
-        k::at_auth_link(auth, simulator, slot, archive, d)
-    })
+    delivery::append(args, auth, simulator, k::at_auth_arguments)
 }

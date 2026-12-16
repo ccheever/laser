@@ -33,11 +33,16 @@ pub fn run() {
     let mut dst = vec![0; 16384];
     let mut scratch = vec![0; 16384];
     let mut count = 0;
-    for i in 0..1_000_000u32 {
+    let limit = std::env::args()
+        .nth(2)
+        .map(|s| s.parse().unwrap())
+        .unwrap_or(1_000_000u32);
+    for i in 0..limit {
         let r = next();
         let ch = char::from_u32(next() % 0x110000).unwrap_or('x');
         let code = char::from_u32(i % 256).unwrap();
         let text = format!("{ch}{code}{r:x}");
+        super::recipes::compare(r, &text, &mut dst);
         let name = match r % 8 {
             0 => "app.ibc",
             1 => "launch.exls",
@@ -124,6 +129,6 @@ pub fn run() {
     }
     println!(
         "{}",
-        serde_json::json!({"seed":"d3111172","asset_maps":count,"hooks":count,"cargo_streams":count})
+        serde_json::json!({"seed":"d3111172","asset_maps":count,"hooks":count,"cargo_streams":count,"recipes":count,"links":count})
     );
 }
