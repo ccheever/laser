@@ -3818,3 +3818,16 @@ I reproduced that source byte for byte from the receipt revision
 by updating only shared/records.lsrk and history/vendor/game/data/wire.lsrk.
 Please run the full Saves check after merging both dependencies and
 refresh the affected receipts. Keep the four comparisons intact.
+
+## Saved row decoder
+
+### World and Schema
+
+Use shared/rowread.lsrk for the reader between World admission and
+gc_stage_finish. Bind the physical GcColumnKind to its registered
+shape with the original capacities. The save header alone lacks
+those capacities. The new reader owns the decoded events and text
+for derived records and enums including nested fields. See EXPORTS
+for retry, storage and transfer. Hand-written Data decoders and
+their refusal hooks still require separate bodies. Routing the open
+World adapter and its final typed column placement remains work.

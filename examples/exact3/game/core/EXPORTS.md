@@ -1355,3 +1355,28 @@ empty query, call gc_summary_finish. A 5 publishes the result. A 6
 means that a nested invocation completed first. A 7 rejects the
 completion. The caller retains the inner result across the outer
 failure. Retire the slot with the Read.
+
+## Reading a saved component into staging
+
+Import shared/rowread.lsrk and the columnkind, kind, records,
+shapes and values siblings. Resolve the saved game writer and
+check the ordinal and duplicate key before decoding. Use the
+GcColumnKind for that physical slot and its declared shape from
+the same registration. Declare all Str and Seq capacity marks.
+The read requires a record or enum root of the registered type.
+
+Start each private batch with a zeroed GcRowBuffer. Keep its
+Arena[GdsEvent] and owned text store with it. Supply four stack
+words per open container. gc_rowread_decode returns a GcReadRow.
+A zero reader code publishes its event range and text. Save that
+range by column and ordinal. On failure neither initialized prefix
+advances. Code 8 needs a larger loan. Code 9 rejects the binding.
+Code 2 with why 5 means trailing bytes. Other Data errors carry
+the cursor fields as in the original reader.
+
+Call gc_stage_finish with the decode outcome. A successful commit
+transfers the batch's values to the column owner. On cancellation
+drop both prefixes. Never retain a handle beyond its batch storage.
+Text events use at as an offset into the owned heap. Numeric events
+retain the decoded bits. gc_rowread_encode writes from the retained
+events and heap and returns the byte count or u32::MAX on refusal.

@@ -3554,3 +3554,28 @@ required. Lean approved 104 of 133 sites on each target. After
 adding the u32::MAX initial value, the sweep rejected 39 of 40
 faults. The remaining flag only affects Before dependencies.
 The recorder always receives a Column dependency in this body.
+
+## Saved rows with nested fields
+
+The observer extracts Fighter, Pack and their components from the
+original data tests. Their registered column kinds provide the wire
+shapes. The K driver declares them with the Fighter's Str and Seq
+capacities. Rust runs Staging::stage on 176 independent ordinals,
+commits the batch, checks presence and re-encodes each installed
+component. Cases include all truncations, one changed byte at every
+offset, suffixes, and values beyond both capacities. There were 51
+successful rows and 125 refusals. Each result contributes the five
+error fields, encoded length and byte fold.
+
+The K driver copies the decoded numeric, container and text events
+into staging storage and overwrites the input scratch before the
+second pass. Reading each range back exercises both the initialized
+prefix and the single owned text store. A failed parse or short
+heap leaves the preceding ranges readable.
+
+Two K controls and 1,232 Rust observations agreed on native and
+Wasm. Skipping and replacing the operation both failed. Lean
+approved 699 of 1,589 sites per target. Bounding the test arena
+kept a seeded loop from consuming unbounded storage. The final
+sweep rejected 39 of 40 faults. The remaining range comparison is
+equivalent because a nonempty range starting at the end cannot fit.

@@ -1,0 +1,202 @@
+from "records.lsrk" import GdsGraph, GdsStatus, GdsShape, GdsEvent, GdsCursor
+from "shapes.lsrk" import gds_graph, gds_shape_decode, gds_shape_read, gds_shape_declare
+from "kind.lsrk" import GsRegistration
+from "columnkind.lsrk" import GcColumnKind, GcColumnSpec, gc_column_unbound, gc_column_kind
+from "rowread.lsrk" import GcReadRow, GcRowBuffer, gc_rowread_decode, gc_rowread_encode
+
+fn gc_rowread_shape(edit graph: GdsGraph, edit words: Slice[u64], wire: Slice[u8], fighter: bool) -> u32:
+	facets fuel
+	var preview=gds_graph()
+	var marks: FixedArray[u32,64]=fixed_new()
+	var bytes: FixedArray[u8,1]=fixed_new()
+	let tmp=gds_shape_decode(edit graph: preview, edit words:, src: wire)
+	if tmp.code!=0: return 4294967295
+	let shape=gds_shape_read(graph: preview, words:, shape: tmp.shape)
+	let n=shape.node_words/8
+	if n>64: return 4294967295
+	for i in 0..<n:
+		let kind=words[shape.nodes+i*8]
+		marks[i]=4294967295
+		if kind==17: marks[i]=0
+		if fighter and kind==11: marks[i]=12
+		if fighter and kind==12: marks[i]=4
+	let s=gds_shape_declare(edit graph:, edit words:, edit bytes: bytes.as_mut_slice(), wire:, names: b"", types: b"", defaults: b"", retired: marks.as_slice().take(0), marks: marks.as_slice().take(n))
+	if s.code!=0: return 4294967295
+	return s.shape
+
+fn gc_rowread_unpack(src: Slice[u64], edit data: Slice[u8]) -> u32:
+	facets fuel
+	if src.len<1 or src[0]>as_u64(data.len): return 4294967295
+	let n=as_u32(src[0])
+	if as_u64(n)>as_u64(src.len-1)*8: return 4294967295
+	for i in 0..<n: data[i]=as_u8(src[1+i/8]>>((i%8)*8))
+	return n
+
+fn gc_rowread_roundtrip(row: GcReadRow, graph: GdsGraph, words: Slice[u64], state: GcRowBuffer, edit events: Arena[GdsEvent], heap: Slice[u8], edit dst: Slice[u64]) -> bool:
+	facets fuel
+	var data: FixedArray[u8,256]=fixed_new()
+	var stack: FixedArray[u32,96]=fixed_new()
+	let r=row.reader
+	if dst.len<7: return false
+	dst[0]=as_u64(r.code)
+	dst[1]=as_u64(r.at)
+	dst[2]=as_u64(r.why)
+	dst[3]=r.ty
+	dst[4]=as_u64(r.tag)
+	dst[5]=0
+	dst[6]=0
+	if r.code!=0: return row.count==0
+	let n=gc_rowread_encode(row:, graph:, words:, state:, edit events:, heap:, edit stack: stack.as_mut_slice(), edit dst: data.as_mut_slice())
+	if n>256: return false
+	var h: u64=0
+	for i in 0..<n: h=h*%257+%as_u64(data[i])
+	dst[5]=as_u64(n)
+	dst[6]=h
+	return true
+
+@export_abi
+pub fn gc_rowread_trace(src: Slice[u64], edit dst: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if src.len!=1018 or dst.len!=1232: return false
+	if not gc_rowread_group(group: 0, src: src.take(503), edit dst: dst.take_mut(602)): return false
+	return gc_rowread_group(group: 1, src: src.tail(503), edit dst: dst.tail_mut(602))
+
+fn gc_rowread_group(group: u32, src: Slice[u64], edit dst: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	var pos: u32=0
+	var written: u32=0
+	var words: FixedArray[u64,3072]=fixed_new()
+	var data: FixedArray[u8,320]=fixed_new()
+	var heap: FixedArray[u8,2048]=fixed_new()
+	var stack: FixedArray[u32,96]=fixed_new()
+	var events: Arena[GdsEvent]=arena_new(196608)
+	var rows: Arena[GcReadRow]=arena_new(0)
+	var state=GcRowBuffer(events: 0, used: 0)
+	var graph=gds_graph()
+	if src.len-pos<3: return false
+	let id=src[pos]
+	let stride=src[pos+1]
+	let alignment=src[pos+2]
+	pos+=2
+	let size=gc_rowread_unpack(src: src.tail(pos+1), edit data: data.as_mut_slice())
+	if size>320: return false
+	let shape=gc_rowread_shape(edit graph:, edit words: words.as_mut_slice(), wire: data.as_slice().take(size), fighter: group==0)
+	if shape==4294967295: return false
+	pos+=2+(size+7)/8
+	if pos>=src.len: return false
+	let cases=as_u32(src[pos])
+	pos+=1
+	var kind=gc_column_unbound()
+	let spec=GcColumnSpec(id:, body: group+1, stride:, alignment:, drops: group==1, shape:)
+	if not gc_column_kind(entry: spec, rows: 64, ceiling: 4294967295, edit result: kind): return false
+	for i in 0..<cases:
+		let n=gc_rowread_unpack(src: src.tail(pos), edit data: data.as_mut_slice())
+		if n>320: return false
+		pos+=1+(n+7)/8
+		let before=state
+		let row=gc_rowread_decode(kind:, graph:, words: words.as_slice(), src: data.as_slice().take(n), edit stack: stack.as_mut_slice(), edit state:, edit events:, edit heap: heap.as_mut_slice())
+		if row.reader.code!=0 and (state.events!=before.events or state.used!=before.used): return false
+		if not rows.push(row): return false
+	for i in 0..<320: data[i]=255
+	for i in 0..<cases:
+		if not gc_rowread_roundtrip(row: rows.at(i), graph:, words: words.as_slice(), state:, edit events:, heap: heap.as_slice(), edit dst: dst.tail_mut(written)): return false
+		written+=7
+	return written==dst.len and pos==src.len
+
+@export_abi
+pub fn test_gc_rowread_retry() -> bool:
+	facets no_gc, fuel
+	var words: FixedArray[u64,256]=fixed_new()
+	var heap: FixedArray[u8,6]=fixed_new()
+	var stack: FixedArray[u32,8]=fixed_new()
+	var written: FixedArray[u8,16]=fixed_new()
+	var events: Arena[GdsEvent]=arena_new(4096)
+	var state=GcRowBuffer(events: 0, used: 0)
+	var graph=gds_graph()
+	let wire=b"\x0f\x09\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x01\x00\x00\x00\x0b\x02\x00\x00\x00\x00"
+	let src=b"\x03\x00\x00\x00abc\x01"
+	let shape=gc_rowread_shape(edit graph:, edit words: words.as_mut_slice(), wire:, fighter: false)
+	var kind=gc_column_unbound()
+	let spec=GcColumnSpec(id: 9, body: 2, stride: 32, alignment: 8, drops: true, shape:)
+	if not gc_column_kind(entry: spec, rows: 64, ceiling: 4294967295, edit result: kind): return false
+	for i in 0..<7:
+		var wrong=kind
+		var value: FixedArray[u8,9]=fixed_new()
+		for k in 0..<8: value[k]=src[k]
+		var width: u32=8
+		var room: u32=6
+		if i==0: wrong.item.id=7
+		if i==1: wrong.item.class=1
+		if i==2: wrong.item.codec=0
+		if i==3: wrong.shape=444
+		if i==4: room=2
+		if i==5: value[7]=255
+		if i==6: width=9
+		let row=gc_rowread_decode(kind: wrong, graph:, words: words.as_slice(), src: value.as_slice().take(width), edit stack: stack.as_mut_slice(), edit state:, edit events:, edit heap: heap.as_mut_slice().take_mut(room))
+		if i<4 and row.reader.code!=9: return false
+		if i==4 and row.reader.code!=8: return false
+		if i>=5 and row.reader.code!=2: return false
+		if state.used!=0 or state.events!=0 or row.count!=0: return false
+	let a=gc_rowread_decode(kind:, graph:, words: words.as_slice(), src:, edit stack: stack.as_mut_slice(), edit state:, edit events:, edit heap: heap.as_mut_slice())
+	if a.reader.code!=0 or a.count!=4 or state.used!=3 or state.events!=4: return false
+	if gc_rowread_encode(row: a, graph:, words: words.as_slice(), state:, edit events:, heap: heap.as_slice(), edit stack: stack.as_mut_slice(), edit dst: written.as_mut_slice().take_mut(7))!=4294967295: return false
+	let b=gc_rowread_decode(kind:, graph:, words: words.as_slice(), src: b"\x03\x00\x00\x00zzz\x00", edit stack: stack.as_mut_slice(), edit state:, edit events:, edit heap: heap.as_mut_slice())
+	if b.reader.code!=0 or b.first!=4 or state.used!=6: return false
+	for i in 0..<11:
+		var changed=a
+		var budget=state
+		if i==0: changed.reader.code=1
+		if i==1: changed.first=9
+		if i==2: budget.events=3
+		if i==3: budget.events=9
+		if i==4: budget.used=7
+		if i==5: changed.id=10
+		if i==6: budget.used=2
+		if i==7: changed.count=3
+		if i==8: changed.count=0
+		if i==9: changed.reader.shape=777
+		if i==10: changed.count=5
+		if gc_rowread_encode(row: changed, graph:, words: words.as_slice(), state: budget, edit events:, heap: heap.as_slice(), edit stack: stack.as_mut_slice(), edit dst: written.as_mut_slice())!=4294967295: return false
+	var raw: FixedArray[u64,256]=fixed_new()
+	var borrowed=gds_graph()
+	if gds_shape_decode(edit graph: borrowed, edit words: raw.as_mut_slice(), src: wire).code!=0: return false
+	if gc_rowread_encode(row: a, graph: borrowed, words: raw.as_slice(), state:, edit events:, heap: heap.as_slice(), edit stack: stack.as_mut_slice(), edit dst: written.as_mut_slice())!=4294967295: return false
+	if gc_rowread_encode(row: a, graph:, words: words.as_slice(), state:, edit events:, heap: heap.as_slice(), edit stack: stack.as_mut_slice(), edit dst: written.as_mut_slice())!=8: return false
+	for i in 0..<8:
+		if written[i]!=src[i]: return false
+	return true
+@export_abi
+pub fn test_gc_rowread_capacity() -> bool:
+	facets no_gc, fuel
+	var words: FixedArray[u64,256]=fixed_new()
+	var heap: FixedArray[u8,3]=fixed_new()
+	var stack: FixedArray[u32,8]=fixed_new()
+	var events: Arena[GdsEvent]=arena_new(1)
+	var state=GcRowBuffer(events: 0, used: 0)
+	var graph=gds_graph()
+	let wire=b"\x0f\x09\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x01\x00\x00\x00\x0b\x02\x00\x00\x00\x00"
+	let src=b"\x03\x00\x00\x00abc\x01"
+	let shape=gc_rowread_shape(edit graph:, edit words: words.as_mut_slice(), wire:, fighter: false)
+	var kind=gc_column_unbound()
+	let spec=GcColumnSpec(id: 9, body: 2, stride: 32, alignment: 8, drops: true, shape:)
+	if not gc_column_kind(entry: spec, rows: 64, ceiling: 4294967295, edit result: kind): return false
+	for i in 0..<4:
+		if i==0: state.events=1
+		else: state.events=0
+		if i==1: state.used=4
+		else: state.used=0
+		var depth: u32=8
+		if i==2: depth=3
+		let bad=gc_rowread_decode(kind:, graph:, words: words.as_slice(), src:, edit stack: stack.as_mut_slice().take_mut(depth), edit state:, edit events:, edit heap: heap.as_mut_slice())
+		if bad.reader.code!=8 or bad.count!=0: return false
+		if i<3 and events.len!=0: return false
+	if events.len!=0 or state.used!=0 or state.events!=0: return false
+	var full: Arena[GdsEvent]=arena_new(4096)
+	let good=gc_rowread_decode(kind:, graph:, words: words.as_slice(), src:, edit stack: stack.as_mut_slice(), edit state:, edit events: full, edit heap: heap.as_mut_slice())
+	if good.reader.code!=0 or good.count!=4 or state.events!=4 or state.used!=3: return false
+	var broken=state
+	broken.events=5
+	let stale=gc_rowread_decode(kind:, graph:, words: words.as_slice(), src: b"\x00\x00\x00\x00\x01", edit stack: stack.as_mut_slice(), edit state: broken, edit events: full, edit heap: heap.as_mut_slice())
+	if stale.reader.code!=8 or full.len!=4: return false
+	let empty=gc_rowread_decode(kind:, graph:, words: words.as_slice(), src: b"\x00\x00\x00\x00\x01", edit stack: stack.as_mut_slice(), edit state:, edit events: full, edit heap: heap.as_mut_slice())
+	return empty.reader.code==0 and empty.count==4 and state.used==3 and state.events==8
