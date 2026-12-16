@@ -27,6 +27,8 @@ for fn, op in ops.items():
     text, n = re.subn(pattern, lambda m: m[0] + insert, text)
     assert n == 1, fn
 dst.write_text(text + """
+thread_local! { static REPLACED: std::cell::Cell<u64> = const { std::cell::Cell::new(0) }; }
+pub fn replaced() -> u64 { REPLACED.with(|bits| bits.get()) }
 thread_local! { static CALLS: std::cell::Cell<u64> = const { std::cell::Cell::new(0) }; }
 thread_local! {
     static REPLIES: std::cell::RefCell<Vec<(u32,u64,Vec<u8>)>> = const { std::cell::RefCell::new(Vec::new()) };
@@ -39,6 +41,7 @@ fn reply(op:u32) -> Option<(u64,Vec<u8>)> {
         let mut q = queue.borrow_mut();
         let index = q.iter().position(|item| item.0 == op)?;
         let (_,status,bytes) = q.remove(index);
+        REPLACED.with(|bits| bits.set(bits.get() | (1u64 << op)));
         Some((status,bytes))
     })
 }

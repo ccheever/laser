@@ -89,4 +89,6 @@ data = dict(rustc=os.environ['RUSTC_VERSION'], compiler_pin=os.environ['COMPILER
               additional_native=read('native.log').splitlines(), refused=len(mutations),
               mutations=[m['name'] for m in mutations]),
     '3': integrated})
+mask = int(re.search(r'runtime substituted mask (\d+)', read('native.log'))[1])
+data['runtime_substituted'] = [i for i in range(64) if mask & (1 << i)]
 (s/'evidence.json').write_text(json.dumps(data, indent=2)+'\n')

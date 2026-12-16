@@ -13,8 +13,9 @@ pub fn is_counted(file: &str) -> bool {
 fn call(op: u32, a: &str, z: &str, msg: &str, ret: &str, files: &str) -> Result<String, String> {
     let mut cap = wire_capacity([a.len(), z.len(), msg.len(), ret.len(), files.len()])?;
     loop {
-        let words = event_capacity(cap)?;
-        let mut dst = vec![0; cap + 1024];
+        let limit = u32::MAX as usize;
+        let words = event_capacity(cap.min(limit / 16))?;
+        let mut dst = vec![0; cap.saturating_add(1024).min(limit)];
         let n = k::pt_run(
             op,
             a.as_bytes(),
@@ -22,7 +23,7 @@ fn call(op: u32, a: &str, z: &str, msg: &str, ret: &str, files: &str) -> Result<
             msg.as_bytes(),
             ret.as_bytes(),
             files.as_bytes(),
-            &mut vec![0; cap * 2],
+            &mut vec![0; cap.saturating_mul(2).min(limit)],
             &mut vec![0; cap],
             &mut vec![0; words],
             &mut vec![0; cap],
@@ -30,7 +31,7 @@ fn call(op: u32, a: &str, z: &str, msg: &str, ret: &str, files: &str) -> Result<
         )
         .unwrap();
         if n == u64::MAX {
-            cap = cap.checked_mul(2).ok_or("output capacity overflow")?;
+            cap = larger_capacity(cap)?;
             continue;
         }
         dst.truncate(usize::try_from(n & u64::from(u32::MAX)).unwrap());
