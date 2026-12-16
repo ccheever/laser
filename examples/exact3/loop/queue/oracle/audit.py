@@ -1,5 +1,4 @@
 from check import *
-import re
 
 def verify_vendor():
     latest=sorted(p for p in Path('../../base/snapshot').iterdir() if p.is_dir())[-1]
@@ -13,6 +12,16 @@ def verify_vendor():
     run(['rustc','-O',root/'oracle/escapes.rs','-o','escapes'],work)
     assert run(['./escapes'],work) in Path('text_ops.lsrk').read_text()
     return matches
+
+def metadata(ev):
+    info=json.loads(run(['cargo','metadata','--offline','--locked','--no-deps','--format-version','1'],tree))
+    assert any(pkg['name']=='exact-loop' for pkg in info['packages'])
+    ev['rung3']['dependents']=sorted(pkg['name'] for pkg in info['packages']
+        if any(dep['name']=='exact-loop' for dep in pkg['dependencies']))
+    ev['coverage']={str(i):dict(files=sum(r['rung']==str(i) for r in rows),
+        lines=sum(int(r['rust_lines']) for r in rows if r['rung']==str(i))) for i in range(5)}
+    ev['rung3']['vectors_equal_fresh_observation']={n:(work/'observe'/n).read_bytes()==(root/'oracle'/(n+'.jsonl')).read_bytes()
+        for n in ['runs','gates']}
 
 def extended(ev):
     import suite, sweep, fuzz
@@ -31,6 +40,10 @@ def extended(ev):
     import graph
     ev['joined']=graph.graph()
     ev['rung3']=suite.audit()
+    import joint
+    ev['rung3']['combined_library']=joint.joint()
+    ev['rung3']['combined_receipts']=joint.receipts()
+    metadata(ev)
     ev['definition']='passed means all differential checks passed and the observed and adapted failure sets equal stock'
     ev['rung3']['all_originals_passed']=all(not t['failed'] for t in ev['rung3']['adapter'].values())
     ev['rung3']['status']='blocked'

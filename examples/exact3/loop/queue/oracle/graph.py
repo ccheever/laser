@@ -29,6 +29,13 @@ def graph():
         r=json.loads(run([laser,'build','combined.lsrk','--release','--lean','--json',*flags],dest))
         assert r['ok'] and r['verification_mode']=='lean4'
         report[key]=dict(approved=r['lean_approved'], residual=r['lean_total']-r['lean_approved'])
+    result=json.loads(run([laser,'test','combined.lsrk','--json'],dest))
+    assert result['ok'] and result['passed'] and len(result['arms'])==3
+    assert result['entry_errors']==result['failed']==0
+    assert [e['status'] for e in result['entries']]==['complete']
+    report['test']=dict(passed=result['passed'],arms=result['arms'])
+    run(['node','../oracle/records.js',dest/'loop.wasm'])
+    report['records_wasm']=True
     report['queue_wasm']=int(run(['node','oracle/wasm.js',dest/'loop.wasm']))
     return report
 

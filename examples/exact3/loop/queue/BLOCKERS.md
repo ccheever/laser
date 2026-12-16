@@ -1,0 +1,24 @@
+# Queue blockers
+
+* There are zero real dependents of exact-loop at the pin. PLAN.md excludes the package binary as a substitute. The integration rung cannot be earned here.
+* The gate module is absent from the landed K groups. Continuation 32 needs a GateReport with nested verdict, index, timings, findings, misses, costs and interruption status. The original callback and sibling checks remain. The adapter still stores variable-sized result tables, performs some callback iteration and error handling, measures time and encodes nested JSON. A passing library overlay does not establish a thin adapter.
+* The unmodified receipt target exits 101. Stock output reads `test result: FAILED. 13 passed; 27 failed`. Twenty-six failing cases contain `sh: bun: command not found`. The saved unit verdict test at queue_receipts.rs:179 prints `assertion 'left == right' failed`, left 0 and right 1. It also invokes Bun. Its panic alone does not establish the cause. No installation or fixture changes made.
+* A disposable copy of the lead check stops in oracle/check.py before tests with `AssertionError: ('inventory', 'rows in both ledgers')`. The aggregate ledger belongs to the lead. The group can still build the graph and execute the shared probe.
+
+## Friction
+
+The Rust refusal classifier uses strip_prefix. The smallest triggering expression is
+
+```text
+pub fn test_lo_queue_empty() -> bool:
+    let reason=b""
+    return reason.eq_at(0,b"check-failed:")
+```
+
+The first empty replay produced `Trap(Bounds { detail: "slice.eq_at(0, len=13) out of bounds (slice len=0)" })`. The port uses `if reason.len>=13 and reason.eq_at(0,b"check-failed:"): return 1`. A nontrapping starts_with would express a miss for a short slice.
+
+The stepper uses `var row: FixedArray[u64,14]=fixed_new()` then nested loops of byte stores for the little-endian verdict. The corresponding input reader accumulates shifts. A checked little-endian u64 read and write pair on a byte slice would remove both loops. Imported LoSpan works with the current compiler. The remaining word encoding follows PLAN.md.
+
+While joining fragments a literal backslash-n in staged text led to `unexpected token in K`. The builder now joins physical lines and merges imports. An early Rust timing closure held mutable borrows across the effect loop (E0499 and E0502). A function with a single-call borrow fixed it. An early CLI link reported `Undefined symbols for architecture arm64`, including `_laser_lo_queue_walk` and `_qpolicy_lo_policy_batch`. The disposable overlay now uses a separate Cargo target and explicit binary link arguments.
+
+No missing compiler feature prevented this run. No compiler changes were made.
