@@ -62,7 +62,7 @@ def fingerprint(source,compiler,vendor):
     stem=source.stem
     if source.parent==Path('native'):
         files=['oracle/owner.py','oracle/owner.rs','oracle/limited.rs'] if stem=='app' else [
-            'native/fields.lsrk','oracle/persistent.py','oracle/'+stem+'.rs']
+            'native/event.lsrk' if stem=='queue' else 'native/fields.lsrk','oracle/persistent.py','oracle/'+stem+'.rs']
         for path in files:add(path,Path(path).read_bytes())
     else:
         add('compiled replay',program(stem).encode())
@@ -75,7 +75,7 @@ def inputs(compiler):
     h=hashlib.sha256()
     for p in sorted(Path('vendor').rglob('*')):
         if p.is_file():h.update(str(p).encode()+b'\0'+hashlib.sha256(p.read_bytes()).digest())
-    files=sorted(Path('.').glob('*.lsrk'))+sorted(p for p in Path('native').glob('*.lsrk') if p.stem!='fields')
+    files=sorted(Path('.').glob('*.lsrk'))+sorted(p for p in Path('native').glob('*.lsrk') if p.stem not in ('fields','event'))
     return {str(p):fingerprint(p,compiler,h.digest()) for p in files}
 
 def sweep(run,compiler):

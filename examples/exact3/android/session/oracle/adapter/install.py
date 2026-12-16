@@ -10,11 +10,14 @@ def install(crate,work):
     os.environ['ANDROID_OWNER']=str(trace(work/'appabi/app.rs',work,owner=True))
     os.environ['ANDROID_BINDINGS']=str(trace(abi,work))
     os.environ['ANDROID_LIB']=str(work)
+    os.environ['ANDROID_COMMIT_ROW']=str(Path('vendor/motion/oracle/commit_rows.rs').resolve())
     (crate/'build.rs').write_text("""fn main() {
     println!("cargo:rustc-link-search=native={}",std::env::var("ANDROID_LIB").unwrap());
     println!("cargo:rustc-link-lib=static=android_session");
     println!("cargo:rustc-link-lib=static=app");
     println!("cargo:rustc-link-lib=static=registry");
+    println!("cargo:rustc-link-lib=static=queue");
+    println!("cargo:rerun-if-changed={}/libqueue.a",std::env::var("ANDROID_LIB").unwrap());
     println!("cargo:rerun-if-changed={}/libregistry.a",std::env::var("ANDROID_LIB").unwrap());
     println!("cargo:rerun-if-env-changed=ANDROID_LIB");
     println!("cargo:rerun-if-changed={}/libandroid_session.a",std::env::var("ANDROID_LIB").unwrap());

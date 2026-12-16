@@ -59,7 +59,7 @@ def bridges(read,save,chunk,code):
         q='pending_'+name
         s=s.replace(q+': Vec<'+ty+'>',q+': Queue<'+ty+'>').replace(q+': Vec::new()',q+': Queue::new()')
         s=s.replace('self.'+q+'.retain(|'+val+'| '+val+'.node != node)','self.'+q+'.detach(node)')
-        s=s.replace('core::mem::take(&mut self.'+q+')','self.'+q+'.take()').replace('self.'+q+'.push(','self.'+q+'.push('+val+'.node,')
+        s=s.replace('core::mem::take(&mut self.'+q+')','self.'+q+'.take()').replace('self.'+q+'.push('+('*cue' if val=='cue' else 'commit.clone()')+')','self.'+q+'.push('+val+')')
     s=chunk(s,'        for (prop, val) in [','        let spring =',"""        let props=[Property::Translate,Property::Scale,Property::Rotate,Property::Opacity];
         let mask=props.iter().enumerate().fold(0,|m,(i,&p)|m|((self.engine.value(node,p).is_some() as u32)<<i));
         let mut slot=crate::ffi::and_seed(0,mask).unwrap();

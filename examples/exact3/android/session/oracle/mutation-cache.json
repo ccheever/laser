@@ -83,6 +83,12 @@
     "focused": 0,
     "origin": "9fdb286c8669144f2a35c1f7bee707dee4608ca0"
   },
+  "native/queue.lsrk": {
+    "sha256": "0b5a6aa8d98190488def5de8ef8852d35285ac3261d11cb955c6fe929d96b904",
+    "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+    "refused": 6,
+    "focused": 0
+  },
   "native/registry.lsrk": {
     "sha256": "f00083e5dd8cd6b3f87f201460caa5547a9835835ddcb1f39b73307a0290a76b",
     "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
