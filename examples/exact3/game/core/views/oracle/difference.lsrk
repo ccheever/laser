@@ -45,6 +45,8 @@ pub fn test_gc_views_difference() -> bool:
 	r[9]=0
 	l[9]=0
 	if gc_views_difference(phase: 1, serial: 0, other: 0, left: l.as_slice(), right: r.as_slice(), keys:, entities: events.as_slice())!=1: return false
+	if gc_views_difference(phase: 3, serial: 12, other: 12, left: l.as_slice().take(7), right: r.as_slice().take(8), keys:, entities: events.as_slice())!=0: return false
+	if gc_views_difference(phase: 3, serial: 12, other: 12, left: l.as_slice().take(8), right: r.as_slice().take(7), keys:, entities: events.as_slice())!=0: return false
 	if gc_views_difference(phase: 3, serial: 12, other: 12, left: l.as_slice(), right: r.as_slice(), keys:, entities: events.as_slice())!=2: return false
 	r[4]=1
 	if gc_views_difference(phase: 3, serial: 12, other: 12, left: l.as_slice(), right: r.as_slice(), keys:, entities: events.as_slice())!=1: return false

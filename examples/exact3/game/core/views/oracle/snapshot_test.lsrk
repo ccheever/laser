@@ -101,3 +101,21 @@ pub fn test_gc_views_snapshot_bank() -> bool:
 	if proof.retire()!=1 or proof.outstanding()!=0: return false
 	if proof.capture(live: live.as_slice(), scopes: scopes.as_slice(), events: events.as_slice())!=0: return false
 	return proof.resume(edit deps: page.as_mut_slice(), edit events: events.as_mut_slice(), edit header: header.as_mut_slice(), edit words: live.as_mut_slice())==0
+
+// A first valid capture has no failed attempt to initialize the root.
+// Unwinding the live producer retires it before any read advances.
+pub fn test_gc_views_snapshot_interrupted() -> bool:
+	facets no_gc, fuel
+	var proof: GcViewsSnapshot=GcViewsSnapshot()
+	var live: FixedArray[u64, 10]=fixed_new()
+	var scopes: FixedArray[u64, 4]=fixed_new()
+	var events: FixedArray[u64, 1]=fixed_new()
+	var header: FixedArray[u64, 2]=fixed_new()
+	var r: FixedArray[u64, 3]=fixed_new()
+	if proof.acquire(look: 3, word: 41, behavior: 0, edit projected: r.as_mut_slice())!=1: return false
+	live[3]=3
+	live[4]=1
+	live[7]=r[2]
+	if proof.capture(live: live.as_slice(), scopes: scopes.as_slice(), events: events.as_slice())!=1: return false
+	if proof.retire()!=1 or proof.outstanding()!=0: return false
+	return proof.resume(edit deps: scopes.as_mut_slice(), edit events: events.as_mut_slice(), edit header: header.as_mut_slice(), edit words: live.as_mut_slice())==0

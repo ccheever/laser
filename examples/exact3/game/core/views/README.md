@@ -308,14 +308,35 @@ calling the converter for occupied rows. The live Rust adapter uses
 plain scalar lifetimes. Brittle, Fragile and Allocated cleanup and
 Touchy comparison are exercised by the imported K tests. General
 producer values still need their own clone, comparison and release
-operations. Scopes, pending breaks, frame execution and first_unlike
-still run in Rust. See [the provider requests](NOTES.md).
+operations.
+
+[The snapshot owner](snapshot.lsrk) imports the shared proof root
+and capture and retirement operations. It pins the current claim
+and any stored previous claim of each registered scalar row before
+publishing a detached bank. The initial loans include the pending
+entity breaks and four-word scope records. Rust converts the real
+scope clocks, own masks, dependencies and sparse rows. The detached
+K cursor returns complete records and publishes breaks, projected
+words, absent settings and zero faults only with the final page.
+On success the original live report is returned. The proof report
+is private. A failure during either run retires the captured claims
+without releasing the live store.
+
+[The comparison](difference.lsrk) uses gc_looks_first_unlike in
+stream order on row pairs, log entries and the final serial, reset
+and break data. Keys compare by owner and canonical bytes. The
+adapter resolves the registered type to immutable words. K asks
+for current values after the key and change serial match, then
+previous values only if visible at the respective serials. Open
+values use the producer's equality callback. The driver lends
+its original typed layout, performs publication and executes game
+callbacks. See [the provider requests](NOTES.md).
 
 ## What the gates observe
 
 The byte differential seeds one million cases per operation for anchor
-admission and lookup, save equality, ordered instance keys, ordinal decoding and proof
-names. It checks both anchor layouts, success, refusal and output
+admission and lookup, save equality, ordered instance keys, ordinal decoding, proof
+row comparison and proof names. It checks both anchor layouts, success, refusal and output
 bytes. One million generated inputs each also exercise safe extents,
 pixels, lens fields and repeated live projection. The oracle links
 the original View::size_pixels and Lens::with_shift, and extracts
@@ -329,6 +350,12 @@ anchor coordinates through f32_to_bits canonicalizes NaNs to
 `0x7fc00000` on this compiler. Rust can retain the original sign and
 payload. A round trip through K does not preserve those bits. The missing camera
 word in a trace is an option sentinel, never a computed NaN.
+
+One million proof row cases include distinct owner allocations,
+different namespaces, equal and unequal canonical byte tails,
+changes at zero and both hidden and visible previous values.
+These compare the K request sequence with Rust owner and value
+equality, including the absence of a request for a hidden value.
 
 The generated game compares 1,024 frames with the unmodified crate.
 Two views interleave additions, substitutions, reuse, reordering and
