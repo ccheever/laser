@@ -1,5 +1,10 @@
 # Balanced lines
 
+Vendor [shared/balance.lsrk](shared/balance.lsrk) for the public K search.
+[EXPORTS.md](EXPORTS.md) describes the caller contract and the six-line
+policy used by layout/corpus. The checks compile [a separate consumer](oracle/client.lsrk)
+against that same file on native64 and wasm32.
+
 The K search is a resumable request/reply machine. A caller supplies the
 measurement function (for example, a shaper), the credit for this poll
 and exclusive backing storage. No closure or reference survives the call.
@@ -87,18 +92,14 @@ scratch workspace. Keep output outside the source tree.
 ```bash
 source oracle/env.sh balance
 mkdir -p "$d/samples"
-for file in layout search; do
-    stem=${file##*/}
-    kmutate "$PWD/$file.lsrk" --root "$PWD" --max 40 --jobs 2 \
-      --fast 'bash oracle/probe.sh vectors' --run 'bash oracle/probe.sh' \
-      --out "$d/samples/$stem.tsv" > "$d/samples/$stem.log" 2>&1
-done
+kmutate "$PWD/shared/balance.lsrk" --root "$PWD" --max 40 --jobs 2 \
+  --fast 'bash oracle/probe.sh vectors' --run 'bash oracle/probe.sh' \
+  --out "$d/samples/balance.tsv" > "$d/samples/balance.log" 2>&1
 (cd "$d" && python3 "$src/oracle/mutate.py" > retained.log)
 python3 oracle/sweep.py --record "$d/samples" "$d/retained.log"
 ```
 
-Use a fresh shell for check.sh. Limit the loop to affected modules
-when other samples are current. Inspect every survivor before recording.
+Use a fresh shell for check.sh. Inspect every survivor before recording.
 The receipt writer verifies that each one has an explanation in
 mutation-survivors.tsv. A change to shared inputs invalidates the
 samples that depend on them.

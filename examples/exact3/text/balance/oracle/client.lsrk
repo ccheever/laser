@@ -1,0 +1,76 @@
+// A consumer imports the published file without the private helpers.
+from "balance.lsrk" import BalanceJob, balance_search, balance_step, balance_poll, balance_select, balance_wide
+
+@export_abi
+fn test_balance_import_resume() -> bool:
+	facets no_gc, fuel
+	var g: FixedArray[u32, 2]=fixed_new()
+	g[0]=3
+	g[1]=4
+	var w: FixedArray[u32, 8]=fixed_new()
+	var c: FixedArray[f64, 6]=fixed_new()
+	var e: FixedArray[u32, 2]=fixed_new()
+	var p: FixedArray[f64, 5]=fixed_new()
+	p[1]=1.0
+	p[2]=3.0
+	p[3]=4.0
+	p[4]=6.0
+	let words: MutSlice[u32]=w.as_mut_slice()
+	let costs: MutSlice[f64]=c.as_mut_slice()
+	let ends: MutSlice[u32]=e.as_mut_slice()
+	ends[0]=77
+	var job: BalanceJob=balance_search(count: 5, greedy: g.as_slice(), raw: 192, limit: 6, edit words:, edit costs:)
+	if job.status!=1 or job.lines!=2 or job.columns!=3 or job.width!=3.0: return false
+	job=balance_step(job:, remaining: 0, spent: 4, answered: false, used: 0.0, edit words:, edit costs:, edit ends:)
+	if job.status!=1 or job.spent!=4 or ends[0]!=77: return false
+	job=balance_step(job:, remaining: 1, spent: 4, answered: false, used: 0.0, edit words:, edit costs:, edit ends:)
+	if job.status!=2 or job.start!=0 or job.end!=1 or job.spent!=5 or not job.measuring: return false
+	job=balance_step(job:, remaining: 0, spent: 5, answered: false, used: 0.0, edit words:, edit costs:, edit ends:)
+	if job.status!=2 or job.start!=0 or job.end!=1 or ends[0]!=77: return false
+	job=balance_step(job:, remaining: 0, spent: 5, answered: true, used: 1.0, edit words:, edit costs:, edit ends:)
+	job=balance_poll(job:, remaining: 0, spent: 5, widths: p.as_slice(), table: false, edit words:, edit costs:, edit ends:)
+	return job.status==0 and job.spent==5 and ends[0]==2 and ends[1]==4
+
+@export_abi
+fn test_balance_import_policy() -> bool:
+	facets no_gc, fuel
+	var g: FixedArray[u32, 7]=fixed_new()
+	var w: FixedArray[u32, 18]=fixed_new()
+	var c: FixedArray[f64, 4]=fixed_new()
+	var e: FixedArray[u32, 7]=fixed_new()
+	var p: FixedArray[f64, 8]=fixed_new()
+	let words: MutSlice[u32]=w.as_mut_slice()
+	let costs: MutSlice[f64]=c.as_mut_slice()
+	let ends: MutSlice[u32]=e.as_mut_slice()
+	for i in 0..<7:
+		g[i]=i+2
+	// Six greedy lines for seven intervals. Moving the long first line
+	// to the short final pair gives six equal widths of two pixels.
+	p[1]=2.0
+	p[2]=4.0
+	p[3]=6.0
+	p[4]=8.0
+	p[5]=10.0
+	p[6]=11.0
+	p[7]=12.0
+	let all: Slice[u32]=g.as_slice()
+	let widths: Slice[f64]=p.as_slice()
+	let active=balance_select(count: 8, greedy: all.take(6), raw: 128, limit: 6, widths:, table: false, edit words:, edit costs:, edit ends:)
+	if active!=0 or ends[5]!=7: return false
+	for i in 0..<5:
+		if ends[i]!=i+1: return false
+	// A seventh line skips search, even when no measurements are supplied.
+	let skip=balance_select(count: 9, greedy: all, raw: 128, limit: 6, widths: widths.take(0), table: false, edit words:, edit costs:, edit ends:)
+	if skip!=0: return false
+	for i in 0..<7:
+		if ends[i]!=all[i]: return false
+	return true
+
+@export_abi
+fn test_balance_import_wide() -> bool:
+	facets no_gc, fuel
+	var g: FixedArray[u64, 1]=fixed_new()
+	var e: FixedArray[u64, 1]=fixed_new()
+	g[0]=0x100000000
+	let status=balance_wide(count: 0x100000001, greedy: g.as_slice(), limit: 0, edit ends: e.as_mut_slice())
+	return status==0 and e[0]==0x100000000

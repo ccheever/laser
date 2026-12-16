@@ -1,3 +1,19 @@
+// exact-layout-unit::fits uses one raw unit of tolerance.
+@export_abi
+fn balance_fits(used, offer: f64) -> bool:
+	facets no_gc
+	certify no_alloc, no_trap
+	return used<=offer+0.015625
+
+const BALANCE_MAX: u32=0xffffffff
+const BALANCE_EXP: u64=0x7ff0000000000000
+
+fn balance_finite(x: f64) -> bool:
+	return (f64_to_bits(x)&BALANCE_EXP)!=BALANCE_EXP
+
+fn balance_pixels(raw: i32) -> f64:
+	return i32_to_f64(raw)*0.015625
+
 // @ref LLP 0038#balanced-line-selection — row k covers endpoints
 // k..k+columns-1. Keep the charge and outstanding callback in the job.
 const BALANCE_READY: u32=0
@@ -8,7 +24,9 @@ const BALANCE_SPACE: u32=4
 const BALANCE_INIT_SPACE: u32=5
 const BALANCE_TOO_LARGE: u32=6
 
-record BalanceJob:
+// Frozen exchange layout. Preserve the returned cursor and the initialized
+// prefixes of both loans until the search completes or is abandoned.
+pub record BalanceJob:
 	width: f64
 	lines: u32
 	columns: u32
@@ -51,8 +69,10 @@ fn balance_new(count: u32, greedy: Slice[u32], raw: i32, limit: u32, edit words:
 	s.status=BALANCE_PENDING
 	return s
 
+// count includes opportunity zero. greedy ends at count-1. raw is the
+// width in 1/64 px and limit is the caller's maximum balanced line count.
 @export_abi
-fn balance_search(count: u32, greedy: Slice[u32], raw: i32, limit: u32, edit words: Slice[u32], edit costs: Slice[f64]) -> BalanceJob:
+pub fn balance_search(count: u32, greedy: Slice[u32], raw: i32, limit: u32, edit words: Slice[u32], edit costs: Slice[f64]) -> BalanceJob:
 	facets no_gc, fuel
 	return balance_new(count:, greedy:, raw:, limit:, edit words:, edit costs:)
 
@@ -75,7 +95,7 @@ fn balance_finish(s: BalanceJob, words: Slice[u32], costs: Slice[f64], edit ends
 // An unanswered measurement yields the same pair, even with zero credit.
 // Callback charges are reflected by passing the updated budget back in.
 @export_abi
-fn balance_step(job: BalanceJob, remaining, spent: u32, answered: bool, used: f64, edit words: Slice[u32], edit costs: Slice[f64], edit ends: Slice[u32]) -> BalanceJob:
+pub fn balance_step(job: BalanceJob, remaining, spent: u32, answered: bool, used: f64, edit words: Slice[u32], edit costs: Slice[f64], edit ends: Slice[u32]) -> BalanceJob:
 	facets no_gc, fuel
 	var s=job
 	s.remaining=remaining
@@ -145,7 +165,7 @@ fn balance_step(job: BalanceJob, remaining, spent: u32, answered: bool, used: f6
 // Table mode uses row-major (start,end) measurements. Prefix mode is
 // convenient for additive metrics. Other shapers drive balance_step.
 @export_abi
-fn balance_poll(job: BalanceJob, remaining, spent: u32, widths: Slice[f64], table: bool, edit words: Slice[u32], edit costs: Slice[f64], edit ends: Slice[u32]) -> BalanceJob:
+pub fn balance_poll(job: BalanceJob, remaining, spent: u32, widths: Slice[f64], table: bool, edit words: Slice[u32], edit costs: Slice[f64], edit ends: Slice[u32]) -> BalanceJob:
 	facets no_gc, fuel
 	var s=balance_step(job:, remaining:, spent:, answered: false, used: 0.0, edit words:, edit costs:, edit ends:)
 	while s.status==BALANCE_MEASURE:
@@ -165,7 +185,7 @@ fn balance_poll(job: BalanceJob, remaining, spent: u32, widths: Slice[f64], tabl
 	return s
 
 @export_abi
-fn balance_select(count: u32, greedy: Slice[u32], raw: i32, limit: u32, widths: Slice[f64], table: bool, edit words: Slice[u32], edit costs: Slice[f64], edit ends: Slice[u32]) -> u32:
+pub fn balance_select(count: u32, greedy: Slice[u32], raw: i32, limit: u32, widths: Slice[f64], table: bool, edit words: Slice[u32], edit costs: Slice[f64], edit ends: Slice[u32]) -> u32:
 	facets no_gc, fuel
 	var s=balance_new(count:, greedy:, raw:, limit:, edit words:, edit costs:)
 	while s.status==BALANCE_PENDING:
@@ -175,7 +195,7 @@ fn balance_select(count: u32, greedy: Slice[u32], raw: i32, limit: u32, widths: 
 // A skipped paragraph needs no indexed score or parent storage. Its
 // terminal opportunity and greedy endpoints may exceed the slice ABI.
 @export_abi
-fn balance_wide(count: u64, greedy: Slice[u64], limit: u64, edit ends: Slice[u64]) -> u32:
+pub fn balance_wide(count: u64, greedy: Slice[u64], limit: u64, edit ends: Slice[u64]) -> u32:
 	facets no_gc, fuel
 	if count<=as_u64(BALANCE_MAX) or greedy.len==0: return BALANCE_INVALID
 	for i in 1..<greedy.len:

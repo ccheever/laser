@@ -12,7 +12,7 @@ if [ "${1:-}" != k-only ]; then
     cp oracle/record.rs "$d/src/bin/"
     cp oracle/memory.rs "$d/src/"
 fi
-cat layout.lsrk search.lsrk > "$d/balance.lsrk"
+cp shared/balance.lsrk oracle/client.lsrk "$d/"
 cd "$d"
 if [ "${1:-}" != bench ]; then
     if [ "${1:-}" != k-only ]; then
@@ -23,14 +23,16 @@ if [ "${1:-}" != bench ]; then
         cmp "$src/oracle/vectors.lsrk" vectors.lsrk
     fi
     cat balance.lsrk "$src/tests.lsrk" "$src/oracle/vectors.lsrk" "$src/oracle/replay.lsrk" > replay.lsrk
-    "$LASER" test replay.lsrk --target=native64 --json | tee replay.log
+    "$LASER" test replay.lsrk client.lsrk --target=native64 --json | tee replay.log
     for target in native64 wasm32; do
         "$LASER" verify balance.lsrk --target="$target" --lean > "$target.verify"
         grep "LEAN CHECKED" "$target.verify"
     done
-    "$LASER" build replay.lsrk --target=wasm32 --release --lean -o replay.wasm
-    node "$src/oracle/wasm.cjs" replay.wasm | tee wasm.log
-    python3 "$src/oracle/results.py" replay.lsrk
+    for unit in replay client; do
+        "$LASER" build "$unit.lsrk" --target=wasm32 --release --lean -o "$unit.wasm" > "$unit.build"
+        node "$src/oracle/wasm.cjs" "$unit.wasm"
+    done | tee wasm.log
+    python3 "$src/oracle/results.py" replay.lsrk client.lsrk
 fi
 "$LASER" build balance.lsrk --target=native64 --release --lean --emit-abi "$K_ABI" --static-lib "$K_ABI/libbalance.a" > native.log
 if [ "${1:-}" = k-only ]; then exit 0; fi
