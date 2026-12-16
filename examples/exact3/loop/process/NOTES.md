@@ -72,7 +72,15 @@ sleep milliseconds, rewind and subscribe. Flags 106/110/118 query expiry,
 (0xffffffff absent) and consumed microseconds. K rounds CPU up to ms.
 Words 20–25 hold merge, stop and ownership, 26–29 timeout, code, CPU and
 elapsed ms, 30 raw length, 31 command ownership, 32 lossy flag and 33 success.
-The adapter invokes lo_process_lossy for lossy output after wait.
+The log is read in windows. Word 34 is the byte offset where the current
+loan starts and word 30 the bytes held in it. Lend `bytes[word 34..]` on
+every call and read to `word 34 + word 9`; grow to `word 34 + word 6`.
+Once 8 KiB are held K validates the finished prefix (all but an
+unfinished scalar of at most three bytes), moves word 34 past it and
+sets word 35 when that prefix was not UTF-8. The total is word 34 plus
+word 30, reported in words 8 and 12, so a log can exceed 4 GiB while no
+loan does. The adapter converts lossy output after wait in 8 KiB loans
+cut with lo_process_log_prefix and lo_process_lossy.
 
 Operation 3 receives limit seconds and fractional nanos. The driver lists
 the private group directory once at flag 60, with each name preceded by a
