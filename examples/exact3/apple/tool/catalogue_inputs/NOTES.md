@@ -23,6 +23,28 @@ consumers now use the 16-word snapshot 007 reader. This group imports
 the old 13-word prefix. Please retire that exception when the old
 reader is gone everywhere.
 
+### Runner and publication
+
+Entry rows and directory components now come from shared/entry.lsrk.
+The scheduler reads directories only when grouping is necessary. The
+builder requests the argument index separately, after restoration
+decides to build. K dispatches op 19 and consumes a successful or
+failed payload once. Ordered receipts feed per-worker outcome arenas.
+The verification decision precedes commit. Totals are private until
+every entry appears once and the expected count matches.
+
+The execute provider needs a way to represent the Rust single-group
+zero-job case. In run(&[entry], 0, execute), Rust invokes execute once
+with zero. The same holds for multiple entries sharing a directory.
+at_recipe_execute_begin returns status 4 without op 19. We respect
+that refusal and keep a serial host compatibility branch for those
+original cases. Empty and multigroup zero-job cases run no callbacks.
+The generated differential covers these cases. Scoped callback and
+opaque result lifetimes remain Rust responsibilities. Entry byte
+storage still needs a persistent loan across the producer and runner.
+At present the carrier retains the Rust arguments, path and key and
+lends the K entry table for scheduling and generation substitution.
+
 ### Discovery jobs
 
 All six published handoffs reach catalogue_inputs.rs through the

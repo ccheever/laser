@@ -9,6 +9,12 @@ impl Failure {
 }
 fn tool_command(program: &str) -> std::process::Command { std::process::Command::new(program) }
 struct Entry { id: usize, directory: Option<String> }
+impl From<&str> for Failure {
+    fn from(s:&str)->Self {Self(if s=="archive recipe lacks its directory" {"missing"} else {s}.into())}
+}
+fn entry_words(entry:&Entry)->std::borrow::Cow<'_,[String]>{
+    std::borrow::Cow::Owned(entry.directory.as_ref().map(|name|vec!["--target-dir".into(),name.clone()]).unwrap_or_default())
+}
 impl Entry {
     fn recipe_directory(&self) -> Result<&std::ffi::OsStr> {
         self.directory.as_deref().map(std::ffi::OsStr::new)

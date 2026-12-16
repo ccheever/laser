@@ -406,3 +406,16 @@ single large metadata function failed a Lean cutpoint check. Extracting
 feature ordering, target selection and dependency handling into helpers
 preserved the checks and reduced the function size. No new language
 feature is necessary for the current experiment.
+
+## Runner callback and outcome publication
+
+[observed] K schedules the published entry spans. It uses the same
+directory index for generation substitution and keeps missing arguments
+distinct from empty names. Successful execution replies are consumed
+once. K validates unique entry slots and worker order before exposing
+totals. All 480 cases passed in each replay and the linked probe caught
+61 of 61 omissions. The runner matched all 10,002 original comparisons.
+The first mutation sample exposed missing checks for an invalid request
+flag and a truncated argument-cut loan. The final sample refused all
+four. The single-group zero-job callback remains a compatibility case
+as described in NOTES.md. Keep this row partial.

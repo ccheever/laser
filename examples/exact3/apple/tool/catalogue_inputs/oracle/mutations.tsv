@@ -71,3 +71,7 @@ payload.lsrk	36	1	or	and	refused	24	if dev==4294967295 or package_flags.len!=pac
 payload.lsrk	113	1	>	>=	refused	19	if result.len!=1 or rows.len!=keys.len or paths.len!=keys.len or query>raw.len: return false
 payload.lsrk	198	1	path==4294967295 or (stat.len!=11 and stat.len!=0)	true	refused	13	if path==4294967295 or (stat.len!=11 and stat.len!=0): return -1
 payload.lsrk	257	1	<	<=	refused	2	for i in 0..<kinds.len:
+execution.lsrk	21	1	>=	>	refused	21	if n>=cuts.len-first: return 3
+execution.lsrk	36	1	dir.name.length==0	true	refused	18	if dir.name.length==0: return 2
+execution.lsrk	56	1	task.request.flags>1	false	refused	13	if task.request.flags>1: return 0
+execution.lsrk	101	1	not at_outcome_ready(totals:,expected:)	false	refused	2	if not at_outcome_ready(totals:,expected:): return false

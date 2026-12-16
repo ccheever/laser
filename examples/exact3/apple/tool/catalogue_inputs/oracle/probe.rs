@@ -170,3 +170,16 @@ fn at_ci_probe_payload(){
     assert!(ci::at_catalogue_recent(true,false,false,9,10).unwrap());
     assert_eq!(capture(4,&[1;11],&[2;4]).unwrap().len(),16);
 }
+
+#[test]
+fn at_ci_probe_outcomes(){
+    let mut rows=[ci::AtRecipeOutcome::default();3];
+    for (i,(hit,local,store,verify)) in [(true,false,true,1),(false,true,true,1),(false,false,true,2)].into_iter().enumerate(){
+        assert_eq!(ci::at_catalogue_audit(i as u32,hit,local,store,&mut rows[i..=i]).unwrap(),verify);
+    }
+    let mut totals=[ci::AtCatalogueTotals::default()];
+    assert!(ci::at_catalogue_totals(false,3,&rows,&[1,1,2],&mut totals).unwrap());
+    let t=totals[0];
+    assert_eq!((t.entries,t.hits,t.private),(3,1,1));
+    assert!(!ci::at_catalogue_totals(false,3,&rows,&[2,1,1],&mut totals).unwrap());
+}

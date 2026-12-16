@@ -26,7 +26,8 @@ def install():
     shutil.copyfile(adapter/'runner.rs',src/'catalogue_recipe_runner.rs')
     import discovery
     producer=src/'catalogue.rs'
-    producer.write_text(discovery.catalogue(original(producer)))
+    import execution
+    producer.write_text(execution.catalogue(discovery.catalogue(original(producer))))
     for module in ('recipe','inputs'):
         p=src/('catalogue_'+module+'.rs')
         text=original(p)

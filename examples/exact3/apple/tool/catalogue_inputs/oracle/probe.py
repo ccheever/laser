@@ -7,7 +7,7 @@ from workspace import src,work,tool,copy
 
 frames=[('actual','vectors'),('more','more'),('scope','scope'),('config','config')]
 tests=['at_ci_reference','at_ci_more_reference','at_ci_scope_reference','at_ci_config_reference',
-       'recipe_runner_tests::','at_ci_probe_jobs','at_ci_probe_payload','at_ci_probe_batch','at_ci_probe_discovery','at_ci_probe_snapshot','at_ci_probe_walk','at_ci_probe_output','at_ci_stream_reference']
+       'recipe_runner_tests::','at_ci_probe_outcomes','at_ci_probe_jobs','at_ci_probe_payload','at_ci_probe_batch','at_ci_probe_discovery','at_ci_probe_snapshot','at_ci_probe_walk','at_ci_probe_output','at_ci_stream_reference']
 
 def instrument():
     # Wrap only the forwarding calls used in the adapter installed here.

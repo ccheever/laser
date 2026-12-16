@@ -22,6 +22,7 @@ def source():
     return join.join(body)
 
 def tests():
+    yield Path("oracle/execution.lsrk").read_text()
     yield Path("oracle/payload.lsrk").read_text()
     yield Path("oracle/handoff.lsrk").read_text()
     yield Path("oracle/batch.lsrk").read_text()

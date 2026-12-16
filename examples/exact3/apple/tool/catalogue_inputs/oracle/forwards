@@ -1,12 +1,14 @@
 at_catalogue_archive
 at_catalogue_archive_key
 at_catalogue_archive_slot
+at_catalogue_audit
 at_catalogue_batch
 at_catalogue_build_environment
 at_catalogue_bypassed
 at_catalogue_cargo
 at_catalogue_cfg
 at_catalogue_changed
+at_catalogue_claim
 at_catalogue_complete
 at_catalogue_completion
 at_catalogue_config
@@ -15,6 +17,7 @@ at_catalogue_declared
 at_catalogue_directory
 at_catalogue_discover
 at_catalogue_edges
+at_catalogue_entries
 at_catalogue_environment
 at_catalogue_feed
 at_catalogue_finish
@@ -40,6 +43,7 @@ at_catalogue_recent
 at_catalogue_recipe
 at_catalogue_recipe_bypass
 at_catalogue_refuse
+at_catalogue_reply
 at_catalogue_rustflags
 at_catalogue_schedule
 at_catalogue_scope
@@ -51,6 +55,7 @@ at_catalogue_sources
 at_catalogue_stat
 at_catalogue_target
 at_catalogue_target_slot
+at_catalogue_totals
 at_catalogue_walk
 at_catalogue_watch
 at_catalogue_watch_next
