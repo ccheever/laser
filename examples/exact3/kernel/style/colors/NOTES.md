@@ -12,8 +12,10 @@ join directly. The root ledger check remains separate and failing.
 For wide/reclaim.rs the shared types supply numeric positions but
 no owner for a foreign Arc, no mutex or TLS teardown operation and
 no mapping from a holder mark to its backing. This group uses a
-67-word row with mark first at row base plus three and count 64.
-Keep those units if consumers read this column. KsWideSlot.value is
+68-word row with mark first at row base plus three and count 64.
+The last
+word is KsWideThread.hasBatch. Keep those units when reading this
+column. KsWideSlot.value is
 one-based here and the invalid handle is u32::MAX. Consumers using
 a parallel value array should reserve index zero.
 
@@ -74,6 +76,15 @@ loans above u32::MAX.
   A return of -2 minus the required count requests a larger
   output. Publish the returned words and bytes only on success.
 
+## Paint publication
+
+The published wire parser checks the tag and text before K stores the
+caller-issued ID. The original registry must still be pinned. A missing
+paint returns tag 7. The fallback for an unresolved profile is transparent.
+Border publication keeps the original color on a refused shade. These
+are K consumer operations. None of the five Rust sources receives a
+wire tag or a border descriptor at its ordinary parser entry.
+
 ## Table
 
 ks_style_coloured tests a generated StyleCodec ordinal. Marks
@@ -103,7 +114,8 @@ indices beyond the output prefix. Supply space for 4096 indices.
 
 Use zero-initialized private buffers under one registry lock. The old
 seven-word table transition function remains the inner operation.
-Callers of ks_wide_intern lend fourteen state words. Word 13 selects checked counters. Words 7 through 12
+Callers of ks_wide_intern lend fourteen state words. Word 13
+selects checked counters. Words 7 through 12
 are allocated slot count, free-list head (one-based), byte cursor,
 holder count, occupied holder/batch rows and the last retirement count.
 The caller must keep the slot and text columns together, preserve
@@ -123,10 +135,14 @@ and rows beyond the allocated prefix are unpublished.
 The adapter supplies a nonzero thread token other than u64::MAX.
 ks_wide_hold takes events 0 through 7 for new holder, keep, clone,
 open batch, publish, release, close batch and thread exit. Grow by
-67 u64 words before registration if there is no spare row. The
+68 u64 words before registration if there is no spare row. The
 registry copies marks by value. Empty keeps return zero. A token
 of u64::MAX rejects a call. Keep the automatic batch of the
 publishing thread separate from the creating thread of the holder.
+KsWideTable projects the dense columns under the writer lock. Threads
+is the extent to scan, opened is the number of explicit batches and
+byText is the byte cursor. KsWideThread holds a count for the matching
+thread and a separate presence word so zero remains a valid start.
 
 The profile registry has a two-word header (count and used bytes)
 and 11 u32 words per entry. Supply space for 1024 entries, plus

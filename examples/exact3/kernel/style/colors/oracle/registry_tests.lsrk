@@ -4,7 +4,7 @@ fn test_ks_color_registry() -> bool:
 	var s: FixedArray[u64,13]=fixed_new()
 	var v: FixedArray[u64,11]=fixed_new()
 	var slots: FixedArray[u64,48]=fixed_new()
-	var holds: FixedArray[u64,67]=fixed_new()
+	var holds: FixedArray[u64,68]=fixed_new()
 	var heads: FixedArray[u32,1]=fixed_new()
 	var removed: FixedArray[u32,3]=fixed_new()
 	var pool: FixedArray[u8,15]=fixed_new()
@@ -53,7 +53,7 @@ fn test_ks_registry_backing() -> bool:
 	var s: FixedArray[u64,13]=fixed_new()
 	var v: FixedArray[u64,11]=fixed_new()
 	var slots: FixedArray[u64,16]=fixed_new()
-	var holds: FixedArray[u64,67]=fixed_new()
+	var holds: FixedArray[u64,68]=fixed_new()
 	var heads: FixedArray[u32,1]=fixed_new()
 	var removed: FixedArray[u32,1]=fixed_new()
 	var pool: FixedArray[u8,8]=fixed_new()
@@ -71,7 +71,7 @@ fn test_ks_registry_wrapped() -> bool:
 	var s: FixedArray[u64,14]=fixed_new()
 	var v: FixedArray[u64,11]=fixed_new()
 	var slots: FixedArray[u64,16]=fixed_new()
-	var holds: FixedArray[u64,67]=fixed_new()
+	var holds: FixedArray[u64,68]=fixed_new()
 	var heads: FixedArray[u32,1]=fixed_new()
 	var removed: FixedArray[u32,1]=fixed_new()
 	var pool: FixedArray[u8,12]=fixed_new()
@@ -81,3 +81,22 @@ fn test_ks_registry_wrapped() -> bool:
 	if not ks_wide_compact(edit state: s.as_mut_slice(),edit slots: slots.as_mut_slice(),edit heads: heads.as_mut_slice(),edit pool: pool.as_mut_slice()) or s[9]!=3: return false
 	if not ks_wide_sweep(holds: holds.as_slice(),edit state: s.as_mut_slice(),edit slots: slots.as_mut_slice(),edit heads: heads.as_mut_slice(),edit removed: removed.as_mut_slice(),edit pool: pool.as_mut_slice()): return false
 	return s[1]==0 and slots[2]==1 and ks_wide_word_slot(id: 0,slots: slots.as_slice())==0xffffffff
+
+@export_abi
+fn test_ks_vacant_sweep() -> bool:
+	facets fuel
+	var s: FixedArray[u64,14]=fixed_new()
+	var v: FixedArray[u64,11]=fixed_new()
+	var slots: FixedArray[u64,16]=fixed_new()
+	var holds: FixedArray[u64,68]=fixed_new()
+	var heads: FixedArray[u32,1]=fixed_new()
+	var removed: FixedArray[u32,1]=fixed_new()
+	var pool: FixedArray[u8,3]=fixed_new()
+	s[7]=1
+	if not ks_wide_sweep(holds: holds.as_slice(),edit state: s.as_mut_slice(),edit slots: slots.as_mut_slice(),edit heads: heads.as_mut_slice(),edit removed: removed.as_mut_slice(),edit pool: pool.as_mut_slice()): return false
+	if s[12]!=0 or s[8]!=0 or slots[2]!=0: return false
+	s[7]=0
+	let added=ks_wide_intern(css: b"x",v: v.as_slice(),thread: 0,edit state: s.as_mut_slice(),edit slots: slots.as_mut_slice(),edit holds: holds.as_mut_slice(),edit heads: heads.as_mut_slice(),edit removed: removed.as_mut_slice(),edit pool: pool.as_mut_slice())
+	if added!=0: return false
+	s[9]=4
+	return ks_wide_intern(css: b"x",v: v.as_slice(),thread: 0,edit state: s.as_mut_slice(),edit slots: slots.as_mut_slice(),edit holds: holds.as_mut_slice(),edit heads: heads.as_mut_slice(),edit removed: removed.as_mut_slice(),edit pool: pool.as_mut_slice())== -3

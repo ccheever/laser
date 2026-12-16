@@ -361,3 +361,16 @@ loans. Both possible comparison edits on that line now fail.
 fallback and border publication through the authored table. In these
 five Rust files an ordinary parse has no wire tag or border. The
 handoff is a K consumer test. It adds no Rust substitution evidence.
+
+## Automatic batches at counter wrap
+
+[observed] The published KsWideThread distinguishes a batch starting
+at zero from an absent batch. The previous dense representation lost
+that distinction at counter wrap. One more u64 per holder records
+presence. The next mint leaves that zero start intact. At a sweep an
+unchecked zero beginning contributes MAX after subtracting one and
+cannot reduce the minimum. The table projection supplies the holder
+and open batch counts under the lock. All five focused holder tests,
+three lifetime tests and six registry tests passed, including the
+4,096-slot pressure case. The original full check was stopped during
+the build to restart with these changes.
