@@ -1,3 +1,4 @@
+import re
 from pathlib import Path
 here=Path(__file__).resolve().parent
 def install(src):
@@ -15,7 +16,10 @@ def install(src):
         span('    /// Projects a 2D point','    /// Projects once')+
         s[s.index('    /// World to clip space',s.index('pub fn project_2d_pair')):])
     path=src/'looks.rs'
-    path.write_text(path.read_text().replace('Clone, Debug, PartialEq','Clone, Debug')+(here/'adapter/looks.rs').read_text())
+    constants = re.findall(r'^const RC_PLACE_(?:ID|LIST|INDEX):.*$', (here.parent/'looks.lsrk').read_text(), re.M)
+    assert len(constants) == 3
+    path.write_text('use exact_game_core::math::Pose;\n#[derive(Clone, Debug)] pub struct Place(pub Pose);\n'
+                    + ''.join(c + ';\n' for c in constants) + (here/'adapter/looks.rs').read_text())
     path=src/'renderer.rs'
     s=path.read_text()
     check='cfg!(any(debug_assertions, exact_post_seed)) && self.faults & (1 << fault as u32) != 0'

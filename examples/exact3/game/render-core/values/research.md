@@ -36,3 +36,14 @@ All 191 generated mutations were rejected on the final pass. The
 in seeds.tsv. Use kmutate on each implementation file from the crate
 root with `--root . --run 'python3 oracle/mutate.py values WORK'`,
 substituting an absolute smoke work directory for WORK.
+
+## Component declaration
+
+The new list vector records the actual crate and module spelling, both
+IDs, the index, class and five cardinalities. It caught no differences in
+1,272 vectors, 22 tests on each arm and Wasm, with 19 explicit mutations
+refused. The list is immutable. Native marshalling reserves 72 header
+bytes and 96 name bytes once. K fills the caller's storage and omits
+the names in delivery. The Rust trait needs constants at compile time
+and a Listed witness. It binds the same literal IDs and index and
+checks these against the runtime result before exposing static references.

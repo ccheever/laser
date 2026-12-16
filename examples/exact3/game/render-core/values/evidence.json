@@ -1,9 +1,9 @@
 {
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "host": "macOS-27.2.1-arm64-arm-64bit",
-  "source_sha256": "c78fd156a426c8941c75a9b399a58e3c25e9c62a72044714202e59a3cadb5d68",
+  "host": "macOS-27.0.1-arm64-arm-64bit",
+  "source_sha256": "a4fe92b266d6e9db22a88f6b3a57b19c68244f81ba5723dff5685c79f4f085ab",
   "commands": [
     {
       "command": "$LASER verify unit.lsrk --lean --json --target=native64",
@@ -182,6 +182,14 @@
       "exit": 1
     },
     {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
       "command": "rustc --version",
       "exit": 0
     }
@@ -189,21 +197,22 @@
   "rungs": {
     "1": {
       "native64": {
-        "verified_fns": 75,
-        "lean_total_sites": 350,
-        "lean_approved_sites": 319,
+        "verified_fns": 76,
+        "lean_total_sites": 362,
+        "lean_approved_sites": 331,
         "residual_sites": 31
       },
       "wasm32": {
-        "verified_fns": 75,
-        "lean_total_sites": 350,
-        "lean_approved_sites": 319,
+        "verified_fns": 76,
+        "lean_total_sites": 362,
+        "lean_approved_sites": 331,
         "residual_sites": 31
       }
     },
     "2": {
       "cases": {
         "place": 1,
+        "list": 1,
         "tag": 125,
         "receipt": 1,
         "names": 4,
@@ -215,8 +224,8 @@
         "bad_lens": 68
       },
       "native_arms": 3,
-      "tests": 21,
-      "wasm": 21,
+      "tests": 22,
+      "wasm": 22,
       "refused": [
         "lens_pi",
         "prior_lens",
@@ -235,66 +244,9 @@
         "receipt",
         "depth_name",
         "layout",
-        "mirrored"
+        "mirrored",
+        "list_name"
       ]
-    },
-    "3": {
-      "archive_sha256": "71aac320059566a6d7b85c43b17492d0ba9397bf61ffe940307a4aeba1acb535",
-      "programs": 38,
-      "packages": {
-        "exact_game_render_core": {
-          "passed": 500,
-          "ignored": 8
-        },
-        "exact_game_2d": {
-          "passed": 236,
-          "ignored": 2
-        }
-      },
-      "exact_game_post_selected": 1,
-      "cases": {
-        "view": [
-          "confirmation_tests::both_interpolation_inputs_are_validated_before_projection",
-          "confirmation_tests::seeded_signed_zero_is_refused",
-          "confirmation_tests::seeded_skipped_input_validation_is_refused",
-          "tests::lens_shift_interpolates_without_parallax",
-          "tests::seeded_shift_as_world_offset_is_refused",
-          "zero_shift_tests::seeded_zero_addition_is_refused",
-          "zero_shift_tests::zero_shift_preserves_projection_bits_including_negative_zero",
-          "confirmation_tests::both_zero_signs_across_lens_kinds_and_phases"
-        ],
-        "rig": [
-          "rig_and_hand_cuts_reach_every_report_phase",
-          "shifted_projection_has_no_depth_parallax",
-          "rig_motion_wakes_an_unchanged_world_until_settled"
-        ],
-        "rig_fixes": [
-          "fresh_and_late_renderer_views_step_every_tick"
-        ],
-        "fallback_contract": [
-          "a_restore_over_a_reparent_puts_a_root_slot_back",
-          "a_root_slot_holds_its_transform_as_given",
-          "a_root_turned_at_any_length_is_drawn_where_the_report_says",
-          "both_generations_draw_the_identity_parent_picture",
-          "each_root_slot_endpoint_admits_the_old_composition",
-          "each_transition_is_sent_once_and_both_generations_settle",
-          "finding_a_root_with_a_zero_rotation_is_drawn_where_the_report_says",
-          "nonfinite_translation_or_scale_leaves_the_target_clear",
-          "only_the_changed_owner_pays_for_a_producer_admission",
-          "overwriting_an_exception_settles_both_raw_and_drawn_endpoints",
-          "producers_read_each_endpoints_own_composition",
-          "seeded_a_slot_that_keeps_a_removed_pose_is_refused",
-          "seeded_flushing_partial_squares_changes_the_midpoint",
-          "seeded_raw_reads_disagree_with_initial_and_moved_producer_poses",
-          "the_shader_keeps_the_squared_length_band_of_the_math",
-          "seeded_mixing_raw_rotations_changes_the_midpoint_picture",
-          "tiny_rotations_draw_the_admitted_midpoint_on_the_gpu"
-        ],
-        "refusal_wire": [
-          "typed_receipt_is_a_code_followed_by_exact_tagged_arguments"
-        ]
-      },
-      "command": "./check.sh at render-core root"
     }
   }
 }

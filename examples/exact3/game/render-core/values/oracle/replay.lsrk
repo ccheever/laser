@@ -211,3 +211,19 @@ fn rc_replay_flip(v: Slice[u8]) -> bool:
 			if not rc_words_equal(a: m[i],b: row.read_u32_le(68+4*i)): return false
 		p+=132
 	return not rc_mirrored(edit m: m.as_mut_slice().take_mut(15),flip: true)
+
+fn rc_replay_list(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u64,9]=fixed_new()
+	var text: FixedArray[u8,96]=fixed_new()
+	let n=rc_list(delivery: false,edit header: h.as_mut_slice(),edit names: text.as_mut_slice())
+	if n==0 or n>96 or n+11!=v.len/4: return false
+	if h[0]!=v.read_u64_le(0) or h[1]!=v.read_u64_le(8): return false
+	for i in 2..<9:
+		if h[i]!=as_u64(v.read_u32_le(8+4*i)): return false
+	for i in 0..<n:
+		if as_u32(text[i])!=v.read_u32_le(44+4*i): return false
+	if rc_list(delivery: false,edit header: h.as_mut_slice(),edit names: text.as_mut_slice().take_mut(n-1))!=0: return false
+	if rc_list(delivery: true,edit header: h.as_mut_slice().take_mut(8),edit names: text.as_mut_slice())!=0: return false
+	if rc_list(delivery: true,edit header: h.as_mut_slice(),edit names: text.as_mut_slice().take_mut(2))!=2: return false
+	return text[0]==0 and text[1]==0

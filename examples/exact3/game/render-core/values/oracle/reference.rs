@@ -114,6 +114,13 @@ fn more(){
     use exact_game_render_core::{RenderFault,Place,refusal::{Refusal,Argument}};
     use exact_game_store::Component;
     row("place",&[&[Place::ID as u32,(Place::ID>>32) as u32,Place::LIST.0 as u32,(Place::LIST.0>>32) as u32,Place::INDEX,Place::CLASS as u32]]);
+    let list = exact_game_render_core::list();
+    let names = format!("{}\0{}\0{}",list.name,list.path,list.looks[0].name);
+    let bytes: Vec<_> = names.bytes().map(u32::from).collect();
+    row("list",&[&[list.id.0 as u32,(list.id.0>>32) as u32,list.looks[0].id as u32,
+        (list.looks[0].id>>32) as u32,Place::INDEX,Place::CLASS as u32,list.looks.len() as u32,
+        list.columns.len() as u32,list.resources.len() as u32,list.cues.len() as u32,
+        list.deadlines.is_some() as u32],&bytes]);
     let all:&[u32]=include!(concat!(env!("OUT_DIR"),"/tags.rs"));
     for (n,i) in all.iter().enumerate() {
         let bits=1u128<<i;

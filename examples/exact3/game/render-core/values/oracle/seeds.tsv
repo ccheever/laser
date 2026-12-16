@@ -16,3 +16,4 @@ receipt	nested: tag==5	nested: tag!=5
 depth_name	b"DepthOnly"	b"DepthAlso"
 layout	b"Float32x4"	b"Float32x3"
 mirrored	if flip: factor=-factor	if not flip: factor=-factor
+list_name	exact_game_render_core::looks\x00Place	exact_game_render_core::looks\x00Space
