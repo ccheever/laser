@@ -14,6 +14,11 @@ from adapter import overlay
 import compiler_guard
 
 entries = {
+    **{k: (fn, "catalogue_tests.rs",
+           "catalogue_miss_refuses_an_unkeyed_include_and_build_script_file")
+       for k, fn in [("rule", "dependencies"), ("record", "dependency_record"), ("normalize", "normalize")]},
+    "audit": ("check_build_environment", "catalogue_tests.rs",
+              "catalogue_cargo_records_reject_an_undeclared_environment_input"),
     "manifest": ("root_manifest_input", "catalogue_metadata_tests.rs",
                  "root_manifest_input_excludes_only_workspace_member_lists"),
     "host": ("host_artifacts", "device_inputs_tests.rs", "host_inputs_are_read_from_cargo_records"),
@@ -23,13 +28,15 @@ entries = {
 def install(tool, kinds, adapters, probes=False):
     build = tool / "src/build"
     original = Path(os.environ["RUST_TREE"]) / "apple/tool/src/build"
-    target = build / "catalogue.rs"
-    source = target.read_text()
-    assert target.read_bytes() == (original / target.name).read_bytes()
+    changed = {}
     for kind in kinds:
+        target = build / ("catalogue_audit.rs" if kind in ("audit", "rule", "record", "normalize") else "catalogue.rs")
+        assert target.read_bytes() == (original / target.name).read_bytes()
+        source = changed.get(target, target.read_text())
         name, test, _ = entries[kind]
         assert (build / test).read_bytes() == (original / test).read_bytes()
-        start = source.index("pub(super) fn " + name + "(")
+        visibility = "" if kind in ("rule", "record") else "pub(super) "
+        start = source.index(visibility + "fn " + name + "(")
         end = source.index("\n}", start) + 2
         body = (adapters / (kind + ".rs")).read_text().rstrip()
         if probes:
@@ -47,13 +54,38 @@ def install(tool, kinds, adapters, probes=False):
     }
     result
 }""".replace("NAME", name).replace("ARG", arg)
+            if kind == "rule":
+                # The two opaque iterators have different concrete types.
+                # Materialize them only in the substitution test build.
+                for call in ["at_linked_", "at_stock_"]:
+                    term = call + name + "(" + arg + ")"
+                    assert body.count(term) == 1
+                    body = body.replace(term, term + ".map(|it| it.collect::<Vec<_>>().into_iter())")
         source = source[:start] + body + source[end:]
-    target.write_text(source)
+        changed[target] = source
+    for target, source in changed.items():
+        target.write_text(source)
 
 
 def instrument(body, kind):
     # Negative controls exist only in the temporary test build.
-    if kind == "manifest":
+    if kind == "rule":
+        before = "let count = k::at_audit_rule"
+        after = '.expect("K dependency paths");'
+        name, result, bad = kind, "count", "0i64"
+    elif kind == "record":
+        before = "let size = crate::at_bridge::at_audit_record"
+        after = '.expect("K record path");'
+        name, result, bad = kind, "size", "-1i64"
+    elif kind == "normalize":
+        before = "let n = crate::at_bridge::at_audit_normalize"
+        after = '.expect("K normalized path");'
+        name, result, bad = kind, "n", "0i64"
+    elif kind == "audit":
+        before = "let n = crate::at_bridge::at_audit_environment"
+        after = '.expect("K build environment");'
+        name, result, bad = "audit", "n", "0i64"
+    elif kind == "manifest":
         before = "let n = crate::at_bridge::at_catalogue_manifest"
         after = '.expect("K manifest projection");'
         name, result, bad = "manifest", "n", "0i64"
@@ -131,5 +163,5 @@ def check(folder, kinds, adapters):
 
 if __name__ == "__main__":
     if len(sys.argv) < 3 or not set(sys.argv[2:]) <= set(entries):
-        raise SystemExit("usage: input_overlay.py JOINED_DIR manifest [host]")
+        raise SystemExit("usage: input_overlay.py JOINED_DIR [manifest host audit rule normalize record]")
     check(Path(sys.argv[1]).resolve(), sys.argv[2:], Path(__file__).resolve().parent / "adapter")

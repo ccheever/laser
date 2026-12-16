@@ -65,3 +65,7 @@ stream.lsrk
 ../shared/compile_call.lsrk
 ../shared/audit_paths.lsrk
 ../shared/cargo_messages.lsrk
+audit_environment.lsrk
+dependency_rule.lsrk
+normalized_path.lsrk
+dependency_path.lsrk

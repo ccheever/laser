@@ -1,4 +1,6 @@
 seam	kind	rows waiting	lines waiting	state
+catalogue_audit::check_compiler_inputs(covers)	callback	apple/tool/src/build/catalogue.rs,apple/tool/src/build/catalogue_audit.rs	1667	published
+catalogue::cargo_messages(Value)	payload	apple/tool/src/build/catalogue.rs,apple/tool/src/build/catalogue_audit.rs	1667	published
 catalogue::Entry	payload	apple/tool/src/build/catalogue.rs,apple/tool/src/build/catalogue_recipe_runner.rs	1545	published
 catalogue_recipe_runner::run(execute)	callback	apple/tool/src/build/catalogue.rs,apple/tool/src/build/catalogue_recipe_runner.rs	1545	published
 catalogue::publish_with_compiler(outcomes)	payload	apple/tool/src/build/catalogue.rs,apple/tool/src/build/catalogue_recipe_runner.rs	1545	published
@@ -49,8 +51,6 @@ catalogue::Catalogue	object	apple/tool/src/build/catalogue.rs	1439	published
 catalogue::publish(open_store)	callback	apple/tool/src/build/catalogue.rs	1439	published
 catalogue::root_manifest_input(workspace)	object	apple/tool/src/build/catalogue.rs	1439	published
 catalogue::publish_with_compiler(compile)	callback	apple/tool/src/build/catalogue.rs	1439	published
-catalogue_audit::check_compiler_inputs(covers)	callback	apple/tool/src/build/catalogue.rs	1439	published
-catalogue::cargo_messages(Value)	payload	apple/tool/src/build/catalogue.rs	1439	published
 catalogue::host_artifacts(outputs)	payload	apple/tool/src/build/catalogue.rs	1439	open
 catalogue::ResidentInputs	object	apple/tool/src/build/catalogue.rs	1439	open
 catalogue::ResidentInputs::hold(waiting)	callback	apple/tool/src/build/catalogue.rs	1439	open
@@ -95,6 +95,9 @@ native_views::reuse(host)	storage	apple/tool/src/build/native_views/reuse.rs	239
 native_views::sdk::Graph::packages	map	apple/tool/src/build/native_views/sdk.rs	229	open
 native_views::sdk::Graph::bundles	map	apple/tool/src/build/native_views/sdk.rs	229	open
 native_views::sdk::entries(paths)	storage	apple/tool/src/build/native_views/sdk.rs	229	open
+catalogue_audit::check_compiler_inputs(manifests)	map	apple/tool/src/build/catalogue_audit.rs	228	open
+catalogue_audit::check_compiler_inputs(records)	map	apple/tool/src/build/catalogue_audit.rs	228	open
+catalogue_audit::check_compiler_inputs(paths)	map	apple/tool/src/build/catalogue_audit.rs	228	open
 catalogue_recipe_runner::run(queue)	object	apple/tool/src/build/catalogue_recipe_runner.rs	106	open
 native_views::schema(TypeRef)	payload		0	adopted
 native_views::schema(FieldDecl)	payload		0	adopted

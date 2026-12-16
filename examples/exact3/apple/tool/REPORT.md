@@ -7,14 +7,14 @@ The 34 groups account for all 274 assigned files and 117,666 Rust lines.
 
 | Highest rung | Catalogue files | Catalogue lines | All files | All lines |
 | --- | ---: | ---: | ---: | ---: |
-| 0 | 5 | 2,129 | 211 | 95,080 |
+| 0 | 4 | 1,901 | 210 | 94,852 |
 | 1 | 0 | 0 | 2 | 850 |
-| 2 | 3 | 1,772 | 61 | 21,736 |
+| 2 | 4 | 2,000 | 62 | 21,964 |
 | 3 | 0 | 0 | 0 | 0 |
 | 4 | 0 | 0 | 0 | 0 |
 
 Catalogue store and remote are complete at rung 2. The main catalogue
-file is partial. The lead is publishing the remaining shared interfaces
+file and compiler input audit are partial. The lead is publishing the remaining shared interfaces
 and porting compiler input checks. Rung 3 remains open. The stock Swift
 size ratchet and iOS diagnostic mismatch still fail. Simulator qualification
 needs an isolated service. The process test targeting PID 1 stays excluded.
@@ -1316,3 +1316,29 @@ Published `catalogue_audit::check_compiler_inputs(covers)` for `apple/tool/src/b
 ## Cargo JSON message rows
 
 Published `catalogue::cargo_messages(Value)` for `apple/tool/src/build/catalogue.rs` (1,439 lines). 3 cases per target. The sweep refused 72 of 73 changes, with 1 equivalent survivors. Combined ./check.sh targets joined 404 files on native and wasm32, with 14322 Lean approvals and 8137 residuals on each. Five joined Wasm calls passed. 52 unchanged standalone native reports were revalidated. A preliminary mutation stalled the unbounded line scan and was terminated. Its results were discarded. The published scan has a fixed iteration bound. The 136th state word is unobservable. Adoption and bypass and replacement checks remain. No coverage change.
+
+## Compiler input audit
+
+Four K sources replay 22 build environment cases, 29 make rules,
+39 normalization cases and 63 artifact path and error cases. All 418
+catalogue tests passed on three native arms and Wasm. Freshly compiled
+Rust functions reproduced the input and answer files. The four sweeps
+refused 417 of 420 mutations. Three unused initializers are documented.
+Earlier sweeps retain their recorded compiler identities. The new cache
+key includes the provider, compiler and checker hashes.
+
+The staged 409-source graph includes the host artifact reader under
+review. It passed 14,421 of 22,643 Lean sites on each target with
+8,222 residuals and five joined Wasm calls. The six adapter entries
+passed four distinct original cases, including the undeclared variable
+and unkeyed include tests. All 14 skip or replacement controls failed
+their original case. All 14 passed when the probe returned Rust after
+calling the adapter. The two dependency diagnostic writers have standalone
+error vectors only. See joined-compiler-audit.json, catalogue/oracle/audit-check.json
+and catalogue/oracle/provider-check.json.
+
+The audit row is partial at rung 2. The 23 complete rows cover 7,637 lines,
+26 replayed rows cover 7,155, 15 partial rows cover 8,022 and 210 untouched
+rows cover 94,852. The three open audit collections share one 228-line
+row. Ordered collection ownership, directory traversal, host requests and
+the full compiler message loop remain.

@@ -2,7 +2,7 @@
   "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
   "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
-  "graph": "81cc57bb76471fa88b6d3c77657c5c2362999bb0e191137c8b5d205461d9b6e5",
+  "graph": "d92c9a11fc96f8ba82e66926d3eebabbdeccf46dbc1fe8f27d8e034dc2538fe3",
   "results": {
     "root_manifest_input": {
       "test": "catalogue_metadata_tests.rs",
@@ -34,6 +34,62 @@
         "AT_REPLACE_host": 0,
         "AT_SKIP_error": 0,
         "AT_REPLACE_error": 0
+      }
+    },
+    "check_build_environment": {
+      "test": "catalogue_tests.rs",
+      "case": "catalogue_cargo_records_reject_an_undeclared_environment_input",
+      "sha256": "3d824fc7cb13faf03cc427165c25100d2062ac4d12f349967e83ed56a86e6231",
+      "exit": 0,
+      "controls": {
+        "AT_SKIP_audit": 101,
+        "AT_REPLACE_audit": 101
+      },
+      "calls_then_returns_rust": {
+        "AT_SKIP_audit": 0,
+        "AT_REPLACE_audit": 0
+      }
+    },
+    "dependencies": {
+      "test": "catalogue_tests.rs",
+      "case": "catalogue_miss_refuses_an_unkeyed_include_and_build_script_file",
+      "sha256": "3d824fc7cb13faf03cc427165c25100d2062ac4d12f349967e83ed56a86e6231",
+      "exit": 0,
+      "controls": {
+        "AT_SKIP_rule": 101,
+        "AT_REPLACE_rule": 101
+      },
+      "calls_then_returns_rust": {
+        "AT_SKIP_rule": 0,
+        "AT_REPLACE_rule": 0
+      }
+    },
+    "normalize": {
+      "test": "catalogue_tests.rs",
+      "case": "catalogue_miss_refuses_an_unkeyed_include_and_build_script_file",
+      "sha256": "3d824fc7cb13faf03cc427165c25100d2062ac4d12f349967e83ed56a86e6231",
+      "exit": 0,
+      "controls": {
+        "AT_SKIP_normalize": 101,
+        "AT_REPLACE_normalize": 101
+      },
+      "calls_then_returns_rust": {
+        "AT_SKIP_normalize": 0,
+        "AT_REPLACE_normalize": 0
+      }
+    },
+    "dependency_record": {
+      "test": "catalogue_tests.rs",
+      "case": "catalogue_miss_refuses_an_unkeyed_include_and_build_script_file",
+      "sha256": "3d824fc7cb13faf03cc427165c25100d2062ac4d12f349967e83ed56a86e6231",
+      "exit": 0,
+      "controls": {
+        "AT_SKIP_record": 101,
+        "AT_REPLACE_record": 101
+      },
+      "calls_then_returns_rust": {
+        "AT_SKIP_record": 0,
+        "AT_REPLACE_record": 0
       }
     }
   }

@@ -31,3 +31,6 @@ catalogue/lifecycle.lsrk	6	3	2	Private unpack runs only after a separate three-w
 catalogue/lifecycle.lsrk	10	2	1	Private token conversion runs only after a separate two-word caller check. Weakening its precondition cannot admit a shorter slice.
 catalogue/lifecycle.lsrk	38	0	1	Publication release reads and clears only the builder field. Its temporary store identifier is never inspected or copied back.
 catalogue/message.lsrk	6	false	true	This encoder only appends. The slash flag is read by path joining, which does not run here.
+catalogue/audit_environment.lsrk	20	0	1	Both accepted prefixes assign offset before it is read. Every other line continues to the next iteration without reading offset.
+catalogue/dependency_path.lsrk	14	false	true	Every significant component replaces normal. Without such a component leaf.end is zero and the function returns before reading normal. The separate directory scan reads only start and end.
+catalogue/dependency_path.lsrk	14	0	1	The surviving initializer is parent. Each significant component replaces parent with the previous end. For an empty scan the outer call first rejects end zero and the directory scan reads only start and end. Both other zero mutations fail the vectors.

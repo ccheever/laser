@@ -22,6 +22,10 @@ import prune_tests
 import machine_tests
 import lifecycle_tests
 import io_tests
+import audit_tests
+import rule_tests
+import normalize_tests
+import record_tests
 
 work = Path(os.environ["AT_WORK"]).resolve()
 tree = work / "exact3"
@@ -46,6 +50,7 @@ def source():
     # the root would also be exposed to the Wasm host.
     parts = [selected(Path(x).read_text(),"base_scalar base_validate") if x=="../vendor/base/text.lsrk" else Path(x).read_text() for x in Path("order").read_text().splitlines()
              if not x.startswith("../shared/")]
+    parts.insert(0,selected((root/"catalogue_inputs/recipe.lsrk").read_text(),"at_ci_equal at_catalogue_declared"))
     parts.insert(0,(root/"shared/publication.lsrk").read_text())
     parts.insert(0,(root/"shared/restore.lsrk").read_text())
     parts.insert(0,selected((root/"shared/building.lsrk").read_text(),"at_building_new at_building_release"))
@@ -120,6 +125,10 @@ def cases():
     result.extend(lifecycle_tests.stream())
     result.extend(lifecycle_tests.policy())
     result.extend(lifecycle_tests.messages())
+    result.extend(audit_tests.cases())
+    result.extend(rule_tests.cases())
+    result.extend(normalize_tests.cases())
+    result.extend(record_tests.cases())
     return "\n".join(result), len(result)
 
 
@@ -273,7 +282,13 @@ def fingerprint(unit):
     calls = re.findall(r"^pub fn (at_\w+)\(",Path(unit).read_text(),re.M)
     bodies = [b for b in blocks if any(c+"(" in b for c in calls)]
     assert bodies,unit
+    deps = ["../types.lsrk", "../shared/store_rows.lsrk", "../shared/publication.lsrk",
+            "../shared/restore.lsrk", "../shared/building.lsrk", "../shared/lock.lsrk",
+            "../catalogue_inputs/recipe.lsrk"]
+    deps.extend(p for p in Path("order").read_text().splitlines() if p.startswith("../vendor/"))
+    inputs = {p: hashlib.sha256(Path(p).read_bytes()).hexdigest() for p in deps}
     return dict(source_sha256=hashlib.sha256(Path(unit).read_bytes()).hexdigest(),
+                providers=inputs, **compiler_guard.identity(),
                 tests_sha256=hashlib.sha256("\n".join(b.rstrip("\n") for b in bodies).encode()).hexdigest(),
                 comparisons=len(bodies))
 
@@ -294,7 +309,7 @@ def mutations():
         output = work/(unit+".tsv")
         output.unlink(missing_ok=True)
         check = "check.py once"
-        if unit in ("machine.lsrk","store_io.lsrk","lifecycle.lsrk","message.lsrk","stream.lsrk"):
+        if unit in ("dependency_path.lsrk","normalized_path.lsrk","dependency_rule.lsrk","audit_environment.lsrk","machine.lsrk","store_io.lsrk","lifecycle.lsrk","message.lsrk","stream.lsrk"):
             check = "focus.py " + unit
         cmd = ["kmutate", "catalogue/"+unit, "--root", ".", "--seed", "1",
                "--max", "1000", "--jobs", "1", "--out", output, "--run",
@@ -315,7 +330,7 @@ def mutations():
         if actual != allowed:
             raise RuntimeError((actual-allowed,allowed-actual))
         results[unit] = dict(seeded=len(rows), refused=len(rows)-sum(actual.values()),
-                             equivalent=sum(actual.values()),**identity,**compiler_guard.identity())
+                             equivalent=sum(actual.values()),**identity)
     ledger.write_text(json.dumps(results,indent=2)+"\n")
     return results
 
@@ -330,6 +345,10 @@ def main():
     pin = compiler_guard.identity()
     if sys.argv[1:]!=["build"]:
         subprocess.run([sys.executable,"-B","oracle/workspace.py"], cwd=root, check=True)
+        assert record_tests.harvest(work) == record_tests.vectors.read_text()
+        assert normalize_tests.harvest(work) == normalize_tests.vectors.read_text()
+        assert rule_tests.harvest(work) == rule_tests.vectors.read_text()
+        assert audit_tests.harvest(work) == audit_tests.vectors.read_text()
         data, ref = rust(False)
         if sys.argv[1:]==["harvest"]:
             print(work/"at_catalogue_reference.jsonl")

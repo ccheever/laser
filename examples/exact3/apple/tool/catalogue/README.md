@@ -23,7 +23,7 @@ interfaces. The [coverage rows](coverage.csv) record what runs in K.
 | Publication, restore, commit | AtCataloguePublication, at_store_restore, at_store_commit, at_store_release | The publication owns the builder lock and candidate until verification, commit or refusal. |
 | activate_catalogue, build_into | at_store_io, at_store_restore, at_store_message | Only the job moves the verified pending tree to its public name. |
 | build_lock, lock, remove_if_present, transfer | at_store_build_lock, at_store_io | K names the lock, requests nontruncating open and lock, handles missing directories and chooses clone or copy. |
-| check_compiler_inputs, check_build_environment, normalize | at_catalogue_check_compiler, at_catalogue_check_environment, at_catalogue_normalize | The audit owns ordered records and paths, normalizes components and publishes the first uncovered input. |
+| check_compiler_inputs, check_build_environment, normalize | at_catalogue_check_compiler, at_audit_environment, at_audit_normalize | The audit owns ordered records and paths, normalizes components and publishes the first uncovered input. |
 | hourly::catalogue | at_catalogue_prepare through the products prebuild entry | The unchanged test helper remains Rust. Its caller owns the test product. |
 
 The original records come from ../types.lsrk. Extended owners live in ../shared/. Job-local handles
@@ -173,3 +173,29 @@ and the host error call are covered. The original bodies are inserted
 only in the probe build. The binding has u32 lengths. Capacity growth
 saturates at that limit. A manifest requiring a larger single tape or
 three streams requiring a larger combined byte loan still needs chunking.
+
+## Compiler input checks
+
+The four audit files own the build script environment predicate, the first
+dependency rule, Unix path normalization and artifact-to-record mapping.
+The dependency scanner returns end offsets into a separate byte loan.
+Path input is raw OS bytes. An invalid UTF-8 stem or unit hash is an error
+only on the branches where the Rust function requests text. The diagnostic
+writers include the original message bytes. The Rust adapter supplies
+temporary byte loans and constructs the requested PathBuf or error.
+
+Run ./check.sh build here for 418 cases on each native arm and Wasm.
+The full check also compiles the four functions from the pinned sources
+and verifies their committed vectors. The audit-check.json and sweeps.json
+files under oracle/ identify the targeted run and its independent sweeps.
+The older evidence.json describes the store and argument check.
+
+From the crate directory, after ./check.sh targets with the host artifact
+reader included, run
+`python3 -B catalogue/oracle/input_overlay.py "$AT_WORK/joined" manifest host audit rule normalize record`.
+The original unkeyed include and build-script fixture is deliberately
+rerun once per adapter entry to isolate replacement and bypass controls.
+It exercises successful record and rule decoding. Standalone vectors
+cover their error renderers. None of these cases completes a test file.
+The outer audit, including ordered sets, file reads and traversal, remains
+in Rust.

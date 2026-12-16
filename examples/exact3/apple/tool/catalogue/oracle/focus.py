@@ -13,6 +13,21 @@ import native_report
 
 
 def focused(unit):
+    if unit=="dependency_path.lsrk":
+        import record_tests
+        from projections import selected
+        return replay(list(record_tests.cases()),[selected(Path("../vendor/base/text.lsrk").read_text(),"base_scalar base_validate"),Path(unit).read_text()])
+    if unit=="normalized_path.lsrk":
+        import normalize_tests
+        return replay(list(normalize_tests.cases()),[Path(unit).read_text()])
+    if unit=="dependency_rule.lsrk":
+        import rule_tests
+        return replay(list(rule_tests.cases()),[Path(unit).read_text()])
+    if unit=="audit_environment.lsrk":
+        import audit_tests
+        from projections import selected
+        provider=selected((root/"catalogue_inputs/recipe.lsrk").read_text(),"at_ci_equal at_catalogue_declared")
+        return replay(list(audit_tests.cases()),[provider,Path(unit).read_text()])
     if unit=="stream.lsrk":
         from lifecycle_tests import stream
         from projections import selected
