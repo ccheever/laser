@@ -24,6 +24,14 @@ I refreshed checkpoint, cold, native, handoff and dispatch on compiler 3214567e.
 
 The native cold driver now calls K for live versus accepted fragment selection, previous-run serial validity and mark/take of a transient decline. The paired `cold_selection` test covers missing generations, absent stores, live precedence, zero and maximum serials, a repeated mark and two takes. These changes leave the [four partial rows](coverage.csv) in place. [The lead notes](NOTES.md) describe the shared loans still needed for callback state, rollback, publication and fixture replay.
 
+### Reproduction
+
+I ran `./check.sh check` unmodified in a clean local clone at e621fce69b with the API and base snapshots checked out. It exited 0 on macOS arm64 with compiler 3214567e and Rust reference fa6a2bcc. Both K entries, the generated exchange module and the four Wasm files matched the separate Rust-free build byte for byte. [The regenerated evidence](evidence.json) records the commands and hashes.
+
+* Each target approved 1,653 of 3,150 focused sites and 8,552 of 14,903 joined sites. The three native arms and Wasm passed 356 focused and 11 joined tests. All 17 fixed seeds were refused.
+* Rust reproduced 245 vectors and 6,880 calls across 19 cases. All seven generated comparison families agreed. The 112 API tests, 22 columns tests, 19 provider cases and 16 paired probes on each side passed with zero ignored. The 22 targeted adapter faults failed their required assertions.
+* The installed adapter has 114 bindings at 148 Rust call sites. All bindings ran. The gate observed 144 sites and challenged 136 distinct sites across 140 routes. In each of skip and discard mode, 114 routes failed a Rust test and 26 changed later calls or inputs. All 140 masked controls restored the original outcome and were detected. The four unobserved locations concern patched writes, empty layout drains, pending-post close and mark clearing. Eight further observed sites lack a separate sensitivity challenge. The evidence lists each location. These numbers describe this installation and do not establish every caller or allocation at scale.
+
 ## Audit of 03cc742837
 
 ### G1 and mutation D
