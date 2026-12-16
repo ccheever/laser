@@ -81,10 +81,11 @@ fn dynamic_guards_are_separate_from_static_approval() {
 
 #[test]
 fn unsuccessful_guard_preserves_partial_writes_and_traps() {
-    let m = module(K);
-    let emit = |prefix: &str, forced: bool| {
+    let beam = module(K);
+    let k = k_module(TRANSFERS);
+    let emit = |m: &laser_ir::IrModule, prefix: &str, forced: bool| {
         emit_module(
-            &m,
+            m,
             EmitOptions {
                 symbol_prefix: prefix.into(),
                 guard_loops: true,
@@ -94,8 +95,10 @@ fn unsuccessful_guard_preserves_partial_writes_and_traps() {
         )
         .c_source
     };
-    let src = emit("quick_", false)
-        + &emit("checked_", true)
+    let src = emit(&beam, "quick_", false)
+        + &emit(&beam, "checked_", true)
+        + &emit(&k, "quick_", false)
+        + &emit(&k, "checked_", true)
         + r#"
 #include <assert.h>
 typedef uint32_t (*copy_fn)(LaserSliceU32,LaserMutSliceU32,uint32_t,uint32_t,uint32_t*);
@@ -120,6 +123,31 @@ int main(void) {
     // Same-buffer dependencies must keep scalar ordering.
     code=quick_shifted((LaserMutSliceU32){src,4},3,&result);
     assert(code==LASER_OK && result==3 && src[1]==11 && src[2]==11 && src[3]==11);
+    uint32_t data[9]={1,2,3,4,5,6,7,8,9}, row[9]={0};
+    // Seven writes precede the first failing write.
+    result=77;
+    code=quick_row((LaserSliceU32){data,8},(LaserMutSliceU32){row,8},8,0,&result);
+    assert(code==LASER_TRAP_BOUNDS && result==77 && row[8]==0);
+    for(unsigned j=0;j<7;j++) assert(row[1+j]==data[j]);
+    // On iteration 1 arithmetic in the saved destination fails before the short read.
+    code=quick_mask((LaserSliceU32){data,1},(LaserMutSliceU32){row,8},2,UINT32_MAX,&result);
+    assert(code==LASER_TRAP_OVERFLOW && row[0]==1 && result==77);
+    // Also isolate the overflowing child when every bounds check would pass.
+    row[0]=42;
+    code=quick_mask((LaserSliceU32){data,2},(LaserMutSliceU32){row,8},2,UINT32_MAX,&result);
+    assert(code==LASER_TRAP_OVERFLOW && row[0]==1 && result==77);
+    code=quick_outer((LaserSliceU32){data,8},(LaserMutSliceU32){row,8},&result);
+    assert(code==LASER_OK && result==4);
+    for(unsigned j=0;j<4;j++) assert(row[j]==j+5);
+    code=quick_row((LaserSliceU32){data,0},(LaserMutSliceU32){row,0},0,UINT32_MAX,&result);
+    assert(code==LASER_OK && result==0);
+    // Overlapping transfers in both directions must preserve sequential reads.
+    code=quick_slide((LaserMutSliceU32){data,9},8,0,&result);
+    assert(code==LASER_OK && result==8);
+    for(unsigned j=0;j<8;j++) assert(data[j]==j+2);
+    code=quick_slide((LaserMutSliceU32){data,9},8,1,&result);
+    assert(code==LASER_OK && result==8);
+    for(unsigned j=0;j<9;j++) assert(data[j]==2);
     const uint32_t edges[]={0,1,2,3,4,7,8,9,15,16,31,32,61,63,64,65,2147483646u,2147483647u,2147483648u,UINT32_MAX-1,UINT32_MAX};
     uint32_t seed=38911;
     for(unsigned t=0;t<50000;t++){
@@ -129,6 +157,14 @@ int main(void) {
         uint32_t in=(seed>>12)%65,out=seed%65;
         compare(quick_step,checked_step,n,base,in,out);
         compare(quick_back,checked_back,n,base,in,out);
+        compare(quick_row,checked_row,n,base,in,out);
+        compare(quick_down,checked_down,n,base,in,out);
+        compare(quick_mask,checked_mask,n,base,in,out);
+        uint32_t a[64],b[64],p=77,q=77;
+        for(unsigned j=0;j<64;j++) a[j]=b[j]=j;
+        uint32_t s=quick_slide((LaserMutSliceU32){a,out},n,base,&p);
+        assert(s==checked_slide((LaserMutSliceU32){b,out},n,base,&q));
+        assert(p==q && memcmp(a,b,sizeof a)==0);
     }
     return 0;
 }
@@ -281,4 +317,183 @@ fn pilot_counts_utf16_units_in_valid_utf8() {
             "{text}"
         );
     }
+}
+
+// The K frontend saves trapping destination indices before the source read.
+// Beam elaboration alone would exercise a different evaluation order here.
+fn k_module(k: &str) -> laser_ir::IrModule {
+    let beam = laser_syntax::compact::lower(k).unwrap();
+    let (mut m, _) = laser_ir::elaborate_k("scan", &beam, &[], None);
+    assert!(!m.has_errors(), "{:?}", m.diagnostics);
+    laser_verify::verify_module(&mut m);
+    m
+}
+
+const TRANSFERS: &str = r#"@export_abi
+pub fn row(src: Slice[u32], edit dst: Slice[u32], n, base: u32) -> u32:
+	facets no_gc, fuel
+	let offset=n%8
+	var found=base
+	if base==17: found=1
+	for j in 0..<n: dst[offset+1+j]=src[found*8+j]
+	return n
+
+@export_abi
+pub fn down(src: Slice[u32], edit dst: Slice[u32], n, base: u32) -> u32:
+	facets no_gc, fuel
+	let start=base
+	for j in 0..<n: dst[1+j]=src[start-j]
+	return n
+
+@export_abi
+pub fn mask(src: Slice[u32], edit dst: Slice[u32], n, base: u32) -> u32:
+	facets no_gc, fuel
+	let start=base
+	for j in 0..<n: dst[(start+j)*0]=src[j]
+	return n
+
+@export_abi
+pub fn slide(edit dst: Slice[u32], n, base: u32) -> u32:
+	facets no_gc, fuel
+	let start=base
+	for j in 0..<n: dst[start+j]=dst[1-start+j]
+	return n
+
+@export_abi
+pub fn outer(src: Slice[u32], edit dst: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	var offset: u32=0
+	for i in 0..<2:
+		offset=i*4
+		for j in 0..<4: dst[0+j]=src[offset+j]
+	return offset
+"#;
+
+#[test]
+fn only_closed_transfers_may_use_outer_locals_in_guards() {
+    let m = k_module(TRANSFERS);
+    let guarded = EmitOptions {
+        guard_loops: true,
+        ..Default::default()
+    };
+    let fast = emit_module(&m, guarded.clone());
+    let ordinary = emit_module(&m, EmitOptions::default());
+    assert_eq!(fast.guarded_loops, 5);
+    assert_eq!(fast.checks_elided, ordinary.checks_elided);
+    assert_eq!(fast.checks_emitted, ordinary.checks_emitted);
+    for forced in [true, false] {
+        let opts = EmitOptions {
+            force_all_checks: forced,
+            audit_deleted_checks: !forced,
+            ..guarded.clone()
+        };
+        let a = emit_module(&m, opts.clone());
+        assert_eq!(a.guarded_loops, 0);
+        assert_eq!(
+            a.c_source,
+            emit_module(
+                &m,
+                EmitOptions {
+                    guard_loops: false,
+                    ..opts
+                }
+            )
+            .c_source
+        );
+    }
+    let row = TRANSFERS.split("\n\n").next().unwrap().to_owned() + "\n";
+    for expr in ["found*j", "found+%j", "src[j]", "found/j"] {
+        let input = k_module(&row.replace("found*8+j", expr));
+        assert_eq!(
+            emit_module(&input, guarded.clone()).guarded_loops,
+            0,
+            "{expr}"
+        );
+    }
+    for change in [
+        "dst[j]=src[found+j]",
+        "\n\t\tfound=found+1\n\t\tdst[offset+j]=src[found+j]",
+    ] {
+        let input = k_module(&row.replace("dst[offset+1+j]=src[found*8+j]", change));
+        assert_eq!(
+            emit_module(&input, guarded.clone()).guarded_loops,
+            0,
+            "{change}"
+        );
+    }
+}
+
+#[test]
+fn transfer_rejects_output_modes_and_variant_indices() {
+    use laser_ir::{IrStmt, PureExpr};
+    let m = k_module(TRANSFERS);
+    let f = &m.functions[0];
+    let IrStmt::ForCounted {
+        iv,
+        start,
+        end,
+        body,
+        ..
+    } = f
+        .body
+        .iter()
+        .find(|s| matches!(s, IrStmt::ForCounted { .. }))
+        .unwrap()
+    else {
+        unreachable!()
+    };
+    let check = |body: &[IrStmt], prefix: bool, ranges: bool| {
+        let mut e = crate::emit::CEmitter::new(
+            &m,
+            EmitOptions {
+                guard_loops: true,
+                ..Default::default()
+            },
+        );
+        e.prefix_output = prefix.then_some((f.id, f.params[1]));
+        e.guard_ranges = ranges;
+        e.counted_loop(*iv, start, end, body, f, 1);
+        e.guarded_loops
+    };
+    assert_eq!(check(body, false, false), 1);
+    for (prefix, ranges) in [(true, true), (true, false), (false, true)] {
+        assert_eq!(check(body, prefix, ranges), 0);
+    }
+    let IrStmt::SliceStore { index, value, .. } = &body[2] else {
+        panic!()
+    };
+    for binding in [index, value] {
+        assert!(matches!(binding, PureExpr::Local(..)));
+        for source in [true, false] {
+            let mut changed = body.clone();
+            let [
+                IrStmt::Let { value, .. },
+                IrStmt::SliceLoad { index, .. },
+                _,
+            ] = changed.as_mut_slice()
+            else {
+                panic!()
+            };
+            if source {
+                *index = binding.clone();
+            } else {
+                *value = binding.clone();
+            }
+            assert_eq!(check(&changed, false, false), 0);
+        }
+    }
+    let input = k_module(
+        "@export_abi\npub fn moved(src: Slice[u32], edit dst: Slice[u32], edit base: u32) -> u32:\n\tfacets no_gc, fuel\n\tfor j in 0..<8: dst[base+j]=src[j]\n\treturn base\n",
+    );
+    assert_eq!(
+        emit_module(
+            &input,
+            EmitOptions {
+                guard_loops: true,
+                ..Default::default()
+            }
+        )
+        .guarded_loops,
+        0
+    );
 }

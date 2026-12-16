@@ -15,6 +15,8 @@ struct Guard<'a> {
     high: String,
     dynamic: u32,
     budget: usize,
+    // Only a recognized transfer establishes a complete set of scalar writes.
+    transfer_writes: Option<[LocalId; 2]>,
     indices: BTreeMap<u32, String>,
 }
 
@@ -24,7 +26,7 @@ impl Guard<'_> {
     }
 
     // Derive the low endpoint, high endpoint and actual index together.
-    // Inputs other than iv must be literals or immutable by-value parameters.
+    // Only the closed transfer plan can also read stable outer locals.
     fn endpoints(&mut self, expr: &PureExpr) -> Option<[String; 3]> {
         self.budget = self.budget.checked_sub(1)?;
         if expr.ty() != U32_TY {
@@ -41,12 +43,13 @@ impl Guard<'_> {
             ]),
             PureExpr::Local(id, ..) => {
                 let l = &self.f.locals[id.0 as usize];
-                if !l.is_param
-                    || l.is_project
-                    || l.mode != ParamMode::In
-                    || l.ty != U32_TY
-                    || l.is_mut
-                {
+                let stable = if l.is_param {
+                    l.mode == ParamMode::In && !l.is_mut
+                } else {
+                    self.transfer_writes
+                        .is_some_and(|writes| !writes.contains(id))
+                };
+                if l.is_project || l.ty != U32_TY || !stable {
                     return None;
                 }
                 let s = format!("((uint64_t)l_{})", id.0);
@@ -131,25 +134,68 @@ fn copied(v: &PureExpr) -> bool {
 }
 
 struct Version {
+    saved_index: Option<(LocalId, String)>,
     addition: Option<u32>,
     tests: String,
     indices: BTreeMap<u32, String>,
     dynamic: u32,
 }
 
-fn plan(f: &IrFunction, iv: LocalId, end_tmp: u32, body: &[IrStmt]) -> Option<Version> {
-    if body.len() > 24 || f.locals[iv.0 as usize].ty != U32_TY {
+// @ref LLP 0043.042.001#guarded-transfer — the destination index is saved
+// before the read. The two temporary writes must not affect either index.
+fn transfer(g: &mut Guard<'_>, body: &[IrStmt]) -> Option<(LocalId, String)> {
+    let [
+        IrStmt::Let {
+            dst: saved,
+            value: target,
+            ..
+        },
+        IrStmt::SliceLoad {
+            dst: word,
+            slice: src,
+            index,
+            site_id: read,
+            unchecked: ru,
+            ..
+        },
+        IrStmt::SliceStore {
+            slice: dst,
+            index: PureExpr::Local(at, U32_TY, _),
+            value: PureExpr::Local(value, U32_TY, _),
+            site_id: write,
+            unchecked: wu,
+            ..
+        },
+    ] = body
+    else {
+        return None;
+    };
+    let temp = |id: LocalId| {
+        let l = &g.f.locals[id.0 as usize];
+        id != g.iv && l.is_temp && !l.is_param && !l.is_project && l.ty == U32_TY
+    };
+    if saved != at || word != value || saved == word || !temp(*saved) || !temp(*word) {
         return None;
     }
-    let mut g = Guard {
-        f,
-        iv,
-        tests: vec![format!("_end_{end_tmp} != 0")],
-        high: format!("((uint64_t)_end_{end_tmp} - UINT64_C(1))"),
-        dynamic: 0,
-        budget: 48,
-        indices: BTreeMap::new(),
-    };
+    for id in [src, dst] {
+        let Ty::Slice {
+            elem: ScalarTy::U32,
+            ..
+        } = g.f.locals[id.0 as usize].ty
+        else {
+            return None;
+        };
+    }
+    g.transfer_writes = Some([*saved, *word]);
+    g.access(*dst, target, *write, *wu)?;
+    g.access(*src, index, *read, *ru)?;
+    // Use the saved u32 at the store, just as in the original body.
+    let expr = g.indices.insert(*write, format!("l_{}", saved.0))?;
+    Some((*saved, expr))
+}
+
+fn ordinary(g: &mut Guard<'_>, body: &[IrStmt]) -> Option<()> {
+    let (iv, f) = (g.iv, g.f);
     let fresh = |id: LocalId| id != iv && !f.locals[id.0 as usize].is_param;
     for s in body {
         match s {
@@ -189,10 +235,43 @@ fn plan(f: &IrFunction, iv: LocalId, end_tmp: u32, body: &[IrStmt]) -> Option<Ve
             _ => return None,
         }
     }
+    Some(())
+}
+
+fn plan(
+    f: &IrFunction,
+    iv: LocalId,
+    end_tmp: u32,
+    body: &[IrStmt],
+    transfers: bool,
+) -> Option<Version> {
+    if body.len() > 24 || f.locals[iv.0 as usize].ty != U32_TY {
+        return None;
+    }
+    let start = || Guard {
+        f,
+        iv,
+        tests: vec![format!("_end_{end_tmp} != 0")],
+        high: format!("((uint64_t)_end_{end_tmp} - UINT64_C(1))"),
+        dynamic: 0,
+        budget: 48,
+        transfer_writes: None,
+        indices: BTreeMap::new(),
+    };
+    let mut g = start();
+    let saved_index = if ordinary(&mut g, body).is_some() {
+        None
+    } else if transfers && body.len() == 3 {
+        g = start();
+        Some(transfer(&mut g, body)?)
+    } else {
+        return None;
+    };
     if g.dynamic == 0 {
         return None;
     }
     Some(Version {
+        saved_index,
         addition: None,
         tests: g.tests.join(" &&\n        "),
         indices: g.indices,
@@ -260,13 +339,15 @@ impl CEmitter<'_> {
                     .or_else(|| crate::guard_sum::sum_guard(f, iv, end_tmp, body))
             {
                 Some(Version {
+                    saved_index: None,
                     tests,
                     indices: BTreeMap::new(),
                     dynamic: 1,
                     addition: Some(site),
                 })
             } else if self.opts.guard_loops {
-                plan(f, iv, end_tmp, body)
+                let transfers = self.prefix_output.is_none() && !self.guard_ranges;
+                plan(f, iv, end_tmp, body, transfers)
             } else {
                 None
             }
@@ -290,6 +371,7 @@ impl CEmitter<'_> {
         }
         if let Some(Version {
             tests: test,
+            saved_index,
             addition,
             indices,
             dynamic,
@@ -313,7 +395,12 @@ impl CEmitter<'_> {
             self.guarded_indices = indices;
             self.bind_loop_arenas(body, f, &format!("{pad}    "));
             writeln!(self.c, "{pad}    {header}").unwrap();
-            self.emit_stmts(body, f, depth + 1);
+            if let Some((id, expr)) = saved_index {
+                writeln!(self.c, "{pad}        l_{} = (uint32_t)({expr});", id.0).unwrap();
+                self.emit_stmts(&body[1..], f, depth + 1);
+            } else {
+                self.emit_stmts(body, f, depth + 1);
+            }
             self.guarded_indices.clear();
             self.loop_arenas.clear();
             writeln!(self.c, "{pad}    }}\n{pad}}} else {{").unwrap();
