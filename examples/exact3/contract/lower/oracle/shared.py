@@ -77,6 +77,14 @@ def stage_frame_names(work,source):
     (work/'motion_name_ops.lsrk').write_text(body)
 
 
+def stage_guard_names(work,source):
+    roots=['cs_norm_get','cs_norm_len','cs_guard_root_resources','cs_norm_read','cl_routes_guard_row']
+    body=reachable(source,roots).replace('@export_abi\n','')
+    for key in roots:
+        body=re.sub('^fn '+key+r'\(', 'pub fn '+key+'(', body, flags=re.M)
+    (work/'guard_ops.lsrk').write_text(body)
+
+
 def stage_vocabulary_job(work,source):
     roots=['cl_vocab_build_scan','cl_vocab_build_field','cl_vocab_build_default',
            'cl_vocab_build_image_hint','cl_vocab_style_hosts','cl_editor_grammar_check_source',
@@ -368,7 +376,7 @@ def verify_sweep_inputs(src, work):
         raise ValueError('duplicate mutation input')
     pending=['oracle/shared_wasm.js','oracle/service_faults.js','oracle/service_faults.py',
              'staged/fields.lsrk']
-    for name in ('param_folded','file_tokens','element_attrs','pool','param_visit','collection_args','element_scope','host_rows','origin_job','dataset_writer','hints','scale_batch','frame_names','timing_sites','atom_rows','vocabulary_job'):
+    for name in ('param_folded','file_tokens','element_attrs','pool','param_visit','collection_args','element_scope','host_rows','origin_job','dataset_writer','hints','scale_batch','frame_names','timing_sites','atom_rows','vocabulary_job','guard_names'):
         pending.extend((f'staged/{name}.lsrk',f'staged/{name}_test.lsrk',
                         f'oracle/{name}_faults.lsrk'))
     while pending:
@@ -436,6 +444,7 @@ def shared_checks(run, src, work, laser):
     stage_timing_sites(work,source)
     stage_atom_rows(work,source)
     stage_vocabulary_job(work,source)
+    stage_guard_names(work,source)
     stage_frame_names(work,source)
     stage_dataset_writer(src,work,source)
     stage_style_check(src,work)

@@ -112,6 +112,23 @@ def vocabulary_motion(source):
     return used,body
 
 
+def syntax_guards(source):
+    """Import the production normalizer and the guard name visitor."""
+    from cli import declarations, normalized, reachable
+    from shared import private
+    root=src/'vendor/contract/syntax'
+    paths=[root/(key+'.lsrk') for key in ('shared','tree/schema','tree/store','tree/vnext',
+           'walk/walk','normalize/store','normalize/objects','normalize/document','inline/routes')]
+    package='\n'.join(joined(p).expandtabs(2) for p in paths)
+    code=reachable(package,['cs_norm_read','cs_guard_root_resources']).replace('@export_abi\n','')
+    parts=declarations(code)[1]
+    live=declarations(source)[1]
+    for key in parts.keys() & live.keys():
+        if normalized(live[key])!=normalized(parts[key]):
+            raise ValueError(f'guard dependency differs: {key}')
+    return paths,private('\n'.join(body for name,body in parts.items() if name not in live))
+
+
 def owner_providers(source):
     """Share the Plan codec and keep Forma's own math and UTF-8 paths."""
     from cli import declarations, normalized, reachable
@@ -255,6 +272,9 @@ def assemble():
     providers,helpers=owner_providers(source)
     source+='\n'+helpers
     paths.extend(providers)
+    syntax,helpers=syntax_guards(source)
+    source+='\n'+helpers
+    paths.extend(p for p in syntax if p not in paths)
     assert len(set(map(Path.resolve,paths)))==len(paths)
     return source,[str(p.relative_to(src)) for p in paths]
 
