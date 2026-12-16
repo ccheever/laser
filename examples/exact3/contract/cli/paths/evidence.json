@@ -181,6 +181,20 @@
         "residual": 83
       },
       {
+        "name": "verify_builtins",
+        "cwd": "$WORK",
+        "command": "$LASER verify builtins.lsrk --lean",
+        "exit": 0,
+        "approved": 4,
+        "residual": 1
+      },
+      {
+        "name": "build_builtins",
+        "cwd": "$WORK",
+        "command": "$LASER build builtins.lsrk --release --lean --emit-abi abi --static-lib libbuiltins.a",
+        "exit": 0
+      },
+      {
         "name": "join_filesystem",
         "cwd": "$WORK",
         "command": "python3 $PATHS/oracle/directory.py join",
@@ -315,6 +329,14 @@
         "exit": 0,
         "approved": 144,
         "residual": 83
+      },
+      {
+        "name": "build_builtins_wasm",
+        "cwd": "$WORK",
+        "command": "$LASER build builtins_wasm.lsrk --release --lean --target=wasm32 --wasm-export laser_test_cli_builtin_motion --wasm-export laser_test_cli_builtin_content --wasm-export laser_test_cli_builtin_absent -o builtins_wasm.wasm",
+        "exit": 0,
+        "approved": 26,
+        "residual": 1
       }
     ],
     "2": [
@@ -926,6 +948,20 @@
         "tests": 2
       },
       {
+        "name": "generate_builtins",
+        "cwd": "$WORK",
+        "command": "python3 $PATHS/oracle/builtin_replay.py",
+        "exit": 0
+      },
+      {
+        "name": "replay_builtins",
+        "cwd": "$WORK",
+        "command": "$LASER test builtins_test.lsrk",
+        "exit": 0,
+        "passed": 3,
+        "tests": 3
+      },
+      {
         "name": "compile_resolver_vectors",
         "cwd": "$WORK",
         "command": "rustc @resolver_vectors.args",
@@ -1164,6 +1200,20 @@
         "refused": true
       },
       {
+        "name": "bypass_resolver_skip_builtin_call",
+        "cwd": "$WORK",
+        "command": "./resolution_cases skip_builtin_call",
+        "exit": 7,
+        "refused": true
+      },
+      {
+        "name": "bypass_resolver_replace_builtin_answer",
+        "cwd": "$WORK",
+        "command": "./resolution_cases replace_builtin_answer",
+        "exit": 7,
+        "refused": true
+      },
+      {
         "name": "resolution_filesystem",
         "cwd": "$WORK",
         "command": "./resolution_cases",
@@ -1337,13 +1387,22 @@
         "target": "wasm32"
       },
       {
+        "name": "wasm_builtins_wasm",
+        "cwd": "$WORK",
+        "command": "node $CLI/shared/oracle/wasm.js builtins_wasm.wasm test_cli_builtin_motion test_cli_builtin_content test_cli_builtin_absent",
+        "exit": 0,
+        "passed": 3,
+        "tests": 3,
+        "target": "wasm32"
+      },
+      {
         "name": "audit_root",
         "cwd": "$WORK/audit",
         "command": "kmutate root.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/root-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test root_test.lsrk'",
         "exit": 0,
         "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-        "inputs_sha256": "3fb3eaf233b352e786e320b4b789bc0a13842c29f633bb880792f29d2d1373bc",
-        "replay_sha256": "7394ebab5619f48b92ca2491061fc5fcf0c777593e8914963dfd1377172a2184",
+        "inputs_sha256": "f4c6f828981a3b4074efbe3d7f870cbcfc6d3534c85e65a06b10a8c3f4553739",
+        "replay_sha256": "0967c694d361cc243ddaa1db00f211d59822f9ef1d71fb4e6911e0639c5bfbc9",
         "possible": 403,
         "seeded": 40,
         "refused": 40,
@@ -1542,9 +1601,9 @@
         "cwd": "$WORK/audit",
         "command": "kmutate resolve.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/resolve-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test resolve_test.lsrk'",
         "exit": 0,
-        "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "reused": true,
         "inputs_sha256": "1b9486128d9ea2b748efc84ba9a619e89ed2105e44e85fb4860ea63bc7c1c7a7",
-        "replay_sha256": "8c6e8483da97c8bb85be6a4b4b00547bab6f84d84e807f8acc40dc88a3592b87",
+        "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
         "possible": 620,
         "seeded": 40,
         "refused": 40,
@@ -1556,9 +1615,9 @@
         "cwd": "$WORK/audit",
         "command": "kmutate package.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/package-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test package_test.lsrk'",
         "exit": 1,
-        "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "reused": true,
         "inputs_sha256": "9e771863d8fb1c48032e48bdc738401c9c15d3b6c5a5aedd8837c1983deef756",
-        "replay_sha256": "522eafbe98c3d1bd1e4c1c81217a9ae3f20b62d167de1717d2d24cfc59b0011a",
+        "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
         "possible": 1095,
         "seeded": 40,
         "refused": 39,
@@ -1601,6 +1660,20 @@
         "possible": 82,
         "seeded": 40,
         "refused": 40,
+        "survivors": [],
+        "timeouts": []
+      },
+      {
+        "name": "audit_builtins",
+        "cwd": "$WORK/audit",
+        "command": "kmutate builtins.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/builtins-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test builtins_test.lsrk'",
+        "exit": 0,
+        "reused": true,
+        "inputs_sha256": "2b925c96b530a2458e909729154fe59d4ca4ada19ff4d9e04bc20d1128485c26",
+        "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "possible": 16,
+        "seeded": 16,
+        "refused": 16,
         "survivors": [],
         "timeouts": []
       }

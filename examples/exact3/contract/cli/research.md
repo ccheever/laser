@@ -1056,3 +1056,20 @@ asset inputs supplied 75 filesystem reads and one source-only loan.
 Their 32 ordered watch paths and 17 parser diagnostics exercise
 production K from the CLI, lower and plan owners. The underlying
 syntax and SVG parsers remain reference producers in this replay.
+
+### Paths verification on 3214567e
+
+K now returns the exact two built-in package sources under paths/builtins.lsrk.
+The adapter keeps a static loan. The workspace overlay consumes the schema
+owner's input and declaration loans. It no longer reconstructs a CLI module
+in Rust to decide how to resolve it. The 872-line resolve.rs now joins
+root.rs and workspace_policy.rs at rung 2. Both test files remain Rust
+oracles. The last run passed 1,848 replays on each target, 55 bypass
+checks and 445 of 456 mutation checks. The ledger explains the other
+11 and no mutation timed out.
+
+The lead check exited 1. Stock and adapted Cargo both exited 101.
+Both CLI runs had 2,275 passing, 116 failing and four ignored, with
+identical failing names. The 69 tracked cases and all 19 agent MCP
+tests passed in both. The failed_steps field retains both failed
+runs in lead-evidence.json. This result gives no rung 3 credit.

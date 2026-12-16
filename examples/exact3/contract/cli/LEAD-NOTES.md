@@ -1,8 +1,8 @@
 # Contract CLI integration notes
 
 [SEAMS.tsv](SEAMS.tsv) tracks CLI-owned boundaries. [NEEDS.md](NEEDS.md)
-lists the providers outside this crate. After workspace adoption the 39 partial rows
-span 21,905 assigned lines. The coordinator can still track the adopted
+lists the providers outside this crate. After workspace and resolver adoption the 38 partial rows
+span 21,033 assigned lines. The coordinator can still track the adopted
 402-line grant row. Projection's tests_decl and profiles' control_roles
 are now replayed and have left the waiting list. The original 26 partial
 rows covered 17,387 lines. The assignment

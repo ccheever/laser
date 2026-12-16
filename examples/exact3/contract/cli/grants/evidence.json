@@ -1,6 +1,6 @@
 {
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rungs": {
     "1": [
@@ -23,8 +23,8 @@
         "cwd": "$WORK",
         "command": "$LASER build tokens.lsrk --symbol-prefix cli_grants_ --release --lean --emit-abi abi --static-lib libtokens.a",
         "exit": 0,
-        "approved": 130,
-        "residual": 75
+        "approved": 131,
+        "residual": 74
       },
       {
         "name": "verify_keywords",
@@ -39,8 +39,8 @@
         "cwd": "$WORK",
         "command": "$LASER build keywords.lsrk --symbol-prefix cli_grants_ --release --lean --emit-abi abi --static-lib libkeywords.a",
         "exit": 0,
-        "approved": 148,
-        "residual": 82
+        "approved": 149,
+        "residual": 81
       },
       {
         "name": "verify_literals",
@@ -55,8 +55,8 @@
         "cwd": "$WORK",
         "command": "$LASER build literals.lsrk --symbol-prefix cli_grants_ --release --lean --emit-abi abi --static-lib libliterals.a",
         "exit": 0,
-        "approved": 219,
-        "residual": 135
+        "approved": 220,
+        "residual": 134
       },
       {
         "name": "verify_keys",
@@ -71,24 +71,24 @@
         "cwd": "$WORK",
         "command": "$LASER build keys.lsrk --symbol-prefix cli_grants_ --release --lean --emit-abi abi --static-lib libkeys.a",
         "exit": 0,
-        "approved": 84,
-        "residual": 73
+        "approved": 85,
+        "residual": 72
       },
       {
         "name": "verify_escape",
         "cwd": "$WORK",
         "command": "$LASER verify escape.lsrk --lean",
         "exit": 0,
-        "approved": 22,
-        "residual": 18
+        "approved": 29,
+        "residual": 11
       },
       {
         "name": "build_escape",
         "cwd": "$WORK",
         "command": "$LASER build escape.lsrk --symbol-prefix cli_grants_ --release --lean --emit-abi abi --static-lib libescape.a",
         "exit": 0,
-        "approved": 107,
-        "residual": 71
+        "approved": 115,
+        "residual": 63
       },
       {
         "name": "verify_files",
@@ -117,8 +117,8 @@
         "cwd": "$WORK",
         "command": "$LASER build metadata.lsrk --symbol-prefix cli_grants_ --release --lean --emit-abi abi --static-lib libmetadata.a",
         "exit": 0,
-        "approved": 610,
-        "residual": 532
+        "approved": 611,
+        "residual": 531
       },
       {
         "name": "verify_uses",
@@ -133,8 +133,8 @@
         "cwd": "$WORK",
         "command": "$LASER build uses.lsrk --symbol-prefix cli_grants_ --release --lean --emit-abi abi --static-lib libuses.a",
         "exit": 0,
-        "approved": 866,
-        "residual": 534
+        "approved": 871,
+        "residual": 529
       },
       {
         "name": "verify_kept",
@@ -149,8 +149,8 @@
         "cwd": "$WORK",
         "command": "$LASER build kept.lsrk --symbol-prefix cli_grants_ --release --lean --emit-abi abi --static-lib libkept.a",
         "exit": 0,
-        "approved": 887,
-        "residual": 517
+        "approved": 899,
+        "residual": 505
       },
       {
         "name": "verify_warnings",
@@ -165,8 +165,8 @@
         "cwd": "$WORK",
         "command": "$LASER build warnings.lsrk --symbol-prefix cli_grants_ --release --lean --emit-abi abi --static-lib libwarnings.a",
         "exit": 0,
-        "approved": 909,
-        "residual": 549
+        "approved": 914,
+        "residual": 544
       },
       {
         "name": "verify_schedule",
@@ -195,8 +195,8 @@
         "cwd": "$WORK",
         "command": "$LASER build publish_warnings.lsrk --symbol-prefix cli_grants_ --release --lean --emit-abi abi --static-lib libpublish_warnings.a",
         "exit": 0,
-        "approved": 946,
-        "residual": 586
+        "approved": 951,
+        "residual": 581
       },
       {
         "name": "verify_walk_statements",
@@ -217,8 +217,8 @@
         "cwd": "$WORK",
         "command": "$LASER build publish_test.lsrk --release --lean --target=wasm32 --wasm-export laser_test_cli_preorder --wasm-export laser_test_cli_walk_bad_tree --wasm-export laser_test_cli_publish_invalid --wasm-export laser_test_cli_publish_mixed --wasm-export laser_test_cli_publish_warnings_1 --wasm-export laser_test_cli_publish_warnings_2 --wasm-export laser_test_cli_publish_warnings_3 --wasm-export laser_test_cli_publish_warnings_4 --wasm-export laser_test_cli_publish_warnings_5 --wasm-export laser_test_cli_publish_warnings_6 --wasm-export laser_test_cli_publish_warnings_7 --wasm-export laser_test_cli_publish_warnings_8 --wasm-export laser_test_cli_publish_warnings_9 --wasm-export laser_test_cli_publish_warnings_10 --wasm-export laser_test_cli_publish_warnings_11 --wasm-export laser_test_cli_publish_warnings_12 --wasm-export laser_test_cli_publish_warnings_13 --wasm-export laser_test_cli_publish_warnings_14 --wasm-export laser_test_cli_publish_warnings_15 --wasm-export laser_test_cli_publish_warnings_16 --wasm-export laser_test_cli_publish_warnings_17 --wasm-export laser_test_cli_publish_warnings_18 --wasm-export laser_test_cli_publish_warnings_19 --wasm-export laser_test_cli_publish_warnings_20 --wasm-export laser_test_cli_publish_warnings_21 --wasm-export laser_test_cli_publish_warnings_22 --wasm-export laser_test_cli_publish_warnings_23 --wasm-export laser_test_cli_publish_warnings_24 --wasm-export laser_test_cli_publish_warnings_25 --wasm-export laser_test_cli_publish_warnings_26 --wasm-export laser_test_cli_publish_warnings_27 --wasm-export laser_test_cli_publish_warnings_28 --wasm-export laser_test_cli_publish_warnings_29 --wasm-export laser_test_cli_publish_warnings_30 --wasm-export laser_test_cli_publish_warnings_31 --wasm-export laser_test_cli_publish_warnings_32 --wasm-export laser_test_cli_publish_warnings_33 --wasm-export laser_test_cli_publish_warnings_34 --wasm-export laser_test_cli_publish_warnings_35 --wasm-export laser_test_cli_publish_warnings_36 --wasm-export laser_test_cli_publish_warnings_37 --wasm-export laser_test_cli_publish_warnings_38 --wasm-export laser_test_cli_publish_warnings_39 --wasm-export laser_test_cli_publish_warnings_40 --wasm-export laser_test_cli_publish_warnings_41 --wasm-export laser_test_cli_publish_warnings_42 --wasm-export laser_test_cli_publish_warnings_43 --wasm-export laser_test_cli_publish_warnings_44 --wasm-export laser_test_cli_publish_warnings_45 --wasm-export laser_test_cli_publish_warnings_46 --wasm-export laser_test_cli_publish_warnings_47 --wasm-export laser_test_cli_publish_warnings_48 --wasm-export laser_test_cli_publish_warnings_49 --wasm-export laser_test_cli_publish_warnings_50 --wasm-export laser_test_cli_publish_warnings_51 --wasm-export laser_test_cli_publish_warnings_52 --wasm-export laser_test_cli_publish_warnings_53 --wasm-export laser_test_cli_publish_warnings_54 --wasm-export laser_test_cli_publish_warnings_55 --wasm-export laser_test_cli_publish_warnings_56 --wasm-export laser_test_cli_publish_warnings_57 --wasm-export laser_test_cli_publish_warnings_58 --wasm-export laser_test_cli_publish_warnings_59 --wasm-export laser_test_cli_publish_warnings_60 --wasm-export laser_test_cli_publish_warnings_61 --wasm-export laser_test_cli_publish_warnings_62 --wasm-export laser_test_cli_publish_warnings_63 --wasm-export laser_test_cli_publish_warnings_64 --wasm-export laser_test_cli_publish_warnings_65 --wasm-export laser_test_cli_publish_warnings_66 --wasm-export laser_test_cli_publish_warnings_67 --wasm-export laser_test_cli_publish_warnings_68 --wasm-export laser_test_cli_publish_warnings_69 --wasm-export laser_test_cli_publish_warnings_70 --wasm-export laser_test_cli_publish_warnings_71 --wasm-export laser_test_cli_publish_warnings_72 --wasm-export laser_test_cli_publish_warnings_73 --wasm-export laser_test_cli_publish_warnings_74 --wasm-export laser_test_cli_publish_warnings_75 --wasm-export laser_test_cli_publish_warnings_76 --wasm-export laser_test_cli_publish_warnings_77 --wasm-export laser_test_cli_publish_warnings_78 --wasm-export laser_test_cli_publish_warnings_79 --wasm-export laser_test_cli_publish_warnings_80 --wasm-export laser_test_cli_publish_warnings_81 --wasm-export laser_test_cli_publish_warnings_82 --wasm-export laser_test_cli_publish_warnings_83 --wasm-export laser_test_cli_publish_warnings_84 --wasm-export laser_test_cli_publish_warnings_85 --wasm-export laser_test_cli_publish_warnings_86 --wasm-export laser_test_cli_publish_warnings_87 --wasm-export laser_test_cli_publish_warnings_88 --wasm-export laser_test_cli_publish_warnings_89 --wasm-export laser_test_cli_publish_warnings_90 --wasm-export laser_test_cli_publish_warnings_91 --wasm-export laser_test_cli_publish_warnings_92 --wasm-export laser_test_cli_publish_warnings_93 --wasm-export laser_test_cli_publish_warnings_94 --wasm-export laser_test_cli_publish_warnings_95 --wasm-export laser_test_cli_publish_warnings_96 --wasm-export laser_test_cli_publish_warnings_97 --wasm-export laser_test_cli_publish_warnings_98 --wasm-export laser_test_cli_publish_warnings_99 --wasm-export laser_test_cli_publish_warnings_100 --wasm-export laser_test_cli_publish_warnings_101 --wasm-export laser_test_cli_publish_warnings_102 --wasm-export laser_test_cli_publish_warnings_103 --wasm-export laser_test_cli_publish_warnings_104 --wasm-export laser_test_cli_publish_warnings_105 --wasm-export laser_test_cli_publish_warnings_106 --wasm-export laser_test_cli_publish_warnings_107 --wasm-export laser_test_cli_publish_warnings_108 --wasm-export laser_test_cli_publish_warnings_109 --wasm-export laser_test_cli_publish_warnings_110 --wasm-export laser_test_cli_publish_warnings_111 --wasm-export laser_test_cli_publish_warnings_112 --wasm-export laser_test_cli_publish_warnings_113 --wasm-export laser_test_cli_publish_warnings_114 --wasm-export laser_test_cli_publish_warnings_115 --wasm-export laser_test_cli_publish_warnings_116 --wasm-export laser_test_cli_publish_warnings_117 --wasm-export laser_test_cli_publish_warnings_118 --wasm-export laser_test_cli_publish_warnings_119 --wasm-export laser_test_cli_publish_warnings_120 --wasm-export laser_test_cli_publish_warnings_121 --wasm-export laser_test_cli_publish_warnings_122 --wasm-export laser_test_cli_publish_warnings_123 --wasm-export laser_test_cli_publish_warnings_124 --wasm-export laser_test_cli_publish_warnings_125 --wasm-export laser_test_cli_publish_warnings_126 --wasm-export laser_test_cli_publish_warnings_127 --wasm-export laser_test_cli_publish_warnings_128 --wasm-export laser_test_cli_publish_warnings_129 --wasm-export laser_test_cli_publish_warnings_130 --wasm-export laser_test_cli_publish_warnings_131 --wasm-export laser_test_cli_publish_warnings_132 --wasm-export laser_test_cli_publish_warnings_133 --wasm-export laser_test_cli_publish_warnings_134 --wasm-export laser_test_cli_publish_warnings_135 --wasm-export laser_test_cli_publish_warnings_136 --wasm-export laser_test_cli_publish_warnings_137 --wasm-export laser_test_cli_publish_warnings_138 --wasm-export laser_test_cli_publish_warnings_139 --wasm-export laser_test_cli_publish_warnings_140 --wasm-export laser_test_cli_publish_warnings_141 --wasm-export laser_test_cli_publish_warnings_142 --wasm-export laser_test_cli_publish_warnings_143 --wasm-export laser_test_cli_publish_warnings_144 --wasm-export laser_test_cli_publish_warnings_145 --wasm-export laser_test_cli_publish_warnings_146 --wasm-export laser_test_cli_publish_warnings_147 --wasm-export laser_test_cli_publish_warnings_148 --wasm-export laser_test_cli_publish_warnings_149 --wasm-export laser_test_cli_publish_warnings_150 --wasm-export laser_test_cli_publish_warnings_151 --wasm-export laser_test_cli_publish_warnings_152 --wasm-export laser_test_cli_publish_warnings_153 --wasm-export laser_test_cli_publish_warnings_154 --wasm-export laser_test_cli_publish_warnings_155 --wasm-export laser_test_cli_publish_warnings_156 --wasm-export laser_test_cli_publish_warnings_157 --wasm-export laser_test_cli_publish_warnings_158 --wasm-export laser_test_cli_publish_warnings_159 --wasm-export laser_test_cli_publish_warnings_160 --wasm-export laser_test_cli_publish_warnings_161 --wasm-export laser_test_cli_publish_warnings_162 --wasm-export laser_test_cli_publish_warnings_163 --wasm-export laser_test_cli_publish_warnings_164 --wasm-export laser_test_cli_publish_warnings_165 --wasm-export laser_test_cli_publish_warnings_166 --wasm-export laser_test_cli_publish_warnings_167 --wasm-export laser_test_cli_publish_warnings_168 --wasm-export laser_test_cli_publish_warnings_169 --wasm-export laser_test_cli_publish_warnings_170 --wasm-export laser_test_cli_publish_warnings_171 --wasm-export laser_test_cli_publish_warnings_172 --wasm-export laser_test_cli_publish_warnings_173 --wasm-export laser_test_cli_publish_warnings_174 --wasm-export laser_test_cli_publish_warnings_175 --wasm-export laser_test_cli_publish_warnings_176 --wasm-export laser_test_cli_publish_warnings_177 --wasm-export laser_test_cli_publish_warnings_178 --wasm-export laser_test_cli_publish_warnings_179 --wasm-export laser_test_cli_publish_warnings_180 --wasm-export laser_test_cli_publish_warnings_181 --wasm-export laser_test_cli_publish_warnings_182 --wasm-export laser_test_cli_publish_warnings_183 --wasm-export laser_test_cli_publish_warnings_184 --wasm-export laser_test_cli_publish_warnings_185 --wasm-export laser_test_cli_publish_warnings_186 --wasm-export laser_test_cli_publish_warnings_187 --wasm-export laser_test_cli_publish_warnings_188 --wasm-export laser_test_cli_publish_warnings_189 --wasm-export laser_test_cli_publish_warnings_190 --wasm-export laser_test_cli_publish_warnings_191 --wasm-export laser_test_cli_publish_warnings_192 --wasm-export laser_test_cli_publish_warnings_193 --wasm-export laser_test_cli_publish_warnings_194 --wasm-export laser_test_cli_publish_warnings_195 --wasm-export laser_test_cli_publish_warnings_196 --wasm-export laser_test_cli_publish_warnings_197 --wasm-export laser_test_cli_publish_warnings_198 --wasm-export laser_test_cli_publish_warnings_199 --wasm-export laser_test_cli_publish_warnings_200 -o publish_test.wasm",
         "exit": 0,
-        "approved": 1280,
-        "residual": 600
+        "approved": 1285,
+        "residual": 595
       }
     ],
     "2": [
@@ -718,9 +718,9 @@
         "cwd": "$WORK/audit",
         "command": "kmutate kept.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/kept-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test kept_test.lsrk'",
         "exit": 0,
-        "audit_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "reused": true,
         "inputs_sha256": "64e939bd4a15aaff8ecc95dfbddbe4cefbb9d14049eb72083abc4dbe0fff8bcd",
-        "replay_sha256": "6953a4d43372d40c3e692903588189d6a036b43145e982e69fc0434fcd03e3f6",
+        "audit_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
         "possible": 159,
         "seeded": 40,
         "refused": 40,

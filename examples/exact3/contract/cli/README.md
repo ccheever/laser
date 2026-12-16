@@ -26,12 +26,12 @@ consumers independently of a complete compiler port.
 
 ## Current implementation
 
-The lead owns [paths](paths/README.md). Render, [agent](agent/README.md)
+[Paths](paths/README.md) is complete through rung 2. Render, [agent](agent/README.md)
 and [grants](grants/README.md) are open for staffing.
 K implements the render sources, SDK checkout discovery, tool faces,
 agent manifests, their platform projections, grant readers, grant diagnostics,
-workspace budgets and directory walks. Import resolution and package
-manifest reading are partial. Other
+workspace budgets, directory walks, import resolution and package
+manifest reading. Other
 production paths still use Rust. The 149 public record declarations in [shared.lsrk](shared.lsrk)
 are interface commitments. They do not establish coverage. The K build
 uses only committed K sources, including [base snapshot 007](vendor/base/).
