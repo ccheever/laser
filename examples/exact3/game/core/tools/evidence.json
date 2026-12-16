@@ -1,0 +1,43 @@
+{
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "rungs": {
+    "1": {
+      "lean": {
+        "native64": {
+          "approved": 57,
+          "residual": 23
+        },
+        "wasm32": {
+          "approved": 57,
+          "residual": 23
+        }
+      },
+      "commands": [
+        "laser verify tools.lsrk --lean --target=native64 --json",
+        "laser build tools.lsrk --release --lean --target=native64 --emit-abi abi --static-lib libtools.a",
+        "laser verify tools.lsrk --lean --target=wasm32 --json",
+        "laser build tools.lsrk --release --lean --target=wasm32 -o tools.wasm",
+        "laser --version",
+        "rustc --version"
+      ]
+    },
+    "2": {
+      "mutations": 1,
+      "commands": [
+        "cargo build --offline --locked --message-format=json -p exact-game-core",
+        "rustc --edition=2021 -O -Cdebug-assertions=yes -Coverflow-checks=yes --extern exact_game_core=$CARGO_TARGET_DIR/debug/libexact_game_core.rlib [Cargo dependency paths] $TOOLS/oracle/stock.rs -o stock",
+        "./stock",
+        "laser test tests.lsrk --json",
+        "laser build wasm.lsrk --target=wasm32 --release --lean -o tests.wasm",
+        "node $TOOLS/oracle/wasm.mjs 27",
+        "laser test fault.lsrk --json (clip.lsrk clip)"
+      ],
+      "three_arm": 27,
+      "wasm": 27,
+      "vectors": 26
+    }
+  }
+}

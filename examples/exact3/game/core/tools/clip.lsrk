@@ -1,0 +1,34 @@
+// A common byte prefix may end in the middle of a scalar. Back up
+// before adding the context window or emitting either ellipsis.
+fn gc_tools_floor(text: Slice[u8], pos: u32) -> u32:
+	var n=pos
+	while n>0 and n<text.len:
+		if (text[n]&192)!=128: break
+		n-=1
+	return n
+
+fn gc_tools_clip(text: Slice[u8], start: u32, edit dst: Slice[u8]) -> u32:
+	var end=text.len
+	if end-start>768: end=gc_tools_floor(text:, pos: start+768)
+	var cursor: u32=0
+	if start>0: cursor=gd_copy(edit dst:, at: 0, src: b"\xe2\x80\xa6")
+	let part=text.tail(start)
+	cursor=gd_copy(edit dst:, at: cursor, src: part.take(end-start))
+	if end<text.len: cursor=gd_copy(edit dst:, at: cursor, src: b"\xe2\x80\xa6")
+	return cursor
+
+// Packed lengths, left low. Discard both scratch loans on refusal.
+@export_abi
+pub fn gc_difference_at(a, b: Slice[u8], edit left, edit right: Slice[u8]) -> u64:
+	if not gd_utf8(a) or not gd_utf8(b): return 0xffffffffffffffff
+	var start: u32=0
+	if a.len>768 or b.len>768:
+		var common: u32=0
+		while common<a.len and common<b.len:
+			if a[common]!=b[common]: break
+			common+=1
+		if common>64: start=gc_tools_floor(text: a, pos: common-64)
+	let x=gc_tools_clip(text: a, start:, edit dst: left)
+	let y=gc_tools_clip(text: b, start:, edit dst: right)
+	if x==GD_NONE or y==GD_NONE: return 0xffffffffffffffff
+	return (as_u64(y)<<32)|as_u64(x)
