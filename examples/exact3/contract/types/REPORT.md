@@ -1820,7 +1820,7 @@ All 78 types, two analyzer and 205 active lower tests passed, including
 The updated [paired lead run](oracle/bench-lead-update7.txt)
 showed a slowdown on every primary workload. The median changes
 were +71.29% for a prepared frame query, +184.95% for diagnostics
-and +82.26% for the 32-action checker with ten lead replacements.
+and +82.26% for the 32-state, 16-action checker with ten lead replacements.
 Requested bytes on that checker rose from 166,300 to 250,456.
 See [research.md](research.md) for the ten confidence intervals,
 allocation counts, measurement boundaries and reasons to keep Rust.
@@ -1838,7 +1838,7 @@ checking found no errors or unchecked references across 337 LLP
 documents, 2,288 references and 58,272 files.
 
 The [joined performance run](oracle/bench-joined-update7.txt)
-compared all installed groups at once. The 32-action checker was
+compared all installed groups at once. The 32-state, 16-action checker was
 211.16% slower, with a paired 95% interval of +207.70% to +330.38%.
 The hole checker was 193.68% slower (+189.54% to +199.77%).
 The counts of requested allocation bytes for actions were 166,300
@@ -1964,7 +1964,7 @@ bytes per check.
 
 | Program | Stock | Stock control | Joined | Paired change | Stock allocations / bytes | Joined allocations / bytes |
 |---|---:|---:|---:|---:|---:|---:|
-| 32 actions | 45.93 | 45.99 | 193.49 | +350.88% [+318.03, +460.40] | 1,732 / 166,300 | 7,655 / 686,651 |
+| 32 states, 16 actions | 45.93 | 45.99 | 193.49 | +350.88% [+318.03, +460.40] | 1,732 / 166,300 | 7,655 / 686,651 |
 | 13 published expressions | 20.95 | 21.48 | 67.49 | +221.86% [+218.27, +246.78] | 709 / 44,230 | 2,545 / 207,970 |
 
 The independent data replay also passed on update 7 with 1,335
@@ -2036,3 +2036,38 @@ The first source use audit refused 38 changes. A signed flag on
 u64. A stricter capacity comparison did change the answer for an
 empty source name. The added test asks for exactly enough bytes
 to display the two arities and no bytes for a name.
+
+### Driver through source signatures
+
+Commit `782c1f8dc1` adds the exact-capacity source probe to
+`d6d4547cef`. All three tests passed on native O3, ASan/UBSan,
+Pilot and Wasm. They now refuse the stricter capacity check. The
+signed digit switch is the only equivalent change in this file.
+The [latest audit](oracle/mutation-audit.tsv) across all 30 lead
+and shared modules refused 1,181 of 1,200 changes, including a
+fresh sweep of the operand writer after it became public. There
+are 17 [equivalent changes](mutation-survivors.tsv). The two older
+over-budget runs still count as inconclusive.
+
+The full run at `c39ad7fc89` passed the lead and joined Cargo
+comparisons, the one-million-input checks and all 64 suppression
+and substitution probes. I stopped its duplicate group rerun after
+that point. A build of `d6d4547cef` was restarted before replay so
+the full run would include the exact-capacity test. Neither of these
+runs supplied root evidence.
+
+The [driver benchmark](oracle/bench-driver-update7.txt) at
+`d6d4547cef` includes all production changes. The historical
+workload name `joined-checker-actions-32` counts 32 state slots,
+with 16 actions writing two slots each. The table shows median
+microseconds, paired changes with 95% bootstrap intervals, and
+separate allocation passes.
+
+| Program | Stock | Stock control | Joined | Paired change | Stock allocations / bytes | Joined allocations / bytes |
+|---|---:|---:|---:|---:|---:|---:|
+| 32 states, 16 actions | 46.69 | 46.61 | 213.42 | +306.72% [+259.78, +320.09] | 1,732 / 166,300 | 7,662 / 687,559 |
+| 13 published expressions | 21.40 | 21.53 | 68.11 | +225.34% [+215.23, +238.05] | 709 / 44,230 | 2,552 / 208,121 |
+
+The duplicate Rust arms changed by −0.30% [−2.73, +29.18] and
+−0.36% [−0.74, +0.56]. Even with this machine's contention the
+paired results rule out parity. Keep shipping Rust.

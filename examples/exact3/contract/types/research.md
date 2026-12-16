@@ -1335,7 +1335,7 @@ traced runs. They do not measure retained or peak memory.
 | Eight shadows | 1,140.95 | 5,564.78 | +383.32% | +375.07% to +391.77% | 27 / 2,587 | 103 / 10,001 |
 | Eight strings | 1,005.20 | 5,307.30 | +424.09% | +413.25% to +442.67% | 16 / 2,932 | 94 / 8,300 |
 | Five placeholders | 1,558.27 | 6,770.51 | +323.66% | +315.83% to +330.75% | 61 / 2,703 | 151 / 27,400 |
-| 32-action checker, ten lead replacements | 46,359.38 | 84,589.19 | +82.26% | +81.30% to +83.79% | 1,732 / 166,300 | 3,356 / 250,456 |
+| 32-state, 16-action checker, ten lead replacements | 46,359.38 | 84,589.19 | +82.26% | +81.30% to +83.79% | 1,732 / 166,300 | 3,356 / 250,456 |
 | Wide construction | 61,236.97 | 87,169.28 | +42.64% | +41.47% to +44.43% | 1,505 / 118,052 | 1,685 / 160,754 |
 | 129 field probes | 6,697.91 | 6,328.12 | +7.12% | +4.45% to +18.73% | 0 / 0 | 0 / 0 |
 
@@ -1368,7 +1368,7 @@ retains the Rust driver portions identified in driver/coverage.csv.
 
 | Workload | Rust ns per call | K ns per call | Paired change | 95% interval | Rust allocations / bytes | K allocations / bytes |
 |---|---:|---:|---:|---:|---:|---:|
-| 32 actions | 46,056.64 | 142,309.89 | +211.16% | +207.70% to +330.38% | 1,732 / 166,300 | 6,641 / 675,061 |
+| 32 states, 16 actions | 46,056.64 | 142,309.89 | +211.16% | +207.70% to +330.38% | 1,732 / 166,300 | 6,641 / 675,061 |
 | Hole checking | 20,641.92 | 58,784.52 | +193.68% | +189.54% to +199.77% | 3,108 / 189,864 per four calls | 9,860 / 842,860 per four calls |
 
 The duplicate Rust arm changed −0.84% (−2.62% to −0.28%) for
@@ -1534,3 +1534,17 @@ parameter unchanged. The tests compare the entire stored signature
 after every call, including the non-reader `exactSignOut`. The
 adapter still owns the map of Rust Ty payloads. K uses the base
 number module for decimal counts and argument positions.
+
+### Full expression and source signature baseline
+
+The [paired samples](oracle/bench-driver-update7.txt) include
+the current declaration, source, name and operand services.
+The 32-state, 16-action workload regressed 306.72% with a 95%
+interval from 259.78% to 320.09%. Publication of 13 expressions
+regressed 225.34% with an interval from 215.23% to 238.05%.
+Each workload rotates two optimized stock arms and one joined arm,
+discards three warmups and records 21 triples of 64 calls.
+Allocation traffic reached 687,559 and 208,121 bytes per check.
+The equivalent observations come from shipping Rust on both
+workloads. The measured K arms include Rust projections, so the
+measurements cannot isolate code generation costs.
