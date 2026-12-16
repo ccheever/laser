@@ -131,3 +131,18 @@ The original sweep was replayed unchanged before adding debug.lsrk.
 The receipt keeps its original hash, pin and command. Individual hashes
 from that replay bind the same test and source inputs. The independent
 formatter, Drift and game fixture sweeps use Wasm first.
+
+## Game setup and tick callbacks
+
+The callbacks client generates its Transform provider from Core's
+declarations and uses shared/arguments.lsrk to admit Tuned's queued
+speed. The unchanged Rust fixture changes version over two loads.
+K models the admitted values and message ticks only. Ship callbacks
+choose a named plating function for setup. Orbit updates the typed
+Transform arena on each tick. Bell models the two action edges when
+the press precedes its release, including the same-tick case.
+Three negative tests share one K case for unrecognized registrations
+and arena allocation failures. The remaining sweep survivors concern
+unreachable paused and inconsistent argument states, documented in
+mutation-survivors.tsv. K still needs the joined game dispatcher,
+camera and load installation paths.

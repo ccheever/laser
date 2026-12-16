@@ -2,3 +2,6 @@ file	line	was	became	equivalence
 oracle/flight/step.lsrk	60	==	!=	The extra addressed roll is pure and its result is discarded. Only the separate stream branch advances state.
 oracle/flight/step.lsrk	60	extra==i+1	true	The extra addressed roll is pure and its result is discarded. Only the separate stream branch advances state.
 oracle/flight/step.lsrk	60	extra==i+1	false	The extra addressed roll is pure and its result is discarded. Only the separate stream branch advances state.
+oracle/callbacks/step.lsrk	46	false	true	Neither Tuned argument is paused and preview starts unfolded. This return is unreachable.
+oracle/callbacks/step.lsrk	46	plan.folded	false	Neither Tuned argument is paused and preview starts unfolded. The predicate is always false.
+oracle/callbacks/step.lsrk	47	false	true	Admission immediately follows preview on the identical unpaused queue and due count. It cannot refuse.

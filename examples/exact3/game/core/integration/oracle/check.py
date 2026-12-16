@@ -103,6 +103,8 @@ detail, suites = accept(work,game,core,flags,prelude,laser)
 evidence['rungs']['2']['fixtures']=detail
 import formatter
 evidence['rungs']['2']['formatter']=formatter.run(work,core,flags,laser,pin)
+import callbacks
+evidence['rungs']['2']['callbacks']=callbacks.run(work,game,core,flags,laser,pin)
 import flight
 evidence['rungs']['2']['drift']=flight.run(work,core,flags,prelude,laser,pin)
 from contracts import finish

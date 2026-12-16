@@ -31,3 +31,9 @@ plus Seeded mode to a new registration in shared/calls and History.
 The game ID must come from the provider. The lane's probe uses 4 only
 as the first unrecognized tag. Retain per-body generations and dirty
 page marks when the joined World lends those rows for editing.
+
+The new callbacks test uses GcTransform from the lead provider and
+GcQueuedArgs from shared/arguments. It needs shared registration tags
+for the two Tuned variants and Ship versions, plus a dispatch operation
+that can lend the live Transform arena to Orbit. The local fixture IDs
+do not substitute for a provider decision.
