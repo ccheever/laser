@@ -127,3 +127,32 @@ join in all 16 registration schedules. The K-only replay passed 120
 tests per build. [Seven matched samples](baseline.json) show enough
 host noise to reverse the timing order. The memory reading is VmHWM
 for the whole fresh process and includes the harness.
+
+## Compiler handoff and telemetry
+
+The standalone compiler owner uses the published prepared, context,
+native result and compile-turn modules. It reserves a job and, for
+probes, a log row before a call. It can retract the first reservation
+if the second fails. Completion order can differ from dispatch order.
+The K log stores a completed prefix and a suffix of reservations.
+A returning call swaps its reservation to the front of the suffix and
+publishes the measured duration, thread identity, overlap and CPUs.
+The job arena can immediately reuse its last slot. Only the test log
+and the script of warming deals grow over a generation.
+
+The meter oracle calls the original Calls::begin and Calls::end with
+40 orders of one through eight calls. It captures 180 observations.
+Controlled elapsed times exceed 32 bits. The 44 K tests also exercise
+storage refusal, stale tickets, injected results and turn guards. All
+passed on the three builds. The separate native session sweep initially
+accepted eight initial field changes. The test-only inspection now
+reads every field before any call. The rerun rejected all 40 mutations.
+
+The new adapters reproduced 212 launch rows and 159 pipeline rows using
+the same scripted driver as the Rust reference. A development run built
+the old library while the new tests were being added. Its two failures
+were test_gv_workers_registration_and_sticky_loss and
+test_gv_workers_device_drop. A fresh build passed all 122 tests.
+The native compiler and adapter use opaque hardware and thread handles.
+The K compiler owns the order and identity of pending jobs, the test
+log, and the decision to wait, signal, transfer or release.

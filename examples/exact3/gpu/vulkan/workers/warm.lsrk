@@ -93,6 +93,15 @@ pub fn gv_launch_step(edit q: Slice[u32], op, flags: u32, value: i32) -> i32:
 		q[8]=2
 		q[3]=6
 		return 6
+	if op==10:
+		if pending!=0 or q[7]!=0: return -100
+		if flags!=0: q[6]=1
+		if q[6]!=0: return -4
+		return 0
+	if op==11:
+		if pending!=0 or q[7]!=0: return -100
+		if q[0]>=16: return 0
+		return 1
 	return -100
 
 // Shader module for one zero-valued output. All ids, types and the

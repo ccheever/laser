@@ -94,3 +94,21 @@ pub fn test_gv_workers_recollect() -> bool:
 	if gv_launch_step(edit q: q.as_mut_slice(), op: 8, flags: 0, value: 0)!=11: return false
 	if gv_launch_step(edit q: q.as_mut_slice(), op: 6, flags: 0, value: 0)!=-100: return false
 	return q[2]==0 and q[8]==15
+
+pub fn test_gv_workers_registration_and_sticky_loss() -> bool:
+	var q: FixedArray[u32, 9]=fixed_new()
+	if gv_launch_step(edit q: q.as_mut_slice(), op: 10, flags: 0, value: 0)!=0: return false
+	if gv_launch_step(edit q: q.as_mut_slice(), op: 11, flags: 0, value: 0)!=1: return false
+	if gv_launch_step(edit q: q.as_mut_slice(), op: 3, flags: 1, value: 15)!=0: return false
+	if gv_launch_step(edit q: q.as_mut_slice(), op: 11, flags: 0, value: 0)!=1: return false
+	if gv_launch_step(edit q: q.as_mut_slice(), op: 3, flags: 1, value: 2147483647)!=9: return false
+	if gv_launch_step(edit q: q.as_mut_slice(), op: 11, flags: 0, value: 0)!=-100: return false
+	if gv_launch_step(edit q: q.as_mut_slice(), op: 10, flags: 1, value: 0)!=-100: return false
+	if gv_launch_step(edit q: q.as_mut_slice(), op: 5, flags: 0, value: 0)!=9: return false
+	if gv_launch_step(edit q: q.as_mut_slice(), op: 11, flags: 0, value: 0)!=0: return false
+	if gv_launch_step(edit q: q.as_mut_slice(), op: 10, flags: 1, value: 0)!=-4: return false
+	if gv_launch_step(edit q: q.as_mut_slice(), op: 10, flags: 0, value: 0)!=-4: return false
+	if gv_launch_step(edit q: q.as_mut_slice(), op: 6, flags: 0, value: 0)!=10: return false
+	if gv_launch_step(edit q: q.as_mut_slice(), op: 7, flags: 0, value: -1)!=-1: return false
+	if gv_launch_step(edit q: q.as_mut_slice(), op: 11, flags: 0, value: 0)!=-100: return false
+	return gv_launch_step(edit q: q.as_mut_slice(), op: 10, flags: 1, value: 0)==-100
