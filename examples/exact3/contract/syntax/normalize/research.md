@@ -209,3 +209,32 @@ range token to `..<=`. The compiler rejected it with
 A separate, well-formed fault changed the start of the same shift
 loop from pos+1 to pos+2. The native replay reported `mismatch 28`.
 The compiler rejection remains in the raw kmutate count.
+
+The archive run matched 4,124 fixed answers on native and Wasm.
+The 21 test files contained 4,125 passing tests per execution mode
+and no fuel exhaustion. The extra test checks refusal and publication.
+The instrumented replay reached 100 of 100 group functions and all
+28 diagnostic call sites. At seed 1153499118 the native differential
+matched 1,000,000 generated files, including 411,317 syntax errors.
+Every input carries its ordinal in the component span. The generator
+composes typed nodes, expressions, style references, resources,
+fragments, nested bodies and bindings. It compares all published
+words and diagnostic IDs, including the File on error.
+
+I reran kmutate on every source because the shared vectors and limits
+changed. The sample rejected 27 changes. One was the syntax rejection
+above. I checked the remaining 26 with separate native compilations
+and replays. All were rejected at run time, including both possible
+sites of the ambiguous equality change on store.lsrk line 36. The
+only accepted sample was the equivalent expression-tag guard.
+The eight additional semantic faults and the zero-sentinel control
+retained the earlier results.
+
+The same archive passed the 167 unmodified syntax tests and the one
+contract-validate regression. The dedicated adapter test matched all
+4,124 fixed answers. Its negative control stopped with
+`normalization not observed` when the replacement skipped K. The
+archive's complete regular-file inventory and SHA-256 digests agreed
+before and after running the checks. The host was Linux x86-64.
+The scripts use portable Bash syntax and Cargo artifact paths.
+The macOS arm64 path has not been executed in this lane.

@@ -53,7 +53,7 @@ See [research.md](research.md) for what the checks cover.
 
 Run the following in this directory with the environment from PORTING.md
 and the pinned checkout in RUST_TREE. The script prints a scratch path
-and writes evidence.json there. The committed copy records the reviewed
+and writes evidence.json there. The committed copy records the archive
 run and is never overwritten by the check. It requires the pinned
 Laser and Lean binaries, Python 3.9 or later, Node, a C compiler, kmutate and the
 Rust toolchain and offline dependencies for the reference.

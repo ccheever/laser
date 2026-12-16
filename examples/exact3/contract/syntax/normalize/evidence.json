@@ -13,11 +13,11 @@
       "laser build norm.lsrk --release --lean --emit-abi abi --static-lib libnorm.a"
     ],
     "joined": {
-      "approved": 3252,
+      "approved": 3244,
       "residual": 1299
     },
     "focused": {
-      "approved": 1728,
+      "approved": 1720,
       "residual": 254
     }
   },
@@ -27,21 +27,33 @@
       "cargo build --offline --locked --release -p contract-syntax",
       "./driver",
       "node oracle/wasm.js",
-      "laser test <replay> --pilot-fuel 500000000 --json",
+      "laser test <replay> --pilot-fuel 500000000 --native-timeout-ms 3600000 --json",
       "bash oracle/mutate.sh (kmutate per file, seed 41)",
-      "python3 -B oracle/boundaries.py"
+      "python3 -B oracle/boundaries.py",
+      "./driver generate",
+      "python3 -B oracle/reached.py"
     ],
+    "reached": {
+      "functions": 100,
+      "diagnostic_sites": 28
+    },
+    "generated": {
+      "seed": 1153499118,
+      "inputs": 1000000,
+      "errors": 411317,
+      "mismatches": 0
+    },
     "normalization_calls": 9974,
     "distinct_projected_inputs": 3927,
-    "added": 185,
-    "vectors": 4112,
-    "changed": 329,
-    "errors": 64,
+    "added": 197,
+    "vectors": 4124,
+    "changed": 341,
+    "errors": 72,
     "mismatches": 0,
-    "wasm": 4112,
-    "vector_sha256": "e724cbcd0b2819fda6631d40da694ac23c61ba6c9d1af348785d9c0a32865a46",
+    "wasm": 4124,
+    "vector_sha256": "d0ad34d5a2bcc8907810b5b3bc88299a1039f6c12ee18b4b125601e8097ed006",
     "batches": 21,
-    "passed_per_arm": 4113,
+    "passed_per_arm": 4125,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -99,7 +111,7 @@
       },
       {
         "file": "objects.lsrk",
-        "line": "223",
+        "line": "212",
         "was": "!=",
         "became": "==",
         "result": "refused"
@@ -269,7 +281,7 @@
       "contract-syntax": 167,
       "contract-validate": 1
     },
-    "additional_adapter_replays": 4112,
+    "additional_adapter_replays": 4124,
     "bypass_refused": true
   }
 }
