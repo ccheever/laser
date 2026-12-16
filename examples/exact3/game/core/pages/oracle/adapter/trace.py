@@ -25,7 +25,7 @@ for name in ('pages','projection'):
             arms=''.join('                Some("'+op+'") => { '+edit+'; eprintln!("PAGES_CHANGED '+op+' '+symbol+'"); }\n'
                          for op,edit in targets[symbol])
             extra+='''
-        if mode==Some("challenge") {
+        if mode==Some("challenge") && !std::thread::panicking() {
             match std::env::var("PAGES_ACTIVE").ok().as_deref() {
 '''+arms+'''                _ => {}
             }
