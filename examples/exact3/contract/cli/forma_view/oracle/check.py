@@ -103,9 +103,10 @@ def compile_oracle():
     header+=base[base.index('const RESOLVE_BYTES'):base.index(';',base.index('const RESOLVE_BYTES'))+1]+'\n'
     a=base.index('            if bytes > RESOLVE_BYTES')
     header+='fn charge(bytes:usize)->Result<Value,Value>{'+base[a:base.index('            answers.push',a)]+'Ok(Value::Null)}\n'
-    for name in ['row' ,'columns_of','value','source','branch_of','bases_of','bases_by_tuple']:
+    for name in ['shadow_columns','shadow_text','one_shadow_columns','shadow_columns_of','row','columns_of','value','source','branch_of','bases_of','bases_by_tuple']:
         start=base.index('fn '+name+'(')
         header+=base[start:base.index('\n}',start)+2]+'\n'
+    header+='fn original_meta(folding:&exact_forma::Folding,vocab:&exact_forma::Vocab)->(Value,Value){'+base[base.index('        let meta ='):base.index('        let file = optional',base.index('        let pairs: serde_json::Map'))].replace('&self.vocab','vocab')+'(json!({"tokens":tokens,"dials":dials}),json!(pairs))}\n'
     icon=(src/'forma_explain.rs').read_text()
     header+='fn original_aliases(design:&str,app:&contract::forma_params::AppParams,snap:&[(String,String,String)],name:&str)->Value { use contract_lower::params::ParamToken;\n'
     header+=icon[icon.index('    let parsed =',icon.index('fn icon_uses(')):icon.index('    let (plan, map)')]

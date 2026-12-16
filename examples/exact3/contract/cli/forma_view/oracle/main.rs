@@ -79,6 +79,7 @@ fn main() {
             package_vectors();
             explain_vectors();
             base_vectors();
+            shadow_vectors();
             reach_vectors();
             server_vectors();
             operations();
@@ -181,7 +182,7 @@ fn package_vectors() {
         .find(|s| s.starts_with("forma reading\\n") && s.contains("#112233"))
         .unwrap()
         .replace("\\n", "\n");
-    for body in ["",fixture.as_str(),"forma reading\n\naxes\n  size = sm | lg | md\n\ntheme\n  reading.card = #111111\n    when size=lg: #777777\n    when size=md: #333333\n\nicons\n  icon.a = icon(sf \"a\")\n"]{
+    for body in ["",fixture.as_str(),"forma reading\n\naxes\n  size = sm | lg\n\ntheme\n  reading.card = #111111\n    when size=lg: #777777\n","forma reading\n\naxes\n  size = sm | lg | md\n\ntheme\n  reading.card = #111111\n    when size=lg: #777777\n    when size=md: #333333\n\nicons\n  icon.a = icon(sf \"a\")\n"]{
         app.packages.clear();
         if !body.is_empty(){
             for (name,text) in [(Some("@acme/reading"),body),(None,"forma x\n\ntheme\n  reading.card = #000000\n")]{
@@ -418,9 +419,34 @@ fn server_vectors() {
         io::{BufRead, BufReader, Write},
         process::{Command, Stdio},
     };
+    let fixture = include_str!(concat!(
+        env!("RUST_TREE"),
+        "/contract/cli/tests/it/forma_serve.rs"
+    ));
+    let pair = fixture
+        .split('"')
+        .find(|s| s.starts_with("forma t") && s.contains("pair=ground,Canvas"))
+        .unwrap()
+        .replace("\\n", "\n");
+    let vocab = contract_lower::forma_vocab();
+    for d in [pair.as_str(),"forma t\n\ntheme\n  longer = #000  scheme=fixed\n"]{
+        let mut f=exact_forma::check(d,&vocab).unwrap();
+        f.design.dials=exact_forma::parse("forma t\n\ndials\n  roundness: number = 1 in 0..2\n").unwrap().dials;
+        for pass in 0..3{
+            if pass==1{
+                f.design.tokens[0].meta.extend([("extra".to_string(),"abc".to_owned()),("again".into(),"b".into())]);
+                f.tokens[0].pairs=vec!["Absent".into()];
+                if f.tokens.len()>1{f.tokens[0].name=f.tokens[1].name.clone();}
+            }
+            if pass==2{f.tokens[0].name="param.test".into();}
+            let (meta,pairs)=original_meta(&f,&vocab);
+            vector(19,0,fv::meta_loan(&f),meta);
+            vector(24,0,fv::pair_loan(&f,&vocab),pairs);
+        }
+    }
     let dir = env::current_dir().unwrap().join("server");
     fs::create_dir_all(&dir).unwrap();
-    let design="forma example\n\naxes\n  size = small | large\n\ntheme\n  gap = space.md\n    when size=large: space.lg\n  pad = gap\n  ink = #000000  scheme=fixed\n";
+    let design="forma example\n\naxes\n  size = small | large\n\ntheme\n  gap = space.md\n    when size=large: space.lg\n  side = space.sm\n  pad = calc(gap + side)\n  ink = #000000  scheme=fixed\n";
     fs::write(
         dir.join("app.contract"),
         "component App\n  view\n    text \"a\"\n",
@@ -448,6 +474,12 @@ fn server_vectors() {
     };
     let f = exact_forma::check(design, &contract_lower::forma_vocab()).unwrap();
     let describe = ask(json!({"method":"describe"}));
+    vector(
+        24,
+        0,
+        fv::pair_loan(&f, &vocab),
+        describe["ok"]["pairs"].clone(),
+    );
     vector(19, 0, fv::meta_loan(&f), describe["ok"]["meta"].clone());
     for (t, d) in f.tokens.iter().zip(&f.design.tokens) {
         let reply = ask(json!({"method":"explain","token":t.name}));
@@ -531,6 +563,12 @@ fn operations() {
         (false, "", "sreading.pad rsafe sreading.pad"),
         (false, "", "aother rmore sother dmore"),
         (false, "", "xother sreading.pad areading.pad"),
+        (false, "", "sreading.pad sspace.md wreading.pad"),
+        (
+            false,
+            "forma t\n\ntheme\n  reading.pad = 2px\n",
+            "sspace.md wreading.pad",
+        ),
     ] {
         let input: Vec<(String, Op)> = rows
             .split_whitespace()
@@ -625,11 +663,19 @@ fn icon_vectors() {
             );
         }
     }
+    vector(
+        22,
+        0,
+        fv::icons_loan(design, &app, &[], "missing"),
+        original_aliases(design, &app, &[], "missing"),
+    );
     for (id, name, token, kind, value) in [
         ("a#Card", "glyph", "param.g", "icon", " \"icon.deep\" "),
         ("a#Card", "other", "param.z", "icon", "param.glyph"),
         ("b#X", "plain", "param.p", "color", "icon.reply"),
         ("b#X", "alias", "param.a", "icon", "param.g"),
+        ("b#X", "cross", "param.cross", "icon", "param.glyph"),
+        ("a#Card", "miss", "param.m", "icon", "glyph"),
         ("c#Card", "glyph", "param.c", "icon", "none"),
     ] {
         let param = ComponentParam {
@@ -648,8 +694,8 @@ fn icon_vectors() {
             package: None,
             root: None,
         });
-        for key in ["icon.reply", "param.g", "missing"] {
-            for extra in ["", "\nparams\n  Card.glyph = icon.reply\n"] {
+        for key in ["icon.reply", "icon.next", "param.g", "missing"] {
+            for extra in ["", "\nparams\n  Card.glyph = icon.next\n"] {
                 let snap = vec![(design.into(), format!("{text}{extra}"), "".into())];
                 vector(
                     22,
@@ -662,7 +708,7 @@ fn icon_vectors() {
     }
     let icon = &f.icons[0];
     app.tokens[0].token = icon.name.clone();
-    for default in ["param.z", "icon.alias", "unknown"] {
+    for default in ["\"param.z\"", "param.z", "icon.alias", "unknown"] {
         app.tokens[0].param.default = default.into();
         let p = &app.tokens[0];
         let d = explain::param(dir, design, p, &app, &snap);
@@ -681,5 +727,32 @@ fn icon_vectors() {
             loan,
             json!(explain::icon(dir, design, &app, &snap, &f, &icon.name)),
         );
+    }
+}
+
+fn shadow_vectors() {
+    let input = include_str!(concat!(
+        env!("RUST_TREE"),
+        "/contract/cli/tests/it/forma_serve_shadow_columns.rs"
+    ));
+    let fixture = input
+        .split("const DESIGN: &str = \"")
+        .nth(1)
+        .unwrap()
+        .split("\";")
+        .next()
+        .unwrap();
+    for design in [fixture,"forma t\n\ntheme\n  dim: text-shadow = 1.75px space.sm\n  clear.shadow: box-shadow = none\n  third: box-shadow = -1px calc(space.md / 3) #fff\n"]{
+        let f=exact_forma::check(design,&contract_lower::forma_vocab()).unwrap();
+        for token in f.tokens{
+            for v in token.values{
+                if let exact_forma::Value::Shadow(s)=v{
+                    vector(23,0,fv::shadow_loan(&s.list),json!(shadow_columns_of(&s)));
+                    for r in &s.list{
+                        vector(23,1,fv::shadow_loan(std::slice::from_ref(r)),json!(one_shadow_columns(s.text,r)));
+                    }
+                }
+            }
+        }
     }
 }

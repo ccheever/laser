@@ -10,4 +10,6 @@ reach.lsrk
 server.lsrk
 overrides.lsrk
 icons.lsrk
+shadow.lsrk
+pairs.lsrk
 dispatch.lsrk

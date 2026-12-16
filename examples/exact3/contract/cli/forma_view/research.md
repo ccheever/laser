@@ -82,3 +82,21 @@ package cases without any view call run check or gen. This evidence
 gives no integrated rung for the crate. Batch charging now has tests
 below, at and above 16 MiB using the original byte check. A synthetic
 cyclic fold and a missing axis exercise the visited and selection guards.
+
+Shadow vectors come from forma_serve_shadow_columns with extra fractional,
+empty and currentcolor shadows. K rebuilds the CSS from typed terms and
+color text and evaluates each residual in four columns. It retains an
+arena of f32 results to share between numeric and CSS output. The first
+attempt to allocate that arena in the loop hit LSR1005. Sharing one arena
+across columns costs temporary space proportional to the length count.
+The scale evaluator caps terms and nesting at 32. The Rust fold may
+accept larger inputs. No general equivalence is claimed at that limit.
+
+Pairs resolve against the whole token table before using a role palette.
+The oracle splices the unmodified map expressions into a function accepting
+the vocab and fold. The reference server tests a second end-to-end path.
+The adapter still obtains role colors from exact_forma. The 479 Rust
+vectors include synthetic duplicate keys and the param prefix. Both
+negative controls run for each response at the generated binding. The
+trace counter only advances after a successful return with a published
+result. The bypass supplies the correct Rust answer without entering K.

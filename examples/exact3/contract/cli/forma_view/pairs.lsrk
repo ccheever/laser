@@ -1,0 +1,57 @@
+// Borrow every token and each paired name with its role palette.
+// A declared token supersedes the palette even if it has no pairs.
+pub fn cli_fv_pairs(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	let n=cli_fv_size(s)
+	var rows: Arena[u32]=arena_new(0)
+	var k: u32=0
+	while k<n:
+		if n-k<2 or cli_fv_start(s:,i: k)<2: return -2
+		let count=cli_fv_word(s:,i: k+1)
+		if count>(n-k-2)/3: return -2
+		if not rows.push(k): return -3
+		k+=2+count*3
+	var p: i64=0
+	var prior=n
+	cli_fv_put(edit dst:,edit p:,v: b"{")
+	while true:
+		var best=n
+		for j in 0..<rows.len:
+			let i=rows.at(j)
+			if cli_fv_word(s:,i: i+1)==0: continue
+			if cli_fv_word(s:,i:)>=6 and s.eq_at(cli_fv_start(s:,i:),b"param."): continue
+			if prior!=n and cli_fv_cmp(s:,i:,j: prior)<=0: continue
+			if best==n or cli_fv_cmp(s:,i:,j: best)<=0: best=i
+		if best==n: break
+		if prior!=n: cli_fv_put(edit dst:,edit p:,v: b",")
+		cli_fv_field(edit dst:,edit p:,s:,i: best)
+		cli_fv_put(edit dst:,edit p:,v: b":[")
+		for t in 0..<cli_fv_word(s:,i: best+1):
+			let key=best+2+t*3
+			if cli_fv_start(s:,i: key)<2: return -2
+			var token=false
+			for j in 0..<rows.len:
+				if cli_fv_same(s:,i: rows.at(j),j: key):
+					token=true
+					break
+			if t!=0: cli_fv_put(edit dst:,edit p:,v: b",")
+			cli_fv_put(edit dst:,edit p:,v: b"{\"fallback\":")
+			if token or cli_fv_start(s:,i: key+1)==1:
+				cli_fv_put(edit dst:,edit p:,v: b"null")
+			else:
+				cli_fv_put(edit dst:,edit p:,v: b"{\"dark\":")
+				cli_fv_field(edit dst:,edit p:,s:,i: key+2)
+				cli_fv_put(edit dst:,edit p:,v: b",\"light\":")
+				cli_fv_field(edit dst:,edit p:,s:,i: key+1)
+				cli_fv_put(edit dst:,edit p:,v: b"}")
+			cli_fv_put(edit dst:,edit p:,v: b",\"name\":")
+			cli_fv_field(edit dst:,edit p:,s:,i: key)
+			cli_fv_put(edit dst:,edit p:,v: b",\"token\":")
+			if token:
+				cli_fv_put(edit dst:,edit p:,v: b"true}")
+			else:
+				cli_fv_put(edit dst:,edit p:,v: b"false}")
+		cli_fv_put(edit dst:,edit p:,v: b"]")
+		prior=best
+	cli_fv_put(edit dst:,edit p:,v: b"}")
+	return p

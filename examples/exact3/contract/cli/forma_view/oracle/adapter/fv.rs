@@ -462,3 +462,47 @@ pub(crate) fn icon_loan(
     }
     l
 }
+
+pub(crate) fn shadow_loan(rows: &[exact_forma::Shadow]) -> Loan {
+    use exact_forma::ShadowLength;
+    let mut l = Loan::default();
+    for r in rows {
+        l.num(r.inset as u32);
+        l.opt(r.color.as_ref().map(|c| c.css()).as_deref());
+        l.num(r.lengths.len().try_into().unwrap());
+        for term in &r.lengths {
+            l.text(&term.css());
+            match term {
+                ShadowLength::Px(n) => {
+                    let bits = n.to_bits();
+                    l.num(bits as u32);
+                    l.num((bits >> 32) as u32)
+                }
+                ShadowLength::Base(_) => {
+                    l.opt(None);
+                    l.opt(None)
+                }
+            }
+        }
+    }
+    l
+}
+
+pub(crate) fn pair_loan(f: &exact_forma::Folding, vocab: &exact_forma::Vocab) -> Loan {
+    let mut l = Loan::default();
+    for t in &f.tokens {
+        l.text(&t.name);
+        l.num(t.pairs.len().try_into().unwrap());
+        for p in &t.pairs {
+            l.text(p);
+            let colors = exact_forma::fallback(
+                &exact_forma::Folded::Host(exact_forma::Host::Role(p.clone())),
+                vocab,
+            );
+            for j in 0..2 {
+                l.opt(colors.as_ref().map(|v| v[j].as_str()));
+            }
+        }
+    }
+    l
+}

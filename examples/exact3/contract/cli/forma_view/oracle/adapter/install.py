@@ -120,3 +120,12 @@ def install(src,work):
     a=s.index('    let aliases: Vec<&str>')
     b=s.index('    Ok(',a)
     path.write_text(s[:a]+s[b:])
+    path=src/'forma_base.rs'
+    s=body(path.read_text(),'fn shadow_columns_of(','''let value=crate::fv::shadow_loan(&s.list).write(23,0);
+    (!value.is_null()).then_some(value)''')
+    s=body(s,'fn one_shadow_columns(','''let value=crate::fv::shadow_loan(std::slice::from_ref(one)).write(23,1);
+    (!value.is_null()).then_some(value)''')
+    path.write_text(s)
+    a=s.index('        let pairs: serde_json::Map')
+    b=s.index('        let file = optional',a)
+    path.write_text(s[:a]+'        let pairs=crate::fv::pair_loan(&folding,&self.vocab).write(24,0);\n'+s[b:])
