@@ -8,14 +8,27 @@ vectors=P('oracle/vectors.jsonl')
 def run(args,cwd=work):
     p=subprocess.run(args,cwd=cwd,text=True,stdout=subprocess.PIPE)
     if p.returncode:
-        print(p.stdout[-3000:])
+        print(p.stdout[:850])
         p.check_returncode()
     return p.stdout
 def literal(s):
-    return 'b"'+''.join(chr(c) if 32<=c<127 and c not in (34,92) else '\\x%02x'%c for c in s.encode())+'"'
+    return 'b"'+''.join(chr(c) if 32<=c<127 and c not in (34,92) else '\\x%02x'%c for c in (s.encode() if isinstance(s,str) else s))+'"'
 def replay(lines):
     for i,row in enumerate(lines):
-        tag,s,result=json.loads(row)
+        args=json.loads(row)
+        if args[0]!='temp':
+            op,arg,data,value=args
+            n=len(value.encode())
+            yield f"""pub fn test_cli_fv_{i}() -> bool:
+\tlet packet={literal(data)}
+\tlet expected={literal(value)}
+\tvar dst: FixedArray[u8,{n}]=fixed_new()
+\tlet size=cli_fv_write(op: {op},arg: {arg},s: packet,edit dst: dst.as_mut_slice())
+\tif size!={n} or not dst.as_slice().eq_at(0,expected): return false
+\treturn cli_fv_write(op: {op},arg: {arg},s: packet,edit dst: dst.as_mut_slice().take_mut({n-1}))== -1
+"""
+            continue
+        tag,s,result=args
         assert tag=='temp'
         yield f'pub fn test_cli_fv_{i}() -> bool:\n\treturn cli_fv_temp_name({literal(s)})=={str(result).lower()}\n'
 def stage(d):
@@ -61,9 +74,9 @@ oracle=work/'oracle'
 def compile_oracle():
     args=['rustc','--edition=2021','-O','-Cpanic=abort','main.rs','-o','oracle','-L','.','-l','static=view','-Awarnings']
     for path in sorted(paths):args+=['-L','dependency='+str(path)]
-    for name in ['contract','exact_forma','serde_json']:
+    for name in ['contract','contract_lower','exact_forma','serde_json']:
         args+=['--extern',name+'='+deps[name]]
-    header=f'#[path="{src}/forma_answers.rs"] mod answers;\n#[path="abi/view.rs"] mod api;\n'
+    header=f'#[path="{src}/forma_answers.rs"] mod answers;\n#[path="abi/view.rs"] mod fv_bindings;\n#[path="{P("oracle/adapter/fv.rs").resolve()}"] mod fv;\n'
     (work/'main.rs').write_text(header+P('oracle/main.rs').read_text())
     run(args)
 compile_oracle()

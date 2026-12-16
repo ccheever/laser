@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/cli/src/forma_answers.rs,56,src,partial,2,temporary.lsrk,K owns temporary name recognition. Rust owns other answers.
+contract/cli/src/forma_answers.rs,56,src,partial,2,temporary.lsrk answers.lsrk writer.lsrk,K owns temporary names and answer projections. Rust supplies diagnostic relocation and Value transport.
 contract/cli/src/forma_base.rs,719,src,untouched,0,,forma_view
 contract/cli/src/forma_explain.rs,291,src,untouched,0,,forma_view
 contract/cli/src/forma_packages.rs,531,src,untouched,0,,forma_view
