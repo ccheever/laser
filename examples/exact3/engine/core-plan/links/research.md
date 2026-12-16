@@ -737,3 +737,122 @@ columns tests with two skipped-call diagnostics. The Rust binding
 substitution produced 142 matching diagnostics for 142 failures.
 Both five-case clients passed. The skipped strong count and the
 substituted count produced distinct expected failures.
+
+## Shared region dispatch
+
+The lead published both requested interfaces in 27adade167. I
+merged the integration branch at 9103dc16d5. I tested the links implementation at 7b8da27195
+against the unmodified Exact3 reference fa6a2bcc with compiler
+3214567e and rustc 1.100.1. I used the shared modules verbatim.
+The ordinary dispatch build resolves imports through types.lsrk,
+links.lsrk and shared/region_dispatch.lsrk. The joined version gets
+one copy of the records and operations. The group test compares
+provider choice, invocation order and terminal errors. The public
+PlanRef boundary is tested separately.
+
+### Kept program and product loans
+
+The host can downcast an Any loan because it knows the concrete
+Forest type. It hands the resulting presence bit to K. cp_kept_target
+uses the original cp_links_forest decision and the standard slots
+from cp_links_kept. The adapter consumes the complete u64 answer.
+It cannot silently truncate a wrong provider index. The four valid
+operations preserve the original reference. A wrong type gives no
+rows for operation 1 and Malformed at pc zero for 0, 2 and 3.
+
+Product.bound_edges is a borrowed Rust slice. The active table is
+slot zero. Chunks of at most 128 complete little-endian ids fit in a
+fixed 256-byte conversion buffer. The buffer size places no limit
+on the number of chunks. Only K can request the next one. The
+native comparison uses the original inspection expression and seed
+0xed6e. It exercises duplicates, empty tables, byte reversals, both
+endpoints of u16, selection and link presence. Separate cases put a
+match last in tables of 127, 128, 129, 256 and 257 elements or omit
+the id entirely. K-only tests cover an incomplete final id, wrong
+table index and out-of-range id outside the typed Rust contract.
+
+### Repeated callback observations
+
+The recorder runs the pinned repeated closure and the adapted
+closure on the same fields and provider answers. It distinguishes
+a supplied value, the explicit Option(None), a missing declaration
+or missing painter, and provider faults. It records the order of
+description mounts, declaration reads, paints and ordinary
+publications before checking the final result. There are three
+field classes, 32 masks and five choices of fault injection. Each
+history is also committed as one vector for the K-only replay.
+The host forwards the first failing provider's original error.
+
+For each of target, edge and repeated, a separate probe skips the
+call, then another executes K and replaces its reply. The harness
+requires a nonzero exit and the corresponding mismatch diagnostic.
+These controls exercise the actual adapter fragments. The package
+run separately checks runtime ABI events. The scratch overlay
+redirects two sites in inspection.rs and field.rs. The links group
+claims neither file.
+
+### Scope and measurements
+
+I reran kmutate only for links.lsrk and dispatch.lsrk. The former
+rejected 40 of 40 sampled edits. The latter rejected 22 of 25.
+The three equivalent changes affect flex, grid and buttons in the
+temporary CpProduct. cp_edge_missing reads only bound_edges. The
+product never escapes the call. Each survivor is listed separately
+in mutation-survivors.tsv. The older samples remain bound to their
+original inputs and pins in oracle/sweeps.json.
+
+The production Lean counts changed from 307 approved and 147
+residual to 315 and 151. The standalone dispatcher recorded 145
+and 67. The replay changed from 4,700 and 169 to 5,204 and 175.
+A separate build from a clean export without Rust sources passed
+266 replay tests and two owner tests on optimized native, sanitized
+native and Pilot. Nine alternating pairs of 2,097,152 carried_kind
+queries produced checksum 101753344. Median time was 3,068,083 ns
+for K and 17,882,666 ns for Rust. Median peak RSS was 2,032 KiB for
+each. This workload does not measure callback dispatch.
+
+### Public alias and parent integration
+
+The direct Arc client again compiled against stock. With the new
+adapter it failed with E0308 at repro/direct_arc.rs:8. A public Arc
+clone cannot return the K-backed PlanRef. The two region contracts
+are sufficient for their own operations. The public std and no_std
+ownership boundary remains open, so links.rs remains partial.
+
+The parent ledger accepted 115 paths. The parent joined check
+passed 114 preliminary steps, then oracle/combined.py:241 reported
+CORE_OK in both vendor/engine/core/types.lsrk and
+styles/vendor/core/selected.lsrk. The assembled fragments contain
+eight duplicated names from the core, admission and styles sources.
+Every links definition occurs once and every import resolves.
+In a scratch diagnostic I checked byte equality of each repeated
+definition before selecting its first copy. Lean verified that
+source with 12,214 sites approved and 8,816 residual. The unmodified
+parent check still fails before building the joined library or
+owners. NOTES.md lists the affected providers.
+
+### Results from the clean export of 7b8da27195
+
+The full group comparison exited 0. All 1,748 vectors matched,
+including 480 recorded histories. The native edge comparison had
+86,015 missing answers among 1,048,576 generated tables. The six
+dispatch controls each produced the expected mismatch. The 266
+replay tests and two independent owner tests passed on native O3,
+ASan/UBSan, Pilot and Wasm32. All 60 permanent mutations failed
+tests. Both independent five-case client runs passed and both
+holder controls failed as expected.
+
+The adapter observed 53 distinct entries. Every early return and
+every transfer of the same result without its required K events was
+refused. Substituting the original Rust state function failed both
+column tests. Substituting the Rust binding produced 142 failures
+with 142 matching diagnostics. I checked that the restored overlay
+changed no tests, core-cost or core-engine sources. Its private
+target reused dependencies after cleaning the three affected
+packages.
+
+The package reports have matches_stock true and packages_passed
+false. Both core-plan runs passed 457/458, failing only the census
+with identical output. Both core-cost runs passed 35 tests and
+ignored 17. The nine altered or incomplete log controls were
+rejected. The pre-existing census failure still blocks rung 3.

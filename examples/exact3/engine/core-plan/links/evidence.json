@@ -5,8 +5,8 @@
       {
         "command": "$LASER build production.lsrk --release --lean --emit-abi abi --static-lib abi/liblinks.a",
         "exit": 0,
-        "approved": 307,
-        "residual": 147
+        "approved": 315,
+        "residual": 151
       },
       {
         "command": "$LASER check client.lsrk",
@@ -35,22 +35,28 @@
         "residual": 194
       },
       {
+        "command": "$LASER build dispatch.lsrk --release --lean --emit-abi dispatch_abi --static-lib dispatch_abi/libdispatch.a",
+        "exit": 0,
+        "approved": 145,
+        "residual": 67
+      },
+      {
         "command": "$LASER verify production.lsrk --lean",
         "exit": 0,
-        "approved": 307,
-        "residual": 147
+        "approved": 315,
+        "residual": 151
       },
       {
         "command": "$LASER verify suite.lsrk --lean",
         "exit": 0,
-        "approved": 4700,
-        "residual": 169
+        "approved": 5204,
+        "residual": 175
       },
       {
         "command": "$LASER build suite.lsrk --release --lean --target=wasm32 -o suite.wasm",
         "exit": 0,
-        "approved": 4700,
-        "residual": 169
+        "approved": 5204,
+        "residual": 175
       }
     ],
     "2": [
@@ -124,6 +130,72 @@
         "cwd": "$BUILD/overlay"
       },
       {
+        "command": "rustc --edition=2024 -O dispatch.rs -Lnative=abi -lstatic=links -o dispatch",
+        "exit": 0
+      },
+      {
+        "command": "./dispatch",
+        "exit": 0,
+        "generator_seed": "0xed6e",
+        "edge_tables": 1048576,
+        "missing": 86015,
+        "repeated_traces": 480
+      },
+      {
+        "command": [
+          "./dispatch",
+          "target_skip"
+        ],
+        "dispatch_fault": "target_skip",
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "command": [
+          "./dispatch",
+          "target_replace"
+        ],
+        "dispatch_fault": "target_replace",
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "command": [
+          "./dispatch",
+          "edge_skip"
+        ],
+        "dispatch_fault": "edge_skip",
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "command": [
+          "./dispatch",
+          "edge_replace"
+        ],
+        "dispatch_fault": "edge_replace",
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "command": [
+          "./dispatch",
+          "repeated_skip"
+        ],
+        "dispatch_fault": "repeated_skip",
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "command": [
+          "./dispatch",
+          "repeated_replace"
+        ],
+        "dispatch_fault": "repeated_replace",
+        "exit": 101,
+        "refused": true
+      },
+      {
         "command": "rustc --edition=2024 constants.rs -Lnative=abi -lstatic=links -o constants",
         "exit": 0
       },
@@ -137,9 +209,9 @@
         "command": "$LASER test suite.lsrk --json",
         "exit": 0,
         "group": "all",
-        "vectors": 1268,
-        "passed": 203,
-        "tests": 203,
+        "vectors": 1748,
+        "passed": 266,
+        "tests": 266,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
@@ -158,7 +230,173 @@
         "command": "node $GROUP/oracle/wasm.js suite.wasm whitespace.txt",
         "exit": 0,
         "whitespace_scalars": 1112064,
-        "passed": 203
+        "passed": 266
+      },
+      {
+        "command": "$LASER test suite.lsrk --json",
+        "exit": 1,
+        "group": "dispatch",
+        "mutation": [
+          "render: 0, op:, forest:",
+          "render: 1, op:, forest:"
+        ],
+        "passed": 62,
+        "tests": 63,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "refused": true,
+        "failed_tests": [
+          "test_cp_links_targets"
+        ]
+      },
+      {
+        "command": "$LASER test suite.lsrk --json",
+        "exit": 1,
+        "group": "dispatch",
+        "mutation": [
+          "if status==1 and more",
+          "if status==1 or more"
+        ],
+        "passed": 62,
+        "tests": 63,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "refused": true,
+        "failed_tests": [
+          "test_cp_links_edge_loans"
+        ]
+      },
+      {
+        "command": "$LASER test suite.lsrk --json",
+        "exit": 1,
+        "group": "dispatch",
+        "mutation": [
+          "if kind>2: return 0",
+          "if kind>=2: return 0"
+        ],
+        "passed": 42,
+        "tests": 63,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "refused": true,
+        "failed_tests": [
+          "test_cp_links_repeat_steps",
+          "test_cp_links_repeat_trace_320",
+          "test_cp_links_repeat_trace_328",
+          "test_cp_links_repeat_trace_336",
+          "test_cp_links_repeat_trace_344",
+          "test_cp_links_repeat_trace_352",
+          "test_cp_links_repeat_trace_360",
+          "test_cp_links_repeat_trace_368",
+          "test_cp_links_repeat_trace_376",
+          "test_cp_links_repeat_trace_384",
+          "test_cp_links_repeat_trace_392",
+          "test_cp_links_repeat_trace_400",
+          "test_cp_links_repeat_trace_408",
+          "test_cp_links_repeat_trace_416",
+          "test_cp_links_repeat_trace_424",
+          "test_cp_links_repeat_trace_432",
+          "test_cp_links_repeat_trace_440",
+          "test_cp_links_repeat_trace_448",
+          "test_cp_links_repeat_trace_456",
+          "test_cp_links_repeat_trace_464",
+          "test_cp_links_repeat_trace_472"
+        ]
+      },
+      {
+        "command": "$LASER test suite.lsrk --json",
+        "exit": 1,
+        "group": "dispatch",
+        "mutation": [
+          "if failed: return 8",
+          "if failed: return 6"
+        ],
+        "passed": 16,
+        "tests": 63,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "refused": true,
+        "failed_tests": [
+          "test_cp_links_repeat_steps",
+          "test_cp_links_repeat_trace_0",
+          "test_cp_links_repeat_trace_8",
+          "test_cp_links_repeat_trace_16",
+          "test_cp_links_repeat_trace_24",
+          "test_cp_links_repeat_trace_32",
+          "test_cp_links_repeat_trace_40",
+          "test_cp_links_repeat_trace_48",
+          "test_cp_links_repeat_trace_56",
+          "test_cp_links_repeat_trace_64",
+          "test_cp_links_repeat_trace_72",
+          "test_cp_links_repeat_trace_80",
+          "test_cp_links_repeat_trace_88",
+          "test_cp_links_repeat_trace_96",
+          "test_cp_links_repeat_trace_104",
+          "test_cp_links_repeat_trace_112",
+          "test_cp_links_repeat_trace_120",
+          "test_cp_links_repeat_trace_128",
+          "test_cp_links_repeat_trace_136",
+          "test_cp_links_repeat_trace_144",
+          "test_cp_links_repeat_trace_152",
+          "test_cp_links_repeat_trace_160",
+          "test_cp_links_repeat_trace_168",
+          "test_cp_links_repeat_trace_176",
+          "test_cp_links_repeat_trace_184",
+          "test_cp_links_repeat_trace_192",
+          "test_cp_links_repeat_trace_200",
+          "test_cp_links_repeat_trace_208",
+          "test_cp_links_repeat_trace_216",
+          "test_cp_links_repeat_trace_224",
+          "test_cp_links_repeat_trace_232",
+          "test_cp_links_repeat_trace_240",
+          "test_cp_links_repeat_trace_248",
+          "test_cp_links_repeat_trace_256",
+          "test_cp_links_repeat_trace_264",
+          "test_cp_links_repeat_trace_272",
+          "test_cp_links_repeat_trace_280",
+          "test_cp_links_repeat_trace_288",
+          "test_cp_links_repeat_trace_296",
+          "test_cp_links_repeat_trace_304",
+          "test_cp_links_repeat_trace_312",
+          "test_cp_links_repeat_trace_376",
+          "test_cp_links_repeat_trace_384",
+          "test_cp_links_repeat_trace_392",
+          "test_cp_links_repeat_trace_456",
+          "test_cp_links_repeat_trace_464",
+          "test_cp_links_repeat_trace_472"
+        ]
+      },
+      {
+        "command": "$LASER test suite.lsrk --json",
+        "exit": 1,
+        "group": "dispatch",
+        "mutation": [
+          "if edge==id: return 0",
+          "if edge==id: return 1"
+        ],
+        "passed": 62,
+        "tests": 63,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "refused": true,
+        "failed_tests": [
+          "test_cp_links_edge_loans"
+        ]
       },
       {
         "command": "$LASER test suite.lsrk --json",
@@ -1486,8 +1724,8 @@
           "app_and_declared_fixture_plans"
         ],
         "column_cases": [
-          "columns::tests::a_vertical_splitter_carries_focus_orientation_and_a_fraction_of_its_range",
-          "columns::tests::state_distinguishes_expanded_collapsed_omitted_and_live_off"
+          "columns::tests::state_distinguishes_expanded_collapsed_omitted_and_live_off",
+          "columns::tests::a_vertical_splitter_carries_focus_orientation_and_a_fraction_of_its_range"
         ],
         "census_sha256": "7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904",
         "census": [
@@ -1497,9 +1735,9 @@
         ],
         "completed": true,
         "diagnostics": [
-          "thread '<unnamed>' (822312161) panicked at engine/core-plan/tests/census.rs:344:9:",
+          "thread '<unnamed>' (824247221) panicked at engine/core-plan/tests/census.rs:344:9:",
           "census differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before updating the ledger",
-          "thread 'app_and_declared_fixture_plans' (822312153) panicked at engine/core-plan/tests/census.rs:355:10:",
+          "thread 'app_and_declared_fixture_plans' (824247217) panicked at engine/core-plan/tests/census.rs:355:10:",
           "error: test failed, to rerun pass `-p exact-core-plan --test census`",
           "error: 1 target failed:"
         ]
@@ -1552,8 +1790,8 @@
         ],
         "CARGO_TARGET_DIR": "$BUILD/adapted-target",
         "column_cases": [
-          "columns::tests::a_vertical_splitter_carries_focus_orientation_and_a_fraction_of_its_range",
-          "columns::tests::state_distinguishes_expanded_collapsed_omitted_and_live_off"
+          "columns::tests::state_distinguishes_expanded_collapsed_omitted_and_live_off",
+          "columns::tests::a_vertical_splitter_carries_focus_orientation_and_a_fraction_of_its_range"
         ],
         "census_sha256": "7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904",
         "census": [
@@ -1576,6 +1814,7 @@
           "column",
           "deref",
           "drop",
+          "edge_missing",
           "flags",
           "forest",
           "forest_request",
@@ -1595,6 +1834,7 @@
           "publish",
           "read",
           "release_holder",
+          "repeated_call",
           "resolve",
           "retire",
           "rule_of",
@@ -1611,9 +1851,9 @@
         "same_census": true,
         "matches_stock": true,
         "diagnostics": [
-          "thread '<unnamed>' (822356657) panicked at engine/core-plan/tests/census.rs:344:9:",
+          "thread '<unnamed>' (824332256) panicked at engine/core-plan/tests/census.rs:344:9:",
           "census differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before updating the ledger",
-          "thread 'app_and_declared_fixture_plans' (822356656) panicked at engine/core-plan/tests/census.rs:355:10:",
+          "thread 'app_and_declared_fixture_plans' (824332255) panicked at engine/core-plan/tests/census.rs:355:10:",
           "error: test failed, to rerun pass `-p exact-core-plan --test census`",
           "error: 1 target failed:"
         ]
@@ -1654,6 +1894,7 @@
           "column",
           "deref",
           "drop",
+          "edge_missing",
           "flags",
           "forest",
           "forest_request",
@@ -1669,6 +1910,7 @@
           "provide",
           "read",
           "release_holder",
+          "repeated_call",
           "resolve",
           "retire",
           "rule_of",
@@ -1869,16 +2111,23 @@
     "columns": {
       "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
       "samples": 40,
+      "reusable": false,
+      "changed": [
+        "joined",
+        "scripts"
+      ]
+    },
+    "dispatch": {
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "samples": 25,
       "reusable": true,
       "changed": []
     },
     "links": {
       "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
       "samples": 40,
-      "reusable": false,
-      "changed": [
-        "scripts"
-      ]
+      "reusable": true,
+      "changed": []
     },
     "plan_store": {
       "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
@@ -1919,11 +2168,13 @@
     "textpair": 5,
     "border": 32,
     "selection": 32,
-    "shape": 168
+    "shape": 168,
+    "repeat_trace": 480
   },
-  "rows": 1268,
-  "source_sha256": "0f5094ce5f17f687108a23fd014932923c2190768dddad2f271a08b63211c00c",
-  "vectors_sha256": "3906e12ac79fb29324ce9678a6691c4377676062861c2025e8d0d1ef5a5426a5",
+  "rows": 1748,
+  "source_sha256": "0cc8eaea1ceb085ccdc4bef5cd86165a931a630603f896beca6ec28a8b9e83ec",
+  "vectors_sha256": "e1b3099744ad17db387cacb060094cdfa2c91512dfd2e934053b2ade404c711f",
+  "dispatch_sha256": "1af405a58d98f132b18c7fdec2ed240bf73a7f4e8e5e0ba55d318c5c035d0e59",
   "oracle_matches": true,
   "libm_vs_platform": {
     "trunc": {
@@ -1954,6 +2205,7 @@
       "deref",
       "downgrade",
       "drop",
+      "edge_missing",
       "flags",
       "forest",
       "forest_request",
@@ -1976,6 +2228,7 @@
       "publish",
       "read",
       "release_holder",
+      "repeated_call",
       "resolve",
       "retire",
       "rule_of",
@@ -1991,9 +2244,9 @@
       "weak_clone",
       "weak_drop"
     ],
-    "count": 51,
-    "early_returns_refused": 51,
-    "same_answer_refused": 51,
+    "count": 53,
+    "early_returns_refused": 53,
+    "same_answer_refused": 53,
     "missing": []
   },
   "matches_stock": true,

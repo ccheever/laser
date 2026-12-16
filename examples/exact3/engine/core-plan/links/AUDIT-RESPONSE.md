@@ -5,6 +5,11 @@ the replayed tests and the partial links.rs row. It found two gaps
 in verification. The port's production K did not need a correction.
 [Coverage](coverage.csv) remains at rung 2 for all four files.
 
+The counts below describe that audit. The later [shared region
+dispatch comparison](research.md#shared-region-dispatch) covers
+the additional imports, tests and adapter calls in the current
+[evidence](evidence.json).
+
 ## Finding 1. Overflow in the Set string length
 
 The checked decoder at columns.lsrk:216 compares the declared length

@@ -9,9 +9,21 @@ The previous requests about these issues are resolved.
 On the clean export of 7b8da27195 the parent ./check.sh joined
 passed 114 preliminary checks, then oracle/combined.py:241 refused
 a duplicate CORE_OK in vendor/engine/core/types.lsrk:2 and
-styles/vendor/core/selected.lsrk:1. Please select the shared core
-constants once in the joined build. The styles projection also
-defines CORE_INVALID_PLAN and CORE_OUT_OF_BOUNDS.
+styles/vendor/core/selected.lsrk:1. Please select these eight
+definitions once after comparing their complete bodies. The parent
+fragments contain byte-identical copies in the following locations.
+
+- vendor/engine/core/types.lsrk supplies CORE_OK, CORE_OUT_OF_BOUNDS,
+  CORE_INVALID_PLAN (also in styles/vendor/core/selected.lsrk),
+  CORE_ALLOCATION_REFUSED, CORE_MALFORMED_RECORD and CoreSpan
+  (also in styles/vendor/core/vm.lsrk), and CORE_INTEGER_OVERFLOW.
+- admission/status.lsrk repeats CORE_OK, CORE_OUT_OF_BOUNDS,
+  CORE_ALLOCATION_REFUSED and CORE_INTEGER_OVERFLOW.
+- styles/vendor/core/vm.lsrk and admission/vendor/core/admission.lsrk
+  both supply core_admission_compare.
+
+All imported names resolve in the fragment list and every links
+definition occurs once.
 
 The links group imports CpKeptLinks and CpProduct from types.lsrk
 and the three functions in shared/region_dispatch.lsrk. Keep the
