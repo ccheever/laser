@@ -1,0 +1,21 @@
+{
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "macOS-27.3-arm64-arm-64bit",
+  "lean": {
+    "approved": 539,
+    "residual": 369,
+    "sha256": "50e94f61959f71b5ad37ccc5f796c6ccf1cb88b32f63a194ba349a903b413269"
+  },
+  "vectors": 1,
+  "native_tests": 1,
+  "commands": [
+    "laser build canvas.lsrk --release --lean --static-lib libcanvas.a --emit-abi abi",
+    "cargo build --offline --locked --release -p exact-canvas --message-format=json",
+    "rustc --edition=2021 -O -Cpanic=abort --extern exact_canvas=$CARGO_TARGET_DIR/optimized/release/libexact_canvas.rlib -Ldependency=$CARGO_TARGET_DIR/optimized/release -Ldependency=$CARGO_TARGET_DIR/optimized/release/build/exact-color/bf5bf351ca0de9b3/out -Ldependency=$CARGO_TARGET_DIR/optimized/release/build/exact-motion/3ea0b9c7b84f5ff4/out -Ldependency=$CARGO_TARGET_DIR/optimized/release/build/exact-num/4197636e3c67b9c6/out -Ldependency=$CARGO_TARGET_DIR/optimized/release/build/libm/ea0ef893ed433190/out harvest.rs -o harvest",
+    "./harvest",
+    "rustc --version",
+    "laser test tests.lsrk --json --pilot-fuel 200000000"
+  ]
+}
