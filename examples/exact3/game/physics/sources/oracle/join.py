@@ -1,8 +1,13 @@
 """Join shared private records and the transitive declarations used from vendor."""
 from pathlib import Path
-import re
+import platform, re
 
-def joined():
+def right_tie():
+    return platform.machine().lower() in ('x86_64','amd64')
+
+def joined(right=None):
+    if right is None: right=right_tie()
+    policy='const GM_RIGHT_TIE: bool='+str(right).lower()
     own='\n'.join(p.read_text() for p in [Path('types.lsrk'),*sorted(p for p in Path('.').glob('*.lsrk') if p.name not in ('types.lsrk','rows.lsrk'))])
     # Shared numeric rows keep their defining module in native, Pilot and Wasm.
     imports=re.findall(r'^from "rows.lsrk" import .+$',own,re.M)
@@ -20,5 +25,5 @@ def joined():
                 result[key]=symbols[key]
                 add(symbols[key])
     add(own)
-    return '\n\n'.join([*imports,*result.values(),own])+'\n'
+    return '\n\n'.join([*imports,policy,*result.values(),own])+'\n'
 if __name__=='__main__': print(joined())
