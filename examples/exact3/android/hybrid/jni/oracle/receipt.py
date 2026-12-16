@@ -49,8 +49,25 @@ selected=set(name.partition("@")[0] for name in data["adapter"]["bypass_refused"
 exports=set(re.findall(r"@export_abi\npub fn (ah_\w+)\(",(work/"hybrid.lsrk").read_text()))
 assert exports==selected, (exports-selected,selected-exports)
 data["adapter"]["exports"]=len(exports)
-data["mechanical"]["fresh"]=sys.argv[1]=="audit"
-data["mechanical"]["hashes"]="oracle/sweep.sha256"
+# Run the matching original Rust fixture under each fault selection too.
+# The bypass gate requires a failing test. An adapter returning the Rust
+# answer independently will pass that fixture and must be rejected.
+restored = {}
+for cmd in data["commands"]:
+    if not cmd.startswith("AH_SKIP="):
+        continue
+    key, target, test = cmd.split()
+    entry=key.split("=")[1]
+    assert target=="exact_android" and entry not in restored
+    out=subprocess.check_output([work/"original-tests",test],env=dict(os.environ,AH_SKIP=entry),text=True)
+    cases=re.findall(r"^test (\S+) \.\.\. ok$",out,re.M)
+    failures=re.findall(r"^test (\S+) \.\.\. FAILED$",(work/("bypass_"+entry+".log")).read_text(),re.M)
+    assert cases and failures and set(failures)<=set(cases),entry
+    restored[entry]=cases
+assert set(restored)==set(data["adapter"]["bypass_refused"])
+data["adapter"]["stock_controls"]=restored
+data["mechanical"]["fresh"]=False
+data["mechanical"]["hashes"]=["oracle/sweep.sha256","oracle/original-sweep.json","oracle/sweeps.json"]
 data["commands"].append("python3 jni/oracle/sweep.py"+(" refresh" if sys.argv[1]=="audit" else ""))
 evidence.write_text(json.dumps(data,indent=2)+"\n")
 print("Checked",len(rows),"coverage rows and",len(exports),"ABI entries")

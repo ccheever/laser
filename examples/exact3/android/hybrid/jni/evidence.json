@@ -1,6 +1,6 @@
 {
   "adapter": {
-    "passed": 190,
+    "passed": 191,
     "failed": 0,
     "ignored": 12,
     "bypass_refused": [
@@ -13,6 +13,7 @@
       "ah_waker_begin",
       "ah_waker_next",
       "ah_waker_use",
+      "ah_jni_prefix",
       "ah_fields_decode_utf16_strict",
       "ah_jni_bytes_begin",
       "ah_jni_bytes_reserve",
@@ -31,6 +32,7 @@
       "ah_jni_select",
       "ah_jni_aborted",
       "ah_jni_window_intent",
+      "ah_jm_complete@16",
       "ah_jni_string@2",
       "ah_jni_select@1",
       "ah_jni_select@2",
@@ -49,6 +51,7 @@
       "jni::calls::ah_vm_lookup",
       "jni::calls::ah_vm_numbers",
       "jni::calls::ah_vm_palette",
+      "jni::calls::ah_vm_paragraph",
       "jni::calls::ah_vm_policy",
       "jni::calls::ah_vm_routes",
       "jni::calls::ah_vm_strings",
@@ -70,10 +73,128 @@
       "native_view_tests::jvm_native_view_host_suite_runs",
       "jvm::android_predictive_back_jvm_compile_and_regressions"
     ],
-    "exports": 27
+    "exports": 28,
+    "stock_controls": {
+      "ah_vm_query": [
+        "jni::calls::ah_vm_lease"
+      ],
+      "ah_vm_complete": [
+        "jni::calls::ah_vm_lease"
+      ],
+      "ah_vm_release": [
+        "jni::calls::ah_vm_lease"
+      ],
+      "ah_jm_begin": [
+        "jni::calls::ah_vm_lease"
+      ],
+      "ah_jm_complete": [
+        "jni::calls::ah_vm_lease"
+      ],
+      "ah_jm_admit": [
+        "jni::calls::ah_vm_lease"
+      ],
+      "ah_waker_begin": [
+        "jni::calls::ah_vm_lease"
+      ],
+      "ah_waker_next": [
+        "jni::calls::ah_vm_lease"
+      ],
+      "ah_waker_use": [
+        "jni::calls::ah_vm_lease"
+      ],
+      "ah_jni_prefix": [
+        "jni::calls::ah_vm_text"
+      ],
+      "ah_fields_decode_utf16_strict": [
+        "jni::calls::ah_vm_text"
+      ],
+      "ah_jni_bytes_begin": [
+        "jni::calls::ah_vm_bytes"
+      ],
+      "ah_jni_bytes_reserve": [
+        "jni::calls::ah_vm_bytes"
+      ],
+      "ah_jni_bytes_reply": [
+        "jni::calls::ah_vm_bytes"
+      ],
+      "ah_jni_boot": [
+        "jni::calls::ah_vm_routes"
+      ],
+      "ah_jni_route": [
+        "jni::calls::ah_vm_routes"
+      ],
+      "ah_jni_region": [
+        "jni::calls::ah_vm_routes"
+      ],
+      "ah_jni_clipboard": [
+        "jni::calls::ah_vm_clipboard"
+      ],
+      "ah_jni_palette": [
+        "jni::calls::ah_vm_palette"
+      ],
+      "ah_transfer_start": [
+        "jni::calls::ah_vm_palette"
+      ],
+      "ah_transfer_complete": [
+        "jni::calls::ah_vm_palette"
+      ],
+      "ah_handle_dispatch": [
+        "jni::calls::ah_vm_handles"
+      ],
+      "ah_jni_lookup": [
+        "jni::calls::ah_vm_lookup"
+      ],
+      "ah_jni_string": [
+        "jni::calls::ah_vm_strings"
+      ],
+      "ah_jni_decimal": [
+        "jni::calls::ah_vm_numbers"
+      ],
+      "ah_jni_select": [
+        "jni::calls::ah_vm_policy"
+      ],
+      "ah_jni_aborted": [
+        "jni::calls::ah_vm_numbers"
+      ],
+      "ah_jni_window_intent": [
+        "jni::calls::ah_vm_numbers"
+      ],
+      "ah_jm_complete@16": [
+        "jni::calls::ah_vm_paragraph"
+      ],
+      "ah_jni_string@2": [
+        "jni::calls::ah_vm_strings"
+      ],
+      "ah_jni_select@1": [
+        "jni::calls::ah_vm_policy"
+      ],
+      "ah_jni_select@2": [
+        "jni::calls::ah_vm_policy"
+      ],
+      "ah_jni_select@3": [
+        "jni::calls::ah_vm_policy"
+      ],
+      "ah_jni_select@5": [
+        "jni::calls::ah_vm_policy"
+      ],
+      "ah_jni_select@6": [
+        "jni::calls::ah_vm_policy"
+      ],
+      "ah_jni_select@7": [
+        "jni::calls::ah_vm_policy"
+      ],
+      "ah_jni_select@8": [
+        "jni::calls::ah_vm_policy"
+      ]
+    }
   },
   "mechanical": {
     "results": {
+      "jni/boundary.lsrk": {
+        "tried": 40,
+        "refused": 40,
+        "equivalent": 0
+      },
       "jni/bytes.lsrk": {
         "tried": 40,
         "refused": 40,
@@ -106,8 +227,12 @@
       }
     },
     "reproduce": "./check.sh audit",
-    "fresh": true,
-    "hashes": "oracle/sweep.sha256"
+    "fresh": false,
+    "hashes": [
+      "oracle/sweep.sha256",
+      "oracle/original-sweep.json",
+      "oracle/sweeps.json"
+    ]
   },
   "faults": [
     [
@@ -272,11 +397,11 @@
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.3-arm64-arm-64bit",
   "reference": {
-    "passed": 191,
+    "passed": 192,
     "failed": 0,
     "ignored": 12,
     "detail": {
-      "observed": 376,
+      "observed": 379,
       "unique": 362,
       "cross_target": 6
     },
@@ -290,6 +415,7 @@
       "jni::calls::ah_vm_lookup",
       "jni::calls::ah_vm_numbers",
       "jni::calls::ah_vm_palette",
+      "jni::calls::ah_vm_paragraph",
       "jni::calls::ah_vm_policy",
       "jni::calls::ah_vm_routes",
       "jni::calls::ah_vm_strings",
@@ -323,6 +449,9 @@
       656774,
       343226
     ],
+    "decode": [
+      1000000
+    ],
     "aborts": [
       1000000
     ],
@@ -348,16 +477,17 @@
     "shared/wakebox_api.lsrk",
     "jni/bytes.lsrk",
     "lead/utf16.lsrk",
-    "jni/policy.lsrk"
+    "jni/policy.lsrk",
+    "jni/boundary.lsrk"
   ],
   "rung1": {
     "native": {
-      "approved": 212,
-      "residual": 77
+      "approved": 214,
+      "residual": 80
     },
     "wasm32": {
-      "approved": 212,
-      "residual": 77
+      "approved": 214,
+      "residual": 80
     }
   },
   "replay": {
@@ -413,6 +543,7 @@
     "AH_SKIP=ah_waker_begin exact_android ah_vm_lease",
     "AH_SKIP=ah_waker_next exact_android ah_vm_lease",
     "AH_SKIP=ah_waker_use exact_android ah_vm_lease",
+    "AH_SKIP=ah_jni_prefix exact_android ah_vm_text",
     "AH_SKIP=ah_fields_decode_utf16_strict exact_android ah_vm_text",
     "AH_SKIP=ah_jni_bytes_begin exact_android ah_vm_bytes",
     "AH_SKIP=ah_jni_bytes_reserve exact_android ah_vm_bytes",
@@ -431,6 +562,7 @@
     "AH_SKIP=ah_jni_select exact_android ah_vm_policy",
     "AH_SKIP=ah_jni_aborted exact_android ah_vm_numbers",
     "AH_SKIP=ah_jni_window_intent exact_android ah_vm_numbers",
+    "AH_SKIP=ah_jm_complete@16 exact_android ah_vm_paragraph",
     "AH_SKIP=ah_jni_string@2 exact_android ah_vm_strings",
     "AH_SKIP=ah_jni_select@1 exact_android ah_vm_policy",
     "AH_SKIP=ah_jni_select@2 exact_android ah_vm_policy",
@@ -442,9 +574,7 @@
     "$LASER test fault.lsrk --pilot-fuel 200000000 for each directed edit",
     "rustc --version",
     "cargo metadata --offline --locked --format-version 1 --no-deps",
-    "python3 jni/oracle/sweep.py refresh",
-    "cargo metadata --offline --locked --format-version 1 --no-deps",
-    "python3 jni/oracle/sweep.py refresh"
+    "python3 jni/oracle/sweep.py"
   ],
   "source_hashes": "oracle/sources.json",
   "workspace": {

@@ -50,3 +50,19 @@ the full package with the landed providers. The latter writes
 reference and adapter expose the Android module under cfg(test) in
 scratch and add probes. Only the separate joined run omits those
 probes and uses the original integration files unchanged.
+
+## December 16 verification
+
+On 3214567e the unchanged tree passed 191 reference and 190 adapter
+tests, 368 vectors, 35 bypasses and 39 directed changes. Both targets
+approved 212 sites with 77 residual. The six original mutation samples
+are pinned in oracle/original-sweep.json and oracle/sweep.sha256.
+
+For jni.rs the same full check passed 192 reference and 191 adapter
+tests, including 178 unchanged originals and 12 ignored in each suite.
+It replayed 368 vectors, ten joined tests and one focused test, five
+million generated comparisons, 37 bypass and Rust controls, 39 directed
+faults and 280 sampled faults. Both targets approved 214 sites with
+80 residual. K controls the scalar extent in both directions and
+the mode 3 measurer sequence. The transfer borrows initialized Java
+code units directly. GetStringRegion and NewString require VM storage.

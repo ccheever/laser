@@ -9,6 +9,9 @@ def patch(pkg,oracle):
     j=body(j,"fn attach(vm:",(a/"env.rs").read_text())
     j=j.replace("attached_by_guard: bool","lease: u32").replace("if self.attached_by_guard {","if crate::ah_k::ah_vm_release(self.lease).unwrap() {")
     j=body(j,"fn new(env: JNIEnv, measurer:",(a/"measure.rs").read_text())
+    start=j.index("            let runs = if !cfg!")
+    end=j.index("\n        }",start)
+    j=j[:start]+(a/"paragraph.rs").read_text()+j[end:]
     drop=j.index("impl Drop for JniMeasure")
     j=j[:drop]+body(j[drop:],"fn drop(", """
         unsafe {

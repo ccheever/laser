@@ -50,6 +50,10 @@ fn ah_generated() {
     let long = "a".repeat(65535) + "🧭\0\u{10ffff}" + &"z".repeat(65536);
     assert_eq!(convert::units(&long), vm::original_units(&long));
     assert_eq!(convert::safe(&long), vm::original_safe(&long));
+    let mut wide = vm::original_units(&long);
+    assert_eq!(convert::decode(&wide), Some(long.clone()));
+    wide[65536] = 0xd800;
+    assert_eq!(convert::decode(&wide), None);
     let large: Vec<u64> = (0..18000).collect();
     assert_eq!(convert::frame(large.clone()), vm::original_frame(large));
     let mut seed = 0x9ca85fd10ac72febu64;
@@ -63,7 +67,12 @@ fn ah_generated() {
     let mut s = String::new();
     let mut bytes = Vec::new();
     let mut ids = Vec::new();
-    for i in 0..1000000 {
+    let trials = if std::env::var_os("AH_JNI_QUICK").is_some() {
+        1024
+    } else {
+        1000000
+    };
+    for i in 0..trials {
         s.clear();
         for _ in 0..random() % 20 {
             let code = match random() % 9 {
@@ -78,6 +87,18 @@ fn ah_generated() {
             };
             s.push(char::from_u32(code as u32).unwrap_or('\0'));
         }
+        let mut wide = vm::original_units(&s);
+        if i % 3 == 0 {
+            wide.push(0xd800);
+        }
+        if i % 5 == 0 {
+            wide.push(0xdc00);
+        }
+        assert_eq!(
+            convert::decode(&wide),
+            crate::fields::decode_utf16_strict(&wide)
+        );
+        assert_eq!(convert::units(&s), vm::original_units(&s));
         bytes.clear();
         bytes.extend_from_slice(s.as_bytes());
         match random() % 6 {
@@ -131,7 +152,7 @@ fn ah_generated() {
     std::fs::write(
         path,
         format!(
-            "utf16 {total} {} {}\nrefusal {total} {} {}\naborts {total}\ndecimal {total}\n",
+            "utf16 {total} {} {}\nrefusal {total} {} {}\ndecode {total}\naborts {total}\ndecimal {total}\n",
             counts[1], counts[0], counts[1], counts[0]
         ),
     )

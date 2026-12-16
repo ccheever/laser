@@ -1,4 +1,5 @@
-TARGETS = ["--tests", "--no-fail-fast"]
+import os
+TARGETS = ["--lib","ah_"] if os.getenv("AH_JNI_QUICK") else ["--tests", "--no-fail-fast"]
 WASM_TEST_FLAGS=["--wasm-ld-arg=-zstack-size=524288"]
 
 def enable(pkg):
@@ -135,6 +136,9 @@ def prepare(pkg,oracle):
     return TARGETS
 
 def trace_counts(work):
+    import re, shutil
+    binary, = re.findall(r"Running unittests src/lib.rs \((.+)\)", (work/"capture.log").read_text())
+    shutil.copy2(binary,work/"original-tests")
     p=work/"trace.txt"
     rows=p.read_text().splitlines()
     import platform
@@ -162,6 +166,7 @@ def install(pkg,oracle):
     lifetime={name:("false" if name in ("ah_vm_release","ah_jm_admit") else "0","exact_android","ah_vm_lease")
               for name in ("ah_vm_query","ah_vm_complete","ah_vm_release","ah_jm_begin","ah_jm_complete","ah_jm_admit","ah_waker_begin","ah_waker_next","ah_waker_use")}
     return {**lifetime,
+        "ah_jni_prefix":("0","exact_android","ah_vm_text"),
         "ah_fields_decode_utf16_strict":("-2","exact_android","ah_vm_text"),
         "ah_jni_bytes_begin":("2","exact_android","ah_vm_bytes"),
         "ah_jni_bytes_reserve":("2","exact_android","ah_vm_bytes"),
@@ -182,7 +187,8 @@ def install(pkg,oracle):
         "ah_jni_window_intent":("0","exact_android","ah_vm_numbers"),
     }
 
-OP_BYPASSES={"ah_jni_string@2":("0","exact_android","ah_vm_strings")}
+OP_BYPASSES={"ah_jm_complete@16":("0","exact_android","ah_vm_paragraph"),
+             "ah_jni_string@2":("0","exact_android","ah_vm_strings")}
 for op in range(1,8):
     OP_BYPASSES["ah_jni_select@"+str(op)]=("0","exact_android","ah_vm_policy")
 

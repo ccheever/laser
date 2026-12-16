@@ -11,6 +11,11 @@ K_PIN="$("$LASER" --version | sed -n 's/.*git=\([^ ]*\).*/\1/p')"
 export K_PIN
 [[ -n "$K_PIN" ]]
 case "${1:-check}" in
+  quick)
+    export AH_JNI_QUICK=1
+    python3 oracle/group.py "$group" capture
+    exec python3 oracle/group.py "$group" adapter ;;
+  focused) exec python3 jni/oracle/focus.py test "${@:2}" ;;
   joined)
     export TMPDIR="$CARGO_TARGET_DIR/android_hybrid"
     exec python3 jni/oracle/joined.py ;;
@@ -19,5 +24,6 @@ case "${1:-check}" in
   check) python3 jni/oracle/sweep.py ;;
   *) exec python3 oracle/group.py "$group" "$@" ;;
 esac
+python3 jni/oracle/focus.py test
 python3 oracle/group.py "$group"
 python3 jni/oracle/receipt.py "${1:-check}"

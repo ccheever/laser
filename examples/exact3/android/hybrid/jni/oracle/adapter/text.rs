@@ -48,26 +48,7 @@ unsafe fn read_units(env: JNIEnv, s: JString, tag: u32) -> Option<String> {
         let result = match op {
             0 => return None,
             1 => return Some(String::new()),
-            2 => {
-                let mut output = String::new();
-                let mut tail = units.as_slice();
-                while !tail.is_empty() {
-                    let mut n = tail.len().min(65536);
-                    if n < tail.len() && (0xd800..=0xdbff).contains(&tail[n - 1]) {
-                        n -= 1;
-                    }
-                    let raw: Vec<_> = tail[..n]
-                        .iter()
-                        .flat_map(|u: &u16| u.to_le_bytes())
-                        .collect();
-                    let mut buf = vec![0; 3 * n];
-                    let used = transfer::ah_fields_decode_utf16_strict(&raw, &mut buf).unwrap();
-                    buf.truncate(usize::try_from(used).ok()?);
-                    output.push_str(std::str::from_utf8(&buf).ok()?);
-                    tail = &tail[n..];
-                }
-                return Some(output);
-            }
+            2 => return vm::decode(&units),
             6 => {
                 let len: extern "C" fn(JNIEnv, JString) -> JSize =
                     std::mem::transmute(env_fn(env, FN_GET_STRING_LENGTH));

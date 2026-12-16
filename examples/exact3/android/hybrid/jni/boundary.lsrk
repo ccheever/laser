@@ -1,0 +1,17 @@
+// Java gives us UTF-16. Rust lends UTF-8. Return the byte extent that
+// ends at a scalar boundary. A final malformed UTF-16 unit is deliberately
+// included so the strict decoder can reject it.
+@export_abi
+pub fn ah_jni_prefix(wide: bool,src: Slice[u8],limit: u32) -> u32:
+	facets fuel
+	if src.len<=limit: return src.len
+	if wide:
+		let stop=limit&0xfffffffe
+		if stop==0: return 0
+		let high=src[stop-1]
+		if high>=216 and high<=219: return stop-2
+		return stop
+	var stop=limit
+	while stop>0 and (src[stop]&192)==128:
+		stop-=1
+	return stop

@@ -111,3 +111,58 @@ fn ah_vm_lease() {
         EVENTS.with(|e| observe(25, &[fail], &e.borrow()));
     }
 }
+
+extern "C" fn metrics_out(_: JNIEnv, _: JFloatArray, _: JSize, _: JSize, p: *mut f32) {
+    unsafe {
+        ptr::copy_nonoverlapping([22.0, 15.0, 13.0].as_ptr(), p, 3);
+    }
+}
+#[test]
+fn ah_vm_paragraph() {
+    let mut t = table();
+    t[63] = invoke as _;
+    t[176] = mk_bytes as _;
+    t[208] = put_bytes as _;
+    t[22] = drop_global as _;
+    t[205] = metrics_out as _;
+    let e = t.as_ptr();
+    let env = &e as JNIEnv;
+    let mut v = [ptr::null::<c_void>(); 7];
+    v[6] = get_env as _;
+    let p = v.as_ptr();
+    ENV.with(|s| s.set(env));
+    let m = JniMeasure {
+        vm: &p,
+        measurer: ptr::dangling_mut(),
+        method: ptr::dangling_mut(),
+        out_arr: ptr::dangling_mut(),
+    };
+
+    for runs in [&[][..], &[8, 7][..]] {
+        for failed in [false, true] {
+            reset(0, 0);
+            EXCEPTION.with(|f| f.set(failed));
+            let style = exact_scene::text::ResolvedStyle {
+                font_size: 12.,
+                ..exact_scene::text::ResolvedStyle::initial()
+            };
+            let r = m.measure_paragraph("", style, runs, 100.);
+            assert_eq!(
+                [r.width, r.height, r.baseline],
+                if failed {
+                    [0., 15., 12.]
+                } else {
+                    [22., 15., 13.]
+                }
+            );
+            assert!(!EXCEPTION.with(Cell::get));
+            EVENTS.with(|e| {
+                assert_eq!(e.borrow().contains(&18), !failed);
+                assert_eq!(
+                    e.borrow().contains(&15),
+                    !runs.is_empty() && cfg!(feature = "inline-text")
+                );
+            });
+        }
+    }
+}

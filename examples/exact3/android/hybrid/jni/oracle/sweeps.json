@@ -1,0 +1,13 @@
+{
+  "boundary": {
+    "inputs": {
+      "jni/boundary.lsrk": "58243cd088236635042ee8877740cfd41031300ca2507cea824da3166bc8ebc8",
+      "jni/oracle/focus.py": "9d4602ed6017067f9e7431b18869d0713c7b65cbe41ec06a685131dbce9b74bd",
+      "jni/oracle/focused/boundary.lsrk": "b51d962a8cd7ec80836deb09fd64b246912d57931ce64319d6844f3d391b85fc",
+      "jni/oracle/sweep.py": "b117579bf61d8796cfc8ec35337c0ee8114eea1f79995765c6a8c8a5bd2ae334",
+      "oracle/group.js": "d26b576267238c1c699182082f3d909bb81f56b62d53d9ffeea42a67a779d875"
+    },
+    "pin": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666\n",
+    "report": "2398c6e0ebb0286adc5d955c8272c37779826572f0bdcade52af4e6cccba1911"
+  }
+}
