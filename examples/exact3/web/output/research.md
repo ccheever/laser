@@ -533,3 +533,19 @@ process times were 128.14 ms mixed, 94.20 ms stock and 118.58 ms control.
 Median peak RSS was 14,073,856, 15,810,560 and 15,564,800 bytes
 respectively. Rust was unoptimized in both test binaries, with release K
 in the mixed one. This result cannot establish parity.
+
+[observed] The 3214567e49a7 run verified the complete single test entry
+under report version 2, including all 300 named results. Both targets
+approved 1,378 sites and retained 819 checks. The five-group join covered
+71 sources. The three roots appeared in the original web tests 6,854,
+two and one times respectively. Removing any of 32 required counts
+individually failed trace validation. All 38 binding substitutions failed.
+
+[observed] The unmodified web and routes suites again exited 101, with
+1,038 and 85 passes, 46 and six failures, and 250 and 21 ignored cases.
+The archived stock runs cover every failing name. The mixed browser
+fixture for seeded_text_geometry reached the loopback refusal at
+browser_fixture.rs line 288 this time. The stock hook timed out. All
+other compared web bodies and all six routes panic locations and first
+diagnostic lines matched. The original gates remain in force. The lead
+requests and coverage limits are in NOTES.md and BLOCKERS.md.

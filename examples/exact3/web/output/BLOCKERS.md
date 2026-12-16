@@ -35,12 +35,15 @@
   lint and 11 focused web tests all pass together.
 - Both Cargo packages exit 101. The current web run has 46 failures.
   All 46 also failed on stock, with matching normalized output for 45.
-  The remaining Bun setup hook timed out in both workspaces. Its
-  build and timing lines differed. The six routes failures match the stock panic lines and next diagnostic.
+  For seeded_text_geometry the archived stock Bun hook timed out at
+  60 seconds. This mixed run reached the std_site loopback bind at
+  browser_fixture.rs line 288 and received PermissionDenied. The six
+  routes failures match the stock panic lines and next diagnostic.
   The network restriction prevents the loopback and browser tests from
   establishing equivalence. See the comparisons and captured failures
   in oracle/. The repository gate also timed out at 60 seconds even
-  though all four component checks passed separately.
+  though all four component checks passed separately. The log is in
+  oracle/gate-map.txt.
 
 ## Friction
 
