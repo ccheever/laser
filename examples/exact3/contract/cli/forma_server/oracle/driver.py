@@ -3,9 +3,9 @@ from pathlib import Path
 import hashlib,shutil,sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'oracle'))
 import group_runner as g
-import collect,traces,wire,protocol,journal,recovery,options,design,commit,startup,history,snapshot_vectors,retention,transaction,reply,read,admission,frontend,messages,publication
+import collect,traces,wire,protocol,journal,recovery,options,design,commit,startup,history,snapshot_vectors,retention,transaction,reply,read,admission,frontend,messages,publication,channel,packets
 
-modules=('wire','protocol','journal','recovery','options','design','commit','startup','history','snapshot','retention','transaction','reply','read','admission','frontend','messages','publication')
+modules=('wire','protocol','journal','recovery','options','design','commit','startup','history','snapshot','retention','transaction','reply','read','admission','frontend','messages','publication','channel')
 w=g.work
 
 def stage():
@@ -46,6 +46,17 @@ def check():
     frontend.generate(seen)
     messages.generate(seen)
     publication.generate(seen)
+    channel.generate(seen)
+    raw=packets.generate(seen)
+    if raw!=(g.oracle/"packets.sha256").read_text().strip():
+        raise RuntimeError("standalone plan or malformed input changed")
+    packets.check()
+    digest=hashlib.sha256((w/'stream_test.lsrk').read_bytes()).hexdigest()
+    if digest!=(g.oracle/'stream.sha256').read_text().strip():
+        raise RuntimeError("joined server comparison changed")
+    g.run(2,'stream',[g.laser,'test','stream_test.lsrk'])
+    assert g.evidence['rungs']['2'][-1]['passed']==sum('request' in r and r['reply']!=None for r in seen)
+    reply.wasm('stream')
     out=[]
     for m in modules:
         h=hashlib.sha256((w/(m+'_test.lsrk')).read_bytes()).hexdigest()

@@ -11,6 +11,7 @@ actions=('','hello','describe','resolve','explain','uses','propose','scrub-fold'
 def generate(seen):
     rows=[r for r in seen if 'request' in r and r['reply']!=None]
     out=[(g.oracle/'reply.in').read_text()]
+    stream=[(g.oracle/'stream.in').read_text()]
     for i,r in enumerate(rows):
         req,reply=r['request'],r['reply']
         op=actions.index(req['method'])
@@ -28,26 +29,37 @@ def generate(seen):
         expected=''.join(canonical(v)+'\n' for v in [reply,*r['events']]).encode()
         out.append(f'\npub fn test_cli_reply_{i}() -> bool:\n\tfacets no_gc, fuel\n')
         out.append(f'\treturn cli_reply_check(op: {op},failed: {str(error).lower()},id: {literal(ident)},data: {literal(data)},expected: {literal(expected)})\n')
+        src=literal(canonical(req).encode()+bytes([10]))
+        stream.append(f'\npub fn test_cli_stream_{i}() -> bool:\n\tfacets no_gc, fuel\n')
+        stream.append(f'\treturn cli_stream_case(src: {src},op: {op},failed: {str(error).lower()},data: {literal(data)},expected: {literal(expected)},count: {1+len(r["events"])})\n')
+    (g.work/'stream_test.lsrk').write_text(''.join(stream))
     (g.work/'reply_test.lsrk').write_text(''.join(out))
 
-def wasm():
+def wasm(name='reply'):
     # The largest recorded export is more than 130 KiB. Explicit
     # stack sizing in the pinned compiler requires a single source.
-    # Join exactly these modules, removing only the local imports.
+    # Drop local imports and align indentation across the joined files.
     import re
     bodies=[]
     imports=[]
-    for m in ['fields','cursor','reply','reply_test']:
+    modules=['fields','cursor','reply']
+    if name=='stream':
+        modules+=['shared','text','radix','digest','number','pull','json','workspace_policy',
+                  'exports','wire','protocol','channel','read','transaction']
+    for m in [*modules,name+'_test']:
         for line in (g.work/(m+'.lsrk')).read_text().splitlines():
             if line.startswith('from '):imports.append(line.split('"')[1])
-            else:bodies.append(line)
-    assert imports==['fields.lsrk','cursor.lsrk','reply.lsrk']
+            else:
+                spaces=len(line)-len(line.lstrip(' '))
+                assert spaces%2==0
+                bodies.append('\t'*(spaces//2)+line[spaces:])
+    assert set(imports)=={m+'.lsrk' for m in modules}
     names=[re.fullmatch(r'pub fn (test_cli_\w+)\(\) -> bool:',line)[1] for line in bodies if line.startswith('pub fn test_')]
     assert names and len(names)==len(set(names))
-    (g.work/'reply_wasm.lsrk').write_text('\n'.join(bodies)+'\n')
+    (g.work/(name+'_wasm.lsrk')).write_text('\n'.join(bodies)+'\n')
     flags=[a for test in names for a in ('--wasm-export','laser_'+test)]
-    g.run(1,'build_reply_wasm',[g.laser,'build','reply_wasm.lsrk','--release','--lean','--target=wasm32',
-          *flags,'--wasm-ld-arg=-zstack-size=524288','-o','reply_wasm.wasm'])
-    output=g.run(2,'wasm_reply_wasm',['node',g.repo.parent/'shared/oracle/wasm.js','reply_wasm.wasm',*names])
+    g.run(1,'build_'+name+'_wasm',[g.laser,'build',name+'_wasm.lsrk','--release','--lean','--target=wasm32',
+          *flags,'--wasm-ld-arg=-zstack-size=524288','-o',name+'_wasm.wasm'])
+    output=g.run(2,'wasm_'+name+'_wasm',['node',g.repo.parent/'shared/oracle/wasm.js',name+'_wasm.wasm',*names])
     assert output.splitlines()==names
     g.evidence['rungs']['2'][-1].update(passed=len(names),tests=len(names),target='wasm32')

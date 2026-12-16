@@ -1,0 +1,72 @@
+from "channel.lsrk" import CliFormaChannel, CliFormaFlags, CliFormaLoan, cli_forma_protocol, cli_forma_loan, cli_forma_answer_id, cli_forma_channel, cli_forma_next, cli_forma_flags
+from "exports.lsrk" import cli_manifest_decode
+
+fn cli_channel_case(s,id: Slice[u8],write,keep,restore,texts,invalid,client: bool) -> bool:
+	facets no_gc, fuel
+	var nodes: FixedArray[u32,4096]=fixed_new()
+	var buf: FixedArray[u8,4096]=fixed_new()
+	var dst: FixedArray[u8,256]=fixed_new()
+	let n=cli_forma_answer_id(s:,edit tape: nodes.as_mut_slice(),edit dst: dst.as_mut_slice())
+	if n!=as_i64(id.len) or not dst.as_slice().eq_at(0,id): return false
+	if cli_manifest_decode(s:,edit nodes: nodes.as_mut_slice(),edit buf: buf.as_mut_slice(),edit dst: dst.as_mut_slice())<=0: return false
+	let flags=cli_forma_flags(nodes: nodes.as_slice(),buf: buf.as_slice(),write:)
+	if (flags.client!=4294967295)!=client or flags.invalid_client!=invalid: return false
+	return (flags.keep_tag!=12)==keep and flags.restore==restore and flags.texts==texts
+
+pub fn test_cli_channel_invalid() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,16]=fixed_new()
+	var tape: FixedArray[u32,20]=fixed_new()
+	if cli_forma_protocol(edit dst: buf.as_mut_slice().take_mut(9))!=0: return false
+	if cli_forma_protocol(edit dst: buf.as_mut_slice().take_mut(10))!=10: return false
+	if not buf.as_slice().eq_at(0,b"forma/1.18"): return false
+	if cli_forma_answer_id(s: b"{}",edit tape: tape.as_mut_slice(),edit dst: buf.as_mut_slice().take_mut(3))!=-1: return false
+	if cli_forma_answer_id(s: b"[]",edit tape: tape.as_mut_slice(),edit dst: buf.as_mut_slice().take_mut(4))!=4: return false
+	if not buf.as_slice().eq_at(0,b"null"): return false
+	if cli_forma_loan(s: b"[]",key: b"x").valid: return false
+	if cli_forma_loan(s: b"{\"x\":3,}",key: b"x").valid: return false
+	if cli_forma_loan(s: b"{\"x\":3}a",key: b"x").valid: return false
+	let key=b"12345678901234567890123456789012345678901234567890123456789012345"
+	if cli_forma_loan(s: b"{}",key: key).valid: return false
+	if not cli_forma_loan(s: b"{}",key: key.take(64)).valid: return false
+	return cli_forma_loan(s: b"{}",key: b"id").size==0
+
+fn cli_channel_step(edit ch: CliFormaChannel,frame,count: u32,failed: bool,op,left,message: u32,asked: u64) -> bool:
+	facets no_gc, fuel
+	let serial=ch.serial
+	if cli_forma_next(edit ch:,serial: serial+1,frame:,replies: count,failed:): return false
+	if not cli_forma_next(edit ch:,serial:,frame:,replies: count,failed:): return false
+	return ch.serial==serial+1 and ch.op==op and ch.left==left and ch.message==message and ch.asked==asked
+
+pub fn test_cli_channel_frames() -> bool:
+	facets no_gc, fuel
+	for f in 0..<8:
+		var ch=cli_forma_channel()
+		if ch.serial!=1 or ch.op!=1 or ch.left!=0 or ch.message!=0 or ch.exit!=0: return false
+		if cli_forma_next(edit ch:,serial: 1,frame: 8,replies: 0,failed: false): return false
+		if f==3 or f==4:
+			if not cli_channel_step(edit ch:,frame: f,count: 0,failed: false,op: 3,left: 1,message: 104-f,asked: 0): return false
+			if not cli_channel_step(edit ch:,frame: 0,count: 0,failed: true,op: 4,left: 0,message: 104-f,asked: 0): return false
+		if f==7 and not cli_channel_step(edit ch:,frame: f,count: 0,failed: false,op: 5,left: 0,message: 0,asked: 0): return false
+		if f!=5 and f!=6 and not cli_channel_step(edit ch:,frame: f,count: 0,failed: false,op: 1,left: 0,message: 0,asked: 0): return false
+		if not cli_channel_step(edit ch:,frame: 6,count: 0,failed: false,op: 0,left: 0,message: 0,asked: 0): return false
+		if ch.exit!=0: return false
+		let serial=ch.serial
+		if cli_forma_next(edit ch:,serial: serial,frame: 0,replies: 0,failed: false): return false
+	return true
+
+pub fn test_cli_channel_stream() -> bool:
+	facets no_gc, fuel
+	var ch=cli_forma_channel()
+	for i in 1..<3:
+		let asked=as_u64(i)
+		if not cli_channel_step(edit ch:,frame: 5,count: 0,failed: false,op: 2,left: 0,message: 0,asked:): return false
+		let serial=ch.serial
+		if cli_forma_next(edit ch:,serial: serial,frame: 0,replies: 0,failed: false): return false
+		if cli_forma_next(edit ch:,serial: serial,frame: 0,replies: 3,failed: false): return false
+		if not cli_channel_step(edit ch:,frame: 0,count: i,failed: false,op: 3,left: i,message: 0,asked:): return false
+		if i==2 and not cli_channel_step(edit ch:,frame: 0,count: 0,failed: true,op: 3,left: 1,message: 0,asked:): return false
+		if not cli_channel_step(edit ch:,frame: 0,count: 0,failed: false,op: 4,left: 0,message: 0,asked:): return false
+		if not cli_channel_step(edit ch:,frame: 0,count: 0,failed: true,op: 1,left: 0,message: 0,asked:): return false
+	if not cli_channel_step(edit ch:,frame: 6,count: 0,failed: true,op: 0,left: 0,message: 0,asked: 2): return false
+	return ch.exit==1

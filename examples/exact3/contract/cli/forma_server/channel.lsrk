@@ -1,0 +1,128 @@
+from "pull.lsrk" import base_pull
+from "json.lsrk" import base_unquote, base_json
+from "exports.lsrk" import cli_manifest_member
+
+const CLI_PROTOCOL: Slice[u8]=b"forma/1.18"
+
+pub fn cli_forma_protocol(edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if dst.len<CLI_PROTOCOL.len: return 0
+	for i in 0..<CLI_PROTOCOL.len: dst[i]=CLI_PROTOCOL[i]
+	return CLI_PROTOCOL.len
+
+// The wire loop borrows the line through the last write. Each
+// completion carries the serial number of the operation it answers.
+// 1 read, 2 handle, 3 write, 4 flush, 5 grow, 0 end.
+pub record CliFormaChannel:
+	serial: u64
+	asked: u64
+	op: u32
+	left: u32
+	message: u32
+	exit: u32
+
+pub fn cli_forma_channel() -> CliFormaChannel:
+	return CliFormaChannel(serial: 1,asked: 0,op: 1,left: 0,message: 0,exit: 0)
+
+pub fn cli_forma_next(edit ch: CliFormaChannel,serial: u64,frame,replies: u32,failed: bool) -> bool:
+	facets no_gc, fuel
+	if ch.op==0 or ch.serial!=serial: return false
+	if ch.op==1:
+		if failed:
+			ch.exit=1
+			ch.op=0
+		else if frame==6:
+			ch.op=0
+		else if frame==7:
+			ch.op=5
+		else if frame==5:
+			ch.op=2
+			ch.asked+=1
+		else if frame==3 or frame==4:
+			ch.op=3
+			ch.left=1
+			ch.message=104-frame
+		else if frame>7:
+			return false
+	else if ch.op==2:
+		if replies==0 or replies>2: return false
+		ch.left=replies
+		ch.op=3
+	else if ch.op==3:
+		ch.left-=1
+		if ch.left==0: ch.op=4
+	else:
+		ch.op=1
+		ch.message=0
+	ch.serial+=1
+	return true
+
+// Return the source loan of the last matching top-level property,
+// including the complete nested value. Zero length means absent.
+// A malformed document never publishes a partially selected field.
+pub record CliFormaLoan:
+	at: u32
+	size: u32
+	valid: bool
+
+pub fn cli_forma_loan(s,key: Slice[u8]) -> CliFormaLoan:
+	facets no_gc, fuel
+	var st: FixedArray[u32,135]=fixed_new()
+	var next: FixedArray[u32,1]=fixed_new()
+	var name: FixedArray[u8,64]=fixed_new()
+	let invalid=CliFormaLoan(at: 0,size: 0,valid: false)
+	var loan=CliFormaLoan(at: 0,size: 0,valid: true)
+	var select=false
+	var taking=false
+	if key.len>64: return invalid
+	if base_pull(s:,edit state: st.as_mut_slice())!=3: return invalid
+	// The opening brace is consumed. Each remaining event takes at least
+	// one byte except EOF, so the input length also bounds the EOF call.
+	for i in 0..<s.len:
+		let tag=base_pull(s:,edit state: st.as_mut_slice())
+		if tag>=16: return invalid
+		if tag==0: return loan
+		if tag==5 and st[1]==1:
+			let n=base_unquote(s:,start: st[3],edit next: next.as_mut_slice(),edit dst: name.as_mut_slice())
+			select=n==as_i64(key.len) and name.as_slice().eq_at(0,key)
+			continue
+		if select:
+			loan.at=st[3]
+			taking=true
+			select=false
+		if taking and st[1]==1:
+			loan.size=st[0]-loan.at
+			taking=false
+	return invalid
+
+pub fn cli_forma_answer_id(s: Slice[u8],edit tape: Slice[u32],edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let id=cli_forma_loan(s:,key: b"id")
+	if id.size==0:
+		if dst.len<4: return -1
+		let empty=b"null"
+		for i in 0..<4: dst[i]=empty[i]
+		return 4
+	return base_json(s: s.tail(id.at).take(id.size),edit tape:,edit dst:)
+
+pub record CliFormaFlags:
+	keep_tag: u32
+	restore: bool
+	texts: bool
+	client: u32
+	invalid_client: bool
+
+fn cli_forma_flag(nodes: Slice[u32],buf,key: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let n=cli_manifest_member(nodes:,buf:,obj: 0,key:,flag: 0)
+	if n==4294967295: return 7
+	return nodes[n]
+
+pub fn cli_forma_flags(nodes: Slice[u32],buf: Slice[u8],write: bool) -> CliFormaFlags:
+	facets no_gc, fuel
+	let keep=cli_forma_flag(nodes:,buf:,key: b"keep")
+	let restore=cli_forma_flag(nodes:,buf:,key: b"restore")==8
+	let texts=not write and cli_forma_flag(nodes:,buf:,key: b"texts")==8
+	let client=cli_manifest_member(nodes:,buf:,obj: 0,key: b"client",flag: 0)
+	let tag=cli_forma_flag(nodes:,buf:,key: b"client")
+	return CliFormaFlags(keep_tag: keep,restore:,texts:,client:,invalid_client: tag!=7 and tag!=6)
