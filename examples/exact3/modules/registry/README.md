@@ -102,7 +102,7 @@ the thirteen package ports. The following scaffolding is excluded.
 | Shared Rust schema loan adapter | 314 |
 | Rust oracle, CLI, generator and timing harness including .inc files | 551 |
 | K tests outside generated replay | 51 |
-| Python drivers | 796 |
+| Python drivers | 798 |
 | Wasm driver | 11 |
 | Shell entry point | 13 |
 

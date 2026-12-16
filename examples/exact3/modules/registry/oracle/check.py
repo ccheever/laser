@@ -52,7 +52,9 @@ def prepare():
         marker.write_text(identity)
     assert marker.read_text()==identity, 'Use a clean CARGO_TARGET_DIR parent for a different reference'
     if crate.exists():shutil.rmtree(crate)
-    shutil.copytree(origin/'modules/registry',crate)
+    # Cargo may reuse a binary from another copy with an old manifest directory.
+    # Give the disposable crate fresh mtimes while retaining every source byte.
+    shutil.copytree(origin/'modules/registry',crate,copy_function=shutil.copy)
     env['CLANG_MODULE_CACHE_PATH']=str(scratch/'swift-modules')
     env['SWIFT_MODULECACHE_PATH']=env['CLANG_MODULE_CACHE_PATH']
     env['CARGO_NET_OFFLINE']='true'
