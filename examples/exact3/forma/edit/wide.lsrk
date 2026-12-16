@@ -10,33 +10,53 @@ const FORMA_EDIT_NO_TOKEN: Slice[u8]=b"no token `"
 const FORMA_EDIT_NO_DECLARATION: Slice[u8]=b"no token or dial `"
 const FORMA_EDIT_DECLARED: Slice[u8]=b"`; use its declared name"
 
-// Cut a written diagnostic as Rust's `bounded_words` does. `extra` is
-// the count of message bytes that were never written: the rest of a
-// field that only its first bytes reached.
-fn forma_edit_cut(edit err: Slice[u8], n: u32, extra: u64) -> u32:
+// A diagnostic's words past 1024 bytes are cut, as Rust's
+// `bounded_words` cuts them. They are written from byte 16 of `err`
+// and only the first FORMA_EDIT_KEEP are kept; `total` counts all.
+const FORMA_EDIT_KEEP: u64=1024
+const FORMA_EDIT_LOST: u64=0xffffffffffffffff
+
+fn forma_edit_keep(edit err: Slice[u8], total: u64, s: Slice[u8]) -> u64:
 	facets no_gc, fuel
-	if n==FORMA_SHORT or n<16: return FORMA_SHORT
-	let total=as_u64(n-16)+extra
-	var end=n
-	if total>1024:
-		if n<=976: return FORMA_SHORT
+	if total==FORMA_EDIT_LOST: return total
+	if total<FORMA_EDIT_KEEP:
+		var k=s.len
+		if as_u64(k)>FORMA_EDIT_KEEP-total: k=as_u32(FORMA_EDIT_KEEP-total)
+		if forma_add(edit dst: err, pos: 16+as_u32(total), s: s.take(k))==FORMA_SHORT: return FORMA_EDIT_LOST
+	return total+as_u64(s.len)
+
+// Bytes of a field that only its first bytes reached. They lie past
+// the kept words, or those first bytes were too few.
+fn forma_edit_unseen(total, extra: u64) -> u64:
+	facets no_gc, fuel
+	if total==FORMA_EDIT_LOST or extra==0: return total
+	if total<FORMA_EDIT_KEEP: return FORMA_EDIT_LOST
+	return total+extra
+
+// Close the words: cut at the last scalar boundary at or before byte
+// 960 when they pass 1024, then store the wire size.
+fn forma_edit_close(edit err: Slice[u8], total: u64) -> u32:
+	facets no_gc, fuel
+	if total==FORMA_EDIT_LOST: return FORMA_SHORT
+	var end: u32=0
+	if total>FORMA_EDIT_KEEP:
 		var cut: u32=976
 		while cut>16 and (err[cut]&192)==128: cut-=1
 		end=forma_add(edit dst: err, pos: cut, s: b"\xe2\x80\xa6 (")
 		end=forma_edit_number(edit dst: err, pos: end, value: total)
 		end=forma_add(edit dst: err, pos: end, s: b" bytes in all)")
+	else: end=16+as_u32(total)
 	if end==FORMA_SHORT: return end
 	let size=forma_write(edit dst: err, pos: 0, v: end)
 	return end
 
 fn forma_edit_wide_error(edit err: Slice[u8], a, b: Slice[u8], extra: u64, c: Slice[u8]) -> u32:
 	facets no_gc, fuel
-	if extra==0: return forma_edit_error(edit err:, line: 1, a:, b:, c:)
-	var n=forma_open(edit dst: err, pos: 0, tag: 106, line: 1, col: 1)
-	n=forma_add(edit dst: err, pos: n, s: a)
-	n=forma_add(edit dst: err, pos: n, s: b)
-	n=forma_add(edit dst: err, pos: n, s: c)
-	return forma_edit_cut(edit err:, n:, extra:)
+	if forma_open(edit dst: err, pos: 0, tag: 106, line: 1, col: 1)==FORMA_SHORT: return FORMA_SHORT
+	var n=forma_edit_keep(edit err:, total: 0, s: a)
+	n=forma_edit_keep(edit err:, total: n, s: b)
+	n=forma_edit_unseen(total: n, extra:)
+	return forma_edit_close(edit err:, total: forma_edit_keep(edit err:, total: n, s: c))
 
 // Whether the field's bytes `part`, at offset `at`, agree with `target`
 // placed at field offset `from`. Bytes before `from` are not read. A
@@ -184,10 +204,8 @@ pub fn forma_edit_resolve_done(t, roles, head: Slice[u8], size: u64, rows: Slice
 	if skip==0: role=forma_edit_role_done(roles:, size:, state:)
 	var count: u32=0
 	var first=FORMA_SHORT
-	var n=forma_open(edit dst: err, pos: 0, tag: 106, line: 1, col: 1)
-	n=forma_add(edit dst: err, pos: n, s: b"`")
-	n=forma_add(edit dst: err, pos: n, s: head)
-	n=forma_add(edit dst: err, pos: n, s: b"` is ambiguous between ")
+	let extra=size-as_u64(head.len)
+	var n=forma_edit_ambiguous(edit err:, head:, extra:)
 	for pass in 0..<2:
 		if (pass==0 and skip==6) or (pass==1 and skip==5): continue
 		for r in 0..<rows.len/8:
@@ -200,10 +218,10 @@ pub fn forma_edit_resolve_done(t, roles, head: Slice[u8], size: u64, rows: Slice
 			if pass==1 and skip==0 and role!=FORMA_SHORT: hit=rows[i+5]==role
 			if not hit: continue
 			if count==0: first=r
-			else: n=forma_add(edit dst: err, pos: n, s: b" and ")
-			n=forma_edit_location(edit dst: err, pos: n, dial:, name: authored, line: rows[i+1])
+			else: n=forma_edit_keep(edit err:, total: n, s: b" and ")
+			n=forma_edit_location(edit err:, total: n, dial:, name: authored, line: rows[i+1])
 			count+=1
-	return forma_edit_resolved(edit err:, n:, count:, first:, name: head, extra: size-as_u64(head.len))
+	return forma_edit_resolved(edit err:, total: n, count:, first:, head:, extra:)
 
 // Whether meta_word writes a value bare: every part's bytes are word
 // characters, `%` or `#`. `bare` carries the answer for earlier parts.
