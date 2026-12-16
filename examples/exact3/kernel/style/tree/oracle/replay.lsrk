@@ -693,6 +693,10 @@ fn test_ks_tree_env_grid() -> bool:
 	var dst: FixedArray[KsRect,1]=fixed_new()
 	var env=ks_tree_environment(meta: meta.as_slice().take(0),count: 0)
 	if env.cols!=1 or env.rows!=1 or env.segments!=0xffffffff or env.rootFontSizeBits!=0x41800000: return false
+	if env.topBits!=0 or env.rightBits!=0 or env.bottomBits!=0 or env.leftBits!=0: return false
+	if env.viewportWidthBits!=0 or env.viewportHeightBits!=0 or env.cellBorders!=0 or env.cellSpaces!=0: return false
+	if env.borderScale!=0xffffffff or env.screen!=0xffffffff or env.controlTextStyles!=0xffffffff or env.buttonFonts!=0xffffffff: return false
+	if env.regions!=0xffffffff or env.titlebarArea!=0xffffffff or env.rootLocal!=0xffffffff or env.local!=0xffffffff: return false
 	if not ks_tree_grid(edit page: env,shape: 0x302,old: many.as_slice(),next: dst.as_slice()): return false
 	if env.cols!=2 or env.rows!=3 or env.segments!=0: return false
 	if ks_tree_grid(edit page: env,shape: 0x302,old: dst.as_slice(),next: src.as_slice()): return false

@@ -1661,3 +1661,11 @@ suffix, an offset beyond the buffer, and a count past the end.
 All six standalone tree import tests passed on native O3, ASan and
 UBSan, Pilot and Wasm. Rerunning the same removal now fails, with
 Pilot reporting “slice.tail(3) out of bounds (len=2)”.
+
+The final bundles including child window checks passed 29 tests for
+lower and 18 for CLI on all native arms and Node. Their Wasm proofs
+elided 665 and 331 checks and retained 1,049 and 161 respectively.
+The repository run at f70677d1e7 passed 22/22 caps tests and issue
+format, then stopped at “LLP references and metadata: spawnSync
+python3 ETIMEDOUT” and “Gate exceeded its 60-second budget.”
+It reported “2 check(s) failed in 60.02s.”

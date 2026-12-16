@@ -35,7 +35,7 @@ cascade.inc, 152 in starts.inc, 70 in initial.inc, 36 in queries.inc,
 74 in document.inc, 109 in page.inc and a 51-line overlay script including inline
 replacements. The comparison uses 1,122 lines of Rust examples,
 33 shared input lines, 148 generated-comparison driver lines,
-14 Python generator lines, 710 K replay lines and a 44-line replay
+14 Python generator lines, 714 K replay lines and a 44-line replay
 builder. The session comparison adds 174 Rust and 30 Python lines.
 These counts exclude vectors, generated bindings and shared parent
 harnesses. None of this scaffolding earns coverage.

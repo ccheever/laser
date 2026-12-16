@@ -214,3 +214,10 @@ snapshot bounds. The cache sweep left one equivalent high-bit
 test. See mutation-survivors.tsv. The snapshot sweep has no
 remaining differences. The public page adapter matched the same
 35,471,575 bytes over all 4,352 sessions as the earlier versions.
+
+The page sweep caught 39 of 40. One change made a default inset
+nonzero. The replay now checks every field of the default environment.
+All four single-inset changes failed and the 53 positive controls
+still passed on native O3, ASan and UBSan, Pilot and Node. The Wasm
+proof retained 333 sites and approved 630. Eleven production sweeps
+covered 431 seeds. Eight equivalent changes are listed separately.
