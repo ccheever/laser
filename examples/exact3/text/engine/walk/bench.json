@@ -1,0 +1,148 @@
+{
+  "workload": "measure and solve four widths 100 times",
+  "order": [
+    "Rust",
+    "K",
+    "Rust repeat"
+  ],
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "macOS-27.3-arm64-arm-64bit",
+  "ns": [
+    [
+      1613666,
+      10425458,
+      1668084
+    ],
+    [
+      1176417,
+      3758250,
+      1183250
+    ],
+    [
+      1192875,
+      3036917,
+      1191458
+    ],
+    [
+      1192916,
+      3046541,
+      1209417
+    ],
+    [
+      1186083,
+      3253708,
+      1176542
+    ],
+    [
+      1184208,
+      3118208,
+      1178500
+    ],
+    [
+      1222833,
+      3541959,
+      1172417
+    ],
+    [
+      1197709,
+      3150417,
+      1179042
+    ],
+    [
+      1192708,
+      3778333,
+      1181250
+    ],
+    [
+      1178291,
+      3771375,
+      1191625
+    ],
+    [
+      1197792,
+      3019250,
+      1199708
+    ]
+  ],
+  "peak_live_bytes": [
+    [
+      16,
+      16,
+      16
+    ],
+    [
+      16,
+      16,
+      16
+    ],
+    [
+      16,
+      16,
+      16
+    ]
+  ],
+  "checksum": 103044,
+  "median_ns": [
+    1192875,
+    3253708,
+    1183250
+  ],
+  "median_peak_live_bytes": [
+    16,
+    16,
+    16
+  ],
+  "commands": [
+    "$LASER build engine.lsrk --lean --release --target=native64 --emit-abi native",
+    "clang -std=c11 -ffp-contract=off -O3 -c native/engine.c -o engine.o",
+    "ar rcs libengine.a engine.o",
+    "rustc --crate-type=rlib --crate-name engine_k --edition=2021 -O -L native=. -l static=engine native/engine.rs -o libengine_k.rlib",
+    "rustc --version",
+    "(cd $TMPDIR/stock && cargo build --release --locked --offline -p exact-text --example walk_time --example walk_memory --message-format=json)",
+    "(cd $TMPDIR/walk && RUSTFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" RUSTDOCFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" cargo build --release --locked --offline -p exact-text --example walk_time --example walk_memory --message-format=json)",
+    "./stock_walk_time",
+    "./walk_walk_time",
+    "./stock_walk_time",
+    "./walk_walk_time",
+    "./stock_walk_time",
+    "./stock_walk_time",
+    "./stock_walk_time",
+    "./walk_walk_time",
+    "./stock_walk_time",
+    "./walk_walk_time",
+    "./stock_walk_time",
+    "./stock_walk_time",
+    "./stock_walk_time",
+    "./walk_walk_time",
+    "./stock_walk_time",
+    "./walk_walk_time",
+    "./stock_walk_time",
+    "./stock_walk_time",
+    "./stock_walk_time",
+    "./walk_walk_time",
+    "./stock_walk_time",
+    "./walk_walk_time",
+    "./stock_walk_time",
+    "./stock_walk_time",
+    "./stock_walk_time",
+    "./walk_walk_time",
+    "./stock_walk_time",
+    "./walk_walk_time",
+    "./stock_walk_time",
+    "./stock_walk_time",
+    "./stock_walk_time",
+    "./walk_walk_time",
+    "./stock_walk_time",
+    "./stock_walk_memory",
+    "./walk_walk_memory",
+    "./stock_walk_memory",
+    "./walk_walk_memory",
+    "./stock_walk_memory",
+    "./stock_walk_memory",
+    "./stock_walk_memory",
+    "./walk_walk_memory",
+    "./stock_walk_memory"
+  ]
+}

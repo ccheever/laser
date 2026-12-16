@@ -1,13 +1,15 @@
 from pathlib import Path
 import struct
 import runpy
+import os
 folder=Path(__file__).parent
 support=["vendor/base/007/libm/integral.lsrk","vendor/layout/unit/types.lsrk","vendor/layout/unit/lib.lsrk",
          "vendor/base/007/libm/remainder.lsrk", "shared.lsrk", "shared/flow.lsrk",
          ]
+support_root = Path(os.environ["WALK_SUPPORT"]).parent if "WALK_SUPPORT" in os.environ else folder.parents[1]
 dependencies = ("prepare", "paint", "selection")
 for group in dependencies:
-    for name in (folder.parents[1]/group/"join.txt").read_text().splitlines():
+    for name in (support_root/group/"join.txt").read_text().splitlines():
         if name and not name.startswith("#"):
             support.append(group+"/"+name)
 probes={"driver":"lines/walk.rs","advance":"lines/walk.rs","width":"lines/walk.rs"}
@@ -62,6 +64,9 @@ def stage(engine):
     if "engine_k::te_filter_break" not in (engine/"lines/prepared.rs").read_text():
         for group in dependencies:
             runpy.run_path(str(folder.parents[1]/group/"oracle/stage.py"))["stage"](engine)
+    stage_walk(engine)
+
+def stage_walk(engine):
     path=engine/"lines/walk.rs"
     s=path.read_text()
     head=s[:s.index("impl<T> WalkOutcome")]
