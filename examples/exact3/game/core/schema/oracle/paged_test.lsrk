@@ -46,5 +46,21 @@ pub fn test_gc_schema_binding() -> bool:
 			memo[1]=3
 			memo[2]=2
 		let r=gc_engine_paged(id:, body: 3, cached: true, present: true, changed: false, index: 0, rows: 0, values: values.as_slice(), value: 1, nested: b"", edit pages: pages.as_mut_slice(), edit memo: memo.as_mut_slice().take_mut(len))
-		if r.valid or memo[3]!=123: return false
+		if r.valid or r.publish or r.charged!=0 or r.digest!=0 or memo[3]!=123: return false
+	return true
+
+pub fn test_gc_schema_zero_memo() -> bool:
+	facets no_gc, fuel
+	var pages: FixedArray[u64, 1]=fixed_new()
+	var values: FixedArray[u32, 1]=fixed_new()
+	var memo: FixedArray[u64, 4]=fixed_new()
+	memo[0]=42
+	memo[1]=3
+	memo[3]=11
+	for i in 0..<3:
+		var id: u64=42
+		if i==2: id=0
+		let r=gc_engine_paged(id:, body: 3, cached: true, present: true, changed: i==2, index: 0, rows: 0, values: values.as_slice(), value: i, nested: b"", edit pages: pages.as_mut_slice(), edit memo: memo.as_mut_slice())
+		if r.valid!=(i!=2) or r.publish!=(i==0): return false
+		if r.digest!=0 or memo[2]!=1 or memo[3]!=0: return false
 	return true

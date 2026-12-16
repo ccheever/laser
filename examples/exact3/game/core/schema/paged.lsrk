@@ -4,7 +4,7 @@
 pub fn gc_engine_paged(id: u64, body: u32, cached, present, changed: bool, index, rows: u64, values: Slice[u32], value: u32, nested: Slice[u8], edit pages, edit memo: Slice[u64]) -> GcResourceHash:
 	facets fuel
 	let bad=gc_resource_hash_finish(source: 0, digest: 0, bytes: 0)
-	if memo.len!=4 or memo[1]>4294967295 or memo[2]>1: return bad
+	if memo.len!=4 or memo[1]!=as_u64(body) or memo[2]>1: return bad
 	var slot=gc_pagehash_new(id: memo[0], kind: as_u32(memo[1]))
 	slot.known=memo[2]!=0
 	slot.memo=memo[3]
