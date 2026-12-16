@@ -19,7 +19,7 @@ def production(core, group, extra='', graph=False):
     providers = read(parts(core, 'base/join') + parts(core / 'delivery')
                      + [core / 'world/world.lsrk', core / 'world/boundary.lsrk']
                      + parts(core / 'events') + parts(core / 'queue')
-                     + [core / 'schema/registry.lsrk'])
+                     + [core / 'schema/registry.lsrk', core / 'vendor/game/data/traverse.lsrk'])
     # Use the lead's projection for the aggregate module. The separate
     # graph replay uses real imports from these same defining modules.
     shared = runpy.run_path(str(core / 'oracle/shared.py'))
@@ -43,7 +43,7 @@ def production(core, group, extra='', graph=False):
                                               'gc_calls_present', 'gc_field_empty', 'gc_resize_empty',
                                               'gc_calls_view', 'gc_game_register_list', 'gc_rebuild_new',
                                               'gc_calls_new', 'gc_game_register_new', 'gc_events_store',
-                                              'gc_events_release'}
+                                              'gc_events_release', 'gc_capability_checkpoint', 'gc_probe_new', 'gc_boundary_retire', 'gc_capability_find', 'gs_column_allocate', 'gs_column_write', 'gs_kind_empty', 'gs_kind_install', 'gs_stage_scalar', 'gds_fragment_scope', 'gds_fragment_write'}
     while True:
         count = len(needed)
         for key in list(needed):

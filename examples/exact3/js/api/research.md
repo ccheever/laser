@@ -18,23 +18,29 @@ The live trace must change when any of 13 adapter entries is bypassed or when an
 
 The third audit identified unchecked binding errors. The adapter now validates lengths, spans, tags, actions, handles and records before using them. Eight injected invalid K results cover the render length, decoder projection, dispatcher action and record metadata. The tests require the adapter to finish without panic and the public output to change. The additional refusal check alters the message for an invalid list. These controls run on six traces. No binding error was observed with real K in these runs. Infallible methods have conservative defaults on an ABI fault. These are recovery paths, outside the verified results.
 
-## Round 3 verification
+Long message composition uses a short K template for the two opaque fields. The adapter sends each field through K in UTF-8 fragments and copies it into the indicated places. Embedded control bytes are only placeholders inside the template. The trace compares long UnknownExport display and call failure results. The const alternative with core::intrinsics::const_eval_select failed with E0658 on stable Rust. No adapter derives a serializer. Replacement count overflow would require a distinct retained call record for every replacement, beyond the address space of the Rust Vec.
 
-Compiler 3214567e and rustc 1.100.1 (20ddd0171 2026-11-25) on Linux x86-64. The 88 main tests and 1 additional ABI case passed on native O3, ASan/UBSan, Pilot and Wasm. Native64 and Wasm32 each have 305 approved sites and 211 residual checks. The native residuals include 137 arithmetic overflow checks, 56 index checks and 18 slice, call or divisor checks. These remain runtime obligations. Both the crate and its dependent passed through the native adapter. See evidence.json for commands and individual counts. The per-file compiler pins for the mutation sweeps are recorded in mutation-pins.tsv.
+## Verification after the Darwin audit
+
+On Linux x86-64, compiler 3214567e and rustc 1.100.1, all 88 vector tests and 1 extra ABI case passed on native O3, native ASan/UBSan, Pilot and Wasm. Native64 and Wasm32 each had 305 approved sites and 211 residual runtime checks. The shared native plan join passed 89 tests with 604 approved and 311 residual sites. Both owner session traces passed. Six crate tests and 170 Ibex tests passed, with one upstream ignore. See evidence.json for the commands, digests and counts.
+
+Across 6 public traces the check rejected 78 early returns, observed 144 changed K answers and detected 78 substitutions of stock Rust answers. The audit executable selects one method per process. These are sample paths. The original Rust tests run before any instrumentation.
+
+The full check from a Git archive took 554 seconds with a cold Cargo target. Each check compiles isolated changed functions and their callers together and requires the designated failing witnesses. Private K inputs and logs for the separate kmutate sweeps are identified in mutation-pins.tsv. The timings apply to this shared Linux machine. We could not repeat the Darwin load.
 
 ## Measurements
 
-Seven alternating release pairs from ./check.sh bench on a shared host. The median was 1,047,843 ns in Rust and 8,245,372 ns in K. Both implementations run in the same process and check matching results. The wait4 peak below can include the launching process before exec. A separate direct run under GNU time peaked at 1,536 KiB for the combined binary. There is no per-language memory attribution.
+Seven alternating optimized pairs from `./check.sh bench` on a shared host. Median Rust time was 1,650,878 ns and median K time was 15,213,268 ns. The process checks agreement. A direct run under GNU time peaked at 2,304 KiB for the combined binary. The wait4 value below can include the launcher before exec. Neither separates the two implementations.
 
 ~~~text
 global_access 50000, Rust ns, K ns
-1016877,5147609
-1001815,7543938
-1432381,8245372
-1047843,9357452
-1580724,11878256
-884528,9171372
-1503328,7924510
+1585531,26737878
+1610658,15213268
+2837149,13076490
+1650878,12463380
+1679141,12547887
+4600586,15591876
+1636317,24790314
 
-peak RSS KiB 22272
+peak RSS KiB 23808
 ~~~

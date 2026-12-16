@@ -20,7 +20,80 @@ fn row(s: &str, browser_value: bool) {
     );
 }
 fn main() {
+    vectors();
+    captures::lc_boundary_rows();
+    for s in [
+        "",
+        " ",
+        "tru",
+        "fals",
+        "nul",
+        "{",
+        "[1,",
+        "[1 1]",
+        "[false,]",
+        r#"{x}"#,
+        r#"{"x" 2}"#,
+        r#"{"x":1 1}"#,
+        "0 1",
+        "1e700",
+        "7.",
+        "na",
+        r#""\q""#,
+        r#""\uD800""#,
+        r#""\uDC00""#,
+        r#""\uXY""#,
+        "\"a\n\"",
+        "\"a",
+    ] {
+        let error = serde_json::from_str::<serde_json::Value>(s).unwrap_err();
+        println!(
+            "{}",
+            json!(["reply", s, format!("invalid browser response: {error}")])
+        );
+    }
+}
+fn vectors() {
+    protocol();
     captures::lc_headers();
+    println!("{}", json!(["script", include_str!("browser-v2.mjs")]));
+    captures::lc_rows();
+    for (i, &c) in CORPORA.iter().enumerate() {
+        for set in Set::BOTH {
+            let path = path(c, set);
+            println!(
+                "{}",
+                json!([
+                    "path",
+                    i,
+                    set as u32,
+                    path.strip_prefix(env!("CARGO_MANIFEST_DIR")).unwrap()
+                ])
+            );
+        }
+    }
+    for value in [
+        "",
+        "+",
+        "0",
+        "+42",
+        " 7",
+        "-1",
+        "18446744073709551615",
+        "18446744073709551616",
+        "hour",
+        "Hour",
+    ] {
+        let v = if value == "hour" {
+            Ok(7199u64 / 3600)
+        } else {
+            value.parse::<u64>()
+        };
+        println!(
+            "{}",
+            json!(["rotation", value, v.is_ok(), v.unwrap_or_default()])
+        );
+    }
     for s in [
         "-",
         "",
@@ -126,5 +199,66 @@ fn main() {
             };
             println!("{}", json!(["digest", a, b, c, host, hex(value)]));
         }
+    }
+}
+
+fn protocol() {
+    for docs in [vec![], vec!["", "x\r\n\t\\\"é"], vec!["a\0b"]] {
+        for names in [None, Some(vec![]), Some(vec!["width", "color"])] {
+            let value = if let Some(ref n) = names {
+                json!({"documents":docs,"names":n})
+            } else {
+                json!({"documents":docs})
+            };
+            println!("{}", json!(["request", docs, names, format!("{value}\n")]));
+        }
+    }
+    for s in [
+        "[[null]]",
+        "[[[1,2,3,4,5,6]]]",
+        "[[{\"f\":[1,2,3,4,5,6],\"t\":[]}]]",
+        "[[{\"f\":null}]]",
+        "[[{\"x\":false}]]",
+        "[[1]]",
+        "[[]]",
+        "[]",
+        "false",
+        "[true]",
+        "[\"test\\nα\"]",
+        "[",
+        "[]false",
+        "[[1,]]",
+        "[x]",
+        "{1}",
+        "[[1e999]]",
+    ] {
+        let expected = match serde_json::from_str::<serde_json::Value>(s) {
+            Err(e) => format!("invalid browser response: {e}"),
+            Ok(v) => match v.as_array() {
+                None => "browser did not return a document list".into(),
+                Some(a) if a.len() != 1 => format!("browser returned {} of 1 documents", a.len()),
+                Some(a) => match &a[0] {
+                    serde_json::Value::String(d) => {
+                        format!("browser gutter observation disagrees with the host input: {d}")
+                    }
+                    serde_json::Value::Array(b) if b.len() != 1 => {
+                        format!("browser returned {} of 1 boxes", b.len())
+                    }
+                    serde_json::Value::Array(b) => browser::frame(&b[0])
+                        .map(|f| render_frames(&vec![f]))
+                        .unwrap_or_else(|e| e),
+                    _ => "browser did not return a box list".into(),
+                },
+            },
+        };
+        println!("{}", json!(["reply", s, expected]));
+    }
+    for s in [
+        "", "a", "a/b.abc", ".foo", "a.α", "a.b.c", "x/", "/file", "x/.file",
+    ] {
+        println!(
+            "{}",
+            json!(["temp", s, std::path::Path::new(s).with_extension("tmp-321")])
+        );
     }
 }

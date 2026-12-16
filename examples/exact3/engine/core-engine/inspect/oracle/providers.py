@@ -4,9 +4,11 @@ import re,os
 
 def providers():
     root=P(os.environ.get("CE_TYPES","../types.lsrk")).resolve().parent
-    views=(root/'shared/views.lsrk').read_text()
-    views=re.sub('^pub fn (?=.*Arena\\[)', 'fn ',views,flags=re.M)
-    blocks=[re.sub('^from .*$', '', views,flags=re.M)]
+    blocks=[]
+    for module in ('views','projection_store','shell','journal_store'):
+        code=(root/'shared'/(module+'.lsrk')).read_text()
+        code=re.sub(r'^pub fn (?=.*Arena\[)', 'fn ',code,flags=re.M)
+        blocks.append(re.sub('^from .*$', '',code,flags=re.M))
     for file,names in [('strings',['CE_BAD','CE_SPACE']),('wire',['CE_WIDTH','ce_instruction'])]:
         source=(root/'vendor/engine/core-eval'/(file+'.lsrk')).read_text()
         items=re.split(r'(?=^(?:pub )?(?:fn|const|record) )',source,flags=re.M)

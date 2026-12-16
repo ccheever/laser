@@ -1,0 +1,58 @@
+// Paint preorder is a scene-provider loan. Search back to front so that
+// descendants win over parents. Clip only descendants, before scrolling.
+// The ten side words per structural slot are inert/effect, clip presence,
+// clip x/y/w/h, slop left/top/right/bottom.
+fn apple_snapshot_inside(x, y, left, top, width, height: f32) -> bool:
+	return x>=left and x<left+width and y>=top and y<top+height
+
+fn apple_snapshot_contains(rows, geom, offsets, sides: Slice[u32], p: u32, x, y: f32, edit path: Slice[u32]) -> bool:
+	facets fuel
+	let flags=rows[p+2]
+	if (flags&3)==0 or (flags&16)!=0: return false
+	let side=10*(p/8-1)
+	if sides[side]!=0: return false
+	var depth: u32=0
+	var at=p
+	while at!=0:
+		path[depth]=at
+		depth+=1
+		at=apple_snapshot_up(rows:, p: at)
+	var ox: f32=0.0
+	var oy: f32=0.0
+	while depth!=0:
+		depth-=1
+		let item=path[depth]
+		let g=apple_snapshot_slot(item)
+		ox+=f32_from_bits(geom[g])
+		oy+=f32_from_bits(geom[g+1])
+		if item==p:
+			let left=f32_from_bits(sides[side+6])
+			let top=f32_from_bits(sides[side+7])
+			let w=f32_from_bits(geom[g+2])+left+f32_from_bits(sides[side+8])
+			let h=f32_from_bits(geom[g+3])+top+f32_from_bits(sides[side+9])
+			return apple_snapshot_inside(x:, y:, left: ox-left, top: oy-top, width: w, height: h)
+		let s=10*(item/8-1)
+		if sides[s+1]!=0:
+			let left=ox+f32_from_bits(sides[s+2])
+			let top=oy+f32_from_bits(sides[s+3])
+			if not apple_snapshot_inside(x:, y:, left:, top:, width: f32_from_bits(sides[s+4]), height: f32_from_bits(sides[s+5])): return false
+		if (rows[item+2]&8)!=0:
+			for i in 0..<offsets.len/3:
+				if offsets[3*i]==rows[item]:
+					ox-=f32_from_bits(offsets[3*i+1])
+					oy-=f32_from_bits(offsets[3*i+2])
+					break
+	return false
+
+@export_abi
+pub fn apple_snapshot_hit(rows, geom, offsets, sides, paint: Slice[u32], x, y: u32, edit path: Slice[u32]) -> i64:
+	facets fuel
+	let n=rows[5]
+	if n>path.len or n>sides.len/10 or n>geom.len/5: return -2
+	var i=paint.len
+	while i!=0:
+		i-=1
+		let p=scene_item(rows:, id: paint[i])
+		if p!=0 and apple_snapshot_contains(rows:, geom:, offsets:, sides:, p:, x: f32_from_bits(x), y: f32_from_bits(y), edit path:):
+			return as_i64(paint[i])
+	return -1

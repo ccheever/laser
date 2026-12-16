@@ -1,0 +1,13 @@
+// Before any axis has received a grant the caller lends no directions.
+fn p3_mt_unranked(a, b: P3ConvexFrame, scan: P3GeoScan, request: P3GeoSweep) -> bool:
+	facets fuel
+	var spare: FixedArray[u32, 1]=fixed_new()
+	var poly: FixedArray[u32, 1]=fixed_new()
+	var buffer: FixedArray[u32, 1]=fixed_new()
+	var hits: FixedArray[u32, 1]=fixed_new()
+	var empty=request
+	empty.witness=false
+	let winner=p3_region_begin()
+	let axes=spare.as_slice().take(0)
+	let pending=p3_mesh_pick(frame: a, s: axes, shape: b, points: axes, scan:, request: empty, axes:, winner:, edit poly: poly.as_mut_slice(), edit buffer: buffer.as_mut_slice(), edit hits: hits.as_mut_slice())
+	return pending.share==1.0 and pending.count==0 and pending.time==winner.time and pending.gap==winner.gap

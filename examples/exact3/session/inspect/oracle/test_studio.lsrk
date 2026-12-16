@@ -1,0 +1,12 @@
+pub fn test_ses_inspect_reply() -> bool:
+	if not ses_inspect_start(b"studio declare") or ses_inspect_start(b"studio show"): return false
+	var buf: FixedArray[u8, 32]=fixed_new()
+	if ses_inspect_board_id(code: 6, edit dst: buf.as_mut_slice())!=-2: return false
+	if ses_inspect_board_id(code: 5, edit dst: buf.as_mut_slice())!=11: return false
+	if ses_inspect_pretty(src: b"\x22a,:b\x22", newline: false, edit dst: buf.as_mut_slice())!=6: return false
+	if not buf.as_slice().eq_at(0,b"\x22a,:b\x22"): return false
+	if ses_inspect_pretty(src: b"{", newline: false, edit dst: buf.as_mut_slice())!=-2: return false
+	if ses_inspect_pretty(src: b"]", newline: false, edit dst: buf.as_mut_slice())!=-2: return false
+	if ses_inspect_pretty(src: b"[]", newline: true, edit dst: buf.as_mut_slice().take_mut(2))!=-1: return false
+	if ses_inspect_pretty(src: b"[1,2]", newline: true, edit dst: buf.as_mut_slice())!=13: return false
+	return buf.as_slice().eq_at(0,b"[\n  1,\n  2\n]\n")

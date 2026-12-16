@@ -1,4 +1,4 @@
-import argparse, hashlib, json, os, platform, re, struct, subprocess, sys, tempfile
+import shutil, argparse, hashlib, json, os, platform, re, struct, subprocess, sys, tempfile
 from pathlib import Path
 from overlay import routes, attempt, geometry, private, work, game, log, capture, root
 from join import joined
@@ -41,9 +41,19 @@ def run(*args,cwd=work,reject=False,label=None):
         entry['ignored']=sum(map(int,re.findall(r'(\d+) ignored;',s)))
         print('passed',entry['passed'],'ignored',entry['ignored'],flush=True)
         assert entry['passed'] or p.returncode
-    if reject:
-        if p.returncode==0 or 'pilot=' not in s: raise RuntimeError('undetected or invalid mutation\n'+s[-2000:])
-        entry['refused_by']=re.findall('FAIL (test_\\w+)',s)[:3]
+    if args[:2]==[laser,'test']:
+        try: result=json.loads(s)
+        except ValueError: raise RuntimeError(s[-3000:])
+        entries=result['entries']
+        if result['entry_errors'] or result['fuel_exhausted'] or len(entries)!=1 or entries[0]['path']!=args[2] or entries[0]['status']!='complete':
+            raise RuntimeError('incomplete K test run '+s[:1600])
+        if reject:
+            if p.returncode!=1 or result['ok'] or not result['failures']:
+                raise RuntimeError('undetected or invalid mutation '+s[:800])
+            entry['refused_by']=[e['test'] for e in result['failures'][:3]]
+        elif p.returncode or not result['ok'] or result['failed'] or not result['passed']:
+            raise RuntimeError('K test failed '+s[:1600])
+        return result
     elif p.returncode and not label: raise RuntimeError(s[-4500:])
     return s.strip()
 def cargo(*args):
@@ -95,7 +105,13 @@ def suite(data):
         literal=''.join('\\x%02x'%b for b in b''.join(cases[i:i+64]))
         txt+=f'\npub fn test_ps_batch_{i}() -> bool:\n\treturn ps_replay(b"{literal}")\n'
     return txt+'\n'+(root/'state.lsrk').read_text()+(root/'private.lsrk').read_text()+(root/'transaction.lsrk').read_text()+(root/'selection.lsrk').read_text()+(root/'geometry.lsrk').read_text()+(root/'terrain.lsrk').read_text()+(root/'saved.lsrk').read_text()+(root/'attempt.lsrk').read_text()+''.join(p.read_text() for p in sorted((root/'extra').glob('*.lsrk')))
+def rows_module(directory):
+    module=Path('rows.lsrk')
+    shutil.copyfile(module,Path(directory)/module)
+    evidence['rows_sha256']=hashlib.sha256(module.read_bytes()).hexdigest()
+
 def build(src):
+    rows_module(work)
     (work/'ps.lsrk').write_text(src)
     v=json.loads(run(laser,'verify','ps.lsrk','--lean','--json'))
     assert v['lean_certify_ok'] and v['ok']
@@ -132,14 +148,15 @@ def main():
     if mode=='replay':
         with tempfile.TemporaryDirectory(dir=work) as d:
             Path(d,'suite.lsrk').write_text(src+tests)
-            print(run(laser,'test','suite.lsrk',cwd=d)[-300:])
+            rows_module(d)
+            print(run(laser,'test','suite.lsrk','--json',cwd=d)['passed'],'passed')
         return
     evidence.update(k_sha256=hashlib.sha256(src.encode()).hexdigest(),vectors_sha256=hashlib.sha256(data).hexdigest())
     build(src)
     (work/'suite.lsrk').write_text(src+tests)
-    s=run(laser,'test','suite.lsrk')
-    print(s[-260:])
-    ok,total=map(int,re.search(r'(\d+)/(\d+) passed',s).groups())
+    result=run(laser,'test','suite.lsrk','--json')
+    ok,total=result['passed'],len(result['entries'][0]['tests'])
+    print(ok,'passed',result['arms'],flush=True)
     assert ok==total==tests.count('pub fn test_') and ok
     evidence['three_arm_tests']=ok
     evidence['wasm_rows']=int(run('node',root/'wasm.js',vectors))
@@ -159,7 +176,7 @@ def main():
         assert a in src, a
         print(i+1,a,flush=True)
         (work/'mutant.lsrk').write_text(src.replace(a,b,1)+tests)
-        run(laser,'test','mutant.lsrk',reject=True)
+        run(laser,'test','mutant.lsrk','--json',reject=True)
         evidence['commands'][-1]['change']=[a,b]
     evidence['mutants_refused']=sum('change' in row for row in evidence['commands'])
     if mode in ('mutations','differential'):

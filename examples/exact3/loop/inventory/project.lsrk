@@ -1,0 +1,100 @@
+const LO_INVENTORY_HEX: Slice[u8]=b"0123456789abcdef"
+
+fn lo_inventory_hidden(x: u32) -> bool:
+	facets no_gc, fuel
+	if x<128: return x<32 or x==127
+	var low: u32=0
+	var high=LO_INVENTORY_HIDDEN.len/4
+	while low<high:
+		let mid=(low+high)/2
+		if x<LO_INVENTORY_HIDDEN.read_u32_le(mid*4): high=mid
+		else: low=mid+1
+	return low%2!=0
+
+fn lo_inventory_debug(key: Slice[u8], edit dst: Slice[u8], start: u64) -> u64:
+	facets no_gc, fuel
+	var pos=lo_inventory_put(edit dst:,pos:start,s:b"\"")
+	var i: u32=0
+	while i<key.len:
+		let scalar=base_scalar(s:key,at:i)
+		let x=as_u32(scalar)
+		let end=as_u32(scalar>>32)
+		if x==0: pos=lo_inventory_put(edit dst:,pos:,s:b"\\0")
+		else if x==9: pos=lo_inventory_put(edit dst:,pos:,s:b"\\t")
+		else if x==10: pos=lo_inventory_put(edit dst:,pos:,s:b"\\n")
+		else if x==13: pos=lo_inventory_put(edit dst:,pos:,s:b"\\r")
+		else if lo_inventory_hidden(x):
+			pos=lo_inventory_put(edit dst:,pos:,s:b"\\u{")
+			var shift: u32=20
+			while shift>0 and (x>>shift)==0:
+				shift-=4
+			while true:
+				let digit=(x>>shift)&15
+				pos=lo_inventory_put(edit dst:,pos:,s:LO_INVENTORY_HEX.tail(digit).take(1))
+				if shift==0: break
+				shift-=4
+			pos=lo_inventory_put(edit dst:,pos:,s:b"}")
+		else:
+			if x==34 or x==92: pos=lo_inventory_put(edit dst:,pos:,s:b"\\")
+			pos=lo_inventory_put(edit dst:,pos:,s:key.tail(i).take(end-i))
+		i=end
+	return lo_inventory_put(edit dst:,pos:,s:b"\"")
+
+fn lo_inventory_selected(key,names: Slice[u8], spans: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	var start: u32=0
+	var i: u32=0
+	while i<key.len:
+		let scalar=base_scalar(s:key,at:i)
+		if base_whitespace(as_u32(scalar)):
+			if start!=i: break
+			start=as_u32(scalar>>32)
+		i=as_u32(scalar>>32)
+	if i==start: return 2
+	for k in 0..<spans.len:
+		if i-start==as_u32(spans[k]) and names.eq_at(as_u32(spans[k]>>32),key.tail(start).take(i-start)): return 1
+	return 0
+
+@export_abi
+pub fn lo_inventory_project(n: u32, rows: Slice[u32], keys,names: Slice[u8], spans: Slice[u64], edit seen: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if n>rows.len/4 or seen.len<n: return -2
+	if base_validate(names)!=as_u64(names.len): return -1
+	for k in 0..<spans.len:
+		let off=as_u32(spans[k]>>32)
+		if off>names.len or as_u32(spans[k])>names.len-off: return -1
+	for i in 0..<n:
+		let j=4*i
+		if rows[j]>keys.len or rows[j+1]>keys.len-rows[j]: return -1
+		if rows[j+2]>rows.len or rows[j+3]>rows.len-rows[j+2]: return -1
+		let key=keys.tail(rows[j]).take(rows[j+1])
+		if base_validate(key)!=as_u64(key.len): return -1
+		let choice=lo_inventory_selected(key:,names:,spans:)
+		if choice==2: return -3
+		seen[i]=as_u8(choice)
+		for k in 0..<rows[j+3]:
+			if rows[rows[j+2]+k]>=n: return -1
+	var changed=true
+	while changed:
+		changed=false
+		for i in 0..<n:
+			if seen[i]==0: continue
+			for k in 0..<rows[4*i+3]:
+				let target=rows[rows[4*i+2]+k]
+				if seen[target]==0:
+					seen[target]=1
+					changed=true
+	var pos=lo_inventory_put(edit dst:,pos:0,s:b"[")
+	for i in 0..<n:
+		if seen[i]==0: continue
+		let j=4*i
+		if pos!=1: pos=lo_inventory_put(edit dst:,pos:,s:b", ")
+		pos=lo_inventory_put(edit dst:,pos:,s:b"(")
+		pos=lo_inventory_debug(key:keys.tail(rows[j]).take(rows[j+1]),edit dst:,start:pos)
+		pos=lo_inventory_put(edit dst:,pos:,s:b", {")
+		for k in 0..<rows[j+3]:
+			if k!=0: pos=lo_inventory_put(edit dst:,pos:,s:b", ")
+			let a=4*rows[rows[j+2]+k]
+			pos=lo_inventory_debug(key:keys.tail(rows[a]).take(rows[a+1]),edit dst:,start:pos)
+		pos=lo_inventory_put(edit dst:,pos:,s:b"})")
+	return as_i64(lo_inventory_put(edit dst:,pos:,s:b"]"))

@@ -18,6 +18,12 @@ SEEDS=[
     ('live','+elapsed','-elapsed'),
     ('product','0x12801','0x10801'),
     ('registry','action:,','action: 0,'),
+    # These calls used to cross the adapter separately. Challenge each
+    # result inside the new K caller as well as the combined ABI.
+    ('register','ao_registry(flags: snapshot.flags, action:)','snapshot.flags'),
+    ('register','apple_links_install(action:, preferences: false)','0'),
+    ('check_links','apple_links_scan(kinds:, ends:, text:)','0'),
+    ('check_links','apple_links_origin(flags: snapshot.flags, lists: (mask&1)!=0, fetches:, mutations:, foreign: (mask&2)!=0, router:, resources:, answer:)','0'),
     ('bind','word|8','word|4'),
     ('style','return 4','return 3'),
     ('account','return 3','return 2'),

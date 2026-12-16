@@ -12,4 +12,4 @@ for suite in fallback cost; do
     "$LASER" build "${suite}_driver.lsrk" --lean --release --target=wasm32 -o "$suite.wasm"
     node "$here/wasm.mjs" "$suite" | tee "$suite-wasm.log"
 done
-python3 "$here/mutate.py" | tee mutations.log
+python3 "$here/../sweep.py" "$here/mutate.py" -- fallback_driver.lsrk cost_driver.lsrk fallback.bin cost.bin "$here/wasm.mjs" "$here/check.sh" | tee mutations.log

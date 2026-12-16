@@ -1,0 +1,77 @@
+from "shared.lsrk" import LcNode
+from "nodes.lsrk" import lc_node_new
+from "visitors.lsrk" import lc_node_first_empty, lc_node_first_text
+
+// Display defaults in document.rs. Preorder rows are the styles ABI.
+fn lc_ledger_display(element: i32, props: Slice[i32]) -> i32:
+	facets fuel
+	for i in 0..<props.len/6:
+		if props[i*6]==0: return props[i*6+1]
+	if element==0: return 2
+	if element==2: return 4
+	return 0
+
+@export_abi
+pub fn lc_ledger_stratum(i: u32, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if i==0: return lc_ranges_copy(s: b"one visible box", edit dst:)
+	if i==1: return lc_ranges_copy(s: b"an authored zero width or height", edit dst:)
+	if i==2: return lc_ranges_copy(s: b"an empty leaf box", edit dst:)
+	if i==3: return lc_ranges_copy(s: b"text at line-height: normal", edit dst:)
+	if i==4: return lc_ranges_copy(s: b"a percentage that is not a binary fraction", edit dst:)
+	if i==5: return lc_ranges_copy(s: b"right-to-left", edit dst:)
+	if i==6: return lc_ranges_copy(s: b"a reversed flex axis", edit dst:)
+	return -2
+
+// Track the outermost ancestor that hides the subtree or supplies line
+// height. Returning to that depth ends its scope, even under contents.
+@export_abi
+pub fn lc_ledger_strata(nodes, p, x: Slice[i32]) -> u32:
+	facets fuel
+	if nodes.len==0 or nodes.len%8!=0: return 0xffffffff
+	var hidden: u32=0xffffffff
+	var height: u32=0xffffffff
+	var bits: u32=0
+	var visible: Arena[LcNode]=arena_new(0)
+	var next: u32=0
+	for i in 0..<nodes.len/8:
+		let row=nodes.tail(i*8).take(8)
+		let depth=as_u32(row[0])
+		if depth>next or (depth==0 and i!=0): return 0xffffffff
+		next=depth+1
+		if depth>hidden: continue
+		hidden=0xffffffff
+		if depth<=height: height=0xffffffff
+		let first=as_u32(row[4])
+		let count=as_u32(row[5])
+		if first>p.len or count>(p.len-first)/6: return 0xffffffff
+		let props=p.tail(first).take(6*count)
+		let display=lc_ledger_display(element: row[1], props:)
+		if display==1:
+			hidden=depth
+			continue
+		for j in 0..<count:
+			let prop=props.tail(j*6).take(6)
+			let kind=prop[0]
+			let tag=prop[1]
+			if kind==79 and height==0xffffffff: height=depth
+			if display==14: continue
+			if (kind==5 or kind==6) and tag!=0 and prop[2]==0: bits=bits|2
+			let flags=lc_property_flags(p: prop, x:)
+			if flags==0xffffffff: return 0xffffffff
+			if (flags&16)!=0: bits=bits|16
+			if kind==3 and tag==1: bits=bits|32
+			if display==5 and ((kind==32 and (tag==1 or tag==3)) or (kind==33 and tag==2)): bits=bits|64
+		if display==14: continue
+		var box=lc_node_new(id: i, element: as_u32(row[1]))
+		if i+1<nodes.len/8 and nodes[(i+1)*8]>row[0]: box.child_count=1
+		box.text_count=as_u32(row[7])
+		if height!=0xffffffff and box.text_count>0:
+			// This view has only normal-height text. Preserve non-emptiness.
+			box.child_count=1
+			box.text_count=0
+		if not visible.push(box): return 0xffffffff
+	if lc_node_first_empty(edit rows: visible)<visible.len: bits=bits|4
+	if lc_node_first_text(edit rows: visible)<visible.len: bits=bits|8
+	if visible.len==1: bits=bits|1
+	return bits

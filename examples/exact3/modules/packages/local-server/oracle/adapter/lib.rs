@@ -663,28 +663,23 @@ impl L1Reducer for LocalServerReducer {
                 &mut result,
             )
             .unwrap();
+            let closing = args.get("listenerId").and_then(Json::as_u64).unwrap_or(0);
+            let mut key = [0; 20];
+            let mut value = [0; 64];
+            let sizes = ls_patch(tag, id, closing, &result, &mut key, &mut value).unwrap();
+            let key = string(&key[..sizes as u32 as usize]);
+            let value = string(&value[..(sizes >> 32) as usize]);
             let reply = match tag {
                 1 => {
-                    let addr = loopback_origin(SocketAddr::new(
-                        ip(result[0].try_into().unwrap()),
-                        result[1].try_into().unwrap(),
-                    ));
                     next.session["nextId"] = json!(result[2]);
-                    next.session["listeners"][id.to_string()] = json!(addr);
-                    Ok(json!({"listenerId":id,"address":addr}))
+                    next.session["listeners"][key] = json!(value);
+                    Ok(json!({"listenerId":id,"address":value}))
                 }
-                2 => {
-                    let key = args
-                        .get("listenerId")
-                        .and_then(Json::as_u64)
-                        .unwrap_or(0)
-                        .to_string();
-                    Ok(json!(next.session["listeners"]
-                        .as_object_mut()
-                        .and_then(|m| m.remove(&key))
-                        .is_some()))
-                }
-                3 => Err("NON_LOOPBACK_REFUSED".into()),
+                2 => Ok(json!(next.session["listeners"]
+                    .as_object_mut()
+                    .and_then(|m| m.remove(&key))
+                    .is_some())),
+                3 => Err(value),
                 4 | 5 => panic!("attempt to add with overflow"),
                 _ => return (next, effects),
             };

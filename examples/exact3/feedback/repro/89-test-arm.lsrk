@@ -1,0 +1,12 @@
+fn capped(x,limit: u32) -> u32:
+	if x>limit: return limit
+	return x
+
+pub fn test_below() -> bool:
+	return capped(x: 3,limit: 5)==3
+
+pub fn test_equal() -> bool:
+	return capped(x: 5,limit: 5)==5
+
+pub fn test_above() -> bool:
+	return capped(x: 8,limit: 5)==5

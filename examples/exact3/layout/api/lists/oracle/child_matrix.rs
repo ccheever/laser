@@ -74,6 +74,10 @@ fn snapshot(list: &ChildList, source: &ChildList) -> String {
         stored += 1;
     }
     write!(out, " end={:?}", list.get(stored)).unwrap();
+    // A list past its stored children formats them by position.
+    if stored != list.len() {
+        write!(out, " {list:?}").unwrap();
+    }
     out
 }
 

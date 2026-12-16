@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+media.lsrk	10	1	or	and	refused	5	if words.len<7 or ranges.len%2!=0: return 16
+media.lsrk	10	1	words.len<7 or ranges.len%2!=0	true	refused	5	if words.len<7 or ranges.len%2!=0: return 16
+media.lsrk	10	1	<	<=	refused	8	if words.len<7 or ranges.len%2!=0: return 16
+media.lsrk	10	1	words.len<7 or ranges.len%2!=0	false	refused	2	if words.len<7 or ranges.len%2!=0: return 16
+media.lsrk	10	1	!=	==	refused	6	if words.len<7 or ranges.len%2!=0: return 16
+media.lsrk	10	3	2	1	refused	10	if words.len<7 or ranges.len%2!=0: return 16
+media.lsrk	10	3	16	17	refused	13	if words.len<7 or ranges.len%2!=0: return 16
+media.lsrk	10	3	0	1	refused	21	if words.len<7 or ranges.len%2!=0: return 16
+media.lsrk	10	3	2	3	refused	8	if words.len<7 or ranges.len%2!=0: return 16
+media.lsrk	11	1	held	false	refused	7	if held:
+media.lsrk	11	1	held	true	refused	3	if held:
+media.lsrk	12	1	or	and	refused	3	if before==0 or after!=before: return 16
+media.lsrk	12	1	before==0 or after!=before	true	refused	5	if before==0 or after!=before: return 16
+media.lsrk	12	1	==	!=	refused	6	if before==0 or after!=before: return 16
+media.lsrk	12	1	before==0 or after!=before	false	refused	15	if before==0 or after!=before: return 16
+media.lsrk	12	1	!=	==	refused	11	if before==0 or after!=before: return 16
+media.lsrk	14	1	!=	==	refused	4	if ranges.len!=0: return 16
+media.lsrk	14	1	ranges.len!=0	true	refused	7	if ranges.len!=0: return 16
+media.lsrk	14	1	ranges.len!=0	false	refused	5	if ranges.len!=0: return 16
+media.lsrk	14	3	16	15	refused	10	if ranges.len!=0: return 16
+media.lsrk	15	1	<	<=	refused	1	for i in 0..<ranges.len/2:
+media.lsrk	17	1	packed==18446744073709551615	false	SURVIVED	4	if packed==18446744073709551615: return 16
+media.lsrk	17	1	==	!=	refused	5	if packed==18446744073709551615: return 16
+media.lsrk	17	1	packed==18446744073709551615	true	refused	6	if packed==18446744073709551615: return 16
+media.lsrk	17	3	18446744073709551615	18446744073709551614	SURVIVED	13	if packed==18446744073709551615: return 16
+media.lsrk	17	3	16	15	refused	6	if packed==18446744073709551615: return 16
+media.lsrk	18	2	>>	<<	refused	10	let r=CeSpan(first: as_u32(packed>>32),count: as_u32(packed))
+media.lsrk	18	3	32	31	refused	11	let r=CeSpan(first: as_u32(packed>>32),count: as_u32(packed))
+media.lsrk	19	1	r.count>4294967295-r.first or as_u64(r.count)!=ranges[i*2+1]	true	refused	4	if r.count>4294967295-r.first or as_u64(r.count)!=ranges[i*2+1]: return 16
+media.lsrk	19	1	>	>=	refused	8	if r.count>4294967295-r.first or as_u64(r.count)!=ranges[i*2+1]: return 16
+media.lsrk	19	1	!=	==	refused	8	if r.count>4294967295-r.first or as_u64(r.count)!=ranges[i*2+1]: return 16
+media.lsrk	19	1	or	and	refused	3	if r.count>4294967295-r.first or as_u64(r.count)!=ranges[i*2+1]: return 16
+media.lsrk	19	1	r.count>4294967295-r.first or as_u64(r.count)!=ranges[i*2+1]	false	refused	9	if r.count>4294967295-r.first or as_u64(r.count)!=ranges[i*2+1]: return 16
+media.lsrk	19	2	-	+	refused	7	if r.count>4294967295-r.first or as_u64(r.count)!=ranges[i*2+1]: return 16
+media.lsrk	19	2	+	-	refused	15	if r.count>4294967295-r.first or as_u64(r.count)!=ranges[i*2+1]: return 16
+media.lsrk	19	3	16	17	refused	9	if r.count>4294967295-r.first or as_u64(r.count)!=ranges[i*2+1]: return 16
+media.lsrk	19	3	1	2	refused	10	if r.count>4294967295-r.first or as_u64(r.count)!=ranges[i*2+1]: return 16
+media.lsrk	20	1	words[4]==0	true	refused	3	if words[4]==0:
+media.lsrk	20	1	words[4]==0	false	SURVIVED	3	if words[4]==0:
+media.lsrk	20	1	==	!=	refused	5	if words[4]==0:

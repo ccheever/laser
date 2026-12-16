@@ -2,6 +2,7 @@ from pathlib import Path
 import hashlib, re, shlex, json, os, platform, shutil, subprocess, sys
 
 from module import joined
+from bridge import workspace, bridge
 env = os.environ
 laser = str(Path(shutil.which(env['LASER'])).resolve())
 def pin(name,checkout):
@@ -85,8 +86,8 @@ def run(name, args, expect=True, cwd=tmp):
     (tmp/(name+'.log')).write_text(proc.stderr+proc.stdout)
     if (proc.returncode==0)!=expect:
         raise RuntimeError(name+'\n'+proc.stderr[-3000:]+proc.stdout[-2000:])
-    print(name,proc.stdout.strip().split('\n')[-1][:150] if name in ('replay','node','platform') or not expect else 'ok',flush=True)
-    return proc.stdout+proc.stderr if not expect or name=='integrated' else proc.stdout
+    print(name,proc.stdout.strip().split('\n')[-1][:150] if name=='node' else 'ok',flush=True)
+    return proc.stdout
 
 def sha(s):
     return hashlib.sha256(s).hexdigest()
@@ -104,7 +105,7 @@ rust = Path(env.get('RUST_TREE') or env['EXACT3_BASE']).resolve()
 tree = tmp / 'workspace'
 pkg = tree / 'modules/packages/background'
 if tree.exists(): shutil.rmtree(tree)
-shutil.copytree(rust, tree, dirs_exist_ok=True, symlinks=True, ignore=shutil.ignore_patterns(".git","target"))
+workspace(rust,tree)
 (pkg/'examples').mkdir(exist_ok=True)
 (pkg/'examples/bg_refusals').mkdir(exist_ok=True)
 shutil.copyfile('oracle/refusals.rs',pkg/'examples/bg_refusals/mod.rs')
@@ -140,22 +141,22 @@ cases=list(tests())
 private=['pub fn test_bg_'+piece for piece in Path('oracle/private.lsrk').read_text().split('pub fn test_bg_')[1:]]
 cases.extend(private)
 (tmp/'replay.lsrk').write_text(src+'\n'+'\n'.join(cases))
-replay=run('replay',[laser,'test','replay.lsrk'])
-assert f'{len(cases)}/{len(cases)} passed' in replay
+from test_report import verify_tests
+assert len(verify_tests(run,laser,'replay','replay.lsrk',(tmp/'replay.lsrk').read_text()))==len(cases)
 from sources import source_replay
 from wasm import replay_wasm
 from mutations import check_mutations
 source_count=source_replay(pkg,cargo,tree,tmp,lit,laser,run)
 replay_wasm(tmp,rows,wire,pack,laser,run)
+bridge(pkg/'examples/bridge',tmp)
+shutil.copyfile('oracle/traits.rs',pkg/'examples/doors/traits.rs')
 shutil.copyfile('oracle/generated.rs',pkg/'examples/bg_generated.rs')
-shutil.copyfile(tmp/'abi/background.rs',pkg/'examples/doors/background.rs')
 run('generated-build',['cargo','rustc','--offline','--locked','--release','--example','bg_generated',
     '--','-Lnative='+str(tmp),'-lstatic=bg'],cwd=pkg)
 generated=json.loads(run('generated',['../release/examples/bg_generated']))
 entries=set(re.findall(r'@export_abi\npub fn (bg_\w+)\((?!edit )',src))
 assert entries==set(generated) and min(generated.values())>=1_000_000,generated
 (pkg/'examples/bg_generated.rs').unlink()
-(pkg/'examples/doors/background.rs').unlink()
 refused=check_mutations(src,cases,tmp,laser,run)
 evidence['rung2']=dict(commands=commands,vectors=len(rows),vector_sha256=sha(vectors.encode()),
     host_commands=sum(len(row[1]) for row in rows if row[0]=='host'),

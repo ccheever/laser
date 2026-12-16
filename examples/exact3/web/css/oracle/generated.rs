@@ -1,6 +1,7 @@
 mod native {
     include!("webcss.rs");
 }
+mod file_map;
 fn main() {
     let mut seed=0xd7e08acdu32;
     let mut next=||{seed=seed.wrapping_mul(1664525).wrapping_add(1013904223);seed>>8};
@@ -25,7 +26,7 @@ fn main() {
     }
     sheet.finalize();
     assert_eq!(native::web_css_finalize(&mut s,&data),Ok(3));
-    let mut counts=[0u32;3];
+    let mut counts=[0u32;4];
     let mut stack=[0u32;12];
     for _ in 0..1_000_000 {
         let mut raw=String::new();
@@ -65,6 +66,35 @@ fn main() {
         assert!(n>=0,"{text:?}");
         assert_eq!(&dst[..n as usize],expected.as_bytes(),"{text:?}");
         counts[2]+=1;
+        // Compare the entire publication and both metadata maps, including
+        // a binary file with a marker and paths not in this publication.
+        let mut bytes=text.into_bytes();
+        if mask%7==0 {bytes.extend([0xff,29,mask as u8]);}
+        let mut files=BTreeMap::from([("λ".into(),bytes),("a".into(),vec![29,255])]);
+        let flat=file_map::flat(&files);
+        let end=files["λ"].len();
+        let mut activation=BTreeMap::from([("λ".into(),0..end)]);
+        let mut docs=BTreeMap::new();
+        let mut g=vec![0,0,0,0,2,4,1,0,0,end as u32];
+        let mut names="λ";
+        if mask&1!=0 {
+            docs.insert("λ".to_string(),regions::Document{activation:0..end,shape_bytes:0,
+                view:0..end,edits:vec![]});
+            names="λλ";
+            g.extend([4,6,2,0,0,end as u32,0,end as u32]);
+        }
+        sheet.finalize_files(&mut files,&mut docs,&mut activation);
+        let mut updated=[0;18];
+        let n=native::web_css_publish(&s,&data,&flat,names.as_bytes(),&g,&mut updated,&mut flags,&mut dst).unwrap();
+        assert!(n>=0,"{flat:?} {g:?} {n}");
+        assert_eq!(&dst[..n as usize],file_map::flat(&files),"{flat:?} {g:?}");
+        let range=&activation["λ"];
+        assert_eq!(&updated[8..10],&[range.start as u32,range.end as u32],"{flat:?} {g:?}");
+        if let Some(doc)=docs.get("λ") {
+            assert_eq!(&updated[14..],&[doc.activation.start as u32,doc.activation.end as u32,
+                doc.view.start as u32, doc.view.end as u32],"{flat:?} {g:?}");
+        }
+        counts[3]+=1;
     }
     println!("{counts:?}");
 }
