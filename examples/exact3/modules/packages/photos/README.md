@@ -20,7 +20,7 @@ The adapter supplies storage, translates the public Rust types, uses serde to cr
 | `PACKAGE_ID` | ph_declaration.package_id |
 | `MediaKind` | ph_mime and ph_validate_android_media_uri tags 1 and 2 |
 | `PhotosError` | ph_load, ph_mime, ph_stage, ph_message and host I/O error |
-| `validate_android_media_uri` | ph_validate_android_media_uri |
+| `validate_android_media_uri` | ph_uri_part and ph_validate_android_media_uri |
 | `PhotosSession` | ph_load flag and sorted request set |
 | `PhotosSession::begin_load` | ph_load op 1 |
 | `PhotosSession::cancel_load` | ph_load op 2 |
@@ -44,7 +44,7 @@ The adapter supplies storage, translates the public Rust types, uses serde to cr
 | `PickPolicy` | ph_default four-word policy |
 | `PickPolicy::default` | ph_default |
 | `PickedAttachment` | ph_stage and ph_asset_json with host materialization |
-| `validate_mime_and_size` | ph_mime |
+| `validate_mime_and_size` | ph_trim_part and ph_mime |
 | `NativePhotosHost` | ph_stage, ph_queue and ph_result |
 | `NativePhotosHost::new` | ph_stage op 0 |
 | `NativePhotosHost::session_id` | ph_stage word 0 |
