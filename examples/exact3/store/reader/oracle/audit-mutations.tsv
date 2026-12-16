@@ -77,3 +77,4 @@ native.lsrk	if status!=0: return status\n\treturn 0\n\nfn sr_version	if false: r
 parts.lsrk	if end-p<2: return SR_INDEX\n\t\t\t\t\tlet m=sr16	if false: return SR_INDEX\n\t\t\t\t\tlet m=sr16	escaped
 log.lsrk	if ok==SR_SPACE: return ok	if false: return ok
 log.lsrk	if status!=1 and not sr_drop(edit b: b, to: start): return SR_SPACE	if false: return SR_SPACE
+parts.lsrk	if not sr_footer(b: b, base: p, size: a.size, stated: a.sum, oldest: false): return SR_FOOTER	if false: return SR_FOOTER
