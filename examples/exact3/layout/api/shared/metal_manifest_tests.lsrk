@@ -1,0 +1,70 @@
+pub fn test_la_metal_compute_stage() -> bool:
+	facets fuel
+	var variant=la_metal_variant_empty()
+	var row=la_metal_stage_empty()
+	var slot=la_metal_slot_empty()
+	var dst: FixedArray[u8, 1024]=fixed_new()
+	if row.pulling or row.needs_sizes or row.sizes!=256: return false
+	let s=LA_METAL_COMPUTE
+	var extended: FixedArray[u8, 443]=fixed_new()
+	for i in 0..<442: extended[i]=s[i]
+	if la_metal_variant_open(edit variant:, owner: 1, cfg: 270475008, s: extended.as_slice(), edit dst: dst.as_mut_slice())==0: return false
+	let owner: u64=0x100000005
+	let cfg: u32=270475008
+	if la_metal_variant_open(edit variant:, owner:, cfg:, s: s.take(441), edit dst: dst.as_mut_slice())==0: return false
+	if la_metal_variant_open(edit variant:, owner:, cfg: cfg+1, s:, edit dst: dst.as_mut_slice())==0: return false
+	if variant.live or variant.generation!=0: return false
+	if la_metal_variant_open(edit variant:, owner:, cfg:, s:, edit dst: dst.as_mut_slice())!=0: return false
+	if not variant.live or variant.generation!=1 or variant.owner!=owner or variant.target!=0 or variant.length!=442 or variant.layouts!=96 or variant.abi!=104 or variant.reflection!=175 or variant.stages!=262 or variant.libraries!=355: return false
+	if la_metal_variant_open(edit variant:, owner:, cfg:, s:, edit dst: dst.as_mut_slice())==0: return false
+	let shader=s.tail(32).take(32)
+	let digest=s.tail(64).take(32)
+	if not la_metal_find_stage(variant:, owner:, s:, shader:, digest:, entry: b"test", stage: 3, edit row:): return false
+	if row.index!=0 or row.stage!=3 or row.owner!=owner or row.generation!=1 or row.wgsl!=270 or row.msl!=282 or row.bindings!=296 or row.vertices!=318 or row.sizes!=30 or row.fields!=328 or not row.needs_sizes or row.pulling: return false
+	if row.max_buffer!=30 or row.max_texture!=0 or row.max_sampler!=0 or row.x!=8 or row.y!=8 or row.z!=1 or row.library!=371 or row.length!=71 or not gm_eq(s:, p: row.library, text: b"MTLB"): return false
+	if not la_metal_find_slot(variant:, owner:, s:, row:, group: 0, binding: 1, edit slot:): return false
+	if slot.group!=0 or slot.binding!=1 or slot.stage!=3 or slot.buffer!=0 or slot.sampler!=256 or slot.texture!=256 or slot.has_array or slot.array_size!=0: return false
+	if la_metal_find_slot(variant:, owner:, s:, row:, group: 1, binding: 1, edit slot:) or la_metal_find_slot(variant:, owner:, s:, row:, group: 0, binding: 2, edit slot:): return false
+	if la_metal_find_stage(variant:, owner:, s:, shader: shader.take(31), digest:, entry: b"test", stage: 3, edit row:): return false
+	if la_metal_find_stage(variant:, owner:, s:, shader: digest, digest:, entry: b"test", stage: 3, edit row:): return false
+	if la_metal_find_stage(variant:, owner:, s:, shader:, digest: digest.take(31), entry: b"test", stage: 3, edit row:): return false
+	if la_metal_find_stage(variant:, owner:, s:, shader:, digest: shader, entry: b"test", stage: 3, edit row:): return false
+	if la_metal_find_stage(variant:, owner:, s:, shader:, digest:, entry: b"tes", stage: 3, edit row:): return false
+	if la_metal_find_stage(variant:, owner:, s:, shader:, digest:, entry: b"tesT", stage: 3, edit row:): return false
+	if la_metal_find_stage(variant:, owner:, s:, shader:, digest:, entry: b"test", stage: 0, edit row:): return false
+	if la_metal_find_stage(variant:, owner: 5, s:, shader:, digest:, entry: b"test", stage: 3, edit row:): return false
+	if la_metal_find_stage(variant:, owner:, s: s.take(441), shader:, digest:, entry: b"test", stage: 3, edit row:): return false
+	if la_metal_find_stage(variant:, owner:, s:, shader:, digest:, entry: b"test_", stage: 3, edit row:): return false
+	if row.x!=8 or row.library!=371: return false
+	if la_metal_variant_close(edit variant:, owner: 5, generation: 1) or la_metal_variant_close(edit variant:, owner:, generation: 2): return false
+	if not la_metal_variant_close(edit variant:, owner:, generation: 1): return false
+	if la_metal_variant_close(edit variant:, owner:, generation: 1): return false
+	if la_metal_find_stage(variant:, owner:, s:, shader:, digest:, entry: b"test", stage: 3, edit row:): return false
+	if la_metal_variant_open(edit variant:, owner:, cfg:, s:, edit dst: dst.as_mut_slice())!=0 or variant.generation!=2: return false
+	return not la_metal_find_slot(variant:, owner:, s:, row:, group: 0, binding: 1, edit slot:)
+
+pub fn test_la_metal_stage_order() -> bool:
+	facets fuel
+	var variant=la_metal_variant_empty()
+	var row=la_metal_stage_empty()
+	var dst: FixedArray[u8, 1024]=fixed_new()
+	let s=LA_METAL_STAGES
+	if la_metal_variant_open(edit variant:, owner: 2, cfg: 270475008, s:, edit dst: dst.as_mut_slice())!=0: return false
+	let shader=s.tail(32).take(32)
+	let digest=s.tail(64).take(32)
+	if not la_metal_find_stage(variant:, owner: 2, s:, shader:, digest:, entry: b"other", stage: 0, edit row:): return false
+	if row.index!=1 or not row.pulling or row.stage!=0 or row.library!=769 or row.length!=72 or not gm_eq(s:, p: row.library, text: b"MTLB"): return false
+	if not la_metal_find_stage(variant:, owner: 2, s:, shader:, digest:, entry: b"fragment", stage: 1, edit row:): return false
+	return row.index==2 and row.stage==1 and row.library==849 and row.length==75 and row.z==0 and not row.pulling
+
+pub fn test_la_metal_slot_spaces() -> bool:
+	facets fuel
+	var variant=la_metal_variant_empty()
+	var row=la_metal_stage_empty()
+	var slot=la_metal_slot_empty()
+	var dst: FixedArray[u8, 1024]=fixed_new()
+	let s=LA_METAL_SPACES
+	if la_metal_variant_open(edit variant:, owner: 4, cfg: 270475008, s:, edit dst: dst.as_mut_slice())!=0: return false
+	if not la_metal_find_stage(variant:, owner: 4, s:, shader: s.tail(32).take(32), digest: s.tail(64).take(32), entry: b"test", stage: 0, edit row:): return false
+	if not la_metal_find_slot(variant:, owner: 4, s:, row:, group: 0, binding: 2, edit slot:): return false
+	return slot.buffer==256 and slot.texture==256 and slot.sampler==0 and not slot.has_array and slot.array_size==0

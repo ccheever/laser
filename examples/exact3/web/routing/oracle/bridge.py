@@ -35,15 +35,6 @@ def tables(body):
     end=body.index('\n            })',start)
     body=body[:start]+'''                let raw=plan.str(rd.param_map);
                 route_fields(1,raw).into_iter().map(|[a,b,i]|(&raw[a..i],&raw[i+1..b])).collect()'''+body[end:]
-    start=body.index('    let parts: Vec<_> = if r.notfound')
-    end=body.index('    let mut row = json!',start)
-    body=body[:start]+'''    let spans=route_fields(2+r.notfound as u32,pattern);
-    let parts:Vec<_>=spans.iter().map(|&[a,b,_]|&pattern[a..b]).collect();
-    let spell:Vec<String>=spans.iter().map(|&[a,b,literal]|{
-        let p=&pattern[a..b];
-        if literal==0 {p.to_owned()}else{exact_location::url::canonical(&format!("/{p}"))[1..].into()}
-    }).collect();
-'''+body[end:]
     start=body.index('    let parameters = |r: &RoutesRow|')
     end=body.index('    let kinds = scroll_kinds(plan);',start)
     return body[:start]+'''    let (table,index)=route_table_facts(plan);

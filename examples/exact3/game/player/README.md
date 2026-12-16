@@ -32,7 +32,7 @@ The owner of each row is specified by its module above. Public fields and cases 
 | lib | Player::queued | Mixer query |
 | lib | Player::push | ply_batch, ply_player_push, ply_ledger and K Audio wire and mixer requests |
 | lib | Player::set_master_volume | ply_volume, ply_set_volume |
-| lib | Player::render | ply_mix, ply_produce, ply_tick, ply_held, ply_ramp, ply_apply |
+| lib | Player::render | ply_mix, ply_compact, ply_produce, ply_feed, ply_tick, ply_held, ply_ramp, ply_apply |
 | lib | Player::render_interleaved | render and ply_interleave |
 | handoff | MAX_HANDOFF_BATCHES | ply_max_handoff_batches |
 | handoff | MAX_BATCH_BYTES | ply_max_batch_bytes |
@@ -40,8 +40,8 @@ The owner of each row is specified by its module above. Public fields and cases 
 | handoff | BatchPacket | PlyPacket and byte loan |
 | handoff | BatchQueue | PlyRing, metadata triples, packed payload and host mutex |
 | handoff | BatchQueue::new | ply_queue |
-| handoff | BatchQueue::try_push | ply_envelope, ply_plan, ply_admit and ply_packet_write |
-| handoff | BatchQueue::drain_into | ply_clear, ply_drain and host dispatch |
+| handoff | BatchQueue::try_push | ply_envelope, ply_plan and ply_enqueue |
+| handoff | BatchQueue::drain_into | ply_clear, ply_drain, ply_transfer and host dispatch |
 | handoff | BatchQueue::len | PlyRing.count |
 | handoff | BatchQueue::is_empty | PlyRing.count |
 | handoff | BatchQueue::dropped | PlyRing.dropped |
@@ -54,8 +54,8 @@ The owner of each row is specified by its module above. Public fields and cases 
 | output | MAX_REALTIME_COMMANDS | ply_max_realtime_commands |
 | output | AudioStreamState | ply_stream packed generation and rate |
 | output | AudioBatchSender | host shared handle and PlyRing |
-| output | AudioBatchSender::try_push | ply_post |
-| output | AudioBatchSender::try_push_for_generation | ply_generation then ply_post |
+| output | AudioBatchSender::try_push | ply_store and ply_post |
+| output | AudioBatchSender::try_push_for_generation | ply_generation then ply_store and ply_post |
 | output | AudioBatchSender::stream_state | host atomic load of ply_stream word |
 | output | AudioBatchSender::active_sample_rate | low word of ply_stream |
 | output | AudioBatchSender::generation | high word of ply_stream |
@@ -73,7 +73,7 @@ The owner of each row is specified by its module above. Public fields and cases 
 | output | AudioRenderNode::realtime_skips | host atomic counter for ply_callback busy action |
 | output | AudioRenderNode::rendered_frames | host atomic counter for ply_callback publish action |
 | output | AudioRenderNode::player_counter | ply_all behind mixer lock |
-| output | AudioPull::{configure,active_sample_rate,set_pause_bit,pause_bits,render_interleaved_realtime,render_planar_realtime} | ply_control, ply_pause, ply_control, ply_pause, ply_control, ply_pause, ply_configure, ply_stream, ply_callback, ply_consume, ply_consume, ply_consume, ply_chunk, ply_stereo, ply_channel, ply_silence_tail and host atomics |
+| output | AudioPull::{configure,active_sample_rate,set_pause_bit,pause_bits,render_interleaved_realtime,render_planar_realtime} | ply_control, ply_pause, ply_configure, ply_stream, ply_callback, ply_consume, ply_fetch, ply_chunk, ply_stereo, ply_channel, ply_silence_tail and host atomics |
 
 ## Reproduction
 
@@ -84,7 +84,7 @@ Set `LASER`, `LASER_LEAN_CHECK`, `LASER_CACHE_DIR` and `CARGO_TARGET_DIR` to the
 - `./check.sh replay` replays the committed vectors and private checks in all three native arms. The per-file sample uses `kmutate FILE.lsrk --root . --max 40 --seed 1 --run "unset SDKROOT && ./check.sh mutant"` on each top-level implementation file. The mutant command joins the copied modules, runs every committed vector and private case, and fails on the first mismatch. See `oracle/kmutate.tsv` and `mutation-survivors.tsv`.
 - `./check.sh bench` checks paired checksums and writes timing and process memory samples to `$CARGO_TARGET_DIR/exact3/player/bench.txt`.
 
-The oracle contains 1,019 source lines and the adapter contains 748 more, counting Python, Rust, JavaScript, C and K under `oracle/`. These counts exclude fixtures, logs, generated bindings and vendor snapshots. The separate vendored Audio adapter contains 1,778 source lines, including its const bridge and dispatch probe. None of this scaffolding contributes to the port.
+The oracle contains 1,114 source lines and the adapter contains 761 more, counting Python, Rust, JavaScript, C and K under `oracle/`. These counts exclude fixtures, logs, generated bindings and vendor snapshots. The separate vendored Audio adapter contains 1,778 source lines, including its const bridge and dispatch probe. None of this scaffolding contributes to the port.
 
 The overlay checks the original tests byte for byte and records successful K calls by test thread and function. The test rows describe native execution. A trace shows which cases reached K and which functions ran across each suite. It cannot establish that every assertion depends on K. See `research.md` for the scope of the standalone comparisons and the mixed services.
 
@@ -92,12 +92,14 @@ The comparisons use bytes, integer values and digests. No arithmetic NaN payload
 
 ## Recorded scope
 
-The check requires a freestanding Audio and Player Wasm module. It records the sorted player exports instead of a linker-dependent byte count. K constructs Player messages using the decimal writer from base 006. The Audio dependency supplies the nested reason. Of 64 local exports, 51 were observed directly in the original crate tests. Supplemental cases and examples exercise all remaining exports. The traces are recorded separately.
+K writes and retrieves realtime packets in one initialized store, enqueues packed batches, moves the sample FIFO and applies the fade before advancing the clock. The combined Audio and Player module also builds for Wasm. Host code binds the scheduler, stream factory, mutexes, atomics and typed storage.
 
-Verified with Laser `9d7587d8ff26367b49c573e7b913cfbdd79e2d64`, `rustc 1.100.1 (20ddd0171 2026-11-25)` and Exact3 `fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f` on macOS-27.2.1-arm64-arm-64bit. The native harness requires 1,473 distinct test and entry pairs from `oracle/adapter/calls.json`. The result controls in `evidence.json` must pass with the normal K binding and fail with a corrupted return value. See [the audit response](AUDIT-RESPONSE.md) for the probes and remaining limits.
+Laser `3214567e49a7c269f30b969994aa3e2fde1541a2`, `rustc 1.100.1 (20ddd0171 2026-11-25)` and Exact3 `fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f` ran on macOS-27.2.1-arm64-arm-64bit. All 188 comparisons ran on optimized native, ASan/UBSan, Pilot and Node Wasm. The generated native comparison checked 4,000,000 input/function pairs.
 
-The following files have partial coverage.
+The native harness requires 1,483 test and function pairs in `oracle/adapter/calls.json`. The original tests reached 53 of 71 local exports. Supplemental checks and examples exercise the remainder. The harness corrupts 7 individual results and checks the observable failure. The earlier review is in [AUDIT-RESPONSE.md](AUDIT-RESPONSE.md).
 
-- `src/handoff.rs` — K controls the packet queue, admission, drain order and music requests. Rust owns Arc/Mutex, payload storage, scheduler and stream factory calls, and u32 music buffer conversions.
-- `src/lib.rs` — K controls playback, mixer, batch and bank decoding, ledger requests, reservations and volume refusal text. Rust retains typed storage, debug seed selection, receipt dispatch and u32 slice limits on reservations and output.
-- `src/output.rs` — K controls generation, ring admission and draining, pause, stereo order, silence, and bank, tick and sample-rate messages. Rust supplies locks, atomics, host copies, Audio error details and u32 slice conversions.
+The following files retain a Rust boundary.
+
+- `src/handoff.rs` — K admits, copies and publishes each batch in one call, drains packets, supplies payloads and drives music requests. Rust owns Arc and Mutex, resizes loans, invokes scheduler and stream factory callbacks and binds u32 music slices.
+- `src/lib.rs` — K moves the sample FIFO, appends and fades a batch, advances the clock and counts, and drives playback, bank decoding and ledger requests. Rust retains typed Audio handles, owned ledger keys and backing allocations. Individual output slices are u32 bounded.
+- `src/output.rs` — K writes and reads the flat realtime packet store, owns generation, admission, draining, pause, stereo order, silence and diagnostics. Rust initializes the loan and calls host stream, Mutex and atomic operations.

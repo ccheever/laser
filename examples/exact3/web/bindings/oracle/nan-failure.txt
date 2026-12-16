@@ -1,0 +1,4 @@
+thread 'bindings::bindings_probe::harvest_web_bindings_generated' panicked at web/src/bindings_queries.rs:842:13:
+assertion `left == right` failed: 5570: [0, 51, 178, 73, 132, 255, 191, 69, 81, 0, 45, 138, 154, 145, 77, 34, 252, 255, 15, 40]
+  left: [0, 0, 0, 0, 0, 0, 0, 248, 127]
+ right: [0, 45, 138, 154, 145, 77, 34, 252, 255]

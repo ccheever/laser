@@ -39,16 +39,13 @@ def overlay(s):
     }
 
 ''')
-    s=s.replace("        let exe = exact_engine_carrier::built(app)?;",'''        let mut steps=LaunchSteps::new(0);
-        assert_eq!(steps.op,1);
-        let exe=steps.complete(exact_engine_carrier::built(app),false)?;
-        assert_eq!(steps.op,2);''')
+    s=replace(s,"pub fn built()", "/// The app-source carriers",Path("oracle/adapter/builder.rs").read_text()+"\n")
     s=s.replace("    owned: bool,","").replace("            owned: false,","")
     s=s.replace("        self.owned = true;","")
     s=s.replace("        self.owned\n","        ses_carrier_owned(self.carried.inbox.lock().flags).unwrap()\n")
-    s=replace(s,"        Self {\n            process,","    }\n}",'''        Self::links(process,None,Some(crate::origin::start),Some(crate::origin::PreparedCollection::compile_in),None)
+    s=replace(s,"        Self {\n            process,","    }\n}",'''        Self::links(registered(process),None,Some(crate::origin::start),Some(crate::origin::PreparedCollection::compile_in),None)
 ''')
-    s=replace(s,"        Self {\n            process,","    /// Link the writer",'''        Self::links(process,Some(module),None,None,None)
+    s=replace(s,"        Self {\n            process,","    /// Link the writer",'''        Self::links(registered(process),Some(module),None,None,None)
     }
 
     fn links(process:Carrying,module:Option<ModuleFactory>,

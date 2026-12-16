@@ -1,0 +1,47 @@
+// This fixture joins the module like a typed builder in contract/types.
+// Build and check once. Keep the original row and error handles.
+fn borrow_fixture(path: Slice[u8], edit h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if not rtInit(edit h: h): return 0
+  let row=rtNew(kind: RT_MAP, edit h: h)
+  let named=rtPut(a: row, key: b"name", v: rtStr(s: b"home", edit h: h), edit h: h)
+  let pattern=rtPut(a: named, key: b"pattern", v: rtStr(s: path, edit h: h), edit h: h)
+  let rows=rtAdd(a: rtNew(kind: RT_LIST, edit h: h), v: pattern, edit h: h)
+  let root=rtPut(a: rtNew(kind: RT_MAP, edit h: h), key: b"routes", v: rows, edit h: h)
+  return rtTable(table: root, edit h: h)
+
+pub fn test_route_typed_check() -> bool:
+  facets no_gc, fuel
+  var h: FixedArray[u32, 512]=fixed_new()
+  let t=borrow_fixture(path: b"/", edit h: h.as_mut_slice())
+  if t==0 or route_table_check(t: t, edit h: h.as_mut_slice())!=0: return false
+  let table=route_table_borrow(h: h.as_slice())
+  if table.handle!=t or table.params!=0 or table.routes!=1 or table.pattern_index!=0 or table.fallback!=RT_NONE: return false
+  if route_table_route_id(table:, name: b"home", h: h.as_slice())!=0: return false
+  if route_table_check(t: t, edit h: h.as_mut_slice())!=RT_NONE: return false
+  return h[4]==table.words and h[6]==t and rtAt(a: t, i: 9, h: h.as_slice())==1
+
+pub fn test_route_typed_refused() -> bool:
+  facets no_gc, fuel
+  var h: FixedArray[u32, 1024]=fixed_new()
+  let t=borrow_fixture(path: b"/away", edit h: h.as_mut_slice())
+  let err=route_table_check(t: t, edit h: h.as_mut_slice())
+  if err==0 or err==RT_NONE or h[6]!=0: return false
+  let key=rtGet(a: err, key: b"code", h: h.as_slice())
+  if not rtIs(a: key, s: b"route-root", h: h.as_slice()): return false
+  let bad=route_table_borrow(h: h.as_slice())
+  if bad.handle!=0: return false
+  if route_table_check(t: RT_NONE, edit h: h.as_mut_slice())!=RT_NONE: return false
+  var tiny: FixedArray[u32, 16]=fixed_new()
+  let small=borrow_fixture(path: b"/", edit h: tiny.as_mut_slice())
+  return route_table_check(t: small, edit h: tiny.as_mut_slice())==RT_NONE and tiny[6]==0
+
+pub fn test_route_typed_short_error() -> bool:
+  facets no_gc, fuel
+  // The draft fits, but the complete route-root diagnostic does not.
+  var h: FixedArray[u32, 512]=fixed_new()
+  let t=borrow_fixture(path: b"/away", edit h: h.as_mut_slice())
+  if t==0 or h[5]!=0: return false
+  if route_table_check(t: t, edit h: h.as_mut_slice())!=RT_NONE: return false
+  let bad=route_table_borrow(h: h.as_slice())
+  return h[5]!=0 and h[6]==0 and bad.handle==0

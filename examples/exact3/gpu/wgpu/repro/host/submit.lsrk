@@ -1,0 +1,4 @@
+// submit.rs retains independently pollable error futures between calls.
+record WgPendingScope:
+	command: u32
+	poll: fn(u32) -> u32

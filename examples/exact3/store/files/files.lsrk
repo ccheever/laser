@@ -1,29 +1,7 @@
-const SFL_NOT_FOUND: u32=1
-const SFL_SHORT_READ: u32=2
-const SFL_NO_SPACE: u32=3
-const SFL_HOST: u32=4
-const SFL_ACCESS_DENIED: u32=5
-
-fn sfl_len(file: u32) -> SflRequest:
-	return SflRequest(op: 1, file:, at: 0, bytes: 0)
-
-fn sfl_read(file: u32, at: u64, edit dst: Slice[u8]) -> SflRequest:
-	return SflRequest(op: 2, file:, at:, bytes: as_u64(dst.len))
-
-fn sfl_write(file: u32, at: u64, src: Slice[u8]) -> SflRequest:
-	return SflRequest(op: 3, file:, at:, bytes: as_u64(src.len))
-
-fn sfl_truncate(file: u32, len: u64) -> SflRequest:
-	return SflRequest(op: 4, file:, at: len, bytes: 0)
-
-fn sfl_flush(file: u32) -> SflRequest:
-	return SflRequest(op: 5, file:, at: 0, bytes: 0)
-
 fn sfl_reply(status: u32, length: u64, reason: Slice[u8]) -> SflReply:
 	facets no_gc, fuel
-	if status>SFL_ACCESS_DENIED or not sfl_utf8(reason): return SflReply(status: 6, length: 0, reason: 0)
-	if status<SFL_HOST and reason.len!=0: return SflReply(status: 6, length: 0, reason: 0)
-	return SflReply(status:, length:, reason: reason.len)
+	if not sfl_utf8(reason): return SflReply(status: 6, length: 0, reason: 0)
+	return sfl_code_reply(status:, length:, reason: reason.len)
 
 fn sfl_needed(files: Slice[u32], index: u32) -> u32:
 	return files[index]

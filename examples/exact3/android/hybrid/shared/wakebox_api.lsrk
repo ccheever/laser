@@ -1,0 +1,17 @@
+from "wakebox.lsrk" import AhWakeJob, ah_wake_create, ah_wake_find, ah_wake_reply, ah_wake_call
+
+@export_abi
+pub fn ah_waker_begin(present: bool) -> u32:
+	return ah_wake_find(s:ah_wake_create(present:))
+
+@export_abi
+pub fn ah_waker_next(state: u32,yes: bool) -> u32:
+	if state>0x3ff: return 0
+	var s=AhWakeJob(op:state&255,stage:state>>8)
+	ah_wake_reply(edit s:,yes:)
+	if s.op==0: return 0
+	return (s.stage<<8)|ah_wake_find(s:)
+
+@export_abi
+pub fn ah_waker_use(release: bool,live: u32) -> u32:
+	return ah_wake_call(release:,live:)

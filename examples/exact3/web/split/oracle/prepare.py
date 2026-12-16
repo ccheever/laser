@@ -14,10 +14,15 @@ def prepare():
     for f in ('src/regions/data_split_tests.rs','tests/delivery-cold-scroll.rs'):
         assert (tree/'web'/f).read_bytes()==(root/'web'/f).read_bytes()
 
+def view_import():
+    path=Path(os.environ.get('WEB_PARENT','..')).resolve()/'shared/adapter/plan_view.rs'
+    return '#[path = '+json.dumps(str(path))+'] mod split_view;\n'
+
 def harvest():
     prepare()
     for file, additions in [('data_split',['publication','policies']),('data_library',['adapter/semantic','examples','adapter/initializers','initializers']),('data_arms',['adapter/selector','harvest'])]:
         with (regions/(file+'.rs')).open('a') as out:
+            if file=='data_arms': out.write('\n'+view_import())
             for add in additions:
                 out.write('\n'+Path('oracle/'+add+'.rs').read_text())
     split=regions/'data_split.rs'

@@ -1,46 +1,59 @@
 # Exact plan analysis
 
-Ten source files (3,293 lines) are complete at rung 3. One
-file, delivery.rs (547 lines), is partial at rung 3. This accounts
-for all 3,840 newline-terminated lines across eleven files. There
-are no dedicated test files or rows at rungs 0, 1, 2 or 4.
+All 11 source files (3,840 lines) are complete at rung 3. No files
+remain at rungs 0, 1 or 2. There are no dedicated test files or rung 4
+claims. No implementation blocker remains.
 
-## Remaining blocker
+## What moved into K
 
-The two BuildAuthority methods call K in the runtime adapter. Stable
-Rust rejects the same calls inside const functions with E0015. The
-separate const-compatible build implements those two operations as
-Rust tag construction and access. Its const consumer matches stock
-Rust. This leaves delivery.rs partial. No other source file is blocked.
-See BLOCKERS.md and AUDIT-RESPONSE.md for the two review responses.
+delivery.rs (547 lines) was the last partial row. K now supplies the
+development constructor and the authority predicate in Rust const
+expressions as well as runtime calls. The adapter executes the actual
+compiled K Wasm bodies in both contexts. The Rust-only const variant
+and handwritten debug formatter were removed. Native K still owns receipt
+parsing and admission. Production omits the development constructor.
 
-## Clean check
+The small interpreter implements only the straight-line i32 instructions
+emitted for these two exports. A new compiler could require additional
+instruction support. Node's direct execution matched 519 scalar checks
+across the production and linked modules. Both injected Rust answers
+failed the Wasm execution probes. The same adapter library passed the
+const consumer, runtime replay and generated comparisons.
 
-The full check passed on Linux x86-64 in a Git archive of
-5938e4ce1c21e279beca7e478b61bf6166973583. The before and after hashes
-matched for all 176 archived crate files. The check used compiler
-91ed8193ec878057442a32463ff2c33e4a7b57be,
+## Verification
+
+The untouched prior revision passed its full check with Update 7 using
+its original snapshot directory. The first merged-tree run stopped on
+the stale 006 marker. All six vendored files match 007 byte for byte.
+The final run used an archive of the staged source and proposed coverage
+row. The before and after hashes matched for all 184 archived crate files.
+The committed implementation, test sources, vectors and coverage match
+that archive. Evidence, measurement tables and documentation were
+refreshed after execution.
+
+Linux x86-64 ran compiler 3214567e49a7c269f30b969994aa3e2fde1541a2,
 rustc 1.100.1 (20ddd0171 2026-11-25) and Exact3
-fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f. The receipt is saved as
-evidence.json. macOS arm64 was unavailable.
+fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f. macOS arm64 was unavailable.
+The complete receipt is in evidence.json.
 
 All 12 Lean builds passed and produced native and Wasm code. Across
-these builds, 8,142 of 14,322 sites were approved with 6,180 residual
-sites retaining runtime checks. Production had 1,902 of 3,346 sites approved and 1,444 residual.
-The development link had 1,903 of 3,347 sites approved and 1,444 residual.
+these builds, 8,165 of 14,324 sites were approved with 6,159 residual
+sites retaining runtime checks. Production had 1,904 of 3,346 sites approved and 1,442 residual.
+The development link had 1,906 of 3,348 sites approved and 1,442 residual.
 A separate build from K, vendor, order and join.py with RUST_TREE unset
 produced identical joined source, native library and Wasm module.
 
 The 34 Laser tests passed on Pilot, optimized native and native
 ASan/UBSan. All 10,572 vectors passed on those arms and Wasm, including
 10,518 answers or refusals and 54 expected panics. Production and
-development Wasm replayed the same corpus with their respective authority
-policies. All 85 hand-seeded faults failed their designated tests.
+development Wasm replayed the same corpus under their respective authority
+policies. All 86 hand-seeded faults failed their designated tests. Every
+version 2 test report identified the requested path and completed entry.
 
 | Suite | Cases | Panics included | Rejected faults |
 |---|---:|---:|---:|
 | check | 21 | 0 | 5 |
-| delivery | 464 | 0 | 11 |
+| delivery | 464 | 0 | 12 |
 | device | 885 | 0 | 9 |
 | page | 6,570 | 0 | 5 |
 | project | 569 | 24 | 7 |
@@ -55,23 +68,25 @@ All 28 inline analysis tests and 9 exact-plan-kernel-helpers
 tests passed unchanged through K. The 37 test names matched Cargo.
 The dependent wake path and 53 native boundary and ROM comparisons
 passed. The adapter reproduced 10 answer files and 6 panic files.
-Every one of 67 wrapped entries rejected a correct-answer bypass.
-The separate stock substitutions for is_device_line and sends also failed.
+All 67 entries rejected a correct-answer bypass.
 
-The release differential ran 1000000 rounds for each listed entry in
+The release comparison ran 1,000,000 rounds for each listed entry in
 AUDIT-RESPONSE.md with seed 5eed12345678, and checked all
 1,112,064 Unicode scalars. No differences were observed.
-Grid NaNs compare by class. Signed zeros and other results compare by bits.
+The float comparison covered 4,108 values per parameter. NaN results
+compare by class. Signed zeros and all other floats compare by bits.
 
-The additional kmutate survey covered 26 local files, rejected 837 of
-858 seeded changes and had zero timeouts. mutation-survivors.tsv explains
-the 21 equivalent changes and two equivalent reviewer cases. Independent
-entry probes reached all 144 local K functions.
+The combined kmutate survey covered 27 local files, rejected 840 of 861
+changes and had zero timeouts. Both changed K files rejected all four
+faults on Update 7. The per-file table retains the original results and
+pins for the other 25. mutation-survivors.tsv explains the 21 equivalent
+changes and two equivalent reviewer cases. The new entry probes reached
+all 146 local K functions.
 
 ## Cost and scope
 
-The eleven paired page-background samples gave medians of 1,169,827 ns
-for Rust and 8,486,884 ns for K per million calls. Each returned 500,000
+The eleven paired page-background samples gave medians of 1,166,281 ns
+for Rust and 3,033,795 ns for K per million calls. Each returned 500,000
 true answers. This scalar call allocates no heap storage. An earlier
 paired process peaked at 1,536 KiB RSS. The comparison excludes plan
 projection and adapter allocation.
@@ -79,24 +94,21 @@ projection and adapter allocation.
 The following release timings include the adapter and reflect the shared
 host. Each workload also compared the returned values or errors.
 
-    keys 2000 duplicate=false Rust 894.093µs K 2.043258ms
-    keys 2000 duplicate=true Rust 755.455µs K 1.410347ms
-    keys 8000 duplicate=false Rust 4.018574ms K 6.439919ms
-    keys 8000 duplicate=true Rust 3.538843ms K 6.961553ms
-    keys 32000 duplicate=false Rust 18.171635ms K 41.181473ms
-    keys 32000 duplicate=true Rust 43.449419ms K 49.309918ms
-    keys 64000 duplicate=false Rust 38.95453ms K 87.139349ms
-    keys 64000 duplicate=true Rust 41.470147ms K 69.575277ms
-    descending slots 1000 Rust 73.24µs K 280.141µs
-    descending slots 2000 Rust 118.088µs K 532.76µs
-    descending slots 4000 Rust 231.998µs K 1.078259ms
-    descending slots 8000 Rust 470.206µs K 2.36505ms
-    descending slots 16000 Rust 942.515µs K 4.95549ms
+    keys 2000 duplicate=false Rust 872.019µs K 1.403737ms
+    keys 2000 duplicate=true Rust 653.671µs K 1.181824ms
+    keys 8000 duplicate=false Rust 3.985864ms K 5.561331ms
+    keys 8000 duplicate=true Rust 3.336911ms K 6.451917ms
+    keys 32000 duplicate=false Rust 16.68994ms K 24.480898ms
+    keys 32000 duplicate=true Rust 14.010977ms K 21.284969ms
+    keys 64000 duplicate=false Rust 32.12194ms K 40.941643ms
+    keys 64000 duplicate=true Rust 32.302631ms K 45.196812ms
+    descending slots 1000 Rust 64.607µs K 220.611µs
+    descending slots 2000 Rust 113.941µs K 434.913µs
+    descending slots 4000 Rust 199.269µs K 945.068µs
+    descending slots 8000 Rust 417.848µs K 2.003608ms
+    descending slots 16000 Rust 858.359µs K 4.457913ms
 
-K owns the key index, sort, depth masks, grid cursor and error selection.
-The Rust adapter retains backing allocations, type conversions and
-presentation traits. Large grids require host memory for the final Vec.
-The run tested page transitions and remote offsets without allocating
-a multi-gigabyte result. The implementation assumes valid internal plan
-links. See research.md for remaining local representations, historical
-failures and measurement limits.
+Large grids require host memory for the final Vec. The check tests page
+transitions and distant offsets without allocating a multi-gigabyte result.
+Internal plan links must be valid. See research.md for the remaining
+representation costs and measurement limits.

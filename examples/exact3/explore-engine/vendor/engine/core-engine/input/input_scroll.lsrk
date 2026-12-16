@@ -1,0 +1,174 @@
+@export_abi
+pub fn ce_prepare_list_viewports(windows,mounted,ready:bool) -> bool:
+	return windows and mounted and ready
+
+@export_abi
+pub fn ce_list_placement(windows,mounted,resolved:bool) -> bool:
+	return windows and mounted and resolved
+
+@export_abi
+pub fn ce_horizontal_scroll(x,y:u32,flex,row:bool) -> bool:
+	return ((x==2 or x==3) and (y==0 or y==1 or y==4)) or (flex and row)
+
+fn ce_input_finite(bits:u64) -> bool:
+	return (bits&0x7fffffffffffffff)<0x7ff0000000000000
+
+// Offset and optional maximum use the exact f64 parser. A range is
+// optional, a slash with a missing or non-finite endpoint is invalid.
+@export_abi
+pub fn ce_report_scroll(text:Slice[u8],edit dst:Slice[u64]) -> u32:
+	if dst.len<2: return 0
+	var slash:u32=0
+	while slash<text.len and text[slash]!=47: slash+=1
+	let offset=base_read_decimal(s:text.take(slash),single:false)
+	if offset.status!=0 or not ce_input_finite(offset.bits): return 0
+	if slash<text.len:
+		let limit=base_read_decimal(s:text.tail(slash+1),single:false)
+		if limit.status!=0 or not ce_input_finite(limit.bits) or f64_from_bits(limit.bits)<0.0: return 0
+		dst[1]=limit.bits
+		dst[0]=offset.bits
+		return 2
+	dst[0]=offset.bits
+	return 1
+
+fn ce_input_clamp(x,limit:f64) -> f64:
+	if x<0.0: return 0.0
+	if x>limit: return limit
+	return x
+
+@export_abi
+pub fn ce_input_motion(tag:u32,amount,old,limit:f64) -> f64:
+	if tag==0: return 0.0
+	if tag==1: return limit
+	if tag==2: return old+amount
+	return amount
+
+@export_abi
+pub fn ce_input_extent(origin,client:f64,padding:i32,edges:Slice[i32]) -> f64:
+	var extent:f64=0.0
+	for i in 0..<edges.len:
+		let edge=i32_to_f64(edges[i])/64.0-origin
+		if edge>extent: extent=edge
+	let maximum=extent+i32_to_f64(padding)/64.0-client
+	if maximum>=0.0: return maximum
+	return 0.0
+
+// Bits 8 and 9 request anchor remeasurement and record a native range.
+// Low byte identifies Prepare, Anchor, End or NativeClip.
+@export_abi
+pub fn ce_input_window(at,maximum,limit:f64,end,native,actions,appkit,completed,edges,remeasures:bool,edit dst:Slice[u64]) -> u32:
+	if dst.len==0 or not ce_input_finite(f64_to_bits(at)): return 0
+	var offset=at
+	var flags:u32=0
+	if native and actions:
+		offset=ce_input_clamp(x:at,limit:)
+		flags=512
+	if remeasures and offset>maximum and not end: flags=flags|256
+	dst[0]=f64_to_bits(offset)
+	if native and appkit:
+		if completed and limit>0.0 and offset==limit and not edges: return flags|2
+		return flags|3
+	if end: return flags|2
+	return flags|1
+
+@export_abi
+pub fn ce_input_shift(offset,maximum,current,measured,before,after:f64,edit dst:Slice[u64]) -> bool:
+	if dst.len<2: return false
+	var limit=maximum
+	var shown=offset
+	if before!=after:
+		limit=maximum+current-measured
+		if not (limit>=0.0): limit=0.0
+		shown=ce_input_clamp(x:offset+(after-before),limit:)
+	dst[0]=f64_to_bits(shown)
+	dst[1]=f64_to_bits(limit)
+	return true
+
+@export_abi
+pub fn ce_input_scroll_action(horizontal:bool,offset,maximum,w,h:f64,edit dst:Slice[u64]) -> bool:
+	if dst.len<6: return false
+	dst[0]=0
+	dst[1]=0
+	dst[4]=f64_to_bits(w)
+	dst[5]=f64_to_bits(h)
+	dst[2]=dst[4]
+	dst[3]=dst[5]
+	if horizontal:
+		dst[0]=f64_to_bits(offset)
+		dst[2]=f64_to_bits(w+maximum)
+	else:
+		dst[1]=f64_to_bits(offset)
+		dst[3]=f64_to_bits(h+maximum)
+	return true
+
+// The caller passes each returned target back for the next measurement.
+// Reaching either edge changes NativeClip to Anchor even after a retry.
+@export_abi
+pub fn ce_input_edge(start,end:bool) -> u32:
+	if start: return 18
+	if end: return 19
+	return 0
+
+@export_abi
+pub fn ce_input_settle(attempt,target:u32,edge,measured:bool,offset,corrected,maximum,prior,limit:f64,edit next:Slice[u64]) -> u32:
+	if next.len==0 or target>3 or attempt>=10000: return 16
+	var mode=target
+	if edge and mode==3: mode=1
+	var value=ce_input_clamp(x:corrected,limit:maximum)
+	if mode==2: value=maximum
+	if mode==3 and not measured:
+		value=offset
+		if offset>maximum or offset!=offset: value=maximum
+	if not edge and measured and value==prior and maximum==limit:
+		next[0]=f64_to_bits(value)
+		return 0
+	if attempt==9999: return 16
+	next[0]=f64_to_bits(value)
+	return 32+mode
+
+@export_abi
+pub fn ce_input_observed_shown(scroll:bool,revision,held,ack:u64,present:bool,reported,actual:u32,recovering:bool) -> bool:
+	if recovering or not present or reported!=actual: return false
+	return revision==held or (scroll and revision!=0 and revision==ack)
+
+// Effects 32 field, 33 text, 34 back and 35 scroll.
+@export_abi
+pub fn ce_input_observed(kind,phase:u32,capture,editable,router:bool) -> u32:
+	if phase>3: return 4
+	if kind==1 or kind==4:
+		if capture: return 32
+		if not editable: return 4
+		if (kind==1 and phase<2) or phase==2: return 0
+		return 33
+	if kind==0: return 0
+	if kind==2:
+		if phase==3 and router: return 34
+		return 0
+	if kind==3:
+		if phase==2: return 0
+		return 35
+	return 4
+
+@export_abi
+pub fn ce_input_plain_scroll(tag:u32,amount,previous,maximum:f64,edit dst:Slice[u64]) -> bool:
+	if dst.len==0: return false
+	let at=ce_input_motion(tag:,amount:,old:previous,limit:maximum)
+	if not ce_input_finite(f64_to_bits(at)): return false
+	dst[0]=f64_to_bits(ce_input_clamp(x:at,limit:maximum))
+	return true
+
+@export_abi
+pub fn ce_input_scroll_call(enabled,mounted,handler:bool,previous,offset:f64,params,bound:u32) -> u32:
+	if not enabled or previous==offset: return 0
+	if not mounted: return 17
+	if not handler: return 0
+	if params>=bound and params-bound==3: return 33
+	return 32
+
+@export_abi
+pub fn ce_input_scroll_finish(status:u32,actions,completed:bool) -> u32:
+	if status==15: return 15
+	if status==0: return 0
+	if status!=32: return 4
+	if actions and completed: return 32
+	return 0

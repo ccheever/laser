@@ -37,6 +37,7 @@ fn cli_charge(mode, status: u32, phase: u64, active, pinned: bool, raw, canon, r
 	state[4]=3
 	let code=cli_workspace_read(mode:, status:, active:, pinned:, root: b"/w", supplied: b"/s", raw:, canon:, reply:, file_limit: 7, total_limit: remaining+3, used: 3, requested: 5, edit state: state.as_mut_slice(), edit relative: relative.as_mut_slice(), edit output: output.as_mut_slice())
 	if code!=answer or state[4]!=used: return false
+	if phase==0 and state[6]!=0 and not active: return false
 	if answer==-2 and state[5]!=0: return false
 	if phase==0 and code==3:
 		if active and state[3]!=remaining: return false
@@ -65,3 +66,45 @@ pub fn test_cli_canonical_root() -> bool:
 	let raw=b"01234567890123456789012345678901234567890123456789012345678901234567890123456789"
 	if cli_workspace_read(mode: 2, status: 0, active: false, pinned: false, root: b"/", supplied: b"", raw:, canon: b"", reply: b"", file_limit: 12, total_limit: 40, used: 0, requested: 7, edit state: state.as_mut_slice(), edit relative: relative.as_mut_slice(), edit output: output.as_mut_slice())!=3: return false
 	return state[5]==80 and state[3]==7
+
+pub fn test_cli_config_publication() -> bool:
+	facets no_gc, fuel
+	var state: FixedArray[u64,7]=fixed_new()
+	var relative: FixedArray[u8,80]=fixed_new()
+	var output: FixedArray[u8,96]=fixed_new()
+	state[0]=2
+	let opened=cli_workspace_read(mode: 0,status: 0,active: false,pinned: false,root: b"",supplied: b"",raw: b".",canon: b"/root",reply: b"",file_limit: 37,total_limit: 650,used: 0,requested: 0,edit state: state.as_mut_slice(),edit relative: relative.as_mut_slice(),edit output: output.as_mut_slice())
+	if opened!=3 or state[2]!=5 or state[3]!=0 or state[6]!=0: return false
+	let done=cli_workspace_read(mode: 0,status: 0,active: false,pinned: false,root: b"",supplied: b"",raw: b".",canon: b"/root",reply: b"",file_limit: 37,total_limit: 650,used: 0,requested: 0,edit state: state.as_mut_slice(),edit relative: relative.as_mut_slice(),edit output: output.as_mut_slice())
+	return done==10 and state[3]==37 and state[6]==650 and output.as_slice().eq_at(0,b"/root")
+
+fn cli_read_boundary(mode, status: u32, phase, rel: u64, root, raw, reply: Slice[u8], code: i32, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var state: FixedArray[u64,7]=fixed_new()
+	var relative: FixedArray[u8,80]=fixed_new()
+	var output: FixedArray[u8,96]=fixed_new()
+	state[0]=phase
+	state[5]=rel
+	relative[0]=97
+	let got=cli_workspace_read(mode:,status:,active: false,pinned: false,root:,supplied: b"",raw:,canon: b"",reply:,file_limit: 37,total_limit: 650,used: 0,requested: 0,edit state: state.as_mut_slice(),edit relative: relative.as_mut_slice(),edit output: output.as_mut_slice())
+	return got==code and state[2]==as_u64(expected.len) and output.as_slice().eq_at(0,expected)
+
+pub fn test_cli_read_boundary() -> bool:
+	facets no_gc, fuel
+	if not cli_read_boundary(mode: 9,status: 0,phase: 0,rel: 0,root: b"/",raw: b"a",reply: b"",code: -2,expected: b""): return false
+	if not cli_read_boundary(mode: 5,status: 0,phase: 3,rel: 0,root: b"/",raw: b"a",reply: b"",code: 6,expected: b"a"): return false
+	// A directory listing may name the root. A read may not.
+	if not cli_read_boundary(mode: 5,status: 0,phase: 3,rel: 0,root: b"/",raw: b"",reply: b"",code: 12,expected: b"entry must name a regular file"): return false
+	if not cli_read_boundary(mode: 8,status: 0,phase: 0,rel: 0,root: b"/",raw: b"",reply: b"",code: 3,expected: b"/"): return false
+	if not cli_read_boundary(mode: 1,status: 0,phase: 0,rel: 0,root: b"/",raw: b"\xff",reply: b"",code: -2,expected: b""): return false
+	if not cli_read_boundary(mode: 1,status: 0,phase: 5,rel: 1,root: b"/",raw: b"a",reply: b"",code: 10,expected: b"/a"): return false
+	if not cli_read_boundary(mode: 1,status: 0,phase: 5,rel: 2,root: b"/",raw: b"a",reply: b"",code: -2,expected: b""): return false
+	return cli_read_boundary(mode: 1,status: 0,phase: 10,rel: 1,root: b"/",raw: b"a",reply: b"",code: -2,expected: b"")
+
+pub fn test_cli_limit_reply() -> bool:
+	facets no_gc, fuel
+	let message=b"-byte read limit"
+	if not cli_read_boundary(mode: 3,status: 2,phase: 7,rel: 0,root: b"/",raw: b"a",reply: message,code: 14,expected: b""): return false
+	if not cli_read_boundary(mode: 5,status: 2,phase: 7,rel: 0,root: b"/",raw: b"a",reply: message,code: 11,expected: b""): return false
+	if not cli_read_boundary(mode: 3,status: 1,phase: 7,rel: 0,root: b"/",raw: b"a",reply: message,code: 11,expected: b""): return false
+	return cli_read_boundary(mode: 3,status: 2,phase: 3,rel: 0,root: b"/",raw: b"a",reply: message,code: 11,expected: b"")

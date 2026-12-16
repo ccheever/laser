@@ -533,10 +533,53 @@ fn large_inputs() {
     }
 }
 
+// The typed writer normalizes zero and refuses nonfinite values.
+// Inject raw bits after framing so the actual readers see every case.
+fn float_cases() {
+    let mut count = 0;
+    for bits in [
+        0u64, 1 << 63, 1, 0x7ff0000000000000, 0xfff0000000000000, 0x7ff8000000000001,
+    ] {
+        let mut rust = original::Source::open(store()).unwrap();
+        let mut port = source::Source::open(store()).unwrap();
+        let mut key = Vec::new();
+        1u32.write(&mut key).unwrap();
+        vec![Value::Number(0.0)].write(&mut key).unwrap();
+        let offset = key.len() - 8;
+        key[offset..].copy_from_slice(&bits.to_be_bytes());
+        assert_eq!(rust.read(1, &key), port.read(1, &key), "lookup {bits:x}");
+        count += 1;
+        for op in [7, 8, 12] {
+            let mut a = original_view::ViewPort::default();
+            let mut b = view::ViewPort::default();
+            let mut input = Vec::new();
+            if op != 7 {
+                1u64.write(&mut input).unwrap();
+            }
+            frame(Demand {
+                collection: 1,
+                prefix: vec![],
+                anchor: Anchor::Start,
+                before: 1,
+                after: 2,
+                velocity_rows_per_second: 0.0,
+            }, &mut input);
+            let offset = input.len() - 8;
+            input[offset..].copy_from_slice(&bits.to_be_bytes());
+            assert_eq!(a.read(rust.engine(), 17, op, &input),
+                       b.read(port.engine(), 17, op, &input), "view {op} {bits:x}");
+            assert_eq!(a.lease(), b.lease());
+            count += 1;
+        }
+    }
+    println!("{count}");
+}
+
 fn main() {
     match std::env::args().nth(1).as_deref() {
         #[cfg(ch_calls)]
         Some("--calls") => return calls(),
+        Some("--float") => return float_cases(),
         Some("--read-vectors") => return direct_reads(false),
         Some("--pages") => return page_vectors(),
         Some("--large") => return large_inputs(),
