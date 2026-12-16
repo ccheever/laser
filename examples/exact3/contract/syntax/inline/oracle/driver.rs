@@ -32,6 +32,7 @@ include!("fixtures.rs");
 include!("requests.rs");
 include!("actions.rs");
 include!("view.rs");
+include!("root.rs");
 fn main(){
     fixtures();
     requests();
@@ -105,6 +106,8 @@ fn main(){
     let x=doc.put(&body);
     let y=doc.text("send_now");
     check(5,doc,x,y,0,inline::commands(&body,"send_now"));
+    root_cases(&file);
+    typed_args(&all,&file);
     action_cases(&file,&body,&all);
     let mut f=file;
     f.components[0].resources=vec![r];

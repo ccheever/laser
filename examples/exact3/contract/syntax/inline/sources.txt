@@ -10,4 +10,6 @@ requests.lsrk
 rename.lsrk
 actions.lsrk
 view.lsrk
+selective.lsrk
+root.lsrk
 entry.lsrk

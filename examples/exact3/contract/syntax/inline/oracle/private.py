@@ -32,3 +32,7 @@ with open('private.rs','a') as f:
     u=(src/'use_node.rs').read_text()
     f.write(u[u.index('#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]'):u.index('/// Sharing stays')].replace('pub(super) enum','enum'))
     f.write('fn is_panel(tabs:bool,attrs:&[Attr],children:&[Node])->bool{\n'+vnext[vnext.index('    fn literal('):vnext.index('    let tabs =')].replace('ctx.tabs','tabs')+'panel}\n')
+with open('private.rs','a') as f:
+    for name in ['untyped_leaf','ascribe_use_args']:
+        start=main.index('fn '+name+'(')
+        f.write(main[start:main.index('\n}',start)+2]+'\n')

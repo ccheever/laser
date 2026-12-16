@@ -53,6 +53,7 @@ fn fixtures(){
         one(12,&v,computed(&v));
     }
     let mut route_file=parse("routes nav:\n  home \"/\" Child\ncomponent App:\n  view:\n    outlet\ncomponent Child:\n  view:\n    text \"ok\"\n").unwrap();
+    root_cases(&route_file);
     let root_resource=file.components[1].resources[0].clone();
     route_file.components[0].resources.push(root_resource);
     for (index,(name,ty)) in [("x","number"),("ok","bool"),("name","string"),("price","number"),("url","string"),("entry","entry"),("visitId","string"),("unused","string")].iter().enumerate(){

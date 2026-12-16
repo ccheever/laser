@@ -205,3 +205,80 @@ s=p.read_text()
 i=s.rindex('#[inline(never)]',0,s.index('pub(super) fn inline_element'))
 j=s.index('#[cfg(test)]\nthread_local!')
 p.write_text(s[:i]+s[j:s.index('#[inline(never)]',j)])
+replace('','untyped_leaf','let x=d.put(e);d.run(39,x,0,0)==1')
+replace('','ascribe_use_args','''let x=d.list(nodes);
+let mut pairs=Vec::new();
+for (c,fields) in prop_tys {
+    let mut props=Vec::new();
+    for (name,ty) in fields{
+        let data=[d.text(name),d.put(ty)];
+        props.push(d.row(0,0,&data));
+    }
+    let data=[d.text(c),d.row(1,0,&props)];
+    pairs.push(d.row(0,0,&data));
+}
+let y=d.row(1,0,&pairs);
+let p=d.run(40,x,y,0);
+nodes.clone_from_slice(&d.get::<Vec<Node>>(p));''')
+p=src/'inline/vnext.rs'
+s=p.read_text()
+i=s.index('        if !compiled.contains')
+j=s.index('        let body =',i)
+s=s[:i]+'''        let mut d=crate::inline_loan::Doc::new();
+        let x=d.put(c);
+        let y=d.list(&compiled.iter().cloned().collect::<Vec<_>>());
+        if d.run(41,x,y,0)==0 {continue;}
+'''+s[j:]
+i=s.index('        if sub_err.is_empty()')
+j=s.index('            ascribe_use_args',i)
+s=s[:i]+'''        let y=d.put(&sub_ex.root);
+        let z=d.list(&sub_err);
+        if d.run(42,x,y,z)!=0 {
+'''+s[j:]
+p.write_text(s)
+p=src/'inline.rs'
+s=p.read_text()
+i=s.index('    let Some(source) = file.components.first()')
+j=s.index('    let mut ctx = Ctx',i)
+s=s[:i]+'''    let mut d=crate::inline_loan::Doc::new();
+    let x=d.put(file);
+    let plan=d.run(43,x,0,0);
+    let root_id=d.at(plan,0);
+    if root_id==0{return (Expanded::default(),d.get(d.at(plan,1)));}
+    let source=&file.components[0];
+    let mut root=source.clone();
+    root.view.clear();
+    root.members=Default::default();
+    root.states=d.get(d.at(root_id,5));
+    root.resources=d.get(d.at(root_id,8));
+    let mut counter=0u32;
+    let records=d.get::<Vec<String>>(d.at(plan,2)).into_iter().collect();
+    let discarded_slots=d.get::<Vec<String>>(d.at(plan,3)).into_iter().collect();
+    let mut component_index=HashMap::new();
+    for &item in d.fields(d.at(plan,4)){
+        let idx=d.at(item,1) as usize;
+        component_index.insert(file.components[idx].name.as_str(),idx);
+    }
+'''+s[j:]
+s=s.replace('component: file.components[0].name.clone(),','component: d.get(d.at(d.at(plan,5),0)),')
+i=s.index('    root.view = view;')
+j=s.index('    calls::resolve(',i)
+s=s[:i]+'''    let fields=[d.list(&view),
+        d.list(&ctx.extra_states.iter().map(|s|s.0.clone()).collect::<Vec<_>>()),
+        d.list(&ctx.extra_states.iter().map(|s|s.1).collect::<Vec<_>>()),
+        d.list(&ctx.extra_states.iter().map(|s|s.2).collect::<Vec<_>>()),
+        d.list(&ctx.extra_actions.iter().map(|s|s.0.clone()).collect::<Vec<_>>()),
+        d.list(&ctx.extra_actions.iter().map(|s|s.1).collect::<Vec<_>>()),
+        d.list(&ctx.extra_resources),d.list(&ctx.extra_mutations)];
+    let y=d.row(0,0,&fields);
+    let reply=d.run(44,root_id,y,0);
+    root.view=d.get(d.at(root_id,16));
+    root.states=d.get(d.at(root_id,5));
+    root.actions=d.get(d.at(root_id,10));
+    root.resources=d.get(d.at(root_id,8));
+    root.mutations=d.get(d.at(root_id,9));
+    let owners=d.get::<Vec<Owner>>(d.at(reply,1));
+    let state_instances=d.get(d.at(reply,2));
+    let action_instances=d.get(d.at(reply,3));
+'''+s[j:]
+p.write_text(s)

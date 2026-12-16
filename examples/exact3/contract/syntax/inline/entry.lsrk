@@ -49,5 +49,12 @@ pub fn cs_in_apply(op, x, y, z: u32, edit a: Slice[u64]) -> u32:
   else if op==37:
     cs_norm_extend(edit a:, x:, y:)
     result=x
+  else if op==39: result=cs_in_bool(cs_in_untyped(edit a:, expr: x))
+  else if op==40: result=cs_in_ascribe_args(edit a:, nodes: x, types: y)
+  else if op==41: result=cs_in_bool(cs_in_body_candidate(edit a:, c: x, compiled: y))
+  else if op==42: result=cs_in_bool(cs_in_body_ready(a:, source: x, expanded: y, errors: z))
+  else if op==43: result=cs_in_initialize(edit a:, file: x)
+  else if op==44: result=cs_in_finish_root(edit a:, root: x, staged: y)
+  else if op==45: result=cs_in_select_types(edit a:, file: x, compiled: y)
   if a[0]==0: return CS_NONE
   return result

@@ -13,6 +13,11 @@ fn cs_in_identity(edit a: Slice[u64], c,input,column: u32) -> u32:
 
 @export_abi
 pub fn cs_in_query(op,x,y,z: u32, edit a: Slice[u64]) -> u32:
+  if op==46:
+    let plan=cs_in_initialize(edit a:, file: x)
+    if a[0]==0: return CS_NONE
+    if y==0: return cs_in_second(a:, x: plan)
+    return cs_norm_get(a:, x: cs_in_first(a:, x: plan), i: y)
   if op==38:
     // Inputs have no references to renamed bindings. Substitution
     // is identity throughout and every use in the view is compiled.

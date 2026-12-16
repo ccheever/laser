@@ -69,7 +69,7 @@ fn cs_in_replay(b: Slice[u8]) -> bool:
 with open('queries.bin','wb') as f, open('hashes.txt','w') as hashes:
     for j,(op,x,y,z,target,used,input,answer) in enumerate(cases):
         b=struct.pack('<5I',op,x,y,z,len(input))+struct.pack('<%dQ'%len(input),*input)
-        b+=trace(answer,target,op in {1,2,4,5,7,8,10,11,12,13,34},op)
+        b+=trace(answer,target,op in {1,2,4,5,7,8,10,11,12,13,34,39,41,42},op)
         f.write(struct.pack('<II',len(b),size)+b)
         print(op,hashlib.sha256(b).hexdigest(),file=hashes)
         print(f'pub fn test_cs_in_query_{op}_{j}() -> bool:\n  return cs_in_replay({lit(b.hex())})')
