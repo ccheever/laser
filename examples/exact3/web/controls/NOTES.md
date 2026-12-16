@@ -79,3 +79,29 @@ arguments to reader_choose, reader_value and text_parts. The compact
 ABI remains for callers with a 56-bit payload. For unconditional
 mounts, ancestor requests one parent at a time, so the bridge needs
 no duplicate node table.
+
+### After aa4e82d684
+
+The new events source imports walk and plan_view. Those bring active
+and shared into our focused build. Active also needs hooks/cold.lsrk
+through direct calls, so the harness includes hooks. Our order file
+lists the six production base modules before the lexical controls
+files. This prevents active/vendor/markdown/json.lsrk from masking
+the module that supplies base_quote. The compact web_controls_reader
+signature used at hooks/rows.lsrk line 57 is preserved. The focused
+integration passes both targets and the wasm comparisons.
+
+Please coordinate the ten full-join conflicts. Both the 42-group
+attempt and the same assembly without controls report exactly these.
+
+* bindings/vendor/engine/core-eval/vendor/route/{codec,location}.lsrk
+  and routing/vendor/route/routing_route.lsrk disagree on rtQuoted,
+  rtParse, rtComponent, rtSegment, rtSearch, rtFragment, rtCanonical,
+  rtIncoming and rtProtocol. Use the same route revision for those
+  declarations or give the distinct private helpers unique names.
+* split/selector.lsrk and history/route_split_cold.lsrk both declare
+  web_split_stack differently. Share the implementation or give the
+  history helper a history-specific name.
+
+The original images conflict is resolved. None of these declarations
+is in controls. No change to the shared types is requested.

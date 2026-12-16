@@ -185,16 +185,19 @@ are recorded separately. The group remains experimental.
 
 ### Scaffolding
 
-The 1,769 production K lines exclude vendor files. Under oracle, adapter/
+The 1,776 production K lines exclude vendor files. Under oracle, adapter/
 contains 881 Rust and 70 Python lines. The harvesting and adapter paths
-share 288 Rust lines in plan.rs and inputs.rs. The remaining 3,500 top-level
-Rust, Python, JavaScript, shell and private K test lines are harness code. No
+share 288 Rust lines in plan.rs and inputs.rs. The remaining 3,570 top-level
+Rust, C, Python, JavaScript, shell and private K test lines are harness code. No
 generated binding, test double, vector, dependency or harness contributes
 to the six source-file counts.
 
 To repeat the combined build separately, set TMPDIR to a fresh scratch
 directory and run `python3 -B oracle/joined.py` from here. The default
-checks embed, events and controls. Four lowered event rows also exercise
+checks embed, events and controls. The order file stages base JSON
+before any group can resolve json.lsrk to the markdown helper. When
+events brings in active and shared, the driver includes hooks for
+active's cold predicates. Four lowered event rows also exercise
 eight listener outcomes across ordinary and text fields. Append `all`
 for every landed web group or `available` for the roster that excludes
 the lead's held groups. The lead fixed the images import identified

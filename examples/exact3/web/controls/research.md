@@ -562,7 +562,7 @@ writer accept the full index.
 [observed] On 3214567e the evaluator copied from 03cc742837 had
 3,395 Lean approvals and 1,569 retained checks per target. It passed
 84 tests on each arm and 84 on wasm. The prior copy had 58. No
-evaluator body was edited locally. The controls builds had 391
+evaluator body was edited locally. Before the hooks compatibility change the controls builds had 391
 approvals and 952 retained checks per target. The latest snapshot
 was 007. All twenty base files matched its bytes.
 
@@ -583,7 +583,7 @@ installed methods and helpers. The real binaries also detected all
 itself exited zero. A missing K return failed the gate in those
 cases. The original synthetic control alone could not show this.
 
-[observed] I repeated the paired baseline on the shared host. Each
+[observed] I repeated the paired baseline after restoring the hooks entry. Each
 row uses 21 paired timings after three warm-ups. Intervals are the
 95 percent bootstrap intervals for median percent change. Positive
 means longer for K. The additional reader comparison compiles the
@@ -591,15 +591,15 @@ actual adapter methods against the unmodified Rust enum and methods.
 
 | Workload | Calls per sample | K change | Rust repeat change |
 | --- | ---: | ---: | ---: |
-| Compact reader | 1,250,000 | +113.70% [104.10, 116.27] | +0.10% [-0.45, 0.48] |
-| Full-width adapter reader | 1,458,000 | +147.84% [113.11, 149.75] | -0.48% [-1.98, 0.00] |
-| Activation | 576 | -89.88% [-90.85, -89.20] | -6.26% [-25.09, -0.30] |
+| Compact reader | 1,250,000 | +124.23% [105.92, 211.48] | -1.76% [-17.76, 0.74] |
+| Full-width adapter reader | 1,458,000 | +149.43% [143.41, 150.09] | -0.11% [-0.28, 0.27] |
+| Activation | 576 | -89.40% [-89.61, -89.14] | +0.50% [-0.70, 2.01] |
 
 [observed] Both full-width enums occupy sixteen bytes. Compact
 transport uses eight bytes for indices below 2^56. Activation
 returned 78,757 bytes and retained 108,544 bytes of K adapter
 capacity against 78,757 in Rust. The reader case sets changed with
 the interface. The earlier 289-pair measurement is historical.
-The activation repeat spread limits precision. The new reader
+The compact reader repeat spread limits precision. The new reader
 timings are regressions. Keep Rust in place. Compare whole
 publication time and memory separately before adoption.
