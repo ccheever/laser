@@ -39,10 +39,15 @@ pub fn gc_looks_log_probe(first, end, bound, event: u64, resume, expire: bool) -
 				p.action=2
 				return p
 			discard=next.value<bound
-		if discard:
-			p.first=mid+1
+		// partition_point uses binary_search_by. Retain the lower
+		// candidate until the final probe, even on an odd length.
+		// The set of probed serials determines checked expiry panics.
+		if end-first==1:
+			if discard: p.first=end
+			p.end=p.first
 		else:
-			p.end=mid
+			if discard: p.first=mid
+			p.end=p.first+(end-mid)
 	p.index=p.first+(p.end-p.first)/2
 	p.action=0
 	if p.first<p.end: p.action=1

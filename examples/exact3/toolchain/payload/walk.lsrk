@@ -29,10 +29,11 @@ fn xtc_request(edit job: Slice[u64], op: u32) -> u32:
 
 fn xtc_next_name(edit job: Slice[u64]) -> u32:
 	if job[22]>=as_u64(job.len):
-		if job[22]>0x7fffffff:
+		if job[22]>=0xffffffff:
 			job[24]=98
 			return xtc_request(edit job:, op: 3)
 		job[3]=job[22]*2
+		if job[3]>0xffffffff: job[3]=0xffffffff
 		return xtc_request(edit job:, op: 1)
 	return xtc_request(edit job:, op: 12)
 
@@ -78,17 +79,17 @@ fn xtc_stat_entry(edit job: Slice[u64], name: Slice[u8], flags: u64) -> u32:
 	job[6]=flags
 	return xtc_request(edit job:, op: 8)
 
-fn xtc_check_entry(edit job: Slice[u64], target, name, data: Slice[u8], id: u64) -> u32:
+fn xtc_check_entry(edit job: Slice[u64], target, name, data: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	let comp=as_u32(job[18])
 	let kind=xtc_file(component: comp, host: as_u32(job[19]), strict: job[20]!=0, executable: (job[6]&0x49)!=0, target:, path: name, b: data)
-	if kind>=70: return xtc_done(edit job:, tag: kind, id: id)
+	if kind>=70: return xtc_done(edit job:, tag: kind, id: 0)
 	if kind<10:
 		var d: FixedArray[u64, 4]=fixed_new()
 		let problem=xtc_payload(kind:, data:, edit detail: d.as_mut_slice())
 		if problem!=0:
 			job[25]=as_u64(kind)
-			return xtc_done(edit job:, tag: 80, id:)
+			return xtc_done(edit job:, tag: 80, id: 0)
 		if comp>=5 and comp<=8: job[21]+=1
 	job[11]+=1
 	return xtc_pop_path(edit job:)
@@ -100,10 +101,10 @@ fn xtc_slot(b: Slice[u8], id: u64) -> bool:
 	return b.read_u32_le(at)<=b.len-at-4
 
 // Each nonzero op names one primitive. The driver keeps path bytes until
-// job[7], discarding a completed file before servicing the next request.
+// job[7]. A successful read lends file separately until the next request.
 // Only trusted shim completions may contain IDs into the private byte loan.
 @export_abi
-pub fn xtc_payload_step(action: u32, input: Slice[u8], edit job: Slice[u64], edit bytes: Slice[u8], reply: Slice[u64]) -> u32:
+pub fn xtc_payload_step(action: u32, input: Slice[u8], edit job: Slice[u64], edit bytes: Slice[u8], reply: Slice[u64], file: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	if job.len<32 or input.len<2 or bytes.len<4: return 255
 	if action==0:
@@ -132,7 +133,8 @@ pub fn xtc_payload_step(action: u32, input: Slice[u8], edit job: Slice[u64], edi
 	if reply.len!=8 or reply[0]!=job[1]: return 255
 	let id=reply[7]
 	let failed=reply[2]!=0
-	if (failed or op==8 or (op==12 and reply[1]!=0)) and not xtc_slot(b: bytes, id:): return 255
+	if op==8 and not failed and id!=as_u64(file.len): return 255
+	if (failed or (op==12 and reply[1]!=0)) and not xtc_slot(b: bytes, id:): return 255
 	if op==2:
 		if failed: return xtc_done(edit job:, tag: 71, id:)
 		job[2]=reply[1]
@@ -169,6 +171,4 @@ pub fn xtc_payload_step(action: u32, input: Slice[u8], edit job: Slice[u64], edi
 		return xtc_stat_entry(edit job:,name: relative,flags: xtc_entry_mode(raw: reply[3]))
 	let name=bytes.tail(path+4).take(length)
 	if op!=8: return 255
-	let at=as_u32(id)
-	let data=bytes.tail(at+4).take(bytes.read_u32_le(at))
-	return xtc_check_entry(edit job:, target: input.tail(2), name:, data:, id:)
+	return xtc_check_entry(edit job:, target: input.tail(2), name:, data: file)

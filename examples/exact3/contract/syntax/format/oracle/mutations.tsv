@@ -1,0 +1,19 @@
+file	line	class	was	became	result	seconds	source
+origin.lsrk	46	1	spans.len%5!=0 or n==0 or n>marks.len/2	true	refused	17	if spans.len%5!=0 or n==0 or n>marks.len/2: return false
+origin.lsrk	46	1	spans.len%5!=0 or n==0 or n>marks.len/2	false	refused	12	if spans.len%5!=0 or n==0 or n>marks.len/2: return false
+tokens.lsrk	81	1	at==end	false	SURVIVED	33	if at==end:
+tokens.lsrk	159	1	"cs_fmt_in(src:, a:, b:, words: b""and\x00or\x00not\x00"")"	false	refused	29	"if cs_fmt_in(src:, a:, b:, words: b""and\x00or\x00not\x00""):"
+lines.lsrk	24	1	j>a and cs_fmt_continuation(src:, i: j)	false	refused	41	while j>a and cs_fmt_continuation(src:, i: j):
+lines.lsrk	122	1	>	>=	refused	38	if n>dst.len or width>dst.len-n: return CS_NONE
+blocks.lsrk	16	1	==	!=	refused	17	if a==b: return false
+blocks.lsrk	254	1	or	and	refused	18	"else if not rest and (keep or cs_fmt_keep(src:, a:, b:, arrow: deeper and cs_fmt_find(src:, a: next.a, b: next.b, word: b""=>"")<next.b, edit stack:)):"
+equality.lsrk	9	1	true	false	refused	39	return true
+equality.lsrk	47	1	ty==16 and (i<3 or i==4)	false	refused	33	if ty==16 and (i<3 or i==4): continue
+layout.lsrk	166	1	<	<=	refused	30	if dist<lines-line:
+layout.lsrk	175	1	and	or	refused	25	"if c==1 and cs_fmt_word(src:, a: ts[i*8+2], b: ts[i*8+3], word: b""parseId"") and i<count and ts[i*8+8]==60:"
+headers.lsrk	112	1	<	<=	SURVIVED	35	if s.line<block: block=s.line
+headers.lsrk	125	1	not	(removed)	refused	38	if not component:
+file.lsrk	9	1	or	and	refused	13	if kind==87 or kind==37 or kind==48 or kind==46 or kind==49 or kind==30 or kind==33 or kind==34 or kind==35 or kind==13 or kind==41 or kind==82 or kind==185: return slot==1
+file.lsrk	59	1	!=	==	refused	14	if tag==6 and arg!=CS_NONE and ts[end*8]==40:
+session.lsrk	40	1	op==5 and (mode&CS_FMT_CHECK)==0	false	refused	16	if op==5 and (mode&CS_FMT_CHECK)==0: return mode+7
+session.lsrk	52	1	==	!=	refused	5	"if op==22: return cs_bytes(edit dst:, pos: 0, src: b""fmt-slate-tree-change\x00Slate formatting would change the parsed program; source was not written"")"

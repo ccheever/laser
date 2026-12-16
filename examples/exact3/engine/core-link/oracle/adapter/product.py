@@ -15,6 +15,16 @@ def product(lib):
     let len=bridge::ffi::cl_data(&data_facts,&mut buf).unwrap();
     let data=std::str::from_utf8(&buf[..len as usize]).unwrap();
 '''+lib[b:]
+    # The contents of the fetch selector and the ordered set of resource
+    # IDs are both K-owned. Project only the results of other crates.
+    a=lib.index('    let resources: BTreeSet')
+    lib=lib[:a]+lib[lib.index('    let delivers =',a):]
+    a=lib.index('    let link = match failures')
+    page=lib[lib.index('p.resource_pages.iter().any',a):lib.index(' {\n        format!("exact_core_fetch::with_pages',a)]
+    lib=lib[:a]+'''    let pages = '''+page+''';
+    let fetches = bridge::product::fetch_link(p.fetches.is_empty(),failures,pages,
+        &delivered.iter().map(|pair|pair.1).collect::<Vec<_>>());
+'''+lib[lib.index('    let theme = if p.theme',a):]
     a=lib.index('    let mut property_mask = choices')
     b=lib.index('    writeln!(',a)
     return lib[:a]+'    let property_mask=masks as u32;\n'+lib[b:]

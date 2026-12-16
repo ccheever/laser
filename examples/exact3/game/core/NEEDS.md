@@ -134,7 +134,7 @@ Game Data published this provider. Use [diagnostics.lsrk](shared/diagnostics.lsr
 
 ## game/derive · `Data derive`
 
-Generate fixed K game descriptors and operations for fields, tags, defaults, owned values and checked construction. Preserve type-specific implementations.
+Generate fixed K game descriptors and operations for fields, tags, defaults, owned values and checked construction. Preserve type-specific implementations. Select a custom decoder by the concrete game type even when its declared shape is scalar. Delivery needs to construct the result and restore the specified reader state after a rejected field. Saves needs the same binding for evolution and queued arguments. Keep authoring names, hints and defaults alongside the wire shape.
 
 4,212 lines across the following rows.
 

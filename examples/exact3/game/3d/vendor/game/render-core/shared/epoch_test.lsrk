@@ -1,0 +1,26 @@
+from "epoch.lsrk" import RcDeviceEpoch, rc_device_epoch, rc_device_restore, rc_device_retarget
+
+pub fn test_rc_epoch_restore() -> bool:
+	var epoch=rc_device_epoch(generation: 9)
+	if epoch.current!=9 or epoch.newest!=9 or epoch.next!=1048576: return false
+	epoch.next=0xffffffff
+	if rc_device_restore(edit epoch:,generation: 3)!=9: return false
+	if epoch.current!=3 or epoch.newest!=9 or epoch.next!=1048576: return false
+	if rc_device_restore(edit epoch:,generation: 0xffffffff)!=0xffffffff: return false
+	if epoch.current!=0xffffffff or epoch.newest!=0xffffffff: return false
+	if rc_device_restore(edit epoch:,generation: 0)!=0xffffffff: return false
+	return epoch.current==0 and epoch.newest==0xffffffff and epoch.next==1048576
+
+pub fn test_rc_epoch_format() -> bool:
+	let epoch=RcDeviceEpoch(current: 3,newest: 9,next: 1048578)
+	for i in 0..<8:
+		for generation in 0..<12:
+			let observed=rc_device_retarget(epoch:,generation:,rgba: (i&1)!=0,bgra: (i&2)!=0,in_place: i>3)
+			if i==0 or i==4:
+				if observed!=1: return false
+			else:
+				if generation<10 and i<4:
+					if observed!=2: return false
+				else:
+					if observed!=0: return false
+	return true

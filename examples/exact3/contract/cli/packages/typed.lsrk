@@ -1,0 +1,85 @@
+// Root in d[4], scalar metadata in d[5]. Normal rejection and original
+// Rust panics are distinct from invalid transport and retryable capacity.
+@export_abi
+pub fn cli_package_project(op: u32, events: Slice[u64], strings, arg: Slice[u8], edit d: Slice[u64], edit b: Slice[u8]) -> i64:
+	facets fuel
+	if d.len<8: return -1
+	if base_validate(arg)!=as_u64(arg.len): return -2
+	let obj=cli_pkg_value(events:, strings:, edit d:, edit b:)
+	if d[3]!=0: return -1
+	if obj==CLI_M_NONE: return -2
+	d[4]=as_u64(CLI_M_NONE)
+	d[5]=0
+	d[6]=1
+	let tag=cli_m_tag(d:, id: obj)
+	let size=cli_m_len(d:, id: obj)
+	var id=CLI_M_NONE
+	if op==0:
+		id=cli_agent_words(edit d:, edit b:, words: obj)
+	else if op==1 and tag==3:
+		id=cli_pkg_images(edit d:, edit b:, obj:)
+	else if op==4:
+		id=cli_group_members(edit d:, b:, obj:, group: arg)
+	else if op==5 and tag==1 and size==2:
+		let names=cli_m_get(d:, id: obj, i: 1)
+		if cli_m_tag(d:, id: names)!=1: return -2
+		id=cli_groups(edit d:, edit b:, obj: cli_m_get(d:, id: obj, i: 0), declared: names)
+	else if op==7 and tag==0:
+		id=cli_pkg_extension(edit d:, b:, package: obj)
+	else if op==8 and tag==1 and size==3:
+		id=cli_declaration_read(edit d:, edit b:, args: obj)
+	else if op==9 and tag==1 and size==3:
+		let old=cli_m_tag(d:, id: cli_m_get(d:, id: obj, i: 1))
+		if old!=0 and old!=7: return -2
+		if cli_m_tag(d:, id: cli_m_get(d:, id: obj, i: 0))!=0: return -2
+		if cli_m_tag(d:, id: cli_m_get(d:, id: obj, i: 2))!=0: return -2
+		id=cli_declared_with(edit d:, edit b:, args: obj)
+	else if op==10 and tag==3:
+		id=cli_call_fields(edit d:, edit b:, obj:)
+	else if op==11 and tag==0:
+		id=cli_pkg_type(edit d:, edit b:, id: obj, span: 0)
+	else if (op==12 or op==13) and tag==1 and size==2:
+		let options=cli_m_get(d:, id: obj, i: 0)
+		let shapes=cli_m_get(d:, id: obj, i: 1)
+		if op==12:
+			id=cli_shape_names(edit d:, edit b:, options: cli_pkg_as(d:, id: options, tag: 3), shapes:)
+		else:
+			if cli_carries_bytes(edit d:, b:, spec: options, shapes:): d[5]=1
+			id=obj
+	else if op==14 and tag==0:
+		let bare=cli_pkg_bare(edit d:, b:, id: obj)
+		id=bare.named
+		d[5]=as_u64(bare.many)
+	else if op==15 and tag==1:
+		let message=cli_perm_check(edit d:, edit b:, items: obj)
+		if message==CLI_M_NONE: id=obj
+		else: d[4]=as_u64(message)
+	else if op==17:
+		id=cli_schema_steps(edit d:, edit b:, obj:, digest: arg)
+	else if op==18 and tag==0:
+		id=cli_schema_request(edit d:, edit b:, part: obj, digest: arg)
+	else if op==16 and tag==1:
+		id=cli_package_names(edit d:, b:, items: obj)
+		if d[3]==0 and id==CLI_M_NONE: return -2
+	else:
+		return -2
+	if d[3]!=0: return -1
+	if id==CLI_M_NONE: return as_i64(d[6])
+	d[4]=as_u64(id)
+	return 0
+
+// Materialize the sorted, distinct names of a placement walk. Keys
+// and values use the same text loan. Compaction retains one ID per tag.
+fn cli_package_names(edit d: Slice[u64], b: Slice[u8], items: u32) -> u32:
+	facets fuel
+	let table=cli_m_json(edit d:, event: 3)
+	for i in 0..<cli_m_len(d:, id: items):
+		let key=cli_m_get(d:, id: items, i:)
+		if cli_m_tag(d:, id: key)!=0: return CLI_M_NONE
+		cli_m_insert(edit d:, obj: table, key:, value: key)
+	cli_m_order(edit d:, b:, obj: table)
+	let names=cli_m_list(edit d:)
+	for i in 0..<cli_m_len(d:, id: table):
+		let pair=cli_m_get(d:, id: table, i:)
+		cli_m_push(edit d:, id: names, value: cli_m_get(d:, id: pair, i: 0))
+	return names

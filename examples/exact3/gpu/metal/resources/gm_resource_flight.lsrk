@@ -1,0 +1,157 @@
+from "shared.lsrk" import GmRequest, GmCompletion, GmIndirect
+from "rows.lsrk" import GmTransferBatch, GmClamp
+from "arena_ops.lsrk" import gm_batch_append, gm_batch_get, gm_batch_exchange, gm_clamp_append, gm_clamp_get, gm_clamp_exchange, gm_indirect_append, gm_indirect_get
+from "gm_resources.lsrk" import gm_indirect_count, gm_indirect_acquire, gm_indirect_recycle, gm_indirect_clear, gm_indirect_pipeline, gm_resources_reserve, gm_indirect_open, gm_indirect_reply
+
+// One pass may exceed the width of a single request. Keep absolute
+// positions and the complete reservation while advancing u32 windows.
+pub record GmResourceScan:
+	draws: u64
+	commands: u64
+	base: u64
+	position: u64
+	next: u64
+
+@export_abi
+pub fn gm_flight_scan(edit scan: GmResourceScan, tags: Slice[u8]) -> u64:
+	facets fuel
+	scan.draws=scan.draws+as_u64(gm_indirect_count(tags:))
+	scan.commands=scan.commands+as_u64(tags.len)
+	return scan.draws
+
+fn gm_window(n: u64) -> u32:
+	if n>0xffffffff: return 0xffffffff
+	return as_u32(n)
+
+// A single successful reservation publishes the range for the whole
+// pass. The host lends scratch capacity and retains the chosen buffer.
+// Status 3 means the checked byte count overflowed before acquisition.
+@export_abi
+pub fn gm_flight_open(edit scan: GmResourceScan, edit request: GmRequest, edit span: GmIndirect, edit batch: GmTransferBatch, generation: u32, capacity, slots: u64, bypass: bool) -> u32:
+	facets fuel
+	if bypass or scan.draws==0: return 0
+	var batches: Arena[GmTransferBatch]=arena_new(0)
+	if not gm_batch_append(edit rows: batches,value: batch): return 6
+	let transfer=gm_batch_get(rows: batches,at: 0)
+	var passes: Arena[GmIndirect]=arena_new(0)
+	var row=GmIndirect(buffer: 0,base_offset: 0,count: 0)
+	var next: FixedArray[u64,1]=fixed_new()
+	let commands=gm_window(scan.commands)
+	if scan.draws<=0xffffffff:
+		let status=gm_indirect_open(edit request:,edit span: row,generation:,draws: as_u32(scan.draws),commands:,cursor: transfer.indirect_cursor,capacity:,slots:,bypass: false,edit next: next.as_mut_slice())
+		if status!=1: return status
+	else:
+		var result: FixedArray[u64,3]=fixed_new()
+		let plan=gm_resources_reserve(draws: scan.draws,cursor: transfer.indirect_cursor,capacity:,edit reply: result.as_mut_slice())
+		if plan==3: return 3
+		row.count=gm_window(scan.draws)
+		row.base_offset=result[1]
+		row.buffer=slots
+		request.generation=generation
+		request.ticket=1
+		request.operation=1794
+		if plan==2:
+			row.buffer=slots+1
+			request.operation=1793
+		request.target=row.buffer
+		request.first=result[0]
+		request.second=row.base_offset
+		request.start=0
+		request.count=commands
+		next[0]=result[2]
+	var proposed=transfer
+	proposed.indirect_cursor=next[0]
+	let previous=gm_batch_exchange(edit rows: batches,at: 0,value: proposed)
+	if not gm_indirect_append(edit rows: passes,value: row): return 6
+	let held=gm_indirect_get(rows: passes,at: 0)
+	span.buffer=held.buffer
+	span.base_offset=held.base_offset
+	span.count=held.count
+	scan.next=gm_batch_get(rows: batches,at: 0).indirect_cursor
+	if request.operation==1794: batch.indirect_cursor=scan.next
+	scan.position=0
+	scan.base=0
+	return 1
+
+// Cursor publication precedes pipeline creation but follows a successful
+// acquire. A failed pipeline still leaves the scratch owned by transfers.
+@export_abi
+pub fn gm_flight_reply(edit scan: GmResourceScan, edit batch: GmTransferBatch, edit request: GmRequest, reply: GmCompletion, dispatched: u64) -> u32:
+	let op=request.operation
+	let status=gm_indirect_reply(edit request:,reply:)
+	if status!=1: return status
+	if op==1793: batch.indirect_cursor=scan.next
+	if request.operation==1799:
+		let end=scan.base+as_u64(request.count)
+		if end<scan.commands:
+			scan.base=end
+			request.start=0
+			request.count=gm_window(scan.commands-end)
+			request.operation=1797
+	scan.position=scan.base+as_u64(request.start)
+	if op==1798 and (dispatched&0xffffffff)==0: return 5
+	return 1
+
+// The free list is a single retained-buffer loan. Its three length
+// slots and occupied count survive calls. Pipeline zero means absent.
+fn gm_flight_pool(edit cache: GmClamp, edit lengths: Slice[u64], event: u32, bytes: u64, ok: bool, edit needed: Slice[u64]) -> u32:
+	requires lengths.len==4 and needed.len==1
+	facets fuel
+	var caches: Arena[GmClamp]=arena_new(0)
+	if not gm_clamp_append(edit rows: caches,value: cache): return 6
+	let current=gm_clamp_get(rows: caches,at: 0)
+	var pool: FixedArray[u64,5]=fixed_new()
+	for i in 0..<4: pool[i]=lengths[i]
+	pool[4]=current.pipeline
+	var answer: u32=0
+	if event<=1:
+		answer=gm_indirect_pipeline(edit pool: pool.as_mut_slice(),completed: event==1,ok:)
+	else if event==2:
+		answer=gm_indirect_acquire(edit pool: pool.as_mut_slice(),bytes:,edit needed:)
+	else if event==3:
+		answer=gm_indirect_recycle(edit pool: pool.as_mut_slice(),bytes:)
+	else if event==4:
+		answer=gm_indirect_clear(edit pool: pool.as_mut_slice())
+	else:
+		// An unchecked next_multiple_of wrapped to zero. Every free
+		// buffer qualifies, including an earlier zero-length result.
+		needed[0]=0
+		answer=3
+		if pool[3]!=0:
+			pool[3]=pool[3]-1
+			let last=as_u32(pool[3])
+			pool[0]=pool[last]
+			pool[last]=0
+			answer=0
+	var updated=GmClamp(pipeline: pool[4],free: current.free)
+	let before=gm_clamp_exchange(edit rows: caches,at: 0,value: updated)
+	cache.pipeline=gm_clamp_get(rows: caches,at: 0).pipeline
+	for i in 0..<4: lengths[i]=pool[i]
+	return answer
+
+@export_abi
+pub fn gm_flight_cache(edit cache: GmClamp, edit lengths: Slice[u64], completed, ok: bool) -> u32:
+	facets fuel
+	var tmp: FixedArray[u64,1]=fixed_new()
+	var event: u32=0
+	if completed: event=1
+	return gm_flight_pool(edit cache:,edit lengths:,event:,bytes: 0,ok:,edit needed: tmp.as_mut_slice())
+
+@export_abi
+pub fn gm_flight_acquire(edit cache: GmClamp, edit lengths: Slice[u64], bytes: u64, wrapped: bool, edit needed: Slice[u64]) -> u32:
+	facets fuel
+	var event: u32=2
+	if wrapped: event=5
+	return gm_flight_pool(edit cache:,edit lengths:,event:,bytes:,ok: false,edit needed:)
+
+@export_abi
+pub fn gm_flight_recycle(edit cache: GmClamp, edit lengths: Slice[u64], bytes: u64) -> u32:
+	facets fuel
+	var tmp: FixedArray[u64,1]=fixed_new()
+	return gm_flight_pool(edit cache:,edit lengths:,event: 3,bytes:,ok: false,edit needed: tmp.as_mut_slice())
+
+@export_abi
+pub fn gm_flight_clear(edit cache: GmClamp, edit lengths: Slice[u64]) -> u32:
+	facets fuel
+	var tmp: FixedArray[u64,1]=fixed_new()
+	return gm_flight_pool(edit cache:,edit lengths:,event: 4,bytes: 0,ok: false,edit needed: tmp.as_mut_slice())

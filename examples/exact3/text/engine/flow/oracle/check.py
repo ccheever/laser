@@ -11,14 +11,29 @@ import sys
 
 here = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(here.parent / "oracle"))
-from run import run, test, literal, commands, scratch, rust_pin, compiler_pin, laser, release
+from run import run, literal, commands, scratch, rust_pin, compiler_pin, laser, release
 from workspace import dependency_paths, prepare
+from test_report import checked
 from groups import fragment, members
 import paragraph
 import item_cases
+import linked
+import receipts
 
 oracle = here / "oracle"
 root = here.parent
+
+
+def test(source, name, failure=False):
+    if failure:
+        cached = directed.lookup(name, source)
+        if cached:
+            return cached
+    path = name + ".lsrk"
+    (scratch / path).write_text(source)
+    result = checked(run, laser, path, failure=failure)
+    assert not result["fuel_exhausted"], result
+    return result["failed" if failure else "passed"]
 
 
 def record():
@@ -27,7 +42,7 @@ def record():
     suite = (stock / "text/engine/tests/collapse_normal.rs").read_text()
     assert suite.count("#[test]") == 2
     code = (oracle / "record.rs").read_text() + suite[suite.index("#[test]"):].replace("#[test]", "")
-    shutil.copyfile(oracle / "adapter/meta.rs", scratch / "meta.rs")
+    shutil.copyfile(oracle / "meta.rs", scratch / "meta.rs")
     code += (oracle / "paragraph.rs").read_text() + (oracle / "items.rs").read_text() + (oracle / "index.rs").read_text() + (oracle / "views.rs").read_text()
     code = code.replace('fn main() {', 'fn main() { paragraph_cases(); item_cases(); index_cases(); publication(); view_cases();')
     (scratch / "record.rs").write_text(code)
@@ -96,15 +111,25 @@ def mutations():
 
 
 def sources():
-    return "\n".join(fragment(p) for p in [root / "vendor/base/007/text.lsrk", root / "shared.lsrk", *members("flow")])
+    return "\n".join(fragment(p) for p in [root / "vendor/base/007/text.lsrk", root / "shared.lsrk", root / "shared/flow.lsrk", *members("flow")])
+
+
+def access_source():
+    return paragraph.source() + "\n" + fragment(here / "items.lsrk") + "\n" + fragment(here / "access.lsrk")
 
 
 def main():
     evidence = here / "evidence.json"
     evidence.write_text('{"ok":false}\n')
     pin = compiler_pin()
+    version = run(laser, "--version").strip()
+    assert "git="+pin in version, version
     rustc = run("rustc", "--version").strip()
     assert rustc.startswith("rustc 1.100.1 ")
+    global directed
+    base = receipts.vendor_check()
+    env = receipts.common(pin)
+    directed = receipts.Directed(env)
     record()
     source = sources()
     body, counts = cases()
@@ -116,9 +141,14 @@ def main():
     trace, counts["paragraph"] = paragraph.cases(literal)
     publication, counts["publication"] = paragraph.publication(literal)
     views, counts["views"] = paragraph.cases(literal, views=True)
+    access, _ = paragraph.cases(literal, views=True, access=True)
+    passed += test(access_source()+access, "access_tests")
     passed += test(paragraph.source()+views, "view_tests")
     passed += test(paragraph.source()+trace, "paragraph_tests")
     passed += test(paragraph.source()+publication, "publish_tests")
+    seal = (here / "owner.lsrk").read_text().split("owner TeFlowOwner:")[0]
+    seal_tests = (oracle / "seal.lsrk").read_text()
+    passed += test(paragraph.source()+seal+seal_tests, "seal_tests")
     item_owner = item_cases.store_source()
     item_vectors = item_cases.store_cases(literal)
     passed += test(item_owner+item_vectors, "store_cases")
@@ -127,7 +157,7 @@ def main():
     proof = build(source)
     proof["byte_queries"] = item_cases.check_index(run)
     proof["owner"] = paragraph.owner(run)
-    proof["store"] = item_cases.store_build(run)
+    proof["store"] = item_cases.store_build(run, reuse=True)
     run("rustc", "--edition=2021", "-O", "-L", "native=.", "-l", "static=paragraph",
         oracle / "owner.rs", "-o", "flow_owner")
     proof["cancellations"] = int(run("./flow_owner"))
@@ -142,6 +172,7 @@ def main():
         wasm += int(run("node", root / "oracle/wasm.mjs"))
     build_commands = commands.copy()
     commands.clear()
+    samples = receipts.verify_samples(env)
     refused = {}
     for key, old, new in mutations():
         assert source.count(old)==1, key
@@ -163,6 +194,35 @@ def main():
     ):
         assert item_owner.count(old)==1, key
         refused[key] = test(item_owner.replace(old,new)+item_vectors, key, True)
+    for key, old, new in (
+        ("store_full", "let full=(count-1)/256", "let full=count/256"),
+        ("store_page_failure", "state.state=2\n\t\t\treturn false", "state.state=1\n\t\t\treturn false"),
+        ("store_atomic", "dst[2]=as_u32(cell.width)", "dst[2]=as_u32(cell.height)"),
+        ("store_room_empty", "need=3", "need=2"),
+        ("store_wrong_id", "item[1]>=cells.len", "item[1]>cells.len"),
+    ):
+        assert item_owner.count(old)==1
+        refused[key] = test(item_owner.replace(old,new)+item_vectors, key, True)
+    access_cases, _ = paragraph.cases(literal, short=True, views=True, access=True)
+    for key, old, new in (
+        ("access_kind", "payload: tag-4", "payload: tag-3"),
+        ("access_edge", "upper and key==byte", "upper and key<byte"),
+        ("access_atomic", "keys[pos]!=index", "keys[pos]==index"),
+        ("access_style", "style_left!=style_right", "style_left==style_right"),
+        ("access_source", "as_u64(end)<<32", "as_u64(start)<<32"),
+        ("access_room", "byte>0xffffffff-width", "byte>=0xffffffff-width"),
+        ("access_decor", "as_u32(not paint_only)", "as_u32(paint_only)"),
+        ("access_shapes", "kind==7: bits=bits|16", "kind==7: bits=bits|8"),
+    ):
+        unit = access_source()
+        assert unit.count(old)==1, key
+        refused[key] = test(unit.replace(old, new)+access_cases, key, True)
+    for key, old, new in (
+        ("seal_oom", "if not columns.push(entry): return false", "if not columns.push(entry): return true"),
+        ("seal_reversed", "if not columns.push(entry):", "if false:"),
+    ):
+        assert seal.count(old)==1
+        refused[key] = test(paragraph.source()+seal.replace(old,new)+seal_tests, key, True)
     short_views, _ = paragraph.cases(literal, short=True, views=True)
     for key, old, new in paragraph.view_mutations():
         assert paragraph.source().count(old)==1, key
@@ -175,11 +235,21 @@ def main():
     assert pin == compiler_pin()
     rungs = {"1": dict(commands=build_commands, lean=proof, wasm=wasm),
              "2": dict(commands=replay+commands, vectors=counts, passed_per_arm=passed, mutations_refused=refused,
+                       base=base, sweep_inputs=samples, directed=directed.save(refused),
                        sha256={k:hashlib.sha256((scratch / (k+".bin")).read_bytes()).hexdigest() for k in counts})}
-    evidence.write_text(json.dumps(dict(ok=True, compiler_pin=pin, rust_pin=rust_pin, rustc=rustc,
+    commands.clear()
+    results = linked.integrated()
+    rungs["3"] = dict(commands=commands, suites=results)
+    assert pin == compiler_pin()
+    evidence.write_text(json.dumps(dict(ok=True, compiler_pin=pin, compiler=version, rust_pin=rust_pin, rustc=rustc,
                                         host=platform.platform(), rungs=rungs), indent=2)+"\n")
     print(counts, passed, len(refused))
 
 
 if __name__ == "__main__":
-    main()
+    if sys.argv[1:] == ["bench"]:
+        linked.bench(sources())
+    elif sys.argv[1:]:
+        raise SystemExit("usage: check.sh [bench]")
+    else:
+        main()

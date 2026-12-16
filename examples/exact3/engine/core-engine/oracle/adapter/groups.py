@@ -116,7 +116,6 @@ def stage(name, src, abi):
             code = code.replace('ce_native_abi::', 'ce_bindings::')
             code = code.replace('use snapshot_abi::{helpers as key, viewport as vp};',
                                 'use ce_bindings as key; use ce_bindings as vp;')
-            code = code.replace('snapshot_abi::mount::', 'ce_bindings::mount::')
             code = re.sub(r'\bsnapshot_abi::\w+::', 'ce_bindings::', code)
             code = re.sub(r'use snapshot_abi::(harness|builder) as ', 'use ce_bindings as ', code)
             assert 'snapshot_abi' not in code, path
@@ -124,22 +123,6 @@ def stage(name, src, abi):
             target.write_text(code)
             changes += 1
         assert changes, name
-
-
-def mount(package, abi):
-    from .landed import link
-
-    def flatten(file):
-        body = Path(file).read_text()
-        body = re.sub(r'^from .+ import .+\n', '', body, flags=re.M)
-        return body.replace('pub fn ', 'fn ').replace('@export_abi\n', '')
-
-    path = abi / 'mount.lsrk'
-    files = ['types.lsrk', 'shared/frames.lsrk', 'shared/views.lsrk',
-             'shared/projection_store.lsrk', 'snapshot/snapshot.lsrk', 'snapshot/mount.lsrk']
-    code = '\n'.join(flatten(file) for file in files)
-    path.write_text(code.replace('owner CeProjection:', 'owner CeSnapshotMount:'))
-    link(abi, package, 'mount', path, 'ce_snapshot_mount_', 'CeSnapshotMount')
 
 
 def install(package):
@@ -155,8 +138,6 @@ def install(package):
             elif name == 'windows':
                 windows(src, abi)
             else:
-                if name == 'snapshot' and Path('snapshot/mount.lsrk').exists():
-                    mount(package, abi)
                 stage(name, src, abi)
             installed.append(name)
     for name in ('data', 'routes', 'input', 'projection', 'publish', 'drawing', 'origin', 'inspect'):
@@ -164,4 +145,11 @@ def install(package):
             subprocess.run([sys.executable, '-B', Path(__file__).with_name('landed.py').resolve(),
                             package.resolve(), abi], cwd=name, check=True)
             installed.append(name)
+    if 'routes' in installed:
+        subprocess.run([sys.executable, '-B', '-c',
+            'import sys; from pathlib import Path; sys.path.insert(0,"oracle"); '
+            'from adapter.install import route_consumers; route_consumers(Path(sys.argv[1]))',
+            src.resolve()], cwd='routes', check=True)
+    from . import compose
+    compose.install(src)
     return installed

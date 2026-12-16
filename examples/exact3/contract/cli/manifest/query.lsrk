@@ -1,0 +1,58 @@
+// The first byte of a domain refusal is '!'. Return a negative
+// length for a storage refusal or malformed wire input.
+@export_abi
+pub fn cli_manifest_query(op: u32, s, platform, lang, env: Slice[u8], present: bool, edit b: Slice[u8], edit d: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if base_validate(platform)!=as_u64(platform.len) or base_validate(lang)!=as_u64(lang.len): return -2
+	if op==22:
+		var status: u32=1
+		if lang.len!=0: status=0
+		return cli_inspect(s:, folder: platform, status:, edit b:, edit d:)
+	if op==23:
+		var size: u32=0
+		if cli_manifest_generated_stale(s:, receipt: platform, exists: lang.len==0, generated: true):
+			size=cli_mf_put(s: b"true", p: 0, edit d:)
+		else:
+			size=cli_mf_put(s: b"false", p: 0, edit d:)
+		if size==CLI_MF_FULL: return -1
+		return as_i64(size)
+	var t: Arena[CliMfNode]=arena_new(0)
+	let parsed=cli_mf_parse(s:, edit t:, edit b:, edit d:)
+	if parsed!=0: return parsed
+	var n: u32=0
+	if op==1: n=cli_manifest_widgets(t:, b:, emit: true, edit d:)
+	else if op==2: n=cli_manifest_live_activities(t:, b:, emit: true, edit d:)
+	else if op==3: n=cli_manifest_watch(t:, b:, emit: true, edit d:)
+	else if op==4: n=cli_manifest_auth(t:, b:, emit: true, edit d:)
+	else if op==5: n=cli_web_auth(t:, b:, emit: true, edit d:)
+	else if op==6: n=cli_manifest_web_account_refusal(t:, b:, edit d:)
+	else if op==7 or op==8: n=cli_manifest_rust_mode(t:, b:, platform:, dev: op==8, edit d:)
+	else if op==9: n=cli_manifest_placement(t:, b:, platform:, lang:, env:, present:, edit d:)
+	else if op==10:
+		let host=cli_manifest_host(t:, b:, platform:)
+		if host==0: n=cli_mf_put(s: b"{}", p: 0, edit d:)
+		else: n=cli_mf_value(t:, b:, id: host, p: 0, edit d:)
+	else if op==11: n=cli_mf_value(t:, b:, id: cli_manifest_version(t:, b:), p: 0, edit d:)
+	else if op==12: n=cli_mf_value(t:, b:, id: cli_manifest_build_number(t:, b:, platform:), p: 0, edit d:)
+	else if op==13: n=cli_manifest_painter(t:, b:, platform:, edit d:)
+	else if op==14: n=cli_manifest_windows_window(t:, b:, edit d:)
+	else if op==15:
+		let deploy=cli_mf_get(t:, b:, obj: 1, key: b"deploy")
+		let signing=cli_mf_get(t:, b:, obj: deploy, key: b"signing")
+		let keys=cli_mf_get(t:, b:, obj: signing, key: b"keys")
+		n=cli_manifest_keys(t:, b:, id: keys, edit d:)
+		if n==0: n=cli_mf_value(t:, b:, id: keys, p: 0, edit d:)
+	else if op==16: n=cli_manifest_channel(t:, b:, env:, present:, edit d:)
+	else if op==17: n=cli_manifest_appdrop_origin(t:, b:, env:, present:, p: 0, edit d:)
+	else if op==18: n=cli_manifest_activate(t:, b:, edit d:)
+	else if op==19: n=cli_manifest_store(t:, b:, platform:, edit d:)
+	else if op==20: n=cli_manifest_linked_locals(t:, b:, edit d:)
+	else if op==21 or op==32: n=cli_mf_diagnostics(t:, b:, semantic: op==21, edit d:)
+	else if op==24 or op==31: n=cli_strings_load_with_manifest(t:, b:, structured: op==31, edit d:)
+	else if op==25: n=cli_configuration_json(t:, b:, id: 1, p: 0, edit d:)
+	else if op==26: n=cli_manifest_event_streams(t:, b:, edit d:)
+	else if op==27: n=cli_mf_value(t:, b:, id: 1, p: 0, edit d:)
+	else if op>=28 and op<=30: n=cli_mf_account(t:, b:, op:, edit d:)
+	if n==CLI_MF_FULL: return -1
+	if n==0: return -2
+	return as_i64(n)

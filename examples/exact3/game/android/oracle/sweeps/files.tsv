@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+files.lsrk	8	1	game.len>buf.len or buf.len-game.len<64	false	refused	6	if game.len>buf.len or buf.len-game.len<64: return 0
+files.lsrk	13	1	op==4 or op==5 or op==8	false	refused	5	if op==4 or op==5 or op==8: return ga_piece(edit buf:, pos:, text: b".save")
+files.lsrk	13	1	==	!=	refused	5	if op==4 or op==5 or op==8: return ga_piece(edit buf:, pos:, text: b".save")
+files.lsrk	13	1	==	!=	refused	6	if op==4 or op==5 or op==8: return ga_piece(edit buf:, pos:, text: b".save")
+files.lsrk	15	1	op==10 or op==12 or op==23	false	refused	5	if op==10 or op==12 or op==23: return ga_piece(edit buf:, pos:, text: b".mounts")
+files.lsrk	16	1	op==11	true	refused	6	if op==11: return ga_piece(edit buf:, pos:, text: b".mounts.tmp")
+files.lsrk	17	1	op==15	false	refused	6	if op==15: return ga_piece(edit buf:, pos:, text: b".aside.tmp")
+files.lsrk	17	1	==	!=	refused	7	if op==15: return ga_piece(edit buf:, pos:, text: b".aside.tmp")
+files.lsrk	18	1	==	!=	refused	6	if op==16:
+files.lsrk	24	1	op==25	false	refused	5	if op==25: return ga_piece(edit buf:, pos:, text: b".ticks")
+files.lsrk	25	1	op==26	true	refused	7	if op==26: return ga_piece(edit buf:, pos:, text: b".readings")
+files.lsrk	26	1	==	!=	refused	5	if op==27: return ga_piece(edit buf:, pos:, text: b".shaders")
+files.lsrk	26	1	op==27	false	refused	6	if op==27: return ga_piece(edit buf:, pos:, text: b".shaders")
+files.lsrk	26	1	op==27	true	refused	8	if op==27: return ga_piece(edit buf:, pos:, text: b".shaders")
+files.lsrk	27	1	op==28	true	refused	5	if op==28: return ga_piece(edit buf:, pos:, text: b".assets")
+files.lsrk	40	1	and	or	refused	5	if op==1 and interrupted: return 3
+files.lsrk	41	1	or	and	refused	5	if missing and (op==2 or op==3 or op==4 or op==7 or op==8 or op==10): return 1
+files.lsrk	41	1	or	and	refused	5	if missing and (op==2 or op==3 or op==4 or op==7 or op==8 or op==10): return 1
+files.lsrk	41	1	and	or	refused	6	if missing and (op==2 or op==3 or op==4 or op==7 or op==8 or op==10): return 1
+files.lsrk	47	1	>	>=	SURVIVED	5	if path.len>buf.len or detail.len>buf.len-path.len or buf.len-path.len-detail.len<256: return 0
+files.lsrk	47	1	or	and	refused	6	if path.len>buf.len or detail.len>buf.len-path.len or buf.len-path.len-detail.len<256: return 0
+files.lsrk	47	1	or	and	refused	7	if path.len>buf.len or detail.len>buf.len-path.len or buf.len-path.len-detail.len<256: return 0
+files.lsrk	47	1	<	<=	refused	8	if path.len>buf.len or detail.len>buf.len-path.len or buf.len-path.len-detail.len<256: return 0
+files.lsrk	49	1	op==20	true	refused	5	if op==20:
+files.lsrk	56	1	op>=21 and op<=23	true	refused	6	if op>=21 and op<=23:
+files.lsrk	59	1	op==22	false	refused	6	if op==22: return ga_piece(edit buf:, pos:, text: b" is not a `mount:seq` line; set the legacy save aside and reopen the game")
+files.lsrk	59	1	op==22	true	refused	6	if op==22: return ga_piece(edit buf:, pos:, text: b" is not a `mount:seq` line; set the legacy save aside and reopen the game")
+files.lsrk	59	1	==	!=	refused	6	if op==22: return ga_piece(edit buf:, pos:, text: b" is not a `mount:seq` line; set the legacy save aside and reopen the game")
+files.lsrk	61	1	op==2 or op==3 or op==4 or op==5 or op==10	true	refused	5	if op==2 or op==3 or op==4 or op==5 or op==10:
+files.lsrk	61	1	op==2 or op==3 or op==4 or op==5 or op==10	false	refused	7	if op==2 or op==3 or op==4 or op==5 or op==10:
+files.lsrk	64	1	op==1	true	refused	6	else if op==1: pos=ga_piece(edit buf:, pos:, text: b"lock Android save")
+files.lsrk	65	1	op==17	true	refused	6	else if op==17: pos=ga_piece(edit buf:, pos:, text: b"create Android save dir")
+files.lsrk	65	1	==	!=	refused	6	else if op==17: pos=ga_piece(edit buf:, pos:, text: b"create Android save dir")
+files.lsrk	66	1	op==7 or op==8	false	refused	6	else if op==7 or op==8: pos=ga_piece(edit buf:, pos:, text: b"remove the migrated legacy save")
+files.lsrk	66	1	or	and	refused	6	else if op==7 or op==8: pos=ga_piece(edit buf:, pos:, text: b"remove the migrated legacy save")
+files.lsrk	67	1	==	!=	refused	6	else if op==11: pos=ga_piece(edit buf:, pos:, text: b"write the mount reservation")
+files.lsrk	71	1	==	!=	refused	5	else if op==15: pos=ga_piece(edit buf:, pos:, text: b"write aside temp save")
+files.lsrk	71	1	op==15	true	refused	6	else if op==15: pos=ga_piece(edit buf:, pos:, text: b"write aside temp save")
+files.lsrk	72	1	op==16	false	refused	6	else if op==16: pos=ga_piece(edit buf:, pos:, text: b"rename aside save")
+files.lsrk	73	1	op==19	true	refused	4	else if op==19: pos=ga_piece(edit buf:, pos:, text: b"open Android save lock")

@@ -14,12 +14,23 @@ pub mod data {
 
     include!("scalar.rs");
 
+    fn discard(op: &str) -> bool {
+        if std::env::var("SCHEMA_DISCARD_ENTRY").as_deref() != Ok(op) {
+            return false;
+        }
+        eprintln!("discarded {op}");
+        true
+    }
+
     pub fn encode<T: Data + 'static>(value: &T) -> Vec<u8> {
         if std::env::var_os("SCHEMA_TEST_SKIP_DATA").is_none() {
             if let Some(tag) = schema_tag::<T>() {
                 let mut out = Writer::new();
                 schema_encode_scalar(tag, value, &mut out);
                 eprintln!("schema scalar write {tag}");
+                if discard("encode") {
+                    return original_core::data::encode(value);
+                }
                 return out.into_bytes();
             }
         }
@@ -35,6 +46,9 @@ pub mod data {
         {
             let result = schema_decode_scalar(tag, bytes);
             eprintln!("schema scalar read {tag} {}", result.is_ok());
+            if discard("decode") {
+                return original_core::data::decode(bytes);
+            }
             let bits = result?;
             return Ok(*schema_value!(Box, tag, bits).downcast::<T>().unwrap());
         }
@@ -50,19 +64,67 @@ pub mod data {
         let mut caps = Vec::new();
         capacities(&shape, &mut caps);
         let mut scratch = vec![0; bytes.len()];
-        let r = crate::gc::gc_registration_read_rows(
-            header.as_bytes(),
-            &caps,
-            1,
-            bytes,
-            false,
-            0,
-            0,
-            &mut vec![0; 8 * caps.len()],
-            &mut scratch,
-        )
-        .unwrap();
+        let wire = header.as_bytes();
+        let id = match &shape {
+            Shape::Record(r) => r.id,
+            Shape::Enum(e) => e.id,
+            _ => 0,
+        };
+        // One private column of canonical spans (two u32s per row).
+        // The compatibility run also exercises the former K reader.
+        let mut graph = None;
+        if std::env::var_os("SCHEMA_STRUCTURAL").is_none() {
+            let got = crate::gc::gc_schema_declared(
+                wire,
+                &caps,
+                bytes,
+                id,
+                8,
+                &[8, 64, 576],
+                1,
+                &mut vec![0; 12 + 8 * wire.len()],
+                &mut scratch,
+            )
+            .unwrap();
+            eprintln!("schema graph code {}", got.code);
+            if discard("declared") {
+                return original_core::data::decode(bytes);
+            }
+            if got.code != 10 {
+                graph = Some(got);
+            }
+        }
+        let r = match graph {
+            Some(got) => got,
+            None => {
+                // Rust's type declaration may exceed the wire depth.
+                // Only declaration refusal selects this reader.
+                let old = crate::gc::gc_registration_read_rows(
+                    wire,
+                    &caps,
+                    1,
+                    bytes,
+                    false,
+                    0,
+                    0,
+                    &mut vec![0; 8 * caps.len()],
+                    &mut scratch,
+                )
+                .unwrap();
+                crate::gc::GcSchemaDecoded {
+                    code: old.code,
+                    at: old.at,
+                    why: old.why,
+                    tag: old.tag,
+                    ty: old.ty,
+                    written: old.written,
+                }
+            }
+        };
         eprintln!("schema row code {}", r.code);
+        if discard("rows") {
+            return original_core::data::decode(bytes);
+        }
         let at = r.at as usize;
         match r.code {
             0 => T::decode(&mut Reader::new(&scratch[..r.written as usize])),

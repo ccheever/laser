@@ -47,3 +47,22 @@ pub fn test_gp_cache_stride() -> bool:
 	if gp_cache_budget(alpha: a.as_slice(),color: b.as_slice(),g:)!=1024: return false
 	if gp_pack_cache(edit alpha: a.as_mut_slice(),edit color: b.as_mut_slice(),g:,submission: 4,flight: flight.as_slice(),edit result: r)!=0: return false
 	return r.charge==1024 and r.bytes==520
+
+pub fn test_gp_cached_fields() -> bool:
+	facets no_gc, fuel
+	var a: FixedArray[u64,16]=fixed_new()
+	var b: FixedArray[u64,16]=fixed_new()
+	var r=gp_Cached(x: 0,y: 0,w: 0,h: 0,bx: 0,by: 0,shelf: 0)
+	a[12]=0x9000000810000007
+	a[13]=0xffee8001
+	a[14]=0x7555aabc60009876
+	a[15]=19
+	b[12]=1
+	if not gp_read_cache(alpha: a.as_slice(),color: b.as_slice(),format: 0,pos: 10,edit cached: r): return false
+	if r.w!=7 or r.h!=8 or r.bx!=0x8001 or r.by!=0xffee or r.x!=0x9876 or r.y!=0xaabc or r.shelf!=19: return false
+	if gp_read_cache(alpha: a.as_slice(),color: b.as_slice(),format: 2,pos: 10,edit cached: r): return false
+	if gp_read_cache(alpha: a.as_slice(),color: b.as_slice(),format: 0,pos: 11,edit cached: r): return false
+	if gp_read_cache(alpha: a.as_slice(),color: b.as_slice(),format: 0,pos: 17,edit cached: r): return false
+	if r.shelf!=19: return false
+	if not gp_read_cache(alpha: a.as_slice(),color: b.as_slice(),format: 1,pos: 10,edit cached: r): return false
+	return r.w==1 and r.h==0 and r.bx==0 and r.by==0 and r.shelf==0

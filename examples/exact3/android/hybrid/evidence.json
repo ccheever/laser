@@ -26,13 +26,13 @@
     "by_rung": {
       "2": {
         "src": 30,
-        "test": 7,
-        "lines": 15721
+        "test": 6,
+        "lines": 15209
       },
       "0": {
         "src": 2,
-        "test": 35,
-        "lines": 24012
+        "test": 36,
+        "lines": 24524
       }
     },
     "lead_files": 2,
@@ -50,12 +50,10 @@
   "release_inputs": [
     "vendor/scene/bytes.lsrk",
     "vendor/base/text.lsrk",
-    "delta/rgba.lsrk",
-    "lead/traits.lsrk",
-    "lead/utf16.lsrk",
     "lead/hints.lsrk",
     "lead/reconcile.lsrk",
-    "lead/storage/windows.lsrk",
+    "lead/traits.lsrk",
+    "lead/utf16.lsrk",
     "shared/error_api.lsrk",
     "effects/vendor/schema/wire.lsrk",
     "effects/vendor/clipboard/identity.lsrk",
@@ -172,12 +170,12 @@
   ],
   "rung1": {
     "native": {
-      "approved": 3734,
-      "residual": 2867
+      "approved": 3694,
+      "residual": 2869
     },
     "wasm32": {
-      "approved": 3734,
-      "residual": 2867
+      "approved": 3694,
+      "residual": 2869
     }
   },
   "differential": {
@@ -397,23 +395,23 @@
     "node $ROOT/oracle/wasm.js $ROOT/oracle/vectors.txt",
     "cargo rustc --offline --locked --message-format=json --config profile.dev.package.exact-android.opt-level=3 -p exact-android --example compare -- -L $WORK -l static=fields",
     "$CARGO_TARGET_DIR/debug/examples/compare compare",
-    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --config profile.test.package.exact-android.overflow-checks=true --no-fail-fast",
-    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --config profile.test.package.exact-android.overflow-checks=true --lib packed_traits_round_trip and AH_SKIP=pack_traits",
-    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --config profile.test.package.exact-android.overflow-checks=true --lib packed_traits_round_trip and AH_SKIP=unpack_traits",
-    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --config profile.test.package.exact-android.overflow-checks=true --test fields_1246 field_hints_wire_projects and AH_SKIP=encode_field_hints",
-    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --config profile.test.package.exact-android.overflow-checks=true --lib utf16_decoder_preserves and AH_SKIP=decode_utf16_strict",
-    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --config profile.test.package.exact-android.overflow-checks=true --lib e9_reconcile and AH_SKIP=on_user_type",
-    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --config profile.test.package.exact-android.overflow-checks=true --lib e9_reconcile and AH_SKIP=on_engine_text",
-    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --config profile.test.package.exact-android.overflow-checks=true --lib e9_reconcile and AH_SKIP=on_post_complete",
-    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --config profile.test.package.exact-android.overflow-checks=true --lib e9_reconcile and AH_SKIP=on_composition_ended",
-    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --config profile.test.package.exact-android.overflow-checks=true --lib android_entries_delta_foldable_occlusion and AH_SKIP=is_placeholder",
-    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --config profile.test.package.exact-android.overflow-checks=true --lib android_entries_delta_foldable_occlusion and AH_SKIP=extract_entries_with",
-    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --config profile.test.package.exact-android.overflow-checks=true --test predictive_back mark_back_incoming_matches_scene and AH_SKIP=mark_back_incoming",
-    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --config profile.test.package.exact-android.overflow-checks=true --lib android_entries_delta_foldable_occlusion and AH_SKIP=encode_entries_tail",
-    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --config profile.test.package.exact-android.overflow-checks=true --lib android_entries_delta_foldable_occlusion and AH_SKIP=decode_entries_tail",
-    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --config profile.test.package.exact-android.overflow-checks=true --lib android_entries_delta_foldable_occlusion and AH_SKIP=predictive_back_enabled",
-    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --config profile.test.package.exact-android.overflow-checks=true --lib android_entries_delta_foldable_occlusion and AH_SKIP=columns_disjoint_for_occlusion",
-    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --config profile.test.package.exact-android.overflow-checks=true --features back-to-first-tab --test predictive_back",
+    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --no-fail-fast",
+    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib packed_traits_round_trip and AH_SKIP=pack_traits",
+    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib packed_traits_round_trip and AH_SKIP=unpack_traits",
+    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --test fields_1246 field_hints_wire_projects and AH_SKIP=encode_field_hints",
+    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib utf16_decoder_preserves and AH_SKIP=decode_utf16_strict",
+    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib e9_reconcile and AH_SKIP=on_user_type",
+    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib e9_reconcile and AH_SKIP=on_engine_text",
+    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib e9_reconcile and AH_SKIP=on_post_complete",
+    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib e9_reconcile and AH_SKIP=on_composition_ended",
+    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib android_entries_delta_foldable_occlusion and AH_SKIP=is_placeholder",
+    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib android_entries_delta_foldable_occlusion and AH_SKIP=extract_entries_with",
+    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --test predictive_back mark_back_incoming_matches_scene and AH_SKIP=mark_back_incoming",
+    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib android_entries_delta_foldable_occlusion and AH_SKIP=encode_entries_tail",
+    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib android_entries_delta_foldable_occlusion and AH_SKIP=decode_entries_tail",
+    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib android_entries_delta_foldable_occlusion and AH_SKIP=predictive_back_enabled",
+    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib android_entries_delta_foldable_occlusion and AH_SKIP=columns_disjoint_for_occlusion",
+    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --features back-to-first-tab --test predictive_back",
     "$LASER test replay.lsrk for each fault in oracle/mutations.py"
   ],
   "combined": {
@@ -435,60 +433,14 @@
     ],
     "checks": {
       "lead": {
-        "command": "./check.sh",
-        "exit": 0,
-        "evidence": "lead/evidence.json",
-        "rung1": {
-          "native": {
-            "approved": 211,
-            "residual": 76
-          },
-          "wasm32": {
-            "approved": 211,
-            "residual": 76
-          }
-        },
-        "bypasses": 8,
-        "vectors": 768,
-        "wasm": 768,
-        "native": {
-          "utf16": [
-            1000000,
-            503163
-          ],
-          "reconcile": [
-            1000000,
-            293533
-          ],
-          "traits": [
-            1000000,
-            0
-          ],
-          "hints": [
-            1000000,
-            432440
-          ]
-        },
-        "faults": 30,
-        "cases": {
-          "observations": {
-            "unknown_partial_node_without_geom_is_refused_by_wire_mirror": 1,
-            "android_field_host_source_contracts_and_line_caps_hold": 27,
-            "dynamic_password_type_updates_field_hints_in_place_and_preserves_generation": 3,
-            "field_hints_wire_projects_traits_placeholder_colour_and_refuses_seeded_drop": 2,
-            "captured_submit_and_gestures_coexist_on_boot_and_in_app_and_refuse_bad_targets": 4,
-            "shop_search_input_projects_exact_field_hints_over_android_wire": 1
-          },
-          "scene": 33,
-          "tests": 2,
-          "wasm": true
-        }
+        "command": "oracle/check.py check",
+        "exit": 0
       },
       "effects": {
         "command": "./check.sh",
         "exit": 0,
         "evidence": "effects/evidence.json",
-        "input_sha256": "9575b4d98d1f15324c26b8b13e6bc8de9822e3509319d3c170bda852fec59dc5",
+        "input_sha256": "988748e85d2466f8fbc6fbd8b2bd7b5bc6cb2aa4d5676dd612bf26ebc4380c33",
         "reused": false,
         "rung1": {
           "native": {
@@ -526,7 +478,7 @@
         "command": "./check.sh",
         "exit": 0,
         "evidence": "text/evidence.json",
-        "input_sha256": "3eaf4e0324fc14aef133342bb76e78735d2b197a918ce96cc3ba27dbc8846904",
+        "input_sha256": "af38b5dc66e103ed73c918f1bbdd2edfa27fc98cd2b781e28d63bd94d18d1578",
         "reused": false,
         "rung1": {
           "native": {
@@ -557,7 +509,7 @@
         "command": "./check.sh",
         "exit": 0,
         "evidence": "motion/evidence.json",
-        "input_sha256": "c3b9b9d2380a1aa005d405e4291d28596d873711d1c7910b0404ad0dd7d2baeb",
+        "input_sha256": "594797c460de1b034a50efcd05f90453c29fe224de20283d07228fc42b120e11",
         "reused": false,
         "rung1": {
           "native": {
@@ -585,7 +537,7 @@
         "command": "./check.sh",
         "exit": 0,
         "evidence": "colours/evidence.json",
-        "input_sha256": "1b377ae9b889888b2a2028a99df372a6dd36af8e486567479f000bf220a1f454",
+        "input_sha256": "fc4cf318c49fd8a981d5b3178863d1495e269af8ad2d9b60bf48f90491381f31",
         "reused": false,
         "rung1": {
           "native": {
@@ -621,7 +573,7 @@
         "command": "./check.sh",
         "exit": 0,
         "evidence": "media/evidence.json",
-        "input_sha256": "32122b1536f1582bed2ac11740b4ecc31f8ca3bc0eae6b65a3ca745afdfd3793",
+        "input_sha256": "f6ba73c6188f3dafef4bb1a6866598a6e9b26f62b4c9d52648d03f7324899345",
         "reused": false,
         "rung1": {
           "native": {
@@ -664,7 +616,7 @@
         "command": "./check.sh",
         "exit": 0,
         "evidence": "views/evidence.json",
-        "input_sha256": "880dbc2330549d37ef98514cfdc71cb674688bc0eefb4b96de1e428673f3cf1f",
+        "input_sha256": "074ac5d3bd72f7e4b764bdd3a180cc90c7bedacb6b2abc064c50a83dd1486895",
         "reused": false,
         "rung1": {
           "native": {
@@ -697,7 +649,7 @@
         "command": "./check.sh",
         "exit": 0,
         "evidence": "navigation/evidence.json",
-        "input_sha256": "8e4ff18f323f603e5591f3cfdc11b8d333cdf8a724429a5fe14cc2a3fc8def94",
+        "input_sha256": "a39650bd23df6ce34a6c4d977e9ffa881bf54c6ac4a7f19d24961ee2be72e551",
         "reused": false,
         "rung1": {
           "native": {
@@ -725,7 +677,7 @@
         "command": "./check.sh",
         "exit": 0,
         "evidence": "dialogs/evidence.json",
-        "input_sha256": "ab13b44eaa922a2aab28476347f3795c0874d82fa0241d7dd3ed6918162ecf4d",
+        "input_sha256": "6ac1d56bf2c468a26fee093cc0f3ed11d86eb60658aef26a05db0c8da3428651",
         "reused": false,
         "rung1": {
           "native": {
@@ -764,7 +716,7 @@
         "command": "./check.sh",
         "exit": 0,
         "evidence": "delta/evidence.json",
-        "input_sha256": "81878e2f2323388c4959be4ea03220a34c317900077574b45ec5988f0e862f27",
+        "input_sha256": "c6686c82ed67bfeea9587814c200e171391ed38eb1d6b7d33c5024bf47a8a4df",
         "reused": false,
         "rung1": {
           "native": {
@@ -795,7 +747,7 @@
         "command": "./check.sh",
         "exit": 0,
         "evidence": "flight/evidence.json",
-        "input_sha256": "993bcfb0b878f5d50bcad8abe1be4253eb2c34c7010f50a8bd1b5901b8175759",
+        "input_sha256": "67afbac88bb81be37dbd43f2877b315b9c4032f5579fdfe0885904a844d14741",
         "reused": false,
         "rung1": {
           "native": {
@@ -825,7 +777,7 @@
         "command": "./check.sh",
         "exit": 0,
         "evidence": "session/evidence.json",
-        "input_sha256": "e552ab44da3829f19726b7d06fa7492e7951d09f529474c2c17d317465177718",
+        "input_sha256": "e4464fd285715ca588a3333838f81f98116d597ca8592976f72d8bcdaba81234",
         "reused": false,
         "rung1": {
           "native": {
@@ -853,7 +805,7 @@
         "command": "./check.sh",
         "exit": 0,
         "evidence": "window/evidence.json",
-        "input_sha256": "dcbe939e4c34d8e5e65e842136364f5aab21668888442736f7b37e1bc3a49168",
+        "input_sha256": "0413487dbc71f52d3f94f8d26f4874ba5920461101525a9a3c701e7ffaf6c6e5",
         "reused": false,
         "rung1": {
           "native": {
@@ -882,7 +834,7 @@
         "command": "./check.sh",
         "exit": 0,
         "evidence": "jni/evidence.json",
-        "input_sha256": "b45f39f2d5d69c511791a52f4f7b181b8ce1c32a31be01d8b85046fb71570057",
+        "input_sha256": "4c8c53c02e890d38b5eaf78f794f702ad6602672f6d6e2c7f7d6dd8f596e0cca",
         "reused": false,
         "rung1": {
           "native": {
@@ -985,689 +937,9 @@
         ]
       }
     },
-    "joined": {
-      "command": "oracle/check.py check",
-      "exit": 0
-    },
     "seams": {
       "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
       "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-      "inventory": {
-        "count": 43,
-        "states": {
-          "adopted": 7,
-          "published": 36
-        },
-        "distinct_paths": 26,
-        "distinct_lines": 12351
-      },
-      "imports": {
-        "tests": 39,
-        "wasm": 39,
-        "lean": {
-          "native": {
-            "approved": 172,
-            "residual": 289
-          },
-          "wasm32": {
-            "approved": 172,
-            "residual": 289
-          }
-        },
-        "names": [
-          "AhAbortQueue",
-          "AhAccentIndex",
-          "AhLoanTable",
-          "AhLoanRank",
-          "AhAppRegistration",
-          "AhArmSlot",
-          "AhGestureBinding",
-          "AhClockSample",
-          "AhCommitBatch",
-          "AhCommitSpan",
-          "AhContinuation",
-          "AhGestureDrive",
-          "AhEnvLease",
-          "AhDiagnostic",
-          "AhExchangeBuffer",
-          "AhFaceCursor",
-          "AhPathFlags",
-          "AhFrameStore",
-          "AhHandleCall",
-          "AhCueRequest",
-          "AhWindowHook",
-          "AhInvokerQueue",
-          "AhVmLoan",
-          "AhMeasurer",
-          "AhDialogStack",
-          "AhTestNames",
-          "AhNodeSet",
-          "AhPacketBank",
-          "AhPacketRange",
-          "AhParagraphCall",
-          "AhPendingFrames",
-          "AhNodeRows",
-          "AhNodeRange",
-          "AhScriptCursor",
-          "AhSampleRequest",
-          "AhShaperCall",
-          "AhTraversal",
-          "AhPoppedVisits",
-          "AhWakeJob"
-        ]
-      },
-      "mechanical": {
-        "aborted.lsrk": {
-          "tried": 31,
-          "refused": 31,
-          "equivalent": 0
-        },
-        "aborted_api.lsrk": {
-          "tried": 34,
-          "refused": 33,
-          "equivalent": 1
-        },
-        "accent.lsrk": {
-          "tried": 126,
-          "refused": 121,
-          "equivalent": 5
-        },
-        "accent_api.lsrk": {
-          "tried": 150,
-          "refused": 145,
-          "equivalent": 5
-        },
-        "active.lsrk": {
-          "tried": 65,
-          "refused": 64,
-          "equivalent": 1
-        },
-        "active_api.lsrk": {
-          "tried": 26,
-          "refused": 26,
-          "equivalent": 0
-        },
-        "appslot.lsrk": {
-          "tried": 48,
-          "refused": 48,
-          "equivalent": 0
-        },
-        "appslot_api.lsrk": {
-          "tried": 14,
-          "refused": 14,
-          "equivalent": 0
-        },
-        "arm.lsrk": {
-          "tried": 12,
-          "refused": 12,
-          "equivalent": 0
-        },
-        "arm_api.lsrk": {
-          "tried": 102,
-          "refused": 100,
-          "equivalent": 2
-        },
-        "binding.lsrk": {
-          "tried": 120,
-          "refused": 117,
-          "equivalent": 3
-        },
-        "binding_api.lsrk": {
-          "tried": 45,
-          "refused": 44,
-          "equivalent": 1
-        },
-        "clock.lsrk": {
-          "tried": 21,
-          "refused": 18,
-          "equivalent": 3
-        },
-        "clock_api.lsrk": {
-          "tried": 57,
-          "refused": 57,
-          "equivalent": 0
-        },
-        "commits.lsrk": {
-          "tried": 181,
-          "refused": 177,
-          "equivalent": 4
-        },
-        "commits_api.lsrk": {
-          "tried": 82,
-          "refused": 79,
-          "equivalent": 3
-        },
-        "continuations.lsrk": {
-          "tried": 23,
-          "refused": 23,
-          "equivalent": 0
-        },
-        "continuations_api.lsrk": {
-          "tried": 17,
-          "refused": 17,
-          "equivalent": 0
-        },
-        "delivery_api.lsrk": {
-          "tried": 131,
-          "refused": 131,
-          "equivalent": 0
-        },
-        "drive.lsrk": {
-          "tried": 97,
-          "refused": 95,
-          "equivalent": 2
-        },
-        "drive_api.lsrk": {
-          "tried": 6,
-          "refused": 6,
-          "equivalent": 0
-        },
-        "envguard.lsrk": {
-          "tried": 46,
-          "refused": 44,
-          "equivalent": 2
-        },
-        "envguard_api.lsrk": {
-          "tried": 2,
-          "refused": 2,
-          "equivalent": 0
-        },
-        "error.lsrk": {
-          "tried": 9,
-          "refused": 9,
-          "equivalent": 0
-        },
-        "error_api.lsrk": {
-          "tried": 124,
-          "refused": 116,
-          "equivalent": 8
-        },
-        "exchanges.lsrk": {
-          "tried": 38,
-          "refused": 37,
-          "equivalent": 1
-        },
-        "exchanges_api.lsrk": {
-          "tried": 30,
-          "refused": 30,
-          "equivalent": 0
-        },
-        "faces.lsrk": {
-          "tried": 21,
-          "refused": 21,
-          "equivalent": 0
-        },
-        "faces_api.lsrk": {
-          "tried": 43,
-          "refused": 42,
-          "equivalent": 1
-        },
-        "flags.lsrk": {
-          "tried": 73,
-          "refused": 69,
-          "equivalent": 4
-        },
-        "flags_api.lsrk": {
-          "tried": 40,
-          "refused": 35,
-          "equivalent": 5
-        },
-        "frame_api.lsrk": {
-          "tried": 91,
-          "refused": 89,
-          "equivalent": 2
-        },
-        "frame_store.lsrk": {
-          "tried": 66,
-          "refused": 65,
-          "equivalent": 1
-        },
-        "handle.lsrk": {
-          "tried": 66,
-          "refused": 64,
-          "equivalent": 2
-        },
-        "handle_api.lsrk": {
-          "tried": 8,
-          "refused": 8,
-          "equivalent": 0
-        },
-        "haptics.lsrk": {
-          "tried": 21,
-          "refused": 20,
-          "equivalent": 1
-        },
-        "haptics_api.lsrk": {
-          "tried": 12,
-          "refused": 9,
-          "equivalent": 3
-        },
-        "hook.lsrk": {
-          "tried": 52,
-          "refused": 52,
-          "equivalent": 0
-        },
-        "hook_api.lsrk": {
-          "tried": 16,
-          "refused": 15,
-          "equivalent": 1
-        },
-        "invokers.lsrk": {
-          "tried": 66,
-          "refused": 66,
-          "equivalent": 0
-        },
-        "invokers_api.lsrk": {
-          "tried": 21,
-          "refused": 20,
-          "equivalent": 1
-        },
-        "loans.lsrk": {
-          "tried": 314,
-          "refused": 311,
-          "equivalent": 3
-        },
-        "loans_api.lsrk": {
-          "tried": 54,
-          "refused": 53,
-          "equivalent": 1
-        },
-        "measurer.lsrk": {
-          "tried": 153,
-          "refused": 153,
-          "equivalent": 0
-        },
-        "measurer_api.lsrk": {
-          "tried": 4,
-          "refused": 4,
-          "equivalent": 0
-        },
-        "modal.lsrk": {
-          "tried": 61,
-          "refused": 61,
-          "equivalent": 0
-        },
-        "modal_api.lsrk": {
-          "tried": 21,
-          "refused": 21,
-          "equivalent": 0
-        },
-        "names.lsrk": {
-          "tried": 119,
-          "refused": 111,
-          "equivalent": 8
-        },
-        "names_api.lsrk": {
-          "tried": 53,
-          "refused": 53,
-          "equivalent": 0
-        },
-        "nodes.lsrk": {
-          "tried": 145,
-          "refused": 137,
-          "equivalent": 8
-        },
-        "nodes_api.lsrk": {
-          "tried": 53,
-          "refused": 53,
-          "equivalent": 0
-        },
-        "packets.lsrk": {
-          "tried": 133,
-          "refused": 131,
-          "equivalent": 2
-        },
-        "packets_api.lsrk": {
-          "tried": 81,
-          "refused": 80,
-          "equivalent": 1
-        },
-        "paragraph.lsrk": {
-          "tried": 91,
-          "refused": 86,
-          "equivalent": 5
-        },
-        "paragraph_api.lsrk": {
-          "tried": 51,
-          "refused": 50,
-          "equivalent": 1
-        },
-        "pending.lsrk": {
-          "tried": 34,
-          "refused": 31,
-          "equivalent": 3
-        },
-        "pending_api.lsrk": {
-          "tried": 83,
-          "refused": 81,
-          "equivalent": 2
-        },
-        "retained_api.lsrk": {
-          "tried": 52,
-          "refused": 52,
-          "equivalent": 0
-        },
-        "rows_api.lsrk": {
-          "tried": 68,
-          "refused": 66,
-          "equivalent": 2
-        },
-        "rows_store.lsrk": {
-          "tried": 231,
-          "refused": 222,
-          "equivalent": 9
-        },
-        "scripts.lsrk": {
-          "tried": 14,
-          "refused": 10,
-          "equivalent": 4
-        },
-        "scripts_api.lsrk": {
-          "tried": 9,
-          "refused": 9,
-          "equivalent": 0
-        },
-        "sequences.lsrk": {
-          "tried": 33,
-          "refused": 33,
-          "equivalent": 0
-        },
-        "sequences_api.lsrk": {
-          "tried": 7,
-          "refused": 7,
-          "equivalent": 0
-        },
-        "shaper.lsrk": {
-          "tried": 24,
-          "refused": 24,
-          "equivalent": 0
-        },
-        "shaper_api.lsrk": {
-          "tried": 9,
-          "refused": 9,
-          "equivalent": 0
-        },
-        "traversal.lsrk": {
-          "tried": 38,
-          "refused": 38,
-          "equivalent": 0
-        },
-        "traversal_api.lsrk": {
-          "tried": 22,
-          "refused": 22,
-          "equivalent": 0
-        },
-        "visits.lsrk": {
-          "tried": 13,
-          "refused": 13,
-          "equivalent": 0
-        },
-        "visits_api.lsrk": {
-          "tried": 25,
-          "refused": 24,
-          "equivalent": 1
-        },
-        "wakebox.lsrk": {
-          "tried": 117,
-          "refused": 116,
-          "equivalent": 1
-        },
-        "wakebox_api.lsrk": {
-          "tried": 21,
-          "refused": 18,
-          "equivalent": 3
-        }
-      },
-      "fresh": false,
-      "commands": [
-        "$LASER test headers.lsrk --json",
-        "$LASER build headers.lsrk --release --lean --static-lib libsets.a --emit-abi abi",
-        "$LASER build headers.lsrk --release --lean --target=wasm32 -o cases.wasm",
-        "node $ROOT/shared/oracle/tests.js",
-        "$LASER test cases.lsrk --json",
-        "$LASER build cases.lsrk --release --lean --static-lib libsets.a --emit-abi abi",
-        "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
-        "node $ROOT/shared/oracle/tests.js",
-        "rustc --edition=2021 -O $WORK/delivery_compare.rs -L . -l static=sets -o compare",
-        "./compare",
-        "$LASER test cases.lsrk --json",
-        "$LASER build cases.lsrk --release --lean --static-lib libsets.a --emit-abi abi",
-        "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
-        "node $ROOT/shared/oracle/tests.js",
-        "rustc --edition=2021 -O $ROOT/shared/oracle/compare.rs -L . -l static=sets -o compare",
-        "./compare",
-        "$LASER test cases.lsrk --json",
-        "$LASER build cases.lsrk --release --lean --static-lib libsets.a --emit-abi abi",
-        "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
-        "node $ROOT/shared/oracle/tests.js",
-        "rustc --edition=2021 -O $ROOT/shared/oracle/frame_compare.rs -L . -l static=sets -o compare",
-        "./compare",
-        "$LASER test cases.lsrk --json",
-        "$LASER build cases.lsrk --release --lean --static-lib libsets.a --emit-abi abi",
-        "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
-        "node $ROOT/shared/oracle/tests.js",
-        "rustc --edition=2021 -O $ROOT/shared/oracle/error_compare.rs -L . -l static=sets -o compare",
-        "./compare",
-        "$LASER test cases.lsrk --json",
-        "$LASER build cases.lsrk --release --lean --static-lib libsets.a --emit-abi abi",
-        "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
-        "node $ROOT/shared/oracle/tests.js",
-        "rustc --edition=2021 -O $ROOT/shared/oracle/rows_compare.rs -L . -l static=sets -o compare",
-        "./compare",
-        "$LASER test cases.lsrk --json",
-        "$LASER build cases.lsrk --release --lean --static-lib libsets.a --emit-abi abi",
-        "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
-        "node $ROOT/shared/oracle/tests.js",
-        "rustc --edition=2021 -O $ROOT/shared/oracle/modal_compare.rs -L . -l static=sets -o compare",
-        "./compare",
-        "$LASER test cases.lsrk --json",
-        "$LASER build cases.lsrk --release --lean --static-lib libsets.a --emit-abi abi",
-        "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
-        "node $ROOT/shared/oracle/tests.js",
-        "rustc --edition=2021 -O $ROOT/shared/oracle/accent_compare.rs -L . -l static=sets -o compare",
-        "./compare",
-        "$LASER test cases.lsrk --json",
-        "$LASER build cases.lsrk --release --lean --static-lib libsets.a --emit-abi abi",
-        "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
-        "node $ROOT/shared/oracle/tests.js",
-        "rustc --edition=2021 -O $ROOT/shared/oracle/handle_compare.rs -L . -l static=sets -o compare",
-        "./compare",
-        "$LASER test cases.lsrk --json",
-        "$LASER build cases.lsrk --release --lean --static-lib libsets.a --emit-abi abi",
-        "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
-        "node $ROOT/shared/oracle/tests.js",
-        "rustc --edition=2021 -O $ROOT/shared/oracle/paragraph_compare.rs -L . -l static=sets -o compare",
-        "./compare",
-        "$LASER test cases.lsrk --json",
-        "$LASER build cases.lsrk --release --lean --static-lib libsets.a --emit-abi abi",
-        "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
-        "node $ROOT/shared/oracle/tests.js",
-        "rustc --edition=2021 -O $ROOT/shared/oracle/names_compare.rs -L . -l static=sets -o compare",
-        "./compare",
-        "$LASER test cases.lsrk --json",
-        "$LASER build cases.lsrk --release --lean --static-lib libsets.a --emit-abi abi",
-        "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
-        "node $ROOT/shared/oracle/tests.js",
-        "rustc --edition=2021 -O $ROOT/shared/oracle/faces_compare.rs -L . -l static=sets -o compare",
-        "./compare",
-        "$LASER test cases.lsrk --json",
-        "$LASER build cases.lsrk --release --lean --static-lib libsets.a --emit-abi abi",
-        "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
-        "node $ROOT/shared/oracle/tests.js",
-        "rustc --edition=2021 -O $ROOT/shared/oracle/flags_compare.rs -L . -l static=sets -o compare",
-        "./compare",
-        "$LASER test cases.lsrk --json",
-        "$LASER build cases.lsrk --release --lean --static-lib libsets.a --emit-abi abi",
-        "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
-        "node $ROOT/shared/oracle/tests.js",
-        "rustc --edition=2021 -O $ROOT/shared/oracle/retained_compare.rs -L . -l static=sets -o compare",
-        "./compare",
-        "$LASER test cases.lsrk --json",
-        "$LASER build cases.lsrk --release --lean --static-lib libsets.a --emit-abi abi",
-        "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
-        "node $ROOT/shared/oracle/tests.js",
-        "rustc --edition=2021 -O $ROOT/shared/oracle/visits_compare.rs -L . -l static=sets -o compare",
-        "./compare",
-        "$LASER test cases.lsrk --json",
-        "$LASER build cases.lsrk --release --lean --static-lib libsets.a --emit-abi abi",
-        "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
-        "node $ROOT/shared/oracle/tests.js",
-        "rustc --edition=2021 -O $ROOT/shared/oracle/loans_compare.rs -L . -l static=sets -o compare",
-        "./compare",
-        "$LASER test cases.lsrk --json",
-        "$LASER build cases.lsrk --release --lean --static-lib libsets.a --emit-abi abi",
-        "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
-        "node $ROOT/shared/oracle/tests.js",
-        "rustc --edition=2021 -O $ROOT/shared/oracle/pending_compare.rs -L . -l static=sets -o compare",
-        "./compare",
-        "$LASER test cases.lsrk --json",
-        "$LASER build cases.lsrk --release --lean --static-lib libsets.a --emit-abi abi",
-        "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
-        "node $ROOT/shared/oracle/tests.js",
-        "rustc --edition=2021 -O $ROOT/shared/oracle/arm_compare.rs -L . -l static=sets -o compare",
-        "./compare",
-        "$LASER test cases.lsrk --json",
-        "$LASER build cases.lsrk --release --lean --static-lib libsets.a --emit-abi abi",
-        "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
-        "node $ROOT/shared/oracle/tests.js",
-        "rustc --edition=2021 -O $ROOT/shared/oracle/clock_compare.rs -L . -l static=sets -o compare",
-        "./compare",
-        "$LASER test cases.lsrk --json",
-        "$LASER build cases.lsrk --release --lean --static-lib libsets.a --emit-abi abi",
-        "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
-        "node $ROOT/shared/oracle/tests.js",
-        "rustc --edition=2021 -O $ROOT/shared/oracle/packets_compare.rs -L . -l static=sets -o compare",
-        "./compare",
-        "$LASER test cases.lsrk --json",
-        "$LASER build cases.lsrk --release --lean --static-lib libsets.a --emit-abi abi",
-        "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
-        "node $ROOT/shared/oracle/tests.js",
-        "rustc --edition=2021 -O $ROOT/shared/oracle/aborted_compare.rs -L . -l static=sets -o compare",
-        "./compare",
-        "$LASER test cases.lsrk --json",
-        "$LASER build cases.lsrk --release --lean --static-lib libsets.a --emit-abi abi",
-        "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
-        "node $ROOT/shared/oracle/tests.js",
-        "rustc --edition=2021 -O $ROOT/shared/oracle/invokers_compare.rs -L . -l static=sets -o compare",
-        "./compare",
-        "$LASER test cases.lsrk --json",
-        "$LASER build cases.lsrk --release --lean --static-lib libsets.a --emit-abi abi",
-        "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
-        "node $ROOT/shared/oracle/tests.js",
-        "rustc --edition=2021 -O $ROOT/shared/oracle/measurer_compare.rs -L . -l static=sets -o compare",
-        "./compare",
-        "$LASER test cases.lsrk --json",
-        "$LASER build cases.lsrk --release --lean --static-lib libsets.a --emit-abi abi",
-        "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
-        "node $ROOT/shared/oracle/tests.js",
-        "rustc --edition=2021 -O $ROOT/shared/oracle/envguard_compare.rs -L . -l static=sets -o compare",
-        "./compare",
-        "$LASER test cases.lsrk --json",
-        "$LASER build cases.lsrk --release --lean --static-lib libsets.a --emit-abi abi",
-        "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
-        "node $ROOT/shared/oracle/tests.js",
-        "rustc --edition=2021 -O $ROOT/shared/oracle/traversal_compare.rs -L . -l static=sets -o compare",
-        "./compare",
-        "$LASER test cases.lsrk --json",
-        "$LASER build cases.lsrk --release --lean --static-lib libsets.a --emit-abi abi",
-        "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
-        "node $ROOT/shared/oracle/tests.js",
-        "rustc --edition=2021 -O $ROOT/shared/oracle/drive_compare.rs -L . -l static=sets -o compare",
-        "./compare",
-        "$LASER test cases.lsrk --json",
-        "$LASER build cases.lsrk --release --lean --static-lib libsets.a --emit-abi abi",
-        "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
-        "node $ROOT/shared/oracle/tests.js",
-        "rustc --edition=2021 -O $ROOT/shared/oracle/binding_compare.rs -L . -l static=sets -o compare",
-        "./compare",
-        "$LASER test cases.lsrk --json",
-        "$LASER build cases.lsrk --release --lean --static-lib libsets.a --emit-abi abi",
-        "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
-        "node $ROOT/shared/oracle/tests.js",
-        "rustc --edition=2021 -O $ROOT/shared/oracle/commits_compare.rs -L . -l static=sets -o compare",
-        "./compare",
-        "$LASER test cases.lsrk --json",
-        "$LASER build cases.lsrk --release --lean --static-lib libsets.a --emit-abi abi",
-        "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
-        "node $ROOT/shared/oracle/tests.js",
-        "rustc --edition=2021 -O $ROOT/shared/oracle/haptics_compare.rs -L . -l static=sets -o compare",
-        "./compare",
-        "$LASER test cases.lsrk --json",
-        "$LASER build cases.lsrk --release --lean --static-lib libsets.a --emit-abi abi",
-        "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
-        "node $ROOT/shared/oracle/tests.js",
-        "rustc --edition=2021 -O $ROOT/shared/oracle/appslot_compare.rs -L . -l static=sets -o compare",
-        "./compare",
-        "$LASER test cases.lsrk --json",
-        "$LASER build cases.lsrk --release --lean --static-lib libsets.a --emit-abi abi",
-        "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
-        "node $ROOT/shared/oracle/tests.js",
-        "rustc --edition=2021 -O $ROOT/shared/oracle/wakebox_compare.rs -L . -l static=sets -o compare",
-        "./compare",
-        "$LASER test cases.lsrk --json",
-        "$LASER build cases.lsrk --release --lean --static-lib libsets.a --emit-abi abi",
-        "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
-        "node $ROOT/shared/oracle/tests.js",
-        "rustc --edition=2021 -O $ROOT/shared/oracle/hook_compare.rs -L . -l static=sets -o compare",
-        "./compare",
-        "$LASER test cases.lsrk --json",
-        "$LASER build cases.lsrk --release --lean --static-lib libsets.a --emit-abi abi",
-        "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
-        "node $ROOT/shared/oracle/tests.js",
-        "rustc --edition=2021 -O $ROOT/shared/oracle/active_compare.rs -L . -l static=sets -o compare",
-        "./compare",
-        "$LASER test cases.lsrk --json",
-        "$LASER build cases.lsrk --release --lean --static-lib libsets.a --emit-abi abi",
-        "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
-        "node $ROOT/shared/oracle/tests.js",
-        "rustc --edition=2021 -O $ROOT/shared/oracle/continuations_compare.rs -L . -l static=sets -o compare",
-        "./compare",
-        "$LASER test cases.lsrk --json",
-        "$LASER build cases.lsrk --release --lean --static-lib libsets.a --emit-abi abi",
-        "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
-        "node $ROOT/shared/oracle/tests.js",
-        "rustc --edition=2021 -O $ROOT/shared/oracle/scripts_compare.rs -L . -l static=sets -o compare",
-        "./compare",
-        "$LASER test cases.lsrk --json",
-        "$LASER build cases.lsrk --release --lean --static-lib libsets.a --emit-abi abi",
-        "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
-        "node $ROOT/shared/oracle/tests.js",
-        "rustc --edition=2021 -O $ROOT/shared/oracle/sequences_compare.rs -L . -l static=sets -o compare",
-        "./compare",
-        "$LASER test cases.lsrk --json",
-        "$LASER build cases.lsrk --release --lean --static-lib libsets.a --emit-abi abi",
-        "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
-        "node $ROOT/shared/oracle/tests.js",
-        "rustc --edition=2021 -O $ROOT/shared/oracle/exchanges_compare.rs -L . -l static=sets -o compare",
-        "./compare",
-        "$LASER test cases.lsrk --json",
-        "$LASER build cases.lsrk --release --lean --static-lib libsets.a --emit-abi abi",
-        "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
-        "node $ROOT/shared/oracle/tests.js",
-        "rustc --edition=2021 -O $ROOT/shared/oracle/shaper_compare.rs -L . -l static=sets -o compare",
-        "./compare"
-      ],
-      "delivery": {
-        "tests": 4,
-        "wasm": 4,
-        "lean": {
-          "native": {
-            "approved": 38,
-            "residual": 0
-          },
-          "wasm32": {
-            "approved": 38,
-            "residual": 0
-          }
-        },
-        "native": {
-          "comparisons": 1000000,
-          "stamps": 281419,
-          "cancelled": 70513,
-          "changed": 140837,
-          "refused": 70448
-        }
-      },
       "nodes": {
         "tests": 7,
         "wasm": 7,
@@ -2396,7 +1668,583 @@
           "faces": 166693,
           "absent": 666346
         }
-      }
+      },
+      "mechanical": {
+        "aborted.lsrk": {
+          "tried": 31,
+          "refused": 31,
+          "equivalent": 0
+        },
+        "aborted_api.lsrk": {
+          "tried": 34,
+          "refused": 33,
+          "equivalent": 1
+        },
+        "accent.lsrk": {
+          "tried": 126,
+          "refused": 121,
+          "equivalent": 5
+        },
+        "accent_api.lsrk": {
+          "tried": 150,
+          "refused": 145,
+          "equivalent": 5
+        },
+        "active.lsrk": {
+          "tried": 65,
+          "refused": 64,
+          "equivalent": 1
+        },
+        "active_api.lsrk": {
+          "tried": 26,
+          "refused": 26,
+          "equivalent": 0
+        },
+        "appslot.lsrk": {
+          "tried": 48,
+          "refused": 48,
+          "equivalent": 0
+        },
+        "appslot_api.lsrk": {
+          "tried": 14,
+          "refused": 14,
+          "equivalent": 0
+        },
+        "arm.lsrk": {
+          "tried": 12,
+          "refused": 12,
+          "equivalent": 0
+        },
+        "arm_api.lsrk": {
+          "tried": 102,
+          "refused": 100,
+          "equivalent": 2
+        },
+        "binding.lsrk": {
+          "tried": 120,
+          "refused": 117,
+          "equivalent": 3
+        },
+        "binding_api.lsrk": {
+          "tried": 45,
+          "refused": 44,
+          "equivalent": 1
+        },
+        "clock.lsrk": {
+          "tried": 21,
+          "refused": 18,
+          "equivalent": 3
+        },
+        "clock_api.lsrk": {
+          "tried": 57,
+          "refused": 57,
+          "equivalent": 0
+        },
+        "commits.lsrk": {
+          "tried": 181,
+          "refused": 177,
+          "equivalent": 4
+        },
+        "commits_api.lsrk": {
+          "tried": 82,
+          "refused": 79,
+          "equivalent": 3
+        },
+        "continuations.lsrk": {
+          "tried": 23,
+          "refused": 23,
+          "equivalent": 0
+        },
+        "continuations_api.lsrk": {
+          "tried": 17,
+          "refused": 17,
+          "equivalent": 0
+        },
+        "drive.lsrk": {
+          "tried": 97,
+          "refused": 95,
+          "equivalent": 2
+        },
+        "drive_api.lsrk": {
+          "tried": 6,
+          "refused": 6,
+          "equivalent": 0
+        },
+        "envguard.lsrk": {
+          "tried": 46,
+          "refused": 44,
+          "equivalent": 2
+        },
+        "envguard_api.lsrk": {
+          "tried": 2,
+          "refused": 2,
+          "equivalent": 0
+        },
+        "error.lsrk": {
+          "tried": 9,
+          "refused": 9,
+          "equivalent": 0
+        },
+        "error_api.lsrk": {
+          "tried": 124,
+          "refused": 116,
+          "equivalent": 8
+        },
+        "exchanges.lsrk": {
+          "tried": 38,
+          "refused": 37,
+          "equivalent": 1
+        },
+        "exchanges_api.lsrk": {
+          "tried": 30,
+          "refused": 30,
+          "equivalent": 0
+        },
+        "faces.lsrk": {
+          "tried": 21,
+          "refused": 21,
+          "equivalent": 0
+        },
+        "faces_api.lsrk": {
+          "tried": 43,
+          "refused": 42,
+          "equivalent": 1
+        },
+        "flags.lsrk": {
+          "tried": 73,
+          "refused": 69,
+          "equivalent": 4
+        },
+        "flags_api.lsrk": {
+          "tried": 40,
+          "refused": 35,
+          "equivalent": 5
+        },
+        "frame_api.lsrk": {
+          "tried": 91,
+          "refused": 89,
+          "equivalent": 2
+        },
+        "frame_store.lsrk": {
+          "tried": 66,
+          "refused": 65,
+          "equivalent": 1
+        },
+        "handle.lsrk": {
+          "tried": 66,
+          "refused": 64,
+          "equivalent": 2
+        },
+        "handle_api.lsrk": {
+          "tried": 8,
+          "refused": 8,
+          "equivalent": 0
+        },
+        "haptics.lsrk": {
+          "tried": 21,
+          "refused": 20,
+          "equivalent": 1
+        },
+        "haptics_api.lsrk": {
+          "tried": 12,
+          "refused": 9,
+          "equivalent": 3
+        },
+        "hook.lsrk": {
+          "tried": 52,
+          "refused": 52,
+          "equivalent": 0
+        },
+        "hook_api.lsrk": {
+          "tried": 16,
+          "refused": 15,
+          "equivalent": 1
+        },
+        "invokers.lsrk": {
+          "tried": 66,
+          "refused": 66,
+          "equivalent": 0
+        },
+        "invokers_api.lsrk": {
+          "tried": 21,
+          "refused": 20,
+          "equivalent": 1
+        },
+        "loans.lsrk": {
+          "tried": 314,
+          "refused": 311,
+          "equivalent": 3
+        },
+        "loans_api.lsrk": {
+          "tried": 54,
+          "refused": 53,
+          "equivalent": 1
+        },
+        "measurer.lsrk": {
+          "tried": 153,
+          "refused": 153,
+          "equivalent": 0
+        },
+        "measurer_api.lsrk": {
+          "tried": 4,
+          "refused": 4,
+          "equivalent": 0
+        },
+        "modal.lsrk": {
+          "tried": 61,
+          "refused": 61,
+          "equivalent": 0
+        },
+        "modal_api.lsrk": {
+          "tried": 21,
+          "refused": 21,
+          "equivalent": 0
+        },
+        "names.lsrk": {
+          "tried": 119,
+          "refused": 111,
+          "equivalent": 8
+        },
+        "names_api.lsrk": {
+          "tried": 53,
+          "refused": 53,
+          "equivalent": 0
+        },
+        "nodes.lsrk": {
+          "tried": 145,
+          "refused": 137,
+          "equivalent": 8
+        },
+        "nodes_api.lsrk": {
+          "tried": 53,
+          "refused": 53,
+          "equivalent": 0
+        },
+        "packets.lsrk": {
+          "tried": 133,
+          "refused": 131,
+          "equivalent": 2
+        },
+        "packets_api.lsrk": {
+          "tried": 81,
+          "refused": 80,
+          "equivalent": 1
+        },
+        "paragraph.lsrk": {
+          "tried": 91,
+          "refused": 86,
+          "equivalent": 5
+        },
+        "paragraph_api.lsrk": {
+          "tried": 51,
+          "refused": 50,
+          "equivalent": 1
+        },
+        "pending.lsrk": {
+          "tried": 34,
+          "refused": 31,
+          "equivalent": 3
+        },
+        "pending_api.lsrk": {
+          "tried": 83,
+          "refused": 81,
+          "equivalent": 2
+        },
+        "retained_api.lsrk": {
+          "tried": 52,
+          "refused": 52,
+          "equivalent": 0
+        },
+        "rows_api.lsrk": {
+          "tried": 68,
+          "refused": 66,
+          "equivalent": 2
+        },
+        "rows_store.lsrk": {
+          "tried": 231,
+          "refused": 222,
+          "equivalent": 9
+        },
+        "scripts.lsrk": {
+          "tried": 14,
+          "refused": 10,
+          "equivalent": 4
+        },
+        "scripts_api.lsrk": {
+          "tried": 9,
+          "refused": 9,
+          "equivalent": 0
+        },
+        "sequences.lsrk": {
+          "tried": 33,
+          "refused": 33,
+          "equivalent": 0
+        },
+        "sequences_api.lsrk": {
+          "tried": 7,
+          "refused": 7,
+          "equivalent": 0
+        },
+        "shaper.lsrk": {
+          "tried": 24,
+          "refused": 24,
+          "equivalent": 0
+        },
+        "shaper_api.lsrk": {
+          "tried": 9,
+          "refused": 9,
+          "equivalent": 0
+        },
+        "traversal.lsrk": {
+          "tried": 38,
+          "refused": 38,
+          "equivalent": 0
+        },
+        "traversal_api.lsrk": {
+          "tried": 22,
+          "refused": 22,
+          "equivalent": 0
+        },
+        "visits.lsrk": {
+          "tried": 13,
+          "refused": 13,
+          "equivalent": 0
+        },
+        "visits_api.lsrk": {
+          "tried": 25,
+          "refused": 24,
+          "equivalent": 1
+        },
+        "wakebox.lsrk": {
+          "tried": 117,
+          "refused": 116,
+          "equivalent": 1
+        },
+        "wakebox_api.lsrk": {
+          "tried": 21,
+          "refused": 18,
+          "equivalent": 3
+        }
+      },
+      "fresh": false,
+      "commands": [
+        "$LASER test cases.lsrk",
+        "$LASER build cases.lsrk --release --lean --static-lib libsets.a --emit-abi abi",
+        "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+        "node $ROOT/shared/oracle/tests.js",
+        "rustc --edition=2021 -O $ROOT/shared/oracle/compare.rs -L . -l static=sets -o compare",
+        "./compare",
+        "$LASER test cases.lsrk",
+        "$LASER build cases.lsrk --release --lean --static-lib libsets.a --emit-abi abi",
+        "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+        "node $ROOT/shared/oracle/tests.js",
+        "rustc --edition=2021 -O $ROOT/shared/oracle/frame_compare.rs -L . -l static=sets -o compare",
+        "./compare",
+        "$LASER test cases.lsrk",
+        "$LASER build cases.lsrk --release --lean --static-lib libsets.a --emit-abi abi",
+        "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+        "node $ROOT/shared/oracle/tests.js",
+        "rustc --edition=2021 -O $ROOT/shared/oracle/error_compare.rs -L . -l static=sets -o compare",
+        "./compare",
+        "$LASER test cases.lsrk",
+        "$LASER build cases.lsrk --release --lean --static-lib libsets.a --emit-abi abi",
+        "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+        "node $ROOT/shared/oracle/tests.js",
+        "rustc --edition=2021 -O $ROOT/shared/oracle/rows_compare.rs -L . -l static=sets -o compare",
+        "./compare",
+        "$LASER test cases.lsrk",
+        "$LASER build cases.lsrk --release --lean --static-lib libsets.a --emit-abi abi",
+        "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+        "node $ROOT/shared/oracle/tests.js",
+        "rustc --edition=2021 -O $ROOT/shared/oracle/modal_compare.rs -L . -l static=sets -o compare",
+        "./compare",
+        "$LASER test cases.lsrk",
+        "$LASER build cases.lsrk --release --lean --static-lib libsets.a --emit-abi abi",
+        "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+        "node $ROOT/shared/oracle/tests.js",
+        "rustc --edition=2021 -O $ROOT/shared/oracle/accent_compare.rs -L . -l static=sets -o compare",
+        "./compare",
+        "$LASER test cases.lsrk",
+        "$LASER build cases.lsrk --release --lean --static-lib libsets.a --emit-abi abi",
+        "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+        "node $ROOT/shared/oracle/tests.js",
+        "rustc --edition=2021 -O $ROOT/shared/oracle/handle_compare.rs -L . -l static=sets -o compare",
+        "./compare",
+        "$LASER test cases.lsrk",
+        "$LASER build cases.lsrk --release --lean --static-lib libsets.a --emit-abi abi",
+        "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+        "node $ROOT/shared/oracle/tests.js",
+        "rustc --edition=2021 -O $ROOT/shared/oracle/paragraph_compare.rs -L . -l static=sets -o compare",
+        "./compare",
+        "$LASER test cases.lsrk",
+        "$LASER build cases.lsrk --release --lean --static-lib libsets.a --emit-abi abi",
+        "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+        "node $ROOT/shared/oracle/tests.js",
+        "rustc --edition=2021 -O $ROOT/shared/oracle/names_compare.rs -L . -l static=sets -o compare",
+        "./compare",
+        "$LASER test cases.lsrk",
+        "$LASER build cases.lsrk --release --lean --static-lib libsets.a --emit-abi abi",
+        "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+        "node $ROOT/shared/oracle/tests.js",
+        "rustc --edition=2021 -O $ROOT/shared/oracle/faces_compare.rs -L . -l static=sets -o compare",
+        "./compare",
+        "$LASER test cases.lsrk",
+        "$LASER build cases.lsrk --release --lean --static-lib libsets.a --emit-abi abi",
+        "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+        "node $ROOT/shared/oracle/tests.js",
+        "rustc --edition=2021 -O $ROOT/shared/oracle/flags_compare.rs -L . -l static=sets -o compare",
+        "./compare",
+        "$LASER test cases.lsrk",
+        "$LASER build cases.lsrk --release --lean --static-lib libsets.a --emit-abi abi",
+        "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+        "node $ROOT/shared/oracle/tests.js",
+        "rustc --edition=2021 -O $ROOT/shared/oracle/retained_compare.rs -L . -l static=sets -o compare",
+        "./compare",
+        "$LASER test cases.lsrk",
+        "$LASER build cases.lsrk --release --lean --static-lib libsets.a --emit-abi abi",
+        "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+        "node $ROOT/shared/oracle/tests.js",
+        "rustc --edition=2021 -O $ROOT/shared/oracle/visits_compare.rs -L . -l static=sets -o compare",
+        "./compare",
+        "$LASER test cases.lsrk",
+        "$LASER build cases.lsrk --release --lean --static-lib libsets.a --emit-abi abi",
+        "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+        "node $ROOT/shared/oracle/tests.js",
+        "rustc --edition=2021 -O $ROOT/shared/oracle/loans_compare.rs -L . -l static=sets -o compare",
+        "./compare",
+        "$LASER test cases.lsrk",
+        "$LASER build cases.lsrk --release --lean --static-lib libsets.a --emit-abi abi",
+        "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+        "node $ROOT/shared/oracle/tests.js",
+        "rustc --edition=2021 -O $ROOT/shared/oracle/pending_compare.rs -L . -l static=sets -o compare",
+        "./compare",
+        "$LASER test cases.lsrk",
+        "$LASER build cases.lsrk --release --lean --static-lib libsets.a --emit-abi abi",
+        "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+        "node $ROOT/shared/oracle/tests.js",
+        "rustc --edition=2021 -O $ROOT/shared/oracle/arm_compare.rs -L . -l static=sets -o compare",
+        "./compare",
+        "$LASER test cases.lsrk",
+        "$LASER build cases.lsrk --release --lean --static-lib libsets.a --emit-abi abi",
+        "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+        "node $ROOT/shared/oracle/tests.js",
+        "rustc --edition=2021 -O $ROOT/shared/oracle/clock_compare.rs -L . -l static=sets -o compare",
+        "./compare",
+        "$LASER test cases.lsrk",
+        "$LASER build cases.lsrk --release --lean --static-lib libsets.a --emit-abi abi",
+        "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+        "node $ROOT/shared/oracle/tests.js",
+        "rustc --edition=2021 -O $ROOT/shared/oracle/packets_compare.rs -L . -l static=sets -o compare",
+        "./compare",
+        "$LASER test cases.lsrk",
+        "$LASER build cases.lsrk --release --lean --static-lib libsets.a --emit-abi abi",
+        "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+        "node $ROOT/shared/oracle/tests.js",
+        "rustc --edition=2021 -O $ROOT/shared/oracle/aborted_compare.rs -L . -l static=sets -o compare",
+        "./compare",
+        "$LASER test cases.lsrk",
+        "$LASER build cases.lsrk --release --lean --static-lib libsets.a --emit-abi abi",
+        "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+        "node $ROOT/shared/oracle/tests.js",
+        "rustc --edition=2021 -O $ROOT/shared/oracle/invokers_compare.rs -L . -l static=sets -o compare",
+        "./compare",
+        "$LASER test cases.lsrk",
+        "$LASER build cases.lsrk --release --lean --static-lib libsets.a --emit-abi abi",
+        "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+        "node $ROOT/shared/oracle/tests.js",
+        "rustc --edition=2021 -O $ROOT/shared/oracle/measurer_compare.rs -L . -l static=sets -o compare",
+        "./compare",
+        "$LASER test cases.lsrk",
+        "$LASER build cases.lsrk --release --lean --static-lib libsets.a --emit-abi abi",
+        "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+        "node $ROOT/shared/oracle/tests.js",
+        "rustc --edition=2021 -O $ROOT/shared/oracle/envguard_compare.rs -L . -l static=sets -o compare",
+        "./compare",
+        "$LASER test cases.lsrk",
+        "$LASER build cases.lsrk --release --lean --static-lib libsets.a --emit-abi abi",
+        "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+        "node $ROOT/shared/oracle/tests.js",
+        "rustc --edition=2021 -O $ROOT/shared/oracle/traversal_compare.rs -L . -l static=sets -o compare",
+        "./compare",
+        "$LASER test cases.lsrk",
+        "$LASER build cases.lsrk --release --lean --static-lib libsets.a --emit-abi abi",
+        "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+        "node $ROOT/shared/oracle/tests.js",
+        "rustc --edition=2021 -O $ROOT/shared/oracle/drive_compare.rs -L . -l static=sets -o compare",
+        "./compare",
+        "$LASER test cases.lsrk",
+        "$LASER build cases.lsrk --release --lean --static-lib libsets.a --emit-abi abi",
+        "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+        "node $ROOT/shared/oracle/tests.js",
+        "rustc --edition=2021 -O $ROOT/shared/oracle/binding_compare.rs -L . -l static=sets -o compare",
+        "./compare",
+        "$LASER test cases.lsrk",
+        "$LASER build cases.lsrk --release --lean --static-lib libsets.a --emit-abi abi",
+        "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+        "node $ROOT/shared/oracle/tests.js",
+        "rustc --edition=2021 -O $ROOT/shared/oracle/commits_compare.rs -L . -l static=sets -o compare",
+        "./compare",
+        "$LASER test cases.lsrk",
+        "$LASER build cases.lsrk --release --lean --static-lib libsets.a --emit-abi abi",
+        "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+        "node $ROOT/shared/oracle/tests.js",
+        "rustc --edition=2021 -O $ROOT/shared/oracle/haptics_compare.rs -L . -l static=sets -o compare",
+        "./compare",
+        "$LASER test cases.lsrk",
+        "$LASER build cases.lsrk --release --lean --static-lib libsets.a --emit-abi abi",
+        "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+        "node $ROOT/shared/oracle/tests.js",
+        "rustc --edition=2021 -O $ROOT/shared/oracle/appslot_compare.rs -L . -l static=sets -o compare",
+        "./compare",
+        "$LASER test cases.lsrk",
+        "$LASER build cases.lsrk --release --lean --static-lib libsets.a --emit-abi abi",
+        "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+        "node $ROOT/shared/oracle/tests.js",
+        "rustc --edition=2021 -O $ROOT/shared/oracle/wakebox_compare.rs -L . -l static=sets -o compare",
+        "./compare",
+        "$LASER test cases.lsrk",
+        "$LASER build cases.lsrk --release --lean --static-lib libsets.a --emit-abi abi",
+        "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+        "node $ROOT/shared/oracle/tests.js",
+        "rustc --edition=2021 -O $ROOT/shared/oracle/hook_compare.rs -L . -l static=sets -o compare",
+        "./compare",
+        "$LASER test cases.lsrk",
+        "$LASER build cases.lsrk --release --lean --static-lib libsets.a --emit-abi abi",
+        "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+        "node $ROOT/shared/oracle/tests.js",
+        "rustc --edition=2021 -O $ROOT/shared/oracle/active_compare.rs -L . -l static=sets -o compare",
+        "./compare",
+        "$LASER test cases.lsrk",
+        "$LASER build cases.lsrk --release --lean --static-lib libsets.a --emit-abi abi",
+        "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+        "node $ROOT/shared/oracle/tests.js",
+        "rustc --edition=2021 -O $ROOT/shared/oracle/continuations_compare.rs -L . -l static=sets -o compare",
+        "./compare",
+        "$LASER test cases.lsrk",
+        "$LASER build cases.lsrk --release --lean --static-lib libsets.a --emit-abi abi",
+        "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+        "node $ROOT/shared/oracle/tests.js",
+        "rustc --edition=2021 -O $ROOT/shared/oracle/scripts_compare.rs -L . -l static=sets -o compare",
+        "./compare",
+        "$LASER test cases.lsrk",
+        "$LASER build cases.lsrk --release --lean --static-lib libsets.a --emit-abi abi",
+        "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+        "node $ROOT/shared/oracle/tests.js",
+        "rustc --edition=2021 -O $ROOT/shared/oracle/sequences_compare.rs -L . -l static=sets -o compare",
+        "./compare",
+        "$LASER test cases.lsrk",
+        "$LASER build cases.lsrk --release --lean --static-lib libsets.a --emit-abi abi",
+        "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+        "node $ROOT/shared/oracle/tests.js",
+        "rustc --edition=2021 -O $ROOT/shared/oracle/exchanges_compare.rs -L . -l static=sets -o compare",
+        "./compare",
+        "$LASER test cases.lsrk",
+        "$LASER build cases.lsrk --release --lean --static-lib libsets.a --emit-abi abi",
+        "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+        "node $ROOT/shared/oracle/tests.js",
+        "rustc --edition=2021 -O $ROOT/shared/oracle/shaper_compare.rs -L . -l static=sets -o compare",
+        "./compare"
+      ]
     }
   }
 }

@@ -6,6 +6,9 @@ pub fn test_cp_styles_bad_spans() -> bool:
 	a[2]=1
 	a[3]=8
 	let pool=b"x#123456"
+	if cp_any_token(pool:,rows:a.as_slice(),name:b"missing")!=CP_STYLES_MISS: return false
+	if cp_fixed_literal(pool:,rows:a.as_slice(),name:b"missing")!=CP_STYLES_MISS: return false
+	if cp_fixed_scalar(pool:,rows:a.as_slice(),name:b"missing")!=CP_STYLES_MISS: return false
 	if cp_colour(pool:,rows:a.as_slice(),name:b"x")!=cp_styles_span(lo:1,hi:8): return false
 	if cp_colour(pool:,rows:a.as_slice(),name:b"")!=CP_STYLES_MISS: return false
 	if cp_colour(pool:,rows:a.as_slice(),name:b"\xff")!=CP_STYLES_MISS: return false
@@ -30,3 +33,227 @@ pub fn test_cp_styles_bad_spans() -> bool:
 	if cp_colour(pool:,rows:a.as_slice(),name:b"x")!=CP_STYLES_MISS: return false
 	a[1]=0
 	return cp_colour(pool:,rows:a.as_slice(),name:b"x")==cp_styles_span(lo:1,hi:8)
+
+@export_abi
+pub fn test_cp_styles_relink() -> bool:
+	var state:FixedArray[u32,1]=fixed_new()
+	state[0]=19
+	if cp_session_relink_columns(mounted:false,link:12,edit state:state.as_mut_slice()): return false
+	if cp_session_relink_columns(mounted:true,link:0xffffffff,edit state:state.as_mut_slice()): return false
+	if state[0]!=19: return false
+	if not cp_session_relink_columns(mounted:true,link:0,edit state:state.as_mut_slice()): return false
+	if state[0]!=0: return false
+	if not cp_session_relink_columns(mounted:true,link:0xfffffffe,edit state:state.as_mut_slice()): return false
+	return state[0]==0xfffffffe
+
+@export_abi
+pub fn test_cp_styles_field_faults() -> bool:
+	if cp_field_publish(field:1,value:0,n:0.0,carried:false,columns:true)!=8: return false
+	if cp_field_publish(field:1,value:0,n:0.0,carried:true,columns:false)!=8: return false
+	if cp_field_publish(field:1,value:5,n:0.0,carried:true,columns:true)!=1: return false
+	if cp_field_publish(field:2,value:2,n:0.0,carried:true,columns:true)!=2: return false
+	if cp_field_publish(field:3,value:5,n:0.0,carried:true,columns:true)!=2: return false
+	if cp_field_publish(field:4,value:3,n:7.0,carried:true,columns:true)!=7: return false
+	if cp_field_publish(field:4,value:3,n:6.0,carried:true,columns:true)!=4: return false
+	if cp_field_publish(field:4,value:3,n:2.5,carried:true,columns:true)!=3: return false
+	if cp_field_publish(field:5,value:1,n:0.0,carried:true,columns:true)!=0: return false
+	if cp_field_publish(field:6,value:1,n:0.0,carried:true,columns:true)!=0: return false
+	if cp_field_publish(field:7,value:3,n:0.0,carried:true,columns:true)!=6: return false
+	if cp_field_publish(field:8,value:4,n:0.0,carried:true,columns:true)!=9: return false
+	if cp_field_publish(field:9,value:5,n:0.0,carried:true,columns:true)!=10: return false
+	if cp_field_publish(field:10,value:0,n:0.0,carried:true,columns:true)!=8: return false
+	if cp_field_publish(field:0,value:6,n:0.0,carried:true,columns:true)!=8: return false
+	if cp_field_publish(field:0,value:2,n:0.0,carried:true,columns:true)!=5: return false
+	if cp_field_publish(field:0,value:0,n:0.0,carried:true,columns:true)!=0: return false
+	if cp_field_repeated(field:8,words:false,descriptions:true,declared:false,paint:false)!=0: return false
+	if cp_field_repeated(field:8,words:true,descriptions:false,declared:false,paint:false)!=0: return false
+	if cp_field_repeated(field:0,words:true,descriptions:true,declared:true,paint:true)!=0: return false
+	if cp_field_repeated(field:8,words:true,descriptions:true,declared:false,paint:false)!=1: return false
+	if cp_field_repeated(field:9,words:false,descriptions:false,declared:true,paint:false)!=8: return false
+	return cp_field_repeated(field:9,words:false,descriptions:false,declared:true,paint:true)==2
+
+@export_abi
+pub fn test_cp_styles_overrides() -> bool:
+	var old:FixedArray[u64,8]=fixed_new()
+	var next:FixedArray[u64,8]=fixed_new()
+	var live:FixedArray[u64,8]=fixed_new()
+	var saved:FixedArray[u64,8]=fixed_new()
+	var values:FixedArray[u64,8]=fixed_new()
+	old[0]=9
+	live[0]=9
+	saved[0]=7
+	live[7]=1
+	old[7]=12
+	next[7]=2
+	let mask=cp_styles_pane_apply(old:old.as_slice(),next:next.as_slice(),live:live.as_slice(),edit saved:saved.as_mut_slice(),edit values:values.as_mut_slice())
+	if mask!=129 or values[0]!=7 or values[7]!=2 or saved[7]!=1: return false
+	var band:FixedArray[i32,4]=fixed_new()
+	band[0]=10
+	band[1]=5
+	band[2]=4
+	band[3]=6
+	var a:FixedArray[i32,7]=fixed_new()
+	if not cp_session_update_owner(w:100,h:50,band:band.as_slice(),ignore:2,cover:false,keyboard_ignored:false,resize:true,fit:false,keyboard:60,edit candidate:a.as_mut_slice()): return false
+	if a[0]!=29 or a[3]!=40 or a[5]!=94 or a[6]!=0: return false
+	if not cp_session_update_owner(w:100,h:50,band:band.as_slice(),ignore:0,cover:true,keyboard_ignored:true,resize:true,fit:true,keyboard:60,edit candidate:a.as_mut_slice()): return false
+	if a[0]!=0 or a[5]!=100 or a[6]!=-1: return false
+	if cp_session_update_owner(w:11,h:50,band:band.as_slice(),ignore:0,cover:true,keyboard_ignored:true,resize:true,fit:true,keyboard:60,edit candidate:a.as_mut_slice()): return false
+	if not cp_styles_fit_content(b"small,fit-content"): return false
+	if not cp_styles_fit_content(b"fit-content\tlarge"): return false
+	if cp_styles_fit_content(b"fit-content-x"): return false
+	if cp_styles_column_units(33554431)!=2147483584: return false
+	return cp_styles_column_units(33554432)==2147483647
+
+@export_abi
+pub fn test_cp_styles_dispatch() -> bool:
+	if cp_bind_selected_style(binding:4,kind:1,enabled:true,literal:false,linked:true,prepared:true)!=3: return false
+	if cp_bind_selected_style(binding:4,kind:2,enabled:true,literal:false,linked:true,prepared:false)!=9: return false
+	if cp_bound_style_publish(mounted:4,kind:2,request:3,binding:5,enabled:true,present:true)!=10: return false
+	if cp_bound_style_publish(mounted:4,kind:2,request:3,binding:4,enabled:true,present:true)!=5: return false
+	if cp_styles_href(word:b"#a",native:true): return false
+	if cp_styles_href(word:b"\xff",native:false): return false
+	if cp_math_px(value:b"a",prefix:b"aa",suffix:b"",subtract:false)!=CP_STYLES_NO_NUMBER: return false
+	if cp_math_px(value:b"a",prefix:b"a",suffix:b"a",subtract:false)!=CP_STYLES_NO_NUMBER: return false
+	if cp_math_px(value:b"x1",prefix:b"a",suffix:b"",subtract:false)!=CP_STYLES_NO_NUMBER: return false
+	if cp_math_px(value:b"1x",prefix:b"",suffix:b"a",subtract:false)!=CP_STYLES_NO_NUMBER: return false
+	return cp_math_px(value:b"1",prefix:b"",suffix:b"",subtract:false)==0x3ff0000000000000
+
+@export_abi
+pub fn test_cp_styles_staging() -> bool:
+	var a:FixedArray[u64,3]=fixed_new()
+	if cp_styles_stage(number:false,bits:0,text:b"125%",host:0x41800000,forward:true,edit pending:a.as_mut_slice())!=2: return false
+	if cp_styles_stage(number:false,bits:0,text:b"0%",host:0x41800000,forward:true,edit pending:a.as_mut_slice())!=0: return false
+	if a[0]!=2 or a[2]!=0x41a00000: return false
+	if cp_styles_resized(selected:true,accepted:false,present:true,host:3,edit font:a.as_mut_slice()): return false
+	if a[2]!=0x41a00000: return false
+	if not cp_styles_resized(selected:true,accepted:true,present:true,host:0x41800000,edit font:a.as_mut_slice()): return false
+	return a[2]==0x41800000
+
+@export_abi
+pub fn test_cp_styles_context() -> bool:
+	var rows:FixedArray[u32,8]=fixed_new()
+	rows[1]=1
+	rows[2]=1
+	rows[3]=6
+	rows[6]=6
+	let pool=b"xserif"
+	var empty:FixedArray[u32,2]=fixed_new()
+	var ends:FixedArray[u32,1]=fixed_new()
+	var members:FixedArray[u32,1]=fixed_new()
+	ends[0]=1
+	members[0]=4
+	var a:FixedArray[u64,2]=fixed_new()
+	if not cp_themed(pool:,rows:rows.as_slice(),families:empty.as_slice(),ends:ends.as_slice(),members:members.as_slice(),field:2,name:b"x",edit dst:a.as_mut_slice()): return false
+	if a[0]!=2 or a[1]!=0: return false
+	rows[7]=1
+	if not cp_themed(pool:,rows:rows.as_slice(),families:empty.as_slice(),ends:ends.as_slice(),members:members.as_slice(),field:2,name:b"x",edit dst:a.as_mut_slice()): return false
+	if a[0]!=0: return false
+	if not cp_themed_full(pool:,rows:rows.as_slice(),field:2,name:b"x",edit dst:a.as_mut_slice()): return false
+	if a[0]!=1 or a[1]!=cp_styles_span(lo:1,hi:6): return false
+	var fields:FixedArray[u32,3]=fixed_new()
+	fields[0]=4
+	fields[2]=1
+	if cp_rows_full(pool:,rows:rows.as_slice(),fields:fields.as_slice(),edit staged:a.as_mut_slice())!=0: return false
+	if a[0]!=1 or a[1]!=cp_styles_span(lo:1,hi:6): return false
+	fields[2]=8
+	if cp_rows_full(pool:,rows:rows.as_slice(),fields:fields.as_slice(),edit staged:a.as_mut_slice())!=1: return false
+	if cp_styles_skips_table(s:b"table.unknown",contextual:true): return false
+	if cp_styles_lookup_extra(s:b"node.Head",built:true,selected:false,linked:false,order:false,order_linked:false,contextual:false)!=0: return false
+	if cp_styles_skips_table(s:b"table.axes",contextual:false): return false
+	if not cp_styles_skips_table(s:b"table.surface_args",contextual:true): return false
+	if cp_styles_lookup_extra(s:b"node.Head",built:true,selected:false,linked:false,order:false,order_linked:false,contextual:true)!=4: return false
+	if cp_styles_lookup_extra(s:b"layout.image-paint-order",built:false,selected:true,linked:true,order:true,order_linked:false,contextual:true)!=0: return false
+	return cp_styles_lookup_extra(s:b"layout.image-paint-order",built:false,selected:true,linked:true,order:true,order_linked:true,contextual:false)==3
+
+@export_abi
+pub fn test_cp_styles_orders() -> bool:
+	var input:FixedArray[u64,16]=fixed_new()
+	var table:FixedArray[u64,9]=fixed_new()
+	input[0]=2
+	input[2]=5
+	input[4]=1
+	input[5]=1
+	input[6]=2
+	input[9]=0x8000000000000000
+	input[10]=3
+	input[12]=1
+	input[13]=1
+	input[14]=4
+	if cp_forms(input:input.as_slice(),regions:false,edit table:table.as_mut_slice())!=3: return false
+	if table[2]!=3 or table[5]!=4 or table[8]!=5: return false
+	if cp_styles_choice(choices:table.as_slice(),kind:0,key:0)!=0xffffffffffffffff: return false
+	if cp_styles_choice(choices:table.as_slice(),kind:0,key:0x8000000000000000)!=3: return false
+	input[15]=10
+	if cp_forms(input:input.as_slice(),regions:true,edit table:table.as_mut_slice())!=0x100000000: return false
+	if cp_bind_painted_style(id:2,dataset:true,choices:true,guarded:false)!=9: return false
+	if cp_bind_scalar_style(found:1,primary:6,fallback:2,choices:false,guarded:false)!=0: return false
+	return cp_bind_scalar_style(found:0,primary:6,fallback:2,choices:false,guarded:false)==2
+
+@export_abi
+pub fn test_cp_styles_mount() -> bool:
+	var nodes:FixedArray[u64,12]=fixed_new()
+	nodes[0]=3
+	nodes[1]=2
+	nodes[3]=3
+	nodes[4]=1
+	nodes[11]=1
+	var filtered:FixedArray[u64,12]=fixed_new()
+	var work:FixedArray[u64,25]=fixed_new()
+	var order:FixedArray[u64,4]=fixed_new()
+	var result:FixedArray[u64,3]=fixed_new()
+	var span:FixedArray[u64,3]=fixed_new()
+	if cp_mount_order(nodes:nodes.as_slice(),span:span.as_slice(),edit filtered:filtered.as_mut_slice(),edit work:work.as_mut_slice(),edit order:order.as_mut_slice(),edit res:result.as_mut_slice())!=0: return false
+	if result[0]!=3 or result[1]!=0 or order[0]!=2 or order[1]!=1 or order[2]!=0: return false
+	span[0]=3
+	span[1]=1
+	span[2]=1
+	if cp_mount_order(nodes:nodes.as_slice(),span:span.as_slice(),edit filtered:filtered.as_mut_slice(),edit work:work.as_mut_slice(),edit order:order.as_mut_slice(),edit res:result.as_mut_slice())!=0: return false
+	return result[0]==2 and result[1]==1 and result[2]==1 and order[0]==2 and order[1]==0
+
+@export_abi
+pub fn test_cp_styles_batch() -> bool:
+	var cmds:FixedArray[u64,15]=fixed_new()
+	cmds[0]=cp_styles_span(lo:0,hi:15)
+	cmds[1]=1
+	cmds[4]=cp_styles_span(lo:15,hi:19)
+	cmds[5]=cmds[0]
+	cmds[6]=1
+	cmds[9]=cp_styles_span(lo:19,hi:21)
+	cmds[10]=cp_styles_span(lo:21,hi:22)
+	var decisions:FixedArray[u32,3]=fixed_new()
+	var pending:FixedArray[u64,3]=fixed_new()
+	if cp_styles_commands(pool:b"setRootFontSize125%0%x",commands:cmds.as_slice(),host:0x41800000,forward:false,edit decisions:decisions.as_mut_slice(),edit pending:pending.as_mut_slice())!=1: return false
+	if decisions[0]!=1 or decisions[1]!=0 or decisions[2]!=2 or pending[2]!=0x41a00000: return false
+	var roots:FixedArray[u32,3]=fixed_new()
+	var ids:FixedArray[u32,3]=fixed_new()
+	var parents:FixedArray[u32,3]=fixed_new()
+	ids[0]=2
+	ids[1]=0
+	ids[2]=1
+	parents[1]=0xffffffff
+	parents[2]=0xffffffff
+	if cp_styles_font_new(order:ids.as_slice(),parents:parents.as_slice(),edit roots:roots.as_mut_slice())!=2: return false
+	return roots[0]==0 and roots[1]==2
+
+@export_abi
+pub fn test_cp_styles_field_messages() -> bool:
+	var dst:FixedArray[u8,64]=fixed_new()
+	if cp_field_dialog(field:8,native:false,text:b"dialog")!=0: return false
+	if cp_field_dialog(field:0,native:true,text:b"dialog")!=0: return false
+	if cp_field_dialog(field:8,native:true,text:b"Dialog")!=1: return false
+	if cp_field_dialog(field:8,native:true,text:b"dialog")!=2: return false
+	if cp_field_diagnostic(reason:2,name:b"role",edit dst:dst.as_mut_slice())!=25: return false
+	if not dst.as_slice().eq_at(0,b"invalid role value; unset"): return false
+	if cp_field_diagnostic(reason:3,name:b"",edit dst:dst.as_mut_slice())!=46: return false
+	if not dst.as_slice().eq_at(0,b"invalid accessibilityHeadingLevel value; unset"): return false
+	if cp_field_diagnostic(reason:3,name:b"",edit dst:dst.as_mut_slice().take_mut(45))!=-1: return false
+	return cp_field_diagnostic(reason:1,name:b"",edit dst:dst.as_mut_slice())==-1
+
+@export_abi
+pub fn test_cp_styles_parts() -> bool:
+	if cp_styles_parts(stateful:false,root:false,mounted:true,paired:true,plain:true)!=0: return false
+	if cp_styles_parts(stateful:true,root:true,mounted:false,paired:true,plain:true)!=0: return false
+	if cp_styles_parts(stateful:true,root:true,mounted:true,paired:false,plain:true)!=0: return false
+	if cp_styles_parts(stateful:true,root:true,mounted:true,paired:true,plain:false)!=2: return false
+	if cp_styles_parts(stateful:true,root:false,mounted:true,paired:true,plain:false)!=0: return false
+	return cp_styles_parts(stateful:true,root:false,mounted:true,paired:false,plain:true)==1

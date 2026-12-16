@@ -63,3 +63,49 @@ def install(patch):
             super::file_edit(files,&file,&html,2);
             outcome.scripted.push''')
     replace("        files.append(&mut region_files)", ";\n", '        super::file_edit(files,"",&super::file_map::flat(&region_files),1)')
+    replace("        let mut entries = BTreeMap::new();","        for (file, activation,", """
+        let mut entries=vec![];
+""")
+    replace("            entries.insert(", "            let map = if let Some", """
+            entries.push((file.clone(),route,template.as_str(),press.is_some()));
+""")
+    replace("        let urls: BTreeMap", "        super::file_edit(files,\"\",", """
+        let mut store=vec![];
+        let mut spans=vec![];
+        let mut add=|value:Option<&str>|{
+            if let Some(v)=value {
+                spans.extend([u32::try_from(store.len()).unwrap(),v.len().try_into().unwrap()]);
+                store.extend_from_slice(v.as_bytes());
+            } else {
+                spans.extend([u32::MAX,0]);
+            }
+        };
+        add(Some(&kernel));
+        add(press_module.as_deref());
+        add(url_module.as_deref());
+        for (name,path) in &templates {
+            add(Some(name));
+            add(Some(path));
+        }
+        for r in plan.routes.iter() {
+            add(Some(plan.str(r.name)));
+            add(Some(plan.str(r.pattern)));
+        }
+        let mut pressed=vec![];
+        for (file,route,template,press) in entries {
+            add(Some(&file));
+            add(Some(route));
+            add(Some(template));
+            pressed.push(press as u8);
+        }
+        #[cfg(test)]
+        let metrics=[u64::from(manifest_rows),census.publication_work.activation_bytes.get() as u64,
+            census.publication_work.url_bytes.get() as u64,census.publication_work.url_writes.get() as u64,
+            census.publication_work.max_single_write_bytes.get() as u64];
+        #[cfg(not(test))]
+        let metrics=[];
+        let manifest=super::write_k(|dst|regions_k::web_regions_manifest(&store,&spans,
+            templates.len().try_into().unwrap(),plan.routes.len().try_into().unwrap(),&pressed,
+            &metrics,&mut vec![0;dst.len()],&mut vec![0;dst.len()],dst))?;
+        census.regions=Some(serde_json::from_slice(manifest.as_bytes()).map_err(|e|e.to_string())?);
+""")

@@ -21,7 +21,24 @@ def control(kind,extra,want):
     yield f'return p=={len(want)//2} and buf.as_slice().eq_at(0,{lit(want)})'
 
 def case(kind,v):
-    if kind=='release':
+    if kind=='measure':
+        txt,size,width,a,b,c=v
+        yield 'var m:FixedArray[u32,3]=fixed_new()'
+        yield f'if not and_measure(text:{lit(txt)},size:f32_from_bits({size}),width:f32_from_bits({width}),zeros:3,edit metrics:m.as_mut_slice()): return false'
+        yield f'return m[0]=={a} and m[1]=={b} and m[2]=={c}'
+    elif kind=='signed':
+        n,nonneg,pos=v
+        if n=='-9223372036854775808':
+            yield 'let bits:u64=0x8000000000000000'
+            n='as_i64(bits)'
+        yield f'return and_signed(value:{n},positive:false)=={nonneg} and and_signed(value:{n},positive:true)=={pos}'
+    elif kind=='kind':
+        present,tag,want,ok=v
+        yield f'return and_handle(present:{present},kind:{tag},want:{want},shared:false,same:true)=={ok}'
+    elif kind=='borrow':
+        free,live,close,ok=v
+        yield f'return (and_borrow(available:{free},live:{live},close:{close})=={3 if close=="true" else 0})=={ok}'
+    elif kind=='release':
         staged,seq,digest,want=v
         yield 'var dst:FixedArray[u8,192]=fixed_new()'
         yield f'let n=and_release(staged:{staged},seq:{seq},digest:{lit(digest)},edit dst:dst.as_mut_slice())'
@@ -32,17 +49,17 @@ def case(kind,v):
         yield f'return and_viewport(width:f32_from_bits({w}),height:f32_from_bits({h}),density:f32_from_bits({d}),scale:f32_from_bits({f}),edit dst:dst.as_mut_slice())=={ok}'
     elif kind=='settle':
         rev,g,lo,hi,want,epoch,ok,live=v
-        yield 'var state:FixedArray[u64,3]=fixed_new()'
-        yield f'let valid=and_revision(state:state.as_slice(),live:true,revision:{rev},low:{lo},high:{hi})'
+        yield 'var state=AndroidState(low:0,high:0,recovery:0)'
+        yield f'let valid=and_revision(state:state,live:true,revision:{rev},low:{lo},high:{hi})'
         yield f'let action=and_settle(revision:{rev},generation:{g},want:{want},epoch:{epoch},ok:false)'
         yield 'var released=false'
-        yield 'if valid and action!=0: released=and_posted(edit state:state.as_mut_slice(),success:true,ok:action==1,whole:true)'
+        yield 'if valid and action!=0: released=and_posted(edit state:state,success:true,ok:action==1,whole:true)'
         yield f'return released=={ok} and (not released)=={live}'
     elif kind=='input':
         recover,h,want=v
-        yield 'var state:FixedArray[u64,3]=fixed_new()'
-        yield f'state[2]={recover}'
-        yield f'var code=as_u32(and_input(s:{lit(h)},state:state.as_slice())>>32)'
+        yield 'var state=AndroidState(low:0,high:0,recovery:0)'
+        yield f'state.recovery={recover}'
+        yield f'var code=as_u32(and_input(s:{lit(h)},state:state)>>32)'
         yield 'if code==0: code=5'
         yield 'var dst:FixedArray[u8,128]=fixed_new()'
         yield f'return and_message(code:,edit dst:dst.as_mut_slice())=={len(want)//2} and dst.as_slice().eq_at(0,{lit(want)})'
@@ -68,13 +85,13 @@ def case(kind,v):
     elif kind=='targets':
         rows=v[1].split(';') if v[1] else []
         yield f'let s={lit(v[0])}'
-        yield 'var r:FixedArray[u32,48]=fixed_new()'
-        yield 'var tmp:FixedArray[u32,48]=fixed_new()'
-        yield f'if and_targets(s:,edit rows:r.as_mut_slice(),edit scratch:tmp.as_mut_slice())!={len(rows)}: return false'
+        yield 'var r:FixedArray[AndroidTarget,8]=fixed_new()'
+        yield f'if and_target_slots(s)<{len(rows)}: return false'
+        yield f'if and_targets(s:,edit rows:r.as_mut_slice())!={len(rows)}: return false'
         for k,row in enumerate(rows):
             *nums,label=row.split(',')
-            for j,w in enumerate(nums):yield f'if r[{k*6+j}]!={w}: return false'
-            yield f'if r[{k*6+5}]!={len(label)//2} or not s.eq_at(r[{k*6+4}],{lit(label)}): return false'
+            for field,w in zip(['x','y','series','point'],nums):yield f'if r[{k}].{field}!={w}: return false'
+            yield f'if r[{k}].length!={len(label)//2} or not s.eq_at(r[{k}].start,{lit(label)}): return false'
         yield 'return true'
     elif kind=='scrub':
         xs,p,want=v

@@ -10,7 +10,8 @@ impl Views {
         loop {
             let size = vocab_k::ffi::cli_vocab_views(kind, &mut dst).unwrap();
             if size == -1 {
-                dst.resize(dst.len() * 2, 0);
+                assert!(dst.len() < u32::MAX as usize);
+                dst.resize(dst.len().saturating_mul(2).min(u32::MAX as usize), 0);
                 continue;
             }
             dst.truncate(size.try_into().unwrap());

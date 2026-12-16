@@ -24,7 +24,7 @@ graphs are separate scratch libraries for the Rust experiment.
   and location flag. The low result word is the stop code described in
   native_route.lsrk and the high word is its payload index.
 
-The linked harness now uses web_records_refusal and routespec's
+The linked harness now uses web_records_diagnostic and routespec's
 web_url_inputs_read. The added dependency libraries stay private to
 the scratch build. The group has no new shared record requests.
 

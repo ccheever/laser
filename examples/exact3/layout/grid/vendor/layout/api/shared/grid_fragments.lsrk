@@ -1,0 +1,64 @@
+// Retained references belong to a frame until transferred or released.
+// Fragment IDs increase monotonically within the original graph session.
+// Keep this stack with the job, including when a full FIFO suspends unwind.
+pub record LaGridFragment:
+	session: u64
+	id: u32
+
+pub record LaGridHolds:
+	session: u64
+	count: u32
+
+fn la_grid_holds(arena: LaFragmentArena) -> LaGridHolds:
+	return LaGridHolds(session: arena.session, count: 0)
+
+fn la_grid_fragment(arena: LaFragmentArena, id: u32) -> LaGridFragment:
+	return LaGridFragment(session: arena.session, id:)
+
+fn la_grid_slots(arena: LaFragmentArena, slots: Slice[u32]) -> bool:
+	return slots.len>=4 and arena.capacity==(slots.len-4)/5 and slots[3]<=arena.capacity
+
+fn la_grid_fifo(arena: LaFragmentArena, queue: LaReleaseQueue, fifo: Slice[u64]) -> bool:
+	if queue.session!=arena.session or fifo.len<2: return false
+	return as_u32(fifo[0])<fifo.len and as_u32(fifo[0]>>32)<fifo.len-1
+
+fn la_grid_retain(arena: LaFragmentArena, edit slots: Slice[u32], edit stack: LaGridHolds, edit held: Arena[LaGridFragment], value: LaGridFragment) -> bool:
+	facets fuel
+	if value.session!=arena.session or stack.session!=arena.session or not la_grid_slots(arena:, slots:): return false
+	if stack.count>held.len: return false
+	if stack.count==held.len:
+		if not held.push(la_grid_fragment(arena:, id: LA_GRAPH_NONE)): return false
+	if not la_fragment_arena_retain(edit slots:, id: value.id): return false
+	held[stack.count]=value
+	stack.count+=1
+	return true
+
+fn la_grid_release(arena: LaFragmentArena, queue: LaReleaseQueue, edit slots: Slice[u32], edit fifo: Slice[u64], edit stack: LaGridHolds, edit held: Arena[LaGridFragment]) -> bool:
+	facets fuel
+	if stack.session!=arena.session or stack.count==0 or stack.count>held.len: return false
+	if not la_grid_slots(arena:, slots:) or not la_grid_fifo(arena:, queue:, fifo:): return false
+	let value=held.at(stack.count-1)
+	if value.session!=arena.session or not la_fragment_arena_release(edit slots:, edit fifo:, id: value.id): return false
+	stack.count-=1
+	held[stack.count]=la_grid_fragment(arena:, id: LA_GRAPH_NONE)
+	return true
+
+// The return value counts successful releases. Keep stack.count and
+// resume after extending the queue or paying for the next prefix.
+fn la_grid_cancel_fragments(arena: LaFragmentArena, queue: LaReleaseQueue, edit slots: Slice[u32], edit fifo: Slice[u64], edit stack: LaGridHolds, edit held: Arena[LaGridFragment], limit: u32) -> u32:
+	facets fuel
+	for i in 0..<limit:
+		if not la_grid_release(arena:, queue:, edit slots:, edit fifo:, edit stack:, edit held:): return i
+	return limit
+
+// Retire only a matching Fragment head. The graph produces all outgoing
+// requests, including Space, Children and any inline child references.
+// The job services those in FIFO order through its normal graph driver.
+fn la_grid_retire(arena: LaFragmentArena, queue: LaReleaseQueue, edit slots: Slice[u32], rows: Slice[u64], edit fifo: Slice[u64], value: LaGridFragment, inline_ids: Slice[u32]) -> bool:
+	facets fuel
+	if value.session!=arena.session or not la_grid_slots(arena:, slots:) or not la_grid_fifo(arena:, queue:, fifo:): return false
+	if la_graph_front(fifo)!=la_graph_pair(hi: LA_GRAPH_FRAGMENT, lo: value.id): return false
+	let p=la_graph_find(slots:, id: value.id)
+	if p==0 or (p-4)/5>=rows.len/LA_GRAPH_WORDS: return false
+	let none=LaOptionalId(present: false, id: 0)
+	return la_graph_retire(edit slots:, rows:, edit fifo:, child: value.id, following: none, inline_ids:)

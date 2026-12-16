@@ -1,0 +1,80 @@
+// One queue each for conditions and held replies. The actor owns the
+// arena. Rows are one-based. A slot is also the key of its host payload.
+// Drop that payload before admitting any more work on the actor.
+pub record SesLaunchQueue:
+	head: u32
+	tail: u32
+	used: u32
+	free: u32
+
+pub record SesLaunchSlot:
+	seq: u64
+	due: u64
+	prior: u32
+	next: u32
+	live: u32
+	asked: u32
+
+// A short loan leaves both the queue and the arena untouched. Grow and
+// retry with the same absolute deadline. Reuse never changes FIFO order.
+@export_abi
+pub fn ses_launch_park(edit queue: SesLaunchQueue, edit rows: Slice[SesLaunchSlot], seq, due: u64) -> u32:
+	if queue.used>rows.len: return 0
+	var slot=queue.free
+	if slot==0:
+		if queue.used==rows.len: return 0
+		slot=queue.used+1
+		queue.used=slot
+	else:
+		queue.free=rows[slot-1].next
+	rows[slot-1]=SesLaunchSlot(seq:,due:,prior:queue.tail,next:0,live:1,asked:0)
+	if queue.tail==0:
+		queue.head=slot
+	else:
+		var changed=rows[queue.tail-1]
+		changed.next=slot
+		rows[queue.tail-1]=changed
+	queue.tail=slot
+	return slot
+
+// The caller saves the successor before releasing the row, including
+// when a send fails. No reentrant admissions are allowed during a scan.
+@export_abi
+pub fn ses_launch_take(edit queue: SesLaunchQueue, edit rows: Slice[SesLaunchSlot], slot: u32) -> bool:
+	if slot==0 or slot>queue.used or queue.used>rows.len: return false
+	let row=rows[slot-1]
+	if row.live==0: return false
+	if row.prior==0:
+		queue.head=row.next
+	else:
+		var changed=rows[row.prior-1]
+		changed.next=row.next
+		rows[row.prior-1]=changed
+	if row.next==0:
+		queue.tail=row.prior
+	else:
+		var changed=rows[row.next-1]
+		changed.prior=row.prior
+		rows[row.next-1]=changed
+	rows[slot-1]=SesLaunchSlot(seq:0,due:0,prior:0,next:queue.free,live:0,asked:0)
+	queue.free=slot
+	return true
+
+@export_abi
+pub fn ses_launch_soonest(queue: SesLaunchQueue, rows: Slice[SesLaunchSlot]) -> u32:
+	facets fuel
+	var best:u32=0
+	var slot=queue.head
+	for i in 0..<queue.used:
+		if slot==0: break
+		if best==0 or rows[slot-1].due<rows[best-1].due: best=slot
+		slot=rows[slot-1].next
+	return best
+
+// A blocked host never consumes the initial probe.
+@export_abi
+pub fn ses_launch_scan(edit row: SesLaunchSlot, blocked, moved: bool, now: u64) -> u32:
+	if row.live==0: return 0
+	let action=ses_launch_probe(blocked:,asked:row.asked!=0,moved:,expired:row.due<=now)
+	if action==1: row.asked=1
+	return action

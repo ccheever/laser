@@ -1,0 +1,58 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "command": "laser test faults.lsrk --json",
+  "refused": 9,
+  "arms": [
+    "native-o3",
+    "native-asan-ubsan",
+    "pilot"
+  ],
+  "faults": [
+    [
+      "test_jp_13",
+      "b\"window\"",
+      "b\"Window\""
+    ],
+    [
+      "test_jp_14",
+      "b\"navigator\"",
+      "b\"Navigator\""
+    ],
+    [
+      "test_jp_15",
+      "b\"document\"",
+      "b\"Document\""
+    ],
+    [
+      "test_jp_16",
+      "b\"self\"",
+      "b\"Self\""
+    ],
+    [
+      "test_jp_names",
+      "unknown syntax build-refused",
+      "unknown syntax build-ignored"
+    ],
+    [
+      "test_jp_names",
+      "b\"malformed\"",
+      "b\"malformex\""
+    ],
+    [
+      "test_jp_names",
+      "b\"unterminated\"",
+      "b\"unterminatex\""
+    ],
+    [
+      "test_jp_2",
+      "tag==JA_REFUSE",
+      "tag==JA_TRAP"
+    ],
+    [
+      "test_jp_retry",
+      "return as_u64(used)",
+      "return 0"
+    ]
+  ]
+}

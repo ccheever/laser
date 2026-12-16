@@ -1,0 +1,33 @@
+pub fn test_gv_workers_product_lifetime() -> bool:
+	facets fuel
+	var products: Arena[GvWorkersProduct]=arena_new(0)
+	var tiny: Arena[GvWorkersProduct]=arena_new(1)
+	var q: FixedArray[u64, 6]=fixed_new()
+	var job=GvPreparedJob(ticket: 1, command: 4, pipeline: 0, layout: 0, stages: 0, fresh: 0, minimums: 0, pass: 0, made: 0, result: 0, finished: 0)
+	if gv_workers_product(edit products: tiny, job:, warm: 1): return false
+	if not gv_workers_product(edit products:, job:, warm: 1): return false
+	let first=products.at(0)
+	if first.answer.point!=14 or first.answer.error.kind!=2 or first.answer.error.native!=0 or first.answer.text_len!=0: return false
+	if first.job.ticket!=1 or first.published!=0 or first.warm!=1: return false
+	job.ticket=3
+	if not gv_workers_product(edit products:, job:, warm: 0): return false
+	if gv_workers_lookup(products:, ticket: 2)!=2: return false
+	if gv_workers_reply(edit products:, ticket: 0, made: 0, code: -1)!=4294967296: return false
+	if gv_workers_publish(edit products:, index: 0) or gv_workers_publish(edit products:, index: 2): return false
+	if gv_workers_forget(edit products:, index: 2): return false
+	if gv_workers_reply(edit products:, ticket: 1, made: 4294967297, code: 0)!=0: return false
+	if gv_workers_reply(edit products:, ticket: 1, made: 99, code: -4)!=4294967296: return false
+	if gv_workers_claim(edit products:, ticket: 1, edit q: q.as_mut_slice())!=0: return false
+	if not gv_workers_publish(edit products:, index: 0) or gv_workers_publish(edit products:, index: 0): return false
+	if gv_workers_reply(edit products:, ticket: 3, made: 0, code: -4)!=-4: return false
+	let error=products.at(1)
+	if error.answer.point!=14 or error.answer.error.kind!=2 or error.answer.error.native!=-4 or error.answer.text_len!=0: return false
+	if error.job.result!=-4 or error.warm!=0: return false
+	for i in 0..<6:
+		q[i]=9
+	if gv_workers_claim(edit products:, ticket: 1, edit q: q.as_mut_slice().take_mut(5))!=0: return false
+	if gv_workers_claim(edit products:, ticket: 1, edit q: q.as_mut_slice())!=4294967297: return false
+	if q[0]!=10 or q[1]!=1 or q[2]!=0 or q[3]!=0 or q[4]!=0 or q[5]!=0: return false
+	if gv_workers_claim(edit products:, ticket: 1, edit q: q.as_mut_slice())!=0: return false
+	if products.len!=1 or gv_workers_lookup(products:, ticket: 3)!=0: return false
+	return gv_workers_publish(edit products:, index: 0) and products.len==0

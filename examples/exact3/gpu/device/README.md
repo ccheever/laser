@@ -102,7 +102,7 @@ Discard an unpublished job after a trap, including its unknown charge.
 
 | Rust item (methods grouped under their type) | K counterpart | Owner |
 |---|---|---|
-| Handle<K>::new, Kind and Buffer, Texture, TextureView, Sampler, ShaderModule, BindGroupLayout, BindGroup, PipelineLayout, RenderPipeline, ComputePipeline | gd_handle, gd_Kind, index and generation with kind from schema | Client selects index, table enforces lifetime |
+| Handle<K>::new, Kind and Buffer, Texture, TextureView, Sampler, ShaderModule, BindGroupLayout, BindGroup, PipelineLayout, RenderPipeline, ComputePipeline | gd_handle, gd_Kind, index and generation with kind from schema; for other crates `GdHandle` and the handle table in shared/handle.lsrk | Client selects index, table enforces lifetime |
 | Scalar::new, value | raw u32 bits, gd_finite and numeric predicates | Frame |
 | BufferUsage, TextureUsage, Capabilities, all flag constants, contains, BitOr, Capability, has | schema flags, gd_contains, bitwise OR, gd_has | Client or device |
 | Format::bytes_per_pixel, block_size, bytes_per_block, is_compressed, required_capability, row_bytes, block_rows | gd_pixel, gd_block, gd_bytes, gd_compressed, gd_cap, gd_row, gd_rows | Pure |
@@ -111,8 +111,8 @@ Discard an unpublished job after a trap, including its unknown charge.
 | BlendState::reads_constant, StencilState::default | gd_blend, gd_stencil and gd_default_stencil | Pure |
 | BindingLayout, BindingResource, Binding, PipelineDesc, ComputePipelineDesc, ComputePassDesc, ColorAttachment, DepthAttachment, PassDesc, Viewport, Rect | gd_ schema records and choices | Frame and committed table |
 | AdapterIdentity, CompletedImage, SurfaceId, Presentation, PresentTarget, ReadbackId | schema records and choices, u32 surface, u64 readback | Client, table holds attachments and adapter |
-| ShaderKey, ShaderBindingReflection, ShaderEntryReflection, ShaderReflection | gd_ShaderKey and corresponding gd_ records | Bundle |
-| Command (all 41), Frame, picture | gd_Command, gd_Frame, gd_picture | Frame, recorder retains accepted frames |
+| ShaderKey, ShaderBindingReflection, ShaderEntryReflection, ShaderReflection | gd_ShaderKey and corresponding gd_ records; for other crates `GdShaderKey` and the module table in shared/shader_key.lsrk | Bundle |
+| Command (all 41), Frame, picture | gd_Command, gd_Frame, gd_picture; for other crates the `GdStream` pushes in shared/command.lsrk | Frame, recorder retains accepted frames; a GdStream's caller owns its command and arena loans until submission |
 | DecodeError, encode, decode, Frame::encode_live, decode_live | gd_error, gd_encode, gd_decode with mode | Codec owns cursor, output length and checksum |
 | Refusal, SubmissionId, Reply, ReplyBody (all ten), presentation_outcome | gd_ records and choices, u64 id, gd_outcome | Recorder until poll, then caller |
 | encode_replies, decode_replies, reply_schema, reply_examples, frame_schema, frame_corpus, bin/frames | reply codec mode, gd_schema, gd_example, gd_corpus, gd_files | K produces bytes, host owns paths and process launch |

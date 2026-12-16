@@ -1,2 +1,5 @@
-line	was	became	source	reason
-20	<	<=	if align<256: align=256	At equality the additional assignment writes the existing value 256.
+file	line	was	became	source	reason
+admission.lsrk	20	<	<=	if align<256: align=256	At equality the additional assignment writes the existing value 256.
+draw.lsrk	60	<	<=	else if held<instances: instances=held	At equality the existing and candidate counts are identical.
+diagnostics.lsrk	14	false	true	let n=base_padded(x: value, hex: false, upper: false, width: 0, at: 0, edit dst: digits.as_mut_slice())	Upper case applies only to hexadecimal digits. This changes upper with hex still false.
+diagnostics.lsrk	51	<	<=	if align<256: align=256	The extra assignment at equality preserves 256.

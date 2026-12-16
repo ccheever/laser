@@ -1,0 +1,189 @@
+// Optional node and use numbers carry one extra bit so raw zero and
+// u32::MAX remain addressable. Text and key-list references are interned
+// in one borrowed snapshot. A present empty list has a nonzero ticket.
+pub record SesSelectNode:
+	site: u64
+	number: u64
+	parent: u64
+	component: u64
+	keys: u32
+	label: u32
+
+pub record SesSelectLocation:
+	site: u64
+	place: u32
+
+record SesSelectBucket:
+	key: u64
+	present: u32
+
+fn ses_select_reserve(edit table: Arena[SesSelectBucket], n: u32) -> bool:
+	if n>0x7fffffff: return false
+	let size=n*2+1
+	for i in 0..<size:
+		if not table.push(SesSelectBucket(key: 0,present: 0)): return false
+	return true
+
+fn ses_select_slot(table: Arena[SesSelectBucket], key: u64) -> u32:
+	facets fuel
+	let hash=(key^(key>>32))*%0x9e3779b97f4a7c15
+	var j=as_u32(hash%as_u64(table.len))
+	while table[j].present!=0 and table[j].key!=key:
+		j+=1
+		if j==table.len: j=0
+	return j
+
+fn ses_select_add(edit table: Arena[SesSelectBucket], key: u64) -> bool:
+	facets fuel
+	let j=ses_select_slot(table:,key:)
+	table[j]=SesSelectBucket(key:,present: 1)
+	return true
+
+// Target tags from session/host. Return one-based rank or -1 for ambiguity.
+@export_abi
+pub fn ses_select_target(scene: Slice[SesSelectNode], tag, label: u32, number: u64) -> i64:
+	var found: i64=0
+	for i in 0..<scene.len:
+		let item=scene[i]
+		if (tag==0 and label!=0 and item.label==label) or (tag==1 and number!=0 and item.number==number):
+			if found!=0: return -1
+			found=as_i64(i)+1
+	return found
+
+// Probe the target's authored range first, then make a single pass over
+// locations followed by preorder. Work counters include the second root.
+// -1 ambiguous, -2 missing keys, -3 missing mounted ID, -4 storage.
+@export_abi
+pub fn ses_select_node(scene: Slice[SesSelectNode], locations: Slice[SesSelectLocation], place, keys: u32, component: u64, edit work: Slice[u32]) -> i64:
+	facets fuel
+	if work.len<2: return -4
+	work[0]=0
+	work[1]=0
+	if keys==0: return -2
+	var sites: Arena[SesSelectBucket]=arena_new(0)
+	var ancestry: Arena[SesSelectBucket]=arena_new(0)
+	if not ses_select_reserve(edit table: sites,n: locations.len): return -4
+	if not ses_select_reserve(edit table: ancestry,n: scene.len): return -4
+	for i in 0..<locations.len:
+		let p=locations[i]
+		if p.place==place:
+			let inserted=ses_select_add(edit table: sites,key: p.site)
+	work[0]=locations.len
+	var found: u32=0
+	for i in 0..<scene.len:
+		work[1]=i+1
+		let node=scene[i]
+		let matches=node.component==component and node.keys==keys and sites[ses_select_slot(table: sites,key: node.site)].present!=0
+		let nested=node.parent!=0 and ancestry[ses_select_slot(table: ancestry,key: node.parent)].present!=0
+		if (matches or nested) and node.number!=0:
+			let marked=ses_select_add(edit table: ancestry,key: node.number)
+		if matches and not nested:
+			if found!=0: return -1
+			found=i+1
+	if found!=0 and scene[found-1].number==0: return -3
+	return as_i64(found)
+
+// A full plan match may reuse a caller even when no expansion chain
+// was recorded. Otherwise exactly one use must have the authored range.
+@export_abi
+pub fn ses_select_use(call, changed, plan, same_place: bool, held: u64) -> i64:
+	if not call: return as_i64(held)
+	if not changed and plan and same_place and held!=0: return as_i64(held)
+	return -1
+
+@export_abi
+pub fn ses_select_rebind(places: Slice[u32], wanted: u32, edit scanned: u32) -> u32:
+	scanned=0
+	var found: u32=0
+	for i in 0..<places.len:
+		scanned=i+1
+		if places[i]==wanted:
+			if found!=0: return 0
+			found=i+1
+	return found
+
+@export_abi
+pub fn ses_select_ancestor(old_revision, revision, old_file, file, saved, current: Slice[u8], old_first, old_end, first, end: u32, both: bool) -> bool:
+	if old_file.len!=file.len or not file.eq_at(0,old_file): return false
+	if old_revision.len==revision.len and revision.eq_at(0,old_revision):
+		return old_first==first and old_end==end
+	return both and saved.len==current.len and current.eq_at(0,saved)
+
+@export_abi
+pub fn ses_select_read(expected, presented: u64, source, revision: Slice[u8]) -> bool:
+	return expected==presented and source.len==revision.len and source.eq_at(0,revision)
+
+@export_abi
+pub fn ses_select_shift(after: Slice[u64], serial: u64) -> u32:
+	facets fuel
+	var lo: u32=0
+	var hi=after.len
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		if after[mid]<=serial:
+			lo=mid+1
+		else:
+			hi=mid
+	return lo
+
+// 0 unselected, 1 search, 2 resolve current, 3 append a clear.
+@export_abi
+pub fn ses_select_query(query: u32, held: bool) -> u32:
+	if query==0: return 1
+	if held and query==2: return 2
+	if held and query==1: return 3
+	return 0
+
+@export_abi
+pub fn ses_select_adopt(target, mounted, same_identity, same_graph, same_plan: bool) -> bool:
+	return target and mounted and not (same_identity and same_graph and same_plan)
+
+@export_abi
+pub fn ses_select_locate(revision, current: Slice[u8]) -> u32:
+	if revision.len==0: return 0
+	if revision.len<9 or not revision.eq_at(0,b"contract:"): return 1
+	if revision.len==current.len and revision.eq_at(0,current): return 0
+	return 2
+
+@export_abi
+pub fn ses_select_site(files, source, caller: u32, instance: bool) -> u32:
+	if source>=files: return 1
+	if instance and caller>=files: return 2
+	return 0
+
+// A read guards the mounted tuple separately from the publication guard.
+// A number alone is insufficient across generations.
+@export_abi
+pub fn ses_select_member(scene: Slice[SesSelectNode], site, number: u64, keys: u32) -> bool:
+	for i in 0..<scene.len:
+		let row=scene[i]
+		if row.site==site and row.number==number and row.keys==keys: return true
+	return false
+
+// Missing source, no component, missing caller or complete component.
+@export_abi
+pub fn ses_select_identity(source, component, caller: bool) -> u32:
+	if not source: return 0
+	if not component: return 1
+	if not caller: return 2
+	return 3
+
+// 1 screen, 2 find, 3 text, 4 absorb, 5 select current, 6 absent,
+// 7 deliver the error. A targeted query always absorbs before returning.
+@export_abi
+pub fn ses_select_show(action: u32, targeted, found, ok: bool) -> u32:
+	if action==0:
+		if targeted: return 2
+		return 1
+	if action==2 and found: return 3
+	if action==2 or action==3: return 4
+	if not ok: return 7
+	if targeted and not found: return 6
+	return 5
+
+@export_abi
+pub fn ses_select_style(app, held, inspected: bool) -> u32:
+	if not held: return 1
+	if not inspected: return 2
+	if not app: return 3
+	return 0

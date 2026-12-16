@@ -9,6 +9,8 @@ def install(lower):
         i=s.index(start)
         j=s.index(end,i) if end else len(s)
         s=s[:i]+body+'\n'+s[j:]
+    assert s.count('err, values::numeric_literal, LowerError') == 1
+    s=s.replace('err, values::numeric_literal, LowerError','err, LowerError')
     cut('fn is_virtual_list','impl Lowerer', (adapter/'flow.rs').read_text())
     cut('        let key = |t: &Ty|','        if !keys', '''        let item=list_kind(&ty);
         let keys=k::cl_bind_keep_mounted(item!=0,item).unwrap();''')

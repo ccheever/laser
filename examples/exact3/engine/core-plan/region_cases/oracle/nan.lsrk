@@ -1,0 +1,21 @@
+// Batch the provider call to compare the same borrowed input and output lengths.
+@export_abi
+pub fn cp_region_cases_held(raw: Slice[u64], edit dst: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if raw.len!=dst.len: return 0
+	for i in 0..<raw.len:
+		dst[i]=ce_held_bits(raw[i])
+	return raw.len
+
+fn cp_region_cases_nan(data: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var raw: FixedArray[u64,16]=fixed_new()
+	var dst: FixedArray[u64,16]=fixed_new()
+	if cp_region_cases_held(raw: raw.as_slice(), edit dst: dst.as_mut_slice().take_mut(15))!=0: return 1
+	for group in 0..<data.len/256:
+		let base=group*256
+		for i in 0..<16: raw[i]=data.read_u64_le(base+16*i)
+		if cp_region_cases_held(raw: raw.as_slice(), edit dst: dst.as_mut_slice())!=16: return 2
+		for i in 0..<16:
+			if dst[i]!=data.read_u64_le(base+16*i+8): return 3
+	return 0

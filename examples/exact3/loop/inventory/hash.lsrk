@@ -1,0 +1,100 @@
+from "digest.lsrk" import base_sha256
+
+fn lo_inventory_hex(s: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if dst.len<64: return 0
+	var bin: FixedArray[u8,32]=fixed_new()
+	if base_sha256(s:,edit dst:bin.as_mut_slice())!=32: return 0
+	for i in 0..<32:
+		let byte=as_u32(bin[i])
+		dst[i*2]=LO_INVENTORY_HEX[byte>>4]
+		dst[i*2+1]=LO_INVENTORY_HEX[byte&15]
+	return 64
+
+fn lo_inventory_fits(span: u64, size: u32) -> bool:
+	let at=as_u32(span>>32)
+	return at<=size and as_u32(span)<=size-at
+
+fn lo_inventory_frame(edit scratch: Slice[u8], at: u64, data: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	for i in 0..<8:
+		scratch[as_u32(at)+i]=as_u8((as_u64(data.len)>>(i*8))&255)
+	return lo_inventory_put(edit dst:scratch,pos:at+8,s:data)
+
+@export_abi
+pub fn lo_inventory_digest(data: Slice[u8], parts: Slice[u64], edit scratch: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var pos: u64=0
+	for i in 0..<parts.len:
+		let p=parts[i]
+		if not lo_inventory_fits(span:p,size:data.len) or pos+8+as_u64(as_u32(p))>as_u64(scratch.len): return 0
+		pos=lo_inventory_frame(edit scratch:,at:pos,data:data.tail(as_u32(p>>32)).take(as_u32(p)))
+	return lo_inventory_hex(s:scratch.take(as_u32(pos)),edit dst:)
+
+// PathBuf ordering compares components, so "a/b" sorts before "a.b".
+fn lo_inventory_path_less(a,b: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	for i in 0..<a.len:
+		if i>=b.len: return false
+		if a[i]!=b[i]:
+			if a[i]==47: return true
+			if b[i]==47: return false
+			return a[i]<b[i]
+	return a.len<b.len
+
+// Paths supplied by read_dir are root relative with no empty components.
+// Keep the manifest and files below src, in Rust component order.
+@export_abi
+pub fn lo_inventory_implementation(data: Slice[u8], files: Slice[u64], edit indices: Slice[u32], edit scratch: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if files.len%2!=0 or indices.len<files.len/2: return 0
+	var n: u32=0
+	var manifest=false
+	var size: u64=0
+	for i in 0..<files.len/2:
+		let p=files[i*2]
+		let value=files[i*2+1]
+		if not lo_inventory_fits(span:p,size:data.len) or not lo_inventory_fits(span:value,size:data.len): return 0
+		let path=data.tail(as_u32(p>>32)).take(as_u32(p))
+		if path.len==10 and path.eq_at(0,b"Cargo.toml"): manifest=true
+		else if path.len<5 or not path.eq_at(0,b"src/"): continue
+		if base_validate(path)!=as_u64(path.len): return 0
+		size+=as_u64(path.len)+8+as_u64(as_u32(value))
+		if size>as_u64(scratch.len): return 0
+		var j=n
+		while j>0:
+			let prev=files[2*indices[j-1]]
+			if not lo_inventory_path_less(a:path,b:data.tail(as_u32(prev>>32)).take(as_u32(prev))): break
+			indices[j]=indices[j-1]
+			j-=1
+		indices[j]=i
+		n+=1
+	if not manifest: return 0
+	var pos: u64=0
+	for i in 0..<n:
+		let p=files[2*indices[i]]
+		let value=files[2*indices[i]+1]
+		pos=lo_inventory_put(edit dst:scratch,pos:,s:data.tail(as_u32(p>>32)).take(as_u32(p)))
+		pos=lo_inventory_frame(edit scratch:,at:pos,data:data.tail(as_u32(value>>32)).take(as_u32(value)))
+	return lo_inventory_hex(s:scratch.take(as_u32(pos)),edit dst:)
+
+// Caller lends ordered names paired with a fingerprint or the absent sentinel.
+@export_abi
+pub fn lo_inventory_content(identity, data: Slice[u8], entries: Slice[u64], edit scratch: Slice[u8], edit absent: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if entries.len%2!=0 or as_u64(identity.len)+as_u64(entries.len)*32>as_u64(scratch.len): return 0
+	var pos=lo_inventory_put(edit dst:scratch,pos:0,s:identity)
+	for i in 0..<entries.len/2:
+		let p=entries[i*2]
+		let fingerprint=entries[i*2+1]
+		if not lo_inventory_fits(span:p,size:data.len): return 0
+		if fingerprint==0xffffffffffffffff:
+			if as_u64(as_u32(p))+22>as_u64(absent.len): return 0
+			let at=lo_inventory_frame(edit scratch:absent,at:0,data:b"absent")
+			let end=lo_inventory_frame(edit scratch:absent,at:,data:data.tail(as_u32(p>>32)).take(as_u32(p)))
+			if lo_inventory_hex(s:absent.take(as_u32(end)),edit dst:scratch.tail_mut(as_u32(pos)))!=64: return 0
+			pos+=64
+		else:
+			if not lo_inventory_fits(span:fingerprint,size:data.len) or as_u32(fingerprint)!=64: return 0
+			pos=lo_inventory_put(edit dst:scratch,pos:,s:data.tail(as_u32(fingerprint>>32)).take(64))
+	return lo_inventory_hex(s:scratch.take(as_u32(pos)),edit dst:)

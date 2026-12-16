@@ -24,6 +24,8 @@ def install(lower):
     from .preparation import admission
     from .directory import install_directory
     code=install_directory(code,replace)
+    code=code.replace('Node::walk(&root.view)','view_projection(root,false).0')
+    code=code.replace('Node::walk(&c.view).any','view_projection(c,false).0.into_iter().any')
     view=(here.parent/'view.rs').read_text().replace('Node::walk(&c.view)','crate::components::view_projection(c,false).0')
     view=replace(view,'                    let ident=', '                    rows.extend([6,',"""
                     let flags=crate::components::document_value(&a.value,Some(a)).map_or_else(
@@ -50,22 +52,25 @@ def install(lower):
     code=replace(p.read_text(),'    by_inst_span:', '    pub root_scope:', '''
     keys:Vec<u32>,
     links:Vec<u32>,
-    table:Vec<u32>,
     cache:Vec<u32>,
     types:Vec<Ty>,
     receipts:Vec<u32>,
-    owners:Vec<u32>,
+    published:Vec<u32>,
+    arm_regions:Vec<u32>,
+    region_parents:Vec<u32>,
     stack:Vec<u32>,
 ''').replace('parents: Vec<Option<u32>>','parents: Vec<u32>')
     code=replace(code,'    pub fn new(ex:', '            root_scope:',(here/'share_new.rs').read_text())
     code=code.replace("pub regions: BTreeMap<u32, u32>","pub regions: Vec<u32>")
     code=replace(code,'            regions: ex.region_instances', '            #[cfg(test)]\n            meter:', """
             regions:ex.region_instances.iter().flat_map(|(&tag,&instance)|[tag,instance]).collect(),
-            svg_arm_owners:registry[1..used].iter().copied().collect(),
+            svg_arm_owners:SvgOwners{rows:owners,table,body:None},
 """)
     code=replace(code,'            if self.cx.stops_at_refusal()', '            if let Err(e) = self.node(', (here/'nodes.rs').read_text())
     code=replace(code,'        if self.sharing.active.len()', '#[derive(Default)]\npub(super) struct SvgFold', (here/'share.rs').read_text()+(here/'scopes.rs').read_text())
     code=install_regions(code,replace)
+    from .svg_walk import install as svg_walk
+    code=svg_walk(code)
     services=here.parents[2]/'styles/oracle/adapter'
     link=(services/'fold_link.rs').read_text().replace('cl_ffi::','cl_ffi::ffi::')
     link='\n'.join(line for line in link.splitlines() if 'crate::tags::record(' not in line)
@@ -122,9 +127,11 @@ def integrate(work,run,stage):
     count=int(re.search(r'test result: ok. (\d+) passed',log).group(1))
     assert count==results['contract-lower']['ignored']
     reached=sorted(p.name for p in trace.iterdir())
-    assert 'cl_sharing_region' in reached
+    assert 'cl_sharing_dispatch' in reached
     results['width']=dict(command=' '.join(cmd),passed=count,reached=reached)
     results['bypasses_rejected']=bypasses(work,run)
+    from .family_check import compare
+    results['family_comparison']=compare(work,overlay,run)
     return results
 
 def bypasses(work,run):

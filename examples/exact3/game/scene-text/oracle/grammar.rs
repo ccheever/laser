@@ -1,5 +1,5 @@
 use crate::{lex, parse, random, Seed, Seeds};
-mod decoded {
+pub(crate) mod decoded {
     use crate::{
         k as st_k,
         lex::{Tok, Token},

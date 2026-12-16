@@ -1,0 +1,123 @@
+// The mailbox owns the sender. A held host owns the registration key.
+// Do not enter a callback after either owner has retired.
+@export_abi
+pub fn ses_host_notice(flags: u32, active, incoming: u64, unrestored: bool) -> bool:
+	return ses_carrier_owned(flags) and ses_host_hear(active:, incoming:, unrestored:)
+
+@export_abi
+pub fn ses_host_build(subject: Slice[u8]) -> u32:
+	let suffix=b"/publication"
+	if subject.len<suffix.len or base_validate(subject)!=as_u64(subject.len): return SES_HOST_NONE
+	let n=subject.len-suffix.len
+	if not subject.eq_at(n,suffix): return SES_HOST_NONE
+	return n
+
+// 0 unselected, 1 target, 2 current identity, 3 open first, 4 unavailable.
+@export_abi
+pub fn ses_host_selection(query: u32, running, unrestored, current: bool) -> u32:
+	if not running:
+		if query==2: return 0
+		return 3
+	if unrestored: return 4
+	return host_candidate(query:,held: current)
+
+// No publication, clear, adopt or missing authored identity.
+@export_abi
+pub fn ses_host_change(query: u32, ok, mounted, found, held: bool, identity, current: Slice[u8]) -> u32:
+	if not ok: return 0
+	if query==0 and mounted and not found: return 3
+	return host_change(query:, found:, held:, identity:, current:)
+
+// State and unbound presentation require a probe. Other waits are
+// admitted without sending a record. Probes themselves never publish.
+@export_abi
+pub fn ses_host_admit_wait(until: u32, has_wanted: bool) -> u32:
+	if until==0: return 1
+	if until==1 and not has_wanted: return 23
+	return SES_HOST_NONE
+
+@export_abi
+pub fn ses_host_presented(applied, presented, wanted: u64, has_wanted: bool, edit dst: Slice[u8]) -> u64:
+	var target=applied
+	if has_wanted: target=wanted
+	let revisions=SesRevisions(engine: applied, applied:, presented:)
+	return ses_presented(revisions:, wanted: target, hostless: false, edit dst:)
+
+@export_abi
+pub fn ses_host_edit(unrestored, superseded, token, refused, app, kept, range, design: bool) -> u32:
+	if unrestored: return 1
+	if superseded: return 2
+	if not token or refused: return 3
+	if not app: return 4
+	if kept: return 5
+	if range: return 6
+	if not design: return 7
+	return 0
+
+// From a carrier's successful token or style response, read position,
+// commit the stage, publish, then accept and optionally reload. Once the
+// file has changed, a failed reload cannot roll back the journal.
+pub record SesHostOffer:
+	request: SesRequest
+	published: u32
+	failure: u32
+
+@export_abi
+pub fn ses_hosting_offer(session,epoch: u64, carrier, stage: u32) -> SesHostOffer:
+	let request=SesRequest(session:,epoch:,serial: 1,op: 1,resource: carrier,payload: stage,capacity: 0)
+	return SesHostOffer(request:,published: 0,failure: 0)
+
+@export_abi
+pub fn ses_host_decide(edit offer: SesHostOffer, done: SesCompletion) -> u32:
+	var q=offer.request
+	if q.session!=done.session or q.epoch!=done.epoch or q.serial!=done.serial or done.count!=0: return 2
+	if q.op==0 or q.op>5: return 2
+	q.serial=q.serial+1
+	if q.op==1 or q.op==2:
+		if done.status==0:
+			if q.op==2: offer.published=1
+			q.op=q.op+1
+		else:
+			offer.failure=q.op
+			q.op=5
+	else:
+		if q.op==3:
+			q.op=4
+		else:
+			if q.op==4 and done.status!=0: offer.failure=4
+			q.op=0
+	offer.request=q
+	if q.op!=0: return 3
+	if offer.failure!=0: return 5
+	return 0
+
+// A plain candidate replays all carrier events. A kept candidate can
+// start at the last publication reset and must restore the URL before
+// edits and selection changes. Return the next record action.
+@export_abi
+pub fn ses_host_replay_step(tag, verb: u32, kept, changed_url, has_place, argument: bool) -> u32:
+	if kept and changed_url:
+		if tag==SES_HOST_SELECTION or tag==SES_HOST_STYLED or tag==SES_HOST_INVERSE: return 1
+		if tag==SES_HOST_RECORD and verb==20: return 1
+	if tag==SES_HOST_SELECTION: return 2
+	if tag==SES_HOST_STYLED and has_place:
+		if kept and argument: return 3
+		return 4
+	if tag==SES_HOST_INVERSE and kept: return 3
+	return 0
+
+@export_abi
+pub fn ses_hosting_saved(tag, verb: u32) -> u32:
+	if tag==SES_HOST_STYLED: return 1
+	if tag==SES_HOST_INVERSE: return 2
+	if tag==SES_HOST_RESET or (tag==SES_HOST_RECORD and verb==20): return 3
+	return 0
+
+@export_abi
+pub fn ses_host_replace(ok: bool, live, candidate: u32, edit retired: Slice[u32]) -> u32:
+	if retired.len==0 or live==candidate or live==0 or candidate==0: return 0
+	if ok:
+		retired[0]=live
+		return candidate
+	retired[0]=candidate
+	return live

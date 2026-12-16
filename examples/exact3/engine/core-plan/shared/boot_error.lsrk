@@ -1,0 +1,23 @@
+// Join with the vendored core-eval debug declarations. An empty
+// loan denotes MissingRouter. Otherwise use the complete leaf and
+// outermost-first four-word reader and question frames of ce_chain.
+// CE_SPACE asks for a larger scratch buffer. Only publish on success.
+pub fn cp_timer_boot_error(trap: Slice[u64], text: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if trap.len%4!=0 or not ce_valid(s: text): return CE_BAD
+	var w=ce_writer(limit: 0xffffffff)
+	if trap.len==0:
+		if text.len!=0: return CE_BAD
+		if not ce_put(edit dst:, edit w:, s: b"timer boot: MissingRouter"): return w.err
+		return w.pos
+	if trap[0]==0 or trap[0]>25: return CE_BAD
+	if trap[0]==4 and trap[2]>=as_u64(CE_WIDTH.len): return CE_BAD
+	for i in 1..<trap.len/4:
+		let tag=trap[i*4]
+		if tag==0 or tag>10: return CE_BAD
+	if not ce_put(edit dst:, edit w:, s: b"timer boot: Trap("): return w.err
+	if not ce_debug_cause(e: trap, start: 4, text:, edit dst:, edit w:):
+		if w.err!=0: return w.err
+		return CE_BAD
+	if not ce_byte(edit dst:, edit w:, b: 41): return w.err
+	return w.pos

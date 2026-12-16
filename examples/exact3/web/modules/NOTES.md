@@ -57,6 +57,18 @@ The original reduced loop in repro/octets.lsrk now verifies as well.
 Route selection, expression facts, workspace metadata, final publication ownership and
 source ranges still require upstream owners.
 
+### Preview origins from the grants port
+
+preview.lsrk imports `gr_origin_of` from vendor/grants/web_modules_grants.lsrk.
+That file is the nine grants sources the origin needs (types, sha256,
+text, local, vocabulary, codec, ucd, unicode, origin), joined unchanged in
+the grants crate's order behind one import of base_compare, base_scalar
+and base_validate from base 007's text.lsrk. oracle/stage.py asserts that
+it equals that join of examples/exact3/grants byte for byte. The single
+file avoids the basename collisions join.py would see between grants'
+types.lsrk and text.lsrk and web's and base's. Every grants name starts
+with `gr_`. idna.lsrk is gone. No shared type change.
+
 ## Lead join with the shared map
 
 The modules hold in LEAD-NOTES.md at 8772b16d4 described an older

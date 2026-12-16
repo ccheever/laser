@@ -49,8 +49,8 @@ A tag and index suffice for the K choice. The adapter still calls
 the API's send and receive, converts Engine payloads and invokes Rust
 Debug for a mismatched Answer. The code and size fields of each
 local refusal and all its retained bytes now live in K. The ABI
-takes one slice at a time. A client retaining over 4 GiB of refusal
-text still needs pages. To reproduce the single-slice limit run
+takes one slice at a time. The shared log now spans multiple pages. An
+individual message or checkpoint must still fit a u32 slice. Run
 `laser check repro/wide.lsrk`.
 
 ```text
@@ -75,3 +75,46 @@ result from a fresh view of the same address fixed the observed
 and the returned byte are still checked. The native generated Session
 owns a NonNull allocation. A generated Send implementation conditional
 on the stored types would avoid the small binding assertion in send.rs.
+
+The owner backend rejects an import of the lead's executable log module
+with "owner dependencies must contain only public records and imports".
+I used the regular compiler for the directory and built the owner methods
+in a second archive. A single native owner build accepting function
+imports would avoid the split. Local fixed record arrays can lend a
+whole mutable slice. Chaining take_mut on the loan failed with LSR0107.
+The tests therefore use separate capacities and transfer the first row
+to model the growth already exercised by the live adapter.
+
+## Session join at aa4e82d684
+
+The transport entry again accepts the two arguments used by origin.
+The full native join still reports duplicate ses_host_complete in
+host_edits and hosting, plus a conflict between the imported and local
+st_declared in inspect and archive. The full session k-only check
+passes the 46 shared cases then stops at the missing selection renderer.
+See NOTES.md for the compatible subgroup checks and the two files the
+lead needs to stage in an isolated copy.
+
+## Native dependency reproducer
+
+Stage the published client_log.lsrk next to trial.lsrk in scratch.
+Run the following build on compiler 3214567e.
+
+    laser build trial.lsrk --owner SesTest --lean --release --emit-abi . --static-lib libtrial.a
+
+The following trial fails at the import before code generation.
+
+~~~text
+from "client_log.lsrk" import SesClientLog, SesClientPage, ses_log_new, ses_log_page
+
+owner SesTest:
+	log: SesClientLog=SesClientLog(count: 0,pages: 0)
+	fn create_log() -> u32:
+		log=ses_log_new()
+		var pages: FixedArray[SesClientPage,2]=fixed_new()
+		return ses_log_page(log:,edit pages: pages.as_mut_slice(),size: 5,words: 6,space: 4)
+~~~
+
+The native diagnostic reads "client_log.lsrk: owner dependencies must
+contain only public records and imports". The regular module build and
+the isolated owner archive both succeed.
