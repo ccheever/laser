@@ -262,3 +262,13 @@ records the exact Cargo command, builds and controls.
 [inferred] These cases establish input replay across the two fixtures.
 They do not replace the trace, worker, publication or layout code that
 the tests also exercise. Those operations need the combined crate graph.
+
+## Post-edit comparison
+
+[observed] The full check ran from 07:08:56 to 07:44:01 UTC on
+2026-12-16. Both 64-case runs passed 59, failed the fixed-target audit
+and extraction count, and ignored three. The check passed on matching
+failure names. Both focused five-case overlays and the live fixture
+passed. The controls detected all five disabled operations and all
+30 original-body substitutions. The case ledger and raw failure blocks
+are committed. No crate dependent exists, so rung 3 remains open.

@@ -1,9 +1,9 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-loop/src/hourly.rs,1444,src,partial,2,commands.lsrk tier.lsrk hourly.lsrk workers.lsrk outcome.lsrk project.lsrk,Grouping and processor decisions differential. K owner model tested separately. Rust still drives callbacks and records.
-loop/src/hourly/deadlines.rs,230,src,partial,2,deadlines.lsrk tier.lsrk outcome.lsrk project.lsrk,Duration policy and classification differential. Wider adapter uses K totals. Rust retains clock and wrapper allowance.
-loop/src/hourly/platform_tests.rs,312,test,partial,1,oracle/adapter/port.rs,Adapter enters K command grouping. Rust retains scheduling and host configuration.
-loop/src/hourly/regressions_tests.rs,1425,test,partial,1,oracle/adapter/port.rs,Limits and grouping exercised. Private cargo and execution still in Rust.
-loop/src/hourly/subset.rs,238,src,partial,2,tier.lsrk closure.lsrk subset.lsrk project.lsrk,Selection and stem and labels and closure differential. Wider adapter uses K positions. Rust retains typed records.
-loop/src/hourly/tier_tests.rs,452,test,partial,1,oracle/adapter/hourly.rs oracle/adapter/port.rs,K chooses commands and tier. Catalog rejection and trace cases still depend on Rust.
-loop/src/tests/followup.rs,391,test,partial,1,oracle/adapter/port.rs,Calls reach K command and limit policy. Rust still owns process and gate behavior.
-loop/src/tests/subset.rs,216,test,replayed,2,oracle/adapter/hourly.rs oracle/adapter/port.rs,All three cases passed against K selection including the publication fixture. Rust retains record serialization.
+loop/src/hourly.rs,1444,src,partial,2,commands.lsrk tier.lsrk hourly.lsrk workers.lsrk outcome.lsrk project.lsrk record.lsrk,"K associates members and folds record counts, work, ordered refusals and bitwise sums. Rust runs workers, trace and record publication. Host reads files and clocks."
+loop/src/hourly/deadlines.rs,230,src,partial,2,deadlines.lsrk allowance.lsrk tier.lsrk outcome.lsrk project.lsrk,"K computes durations, option diagnostics, failure results and wrapper maxima. Rust supplies defects allowance, replay display, Instant and environment access."
+loop/src/hourly/platform_tests.rs,312,test,replayed,2,commands.lsrk oracle/catalog_cases.py oracle/test-routes.json,All seven cases pass. Five exercise grouping and two reach the lead’s K settings and publisher checks. Rust still drives the replay layout.
+loop/src/hourly/regressions_tests.rs,1425,test,partial,1,record.lsrk allowance.lsrk oracle/adapter/port.rs,"29 pass, three subprocess entries ignored and fixed-target audit fails in both runs. Private artifact execution remains Rust."
+loop/src/hourly/subset.rs,238,src,partial,2,tier.lsrk closure.lsrk subset.lsrk project.lsrk selection.lsrk,"K owns lookup, refusal text, scheduling closure, flags and SHA-256 stem. Shared catalog refuses 65536 rows. Rust retains owned command transfer and serde."
+loop/src/hourly/tier_tests.rs,452,test,replayed,2,commands.lsrk selection.lsrk record.lsrk oracle/catalog_cases.py oracle/test-routes.json,All nine cases pass. Eight exercise dispatch and one reaches the lead’s K daily gate rejection. Trace effects remain Rust.
+loop/src/tests/followup.rs,391,test,partial,1,record.lsrk allowance.lsrk oracle/adapter/port.rs,Eight pass. Both runs find two extraction rows instead of three. Gate evaluation remains Rust.
+loop/src/tests/subset.rs,216,test,replayed,2,selection.lsrk record.lsrk oracle/test-routes.json,"All three cases pass through K selection, including record publication fixture. Rust still serializes the record."

@@ -96,3 +96,30 @@ Earlier split runs shared a Cargo target during overlapping builds.
 Those comparisons are historical only. The current driver runs the
 stock suite to completion before installing the adapter in a fresh
 indexed copy. It compares failure names and retains raw failure blocks.
+
+## Post-edit comparison
+
+The full dispatch check exited 0 on 2026-12-16 UTC. The stock and
+adapter suites each passed 59, failed two and ignored three. The same
+two failure names occurred on each side. The fixed-target audit reports
+four unlisted lookups in contract/cli/tests/llp1245_wave2.rs,
+toolchain/tests/pack_test.py and web/game/build.mjs. The extraction
+assertion expected three rows and found two. Both reported blocks are
+in [failures.log](oracle/failures.log). Neither failure has been fixed.
+The two additional failures seen only in the pre-edit adapter did not
+recur. No cause is assigned to that change.
+
+Both final repository checks passed the budgets, 22 caps tests and
+issue format, then printed the following and exited 1.
+
+```
+LLP references and metadata: spawnSync python3 ETIMEDOUT
+Gate exceeded its 60-second budget.
+2 check(s) failed in 60.01s.
+```
+
+The same reference checker on its own exited 0.
+
+```
+ref-check: ok — 337 LLP docs, 2475 refs in 74541 files, 0 errors, 0 unchecked
+```

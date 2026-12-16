@@ -4,7 +4,7 @@
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "group": "dispatch",
-  "passed": false,
+  "passed": true,
   "vendor": "007",
   "oracle": "cargo test --locked --offline -p exact-loop --lib -- lo_dispatch_vectors",
   "rung1": {
@@ -36,6 +36,54 @@
       "command": "laser build digest.lsrk --lean --release --json --emit-abi abi --static-lib libdigest.a",
       "approved": 142,
       "residual": 17
+    },
+    "records": {
+      "builds": {
+        "native": {
+          "command": "laser build dispatch.lsrk --lean --release --json --emit-abi abi --static-lib libdispatch.a",
+          "approved": 1835,
+          "residual": 1420
+        },
+        "wasm32": {
+          "command": "laser build dispatch.lsrk --lean --release --json --target=wasm32 -o dispatch.wasm",
+          "approved": 1835,
+          "residual": 1420
+        }
+      },
+      "passed": 7,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "command": "laser test checks.lsrk --json",
+      "wasm": [
+        "node record.js dispatch.wasm",
+        "node selection.js dispatch.wasm",
+        "node allowance.js dispatch.wasm"
+      ]
+    },
+    "generated": {
+      "command": "cargo test --locked --offline -p exact-loop --lib -- lo_dispatch_generated --nocapture --test-threads=1",
+      "seed": "0x9ed1884b",
+      "final_state": "17015736210282307211",
+      "each": 1000000,
+      "comparisons": [
+        "associate",
+        "record",
+        "charges",
+        "log_end",
+        "processor",
+        "record_error",
+        "phase_error",
+        "resolve",
+        "record_stem",
+        "parse",
+        "spelling",
+        "allowance",
+        "extend",
+        "option"
+      ]
     }
   },
   "owner": {
@@ -219,8 +267,36 @@
       "python3 -B oracle/mutate.py",
       "python3 -B oracle/runtime_sweep.py",
       "python3 -B oracle/owner_guards.py",
-      "python3 -B oracle/project.py audit"
+      "python3 -B oracle/project.py audit",
+      "python3 -B oracle/steer_audit.py record",
+      "python3 -B oracle/steer_audit.py selection",
+      "python3 -B oracle/steer_audit.py allowance",
+      "python3 -B oracle/selection_extra.py"
     ],
+    "record": {
+      "sha256": "bf07be6fb7d265857cf4d66b9eeecef0ac1bb9ba014be4d5e75047b2c6b612e3",
+      "refused": 8,
+      "survived": 0
+    },
+    "selection": {
+      "sha256": "a7a291172a4517dcf268a6a7955dcd96d178f7c2c5498aeba820284b5c687f78",
+      "refused": 6,
+      "survived": 2
+    },
+    "allowance": {
+      "sha256": "b0f2625d6d07965e321739806cdf2fd7bd6e5edf6a5557b867131c800453a5a8",
+      "refused": 8,
+      "survived": 0
+    },
+    "selection_followups": {
+      "results": {
+        "0": "pass",
+        "29": "refused",
+        "41": "refused",
+        "98": "timeout (5s)"
+      },
+      "script": "0e435b8a1294f9a7bafebf6af933ff6356cba3cdcb414728d25e67b412444b9d"
+    },
     "driver_hashes": "oracle/check-inputs.json"
   },
   "scope": "Group checks only. No dependent and no whole crate replacement.",
@@ -231,15 +307,12 @@
       "FAILED": 2
     },
     "adapter": {
-      "ok": 57,
+      "ok": 59,
       "ignored": 3,
-      "FAILED": 4
+      "FAILED": 2
     },
     "command": "cargo test --locked --offline -p exact-loop --lib -- hourly::tier_tests:: hourly::platform_tests:: hourly::regressions_tests:: hourly::subset:: tests::subset:: tests::followup:: a_record_from_before_the_browser_pool_reads missing_processor_queries_are_refused --skip hourly::regressions_tests::cargo_admission:: --test-threads=1",
-    "different_failures": [
-      "hourly::regressions_tests::private_guards_keep_nested_fixture_domains_separate",
-      "hourly::regressions_tests::private_rows_keep_only_declared_native_cache_outputs"
-    ],
+    "different_failures": [],
     "negative_controls": {
       "worker": "missing_processor_queries_are_refused",
       "browser": "a_record_from_before_the_browser_pool_reads",
@@ -262,15 +335,15 @@
       "ignored": 0
     },
     "full_graph_calls": [
+      "associate",
       "bound",
-      "closure",
+      "charges",
       "commands",
-      "dependencies",
       "hourly",
       "label",
       "limits",
-      "positions",
       "processor",
+      "record",
       "select",
       "source",
       "stem"
@@ -285,8 +358,8 @@
     "retries": {},
     "body_controls": {
       "command": "python3 -B oracle/bypass.py",
-      "sampled": 19,
-      "refused": 19
+      "sampled": 30,
+      "refused": 30
     }
   }
 }
