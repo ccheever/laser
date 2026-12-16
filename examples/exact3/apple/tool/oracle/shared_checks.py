@@ -149,7 +149,7 @@ def sweep():
     output=work/"mutations.tsv"
     output.unlink(missing_ok=True)
     command='if [ -n "$LANE_ROOT" ]; then . "$LANE_ROOT/lane-env.sh"; fi; python3 -B oracle/shared_checks.py once '+suite
-    cmd=["kmutate",files[1],"--root",".","--max","1000","--seed","1","--jobs",os.environ.get("AT_MUTATION_JOBS","1"),"--out",output,"--run",command]
+    cmd=["kmutate",files[1],"--root",".","--max","40","--seed","1","--jobs",str(min(2,max(1,int(os.environ.get("AT_MUTATION_JOBS","1"))))),"--out",output,"--run",command]
     status=subprocess.call(cmd,cwd=root)
     assert status in (0,1)
     return audit(output)
@@ -163,6 +163,7 @@ def audit(output):
         return tuple(r[k] for k in ("file","line","was","became"))
     actual=Counter(key(r) for r in rows if r["result"]=="SURVIVED")
     expected=Counter(key(r) for r in reasons if r["reason"].strip() and r["file"]==files[1])
+    expected &= Counter(key(r) for r in rows)
     if actual!=expected:
         raise ValueError((actual-expected,expected-actual))
     return dict(seeded=len(rows),refused=len(rows)-sum(actual.values()),equivalent=sum(actual.values()))

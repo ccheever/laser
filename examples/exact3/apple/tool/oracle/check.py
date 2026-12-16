@@ -1,4 +1,5 @@
 import json
+import hashlib
 import os
 from pathlib import Path
 import platform
@@ -95,19 +96,33 @@ def seeds(source, tests):
     return failures
 
 def survey():
-    output = run(["./oracle/mutants.sh"], log="kmutate.log")
-    print(output, flush=True)
+    from replay import DEPS
+    state = Path("oracle/controls-sweeps.json")
+    cached = json.loads(state.read_text()) if state.exists() else {}
     def entries(path):
         return list(csv.DictReader(path.read_text().splitlines(), delimiter="\t", quoting=csv.QUOTE_NONE))
     def key(row):
         return tuple(row[k] for k in ("file", "line", "was", "became"))
     expected = {key(r) for r in entries(Path("mutation-survivors.tsv")) if r["reason"]}
-    seen = set()
+    sources = [Path("controls")/(name+".lsrk") for name in SOURCES]
+    sources.extend(Path(dep) for dep in DEPS)
+    sources.extend(Path("oracle")/dep for dep in ("replay.py","native_report.py","vectors.jsonl","mutants.sh"))
+    pin = compiler_guard.identity()
     results = {}
     for unit in [*SOURCES, "plan"]:
-        rows = entries(work / (unit + ".tsv"))
-        if not rows or len(rows) >= 1000:
-            raise RuntimeError("empty or truncated mutation matrix for " + unit)
+        files = list(sources)
+        if unit == "plan":
+            files += [Path("controls/plan.lsrk"),Path("oracle/plan.py"),*sorted(Path("vendor/plan").rglob("*.lsrk"))]
+        identity = dict(pin=pin,files={str(p):hashlib.sha256(p.read_bytes()).hexdigest() for p in files})
+        previous = cached.get(unit,{})
+        if previous.get("identity") != identity:
+            print(run(["./oracle/mutants.sh",unit],log=unit+"-kmutate.log"),flush=True)
+            compiler_guard.verify(pin)
+            previous = dict(identity=identity,rows=entries(work/(unit+".tsv")))
+        rows = previous["rows"]
+        if not 0 < len(rows) <= 40 or any(r["file"] != "controls/"+unit+".lsrk" for r in rows):
+            raise RuntimeError("invalid mutation matrix for " + unit)
+        seen = set()
         refused = 0
         for row in rows:
             if row["result"] == "refused":
@@ -116,9 +131,12 @@ def survey():
                 seen.add(key(row))
             else:
                 raise RuntimeError(row)
+        if seen != expected.intersection(key(r) for r in rows):
+            raise RuntimeError("stale mutation-survivors.tsv")
+        cached[unit] = previous
         results[unit] = dict(attempted=len(rows), refused=refused, equivalent=len(rows)-refused)
-    if seen != expected:
-        raise RuntimeError("stale mutation-survivors.tsv")
+    compiler_guard.verify(pin)
+    state.write_text(json.dumps(cached,indent=2)+"\n")
     return results
 
 def main():

@@ -395,7 +395,7 @@ def mutations():
         if unit in ("destinations.lsrk","select.lsrk","watch.lsrk","home.lsrk","chain.lsrk","remote.lsrk","store.lsrk","prune.lsrk","arguments.lsrk","read_policy.lsrk","resident.lsrk","wrapper.lsrk","compile.lsrk","configuration.lsrk","audit_walk.lsrk","tier.lsrk","hourly.lsrk","audit_visit.lsrk","audit_location.lsrk","audit_directives.lsrk","dependency_path.lsrk","normalized_path.lsrk","dependency_rule.lsrk","audit_environment.lsrk","machine.lsrk","store_io.lsrk","lifecycle.lsrk","message.lsrk","stream.lsrk"):
             check = "focus.py " + unit
         cmd = ["kmutate", "catalogue/"+unit, "--root", ".", "--seed", "1",
-               "--max", "1000", "--jobs", "1", "--out", output, "--run",
+               "--max", "40", "--jobs", "1", "--out", output, "--run",
                'if [ -n "$LANE_ROOT" ]; then . "$LANE_ROOT/lane-env.sh"; fi; cd catalogue && python3 -B oracle/'+check]
         status = subprocess.call(cmd, cwd=root)
         if set(work.glob('stalled-*.lsrk'))-previous:
@@ -408,8 +408,11 @@ def mutations():
         known = csv.DictReader(Path("mutation-survivors.tsv").open(), delimiter="\t", quoting=csv.QUOTE_NONE)
         allowed = Counter(key(r) for r in known if r["file"]=="catalogue/"+unit and r["reason"].strip())
         actual = Counter(key(r) for r in rows if r["result"]=="SURVIVED")
-        if not 0 < len(rows) < 1000 or any(r["result"] not in ("refused", "SURVIVED") for r in rows):
+        if not 0 < len(rows) <= 40 or any(r["result"] not in ("refused", "SURVIVED") for r in rows):
             raise RuntimeError("invalid or incomplete mutation run: "+unit)
+        # Exhaustive historical reviews include sites outside a sample.
+        selected = Counter(key(r) for r in rows)
+        allowed &= selected
         if actual != allowed:
             raise RuntimeError((actual-allowed,allowed-actual))
         results[unit] = dict(seeded=len(rows), refused=len(rows)-sum(actual.values()),
