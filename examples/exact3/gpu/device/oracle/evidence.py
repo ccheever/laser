@@ -11,7 +11,12 @@ def passed(file):
 def tests(data):
     return count(data,r'test result: (?:ok|FAILED). (\d+) passed')
 def outcomes(data):
-    return sorted(re.findall(r'(?m)^test (\S+) \.\.\. (ok|FAILED|ignored)$',data))
+    # Names from the lines libtest starts for each test, failures from its
+    # closing list: a child process's output may land between a test's
+    # name and its "ok".
+    failed={n for block in re.findall(r'(?m)^failures:\n((?:    \S+\n)+)',data) for n in block.split()}
+    ignored=set(re.findall(r'(?m)^test (\S+) \.\.\. ignored',data))
+    return sorted((n,'FAILED' if n in failed else 'ignored' if n in ignored else 'ok') for n in re.findall(r'(?m)^test (\S+) \.\.\. ',data))
 def sha(name):
     return hashlib.sha256((s/name).read_bytes()).hexdigest()
 def load(key):
