@@ -3,7 +3,7 @@ name="fixture"
 workspace="game"
 packages=["exact-game-web-fixture","exact-game-hosted","exact-game-web-store"]
 vendors={}
-for group,path,names in [("web","game/web","bytes schema names page diagnostics exports session"),
+for group,path,names in [("web","game/web","bytes schema names page diagnostics exports session rows"),
                          ("base","base/snapshot/007","text number fields radix"),
                          ("data","game/data","text escape view")]:
     vendors.update({group+"/"+n:path+"/"+n for n in names.split()})

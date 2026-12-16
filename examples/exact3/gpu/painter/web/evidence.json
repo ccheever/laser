@@ -135,14 +135,6 @@
       0
     ],
     [
-      "$LASER --version",
-      0
-    ],
-    [
-      "rustc --version",
-      0
-    ],
-    [
       "cargo build --locked --offline --manifest-path $RUST_TREE/gpu/Cargo.toml -p exact-gpu-painter-web --target wasm32-unknown-unknown",
       0
     ],
@@ -161,10 +153,10 @@
     "refused_mutations": 6,
     "adapter_replays": 1,
     "adapter_bypass_refused": 1,
-    "rust_passed": 3,
-    "rust_ignored": 0,
     "matching_wasm_calls": 13,
-    "rust_waits": 1
+    "rust_waits": 1,
+    "rust_passed": 3,
+    "rust_ignored": 0
   },
   "tests": {
     "parent control": {

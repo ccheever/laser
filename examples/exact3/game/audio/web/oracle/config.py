@@ -1,7 +1,7 @@
 name="web"
 workspace="game"
 packages=["exact-game-audio-web","exact-game-audio-player"]
-vendors={"player/player":"game/player/player","player/types":"game/player/types"}
+vendors={"player/player":"game/player/player","player/types":"game/player/types","player/transport":"game/player/transport"}
 def prefix(read):
     return "@export_abi\npub fn ply_bank"+read("player/player").split("pub fn ply_bank")[1].split("@export_abi")[0]
 tests=[]

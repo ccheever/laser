@@ -219,18 +219,6 @@
       0
     ],
     [
-      "$LASER --version",
-      0
-    ],
-    [
-      "rustc --version",
-      0
-    ],
-    [
-      "python3 $EXACT3/base/refresh.py vendor/base",
-      0
-    ],
-    [
       "cargo build --locked --offline --manifest-path $RUST_TREE/game/Cargo.toml -p exact-game-web-fixture -p exact-game-hosted -p exact-game-web-store --lib --message-format=json",
       0
     ],
@@ -271,9 +259,9 @@
     "adapter_replays": 1,
     "adapter_bypass_refused": 1,
     "schema_bytes": 2556,
+    "probe_sessions": 7,
     "rust_passed": 32,
-    "rust_ignored": 0,
-    "probe_sessions": 7
+    "rust_ignored": 0
   },
   "tests": {
     "stock fixture": {
