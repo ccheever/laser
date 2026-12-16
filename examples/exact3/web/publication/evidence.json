@@ -12,12 +12,12 @@
       "node oracle/wasm.mjs $TMPDIR/publication.wasm"
     ],
     "native64": {
-      "approved": 395,
-      "residual": 129
+      "approved": 519,
+      "residual": 195
     },
     "wasm32": {
-      "approved": 395,
-      "residual": 129
+      "approved": 519,
+      "residual": 195
     },
     "wasm_calls": 174
   },
@@ -64,6 +64,7 @@
       "python3 -B oracle/mutate.py entry job.wasm=0 job.wasm=1",
       "python3 -B oracle/mutate.py diagnostics 'b\"; \"' 'b\", \"'",
       "python3 -B oracle/mutate.py preparation 'if launch: flags=flags|256' 'if launch: flags=flags|512'",
+      "python3 -B oracle/mutate.py files 'if has_table:' 'if not has_table:'",
       "python3 -B oracle/mutate.py sheet 'covered and split.len==0' 'covered or split.len==0'",
       "python3 -B oracle/mutate.py refusal 'if order!=0: return order<0' 'if order!=0: return order>0'",
       "python3 -B oracle/mutate.py effects 'reply.count>=1000000000' 'reply.count>1000000000'",
@@ -90,7 +91,7 @@
     "policy_vectors": 584,
     "identity_vectors": 64,
     "ordered_findings": 32,
-    "passed": 354,
+    "passed": 360,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -104,6 +105,7 @@
       "job.wasm=0",
       "b\"; \"",
       "if launch: flags=flags|256",
+      "if has_table:",
       "covered and split.len==0",
       "if order!=0: return order<0",
       "reply.count>=1000000000",
@@ -111,7 +113,7 @@
       "tag.len<3",
       "font-face-src"
     ],
-    "wasm_policy_calls": 693
+    "wasm_policy_calls": 700
   },
   "rung3": {
     "tests": 597,

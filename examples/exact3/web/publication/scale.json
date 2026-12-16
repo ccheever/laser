@@ -9,6 +9,7 @@
   "command": "python3 -B oracle/scale.py",
   "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "generated_file_pipelines": 1000000,
   "bypasses_refused": [
     "web_publication_cover",
     "web_publication_fallback",
@@ -22,6 +23,10 @@
     "web_publication_module",
     "web_publication_summary",
     "web_bundle_module",
+    "web_publication_collect",
+    "web_publication_seal",
+    "web_publication_missing",
+    "web_publication_provenance",
     "web_publication_effects",
     "web_publication_request",
     "web_publication_accept",
