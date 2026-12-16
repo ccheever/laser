@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+retention.lsrk	4	1	c>=65 and c<=90	true	refused	4	if c>=65 and c<=90: return c+32
+retention.lsrk	9	1	!=	==	refused	3	if a.len!=b.len: return false
+retention.lsrk	11	1	!=	==	refused	2	if cli_fw_lower(a[i])!=cli_fw_lower(b[i]): return false
+retention.lsrk	15	1	>=	>	refused	5	if word.len>=7 and cli_fw_folded(a: word.take(7),b: b"-exact-"): return 7
+retention.lsrk	33	1	<	<=	refused	0	for i in 0..<size:
+retention.lsrk	36	1	<	<=	refused	0	for i in 0..<ends.len:
+retention.lsrk	38	1	<	<=	refused	4	if stop<start or stop>data.len: return -2
+retention.lsrk	60	1	<	<=	refused	0	for probe in 0..<size:
+retention.lsrk	62	1	start==0xffffffff	false	refused	2	if start==0xffffffff: return 0
+retention.lsrk	64	1	start>end or end>data.len	true	refused	6	if start>end or end>data.len: return 2
+retention.lsrk	64	1	>	>=	refused	4	if start>end or end>data.len: return 2
+retention.lsrk	71	1	>=	>	refused	3	return c>=48 and c<=57
+retention.lsrk	74	1	or	and	refused	3	return c==45 or c==43
+retention.lsrk	83	1	cli_fw_folded(a: body,b: b"inf") or cli_fw_folded(a: body,b: b"infinity") or cli_fw_folded(a: body,b: b"nan")	false	refused	3	if cli_fw_folded(a: body,b: b"inf") or cli_fw_folded(a: body,b: b"infinity") or cli_fw_folded(a: body,b: b"nan"): return true
+retention.lsrk	84	1	false	true	refused	2	var digits=false
+retention.lsrk	85	1	and	or	refused	5	while p<s.len and cli_fw_digit(s[p]):
+retention.lsrk	95	1	cli_fw_lower(s[p])!=101	false	refused	3	if cli_fw_lower(s[p])!=101: return false
+retention.lsrk	95	1	false	true	refused	4	if cli_fw_lower(s[p])!=101: return false
+retention.lsrk	97	1	p<s.len and cli_fw_sign(s[p])	false	refused	3	if p<s.len and cli_fw_sign(s[p]): p+=1
+retention.lsrk	97	1	p<s.len and cli_fw_sign(s[p])	true	refused	3	if p<s.len and cli_fw_sign(s[p]): p+=1
+retention.lsrk	99	1	p<s.len and cli_fw_digit(s[p])	false	refused	5	while p<s.len and cli_fw_digit(s[p]):
+retention.lsrk	104	1	>=	>	refused	5	return s.len>=prefix.len and s.eq_at(0,prefix)
+retention.lsrk	108	1	or	and	refused	3	if cli_fw_starts(s:,prefix: b"#") or cli_fw_starts(s:,prefix: b"rgb") or cli_fw_starts(s:,prefix: b"hsl"): return 1
+retention.lsrk	108	1	or	and	refused	4	if cli_fw_starts(s:,prefix: b"#") or cli_fw_starts(s:,prefix: b"rgb") or cli_fw_starts(s:,prefix: b"hsl"): return 1
+retention.lsrk	110	1	or	and	refused	4	if cli_fw_starts(s:,prefix: b"lch(") or cli_fw_starts(s:,prefix: b"color") or cli_fw_starts(s:,prefix: b"light-dark"): return 1
+retention.lsrk	119	1	==	!=	refused	4	if left==0 and right==s.len: return 2
+retention.lsrk	119	1	==	!=	refused	3	if left==0 and right==s.len: return 2
+retention.lsrk	119	1	left==0 and right==s.len	true	refused	4	if left==0 and right==s.len: return 2
+retention.lsrk	129	1	dst.len<3	false	refused	4	if dst.len<3: return -1
+retention.lsrk	138	1	not base_whitespace(ch)	false	refused	0	if not base_whitespace(ch):
+retention.lsrk	138	1	not	(removed)	refused	3	if not base_whitespace(ch):
+retention.lsrk	139	1	==	!=	refused	5	if first==text.len: first=pos
+retention.lsrk	142	1	==	!=	refused	7	if last==0: first=0
+retention.lsrk	142	1	last==0	true	refused	4	if last==0: first=0
+retention.lsrk	149	1	not cli_fw_word(text[pos])	true	refused	3	if not cli_fw_word(text[pos]):
+retention.lsrk	154	1	pos<text.len and cli_fw_word(text[pos])	false	refused	304	while pos<text.len and cli_fw_word(text[pos]):
+retention.lsrk	155	1	==	!=	refused	4	if text[pos]==46: dotted=true
+retention.lsrk	158	1	found==2	true	refused	3	if found==2: return -2
+retention.lsrk	168	1	and	or	refused	3	while a<b and text[a]==46: a+=1
+retention.lsrk	169	1	and	or	refused	2	while b>a and text[b-1]==46: b-=1
