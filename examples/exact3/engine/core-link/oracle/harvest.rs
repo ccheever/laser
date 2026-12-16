@@ -125,6 +125,7 @@ mod bodies;
 mod capabilities;
 mod cli;
 mod font;
+mod plain_font;
 mod links;
 mod math;
 mod math_words;

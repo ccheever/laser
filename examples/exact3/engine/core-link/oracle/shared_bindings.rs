@@ -6,9 +6,12 @@ pub fn plan(nodes: usize) -> Plan {
     node.bindings.start = 0;
     node.bindings.len = 1;
     *p.nodes.to_mut() = vec![node; nodes];
-    *p.code.to_mut() = vec![3,40];
+    *p.code.to_mut() = vec![3, 40];
     *p.bindings.to_mut() = vec![BindingsRow {
-        kind: BindingKind::Style, id: 92, expr: Code { offset:0, len:2 }, written:true,
+        kind: BindingKind::Style,
+        id: 92,
+        expr: Code { offset: 0, len: 2 },
+        written: true,
     }];
     let decoded = Plan::decode(&p.encode()).unwrap();
     decoded.validate_semantics().unwrap();

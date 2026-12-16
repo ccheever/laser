@@ -71,6 +71,7 @@ mod stock {
 }
 mod candidate {
     use super::host as std;
+    use cl_mixed as exact_core_link;
     include!("adapter/cli.rs");
     pub fn run() {
         main()
@@ -132,11 +133,36 @@ fn main() {
     ];
     let mut n = 0;
     let mut failed = 0;
+    let mut extra_fonts = 0;
     for i in 0..1_000_000 {
         let mut a = vec!["link".to_string()];
         match i % 10 {
             0 => {
                 a.extend(["--font-stacks".into(), format!("input-{i}"), "out".into()]);
+            }
+            3 | 4 => {
+                let tokens = [
+                    "-",
+                    "--HAS-IMAGES",
+                    "--tier2-text",
+                    "--",
+                    "",
+                    "ok",
+                    "bad",
+                    "--font-stacks=",
+                    "--images\0",
+                    "é",
+                    "--has-images ",
+                ];
+                a.push("--font-stacks".into());
+                if i == 3 {
+                    a.extend(["-".into(), "--HAS-IMAGES".into(), "--tier2-text".into()]);
+                } else {
+                    for _ in 0..3 + next(3) {
+                        a.push(tokens[next(tokens.len())].into());
+                    }
+                }
+                extra_fonts += 1;
             }
             1 | 2 => {
                 a.extend([format!("file {i}"), "out".into()]);
@@ -171,5 +197,6 @@ fn main() {
         failed += usize::from(got.exit != 0);
         n += 1;
     }
-    ::std::println!("argv={n} cli_errors={failed}");
+    assert!(extra_fonts > 0);
+    ::std::println!("font_stacks_extra={extra_fonts} argv={n} cli_errors={failed}");
 }

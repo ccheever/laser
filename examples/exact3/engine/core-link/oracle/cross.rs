@@ -1,3 +1,6 @@
+mod plain_font;
+#[allow(dead_code)]
+mod projection;
 use cl_mixed as k;
 use exact_core_link as r;
 use std::{fs, path::Path};
@@ -9,6 +12,11 @@ fn main() {
     let skip = std::env::args().any(|a| a == "--skip");
     let discard = std::env::args().any(|a| a == "--discard");
     let discard_svg = std::env::args().any(|a| a == "--discard-svg");
+    let discard_tab = std::env::args().any(|a| a == "--discard-tab");
+    let mut tabs = 0;
+    let mut tab = false;
+    let mut early = 0;
+    let mut challenges = 0;
     let mut tier_checks = 0;
     let mut branches = [[0; 2]; 2];
     let mut hits = std::collections::BTreeMap::new();
@@ -18,13 +26,22 @@ fn main() {
             let want = $stock;
             let got = if skip { $stock } else { $mixed };
             assert_eq!(want, got, "{}", $name);
-            let hit = hits.entry($name).or_insert(false);
-            if !skip && !*hit {
+            let hit = hits.entry($name).or_insert(true);
+            if skip {
+                *hit = false;
+            } else {
                 cl_abi::arm(abi);
                 let changed = $mixed;
                 let matched = cl_abi::finish();
-                let observed = if discard { $stock } else { changed };
-                *hit = matched && observed != want;
+                let drop_reply = discard || (discard_tab && tab && $name == "development");
+                let observed = if drop_reply { $stock } else { changed };
+                if !matched || observed == want {
+                    if !drop_reply {
+                        eprintln!("unused {} app={} matched={matched}", $name, n);
+                    }
+                    *hit = false;
+                }
+                challenges += 1;
             }
             checks += 1;
         }};
@@ -34,6 +51,37 @@ fn main() {
         style::ViewportUnit, Dimension as D, StyleId, StyleProps, StyleValue,
     };
     let empty = &exact_plan::Plan::default();
+    let mut cuts = 0;
+    for len in [1, 40, 200] {
+        let p = plain_font::plan(len);
+        pair!(
+            "serialize_custom_font_stacks",
+            r::serialize_custom_font_stacks(&p),
+            k::serialize_custom_font_stacks(&p)
+        );
+        if !skip {
+            let q = projection::font_rows(&p);
+            let want = r::serialize_custom_font_stacks(&p).unwrap();
+            assert_eq!(want.len(), 32 + len);
+            let mut dst = vec![0; want.len()];
+            for cut in 0..want.len() {
+                assert_eq!(
+                    cl_abi::ffi::cl_serialize_custom_font_stacks(&q.a, &q.text, &mut dst[..cut])
+                        .unwrap(),
+                    u32::MAX,
+                    "family={len} loan={cut}"
+                );
+                cuts += 1;
+            }
+            assert_eq!(
+                cl_abi::ffi::cl_serialize_custom_font_stacks(&q.a, &q.text, &mut dst).unwrap()
+                    as usize,
+                want.len()
+            );
+            assert_eq!(dst, want);
+        }
+    }
+    println!("font_cuts={cuts}");
     pair!(
         "border_roles",
         probes::border_test(&[0]),
@@ -138,8 +186,18 @@ fn main() {
         .unwrap()
         .lines()
         .filter_map(|s| s.trim().strip_prefix('"')?.strip_suffix(".contract\","))
+        .chain(["<tabs>"])
     {
-        let p = &contract::compile_path(&root.join(format!("{s}.contract"))).unwrap();
+        let p = &if s == "<tabs>" {
+            contract::compile("routes nav\n  tab home \"/\"\n  tab cart \"/cart\"\n  notfound\ncomponent App\n  view\n    main\n      text top(nav).url\n").unwrap()
+        } else {
+            contract::compile_path(&root.join(format!("{s}.contract"))).unwrap()
+        };
+        tab = p.routes.iter().any(|route| route.tab);
+        if s == "<tabs>" {
+            assert!(tab);
+        }
+        tabs += usize::from(tab);
         macro_rules! compare { ($($f:ident),*)=>{$(pair!(stringify!($f),r::$f(p),k::$f(p));)*}; }
         compare!(
             plan_uses_hrefs,
@@ -154,7 +212,6 @@ fn main() {
             plan_uses_paragraphs,
             plan_uses_color_scheme,
             plan_uses_accent_color,
-            plan_uses_colour_roles,
             plan_uses_dialogs,
             plan_uses_element_scroll,
             plan_uses_field_commands,
@@ -179,9 +236,37 @@ fn main() {
             emit_images,
             emit_images_tier2,
             emit_tier2,
-            emit_terminal,
-            emit_terminal_module
+            emit_terminal
         );
+        if probes::early_roles(p) {
+            // Stock admission can return before the partial border reduction.
+            if !skip {
+                cl_abi::arm("border_roles");
+                assert_eq!(r::plan_uses_colour_roles(p), k::plan_uses_colour_roles(p));
+                assert!(!cl_abi::finish(), "unexpected border reduction on {s}");
+            }
+            early += 1;
+        } else {
+            pair!(
+                "plan_uses_colour_roles",
+                r::plan_uses_colour_roles(p),
+                k::plan_uses_colour_roles(p)
+            );
+        }
+        if r::emit_terminal_module(p).is_err() {
+            // Rejection happens after the profile but before writing a module.
+            pair!(
+                "terminal_refusal",
+                r::emit_terminal_module(p),
+                k::emit_terminal_module(p)
+            );
+        } else {
+            pair!(
+                "emit_terminal_module",
+                r::emit_terminal_module(p),
+                k::emit_terminal_module(p)
+            );
+        }
         macro_rules! native { ($($f:ident),*)=>{$(pair!(stringify!($f),r::$f(p,true,false,true,false),k::$f(p,true,false,true,false));)*}; }
         native!(
             emit_native,
@@ -300,7 +385,8 @@ fn main() {
         pair!("masks", r::emit(p), k::emit(p));
         n += 1;
     }
-    assert!(n > 0);
+    tab = false;
+    assert!(n > 0 && tabs > 0);
     let plan=contract::compile("component App:\n  action copy:\n    copyText(\"hi\")\n  view:\n    button \"Copy\" press=copy\n").unwrap();
     let value = serde_json::json!({"grants":["clipboard.write"]});
     for p in [&plan, &exact_plan::Plan::default()] {
@@ -352,6 +438,11 @@ fn main() {
         branches[1].iter().sum::<i32>(),
         branches[0].iter().sum::<i32>()
     );
+    assert_eq!(challenges + tier_checks, if skip { 0 } else { checks });
+    println!(
+        "early_roles={early} tab_plans={tabs} reply_challenges={}",
+        challenges + tier_checks
+    );
     let missing: Vec<_> = hits.iter().filter(|(_, v)| !**v).map(|(k, _)| *k).collect();
     println!(
         "checks={checks} apps={n} collections={collections} entries={} missing={}",
@@ -388,9 +479,8 @@ fn reply(name: &str) -> &str {
         | "plan_uses_box_shadow" => "decode_layers",
         "clipboard_writer" => "value_grant",
         "app_clipboard_writer" => "app_manifest",
-        "emit" | "emit_images" | "emit_images_tier2" | "emit_tier2" | "emit_terminal" => {
-            "emit_profile"
-        }
+        "terminal_refusal" | "emit" | "emit_images" | "emit_images_tier2" | "emit_tier2"
+        | "emit_terminal" => "emit_profile",
         "emit_terminal_module" => "terminal_module",
         "emit_collection" => "emit_collection",
         name if name.starts_with("emit_") => "target",
