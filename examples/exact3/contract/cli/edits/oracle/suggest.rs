@@ -52,6 +52,8 @@ fn main(){
     emit("type-match-nonexhaustive","=>{}",1,1,1,"x): `X`");
     emit("type-match-nonexhaustive","  match x {}",1,1,1,"x): `A`");
     emit("type-match-nonexhaustive","",1,1,1,"x): `X`");
+    emit("type-match-nonexhaustive","match x:\n\n  X: ?\n",1,1,1,"x): `Z`");
+    emit("type-match-nonexhaustive","match x:\n    \n",1,1,1,"x): `Z`");
     emit("none","out",1,1,4,"x");
     emit("type-hole","",2,1,1,"");
 }

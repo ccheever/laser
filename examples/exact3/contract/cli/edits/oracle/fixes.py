@@ -27,6 +27,7 @@ def tests(answers,lit,module):
             tests.append(f'  return {call}==0')
     if module=='suggest':
         tests.extend(['pub fn test_cli_hole_candidates() -> bool:', '  var stack: FixedArray[u32,4]=fixed_new()', '  var meta: FixedArray[u32,3]=fixed_new()', '  var dst: FixedArray[u8,64]=fixed_new()', '  var tmp: FixedArray[u8,32]=fixed_new()'])
+        tests.append(r'  if cli_edits_suggest(id: b"type-hole", src: b"?", line: 1, col: 1, end_col: 2, msg: b"", candidates: 1, candidate: b"\xff", edit stack: stack.as_mut_slice(), edit meta: meta.as_mut_slice(), edit dst: dst.as_mut_slice(), edit tmp: tmp.as_mut_slice())!=-2: return false')
         for n,val,want in [(0,'a',0),(2,'a',0),(1,'a',len("aFill typed hole `?` with `a`"))]:
             tests.append(f'  if cli_edits_suggest(id: b"type-hole", src: b"?", line: 1, col: 1, end_col: 2, msg: b"", candidates: {n}, candidate: b"{val}", edit stack: stack.as_mut_slice(), edit meta: meta.as_mut_slice(), edit dst: dst.as_mut_slice(), edit tmp: tmp.as_mut_slice())!={want}: return false')
         tests.append('  return meta[0]==0 and meta[1]==1 and meta[2]==1 and dst[0]==97')

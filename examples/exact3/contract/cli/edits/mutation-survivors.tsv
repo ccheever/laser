@@ -10,3 +10,5 @@ location.lsrk	22	<	<=	Only an identifier with exactly the spelling -- could dist
 location.lsrk	53	false	true	A u32 widened to u64 never sets the sign bit. Signed and unsigned decimal rendering agree over that entire domain.
 wire.lsrk	25	or	and	This private helper is reached only for a complete offset and length pair. Each caller checks its header, stride and count first. Both predecessor tests are false on every call.
 wire.lsrk	30	<	<=	base_quote emits at least two quote bytes on every success. All errors are strictly negative.
+suggest.lsrk	98	start==CLI_SUGGEST_SHORT	false	A search from the missing-prefix sentinel has no match. Both delimiter searches return msg.len and the following sep==last check returns zero.
+suggest.lsrk	180	<	<=	The extra iteration at the end searches an empty suffix and breaks at begin==end before writing any bytes.

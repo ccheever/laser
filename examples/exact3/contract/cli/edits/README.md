@@ -99,6 +99,6 @@ The integrity gate checks installed source hashes and builds one negative
 probe per replaced entry. That gate detects changed bridge text. It
 does not establish that an individual integration case reached a bridge.
 
-There are 1,577 lines of differential scaffolding in oracle/*.py, *.rs
+There are 1,580 lines of differential scaffolding in oracle/*.py, *.rs
 and *.in, and 871 adapter lines in oracle/adapter/*.py and *.rs. These
 counts exclude data, generated bindings and shared lead utilities.

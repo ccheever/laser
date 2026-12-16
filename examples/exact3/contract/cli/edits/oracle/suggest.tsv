@@ -170,5 +170,7 @@
 ["type-match-nonexhaustive","=>{}",1,1,1,"x): `X`",[3,3,"  case X => ?\n","Insert missing arm `case X => ?`"]]
 ["type-match-nonexhaustive","  match x {}",1,1,1,"x): `A`",[11,11,"  case A { ? }\n","Insert missing arm `case A { ? }`"]]
 ["type-match-nonexhaustive","",1,1,1,"x): `X`",[0,0,"  X:\n    ?\n","Insert missing arm `X: ?`"]]
+["type-match-nonexhaustive","match x:\n\n  X: ?\n",1,1,1,"x): `Z`",[17,17,"  Z:\n    ?\n","Insert missing arm `Z: ?`"]]
+["type-match-nonexhaustive","match x:\n    \n",1,1,1,"x): `Z`",[9,9,"  Z:\n    ?\n","Insert missing arm `Z: ?`"]]
 ["none","out",1,1,4,"x",null]
 ["type-hole","",2,1,1,"",null]
