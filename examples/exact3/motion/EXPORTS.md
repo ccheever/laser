@@ -124,9 +124,9 @@ intermediate row and diagnostic layouts for the consumer.
 
 ## Animation roles for contract/syntax
 
-Vendor [motion_slots.lsrk](shared/motion_slots.lsrk) alone for
-`contract/syntax/src/scope/motion.rs`. The file includes all numeric,
-word and UTF-8 helpers. For edits through a typed record, also vendor
+Vendor [motion_slots.lsrk](shared/motion_slots.lsrk) for `animation::Role`, `animation::Slots` and `animation::is_easing`.
+This single file includes all numeric, word and UTF-8 helpers needed by
+`contract/syntax/src/scope/motion.rs`. For edits through a typed record, also vendor
 [motion_slot_edits.lsrk](shared/motion_slot_edits.lsrk). The
 [consumer test](shared/test_motion_slots.lsrk) exercises both forms.
 
