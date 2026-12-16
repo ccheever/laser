@@ -8,4 +8,9 @@ fi
 cd "$(dirname "$0")/.."
 export PYTHONDONTWRITEBYTECODE=1 CARGO_PROFILE_TEST_DEBUG=0 CARGO_PROFILE_RELEASE_LTO=false
 python3 oracle/snapshot.py
-exec python3 -u oracle/check.py "$@"
+status=0
+python3 -u oracle/check.py "$@" || status=$?
+if [ "${1:-}" != bench ]; then
+    python3 -u render/oracle/cases.py || status=1
+fi
+exit "$status"
