@@ -1870,3 +1870,15 @@ links to eleven pairs per workload on this compiler. The shader,
 cascade and local-light timings regressed against Rust. The boulder
 sample had a large change in the repeated Rust control. Only this
 workload showed a difference in peak resident bytes.
+
+## Provider comparison at 16:39
+
+The 16:38 merge added 30 unmodified modules and updated four more.
+The [comparison](oracle/provider-refresh.json) pins both manifests.
+The combined check compiled against the 383-file manifest. After
+refreshing to 413 files I composed all 13 production units and their
+13 replay suites again. Every one was byte-identical to the input
+of its original compiler invocation. The three schema inputs also
+matched. The new vendor and assignment audit, including 91 record
+round trips and edits on both targets, passed on the refreshed tree.
+The combined receipt keeps the count from the original invocation.
