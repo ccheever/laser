@@ -6,7 +6,7 @@ import re
 import subprocess
 import sys
 sys.dont_write_bytecode = True
-from results import completed
+from results import allocation_refused, completed
 
 s = Path(os.environ['S'])
 laser = os.environ['LASER']
@@ -101,4 +101,4 @@ path.write_text(op[:pos] + '\n\tvar heap: Arena[u32]=arena_new(1)\n\tif not heap
 bad = subprocess.run([laser, 'build', str(path), '--release', '--lean', '--target=native64',
                       '--emit-abi', str(s/'badalloc')], capture_output=True)
 (s/'alloc.log').write_bytes(bad.stdout + bad.stderr)
-assert bad.returncode and b'op_finish failed certify no_alloc' in bad.stdout + bad.stderr
+assert bad.returncode and allocation_refused((bad.stdout + bad.stderr).decode())

@@ -12,3 +12,10 @@ def completed(report, path):
     assert outcomes.count('failed') == report['failed']
     assert report['ok'] == (report['failed'] == 0)
     return report
+
+
+def allocation_refused(diagnostic):
+    # Newer compilers include the module, function index and declaration line.
+    import re
+    return re.search(r'\bop_finish(?: \(function \d+\), declared on K line \d+:)? failed certify no_alloc\b',
+                     diagnostic) is not None

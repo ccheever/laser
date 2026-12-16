@@ -174,7 +174,7 @@ The 1,301 lines in shared/operation.lsrk are generated copies and do
 not add coverage. The build checks both source and signature drift.
 
 Scaffolding by physical lines, excluding generated bindings, comprises
-3,355 lines directly under oracle/ (including committed vectors and
+3,362 lines directly under oracle/ (including committed vectors and
 mutation results), 1,079 in oracle/adapter/, 296 in tests/, 19 in
 table.c and 91 in shell scripts including shared/runtime.sh.
 Scaffolding does not count as ported Rust.

@@ -10,7 +10,7 @@ from pathlib import Path
 sys.dont_write_bytecode = True
 from batches import frames
 from tools import identity
-from results import completed
+from results import allocation_refused, completed
 
 s = Path(os.environ['S'])
 arms = ['native-o3', 'native-asan-ubsan', 'pilot']
@@ -88,7 +88,7 @@ assert set(full) >= {'a09_group','a11_text'}
 assert len([name for name in mutants if re.match(r'a\d\d_', name)]) == 20
 assert json.loads(log('schema_mutation.json'))['failed']
 assert json.loads(log('capacity_mutation.json'))['failed'] == 10
-assert 'op_finish failed certify no_alloc' in log('alloc.log')
+assert allocation_refused(log('alloc.log'))
 hex_cases, generated = log('hex.log').splitlines()
 assert hex_cases == 'hex: 256 encodes + 1024 decodes'
 forms, receipts = map(int, re.fullmatch(r'generated: (\d+) forms \+ (\d+) receipts', generated).groups())
