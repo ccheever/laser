@@ -985,3 +985,28 @@ were refused after 53, 65 and 51 seconds. The reduced input digest
 recomputed by repro/sweep.py equals all three records from sample.sh.
 The new step after receipt generation verifies those records separately
 from the full run at 3d17abacc9. No earlier sweep is in that total.
+
+[Observed] The clean local clone of 3d17abacc9 passed the full check
+on compiler 3214567e49. The index hash before and after the check
+was 3dc507bf8792b5de3a7b1883b3ad8e7b79abce6d6dca48c081ac2ebb36667142.
+Both compiler binaries retained their original hashes. The Rust-free
+build reproduced the exact joined source and Wasm bytes. Lean left
+2,285 residuals out of 5,172 sites on each target. See REPORT.md
+for the test counts, host, timing, memory and open source ranges.
+
+[Observed] The first receipt failed the independent assertion
+`len(calls['detected_skips'])==calls['adapter_entries']+1`. The
+62 individual skips and whole skip were recorded correctly. A local
+name reused by the bake tests left a count of 12. I reran the fixed
+evidence writer on the completed clean build. A diff shows exactly
+one changed field, adapter_entries from 12 to 62. The writer now
+checks the count against both controls and the installed inventory
+against the union of the two runtime traces. The independent script
+verified the receipt, the unchanged tests and all nine coverage rows.
+
+[Observed] The original sample directory reproduced the full staging
+digest in each of the three .inputs records. The additional replay
+digest uses those same files except the post-Cargo receipt writer
+which is never imported or invoked in a fault trial. The current
+checkout matches each replay digest. Changing the committed vectors
+in a separate checkout prevented reuse of the recorded count.

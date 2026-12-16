@@ -65,6 +65,23 @@ provides static string identities, typed game callbacks, retained
 resources and the public Fragment. See BLOCKERS.md for the other
 open source ranges. No partial source was promoted.
 
+### Clean check result
+
+With compiler 3214567e49 the clean clone of 3d17abacc9 passed the
+full check on Linux. The build with no Rust tree configured produced
+identical K and Wasm bytes. Stock and adapter agreed on 503 vectors.
+The unchanged tests passed in Core (887), Scene (127) and the selected
+Scene Text targets (27). The last group exercised both the command
+walk and its diagnostics. Every one of the 55 assigned tests reached
+K. This restores local rung 3 evidence for command_value.rs after
+the independent audit confirmed rung 2.
+
+There were 62 installed bindings, 62 detected skips, 62 detected
+wrong results and one detected whole-adapter bypass. An independent
+count assertion caught the first receipt reporting only 12 bindings.
+The final writer keeps the installed list separate from each bake
+test's calls. Reissuing the receipt changed only that count.
+
 ## Earlier review at f871cbfb9
 
 The independent review of f871cbfb9 confirmed the command-value port

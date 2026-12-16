@@ -42,6 +42,9 @@ def inputs():
     contents[Path("providers.lsrk")] = providers()
     contents[Path("providers")] = subprocess.check_output(
         [sys.executable, "oracle/owner.py"], env={**os.environ, "GROUP": str(group)})
+    # The receipt writer runs only after Cargo, outside the mutation
+    # replay. Retain the original staging digest separately in the TSV.
+    del contents[Path("oracle/evidence.py")]
     h = hashlib.sha256()
     for path, data in sorted(contents.items()):
         h.update(str(path).encode() + b"\0" + hashlib.sha256(data).digest())
@@ -53,7 +56,7 @@ def verify(pin):
     with Path("oracle/sample-9-inputs.tsv").open() as f:
         rows = list(csv.DictReader(f, delimiter="\t"))
     assert sorted(row["file"] for row in rows) == ["command_value.lsrk", "display.lsrk", "fragment.lsrk"]
-    if any((row["compiler"], row["sha256"]) != (pin, digest) for row in rows):
+    if any((row["compiler"], row["replay_sha256"]) != (pin, digest) for row in rows):
         print("Changed compiler or inputs. No recorded mutation sample reused.", file=sys.stderr)
         return
     total = 0

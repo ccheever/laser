@@ -88,10 +88,13 @@ SAMPLE_SIZE=12 SAMPLE_JOBS=2 SAMPLE_SEED=23 ./oracle/sample.sh fragment.lsrk com
 ```
 
 The sample hashes the exact K inputs, including the reduced provider
-projection, the native owner and every non-TSV oracle file. Its pin and
-hash are in oracle/sample-9-inputs.tsv. The last step of check.sh uses
+projection, the native owner and every non-TSV oracle file.
+oracle/sample-9-inputs.tsv retains the pin, full staging digest
+and a replay digest. Only the receipt writer is excluded from
+the latter because it runs after Cargo and the sweep never calls it.
+The last step of check.sh uses
 repro/sweep.py to reconstruct that projection independently. It prints
-a cached count only when all three digests and compiler pins match.
+a cached count only when all three replay digests and compiler pins match.
 The 220 targeted checks always run in the full replay.
 
 ### Bake delivery and fallback checks
@@ -342,7 +345,7 @@ whose generic implementation belongs to game data.
 ## Size accounting
 
 The twelve files in join total 2,346 lines of production K. The separate
-native owner adds 118 lines. The oracle harness is 4,627 lines across its top-level Rust, Python, shell, JavaScript
+native owner adds 118 lines. The oracle harness is 4,630 lines across its top-level Rust, Python, shell, JavaScript
 and K test files. The adapter is another 1,804 lines including its overlay
 and test script. These counts exclude vectors, logs, the group check
 driver and generated bindings. Neither harness nor adapter is ported code.
