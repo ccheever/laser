@@ -227,7 +227,8 @@ for f in ('lib.rs','native.rs'):
         shutil.copyfile(original/'src'/f,pkg/'src'/f)
 (pkg/'build.rs').unlink(missing_ok=True)
 (pkg/'examples').mkdir(exist_ok=True)
-shutil.copyfile(root/'oracle/main.rs',pkg/'examples/harvest.rs')
+queue=(root/'oracle/queue.rs').read_text()
+(pkg/'examples/harvest.rs').write_text((root/'oracle/main.rs').read_text()+'\n'+queue)
 def install(stock=False):
     if not stock:
         for file in ('lib.rs','native.rs'):
@@ -377,7 +378,7 @@ with lock:
             binding.write_text(instrumented)
             with (pkg/'src/lib.rs').open('a') as libsrc:
                 libsrc.write('\n#[cfg(test)] mod audit;\n')
-            shutil.copyfile(root/'oracle/audit.rs',pkg/'src/audit.rs')
+            (pkg/'src/audit.rs').write_text((root/'oracle/audit.rs').read_text()+'\n'+queue)
             log=run('cargo','test','--offline','--locked','--lib','-p',package,
                     '--no-run','--message-format=json-render-diagnostics',cwd=mirror)
             exe=next(obj['executable'] for obj in map(json.loads,log.splitlines()) if obj.get('executable'))

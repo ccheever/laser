@@ -8,7 +8,7 @@ I reproduced `base differs from 007: schema/vendor/base/toml/reader.lsrk` in the
 
 The separate test executable checks all 11 package exports. Its clean run must pass. `SKIP_ENTRY` returns an error before the call. `WRONG_ENTRY` preserves the K call and its buffer writes, then returns a different successful value. Each trial must exit through the Rust test harness with a failed assertion or panic and the matching binding marker. A timeout, a missing marker and an unexpected success all fail the driver. The two refusal lists in `evidence.json` identify each tested entry.
 
-The keyboard wake probe turns a real wake into an empty result. This exercises the consumer without continually creating work. The clean control includes the unclaimed reply and queue size tests in `oracle/audit.rs`.
+The usual dismiss declaration has no resources. The first wake probe that changed only a nonempty answer failed the check with `undetected WRONG_ENTRY kb_wake`. The shared fixture in `oracle/queue.rs` adds a resource to a test declaration, holds it for one owner, queues a second owner and releases the first. Stock Rust and the adapted harvest must resume the same pending ID exactly once with a null reply and no remaining calls. The keyboard wake probe turns that real wake into an empty result. This exercises the consumer without continually creating work. The clean control includes the unclaimed reply and queue size tests in `oracle/audit.rs`.
 
 ## F3. Keyboard replay
 

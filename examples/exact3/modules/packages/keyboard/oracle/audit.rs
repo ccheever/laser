@@ -13,3 +13,8 @@ fn queue_word_limits() {
     assert_eq!(native::slot_capacity(max + 1), None);
     assert_eq!(native::slot_capacity(u64::MAX), None);
 }
+
+#[test]
+fn resumed_reply() {
+    queued_dismiss();
+}

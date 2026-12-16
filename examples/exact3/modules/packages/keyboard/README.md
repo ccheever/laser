@@ -47,12 +47,13 @@ The mutation runner copies the K implementation, linked vendor inputs, vectors a
 File | Lines
 ---|---:
 check.sh | 9
-oracle/main.rs | 106
+oracle/main.rs | 107
 oracle/adapter/lib.rs | 161
 oracle/adapter/native.rs | 289
 oracle/generate.rs | 121
-oracle/audit.rs | 15
-oracle/run.py | 409
+oracle/queue.rs | 62
+oracle/audit.rs | 20
+oracle/run.py | 410
 oracle/wasm.cjs | 11
 oracle/bench.rs | 23
 oracle/private.lsrk | 202
