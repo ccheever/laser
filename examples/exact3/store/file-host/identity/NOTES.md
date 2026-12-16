@@ -5,6 +5,22 @@ supported native versions, reserved leaves and marker contents. It
 decides when a staging name fits, when a directory listing is foreign
 and whether preparation still owes the immediate parent.
 
+The header controller starts with an empty history and requests open.
+The adapter reports success, absence or failure in one byte. Each
+completed read adds the little-endian u32 version from the web decoder,
+65536 for no version, or 65537 for an error. K uses the imported
+header_accept predicate to decide whether to stop. It requests a
+16-byte read at the next 4096-byte boundary only when a slot remains.
+The two callers have one or seven slots. A read failure keeps its
+original OS error. No later read may mask the error or an accepted
+version. The file closes on return.
+
+The separate header oracle runs the original checked_header function
+with controlled open and read completions. It compares the next requested
+offset as well as terminal results. Header checksums and raw short
+read decoding still belong to the web provider. The native log search
+uses fh_native_version when the slots file is missing.
+
 The ancestor state machine starts with an empty completion prefix.
 Each operation extends it by one byte. A success or false is 0, true
 is 1 and a host failure is 2. The request number selects an operation
@@ -45,10 +61,11 @@ and checks the file-host and SQLite suites. Read coverage.csv for the
 scope of each claim. The other groups retain their Rust implementations
 during this check.
 
-* Lean approved 4 sites and retained 5 checks.
-* All three arms replayed 615 fixed and seeded vectors and 51 distinct observations. The generated comparison ran 5,000,000 inputs.
-* The check rejected 21 targeted changes and 9 skipped calls.
-* The independent kmutate sweep rejected 79 of 79 changes.
+* Lean approved 10 sites and retained 10 checks.
+* All three arms replayed 783 fixed and seeded vectors and 52 distinct observations. The generated comparison ran 6,000,000 inputs.
+* The check rejected 28 targeted changes and 10 skipped calls.
+* The independent kmutate sweep rejected 118 of 119 changes.
+  See mutation-survivors.tsv for the integer division equivalence.
 * File-host passed 1007 tests and SQLite passed 56.
   Together they skipped 124 by default.
 

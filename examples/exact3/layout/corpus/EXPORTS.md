@@ -185,18 +185,6 @@ Drive engine/engine.lsrk lc_engine_solve with each job poll. Keep the outstandin
 * `pub fn lc_job_poll(edit state: Slice[u64], edit batch: LcSpan, event: u32, tickets: Slice[u64]) -> u32` with `requires state.len==3`
 * `pub fn lc_job_reply(edit state: Slice[u64], edit batch: LcSpan, tickets: Slice[u64], ticket: u64, result: u32) -> u32` with `requires state.len==3`
 
-## Distinct document and shape keys
-
-[shared/keys.lsrk](shared/keys.lsrk)
-
-Replace the three BTreeSet projections with separate K slot arrays over one immutable byte tape. Use lc_key_get for full-key lookup and lc_key_see for first occurrence. Pass one count per projection and retain the tape until reset.
-
-* `from "shared.lsrk" import LcSpan`
-* `from "table.lsrk" import base_map_bytes`
-* `pub fn lc_key_get(edit slots: Slice[u64], data: Slice[u8], key: LcSpan) -> u64`
-* `pub fn lc_key_see(edit slots: Slice[u64], data: Slice[u8], key: LcSpan, id: u32) -> u32`
-* `pub fn lc_variety_add(edit slots: Slice[u64], data: Slice[u8], key: LcSpan, projection: u32, edit counts: Slice[u32]) -> bool` with `requires counts.len==3`
-
 ## Digest selector
 
 [shared/digests.lsrk](shared/digests.lsrk)
@@ -300,6 +288,18 @@ Use one LcCounts row per family, scenario or stratum. LcOutcome tags follow Rust
 * `pub fn lc_counts_new() -> LcCounts`
 * `pub fn lc_counts_add(edit rows: Arena[LcCounts], index: u32, outcome: LcOutcome, recovered: bool) -> bool`
 * `pub fn lc_counts_admit(row: LcCounts, total, minimum: u64) -> bool`
+
+## Distinct document and shape keys
+
+[shared/keys.lsrk](shared/keys.lsrk)
+
+Replace the three BTreeSet projections with separate K slot arrays over one immutable byte tape. Use lc_key_get for full-key lookup and lc_key_see for first occurrence. Pass one count per projection and retain the tape until reset.
+
+* `from "shared.lsrk" import LcSpan`
+* `from "table.lsrk" import base_map_bytes`
+* `pub fn lc_key_get(edit slots: Slice[u64], data: Slice[u8], key: LcSpan) -> u64`
+* `pub fn lc_key_see(edit slots: Slice[u64], data: Slice[u8], key: LcSpan, id: u32) -> u32`
+* `pub fn lc_variety_add(edit slots: Slice[u64], data: Slice[u8], key: LcSpan, projection: u32, edit counts: Slice[u32]) -> bool` with `requires counts.len==3`
 
 ## Named case index
 

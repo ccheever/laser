@@ -1,0 +1,96 @@
+from "look_buffer.lsrk" import GcLookBuffer, GcLookPool, gc_buffer_put, gc_buffer_find, gc_buffer_retain, gc_buffer_release
+
+// token zero represents a typed empty Buffer. Serial numbers identify
+// clones independently of their shared immutable payload.
+pub record GcLookBox:
+	look: u64
+	token: u64
+	serial: u64
+
+pub record GcLookLife:
+	kind: u32
+	remaining: u32
+	next: u64
+	armed: bool
+	value: u32
+	serial: u32
+
+sum GcLookBehavior:
+	Plain
+	Brittle
+	Fragile
+	Allocated
+	Unknown
+
+fn gc_box_behavior(kind: u32) -> GcLookBehavior:
+	if kind==0: return GcLookBehavior.Plain
+	if kind==1: return GcLookBehavior.Brittle
+	if kind==2: return GcLookBehavior.Fragile
+	if kind==3: return GcLookBehavior.Allocated
+	return GcLookBehavior.Unknown
+
+pub fn gc_box_life(kind: u32) -> GcLookLife:
+	return GcLookLife(kind:, remaining: 0, next: 0, armed: false, value: 0, serial: 0)
+
+pub fn gc_box_empty(look: u64) -> GcLookBox:
+	return GcLookBox(look:, token: 0, serial: 0)
+
+pub fn gc_box_fill(edit pool: GcLookPool, edit rows: Arena[GcLookBuffer], edit box: GcLookBox, value: u64) -> bool:
+	requires rows.len<=pool.limit
+	if box.token!=0: return false
+	let token=gc_buffer_put(edit pool:, edit rows:, look: box.look, value:)
+	if token==0: return false
+	box.token=token
+	box.serial=0
+	return true
+
+// Return 1 on success, 2 on an observed game failure, 3 on misuse,
+// 4 on exhaustion. A failed clone leaves the destination empty.
+pub fn gc_box_clone(edit life: GcLookLife, edit rows: Arena[GcLookBuffer], source: GcLookBox, edit dst: GcLookBox) -> u32:
+	if dst.token!=0 or dst.look!=source.look: return 3
+	if source.token==0: return 1
+	let row=gc_buffer_find(edit rows:, token: source.token)
+	if row.claims==0 or row.look!=source.look: return 3
+	var serial: u64=0
+	match gc_box_behavior(life.kind):
+		GcLookBehavior.Unknown: return 3
+		GcLookBehavior.Plain: serial=0
+		GcLookBehavior.Brittle: return 2
+		GcLookBehavior.Fragile:
+			if life.remaining>0:
+				life.remaining-=1
+				if life.remaining==0: return 2
+			if source.serial>=4294967295: return 4
+			serial=source.serial+1
+		GcLookBehavior.Allocated:
+			if life.next==18446744073709551615: return 4
+			serial=life.next+1
+	if not gc_buffer_retain(edit rows:, token: source.token): return 4
+	if life.kind==3: life.next=serial
+	dst.serial=serial
+	dst.token=source.token
+	return 1
+
+// Reserve trace space before releasing. On an observable destructor
+// failure the box is already empty. Retrying cannot run Drop twice.
+pub fn gc_box_clear(edit life: GcLookLife, edit pool: GcLookPool, edit rows: Arena[GcLookBuffer], edit box: GcLookBox, edit trace: Arena[u64]) -> u32:
+	requires rows.len<=pool.limit
+	if box.token==0: return 1
+	let row=gc_buffer_find(edit rows:, token: box.token)
+	if row.claims==0 or row.look!=box.look: return 3
+	var fails=false
+	match gc_box_behavior(life.kind):
+		GcLookBehavior.Unknown: return 3
+		GcLookBehavior.Plain: fails=false
+		GcLookBehavior.Brittle: fails=false
+		GcLookBehavior.Fragile:
+			fails=life.armed and row.value==as_u64(life.value) and box.serial==as_u64(life.serial)
+		GcLookBehavior.Allocated:
+			if not trace.push(box.serial): return 4
+			fails=life.armed
+	if not gc_buffer_release(edit pool:, edit rows:, token: box.token): return 3
+	box=gc_box_empty(box.look)
+	if fails:
+		life.armed=false
+		return 2
+	return 1

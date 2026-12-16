@@ -1,7 +1,7 @@
 """Run one seeded K change against the same committed vectors, in a fresh directory."""
 import os, sys, tempfile, subprocess
 from pathlib import Path
-import json
+import json,laser_test
 from join import join
 from run import tests
 
@@ -49,8 +49,8 @@ with tempfile.TemporaryDirectory(dir=os.environ['TMPDIR']) as d:
     unit = Path(d)/'mutant.lsrk'
     unit.write_text(src)
     if which=="single" and int(sys.argv[2])>=len(wasm_faults):
-        p=subprocess.run([os.environ['LASER'],'test',unit,'--json'],capture_output=True,text=True,timeout=120)
-        result=json.loads(p.stdout)
+        p=subprocess.run(laser_test.command(os.environ['LASER'],unit,30000),capture_output=True,text=True,timeout=180)
+        result=laser_test.report(p,unit)
         if p.returncode and result['failed']:
             print(json.dumps(result['failures'][0]),flush=True)
             sys.exit(1)

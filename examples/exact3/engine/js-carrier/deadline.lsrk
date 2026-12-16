@@ -1,0 +1,37 @@
+// Monotonic durations are split to preserve the entire Rust Duration range.
+// Only the next sleep can consume positive credit. Zero means TimedOut.
+@export_abi
+pub fn jc_clock(limit: u64, ns: u32, elapsed: u64, sub: u32) -> u32:
+	if elapsed>limit: return 0
+	var left=ns
+	if elapsed==limit:
+		if sub>=ns: return 0
+	else:
+		if limit-elapsed>1: return 5000000
+		left+=1000000000
+	left-=sub
+	if left>5000000: return 5000000
+	return left
+
+// The host retains handles until terminal success (16) or error (17).
+// Completion 0 succeeds, 1 fails, 2 means a poll found a live child.
+// A successful kill and reap leave the saved error in force. A cleanup
+// failure replaces it, matching the two fallible cleanup calls in Rust.
+@export_abi
+pub fn jc_output(op, result: u32) -> u32:
+	if result==1:
+		if op==7 or op==8: return 10
+		return 17
+	if op==8:
+		if result==2: return 9
+		return 12
+	if op==9: return 7
+	if op==11: return 17
+	return op+1
+
+@export_abi
+pub fn jc_expire(edit limit: Slice[u64]) -> bool:
+	if limit.len!=2: return false
+	limit[0]=0
+	limit[1]=0
+	return true

@@ -4,11 +4,21 @@
 
 The reviewer verified the four rows and refused N7–N9. The core now keeps the exact action strings produced by nt_action in an nt_table queue. nt_batch and the vendored door stream code control admission, closure and whole-batch delivery. The Rust adapter turns the returned fields into public strings. packed_action_batches covers a full queue, repeated drains, reuse and closure. Silent wakes and door calls still lend arbitrary JSON and typed results. The three platform source checks and two ignored Swift cases retain their earlier status.
 
+## Update 7
+
+The host imports the same DbBinding rows and binary search as doubles. K selects slots and compacts them on cancellation. A million generated edits compare scheduled IDs and cancellation results with stock Rust. nt_enqueue uses a trial door header while it writes an action or silent wake. Only a complete record advances the visible byte count. nt_take releases a whole batch. Silent wakes lend only their arbitrary JSON data field. Borrowed action slices, schema projections, live ModuleDoor calls and host formatting still use Rust.
+
+Three source-only fixture tests also run in a separate module. The harvest step extracts the original bodies and redirects their searches through base_find on the original manifest, Swift and Kotlin text. Each result is compared with Rust. All three copies fail when that K search is skipped. The two ignored Swift cases still fail to compile against the stock source.
+
 ## Current verification
 
-The read-only archive at 3dc90a07ba built native64 and wasm32 with no Rust tree supplied. The full check and benchmark used Laser 3214567e, snapshot 007 and rustc 1.100.1 on macOS arm64. All 178 Rust vectors and 21 private tests passed on optimized native, native ASan and UBSan, Pilot and Wasm. The check refused 30 directed faults and 18 bypasses. All 12 enabled crate tests and 10 dependent tests passed. The seeded release comparison checked 5,112,064 cases.
+After the archive run one extra end-of-file newline was removed. The normalized K input and Python syntax tree were checked for exact agreement.
 
-oracle/kmutate-pins.tsv identifies the actual compiler and input hashes for each file. Unchanged implementation files retain the 335a4d45 sweep. The edited files use 3214567e. Each copied tree replayed committed vectors and private tests in Wasm. The ledger includes 159 refused mutations, 0 timeouts and 1 equivalents. See mutation-survivors.tsv for the reasons. Timeouts are counted separately from refusals.
+The read-only archive at 5c3402ca53 built native64 and wasm32 without a Rust tree. The full check and benchmark used Laser 3214567e, snapshot 007 and rustc 1.100.1 on macOS arm64. All 178 Rust vectors and 23 private tests passed on optimized native, native ASan and UBSan, Pilot and Wasm. The check refused 30 directed faults and 22 bypasses. All 12 enabled crate tests and 10 dependent tests passed. The seeded release comparison checked 6,112,064 cases.
+
+The runner compares the 33 expected adapter call sites with oracle/calls.txt before building. Deleting each site separately in a scratch copy triggered the inventory check. The live bypass trial also forces a default return at each selected ABI entry or dispatch code. Directed mutations require a failed test in a complete compiler report. An entry error cannot count as a refusal.
+
+Each row in oracle/kmutate-pins.tsv records the pin and source and replay hashes for its sample. Unchanged files retained their previous results. The ledger records 195 refusals, 0 timeouts and 5 equivalents. See mutation-survivors.tsv for the reasons.
 
 ## Round 1
 

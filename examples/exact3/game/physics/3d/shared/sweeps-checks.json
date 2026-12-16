@@ -1,0 +1,68 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
+  "commands": [
+    {
+      "command": "rustc -vV",
+      "exit": 0
+    },
+    {
+      "command": "rustc --print sysroot",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test check_sweeps.lsrk --native-timeout-ms 3600000 --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER verify check_sweeps.lsrk --lean --target=native64 --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER verify check_sweeps.lsrk --lean --target=wasm32 --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build check_sweeps.lsrk --target=wasm32 --release --lean -o suite.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/oracle/wasm.mjs",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/oracle/guards.mjs sweeps",
+      "exit": 0
+    }
+  ],
+  "modules": {
+    "sweeps": {
+      "files": {
+        "shared/check_sweeps.lsrk": "2883c5911d65cc897da0f61910fb33296395029e4bc5a329fb7eb41e31c82760",
+        "shared/sweeps.lsrk": "480ba288f8ebd3db1fa2b5d2e06df1eb259ddb8922d5b4951612a97ccfe4003f"
+      },
+      "tests": 3,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "native64": {
+        "approved": 11,
+        "residual": 4
+      },
+      "wasm32": {
+        "approved": 11,
+        "residual": 4
+      },
+      "refused_preconditions": [
+        "sweep_create",
+        "sweep_append",
+        "sweep_slot",
+        "sweep_support"
+      ]
+    }
+  }
+}

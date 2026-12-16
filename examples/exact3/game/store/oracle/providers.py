@@ -1,6 +1,7 @@
 """Build the cumulative client program that game/core can vendor in one module graph."""
 import hashlib
 import json
+from test_report import test_arguments, complete
 import os
 from pathlib import Path
 import re
@@ -16,7 +17,10 @@ def digest(path):
 
 
 def execute(*args):
-    return subprocess.run(args, check=True, stdout=subprocess.PIPE, text=True).stdout
+    args = test_arguments(args)
+    result = subprocess.run(args, check=True, stdout=subprocess.PIPE, text=True)
+    complete(args, result.stdout, result.returncode)
+    return result.stdout
 
 
 def providers():

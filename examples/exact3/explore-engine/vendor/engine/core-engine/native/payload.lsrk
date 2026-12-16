@@ -90,8 +90,10 @@ pub fn ce_native_resolve_edges(r: Slice[u32],edit edges: Slice[u32]) -> u32:
 			let mid=lo+(hi-lo)/2
 			if r[mid*32]<node: lo=mid+1
 			else: hi=mid
-		if lo==count or r[lo*32]!=node: return 2
-		edges[k]=lo*32
+		// Removing a node can precede replacing its parent's child list.
+		// A zero offset is a hole, distinct from a live node numbered zero.
+		if lo==count or r[lo*32]!=node: edges[k]=0
+		else: edges[k]=lo*32
 	return 0
 
 // An empty slice erases a slot. A dialog with no part, authored ID or

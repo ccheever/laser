@@ -910,3 +910,40 @@ It exercised all 15 replay implementations, 40 trials each, with a
 successful unchanged copy per file. After the extra event and text
 checks and rerunning the one timed-out capsule trial, 596 failed and
 the remaining four are equivalent. See AUDIT-RESPONSE.md for details.
+
+## Frame event ownership on compiler 3214567e
+
+The third audit at 549c1a092 verified the six completed units and fourteen
+test files. Integration had changed one event provider, two data files and
+the base snapshot name. The join now includes those peer files from
+e8e8008207 and the four matching files from snapshot 007. It grew from
+1,720 Lean approvals and 1,021 residuals per target to 1,749 and 1,056.
+The pinned compiler changed at the same time as the join, so these totals
+cannot isolate an effect of the prover alone.
+
+The Rust capsule reader and Data reader both consume an ordinal followed
+by a list. Their count policies differ. Capsule checks for at least 17
+remaining bytes per event. Its debug seed deliberately skips this check
+and reserves against the count, which the original malformed test detects
+by measuring peak allocation. Data bounds count by the number of bytes
+left and can then report a short event. The new reader preserves all three
+paths. It never derives an index into the variable fields until the core
+event reader accepts the event.
+
+The ABI lends 32 GrEventRow records per call. Each row contains the
+scalar fields and two offsets with lengths into the original input. Byte
+payloads can span the whole frame independent of the row window. K returns
+the next byte and remaining count, or the first typed refusal. The two-row
+K tests and the 65-event comparison both exercise the continuation path.
+The ABI test also lends no space and checks that a nonempty cursor stays
+put. A final truncated event tests refusal after two successful loans.
+The overlay retains the public Rust Vec, InputEvent and owned payloads.
+It still has to deliver them into a live Rust Sim.
+
+The latest sample uses 40 changes each for search and payload. All 80
+failed in the copied K tests. The other 560 outcomes follow their earlier
+compiler pins. Of 640 samples, 636 failed and four are equivalent. The
+two independent audit survivors on search are separate from these 640.
+The interval tests now include both sides of the equality, equality
+itself and the largest reachable multiplication. See AUDIT-RESPONSE.md
+for the successful-answer substitution controls and linker limitation.

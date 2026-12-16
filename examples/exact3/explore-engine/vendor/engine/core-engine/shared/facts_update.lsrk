@@ -1,0 +1,37 @@
+// The callback owns its captures. The engine lends one unpublished
+// HostFacts clone for a single call, then requests session settlement.
+// No host sample may be replaced before ce_update_host_facts accepts it.
+pub record CeFactsUpdate:
+	callback: u32
+	candidate: u32
+	session: u32
+	phase: u32
+
+@export_abi
+pub fn ce_facts_start(callback, candidate, session: u32) -> CeFactsUpdate:
+	return CeFactsUpdate(callback:,candidate:,session:,phase:0)
+
+@export_abi
+pub fn ce_facts_request(edit job: CeFactsUpdate) -> u32:
+	if job.phase!=0 or job.candidate==0 or job.callback==0: return 0
+	job.phase=1
+	return job.callback
+
+// Return the session to call, or zero to go straight to settlement.
+@export_abi
+pub fn ce_facts_updated(edit job: CeFactsUpdate, candidate: u32) -> u32:
+	if job.phase!=1 or candidate!=job.candidate: return 0
+	job.callback=0
+	job.phase=2
+	return job.session
+
+// Operations 44 and 45 are the data group's store and dirty results.
+// Return the candidate for publication on acceptance. Failure leaves
+// the previous sample untouched. Neither path permits callback replay.
+@export_abi
+pub fn ce_facts_complete(edit job: CeFactsUpdate, candidate, operation: u32) -> u32:
+	if job.phase!=2 or candidate!=job.candidate: return 0
+	job.phase=3
+	job.candidate=0
+	if operation==44 or operation==45: return candidate
+	return 0

@@ -8,8 +8,11 @@ import tempfile
 
 here = Path(__file__).resolve().parent
 style = here.parents[1]
+sys.path.insert(0, str(style / "oracle"))
+from test_report import complete
+
 laser = os.environ["LASER"]
-bundles = {"lower": ["value", "scale", "shadows"], "cli": ["tree", "mono", "theme"]}
+bundles = {"lower": ["value", "resolve", "scale", "shadows"], "cli": ["tree", "computed", "mono", "theme"]}
 
 
 def client(entries):
@@ -34,6 +37,7 @@ def check(folder, name, entries):
                    cwd=folder, check=True)
     host.write_text(client(entries))
     tests = json.loads(subprocess.check_output([laser, "test", host, "--json"]))
+    complete(tests, [host])
     assert tests["ok"] and tests["arms"] == ["native-o3", "native-asan-ubsan", "pilot"]
     proof = json.loads(subprocess.check_output(
         [laser, "build", host, "--release", "--lean", "--target=wasm32", "-o", wasm, "--json"]))

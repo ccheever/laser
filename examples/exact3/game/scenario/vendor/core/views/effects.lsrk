@@ -1,0 +1,93 @@
+// The caller retains the actual producer values. K retains the decisions
+// across host effects, including work on the detached proof before present.
+pub record GcViewsProof:
+	phase: u32
+	prove: bool
+	repack: bool
+	check_storage: bool
+
+const GC_VIEWS_REPACK: u32=10
+const GC_VIEWS_CHECK_STORAGE: u32=11
+const GC_VIEWS_COPY_BREAKS: u32=12
+
+@export_abi
+pub fn gc_views_present_next(edit run: GcViewsProof, development, explicit, request, verify_storage, different: bool, faults: u64, repack_bit: u32) -> u32:
+	requires repack_bit<64
+	var prior=run.phase
+	if prior==0:
+		run.prove=explicit or (development and request)
+		run.check_storage=development and verify_storage
+		run.repack=run.check_storage and (faults&(as_u64(1)<<repack_bit))!=0
+	if prior==GC_VIEWS_CLONE or prior==GC_VIEWS_REPACK or prior==GC_VIEWS_CHECK_STORAGE:
+		run.phase=GC_VIEWS_COPY_BREAKS
+		if prior==GC_VIEWS_CLONE and run.repack: run.phase=GC_VIEWS_REPACK
+		else if prior!=GC_VIEWS_CHECK_STORAGE and run.check_storage: run.phase=GC_VIEWS_CHECK_STORAGE
+		return run.phase
+	if prior==GC_VIEWS_COPY_BREAKS: prior=GC_VIEWS_CLONE
+	run.phase=gc_sim_present(phase: prior, development:, prove: run.prove, poisoned: false, interrupted: false, different:)
+	return run.phase
+
+pub record GcViewsVisit:
+	phase: u32
+	step: bool
+
+@export_abi
+pub fn gc_views_visit_next(edit run: GcViewsVisit, prepare, attached: bool) -> u32:
+	let action=gc_views_visit(phase: run.phase, prepare:, attached:, interrupted: false)
+	if action==3 or action==4: run.step=action==4
+	run.phase=action
+	return action
+
+// One borrowed numeric row per store column. Never narrow any of the
+// usize counters in the live audit. Result payloads belong to the cursor.
+pub record GcViewsColumn:
+	rows: u64
+	live: u64
+	allocated: u64
+	width: u64
+	pages: u64
+	copied: u64
+	writes: u64
+	subpages: u64
+
+pub record GcViewsAdvice:
+	next: u32
+	index: u32
+	pending: bool
+	projected: u64
+	copied: u64
+	amplification: u32
+	occupancy: u32
+	live: u64
+	allocated: u64
+	width: u64
+
+// 1 and 2 are the two findings, 0 ends the page, 8 reports overflow.
+// A double finding yields the sparse payload on the next call.
+@export_abi
+pub fn gc_views_advice(edit cursor: GcViewsAdvice, columns: Slice[GcViewsColumn]) -> u32:
+	facets fuel
+	requires cursor.next<=columns.len
+	if cursor.pending:
+		cursor.pending=false
+		return 2
+	var metrics: FixedArray[u64, 3]=fixed_new()
+	let first=cursor.next
+	for i in first..<columns.len:
+		let c=columns[i]
+		let mask=gc_sim_copy_audit(rows: c.rows, live: c.live, allocated: c.allocated, width: c.width, pages: c.pages, copied: c.copied, writes: c.writes, subpages: c.subpages, edit metrics: metrics.as_mut_slice())
+		if mask==8: return 8
+		cursor.next=i+1
+		if mask==0: continue
+		cursor.index=i
+		cursor.live=c.live
+		cursor.allocated=c.allocated
+		cursor.width=c.width
+		cursor.occupancy=as_u32(metrics[2])
+		if mask==2: return 2
+		cursor.projected=metrics[0]
+		cursor.copied=c.copied
+		cursor.amplification=as_u32(metrics[1])
+		cursor.pending=mask==3
+		return 1
+	return 0

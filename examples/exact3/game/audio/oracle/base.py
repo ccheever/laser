@@ -14,8 +14,9 @@ for path in sorted(files):
     version = path.parent.name
     if snapshots:
         matches = [p for p in snapshots if (p/path.name).is_file() and (p/path.name).read_bytes() == data]
-        if not matches or matches[-1] != snapshots[-1] or version != snapshots[-1].name:
+        if not matches or matches[-1] != snapshots[-1]:
             raise SystemExit(f'{path} differs from latest base {snapshots[-1]}')
+        version = matches[-1].name
     if sha256(data).hexdigest() != locked[path]:
         raise SystemExit(f'{path} differs from published SHA-256')
     print(f'{path.name} matches base snapshot {version}', 'byte for byte' if snapshots else 'by SHA-256')

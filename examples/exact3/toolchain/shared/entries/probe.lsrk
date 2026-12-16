@@ -1,0 +1,58 @@
+from "xtc_entries.lsrk" import XtcDirectoryEntries, xtc_directory_entries_make, xtc_entries_push
+
+pub fn test_rows() -> bool:
+	facets no_gc, fuel
+	let edge0=xtc_directory_entries_make(floor: 1,top: 3)
+	if edge0.floor!=1: return false
+	let edge1=xtc_directory_entries_make(floor: 2,top: 1)
+	if edge1.top!=1: return false
+	let rdirectoryentries=xtc_directory_entries_make(floor: 2,top: 3)
+	if rdirectoryentries.floor!=2 or rdirectoryentries.top!=3: return false
+	return true
+
+pub fn test_entries() -> bool:
+	facets no_gc, fuel
+	let data=b"\x01\x00\x00\x00a\x01\x00\x00\x00b\x02\x00\x00\x00aa\x01\x00\x00\x00\xff\x00\x00\x00\x00\x01\x00\x00\x00"
+	var s: FixedArray[u64,7]=fixed_new()
+	s[0]=0xffffffffffffffff
+	var r=xtc_directory_entries_make(floor: 1,top: 1)
+	if not xtc_entries_push(edit row: r,edit stack: s.as_mut_slice(),names: data.take(25),id: 21): return false
+	if not xtc_entries_push(edit row: r,edit stack: s.as_mut_slice(),names: data.take(25),id: 0): return false
+	if r.top!=3 or s[1]!=0 or s[2]!=21: return false
+	r.top=1
+	for i in 0..<6:
+		var id: u32=0
+		if i==1: id=5
+		if i==2: id=10
+		if i==3: id=16
+		if i==4: id=21
+		if not xtc_entries_push(edit row: r,edit stack: s.as_mut_slice(),names: data,id:): return false
+	if s[0]!=0xffffffffffffffff or s[1]!=16 or s[2]!=5 or s[3]!=10 or s[4]!=0 or s[5]!=0 or s[6]!=21: return false
+	if r.top!=7 or xtc_entries_push(edit row: r,edit stack: s.as_mut_slice(),names: data,id: 0): return false
+	r.top=2
+	for i in 25..<31:
+		if xtc_entries_push(edit row: r,edit stack: s.as_mut_slice(),names: data,id: i): return false
+		s[1]=as_u64(i)
+		if xtc_entries_push(edit row: r,edit stack: s.as_mut_slice(),names: data,id: 0): return false
+	s[1]=0x100000000
+	if xtc_entries_push(edit row: r,edit stack: s.as_mut_slice(),names: data,id: 0): return false
+	r.floor=3
+	return not xtc_entries_push(edit row: r,edit stack: s.as_mut_slice(),names: data,id: 0) and r.top==2
+
+@export_abi
+pub fn xtc_shared_probe() -> u32:
+	facets no_gc, fuel
+	if not test_rows(): return 1
+	if not test_entries(): return 2
+	return 0
+
+@export_abi
+pub fn xtc_entries_contract(op,v: u32) -> u32:
+	facets no_gc, fuel
+	if op==0:
+		let z=xtc_directory_entries_make(floor: v,top: 3)
+		return z.floor
+	if op==1:
+		let z=xtc_directory_entries_make(floor: 2,top: v)
+		return z.top
+	return 255

@@ -1,0 +1,117 @@
+// Presence is separate from value. Zero is a legitimate offer or revision
+// on the wire, even where the next state transition will refuse it.
+pub record SwNumber:
+	value: u64
+	present: u32
+
+// A string in an object cannot start at offset zero. Decoding into the
+// corresponding range of the loan keeps duplicate and escaped keys cheap.
+pub record SwText:
+	start: u32
+	size: u32
+
+pub record SwPayload:
+	port: SwNumber
+	candidate: SwNumber
+	offer: SwNumber
+	applied: SwNumber
+	presented: SwNumber
+	url: SwText
+	refusal: SwText
+	error: SwText
+	answer: u32
+
+fn sw_member(s: Slice[u8], start, parent: u32) -> u32:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,16]=fixed_new()
+	var next: FixedArray[u32,1]=fixed_new()
+	let n=base_unquote(s:,start:,edit next: next.as_mut_slice(),edit dst: buf.as_mut_slice())
+	if n<1 or n>16: return 0
+	let key=buf.as_slice().take(as_u32(n))
+	if parent==0:
+		if host_equal(a: key,b: b"port"): return 1
+		if host_equal(a: key,b: b"candidate_port"): return 2
+		if host_equal(a: key,b: b"offer"): return 3
+		if host_equal(a: key,b: b"offer_url"): return 6
+		if host_equal(a: key,b: b"inputRefusal"): return 7
+		if host_equal(a: key,b: b"error"): return 8
+		if host_equal(a: key,b: b"at"): return 9
+		if host_equal(a: key,b: b"result"): return 10
+	if parent==9:
+		if host_equal(a: key,b: b"applied"): return 4
+		if host_equal(a: key,b: b"presented"): return 5
+	if parent==10 and host_equal(a: key,b: b"Ok"): return 11
+	if parent==11:
+		if host_equal(a: key,b: b"closed"): return 1
+		if host_equal(a: key,b: b"revisions"): return 2
+		if host_equal(a: key,b: b"relaunched"): return 3
+	return 0
+
+fn sw_number(edit rows: Slice[SwNumber], field, event, lo, hi: u32) -> unit:
+	requires field>=1 and field<=rows.len
+	var number=SwNumber(value: 0,present: 0)
+	if event==9:
+		number.value=(as_u64(hi)<<32)|as_u64(lo)
+		number.present=1
+	rows[field-1]=number
+
+// sw_fields validates the entire line first. Only a single-key Result
+// object and two exact revision numbers can denote a unit answer.
+// Other payloads need the host's typed decoder, including its errors.
+pub fn sw_payload(s: Slice[u8], edit fields: Slice[u32], edit text: Slice[u8], edit dst: SwPayload) -> bool:
+	facets no_gc, fuel
+	if text.len<s.len: return false
+	if not sw_fields(s:,edit fields:): return false
+	var numbers: FixedArray[SwNumber,5]=fixed_new()
+	var strings: FixedArray[SwText,3]=fixed_new()
+	var st: FixedArray[u32,135]=fixed_new()
+	var end: FixedArray[u32,1]=fixed_new()
+	var field: u32=0
+	var parent: u32=0
+	var answer: u32=0
+	var extra=false
+	for step in 0..<s.len:
+		let event=base_pull(s:,edit state: st.as_mut_slice())
+		if event==0: break
+		if event==5:
+			if st[1]==1:
+				parent=0
+				field=sw_member(s:,start: st[3],parent:)
+			if st[1]==2 and parent!=0:
+				field=sw_member(s:,start: st[3],parent:)
+				if parent==10 and field!=11: extra=true
+			continue
+		if field==0: continue
+		if field<=5:
+			sw_number(edit rows: numbers.as_mut_slice(),field:,event:,lo: st[5],hi: st[6])
+		if field>=6 and field<=8:
+			var span=SwText(start: 0,size: 0)
+			if event==6:
+				span.start=st[3]
+				let n=base_unquote(s:,start: span.start,edit next: end.as_mut_slice(),edit dst: text.tail_mut(span.start))
+				if n<0: return false
+				span.size=as_u32(n)
+			strings[field-6]=span
+		if field==9:
+			numbers[3]=SwNumber(value: 0,present: 0)
+			numbers[4]=SwNumber(value: 0,present: 0)
+			if event==3: parent=9
+		if field==10:
+			answer=0
+			extra=false
+			if event==3: parent=10
+		if field==11:
+			answer=0
+			if event==6: answer=sw_member(s:,start: st[3],parent: 11)
+		field=0
+	dst.port=numbers[0]
+	dst.candidate=numbers[1]
+	dst.offer=numbers[2]
+	dst.applied=numbers[3]
+	dst.presented=numbers[4]
+	dst.url=strings[0]
+	dst.refusal=strings[1]
+	dst.error=strings[2]
+	if extra or numbers[3].present==0 or numbers[4].present==0: answer=0
+	dst.answer=answer
+	return true

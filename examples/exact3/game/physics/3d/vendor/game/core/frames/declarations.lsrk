@@ -1,0 +1,73 @@
+// One scope's declarations, specialized to a fixed Look type with
+// u32 keys. Rows stay in first declaration order. Zero means vacant
+// in the index, and a stored offset is one greater than the row index.
+pub record GcFramesDeclaration:
+	key: u32
+	value: u32
+
+pub record GcFramesIndex:
+	used: u32
+	steps: u64
+	indexed: bool
+
+fn gc_frames_bucket(rows: Arena[GcFramesDeclaration], slots: Arena[u32], key: u32, edit state: GcFramesIndex) -> u32:
+	facets fuel
+	var pos=(key*%2654435761)%slots.len
+	for probe in 0..<slots.len:
+		let entry=slots.at(pos)
+		state.steps+=1
+		if entry==0 or rows.at(entry-1).key==key: return pos
+		pos+=1
+		if pos==slots.len: pos=0
+	return slots.len
+
+pub fn gc_frames_index_size(count: u32) -> u32:
+	if count>2147483647: return 0
+	return count*2
+
+pub fn gc_frames_index_init(edit slots: Arena[u32], count: u32) -> bool:
+	facets fuel
+	let size=gc_frames_index_size(count:)
+	if size==0: return false
+	return slots.fill(size,0)
+
+// Start a new run over a retained bank. The caller discards an
+// incomplete staging bank. No index is allocated for small scopes.
+pub fn gc_frames_declarations(edit state: GcFramesIndex, edit rows: Arena[GcFramesDeclaration], edit slots: Arena[u32], input: Arena[GcFramesDeclaration], keep_first: bool) -> bool:
+	facets fuel
+	state.used=0
+	state.steps=0
+	state.indexed=false
+	slots.clear()
+	for i in 0..<input.len:
+		let item=input.at(i)
+		var at=state.used
+		if at<84:
+			for back in 0..<state.used:
+				let j=state.used-1-back
+				state.steps+=1
+				if rows.at(j).key==item.key:
+					at=j
+					break
+		else:
+			if not state.indexed:
+				if not gc_frames_index_init(edit slots:, count: input.len): return false
+				for j in 0..<state.used:
+					let bucket=gc_frames_bucket(rows:, slots:, key: rows.at(j).key, edit state:)
+					if bucket==slots.len: return false
+					slots[bucket]=j+1
+				state.indexed=true
+			let bucket=gc_frames_bucket(rows:, slots:, key: item.key, edit state:)
+			if bucket==slots.len: return false
+			let entry=slots.at(bucket)
+			if entry==0:
+				slots[bucket]=at+1
+			else:
+				at=entry-1
+		if keep_first and at<state.used: continue
+		if at==rows.len:
+			if not rows.push(item): return false
+		else:
+			rows[at]=item
+		if at==state.used: state.used+=1
+	return true

@@ -1,16 +1,16 @@
 # Session lead report
 
 The writer plan and frozen interface cover 109 files and 46,576 lines.
-The lead owns checks, sources, jobs and editing. At coordinator tip e8e8008207,
-archive, waits and carriers have published runnable slices. Eleven
-groups covering 81 files have no published directory yet.
+The lead owns editing. Checks, sources and jobs are open for staffing. At coordinator tip 03cc742837,
+archive, waits, carriers and transport have published runnable slices.
+Ten groups covering 74 files have no published directory yet.
 The adjacent api, host, ios, verify and web crates are separate assignments.
 
 | Rung | Files | Rust lines | Scope |
 |---|---:|---:|---|
-| 0 | 89 | 39,031 | 81 awaiting publication, seven untouched, one partial test |
+| 0 | 82 | 37,078 | 74 awaiting publication, seven untouched, one partial test |
 | 1 | 2 | 992 | Partial carriers implementation and test |
-| 2 | 18 | 6,553 | Ten partial sources, two complete sources and six replayed tests |
+| 2 | 25 | 8,506 | Twelve partial sources, two complete sources and eleven replayed tests |
 | 3 or 4 | 0 | 0 | Full integration is blocked |
 
 Each writer has one coverage.csv. GROUPS.tsv is the writer inventory.
@@ -21,10 +21,10 @@ replay. checks/evidence.json retains unfiltered Cargo failure output.
 
 ## Shared K interfaces
 
-[SEAMS.tsv](SEAMS.tsv) tracks 40 interfaces in descending order of
-affected lines. Four have a production caller and 36 are published
-for adoption. [EXPORTS.md](EXPORTS.md) covers 34 new records and
-117 functions across 39 K modules. The existing Carried.sent map
+[SEAMS.tsv](SEAMS.tsv) tracks 43 interfaces in descending order of
+affected lines. Thirteen have a production caller and 30 are published
+for adoption. [EXPORTS.md](EXPORTS.md) covers 39 new records and
+129 functions across 42 K modules. The existing Carried.sent map
 belongs to carriers/channel.lsrk. The original 49 layouts are unchanged.
 
 The largest interface, SourcePath, touches five files with 3,134 lines.
@@ -32,7 +32,7 @@ It and Staged moved [edit_stage.rs](editing/coverage.csv) from partial
 to complete at rung 2. K chooses and checks both images, builds the
 lease names, uses the claim, verifies the preimage again at commit and
 orders cleanup. The host lends the storage and executes the requested
-I/O. All 15 skipped calls and all 15 result substitutions were detected.
+I/O. The extended adapter detected all 28 skipped calls and all 28 result substitutions.
 Sources also adopted the ranked path index in authored.rs. Its external
 compiler and identity dependencies keep that row partial.
 
@@ -44,35 +44,62 @@ compiler and identity dependencies keep that row partial.
 | jobs | 741 | 0 | 741 | Work, wait senders, verifier and open callbacks, design and permits |
 | carriers | 634 | 0 | 634 | Sent map, starts, process and module callbacks |
 | checks | 586 | 0 | 586 | Fault admission, hits, errors, carrier asks, request bodies and diagnostics |
-| **11 distinct Rust files** | **5,822** | **133** | **5,689** | **10 still partial** |
+| transport | 252 | 0 | 252 | Paged client refusal log and canonical root operation |
+| **13 distinct Rust files** | **6,074** | **133** | **5,941** | **12 still partial** |
 
 Each file counts once here. Multiple interfaces can block a single
-file. The 16 requests in [NEEDS.md](NEEDS.md) include external-only
+file. The 18 requests in [NEEDS.md](NEEDS.md) include external-only
 dependencies such as the Contract frontend for condition.rs.
 [LEAD-NOTES.md](LEAD-NOTES.md) names the imports and remaining calls
 for each waiting group.
 
+Archive now consumes all three published interfaces, including
+the two paged channels, borrows and spill directory handle. Rust still
+converts the public projection on demand. The transport exports are
+ready for the group writer. Neither change adds completed session lines.
+
+### Image projection requested by core-engine
+
+[shared/image_projection.lsrk](shared/image_projection.lsrk) converts
+the six-word exact-image-api reports into an ordered K arena and
+attaches an independent core slot and generation to each report.
+Its packet feeds both primary and companion scene validators. A second
+pass publishes the complete slot updates only after all selected
+indices and tags check out. Core-engine retains the live map and
+core-plan owns the layout turn. This publication has no local line
+credit. Core-engine counts 674 lines in its image_sizes.rs.
+
+In the [separate comparison](oracle/image_projection.json), all 50
+captured engine batches matched the original API reader and projection
+on native O3, ASan/UBSan, Pilot and wasm32. Nine accepted, nine were
+idle, 14 dropped, 16 refused and two had a wrong session. The test
+checked every word of the reconstructed packet and every accepted
+dimension and destination slot. The sample rejected 31 of 32 mutations.
+The eighth header word cannot form an update pair by itself.
+
 ## Integration status
 
-The unfiltered comparison linked the current five adapters against
-the joined K library after two [link failures](checks/oracle/stale-link.json).
-The stock and K runs have matching failures. The full seven-group
-rerun is in progress. No file reached rung 3.
+The eight groups build together. Six supply Rust adapters for the
+combined Cargo run. The six-adapter run and the stock control
+had identical top-level failure lists in exact-session and its
+dependent verifier. Both passed the separate browser case. The
+individual rerun was interrupted during archive after the six-adapter
+comparison completed. No file reached rung 3.
 
 ## Results
 
 * The inventory check accounted for each Rust file exactly once.
   Compiler 3214567e passed 49 cross-file record calls on all three
   native test arms, wasm32 and through generated Rust bindings.
-  The joined library had 3,352 Lean approvals and 2,254 residual sites
+  The joined library had 3,854 Lean approvals and 2,567 residual sites
   per target.
-* All 1,005 cases passed on native O3, ASan/UBSan, Pilot and wasm32.
-  This includes 122 archive, 143 waits, 25 carriers, 674 across the
-  four lead groups and 41 in the shared consumer. Its 56 negative calls
+* All 1,661 cases passed on native O3, ASan/UBSan, Pilot and wasm32.
+  This includes 126 archive, 143 waits, 25 carriers, 544 transport,
+  777 across checks, jobs, sources and editing and 46 in the shared consumer. Its 59 negative calls
   all trapped on both native builds and Pilot. Native and wasm32 also
   rejected the bad index through their exported bindings. The consumer
-  had 163 Lean approvals and 26 residual checks per target.
-* The 39 shared mutation samples rejected 316 of 323 changes. The seven
+  had 245 Lean approvals and 44 residual checks per target.
+* The 42 shared mutation samples rejected 371 of 379 changes. The eight
   equivalent changes are [documented](shared/mutation-survivors.tsv).
   The source path wrapper rejected 12 of 12. The editing wrapper
   rejected ten of twelve with both equivalents documented separately.
@@ -80,13 +107,21 @@ rerun is in progress. No file reached rung 3.
 * The separate editing consumer used the syntax owner's published K
   and passed three written-attribute cases per arm. Both invalid
   calls trapped. Its Lean counts were 58 approved and 13 residual on
-  each target. These cases are separate from the 1,005 joined cases.
+  each target. These cases are separate from the 1,661 joined cases.
   The new sample rejected 46 of 48 changes. The remaining two
   remove an early exit on an exhausted attribute list.
+* The new declaration lookup passed three more cases on each arm.
+  Rank zero trapped on native O3, ASan/UBSan and Pilot. Lean approved
+  21 sites in the test entry and left six residual checks per target.
+  The lookup consumes a published Contract file and walks component
+  views in order. The full parser and edit proof still run in Rust.
+  The sample caught 23 of 24 changes. Omitting an early exit when
+  the file has no members leaves the same absence check in the
+  syntax provider.
 
 ### Group reproductions
 
-* Archive passed all 122 cases on each arm. Its check caught 39
+* The preceding archive comparison passed all 122 cases on each arm. Its check caught 39
   targeted faults and 24 skipped calls. Both oversized routing cases
   passed. Omitting close left a directory even though the test
   returned zero. The normal archive comparison found no changed
@@ -135,7 +170,7 @@ rerun is in progress. No file reached rung 3.
   checks files rejected 19 of 20 sampled mutations. The equivalent
   change is explained in checks/mutation-survivors.tsv.
 * The 11 paired samples for owned failure messages gave a median
-  paired overhead of 78.3% for K. Each process peaked at 1.5 MiB RSS.
+  paired overhead of 54.6% for K. Each process peaked at 1.5 MiB RSS.
   See checks/bench.json for raw samples.
 * The source suite regenerated 245 stock vectors and ran 250 cases
   per arm, including wasm32. Lean approved 195 sites and retained
@@ -147,7 +182,7 @@ rerun is in progress. No file reached rung 3.
   including 484,911 with names. The separate source mutation sample caught
   37 of 38 changes. The remaining case is documented in
   sources/mutation-survivors.tsv.
-* The range workload gave medians of 50.38 ms for Rust and 117.06 ms
+* The range workload gave medians of 46.74 ms for Rust and 91.52 ms
   for K. Each peaked at 1.5 MiB. See sources/bench.json.
 * Jobs matched 61 stock vectors and passed 66 cases per arm. Lean
   approved 119 sites with 115 residual checks per target. The check
@@ -158,19 +193,25 @@ rerun is in progress. No file reached rung 3.
   Three unit cases, all three handle integration cases and the hourly
   browser case passed on both stock and K-linked sessions. The iOS
   simulator test remains untouched. Median time for one million host
-  name validations was 21.17 ms in Rust and 7.93 ms in K. Both had
+  name validations was 19.30 ms in Rust and 7.46 ms in K. Both had
   median peak RSS of 1.5 MiB. See jobs/bench.json.
-* Editing matched 63 stock vectors, including 14 real file traces.
+* Editing matched 369 stock cases through the adapter. The live comparison
+  rejected all 28 skipped calls and all 28 substituted answers. This
+  includes the checked staging writer, header and instruction readers,
+  test-ID selection, compiler failures, mapped nodes and state domains.
+  The last joined replay covered the earlier 174-case editing slice.
+  The later 347-case group replay passed native O3, ASan/UBSan and Pilot.
+* The original editing comparison matched 63 stock vectors, including 14 real file traces.
   All 71 cases passed on the four builds. The suite caught 39 seeds,
   all 15 omitted calls and all 15 substituted answers. One million generated edits
   agreed, and 499,968 invalid UTF-8 suffixes were rejected. Of 36 sampled
   mutations, 34 were rejected directly, one loop stopped making
   progress and one equivalent return was ignored. The loop's native
   workers were terminated. See editing/mutation-survivors.tsv. The median for 50,000
-  changed_lines calls was 22.65 ms in Rust and 40.62 ms in K. Both
+  changed_lines calls was 17.60 ms in Rust and 25.91 ms in K. Both
   peaked at 1.5 MiB. See editing/bench.json.
 * The last repository gate passed 22 cap tests, issue formatting
-  and 2,288 references with zero errors or unchecked items.
+  and 2,305 references with zero errors or unchecked items.
 
 ## Open integration gate
 
@@ -184,15 +225,16 @@ The dependent exact-session-verify had 114 passes, six failures and
 failing filtered child summaries are recorded separately.
 All 31 edit and six archive tests, four test_faults tests and pinned_sources passed on
 both paths. The six default jobs cases and the separate hourly browser
-case passed on both. The shared library serves checks, archive, sources,
-jobs and editing.
+case passed on both. The shared library serves checks, archive,
+sources, transport, jobs and editing. The two
+[stale links](checks/oracle/stale-link.json) predate transport.
 A pinned playwright-core 1.65.2 cache cleared the five web failures
 from the earlier control. No package was installed.
 
 BLOCKERS.md lists the failing areas, the remaining Rust ownership,
 the ABI size limit and a reduced compiler example. The comparison
 cannot establish whole-crate equivalence while these suites are red.
-The next integration work is to connect the remaining eleven
+The next integration work is to connect the remaining ten
 groups through the frozen records, remove the local digest stand-in
 once launch publishes it and repeat the resident tests through K.
 Only the worker host predicate was faster in these paired samples. No shipping change is

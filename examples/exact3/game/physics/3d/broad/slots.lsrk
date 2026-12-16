@@ -1,0 +1,32 @@
+// Import sparse physical slots in entity order. Return the required
+// extent after a limit change alongside the live ids. Empty slots have
+// no proxy payload and occupied slots need not contain a collider.
+record P3SlotScan:
+	status: u32
+	count: u32
+	extent: u32
+
+@export_abi
+fn p3_slot_scan(loan: Slice[P3DerivedSlot], count, limit: u32, edit ids: Slice[u32]) -> P3SlotScan:
+	facets fuel
+	let failed=P3SlotScan(status: 1, count: 0, extent: 0)
+	if count>loan.len or count>ids.len: return failed
+	var slots: Arena[P3DerivedSlot]=arena_new(0)
+	for i in 0..<count:
+		let row=loan[i]
+		if row.occupied==0:
+			if not slots.push(row): return failed
+		else:
+			if row.occupied!=1 or row.proxy.present>1: return failed
+			if as_u32(row.proxy.key&0xffffffff)!=i: return failed
+			if not p3_slot_store(edit slots:, loan: row.proxy, limit: 0xffffffff): return failed
+	let extent=p3_slot_trim(edit slots:, limit:)
+	var n: u32=0
+	var start: u32=0
+	for iteration in 0..<count:
+		let next=p3_slot_next(slots:, start:)
+		if next==slots.len: break
+		ids[n]=next
+		n=n+1
+		start=next+1
+	return P3SlotScan(status: 0, count: n, extent:)
