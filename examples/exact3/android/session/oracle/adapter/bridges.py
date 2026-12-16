@@ -1,11 +1,12 @@
+from pathlib import Path
 def bridges(read,save,chunk,code):
     s=read('lib.rs').replace('bytes: Box<[u8]>','bytes: std::sync::Mutex<Baked>').replace('bytes: bytes.into()','bytes: Baked::new(bytes)?')
-    save('lib.rs',s+code('owner.rs'))
+    save('lib.rs',s+code('owner.rs')+Path('oracle/zeros.rs').read_text())
     s=read('ibex_carrier.rs').replace('&self.bytes,','&self.baked(),').replace('app.bytes.to_vec()','app.baked()')
     save('ibex_carrier.rs',s)
     s=read('boot.rs').replace('links.data.is_some() || links.fetches.is_some()','!crate::ffi::and_boot(links.data.is_some(),links.fetches.is_some()).unwrap()')
     s=chunk(s,'        let unwrapped =','    }\n}\n\n// Forward','''        let mut m=[0;3];
-        assert!(crate::ffi::and_measure(text.as_bytes(),size,width,&mut m).unwrap());
+        assert!(crate::ffi::and_measure_words(text.as_bytes(),size.to_bits(),width.to_bits(),crate::zero_rules().0,&mut m).unwrap());
         let [width,height,baseline]=m.map(f32::from_bits);
         Metrics{width,height,baseline}
 ''')
@@ -35,7 +36,7 @@ def bridges(read,save,chunk,code):
     save('boot.rs',s)
     s=read('gestures.rs')
     s=chunk(s,'        if scaled_touch_slop.is_finite()', '        let mut runtime', '        feel.slop=crate::ffi::and_slop(scaled_touch_slop).unwrap();\n')
-    for t in ['time_s','now_s']:s=s.replace(t+'.max(self.engine.now())','crate::ffi::and_observe('+t+',self.engine.now()).unwrap()')
+    for t in ['time_s','now_s']:s=s.replace(t+'.max(self.engine.now())','crate::ffi::and_observe('+t+',self.engine.now(),crate::zero_rules().1).unwrap()')
     s=chunk(s,'        let mut bits =','    }\n\n    /// Steps','''        crate::ffi::and_scroll(d.allow_simultaneous,d.require_scroll_failure,d.block_scroll_intercept).unwrap()
 ''')
     s=chunk(s,'        let tr =','    }\n\n    /// Returns `(min_detent','''        let tr=self.engine.value(node,Property::Translate);

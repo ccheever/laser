@@ -24,7 +24,7 @@ def case(kind,v):
     if kind=='measure':
         txt,size,width,a,b,c=v
         yield 'var m:FixedArray[u32,3]=fixed_new()'
-        yield f'if not and_measure(text:{lit(txt)},size:f32_from_bits({size}),width:f32_from_bits({width}),edit metrics:m.as_mut_slice()): return false'
+        yield f'if not and_measure(text:{lit(txt)},size:f32_from_bits({size}),width:f32_from_bits({width}),zeros:3,edit metrics:m.as_mut_slice()): return false'
         yield f'return m[0]=={a} and m[1]=={b} and m[2]=={c}'
     elif kind=='signed':
         n,nonneg,pos=v

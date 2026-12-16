@@ -1,10 +1,9 @@
 {
   "boot.lsrk": {
-    "sha256": "0baef3e175b2e2d1219fda605d477bd2de2a79a933a3141d4b2807610063c84d",
+    "sha256": "cb77a94121baca22c3a1820bf366ce15d20898c22a989712d39bc22add7ec451",
     "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
     "refused": 6,
-    "focused": 4,
-    "origin": "9fdb286c8669144f2a35c1f7bee707dee4608ca0"
+    "focused": 4
   },
   "control.lsrk": {
     "sha256": "5290b51ad17b72c0006ca7b4191d31d0d9caaabcbdf597a1acd94ea713846545",
@@ -21,11 +20,10 @@
     "origin": "9fdb286c8669144f2a35c1f7bee707dee4608ca0"
   },
   "gestures.lsrk": {
-    "sha256": "b62e376c8a2c57fdbcbf55e1892c3ca7d636efd605a083d45fa26c6118c7a88c",
+    "sha256": "ad7e49b8badb49bb7ec83154b7dd6ed8f3f7f65d548d837ac9707a307d98cf7c",
     "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
     "refused": 6,
-    "focused": 5,
-    "origin": "9fdb286c8669144f2a35c1f7bee707dee4608ca0"
+    "focused": 5
   },
   "handles.lsrk": {
     "sha256": "970b9d4a3fa3abde3c41a867fed9df75649872f1078d2aa1c9361a1f86d45f98",

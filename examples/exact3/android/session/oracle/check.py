@@ -122,6 +122,8 @@ def check():
         differential=dict(tests=report['passed'],arms=report['arms'],wasm=n,
             vectors=collections.Counter(r.split('\t')[0] for r in vectors.read_text().splitlines())))
     if mode=='all':
+        from edges import edges
+        result['float_edges']=edges(run,work,1000000)
         result['generated_native']=generated(run,work,crate)
     if mode!='harvest':
         rust=Path(env['RUST_TREE']).resolve()

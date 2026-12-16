@@ -96,12 +96,16 @@ fn test_measure() -> bool:
 	if and_boot(data:true,fetches:false) or and_boot(data:false,fetches:true) or not and_boot(data:false,fetches:false): return false
 	if and_publish(ready:true,pending:false)!=2 or and_publish(ready:false,pending:true)!=1 or and_publish(ready:false,pending:false)!=0: return false
 	var m:FixedArray[u32,3]=fixed_new()
-	if and_measure(text:b"\xff",size:10.0,width:5.0,edit metrics:m.as_mut_slice()): return false
-	if and_measure(text:b"a",size:10.0,width:5.0,edit metrics:m.as_mut_slice().take_mut(2)): return false
-	if not and_measure(text:b"a\xc3\xa9b",size:10.0,width:8.0,edit metrics:m.as_mut_slice()): return false
+	if not and_measure(text:b"",size:1.0,width:f32_from_bits(2147483648),zeros:3,edit metrics:m.as_mut_slice()) or m[0]!=2147483648: return false
+	if not and_measure(text:b"",size:1.0,width:f32_from_bits(2147483648),zeros:2,edit metrics:m.as_mut_slice()) or m[0]!=0: return false
+	if not and_measure_words(text:b"a",size_bits:0xff803210,width_bits:0x7fc00000,zeros:3,edit metrics:m.as_mut_slice()): return false
+	if m[0]!=0xffc03210 or m[1]!=0xffc03210 or m[2]!=0xffc03210: return false
+	if and_measure(text:b"\xff",size:10.0,width:5.0,zeros:3,edit metrics:m.as_mut_slice()): return false
+	if and_measure(text:b"a",size:10.0,width:5.0,zeros:3,edit metrics:m.as_mut_slice().take_mut(2)): return false
+	if not and_measure(text:b"a\xc3\xa9b",size:10.0,width:8.0,zeros:3,edit metrics:m.as_mut_slice()): return false
 	if f32_from_bits(m[0])!=8.0 or f32_from_bits(m[1])!=20.0 or f32_from_bits(m[2])!=8.0: return false
-	if not and_measure(text:b"a",size:10.0,width:10.0,edit metrics:m.as_mut_slice()) or f32_from_bits(m[0])!=5.0: return false
-	if not and_measure(text:b"",size:10.0,width:0.0,edit metrics:m.as_mut_slice()): return false
+	if not and_measure(text:b"a",size:10.0,width:10.0,zeros:3,edit metrics:m.as_mut_slice()) or f32_from_bits(m[0])!=5.0: return false
+	if not and_measure(text:b"",size:10.0,width:0.0,zeros:3,edit metrics:m.as_mut_slice()): return false
 	return f32_from_bits(m[0])==0.0 and f32_from_bits(m[1])==10.0
 
 @export_abi
@@ -157,7 +161,11 @@ fn test_events() -> bool:
 	if and_scroll(simultaneous:true,failure:true,block:true)!=7: return false
 	if and_scroll(simultaneous:false,failure:false,block:false)!=0: return false
 	if and_scroll(simultaneous:false,failure:false,block:true)!=4: return false
-	if and_observe(t:1.0,now:2.0)!=2.0 or and_observe(t:3.0,now:2.0)!=3.0: return false
+	if and_observe(t:1.0,now:2.0,zeros:0)!=2.0 or and_observe(t:3.0,now:2.0,zeros:0)!=3.0: return false
+	let neg=f64_from_bits(as_u64(1)<<63)
+	if f64_to_bits(and_observe(t:0.0,now:neg,zeros:0))!=0: return false
+	if f64_to_bits(and_observe(t:neg,now:0.0,zeros:2))==0: return false
+	if and_observe(t:1.0,now:f64_from_bits(0x7ff8000000000000),zeros:0)!=1.0: return false
 	if and_idle(height:true,program:false,held:false,same:false): return false
 	if not and_idle(height:true,program:true,held:false,same:false): return false
 	if and_idle(height:false,program:false,held:true,same:false) or and_idle(height:false,program:false,held:false,same:true): return false
