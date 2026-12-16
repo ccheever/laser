@@ -56,7 +56,7 @@ the explicit overflow checks. The production export did not change.
 The first mutation pass caught 7 of 13. The survivors concerned invalid
 dispatch, nested status and tap targets, ignored state initializers,
 opted-out headers, inert buttons and the last sibling mark. Added cases
-exercise these boundaries. The focused native probe compares 465 vectors
+exercise these boundaries. The focused native probe compares 622 vectors
 across all eleven operations and includes positive output for all
 fifteen warning IDs. The stock suite remains the broader integration
 check. This finite differential test cannot prove equivalence.
@@ -94,21 +94,21 @@ resident sizes are bytes. Order alternates between rows.
 
 | Rust | K | K with packing | Rust peak | K peak | With packing peak |
 |---:|---:|---:|---:|---:|---:|
-| 454018250 | 373357875 | 1111676209 | 2310144 | 2097152 | 2490368 |
-| 540302458 | 535285625 | 1353529334 | 2342912 | 2097152 | 2392064 |
-| 490767959 | 307261709 | 1462527791 | 2293760 | 2097152 | 2359296 |
-| 480485667 | 548304167 | 1581090125 | 2310144 | 2097152 | 2359296 |
+| 380884750 | 291286667 | 872778708 | 2342912 | 2113536 | 2523136 |
+| 269315958 | 457890709 | 1082472209 | 2342912 | 2097152 | 2506752 |
+| 317706875 | 406259333 | 1042186500 | 2310144 | 2113536 | 2506752 |
+| 323250292 | 391890084 | 1106634708 | 2310144 | 2097152 | 2490368 |
 
-Median time per call was 24.3 microseconds for Rust, 22.7 for the K
-visitor and 70.4 including packing. The shared machine was heavily
+Median time per call was 16.0 microseconds for Rust, 20.0 for the K
+visitor and 53.1 including packing. The shared machine was heavily
 loaded and the ranges overlap. These samples support reusing the
 checked generation. They cannot establish a portable speed advantage.
 
-The expanded 465-vector check passed 76/76 under the three-arm driver and
-72/72 exported tests in Node WebAssembly. The other four tests come from
-the joined library. Lean certified 2,254 of 3,823 sites in the native
-library and kept 1,569 runtime checks. All 13 seed-one mutations were
-refused by a compiled output mismatch. A separate build damaged the ID
+The expanded 622-vector check passed 98/98 under the three-arm driver and
+94/94 exported tests in Node WebAssembly. The other four tests come from
+the joined library. Lean certified 2,281 of 3,873 sites in the native
+library and kept 1,592 runtime checks. The current sweep refused 63 faults and
+left two equivalent changes. A separate build damaged the ID
 literal at each of the 15 emission sites and the check saw every altered
 ID with unaffected spans and text. The first attempt also found IDs in
 the shared ranking table, so the fault injector now addresses only the
@@ -135,7 +135,7 @@ also needs the sibling tests and corpus fixtures. Without them compilation
 reported missing account_work.rs and motion-feel.contract.
 
 The original 205 tests produced 1,116 visitor inputs across 186 checked
-roots. Deduplication leaves 1,091 records, six also present in the 465
+roots. Deduplication leaves 1,091 records, six also present in the 622
 focused vectors. All the stock records expect no navigation warning.
 The extra fixtures are essential for testing message bytes and ordering.
 The rest of the private API is exercised by the supplementary Rust
@@ -144,14 +144,9 @@ adapter replay. No crate test was rewritten.
 Stock replay passed all 83 tests on all three arms and all 79 exports
 in Node WebAssembly. The two suites each include four joined library
 tests and four local refusal tests. Those checks repeat across suites.
-The seed-one probe uses both corpora. The Update 7 check kept the ten
-unchanged file receipts from 335a4d45 and reran launch, routeless_header
-and tree on 3214567e. Changing OR to AND in the route-link guard survived
-the first probe. The added case points at a span word with the same
-value as a route tag. The mutation now fails a compiled comparison.
-The separate diagnostic ID check ran again on both corpora. Observing
-actual scheduler calls found many more negative examples than extracting
-programs from test source alone.
+The first audit found two untested boundaries, a cubic lookup and ten
+stale mutation receipts. The updated comparison and the full sweep
+are documented in [AUDIT-RESPONSE.md](AUDIT-RESPONSE.md).
 
 ## Integration and negative controls
 
@@ -174,8 +169,8 @@ Operation 11 must return all identifier occurrences.
 The evaluator asks for a plan without collecting warnings. Requiring
 a warning trace there failed despite the 25 passing tests. The complete
 contract library target reaches the adapter, and the navigation selection
-reaches all eleven operations. The separate interface test made 568 calls
-and reproduced the 465 focused vectors. Totals exclude its calls and
+reaches all eleven operations. The separate interface test reproduced all 622
+focused vectors using the adapter. Totals exclude its calls and
 the exploratory tests below.
 
 A direct preview of CLI tests linked to the adapter passed 32 of 32.
@@ -195,7 +190,7 @@ zero calls to this K library. No timeout or assertion was relaxed.
 The complete CLI package is therefore not reported as passing.
 
 
-## Archive audit
+## Earlier archive and independent review
 
 The complete check ran on macOS arm64 from git archive bf63bf32ac.
 All 58 files under the archived group had identical SHA-256 digests
@@ -208,4 +203,6 @@ to the archived build after the subsequent parent merge.
 
 On this host npm run check exceeded the shared 60-second budget.
 The budget check, caps tests, issue format and reference validation
-each passed separately. Linux x86-64 is untested in this lane.
+each passed separately. The independent Linux x86-64 audit passed the
+pre-fix check on the same compiler and found no result difference
+in 1,069,293 comparisons. New measurements here are from macOS arm64.

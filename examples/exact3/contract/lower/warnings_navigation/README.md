@@ -49,6 +49,12 @@ Run `./check.sh bench` for four paired timing and peak RSS samples.
 directory for comparison. `./check.sh mutate` and `./check.sh integrate`
 exercise the two remaining gates separately. Integration installs into
 a scratch copy. Leave the original Exact3 checkout unchanged.
+`./check.sh focused` regenerates the small corpus and the three large
+derive chains in scratch. The full check times and compares those chains
+separately. `./check.sh mutate` validates receipts and runs the sweep
+when inputs changed. The receipt includes the compiler pin, the joined
+and vendored K, the vector files, tests and probe scripts. See
+[AUDIT-RESPONSE.md](AUDIT-RESPONSE.md) for the audit results and controls.
 
 There are two tab-separated corpora. Each line carries the operation,
 little endian input words, string pool, expected output words and output
@@ -65,12 +71,13 @@ syntax, tags, lexical scopes and route lookups. The Rust bridge encodes
 those inputs and restores the selected spans. It also translates ID ranges
 to the static strings the Rust error type requires. It does not rank,
 suppress or construct warnings. In the joined job the parent still owns
-scheduling and ranking. The test-only switch disables one operation at a
-time to verify that all eleven results depend on real K calls.
+scheduling and ranking. Each of the eleven entries has a bypass test and an
+additional control that runs the bridge and restores the original
+Rust answer. The latter is compiled only for tests.
 
-The test and adapter sources are scaffolding. The 672 lines in
+The test and adapter sources are scaffolding. The 746 lines in
 `oracle/adapter/` include the borrowed tree projection, installation
-and forwarding. The other harness sources including check.sh take 1,098
+and forwarding. The other harness sources including check.sh take 1,524
 lines. Neither count includes generated bindings, vector data, the
 implementation, or copied K dependencies.
 
