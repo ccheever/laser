@@ -64,7 +64,8 @@ selects their complete declarations verbatim from unchanged vendor files.
 
 ## Borrowed resources and controller storage
 
-The following two files reproduce separate limits with `laser check`.
+Update 7 now accepts private named function arguments. The analogous
+exported borrow still reports the following diagnostic under `laser check`.
 
 ```lsrk
 @export_abi
@@ -73,7 +74,7 @@ pub fn oa_request(callback: fn(u32) -> u32) -> u32:
 ```
 
 ```text
-K line 2: [LSR0005] expected type; found `fn`
+[LSR0105] Error line 2:1 (12..63): function parameters require a private function. Export a wrapper with a concrete target
 ```
 
 Rust's CredentialLease::write_credential_if takes a borrowed predicate.
@@ -83,6 +84,7 @@ one call. Instead K issues an explicit action, the Rust guard invokes
 oa_expiry at installation, and oa_step consumes the completion. This
 also applies to the move-only Flight guard and public trait object.
 The platform still supplies direct HTTP, TLS, timers, entropy and locks.
+These host calls are already handled and do not block additional rows.
 
 ```lsrk
 record Session:
@@ -158,3 +160,27 @@ depend on scratch expansion, so this can matter below 4 GiB. A segmented
 URL and frame representation would be needed for full parity. The
 executable examples are `test_oa_config_slice_limits` and
 `test_oa_frame_limits` in [the boundary suite](oracle/boundaries.lsrk).
+
+
+### Controller storage on update 7
+
+The missing capability for `src/session.rs` is a byte bank addressable
+across u32 slice boundaries. The direct example is `new` at lines 242–259
+(18 lines of 1,124). It retains an owned String for a validated client ID.
+A 2^32-byte nonblank ASCII client ID passes the field rule. The current
+`OA_CLIENT` span cannot represent it. This holds the entire row at
+partial. The same bound applies when later actions combine multiple
+live spans in a frame. Build [slice_capacity.lsrk](repro/slice_capacity.lsrk)
+with `--lean --release --emit-abi`. The generated Rust binding contains
+
+```rust
+let _len_s = u32::try_from(s.len()).map_err(|_| LaserError::OverflowTrap)?;
+```
+
+K now carries scope output across this boundary in `OaScopeStream`.
+The adapter lends windows of 65,536 bytes. `OaInputLoan` lets K skip
+a wrong-length name or stale callback before reserving space. Neither
+requires a wide slice. The remaining frame needs a segmented span
+representation throughout the request, record and refresh operations.
+The boundary tests use synthetic counts, including a cursor crossing
+4 GiB, and the public probe runs actual multi-window sign-ins.

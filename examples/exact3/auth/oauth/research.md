@@ -284,3 +284,19 @@ Peak RSS was 5,584 KiB for the combined process. Shared host load and
 the concurrent gate varied across pairs, particularly the second one.
 These samples cannot establish a compiler regression or a performance
 improvement across the OAuth API.
+
+## Update 7 session storage
+
+The previous adapter framed each scope with a Rust little-endian length
+and allocated space for all of them inside each controller work buffer.
+K now owns a 64-bit output cursor and writes the encoded form in bounded
+windows. The adapter supplies byte storage and borrows pieces of the Rust
+strings. The form encoder accepts a split inside a UTF-8 sequence because
+it escapes individual bytes. Validation separately uses scalar boundaries.
+The same suffix survives sign-in cancellation and reuse. K also decides
+whether to loan a name or callback before the host copies it. The public
+probe compares two sign-ins on a scope split inside a multibyte character.
+All 85 enabled OAuth tests passed the session overlay. The 40-change
+sweep found two survivors. An exact-fit base URL test rejected one and
+the other is equivalent at seven bytes. The client ID still occupies a
+single span in the controller bank. See BLOCKERS.md for the boundary.

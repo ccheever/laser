@@ -103,7 +103,7 @@ def workspace():
     (crate/"examples").mkdir(exist_ok=True)
 
 def vectors():
-    return (P("oracle/sweep_cases.lsrk").read_text()+P("oracle/audit.lsrk").read_text()+P("oracle/boundaries.lsrk").read_text()+P("oracle/edges.lsrk").read_text()+P("oracle/vectors.lsrk").read_text()+P("oracle/private.lsrk").read_text()+P("oracle/trace_host.lsrk").read_text()+P("oracle/traces.lsrk").read_text()).replace("\t","  ")
+    return (P("oracle/buffer_tests.lsrk").read_text()+P("oracle/sweep_cases.lsrk").read_text()+P("oracle/audit.lsrk").read_text()+P("oracle/boundaries.lsrk").read_text()+P("oracle/edges.lsrk").read_text()+P("oracle/vectors.lsrk").read_text()+P("oracle/private.lsrk").read_text()+P("oracle/trace_host.lsrk").read_text()+P("oracle/traces.lsrk").read_text()).replace("\t","  ")
 
 def verify_entry(report,path,expected):
     # A deadline invalidates the whole entry. Only completed assertions
@@ -139,6 +139,7 @@ def test():
     section["traces"]=traces.count("pub fn test_")
     section["trace_sha256"]=hashlib.sha256(traces.encode()).hexdigest()
     section["boundaries"]=P("oracle/boundaries.lsrk").read_text().count("pub fn test_")
+    section["buffers"]=P("oracle/buffer_tests.lsrk").read_text().count("pub fn test_")
     section["sweep_cases"]=P("oracle/sweep_cases.lsrk").read_text().count("pub fn test_")
     section["private"]=P("oracle/private.lsrk").read_text().count("pub fn test_")
     tests=work/"cases.lsrk"

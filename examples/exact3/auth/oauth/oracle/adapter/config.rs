@@ -100,30 +100,18 @@ impl AuthConfig {
     pub(crate) fn checked(&self) -> Result<([u64; 135], Vec<u8>), AuthError> {
         let mut sizes = [0; 2];
         let urls = self.urls().iter().map(|v| v.len() as u64).sum();
-        let framed = self.scopes.iter().map(|s| 4 + s.len() as u64).sum();
+        // Validate every scope in position before committing the main bank.
+        self.validate()?;
         if !ffi::oa_config_room(
             urls,
-            framed,
+            0,
             self.client_id.len() as u64,
             self.access_secret.len() as u64,
             &mut sizes,
         )
         .map_err(|_| AuthError::Storage)?
         {
-            self.validate()?;
             return Err(AuthError::Storage);
-        }
-        let mut scopes = Vec::new();
-        scopes
-            .try_reserve_exact(framed as usize)
-            .map_err(|_| AuthError::Storage)?;
-        for s in &self.scopes {
-            scopes.extend(
-                u32::try_from(s.len())
-                    .map_err(|_| AuthError::Storage)?
-                    .to_le_bytes(),
-            );
-            scopes.extend_from_slice(s.as_bytes());
         }
         let mut words = [0; 135];
         let [size, bank_size] = sizes;
@@ -136,7 +124,7 @@ impl AuthConfig {
             callback,
             self.client_id.as_bytes(),
             self.access_secret.as_bytes(),
-            &scopes,
+            &[],
             &mut buffer(size)?,
             &mut buffer(size)?,
             &mut buffer(2 * size)?,
