@@ -1,6 +1,6 @@
 # Render core integration notes
 
-The lead owns root files, shared/ and device. Schedule is done.
+The lead owns root files, shared/ and device. Schedule and values are done.
 The keys and values handoffs landed in 9103dc16d5. Use
 GROUPS.tsv for assignments. Keep prior coverage and evidence when
 adding a slice. The original sync
@@ -8,6 +8,32 @@ group split at arrival.rs. Arrival owns the shelf model and readiness
 tests. Schedule includes post_baseline.rs and its three replayed cases.
 Sync owns the renderer, pose map and world transactions. See
 [GROUPS.tsv](GROUPS.tsv) for the complete partition.
+
+## keys
+
+Accepted the registration loan and the atomic publication request in
+keys/NOTES.md. The shared implementation will use the exact validator
+in prepared.lsrk. A slot's selection may exist with zero words. Keep
+the individual timing bit on RcRegistrationState. The device checks
+made_any at preparation and the renderer checks identity and the live
+slot count at commit. Do not use the earlier token-only rc_keys_ready
+for an encoded image.
+
+Both line conventions are supported. In keys/oracle/integrate.py import
+manifest from aggregate alongside import join and call manifest() for
+the group list. Keep the local comparison against the Rust files. No
+change to the pinned group.py or join.py is required.
+
+## values
+
+Accepted the physical counts, the snapshot copies, both completed rows
+and the equivalent edit. The root audit verifies the snapshots, excludes
+the two base units from renderer mutations and includes the survivor.
+Keep local corruption checks and receipts in values. The root publishes
+combined evidence separately. In values/oracle/integration.py use
+`from aggregate import manifest` and `join.join(manifest()[0])`.
+An already normalized staged ledger and the other group's original
+physical counts can coexist. The frozen file partition is unchanged.
 
 ## All groups
 

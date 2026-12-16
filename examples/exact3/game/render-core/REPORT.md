@@ -11,6 +11,20 @@ The shared types were frozen in 5e03c9cd and the original plan
 landed in 55adc112. Later sections below retain earlier attempts,
 including failures that changed the test strategy.
 
+## Fleet build on compiler 3214567e
+
+The clean Linux audit of 9103dc16d5 failed in four seconds on
+`wasm-ld-18: undefined symbol: memmove` in the record-loan test.
+Commit 375366c4b6 separates the production join from the test suite
+and enables bulk memory for Wasm on Linux. A fresh archive of the
+commit built 101 production units for both targets in 12 seconds
+with cargo, rustc and node blocked and no Rust checkout supplied.
+Both builds checked 432 functions and approved 2,367 of 3,242 sites
+with Lean. The other 875 retain their checks. An independent run
+of the original loans probe through the wrapper passed on Clang 22
+with 98 copies, 484 fields and 196 short loans per target. The Linux
+Clang 18 audit still needs a rerun on that machine.
+
 ## Current result on compiler 3214567e
 
 Merge e7f71a1808 took the integration versions of both conflicting

@@ -41,7 +41,8 @@ def manifest(*, reference=True):
                 rows = list(csv.DictReader(stream))
             for r in rows:
                 path = r['rust_path']
-                assert int(r['rust_lines'])+1 == totals[path], path
+                # Standalone checks can already have normalized this ledger.
+                assert int(r['rust_lines']) in (totals[path]-1, totals[path]), path
                 r['rust_lines'] = totals[path]
             with dest.open('w') as stream:
                 writer = csv.DictWriter(stream,rows[0].keys(),lineterminator='\n')

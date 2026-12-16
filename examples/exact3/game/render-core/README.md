@@ -139,7 +139,7 @@ and the raw matrices is a byte-preservation test.
 
 | Command | Work |
 |---|---|
-| `./check.sh build` | Independent native modules with shared imports, joined release library and Wasm, no Rust tree needed |
+| `./check.sh build` | Production join only, native release library and wasm32 with Lean, no tests or Rust tree needed |
 | `./check.sh` | Check all 98 native imports, build the production join, run every landed group check, replay the schedule vectors, seed mutations and run the joined adapter suites. Write evidence.json on success |
 | `./check.sh profile` | Count calls via instrumented bindings in a separate build of the hostless frame |
 | `./check.sh bench` | Print raw rotated samples, equal-output checks and paired bootstrap intervals for builders, projection, fit, frame, deadline, payload, zero base and device workloads, five shared sections and storage |

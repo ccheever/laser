@@ -2,6 +2,19 @@
 
 ## Friction
 
+### Freestanding Wasm row copies
+
+The Linux audit of 9103dc16d5 failed with
+`wasm-ld-18: error: undefined symbol: memmove` building together.lsrk.
+Reproduce the exact input with `python3 oracle/imports.py "$work" check`
+in a new scratch directory. oracle/loans.py generates the K source.
+The underlying operation is a whole record assignment through a loan.
+The desired source remains the same. The Wasm compiler needs to lower
+the copy without libc. Use oracle/wasm-cc.sh for Clang 18 with bulk
+memory enabled, as in workaround 59. Verified locally with Clang 22.
+The normal check still runs this probe. The fleet build links only
+the actual production graph.
+
 * macOS ar rejected the library archive step with
   `ar: illegal option -- D` and `ar rcsD failed (exit status: 1)`.
   The scratch bin directory selects the existing llvm-ar. K is unchanged.
