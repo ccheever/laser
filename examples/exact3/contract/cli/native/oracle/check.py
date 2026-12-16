@@ -24,9 +24,9 @@ def link(name,libs):
         for path in msg['filenames']:
             if path.endswith(('.rlib','.so','.dylib')):
                 parents.add(Path(path).parent)
-                if msg['target']['name']=='contract' or msg['profile']['opt_level']=='3':
+                if msg['target']['name'] in ('contract','contract_syntax','contract_types') or msg['profile']['opt_level']=='3':
                     files[msg['target']['name']]=Path(path)
-    for dep in ['contract','serde_json']:
+    for dep in ['contract','serde_json']+(['contract_syntax','contract_types'] if name=='windows' else []):
         args+=['--extern',dep+'='+str(files[dep])]
     for parent in sorted(parents):
         args+=['-L','dependency='+str(parent)]
@@ -65,7 +65,7 @@ def main():
     shutil.copytree(oracle/'adapter',work/'adapter',dirs_exist_ok=True)
     run(1,'base_snapshot',['python3',repo.parent/'oracle/snapshot.py'])
     build('platform')
-    run(2,'cargo',['cargo','build','--offline','--locked','-p','contract','--lib','--message-format=json'],cwd=rust)
+    run(2,'cargo',['cargo','build','--offline','--locked','-p','contract','--lib','--target-dir',work/'reference-target','--message-format=json'],cwd=rust)
     if sys.argv[1:]==['bench']:
         link('bench',['platform'])
         samples=run(2,'bench',['./bench'])
@@ -79,6 +79,10 @@ def main():
     assert text and text==(oracle/'platform.tsv').read_text()
     platform(text)
     build('words')
+    link('bypass',['words'])
+    run(2,'transmission',['./bypass','none'])
+    for name in ('roster','data_words','hatch_words','hatches_on','hatch_rows'):
+        assert run(2,'bypass_'+name,['./bypass',name],exits=(7,)).strip()=='bypassed '+name
     link('words',['words'])
     text=run(2,'words_cases',['./words'])
     assert text and text==(oracle/'words.tsv').read_text()
@@ -86,9 +90,24 @@ def main():
     n=int(run(2,'generated',['./words','sweep']))
     assert n>=5000000
     evidence['rungs']['2'][-1].update(comparisons=n,seed=427)
+    from stage import packages, slot, windows, window_source, commands, command_source
+    for name,generate in [('slot',slot),('packages',packages),('commands',commands),('windows',windows)]:
+        if name=='windows':
+            window_source(repo,work)
+        elif name=='commands':
+            command_source(repo,work)
+        else:
+            build(name)
+        link(name,[])
+        output=run(2,name+'_cases',['./'+name])
+        text=''.join(line for line in output.splitlines(True) if line.startswith('['))
+        assert text and text==(oracle/(name+'.tsv')).read_text()
+        replay(name,generate(text,literal))
     from audits import sweep
     sweep("platform")
     sweep("words")
+    sweep("slot")
+    sweep("packages")
     if sys.argv[1:]!=['--group']:
         from integration import suites
         suites()

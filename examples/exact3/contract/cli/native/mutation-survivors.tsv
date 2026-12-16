@@ -2,3 +2,4 @@ file	line	was	became	reason
 words.lsrk	17	or	and	Raw lookup follows a successful parse and a real node ID. Its value ends before EOF and no error token can occur.
 words.lsrk	72	<	<=	Every successful message begins with a nonempty fixed prefix. Cursor zero cannot reach this test.
 words.lsrk	130	<	<=	Equality already returns duplicate at the preceding comparison.
+packages.lsrk	71	>=	>	For the first carried match the next loop head stops before inspecting another row. Named selections still stop immediately.

@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 contract/cli/src/native.rs,769,src,partial,2,platform.lsrk words.lsrk,Manifest rosters and hatch masks. Rust retains Value transport and plan checks and generation.
-contract/cli/src/native/packages.rs,372,src,untouched,0,,native
+contract/cli/src/native/packages.rs,372,src,partial,2,packages.lsrk,Ordered candidate selection and module spelling. Located packages and plan and filesystem remain host supplied.
 contract/cli/src/native/slot.rs,156,src,partial,2,slot.lsrk,Native JSON and class checks plus watch lifecycle. Package discovery and OS errors remain Rust.
-contract/cli/tests/it/window_commands.rs,81,test,untouched,0,,native
-contract/cli/tests/it/windows_shortcuts.rs,145,test,untouched,0,,native
+contract/cli/tests/it/window_commands.rs,81,test,partial,2,oracle/commands.rs oracle/stage.py,Two positive and six invalid compile inputs at Types command checks. Rust executes actions.
+contract/cli/tests/it/windows_shortcuts.rs,145,test,partial,2,oracle/windows.rs oracle/stage.py,All three host configurations and findings at Analyze. Rust compiles and resolves source locations.

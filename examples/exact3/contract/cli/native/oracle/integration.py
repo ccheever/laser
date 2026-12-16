@@ -1,27 +1,27 @@
-"""Use the lead's scratch copy and compiler wrapper. Keep original tests."""
-import os
-from pathlib import Path
+"""Use the lead's disposable tree and Rust wrapper. Keep original tests."""
 import re
-import sys
 from group_runner import run, work, rust, repo, evidence, failures, clean
 from adapter.install import install
 
 helper=repo.parent/'oracle/adapter'
 tree=work/'tree'
 args=['cargo','test','--offline','--locked','--no-fail-fast','-p','contract','-p','exact-agent-mcp','--','--test-threads=2']
+targeted=['cargo','test','--offline','--locked','-p','contract','--test','it','--','window_commands::','windows_shortcuts::','dataset::','--test-threads=2']
 
 def summary(output):
     part=re.split(r'^ +Running unittests src/lib.rs \(.*exact[-_]agent[-_]mcp',output,maxsplit=1,flags=re.M)
     assert len(part)==2, output[-1000:]
     results={}
     for name,text in zip(['contract','exact-agent-mcp'],part):
-        groups=re.findall(r'^test result: .*? (\d+) passed; (\d+) failed; (\d+) ignored;',text,re.M)
-        assert groups
-        totals=[sum(map(int,col)) for col in zip(*groups)]
-        failed=sorted(re.findall(r'^test (\S+) \.\.\. FAILED$',text,re.M))
-        assert len(failed)==totals[1],(totals,failed)
-        results[name]=dict(passed=totals[0],failed=failed,ignored=totals[2])
-    results['native_cases']=re.findall(r'^test ((?:windows_shortcuts|window_commands|dataset)::\S+) \.\.\. ok$',part[0],re.M)
+        # A stack abort may leave no summary line. Count observed verdicts only.
+        rows=re.findall(r'^test (\S+) \.\.\. (ok|FAILED|ignored)',text,re.M)
+        assert rows
+        results[name]=dict(passed=sum(r=='ok' for _,r in rows),
+            failed=sorted(n for n,r in rows if r=='FAILED'),
+            ignored=sum(r=='ignored' for _,r in rows))
+    results['aborts']=re.findall('fatal runtime error: .*',output)
+    results['failed_targets']=re.findall(r'^error: test failed, to rerun pass `([^\n]+)`',output,re.M)
+    results['diagnostics']=clean(output[-600:])
     return results
 
 def suite(stage,log):
@@ -36,21 +36,26 @@ def suite(stage,log):
                 RUSTDOCFLAGS='-L dependency='+str(work)+' --extern cli_k='+str(work/'libcli_k.rlib'))
 
 def compare():
-    old,new=evidence['rungs']['3'][-1]['stock'],evidence['rungs']['3'][-1]['adapted']
+    results={}
+    for stage in ('stock','adapted'):
+        r=summary((work/(stage+'.log')).read_text())
+        cases=(work/(stage+'_targeted.log')).read_text()
+        r['native_cases']=sorted(re.findall(r'^test ((?:windows_shortcuts|window_commands|dataset)::\S+) \.\.\. ok$',cases,re.M))
+        assert len(r['native_cases'])==13
+        results[stage]=r
+    old,new=results['stock'],results['adapted']
     for name in ('contract','exact-agent-mcp'):
         added=set(new[name]['failed'])-set(old[name]['failed'])
+        results[name+'_added']=sorted(added)
         if added or not new[name]['passed']: failures.append('new failures '+str(sorted(added)))
-    if old['native_cases']!=new['native_cases'] or not new['native_cases']: failures.append('native integration')
+    if old['native_cases']!=new['native_cases']: failures.append('native integration')
+    if new['aborts'] and not old['aborts']: failures.append('new abort')
+    results['rung3']=not new['aborts'] and not new['failed_targets']
+    evidence['rungs']['3'].append(results)
 
 def suites():
-    results={}
-    fixtures=work/'fixtures'
-    fixtures.mkdir(exist_ok=True)
     for stage in ('stock','adapted'):
         env=suite(stage,stage)
-        output=run(3,stage,args,cwd=tree,exits=(0,101),TMPDIR=str(fixtures),**env)
-        results[stage]=summary(output)
-        if results[stage]['contract']['failed']:
-            evidence['rungs']['3'][-1]['output']=clean(output[-1200:])
-    evidence['rungs']['3'].append(results)
+        run(3,stage,args,cwd=tree,exits=(0,101),**env)
+        run(3,stage+'_targeted',targeted,cwd=tree,**env)
     compare()

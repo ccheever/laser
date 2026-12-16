@@ -77,3 +77,30 @@ formatting full path diagnostics remain outside the comparison.
 [inferred] The compiler requires an explicit edit marker on each mutable
 slice. That helps expose a second loan. Keep this spelling. Timings for a
 complete native bake and the cost of the extra tape are unresolved.
+
+## Desktop binding
+
+[observed] Rust creates real direct dependencies and nested carried
+exports in scratch. K receives the ordered located candidates. It checks
+the final @ delimiter, target, explicit selection, first two ambiguous
+rows and source and class presence. A bare scoped implements is split
+at its first @ even with no version suffix. The oracle preserves that
+behavior. It checks selected ordinal, root filename, class, generated
+module identifier and refusal category. Two u32 offsets per returned
+string plus one candidate index cost 20 bytes besides the JSON tape.
+Unresolved costs include materializing all candidate documents together
+and the omitted filesystem walk. The producer still has to pin the
+located declaration roots, and Rust formats the outer diagnostics.
+A typed lease could eliminate the extra parse. No language change proposed.
+
+## Window fixtures
+
+[observed] The Rust harness recovers source and manifest inputs from the
+pinned integration tests. K uses Analyze's shortcut analysis on the syntax
+document and compares every warning, message, span index and related note.
+The three input variants include a Windows crate without a manifest. The
+command replay calls Types on the five valid command occurrences and
+first failing call of each invalid source. Exact refusal IDs and messages
+match. This does not test boot or action argument evaluation in K. The
+driver, syntax producer, type inference and CoreEngine runner remain Rust.
+Separate Cargo runs cover the original compile, action and warning assertions.
