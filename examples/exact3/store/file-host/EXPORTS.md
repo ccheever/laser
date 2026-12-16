@@ -142,3 +142,9 @@ Use inspect_begin and inspect_next for OpenReader::inspect. Dispatch the selecte
 [`shared/native_directory.lsrk`](shared/native_directory.lsrk) exports `native_directory`, `native_instrument`.
 
 Construct NativeDirectory with native_directory. Use native_instrument to install the descriptor limits, exhaustion token and shared trace before opening.
+
+### Witness.window
+
+[`shared/window.lsrk`](shared/window.lsrk) exports `witness_new`, `witness_observe`, `witness_complete`.
+
+Use witness_observe to open or reset the debt window. Pass the previous debt to the deadline calculation and charge a successful payment with witness_complete.
