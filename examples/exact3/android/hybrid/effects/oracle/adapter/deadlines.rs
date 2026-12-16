@@ -1,6 +1,6 @@
 use crate::ah_k as k;
 use exact_engine_api::{reply_authority::ReplyStamp, Construction, Deadline};
-type State = [u64; 20];
+type State = [u64; 21];
 
 pub(crate) struct PauseableClock {
     origin: Instant,
@@ -32,7 +32,11 @@ impl Default for DeadlineState {
         Self {
             clock: Rc::new(PauseableClock {
                 origin: Instant::now(),
-                state: Cell::new([0; 20]),
+                state: Cell::new({
+                    let mut words = [0; 21];
+                    words[20] = cfg!(target_arch = "aarch64") as u64;
+                    words
+                }),
             }),
             stamp: None,
         }

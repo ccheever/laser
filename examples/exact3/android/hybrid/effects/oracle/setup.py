@@ -219,6 +219,8 @@ fn ah_local_script_serial() {
         with (pkg/"src/local_calls.rs").open("a") as out:
             out.write((oracle/"slots.rs").read_text() + (oracle/"samples.rs").read_text())
     if capture:
+        with (pkg/"src/local_calls.rs").open("a") as out:
+            out.write((oracle/"stock_slots.rs").read_text())
         with deadlines.open("a") as out:
             out.write("\n"+(oracle/"extra.rs").read_text())
     else:

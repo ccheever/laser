@@ -64,6 +64,167 @@
       "ah_message_write",
       "ah_message_view"
     ],
+    "stock_pass_bypass_fail": {
+      "ah_alarm_post": [
+        "repeating_every_timer_ticks_skips_stalled_beats_cancels_and_resumes_cleanly"
+      ],
+      "ah_call_output": [
+        "native_call_tests::local_stream_preserves_one_lease_until_resource_stop_and_rejects_stale_samples"
+      ],
+      "ah_call_reserve": [
+        "native_call_tests::local_stream_preserves_one_lease_until_resource_stop_and_rejects_stale_samples"
+      ],
+      "ah_clipboard_active_ticket": [
+        "clipboard::tests::one_acknowledgement_releases_only_its_own_mounted_write"
+      ],
+      "ah_clipboard_finish": [
+        "clipboard::tests::one_acknowledgement_releases_only_its_own_mounted_write"
+      ],
+      "ah_clipboard_next": [
+        "clipboard::tests::one_acknowledgement_releases_only_its_own_mounted_write"
+      ],
+      "ah_clipboard_observe": [
+        "clipboard::tests::one_acknowledgement_releases_only_its_own_mounted_write"
+      ],
+      "ah_clipboard_push": [
+        "clipboard::tests::one_acknowledgement_releases_only_its_own_mounted_write"
+      ],
+      "ah_clock_sample": [
+        "repeating_every_timer_ticks_skips_stalled_beats_cancels_and_resumes_cleanly"
+      ],
+      "ah_clock_verdict": [
+        "repeating_every_timer_ticks_skips_stalled_beats_cancels_and_resumes_cleanly"
+      ],
+      "ah_deadline_step": [
+        "repeating_every_timer_ticks_skips_stalled_beats_cancels_and_resumes_cleanly"
+      ],
+      "ah_deadlines_install_live_clock": [
+        "intervening_press_never_starves_one_shot_and_timer_free_plans_never_wake"
+      ],
+      "ah_deadlines_next_deadline": [
+        "repeating_every_timer_ticks_skips_stalled_beats_cancels_and_resumes_cleanly"
+      ],
+      "ah_deadlines_now": [
+        "repeating_every_timer_ticks_skips_stalled_beats_cancels_and_resumes_cleanly"
+      ],
+      "ah_deadlines_set_clock_paused": [
+        "ah_pause_at_due_time_retires_arm"
+      ],
+      "ah_deadlines_set_test_clock_ms": [
+        "repeating_every_timer_ticks_skips_stalled_beats_cancels_and_resumes_cleanly"
+      ],
+      "ah_deadlines_wake_deadline": [
+        "repeating_every_timer_ticks_skips_stalled_beats_cancels_and_resumes_cleanly"
+      ],
+      "ah_exchange_pending": [
+        "android_http_headers_aborts_open_pump_launch_requests_and_body_ceiling_1240_001"
+      ],
+      "ah_exchange_size": [
+        "android_http_headers_aborts_open_pump_launch_requests_and_body_ceiling_1240_001"
+      ],
+      "ah_http_decode_http_headers": [
+        "android_http_headers_aborts_open_pump_launch_requests_and_body_ceiling_1240_001"
+      ],
+      "ah_http_dispatch": [
+        "android_http_headers_aborts_open_pump_launch_requests_and_body_ceiling_1240_001"
+      ],
+      "ah_http_encode_http_headers": [
+        "android_http_headers_aborts_open_pump_launch_requests_and_body_ceiling_1240_001"
+      ],
+      "ah_http_encode_http_requests": [
+        "http_requests_round_trip_through_their_frame_and_a_damaged_frame_is_refused"
+      ],
+      "ah_http_failure_kind_from_wire": [
+        "ah_pause_at_due_time_retires_arm"
+      ],
+      "ah_http_launch_requests": [
+        "android_http_headers_aborts_open_pump_launch_requests_and_body_ceiling_1240_001"
+      ],
+      "ah_http_launch_urls": [
+        "a_launch_get_with_its_own_headers_is_not_preloaded"
+      ],
+      "ah_http_preload_stands_in": [
+        "a_launch_get_with_its_own_headers_is_not_preloaded"
+      ],
+      "ah_http_retire": [
+        "android_http_headers_aborts_open_pump_launch_requests_and_body_ceiling_1240_001"
+      ],
+      "ah_http_start": [
+        "android_http_headers_aborts_open_pump_launch_requests_and_body_ceiling_1240_001"
+      ],
+      "ah_http_take_aborts": [
+        "capability_door::back_retires_the_old_request_even_when_the_same_detail_reopens"
+      ],
+      "ah_http_unpack": [
+        "android_http_headers_aborts_open_pump_launch_requests_and_body_ceiling_1240_001"
+      ],
+      "ah_local_activate": [
+        "native_call_tests::local_stream_preserves_one_lease_until_resource_stop_and_rejects_stale_samples"
+      ],
+      "ah_local_advance": [
+        "ah_simultaneous_requests"
+      ],
+      "ah_local_batch": [
+        "native_call_tests::local_stream_preserves_one_lease_until_resource_stop_and_rejects_stale_samples"
+      ],
+      "ah_local_calls_complete_local_call": [
+        "native_call_tests::local_presentation_activation_belongs_to_one_accepted_input"
+      ],
+      "ah_local_calls_publish_local_sample": [
+        "native_call_tests::local_stream_preserves_one_lease_until_resource_stop_and_rejects_stale_samples"
+      ],
+      "ah_local_calls_take_local_calls": [
+        "native_call_tests::local_stream_preserves_one_lease_until_resource_stop_and_rejects_stale_samples"
+      ],
+      "ah_local_drain": [
+        "native_call_tests::local_stream_preserves_one_lease_until_resource_stop_and_rejects_stale_samples"
+      ],
+      "ah_local_failure": [
+        "local_calls::ah_carrier_loans"
+      ],
+      "ah_local_issue": [
+        "native_call_tests::local_stream_preserves_one_lease_until_resource_stop_and_rejects_stale_samples"
+      ],
+      "ah_local_named": [
+        "native_call_tests::local_stream_preserves_one_lease_until_resource_stop_and_rejects_stale_samples"
+      ],
+      "ah_local_next": [
+        "local_calls::ah_local_script_serial"
+      ],
+      "ah_local_result": [
+        "native_call_tests::local_presentation_activation_belongs_to_one_accepted_input"
+      ],
+      "ah_local_resume": [
+        "ah_simultaneous_requests"
+      ],
+      "ah_local_route": [
+        "native_call_tests::local_stream_preserves_one_lease_until_resource_stop_and_rejects_stale_samples"
+      ],
+      "ah_packet_read": [
+        "android_http_headers_aborts_open_pump_launch_requests_and_body_ceiling_1240_001"
+      ],
+      "ah_packet_retire": [
+        "android_http_headers_aborts_open_pump_launch_requests_and_body_ceiling_1240_001"
+      ],
+      "ah_packet_start": [
+        "android_http_headers_aborts_open_pump_launch_requests_and_body_ceiling_1240_001"
+      ],
+      "ah_sample_next": [
+        "native_call_tests::local_stream_preserves_one_lease_until_resource_stop_and_rejects_stale_samples"
+      ],
+      "ah_script_prune": [
+        "local_calls::ah_carrier_loans"
+      ],
+      "ah_slot_change": [
+        "ah_simultaneous_requests"
+      ],
+      "ah_slot_find": [
+        "ah_simultaneous_requests"
+      ],
+      "plan_values_decode_abi": [
+        "native_call_tests::local_stream_preserves_one_lease_until_resource_stop_and_rejects_stale_samples"
+      ]
+    },
     "effect_entries": [
       "ah_alarm_post",
       "ah_call_output",
@@ -116,7 +277,8 @@
       "ah_sample_next",
       "ah_script_prune",
       "ah_slot_change",
-      "ah_slot_find"
+      "ah_slot_find",
+      "plan_values_decode_abi"
     ],
     "capability_door": [
       "capability_door::a_mismatched_ticket_cannot_settle_the_active_publication",
@@ -164,9 +326,9 @@
         "equivalent": 0
       },
       "effects/deadlines.lsrk": {
-        "tried": 32,
-        "refused": 32,
-        "equivalent": 0
+        "tried": 40,
+        "refused": 39,
+        "equivalent": 1
       },
       "effects/http.lsrk": {
         "tried": 32,
@@ -199,14 +361,29 @@
     "source_keys": {
       "carrier.lsrk": "81aaad5e577762d32a06dc8bd49463661e12617ea158779be216c6971ebd6fd5",
       "clipboard.lsrk": "517fbb6839391037b77f1f0f5cf5538a8856374e43db5e7e1869dcd4cbf2eed3",
-      "deadlines.lsrk": "6e8ed6ab5056e9ada29e437462ce5614ed037ee7c66c41465c017aeea40652b8",
+      "deadlines.lsrk": "82de9240bb979750997f1b85acbe3ae5e1f2551e0e7c78325116acb4985b2424",
       "http.lsrk": "950744ccc8f632441a1912e67194e5d314f84f00be7bf07786b6770abda50ed1",
       "local_calls.lsrk": "774614b466637a1cf4702792de1af44ac0528ce0493b1470f57910c5948ae0cc",
       "pending.lsrk": "bfe588cb71a44d296c540a659d73cc3fe6eeecb23ac05f5c67f9e26d36c4a033",
       "transport.lsrk": "edbb7a65a0052c0ee1bcdb01a0db1a8d2e0a4d7d202b5ca9901ab5290e54148d",
       "turn.lsrk": "0427b8be0e7d3c7617400e54c0f51728884654f76dc792465f0e3c0e4f91f342"
     },
-    "refresh": "./check.sh sweep"
+    "refresh": "./check.sh sweep SUBJECT",
+    "inputs": {
+      "pins": {
+        "carrier": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "clipboard": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "deadlines": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "http": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "local_calls": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "pending": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "transport": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "turn": "3214567e49a7c269f30b969994aa3e2fde1541a2"
+      },
+      "lock": "bbbfba96a165c3c65102179ff355ff48a11df126b7c685f7177506d10e26a813",
+      "historical": "5f97d5eec3c6436c851fd10af2baab7b6fdef61cb7fb8e64bad05922e00dbd32"
+    },
+    "directed_key": "99bfcb099978de1c485651e09a1665d75d7a976f8efc5791180740e7727865e5"
   },
   "faults": [
     [
@@ -303,7 +480,7 @@
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "reference": {
-    "passed": 86,
+    "passed": 87,
     "failed": 0,
     "ignored": 1
   },
@@ -376,11 +553,11 @@
   "rung1": {
     "native": {
       "approved": 890,
-      "residual": 640
+      "residual": 641
     },
     "wasm32": {
       "approved": 890,
-      "residual": 640
+      "residual": 641
     }
   },
   "replay": {
@@ -451,8 +628,8 @@
     "inputs": [
       "effects"
     ],
-    "sha256": "64b484f98751be6bef054cac67def0e60a201285b3feb83ad3a63257e98144df",
-    "graph_key": "59486e0a67b929204861b5408387e73baedaea1fb3c0b6aab3e57269d0ff65a5"
+    "sha256": "33ade3473ae5a61f26b0a9061197382f5f3ca9cc8c3bb891aa0f3812220b4034",
+    "graph_key": "1269e07a1a26db2953964a7a357a0607392fcc5ab13b0cf573afd8503b22cd18"
   },
   "wasm": 539,
   "commands": [
@@ -523,7 +700,29 @@
     "AH_SKIP=ah_session_target session a_box_with_a_press_handler",
     "AH_SKIP=ah_message_write deadlines committed_due_action_still_reports_ran",
     "AH_SKIP=ah_message_view deadlines committed_due_action_still_reports_ran",
-    "$LASER test fault.lsrk --pilot-fuel 200000000 for each directed edit",
+    "node $ROOT/oracle/group.js effects all",
+    "$LASER build fault.lsrk --release --lean --target=wasm32 --wasm-ld-arg=-zstack-size=524288 -o directed/cases.wasm",
+    "$LASER build fault.lsrk --release --lean --target=wasm32 --wasm-ld-arg=-zstack-size=524288 -o directed/cases.wasm",
+    "$LASER build fault.lsrk --release --lean --target=wasm32 --wasm-ld-arg=-zstack-size=524288 -o directed/cases.wasm",
+    "$LASER build fault.lsrk --release --lean --target=wasm32 --wasm-ld-arg=-zstack-size=524288 -o directed/cases.wasm",
+    "$LASER build fault.lsrk --release --lean --target=wasm32 --wasm-ld-arg=-zstack-size=524288 -o directed/cases.wasm",
+    "$LASER build fault.lsrk --release --lean --target=wasm32 --wasm-ld-arg=-zstack-size=524288 -o directed/cases.wasm",
+    "$LASER build fault.lsrk --release --lean --target=wasm32 --wasm-ld-arg=-zstack-size=524288 -o directed/cases.wasm",
+    "$LASER build fault.lsrk --release --lean --target=wasm32 --wasm-ld-arg=-zstack-size=524288 -o directed/cases.wasm",
+    "$LASER build fault.lsrk --release --lean --target=wasm32 --wasm-ld-arg=-zstack-size=524288 -o directed/cases.wasm",
+    "$LASER build fault.lsrk --release --lean --target=wasm32 --wasm-ld-arg=-zstack-size=524288 -o directed/cases.wasm",
+    "$LASER build fault.lsrk --release --lean --target=wasm32 --wasm-ld-arg=-zstack-size=524288 -o directed/cases.wasm",
+    "$LASER build fault.lsrk --release --lean --target=wasm32 --wasm-ld-arg=-zstack-size=524288 -o directed/cases.wasm",
+    "$LASER build fault.lsrk --release --lean --target=wasm32 --wasm-ld-arg=-zstack-size=524288 -o directed/cases.wasm",
+    "$LASER build fault.lsrk --release --lean --target=wasm32 --wasm-ld-arg=-zstack-size=524288 -o directed/cases.wasm",
+    "$LASER build fault.lsrk --release --lean --target=wasm32 --wasm-ld-arg=-zstack-size=524288 -o directed/cases.wasm",
+    "$LASER build fault.lsrk --release --lean --target=wasm32 --wasm-ld-arg=-zstack-size=524288 -o directed/cases.wasm",
+    "$LASER build fault.lsrk --release --lean --target=wasm32 --wasm-ld-arg=-zstack-size=524288 -o directed/cases.wasm",
+    "$LASER build fault.lsrk --release --lean --target=wasm32 --wasm-ld-arg=-zstack-size=524288 -o directed/cases.wasm",
+    "$LASER build fault.lsrk --release --lean --target=wasm32 --wasm-ld-arg=-zstack-size=524288 -o directed/cases.wasm",
+    "$LASER build fault.lsrk --release --lean --target=wasm32 --wasm-ld-arg=-zstack-size=524288 -o directed/cases.wasm",
+    "$LASER build fault.lsrk --release --lean --target=wasm32 --wasm-ld-arg=-zstack-size=524288 -o directed/cases.wasm",
+    "$LASER build fault.lsrk --release --lean --target=wasm32 --wasm-ld-arg=-zstack-size=524288 -o directed/cases.wasm",
     "rustc --version",
     "$LASER test cases.lsrk --json --pilot-fuel 200000000 --native-timeout-ms 3600000"
   ],
@@ -585,5 +784,97 @@
     "workspace_dependents": 0,
     "command": "cargo tree --locked --offline --workspace -i exact-android --depth 1"
   },
-  "rustflags": "--cfg exact_android_canvas --cfg exact_native --cfg exact_scene_admission --cfg exact_typography --cfg exact_canvas_images --cfg exact_vectors --cfg exact_vector_images --cfg exact_video --cfg exact_transforms --cfg exact_hrefs --cfg exact_dynamic_colours --cfg exact_dialogs"
+  "rustflags": "--cfg exact_android_canvas --cfg exact_native --cfg exact_scene_admission --cfg exact_typography --cfg exact_canvas_images --cfg exact_vectors --cfg exact_vector_images --cfg exact_video --cfg exact_transforms --cfg exact_hrefs --cfg exact_dynamic_colours --cfg exact_dialogs",
+  "source_contracts": {
+    "observations": {
+      "deadlines": {
+        "case": "android_deadline_wake_source_contracts_p9_selection_and_line_caps_hold",
+        "rust": "3354fd8cc78aafcfab2aafa4f8b57a123f9a9f82e3a314c4b0e44647896d3e6d",
+        "files": {
+          "app/src/main/java/exact/android/ExactActivity.kt": "338346c2be6cf7fde6bede55cc726587a5488978cafbf9d0db6b143eca35d1a8",
+          "app/src/main/java/exact/android/clock/DeadlineWake.kt": "d935cce23b0a72f68147e14bfa2afe0002ae31cc60af776c85b5c9e7b11c2af2",
+          "app/src/main/java/exact/android/DeadlineWakeStub.kt": "d64ba0e59b443c43f68f4918ef69e6b9eb48fdd8c95dbe179b97e959be780a09",
+          "build.sh": "ef4deb9671296201fa25c3a19d9fde4b6badc540cbae1d3faaca78e2257687a6",
+          "app/src/main/java/exact/android/Native.kt": "218d8934f372d212b04e9a8c80dd3667feca25ac1f4bfbf05eef63e8d199b761",
+          "src/jni.rs": "4693770aad0ab7fc6781668ae2d10bb37a0cfec53a4591394cbd421f507212e9"
+        },
+        "observations": 27,
+        "queries": 27,
+        "upstream_passed": [
+          "repeating_every_timer_ticks_skips_stalled_beats_cancels_and_resumes_cleanly",
+          "intervening_press_never_starves_one_shot_and_timer_free_plans_never_wake",
+          "committed_due_action_still_reports_ran_even_when_sibling_due_action_refuses",
+          "android_deadline_wake_source_contracts_p9_selection_and_line_caps_hold"
+        ]
+      }
+    },
+    "replay": {
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "tests": [
+        "test_ah_source_deadlines",
+        "test_ah_source_edges"
+      ],
+      "sweep": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "inputs": {
+          "scan.lsrk": "255725a29632b57d413cc3b610a01716a88b79b9c001d86905f39d6facb953c1",
+          "trial.js": "04c9f5eb6443675351cec287992b39a37a79a004b9ad841654bf10b3fd69f34b",
+          "stage.py": "f563a19de4015ec01d732ee624a158b52d61dcbfd7c3007ac06adf5b68fafae1",
+          "prefix.inc": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests.inc": "3a1a21ab98b1fea500a75c17e8c2101f7edc9805f83394be10ce2829b2b307f1"
+        },
+        "results": "28971bf9758e41529e99cfbf64f3799f4d65ad09782d9b194e637c8b2fc4d930"
+      },
+      "refused": 40,
+      "equivalent": 0,
+      "wasm": 2
+    }
+  },
+  "focused": {
+    "deadlines": {
+      "native": {
+        "compared": 1000000,
+        "inputs": 2000,
+        "reference": "4e542d6840b6fe52eda214b776260fb60df9f36fbcdce7a398b855b9d2620584",
+        "edge_vectors": "1e3447451296d0e9e8bcdf3db5f6e5a877e762c14436e962308c08d39623f6ea"
+      },
+      "replay": {
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "tests": [
+          "test_ah_deadline_bits",
+          "test_ah_deadline_zero_tie",
+          "test_ah_deadline_resume_edges",
+          "test_ah_effects_clock",
+          "test_ah_effects_wake_failures",
+          "test_ah_effects_deadline_storage",
+          "test_ah_effects_arm_retry",
+          "test_ah_effects_alarm_loan",
+          "test_ah_effects_trace"
+        ],
+        "sweep": {
+          "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "inputs": {
+            "deadlines.lsrk": "82de9240bb979750997f1b85acbe3ae5e1f2551e0e7c78325116acb4985b2424",
+            "trial.js": "04c9f5eb6443675351cec287992b39a37a79a004b9ad841654bf10b3fd69f34b",
+            "stage.py": "f563a19de4015ec01d732ee624a158b52d61dcbfd7c3007ac06adf5b68fafae1",
+            "prefix.inc": "931b23b17362b78e39829e7bfc14ba667ad0c3531cefac7bd6c7bbeaed7db72b",
+            "tests.inc": "278d5c55fe61dfebe8b7acf960de7958b3187719ca5bfc4677125587eb349caf",
+            "types.lsrk": "dc94a13b5a6d1193953b67091dc5e790206a864abd1097d7a68922ebf14271e2"
+          },
+          "results": "6299d2c001cf74634d550d4c262e7a59ff59884a87f405f976f79684d3c130f3"
+        },
+        "refused": 39,
+        "equivalent": 1,
+        "wasm": 9
+      }
+    }
+  }
 }

@@ -51,11 +51,12 @@ The host discards unpublished state on a trap.
 
 ## Host boundary
 
-The twenty deadline words hold everything needed to post the arm
+The 21 deadline words hold everything needed to post the arm
 except the private engine stamp. Rust retains the stamp and samples
 seconds and subsecond nanoseconds since session creation. The live
 clock callback reads K. Each wake step requests just one engine or
-loader operation. Diagnostic formatting uses the shared error store.
+loader operation. The final word selects the host zero-tie rule.
+Diagnostic formatting uses the shared error store.
 
 HTTP and local calls remain partial. The host holds opaque exchanges,
 capabilities and Ibex invocations in slots. It lends backing storage,
@@ -83,21 +84,28 @@ and two concurrent requests within one real Ibex invocation.
 * `./effects/check.sh adapter` isolates the effects adapter.
 * `./effects/check.sh replay` runs the three-arm comparison alone.
 * `./effects/check.sh stress` repeats the native seeded comparison.
-* `./effects/check.sh sweep` reruns the sampled edits on all eight K
-  files and refreshes the tab-separated results after checking every
-  survivor. Each release file has its own mutation key. Evidence
-  separately records a hash of the replay graph, vectors and wasm32
-  runner. The default check validates
-  the key, ledger and live source lines and reruns the directed faults.
-  `./effects/check.sh audit` combines the full check and a fresh sweep.
+* `./effects/check.sh trial deadlines` runs the focused comparison
+  with 4,096 generated inputs. `trial contracts` runs the source queries.
+* `./effects/check.sh sweep deadlines` and `sweep contracts` refresh
+  only the selected subject. Each sweep tries up to 40 faults with
+  two workers. Wasm refusal stops that trial immediately. Three-arm
+  parity checks the rest. The check verifies the input and result
+  hashes before reusing a sweep.
+* The earlier sweep inputs and compiler pins are in
+  [history.json](oracle/history.json). The current check verifies
+  [the combined graph](oracle/inputs.json) and the separate focused
+  ledgers. A change to the replay graph invalidates cached directed
+  results. `audit` runs the same checks without forcing unchanged
+  sweeps.
 * `./effects/check.sh bench` prints the owned byte counts and paired
   times for 100,000 three-header decodes. See [raw pairs](oracle/bench.tsv).
 
 ## Size
 
-Eight release files contain 795 K lines. Group scaffolding includes
-841 Rust lines for the oracle, comparison, probes and timing, 899 Rust
-adapter lines, 772 K replay lines, 500 Python lines and 15 shell lines.
+Eight release files contain 802 K lines. Group scaffolding includes
+1,030 Rust lines for the oracle, comparison, probes and timing, 903 Rust
+adapter lines, 856 K replay lines, 941 Python lines, 17 JavaScript
+lines and 16 shell lines.
 Separate copied scaffolding includes 471 lines of loader Rust, 119
 lines of plan decoder and pool templates and 154 Python lines. These
 counts exclude parent utilities and compiler output. Coverage counts

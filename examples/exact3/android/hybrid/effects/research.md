@@ -50,7 +50,7 @@ implementation in production.
 
 The arm's engine stamp is an opaque Copy type with a private field.
 The adapter keeps that engine-issued handle for the duration of the
-session. The twenty K words include the only presence flag, engine
+session. The first twenty K words include the only presence flag, engine
 session and generation, token, tolerance and both times. On a post
 the adapter materializes ArmedDeadline from these words. Clearing
 presence makes an old handle unusable. The clock callback hands
@@ -66,6 +66,33 @@ nanosecond input. Correcting that input to 1,000,000 and testing short
 storage and retry gave 15/15 across all three builds. The engine sample
 in captured wake traces is already in milliseconds and uses the manual
 override. These observations cannot establish real Android scheduling.
+
+## Deadline bit comparisons and source inputs
+
+The first generated wake used a negative-zero sample and a positive
+zero engine reading. Rust on x86 chose the right operand on the tie.
+K retained the left sign. The scheduling projection also canonicalized
+a NaN with payload 0x1234. K now publishes the original arm word and
+chooses the target with the platform zero rule. The 21st state word
+selects the AArch64 rule. A separate K test exercises both choices on
+the build host. Only the host's rule has a native Rust comparison.
+
+The float fixture compiles the original schedule and wake expressions
+from the pinned tree. A private clock supplies the bits without waiting
+for a physical timer. The million-case comparison includes all triples
+of ten edge values both with and without a live clock. The same 2,000
+triples run under the three K builds and Wasm. They cover both zeros,
+infinities, two NaNs, signed subnormals and both signs of one. The
+first focused replay used the reserved name `out` for the schedule
+and received LSR0002. Renaming that local fixed the parse error.
+
+The original Rust tests still run unchanged against the joined package.
+For the source-only deadline case, a separate Rust harness runs the
+original assertions and records each query. The test-only K scanner
+reads the six complete files as bytes and compares the line count
+and first byte offsets, including absence. Its 27 observations are
+in [the source trace](oracle/contracts/deadlines.tsv). The OS opens
+the files. No device claim follows from reading Kotlin source.
 
 ## Launch dependencies
 
@@ -181,8 +208,8 @@ functions kept both comparisons and passed certification.
 The [recorded run](evidence.json) matched all 539 captured records
 on optimized native, forced ASan/UBSan, Pilot and wasm32. All 26
 three-arm tests passed and the suite rejected each of 22 directed
-edits. Lean approved 890 of 1,530 sites in the joined release on
-both targets. The other 640 retain runtime checks.
+edits. Lean approved 890 of 1,531 sites in the joined release on
+both targets. The other 641 retain runtime checks.
 
 The Rust adapter run passed 178 upstream tests and five additional
 probes with 12 ignored. Replacing K answers produced failing tests
@@ -206,7 +233,6 @@ Pausing across that boundary would lose time.
 All three capability-door cases run against the combined adapter.
 The effects-only replay compares the transport steps. The engine
 and the rest of the session remain outside this group's evidence.
-The HTTP transport test and one deadline case inspect platform source
-and build wiring. Their Rust assertions remain useful but do not
-call the K effect library. A workspace reverse-dependency query finds
+The HTTP transport test still checks platform source and build wiring
+in Rust. A workspace reverse-dependency query finds
 no consumer of exact-android, so none of these rows earns rung 3.

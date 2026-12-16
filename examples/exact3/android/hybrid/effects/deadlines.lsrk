@@ -69,11 +69,12 @@ pub fn ah_deadlines_next_deadline(edit st: Slice[u64], armed: bool, owner, now, 
 	var current=f64_from_bits(arm[1])
 	if st[0]!=0:
 		let live=f64_from_bits(ah_deadlines_now(st:,reading:))
-		if live>current: current=live
+		if live>current or current!=current: current=live
 	let delay=f64_from_bits(arm[2])-current
 	var wait: u64=0
 	if delay>0.0: wait=f64_to_bits(delay)
-	let snapshot=AhScheduledDeadline(at_ms: arm[2],delay_ms: wait,token: arm[0])
+	// A numeric projection can canonicalize a NaN. Publish the raw arm word.
+	let snapshot=AhScheduledDeadline(at_ms: st[9],delay_ms: wait,token: arm[0])
 	scheduled[0]=snapshot.at_ms
 	scheduled[1]=snapshot.delay_ms
 	scheduled[2]=snapshot.token
@@ -100,10 +101,16 @@ fn ah_deadline_target(st: Slice[u64], now, reading: u64) -> u64:
 	if st[0]!=0:
 		let live=ah_deadlines_now(st:,reading:)
 		if (live&0x7ff0000000000000)!=0x7ff0000000000000: bits=live
-	var target=f64_from_bits(bits)
-	if f64_from_bits(now)>target: target=f64_from_bits(now)
-	if target>9007199254740991.0: target=9007199254740991.0
-	return f64_to_bits(target)
+	// On x86 Rust max takes the right operand on a zero tie. On
+	// AArch64 it prefers +0. Keep the chosen raw word for posting.
+	let target=f64_from_bits(bits)
+	let current=f64_from_bits(now)
+	if target!=target or current>=target:
+		if st.len>20 and st[20]!=0 and target==0.0 and current==0.0: return bits&now
+		bits=now
+	let value=f64_from_bits(bits)
+	if value!=value or value>9007199254740991.0: return f64_to_bits(9007199254740991.0)
+	return bits
 
 // Verdict codes 0 idle, 1 accepted, 2 dropped, 3 retired, 4 queued,
 // 5 other refusal. Reject a duplicated or out-of-order completion.
@@ -124,7 +131,7 @@ pub fn ah_deadline_step(edit st: Slice[u64], op: u32, result, reading: u64) -> i
 	if op==3:
 		let target=ah_deadline_target(st:,now: result,reading:)
 		st[14]=target
-		if f64_from_bits(target)>=f64_from_bits(st[9]):
+		if not (f64_from_bits(target)<f64_from_bits(st[9])):
 			next=4
 			if st[13]!=0:
 				let _=ah_alarm_release(edit bank: st.tail_mut(6),scheduled: 0)
