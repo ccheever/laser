@@ -15,6 +15,22 @@
     "node ./oracle/wasm.cjs",
     "cargo rustc --offline --locked -p exact-pkg-local-server --example generate -- -C opt-level=3 -L $WORK -lstatic=local",
     "$CARGO_TARGET_DIR/debug/examples/generate",
+    "cargo build --offline --locked -p exact-pkg-local-server --example ffi_reference",
+    "$CARGO_TARGET_DIR/debug/examples/ffi_reference $WORK/abi-answers.bin",
+    "cargo test --offline --locked -p exact-pkg-local-server --lib --no-run --message-format=json",
+    "ABI_ANSWERS=$WORK/abi-answers.bin $ABI_TEST generated_abi::compare_exports --exact --show-output --test-threads=1",
+    "cargo test --offline --locked -p exact-pkg-local-server --lib --no-run --message-format=json",
+    "ABI_FAULT=exact_local_server_session_create ABI_ANSWERS=$WORK/abi-answers.bin $ABI_TEST generated_abi::compare_exports --exact --show-output --test-threads=1",
+    "ABI_FAULT=exact_local_server_bind_loopback ABI_ANSWERS=$WORK/abi-answers.bin $ABI_TEST generated_abi::compare_exports --exact --show-output --test-threads=1",
+    "ABI_FAULT=exact_local_server_close_listener ABI_ANSWERS=$WORK/abi-answers.bin $ABI_TEST generated_abi::compare_exports --exact --show-output --test-threads=1",
+    "ABI_FAULT=exact_local_server_session_destroy ABI_ANSWERS=$WORK/abi-answers.bin $ABI_TEST generated_abi::compare_exports --exact --show-output --test-threads=1",
+    "ABI_FAULT=nativeCreateSession ABI_ANSWERS=$WORK/abi-answers.bin $ABI_TEST generated_abi::compare_exports --exact --show-output --test-threads=1",
+    "ABI_FAULT=nativeBindLoopback ABI_ANSWERS=$WORK/abi-answers.bin $ABI_TEST generated_abi::compare_exports --exact --show-output --test-threads=1",
+    "ABI_FAULT=nativeListenerPort ABI_ANSWERS=$WORK/abi-answers.bin $ABI_TEST generated_abi::compare_exports --exact --show-output --test-threads=1",
+    "ABI_FAULT=nativeCloseListener ABI_ANSWERS=$WORK/abi-answers.bin $ABI_TEST generated_abi::compare_exports --exact --show-output --test-threads=1",
+    "ABI_FAULT=nativeDestroySession ABI_ANSWERS=$WORK/abi-answers.bin $ABI_TEST generated_abi::compare_exports --exact --show-output --test-threads=1",
+    "ABI_FAULT=A8 ABI_ANSWERS=$WORK/abi-answers.bin $ABI_TEST generated_abi::compare_exports --exact --show-output --test-threads=1",
+    "ABI_FAULT=A9 ABI_ANSWERS=$WORK/abi-answers.bin $ABI_TEST generated_abi::compare_exports --exact --show-output --test-threads=1",
     "cargo test --offline --locked -p exact-pkg-local-server -- --test-threads=1 --show-output",
     "EXACT_LOCAL_SERVER_EXHAUSTED_CHILD=1 (RLIMIT_NOFILE 256) no_descriptor_left a_tcp_pair_wake_stops_with_no_descriptor_left --exact --nocapture --test-threads=1",
     "EXACT_LOCAL_SERVER_EXHAUSTED_CHILD=1 (RLIMIT_NOFILE 256) no_descriptor_left idle_shutdown_returns_with_no_descriptor_left --exact --nocapture --test-threads=1",
@@ -115,24 +131,24 @@
     "generated_iterations": 1000000,
     "reverse_query_pairs": 20000,
     "readiness_comparisons": 1000000,
-    "ffi_iterations": 1000000,
+    "ffi_iterations": 1000009,
     "mutated_port_failures": 52,
     "mutated_digit_failures": 3,
     "mutations": {
       "address.lsrk": {
-        "program_sha256": "1d0a34f89e6a927695cffb0d6a37c0cfa33cdfaab89624e269a93e14f5bea4b3",
+        "program_sha256": "10e8049afab63b758b1091c733473715c9d073bdd288c5b8860b12e26407f7b3",
         "seeded": 5,
         "refused": 5,
         "equivalent": 0
       },
       "authority.lsrk": {
-        "program_sha256": "5bff47113a94cdfeed2e6007c389fef81769b9531e9293ac7309753cf1500f93",
+        "program_sha256": "7573c486e24209211857dfb298f19b49396c880bfe3d04cb760dce46af54925e",
         "seeded": 5,
         "refused": 5,
         "equivalent": 0
       },
       "effects.lsrk": {
-        "program_sha256": "0312bd98fc816201e54c5448756cbb66e2d9d2fcdcd1da68f03b75ccb081a37c",
+        "program_sha256": "ace4ed9a54a6164b0c55c842bb08992481068575e444dc81747e9b768745da46",
         "seeded": 5,
         "refused": 5,
         "equivalent": 0
@@ -144,7 +160,7 @@
         "equivalent": 0
       },
       "http.lsrk": {
-        "program_sha256": "260c54170dcd0e17a49707f821b3c5329c83b9be8b4ac2ec3ead81970330c6f2",
+        "program_sha256": "72c8758b402b61e5cc6845b0f0ea0b6f4b01dfca5adde50629fff11789212740",
         "seeded": 5,
         "refused": 5,
         "equivalent": 0
@@ -156,13 +172,13 @@
         "equivalent": 0
       },
       "query.lsrk": {
-        "program_sha256": "f30e2ab181c38618f6cddf2b41552fa69f4276f4d0ef0d1e00a6aa28aa13f147",
+        "program_sha256": "0461776caf12154310099754f1eb140c77297ce21ed1107e0f4b0d8e60cf9a90",
         "seeded": 5,
         "refused": 5,
         "equivalent": 0
       },
       "response.lsrk": {
-        "program_sha256": "5c844ffe6aabfec3a50197355c9343c40bdd68e108be00359557c94f100cc03d",
+        "program_sha256": "11b4cf8014c740c7189afc65702e19ea1044988c2dac39ebe5732da96d611bf0",
         "seeded": 5,
         "refused": 5,
         "equivalent": 0
@@ -207,36 +223,32 @@
     "scan_mode": "verified archive",
     "scan_compilers": {
       "address.lsrk": {
-        "laser": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-        "binary_sha256": "e9f79d2493c8f9fe6ecff1545f2255cadd1cbaeaf888cc0112f23058d095e706"
+        "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "binary_sha256": "4ddf376a188259dc9e37f3d015c5338e0a55510a6a1b0b646e5bbfadb9dbdaf4"
       },
       "authority.lsrk": {
-        "laser": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-        "binary_sha256": "e9f79d2493c8f9fe6ecff1545f2255cadd1cbaeaf888cc0112f23058d095e706"
+        "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "binary_sha256": "4ddf376a188259dc9e37f3d015c5338e0a55510a6a1b0b646e5bbfadb9dbdaf4"
       },
       "effects.lsrk": {
-        "laser": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-        "binary_sha256": "e9f79d2493c8f9fe6ecff1545f2255cadd1cbaeaf888cc0112f23058d095e706"
+        "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "binary_sha256": "4ddf376a188259dc9e37f3d015c5338e0a55510a6a1b0b646e5bbfadb9dbdaf4"
       },
       "ffi.lsrk": {
         "laser": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
         "binary_sha256": "e9f79d2493c8f9fe6ecff1545f2255cadd1cbaeaf888cc0112f23058d095e706"
       },
       "http.lsrk": {
-        "laser": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-        "binary_sha256": "e9f79d2493c8f9fe6ecff1545f2255cadd1cbaeaf888cc0112f23058d095e706"
-      },
-      "projection.lsrk": {
         "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
         "binary_sha256": "4ddf376a188259dc9e37f3d015c5338e0a55510a6a1b0b646e5bbfadb9dbdaf4"
       },
       "query.lsrk": {
-        "laser": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-        "binary_sha256": "e9f79d2493c8f9fe6ecff1545f2255cadd1cbaeaf888cc0112f23058d095e706"
+        "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "binary_sha256": "4ddf376a188259dc9e37f3d015c5338e0a55510a6a1b0b646e5bbfadb9dbdaf4"
       },
       "response.lsrk": {
-        "laser": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-        "binary_sha256": "e9f79d2493c8f9fe6ecff1545f2255cadd1cbaeaf888cc0112f23058d095e706"
+        "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "binary_sha256": "4ddf376a188259dc9e37f3d015c5338e0a55510a6a1b0b646e5bbfadb9dbdaf4"
       },
       "schema.lsrk": {
         "laser": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
@@ -261,6 +273,10 @@
       "websocket.lsrk": {
         "laser": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
         "binary_sha256": "e9f79d2493c8f9fe6ecff1545f2255cadd1cbaeaf888cc0112f23058d095e706"
+      },
+      "projection.lsrk": {
+        "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "binary_sha256": "4ddf376a188259dc9e37f3d015c5338e0a55510a6a1b0b646e5bbfadb9dbdaf4"
       }
     }
   },
@@ -307,7 +323,7 @@
         }
       },
       "wake_arguments": {
-        "0": 54,
+        "0": 55,
         "1": 16,
         "2": 4
       }
@@ -316,6 +332,25 @@
       "passed": 8,
       "ignored": 1,
       "with_captured_calls": 3
+    },
+    "generated_abi": {
+      "rows": 1000009,
+      "sha256": "cc9c9bc94da1a4d54fba5d3d341c133c44cf479fc4775bbf032691d06b28ab2a",
+      "traces": 9000081,
+      "entries": 9,
+      "rejected": {
+        "exact_local_server_session_create": "ABI trace exact_local_server_session_create",
+        "exact_local_server_bind_loopback": "ABI trace exact_local_server_bind_loopback",
+        "exact_local_server_close_listener": "ABI trace exact_local_server_close_listener",
+        "exact_local_server_session_destroy": "ABI trace exact_local_server_session_destroy",
+        "nativeCreateSession": "ABI trace nativeCreateSession",
+        "nativeBindLoopback": "ABI trace nativeBindLoopback",
+        "nativeListenerPort": "ABI trace nativeListenerPort",
+        "nativeCloseListener": "ABI trace nativeCloseListener",
+        "nativeDestroySession": "ABI trace nativeDestroySession",
+        "A8": "ABI trace nativeListenerPort",
+        "A9": "ABI answer"
+      }
     },
     "bindings": {
       "observed": [
