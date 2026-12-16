@@ -13,6 +13,8 @@ def check_camp():
                  if line.startswith("{")]
     libs = [Path(f) for a in artifacts for f in a.get("filenames", [])]
     core = next(p for p in libs if p.name == "libexact_game_core.rlib")
+    subprocess.run([os.sys.executable,root.parent/'oracle/base/parsed_fixture.py'],check=True)
+    Path('save_reader.rs').write_bytes((root/'oracle/save_reader.rs').read_bytes())
     source = (game/"core/tests/data.rs").read_text()+"\n"+(root/"oracle/camp.rs").read_text()
     Path("camp.rs").write_text(source)
     args = ["rustc", "--edition=2021", "-Aunused", "--extern", f"exact_game_core={core}"]
@@ -20,11 +22,17 @@ def check_camp():
     args.extend(["-Lnative="+str(work), "-lstatic=schema", work/"camp.rs", "-o", work/"camp"])
     subprocess.run(args, cwd=game, check=True, env=dict(os.environ, SCHEMA_ABI=str(work/"abi/schema.rs"),
                                                         CARGO_PKG_NAME="schema-oracle"))
-    result = subprocess.check_output(["./camp"], text=True)
+    with Path("sections.log").open("w") as log:
+        result = subprocess.check_output(["./camp"], text=True,stderr=log)
+    sections=Path("sections.log").read_text().splitlines()
+    packed=sum(row.startswith("section 0 ") for row in sections)
+    compact=sum(row.startswith("section 2 ") for row in sections)
+    assert packed+compact==42 and packed>=21 and compact>0
+    assert sum(" true " in row for row in sections)==14
     Path("camp.log").write_text(result)
     runs = [line.split() for line in result.splitlines()]
     assert len(runs) == 7 * (11+6)
-    return dict(snapshots=len(runs)//(11+6), runs=len(runs), rows=sum(int(v[1]) for v in runs),
+    return dict(packed=packed,compact=compact,tables=14,snapshots=len(runs)//(11+6), runs=len(runs), rows=sum(int(v[1]) for v in runs),
                 bytes=sum(int(v[2]) for v in runs))
 
 

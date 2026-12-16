@@ -369,3 +369,14 @@ controls publication. A non-MAX deadline indexes the Before entry
 and arms the wake hook. Step status 1 asks for a larger spill. The
 scratch adapter retains the first outside resource location alongside
 its dependency until the next successful presentation replaces it.
+
+## Exact save sections
+
+gc_schema_section parses into a private directory and checks the
+selected namespace, id, declared wire and any sealed digest. A packed
+result borrows the capture at start. A compact result owns the first
+length bytes of its separate destination. Storage 1 selects an
+externally supplied claim. Preserve both the capture and expanded
+loans until every reader finishes. Parser failures pass through.
+Codes 20 through 23 report an absent id, a mismatched declaration,
+a different content digest and an unsuccessful section loan.

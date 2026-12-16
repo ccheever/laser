@@ -5,9 +5,15 @@ mod gc {
 }
 include!(concat!(env!("SCHEMA_DIR"), "/oracle/adapter/shapes.rs"));
 
-fn check_runs(id: u64, rows: Vec<Vec<u8>>) {
+fn check_runs<T>(id: u64, owned: bool, rows: Vec<Vec<u8>>) {
     let reg = Camp::registration();
     let (entry, shape) = reg.saved_column(id).unwrap();
+    let specs=[id,std::mem::size_of::<T>() as u64,std::mem::align_of::<T>() as u64,
+               0,owned as u64,std::mem::needs_drop::<T>() as u64];
+    let mut layout=[0;5];
+    assert_eq!(gc::gc_schema_columns(&specs,64,isize::MAX as u64,&mut layout).unwrap(),1);
+    let payload=layout[3]-layout[2];
+    assert_eq!(payload,(entry.kind)(64).page_bytes());
     let mut header = data::Writer::new();
     shape.encode(&mut header);
     let mut caps = vec![];
@@ -29,8 +35,8 @@ fn check_runs(id: u64, rows: Vec<Vec<u8>>) {
             chunk as u32,
             &src,
             true,
-            (entry.kind)(64).page_bytes(),
-            64,
+            payload,
+            layout[2],
             &mut vec![0; 8 * caps.len()],
             &mut scratch,
         )
@@ -55,8 +61,10 @@ fn capture(s: &Sim) {
         .map(|(_, v)| encode(v))
         .collect::<Vec<_>>();
     assert_eq!((packs.len(), fighters.len()), (700, 350));
-    check_runs(Pack::ID, packs);
-    check_runs(Fighter::ID, fighters);
+    check_runs::<Pack>(Pack::ID, true, packs);
+    check_runs::<Fighter>(Fighter::ID, false, fighters);
+    check_save(s,&s.save_uncompressed());
+    check_save(s,&s.save());
 }
 
 fn main() {
@@ -77,4 +85,52 @@ fn main() {
     capture(&opened);
     capture(&s);
     assert_eq!(opened.hash(), s.hash());
+}
+
+mod save_reader;
+
+fn check_save(sim: &Sim, bytes: &[u8]) {
+    let stock = save_reader::Parsed::read(bytes).unwrap();
+    let mut loans = Vec::new();
+    for (resource, id, shape) in [
+        (false, Fighter::ID, Fighter::shape()),
+        (false, Pack::ID, Pack::shape()),
+        (true, Table::ID, Table::shape()),
+    ] {
+        let mut wire = data::Writer::new();
+        shape.encode(&mut wire);
+        let mut expanded = vec![0; 128 * 1024];
+        let mut triples = [0; 96];
+        let mut nodes = [0; 4096];
+        let parsed = gc::gc_schema_section(bytes,id,resource,false,0,wire.as_bytes(),
+            &mut triples,&mut nodes,&mut expanded).unwrap();
+        assert_eq!(parsed.code,0);
+        assert_eq!((parsed.tick,parsed.outbox),(sim.tick().0,stock.digest));
+        let raw = match parsed.storage {
+            0 => {
+                let start=parsed.start as usize;
+                std::borrow::Cow::Borrowed(&bytes[start..start+parsed.length as usize])
+            }
+            2 => {
+                expanded.truncate(parsed.length as usize);
+                std::borrow::Cow::Owned(expanded)
+            }
+            _ => panic!("unexpected content reference"),
+        };
+        let (entries,values)=if resource {(&stock.resources,&stock.resource_values)}
+                             else {(&stock.columns,&stock.column_rows)};
+        let index=entries.iter().position(|e|e.id==id).unwrap();
+        assert_eq!(u32::from(entries[index].compact)*2,parsed.storage);
+        assert_eq!(values[index].as_ref(),raw.as_ref());
+        if resource {
+            assert_eq!(raw[0],1);
+            let mut out = vec![0;raw.len()-1];
+            let got=gc::gc_schema_open_resource(1,id,wire.as_bytes(),&raw,1,true,&mut out).unwrap();
+            assert_eq!((got.code,got.pos as usize),(0,raw.len()));
+            assert_eq!(out,encode(&*sim.world().resource::<Table>()));
+        }
+        eprintln!("section {} {} {}",parsed.storage,resource,raw.len());
+        loans.push(raw);
+    }
+    assert_eq!(loans.len(),3);
 }

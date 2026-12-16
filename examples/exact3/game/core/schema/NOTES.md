@@ -36,6 +36,18 @@ The production group needs no additional frozen declarations.
 
 ## For the lead
 
+**Data at 9103dc16d5.** The Camp probe now checks both save forms
+against the pinned Parsed reader. For exact-shape loads use
+gc_schema_section to locate the appropriate ID in the specified
+namespace. Retain the capture for packed sections and a separate
+destination per compact section. A sealed claim needs a matching
+external digest. The outbox digest is separate. This does not open
+a World. Supply a registered typed installer for the decoded Table
+and each Pack and Fighter, a shared-value identity owner, allocator
+and checkpoint roots and the hash and rollback operations on those
+same roots. Keep evolution separate from the exact-wire entry.
+The parser still takes a single slice for the original capture.
+
 **Declarations at 9103dc16d5.** The forced outside-read warning
 passes with the shared recorder and the debug-only location loan.
 Use gc_schema_record with the current bank, op 17 for rows, 16 for
