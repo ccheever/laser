@@ -22,3 +22,12 @@ or change to a Rust test is needed. The exports use the sw_a_ prefix.
 The CPU primitive and thread-local meter limitations are in the lane
 BLOCKERS.md. Costs, missed observations and remaining host work are
 also recorded in [research.md](research.md).
+
+The A adapter uses sw_a_open_slots for the selected root, layout and
+meter. It uses sw_a_stream, sw_a_register and sw_a_window for both
+checksum polynomials. Entry decoding needs the total length as u64
+alongside a header and key loan. Keep the 16 KiB mutable table loan
+for the lifetime of a Wide. No other owner retains these loans.
+The three reproductions under A/repro are intentionally outside the
+join. The per-entry probes, overflow comparisons and mutation records
+run in the group check.
