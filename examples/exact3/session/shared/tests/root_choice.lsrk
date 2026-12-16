@@ -1,0 +1,36 @@
+pub fn test_ses_root_choice() -> bool:
+	let invalid=ses_root_begin(session: 2,epoch: 4,serial: 0,direct: false)
+	if invalid.request.op!=0 or invalid.contained: return false
+	var check=ses_root_begin(session: 2,epoch: 4,serial: 7,direct: true)
+	var done=SesCompletion(session: 2,epoch: 4,serial: 7,status: 0,resource: 1,payload: 0,count: 0)
+	if not check.contained or check.request.op!=0: return false
+	if ses_root_finish(edit check:,done:,matched: false) or not check.contained: return false
+	check=ses_root_begin(session: 2,epoch: 4,serial: 7,direct: false)
+	let ticket: SesRequest=check.request
+	if ticket.op!=3 or ticket.capacity!=0 or ticket.payload!=0 or check.contained: return false
+	done.serial=8
+	if ses_root_finish(edit check:,done:,matched: true): return false
+	done.serial=7
+	done.epoch=5
+	if ses_root_finish(edit check:,done:,matched: true): return false
+	done.epoch=4
+	done.session=3
+	if ses_root_finish(edit check:,done:,matched: true): return false
+	done.session=2
+	done.resource=2
+	if ses_root_finish(edit check:,done:,matched: true): return false
+	done.resource=1
+	done.count=1
+	if ses_root_finish(edit check:,done:,matched: true): return false
+	done.count=0
+	if not ses_root_finish(edit check:,done:,matched: true): return false
+	if not check.contained or check.request.op!=0: return false
+	if ses_root_finish(edit check:,done:,matched: false): return false
+	check=ses_root_begin(session: 2,epoch: 4,serial: 8,direct: false)
+	done.serial=8
+	if not ses_root_finish(edit check:,done:,matched: false) or check.contained: return false
+	check=ses_root_begin(session: 2,epoch: 4,serial: 9,direct: false)
+	done.serial=9
+	done.status=1
+	if not ses_root_finish(edit check:,done:,matched: true): return false
+	return not check.contained and check.request.op==0

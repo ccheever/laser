@@ -35,6 +35,9 @@ def section(start, end, new):
 p = src / 'sim.rs'
 s = p.read_text()
 replace('use crate::hier::Epochs;', 'use crate::history as k;\nuse crate::hier::Epochs;')
+section('        fn decode<G: Game>(', '            let mut r = Reader::evolving(bytes, wire);',
+        Path(__file__).with_name('scalars.rs').read_text())
+replace('encode_args: |a, w| args::<G>(a).encode(w),', 'encode_args: encode::<G>,')
 replace('self.confirmed.checked_sub(1).map(Tick)', '''match k::gc_sim_confirmed_through(self.confirmed).unwrap() {
             u64::MAX => None,
             at => Some(Tick(at)),

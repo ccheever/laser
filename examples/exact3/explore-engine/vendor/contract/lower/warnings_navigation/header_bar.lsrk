@@ -1,0 +1,221 @@
+// Part tags follow the Rust declaration from Doubt through Other.
+fn cl_wn_part(w: Slice[u32], t: Slice[u8], i:u32) -> u32:
+  facets fuel
+  if w[i+5]==1: return 1
+  if w[i]!=1: return 0
+  if cl_wn_lit(w:, t:, i:i, key:b"display", val:b"none") or cl_wn_has(w:, t:, i:i, key:b"popover") or cl_wn_eq(w:, t:, i:i, s:b"dialog"): return 1
+  if cl_wn_computed(w:, t:, i:i, key:b"role") or cl_wn_computed(w:, t:, i:i, key:b"display"): return 0
+  if cl_wn_lit(w:, t:, i:i, key:b"role", val:b"tablist"): return 5
+  if cl_wn_eq(w:, t:, i:i, s:b"text") and cl_wn_lit(w:, t:, i:i, key:b"role", val:b"heading"): return 2
+  if cl_wn_has(w:, t:, i:i, key:b"press") or cl_wn_eq(w:, t:, i:i, s:b"link"): return 6
+  if cl_wn_eq(w:, t:, i:i, s:b"button"):
+    var a=cl_wn_first(w:, i:i)
+    while w[a]==20:
+      if cl_wn_eq(w:, t:, i:a, s:b"disabled"):
+        let v=cl_wn_first(w:, i:a)
+        if w[v]!=33 or not cl_wn_eq(w:, t:, i:v, s:b"false"): return 6
+      a=cl_wn_next(w:, i:a)
+    if cl_wn_has(w:, t:, i:i, key:b"popovertarget") and not cl_wn_lit(w:, t:, i:i, key:b"popovertargetaction", val:b"hide"): return 6
+    if cl_wn_has(w:, t:, i:i, key:b"commandfor"):
+      let cmd=cl_wn_get(w:, t:, i:i, key:b"command")
+      if cl_wn_computed(w:, t:, i:i, key:b"command") or sc_ci(a:t.tail(w[cmd+3]).take(w[cmd+4]), b:b"show-modal") or sc_ci(a:t.tail(w[cmd+3]).take(w[cmd+4]), b:b"show-popover") or sc_ci(a:t.tail(w[cmd+3]).take(w[cmd+4]), b:b"toggle-popover"): return 6
+  if cl_wn_lit(w:, t:, i:i, key:b"role", val:b"status") and not cl_wn_eq(w:, t:, i:i, s:b"header"): return 7
+  if cl_wn_eq(w:, t:, i:i, s:b"text"): return 3
+  if cl_wn_eq(w:, t:, i:i, s:b"input"):
+    if cl_wn_computed(w:, t:, i:i, key:b"type"): return 0
+    if cl_wn_lit(w:, t:, i:i, key:b"type", val:b"search"): return 4
+  if sc_word_index(list:b"view box column row header nav section footer article aside main", s:t.tail(w[i+3]).take(w[i+4]))!=CL_NONE: return 8
+  return 9
+
+fn cl_wn_holds(w: Slice[u32], t: Slice[u8], node:u32, heading:bool) -> bool:
+  facets fuel
+  var i=node+12
+  while i<w[node+1]:
+    if w[i]==15:
+      i+=12
+      continue
+    if w[i]<15:
+      let k=cl_wn_part(w:, t:, i:)
+      if k==2 or (not heading and (k==0 or (k>=4 and k<=7))): return true
+      if k==8 or (heading and (k==6 or k==7)):
+        i+=12
+        continue
+    i=w[i+1]
+  return false
+
+fn cl_wn_filled(w: Slice[u32], t: Slice[u8], i:u32) -> bool:
+  return cl_wn_has(w:, t:, i:i, key:b"background-color") or cl_wn_has(w:, t:, i:i, key:b"background")
+
+fn cl_wn_symbol(w: Slice[u32], t: Slice[u8], i:u32) -> bool:
+  let e=cl_wn_pos(w:, i:)
+  return cl_wn_eq(w:, t:, i:i, s:b"image") and e!=0 and (w[e]!=30 or (w[e+4]>=7 and t.eq_at(w[e+3],b"symbol:")))
+
+fn cl_wn_glyphs(w: Slice[u32], t: Slice[u8], node:u32, row:bool) -> bool:
+  facets fuel
+  if row:
+    if cl_wn_has(w:, t:, i:node, key:b"display") and not cl_wn_computed(w:, t:, i:node, key:b"display"):
+      if not cl_wn_lit(w:, t:, i:node, key:b"display", val:b"flex"): return false
+    else if not cl_wn_eq(w:, t:, i:node, s:b"row"): return false
+    if cl_wn_has(w:, t:, i:node, key:b"flex-direction") and not cl_wn_computed(w:, t:, i:node, key:b"flex-direction") and not cl_wn_lit(w:, t:, i:node, key:b"flex-direction", val:b"row"): return false
+  else if cl_wn_filled(w:, t:, i:node): return false
+  var symbol=false
+  var text=false
+  let list=cl_wn_list(w:, i:node)
+  var i=cl_wn_first(w:, i:list)
+  while i!=0:
+    let k=cl_wn_part(w:, t:, i:)
+    if k==9 and cl_wn_symbol(w:, t:, i:):
+      if row and cl_wn_filled(w:, t:, i:): return false
+      symbol=true
+    else if row:
+      if k==2: text=true
+      if k==3 or k>=8: return false
+    else if k==3: text=true
+    else if k!=1: return false
+    i=cl_wn_next(w:, i:i)
+  return text and (row or symbol)
+
+fn cl_wn_what(w: Slice[u32], t: Slice[u8], i,k:u32, short:bool, edit d: Slice[u8], edit r: Slice[u32], pos:u32) -> u32:
+  var p=pos
+  if k==0:
+    p=cl_put(edit dst:d, pos:p, part:b"its filled box")
+  else if k==1:
+    p=cl_put(edit dst:d, pos:p, part:b"a second `input type=\x22search\x22`")
+  else if k==2:
+    p=cl_put(edit dst:d, pos:p, part:b"a second `role=\x22tablist\x22`")
+  else if k==3:
+    p=cl_put(edit dst:d, pos:p, part:b"this text")
+    if not short:
+      p=cl_put(edit dst:d, pos:p, part:b", before the heading,")
+  else if k==4:
+    p=cl_put(edit dst:d, pos:p, part:b"this text, after the subtitle,")
+  else if k==5:
+    p=cl_put(edit dst:d, pos:p, part:b"this box")
+  else if cl_wn_eq(w:, t:, i:i, s:b"button"):
+    p=cl_put(edit dst:d, pos:p, part:b"a `button` that presses nothing")
+  else:
+    p=cl_put(edit dst:d, pos:p, part:b"this `")
+    p=cl_put(edit dst:d, pos:p, part:t.tail(w[i+3]).take(w[i+4]))
+    p=cl_put(edit dst:d, pos:p, part:b"`")
+  return p
+
+fn cl_wn_bar(w: Slice[u32], t: Slice[u8], header,list:u32, edit d: Slice[u8], edit r: Slice[u32], start:u32) -> u32:
+  facets fuel
+  var missing:Arena[u32]=arena_new(0)
+  var headings:u32=0
+  var title:u32=0
+  var doubt=false
+  var placed=false
+  var tap=false
+  var avatar=false
+  var search=false
+  var tabs=false
+  var subtitle=false
+  var i=header+12
+  while i<w[header+1]:
+    if w[i]==15:
+      i+=12
+      continue
+    if w[i]>=20:
+      i=w[i+1]
+      continue
+    let k=cl_wn_part(w:, t:, i:)
+    var what:u32=0
+    var descend=false
+    if k==0: doubt=true
+    if k==2:
+      headings+=1
+      title=i
+    if k==3:
+      if title==0: what=3
+      else if subtitle: what=4
+      else: subtitle=true
+    if k==4:
+      if search: what=1
+      search=true
+      placed=true
+    if k==5:
+      if tabs: what=2
+      tabs=true
+      placed=true
+    if k==6 or k==7:
+      if (k==7 or (not tap and cl_wn_has(w:, t:, i:i, key:b"press"))) and cl_wn_holds(w:, t:, node:i, heading:true):
+        descend=true
+        if k==6: tap=true
+      else: placed=true
+    if k==8:
+      if title!=0 and not subtitle and cl_wn_glyphs(w:, t:, node:i, row:false): subtitle=true
+      else if title==0 and not avatar and cl_wn_filled(w:, t:, i:) and not cl_wn_holds(w:, t:, node:i, heading:true): avatar=true
+      else if cl_wn_holds(w:, t:, node:i, heading:false): descend=true
+      else:
+        let children=cl_wn_list(w:, i:)
+        if cl_wn_first(w:, i:children)!=0: what=5
+    if k==9:
+      let owner=w[w[i+2]+2]
+      if not cl_wn_symbol(w:, t:, i:) or cl_wn_filled(w:, t:, i:) or not cl_wn_glyphs(w:, t:, node:owner, row:true): what=6
+    if what!=0:
+      if not missing.push(i) or not missing.push(what): return CL_NONE
+    if descend: i+=12
+    else: i=w[i+1]
+  let untitled=headings==0 and placed and not avatar and missing.len==0
+  if headings!=1 and not untitled:
+    if doubt: return start
+    var p=cl_wn_begin(w:, i:header, id:b"lower-header-no-bar", edit d:, edit r:, count:start)
+    if headings==0 and placed:
+      p=cl_put(edit dst:d, pos:p, part:b"this route's `header` holds no heading, and ")
+      var which:u32=0
+      var kind:u32=0
+      if missing.len>0:
+        which=missing[0]
+        kind=missing[1]
+      p=cl_wn_what(w:, t:, i:which, k:kind, short:true, edit d:, edit r:, pos:p)
+      p=cl_put(edit dst:d, pos:p, part:b" in it is not a bar item, so on iOS it is not the navigation bar: ")
+      p=cl_put(edit dst:d, pos:p, part:CL_WN_NOT_THE_BAR)
+      p=cl_put(edit dst:d, pos:p, part:b" Give it one `text role=\x22heading\x22` (`aria-level=1` for a large title) \xe2\x80\x94 its buttons become the bar's items; or, for a bar with no title, move what is not a button below the `header`: a header of buttons alone is the bar")
+      p=cl_put(edit dst:d, pos:p, part:CL_WN_OR_NO_BAR)
+      p=cl_put(edit dst:d, pos:p, part:b" (docs/recipes/navigation-stack.md)")
+    else if headings==0:
+      p=cl_put(edit dst:d, pos:p, part:b"this route's `header` holds no heading, so on iOS it is not the navigation bar: ")
+      p=cl_put(edit dst:d, pos:p, part:CL_WN_NOT_THE_BAR)
+      p=cl_put(edit dst:d, pos:p, part:b" Give it one `text role=\x22heading\x22` (`aria-level=1` for a large title) \xe2\x80\x94 its buttons become the bar's items")
+      p=cl_put(edit dst:d, pos:p, part:CL_WN_OR_NO_BAR)
+      p=cl_put(edit dst:d, pos:p, part:b" (docs/recipes/navigation-stack.md)")
+    else:
+      p=cl_put(edit dst:d, pos:p, part:b"this route's `header` holds ")
+      p=cl_decimal(edit dst:d, pos:p, value:headings)
+      p=cl_put(edit dst:d, pos:p, part:b" headings, so on iOS it is not the navigation bar: ")
+      p=cl_put(edit dst:d, pos:p, part:CL_WN_NOT_THE_BAR)
+      p=cl_put(edit dst:d, pos:p, part:b" Keep one `text role=\x22heading\x22` and make the others plain `text` (the first text after the heading is the bar's subtitle), or move them below the `header`")
+      p=cl_put(edit dst:d, pos:p, part:CL_WN_OR_NO_BAR)
+      p=cl_put(edit dst:d, pos:p, part:b" (docs/recipes/navigation-stack.md)")
+    return cl_wn_end(edit r:, count:start, pos:p)
+  var count=start
+  if title!=0: count=cl_warnings_title_twice(w:, t:, title:, header:, list:, edit d:, edit r:, start:)
+  var j:u32=0
+  while j<missing.len:
+    let node=missing[j]
+    var p=cl_wn_begin(w:, i:node, id:b"lower-header-unplaced", edit d:, edit r:, count:)
+    p=cl_wn_what(w:, t:, i:node, k:missing[j+1], short:false, edit d:, edit r:, pos:p)
+    p=cl_put(edit dst:d, pos:p, part:b" in this route's `header` is not shown on iOS: the navigation bar there takes one heading as its title (with the symbol images beside it in its own row), the first text after it as the subtitle, one `input type=\x22search\x22`, one `role=\x22tablist\x22`, the buttons that press or are disabled and the readouts (`role=\x22status\x22`), and hides the rest of the header. Move it below the `header`, into the route's content (the scroller's first row), make it a button that presses, or, if it is a status that nothing presses (a \x22\xe2\x97\x8f Live\x22 beside the title), give it `role=\x22status\x22`; or, for a header the bar cannot hold (a chat's avatar beside the name), say `navigationBar=\x22none\x22` on the route's element and draw the row yourself (docs/recipes/chat-header.md; docs/contract-for-agents.md, \x22Tabs and stacks\x22)")
+    count=cl_wn_end(edit r:, count:, pos:p)
+    j+=2
+  return count
+
+fn cl_warnings_header_bar(w: Slice[u32], t: Slice[u8], list:u32, edit d: Slice[u8], edit r: Slice[u32]) -> u32:
+  facets fuel
+  var count:u32=0
+  var i=list
+  while i<w[list+1]:
+    if w[i]==15:
+      let node=cl_wn_after(w:, t:, list:i)
+      if w[node]==1 and cl_wn_eq(w:, t:, i:node, s:b"header") and not cl_wn_no_bar(w:, t:, i:node):
+        count=cl_wn_bar(w:, t:, header:node, list:, edit d:, edit r:, start:count)
+      if w[node]==2 or w[node]==3:
+        i=node+12
+        continue
+      if i==list: break
+    let next=w[i+1]
+    i=next
+    while i<w[list+1] and w[i]!=15:
+      i=w[i+1]
+  return count

@@ -23,35 +23,35 @@ scroll_bounds.lsrk	98	1	not bounded or (flex&4)==0	false	refused	1	if not bounde
 scroll_bounds.lsrk	133	1	not	(removed)	refused	1	if not cl_tags_valid(a): return CL_TAGS_BAD
 scroll_bounds.lsrk	137	1	"cl_tags_named(a:,p:,name:b""overflow-y"") and cl_attributes_word(a:,p:,word:b""hidden"")"	false	refused	1	"if cl_tags_named(a:,p:,name:b""overflow-y"") and cl_attributes_word(a:,p:,word:b""hidden""): return 0"
 scroll_bounds.lsrk	141	1	or	and	refused	1	if (flex&3)!=0 or cl_attributes_insets(a:,inline:false): return 0
-attrs.lsrk	34	1	"cl_same(a:name,b:b""decorations"")"	true	refused	2	"if cl_same(a:name,b:b""decorations""): return 1"
-attrs.lsrk	96	1	field!=head	true	refused	3	if field!=head:
-attrs.lsrk	197	1	<	<=	refused	3	while i<s.len-1:
-attrs.lsrk	204	1	words==1	true	refused	1	if words==1:
-attrs.lsrk	205	1	not	(removed)	refused	2	"if not cl_same(a:word,b:b""round""): return 0"
-attrs.lsrk	319	1	or	and	refused	4	if queue.len<2 or queue[0]>(queue.len-2)/2 or queue[0]>7 or codes.len%2!=0: return CL_NONE
-attrs.lsrk	326	1	>=	>	refused	2	if field>=schema.len or schema[field]>65535: return CL_NONE
-attrs.lsrk	329	1	not cl_bind_read(batch:,cells:,generation:1,index:i,edit row:rows.tail_mut(5*i))	false	refused	2	if not cl_bind_read(batch:,cells:,generation:1,index:i,edit row:rows.tail_mut(5*i)): return CL_NONE
-handlers.lsrk	13	1	"cl_same(a:event,b:b""submit"") and cl_same(a:tag,b:b""textarea"")"	true	refused	1	"if cl_same(a:event,b:b""submit"") and cl_same(a:tag,b:b""textarea""):"
-handlers.lsrk	25	1	>	>=	refused	2	if not cl_text(event) or bound>params.len: return CL_TAGS_BAD
-handlers.lsrk	25	1	not	(removed)	refused	1	if not cl_text(event) or bound>params.len: return CL_TAGS_BAD
-handlers.lsrk	47	1	not	(removed)	refused	2	"if not typed: return cl_attributes_diag(p:0,fmt:b""lower-unknown-action\x00`\x01` is not a typed action prop"",a:name,b:b"""",c:b"""",edit dst:)"
-handlers.lsrk	122	1	or	and	refused	1	if slots[i]==0 or cl_tags_named(a:names,p:slots[i]-1,name:key): return i
-handlers.lsrk	159	1	props[2*i+1]>=types.len or (i>0 and props[2*i]<=props[2*i-2])	false	refused	1	if props[2*i+1]>=types.len or (i>0 and props[2*i]<=props[2*i-2]): return CL_TAGS_BAD
-handlers.lsrk	165	1	and	or	refused	2	if ai!=CL_NONE and ai>=actions: prop=cl_attributes_prop(props:,ai:)
-handlers.lsrk	178	1	arity==CL_NONE	false	refused	2	if arity==CL_NONE: return CL_TAGS_BAD
-routes.lsrk	82	1	and	or	refused	2	"return (place.tag==1 or place.tag==3) and cl_attributes_has(a:,name:b""navigationKey"") and not cl_attributes_has(a:,name:b""navigationBack"")"
-routes.lsrk	95	1	"not cl_routes_is_route(place:,a:) or cl_attributes_has(a:,name:b""background-color"")"	false	refused	2	"if not cl_routes_is_route(place:,a:) or cl_attributes_has(a:,name:b""background-color""): return false"
-routes.lsrk	100	1	not	(removed)	refused	3	if place!=5 or not known or not cl_text(name) or not cl_tags_valid(a): return false
-routes.lsrk	163	1	flags!=0	true	refused	2	if flags!=0: active=true
-routes.lsrk	288	1	or	and	refused	1	if row.len<9 or not cl_text(presentation) or not cl_tags_valid(a) or not cl_tags_valid(ids): return false
-routes.lsrk	324	1	and	or	refused	2	return role!=CL_NONE and (attrs[role]!=1 or cl_tags_is(a:attrs,p:role,word:))
-routes.lsrk	327	1	a[x]!=1 or a[y]!=1	false	refused	2	if a[x]!=1 or a[y]!=1: return true
-routes.lsrk	334	1	or	and	refused	2	if nodes.len%3!=0 or count>links.len/2: return CL_TAGS_BAD
-match_view.lsrk	26	1	"inline or cl_same(a:tag,b:b""p"") or cl_same(a:tag,b:b""button"") or cl_same(a:tag,b:b""link"")"	false	refused	1	"if inline or cl_same(a:tag,b:b""p"") or cl_same(a:tag,b:b""button"") or cl_same(a:tag,b:b""link""): return 2047"
-match_view.lsrk	44	1	not positions.push(p)	true	refused	1	if not positions.push(p): return CL_NONE
-match_view.lsrk	77	1	ordinal>=fields	true	refused	1	if ordinal>=fields: return empty
-match_view.lsrk	137	1	==	!=	refused	1	"if pattern==0: return cl_put(edit dst:,pos:0,part:b""T"")"
-match_view.lsrk	176	1	source==2	false	refused	1	if source==2: dst[0]=114
-match_view.lsrk	188	1	outcome==0	false	refused	1	if outcome==0:
-match_view.lsrk	223	1	<	<=	refused	1	while p<names.len:
-match_view.lsrk	256	1	==	!=	refused	1	if top==CL_NONE: return CL_NONE
+attrs.lsrk	25	1	conflict	true	refused	1	"if conflict: return cl_attributes_error(p:ignore,msg:b""lower-attr-value\x00Use one safe-area property on a route or descendant. Only descendants can align"",edit dst:)"
+attrs.lsrk	67	1	(seen&1)==0 or ((seen&16)!=0 and (seen&2)==0)	false	refused	2	if (seen&1)==0 or ((seen&16)!=0 and (seen&2)==0): return false
+attrs.lsrk	156	1	!=	==	refused	3	if base_float(s:raw,single:true,edit dst:parsed.as_mut_slice())!=0: return false
+attrs.lsrk	179	1	<	<=	refused	2	while p<parts.len:
+attrs.lsrk	228	1	or	and	refused	2	if not cl_text(field) or list>2 or element>2: return CL_TAGS_BAD
+attrs.lsrk	276	1	false	true	refused	3	let first=cl_attrs_guard(tag:,name:,second:false,module:native,svg:vector,only:,hint:,kind:,bits:,edit dst:)
+attrs.lsrk	324	1	queue.len<2 or queue[0]>(queue.len-2)/2 or queue[0]>7 or codes.len%2!=0	false	refused	2	if queue.len<2 or queue[0]>(queue.len-2)/2 or queue[0]>7 or codes.len%2!=0: return CL_NONE
+attrs.lsrk	374	1	not cl_messages_write(rows:messages,data:,generation:1,edit words:,edit bytes:)	false	refused	2	if not cl_messages_write(rows:messages,data:,generation:1,edit words:,edit bytes:): return CL_NONE
+handlers.lsrk	130	1	not cl_text(pool.tail(at).take(length))	false	refused	8	if not cl_text(pool.tail(at).take(length)): return false
+handlers.lsrk	135	1	==	!=	refused	5	if hit.inference==2:
+handlers.lsrk	179	1	props[mid*2]==ai	true	refused	5	if props[mid*2]==ai: return props[mid*2+1]
+handlers.lsrk	228	1	==	!=	refused	7	if arity==CL_NONE: return CL_TAGS_BAD
+handlers.lsrk	230	1	<	<=	refused	1	for i in 0..<count:
+handlers.lsrk	233	1	tag>12 or inner>12	true	refused	6	if tag>12 or inner>12: return CL_TAGS_BAD
+handlers.lsrk	254	1	and	or	refused	7	if locals>65535 or (tag!=0 and tag!=1 and tag!=3 and tag!=4): return CL_NONE
+handlers.lsrk	254	1	!=	==	refused	7	if locals>65535 or (tag!=0 and tag!=1 and tag!=3 and tag!=4): return CL_NONE
+routes.lsrk	37	1	"cl_attributes_word(a:,p:,word:b""idle"")"	false	refused	2	"if cl_attributes_word(a:,p:,word:b""idle""): activate=1"
+routes.lsrk	85	1	==	!=	refused	2	"return (place.tag==1 or place.tag==3) and cl_attributes_has(a:,name:b""navigationKey"") and not cl_attributes_has(a:,name:b""navigationBack"")"
+routes.lsrk	153	1	not cl_tags_valid(header) or rows.len%5!=0 or selected.len==0	true	refused	2	if not cl_tags_valid(header) or rows.len%5!=0 or selected.len==0: return CL_NONE
+routes.lsrk	188	1	not equal or not cl_text(a) or not cl_text(b)	true	refused	1	if not equal or not cl_text(a) or not cl_text(b): return 0
+routes.lsrk	330	1	true	false	refused	2	if a[x]!=1 or a[y]!=1: return true
+routes.lsrk	415	1	(list.certain&control.certain&panel.certain)!=0 and fields[control.control]==1 and fields[panel.panel]==1	false	refused	2	if (list.certain&control.certain&panel.certain)!=0 and fields[control.control]==1 and fields[panel.panel]==1: stop=true
+routes.lsrk	415	1	!=	==	refused	2	if (list.certain&control.certain&panel.certain)!=0 and fields[control.control]==1 and fields[panel.panel]==1: stop=true
+routes.lsrk	483	1	used==result.len	true	refused	2	if used==result.len: return CL_NONE
+match_view.lsrk	11	1	"cl_same(a:name,b:b""color-scheme"")"	false	refused	1	"if cl_same(a:name,b:b""color-scheme""): return 1"
+match_view.lsrk	12	1	"cl_same(a:name,b:b""direction"")"	true	refused	1	"if cl_same(a:name,b:b""direction""): return 2"
+match_view.lsrk	42	1	p<existing.len	false	refused	1	while p<existing.len:
+match_view.lsrk	48	1	<	<=	refused	1	while p<frames.len:
+match_view.lsrk	141	1	>	>=	refused	1	if kind>3 or pattern>2 or not cl_text(variant): return CL_NONE
+match_view.lsrk	223	1	>=	>	refused	2	if p>=shapes.len: return CL_NONE
+match_view.lsrk	229	1	counts[i]>CL_NONE-offset	false	refused	2	if counts[i]>CL_NONE-offset: return CL_NONE
+match_view.lsrk	241	1	or	and	refused	1	if result.len<2 or ordinal>CL_NONE-offset: return CL_NONE

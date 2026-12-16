@@ -1,0 +1,92 @@
+// A string cell in the fixed companion holds tag, start, byte count.
+// The final companion word is reserved for the heap cursor. Live cells
+// are compacted at open. Canceled and despawned bytes then disappear.
+const GC_ROW_STRING: u32=9
+const GC_STAGE_LENGTH: u32=9
+const GC_STAGE_UTF8: u32=10
+const GC_STAGE_SPACE: u32=11
+
+fn gc_strings_fit(store, cells: Slice[u32], slots: u32) -> bool:
+	facets no_gc
+	if cells.len==0: return false
+	return gc_fixed_fits(store:, cells: cells.take(cells.len-1), slots:)
+
+fn gc_strings_open(edit store, edit cells: Slice[u32], edit heap, edit scratch: Slice[u8], slots, n: u32) -> bool:
+	facets no_gc, fuel
+	if not gc_strings_fit(store:, cells:, slots:) or store[3]!=0: return false
+	let stride=1+3*slots
+	var used: u32=0
+	// Read and validate before touching any live offset or opening a batch.
+	for index in 0..<store[1]:
+		let row=stride*index
+		let entity=GcEntity(index:, generation: cells[row])
+		if not gc_world_alive(store:, entity:): continue
+		for slot in 0..<slots:
+			let pos=row+1+3*slot
+			if cells[pos]!=GC_ROW_STRING: continue
+			let start=cells[pos+1]
+			let len=cells[pos+2]
+			if start>heap.len or len>heap.len-start or len>heap.len-used: return false
+			if used>scratch.len or len>scratch.len-used: return false
+			for i in 0..<len:
+				scratch[used+i]=heap[start+i]
+			used+=len
+	if not gc_fixed_open(edit store:, edit cells:, slots:, n:): return false
+	for j in 0..<used:
+		heap[j]=scratch[j]
+	var next: u32=0
+	for index in 0..<store[1]:
+		let row=stride*index
+		let entity=GcEntity(index:, generation: cells[row])
+		if not gc_world_alive(store:, entity:): continue
+		for slot in 0..<slots:
+			let pos=row+1+3*slot
+			if cells[pos]!=GC_ROW_STRING: continue
+			cells[pos+1]=next
+			next+=cells[pos+2]
+	cells[cells.len-1]=used
+	return true
+
+fn gc_strings_stage(edit store, edit cells: Slice[u32], edit heap: Slice[u8], saved: Slice[u64], widths: Slice[u8], column: u64, k: u32, bytes: Slice[u8]) -> GcUnstaged:
+	facets no_gc, fuel
+	if not gc_strings_fit(store:, cells:, slots: widths.len): return GcUnstaged(status: GC_STAGE_SHAPE, at: 0, column:)
+	if store[3]==0: return GcUnstaged(status: GC_STAGE_CLOSED, at: 0, column:)
+	let slot=gc_staging_column(saved:, id: column)
+	if slot>=widths.len or as_u32(widths[slot])!=GC_ROW_STRING or column==GC_WORLD_TRANSFORM:
+		return gc_fixed_stage(edit store:, edit cells:, saved:, widths:, column:, k:, bytes:)
+	if k>=store[2]: return GcUnstaged(status: GC_STAGE_PAST, at: 0, column:)
+	let pending=gc_world_layout(store.len).capacity*(1+3*widths.len)
+	let pos=pending+3*(k*widths.len+slot)
+	if cells[pos]!=0: return GcUnstaged(status: GC_STAGE_DUPLICATE, at: 0, column:)
+	if bytes.len<4: return GcUnstaged(status: GC_STAGE_END, at: bytes.len, column:)
+	let len=bytes.read_u32_le(0)
+	if len>bytes.len-4: return GcUnstaged(status: GC_STAGE_LENGTH, at: 0, column:)
+	let value=bytes.tail(4).take(len)
+	if not gd_utf8(src: value): return GcUnstaged(status: GC_STAGE_UTF8, at: 0, column:)
+	if len+4!=bytes.len: return GcUnstaged(status: GC_STAGE_TRAILING, at: len+4, column:)
+	let start=cells[cells.len-1]
+	if start>heap.len or len>heap.len-start: return GcUnstaged(status: GC_STAGE_SPACE, at: start, column:)
+	for i in 0..<len:
+		heap[start+i]=value[i]
+	cells[pos+1]=start
+	cells[pos+2]=len
+	cells[pos]=GC_ROW_STRING
+	cells[cells.len-1]=start+len
+	return GcUnstaged(status: GC_STAGE_OK, at: 0, column:)
+
+fn gc_strings_get(store, cells: Slice[u32], heap: Slice[u8], slots, slot: u32, entity: GcEntity, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var words: FixedArray[u32, 2]=fixed_new()
+	let pair=words.as_mut_slice()
+	if gc_fixed_get(store:, cells:, slots:, slot:, entity:, edit dst: pair)!=GC_ROW_STRING: return GD_NONE
+	let start=pair[0]
+	let count=pair[1]
+	if start>heap.len or count>heap.len-start: return GD_NONE
+	return gd_copy(edit dst:, at: 0, src: heap.tail(start).take(count))
+
+fn gc_strings_reason(issue: GcUnstaged, edit text: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if text.len<64: return 0
+	if issue.status==GC_STAGE_LENGTH: return gd_copy(edit dst: text, at: 0, src: b"offset 0 does not hold a length within the bytes")
+	if issue.status==GC_STAGE_UTF8: return gd_copy(edit dst: text, at: 0, src: b"offset 0 does not hold UTF-8")
+	return gc_fixed_reason(issue:, edit text:)

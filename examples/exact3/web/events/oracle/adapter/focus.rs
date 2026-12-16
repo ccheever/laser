@@ -1,12 +1,16 @@
 extern crate event_bindings as k;
+use crate::event_view::{view, View, NONE};
 use crate::{expr, plan::Plan, projection::props};
 use exact_kernel_style::PropId;
 use exact_plan::Value;
 
-fn arms(p: &Plan, site: usize) -> Vec<u32> {
-    let mut result = vec![];
-    for arm in props::idref::arms(p, site) {
-        let id = p.arm(arm).region;
+fn arms(p: &Plan, v: &View, site: usize) -> Vec<u32> {
+    let mut path = vec![0; p.regions.len()];
+    let n = k::web_focus_path(&v.nodes, &v.regions, &v.arms, site as u32, &mut path).unwrap();
+    path.truncate(n.try_into().expect("invalid focus ancestry"));
+    let mut result = Vec::with_capacity(3 * path.len());
+    for arm in path.into_iter().rev() {
+        let id = exact_plan::RegionsId(v.arms[arm as usize]);
         let r = p.region(id);
         let scope = props::site_scope(p, r.parent, r.arm);
         let (tag, payload) = match expr::constant(p, r.subject, &scope) {
@@ -14,36 +18,7 @@ fn arms(p: &Plan, site: usize) -> Vec<u32> {
             Some(Value::List(xs)) => (2, xs.len() as u32),
             _ => (0, 0),
         };
-        let mut ids = r.arms.iter().map(|a| a.0);
-        let mut ops = [u32::MAX; 4];
-        let (mut bits, mut callee, mut len) = (0, 0, 0);
-        for (at, op) in exact_plan::bytecode::instructions(p.code(r.subject))
-            .take(4)
-            .enumerate()
-        {
-            len += 1;
-            if let Ok(op) = op {
-                ops[at] = op.op as u32;
-                if at == 0 {
-                    bits = op.number.to_bits();
-                }
-                if at == 1 {
-                    callee = op.args[0];
-                }
-            }
-        }
-        let value = k::web_focus_arm(
-            r.kind as u32,
-            arm.0,
-            ids.next().unwrap_or(u32::MAX),
-            ids.next().unwrap_or(u32::MAX),
-            tag,
-            payload,
-            &ops[..len],
-            callee,
-            bits,
-        )
-        .unwrap();
+        let value = k::web_focus_region(&v.regions, &v.arms, &p.code, arm, tag, payload).unwrap();
         result.extend([id.0, r.kind as u32, value]);
     }
     result
@@ -53,7 +28,7 @@ fn included(p: &Plan, site: usize) -> bool {
     crate::regions::included(p, node.parent, node.arm)
 }
 pub(crate) fn reachable(p: &Plan, site: usize) -> bool {
-    k::web_focus_reachable(included(p, site) as u32, &arms(p, site)).unwrap()
+    k::web_focus_reachable(included(p, site) as u32, &arms(p, &view(p), site)).unwrap()
 }
 pub(crate) fn validate(
     p: &Plan,
@@ -64,25 +39,56 @@ pub(crate) fn validate(
     if from.is_some_and(|i| !reachable(p, i)) {
         return Ok(());
     }
-    let origin = from.map_or_else(Vec::new, |i| arms(p, i));
-    let aliases = p.facts.dialog_row_ids.borrow();
-    let mut state = 0;
-    let query = |phase, s: Option<&str>| {
-        k::web_focus_query(
-            phase,
-            s.is_some() as u32,
-            s.unwrap_or("").as_bytes(),
-            id.as_bytes(),
-        )
-        .unwrap()
-    };
-    for i in 0..p.nodes.len() {
-        let mut request = query(0, aliases.get(&i).map(String::as_str));
-        if request == 1 {
-            request = query(1, props::literal(p, i, PropId::Id).as_deref());
+    let v = view(p);
+    let origin = from.map_or_else(Vec::new, |i| arms(p, &v, i));
+    let mut names = vec![];
+    let mut aliases = vec![NONE; 2 * p.nodes.len()];
+    for (&i, name) in p.facts.dialog_row_ids.borrow().iter() {
+        if i >= p.nodes.len() {
+            continue;
         }
-        if request == 2 && included(p, i) {
-            state = k::web_focus_step(&origin, &arms(p, i), state).unwrap();
+        aliases[i * 2] = names.len().try_into().unwrap();
+        aliases[i * 2 + 1] = name.len().try_into().unwrap();
+        names.extend_from_slice(name.as_bytes());
+    }
+    let mut state = 0;
+    let mut start = 0;
+    loop {
+        let next = k::web_focus_next(
+            &v.nodes,
+            &v.bindings,
+            &v.strs,
+            &p.code,
+            &v.text,
+            &aliases,
+            &names,
+            id.as_bytes(),
+            PropId::Id as u32,
+            start,
+        )
+        .unwrap();
+        if next == -1 {
+            break;
+        }
+        let request = u32::try_from(next).expect("invalid alias table");
+        let i = (request >> 1) as usize;
+        start = (request >> 1) + 1;
+        if request & 1 != 0 {
+            let literal = props::literal(p, i, PropId::Id);
+            if k::web_focus_query(
+                1,
+                literal.is_some() as u32,
+                literal.as_deref().unwrap_or("").as_bytes(),
+                id.as_bytes(),
+            )
+            .unwrap()
+                != 2
+            {
+                continue;
+            }
+        }
+        if included(p, i) {
+            state = k::web_focus_step(&origin, &arms(p, &v, i), state).unwrap();
         }
     }
     match k::web_focus_result(state).unwrap() {
@@ -95,7 +101,10 @@ pub(crate) fn validate(
 }
 pub(crate) fn row(p: &Plan, site: usize) -> String {
     let enabled = crate::commands::selected(p).focus;
-    let has = enabled && props::has_prop(p, site, PropId::Id);
+    let has = enabled && {
+        let v = view(p);
+        k::web_focus_has_id(&v.nodes, &v.bindings, site as u32, PropId::Id as u32).unwrap()
+    };
     let node = p.node(exact_plan::NodesId(site as u32));
     let repeated = has && crate::admission::repeated(p, node.parent, node.arm);
     let alias = repeated

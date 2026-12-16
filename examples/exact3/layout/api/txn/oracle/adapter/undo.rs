@@ -29,7 +29,7 @@ impl LayoutJob {
                 (4,Some(key))
             }
             Remove{removed,observed,accepted_root} => {
-                let key=removed.key;
+                let key=removed.key();
                 removed_slot=Some(removed); observation=observed; root=accepted_root;
                 (5,Some(key))
             }
@@ -92,7 +92,7 @@ impl LayoutJob {
         let (tag,now,former,dest)=match item {
             TxnUndo::Insert{key,..} => (1,tree.parent(*key),None,None),
             TxnUndo::Reparent{key,old_parent,new_parent,..} => (4,tree.parent(*key),*old_parent,Some(*new_parent)),
-            TxnUndo::Remove{removed,..} => (5,None,removed.parent,None),
+            TxnUndo::Remove{removed,..} => (5,None,removed.parent(),None),
             _ => (0,None,None,None),
         };
         let action=txn_k::la_txn_order_parent(tag,now.is_some(),former.is_some()).unwrap();

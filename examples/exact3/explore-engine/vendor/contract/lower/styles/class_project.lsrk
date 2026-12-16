@@ -1,0 +1,63 @@
+// Literal eligibility here differs from shorthands::literals. A number
+// is literal, but a match or let is not, even with literal results.
+fn cl_class_literal(kinds: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var pending: u32=1
+  var literal=true
+  for i in 0..<kinds.len:
+    if pending==0: return CL_NONE
+    let kind=kinds[i]
+    if kind==4:
+      if pending==CL_NONE: return CL_NONE
+      pending+=1
+    else:
+      if kind>4: return CL_NONE
+      if kind==0: literal=false
+      pending-=1
+  if pending!=0: return CL_NONE
+  if literal: return 1
+  return 0
+
+// The caller supplies the target discriminant, the values pass's
+// four_sided result, and the number of completed components.
+@export_abi
+pub fn cl_styles_class_project(name, rows, kinds: Slice[u8], target: u32, box_rows: bool, reply, count: u32) -> u64:
+  facets no_gc, fuel
+  if not cl_text(name) or reply>3: return CL_TAGS_BAD
+  if reply==0 and count!=0: return CL_TAGS_BAD
+  let literal=cl_class_literal(kinds)
+  if literal==CL_NONE: return CL_TAGS_BAD
+  if reply==3: return 0
+  if target==0:
+    if rows.len==1: return cl_tags_failure(p: 4, size: 1)
+    if not box_rows: return 0
+    if reply==0: return cl_tags_failure(p: 1, size: 0)
+    if reply==1:
+      if literal==0: return 0
+      return cl_tags_failure(p: 4, size: rows.len)
+    if count<rows.len: return cl_tags_failure(p: 5, size: count)
+    return cl_tags_failure(p: 5, size: rows.len)
+  if target!=4 and target!=5: return 0
+  if target==5 and cl_same(a: name.tail(cl_tags_state_offset(name)), b: b"font"): return 0
+  if reply==1 or count>rows.len: return CL_TAGS_BAD
+  if count==rows.len: return cl_tags_failure(p: 5, size: count)
+  if target==4: return cl_tags_failure(p: 3, size: count)
+  return cl_tags_failure(p: 2, size: count)
+
+// The first single-row style spelling in declaration order wins.
+// Zero means this row has no longhand. State prefixes include the space.
+@export_abi
+pub fn cl_styles_class_longhand(name: Slice[u8], row: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not cl_text(name) or row>255: return CL_NONE
+  let table=CL_STYLE_NAMES_STYLE_NAMES
+  let offsets=CL_STYLE_OFFSET
+  for j in 0..<offsets.len/2:
+    let at=offsets.read_u16_le(j*2)
+    if table[at+2]!=0 or table[at+3]!=1: continue
+    if as_u32(table[at+4])!=row: continue
+    let prefix=name.take(cl_tags_state_offset(name))
+    let start=cl_put(edit dst:, pos: 0, part: prefix)
+    let key=table.tail(at+5).take(as_u32(table[at]))
+    return cl_put(edit dst:, pos: start, part: key)
+  return 0

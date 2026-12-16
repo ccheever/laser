@@ -1,0 +1,44 @@
+// Ordered sweep entries retain both full entity keys, the two part
+// ordinals and the two gathered body slots. The support word comes
+// from physics/core's tier_sweep_paths. Equal keys are not coalesced.
+pub record P3SweepRow:
+	low: u64
+	high: u64
+	low_part: u32
+	high_part: u32
+	a: u32
+	b: u32
+	restitution: f32
+	approach_x: f32
+	approach_y: f32
+	approach_z: f32
+	support: u32
+
+pub fn p3_sweep_create(low, high: u64, low_part, high_part, a, b: u32, restitution, x, y, z: f32, support: u32) -> P3SweepRow:
+	requires support<=3
+	return P3SweepRow(low:, high:, low_part:, high_part:, a:, b:, restitution:, approach_x: x, approach_y: y, approach_z: z, support:)
+
+pub fn p3_sweep_append(edit rows: Arena[P3SweepRow], row: P3SweepRow, bodies: u32) -> bool:
+	requires row.support<=3
+	if row.a>=bodies or row.b>=bodies: return false
+	return rows.push(row)
+
+pub fn p3_sweep_find(rows: Arena[P3SweepRow], low, high: u64, low_part, high_part: u32) -> u32:
+	facets fuel
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		if row.low==low and row.high==high and row.low_part==low_part and row.high_part==high_part: return i
+	return rows.len
+
+pub fn p3_sweep_update(edit rows: Arena[P3SweepRow], slot, support: u32) -> bool:
+	requires slot<rows.len and support<=3
+	var row=rows.at(slot)
+	let changed=row.support!=support
+	row.support=support
+	rows[slot]=row
+	return changed
+
+pub fn p3_sweep_clear(edit rows: Arena[P3SweepRow]) -> u32:
+	let count=rows.len
+	rows.clear()
+	return count

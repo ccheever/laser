@@ -12,6 +12,7 @@ gc_saves_description
 gc_saves_diagnostic
 gc_saves_digest
 gc_saves_direct
+gc_saves_events
 gc_saves_field
 gc_saves_fits
 gc_saves_flatten
@@ -20,6 +21,7 @@ gc_saves_hops
 gc_saves_input
 gc_saves_inspect
 gc_saves_label
+gc_saves_members
 gc_saves_message
 gc_saves_nested
 gc_saves_parse
@@ -29,10 +31,13 @@ gc_saves_prepare
 gc_saves_queue
 gc_saves_rate
 gc_saves_refusal
+gc_saves_registered
 gc_saves_removed
 gc_saves_restore
 gc_saves_rewrite
 gc_saves_routes
+gc_saves_scalar
+gc_saves_scalar_bytes
 gc_saves_slot
 gc_saves_step
 gc_saves_target

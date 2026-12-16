@@ -1,0 +1,40 @@
+file	line	class	was	became	result	seconds	source
+presentation.lsrk	6	1	==	!=	refused	1	return engine==presented
+presentation.lsrk	13	1	explicit	false	refused	1	if explicit: target=wanted
+presentation.lsrk	13	1	explicit	true	refused	2	if explicit: target=wanted
+presentation.lsrk	15	1	true	false	refused	1	return ses_presented(revisions:, wanted: target, hostless: true, edit dst:)
+presentation.lsrk	20	1	not	(removed)	refused	2	if not accepted: return seen
+presentation.lsrk	20	1	not accepted	true	refused	1	if not accepted: return seen
+presentation.lsrk	20	1	not accepted	false	refused	2	if not accepted: return seen
+presentation.lsrk	21	1	take	false	refused	1	if take:
+presentation.lsrk	21	1	take	true	refused	2	if take:
+presentation.lsrk	32	1	and	or	refused	2	return width>0 and width<2139095040 and height>0 and height<2139095040 and font>0 and font<2139095040
+presentation.lsrk	32	1	and	or	refused	1	return width>0 and width<2139095040 and height>0 and height<2139095040 and font>0 and font<2139095040
+presentation.lsrk	32	1	>	>=	refused	1	return width>0 and width<2139095040 and height>0 and height<2139095040 and font>0 and font<2139095040
+presentation.lsrk	32	1	>	>=	refused	1	return width>0 and width<2139095040 and height>0 and height<2139095040 and font>0 and font<2139095040
+presentation.lsrk	32	1	and	or	refused	1	return width>0 and width<2139095040 and height>0 and height<2139095040 and font>0 and font<2139095040
+presentation.lsrk	32	1	>	>=	refused	2	return width>0 and width<2139095040 and height>0 and height<2139095040 and font>0 and font<2139095040
+presentation.lsrk	32	1	and	or	refused	2	return width>0 and width<2139095040 and height>0 and height<2139095040 and font>0 and font<2139095040
+presentation.lsrk	32	1	<	<=	refused	1	return width>0 and width<2139095040 and height>0 and height<2139095040 and font>0 and font<2139095040
+presentation.lsrk	32	1	and	or	refused	2	return width>0 and width<2139095040 and height>0 and height<2139095040 and font>0 and font<2139095040
+presentation.lsrk	32	1	<	<=	refused	1	return width>0 and width<2139095040 and height>0 and height<2139095040 and font>0 and font<2139095040
+presentation.lsrk	32	1	<	<=	refused	2	return width>0 and width<2139095040 and height>0 and height<2139095040 and font>0 and font<2139095040
+presentation.lsrk	32	3	2139095040	2139095041	refused	2	return width>0 and width<2139095040 and height>0 and height<2139095040 and font>0 and font<2139095040
+presentation.lsrk	32	3	2139095040	2139095041	refused	2	return width>0 and width<2139095040 and height>0 and height<2139095040 and font>0 and font<2139095040
+presentation.lsrk	32	3	2139095040	2139095039	refused	2	return width>0 and width<2139095040 and height>0 and height<2139095040 and font>0 and font<2139095040
+presentation.lsrk	32	3	0	1	refused	2	return width>0 and width<2139095040 and height>0 and height<2139095040 and font>0 and font<2139095040
+presentation.lsrk	32	3	2139095040	2139095041	refused	2	return width>0 and width<2139095040 and height>0 and height<2139095040 and font>0 and font<2139095040
+presentation.lsrk	32	3	2139095040	2139095039	refused	2	return width>0 and width<2139095040 and height>0 and height<2139095040 and font>0 and font<2139095040
+presentation.lsrk	32	3	0	1	refused	2	return width>0 and width<2139095040 and height>0 and height<2139095040 and font>0 and font<2139095040
+presentation.lsrk	32	3	2139095040	2139095039	refused	1	return width>0 and width<2139095040 and height>0 and height<2139095040 and font>0 and font<2139095040
+presentation.lsrk	32	3	0	1	refused	2	return width>0 and width<2139095040 and height>0 and height<2139095040 and font>0 and font<2139095040
+presentation.lsrk	36	1	not selected or not tracked	false	refused	1	if not selected or not tracked: return true
+presentation.lsrk	36	1	true	false	refused	1	if not selected or not tracked: return true
+presentation.lsrk	36	1	not selected or not tracked	true	refused	1	if not selected or not tracked: return true
+presentation.lsrk	36	1	not	(removed)	refused	1	if not selected or not tracked: return true
+presentation.lsrk	36	1	or	and	refused	1	if not selected or not tracked: return true
+presentation.lsrk	36	1	not	(removed)	refused	2	if not selected or not tracked: return true
+presentation.lsrk	37	1	==	!=	refused	1	return readable and written.len==current.len and current.eq_at(0,written)
+presentation.lsrk	37	1	and	or	refused	1	return readable and written.len==current.len and current.eq_at(0,written)
+presentation.lsrk	37	1	and	or	refused	2	return readable and written.len==current.len and current.eq_at(0,written)
+presentation.lsrk	37	3	0	1	refused	2	return readable and written.len==current.len and current.eq_at(0,written)

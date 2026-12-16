@@ -62,3 +62,60 @@ the combined replay. On the restart fault_local.lsrk returned
 because mode 2 already returns whenever own is true. The
 deterministic fault now excludes computed local reads by using
 mode < 1. It must fail a test with an authored local row.
+
+[observed] On 3214567e the stock tree emitted 50 more records
+across the web and neutral columns and the four combinations of
+local and document insets. The full 470 records matched in the
+runtime overlay. Skipping each of the 21 tree bindings in turn
+changed the result or failed the example. The focused replay ran
+35 tests on optimized native, ASan and UBSan, Pilot and Wasm.
+The Wasm build reported 376 of 598 Lean sites approved. All 22 new
+targeted faults were detected. The first sweep of starts.lsrk found
+a missing test for a nonmatching group role. The private state test
+now checks the case-sensitive RadioGroup spelling.
+
+[observed] The first overlay replacement left a detached comment
+and rustc failed with E0584, “found a documentation comment that
+doesn't document anything”. Include the preceding documentation
+in the replaced range. The focused test initially used the reserved
+name out and unavailable as_f32. The compiler reported LSR0002 and
+LSR0102. The fixture now uses a float counter and an output buffer.
+
+[observed] The header, tab bar, segmented, web control and neutral
+control templates at this pin contain constant values. K stores the
+metric values, role IDs and StyleId bits in initial.lsrk. Template 4
+gets the selected schema weight and the column's optional leading,
+including the iOS root-size calculation from the lengths provider.
+The Rust overlay materializes each requested typed field and caches
+the resulting carrier. It no longer constructs the templates.
+
+The stock example compared the complete sets of supplied IDs and
+their row values for nine platform starts, plus all eleven named
+styles at six columns and three root sizes. It checks the empty
+written mask and empty relative table. For mask-only rows it checks
+the mask, leaving values to the schema defaults. The 207 additional
+records brought the focused comparison to 677. All 44 tests passed
+on native O3, native ASan and UBSan, Pilot and Node. The Wasm build
+reported 440 of 675 Lean sites approved. All 677 records matched the
+instrumented overlay. Its 22 required bindings each changed the result
+or caused a failure when skipped.
+All sixteen targeted mutations of the initial templates were detected.
+
+On the later sweep the new start-role test caught the lone surviving
+change. Across topology, walk, cascade, starts and initial, 199 of 200
+changes were detected. The other change is the same capacity assignment
+already recorded in mutation-survivors.tsv.
+
+A cursor using an imported record now owns front and back state
+on the K side. It preserves lazy errors and repeated child IDs.
+The query example added 60 records for interleaved cursor directions,
+inherited color schemes and font references. Native O3, ASan and
+UBSan and Pilot passed 48 tests. The instrumented adapter matched
+all 737 stock records.
+
+The query replay passed 48 Node tests, with 456 of 724 Wasm
+Lean sites approved. Every one of the 25 tree binding omissions
+caused a difference. All ten targeted query faults and 40 generated
+query mutations were detected. The six tree sweeps total 240 seeds,
+239 detections and one equivalent change. These focused results
+are independent of the combined check.

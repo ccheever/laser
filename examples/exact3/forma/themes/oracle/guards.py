@@ -42,6 +42,32 @@ def compare(c,stock):
         for i in 8..12 {dst.swap(i,i+4)}
     }
 """+changed[pos:]
+    replacements={
+        "sheet":"dst[0]^=1",
+        "literal":"if out_ret>=2 && dst[0]==4 { dst[1]=b'x' }",
+        "replies":"""
+        let read=|p:usize| u32::from_le_bytes(dst[p..p+4].try_into().unwrap()) as usize;
+        let table=read(4);
+        let mut offset=None;
+        for i in 0..read(table) {
+            let group=read(table+4+4*i);
+            let values=read(group+8);
+            if read(values)==0 {continue}
+            let pair=read(values+4);
+            let value=read(pair+4);
+            if read(value)>0 && dst[value+4].is_ascii_digit() {
+                offset=Some(value+4);
+                break
+            }
+        }
+        if let Some(p)=offset {dst[p]=if dst[p]==b'7' {b'8'} else {b'7'}}
+        """,
+        "axes":"if out_ret>13 { dst[4]=b'T' }",
+    }
+    for op, replacement in replacements.items():
+        pos=changed.index("    Ok(out_ret)",changed.index("pub fn forma_theme_"+op+"("))
+        hook='    if out_ret!=u32::MAX && std::env::var("FORMA_SKIP").as_deref()==Ok("alter_'+op+'") {'+replacement+'}\n'
+        changed=changed[:pos]+hook+changed[pos:]
     c.write(bindings,changed)
     try:
         exe=build(c,target,True)
@@ -62,5 +88,10 @@ def compare(c,stock):
         assert reordered is not None and reordered!=control
         c.stage['changed_retained_order']='output'
         c.stage['skipped_bindings']=detected
+        c.stage['changed_theme_replies']={}
+        for op in replacements:
+            answer=observe(exe,"alter_"+op)
+            assert answer!=control,op
+            c.stage['changed_theme_replies'][op]='panic' if answer is None else 'output'
     finally:
         c.write(bindings,original)

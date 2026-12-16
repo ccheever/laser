@@ -170,16 +170,10 @@ pub fn cl_var_tokens_reads_owner(text: Slice[u8]) -> bool:
 pub fn cl_var_tokens_fallback_warning(call: Slice[u8], count: u32, edit dst: Slice[u8]) -> u32:
   facets no_gc, fuel
   if count==0: return 0
-  if not cl_text(call): return CL_NONE
-  var start=call.len
-  if call.len>=4:
-    if call.len==4 or (call[4]&192)!=128: start=cl_params_skip(s: call, pos: 4)
-  if call.len-start>=2 and call.eq_at(start, b"--"): start=start+2
-  var end=start
-  while end<call.len and call[end]!=44 and call[end]!=41: end=end+1
-  let inner=call.tail(start).take(end-start)
-  let r=cl_params_trim(inner)
-  let name=inner.tail(r.start).take(r.length)
+  let bounds=cl_var_tokens_call_name(call)
+  if bounds==0xffffffffffffffff: return CL_NONE
+  let start=as_u32(bounds)
+  let name=call.tail(start).take(as_u32(bounds>>32)-start)
   var n=cl_put(edit dst:, pos: 0, part: b"`")
   n=cl_put(edit dst:, pos: n, part: call)
   n=cl_put(edit dst:, pos: n, part: b"`: `")

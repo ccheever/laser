@@ -1,3 +1,8 @@
+fn work_words(n: usize) -> Option<usize> {
+    let count = n.checked_mul(10)?;
+    u32::try_from(count).ok()?;
+    Some(count)
+}
 fn invoke(w: &Input) -> (Output, [u32; 8]) {
     let src = w.document();
     let mut grow = 1usize;
@@ -5,6 +10,7 @@ fn invoke(w: &Input) -> (Output, [u32; 8]) {
         let n = (w.ops.len() + w.items.len() + w.words.len() + w.bytes.len() + 256)
             .checked_mul(grow)
             .unwrap();
+        let scratch = work_words(n).expect("normalization loan exceeds u32 length");
         let mut d = Output {
             rows: vec![0; 4 * n],
             cells: vec![0; n],
@@ -20,7 +26,7 @@ fn invoke(w: &Input) -> (Output, [u32; 8]) {
             &src.ranges,
             &src.edges,
             &src.bytes,
-            &mut vec![0; n * 10],
+            &mut vec![0; scratch],
             &mut d.rows,
             &mut d.cells,
             &mut d.ranges,

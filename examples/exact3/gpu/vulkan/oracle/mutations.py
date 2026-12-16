@@ -38,7 +38,9 @@ def targeted(s, commands):
         if not p.stdout.startswith("{"):
             raise RuntimeError((name,p.stdout,p.stderr))
         stats = json.loads(p.stdout)
-        assert p.returncode and stats["failed"]>0, (name,stats)
+        import laser_report
+        assert p.returncode == 1
+        laser_report.check(stats,s/"fault.lsrk",fault=True)
         refused[name] = stats["failed"]
     return refused
 

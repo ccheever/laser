@@ -1,0 +1,17 @@
+file	line	class	was	became	result	seconds	source
+editing/capture.lsrk	10	1	walk.len%5!=0	false	refused	19	if walk.len%5!=0: return -1
+editing/capture.lsrk	15	1	tag==0	true	refused	15	if tag==0: continue
+editing/capture.lsrk	15	1	==	!=	refused	10	if tag==0: continue
+editing/capture.lsrk	17	1	==	!=	refused	12	if tag!=1 or file==0: return -1
+editing/capture.lsrk	17	1	tag!=1 or file==0	false	refused	14	if tag!=1 or file==0: return -1
+editing/capture.lsrk	17	1	or	and	refused	18	if tag!=1 or file==0: return -1
+editing/capture.lsrk	17	1	tag!=1 or file==0	true	refused	16	if tag!=1 or file==0: return -1
+editing/capture.lsrk	21	1	or	and	refused	13	if keys.len<n*3 or origin.len<n*2 or order.len<n: return -1
+editing/capture.lsrk	21	1	or	and	refused	15	if keys.len<n*3 or origin.len<n*2 or order.len<n: return -1
+editing/capture.lsrk	21	1	keys.len<n*3 or origin.len<n*2 or order.len<n	true	refused	18	if keys.len<n*3 or origin.len<n*2 or order.len<n: return -1
+editing/capture.lsrk	21	1	<	<=	refused	15	if keys.len<n*3 or origin.len<n*2 or order.len<n: return -1
+editing/capture.lsrk	21	1	<	<=	refused	16	if keys.len<n*3 or origin.len<n*2 or order.len<n: return -1
+editing/capture.lsrk	23	1	not ses_call_key(edit sites:,slot: i,edit key: keys.tail_mut(i*3))	false	refused	1	if not ses_call_key(edit sites:,slot: i,edit key: keys.tail_mut(i*3)): return -1
+editing/capture.lsrk	23	1	not	(removed)	refused	14	if not ses_call_key(edit sites:,slot: i,edit key: keys.tail_mut(i*3)): return -1
+editing/capture.lsrk	27	1	not ses_edit_calls(keys: keys.take(n*3),edit order: order.take_mut(n))	false	refused	18	if not ses_edit_calls(keys: keys.take(n*3),edit order: order.take_mut(n)): return -1
+editing/capture.lsrk	27	1	not ses_edit_calls(keys: keys.take(n*3),edit order: order.take_mut(n))	true	refused	13	if not ses_edit_calls(keys: keys.take(n*3),edit order: order.take_mut(n)): return -1
