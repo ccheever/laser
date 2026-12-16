@@ -44,7 +44,7 @@ input::contacts::Anchors	storage	game/core/src/input.rs,game/core/src/input/cont
 input::Input held and edge vectors	storage	game/core/src/input.rs,game/core/tests/edges.rs	2231	published
 game/store::Marks / ChangedPages	storage	game/core/src/engine.rs,game/core/src/present/targets.rs,game/core/tests/dense.rs,game/core/tests/gather.rs,game/core/tests/present_fixes.rs	2222	published
 outbox::Message / Cue backing	storage	game/core/src/outbox.rs,game/core/src/sim.rs,game/core/tests/edges.rs	2176	published
-present::PendingBreaks	storage	game/core/src/present.rs,game/core/src/present/driver.rs,game/core/src/sim/presentation.rs,game/core/src/tests/present_prepare.rs	2085	open
+present::PendingBreaks	storage	game/core/src/present.rs,game/core/src/present/driver.rs,game/core/src/sim/presentation.rs,game/core/src/tests/present_prepare.rs	2085	published
 present::Run declaration index	map	game/core/src/present.rs,game/core/src/present/publish.rs,game/core/src/tests/scope_turns.rs,game/core/tests/present_fixes.rs	2082	open
 present::Wake	callback	game/core/src/present.rs,game/core/src/present/scopes.rs,game/core/src/present/targets.rs,game/core/tests/gather.rs	2082	open
 game/store::Work / PresentWork	object	game/core/src/present.rs,game/core/src/present/targets.rs,game/core/src/tests/present_table.rs,game/core/tests/cow_paging_020.rs,game/core/tests/gather.rs	2034	published

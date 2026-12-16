@@ -930,3 +930,21 @@ gc_mail_return consumes the loan. A copied handle cannot return the
 same slot twice or read a recycled slot. gc_mail_clear refuses any
 active reader. The simulation may release the backing after the last
 clear. Borrowing and capture refuse exhausted identifiers.
+
+## Pending presentation breaks
+
+Import shared/breaks.lsrk and the break_ops.lsrk sibling from
+oracle/base/breaks_provider.py. A standalone join with Frames can use
+joined(frames=True). The simulation keeps GcPresentBreaks with a u32
+link arena, a GcBreakPair arena and the ordered GcEntity arena. Start
+empty and preserve these three arenas together across frames.
+
+Call gc_breaks_push after hierarchy filtering. The first occurrence
+of an entity index appends a row. A new generation replaces that row
+in place until the next take. On allocation refusal the previous live
+prefix is unchanged. gc_breaks_copy returns the count, or u64::MAX
+for a short destination. Each word stores index in its low 32 bits and
+generation in its high 32 bits. Use take=false for proof and preview.
+Take only at the consuming presentation step. Copy to separate storage
+retained through the last reader. On rollback clear the count with
+the world breaks, keeping the directory for validated reuse.

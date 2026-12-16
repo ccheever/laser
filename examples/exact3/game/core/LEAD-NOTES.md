@@ -3281,3 +3281,17 @@ The publication supplies K storage and lifetime checks. The Rust
 adapter still transports images. Verify the joined simulation and
 save clients before raising coverage. Typed decode stays open for
 the concrete Data constructors and user-defined decoders.
+
+## Presentation break directory
+
+### Frames, Views and Tree
+
+Use shared/breaks.lsrk with break_ops from oracle/base/breaks_provider.py
+for Epochs.pending and the ordered world.breaks list. See EXPORTS
+for the three arenas. At hierarchy propagation use gc_breaks_push
+after testing the live entity. Keep the pre-propagation queue in
+World separate. It preserves duplicate requests. A preview with
+gc_breaks_copy(take=false) supplies the proof frame in present_all
+before the first real pass. Retain the output for its readers. The
+committing pass takes the list once at the site of world.breaks.take().
+A refused or short transfer leaves the count in place.

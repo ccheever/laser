@@ -3028,3 +3028,25 @@ with 336 of 547 Lean sites approved on each. Skipped and replaced
 answers were refused. Five initial survivors prompted checks for the
 33-byte cue, backing reuse, and invalid or copied loans. The repeated
 sample rejected 40 of 40 faults without timeouts.
+
+### PendingBreaks
+
+The Rust index resizes through the largest entity number. Three
+levels of 256-way links in K allocate only touched pages of 256
+slots. A pair holds two slots so the last possible u32 index can
+be addressed without requiring an arena of 2^32 elements. Each
+lookup uses the Frames slot check against the live prefix. A drain
+can leave a stale slot in bounds after unrelated insertions. Comparing
+the actual entity index preserves first-insertion order in this case.
+
+The Rust observer runs PendingBreaks::push over eight turns of 43
+updates. It records counts and ordered index and generation hashes
+after each update, at preview and after optional consumption. Separate
+K tests cover sparse addresses through u32::MAX, short output, arena
+refusal and slot reuse across takes.
+
+Four tests and 720 Rust observations passed on native and Wasm,
+each approving 27 of 68 Lean sites. Both altered client controls
+were refused. Four initial survivors led to explicit parity checks
+on the stored pairs and saturation checks on both allocators.
+The repeated sample refused all 40 faults without timeouts.

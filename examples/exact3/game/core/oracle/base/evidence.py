@@ -199,6 +199,10 @@ def shared_checks():
     assert digest(g/'oracle/base/actions-input.txt') == digest('actions-input.txt')
     verify_trace('mail', 3, 'words', 102, 'mail observations')
     assert digest(g/'oracle/base/mail-input.txt') == digest('mail-input.txt')
+    verify_trace('breaks', 4, 'words', 720, 'breaks observations')
+    assert digest(g/'oracle/base/breaks-input.txt') == digest('breaks-input.txt')
+    from breaks_provider import source as breaks_source
+    assert Path('shared/break_ops.lsrk').read_text() == breaks_source(g)
     from mail_provider import source as mail_source
     assert Path('shared/mail_ops.lsrk').read_text() == mail_source(g)
     from anchors_provider import source as anchors_source
