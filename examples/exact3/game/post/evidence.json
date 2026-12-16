@@ -27,7 +27,7 @@
   },
   "rung2": {
     "commands": [
-      "cargo build -p exact-game-post --lib --offline --locked --release --message-format=json",
+      "cargo build -p exact-game-post -p exact-game-2d -p exact-game-mesh --lib --offline --locked --release --message-format=json",
       "node oracle/wasm.mjs post.wasm",
       "bash oracle/adapter/compare.sh",
       "bash oracle/adapter/skip.sh",
@@ -69,6 +69,8 @@
     "stage_tests": 1,
     "direct_rust_tests": 10,
     "command_and_shader_bytes": 846878,
-    "packets": 237
+    "packets": 237,
+    "example_bytes": 697392,
+    "example_frames": 16
   }
 }

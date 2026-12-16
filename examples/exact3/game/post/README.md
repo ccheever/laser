@@ -8,7 +8,7 @@ little-endian RGBA). Static strings are borrowed UTF-8.
 | Rust surface | K counterpart and ownership |
 | --- | --- |
 | ParameterKind (Blend, Step), SnippetField (name, blend) | gp_field metadata, borrowed by render-core |
-| Parameters::default, f32, vec3, colour, step, vec4 | gp_parameter writes four lanes per field, gp_pack owns the two generations and step mask |
+| Parameters::default, f32, vec3, colour, step, vec4 | gp_parameter and gp_append write four lanes per field, gp_pack uses rc_snippet_pack for the two generations and step mask |
 | Effect (NAME, DEPTH, SCENE_COVERAGE, GLOBALS, TIME, STEPS, WGSL, FIELDS, parameters) | gp_effect, gp_field, GP_*_SOURCE, gp_encode and gp_parameter. The game supplies custom look data and shader definitions |
 | ViewPost::post | GP_CHANNEL names the channel. Rust requests ordered publication from ViewTick |
 | EffectStep (fragment, reads, target, level, filtered, blend), EffectSteps (single, vertex, steps) | gp_step describes immutable variants, gp_validate, gp_variant and gp_expand plan registration and passes |
@@ -25,8 +25,8 @@ little-endian RGBA). Static strings are borrowed UTF-8.
 | LookPreset (ao, contact_shadows, grade, bloom, tone_map, vignette), daylight, golden_hour, twilight, night, ao, without_ao, contact_shadows, without_contact_shadows, bloom, without_bloom, without_vignette, apply_builtins, apply | gp_preset, gp_edit, gp_apply own optional membership, values and emission order |
 | PostSeed (TransfersDropped, NarrowTargets, Unscoped, DepthRequirementIgnored, ProducerChoosesDepth, PayloadFreeSkipped, PayloadCopied, TimeDeadlineDropped, SingleFallbackDropsDepth), Post::seeded | Rust selects debug seeds and supplies flags to gp_register, gp_draw, gp_depth, gp_until, gp_schedule and gp_change |
 | Post::new, default, builtins, lit, effect, declare, registered, post! | GpStore.declare owns identity membership. gp_register plans registration. Rust owns typed callbacks, boxing and builder dispatch |
-| Post Producer::into_boxed, step_pipelines, register, scene, sync, schedule, draw, view_moving, until, forget_view, report | GpStore.begin, put, erase, ordered, scene, schedule, forget and finish own tick, order, lease IDs and invalidation. gp_change, gp_stage, gp_selection, gp_schedule, gp_draw and gp_until plan transitions, shaders, passes and time. Rust holds typed views, renderer tokens, report and boxed dispatch |
-| scene_scale_list, scene_scale, ScaledScene::default, Producer::register, sync, schedule, draw, forget_view, report | gp_scale, gp_scaled and GpStore.set_scale, scale_pass and forget_scale own validation, sizes and view cache. Rust publishes passes, registers geometry, draws and reports |
+| Post Producer::into_boxed, step_pipelines, register, scene, sync, schedule, draw, view_moving, until, forget_view, report | GpStore.begin, put, erase, ordered, scene, schedule, forget and finish own tick, order, lease IDs and invalidation. gp_change, gp_stage, gp_selection, gp_schedule, gp_draw and gp_until plan transitions, shaders, passes and time. rc_scope and rc_next_token namespace shaders. rc_snippet_blend drives reports. Rust holds typed views, renderer tokens and boxed dispatch |
+| scene_scale_list, scene_scale, ScaledScene::default, Producer::register, sync, schedule, draw, forget_view, report | gp_scale, gp_scale_order, gp_scaled and GpStore.set_scale, scale_pass and forget_scale own validation, sizes and view cache. Rust publishes passes, registers geometry, draws and reports |
 | lit_wasm::lit_frames | gp_frames length framing, fixture and device encoder external |
 
 The Rust component list and Data derives bridge game-core type registration.
@@ -55,11 +55,11 @@ claim follows from the kernel tests.
 
 ## Scaffolding
 
-The oracle Rust programs total 349 lines. The adapter generator and its
-scripts and constants bridge total 442 lines plus a 245-line schema.
+The oracle Rust programs total 352 lines. The adapter generator and its
+scripts and constants bridge total 517 lines plus a 245-line schema.
 These counts exclude generated bindings and the copied Rust workspace.
 No scaffolding is ported source. The portable library joins the modules
-named by `modules`. Catalog literals supply static ABI names. The stage
+named by `modules` with the shared code in oracle/join.sh. Catalog literals supply static ABI names. The stage
 library imports vendored snapshot 007 number and fields. The native
 owner joins types, scale and owner after dropping the scale ABI markers.
 The device example is covered only for length framing.

@@ -71,6 +71,18 @@ assert passed and packets
 evidence['rung2'].update(stage_tests=stage_test['passed'], direct_rust_tests=passed,
                          command_and_shader_bytes=n, packets=packets)
 evidence['rung2']['commands'].append('bash oracle/direct.sh')
+example=(work/'example.bytes').read_bytes()
+assert example == (work/'adapter.example.bytes').read_bytes()
+assert int.from_bytes(example[:4],'little') == len(example)-4
+at=4
+frames=0
+while at < len(example):
+    size=int.from_bytes(example[at:at+4],'little')
+    assert size and at+4+size<=len(example)
+    at+=4+size
+    frames+=1
+assert frames==16
+evidence['rung2'].update(example_bytes=at,example_frames=frames)
 if len(sys.argv)>1:
     log=(work/'integration.log').read_text()
     results = re.findall(r'test result: (\w+)\. (\d+) passed; (\d+) failed; (\d+) ignored;', log)

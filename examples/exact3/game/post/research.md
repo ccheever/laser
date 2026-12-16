@@ -91,3 +91,49 @@ to colour while checking only the common name prefix. The test now also
 checks the full depth stage length. The channel names and texture names
 in catalog.lsrk reproduce the same adapter source as the first projection
 (diff -qr returned 0).
+
+## Host and gate controls
+
+The stock Cargo build passed 11 library and 30 picture cases. Its suite
+printed "FAILED. 75 passed; 1 failed; 6 ignored". The failing case was
+every_test_file_is_registered. Bun reported "Bun 1.3.12 is older than the
+pinned Bun 1.4.5". Selecting the existing pinned installation passed
+the failing case by itself and all three original binaries (11, 30 and
+76 cases). The adapter run script reads packageManager from the copied
+workspace and selects that installation when present.
+
+The timed repository command npm run check failed on Node 22.23.2 and
+24.18.0 with the same output (62.28s and 63.07s respectively).
+
+    budgets: spawnSync node ETIMEDOUT
+    caps tests: spawnSync node ETIMEDOUT
+    issues: spawnSync node ETIMEDOUT
+    LLP references and metadata: spawnSync python3 ETIMEDOUT
+    Gate exceeded its 60-second budget.
+    5 check(s) failed in 63.07s.
+
+Direct runs of caps.mjs (7 categories), caps.test.mjs (22/22),
+issue.mjs check ("Issue format passed.") and ref-check ("337 LLP docs,
+2378 refs in 66402 files, 0 errors, 0 unchecked") all exited 0.
+The timed wrapper has no passing result.
+
+A build script edit during the first example run caused "line 43:
+cle/evidence.py: No such file or directory". Running the evidence program
+directly on the completed files passed. The example replaces only the
+last pointer cast and leak on the reference path to expose the bytes to
+the native harness. On the adapter path gp_frames handles both levels of
+length prefixes. The comparison covers all 16 frames, 697,392 bytes.
+Neither path runs a browser or proves the lifetime of a wasm export.
+
+## Shared renderer work
+
+The render-core keys group supplies the snippet packer, interpolation,
+tokenizer and namespacing. The joined build includes unmodified shared
+data text and codec sources and base text and number helpers. It removes
+duplicate import and ABI markers in the generated input. The fixed slot
+builder in payload.lsrk uses gp_append to enforce the eight-field limit.
+The owner now resolves declaration IDs before calling user encoders and
+records membership only after validation. A failed registration cannot
+reserve an ID. The pass order for scaling and flags for step pipelines
+are K decisions. The remaining callback boundary is described in the
+lane blocker report.

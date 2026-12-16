@@ -91,3 +91,26 @@ pub fn test_gp_frames() -> bool:
 	if gp_frames(lengths: lengths.as_slice(),packets: b"ab",edit dst: dst.as_mut_slice())!=0: return false
 	if gp_frames(lengths: lengths.as_slice(),packets: b"abc",edit dst: dst.as_mut_slice())!=15: return false
 	return dst[0]==11 and dst[4]==1 and dst[8]==97 and dst[9]==2 and dst[13]==98 and dst[14]==99
+
+pub fn test_gp_publication() -> bool:
+	var words: FixedArray[u32,32]=fixed_new()
+	var slot: FixedArray[u32,4]=fixed_new()
+	slot[3]=42
+	for i in 0..<8:
+		if gp_append(used: i,slot: slot.as_slice(),edit words: words.as_mut_slice())!=i+1: return false
+		if words[4*i+3]!=42: return false
+	if gp_append(used: 8,slot: slot.as_slice(),edit words: words.as_mut_slice())!=0: return false
+	if gp_append(used: 7,slot: slot.as_slice(),edit words: words.as_mut_slice().take_mut(31))!=0: return false
+	if gp_append(used: 0,slot: slot.as_slice().take(3),edit words: words.as_mut_slice())!=0: return false
+	if gp_single(depth: true,dropped: true) or not gp_single(depth: true,dropped: false): return false
+	for i in 0..<6:
+		if gp_pipeline(index: i,scratch: true,filtered: false)!=3: return false
+		if gp_pipeline(index: i,scratch: false,filtered: true)!=1536+i%2: return false
+		if gp_pipeline(index: i,scratch: false,filtered: false)!=i%2: return false
+	if gp_scale_order(index: 0,scaled: false,hud: true)!=1: return false
+	if gp_scale_order(index: 1,scaled: false,hud: true)!=4: return false
+	if gp_scale_order(index: 1,scaled: false,hud: false)!=0: return false
+	if gp_scale_order(index: 0,scaled: true,hud: false)!=2: return false
+	if gp_scale_order(index: 1,scaled: true,hud: false)!=3: return false
+	if gp_scale_order(index: 2,scaled: true,hud: true)!=4: return false
+	return gp_scale_order(index: 3,scaled: true,hud: true)==0

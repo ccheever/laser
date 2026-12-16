@@ -95,3 +95,15 @@ pub fn gp_step(effect, index, source: u32, edit dst: Slice[u32]) -> bool:
 				if effect==6: dst[8]=11
 		return true
 	return false
+
+@export_abi
+pub fn gp_single(depth, dropped: bool) -> bool:
+	return depth and not dropped
+
+// bit 0 linear target, bit 1 colour-only, bits 8..15 sampler binding.
+@export_abi
+pub fn gp_pipeline(index: u32, scratch, filtered: bool) -> u32:
+	var flags=index%2
+	if scratch: flags=3
+	if filtered: flags=flags|(6<<8)
+	return flags
