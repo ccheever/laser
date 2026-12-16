@@ -9,7 +9,7 @@ def join(dest, full=True):
         with (dest/"shapes.lsrk").open("a") as f:
             f.write((root/"evolve.lsrk").read_text())
     parts=["imports"] if full else []
-    parts+=["types","vendor/types","vendor/digest","list","data"]
+    parts+=["types","vendor/types","vendor/digest","list","data","attributes","assets","development"]
     if full: parts+=["codec"]
     src="".join((root/f"{p}.lsrk").read_text() for p in parts)
     base=(root/"vendor/base/text.lsrk").read_text()

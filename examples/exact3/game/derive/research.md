@@ -43,3 +43,20 @@ gdr_walk in evolve.lsrk adapts that K loop and skips those fields by their
 saved shape. No vendored source changed. The accompanying ordered plan
 check refuses changes to unplanned enum variants. More complex interacting
 changes and per-type constructors need separate evidence.
+
+## Declarations
+
+The fixture harness copies the reference list source into scratch and
+adds trace prints around the existing compiler invocations. All original
+assertions run. A separate Cargo invocation uses untouched test files.
+Interned paths distinguish two modules that export Glow. An empty first
+tracks section still counts, unlike an empty ordinary section. The K
+classifier accepts plain tuple indices and refuses both missing members
+and a deadline method on the wrong field type. Rust remains responsible
+for resolving real type names and enforcing traits in emitted Rust code.
+K consumers provide that information in the declaration.
+
+The actual macro exports five asset declarations including a multibyte
+path, an empty path and a rectangle with more than one separator. The
+comparison checks the handle, key, source line, kind and fact range.
+Source file and identifier spelling remain with the caller.

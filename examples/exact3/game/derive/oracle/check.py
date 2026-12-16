@@ -17,14 +17,7 @@ def tracks():
     env["CARGO_PKG_NAME"]="gdr-oracle"
     run(*rust,"oracle/tracks.rs","-o",work/"tracks")
     return run(work/"tracks")
-def replay(vec):
-    tests=["pub fn test_tracks() -> bool:", "\tvar a: FixedArray[u64, 2]=fixed_new()",
-           "\tif gdr_deadline(ends: a.as_slice().take(0), finite: b\"\").present!=0: return false",
-           "\tif gdr_deadline(ends: a.as_slice(), finite: b\"\").present!=0: return false"]
-    for i,line in enumerate(vec.splitlines()[1:]):
-        a,b,x,y,t,p=map(int,line.split())
-        tests.extend([f"\ta[0]={a}",f"\ta[1]={b}",f'\tlet r{i}=gdr_deadline(ends: a.as_slice(), finite: b"\\x0{x}\\x0{y}")',f"\tif r{i}.tick!={t} or r{i}.present!={p}: return false"])
-    return "\n".join(tests+["\treturn true",""])
+from meta import replay, small
 def joined():
     return "".join(Path(p+".lsrk").read_text() for p in ("types","list"))
 def test(src):
@@ -44,7 +37,7 @@ def main():
         if "record" in sys.argv: vecpath.write_text(vec)
         assert vec==vecpath.read_text()
     src=join(work)
-    suite=src+corpus()+replay(vecpath.read_text())
+    suite=src+corpus()+small()
     result=test(suite)
     assert result["ok"],result
     if "replay" in sys.argv: return

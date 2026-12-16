@@ -1,8 +1,8 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/derive/src/assets.rs,96,src,untouched,0,,Rust
-game/derive/src/data.rs,519,src,partial,2,data.lsrk codec.lsrk evolve.lsrk types.lsrk,Layout and event codec plus evolving fields. Attribute validation pending
-game/derive/src/development.rs,29,src,untouched,0,,Rust
-game/derive/src/lib.rs,143,src,untouched,0,,Rust
-game/derive/src/list.rs,280,src,partial,2,list.lsrk types.lsrk,Deadline reduction only
+game/derive/src/assets.rs,96,src,partial,1,assets.lsrk types.lsrk,Handles and facts. Rust emits typed constants
+game/derive/src/data.rs,519,src,partial,2,data.lsrk codec.lsrk evolve.lsrk types.lsrk attributes.lsrk,Layout and event codec plus evolving fields. Rust syntax and type resolution
+game/derive/src/development.rs,29,src,partial,1,development.lsrk,Build visibility and command eligibility. Rust cfg
+game/derive/src/lib.rs,143,src,partial,1,development.lsrk,Bake checks. Host env and token entry points
+game/derive/src/list.rs,280,src,partial,2,list.lsrk types.lsrk,Deadline reduction. List tables under test
 game/derive/src/tests/classified.rs,149,test,untouched,0,,Rust
 game/derive/src/tests/deadline.rs,59,test,partial,2,list.lsrk,Track pairs replayed. Still expansion pending

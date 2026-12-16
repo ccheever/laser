@@ -29,6 +29,8 @@ fn gdr_vectors(rows: Slice[GdrField], wire: Slice[u8], expected: Slice[u32], cas
 		let skip=gdr_skip(graph:, words: words.as_slice(), shape: s.shape, src:)
 		if not gdr_compare(r: skip, v:): return false
 		if r.code==0:
+tttfor k in 0..<r.count:
+ttttif events[k].op!=2 and events[k].at!=0: return false
 			let w=gdr_encode(graph:, words: words.as_slice(), shape: s.shape, events: events.as_slice(), used: r.count, text: src, edit dst: buf.as_mut_slice().take_mut(m))
 			if w.code!=0 or w.pos!=m or not buf.as_slice().eq_at(0,dst): return false
 		pos+=36+n+m
