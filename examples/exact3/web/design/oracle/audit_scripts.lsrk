@@ -8,3 +8,19 @@ pub fn test_web_design_index_load() -> bool:
 	if slots.at(7)!=1 or slots.at(0)!=2: return false
 	if not web_design_append(edit slots:, edit rows:, item:): return false
 	return rows.len==5 and slots.len==16 and slots.at(11)==5
+
+fn web_design_replace_work(text: Slice[u8], prior, current: u32) -> bool:
+	var r: FixedArray[u32,14]=fixed_new()
+	var w: FixedArray[u64,7]=fixed_new()
+	r[0]=1
+	r[1]=prior
+	r[7]=1
+	r[8]=current
+	if web_design_scripts(text:, spans: r.as_slice(), split: 2, compare: 0, related: 0, edit work: w.as_mut_slice())!=0: return false
+	return w[0]==1 and w[1]==as_u64(current) and w[2]==as_u64(current)
+
+pub fn test_web_design_store_grow() -> bool:
+	return web_design_replace_work(text: b"fxfyyy", prior: 1, current: 3)
+
+pub fn test_web_design_store_shrink() -> bool:
+	return web_design_replace_work(text: b"fyyyfx", prior: 3, current: 1)
