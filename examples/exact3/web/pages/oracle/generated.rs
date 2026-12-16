@@ -1,5 +1,5 @@
 // Supplemental grammar stress. The private reference functions are
-// included verbatim. The other comparators are independent Rust models.
+// included verbatim. Decision fragments call fixture providers.
 include!(env!("LEAVES"));
 include!(env!("BINDINGS"));
 
@@ -21,6 +21,10 @@ fn skip(name: &str) -> bool {
 }
 
 fn main() {
+    if std::env::args().nth(1).as_deref() == Some("decisions") {
+        println!("{:?}", decisions::run());
+        return;
+    }
     let max = u32::MAX as usize;
     assert_eq!(width::end(max - 1, 1).unwrap(), u32::MAX);
     assert!(width::end(max, 1).is_err());
