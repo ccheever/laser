@@ -115,11 +115,17 @@ if bench:
 
 harvest()
 results["replay_declarations"]=audit(Path("replay.lsrk").read_text())
-item,out=run(2,"replay",[laser,"test","replay.lsrk","--target=native64"])
-print(out.strip())
-ok,total=map(int,re.search(r"(\d+)/(\d+) passed",out).groups())
-assert ok==total and total>=len(join.vectors)
-item.update(passed=ok,vector_groups=len(join.vectors))
+item,out=run(2,"replay",[laser,"test","replay.lsrk","--target=native64","--json"])
+report=json.loads(out)
+assert report["ok"] and not report["failed"] and not report["entry_errors"]
+entry,=report["entries"]
+assert (entry["path"],entry["status"])==("replay.lsrk","complete")
+assert all(t["status"]=="passed" for t in entry["tests"])
+names={t["name"] for t in entry["tests"]}
+assert all("test_scene_vector_"+name in names for name in join.vectors)
+assert len(names)==len(entry["tests"])==report["passed"]
+item.update(passed=report["passed"],arms=report["arms"],vector_groups=len(join.vectors))
+print(report["passed"],"tests passed on",report["arms"])
 for target in ["native64","wasm32"]:
     item,out=run(1,"verify-"+target,[laser,"verify","scene.lsrk","--lean","--target="+target])
     approved,total=map(int,re.search(r"(\d+)/(\d+) sites Lean-certified",out).groups())
