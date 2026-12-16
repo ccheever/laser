@@ -1,0 +1,6 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+loop/src/hourly/layout.rs,240,src,untouched,0,,Interface specified.
+loop/src/hourly/replay.rs,236,src,untouched,0,,Interface specified.
+loop/src/hourly/replay_tests.rs,928,test,untouched,0,,Interface specified.
+loop/src/hourly/timings.rs,481,src,untouched,0,,Interface specified.
+loop/src/checks/tests/hourly_timings.rs,709,test,untouched,0,,Interface specified.
