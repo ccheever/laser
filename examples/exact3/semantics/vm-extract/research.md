@@ -1,7 +1,131 @@
 # Generic expression machine
 
-The first slice sends 24 leaf pairs through Rust equal and the K leaf
-decision, including both some/none orders and mismatches. All three arms
-agree. Flipping the boolean equality is refused. No timing conclusion
-from this helper. The standalone Cargo lock needs the simdutf8 entry
-from the root lock. The scratch build preserves all existing versions.
+## Scope and ownership
+
+[observed] At the Exact3 pin the standalone package is vm-extract.
+The only imported item in its Rust implementation is exact_plan::Opcode.
+The generated plan code assigns the wire byte in declaration order. The
+[vendor copy](vendor/plan/records.lsrk) is plan/shared/records.lsrk
+unchanged. Its PlanInstruction holds the decoded result. The plan port
+has no complete named K Opcode enum. [Local constants](opcode.lsrk)
+name every byte. The Rust harness regenerates the wire list, and a K
+test compares every constant. No parsing or floating-point algorithm
+is defined in this crate. The value provider supplies arithmetic,
+UTF-16 comparison and concatenation just as the original Val trait does.
+The small Host and Val implementations in oracle are test inputs.
+
+[observed] The K owner keeps five arenas. Two hold operands and locals,
+one holds frames, one holds output shared by nested callbacks and one
+holds comparison paths. Every frame delimits the previous operand and
+output suffixes. This avoids allocating a new caller stack per item.
+K checks each push. A failed allocation aborts the session, distinct
+from a VM trap. Session destruction releases the arenas. The concrete
+values and extents belong to the caller. The Rust adapter holds those
+handles until call completion, clones values at the boundary, and
+serializes the public machine image. It implements no dispatch or
+structural comparison. A native call with many transient values can
+therefore retain more memory than Rust's direct evaluation. Clone and
+destructor timing for types with side effects is outside this evidence.
+
+[observed] The hardest failure cases were the first and subsequent
+callback charges. An initial failure after taking the caller stack
+discards it without publishing the new frame. A later failure leaves
+the incremented frame, collected prefix and truncated locals. K issues
+the charge before asking for an item. A failing roster call keeps the
+arguments, while a failed record construction has already consumed its
+fields. Equal checks no siblings after a differing pair. Unequal lengths
+produce false even when the first items have incompatible kinds.
+
+## Evidence
+
+[observed] [check.sh](check.sh) produced [evidence.json](evidence.json).
+Both source files reached rung 2. The native owner passed Lean replay
+at 162/247 sites with 85 residual checks. The portable Wasm replay
+approved 192/285 with 93 residual checks. These counts cover different
+entry units. The original Rust extraction theorems do not transfer to K.
+
+[observed] There were 24 leaf pairs in the first slice. Reversing the
+boolean decision failed its replay. The broader client exercises 197
+equal, 36 equal_items, 613 exec, 42 step and 46 run cases. It includes
+128 seeded instructions, all 61 opcodes, all 21 trap variants, nested
+callbacks, retry after Pending, scalar edge cases, explicit malformed
+frames, a depth-150 comparison and a 140-element map. The 934 Rust
+answers include ordered Host calls, effects, remaining credit and the
+public machine after success or trap. The stock answers are independent
+of the K run. The 1,612 session traces are adapter observations including
+empty constructors. Only after matching the Rust answers did we record
+them. They test the exact boundary protocol and carry less independent
+evidence than the Rust comparisons. Optimized native, checked sanitizer
+and Pilot passed 31 tests each. Node replayed every session on Wasm.
+The native owner is target-specific. Wasm uses the same exchange logic
+with local arenas.
+
+[observed] All 27 directed K mutations and seven adapter early returns
+were rejected. In an exploratory opcode sweep, 27 of 121 literal edits
+survived because contiguous ranges share a decision. Testing every wire
+identity closed that gap. An exploratory machine sweep was discarded
+when an intermediate Python syntax error invalidated its command.
+The final check freezes inputs before sampling with kmutate seed 1,
+up to 40 faults per file. Of 100 mutations 89 were refused and 11
+changed private initializers overwritten before use. The tool reports
+the same source line for those fields. The [survivor list](mutation-survivors.tsv)
+names each one. This is a sample, not an exhaustive mutation score.
+
+## Integration and limitations
+
+[observed] Cargo refused the standalone lock with “cannot update the
+lock file ... because --locked was passed to prevent this”. Its plan
+edge omits simdutf8. The scratch manifest points to the unchanged plan
+tree. The scratch lock takes that package from the root lock and keeps
+all existing versions. Every build and test uses --offline --locked.
+Both stock and adapter Cargo suites ran zero tests. No other Cargo
+manifest names this package. The original extraction shell fixture
+passed three checks against stub tools. The Charon/Aeneas proof suite
+concerns translated Rust and was not run against K. No rung 3 claim.
+
+[inferred] The exchange protocol assumes coherent immutable values,
+valid decoded opcodes and paired replies from the adapter. It trusts
+its own image indices. Public positions, handles and lengths must fit
+u32, including the combined arena suffixes. On 64-bit hosts the adapter
+checks representability before transporting an index. Larger images
+or stateful implementations of Clone or kind need separate evidence.
+The probes exercise arena refusal with tiny budgets. They do not model
+system-wide exhaustion. No adoption conclusion follows.
+
+## Timing and memory
+
+[observed] The README fixed the workload and pairing rule before the
+run. [bench.csv](bench.csv) contains eleven pairs from check.sh bench.
+Each process ran 4,000 evaluations of 66 instructions, with 32 additions,
+from construction to Return. Rust and the K adapter verify the same
+result and final stack and position. One warmup per arm was discarded.
+Both builds used release optimization. These are elapsed nanoseconds
+inside each process and whole-process high-water RSS from wait4.
+
+| Measurement | Rust | K with adapter |
+|---|---:|---:|
+| Median time for 4,000 evaluations | 5.334 ms | 54.022 ms |
+| Median peak RSS | 2,179,072 B | 2,326,528 B |
+
+[observed] The median of paired K/Rust ratios was 6.05, with quartiles
+2.75 and 18.19. An extra Rust run divided by the paired Rust time had
+median 1.18 and quartiles 0.78 and 3.03. A prior development run
+measured 5.15 for K/Rust. Shared-host noise is large. This baseline
+includes session allocation, image transport, trait calls and cleanup.
+The RSS reading includes the process and does not isolate arena bytes.
+
+[inferred] Repeated protocol crossings and copying are plausible costs.
+Measure the same workload with a concrete K value provider to separate
+them. Retain the shipping implementation.
+
+## Friction
+
+[observed] A nested record field in a native owner failed with
+“unsupported persistent local”. The owner stores flat fields and uses
+PlanInstruction transiently. Recursive equality became a stack of
+pending child pairs. A writable state argument next to one of its
+fields caused LSR1003. Binding the scalar before the edit worked.
+The borrowed slice and open trait restrictions make the adapter much
+larger than the dispatch surface alone suggests. The examples directory
+and layout_graph informed arena handling. No implementation was copied
+from those examples.
