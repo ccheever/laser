@@ -35,15 +35,11 @@ path = "lib.rs"
 
 def install(package):
     src=package/'src'
-    edit(src/'lib.rs','module_samples: std::collections::BTreeMap<usize, (u64, u64)>','module_samples: Vec<u64>')
+    edit(src/'lib.rs','module_samples: std::collections::BTreeMap<usize, (u64, u64)>','module_samples: Vec<[u64; 192]>')
     shutil.copy(here/'subscriptions.rs',src/'data/subscriptions.rs')
     ibex=src/'ibex_carrier.rs'
     code=ibex.read_text().split('    let mut verdicts = Vec::new();')[0]
     code=code.replace('const MAX_CALL_ROUNDS: usize = 64;', '')
-    code=code.replace('        IbexAppCarrier::from_plan((*self.plan).clone(), ibc_bytes, config)', '''        let mut req=[0;3];
-        let op=ce_bindings::ce_open_ibex_carrier(&mut req,1,2,3).unwrap();
-        assert_eq!((op,req),(10,[1,2,3]));
-        IbexAppCarrier::from_plan((*self.plan).clone(), ibc_bytes, config)''')
     ibex.write_text(code+(here/'ibex.rs').read_text())
     data=src/'data.rs'
     code=data.read_text()
@@ -92,18 +88,18 @@ def install(package):
     data.write_text(code+(here/'kept.rs').read_text())
     code=data.read_text()
     code=code.replace('if const { SELECT & (exact_core_plan::TIMERS | exact_core_plan::CARRIED) != 0 } {','if ce_bindings::ce_issued_deadline(false, SELECT).unwrap() {')
-    splice('        if by_ms.is_none() && self.timing.clock.is_some()', '        #[cfg(not(exact_core_no_std))]\n        let live_end', '''        let mut end=ce_bindings::ce_clock_due(first.at_ms,first.now_ms,by_ms.unwrap_or_default(),by_ms.is_some(),self.timing.clock.is_some()).unwrap();
+    splice('        if by_ms.is_none() && self.timing.clock.is_some()', '        #[cfg(not(exact_core_no_std))]\n        let live_end', '''        let mut end=ce_bindings::ce_clock_due(first.at_ms,first.now_ms,by_ms.unwrap_or_default(),by_ms.is_some(),self.timing.clock.is_some(),ce_ordered_max()).unwrap();
         if end<0. {return None;}
 ''')
-    code=code.replace('end = end.max(live);','end = ce_bindings::ce_data_seek(first.at_ms,end,live).unwrap();')
-    code=code.replace('if first.at_ms > end {','if ce_bindings::ce_data_seek(first.at_ms,end,end).unwrap()<0. {')
+    code=code.replace('end = end.max(live);','end = ce_bindings::ce_data_seek(first.at_ms,end,live,ce_ordered_max()).unwrap();')
+    code=code.replace('if first.at_ms > end {','if ce_bindings::ce_data_seek(first.at_ms,end,end,ce_ordered_max()).unwrap()<0. {')
     splice('        #[cfg(not(exact_core_no_std))]\n        if self.timing.arm.uncaptured_live','        let Some(sample) = self.timing.clock','''        let arm=&self.timing.arm;
         let due=self.session.as_ref().and_then(Session::due).unwrap().1;
         if !ce_bindings::ce_data_accept_live(arm.uncaptured_live,arm.selected,ce_due_tag(due),first.at_ms,arrival_ms).unwrap(){return;}
 ''')
-    splice('        let now = if (first.now_ms', '\n    }\n\n    fn drive_due(', '''        self.drive_due(ce_bindings::ce_live_due(arrival_ms,sample,first.now_ms).unwrap());''')
+    splice('        let now = if (first.now_ms', '\n    }\n\n    fn drive_due(', '''        self.drive_due(ce_bindings::ce_live_due(arrival_ms,sample,first.now_ms,ce_ordered_min()).unwrap());''')
     code=code.replace('let remaining = end - session.now();','let remaining=ce_bindings::ce_data_advance(end,session.now()).unwrap();')
-    code=code.replace('let cutoff = live_start.map_or(end, |sample| end.min(sample));','let cutoff=ce_bindings::ce_clock_due_armed(end,live_start.unwrap_or_default(),live_start.is_some()).unwrap();')
+    code=code.replace('let cutoff = live_start.map_or(end, |sample| end.min(sample));','let cutoff=ce_bindings::ce_clock_due_armed(end,live_start.unwrap_or_default(),live_start.is_some(),ce_ordered_min()).unwrap();')
     code=code.replace('let limit_total = live || armed.is_none();','let limit_total=ce_bindings::ce_data_limit_total(live,armed.is_some()).unwrap();')
     code=code.replace('let target_now = live_start.unwrap_or(at);','let target_now=ce_bindings::ce_data_firing(at,live_start.unwrap_or_default(),live_start.is_some()).unwrap();')
     for target in ['target_now','at','done','start_now','end_now','now']:
@@ -206,7 +202,7 @@ fn ce_due_tag(d:exact_core_plan::Due)->u32{
                       'let (forbids_keep,_,new_etag,new_modified)=header_fields(&resp_headers);')
     code=code.replace('exact_core_plan::kept::extract_validators(&resp_headers)', '(new_etag,new_modified)')
     from . import seams
-    data.write_text(seams.turns(seams.dispatch(code)))
+    data.write_text(seams.turns(seams.dispatch(code))+(here/'zero.rs').read_text())
 
 def witness(package):
     # ABI output stays byte-for-byte unchanged in a separate module.

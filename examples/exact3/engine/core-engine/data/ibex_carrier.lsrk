@@ -11,15 +11,6 @@ const CE_DATA_AFTER: u32=6
 const CE_DATA_DELIVER: u32=7
 const CE_DATA_ROOM: u32=8
 const CE_DATA_INVALID: u32=9
-const CE_DATA_OPEN: u32=10
-
-@export_abi
-pub fn ce_open_ibex_carrier(edit request: Slice[u64], plan, bytes, config: u32) -> u32:
-	if request.len<3: return CE_DATA_INVALID
-	request[0]=as_u64(plan)
-	request[1]=as_u64(bytes)
-	request[2]=as_u64(config)
-	return CE_DATA_OPEN
 
 fn ce_data_next_round(edit d: Slice[u64]) -> u32:
 	if d[2]==64: return 0
@@ -31,13 +22,13 @@ fn ce_data_next_call(edit d: Slice[u64]) -> u32:
 	if d[4]==d[3]: return ce_data_next_round(edit d:)
 	return CE_DATA_BEFORE
 
-fn ce_data_ibex_step(edit d: Slice[u64], edit verdicts: Slice[u32], op, value: u32) -> u32:
+fn ce_data_ibex_step(edit d: Slice[u64], edit verdicts: Slice[u32], base: u64, op: u32, value: u64) -> u32:
 	if op==CE_DATA_ROUND:
 		if value!=0: d[5]=1
 		return CE_DATA_DRAIN
 	if op==CE_DATA_DRAIN:
 		if value==0: return 0
-		d[3]=as_u64(value)
+		d[3]=value
 		d[4]=0
 		return CE_DATA_BEFORE
 	if op==CE_DATA_BEFORE or op==CE_DATA_AFTER:
@@ -45,16 +36,16 @@ fn ce_data_ibex_step(edit d: Slice[u64], edit verdicts: Slice[u32], op, value: u
 			d[5]=1
 			return ce_data_next_round(edit d:)
 		if op==CE_DATA_BEFORE: return CE_DATA_ADMIT
-		if d[6]>=as_u64(verdicts.len): return CE_DATA_ROOM
+		if d[6]-base>=as_u64(verdicts.len): return CE_DATA_ROOM
 		return CE_DATA_DELIVER
 	if op==CE_DATA_ROOM:
-		if d[6]>=as_u64(verdicts.len): return CE_DATA_ROOM
+		if d[6]-base>=as_u64(verdicts.len): return CE_DATA_ROOM
 		return CE_DATA_DELIVER
 	if op==CE_DATA_ADMIT:
 		if value!=0: return ce_data_next_call(edit d:)
 		return CE_DATA_ANSWER
 	if op==CE_DATA_ANSWER: return CE_DATA_AFTER
-	verdicts[as_u32(d[6])]=value
+	verdicts[as_u32(d[6]-base)]=as_u32(value)
 	d[6]+=1
 	return ce_data_next_call(edit d:)
 
@@ -71,13 +62,13 @@ pub fn ce_drive_ibex_calls(edit d: Slice[u64], epoch: u64) -> u32:
 	return op
 
 @export_abi
-pub fn ce_drive_ibex_calls_with_fence(edit d: Slice[u64], edit verdicts: Slice[u32], serial, epoch: u64, op, value: u32) -> u32:
+pub fn ce_drive_ibex_calls_with_fence(edit d: Slice[u64], edit verdicts: Slice[u32], serial, epoch: u64, base: u64, op: u32, value: u64) -> u32:
 	if d.len<8 or d[7]!=epoch or d[1]!=serial or d[0]!=as_u64(op): return CE_DATA_INVALID
 	if op==0 or op>CE_DATA_ROOM or serial==0xffffffffffffffff: return CE_DATA_INVALID
-	if d[2]==0 or d[2]>64: return CE_DATA_INVALID
+	if base>d[6] or d[2]==0 or d[2]>64: return CE_DATA_INVALID
 	if op>=CE_DATA_BEFORE and d[4]>=d[3]: return CE_DATA_INVALID
-	if op==CE_DATA_DELIVER and (d[6]>=as_u64(verdicts.len) or value>EA_REPLY_REFUSED): return CE_DATA_INVALID
-	let next=ce_data_ibex_step(edit d:, edit verdicts:, op:, value:)
+	if op==CE_DATA_DELIVER and (d[6]-base>=as_u64(verdicts.len) or value>as_u64(EA_REPLY_REFUSED)): return CE_DATA_INVALID
+	let next=ce_data_ibex_step(edit d:, edit verdicts:, base:, op:, value:)
 	d[0]=as_u64(next)
 	d[1]+=1
 	return next
