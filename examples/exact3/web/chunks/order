@@ -4,3 +4,6 @@ chunk_policy.lsrk
 chunk_documents.lsrk
 chunk_js.lsrk
 chunk_closure.lsrk
+unicode.lsrk
+chunk_diagnostic.lsrk
+chunk_semantic.lsrk

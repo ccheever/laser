@@ -114,8 +114,15 @@ fn retained_query() {
     });
     input.push(offers("border", 50, string("gap", 51)));
     input.push(offers("flex", 60, string("gap", 61)));
+    input.push(Said {
+        computed: Some((Ty::String, typing.clone())),
+        ..offers("color", 61, choice(string("gap", 63), var.clone()))
+    });
     let extra = grouped(input);
+    let family_query = first_failing(&extra, &["body"], &design, &folded, &[], &[]);
     let expanded = first_failing(&extra, &["gap"], &design, &folded, &[], &[]);
-    let result = format!("{paired:?} {doubled:?} {first:?}\n{all:?}\n{extra:?}\n{expanded:?}");
+    let result = format!(
+        "{family_query:?} {paired:?} {doubled:?} {first:?}\n{all:?}\n{extra:?}\n{expanded:?}"
+    );
     std::fs::write(std::env::var("DR_REPLY").unwrap(), result).unwrap();
 }

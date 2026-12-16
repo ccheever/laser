@@ -1,7 +1,7 @@
         use super::bridge;
         let mut data=vec![];
         bridge::field(&mut data,ctx.triple);
-        for dir in self.packages.values() {
+        for dir in packages.values() {
             let abs=dir.canonicalize().map_err(|e|e.to_string())?;
             bridge::field(&mut data,dir.file_name().unwrap().to_str().unwrap());
             bridge::field(&mut data,abs.to_str().ok_or("Swift package path must be UTF-8")?);

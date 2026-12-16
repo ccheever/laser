@@ -1,0 +1,64 @@
+pub fn test_web_transaction_region_files_read() -> bool:
+	facets fuel
+	let flat=b"\x01\x00\x00\x00b\x01\x00\x00\x00\xff\x01\x00\x00\x00a\x0f\x00\x00\x00/*tx.cold.nav*/"
+	var dst: FixedArray[u8,16]=fixed_new()
+	var ends: FixedArray[u32,2]=fixed_new()
+	ends[0]=1
+	ends[1]=2
+	if web_transaction_files_nav(flat:,names: b"a",ends: ends.as_slice().take(1))!=1: return false
+	if web_transaction_files_nav(flat:,names: b"ab",ends: ends.as_slice())!=0: return false
+	if web_transaction_files_nav(flat:,names: b"ac",ends: ends.as_slice())!=0: return false
+	if web_transaction_files_nav(flat:,names: b"aa",ends: ends.as_slice().take(1))!=-3: return false
+	if web_transaction_files_nav(flat:,names: b"a",ends: ends.as_slice())!=-3: return false
+	if web_transaction_files_nav(flat:,names: b"\xff",ends: ends.as_slice().take(1))!=-2: return false
+	if web_transaction_files_nav(flat: b"x",names: b"",ends: ends.as_slice().take(0))!=-3: return false
+	if web_transaction_files_read(flat:,path: b"a",edit dst: dst.as_mut_slice().take_mut(15))!=15: return false
+	if not dst.as_slice().eq_at(0,b"/*tx.cold.nav*/"): return false
+	if web_transaction_files_read(flat:,path: b"a",edit dst: dst.as_mut_slice().take_mut(14))!=-1: return false
+	if web_transaction_files_read(flat:,path: b"b",edit dst: dst.as_mut_slice())!=1 or dst[0]!=255: return false
+	if web_transaction_files_read(flat:,path: b"",edit dst: dst.as_mut_slice())!=-4: return false
+	if web_transaction_files_read(flat: b"x",path: b"",edit dst: dst.as_mut_slice())!=-3: return false
+	return web_transaction_files_read(flat:,path: b"\xff",edit dst: dst.as_mut_slice())==-2
+
+pub fn test_web_transaction_region_files_publish() -> bool:
+	facets fuel
+	var span: FixedArray[u32,2]=fixed_new()
+	var dst: FixedArray[u8,80]=fixed_new()
+	let old=b"\x01\x00\x00\x00p\x01\x00\x00\x00x"
+	let html=b"</head></head><script>(()=>{"
+	let result=b"\x01\x00\x00\x00p\x1d\x00\x00\x00</head>!</head><script>(()=>{"
+	if web_transaction_files_publish(flat: old,path: b"p",content: html,markup: b"!",attach: true,edit span: span.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(result.len))!=as_i64(result.len): return false
+	if span[0]!=7 or span[1]!=8 or not dst.as_slice().eq_at(0,result): return false
+	if web_transaction_files_publish(flat: old,path: b"p",content: html,markup: b"!",attach: true,edit span: span.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(result.len-1))!=-1: return false
+	if web_transaction_files_publish(flat: old,path: b"p",content: b"x",markup: b"!",attach: true,edit span: span.as_mut_slice(),edit dst: dst.as_mut_slice())!=-4: return false
+	if span[0]!=7 or span[1]!=8: return false
+	if web_transaction_files_publish(flat: b"",path: b"p",content: b"x<script>(()=>{",markup: b"xy",attach: true,edit span: span.as_mut_slice(),edit dst: dst.as_mut_slice())!=26: return false
+	if span[0]!=1 or span[1]!=3 or not dst.as_slice().eq_at(9,b"xxy<script>(()=>{"): return false
+	if web_transaction_files_publish(flat: b"",path: b"p",content: b"x",markup: b"!",attach: false,edit span: span.as_mut_slice(),edit dst: dst.as_mut_slice())!=10: return false
+	if span[0]!=0 or span[1]!=0 or not dst.as_slice().eq_at(0,old): return false
+	if web_transaction_files_publish(flat: b"",path: b"p",content: b"x",markup: b"",attach: false,edit span: span.as_mut_slice().take_mut(1),edit dst: dst.as_mut_slice())!=-1: return false
+	if web_transaction_files_publish(flat: b"?",path: b"p",content: b"",markup: b"",attach: false,edit span: span.as_mut_slice(),edit dst: dst.as_mut_slice())!=-3: return false
+	return web_transaction_files_publish(flat: b"",path: b"\xff",content: b"",markup: b"",attach: false,edit span: span.as_mut_slice(),edit dst: dst.as_mut_slice())==-2
+
+pub fn test_web_transaction_region_files_modules() -> bool:
+	facets fuel
+	var ends: FixedArray[u32,2]=fixed_new()
+	var paths: FixedArray[u8,108]=fixed_new()
+	var dst: FixedArray[u8,128]=fixed_new()
+	ends[0]=1
+	ends[1]=2
+	let path=b"regions/LXEWQrcmsEQBYnyp-6wy9chTD7GQPMTbAiWHF5IaSIE.js"
+	if web_transaction_files_modules(flat: b"",sources: b"xx",ends: ends.as_slice(),edit paths: paths.as_mut_slice(),edit dst: dst.as_mut_slice())!=63: return false
+	if not paths.as_slice().eq_at(0,path) or not paths.as_slice().eq_at(54,path): return false
+	if not dst.as_slice().eq_at(4,path) or dst[62]!=120: return false
+	if web_transaction_files_modules(flat: b"",sources: b"xx",ends: ends.as_slice(),edit paths: paths.as_mut_slice().take_mut(107),edit dst: dst.as_mut_slice())!=-1: return false
+	if web_transaction_files_modules(flat: b"",sources: b"xx",ends: ends.as_slice(),edit paths: paths.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(62))!=-1: return false
+	if web_transaction_files_modules(flat: b"",sources: b"x",ends: ends.as_slice(),edit paths: paths.as_mut_slice(),edit dst: dst.as_mut_slice())!=-3: return false
+	if web_transaction_files_modules(flat: b"",sources: b"xx",ends: ends.as_slice().take(1),edit paths: paths.as_mut_slice(),edit dst: dst.as_mut_slice())!=-3: return false
+	if web_transaction_files_modules(flat: b"",sources: b"x\xff",ends: ends.as_slice(),edit paths: paths.as_mut_slice(),edit dst: dst.as_mut_slice())!=-2: return false
+	if web_transaction_files_modules(flat: b"x",sources: b"",ends: ends.as_slice().take(0),edit paths: paths.as_mut_slice(),edit dst: dst.as_mut_slice())!=-3: return false
+	let err=b"Missing </head> or inline script in p"
+	if web_transaction_files_error(missing: false,path: b"p",edit dst: dst.as_mut_slice().take_mut(err.len))!=as_i64(err.len) or not dst.as_slice().eq_at(0,err): return false
+	if web_transaction_files_error(missing: false,path: b"p",edit dst: dst.as_mut_slice().take_mut(err.len-1))!=-1: return false
+	if web_transaction_files_error(missing: true,path: b"",edit dst: dst.as_mut_slice())!=19: return false
+	return dst.as_slice().eq_at(0,b"Missing tx document")

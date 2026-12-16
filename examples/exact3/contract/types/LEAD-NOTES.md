@@ -573,3 +573,46 @@ The [joined sink result](oracle/sink-joined.json) includes the new
 ordered error and hole directories. All 49 individual skips and
 two wrong type projections affected the end answer. This closes
 `sink.rs` (59 lines) while the separate driver remains open.
+
+### Published interfaces on compiler update 7
+
+[EXPORTS.md](EXPORTS.md) lists the five downstream requests and
+their vendor files. Their published names stayed fixed. The joined
+[signature run](oracle/signatures-joined.json) includes the full
+catalog, source and declaration maps, syntax file lease and both
+original and expanded occurrence IDs. All five modules compile
+together in [test_handoff.lsrk](shared/test_handoff.lsrk).
+These are producer results. Lower and CLI still own conversion of
+their waiting rows. The [driver](driver/coverage.csv) remains
+partial pending the inputs in [NEEDS.md](NEEDS.md).
+
+## Producer requests at 16:29 Pacific
+
+The local merge at `f64d5ec050` brought in `03cc742837`. Update 7
+is current. CLI can vendor `shared/publish.lsrk` with the existing
+checked and inferred modules for the eight rows (5,542 lines) in
+[SEAMS.tsv](SEAMS.tsv). Call `ct_publish_expression` before sealing.
+See the [live bridge](oracle/producer/bridge.rs) for the checker
+inputs. File and component expansion still use the existing driver.
+
+The five remaining lower requests (4,242 lines) can now use
+[component_lookup.lsrk](shared/component_lookup.lsrk). The fixture
+checks an identifier and a computation under the same two lexical
+frames. Shadowing changes the identifier from number to string and
+turns the computation into a failed inference. A missing computation
+stays distinct. These rows still belong to lower.
+
+The analyzer's `lib.rs` row (721 lines) can vendor
+[advice.lsrk](shared/advice.lsrk) and the four scope files listed
+in [EXPORTS.md](EXPORTS.md). A real expanded loop checks the item
+both as the key and inside a constructed receiver passed to an
+action. Its member and receiver keep separate inferred types.
+All three new requests are now published. The 10,505 downstream
+lines count the rows waiting on these requests only. They do not
+change this crate's coverage or any consumer's status.
+
+The joined installer now replaces `Types::component_scope` for
+the checker and both tested dependents. The projection reuses
+the same [directory](oracle/producer/scopes.rs) and K declarations
+as the public lease. Its extra suppression test changes a successful
+slot row to a derive before the Rust frame reads it.

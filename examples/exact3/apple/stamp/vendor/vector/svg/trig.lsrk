@@ -1,0 +1,10 @@
+const SVG_PI: f64=3.141592653589793
+const SVG_RADIANS: f64=0.017453292519943295
+
+@export_abi
+fn svg_rotate(deg: f32) -> SvgAffine:
+	certify no_alloc
+	let pair=base_m_sincos(f32_to_f64(deg)*SVG_RADIANS)
+	let s=f64_to_f32(pair.y)
+	let c=f64_to_f32(pair.x)
+	return SvgAffine(a: c,b: s,c: -s,d: c,e: 0.0,f: 0.0,ok: true)

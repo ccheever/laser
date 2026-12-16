@@ -1,5 +1,6 @@
 """Probe precondition errors that valid playback inputs cannot trigger."""
 import json
+from test_report import complete, TIMEOUT
 import os
 from pathlib import Path
 import subprocess
@@ -16,8 +17,8 @@ def clock_contracts():
         wasm=src.with_suffix(".wasm")
         src.write_text(Path("shared/clock_rows.lsrk").read_text()+"\n"+
                        Path("oracle/clock_contracts.lsrk").read_text())
-        p=subprocess.run([laser,"test",src,"--json"],stdout=subprocess.PIPE,text=True)
-        tests=json.loads(p.stdout)
+        p=subprocess.run([laser,"test",src,*TIMEOUT,"--json"],stdout=subprocess.PIPE,text=True)
+        tests=complete(json.loads(p.stdout),src)
         assert p.returncode and not tests["ok"] and tests["failed"]==len(expected),tests
         assert tests["arms"]==["native-o3","native-asan-ubsan","pilot"],tests
         assert {r["test"] for r in tests["failures"]}==expected.keys(),tests

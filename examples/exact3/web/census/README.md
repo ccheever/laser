@@ -17,10 +17,10 @@ specifies the interface and names the remaining Rust responsibilities. [Coverage
 | plan, finish | web_census_plan, web_census_claims, web_census_finish | Census marks excluded sites, settles immutable bindings and reports missing or conflicting keys in byte order. |
 | RouterWork::counts, PublicationWork::record_timer_guard, record_url_write, observe_routes | web_census_work | K accumulates URL bytes, writes and maximum length. The other counters and route sharing are Rust. |
 | check_source, check_session | web_census_begin, web_census_complete, web_check_source, web_check_session, web_census_source_index | K requests canonicalization, compilation and release preparation, handles replies, joins paths, chooses the last matching source and selects warnings. Rust performs the requested work, owns overlays and retains payloads. |
-| authored_account, account_sources, account_refusal, compile_refusal | web_census_account, web_census_compile_refusal | K formats messages, recognizes error codes and fix suffixes and finds line starts. Rust owns manifest admission, account source lookup and range construction. |
+| authored_account, account_sources, account_refusal, compile_refusal | web_census_account, web_census_compile_refusal | K formats messages, recognizes error codes and fix suffixes and finds line starts. K uses the records owner for compiler diagnostics and Unicode ranges. Rust owns manifest admission and account source lookup. |
 | authored_data, snapshot_data | web_census_data, web_census_snapshot | K checks each word and formats snapshot errors. Rust reads arrays and evaluates the route. |
 | omit_native_hatch_props, authored_hatches | web_census_hatch, web_census_replacements | K classifies hatches and plans stable substitutions. Rust still owns the plan, mutation and diagnostics. |
-| admit, admit_static, reject, Source | web_census_admit, web_census_static, web_census_reject | K decides applicable requirements, active sites and rejection messages. Rust supplies plan facts and commits diagnostics. |
+| admit, admit_static, reject, Source | web_census_admit, web_census_static, web_census_reject | K decides applicable requirements, active sites and rejection messages. Rust supplies plan facts and converts K records to the host API. |
 | repeated | web_census_repeated | Admission walks node and arm ancestors over immutable plan edges. |
 | auth, clock | sibling web modules | Their Rust files belong to other groups. |
 
@@ -63,6 +63,31 @@ objects, source maps, scripts, labels and final JSON remain Rust-owned.
   −3 for malformed input. Discard scratch output on failure. A positive
   message length is a successfully formatted business refusal.
 
+
+### Diagnostic payloads
+
+The web module imports WebDiagnostic from types.lsrk. The standalone
+check stages the record group's catalogue, diagnostic, path and range
+functions behind one import in names.lsrk. The web join resolves the
+same declarations in place. web_census_issue selects a record and remedy.
+web_census_change issues an exact-diag field operation and argument.
+The high word is the operation and the low word its byte count. Zero
+means preserve the field, including an existing authored range. An empty
+actual value still produces an update when present. K owns the required
+style hint and command, the expected text, repeated site and hatch
+messages, and the generic compiler and account locations.
+
+The diagnostic owner's runtime is built from ../../diag by its join
+and imported via dg_run by the standalone transport. It applies range,
+expected, actual and fix updates (30, 32, 33 and 36) in the caller's
+scratch space. Its all-ones result requests more capacity. A failed
+attempt publishes no payload. The adapter retains byte buffers and
+converts complete records to and from Rust with serde_json. The 404
+publisher still edits the message through a mutable Rust callback.
+Provenance, the selection of active expressions, manifest facts,
+Rust debug formatting for hatch words, OS reads and the host Diagnostic
+and Range conversions remain outside K. Both source rows stay partial.
+
 ### Running the group
 
 Use the pinned port environment and set `RUST_TREE` to the Exact3 root.
@@ -72,7 +97,7 @@ The lane environment also permits the local rust directory by default.
 |---|---|
 | `./check.sh` | Build and verify, regenerate and compare Rust answers, replay, mutate, run the package and a dependent, write evidence even on failure. |
 | `./check.sh k` | Both targets and replay including explicit faults from committed vectors, without a Rust checkout. |
-| `./check.sh mutations` | Seed each implementation with kmutate and repeat changed boundary cases. |
+| `./check.sh mutations` | Sweep changed implementations with kmutate and repeat targeted boundary cases. |
 | `./check.sh vectors` | Rebuild the Rust harness and check committed vectors, skipping the larger sweep and integration. |
 | `./check.sh verify && python3 -B oracle/repro.py` | Run both missing-input examples against the joined K source. |
 | `./check.sh bench` | Alternate optimized one_handler calls including error allocation, reporting elapsed time and process peak RSS. |
@@ -102,8 +127,9 @@ in turn. Each must fail the post-call count check. Package binding
 counts record one successful call per name and test thread. Running a
 case through the mixed library cannot by itself earn a replay row.
 
-The Rust vector harness, editor probe and benchmark have 620, 27 and 30
-lines. Rust adapter fragments total 583 lines. The Python installer
-and integration driver have 81 and 197 lines. The assigned case runner
-has 115, the editor comparison 56 and local controls 56. All are test
-scaffolding.
+The Rust vector harness and diagnostic comparisons have 621 and 121
+lines. The editor probe and benchmark have 27 and 30 lines. Rust adapter
+fragments total 643 lines. The K transport has 5 lines. The Python installer
+and integration driver have 114 and 198 lines. The assigned runner has
+115, editor and controls 56 each and diagnostic fault injection 28.
+All are scaffolding.

@@ -1,0 +1,12 @@
+from "types.lsrk" import FhRequest, FhService
+from "service_cells.lsrk" import ServiceCells, cells_open, cells_measure, cells_service
+@export_abi
+pub fn test_fh_service_cells() -> bool:
+	var service=FhService(owed: 1,fraction: 2,rewrite_priced: 0,jumped: 0,bulk_need: 0,light_need: 0,bulk_extent: 4,light_extent: 0,space: 0,waits: 0,held: 2,seed: 3)
+	var cells=cells_open(service:,request: FhRequest(bytes: 4,entries: 0))
+	let measured=FhRequest(bytes: 29,entries: 3)
+	if cells_measure(edit cells:,measured:,valid: false) or cells.request.bytes!=4 or cells.service.held!=2: return false
+	if not cells_measure(edit cells:,measured:,valid: true) or cells.request.entries!=3: return false
+	service.owed=7
+	service.held=4
+	return cells_service(edit cells:,next: service)==7 and cells.service.held==4 and cells.request.bytes==29

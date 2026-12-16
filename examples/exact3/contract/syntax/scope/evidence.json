@@ -29,6 +29,7 @@
       "./vectors",
       "rustc --edition=2024 -O -Cpanic=abort roles.rs -L dependency=$CARGO_TARGET_DIR/release -L dependency=$CARGO_TARGET_DIR/release/build/exact-color/fc2bb55b0a2600f7/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-motion/d9c718a271a91af7/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-num/ce37a458ea4fdb8e/out -L dependency=$CARGO_TARGET_DIR/release/build/libm/e905c6e56b32fe70/out -L $work --extern contract_syntax=$CARGO_TARGET_DIR/release/libcontract_syntax.rlib --extern exact_motion=$CARGO_TARGET_DIR/release/build/exact-motion/d9c718a271a91af7/out/libexact_motion-d9c718a271a91af7.rlib --extern scope_ffi=libscope_ffi.rlib -o roles",
       "./roles 1000000",
+      "./roles boundaries 1000000",
       "$LASER test cases.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
       "node $group/oracle/wasm.js"
     ],
@@ -46,6 +47,8 @@
     ],
     "rung3": [
       "./adapted corpus",
+      "./probe generated 1000000",
+      "./adapted generated 1000000",
       "CS_SKIP=cs_implicit_notfound ./adapted",
       "CS_SKIP=cs_implicit_notfound_view ./adapted",
       "CS_SKIP=cs_notfound_reply ./adapted",
@@ -82,14 +85,26 @@
     }
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "probes": 135,
-  "probe_sha256": "1fe9211b7a5e7a06c82aeb81601bc35fa6ad561c917c5a2ee8a00e39cad6a9bd",
+  "probes": 139,
+  "probe_sha256": "e0382a8d044fe24bac3af234b21106e231e8275144a88cea8d87f4729b21ee70",
   "clock_vectors": 17,
-  "vectors_vectors": 75,
+  "document_vectors": 82,
   "generated_roles": 1000000,
   "roles_vectors": 88,
-  "three_arm": 185,
-  "wasm": 163,
+  "boundaries": {
+    "roles": 1000000,
+    "status": 1000000,
+    "clock": 1000000,
+    "invalid_utf8": 417171,
+    "quoted_refusals": 186459
+  },
+  "three_arm": 199,
+  "arms": [
+    "native-o3",
+    "native-asan-ubsan",
+    "pilot"
+  ],
+  "wasm": 170,
   "stock_tests": 167,
   "harvest": "boundary calls 159284 unique 13142 producers 162 max bytes 535990",
   "corpus": {
@@ -97,6 +112,8 @@
     "files": 13086,
     "sha256": "cddc8666f73abea3aec71846d8209d4202a7afd698c4b7849350fe59715f4dd8"
   },
+  "generated_files": 1000000,
+  "generated_sha256": "f17b1e49e5963297f4a739a7977db739e79d02d1fc8293635b9139ed9d935dff",
   "bypass": [
     "cs_implicit_notfound",
     "cs_implicit_notfound_view",
@@ -112,15 +129,17 @@
   "contract-syntax": 167,
   "contract-types": 78,
   "mutations": {
-    "common.lsrk": 2,
-    "clock.lsrk": 2,
-    "names.lsrk": 2,
-    "summary.lsrk": 2,
-    "agenda.lsrk": 2,
-    "slots.lsrk": 2,
-    "motion.lsrk": 2,
-    "animation.lsrk": 2,
-    "scope.lsrk": 2,
-    "notfound.lsrk": 2
-  }
+    "common.lsrk": 5,
+    "clock.lsrk": 5,
+    "names.lsrk": 5,
+    "summary.lsrk": 5,
+    "agenda.lsrk": 5,
+    "slots.lsrk": 5,
+    "motion.lsrk": 5,
+    "animation.lsrk": 5,
+    "scope.lsrk": 5,
+    "notfound.lsrk": 5
+  },
+  "mutation_compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "mutation_total": 50
 }

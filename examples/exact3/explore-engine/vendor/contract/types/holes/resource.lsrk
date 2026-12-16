@@ -1,0 +1,43 @@
+// Name slices in the request projection describe actual reads and
+// the identifiers visited in every resolved derive. Only the first
+// offending occurrence in each resource is published.
+fn ct_ho_has(p: Slice[u32],a,name: Slice[u8],lo,hi: u32) -> bool:
+	let count=(hi-lo)/2
+	for i in 0..<count:
+		let j=lo+2*i
+		if ct_ag_eq(a: name,b: a.tail(p[j]).take(p[j+1])): return true
+	return false
+
+fn ct_ho_state(p: Slice[u32],a,key: Slice[u8]) -> bool:
+	if ct_ho_has(p:,a:,name: key,lo: 5,hi: p[2]): return true
+	var j=p[2]
+	while j<p[3]:
+		let end=p[j+2]
+		if ct_ag_eq(a: key,b: a.tail(p[j]).take(p[j+1])):
+			var at=j+3
+			while at<end:
+				let name=a.tail(p[at]).take(p[at+1])
+				if ct_ho_has(p:,a:,name:,lo: 5,hi: p[2]): return true
+				at+=2
+		j=end
+	return false
+
+@export_abi
+pub fn ct_holes_resource(p: Slice[u32],a,b,c,d: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	let route=p[1]!=0
+	if p[0]==0:
+		if route or p[2]!=0 or p[3]==0: return 0
+		return ct_ag_msg(code: 9,fmt: b"`$a` is the host's, one answer for the app, so only the root (`$b`) may declare a resource of it; `$c` is a child. Declare `resource $d = $a(\xe2\x80\xa6)` in `$b` and pass `$c` its value as a prop",a:,b:,c:,d:,edit dst:)
+	if not route: return 0
+	if p[0]==1:
+		if p[2]!=0 or p[3]==0: return 0
+		return ct_ag_msg(code: 10,fmt: b"route resource `$b` is visit-owned and cannot declare `keep`",a:,b:,c:,d:,edit dst:)
+	if p[0]==2:
+		return ct_ag_msg(code: 11,fmt: b"route resource `$b` cannot read visit-local state `$c`: pass it as a route query parameter or root state",a:,b:,c:,d:,edit dst:)
+	let n=(p.len-p[4])/2
+	for i in 0..<n:
+		let at=p[4]+2*i
+		let key=a.tail(p[at]).take(p[at+1])
+		if ct_ho_has(p:,a:,name: key,lo: p[3],hi: p[4]) and ct_ho_state(p:,a:,key:):
+			return ct_ag_result(code: i+1,n: 0)
+	return 0

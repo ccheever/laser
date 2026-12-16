@@ -36,25 +36,20 @@
         seeds.has(Seed::PoolUnchecked),&mut pools,&mut errors).unwrap()as usize;
     for pair in errors[..n].chunks_exact(2){
         let c=pair[0]as usize;
-        let class=["nearest","linear"][c];
-        let pool=pools[c];
-        let limit=manifest.limit;
-        let (why,fix)=if pair[1]==u32::MAX{
-            (format!("a pool of {pool} layers for the {class} array is more than the {limit} the game's targets allow (`limit {limit}`)"),
-                "write a smaller `pool`, or use fewer layers")
+        let pool=pools[c]as u64;
+        let fault=if pair[1]==u32::MAX{
+            bake_issue(9,pair[0],0,pool,manifest.limit as u64,"","","").0
         }else{
             let j=2*pair[1]as usize;
             let g=std::str::from_utf8(&names[groups[j]as usize..groups[j+1]as usize]).unwrap();
-            (format!("group `{g}` takes {} layers of the {class} array, more than its pool of {pool} (`pool {pool}`)",used[j+c]),
-                "write a larger `pool` in the manifest, or move pictures to another group")
+            bake_issue(10,pair[0],0,pool,used[j+c]as u64,g,"","").0
         };
-        refused.push(Fault::new("A-budget",why,fix).at(at("manifest"),0));
+        refused.push(fault.at(at("manifest"),0));
     }
     errors.resize(count,0);
     let n=ab_bridge::ab_assign_layers(&desc,&keys,&places,manifest.limit,&mut rows,&mut errors).unwrap()as usize;
     for i in &errors[..n]{
-        refused.push(Fault::new("A-budget","model picture layers exceed the target limit".into(),"use fewer pictures or raise the manifest limit")
-            .at(at(&held[*i as usize].0),0));
+        refused.push(bake_issue(11,0,0,0,0,"","","").0.at(at(&held[*i as usize].0),0));
     }
     let mut costs=vec![0;4*(group_count+4)];
     let mut top=[0;3];
@@ -70,14 +65,23 @@
     }
     let ledger=String::from_utf8(text).unwrap();
     let largest=&ledger[offsets[0]as usize..offsets[1]as usize];
-    for (what,budget,whole) in manifest.delivered.map(|v|("the whole".to_string(),v,true)).into_iter()
-        .chain(manifest.groups.iter().map(|(g,v)|(format!("group `{g}`"),*v,false))){
-        let g=what.trim_start_matches("group `").trim_end_matches('`');
-        let mut value=[0u64];
-        if ab_bridge::ab_over_budget(&costs,&groups,&names,g.as_bytes(),whole,budget,seeds.has(Seed::BudgetUnchecked),&mut value).unwrap(){
-            let why=format!("{what} delivers {} bytes, over its budget of {budget}; the largest records: {largest}",value[0]);
-            refused.push(Fault::new("A-budget",why,"make the largest records smaller, or raise the budget").at(at("manifest"),0));
-        }
+    let mut labels=vec![];
+    let mut bounds=vec![0];
+    let mut limits=vec![];
+    for (g,v) in manifest.delivered.map(|v|("",v)).into_iter()
+        .chain(manifest.groups.iter().map(|(g,v)|(g.as_str(),*v))){
+        labels.extend_from_slice(g.as_bytes());
+        bounds.push(labels.len()as u32);
+        limits.push(v);
+    }
+    let mut errors=vec![0;limits.len()*2];
+    let n=ab_bridge::ab_deliveries(&costs,&groups,&names,&labels,&bounds,&limits,
+        manifest.delivered.is_some(),seeds.has(Seed::BudgetUnchecked),&mut errors).unwrap()as usize;
+    for pair in errors[..n].chunks_exact(2){
+        let i=pair[0]as u32 as usize;
+        let g=std::str::from_utf8(&labels[bounds[i]as usize..bounds[i+1]as usize]).unwrap();
+        let fault=bake_issue((pair[0]>>32)as u32,0,0,pair[1],limits[i],g,largest,"").0;
+        refused.push(fault.at(at("manifest"),0));
     }
     if !refused.is_empty(){return Err(refused);}
     let mut sorted=vec![0;rows.len()];

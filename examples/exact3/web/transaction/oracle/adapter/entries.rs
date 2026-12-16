@@ -79,7 +79,7 @@
         boot.truncate(sizes[0] as usize);
         let boot_path=String::from_utf8(path.to_vec()).unwrap();
         let url=crate::tx_patch::write_tx(55,|dst|transaction_k::web_transaction_boot_url(&path,dst)).unwrap();
-        files.insert(boot_path.clone(),boot);
+        crate::tx_patch::file_publish(flat,&boot_path,&boot,None)?;
         return Ok(Some(DeferredBoot{html:String::from_utf8(html).unwrap(),
             integrity:BTreeMap::from([(url,String::from_utf8(sri.to_vec()).unwrap())]),boot_path}))
     }

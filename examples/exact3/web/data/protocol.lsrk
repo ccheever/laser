@@ -1,4 +1,5 @@
 from "json.lsrk" import base_unquote
+from "pull.lsrk" import base_pull
 
 @export_abi
 pub fn web_data_evaluator(override_set, packed, root_set: bool) -> u32:
@@ -55,8 +56,8 @@ pub fn web_data_rust_specialize(response: Slice[u8], success, sent: bool, edit d
 		if not ((c>=48 and c<=57) or (c>=65 and c<=70) or (c>=97 and c<=102)): return 5
 	return 0
 
-// Decode the evaluator's object form. Unknown fields and sequence-form
-// serde structs require the compatibility decoder (status 2). On success
+// Decode named and positional Refusal fields. Ignore extra object keys,
+// consuming an entire nested value before reading the next key. On success
 // the first three pairs in fields are offset and decoded length for
 // id, detail, source. A missing or null source has offset PLAN_NONE.
 @export_abi
@@ -65,7 +66,9 @@ pub fn web_data_refusal(line: Slice[u8], edit scratch: Slice[u8], edit decoded: 
 	if fields.len<6: return 1
 	var parser: FixedArray[u32,135]=fixed_new()
 	var next: FixedArray[u32,1]=fixed_new()
-	if base_pull(s: line, edit state: parser.as_mut_slice())!=3: return 2
+	let root=base_pull(s: line, edit state: parser.as_mut_slice())
+	if root!=3 and root!=1: return 2
+	var count: u32=0
 	for i in 0..<3:
 		fields[2*i]=PLAN_NONE
 		fields[2*i+1]=0
@@ -73,19 +76,31 @@ pub fn web_data_refusal(line: Slice[u8], edit scratch: Slice[u8], edit decoded: 
 	var seen: u32=0
 	while true:
 		let tag=base_pull(s: line, edit state: parser.as_mut_slice())
-		if tag==4: break
-		if tag!=5: return 2
-		let key=base_unquote(s: line, start: parser[3], edit next: next.as_mut_slice(), edit dst: scratch)
-		if key==-1: return 1
-		var field: u32=3
-		if key==2 and scratch.eq_at(0,b"id"): field=0
-		if key==6 and scratch.eq_at(0,b"detail"): field=1
-		if key==6 and scratch.eq_at(0,b"source"): field=2
-		if field==3: return 2
+		var field=count
+		var value=tag
+		if root==1:
+			if tag==2: break
+			if count>=3: return 2
+			count+=1
+		else:
+			if tag==4: break
+			if tag!=5: return 2
+			let key=base_unquote(s: line, start: parser[3], edit next: next.as_mut_slice(), edit dst: scratch)
+			if key==-1: return 1
+			if key<0: return 2
+			field=3
+			if key==2 and scratch.eq_at(0,b"id"): field=0
+			if key==6 and scratch.eq_at(0,b"detail"): field=1
+			if key==6 and scratch.eq_at(0,b"source"): field=2
+			value=base_pull(s: line, edit state: parser.as_mut_slice())
+			if field==3:
+				if value>=16: return 2
+				while parser[1]>1:
+					if base_pull(s: line, edit state: parser.as_mut_slice())>=16: return 2
+				continue
 		let mask: u32=1<<field
 		if (seen&mask)!=0: return 2
 		seen=seen|mask
-		let value=base_pull(s: line, edit state: parser.as_mut_slice())
 		if field==2 and value==7: continue
 		if value!=6: return 2
 		let n=base_unquote(s: line, start: parser[3], edit next: next.as_mut_slice(), edit dst: scratch)
@@ -96,6 +111,7 @@ pub fn web_data_refusal(line: Slice[u8], edit scratch: Slice[u8], edit decoded: 
 		fields[field*2]=pos
 		fields[field*2+1]=size
 		pos=web_data_copy(edit dst: decoded, at: pos, src: scratch.take(size))
+	if root==1 and count!=3: return 2
 	if (seen&3)!=3: return 2
 	if base_pull(s: line, edit state: parser.as_mut_slice())!=0: return 2
 	return 0

@@ -1,0 +1,76 @@
+const CL_DIAGNOSTICS_WHY: Slice[u8]=b"Leave the accent unsaid (the platform's; a brand is an \x60app.forma\x60), or write it as a role or one \x60light-dark(light, dark)\x60 pair on \x60accent-color\x60. A forced \x60color-scheme\x60 is no repair: the app then has no dark mode (docs/contract-for-agents.md, \x22Colours: say a role, not a value\x22)"
+
+fn cl_diagnostics_render(d: Slice[u8], colours: Arena[ClDiagnosticsSwatch], sites: Arena[ClDiagnosticsSite], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var n: u32=0
+  var tokens: u32=0
+  for i in 0..<sites.len:
+    let site=sites.at(i)
+    let name=d.tail(cl_wl_start(d:, i: site.id)).take(cl_wl_len(d:, i: site.id))
+    let at=n
+    n=cl_wl_begin(d:, i: site.id, code: 3, edit o: dst, p: n)
+    if site.token!=0:
+      tokens+=1
+      n=cl_put(edit dst:, pos: n, part: b"\x60")
+      n=cl_put(edit dst:, pos: n, part: name)
+      n=cl_put(edit dst:, pos: n, part: b"\x60 is the same colour in light and dark")
+      if site.token==1:
+        n=cl_put(edit dst:, pos: n, part: b" in some app modes")
+      n=cl_put(edit dst:, pos: n, part: b" (")
+    for j in 0..<site.count:
+      if j==3:
+        n=cl_put(edit dst:, pos: n, part: b", \xe2\x80\xa6")
+        break
+      if j>0:
+        n=cl_put(edit dst:, pos: n, part: b", ")
+      let c=colours.at(site.first+j)
+      let value=d.take(c.hi).tail(c.lo)
+      n=cl_put(edit dst:, pos: n, part: b"\x60")
+      n=cl_put(edit dst:, pos: n, part: value)
+      n=cl_put(edit dst:, pos: n, part: b"\x60")
+    if site.token==0:
+      n=cl_put(edit dst:, pos: n, part: b" on \x60")
+      n=cl_put(edit dst:, pos: n, part: name)
+      n=cl_put(edit dst:, pos: n, part: b"\x60 stay")
+      if site.count==1:
+        n=cl_put(edit dst:, pos: n, part: b"s")
+      n=cl_put(edit dst:, pos: n, part: b" the same in dark mode")
+      if sites.len==1:
+        n=cl_put(edit dst:, pos: n, part: b" while the platform's text and controls change")
+      if site.paint==1:
+        n=cl_put(edit dst:, pos: n, part: b": name a role (\x60-exact-label\x60, \x60-exact-secondary-label\x60, \x60AccentColor\x60) or leave it unsaid")
+      else if site.paint==2:
+        n=cl_put(edit dst:, pos: n, part: b": name a role (\x60-exact-secondary-grouped-background\x60, \x60-exact-fill\x60, \x60AccentColor\x60) or leave it unsaid")
+      else if site.paint==3:
+        n=cl_put(edit dst:, pos: n, part: b": name a role (\x60-exact-separator\x60) or leave it unsaid")
+      else:
+        n=cl_put(edit dst:, pos: n, part: b": name a role (\x60-exact-system-teal\x60) or write one \x60light-dark(light, dark)\x60 pair")
+      if sites.len==1:
+        n=cl_put(edit dst:, pos: n, part: b". ")
+        n=cl_put(edit dst:, pos: n, part: CL_DIAGNOSTICS_WHY)
+    else:
+      n=cl_put(edit dst:, pos: n, part: b"): give it a \x60light-dark(light, dark)\x60 pair")
+      if site.token==1:
+        n=cl_put(edit dst:, pos: n, part: b" in those (\x60scheme=fixed\x60 is for a token one colour in every mode)")
+      else if cl_wl_x(d:, i: 0)!=0:
+        n=cl_put(edit dst:, pos: n, part: b", or mark it \x60scheme=fixed\x60 in the design if one colour is deliberate (an ink on a fixed fill, a ground under media)")
+      else:
+        n=cl_put(edit dst:, pos: n, part: b", or an inline \x60theme\x60 cannot mark one deliberate: move it to \x60app.forma\x60 and mark it \x60scheme=fixed\x60")
+    n=cl_wl_finish(edit o: dst, at:, p: n)
+    if n==CL_NONE: return n
+  if sites.len<2: return n
+  let at=n
+  n=cl_wl_begin(d:, i: sites.at(0).id, code: 3, edit o: dst, p: n)
+  n=cl_put(edit dst:, pos: n, part: b"these ")
+  n=cl_decimal(edit dst:, pos: n, value: sites.len)
+  if tokens==sites.len:
+    n=cl_put(edit dst:, pos: n, part: b" tokens are the same colour in light and dark: each line above says how to repair it")
+  else:
+    if tokens==0:
+      n=cl_put(edit dst:, pos: n, part: b" literal")
+    n=cl_put(edit dst:, pos: n, part: b" colours stay the same in dark mode while the platform's text and controls change, so a light card keeps its colour under the platform's white text: name a role for each")
+    if tokens>0:
+      n=cl_put(edit dst:, pos: n, part: b" literal (each token's line says its own repair)")
+    n=cl_put(edit dst:, pos: n, part: b" or leave it unsaid. ")
+    n=cl_put(edit dst:, pos: n, part: CL_DIAGNOSTICS_WHY)
+  return cl_wl_finish(edit o: dst, at:, p: n)

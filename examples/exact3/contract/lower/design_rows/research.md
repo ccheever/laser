@@ -334,3 +334,82 @@ Six additional adapter tests changed a successful count to a refusal
 after the K call returned. All six failed their Rust witness while
 still recording the call. The other gate removes a call entirely.
 See evidence.json for the selected tests and REPORT.md for totals.
+
+## Published row services at 03cc742837
+
+The retained preview has two distinct lifetimes. A class lookup can
+borrow the File passed to Fonts::of for one call. A later write sees
+only detached rows. A prior design is evaluated lazily and cannot
+reuse the active binding. Conflating those lifetimes would make a
+test over a freshly reconstructed job appear to exercise a capture
+that the preview never receives.
+
+The styles projection uses the parent's frozen syntax schema. The
+scratch Rust writer generates variant field order from that schema
+using the convention in contract/syntax/tree/oracle/adapter/codec.py.
+It writes a File containing the whole styles namespace. Other
+namespaces are empty. K checks the postorder input, publishes the
+document, indexes all uses and selects each style's direct attrs.
+The projection preserves typed parameters and reduced motion content
+but the style result excludes that second list. The Rust table maps
+K's returned original node IDs to the caller's loans. In particular,
+a private parser expression ID survives even where two spans have
+identical public coordinates. Filtering by explicit element names
+can leave a noncontiguous result. The previous contiguous slice
+assumption was valid only for the unfiltered class.
+
+Each grouping operation owns one inferred-type table. Child type
+IDs always precede their parent. Enum edges use spelling IDs and
+Action edges use child type IDs. The type program retains the result
+slot for each let initializer. On entry K appends a checked frame and
+a value scope. A hit returns that initializer slot, and a miss asks
+the external checked component for the name. Leaving the body restores
+both cursors. The root provider still supplies shapes, members and
+unification. The new native boundary case requests 65,534 through
+65,536 active slots. It checks refusal at 65,536. The separate type
+program test still builds the larger program without resolving it.
+
+The message test selects representatives in reverse order, checks
+the relocated coordinates and expression handles, and refuses broken
+byte ranges. The large batch checks all three output buffers after
+a short write. The generated inputs now check diagnostic UTF-8 against
+Rust, compare distinct CSS values and test first-wins folded family
+lookup. The direct style tests cover a safe-area decision, malformed
+input and the gap value task masks. The row query calls the single
+root check. The gap-alternative loop is a different Lowerer API.
+
+The checked-owner test constructs K regions and lends a real shared
+scan. It tests a second ticket for a reused snapshot, a stale ticket,
+a missing offer, a nested region and release. No Rust ABI exposes
+that owner in the preview. That evidence is limited to direct K tests.
+
+The targeted sweep ran only on answers, authored, loan, providers
+and typing. The first pass missed trailing tuple data, an odd selected
+pair, an empty root directory, a stale offer and a self-edge whose
+destination buffer already contained an invalid type ID. The added
+tests include a zeroed result slot for the self-edge. With a valid
+earlier ID there, the wrong comparison can admit a forward reference.
+The final sample rejected 36 of 40. The four equivalent changes are
+listed alongside the two earlier proofs in mutation-survivors.tsv.
+
+### Archive verification at bd934f48ec
+
+The clean Linux archive reproduced 679 Rust records and all 111
+reference tests. The 719 three-arm tests include four schema tests.
+Node ran the other 715. The standalone lower and dependent results
+matched all 205 and 25 original passing names respectively. All 54
+targeted mutations failed on all three arms. Each new exported binding
+had a live call in the supplemental query. Skipping those bindings
+failed the witness, as did substituting a refusal after success.
+
+Of the 39 interceptions, six depended on the missing completion
+receipt. They were cl_control_roles, cl_rows_expanded, cl_rows_literal_ty,
+cl_theme_inherit, cl_theme_inherit_dials and cl_theme_inherit_partition.
+The other 33 failed the witness directly. All 13 post-call answer
+changes failed it directly. The million generated cases covered all
+256 byte tags and 594,612 invalid UTF-8 inputs. Comparing the archive
+before and after the benchmark included modes, contents and relative
+paths for 63,263 files. The benchmark was run on the shared Linux host.
+Its seven pairs show large scheduling variation. It covers plain Place
+construction only. The joined installer was revised separately in
+scratch after the standalone archive was made.

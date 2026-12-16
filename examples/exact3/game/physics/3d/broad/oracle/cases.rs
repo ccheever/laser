@@ -30,6 +30,7 @@ fn area(x:f32,y:f32,z:f32,r:f32)->Aabb{
     Aabb{min:p-V::splat(r),max:p+V::splat(r)}
 }
 pub(super) fn run(){
+    incident_cases();
     let all=area(0.,0.,0.,256.);
     let a=area(0.,0.,0.,1.);
     let b=area(3.,0.,0.,1.);
@@ -197,6 +198,27 @@ fn predictions(){
             row.push(index.held(&body) as u32);
             put(&mut row,index.cold_bound(&proxy));
             emit("candidate",row);
+            if i<40 {
+                let size=i%10;
+                let limit=(i/10*3) as u32;
+                let mut view=Derived::default();
+                view.slots.resize(size,None);
+                let mut data=vec![12,size as u32,limit];
+                for (j,slot) in view.slots.iter_mut().enumerate(){
+                    let live=(j+i)%3!=1;
+                    data.push(live as u32);
+                    if live {
+                        let mut p=proxy.clone();
+                        p.id=EntityKey{index:j as u32,generation:u32::MAX-j as u32};
+                        p.body.id=p.id;
+                        *slot=Some(p);
+                    }
+                }
+                let ids:Vec<_>=view.ids().collect();
+                data.extend([ids.len() as u32,slot_extent(&view,limit) as u32]);
+                data.extend(ids);
+                emit("slots",data);
+            }
         }
     });
 }
@@ -236,4 +258,40 @@ fn materials(){
             }
         }
     });
+}
+
+fn incident_cases(){
+    for seed in 0u32..24 {
+        let key=|lo,lg,hi,hg,i,j|ManifoldKey{
+            low:EntityKey{index:lo,generation:lg}, high:EntityKey{index:hi,generation:hg},
+            low_subshape:i,high_subshape:j
+        };
+        let left=seed%3;
+        let right=left+3;
+        let a=key(left,0,right,4,seed,0);
+        let b=key(left,0,right,4,seed,u32::MAX);
+        let c=key(left,0,right,5,0,0);
+        let d=key(left,1,right,0,0,0);
+        let e=key(left,0,right+1,0,seed,2);
+        let f=key(0,0,right,0,0,0);
+        let g=key(left,0,right,4,seed+1,0);
+        let edits=[(e,false),(d,true),(b,true),(c,true),(a,true),(a,true),
+                   (g,true),(e,true),(f,true),(c,false),(b,false),(b,false),
+                   (a,false),(d,false),(a,true),(g,false),(e,false),(f,false)];
+        let mut state=Derived::default();
+        let mut data=vec![13,edits.len() as u32];
+        let words=|k:ManifoldKey|[k.low.index,k.low.generation,k.high.index,k.high.generation,k.low_subshape,k.high_subshape];
+        for (k,live) in edits{
+            let owner=if seed%2==0{k.low.index}else{k.high.index};
+            let before:Vec<u32>=state.incident(owner).copied().flat_map(words).collect();
+            data.extend([state.adjacent.len() as u32,owner,live as u32,before.len() as u32/6]);
+            data.extend(words(k));
+            data.extend(before);
+            state.incidence(k,live);
+            let after:Vec<u32>=state.incident(owner).copied().flat_map(words).collect();
+            data.extend([state.adjacent.len() as u32,after.len() as u32/6]);
+            data.extend(after);
+        }
+        emit("incident",data);
+    }
 }

@@ -1,0 +1,150 @@
+from "file_map.lsrk" import WebFile, web_files_none, web_files_insert, web_files_load, web_files_stored_len, web_files_store
+
+// Flat maps are host values only at the edge. Validate paths before returning
+// any slice to the UTF-8 String converter. File contents are arbitrary bytes.
+fn web_modules_paths_valid(index: Arena[WebFile], data: Slice[u8]) -> bool:
+	facets fuel
+	for i in 0..<index.len:
+		let row=index[i]
+		if not web_modules_valid(data.tail(row.path).take(row.path_len)): return false
+	return true
+
+fn web_modules_files_store(index: Arena[WebFile], bytes: Arena[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if web_files_stored_len(index:)>as_u64(dst.len): return -1
+	return web_files_store(index:, bytes:, edit dst:)
+
+// 0 provider or walked asset, 1 runtime, 2 callback document, 3 callback JS.
+@export_abi
+pub fn web_modules_publish(prior: Slice[u8], kind: u8, path, content: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var index: Arena[WebFile]=arena_new()
+	var bytes: Arena[u8]=arena_new()
+	if not web_files_load(edit index:, edit bytes:, flat: prior): return -3
+	var row=web_files_none()
+	if kind==0:
+		row=web_files_insert(edit index:, edit bytes:, path:, content:)
+	else if kind==1:
+		row=web_files_insert(edit index:, edit bytes:, path: b"exact-modules.mjs", content:)
+	else if kind==2:
+		row=web_files_insert(edit index:, edit bytes:, path: b".exact/auth/callback", content:)
+	else if kind==3:
+		row=web_files_insert(edit index:, edit bytes:, path: b".exact/auth/callback.js", content:)
+	else: return -3
+	if row==web_files_none(): return -4
+	if not web_modules_paths_valid(index:, data: bytes.as_slice()): return -2
+	return web_modules_files_store(index:, bytes:, edit dst:)
+
+// Worlds::init applies each completed delivery before requesting another.
+// On refusal the input list can still contain the successfully read prefix.
+@export_abi
+pub fn web_world_files(prior, delivery: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var index: Arena[WebFile]=arena_new()
+	var bytes: Arena[u8]=arena_new()
+	if not web_files_load(edit index:, edit bytes:, flat: prior): return -3
+	if not web_files_load(edit index:, edit bytes:, flat: delivery): return -3
+	if not web_modules_paths_valid(index:, data: bytes.as_slice()): return -2
+	return web_modules_files_store(index:, bytes:, edit dst:)
+
+// The module URL and inserted file use the same digest and exact asset bytes.
+// info[0] is the URL length only on success. All output is scratch on refusal.
+@export_abi
+pub fn web_modules_local_files(prior, slug, code, api: Slice[u8], edit asset, edit path: Slice[u8], edit info: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if info.len==0: return -1
+	let n=web_modules_local_bundle(slug:, code:, api:, edit asset:, edit written: info, edit dst: path)
+	if n<0: return n
+	let size=info[0]
+	let count=web_modules_publish(prior:, kind: 0, path: path.take(as_u32(n)), content: asset.take(size), edit dst:)
+	if count>=0: info[0]=as_u32(n)
+	return count
+
+fn web_modules_keyed_file(edit index: Arena[WebFile], edit bytes: Arena[u8], prefix, name, content: Slice[u8]) -> bool:
+	facets fuel
+	var key: Arena[u8]=arena_new()
+	for i in 0..<prefix.len:
+		if not key.push(prefix[i]): return false
+	if not key.push(47): return false
+	for i in 0..<name.len:
+		if not key.push(name[i]): return false
+	return web_files_insert(edit index:, edit bytes:, path: key.as_slice(), content:)!=web_files_none()
+
+fn web_modules_read_files(dir, manifest, names: Slice[u8], ends: Slice[u32], contents: Slice[u8], offsets: Slice[u32], status: Slice[u8], late: u8, edit reads: Arena[WebFile], edit source: Arena[u8]) -> i64:
+	facets fuel
+	var at: u32=0
+	for i in 0..<status.len:
+		let end=offsets[i]
+		if end<at or end>contents.len: return -3
+		let key=web_modules_span(ends:, index: i)
+		let name=names.tail(key.start).take(key.count)
+		if status[i]==0:
+			if web_modules_eq(x: name, y: b"bridge.json"):
+				if not web_modules_keyed_file(edit index: reads, edit bytes: source, prefix: dir, name:, content: manifest): return -4
+			else:
+				if not web_modules_keyed_file(edit index: reads, edit bytes: source, prefix: dir, name:, content: contents.tail(at).take(end-at)): return -4
+		else if status[i]!=1 or late==0 or end!=at: return -3
+		at=end
+	if at!=contents.len: return -3
+	return 0
+
+fn web_modules_write_files(prefix, manifest, names: Slice[u8], ends: Slice[u32], contents: Slice[u8], offsets, order: Slice[u32], edit files: Arena[WebFile], edit output: Arena[u8]) -> i64:
+	facets fuel
+	for j in 0..<order.len:
+		let i=order[j]
+		let key=web_modules_span(ends:, index: i)
+		let name=names.tail(key.start).take(key.count)
+		let value=web_modules_span(ends: offsets, index: i)
+		if web_modules_eq(x: name, y: b"bridge.json"):
+			if not web_modules_keyed_file(edit index: files, edit bytes: output, prefix:, name:, content: manifest): return -4
+		else:
+			if not web_modules_keyed_file(edit index: files, edit bytes: output, prefix:, name:, content: contents.tail(value.start).take(value.count)): return -4
+	return 0
+
+// The host delivers successful reads and allowed late misses up to the first
+// failed request. A prefix contributes inputs only. The bridge is itself an
+// input on success, even when the manifest did not list it as an asset.
+// bounds[0] gives URL length, bounds[4] input bytes. Return asset bytes.
+@export_abi
+pub fn web_world_bundle_files(dir, manifest, names: Slice[u8], ends: Slice[u32], contents: Slice[u8], offsets: Slice[u32], status: Slice[u8], late: u8, edit order, edit bounds: Slice[u32], edit descriptor, edit inputs, edit assets: Slice[u8]) -> i64:
+	facets fuel
+	if bounds.len<5: return -1
+	if offsets.len!=status.len or status.len>ends.len or late>1: return -3
+	if not web_modules_valid(dir) or not web_modules_table(data: names, ends:): return -2
+	var reads: Arena[WebFile]=arena_new()
+	var source: Arena[u8]=arena_new()
+	var files: Arena[WebFile]=arena_new()
+	var output: Arena[u8]=arena_new()
+	let result=web_modules_read_files(dir:, manifest:, names:, ends:, contents:, offsets:, status:, late:, edit reads:, edit source:)
+	if result<0: return result
+	bounds[0]=0
+	if status.len==ends.len:
+		let n=web_world_bundle_emit(dir:, manifest:, names:, ends:, contents:, offsets:, status:, late:, edit order:, edit bounds:, edit dst: descriptor)
+		if n<0: return n
+		if late==1:
+			let marker=descriptor.tail(bounds[0]).take(bounds[1]-bounds[0])
+			let value=descriptor.tail(bounds[1]).take(bounds[2]-bounds[1])
+			if web_files_insert(edit index: files, edit bytes: output, path: marker, content: value)==web_files_none(): return -4
+		if bounds[3]!=0:
+			let suffix=b"/embed.mjs"
+			if bounds[0]<=suffix.len or not descriptor.eq_at(bounds[0]-suffix.len,suffix): return -3
+			let prefix=descriptor.tail(1).take(bounds[0]-suffix.len-1)
+			let done=web_modules_write_files(prefix:, manifest:, names:, ends:, contents:, offsets:, order: order.take(bounds[3]), edit files:, edit output:)
+			if done<0: return done
+		if not web_modules_keyed_file(edit index: reads, edit bytes: source, prefix: dir, name: b"bridge.json", content: manifest): return -4
+	let size=web_modules_files_store(index: reads, bytes: source, edit dst: inputs)
+	if size<0: return size
+	bounds[4]=as_u32(size)
+	return web_modules_files_store(index: files, bytes: output, edit dst: assets)
+
+// The head writer returns zero for an empty set of origins. A zero return
+// here means the caller keeps the existing map, including any earlier script.
+@export_abi
+pub fn web_preview_files(prior: Slice[u8], head_size: u32, live: u8, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if live>1: return -3
+	if head_size==0 or live==0: return 0
+	var script: FixedArray[u8, 4096]=fixed_new()
+	let size=web_preview_asset(edit dst: script.as_mut_slice())
+	if size<0: return size
+	return web_modules_publish(prior:, kind: 0, path: b"exact-preview.mjs", content: script.as_slice().take(as_u32(size)), edit dst:)

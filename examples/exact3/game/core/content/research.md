@@ -814,3 +814,119 @@ the same evidence.json byte for byte as the first extended run. The
 ledger also matched. The independent build without RUST_TREE matched
 the production source and content.wasm. The two clean source archives
 each had identical hashes before and after the checks.
+
+## Game calls and argument codecs at 03cc742837
+
+[Observed] The shared argument wire classifies a scalar by registration.
+The Ordinary game has one u32 field. I used codec tag 2 on that exact
+field and game tag 2 for its setup and tick. These tags belong to
+separate interfaces. In the typed adapter a four-byte span may also
+come from a different layout. It round trips through the lossless
+u32 codec before the original decoder checks its own type. Other sizes
+bypass this specialization. K does not infer a game's identity from
+that length. The setup bridge feeds the decoded argument to the maker.
+The later load uses the sealed and current words separately.
+
+[Observed] The first sibling check failed with LSR0203 for a missing
+GDReader in the argwire return type. Importing it directly from the
+lead's generated data_codec module resolved the layout. Four direct
+tests and all three checkpoint replays passed. The history build now
+asks the History projection for the transitive sources it needs.
+It no longer appends shared definitions already present in History.
+
+[Observed] The stock Ordinary game ran setup for 0, 1, 7 and 64 bytes.
+It then admitted a changed argument and advanced eleven ticks. The
+closed K game matched all 48 tick, byte count, byte sum and current
+argument observations, as well as each final Blob. It reads only
+the live prefix of the shared row arena. The focused Cargo target
+passed all 21 cases. The new setup bypass failed the original
+sealed-argument test. The additional harness exercises the closed
+game explicitly. The open game's erased setup pointer remains Rust.
+
+## Registration and Args shape at 03cc742837
+
+[Observed] Ordinary binds the original list name with its package
+prefix, exact-game-core::reference::content for the stock harvest.
+K checks the core and game IDs and every member count before lending
+the descriptor to the typed projection. The first attempt passed all
+wire bytes but the authoring digest changed from 5622215898583403911
+to 90407239713098448. Shape::decode sets names to the empty string.
+Keeping the record name from Named and the field spelling from the
+compiled game restored the original digest. The complete oracle
+stream now matches and skipping gc_content_registered changes it.
+
+[Observed] Both generated sibling dependencies include GDReader, so
+one combined import failed with a conflicting declaration. The check
+uses two entry files in one laser test invocation. The first version
+of the second test used the reserved name out and failed with LSR0002.
+Its JSON reported four passes, zero failures and one rejected entry.
+The fixed input uses header. Both entries must finish with every test
+passed. An initial mutation driver named a private test twice and
+stopped with LSR0102 before seeding. Its unique name now covers short
+outputs, mismatched counts and the unqualified list name.
+
+[Observed] The first seed 19 sweep on roots.lsrk caught five of eight
+edits. Changing the setup pause flag was invisible to the value-only
+query. A direct capture assertion now compares both pause flags. The
+other two edits change the response to an impossible failed third
+share and a failed release immediately after a four-claim lookup.
+The earlier equivalent returns moved down one line with wire decoding.
+The status of each is explained in mutation-survivors.tsv. The first
+Ordinary run and the corrected registration run each caught eight
+of eight mutations with the same seed.
+
+[Observed] The build without RUST_TREE matched the clean archive's K
+source and Wasm byte for byte. The Wasm probe compared all 48 steps,
+the four canonical setup words, both list IDs, the full Args shape
+and a rejected wrong list ID in addition to the prior 31 requests.
+The gate also passed 22 repository budget tests, issue formatting and
+2,305 references across 337 LLP documents in offline mode.
+
+[Observed] The final roots sample caught six mutations and retained
+only the two equivalent guard returns on lines 45 and 48. The result
+across the three changed production files was 22 of 24 detected with
+zero timeouts. The 245-source aggregate passed both targets and the
+Wasm export audit with 884 public functions. Its native and Wasm
+checks each approved 7,426 sites with 5,937 residual.
+
+[Observed] repro/substitute.sh ran against the clean archive's full
+native library with a fresh detached adapter. The ordinary and
+registered controls called K successfully and changed just one
+result field. Flipping the first current word changed only the
+Ordinary histories. Substituting 61 for the 60 Hz response changed
+only the registration observation. Its description digest changed
+from 5622215898583403911 to 16945494788516794385. The positive
+adapter matched the complete stock stream. In the unchanged Cargo
+save test, replacing the setup word after K succeeded failed with
+`left: 3` and `right: 1`. Replacing the sealed load word still gave
+ContentMismatch and substituting the digest gave `changed content loaded`.
+
+[Observed] The first full run at d66acaa203 stopped in the core suite.
+The two tests under hier::reads were
+`every_free_function_of_the_crate_that_takes_a_world_takes_a_key` and
+`seeded_a_free_function_that_reads_a_world_with_no_key_is_refused`.
+
+```
+core/tests/hier/reads.rs:476:55
+integrated/game/core/src/content_k.rs: No such file or directory (os error 2)
+test result: FAILED. 557 passed; 2 failed; 17 ignored; 0 measured; 0 filtered out
+```
+
+The overlay had put a public re-export from the inline content_k
+module in lib.rs. The source audit follows public functions into the
+corresponding files. Only the closed replay needed this entry. The
+binding now lives in a private module in oracle/reference.rs, enabled
+only in the adapted harness. The reduced replay passed all 455
+comparisons and detected all 29 bypasses. The full retry started by
+regenerating the stock stream and comparing it to both the original
+run and the committed vectors. It reused the same unmodified K
+library and reran the adapter from an archive of 4ebe7647f7.
+
+[Observed] Both unchanged hierarchy audits passed on retry. Core passed
+887 with 19 ignored, Scene passed 127 with two ignored and the selected
+Scene Text tests passed 27 of 27. The full harness and independent
+substitution run both matched the 455 stock rows before fault injection.
+The five wrong answers and all 29 bypasses were detected. Both archive
+hashes and the hashes of both pinned executables remained stable.
+The final receipt covers 55 assigned test cases and records the two
+closed calls separately from the Cargo calls.
