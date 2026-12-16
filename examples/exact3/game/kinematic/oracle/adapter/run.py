@@ -38,7 +38,7 @@ pub use port::*;
     }
 }
 """
-faults={'kin_collect':'u32::MAX','kin_pair_count':'0', 'kin_motion_rows':'!v', 'kin_hits':'v^1', 'kin_character_new': 'KinCharacter{radius:0.0,..v}', 'kin_walkable': '!v', 'kin_sentence': 'v-v'}
+faults={'kin_timing':'0','kin_collect':'u32::MAX','kin_pair_count':'0', 'kin_motion_rows':'!v', 'kin_hits':'v^1', 'kin_character_new': 'KinCharacter{radius:0.0,..v}', 'kin_walkable': '!v', 'kin_sentence': 'v-v'}
 for fn,args,ret in re.findall(r'^pub fn (\w+)\(([^)]*)\) -> (Result<[^\n]+>) \{', (ffi/'port.rs').read_text(),re.M):
     if not fn.startswith(('idp_','kin_','kinematic_','ply_','game_music_')): continue
     names=','.join(a.split(':')[0].strip() for a in args.split(',') if a)
@@ -179,8 +179,13 @@ results['examples']['kinematic_digest_wasm']=dict(command=' '.join(cmd),native_e
 cmd=['cargo','run','--offline','--locked','-p','exact-game-'+pkg,'--example','kinematic_bench']
 bench=run(*cmd,cwd=game)
 assert re.findall(r'^(raycast|sweep|walk) +[0-9.]+ µs',bench,re.M)==['raycast','sweep','walk']
-for fn in ['kin_run','kin_bench_setup','kin_bench_query','kin_median']:
+for fn in ['kin_run','kin_bench_setup','kin_bench_query','kin_median','kin_timing']:
     assert f'][{fn}]' in bench
+bad=subprocess.run(cmd,cwd=game,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,
+                   env={**os.environ,'FAULT_kin_timing':'1'})
+assert bad.returncode==0 and 'K_FAULT[kin_timing]' in bad.stdout and 'µs (median of 30 batches of 100)' not in bad.stdout
+assert bench.count('µs (median of 30 batches of 100)')==3
+results['result_controls']['kin_timing']=dict(command=' '.join(cmd),exit=bad.returncode,missing_lines=3)
 queries=list(map(int,re.search(r'^K_QUERIES (\d+) (\d+) (\d+)$',bench,re.M).groups()))
 assert queries==[3000,3000,3000],queries
 results['examples']['kinematic_bench']=dict(command=' '.join(cmd),operations=sum(queries),by_query=queries)

@@ -192,14 +192,14 @@ result=run(*stock,cwd=game)
 e['reference_passed']=sum(map(int,re.findall(r'test result: ok\. (\d+) passed;',result)))
 assert e['reference_passed']>0
 if Path('oracle/harvest.py').exists(): run('python3','oracle/harvest.py')
-from comparisons import extract
-(s/'comparisons.rs').write_text(extract((game/'kinematic/src/character.rs').read_text()))
+from comparisons import extract,timing
+(s/'comparisons.rs').write_text(extract((game/'kinematic/src/character.rs').read_text())+timing((game/'kinematic/examples/kinematic_bench.rs').read_text()))
 rust('generated',True)
 generated=run(s/'generated')
 print(generated,flush=True)
 count=int(re.fullmatch(r'generated (\d+)\s*',generated)[1])
 assert count>=1_000_000
-e['generated']={entry:count for entry in ('kin_character_new','kin_toward','kin_walkable','kin_makes','kin_commit_direct','kin_hits','kin_motion_rows')}
+e['generated']={entry:count for entry in ('kin_character_new','kin_toward','kin_walkable','kin_makes','kin_commit_direct','kin_hits','kin_motion_rows','kin_timing','kin_median')}
 rust('vectors')
 vectors=run(s/'vectors').splitlines()
 assert vectors

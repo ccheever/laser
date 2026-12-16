@@ -572,3 +572,23 @@ fn audit_members() -> bool:
 	if kin_pair_count(count: 1, edit dst: data.as_mut_slice().take_mut(3))!=0: return false
 	if kin_pair_count(count: 4294967295, edit dst: data.as_mut_slice())!=4 or data[3]!=255: return false
 	return kin_pair_count(count: 0x12345678, edit dst: data.as_mut_slice())==4 and data[0]==120 and data[1]==86 and data[2]==52 and data[3]==18
+fn audit_timing() -> bool:
+	var dst: FixedArray[u8, 400]=fixed_new()
+	let label=b"raycast      0.12 \xc2\xb5s (median of 30 batches of 100)\x0a"
+	let n=kin_timing(op: 0, micros: 0.125, edit dst: dst.as_mut_slice())
+	if n!=label.len or not audit_prefix(buf: dst.as_slice(), prefix: b"raycast      0.12 \xc2\xb5s (median of 30 batches of 100)\x0a"): return false
+	if kin_timing(op: 1, micros: 0.375, edit dst: dst.as_mut_slice().take_mut(n))!=n or not audit_prefix(buf: dst.as_slice(), prefix: b"sweep        0.38 "): return false
+	if kin_timing(op: 2, micros: 0.375, edit dst: dst.as_mut_slice().take_mut(n-1))!=0: return false
+	if kin_timing(op: 2, micros: 1234.5, edit dst: dst.as_mut_slice())!=n or not audit_prefix(buf: dst.as_slice(), prefix: b"walk      1234.50 "): return false
+	if kin_timing(op: 2, micros: 12345.5, edit dst: dst.as_mut_slice())!=n or not audit_prefix(buf: dst.as_slice(), prefix: b"walk     12345.50 "): return false
+	return kin_timing(op: 2, micros: 123456.5, edit dst: dst.as_mut_slice())==n+1 and audit_prefix(buf: dst.as_slice(), prefix: b"walk     123456.50 ")
+
+fn audit_negative_median() -> bool:
+	var data: FixedArray[u64, 30]=fixed_new()
+	for i in 0..<15:
+		data[i]=0xbff0000000000000
+	data[15]=0x8000000000000000
+	data[16]=0x7ff0000000000000
+	if f64_to_bits(kin_median(samples: data.as_slice()))!=0x8000000000000000: return false
+	data[15]=0xbff0000000000000
+	return f64_to_bits(kin_median(samples: data.as_slice()))==0xbff0000000000000

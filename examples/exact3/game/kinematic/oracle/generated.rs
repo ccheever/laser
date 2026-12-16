@@ -101,6 +101,26 @@ fn main() {
             assert_eq!(row.entity,(u64::from(h.entity.index)<<32)|u64::from(h.entity.generation));
             assert_eq!([row.x,row.y,row.z].map(f32::to_bits),[h.point.x,h.point.y,h.point.z].map(f32::to_bits),"move {i} seed {s}");
         }
+        // Exercise the original benchmark's final sort and println with a
+        // deterministic clock. Include signed zeros, both infinities and
+        // the two signs of NaN, followed by finite nanosecond durations.
+        let op=i%3;
+        let what=["raycast","sweep","walk"][op as usize];
+        let edges=[0.,-0.,f64::INFINITY,f64::NEG_INFINITY,f64::NAN,-f64::NAN,
+            f64::from_bits(1),f64::MAX,f64::MIN,0.125,0.375,0.005,123456.5];
+        let inputs=std::array::from_fn(|j| {
+            if i<edges.len() as u32*3 {return edges[i as usize/3]}
+            let n=s.wrapping_mul(j as u32+1).rotate_left(j as u32);
+            if i%8==0 && j<edges.len(){return edges[j]}
+            let us=std::time::Duration::from_nanos(n as u64).as_secs_f64()*1e6/100.;
+            if i%4==0 && j<16 {-us} else {us}
+        });
+        let (word,want)=rust_timing(what,inputs);
+        let med=k::kin_median(&inputs.map(f64::to_bits)).unwrap();
+        assert_eq!(med.to_bits(),word,"median {i}");
+        let mut buf=[0;400];
+        let n=k::kin_timing(op,med,&mut buf).unwrap();
+        assert_eq!(&buf[..n as usize],want.as_bytes(),"timing {i}");
         count+=1;
     }
     println!("generated {count}");

@@ -161,46 +161,6 @@ digest.lsrk	15	3	87	86	refused	1	else: dst[i+2]=as_u8(87+digit)	9d7587d8ff26367b
 digest.lsrk	16	3	18	19	refused	1	dst[18]=10	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
 digest_wasm.lsrk	5	3	2	1	refused	1	let done=kin_script(phase: 2, script:, world:)	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
 digest_wasm.lsrk	5	3	2	3	SURVIVED	1	let done=kin_script(phase: 2, script:, world:)	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-example.lsrk	10	1	i>=64000	false	refused	1	if i>=64000:	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-example.lsrk	10	1	i>=64000	true	refused	1	if i>=64000:	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-example.lsrk	10	1	>=	>	refused	1	if i>=64000:	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-example.lsrk	12	2	-	+	refused	1	let at=GMV3(x: f64_to_f32(u32_to_f64(i%253))-offset, y: -half, z: f64_to_f32(u32_to_f64(i/253))-offset)	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-example.lsrk	12	2	-	+	refused	1	let at=GMV3(x: f64_to_f32(u32_to_f64(i%253))-offset, y: -half, z: f64_to_f32(u32_to_f64(i/253))-offset)	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-example.lsrk	12	3	253	254	refused	1	let at=GMV3(x: f64_to_f32(u32_to_f64(i%253))-offset, y: -half, z: f64_to_f32(u32_to_f64(i/253))-offset)	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-example.lsrk	13	2	+	-	refused	1	let box=GMV3(x: half, y: half+f64_to_f32(u32_to_f64(i%7))*rise, z: half)	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-example.lsrk	14	3	1	2	refused	1	return KinBench(action: 1, origin: at, vector: box, size: half, height: h)	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-example.lsrk	27	1	op==0	false	refused	1	if op==0: return KinBench(action: 3, origin: GMV3(x:, y: h, z:), vector: GMV3(x: kin_one, y: down, z: side), size: max, height: h)	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-example.lsrk	27	1	==	!=	refused	1	if op==0: return KinBench(action: 3, origin: GMV3(x:, y: h, z:), vector: GMV3(x: kin_one, y: down, z: side), size: max, height: h)	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-example.lsrk	27	1	op==0	true	refused	1	if op==0: return KinBench(action: 3, origin: GMV3(x:, y: h, z:), vector: GMV3(x: kin_one, y: down, z: side), size: max, height: h)	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-example.lsrk	28	1	==	!=	refused	1	if op==1: return KinBench(action: 4, origin: GMV3(x:, y:, z:), vector: GMV3(x: six, y: -y, z: h), size: z, height: h)	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-example.lsrk	28	1	op==1	true	refused	1	if op==1: return KinBench(action: 4, origin: GMV3(x:, y:, z:), vector: GMV3(x: six, y: -y, z: h), size: z, height: h)	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-example.lsrk	28	1	op==1	false	refused	1	if op==1: return KinBench(action: 4, origin: GMV3(x:, y:, z:), vector: GMV3(x: six, y: -y, z: h), size: z, height: h)	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-example.lsrk	29	3	5	4	refused	1	return KinBench(action: 5, origin: gm_v3_zero(), vector: kin_motion(i), size: z, height: h)	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-example.lsrk	36	1	prev.action==0	true	refused	1	if prev.action==0:	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-example.lsrk	36	1	prev.action==0	false	refused	1	if prev.action==0:	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-example.lsrk	36	1	==	!=	refused	1	if prev.action==0:	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-example.lsrk	38	1	prev.action==1	false	refused	1	else if prev.action==1:	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-example.lsrk	38	1	==	!=	refused	1	else if prev.action==1:	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-example.lsrk	38	1	prev.action==1	true	refused	1	else if prev.action==1:	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-example.lsrk	41	1	prev.action==2	true	refused	1	else if prev.action==2:	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-example.lsrk	41	1	prev.action==2	false	refused	1	else if prev.action==2:	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-example.lsrk	41	1	==	!=	refused	1	else if prev.action==2:	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-example.lsrk	42	3	1	0	refused	1	r.index+=1	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-example.lsrk	43	1	r.index==100	false	refused	1	if r.index==100: r.action=3	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-example.lsrk	43	1	==	!=	refused	1	if r.index==100: r.action=3	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-example.lsrk	43	1	r.index==100	true	refused	1	if r.index==100: r.action=3	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-example.lsrk	44	1	==	!=	refused	1	else if prev.action==3:	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-example.lsrk	44	1	prev.action==3	true	refused	1	else if prev.action==3:	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-example.lsrk	44	1	prev.action==3	false	refused	1	else if prev.action==3:	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-example.lsrk	48	1	r.batch==30	true	refused	1	if r.batch==30: r.action=4	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-example.lsrk	48	1	==	!=	refused	1	if r.batch==30: r.action=4	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-example.lsrk	48	1	r.batch==30	false	refused	1	if r.batch==30: r.action=4	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-example.lsrk	53	1	r.op==3	false	refused	1	if r.op==3: r.action=5	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-example.lsrk	53	1	r.op==3	true	refused	1	if r.op==3: r.action=5	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-example.lsrk	53	1	==	!=	refused	1	if r.op==3: r.action=5	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-example.lsrk	53	3	5	4	refused	1	if r.op==3: r.action=5	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-example.lsrk	58	3	30	29	refused	1	var order: FixedArray[u32, 30]=fixed_new()	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-example.lsrk	60	3	15	14	refused	1	return f64_from_bits(samples.at(order.at(15)))	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
 lib.lsrk	5	1	outside	true	refused	1	if outside: return 0	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
 lib.lsrk	5	1	outside	false	refused	1	if outside: return 0	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
 lib.lsrk	7	1	since or (walked and not keep_bodies) or fork	false	refused	1	if since or (walked and not keep_bodies) or fork: flags=flags|1	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
@@ -481,3 +441,77 @@ members.lsrk	15	3	8	7	refused	1	dst[i]=as_u8(count>>as_u64(i*8))	3214567e49a7c26
 members.lsrk	15	3	8	9	refused	1	dst[i]=as_u8(count>>as_u64(i*8))	3214567e49a7c269f30b969994aa3e2fde1541a2
 members.lsrk	16	3	4	5	refused	2	return 4	3214567e49a7c269f30b969994aa3e2fde1541a2
 members.lsrk	16	3	4	3	refused	1	return 4	3214567e49a7c269f30b969994aa3e2fde1541a2
+example.lsrk	10	1	>=	>	refused	2	if i>=64000:	3214567e49a7c269f30b969994aa3e2fde1541a2
+example.lsrk	10	1	i>=64000	false	refused	1	if i>=64000:	3214567e49a7c269f30b969994aa3e2fde1541a2
+example.lsrk	10	1	i>=64000	true	refused	2	if i>=64000:	3214567e49a7c269f30b969994aa3e2fde1541a2
+example.lsrk	12	2	-	+	refused	2	let at=GMV3(x: f64_to_f32(u32_to_f64(i%253))-offset, y: -half, z: f64_to_f32(u32_to_f64(i/253))-offset)	3214567e49a7c269f30b969994aa3e2fde1541a2
+example.lsrk	12	2	-	+	refused	2	let at=GMV3(x: f64_to_f32(u32_to_f64(i%253))-offset, y: -half, z: f64_to_f32(u32_to_f64(i/253))-offset)	3214567e49a7c269f30b969994aa3e2fde1541a2
+example.lsrk	13	2	+	-	refused	2	let box=GMV3(x: half, y: half+f64_to_f32(u32_to_f64(i%7))*rise, z: half)	3214567e49a7c269f30b969994aa3e2fde1541a2
+example.lsrk	27	1	==	!=	refused	1	if op==0: return KinBench(action: 3, origin: GMV3(x:, y: h, z:), vector: GMV3(x: kin_one, y: down, z: side), size: max, height: h)	3214567e49a7c269f30b969994aa3e2fde1541a2
+example.lsrk	27	1	op==0	true	refused	2	if op==0: return KinBench(action: 3, origin: GMV3(x:, y: h, z:), vector: GMV3(x: kin_one, y: down, z: side), size: max, height: h)	3214567e49a7c269f30b969994aa3e2fde1541a2
+example.lsrk	27	1	op==0	false	refused	2	if op==0: return KinBench(action: 3, origin: GMV3(x:, y: h, z:), vector: GMV3(x: kin_one, y: down, z: side), size: max, height: h)	3214567e49a7c269f30b969994aa3e2fde1541a2
+example.lsrk	28	1	op==1	false	refused	2	if op==1: return KinBench(action: 4, origin: GMV3(x:, y:, z:), vector: GMV3(x: six, y: -y, z: h), size: z, height: h)	3214567e49a7c269f30b969994aa3e2fde1541a2
+example.lsrk	28	1	==	!=	refused	2	if op==1: return KinBench(action: 4, origin: GMV3(x:, y:, z:), vector: GMV3(x: six, y: -y, z: h), size: z, height: h)	3214567e49a7c269f30b969994aa3e2fde1541a2
+example.lsrk	28	1	op==1	true	refused	2	if op==1: return KinBench(action: 4, origin: GMV3(x:, y:, z:), vector: GMV3(x: six, y: -y, z: h), size: z, height: h)	3214567e49a7c269f30b969994aa3e2fde1541a2
+example.lsrk	36	1	==	!=	refused	2	if prev.action==0:	3214567e49a7c269f30b969994aa3e2fde1541a2
+example.lsrk	36	1	prev.action==0	true	refused	1	if prev.action==0:	3214567e49a7c269f30b969994aa3e2fde1541a2
+example.lsrk	36	1	prev.action==0	false	refused	1	if prev.action==0:	3214567e49a7c269f30b969994aa3e2fde1541a2
+example.lsrk	38	1	prev.action==1	false	refused	1	else if prev.action==1:	3214567e49a7c269f30b969994aa3e2fde1541a2
+example.lsrk	38	1	prev.action==1	true	refused	2	else if prev.action==1:	3214567e49a7c269f30b969994aa3e2fde1541a2
+example.lsrk	38	1	==	!=	refused	2	else if prev.action==1:	3214567e49a7c269f30b969994aa3e2fde1541a2
+example.lsrk	41	1	prev.action==2	false	refused	1	else if prev.action==2:	3214567e49a7c269f30b969994aa3e2fde1541a2
+example.lsrk	41	1	prev.action==2	true	refused	2	else if prev.action==2:	3214567e49a7c269f30b969994aa3e2fde1541a2
+example.lsrk	41	1	==	!=	refused	2	else if prev.action==2:	3214567e49a7c269f30b969994aa3e2fde1541a2
+example.lsrk	43	1	==	!=	refused	2	if r.index==100: r.action=3	3214567e49a7c269f30b969994aa3e2fde1541a2
+example.lsrk	43	1	r.index==100	false	refused	1	if r.index==100: r.action=3	3214567e49a7c269f30b969994aa3e2fde1541a2
+example.lsrk	43	1	r.index==100	true	refused	2	if r.index==100: r.action=3	3214567e49a7c269f30b969994aa3e2fde1541a2
+example.lsrk	44	1	prev.action==3	false	refused	1	else if prev.action==3:	3214567e49a7c269f30b969994aa3e2fde1541a2
+example.lsrk	44	1	prev.action==3	true	refused	1	else if prev.action==3:	3214567e49a7c269f30b969994aa3e2fde1541a2
+example.lsrk	44	1	==	!=	refused	1	else if prev.action==3:	3214567e49a7c269f30b969994aa3e2fde1541a2
+example.lsrk	44	3	3	2	refused	2	else if prev.action==3:	3214567e49a7c269f30b969994aa3e2fde1541a2
+example.lsrk	48	1	==	!=	refused	1	if r.batch==30: r.action=4	3214567e49a7c269f30b969994aa3e2fde1541a2
+example.lsrk	48	1	r.batch==30	true	refused	1	if r.batch==30: r.action=4	3214567e49a7c269f30b969994aa3e2fde1541a2
+example.lsrk	48	1	r.batch==30	false	refused	2	if r.batch==30: r.action=4	3214567e49a7c269f30b969994aa3e2fde1541a2
+example.lsrk	53	1	r.op==3	false	refused	2	if r.op==3: r.action=5	3214567e49a7c269f30b969994aa3e2fde1541a2
+example.lsrk	53	1	r.op==3	true	refused	1	if r.op==3: r.action=5	3214567e49a7c269f30b969994aa3e2fde1541a2
+example.lsrk	53	1	==	!=	refused	2	if r.op==3: r.action=5	3214567e49a7c269f30b969994aa3e2fde1541a2
+example.lsrk	53	3	5	4	refused	2	if r.op==3: r.action=5	3214567e49a7c269f30b969994aa3e2fde1541a2
+example.lsrk	60	1	<	<=	refused	0	for i in 0..<30:	3214567e49a7c269f30b969994aa3e2fde1541a2
+example.lsrk	62	1	>=	>	refused	2	if bits>=0x8000000000000000: keys[i]= ~bits	3214567e49a7c269f30b969994aa3e2fde1541a2
+example.lsrk	62	1	bits>=0x8000000000000000	true	refused	1	if bits>=0x8000000000000000: keys[i]= ~bits	3214567e49a7c269f30b969994aa3e2fde1541a2
+example.lsrk	62	1	bits>=0x8000000000000000	false	refused	1	if bits>=0x8000000000000000: keys[i]= ~bits	3214567e49a7c269f30b969994aa3e2fde1541a2
+example.lsrk	65	3	15	16	refused	3	return f64_from_bits(samples.at(order.at(15)))	3214567e49a7c269f30b969994aa3e2fde1541a2
+timing.lsrk	5	3	320	319	SURVIVED	1	var number: FixedArray[u8, 320]=fixed_new()	3214567e49a7c269f30b969994aa3e2fde1541a2
+timing.lsrk	5	3	320	321	SURVIVED	2	var number: FixedArray[u8, 320]=fixed_new()	3214567e49a7c269f30b969994aa3e2fde1541a2
+timing.lsrk	6	3	0	1	refused	1	let n=num_float(edit dst: number.as_mut_slice(), pos: 0, bits: f64_to_bits(micros), mode: 3, frac: 2)	3214567e49a7c269f30b969994aa3e2fde1541a2
+timing.lsrk	6	3	2	1	refused	1	let n=num_float(edit dst: number.as_mut_slice(), pos: 0, bits: f64_to_bits(micros), mode: 3, frac: 2)	3214567e49a7c269f30b969994aa3e2fde1541a2
+timing.lsrk	6	3	2	3	refused	1	let n=num_float(edit dst: number.as_mut_slice(), pos: 0, bits: f64_to_bits(micros), mode: 3, frac: 2)	3214567e49a7c269f30b969994aa3e2fde1541a2
+timing.lsrk	6	3	3	4	refused	1	let n=num_float(edit dst: number.as_mut_slice(), pos: 0, bits: f64_to_bits(micros), mode: 3, frac: 2)	3214567e49a7c269f30b969994aa3e2fde1541a2
+timing.lsrk	6	3	3	2	refused	1	let n=num_float(edit dst: number.as_mut_slice(), pos: 0, bits: f64_to_bits(micros), mode: 3, frac: 2)	3214567e49a7c269f30b969994aa3e2fde1541a2
+timing.lsrk	7	3	0	1	SURVIVED	1	var at: u64=0	3214567e49a7c269f30b969994aa3e2fde1541a2
+timing.lsrk	8	1	==	!=	refused	1	"if op==0: at=num_bytes(edit dst:, pos: 0, s: b""raycast  "")"	3214567e49a7c269f30b969994aa3e2fde1541a2
+timing.lsrk	8	1	op==0	false	refused	1	"if op==0: at=num_bytes(edit dst:, pos: 0, s: b""raycast  "")"	3214567e49a7c269f30b969994aa3e2fde1541a2
+timing.lsrk	8	1	op==0	true	refused	1	"if op==0: at=num_bytes(edit dst:, pos: 0, s: b""raycast  "")"	3214567e49a7c269f30b969994aa3e2fde1541a2
+timing.lsrk	8	3	0	1	refused	1	"if op==0: at=num_bytes(edit dst:, pos: 0, s: b""raycast  "")"	3214567e49a7c269f30b969994aa3e2fde1541a2
+timing.lsrk	8	3	0	1	refused	1	"if op==0: at=num_bytes(edit dst:, pos: 0, s: b""raycast  "")"	3214567e49a7c269f30b969994aa3e2fde1541a2
+timing.lsrk	9	1	op==1	false	refused	1	"else if op==1: at=num_bytes(edit dst:, pos: 0, s: b""sweep    "")"	3214567e49a7c269f30b969994aa3e2fde1541a2
+timing.lsrk	9	1	op==1	true	refused	1	"else if op==1: at=num_bytes(edit dst:, pos: 0, s: b""sweep    "")"	3214567e49a7c269f30b969994aa3e2fde1541a2
+timing.lsrk	9	1	==	!=	refused	1	"else if op==1: at=num_bytes(edit dst:, pos: 0, s: b""sweep    "")"	3214567e49a7c269f30b969994aa3e2fde1541a2
+timing.lsrk	9	3	1	2	refused	1	"else if op==1: at=num_bytes(edit dst:, pos: 0, s: b""sweep    "")"	3214567e49a7c269f30b969994aa3e2fde1541a2
+timing.lsrk	9	3	1	0	refused	1	"else if op==1: at=num_bytes(edit dst:, pos: 0, s: b""sweep    "")"	3214567e49a7c269f30b969994aa3e2fde1541a2
+timing.lsrk	9	3	0	1	refused	2	"else if op==1: at=num_bytes(edit dst:, pos: 0, s: b""sweep    "")"	3214567e49a7c269f30b969994aa3e2fde1541a2
+timing.lsrk	10	3	0	1	refused	2	"else: at=num_bytes(edit dst:, pos: 0, s: b""walk     "")"	3214567e49a7c269f30b969994aa3e2fde1541a2
+timing.lsrk	11	1	n<8	true	refused	1	if n<8: at=num_repeat(edit dst:, pos: at, c: 32, count: 8-as_u32(n))	3214567e49a7c269f30b969994aa3e2fde1541a2
+timing.lsrk	11	1	n<8	false	refused	1	if n<8: at=num_repeat(edit dst:, pos: at, c: 32, count: 8-as_u32(n))	3214567e49a7c269f30b969994aa3e2fde1541a2
+timing.lsrk	11	1	<	<=	SURVIVED	1	if n<8: at=num_repeat(edit dst:, pos: at, c: 32, count: 8-as_u32(n))	3214567e49a7c269f30b969994aa3e2fde1541a2
+timing.lsrk	11	2	-	+	refused	1	if n<8: at=num_repeat(edit dst:, pos: at, c: 32, count: 8-as_u32(n))	3214567e49a7c269f30b969994aa3e2fde1541a2
+timing.lsrk	11	3	32	31	refused	1	if n<8: at=num_repeat(edit dst:, pos: at, c: 32, count: 8-as_u32(n))	3214567e49a7c269f30b969994aa3e2fde1541a2
+timing.lsrk	11	3	32	33	refused	1	if n<8: at=num_repeat(edit dst:, pos: at, c: 32, count: 8-as_u32(n))	3214567e49a7c269f30b969994aa3e2fde1541a2
+timing.lsrk	11	3	8	9	refused	1	if n<8: at=num_repeat(edit dst:, pos: at, c: 32, count: 8-as_u32(n))	3214567e49a7c269f30b969994aa3e2fde1541a2
+timing.lsrk	11	3	8	9	SURVIVED	1	if n<8: at=num_repeat(edit dst:, pos: at, c: 32, count: 8-as_u32(n))	3214567e49a7c269f30b969994aa3e2fde1541a2
+timing.lsrk	11	3	8	7	refused	1	if n<8: at=num_repeat(edit dst:, pos: at, c: 32, count: 8-as_u32(n))	3214567e49a7c269f30b969994aa3e2fde1541a2
+timing.lsrk	11	3	8	7	refused	2	if n<8: at=num_repeat(edit dst:, pos: at, c: 32, count: 8-as_u32(n))	3214567e49a7c269f30b969994aa3e2fde1541a2
+timing.lsrk	15	1	total>as_u64(dst.len)	false	refused	1	if total>as_u64(dst.len): return 0	3214567e49a7c269f30b969994aa3e2fde1541a2
+timing.lsrk	15	1	>	>=	refused	1	if total>as_u64(dst.len): return 0	3214567e49a7c269f30b969994aa3e2fde1541a2
+timing.lsrk	15	1	total>as_u64(dst.len)	true	refused	1	if total>as_u64(dst.len): return 0	3214567e49a7c269f30b969994aa3e2fde1541a2
+timing.lsrk	15	3	0	1	refused	1	if total>as_u64(dst.len): return 0	3214567e49a7c269f30b969994aa3e2fde1541a2
