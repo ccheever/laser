@@ -211,7 +211,7 @@ if mode==['bench']:
     sys.exit(0)
 if not mode:
     from theme import compare
-    compare(work,tree)
+    compare(work,tree,bypass=True)
     from generated import reference
     reference(manifest,work)
     shutil.copyfile(oracle/'generate.rs',work/'generate.rs')

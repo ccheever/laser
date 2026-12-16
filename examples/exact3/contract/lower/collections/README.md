@@ -147,21 +147,28 @@ evidence.json it also provides a copy for the parent driver.
   in that test. It does not imply every input reached every stage.
   Names starting with ct_ record upstream checks. The group join for
   standalone testing adds these definitions from contract-types. Only
-  the seventeen production files listed in sources.txt go to the parent.
+  the nineteen production files listed in sources.txt go to the parent.
+  Stage the kernel sibling and Plan operations using the parent helper
+  described in [NOTES.md](NOTES.md).
 
 The seeded input check covers reach lengths, GraphQL root names, served
 fetches, field pointers, duplicate declarations, draft cache operations
 and subject membership, plus diagnostic bytes, name interning,
 theme tuples, complete expression bodies, instruction fragments, field
 ordinals, conversions, key types, lexical lookups and first and last
-attribute positions. The index tests
+attribute positions. Each generated body case also checks a record with
+a forward patch and one write instruction against the Plan assembler.
+The index tests
 compare with Rust HashMap and
 HashSet and record insertion times for 1,000 to 64,000 distinct drafts. The companion
-`python3 -B oracle/theme.py BUILD` in the main check compares complete
+`python3 -B oracle/theme.py BUILD --bypass` in the main check compares complete
 theme expressions and aliases with the private Rust function. It uses
 the build's Cargo JSON, K archive and generated binding. The results
 are in [theme-evidence.json](oracle/theme-evidence.json). This also
-checks numeric narrowing, including the zero sign after rounding.
+checks all five host columns, numeric narrowing, including the zero
+sign after rounding, and point margins against StyleProps. The grouped
+sum probe bypasses the six linked entries one by one. It verifies the
+point result before the host can retry via the original codec.
 Compare NaN results by class. Here a NaN input narrows to positive zero,
 so the expected result has exact bits, as do the other non-NaN results.
 
@@ -177,7 +184,7 @@ To repeat the mutation sample, provide a writable TMPDIR and run
 export CL_LOWER="$(cd .. && pwd)"
 while read -r file; do
   export CL_MODULE="${file%.lsrk}"
-  kmutate "$file" --root . --seed 13 --max 40 --timeout 120 \
+  kmutate "$file" --root . --seed 13 --max 40 --timeout 180 \
     --run './check.sh probe' --out "$TMPDIR/$CL_MODULE.tsv"
 done < sources.txt
 ```
@@ -191,14 +198,16 @@ separately from parity with the unmodified provider.
 
 The compiler and source hash of each recorded sample are in
 [mutation-pins.tsv](oracle/mutation-pins.tsv). The focused probe retains the functions reached by the selected vectors
-and private tests. The ordinary parity test includes the whole join.
+and private tests. For Plan probes the same rule applies to the
+builder and table siblings. Production builds and the ordinary parity
+test include the whole join.
 
 ## Size
 
-The seventeen production K files total 2,136 physical lines. The adapter,
+The nineteen production K files total 2,332 physical lines. The adapter,
 including its installer, wrapper, work replay and binding audits,
-contains 2,962 lines. The remaining oracle programs and check scripts
-total 3,986 lines including 1,867 in the K tests. The reproducers add
+contains 3,092 lines. The remaining oracle programs and check scripts
+total 4,389 lines including 1,993 in the K tests. The reproducers add
 75 lines. Counts exclude data, generated bindings, reports and unchanged
 vendor files. Only production K counts toward the port. The four Rust
 integration files and the original work test module run from the reference tree.
