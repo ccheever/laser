@@ -578,3 +578,119 @@ Two kinds of evidence changed the code this session:
 
 All 107 pinned files now have a coverage row. The lead's ledger holds
 untouched rows for the 89 files of groups that have not started.
+
+## Moving the seams between groups into K
+
+Compiler 335a4d45 lets a `pub record` cross files, lets a pub function
+take `edit` parameters with `requires` across files, and lets a
+sibling borrow an arena within one invocation. SEAMS.tsv lists the 16
+places where a group's work still crossed through Rust, by the Rust
+lines waiting on each.
+
+The largest seam, the unit catalog (3,163 waiting lines), is published
+as shared/unit_catalog.lsrk. It has three records (unit, package, copy),
+create, find and edit functions, and a word projection that the host
+keeps between calls. The units group adopted it first: units/report.lsrk
+loads the catalog and replaces all of Units::budget_report_for, which
+completes budget.rs (320 lines). The same step closes the
+BudgetDistribution seam, because K now assembles the distribution
+itself. The named timing controls (1,728 waiting lines once
+receipt.rs is counted) are published as shared/unit_controls.lsrk,
+with the exact change each consumer needs in LEAD-NOTES.md. EXPORTS.md
+fixes both contracts. NEEDS.md lists the types that other crates own.
+
+What the published modules cost and found:
+
+* A failed `requires` traps natively but makes a wasm32 export return
+  status 4 without writing its result. The earlier replays ignored the
+  export status. The catalog and report replays now assert it.
+* `arena_new(n)` is a byte budget. Rows of the catalog take 208, 28,
+  40 and 8 bytes. A push into `arena_new(0)` cannot fail, so every
+  storage-failure branch survived mutation until the tests used
+  budgeted arenas. The catalog sweep went from 48 survivors to 5.
+* An arena cannot be lent as a slice, so the host keeps words and every
+  call reloads them. For the catalog this is one validated copy per
+  report. BLOCKERS.md asks for `Arena.as_slice`.
+* The catalog limits (65,535 units, packages and copies; 1,048,575
+  labels and numbers) keep every offset in u32 and let the replay load a
+  catalog at each exact limit on wasm32. The pinned tables hold 786 unit
+  files.
+
+### Controls, the table load and compiler 3214567e
+
+The controls sweep ran on compiler 3214567e: 388 seeded faults,
+342 refused, 4 endless loops (timeouts) and 42 survivors. The
+survivors showed four gaps in the tests: no map at the 65,535 row or
+unit limit, no storage failure past unit 63, no row whose hit span
+runs past the hit arena, and no read of a stored hit after `add` or
+`set`. The replay now loads maps at each limit and one past it. Three
+K tests build those rows by hand. All 42 survivors were retested on
+the stronger check. 31 now fail. The other 11 are equivalent, or are
+weaker preconditions that every caller already meets.
+shared/mutation-survivors.tsv gives each reason and the command that
+reproduces each refusal.
+
+The unit table load (1,396 waiting lines) is published as
+shared/unit_load.lsrk. It is the first callback seam. Rust's
+toml_files and read_declarations called the file system between
+decisions. In K the decisions are separate steps around two host
+operations, a stat and a read. K lists the entries, checks the kinds,
+keeps the TOML files, applies the unit name rule and writes each
+refusal. The host only stats and reads. The wasm32 model found a bug
+in the first entry list. Equal entries can be apart in byte order.
+`dir/a`, `dir/a-b.toml` and `dir/a/x` give `dir/a` twice, because `-`
+sorts before `/`. K now sorts and then removes duplicates. A short
+list returns a length that suffices instead of the exact count. The
+units adapter routes `toml_files`, the name rule and the `disappeared`
+refusal through these calls. Its contract compares them with the
+stock functions on the real listing and on a scratch tree with
+directories, a link and missing files.
+
+kmutate seeded all 458 possible faults of the load module: 406 were
+refused, 2 never ended and 50 survived. The survivors showed five gaps:
+no listing without words, no empty path at the end of the text, no
+entry span outside the text for the kind checks, no root named
+`.toml`, and no limit case (0xfffff paths, a 0xffff-byte name, and the
+bytes beside the allowed name ranges). test_lo_load_edges and a limit
+phase in shared/oracle/load.js now cover them, and 26 of the 50 fail.
+The other 24 are unreachable guards, sentinels and equivalent bounds.
+The first units adapter for the load never compiled. It named the K
+bindings as `super::lo_port` from inside units.rs, and its dry run had
+checked only the text substitution. Compiling the adapter with the
+owner map found it.
+
+Update 7 changed `laser test` to run every named file, and it reports
+a file with no runnable test as an entry error while `failed` stays 0.
+All four places that read the report now require exit 0, no entry
+errors and one complete entry with every test passed. None of the K
+test files in this crate had a `test_` function with parameters.
+
+### The owner map
+
+The owner map (SEAMS.tsv, 1,315 waiting lines) is published as
+shared/unit_owner.lsrk. Rust kept `owner_by_directory`, a HashMap from
+each package directory to its name, and walked a path's ancestors
+against it. The units group already had the lookup in K
+(units/lookup.lsrk), but the adapter rebuilt the K table from the Rust
+HashMap on every call. K now builds the table once from the package
+projection and the host only keeps its words. The projection carries
+each package's name span beside its directory, so K's answer names the
+owner without a host-side list. The Units adapter replaces the HashMap
+field with these words, and the stock lookup is removed. Other callers
+of Units::owner (receipts, the format and declared checks) need no
+change. No row is freed by the map alone.
+
+The module passes seven K tests in all three arms. The wasm32 replay
+(shared/oracle/owner.js) matched an independent model of the HashMap
+and the ancestor walk on 129,224 calls in dev and release, with refused
+projections, tables K did not write and short tables. kmutate seeded
+all 147 possible faults: 130 were refused and 17 survived. One survivor
+was a gap: no span started at the very end of the text, as an empty
+root directory can. A test and the replay now cover it. The other 16
+are hash constants, sentinels whose changed value still marks a bad
+table, and bounds of 16 GiB and 4 GiB that no target can reach. With
+LOOP_UNIT_BYPASS=owner or dirs, the units contract fails, and so does
+the unmodified reader test
+blocking_rows_retain_their_inputs_from_the_pooled_selection. The
+generated comparison of the units check asks the stock HashMap and the
+published map the same 1,000,000 lookups.

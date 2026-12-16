@@ -202,6 +202,8 @@ pub fn run() {
             SeedSelection::All
         };
         let answer = reg.apply_to_source(file, &src, select);
+        let paged=crate::wide::apply(&reg,file,src.as_bytes(),select,4+i%19);
+        assert_eq!(paged,answer,"{i} {reg:?} {file:?} {src:?} {select:?}");
         let failed = answer.is_err();
         let expected = answer.unwrap_or_else(|e| e.to_string());
         refusals += usize::from(failed);
@@ -266,6 +268,6 @@ pub fn run() {
     }
     println!(
         "{}",
-        serde_json::json!({"cases":total,"refusals":refusals,"patch_counts":histogram,"phase_zero_paths_per_entry":total,"opens":opens})
+        serde_json::json!({"cases":total,"paged_apply":total,"refusals":refusals,"patch_counts":histogram,"phase_zero_paths_per_entry":total,"opens":opens})
     );
 }

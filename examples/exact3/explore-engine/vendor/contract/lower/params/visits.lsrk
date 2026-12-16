@@ -1,0 +1,30 @@
+from "occurrences.lsrk" import ClOccurrence, cl_occ_add, cl_occ_find
+
+// Preorder input (parent occurrence, scope, edge). Edge bits indicate
+// value propagation and a quoted hole. A computation loses the value
+// bit, while an enclosing quoted hole stays quoted through all edges.
+// Resolve publication IDs against the requested scope before any edit.
+@export_abi
+pub fn cl_params_visits(tree, edits: Slice[u32], edit flags: Slice[u32], edit nodes: Slice[u32]) -> u32:
+  facets fuel
+  let count=tree.len/3
+  if tree.len%3!=0 or edits.len%2!=0 or flags.len<count or nodes.len<edits.len/2: return 0
+  var visits: Arena[ClOccurrence]=arena_new(0)
+  for i in 0..<count:
+    let parent=tree[3*i]
+    let scope=tree[3*i+1]
+    let edge=tree[3*i+2]
+    if scope==CL_NONE or edge>3: return 0
+    let id=cl_occ_add(edit rows: visits, generation: 0, node: i, parent:, scope:)
+    if id==CL_NONE: return 0
+    var inherited: u32=1
+    if parent!=CL_NONE: inherited=flags[parent]
+    flags[id]=(inherited&edge&1)|((inherited|edge)&2)
+  let n=edits.len/2
+  for i in 0..<n:
+    let scope=edits[i*2+1]
+    if scope==CL_NONE: return 0
+    let id=cl_occ_find(rows: visits, generation: 0, scope:, id: edits[i*2])
+    if id==CL_NONE: return 0
+    nodes[i]=visits.at(id).node
+  return 1

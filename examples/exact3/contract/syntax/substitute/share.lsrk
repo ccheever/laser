@@ -1,0 +1,202 @@
+// The predicate can have observable side effects. Request one answer
+// at a time. On retry the caller lends the existing reply prefix, so
+// the predicate itself runs exactly once per request.
+record CsSuPredicate:
+  replies: u32
+  used: u32
+
+fn cs_su_accept(id: u32, edit pred: CsSuPredicate, edit x: CsSu, r: Slice[u32], c: Slice[u64], g: Slice[u32], e: Slice[u32]) -> bool:
+  if pred.used>=cs_walk_len(id: pred.replies, ranges: g):
+    x.fault=40
+    x.detail=cs_su_field(id: id, i: 0, r:, c:)
+    return false
+  let index=g[pred.replies*2]+pred.used
+  pred.used+=1
+  return e[index]!=0
+
+// Preorder log per scope. Parent links preserve the full binder path.
+// Fields are row, parent, next, end, single, names, ordinal, counted,
+// strict path, accepted strict call, visible, key, earliest strict,
+// total and visible count.
+const CS_SU_STRIDE: u32=15
+
+fn cs_su_visible(call, frame: u32, edit x: CsSu, r: Slice[u32], c: Slice[u64], g: Slice[u32], e: Slice[u32], b: Slice[u8], edit w: Slice[u32]) -> bool:
+  facets fuel
+  var at=frame
+  while at!=CS_NONE:
+    let single=w[at+4]
+    let names=w[at+5]
+    if single!=CS_NONE and cs_su_mentions(root: call, name: single, mode: CS_SU_ANY_IDENT, edit x:, r:, c:, g:, e:, b:, edit w:): return false
+    let n=cs_walk_len(id: names, ranges: g)
+    for i in 0..<n:
+      if cs_su_mentions(root: call, name: e[g[names*2]+i], mode: CS_SU_ANY_IDENT, edit x:, r:, c:, g:, e:, b:, edit w:): return false
+    at=w[at+1]
+  return true
+
+fn cs_su_log(root: u32, edit pred: CsSuPredicate, edit x: CsSu, r: Slice[u32], c: Slice[u64], g: Slice[u32], e: Slice[u32], b: Slice[u8], edit w: Slice[u32]) -> bool:
+  facets fuel
+  let base=x.top
+  var parent=CS_NONE
+  var id=root
+  var one=CS_NONE
+  var many=CS_NONE
+  var pos: u32=0
+  var repeated=false
+  while true:
+    if w.len-x.top<CS_SU_STRIDE:
+      x.fault=CS_STACK_FULL
+      return false
+    let at=x.top
+    x.top+=CS_SU_STRIDE
+    for j in 0..<CS_SU_STRIDE: w[at+j]=0
+    w[at]=id
+    w[at+1]=parent
+    w[at+4]=one
+    w[at+5]=many
+    w[at+6]=pos
+    w[at+8]=1
+    if parent!=CS_NONE:
+      let row=w[parent]
+      let tag=r[row*4+1]
+      if w[parent+8]==0 or tag==21 or (pos!=0 and (tag==18 or tag==22 or cs_su_lazy(id: row, r:, c:))): w[at+8]=0
+    if r[id*4+1]==10:
+      if cs_su_accept(id:, edit pred:, edit x:, r:, c:, g:, e:):
+        w[at+7]=1
+        var key=base
+        while key<at:
+          if w[key+7]!=0 and cs_su_equal(a: id, z: w[key], canonical: true, edit x:, r:, c:, g:, e:, b:, edit w:): break
+          key+=CS_SU_STRIDE
+        w[at+11]=key
+        w[key+13]+=1
+        if key!=at: repeated=true
+        if cs_su_visible(call: id, frame: at, edit x:, r:, c:, g:, e:, b:, edit w:):
+          w[at+10]=1
+          w[key+14]+=1
+      if x.fault!=0: return false
+    parent=at
+    while parent!=CS_NONE:
+      let row=w[parent]
+      var cur=cs_scoped_operands(row)
+      cur.front=w[parent+2]
+      pos=cur.front
+      let item=cs_walk_next(edit cur:, reverse: false, rows: r, cells: c, ranges: g, edges: e)
+      if item.present:
+        w[parent+2]=cur.front
+        id=item.value
+        one=item.single
+        let binds=item.binds
+        many=binds.names
+        break
+      w[parent+3]=x.top
+      parent=w[parent+1]
+    if parent==CS_NONE: break
+  if repeated:
+    var k=base
+    while k<x.top:
+      let row=w[k]
+      if r[row*4+1]==10 and w[k+8]!=0:
+        if cs_su_accept(id: row, edit pred:, edit x:, r:, c:, g:, e:): w[k+9]=1
+        if x.fault!=0: return false
+      k+=CS_SU_STRIDE
+  return repeated
+
+// Compute the first guaranteed occurrence of one canonical call
+// bottom-up. Intersect exclusive branches, retaining left-hand order.
+fn cs_su_strict(base, key: u32, edit x: CsSu, r: Slice[u32], c: Slice[u64], g: Slice[u32], e: Slice[u32], b: Slice[u8], edit w: Slice[u32]) -> u32:
+  facets fuel
+  var k=x.top
+  while k>base:
+    k=k-CS_SU_STRIDE
+    let row=w[k]
+    var best=CS_NONE
+    if w[k+9]!=0 and cs_su_equal(a: w[key], z: row, canonical: true, edit x:, r:, c:, g:, e:, b:, edit w:): best=k
+    var j=k+CS_SU_STRIDE
+    var left=CS_NONE
+    while j<w[k+3] and best==CS_NONE:
+      let branch=w[j+12]
+      if (r[row*4+1]==14 or r[row*4+1]==15) and w[j+6]!=0:
+        if w[j+6]==1:
+          left=branch
+        else:
+          if left!=CS_NONE and branch!=CS_NONE:
+            let binder=w[w[k+CS_SU_STRIDE+3]+4]
+            if binder==CS_NONE or not cs_su_mentions(root: w[key], name: binder, mode: CS_SU_ANY_IDENT, edit x:, r:, c:, g:, e:, b:, edit w:): best=left
+      else:
+        best=branch
+      j=w[j+3]
+    w[k+12]=best
+  return w[base+12]
+
+fn cs_su_share_scope(root: u32, edit pred: CsSuPredicate, edit x: CsSu, edit r: Slice[u32], edit c: Slice[u64], edit g: Slice[u32], edit h: Slice[u8], edit e: Slice[u32], edit b: Slice[u8], edit w: Slice[u32]) -> bool:
+  facets fuel
+  let base=x.top
+  if not cs_su_log(root:, edit pred:, edit x:, r:, c:, g:, e:, b:, edit w:):
+    x.top=base
+    return false
+  var first=CS_NONE
+  var k=base
+  while k<x.top:
+    if w[k+14]>=2:
+      let at=cs_su_strict(base:, key: k, edit x:, r:, c:, g:, e:, b:, edit w:)
+      if at<first: first=at
+    k+=CS_SU_STRIDE
+  if first!=CS_NONE:
+    let call=w[first]
+    let value=cs_su_clone(id: call, edit x:, edit r:, edit c:, edit g:, edit h:, edit e:)
+    if value==CS_NONE:
+      x.fault=CS_STACK_FULL
+      return false
+    x.fresh+=1
+    let serial=x.fresh
+    let callee=cs_su_field(id: call, i: 0, r:, c:)
+    let name=cs_su_fresh(name: callee, tag: 0, serial:, edit x:, edit g:, edit h:, edit b:)
+    if name==CS_NONE:
+      x.fault=CS_STACK_FULL
+      return false
+    k=base
+    while k<x.top:
+      let row=w[k]
+      if r[row*4+1]==10 and cs_su_equal(a: value, z: row, canonical: true, edit x:, r:, c:, g:, e:, b:, edit w:) and cs_su_visible(call: value, frame: k, edit x:, r:, c:, g:, e:, b:, edit w:):
+        let span=as_u32(c[r[row*4+3]-1])
+        r[row*4+1]=7
+        c[r[row*4+2]]=as_u64(name)
+        c[r[row*4+2]+1]=as_u64(span)
+        r[row*4+3]=r[row*4+2]+2
+      k+=CS_SU_STRIDE
+    let body=cs_su_shallow(id: root, edit x:, edit r:, edit c:)
+    if body==CS_NONE:
+      x.fault=CS_STACK_FULL
+      return false
+    let span=as_u32(c[r[value*4+3]-1])
+    let wrapped=cs_su_let(name:, value:, body:, span:, edit x:, edit r:, edit c:)
+    if wrapped==CS_NONE:
+      x.fault=CS_STACK_FULL
+      return false
+    cs_su_repoint(id: root, other: wrapped, edit r:)
+  x.top=base
+  return true
+
+pub fn cs_share_calls(root: u32, edit pred: CsSuPredicate, edit x: CsSu, edit r: Slice[u32], edit c: Slice[u64], edit g: Slice[u32], edit h: Slice[u8], edit e: Slice[u32], edit b: Slice[u8], edit w: Slice[u32]) -> bool:
+  facets fuel
+  let base=x.top
+  var id=root
+  while true:
+    let descend=cs_su_share_scope(root: id, edit pred:, edit x:, edit r:, edit c:, edit g:, edit h:, edit e:, edit b:, edit w:)
+    if x.fault!=0: return x.fault==40
+    if descend:
+      if w.len-x.top<2: return false
+      w[x.top]=id
+      w[x.top+1]=0
+      x.top+=2
+    while x.top>base:
+      let frame=x.top-2
+      var cur=cs_scoped_operands(w[frame])
+      cur.front=w[frame+1]
+      let item=cs_walk_next(edit cur:, reverse: false, rows: r, cells: c, ranges: g, edges: e)
+      if item.present:
+        w[frame+1]=cur.front
+        id=item.value
+        break
+      x.top=frame
+    if x.top==base: break
+  return true

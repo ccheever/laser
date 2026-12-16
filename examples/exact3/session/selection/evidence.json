@@ -1,0 +1,51 @@
+{
+  "host": "macOS-27.3-arm64-arm-64bit",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "rung1": {
+    "commands": [
+      "$LASER verify $BUILD/pick.lsrk --lean --target=native64 --json",
+      "$LASER verify $BUILD/pick.lsrk --lean --target=wasm32 --json",
+      "$LASER build $BUILD/pick.lsrk --lean --release --emit-abi $BUILD --static-lib $BUILD/libpick.a",
+      "$LASER build $BUILD/pick.lsrk --lean --release --target=wasm32 -o $BUILD/pick.wasm"
+    ],
+    "native64": {
+      "approved": 29,
+      "residual": 10
+    },
+    "wasm32": {
+      "approved": 29,
+      "residual": 10
+    }
+  },
+  "rung2": {
+    "commands": [
+      "$LASER test $BUILD/replay.lsrk --json",
+      "$LASER build $BUILD/replay.lsrk --lean --release --target=wasm32 -o $BUILD/suite.wasm",
+      "node $SESSION/checks/oracle/wasm.js $BUILD/suite.wasm",
+      "$LASER test $BUILD/mutant0.lsrk --json",
+      "$LASER test $BUILD/mutant1.lsrk --json",
+      "$LASER test $BUILD/mutant2.lsrk --json",
+      "$LASER test $BUILD/mutant3.lsrk --json",
+      "$LASER test $BUILD/mutant4.lsrk --json"
+    ],
+    "passed": 1,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "wasm": 1,
+    "sha256": "9ae148064749094b9c56191c131453d54938899805bd928e8585aaff825152d7",
+    "history_vectors": 36,
+    "reference": "rustc private section extraction",
+    "mutations": [
+      "p.serial<serial\tp.serial<=serial",
+      "h^as_u64(b)\th+%as_u64(b)",
+      "if has_graph:\tif not has_graph:",
+      "value=value>>8\tvalue=value>>7",
+      "return rows[count-1]\treturn rows[0]"
+    ]
+  }
+}

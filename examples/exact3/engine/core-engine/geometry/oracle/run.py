@@ -8,6 +8,12 @@ import subprocess
 import sys
 import traceback
 import collect
+import clearance
+import grouped
+import layout
+import audit
+import inspector
+import plan_cases
 import replay
 
 home = Path.cwd()
@@ -33,7 +39,7 @@ def exercise(tree, config, flags, adapted, expected):
     label = ('adapted-' if adapted else 'original-') + config
     command = ['cargo', 'test', '--offline', '--locked', '-p', 'exact-core-engine',
                '--features', 'development', '--test', 'layout_env_1245']
-    log = work / (label + '.log')
+    log = work / (label + '-target.log')
     print(label, *command, flush=True)
     with log.open('w') as stream:
         run = subprocess.run(command, cwd=tree, env=select(flags), stdout=stream, stderr=subprocess.STDOUT)
@@ -66,6 +72,19 @@ def main():
     c.report['compiler_sha256'] = c.compiler_hash()
     roster = collect.cases(c.rust / 'engine/core-engine/tests')
     collect.copy(c.rust, stock)
+    diagnostics = work / 'clearance.jsonl'
+    print('Capturing route clearance diagnostics', flush=True)
+    observed = clearance.capture(stock, diagnostics, select([]))
+    c.report['capture']['clearance'] = observed
+    padding = work / 'grouped.jsonl'
+    print('Capturing grouped class origins and shorthand errors', flush=True)
+    c.report['capture']['grouped'] = grouped.capture(stock, padding, select([]))
+    lengths = work / 'layout.jsonl'
+    print('Capturing layout operations and keyboard placement', flush=True)
+    c.report['capture']['layout'] = layout.capture(stock, lengths, select([]))
+    plans = work / 'inspector.jsonl'
+    print('Capturing route sources and inspector plans', flush=True)
+    c.report['capture']['inspector'] = inspector.capture(stock, plans, select([]))
     traces = []
     baseline = {}
     for config, flags in configs.items():
@@ -78,10 +97,19 @@ def main():
     c.build('viewport', replay.kernel())
     replayed = replay.run(work, traces)
     assert set(replayed['cases']) == set(roster) - set(collect.DEPENDENCIES)
-    c.report['pending_dependencies'] = collect.DEPENDENCIES
-    c.report['replayed_files'] = sorted({file for file, _ in roster.values()} -
-                                        {roster[name][0] for name in collect.DEPENDENCIES})
-    c.report['rungs'][2] = replayed
+    c.report['rungs'][2] = {'viewport': replayed, 'clearance': clearance.run(work, diagnostics)}
+    c.report['rungs'][2]['layout'] = layout.run(work, lengths)
+    c.report['rungs'][2]['inspector_routes'] = inspector.run(work, plans)
+    c.report['rungs'][2]['inspector_plans'] = plan_cases.run(work, plans)
+    c.report['rungs'][2]['grouped'] = grouped.run(work, padding)
+    pending = dict(collect.DEPENDENCIES)
+    assert pending.pop(c.report['capture']['grouped']['case']) == 'contract::compile_path_source_mapped'
+    for name in c.report['capture']['inspector']['cases']:
+        del pending[name]
+    for name in layout.CASES:
+        del pending[name]
+    assert pending.pop(observed['case']) == 'contract::compile'
+    c.report['pending_dependencies'] = pending
     install(stock)
     for config, flags in configs.items():
         assigned = c.report['capture'][config]['cases']
@@ -90,9 +118,12 @@ def main():
         record = collect.capture(stock, trace, select(flags), flags)
         assert trace.read_bytes() == (work / (config + '.tsv')).read_bytes(), config
         c.report['integration']['adapted-' + config]['compared'] = record['rows']
-    for trace in traces:
+    for trace in [*traces, diagnostics, lengths, plans, padding]:
         assert trace.read_bytes() == (home / 'oracle' / trace.name).read_bytes(), trace.name
     c.check_pins()
+    c.report['mutations'] = audit.check()
+    c.report['replayed_files'] = sorted({file for file, _ in roster.values()} -
+                                        {roster[name][0] for name in pending})
     c.report['passed'] = True
 
 

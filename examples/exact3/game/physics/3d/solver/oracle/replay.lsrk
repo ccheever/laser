@@ -1,24 +1,93 @@
 fn p3_ot_u(d: Slice[u8], i: u32) -> u32:
 	return d.read_u32_le(i*4)
 
+fn p3_ot_loan(id: u64) -> P3BodyRow:
+	return P3BodyRow(id: id, pose_t_x: 2.0, pose_t_y: 2.0, pose_t_z: 2.0, pose_q_x: 2.0, pose_q_y: 2.0, pose_q_z: 2.0, pose_q_w: 2.0, pose_s_x: 2.0, pose_s_y: 2.0, pose_s_z: 2.0, active: 2, target_t_x: 2.0, target_t_y: 2.0, target_t_z: 2.0, target_q_x: 2.0, target_q_y: 2.0, target_q_z: 2.0, target_q_w: 2.0, target_s_x: 2.0, target_s_y: 2.0, target_s_z: 2.0, motion: 2, ccd_mode: 2, reserved: 2, gravity_scale: 2.0, linear_damping: 2.0, angular_damping: 2.0, mass_centre_x: 2.0, mass_centre_y: 2.0, mass_centre_z: 2.0, mass_inv_mass: 2.0, mass_inverse_xx: 2.0, mass_inverse_yy: 2.0, mass_inverse_zz: 2.0, mass_inverse_xy: 2.0, mass_inverse_xz: 2.0, mass_inverse_yz: 2.0, force_x: 2.0, force_y: 2.0, force_z: 2.0, torque_x: 2.0, torque_y: 2.0, torque_z: 2.0, saved_linear_x: 2.0, saved_linear_y: 2.0, saved_linear_z: 2.0, saved_angular_x: 2.0, saved_angular_y: 2.0, saved_angular_z: 2.0, flags: 2, quiet: 2, p_x: 2.0, p_y: 2.0, p_z: 2.0, rot_x: 2.0, rot_y: 2.0, rot_z: 2.0, rot_w: 2.0, axes: 2, state_rate_x: 2.0, state_rate_y: 2.0, state_rate_z: 2.0, state_held: 2, state_momentum_x: 2.0, state_momentum_y: 2.0, state_momentum_z: 2.0, inertia_xx: 2.0, inertia_yy: 2.0, inertia_zz: 2.0, inertia_xy: 2.0, inertia_xz: 2.0, inertia_yz: 2.0, v_x: 2.0, v_y: 2.0, v_z: 2.0, prescribed_linear_x: 2.0, prescribed_linear_y: 2.0, prescribed_linear_z: 2.0, endpoint_moves: 2, wake: 2, radius: 2.0)
+
+fn p3_ot_gather(d: Slice[u8], m: u32, raw: bool, edit dyns: Slice[u32]) -> bool:
+	facets fuel
+	var loan: FixedArray[P3BodyRow, 8]=fixed_new()
+	var result: FixedArray[u32, 9]=fixed_new()
+	if p3_solver_population(loan: loan.as_slice(), count: 0, edit dynamic: result.as_mut_slice().take_mut(0))!=0: return false
+	result[0]=77
+	if p3_solver_population(loan: loan.as_slice(), count: 9, edit dynamic: result.as_mut_slice())!=0xffffffffffffffff: return false
+	if p3_solver_population(loan: loan.as_slice(), count: 2, edit dynamic: result.as_mut_slice().take_mut(1))!=0xffffffffffffffff: return false
+	if result[0]!=77: return false
+	var bad=p3_ot_loan(4)
+	bad.motion=3
+	loan[1]=bad
+	if p3_solver_population(loan: loan.as_slice(), count: 2, edit dynamic: result.as_mut_slice())!=0xffffffffffffffff: return false
+	if result[0]!=77: return false
+	for block in 0..<2:
+		let base=block*8
+		if base>=m: break
+		var count=m-base
+		if count>8: count=8
+		for i in 0..<count:
+			let j=base+i
+			var body=p3_ot_loan(as_u64(j%3)+as_u64(j%2)*4294967296)
+			let v=p3_ot_u(d:, i: 3+j)
+			body.motion=v
+			if not raw: body.motion=v*2
+			loan[i]=body
+			result[i]=77
+		let taken=p3_solver_population(loan: loan.as_slice(), count: count, edit dynamic: result.as_mut_slice().take_mut(count))
+		if taken!=as_u64(count): return false
+		for k in 0..<count:
+			let expected=p3_ot_u(d:, i: 3+base+k)
+			if raw:
+				if result[k]>1 or (result[k]==1)!=(expected==2): return false
+			else if result[k]!=expected: return false
+			dyns[base+k]=result[k]
+	return true
+
+fn p3_ot_pairs(d: Slice[u8], offset, count, bodies, start: u32, edit pairs: Slice[u32]) -> bool:
+	facets fuel
+	var loan: FixedArray[P3SweepRow,4]=fixed_new()
+	var short: FixedArray[u32,10]=fixed_new()
+	short[0]=99
+	if p3_solver_sweep_pairs(loan: loan.as_slice(), count: 5, bodies:, start: 0, edit pairs: short.as_mut_slice()): return false
+	if p3_solver_sweep_pairs(loan: loan.as_slice(), count: 0, bodies:, start: 11, edit pairs: short.as_mut_slice()): return false
+	if p3_solver_sweep_pairs(loan: loan.as_slice(), count: 1, bodies:, start: 9, edit pairs: short.as_mut_slice()): return false
+	var row=p3_sweep_create(low: 1, high: 4294967297, low_part: 3, high_part: 0, a: 0, b: 1, restitution: 0.5, x: 7.0, y: 2.0, z: -3.0, support: 0)
+	loan[0]=row
+	row.support=4
+	loan[1]=row
+	if p3_solver_sweep_pairs(loan: loan.as_slice(), count: 2, bodies:, start: 0, edit pairs: short.as_mut_slice()): return false
+	row.support=3
+	row.b=bodies
+	loan[1]=row
+	if p3_solver_sweep_pairs(loan: loan.as_slice(), count: 2, bodies:, start: 0, edit pairs: short.as_mut_slice()): return false
+	if short[0]!=99: return false
+	for i in 0..<count:
+		row.a=p3_ot_u(d:, i: offset+i*2)
+		row.b=p3_ot_u(d:, i: offset+i*2+1)
+		row.support=i
+		loan[i]=row
+	if not p3_solver_sweep_pairs(loan: loan.as_slice(), count:, bodies:, start:, edit pairs:): return false
+	for i in 0..<(2*count):
+		if pairs[start+i]!=p3_ot_u(d:, i: offset+i): return false
+	return true
+
 @export_abi
 pub fn p3_probe_solver(d: Slice[u8]) -> u32:
 	facets fuel
 	let m=p3_ot_u(d:, i: 0)
 	let n=p3_ot_u(d:, i: 1)
-	let extra=p3_ot_u(d:, i: 2)
+	let format=p3_ot_u(d:, i: 2)
+	let extra=format&7
 	if m>16 or n>32 or extra>4: return 1
 	var dyns: FixedArray[u32,16]=fixed_new()
 	var roots: FixedArray[u32,16]=fixed_new()
 	var pairs: FixedArray[u32,72]=fixed_new()
 	var data: FixedArray[u32,384]=fixed_new()
-	for i in 0..<m: dyns[i]=p3_ot_u(d:, i: 3+i)
+	if not p3_ot_gather(d:, m:, raw: format>=8, edit dyns: dyns.as_mut_slice()): return 13
 	let start=3+m
 	for i in 0..<(12*n): data[i]=p3_ot_u(d:, i: start+i)
 	for i in 0..<n:
 		pairs[2*i]=data[i*12]
 		pairs[2*i+1]=data[i*12+1]
-	for i in 0..<(2*extra): pairs[2*n+i]=p3_ot_u(d:, i: start+12*n+i)
+	if not p3_ot_pairs(d:, offset: start+12*n, count: extra, bodies: m, start: 2*n, edit pairs: pairs.as_mut_slice().take_mut(2*(n+extra))): return 14
 	let dynamic=dyns.as_slice().take(m)
 	if not p3_islands(dynamic:, pairs: pairs.as_slice().take(2*(n+extra)), edit roots: roots.as_mut_slice().take_mut(m)): return 2
 	let at=start+12*n+2*extra

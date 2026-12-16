@@ -1,0 +1,61 @@
+// A call mask names the syntax variant and the four occupied namespaces.
+@export_abi
+pub fn ct_routes_is_external_pages_call(p: Slice[u32], a,b,c,d: Slice[u8], edit dst: Slice[u8]) -> u64:
+	if p.len!=1 or base_validate(a)!=as_u64(a.len): return 0xfffffffe00000000
+	if p[0]!=1 or ct_shadow_standard(a): return 0
+	if ct_ag_eq(a:, b: b"path") or ct_ag_eq(a:, b: b"t") or ct_ag_eq(a:, b: b"formatId"): return 0
+	if ct_ag_eq(a:, b: b"pending") or ct_ag_eq(a:, b: b"failed") or ct_ag_eq(a:, b: b"failure") or ct_ag_eq(a:, b: b"current"): return 0
+	if ct_ag_eq(a:, b: b"hasMore") or ct_ag_eq(a:, b: b"capped") or ct_ag_eq(a:, b: b"pendingMore"): return 0
+	if ct_ag_eq(a:, b: b"failedMore") or ct_ag_eq(a:, b: b"failureMore"): return 0
+	return 0x100000000
+
+fn ct_routes_parameters(pattern: Slice[u8]) -> u32:
+	var count: u32=0
+	for i in 0..<pattern.len:
+		if pattern[i]==58 and (i==0 or pattern[i-1]==47): count+=1
+	return count
+
+// Entries are in lexical order. A binding points only to an earlier
+// enclosing binding. A root hit is impure unless a nearer name masks it.
+fn ct_routes_impure(p: Slice[u32], route,pool: Slice[u8], edit dst: Slice[u8]) -> u64:
+	if (p.len-2)%4!=0: return 0xfffffffe00000000
+	let n=(p.len-2)/4
+	for row in 0..<n:
+		let i=2+4*row
+		var parent=p[i]
+		if parent!=0 and (parent<2 or parent>=i or (parent-2)%4!=0 or p[parent+1]!=0): return 0xfffffffe00000000
+		let at=p[i+2]
+		let size=p[i+3]
+		if at>pool.len or size>pool.len-at: return 0xfffffffe00000000
+		if p[i+1]!=2: continue
+		let name=pool.tail(at).take(size)
+		while parent!=0:
+			let found=pool.tail(p[parent+2]).take(p[parent+3])
+			if ct_ag_eq(a: name, b: found): break
+			parent=p[parent]
+		if parent==0:
+			return ct_ag_msg(code: 4, fmt: b"`pages=` on route `$a` cannot read component member `$b`: `pages=` must be a pure compile-time expression over literals, `data`, `fn`, and stdlib", a: route, b: name, c: b"", d: b"", edit dst:)
+	return 0x300000000
+
+@export_abi
+pub fn ct_routes_pages(p: Slice[u32], a,b,c,d: Slice[u8], edit dst: Slice[u8]) -> u64:
+	if p.len==0 or base_validate(a)!=as_u64(a.len): return 0xfffffffe00000000
+	let count=ct_routes_parameters(a)
+	if count!=1:
+		var digits: FixedArray[u8,10]=fixed_new()
+		let k=ct_ag_decimal(n: count,pos: 0,edit dst: digits.as_mut_slice())
+		return ct_ag_msg(code: 1, fmt: b"`pages=` lists the values of one parameter; route `$a` has $b", a: b, b: digits.as_slice().take(k), c:, d:, edit dst:)
+	if p[0]==1:
+		for i in 1..<p.len:
+			if p[i]<1 or p[i]>3:
+				return ct_ag_msg(code: 15+i, fmt: b"`pages=`'s arguments are values, asked once (route `$a`)", a: b, b:, c:, d:, edit dst:)
+			if i>dst.len: return 0xffffffffffffffff
+			dst[i-1]=as_u8(p[i])
+		return 0x200000000|as_u64(p.len-1)
+	if p.len<2: return 0xfffffffe00000000
+	if p[1]==0: return 0x600000000
+	if p[1]==4: return 0x300000000
+	if p[1]==5: return ct_routes_impure(p:, route: b, pool: d, edit dst:)
+	if p.len!=3: return 0xfffffffe00000000
+	if (p[1]==1 or p[1]==2) and p[2]>=1 and p[2]<=3: return 0
+	return ct_ag_msg(code: 5, fmt: b"`pages=` on route `$a` must have type `string[]`, given `$b`", a: b, b: c, c:, d:, edit dst:)

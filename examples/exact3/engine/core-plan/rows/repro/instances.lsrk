@@ -1,0 +1,3 @@
+// A loan into the mounted graph must outlive staging until commit.
+pub record StagedInstances:
+	values: Slice[u8]

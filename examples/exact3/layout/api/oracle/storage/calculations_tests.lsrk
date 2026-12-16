@@ -1,0 +1,46 @@
+fn la_shared_calc_pair(edit store: LaCalculationStore, edit rows: Slice[u32], two: LaCalcBits, half: LaCalcBits) -> bool:
+	facets fuel
+	var binary: FixedArray[LaCalcInstruction, 3]=fixed_new()
+	for kind in 0..<2:
+		let tag=kind+2
+		if not la_calcs_put(edit program: binary.as_mut_slice(), index: 0, tag:, arity: 2, literal: la_calcs_zero()): return false
+		if not la_calcs_put(edit program: binary.as_mut_slice(), index: 1, tag: 0, arity: 0, literal: two): return false
+		if not la_calcs_put(edit program: binary.as_mut_slice(), index: 2, tag: 0, arity: 0, literal: half): return false
+		let folded=la_calcs_install(edit store:, edit rows:, session: 319, program: binary.as_slice(), length: true)
+		if folded.error!=0 or folded.id!=1+kind*3: return false
+	return true
+
+// Feed the original tree codec and transaction lookup with the same
+// live prefix as the calculation owner. No duplicate expression table.
+fn la_shared_calc_trace(trace: Slice[i32]) -> bool:
+	facets fuel
+	var store=la_calcs_new(319)
+	var rows: FixedArray[u32, 77]=fixed_new()
+	let two=LaCalcBits(px: f64_to_bits(2.0), fraction: 0, coefficient: 0, exponent: 0)
+	let half=LaCalcBits(px: 0, fraction: f64_to_bits(0.5), coefficient: 0, exponent: 0)
+	let top=LaCalcBits(px: f64_to_bits(12.75), fraction: 0, coefficient: 0, exponent: 0)
+	if la_calcs_linear(edit store:, edit rows: rows.as_mut_slice(), session: 319, value: two, intern: false)!=0: return false
+	if not la_shared_calc_pair(edit store:, edit rows: rows.as_mut_slice(), two:, half:): return false
+	var clamp: FixedArray[LaCalcInstruction, 4]=fixed_new()
+	if not la_calcs_put(edit program: clamp.as_mut_slice(), index: 0, tag: 4, arity: 3, literal: la_calcs_zero()): return false
+	if not la_calcs_put(edit program: clamp.as_mut_slice(), index: 1, tag: 0, arity: 0, literal: two): return false
+	if not la_calcs_put(edit program: clamp.as_mut_slice(), index: 2, tag: 0, arity: 0, literal: half): return false
+	if not la_calcs_put(edit program: clamp.as_mut_slice(), index: 3, tag: 0, arity: 0, literal: top): return false
+	let end=la_calcs_install(edit store:, edit rows: rows.as_mut_slice(), session: 319, program: clamp.as_slice(), length: true)
+	if end.error!=0 or end.id!=7 or store.count!=11: return false
+	var m: FixedArray[u64, 24]=fixed_new()
+	var heap: FixedArray[u64, 64]=fixed_new()
+	if not la_simple_tree_new(edit m: m.as_mut_slice(), edit h: heap.as_mut_slice(), identity: 319): return false
+	if not la_tree_import_calc(edit m: m.as_mut_slice(), edit h: heap.as_mut_slice(), data: rows.as_slice(), table: la_calcs_view(store)): return false
+	let current=la_layout_tree_calc_table(m.as_slice())
+	if current.count!=11 or not current.compare: return false
+	let span=la_tree_calc_span(m.as_slice())
+	let linear=la_tree_expression(h: heap.as_slice(), table: span, id: 3)
+	if linear.fraction!=0.5 or linear.px!=0.0: return false
+	let txn=la_txn_find_calc(rows: rows.as_slice(), expr: rows.as_slice().tail(21).take(7), count: current.count)
+	if txn!=3 or la_calcs_linear(edit store:, edit rows: rows.as_mut_slice(), session: 319, value: half, intern: true)!=txn: return false
+	for i in 0..<trace.len/3:
+		let at=i*3
+		let resolved=la_calc_table_resolve(table: current, rows: rows.as_slice(), id: as_u32(trace[at]), basis: trace[at+1], round: LU_NEAREST)
+		if resolved.diagnostic!=0 or resolved.raw!=trace[at+2]: return false
+	return trace.len!=0 and trace.len%3==0

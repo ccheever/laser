@@ -1,0 +1,27 @@
+// One record per traversal. Each nested append lends its own stack
+// and restores the enclosing depth before returning to the caller.
+pub record CrGateWalk:
+	charged: u64
+	inside: u32
+	track: bool
+
+// A rejected charge remains visible. Kept child bytes have already
+// been charged to the outer hook, so they only count locally.
+// 0 raises ValueTooLarge, 1 completes locally, 2 calls the live hook.
+@export_abi
+pub fn cr_debit(edit state: CrGateWalk, bytes: u64, outer, hook: bool) -> u32:
+	let total=cr_charge(spent: state.charged, bytes:)
+	state.charged=total
+	if cr_refused(total): return 0
+	if outer and hook: return 2
+	return 1
+
+@export_abi
+pub fn cr_gate_walk(edit state: CrGateWalk, edit words: Slice[u32], event, node, count, initial: u32) -> u32:
+	requires words.len>=6
+	let op=cr_walk(edit words:, event:, node:, count:, inside: initial)
+	if op==0:
+		state.inside=initial
+	else if op==1 or op==2:
+		state.inside=words[1]
+	return op

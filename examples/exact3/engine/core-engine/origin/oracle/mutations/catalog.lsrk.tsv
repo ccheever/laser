@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+catalog.lsrk	18	1	!=	==	refused	3	let mask=ce_origin_strings(test_id:fields[base+1].present!=0,href_length:as_u64(fields[base+2].count))
+catalog.lsrk	19	1	and	or	refused	3	if index==1 and (mask&1)!=0: return fields[base+8]
+catalog.lsrk	19	1	index==1 and (mask&1)!=0	false	refused	3	if index==1 and (mask&1)!=0: return fields[base+8]
+catalog.lsrk	19	1	index==1 and (mask&1)!=0	true	refused	3	if index==1 and (mask&1)!=0: return fields[base+8]
+catalog.lsrk	19	1	==	!=	refused	3	if index==1 and (mask&1)!=0: return fields[base+8]
+catalog.lsrk	20	1	==	!=	refused	4	if index==2 and (mask&2)==0: return CeOriginText(first:0,count:0,present:0)
+catalog.lsrk	20	1	index==2 and (mask&2)==0	true	refused	3	if index==2 and (mask&2)==0: return CeOriginText(first:0,count:0,present:0)
+catalog.lsrk	20	1	index==2 and (mask&2)==0	false	refused	3	if index==2 and (mask&2)==0: return CeOriginText(first:0,count:0,present:0)
+catalog.lsrk	28	1	or	and	refused	4	if source.len>fields.len/9 or source.len*9!=fields.len: return 8589934592
+catalog.lsrk	28	1	source.len>fields.len/9 or source.len*9!=fields.len	false	refused	3	if source.len>fields.len/9 or source.len*9!=fields.len: return 8589934592
+catalog.lsrk	28	1	>	>=	refused	4	if source.len>fields.len/9 or source.len*9!=fields.len: return 8589934592
+catalog.lsrk	29	1	order.len<source.len	false	refused	3	if order.len<source.len: return 4294967296
+catalog.lsrk	29	1	<	<=	refused	3	if order.len<source.len: return 4294967296
+catalog.lsrk	29	1	order.len<source.len	true	refused	3	if order.len<source.len: return 4294967296
+catalog.lsrk	30	1	<	<=	refused	0	for i in 0..<source.len:
+catalog.lsrk	33	1	count>as_u64(rows.len) or count>as_u64(labels.len/8)	true	refused	2	if count>as_u64(rows.len) or count>as_u64(labels.len/8): return 4294967296
+catalog.lsrk	33	1	>	>=	refused	3	if count>as_u64(rows.len) or count>as_u64(labels.len/8): return 4294967296
+catalog.lsrk	33	1	>	>=	refused	3	if count>as_u64(rows.len) or count>as_u64(labels.len/8): return 4294967296
+catalog.lsrk	33	1	or	and	refused	3	if count>as_u64(rows.len) or count>as_u64(labels.len/8): return 4294967296
+catalog.lsrk	35	1	<	<=	refused	0	for i in 0..<as_u32(count):
+catalog.lsrk	43	1	field.present==0	true	refused	3	if field.present==0:
+catalog.lsrk	43	1	==	!=	refused	4	if field.present==0:
+catalog.lsrk	43	1	field.present==0	false	refused	3	if field.present==0:
+catalog.lsrk	46	1	field.first>bytes.len or field.count>bytes.len-field.first	true	refused	2	if field.first>bytes.len or field.count>bytes.len-field.first: return 8589934592
+catalog.lsrk	46	1	>	>=	refused	3	if field.first>bytes.len or field.count>bytes.len-field.first: return 8589934592
+catalog.lsrk	46	1	>	>=	refused	4	if field.first>bytes.len or field.count>bytes.len-field.first: return 8589934592
+catalog.lsrk	46	1	or	and	refused	4	if field.first>bytes.len or field.count>bytes.len-field.first: return 8589934592
+catalog.lsrk	47	1	>	>=	refused	4	if field.count>text.len-used: return 4294967296
+catalog.lsrk	47	1	field.count>text.len-used	false	refused	3	if field.count>text.len-used: return 4294967296
+catalog.lsrk	47	1	field.count>text.len-used	true	refused	3	if field.count>text.len-used: return 4294967296
+catalog.lsrk	49	1	base_validate(raw)!=as_u64(field.count)	false	refused	3	if base_validate(raw)!=as_u64(field.count): return 8589934592
+catalog.lsrk	50	1	<	<=	refused	0	for p in 0..<raw.len:
+catalog.lsrk	71	1	<	<=	refused	3	while lo<hi:
+catalog.lsrk	71	1	lo<hi	false	refused	4	while lo<hi:
+catalog.lsrk	74	1	row.number==number	true	refused	3	if row.number==number:
+catalog.lsrk	75	1	!=	==	refused	4	if ce_origin_metadata_change(held:true,previous:true,negative:,was_negative:row.negative!=0,site:false,opacity:0,old:0): return 2
+catalog.lsrk	75	1	ce_origin_metadata_change(held:true,previous:true,negative:,was_negative:row.negative!=0,site:false,opacity:0,old:0)	true	refused	3	if ce_origin_metadata_change(held:true,previous:true,negative:,was_negative:row.negative!=0,site:false,opacity:0,old:0): return 2
+catalog.lsrk	75	1	true	false	refused	3	if ce_origin_metadata_change(held:true,previous:true,negative:,was_negative:row.negative!=0,site:false,opacity:0,old:0): return 2
+catalog.lsrk	77	1	row.number<number	false	refused	4	if row.number<number:
+catalog.lsrk	77	1	row.number<number	true	refused	4	if row.number<number:
