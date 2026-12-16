@@ -1,0 +1,8 @@
+from "encoder.lsrk" import GvEncoderLease, gv_encoder_release
+
+// A cached pass has been recorded. Its lease must wait for the real
+// queue completion serial, even if a subsequent frame is cancelled.
+pub fn test_gv_objects_pending_pass() -> bool:
+	var encoder=GvEncoderLease(buffer: 1, device: 1, pool: 2, serial: 9, dedicated: 0, held: 1)
+	if gv_encoder_release(edit row: encoder, completed: 8): return false
+	return encoder.held==1 and gv_encoder_release(edit row: encoder, completed: 9)

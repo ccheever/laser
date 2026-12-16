@@ -49,13 +49,13 @@ remains visible and must be observed by reopening.
 | SignedUpdate, verify_head, verify_blob | signed views, envelope, transfer. K owns checks, stream offset, SHA state and bounded reads. |
 | VerifiedRoot, VerifiedOutcome, verify_root_chain, verify_release | vendor/trust/verify.lsrk, trust_dispatch modes 1 and 2. Persist the authenticated root prefix even if a later step fails. |
 | validate_origin_url | trust_valid_origin_url with loopback enabled |
-| DeliveryBootstrap::parse_and_validate_at, parse_for_launch, parse_and_validate, into_host_config | bootstrap, host_config (Rust projection). K selects issue time or wall clock and checks origin, root and identity. Rust still builds the config and sets defaults. |
+| DeliveryBootstrap::parse_and_validate_at, parse_for_launch, parse_and_validate, into_host_config | bootstrap, host_config. K selects the clock source, checks origin, root and identity, chooses the minimum schema and writes the bundle ID across windows. Rust projects paths and the typed fields. |
 | PlanFormatContract, PlanTableRequirements, check_plan_format_contract | plan and plan_text. K checks two-word masks, merges ordered entries and renders each refusal, including Unicode escapes |
 | VersionRange::new, is_valid, reads | paired u32 fields, range_valid, range_reads |
-| CollectionEvolutionEntry, EvolutionManifest, OtaEvolutionVerdict, EvolutionRefusal, check_beta_ota_evolution, check_ga_ota_evolution | evolution. K validates ordered views, chooses recovery and names the first refused surface. |
+| CollectionEvolutionEntry, EvolutionManifest, OtaEvolutionVerdict, EvolutionRefusal, check_beta_ota_evolution, check_ga_ota_evolution | evolution. K validates ordered DelSurfaceRow slices, chooses recovery and names the first refused surface. The text packet holds only collection names for this entry. |
 | RollbackEvent, RollbackReason, SafeModeRefusal::check_embedded | rollback payload, safe_mode. K checks readability and produces remediation. |
-| ReleaseIdentity, FaultKind, FaultRecord, TelemetrySample | fault and sample fields. Rust slots retain the actual payloads. |
-| FaultSinkQueue::new, push, drain, len, is_empty, TelemetryRing::new, record, flush | queue. K owns capacity, eviction, publication and removal in FIFO order. |
+| ReleaseIdentity, FaultKind, FaultRecord, TelemetrySample | DelEvent. K stores fault tags, timestamps, numeric arguments and telemetry counters. Rust slots retain owned strings, offsets, rollback identities and reasons. |
+| FaultSinkQueue::new, push, drain, len, is_empty, TelemetryRing::new, record, flush | queue. K owns capacity, eviction, numeric payload publication and FIFO removal. |
 | validate_telemetry_tag_key | tag. K searches borrowed UTF-8 bytes with ASCII case folding. |
 | SymbolLocation, SymbolArchive::ibex_key, SymbolicatedFault, SymbolicationError, symbolicate | ibex, identity, sites, summary, unknown. K selects a table with fault_request, matches digests and builds an arena of numeric or Ibex keys to resolve ordered locations. Rust retains the owned strings. |
 | Delivery::open, open_and_begin_launch, open_and_begin_launch_with_termination, select_launch | open, binary, selection. K checks store identity, binary transition, bootstrap and floors under the transaction lease. |
@@ -67,10 +67,10 @@ remains visible and must be observed by reopening.
 | CrashMarker::mark, Delivery::crash_marker | stamp, marker, arm, mark_write. K selects the window, bytes and EINTR retry. The host holds the descriptor. |
 | Delivery::mark_first_pixel, mark_abnormal_exit, mark_clean_exit, mark_backgrounded, mark_healthy, report_unhealthy | boot_change, report, demote. K owns stage, abnormal streak, recovery and quarantine order. |
 | SuspendedLaunch, SuspendError, Delivery::suspend, abandon_launch, resume | suspend, abandon, resume. Failed suspension returns pinned generation. Resume rechecks owner, epoch, schema and lease. |
-| host::prior_from_boot_id, BootstrapTrust::into_trust_state, HostConfig | prior, bootstrap_state, host_config. Zero means unknown. Session owns configured floors. |
+| host::prior_from_boot_id, BootstrapTrust::into_trust_state, HostConfig | prior, host_config. Zero means unknown. Rust projects the configured trust floors and initializes timestamp and digest fields. |
 | host::METADATA_JSON_LIMIT, BUNDLE_JSON_LIMIT, SignedUpdateMetadata, SignedUpdateBundle | metadata_limit, bundle_limit, metadata and bundle views. K enforces size before decode. |
 | host::CrashMarkerSlot (Default, Clone), mark, is_armed | slot. K requests try-lock or lock, poison recovery, marking and replacement. The host holds the mutex guard. |
-| host::HostSession::launch, launch_json, launch_json_in, launch_bootstrap_assets_json | launch_host. Session owns launch, pin, marker slot and suspension token. |
+| host::HostSession::launch, launch_json, launch_json_in, launch_bootstrap_assets_json | launch_input, launch_host. K selects the JSON source, relative path request, embedded schema and launch order. Session owns launch, pin, marker slot and suspension token. |
 | HostSession::active_release, boot_id, crash_marker_slot, mark_crash_marker, open_asset | session queries, stamp, asset. Caller receives a copy or shared slot. |
 | HostSession::mark_first_pixel, mark_healthy, mark_abnormal_exit, mark_clean_exit, report_unhealthy, suspend, resume, abandon | session. K updates session after durable operations and unwinds a refused resume. |
 | HostSession::stage_metadata_json, stage_metadata_reply_json, stage_blob_reader, activate, stage_and_activate, stage_and_activate_json | host_input, missing_json, bundle. K owns declared and missing sets, embedded reuse and clock ordering. |
@@ -105,6 +105,52 @@ can conceal more decisions in Rust. Follow such requests through to the
 nested controllers in files.lsrk, handoff.lsrk and startup.lsrk before
 assigning ownership. Some commands still terminate in Rust helpers.
 
+### Replacing a closed set of callbacks
+
+In [boot.lsrk](boot.lsrk), del_boot_change dispatches five actions on
+one DelAttempt row. The caller supplies raw owner and pending fields
+when a launch begins. K chooses whether to reuse the owner. During a
+transition K requests the transaction lock and the owned attempt. A
+health report can require an additional crash-marker read. The driver
+copies the edited row into a private boot record at the write command.
+K orders release of the transaction lock before giving up the launch
+owner on successful clean exit or backgrounding. A failed write leaves
+the launch lease live for retry. The [driver](oracle/adapter/boot.rs)
+maps requests to handle and file operations.
+
+### Passing the repair list between modules
+
+Declare the row once in [blob_rows.lsrk](blob_rows.lsrk). Both staging
+and inspection import DelBlob. A digest occupies four little-endian words
+and the final word holds the expected byte length. Lend the array to K
+as an editable slice. The read cursor stays ahead of or level with the
+write cursor. K can thus keep a row by moving it into the retained prefix
+without overwriting a future input. Never filter the list again in the
+driver. Staging keeps bad index entries for repair. Inspection returns
+absent or invalid blobs and aborts on other read failures. See the
+[real file cases](oracle/store.rs) and [generated comparisons](oracle/adapter/store_audit.rs).
+
+K also writes the signed stage body, both checkpoint headers and
+quarantine filenames. Rust still decodes checkpoints and encodes the
+trust body. In the integration overlay a separate binding for each K
+library projects the common row into digest bytes and a byte count.
+
+After reading a boot record the driver projects its owner bytes and
+saved floor. K checks the owner and edits the floor in one call. A
+recovery comparison lends the active and healthy releases, followed by
+their earlier values. Each DelRelease has two associated 32-byte digests.
+K compares both rows and passes the two match flags to del_recovery.
+
+### Lending queue pages
+
+The queue keeps a 64-bit cursor. K computes a proposed slot in private
+state, then requests a new page if the proposed slot is outside the
+loan. The host can allocate storage and retry with that page. Only an
+in-range operation commits the numeric payload and cursor. The same
+absolute slot indexes the companion values that still need Rust ownership.
+An optional u32 counter uses u64::MAX for absence. A present u32::MAX
+therefore survives the round trip.
+
 ### Directory and collection
 
 The directory driver holds a file or path slot for each handle. K specifies
@@ -133,13 +179,13 @@ separates remaining stock source from the measured driver.
 
 | Component | Lines |
 | --- | ---: |
-| Local K | 2,771 |
+| Local K | 3,090 |
 | Generated K data | 1 constant containing 1,831 range boundaries |
 | Unchanged vendor K | 1,790 |
-| Driver Rust | 3,652 |
-| Driver Python | 655 |
-| Integration and timing helpers | 683 Rust and 534 Python |
-| Remaining oracle and runner | 1,224 Rust, 1,882 K, 573 Python, 11 JavaScript and 9 shell |
+| Driver Rust | 3,817 |
+| Driver Python | 714 |
+| Integration and timing helpers | 1,227 Rust and 592 Python |
+| Remaining oracle and runner | 1,409 Rust, 2,501 K, 602 Python, 11 JavaScript and 9 shell |
 
 ## Running
 
@@ -166,7 +212,7 @@ the Apple dependent, then compares signed journeys. A negative control
 substitutes the stock run for the adapter and must fail the call audit.
 The audit also drops each expected symbol from the observed set in turn
 and requires each omission to fail. The runner exercises six targeted
-reply inversions and eleven additional probes after the ordinary suites.
+reply inversions and twelve additional probes after the ordinary suites.
 It also challenges every compiled adapter call listed in
 [consumers.tsv](oracle/adapter/consumers.tsv). Each row names the caller,
 the K function, the test and the change to make after K returns. The test
@@ -178,7 +224,7 @@ Captured libtest output is checked against its summary counts.
 On macOS the Swift mutation subprocess driver runs and is recorded
 separately because it does not call K on its Rust test thread.
 The seeded native probe compares one million cases per operation with
-Rust across 15 operations, including windowed paths, prefix lookups and
+Rust across 39 operations, including windowed paths, prefix lookups and
 multi-batch unions. A separate million seeks go through Asset::seek itself. It prints the first mismatch. See oracle/adapter/generated.rs and oracle/adapter/audit.rs for
 the generators and research.md for their reference boundaries.
 The native check also compares both case mappings and the exact Format-7
@@ -212,9 +258,10 @@ and runs the committed answers and private checks on Lean-checked Wasm
 with the development build profile. Use the filename stem as suite name
 except for `directory.lsrk` (collection) and `wire.lsrk` (host).
 The 13 unchanged K files in vendor belong to their dependency ports.
-The sample inventory covers the 17 delivery implementations in this directory.
+The sample inventory covers the 17 executable delivery files in this directory. The two clients include
+the declaration-only blob_rows.lsrk in their input fingerprints.
 
 ```bash
 export LASER_STD="$PWD/../../../std"
-kmutate directory.lsrk --root . --run './check.sh sample collection'
+kmutate directory.lsrk --root . --max 40 --jobs 2 --fast './check.sh sample collection' --run './check.sh k collection'
 ```

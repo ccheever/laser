@@ -4,8 +4,47 @@ mod k {
     include!("out/ce.rs");
 }
 use exact_plan::bytes::Reader;
+include!("pages.rs");
+
+fn compare_pages(wire: &[u8], width: usize) {
+    let pages = page_rows(wire, width);
+    let text = pages.as_ref().map(|p| page_text(p)).map_err(Clone::clone);
+    assert_eq!(text, exact_core_eval::linked_body(wire), "page {width} wire length {}",wire.len());
+    match (pages, exact_core_eval::lower(wire)) {
+        (Ok(pages), Ok(steps)) => {
+            let rows = pages.iter().flat_map(|page| page.chunks_exact(3));
+            assert!(rows.map(|r| (r[0],r[2])).eq(steps.iter().map(|s| (s.pc as u64,s.operand))));
+        }
+        (Err(actual), Err(expected)) => assert_eq!(actual, expected),
+        _ => panic!("page disagreement at width {width}"),
+    }
+}
+
+fn page_limits() {
+    for length in [PAGE-1,PAGE,PAGE+1,2*PAGE+1] {
+        compare_pages(&vec![4;length], PAGE);
+    }
+    let mut long = vec![29];
+    long.extend((PAGE as u32+5).to_le_bytes());
+    long.resize(PAGE+6,4);
+    compare_pages(&long, PAGE);
+    long[1..5].copy_from_slice(&1u32.to_le_bytes());
+    compare_pages(&long, PAGE);
+    long.push(255);
+    compare_pages(&long,PAGE);
+    let base = u64::from(u32::MAX);
+    let mut rows = [0;6];
+    let mut used = [0];
+    assert_eq!(k::cp_region_cases_decode(base,&[4,4],&mut rows,&mut used).unwrap(),2);
+    assert_eq!((rows[0],rows[3],used[0]),(base,base+1,2));
+    assert!(page_text(&[rows.to_vec()]).contains("pc: 4294967296,"));
+    assert_eq!(page_error(1,base,1),"Malformed { pc: 4294967296 }");
+    assert_eq!(page_error(5,0,base+1),"backward jump at 4294967296");
+}
+
 
 fn main() {
+    page_limits();
     const SEED: u64 = 0x268b_9434_89aa_e943;
     let mut random = SEED;
     let mut next = || {
@@ -14,6 +53,7 @@ fn main() {
         random ^= random << 17;
         random.to_le_bytes()
     };
+    let mut paged = 0;
     let mut counts = [0u64; 7];
     let mut tags = [false; 256];
     let mut wire = Vec::new();
@@ -75,6 +115,10 @@ fn main() {
         if (1..=3).contains(&i) {
             wire.clear();
             wire.resize([0, 512, 256, 257][usize::try_from(i).unwrap()], 4);
+        }
+        if i < 8192 {
+            paged += 1;
+            compare_pages(&wire, 1 + usize::try_from(i % 5).unwrap());
         }
         if let Some(&head) = wire.first() {
             tags[usize::from(head)] = true;
@@ -145,7 +189,7 @@ fn main() {
     }
     assert!(counts.iter().all(|&n| n > 0) && tags.iter().all(|&v| v));
     println!(
-        "{SEED} {} {} {counts:?}",
+        "{SEED} {} {} {paged} {counts:?}",
         counts.iter().sum::<u64>(),
         tags.iter().filter(|&&v| v).count()
     );

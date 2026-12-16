@@ -1,0 +1,391 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "commands": [
+    "$LASER --version",
+    "rustc --version",
+    "$LASER build hybrid.lsrk --release --lean --static-lib libfields.a --emit-abi abi",
+    "$LASER build hybrid.lsrk --release --lean --target=wasm32 -o fields.wasm",
+    "$LASER test replay.lsrk --native-timeout-ms 3600000 --json",
+    "node $ROOT/oracle/wasm.js $ROOT/oracle/vectors.txt",
+    "$LASER test window_cases.lsrk --native-timeout-ms 3600000 --json",
+    "$LASER build window_cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+    "node $ROOT/../oracle/group.js windows all",
+    "cargo run --jobs 1 --profile test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --example harvest",
+    "cargo run --jobs 1 --profile test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --example capture",
+    "$LASER test contracts.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+    "$LASER build contracts.lsrk --release --lean --target=wasm32 -o cases.wasm",
+    "node $ROOT/../oracle/group.js fields all",
+    "cargo tree --offline --locked --workspace -i exact-android --depth 1",
+    "cargo rustc --jobs 1 --profile dev --offline --locked --message-format=json --config profile.dev.package.exact-android.opt-level=3 -p exact-android --features ibex-carrier,inline-text,app-modules --example compare -- -L $WORK -l static=fields",
+    "$CARGO_TARGET_DIR/debug/examples/compare compare",
+    "cargo test --jobs 1 --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --no-fail-fast",
+    "cargo run --jobs 1 --profile test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --config profile.test.package.exact-android.overflow-checks=true --config profile.test.package.exact-android.debug-assertions=false --example boundaries",
+    "cargo run --jobs 1 --profile test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --config profile.test.package.exact-android.overflow-checks=false --config profile.test.package.exact-android.debug-assertions=true --example boundaries",
+    "cargo test --jobs 1 --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --config profile.test.package.exact-android.overflow-checks=true --no-fail-fast",
+    "cargo run --jobs 1 --profile test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --config profile.test.package.exact-android.overflow-checks=true --config profile.test.package.exact-android.debug-assertions=false --example boundaries",
+    "cargo run --jobs 1 --profile test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --config profile.test.package.exact-android.overflow-checks=false --config profile.test.package.exact-android.debug-assertions=true --example boundaries",
+    "cargo test --jobs 1 --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib --test fields_1246 --no-run --message-format=json",
+    "exact_android packed_traits_round_trip baseline pack_traits",
+    "exact_android packed_traits_round_trip fault pack_traits",
+    "exact_android packed_traits_round_trip bypass pack_traits",
+    "exact_android packed_traits_round_trip baseline unpack_traits",
+    "exact_android packed_traits_round_trip fault unpack_traits",
+    "exact_android packed_traits_round_trip bypass unpack_traits",
+    "exact_android utf16_decoder_preserves baseline decode_utf16_strict",
+    "exact_android utf16_decoder_preserves fault decode_utf16_strict",
+    "exact_android utf16_decoder_preserves bypass decode_utf16_strict",
+    "fields_1246 field_hints_wire_projects baseline encode_field_hints",
+    "fields_1246 field_hints_wire_projects fault encode_field_hints",
+    "fields_1246 field_hints_wire_projects bypass encode_field_hints",
+    "exact_android e9_reconcile baseline on_user_type",
+    "exact_android e9_reconcile fault on_user_type",
+    "exact_android e9_reconcile bypass on_user_type",
+    "exact_android e9_reconcile baseline on_engine_text",
+    "exact_android e9_reconcile fault on_engine_text",
+    "exact_android e9_reconcile bypass on_engine_text",
+    "exact_android e9_reconcile baseline on_post_complete",
+    "exact_android e9_reconcile fault on_post_complete",
+    "exact_android e9_reconcile bypass on_post_complete",
+    "exact_android e9_reconcile baseline on_composition_ended",
+    "exact_android e9_reconcile fault on_composition_ended",
+    "exact_android e9_reconcile bypass on_composition_ended",
+    "exact_android utf16_decoder_preserves baseline utf16_window",
+    "exact_android utf16_decoder_preserves fault utf16_window",
+    "exact_android e9_reconcile baseline differences",
+    "exact_android e9_reconcile fault differences",
+    "$LASER test replay.lsrk --native-timeout-ms 3600000 --json",
+    "$LASER test replay.lsrk --native-timeout-ms 3600000 --json changing traits AH_CONTENT_MASK: u32=63",
+    "$LASER test replay.lsrk --native-timeout-ms 3600000 --json changing traits if secure:",
+    "$LASER test replay.lsrk --native-timeout-ms 3600000 --json changing traits dst[8]=h.placeholder_color",
+    "$LASER test replay.lsrk --native-timeout-ms 3600000 --json",
+    "$LASER test replay.lsrk --native-timeout-ms 3600000 --json changing hints if rows[at]<node:",
+    "$LASER test replay.lsrk --native-timeout-ms 3600000 --json changing hints if rows.len%11!=0",
+    "$LASER test replay.lsrk --native-timeout-ms 3600000 --json changing hints if native and not seed_drop",
+    "$LASER test replay.lsrk --native-timeout-ms 3600000 --json changing hints if dark: rgba=rows[at+10]",
+    "$LASER test replay.lsrk --native-timeout-ms 3600000 --json changing hints if dynamic: color=argb",
+    "$LASER test replay.lsrk --native-timeout-ms 3600000 --json changing hints if dst.len<9",
+    "$LASER test replay.lsrk --native-timeout-ms 3600000 --json",
+    "$LASER test replay.lsrk --native-timeout-ms 3600000 --json changing utf16 x>0xdbff",
+    "$LASER test replay.lsrk --native-timeout-ms 3600000 --json changing utf16 if low<0xdc00",
+    "$LASER test replay.lsrk --native-timeout-ms 3600000 --json changing utf16 0x10000+",
+    "$LASER test replay.lsrk --native-timeout-ms 3600000 --json changing utf16 if x>=2048",
+    "$LASER test replay.lsrk --native-timeout-ms 3600000 --json",
+    "$LASER test replay.lsrk --native-timeout-ms 3600000 --json changing reconcile if state.len!=8",
+    "$LASER test replay.lsrk --native-timeout-ms 3600000 --json changing reconcile if not ah_fields_valid(text)",
+    "$LASER test replay.lsrk --native-timeout-ms 3600000 --json changing reconcile ==0xffffffffffffffff",
+    "$LASER test replay.lsrk --native-timeout-ms 3600000 --json changing reconcile value.len>applied.len",
+    "$LASER test replay.lsrk --native-timeout-ms 3600000 --json changing reconcile if not changed: return 0",
+    "$LASER test replay.lsrk --native-timeout-ms 3600000 --json changing reconcile st.composing!=0",
+    "$LASER test replay.lsrk --native-timeout-ms 3600000 --json changing reconcile st.engine_edit_queued!=0",
+    "$LASER test replay.lsrk --native-timeout-ms 3600000 --json changing reconcile st.pending_text_posts>0",
+    "$LASER test replay.lsrk --native-timeout-ms 3600000 --json changing reconcile st.has_pending=0",
+    "$LASER test replay.lsrk --native-timeout-ms 3600000 --json changing reconcile if op!=4",
+    "$LASER test window_cases.lsrk --native-timeout-ms 3600000 --json changing windows if final_window or",
+    "$LASER test window_cases.lsrk --native-timeout-ms 3600000 --json changing windows differences=prior",
+    "$LASER test window_cases.lsrk --native-timeout-ms 3600000 --json changing windows if checked: return 2",
+    "$LASER test window_cases.lsrk --native-timeout-ms 3600000 --json changing windows if full: header[5]=0",
+    "$LASER test window_cases.lsrk --native-timeout-ms 3600000 --json changing windows state[5]=0",
+    "$LASER test window_cases.lsrk --native-timeout-ms 3600000 --json changing windows if header[4]==0",
+    "$LASER test window_cases.lsrk --native-timeout-ms 3600000 --json changing windows sent[0]=1"
+  ],
+  "rustflags": "--cfg exact_android_canvas --cfg exact_native --cfg exact_scene_admission --cfg exact_typography --cfg exact_canvas_images --cfg exact_vectors --cfg exact_vector_images --cfg exact_video --cfg exact_transforms --cfg exact_hrefs --cfg exact_dynamic_colours --cfg exact_dialogs",
+  "package_cfg": "exact_native_views exact_local_calls",
+  "release_inputs": [
+    "vendor/scene/bytes.lsrk",
+    "delta/rgba.lsrk",
+    "lead/traits.lsrk",
+    "lead/utf16.lsrk",
+    "lead/hints.lsrk",
+    "lead/reconcile.lsrk",
+    "lead/storage/windows.lsrk"
+  ],
+  "rung1": {
+    "native": {
+      "approved": 211,
+      "residual": 76
+    },
+    "wasm32": {
+      "approved": 211,
+      "residual": 76
+    }
+  },
+  "rung2": {
+    "arms": 3,
+    "vectors": {
+      "R": 377,
+      "H": 205,
+      "U": 99,
+      "T": 87
+    },
+    "tests": 9,
+    "wasm": 768,
+    "window_tests": 3
+  },
+  "cases": {
+    "observations": {
+      "unknown_partial_node_without_geom_is_refused_by_wire_mirror": 1,
+      "android_field_host_source_contracts_and_line_caps_hold": 27,
+      "dynamic_password_type_updates_field_hints_in_place_and_preserves_generation": 3,
+      "field_hints_wire_projects_traits_placeholder_colour_and_refuses_seeded_drop": 2,
+      "captured_submit_and_gestures_coexist_on_boot_and_in_app_and_refuse_bad_targets": 4,
+      "shop_search_input_projects_exact_field_hints_over_android_wire": 1
+    },
+    "scene": 33,
+    "tests": 2,
+    "wasm": true
+  },
+  "workspace_dependents": 0,
+  "native": {
+    "utf16": [
+      1000000,
+      503163
+    ],
+    "reconcile": [
+      1000000,
+      293533
+    ],
+    "traits": [
+      1000000,
+      0
+    ],
+    "hints": [
+      1000000,
+      432440
+    ]
+  },
+  "integration": {
+    "stock": {
+      "passed": 178,
+      "failed": 0,
+      "ignored": 12
+    },
+    "boundary_stock": {
+      "true": 18,
+      "false": 18
+    },
+    "adapter": {
+      "passed": 178,
+      "failed": 0,
+      "ignored": 12
+    },
+    "boundary_adapter": {
+      "true": 18,
+      "false": 18
+    },
+    "bypass_refused": [
+      "pack_traits",
+      "unpack_traits",
+      "decode_utf16_strict",
+      "encode_field_hints",
+      "on_user_type",
+      "on_engine_text",
+      "on_post_complete",
+      "on_composition_ended"
+    ],
+    "helper_faults_refused": [
+      "utf16_window",
+      "differences"
+    ]
+  },
+  "directed": [
+    [
+      "traits",
+      "AH_CONTENT_MASK: u32=63",
+      "AH_CONTENT_MASK: u32=31"
+    ],
+    [
+      "traits",
+      "if secure:",
+      "if not secure:"
+    ],
+    [
+      "traits",
+      "dst[8]=h.placeholder_color",
+      "dst[8]=0"
+    ],
+    [
+      "hints",
+      "if rows[at]<node:",
+      "if false:"
+    ],
+    [
+      "hints",
+      "if rows.len%11!=0",
+      "if rows.len%11==0"
+    ],
+    [
+      "hints",
+      "if native and not seed_drop",
+      "if native"
+    ],
+    [
+      "hints",
+      "if dark: rgba=rows[at+10]",
+      "if dark: rgba=rows[at+9]"
+    ],
+    [
+      "hints",
+      "if dynamic: color=argb",
+      "if dynamic and argb!=0: color=argb"
+    ],
+    [
+      "hints",
+      "if dst.len<9",
+      "if dst.len<=9"
+    ],
+    [
+      "utf16",
+      "x>0xdbff",
+      "x>=0xdbff"
+    ],
+    [
+      "utf16",
+      "if low<0xdc00",
+      "if low<=0xdc00"
+    ],
+    [
+      "utf16",
+      "0x10000+",
+      "0x10001+"
+    ],
+    [
+      "utf16",
+      "if x>=2048",
+      "if x>2048"
+    ],
+    [
+      "reconcile",
+      "if state.len!=8",
+      "if state.len<8"
+    ],
+    [
+      "reconcile",
+      "if not ah_fields_valid(text)",
+      "if false"
+    ],
+    [
+      "reconcile",
+      "==0xffffffffffffffff",
+      "==0xfffffffffffffffe"
+    ],
+    [
+      "reconcile",
+      "value.len>applied.len",
+      "value.len>=applied.len"
+    ],
+    [
+      "reconcile",
+      "if not changed: return 0",
+      "if not changed: return 1"
+    ],
+    [
+      "reconcile",
+      "st.composing!=0",
+      "st.composing==0"
+    ],
+    [
+      "reconcile",
+      "st.engine_edit_queued!=0",
+      "st.engine_edit_queued==0"
+    ],
+    [
+      "reconcile",
+      "st.pending_text_posts>0",
+      "st.pending_text_posts>1"
+    ],
+    [
+      "reconcile",
+      "st.has_pending=0",
+      "st.has_pending=1"
+    ],
+    [
+      "reconcile",
+      "if op!=4",
+      "if op==4"
+    ],
+    [
+      "windows",
+      "if final_window or",
+      "if false or"
+    ],
+    [
+      "windows",
+      "differences=prior",
+      "differences=0"
+    ],
+    [
+      "windows",
+      "if checked: return 2",
+      "if checked: return 1"
+    ],
+    [
+      "windows",
+      "if full: header[5]=0",
+      "if full: header[5]=ceiling"
+    ],
+    [
+      "windows",
+      "state[5]=0",
+      "state[5]=ceiling"
+    ],
+    [
+      "windows",
+      "if header[4]==0",
+      "if header[4]!=0"
+    ],
+    [
+      "windows",
+      "sent[0]=1",
+      "sent[0]=2"
+    ]
+  ],
+  "mechanical": {
+    "results": {
+      "traits": {
+        "tried": 107,
+        "refused": 107,
+        "equivalent": 0
+      },
+      "utf16": {
+        "tried": 108,
+        "refused": 102,
+        "equivalent": 6
+      },
+      "hints": {
+        "tried": 114,
+        "refused": 112,
+        "equivalent": 2
+      },
+      "reconcile": {
+        "tried": 248,
+        "refused": 248,
+        "equivalent": 0
+      }
+    },
+    "sha256": "b747119dabd458ac3d0bf434407d9bed3a75433f7b0ac4566f616d05cc413faa",
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "origin": "verified archive",
+    "windows": {
+      "tried": 190,
+      "refused": 185,
+      "equivalent": 5,
+      "sha256": "7928699394a8e8b18a2ced8ab79c00d4f0c465df5a4533f4d70d16b90d03e2eb",
+      "origin": "verified archive"
+    },
+    "reproduce": "./check.sh audit",
+    "sample_commands": [
+      "kmutate lead/traits.lsrk --root . --max 40 --jobs 2 --run 'ulimit -t 25 && CARGO_TARGET_DIR=\"$KMUTATE_ROOT/target\" ./check.sh replay traits'",
+      "kmutate lead/utf16.lsrk --root . --max 40 --jobs 2 --run 'ulimit -t 25 && CARGO_TARGET_DIR=\"$KMUTATE_ROOT/target\" ./check.sh replay utf16'",
+      "kmutate lead/hints.lsrk --root . --max 40 --jobs 2 --run 'ulimit -t 25 && CARGO_TARGET_DIR=\"$KMUTATE_ROOT/target\" ./check.sh replay hints'",
+      "kmutate lead/reconcile.lsrk --root . --max 40 --jobs 2 --run 'ulimit -t 25 && CARGO_TARGET_DIR=\"$KMUTATE_ROOT/target\" ./check.sh replay reconcile'",
+      "kmutate windows.lsrk --root . --max 40 --jobs 2 --run 'ulimit -t 25 && \"$LASER\" build window_cases.lsrk --release --lean --target=wasm32 -o cases.wasm && node group.js windows all'"
+    ]
+  },
+  "rung3": {
+    "established": false,
+    "reason": "no dependent of exact-android in the pinned workspace"
+  }
+}

@@ -1,0 +1,7 @@
+check combined.lsrk (3 modules): FAILED (269390.19 ms, 4 diags, 12530/37855 checks deleted)
+combined.lsrk:   [LSR0202] Error line 52:1 (1837..2012): unused import `ks_scale_column` from module `api` (Go/Roc hygiene rule)
+    hint: Remove `ks_scale_column` from the import of api.lsrk.
+combined.lsrk:   [LSR0202] Error line 52:1 (1837..2012): unused import `ks_scale_evaluate` from module `api` (Go/Roc hygiene rule)
+    hint: Remove `ks_scale_evaluate` from the import of api.lsrk.
+combined.lsrk:   [LSR0203] Error line 33992:1 (4764246..4764305): local function `ks_scale_column` shadows an imported function
+combined.lsrk:   [LSR0203] Error line 34116:1 (4768756..4768823): local function `ks_scale_evaluate` shadows an imported function

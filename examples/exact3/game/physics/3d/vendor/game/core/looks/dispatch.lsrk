@@ -1,0 +1,30 @@
+// The caller has already selected an interior Track sample. Easing may
+// still produce an exact endpoint. Pass that weight to the registered
+// operation without taking the Track endpoint shortcut again.
+@export_abi
+pub fn gc_looks_mix(kind: u32, edit a: Slice[f32], b: Slice[f32], edit x: Slice[u8], y: Slice[u8], t: f32) -> bool:
+	if kind==0: return gm_array_f32(edit a:, b:, t:)
+	if kind==1: return gm_array_u8(edit a: x, b: y, t:)
+	if kind==2: return gm_array_q(edit a:, b:, t:)
+	if kind==3: return gm_array_pose(edit a:, b:, t:)
+	return false
+
+// Keep the prefix belonging to this declaration alive with the box.
+// An empty box and an absent deadline are distinct from tick zero.
+@export_abi
+pub fn gc_looks_until(full: bool, body: u32, src: Slice[GcLookTrack]) -> GcUntil:
+	return gc_looks_timed(full:, body:, src:, capacity: src.len)
+
+fn gc_looks_timed(full: bool, body: u32, src: Slice[GcLookTrack], capacity: u32) -> GcUntil:
+	let denied=GcUntil(status: 4, tick: 0)
+	if body>1: return GcUntil(status: 3, tick: 0)
+	var rule=gc_until_new(body:, remaining: 0)
+	var pool=gc_buffer_new(1)
+	var rows: Arena[GcLookBuffer]=arena_new(0)
+	var tracks: Arena[GcLookTrack]=arena_new(0)
+	var box=gc_box_empty(1)
+	if full:
+		if not gc_box_fill(edit pool:, edit rows:, edit box:, value: 0): return denied
+		for i in 0..<src.len:
+			if i>=capacity or not tracks.push(src[i]): return denied
+	return gc_look_until(edit rule:, edit rows:, box:, edit tracks:, n: tracks.len)

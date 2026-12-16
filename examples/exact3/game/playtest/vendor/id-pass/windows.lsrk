@@ -1,3 +1,4 @@
+from "types.lsrk" import IdpRegion
 // A validated image may occupy more than one ABI slice. Each window is
 // a contiguous span on one row. A zero count ends the traversal.
 record IdpWindow:

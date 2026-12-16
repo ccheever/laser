@@ -3,7 +3,7 @@
     let times=schedule.iter().map(|s|s.tick.0).collect::<Vec<_>>();
     let mut best=vec![0;times.len()];
     let mut trial=vec![0;times.len()];
-    let mut state=[0;12];
+    let mut state=[0;13];
     let mut hit=false;
     let mut hash=0;
     let mut life=[0;4];
@@ -11,6 +11,7 @@
     loop {
         let request=scenario_k::sc_minimize(&mut life,&mut state,&times,&mut best,&mut trial,
             parent.tick().0,horizon_ticks,max_evaluations as u64,error.is_none(),hit,hash).unwrap();
+        if state[12]!=0 {scenario_overflow();}
         match request {
             0=>return Ok(None),
             1=>{
@@ -29,11 +30,7 @@
             10=>panic!("attempt to add with overflow"),
             8=>hash=child.as_ref().unwrap().hash(),
             5|6=>{
-                let detail=error.unwrap();
-                let mut dst=vec![0;detail.len()+32];
-                let n=scenario_k::sc_shrink_error(request,detail.as_bytes(),&mut dst).unwrap();
-                dst.truncate(n as usize);
-                return Err(String::from_utf8(dst).unwrap());
+                return Err(sc_shrink_message(request,&error.unwrap()));
             }
             4=>return Ok(Some(ShrinkReport{
                 original_ticks:life[2], shrunk_ticks:state[7],

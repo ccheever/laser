@@ -1,9 +1,9 @@
 import json, os, re, shutil, sys
 from pathlib import Path
 sys.path.insert(0, str(Path.cwd().parent/'oracle'))
-from group_runner import (audit, evidence, finish, laser, oracle, repo,
+from group_runner import (evidence, finish, laser, oracle, repo,
                           run, rust, rustc, work, wasm_replay)
-import samples
+from fast import sweep
 
 def replay(module, program):
     path = module+'_test.lsrk'
@@ -57,20 +57,6 @@ pub fn test_cli_snapshot_{kind}() -> bool:
 '''.replace('\n  ','\n\t\t').replace('\n ','\n\t')
     replay('admission',body)
 
-def sweep(module):
-    # Only reuse a sample of this exact replay closure on the current compiler.
-    meta=work/(module+'-audit.json')
-    if meta.exists():
-        old=json.loads(meta.read_text())
-        if old['compiler_pin']!=evidence['compiler_pin'] or old['inputs']!=samples.inputs(
-                module,work,oracle,old.get('command','')):
-            meta.unlink()
-    audit(module)
-    if meta.exists():
-        info=json.loads(meta.read_text())
-        info['command']=evidence['rungs']['2'][-1]['command']
-        meta.write_text(json.dumps(info))
-
 def main():
     evidence['rustc_version']=run(2,'version',['rustc','--version'],cwd=rust).strip()
     assert evidence['rustc_version'].split()[1] in (rust/'rust-toolchain.toml').read_text()
@@ -100,6 +86,21 @@ def main():
         vendor=repo.parent/'vendor/base'/name
         assert vendor.read_bytes()==(newest/name).read_bytes()
         shutil.copyfile(vendor,work/name)
+    os.environ.pop('SNAPSHOT_ITERATE',None)
+    from source_rules import source_rules
+    source_rules(build,replay,vectors)
+    from styles import styles
+    styles(build,replay,vectors)
+    from order import order
+    order(build,replay,vectors)
+    from paragraph import paragraph
+    paragraph(build,replay,vectors)
+    from preview import preview
+    preview(build,replay,vectors)
+    from gradient import gradient
+    gradient(build,replay,vectors)
+    from named import named
+    named(build,replay,vectors)
     from images import images
     build('images')
     images(replay,vectors)
@@ -113,6 +114,18 @@ def main():
     from placements import placements
     build('placements')
     placements(replay,vectors)
+    from declarations import declarations,generated_types
+    build('declarations')
+    declarations(replay,vectors)
+    generated_types()
+    sweep('styles')
+    sweep('order')
+    sweep('paragraph')
+    sweep('preview')
+    sweep('gradient')
+    sweep('named')
+    sweep('source_rules')
+    sweep('declarations')
     sweep('placements')
     sweep('pipeline')
     sweep('activity_schema')
@@ -124,7 +137,7 @@ def main():
     sweep('inline')
     sweep('images')
     from suites import suites
-    suites(['admission','entry','tree','inline','refresh','payload','images','activity_schema','placements'])
+    suites(['admission','named','tree','refresh','payload','images','activity_schema','placements','source_rules','declarations','order','paragraph','preview','gradient','styles'])
 
 if sys.argv[1:]==['bench']:
     main()

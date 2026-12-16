@@ -6,10 +6,12 @@ record DgState:
 	at: u32
 	width: u32
 	typed: bool
+	binary: bool
 
 record DgWriter:
 	pos: u32
 	full: bool
+	binary: bool
 
 record DgRange:
 	start: u32

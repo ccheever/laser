@@ -1,6 +1,7 @@
 use exact_session_api::*;
 use std::io::{Cursor, ErrorKind};
 fn main() {
+    fifth_audit();
     second_audit();
     let deep = format!("{}0{}", "[".repeat(500), "]".repeat(500));
     wire::<OpenVerdict>(
@@ -680,4 +681,35 @@ fn second_audit() {
         wire::<Request>(124 + i, 10, &format!(r#"{{"seq":1,"op":{op}}}"#));
     }
     wire::<Request>(129, 10, "{\"seq\":1,\"op\":{\"mounted\":[1,2\n");
+}
+
+fn fifth_audit() {
+    let row = r#"["E1","finding","error","m",null,null,null,null,[],null,[],"d",[]]"#;
+    let verdict = format!(r#"{{"result":1,"text":"t","findings":[{row}]}}"#);
+    let nested = format!(
+        r#"{{"result":1,"text":"t","findings":[{{"id":"outer","class":"finding","severity":"error","message":"m","related":[],"fixes":[],"doc":"d","consequences":[{row}]}}]}}"#
+    );
+    let handle = format!(
+        r#"{{"handle":"1","kind":"x","host":"engine","url":"/","started_at_ms":0,"state":"running","stage":"read","stage_elapsed_ms":12,"verdict":{verdict}}}"#
+    );
+    let reply =
+        format!(r#"{{"seq":1,"checkpoint":"c","result":{{"Ok":{{"open_done":{verdict}}}}}}}"#);
+    for (i, end) in ["", "\n"].iter().enumerate() {
+        let start = 200 + 10 * i;
+        wire::<OpenVerdict>(start, 41, &format!("{verdict}{end}"));
+        wire::<OpenVerdict>(start + 1, 41, &format!("{nested}{end}"));
+        wire::<WorkHandle>(start + 2, 40, &format!("{handle}{end}"));
+        wire::<Reply>(start + 3, 35, &format!("{reply}{end}"));
+        for (j, token) in ["0", "0.5", "0e0", "0.0", "1", "0E+1"].iter().enumerate() {
+            let frame = format!(
+                r#"{{"unsaved":1,"refused":2,"unconfirmed":3,"within_ms":4,"unstored_replies":{token}}}{end}"#
+            );
+            wire::<Ended>(start + 4 + j, 49, &frame);
+        }
+    }
+    wire::<Ended>(220, 49, "[1,2,3,4,0,null,7]");
+    wire::<Ended>(221, 49, "[1,2,3,4,0,null]");
+    wire::<Ended>(222, 49, "[1,2,3,4,0.5]");
+    wire::<Ended>(223, 49, "[1,2,3,4,0e0]");
+    wire::<Ended>(224, 49, "[1,2,3,4,0.0]");
 }

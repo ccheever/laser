@@ -1,0 +1,2 @@
+file	line	was	became	result	source	reason
+rows.lsrk	10	0	1	SURVIVED	return GvContextLease(generation: 0, instance: 0, physical: 0, device: 0, queue: 0, family: 0, profile: 0, properties: 0, compiler: 0, memory: 0, idle:, lost:)	Only idle and lost are read from this local lease. All zero literals initialize fields unused by observation and release.

@@ -1,0 +1,21 @@
+file	line	class	was	became	result	seconds	source
+policy.lsrk	5	1	verdict==0	false	refused	2	if verdict==0: return true
+policy.lsrk	6	1	or	and	refused	2	return delivery and supplied and ticket==wanted and (verdict==15 or verdict==21)
+policy.lsrk	6	1	==	!=	refused	2	return delivery and supplied and ticket==wanted and (verdict==15 or verdict==21)
+policy.lsrk	19	1	==	!=	refused	3	if first<source.len and (source[first]&192)==128: return false
+policy.lsrk	19	1	<	<=	refused	3	if first<source.len and (source[first]&192)==128: return false
+policy.lsrk	20	1	false	true	refused	3	if end<source.len and (source[end]&192)==128: return false
+policy.lsrk	20	1	and	or	refused	2	if end<source.len and (source[end]&192)==128: return false
+policy.lsrk	27	1	and	or	refused	3	if empty and named: return 2
+policy.lsrk	37	1	!=	==	refused	3	return before!=after
+policy.lsrk	42	1	not hosted	true	refused	3	if not hosted: flags=1
+policy.lsrk	42	1	not hosted	false	refused	2	if not hosted: flags=1
+policy.lsrk	43	1	>	>=	refused	2	if findings>0: flags+=2
+policy.lsrk	50	1	code==0	true	refused	2	if code==0: return 0
+policy.lsrk	50	1	==	!=	refused	2	if code==0: return 0
+policy.lsrk	52	1	code==3	false	refused	2	if code==3: return 2
+policy.lsrk	53	1	==	!=	refused	3	if code==4: return 3
+policy.lsrk	55	1	code==6	false	refused	3	if code==6: return 5
+policy.lsrk	56	1	==	!=	refused	3	if code==7 or code==8: return 6
+policy.lsrk	56	1	or	and	refused	2	if code==7 or code==8: return 6
+policy.lsrk	63	1	==	!=	refused	2	if failures==0 and assertions==0: return failed

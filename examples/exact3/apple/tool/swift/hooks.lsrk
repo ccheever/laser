@@ -1,0 +1,66 @@
+from "types.lsrk" import AtSwiftHooks, AtImageEvents, AtOwnerPolicy
+
+// The job supplies resolved child loans. Zero identifies the single row
+// for each child store, including the two required lists.
+const AT_SWIFT_WIDTH: u32=121
+
+fn at_swift_optional(present: u8) -> u32:
+	if present==0: return 0xffffffff
+	return 0
+
+fn at_swift_read(flags: Slice[u8]) -> AtSwiftHooks:
+	requires flags.len==AT_SWIFT_WIDTH
+	return AtSwiftHooks(appearance: flags[0], heading: flags[1], text_styles: flags[2], typography: flags[3], button: flags[4], field: flags[5], header_search: flags[6], padded_fields: flags[7], field_input: flags[8], field_keys: flags[9], textarea: flags[10], growing_textarea: flags[11], native_hints: flags[12], vectors: flags[13], hrefs: flags[14], spring_links: flags[15], drag_links: flags[16], local_drops: flags[17], images: flags[18], image_events: 0, image_edges: flags[20], symbol_paint: flags[21], video: flags[22], native_views: flags[23], app_modules: flags[24], select_control: flags[25], slider: flags[26], switch_control: flags[27], date_picker: flags[28], material: flags[29], box_shadow: flags[30], transform: flags[31], scroll_edge: flags[32], refresh: flags[33], motion: flags[34], native_tab_bar: flags[35], custom_fonts: flags[36], hover: flags[37], visual_effects: flags[38], snap: flags[39], document_head: flags[40], test_identifiers: flags[41], scene_content: flags[42], scroll_only_automation_seed: flags[43], accessibility: flags[44], colour_scopes: flags[45], row_recycle: flags[46], row_raster: flags[47], worker_engine: flags[48], scroll: flags[49], scroll_touch: flags[50], pinned_headers: flags[51], chrome_badges: flags[52], viewport: flags[53], fold_env: flags[54], keyboard_geometry: flags[55], owner: 0, clock: flags[57], alerts: flags[58], captured_shown: flags[59], captured_clock: flags[60], canvas: flags[61], worlds: flags[62], world_surface: at_swift_optional(flags[63]), contact_surfaces: 0, sdui: flags[65], canvas_field_events: flags[66], resident: flags[67], development: flags[68], observation: flags[69], simulator_nav_walk: flags[70], notes_acceptance: flags[71], tabs_acceptance: flags[72], navigation_acceptance: flags[73], appearance_acceptance: flags[74], alerts_acceptance: flags[75], fields_acceptance: flags[76], image_acceptance: flags[77], list_acceptance: flags[78], image_accessibility_acceptance: flags[79], accessibility_acceptance: flags[80], vector_acceptance: flags[81], scene_admission_acceptance: flags[82], canvas_acceptance: flags[83], captured_input_acceptance: flags[84], nested_paging_fixture: flags[85], dialog_access_fixture: flags[86], nav_pop_acceptance: flags[87], native_callback_acceptance: flags[88], ibex_carrier: flags[89], delivery: as_u32(flags[90]), auth: at_swift_optional(flags[91]), gestures: flags[92], gesture_commits: flags[93], layout_pan: flags[94], window_host: flags[95], in_app_abi: flags[96], in_app_styled: flags[97], route_split: flags[98], modal_sheets: flags[99], route_splits: 0, route_detents: 0, window_split_acceptance: flags[102], tier2_text: flags[103], tier2_stress_lab: flags[104])
+
+fn at_swift_policy(flags: Slice[u8]) -> AtOwnerPolicy:
+	requires flags.len==AT_SWIFT_WIDTH
+	return AtOwnerPolicy(enabled: flags[105], keep_height: flags[106], owner_keyboard: flags[107], regions: flags[108], inspector: flags[109], search_detail: flags[110], inset_padding: flags[111], dynamic_inset_padding: flags[112], scroll_credit: flags[113], reorder_credit: flags[114], element_scroll: flags[115], scroll_indicators: flags[116], scroll_completion: flags[117], routed: flags[118])
+
+fn at_swift_suites(h: AtSwiftHooks) -> bool:
+	return h.tabs_acceptance!=0 or h.navigation_acceptance!=0 or h.appearance_acceptance!=0 or h.alerts_acceptance!=0 or h.fields_acceptance!=0 or h.image_acceptance!=0 or h.list_acceptance!=0 or h.image_accessibility_acceptance!=0 or h.accessibility_acceptance!=0 or h.window_split_acceptance!=0
+
+pub fn at_swift_has_acceptance(h: AtSwiftHooks) -> bool:
+	return at_swift_suites(h:) or h.vector_acceptance!=0 or h.scene_admission_acceptance!=0 or h.canvas_acceptance!=0 or h.captured_input_acceptance!=0 or h.nested_paging_fixture!=0 or h.dialog_access_fixture!=0 or h.nav_pop_acceptance!=0 or h.native_callback_acceptance!=0
+
+fn at_swift_valid(flags: Slice[u8]) -> bool:
+	facets fuel
+	if flags.len!=AT_SWIFT_WIDTH: return false
+	for i in 0..<flags.len:
+		if i==90:
+			if flags[i]>3: return false
+		else if flags[i]>1: return false
+	return true
+
+// Provider arguments. Bit zero is acceptance, bit one shared delivery,
+// bit two requests a shared app hook. Bits three and four name scroll.
+@export_abi
+pub fn at_swift_window_flags(flags: Slice[u8]) -> u32:
+	facets fuel
+	if not at_swift_valid(flags): return 0xffffffff
+	let h=at_swift_read(flags)
+	let policy=at_swift_policy(flags)
+	var bits: u32=0
+	if at_swift_has_acceptance(h): bits+=1
+	if h.window_host!=0 and h.in_app_abi!=0:
+		bits+=4
+		if h.delivery==1: bits+=2
+	if h.row_recycle!=0 and (policy.scroll_completion!=0 or h.development!=0 or h.resident!=0): bits+=16
+	else if h.scroll_touch!=0: bits+=8
+	return bits
+
+@export_abi
+pub fn at_swift_configure_window_hosts(resident, navigation, in_app_abi, styled, development, dynamic_core, keyboard: bool, split_count: u32, presentations: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if dst.len<7: return -7
+	var modal=resident or dynamic_core
+	for i in 0..<presentations.len:
+		if presentations[i]==1 or presentations[i]==2: modal=true
+	for i in 0..<7: dst[i]=0
+	if navigation: dst[0]=1
+	if resident or keyboard: dst[1]=1
+	if in_app_abi: dst[2]=1
+	if styled: dst[3]=1
+	if split_count!=0: dst[4]=1
+	if navigation and modal: dst[5]=1
+	if navigation and development and split_count!=0: dst[6]=1
+	return 7

@@ -1,0 +1,4 @@
+// A directory handle cannot stand in for App::in_directory's readback.
+// The fixture must create fresh/build and lend the actual source bytes.
+pub fn at_origin_repro_fixture(created: bool, expected, readback: Slice[u8]) -> bool:
+	return created and expected.len==readback.len and expected.eq_at(0,readback)

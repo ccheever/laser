@@ -2,13 +2,15 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 if [[ $# == 0 ]]; then set -- codec evolve data list assets attributes development types calls dispatch bindings kinds shared/gdr_construct shared/gdr_core; fi
+status=0
 for file in "$@"; do
-    mode=sweep
+    mode="sweep small"
     case "$file" in
-        shared/gdr_construct) mode=shared-sweep ;;
-        shared/gdr_core) mode="shared-sweep core" ;;
-        types|calls|dispatch|bindings|kinds) mode=own ;;
-        list|assets|attributes|development) mode="sweep small" ;;
+        shared/*) mode="shared-sweep all" ;;
+        codec|evolve|data) mode=sweep ;;
     esac
-    kmutate "$file.lsrk" --root . --run "./check.sh $mode" --jobs 2 --out "$TMPDIR/${file##*/}.tsv"
+    echo "$file" >&2
+    kmutate "$file.lsrk" --root . --fast "./check.sh fast $file" --run "./check.sh $mode" \
+        --max 40 --jobs 2 --out "$TMPDIR/${file##*/}.tsv" || status=$?
 done
+exit "$status"

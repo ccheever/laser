@@ -17,6 +17,28 @@ def entries():
             folder=Path(row["group"])/"oracle"
             if (folder/"run.py").is_file(): yield folder
 
+def join_cell_tree(dest):
+    """Adapt the two old environment calls in the disposable joined crate."""
+    style=dest/"kernel/style/src/style"
+    bridge=style/"calc/bridge.rs"
+    if not bridge.exists() or "fn flattened(n: &Node) -> Vec<u64>" not in bridge.read_text():
+        return
+    env=style/"env.rs"
+    body=env.read_text()
+    old="super::calc::bridge::flattened(n, None)"
+    if old in body:
+        assert body.count(old)==1
+        env.write_text(body.replace(old,"super::calc::bridge::flattened(n)"))
+    cells=style/"cells.rs"
+    body=cells.read_text()
+    old='super::calc::bridge::flattened(\n                c.node().expect("resolved comparison tree"),\n                Some(env),\n            )'
+    if old in body:
+        assert body.count(old)==1
+        if "fn cell_tree(" not in bridge.read_text():
+            with bridge.open("a") as out:
+                out.write(Path("oracle/adapter/cell_tree.rs").read_text())
+        cells.write_text(body.replace(old,old.replace("flattened","cell_tree").replace("Some(env)","env")))
+
 def install(dest,integrated=False):
     root=dest/"kernel/style"
     for folder in entries():
@@ -34,6 +56,7 @@ def install(dest,integrated=False):
         shutil.copy(folder/"examples.rs", root/"examples"/(folder.parent.name+".rs"))
 
     if integrated:
+        join_cell_tree(dest)
         # Late binding for storage after the unit provider has been installed.
         path = root/"src/style/k_relative.rs"
         text = path.read_text()
@@ -79,7 +102,7 @@ def generated(cargo,stock,stage,env):
             entries="pixel viewport ratio fallback safe_area env cell local_region edge region title_bar segment env_named env_decode cells_of".split())
         print(log.strip(),flush=True)
         shutil.copy("oracle/schema_stress.rs",ex)
-        shutil.copy("oracle/adapter/raw.rs",ex/"candidate.inc")
+        runpy.run_path("storage/oracle/limits.py")["raw_adapter"](ex/"candidate.inc")
         log=cargo("stock","run","-p","exact-kernel-style","--example","schema_stress",env=env)
         accepted,rejected=map(int,log.split())
         assert accepted and rejected and accepted+rejected>=1000000
@@ -125,5 +148,7 @@ def mutation_pass(directory,body,fixture,run,laser,arms,work):
             mutant=work/("fault_"+name+".lsrk")
             mutant.write_text(body.replace(a,b)+"\n"+fixture)
             jobs.append((name,mutant))
-    results=refuse(jobs,run,laser,arms)
-    return dict(tests=control["passed"],arms=control["arms"],refused=results)
+    from refusals import negative
+    result=dict(tests=control["passed"],arms=control["arms"])
+    result["refused"]=negative(directory.parent.name,work,jobs,run,laser,arms,result)
+    return result

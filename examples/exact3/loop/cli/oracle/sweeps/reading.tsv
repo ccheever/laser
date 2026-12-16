@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+reading.lsrk	6	1	>	>=	refused	2	if start>prepare.len: return 0xffffffff
+reading.lsrk	6	1	start>prepare.len	true	refused	2	if start>prepare.len: return 0xffffffff
+reading.lsrk	18	1	state.len<5 or state[0]>=4	false	refused	2	if state.len<5 or state[0]>=4: return 0
+reading.lsrk	19	1	state[0]!=0	false	refused	2	if state[0]!=0:
+reading.lsrk	21	1	and	or	refused	2	if checked and t<state[2]: return 5
+reading.lsrk	21	1	checked and t<state[2]	false	refused	2	if checked and t<state[2]: return 5
+reading.lsrk	23	1	==	!=	refused	2	if (state[4]&1)==0:
+reading.lsrk	25	1	<	<=	refused	2	if checked and c<state[3]: return 5
+reading.lsrk	27	1	or	and	refused	2	if not success or (state[4]&2)!=0:
+reading.lsrk	27	1	not success or (state[4]&2)!=0	true	refused	3	if not success or (state[4]&2)!=0:
+reading.lsrk	31	1	==	!=	refused	2	if state[0]==0 and prepare:
+reading.lsrk	31	1	state[0]==0 and prepare	true	refused	2	if state[0]==0 and prepare:
+reading.lsrk	31	1	state[0]==0 and prepare	false	refused	3	if state[0]==0 and prepare:
+reading.lsrk	31	1	and	or	refused	3	if state[0]==0 and prepare:
+reading.lsrk	35	1	<	<=	refused	2	if state[0]<2 and build:
+reading.lsrk	38	1	not same	true	refused	2	if not same: return 2
+reading.lsrk	38	1	not	(removed)	refused	2	if not same: return 2
+reading.lsrk	38	1	not same	false	refused	2	if not same: return 2
+reading.lsrk	40	1	state[1]>=as_u64(checks)	false	refused	2	if state[1]>=as_u64(checks): return 0
+reading.lsrk	40	1	>=	>	refused	2	if state[1]>=as_u64(checks): return 0
+reading.lsrk	44	1	state[0]==2 or state[1]==as_u64(checks)	true	refused	2	if state[0]==2 or state[1]==as_u64(checks):
+reading.lsrk	46	1	drift	true	refused	2	if drift: state[4]+=8
+reading.lsrk	54	1	base_validate(log)!=as_u64(log.len)	true	refused	2	if base_validate(log)!=as_u64(log.len): return LO_CLI_EMPTY
+reading.lsrk	58	1	<	<=	refused	5	while at<log.len:
+reading.lsrk	58	1	at<log.len	false	refused	2	while at<log.len:
+reading.lsrk	62	1	at<log.len	false	refused	5	while at<log.len:
+reading.lsrk	62	1	<	<=	refused	2	while at<log.len:
+reading.lsrk	63	1	==	!=	refused	2	if log[at]==10:
+reading.lsrk	63	1	log[at]==10	true	refused	2	if log[at]==10:
+reading.lsrk	66	1	log[at]==58	false	refused	2	if log[at]==58:
+reading.lsrk	71	1	and	or	refused	2	if size>=5 and (log.eq_at(start,b"error") or log.eq_at(start,b"Error")): error=true
+reading.lsrk	71	1	true	false	refused	2	if size>=5 and (log.eq_at(start,b"error") or log.eq_at(start,b"Error")): error=true
+reading.lsrk	72	1	<	<=	refused	3	if prev-start<8 or not log.eq_at(start,b"Diff in "): continue
+reading.lsrk	74	1	false	true	refused	2	var found=false
+reading.lsrk	76	1	==	!=	refused	2	if lo_cli_compare(text: log, x: files[i], y: name)==0:
+reading.lsrk	76	1	lo_cli_compare(text: log, x: files[i], y: name)==0	true	refused	2	if lo_cli_compare(text: log, x: files[i], y: name)==0:
+reading.lsrk	79	1	found	false	refused	2	if found: continue
+reading.lsrk	83	1	or	and	refused	2	let valid=not timeout and (success or (one and count>0)) and not error
+reading.lsrk	83	1	and	or	refused	3	let valid=not timeout and (success or (one and count>0)) and not error
+reading.lsrk	89	1	and	or	refused	2	if valid and as_u64(count)<=ceiling: return (as_u64(1)<<32)|as_u64(n)

@@ -1,0 +1,71 @@
+fn te_edge_replay(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var p: u32=0
+	while p<data.len:
+		let key=data.read_u64_le(p)
+		let n=as_u32(data[p+8])
+		let left=as_u64(data[p+9])
+		let right=as_u64(data[p+10])
+		let a=as_u64(data[p+11])
+		let b=as_u64(data[p+12])
+		let flags=as_u32(data[p+18])
+		let begin=p+19
+		let end=begin+10*n
+		for mode in 0..<3:
+			var target=key
+			if mode==2: target=left
+			var q=te_edge_begin(count: as_u64(n), target:, last: right, left_style: a, right_style: b, mode:)
+			var requests: u32=0
+			while q.phase!=0:
+				// Only a continuity query may ask for a successor row.
+				if mode!=2 and q.phase==4: return false
+				if q.at>=as_u64(n) or requests>n+16: return false
+				let i=begin+10*as_u32(q.at)
+				if not te_edge_step(edit q:, byte: data.read_u64_le(i), kind: as_u32(data[i+8]), paint: data[i+9]!=0): return false
+				requests+=1
+			if te_edge_step(edit q:, byte: 0, kind: 1, paint: true): return false
+			if mode==0:
+				if q.lo<q.first or q.lo>as_u64(n) or q.lo-q.first!=as_u64(data[p+13]): return false
+				if q.first!=as_u64(data[p+14]): return false
+				var f: u32=0
+				for j in as_u32(q.first)..<as_u32(q.lo):
+					let i=begin+10*j
+					let mark=te_edge_decoration(kind: as_u32(data[i+8]), paint: data[i+9]!=0)
+					if mark!=0:
+						if f>=flags or mark!=as_u32(data[end+f]): return false
+						f+=1
+				if f!=flags: return false
+			if mode==1:
+				if (q.answer==2)!=(data[p+15]!=0) or (q.answer==1)!=(data[p+16]!=0): return false
+			if mode==2:
+				if q.answer!=as_u32(data[p+17]): return false
+				if a!=b and requests!=0: return false
+		p=end+flags
+	return p==data.len
+
+@export_abi
+fn test_te_edge_limits() -> bool:
+	facets no_gc
+	var q=te_edge_begin(count: 0xffffffffffffffff, target: 0xffffffffffffffff, last: 0, left_style: 0, right_style: 0, mode: 0)
+	if q.at!=0x7fffffffffffffff: return false
+	if not te_edge_step(edit q:, byte: 0, kind: 2, paint: false): return false
+	if q.at!=0xbfffffffffffffff: return false
+	q.at=q.count
+	if te_edge_step(edit q:, byte: 0, kind: 1, paint: false): return false
+	q.at=1
+	if te_edge_step(edit q:, byte: 0, kind: 1, paint: false): return false
+	// Isolate the outer count guard from the interior interval guard.
+	q.phase=3
+	q.at=q.count
+	if te_edge_step(edit q:, byte: 1, kind: 1, paint: false): return false
+	q.phase=1
+	q.lo=1
+	q.hi=5
+	q.at=5
+	if te_edge_step(edit q:, byte: 1, kind: 1, paint: false): return false
+	q.count=4
+	q.at=2
+	if te_edge_step(edit q:, byte: 1, kind: 1, paint: false): return false
+	q.phase=5
+	if te_edge_step(edit q:, byte: 0, kind: 2, paint: false): return false
+	return q.phase==5

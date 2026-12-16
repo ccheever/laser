@@ -272,4 +272,21 @@ integration['passed']=len(sensitive)
 integration['failed_at_disabled_entry']=by_package
 integration['outside_entry_count']=len(positive)-len(sensitive)
 integration['count_scope']='Primary cases and music supplements that passed and then failed at a disabled K binding. Excludes repeated spatial drivers.'
+entries=json.loads(read('entries.json'))
+assert entries['refused']==entries['observed']==len(entries.pop('cases'))>0
+assert counts('private/stock.out')==counts('private/adapter.out')>0
+integration['private_adapter_cases']=counts('private/adapter.out')
+integration['single_entry_controls']=entries
+integration['adapters']+=['oracle/adapter/pages.rs','oracle/adapter/projection.patch']
+integration['commands']+=['bash oracle/private_entries.sh','python3 oracle/entries.py','PORT_SMALL_PAGES=1 cargo test --test graph_abi']
+assert 'skipped game_space_contact_order' in read('disabled-contact_order.log')
+assert 'test result: FAILED' in read('disabled-contact_order.log')
+assert 'test result: ok.' in read('rust-answer.log') and 'skipped game_space_contact_order' not in read('rust-answer.log')
+integration['rust_answer_rejected']='game_space_contact_order'
+assert counts('migration.log')==counts('graph-integration.log')+counts('graph-edges.log')
+assert 'skipped game_space_page_scan' in read('skip-pages.log')
+checks['persistent_graph']['migration_passes']=counts('migration.log')
+assert parity('pages.log')==read('pages_check.lsrk').count('pub fn test_')
+checks['persistent_graph']['page_tests']=parity('pages.log')
+checks['total_three_arm_tests_excluding_controls']+=parity('pages.log')
 (root/'evidence.json').write_text(json.dumps(e,indent=2)+'\n')

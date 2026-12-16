@@ -5,6 +5,7 @@ use std::ffi::OsStr;
 use std::os::unix::ffi::OsStrExt;
 use std::path::Path;
 fn main() {
+    let frames = mixed_frames();
     join_capacity();
     let mut state = 173_u32;
     let mut stats = [0u64; 7];
@@ -294,7 +295,7 @@ fn main() {
     }
     assert_eq!(stats[6], 3 * good);
     println!(
-        "{{\"pairs\":{pairs:?},\"entries\":{entries:?},\"accepted\":{good},\"refused\":{bad}}}"
+        "{{\"frames\":{frames:?},\"pairs\":{pairs:?},\"entries\":{entries:?},\"accepted\":{good},\"refused\":{bad}}}"
     );
 }
 // Native-only boundary. The system allocator supplies demand-zero pages.
@@ -311,4 +312,81 @@ fn join_capacity() {
         let result = ffi::cli_cx_key_step(2, 3, 0, b"x", &parent[..len], &mut []).unwrap();
         assert_eq!((result.status, result.remaining), (status, need));
     }
+}
+
+// Keep PathBuf as the Rust element type. A sort of borrowed strings
+// could select a different partition algorithm and a different tie.
+fn mixed_frames() -> [usize; 3] {
+    use std::path::PathBuf;
+    let spellings = (0..300)
+        .flat_map(|d| {
+            [
+                format!("w/d{d}/f0.contract"),
+                format!("w/d{d}/./f0.contract"),
+                format!("w/d{d}//f0.contract"),
+                format!("w/d{d}/f0.contract/"),
+            ]
+        })
+        .map(PathBuf::from)
+        .collect::<Vec<_>>();
+    let mut seed = 2u32;
+    let mut next = || {
+        seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+        (seed >> 8) as usize
+    };
+    let mut counts = [0; 3];
+    let mut bytes = vec![0; 5000 * 24];
+    let mut ids = vec![0; 5000];
+    let mut ends = vec![0; 5001];
+    let mut expected = Vec::new();
+    let mut input = Vec::new();
+    for i in 0..1_000_000 {
+        let (n, keys) = match i {
+            0..=299 => (1 + next() % 5000, 300),
+            300..=2299 => (1 + next() % 200, 40),
+            2300..=22299 => (1 + next() % 40, 2),
+            _ => (33 + next() % 13, 2 + next() % 14),
+        };
+        input.clear();
+        expected.clear();
+        let mut state = ffi::CliStore::default();
+        let frame = ffi::cli_watch_begin(&mut state).unwrap();
+        for j in 0..n {
+            let key = match i % 17 {
+                0 => (n - j - 1) * keys / n,
+                1 => j * keys / n,
+                _ => next() % keys,
+            };
+            let index = key * 4 + next() % 4;
+            let p = &spellings[index];
+            input.push(index);
+            expected.push(p.clone());
+            let answer = ffi::cli_watch_append(
+                &mut state,
+                &mut ids,
+                &mut ends,
+                &mut bytes,
+                p.as_os_str().as_bytes(),
+            )
+            .unwrap();
+            assert_eq!(answer.progress, 1, "frame {i} {input:?}");
+        }
+        expected.sort_unstable();
+        expected.dedup();
+        let size = ffi::cli_watch_end(&mut state, frame, &mut ids, &ends, &bytes).unwrap() as usize;
+        assert_eq!(size, expected.len(), "frame {i} {input:?}");
+        for (j, p) in expected.iter().enumerate() {
+            let id = ids[j] as usize;
+            let raw = &bytes[ends[id] as usize..ends[id + 1] as usize];
+            assert_eq!(
+                raw,
+                p.as_os_str().as_bytes(),
+                "frame {i}, result {j}, spelling indices {input:?}"
+            );
+        }
+        counts[0] += 1;
+        counts[1] += usize::from(n > 32);
+        counts[2] = counts[2].max(n);
+    }
+    counts
 }

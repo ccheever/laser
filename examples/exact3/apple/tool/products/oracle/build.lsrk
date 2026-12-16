@@ -1,0 +1,64 @@
+fn at_products_target_case(action: u32, answers: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	for i in 0..<32:
+		let decision=at_build_at(action:, own: i&3, seed_origin: (i&4)!=0, resident: (i&8)!=0, reference: (i&16)!=0)
+		if decision!=as_u32(answers[i]): return false
+	return true
+
+fn at_products_archives(answers: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	for i in 0..<256:
+		let unpublished=(i&1)!=0
+		let own=(i&2)!=0
+		let origin=(i&4)!=0
+		let resident=(i&8)!=0
+		let drawers=(i&16)!=0
+		let prepared=(i&128)!=0
+		var r=at_products_archive(unpublished:, own:, origin:, resident:, drawers:, file: 0, gesture: 0, prepared:)
+		if (i&31)==0:
+			if r!=1: return false
+			let file=1+((i>>5)&1)
+			r=at_products_archive(unpublished:, own:, origin:, resident:, drawers:, file:, gesture: 0, prepared:)
+			if file==1:
+				if r!=2: return false
+				r=at_products_archive(unpublished:, own:, origin:, resident:, drawers:, file:, gesture: 1+((i>>6)&1), prepared:)
+		if r!=as_u32(answers[i]): return false
+	return true
+
+fn at_products_carrier_case(i: u32, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,32]=fixed_new()
+	if at_prebuild_ibex_carrier(progress: i, failed: true, edit dst: dst.as_mut_slice())!=0: return false
+	let n=at_prebuild_ibex_carrier(progress: i, failed: false, edit dst: dst.as_mut_slice())
+	return n==as_i64(expected.len) and dst.as_slice().eq_at(0,expected)
+
+pub fn test_at_products_end() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,32]=fixed_new()
+	if at_prebuild_ibex_carrier(progress: 3, failed: false, edit dst: dst.as_mut_slice())!=0: return false
+	if at_build_at(action: 12, own: 0, seed_origin: true, resident: true, reference: true)!=0xffffffff: return false
+	return at_build_preparing()==155
+
+pub fn test_at_products_policies() -> bool:
+	facets no_gc, fuel
+	for i in 0..<32:
+		let a=(i&1)!=0
+		let b=(i&2)!=0
+		let c=(i&4)!=0
+		let d=(i&8)!=0
+		let e=(i&16)!=0
+		let policy=at_products_source_policy(carrier: a, origin: b, development: c, resident: d)
+		if (policy==1)!=(a and b) or (policy==2)!=(not c and not a) or (policy==3)!=(c and not a and not d): return false
+		let enabled=at_products_admission(resident: a, worlds: b, selected_canvas: c, origin: d)
+		if (enabled==1)!=(a and b): return false
+		if enabled!=1:
+			if ((enabled&2)!=0)!=(not b and not c): return false
+			if ((enabled&4)!=0)!=(i%16==0): return false
+			if ((enabled&8)!=0)==a: return false
+		if at_products_bake(canvas: a, resident: b, needed: c)!=(not a and (b or c)): return false
+		let marks=at_products_launch(transport: a, resident: b, dynamic_core: c, fetches: d, development: e)
+		if ((marks&1)!=0)!=(a and not b and (c or d)): return false
+		if ((marks&2)!=0)!=(a and not b and (c or d) and e): return false
+		if at_products_prepare(action: 11, reference: a, drawers: b, own: c)!=(i%8==0): return false
+		if at_products_prepare(action: 1, reference: a, drawers: b, own: c): return false
+	return true

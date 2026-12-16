@@ -53,6 +53,12 @@ def generated(dest,run,rounds=1000000):
         for name in names:
             start=text.index(name)
             code.append(text[start:text.index("\n}",start)+2])
+    from reference import reference
+    code.append(reference(root))
+    parts=Path("oracle/adapter/parts.rs").read_text()
+    parts=parts.replace("PAGE: usize = 1 << 20;","PAGE: usize = 3;").replace("HASH_PAGE: usize = PAGE;","HASH_PAGE: usize = 64;")
+    code.append("mod parts {\n"+parts+"\n}")
+
     driver.write_text("\n".join(code+[Path("oracle/generated.rs").read_text()]))
     messages=run("cargo","build","--locked","--offline","-p","sha2@0.10.9","--message-format=json",cwd=root)
     libs=[Path(name) for item in map(json.loads,messages.splitlines())
@@ -67,4 +73,4 @@ def generated(dest,run,rounds=1000000):
         "@"+str(rsp),"-L",dest,"-lstatic=session",driver,"-o",dest/"generated")
     cases,bad=map(int,run(dest/"generated",str(rounds)).split())
     assert cases==rounds and bad>0
-    return {"per_entry":{key:cases for key in ("design","undo","expect","revision","refusal","splice","inverse")},"invalid_utf8":bad}
+    return {"paged_comparisons_per_operation":cases,"per_entry":{key:cases for key in ("design","undo","expect","revision","refusal","splice","inverse")},"invalid_utf8":bad}

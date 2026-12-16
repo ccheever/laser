@@ -1,0 +1,58 @@
+// Fixed suffix shared by both list policies. Keep a single row order
+// for the header and Swift halves, including the paired seek entry.
+const AT_PREBUILT_NAMES: Slice[u8]=b"requests requests_account transport router settings lists list_seek canvas format geometry surface keyframes components "
+
+fn at_prebuilt_half(header, lists: bool, grid: Slice[u8], edit c: AtCiCursor, edit dst: Slice[u8]) -> unit:
+	facets no_gc, fuel
+	if header:
+		at_ci_add(edit c:, edit dst:, s: b"void *exact_links_create(void);\nvoid *exact_links_create_deferred(void);\n")
+	else:
+		at_ci_add(edit c:, edit dst:, s: b"import UIKit\nfunc appLinks(_ openAtCreation: Bool = true) -> UnsafeMutableRawPointer {\n let links = (openAtCreation ? exact_links_create() : exact_links_create_deferred())!\n")
+	at_ci_add(edit c:, edit dst:, s: grid)
+	var start: u32=0
+	let names=AT_PREBUILT_NAMES
+	for i in 0..<names.len:
+		if names[i]!=32: continue
+		let word=names.tail(start).take(i-start)
+		start=i+1
+		if not lists and (at_ci_equal(a: word,b: b"lists") or at_ci_equal(a: word,b: b"list_seek")): continue
+		if header:
+			at_ci_add(edit c:, edit dst:, s: b"void exact_links_")
+		else:
+			at_ci_add(edit c:, edit dst:, s: b" exact_links_")
+		at_ci_add(edit c:, edit dst:, s: word)
+		if header:
+			at_ci_add(edit c:, edit dst:, s: b"(void *);\n")
+		else:
+			at_ci_add(edit c:, edit dst:, s: b"(links)\n")
+	if header:
+		at_ci_add(edit c:, edit dst:, s: b"void exact_links_accessibility_")
+	else:
+		at_ci_add(edit c:, edit dst:, s: b" exact_links_accessibility_")
+	if lists:
+		at_ci_add(edit c:, edit dst:, s: b"row_pairs")
+	else:
+		at_ci_add(edit c:, edit dst:, s: b"receipts")
+	if header:
+		at_ci_add(edit c:, edit dst:, s: b"(void *);\n")
+	else:
+		at_ci_add(edit c:, edit dst:, s: b"(links)\n return links\n}\n")
+
+@export_abi
+pub fn at_prebuilt_links(lists: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var parts: FixedArray[u8,256]=fixed_new()
+	let size=at_selection_link_border_grid(edit dst: parts.as_mut_slice())
+	if size<4: return 0
+	let grid=parts.as_slice().take(as_u32(size))
+	let n=grid.read_u32_le(0)
+	var c=AtCiCursor(n: 4, write: false)
+	for pass in 0..<2:
+		c=AtCiCursor(n: 4, write: pass==1)
+		at_prebuilt_half(header: true,lists:,grid: grid.tail(4).take(n),edit c:,edit dst:)
+		let split=c.n-4
+		at_prebuilt_half(header: false,lists:,grid: grid.tail(4+n),edit c:,edit dst:)
+		if c.n>as_u64(dst.len): return -as_i64(c.n)
+		if pass==1:
+			for i in 0..<4: dst[i]=as_u8(split>>(8*i))
+	return as_i64(c.n)

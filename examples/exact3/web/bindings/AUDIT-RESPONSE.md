@@ -146,3 +146,127 @@ Replaying each distinct operator position behind the 63 initial
 survivors gave 54 refusals in 67 attempts. The other 13 match
 [the ledger](mutation-survivors.tsv) by file, line and replacement.
 The writer timeout remains unresolved.
+
+## Round 2 at aa4e82d684
+
+### F1 · Target-dependent NaNs
+
+Before changing K I ran the new [target vectors](oracle/target-pairs.json)
+against the previous release Wasm. The [old answers](oracle/target-before.txt)
+differed on 19 x86-64 expectations. The first two rows reproduce the
+reviewer's two failures. For quiet 0xfffc224d919a8a2d plus signaling
+0x7ff0000000000001 the expected x86-64 answer is 0xfffc224d919a8a2d.
+For opposite infinities it is 0xfff8000000000000.
+
+[The adapter](oracle/adapter/constants.rs) passes the compile target.
+[The K loop](constants.lsrk) prioritizes signaling operands on arm64,
+quiets the first NaN on x86-64 and supplies the target's default invalid
+result for all five arithmetic operations. The mixed-NaN addition moved
+from the general corpus to the two target rows. The native harvest still
+executes that pair against the original Rust evaluator. All 405 pairs,
+including both orders and all five operations, compare complete bytes.
+The NaN-class fallback was deliberately excluded.
+
+[The optimized Rust probe](oracle/target_probe.rs) matched 39 native
+arm64 cases. Both policies passed 78 K vectors on optimized native,
+ASan/UBSan, Pilot and Wasm. The Linux target probe cross-compiled to an
+x86-64 ELF object and the adapter passed Rust metadata compilation for
+that target. Native Linux execution remains unverified. The local arm64
+host has no x86-64 Linux runtime. The brief prohibits remote execution
+and installs. The local result cannot confirm the auditor's Linux run.
+
+### F2 · Independent mutations
+
+[The fault list](oracle/faults.py) preserves the original 14 M cases
+and adds all 12 N cases. The Wasm assertion failed for every N fault.
+For the four that previously survived, the check also required an
+actual failed assertion in a complete three-mode replay. The complete
+entry check rejects compiler failures and timeouts as evidence.
+
+| Mutant | Test and distinguishing result |
+|---|---|
+| N3 | Canonical quiet NaN followed by a signaling operand. The arm64 result takes the second payload. Adjacent signaling and quiet operands are in the same target table. |
+| N6 | One type followed by four spare bytes. Record zero succeeds. Record one must return None even though a second word could be read. |
+| N10 | A no-string plan with one root succeeds with one memo entry and reports shortage with zero. |
+| N12 | An empty frame has a spare Return just beyond its end. It reports exhaustion. Including the same step in the frame succeeds. |
+
+N6, N10 and N12 are in [the primary boundary suite](oracle/boundaries.lsrk).
+The prior supplementary N3 test remains in [the scratch suite](oracle/constant_limits.lsrk).
+For N1, N2, N4, N5, N9 and N11 the arithmetic cases cover quieting,
+infinities, remainder, two operands, priority and interception. N7 and
+N8 retain the exact-end and 64-frame probes.
+
+### F3 and F4 · Retained checks
+
+The vendor comparison found no stale-base listing for bindings. All
+18 base files match 007. The core evaluator files still match the
+published source. The assembly checks declaration uniqueness and plan
+imports. M1, M3 and M7 still require failed replays. The dynamic needle
+in rows.lsrk is covered by the equal ab/ab and unequal ab/cd cases and
+by M13, which removes the key check.
+
+### F5 and scratch growth
+
+I reconstructed the described cases in [a new probe](oracle/stack.rs).
+The reviewer's unfinished probe supplied no results. With a separate
+seed, the new one compared 77 edges and one million stack programs
+against unmodified Rust. This includes signed zeros, subnormals, values
+around 2^53, mixed NaNs, Record indices through u32::MAX, bad opcodes,
+truncated instructions, stack underflow and empty programs. The two
+evaluators agreed on the encoded bytes, including 86,371 numeric NaNs
+and 27 refusals across the combined set. These are separate from the
+original 27 million generated comparisons.
+
+[The retry helper](oracle/adapter/lib.rs) saturates at u32::MAX and
+returns no next capacity at the limit. The constant adapter uses
+fallible allocation and ends the retry on exhaustion. The host tests
+check below, at and above the last doubling transition, the maximum
+and usize::MAX without attempting a multi-gigabyte allocation. Other
+doubling loops use the same capacity calculation. A field beyond one
+ABI slice still needs chunking before any such size can be claimed.
+
+### Return controls and sweep evidence
+
+The 40 export bypasses still fail the Wasm replay. The new [native
+controls](oracle/native_controls.py) enumerate the same 40 entries
+from the compiler-generated Rust bindings. Each receives an input
+captured from a successful comparison. The ordinary answer must match.
+The next call flips a bit after the FFI call and the wrapper must
+return that change. Substituting the previously checked answer after
+calling K was detected on all 40 paths.
+
+Only constants.lsrk changed. Its [first 40 edits](oracle/constant-before-guards.tsv)
+caught 38, with 35 refused by the fast stage. The two survivors changed
+the lower opcode boundary and the last slot's cache policy. The added
+tests cover both occurrences of the lower bound, the preceding rejected
+opcodes, a repeated Unit read of the final slot, and the corresponding
+derive. All 40 [identical edits](oracle/audits/constants.tsv) now fail,
+38 in the fast stage, two in the full stage, zero timeouts. Both sweeps
+used one job, a 120-second limit and the Update 7 pin. The [initial
+hashes](oracle/sweep-before-guards.json) and [final hashes](oracle/sweep.json)
+cover K, vectors, scripts and vendor inputs. The full check verifies
+the final hashes.
+
+The previous 20 sweeps are retained at their recorded pins under the
+coordinator's exception. Including the final constants sweep there are
+784 refusals, 55 surviving rows and one writer timeout in 840 edits.
+The retained [58 operator rechecks](oracle/recheck.json) caught 47.
+The remaining 11 have [equivalence explanations](mutation-survivors.tsv).
+The timeout remains unclassified. The earlier constants results and
+the two old equivalence entries are historical, superseded by this sweep.
+
+The integrated comparison now checks stock failure names, counts,
+locations and printed assertions. It also requires complete publication
+pairs and rejects empty suites or unexplained exits. Matching failures
+do not promote any row. All ten assigned files have one coverage row
+each across the merged checkout.
+
+### Integration refresh at 9103dc16d5
+
+The merge appended two public functions to active/auth.lsrk. Only
+web_active_index enters the group assembly. The original manifest
+detected the whole-file difference. The [additional check](oracle/sweep-assembly.json)
+now binds the manifest to the original assembled bytes. Both checked
+builds have hash c0a832f4265e. Changes to the compiler pin, vectors,
+vendor contents or the imported function still invalidate the sweep.
+I exercised all four negative controls. No implementation changed.

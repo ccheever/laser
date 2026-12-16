@@ -64,3 +64,19 @@ pub fn test_dg_nested_write_refusal() -> bool:
 		w.pos=512-i
 		if dg_entry_source(t: t.as_slice(), b: b"a.b", n: 32, input: file, repaired: b"", edit w:, edit dst: dst.as_mut_slice()): return false
 	return true
+
+pub fn test_dg_rust_literal() -> bool:
+	facets no_gc, fuel
+	let s=b"a\\b \"\x1f\x7f\x00\x0d"
+	let path=b"\"a/b \\\"\\x1f\\x7f\\x00\\x0d\""
+	let raw=b"\"a\\\\b \\\"\\x1f\\x7f\\x00\\x0d\""
+	var dst: FixedArray[u8,64]=fixed_new()
+	for i in 0..<64:
+		var w=dg_writer()
+		w.pos=64-i
+		let ok=dg_rust_literal(slash: true, edit w:, edit dst: dst.as_mut_slice(), b: s, a: dg_span(lo: 0, hi: s.len))
+		if ok!=(i>=path.len) or w.full==ok: return false
+		if ok and not dst.as_slice().eq_at(64-i,path): return false
+	var w=dg_writer()
+	if not dg_rust_literal(slash: false, edit w:, edit dst: dst.as_mut_slice(), b: s, a: dg_span(lo: 0, hi: s.len)): return false
+	return w.pos==raw.len and dst.as_slice().eq_at(0,raw)

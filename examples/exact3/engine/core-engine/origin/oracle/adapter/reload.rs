@@ -54,7 +54,7 @@
         surface: TerminalSurfaceSample,
     ) -> Result<(Self, Vec<Option<Value>>, CarryReport), String> {
         let mut stage =
-            k::ce_origin_stage(next_id, self.is_open(), self.url.as_bytes()).unwrap();
+            k::ce_origin_stage(next_id, self.is_open(), origin_prefix(&self.url, u32::MAX).as_bytes()).unwrap();
         let mut input = Some(new_plan);
         let mut slots: [Option<Self>; 2] = [None, None];
         let mut carry = None;
@@ -63,10 +63,11 @@
         loop {
             let location = slots[stage.target as usize]
                 .as_ref()
-                .map(|s| s.url.as_bytes())
+                .map(|s| s.url.as_str())
                 .unwrap_or_default();
+            let (current, location) = origin_pair(&self.url, location, u32::MAX);
             let action =
-                k::ce_origin_resume(&mut stage, error.is_none(), self.url.as_bytes(), location)
+                k::ce_origin_resume(&mut stage, error.is_none(), current, location)
                     .unwrap();
             let target = stage.target as usize;
             match action {
@@ -138,7 +139,7 @@
         url: &str,
         carry: &TerminalCarry,
     ) -> Result<(Vec<Option<Value>>, CarryReport), String> {
-        let kind = k::ce_origin_url(url.as_bytes()).unwrap();
+        let kind = k::ce_origin_url(origin_prefix(url, u32::MAX).as_bytes()).unwrap();
         let mut canonical = String::new();
         let mut session = None;
         let mut result = None;

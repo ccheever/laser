@@ -1,0 +1,15 @@
+{
+  "command": "cargo test --offline --locked -p exact-apple-tool --test text_styles -- --ignored --exact typography::line_height_device_bytes --test-threads=1 --nocapture",
+  "installed": [
+    "aarch64-apple-darwin",
+    "aarch64-apple-ios-sim",
+    "aarch64-apple-tvos-sim",
+    "wasm32-unknown-unknown"
+  ],
+  "exit": 101,
+  "calls": 1,
+  "diagnostics": [
+    "Error: Internal(\"read Rust libraries for aarch64-apple-ios: list Rust library directory $HOME/.rustup/toolchains/1.100.1-aarch64-apple-darwin/lib/rustlib/aarch64-apple-ios/lib: No such file or directory (os error 2)\")",
+    "test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 22 filtered out; finished in 5.79s"
+  ]
+}

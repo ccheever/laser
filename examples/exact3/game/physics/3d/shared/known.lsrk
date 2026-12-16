@@ -6,7 +6,8 @@ fn p3_known_lower(rows: Arena[P3JointLink], index: u32) -> u32:
 	facets fuel
 	var left: u32=0
 	var right=rows.len
-	while left<right:
+	for probe in 0..<32:
+		if left>=right: break
 		let at=left+(right-left)/2
 		if as_u32(rows.at(at).entity>>32)<index: left=at+1
 		else: right=at

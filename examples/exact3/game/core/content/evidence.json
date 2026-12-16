@@ -6,25 +6,25 @@
   "rung1": {
     "command": "laser verify --lean and laser build --lean --release",
     "native64": {
-      "approved": 2887,
-      "residual": 2285
+      "approved": 4064,
+      "residual": 3449
     },
     "wasm32": {
-      "approved": 2887,
-      "residual": 2285
+      "approved": 4064,
+      "residual": 3449
     }
   },
   "rung2": {
     "command": "cargo build --offline --locked -p exact-game-core, rustc oracle/reference.rs, laser test cases.lsrk and mutant.lsrk",
-    "passed": 560,
+    "passed": 591,
     "wasm_calls": 108,
-    "mutations": 220,
+    "mutations": 243,
     "delivery_wasm_calls": 68,
     "root_wasm_calls": 41,
     "ordinary_observations": 48,
     "native_decimal_calls": 16384,
-    "isolated_bounds_checks": 6,
-    "isolated_bounds_mutations": 7,
+    "isolated_bounds_checks": 7,
+    "isolated_bounds_mutations": 8,
     "additional_commands": [
       "node oracle/wasm.mjs",
       "node oracle/delivery.mjs",
@@ -32,9 +32,10 @@
       "rustc --edition 2021 -O -Lnative=$TMPDIR -lstatic=content oracle/decimal.rs && ./decimal",
       "rustc oracle/codecs.rs against the unmodified exact-game-core rlib",
       "oracle/generated.sh against the unmodified exact-game-core rlib",
-      "laser test bounds0.lsrk through bounds7.lsrk",
+      "laser test bounds0.lsrk through bounds8.lsrk",
       "oracle/boundaries.sh against the unmodified exact-game-core rlib",
       "oracle/owned.rs against stock Data",
+      "oracle/bindings.sh consuming shared game providers",
       "oracle/imports.sh consuming shared/arguments, payload, calls, argwire and registration",
       "python3 oracle/history.py replay",
       "rustc oracle/session.rs with generated bindings",
@@ -51,6 +52,11 @@
     },
     "generated_seed": "81d0da7391fc309b",
     "generated": {
+      "style": {
+        "total": 1000000,
+        "accepted": 111111,
+        "refused": 888889
+      },
       "command_value": {
         "total": 1000000,
         "accepted": 456930,
@@ -92,14 +98,26 @@
         "refused": 0
       }
     },
-    "command_edges": 36,
-    "import_checks": 5,
+    "command_edges": 52,
+    "import_checks": 10,
     "checkpoint_cases": 3,
     "session_steps": 100000,
     "native_owner": {
       "steps": 100000,
       "histories": 11,
       "detected_skips": [
+        "new",
+        "create",
+        "admit",
+        "begin",
+        "capture",
+        "inspect",
+        "read",
+        "release",
+        "restore",
+        "seal"
+      ],
+      "detected_replacements": [
         "new",
         "create",
         "admit",
@@ -257,6 +275,7 @@
       "gc_content_install",
       "gc_content_latest",
       "gc_content_list_entry",
+      "gc_content_look_error",
       "gc_content_lookup_hook",
       "gc_content_node_index",
       "gc_content_offer",
@@ -271,13 +290,18 @@
       "gc_content_read_complete",
       "gc_content_read_request",
       "gc_content_readers",
+      "gc_content_record_look",
       "gc_content_refusal",
       "gc_content_registered",
+      "gc_content_resource_info",
       "gc_content_resource_sort",
       "gc_content_scope",
+      "gc_content_seeds",
       "gc_content_setup_request",
       "gc_content_setup_word",
       "gc_content_sort",
+      "gc_content_style_read",
+      "gc_content_style_rows",
       "gc_content_take_due",
       "gc_content_tool_rows",
       "gc_history_apply_next",
@@ -290,7 +314,7 @@
       "gc_sim_lend_look_rows",
       "gd_fnv1a"
     ],
-    "adapter_entries": 62,
+    "adapter_entries": 68,
     "detected_replacements": [
       "gc_authoring_description_check_command_extents",
       "gc_authoring_description_check_command_value",
@@ -322,6 +346,7 @@
       "gc_content_install",
       "gc_content_latest",
       "gc_content_list_entry",
+      "gc_content_look_error",
       "gc_content_lookup_hook",
       "gc_content_node_index",
       "gc_content_offer",
@@ -336,13 +361,18 @@
       "gc_content_read_complete",
       "gc_content_read_request",
       "gc_content_readers",
+      "gc_content_record_look",
       "gc_content_refusal",
       "gc_content_registered",
+      "gc_content_resource_info",
       "gc_content_resource_sort",
       "gc_content_scope",
+      "gc_content_seeds",
       "gc_content_setup_request",
       "gc_content_setup_word",
       "gc_content_sort",
+      "gc_content_style_read",
+      "gc_content_style_rows",
       "gc_content_take_due",
       "gc_content_tool_rows",
       "gc_history_apply_next",
@@ -385,6 +415,7 @@
       "gc_content_install",
       "gc_content_latest",
       "gc_content_list_entry",
+      "gc_content_look_error",
       "gc_content_lookup_hook",
       "gc_content_node_index",
       "gc_content_offer",
@@ -398,9 +429,11 @@
       "gc_content_read_complete",
       "gc_content_read_request",
       "gc_content_readers",
+      "gc_content_record_look",
       "gc_content_refusal",
       "gc_content_resource_sort",
       "gc_content_scope",
+      "gc_content_seeds",
       "gc_content_setup_request",
       "gc_content_setup_word",
       "gc_content_sort",
@@ -446,6 +479,7 @@
       "gc_content_install",
       "gc_content_latest",
       "gc_content_list_entry",
+      "gc_content_look_error",
       "gc_content_lookup_hook",
       "gc_content_node_index",
       "gc_content_offer",
@@ -459,13 +493,18 @@
       "gc_content_read_complete",
       "gc_content_read_request",
       "gc_content_readers",
+      "gc_content_record_look",
       "gc_content_refusal",
       "gc_content_registered",
+      "gc_content_resource_info",
       "gc_content_resource_sort",
       "gc_content_scope",
+      "gc_content_seeds",
       "gc_content_setup_request",
       "gc_content_setup_word",
       "gc_content_sort",
+      "gc_content_style_read",
+      "gc_content_style_rows",
       "gc_content_take_due",
       "gc_content_tool_rows",
       "gc_history_apply_next",
@@ -575,12 +614,12 @@
         }
       }
     },
-    "adapter_vector_rows": 503,
+    "adapter_vector_rows": 529,
     "scope": "Runtime calls for the subsets documented in README.md. Other game core owners and generic callbacks remain Rust."
   },
   "sha256": {
-    "vectors": "3851b04ee6758694ac76026bd3db640372d2e8a765e3711189c838b7b138fde6",
-    "content.lsrk": "1393077d7384441ca6c3b2610f0e3023bf680990ded0f4d096394672e5480b03"
+    "vectors": "59c33daf6577341658f80172a1beea70d876aed27b65a499b79e50a7083ec714",
+    "content.lsrk": "0b6d224f73eed651554236e145808dbc5a3b3c0a1e260524b4a5bfbe8f7a3449"
   },
   "laser_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
   "lean_checker_sha256": "c52a0e6653b9522effddb5976a53fd4ef0169dc253524d4fca76f24b6ba811ea"

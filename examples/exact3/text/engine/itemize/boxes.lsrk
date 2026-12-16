@@ -1,0 +1,138 @@
+from "shared.lsrk" import TeEdge, TeInlineBox, TeInlineEdge, TeStatus, TeWork, TeItemization
+
+// Each opening owns two decoration slots. The align field is the producer's
+// row ID. Baseline is a separate predicate because zero is a valid ID.
+pub record TeItemizeMarker:
+	kind: u32
+	byte: u32
+	node: u32
+	generation: u32
+	align: u32
+	baseline: u32
+	style: u32
+	direction: u32
+	continuation: u32
+	culled: u32
+	padding: i32
+	border: i32
+	margin: i32
+
+pub record TeItemizeBoxes:
+	phase: u32
+	pending: u32
+	index: u32
+	edges: u32
+	boxes: u32
+	active: u32
+	contexts: u32
+	splits: u32
+	target: u32
+
+@export_abi
+pub fn te_itemize_boxes_new() -> TeItemizeBoxes:
+	return TeItemizeBoxes(phase: 0, pending: 0, index: 0, edges: 0, boxes: 0, active: 0xffffffff, contexts: 0, splits: 0, target: 0)
+
+@export_abi
+pub fn te_itemize_context(count: u32, cell: u64, row: u32) -> u32:
+	if cell>=as_u64(count): return 0xffffffff
+	return row
+
+fn te_itemize_index(bytes: Slice[u32], byte: u32) -> u32:
+	facets no_gc, fuel
+	var lo: u32=0
+	var hi=bytes.len
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		if bytes[mid]<byte: lo=mid+1
+		else: hi=mid
+	return lo
+
+fn te_itemize_edge(m: TeItemizeMarker, cells: u32, edit job: TeItemizeBoxes, edit edges: Slice[TeEdge], edit boxes: Slice[TeInlineBox], edit parts: Slice[TeInlineEdge], edit links: Slice[u32]) -> bool:
+	if m.kind!=1 and m.kind!=2: return true
+	let open=m.kind==1
+	let j=job.edges
+	if j>=edges.len: return false
+	var split=(open and m.baseline==0) or m.padding!=0 or m.border!=0 or m.margin!=0
+	let value=TeInlineEdge(decoration: lu_add(a: m.padding, b: m.border), margin: m.margin)
+	if open:
+		let k=job.boxes
+		if k>=boxes.len or k>=parts.len/2 or k>=links.len: return false
+		links[k]=j
+		parts[k*2]=value
+		parts[k*2+1]=TeInlineEdge(decoration: 0, margin: 0)
+		boxes[k]=TeInlineBox(parent: job.active, node_index: m.node, node_generation: m.generation, align: m.align, style: m.style, direction: m.direction, start: job.target, end: cells, boundaries: as_u8(1-m.continuation), edge_start: 2*k, edge_end: 2*k+1, culled: as_u8(m.culled))
+		job.active=k
+		job.boxes+=1
+	else if job.active!=0xffffffff:
+		let k=job.active
+		let at=links[k]
+		var first=edges[at]
+		split=split or first.split!=0
+		first.split=te_flag(split)
+		edges[at]=first
+		var box=boxes[k]
+		box.end=job.target
+		box.boundaries=box.boundaries|2
+		parts[box.edge_end]=value
+		boxes[k]=box
+		job.active=box.parent
+	let width=te_inline_advance(decoration: m.padding, margin: m.border)+lu_pixels(m.margin)
+	edges[j]=TeEdge(byte: m.byte, start: te_flag(open), width_bits: f64_to_bits(width), split: te_flag(split))
+	job.edges+=1
+	return true
+
+// Fuse paired split calculation and box construction. Retain the three
+// passes' charges, including ignored markers and the final context tail.
+@export_abi
+pub fn te_itemize_boxes(markers: Slice[TeItemizeMarker], bytes: Slice[u32], edit job: TeItemizeBoxes, edit work: TeWork, edit edges: Slice[TeEdge], edit boxes: Slice[TeInlineBox], edit parts: Slice[TeInlineEdge], edit links: Slice[u32], edit contexts: Slice[u32], edit splits: Slice[u32]) -> TeStatus:
+	facets no_gc, fuel
+	let bad=te_itemize_status(tag: 3, detail: 2, written: 0, remaining: 0)
+	while job.phase<4:
+		if job.phase==0 and job.index==markers.len:
+			job.phase=1
+			job.index=0
+		if job.phase==1 and job.index==markers.len:
+			job.phase=2
+			job.target=bytes.len
+			if markers.len==0: job.target=0
+		if job.phase==2 and job.contexts==job.target:
+			if job.index==markers.len:
+				job.index=0
+				job.phase=3
+				if job.boxes==0: job.contexts=0
+			else:
+				if not te_itemize_edge(m: markers[job.index], cells: bytes.len, edit job:, edit edges:, edit boxes:, edit parts:, edit links:): return bad
+				job.index+=1
+				job.phase=1
+				continue
+		if job.phase==3 and job.index==job.edges:
+			job.phase=4
+			break
+		if job.pending==0 and te_work_due(edit work:):
+			job.pending=1
+			return te_itemize_status(tag: 1, detail: job.phase, written: 0, remaining: 0)
+		job.pending=0
+		if job.phase==0:
+			job.index+=1
+		else if job.phase==1:
+			let m=markers[job.index]
+			if m.continuation>1 or m.culled>1 or m.baseline>1: return bad
+			job.target=te_itemize_index(bytes:, byte: m.byte)
+			if job.target<job.contexts: return bad
+			job.phase=2
+		else if job.phase==2:
+			if job.target>contexts.len: return bad
+			var n=job.target-job.contexts
+			if n>256: n=256
+			let end=job.contexts+n
+			for i in job.contexts..<end:
+				contexts[i]=job.active
+			job.contexts=end
+		else:
+			let e=edges[job.index]
+			if e.split!=0:
+				if job.splits>=splits.len: return bad
+				splits[job.splits]=e.byte
+				job.splits+=1
+			job.index+=1
+	return te_itemize_status(tag: 0, detail: job.boxes, written: job.edges, remaining: edges.len-job.edges)

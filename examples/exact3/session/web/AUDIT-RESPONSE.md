@@ -1,6 +1,88 @@
 # Session web audit response
 
-## Follow-up review of the integration branch
+## Follow-up at aa4e82d684
+
+The reviewer found two evidence gaps. The complete and replayed rows
+stand. All 13 coverage paths retain their prior status and rung.
+
+### F1 — Shared source drift
+
+The first integrated build reproduced
+`AssertionError: vendor/shared/source_index.lsrk`. The copy now matches
+session/shared/source_index.lsrk including the public ses_component
+declaration. [The dependency checks](oracle/deps.py) still require byte
+equality. All six base files match snapshot 007. The joined source,
+including the new wide-text operations, hashes to
+`0fa3489701391ebbfc41ceec6e275b327a18be45c85d9ac7093d55a6889d2816`.
+
+### F2 — Incomplete mutation inputs
+
+Removed the opt-in prior-compiler shortcut. The old samples lacked a
+complete input manifest. The shared K text, test bodies and runner also
+changed. I sampled all thirteen implementation files on 3214567e,
+including the ten formerly carried from 335a4d45. [The audit](oracle/audit.py)
+pins each receipt to the implementation and to the complete manifest in
+[the cache](oracle/sweep-cache.json). It covers the compiler, vectors,
+generated and vendored dependencies, test sources, rendered K and the
+scripts the sample uses. [Nine invalidation probes](oracle/cache_test.py)
+exercise the former gaps. A subsequent check verifies those inputs
+before reusing any sample.
+
+Each kmutate invocation used --fast, two workers, seed 1 and at most
+40 changes. The Wasm stage rejected 495 faults. The complete replay
+rejected 16 more. Nine of 520 changes preserved the output. Their
+arguments are in [mutation-survivors.tsv](mutation-survivors.tsv).
+There were no timeouts.
+
+### Large change ranges
+
+With the loan limit reduced to three bytes the old adapter panicked with
+`OverflowTrap` on the first [window fixture](oracle/wide_cases.rs).
+[SwChange](change.lsrk) now retains 64-bit cursors in K. The driver lends
+bounded windows even where a UTF-8 character straddles a window. K
+finds the shared prefix and suffix and computes old byte positions with
+the release build's wrapping arithmetic. The native comparator uses
+unmodified BuildInput::changed for ordinary pairs. The 4 GiB boundary
+test repeats a one-MiB buffer and checks the expected range analytically.
+It does not allocate two multi-gigabyte Rust strings.
+
+### Independent probes
+
+[The named faults](oracle/mutations.py) include the 82 original changes,
+the 16 follow-up mutations and two new window checks. Each starts with
+the affected Wasm tests. A survivor runs the three-arm replay.
+[The adapter probe](oracle/adapter/elide.py) enumerates every public
+entry of the build adapter and exercises Rust substitution independently.
+The tiny-window control must match the stock trace before either
+request is skipped. The original per-field probes still run.
+
+### Completed rerun
+
+On compiler 3214567e and Rust 1.100.1, the full check passed all 392
+vectors, 294 adapted rows and 41 K tests in each of four modes. All 100
+named faults failed on the targeted replays. Both reviewer equivalences
+passed. All 16 adapter result probes and 30 record-field probes detected
+their changes. All eight Rust substitutions were caught. Six linked
+units passed and three bypassed units failed as expected. No browser
+or Studio board suite ran. Lean approved 1,175 sites and retained 830
+checks. The isolated K build passed without a Rust tree.
+
+### Follow-up on the partial receiver
+
+The production adapter now uses the validated bytes and K fields for
+control replies and three unit answers. The first clean checkout found
+a compile error in the original carrier probe, which expects Web::read
+to return a JSON value. Its test-only projection now uses the same
+byte reader as the production calls. No Rust tests changed.
+
+A fresh local sparse checkout of e8c635a23c passed the isolated K build,
+full check and benchmark. The [receiver comparison](oracle/fuzz_payload.rs)
+ran one million generated reads with the generic decoder disabled,
+including 53,600 unit answers. The check validated all 13 sample receipts
+and nine cache invalidation cases. The complete results above held.
+The [coverage row](coverage.csv) still names the remaining host codecs.
+
+## Previous review of the integration branch
 
 The reviewer confirmed the coverage table and found no difference on
 3,600,903 additional comparisons. The reviewer interrupted the run at

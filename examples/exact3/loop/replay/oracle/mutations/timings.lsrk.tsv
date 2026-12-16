@@ -1,0 +1,6 @@
+file	line	class	was	became	result	seconds	source
+timings.lsrk	21	1	<	<=	refused	10	if path.len<prefix.len+5 or not path.eq_at(0,prefix) or not path.eq_at(path.len-5,b".toml"): return false
+timings.lsrk	32	1	lo_replay_eq(a: path,b: LO_REPLAY_AUDIT)	false	refused	10	if lo_replay_eq(a: path,b: LO_REPLAY_AUDIT): return true
+timings.lsrk	37	1	lo_replay_eq(a: path,b: b"loop/src/hourly/subset.rs")	false	refused	9	if lo_replay_eq(a: path,b: b"loop/src/hourly/subset.rs"): return true
+timings.lsrk	38	1	true	false	refused	9	if lo_replay_eq(a: path,b: b"loop/src/hourly/replay.rs"): return true
+timings.lsrk	83	1	<	<=	SURVIVED	10	if right<text.len: right+=1

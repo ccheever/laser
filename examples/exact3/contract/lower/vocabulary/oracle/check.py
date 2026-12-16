@@ -23,9 +23,12 @@ env['TMPDIR']=str(work)
 mode = sys.argv[1] if len(sys.argv)>1 else 'check'
 assert mode in ['k','replay','check','record','bench','harvest','differential','integrate','compare']
 initial=identity()
+if mode in ('check','record','integrate','differential'):
+    from job_evidence import verify_job
+    job_sweep=verify_job()
 version=sp.check_output([laser,'--version'],text=True).strip()
 assert 'git='+initial['pins']['laser'] in version and env['K_PIN']==initial['pins']['laser'],version
-assert not env.get('VOCAB_SKIP')
+assert not env.get('VOCAB_SKIP') and not env.get('VOCAB_DISCARD')
 base=audit_base(Path.cwd().parent)
 group_files={k:v for k,v in base['matched'].items() if k.startswith('vocabulary/')}
 assert group_files and all(v==base['newest'] for v in group_files.values())
@@ -111,7 +114,7 @@ if mode=='k':
     build()
     sys.exit(0)
 raw=vectors.read_text()
-cases=tests(raw)+'\n'+Path('oracle/boundaries.lsrk').read_text()
+cases=tests(raw)+'\n'+Path('oracle/boundaries.lsrk').read_text()+'\n'+Path('oracle/job_tests.lsrk').read_text()
 names=re.findall(r'^pub fn (test_cl_vocabulary_\w+)\(',cases,re.M)
 assert len(names)>1
 test=work/'parity.lsrk'
@@ -161,7 +164,8 @@ if mode!='integrate':
            ('editor_grammar.lsrk','code+3','code+2'),('vocab.lsrk','row==213','row==212'),
            ('style_hosts.lsrk','b"tvos"','b"xvos"'),('bindings.lsrk','if cmp==0','if cmp!=0'),
            ('build.lsrk','if tok.kind!=256','if tok.kind==256'),
-           ('motion.lsrk','scratch[0]==22.0','scratch[0]==23.0')]
+           ('motion.lsrk','scratch[0]==22.0','scratch[0]==23.0'),
+           ('dataset_job.lsrk','if written>1','if written>=1')]
     mutant=work/'mutated.lsrk'
     # A single suite exposes independent faults in disjoint test groups.
     changed=source
@@ -175,9 +179,9 @@ if mode!='integrate':
     failures,changed_tests=completed(bad.stdout,mutant)
     assert bad.returncode==1 and not failures['ok'] and failures['failed']>0
     assert changed_tests.keys()==results.keys()
-    for tag in ['word','colors','treesitter','default','hosts','bindings','scan','motion']:
+    for tag in ['word','colors','treesitter','default','hosts','bindings','scan','motion','job']:
         assert any(name.startswith('test_cl_vocabulary_'+tag) and value=='failed' for name,value in changed_tests.items()),tag
-    report=dict(**initial,laser_version=version,base=group_files,
+    report=dict(**initial,job_sweep=job_sweep,laser_version=version,base=group_files,
                 modules={p:hashlib.sha256((work/p).read_bytes()).hexdigest()
                          for p in modules},
                 compiler=initial['pins']['laser'],rust=initial['pins']['exact3'],
@@ -188,7 +192,7 @@ if mode!='integrate':
                            approved=approved,residual=total-approved),
                 rung2=dict(commands=['cargo build --release --offline --locked -p contract-lower',
                                      'rustc -O oracle/scan.rs','rustc -O oracle/generated.rs',
-                                     'rustc -O oracle/reference.rs','laser test parity.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json',
+                                     'rustc -O oracle/reference.rs','rustc -O oracle/job_cases.rs','laser test parity.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json',
                                      'laser build suite.lsrk --release --lean --target=wasm32',
                                      'node oracle/wasm.js','laser test mutated.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json'],
                            declarations=len(declarations(constants)),passed=passed,vectors=len(raw.splitlines()),
@@ -199,7 +203,7 @@ if mode!='integrate':
     publish(report)
 else:
     report=json.loads(output.read_text())
-    assert all(report[k]==v for k,v in initial.items())
+    assert all(report[k]==v for k,v in initial.items()) and report["job_sweep"]==job_sweep
     assert all(report['modules'][f]==hashlib.sha256((work/f).read_bytes()).hexdigest() for f in report['modules'])
     assert report['vectors_sha256']==hashlib.sha256(vectors.read_bytes()).hexdigest()
     assert report['source_sha256']==hashlib.sha256(lib.read_bytes()).hexdigest()

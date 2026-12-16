@@ -11,6 +11,22 @@ def support(S, rust, run, samples):
     if ws.exists():
         shutil.rmtree(ws)
     shutil.copytree(rust / "gpu", ws, ignore=shutil.ignore_patterns(".git", "target"))
+    # fixtures.rs calls scene() on every host. The pinned manifest only
+    # supplies its dev dependency on Vulkan targets. Move that exact entry
+    # in the scratch workspace, leaving corpus build dependencies alone.
+    manifest = ws / "vulkan/Cargo.toml"
+    original = manifest.read_text()
+    fixture = 'exact-gpu-web-fixture = { path = "../web/fixture" }\n'
+    dev = "[dev-dependencies]\n"
+    assert original.count(fixture) == original.count(dev) == 1
+    manifest.write_text(original.replace(fixture, "").replace(dev, dev + fixture))
+    metadata = json.loads(run(["cargo", "metadata", "--offline", "--locked", "--no-deps",
+                               "--format-version", "1", "--manifest-path", manifest], "support-manifest"))
+    package = next(p for p in metadata["packages"] if p["name"] == "exact-gpu-vulkan")
+    dependency, = [d for d in package["dependencies"]
+                   if d["kind"] == "dev" and d["name"] == "exact-gpu-web-fixture"]
+    assert dependency["target"] is None and not dependency["optional"]
+    assert Path(dependency["path"]).resolve() == (ws / "web/fixture").resolve()
     src = ws / "vulkan/src"
     tests = ws / "vulkan/tests"
     hazards = (src / "hazards.rs").read_text()
@@ -39,11 +55,10 @@ def support(S, rust, run, samples):
         shutil.copyfile(root / "adapter" / (name + ".in"), src / ("access_" + name + ".rs"))
     harness += (root / "indirect.in").read_text()
     (tests / "access_support.rs").write_text(harness)
-    summary = {}
+    summary = {"fixture": dependency["name"], "fixture_target": dependency["target"]}
     cmd = ["cargo", "rustc", "--release", "--manifest-path", ws / "Cargo.toml",
            "--offline", "--locked", "-p", "exact-gpu-vulkan", "--test", "access_support",
-           "--message-format=json", "--", "--extern", f"bridge={S}/libbridge.rlib",
-           "--cfg", 'feature="surface-tests"']
+           "--features", "surface-tests", "--message-format=json", "--", "--extern", f"bridge={S}/libbridge.rlib"]
     build = run(cmd + ["-C", "overflow-checks=no", "-C", "debug-assertions=yes"], "support-build")
     binary = next(a["executable"] for a in map(json.loads, build.splitlines())
                   if a.get("executable") and a["target"]["name"] == "access_support")

@@ -1,5 +1,8 @@
 # Response to the independent gesture audit
 
+This is the historical G1–G5 review. See REPORT.md for the later
+event storage, clock checks and current sample sizes.
+
 The review found five gaps in the evidence for apple/src/gestures.rs.
 The four K mutants M1, M3, M8 and M9 passed the earlier portable replay.
 I reproduced those acceptances in scratch. On the revised replay each
@@ -118,3 +121,31 @@ test_gesture_storage rejects two bytes with one left, retries at exactly
 six total bytes and verifies the replacement row. The bounded helper
 test supplies a larger logical grant than physical space so it still
 exercises the actual push failure.
+
+The next store sample rejected 22 faults. Two return-value changes
+survived on allocation failure, after rows.push and cues.push or
+kinds.push. The normal owner starts with unbounded arenas. For this
+sample oracle/limits.py runs the normal fault replay and then changes
+only the initial budgets of two arenas in its isolated K copy.
+
+* test_gesture_descriptor_budget lends one byte to the record arena.
+  It checks that a failed append returns false and leaves no readable row.
+* test_gesture_cue_budget lends eight bytes to the node arena. It saves
+  one cue, rejects two, and successfully retries with one.
+
+These two Wasm tests are additional to the full native and Wasm replay.
+They execute the same method bodies, including the seeded edit.
+
+## Final mutation results on 3214567e
+
+The six current samples each refused 24 of 24 seeded changes with no
+timeouts. I verified each input digest, TSV digest and compiler pin
+against the current files. There are no remaining survivors. The 144
+are the final sample sizes, excluding superseded runs.
+
+I also re-applied the four external mutations individually to temporary
+copies of the final K. The unchanged Wasm replay passed 217 tests. M1
+failed carry_40, M3 failed clock_41, M8 failed row_y and M9 failed
+transfer_tags. Returning success on failed data.push failed
+bounded_commit_bytes. Ignoring the helper's refusal in the owner failed
+storage. These six deliberate reruns are separate from the 144.

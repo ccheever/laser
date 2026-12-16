@@ -34,11 +34,8 @@ change("present","self.same && self.used == self.declared",
        "k::gc_frames_retains(self.same,self.used as u64,self.declared as u64).unwrap()")
 change("present","always || self.all || !self.scopes.groups[group].initialized",
        "k::gc_frames_full(always,self.all,self.scopes.groups[group].initialized).unwrap()")
-change("present","if let Some(old) = breaks.get_mut(slot).filter(|e| e.index == entity.index) {",
-       """let next = k::gc_frames_break_slot(if slot==usize::MAX { u32::MAX } else { slot.try_into().expect("break slot exceeds u32") },
-            breaks.len().try_into().expect("break count exceeds u32"),
-            breaks.get(slot).map_or(0, |e| e.index), entity.index).unwrap();
-        if let Some(old) = breaks.get_mut(next as usize) {""")
+section("present","#[derive(Default)]\npub(crate) struct PendingBreaks","/// The person's settings",
+        (Path(__file__).parent/'notices.rs').read_text()+'\n')
 for name,expr in [('seed','>> _seed as u32 & 1'),('fault','& (1 << _fault as u32)')]:
     change('present',f'self.faults.get() {expr} != 0',
            f'k::gc_frames_fault(self.faults.get(),_{name} as u32).unwrap()')
@@ -193,3 +190,47 @@ section('present','let drops = self.drops && !self.seeded(PresentSeed::KeepStage
             self.active.pop();
         }
         """)
+
+# Lend the live count slices without allocation. Explicit dependencies
+# need only their tag and optional schema slot at this boundary.
+path=src/'present/scopes.rs'
+body=path.read_text()
+start=body.index('    let change = |count: &mut u32|',body.index('pub(super) fn change_reads'))
+assert body[start:].count('\n}')==1
+change('present/scopes',body[start:],'''    let columns = columns.as_flattened_mut();
+    assert!(k::gc_frames_change_own(reads.first, &reads.own, columns, add).unwrap());
+    for dep in &reads.other {
+        let (tag, slot) = match *dep {
+            Dep::Row(slot, _) => (0,slot),
+            Dep::Column(slot) => (1,slot),
+            Dep::Resource(slot) => (2,slot),
+            #[cfg(not(all(target_arch = "wasm32", not(debug_assertions))))]
+            Dep::Look(..) => (3,0),
+            Dep::Life(_) => (4,0),
+            Dep::Lives => (5,0),
+            Dep::Epoch(_) => (6,0),
+            Dep::Tick => (7,0),
+            Dep::Revision => (8,0),
+            Dep::Reset => (9,0),
+            Dep::Before(_) => (10,0),
+        };
+        assert!(k::gc_frames_change_other(tag,slot as u64,columns,kinds,add).unwrap());
+    }
+}
+''')
+
+change('present/driver','''if recorder.aborted.get() && !p.scopes.fault(PresentFault::CatchClearsAbort) {
+        return p.report;
+    }
+    if p.turn < p.scopes.groups.len() {''','''let decision = k::gc_frames_decide(recorder.aborted.get(),
+        p.scopes.fault(PresentFault::CatchClearsAbort), p.turn as u64,
+        p.scopes.groups.len() as u64).unwrap();
+    if decision == 0 { return p.report; }
+    if decision == 2 {''')
+change('present/driver','''map(|dep| match dep {
+            Dep::Epoch(i) => read.epochs.at.get(*i as usize).copied().unwrap_or(0),
+            _ => 0,
+        })''','''map(|dep| {
+            let epoch = if let Dep::Epoch(i) = dep { Some(*i) } else { None };
+            k::gc_frames_epoch(epoch.is_some(), epoch.unwrap_or_default(), &read.epochs.at).unwrap()
+        })''')
