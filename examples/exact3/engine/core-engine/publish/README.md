@@ -97,8 +97,10 @@ typed values only for the slot or span granted by K. Shared providers
 are read from the checkout. No generated projection data is committed.
 
 K selects the pair source and runs the engine's default collector.
-It sorts and deduplicates projected header ids, merges the ordered
-sets, computes work charges and returns the settlement effects with
+It reads monotone header ids in either direction. Mixed input uses
+base_sort64 and reuses the entering-index buffer to hold the permutation.
+K deduplicates adjacent ids, merges the sets, computes work charges
+and returns the settlement effects with
 the updated hold. Rust retains the optional application callback,
 typed sides and projection installation. These limits keep both
 production rows partial. See BLOCKERS.md for reproduction steps.
@@ -137,6 +139,9 @@ limits.
   on the bridge already staged by the default command.
 * `./check.sh bench` compares receipts and a whole plus four deltas
   against optimized Rust. It writes the timing files in run-bench.
+* `./check.sh headers` follows bench. It measures set construction
+  and differences after slot resolution. The timing rows include
+  the Rust conversion and allocation overhead of the K adapter.
 * `./check.sh memory` follows bench on Darwin. It uses llvm-objcopy
   to meter malloc and realloc references in a separate scratch copy
   of the K archive. A large packet exercises the spill path.
@@ -171,10 +176,10 @@ done
 `python3 -B oracle/sweep.py` prints the sample input hashes. The
 [mutation log](oracle/mutation/README.md) identifies each test version.
 
-The local implementation totals 1045 K lines in rows.lsrk,
+The local implementation totals 1052 K lines in rows.lsrk,
 publisher.lsrk and publish.lsrk. Sibling providers and unchanged
 vendor files are dependencies. The adapter totals 717 Rust and
 249 Python lines. Other oracle support including check.sh totals
-644 Rust, 1400 Python, 880 K, 26 shell and 14 JavaScript lines.
+697 Rust, 1445 Python, 908 K, 27 shell and 14 JavaScript lines.
 Reproductions add 21 K and eight shell lines. Counts exclude generated
 bindings, test inputs and stock Rust bodies.

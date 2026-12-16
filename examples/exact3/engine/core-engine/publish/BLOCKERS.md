@@ -149,9 +149,11 @@ offsets for ordered application. There is still no wide loan for
 an aggregate packet beyond u32. A segmented interface must keep
 the revision and offset identities intact across chunks, including
 a UTF-8 scalar split across two chunks. The covered-header adapter
-still materializes a Rust set. The K sorted prefix can require
-quadratic movement for descending keys. No large-header parity claim.
+still materializes a Rust set. The original K insertion loop moved a quadratic
+number of words for descending keys. The header pass now scans
+monotone input in order and uses the shared heap sort otherwise.
+The adapter still has to rebuild the typed set.
 
-The scan-count test originally exceeded the Lean cutpoint budget.
+The scan-count test originally failed the Lean cutpoint check.
 Factoring the direct scan and pair comparison into private test
 helpers kept the same observations and passed on both targets.

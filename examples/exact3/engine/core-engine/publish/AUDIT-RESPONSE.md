@@ -73,7 +73,7 @@ source sweeps and targeted replays.
 
 The vendored row-pair matcher now matches the scene provider byte
 for byte. The vendor check also verifies the engine collector and
-compares base text with the newest snapshot by content. In the K
+compares base text with the newest snapshot by content. The added order.lsrk also matches 007. In the K
 suite the matcher probe compares each completed lookup schedule
 with a direct scene call, checking reads, work, pair count and the
 pairs themselves. The extra scan uses separate workspace. The Rust
@@ -104,6 +104,14 @@ directory. The [README](README.md) gives the exact command.
 The checked-in evidence files are snapshots copied after verification.
 
 ## Additional limits
+
+The sorted-prefix insertion in covered headers took quadratic time
+on descending input. K now traverses ascending or descending runs
+directly and obtains the mixed permutation from base_sort64. The
+header order test checks empty, equal, ascending, descending and
+mixed input, including duplicate keys. The set difference reuses
+the temporary permutation buffer. The [research notes](research.md)
+describe the measurement boundary.
 
 The matcher caps buffer growth at u32::MAX. A larger aggregate
 packet still needs a segmented interface. Work charges defer
