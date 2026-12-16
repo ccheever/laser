@@ -1,0 +1,36 @@
+{
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "laser": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+  "rung1": {
+    "native": {
+      "command": "laser build artifacts.lsrk --release --lean --json --emit-abi abi --static-lib libart.a",
+      "approved": 79,
+      "residual": 55
+    },
+    "wasm": {
+      "command": "laser build artifacts.lsrk --release --lean --json --target=wasm32 -o art.wasm",
+      "approved": 79,
+      "residual": 55
+    }
+  },
+  "rung2": {
+    "command": "laser test replay.lsrk --json",
+    "vectors": 51,
+    "arms": 3,
+    "oracle": "cargo test --offline --locked -p exact-loop --lib artifact_vectors",
+    "refused": [
+      [
+        "count",
+        "total+=count.value",
+        "total+=0",
+        42
+      ]
+    ]
+  },
+  "rung3": {
+    "claimed": false,
+    "dependents": 0
+  }
+}

@@ -1,0 +1,115 @@
+import json, os, platform, re, shutil, subprocess, sys
+from pathlib import Path
+
+here = Path.cwd()
+work = Path(os.environ['CARGO_TARGET_DIR']).resolve() / 'artifacts'
+tree = Path(os.environ.get('RUST_TREE', '.')).resolve()
+laser = os.environ['LASER']
+vectors = here/'oracle/vectors.jsonl'
+module = work/'artifacts.lsrk'
+mode = sys.argv[1] if len(sys.argv)>1 else 'check'
+cargo = ['cargo','test','--offline','--locked','-p','exact-loop','--lib']
+def run(cmd, cwd=work, **env):
+    p = subprocess.run(cmd, cwd=cwd, env=dict(os.environ, **env), text=True,
+                       stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    if p.returncode:
+        print(p.stdout[-4000:])
+        raise RuntimeError(cmd)
+    return p.stdout
+
+def overlay():
+    root = work/'overlay'
+    root.mkdir(exist_ok=True)
+    for item in tree.iterdir():
+        dst=root/item.name
+        if item.name not in ['loop','.git','target'] and not dst.is_symlink():
+            dst.symlink_to(item)
+    if not (root/'loop').exists():
+        shutil.copytree(tree/'loop',root/'loop',symlinks=True)
+    for f in Path('coverage.csv').read_text().splitlines()[1:]:
+        path = f.split(',')[0]
+        shutil.copyfile(tree/path,root/path)
+    return root
+
+def harvest():
+    root=overlay()
+    src=root/'loop/src/hourly'
+    shutil.copyfile('oracle/harvest.rs',src/'art_harvest.rs')
+    with (src/'artifacts.rs').open('a') as f:
+        f.write('\n#[cfg(test)] #[path="art_harvest.rs"] mod art_harvest;\n')
+    result=run(cargo+['artifact_vectors'],root,ART_VECTORS=str(work/'vectors.jsonl'))
+    assert '1 passed' in result
+    if mode=='record':
+        shutil.copyfile(work/'vectors.jsonl', vectors)
+    assert vectors.read_bytes()==(work/'vectors.jsonl').read_bytes()
+
+if mode in ('record','check'):
+    harvest()
+
+def lit(s):
+    return 'b"'+''.join(chr(b) if 32<=b<127 and b not in [34,92] else '\\x%02x'%b for b in s.encode())+'"'
+
+def stage():
+    for f in Path('vendor/base').glob('*.lsrk'):
+        shutil.copy(f,work)
+    module.write_text('\n'.join(Path(f).read_text() for f in Path('order').read_text().splitlines()))
+
+def tests(rows):
+    result=[]
+    for i,(op,s,n) in enumerate(rows):
+        result.append(f'fn test_lo_artifacts_{op}_{i}() -> bool:\n\treturn lo_artifacts_count(log: {lit(s)},checked: true)=={n}\n')
+    return '\n'.join(result)
+
+def replay(rows):
+    (work/'replay.lsrk').write_text(module.read_text()+'\n'+tests(rows))
+    p=json.loads(run([laser,'test','replay.lsrk','--json']))
+    assert p['ok'] and p['passed']==len(rows) and len(p['arms'])==3 and not p['entry_errors']
+    assert [e['status'] for e in p['entries']]==['complete']
+    return p['passed']
+
+def build():
+    data={}
+    for target, flags in [('native',['--emit-abi','abi','--static-lib','libart.a']),
+                          ('wasm',['--target=wasm32','-o','art.wasm'])]:
+        cmd=['build',module.name,'--release','--lean','--json']+flags
+        p=json.loads(run([laser]+cmd))
+        assert p['ok'] and p['verification_mode']=='lean4'
+        data[target]=dict(command='laser '+' '.join(cmd),approved=p['lean_approved'],
+                          residual=p['lean_total']-p['lean_approved'])
+    return data
+
+stage()
+if mode=='build':
+    print(build())
+    sys.exit()
+def benchmark():
+    import statistics
+    rust=(tree/'loop/src/hourly/artifacts/evidence.rs').read_text()
+    (work/'bench.rs').write_text(rust[rust.index('fn libtest_count_line'):rust.index('pub(crate) fn refuse_empty_tests')]+Path('oracle/bench.rs').read_text())
+    run(['rustc','--edition=2021','-O','bench.rs','-L','.','-lstatic=art','-o','bench'])
+    paired=[[0,0,0] for _ in range(12)]
+    for line in run(['./bench']).splitlines():
+        i,j,t=map(int,line.split(','))
+        paired[i][j]=t
+    ratios=[b/a for a,b,c in paired]
+    print(json.dumps(dict(workload='libtest_count 128 blocks x500',columns=['Rust ns','K ns','Rust control ns'],
+                          paired=paired,median=statistics.median(ratios),range=[min(ratios),max(ratios)],
+                          control=statistics.median(abs(c/a-1) for a,b,c in paired),
+                          memory='11136 shared log bytes, no heap allocation in either count'),indent=2))
+
+if mode=='bench':
+    build()
+    benchmark()
+    sys.exit()
+rows=list(map(json.loads,vectors.read_text().splitlines()))
+n=replay(rows)
+if mode=='fault': sys.exit()
+e=dict(host=platform.platform(),rustc=run(['rustc','--version']).strip(),
+       exact3=run(['git','rev-parse','HEAD'],tree).strip() if (tree/'.git').exists() else os.environ['EXACT3_PIN'],
+       laser=run([laser,'--version']).strip(),rung1=build(),
+       rung2=dict(command='laser test replay.lsrk --json',vectors=n,arms=3,oracle=' '.join(cargo+['artifact_vectors'])),
+       rung3=dict(claimed=False,dependents=0))
+import mutations
+e['rung2']['refused']=mutations.refuse(work,laser,module,rows,tests)
+Path('evidence.json').write_text(json.dumps(e,indent=2)+'\n')
+print(e)

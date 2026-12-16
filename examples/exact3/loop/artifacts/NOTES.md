@@ -2,3 +2,5 @@
 
 Remove the eight artifacts placeholders from loop/coverage.csv when
 integrating this directory. No shared record edits requested.
+The initial combined check also needs a refresh of vendor/piece_table/api.lsrk.
+The lead driver failed the byte equality assertion at oracle/check.py line 88.
