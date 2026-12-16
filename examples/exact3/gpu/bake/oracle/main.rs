@@ -145,6 +145,7 @@ fn main() {
         _ => {
             samplers::vectors();
             validator::vectors();
+            reflect::sample_vectors();
             tools::vectors();
             metal::vectors();
             reflection::vectors();

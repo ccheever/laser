@@ -122,3 +122,25 @@ error precedence. These are protocol tests, with no SPIR-V validation
 claim. The optional real validator tests remain ignored. A caller must
 discard unpublished work on trap. The largest ABI loans remain u32
 bounded, including the flattened ledger and HLSL result.
+
+## Tool routing and sampled texture propagation
+
+[observed] The SDK lookup, missing-root message, xcrun prefix and
+platform-independent ABI fields moved to route.lsrk. The request passes
+an environment key and gets a presence bit while the driver retains the
+opaque OS value. Only the seven lowercase deployment SDK names are
+admitted by the compiler. Rust still projects process status, stderr
+and path errors to messages and stores the byte results.
+
+[observed] In sampling.lsrk the input is a flattened, validated Naga
+graph. A reverse walk marks reachable callees. The forward walk marks
+sampled formals and traces them through loads and actual arguments. This
+uses one temporary u32 per graph word. The adapter still flattens nested
+blocks. The original Rust compares handles using a set per call context.
+The replay compares the resulting per-global bits, including multiple
+calls to the same helper with different textures. This relies on Naga
+ordering callees before callers and references before loads. The first
+sweep exposed an unbounded load walk after a guard mutation. I stopped
+that child process, added a forward-reference case and bounded native
+mutation runs. Scratch-budget and missing-argument controls also exercise
+private state. The production ABI accepts only validated graphs.

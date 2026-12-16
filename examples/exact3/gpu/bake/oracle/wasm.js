@@ -16,3 +16,9 @@ for (const row of fs.readFileSync("oracle/vectors", "utf8").trim().split("\n")) 
 }
 assert(n);
 console.log(n);
+const suite = new WebAssembly.Instance(new WebAssembly.Module(
+    fs.readFileSync(process.env.S + "/suite.wasm"))).exports;
+const q = suite.memory.grow(1) * 65536;
+assert.equal(suite.laser_gb_suite(q), 0, "Wasm execution status");
+const failed = new Uint32Array(suite.memory.buffer, q, 1)[0];
+assert.equal(failed, 0, "failed one-based case " + failed);

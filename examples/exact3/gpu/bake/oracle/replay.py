@@ -41,6 +41,14 @@ with (s/'replay.lsrk').open('w') as f:
         elif tag=='pipe':
             words,data,rejected=args
             expr=f'gb_pipe(input: {packed(words)}, bytes: {raw(data)}, rejected: {rejected})'
+        elif tag=='route':
+            sdk,reason=args
+            expr=f'gb_routing(previous: 2, found: false, sdk: {raw(sdk)}, op: 5, text: {raw(reason)})'
+        elif tag=='abi':
+            expr=f'gb_abi({raw(args[0])})'
+        elif tag=='filter':
+            offsets,graph,expected=args
+            expr=f'gb_samples(offsets: {packed(offsets)}, graph: {packed(graph)}, expected: {raw(expected)})'
         elif tag=='compact':
             src,pairs,code,expected,data=args
             expr=f'gb_ranges(src: {raw(src)}, pairs: {packed(pairs)}, code: {code}, expected: {packed(expected)}, bytes: {raw(data)})'

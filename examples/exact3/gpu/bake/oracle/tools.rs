@@ -54,6 +54,30 @@ pub fn vectors() {
             let (abi, libs) =
                 crate::compiler::compile_in(&["a".into(), "b".into()], target, mode, &env).unwrap();
             assert_eq!(libs, [b"test", b"test"]);
+            if mode == MetalMathMode::Safe {
+                let missing = |key: &str| {
+                    (key == "EXACT_METAL_TOOLCHAIN").then(|| dir.clone().into_os_string())
+                };
+                let refusal =
+                    crate::compiler::compile_in(&["a".into()], target, mode, &missing).unwrap_err();
+                println!(
+                    "route {} {}",
+                    crate::hex(sdk.borrow().as_bytes()),
+                    crate::hex(refusal.as_bytes())
+                );
+                if target == MacOs {
+                    let mut fixed = abi.manifest_version.to_le_bytes().to_vec();
+                    fixed.extend([
+                        abi.msl_version.0,
+                        abi.msl_version.1,
+                        abi.preserve_invariance as u8,
+                    ]);
+                    fixed.extend(abi.bounds_check_policy.as_bytes());
+                    fixed.push(0);
+                    fixed.extend(abi.translator_version.as_bytes());
+                    println!("abi {}", crate::hex(&fixed));
+                }
+            }
             let calls = fs::read_to_string(&log).unwrap();
             let mut calls = calls.lines();
             for (op, index) in [(2, 0), (4, 0), (5, 0), (5, 1), (8, 0)] {

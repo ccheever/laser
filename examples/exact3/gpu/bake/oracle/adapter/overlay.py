@@ -16,7 +16,7 @@ def patch(file,start,end,replacement):
 shutil.copyfile(here/'coordinate_one.rs',src/'coordinate_one.rs')
 # The sole unsafe code is the generated binding module.
 patch('lib.rs','#![forbid(unsafe_code)]','mod reflect;', '''#![deny(unsafe_code)]
-#[allow(unsafe_code)]
+#[allow(unsafe_code, unused_imports)]
 mod bindings {
     include!(concat!(env!("S"), "/abi/bake.rs"));
 }
@@ -68,3 +68,20 @@ patch('dxil.rs','fn direct_samplers(', '/// Translates one entry', '''fn direct_
     let text=String::from_utf8(dst).unwrap();
     if result>>32==0 { Ok(text) } else { Err(text) }
 }''')
+patch('compiler.rs','/// What the bake reads','    let output = command',(here/'route.rs').read_text())
+p=src/'compiler.rs'
+p.write_text(p.read_text().replace('return Ok((\n                    MetalAbi {','''let mut abi=[0;64];
+                let n=gb_metal_abi(&mut abi).unwrap();
+                let (policy,translator)=std::str::from_utf8(&abi[7..n as usize]).unwrap().split_once('\\0').unwrap();
+                return Ok((
+                    MetalAbi {''').replace('manifest_version: MANIFEST_VERSION','manifest_version: u32::from_le_bytes(abi[..4].try_into().unwrap())').replace('msl_version: MSL_VERSION','msl_version: (abi[4],abi[5])').replace('preserve_invariance: true','preserve_invariance: abi[6]!=0').replace('bounds_check_policy: "restrict".into()','bounds_check_policy: policy.into()').replace('translator_version: TRANSLATOR.into()','translator_version: translator.into()'))
+patch('reflect.rs','fn resolve_image_global(', 'pub(crate) fn binding_kind(', (here/'graph.rs').read_text()+'''
+fn filtered_texture_globals(module: &Module,entry: &naga::Function)->Vec<u8>{
+    let (offsets,words)=graph(module,entry);
+    let mut live=vec![0;module.global_variables.len()];
+    assert!(crate::ffi::gb_filter(&offsets,&words,&mut live).unwrap());
+    live
+}
+''')
+p=src/'reflect.rs'
+p.write_text(p.read_text().replace('filtered.contains(&h)','filtered[h.index()]!=0'))

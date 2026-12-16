@@ -4,9 +4,10 @@
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rung1": {
+    "verify": "laser verify bake.lsrk --target=native64 --lean",
     "command": "laser build bake.lsrk --target=native64 --release --lean --emit-abi abi --static-lib libbake.a",
-    "approved": 392,
-    "residual": 161,
+    "approved": 537,
+    "residual": 269,
     "wasm": "laser build bake.lsrk --target=wasm32 --release --lean --wasm-export laser_gb_coordinate"
   },
   "rung2": {
@@ -17,29 +18,57 @@
       "python3 oracle/replay.py",
       "laser test replay.lsrk --json",
       "oracle scale",
+      "oracle hlsl",
+      "python3 oracle/wasm.py",
+      "laser build suite.lsrk --target=wasm32 --release --lean --wasm-export laser_gb_suite --wasm-ld-arg -zstack-size=1048576",
       "node oracle/wasm.js",
       "python3 oracle/seeds.py"
     ],
-    "vectors": 170,
-    "tests": 181,
+    "vectors": 249,
+    "tests": 270,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
+    "hlsl_generated": 1000000,
     "native_generated": 1000000,
-    "wasm": 35,
+    "wasm_suite": 270,
+    "wasm_coordinate": 35,
     "refused": [
-      "if v[9]!=0: return 2 -> if v[9]!=0: return 11",
-      "if order==0: duplicate=true -> if order==0: duplicate=false",
-      "n: text.len, mode: 1 -> n: text.len, mode: 0",
-      "if op==6: next=5 -> if op==6: next=6",
-      "b\"-mmacosx-version-min=13.0\" -> b\"-mmacosx-version-min=14.0\"",
-      "one=fresh -> one=uint",
-      "one=b -> one=a",
-      "ranges[p]=used-(next-start) -> ranges[p]=used",
-      "if job[2]!=0: next=6 -> if job[2]!=0: next=5"
-    ]
+      "'else if op==3:\\n\\t\\tnext=4' -> 'else if true:\\n\\t\\tnext=4'",
+      "'globals[value]=1' -> 'globals[value]=0'",
+      "'if index.len!=g.length or not source.eq_at(g.start,index): continue' -> 'if false: continue'",
+      "'if n==GM_NONE: return GM_SPACE\\n\\t\\treturn as_u64(n)' -> 'if false: return GM_SPACE\\n\\t\\treturn as_u64(n)'",
+      "'text: b\"SDKROOT\"' -> 'text: b\"BADROOT\"'",
+      "'v2025.1 ' -> 'v2025.2 '",
+      "'space254);' -> 'space253);'",
+      "'dst[6+i]=512+samplers' -> 'dst[6+i]=513+samplers'",
+      "'if v[9]!=0: return 2' -> 'if v[9]!=0: return 11'",
+      "'if order==0: duplicate=true' -> 'if order==0: duplicate=false'",
+      "'n: text.len, mode: 1' -> 'n: text.len, mode: 0'",
+      "'if op==6: next=5' -> 'if op==6: next=6'",
+      "'b\"-mmacosx-version-min=13.0\"' -> 'b\"-mmacosx-version-min=14.0\"'",
+      "'one=fresh' -> 'one=uint'",
+      "'one=b' -> 'one=a'",
+      "'ranges[p]=used-(next-start)' -> 'ranges[p]=used'",
+      "'if job[2]!=0: next=6' -> 'if job[2]!=0: next=5'"
+    ],
+    "cases_by_kind": {
+      "sampler": 45,
+      "probe": 12,
+      "pipe": 2,
+      "filter": 4,
+      "route": 7,
+      "abi": 1,
+      "command": 70,
+      "slots": 8,
+      "binding": 47,
+      "compact": 7,
+      "game": 7,
+      "key": 4,
+      "coordinate": 35
+    }
   },
   "integration": {
     "command": "bash oracle/adapter/run.sh",
@@ -57,6 +86,11 @@
         "passed": 4,
         "ignored": 0
       }
-    }
+    },
+    "bypass_refused": 2
+  },
+  "rung3": {
+    "claimed": false,
+    "reason": "Mixed adapter still uses the Rust shader compiler."
   }
 }

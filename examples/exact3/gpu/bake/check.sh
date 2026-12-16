@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
+unset GB_TAGS
 cd "$(dirname "$0")"
 export S="${CARGO_TARGET_DIR:?}/gpu-bake" PYTHONDONTWRITEBYTECODE=1
 mkdir -p "$S"
@@ -33,7 +34,11 @@ python3 oracle/replay.py
 "$S/oracle" scale | tee "$S/scale"
 "$S/oracle" hlsl | tee "$S/hlsl"
 (cd "$S" && "$LASER" build bake.lsrk --target=wasm32 --release --lean --wasm-export laser_gb_coordinate)
+python3 oracle/wasm.py
+(cd "$S" && "$LASER" build suite.lsrk --target=wasm32 --release --lean --wasm-export laser_gb_suite --wasm-ld-arg -zstack-size=1048576)
 node oracle/wasm.js | tee "$S/wasm-count"
+"$LASER" verify "$S/bake.lsrk" --target=native64 --lean >"$S/verify.log"
+head -1 "$S/verify.log"
 python3 oracle/seeds.py | tee "$S/seeds"
 bash oracle/adapter/run.sh
 python3 oracle/evidence.py

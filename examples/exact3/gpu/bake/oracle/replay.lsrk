@@ -313,3 +313,100 @@ pub fn test_slot_max_and_unused() -> bool:
 	if dst[1]!=1: return false
 	if gb_slots(stage: 0, layouts: 1, bindings: b.as_slice(), runtime: r.as_slice(), edit dst: dst.as_mut_slice())!=0: return false
 	return dst[9]==256
+
+fn gb_routing(previous: u32, found: bool, sdk: Slice[u8], op: u64, text: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 256]=fixed_new()
+	let code=gb_route(previous:, found:, sdk:, edit dst: dst.as_mut_slice())
+	return (code>>32)==op and as_u32(code)==text.len and dst.as_slice().eq_at(0,text)
+
+pub fn test_route() -> bool:
+	facets no_gc, fuel
+	if gb_env(false) or not gb_env(true): return false
+	if not gb_routing(previous: 0, found: false, sdk: b"macosx", op: 1, text: b"EXACT_METAL_TOOLCHAIN"): return false
+	if not gb_routing(previous: 1, found: false, sdk: b"macosx", op: 3, text: b"xcrun\x00--sdk"): return false
+	if not gb_routing(previous: 2, found: true, sdk: b"macosx", op: 4, text: b"SDKROOT"): return false
+	if not gb_routing(previous: 1, found: true, sdk: b"az", op: 2, text: b"EXACT_METAL_SDK_AZ"): return false
+	if not gb_routing(previous: 3, found: true, sdk: b"a", op: 0, text: b""): return false
+	if not gb_routing(previous: 1, found: true, sdk: b"\x60", op: 0, text: b""): return false
+	if not gb_routing(previous: 1, found: true, sdk: b"{", op: 0, text: b""): return false
+	var dst: FixedArray[u8, 16]=fixed_new()
+	return gb_route(previous: 1, found: true, sdk: b"a", edit dst: dst.as_mut_slice())==0
+
+fn gb_abi(expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 64]=fixed_new()
+	let n=gb_metal_abi(edit dst: dst.as_mut_slice())
+	return n==expected.len and dst.as_slice().eq_at(0,expected)
+
+pub fn test_sampler_space() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 16]=fixed_new()
+	let text=b"StructuredBuffer<uint> g : register(t1, space254);\x0astatic const SamplerState s = nagaSamplerHeap[g[1]];"
+	if gb_samplers(source: text, edit dst: dst.as_mut_slice())!=GM_SPACE: return false
+	let bad=b"StructuredBuffer<uint> q : register(t1, space254);\x0astatic const SamplerState s = nagaSamplerHeap[g[1]];"
+	let refusal=b"unrecognized sampler declaration in HLSL: static const SamplerState s = nagaSamplerHeap[g[1]];"
+	return gb_hlsl(src: bad, ok: false, expected: refusal)
+
+fn gb_samples(offsets, graph, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var starts: FixedArray[u32, 64]=fixed_new()
+	var words: FixedArray[u32, 1024]=fixed_new()
+	var flags: FixedArray[u8, 64]=fixed_new()
+	let n=gb_unpack(bytes: offsets, edit dst: starts.as_mut_slice())
+	let m=gb_unpack(bytes: graph, edit dst: words.as_mut_slice())
+	if not gb_filter(offsets: starts.as_slice().take(n), graph: words.as_slice().take(m), edit globals: flags.as_mut_slice().take_mut(expected.len)): return false
+	return flags.as_slice().eq_at(0,expected)
+
+pub fn test_validator_terminal() -> bool:
+	facets no_gc
+	var job: FixedArray[u32, 2]=fixed_new()
+	job[0]=4
+	return gb_spirv_validate(edit job: job.as_mut_slice(), completion: 0)==9
+
+pub fn test_graph_refusals() -> bool:
+	facets no_gc, fuel
+	if gb_samples(offsets: b"\x00\x00\x00\x00\x02\x00\x00\x00", graph: b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00", expected: b"\x00"): return false
+	if not gb_samples(offsets: b"\x00\x00\x00\x00\x02\x00\x00\x00", graph: b"\x01\x00\x00\x00\x00\x00\x00\x00", expected: b"\x00"): return false
+	if gb_samples(offsets: b"\x00\x00\x00\x00\x02\x00\x00\x00\x06\x00\x00\x00", graph: b"\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00", expected: b"\x00"): return false
+	if not gb_samples(offsets: b"\x00\x00\x00\x00\x06\x00\x00\x00\x0a\x00\x00\x00\x0c\x00\x00\x00", graph: b"\x00\x00\x00\x00\x02\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x04\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00", expected: b"\x00"): return false
+	if not gb_samples(offsets: b"\x00\x00\x00\x00\x04\x00\x00\x00\x0b\x00\x00\x00", graph: b"\x01\x00\x00\x00\x01\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00", expected: b"\x00"): return false
+	if gb_samples(offsets: b"\x00\x00\x00\x00\x08\x00\x00\x00", graph: b"\x00\x00\x00\x00\x03\x00\x00\x00\x03\x00\x00\x00\x01\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x04\x00\x00\x00\x00\x00\x00\x00", expected: b"\x00"): return false
+	if gb_samples(offsets: b"", graph: b"", expected: b"\x00"): return false
+	if gb_samples(offsets: b"\x00\x00\x00\x00", graph: b"", expected: b"\x00"): return false
+	if gb_samples(offsets: b"\x01\x00\x00\x00\x02\x00\x00\x00", graph: b"\x00\x00\x00\x00\x00\x00\x00\x00", expected: b"\x00"): return false
+	if gb_samples(offsets: b"\x00\x00\x00\x00\x03\x00\x00\x00", graph: b"\x00\x00\x00\x00\x00\x00\x00\x00", expected: b"\x00"): return false
+	if gb_samples(offsets: b"\x00\x00\x00\x00\x01\x00\x00\x00", graph: b"\x00\x00\x00\x00", expected: b"\x00"): return false
+	if gb_samples(offsets: b"\x00\x00\x00\x00\x02\x00\x00\x00", graph: b"\x02\x00\x00\x00\x00\x00\x00\x00", expected: b"\x00"): return false
+	if gb_samples(offsets: b"\x00\x00\x00\x00\x02\x00\x00\x00", graph: b"\x00\x00\x00\x00\x01\x00\x00\x00", expected: b"\x00"): return false
+	if gb_samples(offsets: b"\x00\x00\x00\x00\x03\x00\x00\x00", graph: b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00", expected: b"\x00"): return false
+	if gb_samples(offsets: b"\x00\x00\x00\x00\x04\x00\x00\x00", graph: b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00", expected: b"\x00"): return false
+	if gb_samples(offsets: b"\x00\x00\x00\x00\x02\x00\x00\x00\x06\x00\x00\x00", graph: b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00", expected: b"\x00"): return false
+	if gb_samples(offsets: b"\x00\x00\x00\x00\x02\x00\x00\x00\x07\x00\x00\x00", graph: b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00", expected: b"\x00"): return false
+	if gb_samples(offsets: b"\x00\x00\x00\x00\x06\x00\x00\x00", graph: b"\x00\x00\x00\x00\x02\x00\x00\x00\x01\x00\x00\x00\x01\x00\x00\x00\x04\x00\x00\x00\x00\x00\x00\x00", expected: b"\x00"): return false
+	if gb_samples(offsets: b"\x00\x00\x00\x00\x04\x00\x00\x00", graph: b"\x00\x00\x00\x00\x01\x00\x00\x00\x04\x00\x00\x00\x01\x00\x00\x00", expected: b"\x00"): return false
+	if gb_samples(offsets: b"\x00\x00\x00\x00\x06\x00\x00\x00", graph: b"\x00\x00\x00\x00\x02\x00\x00\x00\x03\x00\x00\x00\x00\x00\x00\x00\x04\x00\x00\x00\x00\x00\x00\x00", expected: b"\x00"): return false
+	if gb_samples(offsets: b"\x00\x00\x00\x00\x08\x00\x00\x00\x02\x00\x00\x00", graph: b"\x00\x00\x00\x00\x00\x00\x00\x00", expected: b"\x00"): return false
+	if gb_samples(offsets: b"\x00\x00\x00\x00\x04\x00\x00\x00\x03\x00\x00\x00", graph: b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00", expected: b"\x00"): return false
+	if gb_samples(offsets: b"\x00\x00\x00\x00\x00\x00\x00\x00\x04\x00\x00\x00", graph: b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00", expected: b"\x00"): return false
+	return gb_samples(offsets: b"\x00\x00\x00\x00\x08\x00\x00\x00", graph: b"\x00\x00\x00\x00\x03\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x03\x00\x00\x00\x00\x00\x00\x00\x04\x00\x00\x00\x01\x00\x00\x00", expected: b"\x01")
+
+pub fn test_graph_budget() -> bool:
+	facets no_gc, fuel
+	var a: FixedArray[u32, 2]=fixed_new()
+	var b: FixedArray[u32, 2]=fixed_new()
+	var flags: FixedArray[u8, 1]=fixed_new()
+	a[1]=2
+	if gb_walk(offsets: a.as_slice(), graph: b.as_slice(), edit globals: flags.as_mut_slice(), budget: 7): return false
+	return gb_walk(offsets: a.as_slice(), graph: b.as_slice(), edit globals: flags.as_mut_slice(), budget: 8)
+
+pub fn test_graph_missing_argument() -> bool:
+	facets no_gc, fuel
+	var words: FixedArray[u32, 4]=fixed_new()
+	words[1]=1
+	words[2]=2
+	var flags: FixedArray[u8, 1]=fixed_new()
+	var marks: Arena[u32]=arena_new(8)
+	if not marks.push(1) or not marks.push(0): return false
+	if not gb_sample(graph: words.as_slice(), base: 0, expr: 0, edit marks:, edit globals: flags.as_mut_slice()): return false
+	return marks[1]==0
