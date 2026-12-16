@@ -1,0 +1,34 @@
+{
+  "host": "macOS-27.3-arm64-arm-64bit",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_sha256": "b1a3a4272cdc253a449be480cda977f6b569c0f5eb329915cf444e73744014ca",
+  "rungs": {
+    "1": {
+      "approved": 1,
+      "total": 1,
+      "residual": 0,
+      "commands": [
+        "\"$LASER\" build su.lsrk --release --lean --target=native64 --emit-abi \"$work/abi\" --static-lib \"$work/libsub.a\"",
+        "\"$LASER\" build su.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_su_shown"
+      ]
+    },
+    "2": {
+      "commands": [
+        "cargo build --offline --locked --release -p contract-syntax --message-format=json",
+        "./names",
+        "laser test cases.lsrk --json",
+        "laser test bad.lsrk --json"
+      ],
+      "names": 35,
+      "passed": 1,
+      "refused": [
+        [
+          "name[i]==35",
+          "name[i]!=35"
+        ]
+      ]
+    }
+  }
+}
