@@ -5,3 +5,4 @@ cat "$src/shared.lsrk" "$src/normalize/store.lsrk" "$src/normalize/objects.lsrk"
 sed -n '/^pub fn cs_match_pattern_bindings(/,/^$/p' "$src/tree/vnext.lsrk" >>lib.lsrk
 sed -n '/^fn cs_norm_copy_node(/,/^$/p' "$src/normalize/view.lsrk" >>lib.lsrk
 while read -r name; do cat "$group/$name" >>lib.lsrk; done <"$group/sources.txt"
+cat "$group/oracle/identity.lsrk" >>lib.lsrk

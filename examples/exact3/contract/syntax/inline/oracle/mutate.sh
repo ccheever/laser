@@ -7,6 +7,7 @@ export TMPDIR="$run"
 shift
 cd "$group"
 for file in "$@"; do
+  rc=0
   kmutate "$file" --max "${LIMIT:-6}" --timeout 300 --root . --out "$run/$file.tsv" --run '
     set -e
     src="$group/.."
@@ -15,7 +16,10 @@ for file in "$@"; do
     sed "1d" oracle/join.sh >local.sh
     . ./local.sh
     cp "$run/names.txt" "$run/queries.bin" .
-    "$LASER" build lib.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_lifted --wasm-export laser_cs_hoisted --wasm-export laser_cs_in_apply -o lib.wasm >/dev/null
+    "$LASER" build lib.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_lifted --wasm-export laser_cs_hoisted --wasm-export laser_cs_in_query -o lib.wasm >/dev/null
     node oracle/wasm.js
-  '
+  ' || rc=$?
+  test -s "$run/$file.tsv" || exit "$rc"
+  if grep -q SURVIVED "$run/$file.tsv"; then pending=1; fi
 done
+exit "${pending:-0}"

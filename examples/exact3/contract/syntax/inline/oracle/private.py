@@ -14,3 +14,21 @@ for module,names in [('use_node','discarded_slots renders_fill split_slot_childr
     for name in names.split():
         out.append(fn(module,name).replace('pub(super) fn','fn'))
 Path('private.rs').write_text('\n'.join(out))
+with open('private.rs','a') as f:
+    f.write('\nuse contract_syntax::inline::{reads_device,lifted};\n')
+    f.write(fn('owned','names').replace('pub(super) fn','fn')+'\n')
+    f.write(fn('owned','early_states').replace('pub(super) fn','fn').replace('super::routes','routes')+'\n')
+
+invoke=Path(os.environ['group'])/'oracle/adapter/invoke.rs'
+Path('query.rs').write_text(invoke.read_text().replace("inline_ffi::cs_in_apply","inline_ffi::cs_in_query"))
+main=(src.parent/'inline.rs').read_text()
+vnext=(src/'vnext.rs').read_text()
+with open('private.rs','a') as f:
+    for name in ('with_captures','call_marked','record_constructors','is_action'):
+        start=main.index('fn '+name+'(')
+        f.write(main[start:main.index('\n}',start)+2].replace('calls::MARK','inline::calls::MARK')+'\n')
+    for name in ('value_names','expr_mentions_free'):
+        f.write(fn('use_node',name)+'\n')
+    u=(src/'use_node.rs').read_text()
+    f.write(u[u.index('#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]'):u.index('/// Sharing stays')].replace('pub(super) enum','enum'))
+    f.write('fn is_panel(tabs:bool,attrs:&[Attr],children:&[Node])->bool{\n'+vnext[vnext.index('    fn literal('):vnext.index('    let tabs =')].replace('ctx.tabs','tabs')+'panel}\n')

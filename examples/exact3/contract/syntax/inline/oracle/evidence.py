@@ -46,7 +46,7 @@ for j,(before,after) in enumerate(faults):
     Path(name+'.lsrk').write_text(src.replace(before,after))
     subprocess.run([laser,'build',name+'.lsrk','--release','--lean','--target=wasm32',
         '--wasm-export','laser_cs_lifted','--wasm-export','laser_cs_hoisted',
-        '--wasm-export','laser_cs_in_apply','-o','fault.wasm'],check=True,stdout=subprocess.DEVNULL)
+        '--wasm-export','laser_cs_in_query','-o','fault.wasm'],check=True,stdout=subprocess.DEVNULL)
     with open(name+'.log','w') as f:
         p=subprocess.run(['node',os.environ['group']+'/oracle/wasm.js','fault.wasm'],stdout=f,stderr=f)
     assert p.returncode==1 and 'AssertionError' in read(name+'.log'),(before,read(name+'.log')[:200])

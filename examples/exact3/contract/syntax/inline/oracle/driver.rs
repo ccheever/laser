@@ -1,6 +1,6 @@
 #![allow(dead_code, unused)]
 include!(concat!(env!("here"),"/codec.rs"));
-include!("adapter/invoke.rs");
+include!(concat!(env!("here"),"/query.rs"));
 use contract_syntax::inline::{self, routes};
 use std::collections::BTreeSet;
 
@@ -29,8 +29,11 @@ fn idents(e:&Expr,bound:&[&str]){
 }
 include!(concat!(env!("here"),"/private.rs"));
 include!("fixtures.rs");
+include!("requests.rs");
+include!("actions.rs");
 fn main(){
     fixtures();
+    requests();
     let s=Span::at(17,3,4,2);
     let id=|n:&str| Expr::Ident(n.into(),s);
     let call=|n:&str| Expr::Call(n.into(),vec![id("z"),id("a")],s);
@@ -95,6 +98,13 @@ fn main(){
         let y=d.text(name);
         check(5,d,x,y,0,inline::commands(&body,name));
     }
+    let arm=StmtMatchArm{pattern:MatchPattern::Wildcard,body:vec![Stmt::Command{name:"send_now".into(),args:vec![],span:s}],span:s};
+    let body=vec![Stmt::MatchArms{subject:id("mode"),outcome:None,arms:vec![arm],span:s}];
+    let mut doc=Doc::new();
+    let x=doc.put(&body);
+    let y=doc.text("send_now");
+    check(5,doc,x,y,0,inline::commands(&body,"send_now"));
+    action_cases(&file,&body,&all);
     let mut f=file;
     f.components[0].resources=vec![r];
     for (n,e) in [("a",id("b")),("b",Expr::List(vec![id("a"),id("vp")],s)),("none",id("c"))] {

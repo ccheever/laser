@@ -59,7 +59,7 @@ fn fixtures(){
     }
     let rows=route_file.routes.as_mut().unwrap();
     let row=&mut rows.rows[0];
-    row.pattern="/:x/path".into();
+    row.pattern="/:x/punused/:nameSuffix".into();
     row.path_params.push(RoutePathParamDecl{name:"x".into(),kind:RouteParamKindAst::SafeUint,span:s});
     for (key,kind,value) in [("ok",RouteParamKindAst::Bool,"true"),("name",RouteParamKindAst::Text,"Mö"),("price",RouteParamKindAst::SafeInt,"-42.25")]{
         row.query_params.push(RouteQueryParamDecl{name:key.into(),kind,default_value:Some(value.into()),identity:false,span:s});

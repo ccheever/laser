@@ -72,3 +72,13 @@ impl Wire for Span {
         s
     }
 }
+impl Wire for SyntaxError {
+    fn put(&self,d:&mut Doc)->u64 {
+        let a=[d.text(self.id),d.text(&self.message),d.put(&self.span)];
+        d.row(145,0,&a)
+    }
+    fn get(d:&Doc,id:u64)->Self {
+        let a=d.fields(id);
+        Self{id:static_id(&d.get::<String>(a[0])),message:d.get(a[1]),span:d.get(a[2])}
+    }
+}

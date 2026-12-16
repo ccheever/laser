@@ -6,4 +6,7 @@ vnext.lsrk
 use_node.lsrk
 outlets.lsrk
 visits.lsrk
+requests.lsrk
+rename.lsrk
+actions.lsrk
 entry.lsrk

@@ -7,7 +7,7 @@
     "27.3.0",
     "arm64"
   ],
-  "source_sha256": "837de2900546eeac5bb5b9d17425c90d1be37eb582b85dc0ccdbad1a43219609",
+  "source_sha256": "ec1934639330602701b2bdb4b9220db9891b4c50afd587fc7765678cf97078db",
   "rung1": {
     "commands": [
       "laser verify graph.lsrk --lean",
@@ -15,31 +15,101 @@
       "laser build lib.lsrk --release --lean --target=native64",
       "laser build lib.lsrk --release --lean --target=wasm32"
     ],
-    "approved": 15,
-    "total": 24,
-    "residual": 9
+    "approved": 1157,
+    "total": 1389,
+    "residual": 232
   },
   "rung2": {
     "commands": [
       "python3 oracle/stock.py",
-      "laser test cases.lsrk --json",
+      "laser test cases.lsrk --pilot-fuel 200000000 --json",
       "node oracle/wasm.js",
-      "laser test seedN.lsrk --json"
+      "laser build seedN.lsrk --release --lean --target=wasm32 + node oracle/wasm.js"
     ],
     "names": 44,
-    "passed": 44,
-    "wasm": 44,
+    "passed": 214,
+    "queries": 170,
+    "wasm": 214,
     "seeds": [
       [
         "dst[name.len]=35",
-        "dst[name.len]=36",
-        40
+        "dst[name.len]=36"
       ],
       [
         "dst[name.len]=64",
-        "dst[name.len]=63",
-        4
+        "dst[name.len]=63"
+      ],
+      [
+        "if calls!=0 or not cs_norm_has",
+        "if calls!=0 or cs_norm_has"
+      ],
+      [
+        "if each!=0:",
+        "if each==0:"
+      ],
+      [
+        "b\"exactViewport",
+        "b\"exactViewporx"
+      ],
+      [
+        "if t==2 and cs_norm_eq",
+        "if t==3 and cs_norm_eq"
+      ],
+      [
+        "if t==14: return 2",
+        "if t==14: return 1"
+      ],
+      [
+        "if old==cs_norm_len",
+        "if old!=cs_norm_len"
+      ],
+      [
+        "if d>256:",
+        "if d>=256:"
+      ],
+      [
+        "if i==shown: flag=1",
+        "if i!=shown: flag=1"
+      ],
+      [
+        "if t==1 or t==2 or t==12: return true",
+        "if t==1 or t==2: return true"
+      ],
+      [
+        "b\"searchParam\"",
+        "b\"searchParams\""
+      ],
+      [
+        "b\"panel-\"",
+        "b\"pane-\""
+      ],
+      [
+        "b\"@hit\"",
+        "b\"@hat\""
+      ],
+      [
+        "if carrier==1:",
+        "if carrier==0:"
       ]
+    ]
+  },
+  "rung3": {
+    "command": "cargo test --offline --locked -p contract-syntax -p contract-validate",
+    "syntax": 167,
+    "inline": 17,
+    "dependent": 1,
+    "binaries": [
+      49,
+      4,
+      93,
+      8,
+      4,
+      3,
+      6,
+      0,
+      1,
+      0,
+      0
     ]
   }
 }

@@ -34,5 +34,15 @@ pub fn cs_in_apply(op, x, y, z: u32, edit a: Slice[u64]) -> u32:
   else if op==19: result=cs_in_route_visits(edit a:, file: x, routes: cs_in_first(a:, x: y), name: cs_in_second(a:, x: y), sp: z)
   else if op==20: result=cs_in_lookup(edit a:, visits: cs_in_first(a:, x: x), lifted: cs_in_second(a:, x: x), visit: cs_in_first(a:, x: y), fallback: cs_in_second(a:, x: y), sp: z)
   else if op==21: result=cs_in_zero(edit a:, ty: cs_in_first(a:, x: x), placeholder: cs_in_second(a:, x: x), file: y, sp: z)
+  else if op==22: result=cs_in_request_names(edit a:, c: x, n: y)
+  else if op==23: result=cs_in_early(edit a:, root: x, owners: cs_in_first(a:, x: y), owned: cs_in_second(a:, x: y), errors: z)
+  else if op==24: result=cs_in_lift_plan(edit a:, c: x, input: y)
+  else if op==25: result=cs_in_lift_finish(edit a:, c: x, input: y, plan: z)
+  else if op==29: result=cs_in_rename(edit a:, nodes: x, map: cs_in_first(a:, x: y), n: z, discarded: cs_in_second(a:, x: y))
+  else if op==30: result=cs_in_call_edits(edit a:, body: x, captures: y, calls: z)
+  else if op==31: result=cs_in_records(edit a:, file: x)
+  else if op==32: result=cs_in_value_names(edit a:, c: x)
+  else if op==33: result=cs_in_clock(edit a:, file: x)
+  else if op==34: result=cs_in_bool(cs_in_mentions(edit a:, e: x, names: y))
   if a[0]==0: return CS_NONE
   return result

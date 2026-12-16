@@ -19,7 +19,7 @@ grep 'LEAN CHECKED' graph.log
 source "$group/oracle/join.sh"
 "$LASER" verify lib.lsrk --lean >verify.log
 "$LASER" build lib.lsrk --release --lean --target=native64 --emit-abi "$here/abi" --static-lib "$here/libinline.a" >native.log
-"$LASER" build lib.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_lifted --wasm-export laser_cs_hoisted --wasm-export laser_cs_in_apply -o lib.wasm >wasm.log
+"$LASER" build lib.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_lifted --wasm-export laser_cs_hoisted --wasm-export laser_cs_in_query -o lib.wasm >wasm.log
 if [[ ${1:-} == build ]]; then exit; fi
 rustc --edition 2024 --crate-name inline_ffi --crate-type rlib abi/lib.rs -O -L "$here" -l static=inline -o libinline_ffi.rlib
 export mode=${1:-check}

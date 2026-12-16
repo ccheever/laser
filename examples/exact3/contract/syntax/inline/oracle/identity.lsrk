@@ -1,0 +1,22 @@
+// Test-only substitute peer for requests whose names are unchanged.
+fn cs_in_identity(edit a: Slice[u64], c,input,column: u32) -> u32:
+  let plan=cs_in_lift_plan(edit a:, c:, input:)
+  let work=cs_norm_get(a:, x: plan, i: 2)
+  let resources=cs_norm_get(a:, x: c, i: 8)
+  for i in 0..<cs_norm_len(a:, x: work):
+    let task=cs_norm_get(a:, x: work, i:)
+    let reply=cs_norm_get(a:, x: resources, i: cs_in_first(a:, x: task))
+    cs_norm_set(edit a:, x: task, i: 2, v: reply)
+  let _=cs_in_lift_finish(edit a:, c:, input:, plan:)
+  if a[0]==0: return CS_NONE
+  return cs_norm_get(a:, x: plan, i: column)
+
+@export_abi
+pub fn cs_in_query(op,x,y,z: u32, edit a: Slice[u64]) -> u32:
+  if op==26: return cs_in_identity(edit a:, c: x, input: y, column: z)
+  if op==27 or op==28:
+    let index=cs_in_early(edit a:, root: x, owners: cs_in_first(a:, x: y), owned: cs_in_second(a:, x: y), errors: z)
+    if a[0]==0: return CS_NONE
+    if op==28: return z
+    return index
+  return cs_in_apply(op:, x:, y:, z:, edit a:)

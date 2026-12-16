@@ -16,3 +16,11 @@ impl Doc {
         }
     }
 }
+impl Doc {
+    fn reply(&mut self, row:u64, field:usize, v:u64) {
+        let header=&self.0[row as usize..];
+        assert!(field<header[2] as usize);
+        let p=header[4] as usize+field;
+        self.0[p]=v;
+    }
+}

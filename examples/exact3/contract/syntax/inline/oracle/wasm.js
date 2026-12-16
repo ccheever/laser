@@ -42,7 +42,7 @@ for(let p=0;p<queries.length;checks++){
   m.writeUInt32LE(data,base)
   m.writeUInt32LE(size,base+4)
   b.copy(m,data,20,20+n*8)
-  assert.equal(api.laser_cs_in_apply(...[0,4,8,12].map(i=>b.readUInt32LE(i)),base,base+16),0)
+  assert.equal(api.laser_cs_in_query(...[0,4,8,12].map(i=>b.readUInt32LE(i)),base,base+16),0)
   const root=m.readUInt32LE(base+16),stack=[]
   assert.notEqual(root,0xffffffff)
   const word=i=>m.readBigUInt64LE(data+8*i)

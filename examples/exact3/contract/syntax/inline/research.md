@@ -38,3 +38,31 @@ different layouts. The initial and expanded scratch adapters each
 passed all 167 syntax tests and one validation test. This does not
 establish standalone expansion. Each call currently marshals a new
 document and can allocate far more memory than the Rust walk.
+
+The full 214-case check on 5dc4938dbf also passed 214 Wasm replays
+and rejected 15 chosen faults. The extra sweep found two gaps. A
+command inside a match arm needed a separate search, and a literal
+path segment with the same suffix as a prop could appear to be a
+parameter. These get dedicated regression inputs. For the two
+additional null binders the work list changes but no name can match
+zero. See mutation-survivors.tsv.
+
+## Owned requests
+
+The expansion decides placement before issuing any substitution.
+The next call consumes the replies and emits owned rows, actions,
+resources, mutations and errors. The only request transform the
+adapter still asks Rust for is the substitute group's subst_request
+and subst_expr. The K map and stack operations are local to the
+normalizer workspace. With the new request code the 167 syntax
+tests and the dependent test passed. The preliminary query driver
+matched 211 cases, including early allocation cycles and message text.
+
+The first test-only identity peer published a null result when a short
+loan poisoned the cursor. The Rust driver refused it at the assertion
+on words[0] with both sides equal to zero. Checking the cursor before
+publication made the peer request the same retry as the real entry.
+The repaired 256 test run passed optimized, checked and Pilot.
+Subsequent native comparisons include action captures, transitive
+clock reads, panel exclusions and free identifiers. The adapter now
+sends rename jobs to renamed_locals in the substitute group.

@@ -10,7 +10,6 @@ src=work/'contract/syntax/src'
 orig=root/'contract/syntax/src'
 code='#![allow(dead_code,unused)]\n'+generate(True)+'\n'+(here/'invoke.rs').read_text()
 code=code.replace('struct Doc(', 'pub(crate) struct Doc(').replace('trait Wire:', 'pub(crate) trait Wire:')
-code=re.sub(r'(?m)^    fn (new|at|run|list|put|get|text|row)(?=[(<])',lambda m:m[0],code)
 # Limit visibility changes to the two inherent impls, never trait methods.
 code=re.sub(r'impl Doc \{.*?\n\}',lambda m:m[0].replace('    fn ','    pub(crate) fn '),code,flags=re.S)
 (src/'inline_loan.rs').write_text(code)
@@ -113,3 +112,87 @@ for start,end in [('fn not_route_hold','/// Expand'),('fn has_outlet','pub(crate
     j=s.index(end,i)
     s=s[:i]+('/// Expand authored route outlets.\n' if start=='fn not_route_hold' else '')+s[j:]
 p.write_text(s[:s.index('fn build_zero_expr')])
+replace('owned','names','''let x=d.put(c);
+let p=d.run(22,x,n.into(),0);
+d.get::<Vec<(String,String)>>(p).into_iter().collect()''')
+replace('owned','early_states','''let x=d.put(root);
+let args=[d.list(owners),d.list(owned)];
+let y=d.row(1,0,&args);
+let z=d.list(errors);
+let p=d.run(23,x,y,z);
+*errors=d.get(z);
+d.get::<Vec<usize>>(p).into_iter().collect()''')
+replace('owned','lift','''let x=d.put(c);
+let names=d.list(&owned.iter().map(|(k,v)|(k.clone(),v.clone())).collect::<Vec<_>>());
+let mut pairs=Vec::new();
+for (k,v) in subst {
+    let args=[d.text(k),d.put(v)];
+    pairs.push(d.row(0,0,&args));
+}
+let values=d.row(1,0,&pairs);
+let states=ctx.extra_states.iter().map(|(b,_,_)|b.clone()).collect::<Vec<_>>();
+let owners=ctx.extra_states.iter().map(|(_,o,_)|*o).collect::<Vec<_>>();
+let args=[n.into(),names,values,d.put(&span),routed.into(),d.list(&ctx.gates),
+    d.list(&states),d.list(&owners),d.list(&ctx.binders),d.list(&ctx.errors)];
+let y=d.row(1,0,&args);
+let plan=d.run(24,x,y,0);
+let mut renamed=Subst::new(subst,ctx.records).with_value_only(value_names);
+for task in d.get::<Vec<usize>>(d.at(plan,2)){
+    let task=task as u64;
+    if d.at(task,2)!=0 {continue;}
+    let r=&c.resources[d.at(task,0) as usize];
+    let (args,pages)=super::subst::subst_request(r,&mut renamed);
+    let gate=r.gate.as_ref().map(|g|subst_expr(g,&mut renamed));
+    let reply=d.put(&ResourceDecl{args,pages,gate,..r.clone()});
+    d.reply(task,2,reply);
+}
+let p=d.run(25,x,y,plan);
+ctx.extra_resources.extend(d.get::<Vec<ResourceDecl>>(d.at(p,3)));
+ctx.extra_mutations.extend(d.get::<Vec<MutationDecl>>(d.at(p,4)));
+ctx.owned.extend(d.get::<Vec<OwnedRow>>(d.at(p,5)));
+ctx.errors=d.get(d.at(p,7));
+d.get(d.at(p,6))''')
+p=src/'inline/owned.rs'
+s=p.read_text()
+p.write_text(s[:s.index('/// What shows')] + s[s.index('/// Lift `c`'):])
+replace('','rename_nodes','''let x=d.list(nodes);
+let args=[d.list(&map.iter().map(|(k,v)|(k.clone(),v.clone())).collect::<Vec<_>>()),
+          d.list(&discarded_slots.iter().cloned().collect::<Vec<_>>())];
+let y=d.row(1,0,&args);
+let p=d.run(29,x,y,n.into());
+for task in d.get::<Vec<usize>>(d.at(p,1)){
+    let task=task as u64;
+    let parent=d.at(task,0);
+    let slot=d.at(task,1) as usize;
+    let scope=d.get::<Vec<(String,String)>>(d.at(task,2)).into_iter().collect();
+    let value=renamed_locals(&d.get(d.at(parent,slot)),&scope);
+    let reply=d.put(&value);
+    d.reply(parent,slot,reply);
+}
+d.get(d.at(p,0))''')
+vnext=src/'inline/vnext.rs'
+s=vnext.read_text()
+vnext.write_text(s[:s.rindex('#[inline(never)]',0,s.index('pub(super) fn rename_match_arms'))])
+replace('','with_captures','let x=d.put(&body);let y=d.list(captures);let p=d.run(30,x,y,0);d.get(p)')
+replace('','call_marked','''let x=d.put(&body);
+let mut pairs=Vec::new();
+for (name,(target,held,binding)) in called{
+    let fields=[d.text(name),d.text(target),d.list(held),d.put(binding)];
+    pairs.push(d.row(0,0,&fields));
+}
+let z=d.row(1,0,&pairs);
+let p=d.run(30,x,0,z);d.get(p)''')
+replace('','record_constructors','let x=d.put(file);let p=d.run(31,x,0,0);d.get::<Vec<String>>(p).into_iter().collect()')
+replace('use_node','value_names','let x=d.put(c);let p=d.run(32,x,0,0);d.get::<Vec<String>>(p).into_iter().collect()')
+replace('use_node','clock_readers','''let x=d.put(file);
+let p=d.run(33,x,0,0);
+let mut names=std::collections::HashMap::new();
+names.insert("performanceNow","performanceNow");
+for s in file.fns.iter().map(|f|&f.name).chain(file.components[0].derives.iter().map(|d|&d.name)){
+    names.insert(s.as_str(),s.as_str());
+}
+let mut out=BTreeSet::new();
+for name in d.get::<Vec<String>>(d.at(p,0)){out.insert(Reader::Call(names[name.as_str()]));}
+for name in d.get::<Vec<String>>(d.at(p,1)){out.insert(Reader::Derive(names[name.as_str()]));}
+out''')
+replace('use_node','expr_mentions_free','let x=d.put(expr);let y=d.list(&names.iter().map(|n|n.to_string()).collect::<Vec<_>>());d.run(34,x,y,0)==1')
