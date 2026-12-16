@@ -1410,3 +1410,26 @@ only a complete tuple can publish three words. Reserving three words
 per six bytes instead of per byte avoids a premature slice overflow.
 Colour and stream buffers start small and follow the K size requests.
 The saved worker completion remains available during each retry.
+
+## Worker stderr and exact capacities
+
+The drawing job used to ask for three bytes per input byte on every
+nonzero worker exit. That bound is sufficient but can exceed u32 for
+otherwise representable output. K now sums the valid prefix and one
+replacement per invalid subsequence with base_validate, including the
+final incomplete scalar. It checks the exact i64 size before calling
+ls_lossy. The six recorded stderr replies now exercise exact loans and
+nonempty one-short retries. A separate release ABI test compares a
+million deterministic 0 to 32 byte strings with String::from_utf8_lossy.
+It checks both state words, every refused output byte, the published
+length, the bytes and a canary. All passed.
+
+The first small native test build omitted base_compare and reported
+LSR0102, unknown K function base_compare. Including the same provider
+declaration as the complete join gave 33 passes on each native arm.
+The first mutation sample found two gaps. Changing the descriptor check
+in wire.lsrk from less than nine to less than or equal to nine passed
+the tests at eight and eleven. Check exactly nine and its canary too.
+Deleting the rectangle width write in svg_geometry.lsrk still admitted
+the root because a missing dimension legally omits a shape. The C
+matrix now checks the actual tape of a 2 by 3 rectangle.
