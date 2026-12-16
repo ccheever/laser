@@ -12,6 +12,7 @@ def compare(src,work,run):
            'ash_excursion':'out_ret = !out_ret;', 'ash_farther':'out_ret = !out_ret;'}
     jvm_edits={'ash_view_step':'if step==0 && insets { out_ret=2; }',
                'ash_view_reason':'if out_ret>0 { dest[0]=88; }',
+               'ash_target':'if step==1 && !ok { out_ret=2; }',
                'ash_status':'if step==2 && ok { out_ret=0; }'}
     bindings=(abi/'shell.rs').read_text()
     for name,edit in (edits | jvm_edits).items():

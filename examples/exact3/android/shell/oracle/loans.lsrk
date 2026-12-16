@@ -274,3 +274,8 @@ pub fn test_ash_rectangles() -> bool:
 		if ash_view_step(insets: true, step:, ok: false)!=0: return false
 		if ash_view_step(insets: true, step:, ok: true)!=step+1: return false
 	return ash_view_step(insets: true, step: 17, ok: true)==17
+
+pub fn test_ash_targets() -> bool:
+	if ash_target(step: 0, ok: false)!=1 or ash_target(step: 0, ok: true)!=1: return false
+	if ash_target(step: 1, ok: false)!=0 or ash_target(step: 2, ok: false)!=0: return false
+	return ash_target(step: 1, ok: true)==2 and ash_target(step: 2, ok: true)==3

@@ -1216,3 +1216,22 @@ rectangles.lsrk	8	1	field==0	false	refused	1	if field==0: return 17
 rectangles.lsrk	8	3	17	16	refused	1	if field==0: return 17
 rectangles.lsrk	8	3	17	18	refused	1	if field==0: return 17
 rectangles.lsrk	8	3	0	1	refused	1	if field==0: return 17
+targets.lsrk	5	1	step==0	false	refused	1	if step==0: return 1
+targets.lsrk	5	1	step==0	true	refused	1	if step==0: return 1
+targets.lsrk	5	1	==	!=	refused	1	if step==0: return 1
+targets.lsrk	5	3	1	0	refused	1	if step==0: return 1
+targets.lsrk	5	3	0	1	refused	1	if step==0: return 1
+targets.lsrk	5	3	1	2	refused	1	if step==0: return 1
+targets.lsrk	6	1	not ok	true	refused	4	if not ok: return 0
+targets.lsrk	6	1	not ok	false	refused	4	if not ok: return 0
+targets.lsrk	6	1	not	(removed)	refused	1	if not ok: return 0
+targets.lsrk	6	3	0	1	refused	1	if not ok: return 0
+targets.lsrk	7	1	step==1	true	refused	4	if step==1: return 2
+targets.lsrk	7	1	step==1	false	refused	1	if step==1: return 2
+targets.lsrk	7	1	==	!=	refused	2	if step==1: return 2
+targets.lsrk	7	3	1	2	refused	1	if step==1: return 2
+targets.lsrk	7	3	2	3	refused	1	if step==1: return 2
+targets.lsrk	7	3	1	0	refused	1	if step==1: return 2
+targets.lsrk	7	3	2	1	refused	1	if step==1: return 2
+targets.lsrk	8	3	3	4	refused	1	return 3
+targets.lsrk	8	3	3	2	refused	1	return 3

@@ -115,6 +115,7 @@ ash_staged_slot
 ash_stamp
 ash_status
 ash_surface
+ash_target
 ash_teardown
 ash_text_store
 ash_thermal_revision
