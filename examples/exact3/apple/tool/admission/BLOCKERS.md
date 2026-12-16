@@ -40,3 +40,7 @@ Swift and its ceiling are outside admission. The lead excludes the unrelated PID
 After moving root-key selection from a preselected provider field into job.lsrk, the standalone build changed from 765/1314 approved to 764/1324 on the same compiler. The input scan in at_admission_world adds a variable-length loop. The aggregate count is lower by one. The build emits module totals only, so the exact changed approval site is unknown. Both builds passed the Lean gate.
 
 A preliminary linked exact-macos run failed appkit_navigation_scroll_keeps_native_range_and_indicator_clearance with `main/main.swift:2895: Precondition failed: only the resting offset is due`. That assertion runs Swift directly and uses a 0.2-second run loop. The initial stock run passed it.
+
+The isolated navigation_insets test passed on stock and failed on the K-linked tool. An independent xcrun swift invocation of the same Swift input reproduced the same line 2895 failure without either binary. All four original input files were byte-identical across workspaces. The timing difference is unresolved.
+
+The repository's combined npm run check exceeded its 60-second budget twice. The first timeout was the reference check. The second run timed out during the cap tests and had no remaining time for issues and references. Each component passed separately.
