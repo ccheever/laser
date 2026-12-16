@@ -84,6 +84,15 @@ SEEDS=[
     (234,"scene_space_bytes","if width==3","if false"),
     (234,"scene_space_bytes",*skip_present("at+4+i*3")),
     (234,"scene_space_bytes",*skip_present("at+10+i*2")),
+    # Third audit, X5, and the same fault at the removed-key edit.
+    ("unwind_insert","scene_edit","if tag!=LA_SCENE_INSERT: return as_u64(count)|4294967296","if tag!=LA_SCENE_INSERT: return as_u64(start)|4294967296"),
+    ("unwind_insert","scene_edit","if records[at]==LA_SCENE_REMOVE: return as_u64(count)|4294967296","if records[at]==LA_SCENE_REMOVE: return as_u64(start)|4294967296"),
+    # Operations passed out in parts, and the page reserve.
+    ("drain","scene_poll","j.flushed=j.flushed+as_u32(s[22])","j.flushed=j.flushed"),
+    ("drain","scene_emit","let at=j.count-j.flushed","let at=j.count"),
+    ("drain","receipt_diff_job_keep","j.flushed=count","j.flushed=0"),
+    ("request_sizes","scene_reserve","top+1024>as_u64(pool)","top+1023>as_u64(pool)"),
+    ("request_sizes","scene_window","return 34359738368|window","return 30064771072|window"),
 ]
 
 
@@ -115,6 +124,7 @@ def check(laser,out,prod,source):
     test=out/"mutated.lsrk"
     helpers=source[source.index("fn la_scene_load("):source.index("pub fn test_la_scene_cancel(")]
     helpers+=source[source.index("fn la_scene_bounded_tree("):source.index("pub fn test_la_scene_tree_loans(")]
+    helpers+=re.search(r"^fn la_scene_elastic_trace\(.*\n(?:\t.*\n|\n)*",source,re.M)[0]
     test.write_text(prod+"\n"+helpers+"\n"+"\n".join(mutants(source)))
     proc=subprocess.run([laser,"test",test],text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
     (out/"mutations.log").write_text(proc.stdout)
