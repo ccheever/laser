@@ -33,8 +33,7 @@ Swift observer. Foundation still parses URLs and converts case.
   approved 6,673 sites with 4,188 residual.
 * Optimized native, native ASan/UBSan, Pilot and Wasm each passed 1,783
   capture tests, two URL tests and one Swift generation test. The
-  generator matched all
-  1,539 bytes. The corpus has 1,738 Rust vector rows.
+  generator matched all 1,539 bytes. The corpus has 1,738 Rust vector rows.
 * One million generated command lists (4,497,528 callbacks) and one
   million clock traces agreed. The clipboard comparison matched 14 fixed
   traces and one million generated requests, including raw paths,
@@ -87,7 +86,8 @@ The earlier clipboard check exited 1 on a library mismatch. Stock passed 423
 tests with one failure. The linked build passed 422 with two failures.
 Both ignored 43 tests and filtered one. The additional failure in
 any_refused_launch_is_one_refusal_with_its_fix involved the held console
-case. The exact test passed alone on both builds. The evidence in commit 7f1f7c2b83 records the failed comparison from the stage logs and the
+case. The exact test passed alone on both builds. The evidence in commit
+7f1f7c2b83 records the failed comparison from the stage logs and the
 isolated reruns. The generator binaries were replayed for their counts
 because the failed comparison stopped the final evidence writer.
 The common ratchet failure printed the following diagnostic.
@@ -104,7 +104,13 @@ matches all five vendored base files byte for byte.
 
 ## Repository checks
 
-`npm run check` timed out on three attempts. The gate printed
+The final `npm run check` passed in 57.11 seconds. It checked all seven
+budgets, 22 caps tests, issue format and 2,477 references in 74,516
+files across 337 LLP documents with zero errors and zero unchecked.
+The two device boundary examples also passed on all three native arms.
+Their results are separate from the 1,786 differential tests per target.
+
+Earlier `npm run check` attempts timed out three times. The gate printed
 `Gate exceeded its 60-second budget.` and
 `4 check(s) failed in 60.02s.` on the second run. The budget scan passed all
 seven categories. The first two runs reported ETIMEDOUT for the caps
@@ -114,7 +120,6 @@ and printed `2 check(s) failed in 60.01s.` Running the remaining commands separa
 gave 22/22 caps tests, `Issue format passed.` and
 `ref-check: ok — 337 LLP docs, 2477 refs in 74467 files, 0 errors, 0 unchecked`.
 Before the merge the validator passed 2,373 references in 66,423 files.
-The separate success does not clear the gate timeout.
 
 `git diff --check` flagged a blank line at the end of
 vendor/schema/fields.lsrk on import. That file compares byte for byte

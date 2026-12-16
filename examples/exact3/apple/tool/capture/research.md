@@ -205,5 +205,20 @@ evidence about the test inputs only. The shipping opener stays in Swift.
 [observed] The new 17-pair sharing run measured 1.193 times Rust,
 95% paired bootstrap interval 1.150 to 1.340. The Rust repeat was 1.012.
 Each K call including the bridge requested 1,403 bytes in 21 allocations,
-against 2,053 in 27 for Rust. The original run is in the previous commit.
+against 2,053 in 27 for Rust. The preceding raw pairs are in commit 7f1f7c2b83.
 Shared machine load varied. No primary workload has established parity.
+
+
+## Final comparison
+
+[observed] The million URL candidates and million batches matched the
+original observer on 93,168 opens. The generated clipboard run matched
+one million requests and one million manifest decisions. These tests have
+no floating-point inputs. The joined graph approved 6,673 of 10,861
+sites. The two new 16-fault sweeps were refused in the fixed Wasm stage.
+The paired library run matched on the single pre-existing Swift failure.
+One prior mismatch and its isolated reruns remain in BLOCKERS.md.
+
+[inferred] Two ignored device test files need a writable simulator
+outside this lane. No storage feature removes that dependency. Count no
+rung 3 or performance adoption until the integration evidence changes.

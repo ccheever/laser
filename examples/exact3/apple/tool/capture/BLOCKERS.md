@@ -66,7 +66,7 @@ execution. K supplies path spans and error formatting. The Swift fixture also ru
 Live native reports still need a device.
 No independent review was requested under the lane's reviewer fence.
 
-The repository gate printed `Gate exceeded its 60-second budget.`
+The latest repository gate passed in 57.11 seconds. An earlier run printed `Gate exceeded its 60-second budget.`
 The four components passed individually. The second attempt reported
 `4 check(s) failed in 60.02s.` with ETIMEDOUT on caps tests, issues and
 LLP references. A vendored source's final blank line is unchanged.
