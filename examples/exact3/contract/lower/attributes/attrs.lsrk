@@ -471,7 +471,7 @@ pub fn cl_attrs_fragment(program: Slice[u8],start,local,nl,empty: u32,edit dst: 
 
 // The scalar adapter borrows one element, one typing context and a
 // single existing binding prefix. No Plan rows are allocated here.
-fn cl_attributes_enter(edit scope: ClElementScope,edit frames: Arena[ClTargetFrame],edit pool: ClPool,edit bytes: Arena[u8],edit spans: Arena[u32],tag,control: Slice[u8],present: bool,instance,fonts,count: u32) -> u32:
+pub fn cl_attributes_enter(edit scope: ClElementScope,edit frames: Arena[ClTargetFrame],edit pool: ClPool,edit bytes: Arena[u8],edit spans: Arena[u32],tag,control: Slice[u8],present: bool,instance,fonts,count: u32) -> u32:
   facets fuel
   let key=cl_pool_add(edit pool:,generation:scope.generation,edit bytes:,edit spans:,word:tag)
   if key==CL_NONE: return CL_NONE

@@ -85,7 +85,11 @@ impl Asm {
     path.write_text(code[:start]+(here/'defaults.rs').read_text()+code[code.index('\n}',start):])
     code=handlers.read_text()
     start=code.index('        // HTML submits')
-    code=code[:start]+(here/'action.rs').read_text()+(here/'arity.rs').read_text()+(here/'publish.rs').read_text()
+    header=code[code.index('    pub(crate) fn handler('):start]
+    selected=header.replace('fn handler(', 'fn attribute_handler(').replace('&mut self,','&mut self,\n        ordinal: u32,')
+    code=code[:start]+"""        self.attribute_handler(u32::MAX,tag,event,control,a,scope,locals,handlers)
+    }
+"""+selected+(here/'action.rs').read_text()+(here/'arity.rs').read_text()+(here/'publish.rs').read_text()
     shutil.copy(here/'message_input.rs',lower/'message_input.rs')
     with (lower/'lib.rs').open('a') as f: f.write('\nmod message_input;\n')
     handlers.write_text(code.replace('use crate::{err, LowerError','use crate::{LowerError')+(here/'literal.rs').read_text())
@@ -185,6 +189,9 @@ impl PlanBuilder {
     code+=(here/'publish_rows.rs').read_text()
     if 'pub fn expressions_append(' in asm.read_text():
         code=code.replace('asm.attribute_append(', 'asm.expressions_append(')
+    code=code.replace('self.handler(tag, event, control, a, scope, locals, handlers)?',
+        'self.attribute_handler(selected as u32,tag,event,control,a,scope,locals,handlers)?')
+    assert 'self.attribute_handler(selected as u32' in code
     attrs.write_text(code)
     code=path.read_text()
     code=code[:code.index("    if let Some(o) = outcome {")]+(here/"subject.rs").read_text()+code[code.index("/// Emit bytecode leaving"):]

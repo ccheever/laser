@@ -13,7 +13,7 @@ storage. No pointers survive return.
 | attrs::compile_positional_prop | compile_positional_prop | Expression assembler, attribute conversion and builder code |
 | Lowerer::attr | attrs_select, attrs_validate | Attribute dispatch and ordered explicit binding rows, job owns surface and font handles |
 | attrs::check_owner_clearance, check_layout_pan | check_owner_clearance, check_layout_pan | First conflicting attribute and source occurrence |
-| handlers::unheard_toggle, Lowerer::handler | unheard_toggle, handlers, handlers_kind, handlers_event | Handler validation and argument order, job lends action and signature tables |
+| handlers::unheard_toggle, Lowerer::handler | unheard_toggle, handlers_dispatch, handlers_kind, handlers_event | Handler validation and argument order, job lends action and signature tables |
 | tables::tag, is_div | tables_tag, tables_is_div | Static tag descriptors and wrapper classification |
 | tables::check, implied_bodies | tables, tables_implied_bodies | Content errors and synthetic body ranges, caller retains child trees |
 | scroll_bounds::check, stacks, insets_bound, shrinking_scroll, bounded_column | scroll_bounds, scroll_bounds_stacks, scroll_bounds_insets_bound, scroll_bounds_shrinking_scroll, scroll_bounds_bounded_column | Per-element fold and parent flags, values supplies numeric and flex semantics |

@@ -139,7 +139,14 @@ Rust keeps the private Span expression extent on the original span
 handle. Forward its source-local ID from cs_ast_span when installing
 the document index.
 
-For handlers K maps raw Ty and option child tags to parameter classes.
+For handlers cl_handlers_dispatch checks catalogue events through
+cl_target_handler and the active control before looking up an action.
+A direct event call has no catalogue ordinal. The handler retains the
+direct guards for that case. Its arity diagnostic now calls the same
+cl_attributes_scope as match subjects, with a checked reply on a miss.
+The active action IDs and lifted action-prop mappings are lowerer
+state, separate from the lexical declaration index. They still need
+the live component visitor to lend them. K maps raw Ty and option child tags to parameter classes.
 K records each inferred display range or failure in occurrence order.
 A closed scalar outside inline accounting can use a private one-body
 ClCheckedJob and ClValueScope after the sharing lookup. K emits
@@ -159,11 +166,9 @@ and lifted pairs in ascending action order. The loader owns the
 checked component and signature handles for the duration of a call.
 K now stages PlanArgsRow entries and a PlanHandlersRow for zero or
 more completed arguments. cl_bind_push only stores property or style
-bindings. Select plan_builder_node_attached from the published
-vendor/plan/shared/builder.lsrk along with its transitive dependencies.
-It accepts typed event and argument arenas plus the element's admitted
-binding range and avoids appending the same bindings twice. The current
-flat join omits this function. cl_handlers_kind now resolves the wire ID
+bindings. The parent now selects plan_builder_node_attached. Supply
+the live typed event and argument arenas plus the element's admitted
+binding range for attachment without admitting the bindings twice. cl_handlers_kind now resolves the wire ID
 from the declared event name. The active sharing and inline budget
 decisions still belong to the enclosing visitor. Use distinct Cargo targets for stock
 and joined Plan. The adapter reuses expressions_append when installed.

@@ -81,9 +81,17 @@ fn cl_attributes_defaults(tag,parent,existing,frames,ord: Slice[u8]) -> bool:
   return true
 
 fn cl_attributes_event(tag,event,control,msg: Slice[u8]) -> bool:
+  facets fuel
   var dst: FixedArray[u8,512]=fixed_new()
   let r=cl_handlers(tag:,event:,control:,edit dst:dst.as_mut_slice())
-  return cl_attributes_result(r:,dst:dst.as_slice(),expected:msg,pos:0)
+  if not cl_attributes_result(r:,dst:dst.as_slice(),expected:msg,pos:0): return false
+  var nodes: FixedArray[u32,3]=fixed_new()
+  nodes[0]=6
+  let ordinal=cl_attrs_target(name:event,text:b"",nodes:nodes.as_slice())
+  if ordinal==0: return false
+  let other=cl_handlers_selected(tag:,event:,control:,present:true,ordinal:ordinal-1,attr:event,text:b"",nodes:nodes.as_slice(),edit dst:dst.as_mut_slice())
+  if not cl_attributes_result(r:other,dst:dst.as_slice(),expected:msg,pos:0): return false
+  return cl_handlers_selected(tag:,event:,control:,present:true,ordinal:,attr:event,text:b"",nodes:nodes.as_slice(),edit dst:dst.as_mut_slice())==CL_TAGS_BAD
 
 pub fn test_cl_attributes_boundary() -> bool:
   if cl_attributes_word(a:b"",p:0,word:b""): return false
@@ -1446,3 +1454,53 @@ pub fn test_cl_attributes_scope_reply() -> bool:
   for i in 8..<11:
     if not cl_attributes_scope_case(level:2,query:i,kind:CL_NONE,idx:CL_NONE,tag:3): return false
   return true
+
+pub fn test_cl_attributes_scope_rejections() -> bool:
+  facets fuel
+  let mismatch=cl_classify_subject(outcome:2,reference:1,inferred:1,payload:4)
+  if mismatch.tag!=CL_NONE: return false
+  var scopes: FixedArray[u32,7]=fixed_new()
+  var bindings: FixedArray[u32,4]=fixed_new()
+  if cl_attributes_reads(events:b"\x01",name:b"x",edit scopes:scopes.as_mut_slice(),edit bindings:bindings.as_mut_slice())!=CL_NONE: return false
+  if cl_attributes_reads(events:b"",name:b"\xff",edit scopes:scopes.as_mut_slice(),edit bindings:bindings.as_mut_slice())!=CL_NONE: return false
+  var counts: FixedArray[u32,6]=fixed_new()
+  var pairs: FixedArray[u32,8]=fixed_new()
+  var rows: FixedArray[u32,8]=fixed_new()
+  rows[0]=42
+  rows[1]=2
+  rows[2]=CL_NONE
+  rows[4]=43
+  rows[6]=CL_NONE
+  if cl_attributes_pairs(rows:rows.as_slice(),count:2,edit counts:counts.as_mut_slice(),edit pairs:pairs.as_mut_slice())!=4: return false
+  if pairs[0]!=42 or pairs[2]!=43: return false
+  if cl_attributes_pairs(rows:rows.as_slice(),count:2,edit counts:counts.as_mut_slice().take_mut(5),edit pairs:pairs.as_mut_slice())!=CL_NONE: return false
+  var types: FixedArray[u32,7]=fixed_new()
+  var items: FixedArray[u32,1]=fixed_new()
+  var edges: FixedArray[u32,1]=fixed_new()
+  var tape: FixedArray[u32,5]=fixed_new()
+  var pool=cl_pool_begin(generation:1)
+  var bytes: Arena[u8]=arena_new(0)
+  var spans: Arena[u32]=arena_new(0)
+  let text=b"\x01\x00\x00\x00a\x01\x00\x00\x00b"
+  let tags=b"\x01\x02\x0a"
+  for i in 0..<3:
+    tape[0]=as_u32(tags[i])
+    tape[1]=5
+    if not cl_attributes_types(edit pool:,edit bytes:,edit spans:,text:,edit tape:tape.as_mut_slice(),edit items:items.as_mut_slice().take_mut(0),edit types:types.as_mut_slice(),edit edges:edges.as_mut_slice()): return false
+    if types[4]!=0: return false
+  return true
+
+fn cl_attributes_attr_event(tag,event,control,msg: Slice[u8]) -> bool:
+  facets fuel
+  var dst: FixedArray[u8,512]=fixed_new()
+  var nodes: FixedArray[u32,3]=fixed_new()
+  nodes[0]=6
+  let choice=cl_attrs_select(tag:,control:,present:true,instance:CL_NONE,fonts:CL_NONE,count:0,name:event,text:b"",nodes:nodes.as_slice(),edit descriptor:dst.as_mut_slice())
+  if (choice>>32)!=7 or dst[0]!=3: return false
+  var r=cl_attrs_validate(tag:,name:event,control:,present:true,module:false,svg:false,only:false,hint:b"",kind:0,bits:0,edit dst:dst.as_mut_slice())
+  if r==0:
+    var scratch: FixedArray[u32,4]=fixed_new()
+    var reply: FixedArray[u32,4]=fixed_new()
+    let empty=nodes.as_slice().take(0)
+    r=cl_handlers_dispatch(tag:,event:,control:,present:true,ordinal:as_u32(choice),attr:event,text:b"",nodes:nodes.as_slice(),name:b"",form:0,actions:0,root:0,names:b"",ids:empty,props:empty,types:b"",edit table:scratch.as_mut_slice(),edit reply:reply.as_mut_slice(),edit dst:dst.as_mut_slice())
+  return cl_attributes_result(r:,dst:dst.as_slice(),expected:msg,pos:0)
