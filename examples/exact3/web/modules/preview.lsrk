@@ -53,8 +53,9 @@ fn web_modules_origin(source: Slice[u8], edit dst: Slice[u8]) -> i64:
 	let url=source.tail(i).take(limit-i)
 	if not web_modules_credentials(url): return -5
 	// Mapping, decoding and Punycode stay within 40 bytes per input byte.
-	let room=as_u64(url.len)*40+64
-	if room>0xffffffff: return -1
+	// A slice holds at most 2^32-1 bytes, the most any host can occupy.
+	var room=as_u64(url.len)*40+64
+	if room>0xffffffff: room=0xffffffff
 	var host: Arena[u8]=arena_new(0)
 	var scratch: Arena[u8]=arena_new(0)
 	for k in 0..<as_u32(room):
