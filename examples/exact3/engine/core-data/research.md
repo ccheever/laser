@@ -722,3 +722,135 @@ and matched Rust takes 8,592 / 3,088 / 2,064 bytes for 64 leaves and
 registry alone uses 6,584 bytes with the inline payload, versus 150
 bytes for shipping Rust with the example text. There is no parity
 evidence. Keep Rust and profile the integrated subsystem separately.
+
+## Update 7 ownership pass
+
+[observed] The clean pre-change archive at 35407e3dad passed all 339
+replays, 117 portable Wasm cases, 82 permanent edits, 18 million generated
+comparisons and 38 fixed observations. The Rust overlay passed 10 data
+and 32 fetch tests, rejecting 78 skips and 19 changed answers. The
+pre-change deadline ratios to shipping Rust were 1.583 [1.493, 1.646]
+and 1.366 [1.317, 1.400] at 64 and 4096 leaves. K accounted for 8,592
+and 137,616 bytes. The old representation truncated the domain of Due
+payloads to 32 bits. Its narrower size makes it a poor parity baseline.
+
+### What changed and what remains
+
+[observed] Five imported fixed-layout records now describe links, issued
+identities, destinations, live tickets and member key spans. One K
+directory retains the lowering indexes and the issued capabilities.
+Plan names may repeat. Signature lookup chooses the first declaration.
+Fetch and mutation lookup choose the last. Prepare reserves the live
+prefix before installation. A 256-byte version demonstrates that a
+rejected expansion leaves the original record readable. The public
+adapter still needs the external Turn to issue an identity. A different
+session must never be able to issue the same record on its behalf.
+
+[observed] The family map now stores complete UTF-8 keys and IDs in K.
+A cloned draft carries surviving bytes into a fresh owner. This limits
+dead spellings to a single draft. Work issuance, assignments, ticket
+numbering, cancellation sorting and sweep swaps run in K. The integer
+table also indexes projection payloads and tracks staged mutations.
+The latter uses a count and an assignment bit per mutation, with zero
+representing a cancelled count. Logical removal retains a row until
+the draft dies. The issuing and sweep probes cover order independent
+of declaration order. The clock probe feeds raw bit patterns to all
+three floating parameters and compares raw result bits with Rust.
+
+[observed] The kept codec writes and validates the actual image at the
+public boundary. The externally editable map remains authoritative.
+The Plan string pool passes through once per table conversion. K owns
+the first-use offsets. Three sample registries now publish immutable
+row slices at the end of lowering. No Rust lookup table or lazy
+terminal row cache is needed for those registries. The Rust API still
+allows mutation through its own viewport and poll types.
+
+[inferred] The new import and record syntax removes duplicate layouts
+inside K. The generated owner interface still encourages converting
+records to unlabelled integer arrays. The private named operation is
+adequate for a known body. The open Turn, Scope and Project calls
+have different lifetime requirements. See the local proposals for
+[owner loans](owner-borrows.rfc.md) and [operation loans](operation-borrows.rfc.md).
+The lane excludes reviewers and remote commands. The Astra 6.3, Fable
+and Neon seats remain open. No substitute review was performed.
+
+### Clean archive and performance
+
+[observed] The clean archive 2ceb179e1d passed ./check.sh all. The isolated
+crate built all three release libraries without the Rust checkout.
+Pilot, optimized native and ASan/UBSan each passed 344 tests. Wasm
+passed 117 portable and 344 full cases. All 82 permanent edits were
+detected. The generated probes agreed with original Rust on 21 million
+comparisons across 21 operations, with some shared input streams.
+Both paths passed the 38 fixed observations. The overlay ran 10
+core-data tests and 32 core-fetch tests. It rejected 112 skipped
+bindings and 56 altered successful results. These controls apply to
+the paths reached in the suite and probes. The only dependent call
+was cd_failure_new.
+
+Median paired K time divided by Rust time follows. Brackets give a 95%
+bootstrap interval on the median from 10,000 resamples of the pairs.
+The direct terminal baseline compares and moves the original Sample.
+The other two additional baselines use a Rust tree with wide IDs and a
+sorted Rust vector for ticket lookup. The shipping paths use the original
+deadline module and Data.target. The clock and parser have a single
+Rust reference. Rounds rotate or repeat the arms on a shared machine.
+
+| Work per round | Pairs | K / shipping Rust | K / alternate Rust |
+|---|---:|---:|---:|
+| Poll, 200,000 beats | 15 | 1.740 [1.633, 1.767] | same baseline |
+| Deadlines, 64 leaves | 16 | 1.608 [1.508, 1.678] | 1.958 [1.747, 2.153] |
+| Deadlines, 4096 leaves | 16 | 1.535 [1.414, 1.668] | 1.957 [1.804, 2.156] |
+| Object, 2000 keys | 9 | 8.484 [3.113, 20.988] | same baseline |
+| Object, 20000 keys | 9 | 4.235 [3.827, 7.419] | same baseline |
+| Terminal, 20,000 replacements | 16 | 3.462 [3.451, 5.078] | 3.461 [3.433, 3.478] |
+| Lookups, 64 tickets | 15 | 1.300 [1.285, 1.317] | 1.767 [1.749, 1.776] |
+| Lookups, 4096 tickets | 15 | 2.237 [1.377, 2.294] | 1.913 [1.770, 3.193] |
+
+[observed] Each deadline round sets and reads 100,000 keys. A K node
+is now 24 bytes. The memory comparisons in tree.csv include
+the slot allocation. Shipping and paired Rust each use 3,088 and
+196,624 bytes at 64 and 4096 leaves. K uses 9,616 and 203,152 bytes.
+Its four calls per update include the separate timestamp, kind and
+full-width ID results. The owner handles are 32 bytes, with 6,512 bytes
+of layout for CdBook and 4,336 for CdDirectory. The terminal wrapper
+header is 64 bytes including its handle, compared with
+128 for Rust and 96 for the direct sample. The test uses 22 text
+bytes and no linked rows. Each published row adds one usize. The
+clock fixture keeps one 72-byte Rust entry in both arms.
+
+[observed] Each lookup round queries 100,000 live records and changes
+the session on every fifth query. All three checksums must match.
+K uses 40 bytes for the wrapper plus the directory layout. Each
+live row adds 104 bytes in the arena, or 6,656 and 425,984 bytes of
+row storage for the two sizes outside the inline buffer. The sorted
+Rust vector uses 104 bytes per row. A shipping hash entry has
+112 bytes of fields and the observed map capacities were
+112 and 7168. Capacity excludes control bytes and allocator
+overhead. Member and declaration index records use 16 bytes apiece
+plus the member spellings. These figures exclude scratch serialization,
+the allocator and peak RSS.
+
+[inferred] Keep Rust. The shipping hash lookup and the sorted baseline
+have different locality and insertion costs. This test times reads,
+including argument conversion, and excludes building the index and
+shifting rows on removal. It cannot predict the cost of a complete
+turn. Profile conversion, duplicate probes, row movement, cloning the
+family key arena and the multiple owner calls before choosing another
+representation. A combined deadline read and a single family draft copy
+are candidates for a separate integrated measurement. Full Book timing,
+memory high-water marks and adoption remain open.
+
+[observed] Lean approved 2,646 sites with 1,530 residual checks in
+the joined library, 70 with 50 residual for CdBook and 136 with 63
+residual for CdDirectory. Shared code makes those counts overlap.
+Both owners passed creation, isolation and teardown with two slots.
+The platform probe checked 1,112,064 whitespace decisions, 2,224,128
+case mappings and 8,206 floor inputs with zero native differences.
+The isolated archive's generated bindings agree after normalizing
+the scratch target path in a generated comment.
+
+[observed] The repository gate timed out at 60.13 and 60.03 seconds.
+The separate checks succeeded. The final combined npm run check passed
+in 52.96 seconds, including all 22 budget cases, the issue check and
+2,288 references with zero errors and zero unchecked.
