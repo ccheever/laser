@@ -18,6 +18,9 @@ os.chdir(HERE)
 
 
 def run(*args, cwd=OUT, env=None, log=None, success=True):
+    native_test = args[:2] == (LASER, "test")
+    if native_test:
+        args = (*args, "--native-timeout-ms", "3600000")
     p = subprocess.run(args, cwd=cwd, env={**os.environ, **(env or {})},
                        text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     if log:
@@ -25,6 +28,19 @@ def run(*args, cwd=OUT, env=None, log=None, success=True):
     if success and p.returncode:
         print(p.stdout[-4500:])
         p.check_returncode()
+    if native_test:
+        # Both positive and deliberately faulty inputs have to complete.
+        # An invalidated native run proves nothing about a seeded change.
+        report = json.loads(p.stdout)
+        paths = [str(a) for a in args[2:] if str(a).endswith(".lsrk")]
+        entries = report["entries"]
+        assert report["test_report_version"] == 2 and report["entry_errors"] == 0, entries
+        assert paths and [entry["path"] for entry in entries] == paths
+        assert all(entry["status"] == "complete" and entry["tests"] for entry in entries)
+        outcomes = [case["status"] for entry in entries for case in entry["tests"]]
+        assert len(outcomes) == report["passed"] + report["failed"]
+        assert outcomes.count("passed") == report["passed"] and outcomes.count("failed") == report["failed"]
+        assert report["ok"] == (p.returncode == 0) == (report["failed"] == 0)
     return p
 
 
@@ -103,7 +119,9 @@ def suite(work, package="exact-layout-flex", *, release=True, env=None):
     env = dict(env or {})
     if work != RUST:
         env["CARGO_TARGET_DIR"] = str(OUT / ("target-" + work.name))
-    p = run(*cmd, cwd=work, env=env, log=label + ".log")
+    group = os.environ.get("FX_CHECK_GROUP")
+    prefix = group+"-" if work == RUST and group else ""
+    p = run(*cmd, cwd=work, env=env, log=prefix+label+".log")
     counts = re.findall(r"test result: ok. (\d+) passed; (\d+) failed; (\d+) ignored", p.stdout)
     assert counts and all(int(x[1]) == 0 for x in counts)
     summary = dict(command=" ".join(cmd), passed=sum(int(x[0]) for x in counts),

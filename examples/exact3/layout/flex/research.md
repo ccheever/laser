@@ -944,3 +944,48 @@ to reserve, initialize, look up and finish offer a specific candidate
 for integration profiling. No language change is necessary for
 these calls. A reborrow of an edit slice as a read view within a
 single operation remains an ergonomic issue.
+
+### First integrated comparison after sharing targets
+
+[observed] The [whole-program samples](frame/oracle/pin335a4d45-target-drivers.csv)
+use the same rotating four-arm design. Here the matched arm runs
+the original Rust frame over K subgroups. It isolates the incremental
+cost of the last group. The shipping arm exercises all the original
+implementations. Compare both. Times include process launch, so
+contention on this machine affects small workloads. The pool control
+alone spanned 0.550 to 1.191 times shipping. No tie proves parity.
+
+| Workload | K / shipping | K / matched | Median peak bytes for Rust, matched, K |
+| --- | --- | --- | --- |
+| Pooled work | 1.150 [0.707, 1.811] | 1.310 [0.770, 1.506] | 2,605,056, 2,654,208, 2,637,824 |
+| Moved input | 1.845 [1.320, 2.507] | 1.680 [1.243, 2.196] | 2,588,672, 2,588,672, 2,555,904 |
+| Edge table | 2.270 [1.884, 2.650] | 1.088 [0.896, 1.337] | 4,014,080, 4,292,608, 4,407,296 |
+
+[observed] The layout and full frame adapters each passed 67 release
+and 68 debug flex tests including Wasm and 155 dependent tests with
+20 ignored. Both links rejected an omitted append, an omitted final
+stack write, a zero size substituted after lookup and a premature
+done result after a real one-credit offer. The direct build and
+sibling tests are in [the target report](shared/target-build.json).
+
+### Update 7
+
+[observed] The compiler changed during the first combined check of
+this change. That run was interrupted at support, exit 143. Its
+partial results are excluded from the new check. The separately
+completed 335a4d45 timings and direct integrations above retain
+their original attribution. On 3214567e the same joined target
+source gained 11 Lean approvals on each target before the vendor
+refresh. The newer block alignment now uses the owner's shared
+dispatch record and lookup. Both files are included in the new
+joined build. The base sources used here match snapshot 007 too.
+
+[observed] The compiler now accepts a local fixed array of the
+imported target row. A new sibling test lends it for both reads and
+edits on all three native arms. The test also builds with the Wasm
+caller. Repeating just the target sample after changing this test
+gave the same 39 refusals and one equivalent change. Native results
+are checked for the expected path, completed status and exact case
+outcomes. A rejected entry or a timeout cannot establish that a
+seeded fault was detected. Each invocation names one file. There
+were no omitted argument paths to restore.
