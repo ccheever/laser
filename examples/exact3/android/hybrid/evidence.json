@@ -203,6 +203,7 @@
     "delta/retained.lsrk",
     "delta/sets.lsrk",
     "delta/updates.lsrk",
+    "delta/project.lsrk",
     "shared/error_api.lsrk",
     "flight/state.lsrk",
     "flight/take.lsrk",
@@ -218,12 +219,12 @@
   ],
   "rung1": {
     "native": {
-      "approved": 4198,
-      "residual": 3221
+      "approved": 4232,
+      "residual": 3228
     },
     "wasm32": {
-      "approved": 4198,
-      "residual": 3221
+      "approved": 4232,
+      "residual": 3228
     }
   },
   "differential": {
@@ -489,7 +490,7 @@
         "exit": 0,
         "evidence": "effects/evidence.json",
         "input_sha256": "4bf48950367d9216c7203b1cc90d68fb1b97b558df92908bbd91d1f05253a425",
-        "reused": false,
+        "reused": true,
         "rung1": {
           "native": {
             "approved": 890,
@@ -789,21 +790,21 @@
         "command": "./check.sh",
         "exit": 0,
         "evidence": "delta/evidence.json",
-        "input_sha256": "d794d67ab8f370503c69224e83041ac3209b426bf58f7b8d5105bf8e8fe108bd",
+        "input_sha256": "4b9e15ed68aaf247bcaeadd38b453ac02d8977237a1e6ec9ca9145c36a68cba3",
         "reused": false,
         "rung1": {
           "native": {
-            "approved": 393,
-            "residual": 484
+            "approved": 427,
+            "residual": 491
           },
           "wasm32": {
-            "approved": 393,
-            "residual": 484
+            "approved": 427,
+            "residual": 491
           }
         },
-        "bypasses": 44,
-        "vectors": 3212,
-        "wasm": 3212,
+        "bypasses": 51,
+        "vectors": 3271,
+        "wasm": 3271,
         "native": {
           "string": [
             1000000,
@@ -830,7 +831,7 @@
             382543
           ]
         },
-        "faults": 39
+        "faults": 52
       },
       "flight": {
         "command": "./check.sh",

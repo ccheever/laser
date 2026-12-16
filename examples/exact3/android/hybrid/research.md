@@ -2098,3 +2098,49 @@ row loans and invalidation events. The engine enumerates test IDs
 and reports quiet bands. Rust invokes each requested feature writer
 and still retains host resources between publication and settlement.
 The source stays partial pending those providers.
+
+## Combined results with delta projection
+
+The root incremental check passed all 14 groups after 84351d99cd
+on compiler 3214567e49. The compiler checksum matched before and
+afterward. The joined release and delta gained 34 Lean approvals
+per target. The joined totals are 4,232 approved and 3,228 retained.
+The reference passed 47, the adapter passed 179 with twelve ignored
+and the alternate tabs passed twelve with one ignored. The lead
+and delta checks ran from source. Twelve independent receipts had
+matching inputs. The following totals include those receipts.
+
+| Group | Three-arm tests | Wasm vectors | Native comparisons | Directed edits refused | Mechanical edits refused | Mechanical edits tried | Bypasses refused |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| lead | 9 | 768 | 4,000,000 | 23 | 569 | 577 | 15 |
+| effects | 26 | 539 | 5,000,000 | 22 | 253 | 256 | 59 |
+| text | 14 | 286 | 2,000,000 | 20 | 173 | 176 | 41 |
+| motion | 16 | 131 | 2,000,000 | 22 | 333 | 337 | 39 |
+| colours | 19 | 971 | 4,000,000 | 32 | 146 | 150 | 30 |
+| media | 15 | 386 | 4,000,000 | 14 | 124 | 128 | 12 |
+| views | 9 | 236 | 3,000,000 | 12 | 93 | 96 | 17 |
+| navigation | 13 | 586 | 1,000,000 | 14 | 128 | 128 | 0 |
+| dialogs | 18 | 340 | 3,000,000 | 23 | 243 | 246 | 42 |
+| delta | 24 | 3,271 | 4,000,000 | 52 | 287 | 290 | 51 |
+| flight | 7 | 293 | 1,000,000 | 16 | 88 | 88 | 21 |
+| session | 7 | 255 | 1,000,000 | 18 | 85 | 86 | 10 |
+| window | 8 | 64 | 1,000,000 | 16 | 80 | 82 | 11 |
+| jni | 6 | 82 | 4,000,000 | 20 | 90 | 90 | 13 |
+| Total | 191 | 8,208 | 39,000,000 | 304 | 2,692 | 2,730 | 361 |
+
+The separate declaration probes passed all 31 record cases and
+four joined sum cases. The 41 shared modules passed 132 three-arm
+tests and 132 Wasm cases, 41 million native comparisons and 4,312
+refusals out of 4,435 sampled edits. The compatibility check passed
+all 10,240 local-call batches and 64 HTTP batches. The partial
+effects claims continue to refer to the adapter actually installed.
+No consumer suite was available for rung 3.
+
+All 74 Rust paths retain their original group assignments. Every
+coverage row and the waiting line counts in SEAMS.tsv agree with
+the pinned sources. The remaining eight published interfaces are
+session handle dispatch, popped visits, JNI string and array loans,
+the measurement bridge, scoped environment release, Android app
+registration, wake dispatch and the window open hook. Their actual
+callers still depend on the session, engine, VM and window lifetimes
+listed in [NEEDS.md](NEEDS.md).
