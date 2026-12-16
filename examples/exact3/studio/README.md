@@ -98,8 +98,11 @@ ABI binds each operation at run time. No original Studio implementation
 is linked into the replacement library. The root Rust workspace is a
 reference. Only a scratch copy gets an adapter.
 
-## Development server
+## Supplemental development server comparison
 
+The [server package](server/coverage.csv) maintains the sole coverage
+row for studio/server/src/main.rs. Its implementation is independent.
+The comparison here adds no Rust lines or rungs to this port.
 The original dependent still runs unchanged against the K board.
 A separate copy of the binary substitutes these private functions.
 K borrows each UTF-8 input for one call and the caller owns the output.

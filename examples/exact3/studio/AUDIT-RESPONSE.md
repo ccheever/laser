@@ -22,8 +22,12 @@ and requires a failed comparison for both edits.
 
 ## F3 · The server was missing from the inventory
 
-The 1,425-line binary now has its own partial row. It remains the
-unchanged dependent for the board test. A separate build replaces
+The 1,425-line binary now has a [dedicated row](server/coverage.csv).
+I added the missing row here before the independent server package
+landed. Its own inventory now owns the single row under R6. The parent
+table counts only the three assigned files. The unmodified binary
+remains the dependent for the board test. For additional evidence a
+separate build in this directory replaces
 nine server helpers with calls into server.lsrk. The adapter passes
 borrowed bytes, translates result types and records calls. The original
 request loop, authentication, routing, JSON processing, scheduler, CLI
@@ -33,7 +37,8 @@ The check compares all nine helpers against the pinned private Rust
 functions on 91 fixed and 1,000,000 generated inputs. It compares
 complete failure responses, tests every header-token byte and rejects
 nine separate adapter bypasses. Run `./check.sh replay-server` for the
-committed K cases. The binary has no tested downstream dependent here.
+committed K cases. These checks exercise the helpers in this directory. They do not
+establish results for the independent server lane's implementation.
 
 ## F4 · Debug formatting at the boundary
 

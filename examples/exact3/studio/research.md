@@ -281,13 +281,19 @@ replay failed with m7 and passed with the unchanged implementation.
 The message and fix are both checked. The adapter still uses Rust Debug
 to render opaque host Record, Answered and Verdict details.
 
-[observed] Each of the 18 dependency files matches its peer at the
-integration merge. The runner compares the six base files with the
+[observed] All 18 dependency files match the integration sources.
+The final merge added Engine API records that the join does not use.
+After copying the new definitions I verified that the joined bytes
+still matched the archive build exactly. The runner compares the six base files with the
 newest publication (007 here) and a frozen SHA-256 index. Requiring a
 specific snapshot number in addition to the byte comparisons caused
 the reviewer's clean check to fail on an identical publication.
 
 [observed] The newly inventoried server is a separate package.
+The integration branch added its own server/coverage.csv after this
+lane's initial F3 entry. Under R6 that table owns the only row. The
+following observations apply only to the supplemental server.lsrk
+comparison here.
 The comparison links the original private helpers beside the exported
 K functions. The length parser distinguishes a syntax error in a long
 field, u64 overflow and a representable number over 4 MiB. The last
