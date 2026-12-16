@@ -404,25 +404,34 @@
     "probe_sessions": 7,
     "adapter_entries": 9,
     "correct_answer_bypasses_refused": 9,
+    "sampled": 16,
+    "sampled_refused": 16,
+    "rust_adapter": 22,
+    "rust_stock": 10,
+    "rust_portable": 0,
     "rust_passed": 32,
     "rust_ignored": 0
   },
   "tests": {
     "stock fixture": {
       "passed": 10,
-      "ignored": 0
+      "ignored": 0,
+      "group": "stock"
     },
     "game/web/fixture/tests/native.rs": {
       "passed": 6,
-      "ignored": 0
+      "ignored": 0,
+      "group": "adapter"
     },
     "game/hosted/tests/contract.rs": {
       "passed": 12,
-      "ignored": 0
+      "ignored": 0,
+      "group": "adapter"
     },
     "sidecar": {
       "passed": 4,
-      "ignored": 0
+      "ignored": 0,
+      "group": "adapter"
     }
   },
   "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
@@ -452,19 +461,48 @@
     "page/gwf_insert_0",
     "request/gwf_compact_1"
   ],
+  "sweep": {
+    "manifest": "oracle/mutation-inputs.json",
+    "fingerprint": "bb1b8cd4a8040d9ffe517c9ef76521f64cd676b71ae93bcbc1c8742caeca80c6",
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "seed": 1,
+    "tables": {
+      "fixture": {
+        "table": "oracle/mutations.tsv",
+        "sha256": "f8485172375fd221ebff35d71b6282d96fb149afb94244ede99398b4187636a1",
+        "source_sha256": "3d74d01bf9de203efe56625441d39f99e7ae552fe4c41768785a8f2ca3c98efe",
+        "refused": 8,
+        "tried": 8
+      },
+      "registry": {
+        "table": "oracle/registry.tsv",
+        "sha256": "31b3401f963b209f6bbd3af81ee1719c48f2e9075fc7ab93b96ae6a6a824ca0b",
+        "source_sha256": "f57083d87d5101d0271090f8b273c0845e7fae0068abe0b5623f771988c12014",
+        "refused": 8,
+        "tried": 8
+      }
+    }
+  },
   "slots": {
+    "refused_mutations": 3,
     "commands": [
       "$LASER test $WORK/slots.lsrk --json --native-timeout-ms 3600000",
       "$LASER build $WORK/slots.lsrk --release --lean --target=wasm32 -o $WORK/slots.wasm",
-      "node ../store/oracle/replay.mjs $WORK/slots.wasm"
+      "node $DRIVER/replay.mjs $WORK/slots.wasm",
+      "$LASER build $WORK/slots.lsrk --release --lean --target=wasm32 -o $WORK/slots.wasm",
+      "node $DRIVER/replay.mjs $WORK/slots.wasm",
+      "$LASER build $WORK/slots.lsrk --release --lean --target=wasm32 -o $WORK/slots.wasm",
+      "node $DRIVER/replay.mjs $WORK/slots.wasm",
+      "$LASER build $WORK/slots.lsrk --release --lean --target=wasm32 -o $WORK/slots.wasm",
+      "node $DRIVER/replay.mjs $WORK/slots.wasm"
     ],
-    "laser_test": 2,
-    "wasm": 2,
+    "laser_test": 4,
+    "wasm": 4,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "sha256": "b64cb7ffc808c53ed4a2fd7135d8f462c161ae2647f87e73fc24a60a7e27f624"
+    "sha256": "c755b340a38c30347e9f2aca6cb697f6461217f0559177ca40b87504b0e6697b"
   }
 }

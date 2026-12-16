@@ -14,7 +14,7 @@
   },
   "retained": false,
   "sha256": {
-    "game/web/fixture/check.sh": "b973dbce63ba9d2af53366eae6a0fecf069d268e637bd1c9d7d17223fb6f0d28",
+    "game/web/fixture/check.sh": "f43e5f6d8f60c679966842af8d0f417138312b8d6feaabe17c3145da6a1b210b",
     "game/web/fixture/fixture.lsrk": "3d74d01bf9de203efe56625441d39f99e7ae552fe4c41768785a8f2ca3c98efe",
     "game/web/fixture/oracle/adapter/lib.rs": "7a623a892eaf1efabf68d4e0c6700f86246f2d5d22955498352b2fee5900b139",
     "game/web/fixture/oracle/adapter/names.rs": "f510eda9b5133e83ef6c28ade017806d8a55e7aa2ab675166caeeb9460b9f273",
@@ -22,14 +22,16 @@
     "game/web/fixture/oracle/adapter/schema.rs": "969114a5628af0d415bb36d87d565eb4bc2bc30ba74badf13934465abf280c40",
     "game/web/fixture/oracle/bench.rs": "64114179f52ba5339e89147ddaec5b13091a2a2e2cd7a456d7dcb6b3562e9433",
     "game/web/fixture/oracle/config.py": "400525d93d3eed1bda9452f050def10eea3eacc3b83a9b3df7cfd0bb0c9adf53",
+    "game/web/fixture/oracle/entries.txt": "cc45724a3daaea4e782ba9341ab7a0e495a897150aec436233ce36b029dc7153",
     "game/web/fixture/oracle/harvest.rs": "48d6d0026de47f95c7cdff4a3a82b58a6ed0be592eab2520cc371ac64066eec9",
     "game/web/fixture/oracle/mutations.tsv": "f8485172375fd221ebff35d71b6282d96fb149afb94244ede99398b4187636a1",
     "game/web/fixture/oracle/probe.rs": "efdde2b1b175a43f2da8db96d6f7f244fed4343ff0e9110ac3e59c72e422ce8a",
     "game/web/fixture/oracle/registry.py": "9f43fa557ff72a93896d5097289301b1a1792302b1f5d6a495be76d173ffdc6e",
     "game/web/fixture/oracle/registry.rs": "dd8aec141f0995846b49076861d680816597e9b9a8b4a4bcc43fb329aefda88e",
-    "game/web/fixture/oracle/registry.tsv": "dadccbcdbefbb9674ef5510d663f1ebf23552d18b0bdf9f43c3fdde6c59b2128",
-    "game/web/fixture/oracle/slot_check.py": "92b689f5bea73b4a330db26989064a13aebe725771a0b9949017ca6648fa9b3a",
-    "game/web/fixture/oracle/slots.lsrk": "ae95287f41a180783c7c87566fc55b6ceb7f58bc8e1e8c15f6af116acec151dc",
+    "game/web/fixture/oracle/registry.tsv": "31b3401f963b209f6bbd3af81ee1719c48f2e9075fc7ab93b96ae6a6a824ca0b",
+    "game/web/fixture/oracle/slot_check.py": "9e3b08e1213f6a9ab1d22b87ccd3543911bbdfe13fd179c10c266f0369633b7a",
+    "game/web/fixture/oracle/slot_replay.py": "ae0c5808d29e9494497442b4c08106559faeafa023b101205b70d9e9d73990d8",
+    "game/web/fixture/oracle/slots.lsrk": "b35f34560de549abeb9e080d55bc58508affa21158db4510da2affdfccd75ac8",
     "game/web/fixture/oracle/tick.rs": "fb6e960ed021031076798ee6b6de74ee505eb458cbe3bdad963647b14faa8998",
     "game/web/fixture/oracle/vectors.lsrk": "3eba21a74be8ef71b7b2d1c5a3bf98d8a05d971f8833dd96fb3958c4ddde2cae",
     "game/web/fixture/registry.lsrk": "f57083d87d5101d0271090f8b273c0845e7fae0068abe0b5623f771988c12014",
@@ -48,10 +50,11 @@
     "game/web/fixture/vendor/web/rows.lsrk": "f28e5144241f2f85f95c0f13649b805833ad0e4e6980c1eab826d5dd4e8a5a92",
     "game/web/fixture/vendor/web/schema.lsrk": "0a019ab7135fdab9fe417555de7c9bf67a1ae5c55aba33aa2e2daf73887c778e",
     "game/web/fixture/vendor/web/session.lsrk": "a817e0e9abc83e4cefc6f37bf97ad73a380f7cfe26edb2c68d9058d743dbb497",
-    "game/web/store/oracle/audit.py": "0f2b220f09bd6805175f842cd876db60bb6de38ba60c63d98479e0126a1d1baf",
+    "game/web/store/oracle/audit.py": "01b9987a8bb739b0fb9418e560cf2886cc0757de44e5f4b985bc3e6109a0f09a",
     "game/web/store/oracle/replay.mjs": "a3036dc6ba68d2b30906a0847e75e2340d67c9430f79ab05183f3a5db4dae9f8",
+    "game/web/store/oracle/results.py": "f4c822379d5b36ffe8fbcc857d466f85eaa9b57d7a5a1dcae5fd3fc7c78d32e3",
     "game/web/store/oracle/run.py": "b0a5da23d329ada92220799126bda202e10a06da218cc775c0248c53c28fff00",
     "game/web/store/oracle/timing.rs": "d47eeb92717894f97551e3e3a43349552744555506f07668807e7ae1a1461d11"
   },
-  "fingerprint": "14405457909bdff21ccedf48bebc26db8a8ef862e3b7e2f0e73b6098441b13a6"
+  "fingerprint": "bb1b8cd4a8040d9ffe517c9ef76521f64cd676b71ae93bcbc1c8742caeca80c6"
 }
