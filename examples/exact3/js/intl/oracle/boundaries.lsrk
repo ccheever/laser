@@ -142,6 +142,23 @@ pub fn test_intl_subtags() -> bool:
 	if not intl_valid_part(src: b"AT\x00", pos: 0, kind: 2): return false
 	return intl_locale(tag: b"en-t-en-xyz", all_unicode: false, edit key: key.as_mut_slice())==0
 
+// A list payload whose end joiner "+" has the special case dfa with
+// alternative "&", listing "a" and "" (n=2) or "a" (n=1).
+fn intl_dfa_list(dfa: Slice[u8], n: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var p: FixedArray[u8, 720]=fixed_new()
+	var w=IntlCursor(at: 0, err: 0)
+	if not intl_copy(edit dst: p.as_mut_slice(), edit w:, data: b"\x00\x00\x00\x01+\x01\x01"): return -100
+	p[w.at]=as_u8(128|(dfa.len&127))
+	p[w.at+1]=as_u8(dfa.len>>7)
+	w.at+=2
+	if not intl_copy(edit dst: p.as_mut_slice(), edit w:, data: dfa): return -100
+	if not intl_copy(edit dst: p.as_mut_slice(), edit w:, data: b"\x01&\x01\x00"): return -100
+	var ends: FixedArray[u32, 2]=fixed_new()
+	ends[0]=1
+	ends[1]=1
+	return intl_list(data: p.as_slice().take(w.at), text: b"a", ends: ends.as_slice().take(n), edit dst:)
+
 @export_abi
 pub fn test_intl_sparse() -> bool:
 	facets no_gc, fuel
@@ -167,6 +184,9 @@ pub fn test_intl_sparse() -> bool:
 	d[658]=8
 	d[662]=8
 	if intl_matches(dfa: d.as_slice(), text: b"")!=1: return false
+	// The list writes the alternative when the last item matches.
+	var got: FixedArray[u8, 8]=fixed_new()
+	if intl_dfa_list(dfa: d.as_slice(), n: 2, edit dst: got.as_mut_slice())!=2 or got[1]!=38: return false
 	// State::next never takes the last transition, so a byte goes dead.
 	if intl_matches(dfa: d.as_slice(), text: b"a")!=0: return false
 	d[658]=9
@@ -175,6 +195,9 @@ pub fn test_intl_sparse() -> bool:
 	// A start at 8 decodes a count of zero: next_eoi indexes past it.
 	d[634]=8
 	if intl_matches(dfa: d.as_slice(), text: b"")!=2: return false
+	// ICU panics on the joiner it writes (-10), and only there.
+	if intl_dfa_list(dfa: d.as_slice(), n: 2, edit dst: got.as_mut_slice())!= -10: return false
+	if intl_dfa_list(dfa: d.as_slice(), n: 1, edit dst: got.as_mut_slice())!=1: return false
 	// Starts at 9 and 10 leave fewer than two bytes for the count.
 	d[634]=9
 	if intl_matches(dfa: d.as_slice(), text: b"")!=2: return false
