@@ -5,7 +5,7 @@ distinguishes the complete marker scanner from the partial native module.
 
 | Rust interface | K counterpart | State and release |
 |---|---|---|
-| lib.rs reexports SqliteDirectory, Sqlite, target guard | none | Rust module and build guard |
+| lib.rs reexports SqliteDirectory, Sqlite, target guard | none | Rust cfg rejects wasm32. Rust exports the two host types from mod native. |
 | SqliteDirectory, StoreDirectory::Handle = Sqlite | sq_open, sq_connect, sq_lease, sq_attach, SqHandle | K tracks mode, epoch and release obligations. Host holds Connection, directory path and lease descriptor. |
 | SqliteDirectory::open_exclusive, open_shared, StoreDirectory::open | sq_open, sq_create, sq_header, sq_payload, sq_wal_limit, sq_notice | K chooses probes, fallback, staging, publication and sync. Host performs file and SQLite calls. |
 | open_next_reserved_when, StoreDirectory::open_next, open_next_when | sq_open, sq_epoch, sq_advance, sq_transaction | K orders admission, checks the epoch fence and decides whether to advance. Rust invokes the supplied callback under lease. |

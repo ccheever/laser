@@ -251,3 +251,12 @@ and all 80 edits failed. The per-file pins and the old transaction
 sample are recorded in oracle/kmutate-pins.tsv. Of the 240 current
 edits, 239 were rejected and one was equivalent. Its explanation is
 in mutation-survivors.tsv.
+
+### Native module root
+
+The 17 lines of store/sqlite/src/lib.rs contain the crate attributes,
+target check, module declaration and exports of the two Rust host types.
+There is no store operation to move. The native64 build verifies the K
+library but cannot publish those Rust names. On both compiler updates
+the one-line pub use probe still failed at the first token. The whole
+module root is retained in the integration workspace.
