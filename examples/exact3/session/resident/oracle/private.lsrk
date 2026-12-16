@@ -1,0 +1,4 @@
+pub fn test_ses_resident_invalid_mount() -> bool:
+	let bad=ses_resident_mount(site: 4294967296, present: false, id: 0, keys: 1)
+	let overflow=ses_resident_mount(site: 0, present: true, id: 4294967295, keys: 1)
+	return bad.keys==0 and overflow.keys==0

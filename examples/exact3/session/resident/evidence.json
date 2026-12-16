@@ -1,0 +1,64 @@
+{
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "rung1": {
+    "commands": [
+      "$LASER verify resident.lsrk --lean --target=native64 --json",
+      "$LASER verify resident.lsrk --lean --target=wasm32 --json",
+      "$LASER build resident.lsrk --lean --release --emit-abi . --static-lib libresident.a",
+      "$LASER build resident.lsrk --lean --release --target=wasm32 -o resident.wasm"
+    ],
+    "native64": {
+      "approved": 1,
+      "residual": 1
+    },
+    "wasm32": {
+      "approved": 1,
+      "residual": 1
+    }
+  },
+  "rung2": {
+    "commands": [
+      "cargo test --offline --locked -p exact-session --lib state::tests::resident_oracle::resident_vectors -- --exact",
+      "$LASER test suite.lsrk --json --pilot-fuel 300000000",
+      "$LASER build suite.lsrk --lean --release --target=wasm32 -o suite.wasm",
+      "node $GROUP/oracle/wasm.js suite.wasm",
+      "$LASER test suite.lsrk --json --pilot-fuel 300000000",
+      "$LASER test suite.lsrk --json --pilot-fuel 300000000",
+      "$LASER test suite.lsrk --json --pilot-fuel 300000000",
+      "$LASER test suite.lsrk --json --pilot-fuel 300000000",
+      "rustc --edition=2021 probe.rs -Lnative=. -lstatic=resident",
+      "./probe",
+      "env RESIDENT_SKIP=ses_resident_digest ./probe",
+      "env RESIDENT_SKIP=ses_resident_mount ./probe",
+      "env RESIDENT_SKIP=ses_resident_site ./probe",
+      "env RESIDENT_SKIP=ses_resident_use ./probe"
+    ],
+    "matched": 89,
+    "sha256": "39f46bf85a546ef52be887ffaf4a36b1753bb0870f741bc78b25c25ff1224a79",
+    "passed": 90,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "wasm": 90,
+    "rejected": [
+      "site<<32\tsite<<31",
+      "address>>32\taddress>>31",
+      "return low-1\treturn low",
+      "0xcbf29ce484222325\t0xcbf29ce484222324"
+    ],
+    "skips_rejected": [
+      "ses_resident_digest",
+      "ses_resident_mount",
+      "ses_resident_site",
+      "ses_resident_use"
+    ]
+  },
+  "rung3": {
+    "status": "pending"
+  }
+}
