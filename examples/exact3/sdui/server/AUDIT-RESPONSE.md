@@ -1,5 +1,62 @@
 # SDUI server audit response
 
+## Review of 03cc742837 on compiler 335a4d45
+
+The reviewer confirmed all eight complete rows and the four partial
+rows. The additional comparisons found no incorrect answer in the
+unmodified implementation. They exposed gaps in the replay and in the
+test for an adapter that substitutes a Rust answer.
+
+### F1. Clean checkout
+
+The unchanged snapshot comparison rejected `toml/reader.lsrk` on
+snapshot 007. Commit 3b43225cf6 replaces that file byte for byte.
+It is outside the two joins. `oracle/snapshot.py` checks all 33 files
+against the newest base snapshot before either Cargo build.
+
+### F2. Missing boundary tests
+
+| Fault | Rust oracle inputs | Rejection witnesses |
+|---|---|---|
+| A | IPv6 groups of three, four and five digits, both development settings, explicit port and fragment | url_95 and url_97 |
+| E | Signed decimal exponents, missing digits, overflow and underflow | formula_98 |
+| F | A two-node cycle without and with a self-loop, reverse, duplicate and repeated edges | diagram_25 and diagram_26 |
+| H | Plan font sizes 19, 20 and 21 plus the smaller size threshold | plan_9 and plan_10 |
+| I | Numeric weights 599, 600 and 601, alone and combined with sizes | plan_12 and plan_13 |
+| J | Production authority with and without an at sign | url_102 |
+
+The new inputs come from `oracle/vectors.rs`, `formula.rs`, `diagram.rs`
+and `contract.rs`. The mutations in `oracle/mutations.tsv` change K in
+a separate copy of each witness's call graph. The generated stage
+also varies IPv6 group widths and credentials. Flowcharts vary edge
+direction and include cycles and self-loops. It compares the full Rust
+layout including wire bytes and the bit patterns of label coordinates.
+
+### F3. Discarding K's answer after a call
+
+The normal URL loop checks three answers on each input. It compares
+the unmodified Rust result with the native status and message bytes,
+and checks that the public projection returns that same result. The
+entry count must advance for every call.
+
+The second test covers even a bypass where K and Rust would agree.
+`oracle/adapter/challenge.py` extracts the function names of all
+projections reused by the side-by-side comparison. A test-only switch
+changes one input inside the generated binding. For the auditor's
+production case the public argument contains `user@h` and the binding
+passes `userXh` to K. The check requires K's acceptance. A branch that
+enters K and returns Rust's rejection now fails. Each projection has
+an independent pair of inputs and a negative variant in
+`oracle/controls.rs`. The Rust compiler specializes both paths per
+entry. Each negative variant runs in its own process. A compile error,
+a crash or an unrelated failing assertion cannot count as a refusal.
+
+The Cargo overlay removes the original bodies and runs the unchanged
+tests separately. Its call observations and the stock Rust control
+are recorded separately from the differential adapter controls.
+
+## Prior reviews
+
 This response records the audit checkpoint at e71a64cb1. The later
 ownership pass in research.md supersedes the scope and counts below.
 

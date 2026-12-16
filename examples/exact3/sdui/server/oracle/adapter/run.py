@@ -199,7 +199,8 @@ static ERRORS: AtomicUsize=AtomicUsize::new(0);
 pub fn parser_calls() -> (usize,usize) {
     (PARSES.load(Ordering::Relaxed), ERRORS.load(Ordering::Relaxed))
 }
-fn ss_log_call(f:&str) {
+fn ss_log_call(f:&'static str) {
+    LAST.set((f,LAST.get().1+1));
     if f=="ss_parse_formula" { PARSES.fetch_add(1,Ordering::Relaxed); }
     if f=="ss_formula_error" { ERRORS.fetch_add(1,Ordering::Relaxed); }
     use std::io::Write;
@@ -231,7 +232,9 @@ pub fn static_fields(bytes:&[u8])->&'static [&'static str] {
     match bytes { b""=>&[], """+lists+""" _=>panic!("unrecognized K field list") }
 }
 """
-code+=static_views()
+from challenge import instrument
+code=instrument(code,base,abi)
+code+=static_views()+(base/"capacity.rs").read_text()
 (abi/"observed.rs").write_text(code)
 subprocess.run(["rustc","--edition=2021","--crate-name","ss_bindings","--crate-type","rlib",abi/"observed.rs","-Lnative="+str(abi),"-lstatic=ss","-Lnative="+str(http),"-lstatic=transport","-o",lib],check=True)
 os.environ["RUSTDOCFLAGS"]="--extern ss_bindings="+str(lib)+" -Ldependency="+str(lib.parent)
