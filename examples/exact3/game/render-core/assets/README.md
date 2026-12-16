@@ -33,9 +33,9 @@ accounting for every one. The raw receipts live under oracle/sweeps.
 
 The Rust reference and queue driver total 410 lines. The Rust generator
 has 61 lines, the two timing programs 93. K replay and contract checks
-have 421 lines. The adapter includes 375 Rust lines and 126 Python
+have 423 lines. The adapter includes 375 Rust lines and 126 Python
 lines. The Rust module extractor has 104 Python lines. Integration,
-contract, measurement and sweep drivers add 372 Python lines. Counts
+contract, measurement and sweep drivers add 375 Python lines. Counts
 exclude shared code, extracted source, generated bindings and vectors.
 
 ## Interface and publication

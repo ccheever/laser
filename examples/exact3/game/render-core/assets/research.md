@@ -1,5 +1,16 @@
 # Asset transfer experiment
 
+## Current decision
+
+Keep shipping Rust. The six rows have integrated test coverage.
+Production ownership is still split for layers and geometry. See
+[the lane report](REPORT.md) for the boundary and checks. The first
+packing results below describe earlier trials. The current compiler
+is 3214567e. See [the paired results](#paired-measurements-at-3214567e)
+for the cost of both the packing kernel and a public upload.
+
+## Initial trial
+
 Preserve a two-byte index at 65535, including at odd offsets. Reject
 the original maximum before narrowing, invalidate cached reaches only
 after a successful nonempty edit and widen only when needed. K returns
@@ -144,3 +155,43 @@ The explicit prefix workaround and alternatives are in mutable-rows.rfc.md.
 Keep the current loan model. Shared dependencies are the lead's
 gpu/device helpers and storage's imported game-data tree. No new
 external crate, generated Rust table or local math implementation.
+
+## Integrated correctness and work
+
+[observed] The final group replay has 1,429 vectors and 26 tests on
+each of three native configurations and Wasm. Three additional tests
+compare hooks, writer reservations and reach operations with the lead's
+contracts. The join excludes these contracts. The comparisons exercise
+a subset of their inputs, including six descending reaches and a clear.
+The live reach tree comes from storage. The local writer and hook
+functions remain temporary. The controller still publishes host loans.
+
+[observed] All 47 directed faults were caught after the draw fixtures
+gave excluded and included batches different geometry keys. Sharing
+keys hid a change to the overlay predicate because deduplication still
+returned the same set. The six 40-edit sweeps found six equivalent
+survivors. See mutation-survivors.tsv. The samples do not exhaust
+possible edits. Bypassing an ABI call checks that a caller depends on
+its success. A caller may still ignore some output fields.
+
+[observed] Both positive descending runs stayed inside the Rust work
+bound. These are debug counters from tests/unit/reaches.rs.
+
+| Ranges | Comparisons in each | Rust moves | K moves |
+|---|---:|---:|---:|
+| 1,024 | 18,434 | 8,158 | 3,050 |
+| 8,192 | 196,610 | 65,496 | 24,548 |
+
+At 1,024 the injected sorted-vector fault gave 529,908 moves for Rust
+and 523,776 for K against a limit of 20,480. K counts tree inserts
+and rotations and excludes backing vector relocation. Rust includes
+slot and value growth. Treat the counters as a regression check.
+They do not measure relative speed.
+
+[inferred] Preserving the explicit initialized prefix is a workable
+way to lend queue rows. A direct checked loan would remove a length
+that can drift from its backing. Keep the compiler's view lifetime
+rules. The independent proposals are [mutable row loans](mutable-rows.rfc.md)
+and [checked chunk writes](checked-chunks.rfc.md). Both are drafts.
+The lane brief excludes external and agent reviews. The three design
+seats remain open.
