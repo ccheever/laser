@@ -1451,3 +1451,11 @@ cursor in p3_tree_relist. That loop still compared a 64-bit end
 marker with 0xffffffff. The log ended with `RuntimeError: unexpected
 exit status`. Changing the comparison to the full sentinel allowed
 all 1,511 vectors to pass the Wasm audit.
+
+One of the 85 Fields mutations survived. Publishing a revised
+grid directory incorrectly left the previous pair marked cold.
+The revised test visits a pair, publishes again, observes the
+cleared flag and repeats the same pair before beginning another
+revision. The survivor now fails with exit 1. Three Fields tests
+passed on all three arms and Wasm. All three invalid inputs were
+refused. Both Lean targets approved 14 sites with one residual.
