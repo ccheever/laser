@@ -73,6 +73,13 @@ def stage_frame_names(work,source):
     (work/'motion_name_ops.lsrk').write_text(body)
 
 
+def stage_atom_rows(work,source):
+    roots=['cl_styles_atom_style','cl_styles_atom_store','cl_styles_atom_pack',
+           'cl_styles_atom_rows','cl_styles_atom_capacity']
+    body=reachable(source,roots).replace('@export_abi\n','')
+    (work/'atom_ops.lsrk').write_text(body)
+
+
 def stage_timing_sites(work,source):
     body=reachable(source,['cl_motion_text','cl_motion_is_row']).replace('@export_abi\n','')
     (work/'timing_ops.lsrk').write_text(body)
@@ -347,7 +354,7 @@ def verify_sweep_inputs(src, work):
         raise ValueError('duplicate mutation input')
     pending=['oracle/shared_wasm.js','oracle/service_faults.js','oracle/service_faults.py',
              'staged/fields.lsrk']
-    for name in ('param_folded','file_tokens','element_attrs','pool','param_visit','collection_args','element_scope','host_rows','origin_job','dataset_writer','hints','scale_batch','frame_names','timing_sites'):
+    for name in ('param_folded','file_tokens','element_attrs','pool','param_visit','collection_args','element_scope','host_rows','origin_job','dataset_writer','hints','scale_batch','frame_names','timing_sites','atom_rows'):
         pending.extend((f'staged/{name}.lsrk',f'staged/{name}_test.lsrk',
                         f'oracle/{name}_faults.lsrk'))
     while pending:
@@ -393,6 +400,7 @@ def shared_checks(run, src, work, laser):
     stage_hints(work,source)
     stage_scale_batch(work,source)
     stage_timing_sites(work,source)
+    stage_atom_rows(work,source)
     stage_frame_names(work,source)
     stage_dataset_writer(src,work,source)
     stage_style_check(src,work)

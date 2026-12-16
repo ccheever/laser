@@ -19,7 +19,7 @@ def check_faults(root, name):
                       'origin_job': ('origin_job', 3),
                       'dataset_writer': ('dataset_writer', 3),
                       'hints': ('hints', 1), 'scale_batch': ('scale_batch', 2), 'frame_names': ('frame_names', 2),
-                      'timing_sites': ('timing_sites', 3),
+                      'timing_sites': ('timing_sites', 3), 'atom_rows': ('atom_rows', 3),
                       'collection_args': ('collection_args', 1), 'messages': ('messages', 1), 'font_store': ('font_store', 7), 'filters': ('filters', 2),
                       'checked_job': ('checked', 7), 'scans': ('scan', 3), 'style_check': ('style_check', 3),
                       'scope_walk': ('walk', 3), 'facts': ('facts', 10), 'syntax_index': ('syntax', 3),
@@ -43,7 +43,7 @@ def check_faults(root, name):
                      'component_names', 'component_name_ops', 'asset_windows', 'asset_catalog', 'asset_read', 'asset_ops',
                      'route_lower', 'route_ops', 'term_emit', 'term_emit_ops', 'param_ranges', 'cli_result', 'cli_result_test',
                      'collection_args', 'collection_ops', 'element_scope', 'element_ops', 'host_rows', 'host_ops', 'origin_job', 'origin_job_ops',
-                     'dataset_writer', 'dataset_ops', 'dataset_plan', 'hints', 'hint_ops', 'scale_batch', 'scale_ops', 'motion_name_ops', 'frame_names', 'timing_ops', 'timing_sites', 'timing_sites_test',
+                     'dataset_writer', 'dataset_ops', 'dataset_plan', 'hints', 'hint_ops', 'scale_batch', 'scale_ops', 'motion_name_ops', 'frame_names', 'timing_ops', 'timing_sites', 'timing_sites_test', 'atom_rows', 'atom_rows_test', 'atom_ops',
                      'element_attrs', 'element_attrs_test', 'pool', 'param_visit', 'param_visit_test', 'rewrite_ops',
                      'file_tokens', 'token_ops', 'param_folded', 'folding', 'checksum', 'fold_ops', 'fold_sources', 'expanded', 'syntax_equality', 'thunk_ops', 'thunk_index', 'thunk_index_test'):
             path=root/(part+'.lsrk')
@@ -101,6 +101,8 @@ def check_faults(root, name):
             changes=[('not pending.push(token)', '(offsets.len==4 or not pending.push(token))'),
                      ('if not names.push(pending.at(i)):', 'if span==41 or not names.push(pending.at(i)):'),
                      ('return sites.push(site)', 'return span!=42 and sites.push(site)')]
+        elif service=='atom_rows':
+            changes=[('if not measures.push(row):', 'if job.span==42 or not measures.push(row):')]
         elif service=='scale_batch':
             changes=[('if not values.push(', 'if item.span==42 or not values.push(')]
         elif service=='hints':

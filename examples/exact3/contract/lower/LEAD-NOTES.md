@@ -2658,3 +2658,16 @@ dataset gesture cases and the group's transition and shadow cases.
 The shared shadow reader still needs the individual color answers.
 The standalone vocabulary adapter and generated constants stay in
 the group's own harness.
+
+## Atom paint and measure storage at 31a620780c
+
+### styles and values
+
+Use ClAtomWork and ClAtomMeasure from shared/atom_rows.lsrk with
+the frozen ClAtomStyle. Replace the three vectors and manual span
+lookup in styles/oracle/adapter/atom_finish.rs with cl_atom_begin,
+cl_atom_prepare, cl_atom_color and cl_atom_pack. A color request
+retains the attribute, span and output length while the caller asks
+the active style checker. Refusal keeps only the effects defined by
+cl_styles_atom_store. The width diagnostic carries the authored
+span directly. See EXPORTS.md for the state and byte loans.

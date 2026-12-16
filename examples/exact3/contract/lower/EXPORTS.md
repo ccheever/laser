@@ -1706,3 +1706,27 @@ shared syntax index and occurrences. Generate timing_ops.lsrk with
   before releasing the source revision. Publish replacement bodies
   through the params edit batch. Keep the original site, span and
   token tables alive while consumers read the plan.
+
+## Atom style state
+
+Use shared/atom_rows.lsrk with types.lsrk and atom_ops.lsrk from
+`stage_atom_rows(work, service_source())` in oracle/shared.py.
+Give each declaration a paint ID, a state loan of 13 words plus
+four per paint row, byte storage and a measurement arena. Retain the
+committed prefix when growing either loan. Use cl_atom_begin once.
+
+* Call cl_atom_prepare with a ten-word plan and output scratch. The
+  high word is 1 after successful storage, 2 for a pending color
+  check, 3 for a parser diagnostic. The low word is the byte count.
+  All ones refuses storage. For a color request, plan[1] selects
+  the key suffix and plan[2] and plan[3] give the first ID and count.
+  Preserve the same plan and payload until cl_atom_color consumes
+  the result under the same generation, paint, attribute and span.
+* cl_atom_measure returns a measure's source span. Fields 1 through
+  3 store length in the high word and arena offset in the low word.
+  Field 4 stores binary64 width bits. Field 5 stores the style bit.
+  cl_atom_paint_rows lends the binary literal stream in state order.
+* Call cl_atom_size to size the output of cl_atom_pack. On success
+  pass the bytes to cl_styles_atom_insert. A width error retains
+  the original width span. Phase 2 is a failed declaration, phase 3
+  a packed one. Throw away the loans after registry publication.

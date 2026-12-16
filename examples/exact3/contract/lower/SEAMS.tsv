@@ -76,7 +76,7 @@ Lowerer keyframes and motion names	map	contract/lower/src/motion.rs	506	publishe
 motion token substitution visitor	callback	contract/lower/src/motion.rs	506	published
 motion::Site publication	payload	contract/lower/src/motion.rs	506	published
 class declaration diagnostic hints	callback	contract/lower/src/class.rs	437	published
-AtomStyle paint and measure rows	storage	contract/lower/src/atoms/style.rs	346	open
+AtomStyle paint and measure rows	storage	contract/lower/src/atoms/style.rs	346	published
 Lowerer build rule rendering	callback	contract/lower/build.rs	311	open
 Lowerer editor grammar stages	callback	contract/lower/src/editor_grammar.rs	310	open
 BoxShadows and TextShadow	payload	contract/lower/src/scale.rs	209	published
