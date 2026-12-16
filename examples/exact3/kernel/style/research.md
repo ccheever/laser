@@ -2069,3 +2069,20 @@ Both independent import tests passed on native and Wasm.
 The parser helper client checks property 255 as well as the first
 invalid row. It caught 22 of 23 changes. Kind seven is already
 refused by the underlying length selector.
+
+## Form controls and effects
+
+The control-size reader resolves each axis independently using the
+vendored schema and the lengths group's column policy. The public
+Rust method matched 12 controls in six columns at three font sizes,
+216 pairs. Switching width to height failed 17 of the 19 client tests.
+The 40-fault sweep rejected 38. Two edits affect the missing metric
+name branch. All four names are present in this schema.
+
+The effects selector preserves the timeline flag. Native parsing
+works before linking. An unlinked web read leaves the buffers intact.
+The 24 stock cases compare admission, filter count, clip kind, path
+segment count and URL size. A separate test covers short buffers.
+All 25 cases pass on native O3, ASan and UBSan, Pilot and Node Wasm.
+Testing the timeline flag instead fails all 25. The fast sweep
+rejected all 40 changes.

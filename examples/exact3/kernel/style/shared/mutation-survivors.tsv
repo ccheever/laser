@@ -31,3 +31,5 @@ linked/byte_keys.lsrk	81	first or becomes and	Out-of-range slots still fail imme
 linked/borders.lsrk	22	> becomes >=	The fixed srgb-linear name, color syntax and punctuation use fewer than 32 bytes. Four numeric fields use at most 32 bytes each. The whole output cannot occupy all 160.
 linked/borders.lsrk	22	range guard becomes false	color_name returns the nonempty srgb-linear name for COLOR_LINEAR. color_write_css writes that fixed name with at most four 32-byte numbers and fewer than 32 bytes of syntax and name. Neither zero nor overflow is possible.
 linked/grammar_ops.lsrk	12	6 becomes 7	ks_len_admits matches kinds zero through five by branch and only kind six in its final expression. Kind seven always fails there.
+linked/box_controls.lsrk	9	id==SC_NONE becomes false	The only four requests resolve to mark-size, switch-width, switch-height and range-height. All four names occur in the vendored schema at indices 103, 128, 129 and 131.
+linked/box_controls.lsrk	9	0 becomes 1	Each lookup name is present in this schema. Missing column values are handled separately by ks_len_metric and never reach this return.

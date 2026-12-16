@@ -37,3 +37,6 @@ intern::Weak_upgrade	byte_keys	ks_intern_weak_upgrade
 intern::Eq	byte_keys	ks_intern_equal
 intern::Hash	byte_keys	ks_intern_hash
 border::color_publication	borders	ks_border_color_publication
+control::metric_lookup	box_controls	ks_control_metric_lookup
+effects::grammar_link	effect_link	ks_effects_grammar_link
+effects::picker	effect_link	ks_effects_picker

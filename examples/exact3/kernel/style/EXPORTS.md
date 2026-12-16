@@ -1009,3 +1009,29 @@ with and without a diagnostic respectively.
 Call `ks_border_color_publication` with the resulting id or 0xffffffff
 for a refused parse or insertion. Refusal preserves the original
 wide generation. A profiled side always keeps the host reference.
+
+## Control sizes
+
+Select `box_controls`. `ks_control_metric_lookup` resolves the four
+requests from the properties_text size pair and preserves other u32
+words. `ks_control_default_size` takes a control kind in the group's
+order, stored metric column, neutral-role flag and f32 em size.
+The stored column runs from web 0 through terminal 5. A zero or
+unknown stored column uses neutral 3 when the role flag is set.
+An invalid control kind returns all ones. Read the width bits low
+and height bits high. Both axes receive em as the root size.
+
+## Filter and clip-path grammars
+
+Select `effect_link` and import `KsClipPath`, `KsEffectParse` and
+`KsGrammar` with the functions. `ks_effects_grammar_link` on the web
+sets bit 1 once in the same session as the timeline grammar. It leaves
+a native session unchanged. `ks_effects_picker` selects filter for
+kind 0 and clip-path for 1. Route 0 means unlinked web, route 1
+native and route 2 linked web. Status 0 admits the result, 1 refuses
+unlinked input, 2 rejects bad input and 3 requests larger buffers.
+
+Filter results give the count of six-u32 rows. Clip results carry
+the shapes group's `KsClipPath`. Supply 130 shape words, seven u32
+words per path segment and nine scratch words per authored command.
+A URL borrows its source span until the caller copies it.

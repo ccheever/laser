@@ -23,3 +23,5 @@ animation	missing_inset	if kind>=6 or not ks_timeline_is_linked(state)	if kind>=
 byte_keys	weak_lifetime	if item.id!=id or item.refs==0 or item.refs==0xffffffff	if item.id!=id or item.refs==0xffffffff
 borders	wrong_side	let shadowed=side==0 or side==3	let shadowed=side==1 or side==3
 grammar_ops	shadow_mode	if mode>2 or not num_utf8(s)	if mode>=2 or not num_utf8(s)
+box_controls	control_switch	key: b"switch-width",col: 0	key: b"switch-height",col: 0
+effect_link	timeline_only	linked: (state.flags&2)!=0	linked: (state.flags&1)!=0

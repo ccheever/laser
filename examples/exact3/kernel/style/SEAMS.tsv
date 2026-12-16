@@ -120,12 +120,12 @@ theme::Entry	payload	kernel/style/src/style/theme.rs,kernel/style/src/style/them
 wide::Table	map	kernel/style/src/style/wide.rs,kernel/style/src/style/wide/reclaim.rs	740	published
 exact_svg_parse::Path	storage	kernel/style/src/clip.rs,kernel/style/src/corner.rs,kernel/style/src/svg/shape.rs	721	open
 border::color_publication	callback	kernel/style/src/style/border.rs,kernel/style/src/style/profiled.rs,kernel/style/src/style/wide.rs	690	published
-control::metric_lookup	callback	kernel/style/src/control.rs,kernel/style/src/style/metrics.rs	656	open
+control::metric_lookup	callback	kernel/style/src/control.rs,kernel/style/src/style/metrics.rs	656	published
 BasicShape	storage	kernel/style/src/clip.rs,kernel/style/src/shape.rs	651	published
 GlyphShadow	payload	kernel/style/src/style/shadow.rs,kernel/style/src/style/wide/marks.rs	593	published
 effects::Effects	object	kernel/style/src/clip.rs,kernel/style/src/style/effects.rs,kernel/style/src/svg/filter.rs	541	published
-effects::grammar_link	callback	kernel/style/src/clip.rs,kernel/style/src/style/effects.rs,kernel/style/src/svg/filter.rs	541	open
-effects::picker	callback	kernel/style/src/clip.rs,kernel/style/src/style/effects.rs,kernel/style/src/svg/filter.rs	541	open
+effects::grammar_link	callback	kernel/style/src/clip.rs,kernel/style/src/style/effects.rs,kernel/style/src/svg/filter.rs	541	published
+effects::picker	callback	kernel/style/src/clip.rs,kernel/style/src/style/effects.rs,kernel/style/src/svg/filter.rs	541	published
 Monospace	object	kernel/style/src/mono_text.rs	537	published
 exact_schema::text::Paragraph	payload	kernel/style/src/mono_text.rs	537	open
 exact_schema::text::TextRun	payload	kernel/style/src/mono_text.rs	537	open

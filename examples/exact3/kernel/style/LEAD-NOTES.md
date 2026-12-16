@@ -453,6 +453,7 @@ The group's coverage ledger records which Rust calls still need an adapter.
 
 - From `paint` import `ks_color_parse_light_dark` for `ColorValue::parse_light_dark`, `ks_color_reference_css` for `ColorValue::reference_css`, `ks_color_wire_text` for `ColorValue::wire_text`, `ks_color_resolve` for `ColorValue::resolve`, `ks_color_fallback` for `ColorValue::fallback`.
 - From `borders` import `ks_border_color_publication` for `border::color_publication`.
+- From `effect_link` import `ks_effects_grammar_link` for `effects::grammar_link`, `ks_effects_picker` for `effects::picker`.
 
 ### environment
 
@@ -482,10 +483,12 @@ The group's coverage ledger records which Rust calls still need an adapter.
 - From `calculation` import `ks_calc_parse_dimension` for `calc::parse_dimension`, `ks_calc_expression_lookup` for `calc::expression_lookup`.
 - From `insets` import `ks_relative_unit_px` for `relative::unit_px`, `ks_metrics_override` for `metrics::override`.
 - From `variables` import `ks_scale_substitute` for `scale::substitute`, `ks_theme_measurement` for `theme::measurement`, `ks_theme_recorded` for `theme::recorded`.
+- From `box_controls` import `ks_control_metric_lookup` for `control::metric_lookup`.
 
 ### properties_text
 
 - From `projection` import `ks_style_props_row_projection` for `StyleProps::row_projection`.
+- From `box_controls` import `ks_control_metric_lookup` for `control::metric_lookup`.
 
 ### roles
 
@@ -502,6 +505,10 @@ The group's coverage ledger records which Rust calls still need an adapter.
 - From `calculation` import `ks_calc_substitution` for `calc::substitution`.
 - From `validation` import `ks_rows_nested_finite` for `RowValue::nested_finite`.
 
+### shapes
+
+- From `effect_link` import `ks_effects_grammar_link` for `effects::grammar_link`, `ks_effects_picker` for `effects::picker`.
+
 ### storage
 
 - From `projection` import `ks_style_props_row_projection` for `StyleProps::row_projection`.
@@ -511,6 +518,7 @@ The group's coverage ledger records which Rust calls still need an adapter.
 - From `paint` import `ks_color_parse_light_dark` for `ColorValue::parse_light_dark`, `ks_color_reference_css` for `ColorValue::reference_css`, `ks_color_wire_text` for `ColorValue::wire_text`, `ks_color_resolve` for `ColorValue::resolve`, `ks_color_fallback` for `ColorValue::fallback`.
 - From `validation` import `ks_rows_nested_finite` for `RowValue::nested_finite`.
 - From `insets` import `ks_env_region_substitution` for `Env::region_substitution`.
+- From `effect_link` import `ks_effects_grammar_link` for `effects::grammar_link`, `ks_effects_picker` for `effects::picker`.
 
 ### timelines
 
