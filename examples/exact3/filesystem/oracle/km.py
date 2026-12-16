@@ -27,7 +27,9 @@ def digest(name):
 saved = json.loads(Path("oracle/prior-sweep.json").read_text())
 same_inputs = all(digest(p) == h for p, h in saved["inputs"].items())
 retained = {}
-known = {key(r): r["reason"] for r in read("mutation-survivors.tsv")}
+# The standalone NT module has its own import tests and mutation gate.
+known = {key(r): r["reason"] for r in read("mutation-survivors.tsv")
+         if r["file"] != "shared/fs_nt.lsrk"}
 seen = set()
 sampled = set()
 total = refused = 0

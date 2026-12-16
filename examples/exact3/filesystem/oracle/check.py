@@ -8,6 +8,7 @@ import platform
 import re
 import shlex
 import subprocess
+import sys
 
 s = Path(os.environ["TMPDIR"])
 pins = os.environ
@@ -26,11 +27,12 @@ if "git=" + pin not in evidence["compiler_version"].split():
     raise SystemExit("LASER does not match K_PIN")
 failed = []
 output_lock = Lock()
+report_path = Path("evidence.json")
 
 
 def save():
     with output_lock:
-        Path("evidence.json").write_text(json.dumps(evidence, indent=2) + "\n")
+        report_path.write_text(json.dumps(evidence, indent=2) + "\n")
 
 
 def run(rung, name, args, cwd=Path(".")):
@@ -48,6 +50,11 @@ def run(rung, name, args, cwd=Path(".")):
         counts = map(sum, zip(*(map(int, row) for row in matches)))
         entry["passed"], entry["failed"], entry["ignored"] = counts
     for key, pattern in [
+        ("nt_tests", r"(\d+) imported NT tests passed"),
+        ("nt_controls", r"(\d+) targeted NT mutations rejected"),
+        ("nt_jobs", r"(\d+) scripted NT jobs passed"),
+        ("nt_names", r"(\d+) NT paths matched pinned Rust"),
+        ("nt_live", r"(\d+) live NT jobs passed"),
         ("pin_tests", r"(\d+) imported pin tests passed"),
         ("ordered_completions", r"(\d+) ordered completions matched std::fs"),
         ("imported_walks", r"(\d+) imported Directory walks passed"),
@@ -104,6 +111,14 @@ def run(rung, name, args, cwd=Path(".")):
         by_type = re.search(r"refusals (\[.*\])", text)
         if by_type:
             entry["refusals"] = dict(zip(("json", "index", "base64"), json.loads(by_type[1])))
+    if name == "nt":
+        lean = re.search(r"(\d+)/(\d+) sites Lean-certified", text)
+        if lean:
+            entry["sites"] = int(lean[2])
+        dll = re.search(r"Win64 DLL sha256 (\w+)", text)
+        if dll:
+            entry["win64_dll_sha256"] = dll[1]
+        entry["skipped"] = re.findall(r"^.*skipped.*$", text, re.M)
     if name == "kmutate":
         saved = re.search(r"^Retained kmutate results (.*)$", text, re.M)
         if saved:
@@ -123,6 +138,26 @@ def run(rung, name, args, cwd=Path(".")):
 def stage(rung, name):
     return run(rung, name, ["bash", f"oracle/{name}.sh"])
 
+
+# Refresh just this independent module when adding an export to a
+# measured checkout. Keep the prior host, pins and all dependent failures.
+nt_only = sys.argv[1:] == ["nt"]
+if nt_only:
+    previous = json.loads(report_path.read_text()) if report_path.exists() else {}
+    if all(previous.get(k) == v for k, v in evidence.items() if k != "rungs"):
+        evidence = previous
+        evidence["rungs"]["1"] = [r for r in previous["rungs"]["1"] if r["name"] != "nt"]
+    else:
+        # A standalone check on a different host cannot refresh the main report.
+        report_path = s / "nt-evidence.json"
+
+nt = run(1, "nt", ["python3", "-u", "oracle/nt.py"])
+if nt_only:
+    prior = [n for n in evidence.get("failed_steps", []) if n != "nt"]
+    evidence["failed_steps"] = prior + failed
+    evidence["passed"] = not evidence["failed_steps"]
+    save()
+    raise SystemExit(nt["exit"])
 
 run(1, "snapshot", ["python3", "../base/refresh.py", "vendor/base"])
 reference = stage(2, "reference")

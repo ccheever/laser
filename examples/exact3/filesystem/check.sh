@@ -19,6 +19,8 @@ if [ "$#" = 1 ] && [ "$1" = bench ]; then
     bash oracle/reference.sh
     bash oracle/build.sh
     python3 oracle/bench.py
+elif [ "$#" = 1 ] && [ "$1" = nt ]; then
+    python3 -u oracle/check.py nt
 else
     test "$#" = 0
     python3 -u oracle/check.py

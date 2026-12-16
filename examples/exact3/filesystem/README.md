@@ -26,11 +26,23 @@ retained batch. The [live walk](oracle/walk.rs) compares bounded
 batches with the stock library, renames and replaces a child path,
 reads through the retained child and resumes the parent's original batch.
 
+## Held Directory for toolchain
+
+The [NT job](shared/fs_nt.lsrk) borrows a Windows directory by lease
+slot and generation. K validates the spelling, chooses the access and
+no-follow flags, checks each retained handle for reparse points, assembles
+volume and file numbers, and orders transfer or cleanup. The
+[Win64 driver](shared/fs_nt_driver.c) supplies the raw host calls.
+[EXPORTS.md](EXPORTS.md#held-directory-for-toolchain-on-windows) lists
+the files to vendor and the six-word completion for xtc_win_step.
+The two toolchain files have 272 lines and belong to that crate.
+
 ## Interface and ownership
 
 The table maps Unix backend reexports to joined K functions and records.
-The binary has no public Rust API. The NT implementation and its tests
-stay untouched under the platform rule. The live evidence is from Linux x86-64.
+The binary has no public Rust API. The Windows entries below cover
+only the portable logic of the held-directory job. Live filesystem
+evidence comes from Linux x86-64.
 
 | Rust | K counterpart | State and publication |
 |---|---|---|
@@ -49,8 +61,9 @@ stay untouched under the platform rule. The live evidence is from Linux x86-64.
 | link, rename | fs_publish | K supplies both parent handles and names |
 | write, write_checked, write_cached | fs_write | K owns temp name, sync policy, commit check and cleanup |
 | visit_files | fs_visit | K owns the traversal cursor, paths, filter and visitor result |
-| Windows metadata_with_identity, kind_with_times | untouched | NT host needs same-handle metadata and timestamps |
-| Windows open_confined | untouched | NT handle-relative lookup |
+| Windows identity, child, kind_with_times | FsNtInfo, fs_nt_begin, fs_nt_complete | K requests inspection of the retained directory or one child, including timestamps for kind 3 |
+| Windows open_confined, file for reading | fs_nt_validate, fs_nt_begin, fs_nt_complete, fs_nt_take | K validates each component before lookup and rejects reparse points on the opened handle |
+| Windows metadata_with_identity, root | untouched | Caller acquires the first handle and owns Win32 path resolution |
 | Windows lock_stream | untouched | NT alternate stream and directory identity |
 | Windows private_child, private_file | untouched | NT discovery and private ACLs |
 | main, read_request, operate, response, emit | fs_step, fs_terminal | K owns request, reply, session and publication, host supplies line transport |
@@ -139,6 +152,25 @@ retains a root and independent parent and lock handles. The host must
 not repeat an effect or change prior input while a request is pending.
 See [research.md](research.md) for costs, earlier failures and limits.
 
+## Windows job check
+
+`./check.sh nt` runs the standalone job stage of the full check.
+It refreshes only that entry in evidence.json on a matching host and
+pins. A different host or pin gets a separate nt-evidence.json under
+the work directory. On Linux the tests exercise K and a scripted host
+using the actual driver, plus a Rust comparison of component names.
+With Clang, llvm-dlltool, llvm-readobj and lld-link the check also links
+a Win64 DLL and verifies its imports and exports. The optional
+`bash oracle/nt_consumer.sh` exercises the toolchain sources when that
+sibling checkout is present.
+
+To exercise live NT, copy `$CARGO_TARGET_DIR/filesystem-work/nt/fs_nt.dll`
+and [nt_live.py](oracle/nt_live.py) to Windows x64. Run
+`python nt_live.py fs_nt.dll` with 64-bit CPython on a filesystem
+supporting junctions. It replaces a root path while the original is
+held, reads the original bytes, checks identity and times, and tries
+both final and intermediate junctions. This step is unrun on Linux.
+
 ## Evidence and exclusions
 
 The stock capture module includes tests.rs verbatim. It intercepts
@@ -220,7 +252,10 @@ constructed test Values. The production adapter has no serde derives.
 
 The K directory stream uses POSIX fdopendir, readdir and closedir with
 platform flags selected by K. Linux is exercised live. The independent audit exercised
-the Darwin CLI. The revised full harness still needs a Darwin run. The NT backend and its tests remain untouched. Rust supplies
+the Darwin CLI. The revised full harness still needs a Darwin run.
+The NT job has rung 1 evidence. Windows root acquisition, ACLs,
+mutations, enumeration, alternate streams, locking and the Windows
+test file remain in Rust. For the Unix backend Rust supplies
 kernel calls, ABI conversions, physical loans, callbacks and standard
 line I/O. Inventory hashes through the same 64 KiB window regardless
 of file length. Get expands Base64 backward in place. The input line,
@@ -240,8 +275,9 @@ and destination writes in copy can still replay earlier work. The
 read boundaries and a sparse file larger than 4 GiB. See
 [the response](AUDIT-RESPONSE.md) for measurements and limits.
 
-Local K sources contain 3,973 lines including 1,614 lines of tests.
+Local K sources contain 4,199 lines including 1,614 lines of tests.
 Excluded scaffolding comprises 634 Rust lines under oracle/adapter
-(286 library, 235 host, 96 private test bridge and 17 CLI), 2,336 lines
-of harness code directly under oracle/ and 25 lines of check.sh.
+(286 library, 235 host, 96 private test bridge and 17 CLI), 3,030 lines
+of harness code directly under oracle/ (including 209 lines of NT K
+tests), 137 lines of Win64 C and header, and 27 lines of check.sh.
 Vendor files, fixtures, compiler probes and bindings are separate.

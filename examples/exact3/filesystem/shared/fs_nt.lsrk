@@ -1,0 +1,226 @@
+// One Windows job borrows host slot 0 for its lifetime. Slots 1 and 2
+// alternate between the current parent and the newly opened component.
+// No raw HANDLE crosses this boundary. Paths are pinned UTF-16LE bytes.
+pub record FsNtInfo:
+	volume: u64
+	number: u64
+	size: u64
+	attributes: u32
+	written: i64
+	changed: i64
+
+pub record FsNtReply:
+	slot: u32
+	generation: u32
+	ticket: u64
+	op: u32
+	error: u32
+	attributes: u32
+	volume: u32
+	index_high: u32
+	index_low: u32
+	size_high: u32
+	size_low: u32
+	written: i64
+	changed: i64
+
+pub record FsNtJob:
+	slot: u32
+	generation: u32
+	ticket: u64
+	kind: u32
+	op: u32
+	status: u32
+	error: u32
+	parent: u32
+	child: u32
+	result: u32
+	start: u32
+	end: u32
+	length: u32
+	access: u32
+	options: u32
+	held: FsNtInfo
+	info: FsNtInfo
+
+fn fs_nt_info(r: FsNtReply) -> FsNtInfo:
+	let number=(as_u64(r.index_high)<<32)|as_u64(r.index_low)
+	let size=(as_u64(r.size_high)<<32)|as_u64(r.size_low)
+	return FsNtInfo(volume: as_u64(r.volume), number:, size:, attributes: r.attributes, written: 0, changed: 0)
+
+fn fs_nt_unit(path: Slice[u8], i: u32) -> u32:
+	return as_u32(path[i])|(as_u32(path[i+1])<<8)
+
+fn fs_nt_upper(c: u32) -> u32:
+	if c>=97 and c<=122: return c-32
+	return c
+
+fn fs_nt_device(path: Slice[u8], start, stop: u32) -> bool:
+	let n=stop-start
+	if n!=6 and n!=8 and n!=12: return false
+	let a=fs_nt_upper(fs_nt_unit(path:, i: start))
+	let b=fs_nt_upper(fs_nt_unit(path:, i: start+2))
+	let c=fs_nt_upper(fs_nt_unit(path:, i: start+4))
+	if a>127 or b>127 or c>127: return false
+	let tag=(a<<16)|(b<<8)|c
+	if n==6: return tag==0x434f4e or tag==0x50524e or tag==0x415558 or tag==0x4e554c
+	let d=fs_nt_unit(path:, i: start+6)
+	if n==8:
+		if tag!=0x434f4d and tag!=0x4c5054: return false
+		return (d>=49 and d<=57) or d==185 or d==178 or d==179
+	return tag==0x434c4f and fs_nt_upper(d)==67 and fs_nt_upper(fs_nt_unit(path:, i: start+8))==75 and fs_nt_unit(path:, i: start+10)==36
+
+fn fs_nt_end(path: Slice[u8], start: u32) -> u32:
+	facets no_gc, fuel
+	var i=start
+	while i<path.len:
+		let c=fs_nt_unit(path:, i:)
+		if c==47 or c==92: break
+		i+=2
+	return i
+
+// Validate all components before any lookup can return "missing".
+pub fn fs_nt_validate(path: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if path.len%2!=0: return 3
+	var start: u32=0
+	while start<path.len:
+		let stop=fs_nt_end(path:, start:)
+		if stop==start: return 1
+		var dot=stop
+		var i=start
+		while i<stop:
+			let c=fs_nt_unit(path:, i:)
+			if c==46 and dot==stop: dot=i
+			if c<32 or c==58 or c==42 or c==63 or c==34 or c==60 or c==62 or c==124: return 1
+			i+=2
+			if c>=0xd800 and c<=0xdfff:
+				if c>=0xdc00 or i==stop: return 3
+				let low=fs_nt_unit(path:, i:)
+				if low<0xdc00 or low>0xdfff: return 3
+				i+=2
+		let last=fs_nt_unit(path:, i: stop-2)
+		if last==46 or last==32 or fs_nt_device(path:, start:, stop: dot): return 1
+		if stop-start>510: return 2
+		if stop==path.len: return 0
+		start=stop+2
+	return 1
+
+// Kinds 0 held identity, 1 directory, 2 regular file, 3 kind and times.
+// The ticket comes from the borrowing job and never wraps within this walk.
+pub fn fs_nt_begin(slot, generation, kind: u32, ticket: u64, path: Slice[u8]) -> FsNtJob:
+	facets no_gc, fuel
+	let zero=FsNtInfo(volume: 0, number: 0, size: 0, attributes: 0, written: 0, changed: 0)
+	var j=FsNtJob(slot:, generation:, ticket:, kind:, op: 0, status: 9, error: 0, parent: 0, child: 0, result: 0, start: 0, end: 0, length: path.len, access: 0, options: 0, held: zero, info: zero)
+	if slot==0 or generation==0 or kind>3 or ticket==0: return j
+	if ticket>0xffffffffffffffff-4*as_u64(path.len)-8: return j
+	if kind==0 and path.len!=0: return j
+	j.status=0
+	j.op=1
+	return j
+
+pub fn fs_nt_reply(j: FsNtJob) -> FsNtReply:
+	return FsNtReply(slot: j.slot, generation: j.generation, ticket: j.ticket, op: j.op, error: 0, attributes: 0, volume: 0, index_high: 0, index_low: 0, size_high: 0, size_low: 0, written: 0, changed: 0)
+
+fn fs_nt_next(edit j: FsNtJob, op: u32) -> bool:
+	j.ticket+=1
+	j.op=op
+	return true
+
+fn fs_nt_drain(edit j: FsNtJob) -> bool:
+	if j.child!=0: return fs_nt_next(edit j:, op: 5)
+	if j.parent!=0: return fs_nt_next(edit j:, op: 6)
+	j.op=0
+	return true
+
+fn fs_nt_open(edit j: FsNtJob, path: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	j.end=fs_nt_end(path:, start: j.start)
+	j.child=1
+	if j.parent==1: j.child=2
+	// SYNCHRONIZE | FILE_READ_ATTRIBUTES, synchronous and no-follow.
+	j.access=0x100080
+	j.options=0x200020
+	if j.end!=j.length or j.kind==1:
+		j.access=j.access|0x21
+		j.options=j.options|1
+	else if j.kind==2: j.access=j.access|1
+	return fs_nt_next(edit j:, op: 2)
+
+fn fs_nt_advance(edit j: FsNtJob, path: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if j.end==j.length:
+		j.result=j.child
+		j.child=0
+		j.op=0
+		return true
+	j.parent=j.child
+	j.child=0
+	j.start=j.end+2
+	return fs_nt_open(edit j:, path:)
+
+// Report the actual effect even on cancellation. Returning false consumes
+// nothing. The same pinned path and matching receipt are required to resume.
+pub fn fs_nt_complete(edit j: FsNtJob, path: Slice[u8], r: FsNtReply, cancel: bool) -> bool:
+	facets no_gc, fuel
+	let op=j.op
+	if op==0 or op!=r.op or j.ticket!=r.ticket or j.slot!=r.slot or j.generation!=r.generation or path.len!=j.length: return false
+	if op==2 and r.error!=0: j.child=0
+	if op==4 or op==6: j.parent=0
+	if op==5: j.child=0
+	if j.status==0:
+		if r.error!=0:
+			j.status=7
+			j.error=r.error
+		else if cancel: j.status=8
+	if j.status!=0: return fs_nt_drain(edit j:)
+	if op==1:
+		j.held=fs_nt_info(r)
+		if (r.attributes&1024)!=0: j.status=4
+		else if (r.attributes&16)==0: j.status=5
+		else if j.kind!=0:
+			// Only open_confined accepts a relative path. child and
+			// kind_with_times take a single name under the held parent.
+			if j.kind!=2 and path.len%2==0 and fs_nt_end(path:, start: 0)!=path.len: j.status=1
+			else: j.status=fs_nt_validate(path)
+		if j.status!=0 or j.kind==0:
+			j.op=0
+			return true
+		return fs_nt_open(edit j:, path:)
+	if op==2: return fs_nt_next(edit j:, op: 3)
+	if op==3:
+		j.info=fs_nt_info(r)
+		let dir=(r.attributes&16)!=0
+		if (r.attributes&1024)!=0: j.status=4
+		else if (j.options&1)!=0 and not dir: j.status=5
+		else if j.end==j.length and j.kind==2 and dir: j.status=6
+		if j.status!=0: return fs_nt_drain(edit j:)
+		if j.kind==3 and j.end==j.length: return fs_nt_next(edit j:, op: 7)
+	if op==7:
+		var info=j.info
+		info.written=r.written
+		info.changed=r.changed
+		j.info=info
+	if j.parent!=0: return fs_nt_next(edit j:, op: 4)
+	return fs_nt_advance(edit j:, path:)
+
+// Transfer exactly one validated handle index. Slot 0 always remains borrowed.
+pub fn fs_nt_take(edit j: FsNtJob) -> u32:
+	if j.op!=0 or j.status!=0: return 0
+	let result=j.result
+	j.result=0
+	return result
+
+// Six-word xtc_win_step completion. The consumer supplies its own ticket
+// and opaque handle id after moving the validated handle into its table.
+pub fn fs_nt_toolchain(j: FsNtJob, ticket, handle: u64, edit words: Slice[u64]) -> bool:
+	if j.op!=0 or j.kind<1 or j.kind>2 or j.status>=8 or ticket==0 or words.len!=6: return false
+	if j.status==0 and (j.result!=0 or handle==0): return false
+	if j.status!=0 and handle!=0: return false
+	words[0]=ticket
+	words[1]=handle
+	words[2]=as_u64(as_u32(j.status!=0))
+	words[3]=as_u64(as_u32(j.error==2 or j.error==3))
+	words[4]=as_u64(as_u32(j.status==7))
+	words[5]=as_u64(as_u32(j.error==267 or j.status==5))
+	return true

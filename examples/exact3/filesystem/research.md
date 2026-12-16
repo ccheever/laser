@@ -734,3 +734,58 @@ matched. K took 74.4107 s and Rust took 10.9019 s. These individual
 samples came from a shared machine. Streaming inventory bounds the
 payload window, while a single large request or retained aggregate
 still needs to fit one u32 extent.
+
+## Toolchain held Directory on Update 7
+
+[observed] The two earlier contract/cli exports already cover both
+requests. The toolchain caller needs an NT directory lease and a
+six-word response for xtc_win_step. The 272 waiting lines belong
+to toolchain. The K job uses explicit slot, generation and ticket
+fields. A native HANDLE never occupies the Unix Directory fd field.
+K retains the root identity separately from each queried child. Two
+temporary slots suffice because a child is inspected before the prior
+owned parent can be dropped.
+
+[observed] Directory::child takes a single name. Only open_confined
+accepts a path and normalizes both separators. A missing component
+must never conceal an invalid later name. The first implementation
+allowed a multi-component child. The single-name tests now check
+both separators. For this host boundary the loan carries the raw
+little-endian Windows code units. The job rejects unpaired surrogates
+and limits components in UTF-16 units. The borrower guarantees the
+same backing bytes across callbacks. The completion checks length and
+request identity. It cannot detect substitution of an equal-length
+loan. The host must also keep the leased root bound and live.
+Unlike the Rust try_clone path, borrowing has no duplicate-handle
+failure. Times and the identity query use the same file handle, in a
+different order from Rust. These are limits on equivalence.
+
+[observed] Running `./check.sh nt` on Linux x86-64 refreshed the NT
+entry in evidence.json. The other entries retain the earlier run and
+its dependent failures. Native Lean certified 43 of 62 sites and kept
+19 runtime checks. Nine import tests passed on optimized native,
+ASan/UBSan and Pilot. The first mutation sample missed eight edits.
+New device, surrogate and reply vectors reduced this to two equivalent
+edits. After the leaf correction the new sample exposed the COM9 and
+forbidden-character gaps. The final run rejected 39 of 40 with zero
+timeouts. Clearing a zero result on a pending or failed job is
+equivalent. See mutation-survivors.tsv. Six targeted edits each failed
+their designated tests.
+
+[observed] The transport passed 12 scripted jobs. The optimized K
+validator matched 1,000,734 path classifications from the pinned
+Rust name function applied component by component. Only the test
+harness extracts name and refuse. The standalone K build requires
+neither Rust nor the toolchain crate. A separate
+`bash oracle/nt_consumer.sh` probe ran the actual XtcFileLease
+and xtc_win_step functions from this checkout on all three engines.
+It checked success, optional absence, OS failure and a reparse point.
+No other crate's production code was copied into the port.
+
+[observed] Clang and LLD produced an x86-64 PE DLL with six imports
+and eight exports. The driver has no Rust dependency. The host has no
+Windows kernel. The Windows junction and replacement smoke test and
+the original Windows suite remain unrun. The portable subset of
+directory_windows.rs is partial at rung 1. This gives no evidence of
+live NT parity or NT performance. The previous timing and RSS samples
+apply only to the Unix workload.

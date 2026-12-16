@@ -53,6 +53,28 @@
         "imported_walks": 4,
         "shared_approved": 13,
         "shared_sites": 43
+      },
+      {
+        "name": "nt",
+        "cwd": ".",
+        "command": "python3 -u oracle/nt.py",
+        "exit": 0,
+        "log": "check-nt.log",
+        "nt_tests": 9,
+        "nt_controls": 6,
+        "nt_jobs": 12,
+        "nt_names": 1000734,
+        "seeded": 40,
+        "refused": 39,
+        "survived": 1,
+        "approved": 43,
+        "residual": 19,
+        "verified_sites": 43,
+        "sites": 62,
+        "win64_dll_sha256": "e7aa7ff01148767447d466752f26f62b836a38228a7fddfb831f7777cbd13fe1",
+        "skipped": [
+          "Live NT skipped on linux"
+        ]
       }
     ],
     "2": [
