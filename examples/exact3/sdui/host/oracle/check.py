@@ -71,7 +71,7 @@ if full:
 from join import joined
 code=joined(True)
 (work/'host.lsrk').write_text(code)
-tests=Path('oracle/replay.lsrk').read_text()+'\n'+Path('oracle/vectors.lsrk').read_text()
+tests=Path('oracle/stream.lsrk').read_text()+'\n'+Path('oracle/replay.lsrk').read_text()+'\n'+Path('oracle/vectors.lsrk').read_text()
 if mode in (['sample'],['replay']): tests+='\n'+Path('oracle/edges.lsrk').read_text()
 test_code=joined(True,tests)
 (work/'suite.lsrk').write_text(test_code+'\n'+tests)
