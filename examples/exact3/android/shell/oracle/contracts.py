@@ -47,7 +47,7 @@ fn stock_time(tv_sec:i64, tv_nsec:i64)->u64 {
     else:
         raise AssertionError('accepted stock-only union')
     data,rows=probe('public')
-    require_calls(rows,{'ash_derive','ash_extent','ash_union','ash_clock_request','ash_clock','ash_negative','ash_wall','ash_nanos','ash_pad','ash_pad_path'})
+    require_calls(rows,{'ash_derive','ash_extent','ash_union','ash_clock_request','ash_clock','ash_negative','ash_wall','ash_nanos','ash_pad','ash_pad_path','ash_pad_link','ash_pad_next','ash_pad_words'})
     _,changed=probe('changed')
     require_calls(changed,{'ash_derive','ash_extent','ash_union','ash_clock_request','ash_clock','ash_negative','ash_wall','ash_nanos','ash_register'})
     view,*sizes=data.splitlines()

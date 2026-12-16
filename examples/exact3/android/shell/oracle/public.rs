@@ -33,10 +33,11 @@ mod mixed {
     pub fn time(seconds: u64, nanos: u64) -> u64 {
         stamp_ns(seconds, nanos)
     }
+    pub fn released(pads: &PadReservations) -> bool { pads.root.pins.is_empty() && pads.root.live==[0;4] }
     pub fn max_words(pads: &PadReservations) -> usize {
-        pads.root.iter().flatten()
-            .flat_map(|dir| dir.iter().flatten())
-            .flat_map(|dir| dir.iter().flatten())
+        pads.root.iter()
+            .flat_map(|dir| dir.iter())
+            .flat_map(|dir| dir.iter())
             .map(|page| page.len()).max().unwrap_or(0)
     }
 }
@@ -271,6 +272,18 @@ fn boundaries() {
     assert_eq!(reference.count(), pads.count());
     assert_eq!(reference.admit(release,0),pads.admit(release,0));
     assert_eq!(reference.count(),pads.count());
+    let snapshot=pads.clone();
+    let expected:Vec<_>=reference.devices().collect();
+    for &device in expected.iter().rev() {
+        assert_eq!(reference.remove(device),pads.remove(device));
+        assert!(reference.devices().eq(pads.devices()));
+        assert_eq!(reference.count(),pads.count());
+    }
+    assert!(snapshot.devices().eq(expected));
+    assert_eq!(mixed::max_words(&pads),0);
+    assert!(mixed::released(&pads));
+    assert!(pads.admit(button(i32::MAX,true),3));
+    assert_eq!(pads.devices().collect::<Vec<_>>(),[i32::MAX]);
 }
 fn main() {
     let mode = std::env::args().nth(1).unwrap();

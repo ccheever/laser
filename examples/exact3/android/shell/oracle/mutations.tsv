@@ -159,46 +159,46 @@ post.lsrk	110	1	==	!=	refused	1	if step==1: return 2
 post.lsrk	110	1	step==1	true	refused	1	if step==1: return 2
 post.lsrk	111	1	and	or	refused	1	if step==2 and wake: return 3
 post.lsrk	111	1	step==2 and wake	false	refused	2	if step==2 and wake: return 3
-input.lsrk	8	1	>=	>	refused	1	if not (value>=-2147483648.5 and value<2147483647.5): return 2147483648
-input.lsrk	11	1	>=	>	refused	1	if part>=0.5: return whole+1
-input.lsrk	31	1	==	!=	refused	1	if x==2147483648 or y==2147483648 or a==2147483648 or b==2147483648 or c==2147483648 or d==2147483648:
+input.lsrk	8	1	not (value>=-2147483648.5 and value<2147483647.5)	true	refused	2	if not (value>=-2147483648.5 and value<2147483647.5): return 2147483648
+input.lsrk	12	1	part< -0.5	false	refused	3	if part< -0.5: return whole-1
 input.lsrk	31	1	or	and	refused	1	if x==2147483648 or y==2147483648 or a==2147483648 or b==2147483648 or c==2147483648 or d==2147483648:
-input.lsrk	31	1	x==2147483648 or y==2147483648 or a==2147483648 or b==2147483648 or c==2147483648 or d==2147483648	true	refused	1	if x==2147483648 or y==2147483648 or a==2147483648 or b==2147483648 or c==2147483648 or d==2147483648:
-input.lsrk	31	1	==	!=	refused	1	if x==2147483648 or y==2147483648 or a==2147483648 or b==2147483648 or c==2147483648 or d==2147483648:
-input.lsrk	32	1	>	>=	refused	1	return ash_reach(x: ax-ox, y: ay-oy)>ash_reach(x: bx-ox, y: by-oy)
-input.lsrk	44	1	!=	==	refused	1	if device<0 or path.len!=3: return false
-input.lsrk	44	1	device<0 or path.len!=3	false	refused	1	if device<0 or path.len!=3: return false
-input.lsrk	44	1	<	<=	refused	1	if device<0 or path.len!=3: return false
+input.lsrk	37	1	(left<first)!=(right<second)	false	refused	4	if (left<first)!=(right<second): return left<first
+input.lsrk	44	1	false	true	refused	1	if device<0 or path.len!=3: return false
+input.lsrk	44	1	<	<=	refused	3	if device<0 or path.len!=3: return false
+input.lsrk	49	1	true	false	refused	2	return true
 input.lsrk	57	1	>	>=	refused	1	if device<0 or op>2: return 0
-input.lsrk	57	1	device<0 or op>2	true	refused	1	if device<0 or op>2: return 0
-input.lsrk	64	1	and	or	refused	1	let found=pos<end and t[pos]==key
-input.lsrk	64	1	<	<=	refused	1	let found=pos<end and t[pos]==key
-input.lsrk	64	1	==	!=	refused	1	let found=pos<end and t[pos]==key
-input.lsrk	66	1	found	true	refused	1	if found: held=t[pos+1]
-input.lsrk	66	1	found	false	refused	1	if found: held=t[pos+1]
-input.lsrk	67	1	==	!=	refused	1	if op==2:
-input.lsrk	67	1	op==2	true	refused	1	if op==2:
-input.lsrk	79	1	>=	>	refused	1	if index>=32: return 0
+input.lsrk	64	1	<	<=	refused	2	let found=pos<end and t[pos]==key
+input.lsrk	66	1	found	true	refused	2	if found: held=t[pos+1]
+input.lsrk	68	1	not found	true	refused	1	if not found: return 0
+input.lsrk	68	1	not found	false	refused	2	if not found: return 0
 input.lsrk	79	1	index>=32	false	refused	1	if index>=32: return 0
-input.lsrk	80	1	!=	==	refused	1	var active=value!=0
-input.lsrk	82	1	op==1	true	refused	1	if op==1:
-input.lsrk	82	1	op==1	false	refused	1	if op==1:
-input.lsrk	88	1	active	false	refused	1	if active: next=held|bit
-input.lsrk	90	1	not found	false	refused	1	if not found: booked+=1
-input.lsrk	90	1	not	(removed)	refused	1	if not found: booked+=1
-input.lsrk	96	1	freed!=0 and spare==0xffffffffffffffff	false	refused	1	if freed!=0 and spare==0xffffffffffffffff: return 3
+input.lsrk	80	1	!=	==	refused	3	var active=value!=0
+input.lsrk	82	1	==	!=	refused	1	if op==1:
+input.lsrk	83	1	(value&0x7fffffff)>=0x7f800000	false	refused	1	if (value&0x7fffffff)>=0x7f800000: return 0
+input.lsrk	84	1	!=	==	refused	1	active=(value&0x7fffffff)!=0
+input.lsrk	88	1	active	true	refused	2	if active: next=held|bit
+input.lsrk	90	1	not found	false	refused	2	if not found: booked+=1
+input.lsrk	90	1	not found	true	refused	2	if not found: booked+=1
+input.lsrk	92	1	held!=next	true	refused	2	if held!=next:
 input.lsrk	96	1	==	!=	refused	1	if freed!=0 and spare==0xffffffffffffffff: return 3
-input.lsrk	96	1	and	or	refused	1	if freed!=0 and spare==0xffffffffffffffff: return 3
-input.lsrk	97	1	<	<=	refused	1	if spare<1+booked-freed: return 0
-input.lsrk	99	1	end+2>t.len	true	refused	1	if end+2>t.len: return 2
-input.lsrk	101	1	>	>=	SURVIVED	3	while at>pos:
-input.lsrk	113	1	phase==0	true	refused	1	if phase==0:
-input.lsrk	113	1	==	!=	refused	1	if phase==0:
-input.lsrk	115	1	<=	<	refused	1	if not held and repeats<=0 and spare>=2: return 1
-input.lsrk	116	1	(phase==2 or phase==3) and same	true	refused	1	if (phase==2 or phase==3) and same: return 2
-input.lsrk	122	1	used>=64	true	refused	1	if used>=64: return 0
-input.lsrk	127	1	not ash_density(d)	false	refused	1	if not ash_density(d): return false
+input.lsrk	96	1	and	or	refused	2	if freed!=0 and spare==0xffffffffffffffff: return 3
+input.lsrk	98	1	not found	true	refused	1	if not found:
+input.lsrk	101	1	at>pos	false	refused	1	while at>pos:
+input.lsrk	114	1	same	false	refused	1	if same: return 3
+input.lsrk	115	1	not held and repeats<=0 and spare>=2	false	refused	1	if not held and repeats<=0 and spare>=2: return 1
+input.lsrk	115	1	and	or	refused	1	if not held and repeats<=0 and spare>=2: return 1
+input.lsrk	115	1	not held and repeats<=0 and spare>=2	true	refused	2	if not held and repeats<=0 and spare>=2: return 1
+input.lsrk	116	1	(phase==2 or phase==3) and same	false	refused	1	if (phase==2 or phase==3) and same: return 2
+input.lsrk	116	1	(phase==2 or phase==3) and same	true	refused	2	if (phase==2 or phase==3) and same: return 2
+input.lsrk	122	1	used>=64	false	refused	2	if used>=64: return 0
+input.lsrk	127	1	false	true	refused	2	if not ash_density(d): return false
 input.lsrk	129	1	and	or	refused	1	return ash_finite(f32_from_bits(x)/density) and ash_finite(f32_from_bits(y)/density)
+input.lsrk	135	1	!=	==	refused	1	if live.len!=4 or width>256 or index>=256: return 0xffffffff
+input.lsrk	135	1	live.len!=4 or width>256 or index>=256	true	refused	1	if live.len!=4 or width>256 or index>=256: return 0xffffffff
+input.lsrk	135	1	>=	>	refused	1	if live.len!=4 or width>256 or index>=256: return 0xffffffff
+input.lsrk	149	1	live.len!=4	false	refused	2	if live.len!=4: return 256
+input.lsrk	152	1	(live[i>>6]&(as_u64(1)<<(i&63)))!=0	false	refused	1	if (live[i>>6]&(as_u64(1)<<(i&63)))!=0: return i
+input.lsrk	159	1	devices>=256	true	refused	1	if devices>=256: return 0
 lifecycle.lsrk	7	1	q[4]!=0	false	refused	1	if q[4]!=0: return 0
 lifecycle.lsrk	7	1	!=	==	refused	1	if q[4]!=0: return 0
 lifecycle.lsrk	8	1	or	and	refused	1	let accepted=tag==4 or q[0]<63
