@@ -138,3 +138,6 @@ as_u64(nodes[at])==line	as_u64(nodes[at])!=line
 if not ses_edit_at(text:,pos: first): return 0	if not ses_edit_at(text:,pos: first): return -1
 The recorded declaration moved before replay.	The recorded declaration moved after replay.
 the source does not parse:	the source cannot parse:
+if row[5]<=i or row[5]>nodes.len/8	if row[5]<=i or row[5]>=2
+if attrs[a]==0: continue	if attrs[a]!=0: continue
+names.eq_at(start,property): return (as_u64(i+1)<<32)	names.eq_at(start,property): return (as_u64(i+2)<<32)

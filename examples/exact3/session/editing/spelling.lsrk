@@ -1,3 +1,9 @@
+// Escaping can expand the spelling beyond a u32 byte count. Check
+// the full logical length before narrowing it to a destination index.
+fn ses_edit_quoted_end(next: u64, capacity: u32) -> u32:
+	if next>as_u64(capacity): return 4294967295
+	return as_u32(next)
+
 // The source and expected spelling are borrowed from one checked edit.
 // Capture the diagnostic and its character position in the same pass.
 @export_abi
@@ -8,8 +14,7 @@ pub fn ses_edit_expectation(file, text: Slice[u8], first, end: u32, edit positio
 	var n=ses_edit_copy(s: b"The present spelling is ",at: 0,edit dst:)
 	if n>dst.len: return -1
 	let next=ks_debug_str(edit dst:,pos: as_u64(n),value: text.tail(first).take(end-first))
-	if next>as_u64(dst.len): return -1
-	n=ses_edit_copy(s: b" at ",at: as_u32(next),edit dst:)
+	n=ses_edit_copy(s: b" at ",at: ses_edit_quoted_end(next:,capacity: dst.len),edit dst:)
 	n=ses_edit_copy(s: file,at: n,edit dst:)
 	n=ses_edit_copy(s: b":",at: n,edit dst:)
 	n=ses_edit_decimal(value: range.start,at: n,edit dst:)

@@ -23,8 +23,9 @@ def install(tree):
     edited=edited[:edited.index("impl Targets {")]+target+edited[edited.index("type SourceFiles"):]
     edited=(edited[:edited.index("/// Keep the compiler's repair.")]+Path("oracle/adapter/failure.rs").read_text()
             +edited[edited.index('#[path = "edit_stage.rs"]'):])
-    edited=edited[:edited.index("fn proves_edit(")]+remove(edited)+Path("oracle/adapter/proof.rs").read_text()+edited[edited.index("/// Check an entry-file edit"):]
-    path.write_text(edited[:edited.index("fn header_end(")]+Path("oracle/adapter/header.rs").read_text()+edited[edited.index("fn element_attrs("):])
+    removal=Path("oracle/adapter/removal_input.rs").read_text()+Path("oracle/adapter/removal.rs").read_text()
+    driver=Path("oracle/adapter/header.rs").read_text()+removal+Path("oracle/adapter/proof.rs").read_text()
+    path.write_text(edited[:edited.index("fn header_end(")]+driver+edited[edited.index("/// Check an entry-file edit"):])
     path=tree/"session/src/edit_component.rs"
     src=path.read_text()
     src=src[:src.index("fn same_start(")]+src[src.index("pub(super) struct Compiled"):]
@@ -181,11 +182,11 @@ def prepare_calls(tree):
     (examples/"new_spelling.rs").write_text(Path("oracle/adapter/spelling.rs").read_text())
     helpers+='#[cfg(not(adapted))]\ninclude!("stock_spelling.rs");\n#[cfg(adapted)]\ninclude!("new_spelling.rs");\n'
 
-    helpers+=parent[parent.index("fn element_attrs("):parent.index("fn proves_edit(")]
+    helpers+='#[cfg(not(adapted))]\n'+parent[parent.index("fn element_attrs("):parent.index("fn proves_edit(")]
     (examples/"arg_helpers.rs").write_text(helpers)
     stock="use exact_plan::BindingKind;\nimpl Compiled<'_> {\n"+source[source.index("    pub(super) fn argument_edit("):source.index("pub(super) struct Compiled")]
     (examples/"stock_arg.rs").write_text(stock+'include!("edit_private.rs");\ninclude!("stock_proof.rs");\n')
-    (examples/"arg_remove.rs").write_text(remove(parent))
+    (examples/"arg_remove.rs").write_text(Path("oracle/adapter/removal_input.rs").read_text()+Path("oracle/adapter/removal.rs").read_text())
 
     (examples/"literal_input.rs").write_text(Path("oracle/adapter/literal_input.rs").read_text())
     (examples/"derives.rs").write_text(Path("oracle/adapter/plan.rs").read_text().split("fn edit_nodes")[0])
@@ -216,10 +217,17 @@ def prepare_proof(tree):
     examples=tree/"session/examples"
     source=(tree/"session/src/edit.rs").read_text()
     elements=source[source.index("fn offset("):source.index("fn line_start(")]
-    elements+=source[source.index("fn element_attrs("):source.index("fn proves_edit(")]
-    (examples/"elements.rs").write_text(elements+remove(source))
+    helpers=source[source.index("fn element_attrs("):source.index("fn proves_edit(")]
+    (examples/"elements.rs").write_text(elements)
+    (examples/"old_removal.rs").write_text(helpers+remove(source))
+    (examples/"removal_input.rs").write_text(Path("oracle/adapter/removal_input.rs").read_text())
+    (examples/"new_removal.rs").write_text(Path("oracle/adapter/removal.rs").read_text())
     (examples/"stock_proof.rs").write_text(source[source.index("fn proves_edit("):source.index("/// Check an entry-file edit")])
-    (examples/"proofs.rs").write_text(Path("oracle/proofs.rs").read_text())
+    tests=(tree/"session/src/edit_tests.rs").read_text()
+    case=tests[tests.index("fn removing_a_computed_style_names_that_it_reads_no_single_argument()"):]
+    source_text=case[case.index("    let src ="):case.index("    std::fs::write(")]
+    capture="fn removal_program() -> &'static str {\n"+source_text+"    src\n}\n"
+    (examples/"proofs.rs").write_text(Path("oracle/proofs.rs").read_text()+capture)
 
 def publication(source,live):
     start=source.index("impl Edit {")

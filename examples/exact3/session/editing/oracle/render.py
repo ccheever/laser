@@ -17,6 +17,15 @@ def replay():
     s=Path("oracle/replay.lsrk").read_text()
     for i,raw in enumerate(Path("oracle/vectors.jsonl").read_text().rstrip("\n").split("\n")):
         row=json.loads(raw)
+        if row[0]=="remove":
+            _,nodes,head,attrs,names,prop,answer,_=row
+            pack=lambda seq: lit(b"".join(x.to_bytes(4,"little") for x in seq))
+            code=0 if answer is None else (answer[0]<<32)|answer[1]
+            s+=f"""
+pub fn test_ses_edit_remove_{i}() -> bool:
+	return ses_edit_remove_case(nodes: {pack(nodes)},head: {pack(head)},attrs: {pack(attrs)},names: {lit(names)},property: {lit(prop)},expected: {code})
+"""
+            continue
         if row[0]=="record_at":
             _,text,nodes,start,slot,span,_,_,_,out=row
             assert bool(slot)==("Ok" in out)

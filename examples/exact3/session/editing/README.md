@@ -437,3 +437,21 @@ The standalone cases check the selected node, each span word, literal
 admission and refusal text. Earlier apply cases exercise the edit
 writer independently. The 776 answers matched and all 839 standalone
 tests passed on the three native arms and wasm32.
+
+## Choosing a proof removal
+
+For a parser-owned tree K walks a preorder projection. Each row has
+a full span, a node kind, an exclusive sibling list end and the
+attribute range. A match on a non-element without arguments ends
+that child list. A matching element or component use ends the search
+even when it lacks the requested written name. K returns the two
+one-based ordinals. Rust executes the removal, fetches expression
+extents and performs the requested span erasure and structural
+comparison on the syntax provider's objects.
+
+Thirty captures record exactly which attribute disappeared in the
+original component fixture. The 806 answers matched through generated
+bindings and 871 tests passed on native O3, ASan/UBSan, Pilot and wasm32.
+The spelling tests cover every short output length and a logical
+quote end above u32::MAX. Three of the five earlier spelling survivors
+now fail. The other two give equivalent results on every capacity.

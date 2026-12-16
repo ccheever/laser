@@ -3,6 +3,11 @@ use crate::ses_bindings as k;
 use contract_syntax::{Attr, File, Node, Span, VisitSpans};
 use std::ops::Range;
 include!("elements.rs");
+include!("removal_input.rs");
+#[cfg(not(adapted))]
+include!("old_removal.rs");
+#[cfg(adapted)]
+include!("new_removal.rs");
 #[cfg(not(adapted))]
 include!("stock_proof.rs");
 #[cfg(adapted)]
@@ -54,7 +59,68 @@ fn sample(before: &str, after: &str, cut: Range<usize>, literal: Option<&str>) {
     );
 }
 
+fn removal_cases() {
+    fn table(f: &File) -> Vec<(Span, Vec<Span>)> {
+        f.components
+            .iter()
+            .chain(&f.members)
+            .flat_map(|c| Node::walk(&c.view))
+            .map(|n| {
+                let attrs: &[Attr] = match n {
+                    Node::Element { attrs, .. } => attrs,
+                    Node::Use { args, .. } => args,
+                    _ => &[],
+                };
+                (n.span(), attrs.iter().map(|a| a.span).collect())
+            })
+            .collect()
+    }
+    let file = contract_syntax::parse(removal_program()).unwrap();
+    let rows = EditRemoval::new(&file);
+    let spans = table(&file);
+    for head in spans.iter().map(|r| r.0).chain([Span::point(99, 99)]) {
+        for name in [
+            "label",
+            "alpha",
+            "testId",
+            "opacity",
+            "margin-top",
+            "missing",
+        ] {
+            let mut next = file.clone();
+            let range =
+                remove(&mut next, head, name).map(|(a, b)| byte_range(removal_program(), a, b));
+            let changed = table(&next);
+            let mut answer = None;
+            for (i, ((_, old), (_, new))) in spans.iter().zip(&changed).enumerate() {
+                if old == new {
+                    continue;
+                }
+                let at = old.iter().position(|v| !new.contains(v)).unwrap();
+                let mut expected = old.clone();
+                expected.remove(at);
+                assert_eq!(&expected, new);
+                assert!(answer.replace([i + 1, at + 1]).is_none());
+            }
+            println!(
+                "{}",
+                serde_json::json!([
+                    "remove",
+                    rows.nodes,
+                    [head.line, head.col, head.end_col, head.source_id],
+                    rows.attrs,
+                    rows.names,
+                    name,
+                    answer,
+                    range
+                ])
+            );
+        }
+    }
+}
+
 pub fn cases() {
+    removal_cases();
     let a = "component App\n  view\n    h1 testId=\"target\" opacity=1\n      text \"Child\"\n";
     let b="component App\n  view\n    h1 testId=\"target\" opacity=0.5\n      text \"Child\" opacity=0.5\n";
     let i = a.find("opacity=1").unwrap() + 8;

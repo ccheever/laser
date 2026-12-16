@@ -39,7 +39,7 @@ def compare(run,tree,target,dest):
     (examples/"proof_projection.rs").write_text(proof)
     publish=publication((tree/"session/src/edit.rs").read_text(),False)
     (examples/"publication_projection.rs").write_text(publish)
-    body+=calls+failure+choice+proof+publish
+    body+=calls+failure+choice+proof+publish+Path("oracle/adapter/removal.rs").read_text()
     body+=Path("oracle/adapter/notice.rs").read_text()
     body+=Path("oracle/adapter/site.rs").read_text()
     body+=Path("oracle/adapter/recorded.rs").read_text()
