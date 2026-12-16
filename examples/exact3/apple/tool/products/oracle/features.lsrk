@@ -8,12 +8,35 @@ fn at_products_lattice_words(raw: Slice[u8], edit dst: Slice[u32]) -> u32:
 			if w.len>=4: dst[i]=w.read_u32_le(0)
 	return n
 
+fn at_products_lattice_same_words(a, b: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if a.len!=b.len: return false
+	for i in 0..<a.len:
+		if a[i]!=b[i]: return false
+	return true
+
 fn at_products_lattice_same_bytes(a, b: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	if a.len!=b.len: return false
 	for i in 0..<a.len:
 		if a[i]!=b[i]: return false
 	return true
+
+// With k answers the lattice asks for request k and publishes no flags.
+fn at_products_lattice_prefix(context: u32, app: Slice[u8], answers, want: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	var part: FixedArray[u32,256]=fixed_new()
+	var buf: FixedArray[u8,2048]=fixed_new()
+	var word: FixedArray[u64,1]=fixed_new()
+	word[0]=7
+	let p=at_products_features(context:, app:, answers:, edit requests: part.as_mut_slice(), edit script: buf.as_mut_slice(), edit flags: word.as_mut_slice())
+	if p<0: return false
+	let v=as_u64(p)
+	let k=as_u64(answers.len)
+	if ((v>>32)&255)!=1 or (v>>40)!=k+1 or word[0]!=0: return false
+	let upto=as_u32(2*k+2)
+	if upto>part.len or upto>want.len: return false
+	return at_products_lattice_same_words(a: part.as_slice().take(upto), b: want.take(upto))
 
 // The complete answers reproduce Rust's requests, sources, status and
 // flags. Every prefix asks for exactly the next request and publishes no
@@ -33,18 +56,10 @@ fn at_products_features_case(context: u32, app, answers, requests, script: Slice
 	let u=as_u64(r)
 	if (u&0xffffffff)!=as_u64(script.len) or ((u>>32)&255)!=as_u64(status) or (u>>40)!=as_u64(n): return false
 	if not at_products_lattice_same_bytes(a: buf.as_slice().take(script.len), b: script): return false
-	for i in 0..<m:
-		if got[i]!=want[i]: return false
+	if m>got.len or not at_products_lattice_same_words(a: got.as_slice().take(m), b: want.as_slice().take(m)): return false
 	if word[0]!=flags: return false
 	for k in 0..<n:
-		var part: FixedArray[u32,256]=fixed_new()
-		word[0]=7
-		let p=at_products_features(context:, app:, answers: a.as_slice().take(k), edit requests: part.as_mut_slice(), edit script: buf.as_mut_slice(), edit flags: word.as_mut_slice())
-		if p<0: return false
-		let v=as_u64(p)
-		if ((v>>32)&255)!=1 or (v>>40)!=as_u64(k+1) or word[0]!=0: return false
-		for i in 0..<2*k+2:
-			if part[i]!=want[i]: return false
+		if not at_products_lattice_prefix(context:, app:, answers: a.as_slice().take(k), want: want.as_slice()): return false
 	if script.len>0:
 		word[0]=7
 		let short=at_products_features(context:, app:, answers: a.as_slice().take(n), edit requests: got.as_mut_slice(), edit script: buf.as_mut_slice().take_mut(script.len-1), edit flags: word.as_mut_slice())
