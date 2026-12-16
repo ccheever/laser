@@ -4,5 +4,5 @@ cli/src/ops/explain.rs,77,src,complete,2,catalog/explain.lsrk catalog/archive.ls
 cli/src/ops/help.rs,25,src,complete,2,catalog/help.lsrk,Top and per-verb outcomes and unknown verb refusals in K. The Rust adapter decodes the foreign types.
 cli/src/ops/operations.rs,77,src,complete,2,catalog/operations.lsrk,52 row projections and 60 handler outcomes matched. Six directed faults refused.
 cli/src/ops/version.rs,19,src,complete,2,catalog/version.lsrk,Typed version result and text in K. Caller lends version and foreign metadata.
-cli/src/schema.rs,123,src,partial,2,catalog/input.lsrk catalog/output.lsrk catalog/envelope.lsrk catalog/failures.lsrk,52 schema pairs plus 85 failure texts. Two 127-level schema comparisons pending.
+cli/src/schema.rs,123,src,partial,2,catalog/input.lsrk catalog/output.lsrk catalog/envelope.lsrk catalog/failures.lsrk,K imports XcliParseFailure. Wasm checked 85 failures and depth 127. Generated and native checks pending.
 cli/tests/fixtures.rs,238,test,replayed,1,catalog/explain.lsrk catalog/archive.lsrk parse/parse.lsrk,33 CLI fixture ids in the diagnostic archive. 44 commands replayed with typed parser results. Unmodified suite pending.

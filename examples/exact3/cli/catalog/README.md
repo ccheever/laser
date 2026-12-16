@@ -43,7 +43,11 @@ codes indicate invalid output JSON (−2), a record definition collision
 (−3), invalid refused JSON (−4) or missing immutable fields (−5).
 For malformed output, a shadowed definition or a malformed refused
 result, xcli_schema_error returns the UTF-8 panic payload. It reads
-the original row and owns the diagnostic cursor. The Rust bridge
+the original row and owns the diagnostic cursor. For parse errors it
+lends XcliParseFailure at offset 4, including the label and original
+reader message. EOF has a zero-width span. Other errors cover the
+byte at the reported column. A definition collision has no parser
+record and keeps its own panic text. The Rust bridge
 raises that panic. The record and envelope are static inputs. Their
 bytes are checked against Exact3 before any release comparison.
 

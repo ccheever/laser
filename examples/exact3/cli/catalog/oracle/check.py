@@ -81,12 +81,12 @@ for index,(verb,args,target,want) in enumerate(cases):
     tests.append(f'\tif {call}edit dst: dst.as_mut_slice())!={len(want)}: return false')
     tests.append(f'\treturn dst.as_slice().eq_at(0,{lit(want)})')
 tests='\n'.join(tests)+'\n'
-if mode not in ('sample','integration','bench','faults'):
-    run.report['tests']=run.replay(body,tests+fixtures(oracle,run.report)+refusals.replay(oracle)+inputs(oracle)+outputs(oracle)+limits(oracle)+operations(oracle)+explanations(oracle)+tables(oracle)+metadata(oracle))
-    print({k:v for k,v in run.report['tests'].items() if k!='entries'},flush=True)
 if mode in ('all','k','bench','diff','integration'):
     run.build(body)
     print(run.report['lean'],flush=True)
+if mode not in ('sample','integration','bench','faults'):
+    run.report['tests']=run.replay(body,tests+fixtures(oracle,run.report)+refusals.replay(oracle)+inputs(oracle)+outputs(oracle)+limits(oracle)+operations(oracle)+explanations(oracle)+tables(oracle)+metadata(oracle))
+    print({k:v for k,v in run.report['tests'].items() if k!='entries'},flush=True)
 if mode in ('all','k','sample','diff'):
     (work/'manual.lsrk').write_text(body+'''
 @export_abi
@@ -153,7 +153,8 @@ if mode in ('all','bench','diff'):
     run.report['row_calls']=verbs
     run.report['schema_calls']=2*verbs
     run.report['deep_schema_calls']=len(json.loads((oracle/'deep.json').read_text()))
-    from probe import typed,build_answers
+    from probe import typed,build_answers,schema_panics
+    run.report["schema_panic_replacements_refused"]=schema_panics(oracle,run)
     run.report['builder_bypass_refused']=build_answers(oracle,run)
     run.report['bypass_refused']=typed(oracle,run)
 if mode=='bench':

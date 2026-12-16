@@ -311,3 +311,16 @@ passed 1,986 calls with 3,897 approved and 2,221 residual sites. It
 checked the original stderr, both text references, exact span samples,
 and the last short and first sufficient lengths. Native checks remain
 separate. No performance conclusion follows from the Wasm check.
+
+## Schema failure transfer
+
+Both consumers now import the same record from cli_transfers.lsrk.
+The schema reader keeps the original JSON label and message in a
+separate failure loan. Its byte cursor supplies both the line and
+column in the panic and the half-open span. The Wasm check passed
+2,386 calls with 3,909 approved and 2,225 residual sites. It checked
+every parser span against the location in the captured Rust panic,
+including whitespace, UTF-8 and EOF. Definition collisions are
+semantic errors and keep their original message. The native control
+changes the first byte returned by xcli_schema_error before raising
+the panic through the actual Rust adapter.

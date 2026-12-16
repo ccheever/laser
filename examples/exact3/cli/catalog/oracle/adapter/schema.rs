@@ -47,11 +47,13 @@ pub(crate) fn failure(
     result: &mut [u8],
     dst: &mut Vec<u8>,
 ) -> ! {
+    let mut failure = vec![0; 256];
     loop {
-        let n = k::xcli_schema_error(g, row, tape, result, dst).unwrap();
+        let n = k::xcli_schema_error(g, row, tape, result, &mut failure, dst).unwrap();
         if n != -1 {
             panic!("{}", std::str::from_utf8(&dst[..n.try_into().unwrap()]).unwrap());
         }
+        grow(&mut failure);
         grow(dst);
     }
 }

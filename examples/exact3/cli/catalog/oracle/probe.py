@@ -105,3 +105,31 @@ def build_answers(oracle, run):
             assert observe(work/'compile-table')==expected,(name,fn)
             assert observe(work/'changed')!=expected,(name,fn)
     return calls
+
+
+def schema_panics(oracle,run):
+    # The original binary uses panic=abort. Run both bridges with the same
+    # exit hook as invalid.rs so the process returns the exact panic payload.
+    import refusals
+    trial=(oracle/'trial.rs').read_text()
+    head=trial[:trial.index('mod catalog {')].replace('"../../','"'+str(oracle.parents[1])+'/')
+    tail=(oracle/'invalid.rs').read_text().replace('operation, schema, spec::OpSpec','operation, spec::OpSpec')
+    src=(oracle/'adapter/schema.rs').read_text()
+    original=(oracle/'invalid.json').read_text()
+    count=0
+    for mutate in [False,True]:
+        if mutate:
+            i=src.index('k::xcli_schema_error(')
+            j=src.index('.unwrap()',i)+len('.unwrap()')
+            src=src[:i]+'{ let n='+src[i:j]+'; if n>0 { dst[0]=b\'!\'; } n }'+src[j:]
+        path=run.work/'failure_probe.rs'
+        path.write_text(head+'\nmod schema {\n'+src+'\n}\n'+tail)
+        run.link(path,'failure_probe','-L','.','-lstatic=manual')
+        actual=refusals.capture_invalid(run.work/'failure_probe')
+        if not mutate:
+            assert actual==original
+        else:
+            for changed,rust in zip(json.loads(actual),json.loads(original),strict=True):
+                assert changed[:3]==rust[:3] and changed[3]!=rust[3]
+                count+=1
+    return count

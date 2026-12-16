@@ -113,10 +113,26 @@ const generate=(output,refused=null,tape=32768,result=16384,doc=32768)=>
 for(const [doc,refused,code,message] of JSON.parse(read('invalid.json'))){
     assert.equal(generate(doc,refused),code,doc)
     const expected=Buffer.from(message)
-    const error=cap=>invoke('schema_error',override(doc,refused),firstRow,slice(1,32768),slice(2,16384),slice(6,cap))
+    const error=(cap,limit=512)=>invoke('schema_error',override(doc,refused),firstRow,slice(1,32768),slice(2,16384),slice(5,limit),slice(6,cap))
     assert.equal(error(expected.length-1),-1,doc)
     assert.equal(error(expected.length),expected.length,doc)
     assert.deepEqual(mem.subarray(start(6),start(6)+expected.length),expected,doc)
+    if(code!==-3){
+        const f=mem.subarray(start(5),start(5)+512)
+        const text=i=>f.subarray(i+4,i+4+f.readUInt32LE(i)).toString()
+        const msg=f.readUInt32LE(8)
+        assert.equal(text(f.readUInt32LE(4))+' is not JSON: '+text(msg),message)
+        const source=Buffer.from(code===-2?doc:refused)
+        const [,line,col]=message.match(/ at line (\d+) column (\d+)$/)
+        let end=0
+        for(let i=1;i<Number(line);i++)end=source.indexOf(10,end)+1
+        end+=Number(col)
+        assert.deepEqual([f.readUInt32LE(12),f.readUInt32LE(16)],
+            [message.includes('EOF while')?end:end-1,end],message)
+        const need=msg+4+f.readUInt32LE(msg)
+        for(const cap of [0,23,msg+3,need-1])assert.equal(error(expected.length,cap),-1,doc)
+        assert.equal(error(expected.length,need),expected.length,doc)
+    }
 }
 const deep = '['.repeat(127)+'0'+']'.repeat(127)
 for(const [source,alt] of [[deep,deep],['{"$defs":{"a":4,"input":null,"z":5}}',deep]]){
