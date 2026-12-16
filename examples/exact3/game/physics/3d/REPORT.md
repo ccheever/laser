@@ -608,3 +608,12 @@ six more, leaving six equivalent changes. The extended limits suite
 ran 84 calls and exposed 14 of 16 mutations. Both equivalent limit
 changes are documented. The shared Patch sweep rejected all 85 edits.
 No sweep in this paragraph timed out.
+
+## Packs and Rows on 3214567e
+
+Packs passed 250 vectors across the three arms and Wasm, 51 seeded
+fault checks, 19 unit tests and four dependent tests. One dependent
+test stayed ignored. Rows passed 513 vectors and recorded 53 fault
+checks with the earlier Wasm reader. Its seed key predates the view
+refresh in `492af4b7ed` and requires a rerun. The Rows unit failure
+above is preserved with both outputs in `rows/integration.json`.
