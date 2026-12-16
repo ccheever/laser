@@ -1,3 +1,5 @@
 file	line	was	became	reason
 frames.lsrk	28	>	>=	When end equals old the added call is cp_session_gap with width zero. Its first branch returns true before any access or allocation.
 bound_map.lsrk	16	0xffffffff	0x100000000	Only key 2^32 changes branch. Its low word is zero, so cp_pane_modal rejects group zero before touching rows. Both paths return 8 before any writes to the caller.
+design_site.lsrk	6	4	5	The scratch array has one extra zero word. cp_session_site reads and writes only the first four words and does not inspect the length.
+design_site.lsrk	11	site[0]	site[1]	This branch requires a repeated occurrence. cp_session_site therefore copied site[1] into site[0]. Changing repeated!=0 to repeated!=1 on the same line failed the replay in a separate check.

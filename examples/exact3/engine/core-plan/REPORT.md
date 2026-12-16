@@ -2402,3 +2402,11 @@ The combined check passed 128/128 steps over 20 groups including
 one binary. LEAN approved 12,534 of 21,500 sites and retained
 8,966 checks. The independent wasm32 design_turn sweep also
 refused 60/60 mutations without timeouts.
+
+## Occurrence lookup mutations
+
+The independent wasm32 sweep refused 26/28 edits with no timeout.
+The two equivalent changes are listed in session/mutation-survivors.tsv.
+The sweep prints two identical 0 to 1 edits on line 11. Replaying
+each explicitly showed that changing the repeated predicate failed,
+while reading the original repeated word passed.
