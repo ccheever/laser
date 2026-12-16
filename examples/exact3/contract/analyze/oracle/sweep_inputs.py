@@ -11,6 +11,12 @@ def inputs(name,pin):
         from scopes import deps
         files=[s+'.lsrk' for s in deps]
         files+=['oracle/'+s for s in ('scope.js','scope.vec','scopes.py','native.py')]
+    elif name=='actions':
+        from join import files as modules
+        files=[s+'.lsrk' for s in modules]
+        files+=['oracle/'+s for s in ('action_fast.py','cycles.vec','vectors','wasm.js',
+               'mutations.py','join.py','replay.py','bounds.js','private.py','loans.py',
+               'adapter/tags.rs','refusal.lsrk','units.lsrk','action_edges.lsrk','witnesses.vec')]
     else:
         raise ValueError(name)
     files+= [name+'.lsrk','oracle/'+name+'-sweep.tsv']

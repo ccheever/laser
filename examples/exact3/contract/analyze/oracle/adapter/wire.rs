@@ -569,7 +569,7 @@ impl Doc {
         d.close();
         d
     }
-    pub fn expanded(f: &File, e: &Expanded) -> Self {
+    pub fn supplied(f: &File, e: &Expanded) -> Self {
         let mut d = Self::start(f);
         d.component(T_ROOT, &e.root);
         for owner in &e.owners {
@@ -581,6 +581,12 @@ impl Doc {
             }, "", e.root.span);
             d.close()
         }
+        d.close();
+        d
+    }
+    pub fn expanded(f: &File, e: &Expanded) -> Self {
+        let mut d = Self::supplied(f,e);
+        d.parent=1;
         if !e.unexpanded.is_empty() {
             let (called, _) = contract_syntax::inline::calls::expand_file(f);
             for c in called.components.iter().skip(1) {

@@ -26,7 +26,7 @@ owners truncate the state set, and arm-owned states do not enter it.
 
 The following work remains outside the claimed K behavior.
 
-* **lib.rs** receives Checked types as display strings. Action types
+* **lib.rs** receives typed rows which K renders for the analysis document. Action types
   collapse to action and Unknown to empty text. K uses projected
   signatures and local expression rules for handler advice. It cannot
   reproduce contract-types inference and scope lookup in full. A
@@ -35,13 +35,11 @@ The following work remains outside the claimed K behavior.
 * **rereads.rs** receives the retained components expanded with the Rust
   syntax dependency. The adapter makes the conditional expand_file call
   and emits the retained bodies and names. K filters and analyzes them.
-* **suggestions.rs** receives expanded syntax, handler names and all
-  module kinds. K filters sends across the declaration list. The adapter still supplies scope and binding
-  markers from scoped_operands and pattern.bindings. These dependency
-  calls also prepare the other analyses. K computes slot membership,
-  command lookup and frame results. Number literals enter as decimal
-  strings from Rust f64 display. K implements abstract joins, widening,
-  comparisons and the debug spelling used in refusals.
+* **suggestions.rs** consumes its public Expanded argument. K selects
+  owner rows, module kinds, bindings, numeric displays, frame outcomes
+  and cycle witnesses. The remaining boundary is aggregate width. Rust
+  can receive a property with a 2^32-byte name. Doc::open cannot
+  encode the field. This is a local transport limit shared by all rows.
 
 The analysis works on typed data, with parser, expansion and type
 construction supplied by the Rust dependencies of the driver. The
@@ -93,9 +91,10 @@ shared declarations are unmodified copies. The latest syntax lexer uses
 is_signed directly. The join only removes imports and expands tabs. The
 syntax walk group reports rung 3 for walk.rs at 513a16a27. Its
 binds and walk files are vendored unchanged. They operate on Cs rows,
-cells, edges and ranges. The caller here still supplies the analyzer
-preorder document. The joined analyzer does not link the packed walk
-routines. The adapter still projects the scoped syntax inputs.
+cells, edges and ranges. The integration build now links the walk
+routines and converts handles into the preorder document. The published
+K entry still accepts the finished document. The adapter join also removes
+redundant vendor ABI export annotations from the projection modules.
 The local walkers, payload metadata, control classification and partial
 handler type rules bridge those gaps.
 
@@ -416,3 +415,106 @@ reverse at line 29. cs_scoped_operands always creates mode 3, whereas
 cs_walk_next reads reverse only in mode 0. No timeouts. See oracle/scope-*
 for the verdicts and locked inputs. Retained component action expansion
 still requires the full syntax expander.
+
+## Suggestion frames and retained expansion
+
+The public suggestion entry already takes Expanded. It now uses
+Doc::supplied, which never requests a second expansion when the retained
+set is nonempty. Rust supplies syntax rows and decodes the result tags.
+The adapter directory has no HashMap, sort, Display conversion, call to
+scoped_operands or call to MatchPattern::bindings. The original syntax
+expander remains on the retained reread path.
+
+A two-action cycle exposed a result difference. With go calling next
+and next calling go, asking about go, next, then go produced the
+witnesses go, next, go. Rust caches the failure and reports go three
+times. The first new case printed MISMATCH 0 22 on the pre-change Wasm
+binary. Each active K action now retains the failure in word 4 for the
+request. Word 18 marks a completed subtree only within one write set.
+The printer still distinguishes an unknown send, command and action.
+Four cycle vectors and eight additional witnesses run through both
+Rust binaries, native three-arm tests and Wasm.
+
+The fixed anchor is 1,796 analyzer comparisons plus 145 private tests.
+On both architectures 3,336 of 4,570 sites are Lean-certified. The first
+cache edit exceeded the existing residual bound with 1,249 remaining
+checks. I stopped its incomplete mutation run. The final version checks
+the witness header before dividing the remaining space by four and
+states the workspace minimum in K. It has 1,234 residuals. The same
+3,313 minimum and 1,238 maximum are still enforced.
+
+The initial sweep launcher had a shell variable expansion error and
+exited 127 before seeding any faults. The stock projection harness
+initially shadowed String with Ty::String (E0573). Qualifying the Rust
+return type resolved that error. Neither attempt contributes a count.
+
+### Action sweep
+
+Prepare a scratch directory named by CA_ACTION_BATCH and export it.
+The preparation command uses the installed kmutate edit list at seed 1.
+Each copy selects its own cloned K caller chain by SHA-256 of the whole
+joined source. The unchanged copy selects the original entry. Without
+the variable the script compiles the copy directly. As with the other
+sweeps, each shell sources the lane environment and uses scratch for
+TMPDIR.
+
+    python3 -B oracle/action_fast.py prepare
+    kmutate actions.lsrk --root . --max 40 --jobs 2 --timeout 90 --fast 'python3 -B oracle/action_fast.py' --run 'python3 -B oracle/replay.py'
+
+The raw ledger records 29 fast failures, three further failures and
+eight survivors. Three fast subprocesses exceeded the 12-second JS
+limit within kmutate. Seeds 4 and 27 disable cycle detection. Replaying
+the 183-case subset with the smaller loans from bounds.js passed the
+control and rejected both at index 98 on operation 17. Seed 26 changed
+the module scan and timed out at index 131. Isolating vector 1778 in
+the original stream produced MISMATCH 0 22 with that edit. No timeout
+is needed as evidence.
+
+| Surviving edit in actions.lsrk | New comparison that rejected it |
+| --- | --- |
+| 7, strict remaining capacity | test_clock_witness_capacity |
+| 32, ignore missing slot | witnesses.vec index 7 |
+| 33, treat mutation as state | witnesses.vec index 2 |
+| 68, always ignore suggestion cache | test_action_failure_scope |
+| 68, use suggestion cache in footprints | test_action_failure_scope |
+| 73, skip frame capacity | test_action_frame_boundary |
+| 123, skip cached callee failure | witnesses.vec index 6 |
+| 168, follow missing scheduled target | witnesses.vec index 2 |
+
+Four cloned native functions each failed exactly the named test across
+all three arms. The control functions passed. The other four were rerun
+against the original Wasm mutations with the new Rust stream. These
+tests run on the unmodified implementation in check.sh. The original
+sweep verdicts stay in oracle/actions-sweep.tsv. The corresponding
+manifest covers the joined dependencies, original inputs, added tests,
+compiler pin and ledger. The three latest campaigns cover 120 edits,
+118 rejected after follow-up and two equivalent. Unchanged modules
+retain their previously reported campaigns.
+
+### Reproducing the open rows
+
+Run `python3 -B repro/check.py`. The occurrence and branch examples
+call unmodified peers and observe an absent computed result and a
+refused retained If respectively. The width example checks the local
+single-loan arithmetic without allocating 4 GiB. All three passed on
+the three native test paths. A passing reproduction confirms a limit.
+The nine additional vendored modules are used only for those probes.
+
+### Integrated comparison
+
+The full run passed 2 contract-analyze tests and 205 contract-lower
+tests, with 3 ignored. It matched 1,796 answers and checked 5,271
+loan variations. The seeded generator made 1,000,000 calls through
+check_suggestions. The stock answers included 244,032 Keep, 133,106
+Widen and 622,862 Drop results. The 5,000-case development run had
+1,228, 675 and 3,097 respectively. Both sizes matched. The generator
+uses raw bits for numeric cases and seeds positive and negative zero,
+both infinities, NaNs and subnormal inputs. The result is an enum with
+names and text, so the comparison checks the full text of each outcome.
+
+The other generators matched a million chords and a million URLs.
+The trace reached all 224 core K functions. The independent projection
+tests check formatting, span IDs and operand order outside that core.
+The three rows remain partial for the reasons in NEEDS.md. The width
+reproduction precludes a promotion even though the Rust suggestion
+adapter now only prepares arguments and restores typed results.

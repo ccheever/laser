@@ -1,3 +1,4 @@
+mod generated_suggestions;
 mod scopes;
 #[path="adapter/shallow.rs"] mod shallow;
 mod projection;
@@ -65,6 +66,10 @@ fn main() {
         Some("--write-urls")=>return generated::urls(false),
         Some("--compare-urls")=>return generated::urls(true),
         Some("--projection")=>return projection::cases(),
+        Some("--write-suggestions")=>return generated_suggestions::run(false,1_000_000),
+        Some("--compare-suggestions")=>return generated_suggestions::run(true,1_000_000),
+        Some("--cycles")=>return suggestions::cycles(),
+        Some("--witnesses")=>return suggestions::witnesses(),
         Some("--scope")=>return scopes::cases(),
         Some("--scale")=>return round4::scale(),
         Some("--spans")=>return generated::spans(),
