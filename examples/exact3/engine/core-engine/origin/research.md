@@ -383,3 +383,50 @@ checks failed URL admission, opens and reloads a terminal plan and
 inspects the empty work sets on both Open turns. Retiring the original
 must leave the sibling open. The existing fixtures exercise data-enabled
 reload, route fallback and the closed-engine path.
+
+### Shared build and timing
+
+The full 253-input graph at aa4e82d684 now passes laser check with
+40,889 lines and zero diagnostics. The engine, state and origin
+installers also ran in that order on disposable sources. The resulting
+engine has one work selection site and only one installation of the
+reload grant path. This was a source integration check. The runtime
+results here use the origin installer on the stock engine.
+
+Both standalone release targets now have 299 Lean approvals out of
+481 sites. A build with RUST_TREE pointing to an absent path matched
+the production K source, static archive and Wasm module byte for byte.
+The generated Rust binding differs only in the build command path.
+The strict arithmetic probe again found the two NaN payload differences
+documented above and no additional differences.
+
+The paired preference benchmark gave 512001 changes on each arm for
+1048576 updates with combined peak RSS 10752 KiB. Median times were
+1168925 ns in Rust and 5508700 ns with K. The host was loaded
+and the benchmark measures a single method.
+
+| Rust ns | K ns |
+|---:|---:|
+|4081877|2512091|
+|4010000|5566837|
+|1168925|5502059|
+|1010567|5508700|
+|937647|5544303|
+|1116086|5578234|
+|3956419|2321155|
+
+### Mutation results with shared interfaces
+
+The access sweep subsequently accepted a strict-to-inclusive comparison
+at the two-turn boundary. The added test starts with two turns close to
+u64::MAX and verifies that one turn is dropped and the newest retained.
+The final access and terminal_companion sweeps refused all 40 each.
+The terminal_reload sweep refused 39. Its survivor changes the same
+argument of ce_request_data from true to false. The shared code reads
+that argument for operation 2 only. The caller requests operation 11
+for every product. The recorded rerun verifies this survivor against
+mutation-survivors.tsv. Five unchanged files retain the prior results
+on 3214567e49a7. Overall 318 of 320 were refused with no timeout. The
+older staging survivor also remains equivalent. All 320 recorded source
+lines match the current text. The 38 separately targeted changes each
+produced a failing K test.

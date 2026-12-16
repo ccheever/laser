@@ -30,9 +30,9 @@ install_source(Path(sys.argv[1]))
 ```
 
 Apply this after the shell rewrite so the new terminal carry path updates
-the same CeEngine and the accessors use self.shell. The standalone
-adapter reconstructs only the three shell fields it consumes. The lead
-driver needs to opt into this transform for combined Rust runs.
+the same CeEngine and the accessors use self.shell. The lead driver
+selects this transform as of aa4e82d684. The standalone installer also
+initializes a real shell at construction.
 
 ### Reader and queue loans
 
@@ -65,15 +65,6 @@ booting with that loan and releasing both typed candidates across calls
 to route projection. The local CeOriginReload owns the two candidate
 positions, phase, URL choice and publication decision. The provider
 retains the actual sessions and Value rows.
-
-### Aggregate assembly at 03cc742837
-
-The lead assembler reports duplicate CeProjection definitions in types.lsrk
-and snapshot/mount.lsrk. The 13 groups required by origin, including
-origin itself, pass together. The shell installer followed by install_source
-on scratch sources produces one ce_shell_open and one ce_shell_exchange_closed
-in terminal_reload and uses self.shell in the origin accessors. The aggregate
-Rust installation still needs the lead to select this transform.
 
 ### Origin hooks after the shared store publication
 
