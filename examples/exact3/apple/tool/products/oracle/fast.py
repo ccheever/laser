@@ -13,6 +13,10 @@ def inputs(name):
         import assembly
         return (['vendor/base/007/text.lsrk','directory.lsrk','fixtures.lsrk','session.lsrk','features.lsrk',name],
                 Path('oracle/features.lsrk').read_text()+assembly.tests(check.lit))
+    if name=='staging.lsrk':
+        import staging
+        return (['vendor/base/007/text.lsrk','directory.lsrk','fixtures.lsrk','session.lsrk','features.lsrk','assembly.lsrk',name],
+                Path('oracle/features.lsrk').read_text()+Path('oracle/assembly.lsrk').read_text()+staging.tests(check.lit))
     return legacy.inputs(name)
 
 def prefix(files):
@@ -29,7 +33,7 @@ def identity(files,tests):
 
 def stamp(name,body):
     files,tests=inputs(name)
-    if name not in ('manifest.lsrk','features.lsrk','assembly.lsrk') and not body.get('fast'):
+    if name not in ('manifest.lsrk','features.lsrk','assembly.lsrk','staging.lsrk') and not body.get('fast'):
         previous=legacy.identity(files,tests)
         if previous=={k:body.get(k) for k in previous}: return previous
     return identity(files,tests)

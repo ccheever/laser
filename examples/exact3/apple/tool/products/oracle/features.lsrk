@@ -102,3 +102,15 @@ pub fn test_at_products_lattice_marker() -> bool:
 	at_products_lattice_marker(edit script: script.as_mut_slice(), edit q:, kind: 113, value: 99)
 	at_products_lattice_marker(edit script: script.as_mut_slice(), edit q:, kind: 113, value: 100)
 	return q.used==14 and at_products_lattice_same_bytes(a: script.as_slice().take(14), b: b"@q10\x0a@e9\x0a@q99\x0a")
+
+// A request window of odd length publishes only whole pairs.
+@export_abi
+pub fn test_at_products_lattice_window() -> bool:
+	facets no_gc, fuel
+	var got: FixedArray[u32,3]=fixed_new()
+	var buf: FixedArray[u8,2048]=fixed_new()
+	var word: FixedArray[u64,1]=fixed_new()
+	var zero: FixedArray[u32,3]=fixed_new()
+	got[2]=0xdead
+	let r=at_products_features(context: 0, app: b"apple-list", answers: zero.as_slice(), edit requests: got.as_mut_slice(), edit script: buf.as_mut_slice(), edit flags: word.as_mut_slice())
+	return r>0 and (as_u64(r)>>40)==4 and got[2]==0xdead and got[0]!=0

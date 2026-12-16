@@ -14,6 +14,10 @@ def inputs(path):
         import features, assembly
         tests=Path('oracle/features.lsrk').read_text()+assembly.tests(check.lit)
         files=['vendor/base/007/text.lsrk','directory.lsrk','fixtures.lsrk','session.lsrk','features.lsrk',path]
+    elif path=='staging.lsrk':
+        import features, assembly, staging
+        tests=Path('oracle/features.lsrk').read_text()+Path('oracle/assembly.lsrk').read_text()+staging.tests(check.lit)
+        files=['vendor/base/007/text.lsrk','directory.lsrk','fixtures.lsrk','session.lsrk','features.lsrk','assembly.lsrk',path]
     elif path=='features.lsrk':
         import features
         tests=features.tests(check.lit)

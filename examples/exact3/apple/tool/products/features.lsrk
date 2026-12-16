@@ -117,7 +117,7 @@ pub fn at_products_features(context: u32, app: Slice[u8], answers: Slice[u32], e
 		images=resident or at_products_lattice_ask(answers:, edit requests:, edit q:, id: 3)
 	let at_hosts=q.pos
 	let hosts=at_products_lattice_try(answers:, edit requests:, edit q:, id: 4, args: at_products_lattice_three(a: canvas, b: resident, c: dynamic_core))
-	if q.status==0: at_products_lattice_marker(edit script:, edit q:, kind: 113, value: at_hosts)
+	at_products_lattice_marker(edit script:, edit q:, kind: 113, value: at_hosts)
 	let video=at_products_lattice_bit(word: hosts, i: 0)
 	let native_views=at_products_lattice_bit(word: hosts, i: 1)
 	let select_control=at_products_lattice_bit(word: hosts, i: 2)
@@ -167,7 +167,7 @@ pub fn at_products_features(context: u32, app: Slice[u8], answers: Slice[u32], e
 		if at_products_lattice_ask(answers:, edit requests:, edit q:, id: 22): at_products_lattice_source(edit script:, edit q:, name: b"ViewportPreferences")
 		let at_fold=q.pos
 		let _=at_products_lattice_try(answers:, edit requests:, edit q:, id: 23, args: 0)
-		if q.status==0: at_products_lattice_marker(edit script:, edit q:, kind: 113, value: at_fold)
+		at_products_lattice_marker(edit script:, edit q:, kind: 113, value: at_fold)
 	if nav_chrome: at_products_lattice_source(edit script:, edit q:, name: b"Chrome")
 	if (fixtures&2048)!=0: at_products_lattice_emit(edit script:, edit q:, line: b"apple/tool/tests/navigation/Tabs.swift")
 	if (fixtures&32)!=0:
