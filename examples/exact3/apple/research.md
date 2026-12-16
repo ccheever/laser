@@ -872,3 +872,25 @@ commands to exit 73 in turn. Each run exited 1, discarded its stale
 output and omitted the successful fleet receipt. The repository check
 passed in 23.17 seconds with 22 regression tests and all 2,475
 references checked in 337 LLP documents across 74,415 files.
+
+### Combined verification through 31a620780c
+
+The full check at ebf602e373 ran from 05:58:23 to 06:17:18 UTC on
+December 16. It returned 0 in 18 minutes 55.28 seconds for matched
+stock failures. The bare build was timed separately. The joined K
+source, native archive and Wasm module all matched the guarded clean
+clone byte for byte. The group, record relay, shared and provider
+clients passed 3,173 cases per backend. All 20 archives linked and
+the native smoke calls passed. Both suppressed visitor calls failed
+the intended test, and seven altered reports failed the comparison.
+The lead and gesture checks and the unfiltered native comparison
+remain red. The two Swift failures, seven image compilation errors
+and separate Canvas profiles are detailed in [REPORT.md](REPORT.md).
+
+The previous full run stopped at ten usable archives after rejecting
+the gesture, text and Canvas evidence. It also had the stale shared
+inventory and did not qualify as a joined build. I retired the parallel
+diagnostic run after it reproduced the two store survivors. The final
+run verified all six current mutation digests, rechecked the published
+text and Canvas receipts and used fresh group reports. No live group
+files or reference tests were changed.

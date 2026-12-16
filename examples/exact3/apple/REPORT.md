@@ -93,6 +93,55 @@ for K and 1.761417 ms for Rust per million calls. The registry used 40
 bytes. A second paired run peaked at 5,619,712 bytes RSS. See
 [research.md](research.md) for workloads and measurement limits.
 
+### End-to-end run
+
+The final `./check.sh` on system Python 3.9.6 took 18 minutes 55 seconds
+and returned 0 for
+**matched stock failures**. The [combined evidence](combined-evidence.json)
+keeps the raw failures of the lead, gesture and native checks. It also
+records the successful 20-archive native smoke test and both joined
+Lean builds. The joined K, native archive and Wasm module each matched
+the clean fleet build byte for byte. Changing either reported target,
+a test name, the source location of an image error, a gesture failure
+or a result control caused the comparison to fail. All seven altered
+reports were rejected.
+
+| Group | Cases per backend |
+| --- | ---: |
+| Lead | 372 |
+| Snapshot | 275 |
+| Gestures, including three lead cases | 220 |
+| Text, including the bucket guard | 509 |
+| Canvas | 551 |
+| Calls | 155 |
+| Window, including 65 controller cases | 282 |
+| Session | 621 |
+| Contracts | 126 |
+| Group total | 3,111 |
+| Record relays, shared modules and session providers | 62 |
+| Total | 3,173 |
+
+These counts are for each of native O3, ASan/UBSan, Pilot and Wasm.
+The repeated join of the 22 shared cases adds no new cases. All 33
+frozen records crossed module boundaries by value, edit and arena and
+passed the native record-slice checks. Storage comparisons matched
+6,561 turn histories, 25 intent pairs and 132 wake lifetimes.
+
+The joint native run passed 50 focused cases on each side. Omitting
+either side of the visitor handoff failed the intended session test.
+The two revision catalogues matched 1,224 checks, 66 core loans
+and 68 image loans. The [gesture sample](oracle/gesture-sweeps.json)
+refused all 144 faults after adding bounded-memory cases. The text
+client checked 34 skipped operations and 34 substitutions and matched
+16 CoreText reflows. Canvas matched 1,024 worker traces and 1,024
+pump traces. Its default library passed 42 cases and the focused and
+dependent profiles passed three each. All five Canvas omission checks
+failed as intended. These Cargo profiles overlap.
+
+The offline repository check passed all 22 budget regression cases,
+issue validation and 2,475 references in 337 LLP documents. It reported
+zero errors and zero unchecked references.
+
 ## Blockers
 
 * The stock Swift tree has 23,066 lines against a 23,000 ceiling.
@@ -113,8 +162,9 @@ bytes. A second paired run peaked at 5,619,712 bytes RSS. See
 * Canvas needs the loaded engine, actual acknowledgement capability,
   channels, typed deliveries and accurate roster errors. Its independent
   unfiltered Canvas profile has 17 passes and 24 failures on both sides.
-  The wake and tool configurations also expose missing symbols or type
-  mismatches. See the [Canvas report](canvas/REPORT.md).
+  The inputs build reports E0425 for exact_clock_shown_create_inputs_dialogs
+  and E0308 for CoreEngine where CoreDrawing is required. The separate
+  forced tool configuration also reports a type mismatch. See the [Canvas report](canvas/REPORT.md).
 * Window needs app ownership, wake disposal, live engine layout and
   rollback. Session needs product links, loaders, exchange and capture
   storage, typed settings, full editor dispatch, allocator effects and
