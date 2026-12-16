@@ -50,6 +50,9 @@ def suites(modules):
     binary=re.search(r'^ +Running unittests src/lib.rs \(([^)]*contract-[^)/]+)\)',parts[0],re.M)
     assert binary
     check_probes(tree/binary[1],required,env)
+    for step in evidence['rungs']['3']:
+        if step.get('env',{}).get('TMPDIR')==str(fixtures):
+            step['env']['TMPDIR']='$CARGO_TARGET_DIR/../snapshot-fixtures'
     assert results[0]==results[1],evidence['integration_delta']
 
 def check_probes(binary,required,env):
@@ -69,4 +72,3 @@ def check_probes(binary,required,env):
             refused=re.findall(r'^test (snapshot::\S+) \.\.\. FAILED$',output,re.M)
             assert refused and set(refused)<=required,output[-1000:]
             evidence['rungs']['3'][-1]['refused_by']=refused
-

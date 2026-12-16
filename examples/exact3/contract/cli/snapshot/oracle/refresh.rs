@@ -34,7 +34,7 @@ fn main(){
     ];
     for (tag,pending,result) in cases {
         let mut data=Data(result,vec![]);
-        let msg=check_refreshes(&entries,&mut data).err().unwrap_or_default();
+        let msg=check_refreshes(&entries,&mut data).err().unwrap_or_else(|| "-".to_owned());
         let discarded=data.1==[7];
         assert!(discarded||data.1.is_empty());
         println!("{tag}\t{pending}\t{discarded}\t{msg}");

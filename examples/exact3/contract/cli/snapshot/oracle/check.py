@@ -107,6 +107,14 @@ def main():
     payload(replay,vectors)
     from schema import schema
     schema(build,replay,vectors)
+    shutil.copyfile(repo.parent/'shared/shared.lsrk',work/'shared.lsrk')
+    build('pipeline')
+    replay('pipeline',(oracle/'pipeline_test.lsrk').read_text())
+    from placements import placements
+    build('placements')
+    placements(replay,vectors)
+    sweep('placements')
+    sweep('pipeline')
     sweep('activity_schema')
     sweep('payload')
     sweep('admission')
@@ -116,7 +124,7 @@ def main():
     sweep('inline')
     sweep('images')
     from suites import suites
-    suites(['admission','entry','tree','inline','refresh','payload','images'])
+    suites(['admission','entry','tree','inline','refresh','payload','images','activity_schema','placements'])
 
 if sys.argv[1:]==['bench']:
     main()

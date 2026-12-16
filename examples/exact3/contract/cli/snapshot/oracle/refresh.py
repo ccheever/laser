@@ -12,6 +12,7 @@ def refresh(replay,vectors):
     program='from "refresh.lsrk" import cli_snapshot_refresh_action, cli_snapshot_refresh_error, cli_snapshot_refresh_room\n'
     for i,row in enumerate(data.splitlines()):
         tag,token,discard,msg=row.split('\t')
+        if msg=='-': msg=''
         why=''
         if tag=='0':
             action=1

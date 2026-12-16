@@ -57,6 +57,9 @@ pub(crate) fn local_image(e: &Expr) -> bool {
     if 'refresh' in modules:
         replace('snapshot/refresh.rs','        match data.answer(', '    }\n    Ok(())',
                 (here/'refresh.rs').read_text())
+    if 'placements' in modules:
+        replace('snapshot/activities.rs','pub(super) fn placements(', 'fn state_type(',
+                (here/'placements.rs').read_text()+(here/'install_slots.rs').read_text())
     if 'activity_schema' in modules:
         transport=(here.parents[2]/'agent/oracle/adapter/transport.rs').read_text()
         plan=transport[transport.index('use exact_plan::Plan;'):transport.index('pub fn pack(')]
@@ -103,5 +106,4 @@ def exports(module):
     return re.findall(r'@export_abi\npub fn (cli_\w+)\(', (work/(module+'.lsrk')).read_text())
 
 if __name__=='__main__':
-    # The activity producer and its schema are a single integration unit.
-    install([*sys.argv[1:], 'activity_schema'])
+    install(sys.argv[1:])
