@@ -3068,3 +3068,15 @@ last child depth enforce the same 100-operation limit, even when the
 deepest operand precedes the final line. The enclosing occurrence
 covers all three expressions. The source suite checks 24 normalized
 trees using the page result, its arguments and its limit.
+
+File recovery must retain the token stream even when one line fails
+to lex. The public all-errors tokenization projection compacts the
+error text and clears the token count. The reader now uses mode 2
+and merges the lexical rows only after parsing closes. Reuse the
+spent raw, side and stack storage for the existing cursor merge.
+Parser diagnostics on lexically refused lines disappear before the
+combined cap is applied. Template fragment failures are expression
+diagnostics and retain their original lexer code and position.
+The file tests also compare missing statement names and separators,
+empty conditional bodies, view continuations, legacy braces and
+invalid view heads with the pinned Rust parser.

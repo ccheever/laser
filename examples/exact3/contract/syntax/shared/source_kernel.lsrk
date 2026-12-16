@@ -247,7 +247,7 @@ const CS_SOURCE_EX: Slice[u8]=b"syntax-duplicate-declaration\x00syntax-expressio
 fn cs_source_failure(edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], msg: Slice[u8], edit diagnostic: u32) -> u32:
   let code=x.status
   if code==CS_EX_FULL: return 2
-  if not ((code>=400 and code<=414) or code==8 or code==10 or code==11 or (code>=101 and code<=129)): return 4
+  if not ((code>=400 and code<=414) or (code>=201 and code<=207) or code==8 or code==10 or code==11 or (code>=101 and code<=129)): return 4
   let at=x.error
   let n=x.size
   if n>msg.len: return 2
@@ -265,6 +265,8 @@ fn cs_source_failure(edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64]
     id=cs_source_error(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, table: b"contract-style-literal\x00", code: 0, message: msg.take(n), at:)
   else if code>=401:
     id=cs_source_error(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, table: CS_SOURCE_FRAMES, code: code-401, message: msg.take(n), at:)
+  else if code>=201:
+    id=cs_source_error(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, table: CS_LEX_IDS, code: code-201, message: msg.take(n), at:)
   else if code>=101:
     id=cs_source_error(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, table: CS_SOURCE_EX, code: code-101, message: msg.take(n), at:)
   else:
@@ -479,17 +481,35 @@ fn cs_source_declarations(src, text: Slice[u8], tokens: Slice[u32], count, sourc
     if not items.push(CsSourceItem(field: slot, row: result, head:)): return 2
   return 3
 
-fn cs_source_lexical(lex: CsLexResult, errors: Slice[u32], text: Slice[u8], edit prior: Slice[u32], edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit lengths: Slice[u32]) -> u32:
-  if prior.len<lex.errors: return 2
+// The declaration parser owns the first refusal limit. Only after
+// it closes do lexer errors suppress other errors on the same line.
+// Reuse spent declaration, stack and side loans for the merge.
+fn cs_source_lexical(lex: CsLexResult, errors: Slice[u32], text: Slice[u8], edit order, edit ids, edit sites, edit prior: Slice[u32], edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit lengths: Slice[u32]) -> u32:
+  if lex.errors>ids.len or lengths[6]>ids.len-lex.errors: return 2
+  let count=lex.errors+lengths[6]
+  if count>sites.len/3: return 2
   var x=cs_ex_new()
-  let count=lex.errors
-  for i in 0..<count:
+  if lengths[6]!=0:
+    x.tree=CsTree(doc: CsDocument(rows: lengths[0], cells: lengths[1], edges: lengths[3], bytes: lengths[4], root: CS_NONE), ranges: lengths[2])
+  for i in 0..<lex.errors:
     let error=cs_error_at(errors:, idx: i)
     let span=error.message
     let id=cs_source_error(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, table: CS_LEX_IDS, code: error.id-1, message: text.tail(span.start).take(span.end-span.start), at: error.span)
     if id==CS_NONE: return 2
-    prior[i]=id
-  return cs_source_lengths(x:, edit lengths:, root: CS_NONE, errors: count)
+    ids[i]=id
+  for i in 0..<lengths[6]: ids[lex.errors+i]=prior[i]
+  for i in 0..<count:
+    let id=ids[i]
+    let span=cs_ex_cell(rows:, cells:, id:, field: 2)
+    sites[3*i]=cs_ex_cell(rows:, cells:, id: span, field: 0)
+    sites[3*i+1]=cs_ex_cell(rows:, cells:, id: span, field: 1)
+    sites[3*i+2]=0
+    let key=cs_tree_range(id: cs_ex_cell(rows:, cells:, id:, field: 0), ranges:)
+    if cs_p_retired_id(id: buf.tail(key.start).take(key.end-key.start)): sites[3*i+2]=1
+  let result=cs_p_merge_refusals(lexed: lex.errors, rows: sites.take(3*count), edit order:)
+  if result.status!=0 or result.value>prior.len: return 2
+  for i in 0..<result.value: prior[i]=ids[order[i]]
+  return cs_source_lengths(x:, edit lengths:, root: CS_NONE, errors: result.value)
 
 // The lexer stores numeric bits. Type bounds must additionally
 // distinguish integers from decimals and exponents. Preserve their
@@ -509,12 +529,12 @@ fn cs_source_numbers(src: Slice[u8], raw: Slice[u32], count, bytes: u32, edit to
 pub fn cs_source_kernel(src: Slice[u8], source_id: u32, edit raw, edit tokens, edit errors, edit stack, edit side, edit lines, edit prior: Slice[u32], edit text, edit msg: Slice[u8], edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit lengths: Slice[u32]) -> u32:
   if lengths.len<9: return 2
   if cs_invalid_utf8(src)!=CS_NONE: return 3
-  let lex=cs_lex(src:, line: 1, col: 1, source_id:, mode: 0, edit raw:, edit tokens:, edit errors:, edit text:, edit stack:)
+  let lex=cs_lex(src:, line: 1, col: 1, source_id:, mode: 2, edit raw:, edit tokens:, edit errors:, edit text:, edit stack:)
   if lex.status!=0: return 2
-  if lex.errors!=0:
-    return cs_source_lexical(lex:, errors:, text:, edit prior:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit lengths:)
   let bytes=cs_source_numbers(src:, raw:, count: lex.count, bytes: lex.bytes, edit tokens:, edit text:)
   if bytes==CS_NONE: return 2
   let expanded=cs_ex_expand(count: lex.count, bytes:, edit tokens:, edit text:, edit tmp: msg, edit raw:, edit stack:)
   if expanded.count==0: return 2
-  return cs_source_declarations(src:, text: text.take(expanded.bytes), tokens: tokens.take(expanded.count*11), count: lex.count, source_id:, edit decl: raw, edit stack:, edit side:, edit lines:, edit prior:, edit msg:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit lengths:)
+  let parsed=cs_source_declarations(src:, text: text.take(expanded.bytes), tokens: tokens.take(expanded.count*11), count: lex.count, source_id:, edit decl: raw, edit stack:, edit side:, edit lines:, edit prior:, edit msg:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit lengths:)
+  if parsed>1 or lex.errors==0: return parsed
+  return cs_source_lexical(lex:, errors:, text:, edit order: stack, edit ids: side, edit sites: raw, edit prior:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit lengths:)

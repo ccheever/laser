@@ -5,6 +5,23 @@ fn cs_source_view_error(edit x: CsEx, tokens: Slice[u32], r: CsResult, n: u32) -
     return cs_ex_fail(edit x:, code: r.status, at: cs_ex_token_span(tokens:, i: r.value), n:)
   return CS_NONE
 
+fn cs_source_node_error(p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit msg: Slice[u8], kind: u32) -> u32:
+  let n=cs_p_node_message(p:, tokens:, text:, code: kind, edit dst: msg)
+  if n==CS_NONE: return cs_ex_full(edit x:)
+  let site=cs_ex_token_span(tokens:, i: p.pos)
+  if kind==CS_NODE_DEPTH: return cs_source_view_message(edit x:, edit msg:, site:, prefix: b"syntax-view-depth|", n:)
+  if kind==CS_NODE_EXPECTED: return cs_source_view_message(edit x:, edit msg:, site:, prefix: b"syntax-expected-node|", n:)
+  if kind==CS_NODE_CONTINUE: return cs_source_view_message(edit x:, edit msg:, site:, prefix: b"syntax-continuation-indent|", n:)
+  if kind==CS_NODE_STATE: return cs_source_view_message(edit x:, edit msg:, site:, prefix: b"syntax-state|", n:)
+  if kind==CS_NODE_PROVIDE: return cs_source_view_message(edit x:, edit msg:, site:, prefix: b"syntax-provide-in-view|", n:)
+  if kind==CS_NODE_STRAY: return cs_source_view_message(edit x:, edit msg:, site:, prefix: b"syntax-stray-keyword|", n:)
+  return cs_source_view_message(edit x:, edit msg:, site:, prefix: b"syntax-map-view|", n:)
+
+fn cs_source_empty_branch(edit x: CsEx, tokens: Slice[u32], edit msg: Slice[u8], head: u32, name: Slice[u8]) -> u32:
+  let n=cs_p_required(count: 0, construct: name, edit dst: msg)
+  if n==CS_NONE: return cs_ex_full(edit x:)
+  return cs_ex_fail(edit x:, code: CS_VIEW_EMPTY, at: cs_ex_token_span(tokens:, i: head), n:)
+
 // The active stack holds completed siblings below each pending node.
 // Save the source extent slot before descending so the map stays in
 // token order, then fill its endpoint after the closing dedent.
@@ -39,7 +56,7 @@ fn cs_source_attr_line(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], ed
     let k=cs_p_peek_kind(p:, tokens:)
     if paren:
       if cs_p_at_punct(p:, tokens:, text:, word: b")"): break
-    else if k==CS_T_NEWLINE or k==CS_T_EOF or cs_p_at_punct(p:, tokens:, text:, word: b":"):
+    else if k==CS_T_NEWLINE or k==CS_T_EOF or cs_p_at_punct(p:, tokens:, text:, word: b":") or cs_p_at_punct(p:, tokens:, text:, word: b"{"):
       break
     let at=p.pos
     let platform=not is_use and not paren and cs_p_platform_attr_ahead(p:, tokens:, text:)
@@ -128,7 +145,10 @@ fn cs_source_attr_line(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], ed
           let bad=cs_ex_fail(edit x:, code: CS_VIEW_ATTR, at: cs_ex_token_span(tokens:, i: at), n: next.value)
         return false
       if is_use or (paren and attrs!=CS_NONE): return false
-      if paren and (not first or cs_table_index(table: CS_EX_POSITIONAL, word:)==CS_NONE): return false
+      if paren and (not first or cs_table_index(table: CS_EX_POSITIONAL, word:)==CS_NONE):
+        if cs_p_at_punct(p:, tokens:, text:, word: b"{"):
+          let bad=cs_ex_expected_expr(tokens:, text:, edit x:, edit msg:, t: cs_p_peek(p:, tokens:))
+        return false
       if cs_p_at_ident(p:, tokens:, text:, word: b"autofocus"): return false
       let value=cs_source_value(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit msg:)
       if value==CS_NONE or not cs_ex_push(edit x:, edit stk: stack, id: value): return false
@@ -156,6 +176,13 @@ fn cs_source_args(edit decl: Slice[u32], edit p: CsParser, tokens: Slice[u32], t
   var attrs=CS_NONE
   if not cs_source_attr_line(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit msg:, node:, continuation: false, edit attrs:): return false
   if node.paren and not cs_p_eat_punct(edit p:, tokens:, text:, word: b")"): return false
+  if cs_p_at_punct(p:, tokens:, text:, word: b"{"):
+    let site=cs_ex_token_span(tokens:, i: p.pos)
+    if is_use:
+      let bad=cs_ex_error(edit x:, edit msg:, code: 123, at: site, why: b"braced \x60{ ... }\x60 component children were retired in Contract Slate v1 (LLP 1248): use a trailing \x60:\x60 and indented children")
+    else:
+      let bad=cs_ex_error(edit x:, edit msg:, code: 123, at: site, why: b"braced \x60{ ... }\x60 element bodies were retired in Contract Slate v1 (LLP 1248): use a trailing \x60:\x60 and indented children")
+    return false
   let line=cs_p_eat_block_colon_newline(edit p:, tokens:, text:)
   if line.status!=0: return false
   if not is_use and node.kind!=CS_NODE_STYLE and cs_p_peek_kind(p:, tokens:)==CS_T_INDENT:
@@ -279,9 +306,8 @@ fn cs_source_view_rest(edit decl: Slice[u32], edit p: CsParser, tokens: Slice[u3
     if not finished and cs_p_block_more(edit p:, tokens:):
       let kind=cs_source_skip_node(edit p:, tokens:, text:, x:, depth:, edit skips:, edit active:, edit extra:)
       if kind==CS_NONE: return cs_ex_full(edit x:)
-      if kind==CS_NODE_DEPTH:
-        let n=cs_bytes(edit dst: msg, pos: 0, src: b"syntax-view-depth|views nest more than 256 sites deep")
-        return cs_ex_fail(edit x:, code: 400, at: cs_ex_token_span(tokens:, i: p.pos), n:)
+      if kind>=CS_NODE_DEPTH and kind<=CS_NODE_METHOD:
+        return cs_source_node_error(p:, tokens:, text:, edit x:, edit msg:, kind:)
       if cs_p_at_ident(p:, tokens:, text:, word: b"let") and cs_p_peek2(p:, tokens:)==CS_T_IDENT:
         var q: FixedArray[u32,32]=fixed_new()
         var h=cs_ex_load(q: q.as_slice())
@@ -373,6 +399,9 @@ fn cs_source_view_rest(edit decl: Slice[u32], edit p: CsParser, tokens: Slice[u3
     if x.status!=0: return CS_NONE
     var child=CS_NONE
     if current.kind==CS_NODE_IF:
+      if ranges[2*children]==ranges[2*children+1]:
+        if current.alternate: return cs_source_empty_branch(edit x:, tokens:, edit msg:, head: current.head, name: b"else")
+        return cs_source_empty_branch(edit x:, tokens:, edit msg:, head: current.head, name: b"if")
       if not current.alternate and cs_p_at_ident(p:, tokens:, text:, word: b"elif"):
         if depth+extra+1>=256:
           let n=cs_bytes(edit dst: msg, pos: 0, src: b"syntax-view-depth|views nest more than 256 sites deep")
@@ -405,7 +434,8 @@ fn cs_source_view_rest(edit decl: Slice[u32], edit p: CsParser, tokens: Slice[u3
           if result.status==CS_TEXT_FULL: return cs_ex_full(edit x:)
           return cs_ex_fail(edit x:, code: 400, at: cs_ex_token_span(tokens:, i: result.value), n: prefix+frame[3])
         let line=cs_p_eat_block_colon_newline(edit p:, tokens:, text:)
-        if line.status!=0 or cs_p_peek_kind(p:, tokens:)!=CS_T_INDENT: return CS_NONE
+        if line.status!=0: return CS_NONE
+        if cs_p_peek_kind(p:, tokens:)!=CS_T_INDENT: return cs_source_empty_branch(edit x:, tokens:, edit msg:, head: current.head, name: b"else")
         p.pos=p.pos+1
         current.alternate=true
         current.attrs=children
@@ -714,7 +744,11 @@ fn cs_source_region(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit 
       node.attrs=cs_source_value(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit msg:)
     if node.attrs==CS_NONE: return false
   let end=cs_p_eat_block_colon_newline(edit p:, tokens:, text:)
-  return end.status==0 and cs_p_peek_kind(p:, tokens:)==CS_T_INDENT
+  if end.status!=0: return false
+  if cs_p_peek_kind(p:, tokens:)==CS_T_INDENT: return true
+  if node.kind==CS_NODE_IF:
+    let empty=cs_source_empty_branch(edit x:, tokens:, edit msg:, head: node.head, name: b"if")
+  return false
 
 fn cs_source_each(edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], node: CsSourceNode, children: u32) -> u32:
   var fields: FixedArray[u64,7]=fixed_new()

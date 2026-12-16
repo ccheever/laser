@@ -374,6 +374,12 @@ adapter, fixture or host parsing callback enters the module.
 * CsSourceReply has u32 status, pos and production. Status 0 commits
   a File, 1 commits diagnostics only, 2 asks for more storage and 3
   rejects invalid input. Discard temporary storage on failure or trap.
+  On lexical errors the reader keeps the recovered token stream
+  and suppresses grammar refusals on those same lines. It sorts
+  the combined diagnostics by source location and applies the
+  twenty-error limit unless a retired spelling survives. Supply
+  a stack word, a side word and three raw words for each candidate
+  diagnostic before suppression.
   Status 4 is an unfinished declaration at token pos, with production
   from cursor/declarations.lsrk. It leaves the lease empty. The
   current reader handles separators, disabled declarations, use

@@ -2286,3 +2286,24 @@ fn test_cs_read_indented_next_page() -> bool:
   let src=b"component App:\n  resource feed = fetch()\n    pages cursor: number\n    next p => p.ok\n      ? p.end\n      : none\n    limit 4\n    as shape Page\n"
   let status=cs_probe_small(src:, mode: 90, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())
   return status==52 and s[0]==14 and s[1]==3842781306 and s[2]==4
+
+fn test_cs_read_action_refusal() -> bool:
+  var scratch: FixedArray[u64,4096]=fixed_new()
+  var s: FixedArray[u32,36]=fixed_new()
+  var sink: FixedArray[u8,1024]=fixed_new()
+  let status=cs_probe_small(src: b"component A:\n  action go:\n    let in = 1\n", mode: 80, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())
+  return status==52 and s[0]==1 and s[1]==95 and s[2]==1457826304
+
+fn test_cs_read_view_branch_refusal() -> bool:
+  var scratch: FixedArray[u64,4096]=fixed_new()
+  var s: FixedArray[u32,36]=fixed_new()
+  var sink: FixedArray[u8,1024]=fixed_new()
+  let status=cs_probe_small(src: b"component A:\n  view:\n    if true\n    text \x22ok\x22\n", mode: 80, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())
+  return status==52 and s[0]==1 and s[1]==54 and s[2]==805207790
+
+fn test_cs_recover_mixed_lines() -> bool:
+  var scratch: FixedArray[u64,4096]=fixed_new()
+  var s: FixedArray[u32,36]=fixed_new()
+  var sink: FixedArray[u8,1024]=fixed_new()
+  let status=cs_probe_small(src: b"unknown\n$\ncomponent A:\n  state a\n", mode: 80, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())
+  return status==52 and s[0]==3 and s[1]==316 and s[2]==3091313593

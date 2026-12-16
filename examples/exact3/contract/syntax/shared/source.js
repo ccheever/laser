@@ -27,7 +27,19 @@ for (const [params,ty] of [['page','string'], ['(page,prev)','number'], ['(\n   
     for(const sep of [' ', '\n      ']) pageResults.push(start+sep+'? '+yes+sep+': '+no+'\n    limit 13\n    as shape Page\n')
   }
 }
+const invalidNodes=['{tag}', 'text "ok"\n    {line}', 'button testId="a"{rows}', 'list {attrs}', 'text {value}', 'list({args}):\n      div', 'Other() { content }',
+  'if ok\n    text "always"', 'if ok:\n      div\n    else:\n    div', 'if ok:\n      /- div',
+  'column gap=8\n      text "a"\n    width=40', 'provide name', 'provide', 'map(items)', 'list.map(f)', 'rows.forEach(x)', 'filter(items)',
+  'case tag', 'else:', ':disabled:', 'width=8', 'text \x60ok \\q\x60', 'text \x60\x24{$}\x60', 'text \x60\x24{"\\q"}\x60']
+const invalidStatements=['let in = 1','let a 1', 'let x =', 'save', 'x += 1', 'save x', 'if ok\n    n = 1',
+  'if ok:\n      n = 1\n    else:\n    n = 2', 'if ok:\n      n = 1\n    else if ok:\n      n = 2',
+  'if ok:\n      let in = 1', 'if ok:\n      save', 'if ok { save() }', 'send data = get',
+  'match x:\n      case some(n):\n        save(n)', 'match x:\n      case none:\n        save()',
+  'match x:\n      case none:\n        save()\n      case none:\n        save()']
 const cases = [
+  'routes nav:\n  home "/" {screen}\n',
+  ...invalidNodes.map(body=>'component A:\n  view:\n    '+body+'\n'),
+  ...invalidStatements.map(body=>'component A:\n  action go:\n    '+body+'\n'),
   ...pageResults,
   ...['? 1\n      : 2\n      foo','? 1\n      2','? 1\n      :','? 1 : 2'].map(arms=>
       'component App:\n  resource feed = fetch()\n    pages cursor: number\n    next p => p.ok\n      '+arms+'\n    limit 2\n    as shape Page\n'),
@@ -936,6 +948,15 @@ assert.equal(fnTrees.length,fnResults.length)
 for(const [i,input] of fnResults.entries()) assert.equal(run(input,89),fnTrees[i],input)
 console.log(fnResults.length,"indented function result trees matched Rust")
 const recovery=[]
+for(const bad of ['$', '!', '"\\q"', 'unknown $', 'component A:\n  view:\n    text "\\q"', 'component X:\n  state a = 1\n    bad\n   extra']) {
+  for(const other of ['unknown', 'component App:\n  state a', 'enum Legacy', 'component One {}', 'component App:\n  view:\n    {line}'])
+    recovery.push(bad+'\n'+other+'\n',other+'\n'+bad+'\n',other+'\n'+bad+'\n'+other+'\n')
+}
+for(const n of [1,2,10,19,20,21,24]) {
+  recovery.push('$\n'.repeat(n)+'unknown\n','unknown\n'.repeat(n)+'$\n', 'enum Old\n'+'$\n'.repeat(n))
+}
+for (const body of invalidNodes) recovery.push('component A:\n  view:\n    '+body+'\nunknown\n')
+for (const body of invalidStatements) recovery.push('component A:\n  action go:\n    '+body+'\nunknown\n')
 const declFailures=['enum Broken', 'strange', 'shape Old', 'component One {}', 'component Two:\n  actions:',
    'enum Shade = "red" | "red"', 'component Three:\n  view {}', 'enum Missing = *"x" | *"y"']
 for(const a of declFailures) {

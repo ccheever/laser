@@ -41,6 +41,29 @@ fn cs_source_binding(component: u32, discard: bool, edit bindings: Arena[CsSourc
     expr=cs_ex_node(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, tag: 23, a: expr, b: ty, c: 0, d: 0, at: keyword.span)
   return cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 41, tag: 0, n: 3, a: name, b: expr, c: span, d: 0, e: 0, g: 0)
 
+// A refused statement reports the token retained by the control
+// stack. Expression refusals already have their own code and site.
+fn cs_source_statement_error(p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit msg: Slice[u8], head: u32, r: CsResult) -> u32:
+  let code=r.status
+  if code<CS_ST_DEPTH or code>CS_M_BRACE_PATTERN or r.value>=p.tokens: return CS_NONE
+  if code>CS_ST_OPEN and code<CS_IF_OLD: return CS_NONE
+  if code>=CS_M_SOME and code<=CS_M_PATTERN: return CS_NONE
+  let n=cs_p_match_message(p:, tokens:, text:, head:, r:, edit dst: msg)
+  if n==CS_NONE: return cs_ex_full(edit x:)
+  let site=cs_ex_token_span(tokens:, i: r.value)
+  if code==CS_ST_NAME: return cs_ex_fail(edit x:, code: CS_VIEW_NAME, at: site, n:)
+  if code==CS_ST_NEWLINE: return cs_ex_fail(edit x:, code: CS_VIEW_LINE, at: site, n:)
+  if code==CS_ST_DEPTH: return cs_source_view_message(edit x:, edit msg:, site:, prefix: b"syntax-statement-depth|", n:)
+  if code==CS_ST_BARE or code==CS_ST_EXPECTED: return cs_source_view_message(edit x:, edit msg:, site:, prefix: b"syntax-expected-statement|", n:)
+  if code==CS_IF_OLD: return cs_source_view_message(edit x:, edit msg:, site:, prefix: b"syntax-legacy-else-if|", n:)
+  if code==CS_IF_WHEN: return cs_source_view_message(edit x:, edit msg:, site:, prefix: b"syntax-else-keyword|", n:)
+  if code==CS_IF_BRACE or code==CS_IF_BODY_BRACE or code>=CS_M_BRACE_SOME: return cs_ex_fail(edit x:, code: 123, at: site, n:)
+  if code>=CS_IF_EMPTY and code<=CS_IF_EMPTY_SKIP: return cs_ex_fail(edit x:, code: CS_VIEW_EMPTY, at: site, n:)
+  if code==CS_M_NEED_SOME or code==CS_M_NEED_NONE: return cs_ex_fail(edit x:, code: 116, at: site, n:)
+  if code==CS_M_NEED_CASE: return cs_ex_fail(edit x:, code: 104, at: site, n:)
+  if code==CS_M_DUP_SOME or code==CS_M_DUP_NONE: return cs_ex_fail(edit x:, code: 101, at: site, n:)
+  return cs_ex_fail(edit x:, code: CS_VIEW_EXPECT, at: site, n:)
+
 fn cs_source_action(component: u32, discard: bool, edit bindings: Arena[CsSourceItem], edit q: Slice[u32], edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stack, edit side, edit events: Slice[u32], edit msg: Slice[u8], edit decl: Slice[u32], empty: u32) -> u32:
   let start=p.pos
   var count: u32=0
@@ -89,7 +112,10 @@ fn cs_source_action(component: u32, discard: bool, edit bindings: Arena[CsSource
       item=CsResult(status: 0, value: clause)
       checks+=1
     else:
+      let start=p.pos
       item=cs_source_statement(edit p:, tokens:, text:, action: span, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit msg:, edit maps: decl, edit logs:)
+      if item.status!=0 and item.status!=CS_EX_FULL and x.status==0:
+        return cs_source_statement_error(p:, tokens:, text:, edit x:, edit msg:, head: start, r: item)
     if item.status==CS_EX_FULL: return cs_ex_full(edit x:)
     if item.status!=0 or x.status!=0: return CS_NONE
     let resumed=cs_p_block_resume(edit p:, tokens:, saved:, item:, edit frame: frame.as_mut_slice(), edit events:, edit items: stack)
