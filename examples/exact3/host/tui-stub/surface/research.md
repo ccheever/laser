@@ -166,3 +166,19 @@ new trace checks nested option/list/record entry and exit, failure
 at several levels, two arguments, a failed push, the last frame and
 a short loan. The raw state loan is internal to the trusted binding.
 It must start zeroed and must only be resumed with a matching effect.
+
+## Independent archive
+
+The first provider comparison stopped with
+`AssertionError: ../../host/terminal/image.lsrk`. The current image and
+surface providers use TermKey and base_map_bytes. The group now vendors
+both providers, the declaration sibling and snapshot 007 table support
+unchanged. The remaining files come from the parent vendor directory.
+The archive compares each file byte for byte with its provider.
+The next run approved 946 sites, retained 420 runtime checks and passed
+30 cases on all three native arms and Wasm.
+
+During the initial session mutation sweep, replacing the mapped lookup
+guard with true made a mutant repeatedly request the same operation.
+I stopped its native test process and excluded this sweep. The replay now
+bounds the expected effects per listener and requires a finish request.

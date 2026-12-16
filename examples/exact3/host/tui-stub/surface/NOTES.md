@@ -8,3 +8,11 @@ types.lsrk **before** build_archive, focused_test, mutate and replay
 in the parent scripts. Currently groups.joined copies these after
 the first production build and the focused tests copy only types.
 Until then the synchronous ABI carries traversal state in word loans.
+
+The parent vendor comparison now fails for host/terminal/image.lsrk
+and surface.lsrk. The group check carries the current copies in
+surface/vendor, plus host/terminal/shared.lsrk and base/table.lsrk.
+To refresh the lead build include table before the terminal sources,
+combine their imports at the top and copy shared.lsrk beside types.lsrk
+in all scratch builds. The new image and surface functions take TermKey
+slices. Existing frame parsing and validation are unchanged.
