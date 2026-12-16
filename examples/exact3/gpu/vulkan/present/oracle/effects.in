@@ -1,0 +1,139 @@
+// The driver logs only native effects. The pinned constructor, closure,
+// picture and release methods decide which effects occur and in what order.
+fn effect_trace(mut q:Vec<u64>, trace:&[(u64,u64)], failure:Option<(usize,R)>) {
+    let mut image=0;
+    let mut slot=0;
+    for i in 0..=trace.len() {
+        let mut a=q.clone();
+        if i!=0 {
+            a[12]+=1;
+            if a[6]!=0 {a[11]=a[6];}
+        }
+        let status=if let Some(&(op,handle))=trace.get(i) {
+            a[2]+=1;
+            a[3]=2560+op;
+            a[7]=match op {
+                2..=4=>{let j=image;if op==4 || (op==3 && a[10]==0){image+=1;}j}
+                5|6=>{let j=slot;if op==6{slot+=1;}j}
+                _=>handle,
+            };
+            a[13]=1;
+            1
+        } else {
+            a[3]=0;
+            a[7]=0;
+            a[13]=2;
+            if failure.is_some(){2}else{0}
+        };
+        let (_,next)=compare!(gv_present_effect,q,a,status);
+        q=next;
+        q[4]=q[1];q[5]=q[2];
+        q[6]=failure.filter(|(n,_)|*n==i).map_or(0,|(_,r)|wire(r));
+    }
+}
+
+fn loan(mode:u64, chain:u64, count:u64)->Vec<u64> {
+    let mut q=vec![0;16];
+    q[0]=mode;q[1]=8;q[2]=1u64<<36;q[8]=count;q[14]=chain;
+    q
+}
+
+#[test]
+fn constructor_effects() {
+    use ash::vk::Handle as _;
+    use ffi::Point;
+    for fenced in [true,false] {
+        for views in [false,true] {
+            for at in 0..=12 {
+                let d=VulkanDevice::new();
+                let cx=&d.cx;
+                cx.fenced.set(fenced);
+                let native=cx.headless().unwrap();
+                let mut config=native.configuration(cx,SIZE,Format::Bgra8Unorm,false).unwrap();
+                config.1=views;
+                let r=R::ERROR_OUT_OF_HOST_MEMORY;
+                if at!=0 {
+                    let mut l=cx.ledger.borrow_mut();
+                    l.armed=Some((if at%2==0 {Point::Binary}else{Point::Fence},r));
+                    l.occurrence=(at-1)/2;
+                }
+                let result=Swapchain::new(cx,&native,&config,None);
+                let events=cx.effects.take();
+                let native_id=match &result {
+                    Ok(c)=>c.chain.handle().as_raw(),
+                    Err(_)=>events.last().unwrap().1,
+                };
+                let mut q=loan(1,native_id,3);
+                q[9]=views as u64;q[10]=fenced as u64;
+                let failure=result.is_err().then(||(events.len()-2,r));
+                effect_trace(q,&events,failure);
+                if let Ok(c)=result {c.chain.destroy(Release::Evidence);}
+                assert!(cx.ledger.borrow().chains.is_empty());
+            }
+        }
+    }
+}
+
+#[test]
+fn closure_effects() {
+    use ash::vk::Handle as _;
+    use ffi::Point;
+    for mask in [0,1,4,8,34,63] {
+        for fail in [None,Some(Point::WaitAcquire),Some(Point::WaitPresent)] {
+            let mut d=VulkanDevice::new();
+            on(&mut d,0);
+            let cx=&d.cx;
+            let s=d.surfaces.get_mut(&0).unwrap();
+            let c=s.chain.as_mut().unwrap();
+            let mut q=loan(2,c.chain.handle().as_raw(),6);
+            q[9]=1;
+            for (i,slot) in c.slots.iter_mut().enumerate() {
+                slot.acquired=mask&(1<<i)!=0;
+                q.push(if slot.acquired {slot.fence.raw.as_raw()}else{0});
+            }
+            for (i,image) in c.images.iter_mut().enumerate() {
+                image.fence_pending=mask&(8<<i)!=0;
+                q.push(if image.fence_pending {image.fence.as_ref().unwrap().raw.as_raw()}else{0});
+            }
+            cx.effects.take();
+            let r=R::ERROR_OUT_OF_HOST_MEMORY;
+            cx.ledger.borrow_mut().armed=fail.map(|p|(p,r));
+            let result=c.finish(cx,Instant::now()+BOUND);
+            let events=cx.effects.take();
+            effect_trace(q,&events,result.err().map(|r|(events.len()-1,r)));
+            cx.ledger.borrow_mut().armed=None;
+        }
+    }
+    for fail in [None,Some(Point::WaitPresent),Some(Point::ResetWsi)] {
+        let mut d=VulkanDevice::new();
+        on(&mut d,0);
+        d.show(0).unwrap();
+        d.cx.ledger.borrow_mut().next_image=Some(0);
+        d.completed=0;
+        d.cx.effects.take();
+        let r=R::ERROR_OUT_OF_HOST_MEMORY;
+        d.cx.ledger.borrow_mut().armed=fail.map(|p|(p,r));
+        let result=d.picture(0,2);
+        let events=d.cx.effects.take();
+        let f=d.surfaces[&0].chain.as_ref().unwrap().images[0].fence.as_ref().unwrap().raw;
+        effect_trace(loan(3,f.as_raw(),0),&events,result.err().map(|_|(events.len()-1,r)));
+    }
+}
+
+#[test]
+fn release_order() {
+    use ash::vk::Handle as _;
+    for worked in [false,true] {
+        let mut d=VulkanDevice::new();
+        on(&mut d,0);
+        if worked {d.show(0).unwrap();d.resize_surface(SurfaceId(0),SIZE).unwrap();}
+        let mut s=d.surfaces.remove(&0).unwrap();
+        let mut q=loan(4,0,2);
+        for chain in s.handles().into_iter().rev() {q.push(chain.map_or(0,|c|c.as_raw()));}
+        d.cx.idle_until(Instant::now()+BOUND).unwrap();
+        s.finish(&d.cx,Instant::now()+BOUND).unwrap();
+        d.cx.effects.take();
+        s.release(Release::Closure);
+        effect_trace(q,&d.cx.effects.take(),None);
+    }
+}

@@ -23,6 +23,8 @@ def exports(src):
 
 
 def providers(filename):
+    if filename=="effects.lsrk":
+        return b'from "shared.lsrk" import GvRequest, GvCompletion\n'
     if filename=="frame.lsrk":
         return Path("present.lsrk").read_bytes()+b"\n"
     return b""
@@ -30,10 +32,12 @@ def providers(filename):
 
 def build():
     src = "\n".join(Path(n).read_text() for n in ["present.lsrk", *modules])
+    shutil.copyfile("../shared.lsrk",extra/"shared.lsrk")
+    src=providers("effects.lsrk").decode()+src
     (extra / "unit.lsrk").write_text(src)
     result = g.run([g.laser, "build", extra/"unit.lsrk", "--release", "--lean",
                     "--emit-abi", extra/"abi", "--static-lib", extra/"libpolicy.a"], "policy")
-    approved, total = map(int, re.search(r"(\d+)/(\d+) CheckIr", result).groups())
+    approved, total = map(int, re.search(r"LEAN (\d+)/(\d+)", result).groups())
     return dict(approved=approved, total=total, residual=total-approved,
                 sha256=faults.digest(src.encode()))
 
@@ -57,6 +61,8 @@ def native():
         "pub fn display_timing(&self) -> bool {\n        false",
         "pub fn display_timing(&self) -> bool { self.timing.get()").replace(
         'unreachable!("this WSI model does not advertise display timing")', '3', 1))
+    from driver import observe
+    observe(driver)
     body = (crate / "tests/presentation.rs").read_text()
     android = (crate/"tests/support/surface_android.rs").read_text()
     probes = []
@@ -107,6 +113,7 @@ def replay(filename, prior):
     (work/"oracle").mkdir(exist_ok=True, parents=True)
     source = Path(filename).read_bytes()
     prefix = providers(filename)
+    shutil.copyfile("../shared.lsrk",work/"shared.lsrk")
     (work/"unit.lsrk").write_bytes(prefix+source)
     shutil.copyfile(Path("oracle",stem+"-vectors"),work/"oracle/vectors")
     shutil.copyfile(Path("oracle",stem+".lsrk"),work/"oracle/guards.lsrk")
@@ -118,6 +125,8 @@ def replay(filename, prior):
     tests = faults.test_exports((work/"tests").read_bytes())
     files = {"prefix":prefix, filename:source, "tests":tests,
              "wasm.cjs":Path("../oracle/wasm.cjs").read_bytes()}
+    if b'from "shared.lsrk"' in prefix:
+        files["shared.lsrk"]=Path("../shared.lsrk").read_bytes()
     (work/"wasm.lsrk").write_bytes(prefix+source+b"\n"+tests)
     g.run([g.laser,"build",work/"wasm.lsrk","--target=wasm32","--release","--lean","-o",work/"wasm.wasm"],stem+"-wasm")
     count = int(g.run(["node","../oracle/wasm.cjs",work/"wasm.wasm"],stem+"-wasm-tests"))

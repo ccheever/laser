@@ -2,3 +2,4 @@ present.lsrk
 platform.lsrk
 frame.lsrk
 surface.lsrk
+effects.lsrk

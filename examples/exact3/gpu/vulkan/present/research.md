@@ -61,3 +61,14 @@ answer supplies the new native identity on successful creation. Neither
 the decision to retain the old chain nor the resulting status is supplied
 to K. Time left is checked with the pinned function and a fixed monotonic
 clock. A separate check is needed for the sequence of native effects.
+
+## Native requests
+
+The second driver logs constructor requests, waits, resets and destruction.
+The test submits a generation and increasing ticket with each effect.
+A chain that fails partway through construction receives one evidence
+release. Native object wrappers still drop the parts. The driver offers
+three images. Enabled views and fences vary independently. A sparse
+closure loan carries one word per slot and image after its 16-word header.
+The first mutation sweep missed zero-handle cancellation, initial state
+and the two-ticket image budget. New misuse tests refused all three.
