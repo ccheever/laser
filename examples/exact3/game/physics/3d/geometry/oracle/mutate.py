@@ -1,6 +1,6 @@
 """Bound the per-file sweep and reuse only a matching replay on the same compiler."""
 from pathlib import Path
-import hashlib,json,os,subprocess,sys
+import csv,hashlib,json,os,subprocess,sys
 sys.path.insert(0,"oracle")
 from check import build,root,laser
 from join import library
@@ -20,7 +20,7 @@ inputs=dict(compiler=subprocess.check_output([laser,"--version"],text=True).stri
 result=dict(inputs,trials={})
 names=(group/"join").read_text().split()
 output=group/"sweep.json"
-for path in (output,base/"sweep.json"):
+for path in ([output] if "verify" in sys.argv else [output,base/"sweep.json"]):
     if path.exists():
         saved=json.loads(path.read_text())
         if all(saved.get(k)==v for k,v in inputs.items()):
@@ -48,4 +48,16 @@ for name in sorted(names,key=lambda x:x not in ("dispatch.lsrk","shape.lsrk")):
     (work/"survived.tsv").unlink()
 assert set(names)==set(result["trials"])
 if "verify" not in sys.argv: output.write_text(json.dumps(result,indent=2)+"\n")
-print("Verified sweep inputs for",len(names),"files")
+with (group/"mutation-survivors.tsv").open() as reasons:
+    exempt={(r["file"],r["line"],r["was"],r["became"]) for r in csv.DictReader(reasons,delimiter="\t") if r["reason"]}
+count=0
+for name,trial in result["trials"].items():
+    rows=list(csv.DictReader(trial["survivors"].splitlines(),delimiter="\t"))
+    assert len(rows)==int(trial["command"][-1]), name
+    for row in rows:
+        assert row["file"]==str(group/name)
+        flag=row["result"].lower()
+        key=(row["file"],row["line"],row["was"],row["became"])
+        if flag=="refused": count+=1
+        else: assert flag=="survived" and key in exempt,(name,row)
+print("Verified sweep inputs for",len(names),"files,",count,"refused")

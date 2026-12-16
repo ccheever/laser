@@ -36,9 +36,12 @@ The separate integration build reaches bodies for rigid pose validation,
 broad for p3_tree_node_batch, and terrain for source sealing and contact.
 The Rust visitor consumes the cursor one part at a time. Triangle corners
 come from the same K node as the next cursor. The two-sided triangle
-connectivity is constant. The physics-core Convex constructor remains a
-Rust client. The typed World, reference-counted shape mirrors and
-cross-version Reader are also Rust. No external crate or copied base
+connectivity is constant. The first integration used the original
+physics-core Convex constructors. The extended integration installs
+pc_convex from the existing vendor tree in a private copy of that
+crate. The bridge translates the packed result into its private
+fields. The typed World, reference-counted shape mirrors and
+cross-version Reader remain Rust. No external crate or copied base
 snapshot was added. The existing parent vendor tree supplies game/math,
 game/physics/core, game/data and game/spatial.
 
@@ -49,3 +52,58 @@ independent free-flight and contact witnesses stay in the Rust test
 oracle. The test rows only claim rung 1 because the full scenes run
 through native K, while the three-arm differential exercises smaller
 geometry operations.
+
+## Comparison and controls
+
+The 1,696 committed rows passed native optimized, native ASan/UBSan
+and Pilot in one complete v2 test entry. The Wasm and native projections
+matched those rows, including 152 shape requests and 144 convex queries.
+Lean approved 2,537 sites and left 978 residual on each target. The
+one-million-input stream produced 387,038 accepted tables, 237,244
+short reads, 240,590 invalid counts and 135,128 invalid topologies.
+The first uncached run rejected 215 seeded changes. A second run
+matched the seed hashes. The independent native faults changed output
+in 33 out of 33 cases. Six separate query bypasses each failed at
+least one original test. The query_core method occurs in both sets.
+
+The first full integration passed 459 tests, failed two, and ignored
+165. Running only the two affected targets on untouched Rust passed
+four, failed two and ignored six. Thread IDs are the only normalization
+in the captured failure text. The assertions match in full.
+
+| Assertion | Actual bytes | Expected bytes | First unequal offset | Actual and expected byte |
+|---|---:|---:|---:|---|
+| durable_save.rs line 132, this build writes the earlier bytes | 5,318 | 5,733 | 1,788 | 2 and 0 |
+| observe.rs line 553, generated-4 loaded boundary | 5,143 | 5,544 | 882 | 2 and 0 |
+
+The first query fault driver failed to build with E0425 (missing
+QueryWork) and E0609 (missing Work.counts). Its debug assertions
+were enabled while its linked physics-core used the release layout.
+The independent fault driver now uses the corresponding release
+configuration. The Cargo test runs use their original debug settings.
+
+## Shared records and costs
+
+The geometry closure omits body, proxy, geometry, shape_spans,
+mesh_view and regions. The separate exchange test joins the published
+records directly and passes all 1,696 rows. It follows child to root,
+reconstructs the accepted pose, moves the retained geometry and
+compares centre and basis bits. It also checks the part count, rejects
+a mismatched key, reads a hull through its span, validates mesh roots,
+takes capsule travel from a body row and compares region offers with
+the original ranking calculation. This probe makes no claim about
+whole-world retention between steps.
+
+The five public integer records qualify for the lead's separate import
+test. Our frame and query calls need floats, nested values and arena
+loans. The frozen exchange therefore still uses one source join.
+The K query cursor makes the resume position explicit. It permits the
+Rust closure to stop owning a triangle before the next request. Typed
+storage and borrowing across the game query interface remain work
+for the combined port.
+
+A second timed run of the same workload through check.sh bench gave
+medians of 3,886,842 ns in Rust, 5,518,951 ns through K and 3,903,313 ns
+for the repeated Rust control. Peak RSS was 12,533,760 bytes. The
+different wall times with unchanged answers illustrate the shared
+machine noise. Both runs include the same ten-word digest check.
