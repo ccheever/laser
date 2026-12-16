@@ -49,7 +49,7 @@ perturb={
     "gm_row":"out_ret=!out_ret","gm_evidence_rows":"d[0]=88",
     "gm_average":"out_ret=7.","gm_spread":"result[0]=0",
     "gm_run":"out_ret.action=5","gm_first":"out_ret.action=5","gm_drain_policy":"out_ret.action=5",
-    "gm_check":"out_ret=1",
+    "gm_pixel_result":"out_ret=1",
 }
 def binding(src,dest):
     text=src.read_text()

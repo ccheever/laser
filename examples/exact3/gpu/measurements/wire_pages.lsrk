@@ -118,7 +118,9 @@ pub fn gm_wire_page(s: Slice[u8], edit w: Slice[u64]) -> unit:
 		w[0]=(w[0]^byte)*%0x100000001b3
 		if w[4]!=0: continue
 		if p<8:
-			if s[i]!=magic[as_u32(p)]: w[4]=4
+			// Read the whole four-byte field before comparing its value.
+			if w[2]<4 or (p>=4 and w[2]<8): w[4]=3
+			else if s[i]!=magic[as_u32(p)]: w[4]=4
 		else if w[13]!=0:
 			w[13]-=1
 			if w[14]==11: gm_wire_utf8(edit w:, byte:)
@@ -147,3 +149,8 @@ pub fn gm_wire_finish(w: Slice[u64], checked: bool) -> GmSession:
 	else if w[7]!=0 or w[13]!=0 or w[2]<8:
 		j.action=103
 	return j
+
+@export_abi
+pub fn gm_wire_reason(action: u32, edit d: Slice[u8]) -> u32:
+	if action<=100: return 0
+	return gd_error(edit dst: d, code: action-100, mode: 0)

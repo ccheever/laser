@@ -25,7 +25,7 @@ Vulkan admission targets. The table describes the ownership boundary. See
 | painter::manifest::variant, quads::manifest::variant | gm_variant | K supplies the descriptor and digest. The binding moves the untouched caller fields into their slots |
 | frame_blocks::{block,drain,spread,first} | gm_block_policy, gm_drain_policy, gm_clock, gm_spread, gm_select_page, gm_first | K tracks serial, totals, ready set, completion and deadlines |
 | readback::run | gm_run, gm_more | K counts reads, tracks replies and selects the final pixels |
-| quads::check | gm_wire_start, gm_wire_page, gm_wire_finish, gm_check | K checks the recorded frame and exact pixel populations |
+| quads::check | gm_wire_start, gm_wire_page, gm_wire_finish, gm_wire_reason, gm_pixel_result | K checks the recorded frame and exact pixel populations |
 
 The host supplies immutable input, output loans, clocks, sleeps, thread
 yields and the device. It translates Rust values at the boundary. K decides
@@ -97,14 +97,15 @@ Metal and its shader compiler.
 - `./check.sh build` builds both K archives with Lean without RUST_TREE.
 - `./check.sh` regenerates the Rust vectors, verifies both libraries,
   compares tests and clients, runs mutation controls and writes evidence.json
-  here and under CARGO_TARGET_DIR/gpu-measurements. Successful replay
+  only under CARGO_TARGET_DIR/gpu-measurements. Publishing the reviewed
+  snapshot to this directory is a separate step. Successful replay
   results are cached there by compiler pin and the entire joined test source.
   A new CARGO_TARGET_DIR gives a cold run.
 - `./check.sh sweep` independently resamples three faults per executable
   file with kmutate. The ordinary gate rechecks fixed faults. It matches
   retained logs to the compiler pin, file, vectors, tests and vendored
   content in oracle/sweep.json. A different pin archives the old sample.
-  The Update 7 reruns are in oracle/kmutate-update7.tsv.
+  The reruns are in oracle/kmutate-update7.tsv and oracle/kmutate-audit.tsv.
 - For each public entry, oracle/controls.py first compares the normal call
   with pristine Rust. It changes the K response in a scratch binding and
   requires the observed value or device trace to change. Each separate
@@ -118,8 +119,8 @@ The driver records its exit and checks that both encounter the same Painter
 binding discrepancy. It still runs the two live quad examples. See
 [research.md](research.md) for details and the coverage rationale.
 
-The 2244 local implementation lines exclude vendored code. Scaffolding
-has 535 Rust adapter lines under oracle/adapter, 2158 harness lines
-(Rust, Python and JavaScript under oracle), and 1268 K replay, fixture
+The 2264 local implementation lines exclude vendored code. Scaffolding
+has 587 Rust adapter lines under oracle/adapter, 2242 harness lines
+(Rust, Python and JavaScript under oracle), and 1298 K replay, fixture
 and test lines under oracle. These counts exclude the shell launcher,
 compressed records, logs, evidence and generated bindings.

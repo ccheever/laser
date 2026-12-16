@@ -19,3 +19,18 @@ pub fn test_overflow_policy() -> bool:
 	j.checked=false
 	j=gm_send(j:, tag: 2, index: 7)
 	return j.action==2 and j.left==max and j.pixels==7
+
+pub fn test_reply_precedence() -> bool:
+	let first=gm_requested(gm_first())
+	let read=gm_requested(gm_start(mode: 3, id: 1, count: 0))
+	if gm_reply(job: read, id: 2, tag: 1, index: 0, generation: 0, token: 0).action!=13: return false
+	if gm_reply(job: first, id: 2, tag: 1, index: 0, generation: 0, token: 0).action!=12: return false
+	if gm_reply(job: first, id: 2, tag: 3, index: 24, generation: 0, token: 0).action!=13: return false
+	if gm_reply(job: first, id: 1, tag: 3, index: 24, generation: 0, token: 0).action!=21: return false
+	if gm_send(j: first, tag: 2, index: 0).action!=15: return false
+	return gm_reply(job: read, id: 2, tag: 2, index: 0, generation: 0, token: 0).action==13
+
+pub fn test_count_precedence() -> bool:
+	var pixels: FixedArray[u8, 262144]=fixed_new()
+	pixels[3]=255
+	return gm_pixel_result(pixels.as_slice())==4294967298

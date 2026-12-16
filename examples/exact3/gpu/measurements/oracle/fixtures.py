@@ -63,11 +63,12 @@ def device(gpu,flags,link,work,run):
 
 def consumers(gpu,link,run,adapted):
     import sys
-    if sys.platform!="darwin":
-        return {"skipped":"macOS Metal tests"}
     os.environ["CARGO_NET_OFFLINE"]="true"
     results={}
     for pkg,name in (("metal","bars"),("metal","no_translator"),("painter","memory_and_seeds")):
+        if pkg=="metal" and sys.platform!="darwin":
+            results[name]={"skipped":"requires macOS Metal"}
+            continue
         args=["--offline","--locked","--manifest-path",gpu/"Cargo.toml","-p","exact-gpu-"+pkg,"--test",name]
         if adapted:
             messages=run("cargo","rustc",*args,"--message-format=json","--",*link)
@@ -82,7 +83,7 @@ def consumers(gpu,link,run,adapted):
 def examples(gpu,link,run,adapted):
     import sys,hashlib
     if sys.platform!="darwin":
-        return {"skipped":"Metal baking requires macOS"}
+        return {name:{"skipped":"requires the macOS Metal bake"} for name in ("bake_measurements","matched_metal","matched_wgpu")}
     out=gpu/("baked_k" if adapted else "baked_stock")
     out.mkdir(exist_ok=True)
     results={}

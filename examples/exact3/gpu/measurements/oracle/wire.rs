@@ -67,10 +67,14 @@ fn main() {
                     "case {i} {v:?}"
                 );
             }
-            Err(_) => {
+            Err(error) => {
                 refused += 1;
                 assert!(streamed.action > 100, "case {i} {v:?}");
                 assert!(job.action > 100 && job.action != 110, "case {i} {v:?}");
+                assert_eq!(streamed.action, job.action, "case {i} {v:?}");
+                let mut message = [0; 128];
+                let n = k::gm_wire_reason(streamed.action, &mut message).unwrap() as usize;
+                assert_eq!(&message[..n], error.0.as_bytes(), "case {i} {v:?}");
             }
         }
     }

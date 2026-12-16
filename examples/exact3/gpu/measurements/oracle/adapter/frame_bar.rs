@@ -108,11 +108,20 @@ pub fn verdict(of: [Option<bool>; 3]) -> String {
 }
 #[derive(Default)]
 pub struct Evidence(Vec<u8>);
+pub(super) fn check_loan(used: usize, extra: usize, header: usize) {
+    used.checked_add(header)
+        .and_then(|n| n.checked_add(extra))
+        .and_then(|n| u32::try_from(n).ok())
+        .expect("retained input exceeds one ABI loan");
+}
 impl Evidence {
     pub fn row(&mut self, line: &str) -> bool {
+        let len = u32::try_from(line.len()).expect("row exceeds one ABI loan");
         let used = gm_row(line.as_bytes()).unwrap();
         if used {
-            self.0.extend_from_slice(&(line.len() as u32).to_le_bytes());
+            // Refuse before changing either the length prefix or the body.
+            check_loan(self.0.len(), line.len(), 4);
+            self.0.extend_from_slice(&len.to_le_bytes());
             self.0.extend_from_slice(line.as_bytes());
         }
         used

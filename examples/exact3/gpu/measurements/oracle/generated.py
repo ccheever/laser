@@ -9,6 +9,7 @@ def prepare(ref,work,abi):
     integration.adapter(ref,work/"adapt")
     with (work/"adapt/admission.rs").open("a") as f:
         f.write("\npub fn utf8(raw:&[u8])->bool {gm_readings(raw,&mut [0;102]).unwrap()!=u32::MAX}\n")
+        f.write("pub fn check_loan(a:usize,b:usize,c:usize){frame_bar::check_loan(a,b,c)}\n")
     os.environ["GM_ABI"]=str(abi/"measure.rs")
 
 def trials(ref,work,abi,run,n):

@@ -13,7 +13,10 @@ def adapter(ref,dest):
 def count(log):
     passed=re.findall(r"test result: ok\. (\d+) passed; 0 failed; (\d+) ignored",log)
     assert len(passed)==1 and int(passed[0][0])>0
-    return dict(passed=int(passed[0][0]),ignored=int(passed[0][1]))
+    names=re.findall(r"^test (.+?) \.\.\. (ok|ignored)\b",log,re.M)
+    ok,ignored=map(int,passed[0])
+    assert len(names)==ok+ignored and sum(s=="ok" for _,s in names)==ok
+    return dict(passed=ok,ignored=ignored,tests=dict(names))
 
 def integrate(ref,work,abi,run):
     gpu=work/"gpu"

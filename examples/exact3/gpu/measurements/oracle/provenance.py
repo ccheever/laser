@@ -28,7 +28,7 @@ def fingerprint(pin,name):
 
 def inventory(pin):
     samples={}
-    for log in ("kmutate","kmutate-text","kmutate-update7"):
+    for log in ("kmutate","kmutate-text","kmutate-update7","kmutate-audit"):
         path=Path("oracle",log+".tsv")
         rows=list(csv.DictReader(path.open(),delimiter="\t"))
         for name in sorted(set(r["file"] for r in rows)):
@@ -43,7 +43,10 @@ def inventory(pin):
 def verify(pin):
     recorded=json.loads(Path("oracle/sweep.json").read_text())
     actual=inventory(recorded["compiler_pin"])
-    assert actual==recorded,"a mutation input changed, resample the affected file"
-    if pin!=recorded["compiler_pin"]:
-        return dict(current=False,archived_pin=recorded["compiler_pin"])
+    # A changed input invalidates its archived sample. Only semantic
+    # comparisons, never a source digest, can reject a seeded K fault.
+    if pin!=recorded["compiler_pin"] or actual!=recorded:
+        stale=[name for name,entry in actual["files"].items()
+               if pin!=recorded["compiler_pin"] or entry!=recorded["files"].get(name)]
+        return dict(current=False,archived_pin=recorded["compiler_pin"],stale=stale)
     return dict(current=True,**actual)

@@ -90,7 +90,11 @@ pub fn gm_requested(job: GmSession) -> GmSession:
 pub fn gm_reply(job: GmSession, id: u64, tag, index, generation, token: u32) -> GmSession:
 	var j=job
 	if j.action!=2: return j
-	if tag==gd_ReplyBody_Refused or tag==gd_ReplyBody_Fault or tag==gd_ReplyBody_DeviceLost:
+	// Readback checks the submission before inspecting the body. First
+	// checks device errors first, even on another submission.
+	if j.mode==3 and id!=j.id:
+		j.action=13
+	else if tag==gd_ReplyBody_Refused or tag==gd_ReplyBody_Fault or tag==gd_ReplyBody_DeviceLost:
 		j.action=12
 	else if j.mode<=1:
 		if id==j.id and ((j.mode==0 and tag==gd_ReplyBody_Committed) or (j.mode==1 and tag==gd_ReplyBody_Readback)):
@@ -99,13 +103,16 @@ pub fn gm_reply(job: GmSession, id: u64, tag, index, generation, token: u32) -> 
 		j.action=13
 	else if j.mode==2:
 		if tag==gd_ReplyBody_PipelineReady:
-			if generation!=1 or index>=24 or (j.ready&(as_u32(1)<<index))!=0:
+			if generation!=1:
+				j.action=21
+			else if index>=24 or (j.ready&(as_u32(1)<<index))!=0:
 				j.action=14
 			else:
 				j.ready=j.ready|(as_u32(1)<<index)
 				j.left-=1
-		else if tag==gd_ReplyBody_Committed and j.committed==0:
-			j.committed=1
+		else if tag==gd_ReplyBody_Committed:
+			if j.committed!=0: j.action=22
+			else: j.committed=1
 		else:
 			j.action=15
 	else if tag==gd_ReplyBody_Readback:
@@ -224,6 +231,12 @@ pub fn gm_spread(edit v: Slice[u64], edit result: Slice[u64]) -> bool:
 
 @export_abi
 pub fn gm_check(pixels: Slice[u8]) -> u32:
+	return as_u32(gm_pixel_result(pixels:))
+
+// Low word gives the first failed assertion. High word gives its
+// actual count so the adapter can reproduce Rust's assertion payload.
+@export_abi
+pub fn gm_pixel_result(pixels: Slice[u8]) -> u64:
 	if pixels.len!=262144: return 1
 	var black: u32=0
 	var red: u32=0
@@ -233,7 +246,7 @@ pub fn gm_check(pixels: Slice[u8]) -> u32:
 		if rgba==0xff000000: black+=1
 		if rgba==0xff0000ff: red+=1
 		if rgba==0xff00ff00: green+=1
-	if black!=52736: return 2
-	if red!=9600: return 3
-	if green!=3200: return 4
+	if black!=52736: return (as_u64(black)<<32)|2
+	if red!=9600: return (as_u64(red)<<32)|3
+	if green!=3200: return (as_u64(green)<<32)|4
 	return 0

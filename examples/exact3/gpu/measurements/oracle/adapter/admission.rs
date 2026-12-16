@@ -25,6 +25,7 @@ fn record_bytes(record: &str) -> std::borrow::Cow<'_, [u8]> {
         let n = bytes.len().min(PAGE);
         let page = gm_page(&bytes[..n], state, n == bytes.len(), &mut buf[..n]).unwrap();
         assert!(page.consumed > 0);
+        frame_bar::check_loan(kept.len(), page.written as usize, 0);
         kept.extend_from_slice(&buf[..page.written as usize]);
         bytes = &bytes[page.consumed as usize..];
         state = page.state;
@@ -53,7 +54,10 @@ fn admit(record: &str, mode: u32) -> Output {
             grow(&mut reasons);
             continue;
         }
-        d.truncate(n as u32 as usize);
+        // gm_admit packs a one-bit panic flag above the report length.
+        let len = usize::try_from(n & u64::from(u32::MAX)).unwrap();
+        assert!(n >> 32 <= 1 && len <= d.len());
+        d.truncate(len);
         let report = String::from_utf8(d).unwrap();
         if n >> 32 != 0 {
             panic!("{}", report)

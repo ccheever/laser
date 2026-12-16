@@ -223,6 +223,17 @@ fn main() {
         assert_eq!(valid, code, "{raw:?}");
         if valid { good += 1 } else { invalid += 1 }
     }
+    // Check both sides of the actual adapter limit without allocating 4 GiB.
+    for header in [0, 4] {
+        let free = u32::MAX as usize - 17 - header;
+        adapt::check_loan(17, free, header);
+        for n in [free + 1, usize::MAX] {
+            assert_eq!(
+                observed(|| adapt::check_loan(17, n, header)),
+                Err("retained input exceeds one ABI loan".into())
+            );
+        }
+    }
     let mut rows = 0;
     for line in [
         "# complete\t1\nX",

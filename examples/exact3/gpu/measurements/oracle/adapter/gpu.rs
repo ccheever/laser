@@ -67,10 +67,22 @@ fn replies(job: &mut GmSession, batch: Vec<Reply>, pixels: &mut Vec<u8>) {
         };
         let token = job.pixels.wrapping_add(1);
         *job = gm_reply(job, r.submission.0, tag, index, generation, token).unwrap();
-        if job.action == 16 {
-            panic!("attempt to subtract with overflow")
+        match job.action {
+            2 => (),
+            12 if job.mode != 3 => panic!("{r:?}"),
+            12 | 17 => panic!("{:?}", r.body),
+            13 => panic!(
+                "assertion `left == right` failed\n  left: {:?}\n right: {:?}",
+                r.submission,
+                SubmissionId(job.id)
+            ),
+            14 => panic!("assertion failed: h.index < 24 && ready.insert(h.index)"),
+            15 => panic!("unexpected reply {r:?}"),
+            16 => panic!("attempt to subtract with overflow"),
+            21 => panic!("assertion `left == right` failed\n  left: {generation}\n right: 1"),
+            22 => panic!("assertion failed: !std::mem::replace(&mut committed, true)"),
+            code => panic!("unexpected reply action {code}"),
         }
-        assert!(job.action < 10, "{r:?}");
         if job.pixels == token {
             if let ReplyBody::Readback { bytes, .. } = r.body {
                 *pixels = bytes
@@ -128,12 +140,19 @@ fn drive(
             5 => return (job, pixels),
             10 => panic!("attempt to add with overflow"),
             20 => panic!("attempt to subtract with overflow"),
+            18 => panic!(
+                "assertion failed: replies.iter().any(|r|\n        r.submission == id && matches!(r.body, ReplyBody::Committed))"
+            ),
             19 if job.mode == 1 => panic!("queue did not drain"),
+            19 if job.mode == 2 => {
+                panic!("assertion failed: start.elapsed() < Duration::from_secs(60)")
+            }
+            19 => panic!("assertion failed: Instant::now() < deadline"),
             code => panic!("measurement refused {code}"),
         }
     }
 }
-pub fn timed(
+pub(super) fn timed(
     d: &mut dyn Device,
     f: &Frame,
     n: u64,
@@ -182,7 +201,27 @@ pub fn check(d: &mut impl Device, wire: &[u8]) {
         gm_wire_page(page, &mut state).unwrap();
     }
     let j = gm_wire_finish(&state, cfg!(gm_checked)).unwrap();
-    assert_eq!(j.action, 1);
+    if j.action != 1 {
+        let mut message = [0; 128];
+        let n = gm_wire_reason(j.action, &mut message).unwrap() as usize;
+        let reason = std::str::from_utf8(&message[..n]).unwrap();
+        panic!("called `Result::unwrap()` on an `Err` value: DecodeError({reason:?})");
+    }
     let pixels = drive(d, &decode(wire).unwrap(), j, &mut 0, || 0).1;
-    assert_eq!(gm_check(&pixels).unwrap(), 0);
+    // Any buffer larger than a loan must also fail the exact size check.
+    let loan = if u32::try_from(pixels.len()).is_ok() {
+        &pixels[..]
+    } else {
+        &[]
+    };
+    let result = gm_pixel_result(loan).unwrap();
+    let (actual, expected) = match result & 0xffff_ffff {
+        0 => return,
+        1 => (pixels.len() as u64, 262144),
+        2 => (result >> 32, 52736),
+        3 => (result >> 32, 9600),
+        4 => (result >> 32, 3200),
+        _ => unreachable!(),
+    };
+    panic!("assertion `left == right` failed\n  left: {actual}\n right: {expected}");
 }

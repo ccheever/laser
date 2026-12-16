@@ -1,6 +1,33 @@
 // Appended to the instrumented device harness for independent overflow policies.
 fn main() {
     std::panic::set_hook(Box::new(|_| {}));
+    // Replay collisions between checks in both modes. Preserve the first
+    // public panic, including values from the offending reply.
+    for (first, r) in [
+        (false, reply(2, ReplyBody::DeviceLost { generation: 7 })),
+        (true, reply(2, ReplyBody::DeviceLost { generation: 7 })),
+        (true, reply(2, ReplyBody::PipelineReady(Handle::new(24, 3)))),
+        (true, reply(1, ReplyBody::PipelineReady(Handle::new(24, 3)))),
+        (false, pixels(2, vec![])),
+    ] {
+        let mut d = host(vec![vec![r]]);
+        let f = canvas::canvas(1, 256, 256);
+        let panic = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            if first {
+                blocks::first(&mut d, &f);
+            } else {
+                readback::run(&mut d, SubmissionId(1), &f);
+            }
+        }))
+        .unwrap_err();
+        let message = panic
+            .downcast_ref::<String>()
+            .map(String::as_str)
+            .or_else(|| panic.downcast_ref::<&str>().copied())
+            .unwrap();
+        assert_ne!(message, "unexpected extra poll");
+        println!("precedence {first} {message:?}");
+    }
     for which in 0..6 {
         let frame = canvas::canvas(1, 256, 256);
         let mut serial = if which == 2 {

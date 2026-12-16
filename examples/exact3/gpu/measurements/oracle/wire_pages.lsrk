@@ -41,3 +41,18 @@ pub fn test_wire_string() -> bool:
 	w[13]=0
 	gm_wire_utf8(edit w: w.as_mut_slice(), byte: 160)
 	return w[4]==8
+
+pub fn test_wire_header_priority() -> bool:
+	var w: FixedArray[u64, 112]=fixed_new()
+	gm_wire_start(n: 11, edit w: w.as_mut_slice())
+	gm_wire_page(s: b"bad", edit w: w.as_mut_slice())
+	if w[4]!=3: return false
+	gm_wire_start(n: 13, edit w: w.as_mut_slice())
+	gm_wire_page(s: b"EGPUx", edit w: w.as_mut_slice())
+	if w[4]!=3: return false
+	gm_wire_start(n: 13, edit w: w.as_mut_slice())
+	gm_wire_page(s: b"bad!!", edit w: w.as_mut_slice())
+	if w[4]!=4: return false
+	var d: FixedArray[u8, 32]=fixed_new()
+	if gm_wire_reason(action: 103, edit d: d.as_mut_slice())!=15: return false
+	return d[0]==116 and d[14]==100

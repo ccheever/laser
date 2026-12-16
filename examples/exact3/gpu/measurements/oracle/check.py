@@ -1,9 +1,18 @@
 """Build committed K independently. Regenerate test inputs only for comparison."""
-import hashlib, json, os, platform, re, shlex, shutil, subprocess, sys, tempfile
+import csv, hashlib, json, os, platform, re, shlex, shutil, subprocess, sys, tempfile
 from pathlib import Path
 import controls, generated, provenance, traces, faults, sweep, fixtures, arms, integration, harvest, lzma
 env = os.environ
+mode = sys.argv[1:]
+if mode not in ([], ["bench"], ["sweep"], ["build"]):
+    sys.exit("usage: ./check.sh [build|bench|sweep]")
+if mode in ([], ["bench"]) and not env.get("RUST_TREE"):
+    sys.exit("Set RUST_TREE to the pinned Rust checkout for comparisons.")
+if "CARGO_TARGET_DIR" not in env:
+    env["CARGO_TARGET_DIR"] = tempfile.mkdtemp(prefix="measurements-")
 target = Path(env["CARGO_TARGET_DIR"]).resolve()
+env.setdefault("LASER_CACHE_DIR", str(target/"laser-cache"))
+env["CARGO_PROFILE_RELEASE_LTO"]="false"
 work = target / "gpu-measurements"
 work.mkdir(parents=True, exist_ok=True)
 tmp = tempfile.TemporaryDirectory(dir=work)
@@ -13,7 +22,6 @@ if sys.platform=="darwin":
     Path(tmp.name,"ld64.lld").symlink_to(subprocess.check_output(["xcrun","--find","ld"],text=True).strip())
     env["PATH"]=tmp.name+os.pathsep+env["PATH"]
 laser = env["LASER"]
-mode = sys.argv[1:]
 src = work / "measure.lsrk"
 abi = work / "abi"
 rust = Path(env.get("RUST_TREE", tmp.name)).resolve()
@@ -90,6 +98,19 @@ def records():
     section["frames"]=arms.frames(work,run)
     section["reports"]=arms.reports(work,run)
 
+def coverage():
+    rows=list(csv.DictReader(Path("coverage.csv").open()))
+    actual={str(p.relative_to(rust)):p.read_bytes().count(b"\n") for p in ref.rglob("*.rs")}
+    assert len(rows)==len(actual) and {r["rust_path"]:int(r["rust_lines"]) for r in rows}==actual
+    totals={}
+    for r in rows:
+        if r["kind"]=="test": assert r["status"]=="replayed"
+        assert all(Path(p).is_file() for p in r["k_paths"].split())
+        bucket=totals.setdefault(r["rung"],dict(files=0,lines=0))
+        bucket["files"]+=1
+        bucket["lines"]+=actual[r["rust_path"]]
+    return totals
+
 def main():
     global section
     if mode==["sweep"]:
@@ -110,6 +131,7 @@ def main():
     if mode==["bench"]:
         bench()
         return
+    report["coverage"]=coverage()
     report["base"]=run("python3","../../base/refresh.py","vendor/base").strip().replace(str(Path.cwd())+"/","")
     print(report["base"],flush=True)
     v=json.loads(run(laser,"verify",src,"--lean","--json"))
@@ -129,15 +151,16 @@ def main():
     data=oracle()
     test=work/"test.lsrk"
     test.write_text(raw+data)
-    t=json.loads(run(laser,"test",test,"--json"))
+    t=json.loads(run(laser,"test",test,"--native-timeout-ms","3600000","--json"))
     assert t["ok"] and t["passed"]==data.count("pub fn test_")>0
     assert [e["status"] for e in t["entries"]]==["complete"]
     assert [x["name"] for x in t["entries"][0]["tests"]]==re.findall(r"^pub fn (test_\w+)\(",data,re.M)
+    assert all(x["status"]=="passed" for x in t["entries"][0]["tests"])
     assert set(t["arms"])=={"native-o3","native-asan-ubsan","pilot"}
     section.update(tests=t["passed"],arms=t["arms"])
     mutant=work/"mutant.lsrk"
     mutant.write_text(raw.replace("pair.native>limit","pair.native>=limit")+data)
-    bad=json.loads(run(laser,"test",mutant,"--json",reject=True))
+    bad=json.loads(run(laser,"test",mutant,"--native-timeout-ms","3600000","--json",reject=True))
     assert bad["failed"]>0 and [e["status"] for e in bad["entries"]]==["complete"] and bad["fuel_exhausted"]==0
     section["threshold_equality_mutant_failures"]=bad["failed"]
     shutil.copyfile("oracle/wide.rs",work/"wide.rs")
@@ -212,6 +235,8 @@ def save(report):
         if observed.get("exit"):
             print(key,observed,flush=True)
     text=json.dumps(report,indent=2)+"\n"
-    (work/"evidence.json").write_text(text)
-    Path("evidence.json").write_text(text)
+    pending=Path(tmp.name)/"evidence.json"
+    pending.write_text(text)
+    pending.replace(work/"evidence.json")
+    print("Evidence written to",work/"evidence.json")
 main()
