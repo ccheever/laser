@@ -52,7 +52,13 @@ impl Artifact {
             .itemization
             .boxes
             .iter()
-            .map(|b| edit_id(b.parent))
+            .flat_map(|b| {
+                [
+                    edit_id(b.parent),
+                    b.cells.start.try_into().unwrap(),
+                    b.cells.end.try_into().unwrap(),
+                ]
+            })
             .collect();
         assert!(profile
             .tables(
@@ -64,6 +70,23 @@ impl Artifact {
                 &parents
             )
             .unwrap());
+        use crate::shaping::SafeBits;
+        for r in p.runs.iter() {
+            let (tag, words): (u32, &[u64]) = match &r.safe {
+                SafeBits::AllUnsafe => (0, &[]),
+                SafeBits::AllSafe => (1, &[]),
+                SafeBits::Inline(w) => (2, core::slice::from_ref(w)),
+                SafeBits::Heap(w) => (3, w),
+            };
+            let glyphs: Vec<u32>;
+            let clusters = if let Some(c) = r.clusters.as_deref() {
+                c
+            } else {
+                glyphs = r.glyphs.iter().map(|g| g.cluster).collect();
+                &glyphs
+            };
+            assert!(profile.retain(0, tag, words, clusters).unwrap());
+        }
         Rc::new(Self {
             prepared: p,
             profile: core::cell::RefCell::new(profile),
@@ -84,7 +107,7 @@ fn restart(p: &Artifact, byte: usize) -> Option<Restart> {
             &mut dst,
         )
         .unwrap();
-    if run < 0 || !p.runs[run as usize].safe_at(byte) {
+    if run < 0 {
         return None;
     }
     let edit = p.edit.as_ref().unwrap();
@@ -93,7 +116,7 @@ fn restart(p: &Artifact, byte: usize) -> Option<Restart> {
     while current != u32::MAX {
         let b = &p.itemization.boxes[current as usize];
         boxes.push((b.node, b.direction, b.align, b.style, b.culled));
-        current = edit_id(b.parent)
+        current = p.profile.borrow_mut().parent(0, current).unwrap()
     }
     boxes.reverse();
     let (breaker, after_lookahead) = edit.break_states[dst[1] as usize];

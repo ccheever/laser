@@ -1,8 +1,6 @@
 extern crate te_edit_cache;
 use core::cell::RefCell;
 
-type BoxStack = Vec<(NodeKey, Direction, VerticalAlign, usize, bool)>;
-
 // These are typed loans for the provider. The session returns the IDs of
 // the prepared generations it no longer needs, including discarded retries.
 pub struct ParagraphState {
@@ -11,10 +9,9 @@ pub struct ParagraphState {
     styled: Option<StyledSource>,
     settings: Settings,
     lines: Vec<Line>,
-    session: RefCell<te_edit_cache::host::Session>,
+    session: Rc<RefCell<te_edit_cache::host::Session>>,
     providers: Vec<Option<Rc<Artifact>>>,
-    seeds: Vec<Option<Restart>>,
-    stacks: RefCell<Vec<BoxStack>>,
+    alignments: RefCell<Vec<VerticalAlign>>,
     balance: Option<BalancePolicy>,
 }
 
@@ -22,33 +19,100 @@ impl ParagraphState {
     fn key(&self, seed: &Option<Restart>) -> Vec<u32> {
         let Some(r) = seed else { return vec![] };
         let c = &r.bidi;
-        let mut stacks = self.stacks.borrow_mut();
-        let id = stacks
-            .iter()
-            .position(|v| *v == r.boxes)
-            .unwrap_or_else(|| {
-                stacks.push(r.boxes.clone());
-                stacks.len() - 1
-            });
+        let mut alignments = self.alignments.borrow_mut();
+        let mut id = u32::MAX;
+        for &(node, direction, align, style, culled) in &r.boxes {
+            let value = alignments
+                .iter()
+                .position(|v| *v == align)
+                .unwrap_or_else(|| {
+                    alignments.push(align);
+                    alignments.len() - 1
+                });
+            id = self
+                .session
+                .borrow_mut()
+                .frame(
+                    0,
+                    id,
+                    node.index,
+                    node.generation,
+                    value.try_into().unwrap(),
+                    style.try_into().unwrap(),
+                    (direction == Direction::Rtl) as u32,
+                    culled as u32,
+                )
+                .unwrap();
+            assert_ne!(id, u32::MAX);
+        }
         let mut key = vec![
             u32::from_le_bytes([c.base, c.strong as u8, c.level, c.resolved as u8]),
             r.next_script,
             r.next_level.map_or(255, u32::from),
             r.previous_level.map_or(255, u32::from),
-            id.try_into().unwrap(),
+            id,
         ];
         key.extend(crate::linebreak::te_edit_pack(r.breaker));
         key.extend(crate::linebreak::te_edit_pack(r.after_lookahead));
         key
     }
+    fn seed(&self) -> Option<Restart> {
+        let mut k = [0; 11];
+        let mut session = self.session.borrow_mut();
+        if !session.seed(0, &mut k).unwrap() {
+            return None;
+        }
+        let mut id = k[4];
+        let mut boxes = vec![];
+        while id != u32::MAX {
+            let mut row = [0; 7];
+            assert!(session.read_frame(0, id, &mut row).unwrap());
+            let [parent, index, generation, align, style, dir, culled] = row;
+            boxes.push((
+                NodeKey { index, generation },
+                if dir == 0 {
+                    Direction::Ltr
+                } else {
+                    Direction::Rtl
+                },
+                self.alignments.borrow()[align as usize],
+                style as usize,
+                culled != 0,
+            ));
+            id = parent;
+        }
+        boxes.reverse();
+        use exact_text_tables::BidiClass::*;
+        let classes = [
+            AL, AN, B, BN, CS, EN, ES, ET, FSI, L, LRE, LRI, LRO, NSM, ON, PDF, PDI, R, RLE, RLI,
+            RLO, S, WS,
+        ];
+        let [base, strong, level, resolved] = k[0].to_le_bytes();
+        let level_opt = |v: u32| (v != 255).then_some(v as u8);
+        Some(Restart {
+            boxes,
+            bidi: bidi::Checkpoint {
+                byte: 0,
+                base,
+                strong: classes[strong as usize],
+                level,
+                resolved: classes[resolved as usize],
+            },
+            next_script: k[1],
+            next_level: level_opt(k[2]),
+            previous_level: level_opt(k[3]),
+            breaker: crate::linebreak::te_edit_unpack(&k[5..8]),
+            after_lookahead: crate::linebreak::te_edit_unpack(&k[8..]),
+        })
+    }
     fn attach(&mut self, p: &Rc<Artifact>) {
-        let core = self.session.get_mut().prepare(0).unwrap();
+        let core = self.session.borrow_mut().prepare(0).unwrap();
         assert_eq!(core as usize, self.providers.len());
         self.providers.push(Some(p.clone()));
     }
     fn release(&mut self) {
         loop {
-            let slot = self.session.get_mut().reclaim(0).unwrap();
+            let slot = self.session.borrow_mut().reclaim(0).unwrap();
             if slot == u32::MAX {
                 break;
             }
@@ -59,7 +123,7 @@ impl ParagraphState {
         let key = self.key(r);
         assert!(self
             .session
-            .get_mut()
+            .borrow_mut()
             .save(
                 0,
                 local.start.try_into().unwrap(),
@@ -74,15 +138,16 @@ impl ParagraphState {
     }
     fn install(&mut self, p: &Rc<Artifact>, lines: Vec<Line>) {
         self.attach(p);
-        let mut seeds = Vec::with_capacity(lines.len());
         for l in &lines {
             let r = restart(p, l.bytes.start);
             self.save(l.bytes.clone(), l, &r);
-            seeds.push(r);
         }
-        assert_eq!(self.session.get_mut().settle(0, 0).unwrap(), 0);
-        assert!(self.session.get_mut().commit(0, b"", &mut [0; 10]).unwrap());
-        self.seeds = seeds;
+        assert_eq!(self.session.borrow_mut().settle(0).unwrap(), 0);
+        assert!(self
+            .session
+            .borrow_mut()
+            .commit(0, b"", &mut [0; 10])
+            .unwrap());
         self.lines = lines;
         self.release();
     }
@@ -116,10 +181,9 @@ impl ParagraphState {
             styled,
             settings: p.settings.clone(),
             lines: vec![],
-            session: RefCell::new(session),
+            session: Rc::new(RefCell::new(session)),
             providers: vec![],
-            seeds: vec![],
-            stacks: RefCell::new(vec![]),
+            alignments: RefCell::new(vec![]),
             balance: None,
         };
         state.install(&p, lines);
@@ -174,7 +238,7 @@ impl ParagraphState {
     ) -> Result<(), LayoutRefusal> {
         if self
             .session
-            .get_mut()
+            .borrow_mut()
             .balance(0, self.styles[0].text_wrap == TextWrap::Balance)
             .unwrap()
         {
@@ -187,10 +251,10 @@ impl ParagraphState {
                 None,
             )?);
             let lines = p.balanced(shaper, policy);
-            assert!(self.session.get_mut().policy(0, true).unwrap());
+            assert!(self.session.borrow_mut().policy(0, true).unwrap());
             self.install(&p, lines);
         } else {
-            assert!(self.session.get_mut().policy(0, false).unwrap());
+            assert!(self.session.borrow_mut().policy(0, false).unwrap());
         }
         self.balance = Some(policy);
         Ok(())
@@ -213,7 +277,7 @@ impl ParagraphState {
     fn expanded_edge(&mut self, byte: usize, left: bool) -> u32 {
         let byte = byte.try_into().unwrap();
         let mut row = [0; 3];
-        if !self.session.get_mut().locate(0, byte, &mut row).unwrap() {
+        if !self.session.borrow_mut().locate(0, byte, &mut row).unwrap() {
             return byte;
         }
         let p = self.providers[row[0] as usize].as_ref().unwrap();
@@ -266,7 +330,7 @@ impl ParagraphState {
         exclusions: Option<&Exclusions<'_>>,
         revision: Option<EnvRevision>,
     ) -> Result<ReflowMetrics, EditError> {
-        let epoch = self.session.get_mut().epoch(0).unwrap();
+        let epoch = self.session.borrow_mut().epoch(0).unwrap();
         match engine_k::te_edit_admit(
             self.text().as_bytes(),
             edit.range.start as u64,
@@ -294,7 +358,7 @@ impl ParagraphState {
         let old_size = self.text().len().try_into().unwrap();
         assert!(self
             .session
-            .get_mut()
+            .borrow_mut()
             .begin(
                 0,
                 edit.epoch.0,
@@ -330,15 +394,15 @@ impl ParagraphState {
             let mut args = [0; 7];
             assert!(self
                 .session
-                .get_mut()
+                .borrow_mut()
                 .window(0, text.as_bytes(), &mut args)
                 .unwrap());
             let [begin, source, flat, block, limit, balanced, staged] = args;
-            let seed = self.seeds.get(begin as usize).cloned().flatten();
+            let seed = self.seed();
             let items = self.window(Some(&text), source as usize..limit as usize, seed.as_ref());
             let mut counted = CountShapes {
                 inner: shaper,
-                calls: 0,
+                session: self.session.clone(),
             };
             let prepared = Prepared::prepare_editable(
                 &items,
@@ -350,7 +414,11 @@ impl ParagraphState {
             let p = match prepared {
                 Ok(p) => Artifact::new(p),
                 Err(why) => {
-                    assert!(self.session.get_mut().refuse(0, text.as_bytes()).unwrap());
+                    assert!(self
+                        .session
+                        .borrow_mut()
+                        .refuse(0, text.as_bytes())
+                        .unwrap());
                     if let Some(rich) = &mut self.styled {
                         rich.finish(staged == 0);
                     }
@@ -367,7 +435,6 @@ impl ParagraphState {
             let mut chosen = (balanced != 0)
                 .then(|| p.balanced(&mut counted, self.balance.unwrap()).into_iter());
             let mut lines = vec![];
-            let mut seeds = vec![];
             loop {
                 let mut line = if let Some(lines) = &mut chosen {
                     let Some(l) = lines.next() else { break };
@@ -382,7 +449,7 @@ impl ParagraphState {
                 let bytes = line.bytes.clone();
                 let end = bytes.end;
                 place(
-                    self.session.get_mut(),
+                    &mut self.session.borrow_mut(),
                     &mut line,
                     source as isize,
                     flat as isize,
@@ -396,7 +463,7 @@ impl ParagraphState {
                 self.save(bytes, &line, &r);
                 let j = self
                     .session
-                    .get_mut()
+                    .borrow_mut()
                     .candidate(
                         0,
                         line.source.start.try_into().unwrap(),
@@ -404,13 +471,12 @@ impl ParagraphState {
                     )
                     .unwrap();
                 let flat = line.bytes.end;
-                seeds.push(r);
                 lines.push(line);
                 if j != u32::MAX {
                     let key = self.key(&restart(&p, end));
                     if self
                         .session
-                        .get_mut()
+                        .borrow_mut()
                         .accept(0, j, flat.try_into().unwrap(), job.block.raw(), &key)
                         .unwrap()
                     {
@@ -418,12 +484,8 @@ impl ParagraphState {
                     }
                 }
             }
-            match self
-                .session
-                .get_mut()
-                .settle(0, counted.calls.try_into().unwrap())
-                .unwrap()
-            {
+            let action = self.session.borrow_mut().settle(0).unwrap();
+            match action {
                 1 => {
                     self.release();
                     continue;
@@ -434,7 +496,7 @@ impl ParagraphState {
             let mut summary = [0; 10];
             assert!(self
                 .session
-                .get_mut()
+                .borrow_mut()
                 .commit(0, text.as_bytes(), &mut summary)
                 .unwrap());
             let [begin, stop, delta, flat, block, existing, new, runs, revisited, emitted] =
@@ -442,7 +504,7 @@ impl ParagraphState {
             let span = begin as usize..stop as usize;
             for l in &mut self.lines[span.end..] {
                 place(
-                    self.session.get_mut(),
+                    &mut self.session.borrow_mut(),
                     l,
                     delta as isize,
                     flat as isize,
@@ -450,7 +512,6 @@ impl ParagraphState {
                 )
             }
             self.lines.splice(span.clone(), lines);
-            self.seeds.splice(span, seeds);
             self.release();
             if let Some(rich) = &mut self.styled {
                 rich.finish(true);

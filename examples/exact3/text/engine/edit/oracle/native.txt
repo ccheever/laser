@@ -24,3 +24,10 @@ te_edit_cache_commit
 te_edit_cache_reclaim
 te_edit_cache_snapshot
 te_edit_cache_length
+te_edit_profile_retain
+te_edit_profile_parent
+te_edit_cache_frame
+te_edit_cache_seed
+te_edit_cache_read_frame
+te_edit_cache_request
+te_edit_cache_reply

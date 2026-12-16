@@ -39,10 +39,13 @@ def stage(engine):
     assert!(engine_k::te_lb_write(&s.inner,&mut row,0).unwrap());
     row
 }
+pub(crate) fn te_edit_unpack(v:&[u32])->BreakState{
+    BreakState::from(engine_k::te_lb_restore(v[0],v[1],v[2]).unwrap())
+}
 """
     else:
         raw=(folder.parents[1]/"bidi/oracle/adapter/history.rs").read_text()
-        pack=raw[raw.index("fn pack("):raw.index("fn unpack(")].replace("fn pack(","pub(crate) fn te_edit_pack(")
+        pack=raw.replace("fn pack(","pub(crate) fn te_edit_pack(").replace("fn unpack(","pub(crate) fn te_edit_unpack(").replace("LB[","TE_EDIT_LB[").replace("LB.","TE_EDIT_LB.").replace("const LB:","const TE_EDIT_LB:")
     p.write_text(p.read_text()+"\n"+pack)
     p=engine/"edit.rs"
     s=p.read_text()
@@ -50,8 +53,14 @@ def stage(engine):
     headers=headers.replace("use exact_text_tables::{bidi_class, script, BidiClass, Script as UcdScript};","")
     headers=headers.replace("    shaping,","")
     projection=(folder/"adapter/place.rs").read_text()
+    callbacks=s[s.index("struct CountShapes"):].replace("calls: usize,", "session:Rc<RefCell<te_edit_cache::host::Session>>,").replace("self.calls += 1;\n        self.inner.shape(req)", """
+        let id=self.session.borrow_mut().request(0).unwrap();
+        assert_ne!(id,u32::MAX);
+        let reply=self.inner.shape(req);
+        assert!(self.session.borrow_mut().reply(0,id,true).unwrap());
+        reply""")
     p.write_text(headers+(folder/"adapter/profile.rs").read_text()+projection+
-                 (folder/"adapter/cache.rs").read_text()+s[s.index("struct CountShapes"):])
+                 (folder/"adapter/cache.rs").read_text()+callbacks)
 
 mutations=[
  ("replace","dst[start+i]=insert[i]","dst[start+i]=0"),
@@ -78,13 +87,17 @@ def owners():
     from run import run, scratch, here
     from groups import fragment, members
     build = runpy.run_path(str(here/"bidi/oracle/build.py"))["build"]
+    def body(tag):
+        file=tag+"_owner.lsrk"
+        (scratch/file).write_text(fragment(folder.parent/file))
+        return scratch/file
     paths = [here/p for p in support if p not in profile_support+driver_support] + members("edit")
     source = "\n".join(fragment(p) for p in paths)
-    counts = build(run,scratch,source,"te_edit_source","TeEditSource",folder.parent/"source_owner.lsrk")
-    unit="\n".join(fragment(here/p) for p in ["shared.lsrk",*profile_support])
-    profile=build(run,scratch,unit,"te_edit_profile","TeEditProfile",folder.parent/"profile_owner.lsrk")
-    unit="\n".join(fragment(here/p) for p in ["shared.lsrk","edit/edit.lsrk",*driver_support])
-    cache=build(run,scratch,unit,"te_edit_cache","TeEditCache",folder.parent/"cache_owner.lsrk")
+    counts = build(run,scratch,source,"te_edit_source","TeEditSource",body("source"))
+    unit="\n".join(fragment(here/p) for p in ["shared.lsrk",*profile_support,"shared/safety.lsrk"])
+    profile=build(run,scratch,unit,"te_edit_profile","TeEditProfile",body("profile"))
+    unit="\n".join(fragment(here/p) for p in ["shared.lsrk","edit/edit.lsrk",*driver_support,"shared/shape_wait.lsrk"])
+    cache=build(run,scratch,unit,"te_edit_cache","TeEditCache",body("cache"))
     (scratch/"edit_owner.json").write_text(json.dumps(dict(source=counts,profile=profile,cache=cache)))
 mutations += [
     ("empty","if kind==3: return 0","if kind==3: return 1"),

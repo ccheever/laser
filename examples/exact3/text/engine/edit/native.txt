@@ -4,3 +4,6 @@ profile.lsrk
 driver.lsrk
 storage.lsrk
 placement.lsrk
+profile_owner.lsrk
+cache_owner.lsrk
+source_owner.lsrk

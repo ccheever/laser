@@ -1,3 +1,6 @@
+from "shared.lsrk" import TeInlineBox
+from "shape_wait.lsrk" import TeShapeWait, te_wait_new, te_wait_reply, te_wait_cancel
+
 record TeEditControl:
 	phase: u32
 	core: u32
@@ -7,6 +10,8 @@ record TeEditControl:
 	policy: u32
 
 owner TeEditCache:
+	stack: Arena[TeInlineBox]=arena_new(0)
+	wait: TeShapeWait=TeShapeWait(ticket: 0, action: 0, reply: 0xffffffff, phase: 3)
 	bytes: Arena[u8]=arena_new(0)
 	rows: Arena[TeEditAnchor]=arena_new(0)
 	saved: Arena[TeSavedLine]=arena_new(0)
@@ -122,10 +127,10 @@ owner TeEditCache:
 		control.phase=5
 		return true
 
-	fn settle(calls: u32) -> i32:
+	fn settle() -> i32:
 		facets no_gc, fuel
 		if control.phase!=4 and control.phase!=5: return -1
-		metrics.runs_reshaped+=calls
+		if wait.phase==0: return -1
 		if job.window<rows.len and job.stop==rows.len:
 			if not te_edit_retry(rows:, saved:, edit job:): return -1
 			if not te_edit_discard(edit leases:, edit released:, edit saved: next_saved, edit rows: next_rows, core: control.core): return -1
@@ -182,3 +187,64 @@ owner TeEditCache:
 	fn place(edit data: Slice[u32], source,flat: u64, block: i32) -> bool:
 		facets no_gc, fuel
 		return te_edit_place(edit data:, source:, flat:, block:)
+
+	// Intern the prefix as well as the leaf. The layout owner compares
+	// VerticalAlign values and supplies equal IDs for equal values.
+	fn frame(parent,node,generation,align,style,direction,culled: u32) -> u32:
+		facets no_gc, fuel
+		if parent!=0xffffffff and parent>=stack.len: return 0xffffffff
+		if direction>1 or culled>1: return 0xffffffff
+		let n=stack.len
+		for i in 0..<n:
+			let b=stack.at(i)
+			if b.parent==parent and b.node_index==node and b.node_generation==generation and b.align==align and b.style==style and b.direction==direction and as_u32(b.culled)==culled: return i
+		if not stack.push(TeInlineBox(parent:, node_index: node, node_generation: generation, align:, style:, direction:, start: 0, end: 0, boundaries: 0, edge_start: 0xffffffff, edge_end: 0xffffffff, culled: as_u8(culled))): return 0xffffffff
+		return n
+
+	fn read_frame(index: u32, edit dst: Slice[u32]) -> bool:
+		if index>=stack.len or dst.len!=7: return false
+		let b=stack.at(index)
+		dst[0]=b.parent
+		dst[1]=b.node_index
+		dst[2]=b.node_generation
+		dst[3]=b.align
+		dst[4]=b.style
+		dst[5]=b.direction
+		dst[6]=as_u32(b.culled)
+		return true
+
+	// Reload only the accepted window's boundary, before any old hold
+	// can be retired. Both packed break states belong to this session.
+	fn seed(edit dst: Slice[u32]) -> bool:
+		if control.phase!=3 or dst.len!=11 or job.begin>=saved.len: return false
+		let row=saved.at(job.begin)
+		if row.valid==0: return false
+		let k=row.key
+		let first=states.at(k.breaker)
+		let second=states.at(k.lookahead)
+		dst[0]=k.bidi
+		dst[1]=k.script
+		dst[2]=k.next
+		dst[3]=k.previous
+		dst[4]=k.boxes
+		dst[5]=first.last
+		dst[6]=first.before
+		dst[7]=first.flags
+		dst[8]=second.last
+		dst[9]=second.before
+		dst[10]=second.flags
+		return true
+
+	fn request() -> u32:
+		if control.phase!=3 and control.phase!=4: return 0xffffffff
+		if wait.phase==0 or wait.ticket==0xfffffffe: return 0xffffffff
+		let ticket=wait.ticket+1
+		wait=te_wait_new(ticket:, action: 1)
+		return ticket
+
+	fn reply(ticket: u32, ready: bool) -> bool:
+		if wait.ticket!=ticket: return false
+		if not ready: return te_wait_cancel(edit job: wait)
+		if not te_wait_reply(edit job: wait, ticket:, reply: ticket): return false
+		metrics.runs_reshaped+=1
+		return true
