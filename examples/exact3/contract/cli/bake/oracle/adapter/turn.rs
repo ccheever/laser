@@ -16,7 +16,7 @@
             let state=self.eval.state.borrow();
             match word(&state,0) {
                 2=>return Err(BakeRunError::Eval(if setting==1{"non-finite time"}else{"invalid root font size"}.into())),
-                0=>{drop(state);self.eval.payloads.borrow_mut().clear();return self.project();}
+                0=>{drop(state);self.eval.clear_memo();return self.project();}
                 4=>{},
                 _=>unreachable!()
             }

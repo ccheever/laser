@@ -1,0 +1,63 @@
+from "document.lsrk" import CsAstLease, CsAstEntry, CsAstEdge, cs_expr_read, cs_ast_child
+from "syntax_index.lsrk" import ClSyntaxUse, cl_syntax_index, cl_syntax_visit
+from "occurrences.lsrk" import ClOccurrence
+
+// Only the leftmost operand of an addition can introduce symbol:.
+// A template starting in a hole has no such prefix.
+fn cl_params_left_symbol(lease: CsAstLease, edit entries: Arena[CsAstEntry], edit links: Arena[CsAstEdge], cells: Slice[u64], ranges: Slice[u32], edges: Slice[u32], text: Slice[u8], node: u32) -> bool:
+  facets fuel
+  var next=node
+  while next!=CL_NONE:
+    let expr=cs_expr_read(lease:, edit entries:, cells:, node: next)
+    if expr.tag==13 and expr.op==0:
+      next=cs_ast_child(lease:, edit entries:, edit links:, node: next, field: 1, index: 0)
+      continue
+    var name=expr.name
+    if expr.tag==2:
+      let list=2*as_u32(cells[entries.at(expr.body).start])
+      if ranges[list]==ranges[list+1]: return false
+      let part=entries.at(edges[ranges[list]])
+      if part.tag!=0: return false
+      name=as_u32(cells[part.start])
+    else if expr.tag!=1: return false
+    let pos=2*name
+    return cl_params_symbolic(tag: expr.tag, first: text.tail(ranges[pos]).take(ranges[pos+1]-ranges[pos]))
+  return false
+
+// One action per whole callback subtree. Enter branches (3), consume
+// their first child as data (0), or pass an entire URL (1) or symbol
+// (2) to the callback. The caller cannot retain a mutable expression.
+@export_abi
+pub fn cl_params_parts(rows: Slice[u32], cells: Slice[u64], ranges: Slice[u32], kinds: Slice[u8], edges: Slice[u32], text: Slice[u8], edit actions: Slice[u32]) -> u32:
+  facets fuel
+  var entries: Arena[CsAstEntry]=arena_new(0)
+  var links: Arena[CsAstEdge]=arena_new(0)
+  let lease=cl_params_document(edit entries:, edit links:, rows:, cells:, ranges:, kinds:, edges:, text:)
+  if lease.generation==0: return CL_NONE
+  var uses: Arena[ClSyntaxUse]=arena_new(0)
+  var visits: Arena[ClOccurrence]=arena_new(0)
+  if not cl_syntax_index(lease:, edit entries:, edit links:, cells:, edit uses:, generation: lease.generation, root: lease.root): return CL_NONE
+  var n: u32=0
+  var i: u32=0
+  while i<uses.len:
+    let item=uses.at(i)
+    if item.attr:
+      i=i+1
+      continue
+    if n>=actions.len: return CL_NONE
+    let visit=cl_syntax_visit(lease:, uses:, edit visits:, id: i, parent: CL_NONE, scope: lease.root)
+    if visit==CL_NONE: return CL_NONE
+    let node=visits.at(visit).node
+    let expr=cs_expr_read(lease:, edit entries:, cells:, node:)
+    var action: u32=1
+    if item.parent!=CL_NONE and not uses.at(item.parent).attr and i==item.parent+1:
+      action=0
+    else if expr.tag==14 or expr.tag==15 or expr.tag==22:
+      action=3
+    else if cl_params_left_symbol(lease:, edit entries:, edit links:, cells:, ranges:, edges:, text:, node:):
+      action=2
+    actions[n]=action
+    n=n+1
+    if action==3: i=i+1
+    else: i=item.end
+  return n

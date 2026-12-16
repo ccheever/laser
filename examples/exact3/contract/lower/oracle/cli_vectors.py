@@ -1,5 +1,6 @@
 """Feed Rust answers from the producing groups through public CLI imports."""
 import collections
+import re
 import struct
 
 
@@ -56,9 +57,22 @@ def replay(src):
                 # Entry uses MAX_REFUSALS. Other limits are foundation cases.
                 if limit=='20':
                     call(tag,'order','data rows split keep want',lit(data),lit(rows),split,str(tag=='keep').lower(),lit(want))
+    for row in (src/'sites/oracle/vectors.txt').read_text().splitlines():
+        if row.startswith('capture cl_sites_capture('):
+            tag,omit,mask,mapped,callers=re.fullmatch(
+                r'capture cl_sites_capture\(tag: (\d+), omissions: (\w+)\)==(\d+) and '
+                r'cl_capture_sites_is_mapped\(\1\)==(\w+) and cl_sites_captures_callers\((\w+)\)==\5',row).groups()
+            call('sites','capture','tag payload expected mapped callers',tag,int(omit=='true'),mask,mapped,callers)
+        elif row.startswith('origin cl_sites_test_origin('):
+            path,index=re.fullmatch(r'origin cl_sites_test_origin\(path: (b"[^"]*"), .*, index: (\d+)\)',row).groups()
+            call('sites','written','path index',path,index)
+        elif row.startswith('region cl_sites_test_counts('):
+            args=re.fullmatch(r'region cl_sites_test_counts\(n: (\d+), owners: (\d+), spans: (\d+), expected: (b".*")\)',row).groups()
+            call('sites','region','n owners spans expected',*args)
+    assert len(cases['sites'])>=28
     result=[(src/'oracle/cli_vectors.lsrk').read_text()]
     counts={tag:len(rows) for tag,rows in cases.items()}
-    assert set(counts)=={'valued','resolve','entries','range','tree','route','evaluation','keep','merge'}
+    assert set(counts)=={'valued','resolve','entries','range','tree','route','evaluation','keep','merge','sites'}
     for tag,rows in cases.items():
         for i in range(0,len(rows),16):
             result.extend([f'pub fn test_cl_cli_vectors_{tag}_{i}() -> bool:', '  facets fuel',

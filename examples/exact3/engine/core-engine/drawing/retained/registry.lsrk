@@ -1,0 +1,120 @@
+// The private build specializes draw_records.lsrk's q and retired
+// parameters to arenas. The public join continues to accept slice loans.
+owner CeDrawRegistry:
+	q: Arena[u64]=arena_new(0)
+	retired: Arena[u64]=arena_new(0)
+
+	fn reg_init() -> bool:
+		facets no_gc, fuel
+		while q.len<CE_DRAW_HEAD:
+			if not q.push(0): return false
+		return true
+
+	fn reg_observe(key, now:u64, same:bool) -> u32:
+		facets no_gc, fuel
+		if q.len<CE_DRAW_HEAD: return 0
+		let slot=ce_drawing_observe(edit q:,key:,now:,same:)
+		if slot!=0: return slot
+		let before=q.len
+		for i in 0..<CE_DRAW_STEP:
+			if not q.push(0):
+				while q.len>before: q.pop()
+				return 0
+		return ce_drawing_observe(edit q:,key:,now:,same:)
+
+	fn reg_transfer() -> u32:
+		facets no_gc, fuel
+		if q.len<CE_DRAW_HEAD: return 2
+		if q[3]==0: return 0
+		if q[15]==as_u64(retired.len) and not retired.push(0): return 2
+		return 1+ce_drawing_transfer(edit q:,edit retired:)
+
+	fn reg_retirements(edit dst:Slice[u64]) -> u32:
+		facets no_gc, fuel
+		if q.len<CE_DRAW_HEAD: return 0
+		let count=as_u32(q[15])
+		if count>dst.len: return count
+		for i in 0..<count: dst[i]=retired[i]
+		return ce_core_drawing_take_draw_retirements(edit q:)
+
+	fn reg_row(slot:u32, edit dst:Slice[u64]) -> bool:
+		facets no_gc, fuel
+		let p=ce_drawing_at(q:,slot:)
+		if p==0 or dst.len<CE_DRAW_STEP: return false
+		for i in 0..<CE_DRAW_STEP: dst[i]=q[p+i]
+		return true
+
+	fn reg_counters(edit dst:Slice[u64]) -> bool:
+		facets no_gc, fuel
+		if q.len<CE_DRAW_HEAD or dst.len<11: return false
+		for i in 0..<11: dst[i]=q[4+i]
+		return true
+
+	fn reg_seed() -> bool:
+		if q.len<CE_DRAW_HEAD: return false
+		q[14]=1
+		return true
+
+	fn reg_find(key:u64,node_only:bool) -> u32:
+		facets fuel
+		return ce_drawing_find(q:,key:,node_only:)
+
+	fn reg_remove(slot:u32,live:Slice[u64]) -> bool:
+		facets fuel
+		return ce_drawing_remove(edit q:,slot:,live:)
+
+	fn reg_wake(names:Slice[u32]) -> bool:
+		facets fuel
+		for i in 0..<names.len:
+			ce_drawing_wake(edit q:,resource:names[i])
+		return true
+
+	fn reg_appearance(dark:bool) -> bool:
+		facets fuel
+		ce_drawing_appearance(edit q:,dark:)
+		return true
+
+	fn reg_layout(slot:u32,layout:Slice[u64]) -> u32:
+		facets fuel
+		return ce_drawing_layout(edit q:,slot:,layout:)
+
+	fn reg_resources(slot:u32,stamp:u64,blocked:bool) -> u32:
+		return ce_drawing_check_resources(edit q:,slot:,stamp:,blocked:)
+
+	fn reg_next() -> u32:
+		facets fuel
+		return ce_drawing_next(edit q:)
+
+	fn reg_take(slot,block:u32,stamp,scale:u64) -> u32:
+		return ce_drawing_take(edit q:,slot:,block:,stamp:,scale:)
+
+	fn reg_finish(count:u32,failed:bool) -> bool:
+		facets fuel
+		ce_drawing_finish_take(edit q:,count:,failed:)
+		return true
+
+	fn reg_room(room:u64) -> bool:
+		ce_core_drawing_draw_queue_room(edit q:,room:)
+		return true
+
+	fn reg_check(key,version:u64) -> u32:
+		facets fuel
+		return ce_drawing_check(q:,key:,version:)
+
+	fn reg_deliver(slot,reply:u32) -> u32:
+		return ce_drawing_deliver(edit q:,slot:,reply:)
+
+	fn reg_mounting() -> bool:
+		facets fuel
+		return ce_core_drawing_waiting_on_canvas_mount(q:,images:true)
+
+	fn reg_ready() -> bool:
+		facets fuel
+		return ce_drawing_ready(q:)
+
+	fn reg_publish() -> u64:
+		facets fuel
+		return ce_drawing_publish(edit q:)
+
+	fn reg_repaint(slot:u32) -> bool:
+		return ce_drawing_repaint(edit q:,slot:)

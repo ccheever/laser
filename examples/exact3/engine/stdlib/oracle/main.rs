@@ -26,6 +26,13 @@ fn check_case(s: &str, cap: usize) {
         );
     }
 }
+fn compare_bits(got: u64, want: u64) {
+    if f64::from_bits(want).is_nan() {
+        assert!(f64::from_bits(got).is_nan())
+    } else {
+        assert_eq!(got, want)
+    }
+}
 fn main() {
     let inputs = [" 2.5e2 ", "-0.002", "1.7976931348623157e308", "1e-400"];
     if measure(|k| {
@@ -70,18 +77,38 @@ fn main() {
         assert_eq!(parse(&s), parse_number(&s).map(f64::to_bits));
     }
     let mut seed = 52u64;
-    for i in 0..20000 {
+    let edges = [
+        0.,
+        -0.,
+        f64::INFINITY,
+        f64::NEG_INFINITY,
+        f64::NAN,
+        f64::from_bits(1),
+        -f64::from_bits(1),
+    ];
+    let mut rows = 0;
+    for i in 0..1_000_049 {
         seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
-        let x = f64::from_bits(seed);
-        let y = f64::from_bits(seed.rotate_left(7));
-        assert_eq!(ffi::stdlib_round(seed).unwrap(), js_round(x).to_bits());
-        assert_eq!(
+        let edge = i >= 1_000_000;
+        let x = if edge {
+            edges[(i - 1_000_000) / 7]
+        } else {
+            f64::from_bits(seed)
+        };
+        let seed = x.to_bits();
+        let y = if edge {
+            edges[(i - 1_000_000) % 7]
+        } else {
+            f64::from_bits(seed.rotate_left(7))
+        };
+        compare_bits(ffi::stdlib_round(seed).unwrap(), js_round(x).to_bits());
+        compare_bits(
             ffi::stdlib_max(seed, y.to_bits()).unwrap(),
-            js_max(x, y).to_bits()
+            js_max(x, y).to_bits(),
         );
-        assert_eq!(
+        compare_bits(
             ffi::stdlib_min(seed, y.to_bits()).unwrap(),
-            js_min(x, y).to_bits()
+            js_min(x, y).to_bits(),
         );
         let n = if i % 2 == 0 { seed } else { seed % 1024 };
         let r = ffi::stdlib_at_index(n, seed).unwrap();
@@ -138,14 +165,18 @@ fn main() {
             ffi::stdlib_calendar_diff(s.as_bytes(), b"2024-02-29", i % 2 == 0).unwrap(),
             calendar_diff(&s, "2024-02-29", i % 2 == 0).unwrap_or(-2147483648)
         );
-        let epoch = if i % 3 == 0 {
+        let epoch = if edge || i % 3 == 0 {
             x
         } else {
             (seed % 320000000000000) as f64 - 63000000000000.5
         };
-        let offset = ((seed >> 17) % 22000) as f64 / 10. - 1100.;
+        let offset = if edge {
+            y
+        } else {
+            ((seed >> 17) % 22000) as f64 / 10. - 1100.
+        };
         let wall = ffi::stdlib_wall_ms(epoch.to_bits(), offset.to_bits()).unwrap();
-        assert_eq!(wall, wall_ms(epoch, offset).unwrap_or(f64::NAN).to_bits());
+        compare_bits(wall, wall_ms(epoch, offset).unwrap_or(f64::NAN).to_bits());
         let mut buf = [0; 8];
         let n = ffi::stdlib_format_time(epoch.to_bits(), offset.to_bits(), i % 2 == 0, &mut buf)
             .unwrap();
@@ -153,6 +184,7 @@ fn main() {
             &buf[..n as usize],
             format_time(epoch, offset, i % 2 == 0).as_bytes()
         );
+        rows += 1;
     }
-    println!("20000 seeded rows of 13 numeric, text and calendar comparisons matched")
+    println!("{rows} seeded and boundary rows of 13 numeric, text and calendar comparisons matched")
 }

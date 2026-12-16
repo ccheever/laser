@@ -204,3 +204,42 @@ is usable directly as well. Pass the resulting design index and the
 same probe key to both `forma_folds_begin` and `forma_probe_fold`.
 See [EXPORTS.md](EXPORTS.md#design-package-and-override-materialization)
 for byte offsets and lifetime rules.
+
+### Contract CLI parse cache
+
+Use the [Design and Folding loan](EXPORTS.md#design-and-folding) as
+the value of `cli_cache_handle` for a design. Register the parsed
+index and the source bytes once per source version. The immutable
+digest can be read before the checker completes. Bind only the
+selected fold from that design, and check the generation on every
+read after a cache hit. Look up a parameter by its resolved token
+name. For theme names and source diagnostics, walk materialized
+frames and dereference their original handles in the Design loan.
+Use `./shared/check.sh cli` to run the cache integration example.
+
+### Contract CLI transfer providers
+
+Use the [transfer journal](EXPORTS.md#dtcg-and-pen) with the same
+generation arena as the cache. Use one revision and serial through
+the export, import or re-import operation. The job carries the chosen
+baseline into the result. A Pen reply needs the follow-up marks call
+before publication, including the case with no marks. Do not claim a
+whole importer or exporter row merely for moving the callback. The
+stock examples still call the original provider bodies until those
+groups land.
+
+### Adoption of source groups
+
+The three theme importers now share `FormaOrigins`. Astryx is the
+first complete row at this boundary, 575 lines. Shadcn and Tailwind
+retain partial status until K owns the sheet and the outstanding
+shadcn callback state. Reuse the settlement directory directly for
+ordered source groups and keep its loan alive across any check.
+
+### shadcn and Tailwind
+
+Use FormaSheet for both block readers. Do not reconstruct counts
+after executing the commands. The shared literal and draft operations
+own retries and early stopping. The packed theme axis supplies the
+ownership name even without a new axis. See the tests beside each
+module for exact-size loans and misses.

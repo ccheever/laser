@@ -1,3 +1,4 @@
+mod generated;
 mod geometry;
 mod queue;
 mod record;
@@ -62,7 +63,28 @@ fn main() {
             }
         }
         println!("310 interval fixtures");
+        let audio = ffi::gh_audio_limits().unwrap();
+        assert_eq!(
+            [
+                audio.world,
+                audio.hidden,
+                audio.interrupted,
+                audio.os_audio,
+                audio.min_hz,
+                audio.max_hz
+            ],
+            [
+                PAUSE_WORLD,
+                PAUSE_HIDDEN,
+                PAUSE_INTERRUPTED,
+                PAUSE_OS_AUDIO,
+                MIN_AUDIO_SAMPLE_RATE,
+                MAX_AUDIO_SAMPLE_RATE
+            ]
+        );
         geometry::compare();
+        geometry::special_values();
+        generated::compare();
         queue::compare();
         record::compare();
     }

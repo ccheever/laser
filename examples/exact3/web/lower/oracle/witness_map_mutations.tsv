@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+witness_map.lsrk	12	1	not web_files_load(edit index:, edit bytes:, flat:)	false	refused	0	if not web_files_load(edit index:, edit bytes:, flat:): return -3
+witness_map.lsrk	12	1	not	(removed)	refused	16	if not web_files_load(edit index:, edit bytes:, flat:): return -3
+witness_map.lsrk	12	1	not web_files_load(edit index:, edit bytes:, flat:)	true	refused	0	if not web_files_load(edit index:, edit bytes:, flat:): return -3
+witness_map.lsrk	14	1	count>spans.len/4 or bytes.len>store.len	true	refused	8	if count>spans.len/4 or bytes.len>store.len: return -1
+witness_map.lsrk	14	1	>	>=	refused	17	if count>spans.len/4 or bytes.len>store.len: return -1
+witness_map.lsrk	15	1	<	<=	refused	0	for i in 0..<bytes.len: store[i]=bytes[i]
+witness_map.lsrk	22	1	digest	false	refused	12	if digest: return web_canonical_artifact_digest(store: store.take(bytes.len), spans: spans.take(4*count), edit dst:)
+witness_map.lsrk	22	1	digest	true	refused	11	if digest: return web_canonical_artifact_digest(store: store.take(bytes.len), spans: spans.take(4*count), edit dst:)

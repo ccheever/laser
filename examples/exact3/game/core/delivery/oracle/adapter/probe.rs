@@ -89,6 +89,26 @@ impl Data for Custom {
 }
 
 fn fields() {
+    // Compare wire values before any floating-point operation can change a NaN.
+    macro_rules! bits {
+        ($ty:ty, $values:expr) => {
+            for value in $values {
+                let payload = value.to_le_bytes().to_vec();
+                let want = data::decode::<$ty>(&payload).map(<$ty>::to_bits);
+                let msg = Message { tick: Tick(0), topic: String::new(), payload: payload.clone() };
+                let cue = Cue {
+                    key: CueKey { tick: Tick(0), kind: 0, source: None, n: 0 },
+                    payload,
+                };
+                assert_eq!(msg.value::<$ty>().map(<$ty>::to_bits), want);
+                assert_eq!(cue.value::<$ty>().map(<$ty>::to_bits), want);
+                println!("matched message and cue");
+            }
+        };
+    }
+    bits!(f32, [0u32, 1, 1 << 31, 0x7f800000, 0xff800000, 0x7fc01234, 0xff800001]);
+    bits!(f64, [0u64, 1, 1 << 63, 0x7ff0000000000000, 0xfff0000000000000,
+                0x7ff8000000001234, 0xfff0000000000001]);
     compare::<u8>(&[235]);
     compare::<u16>(&[4, 5]);
     compare::<u32>(&[0xff; 4]);

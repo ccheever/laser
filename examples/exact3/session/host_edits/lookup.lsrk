@@ -1,0 +1,24 @@
+from "types.lsrk" import SesAcceptedEdit
+
+// Replay searches the retained prefix in order. The first matching row
+// shadows even a later argument edit at the same checkpoint.
+@export_abi
+pub fn ses_host_argument(rows: Slice[SesAcceptedEdit], count, index: u32) -> u32:
+	facets no_gc, fuel
+	requires count<=rows.len
+	for i in 0..<count:
+		let row=rows[i]
+		if as_u64(row.checkpoint)==as_u64(index)+1: return row.splice
+	return 0
+
+// References are one-based. An inverse pops to the undone edit's
+// predecessor. A barrier remains visible until it is truncated.
+@export_abi
+pub fn ses_host_head(count, current, previous: u32, has_source, inverse: bool) -> u32:
+	if not has_source: return current
+	if inverse: return previous
+	return count+1
+
+@export_abi
+pub fn ses_host_saved(has_splice, argument, replay: bool) -> bool:
+	return has_splice and (not replay or argument)

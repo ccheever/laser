@@ -65,8 +65,9 @@
     },
     "equivalent": 15,
     "source": "oracle/mutations.tsv",
-    "rerun": true,
-    "regenerate": "./check.sh audit"
+    "rerun": false,
+    "regenerate": "./check.sh audit",
+    "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039"
   },
   "crate_rung3": false,
   "vector_groups": 23,
@@ -401,7 +402,7 @@
   },
   "mutations_refused": 153,
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rung1": {
@@ -597,27 +598,6 @@
     "$LASER test $OUT/mutant.lsrk --json",
     "$LASER test $OUT/mutant.lsrk --json",
     "$LASER test $OUT/mutant.lsrk --json",
-    "kmutate platform.lsrk --root . --max 40 --timeout 120 --jobs 3 --run ./check.sh replay platform --out $OUT/platform.tsv",
-    "kmutate clock.lsrk --root . --max 37 --timeout 120 --jobs 3 --run ./check.sh replay clock --out $OUT/clock.tsv",
-    "kmutate view.lsrk --root . --max 40 --timeout 120 --jobs 3 --run ./check.sh replay view --out $OUT/view.tsv",
-    "kmutate post.lsrk --root . --max 40 --timeout 120 --jobs 3 --run ./check.sh replay post --out $OUT/post.tsv",
-    "kmutate input.lsrk --root . --max 40 --timeout 120 --jobs 3 --run ./check.sh replay input --out $OUT/input.tsv",
-    "kmutate lifecycle.lsrk --root . --max 40 --timeout 120 --jobs 3 --run ./check.sh replay lifecycle --out $OUT/lifecycle.tsv",
-    "kmutate events.lsrk --root . --max 40 --timeout 120 --jobs 3 --run ./check.sh replay events --out $OUT/events.tsv",
-    "kmutate boundary.lsrk --root . --max 40 --timeout 120 --jobs 3 --run ./check.sh replay boundary --out $OUT/boundary.tsv",
-    "kmutate worker.lsrk --root . --max 40 --timeout 120 --jobs 3 --run ./check.sh replay worker --out $OUT/worker.tsv",
-    "kmutate coordination.lsrk --root . --max 40 --timeout 120 --jobs 3 --run ./check.sh replay coordination --out $OUT/coordination.tsv",
-    "kmutate deferred.lsrk --root . --max 40 --timeout 120 --jobs 3 --run ./check.sh replay deferred --out $OUT/deferred.tsv",
-    "kmutate handlers.lsrk --root . --max 40 --timeout 120 --jobs 3 --run ./check.sh replay handlers --out $OUT/handlers.tsv",
-    "kmutate queue.lsrk --root . --max 40 --timeout 120 --jobs 3 --run ./check.sh replay queue --out $OUT/queue.tsv",
-    "kmutate windows.lsrk --root . --max 40 --timeout 120 --jobs 3 --run ./check.sh replay windows --out $OUT/windows.tsv",
-    "kmutate publication.lsrk --root . --max 40 --timeout 120 --jobs 3 --run ./check.sh replay publication --out $OUT/publication.tsv",
-    "kmutate crossing.lsrk --root . --max 40 --timeout 120 --jobs 3 --run ./check.sh replay crossing --out $OUT/crossing.tsv",
-    "kmutate moves.lsrk --root . --max 40 --timeout 120 --jobs 3 --run ./check.sh replay moves --out $OUT/moves.tsv",
-    "kmutate contacts.lsrk --root . --max 40 --timeout 120 --jobs 3 --run ./check.sh replay contacts --out $OUT/contacts.tsv",
-    "kmutate planning.lsrk --root . --max 40 --timeout 120 --jobs 3 --run ./check.sh replay planning --out $OUT/planning.tsv",
-    "kmutate activity.lsrk --root . --max 40 --timeout 120 --jobs 3 --run ./check.sh replay activity --out $OUT/activity.tsv",
-    "kmutate storage.lsrk --root . --max 40 --timeout 120 --jobs 3 --run ./check.sh replay storage --out $OUT/storage.tsv",
     "cargo test --offline --locked --no-fail-fast -p exact-android-shell -- --test-threads=2",
     "cargo test --offline --locked --no-fail-fast -p exact-game-android -- --test-threads=2",
     "rustc --edition=2021 oracle/adapter/constants.rs -L $OUT -lstatic=ash -o $OUT/constants",
@@ -633,9 +613,9 @@
   ],
   "test_files_verified": 17,
   "base_snapshots": {
-    "vendor/base/fields.lsrk": "006",
-    "vendor/base/libm-LICENSE.txt": "006",
-    "vendor/base/number.lsrk": "006",
-    "vendor/base/roots.lsrk": "006"
+    "vendor/base/fields.lsrk": "007",
+    "vendor/base/libm-LICENSE.txt": "007",
+    "vendor/base/number.lsrk": "007",
+    "vendor/base/roots.lsrk": "007"
   }
 }

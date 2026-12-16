@@ -103,6 +103,27 @@ fn fields_stock_rows() {
     };
     let (row, wire) = keyframe_anim_row(1, Some(&paint)).unwrap().unwrap();
     emit!("motion", row.flags, wire);
+    // Verify both validation levels and the first error when two are invalid.
+    for (off,x1,x2,level) in [
+        (2.0f32,2.0f32,1.0f32,1), (f32::NAN,f32::NAN,1.,1),
+        (-0.5,0.,-1.,1), (0.5,0.,1.,0), (0.5,0.,1.,1),
+        (2.,0.,1.,0), (0.5,2.,1.,1), (0.5,2.,1.,2),
+        (0.,0.,1.,1), (1.,0.,1.,1), (0.5,f32::NAN,1.,1),
+    ] {
+        let bezier = AnimEasing::CubicBezier([x1.to_bits(),0,x2.to_bits(),0]);
+        let mut anim = paint.enter_anims[0].clone();
+        anim.name = "n".into();
+        anim.stops[0].offset = off.to_bits();
+        if level == 1 { anim.stops[0].easing = Some(bezier); }
+        if level == 2 { anim.easing = bezier; }
+        let input = PaintInputs { enter_anims: &[anim], ..Default::default() };
+        let (success, answer) = match keyframe_anim_row(7, Some(&input)) {
+            Ok(Some((row,wire))) => (row.flags,wire),
+            Err(message) => (0,message),
+            Ok(None) => panic!("animation unexpectedly absent"),
+        };
+        emit!("keyframe",off.to_bits(),x1.to_bits(),x2.to_bits(),level,success,answer);
+    }
     let (mut engine,_) = boot_engine("component App\n  view\n    column\n      box testId=\"fields\" id=\"sheet\" cursor=\"pointer\"\n");
     let Answered::Node(Some(node)) = engine
         .sync(Question::Find {

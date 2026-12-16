@@ -1,0 +1,98 @@
+{
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "commit": "9c7c646ad9",
+  "command": "./check.sh",
+  "exit": 1,
+  "rung1": {
+    "native64": {
+      "approved": 85,
+      "residual": 99
+    },
+    "wasm32": {
+      "approved": 85,
+      "residual": 99
+    }
+  },
+  "rung2": {
+    "matched": 131,
+    "passed": 161,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "wasm": 161,
+    "sha256": "da71874688fb2b7ba27977c534a6b54a23e6c9282f7bfb110c3e3280b019fa6d",
+    "rejected": 40,
+    "skips_rejected": 28
+  },
+  "stock": {
+    "exact-session": {
+      "passed": 427,
+      "failed": 16,
+      "ignored": 76,
+      "cases_failed": [
+        "every_session_id_is_produced_by_its_fixture",
+        "hosts::tests::secure_journal_tests::reader_sequences::reader_a4_web_text_reads_retain_the_bound_value",
+        "hosts::tests::secure_journal_tests::reader_sequences::reader_a5_web_checkpoint_retains_the_request_body",
+        "hosts::tests::secure_journal_tests::reader_sequences::reader_b4_a_publication_reset_starts_a_reopenable_history",
+        "hosts::tests::secure_journal_tests::seeded_real_carriers_keep_secure_typing_in_the_outer_journal",
+        "hosts::tests::secure_journal_tests::web_carrier_keeps_secure_typing_out_of_the_outer_journal",
+        "notes_cli",
+        "record_cli",
+        "seeded_a_nodes_mount_attributed_to_the_wrong_turn",
+        "seeded_a_why_answered_from_current_state",
+        "seeded_an_absent_node_explained_by_a_condition_that_is_true",
+        "state::tests::compiled_argument_tests::a_design_only_rebuild_stales_an_ambiguous_inner_badge",
+        "state::tests::compiled_argument_tests::a_shared_selection_refuses_ambiguous_outer_calls_and_rebinds_a_unique_inner_call",
+        "test_driver::tests::hostless_test_runs_type_and_request_assertions_on_notes",
+        "the_notes_walk_on_a_named_host_passes_as_it_does_on_the_engine",
+        "verifying_accepts_a_concrete_launcher_in_an_arc"
+      ],
+      "exit": 101
+    },
+    "exact-session-host-engine": {
+      "passed": 14,
+      "failed": 0,
+      "ignored": 0,
+      "cases_failed": [],
+      "exit": 0
+    }
+  },
+  "rung3": {
+    "exact-session": {
+      "passed": 427,
+      "failed": 16,
+      "ignored": 76,
+      "cases_failed": [
+        "every_session_id_is_produced_by_its_fixture",
+        "hosts::tests::secure_journal_tests::reader_sequences::reader_a4_web_text_reads_retain_the_bound_value",
+        "hosts::tests::secure_journal_tests::reader_sequences::reader_a5_web_checkpoint_retains_the_request_body",
+        "hosts::tests::secure_journal_tests::reader_sequences::reader_b4_a_publication_reset_starts_a_reopenable_history",
+        "hosts::tests::secure_journal_tests::seeded_real_carriers_keep_secure_typing_in_the_outer_journal",
+        "hosts::tests::secure_journal_tests::web_carrier_keeps_secure_typing_out_of_the_outer_journal",
+        "notes_cli",
+        "record_cli",
+        "seeded_a_nodes_mount_attributed_to_the_wrong_turn",
+        "seeded_a_why_answered_from_current_state",
+        "seeded_an_absent_node_explained_by_a_condition_that_is_true",
+        "state::tests::compiled_argument_tests::a_design_only_rebuild_stales_an_ambiguous_inner_badge",
+        "state::tests::compiled_argument_tests::a_shared_selection_refuses_ambiguous_outer_calls_and_rebinds_a_unique_inner_call",
+        "test_driver::tests::hostless_test_runs_type_and_request_assertions_on_notes",
+        "the_notes_walk_on_a_named_host_passes_as_it_does_on_the_engine",
+        "verifying_accepts_a_concrete_launcher_in_an_arc"
+      ],
+      "exit": 101
+    },
+    "exact-session-host-engine": {
+      "passed": 14,
+      "failed": 0,
+      "ignored": 0,
+      "cases_failed": [],
+      "exit": 0
+    }
+  }
+}

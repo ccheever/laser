@@ -1,16 +1,15 @@
-// The three vectors supply backing storage. K owns all offsets, counts,
-// payload slots and publication. Only Reply needs a foreign slot.
+// K assigns all byte spans and slots, including the typed reply pool.
 struct Journal {
     rows: Vec<u64>,
     data: Vec<u8>,
-    objects: Vec<Record>,
+    replies: Replies,
 }
 impl Default for Journal {
     fn default() -> Self {
         Self {
             rows: vec![0; 3],
             data: vec![],
-            objects: vec![],
+            replies: Replies::default(),
         }
     }
 }
@@ -77,8 +76,8 @@ impl Journal {
         self.data
             .try_reserve(capacity as usize - self.data.len())
             .map_err(|_| other())?;
-        if matches!(r, Reply { .. }) {
-            self.objects.try_reserve(1).map_err(|_| other())?;
+        if let Reply { capability, reply } = &r {
+            self.replies.stage(self.rows[2] as u32, capability, reply)?;
         }
         self.rows.resize(cells, 0);
         self.data.resize(capacity as usize, 0);
@@ -97,17 +96,14 @@ impl Journal {
             return Err(other());
         }
         if slot != 0 {
-            assert_eq!(self.objects.len() + 1, slot as usize);
-            self.objects.push(r)
+            assert_eq!(u64::from(slot), self.rows[2]);
         }
         Ok(())
     }
     fn clear(&mut self) {
-        assert_eq!(
-            k::se_clear(&mut self.rows).unwrap() as usize,
-            self.objects.len()
-        );
-        self.objects.clear();
+        let held = self.rows[2];
+        assert_eq!(u64::from(k::se_clear(&mut self.rows).unwrap()), held);
+        self.replies = Replies::default();
     }
     fn get(&self, i: usize) -> Option<Entry> {
         use Record::*;
@@ -139,7 +135,7 @@ impl Journal {
                     _ => unreachable!(),
                 },
             },
-            13 => self.objects[x as usize].clone(),
+            13 => self.replies.get(x as usize),
             8 => Clock {
                 by_ms: (a as u32 != 0).then(|| f64::from_bits(x)),
             },
