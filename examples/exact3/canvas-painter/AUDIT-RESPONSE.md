@@ -309,7 +309,7 @@ distances whose squares underflow, and zero radii.
 ### 3. Shared math and independent references
 
 The private turn implementation was removed. The four K files in
-[vendor/base/006/libm](vendor/base/006/libm) match the shared port
+[vendor/base/007/libm](vendor/base/007/libm) match the shared port
 byte for byte. The implementation calls the shared sincosf, hypot,
 square roots, fused multiply-add and Euclidean remainder.
 [The math probe](oracle/math/main.rs) links Rust libm 0.2.16 and the

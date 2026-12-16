@@ -47,7 +47,7 @@ canvas opcode, quotes source strings with the pinned Unicode data and
 assembles Display text. Rust interns static reasons at runtime.
 
 Vendor copies use the shared canvas list, matrix and opcode definitions
-including canvas/codes, base snapshot 006 text validation and libm,
+including canvas/codes, base snapshot 007 text validation and libm,
 and the GPU painter. During
 the port, local stroke expansion and blur estimation filled two missing
 dependencies. After merging 4c2a6677 the adapters in strokes.lsrk and
