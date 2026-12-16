@@ -1,2 +1,2 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-studio/server/src/main.rs,1425,src,untouched,0,,Interface only
+studio/server/src/main.rs,1425,src,partial,1,site.lsrk,Segment validation only. Pending mutation and integration.

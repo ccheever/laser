@@ -1,0 +1,9 @@
+// A segment is already UTF-8 at the request or canonical-path boundary.
+@export_abi
+pub fn ss_segment(name: Slice[u8]) -> bool:
+	if name.len==0: return false
+	if name.len==1 and name[0]==46: return false
+	if name.len==2 and name.eq_at(0,b".."): return false
+	for i in 0..<name.len:
+		if name[i]==0 or name[i]==47 or name[i]==92: return false
+	return true
