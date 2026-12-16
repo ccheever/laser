@@ -1,0 +1,50 @@
+from "data.lsrk" import SeamDataBytes, SeamStore, SeamAnswer, seam_data_store
+from "state.lsrk" import SeamState, SeamStateRow, SeamStateWrite, seam_state_new, seam_state_edit, seam_state_grants, seam_state_find, seam_query_declare, SeamQuery, seam_query_resolve
+
+// Force a short pool in a separate copy. The ordinary caller never
+// changes the ceiling in the published interface.
+pub fn test_state_capacity() -> bool:
+	facets fuel
+	var state=seam_state_new(driver: 9)
+	var rows: Arena[SeamStateRow]=arena_new(0)
+	var writes: Arena[SeamStateWrite]=arena_new(0)
+	var names: Arena[SeamDataBytes]=arena_new(0)
+	var pool: Arena[u8]=arena_new(0)
+	let key=b"exact.state.x"
+	if not seam_state_edit(edit state:,edit rows:,edit writes:,edit pool:,op: 0,key:,value: b"ab"): return false
+	if pool.len!=15 or state.live: return false
+	if seam_state_edit(edit state:,edit rows:,edit writes:,edit pool:,op: 1,key:,value: b"cd"): return false
+	if seam_state_edit(edit state:,edit rows:,edit writes:,edit pool:,op: 1,key: b"exact.state.",value: b""): return false
+	if seam_state_find(rows:,pool:,key:)!=0 or rows.len!=1 or rows[0].value.size!=2 or pool.len!=15 or state.pending!=0: return false
+	if not seam_state_grants(edit state:,edit pool:,text: b"g") or pool.len!=16: return false
+	if seam_state_grants(edit state:,edit pool:,text: b"x") or state.grants.size!=1 or pool[state.grants.start]!=103: return false
+	if seam_query_declare(edit names:,edit pool:,source: b"s") or names.len!=0: return false
+	if not seam_query_declare(edit names:,edit pool:,source: b"") or names.len!=1: return false
+	if not pool.push(0): return false
+	return not seam_query_declare(edit names:,edit pool:,source: b"") and names.len==1
+
+pub fn test_unpublished_writes() -> bool:
+	facets fuel
+	var state=seam_state_new(driver: 9)
+	var rows: Arena[SeamStateRow]=arena_new(0)
+	var writes: Arena[SeamStateWrite]=arena_new(0)
+	var pool: Arena[u8]=arena_new(0)
+	let key=b"exact.state.a"
+	// Probe byte failure before any journal allocation can mask it.
+	if seam_state_grants(edit state:,edit pool:,text: b"\xfe") or pool.len!=0 or state.grants.size!=0: return false
+	if not seam_state_edit(edit state:,edit rows:,edit writes:,edit pool:,op: 1,key:,value: b"A"): return false
+	if seam_state_edit(edit state:,edit rows:,edit writes:,edit pool:,op: 1,key:,value: b"\xfe"): return false
+	if seam_state_edit(edit state:,edit rows:,edit writes:,edit pool:,op: 1,key:,value: b"B"): return false
+	if rows.len!=1 or writes.len!=1 or state.pending!=1 or pool.len!=15: return false
+	return pool[rows[0].value.start]==65 and pool[writes[0].value.start]==65
+
+pub fn test_query_capacity() -> bool:
+	facets fuel
+	let state=seam_state_new(driver: 27)
+	var store=seam_data_store()
+	var names: Arena[SeamDataBytes]=arena_new(0)
+	var pool: Arena[u8]=arena_new(0)
+	var answers: Arena[SeamAnswer]=arena_new(0)
+	if not seam_query_declare(edit names:,edit pool:,source: b"x"): return false
+	let q=seam_query_resolve(state:,edit store:,names:,edit answers:,edit pool:,source: b"x",args: b"0123456789abcde")
+	return q.action==0 and q.ticket==0 and q.answer==4294967295 and store.op==0 and store.serial==0 and answers.len==0

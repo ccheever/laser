@@ -3,8 +3,9 @@
 | Consumer | Need | File to vendor | Entry points |
 |---|---|---|---|
 | contract/cli | DataSource and Store | [shared/data.lsrk](shared/data.lsrk) | `SeamDataSource`, `SeamStore`, `SeamStoreRow`, `SeamAnswer`, `SeamDataBytes`, `seam_data_dispatch`, `seam_data_complete`, `seam_data_refresh` |
+| semantics/difftest | DataSource query and grants, Store STATE | [shared/data.lsrk](shared/data.lsrk) and [shared/state.lsrk](shared/state.lsrk) | `SeamDataSource`, `SeamStore`, `SeamState`, `SeamQuery`, `SeamStateRow`, `SeamStateWrite`, `seam_query_resolve`, `seam_state_grants`, `seam_state_edit` |
 
-Copy this one file unchanged beside the caller. Import each record used,
+For contract/cli copy only `data.lsrk` unchanged beside the caller. Import each record used,
 including nested types, directly from `data.lsrk`. The public names, field
 order, field types and numeric tags are fixed. The file has no dependencies.
 [The example caller](oracle/shared_client.lsrk) exercises the interface
@@ -141,3 +142,103 @@ callable, 1 to invoke the captured host with the original body, 2 for the
 unsupported response, 3 for a cached answer or 4 for a short buffer.
 The high word is the byte count written for 2 and 3 or required for 4.
 See [the separate caller](oracle/slots_client.lsrk) for a complete example.
+
+## DataSource and Store for semantics/difftest
+
+Vendor **both** [data.lsrk](shared/data.lsrk) and
+[state.lsrk](shared/state.lsrk) unchanged as siblings of the caller.
+[The tested caller](oracle/state_client.lsrk) shows the direct imports,
+query completion, state hydration and write delivery. The field order,
+types, operation tags and public names in both files are fixed.
+
+### Session lifetime
+
+Create one `seam_state_new(driver:)` and one `seam_data_store()`.
+Use `arena_new(0)` for each of the following five arenas.
+
+| Arena | Contents |
+|---|---|
+| `Arena[u8]` | One shared pool of names, grant text, arguments, responses and state bytes |
+| `Arena[SeamDataBytes]` | Source names in plan order |
+| `Arena[SeamAnswer]` | Query attempts in issue order |
+| `Arena[SeamStateRow]` | Runner-owned keys, current values and presence |
+| `Arena[SeamStateWrite]` | Ordered changes and their undo spans |
+
+Keep these together for **one plan, deterministic driver and seed**.
+Lend the same records and arenas to successive host calls within the K
+invocation. Handles for that oracle must see the same arenas. A new
+oracle with different answers needs a fresh session. Copy data out
+before the invocation ends. Rehydrate the next session from host storage.
+Only the trusted runner should have access to this pool. Treat all record
+fields as read-only and use `seam_data_copy` to read a span. Input names
+and grant lines come from validated UTF-8 strings. Argument, answer and
+stored value bytes are opaque. The module copies each retained input.
+
+Pass the full grant text to `seam_state_grants`. The initial value is
+empty. Read `state.grants` to obtain the exact current bytes, including
+newlines or invalid grant syntax. This implements the source's text
+accessor. The module admitting a native call still checks that text.
+A grant never exposes runner-owned STATE entries to `seam_data_read`.
+
+### Resolve a deterministic query
+
+Call `seam_query_declare` for each source name in plan order, including
+duplicates. Finish declarations before making queries. Call
+`seam_query_resolve` with the source and a canonical encoding of the
+arguments. Include arity and frame each argument by length so distinct
+lists remain distinct. Use the same equality as the oracle transcript.
+The result is a `SeamQuery`. An absent index is 4294967295.
+
+| Action | What the caller does |
+|---:|---|
+| 0 | Busy, exhausted ticket or failed allocation. No new call. |
+| 1 | Return UnknownSource with the original name. |
+| 2 | Reuse `answers[q.answer].value`. No transcript append or host call. |
+| 3 | Invoke the named query operation selected by `store.driver` and `q.signature`, the first matching source index. |
+
+On action 3 the source and canonical argument spans are in
+`answers[q.answer]`. The deterministic generator, signature types and
+Plan value codec belong to the consumer. Finish the call with
+`seam_data_complete` using `q.ticket`, kind 1 and the encoded value,
+or an error kind from the table above. Cancel an abandoned call with
+`seam_data_cancel`. Only kind 1 enters the cache. To enumerate the
+transcript in first-success order, skip non-successful rows. A failed
+completion leaves its ticket open. No other query starts until completion
+or cancellation. Keep this answer arena separate from CLI resources.
+
+### Persist a slot
+
+`seam_state_key` writes the 12 bytes of `exact.state.` followed by the
+slot name. Provide at least 12 plus the name length in bytes. A short
+destination returns false before writing. For a host snapshot key,
+`seam_state_slot` returns 12 on a prefix match and 4294967295 otherwise.
+Use the suffix to look up the slot. Use the **full key** for edits and
+lookups. The consumer checks slot ownership, the persistence size limit,
+decoding and shape before applying a value to the plan.
+
+| `seam_state_edit` op | Meaning |
+|---:|---|
+| 0 | Import a snapshot value before the first checkpoint or live edit. Last duplicate wins. No write. |
+| 1 | Keep bytes. Repeating the current value produces no write. |
+| 2 | Forget a key. Supply empty bytes. An absent key produces no write. |
+
+A false return refuses the edit. Missing keys, including deleted rows,
+return 4294967295 from `seam_state_find`. Otherwise read `rows[id].value`.
+An empty value is present. State access leaves the app's read counter
+and revision alone. To enumerate live rows skip those with `present`
+false. Row order is allocation order. The consumer sorts if needed.
+
+`seam_state_checkpoint` replaces the current checkpoint and returns the
+pending count. `seam_state_restore` reverses changes since that checkpoint
+and truncates the pending prefix. It returns false without an open
+checkpoint. On commit, deliver `writes[0..<state.pending]` in order. Each
+entry names `rows[write.row].key` and has its **own** value span and
+presence bit. False means delete. These writes all have durable false.
+Call `seam_state_take` to acknowledge the delivered prefix and close
+the checkpoint. It returns the count and resets pending to zero.
+
+Lookups scan distinct keys or query attempts. The journal reuses slots.
+The byte pool retains old versions and any partial copies until session
+end. Allocation failure publishes no new value or write. End the session
+on capacity exhaustion. This is the runner's STATE subset of Store.
+Secret transactions, presence and sockets have separate lifetimes.

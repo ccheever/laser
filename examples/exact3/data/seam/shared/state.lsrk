@@ -1,0 +1,179 @@
+from "data.lsrk" import SeamDataBytes, SeamStore, SeamAnswer, SeamDataSource, seam_data_bind, seam_data_dispatch, seam_data_source
+
+// One runner owns the state map and its ordered write journal. Spans
+// reference immutable bytes in the same session pool as the query results.
+pub record SeamState:
+	driver: u64
+	grants: SeamDataBytes
+	live: bool
+	pending: u32
+	mark: u32
+	open: bool
+
+pub record SeamStateRow:
+	key: SeamDataBytes
+	value: SeamDataBytes
+	present: bool
+
+pub record SeamStateWrite:
+	row: u32
+	old: SeamDataBytes
+	was: bool
+	value: SeamDataBytes
+	present: bool
+
+pub record SeamQuery:
+	action: u32
+	signature: u32
+	answer: u32
+	ticket: u64
+
+pub fn seam_state_new(driver: u64) -> SeamState:
+	return SeamState(driver:,grants: SeamDataBytes(start: 0,size: 0),live: false,pending: 0,mark: 0,open: false)
+
+fn seam_state_append(edit pool: Arena[u8],text: Slice[u8]) -> bool:
+	facets fuel
+	let limit: u32=4294967295
+	if pool.len>limit or text.len>limit-pool.len: return false
+	for i in 0..<text.len:
+		if not pool.push(text[i]): return false
+	return true
+
+fn seam_state_equal(pool: Arena[u8],span: SeamDataBytes,text: Slice[u8]) -> bool:
+	facets fuel
+	if span.size!=text.len: return false
+	for i in 0..<text.len:
+		if pool[span.start+i]!=text[i]: return false
+	return true
+
+// Preserve DataSource::grants verbatim, including malformed lines.
+pub fn seam_state_grants(edit state: SeamState,edit pool: Arena[u8],text: Slice[u8]) -> bool:
+	facets fuel
+	if seam_state_equal(pool:,span: state.grants,text:): return true
+	let start=pool.len
+	if not seam_state_append(edit pool:,text:): return false
+	state.grants=SeamDataBytes(start:,size: text.len)
+	return true
+
+// Store::STATE and strip_prefix. Return the suffix offset or u32::MAX.
+pub fn seam_state_slot(key: Slice[u8]) -> u32:
+	facets fuel
+	let prefix=b"exact.state."
+	if key.len<prefix.len: return 4294967295
+	for i in 0..<prefix.len:
+		if key[i]!=prefix[i]: return 4294967295
+	return prefix.len
+
+pub fn seam_state_key(slot: Slice[u8],edit dst: Slice[u8]) -> bool:
+	facets fuel
+	let prefix=b"exact.state."
+	if dst.len<prefix.len or slot.len>dst.len-prefix.len: return false
+	for i in 0..<prefix.len: dst[i]=prefix[i]
+	for i in 0..<slot.len: dst[prefix.len+i]=slot[i]
+	return true
+
+fn seam_state_index(rows: Arena[SeamStateRow],pool: Arena[u8],key: Slice[u8]) -> u32:
+	facets fuel
+	for i in 0..<rows.len:
+		if seam_state_equal(pool:,span: rows[i].key,text: key): return i
+	return 4294967295
+
+pub fn seam_state_find(rows: Arena[SeamStateRow],pool: Arena[u8],key: Slice[u8]) -> u32:
+	facets fuel
+	let id=seam_state_index(rows:,pool:,key:)
+	if id==4294967295 or not rows[id].present: return 4294967295
+	return id
+
+// op 0 imports snapshot bytes, 1 keeps, 2 forgets. Missing and empty
+// differ. Allocate before publishing either the write or the new value.
+pub fn seam_state_edit(edit state: SeamState,edit rows: Arena[SeamStateRow],edit writes: Arena[SeamStateWrite],edit pool: Arena[u8],op: u32,key,value: Slice[u8]) -> bool:
+	facets fuel
+	if op>2 or (op==0 and state.live) or (op==2 and value.len!=0): return false
+	if seam_state_slot(key)==4294967295: return false
+	var id=seam_state_index(rows:,pool:,key:)
+	let empty=SeamDataBytes(start: 0,size: 0)
+	var row=SeamStateRow(key: empty,value: empty,present: false)
+	if id!=4294967295: row=rows[id]
+	let present=op!=2
+	if row.present==present and (not present or seam_state_equal(pool:,span: row.value,text: value)):
+		if op!=0: state.live=true
+		return true
+	if id==4294967295:
+		id=rows.len
+		row.key=SeamDataBytes(start: pool.len,size: key.len)
+		if not seam_state_append(edit pool:,text: key): return false
+	let next=SeamDataBytes(start: pool.len,size: value.len)
+	if not seam_state_append(edit pool:,text: value): return false
+	let change=SeamStateWrite(row: id,old: row.value,was: row.present,value: next,present:)
+	if op!=0 and state.pending==writes.len:
+		if not writes.push(change): return false
+	if id==rows.len and not rows.push(row): return false
+	if op!=0:
+		writes[state.pending]=change
+		state.pending+=1
+		state.live=true
+	row.present=present
+	row.value=next
+	rows[id]=row
+	return true
+
+pub fn seam_state_checkpoint(edit state: SeamState) -> u32:
+	state.live=true
+	state.mark=state.pending
+	state.open=true
+	return state.mark
+
+pub fn seam_state_restore(edit state: SeamState,edit rows: Arena[SeamStateRow],writes: Arena[SeamStateWrite]) -> bool:
+	facets fuel
+	if not state.open: return false
+	for i in state.mark..<state.pending:
+		let change=writes[state.pending-1-(i-state.mark)]
+		var row=rows[change.row]
+		row.present=change.was
+		row.value=change.old
+		rows[change.row]=row
+	state.pending=state.mark
+	state.open=false
+	return true
+
+// Acknowledge the current prefix after the host has consumed it.
+pub fn seam_state_take(edit state: SeamState) -> u32:
+	let count=state.pending
+	state.pending=0
+	state.open=false
+	return count
+
+pub fn seam_query_declare(edit names: Arena[SeamDataBytes],edit pool: Arena[u8],source: Slice[u8]) -> bool:
+	facets fuel
+	let span=SeamDataBytes(start: pool.len,size: source.len)
+	if not seam_state_append(edit pool:,text: source): return false
+	return names.push(span)
+
+// A deterministic oracle supplies canonical argument bytes. A successful
+// answer is shared only within this driver's session. Unknown names and
+// busy calls consume neither an answer slot nor a dispatch ticket.
+pub fn seam_query_resolve(state: SeamState,edit store: SeamStore,names: Arena[SeamDataBytes],edit answers: Arena[SeamAnswer],edit pool: Arena[u8],source,args: Slice[u8]) -> SeamQuery:
+	facets fuel
+	var result=SeamQuery(action: 0,signature: 4294967295,answer: 4294967295,ticket: 0)
+	if store.op!=0: return result
+	for i in 0..<names.len:
+		if seam_state_equal(pool:,span: names[i],text: source):
+			result.signature=i
+			break
+	if result.signature==4294967295:
+		result.action=1
+		return result
+	for i in 0..<answers.len:
+		let row=answers[i]
+		if row.kind==1 and seam_state_equal(pool:,span: row.source,text: source) and seam_state_equal(pool:,span: row.args,text: args):
+			result.action=2
+			result.answer=i
+			return result
+	if store.serial==18446744073709551615: return result
+	let id=seam_data_bind(edit answers:,edit pool:,source:,args:,reader: false)
+	if id==4294967295: return result
+	let data=seam_data_source(driver: state.driver,ready: true,query_only: true)
+	result.ticket=seam_data_dispatch(edit store:,answers:,data:,id:)
+	result.answer=id
+	result.action=3
+	return result

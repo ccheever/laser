@@ -1,0 +1,148 @@
+from "data.lsrk" import SeamStore, SeamStoreRow, SeamAnswer, SeamDataBytes, seam_data_store, seam_data_read, seam_data_complete, seam_data_cancel, seam_data_copy
+from "state.lsrk" import SeamState, SeamStateRow, SeamStateWrite, SeamQuery, seam_state_new, seam_state_grants, seam_state_slot, seam_state_key, seam_state_find, seam_state_edit, seam_state_checkpoint, seam_state_restore, seam_state_take, seam_query_declare, seam_query_resolve
+
+fn matches(a,b: Slice[u8]) -> bool:
+	facets fuel
+	if a.len!=b.len: return false
+	for i in 0..<a.len:
+		if a[i]!=b[i]: return false
+	return true
+
+fn stored(pool: Arena[u8],span: SeamDataBytes,want: Slice[u8]) -> bool:
+	facets fuel
+	var dst: FixedArray[u8,64]=fixed_new()
+	if span.size!=want.len or not seam_data_copy(pool:,span:,edit dst: dst.as_mut_slice()): return false
+	return matches(a: dst.as_slice().take(span.size),b: want)
+
+fn key_case(key: Slice[u8],accepted: bool,slot: Slice[u8]) -> bool:
+	facets fuel
+	let p=seam_state_slot(key)
+	if not accepted: return p==4294967295
+	if p!=12 or not matches(a: key.tail(p),b: slot): return false
+	var dst: FixedArray[u8,64]=fixed_new()
+	if not seam_state_key(slot:,edit dst: dst.as_mut_slice()): return false
+	return matches(a: dst.as_slice().take(key.len),b: key)
+
+fn state_case(slot,key,grants,before,after: Slice[u8],stage: u32,present: bool,value,log: Slice[u8]) -> bool:
+	facets fuel
+	var state=seam_state_new(driver: 27)
+	var pool: Arena[u8]=arena_new(0)
+	var rows: Arena[SeamStateRow]=arena_new(0)
+	var writes: Arena[SeamStateWrite]=arena_new(0)
+	if not key_case(key:,accepted: true,slot:): return false
+	if not seam_state_grants(edit state:,edit pool:,text: grants): return false
+	if not seam_state_edit(edit state:,edit rows:,edit writes:,edit pool:,op: 0,key:,value: b"overridden"): return false
+	if not seam_state_edit(edit state:,edit rows:,edit writes:,edit pool:,op: 0,key:,value: before): return false
+	if writes.len!=0 or state.pending!=0 or state.live: return false
+	if stage>=1 and not seam_state_edit(edit state:,edit rows:,edit writes:,edit pool:,op: 1,key:,value: after): return false
+	let count=state.pending
+	if state.live!=(stage>=1): return false
+	if seam_state_checkpoint(edit state:)!=count: return false
+	if stage>=2 and not seam_state_edit(edit state:,edit rows:,edit writes:,edit pool:,op: 2,key:,value: b""): return false
+	if stage>=3 and not seam_state_edit(edit state:,edit rows:,edit writes:,edit pool:,op: 2,key:,value: b""): return false
+	if stage>=4 and not seam_state_edit(edit state:,edit rows:,edit writes:,edit pool:,op: 1,key:,value: b""): return false
+	if stage>=5 and not seam_state_restore(edit state:,edit rows:,writes:): return false
+	if stage>=6 and seam_state_take(edit state:)!=count: return false
+	if stage>=7 and not seam_state_edit(edit state:,edit rows:,edit writes:,edit pool:,op: 1,key:,value: b"\x07"): return false
+	if not stored(pool:,span: state.grants,want: grants): return false
+	var store=seam_data_store()
+	var secrets: Arena[SeamStoreRow]=arena_new(0)
+	var dst: FixedArray[u8,64]=fixed_new()
+	if seam_data_read(edit store:,rows: secrets,pool:,name: key,edit dst: dst.as_mut_slice())!=0 or store.reads!=0: return false
+	let id=seam_state_find(rows:,pool:,key:)
+	if rows.len!=1 or (id!=4294967295)!=present: return false
+	if present and not stored(pool:,span: rows[id].value,want: value): return false
+	var p: u32=0
+	for i in 0..<state.pending:
+		let w=writes[i]
+		if not stored(pool:,span: rows[w.row].key,want: key) or p>=log.len: return false
+		let n=as_u32(log[p])
+		p+=1
+		if w.present:
+			if n>log.len-p or not stored(pool:,span: w.value,want: log.take(p+n).tail(p)): return false
+			p+=n
+		else if n!=255: return false
+	return p==log.len
+
+fn finish(edit store: SeamStore,edit answers: Arena[SeamAnswer],edit pool: Arena[u8],q: SeamQuery,value: Slice[u8]) -> bool:
+	facets fuel
+	if q.action!=3 or store.op!=2 or store.driver!=27 or store.resource!=q.answer: return false
+	return seam_data_complete(edit store:,edit answers:,edit pool:,ticket: q.ticket,kind: 1,code: 0,warning: false,has_placeholder: false,payload: value,reason: b"",placeholder: b"")
+
+fn query_case(name,arg: Slice[u8],known: bool,value: Slice[u8]) -> bool:
+	facets fuel
+	let state=seam_state_new(driver: 27)
+	var store=seam_data_store()
+	var pool: Arena[u8]=arena_new(0)
+	var names: Arena[SeamDataBytes]=arena_new(0)
+	var answers: Arena[SeamAnswer]=arena_new(0)
+	if not seam_query_declare(edit names:,edit pool:,source: b"get"): return false
+	if not seam_query_declare(edit names:,edit pool:,source: b"get.more"): return false
+	if not seam_query_declare(edit names:,edit pool:,source: b"get"): return false
+	let q=seam_query_resolve(state:,edit store:,names:,edit answers:,edit pool:,source: name,args: arg)
+	if not known:
+		return q.action==1 and q.signature==4294967295 and q.answer==4294967295 and q.ticket==0 and answers.len==0 and store.serial==0 and matches(a: name,b: value)
+	if q.ticket!=1 or q.answer!=0: return false
+	if not stored(pool:,span: answers[q.answer].source,want: name) or not stored(pool:,span: answers[q.answer].args,want: arg): return false
+	if q.signature==0:
+		if not finish(edit store:,edit answers:,edit pool:,q:,value: arg): return false
+	else:
+		if q.signature!=1 or not finish(edit store:,edit answers:,edit pool:,q:,value: b"second"): return false
+	let hit=seam_query_resolve(state:,edit store:,names:,edit answers:,edit pool:,source: name,args: arg)
+	if hit.action!=2 or hit.ticket!=0 or hit.answer!=0 or hit.signature!=q.signature or answers.len!=1 or store.serial!=1: return false
+	return answers[hit.answer].flags==1 and stored(pool:,span: answers[hit.answer].value,want: value)
+
+pub fn test_cancel_and_different_keys() -> bool:
+	facets fuel
+	let state=seam_state_new(driver: 27)
+	var store=seam_data_store()
+	var pool: Arena[u8]=arena_new(0)
+	var names: Arena[SeamDataBytes]=arena_new(0)
+	var answers: Arena[SeamAnswer]=arena_new(0)
+	if not seam_query_declare(edit names:,edit pool:,source: b"x"): return false
+	if not seam_query_declare(edit names:,edit pool:,source: b"y"): return false
+	let a=seam_query_resolve(state:,edit store:,names:,edit answers:,edit pool:,source: b"x",args: b"a")
+	let busy=seam_query_resolve(state:,edit store:,names:,edit answers:,edit pool:,source: b"y",args: b"a")
+	if busy.action!=0 or busy.ticket!=0 or answers.len!=1 or not seam_data_cancel(edit store:,ticket: a.ticket): return false
+	let b=seam_query_resolve(state:,edit store:,names:,edit answers:,edit pool:,source: b"x",args: b"a")
+	if b.ticket!=2 or b.answer!=1 or not finish(edit store:,edit answers:,edit pool:,q: b,value: b"A"): return false
+	let c=seam_query_resolve(state:,edit store:,names:,edit answers:,edit pool:,source: b"x",args: b"b")
+	if c.ticket!=3 or c.answer!=2 or not finish(edit store:,edit answers:,edit pool:,q: c,value: b"B"): return false
+	let d=seam_query_resolve(state:,edit store:,names:,edit answers:,edit pool:,source: b"y",args: b"b")
+	if d.ticket!=4 or d.answer!=3 or not finish(edit store:,edit answers:,edit pool:,q: d,value: b"C"): return false
+	store.serial=18446744073709551615
+	let hit=seam_query_resolve(state:,edit store:,names:,edit answers:,edit pool:,source: b"y",args: b"b")
+	if hit.action!=2 or hit.answer!=3: return false
+	let exhausted=seam_query_resolve(state:,edit store:,names:,edit answers:,edit pool:,source: b"y",args: b"")
+	return exhausted.action==0 and exhausted.ticket==0 and answers.len==4
+
+pub fn test_runner_boundaries() -> bool:
+	facets fuel
+	var state=seam_state_new(driver: 27)
+	var pool: Arena[u8]=arena_new(0)
+	var rows: Arena[SeamStateRow]=arena_new(0)
+	var writes: Arena[SeamStateWrite]=arena_new(0)
+	var small: FixedArray[u8,11]=fixed_new()
+	var exact: FixedArray[u8,12]=fixed_new()
+	if seam_state_key(slot: b"",edit dst: small.as_mut_slice()): return false
+	if seam_state_key(slot: b"a",edit dst: exact.as_mut_slice()): return false
+	if not seam_state_key(slot: b"",edit dst: exact.as_mut_slice()): return false
+	if not matches(a: exact.as_slice(),b: b"exact.state."): return false
+	let key=b"exact.state.a"
+	if seam_state_restore(edit state:,edit rows:,writes:): return false
+	if seam_state_edit(edit state:,edit rows:,edit writes:,edit pool:,op: 0,key: b"exact.kept.a",value: b""): return false
+	if seam_state_edit(edit state:,edit rows:,edit writes:,edit pool:,op: 3,key:,value: b"bad"): return false
+	if seam_state_edit(edit state:,edit rows:,edit writes:,edit pool:,op: 2,key:,value: b"bad"): return false
+	if rows.len!=0 or state.live or pool.len!=0: return false
+	if not seam_state_edit(edit state:,edit rows:,edit writes:,edit pool:,op: 2,key:,value: b"") or not state.live or state.pending!=0: return false
+	if not seam_state_grants(edit state:,edit pool:,text: b"old"): return false
+	if not seam_state_grants(edit state:,edit pool:,text: b"new"): return false
+	if not seam_state_grants(edit state:,edit pool:,text: b"new") or pool.len!=6: return false
+	if seam_state_checkpoint(edit state:)!=0 or not state.live: return false
+	if seam_state_edit(edit state:,edit rows:,edit writes:,edit pool:,op: 0,key:,value: b"bad"): return false
+	if not seam_state_edit(edit state:,edit rows:,edit writes:,edit pool:,op: 1,key:,value: b"1"): return false
+	if not seam_state_edit(edit state:,edit rows:,edit writes:,edit pool:,op: 1,key: b"exact.state.b",value: b"2"): return false
+	if seam_state_find(rows:,pool:,key: b"exact.state.b")!=1 or seam_state_find(rows:,pool:,key:)!=0: return false
+	if not seam_state_restore(edit state:,edit rows:,writes:) or state.pending!=0 or state.open: return false
+	if seam_state_find(rows:,pool:,key:)!=4294967295 or seam_state_find(rows:,pool:,key: b"exact.state.b")!=4294967295: return false
+	return stored(pool:,span: state.grants,want: b"new")

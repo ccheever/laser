@@ -43,6 +43,20 @@ not establish integration into the CLI. The full checks collect 15
 additional Rust cases, then compare the shared K caller on the three
 test arms and Node. The K-only check uses the committed cases.
 
+### DataSource and Store for semantics/difftest
+
+Vendor [shared/state.lsrk](shared/state.lsrk) together with
+[shared/data.lsrk](shared/data.lsrk). The runner retains source
+declarations, grant text, a deterministic query transcript, STATE
+entries, an ordered write journal and a checkpoint in K. Source calls
+use the existing dispatch and completion tickets. App reads cannot see
+the runner's slot bytes. [EXPORTS.md](EXPORTS.md) describes the lifetime
+and tags. [The sibling caller](oracle/state_client.lsrk) exercises 81
+stock vectors and two direct tests. Three additional tests exercise
+capacity and publication in a separate copy. The consumer owns its
+generator, canonical argument encoding, slot types and persistence limits.
+These tests do not establish integration into semantics/difftest.
+
 ### Native session
 
 The separate [native slots module](shared/native.lsrk) owns registration
@@ -97,7 +111,7 @@ A matching output still includes unreplaced Rust code. The next
 stage runs the Caltrain data and plan analysis tests on the same
 integrated workspace. Their counts appear in
 `rung3.additional_dependents` in the evidence. The last stages run the result controls, the
-standalone DataSource comparison and the native slot comparison.
+standalone DataSource comparison, native slots and runner state.
 
 The portable source order is in `order`. The hosted build appends
 `order-native`. The internal library records are in `types.lsrk`.
@@ -111,8 +125,8 @@ snapshot by content (007 for this run). Both library builds check
 these copies against the repository's base inventory. Hosted replay runs
 in native mode and under Node on wasm32.
 
-The oracle has 6,178 lines of Rust, K, Python, shell and JavaScript at
-its top level, with 1,644 more under adapter and a 27-line check script.
+The oracle has 6,600 lines of Rust, K, Python, shell and JavaScript at
+its top level, with 1,644 more under adapter and a 29-line check script.
 These totals exclude data, logs, bindings and generated batches. None
 counts toward the port. The main mutation pass changes
 one unique expression at a time and replays its dependent vectors on
@@ -123,8 +137,10 @@ Run `./oracle/audit.sh` for the separate seeded kmutate audit, or give it
 a module such as `store/socket` to run a single file. The default list covers every local implementation module.
 The command copies the crate per fault and runs a focused join in that copy. It uses the
 transitive callers and callees of the module, committed Rust vectors
-and direct K tests for ABI boundaries. For `shared/data` and `shared/native`
-the audit runs the sibling callers against the copied modules. A separate test copy lowers
+and direct K tests for ABI boundaries. For modules under `shared/`
+the audit runs the sibling callers against the copied modules. The
+runner state audit first executes both Wasm replays. It runs the native
+and Pilot comparisons on every edit that passes Wasm. A separate test copy lowers
 the byte limit to exercise allocation refusals. The audit checks each survivor
 against [the equivalence notes](mutation-survivors.tsv). See
 [the sampled mutations](oracle/kmutate.tsv) and their

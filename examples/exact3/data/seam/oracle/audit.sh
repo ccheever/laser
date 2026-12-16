@@ -10,21 +10,23 @@ if [[ $# -eq 0 ]]; then
     set -- failure presence launch_env request_http upload request_socket \
         request_socket_native local_network retirement process secrets listen \
         request_preload canvas store/socket store/presence auth encoding fetch_template fetch_template_native grants \
-        normalized text lib store request source canvas_capture fetches fetches_native shared/data shared/native
+        normalized text lib store request source canvas_capture fetches fetches_native shared/data shared/native shared/state
 fi
 for module in "$@"; do
-    [[ "$module" == shared/data || "$module" == shared/native ]] || grep -Fqx "$module" order order-native || exit 1
+    [[ "$module" == shared/data || "$module" == shared/native || "$module" == shared/state ]] || grep -Fqx "$module" order order-native || exit 1
+    options=(--jobs 1)
     runner=fault_run
     case "$module" in
         shared/data) runner=shared_check ;;
         shared/native) runner=slots_check ;;
+        shared/state) runner=state_check; options+=(--fast "python3 oracle/state_check.py fast") ;;
         failure|presence|fetch_template_native|lib) runner=fault ;;
     esac
     report="$TMPDIR/${module//\//_}.tsv"
     status=0
     rm -f "$report"
-    kmutate "$module.lsrk" --root . --seed 1 --max 40 --jobs 1 \
-        --run "python3 oracle/$runner.py $module" --out "$report" || status=$?
+    kmutate "$module.lsrk" --root . --seed 1 --max 40 \
+        "${options[@]}" --run "python3 oracle/$runner.py $module" --out "$report" || status=$?
     python3 - "$report" "$status" <<'PY'
 import csv, sys
 from collections import Counter
