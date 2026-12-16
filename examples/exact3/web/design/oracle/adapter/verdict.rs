@@ -27,3 +27,23 @@ impl Verdicts {
         self.seen.truncate(self.totals[0] as usize);
     }
 }
+
+impl Verdicts {
+    fn decisions(&self) -> Decisions {
+        let mut pos = 0;
+        self.sizes
+            .iter()
+            .zip(&self.seen)
+            .map(|(n, v)| {
+                let start = pos;
+                pos += *n as usize;
+                (
+                    std::str::from_utf8(&self.names[start..pos])
+                        .unwrap()
+                        .to_owned(),
+                    *v != 0,
+                )
+            })
+            .collect()
+    }
+}

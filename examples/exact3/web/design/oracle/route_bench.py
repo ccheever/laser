@@ -14,6 +14,7 @@ def measure():
     linked=(src/'bridge.rs').read_text()
     (work/'stock_routes.rs').write_text(rust[rust.index('type StoredScripts'):rust.index('#[derive(Clone)]\nstruct Shape')])
     (work/'linked_routes.rs').write_text(linked[linked.index('#[derive(Clone, Default)]'):linked.index('fn transition(')])
+    shutil.copyfile(root/'oracle/adapter/pages.rs',work/'pages.rs')
     shutil.copyfile(root/'oracle/adapter/storage.rs',work/'storage.rs')
     shutil.copyfile(root/'oracle/routes.rs',work/'routes.rs')
     subprocess.run(['rustc','--edition=2021','-O','--extern','design=libdesign.rlib','--extern','design_storage=libdesign_storage.rlib','routes.rs','-o','routes'],cwd=work,check=True)

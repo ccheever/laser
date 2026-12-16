@@ -130,6 +130,8 @@ fn main() {
         }
         let got = table(&styles, &sites, word, dials, css.as_ref());
         assert_eq!(got, expected, "write #{i}, seed {x}");
+        let paged = table_bounded(&styles, &sites, word, dials, css.as_ref(), 4 + x as usize % 19);
+        assert_eq!(paged, expected, "paged #{i}, seed {x}");
         let doc = match i % 9 {
             0 => vec![(i / 9) as u8],
             1 => format!("{{\"z\":{x},\"\\u007a\":true}}").into_bytes(),
@@ -167,5 +169,5 @@ fn main() {
         json!({"routes":3,"bytes":8,"stored":5})
     );
     assert_eq!(payload::timing(5, &[]), json!({"shifts":1,"sites":0}));
-    println!("{}", json!({"tables":done,"documents":documents}));
+    println!("{}", json!({"tables":done,"paged_tables":done,"documents":documents}));
 }

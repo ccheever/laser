@@ -4,7 +4,7 @@ use design as k;
 use serde_json::Value;
 
 pub(super) fn payload(mode: u8, text: &[u8], rows: &[u64]) -> Vec<u8> {
-    let mut size = (text.len() + rows.len() * 4 + 96).min(u32::MAX as usize);
+    let mut size = text.len() + rows.len() * 4 + 96;
     loop {
         let mut dst = vec![0; size];
         let mut scratch = vec![0; size];
@@ -14,9 +14,9 @@ pub(super) fn payload(mode: u8, text: &[u8], rows: &[u64]) -> Vec<u8> {
             dst.truncate(usize::try_from(n).expect("invalid typed argument"));
             return dst;
         }
-        let next = size.saturating_mul(2).min(u32::MAX as usize);
-        assert!(next > size, "Value exceeds K byte address space");
-        size = next;
+        // A bounded page needs at most six escaped bytes per input byte
+        // and 32 bytes per scalar. The K tape uses one slot per byte.
+        size *= 2;
     }
 }
 
@@ -94,7 +94,7 @@ impl Loan {
         self.text.extend_from_slice(s.as_bytes());
     }
     fn visit(&mut self, v: &Value, depth: usize) {
-        if depth >= 120 || v.is_f64() || v.is_null() {
+        if depth >= 120 || (v.is_f64() && !exact_quarter(v)) || v.is_null() {
             self.leaves.push(v.clone());
             self.rows.extend([7, 0]);
             return;
@@ -139,4 +139,77 @@ impl Loan {
 }
 pub(super) fn timing(mode: u8, counts: &[u64]) -> Value {
     value(&payload(mode, &[], counts))
+}
+
+// These exact binary fractions also survive decimal conversion through
+// the shared reader. Other pre-existing floats must retain their bits.
+fn exact_quarter(v: &Value) -> bool {
+    let n = v.as_f64().unwrap();
+    n.abs() <= 1.0 && (n * 4.0).fract() == 0.0
+}
+
+// Bound each document before building a byte tape. Count the worst
+// case number of input bytes and tags, without first packing a large tree.
+pub(super) fn fits(v: &Value, left: &mut usize, depth: usize) -> bool {
+    let mut charge = |n: usize| {
+        if n > *left {
+            return false;
+        }
+        *left -= n;
+        true
+    };
+    if !charge(32) {
+        return false;
+    }
+    if depth >= 120 {
+        return true;
+    }
+    match v {
+        Value::String(s) => charge(s.len()),
+        Value::Array(a) => a.iter().all(|v| fits(v, left, depth + 1)),
+        Value::Object(o) => o.iter().all(|(k, v)| {
+            if k.len() > *left {
+                return false;
+            }
+            *left -= k.len();
+            fits(v, left, depth + 1)
+        }),
+        _ => true,
+    }
+}
+
+pub(super) fn string(mut s: &str, limit: usize) -> String {
+    let mut out = String::with_capacity(s.len());
+    loop {
+        let end = s.floor_char_boundary(s.len().min(limit));
+        let (page, rest) = s.split_at(end);
+        let Value::String(decoded) = value(&payload(0, page.as_bytes(), &[])) else {
+            unreachable!()
+        };
+        out.push_str(&decoded);
+        if rest.is_empty() {
+            return out;
+        }
+        s = rest;
+    }
+}
+
+pub(super) fn paged(v: &Value, limit: usize, depth: usize) -> Value {
+    if depth >= 120 {
+        return v.clone();
+    }
+    match v {
+        Value::String(s) => Value::String(string(s, limit)),
+        Value::Array(a) => Value::Array(a.iter().map(|v| paged(v, limit, depth + 1)).collect()),
+        Value::Object(o) => Value::Object(
+            o.iter()
+                .map(|(k, v)| (string(k, limit), paged(v, limit, depth + 1)))
+                .collect(),
+        ),
+        _ => {
+            let mut loan = Loan::default();
+            loan.visit(v, depth);
+            resolve(&loan.render(3), loan.leaves)
+        }
+    }
 }

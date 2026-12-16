@@ -5,6 +5,7 @@ import json, os, shutil, subprocess, sys
 def measure():
     rust=(tree/'web/src/tokens.rs').read_text()
     (work/'stock_routes.rs').write_text(rust[rust.index('type StoredScripts'):rust.index('#[derive(Clone)]\nstruct Shape')])
+    shutil.copyfile(root/'oracle/adapter/pages.rs',work/'pages.rs')
     shutil.copyfile(root/'oracle/adapter/storage.rs',work/'storage.rs')
     shutil.copyfile(root/'oracle/scaling.rs',work/'scaling.rs')
     subprocess.run(['rustc','--edition=2021','-O','--extern','design=libdesign.rlib','--extern',

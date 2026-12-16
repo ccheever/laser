@@ -1,5 +1,5 @@
-use std::cell::RefCell;
 use design_storage::host::Session as ScriptSession;
+use std::cell::RefCell;
 
 // Borrow the native owner for a single call. It owns all installed bytes
 // and all verdicts. A row loan is an independent temporary copy.
@@ -62,19 +62,19 @@ impl Clone for StoredScripts {
     }
 }
 
-pub(crate) enum EditScripts {
+pub(crate) enum FlatScripts {
     Store(Arc<StoredScripts>),
     Compare {
         installed: Arc<StoredScripts>,
         seen: StoredScripts,
     },
 }
-impl Default for EditScripts {
+impl Default for FlatScripts {
     fn default() -> Self {
         Self::Store(Arc::default())
     }
 }
-impl Clone for EditScripts {
+impl Clone for FlatScripts {
     fn clone(&self) -> Self {
         match self {
             Self::Store(s) => Self::Store(s.clone()),
@@ -85,7 +85,7 @@ impl Clone for EditScripts {
         }
     }
 }
-impl EditScripts {
+impl FlatScripts {
     pub fn route(&mut self, file: &str, parts: [&str; 5], keys: Option<bool>) {
         let mut row = Vec::with_capacity(file.len() + parts.iter().map(|p| p.len()).sum::<usize>());
         let mut fields = [0; 7];
@@ -105,22 +105,30 @@ impl EditScripts {
     }
 
     fn against(&self) -> Self {
-        let Self::Store(base) = self else { unreachable!() };
-        Self::Compare { installed: base.clone(), seen: StoredScripts::default() }
+        let Self::Store(base) = self else {
+            unreachable!()
+        };
+        Self::Compare {
+            installed: base.clone(),
+            seen: StoredScripts::default(),
+        }
     }
 
     fn matches(&self, other: &Self) -> bool {
         match (self, other) {
             (Self::Store(a), Self::Store(b)) => {
                 let mut buf = Vec::new();
-                a.size() == b.size() && (0..a.size()).all(|i| {
-                    let f = a.row(i, &mut buf);
-                    b.compare(&buf, &f[..7]).0 == 1
-                })
+                a.size() == b.size()
+                    && (0..a.size()).all(|i| {
+                        let f = a.row(i, &mut buf);
+                        b.compare(&buf, &f[..7]).0 == 1
+                    })
             }
-            (Self::Store(a), Self::Compare { installed, seen }) => {
-                seen.0.borrow_mut().agrees(0, Arc::ptr_eq(a, installed), a.size()).unwrap()
-            }
+            (Self::Store(a), Self::Compare { installed, seen }) => seen
+                .0
+                .borrow_mut()
+                .agrees(0, Arc::ptr_eq(a, installed), a.size())
+                .unwrap(),
             _ => false,
         }
     }
@@ -132,6 +140,43 @@ impl EditScripts {
         };
         let count = data.size() as usize;
         let bytes = usize::try_from(data.0.borrow_mut().work(0).unwrap()).unwrap();
-        (count, bytes, if matches!(self, Self::Store(_)) { bytes } else { 0 })
+        (
+            count,
+            bytes,
+            if matches!(self, Self::Store(_)) {
+                bytes
+            } else {
+                0
+            },
+        )
+    }
+}
+
+include!("pages.rs");
+impl FlatScripts {
+    fn visit(&self, mut emit: impl FnMut(&str, [&str; 5], Option<bool>)) {
+        let Self::Store(log) = self else {
+            unreachable!()
+        };
+        let mut buf = Vec::new();
+        for i in 0..log.size() {
+            let fields = log.row(i, &mut buf);
+            unpack(&buf, &fields, &mut emit)
+        }
+    }
+    fn decisions(&self) -> Decisions {
+        let Self::Compare { seen, .. } = self else {
+            unreachable!()
+        };
+        let mut buf = Vec::new();
+        (0..seen.size())
+            .map(|i| {
+                let fields = seen.row(i, &mut buf);
+                (
+                    std::str::from_utf8(&buf).unwrap().to_owned(),
+                    fields[7] != 0,
+                )
+            })
+            .collect()
     }
 }
