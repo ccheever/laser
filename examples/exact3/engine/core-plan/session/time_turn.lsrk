@@ -1,0 +1,22 @@
+// The core turn borrows a private names image. Request 1 lends the
+// caller's context, 2 lends the current one. No request on a no-op.
+pub fn cp_session_time_open(live, tick: bool, old_epoch, new_epoch, old_offset, new_offset: u64, old_locale, new_locale, old_zone, new_zone: Slice[u8], now: u64, edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if msg.len!=2 or msg[0]!=0: return 8
+	if not cp_session_time_stage(live:, tick:, old_epoch:, new_epoch:, old_offset:, new_offset:, old_locale:, new_locale:, old_zone:, new_zone:): return 0
+	msg[0]=1
+	if tick: msg[0]=2
+	msg[1]=now
+	return 0
+
+// An accepted turn publishes both leases even if no text changed.
+// Ticks have no changed-slot output. Consume the request on refusal too.
+pub fn cp_session_time_reply(accepted, changed: bool, edit msg: Slice[u64]) -> u32:
+	facets no_gc
+	if msg.len!=2 or msg[0]<1 or msg[0]>2: return 8
+	let report=msg[0]==1 and changed
+	msg[0]=0
+	msg[1]=0
+	if not accepted: return 7
+	if report: msg[1]=1
+	return 0

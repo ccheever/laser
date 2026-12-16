@@ -1398,3 +1398,15 @@ The provider applies the trial image and may also discard stale groups
 or change saved styles. K consumes the acknowledgment once and directs
 restoration of the complete style snapshot on failure. The persistent
 map and the style callbacks still belong to the styles provider.
+
+## Live-time publication
+
+Op 185 compares both clock entry points in turns.rs. K skips missing
+or unchanged live contexts, selects the caller or current context
+and supplies the exact clock bits for the presentation turn.
+The core stages a private Names copy and the clock provider produces
+its replacement snapshot. K consumes the reply even on refusal.
+Success publishes both images even when the provider changed no text.
+A tick always returns the empty slot list. A caller changing the
+context sees the provider's text change flag. The adapter retains
+typed references to Names, TimeContext and the core turn.

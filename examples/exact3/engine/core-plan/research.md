@@ -2234,3 +2234,13 @@ to shared/panes.lsrk and retains the original provider snapshot until
 K consumes the reply. The oracle compiles the original method with
 a recording projection to observe the trial map before any filtering.
 The public modal calls still use the real projection.
+
+## Live-time commit versus text change
+
+A successful stage with an unchanged label can still advance a
+deadline or change the locale. The publication decision must use
+the core verdict alone. The recording turn increments separate names
+and live generation counters even for unchanged text. Refusals
+occur after both images have been staged. The original methods
+determine which generation remains visible. A public countdown
+checks the real provider and deadlines separately.

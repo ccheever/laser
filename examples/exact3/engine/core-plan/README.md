@@ -193,8 +193,8 @@ continues to supply the remaining plan and session behavior.
 
 Scaffolding counts exclude TSV vectors and generated bindings. The
 root oracle has 5,128 lines and the index Rust adapter has 624. The
-session oracle has 14,987 lines and its adapter has 4,229 lines of Rust
-and 2,106 lines of Python. The unchanged regions fixture adds 134 lines
+session oracle has 15,124 lines and its adapter has 4,262 lines of Rust
+and 2,101 lines of Python. The unchanged regions fixture adds 134 lines
 of Rust and 10 lines of Python. The unchanged route table adapter adds
 171 Rust lines. Shell launchers are separate. These counts
 earn no source coverage.
@@ -1242,7 +1242,7 @@ earn no source coverage.
 | `Session::host_facts` | `cp_session_host_change` | session |
 | `Session::set_window_page` | `cp_session_host_change` | session |
 | `Session::update_host_facts` | `cp_session_host_change` | session |
-| `Session::set_time_context` | `cp_session_set_time_context` | session |
+| `Session::set_time_context` | `cp_session_time_open` and `cp_session_time_reply` | session |
 | `Session::taken` | `cp_session_taken` | session |
 | `Session::settle_receipt` | `cp_session_settle_receipt` | session |
 | `Session::reader` | `cp_session_reader` | session |

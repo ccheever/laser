@@ -902,21 +902,16 @@ def install_live_time(root, state, turns):
     path.write_text(source.replace("clock_abi as k", "state::clock_abi as k")
                     + "\n" + original[original.index(marker):])
     replace(state, "mod port;", "\n", "mod port;\npub(crate) use port::native::ffi as clock_abi;")
-    for start, next_context, skipped in [
-        ("    pub fn set_time_context(", "Some(&next_ctx)", "false"),
-        ("    pub(super) fn tick_live_times(", "None", "Vec::new()"),
+    for start, code in [
+        ("    pub fn set_time_context(", "self.time_turn(Some(next_ctx))"),
+        ("    pub(super) fn tick_live_times(", "self.time_turn(None).map(|_| Vec::new())"),
     ]:
         source = turns.read_text()
         body = source.index("        let Some(state)", source.index(start))
-        end = source.index("        let mut names =", body)
-        code = f"""        let live = self.state.as_ref().and_then(|s| s.live_times.as_deref());
-        if !super::port::time_stage(live.map(|lt| &lt.context), {next_context}) {{
-            return Ok({skipped});
-        }}
-        let state = self.state.as_mut().unwrap();
-        let lt = state.live_times.as_deref().unwrap();
-"""
-        turns.write_text(source[:body] + code + source[end:])
+        end = source.index("\n    }", body)
+        turns.write_text(source[:body] + "        " + code + source[end:])
+    shutil.copyfile(Path(__file__).with_name("time_bridge.rs"), turns.with_name("time_bridge.rs"))
+    turns.write_text(turns.read_text() + '\ninclude!("time_bridge.rs");\n')
 
 
 def install_settings(directory):

@@ -11,7 +11,7 @@ join. A mutable arena loan across ordinary modules now works. See BLOCKERS.md.
 ## Coverage
 
 All 115 paths remain in their original groups. The lead keeps session
-with 4,713 production K lines. The index handoff preserves 1,770
+with 4,735 production K lines. The index handoff preserves 1,770
 production K lines in place. All 21 other groups are open and every
 group is ready. Shared modules contain 2,585 production lines.
 Eighteen collaborator directories have landed through aa4e82d684. The
@@ -2120,3 +2120,14 @@ and rejected all seven seeded changes. Both native and wasm32
 passed 637/637 across 30,755 observations. LEAN certified
 9,242/12,840 sites. The overlay metadata check passed with 15
 warnings. The persistent pane styles are still provider loans.
+
+## Time context and tick publication
+
+The initial 144 additional observations exercise missing state,
+missing clocks and live updates, including refusal after staging,
+signed zero, NaN and unchanged text. Default and AppKit stock runs
+yielded 30,809 and 90 observations. Four focused tests rejected
+all eight seeded changes. Native three-arm and wasm32 passed
+641/641 with 9,280/12,900 LEAN approvals on wasm32. The overlay
+metadata build passed with 15 warnings. Core and host publication
+callbacks remain in Rust and no row advanced.

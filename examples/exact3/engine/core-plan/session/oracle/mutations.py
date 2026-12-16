@@ -1087,3 +1087,14 @@ EDITS.update({
     "bound_map_ack": ("if applied: return 0\n\tmsg[0]=0", "if not applied: return 0\n\tmsg[0]=0"),
     "bound_map_clear": ("msg[5]=0\n\tif applied:", "msg[5]=1\n\tif applied:"),
 })
+
+EDITS.update({
+    "time_turn_skip": ("if not cp_session_time_stage(live:, tick:,", "if cp_session_time_stage(live:, tick:,"),
+    "time_turn_request": ("if tick: msg[0]=2", "if tick: msg[0]=1"),
+    "time_turn_now": ("msg[1]=now\n\treturn 0", "msg[1]=0\n\treturn 0"),
+    "time_turn_report": ("msg[0]==1 and changed", "msg[0]==2 and changed"),
+    "time_turn_clear": ("msg[1]=0\n\tif not accepted: return 7", "msg[1]=1\n\tif not accepted: return 7"),
+    "time_turn_refuse": ("if not accepted: return 7\n\tif report:", "if accepted: return 7\n\tif report:"),
+    "time_turn_busy": ("msg.len!=2 or msg[0]!=0: return 8\n\tif not cp_session_time_stage", "msg.len!=2: return 8\n\tif not cp_session_time_stage"),
+    "time_turn_unknown": ("msg[0]<1 or msg[0]>2: return 8", "msg[0]<1 or msg[0]>3: return 8"),
+})

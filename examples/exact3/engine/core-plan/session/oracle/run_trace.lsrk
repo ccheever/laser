@@ -598,3 +598,50 @@ pub fn test_cp_bound_bad_rows() -> bool:
 		if cp_session_bound_map(mounted: true, edit words: words.as_mut_slice(), edit msg: msg.as_mut_slice())!=8: return false
 	words[3]=0
 	return cp_session_bound_map(mounted: true, edit words: words.as_mut_slice(), edit msg: msg.as_mut_slice())==8
+
+fn cp_time_turn_trace(edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	var turn: FixedArray[u64,2]=fixed_new()
+	let old=msg[2]
+	let next=msg[3]
+	let names=msg[5]
+	let version=msg[6]
+	let refused=msg[7]!=0
+	let changed=msg[8]!=0
+	if cp_session_time_open(live: msg[0]==2, tick: msg[1]!=0, old_epoch: old, new_epoch: next, old_offset: 0, new_offset: 0, old_locale: b"en-US", new_locale: b"en-US", old_zone: b"UTC", new_zone: b"UTC", now: msg[4], edit msg: turn.as_mut_slice())!=0: return 8
+	msg[0]=0
+	msg[1]=names
+	msg[2]=old
+	msg[3]=version
+	msg[4]=0
+	if turn[0]==0: return 0
+	msg[4]=1
+	msg[5]=turn[1]
+	if turn[0]==1: msg[6]=next
+	else: msg[6]=old
+	msg[7]=names
+	msg[8]=version
+	let verdict=cp_session_time_reply(accepted: not refused, changed:, edit msg: turn.as_mut_slice())
+	if verdict!=0: return verdict
+	msg[0]=turn[1]
+	msg[1]=names+2
+	msg[2]=msg[6]
+	msg[3]=version+1
+	return 0
+
+pub fn test_cp_time_turn_reply() -> bool:
+	facets no_gc, fuel
+	var turn: FixedArray[u64,2]=fixed_new()
+	for kind in 0..<4:
+		turn[0]=as_u64(kind)
+		turn[1]=55
+		let status=cp_session_time_reply(accepted: false, changed: true, edit msg: turn.as_mut_slice())
+		if kind==0 or kind==3:
+			if status!=8 or turn[1]!=55: return false
+		else:
+			if status!=7 or turn[0]!=0 or turn[1]!=0: return false
+			if cp_session_time_reply(accepted: true, changed: true, edit msg: turn.as_mut_slice())!=8: return false
+	turn[0]=1
+	if cp_session_time_open(live: true, tick: true, old_epoch: 0, new_epoch: 0, old_offset: 0, new_offset: 0, old_locale: b"", new_locale: b"", old_zone: b"", new_zone: b"", now: 1, edit msg: turn.as_mut_slice())!=8: return false
+	if cp_session_time_reply(accepted: true, changed: false, edit msg: turn.as_mut_slice())!=0: return false
+	return turn[0]==0 and turn[1]==0

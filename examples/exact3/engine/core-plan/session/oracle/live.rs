@@ -80,7 +80,10 @@ fn live_completions() {
     }
 }
 
+mod time_turn;
+
 fn context_turns() {
+    time_turn::cases();
     use exact_core_plan::live_time::TimeContext;
     let trace = "time_context";
     let old = TimeContext::default();

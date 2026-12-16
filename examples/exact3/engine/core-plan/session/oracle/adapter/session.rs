@@ -937,13 +937,15 @@ impl Port {
     }
 }
 
-pub(super) fn time_stage(
+pub(super) fn time_open(
     current: Option<&crate::live_time::TimeContext>,
     next: Option<&crate::live_time::TimeContext>,
-) -> bool {
+    now_ms: f64,
+) -> [u64; 2] {
     let epoch = |ctx: &crate::live_time::TimeContext| ctx.epoch_at_zero.to_bits();
     let offset = |ctx: &crate::live_time::TimeContext| ctx.utc_offset.to_bits();
-    let stage = native::ffi::cp_session_time_stage(
+    let mut msg = [0; 2];
+    let status = native::ffi::cp_session_time_open(
         current.is_some(), next.is_none(),
         current.map_or(0, epoch), next.map_or(0, epoch),
         current.map_or(0, offset), next.map_or(0, offset),
@@ -951,11 +953,13 @@ pub(super) fn time_stage(
         next.map_or(&[][..], |v| v.locale.as_bytes()),
         current.map_or(&[][..], |v| v.time_zone.as_bytes()),
         next.map_or(&[][..], |v| v.time_zone.as_bytes()),
+        now_ms.to_bits(), &mut msg,
     ).unwrap();
+    assert_eq!(status, 0);
     if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
-        std::eprintln!("K time {} {} {}", current.is_some() as u8, next.is_none() as u8, stage as u8);
+        std::eprintln!("K time {} {} {}", current.is_some() as u8, next.is_none() as u8, (msg[0] != 0) as u8);
     }
-    stage
+    msg
 }
 
 #[cfg(not(exact_core_no_std))]
