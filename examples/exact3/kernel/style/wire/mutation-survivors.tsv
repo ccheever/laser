@@ -9,3 +9,10 @@ mod.lsrk	118	false -> true	Both booleans are used only for dimensions (operation
 mod.lsrk	124	false -> true	Both booleans are used only for dimensions (operation 5). This field has a different operation.
 mod.lsrk	127	false -> true	Both booleans are used only for dimensions (operation 5). This field has a different operation.
 mod.lsrk	164	false -> true	Every valid operation assigns ok before testing it. For an invalid operation the untouched writer still returns zero.
+motion_read.lsrk	176	== -> !=	Both provider list validators cap the list at eight and return its first nonzero status. Entry validation has already used the correct distinct animation or transition rules.
+motion_read.lsrk	180	as_u64(reader.pos)!=d[0] or used!=required -> false	The successful grammar scan counts the same header, frame, curve, stop, light and dark widths as the second pass over the immutable input. Every structural or semantic refusal exits earlier. This internal consistency guard cannot fire for a caller input.
+motion_write.lsrk	130	writer.needed>as_u64(writer.limit) -> true	The result is always the full byte count. Assigning the private pos and reading it back on a fitting write changes no bytes and returns that same count.
+motion_write.lsrk	130	writer.needed>as_u64(writer.limit) -> false	For any representable wire list the required size fits u32 even on a short destination. The maximum eight 16 MiB names and bounded frames and stops fit well below 4 GiB. The extra guard protects measurements of oversized non-wire models outside this domain.
+model.lsrk	58	view.key==0 -> false	A missing registration returns first=words=0. Its selected empty tree has no dependencies, so the ordinary packed return is also zero.
+model.lsrk	85	placement -> true	Grid slots 37 and 39 share the same length-prefixed text encoding. Only the field ID differs and no field ID is written by this call.
+model.lsrk	91	step.status!=0 -> false	After the size and length checks only invalid UTF-8 can fail for either text slot. The provider reports zero consumed bytes, which is also the refusal result.

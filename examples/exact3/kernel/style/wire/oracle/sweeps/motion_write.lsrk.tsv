@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+motion_write.lsrk	18	1	kind>8	true	refused	7	if kind>8: return 0
+motion_write.lsrk	18	1	kind>8	false	refused	6	if kind>8: return 0
+motion_write.lsrk	20	1	kind==7	true	refused	6	if kind==7: tag=8
+motion_write.lsrk	21	1	kind==8	true	refused	7	if kind==8: tag=7
+motion_write.lsrk	21	1	kind==8	false	refused	6	if kind==8: tag=7
+motion_write.lsrk	23	1	kind==6	false	refused	6	if kind==6:
+motion_write.lsrk	23	1	kind==6	true	refused	6	if kind==6:
+motion_write.lsrk	28	1	kind==7	false	refused	7	else if kind==7:
+motion_write.lsrk	33	1	kind==5 or kind==8	true	refused	7	else if kind==5 or kind==8:
+motion_write.lsrk	33	1	==	!=	refused	6	else if kind==5 or kind==8:
+motion_write.lsrk	42	1	curve==0	true	refused	6	if curve==0: p=num_byte(edit dst:,pos: p,c: 0)
+motion_write.lsrk	46	1	==	!=	refused	6	if p==0: return 0
+motion_write.lsrk	46	1	p==0	true	refused	6	if p==0: return 0
+motion_write.lsrk	52	1	night>(values.len-dark)/6	false	SURVIVED	6	if night>(values.len-dark)/6: return 0
+motion_write.lsrk	52	1	>	>=	refused	6	if night>(values.len-dark)/6: return 0
+motion_write.lsrk	61	1	motion_property_is_color(prop)	true	refused	6	if motion_property_is_color(prop):
+motion_write.lsrk	63	1	==	!=	refused	6	if pair==MOTION_NONE: p=num_byte(edit dst:,pos: p,c: 0)
+motion_write.lsrk	72	1	mode==1	false	refused	7	if mode==1:
+motion_write.lsrk	74	1	or	and	refused	6	if key>names.len or len>names.len-key: return 0
+motion_write.lsrk	74	1	key>names.len or len>names.len-key	false	refused	6	if key>names.len or len>names.len-key: return 0
+motion_write.lsrk	76	1	not num_utf8(name)	true	refused	6	if not num_utf8(name): return 0
+motion_write.lsrk	77	1	<=	<	refused	6	if p+4<=as_u64(dst.len): ks_wire_write(edit dst:,at: as_u32(p),n: 4,word: as_u64(len))
+motion_write.lsrk	77	1	p+4<=as_u64(dst.len)	false	refused	6	if p+4<=as_u64(dst.len): ks_wire_write(edit dst:,at: as_u32(p),n: 4,word: as_u64(len))
+motion_write.lsrk	79	1	mode==0	false	refused	6	else if mode==0:
+motion_write.lsrk	85	1	!=	==	refused	6	if mode!=2:
+motion_write.lsrk	85	1	mode!=2	false	refused	6	if mode!=2:
+motion_write.lsrk	89	1	p==0 or mode!=1	false	refused	7	if p==0 or mode!=1: return p
+motion_write.lsrk	89	1	!=	==	refused	6	if p==0 or mode!=1: return p
+motion_write.lsrk	89	1	==	!=	refused	6	if p==0 or mode!=1: return p
+motion_write.lsrk	92	1	<	<=	refused	0	for i in 0..<(frames.len/5):
+motion_write.lsrk	103	1	or	and	refused	7	let raw=kind==2 or mode>=256
+motion_write.lsrk	104	1	or	and	refused	7	if mode>257 or kind>2 or rows.len==0: return 0
+motion_write.lsrk	104	1	==	!=	refused	6	if mode>257 or kind>2 or rows.len==0: return 0
+motion_write.lsrk	107	1	==	!=	refused	7	if kind==2:
+motion_write.lsrk	108	1	n!=1	true	refused	6	if n!=1: return 0
+motion_write.lsrk	108	1	n!=1	false	SURVIVED	6	if n!=1: return 0
+motion_write.lsrk	118	1	nf>(rows.len-at)/5	true	refused	6	if nf>(rows.len-at)/5: return 0
+motion_write.lsrk	124	1	>	>=	refused	6	if nc>rows.len-at: return 0
+motion_write.lsrk	130	1	writer.needed>as_u64(writer.limit)	true	SURVIVED	7	if writer.needed>as_u64(writer.limit): return writer.needed
+motion_write.lsrk	130	1	writer.needed>as_u64(writer.limit)	false	SURVIVED	6	if writer.needed>as_u64(writer.limit): return writer.needed

@@ -96,7 +96,7 @@ NaNs and the JSON control escapes.
 
 ## Measurement
 
-[observed] The [initial baseline](baseline.json) predates the latest
+[observed] The [initial baseline](oracle/baseline-before.json) predates the latest
 shared imports. Each workload warms up with 7,000 calls and times
 140,000 in nine rotating stock, integrated and stock-control triples.
 Every example output and checksum must match. Process RSS includes
@@ -112,3 +112,42 @@ and +96.9%. The control median was +0.8% with corresponding endpoints
 bytes. The lead position-try workload measured −37.0% with a −6.0%
 control. These are descriptive shared-machine observations. The wire
 slowdown precludes a shipping recommendation.
+
+## Checks after the shared import
+
+[observed] The first runtime fault scan treated the replaced call's
+old name in the overlay source as an active binding. Checking the new
+comparison call explicitly and scanning the live call sites identified
+18 bindings. Both skipping each one before its edits and replacing
+its answer after its edits were detected. The SVG dependent exercises
+paint, color, calculation and other style bindings. Its suite does
+not directly call the wire API. The separate Rust wire example does.
+
+[observed] The initial 15-entry generator uses seed 8749237. Five
+additional component paths use seed 387712. The latter stream each
+accepted encoding or complete refusal and its consumed position from
+the stock crate into a temporary file. The integrated crate regenerates
+the same input stream and compares each result, including the end of
+the file. Both runs exercised one million cases per entry. The
+[generated results](evidence.json) include the actual accepted counts.
+
+[observed] The six source files edited for the published interfaces
+had 40 kmutate changes each. Of 240 changes, 216 were refused on
+the first run. Three [additional probes](oracle/boundaries/replay.lsrk)
+refused six more changes. These check the single-byte write boundary,
+invalid operation, maximum intrinsic size tag, empty final row, missing
+dark entry and a second timing function. The remaining 18 preserve
+the result in the supported domain. See [individual explanations](mutation-survivors.tsv)
+and [per-file counts](oracle/sweeps.tsv). Repeated flips of different
+unused boolean arguments on one source line share a reason. The codec
+and module sweeps used an earlier joined fixture with those two units
+unchanged. The other four sweeps used the final replay. Receipts retain
+their distinct hashes. This supplementary sampling is separate from
+the targeted refusal gate on the current joined inputs.
+
+[observed] Two comparison changes originally selected the same file
+name. The lead harness refused the duplicate path before running
+the faults. Distinct names allowed both tests to run. A named empty
+slice in the additional fixture extended its loan over the next edit
+and failed LSR1003. Borrowing the empty view at each call site fixed
+the probe without changing the tested operation.
