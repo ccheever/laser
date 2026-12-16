@@ -3435,3 +3435,11 @@ the changed result failed comparison. Lean approved 34 of 84 sites
 per target. Adding overreported lengths reduced three survivors to
 one. The remaining full-queue comparison is equivalent because the
 insertion also refuses exhaustion. The sweep rejected 39 of 40.
+
+The added overreported length checks in 35ff1084e6 hit the Lean
+32-variable limit in the contact test. The loop's modulo and
+increment retained guards. Isolating the malformed state in its own
+test restored the two approvals. The revised driver passed two tests
+on all three native arms and Wasm, matched all 128 observations and
+approved 36 of 84 sites per target. The fresh sweep again refused
+39 faults with the same full-queue equivalence.

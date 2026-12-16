@@ -87,17 +87,6 @@ pub fn test_gc_loanq_contact_and_limits() -> bool:
 	if gc_pending_push_slice(edit queue:, edit rows: rows.as_mut_slice(), edit held:, edit moves: moves.as_mut_slice(), row:, keep: false)!=4294967295: return false
 	if queue.count!=0 or held.count!=4: return false
 	queue.limit=5
-	// A count borrowed from a larger buffer may not consume the queue.
-	var short=held
-	short.count=5
-	if gc_pending_push_slice(edit queue:, edit rows: rows.as_mut_slice(), edit held: short, edit moves: moves.as_mut_slice(), row:, keep: true)!=4294967295: return false
-	if queue.count!=0 or short.count!=5: return false
-	if gc_pending_push_slice(edit queue: short, edit rows: rows.as_mut_slice(), edit held:, edit moves: moves.as_mut_slice(), row:, keep: false)!=4294967295: return false
-	if short.count!=5 or held.count!=4: return false
-	if gc_pending_at_slice(state: short, rows: moves.as_slice(), index: 0, edit row:): return false
-	if gc_pending_edit_slice(edit state: short, edit rows: moves.as_mut_slice(), index: 0, insert: false, row:): return false
-	if gc_pending_remove_slice(edit state: short, edit rows: moves.as_mut_slice(), index: 0): return false
-	if gc_pending_argument_slice(state: short, edit rows: moves.as_mut_slice(), rank: 0, payload: 8): return false
 	if gc_pending_push_slice(edit queue:, edit rows: rows.as_mut_slice(), edit held:, edit moves: moves.as_mut_slice(), row:, keep: false)!=0: return false
 	if held.count!=3 or moves[1].tag!=3 or moves[2].payload!=3: return false
 	if gc_pending_copy_slice(edit src: held, rows: moves.as_slice(), edit dest: queue, edit spare: rows.as_mut_slice(), take: true): return false
@@ -123,3 +112,22 @@ pub fn test_gc_loanq_contact_and_limits() -> bool:
 	if gc_pending_argument_slice(state: queue, edit rows: rows.as_mut_slice(), rank: 0, payload: 0): return false
 	if gc_pending_argument_slice(state: queue, edit rows: rows.as_mut_slice(), rank: 1, payload: 8): return false
 	return queue.count==4 and rows[3].payload==1
+@export_abi
+pub fn test_gc_loanq_short_prefix() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[GcPendingRow,4]=fixed_new()
+	var moves: FixedArray[GcPendingRow,4]=fixed_new()
+	var held=gc_pending_new(4)
+	var queue=gc_pending_new(5)
+	var row=GcPendingRow(tick: 7, player: 3, tag: 7, view: 6, contact: 0, payload: 1)
+	// A count borrowed from a larger buffer may not consume the queue.
+	var short=GcPendingRows(count: 5, limit: 5)
+	if gc_pending_push_slice(edit queue:, edit rows: rows.as_mut_slice(), edit held: short, edit moves: moves.as_mut_slice(), row:, keep: true)!=4294967295: return false
+	if queue.count!=0 or short.count!=5: return false
+	if gc_pending_push_slice(edit queue: short, edit rows: rows.as_mut_slice(), edit held:, edit moves: moves.as_mut_slice(), row:, keep: false)!=4294967295: return false
+	if short.count!=5 or held.count!=0: return false
+	if gc_pending_at_slice(state: short, rows: moves.as_slice(), index: 0, edit row:): return false
+	if gc_pending_edit_slice(edit state: short, edit rows: moves.as_mut_slice(), index: 0, insert: false, row:): return false
+	if gc_pending_remove_slice(edit state: short, edit rows: moves.as_mut_slice(), index: 0): return false
+	if gc_pending_argument_slice(state: short, edit rows: moves.as_mut_slice(), rank: 0, payload: 8): return false
+	return short.count==5 and held.count==0 and queue.count==0

@@ -1,5 +1,5 @@
 {
-  "audit_sha256": "4c4979f8f3f691bf5c94b00fc277ae19fd7ca5a15a381176625e4fa36bc211dc",
+  "audit_sha256": "d2a50545bb5e74b3f65f582a39162ac3a97a388325473776f8bbff26d6592f6d",
   "inputs": {
     "compiler-pair": "aa670889ed5c1537e9b7026257288dc09285631134298f927757179009d5d761",
     "compiler-pin": "79cb85675eaf311757150a4067d3133c6e8841eb885127c5d04d2cbd7378486c",
@@ -7,7 +7,7 @@
     "oracle/base/loanq.txt": "d2e37f33881a99e732e8a1eb679823d37515cc1f7eafc6488997b06e97f2ce83",
     "shared/check.mjs": "84bdb5a7b8638ccce20ba24b689572d65aa45bf875be44c84df014f4dcb9e195",
     "shared/loanq.lsrk": "6f8947ee93d5b54d7eac937e5e932b31ce1fcd641038030f4603a561fb14cca5",
-    "shared/loanq_test.lsrk": "04a2ec2bfe42c090262f80a8205cb7cb37ce380d9b3c13a777bbf8064b532221",
+    "shared/loanq_test.lsrk": "5261b9aa57ad01ea19478c54375642a08969a16f0e436fea792c9a6f166765de",
     "shared/pending.lsrk": "f64122013567c7368d0b30de101af97c1ed51856656c01c127629b9cdac92faa"
   },
   "edits": [
