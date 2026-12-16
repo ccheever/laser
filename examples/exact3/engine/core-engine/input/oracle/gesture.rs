@@ -1,3 +1,4 @@
+mod large;
 mod domains;
 extern crate exact_core_engine;
 use exact_plan::Value;
@@ -106,6 +107,7 @@ fn bench() {
 
 fn main() {
     match std::env::args().nth(1).as_deref() {
+        Some("large") => large::compare(),
         Some("bench") => bench(),
         Some("domains") => domains::vectors(),
         Some("mixed") => domains::campaign(),
