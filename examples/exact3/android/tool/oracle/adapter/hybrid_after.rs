@@ -28,6 +28,10 @@
     if options.app_dir.is_some() {
         bits |= 16;
     }
+    if expected.allow_cleartext {
+        bits |= 32;
+    }
+    let mut tree = String::new();
     let mut decoded_plan = None;
     let mut extensions = Vec::new();
     let mut routes = std::collections::BTreeMap::new();
@@ -134,12 +138,19 @@
                 tools.verify_shader_bundle_with_assets(world.unwrap(), shader_name, shader_bytes, asset_entry)?;
             }
             19 => {
-                let (badge, tree) = tools.inspect()?;
+                let badge;
+                (badge, tree) = tools.inspect()?;
                 launchable(&badge, &expected.package, expected.min_sdk, TARGET_SDK, HYBRID_ACTIVITY)?;
                 native_extraction(&tree)?;
-                check_cleartext(&tree, expected.allow_cleartext)?;
-                crate::native_views::protocol::verify(&tree, HYBRID_ACTIVITY, std::mem::take(&mut routes))?;
+                // verify::attribute is K (at_attribute); K decides check_cleartext.
+                let values = verify::attribute(&tree, "      E: application ", "usesCleartextTraffic(0x010104ec)");
+                b.push(values.is_some() as u8);
+                if let Some(values) = values {
+                    a = list(values.iter().map(|v| v.as_bytes()));
+                    b.extend_from_slice(format!("{values:?}").as_bytes());
+                }
             }
+            22 => crate::native_views::protocol::verify(&tree, HYBRID_ACTIVITY, std::mem::take(&mut routes))?,
             _ => panic!("at_hybrid_after asked for an unknown host step"),
         }
     }

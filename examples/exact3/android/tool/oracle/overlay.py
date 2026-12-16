@@ -52,7 +52,25 @@ def instrument(bindings):
     assert bindings.count(head)==1
     code=re.sub(r'(?m)^pub fn (at_\w+|cl_\w+|ms_\w+)\(.*? \{$',call,bindings.replace(head,head+SWITCH))
     assert names and len(names)==len(set(names))
-    return code
+    # With AT_HYBRID_TRANSCRIPT set (oracle/hybrid.py, chosen cases only),
+    # at_hybrid_after's inputs and answer are appended for the K replay
+    # vectors (oracle/hybrid_after.vec). Unset, the binding is unchanged.
+    start=code.index('pub fn at_hybrid_after(')
+    end=code.index('\n}\n',start)
+    body=code[start:end]
+    tail='    LaserError::from_status(st)?;\n    Ok(out_ret)'
+    assert body.count(tail)==1
+    body=body.replace(tail,TRANSCRIPT)
+    return code[:start]+body+code[end:]
+
+TRANSCRIPT = '''    LaserError::from_status(st)?;
+    if let Some(path) = std::env::var_os("AT_HYBRID_TRANSCRIPT") {
+        use std::io::Write;
+        let hex = |v: &[u8]| if v.is_empty() { "-".to_string() } else { v.iter().map(|x| format!("{x:02x}")).collect() };
+        let mut file = std::fs::OpenOptions::new().create(true).append(true).open(path).unwrap();
+        writeln!(file, "C {options} {} {} {} {} {} {} {} {out_ret} {}", hex(a), hex(b), hex(classes), hex(exports), hex(dynsym), hex(symbols), hex(wdebug), state[21]).unwrap();
+    }
+    Ok(out_ret)'''
 
 def stage(tree, work):
     root=work/'overlay'

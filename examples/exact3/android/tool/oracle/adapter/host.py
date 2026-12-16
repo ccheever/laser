@@ -149,8 +149,10 @@ def adapt(src):
         text=text.replace('exact_module_schema::android::assemble_android_manifest(', 'crate::at_manifest(')
         text=text.replace('assemble_android_manifest(&base, modules)','crate::at_manifest(&base, modules)')
         p.write_text(text)
-    # The hybrid entry walk is K (at_hybrid_walk); the rest of the
-    # verifier keeps the original text.
+    patch('hybrid_verify','    // Stage 1: pre-strip symbol audit on private unstripped .so copies.','    // Stage 2: staged signed APK ZIP/ELF/DEX/shader/manifest/signature verification.',Path('oracle/adapter/hybrid_stage1.rs').read_text())
+    # verify_hybrid_with's body is K: Stage 1 (at_hybrid_stage1), the
+    # entry walk (at_hybrid_walk), every later check (at_hybrid_after) and
+    # the zip overhead (at_hybrid_overhead).
     patch('hybrid_verify','    // Stage 2: staged signed APK ZIP/ELF/DEX/shader/manifest/signature verification.',
           '    let mut dex_classes = HashSet::new();',Path('oracle/adapter/hybrid_walk.rs').read_text())
     patch('hybrid_verify','    let mut dex_classes = HashSet::new();','    let accounted = sizes.android_library',Path('oracle/adapter/hybrid_after.rs').read_text())
@@ -161,6 +163,20 @@ def adapt(src):
         _ => panic!("at_hybrid_overhead refused the adapter's buffers"),
     }
 ''')
+    # LiveTools runs the SDK tools; K picks the bake_shaders package.
+    patch('hybrid_verify','        if let Some(spec) = BUILT_IN_WORLDS','            let assets_path = match assets {','''        let mut package = [0u8; 23];
+        let n = crate::ffi::at_hybrid_bake(world.as_bytes(), &mut package).unwrap();
+        assert!(n >= 0, "at_hybrid_bake refused the adapter's buffer");
+        if n > 0 {
+            let pkg = std::str::from_utf8(&package[..n as usize]).unwrap();
+''')
+    # Rust with no caller once verify_hybrid_with's body is K.
+    p=src/'hybrid_verify.rs'
+    v=p.read_text()
+    for name in ['parse_nm_symbol_line','no_surface_driver_symbols','valid_bundled_asset_rel']:
+        a=v.rindex('\n',0,v.index('fn '+name+'('))+1
+        v=v[:a]+v[v.index('\n}\n',a)+3:]
+    p.write_text(v)
     body('world_table','parse_worlds_value','    at_read_worlds(&value.to_string(),Path::new("app.json"))')
     patch('world_table','    let value: serde_json::Value =','\n}', '    at_read_worlds(&text,&app_json)')
     with (src/'world_table.rs').open('a') as f:

@@ -43,6 +43,7 @@ def replay():
         yield guard.read_text()
     yield from parts.replay(literal)
     yield from hybrid.replay(literal)
+    yield from hybrid.replay_after(literal)
     for i,row in enumerate(vectors.read_text().splitlines()):
         data, expected = row.split(' ')
         yield 'pub fn test_world_%d() -> bool:\n\treturn at_world_stem(%s)==%s\n'%(i,literal(bytes.fromhex(data)),expected)
@@ -273,7 +274,13 @@ if mode=='hybrid':
     # Iteration: the generated hybrid comparison alone, AT_HYBRID_CASES inputs.
     staged=overlay.stage(tree,work)
     print(json.dumps(hybrid.check(tree,work,staged,int(env.get('AT_HYBRID_CASES','20000'))),ensure_ascii=False,indent=1))
-    if env.get('AT_HYBRID_HARVEST'): hybrid.VEC.write_text(hybrid.harvest(work))
+    print(json.dumps(hybrid.expectations(work,staged,int(env.get('AT_HYBRID_CASES','20000'))),ensure_ascii=False,indent=1))
+    print(json.dumps(hybrid.helpers(work,staged,int(env.get('AT_HYBRID_CASES','20000'))),ensure_ascii=False,indent=1))
+    print(json.dumps(hybrid.bake(work,staged,int(env.get('AT_HYBRID_CASES','20000'))),ensure_ascii=False,indent=1))
+    if env.get('AT_HYBRID_HARVEST'):
+        hybrid.VEC.write_text(hybrid.harvest(work))
+        hybrid.transcripts(work,staged)
+        hybrid.AFTER.write_text(hybrid.harvest_after(work))
     sys.exit()
 if mode=='compare':
     print(negative.controls(work,cmd,run,adapter_only=True))
@@ -361,6 +368,15 @@ if mode in ('check','harvest'):
     r['hybrid_walk_vectors']=len(hybrid.VEC.read_text().splitlines())
     if mode=='harvest': hybrid.VEC.write_text(hybrid.harvest(work))
     assert hybrid.harvest(work)==hybrid.VEC.read_text(), 'hybrid walk vector drift'
+    hybrid.transcripts(work,staged)
+    if mode=='harvest': hybrid.AFTER.write_text(hybrid.harvest_after(work))
+    assert hybrid.harvest_after(work)==hybrid.AFTER.read_text(), 'hybrid after vector drift'
+    r['hybrid_after_vectors']=len(hybrid.AFTER.read_text().splitlines())
+    # R11 for resolve_expectations: a million generated app directories and flags.
+    r['hybrid_expectations']=hybrid.expectations(work,staged,1_000_000)
+    # R11 for the helpers the Rust tests call directly.
+    r['hybrid_helpers']=hybrid.helpers(work,staged,1_000_000)
+    r['hybrid_bake']=hybrid.bake(work,staged,1_000_000)
     # The stock suite fails one probe at the pin (probe_schedule), so a
     # nonzero cargo exit cannot be the gate. The mixed suite must fail the
     # same tests by name, run the same test binaries, and pass as many.

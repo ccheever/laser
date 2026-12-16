@@ -143,6 +143,63 @@ pub fn tv_walk(apk: Slice[u8], start, end, count: u32, world: Slice[u8], has_wor
 			return false
 	return false
 
+// at_hybrid_expect: both sides of each buffer guard, a bad app id refusing
+// before --package replaces it, the world request, the default package
+// and each world source.
+fn tv_expect(flags: u32, id: Slice[u8], over: Slice[u8], dst_len: u32, state_len: u32, want: i64) -> bool:
+	var dst: FixedArray[u8,32]=fixed_new()
+	var state: FixedArray[u64,4]=fixed_new()
+	return at_hybrid_expect(flags:,id:,over:,edit dst: dst.as_mut_slice().take_mut(dst_len),edit state: state.as_mut_slice().take_mut(state_len))==want
+
+pub fn test_hv_expect() -> bool:
+	if not tv_expect(flags: 0,id: b"",over: b"",dst_len: 13,state_len: 4,want: 0): return false
+	if not tv_expect(flags: 0,id: b"",over: b"",dst_len: 12,state_len: 4,want: -1): return false
+	if not tv_expect(flags: 0,id: b"",over: b"",dst_len: 13,state_len: 3,want: -1): return false
+	if not tv_expect(flags: 2,id: b"a.b.c.d.e.f.g.h",over: b"",dst_len: 14,state_len: 4,want: -1): return false
+	if not tv_expect(flags: 2,id: b"a.b.c.d.e.f.g.h",over: b"",dst_len: 15,state_len: 4,want: 0): return false
+	if not tv_expect(flags: 1,id: b"",over: b"a.b.c.d.e.f.g.h",dst_len: 14,state_len: 4,want: -1): return false
+	if not tv_expect(flags: 3,id: b"nodot",over: b"a.b",dst_len: 13,state_len: 4,want: 1): return false
+	if not tv_expect(flags: 3,id: b"a.b",over: b"nodot",dst_len: 13,state_len: 4,want: 2): return false
+	if not tv_expect(flags: 34,id: b"a.b",over: b"",dst_len: 13,state_len: 4,want: 3): return false
+	if not tv_expect(flags: 34,id: b"a b",over: b"",dst_len: 13,state_len: 4,want: 1): return false
+	var dst: FixedArray[u8,16]=fixed_new()
+	var state: FixedArray[u64,4]=fixed_new()
+	// app.json read, id " x-y.z ", worlds named: the first call asks for the
+	// world, the second takes it (min SDK 33).
+	if at_hybrid_expect(flags: 34,id: b" x-y.z ",over: b"",edit dst: dst.as_mut_slice(),edit state: state.as_mut_slice())!=3: return false
+	if at_hybrid_expect(flags: 50,id: b" x-y.z ",over: b"",edit dst: dst.as_mut_slice(),edit state: state.as_mut_slice())!=0: return false
+	if state[1]!=5 or state[2]!=33 or state[3]!=2 or dst[1]!=95: return false
+	// --expect-world given without a name overrides the app world.
+	state[0]=0
+	if at_hybrid_expect(flags: 20,id: b"",over: b"",edit dst: dst.as_mut_slice(),edit state: state.as_mut_slice())!=0: return false
+	if state[1]!=13 or state[2]!=29 or state[3]!=0 or dst[0]!=111 or dst[12]!=112: return false
+	if at_hybrid_expect(flags: 13,id: b"",over: b"q.r",edit dst: dst.as_mut_slice(),edit state: state.as_mut_slice())!=0: return false
+	return state[1]==3 and state[2]==33 and state[3]==1 and dst[0]==113
+
+// The entries the Rust tests call directly: each buffer guard on both
+// sides, then an answer each way.
+pub fn test_hv_helpers() -> bool:
+	var state: FixedArray[u64,24]=fixed_new()
+	var text: FixedArray[u8,256]=fixed_new()
+	if at_hybrid_isolation(world: b"drift",wdebug: b"\"drift\"",symbols: b"x",edit state: state.as_mut_slice().take_mut(23),edit text: text.as_mut_slice())!= -1: return false
+	if at_hybrid_isolation(world: b"drift",wdebug: b"\"drift\"",symbols: b"exact_game_drift::a",edit state: state.as_mut_slice(),edit text: text.as_mut_slice())!=0: return false
+	if at_hybrid_isolation(world: b"drift",wdebug: b"\"drift\"",symbols: b"chronobounce::a",edit state: state.as_mut_slice(),edit text: text.as_mut_slice())!=1: return false
+	if at_hybrid_isolation(world: b"drift",wdebug: b"\"drift\"",symbols: b"exact_apple_world::a",edit state: state.as_mut_slice(),edit text: text.as_mut_slice())!=1 or state[17]!=92: return false
+	let dynamic=b" 0x1 (NEEDED) Shared library: [libc.so]\n"
+	if at_hybrid_needed(entry: b"e",dynamic:,edit state: state.as_mut_slice().take_mut(23),edit text: text.as_mut_slice())!= -1: return false
+	if at_hybrid_needed(entry: b"e",dynamic:,edit state: state.as_mut_slice(),edit text: text.as_mut_slice())!=0: return false
+	if at_hybrid_needed(entry: b"e",dynamic: b"",edit state: state.as_mut_slice(),edit text: text.as_mut_slice())!=1: return false
+	if not at_hybrid_plain(values: b"",allow: false) or not at_hybrid_plain(values: b"\x05\x00\x00\x00false",allow: false): return false
+	if at_hybrid_plain(values: b"\x04\x00\x00\x00true",allow: false) or not at_hybrid_plain(values: b"\x04\x00\x00\x00true",allow: true): return false
+	if at_hybrid_plain(values: b"\x05\x00\x00",allow: false) or at_hybrid_plain(values: b"\x06\x00\x00\x00false",allow: false): return false
+	if at_world_crate(s: b" \t ")!=0 or at_world_crate(s: b"")!=0: return false
+	var package: FixedArray[u8,23]=fixed_new()
+	if at_hybrid_bake(world: b"vector-swarm",edit dst: package.as_mut_slice().take_mut(22))!= -1: return false
+	if at_hybrid_bake(world: b"vector-swarm",edit dst: package.as_mut_slice())!=23 or package[22]!=109: return false
+	if at_hybrid_bake(world: b"chronobounce",edit dst: package.as_mut_slice())!=12: return false
+	if at_hybrid_bake(world: b"drift",edit dst: package.as_mut_slice())!=0: return false
+	return at_world_crate(s: b" ab ")==0x100000003
+
 // Both sides of each bundled media limit.
 pub fn test_hv_limits() -> bool:
 	if hv_limit(media: 2,len: 10485760,total: 10485760)!=0: return false
@@ -164,3 +221,67 @@ pub fn test_hv_text_room() -> bool:
 	if state[17]!=8: return false
 	if hv_say(edit state: state.as_mut_slice(),edit text: text.as_mut_slice(),a: b"12345678",b: b"9",c: b"")!= -1: return false
 	return hv_ends(s: b".assets",suffix: b".assets") and not hv_ends(s: b"assets",suffix: b".assets")
+
+// After vectors from oracle/hybrid_after.vec: the walk answered with
+// success, then each recorded at_hybrid_after call replayed with the host's
+// recorded answers. calls: per call u32 options, u32 the request K made
+// then, and a, b, classes, exports, dynsym, symbols and wdebug as lists
+// (from classes on, 0xffffffff alone repeats the previous call's part).
+// Every call but the last asks that request again. The last: kind 1, K
+// refuses with Rust's text; 3, K completes and the nine sizes agree; 6, the
+// overhead refuses with Rust's text; 4, Rust's error came from the host
+// that K asked (the request recorded).
+pub fn tv_after(apk: Slice[u8], start, end, count: u32, world: Slice[u8], has_world, cleartext: bool, calls: Slice[u8], kind: u32, want: Slice[u8]) -> bool:
+	facets fuel
+	var state: FixedArray[u64,32]=fixed_new()
+	var names: FixedArray[u32,256]=fixed_new()
+	var rows: FixedArray[u32,1024]=fixed_new()
+	var text: FixedArray[u8,8192]=fixed_new()
+	if start>end or end>apk.len: return false
+	let payload=apk.take(start)
+	let table=apk.tail(start).take(end-start)
+	var done=false
+	for step in 0..<1100:
+		let r=at_hybrid_walk(payload:,table:,count:,apk: as_u64(apk.len),world:,has_world:,cleartext:,edit state: state.as_mut_slice(),edit names: names.as_mut_slice(),edit rows: rows.as_mut_slice(),edit text: text.as_mut_slice())
+		if r==0:
+			done=true
+			break
+		if r!=2: return false
+	if not done: return false
+	// A part given as 0xffffffff is the previous call's.
+	var parts: FixedArray[u32,14]=fixed_new()
+	var at: u32=0
+	while at<calls.len:
+		if calls.len-at<8: return false
+		let options=calls.read_u32_le(at)
+		let q=calls.read_u32_le(at+4)
+		var p=at+8
+		for i in 0..<7:
+			if i>=2 and p<=calls.len-4 and calls.read_u32_le(p)==0xffffffff:
+				p=p+4
+				continue
+			let next=hv_next(list: calls,at: p)
+			if next==0xffffffff: return false
+			parts[2*i]=p+4
+			parts[2*i+1]=next-p-4
+			p=next
+		let r=at_hybrid_after(payload:,rows: rows.as_slice(),world:,has_world:,options:,classes: calls.tail(parts[4]).take(parts[5]),exports: calls.tail(parts[6]).take(parts[7]),dynsym: calls.tail(parts[8]).take(parts[9]),symbols: calls.tail(parts[10]).take(parts[11]),wdebug: calls.tail(parts[12]).take(parts[13]),a: calls.tail(parts[0]).take(parts[1]),b: calls.tail(parts[2]).take(parts[3]),edit state: state.as_mut_slice(),edit text: text.as_mut_slice())
+		at=p
+		if at<calls.len:
+			if r!=2 or state[21]!=as_u64(q): return false
+		else:
+			if kind==4: return r==2 and state[21]==as_u64(q)
+			if kind==1:
+				let n=as_u32(state[17])
+				return r==1 and n==want.len and at_eq(a: text.as_slice().take(n),b: want)
+			if r!=0: return false
+			let o=at_hybrid_overhead(edit state: state.as_mut_slice(),edit text: text.as_mut_slice())
+			if kind==6:
+				let n=as_u32(state[17])
+				return o==1 and n==want.len and at_eq(a: text.as_slice().take(n),b: want)
+			if kind!=3 or o!=0 or want.len!=72: return false
+			for i in 0..<9:
+				let v=as_u64(want.read_u32_le(8*i))|(as_u64(want.read_u32_le(8*i+4))<<32)
+				if state[6+i]!=v: return false
+			return true
+	return false

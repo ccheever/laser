@@ -20,6 +20,86 @@ pub fn at_package(s: Slice[u8], edit dst: Slice[u8]) -> i64:
 		dst[i-start]=c
 	return as_i64(end-start)
 
+// Rust's resolve_expectations once the host has read app.json (a file
+// read and a serde_json parse). flags: 1 --package given, 2 app.json has a
+// string id, 4 --expect-world given, 8 it named a world, 16 app.json names
+// a world (set on the second call). Rust normalizes the app id before it
+// parses the worlds, so the first call checks the id and, with
+// state[0]==0 and bit 32 (app.json read), returns 3 to ask for the world.
+// Returns 0 done (package length in state[1], min SDK in state[2], the
+// world taken from 0 nowhere, 1 --expect-world, 2 app.json in state[3]),
+// 1 bad app id, 2 bad --package, -1 short buffers.
+@export_abi
+pub fn at_hybrid_expect(flags: u32, id: Slice[u8], over: Slice[u8], edit dst: Slice[u8], edit state: Slice[u64]) -> i64:
+	facets fuel
+	if state.len<4 or dst.len<13 or dst.len<id.len or dst.len<over.len: return -1
+	var n: i64=13
+	if (flags&2)!=0:
+		n=at_package(s: id,edit dst:)
+		if n<0: return 1
+	if state[0]==0 and (flags&32)!=0:
+		state[0]=1
+		return 3
+	if (flags&1)!=0:
+		n=at_package(s: over,edit dst:)
+		if n<0: return 2
+	else if (flags&2)==0:
+		n=at_write(s: b"org.exact.app",edit dst:)
+	var from: u64=0
+	if (flags&4)!=0:
+		if (flags&8)!=0: from=1
+	else if (flags&16)!=0:
+		from=2
+	state[1]=as_u64(n)
+	state[2]=29
+	if from!=0: state[2]=33
+	state[3]=from
+	return 0
+
+// Entries for the Rust helpers the tests call directly: the same K the
+// machines use. Each returns 0 accepted, 1 refused (text, length in
+// state[17]) or -1 for short buffers.
+@export_abi
+pub fn at_hybrid_isolation(world: Slice[u8], wdebug: Slice[u8], symbols: Slice[u8], edit state: Slice[u64], edit text: Slice[u8]) -> i64:
+	facets fuel
+	if state.len<24: return -1
+	return hv_isolation(world:,wdebug:,symbols:,edit state:,edit text:)
+
+@export_abi
+pub fn at_hybrid_needed(entry: Slice[u8], dynamic: Slice[u8], edit state: Slice[u64], edit text: Slice[u8]) -> i64:
+	facets fuel
+	if state.len<24: return -1
+	return hv_needed(edit state:,edit text:,entry:,dynamic:)
+
+// check_cleartext once verify::attribute has listed the values (a list of
+// u32-length-prefixed strings): 1 when they are allowed.
+@export_abi
+pub fn at_hybrid_plain(values: Slice[u8], allow: bool) -> bool:
+	facets fuel
+	if allow: return true
+	return hv_plain(values)
+
+// map_world_crate: a blank name has no world (0); otherwise the trimmed
+// span, which the host passes to world_stem.
+@export_abi
+pub fn at_world_crate(s: Slice[u8]) -> u64:
+	facets fuel
+	let span=at_trim(s)
+	if as_u32(span>>32)>=as_u32(span): return 0
+	return span
+
+// LiveTools' shader bundle command: the cargo package whose bake_shaders
+// example verifies this world's bundle (the BUILT_IN_WORLDS rows with
+// uses_world_bake_example). 0: game::verify_bundles_with verifies it.
+@export_abi
+pub fn at_hybrid_bake(world: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if dst.len<23: return -1
+	if at_eq(a: world,b: b"plant-life"): return at_write(s: b"exact-game-plant-life",edit dst:)
+	if at_eq(a: world,b: b"vector-swarm"): return at_write(s: b"exact-game-vector-swarm",edit dst:)
+	if at_eq(a: world,b: b"chronobounce"): return at_write(s: b"chronobounce",edit dst:)
+	return 0
+
 @export_abi
 pub fn at_dex_index(s: Slice[u8]) -> u64:
 	facets fuel
@@ -529,11 +609,13 @@ pub fn at_hybrid_overhead(edit state: Slice[u64], edit text: Slice[u8]) -> i64:
 // 14 a = readelf NEEDED of the android library; 15 dynsym (in dynsym)
 // 16 a = readelf NEEDED of the surface library; 17 a = Debug of the
 //   trimmed world.name (payload span in state[22], state[23])
-// 18 shader and asset bundles; 19 inspect, launchable, extraction,
-//   cleartext and protocol on the manifest.
+// 18 shader and asset bundles; 19 inspect, launchable and extraction:
+//   a = the application's usesCleartextTraffic values (a list), b =
+//   [values found] then their Debug text; 22 protocol on the manifest.
 // Lists are u32 LE lengths, each followed by its bytes. options: 1 expect
 // dynamic colours, 2 native views expected (4 = the expected value), 8
-// unstripped android symbols given, 16 an app directory given. state 24
+// unstripped android symbols given, 16 an app directory given, 32
+// cleartext allowed. state 24
 // is the step, 25 flags (1 vectors, 2 app sources, 4 plan native views,
 // 8 local calls, 16 local views, 32 plan local module, 64 local ids).
 fn hv_find(s, needle: Slice[u8]) -> u32:
@@ -831,9 +913,26 @@ pub fn at_hybrid_after(payload: Slice[u8], rows: Slice[u32], world: Slice[u8], h
 		if not hv_has(list: classes,name: b"dev.exact.shell.ExactWorldSurface"): return hv_say(edit state:,edit text:,a: b"world app ",b: wdebug,c: b" DEX is missing dev.exact.shell.ExactWorldSurface")
 		return hv_ask(edit state:,q: 19,next: 16)
 	if step==16:
+		// check_cleartext: a lists the application's usesCleartextTraffic
+		// values, b is [found] then their Debug text.
+		if b.len==0: return -1
+		if b[0]==0: return hv_say(edit state:,edit text:,a: b"AndroidManifest.xml must declare exactly one <application>; rebuild the manifest",b: b"",c: b"")
+		if (options&32)==0 and not hv_plain(a):
+			var at=hv_put(edit text:,at: 0,s: b"release hybrid APK declares non-false android:usesCleartextTraffic (")
+			at=hv_put(edit text:,at:,s: b.tail(1))
+			at=hv_put(edit text:,at:,s: b"); omit cleartext traffic or pass --allow-cleartext for local dev")
+			return hv_end(edit state:,at:)
+		return hv_ask(edit state:,q: 22,next: 17)
+	if step==17:
 		state[0]=3
 		return 0
 	return -1
+
+// No values, or the single value "false".
+fn hv_plain(values: Slice[u8]) -> bool:
+	if values.len==0: return true
+	let next=hv_next(list: values,at: 0)
+	return next==values.len and at_eq(a: values.tail(4).take(values.read_u32_le(0)),b: b"false")
 
 // The IBC parity block, after the vectors.
 fn hv_after_ibc(payload: Slice[u8], rows: Slice[u32], ibc: u32, flags: u64, classes, exports: Slice[u8], edit state: Slice[u64], edit text: Slice[u8]) -> i64:
@@ -942,3 +1041,98 @@ fn hv_view_classes(classes: Slice[u8], edit state: Slice[u64], edit text: Slice[
 	if not hv_has(list: classes,name: b"exact.android.ExactModuleEntry"): return hv_say(edit state:,edit text:,a: m,b: b"exact.android.ExactModuleEntry",c: b"")
 	if not hv_has(list: classes,name: b"exact.android.app.GeneratedExactModuleEntry"): return hv_say(edit state:,edit text:,a: m,b: b"exact.android.app.GeneratedExactModuleEntry",c: b"")
 	return 0
+
+// Stage 1 of verify_hybrid_with, before the walk: the unstripped symbol
+// tables. K asks (state[21]) for the android library's (20) and the surface
+// library's (21) and refuses on them; symbols holds the table just read.
+// options: 1 expect dynamic colours, 32 unstripped android symbols given,
+// 64 unstripped surface symbols given. state 28 is the step.
+@export_abi
+pub fn at_hybrid_stage1(options: u32, has_world: bool, world, wdebug, symbols: Slice[u8], edit state: Slice[u64], edit text: Slice[u8]) -> i64:
+	facets fuel
+	if state.len<32: return -1
+	let step=state[28]
+	state[21]=0
+	if step==0:
+		if (options&32)!=0:
+			state[21]=20
+			state[28]=1
+			return 2
+	if step==1:
+		let line=at_forbidden(s: symbols,naga: false)
+		if line==0x100000000: return hv_say(edit state:,edit text:,a: b"native symbol table is empty; inspect the release library before stripping",b: b"",c: b"")
+		if line!=0: return hv_say(edit state:,edit text:,a: b"development or agent driver symbol ",b: symbols.tail(as_u32(line>>32)).take(as_u32(line)-as_u32(line>>32)),c: b"; link only the release session")
+		let dynamic=at_dynamic(s: symbols,expected: (options&1)!=0)
+		if dynamic==1: return hv_say(edit state:,edit text:,a: b"lib/arm64-v8a/libexact_android.so dynamic symbol table contains zero parseable symbols; verify packaged JNI exports",b: b"",c: b"")
+		if dynamic==2: return hv_say(edit state:,edit text:,a: b"lib/arm64-v8a/libexact_android.so is missing exported Java_exact_android_DynamicPaletteNative_setDynamicPalette; build with --cfg exact_dynamic_colours and JNI version script",b: b"",c: b"")
+		if dynamic==3: return hv_say(edit state:,edit text:,a: b"lib/arm64-v8a/libexact_android.so leaked Java_exact_android_DynamicPaletteNative_setDynamicPalette into a non-dynamic-colour build (violates P9)",b: b"",c: b"")
+	if step<=1:
+		if has_world:
+			if (options&64)!=0:
+				state[21]=21
+				state[28]=2
+				return 2
+			state[28]=3
+			return 0
+		if (options&64)!=0: return hv_say(edit state:,edit text:,a: b"non-world hybrid app supplied an unstripped libexact_surface.so; omit world artifacts (P9)",b: b"",c: b"")
+		state[28]=3
+		return 0
+	if step==2:
+		state[28]=3
+		return hv_surface(world:,wdebug:,symbols:,edit state:,edit text:)
+	return -1
+
+// The surface library's unstripped symbols: no development driver outside
+// the release guards, no naga, no other world.
+fn hv_surface(world, wdebug, symbols: Slice[u8], edit state: Slice[u64], edit text: Slice[u8]) -> i64:
+	facets fuel
+	let span=at_trim(symbols)
+	if as_u32(span>>32)>=as_u32(span): return hv_say(edit state:,edit text:,a: b"surface symbol table is empty; build libexact_surface.so with strip=false before stripping",b: b"",c: b"")
+	var pos: u32=0
+	while pos<symbols.len:
+		let stop=at_end(s: symbols,i: pos)
+		let line=symbols.tail(pos).take(at_line_end(s: symbols,pos:,stop:)-pos)
+		pos=stop+1
+		if hv_guard(line): continue
+		if at_driver(line): return hv_say(edit state:,edit text:,a: b"development or agent driver symbol ",b: line,c: b"; link only the release session")
+	let naga=at_forbidden(s: symbols,naga: true)
+	if naga!=0 and naga!=0x100000000: return hv_say(edit state:,edit text:,a: b"surface library linked forbidden shader translator symbol ",b: symbols.tail(as_u32(naga>>32)).take(as_u32(naga)-as_u32(naga>>32)),c: b"; build with --cfg exact_baked_shaders")
+	return hv_isolation(world:,wdebug:,symbols:,edit state:,edit text:)
+
+// check_surface_world_isolation: no exact_apple_world and no other
+// built-in world's symbols in an app's surface library.
+fn hv_isolation(world, wdebug, symbols: Slice[u8], edit state: Slice[u64], edit text: Slice[u8]) -> i64:
+	if hv_find(s: symbols,needle: b"exact_apple_world::")!=0xffffffff: return hv_say(edit state:,edit text:,a: b"libexact_surface.so leaked exact_apple_world symbols into an Android build (LLP 1225.001 D1)",b: b"",c: b"")
+	let c1=hv_other_world(world:,wdebug:,symbols:,stem: b"plant-life",prefix: b"exact_game_plant_life::",edit state:,edit text:)
+	if c1!=0: return c1
+	let c2=hv_other_world(world:,wdebug:,symbols:,stem: b"vector-swarm",prefix: b"exact_game_vector_swarm::",edit state:,edit text:)
+	if c2!=0: return c2
+	let c3=hv_other_world(world:,wdebug:,symbols:,stem: b"chronobounce",prefix: b"chronobounce::",edit state:,edit text:)
+	if c3!=0: return c3
+	let c4=hv_other_world(world:,wdebug:,symbols:,stem: b"drift",prefix: b"exact_game_drift::",edit state:,edit text:)
+	if c4!=0: return c4
+	return hv_other_world(world:,wdebug:,symbols:,stem: b"greybox",prefix: b"exact_game_greybox::",edit state:,edit text:)
+
+fn hv_other_world(world, wdebug, symbols, stem, prefix: Slice[u8], edit state: Slice[u64], edit text: Slice[u8]) -> i64:
+	if at_eq(a: world,b: stem) or hv_find(s: symbols,needle: prefix)==0xffffffff: return 0
+	var at=hv_put(edit text:,at: 0,s: b"libexact_surface.so for world ")
+	at=hv_put(edit text:,at:,s: wdebug)
+	at=hv_put(edit text:,at:,s: b" leaked unrelated world symbol prefix ")
+	at=hv_put(edit text:,at:,s: prefix)
+	at=hv_put(edit text:,at:,s: b" (violates P9 per-app world table isolation, LLP 1225.001 D2)")
+	return hv_end(edit state:,at:)
+
+// A line whose last token is a delivery-mode guard that ships in release.
+fn hv_guard(line: Slice[u8]) -> bool:
+	facets fuel
+	var last: u64=0x100000000
+	var at: u32=0
+	while at<line.len:
+		let t=at_token(s: line,start: at)
+		if as_u32(t>>32)>=as_u32(t): break
+		last=t
+		at=as_u32(t)
+	let first=as_u32(last>>32)
+	if first>=as_u32(last): return false
+	let name=line.tail(first).take(as_u32(last)-first)
+	return at_eq(a: name,b: b"exact_game_core::development::topic_reserved") or at_eq(a: name,b: b"exact_game_core::development::reserved") or at_eq(a: name,b: b"exact_game_core::development::capsule_input") or at_eq(a: name,b: b"exact_game_core::development::delivery") or at_eq(a: name,b: b"exact_game_core::development::recording")
