@@ -619,3 +619,40 @@ u32)`. Its operations are `ah_shaper_create`, `ah_shaper_find`,
 invalidation or one for faces. Supply shaper presence separately. On
 each reply advance from reset to revision publication or from entries to
 count. Zero from either function ends the call.
+
+## Clipboard and palette delivery
+
+The named operations in [delivery_api.lsrk](shared/delivery_api.lsrk)
+carry no VM pointer. A handle is an opaque u64. Only the caller
+holding the live session can invoke a request. Pass its returned
+operation and signed result to the corresponding reply function.
+Stop on terminal values.
+
+Call `ah_clip_request(handle, stamp_present)` to start. For
+`ah_clip_reply` the host follows this table.
+
+| Operation | Requested action | Reply |
+|---|---|---|
+| 0 | Return null | Terminal |
+| 1 | Get the stamp array length | Signed length |
+| 2 | Observe the current mount | 0 |
+| 3 | Take another engine write | 1 for text, 0 at end |
+| 4 | Push the borrowed text to the clipboard owner | 0 |
+| 5 | Request the next ticket and text | 1 for a new pair, 0 otherwise |
+| 6, 7 | Write the current active ticket to stamp slot zero | 0. Only operation 7 retains a new pair. |
+| 8 | Make a Java string for that pair | 1 for a reference, 0 on allocation failure |
+| 9 | Finish the issued ticket with false | 0 |
+| 10 | Return the string reference | Terminal |
+
+For the separate finish entry call `ah_clip_ack(handle, success_byte)`.
+Zero skips delivery, 1 delivers false and 2 delivers true. Preserve
+all 64 ticket bits. The clipboard owner decides whether it is stale.
+
+Start the palette entry with `ah_palette_request(handle)`. For
+`ah_palette_reply`, operation 1 requests a 24-word loan using
+`ah_transfer_start` with kind 3. Reply with 1 on successful transfer
+or 0 on failure. Operation 2 requests the setter. Reply with a
+negative refusal, zero for unchanged or a positive change code.
+Operation 3 raises the session refusal and receives 0. Stop at
+0 for false or 4 for true. A failed transfer already has its
+own exception handling.

@@ -1,0 +1,35 @@
+@export_abi
+pub fn test_ah_clip_guard() -> bool:
+	if ah_clip_request(handle:0,stamp:true)!=0: return false
+	if ah_clip_request(handle:1,stamp:false)!=0: return false
+	if ah_clip_request(handle:0xffffffffffffffff,stamp:true)!=1: return false
+	if ah_clip_reply(op:1,result:-1)!=0 or ah_clip_reply(op:1,result:0)!=0: return false
+	if ah_clip_reply(op:1,result:2)!=0: return false
+	return ah_clip_reply(op:1,result:1)==2
+
+@export_abi
+pub fn test_ah_clip_delivery() -> bool:
+	if ah_clip_reply(op:2,result:0)!=3: return false
+	if ah_clip_reply(op:3,result:1)!=4 or ah_clip_reply(op:4,result:0)!=3: return false
+	if ah_clip_reply(op:3,result:0)!=5: return false
+	if ah_clip_reply(op:5,result:0)!=6 or ah_clip_reply(op:6,result:1)!=0: return false
+	if ah_clip_reply(op:5,result:1)!=7 or ah_clip_reply(op:7,result:0)!=8: return false
+	if ah_clip_reply(op:8,result:0)!=9 or ah_clip_reply(op:9,result:1)!=0: return false
+	if ah_clip_reply(op:8,result:1)!=10 or ah_clip_reply(op:10,result:1)!=0: return false
+	return ah_clip_reply(op:0,result:1)==0 and ah_clip_reply(op:11,result:1)==0
+
+@export_abi
+pub fn test_ah_clip_finish() -> bool:
+	if ah_clip_ack(handle:0,success:1)!=0: return false
+	if ah_clip_ack(handle:1,success:0)!=1: return false
+	if ah_clip_ack(handle:1,success:1)!=2: return false
+	return ah_clip_ack(handle:0xffffffffffffffff,success:255)==2
+
+@export_abi
+pub fn test_ah_palette_delivery() -> bool:
+	if ah_palette_request(handle:0)!=0 or ah_palette_request(handle:1)!=1: return false
+	if ah_palette_reply(op:1,result:0)!=0 or ah_palette_reply(op:1,result:1)!=2: return false
+	if ah_palette_reply(op:2,result:-1)!=3 or ah_palette_reply(op:2,result:0)!=0: return false
+	if ah_palette_reply(op:2,result:1)!=4 or ah_palette_reply(op:2,result:2)!=4: return false
+	if ah_palette_reply(op:3,result:1)!=0 or ah_palette_reply(op:4,result:1)!=0: return false
+	return ah_palette_reply(op:0,result:1)==0

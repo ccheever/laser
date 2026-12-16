@@ -2,7 +2,7 @@
 
 Check [GROUPS.tsv](GROUPS.tsv) for current ownership. Each group has
 one writer. Commit shared requests under `## For the lead` in your
-group's NOTES.md. All 41 listed seams have K interfaces. Follow the
+group's NOTES.md. All 43 listed seams have K interfaces. Follow the
 [group index](shared/README.md) to find the module for a Rust path.
 The earlier checkpoints below describe how the group harnesses landed.
 See [handoff](#handoff-after-9980dd6e74) for the current procedure.
@@ -1024,3 +1024,39 @@ rows_store.lsrk for its nested AhNodeRows. Keep the four sums in the
 same scratch module as their consumers. The group index in shared/
 lists the corresponding API for each ownership transfer. No names or
 layouts changed.
+
+## JNI clipboard and palette operations
+
+### JNI
+
+Add `../shared/delivery_api.lsrk` once to join.txt. For
+jni/clipboard.rs call `ah_clip_request` and `ah_clip_reply` to replace
+the length gate, drain loop and stamp, string and cancellation order.
+Use `ah_clip_ack` for the separate finish entry. Lend the Java long as
+bits to the effect owner. For jni/dynamic_colours.rs use
+`ah_palette_request` and `ah_palette_reply` to dispatch the words
+loan, session call and exception delivery. See EXPORTS.md for the
+reply values. The VM owns its references. The shared comparison
+uses both original entry files and mock recipients. It leaves the
+JNI ledger to its writer.
+
+### Session
+
+Use `shared/delivery_api.lsrk` for the clipboard request on the live
+session in lib.rs. Keep the session valid from observe through the
+stamp and Java string result. Request 3 drains one pending engine
+write or reports exhaustion. Request 4 passes that text to effects.
+
+### Effects
+
+Keep the queue and ticket owner in effects/clipboard.lsrk. Supply
+`ah_clipboard_active_ticket` even if `ah_clipboard_next` returned no
+new text. Request 9 from `shared/delivery_api.lsrk` calls
+`ah_clipboard_finish` with the issued ticket and false.
+
+### Colours
+
+For dynamic_colours.rs connect request 2 from
+`shared/delivery_api.lsrk` to `ah_dynamic_colours_set_dynamic_palette`.
+Both positive results return true to Java. Keep the refresh bit
+inside the session. A VM read error bypasses the setter entirely.

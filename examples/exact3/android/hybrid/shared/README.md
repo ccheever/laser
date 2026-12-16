@@ -50,6 +50,8 @@ line counts together.
 | `LocalCalls scripts` | effects, session | [`../shared/scripts_api.lsrk`](scripts_api.lsrk) |
 | `LocalCalls sequences` | effects, session | [`../shared/sequences_api.lsrk`](sequences_api.lsrk) |
 | `QueueTransport exchanges` | effects, session | [`../shared/exchanges_api.lsrk`](exchanges_api.lsrk) |
+| `Clipboard ticket delivery` | jni, session | [`../shared/delivery_api.lsrk`](delivery_api.lsrk) |
+| `Dynamic palette delivery` | colours, jni | [`../shared/delivery_api.lsrk`](delivery_api.lsrk) |
 | `Tier2SessionOps` | jni, text | [`../shared/shaper_api.lsrk`](shaper_api.lsrk) |
 
 ## Verification
@@ -66,7 +68,11 @@ to its explanation. Add `audit` for fresh mechanical edits. The report
 is under `$CARGO_TARGET_DIR/android_hybrid/shared/check/evidence.json`.
 The crate check also includes it under `combined.seams`.
 
-The shared implementation uses 2,442 K lines. The test and adapter
-scaffolding includes 2,030 K, 2,182 Rust, 468 Python,
-153 JavaScript and 53 shell lines. These counts exclude
+Use `./shared/check.sh delivery` with RUST_TREE to compare the
+clipboard and palette callback order against the original Rust
+entry points with mock host replies.
+
+The shared implementation uses 2,491 K lines. The test and adapter
+scaffolding includes 2,065 K, 2,477 Rust, 488 Python,
+153 JavaScript and 55 shell lines. These counts exclude
 vectors, mutation receipts, generated bindings and vendored sources.

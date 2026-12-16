@@ -1612,3 +1612,24 @@ Both native and Wasm builds approved 172 of 461 sites with Lean.
 This experiment covers values passed between K modules. It makes
 no claim for a host ABI or a mutable slice of a boolean record.
 The 70 record layouts and all four sum layouts remain unchanged.
+
+## JNI delivery operations on update 7
+
+The previous inventory did not cover the two platform entry files
+that pass a clipboard ticket and a dynamic palette between owners.
+The added shared code selects the next operation for both callbacks.
+A missing Java string cancels the just-issued write. An empty queue
+can still have an active ticket to stamp. A failed palette read ends
+the call without a second throw. Both positive palette setter codes
+mean a change for the Java caller.
+
+`./shared/check.sh delivery` compiles the original jni/clipboard.rs
+and jni/dynamic_colours.rs unchanged with mock VM, engine, queue and
+session replies. The comparator checks order, stamps, return values
+and finish arguments for one million seeded scenarios. There were
+281,419 ticket stamps, 70,513 cancellations, 140,837 changes and
+70,448 setter refusals. Four K cases passed the three arms and
+Wasm. Lean approved all 38 sites on each target. All 131 mechanical
+changes to delivery_api.lsrk were refused with no timeout. The
+group adapters still need the live session and VM loans. This test
+does not raise the JNI coverage rows.

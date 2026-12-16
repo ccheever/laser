@@ -19,8 +19,8 @@ work=Path(os.environ["TMPDIR"]).resolve()
 laser=os.environ["LASER"]
 commands=[]
 mode=sys.argv[1] if len(sys.argv)>1 else "check"
-if mode not in ("check","audit","probe","imports"):
-    raise SystemExit("use shared/check.sh [audit|probe|imports]")
+if mode not in ("check","audit","probe","imports","delivery"):
+    raise SystemExit("use shared/check.sh [audit|probe|imports|delivery]")
 
 
 def run(*cmd,env=None):
@@ -113,7 +113,14 @@ def build(kind,compare):
         src=header+"\n"+labels(root)+body
     (work/"cases.lsrk").write_text(src+"\n"+(oracle/(kind+".lsrk")).read_text())
     verified = verify("cases.lsrk")
-    run("rustc","--edition=2021","-O",oracle/compare,"-L",".","-l","static=sets","-o","compare",
+    driver = oracle/compare
+    if kind == "delivery":
+        # Load the two actual JNI bodies as modules, with mock receivers.
+        source = Path(os.environ["RUST_TREE"])/"android/hybrid/src/jni"
+        for path in (source/"clipboard.rs", source/"dynamic_colours.rs", driver):
+            shutil.copyfile(path, work/path.name)
+        driver = work/compare
+    run("rustc","--edition=2021","-O",driver,"-L",".","-l","static=sets","-o","compare",
         env=dict(os.environ,AH_ABI=str(work/"abi")))
     return verified,list(map(int,run("./compare").split()))
 
@@ -131,12 +138,24 @@ def verify(entry):
     for target,args in (("native",["--static-lib","libsets.a","--emit-abi","abi"]),
                         ("wasm32",["--target=wasm32","-o","cases.wasm"])):
         out=run(laser,"build",entry,"--release","--lean",*args)
-        a,n=map(int,re.search(r"LEAN (\d+)/(\d+)",out).groups())
+        a,n=map(int,re.search(r"(?:LEAN )?(\d+)/(\d+)(?: CheckIr sites approved by Lean|\))",out).groups())
         lean[target]=dict(approved=a,residual=n-a)
     wasm=int(run("node",oracle/"tests.js"))
     assert wasm==passed
     return dict(tests=passed,wasm=wasm,lean=lean)
 
+
+def check_delivery():
+    result,(n,stamps,cancelled,changed,refused) = build("delivery","delivery_compare.rs")
+    assert n >= 1_000_000 and min(stamps,cancelled,changed,refused) > 0
+    result["native"] = dict(comparisons=n,stamps=stamps,cancelled=cancelled,
+                            changed=changed,refused=refused)
+    return result
+
+
+if mode == "delivery":
+    print(check_delivery())
+    sys.exit(0)
 
 headers = imports.generate(folder,work)
 cross_module = verify("headers.lsrk")
@@ -146,6 +165,7 @@ if mode == "imports":
     print(cross_module)
     sys.exit(0)
 
+delivery = check_delivery()
 nodes,(n,short,clears,growths)=build("nodes","compare.rs")
 assert n>=1000000 and min(short,clears,growths)>0
 nodes["native"]=dict(comparisons=n,short=short,clears=clears,growths=growths)
@@ -260,5 +280,5 @@ reasons=trials(folder/"mutation-survivors.tsv")
 assert all(x["reason"].strip() for x in reasons)
 mechanical={file.name:audit(file,file.stem.split("_")[0]) for file in sorted(folder.glob("*.lsrk"))}
 report=dict(compiler=os.environ["K_PIN"],exact3=os.environ["EXACT3_PIN"],nodes=nodes,frame=frame,error=error,rows=rows,modal=modal,accent=accent,handle=handle,paragraph=paragraph,names=names,faces=faces,flags=flags,retained=retained,visits=visits,loans=loans,pending=pending,arm=arm,clock=clock,packets=packets,aborted=aborted,invokers=invokers,shaper=shaper,exchanges=exchanges,sequences=sequences,scripts=scripts,continuations=continuations,active=active,hook=hook,wakebox=wakebox,appslot=appslot,haptics=haptics,commits=commits,binding=binding,drive=drive,traversal=traversal,envguard=envguard,measurer=measurer,
-            imports=cross_module,mechanical=mechanical,fresh=mode=="audit",commands=commands)
+            delivery=delivery,imports=cross_module,mechanical=mechanical,fresh=mode=="audit",commands=commands)
 (work/"evidence.json").write_text(json.dumps(report,indent=2)+"\n")
