@@ -46,6 +46,7 @@ def replay():
     path.write_text(body+"\n"+runner["tests"]())
     result = json.loads(c.run(c.laser, "test", path, "--json"))
     assert result["ok"] and result["arms"] == c.arms
+    assert len(result["entries"]) == 1 and result["entries"][0]["status"] == "complete"
     c.stage.update(vectors=len(data.splitlines()), passed=result["passed"], arms=c.arms)
     print(c.stage, flush=True)
 

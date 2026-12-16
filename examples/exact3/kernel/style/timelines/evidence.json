@@ -50,17 +50,17 @@
     }
   },
   "rung1": {
-    "sha256": "60fafe8f6e534c9eb4fa042ba9e09199940b1f4bf1c617c4944dacd5ed07ba52",
+    "sha256": "89dbe24b15e393076951c58ffbb7b207250851a14f2985813c664b51c80a3a32",
     "compiler_sha256": "5911b51695c3560d11dcb6f11c8d3907d87afd785ae9dd6d5294c773ed2ef901",
     "commands": [
       "$LASER verify $CARGO_TARGET_DIR/timelines-run/style.lsrk --lean --target=native64 --json",
       "$LASER build $CARGO_TARGET_DIR/timelines-run/style.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/timelines-run/abi --static-lib $CARGO_TARGET_DIR/timelines-run/abi/libstyle.a --json"
     ],
     "native64": {
-      "approved": 8416,
-      "residual": 3867,
-      "functions": 1527,
-      "verified": 858
+      "approved": 9325,
+      "residual": 4186,
+      "functions": 1758,
+      "verified": 1011
     }
   },
   "rung2": {
@@ -69,6 +69,13 @@
       "sha256": "ab309f61d96ed510e516a92002eb483650c15d9fe8eb531ad03b60698144c55d"
     },
     "commands": [
+      "python3 -B shared/vendor.py $CARGO_TARGET_DIR/timelines-run/imports/api.lsrk animation arc_ranges",
+      "$LASER test $CARGO_TARGET_DIR/timelines-run/imports/animation_tests.lsrk --json",
+      "$LASER build $CARGO_TARGET_DIR/timelines-run/imports/animation_tests.lsrk --release --lean --target=wasm32 -o $CARGO_TARGET_DIR/timelines-run/imports/animation.wasm --json",
+      "node oracle/wasm.mjs $CARGO_TARGET_DIR/timelines-run/imports/animation.wasm",
+      "$LASER test $CARGO_TARGET_DIR/timelines-run/imports/arc_ranges_tests.lsrk --json",
+      "$LASER build $CARGO_TARGET_DIR/timelines-run/imports/arc_ranges_tests.lsrk --release --lean --target=wasm32 -o $CARGO_TARGET_DIR/timelines-run/imports/arc_ranges.wasm --json",
+      "node oracle/wasm.mjs $CARGO_TARGET_DIR/timelines-run/imports/arc_ranges.wasm",
       "$LASER test $CARGO_TARGET_DIR/timelines-run/replay.lsrk --json",
       "$LASER build $CARGO_TARGET_DIR/timelines-run/replay.lsrk --release --lean --target=wasm32 -o $CARGO_TARGET_DIR/timelines-run/replay.wasm --json",
       "node oracle/wasm.mjs $CARGO_TARGET_DIR/timelines-run/replay.wasm",
@@ -103,9 +110,105 @@
       "$LASER test $CARGO_TARGET_DIR/timelines-run/fault_staticName.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/timelines-run/fault_edgeTag.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/timelines-run/fault_invalidCss.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/timelines-run/fault_unlinkedGetter.lsrk --json"
+      "$LASER test $CARGO_TARGET_DIR/timelines-run/fault_unlinkedGetter.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/timelines-run/fault_replyEnd.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/timelines-run/fault_replyStart.lsrk --json"
     ],
-    "passed": 96,
+    "imports": {
+      "animation": {
+        "tests": [
+          "laser_test_clock_link",
+          "laser_test_separate_animation_sessions",
+          "laser_test_animation_0",
+          "laser_test_animation_1",
+          "laser_test_animation_2",
+          "laser_test_animation_3",
+          "laser_test_animation_4",
+          "laser_test_animation_5",
+          "laser_test_animation_6",
+          "laser_test_animation_7",
+          "laser_test_animation_8",
+          "laser_test_animation_9",
+          "laser_test_animation_10",
+          "laser_test_animation_11",
+          "laser_test_animation_12",
+          "laser_test_animation_13",
+          "laser_test_animation_14",
+          "laser_test_animation_15",
+          "laser_test_animation_16",
+          "laser_test_animation_17",
+          "laser_test_animation_18",
+          "laser_test_animation_19",
+          "laser_test_animation_20",
+          "laser_test_animation_21",
+          "laser_test_animation_22",
+          "laser_test_animation_23",
+          "laser_test_animation_24",
+          "laser_test_animation_25",
+          "laser_test_animation_26",
+          "laser_test_animation_27",
+          "laser_test_animation_28",
+          "laser_test_animation_29"
+        ],
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ]
+      },
+      "arc_ranges": {
+        "tests": [
+          "laser_test_ar_signs",
+          "laser_test_ar_invalid",
+          "laser_test_arc_ranges_0",
+          "laser_test_arc_ranges_1",
+          "laser_test_arc_ranges_2",
+          "laser_test_arc_ranges_3",
+          "laser_test_arc_ranges_4",
+          "laser_test_arc_ranges_5",
+          "laser_test_arc_ranges_6",
+          "laser_test_arc_ranges_7",
+          "laser_test_arc_ranges_8",
+          "laser_test_arc_ranges_9",
+          "laser_test_arc_ranges_10",
+          "laser_test_arc_ranges_11",
+          "laser_test_arc_ranges_12",
+          "laser_test_arc_ranges_13",
+          "laser_test_arc_ranges_14",
+          "laser_test_arc_ranges_15",
+          "laser_test_arc_ranges_16",
+          "laser_test_arc_ranges_17",
+          "laser_test_arc_ranges_18",
+          "laser_test_arc_ranges_19",
+          "laser_test_arc_ranges_20",
+          "laser_test_arc_ranges_21",
+          "laser_test_arc_ranges_22",
+          "laser_test_arc_ranges_23",
+          "laser_test_arc_ranges_24",
+          "laser_test_arc_ranges_25",
+          "laser_test_arc_ranges_26",
+          "laser_test_arc_ranges_27",
+          "laser_test_arc_ranges_28",
+          "laser_test_arc_ranges_29",
+          "laser_test_arc_ranges_30",
+          "laser_test_arc_ranges_31",
+          "laser_test_arc_ranges_32",
+          "laser_test_arc_ranges_33",
+          "laser_test_arc_ranges_34",
+          "laser_test_arc_ranges_35",
+          "laser_test_arc_ranges_36",
+          "laser_test_arc_ranges_37",
+          "laser_test_arc_ranges_38",
+          "laser_test_arc_ranges_39"
+        ],
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ]
+      }
+    },
+    "passed": 97,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -113,7 +216,8 @@
     ],
     "timelines_generated": {
       "per_entry": 1000000,
-      "geometry": 1000,
+      "geometry": 4320,
+      "nan_bit_differences": 997,
       "unicode_scalars": 1112064,
       "seed": "871965",
       "accepted": {
@@ -129,7 +233,61 @@
         "scope_membership": 156829
       }
     },
-    "tests": 96,
+    "tests": 97,
+    "seeded_faults": {
+      "tools": {
+        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "compiler": "5911b51695c3560d11dcb6f11c8d3907d87afd785ae9dd6d5294c773ed2ef901",
+        "vendor": "b8e72c4289392a4f47634f158b62312812fce1cc1bfbf65b7fc606f69d22e2cb"
+      },
+      "sets": {
+        "timelines": {
+          "scripts": "384deea8688e897cff528c877a3f096037c3b193d319fea5717a88bcb4be3085",
+          "vectors": "1ff72259c82e855be1eb22449849da095dc3b524d4e5169341500f02f488d045",
+          "verifier": "d478857462fa8e3bfced35f43cef6495b8633533fefcc777fcc3134fb2a63ae2",
+          "units": "3374618c8617d00a47cac27c931fbe40b017be2f479dfc641dde3c40ab723ab2",
+          "names": [
+            "parseUnlinked",
+            "rangeName",
+            "rangeOffset",
+            "rangeZero",
+            "pair",
+            "axis",
+            "side",
+            "view",
+            "inset",
+            "viewZero",
+            "root",
+            "scope",
+            "ident",
+            "clock",
+            "dash",
+            "finite",
+            "readX",
+            "lengths",
+            "position",
+            "nameOrder",
+            "namedInterval",
+            "callback",
+            "max",
+            "endAtStart",
+            "offsets",
+            "linkWord",
+            "staticName",
+            "edgeTag",
+            "invalidCss",
+            "unlinkedGetter",
+            "replyEnd",
+            "replyStart"
+          ],
+          "arms": [
+            "native-o3",
+            "native-asan-ubsan",
+            "pilot"
+          ]
+        }
+      }
+    },
     "refused": [
       "parseUnlinked",
       "rangeName",
@@ -160,7 +318,9 @@
       "staticName",
       "edgeTag",
       "invalidCss",
-      "unlinkedGetter"
+      "unlinkedGetter",
+      "replyEnd",
+      "replyStart"
     ]
   },
   "rung3": {
@@ -181,16 +341,24 @@
     },
     "suite_bindings": {
       "exact-kernel-style": [
+        "ks_animation_range",
         "ks_animation_range_lengths",
-        "ks_animation_range_place",
-        "ks_animation_range_request",
+        "ks_animation_timeline",
         "ks_animation_timeline_clock",
         "ks_animation_timeline_name",
-        "ks_range_name_offsets",
+        "ks_anonymous",
+        "ks_drag_timeline",
+        "ks_range_edge",
+        "ks_range_request",
+        "ks_time_offsets",
+        "ks_time_place",
+        "ks_time_publish",
+        "ks_time_read",
+        "ks_time_side",
         "ks_timeline_css",
-        "ks_timeline_is_linked",
-        "ks_timeline_link",
-        "ks_timeline_parse"
+        "ks_timeline_name",
+        "ks_timeline_scope",
+        "ks_view_timeline_inset"
       ],
       "exact-svg-file": []
     },
@@ -199,16 +367,16 @@
       "exact-svg-file": 30
     },
     "skipped_calls": {
+      "ks_animation_range": {
+        "exit": 101,
+        "output_changed": true
+      },
       "ks_animation_range_lengths": {
         "exit": 0,
         "output_changed": true
       },
-      "ks_animation_range_place": {
+      "ks_animation_timeline": {
         "exit": 101,
-        "output_changed": true
-      },
-      "ks_animation_range_request": {
-        "exit": 0,
         "output_changed": true
       },
       "ks_animation_timeline_clock": {
@@ -219,7 +387,19 @@
         "exit": 0,
         "output_changed": true
       },
+      "ks_anonymous": {
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_drag_timeline": {
+        "exit": 0,
+        "output_changed": true
+      },
       "ks_offset_along": {
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_range_edge": {
         "exit": 0,
         "output_changed": true
       },
@@ -227,8 +407,28 @@
         "exit": 0,
         "output_changed": true
       },
-      "ks_range_name_offsets": {
+      "ks_range_request": {
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_time_offsets": {
         "exit": 101,
+        "output_changed": true
+      },
+      "ks_time_place": {
+        "exit": 101,
+        "output_changed": true
+      },
+      "ks_time_publish": {
+        "exit": 101,
+        "output_changed": true
+      },
+      "ks_time_read": {
+        "exit": 101,
+        "output_changed": true
+      },
+      "ks_time_side": {
+        "exit": 0,
         "output_changed": true
       },
       "ks_timeline_css": {
@@ -243,11 +443,7 @@
         "exit": 101,
         "output_changed": true
       },
-      "ks_timeline_link": {
-        "exit": 101,
-        "output_changed": true
-      },
-      "ks_timeline_parse": {
+      "ks_timeline_name": {
         "exit": 101,
         "output_changed": true
       },
@@ -255,8 +451,16 @@
         "exit": 0,
         "output_changed": true
       },
+      "ks_timeline_scope": {
+        "exit": 0,
+        "output_changed": true
+      },
       "ks_timeline_scope_scopes": {
         "exit": 0,
+        "output_changed": true
+      },
+      "ks_view_timeline_inset": {
+        "exit": 101,
         "output_changed": true
       }
     }
@@ -268,10 +472,10 @@
       "rustc -O --edition=2021 --crate-name laser_style --crate-type rlib $CARGO_TARGET_DIR/timelines-run/abi/style.rs -Lnative=$CARGO_TARGET_DIR/timelines-run/abi -lstatic=style --out-dir $CARGO_TARGET_DIR/timelines-run/abi"
     ],
     "wasm32": {
-      "approved": 8416,
-      "residual": 3867,
-      "functions": 1527,
-      "verified": 858
+      "approved": 9325,
+      "residual": 4186,
+      "functions": 1758,
+      "verified": 1011
     },
     "tests": [
       "laser_test_ks_timeline_capacity",
@@ -279,6 +483,7 @@
       "laser_test_ks_timeline_link",
       "laser_test_ks_timeline_records",
       "laser_test_ks_timeline_invalid",
+      "laser_test_ks_time_replies",
       "laser_test_ks_timelines_0",
       "laser_test_ks_timelines_24",
       "laser_test_ks_timelines_48",

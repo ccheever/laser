@@ -12,24 +12,23 @@ impl Gen {
         a[self.next() % a.len()]
     }
 }
-fn zero_signs() -> u32 {
+fn zero_probe() -> [u64; 4] {
     let a = std::hint::black_box(0.0_f64);
     let b = std::hint::black_box(-0.0_f64);
-    [a.min(b), b.min(a), a.max(b), b.max(a)]
-        .into_iter()
-        .enumerate()
-        .fold(0, |mask, (i, v)| {
-            mask | ((v.is_sign_negative() as u32) << i)
-        })
+    [a.min(b), b.min(a), a.max(b), b.max(a)].map(f64::to_bits)
 }
-// NaN payloads can change in floating point arithmetic. Every other
-// result, including each sign of zero, must agree bit for bit.
+
+// Record even R4's allowed arithmetic NaN payload differences.
+static NAN_BITS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
 fn check_pair(got: [u64; 2], expected: [f64; 2], input: &[f64]) {
     for (bits, value) in got.into_iter().zip(expected) {
-        if value.is_nan() {
-            assert!(f64::from_bits(bits).is_nan(), "{input:?} {bits:x}");
-        } else {
-            assert_eq!(bits, value.to_bits(), "{input:?}");
+        if bits != value.to_bits() {
+            assert!(
+                value.is_nan() && f64::from_bits(bits).is_nan(),
+                "{input:?} {bits:x} {:x}",
+                value.to_bits()
+            );
+            NAN_BITS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         }
     }
 }
@@ -47,9 +46,31 @@ fn geometry() -> usize {
         -0.,
         1.,
         -1.,
+        f64::from_bits(1),
+        -f64::from_bits(1),
     ];
-    for x in values {
-        for y in values {
+    let narrow = [
+        f32::NAN,
+        f32::from_bits(0xffc0_0012),
+        f32::INFINITY,
+        f32::NEG_INFINITY,
+        f32::MAX,
+        -f32::MAX,
+        0.,
+        -0.,
+        1.,
+        -1.,
+        f32::from_bits(1),
+        -f32::from_bits(1),
+    ];
+    let probe = zero_probe();
+    for (i, x) in values.into_iter().enumerate() {
+        for (j, y) in values.into_iter().enumerate() {
+            let mut got = [0; 2];
+            let at = |d: usize| values[(i + j + d) % values.len()];
+            let whole = [x, y];
+            let input = [x, y, at(1), at(3), at(5)];
+            let rows = [x, y, at(1), at(3), at(5), y, x, at(4), at(6), at(8)];
             for key in [
                 RangeName::Cover,
                 RangeName::Contain,
@@ -58,38 +79,137 @@ fn geometry() -> usize {
                 RangeName::EntryCrossing,
                 RangeName::ExitCrossing,
             ] {
-                let input = [x, y, 1., y, -1.];
-                let mut got = [0; 2];
-                assert!(k::ks_range_name_offsets(
+                assert!(k::ks_time_offsets(
                     key as u32 + 1,
-                    zero_signs(),
+                    &probe,
                     &input.map(f64::to_bits),
                     &mut got
                 )
                 .unwrap());
-                check_pair(got, key.offsets(x, y, 1., [y, -1.]), &input);
+                check_pair(
+                    got,
+                    key.offsets(x, y, input[2], [input[3], input[4]]),
+                    &input,
+                );
                 count += 1;
             }
             for text in ["normal", "-10px 0%", "100% 20%", "1px 2px"] {
                 let value = AnimationRange::parse(text).unwrap();
-                let mut got = [0; 2];
-                let basis = [x, y, 0., 0., 0., 0.];
-                assert!(k::ks_animation_range_place(
+                assert!(k::ks_time_place(
                     &range(value),
-                    &basis.map(f64::to_bits),
-                    0,
-                    zero_signs(),
+                    &whole.map(f64::to_bits),
+                    &[],
+                    &[],
+                    &probe,
                     &mut got
                 )
                 .unwrap());
-                check_pair(got, value.place([x, y], |_| None), &basis);
+                check_pair(got, value.place(whole, |_| None), &whole);
                 count += 1;
+            }
+            for ctor in [Offset::Px, Offset::Percent] {
+                let sides = [ctor(narrow[i]), ctor(narrow[j])];
+                let inset = ViewTimelineInset(sides.map(Some));
+                let bare =
+                    AnimationRange(Some(sides.map(|offset| RangeEdge { name: None, offset })));
+                for (mode, v, finite, text) in [
+                    (4, range(bare), bare.is_finite(), bare.css()),
+                    (
+                        5,
+                        [0, 0, 0, offset(sides[0]), offset(sides[1])],
+                        inset.is_finite(),
+                        inset.css(),
+                    ),
+                ] {
+                    assert_eq!(k::ks_timeline_finite(&v).unwrap(), finite);
+                    let mut bytes = [0; 256];
+                    let len = k::ks_timeline_css(mode, &v, b"", &mut bytes).unwrap();
+                    assert_eq!(len, text.len() as i64, "{sides:?}");
+                    assert_eq!(&bytes[..text.len()], text.as_bytes(), "{sides:?}");
+                }
+                let v = range(bare);
+                assert_eq!(
+                    k::ks_animation_range_lengths(&v)
+                        .unwrap()
+                        .then(|| [v[3] as u32, v[4] as u32]),
+                    bare.lengths().map(|a| a.map(f32::to_bits))
+                );
+                let along = k::ks_offset_along(offset(sides[0]), x.to_bits(), y.to_bits()).unwrap();
+                check_pair([along, 0], [sides[0].along(x, y), 0.0], &whole);
+                count += 1;
+                let named = AnimationRange(Some(sides.map(|offset| RangeEdge {
+                    name: Some(RangeName::Contain),
+                    offset,
+                })));
+                let v = range(named);
+
+                // Sweep the raw arguments of both callbacks as well as their
+                // derived intervals, including two calls for the same name.
+                let direct = [[x, y], [y, x]];
+                let n = std::cell::Cell::new(0);
+                let result = named.place(whole, |_| {
+                    let i = n.get();
+                    n.set(i + 1);
+                    Some(direct[i])
+                });
+                assert!(k::ks_time_place(
+                    &v,
+                    &whole.map(f64::to_bits),
+                    &direct[0].map(f64::to_bits),
+                    &direct[1].map(f64::to_bits),
+                    &probe,
+                    &mut got
+                )
+                .unwrap());
+                check_pair(got, result, &whole);
+                count += 1;
+
+                for mask in 0..4u32 {
+                    let replies = [0, 5].map(|base| {
+                        let p = &rows[base..base + 5];
+                        let answer = RangeName::Contain.offsets(p[0], p[1], p[2], [p[3], p[4]]);
+                        (mask & (1 << (base / 5)) != 0).then_some(answer)
+                    });
+                    let next = std::cell::Cell::new(0);
+                    let expected = named.place(whole, |key| {
+                        assert_eq!(key, RangeName::Contain);
+                        let call = next.get();
+                        next.set(call + 1);
+                        replies[call]
+                    });
+                    assert_eq!(next.get(), 2);
+                    let pairs = replies.map(|r| r.map(|p| p.map(f64::to_bits)));
+                    let [start, end] = pairs
+                        .each_ref()
+                        .map(|p| p.as_ref().map_or(&[][..], |pair| pair.as_slice()));
+                    assert!(k::ks_time_place(
+                        &v,
+                        &whole.map(f64::to_bits),
+                        start,
+                        end,
+                        &probe,
+                        &mut got
+                    )
+                    .unwrap());
+                    check_pair(got, expected, &rows);
+                    let trace = k::ks_time_measured(
+                        &v,
+                        &whole.map(f64::to_bits),
+                        &rows.map(f64::to_bits),
+                        mask,
+                        &probe,
+                        &mut got,
+                    )
+                    .unwrap();
+                    assert_eq!(trace, 0x22);
+                    check_pair(got, expected, &rows);
+                    count += 2;
+                }
             }
         }
     }
     count
 }
-
 fn scalars() -> usize {
     let mut count = 0;
     for c in (0..=char::MAX as u32).filter_map(char::from_u32) {
@@ -121,9 +241,9 @@ fn main() {
             let [start, size, port, a, b] = input;
             let expected = key.offsets(start, size, port, [a, b]);
             let mut actual = [0; 2];
-            assert!(k::ks_range_name_offsets(
+            assert!(k::ks_time_offsets(
                 key as u32 + 1,
-                zero_signs(),
+                &zero_probe(),
                 &input.map(f64::to_bits),
                 &mut actual
             )
@@ -285,5 +405,10 @@ fn main() {
             }
         }
     }
-    println!("{n} {} {} {counts:?}", geometry(), scalars());
+    println!(
+        "{n} {} {} {} {counts:?}",
+        geometry(),
+        scalars(),
+        NAN_BITS.load(std::sync::atomic::Ordering::Relaxed)
+    );
 }

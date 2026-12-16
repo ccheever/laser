@@ -29,8 +29,8 @@ references into the lead's shared types without allocating another
 record store. The record and slice lifetimes coincide.
 
 [observed] The oracle still presents its original String, enum and
-closure types to callers. The host publishes a K grammar word with
-release/acquire ordering. Repeated publication is idempotent. K decides
+closure types to callers. The host publishes a KsGrammar record with
+OnceLock. Repeated publication is idempotent. K decides
 which modes require the link, including pre-link reads of stored
 anonymous values. The process has no function pointer table in the
 overlay. This tests observable linking behavior. Dead stripping of
@@ -38,9 +38,9 @@ unused grammar in a web artifact has not been measured.
 
 [observed] Rust invokes a user closure for each K request. Even identical
 names can yield different intervals. K chooses the fallback independently
-for each end, resolves the offsets, then clamps the end. A four-bit
-host probe supplies the signed-zero tie convention. It never receives
-workload data. The static RangeName borrow uses an offset and length
+for each end, resolves the offsets, then clamps the end. K derives a four-bit
+signed-zero convention from four host probe results. The probe never
+receives workload data. The static RangeName borrow uses an offset and length
 from K at runtime into the same literal in both languages. The adapter
 keeps RangeEdge constants and mirrors the clock strings. No handwritten
 Rust lookup, parser or geometry implementation is used.
@@ -109,8 +109,7 @@ malformed calls and short clock identifiers.
 Inputs with a closing parenthesis and no open parenthesis killed
 both scroll changes on replay. Each failed three tests in a 91-test
 control. The range suffix length and the private identifier guard
-survived the repeat. See mutation-survivors.tsv for the equivalence
-arguments. No sweep timed out.
+survived the repeat. The historical sample appears in oracle/sweeps.tsv. No sweep timed out.
 
 [observed] The first full check stopped at the seeded change
 to the length check on a dashed name.
@@ -305,7 +304,7 @@ inputs come from decoded bits.
 
 [observed] [The standalone build](build.json) ran with RUST_TREE,
 EXACT3_BASE and LANE_ROOT unset. Its joined source digest matches
-the full differential and the [new timing run](baseline.json).
+the full differential and the [new timing run](oracle/pre-shared-baseline.json).
 The tool now obtains the commit from the running compiler. The
 lead's combined diagnostic still calls git rev-parse. A scratch
 copy with Git metadata available reproduced the same
@@ -342,7 +341,7 @@ The bindings contain no serde decoding or serialization.
 
 ### Repeat measurements
 
-[observed] The [new nine triples](baseline.json) include the checked
+[observed] The [new nine triples](oracle/pre-shared-baseline.json) include the checked
 size conversion in the overlay. The Rust implementation is unchanged.
 The percentage columns give medians of paired changes and their
 observed ranges.
@@ -377,7 +376,7 @@ two evidence.json files was ks_timeline_finite. Four additional
 runs of the integrated suite with one, two, default and default
 test threads passed 153 each and reached 10, 10, 10 and 11 bindings
 respectively. The source of the variation was not isolated. The
-[fresh evidence](evidence.json) records ten. Separate probes for
+archive at 33f3e83d7a records ten. Separate probes for
 AnimationRange::is_finite and ViewTimelineInset::is_finite both
 required that binding and detected the changed answer when it
 was skipped. The original suite alone cannot establish their coverage.
@@ -397,3 +396,107 @@ lowering failures identified the animation-range attribute. The
 recorded sweep matched the compiler pin and every input digest.
 The evidence, entry, boundary and dependent reports match the files
 written under the fresh target.
+
+## Shared grammar and range callbacks
+
+[observed] At c4f593dd91 the pre-change run reproduced 2,163 Rust
+answers and stopped with [AssertionError on storage](oracle/merge-failure.json).
+The group's scratch projection requires exactly the twelve assigned
+paths from the aggregate. This allowed the original join to expose
+duplicate declarations for the link operations. Removing the local
+copies made the shared grammar the authority. The six parsers enter
+ks_timeline_grammar with a KsGrammar published by K. Stored anonymous
+values still bypass the link requirement. A skipped animation record
+initially left the example output unchanged because both absent text
+and stored auto serialize as auto. The example now checks that the
+typed result has absent text.
+
+[observed] The host no longer decodes offsets out of the parser's
+packed words, tests the inset sentinel, builds an interval basis or
+computes sign and availability masks. It lends raw probe results and
+optional pairs. The K helper for reply assembly requires the whole
+pair and six basis words. Its caller rejects malformed pair lengths
+before entering it. Both measured and user-defined resolution preserve
+two calls for a repeated name. A missing answer consumes a call.
+For known measurements the shared resolver performs both offsets and
+placement in K. Arbitrary captured Rust closures need host invocation.
+
+[observed] The strict arithmetic bit probe on arm64 found a pair of
+NaNs with bits 0x7ff8000000000000 and 0xfff8000000000012. Both inputs
+were NaNs. The generator counts all differing arithmetic NaN results
+under R4 and requires bit identity for every other result. Length
+payloads cross as uninterpreted binary32 bits, including NaN payloads.
+The tests exercise every combination of the two result-presence bits.
+
+[observed] The new timeline sample refused 40 of 40 faults. For
+range, the fast stage refused 37. The private parser test refused
+the dropped invalid-offset guard. Equality overwrites the lower
+bound selection and the private helper's only caller satisfies both
+preconditions. Those two changes are [equivalent](mutation-survivors.tsv).
+The two unchanged modules retain their earlier compiler and input
+digests in [the sweep receipt](oracle/sweep.json).
+
+[inferred] The remaining size limit needs a shared grammar contract.
+The [minimal reproduction](repro/text_window.lsrk) returns a wide
+length but still generates a u32 length check at the boundary.
+A segmented cursor must preserve token and UTF-8 state as well as
+absolute spans and partial writes. This changes several shared APIs.
+The proposed handoff is in [NOTES.md](NOTES.md). No new syntax is
+needed for the five-word snapshot or for measured view callbacks.
+
+### Paired measurements after the shared imports
+
+[observed] The [nine paired triples](baseline.json) use the same
+joined source digest as the [build without Rust sources](build.json).
+The benchmark compares uninstrumented public APIs. Shipping optimized
+Rust is also the equivalent implementation for this comparison.
+The Rust control repeats shipping code. All answers and checksums
+matched. Timings include the public conversions and host crossings.
+
+| Workload | Calls per sample | Rust ns/call | Overlay ns/call | Paired change | Observed range | Rust control |
+|---|---:|---:|---:|---:|---:|---:|
+| Parse, CSS and drop | 1,120,000 | 158.25 | 328.23 | +95.0% | +14.8% to +214.4% | +18.1% |
+| Place | 8,000,000 | 2.04 | 15.72 | +712.3% | +72.7% to +933.4% | −9.7% |
+
+[observed] Median peak process RSS in bytes was 2,965,504 for Rust
+and 2,621,440 for the overlay during parsing. Placement measured
+2,555,904 and 2,572,288 respectively. The Rust control varied from
+−53.0% to +234.1% for parse and −71.5% to +123.0% for place.
+
+[inferred] Keep shipping Rust. The variation prevents attributing a
+change since the last run to these imports. Every paired measurement
+favored Rust. A separate integrated profile should distinguish the
+costs of converting text, projecting the records and invoking captured
+closures. Measure the closed view path with existing caller-owned
+measurements before considering adoption. The present placement
+benchmark uses the arbitrary callback interface.
+
+### Verification on the merged branch
+
+[observed] The [group run](evidence.json) used compiler 3214567e
+on macOS arm64. The 32 base snapshot files matched version 007.
+The native64 and wasm32 builds each report 9,325 approved and
+4,186 residual sites. The 97 focused tests, 32 animation imports,
+42 range imports and four private checks ran on native O3, native
+ASan/UBSan, Pilot and Node Wasm. The adapters also passed three size
+tests. The generator matched ten million text calls, all 1,112,064
+Unicode scalars and 4,320 geometry cases. It counted 997 arithmetic
+NaN bit differences and zero differences outside that class.
+
+[observed] Both style suites passed 153 tests. The integrated suite
+reached 18 distinct timeline bindings on this run. The SVG suite
+passed 30 on each side and reached none. All 32 directed changes,
+24 individual binding skips and [26 public method skips](entries.json)
+were detected. The evidence distinguishes these independent tests
+from the four sampled mutation sweeps.
+
+[observed] The repository gate ran for 60.01 seconds and timed out
+in the reference check. Running each command separately passed all
+four checks, including 22 cap tests and 2,549 references in 83,027
+files with zero errors and zero unchecked references.
+
+[observed] The [lowering dependent](dependent.json) passed 205
+ordinary tests and three separately enabled operand tests on each
+build. It reached publication, the grammar, range projection, edge
+projection and offset payloads. Skipping publication or injecting
+a parser refusal failed the original animation-range regression.

@@ -13,7 +13,7 @@
     ],
     "refused": {
       "AnimationRange::parse": {
-        "binding": "ks_timeline_parse",
+        "binding": "ks_time_read",
         "exit": 0,
         "output_changed": true
       },
@@ -23,7 +23,7 @@
         "output_changed": true
       },
       "AnimationTimeline::parse": {
-        "binding": "ks_timeline_parse",
+        "binding": "ks_time_read",
         "exit": 0,
         "output_changed": true
       },
@@ -33,7 +33,7 @@
         "output_changed": true
       },
       "TimelineScope::parse": {
-        "binding": "ks_timeline_parse",
+        "binding": "ks_time_read",
         "exit": 0,
         "output_changed": true
       },
@@ -43,7 +43,7 @@
         "output_changed": true
       },
       "TimelineName::parse": {
-        "binding": "ks_timeline_parse",
+        "binding": "ks_time_read",
         "exit": 0,
         "output_changed": true
       },
@@ -53,7 +53,7 @@
         "output_changed": true
       },
       "DragTimeline::parse": {
-        "binding": "ks_timeline_parse",
+        "binding": "ks_time_read",
         "exit": 0,
         "output_changed": true
       },
@@ -63,7 +63,7 @@
         "output_changed": true
       },
       "ViewTimelineInset::parse": {
-        "binding": "ks_timeline_parse",
+        "binding": "ks_time_read",
         "exit": 0,
         "output_changed": true
       },
@@ -73,7 +73,7 @@
         "output_changed": true
       },
       "link": {
-        "binding": "ks_timeline_link",
+        "binding": "ks_time_publish",
         "exit": 0,
         "output_changed": true
       },
@@ -88,7 +88,7 @@
         "output_changed": true
       },
       "AnimationTimeline::anonymous": {
-        "binding": "ks_timeline_parse",
+        "binding": "ks_time_read",
         "exit": -6,
         "output_changed": true
       },
@@ -118,12 +118,12 @@
         "output_changed": true
       },
       "RangeName::offsets": {
-        "binding": "ks_range_name_offsets",
+        "binding": "ks_time_offsets",
         "exit": -6,
         "output_changed": true
       },
       "AnimationRange::place": {
-        "binding": "ks_animation_range_place",
+        "binding": "ks_time_place",
         "exit": -6,
         "output_changed": true
       },

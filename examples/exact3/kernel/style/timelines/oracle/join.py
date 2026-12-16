@@ -61,6 +61,7 @@ def imports(c, work):
         shutil.copyfile(Path("shared/oracle")/src.name, src)
         result = json.loads(c.run(c.laser, "test", src, "--json"))
         assert result["ok"] and result["passed"] and result["arms"] == c.arms
+        assert len(result["entries"]) == 1 and result["entries"][0]["status"] == "complete"
         wasm = module/(name+".wasm")
         c.run(c.laser, "build", src, "--release", "--lean", "--target=wasm32",
               "-o", wasm, "--json")

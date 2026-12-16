@@ -1,11 +1,15 @@
-use super::{k, offset, packed, read, write_css, Words};
+use super::{k, packed, read, side, write_css, Words};
 pub(super) fn unpack(v: Words) -> ViewTimelineInset {
-    ViewTimelineInset([v[3], v[4]].map(|n| (n != 2 << 32).then(|| offset(n))))
+    let slots = k::ks_view_timeline_inset(&v).unwrap();
+    ViewTimelineInset(
+        [slots.start, slots.end].map(|slot| (slot != u32::MAX).then(|| side(&v, slot))),
+    )
 }
 impl TimelineName {
     pub fn parse(css: &str) -> Option<Self> {
         let (v, t) = read(3, css)?;
-        Some(Self((v[0] != 0).then_some(t)))
+        let row = k::ks_timeline_name(&v).unwrap();
+        Some(Self((row.text != u32::MAX).then_some(t)))
     }
     pub fn css(&self) -> String {
         write_css(

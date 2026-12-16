@@ -1,15 +1,10 @@
-use super::{k, name, offset, packed, read, write_css, Words};
+use super::{k, name, packed, read, side, write_css, Words};
 use RangeName::*;
 pub(super) const NAMES: [RangeName; 6] = [Cover, Contain, Entry, Exit, EntryCrossing, ExitCrossing];
-fn zero_signs() -> u32 {
+fn zero_probe() -> [u64; 4] {
     let a = std::hint::black_box(0.0_f64);
     let b = std::hint::black_box(-0.0_f64);
-    [a.min(b), b.min(a), a.max(b), b.max(a)]
-        .into_iter()
-        .enumerate()
-        .fold(0, |mask, (i, v)| {
-            mask | ((v.is_sign_negative() as u32) << i)
-        })
+    [a.min(b), b.min(a), a.max(b), b.max(a)].map(f64::to_bits)
 }
 impl Offset {
     pub fn along(self, start: f64, end: f64) -> f64 {
@@ -23,9 +18,9 @@ impl RangeName {
     }
     pub fn offsets(self, start: f64, size: f64, port: f64, inset: [f64; 2]) -> [f64; 2] {
         let mut result = [0; 2];
-        assert!(k::ks_range_name_offsets(
+        assert!(k::ks_time_offsets(
             self as u32 + 1,
-            zero_signs(),
+            &zero_probe(),
             &[start, size, port, inset[0], inset[1]].map(f64::to_bits),
             &mut result
         )
@@ -36,10 +31,14 @@ impl RangeName {
 impl AnimationRange {
     pub fn parse(css: &str) -> Option<Self> {
         let (v, _) = read(4, css)?;
-        Some(Self((v[0] != 0).then(|| {
-            std::array::from_fn(|i| RangeEdge {
-                name: name(v[1 + i]),
-                offset: offset(v[3 + i]),
+        let slots = k::ks_animation_range(&v).unwrap();
+        Some(Self((slots.start != u32::MAX).then(|| {
+            [slots.start, slots.end].map(|slot| {
+                let edge = k::ks_range_edge(&v, slot).unwrap();
+                RangeEdge {
+                    name: (edge.name != u32::MAX).then(|| NAMES[edge.name as usize]),
+                    offset: side(&v, edge.offset),
+                }
             })
         })))
     }
@@ -71,18 +70,25 @@ impl AnimationRange {
         named: impl Fn(RangeName) -> Option<[f64; 2]>,
     ) -> [f64; 2] {
         let v = self.words();
-        let mut basis = [0; 6];
-        let mut flags = 0u32;
-        basis[..2].copy_from_slice(&whole.map(f64::to_bits));
-        for i in 0..2 {
-            let key = k::ks_animation_range_request(&v, i as u32).unwrap();
-            if let Some(pair) = name(key.into()).and_then(&named) {
-                basis[2 + 2 * i..4 + 2 * i].copy_from_slice(&pair.map(f64::to_bits));
-                flags |= 1 << i;
-            }
-        }
+        let replies = [0, 1].map(|edge| {
+            let key = k::ks_range_request(&v, edge).unwrap();
+            name(key.into())
+                .and_then(&named)
+                .map(|p| p.map(f64::to_bits))
+        });
+        let [start, end] = replies
+            .each_ref()
+            .map(|p| p.as_ref().map_or(&[][..], |a| a.as_slice()));
         let mut result = [0; 2];
-        assert!(k::ks_animation_range_place(&v, &basis, flags, zero_signs(), &mut result).unwrap());
+        assert!(k::ks_time_place(
+            &v,
+            &whole.map(f64::to_bits),
+            start,
+            end,
+            &zero_probe(),
+            &mut result
+        )
+        .unwrap());
         result.map(f64::from_bits)
     }
 }

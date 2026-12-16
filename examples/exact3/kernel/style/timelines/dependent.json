@@ -13,8 +13,8 @@
       "CARGO_PROFILE_RELEASE_LTO=off cargo test --release --offline --locked --manifest-path $CARGO_TARGET_DIR/timelines-run/lower-stock/Cargo.toml --target-dir $CARGO_TARGET_DIR/lower-stock -p contract-lower --test operand_limits -- --ignored --test-threads=1",
       "CARGO_PROFILE_RELEASE_LTO=off RUSTFLAGS='-Ldependency=$CARGO_TARGET_DIR/timelines-run/lower-controls --extern=laser_style=$CARGO_TARGET_DIR/timelines-run/lower-controls/liblaser_style.rlib' RUSTDOCFLAGS='-Ldependency=$CARGO_TARGET_DIR/timelines-run/lower-controls --extern=laser_style=$CARGO_TARGET_DIR/timelines-run/lower-controls/liblaser_style.rlib' KS_TRACE_PATH=$CARGO_TARGET_DIR/timelines-run/lower.trace cargo test --release --offline --locked --manifest-path $CARGO_TARGET_DIR/timelines-run/lower-overlay/Cargo.toml --target-dir $CARGO_TARGET_DIR/lower-overlay -p contract-lower --no-fail-fast -- --test-threads=2",
       "CARGO_PROFILE_RELEASE_LTO=off RUSTFLAGS='-Ldependency=$CARGO_TARGET_DIR/timelines-run/lower-controls --extern=laser_style=$CARGO_TARGET_DIR/timelines-run/lower-controls/liblaser_style.rlib' RUSTDOCFLAGS='-Ldependency=$CARGO_TARGET_DIR/timelines-run/lower-controls --extern=laser_style=$CARGO_TARGET_DIR/timelines-run/lower-controls/liblaser_style.rlib' KS_TRACE_PATH=$CARGO_TARGET_DIR/timelines-run/lower.trace cargo test --release --offline --locked --manifest-path $CARGO_TARGET_DIR/timelines-run/lower-overlay/Cargo.toml --target-dir $CARGO_TARGET_DIR/lower-overlay -p contract-lower --test operand_limits -- --ignored --test-threads=1",
-      "CARGO_PROFILE_RELEASE_LTO=off RUSTFLAGS='-Ldependency=$CARGO_TARGET_DIR/timelines-run/lower-controls --extern=laser_style=$CARGO_TARGET_DIR/timelines-run/lower-controls/liblaser_style.rlib' RUSTDOCFLAGS='-Ldependency=$CARGO_TARGET_DIR/timelines-run/lower-controls --extern=laser_style=$CARGO_TARGET_DIR/timelines-run/lower-controls/liblaser_style.rlib' KS_TRACE_PATH=$CARGO_TARGET_DIR/timelines-run/lower.trace KS_SKIP_K=ks_timeline_link cargo test --release --offline --locked --manifest-path $CARGO_TARGET_DIR/timelines-run/lower-overlay/Cargo.toml --target-dir $CARGO_TARGET_DIR/lower-overlay -p contract-lower --test llp1245_regressions transition_and_range_accept_disabled_and_step_timing -- --exact",
-      "CARGO_PROFILE_RELEASE_LTO=off RUSTFLAGS='-Ldependency=$CARGO_TARGET_DIR/timelines-run/lower-controls --extern=laser_style=$CARGO_TARGET_DIR/timelines-run/lower-controls/liblaser_style.rlib' RUSTDOCFLAGS='-Ldependency=$CARGO_TARGET_DIR/timelines-run/lower-controls --extern=laser_style=$CARGO_TARGET_DIR/timelines-run/lower-controls/liblaser_style.rlib' KS_TRACE_PATH=$CARGO_TARGET_DIR/timelines-run/lower.trace KS_SKIP_K=ks_timeline_parse cargo test --release --offline --locked --manifest-path $CARGO_TARGET_DIR/timelines-run/lower-overlay/Cargo.toml --target-dir $CARGO_TARGET_DIR/lower-overlay -p contract-lower --test llp1245_regressions transition_and_range_accept_disabled_and_step_timing -- --exact"
+      "CARGO_PROFILE_RELEASE_LTO=off RUSTFLAGS='-Ldependency=$CARGO_TARGET_DIR/timelines-run/lower-controls --extern=laser_style=$CARGO_TARGET_DIR/timelines-run/lower-controls/liblaser_style.rlib' RUSTDOCFLAGS='-Ldependency=$CARGO_TARGET_DIR/timelines-run/lower-controls --extern=laser_style=$CARGO_TARGET_DIR/timelines-run/lower-controls/liblaser_style.rlib' KS_TRACE_PATH=$CARGO_TARGET_DIR/timelines-run/lower.trace KS_SKIP_K=ks_time_publish cargo test --release --offline --locked --manifest-path $CARGO_TARGET_DIR/timelines-run/lower-overlay/Cargo.toml --target-dir $CARGO_TARGET_DIR/lower-overlay -p contract-lower --test llp1245_regressions transition_and_range_accept_disabled_and_step_timing -- --exact",
+      "CARGO_PROFILE_RELEASE_LTO=off RUSTFLAGS='-Ldependency=$CARGO_TARGET_DIR/timelines-run/lower-controls --extern=laser_style=$CARGO_TARGET_DIR/timelines-run/lower-controls/liblaser_style.rlib' RUSTDOCFLAGS='-Ldependency=$CARGO_TARGET_DIR/timelines-run/lower-controls --extern=laser_style=$CARGO_TARGET_DIR/timelines-run/lower-controls/liblaser_style.rlib' KS_TRACE_PATH=$CARGO_TARGET_DIR/timelines-run/lower.trace KS_SKIP_K=ks_time_read cargo test --release --offline --locked --manifest-path $CARGO_TARGET_DIR/timelines-run/lower-overlay/Cargo.toml --target-dir $CARGO_TARGET_DIR/lower-overlay -p contract-lower --test llp1245_regressions transition_and_range_accept_disabled_and_step_timing -- --exact"
     ],
     "lower-stock": {
       "passed": 205,
@@ -27,13 +27,15 @@
       "passed_separately": 3
     },
     "bindings": [
-      "ks_timeline_is_linked",
-      "ks_timeline_link",
-      "ks_timeline_parse"
+      "ks_animation_range",
+      "ks_range_edge",
+      "ks_time_publish",
+      "ks_time_read",
+      "ks_time_side"
     ],
     "refused": {
-      "ks_timeline_link": "transition_and_range_accept_disabled_and_step_timing",
-      "ks_timeline_parse": "transition_and_range_accept_disabled_and_step_timing"
+      "ks_time_publish": "transition_and_range_accept_disabled_and_step_timing",
+      "ks_time_read": "transition_and_range_accept_disabled_and_step_timing"
     }
   },
   "wasm32": {},
@@ -41,5 +43,5 @@
   "failures": [],
   "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "library_sha256": "4069087fe0e639830c73d69e79ae6c44fcdbab2cbb14b75df231c394fabe0f78"
+  "library_sha256": "1c9f8d9f32cb62e7ba41dcefaeafe63c6e23637dfd9d1c00908c286fb489a4cf"
 }

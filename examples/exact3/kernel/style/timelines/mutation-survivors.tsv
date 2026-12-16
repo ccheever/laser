@@ -1,2 +1,3 @@
 file	line	change	reason
-range.lsrk	123	> -> >=	The preceding a==b branch already returns for every equal pair including opposite zeros. For unordered operands both comparisons are false.
+range.lsrk	140	< -> <=	Only equality differs. The next line always replaces lo on equality, including opposite zeros. Unordered comparisons are false either way.
+range.lsrk	197	and -> or	The only caller of the private helper checks whole.len==2 and allocates exactly six basis words. Both clauses hold for every reachable call.

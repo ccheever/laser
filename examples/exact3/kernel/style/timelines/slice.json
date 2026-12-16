@@ -9,15 +9,15 @@
     ]
   },
   "rung1": {
-    "sha256": "cacdbf28b4228efddae022793bbbf6f8f0f0c283f77ff379147183466d4f5e3c",
+    "sha256": "4889546a439ebc2ca118751f738ca20d4df0f42d557b2428a53b7ae3cbf34a10",
     "commands": [
       "$LASER verify $CARGO_TARGET_DIR/ks-build/timelines.lsrk --lean --target=native64 --json"
     ],
     "native64": {
-      "approved": 484,
-      "residual": 278,
-      "functions": 100,
-      "verified": 46
+      "approved": 508,
+      "residual": 288,
+      "functions": 108,
+      "verified": 52
     }
   },
   "rung2": {
@@ -25,7 +25,7 @@
       "$LASER test $CARGO_TARGET_DIR/ks-build/timelines_replay.lsrk --json"
     ],
     "vectors": 2163,
-    "passed": 96,
+    "passed": 97,
     "arms": [
       "native-o3",
       "native-asan-ubsan",

@@ -37,9 +37,10 @@ fn read(mode: u32, s: &str) -> Option<(Words, String)> {
 fn write_css(mode: u32, v: Words, s: &str) -> String {
     convert(|dst| k::ks_timeline_css(mode, &v, s.as_bytes(), dst).unwrap()).unwrap()
 }
-fn offset(v: u64) -> Offset {
-    let x = f32::from_bits(v as u32);
-    match v >> 32 {
+fn side(v: &Words, slot: u32) -> Offset {
+    let row = k::ks_time_side(v, slot).unwrap();
+    let x = f32::from_bits(row.valueBits);
+    match row.tag {
         0 => Offset::Px(x),
         1 => Offset::Percent(x),
         _ => unreachable!(),

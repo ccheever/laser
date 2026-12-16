@@ -44,17 +44,17 @@
     }
   },
   "rung1": {
-    "sha256": "60fafe8f6e534c9eb4fa042ba9e09199940b1f4bf1c617c4944dacd5ed07ba52",
+    "sha256": "89dbe24b15e393076951c58ffbb7b207250851a14f2985813c664b51c80a3a32",
     "compiler_sha256": "5911b51695c3560d11dcb6f11c8d3907d87afd785ae9dd6d5294c773ed2ef901",
     "commands": [
       "$LASER verify $CARGO_TARGET_DIR/timelines-run/style.lsrk --lean --target=native64 --json",
       "$LASER build $CARGO_TARGET_DIR/timelines-run/style.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/timelines-run/abi --static-lib $CARGO_TARGET_DIR/timelines-run/abi/libstyle.a --json"
     ],
     "native64": {
-      "approved": 8416,
-      "residual": 3867,
-      "functions": 1527,
-      "verified": 858
+      "approved": 9325,
+      "residual": 4186,
+      "functions": 1758,
+      "verified": 1011
     }
   },
   "rung2": {},
@@ -65,10 +65,10 @@
       "$LASER build $CARGO_TARGET_DIR/timelines-run/style.lsrk --release --lean --target=wasm32 -o $CARGO_TARGET_DIR/timelines-run/style.wasm --json"
     ],
     "wasm32": {
-      "approved": 8416,
-      "residual": 3867,
-      "functions": 1527,
-      "verified": 858
+      "approved": 9325,
+      "residual": 4186,
+      "functions": 1758,
+      "verified": 1011
     }
   },
   "crate_rung3": false,

@@ -209,3 +209,43 @@ fn test_ks_timeline_invalid() -> bool:
 	v[1]=2
 	if ks_timeline_css(mode: 0,v: v.as_slice(),text: b"--a",edit dst: dst.as_mut_slice())!= -1: return false
 	return true
+
+@export_abi
+fn test_ks_time_replies() -> bool:
+	var v: FixedArray[u64,5]=fixed_new()
+	var pair: FixedArray[u64,2]=fixed_new()
+	var data: FixedArray[u64,10]=fixed_new()
+	var dst: FixedArray[u64,2]=fixed_new()
+	v[0]=1
+	v[1]=1
+	v[2]=1
+	v[3]=KS_TIME_END
+	v[4]=KS_TIME_START
+	pair[0]=f64_to_bits(3.0)
+	pair[1]=f64_to_bits(4.0)
+	data[0]=f64_to_bits(1.0)
+	data[1]=f64_to_bits(2.0)
+	data[5]=f64_to_bits(8.0)
+	let whole=pair.as_slice()
+	let first=data.as_slice().take(2)
+	let second=data.as_slice().tail(5).take(2)
+	let empty=whole.take(0)
+	let one=whole.take(1)
+	let row=v.as_slice()
+	if ks_range_request(v: row,edge: 0)!=1 or ks_range_request(v: row,edge: 1)!=1: return false
+	if not ks_time_place(v: row,whole:,start: first,end: second,probe: empty,edit dst: dst.as_mut_slice()): return false
+	if dst[0]!=first[1] or dst[1]!=second[0]: return false
+	if not ks_time_place(v: row,whole:,start: empty,end: second,probe: empty,edit dst: dst.as_mut_slice()): return false
+	if dst[0]!=whole[1] or dst[1]!=second[0]: return false
+	if not ks_time_place(v: row,whole:,start: first,end: empty,probe: empty,edit dst: dst.as_mut_slice()): return false
+	if dst[0]!=first[1] or dst[1]!=whole[0]: return false
+	if ks_time_place(v: row,whole: one,start: empty,end: empty,probe: empty,edit dst: dst.as_mut_slice()): return false
+	if ks_time_place(v: row,whole:,start: one,end: empty,probe: empty,edit dst: dst.as_mut_slice()): return false
+	if ks_time_place(v: row,whole:,start: empty,end: one,probe: empty,edit dst: dst.as_mut_slice()): return false
+	if ks_time_place(v: row,whole:,start: empty,end: empty,probe: one,edit dst: dst.as_mut_slice()): return false
+	if ks_time_offsets(key: 1,probe: one,inputs: data.as_slice(),edit dst: dst.as_mut_slice()): return false
+	if not ks_time_offsets(key: 1,probe: empty,inputs: data.as_slice(),edit dst: dst.as_mut_slice()): return false
+	if dst[0]!=first[0] or dst[1]!=whole[0]: return false
+	if ks_time_measured(v: row,whole:,measurements: data.as_slice(),available: 3,probe: one,edit dst: dst.as_mut_slice())!=0xffffffff: return false
+	if ks_time_measured(v: row,whole:,measurements: data.as_slice(),available: 3,probe: empty,edit dst: dst.as_mut_slice())!=17: return false
+	return dst[0]==whole[0] and dst[1]==second[0]

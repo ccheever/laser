@@ -50,7 +50,7 @@
     }
   },
   "rung1": {
-    "sha256": "60fafe8f6e534c9eb4fa042ba9e09199940b1f4bf1c617c4944dacd5ed07ba52",
+    "sha256": "89dbe24b15e393076951c58ffbb7b207250851a14f2985813c664b51c80a3a32",
     "compiler_sha256": "5911b51695c3560d11dcb6f11c8d3907d87afd785ae9dd6d5294c773ed2ef901",
     "commands": [
       "$LASER verify $CARGO_TARGET_DIR/timelines-bench/style.lsrk --lean --target=native64 --json",
@@ -58,10 +58,10 @@
       "rustc -O --edition=2021 --crate-name laser_style --crate-type rlib $CARGO_TARGET_DIR/timelines-bench/abi/style.rs -Lnative=$CARGO_TARGET_DIR/timelines-bench/abi -lstatic=style --out-dir $CARGO_TARGET_DIR/timelines-bench/abi"
     ],
     "native64": {
-      "approved": 8416,
-      "residual": 3867,
-      "functions": 1527,
-      "verified": 858
+      "approved": 9325,
+      "residual": 4186,
+      "functions": 1758,
+      "verified": 1011
     }
   },
   "rung2": {},
@@ -145,140 +145,140 @@
       "samples": [
         {
           "stock": {
-            "ns": 102652667,
+            "ns": 125282375,
+            "peak_rss_bytes": 2965504
+          },
+          "integrated": {
+            "ns": 215903583,
+            "peak_rss_bytes": 2605056
+          },
+          "control": {
+            "ns": 188983125,
+            "peak_rss_bytes": 2965504
+          }
+        },
+        {
+          "stock": {
+            "ns": 361328083,
+            "peak_rss_bytes": 3080192
+          },
+          "control": {
+            "ns": 169720166,
+            "peak_rss_bytes": 3031040
+          },
+          "integrated": {
+            "ns": 552362500,
+            "peak_rss_bytes": 2654208
+          }
+        },
+        {
+          "control": {
+            "ns": 157740459,
+            "peak_rss_bytes": 2965504
+          },
+          "stock": {
+            "ns": 174317625,
+            "peak_rss_bytes": 2916352
+          },
+          "integrated": {
+            "ns": 339965209,
+            "peak_rss_bytes": 2654208
+          }
+        },
+        {
+          "control": {
+            "ns": 144298292,
+            "peak_rss_bytes": 3014656
+          },
+          "integrated": {
+            "ns": 367618917,
+            "peak_rss_bytes": 2670592
+          },
+          "stock": {
+            "ns": 177243875,
+            "peak_rss_bytes": 3014656
+          }
+        },
+        {
+          "integrated": {
+            "ns": 421067584,
+            "peak_rss_bytes": 2670592
+          },
+          "control": {
+            "ns": 312820208,
+            "peak_rss_bytes": 3014656
+          },
+          "stock": {
+            "ns": 264895500,
+            "peak_rss_bytes": 2949120
+          }
+        },
+        {
+          "integrated": {
+            "ns": 683954958,
+            "peak_rss_bytes": 2605056
+          },
+          "stock": {
+            "ns": 296990584,
+            "peak_rss_bytes": 3031040
+          },
+          "control": {
+            "ns": 238290208,
+            "peak_rss_bytes": 3031040
+          }
+        },
+        {
+          "stock": {
+            "ns": 106453500,
+            "peak_rss_bytes": 2949120
+          },
+          "integrated": {
+            "ns": 324310709,
+            "peak_rss_bytes": 2621440
+          },
+          "control": {
+            "ns": 287954833,
+            "peak_rss_bytes": 2949120
+          }
+        },
+        {
+          "stock": {
+            "ns": 241415542,
+            "peak_rss_bytes": 2965504
+          },
+          "control": {
+            "ns": 537341292,
+            "peak_rss_bytes": 2916352
+          },
+          "integrated": {
+            "ns": 759113542,
+            "peak_rss_bytes": 2621440
+          }
+        },
+        {
+          "control": {
+            "ns": 430881292,
+            "peak_rss_bytes": 3031040
+          },
+          "stock": {
+            "ns": 128950334,
             "peak_rss_bytes": 2883584
           },
           "integrated": {
-            "ns": 149512375,
-            "peak_rss_bytes": 2654208
-          },
-          "control": {
-            "ns": 82622375,
-            "peak_rss_bytes": 2916352
-          }
-        },
-        {
-          "stock": {
-            "ns": 84456209,
-            "peak_rss_bytes": 2916352
-          },
-          "control": {
-            "ns": 92606292,
-            "peak_rss_bytes": 2916352
-          },
-          "integrated": {
-            "ns": 126625792,
-            "peak_rss_bytes": 2654208
-          }
-        },
-        {
-          "control": {
-            "ns": 104161041,
-            "peak_rss_bytes": 2949120
-          },
-          "stock": {
-            "ns": 95263208,
-            "peak_rss_bytes": 2949120
-          },
-          "integrated": {
-            "ns": 119792125,
-            "peak_rss_bytes": 2637824
-          }
-        },
-        {
-          "control": {
-            "ns": 83583792,
-            "peak_rss_bytes": 2949120
-          },
-          "integrated": {
-            "ns": 122751708,
-            "peak_rss_bytes": 2621440
-          },
-          "stock": {
-            "ns": 85573500,
-            "peak_rss_bytes": 2949120
-          }
-        },
-        {
-          "integrated": {
-            "ns": 118352833,
-            "peak_rss_bytes": 2637824
-          },
-          "control": {
-            "ns": 158083334,
-            "peak_rss_bytes": 2916352
-          },
-          "stock": {
-            "ns": 117556125,
-            "peak_rss_bytes": 2949120
-          }
-        },
-        {
-          "integrated": {
-            "ns": 193208125,
-            "peak_rss_bytes": 2637824
-          },
-          "stock": {
-            "ns": 86271958,
-            "peak_rss_bytes": 2998272
-          },
-          "control": {
-            "ns": 87782375,
-            "peak_rss_bytes": 2981888
-          }
-        },
-        {
-          "stock": {
-            "ns": 92464291,
-            "peak_rss_bytes": 2981888
-          },
-          "integrated": {
-            "ns": 131857041,
-            "peak_rss_bytes": 2621440
-          },
-          "control": {
-            "ns": 102356125,
-            "peak_rss_bytes": 2932736
-          }
-        },
-        {
-          "stock": {
-            "ns": 86753791,
-            "peak_rss_bytes": 2981888
-          },
-          "control": {
-            "ns": 80928375,
-            "peak_rss_bytes": 3014656
-          },
-          "integrated": {
-            "ns": 115314625,
-            "peak_rss_bytes": 2637824
-          }
-        },
-        {
-          "control": {
-            "ns": 87794667,
-            "peak_rss_bytes": 2899968
-          },
-          "stock": {
-            "ns": 111116333,
-            "peak_rss_bytes": 3014656
-          },
-          "integrated": {
-            "ns": 174691708,
-            "peak_rss_bytes": 2654208
+            "ns": 147982000,
+            "peak_rss_bytes": 2605056
           }
         }
       ],
       "paired_change_pct": {
-        "median": 43.44593594979753,
-        "minimum": 0.6777256395615217,
-        "maximum": 123.95240525316464
+        "median": 95.02629696796294,
+        "minimum": 14.758911752799332,
+        "maximum": 214.44269731399478
       },
       "control_change_pct": {
-        "median": 1.7507623972090602,
-        "minimum": -20.988513002854404,
-        "maximum": 34.47477449601202
+        "median": 18.09192983648269,
+        "minimum": -53.028791841789946,
+        "maximum": 234.14515390088093
       },
       "answers": [
         "Some(\"--dismiss x\")",
@@ -304,140 +304,140 @@
       "samples": [
         {
           "stock": {
-            "ns": 27514375,
+            "ns": 16283666,
             "peak_rss_bytes": 2555904
           },
           "integrated": {
-            "ns": 95103792,
+            "ns": 117521083,
             "peak_rss_bytes": 2572288
           },
           "control": {
-            "ns": 10939792,
+            "ns": 21147917,
             "peak_rss_bytes": 2555904
           }
         },
         {
           "stock": {
-            "ns": 13389167,
+            "ns": 16549500,
             "peak_rss_bytes": 2555904
           },
           "control": {
-            "ns": 57824959,
+            "ns": 14266834,
             "peak_rss_bytes": 2555904
           },
           "integrated": {
-            "ns": 109212250,
-            "peak_rss_bytes": 2572288
-          }
-        },
-        {
-          "control": {
-            "ns": 10025458,
-            "peak_rss_bytes": 2555904
-          },
-          "stock": {
-            "ns": 23494541,
-            "peak_rss_bytes": 2555904
-          },
-          "integrated": {
-            "ns": 94805041,
+            "ns": 134431083,
             "peak_rss_bytes": 2572288
           }
         },
         {
           "control": {
-            "ns": 12314375,
+            "ns": 23181667,
+            "peak_rss_bytes": 2555904
+          },
+          "stock": {
+            "ns": 15952833,
             "peak_rss_bytes": 2555904
           },
           "integrated": {
-            "ns": 96504791,
+            "ns": 117990208,
+            "peak_rss_bytes": 2572288
+          }
+        },
+        {
+          "control": {
+            "ns": 12185291,
+            "peak_rss_bytes": 2539520
+          },
+          "integrated": {
+            "ns": 139483542,
             "peak_rss_bytes": 2572288
           },
           "stock": {
-            "ns": 13369833,
+            "ns": 13498167,
             "peak_rss_bytes": 2555904
           }
         },
         {
           "integrated": {
-            "ns": 123910875,
-            "peak_rss_bytes": 2588672
-          },
-          "control": {
-            "ns": 11664875,
-            "peak_rss_bytes": 2555904
-          },
-          "stock": {
-            "ns": 15002917,
-            "peak_rss_bytes": 2555904
-          }
-        },
-        {
-          "integrated": {
-            "ns": 132451125,
-            "peak_rss_bytes": 2588672
-          },
-          "stock": {
-            "ns": 11238708,
-            "peak_rss_bytes": 2555904
-          },
-          "control": {
-            "ns": 16579125,
-            "peak_rss_bytes": 2555904
-          }
-        },
-        {
-          "stock": {
-            "ns": 27155667,
-            "peak_rss_bytes": 2555904
-          },
-          "integrated": {
-            "ns": 86301125,
+            "ns": 118930958,
             "peak_rss_bytes": 2572288
           },
           "control": {
-            "ns": 19618584,
+            "ns": 19663708,
+            "peak_rss_bytes": 2555904
+          },
+          "stock": {
+            "ns": 68876375,
+            "peak_rss_bytes": 2555904
+          }
+        },
+        {
+          "integrated": {
+            "ns": 134819125,
+            "peak_rss_bytes": 2572288
+          },
+          "stock": {
+            "ns": 13258250,
+            "peak_rss_bytes": 2555904
+          },
+          "control": {
+            "ns": 13499916,
             "peak_rss_bytes": 2555904
           }
         },
         {
           "stock": {
-            "ns": 22362375,
-            "peak_rss_bytes": 2555904
-          },
-          "control": {
-            "ns": 24072291,
+            "ns": 13176125,
             "peak_rss_bytes": 2555904
           },
           "integrated": {
-            "ns": 113275917,
-            "peak_rss_bytes": 2588672
+            "ns": 125790208,
+            "peak_rss_bytes": 2572288
+          },
+          "control": {
+            "ns": 29387416,
+            "peak_rss_bytes": 2555904
+          }
+        },
+        {
+          "stock": {
+            "ns": 24185292,
+            "peak_rss_bytes": 2555904
+          },
+          "control": {
+            "ns": 16576166,
+            "peak_rss_bytes": 2555904
+          },
+          "integrated": {
+            "ns": 120882791,
+            "peak_rss_bytes": 2572288
           }
         },
         {
           "control": {
-            "ns": 15647500,
+            "ns": 13054125,
             "peak_rss_bytes": 2555904
           },
           "stock": {
-            "ns": 14418667,
+            "ns": 19220834,
             "peak_rss_bytes": 2555904
           },
           "integrated": {
-            "ns": 91835208,
-            "peak_rss_bytes": 2588672
+            "ns": 177053917,
+            "peak_rss_bytes": 2572288
           }
         }
       ],
       "paired_change_pct": {
-        "median": 536.918849710587,
-        "minimum": 217.80152923513168,
-        "maximum": 1078.526259424126
+        "median": 712.2969455270552,
+        "minimum": 72.67307984777074,
+        "maximum": 933.3517284235704
       },
       "control_change_pct": {
-        "median": -7.894324484082937,
-        "minimum": -60.239721963519074,
-        "maximum": 331.8786896899561
+        "median": -9.726328026612796,
+        "minimum": -71.45072167343301,
+        "maximum": 123.03534612793973
       },
       "answers": [
         "[4636737291354636288, 4643985272004935680]",
