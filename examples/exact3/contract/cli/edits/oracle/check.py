@@ -43,13 +43,37 @@ def stage():
     for path in [repo.parent/'shared.lsrk', *repo.glob('*.lsrk')]:
         shutil.copyfile(path,work/path.name)
 
+def sweep(name):
+    # Restrict reuse to this module's entire transitive input set, including
+    # the compiler. Workspaces shared with other CLI groups can be upgraded.
+    import samples, hashlib
+    cached=work/(name+'-audit.json')
+    if cached.exists():
+        prior=json.loads(cached.read_text())
+        if prior.get('compiler_pin')!=evidence['compiler_pin']:
+            cached.unlink()
+    original=samples.inputs
+    def inputs(mod,directory,path,command,**kwargs):
+        files=[Path(__file__),oracle/'replay.py',oracle/(name+'.tsv')]
+        h=hashlib.sha256(evidence['compiler_pin'].encode())
+        for file in files:
+            h.update(file.read_bytes())
+        return original(mod,directory,path/name,command+h.hexdigest(),imports=True)
+    samples.inputs=inputs
+    try:
+        audit(name)
+    finally:
+        samples.inputs=original
+
 def main():
     stage()
     evidence['rustc_version']=run(2,'rustc',['rustc','--version'],cwd=rust).strip()
     assert evidence['rustc_version'].split()[1]==re.search(r'channel = "([^"]+)"',(rust/'rust-toolchain.toml').read_text())[1]
     assert evidence['compiler_pin'] in run(1,'pin',[laser,'--version'])
     run(2,'cargo',['cargo','build','--offline','--locked','--release','-p','contract','--lib','--message-format=json'],cwd=rust)
-    modules={'span':spans}
+    import replay
+    modules={'span':spans,'formatting':lambda:replay.formatting(answers,lit)}
+    if sys.argv[1:]==['bench']: modules={'span':spans}
     for name,generate in modules.items():
         run(1,'verify_'+name,[laser,'verify',name+'.lsrk','--lean'])
         run(1,'build_'+name,[laser,'build',name+'.lsrk','--release','--lean','--emit-abi','abi','--static-lib','lib'+name+'.a'])
@@ -73,7 +97,7 @@ def main():
         print(result.stdout.read().decode(),end='')
         print('peak_rss_bytes',usage.ru_maxrss*(1 if sys.platform=='darwin' else 1024))
     else:
-        for name in modules: audit(name)
+        for name in modules: sweep(name)
 
 if sys.argv[1:]==['bench']:
     main()

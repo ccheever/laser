@@ -33,6 +33,30 @@
         "exit": 0,
         "approved": 222,
         "residual": 44
+      },
+      {
+        "name": "verify_formatting",
+        "cwd": "$WORK",
+        "command": "$LASER verify formatting.lsrk --lean",
+        "exit": 0,
+        "approved": 3,
+        "residual": 0
+      },
+      {
+        "name": "build_formatting",
+        "cwd": "$WORK",
+        "command": "$LASER build formatting.lsrk --release --lean --emit-abi abi --static-lib libformatting.a",
+        "exit": 0,
+        "approved": 66,
+        "residual": 41
+      },
+      {
+        "name": "build_formatting_wasm",
+        "cwd": "$WORK",
+        "command": "$LASER build formatting_wasm.lsrk --release --lean --target=wasm32 --wasm-export laser_test_cli_format_0 --wasm-export laser_test_cli_format_1 --wasm-export laser_test_cli_format_2 --wasm-export laser_test_cli_format_3 --wasm-export laser_test_cli_format_4 --wasm-export laser_test_cli_format_5 --wasm-export laser_test_cli_format_6 --wasm-export laser_test_cli_format_7 --wasm-export laser_test_cli_format_8 --wasm-export laser_test_cli_format_9 --wasm-export laser_test_cli_format_10 --wasm-export laser_test_cli_format_11 --wasm-export laser_test_cli_format_12 --wasm-export laser_test_cli_format_13 --wasm-export laser_test_cli_format_14 --wasm-export laser_test_cli_format_15 --wasm-export laser_test_cli_format_protocol -o formatting_wasm.wasm",
+        "exit": 0,
+        "approved": 69,
+        "residual": 41
       }
     ],
     "2": [
@@ -79,13 +103,43 @@
         "target": "wasm32"
       },
       {
+        "name": "compile_formatting_vectors",
+        "cwd": "$WORK",
+        "command": "rustc @formatting_vectors.args",
+        "exit": 0
+      },
+      {
+        "name": "formatting_answers",
+        "cwd": "$WORK",
+        "command": "./formatting_vectors",
+        "exit": 0,
+        "cases": 16
+      },
+      {
+        "name": "test_formatting",
+        "cwd": "$WORK",
+        "command": "$LASER test formatting_test.lsrk",
+        "exit": 0,
+        "passed": 17,
+        "tests": 17
+      },
+      {
+        "name": "wasm_formatting_wasm",
+        "cwd": "$WORK",
+        "command": "node $CLI/shared/oracle/wasm.js formatting_wasm.wasm test_cli_format_0 test_cli_format_1 test_cli_format_2 test_cli_format_3 test_cli_format_4 test_cli_format_5 test_cli_format_6 test_cli_format_7 test_cli_format_8 test_cli_format_9 test_cli_format_10 test_cli_format_11 test_cli_format_12 test_cli_format_13 test_cli_format_14 test_cli_format_15 test_cli_format_protocol",
+        "exit": 0,
+        "passed": 17,
+        "tests": 17,
+        "target": "wasm32"
+      },
+      {
         "name": "audit_span",
         "cwd": "$WORK/audit",
         "command": "kmutate span.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/span-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test span_test.lsrk'",
         "exit": 1,
         "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-        "inputs_sha256": "946c8e59ec6bf3a468cc06e36ed16ecf2236713620660e75dd70fc065dcf7e5b",
-        "replay_sha256": "c4d329b0bfa7b4888babcbb9f3e9ec5b8aad93e546d7b2f3661a867248e52bfe",
+        "inputs_sha256": "9faccc75acd2dffcbea5bd8d3df7f912cbc9aef52505d448344d2be572ac45fd",
+        "replay_sha256": "9faccc75acd2dffcbea5bd8d3df7f912cbc9aef52505d448344d2be572ac45fd",
         "possible": 78,
         "seeded": 40,
         "refused": 38,
@@ -111,6 +165,20 @@
             "source": "if end_col>col: end=cli_edits_column(src:, first:, last:, col: end_col)"
           }
         ],
+        "timeouts": []
+      },
+      {
+        "name": "audit_formatting",
+        "cwd": "$WORK/audit",
+        "command": "kmutate formatting.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/formatting-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test formatting_test.lsrk'",
+        "exit": 0,
+        "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "inputs_sha256": "99b12e7d9b6ef32376cc1691824cd83ff479a4645970a269232bcbe861d8c0ec",
+        "replay_sha256": "99b12e7d9b6ef32376cc1691824cd83ff479a4645970a269232bcbe861d8c0ec",
+        "possible": 94,
+        "seeded": 40,
+        "refused": 40,
+        "survivors": [],
         "timeouts": []
       }
     ],

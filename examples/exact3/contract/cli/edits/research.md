@@ -22,3 +22,14 @@ bytes. K lost on this workload. No allocation occurs inside the K
 query. Both the line and column calculation retain checked arithmetic.
 Two sampled mutations preserve the result for valid text. The revised
 countdown also makes a missing line-zero refusal observable.
+
+## Formatter
+
+The standalone formatter, parser, app root and source loader are provider
+operations. K consumes their results, chooses standalone or scoped mode,
+checks for uses or member lines, and requests the noncanonical callback
+after each successful load. The Rust harness queries format_source_at on
+the imported style fixture from styles_rows.rs and failure variants. It
+records final bytes, error IDs and callback counts. K replay tests the
+decisions at the provider boundary. Integrated Cargo tests cover the actual
+formatter output. The syntax formatter still runs in Rust.
