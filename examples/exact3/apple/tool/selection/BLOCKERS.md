@@ -9,6 +9,25 @@ borrowed callback would remove the resume protocol. This is the
 documented function-parameter limitation in WORKAROUNDS.md item 15.
 No compiler change is needed for this implementation.
 
+## selection_tests.rs holds back 1,473 lines
+
+The missing capability is inspection of the real release-linked
+objects. The 41 active macOS tests and both Linux registry inputs
+already run against K. The two list forms in
+[the minimal K case](repro/selection_tests.lsrk) end at the exact
+ordered names passed to the Linux registry. Only a Linux release
+link with section collection and nm can establish which symbols
+survived in the executable. The macOS checks also inspect archive
+members, constructors and linked driver sizes. One of them builds
+an archive without a selection call. A K prediction of symbol
+presence would bypass the assertion.
+
+The existing paired controls in ../archives.json show two Canvas
+builds stopped at apple/inputs/captured.rs:728 with E0308 and a
+session build without the requested static archive. These controls
+predate this run. They describe missing host artifacts, with no
+unsupported K construct. The group does not own those builds.
+
 ## Integration and host scope
 
 The stock ignored suspension case at suspension_selection_tests.rs:72
