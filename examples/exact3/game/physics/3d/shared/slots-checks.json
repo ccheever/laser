@@ -40,7 +40,7 @@
   "modules": {
     "slots": {
       "files": {
-        "shared/check_slots.lsrk": "e60b54e1569c44d4be6f28e214ac8614cfb881043927701eb669c0e88b03cb87",
+        "shared/check_slots.lsrk": "13cc331d4e91184876c7a3910c48fddefb4e8f3474ad585cb10eb33bd3fb095c",
         "shared/proxy.lsrk": "b83e5c87f04e36dcc82c7dfe26e5e4f0eb4b3f174a9ea3ef8048fa76bbb989ef",
         "shared/slots.lsrk": "c1803b470c97f8040cdf260543f58613d00752e7399b8d8809a08dae005d78ed"
       },
@@ -51,16 +51,17 @@
         "pilot"
       ],
       "native64": {
-        "approved": 10,
+        "approved": 11,
         "residual": 2
       },
       "wasm32": {
-        "approved": 10,
+        "approved": 11,
         "residual": 2
       },
       "refused_preconditions": [
         "slot_create",
         "slot_store",
+        "slot_reject",
         "slot_next"
       ]
     }

@@ -784,3 +784,14 @@ use the published shape spans and sealed mesh views. The hashes
 of the implementations and direct clients match the recorded
 three-arm, Wasm and verification results. No new layout or
 coverage promotion was needed.
+
+## Slot, gather and sweep mutations
+
+The automatic Derived slot sweep rejected 76 of 79 changes. An odd
+index lookup and an invalid presence tag on a capacity refusal now
+reject two more. The remaining relaxed guard is repeated by
+`p3_proxy_create`. All three updated direct slot tests passed on all
+arms. Each target approved 11 sites with two residuals. The shared
+solver body sweep rejected 32 of 33 changes. The remaining bound is
+repeated by `p3_body_edit`. The two solver projection files rejected
+all 23 gather and 36 sweep changes. No timeouts occurred.
