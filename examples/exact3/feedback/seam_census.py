@@ -53,7 +53,7 @@ def git(*args, **options):
 
 def ledgers(revision):
     """Read only committed blobs. The working tree may be newer or incomplete."""
-    rev = git("rev-parse", "--verify", "--end-of-options", revision + "^{commit}").decode().strip()
+    rev = revision
     names = git("ls-tree", "-r", "--name-only", rev, "--", PREFIX).decode().splitlines()
     paths = [p for p in names if p.endswith(("/SEAMS.tsv", "/coverage.csv"))]
     query = "".join(f"{rev}:{p}\n" for p in paths).encode()
@@ -92,7 +92,7 @@ def census(revision):
                 key = row["rust_path"]
                 if row["kind"] == "api" and not row["rust_lines"]:
                     continue
-                coverage[key].add((int(row["rust_lines"]), row["kind"]))
+                coverage[key].add((int(row["rust_lines"]), row["kind"], row["status"]))
             continue
         crate = path.rsplit("/", 1)[0]
         crates.add(crate)
@@ -136,23 +136,25 @@ def paths_of(seams):
 def counts(seams, rows):
     paths = paths_of(seams)
     src = [p for p in paths if rows[p][1] == "src"]
-    return len(seams), len(src), sum(rows[p][0] for p in src), len(paths), sum(rows[p][0] for p in paths)
+    partial = sum(rows[p][0] for p in src if rows[p][2] == "partial")
+    return (len(seams), len(src), sum(rows[p][0] for p in src), partial,
+            len(paths), sum(rows[p][0] for p in paths))
 
 
 def table(header, records):
     print("| " + " | ".join(header) + " |")
     print("|" + "|".join("---:" if h in ("Open", "Adopted", "Published", "Total", "Source rows",
-                                           "Source lines", "All rows", "All lines", "Rank") else "---"
+                                           "Source lines", "Partial lines", "All rows", "All lines", "Rank") else "---"
                              for h in header) + "|")
     for record in records:
         print("| " + " | ".join(f"{v:,}" if isinstance(v, int) else v for v in record) + " |")
     print()
 
 
-def render(crates, states, opened, rows):
+def render(revision, crates, states, opened, rows):
     print(START)
-    print(f"**{sum(states.values()):,} seams in {len(crates)} crates.**\n")
-    header = ["Open", "Source rows", "Source lines", "All rows", "All lines"]
+    print(f"**{sum(states.values()):,} seams in {len(crates)} crates** at `{revision}`.\n")
+    header = ["Open", "Source rows", "Source lines", "Partial lines", "All rows", "All lines"]
     totals = []
     for kind in (*KINDS, "All"):
         group = [s for s in opened if kind in (s.kind, "All")]
@@ -202,27 +204,28 @@ def main():
     mode.add_argument("--check", action="store_true", help="compare generated tables to the request list")
     mode.add_argument("--rows", action="store_true", help="print the individual open seam to row joins")
     args = parser.parse_args()
-    data = census(args.revision)
+    rev = git("rev-parse", "--verify", "--end-of-options", args.revision + "^{commit}").decode().strip()
+    data = census(rev)
     if args.rows:
         _, _, opened, rows = data
         writer = csv.writer(sys.stdout, delimiter="\t", lineterminator="\n")
-        writer.writerow(["crate", "kind", "seam", "shape", "request", "rust_path", "kind of row", "rust_lines"])
+        writer.writerow(["crate", "kind", "seam", "shape", "request", "rust_path", "kind of row", "rust_lines", "status"])
         for s in opened:
             for path in sorted(s.paths):
-                n, kind = rows[path]
+                n, kind, status = rows[path]
                 writer.writerow([s.crate, s.kind, s.name, s.shape, f"{s.request:02}" if s.request else "-",
-                                 path, kind, n])
+                                 path, kind, n, status])
     elif args.check:
         from contextlib import redirect_stdout
         captured = io.StringIO()
         with redirect_stdout(captured):
-            render(*data)
+            render(rev, *data)
         doc = (HERE / "COMPILER-REQUESTS.md").read_text(encoding="utf-8")
         if doc.count(START) != 1 or doc.count(END) != 1 or captured.getvalue() not in doc:
             sys.exit("Seam tables do not match")
         print("Seam tables match")
     else:
-        render(*data)
+        render(rev, *data)
 
 
 if __name__ == "__main__":

@@ -2,21 +2,20 @@
 
 [Seam census](#rust-seams-and-waiting-source-lines) · [Open requests by cost](#still-open-most-wanted-first) · [Commands](#reproduce-the-results) · [Additional cases](#additional-requests) · [Workarounds](workarounds.md)
 
-## Status on compiler 335a4d45
+## Status on compiler 3214567e
 
-[observed] Compiler `335a4d4504eec71fe52b2eec6c4cfcbad0c7b039` with its
-matching Lean checker. **32 fixed, 54 still open**, including partly fixed
-requests. Every open and partly fixed case was checked on this pin.
-[49](#49-verify-loops-that-share-a-function) and [50](#50-identify-the-compiler-used-for-an-audit)
-pass. [81](#81-specify-the-width-of-slice-indices-and-extents) is answered
-by the documented width rule. The five new requests start at
-[82](#82-lend-more-storage-between-modules).
+[observed] Compiler `3214567e49a7c269f30b969994aa3e2fde1541a2` with its
+matching Lean checker. **32 fixed, 55 still open**, including partly
+fixed cases. [87](#87-an-unresolved-initializer-after-lowering) returns
+success with the wrong byte on native and wasm32. The [seam census](#rust-seams-and-waiting-source-lines)
+uses this compiler for all six shapes.
 
-The 26 fixed rows in the original table retain the measurements from
-`9d7587d8`. For 46, 47 and 80 the baseline is `91ed8193`. The new run
-includes the standalone product cases, the ordinary storage build and
-the widening check. The joined layout measurement and compiler test
-in 46 and 47 retain the baseline results.
+The run covers direct checks of the K entries, all guide examples,
+the private unsigned case in 14, local rows in 18, the Lean reductions
+and the lowered call in 87. Other results retain their measured pins.
+The 26 original fixed rows use `9d7587d8`. The joined layout measurement
+and compiler test in 46 and 47 use `91ed8193`. The remaining baseline
+is `335a4d45`, including the Clang and linker comparisons.
 
 [observed] The item numbers identify the inputs in [repro/](repro/) or the linked port directory.
 **Fixed** means the request is answered, including rejection of an
@@ -29,7 +28,7 @@ native -O3, ASan/UBSan and Pilot. Wasm results come from separate builds and cal
 | # | Request | Status and evidence |
 |---|---|---|
 | 01 | Compare a variable needle with `eq_at` | **Fixed**. `01-needle-nonliteral.lsrk` gives `"passed":1,"failed":0`. The mixed file gives `[LSR0105] eq_at needle must be a byte slice` and `[LSR0106] expected eq_at(offset, needle) with two positional inputs`. Guard short windows. |
-| 02 | Diagnose missing callees | **Fixed**. ``[LSR0102] unknown K function `close` `` and ``[LSR0107] unknown method `starts_with` for this receiver``. |
+| 02 | Diagnose missing callees | **Fixed** for direct K checks. See 87 for lowered Beam. ``[LSR0102] unknown K function `close` `` and ``[LSR0107] unknown method `starts_with` for this receiver``. |
 | 03 | Round constant and literal arithmetic at `f32` precision | **Fixed**. `"passed":4,"failed":0`. Wasm gives `laser_test_fc_const status 0 result 1` and `laser_test_fc_literal status 0 result 1`. |
 | 04 | Protect the wasm stack | **Fixed**. `stack frame size (65552) exceeds limit (65536) in 'laser_sf_probe'`. The layout override gives `wasm32 requires --stack-first to protect static data`. |
 | 05 | Preserve signed slice elements and type arena bindings | **Changed**. `uint32_t laser_sk_first(LaserSliceI64 s, int64_t *out_ret);` and `status=0 first=-5 expected=-5`. The native [owner](repro/n25_signed_owner.lsrk) also reads and writes signed slices, including `i64::MIN`. The arena header takes `LaserArena * rows`. Rust has `// C only. No Rust ABI for ab_refresh.` Wasm says `Wasm Arena, Pool and Handle values must stay inside a call.` |
@@ -41,11 +40,11 @@ native -O3, ASan/UBSan and Pilot. Wasm results come from separate builds and cal
 | 11 | Build loops with computed bounds | **Fixed**. Both bound files give `7/7 CheckIr sites approved by Lean`, the index file `LEAN 3/3`. The `count+1` build succeeds with `1/4 CheckIr sites approved by Lean, 3 residual`. |
 | 12 | Lend initialized bytes of a local arena | **Fixed**. Both read and edit tests give `"passed":1,"failed":0`. Wasm gives `laser_test_al_view status 0 result 1` and `laser_test_mut status 0 result 1`. A borrowed parameter is outside this case and gets `[LSR1003] as_slice requires a local owner of type Arena[u8]`. |
 | 13 | Raise Pilot fuel and avoid repeated slice copies | **Fixed**. Default `"fuel_exhausted":1`. With `--pilot-fuel 200000000`, `"passed":1,"failed":0,"pilot_fuel":200000000,"fuel_exhausted":0`. Slice test `"elapsed_ms":269.675`. Both native builds pass. Wasm gives `laser_test_pf_large status 0 result 1` and, with a larger stack, `laser_test_pc_probe status 0 result 1`. |
-| 14 | Carry data in a sum | **Changed**. `check 14-sum-payload.lsrk: OK`. A private `i32` case with a match passes on all arms and wasm. This tests no public ABI. The `u32` case in `14-unsigned-payload.lsrk` gets `K line 2: expected a variant name or Variant(field: i32)`. |
+| 14 | Carry data in a sum | **Changed**. Private `i32` and `u32` fields work. [The unsigned case](examples/width/app.lsrk) preserves 2³¹ and 2³²−1 on all three arms and wasm32. `14-wide-payload.lsrk` gives `K line 2: expected a variant name, Variant(field: i32) or Variant(field: u32)` for `u64`. |
 | 15 | Pass a function as a parameter | **Changed**. [A named predicate](examples/pred/app.lsrk) passes all three arms and wasm32. `15-wake.lsrk` gives `[LSR0105] function parameters require a private function. Export a wrapper with a concrete target`. |
 | 16 | Declare a trait or generic record | **Open**. Both give `K line 2: expected fn or pub fn`. |
 | 17 | Call a host function | **Open**. `extern` gives `K line 2: expected fn or pub fn`. The assembly probe gives `native K build: K line 3: expected a named register or shift below 64, got #0x80`. |
-| 18 | Store arrays in records and owners, use typed rows | **Changed**. Both targets build the [private record](repro/18-array-record-field.lsrk) and [owner declaration](repro/18-array-owner-field.lsrk) as standalone files. `built queue owner AfQueue` with the native owner interface. `18-imported-array/app.lsrk` gives `[LSR1003] a local record array needs a locally declared row`. Local nested rows still get `[LSR1003] local record arrays require flat numeric fields`. `[LSR0102] FixedArray[T, N] requires positive integer length N <= 1048576`. |
+| 18 | Store arrays in records and owners, use typed rows | **Changed**. Both targets build the [private record](repro/18-array-record-field.lsrk), [owner declaration](repro/18-array-owner-field.lsrk) and [nested imported row edit](examples/local/app.lsrk). `18-flag-local.lsrk` gives `[LSR1003] RsPose.t.x needs a fixed-width numeric type or ordinary numeric record`. `[LSR0102] FixedArray[T, N] requires positive integer length N <= 1048576`. |
 | 19 | Link checked `u64` multiplication | **Fixed**. `built 19-u64-multiply-wasm32 (wasm32 freestanding, -O3, 945 bytes`. `laser_mu_product status 0 result 63n` for 7 × 9. Maximum times two returns a nonzero status. |
 | 20 | Call for effects | **Changed**. `20-unit-call.lsrk` gives `"passed":1,"failed":0`. Discarding the original `bool` gives `[LSR0105] a call statement must return unit`. |
 | 21 | Match an integer | **Open**. `K line 4: handle each variant explicitly with Type.Variant: or Type.Variant(name):` |
@@ -77,8 +76,8 @@ native -O3, ASan/UBSan and Pilot. Wasm results come from separate builds and cal
 ## Still open, most wanted first
 
 [observed] Of 45 original items, 26 are fixed, 10 open and 9 changed
-with work remaining. Of 41 additional requests, 6 are fixed and 35
-still need work. The ranking includes all 54 unresolved requests.
+with work remaining. Of 42 additional requests, 6 are fixed and 36
+still need work. The ranking includes all 55 unresolved requests.
 
 [inferred] Rank by port directories with evidence of a workaround, then
 by reporting lanes, then by item number. A directory can count for more
@@ -87,7 +86,11 @@ It gives no weight to runtime cost or severity. For example,
 48 has a failing reproducer and no counted workaround.
 
 [observed] The `origin/port/exact3` snapshot is `b6a8643bd7602b7960bbbec98e671ae44aff42da`.
-The [directory counts](#directory-counts) give the inputs to each total.
+The [directory counts](#directory-counts) retain the workaround counts
+at that snapshot, including local arrays and payloads that now compile.
+Only 87 adds a later observation at `03cc742837`, the delivery scan
+for undefined calls after lowering. The separate census ranks the
+waiting source files at that later revision.
 **Ports** counts a report together with the indicated source or build
 pattern in that directory. **Lanes** counts distinct lanes naming the
 problem or adaptation in their records, even without a matching pattern.
@@ -112,7 +115,7 @@ A source match alone cannot establish why the code has that shape.
 | 13 | **51** Allow rooted slice results | 15 | 14 | Return or reuse positions and lengths, or reconstruct views with `tail` or `take`. |
 | 14 | **27** Provide atomic access | 14 | 14 | Rust atomic types, imports or `fetch_add` in the host or oracle. |
 | 15 | **78** Admit test-only root imports | 14 | 13 | Tooling handles `from … import` lines where the report identifies unused imports. |
-| 16 | **18** Use imported or nested local rows | 13 | 12 | Local record types, scalar storage or slab views in ports reporting array or row restrictions. |
+| 16 | **18** Use local record arrays | 13 | 12 | Local record types, scalar storage or slab views in ports reporting array or row restrictions. |
 | 17 | **23** Type compound shift counts | 12 | 15 | A local arithmetic or bitwise result used as the next shift count, or a cast at the shift. |
 | 18 | **05** Bind exported arenas | 12 | 11 | Slice interfaces in ports that identify the arena ABI restriction. |
 | 19 | **82** Lend more storage between modules | 11 | 11 | Joined arena users with calls between files and a custom wasm stack or shim. Includes the painter contour case. |
@@ -149,23 +152,24 @@ A source match alone cannot establish why the code has that shape.
 | 50 | **74** Prove masked indices | 1 | 1 | Compute the ASCII digit arithmetically with `digit+%87`. |
 | 51 | **76** Propagate failure | 1 | 1 | A precondition or explicit push check. |
 | 52 | **85** Disambiguate sibling imports | 1 | 1 | Prefix the press target selector with the group name. |
-| 53 | **21** Match integers | 0 | 0 | No report attributes a chain of comparisons to this restriction. |
-| 54 | **48** Track a saved index | 0 | 0 | The high-parameter reduction retains checks. No source workaround in the reports. |
+| 53 | **87** Check unresolved calls after lowering | 1 | 1 | The delivery join scans the materialized source for undefined calls. |
+| 54 | **21** Match integers | 0 | 0 | No report attributes a chain of comparisons to this restriction. |
+| 55 | **48** Track a saved index | 0 | 0 | The high-parameter reduction retains checks. No source workaround in the reports. |
 
 ## Rust seams and waiting source lines
 
 [observed] The [census script](seam_census.py) reads `SEAMS.tsv` and
-`coverage.csv` from `03cc74283750b2001a8b4a514b5df1dc0ce1eae3` on
-`origin/port/exact3`. Run `python3 seam_census.py --check` here to
+`coverage.csv` at the `origin/port/exact3` revision below. Run `python3 seam_census.py --check` here to
 compare the tables with that revision. Run with `--rows` for the
 individual joins. A different revision needs matching shape keys.
 
 Count all three states in the census. Only **open** seams contribute
 waiting rows. A row is its full `rust_path` across all ledgers. Count
 its `rust_lines` once within each kind, request, intersection or union.
-**Source** includes rows with `kind=src`. **All** also includes test,
-build and example rows. Follow the waiting lists even where the
-coverage status differs. The same row can occur under several requests,
+**Source** includes rows with `kind=src`. **Partial lines** counts
+only the source rows marked `partial` in coverage. The waiting lists
+also name 11 complete and 7 untouched source rows. **All** includes
+all three statuses plus test, build and example rows. The same row can occur under several requests,
 so adding request totals would count some lines twice.
 
 The [plan provider](../plan/SEAMS.tsv) names only `contract/lower` for
@@ -197,70 +201,70 @@ many lines a compiler change alone would move.
   seam are omitted.
 
 <!-- seam tables -->
-**1,714 seams in 38 crates.**
+**1,714 seams in 38 crates** at `03cc74283750b2001a8b4a514b5df1dc0ce1eae3`.
 
-| Kind | Open | Published | Adopted | Total | Source rows | Source lines | All rows | All lines |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| payload | 222 | 172 | 28 | 422 | 254 | 139,269 | 261 | 141,607 |
-| callback | 275 | 124 | 22 | 421 | 292 | 154,733 | 308 | 162,375 |
-| storage | 210 | 116 | 32 | 358 | 250 | 127,227 | 267 | 133,926 |
-| object | 130 | 116 | 28 | 274 | 261 | 153,089 | 281 | 162,376 |
-| map | 103 | 106 | 26 | 235 | 146 | 88,228 | 150 | 90,262 |
-| operation | 1 | 3 | 0 | 4 | 1 | 781 | 1 | 781 |
-| All | 941 | 637 | 136 | 1,714 | 506 | 260,943 | 541 | 274,578 |
+| Kind | Open | Published | Adopted | Total | Source rows | Source lines | Partial lines | All rows | All lines |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| payload | 222 | 172 | 28 | 422 | 254 | 139,269 | 136,986 | 261 | 141,607 |
+| callback | 275 | 124 | 22 | 421 | 292 | 154,733 | 152,749 | 308 | 162,375 |
+| storage | 210 | 116 | 32 | 358 | 250 | 127,227 | 125,619 | 267 | 133,926 |
+| object | 130 | 116 | 28 | 274 | 261 | 153,089 | 151,829 | 281 | 162,376 |
+| map | 103 | 106 | 26 | 235 | 146 | 88,228 | 87,577 | 150 | 90,262 |
+| operation | 1 | 3 | 0 | 4 | 1 | 781 | 781 | 1 | 781 |
+| All | 941 | 637 | 136 | 1,714 | 506 | 260,943 | 255,667 | 541 | 274,578 |
 
 For 85 open seams the reported line total differs from the sum of the
 coverage rows. The tables use coverage throughout.
 
 ### Requests by waiting source lines
 
-| Rank | Request | Open | Source rows | Source lines | All rows | All lines |
-|---:|---|---:|---:|---:|---:|---:|
-| 1 | **25** Persistent owner boundary | 240 | 277 | 157,430 | 297 | 166,903 |
-| 2 | **17** Host call | 112 | 184 | 101,537 | 189 | 103,149 |
-| 3 | **14** Sum payload | 57 | 120 | 70,105 | 123 | 71,127 |
-| 4 | **10** Borrowed field | 40 | 101 | 61,621 | 105 | 63,953 |
-| 5 | **16** Trait or generic type | 84 | 117 | 61,291 | 130 | 67,425 |
-| 6 | **15** Caller-supplied operation | 89 | 100 | 57,619 | 101 | 58,116 |
-| 7 | **05** Arena at the host boundary | 52 | 78 | 45,753 | 81 | 46,232 |
-| 8 | **72** Stored callable | 48 | 67 | 36,608 | 73 | 39,362 |
-| 9 | **65** Weak handle | 1 | 2 | 906 | 2 | 906 |
-| 10 | **83** Word arena view | 1 | 1 | 781 | 1 | 781 |
-| 11 | **38** Panic | 1 | 2 | 461 | 2 | 461 |
-| – | No specific request | 216 | 253 | 142,003 | 261 | 145,852 |
-| – | Union across requests | 725 | 471 | 246,493 | 503 | 259,449 |
+| Rank | Request | Open | Source rows | Source lines | Partial lines | All rows | All lines |
+|---:|---|---:|---:|---:|---:|---:|---:|
+| 1 | **25** Persistent owner boundary | 240 | 277 | 157,430 | 155,886 | 297 | 166,903 |
+| 2 | **17** Host call | 112 | 184 | 101,537 | 101,294 | 189 | 103,149 |
+| 3 | **14** Sum payload | 57 | 120 | 70,105 | 69,659 | 123 | 71,127 |
+| 4 | **10** Borrowed field | 40 | 101 | 61,621 | 60,053 | 105 | 63,953 |
+| 5 | **16** Trait or generic type | 84 | 117 | 61,291 | 61,291 | 130 | 67,425 |
+| 6 | **15** Caller-supplied operation | 89 | 100 | 57,619 | 55,825 | 101 | 58,116 |
+| 7 | **05** Arena at the host boundary | 52 | 78 | 45,753 | 44,841 | 81 | 46,232 |
+| 8 | **72** Stored callable | 48 | 67 | 36,608 | 36,608 | 73 | 39,362 |
+| 9 | **65** Weak handle | 1 | 2 | 906 | 906 | 2 | 906 |
+| 10 | **83** Word arena view | 1 | 1 | 781 | 781 | 1 | 781 |
+| 11 | **38** Panic | 1 | 2 | 461 | 461 | 2 | 461 |
+| – | No specific request | 216 | 253 | 142,003 | 141,014 | 261 | 145,852 |
+| – | Union across requests | 725 | 471 | 246,493 | 241,780 | 503 | 259,449 |
 
 ### Where each kind appears
 
-| Kind | Request | Shape | Open | Source rows | Source lines | All rows | All lines |
-|---|---|---|---:|---:|---:|---:|---:|
-| payload | 10 | view | 19 | 43 | 24,439 | 43 | 24,439 |
-| payload | 14 | variant | 54 | 111 | 62,524 | 112 | 62,867 |
-| payload | 16 | generic | 4 | 13 | 9,987 | 14 | 10,164 |
-| payload | – | value | 145 | 190 | 107,528 | 195 | 109,346 |
-| callback | 15 | argument | 89 | 100 | 57,619 | 101 | 58,116 |
-| callback | 16 | trait | 56 | 83 | 41,367 | 91 | 45,428 |
-| callback | 17 | call | 78 | 125 | 70,817 | 129 | 72,307 |
-| callback | 38 | panic | 1 | 2 | 461 | 2 | 461 |
-| callback | 65 | weak | 1 | 2 | 906 | 2 | 906 |
-| callback | 72 | slot | 48 | 67 | 36,608 | 73 | 39,362 |
-| callback | – | macro | 2 | 7 | 4,241 | 7 | 4,241 |
-| storage | 05 | arena | 52 | 78 | 45,753 | 81 | 46,232 |
-| storage | 10 | view | 3 | 15 | 9,297 | 16 | 9,755 |
-| storage | 16 | generic | 11 | 32 | 15,335 | 37 | 17,081 |
-| storage | 17 | host | 4 | 7 | 3,853 | 7 | 3,853 |
-| storage | 25 | owner | 108 | 154 | 82,712 | 167 | 88,605 |
-| storage | – | value | 32 | 41 | 19,784 | 41 | 19,784 |
-| object | 10 | view | 18 | 51 | 33,091 | 54 | 34,965 |
-| object | 14 | variant | 3 | 10 | 8,491 | 12 | 9,170 |
-| object | 16 | generic, trait | 9 | 20 | 12,529 | 25 | 14,950 |
-| object | 17 | host | 30 | 69 | 38,245 | 70 | 38,367 |
-| object | 25 | owner | 54 | 149 | 93,930 | 160 | 98,665 |
-| object | – | reexport, value | 16 | 31 | 17,548 | 34 | 19,579 |
-| map | 16 | generic | 4 | 9 | 4,857 | 12 | 6,394 |
-| map | 25 | table | 78 | 111 | 67,670 | 113 | 68,564 |
-| map | – | index | 21 | 34 | 21,375 | 34 | 21,375 |
-| operation | 83 | word-view | 1 | 1 | 781 | 1 | 781 |
+| Kind | Request | Shape | Open | Source rows | Source lines | Partial lines | All rows | All lines |
+|---|---|---|---:|---:|---:|---:|---:|---:|
+| payload | 10 | view | 19 | 43 | 24,439 | 22,871 | 43 | 24,439 |
+| payload | 14 | variant | 54 | 111 | 62,524 | 62,078 | 112 | 62,867 |
+| payload | 16 | generic | 4 | 13 | 9,987 | 9,987 | 14 | 10,164 |
+| payload | – | value | 145 | 190 | 107,528 | 107,259 | 195 | 109,346 |
+| callback | 15 | argument | 89 | 100 | 57,619 | 55,825 | 101 | 58,116 |
+| callback | 16 | trait | 56 | 83 | 41,367 | 41,367 | 91 | 45,428 |
+| callback | 17 | call | 78 | 125 | 70,817 | 70,627 | 129 | 72,307 |
+| callback | 38 | panic | 1 | 2 | 461 | 461 | 2 | 461 |
+| callback | 65 | weak | 1 | 2 | 906 | 906 | 2 | 906 |
+| callback | 72 | slot | 48 | 67 | 36,608 | 36,608 | 73 | 39,362 |
+| callback | – | macro | 2 | 7 | 4,241 | 4,241 | 7 | 4,241 |
+| storage | 05 | arena | 52 | 78 | 45,753 | 44,841 | 81 | 46,232 |
+| storage | 10 | view | 3 | 15 | 9,297 | 9,297 | 16 | 9,755 |
+| storage | 16 | generic | 11 | 32 | 15,335 | 15,335 | 37 | 17,081 |
+| storage | 17 | host | 4 | 7 | 3,853 | 3,853 | 7 | 3,853 |
+| storage | 25 | owner | 108 | 154 | 82,712 | 82,016 | 167 | 88,605 |
+| storage | – | value | 32 | 41 | 19,784 | 19,784 | 41 | 19,784 |
+| object | 10 | view | 18 | 51 | 33,091 | 33,091 | 54 | 34,965 |
+| object | 14 | variant | 3 | 10 | 8,491 | 8,491 | 12 | 9,170 |
+| object | 16 | generic, trait | 9 | 20 | 12,529 | 12,529 | 25 | 14,950 |
+| object | 17 | host | 30 | 69 | 38,245 | 38,192 | 70 | 38,367 |
+| object | 25 | owner | 54 | 149 | 93,930 | 93,017 | 160 | 98,665 |
+| object | – | reexport, value | 16 | 31 | 17,548 | 17,254 | 34 | 19,579 |
+| map | 16 | generic | 4 | 9 | 4,857 | 4,857 | 12 | 6,394 |
+| map | 25 | table | 78 | 111 | 67,670 | 67,445 | 113 | 68,564 |
+| map | – | index | 21 | 34 | 21,375 | 20,949 | 34 | 21,375 |
+| operation | 83 | word-view | 1 | 1 | 781 | 781 | 1 | 781 |
 
 ### Three most frequent shapes in each of two kinds
 
@@ -301,9 +305,9 @@ Storing a callback is distinct from accepting one at the call site.
 
 ## Reproduce the results
 
-[observed] Ubuntu x86-64, Clang 21.1.8, LLD 22.1.6, Node 24.18.0 and the
-matching Lean checker. For compiler tests use the compiler checkout at
-`335a4d45`. The count above uses the separate port revision.
+[observed] Ubuntu x86-64, Clang 21.1.8, LLD 23.1.5 from the Rust
+toolchain and Node 24.18.0 for the `3214567e` run. Earlier measurements
+use LLD 22.1.6 unless a comparison specifies another linker.
 Use a fresh output directory per input. Run from `repro/`, with `laser` on
 `PATH`, `LASER_LEAN_CHECK` set and `STD` pointing at the repository's `std/`.
 
@@ -317,6 +321,10 @@ laser build "$file" --target=wasm32 --release -o "$OUT/a.wasm"
 
 The table uses diagnostics from these commands even when a refusal stops
 execution before any arm runs. Some files have no zero-argument test.
+Under test report version 2, `laser test 14-unsigned-payload.lsrk --json`
+exits 1 with `"entry_errors":1`, `"status":"rejected"` and `"failed":0`.
+`laser test 18-nested-local.lsrk 18-local-edit.lsrk --json` exits 0
+with two complete entries and `"passed":2`.
 For wasm calls instantiate the module in Node, grow memory by one page and
 pass the old byte length as the last argument for the result. For a boolean,
 check status zero and read one byte there. A successful build alone says
@@ -397,12 +405,14 @@ nothing about the returned value.
   writeback, insert `var row=rows[0]`, `row.w=row.w+1.0` and `rows[0]=row`
   before the final return in `rs_first`. The same callers now report
   `first status 0 result 5` and `stored 5`.
-  For local storage, `18-nested-local.lsrk` shows the flat-field rule.
+  `18-nested-local.lsrk`, `18-imported-array/app.lsrk` and
+  `18-local-edit.lsrk` each pass one three-arm test and the wasm call.
+  [The combined test](examples/local/app.lsrk) passes the array as
+  `edit rows: rows.as_mut_slice()`. It checks the written ID and both
+  nested fields. A saved `let w=v.as_mut_slice()` gets
+  ``[LSR0107] unknown method `as_mut_slice` for this receiver``.
   In `18-array-of-records.lsrk`, changing 4 to 513 gives
   `[LSR1003] local record arrays exceed 4096 bytes in this function (4104 requested, 4096 left)`.
-  `18-local-edit.lsrk` gives ``[LSR0107] unknown method `as_mut_slice` for this receiver``.
-  Remove both `edit` markers and the argument label, then use
-  `sum_rows(v.as_slice())` to run the passing read-only test.
 - **17, 25 and 33**. Add `--check-asm` for `n17_host_call_asm.lsrk`.
   Use `--owner OrHolder` for `n25_owner_record_result.lsrk` and
   `--owner OwSnapshot` for `25-owner-target.lsrk`. With no target, the latter
@@ -614,6 +624,7 @@ locals. They do not change the data copied.
 | `2f0700f0` | `13/13 sites Lean-certified`, exit 0 | `53/83 CheckIr sites approved by Lean, 30 residual` |
 | `9d7587d8` | `11/13 sites Lean-certified`, exit 1 | `50/83 CheckIr sites approved by Lean, 33 residual` |
 | `335a4d45` | `11/13 sites Lean-certified`, exit 1 | `53/83 CheckIr sites approved by Lean, 30 residual` |
+| `3214567e` | `11/13 sites Lean-certified`, exit 1 | `53/83 CheckIr sites approved by Lean, 30 residual` |
 
 **Changed**. In the server, native and wasm32 recover all three sites.
 Comparing `laser verify FILE --lean --json` on the same source shows
@@ -640,7 +651,7 @@ remaining checks at runtime.
 | [49-nested-search.lsrk](repro/49-nested-search.lsrk) | `1/3 sites Lean-certified` | Search inside dispatch before `store.tail(x)` and `continue`. |
 | [49-key-cache.lsrk](repro/49-key-cache.lsrk) | `8/25 sites Lean-certified` | Compare keys in a scan and append on a miss. |
 | [49-scan.lsrk](repro/49-scan.lsrk) | `2/3 sites Lean-certified` | Scan while `i<s.len and s[i]>=48`, then traverse `pos..<end`. |
-| [49-prefix-loops.lsrk](repro/49-prefix-loops.lsrk) | `4/7 sites Lean-certified` | Copy a prefix and a name into the same buffer. |
+| [49-prefix-loops.lsrk](repro/49-prefix-loops.lsrk) | `7/7 sites Lean-certified` | Copy a prefix and a name into the same buffer. |
 | [49-full-queue.lsrk](repro/49-full-queue.lsrk) | `33/34 sites Lean-certified` | Check 30 refusals after seven pushes. `"passed":1,"failed":0`. |
 
 On all three arms and wasm32, `scan(b"12!",0)` returns 6 and
@@ -648,7 +659,7 @@ On all three arms and wasm32, `scan(b"12!",0)` returns 6 and
 kind 3 and one word, the search returns 1 at offset 4 and 0 at offset 0.
 Inserting `[5]` with ID 7 returns 4294967303. Looking up the same key
 with next ID 8 returns 7. The prefix copy returns length 18 with
-`X` at offset 17. The [remainder loop](../game/native/repro/rem.lsrk)
+`X` at offset 17. The two loops now have seven approved sites. The [remainder loop](../game/native/repro/rem.lsrk)
 and the [region loop](../web/regions/repro/compiler/cutpoint.lsrk)
 also verify with `1/2 sites Lean-certified` each.
 
@@ -658,7 +669,7 @@ also verify with `1/2 sites Lean-certified` each.
 `laser --version`, exits 0 and prints
 
 ```text
-laser 0.1.0 git=335a4d4504eec71fe52b2eec6c4cfcbad0c7b039 source=ebb8e4ca28e6544d9f82cd30f08b3859b56a31b3ef912166036e8625d1179a94
+laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666
 ```
 
 ### 51 to 79. Remaining reductions in cost order
@@ -762,8 +773,8 @@ pub fn copy(src: Slice[gp_Contour], edit dst: Slice[gp_Contour]) -> bool:
 With the [numeric span](examples/rows/types.lsrk) from
 [game/store](../game/store/types.lsrk), [the copy](examples/rows/ops.lsrk)
 writes 2 and 7 and returns false for an empty source on both targets.
-For a local `FixedArray[GsSpan, 2]` the separate restriction is
-[18](repro/18-imported-array/app.lsrk).
+The [local `FixedArray[GsSpan, 2]`](repro/18-imported-array/app.lsrk)
+also passes on both targets. See 18 for nonnumeric fields.
 
 [The arena example](repro/10-arena/app.lsrk) passes the three arms
 and gives `laser_test_add 0 1` on wasm32. [The dash helper](examples/arena/ops.lsrk)
@@ -831,6 +842,30 @@ uses `is_when`. The renamed test returns 42 for 42 on all four runs.
 
 [inferred] Identify the reserved name at its declaration on line 1.
 The source ends at `return when` and has no closing brace.
+
+### 87. An unresolved initializer after lowering
+
+**Open**. The [delivery input](repro/delivery-undefined-call.lsrk)
+calls `missing_initializer` on a zeroed array. Direct `laser check`
+and `laser build` of the K file give ``[LSR0102] unknown K function `missing_initializer` ``.
+The [lowering sequence and Rust caller](repro/delivery-undefined-call.md)
+give `check probe.lsr: OK` on the resulting Beam and `Ok(1) [0]`
+on native. The destination starts at 255. The wasm32 call returns
+status 0, result 1 and byte 0. Both builds accept the unresolved call.
+
+Append this provider to the K file before lowering and repeat.
+
+```text
+fn missing_initializer(edit h: FixedArray[u32,8]) -> bool:
+  h[0]=7
+  return true
+```
+
+Both runs now return byte 7 with the same status and result.
+[Delivery](../delivery/research.md#additional-audit-checks) caught
+two missing streaming digest routines and checks for undefined calls
+in [the join](../delivery/oracle/check.py). Its one directory and lane
+count only the lowered path. Direct K diagnostics are covered in 02.
 
 ## Directory counts
 
@@ -960,7 +995,7 @@ for each number. Paths start at `examples/exact3/`. A dash means no match.
 | `contract/types/patterns` | `contract-types-lead` | 51 | 51 |
 | `contract/types/routes` | `contract-types-lead` | – | 40 |
 | `data/seam` | `data-seam` | 15 16 17 38 51 65 72 | 15 16 17 38 51 65 72 |
-| `delivery` | `delivery-pilot` | 14 17 40 | 14 17 40 |
+| `delivery` | `delivery-pilot` | 14 17 40 87 | 14 17 40 87 |
 | `engine/api` | `engine-api` | 16 18 | 16 18 |
 | `engine/core` | `engine-core-lead` | 25 51 | 25 51 |
 | `engine/core-cost` | `engine-core-cost` | 16 17 | 16 17 |
