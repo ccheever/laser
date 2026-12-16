@@ -55,8 +55,19 @@ def suite(src,tree,work,flags):
 def validate(results):
     for name,pair in results.items():
         assert pair['stock']==pair['adapted'], name+' stock/adapted divergence'
-    for name,count in [('focused',3),('dependent',3)]:
+    for name,count in [('focused',3),('dependent',3),('default',42)]:
         assert results[name]['stock']['exit']==0 and len(results[name]['stock']['passed'])==count,name
+
+    # A matching build failure must never stand in for a test run.
+    lib=results['lib']['stock']
+    assert len(lib['passed'])+len(lib['failed'])==41 and not lib['errors']
+    if lib['exit']:
+        assert len(lib['failed'])==24 and len(lib['diagnostics'])==2
+    inputs=results['inputs']['stock']
+    if inputs['exit']:
+        assert {e.split(':',1)[0] for e in inputs['errors']}=={'error[E0308]','error[E0425]'}
+    else:
+        assert len(inputs['passed'])==1
 
 def controls(tree,work,flags):
     # Install these omissions only in the standalone disposable comparison.

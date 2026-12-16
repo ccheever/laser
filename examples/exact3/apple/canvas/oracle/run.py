@@ -82,18 +82,23 @@ if __name__=='__main__':
         from check_native import native
         rows=prepare()
         report=json.loads(Path('evidence.json').read_text())
-        report['native'].pop('entries',None)
+        assert [x['status'] for x in report['native'].pop('entries')]==['complete']
         version=run([laser,'--version'])
         report['compiler']=re.search('git=([0-9a-f]+)',version)[1]
+        assert report['compiler']==os.environ['K_PIN']
         report['full_lean']=build()
         report['extended']=exercise(rows)
         report['generated']['sealed_lists']=native(run,tree,work)
+        report['frame_rows']=report['generated']['sealed_lists']
         shutil.copy('oracle/worker.rs',work)
         run(['rustc','--edition=2021','-O','worker.rs','-Lnative=.','-lstatic=apple_canvas_worker','-o','worker'])
         run(['./worker'])
         report['worker_traces']=1024
         import sweep
         report['commands']+=events
+        report['rungs']={'1':'lean and full_lean','2':'scalar, extended, native, worker and mutation checks',
+                         '3':'Cargo integration and omissions, subject to all profiles passing'}
+        report['oracle_flags']=flags
         report['mutations']=sweep.verify()
         report['mutation_command']='./check.sh mutate'
         report['integration']=integration.suite(src,tree,work,flags)

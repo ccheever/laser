@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-apple/canvas/commands.rs,91,src,partial,2,replay.lsrk src/commands.lsrk,K decodes sealed lists and stages commands. Adapter checks pending
-apple/canvas/min_content.rs,158,src,partial,2,replay.lsrk src/min_content.lsrk,K plans Unicode runs and folds answers. Native callback check pending
-apple/canvas/min_content_tests.rs,53,test,replayed,2,src/min_content.lsrk,All six word workloads with callback order and counts
-apple/canvas/session.rs,751,src,partial,2,replay.lsrk src/session.lsrk owner/worker.lsrk src/roster.lsrk,K owns retirement and frame decisions. Live engine and frame views remain Rust
-apple/canvas/session_inputs_tests.rs,221,test,partial,2,replay.lsrk,K compares stale and queued verdicts. The displayed identity and input queue remain engine-owned
+apple/canvas/commands.rs,91,src,complete,2,replay.lsrk src/commands.lsrk,K owns supported order and sealed list decoding with exact refusals and command publication
+apple/canvas/min_content.rs,158,src,complete,2,replay.lsrk src/min_content.lsrk,K plans Unicode breaks and styled callbacks and folds widths. Host executes the platform callback
+apple/canvas/min_content_tests.rs,53,test,replayed,2,src/min_content.lsrk,All six original word workloads and unchanged Cargo test
+apple/canvas/session.rs,751,src,partial,2,replay.lsrk src/session.lsrk src/publication.lsrk owner/worker.lsrk src/roster.lsrk,K owns row publication and retirement state. Rust retains live engine and scene capabilities plus worker channel and detailed boot errors
+apple/canvas/session_inputs_tests.rs,221,test,replayed,2,replay.lsrk src/session.lsrk,Both unchanged tests with both drawn settings reach K post and run policy. The engine owns the queue

@@ -1,0 +1,35 @@
+# Canvas integration
+
+Run the group from this directory. The default command compares unmodified
+stock and adapted tests, including profiles already red on the pin.
+Consult the individual Cargo exits in [feature evidence](feature-evidence.json).
+The two native libraries are listed in APPLE_LIBRARIES when requested.
+The worker owner has a separate generated binding and a static link
+attribute in the Canvas feature module. Both archives live in the same
+search directory. The lead's unit installer calls oracle/unit.py on the
+scratch Apple sources. The standalone check additionally binds the
+Apple tool's private replay import and generated header loop.
+
+## For the lead
+
+No shared record change requested. The direct imports use frames, hooks,
+labels, retirements, revisions, sessions and wakes. The native owner
+joins only the executable frame and retirement modules. The seven
+interfaces remain in use even after a coverage row leaves the waiting
+list.
+
+Please regenerate the waiting paths, seam totals and provider inventory
+with this ledger. The existing apple/oracle/seams.py builds its path
+dictionary from partial and untouched rows only. Its shared/waiting.tsv
+and NEEDS.md currently reference all five Canvas paths. The only
+remaining partial source is session.rs. The replayed input test still
+uses real Rust engine capabilities. Its two cases are evidence for the
+K decision paths they execute.
+
+Keep the live scene, loader, engine, plan, typed input and carrier
+requests open. The session adapter needs to borrow a specific issued
+identity, transfer a typed scene, dispatch the actual draw job and
+settle a scoped acknowledgement. The u64 handle in the worker owner is
+local to its one outstanding acknowledgement slot. It cannot stand in
+for the capability held by the engine. The session, snapshot and text
+groups retain their original responsibilities.
