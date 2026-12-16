@@ -28,11 +28,15 @@ def run():
         p.write_text(s.replace(dep,"").replace("[dependencies]","[dependencies]\n"+dep))
     cmd=["cargo","build","--offline","--locked","--manifest-path",folder/"game/Cargo.toml","--message-format=json","-p","exact-game-android"]
     raw=g.run(cmd,"host")
+    return execute(folder,raw)
+
+def execute(folder,raw):
     libs={}
     dirs=set()
     for item in map(json.loads,raw.splitlines()):
         if item.get("reason")!="compiler-artifact":continue
         for file in item["filenames"]:
+            if file.endswith((".so",".dylib",".dll")): dirs.add(Path(file).parent)
             if file.endswith(".rlib"):
                 libs[item["target"]["name"]]=file
                 dirs.add(Path(file).parent)

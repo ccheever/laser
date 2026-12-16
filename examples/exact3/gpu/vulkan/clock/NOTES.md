@@ -18,3 +18,11 @@ real NDK caller and generation-owned handle table.
 Native execution here uses a disposable Darwin configuration. The game host
 test deliberately selects its hostless code in the test translation unit.
 Neither supplies evidence of Vulkan driver or Android execution.
+
+The unmodified root `./check.sh build` rejects the inventory before it
+reaches this group. The first error is
+`workers/join.txt omits ['workers/compiler.lsrk', 'workers/compiler_owner.lsrk', 'workers/handoff.lsrk', 'workers/warm_queue.lsrk']`.
+Admission also has image, maps, property, select and stream outside its
+manifest. Please classify the standalone owner sources explicitly in
+oracle/combined.py or their owners' manifests. The group-only check uses
+the declared providers. No shared record changes are needed.
