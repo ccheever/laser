@@ -1,0 +1,28 @@
+// Cursor is [field, value]. Reply zero starts a record, one rejects the
+// requested pair, two accepts it. The first remaining match wins, even
+// if it makes another field impossible. No backtracking or NxN matrix.
+@export_abi
+pub fn cli_snapshot_order(reply: u32, edit used: Slice[u8], edit cursor: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if cursor.len!=2 or reply>2: return 0
+	var field: u32=0
+	var value: u32=0
+	if reply==0:
+		for i in 0..<used.len: used[i]=0
+	else:
+		field=cursor[0]
+		value=cursor[1]
+		if field>=used.len or value>=used.len or used[value]!=0: return 0
+		if reply==2:
+			used[value]=1
+			field+=1
+			value=0
+		else:
+			value+=1
+	if field==used.len: return 1
+	for i in value..<used.len:
+		if used[i]==0:
+			cursor[0]=field
+			cursor[1]=i
+			return 3
+	return 2

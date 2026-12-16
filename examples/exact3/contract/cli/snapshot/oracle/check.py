@@ -91,6 +91,8 @@ def main():
     source_rules(build,replay,vectors)
     from styles import styles
     styles(build,replay,vectors)
+    from order import order
+    order(build,replay,vectors)
     from gradient import gradient
     gradient(build,replay,vectors)
     from named import named
@@ -113,6 +115,7 @@ def main():
     declarations(replay,vectors)
     generated_types()
     sweep('styles')
+    sweep('order')
     sweep('gradient')
     sweep('named')
     sweep('source_rules')
@@ -128,7 +131,7 @@ def main():
     sweep('inline')
     sweep('images')
     from suites import suites
-    suites(['admission','named','tree','inline','refresh','payload','images','activity_schema','placements','source_rules','declarations','gradient','styles'])
+    suites(['admission','named','tree','inline','refresh','payload','images','activity_schema','placements','source_rules','declarations','order','gradient','styles'])
 
 if sys.argv[1:]==['bench']:
     main()

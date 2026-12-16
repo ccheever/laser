@@ -80,6 +80,9 @@ pub(crate) fn local_image(e: &Expr) -> bool {
     if 'refresh' in modules:
         replace('snapshot/refresh.rs','        match data.answer(', '    }\n    Ok(())',
                 (here/'refresh.rs').read_text())
+    if 'order' in modules:
+        replace('snapshot/refresh.rs','            let mut remaining:', '            if reordered {',
+                (here/'order.rs').read_text())
     if 'placements' in modules:
         replace('snapshot/activities.rs','pub(super) fn placements(', 'fn state_type(',
                 (here/'placements.rs').read_text()+(here/'install_slots.rs').read_text())
