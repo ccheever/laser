@@ -2008,3 +2008,10 @@ approved 3,290/4,944 sites with 1,654 residual on each target before
 the additional host failure test. This covers the posting directory.
 The paragraph bytes and glyph backing ranges still require their own
 owners. The arena currently reserves its directory slots until close.
+
+The first posting mutation run rejected 38/40. A direct host reply
+with failure code 2 now tests the inclusive upper bound as well as an
+invalid glyph discovered by the checker. The second sweep rejected
+39/40. At an empty suffix the early return and the search both report
+a miss. This brings the published total to 799 detected of 811 seeded
+with twelve equivalent survivors and no timeouts.

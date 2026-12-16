@@ -36,3 +36,4 @@ shared/layout_job.lsrk	102	false	true	The solver return has already checked the 
 shared/layout_job.lsrk	109	false	true	The call closed and any answer drained. The child has a checked kind, solver and flags, and a slot was reserved before the debit. la_frame_push always succeeds here.
 shared/calc_values.lsrk	11	1032	1033	Both local buffers hold exactly 129 whole eight-word instructions. The encoder and evaluator only access the complete prefix.
 shared/calc_values.lsrk	15	result.error==0	true	la_calc_install returns all errors before mutating count or compare. Copying these unchanged scalars back to the same owner is a no-op.
+shared/postings.lsrk	63	>	>=	When span.start equals rows.len only an empty batch fits. An empty search and an early refusal both return 0xffffffff without reading a row.
