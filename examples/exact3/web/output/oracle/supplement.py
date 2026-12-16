@@ -26,6 +26,27 @@ def native(work,report):
     assert result['local']>=1000000 and result['html']>=1000000 and result['inventory']>=100000 and result['measurement']>=1000000 and result['delivery_maps']>=1000000 and result['publication_maps']>=1000000 and result['sidecar_maps']>=1000000
     report['native_fuzz']=result
     report['commands']+=[' '.join(map(str,args)).replace(str(work),'$TMPDIR'),'$TMPDIR/fuzz']
+    report['local_differential']=local_audit(work,report)
+
+def local_audit(work,report):
+    """Unmodified Rust local_delivery::check against the production adapter,
+    whole and in parts, panics included (F1), and three scripts around 4 GiB (F4)."""
+    import shutil
+    audit=work/'audit'
+    audit.mkdir(exist_ok=True)
+    for name in ['audit.rs','wide.rs','local-cases']: shutil.copy('oracle/'+name,audit)
+    shutil.copy('oracle/adapter/local.rs',audit/'adapter_local.rs')
+    shutil.copy(work/'output.rs',audit)
+    rust=P(os.environ['RUST_TREE'])/'web/src'
+    for name in ['local_delivery.rs','mutation.js']: shutil.copy(rust/name,audit)
+    args=['rustc','-Awarnings','--edition=2021','-O',audit/'audit.rs','-L',work,'-lstatic=output','-o',audit/'audit']
+    subprocess.run(args,check=True)
+    edge,count,panics=map(int,subprocess.check_output([audit/'audit','1000000'],text=True).split())
+    assert count>=1000000 and edge>=16*len(P('oracle/local-cases').read_text().splitlines()) and panics>0
+    wide=subprocess.check_output([audit/'audit','wide'],text=True).strip()
+    assert wide=='[4294967295, 4294967296, 4294967308]',wide
+    report['commands']+=[' '.join(map(str,args)).replace(str(work),'$TMPDIR'),'$TMPDIR/audit/audit 1000000','$TMPDIR/audit/audit wide']
+    return dict(edge_comparisons=edge,generated=count,rust_panics_matched=panics,wide_lengths=wide)
 
 def verify_trace(report):
     web=report['integrated']['exact-static-web']
@@ -47,8 +68,9 @@ def verify_trace(report):
             del replay[name]
             assert missing(replay)==[name]
             report['trace_removals'].append(name)
+    # Exit codes are judged by oracle/gate.py against stock Rust by test name.
     return not web['missing_calls'] and all(
-        row['exit']==0 and row.get('passed',0)>0 and row['calls']
+        row.get('passed',0)>0 and row['calls']
         for row in report['integrated'].values())
 
 def prior(report):
