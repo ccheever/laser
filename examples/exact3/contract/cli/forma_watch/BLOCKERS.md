@@ -85,3 +85,33 @@ was used. Preserve the checked conversion and runtime checks.
   the original server and compiler even when all their cases reach K.
   The selected dependent links the library only. It cannot establish
   integration of a private binary entry point by itself.
+
+
+## Validation limits
+
+The Cargo status parser initially missed a test whose name was followed
+by `- should panic`. Matching that suffix gave 118 Contract failures.
+The check now validates aggregate totals against each libtest summary.
+The first expanded build stopped at `expected item after doc comment`
+in staged forma_walk.rs. Removing the doc comment of the replaced
+method fixed the splice. The individual integration trace first got
+`Os { code: 32, kind: BrokenPipe, message: "Broken pipe" }` in
+forma_serve.rs. Running outside Cargo required setting EXACT_ROOT to
+the scratch checkout. All 47 cases then ran separately.
+
+The retention mutation replacing the continuation condition at line
+154 with false leaves the outer cursor unchanged on a word. The live
+native process consumed CPU until the test timeout. kmutate recorded
+`refused` in 304 seconds. Treat that separately from the checks below
+the native limit. The unmodified copy passed the same command in
+three seconds. The fingerprint survivor is explained in
+[mutation-survivors.tsv](mutation-survivors.tsv).
+
+The repository gate initially reported `caps tests: spawnSync ... ETIMEDOUT`,
+`issues: spawnSync ... ETIMEDOUT`, `LLP references and metadata: spawnSync
+python3 ETIMEDOUT` and `4 check(s) failed in 60.32s.` A retry included
+the budgets stage in the timeout and reported `5 check(s) failed in
+60.11s.` Running each stage separately succeeded. The scan covered
+337 LLP documents and 2,371 references in 66,395 files.
+The final combined retry reported `4 check(s) failed in 60.04s.`
+The gate's 60-second budget is unchanged.

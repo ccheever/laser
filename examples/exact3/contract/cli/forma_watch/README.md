@@ -66,8 +66,8 @@ Rust in place. The status of each row and the last completed gates are
 in coverage.csv and REPORT.md.
 
 Scaffolding comprises 294 Rust oracle lines, 285 Rust adapter lines
-under oracle/adapter, Python staging and check code, and the Wasm
-driver. It receives no port credit. The producer's request shims are
+under oracle/adapter, 651 Python staging and check lines, 431 K test
+lines and eight lines of Wasm driver code. It receives no port credit. The producer's request shims are
 read from forma_edit at build time. Generated FFI and test files are
 build output. The standalone private-method probes use verbatim source
 ranges because the CLI methods are private to a binary. The Cargo suites
