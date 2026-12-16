@@ -1,0 +1,4 @@
+file	line	was	became	reason
+slots.lsrk	327	<=	<	The fast path requires value <= 2^53 or <= 2^24. Neither can have 19 significant digits. The limit comparison at equality also yields the same exactly rounded medium or slow conversion.
+slots.lsrk	329	length<=19 and scale>=-27 and scale<=27	false	Disables only the medium shortcut. Its contract returns the correctly rounded result or zero to request the same exact slow conversion.
+motion.lsrk	32	false	true	The easing predicate without a left parenthesis can only match a fixed keyword. None contains the required byte 1 hole. With a left parenthesis both set paren true.

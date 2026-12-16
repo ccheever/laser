@@ -23,7 +23,7 @@ raw=run('./roles','boundaries','1000000')
 calls,invalid,quoted=map(int,re.fullmatch(r'compared (\d+) invalid (\d+) quoted (\d+)',raw.strip()).groups())
 assert invalid and quoted and calls==ev['generated_roles']
 ev['boundaries']=dict(roles=calls,status=calls,clock=calls,invalid_utf8=invalid,quoted_refusals=quoted)
-Path('cases.lsrk').write_text(code+''.join(tests()))
+Path('cases.lsrk').write_text(code+''.join(tests())+''.join(edges())+(oracle/'regressions.lsrk').read_text())
 parity=run(laser,'test','cases.lsrk','--pilot-fuel','200000000','--native-timeout-ms','3600000','--json',name='parity.json')
 stats=json.loads(parity)
 assert stats['ok'] and stats['passed'] and not stats['failed']

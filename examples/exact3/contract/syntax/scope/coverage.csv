@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/syntax/src/clock.rs,220,src,complete,3,scope/clock.lsrk scope/common.lsrk walk/binds.lsrk walk/walk.lsrk,Local and imported timelines including quoted versus unknown style precedence
-contract/syntax/src/notfound.rs,168,src,complete,3,scope/notfound.lsrk scope/common.lsrk scope/summary.lsrk walk/walk.lsrk,K requests ordinary syntax parsing then installs the link and stamped screen
-contract/syntax/src/scope.rs,1498,src,complete,3,scope/scope.lsrk scope/names.lsrk scope/agenda.lsrk scope/summary.lsrk scope/animation.lsrk scope/common.lsrk scope/motion.lsrk,K chooses owners using per-loan handles for usize loader IDs and consumes caller roster replies
+contract/syntax/src/clock.rs,220,src,complete,3,scope/clock.lsrk scope/common.lsrk walk/binds.lsrk walk/walk.lsrk,Indexed timelines including mixed-case CSS and quoted versus unknown style precedence
+contract/syntax/src/notfound.rs,168,src,complete,3,scope/notfound.lsrk scope/common.lsrk scope/summary.lsrk walk/walk.lsrk,K selects the first tab or route and requests sibling parsing before installing the link and screen
+contract/syntax/src/scope.rs,1498,src,complete,3,scope/scope.lsrk scope/names.lsrk scope/agenda.lsrk scope/summary.lsrk scope/animation.lsrk scope/common.lsrk scope/motion.lsrk,K selects full-width owners by page and indexes loader names and lexical frames within one u32 syntax loan
 contract/syntax/src/scope/motion.rs,155,src,complete,3,scope/motion.lsrk scope/slots.lsrk scope/animation.lsrk,Slot reachability and template token roles using vendored exact-motion
 contract/syntax/src/scope/summary.rs,542,src,complete,3,scope/summary.lsrk scope/agenda.lsrk scope/common.lsrk walk/binds.lsrk walk/walk.lsrk,Distinct member and file binding sets plus call and source sets

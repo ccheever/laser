@@ -2,7 +2,7 @@
 import filecmp, hashlib, json, os, platform, re, shutil, subprocess as sp, sys, tempfile
 from pathlib import Path
 from join import join
-from replay import tests
+from replay import tests,edges
 
 src=Path.cwd()
 oracle=src/'oracle'
@@ -49,7 +49,7 @@ def report():
     print(work/'evidence.json',flush=True)
 # This contract is independent of the implementation being checked.
 required=frozenset("""
-cs_scope_what cs_scope_elsewhere cs_scope_foreign_shape cs_rescope
+cs_scope_page cs_scope_what cs_scope_elsewhere cs_scope_foreign_shape cs_rescope
 cs_scope_collect cs_summary cs_resolve_clock_timelines cs_implicit_notfound
 cs_implicit_notfound_view cs_notfound_reply
 """.split())
@@ -72,7 +72,7 @@ def binding(negative):
     for fn in sorted(names):
         head=re.search(rf'pub fn {fn}\(.*?\{{',content).group()
         if negative:
-            missing=fn in ('cs_scope_foreign_shape','cs_scope_elsewhere','cs_notfound_reply')
+            missing=fn in ('cs_scope_page','cs_scope_foreign_shape','cs_scope_elsewhere','cs_notfound_reply')
             value='u32::MAX' if missing else '0'
             content=content.replace(head,head+f'\nif std::env::var("CS_SKIP").as_deref()==Ok("{fn}"){{eprintln!("bypassed {fn}");return Ok({value})}}')
     Path("ffi.rs").write_text(content)

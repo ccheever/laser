@@ -1,0 +1,428 @@
+// An empty screen and a screen with no link cannot be installed.
+pub fn test_cs_nf_reply() -> bool:
+  var rows: FixedArray[u32,12]=fixed_new()
+  var cells: FixedArray[u64,28]=fixed_new()
+  var ranges: FixedArray[u32,6]=fixed_new()
+  var edges: FixedArray[u32,2]=fixed_new()
+  var request: FixedArray[u32,4]=fixed_new()
+  rows[9]=2
+  cells[16]=1
+  ranges[1]=1
+  ranges[2]=1
+  ranges[3]=1
+  edges[0]=1
+  edges[1]=2
+  if cs_notfound_reply(request:request.as_slice(),parsed:0,start:0,rows:rows.as_slice(),edit cells:cells.as_mut_slice(),edit ranges:ranges.as_mut_slice(),edges:edges.as_slice(),buf:b"")!=CS_NONE: return false
+  ranges[3]=2
+  if cs_notfound_reply(request:request.as_slice(),parsed:0,start:0,rows:rows.as_slice(),edit cells:cells.as_mut_slice(),edit ranges:ranges.as_mut_slice(),edges:edges.as_slice(),buf:b"")!=CS_NONE: return false
+  var jobs: Arena[CsScopeJob]=arena_new(1)
+  return not cs_nf_children(node:0,edit jobs:,rows:rows.as_slice(),cells:cells.as_slice(),ranges:ranges.as_slice(),edges:edges.as_slice())
+
+// Two tabs and an ordinary row. Only the first tab supplies the link.
+pub fn test_cs_nf_tabs() -> bool:
+  var rows: FixedArray[u32,12]=fixed_new()
+  var cells: FixedArray[u64,15]=fixed_new()
+  var ranges: FixedArray[u32,6]=fixed_new()
+  var edges: FixedArray[u32,3]=fixed_new()
+  ranges[1]=3
+  rows[6]=5
+  rows[10]=10
+  cells[6]=1
+  cells[8]=1
+  cells[11]=2
+  cells[13]=1
+  edges[1]=1
+  edges[2]=2
+  return cs_nf_home(routes:0,check:false,rows:rows.as_slice(),cells:cells.as_slice(),ranges:ranges.as_slice(),edges:edges.as_slice(),buf:b"")==1
+
+pub fn test_cs_clock_exhaustion() -> bool:
+  var rows: FixedArray[u32,8]=fixed_new()
+  var cells: FixedArray[u64,24]=fixed_new()
+  var ranges: FixedArray[u32,12]=fixed_new()
+  var edges: FixedArray[u32,1]=fixed_new()
+  var log: FixedArray[u32,4]=fixed_new()
+  var bytes: FixedArray[u8,19]=fixed_new()
+  let s=b"animation-timelineP"
+  for i in 0..<s.len: bytes[i]=s[i]
+  var bound: Arena[u64]=arena_new(16)
+  if not cs_sc_open_index(edit bound:,n:1): return false
+  var table: Arena[CsScopeSlot]=arena_new(1)
+  ranges[1]=1
+  if cs_clock_locals(c:0,rows:rows.as_slice(),cells:cells.as_slice(),ranges:ranges.as_slice(),edges:edges.as_slice(),buf:s,edit bound:): return false
+  if cs_clock_index(file:0,own:true,table:log.as_slice(),rows:rows.as_slice(),cells:cells.as_slice(),ranges:ranges.as_slice(),edges:edges.as_slice(),buf:s,edit index:table): return false
+  var index: Arena[CsScopeSlot]=arena_new(0)
+  cells[0]=1
+  cells[1]=1
+  cells[4]=2
+  rows[6]=4
+  rows[5]=7
+  ranges[3]=18
+  ranges[4]=18
+  ranges[5]=19
+  log[0]=6
+  log[1]=2
+  log[2]=2
+  if not cs_sc_index(raw:log.as_slice(),edit table:index,ranges:ranges.as_slice(),buf:s): return false
+  var p=cs_sc_begin(meta:log.as_slice(),mode:0)
+  p.bytes=19
+  p.texts=3
+  var unknown=42
+  if not cs_clock_attr(edit unknown:,a:0,file:0,own:false,table:,bound:,edit rows:rows.as_mut_slice(),edit cells:cells.as_mut_slice(),edit ranges:ranges.as_mut_slice(),edges:edges.as_slice(),edit buf:bytes.as_mut_slice(),edit p:,edit log:log.as_mut_slice()): return false
+  if unknown!=42: return false
+  if cs_clock_attrs(list:0,style:1,file:0,own:false,table:,bound:,edit rows:rows.as_mut_slice(),edit cells:cells.as_mut_slice(),edit ranges:ranges.as_mut_slice(),edges:edges.as_slice(),edit buf:bytes.as_mut_slice(),edit p:,edit log:log.as_mut_slice()): return false
+  rows[5]=1
+  return not cs_clock_attr(edit unknown:,a:0,file:0,own:false,table:index,bound:,edit rows:rows.as_mut_slice(),edit cells:cells.as_mut_slice(),edit ranges:ranges.as_mut_slice(),edges:edges.as_slice(),edit buf:bytes.as_mut_slice(),edit p:,edit log:log.as_mut_slice())
+
+pub fn test_cs_slots_invalid() -> bool:
+  if num_parse_f64(b"1eZ").status==0 or num_parse_f64(b"1.2.3").status==0: return false
+  if not num_utf8(b"\xc3\xa9") or motion_word_number(b"inf").present: return false
+  if motion_word_time_like(b"-.s"): return false
+  return motion_slots_fill(state:2,role:7)==2
+
+pub fn test_cs_motion_states() -> bool:
+  if cs_sc_form(b"\x01")!=2 or cs_sc_form(b"x\x01")!=1: return false
+  let alive=CsScopeSlots(zero:0,one:0,two:4)
+  var next=cs_sc_empty()
+  if cs_sc_step(state:514,form:1,word:b"x\x01",alive:,edit next:)!=0: return false
+  if cs_sc_step(state:514,form:2,word:b"\x01",alive:,edit next:)!=2: return false
+  var dst: FixedArray[u32,3]=fixed_new()
+  return cs_scope_literal_roles(s:b"spin",edit dst:dst.as_mut_slice())==1
+
+pub fn test_cs_names_priority() -> bool:
+  var ranges: FixedArray[u32,12]=fixed_new()
+  var buf: FixedArray[u8,25]=fixed_new()
+  let s=b"numberstringboolunitpathZ"
+  let breaks=b"\x00\x06\x0c\x10\x14\x18\x19"
+  for i in 0..<s.len: buf[i]=s[i]
+  var raw: FixedArray[u32,28]=fixed_new()
+  for i in 0..<6:
+    ranges[i*2]=as_u32(breaks[i])
+    ranges[i*2+1]=as_u32(breaks[i+1])
+    raw[4*i]=1
+    raw[4*i+1]=i
+    raw[4*i+2]=5
+  raw[18]=4
+  raw[24]=16
+  raw[25]=5
+  raw[26]=5
+  var index: Arena[CsScopeSlot]=arena_new(0)
+  if not cs_sc_index(raw:raw.as_slice(),edit table:index,ranges:ranges.as_slice(),buf:s): return false
+  var log: FixedArray[u32,4]=fixed_new()
+  var p=cs_sc_begin(meta:log.as_slice(),mode:0)
+  for i in 0..<4:
+    if cs_sc_named(key:i,span:0,table:index,edit ranges:ranges.as_mut_slice(),edit buf:buf.as_mut_slice(),edit p:,edit log:log.as_mut_slice())!=CS_NONE: return false
+  var bound: Arena[u64]=arena_new(0)
+  if not cs_sc_open_index(edit bound:,n:1): return false
+  if cs_sc_call(key:4,span:0,roster:true,bound:,table:index,ranges:ranges.as_slice(),buf:s,edit p:,edit log:log.as_mut_slice())!=4: return false
+  raw[24]=8
+  raw[27]=1
+  if cs_scope_elsewhere(kind:1,key:5,unit:0,table:raw.as_slice(),ranges:ranges.as_slice(),buf:s)!=CS_NONE: return false
+  return cs_scope_elsewhere(kind:1,key:5,unit:0,table:raw.as_slice().tail(24),ranges:ranges.as_slice(),buf:s)==0
+
+// A stack loop in a component slot is opaque to the route search.
+pub fn test_cs_nf_use() -> bool:
+  var rows: FixedArray[u32,28]=fixed_new()
+  var cells: FixedArray[u64,70]=fixed_new()
+  var ranges: FixedArray[u32,18]=fixed_new()
+  var edges: FixedArray[u32,7]=fixed_new()
+  var buf: FixedArray[u8,18]=fixed_new()
+  var meta: FixedArray[u32,4]=fixed_new()
+  var log: FixedArray[u32,4]=fixed_new()
+  let text=b"stacknavigationKey"
+  for i in 0..<text.len: buf[i]=text[i]
+  for i in 0..<7:
+    rows[4*i+2]=10*i
+    ranges[2*i]=i
+    ranges[2*i+1]=i+1
+    edges[i]=i
+  ranges[14]=0
+  ranges[15]=5
+  ranges[16]=5
+  ranges[17]=18
+  // Routes and one row, navigation root, use, each, member, body and attribute.
+  cells[1]=7
+  cells[12]=6
+  cells[13]=2
+  rows[9]=1
+  cells[22]=3
+  rows[13]=4
+  cells[33]=4
+  cells[35]=5
+  rows[17]=8
+  cells[41]=7
+  cells[52]=6
+  cells[60]=8
+  for i in 0..<2:
+    cells[13]=as_u64(2+i)
+    if cs_nf_scan(routes:0,view:1,check:true,rows:rows.as_slice(),cells:cells.as_slice(),edit ranges:ranges.as_mut_slice(),edges:edges.as_slice(),edit buf:buf.as_mut_slice(),edit meta:meta.as_mut_slice(),edit log:log.as_mut_slice())!=i: return false
+  return true
+
+pub fn test_cs_common_absent() -> bool:
+  var r: FixedArray[u32,4]=fixed_new()
+  let p=cs_sc_begin(meta:r.as_slice(),mode:0)
+  return not p.members and not cs_sc_eq(a:0,b:CS_NONE,ranges:r.as_slice(),buf:b"") and not cs_sc_eq(a:CS_NONE,b:0,ranges:r.as_slice(),buf:b"")
+
+pub fn test_cs_names_pages() -> bool:
+  var a: FixedArray[u64,4]=fixed_new()
+  a[1]=0x100000000
+  a[2]=0x200000000
+  if cs_scope_page(unit:0,owners:a.as_slice(),filter:true,key:b"spin",text:b"1s spin")!=2: return false
+  if cs_scope_page(unit:0,owners:a.as_slice().take(1),filter:false,key:b"x",text:b"")!=CS_NONE: return false
+  if cs_scope_page(unit:0,owners:a.as_slice(),filter:true,key:b"spin",text:b"1s sp")!=CS_NONE: return false
+  if cs_scope_page(unit:0,owners:a.as_slice(),filter:true,key:b"action",text:b"")!=2: return false
+  if cs_scope_page(unit:0,owners:a.as_slice(),filter:true,key:b"",text:b"")!=2: return false
+  if cs_scope_page(unit:0,owners:a.as_slice().take(0),filter:true,key:b"x",text:b"x")!=0: return false
+  return cs_scope_page(unit:0,owners:a.as_slice(),filter:false,key:b"y",text:b"x")==2
+
+pub fn test_cs_scope_implicit() -> bool:
+  var rows: FixedArray[u32,4]=fixed_new()
+  var cells: FixedArray[u64,1]=fixed_new()
+  var raw: FixedArray[u32,12]=fixed_new()
+  var ranges: FixedArray[u32,4]=fixed_new()
+  var buf: FixedArray[u8,7]=fixed_new()
+  var log: FixedArray[u32,4]=fixed_new()
+  let s=b"actionX"
+  for i in 0..<s.len: buf[i]=s[i]
+  ranges[1]=6
+  ranges[2]=6
+  ranges[3]=7
+  raw[0]=1
+  raw[2]=1
+  raw[4]=16
+  raw[5]=1
+  raw[6]=1
+  raw[8]=15
+  raw[10]=1
+  var table: Arena[CsScopeSlot]=arena_new(0)
+  var bound: Arena[u64]=arena_new(0)
+  if not cs_sc_index(raw:raw.as_slice(),edit table:,ranges:ranges.as_slice(),buf:s): return false
+  if not cs_sc_open_index(edit bound:,n:1): return false
+  var p=cs_sc_begin(meta:log.as_slice(),mode:2)
+  let ops=b"\x0d\x0c\x08\x2d\x07"
+  for i in 0..<ops.len:
+    cells[0]=0
+    if i==4: cells[0]=as_u64(CS_NONE)
+    let job=CsScopeJob(op:as_u32(ops[i]),id:0,aux:0)
+    if not cs_sc_name(job:,bound:,table:,edit rows:rows.as_mut_slice(),edit cells:cells.as_mut_slice(),edit ranges:ranges.as_mut_slice(),edit buf:buf.as_mut_slice(),edit p:,edit log:log.as_mut_slice(),roster:false): return false
+    if i<2 and cells[0]!=1: return false
+    if (i==2 or i==3) and cells[0]!=0: return false
+  return rows[1]==2 and cells[0]==as_u64(CS_NONE)
+
+// A roster hit for pages turns its source into a regular call. That
+// produces a second roster request even if the spelling did not change.
+pub fn test_cs_scope_pages() -> bool:
+  var empty: FixedArray[u32,1]=fixed_new()
+  var rows: FixedArray[u32,12]=fixed_new()
+  var cells: FixedArray[u64,20]=fixed_new()
+  var edges: FixedArray[u32,1]=fixed_new()
+  var ranges: FixedArray[u32,8]=fixed_new()
+  var buf: FixedArray[u8,6]=fixed_new()
+  var log: FixedArray[u32,4]=fixed_new()
+  var meta: FixedArray[u32,4]=fixed_new()
+  let s=b"pagesX"
+  for i in 0..<s.len: buf[i]=s[i]
+  rows[0]=106
+  rows[4]=55
+  rows[6]=13
+  rows[8]=58
+  rows[9]=10
+  rows[10]=16
+  cells[7]=as_u64(CS_NONE)
+  cells[11]=2
+  cells[14]=2
+  cells[16]=1
+  cells[17]=3
+  edges[0]=1
+  ranges[1]=5
+  ranges[2]=5
+  ranges[3]=6
+  ranges[5]=1
+  let status=cs_rescope(root:0,table:empty.as_slice().take(0),ask:true,replies:b"\x01",edit rows:rows.as_mut_slice(),edit cells:cells.as_mut_slice(),edit ranges:ranges.as_mut_slice(),edit edges:edges.as_mut_slice(),edit buf:buf.as_mut_slice(),edit meta:meta.as_mut_slice(),edit log:log.as_mut_slice())
+  return status==4 and meta[3]==1
+
+fn cs_test_patch(text,key: Slice[u8],room,mode: u32) -> bool:
+  var rows: FixedArray[u32,8]=fixed_new()
+  var cells: FixedArray[u64,2]=fixed_new()
+  var edges: FixedArray[u32,1]=fixed_new()
+  var ranges: FixedArray[u32,32]=fixed_new()
+  var buf: FixedArray[u8,512]=fixed_new()
+  var log: FixedArray[u32,4]=fixed_new()
+  var raw: FixedArray[u32,4]=fixed_new()
+  for i in 0..<text.len: buf[i]=text[i]
+  for i in 0..<key.len: buf[text.len+i]=key[i]
+  ranges[1]=text.len
+  ranges[2]=text.len
+  ranges[3]=text.len+key.len
+  ranges[4]=ranges[3]
+  ranges[5]=ranges[4]+1
+  buf[ranges[4]]=90
+  rows[1]=1
+  raw[0]=5
+  raw[1]=1
+  raw[2]=2
+  var table: Arena[CsScopeSlot]=arena_new(0)
+  if not cs_sc_index(raw:raw.as_slice(),edit table:,ranges:ranges.as_slice(),buf:buf.as_slice()): return false
+  var p=cs_sc_begin(meta:log.as_slice(),mode:2)
+  p.texts=3
+  p.bytes=ranges[5]
+  if mode==1:
+    rows[1]=2
+    ranges[1]=1
+    edges[0]=1
+    rows[5]=1
+  if mode==2:
+    if not cs_sc_literal_clock(slot:0,span:0,edit cells:cells.as_mut_slice(),table:,edit ranges:ranges.as_mut_slice(),edit buf:buf.as_mut_slice(),edit p:,edit log:log.as_mut_slice()): return false
+    return p.texts==3
+  let limit=p.bytes+room
+  let ok=cs_sc_animation(id:0,short:mode==3 or mode==4,rows:rows.as_slice(),edit cells:cells.as_mut_slice(),table:,edit ranges:ranges.as_mut_slice(),edges:edges.as_slice(),edit buf:buf.as_mut_slice().take_mut(limit),edit p:,edit log:log.as_mut_slice())
+  if mode==4: return ok and p.status==3 and p.count==1 and cells[0]==0
+  return ok and cells[0]==0 and p.status==0
+
+pub fn test_cs_animation_decl() -> bool:
+  if not cs_test_patch(text:b"none",key:b"none",room:32,mode:0): return false
+  if not cs_test_patch(text:b"\x01 ease",key:b"spin",room:450,mode:3): return false
+  if not cs_test_patch(text:b"\x01 ease, x",key:b"ease",room:450,mode:4): return false
+  if not cs_test_patch(text:b"_____________x)",key:b"x",room:32,mode:2): return false
+  if not cs_test_patch(text:b"-exact-clock(x!",key:b"x",room:32,mode:2): return false
+  if cs_test_patch(text:b"\x01 ease",key:b"ease",room:6,mode:3): return false
+  if cs_test_patch(text:b"x",key:b"x",room:1,mode:0): return false
+  return not cs_test_patch(text:b"x",key:b"x",room:0,mode:1)
+
+fn cs_test_arm(i: u32) -> bool:
+  var rows: FixedArray[u32,8]=fixed_new()
+  var cells: FixedArray[u64,24]=fixed_new()
+  var ranges: FixedArray[u32,4]=fixed_new()
+  var edges: FixedArray[u32,1]=fixed_new()
+  cells[1]=1
+  var table: Arena[CsScopeSlot]=arena_new(0)
+  var jobs: Arena[CsScopeJob]=arena_new(0)
+  rows[0]=81+i*2
+  let row=CsScopeJob(op:0,id:0,aux:0)
+  if not cs_sc_schedule(job:row,root:0,vn:CS_NONE,mode:0,edit jobs:,rows:rows.as_slice(),cells:cells.as_slice(),ranges:ranges.as_slice(),edges:edges.as_slice(),table:,buf:b""): return false
+  if jobs.len!=4-i: return false
+  return true
+
+pub fn test_cs_summary_dispatch() -> bool:
+  var rows: FixedArray[u32,8]=fixed_new()
+  var cells: FixedArray[u64,24]=fixed_new()
+  var ranges: FixedArray[u32,4]=fixed_new()
+  var edges: FixedArray[u32,1]=fixed_new()
+  var log: FixedArray[u32,8]=fixed_new()
+  var p=cs_sc_begin(meta:log.as_slice(),mode:2)
+  if not cs_sc_seen(edit p:,edit log:log.as_mut_slice(),ns:1,key:0,ranges:ranges.as_slice(),buf:b""): return false
+  var bound: Arena[u64]=arena_new(0)
+  if not cs_sc_open_index(edit bound:,n:1): return false
+  cells[1]=1
+  let job=CsScopeJob(op:CS_SC_OUTER,id:0,aux:0)
+  if not cs_sc_binding(job:,edit p:,edit log:log.as_mut_slice(),edit bound:,rows:rows.as_slice(),cells:cells.as_slice(),ranges:ranges.as_slice(),buf:b""): return false
+  if cs_sc_local(key:0,bound:,ranges:ranges.as_slice(),buf:b"")!=1: return false
+  if not cs_test_arm(0) or not cs_test_arm(1): return false
+  rows[0]=39
+  rows[4]=51
+  rows[5]=2
+  rows[6]=21
+  for i in 0..<21: cells[i]=as_u64(CS_NONE)
+  cells[16]=0
+  cells[21]=1
+  cells[22]=as_u64(CS_NONE)
+  edges[0]=1
+  ranges[1]=1
+  ranges[3]=1
+  let count=cs_scope_collect(root:0,rows:rows.as_slice(),cells:cells.as_slice(),ranges:ranges.as_slice(),edges:edges.as_slice(),buf:b"x",edit log:log.as_mut_slice())
+  return count==2 and log[0]==5 and log[4]==3
+
+// One child in every list, every scalar slot present. Exercise expansion
+// without executing the resulting jobs, including exact queue budgets.
+fn cs_test_expansion(kind,tag,op,mode,cap: u32) -> u32:
+  var rows: FixedArray[u32,4]=fixed_new()
+  var cells: FixedArray[u64,32]=fixed_new()
+  var ranges: FixedArray[u32,2]=fixed_new()
+  var edges: FixedArray[u32,1]=fixed_new()
+  rows[0]=kind
+  rows[1]=tag
+  rows[3]=32
+  ranges[1]=1
+  var jobs: Arena[CsScopeJob]=arena_new(cap*12)
+  var table: Arena[CsScopeSlot]=arena_new(0)
+  let job=CsScopeJob(op:,id:0,aux:0)
+  if not cs_sc_schedule(job:,root:0,vn:0,mode:,edit jobs:,rows:rows.as_slice(),cells:cells.as_slice(),ranges:ranges.as_slice(),edges:edges.as_slice(),table:,buf:b"x"): return CS_NONE
+  return jobs.len
+
+pub fn test_cs_agenda_25_0() -> bool:
+  for cap in 1..<2:
+    if cs_test_expansion(kind:25,tag:0,op:0,mode:0,cap:cap)!=CS_NONE: return false
+  return cs_test_expansion(kind:25,tag:0,op:0,mode:0,cap:2)==2
+
+pub fn test_cs_agenda_38_0() -> bool:
+  return cs_test_expansion(kind:38,tag:0,op:0,mode:0,cap:0)==0
+
+pub fn test_cs_agenda_39_0() -> bool:
+  for cap in 1..<25:
+    if cs_test_expansion(kind:39,tag:0,op:0,mode:0,cap:cap)!=CS_NONE: return false
+  return cs_test_expansion(kind:39,tag:0,op:0,mode:0,cap:25)==25
+
+pub fn test_cs_agenda_42_0() -> bool:
+  for cap in 1..<17:
+    if cs_test_expansion(kind:42,tag:0,op:0,mode:0,cap:cap)!=CS_NONE: return false
+  return cs_test_expansion(kind:42,tag:0,op:0,mode:0,cap:17)==17
+
+pub fn test_cs_agenda_93_0() -> bool:
+  for cap in 1..<3:
+    if cs_test_expansion(kind:93,tag:0,op:0,mode:0,cap:cap)!=CS_NONE: return false
+  return cs_test_expansion(kind:93,tag:0,op:0,mode:0,cap:3)==3
+
+pub fn test_cs_agenda_84_0() -> bool:
+  for cap in 1..<17:
+    if cs_test_expansion(kind:84,tag:0,op:0,mode:0,cap:cap)!=CS_NONE: return false
+  return cs_test_expansion(kind:84,tag:0,op:0,mode:0,cap:17)==17
+
+pub fn test_cs_agenda_188_0() -> bool:
+  return cs_test_expansion(kind:188,tag:0,op:0,mode:0,cap:1)==1
+
+pub fn test_cs_agenda_187_0() -> bool:
+  for cap in 1..<2:
+    if cs_test_expansion(kind:187,tag:0,op:0,mode:0,cap:cap)!=CS_NONE: return false
+  return cs_test_expansion(kind:187,tag:0,op:0,mode:0,cap:2)==2
+
+pub fn test_cs_agenda_191_0() -> bool:
+  return cs_test_expansion(kind:191,tag:0,op:0,mode:0,cap:1)==1
+
+pub fn test_cs_agenda_87_0() -> bool:
+  for cap in 1..<3:
+    if cs_test_expansion(kind:87,tag:0,op:0,mode:1,cap:cap)!=CS_NONE: return false
+  return cs_test_expansion(kind:87,tag:0,op:0,mode:1,cap:3)==3
+
+pub fn test_cs_agenda_94_0() -> bool:
+  for cap in 1..<2:
+    if cs_test_expansion(kind:94,tag:0,op:0,mode:0,cap:cap)!=CS_NONE: return false
+  return cs_test_expansion(kind:94,tag:0,op:0,mode:0,cap:2)==2
+
+pub fn test_cs_agenda_97_0() -> bool:
+  for cap in 1..<3:
+    if cs_test_expansion(kind:97,tag:0,op:0,mode:0,cap:cap)!=CS_NONE: return false
+  return cs_test_expansion(kind:97,tag:0,op:0,mode:0,cap:3)==3
+
+pub fn test_cs_agenda_51_2() -> bool:
+  for cap in 1..<2:
+    if cs_test_expansion(kind:51,tag:2,op:0,mode:0,cap:cap)!=CS_NONE: return false
+  return cs_test_expansion(kind:51,tag:2,op:0,mode:0,cap:2)==2
+
+pub fn test_cs_agenda_51_7() -> bool:
+  for cap in 1..<7:
+    if cs_test_expansion(kind:51,tag:7,op:0,mode:0,cap:cap)!=CS_NONE: return false
+  return cs_test_expansion(kind:51,tag:7,op:0,mode:0,cap:7)==7
+
+pub fn test_cs_agenda_54_5() -> bool:
+  for cap in 1..<6:
+    if cs_test_expansion(kind:54,tag:5,op:0,mode:0,cap:cap)!=CS_NONE: return false
+  return cs_test_expansion(kind:54,tag:5,op:0,mode:0,cap:6)==6
+
+pub fn test_cs_agenda_58_10() -> bool:
+  for cap in 1..<2:
+    if cs_test_expansion(kind:58,tag:10,op:15,mode:0,cap:cap)!=CS_NONE: return false
+  return cs_test_expansion(kind:58,tag:10,op:15,mode:0,cap:2)==2
+
+pub fn test_cs_agenda_58_15() -> bool:
+  for cap in 1..<2:
+    if cs_test_expansion(kind:58,tag:15,op:19,mode:0,cap:cap)!=CS_NONE: return false
+  return cs_test_expansion(kind:58,tag:15,op:19,mode:0,cap:2)==2

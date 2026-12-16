@@ -1,0 +1,33 @@
+// The public ABI can be called directly with mixed-owner rows. The
+// paged adapter normally removes the current owner before this call.
+pub fn test_cs_foreign_owner() -> bool:
+  var ranges: FixedArray[u32,2]=fixed_new()
+  var raw: FixedArray[u32,8]=fixed_new()
+  ranges[1]=1
+  raw[0]=14
+  raw[3]=1
+  raw[4]=14
+  if cs_scope_foreign_shape(key:0,unit:0,table:raw.as_slice(),ranges:ranges.as_slice(),buf:b"x")!=0: return false
+  return cs_scope_foreign_shape(key:0,unit:1,table:raw.as_slice(),ranges:ranges.as_slice(),buf:b"x")==1
+
+// Only the declared name, not the alias, is known as a data binding.
+pub fn test_cs_data_declared() -> bool:
+  var ranges: FixedArray[u32,4]=fixed_new()
+  var raw: FixedArray[u32,8]=fixed_new()
+  var log: FixedArray[u32,4]=fixed_new()
+  var table: Arena[CsScopeSlot]=arena_new(0)
+  var bound: Arena[u64]=arena_new(0)
+  ranges[1]=1
+  ranges[2]=1
+  ranges[3]=2
+  raw[0]=8
+  raw[2]=1
+  raw[3]=1
+  raw[4]=18
+  raw[5]=1
+  raw[6]=1
+  if not cs_sc_index(raw:raw.as_slice(),edit table:,ranges:ranges.as_slice(),buf:b"xy"): return false
+  if not cs_sc_open_index(edit bound:,n:1): return false
+  var p=cs_sc_begin(meta:log.as_slice(),mode:2)
+  let result=cs_sc_data(key:0,span:3,bound:,table:,ranges:ranges.as_slice(),buf:b"xy",edit p:,edit log:log.as_mut_slice())
+  return result==CS_NONE and p.count==1 and log[0]==6 and log[1]==1 and log[2]==0 and log[3]==3
