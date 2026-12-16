@@ -1,4 +1,4 @@
-import csv, hashlib, json, os, platform, re, subprocess, sys
+import csv, hashlib, json, os, platform, re, subprocess, sys, shlex
 from pathlib import Path as P
 
 laser=os.environ["LASER"]
@@ -15,7 +15,7 @@ def clean(s):
     return s
 
 def run(*cmd,cwd=None,negative=False):
-    name=clean(" ".join(map(str,cmd)))
+    name=clean(shlex.join(map(str,cmd)))
     stage.setdefault("commands",[]).append(name)
     print(name,flush=True)
     p=subprocess.run(cmd,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)

@@ -21,8 +21,7 @@ def restore():
         write(tree/rel,(rust/rel).read_text())
     write(tree/pkg/"build.rs",(rust/pkg/"build.rs").read_text())
 
-def harvest(run):
-    restore()
+def fixtures():
     inputs=(rust/pkg/"src/origin_hooks_tests.rs").read_text()
     helper=inputs[inputs.index("struct Fixed;"):inputs.index("#[test]")]
     for key,source in zip(("COUNT","ACCOUNT","DRAFT"), re.findall('r#"(.*?)"#',inputs,re.S)):
@@ -36,6 +35,10 @@ def harvest(run):
     tests=tree/pkg/"tests"
     write(tests/"fixtures.in",helper)
     write(tests/"origin_capture.rs",P("oracle/harvest.rs").read_text())
+
+def harvest(run):
+    restore()
+    fixtures()
     capture.unlink(missing_ok=True)
     os.environ["ORIGIN_CAPTURE"]=str(capture)
     run("cargo","test","--offline","--locked","-p","exact-core-engine","--features","development","--test","origin_capture",cwd=tree)
@@ -85,10 +88,16 @@ def skipped(run,stage,abi):
             "apply_origin_writes":"Verdict::Ended","type_from_host":"Ok(None)",
             "deliver_recorded":"Err(Verdict::Consumed)","call_turns":"self.log.turns[..0].iter()",
             "test_identifiers":"None","restore_posted_events":"()","is_open":"false",
+            "session":"0","now_ms":"0.","slot_by_name":"None","scrollable":"Vec::new()",
+            "call_turn_heads":"self.log.turns[..0].iter()","record_external_delivery":"verdict",
+            "take_posted_events":"Vec::new()","scene_generation":"0","restore_scene_generation":"()",
+            "new_origin":'Err("skipped".into())',"new_with_accounts":'Err("skipped".into())',
+            "act_by_name":'Err("skipped".into())',"account_seal":"None","admits_reply":"Ok(())",
         },
-        "terminal_reload":{"open_terminal_with_surface":'Err("skipped".into())',
+        "terminal_reload":{"refresh_terminal_sources":"Ok(true)","open_terminal_with_surface":'Err("skipped".into())',
                            "reload_terminal_plan":'Err("skipped".into())'},
-        "terminal_companion":{"take_revision_with_terminal":"Ok(None)","dispatch_terminal_key":"Ok(false)"}
+        "terminal_companion":{"open_terminal":'Err("skipped".into())',
+                              "take_revision_with_terminal":"Ok(None)","dispatch_terminal_key":"Ok(false)"}
     }
     try:
         for module,methods in cases.items():

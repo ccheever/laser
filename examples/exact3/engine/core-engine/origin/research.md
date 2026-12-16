@@ -131,3 +131,46 @@ zero diagnostics. This is a compilation check. The lead has not installed
 the group bridge in the aggregate Rust test runner. The standalone
 archive built twice, including with RUST_TREE pointing at a missing path.
 The archives compared byte for byte.
+
+## Faults and boundaries
+
+The three-arm driver rejected 22 specific mutations. Separate kmutate
+runs on compiler 3214567e49a7 tried 40 faults per production file. The
+five archived tables contain 199 refusals, one equivalent survivor and
+no timeouts. In terminal_companion.lsrk line 180 the heap keys on the two
+sides of the comparison have different low words until after sorting.
+The archived tables include the changed source and elapsed seconds.
+
+The native dialog and typography configuration compiled against the
+generated bindings. Rust warned that the revision change flag is only
+mutated on non-native builds, and that development's manifest field is
+unused. This is a compilation result only. It does not exercise native
+observation capture or presentation. The default capture has no live
+terminal tickets, no forced heap exhaustion and no real sealed payload
+comparison in K. A K test supplies synthetic refusal and retry results.
+The original Rust account test also checks the actual session payload.
+
+## Integrated results
+
+The adapted development library passed 94 cases with four ignored. All
+six cases from the assigned paths passed, including the direct admission
+case. The 19 additional engine targets passed 159 with two ignored.
+The exact-engine-origin suite passed 177 with two ignored. Running the
+contract target separately produced the same E0063 on both sides, as
+quoted in REPORT.md. No fixture was patched.
+
+The driver first checked 14 early returns against the captured trace.
+I extended this to 30 and ran the complete enlarged negative control on
+the same installed sources. Each one either changed a trace or failed
+a fixture assertion. The source bytes matched after restoration. The
+five-entry text run and native configuration were also checked separately
+and their results included in evidence.json. Both the K library source
+and the joined test input were compared byte for byte with the original
+run. The driver now includes these checks in one invocation.
+
+The 30 controls cover methods observable in the small trace. The other
+27 public methods lack a dedicated runtime bypass check. In particular
+the host callbacks, native observations and getters returning opaque
+references need fuller coverage from the integrated providers. These
+counts measure the observed behavior and do not establish complete
+replacement of the Rust methods.

@@ -89,7 +89,7 @@ equivalent change. The archived tables in oracle/mutations ran on compiler
 3214567e49a7.
 
 The oracle has 568 Rust lines for capture, generated comparisons and
-timing, 360 Python lines for build and replay, and 429 K test lines plus
+timing, 376 Python lines for build and replay, and 429 K test lines plus
 generated cases. The adapter has 1,666 Rust lines and 74 Python lines.
 These figures exclude the shell entry, dependency copies, generated
 bindings, data and the shared lead runner.

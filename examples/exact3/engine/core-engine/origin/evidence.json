@@ -15,13 +15,14 @@
         "laser build $TMPDIR/origin.lsrk --lean --target=wasm32 --release -o $TMPDIR/origin.wasm"
       ],
       "native64": {
-        "approved": 103,
-        "residual": 58
+        "approved": 179,
+        "residual": 106
       },
       "wasm32": {
-        "approved": 103,
-        "residual": 58
-      }
+        "approved": 179,
+        "residual": 106
+      },
+      "passed": true
     },
     "2": {
       "commands": [
@@ -29,9 +30,16 @@
         "rustc --edition=2021 -O strings.rs -L abi -lstatic=origin",
         "$TMPDIR/strings",
         "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture",
-        "laser test $TMPDIR/test.lsrk",
+        "laser test $TMPDIR/test.lsrk --json",
         "laser build $TMPDIR/test.lsrk --lean --target=wasm32 --release -o $TMPDIR/test.wasm",
         "node ../oracle/wasm_test.js $TMPDIR/test.wasm",
+        "laser test $TMPDIR/mutant.lsrk",
+        "laser test $TMPDIR/mutant.lsrk",
+        "laser test $TMPDIR/mutant.lsrk",
+        "laser test $TMPDIR/mutant.lsrk",
+        "laser test $TMPDIR/mutant.lsrk",
+        "laser test $TMPDIR/mutant.lsrk",
+        "laser test $TMPDIR/mutant.lsrk",
         "laser test $TMPDIR/mutant.lsrk",
         "laser test $TMPDIR/mutant.lsrk",
         "laser test $TMPDIR/mutant.lsrk",
@@ -53,17 +61,20 @@
         "invalid_utf8": 472736,
         "entries": [
           "ce_origin_url",
-          "ce_origin_keyword"
+          "ce_origin_keyword",
+          "ce_own_app_sources",
+          "ce_has_app_sources",
+          "ce_act_by_name"
         ]
       },
-      "vectors": 48,
-      "tests": 11,
+      "vectors": 65,
+      "tests": 20,
       "arms": [
         "native -O3",
         "ASan/UBSan forced checks",
         "Pilot"
       ],
-      "wasm": 11,
+      "wasm": 20,
       "mutations": [
         [
           "changed=current!=dark",
@@ -106,8 +117,8 @@
           "if painted: return style"
         ],
         [
-          "if prior==3: return 4",
-          "if prior==3: return 5"
+          "if prior==3: return 4\n\tif prior==4: return 5",
+          "if prior==3: return 5\n\tif prior==4: return 5"
         ],
         [
           "if modal: return 3",
@@ -124,11 +135,151 @@
         [
           "order[count]=order[j]",
           "order[count]=0"
+        ],
+        [
+          "parent.key==r.parent",
+          "parent.key!=r.parent"
+        ],
+        [
+          "r.observed==0",
+          "r.observed!=0"
+        ],
+        [
+          "fences[i]==at",
+          "fences[i]!=at"
+        ],
+        [
+          "return not resolved or",
+          "return resolved or"
+        ],
+        [
+          "not plan_host_owned_source(name)",
+          "plan_host_owned_source(name)"
+        ],
+        [
+          "visits=0",
+          "visits=1"
+        ],
+        [
+          "candidate.eq_at(0,sought)",
+          "not candidate.eq_at(0,sought)"
         ]
-      ]
+      ],
+      "passed": true
+    },
+    "3": {
+      "passed": false,
+      "commands": [
+        "cargo test --offline --locked -p exact-core-engine --test contract",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture",
+        "cargo test --offline --locked -p exact-core-engine --features development --lib",
+        "cargo test --offline --locked -p exact-core-engine --test contract",
+        "cargo test --offline --locked -p exact-core-engine --test audit_p2p3_regressions --test column --test declarative_scene_1209 --test ibex_app_calls --test layout_env_1245 --test local_modules --test motion_press_keyframes --test multi_window_1212 --test native_views --test oracle --test pages_engine --test pull_to_refresh --test row_pairs --test scroll_allocation --test scroll_edge --test scroll_speed_1250 --test surface_messages --test targets --test wave2_image_sizes",
+        "cargo test --offline --locked -p exact-engine-origin",
+        "env 'RUSTFLAGS=--cfg exact_native --cfg exact_dialogs --cfg exact_typography' cargo check --offline --locked -p exact-core-engine --lib --features development"
+      ],
+      "stock_contract": {
+        "exit": 101,
+        "error": "error[E0063]: missing field `clipboard` in initializer of `Links`\n --> engine/core-engine/tests/../../core-link/tests/fixtures/body.expr:1:1\n  |\n1 | exact_core_plan::Links {\n  | ^^^^^^^^^^^^^^^^^^^^^^ missing `clipboard`"
+      },
+      "adapter_vectors": 65,
+      "bypasses_refused": [
+        "clock_to",
+        "platform_dark",
+        "set_platform_dark",
+        "apply_origin_writes",
+        "type_from_host",
+        "deliver_recorded",
+        "call_turns",
+        "test_identifiers",
+        "restore_posted_events",
+        "is_open",
+        "session",
+        "now_ms",
+        "slot_by_name",
+        "scrollable",
+        "call_turn_heads",
+        "record_external_delivery",
+        "take_posted_events",
+        "scene_generation",
+        "restore_scene_generation",
+        "new_origin",
+        "new_with_accounts",
+        "act_by_name",
+        "account_seal",
+        "admits_reply",
+        "refresh_terminal_sources",
+        "open_terminal_with_surface",
+        "reload_terminal_plan",
+        "open_terminal",
+        "take_revision_with_terminal",
+        "dispatch_terminal_key"
+      ],
+      "engine_lib": {
+        "passed": 94,
+        "failed": 0,
+        "ignored": 4
+      },
+      "origin_cases": [
+        "origin_hooks::tests::account_mode_caches_exact_account_and_seals_header_tokens",
+        "origin_hooks::tests::action_hook_observes_commits_and_origin_writes_preserve_fallback_facts",
+        "origin_hooks::tests::type_from_host_and_clock_to_work_on_core_engine"
+      ],
+      "terminal_cases": [
+        "terminal_companion::tests::terminal_admission_refuses_ordinary_absolute_child_under_constrained_root",
+        "terminal_companion::tests::terminal_companion_emits_paint_opacity_and_boots_typography_with_grid",
+        "terminal_companion::tests::terminal_companion_handles_virtualized_list_without_panicking"
+      ],
+      "adapted_contract": {
+        "exit": 101,
+        "error": "error[E0063]: missing field `clipboard` in initializer of `Links`\n --> engine/core-engine/tests/../../core-link/tests/fixtures/body.expr:1:1\n  |\n1 | exact_core_plan::Links {\n  | ^^^^^^^^^^^^^^^^^^^^^^ missing `clipboard`"
+      },
+      "engine_tests": {
+        "passed": 159,
+        "failed": 0,
+        "ignored": 2
+      },
+      "dependent": {
+        "passed": 177,
+        "failed": 0,
+        "ignored": 2
+      },
+      "native_development_build": true
     }
   },
-  "passed": true,
-  "source_sha256": "7da27b03aea8fce567ca6b68d68904dd029ed5bd354e73621500001896f8222b",
-  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
+  "passed": false,
+  "source_sha256": "01f29e5ee9d52634e821c1dced2331fd7a8f2043f18745dbe2dd47860d335a2f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "verified_rung": 2
 }
