@@ -57,10 +57,12 @@ def check(tree,build):
     failed=set(re.findall(r"^test (hosts::\S+) \.\.\. FAILED$",p.stdout,re.M))
     assert passed and "test result:" in p.stdout
     exercised={}
+    by_case={}
     for row in trace.read_text().splitlines():
         case,binding=row.split("\t")
         if case in passed:
             exercised.setdefault(binding,case)
+            by_case.setdefault(case,[]).append(binding)
     assert {"ses_host_append","ses_host_replayed","ses_host_candidate","ses_host_locate"}<=exercised.keys()
     refused={}
     for binding,case in sorted(exercised.items()):
@@ -71,7 +73,7 @@ def check(tree,build):
         print("refused",binding,case,flush=True)
     return dict(command=" ".join(cmd),control="$TEST hosts:: --test-threads=1",passed=len(passed),
                 failures=sorted(failed),negative="HOST_DISABLE=$BINDING $TEST $CASE --exact --test-threads=1",
-                refused=refused,unobserved=sorted(names-refused.keys()))
+                by_case=by_case,refused=refused,unobserved=sorted(names-refused.keys()))
 
 
 if __name__=="__main__":

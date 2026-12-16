@@ -48,7 +48,7 @@ with tempfile.TemporaryDirectory(dir=os.environ["CARGO_TARGET_DIR"]) as td:
         assert set(result["arms"])=={"native-o3","native-asan-ubsan","pilot"}
         assert result["passed"]==tests.count("pub fn test_")
         report.update(passed=result["passed"],arms=result["arms"])
-        run(laser,"build","suite.lsrk","--lean","--release","--target=wasm32","--wasm-ld-arg","-zstack-size=1048576","-o","suite.wasm")
+        run(laser,"build","suite.lsrk","--lean","--release","--target=wasm32","-o","suite.wasm")
         shutil.copyfile("oracle/wasm.js",root/"wasm.js")
         report["wasm"]=int(run("node","wasm.js","suite.wasm"))
         assert report["wasm"]==result["passed"]

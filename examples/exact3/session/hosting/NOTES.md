@@ -33,3 +33,9 @@ The production order now includes names.lsrk. The joined native64 and
 wasm32 Lean checks in joined.json use the same source order as the lead.
 The group-local replay function reads committed TSV data relative to
 hosting. It does not require access to Rust or to a browser.
+
+For a joined hosting replay use the default Wasm linker. The archive
+stack setting conflicts with arena loans in the nine-group graph.
+The grouped build includes transport. The released suite.cases function
+has no branch for transport or hosting at this pin. oracle/join.py
+--replay uses the existing assembler with the hosting cases only.

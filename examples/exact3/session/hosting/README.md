@@ -45,7 +45,7 @@ reference and the output directory separate.
 | `./check.sh portable` | Verify, replay committed cases, run generated input checks and reject seeded changes |
 | `./check.sh bench` | Time alternating digest calls and a control, save bench.json |
 | `./check.sh sweep releases.lsrk` | Sample mutations of an implementation file in scratch |
-| `python3 -B oracle/join.py` | Verify both targets with the lead assembler and the landed groups |
+| `python3 -B oracle/join.py --replay` | Build and replay on both targets with the lead assembler and the landed groups |
 
 ## Implementation boundaries
 
