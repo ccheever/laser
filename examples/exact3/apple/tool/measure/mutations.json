@@ -1781,5 +1781,174 @@
         "source": "if not at_symbols_finish(edit buf: failures,start: 0): return -4294967296"
       }
     ]
+  },
+  "revision.lsrk": {
+    "hash": "513e96a4a7948ae11b33023ea796d041d99a050e78c5dd9f7bafd5aa9d84482e",
+    "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+    "inputs": {
+      "vendor/symbols/names.lsrk": "551eb090cbea68ccdebe3d91d279e445084b3c1436eacb45cec093b8e47fd654",
+      "vendor/symbols/io.lsrk": "c70b7613ef28a4272b8c7b3054a11ff7782d65b0d0dc06a2cd5b72826c98851b",
+      "vendor/symbols/ledger.lsrk": "e1f9c322318233be8dd9c437e65ad6c12245e11a49ef04e37d8fd4985c1d81a8",
+      "vendor/symbols/escape.lsrk": "394ebb380465ece176d58b543d9e22ebf258827891a63728e386d0d8ce7e2eab",
+      "vendor/symbols/live.lsrk": "e4461dc4aa01f17341a099fe1d5e74d504033bab1f46b2dfb3f3d25bfa35bf48",
+      "vendor/base/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+      "vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+      "vendor/base/radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+      "vendor/base/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+      "vendor/base/pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+      "vendor/base/json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+      "vendor/base/toml/reader.lsrk": "d6f006aaa4cdc20083c7b6554fbc1810fdab301c4231283d60f122385497f7f7",
+      "schedule.lsrk": "0ae4adcf225da9b355af484302f68214f526d90eb90d9fb883d953627fe537ac",
+      "reading.lsrk": "ce1c58564f666455267d271d9eba867ded709129ee75abc664f6928d82cf0fae",
+      "phone.lsrk": "ea315ea1c2274835c652d1a39545b96bc339d5941b6c48dd78d22148bd030eb1",
+      "ratchets.lsrk": "b23985066c768d4c0a82340337532a2ebb53804f5bd8b15c36c1d800374145da",
+      "recording.lsrk": "5ed230ac9ccb4cc5a92a1985b2c14bdf2fd516fde2626191df466ba5dba6ff35",
+      "driver.lsrk": "6593edc9d1e53b588d69c8a5b54a50bd37d7e024fe9108ea9fdd2491e34adda8",
+      "limits.lsrk": "93588ed8d5920051fe654a830f6434be607441a3fad380e02635ffed36b4392c",
+      "vendor/toml/position.lsrk": "68fea4b0e810e633b817475f698976010e8883e5db228199014dd9c8537d17a7",
+      "vendor/toml/diagnostic.lsrk": "804a973c4fd3e3c58e80313cf101433aefed342b4cfe7112ea22a99ba7f98cd8",
+      "vendor/toml/render.lsrk": "86db5ca44aff9b4e8938a1efefb195e34f43b031f020895f7394c05efdb56006",
+      "publish.lsrk": "62db407851168e5b2d29d1f65ccf2eb209630dbcd4eaa1d23d6a2c510cd371e7",
+      "text_values.lsrk": "6439be3b0ef0e651cb49943a3b4ff405631bd23106fc7988b4be2a75c535d1bc",
+      "job.lsrk": "d8a6fefe66dcabcabbd96a837d950dfefe4b2feb2c84f01702bf1218c24bf633",
+      "launch_rows.lsrk": "17e6ed3467cdcd2d20dc82db6cc76d5d7b4d4f8e190f46f296fb656c2d5550e6",
+      "lines.lsrk": "9baa9f80beec9503fddb989386053e3aa581f99e947dca1ded6b523bb78981e2",
+      "assess.lsrk": "e0ed621b1d3497cbdae63721fdd831459d556399457b7b3bc1ebf9adc983efdc",
+      "revision.lsrk": "4dcd05988bfe0971fa05c9b7529a9f2f34eed0e91f17577d60715c3a8a132c55",
+      "../types.lsrk": "fd66dad91ea222aba74a268de0f6be704ebb642e9779f2c43ee2dd9ca090baa4",
+      "oracle/fast.py": "c055189250ead8de46d6c4cd87a2c542860f39857804d537b7f6b38a97ef6541",
+      "oracle/extra.py": "71b845529375a7129f1c32085065039a4c15f2a9e11beaa2752eee55c5b98f53",
+      "oracle/mutations.py": "296fb09321c8717b9a581095024f072177c0359ae8026a46b0f9fd659fbc595b",
+      "oracle/wasm.js": "5d1048d7a176856398f3f1350f045426bbd9c5e160a9c47d2cab5ca11e52901d",
+      "oracle/cases.py": "21c10de9c203bf36c587982fdb8f9c25e4b67cc548d25ed1a88001bf3f6020fa",
+      "oracle/revision_tests.lsrk": "1712304206d0bcd911f463d837041623286e032014889d0bcc936593e376275a"
+    },
+    "command": [
+      "kmutate",
+      "revision.lsrk",
+      "--root",
+      ".",
+      "--jobs",
+      "2",
+      "--max",
+      "12",
+      "--seed",
+      "19",
+      "--fast",
+      "python3 -B oracle/fast.py revision fast",
+      "--run",
+      "python3 -B oracle/fast.py revision native"
+    ],
+    "sample": 12,
+    "rows": [
+      {
+        "file": "revision.lsrk",
+        "line": "6",
+        "class": "1",
+        "was": "storage.len<target and ok",
+        "became": "false",
+        "result": "refused",
+        "source": "while storage.len<target and ok:"
+      },
+      {
+        "file": "revision.lsrk",
+        "line": "13",
+        "class": "1",
+        "was": "<",
+        "became": "<=",
+        "result": "refused",
+        "source": "if now<256: return 256"
+      },
+      {
+        "file": "revision.lsrk",
+        "line": "23",
+        "class": "1",
+        "was": "not",
+        "became": "(removed)",
+        "result": "refused",
+        "source": "if not at_measure_space(edit storage: names,target: s.len): return 5"
+      },
+      {
+        "file": "revision.lsrk",
+        "line": "24",
+        "class": "1",
+        "was": "not",
+        "became": "(removed)",
+        "result": "refused",
+        "source": "if not at_measure_space(edit storage: keys,target: row.len): return 5"
+      },
+      {
+        "file": "revision.lsrk",
+        "line": "24",
+        "class": "1",
+        "was": "not at_measure_space(edit storage: keys,target: row.len)",
+        "became": "true",
+        "result": "refused",
+        "source": "if not at_measure_space(edit storage: keys,target: row.len): return 5"
+      },
+      {
+        "file": "revision.lsrk",
+        "line": "28",
+        "class": "1",
+        "was": "not",
+        "became": "(removed)",
+        "result": "refused",
+        "source": "if not at_symbols_put(edit buf: revised,s: b\"the ledger has no \") or not at_symbols_put(edit buf: revised,s: after): return 5"
+      },
+      {
+        "file": "revision.lsrk",
+        "line": "29",
+        "class": "1",
+        "was": "not at_symbols_put(edit buf: revised,s: b\" row\")",
+        "became": "true",
+        "result": "refused",
+        "source": "if not at_symbols_put(edit buf: revised,s: b\" row\"): return 5"
+      },
+      {
+        "file": "revision.lsrk",
+        "line": "31",
+        "class": "1",
+        "was": ">",
+        "became": ">=",
+        "result": "refused",
+        "source": "if tag>2: return tag"
+      },
+      {
+        "file": "revision.lsrk",
+        "line": "39",
+        "class": "1",
+        "was": "not at_measure_retry_width(n)",
+        "became": "true",
+        "result": "refused",
+        "source": "if not at_measure_retry_width(n): return 5"
+      },
+      {
+        "file": "revision.lsrk",
+        "line": "51",
+        "class": "1",
+        "was": "not at_symbols_put(edit buf:,s: payload)",
+        "became": "false",
+        "result": "refused",
+        "source": "if not at_symbols_put(edit buf:,s: payload): return -4294967296"
+      },
+      {
+        "file": "revision.lsrk",
+        "line": "69",
+        "class": "1",
+        "was": "not at_measure_space(edit storage: row,target: as_u32(0-width))",
+        "became": "true",
+        "result": "refused",
+        "source": "if not at_measure_space(edit storage: row,target: as_u32(0-width)): return -4294967296"
+      },
+      {
+        "file": "revision.lsrk",
+        "line": "102",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "source": "if dst.len==0: return 3"
+      }
+    ]
   }
 }

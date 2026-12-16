@@ -237,3 +237,34 @@ faults were refused and five are explained. The whole check passed
 float edges and seven groups of one million generated cases. Lean
 approved 1,989 of 3,179 sites. Both integration runs gave 561 passes,
 five failures, 126 ignored and one excluded test.
+
+## Update 7 ledger revision
+
+One call now owns the proposed change from attribution rows through
+qualification. The old file, insertion anchor, product name, measured
+groups and byte totals stay borrowed until the result returns. The host
+emits a change notice even if the new ceilings fail a later check. K
+withholds a write on any failure or byte-identical revision. The scratch
+adapter retains two growing u32 tapes for TOML. Arena[u32].as_mut_slice()
+was rejected with LSR0107. K requests retries before any external effect,
+using geometric growth capped at the binding maximum.
+
+A reduced run matched 4,096 edits and 4,096 revisions. Early mutation
+runs found an unchecked bad row tag and width boundaries. A test now
+covers each bad row location and the retry range, including the last
+valid size. A subsequent mutant changed the push failure return. The
+loop now propagates push's boolean result directly. This does not test
+allocator failure. The final sample refused 12/12. The separate rounding
+comparison runs the unchanged Rust round function under both checked
+multiplication without debug assertions and unchecked multiplication
+with debug assertions. The K scalar result is written only on success.
+The private adapter preserves Rust's panic mode on overflow. The full
+rendering path has no corresponding proof at extreme byte counts.
+
+The recording checkpoint matched one million edits and one million
+revisions in addition to the seven previous groups. Both overflow modes
+matched 48 inputs each. All 444 cases per arm and six native probes
+passed. The 33 original-body guards refused every bypass. Of 168
+production samples 163 were refused with the same five equivalents.
+Lean approved 2,063 of 3,271 sites. The fresh stock and overlay pair
+each had 561 passes, five failures, 126 ignored and one filtered.
