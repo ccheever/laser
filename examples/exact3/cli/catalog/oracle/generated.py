@@ -9,6 +9,10 @@ def stage(work,oracle,tree):
     src=(tree/'cli/build.rs').read_text()
     generation=src[src.index('    let mut global ='):src.index('    let out = PathBuf')]
     unit='mod pinned {\n'+src+'''
+    pub fn span(text: &str) -> Option<std::ops::Range<usize>> {
+        toml::from_str::<Table>(text).err().unwrap().span()
+    }
+
     pub fn answer(text: &str) -> (usize, String) {
         let table: Table=match toml::from_str(text) {
             Ok(t)=>t,
