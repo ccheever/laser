@@ -35,3 +35,7 @@ path = "scenarios.rs"
 [[bin]]
 name = "store-clients"
 path = "clients.rs"
+
+[[bin]]
+name = "store-callbacks"
+path = "callbacks.rs"

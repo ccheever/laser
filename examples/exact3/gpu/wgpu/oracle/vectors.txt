@@ -28,6 +28,9 @@ wg_check_platform(code: 8, value: 0, detail: b"\xe5\xa4\xb1\xe6\x95\x97", expect
 wg_check_platform(code: 9, value: 0, detail: b"", expected: b"\x64\x65\x76\x69\x63\x65\x20\x70\x6f\x6c\x6c\x3a\x20\x3b\x20\x66\x69\x78\x3a\x20\x72\x65\x63\x6f\x76\x65\x72\x20\x74\x68\x65\x20\x64\x65\x76\x69\x63\x65")
 wg_check_platform(code: 9, value: 0, detail: b"\x64\x65\x76\x69\x63\x65\x20\x6f\x66\x66\x6c\x69\x6e\x65", expected: b"\x64\x65\x76\x69\x63\x65\x20\x70\x6f\x6c\x6c\x3a\x20\x64\x65\x76\x69\x63\x65\x20\x6f\x66\x66\x6c\x69\x6e\x65\x3b\x20\x66\x69\x78\x3a\x20\x72\x65\x63\x6f\x76\x65\x72\x20\x74\x68\x65\x20\x64\x65\x76\x69\x63\x65")
 wg_check_platform(code: 9, value: 0, detail: b"\xe5\xa4\xb1\xe6\x95\x97", expected: b"\x64\x65\x76\x69\x63\x65\x20\x70\x6f\x6c\x6c\x3a\x20\xe5\xa4\xb1\xe6\x95\x97\x3b\x20\x66\x69\x78\x3a\x20\x72\x65\x63\x6f\x76\x65\x72\x20\x74\x68\x65\x20\x64\x65\x76\x69\x63\x65")
+wg_check_platform(code: 11, value: 0, detail: b"", expected: b"\x64\x65\x76\x69\x63\x65\x20\x65\x72\x72\x6f\x72\x3a\x20\x3b\x20\x66\x69\x78\x3a\x20\x72\x65\x70\x61\x69\x72\x20\x73\x68\x61\x72\x65\x64\x20\x76\x61\x6c\x69\x64\x61\x74\x69\x6f\x6e\x20\x6f\x72\x20\x72\x65\x63\x6f\x76\x65\x72\x20\x74\x68\x65\x20\x64\x65\x76\x69\x63\x65")
+wg_check_platform(code: 11, value: 0, detail: b"\x64\x65\x76\x69\x63\x65\x20\x6f\x66\x66\x6c\x69\x6e\x65", expected: b"\x64\x65\x76\x69\x63\x65\x20\x65\x72\x72\x6f\x72\x3a\x20\x64\x65\x76\x69\x63\x65\x20\x6f\x66\x66\x6c\x69\x6e\x65\x3b\x20\x66\x69\x78\x3a\x20\x72\x65\x70\x61\x69\x72\x20\x73\x68\x61\x72\x65\x64\x20\x76\x61\x6c\x69\x64\x61\x74\x69\x6f\x6e\x20\x6f\x72\x20\x72\x65\x63\x6f\x76\x65\x72\x20\x74\x68\x65\x20\x64\x65\x76\x69\x63\x65")
+wg_check_platform(code: 11, value: 0, detail: b"\xe5\xa4\xb1\xe6\x95\x97", expected: b"\x64\x65\x76\x69\x63\x65\x20\x65\x72\x72\x6f\x72\x3a\x20\xe5\xa4\xb1\xe6\x95\x97\x3b\x20\x66\x69\x78\x3a\x20\x72\x65\x70\x61\x69\x72\x20\x73\x68\x61\x72\x65\x64\x20\x76\x61\x6c\x69\x64\x61\x74\x69\x6f\x6e\x20\x6f\x72\x20\x72\x65\x63\x6f\x76\x65\x72\x20\x74\x68\x65\x20\x64\x65\x76\x69\x63\x65")
 wg_interstage(default_limit: 16, available: 0)==0
 wg_interstage(default_limit: 16, available: 1)==1
 wg_interstage(default_limit: 16, available: 15)==15
@@ -2544,6 +2547,26 @@ wg_canvas(got: 4)==2
 wg_canvas(got: 5)==2
 wg_canvas(got: 6)==2
 wg_canvas(got: 7)==2
+wg_check_example(after: 0, present: false, action: 1, expected: b"")
+wg_check_example(after: 1, present: true, action: 2, expected: b"")
+wg_check_example(after: 2, present: true, action: 3, expected: b"")
+wg_check_example(after: 3, present: false, action: 4, expected: b"wgpu.frame")
+wg_check_example(after: 4, present: true, action: 5, expected: b"")
+wg_check_example(after: 5, present: false, action: 0, expected: b"")
+wg_check_example(after: 0, present: false, action: 1, expected: b"")
+wg_check_example(after: 1, present: true, action: 2, expected: b"")
+wg_check_example(after: 2, present: false, action: 6, expected: b"pass the baked fixture directory")
+wg_check_example(after: 0, present: false, action: 1, expected: b"")
+wg_check_example(after: 1, present: true, action: 2, expected: b"")
+wg_check_example(after: 2, present: true, action: 3, expected: b"")
+wg_check_example(after: 3, present: true, action: 7, expected: b"assertion failed: args.next().is_none()")
+wg_check_example(after: 0, present: false, action: 1, expected: b"")
+wg_check_example(after: 1, present: true, action: 2, expected: b"")
+wg_check_example(after: 2, present: true, action: 3, expected: b"")
+wg_check_example(after: 3, present: false, action: 4, expected: b"wgpu.frame")
+wg_check_example(after: 4, present: false, action: 9, expected: b"")
+wg_check_example(after: 0, present: false, action: 1, expected: b"")
+wg_check_example(after: 1, present: false, action: 8, expected: b"")
 wg_check_reason(code: 2, id: 0, name: b"", expected: b"surface 0 is not attached; fix: attach it first")
 wg_check_reason(code: 3, id: 0, name: b"", expected: b"surface 0 is already attached; fix: detach it first")
 wg_check_reason(code: 1, id: 0, name: b"", expected: b"surface busy; fix: poll staged submissions before changing attachments")

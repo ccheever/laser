@@ -1,0 +1,6 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+loop/src/hourly/layout.rs,240,src,partial,2,layout.lsrk jobs.lsrk targets.lsrk selection.lsrk,"K selects catalog members, compilation resources and duplicate directories. Rust owns Dispatch and calls artifacts and Limits::for_all."
+loop/src/hourly/replay.rs,236,src,partial,2,simulate.lsrk projection.lsrk ceiling.lsrk views.lsrk,K publishes both projections and real writer IDs. Rust retains Job vectors and delivers FnMut callbacks after each scan.
+loop/src/hourly/replay_tests.rs,928,test,partial,0,oracle,10 of 11 cases reach K. Dispatch run_one and artifacts refuse_empty_tests own the prepared harness.
+loop/src/hourly/timings.rs,481,src,partial,2,timings.lsrk decode.lsrk index.lsrk locations.lsrk suffix.lsrk audit.lsrk readings.lsrk,"K compacts readings, assigns both hosts and formats writer and duration errors. Rust retains borrowed Timing owners, some diagnostics, fs and git."
+loop/src/checks/tests/hourly_timings.rs,709,test,replayed,2,oracle/calls.tsv,All 28 cases reach K in the overlay. Timing and location vectors replay on three arms.

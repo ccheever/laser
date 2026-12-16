@@ -66,7 +66,7 @@ jobs keep the supplied worker completion alive across buffer retries.
 | `reports` | at_selection_reports | selection |
 | `clock` | at_selection_clock | selection |
 | `image_control_hit` | at_selection_image_control_hit | selection |
-| `image_roots` | at_selection_image_roots | selection |
+| `image_roots` | at_selection_image_page over at_selection_image_roots | selection |
 | `accessibility` | at_selection_accessibility | selection |
 | `landmarks` | at_selection_landmarks | selection |
 | `separator_keys` | at_selection_separator_keys | selection |
@@ -96,7 +96,7 @@ jobs keep the supplied worker completion alive across buffer retries.
 | `viewport_preferences` | at_selection_viewport_preferences | selection |
 | `fold_env` | at_selection_fold_env | selection |
 | `style_reads` | at_selection_style_visit | selection |
-| `vector_sites` | at_selection_vector_sites | selection |
+| `vector_sites` | at_selection_vector_ids over at_selection_vector_sites | selection |
 | `test_identifiers` | at_selection_test_identifiers | selection |
 | `sdui` | at_selection_sdui | selection |
 | `field_insets` | at_selection_field_insets | selection |
@@ -145,14 +145,12 @@ runs. The harvest replaces the disposable Exact3 tree there.
 
 * `./check.sh build` needs no Rust source. It runs the release Lean
   build, every test on the three native arms and the Wasm exports.
-* `./check.sh verify` adds a fresh bytewise Rust harvest, generated
-  comparisons, buffer and retry tests, the full drawing audit, nine
-  focused query faults, and one kmutate trial per implementation file.
-  It then runs the isolated integration comparison below. This is the
-  scope of the current receipt. The sample is not an exhaustive sweep.
-* `./check.sh` also runs the original nine whole-library mutations
-  and the full split-archive sweep. It keeps the shorter receipt until
-  the entire sweep finishes. See Mutation builds below.
+* `./check.sh` and `./check.sh verify` add the fresh bytewise Rust
+  harvest, generated comparisons, buffer checks and the linked controls.
+  Each checks the mutation input hashes, runs the original comparison
+  against the new archive and executes the focused handoff assertions.
+  A stale original sweep key stops reuse. The handoff sweep runs on
+  changed inputs only. See [ownership.md](ownership.md) for scope.
 * `./check.sh bench` prints and saves the raw alternating samples for
   20,000 image_roots calls. See research.md for allocation boundaries.
 
@@ -162,18 +160,17 @@ suspension case, clock test binary, exact-macos and Apple tool library
 on stock Rust and again with only selection replaced. The last suite
 excludes the test that signals PID 1. The untouched Rust tests are
 checked by SHA-256. A separate probe observes actual ABI calls, then
-suppresses each in turn and requires a different answer. The root
+suppresses each in turn and requires a different answer. It also
+perturbs the reply after each successful call and checks that substituting
+the stock observation fails the dependence test. The root
 checker links additional groups against a combined archive.
 
 A matched stock failure is still a failure of the underlying test.
 The receipt records both sides and leaves rung 3 unclaimed. An outcome
 difference causes the check to fail after recording the comparison.
 
-The 50 local production K files contain 3,868 physical lines. Exclude
-all scaffolding from port totals. Directly under oracle there are 3,856
-Rust and 4,516 Python lines. The adapter directory adds 1,602 Rust lines
-and 198 Python probe lines. These counts exclude generated files,
-recordings, shared parent machinery and vendor sources.
+Physical source counts exclude the oracle, the adapter, test inputs,
+shared sources and vendor files. See [REPORT.md](REPORT.md).
 
 To repeat the independent macOS control after a timing failure, source
 `../oracle/environment.sh`, set AT_WORK to its former value with
@@ -214,6 +211,12 @@ The image_roots query borrows the symbol text and seven output bytes.
 K publishes the matching name ordinals in catalogue order and returns
 the count. The caller interns those names as static strings. A shorter
 loan returns 0xffffffff without writing, even for an empty symbol table.
+
+For repeated windows use at_selection_image_page with eight zeroed
+bytes retained across calls. The first seven hold catalogue ordinals
+and byte seven holds the membership mask. Only the returned prefix
+is valid. A short loan returns PLAN_NONE without writing. Overlap
+windows by 30 bytes to preserve every possible split.
 
 ## Canvas request and refusal
 
@@ -427,6 +430,11 @@ Keep absent edges as PLAN_NONE. at_selection_vector_sites uses a private
 mark byte per node, a separate output byte per node and the core-plan
 ancestor stack. Zero publishes all bits. On 2, discard the result,
 increase the short loan and retry. A bad root or node count returns 3.
+
+The adapter calls at_selection_vector_ids with the same columns.
+It returns the count of ordered IDs in the walk stack, -1 to retry
+with a larger loan, or -2 for invalid input. Only the public set
+conversion needs Rust collection storage.
 
 Pass the marked node IDs in ascending order and the display projection
 to at_selection_tier2_text_promotions. K writes the projection's skip

@@ -1,0 +1,86 @@
+from "records.lsrk" import GdsGraph, GdsStatus, GdsField, GdsFields
+from "shapes.lsrk" import gds_graph, gds_shape_decode, gds_shape_declare
+from "fields.lsrk" import gds_field_count, gds_field, gds_fields_match
+
+// Record 5 { 1 on: Bool, 2 name: Str, 3 ring: Seq(U16), 4 spot:
+// Option(U8), 5 state: Enum 6 { 0 idle, 2 held(1 x: U32) } }.
+const GDE_SHAPE: Slice[u8]=b"\x0f\x05\x00\x00\x00\x00\x00\x00\x00\x05\x00\x00\x00\x01\x00\x00\x00\x00\x02\x00\x00\x00\x0b\x03\x00\x00\x00\x0c\x02\x04\x00\x00\x00\x0e\x01\x05\x00\x00\x00\x10\x06\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x01\x00\x00\x00\x01\x00\x00\x00\x03"
+const GDE_NAMES: Slice[u8]=b"\x00\x00\x00\x00\x02\x00\x00\x00on\x04\x00\x00\x00name\x04\x00\x00\x00ring\x00\x00\x00\x00\x04\x00\x00\x00spot\x00\x00\x00\x00\x05\x00\x00\x00state\x04\x00\x00\x00idle\x04\x00\x00\x00held\x01\x00\x00\x00x"
+// Record 99 { 7 hp: U16, 4 lv: U8 }.
+const GDE_FIXED: Slice[u8]=b"\x0f\x63\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x07\x00\x00\x00\x02\x04\x00\x00\x00\x01"
+const GDE_FIXED_NAMES: Slice[u8]=b"\x00\x00\x00\x00\x02\x00\x00\x00hp\x02\x00\x00\x00lv"
+const GDE_NONE: u32=4294967295
+
+fn gde_name(bytes: Slice[u8], f: GdsField, name: Slice[u8]) -> bool:
+	if f.name_len!=name.len: return false
+	for k in 0..<name.len:
+		if bytes[f.name+k]!=name[k]: return false
+	return true
+
+@export_abi
+pub fn test_gds_fields_layout() -> bool:
+	var none: FixedArray[u32, 1]=fixed_new()
+	var words: FixedArray[u64, 1024]=fixed_new()
+	var bytes: FixedArray[u8, 256]=fixed_new()
+	var graph=gds_graph()
+	let e=none.as_slice()
+	let s=gds_shape_declare(edit graph:, edit words: words.as_mut_slice(), edit bytes: bytes.as_mut_slice(), wire: GDE_SHAPE, names: GDE_NAMES, types: b"", defaults: b"", retired: e.take(0), marks: e.take(0)).shape
+	let h=gds_shape_declare(edit graph:, edit words: words.as_mut_slice(), edit bytes: bytes.as_mut_slice(), wire: GDE_FIXED, names: GDE_FIXED_NAMES, types: b"", defaults: b"", retired: e.take(0), marks: e.take(0)).shape
+	let leaf=gds_shape_decode(edit graph:, edit words: words.as_mut_slice(), src: b"\x01").shape
+	let bare=gds_shape_decode(edit graph:, edit words: words.as_mut_slice(), src: GDE_FIXED).shape
+	let w=words.as_slice()
+	let b=bytes.as_slice()
+	if gds_field_count(graph:, words: w, shape: s)!=5 or gds_field_count(graph:, words: w, shape: leaf)!=GDE_NONE: return false
+	let on=gds_field(graph:, words: w, bytes: b, shape: s, i: 0)
+	if on.tag!=1 or on.kind!=0 or on.width!=1 or on.offset!=0 or on.node!=8 or not gde_name(bytes: b, f: on, name: b"on"): return false
+	let name=gds_field(graph:, words: w, bytes: b, shape: s, i: 1)
+	if name.kind!=11 or name.width!=GDE_NONE or name.offset!=1 or not gde_name(bytes: b, f: name, name: b"name"): return false
+	let ring=gds_field(graph:, words: w, bytes: b, shape: s, i: 2)
+	if ring.kind!=12 or ring.offset!=GDE_NONE or ring.node!=24 or not gde_name(bytes: b, f: ring, name: b"ring"): return false
+	let spot=gds_field(graph:, words: w, bytes: b, shape: s, i: 3)
+	if spot.node!=40 or spot.width!=GDE_NONE or not gde_name(bytes: b, f: spot, name: b"spot"): return false
+	let state=gds_field(graph:, words: w, bytes: b, shape: s, i: 4)
+	if state.tag!=5 or state.kind!=16 or state.width!=GDE_NONE or not gde_name(bytes: b, f: state, name: b"state"): return false
+	if gds_field(graph:, words: w, bytes: b, shape: s, i: 5).index!=GDE_NONE: return false
+	let hp=gds_field(graph:, words: w, bytes: b, shape: h, i: 0)
+	let lv=gds_field(graph:, words: w, bytes: b, shape: h, i: 1)
+	if hp.tag!=7 or hp.width!=2 or hp.offset!=0 or lv.tag!=4 or lv.width!=1 or lv.offset!=2: return false
+	// A decoded record has no names.
+	let n=gds_field(graph:, words: w, bytes: b, shape: bare, i: 1)
+	return n.name==GDE_NONE and n.name_len==0 and n.width==1 and n.offset==2
+
+@export_abi
+pub fn test_gds_fields_match() -> bool:
+	var none: FixedArray[u32, 1]=fixed_new()
+	var words: FixedArray[u64, 1024]=fixed_new()
+	var bytes: FixedArray[u8, 256]=fixed_new()
+	var graph=gds_graph()
+	let e=none.as_slice()
+	let s=gds_shape_declare(edit graph:, edit words: words.as_mut_slice(), edit bytes: bytes.as_mut_slice(), wire: GDE_SHAPE, names: GDE_NAMES, types: b"", defaults: b"", retired: e.take(0), marks: e.take(0)).shape
+	let bare=gds_shape_decode(edit graph:, edit words: words.as_mut_slice(), src: GDE_FIXED).shape
+	let w=words.as_slice()
+	let b=bytes.as_slice()
+	let all: Slice[u8]=b"\x02\x00\x00\x00on\x04\x00\x00\x00name\x04\x00\x00\x00ring\x04\x00\x00\x00spot\x05\x00\x00\x00state"
+	let m=gds_fields_match(graph:, words: w, bytes: b, shape: s, names: all)
+	if m.code!=0 or m.index!=5: return false
+	// Swapped, missing, unknown, repeated, malformed, unnamed.
+	let swapped=gds_fields_match(graph:, words: w, bytes: b, shape: s, names: b"\x04\x00\x00\x00name\x02\x00\x00\x00on")
+	if swapped.code!=4 or swapped.index!=0 or swapped.field!=1: return false
+	let short=gds_fields_match(graph:, words: w, bytes: b, shape: s, names: all.take(all.len-9))
+	if short.code!=5 or short.index!=4 or short.field!=4: return false
+	let unknown=gds_fields_match(graph:, words: w, bytes: b, shape: s, names: b"\x02\x00\x00\x00on\x02\x00\x00\x00zz")
+	if unknown.code!=3 or unknown.index!=1: return false
+	var longer: FixedArray[u8, 64]=fixed_new()
+	for k in 0..<all.len:
+		longer[k]=all[k]
+	longer[all.len]=2
+	longer[all.len+4]=111
+	longer[all.len+5]=110
+	let again=gds_fields_match(graph:, words: w, bytes: b, shape: s, names: longer.as_slice().take(all.len+6))
+	if again.code!=4 or again.index!=5 or again.field!=0: return false
+	if gds_fields_match(graph:, words: w, bytes: b, shape: s, names: all.take(all.len-1)).code!=2: return false
+	if gds_fields_match(graph:, words: w, bytes: b, shape: s, names: b"\x02\x00\x00\x00o\xff").code!=2: return false
+	if gds_fields_match(graph:, words: w, bytes: b, shape: s, names: b"\x02\x00").code!=2: return false
+	if gds_fields_match(graph:, words: w, bytes: b, shape: bare, names: b"").code!=1: return false
+	let empty=gds_fields_match(graph:, words: w, bytes: b, shape: s, names: b"")
+	return empty.code==5 and empty.index==0

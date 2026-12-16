@@ -460,3 +460,48 @@ fn test_canvas_private_list_window_guards() -> bool:
 	if canvas_window(s: b.as_slice().tail(8).take(79),at: 8,total: 112,mode: 2,edit ids: ids.as_mut_slice(),used: 0,edit msg: msg.as_mut_slice(),edit info: info.as_mut_slice())!=0: return false
 	if canvas_window(s: b.as_slice().tail(8).take(80),at: 8,total: 112,mode: 2,edit ids: ids.as_mut_slice(),used: 0,edit msg: msg.as_mut_slice(),edit info: info.as_mut_slice())!=112: return false
 	return info[3]!=0
+
+// The ABI guards of canvas_b64_part, which the adapter never trips.
+@export_abi
+fn test_canvas_private_base64_part_guards() -> bool:
+	facets no_gc, fuel
+	var carry: FixedArray[u32,2]=fixed_new()
+	var one: FixedArray[u32,1]=fixed_new()
+	var dst: FixedArray[u8,64]=fixed_new()
+	var text: FixedArray[u8,63]=fixed_new()
+	for i in 0..<63:
+		text[i]=65
+	if canvas_b64_part(s: text.as_slice().take(62),last: false,edit carry: carry.as_mut_slice(),edit dst: dst.as_mut_slice())!=47: return false
+	if carry[1]!=4: return false
+	carry[0]=0
+	carry[1]=0
+	if canvas_b64_part(s: text.as_slice(),last: false,edit carry: carry.as_mut_slice(),edit dst: dst.as_mut_slice())!=0: return false
+	if canvas_b64_part(s: text.as_slice().take(1),last: false,edit carry: one.as_mut_slice(),edit dst: dst.as_mut_slice())!=0: return false
+	if canvas_b64_part(s: text.as_slice().take(1),last: false,edit carry: carry.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(63))!=0: return false
+	carry[1]=8
+	if canvas_b64_part(s: text.as_slice().take(0),last: false,edit carry: carry.as_mut_slice(),edit dst: dst.as_mut_slice())!=0: return false
+	carry[1]=7
+	return canvas_b64_part(s: text.as_slice().take(0),last: false,edit carry: carry.as_mut_slice(),edit dst: dst.as_mut_slice())==1
+
+// The ABI guards of canvas_reply_part, which the adapter never trips.
+@export_abi
+fn test_canvas_private_reply_part_guards() -> bool:
+	facets no_gc, fuel
+	var state: FixedArray[u32,4]=fixed_new()
+	var three: FixedArray[u32,3]=fixed_new()
+	var dst: FixedArray[u8,112]=fixed_new()
+	let s=b"{}         "
+	let spaces=b"            "
+	if canvas_reply_part(s: s.take(2),key: b"",offset: 0,last: true,edit state: three.as_mut_slice(),edit dst: dst.as_mut_slice())!=0: return false
+	if canvas_reply_part(s: s.take(2),key: b"",offset: 0,last: true,edit state: state.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(95))!=0: return false
+	state[0]=0
+	if canvas_reply_part(s: s.take(8),key: b"",offset: 0,last: true,edit state: state.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(96))!=9: return false
+	state[0]=0
+	if canvas_reply_part(s: s.take(9),key: b"",offset: 0,last: true,edit state: state.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(96))!=0: return false
+	if canvas_reply_part(s: s.take(9),key: b"",offset: 0,last: true,edit state: state.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(99))!=0: return false
+	state[0]=0
+	if canvas_reply_part(s: s.take(9),key: b"",offset: 0,last: true,edit state: state.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(100))!=9: return false
+	state[0]=0
+	if canvas_reply_part(s: spaces.take(11),key: b"",offset: 0,last: false,edit state: state.as_mut_slice(),edit dst: dst.as_mut_slice())!=0: return false
+	if canvas_reply_part(s: spaces,key: b"",offset: 0,last: false,edit state: state.as_mut_slice(),edit dst: dst.as_mut_slice())!=1: return false
+	return state[0]==0 and state[1]==12

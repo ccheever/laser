@@ -1,0 +1,8 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+apple/tool/src/build.rs,1482,build,partial,2,build.lsrk inputs.lsrk identity.lsrk fixtures.lsrk session.lsrk,Input job and target archive fixture identity output SDK and constructor choices. Rust retains plan and Swift assembly and provider lifetimes.
+apple/tool/src/build/products.rs,112,src,partial,2,directory.lsrk entries.lsrk,Every entry has K routing. Rust holds path storage and loans. A complete path must fit one u32 window.
+apple/tool/tests/origin/edits.rs,892,test,untouched,0,,Six host cases passed. Directory input replayed. Ignored native edit journey needs signed probes and a simulator.
+apple/tool/tests/origin/fixtures.rs,335,test,untouched,0,,Probe names reach identity tests. Swift deadline anchor fails in stock and linked builds.
+apple/tool/tests/origin/seed.rs,160,test,untouched,0,,Partition setup is used by the device journeys. No K store or simulator replay.
+apple/tool/tests/origin_prelayout_parked.rs,502,test,untouched,0,,Both Swift variants compiled. Direct simctl lifecycle has no product call and requires device ownership.
+apple/tool/tests/origin_startup.rs,665,test,untouched,0,,Three host assertions passed. Stock deadline anchor fails. Device qualification remains ignored.

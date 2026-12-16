@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+projection.lsrk	10	1	<	<=	refused	6	if dst.len<5*n+2: return 3
+projection.lsrk	27	1	not early and not lo_replay_product(flags) and (flags&128)==0 and lo_replay_artifact(flags)	false	refused	8	if not early and not lo_replay_product(flags) and (flags&128)==0 and lo_replay_artifact(flags):
+projection.lsrk	27	1	and	or	refused	8	if not early and not lo_replay_product(flags) and (flags&128)==0 and lo_replay_artifact(flags):
+projection.lsrk	29	1	==	!=	refused	6	let shared=not early and (flags&32)==0
+projection.lsrk	39	1	==	!=	refused	6	if kind==0:
+projection.lsrk	51	1	false	true	refused	6	if dst.len<=seconds.len: return false
+projection.lsrk	68	1	limit>=0x8000000000000000 or peak<=i64_to_f64(as_i64(limit))	true	refused	8	if limit>=0x8000000000000000 or peak<=i64_to_f64(as_i64(limit)): return 0
+projection.lsrk	70	1	peak<1.0	false	SURVIVED	12	if peak<1.0:

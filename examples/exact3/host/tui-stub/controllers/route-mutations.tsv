@@ -1,0 +1,41 @@
+file	line	class	was	became	result
+route.lsrk	8	1	last==0	false	refused
+route.lsrk	9	1	op==1	true	refused
+route.lsrk	10	1	op==2	true	refused
+route.lsrk	12	1	and	or	refused
+route.lsrk	12	1	op>=4 and op<=9	true	refused
+route.lsrk	15	1	==	!=	refused
+route.lsrk	16	1	==	!=	refused
+route.lsrk	16	1	last==3	true	refused
+route.lsrk	16	1	last==3	false	refused
+route.lsrk	18	1	op==4	false	refused
+route.lsrk	18	1	==	!=	refused
+route.lsrk	18	1	op==4	true	refused
+route.lsrk	19	1	==	!=	refused
+route.lsrk	19	1	op==5	false	refused
+route.lsrk	25	1	last==7	true	refused
+route.lsrk	28	1	last==8 or last==9	true	refused
+route.lsrk	28	1	last==8 or last==9	false	refused
+route.lsrk	29	1	last==10	false	refused
+route.lsrk	30	1	==	!=	refused
+route.lsrk	31	1	==	!=	refused
+route.lsrk	31	1	last==13	true	refused
+route.lsrk	31	1	last==13	false	refused
+route.lsrk	34	1	==	!=	refused
+route.lsrk	34	1	result==4	false	refused
+route.lsrk	36	1	last==16	false	refused
+route.lsrk	37	1	op==7	true	refused
+route.lsrk	41	1	last==18	false	refused
+route.lsrk	47	1	last==22	true	refused
+route.lsrk	48	1	last==23	false	refused
+route.lsrk	49	1	==	!=	refused
+route.lsrk	51	1	last==24 or last==25	false	refused
+route.lsrk	52	1	last==30	false	refused
+route.lsrk	53	1	index<0.0	false	refused
+route.lsrk	56	1	last==31	false	refused
+route.lsrk	57	1	last==32 and result!=0	true	refused
+route.lsrk	65	1	!=	==	refused
+route.lsrk	66	1	not live	false	refused
+route.lsrk	68	1	row.size>as_u64(dst.len)	false	refused
+route.lsrk	75	1	not	(removed)	refused
+route.lsrk	76	1	empty	true	refused

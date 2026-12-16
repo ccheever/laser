@@ -17,7 +17,7 @@ def suites():
     images="".join("pub fn "+part for part in vectors().split("pub fn ")
                    if part.startswith("test_ses_host_image_"))
     assert images
-    return {"lookup":lookup(),"undo":undo(),"style":flow(),
+    return {"parts":Path("oracle/parts.lsrk").read_text(),"lookup":lookup(),"undo":undo(),"style":flow(),
             "messages":messages()+private[:cut],"splice":images+private[cut:]}
 
 

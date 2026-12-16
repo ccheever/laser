@@ -492,3 +492,69 @@ pub fn test_music_wide_miss_carry() -> u32:
 		if r.missed!=0xffffffffffffffff or r.cursor!=as_u64(i): return 1
 		if (i==0 and r.error!=0) or (i==1 and r.error!=3): return 2
 	return 0
+
+pub fn test_music_pcm_negative_limit() -> bool:
+	facets no_gc
+	if game_music_pcm(x: -1.0)!=-32767 or game_music_pcm(x: f32_from_bits(0xbf800001))!=-32767: return false
+	if game_music_pcm(x: f32_from_bits(0xbf7fffff))!=-32767 or game_music_pcm(x: -2.0)!=-32767: return false
+	if game_music_pcm(x: f32_from_bits(0x3d79b1f3))!=1998 or game_music_pcm(x: f32_from_bits(0x3e3b0d76))!=5986: return false
+	return game_music_pcm(x: f32_from_bits(0xbd79b1f3))==-1998
+
+// X25. Only the first three of four blocks exist. The second feed must
+// stop after committing block 2, before it attempts to read block 3.
+pub fn test_music_partial_credit() -> u32:
+	facets no_gc
+	var tags: FixedArray[u64, 2]=fixed_new()
+	var pcm: FixedArray[f32, 4096]=fixed_new()
+	var dst: FixedArray[f32, 2048]=fixed_new()
+	var blob: FixedArray[u8, 1588]=fixed_new()
+	let h=game_music_meta(channels: 1, rate: 1, bar: 1, total: 4096, start: 0, end: 4096)
+	var q=game_music_feed(h:, q: game_music_new(), edit tags: tags.as_mut_slice(), edit pcm: pcm.as_mut_slice(), blob: blob.as_slice())
+	if q.error!=0 or q.used!=2: return 1
+	q=game_music_render(q:, tags: tags.as_slice(), pcm: pcm.as_slice(), edit dst: dst.as_mut_slice(), frames: 1024, gain: 1.0, start: 0, end: 4096)
+	if q.error!=0 or q.used!=1: return 2
+	q=game_music_feed(h:, q:, edit tags: tags.as_mut_slice(), edit pcm: pcm.as_mut_slice(), blob: blob.as_slice())
+	if q.error!=0 or q.used!=2: return 3
+	q=game_music_feed(h:, q:, edit tags: tags.as_mut_slice(), edit pcm: pcm.as_mut_slice(), blob: blob.as_slice())
+	if q.error!=0 or q.used!=2 or q.cursor!=1024 or game_music_next(q:, tags: tags.as_slice(), start: 0, end: 4096)!=3: return 4
+	return 0
+
+pub fn test_music_wide_loans() -> u32:
+	facets no_gc
+	let h=game_music_plan(samples: 0x200000002, channels: 2, rate: 1, bar: 1, start: 0, end: 0x100000001)
+	if h.error!=0 or h.total!=0x100000001 or h.blocks!=4194305: return 1
+	if game_music_plan(samples: 0x200000001, channels: 2, rate: 0, bar: 1, start: 0, end: 1).error!=1: return 2
+	if game_music_plan(samples: 0x200000001, channels: 3, rate: 1, bar: 1, start: 0, end: 1).error!=3: return 3
+	let size=game_music_bytes(count: h.blocks, channels: h.channels)
+	var tags: FixedArray[u64, 1]=fixed_new()
+	var q=game_music_seek(q: game_music_new(), frame: 0x100000000, total: h.total)
+	let b=game_music_fetch(h:, q:, tags: tags.as_slice(), size:)
+	if b.index!=4194304 or b.offset!=4324327464 or b.error!=0: return 4
+	if game_music_fetch(h:, q:, tags: tags.as_slice(), size: size-1).error!=1: return 5
+	q.used=1
+	if game_music_fetch(h:, q:, tags: tags.as_slice(), size: 0).error!=10: return 6
+	if game_music_common(a: 0x100000001, b: 0x100000000)!=0x100000000 or game_music_common(a: 0x100000000, b: 0x100000001)!=0x100000000: return 7
+	return 0
+
+pub fn test_music_partial_plan() -> bool:
+	facets no_gc
+	var raw: FixedArray[f32, 2]=fixed_new()
+	var dst: FixedArray[u8, 1]=fixed_new()
+	let h=game_music_track(src: raw.as_slice(), edit dst: dst.as_mut_slice(), channels: 1, rate: 0, bar: 1, start: 0, end: 1)
+	if h.error!=4: return false
+	var tags: FixedArray[u64, 2]=fixed_new()
+	var q=game_music_new()
+	q.used=1
+	tags[0]=0xfffffffe
+	let full=game_music_meta(channels: 1, rate: 1, bar: 1, total: 0x3fffffffc00, start: 0, end: 0x3fffffffc00)
+	var wide=full
+	wide.end=0x40000000000
+	if game_music_fetch(h: wide, q:, tags: tags.as_slice(), size: 0).error!=8: return false
+	tags[0]=0xffffffff
+	if game_music_fetch(h: wide, q:, tags: tags.as_slice(), size: 0).error!=9: return false
+	var table: FixedArray[i32, 89]=fixed_new()
+	game_music_ima_steps(edit table:)
+	raw[1]=0.00021363
+	if game_music_begin_ima(table:, src: raw.as_slice(), lane: 0, channels: 1, state: 255).index!=0: return false
+	raw[1]=0.00024415
+	return game_music_begin_ima(table:, src: raw.as_slice(), lane: 0, channels: 1, state: 255).index==1

@@ -12,8 +12,9 @@ failed-query suppression and lookup. K issues the next query and consumes the pr
 The synchronous host loop invokes the device. Reflection minima are folded
 into a sorted prefix of the caller's triples, with a maximum per key.
 The runtime adapter exposes the prefix through a borrowed iterator.
-The scratch copy of resources.rs accepts that representation. Linear lookups and in-place insertion can
-cost quadratic time for large inputs. No large-table bound was measured.
+The scratch copy of resources.rs accepts that representation. The standalone table now searches
+its sorted storage directly. Insertion can still move a suffix. The
+frame reader keeps separate indexed arenas for objects and slots.
 
 For nonzero z, the saturating product of three u32 axes exceeds a u32
 limit exactly when x times y exceeds the limit divided by z. The first
@@ -38,7 +39,7 @@ The release oracle links exact-gpu-vulkan and stages the private source
 modules in scratch with an inert context. Queries return fixture properties.
 The Rust preflight, shared validator and whole-check controls remain
 the oracle. The replay compares status and every word of each loan.
-The 336 prefix vectors report 2,043 successful native command visits in
+The 393 prefix vectors report 2,284 successful native command visits in
 total. A shared validation refusal ends the callback stream. Zero from
 K in that case means the preceding native checks succeeded.
 
@@ -62,7 +63,10 @@ The scan now counts bounded ordinals and skips non-instruction positions.
 Subsequent survivors led to private tests for binding mismatch, snapshot
 replacement, diagnostic output and cached bounds. mutation-survivors.tsv
 explains each retained equivalence. The sweep links a native replay driver
-to one mutated library at a time. This samples up to 40 mutations per K file.
+to one mutated library at a time. Each pass samples at most 40 faults.
+The complete draw sweep uses disjoint line ranges of the same file.
+Each range is reassembled with its original prefix and suffix before
+compilation. The sum of the range counts must equal the full count.
 The unchanged source runs on all three laser test arms plus Wasm32.
 
 ## Integration limits
@@ -101,9 +105,13 @@ It cannot isolate allocator costs or predict whole-frame performance.
 
 ## Update 7 follow-up, preflight.rs
 
-The K ABI now edits a six-word-per-row persistent storage loan. A call
-reconstitutes the current table with GvObjectEntry or GvPassBinding
-from the shared sibling modules. The table owns assignment, readback,
+The K ABI now edits a six-word-per-row persistent storage loan. K uses
+a binary lower bound over sorted IDs and checks a matching slot with
+the shared GvPassBinding helper. Growth and shifting follow a successful
+capacity check. A high-byte page can hold all 2^24 possible IDs in it.
+The private frame arena has a digital search tree. A descent consumes
+one handle bit, then one namespace bit, with at most 39 visits for
+a u32 ID and a namespace below 64. Rebinding preserves the links. The table owns assignment, readback,
 changed generation and offset detection, replacement and duplicate
 presents. The scratch Rust callback uses these operations for its
 modules, sizes, samplers, presented set and three binding namespaces.
@@ -112,13 +120,13 @@ compares the complete 256-bit key and returns a one-based borrow into
 the immutable registry. The presentation check imports GvSurfaceEntry
 and GvOffscreenTarget and preserves the priority of a live surface.
 
-The first sweep missed the storage-error return from the position helper
-and a live-only destination table. A wide key and a table with no
-offscreen rows now expose those paths. The repeat sweep rejected all
-40 maps.lsrk seeds. The earlier seven files keep their recorded runs
-and pin. Their original test and vector digests are checked separately
-from the new probes. The initial rerun on this pin still passed 161
-K tests with the original 1,573 vectors.
+The reviewer measured 7.12 ms per lookup in the former reconstruction
+at 4,000 rows. The new benchmark used 100,000 varying successful lookups
+and compared checksums. At 4,000 rows, Rust used 60 ns per lookup and K
+used 128 ns. The K run over 50 frames, each with 4,000 buffer creations
+and 4,000 vertex bindings, took 28.78 ms in total. See oracle/growth.csv.
+The runs differ in query mix and machine load. This benchmark excludes
+Rust marshalling and GPU work.
 
 The release generator takes the SPIR-V decision from the pinned manifest,
 the key answer from a Rust BTreeMap and the viewport block from the
@@ -157,25 +165,28 @@ one million modules against spirv_uses_f16. A private guard checks a
 continuation above 2^32. Mutations of the exact header length, cursor
 at end and lookahead bound led to empty and final-word vectors.
 
-Layout totals and minimums still pack whole structured inputs as pairs
-or triples into a u32-length word loan. Its length is checked by the
-generated bindings. A very large input can exceed that limit even when
-the source entry count fits u32. This is a remaining R12 gap. The
-32-bit host conversion and Rust's checked versus wrapping behavior for
-billions of descriptors have no corresponding integration result here.
+Descriptor sums and minimums now cross the boundary in parts. K
+classifies the binding and computes each stage total. The host retains
+20 running counters between pages and supplies the next pairs. K orders
+and coalesces fixed-size runs and chooses every merge head. Rust holds
+the runs and executes the requested advances. Tests use tiny pages to
+force continuations, repeated keys and release wrapping without allocating
+billions of entries. Overflow probes independently toggle overflow checks
+and debug assertions for the expressions in the original source. No
+32-bit Rust runtime was exercised.
 
 ## Pipeline selection and dispatch
 
 The K decision exposes the selected entry offsets on success and the
 first failure's operands on error. K collects reflected GvMinimum rows,
 coalesces repeated keys and writes a sorted output. Error cases compare
-the public message byte by byte. The original methods supply 156 pipeline
+the public message byte by byte. The original methods supply 172 pipeline
 and 29 dispatch results. The image key probe compares 112 combinations
 of format, presentation, sample count and usage with the Rust converters
 and the original framebuffer selector.
 
 The release generator also calls the original compute pipeline method
-on one million names. It varies offset, length, byte values, valid and
+on two independently seeded sets of one million names. It varies offset, length, byte values, valid and
 unknown names, zero bytes and invalid UTF-8. The live comparison compiles
 the original and installed pipeline methods side by side. It covers
 valid and invalid compute and image inputs, dispatch caching and render
@@ -185,8 +196,10 @@ The check compares them with the saved data before the mutation step.
 
 The first pipeline sweep missed the absence of a fragment stage and the
 case of two distinct attribute locations. Dispatch also needed the
-wrong slot, a nonbuffer and an exact-size match. A repeated group now
-shares one list across consecutive sorted minimums. A subsequent seed
+wrong slot, a nonbuffer and an exact-size match. The fixed replay can
+share one list across consecutive sorted minimums. The installed bridge
+requests bindings one minimum at a time, in pages of 4,096. A cached
+dispatch skips all view acquisition. A subsequent seed
 removed the framebuffer diagnostic. The three render refusals now test
 that branch, missing shader and independent blending. Selection still
 accepts a view collected in Rust. Eager lookup can change precedence

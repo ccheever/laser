@@ -43,8 +43,44 @@
             reg = reg.list(item);
         }
         reg = reg.hz(settings[0] as u32).page_rows(settings[1] as usize);
-        let mut d = build::<G, ()>(true, reg, Some(shape))?;
+        let mut d = build::<G, ()>(true, reg, Some(shape), None)?;
         G::finalize_description(&mut d);
         crate::development! { d.check_command_extents()?; }
         Ok((d, wire))
+    }
+
+    // Only the explicitly bound compiled list uses these body keys.
+    // Unknown lists keep their registered constructors, even for equal IDs.
+    pub fn describe_resources<G: Game>(
+        list: &'static crate::List,
+        bodies: &[u32],
+    ) -> Result<Description, String> {
+        let mut d = build::<G, ()>(true, G::registration(), None, Some((list, bodies)))?;
+        G::finalize_description(&mut d);
+        crate::development! { d.check_command_extents()?; }
+        Ok(d)
+    }
+
+    fn resource_node(d: &mut Description, id: u64, body: u32) -> Result<u32, String> {
+        let mut header = [0; 19];
+        let mut names = [0; 32];
+        let mut info = [0; 8];
+        let n = crate::content_k::gc_content_resource_info(
+            body, id, &mut header, &mut names, &mut info
+        ).unwrap();
+        if n == 0 { return Err("Resource declaration does not match the compiled game".into()) }
+        let [a,b,c,form,tag,kind,unit,defaulted] = info;
+        let name = |i: u32, j: u32| std::str::from_utf8(&names[i as usize..j as usize]).unwrap().to_owned();
+        let leaf = d.push(Node::Leaf(header[n as usize - 1]));
+        let node = match kind {
+            0 => leaf,
+            3 => d.push(Node::Seq { item: leaf, cap: None }),
+            _ => return Err("Unknown resource member type".into()),
+        };
+        let member = Member {
+            tag, name: name(b,c), node, defaulted: defaulted != 0,
+            default: Vec::new(), unit: name(c,c+unit),
+        };
+        let form = [Form::Named, Form::Positional][form as usize];
+        Ok(d.push(Node::Record(id, vec![name(a,b),name(0,a)], form, vec![member])))
     }

@@ -19,7 +19,7 @@ struct TimeRequest<'a> {
 
 #[cfg(test)]
 fn english(r: &TimeRequest<'_>) -> Option<String> {
-    if cfg!(debug_assertions) {
+    {
         dispatch(k::cp_clocks_format_status(
             r.datetime,
             r.now,
@@ -52,7 +52,7 @@ pub struct TimeContext {
 // Keep the owner key small. The exceptional path lends the original
 // public context strings in bounded pieces with no combined allocation.
 fn streamed(locale: &str, zone: &str) -> bool {
-    locale.len().saturating_add(zone.len()) >= 65536
+    k::cp_clocks_paged(locale.len() as u64, zone.len() as u64).unwrap()
 }
 
 fn chunks(ctx: &TimeContext) -> impl Iterator<Item = u8> + '_ {
@@ -126,6 +126,20 @@ impl TimeContext {
     }
 }
 
+// An ordinary Rust arithmetic operation uses this crate's actual
+// overflow-checks setting. K has already computed the wrapped result.
+fn host_overflow(code: u32) {
+    match code {
+        3 => {
+            let _ = core::hint::black_box(i64::MAX) + 1;
+        }
+        4 => {
+            let _ = -core::hint::black_box(i64::MIN);
+        }
+        _ => (),
+    }
+}
+
 fn bits(id: SlotId) -> u64 {
     (u64::from(id.generation) << 32) | u64::from(id.slot)
 }
@@ -160,8 +174,10 @@ impl Default for LiveTimes {
 fn dispatch(status: Result<u32, k::LaserError>) -> Result<(), CoreFault> {
     match status {
         Ok(0) => Ok(()),
-        Ok(3) => panic!("attempt to add with overflow"),
-        Ok(4) => panic!("attempt to negate with overflow"),
+        Ok(code @ (3 | 4)) => {
+            host_overflow(code);
+            Ok(())
+        }
         Ok(1) => Err(CoreFault::AllocationRefused),
         _ => Err(CoreFault::InvalidPlan),
     }
@@ -266,7 +282,7 @@ impl LiveTimes {
                 &meta,
                 &state,
                 &tail,
-                cfg!(debug_assertions),
+                true,
             ))?;
         } else {
             dispatch(k::cp_live_times_stage_context(
@@ -278,7 +294,7 @@ impl LiveTimes {
                 &meta,
                 &self.key,
                 &key,
-                cfg!(debug_assertions),
+                true,
             ))?;
         }
         let mut cursor = [0; 5];

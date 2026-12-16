@@ -1,0 +1,9 @@
+pub fn test_ad_static_label_loans() -> bool:
+	var short: FixedArray[u8, 10]=fixed_new()
+	var full: FixedArray[u8, 11]=fixed_new()
+	short[0]=99
+	if ad_state_name(state: 3, edit dst: short.as_mut_slice())!=0 or short[0]!=99: return false
+	if ad_state_name(state: 3, edit dst: full.as_mut_slice())!=11 or not full.as_slice().eq_at(0, b"unavailable"): return false
+	if ad_state_name(state: 4, edit dst: full.as_mut_slice())!=0 or full[0]!=117: return false
+	if ad_state_name(state: 0, edit dst: short.as_mut_slice())!=10: return false
+	return short.as_slice().eq_at(0, b"signed-out")

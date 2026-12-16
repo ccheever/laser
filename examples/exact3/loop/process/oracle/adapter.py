@@ -32,7 +32,15 @@ def install(dest,d):
     body=replace(body,'scrubbed','k::ffi::lo_process_scrubbed(name.as_bytes()).unwrap()')
     body=replace(body,'stopped','k::ffi::lo_process_reason(reason.as_bytes()).unwrap()!=0')
     body=replace(body,'tail','log[k::ffi::lo_process_tail(log.as_bytes(),limit as u64).unwrap() as usize..].to_owned()')
-    body=body.replace('log.starts_with("budget-exceeded")','k::ffi::lo_process_reason(log.as_bytes()).unwrap()==2')
+    body=replace(body,'command_output',r'''
+    match result {
+        Err(log) => {
+            let mut w=[0u64;6];
+            if k::ffi::lo_process_command_output(log.as_bytes(),&mut w).unwrap()==0 { return Err(log); }
+            Ok(lo_output_row(&w,log))
+        }
+        result => result,
+    }''')
     body=replace(body,'run_observed_with_utf8',Path('oracle/adapter/run.rs').read_text())
     body=replace(body,'reap_child_groups_for',Path('oracle/adapter/reap.rs').read_text())
     body=replace(body,'leader_matches',r"""
@@ -57,6 +65,14 @@ def install(dest,d):
     right=body.index('\n}',left)+2
     body=body[:left]+body[right:]
     body+="""
+// The shared LoOutput row K wrote: success, timed_out, code, log span
+// (always span 0, the one log Rust read), elapsed_ms, cpu_ms.
+pub(crate) fn lo_output_row(w:&[u64],log:String) -> Output {
+    assert_eq!((w.len(),w[3]),(6,0));
+    Output {success:w[0]!=0,timed_out:w[1]!=0,code:(w[2]!=u32::MAX as u64).then_some(w[2] as i32),
+        log,elapsed_ms:w[4],cpu_ms:w[5]}
+}
+
 pub(crate) fn lo_failure(code:u64) -> String {
     let mut bytes=[0;128];
     let n=k::ffi::lo_process_failure_text(code,&mut bytes).unwrap() as usize;

@@ -1,0 +1,6 @@
+owner CpIndexLimit:
+	saved: u32=0
+	fn count(data: Slice[u8]) -> u32:
+		facets no_gc
+		saved=data.len
+		return saved

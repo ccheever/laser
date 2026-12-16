@@ -1,0 +1,250 @@
+// End offsets exclude CR in CRLF, as in Rust str::lines.
+record CsFmtLine:
+  start: u32
+  a: u32
+  b: u32
+  comment: u32
+  end: u32
+  indent: u32
+
+fn cs_fmt_left(src: Slice[u8], a, b: u32) -> u32:
+  facets no_gc, fuel
+  var i=a
+  while i<b:
+    let c=cs_decode(text: src, i:)
+    if not base_whitespace(c.code): break
+    i+=c.size
+  return i
+
+fn cs_fmt_right(src: Slice[u8], a, b: u32) -> u32:
+  facets no_gc, fuel
+  var i=b
+  while i>a:
+    var j=i-1
+    while j>a and cs_fmt_continuation(src:, i: j):
+      j-=1
+    let c=cs_decode(text: src, i: j)
+    if not base_whitespace(c.code): break
+    i=j
+  return i
+
+fn cs_fmt_starts(src: Slice[u8], a, b: u32, word: Slice[u8]) -> bool:
+  return word.len<=b-a and cs_matches(data: src, pos: a, word:)
+
+fn cs_fmt_ends(src: Slice[u8], a, b: u32, word: Slice[u8]) -> bool:
+  return word.len<=b-a and cs_matches(data: src, pos: b-word.len, word:)
+
+fn cs_fmt_find(src: Slice[u8], a, b: u32, word: Slice[u8]) -> u32:
+  let data=src.take(b)
+  let i=base_find(s: data, needle: word, start: a)
+  if i<0: return b
+  return as_u32(i)
+
+fn cs_fmt_line(lines: Slice[u32], i: u32) -> CsFmtLine:
+  let p=i*5
+  return CsFmtLine(start: lines[p], a: lines[p+1], b: lines[p+2], comment: lines[p+3], end: lines[p+4], indent: lines[p+1]-lines[p])
+
+// The header scanner counts delimiters only outside strings and templates.
+// With split set, stop at the first top-level semicolon.
+record CsFmtScan:
+  end: u32
+  paren: i32
+  bracket: i32
+  open: u32
+
+fn cs_fmt_scan(src: Slice[u8], a, b: u32, split: bool, edit stack: Slice[u32]) -> CsFmtScan:
+  facets no_gc, fuel
+  var i=a
+  var dp: i32=0
+  var db: i32=0
+  var level: i32=0
+  var balance: i32=0
+  var open=b
+  var quoted=false
+  while i<b:
+    let ch=src[i]
+    if ch==34: quoted=not quoted
+    else if quoted:
+      if ch==92 and i+1<b: i+=1
+    else if ch==96:
+      let t=cs_template_literal_end(src:, start: i, end: b, edit stack:)
+      if t.status!=0: return CsFmtScan(end: CS_NONE, paren: 0, bracket: 0, open: b)
+      if t.value==b: break
+      i=t.value
+    else if ch==47 and i+1<b and src[i+1]==47:
+      return CsFmtScan(end: i, paren: dp, bracket: db, open: b)
+    else if ch==59 and split and balance==0:
+      return CsFmtScan(end: i, paren: dp, bracket: db, open: b)
+    else:
+      if ch==40: dp+=1
+      if ch==41: dp-=1
+      if ch==91: db+=1
+      if ch==93: db-=1
+      if ch==40 or ch==91 or ch==123: balance+=1
+      if ch==41 or ch==93 or ch==125: balance-=1
+      if dp==0 and db==0:
+        if ch==123:
+          if level==0: open=i
+          level+=1
+        if ch==125:
+          level-=1
+          if i+1==b and level==0: return CsFmtScan(end: b, paren: dp, bracket: db, open:)
+    i+=1
+  return CsFmtScan(end: b, paren: dp, bracket: db, open: b)
+
+fn cs_fmt_lines(src: Slice[u8], edit lines: Slice[u32], edit stack: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  var pos: u32=0
+  var n: u32=0
+  while pos<src.len:
+    if n>=lines.len/5: return CS_NONE
+    let start=pos
+    while pos<src.len and src[pos]!=10:
+      pos+=1
+    var end=pos
+    if pos<src.len:
+      if end>start and src[end-1]==13: end-=1
+      pos+=1
+    let scan=cs_fmt_scan(src:, a: start, b: end, split: false, edit stack:)
+    if scan.end==CS_NONE: return CS_NONE
+    let a=cs_fmt_left(src:, a: start, b: scan.end)
+    let b=cs_fmt_right(src:, a:, b: scan.end)
+    let p=n*5
+    lines[p]=start
+    lines[p+1]=a
+    lines[p+2]=b
+    lines[p+3]=scan.end
+    lines[p+4]=end
+    n+=1
+  return n
+
+fn cs_fmt_spaces(edit dst: Slice[u8], n, width: u32) -> u32:
+  if n>dst.len or width>dst.len-n: return CS_NONE
+  for i in 0..<width: dst[n+i]=32
+  return n+width
+
+fn cs_fmt_comment(edit dst: Slice[u8], n: u32, src: Slice[u8], l: CsFmtLine) -> u32:
+  if l.comment==l.end: return n
+  let p=cs_bytes(edit dst:, pos: n, src: b" ")
+  return cs_fmt_write(edit dst:, n: p, src:, a: l.comment, b: l.end)
+
+fn cs_fmt_strip(src: Slice[u8], a, b: u32, ch: u8) -> u32:
+  facets no_gc, fuel
+  var p=b
+  while p>a and src[p-1]==ch:
+    p-=1
+  return p
+
+fn cs_fmt_field(src: Slice[u8], l: CsFmtLine) -> u32:
+  let end=cs_fmt_strip(src:, a: l.a, b: l.b, ch: 59)
+  return cs_fmt_right(src:, a: l.a, b: end)
+
+fn cs_fmt_decl(src: Slice[u8], lines: Slice[u32], i, total: u32, shape: bool, edit w: CsFmtWriter, edit dst: Slice[u8], edit marks: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  let h=cs_fmt_line(lines:, i:)
+  var first=h.a+5
+  if shape: first+=1
+  let a=cs_fmt_left(src:, a: first, b: h.b)
+  var b=h.b
+  var braced=false
+  if shape:
+    b=cs_fmt_find(src:, a:, b:, word: b"{")
+    braced=b<h.b
+  else if a<b and src[b-1]==123:
+    b-=1
+    braced=true
+  let brace=b
+  if not braced: b=cs_fmt_strip(src:, a:, b:, ch: 58)
+  b=cs_fmt_right(src:, a:, b:)
+  if a==b: return i
+  for j in a..<b:
+    if not cs_alpha(src[j]) and not cs_digit(src[j]) and src[j]!=95: return i
+  var n=w.used
+  if shape:
+    n=cs_bytes(edit dst:, pos: n, src: b"type ")
+    n=cs_fmt_write(edit dst:, n:, src:, a:, b:)
+    n=cs_bytes(edit dst:, pos: n, src: b" = {")
+    if braced and src[h.b-1]==125:
+      let x=cs_fmt_left(src:, a: brace+1, b: h.b-1)
+      let y=cs_fmt_right(src:, a: x, b: h.b-1)
+      n=cs_bytes(edit dst:, pos: n, src: b" ")
+      n=cs_fmt_write(edit dst:, n:, src:, a: x, b: y)
+      n=cs_bytes(edit dst:, pos: n, src: b" }")
+      n=cs_fmt_comment(edit dst:, n:, src:, l: h)
+      w.used=cs_bytes(edit dst:, pos: n, src: b"\n")
+      return i+1
+  var stop=i+1
+  var skip: u32=0
+  var blanks: u32=0
+  var count: u32=0
+  var width=as_u64(b-a)+8
+  var short=h.comment==h.end and not shape
+  while stop<total:
+    let l=cs_fmt_line(lines:, i: stop)
+    if l.a==l.end:
+      blanks+=1
+      stop+=1
+      continue
+    if not braced and l.indent==0: break
+    if braced and l.comment==l.end and cs_fmt_word(src:, a: l.a, b: l.b, word: b"}"):
+      skip=1
+      break
+    blanks=0
+    if l.comment!=l.end: short=false
+    let end=cs_fmt_field(src:, l:)
+    if end>l.a:
+      if count>0: width+=3
+      count+=1
+      width+=as_u64(end-l.a)
+    stop+=1
+  short=short and width<=100
+  if not shape:
+    if stop-blanks==i+1: return i
+    n=cs_bytes(edit dst:, pos: n, src: b"enum ")
+    n=cs_fmt_write(edit dst:, n:, src:, a:, b:)
+    n=cs_bytes(edit dst:, pos: n, src: b" =")
+  if not short:
+    n=cs_fmt_comment(edit dst:, n:, src:, l: h)
+    n=cs_bytes(edit dst:, pos: n, src: b"\n")
+  var seen=false
+  let limit=stop-blanks
+  let begin=i+1
+  for j in begin..<limit:
+    let l=cs_fmt_line(lines:, i: j)
+    let end=cs_fmt_field(src:, l:)
+    if shape:
+      w.used=n
+      if not cs_fmt_log(edit w:, edit marks:, old: l.start): return CS_NONE
+      if l.a==l.b:
+        if l.comment!=l.end: n=cs_fmt_write(edit dst:, n:, src:, a: l.start, b: l.end)
+        n=cs_bytes(edit dst:, pos: n, src: b"\n")
+        continue
+      n=cs_bytes(edit dst:, pos: n, src: b"  ")
+    else if end==l.a:
+      if not short and l.a!=l.end:
+        n=cs_bytes(edit dst:, pos: n, src: b"  ")
+        var last=l.end
+        if l.a==l.b: last=cs_fmt_right(src:, a: l.comment, b: last)
+        n=cs_fmt_write(edit dst:, n:, src:, a: l.comment, b: last)
+        n=cs_bytes(edit dst:, pos: n, src: b"\n")
+      continue
+    else if not short: n=cs_bytes(edit dst:, pos: n, src: b"  | ")
+    else if seen: n=cs_bytes(edit dst:, pos: n, src: b" | ")
+    else: n=cs_bytes(edit dst:, pos: n, src: b" ")
+    seen=true
+    w.used=n
+    if not cs_fmt_log(edit w:, edit marks:, old: l.a): return CS_NONE
+    n=cs_fmt_write(edit dst:, n:, src:, a: l.a, b: end)
+    w.used=n
+    if not cs_fmt_log(edit w:, edit marks:, old: end): return CS_NONE
+    if shape and end>l.a and src[end-1]!=44: n=cs_bytes(edit dst:, pos: n, src: b",")
+    if not short:
+      n=cs_fmt_comment(edit dst:, n:, src:, l:)
+      n=cs_bytes(edit dst:, pos: n, src: b"\n")
+  if shape: n=cs_bytes(edit dst:, pos: n, src: b"}\n")
+  if short:
+    if not seen: n=cs_bytes(edit dst:, pos: n, src: b" ")
+    n=cs_bytes(edit dst:, pos: n, src: b"\n")
+  for j in 0..<blanks: n=cs_bytes(edit dst:, pos: n, src: b"\n")
+  w.used=n
+  return stop+skip

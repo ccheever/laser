@@ -1,0 +1,49 @@
+// A root is a file, even when it has more than one special key.
+// Collect duplicates in input order before interpreting any of them.
+fn forma_dt_root(s: Slice[u8],doc: u32) -> bool:
+	let node=s.read_u32_le(doc+4)
+	return forma_dt_stem(s:,doc:,word: b"$themes") or forma_dt_get(s:,at: node,key: b"$themes")!=0 or forma_dt_get(s:,at: node,key: b"resolutionOrder")!=0
+
+fn forma_dt_roots(s: Slice[u8],edit err: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var selected: u32=0
+	var count: u32=0
+	for i in 0..<s.read_u32_le(0):
+		let doc=4+8*i
+		if forma_dt_root(s:,doc:):
+			count+=1
+			selected=doc
+	if count<2: return as_u64(selected)
+	var pos=forma_add(edit dst: err,pos: 0,s: b"more than one themes or resolver document (")
+	var first=true
+	for i in 0..<s.read_u32_le(0):
+		let doc=4+8*i
+		if not forma_dt_root(s:,doc:): continue
+		if not first: pos=forma_add(edit dst: err,pos:,s: b", ")
+		first=false
+		let name=s.read_u32_le(doc)
+		pos=forma_add(edit dst: err,pos:,s: s.tail(name+4).take(s.read_u32_le(name)))
+	return forma_dt_why(forma_add(edit dst: err,pos:,s: b"); import them one at a time"))
+
+fn forma_dt_metadata(s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	for i in 0..<s.read_u32_le(0):
+		let doc=4+8*i
+		if forma_dt_stem(s:,doc:,word: b"$metadata"): return s.read_u32_le(doc+4)
+	return 0
+
+fn forma_dt_sources(edit tree: Slice[u8],space: u32,edit rows: Slice[u32],edit file: Slice[u8],edit stack: Slice[u32],edit tmp: Slice[u8],edit err: Slice[u8],edit budget: Slice[u64],edit dst: Slice[u8]) -> u64:
+	let chosen=forma_dt_roots(s: tree,edit err:)
+	if chosen==FORMA_DT_SHORT or (chosen>>32)==1: return chosen
+	if chosen==0:
+		return forma_dt_figma(edit tree:,space:,edit rows:,edit file:,edit stack:,edit tmp:,edit err:,edit budget:,edit dst:)
+	let doc=as_u32(chosen)
+	let root=tree.read_u32_le(doc+4)
+	let themes=forma_dt_get(s: tree,at: root,key: b"$themes")
+	if themes!=0:
+		let meta=forma_dt_get(s: tree,at: root,key: b"$metadata")
+		return forma_dt_studio(edit tree:,space:,single: root,themes:,meta:,edit rows:,edit file:,edit stack:,edit tmp:,edit err:,edit budget:,edit dst:)
+	if forma_dt_stem(s: tree,doc:,word: b"$themes"):
+		let metadata=forma_dt_metadata(s: tree)
+		return forma_dt_studio(edit tree:,space:,single: 0,themes: root,meta: metadata,edit rows:,edit file:,edit stack:,edit tmp:,edit err:,edit budget:,edit dst:)
+	return forma_dt_resolver(edit tree:,space:,doc:,edit rows:,edit file:,edit stack:,edit tmp:,edit err:,edit budget:,edit dst:)

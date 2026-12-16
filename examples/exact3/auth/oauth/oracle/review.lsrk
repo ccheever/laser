@@ -1,0 +1,108 @@
+pub fn test_oa_refresh_foreign_record() -> bool:
+  facets no_gc, fuel
+  var m: FixedArray[u64,135]=fixed_new()
+  var d: FixedArray[u8,2048]=fixed_new()
+  var w: FixedArray[u8,512]=fixed_new()
+  if not oa_save(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),k: OA_REPLY,s: b"{\"v\":1,\"access_secret\":\"secret\",\"slot\":0,\"rev\":1,\"issuer\":\"https://i\",\"subject\":\"alice\",\"client_id\":\"client\",\"expires_at\":null,\"refresh_hash\":\"3c6b74b5a855406c459417f339f2ee69e733d85ce556645bb49c4c679ad11218\"}"): return false
+  if oa_read(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),edit w: w.as_mut_slice())!=0: return false
+  let _=oa_copy(edit m: m.as_mut_slice(),dst: OA_LIVE,src: OA_READ)
+  if oa_standing(m: m.as_slice(),d: d.as_slice(),same_store: true)!=0: return false
+  if not oa_save(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),k: OA_REPLY,s: b"{\"v\":1,\"access_secret\":\"secret\",\"slot\":0,\"rev\":1,\"issuer\":\"https://i\",\"subject\":\"alice\",\"client_id\":\"client\",\"expires_at\":null,\"refresh_hash\":\"03d85b3f65bc93bfa954d09108e4e0e3e2ab3475f5a850b6356c0e7456c6bd83\"}"): return false
+  m[1]=122
+  m[41]=1
+  if oa_refresh_step(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),edit w: w.as_mut_slice())!=13: return false
+  if m[49]!=1 or m[73]!=1 or m[51]!=0 or m[75]!=0 or m[42]!=3: return false
+  if oa_refresh_step(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),edit w: w.as_mut_slice())!=0: return false
+  if m[2]!=as_u64(OA_StaleGeneration) or m[16]!=1: return false
+  m[75]=1
+  if oa_standing(m: m.as_slice(),d: d.as_slice(),same_store: true)!=1: return false
+  m[51]=2
+  return oa_standing(m: m.as_slice(),d: d.as_slice(),same_store: true)==3
+pub fn test_oa_config_port_0() -> bool:
+  facets no_gc, fuel
+  var d: FixedArray[u8,128]=fixed_new()
+  if oa_url(s: b"https://host:/a",role: 1,edit tmp: d.as_mut_slice())==0: return false
+  var a: FixedArray[u8,128]=fixed_new()
+  var b: FixedArray[u8,128]=fixed_new()
+  let n=oa_http(s: b"https://host:/a",edit decoded: a.as_mut_slice(),edit mapped: b.as_mut_slice(),edit dst: d.as_mut_slice())
+  return n==14 and d.as_slice().eq_at(0,b"https://host/a")
+pub fn test_oa_config_port_1() -> bool:
+  facets no_gc, fuel
+  var d: FixedArray[u8,128]=fixed_new()
+  if oa_url(s: b"https://a:/x",role: 1,edit tmp: d.as_mut_slice())==0: return false
+  var a: FixedArray[u8,128]=fixed_new()
+  var b: FixedArray[u8,128]=fixed_new()
+  let n=oa_http(s: b"https://a:/x",edit decoded: a.as_mut_slice(),edit mapped: b.as_mut_slice(),edit dst: d.as_mut_slice())
+  return n==11 and d.as_slice().eq_at(0,b"https://a/x")
+pub fn test_oa_config_port_2() -> bool:
+  facets no_gc, fuel
+  var d: FixedArray[u8,128]=fixed_new()
+  if oa_url(s: b"http://localhost:/",role: 1,edit tmp: d.as_mut_slice())==0: return false
+  var a: FixedArray[u8,128]=fixed_new()
+  var b: FixedArray[u8,128]=fixed_new()
+  let n=oa_http(s: b"http://localhost:/",edit decoded: a.as_mut_slice(),edit mapped: b.as_mut_slice(),edit dst: d.as_mut_slice())
+  return n==17 and d.as_slice().eq_at(0,b"http://localhost/")
+pub fn test_oa_config_port_3() -> bool:
+  facets no_gc, fuel
+  var d: FixedArray[u8,128]=fixed_new()
+  if oa_url(s: b"https://host/a",role: 1,edit tmp: d.as_mut_slice())==0: return false
+  var a: FixedArray[u8,128]=fixed_new()
+  var b: FixedArray[u8,128]=fixed_new()
+  let n=oa_http(s: b"https://host/a",edit decoded: a.as_mut_slice(),edit mapped: b.as_mut_slice(),edit dst: d.as_mut_slice())
+  return n==14 and d.as_slice().eq_at(0,b"https://host/a")
+pub fn test_oa_config_port_4() -> bool:
+  facets no_gc, fuel
+  var d: FixedArray[u8,128]=fixed_new()
+  if oa_url(s: b"https://host:1/a",role: 1,edit tmp: d.as_mut_slice())==0: return false
+  var a: FixedArray[u8,128]=fixed_new()
+  var b: FixedArray[u8,128]=fixed_new()
+  let n=oa_http(s: b"https://host:1/a",edit decoded: a.as_mut_slice(),edit mapped: b.as_mut_slice(),edit dst: d.as_mut_slice())
+  return n==16 and d.as_slice().eq_at(0,b"https://host:1/a")
+pub fn test_oa_config_port_5() -> bool:
+  facets no_gc, fuel
+  var d: FixedArray[u8,128]=fixed_new()
+  return oa_url(s: b"https://host:0/a",role: 1,edit tmp: d.as_mut_slice())==0
+pub fn test_oa_config_port_6() -> bool:
+  facets no_gc, fuel
+  var d: FixedArray[u8,128]=fixed_new()
+  return oa_url(s: b"http://localhost:0/",role: 1,edit tmp: d.as_mut_slice())==0
+pub fn test_oa_config_long_host_0() -> bool:
+  facets no_gc, fuel
+  var s: FixedArray[u8,4009]=fixed_new()
+  var d: FixedArray[u8,16384]=fixed_new()
+  var a: FixedArray[u8,16384]=fixed_new()
+  var b: FixedArray[u8,16384]=fixed_new()
+  var p=gr_put(edit dst: s.as_mut_slice(),p: 0,s: b"https://%61")
+  for j in 0..<3998:
+    p=gr_put(edit dst: s.as_mut_slice(),p:,s: b"a")
+  return p==s.as_slice().len and oa_validate_url(s: s.as_slice(),role: 0,edit tmp: d.as_mut_slice(),edit decoded: a.as_mut_slice(),edit mapped: b.as_mut_slice())==true
+pub fn test_oa_config_long_host_1() -> bool:
+  facets no_gc, fuel
+  var s: FixedArray[u8,4010]=fixed_new()
+  var d: FixedArray[u8,16384]=fixed_new()
+  var a: FixedArray[u8,16384]=fixed_new()
+  var b: FixedArray[u8,16384]=fixed_new()
+  var p=gr_put(edit dst: s.as_mut_slice(),p: 0,s: b"https://%61")
+  for j in 0..<3999:
+    p=gr_put(edit dst: s.as_mut_slice(),p:,s: b"a")
+  return p==s.as_slice().len and oa_validate_url(s: s.as_slice(),role: 0,edit tmp: d.as_mut_slice(),edit decoded: a.as_mut_slice(),edit mapped: b.as_mut_slice())==true
+pub fn test_oa_config_long_host_2() -> bool:
+  facets no_gc, fuel
+  var s: FixedArray[u8,4011]=fixed_new()
+  var d: FixedArray[u8,16384]=fixed_new()
+  var a: FixedArray[u8,16384]=fixed_new()
+  var b: FixedArray[u8,16384]=fixed_new()
+  var p=gr_put(edit dst: s.as_mut_slice(),p: 0,s: b"https://%61")
+  for j in 0..<4000:
+    p=gr_put(edit dst: s.as_mut_slice(),p:,s: b"a")
+  return p==s.as_slice().len and oa_validate_url(s: s.as_slice(),role: 0,edit tmp: d.as_mut_slice(),edit decoded: a.as_mut_slice(),edit mapped: b.as_mut_slice())==true
+pub fn test_oa_config_long_host_3() -> bool:
+  facets no_gc, fuel
+  var s: FixedArray[u8,8013]=fixed_new()
+  var d: FixedArray[u8,16384]=fixed_new()
+  var a: FixedArray[u8,16384]=fixed_new()
+  var b: FixedArray[u8,16384]=fixed_new()
+  var p=gr_put(edit dst: s.as_mut_slice(),p: 0,s: b"https://%61")
+  for j in 0..<4001:
+    p=gr_put(edit dst: s.as_mut_slice(),p:,s: b"\xc3\xa9")
+  return p==s.as_slice().len and oa_validate_url(s: s.as_slice(),role: 0,edit tmp: d.as_mut_slice(),edit decoded: a.as_mut_slice(),edit mapped: b.as_mut_slice())==false

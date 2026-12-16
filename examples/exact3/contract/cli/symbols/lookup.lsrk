@@ -1,0 +1,58 @@
+// Named and ID searches share the same input. Only the active source's
+// declarations participate. A lexical search has its own ordered stack.
+fn cli_sym_excluded(p: Slice[u8], id: u32) -> bool:
+	facets fuel
+	if cli_sym_key(p:, id:, key: b"local") or cli_sym_key(p:, id:, key: b"parameter"): return true
+	if cli_sym_key(p:, id:, key: b"id") or cli_sym_key(p:, id:, key: b"testId"): return true
+	return cli_sym_key(p:, id:, key: b"provide")
+
+@export_abi
+pub fn cli_symbol_lookup(p: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if p.len<24: return -2
+	let mode=p.read_u32_le(0)
+	let name=p.read_u32_le(4)
+	let component=p.read_u32_le(8)
+	let owner=p.read_u32_le(12)
+	let kinds=p.read_u32_le(16)
+	let count=p.read_u32_le(20)
+	if mode>2 or kinds>(p.len-24)/4: return -2
+	let start=24+4*kinds
+	if count>(p.len-start)/16: return -2
+	if not cli_sym_valid(p:, id: name) or not cli_sym_valid(p:, id: component) or not cli_sym_valid(p:, id: owner): return -2
+	for i in 0..<kinds:
+		if not cli_sym_valid(p:, id: p.read_u32_le(24+4*i)): return -2
+	var rows: Arena[CliSymbolBinding]=arena_new(0)
+	for i in 0..<count:
+		let at=start+16*i
+		let id=p.read_u32_le(at)
+		let kind=p.read_u32_le(at+4)
+		let c=p.read_u32_le(at+8)
+		let o=p.read_u32_le(at+12)
+		if not cli_sym_valid(p:, id:) or not cli_sym_valid(p:, id: kind): return -2
+		if not cli_sym_valid(p:, id: c) or not cli_sym_valid(p:, id: o): return -2
+		if not cli_sym_equal(p:, a: name, b: id): continue
+		let entry=CliSymbolBinding(kind:, component: c, owner: o, ordinal: i)
+		if not cli_symbol_index_add(edit rows:, entry:, count:): return -3
+	var w=CliSymbolWriter(pos: 0, status: 0)
+	var first=CLI_SYM_NONE
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		if mode==2:
+			first=row.ordinal
+			continue
+		if mode==1:
+			if cli_sym_key(p:, id: row.kind, key: b"id"):
+				if w.pos!=0: cli_sym_put(edit w:, edit dst:, s: b",")
+				cli_sym_num(edit w:, edit dst:, x: row.ordinal)
+				if w.status!=0: return w.status
+			continue
+		if cli_sym_excluded(p:, id: row.kind): continue
+		if not cli_sym_equal(p:, a: component, b: row.component): continue
+		if not cli_sym_equal(p:, a: owner, b: row.owner): continue
+		for j in 0..<kinds:
+			if not cli_sym_equal(p:, a: row.kind, b: p.read_u32_le(24+j*4)): continue
+			if first!=CLI_SYM_NONE: return 0
+			first=row.ordinal
+	if first!=CLI_SYM_NONE: cli_sym_num(edit w:, edit dst:, x: first)
+	return cli_sym_length(w)

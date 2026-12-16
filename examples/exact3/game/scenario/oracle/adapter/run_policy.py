@@ -14,12 +14,14 @@ def policy(code,body):
         (index!=u32::MAX).then_some(index as usize)''')
     code=body(code,'fn camera_refusals(','''
         let mut out=Vec::new();
-        for (i,line) in scenario.lines.iter().enumerate(){
-            if let Line::Expect(Expect::Look(look))=line{
-                let view=self.view_index(look.view);
+        for i in 0..scenario.lines.state[0]{
+            let (tag,fields,_)=scenario.lines.preflight(i);
+            if tag==15{
+                let id=fields[1] as u32;
+                let view=self.view_index(id);
                 let camera=view.is_some_and(|v|self.views[v].camera().is_some());
                 let code=scenario_k::sc_validate(15,false,view.is_some(),0,0,true,camera).unwrap();
-                if code!=0{out.push(run_text!(code,i+1,look.view));}
+                if code!=0{out.push(run_text!(code,i+1,id));}
             }
         }
         out''')
@@ -42,4 +44,4 @@ def policy(code,body):
         assert old in code,old
         code=code.replace(old,new)
     code=code.replace('pub(crate) lines: Vec<Line>', 'pub(crate) lines: Lines').replace('lines: Vec::new()', 'lines: Lines::default()')
-    return (here/'run_text.rs').read_text()+code.replace('.lines.iter()', '.lines.project().iter()')+(here/'lines.rs').read_text()
+    return (here/'run_text.rs').read_text()+code+(here/'lines.rs').read_text()

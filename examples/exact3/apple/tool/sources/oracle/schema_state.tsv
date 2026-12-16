@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+schema_state.lsrk	14	1	==	!=	refused	0	requires rows.len==1
+schema_state.lsrk	14	3	1	0	refused	0	requires rows.len==1
+schema_state.lsrk	15	3	0	1	refused	0	let empty=AtSourceLoan(offset: 0, size: 0)
+schema_state.lsrk	15	3	0	1	refused	0	let empty=AtSourceLoan(offset: 0, size: 0)
+schema_state.lsrk	16	3	0	1	refused	0	var src=rows[0].source
+schema_state.lsrk	17	3	0	1	refused	0	var ink=rows[0].style
+schema_state.lsrk	18	1	whole	false	refused	0	if whole:
+schema_state.lsrk	18	1	whole	true	refused	0	if whole:
+schema_state.lsrk	21	1	<	<=	refused	0	for i in 0..<removed.len/12:
+schema_state.lsrk	21	3	12	11	refused	0	for i in 0..<removed.len/12:
+schema_state.lsrk	21	3	12	13	refused	0	for i in 0..<removed.len/12:
+schema_state.lsrk	22	3	12	11	refused	0	let at=i*12
+schema_state.lsrk	22	3	12	13	refused	0	let at=i*12
+schema_state.lsrk	23	1	removed.read_u64_le(at+4)!=1	false	refused	0	if removed.read_u64_le(at+4)!=1: continue
+schema_state.lsrk	23	1	removed.read_u64_le(at+4)!=1	true	refused	1	if removed.read_u64_le(at+4)!=1: continue
+schema_state.lsrk	23	1	!=	==	refused	1	if removed.read_u64_le(at+4)!=1: continue
+schema_state.lsrk	23	2	+	-	refused	0	if removed.read_u64_le(at+4)!=1: continue
+schema_state.lsrk	23	3	1	2	refused	0	if removed.read_u64_le(at+4)!=1: continue
+schema_state.lsrk	23	3	4	3	refused	0	if removed.read_u64_le(at+4)!=1: continue
+schema_state.lsrk	23	3	1	0	refused	1	if removed.read_u64_le(at+4)!=1: continue
+schema_state.lsrk	23	3	4	5	refused	0	if removed.read_u64_le(at+4)!=1: continue
+schema_state.lsrk	25	1	==	!=	refused	0	if tag==source_id: src=empty
+schema_state.lsrk	25	1	tag==source_id	true	refused	1	if tag==source_id: src=empty
+schema_state.lsrk	25	1	tag==source_id	false	refused	1	if tag==source_id: src=empty
+schema_state.lsrk	26	1	tag==style_id	false	refused	0	if tag==style_id: ink=empty
+schema_state.lsrk	26	1	tag==style_id	true	refused	0	if tag==style_id: ink=empty
+schema_state.lsrk	26	1	==	!=	refused	1	if tag==style_id: ink=empty
+schema_state.lsrk	27	1	count!=0	false	refused	0	if count!=0:
+schema_state.lsrk	27	1	count!=0	true	refused	1	if count!=0:
+schema_state.lsrk	27	1	!=	==	refused	0	if count!=0:
+schema_state.lsrk	28	2	+	-	refused	0	src=AtSourceLoan(offset: base+start, size: count)
+schema_state.lsrk	29	1	style!=0	true	refused	0	if style!=0:
+schema_state.lsrk	29	1	style!=0	false	refused	0	if style!=0:
+schema_state.lsrk	29	1	!=	==	refused	0	if style!=0:
+schema_state.lsrk	29	3	0	1	refused	0	if style!=0:
+schema_state.lsrk	32	1	true	false	refused	1	return true
+schema_state.lsrk	35	1	row.size!=expected.len	false	refused	0	if row.size!=expected.len: return false
+schema_state.lsrk	35	1	false	true	refused	0	if row.size!=expected.len: return false
+schema_state.lsrk	35	1	!=	==	refused	0	if row.size!=expected.len: return false
+schema_state.lsrk	35	1	row.size!=expected.len	true	refused	1	if row.size!=expected.len: return false

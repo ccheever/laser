@@ -1,0 +1,94 @@
+// Row projections borrow the strings of one callback. The caller owns
+// each published row until lo_cli_report finishes the result.
+fn lo_cli_string(text: Slice[u8], span: u64, edit dst: Slice[u8], at: u32) -> u32:
+	facets no_gc, fuel
+	let n=lo_cli_put(edit dst:, at:, s: b"\x22")
+	let s=text.tail(as_u32(span>>32)).take(as_u32(span))
+	let end=lo_cli_escape(s:, edit dst:, at: n)
+	return lo_cli_put(edit dst:, at: end, s: b"\x22")
+
+// Measurement row = unit, five loads, five samples, maximum, budget.
+@export_abi
+pub fn lo_cli_measurement(text: Slice[u8], w: Slice[u64], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if w.len!=13: return 0
+	for i in 0..<6:
+		if not lo_cli_valid(text:, span: w[i]): return 0
+	var n=lo_cli_put(edit dst:, at: 0, s: b"{\x22budget_ms\x22:")
+	n=lo_cli_num(edit dst:, at: n, value: w[12])
+	n=lo_cli_put(edit dst:, at: n, s: b",\x22load_before\x22:[")
+	for i in 1..<6:
+		if i>1: n=lo_cli_put(edit dst:, at: n, s: b",")
+		n=lo_cli_string(text:, span: w[i], edit dst:, at: n)
+	n=lo_cli_put(edit dst:, at: n, s: b"],\x22measured_ms\x22:")
+	n=lo_cli_num(edit dst:, at: n, value: w[11])
+	n=lo_cli_put(edit dst:, at: n, s: b",\x22readings_ms\x22:[")
+	for i in 6..<11:
+		if i>6: n=lo_cli_put(edit dst:, at: n, s: b",")
+		n=lo_cli_num(edit dst:, at: n, value: w[i])
+	n=lo_cli_put(edit dst:, at: n, s: b"],\x22unit\x22:")
+	n=lo_cli_string(text:, span: w[0], edit dst:, at: n)
+	return lo_cli_put(edit dst:, at: n, s: b"}")
+
+// Selection row = path, total, then (id, command, present, measured).
+@export_abi
+pub fn lo_cli_selection(text: Slice[u8], w: Slice[u64], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if w.len<2 or w.len%4!=2 or not lo_cli_valid(text:, span: w[0]): return 0
+	var n=lo_cli_put(edit dst:, at: 0, s: b"{\x22measured_ms\x22:")
+	n=lo_cli_num(edit dst:, at: n, value: w[1])
+	n=lo_cli_put(edit dst:, at: n, s: b",\x22path\x22:")
+	n=lo_cli_string(text:, span: w[0], edit dst:, at: n)
+	n=lo_cli_put(edit dst:, at: n, s: b",\x22units\x22:[")
+	for i in 0..<w.len/4:
+		let p=i*4+2
+		if not lo_cli_valid(text:, span: w[p]) or not lo_cli_valid(text:, span: w[p+1]) or w[p+2]>1: return 0
+		if i>0: n=lo_cli_put(edit dst:, at: n, s: b",")
+		n=lo_cli_put(edit dst:, at: n, s: b"{\x22check\x22:")
+		n=lo_cli_string(text:, span: w[p+1], edit dst:, at: n)
+		n=lo_cli_put(edit dst:, at: n, s: b",\x22id\x22:")
+		n=lo_cli_string(text:, span: w[p], edit dst:, at: n)
+		n=lo_cli_put(edit dst:, at: n, s: b",\x22measured_ms\x22:")
+		if w[p+2]==0: n=lo_cli_put(edit dst:, at: n, s: b"null")
+		else: n=lo_cli_num(edit dst:, at: n, value: w[p+3])
+		n=lo_cli_put(edit dst:, at: n, s: b"}")
+	return lo_cli_put(edit dst:, at: n, s: b"]}")
+
+fn lo_cli_bool(edit dst: Slice[u8], at: u32, flag: bool) -> u32:
+	facets no_gc, fuel
+	if flag: return lo_cli_put(edit dst:, at:, s: b"true")
+	return lo_cli_put(edit dst:, at:, s: b"false")
+
+// Rows here are already emitted by the corresponding K writer.
+@export_abi
+pub fn lo_cli_report(selection: bool, option: u64, text: Slice[u8], rows, errors: Slice[u64], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var n: u32=0
+	if selection:
+		n=lo_cli_put(edit dst:, at: 0, s: b"{\x22failures\x22:[")
+	else:
+		n=lo_cli_put(edit dst:, at: 0, s: b"{\x22check\x22:")
+		n=lo_cli_bool(edit dst:, at: n, flag: option!=0)
+		n=lo_cli_put(edit dst:, at: n, s: b",\x22failures\x22:[")
+	for i in 0..<errors.len:
+		if not lo_cli_valid(text:, span: errors[i]): return 0
+		if i>0: n=lo_cli_put(edit dst:, at: n, s: b",")
+		n=lo_cli_string(text:, span: errors[i], edit dst:, at: n)
+	if selection:
+		n=lo_cli_put(edit dst:, at: n, s: b"],\x22margin_ms\x22:")
+		n=lo_cli_num(edit dst:, at: n, value: option)
+		n=lo_cli_put(edit dst:, at: n, s: b",\x22passed\x22:")
+		n=lo_cli_bool(edit dst:, at: n, flag: errors.len==0)
+		n=lo_cli_put(edit dst:, at: n, s: b",\x22selections\x22:[")
+	else:
+		n=lo_cli_put(edit dst:, at: n, s: b"],\x22measurements\x22:[")
+	for i in 0..<rows.len:
+		let span=rows[i]
+		if not lo_cli_valid(text:, span:): return 0
+		if i>0: n=lo_cli_put(edit dst:, at: n, s: b",")
+		n=lo_cli_put(edit dst:, at: n, s: text.tail(as_u32(span>>32)).take(as_u32(span)))
+	if not selection:
+		n=lo_cli_put(edit dst:, at: n, s: b"],\x22passed\x22:")
+		n=lo_cli_bool(edit dst:, at: n, flag: errors.len==0)
+		return lo_cli_put(edit dst:, at: n, s: b"}")
+	return lo_cli_put(edit dst:, at: n, s: b"]}")

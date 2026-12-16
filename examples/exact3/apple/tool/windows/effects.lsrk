@@ -1,0 +1,31 @@
+const AT_WINDOWS_EDGE: Slice[u8]=b"@MainActor @inline(__always) func scrollEdgeFaceHook(_ view: SessionView, _ id: UInt32) { view.syncScrollEdgeFace(id) }\x0a@MainActor @inline(__always) func retireScrollEdgeHook(_ view: SessionView, _ id: UInt32, _ child: UIView?, _ departing: Bool) { view.retireScrollEdge(id, child, keepingDisplay: departing) }\x0a@MainActor @inline(__always) func resetRecycledScrollEdge(_ view: SessionView, _ id: UInt32, _ child: UIView) { view.resetRecycledScrollEdgeView(id, child) }\x0a@MainActor @inline(__always) func closeScrollEdgeHost(_ view: SessionView) { view.detachScrollEdgeHost() }\x0a"
+const AT_WINDOWS_REFRESH: Slice[u8]=b"@MainActor @inline(__always) func refreshFaceHook(_ view: SessionView, _ id: UInt32) { view.syncRefresh(id) }\x0a@MainActor @inline(__always) func flushPendingBeginRefreshingHook(_ view: SessionView) { view.flushPendingBeginRefreshing() }\x0a@MainActor @inline(__always) func beginRefreshPostedTurnHook(_ view: SessionView) -> UInt64 { view.beginRefreshPostedTurn() }\x0a@MainActor @inline(__always) func reconcileRefreshHost(_ view: SessionView, _ turn: UInt64) { view.reconcileRefresh(completedTurn: turn) }\x0a@MainActor @inline(__always) func retireRefreshHook(_ view: SessionView, _ id: UInt32, _ child: UIView, _ keepingDisplay: Bool) { view.retireRefresh(id, child, keepingDisplay: keepingDisplay) }\x0a@MainActor @inline(__always) func resetRecycledRefreshHook(_ view: SessionView, _ id: UInt32, _ child: UIView) { view.resetRecycledRefresh(id, child) }\x0a@MainActor @inline(__always) func closeRefreshHost(_ view: SessionView) { view.detachRefreshHost() }\x0a"
+const AT_WINDOWS_MOTION: Slice[u8]=b"@MainActor @inline(__always) func syncMotionApplyHook(_ view: SessionView, _ touched: Set<UInt32>) { view.syncMotionApply(touched) }\x0a@MainActor @inline(__always) func restoreExitOrderHook(_ view: SessionView) { MotionHost.attached(to: view)?.restoreExitOrder() }\x0a@MainActor @inline(__always) func reapplyMotionTransformsHook(_ view: SessionView, _ revision: SceneRevision) { view.reapplyMotionTransforms(revision) }\x0a@MainActor @inline(__always) func prepareExitMotionHook(_ view: SessionView, _ id: UInt32) { view.prepareExitMotion(id) }\x0a@MainActor @inline(__always) func retireMotionHook(_ view: SessionView, _ id: UInt32) { view.retireMotion(id) }\x0a@MainActor @inline(__always) func resetRecycledMotion(_ view: SessionView, _ id: UInt32, _ child: UIView) { view.resetRecycledMotionView(id, child) }\x0a@MainActor @inline(__always) func resetPooledLayerMotion(_ view: SessionView, _ layer: CALayer) { view.resetPooledMotionLayer(layer) }\x0a@MainActor @inline(__always) func refreshMotionAppearanceHook(_ view: SessionView) { view.refreshMotionAppearance() }\x0a@MainActor @inline(__always) func closeMotionHost(_ view: SessionView) { view.detachMotionHost() }\x0a"
+
+fn at_windows_put(pos: i64, s: Slice[u8], emit: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if emit:
+		let start=as_u32(pos)
+		for i in 0..<s.len:
+			dst[start+i]=s[i]
+	return pos+as_i64(s.len)
+
+@export_abi
+pub fn at_emit_effect_hooks(scroll_edge, refresh, motion: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var n: i64=0
+	if scroll_edge: n+=as_i64(AT_WINDOWS_EDGE.len)
+	if refresh: n+=as_i64(AT_WINDOWS_REFRESH.len)
+	if motion: n+=as_i64(AT_WINDOWS_MOTION.len)
+	if n>as_i64(dst.len): return -n
+	var pos: i64=0
+	if scroll_edge: pos=at_windows_put(pos:, s: AT_WINDOWS_EDGE, emit: true, edit dst:)
+	if refresh: pos=at_windows_put(pos:, s: AT_WINDOWS_REFRESH, emit: true, edit dst:)
+	if motion: pos=at_windows_put(pos:, s: AT_WINDOWS_MOTION, emit: true, edit dst:)
+	return pos
+
+const AT_WINDOWS_INVALID: i64=-9223372036854775807
+fn at_windows_copy(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if dst.len<s.len: return -as_i64(s.len)
+	return at_windows_put(pos: 0, s:, emit: true, edit dst:)

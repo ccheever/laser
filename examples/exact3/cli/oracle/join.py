@@ -47,6 +47,15 @@ def stitch(work, rows, root=root):
             if folder.exists():
                 pending.append(folder.name)
             continue
+        if item['group']=='dev':
+            from module_schema import select
+            for provider in ('contract_surface','location','apple/devices'):
+                source=folder/'vendor'/provider
+                if not source.is_dir(): continue
+                modules,functions=select(source)
+                for path in modules:
+                    paths[path.resolve()]=None
+                bodies.append(functions)
         if item['group']=='release' and (folder/'vendor/toolchain').is_dir():
             from module_schema import select
             for provider in ['toolchain','storage','providers','evolution','stamp']:
@@ -86,6 +95,21 @@ def stitch(work, rows, root=root):
                 continue
             paths[location] = None
             text = path.read_text()
+            if path == root/'catalog/build.lsrk':
+                # Bridge the 007 TOML layout only while the inherited
+                # emitter indexes absent children as event zero.
+                replacements=0
+                for index in ['pos','required',
+                              'xcli_b_get(e:, b:, parent: row, key: b"engine")',
+                              'xcli_b_get(e:, b:, parent: row, key: b"host_optional")']:
+                    old='xcli_ct_bool(x: e['+index+'+8],'
+                    if old in text:
+                        text=text.replace(old,'xcli_ct_bool(x: xcli_optional_bit(e:,i: '+index+'),')
+                        replacements+=1
+                if replacements:
+                    bridge=root/'oracle/catalog_defaults.lsrk'
+                    paths[bridge.resolve()]=None
+                    bodies.append(bridge.read_text())
             if path.name == 'shared.lsrk':
                 assert text == (root/'shared.lsrk').read_text(), path
                 continue
@@ -110,7 +134,7 @@ def stitch(work, rows, root=root):
             paths[path.resolve()]=None
             shutil.copyfile(path,work/path.name)
     for row in rows:
-        if row['group']!='catalog': continue
+        if row['group'] not in ('catalog','dev'): continue
         for path in (root/row['group']/'vendor/base').glob('*.lsrk'):
             dest=work/path.name
             if dest.exists():
@@ -187,7 +211,7 @@ def main(mode):
         run=subprocess.run(args,cwd=overlay/group)
         report['groups'][group]=dict(command=args,exit=run.returncode)
         ok &= run.returncode==0
-        if mode=='all' and group in ('parse','catalog','fix','admission','release','launch','process','feedback') and not run.returncode:
+        if mode=='all' and group in ('parse','catalog','fix','admission','release','launch','process','feedback','dev') and not run.returncode:
             # Read inherited checks in the private tree. Only refresh
             # evidence in directories still owned by this lane.
             evidence=overlay/group/'evidence.json'
@@ -201,6 +225,10 @@ def main(mode):
                 shutil.copyfile(evidence,root/group/'evidence.json')
     report['joined']=build(work,rows,overlay if overlay.is_dir() else root)
     print('Shared records:',report['shared']['tests'],'Joined:',report['joined'],flush=True)
+    # Preserve the full-suite report when only checking the target join.
+    (root/'joined-targets.json').write_text(json.dumps({
+        k: report[k] for k in ('compiler','exact3','joined')
+    },indent=2)+'\n')
     if mode=='all':
         (root/'joined.json').write_text(json.dumps(report,indent=2)+'\n')
     if ok:

@@ -110,10 +110,16 @@ fn ms_t_events(s: Slice[u8], edit tape: Slice[u32], edit work: Slice[u8], edit d
 // Ignored fields are deserialized too. In the sorted walk a conversion
 // error in an unknown field can precede a later schema error. A missing
 // field is diagnosed at the end of its map, after all present keys.
-fn ms_t_pending(e: Slice[u32], root, stop: u32, missing, buffered: bool) -> u32:
+fn ms_t_pending(e: Slice[u32], root, stop, direct: u32, missing, collect: bool) -> u32:
 	facets no_gc, fuel
+	// The flattened schema passes through serde Content, which cannot
+	// represent i128/u128. The direct response_predicates field has its
+	// own visitor. Its unknown fields use IgnoredAny, which accepts both.
+	// Numeric overflow beyond the TOML reader still fails in either mode.
+	var buffered=collect
 	var node=e[root+10]
 	while node!=0:
+		if e[node+1]==root: buffered=collect and node!=direct
 		if node==stop and not missing: break
 		if e[node]>=18 or (buffered and e[node]>=16): return node
 		if e[node+10]!=0:

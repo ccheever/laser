@@ -1,0 +1,44 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "command": [
+    "kmutate",
+    "compare/record.lsrk",
+    "--root",
+    ".",
+    "--fast",
+    "./compare/oracle/mutate.sh record",
+    "--run",
+    "./compare/oracle/mutate.sh record replay",
+    "--max",
+    "40",
+    "--jobs",
+    "1",
+    "--timeout",
+    "180"
+  ],
+  "files": {
+    "compare/oracle/mutate.sh": "f5d9b08bd968e54330833eca3f5654cb285b2e6fa871bc46eb8a2076949d047d",
+    "compare/oracle/record.hex": "f8626e53c516a4fdffa314d087cf0f9609e2821962621aabe07f60b69194ccf3",
+    "compare/oracle/record_replay.lsrk": "c5bb19935896a16baa2323f0b82ada86266b581a72cdb0e677623d15e9391a40",
+    "compare/oracle/replay.py": "384b48ca5bf0771924a5aed96aa01eb9014b5369c0bae64ee74e2c5d5e14e638",
+    "compare/oracle/stage.py": "37abf0d24edb2aa00ddca2c9ef7ea703540d355a44eb742c28c22fb978cff4fd",
+    "compare/record.lsrk": "0e95eed9f5b996a34280e4cab0a75cb0e8168b70d510033dab4990900c094a1d",
+    "oracle/record_sample.py": "770d5b9ef908b0a10df67c1ebdade4e382821783b282696484611fe32d871e91",
+    "oracle/sweeps.py": "8c0e8d8478648c975a4dfcf2838aeda5c5c3070c12daea94fe1044c41d2ce657",
+    "oracle/test_report.py": "a79ad11c562c3a5078d3fcba5f871116dc7962154c487bdaa5bd15d48ccf6671",
+    "oracle/wasm.js": "28e02b14fba82963de54b4d90dbbd3ea211481b1666f725e12325b524830a87a"
+  },
+  "staged": {
+    "replay.lsrk": "50965aea53ff6919ed1acf379acff4178599ec5af67d6a4598f6c5a6c6e472c5",
+    "json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+    "pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+    "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+    "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+    "number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+    "fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581"
+  },
+  "result": {
+    "compare/oracle/record-stream.tsv": "55a538ae16964ed31e4be8f75f9a926d531358e2d9d92d12dabfa63c3bc37faf"
+  }
+}

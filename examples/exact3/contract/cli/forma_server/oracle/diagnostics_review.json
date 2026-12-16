@@ -1,0 +1,243 @@
+{
+  "commands": [
+    "$LASER build follow.lsrk --release --lean --target=wasm32",
+    "node oracle/diagnostics_review.mjs base change1 change3 change5 change7 change9 change10 change11 change13 change14 change17 change18 change20 change21 change24 change25 change29 change31 change32 change33 change36 change39"
+  ],
+  "hash": "54154db1f7d41050abb40af22458bdfb210fdbe1259b4085c2fad4c6c9d05d1a",
+  "results": {
+    "change1": {
+      "row": 2,
+      "line": 8,
+      "column": 22,
+      "original": "refused",
+      "id": "change1",
+      "refusal": {
+        "name": "laser_test_cli_fs_change1_profile_location",
+        "status": 0
+      }
+    },
+    "change3": {
+      "row": 4,
+      "line": 11,
+      "column": 9,
+      "original": "refused",
+      "id": "change3",
+      "refusal": {
+        "name": "laser_test_cli_fs_change3_profile_location",
+        "status": 0
+      }
+    },
+    "change5": {
+      "row": 6,
+      "line": 12,
+      "column": 9,
+      "original": "refused",
+      "id": "change5",
+      "refusal": {
+        "name": "laser_test_cli_fs_change5_profile_location",
+        "status": 0
+      }
+    },
+    "change7": {
+      "row": 8,
+      "line": 13,
+      "column": 14,
+      "original": "refused",
+      "id": "change7",
+      "refusal": {
+        "name": "laser_test_cli_fs_change7_profile_location",
+        "status": 0
+      }
+    },
+    "change9": {
+      "row": 10,
+      "line": 15,
+      "column": 13,
+      "original": "refused",
+      "id": "change9",
+      "refusal": {
+        "name": "laser_test_cli_fs_change9_profile_location",
+        "status": 0
+      }
+    },
+    "change10": {
+      "row": 11,
+      "line": 16,
+      "column": 11,
+      "original": "refused",
+      "id": "change10",
+      "refusal": {
+        "name": "laser_test_cli_fs_change10_profile_location",
+        "status": 1
+      }
+    },
+    "change11": {
+      "row": 12,
+      "line": 16,
+      "column": 20,
+      "original": "refused",
+      "id": "change11",
+      "refusal": {
+        "name": "laser_test_cli_fs_change11_profile_location",
+        "status": 1
+      }
+    },
+    "change13": {
+      "row": 14,
+      "line": 17,
+      "column": 21,
+      "original": "refused",
+      "id": "change13",
+      "refusal": {
+        "name": "laser_test_cli_fs_change13_profile_location",
+        "status": 1
+      }
+    },
+    "change14": {
+      "row": 15,
+      "line": 17,
+      "column": 17,
+      "original": "SURVIVED",
+      "id": "change14",
+      "refusal": {
+        "name": "laser_test_cli_fs_change14_summary_boundary",
+        "status": 0
+      }
+    },
+    "change17": {
+      "row": 18,
+      "line": 34,
+      "column": 6,
+      "original": "refused",
+      "id": "change17",
+      "refusal": {
+        "name": "laser_test_cli_fs_change17_admission_rows",
+        "status": 0
+      }
+    },
+    "change18": {
+      "row": 19,
+      "line": 34,
+      "column": 6,
+      "original": "refused",
+      "id": "change18",
+      "refusal": {
+        "name": "laser_test_cli_fs_change18_admission_rows",
+        "status": 1
+      }
+    },
+    "change20": {
+      "row": 21,
+      "line": 37,
+      "column": 17,
+      "original": "refused",
+      "id": "change20",
+      "refusal": {
+        "name": "laser_test_cli_fs_change20_admission_rows",
+        "status": 2
+      }
+    },
+    "change21": {
+      "row": 22,
+      "line": 37,
+      "column": 7,
+      "original": "refused",
+      "id": "change21",
+      "refusal": {
+        "name": "laser_test_cli_fs_change21_admission_rows",
+        "status": 0
+      }
+    },
+    "change24": {
+      "row": 25,
+      "line": 38,
+      "column": 11,
+      "original": "refused",
+      "id": "change24",
+      "refusal": {
+        "name": "laser_test_cli_fs_change24_admission_rows",
+        "status": 1
+      }
+    },
+    "change25": {
+      "row": 26,
+      "line": 42,
+      "column": 5,
+      "original": "refused",
+      "id": "change25",
+      "refusal": {
+        "name": "laser_test_cli_fs_change25_admission_rows",
+        "status": 0
+      }
+    },
+    "change29": {
+      "row": 30,
+      "line": 48,
+      "column": 8,
+      "original": "SURVIVED",
+      "id": "change29",
+      "refusal": {
+        "name": "laser_test_cli_fs_change29_summary_boundary",
+        "status": 0
+      }
+    },
+    "change31": {
+      "row": 32,
+      "line": 49,
+      "column": 43,
+      "original": "refused",
+      "id": "change31",
+      "refusal": {
+        "name": "laser_test_cli_fs_change31_summary_oracle",
+        "status": 0
+      }
+    },
+    "change32": {
+      "row": 33,
+      "line": 50,
+      "column": 5,
+      "original": "refused",
+      "id": "change32",
+      "refusal": {
+        "name": "laser_test_cli_fs_change32_summary_oracle",
+        "status": 0
+      }
+    },
+    "change33": {
+      "row": 34,
+      "line": 50,
+      "column": 6,
+      "original": "SURVIVED",
+      "id": "change33",
+      "refusal": null,
+      "proof": "base_digits starts size at one and returns either a positive byte count or -1. Zero is unreachable."
+    },
+    "change36": {
+      "row": 37,
+      "line": 63,
+      "column": 37,
+      "original": "refused",
+      "id": "change36",
+      "refusal": {
+        "name": "laser_test_cli_fs_change36_summary_oracle",
+        "status": 0
+      }
+    },
+    "change39": {
+      "row": 40,
+      "line": 68,
+      "column": 5,
+      "original": "refused",
+      "id": "change39",
+      "refusal": {
+        "name": "laser_test_cli_fs_change39_summary_oracle",
+        "status": 0
+      }
+    }
+  },
+  "equivalent": [
+    "change33"
+  ],
+  "complete": true,
+  "refused": 39
+}

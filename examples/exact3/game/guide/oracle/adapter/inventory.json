@@ -1,0 +1,292 @@
+{
+  "bridge.apply_input#0": {
+    "calls": [
+      "guide_lift",
+      "guide_tick"
+    ],
+    "sha256": "89d3617efbae0a934e44b7b783be891fcc5a9188886461e736262ad35300c99a"
+  },
+  "bridge.assert_marker_order#0": {
+    "calls": [
+      "guide_fade"
+    ],
+    "sha256": "229bc3c6a93e5dce46e7aab93c6d0c054763483ced2e4973afeb046bdf2ab7cc"
+  },
+  "bridge.assert_spatial_cost#0": {
+    "calls": [
+      "guide_cost"
+    ],
+    "sha256": "6679edea386090ea67d20d3c099e63708b8d056f98c141987cb354062276b7ac"
+  },
+  "bridge.bindings#0": {
+    "calls": [
+      "guide_binding"
+    ],
+    "sha256": "0c0e2e29ba98aab6a50e5a09fd8307b20f45adbecbf848586a4e2d2ff314e1b1"
+  },
+  "bridge.check_candidate_cost_at_two_sizes#0": {
+    "calls": [
+      "guide_sizes"
+    ],
+    "sha256": "dae1696307249c751eb016f9004a4495f7e3a893076e64ef3b19476744345137"
+  },
+  "bridge.check_dense_cost_at_two_sizes#0": {
+    "calls": [
+      "guide_sizes",
+      "guide_dense"
+    ],
+    "sha256": "854edd53b5b21002a453cc6ab3c27a325ddfdd937cf5847a374d618876616409"
+  },
+  "bridge.check_examples#0": {
+    "calls": [
+      "guide_check",
+      "guide_section",
+      "guide_diagnostic"
+    ],
+    "sha256": "cda65ea303552e1e4aae4c6b4ad0111746f26d8ed2b9fe1fd19748856f6ac2f7"
+  },
+  "bridge.count_nearby#0": {
+    "calls": [
+      "guide_batches"
+    ],
+    "sha256": "9efa661ae3e25f26ea952d2b60a41022cb1b7f37c9bac1abdf09dd4381cdf542"
+  },
+  "bridge.default#0": {
+    "calls": [
+      "guide_defaults"
+    ],
+    "sha256": "8f77891659adca0b45153501e6e688383869a13422a8e2a5796b53d3831fafb0"
+  },
+  "bridge.drift_every_dot#0": {
+    "calls": [
+      "guide_shift"
+    ],
+    "sha256": "403bb10d67f19eb46a27b3032581d8ac54e6c6fe542658035d1972810225c773"
+  },
+  "bridge.end_a_guard_before_another_read#0": {
+    "calls": [
+      "guide_actor"
+    ],
+    "sha256": "a0c2b83fa44cb699909ca261861ef6448802426696993cf4d8ce226c214c5a71"
+  },
+  "bridge.follow_other_actors#0": {
+    "calls": [
+      "guide_actor"
+    ],
+    "sha256": "d241ae6a97a1db90c2443747aaaac740cc53dd6a3ec6f51a89fdc3812a67190c"
+  },
+  "bridge.guide_atlas#0": {
+    "calls": [
+      "guide_art"
+    ],
+    "sha256": "409971e463651592eabe9380983c8528fa0cf6ebefe3fd3415f5751156948531"
+  },
+  "bridge.guide_present#0": {
+    "calls": [
+      "guide_steps"
+    ],
+    "sha256": "61bd68abf43071c0d14cd7f3b9be15478425f14ec384d4d35b5d0c64bf88c093"
+  },
+  "bridge.guide_setup#0": {
+    "calls": [
+      "guide_valid",
+      "guide_spawn"
+    ],
+    "sha256": "90c22a7394965e9558f69148bfb9300dd30ce6f1f26cb1c2a299c3dc7a3bc947"
+  },
+  "bridge.guide_tick#0": {
+    "calls": [
+      "guide_clock",
+      "guide_steps"
+    ],
+    "sha256": "6fc2156778dac0dd9d36656f384048e08573331ed25e4f65154f25d4c51d8833"
+  },
+  "bridge.guide_view#0": {
+    "calls": [
+      "guide_camera",
+      "guide_view"
+    ],
+    "sha256": "3bcfa82fdcc8a51d76e5339d92f7dcdd51847789b7e6c91708dcc29a3509c557"
+  },
+  "bridge.identity#0": {
+    "calls": [
+      "guide_host"
+    ],
+    "sha256": "27b51035e7390228d15df80d051b17465d0f1ef8d38b46e0423cab4eeabe8e4a"
+  },
+  "bridge.move_and_contact#0": {
+    "calls": [
+      "guide_motion_axis",
+      "guide_motion_axis",
+      "guide_contact"
+    ],
+    "sha256": "b7d92ff499e31fb14604b542b379436b9543a8e91328b4cf2ca0afd2d768fd68"
+  },
+  "bridge.nudge_the_actor#0": {
+    "calls": [
+      "guide_shift"
+    ],
+    "sha256": "e435629fae1d898a997f1d2a91b2c4d0bf5f6bd075299985e7c40043182f7ebd"
+  },
+  "bridge.paged_values#0": {
+    "calls": [
+      "guide_page",
+      "guide_page"
+    ],
+    "sha256": "54943481032af1337b21be692ccf238e4f686610b6fc5aa732b3466bce0b96b0"
+  },
+  "bridge.pixel_art#0": {
+    "calls": [
+      "guide_pixels"
+    ],
+    "sha256": "2395d71bd9323dd1d6c4841ec0701b26b80418fa5d3b57bbfe211a2f57e7fd05"
+  },
+  "bridge.pointer_values#0": {
+    "calls": [
+      "guide_pointer",
+      "guide_pointer",
+      "guide_pointer",
+      "guide_pointer"
+    ],
+    "sha256": "f6c2e7e73c25ab22a1b8de9d28994c411a32bb2d9c1b8adab1ed2764382fa017"
+  },
+  "bridge.presentation_track#0": {
+    "calls": [
+      "guide_track"
+    ],
+    "sha256": "8db4030d2ddd44b1fabbedbcaf494863fe598c50c54409b5437850f27138344f"
+  },
+  "bridge.producers#0": {
+    "calls": [
+      "guide_steps"
+    ],
+    "sha256": "261b461b0e310d2cd1e3ab8d409f4d880156c11d93e0d56217a237b896a9ba24"
+  },
+  "bridge.remove_dot#0": {
+    "calls": [
+      "guide_remove"
+    ],
+    "sha256": "5c582359004f9244fb08d3fc15ba5111f6b514f26f075e33c204ea5da20d629d"
+  },
+  "bridge.scenario#0": {
+    "calls": [
+      "guide_steps"
+    ],
+    "sha256": "a467b7d9dfce5728379a01e5dc477cf9f3a6d39f39709a99e1b7d298b89811ae"
+  },
+  "bridge.send_outputs#0": {
+    "calls": [
+      "guide_steps"
+    ],
+    "sha256": "7fcedec0bf67e17f726dad03f4159ed4db2de0ba769d4e8cba1ed4bd58b6145a"
+  },
+  "bridge.shape_examples#0": {
+    "calls": [
+      "guide_shape"
+    ],
+    "sha256": "fc44061213f744031a29c4e1b277bb71f37472d74e8d39ad1829db24bda4e8a4"
+  },
+  "bridge.sounds#0": {
+    "calls": [
+      "guide_samples"
+    ],
+    "sha256": "64a91bca7e5d167a511fe55fe863d619cfe49916d0fcd578981e7201f0076be0"
+  },
+  "bridge.steer_actor#0": {
+    "calls": [
+      "guide_school",
+      "guide_school"
+    ],
+    "sha256": "f22c4b99bd86ea5dc47421b95c4957bd13ebcc6c4976e7b20156bb742aead426"
+  },
+  "bridge.steer_school#0": {
+    "calls": [
+      "guide_school",
+      "guide_school",
+      "guide_school",
+      "guide_school",
+      "guide_school"
+    ],
+    "sha256": "c7afad22a7591a5886757d0944b013b36b7c9cb90aa78cbfcaf169020dde9269"
+  },
+  "bridge.text_and_number_options#0": {
+    "calls": [
+      "guide_layout"
+    ],
+    "sha256": "af258c6e5610d5fc64096a2f859febfb137f6c3aaf9263e299fa62648ec1efb3"
+  },
+  "bridge.ticked#0": {
+    "calls": [
+      "guide_condition"
+    ],
+    "sha256": "7cf27cb521c60e5eb3d6ffe16c506a47f1d77c0b0a0800c3daa1192c0f86eee7"
+  },
+  "bridge.tile_level#0": {
+    "calls": [
+      "guide_level"
+    ],
+    "sha256": "7d422db8c39377a533803f0bb88b6f38454b2da1472acfb21c3bca7d82f6a9ba"
+  },
+  "bridge.two_pass_update#0": {
+    "calls": [
+      "guide_actor"
+    ],
+    "sha256": "7bab17bd0b9f2560e0313e0c1e2b83424f02da998051293e7e134a94752b76f3"
+  },
+  "solver.asleep#0": {
+    "calls": [
+      "shelf_sleep"
+    ],
+    "sha256": "822cf22fdab8c6b2e739cf5362247c8decea40563cd634bcfa4b811b18b93802"
+  },
+  "solver.at#0": {
+    "calls": [
+      "guide_pose"
+    ],
+    "sha256": "2974590bdeb51276fd73aa3a90c900baa3ac714a179c4fe2a2174f73059a22ca"
+  },
+  "solver.block#0": {
+    "calls": [
+      "guide_half_depth"
+    ],
+    "sha256": "40c537fd80fec1874633a416bbcfaf54a963c6d69e213075745ef5540a49b26d"
+  },
+  "solver.check_the_shelf#0": {
+    "calls": [
+      "guide_trial",
+      "guide_trial",
+      "guide_trial",
+      "guide_trial"
+    ],
+    "sha256": "3b280af60e017580b99117c1623fa199f84c2f9d531aeadb25302e7b0a08dc73"
+  },
+  "solver.limits#0": {
+    "calls": [
+      "guide_limits",
+      "guide_limits",
+      "guide_limits",
+      "guide_limits",
+      "guide_limits",
+      "guide_limits",
+      "guide_limits",
+      "guide_limits",
+      "guide_limits",
+      "guide_limits"
+    ],
+    "sha256": "cff12da8262a716cc090c3e8bb9a6c9889b7379f41efb443afc76dbf02995e77"
+  },
+  "solver.setup#0": {
+    "calls": [
+      "shelf_layout"
+    ],
+    "sha256": "73cdd8860f903d6fc274ae90667a540a11b202142bfb91631207065e0c377cca"
+  },
+  "solver.shelf_tick#0": {
+    "calls": [
+      "guide_motion",
+      "shelf_contacts",
+      "guide_publish"
+    ],
+    "sha256": "c97933899b52d355aabc2fc3baabfd13aba59748fe2fe27a84226d7af30bd23a"
+  }
+}

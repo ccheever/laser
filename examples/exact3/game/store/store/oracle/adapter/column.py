@@ -1,4 +1,4 @@
-"""Only synchronous calls may borrow the private Cell arrays."""
+"""The history session owns every stamp and both recent windows."""
 
 
 def install(src, replace, body):
@@ -29,36 +29,16 @@ def install(src, replace, body):
         if crate::k::gs_column_detach(self.sides[page].epoch.get(), self.epoch.get(),
             !slot.ptr.is_null(), !slot.ptr.is_null() && self.table.kind.shared(slot.id)).unwrap() {''', 1)
     s = replace(s, '        if side.from[0].get()', '        let rows = self.table.slot(page)', '''
-        // SAFETY: Cell is transparent. These disjoint, initialized side arrays
-        // have no concurrent access. The synchronous K call invokes no hooks.
-        unsafe {
-            let starts = std::slice::from_raw_parts_mut(side.from.as_ptr().cast_mut().cast(), 2);
-            let bits = std::slice::from_raw_parts_mut(side.recent.as_ptr().cast_mut().cast(), 16);
-            crate::k::gs_column_turn(starts, bits,
-                self.shared.watermark.get(), self.shared.revision.get()).unwrap();
-        }
+        assert!(side.history().gs_history_turn(0, self.shared.watermark.get(),
+                self.shared.revision.get()).unwrap());
 ''')
     s = replace(s, '        // SAFETY: `prepared` names this page', '        #[cfg(debug_assertions)]', '''
-        // SAFETY: prepare checked the allocation and length. Both Cell
-        // arrays belong to the prepared side until close. They are disjoint
-        // and never accessed by another operation during this call.
-        let next = unsafe {
-            let stamps = std::slice::from_raw_parts_mut(marks.cast_mut().cast(), self.table.kind.rows);
-            let words = std::slice::from_raw_parts_mut(recent.cast_mut().cast(), 8);
-            crate::k::gs_column_mark(stamps, words, row as u32, self.shared.revision.get()).unwrap()
-        };
-        if next == 0 { panic!("attempt to add with overflow"); }
-        self.shared.revision.set(next);
+        self.sides[page].stamp(row as u32, &self.shared);
 ''')
     s = replace(s, '        if words.iter().all(|w| *w == !0)', '        side.newest.set(self.shared.revision.get());', '''
         let mut clock = [self.shared.revision.get(), 0];
-        // SAFETY: the traversal has stopped lending. These two disjoint
-        // arrays of transparent Cells stay private until the call returns.
-        let action = unsafe {
-            let stamps = std::slice::from_raw_parts_mut(side.marks.as_ptr().cast_mut().cast(), side.marks.len());
-            let recent = std::slice::from_raw_parts_mut(side.recent[0].as_ptr().cast_mut().cast(), 8);
-            crate::k::gs_column_publish(stamps, recent, words, &mut clock, revision, each, skip).unwrap()
-        };
+        let action = side.history().gs_history_publish(0, words, &mut clock, revision, each, skip).unwrap();
+        assert!(action <= 2);
         self.shared.revision.set(clock[0]);
         if action == 1 {
             side.floor.set(revision);

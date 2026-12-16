@@ -1,0 +1,180 @@
+from "blockbind_ops.lsrk" import GcPagesCell, gc_paged_map_len
+from "blockbind.lsrk" import GcBoundRow, GcBoundTable, gc_bound_empty, gc_bound_reserve, gc_bound_new, gc_bound_clone, gc_bound_drop, gc_bound_read, gc_bound_put, gc_bound_take
+
+fn gc_bound_item(key: i32, value: u32) -> GcBoundRow:
+	let a=GcPagesCell(tag: 2, word: 0, integer: key, number: 0.0)
+	let b=GcPagesCell(tag: 1, word: value, integer: 0, number: 0.0)
+	return GcBoundRow(key: a, value: b)
+
+fn gc_bound_check(p: Slice[u64], t: GcBoundTable, edit rows: Arena[GcBoundRow], edit dst: Slice[u64]) -> bool:
+	facets fuel
+	let n=gc_paged_map_len(p:, h: t.root)
+	if n>1026: return false
+	var hash: u64=0
+	for i in 0..<as_u32(n):
+		let r=gc_bound_read(p:, t:, edit rows:, slot: i)
+		if r.key.tag!=2 or r.value.tag!=1: return false
+		hash=hash*%65599+%as_u64(as_u32(r.key.integer))
+		hash=hash*%65599+%as_u64(r.value.word)
+	dst[0]=n
+	dst[1]=hash
+	return true
+
+fn gc_bound_move(edit p: Slice[u64], t: GcBoundTable, edit rows: Arena[GcBoundRow], slot: u32, edit dst: Slice[u64]) -> bool:
+	let n=as_u32(gc_paged_map_len(p:, h: t.root))
+	let last=gc_bound_read(p:, t:, edit rows:, slot: n-1)
+	var moved=gc_bound_empty(5)
+	let old=gc_bound_take(edit p:, t:, edit rows:, slot:, edit moved:)
+	if old.value.tag!=1: return false
+	dst[0]=as_u64(old.value.word)
+	if slot==n-1: return moved.key.tag==0 and moved.value.tag==0
+	return moved.key.tag==2 and moved.value.tag==1 and moved.key.integer==last.key.integer and moved.value.word==last.value.word
+
+@export_abi
+pub fn gc_blockbind_trace(src: Slice[u64], edit dst: Slice[u64]) -> bool:
+	facets fuel
+	if src.len!=96 or dst.len!=120: return false
+	var pool: FixedArray[u64,1732]=fixed_new()
+	var rows: Arena[GcBoundRow]=arena_new(393216)
+	if not gc_bound_reserve(edit rows:, p: pool.as_slice(), width: 512): return false
+	var roots: FixedArray[GcBoundTable,2]=fixed_new()
+	for i in 0..<2:
+		roots[i]=gc_bound_new(edit p: pool.as_mut_slice(), size: 8, key: 2, value: 1)
+		if roots[i].root==0 or roots[i].width!=512: return false
+	var next: u32=0
+	for turn in 0..<24:
+		let op=as_u32(src[4*turn])
+		let i=as_u32(src[4*turn+1])
+		let n=as_u32(src[4*turn+2])
+		let value=as_u32(src[4*turn+3])
+		if i>=2 or op>4 or n>1026: return false
+		let at=turn*5
+		let t=roots[i]
+		dst[at]=18446744073709551615
+		if op==0:
+			let start=as_u32(gc_paged_map_len(p: pool.as_slice(), h: t.root))
+			for j in 0..<n:
+				let item=gc_bound_item(key: as_i32(next)-516, value: value+%j)
+				let old=gc_bound_put(edit p: pool.as_mut_slice(), t:, edit rows:, slot: start+j, item:)
+				if old.key.tag!=0 or old.value.tag!=0: return false
+				next+=1
+		else if op==1:
+			let item=gc_bound_item(key: 4000, value:)
+			let old=gc_bound_put(edit p: pool.as_mut_slice(), t:, edit rows:, slot: n, item:)
+			if old.key.tag!=2 or old.value.tag!=1: return false
+			dst[at]=as_u64(old.value.word)
+		else if op==2:
+			if not gc_bound_move(edit p: pool.as_mut_slice(), t:, edit rows:, slot: n, edit dst: dst.tail_mut(at)): return false
+		else:
+			var j=i
+			if op==3: j=1-i
+			var release=roots[j]
+			if not gc_bound_drop(edit p: pool.as_mut_slice(), edit t: release) or release.root!=0: return false
+			if op==3: roots[j]=gc_bound_clone(edit p: pool.as_mut_slice(), t:)
+			else: roots[j]=gc_bound_new(edit p: pool.as_mut_slice(), size: 8, key: 2, value: 1)
+		for j in 0..<2:
+			if not gc_bound_check(p: pool.as_slice(), t: roots[j], edit rows:, edit dst: dst.tail_mut(at+1+2*j)): return false
+	return true
+
+@export_abi
+pub fn test_gc_bound_refusals() -> bool:
+	facets fuel
+	var pool: FixedArray[u64,868]=fixed_new()
+	var rows: Arena[GcBoundRow]=arena_new(24576)
+	if not gc_bound_reserve(edit rows:, p: pool.as_slice(), width: 64): return false
+	var small: Arena[GcBoundRow]=arena_new(32)
+	if gc_bound_reserve(edit rows: small, p: pool.as_slice(), width: 64): return false
+	for i in 0..<4:
+		var key: u32=2
+		var value: u32=1
+		if i==0: key=0
+		if i==1: key=5
+		if i==2: value=0
+		if i==3: value=5
+		if gc_bound_new(edit p: pool.as_mut_slice(), size: 129, key:, value:).root!=0: return false
+	if pool[0]!=0: return false
+	var t=gc_bound_new(edit p: pool.as_mut_slice(), size: 129, key: 2, value: 1)
+	let item=gc_bound_item(key: -7, value: 42)
+	if t.width!=64 or t.root==0: return false
+	if gc_bound_put(edit p: pool.as_mut_slice(), t:, edit rows: small, slot: 0, item:).key.tag!=5: return false
+	if gc_bound_put(edit p: pool.as_mut_slice().take_mut(292), t:, edit rows:, slot: 0, item:).key.tag!=5: return false
+	for i in 0..<5:
+		var bad=t
+		var test=item
+		var slot: u32=0
+		if i==0: bad.root=0
+		if i==1: bad.width=512
+		if i==2: test.key.tag=1
+		if i==3: test.value.tag=2
+		if i==4: slot=1
+		if gc_bound_put(edit p: pool.as_mut_slice(), t: bad, edit rows:, slot:, item: test).key.tag!=5: return false
+	if gc_paged_map_len(p: pool.as_slice(), h: t.root)!=0: return false
+	if gc_bound_read(p: pool.as_slice(), t:, edit rows:, slot: 0).key.tag!=5: return false
+	var moved=gc_bound_empty(4)
+	if gc_bound_take(edit p: pool.as_mut_slice(), t:, edit rows:, slot: 0, edit moved:).key.tag!=5: return false
+	for i in 0..<2:
+		if gc_bound_put(edit p: pool.as_mut_slice(), t:, edit rows:, slot: i, item:).key.tag!=0: return false
+	if gc_bound_take(edit p: pool.as_mut_slice(), t:, edit rows: small, slot: 0, edit moved:).key.tag!=5: return false
+	if gc_bound_take(edit p: pool.as_mut_slice().take_mut(508), t:, edit rows:, slot: 0, edit moved:).key.tag!=5: return false
+	if gc_bound_take(edit p: pool.as_mut_slice().take_mut(292), t:, edit rows:, slot: 1, edit moved:).key.tag!=5: return false
+	if moved.key.tag!=4 or gc_paged_map_len(p: pool.as_slice(), h: t.root)!=2: return false
+	var wrong=t
+	wrong.width=512
+	if gc_bound_read(p: pool.as_slice(), t: wrong, edit rows:, slot: 1).key.tag!=5: return false
+	let stale=t
+	if not gc_bound_drop(edit p: pool.as_mut_slice(), edit t:): return false
+	if gc_bound_drop(edit p: pool.as_mut_slice(), edit t:): return false
+	if gc_bound_read(p: pool.as_slice(), t: stale, edit rows:, slot: 1).key.tag!=5: return false
+	return gc_bound_clone(edit p: pool.as_mut_slice(), t: stale).root==0
+
+@export_abi
+pub fn test_gc_bound_detach() -> bool:
+	facets fuel
+	var pool: FixedArray[u64,1444]=fixed_new()
+	var rows: Arena[GcBoundRow]=arena_new(40960)
+	if not gc_bound_reserve(edit rows:, p: pool.as_slice(), width: 64): return false
+	var t=gc_bound_new(edit p: pool.as_mut_slice(), size: 192, key: 4, value: 3)
+	for i in 0..<130:
+		var item=gc_bound_empty(4)
+		item.key.word=i+1
+		item.value.tag=3
+		item.value.number=f32_from_bits(0x80000000+i)
+		if gc_bound_put(edit p: pool.as_mut_slice(), t:, edit rows:, slot: i, item:).key.tag!=0: return false
+	var keep=gc_bound_clone(edit p: pool.as_mut_slice(), t:)
+	var moved=gc_bound_empty(5)
+	let old=gc_bound_take(edit p: pool.as_mut_slice(), t:, edit rows:, slot: 1, edit moved:)
+	if old.key.word!=2 or moved.key.word!=130: return false
+	// The detached tail page is fresh. No write can escape its one
+	// surviving row, even when the tail operation discarded a value.
+	let top=as_u32(pool[as_u32(t.root)+3])
+	let high=as_u32(pool[top+11])
+	let after=(high-4)/72*64+1
+	if rows.at(after).key.tag!=0 or rows.at(after).value.tag!=0: return false
+	// Replacing row zero on another shared leaf must retain all
+	// later rows of that leaf. Its physical address is nonzero.
+	var change=gc_bound_empty(4)
+	change.value.tag=3
+	change.value.number=5.0
+	let replaced=gc_bound_put(edit p: pool.as_mut_slice(), t:, edit rows:, slot: 64, item: change)
+	if replaced.key.word!=65: return false
+	for j in 64..<128:
+		let r=gc_bound_read(p: pool.as_slice(), t:, edit rows:, slot: j)
+		if r.key.word!=j+1: return false
+		if j==64 and r.value.number!=5.0: return false
+		if j!=64 and f32_to_bits(r.value.number)!=0x80000000+j: return false
+	for i in 0..<130:
+		let value=gc_bound_read(p: pool.as_slice(), t: keep, edit rows:, slot: i)
+		if value.key.word!=i+1 or f32_to_bits(value.value.number)!=0x80000000+i: return false
+	if gc_bound_read(p: pool.as_slice(), t:, edit rows:, slot: 1).key.word!=130: return false
+	if not gc_bound_drop(edit p: pool.as_mut_slice(), edit t: keep): return false
+	if not gc_bound_drop(edit p: pool.as_mut_slice(), edit t:): return false
+	return pool[0]==pool[2]
+@export_abi
+pub fn test_gc_bound_header() -> bool:
+	facets no_gc, fuel
+	var p: FixedArray[u64,4]=fixed_new()
+	var rows: Arena[GcBoundRow]=arena_new(32)
+	if not gc_bound_reserve(edit rows:, p: p.as_slice(), width: 64): return false
+	if gc_bound_reserve(edit rows:, p: p.as_slice().take(3), width: 64): return false
+	if gc_bound_reserve(edit rows:, p: p.as_slice(), width: 63): return false
+	return rows.len==0

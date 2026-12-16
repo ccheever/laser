@@ -1,15 +1,53 @@
 {
   "admission": {
+    "checkout_sha256": {
+      "compiler": "75af235e63ae230cad3f6eca75d373adebe0d11a6dc6ec2cd10186ab2ec650a5",
+      "local": "c9060f1572cd9565b73295d60e4cbc456b2e51f2d3570e408677b43cf187f39c",
+      "scripts": "50ce046dece24754a5c2e5ef261233f6586f2df1513301986543be5781cd43ca",
+      "shared": "2284c7a69675f37d2238c7c3a60538324d25e80112e45186220baf1299cd399f",
+      "source": "90d4b246727c5c9c41a62543b1a6abbfe41e2b465e1ca25d4ced523ac4b0e477",
+      "vectors": "5f29ddb5ed7a6e69d6fb9a2c9a02ab1b1f4504a070858ec7a30fb018cef3a277",
+      "vendor": "df6aac71e11dd4437f4905bb9f12c1e011b25b063c9c88ae1563b1c47273857a"
+    },
     "command": "LIMIT=4 oracle/mutations.sh admission",
     "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+    "inputs_sha256": {
+      "compiler": "75af235e63ae230cad3f6eca75d373adebe0d11a6dc6ec2cd10186ab2ec650a5",
+      "local": "405a1bee5fa67d78074f6c53445b3a5ddbd37df77acad44bb396317b61070706",
+      "scripts": "f4272bfb566e5df71efa8b443eda277eaf6b54e38d14b5f50e536f2e2fefb322",
+      "shared": "f9d191999bffda8da5ed920839fe6edb0a755483d1c31240f25ba4167841478e",
+      "source": "90d4b246727c5c9c41a62543b1a6abbfe41e2b465e1ca25d4ced523ac4b0e477",
+      "vectors": "4b3053f0808c789c735112bcda3eb0120c07cb01ac534e71df763955a04272ce",
+      "vendor": "df6aac71e11dd4437f4905bb9f12c1e011b25b063c9c88ae1563b1c47273857a"
+    },
+    "reconstructed_at": "219bc8f50c",
     "results": {
       "refused": 4
     },
     "seeded": 4
   },
   "bundle": {
+    "checkout_sha256": {
+      "compiler": "75af235e63ae230cad3f6eca75d373adebe0d11a6dc6ec2cd10186ab2ec650a5",
+      "local": "c9060f1572cd9565b73295d60e4cbc456b2e51f2d3570e408677b43cf187f39c",
+      "scripts": "50ce046dece24754a5c2e5ef261233f6586f2df1513301986543be5781cd43ca",
+      "shared": "2284c7a69675f37d2238c7c3a60538324d25e80112e45186220baf1299cd399f",
+      "source": "d2855d28ed0201101a807432ca8232727d4502d0cb5e47218da40d01a8649215",
+      "vectors": "5f29ddb5ed7a6e69d6fb9a2c9a02ab1b1f4504a070858ec7a30fb018cef3a277",
+      "vendor": "df6aac71e11dd4437f4905bb9f12c1e011b25b063c9c88ae1563b1c47273857a"
+    },
     "command": "LIMIT=10 oracle/mutations.sh bundle",
     "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+    "inputs_sha256": {
+      "compiler": "75af235e63ae230cad3f6eca75d373adebe0d11a6dc6ec2cd10186ab2ec650a5",
+      "local": "405a1bee5fa67d78074f6c53445b3a5ddbd37df77acad44bb396317b61070706",
+      "scripts": "f4272bfb566e5df71efa8b443eda277eaf6b54e38d14b5f50e536f2e2fefb322",
+      "shared": "f9d191999bffda8da5ed920839fe6edb0a755483d1c31240f25ba4167841478e",
+      "source": "d2855d28ed0201101a807432ca8232727d4502d0cb5e47218da40d01a8649215",
+      "vectors": "4b3053f0808c789c735112bcda3eb0120c07cb01ac534e71df763955a04272ce",
+      "vendor": "df6aac71e11dd4437f4905bb9f12c1e011b25b063c9c88ae1563b1c47273857a"
+    },
+    "reconstructed_at": "219bc8f50c",
     "results": {
       "SURVIVED": 2,
       "refused": 8
@@ -17,9 +55,28 @@
     "seeded": 10
   },
   "diagnostics": {
+    "checkout_sha256": {
+      "compiler": "c6af6968a3db871efb02825a3b0032c2b1412c71093654ccc311af64118cf740",
+      "local": "c9060f1572cd9565b73295d60e4cbc456b2e51f2d3570e408677b43cf187f39c",
+      "scripts": "50ce046dece24754a5c2e5ef261233f6586f2df1513301986543be5781cd43ca",
+      "shared": "2284c7a69675f37d2238c7c3a60538324d25e80112e45186220baf1299cd399f",
+      "source": "83a65f10575a8136f0838f9ab2285c0a646e75a08b6dc9462ee6e8f586109d10",
+      "vectors": "5f29ddb5ed7a6e69d6fb9a2c9a02ab1b1f4504a070858ec7a30fb018cef3a277",
+      "vendor": "df6aac71e11dd4437f4905bb9f12c1e011b25b063c9c88ae1563b1c47273857a"
+    },
     "command": "LIMIT=40 oracle/mutations.sh diagnostics",
     "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs_sha256": {
+      "compiler": "c6af6968a3db871efb02825a3b0032c2b1412c71093654ccc311af64118cf740",
+      "local": "986ca397b39903269a19aac99bc979276bd2540ce0fc286d52f5da5b7a006fb1",
+      "scripts": "ed7fb508966df7e4ab3b5779802779b2f800860be4e7a7f009dc239db15aac69",
+      "shared": "d243b9f4e67d68709016dbea603e7b32f6e533ac372b248ae3d9def6c79cda2f",
+      "source": "83a65f10575a8136f0838f9ab2285c0a646e75a08b6dc9462ee6e8f586109d10",
+      "vectors": "68560707e62e549d21f6bff9e90fc52156facf2cdc6165bffa228068ac18e2a0",
+      "vendor": "df6aac71e11dd4437f4905bb9f12c1e011b25b063c9c88ae1563b1c47273857a"
+    },
     "note": "One of the 39 refused mutants was stopped by PID after lo==src.len could no longer advance under while lo<=src.len. Count 38 automatic refusals and one manual stop.",
+    "reconstructed_at": "d17c9cce95",
     "results": {
       "SURVIVED": 1,
       "refused": 39
@@ -27,57 +84,256 @@
     "seeded": 40
   },
   "effects": {
+    "checkout_sha256": {
+      "compiler": "75af235e63ae230cad3f6eca75d373adebe0d11a6dc6ec2cd10186ab2ec650a5",
+      "local": "c9060f1572cd9565b73295d60e4cbc456b2e51f2d3570e408677b43cf187f39c",
+      "scripts": "50ce046dece24754a5c2e5ef261233f6586f2df1513301986543be5781cd43ca",
+      "shared": "2284c7a69675f37d2238c7c3a60538324d25e80112e45186220baf1299cd399f",
+      "source": "7d25f7769f9a5b386fb95dcaaa16343b1a78c2a19ed2a24736fe90cfef05e032",
+      "vectors": "5f29ddb5ed7a6e69d6fb9a2c9a02ab1b1f4504a070858ec7a30fb018cef3a277",
+      "vendor": "df6aac71e11dd4437f4905bb9f12c1e011b25b063c9c88ae1563b1c47273857a"
+    },
     "command": "LIMIT=10 oracle/mutations.sh effects",
     "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+    "inputs_sha256": {
+      "compiler": "75af235e63ae230cad3f6eca75d373adebe0d11a6dc6ec2cd10186ab2ec650a5",
+      "local": "0b149c30e1b0fa7ffcece6c32f92bc9a861e76a605753daa3804213affabd6ed",
+      "scripts": "f4272bfb566e5df71efa8b443eda277eaf6b54e38d14b5f50e536f2e2fefb322",
+      "shared": "f9d191999bffda8da5ed920839fe6edb0a755483d1c31240f25ba4167841478e",
+      "source": "7d25f7769f9a5b386fb95dcaaa16343b1a78c2a19ed2a24736fe90cfef05e032",
+      "vectors": "3fff4e2c926907409c9b6592286cf5b056299ced605fd442572c8b61aac4279b",
+      "vendor": "df6aac71e11dd4437f4905bb9f12c1e011b25b063c9c88ae1563b1c47273857a"
+    },
+    "reconstructed_at": "4256017466",
     "results": {
       "refused": 10
     },
     "seeded": 10
   },
   "entry": {
+    "checkout_sha256": {
+      "compiler": "75af235e63ae230cad3f6eca75d373adebe0d11a6dc6ec2cd10186ab2ec650a5",
+      "local": "c9060f1572cd9565b73295d60e4cbc456b2e51f2d3570e408677b43cf187f39c",
+      "scripts": "50ce046dece24754a5c2e5ef261233f6586f2df1513301986543be5781cd43ca",
+      "shared": "2284c7a69675f37d2238c7c3a60538324d25e80112e45186220baf1299cd399f",
+      "source": "7a1b4eae12031cafead5e512d05a4a7e9c8d72e52d2d315b4cde415f3f67c821",
+      "vectors": "5f29ddb5ed7a6e69d6fb9a2c9a02ab1b1f4504a070858ec7a30fb018cef3a277",
+      "vendor": "df6aac71e11dd4437f4905bb9f12c1e011b25b063c9c88ae1563b1c47273857a"
+    },
     "command": "LIMIT=10 oracle/mutations.sh entry",
     "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+    "inputs_sha256": {
+      "compiler": "75af235e63ae230cad3f6eca75d373adebe0d11a6dc6ec2cd10186ab2ec650a5",
+      "local": "405a1bee5fa67d78074f6c53445b3a5ddbd37df77acad44bb396317b61070706",
+      "scripts": "f4272bfb566e5df71efa8b443eda277eaf6b54e38d14b5f50e536f2e2fefb322",
+      "shared": "f9d191999bffda8da5ed920839fe6edb0a755483d1c31240f25ba4167841478e",
+      "source": "7a1b4eae12031cafead5e512d05a4a7e9c8d72e52d2d315b4cde415f3f67c821",
+      "vectors": "4b3053f0808c789c735112bcda3eb0120c07cb01ac534e71df763955a04272ce",
+      "vendor": "df6aac71e11dd4437f4905bb9f12c1e011b25b063c9c88ae1563b1c47273857a"
+    },
+    "reconstructed_at": "219bc8f50c",
     "results": {
       "refused": 10
     },
     "seeded": 10
   },
   "files": {
-    "command": "LIMIT=20 oracle/mutations.sh files",
-    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-    "note": "The first sample accepted < to <= at the initial URL byte end. Empty and descending field vectors now reject it. The identical 20 edits were repeated.",
-    "results": {
-      "refused": 20
+    "before_handoff": {
+      "compiler": "c6af6968a3db871efb02825a3b0032c2b1412c71093654ccc311af64118cf740",
+      "local": "b5791e6892de6583ba52b0f9733a661f960b7281b1e2fff06bd0ab434e132e2a",
+      "scripts": "6355c603b28a95a2a88004d03def3b5baddcf275dd7c4bf028c353b9ccb9633f",
+      "shared": "2284c7a69675f37d2238c7c3a60538324d25e80112e45186220baf1299cd399f",
+      "source": "93d160bac6f3ec4e43e4f26c6e6bc0570e78c874046f7a81d8a0f4daf71dce49",
+      "vectors": "29fad59ba7d013085dd4d575573dffda4ff3844f9c5e085b3d2fab127d688680",
+      "vendor": "df6aac71e11dd4437f4905bb9f12c1e011b25b063c9c88ae1563b1c47273857a"
     },
-    "seeded": 20
+    "checkout_sha256": {
+      "compiler": "c6af6968a3db871efb02825a3b0032c2b1412c71093654ccc311af64118cf740",
+      "local": "c9060f1572cd9565b73295d60e4cbc456b2e51f2d3570e408677b43cf187f39c",
+      "scripts": "50ce046dece24754a5c2e5ef261233f6586f2df1513301986543be5781cd43ca",
+      "shared": "2284c7a69675f37d2238c7c3a60538324d25e80112e45186220baf1299cd399f",
+      "source": "93d160bac6f3ec4e43e4f26c6e6bc0570e78c874046f7a81d8a0f4daf71dce49",
+      "vectors": "5f29ddb5ed7a6e69d6fb9a2c9a02ab1b1f4504a070858ec7a30fb018cef3a277",
+      "vendor": "df6aac71e11dd4437f4905bb9f12c1e011b25b063c9c88ae1563b1c47273857a"
+    },
+    "command": "LIMIT=40 oracle/mutations.sh files",
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "equivalent_lines": [
+      18,
+      28,
+      117
+    ],
+    "inputs_sha256": {
+      "compiler": "c6af6968a3db871efb02825a3b0032c2b1412c71093654ccc311af64118cf740",
+      "local": "b5791e6892de6583ba52b0f9733a661f960b7281b1e2fff06bd0ab434e132e2a",
+      "scripts": "6355c603b28a95a2a88004d03def3b5baddcf275dd7c4bf028c353b9ccb9633f",
+      "shared": "2284c7a69675f37d2238c7c3a60538324d25e80112e45186220baf1299cd399f",
+      "source": "93d160bac6f3ec4e43e4f26c6e6bc0570e78c874046f7a81d8a0f4daf71dce49",
+      "vectors": "37740ef9f992deaa6464b45a7a44d58082833872d8eb20116bf5569445c56956",
+      "vendor": "df6aac71e11dd4437f4905bb9f12c1e011b25b063c9c88ae1563b1c47273857a"
+    },
+    "regression_command": "python3 -B oracle/file_regressions.py",
+    "regression_lines": [
+      161,
+      220,
+      341
+    ],
+    "regression_script_sha256": "b4244868bbed831382d64969877554b982483e036e842753613d62987f091055",
+    "results": {
+      "SURVIVED": 6,
+      "refused": 34
+    },
+    "seeded": 40,
+    "sweep_revision": "b79a7aea1e",
+    "sweep_sha256": "eb3355fcd68f5e723eccea65c2d1b5d10dfc5596ed5424b4fe32f7539632b0d7",
+    "swept_tests_sha256": "1ab0c217cb2e9726b3f25e9c9a8a5a7349083ef783c70b18c3b1cf726c4f7cfd",
+    "tests_sha256": "eaf86350a48886ad30f0f1dcd90e4cddb08e777a7ff23a91ff840588d23f9e64"
   },
   "fragment": {
+    "checkout_sha256": {
+      "compiler": "75af235e63ae230cad3f6eca75d373adebe0d11a6dc6ec2cd10186ab2ec650a5",
+      "local": "c9060f1572cd9565b73295d60e4cbc456b2e51f2d3570e408677b43cf187f39c",
+      "scripts": "50ce046dece24754a5c2e5ef261233f6586f2df1513301986543be5781cd43ca",
+      "shared": "2284c7a69675f37d2238c7c3a60538324d25e80112e45186220baf1299cd399f",
+      "source": "28b925a592400ca62d0e24c7c5c52e4ab0dbd2572b282c3ff3aac7b58d263749",
+      "vectors": "5f29ddb5ed7a6e69d6fb9a2c9a02ab1b1f4504a070858ec7a30fb018cef3a277",
+      "vendor": "df6aac71e11dd4437f4905bb9f12c1e011b25b063c9c88ae1563b1c47273857a"
+    },
     "command": "LIMIT=10 oracle/mutations.sh fragment",
     "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+    "inputs_sha256": {
+      "compiler": "75af235e63ae230cad3f6eca75d373adebe0d11a6dc6ec2cd10186ab2ec650a5",
+      "local": "405a1bee5fa67d78074f6c53445b3a5ddbd37df77acad44bb396317b61070706",
+      "scripts": "f4272bfb566e5df71efa8b443eda277eaf6b54e38d14b5f50e536f2e2fefb322",
+      "shared": "f9d191999bffda8da5ed920839fe6edb0a755483d1c31240f25ba4167841478e",
+      "source": "28b925a592400ca62d0e24c7c5c52e4ab0dbd2572b282c3ff3aac7b58d263749",
+      "vectors": "4b3053f0808c789c735112bcda3eb0120c07cb01ac534e71df763955a04272ce",
+      "vendor": "df6aac71e11dd4437f4905bb9f12c1e011b25b063c9c88ae1563b1c47273857a"
+    },
+    "reconstructed_at": "219bc8f50c",
     "results": {
       "refused": 10
     },
     "seeded": 10
   },
+  "handoff": {
+    "checkout_sha256": {
+      "compiler": "c6af6968a3db871efb02825a3b0032c2b1412c71093654ccc311af64118cf740",
+      "local": "c9060f1572cd9565b73295d60e4cbc456b2e51f2d3570e408677b43cf187f39c",
+      "scripts": "50ce046dece24754a5c2e5ef261233f6586f2df1513301986543be5781cd43ca",
+      "shared": "2284c7a69675f37d2238c7c3a60538324d25e80112e45186220baf1299cd399f",
+      "source": "a674a9bf85db8d79ec862f3887bbefd61c95fa4c83f5fd1ff2cfc6f53a1af2d8",
+      "vectors": "5f29ddb5ed7a6e69d6fb9a2c9a02ab1b1f4504a070858ec7a30fb018cef3a277",
+      "vendor": "df6aac71e11dd4437f4905bb9f12c1e011b25b063c9c88ae1563b1c47273857a"
+    },
+    "command": "LIMIT=40 oracle/mutations.sh handoff",
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "equivalent_lines": [
+      94
+    ],
+    "inputs_sha256": {
+      "compiler": "c6af6968a3db871efb02825a3b0032c2b1412c71093654ccc311af64118cf740",
+      "local": "c9060f1572cd9565b73295d60e4cbc456b2e51f2d3570e408677b43cf187f39c",
+      "scripts": "50ce046dece24754a5c2e5ef261233f6586f2df1513301986543be5781cd43ca",
+      "shared": "2284c7a69675f37d2238c7c3a60538324d25e80112e45186220baf1299cd399f",
+      "source": "a674a9bf85db8d79ec862f3887bbefd61c95fa4c83f5fd1ff2cfc6f53a1af2d8",
+      "vectors": "760dcbc6ee8d81fb76d0f3633e332a5dda73550798f03866ef08fea3e41f2d31",
+      "vendor": "df6aac71e11dd4437f4905bb9f12c1e011b25b063c9c88ae1563b1c47273857a"
+    },
+    "regression_command": "python3 -B oracle/handoff_regressions.py",
+    "regression_lines": [
+      46,
+      46,
+      47,
+      91
+    ],
+    "regression_script_sha256": "a099d0da777469cab35890377489ef6849e3eb896a5fc870085d794ee60ace9b",
+    "results": {
+      "SURVIVED": 5,
+      "refused": 35
+    },
+    "seeded": 40,
+    "sweep_revision": "426b1e79ff",
+    "sweep_sha256": "487db5e8fbb45a978546dbab72cafa646c4f3897bf485dd456851c15b3223309",
+    "swept_tests_sha256": "f8c087468bb525597be5b103d5bf49124324be1d9319c7725e848820706a44ec",
+    "tests_sha256": "3147cc0a4b9c03013b1fe130de3379033c0bff0b9210628c1d61fac00a0e08be"
+  },
   "identity": {
+    "checkout_sha256": {
+      "compiler": "75af235e63ae230cad3f6eca75d373adebe0d11a6dc6ec2cd10186ab2ec650a5",
+      "local": "c9060f1572cd9565b73295d60e4cbc456b2e51f2d3570e408677b43cf187f39c",
+      "scripts": "50ce046dece24754a5c2e5ef261233f6586f2df1513301986543be5781cd43ca",
+      "shared": "2284c7a69675f37d2238c7c3a60538324d25e80112e45186220baf1299cd399f",
+      "source": "f9562e03f244a0bcac6fe1f344b1b200b6d538c66b283bbaa6de0c617eb9be6e",
+      "vectors": "5f29ddb5ed7a6e69d6fb9a2c9a02ab1b1f4504a070858ec7a30fb018cef3a277",
+      "vendor": "df6aac71e11dd4437f4905bb9f12c1e011b25b063c9c88ae1563b1c47273857a"
+    },
     "command": "LIMIT=4 oracle/mutations.sh identity",
     "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+    "inputs_sha256": {
+      "compiler": "75af235e63ae230cad3f6eca75d373adebe0d11a6dc6ec2cd10186ab2ec650a5",
+      "local": "405a1bee5fa67d78074f6c53445b3a5ddbd37df77acad44bb396317b61070706",
+      "scripts": "f4272bfb566e5df71efa8b443eda277eaf6b54e38d14b5f50e536f2e2fefb322",
+      "shared": "f9d191999bffda8da5ed920839fe6edb0a755483d1c31240f25ba4167841478e",
+      "source": "f9562e03f244a0bcac6fe1f344b1b200b6d538c66b283bbaa6de0c617eb9be6e",
+      "vectors": "4b3053f0808c789c735112bcda3eb0120c07cb01ac534e71df763955a04272ce",
+      "vendor": "df6aac71e11dd4437f4905bb9f12c1e011b25b063c9c88ae1563b1c47273857a"
+    },
+    "reconstructed_at": "219bc8f50c",
     "results": {
       "refused": 4
     },
     "seeded": 4
   },
   "preparation": {
+    "checkout_sha256": {
+      "compiler": "75af235e63ae230cad3f6eca75d373adebe0d11a6dc6ec2cd10186ab2ec650a5",
+      "local": "c9060f1572cd9565b73295d60e4cbc456b2e51f2d3570e408677b43cf187f39c",
+      "scripts": "50ce046dece24754a5c2e5ef261233f6586f2df1513301986543be5781cd43ca",
+      "shared": "2284c7a69675f37d2238c7c3a60538324d25e80112e45186220baf1299cd399f",
+      "source": "6e73c1b62ca8fbf9873b900308717d6d8090e210c37f3227e0886163f163cfe8",
+      "vectors": "5f29ddb5ed7a6e69d6fb9a2c9a02ab1b1f4504a070858ec7a30fb018cef3a277",
+      "vendor": "df6aac71e11dd4437f4905bb9f12c1e011b25b063c9c88ae1563b1c47273857a"
+    },
     "command": "LIMIT=4 oracle/mutations.sh preparation",
     "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+    "inputs_sha256": {
+      "compiler": "75af235e63ae230cad3f6eca75d373adebe0d11a6dc6ec2cd10186ab2ec650a5",
+      "local": "405a1bee5fa67d78074f6c53445b3a5ddbd37df77acad44bb396317b61070706",
+      "scripts": "f4272bfb566e5df71efa8b443eda277eaf6b54e38d14b5f50e536f2e2fefb322",
+      "shared": "f9d191999bffda8da5ed920839fe6edb0a755483d1c31240f25ba4167841478e",
+      "source": "6e73c1b62ca8fbf9873b900308717d6d8090e210c37f3227e0886163f163cfe8",
+      "vectors": "4b3053f0808c789c735112bcda3eb0120c07cb01ac534e71df763955a04272ce",
+      "vendor": "df6aac71e11dd4437f4905bb9f12c1e011b25b063c9c88ae1563b1c47273857a"
+    },
+    "reconstructed_at": "219bc8f50c",
     "results": {
       "refused": 4
     },
     "seeded": 4
   },
   "refusal": {
+    "checkout_sha256": {
+      "compiler": "75af235e63ae230cad3f6eca75d373adebe0d11a6dc6ec2cd10186ab2ec650a5",
+      "local": "c9060f1572cd9565b73295d60e4cbc456b2e51f2d3570e408677b43cf187f39c",
+      "scripts": "50ce046dece24754a5c2e5ef261233f6586f2df1513301986543be5781cd43ca",
+      "shared": "2284c7a69675f37d2238c7c3a60538324d25e80112e45186220baf1299cd399f",
+      "source": "e208ed7e88f0257ecc2d36b983b75680f93748914d02df5f70c3a43cc7fde9b5",
+      "vectors": "5f29ddb5ed7a6e69d6fb9a2c9a02ab1b1f4504a070858ec7a30fb018cef3a277",
+      "vendor": "df6aac71e11dd4437f4905bb9f12c1e011b25b063c9c88ae1563b1c47273857a"
+    },
     "command": "LIMIT=10 oracle/mutations.sh refusal",
     "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+    "inputs_sha256": {
+      "compiler": "75af235e63ae230cad3f6eca75d373adebe0d11a6dc6ec2cd10186ab2ec650a5",
+      "local": "405a1bee5fa67d78074f6c53445b3a5ddbd37df77acad44bb396317b61070706",
+      "scripts": "f4272bfb566e5df71efa8b443eda277eaf6b54e38d14b5f50e536f2e2fefb322",
+      "shared": "f9d191999bffda8da5ed920839fe6edb0a755483d1c31240f25ba4167841478e",
+      "source": "e208ed7e88f0257ecc2d36b983b75680f93748914d02df5f70c3a43cc7fde9b5",
+      "vectors": "4b3053f0808c789c735112bcda3eb0120c07cb01ac534e71df763955a04272ce",
+      "vendor": "df6aac71e11dd4437f4905bb9f12c1e011b25b063c9c88ae1563b1c47273857a"
+    },
+    "reconstructed_at": "219bc8f50c",
     "results": {
       "SURVIVED": 1,
       "refused": 9
@@ -85,16 +341,54 @@
     "seeded": 10
   },
   "script": {
+    "checkout_sha256": {
+      "compiler": "3f746295c6f2a3073f5e849f2580a84eb9079c52b99b6f2e916fa5a1ceddee54",
+      "local": "c9060f1572cd9565b73295d60e4cbc456b2e51f2d3570e408677b43cf187f39c",
+      "scripts": "50ce046dece24754a5c2e5ef261233f6586f2df1513301986543be5781cd43ca",
+      "shared": "2284c7a69675f37d2238c7c3a60538324d25e80112e45186220baf1299cd399f",
+      "source": "b632c05774935cd65e24fbf8b68637b1f1e2e72ad1a521f308e0428ee16e7b15",
+      "vectors": "5f29ddb5ed7a6e69d6fb9a2c9a02ab1b1f4504a070858ec7a30fb018cef3a277",
+      "vendor": "df6aac71e11dd4437f4905bb9f12c1e011b25b063c9c88ae1563b1c47273857a"
+    },
     "command": "LIMIT=10 oracle/mutations.sh script",
     "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "inputs_sha256": {
+      "compiler": "3f746295c6f2a3073f5e849f2580a84eb9079c52b99b6f2e916fa5a1ceddee54",
+      "local": "5c12bd3525b06bd8319fad84330d917cfeeaf93f6e1063ae7e1ee5b0c1a06c28",
+      "scripts": "fc5bdcb2db1e759a94273fd0a523cd8c88a0876db14f796b915923a483c71105",
+      "shared": "f9d191999bffda8da5ed920839fe6edb0a755483d1c31240f25ba4167841478e",
+      "source": "b632c05774935cd65e24fbf8b68637b1f1e2e72ad1a521f308e0428ee16e7b15",
+      "vectors": "09f784a28de8ea8b87d03ec406b610bcb71ec21e20b78aadd65c4e092d5f7a32",
+      "vendor": "df6aac71e11dd4437f4905bb9f12c1e011b25b063c9c88ae1563b1c47273857a"
+    },
+    "reconstructed_at": "a1f55e5319",
     "results": {
       "refused": 10
     },
     "seeded": 10
   },
   "sheet": {
+    "checkout_sha256": {
+      "compiler": "c6af6968a3db871efb02825a3b0032c2b1412c71093654ccc311af64118cf740",
+      "local": "c9060f1572cd9565b73295d60e4cbc456b2e51f2d3570e408677b43cf187f39c",
+      "scripts": "50ce046dece24754a5c2e5ef261233f6586f2df1513301986543be5781cd43ca",
+      "shared": "2284c7a69675f37d2238c7c3a60538324d25e80112e45186220baf1299cd399f",
+      "source": "a09a7acc184c800830cb55146379d913bdc3ea21996f40a3defcf876837be0be",
+      "vectors": "5f29ddb5ed7a6e69d6fb9a2c9a02ab1b1f4504a070858ec7a30fb018cef3a277",
+      "vendor": "df6aac71e11dd4437f4905bb9f12c1e011b25b063c9c88ae1563b1c47273857a"
+    },
     "command": "LIMIT=10 oracle/mutations.sh sheet",
     "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs_sha256": {
+      "compiler": "c6af6968a3db871efb02825a3b0032c2b1412c71093654ccc311af64118cf740",
+      "local": "986ca397b39903269a19aac99bc979276bd2540ce0fc286d52f5da5b7a006fb1",
+      "scripts": "ed7fb508966df7e4ab3b5779802779b2f800860be4e7a7f009dc239db15aac69",
+      "shared": "d243b9f4e67d68709016dbea603e7b32f6e533ac372b248ae3d9def6c79cda2f",
+      "source": "a09a7acc184c800830cb55146379d913bdc3ea21996f40a3defcf876837be0be",
+      "vectors": "68560707e62e549d21f6bff9e90fc52156facf2cdc6165bffa228068ac18e2a0",
+      "vendor": "df6aac71e11dd4437f4905bb9f12c1e011b25b063c9c88ae1563b1c47273857a"
+    },
+    "reconstructed_at": "d17c9cce95",
     "results": {
       "SURVIVED": 1,
       "refused": 9
@@ -102,8 +396,27 @@
     "seeded": 10
   },
   "tag": {
+    "checkout_sha256": {
+      "compiler": "75af235e63ae230cad3f6eca75d373adebe0d11a6dc6ec2cd10186ab2ec650a5",
+      "local": "c9060f1572cd9565b73295d60e4cbc456b2e51f2d3570e408677b43cf187f39c",
+      "scripts": "50ce046dece24754a5c2e5ef261233f6586f2df1513301986543be5781cd43ca",
+      "shared": "2284c7a69675f37d2238c7c3a60538324d25e80112e45186220baf1299cd399f",
+      "source": "1da1546289193c961ea96c02470b7a19cefd575d33fb0f4ee2c3a1775c0e99b2",
+      "vectors": "5f29ddb5ed7a6e69d6fb9a2c9a02ab1b1f4504a070858ec7a30fb018cef3a277",
+      "vendor": "df6aac71e11dd4437f4905bb9f12c1e011b25b063c9c88ae1563b1c47273857a"
+    },
     "command": "LIMIT=40 oracle/mutations.sh tag",
     "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+    "inputs_sha256": {
+      "compiler": "75af235e63ae230cad3f6eca75d373adebe0d11a6dc6ec2cd10186ab2ec650a5",
+      "local": "405a1bee5fa67d78074f6c53445b3a5ddbd37df77acad44bb396317b61070706",
+      "scripts": "f4272bfb566e5df71efa8b443eda277eaf6b54e38d14b5f50e536f2e2fefb322",
+      "shared": "f9d191999bffda8da5ed920839fe6edb0a755483d1c31240f25ba4167841478e",
+      "source": "1da1546289193c961ea96c02470b7a19cefd575d33fb0f4ee2c3a1775c0e99b2",
+      "vectors": "4b3053f0808c789c735112bcda3eb0120c07cb01ac534e71df763955a04272ce",
+      "vendor": "df6aac71e11dd4437f4905bb9f12c1e011b25b063c9c88ae1563b1c47273857a"
+    },
+    "reconstructed_at": "219bc8f50c",
     "results": {
       "refused": 40
     },

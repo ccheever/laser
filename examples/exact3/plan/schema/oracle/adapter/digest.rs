@@ -48,7 +48,12 @@ fn compute(mode: u32, args: &[&Value]) -> u64 {
     for v in args {
         loan.borrow(v);
     }
-    let mut n = loan.pool.len() + loan.nodes.len() * 2 + 64;
+    let mut n = loan
+        .pool
+        .len()
+        .saturating_add(loan.nodes.len().saturating_mul(2))
+        .saturating_add(64)
+        .min(u32::MAX as usize);
     loop {
         let mut answer = [0];
         match schema::plan_schema_cells_digest(
@@ -63,7 +68,10 @@ fn compute(mode: u32, args: &[&Value]) -> u64 {
         .unwrap()
         {
             0 => return answer[0],
-            1 => n = n.checked_mul(2).expect("digest workspace overflow"),
+            1 => {
+                assert!(n < u32::MAX as usize, "digest workspace overflow");
+                n = n.saturating_mul(2).min(u32::MAX as usize);
+            }
             status => panic!("digest refusal {status}"),
         }
     }

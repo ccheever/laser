@@ -1,5 +1,65 @@
 # SQLite audit response
 
+## Round 2 on 3214567e
+
+The independent reviewer checked aa4e82d684 on macOS arm64. All 15
+rows were confirmed. No differing result was reported. The new checks
+run on Linux x86-64. The prior findings below retain their original
+context. N2 concerns the conformance registry and visitor loans.
+
+### N1. Mutation provenance
+
+The old samples are historical. The new samples use the pinned compiler,
+two jobs and 40 edits per file. The fast command selects each edited
+file's callers in the committed K replay, including transitive calls.
+The full mutation command runs all replay cases on any survivor. Both
+commands have to pass unmodified. The README gives the commands.
+oracle/pins.py checks the full compiler commit against the running
+compiler, then verifies each source, all joined and vendored K, vectors,
+scripts, replay tests and results against oracle/kmutate-pins.tsv.
+Changing these inputs in a temporary copy must invalidate the full check.
+
+### N3. Non-UTF-8 directory entries
+
+oracle/observations.rs runs the same three scans on real directories
+with stock kind.rs and the K adapter. The directory first contains a
+32-byte name ending in FF and a valid version 3 log under it. A second
+ASCII incarnation contains an invalid log name consisting of l and FF.
+Both scans must find no marker. Renaming that file to l0 must reveal a
+native directory. The test verifies that enumeration actually returns a
+non-UTF-8 name. The raw_names field in evidence.json must agree between
+the two builds. A filesystem rejecting the invalid name with EILSEQ or
+EINVAL records unsupported and gets no credit for the filesystem case.
+
+All hosts also run sq_raw_names in the K replay. The raw incarnation
+and raw log mutations accept the FF byte in each position separately.
+The original ASCII, log width and staged marker cases remain in place.
+The reviewer's S1 through S6 mutations were all rejected. F4 remains
+equivalent by parity. The serial tests cover both sides of each width
+change and the original upper hexadecimal fault remains mandatory.
+
+### Remaining SQLite surface
+
+K now supplies the database and lease names, the four fixed fallback
+markers and the stage suffix as well as the existing sidecars. The
+adapter borrows a temporary path component for the native operation.
+Production has no Rust table of marker names. The original Rust tests
+still use their private file constants. The module root contains the
+native target guard and exports of the two Rust host types. Neither
+the foreign calls nor those exports can be moved by a record import.
+The native and module rows retain their audited status.
+
+### Linux verification
+
+The six samples rejected 239 of 240 edits. The remaining comparison
+after the op==12 return is equivalent. The new input checks rejected
+seven altered inputs and one wrong pin in separate scratch controls.
+The final full check exercised the raw names on disk and passed all
+six schema cases. Two earlier runs failed different gather timing
+assertions. The ratios, stock control and retest are in research.md.
+
+## Round 1
+
 The review confirmed the marker scanner and all 12 replayed test files.
 The native implementation remains partial. The Rust root is still the
 native-only module guard and Rust reexports. It has no executable K

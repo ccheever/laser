@@ -1,7 +1,7 @@
 // Borrow the Contract formatter result and supply the operations ordered
 // by K. This module contains no formatting policy or content comparison.
 use crate::{bridge::library as k, parse::Reader};
-use exact_diag::{ids, Applicability, Diagnostic, FileEdit, Fix, Range, Replacement};
+use exact_diag::{Applicability, Diagnostic, FileEdit, Fix, Range, Replacement, ids};
 use exact_op::{Outcome, Request};
 use std::{
     fs,
@@ -75,25 +75,42 @@ pub fn run(request: &Request) -> Outcome {
                     }
                 }
             }
-            2 => match contract::format_source_at(&path, &src, r.num() != 0, |_| Ok(())) {
-                Ok(text) => {
-                    formatted = text;
-                    info[0] = 2;
-                }
-                Err(error) => {
-                    display = error.to_string();
-                    info[0] = 3;
-                    info[5] = u32::from(error.file.is_some());
-                    info[6] = error.span.line;
-                    info[7] = error.span.col;
-                    info[8] = error.span.end_col;
-                    if let Some(name) = error.file {
-                        file = PathBuf::from(name);
+            2 => {
+                let mut b = Loan::new();
+                let result = contract::format_source_at(&path, &src, r.num() != 0, |_| Ok(()));
+                let row = match &result {
+                    Ok(text) => k::XcliFormatCompletion {
+                        formatted: b.string(text),
+                        ..Default::default()
+                    },
+                    Err(error) => {
+                        let span = error.span;
+                        k::XcliFormatCompletion {
+                            diagnostic: 1,
+                            source: error
+                                .file
+                                .as_ref()
+                                .map_or(0, |p| b.string(&p.to_string_lossy())),
+                            span: b.words(&[span.line, span.col, span.end_col, span.source_id]),
+                            ..Default::default()
+                        }
                     }
-                    id = error.id;
-                    detail = error.message;
+                };
+                assert!(k::xcli_format_completion(row, &b.0, &mut info).unwrap());
+                match info[0] {
+                    2 => formatted = result.ok().unwrap(),
+                    3 => {
+                        let error = result.err().unwrap();
+                        display = error.to_string();
+                        if info[5] != 0 {
+                            file = PathBuf::from(error.file.unwrap());
+                        }
+                        id = error.id;
+                        detail = error.message;
+                    }
+                    _ => unreachable!(),
                 }
-            },
+            }
             3 => match write_atomic_source(&path, formatted.as_bytes()) {
                 Ok(()) => info[0] = 5,
                 Err(error) => {
@@ -178,7 +195,7 @@ fn write_atomic_source(path: &Path, bytes: &[u8]) -> io::Result<()> {
                         ))
                     }
                     _ => unreachable!(),
-                }
+                };
             }
             1 => fs::metadata(path).map(|m| permissions = Some(m.permissions())),
             2 => {

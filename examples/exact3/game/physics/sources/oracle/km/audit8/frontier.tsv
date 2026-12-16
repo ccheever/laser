@@ -1,0 +1,30 @@
+file	line	class	was	became	result	seconds	source
+frontier.lsrk	7	1	==	!=	refused	3	let advance=tag==1 and moving
+frontier.lsrk	7	1	and	or	refused	3	let advance=tag==1 and moving
+frontier.lsrk	7	3	1	2	refused	2	let advance=tag==1 and moving
+frontier.lsrk	7	3	1	0	refused	2	let advance=tag==1 and moving
+frontier.lsrk	8	3	0	1	SURVIVED	13	var first: u32=0
+frontier.lsrk	10	1	advance	false	refused	3	if advance:
+frontier.lsrk	10	1	advance	true	refused	3	if advance:
+frontier.lsrk	12	2	>>	<<	refused	2	first=as_u32(span>>32)
+frontier.lsrk	12	3	32	33	refused	3	first=as_u32(span>>32)
+frontier.lsrk	12	3	32	31	refused	2	first=as_u32(span>>32)
+frontier.lsrk	13	2	-	+	refused	2	n=as_u32(span&0xffffffff)-first
+frontier.lsrk	13	2	&	|	refused	2	n=as_u32(span&0xffffffff)-first
+frontier.lsrk	13	3	0xffffffff	0xfffffffe	refused	2	n=as_u32(span&0xffffffff)-first
+frontier.lsrk	13	3	0xffffffff	0x100000000	refused	2	n=as_u32(span&0xffffffff)-first
+frontier.lsrk	14	1	ids.len>=n	false	refused	3	if ids.len>=n:
+frontier.lsrk	14	1	ids.len>=n	true	refused	3	if ids.len>=n:
+frontier.lsrk	14	1	>=	>	refused	2	if ids.len>=n:
+frontier.lsrk	15	1	<	<=	refused	0	for j in 0..<n:
+frontier.lsrk	16	1	advance	true	refused	3	if advance: ids[j]=as_u32(swept[(first+j)*2+1])
+frontier.lsrk	16	1	advance	false	refused	2	if advance: ids[j]=as_u32(swept[(first+j)*2+1])
+frontier.lsrk	16	2	+	-	refused	2	if advance: ids[j]=as_u32(swept[(first+j)*2+1])
+frontier.lsrk	16	2	+	-	refused	2	if advance: ids[j]=as_u32(swept[(first+j)*2+1])
+frontier.lsrk	16	3	1	0	refused	2	if advance: ids[j]=as_u32(swept[(first+j)*2+1])
+frontier.lsrk	16	3	2	1	refused	2	if advance: ids[j]=as_u32(swept[(first+j)*2+1])
+frontier.lsrk	16	3	1	2	refused	2	if advance: ids[j]=as_u32(swept[(first+j)*2+1])
+frontier.lsrk	16	3	2	3	refused	2	if advance: ids[j]=as_u32(swept[(first+j)*2+1])
+frontier.lsrk	18	1	moving	false	refused	3	if moving: return PS_NONE|as_u64(n)
+frontier.lsrk	18	1	moving	true	refused	2	if moving: return PS_NONE|as_u64(n)
+frontier.lsrk	18	2	|	&	refused	2	if moving: return PS_NONE|as_u64(n)

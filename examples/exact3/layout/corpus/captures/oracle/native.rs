@@ -174,6 +174,19 @@ fn main() {
     let keys = [
         "f", "p", "t", "i", "c", "\\u0066", "f", "f", "f", "t", "p", "z", "α", "a", "\\n", "",
     ];
+    for text in [
+        format!("{}1,2,3,4,5,6", "0".repeat(131073)),
+        format!("1,2,3,4,5,6;c={}0,0,1,1", "1,2,3,4/".repeat(10000)),
+        format!("1,2,3,4,5,6;{}", "α".repeat(40000)),
+        format!("1,2,3,4,5,6;t={}0,1,-1,2", "1,2,3,4/".repeat(10000)),
+        "-\t".repeat(1024) + "-",
+    ] {
+        assert_eq!(
+            adapter::parse_frames(7, text.split('\t')),
+            reference::parse_frames(7, text.split('\t'))
+        );
+    }
+    let mut streamed = [0usize; 2];
     for i in 0..1_000_000usize {
         let seed = next() as u64;
         let mut s = String::new();
@@ -210,6 +223,12 @@ fn main() {
         let expected = reference::parse_frames(seed, s.split('\t'));
         let got = adapter::parse_frames(seed, s.split('\t'));
         assert_eq!(got, expected, "frame {i} {seed} {s:?}");
+        let chunks: Result<geometry::Frames, String> = s
+            .split('\t')
+            .map(|f| adapter::window(seed, f, 1 + i % 19))
+            .collect();
+        assert_eq!(chunks, expected, "chunked frame {i} {seed} {s:?}");
+        streamed[chunks.is_ok() as usize] += 1;
         cases[got.is_ok() as usize] += 1;
         let mut json = if i % 4 == 0 {
             json_parts[next() % 16].to_owned()
@@ -268,6 +287,60 @@ fn main() {
     assert!(cases.iter().all(|v| *v > 0));
     println!(
         "{}",
-        serde_json::json!({"line_invalid_eof_ok":lines(),"properties_value_err_ok":controls(),"messages_styles_rotation_err_ok":messages,"child_traces":traces,"pairs":pairs,"development":dev,"documents":rows,"rotations":samples,"stored_err_ok":cases[..2],"browser_err_ok":cases[2..4],"digest_err_ok":cases[4..]})
+        serde_json::json!({"unix_paths":unix_paths(),"streamed_bytes":wide_frame(),"streamed_err_ok":streamed,"line_invalid_eof_ok":lines(),"properties_value_err_ok":controls(),"messages_styles_rotation_err_ok":messages,"child_traces":traces,"pairs":pairs,"development":dev,"documents":rows,"rotations":samples,"stored_err_ok":cases[..2],"browser_err_ok":cases[2..4],"digest_err_ok":cases[4..]})
     );
+}
+
+// Advance the real decoder beyond 2^32 using the same read-only page.
+// A run of leading zeros has the same value as the one-zero Rust control.
+fn wide_frame() -> u64 {
+    let zeros = [b'0'; 65536];
+    let mut state = [0; 10];
+    let mut numbers = [0; 14];
+    let mut events = [0; 5];
+    for _ in 0..65536 {
+        assert_eq!(
+            lc::lc_captures_piece(&zeros, false, &mut state, &mut numbers, &mut events).unwrap(),
+            0
+        );
+    }
+    assert_eq!(state[0], 1u64 << 32);
+    let status =
+        lc::lc_captures_piece(b",0,0,0,0,0", true, &mut state, &mut numbers, &mut events).unwrap();
+    assert_eq!(status, 0);
+    let stock = reference::parse_frames(7, ["0,0,0,0,0,0"].into_iter()).unwrap();
+    let frame = stock[0].as_ref().unwrap();
+    assert_eq!(state[8], 1);
+    assert_eq!(numbers[..4], frame.rect);
+    assert_eq!(numbers[4..6], frame.scroll);
+    state[0]
+}
+
+// Both reference and adapter write only inside the diagnostic directory.
+fn unix_paths() -> usize {
+    use std::{ffi::OsStr, os::unix::ffi::OsStrExt, path::Path};
+    let names = [
+        b"\xff.dat".as_slice(),
+        b"a.dat/.",
+        b"x//.//.",
+        b"./.x/./",
+        b"abc/..",
+        b"/./",
+        b"abc//./xyz.../.",
+    ];
+    for bytes in names {
+        let path = Path::new(OsStr::from_bytes(bytes));
+        let expected = path.with_extension("tmp-321");
+        let mut output = [0; 128];
+        let n = lc::lc_captures_temporary(bytes, 321, &mut output).unwrap();
+        assert_eq!(&output[..n as usize], expected.as_os_str().as_bytes());
+    }
+    let dir = std::env::var("LC_CHILD").unwrap();
+    let path = Path::new(&dir).join(OsStr::from_bytes(names[0]));
+    reference::atomic_write(&path, "original").unwrap();
+    assert_eq!(std::fs::read(&path).unwrap(), b"original");
+    adapter::atomic_write(&path, "replaced").unwrap();
+    assert_eq!(std::fs::read(&path).unwrap(), b"replaced");
+    std::fs::remove_file(path).unwrap();
+    names.len()
 }

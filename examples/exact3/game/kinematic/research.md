@@ -2,11 +2,13 @@
 
 ## Results
 
-All 87 differential vectors and 39 private checks passed on optimized native, combined ASan/UBSan, Pilot and Node Wasm. The version 2 test report must include exactly the expected suite and cases with their individual statuses. The harness rejected 46 manually seeded mutations. The per-file kmutate runs rejected 501 of 520 changes (198 on `3214567e`, 322 on `9d7587d8`). See `oracle/kmutate.tsv` for the compiler on each row and `mutation-survivors.tsv` for the 19 survivors, including any contract changes outside valid caller inputs.
+All 93 differential vectors and 40 private checks passed on optimized native, combined ASan/UBSan, Pilot and Node Wasm. The version 2 test report must include exactly the expected suite and cases with their individual statuses. The harness rejected 53 manually seeded mutations. The per-file kmutate runs rejected 501 of 520 changes (238 on `3214567e`, 282 on `9d7587d8`). See `oracle/kmutate.tsv` for the compiler on each row and `mutation-survivors.tsv` for the 19 survivors, including any contract changes outside valid caller inputs.
 
 Lean approved 1045/1533 sites on each of native64 and wasm32. The remaining 488 retain runtime checks. Both production targets built with RUST_TREE and KPORT unset.
 
 The reference and integrated physics-kinematic suites each passed 116 tests. The integrated suite recorded 115 named test threads and 86 distinct K functions. The physics-core suite passed 37 tests with 1 named K caller. There were 9,000,000 generated comparisons across 9 families. The checked run used Laser `3214567e`.
+
+The round 2 walk checks compare exact E0320 development text and typed delivery panics from both libraries. The delivery probe checks the outer mask, every scalar and the separate E0326 and E0327 argument lists.
 
 ## State and execution
 
@@ -42,4 +44,4 @@ The original dependency copies came from integration d45a2a5d. Base files were c
 
 ## Paired baseline
 
-In 11 paired runs of 100,000 `kin_pair_of` calls, the Rust median was 48,708 ns. K including the ABI took 84,083 ns (1.73 times Rust). Every checksum matched. Maximum resident size was 1,949,696 bytes for the combined process. The samples are in `oracle/bench.txt`. The machine was shared, so small timing differences are inconclusive.
+In 11 paired runs of 100,000 `kin_pair_of` calls, the Rust median was 109,833 ns. K including the ABI took 186,666 ns (1.70 times Rust). Every checksum matched. Maximum resident size was 1,949,696 bytes for the combined process. The samples are in `oracle/bench.txt`. The machine was shared, so small timing differences are inconclusive.

@@ -81,7 +81,7 @@ fn handle(good: bool) -> HWND {
 }
 pub static STOP: AtomicU32 = AtomicU32::new(0);
 pub static FAIL_PAINT: AtomicU32 = AtomicU32::new(0);
-mock!(OleInitialize(_p:*const c_void)->i32 { if stage(1){1}else{0x80010106u32 as i32} });
+mock!(OleInitialize(_p:*const c_void)->i32 { if !stage(1){0x80010106u32 as i32}else if edit(|s|s.stage==21){0x8007000eu32 as i32}else{1} });
 mock!(OleUninitialize()->() {stage(15);});
 mock!(SetThreadDpiAwarenessContext(_v:DPI_AWARENESS_CONTEXT)->DPI_AWARENESS_CONTEXT {handle(stage(2))});
 mock!(GetModuleHandleW(_s:*const u16)->HMODULE {handle(true)});

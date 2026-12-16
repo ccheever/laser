@@ -1,0 +1,94 @@
+// Unix Path::extension uses the last normal component. Trailing separators
+// and single-dot components do not change it. A bare .a has no extension.
+fn at_core_static(path: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var end=path.len
+	while end>0:
+		if path[end-1]==47:
+			end=end-1
+			continue
+		if end>=2 and path[end-1]==46 and path[end-2]==47:
+			end=end-2
+			continue
+		break
+	return end>=3 and path[end-3]!=47 and path[end-2]==46 and path[end-1]==97
+
+// Decode only the keys and strings we inspect. Keep the offset of the
+// winning string until the entire line has passed the JSON grammar.
+// Repeated object keys replace their previous value, including on a
+// type mismatch. A later malformed line cannot replace a valid winner.
+fn at_core_line(s, library: Slice[u8], edit scratch: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var st: FixedArray[u32,135]=fixed_new()
+	var next: FixedArray[u32,1]=fixed_new()
+	var key: u32=0
+	var target=false
+	var filenames=false
+	var reason=false
+	var named=false
+	var winner: u32=0xffffffff
+	while true:
+		let tag=base_pull(s:, edit state: st.as_mut_slice())
+		let depth=st[1]
+		if tag==0:
+			if reason and named: return winner
+			return 0xffffffff
+		if tag>12: return 0xffffffff
+		if tag==5:
+			key=0
+			if depth>2: continue
+			let n=base_unquote(s:, start: st[3], edit next: next.as_mut_slice(), edit dst: scratch)
+			if n<0: return 0xffffffff
+			let field=scratch.take(as_u32(n))
+			if depth==1:
+				if at_core_eq(s: field, word: b"reason"): key=1
+				else if at_core_eq(s: field, word: b"target"): key=2
+				else if at_core_eq(s: field, word: b"filenames"): key=3
+			else if target and at_core_eq(s: field, word: b"name"): key=4
+			continue
+		if depth<=1:
+			target=false
+			filenames=false
+		if key==1: reason=false
+		if key==2:
+			target=tag==3
+			named=false
+		if key==3:
+			filenames=tag==1
+			winner=0xffffffff
+		if key==4: named=false
+		let file=filenames and depth==2 and winner==0xffffffff
+		if tag==6 and (key==1 or key==4 or file):
+			let n=base_unquote(s:, start: st[3], edit next: next.as_mut_slice(), edit dst: scratch)
+			if n<0: return 0xffffffff
+			let text=scratch.take(as_u32(n))
+			if key==1: reason=at_core_eq(s: text, word: b"compiler-artifact")
+			if key==4: named=at_core_eq(s: text, word: library)
+			if file and at_core_static(text): winner=st[3]
+		key=0
+	return 0xffffffff
+
+@export_abi
+pub fn at_core_artifact(messages, library: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(messages)!=as_u64(messages.len) or base_validate(library)!=as_u64(library.len): return 0
+	var scratch: Arena[u8]=arena_new(0)
+	if not scratch.fill(messages.len,0): return -4294967296
+	var first: u32=0
+	var winner: u32=0xffffffff
+	for i in 0..<messages.len:
+		if messages[i]!=10 and i+1!=messages.len: continue
+		var end=i
+		if messages[i]!=10: end+=1
+		let line=messages.tail(first).take(end-first)
+		let at=at_core_line(s: line, library:, edit scratch: scratch.as_mut_slice())
+		if at!=0xffffffff: winner=first+at
+		first=i+1
+	if winner==0xffffffff: return 0
+	var next: FixedArray[u32,1]=fixed_new()
+	let n=base_unquote(s: messages, start: winner, edit next: next.as_mut_slice(), edit dst: scratch.as_mut_slice())
+	if n<=0: return 0
+	if n>as_i64(dst.len): return -n
+	for j in 0..<as_u32(n):
+		dst[j]=scratch.at(j)
+	return n
