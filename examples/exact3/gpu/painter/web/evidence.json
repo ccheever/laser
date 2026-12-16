@@ -141,6 +141,46 @@
     [
       "node oracle/browser.mjs $CARGO_TARGET_DIR/wasm32-unknown-unknown/debug/exact_gpu_painter_web.wasm $WORK/painter.wasm",
       0
+    ],
+    [
+      "$LASER --version",
+      0
+    ],
+    [
+      "rustc --version",
+      0
+    ],
+    [
+      "cargo build --locked --offline --manifest-path $RUST_TREE/gpu/Cargo.toml -p exact-gpu-painter-web -p exact-gpu-painter -p exact-gpu-device --lib --message-format=json",
+      0
+    ],
+    [
+      "rustc --edition=2021 -C overflow-checks=yes $RUST_TREE/gpu/painter/web/src/lib.rs -o $WORK/libexact_gpu_painter_web.rlib --crate-type=rlib --crate-name exact_gpu_painter_web -L dependency=$CARGO_TARGET_DIR/debug --extern exact_gpu_device=$CARGO_TARGET_DIR/debug/libexact_gpu_device.rlib --extern exact_gpu_painter=$CARGO_TARGET_DIR/debug/libexact_gpu_painter.rlib",
+      0
+    ],
+    [
+      "rustc --edition=2021 -C overflow-checks=yes $RUST_TREE/gpu/painter/tests/support/steps.rs -o $WORK/libsteps.rlib --crate-type=rlib --crate-name steps -L dependency=$CARGO_TARGET_DIR/debug --extern exact_gpu_device=$CARGO_TARGET_DIR/debug/libexact_gpu_device.rlib --extern exact_gpu_painter=$CARGO_TARGET_DIR/debug/libexact_gpu_painter.rlib --extern exact_gpu_painter_web=$WORK/libexact_gpu_painter_web.rlib",
+      0
+    ],
+    [
+      "rustc --edition=2021 -C overflow-checks=yes $WORK/controls/lib.rs -o $WORK/controls/libexact_gpu_painter_web.rlib --crate-type=rlib --crate-name exact_gpu_painter_web -L dependency=$CARGO_TARGET_DIR/debug --extern exact_gpu_device=$CARGO_TARGET_DIR/debug/libexact_gpu_device.rlib --extern exact_gpu_painter=$CARGO_TARGET_DIR/debug/libexact_gpu_painter.rlib --extern steps=$WORK/libsteps.rlib -L native=$WORK -l static=tinypainter",
+      0
+    ],
+    [
+      "rustc --edition=2021 -C overflow-checks=yes oracle/harvest.rs -o $WORK/controls/oracle0 -L dependency=$CARGO_TARGET_DIR/debug --extern exact_gpu_device=$CARGO_TARGET_DIR/debug/libexact_gpu_device.rlib --extern exact_gpu_painter=$CARGO_TARGET_DIR/debug/libexact_gpu_painter.rlib --extern exact_gpu_painter_web=$WORK/controls/libexact_gpu_painter_web.rlib --extern steps=$WORK/libsteps.rlib",
+      0
+    ],
+    [
+      "TINY_SITE= $WORK/controls/oracle0",
+      0
+    ],
+    [
+      "TINY_SITE=painter_steps_0 $WORK/controls/oracle0",
+      0
+    ],
+    [
+      "TINY_SITE=painter_steps_0 TINY_RESTORE=1 $WORK/controls/oracle0",
+      0
     ]
   ],
   "counts": {
@@ -156,7 +196,9 @@
     "matching_wasm_calls": 13,
     "rust_waits": 1,
     "rust_passed": 3,
-    "rust_ignored": 0
+    "rust_ignored": 0,
+    "adapter_entries": 1,
+    "correct_answer_bypasses_refused": 1
   },
   "tests": {
     "parent control": {
@@ -174,5 +216,8 @@
     "native-asan-ubsan",
     "pilot"
   ],
-  "platform": "cdylib test=false, no dependent. Parent step suite is a reference control."
+  "platform": "cdylib test=false, no dependent. Parent step suite is a reference control.",
+  "controlled_sites": [
+    "oracle0/painter_steps_0"
+  ]
 }

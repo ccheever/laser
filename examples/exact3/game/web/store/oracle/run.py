@@ -170,16 +170,30 @@ evidence.update(compiler=version,laser_pin=re.search("git=([0-9a-f]+)",version)[
                 rustc=run("rustc","--version").strip(),rust_pin=env["EXACT3_PIN"])
 assert evidence["laser_pin"]==env["K_PIN"] and "1.100.1" in evidence["rustc"]
 for k,v in c.vendors.items():
-    assert read(k)==(exact/(v+".lsrk")).read_text(),k
+    path=exact/(v+".lsrk")
+    if k.startswith("base/"):
+        newest=max(p for p in (exact/"base/snapshot").iterdir() if p.name.isdigit())
+        path=newest/path.name
+        evidence["base_snapshot"]=newest.name
+        print(k,newest.name)
+    assert P("vendor/"+k+".lsrk").read_bytes()==path.read_bytes(),k
 if P("vendor/base").exists():
     print(run("python3",exact/"base/refresh.py","vendor/base"))
-if mode=="supplement":
+def controls():
+    import audit
+    # A rejected control may terminate an extern C function.
+    resource.setrlimit(resource.RLIMIT_CORE,(0,0))
+    audit.audit(globals())
+if mode in ("supplement","audit"):
     saved=work/"evidence.json"
     previous=json.loads(saved.read_text())
     for key in ("laser_pin","rust_pin","rustc","crate"):
         assert evidence[key]==previous[key]
     assert previous["vector_sha256"]==hashlib.sha256(recorded().encode()).hexdigest()
-    c.supplement(globals())
+    if mode=="audit":
+        controls()
+        previous["controlled_sites"]=evidence["controlled_sites"]
+    else: c.supplement(globals())
     previous["commands"].extend(evidence["commands"])
     previous["counts"].update(counts)
     saved.write_text(json.dumps(previous,indent=2)+"\n")
@@ -217,9 +231,11 @@ if mode!="replay":
     if mode=="record": sys.exit()
 text=body()+"\n"+recorded()
 counts["wasm"]=replay(text)
-report=json.loads(run(laser,"test",work/"vectors.lsrk","--json","--pilot-fuel","50000000"))
+report=json.loads(run(laser,"test",work/"vectors.lsrk","--json","--pilot-fuel","50000000","--native-timeout-ms","3600000"))
 assert report["ok"] and report["passed"]==counts["wasm"] and not report["failed"]
 assert len(report["entries"])==1 and report["entries"][0]["status"]=="complete"
+assert P(report["entries"][0]["path"]).resolve()==work/"vectors.lsrk"
+assert report["test_report_version"]==2 and not report["entry_errors"]
 counts["laser_test"]=report["passed"]
 evidence["arms"]=report["arms"]
 if mode=="replay": sys.exit()
@@ -233,6 +249,7 @@ if hasattr(c,"stock"): c.stock(globals(),libs)
 else: tests(package,cargo("test",[package],"--lib"))
 if P("oracle/adapter/lib.rs").exists(): integrate(libs)
 if hasattr(c,"supplement"): c.supplement(globals())
+controls()
 counts["rust_passed"]=sum(t["passed"] for t in evidence["tests"].values())
 counts["rust_ignored"]=sum(t["ignored"] for t in evidence["tests"].values())
 (work/"evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
