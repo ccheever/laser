@@ -20,3 +20,19 @@ two private traces failed on all three builds. The debug Unjoined seed
 must finish without a settle request. Returning success directly after
 the timeout change or the stopping observation fixed both traces. A
 direct replay then passed 75 tests including 470 Rust expressions.
+
+## Native selector order
+
+The oracle executes the original DrawableSettings::apply and the two
+layer_change calls against a recording layer. The six selector calls for
+each of apply and rollback match in both raw and view mode. Independently
+the public Cargo probe obtains the surface IDs and sizes from the Rust
+tests and uses the real Metal library. Its 68 observations are compared
+with both a K replay and the combined Apple overlay.
+
+A first version of the held-update projection shadowed the outer mismatch
+action with the route for returning an update. The unmodified host test
+caught the fifth mismatch at host.rs:597. Keeping the names separate
+preserves the K refusal through the native cleanup. Main-thread posting
+is selected independently of zero-size suppression so a queued zero-size
+request retains the layer for the same interval as Rust.

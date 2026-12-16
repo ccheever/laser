@@ -79,9 +79,9 @@ def overlay(tree):
             let (tag,supplied)=s.drawable_loan();
             gm_surfaces::gm_surfaces_holds(tag,supplied.is_some()).unwrap()""")
     replace(w,"if let Some(main) = objc2::MainThreadMarker::new() {","""let main=objc2::MainThreadMarker::new();
-        if gm_surfaces::gm_surfaces_size(pixels[0],pixels[1],main.is_some()).unwrap()!=2 {
-            if let Some(main)=main {""")
-    replace(w,"surface::size_view_layer(layer, pixels, main)?;", "surface::size_view_layer(layer,pixels,main)?; }")
+        if gm_callbacks::gm_on_main(main.is_some()).unwrap()==1 {
+            let main=main.unwrap();""")
+    w.write_text(w.read_text()+binding("callbacks"))
     replace(p,"    fn drawable_loan(","    pub(super) fn drawable_loan(")
     section(p,"        if self.layers.contains_key", "        self.layers.insert(",adapter("attach"))
     section(p,"        let hosted_extent =", "    /// Attaches a session-owned",adapter("resize"))
@@ -100,6 +100,34 @@ def overlay(tree):
     replace(p,"if ticket.is_some() || self.presentations.is_some() {","if actions&2!=0 {")
     replace(p,"if log.len() == pacing::INSTRUMENT_FRAMES {","if gm_surfaces::gm_surfaces_evict(log.len() as u64).unwrap() {")
     p.write_text(p.read_text()+adapter("drive"))
+
+    for path in [p,w]:
+        path.write_text(path.read_text()+binding("view"))
+    section(p,"    fn apply(&self, layer:", "pub(super) fn configure_view_layer",adapter("view"))
+    section(p,"    pub(super) fn check_size(","    /// After a frame",adapter("size"))
+    section(p,"                if let pacing::Paced::Link(pacer) = &self.pacing {","                if action==2",adapter("return"))
+    section(host,"            MetalSurfaceConfig {","            visible,", "            surface::view_config(pixels).0,")
+    replace(p,"let settings = DrawableSettings::new(WINDOW_FORMAT, true, true)?;", """let (config,count_new)=view_config([0,0]);
+    let settings=DrawableSettings::new(config.format,gm_view::gm_surfaces_srgb(true,config.format as u32).unwrap(),config.allows_next_drawable_timeout)?;""")
+    replace(p,"config.format == Format::Bgra8UnormSrgb,","gm_view::gm_surfaces_srgb(false,config.format as u32).unwrap(),")
+    section(p,"            || {\n                // Main sets","        )\n    });","""            || settings.apply(layer,true,false,Some(device),None,count_new),
+            || before.apply(layer,true,true,previous_device.as_deref(),None,count),""")
+    section(p,'        "attach layer",',"    )\n}",'''        "attach layer",
+        || settings.apply(layer,false,false,Some(device),Some(CGSize::new(config.width.into(), config.height.into())),0),
+        || before.apply(layer,false,true,previous.as_deref(),Some(extent),0),''')
+    replace(p,"if before == size {","if gm_view::gm_surfaces_equal(before.width,before.height,size.width,size.height).unwrap() {")
+    replace(p,"if let Some(raw) = self.layer.raw()\n            && !self.state.timeout\n        {",
+            """if gm_view::gm_surfaces_enable_timeout(self.layer.raw().is_some(),self.state.timeout).unwrap() {
+            let raw=self.layer.raw().unwrap();""")
+    replace(w,"let installed = !layer.pre_existing();","let installed=gm_view::gm_surfaces_remove(layer.pre_existing()).unwrap();")
+    replace(w,"if let Some(result) = pending.upgrade() {","""let result=pending.upgrade();
+                if gm_view::gm_surfaces_window(result.is_some(),false,false).unwrap()==1 {
+                    let result=result.unwrap();""")
+    section(w,"        match self.0.get() {","    }\n}", """        let slot=self.0.get();
+        if gm_view::gm_surfaces_window(true,slot.is_some(),slot.is_some_and(Result::is_err)).unwrap()==2 {
+            return slot.unwrap().clone()
+        }
+        Ok(())""")
 
 
 def bypass(tree,cargo,run):

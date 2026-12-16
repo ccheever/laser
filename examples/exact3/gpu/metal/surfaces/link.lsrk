@@ -1,3 +1,8 @@
 from "gm_surfaces.lsrk" import gm_surfaces_extent
+from "gm_view.lsrk" import gm_surfaces_writes
+
 pub fn gm_surfaces_link() -> bool:
-	return gm_surfaces_extent(width: 0, height: 2, maximum: 2, hosted: true)
+	facets fuel
+	var batch: FixedArray[u32,6]=fixed_new()
+	if gm_surfaces_writes(view: true,restore: false,edit batch: batch.as_mut_slice())!=6: return false
+	return batch[0]==1643 and gm_surfaces_extent(width: 0,height: 2,maximum: 2,hosted: true)
