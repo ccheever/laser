@@ -1,3 +1,5 @@
+from "digest.lsrk" import base_sha256
+from "codec.lsrk" import base_hex
 from "json.lsrk" import base_quote
 from "text.lsrk" import base_validate, base_compare
 from "number.lsrk" import base_digits

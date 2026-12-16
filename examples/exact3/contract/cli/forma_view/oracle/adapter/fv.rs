@@ -62,3 +62,44 @@ pub(crate) fn observe(op:u32){
         file.write_all(format!("{op}\n").as_bytes()).unwrap();
     }
 }
+
+use contract::forma_params::AppParams;
+pub(crate) fn listings(app:&AppParams)->Loan{
+    let mut loan=Loan::default();
+    for p in &app.packages{
+        loan.opt(p.package.as_deref());loan.text(&p.home);loan.text(&p.text);loan.text(&p.path);
+    }
+    loan
+}
+impl Loan{
+    pub fn whens(&mut self,token:&exact_forma::Token){
+        self.num(token.whens.len().try_into().unwrap());
+        for w in &token.whens {
+            self.text(&w.value.value);
+            self.num(w.conds.len().try_into().unwrap());
+            for (a,v) in &w.conds{self.text(a);self.text(v)}
+        }
+    }
+}
+pub(crate) fn owners(app:&AppParams,design:&str,file:&str,name:&str)->Loan{
+    let mut loan=Loan::default();
+    loan.text(file);
+    loan.text(name);
+    let parsed=exact_forma::parse(design).unwrap_or_default();
+    loan.num((parsed.tokens.len()+parsed.icons.len()).try_into().unwrap());
+    for token in parsed.tokens.iter().chain(&parsed.icons){loan.text(&token.name.value)}
+    for source in &app.packages{
+        if let Ok(d)=exact_forma::parse(&source.text){
+            for t in d.tokens.iter().chain(&d.icons){
+                loan.opt(source.package.as_deref());loan.text(&source.home);
+                loan.text(&t.name.value);loan.text(&t.value.value);loan.whens(t);
+            }
+        }
+    }
+    loan
+}
+pub(crate) fn extend(target:&mut Value,fields:Value){
+    if let Value::Object(object)=fields{
+        for (key,v) in object{target[key]=v}
+    }
+}

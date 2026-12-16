@@ -41,6 +41,7 @@ fn main(){
         }
         _=>{
             answer_vectors();
+            package_vectors();
             for s in &names {
                 println!("{}",json!(["temp",s,answers::temp_name(s)]));
             }
@@ -91,4 +92,42 @@ fn answer_vectors(){
             vector(4,tuple as u64,loan,answers::modes_of(&axes[..n],tuple));
         }
     }
+}
+fn package_vectors(){
+    use contract::forma_params::AppParams;
+    let mut app=AppParams::default();
+    let input=include_str!(concat!(env!("RUST_TREE"),"/contract/cli/tests/it/forma_serve_packages.rs"));
+    let fixture=input.split('"').find(|s|s.starts_with("forma reading\\n") && s.contains("#112233")).unwrap().replace("\\n","\n");
+    for body in ["",fixture.as_str(),"forma reading\n\naxes\n  size = sm | lg\n\ntheme\n  reading.card = #111111\n    when size=lg: #777777\n\nicons\n  icon.a = icon(sf \"a\")\n"]{
+        app.packages.clear();
+        if !body.is_empty(){
+            for (name,text) in [(Some("@acme/reading"),body),(None,"forma x\n\ntheme\n  reading.card = #000000\n")]{
+                app.packages.push(contract_syntax::DesignSource{path:"dir/é".into(),home:"pkg/reading.forma".into(),text:text.into(),source_id:0,bindable:false,package:name.map(String::from),root:None});
+            }
+        }
+        vector(5,0,fv::listings(&app),packages::listed(&app));
+        for paths in [true,false]{
+            let mut out=json!({});
+            packages::packaged(&app,&mut out,paths);
+            vector(6,paths as u64,fv::listings(&app),out["packages"].clone());
+        }
+        for (design,name) in [("bad","other"),("forma t\n","reading.card"),(body,"reading.card"),(body,"icon.a")]{
+            let file="app.forma";
+            let loan=||fv::owners(&app,design,file,name);
+            vector(7,0,loan(),json!(packages::about(&app,design,file,name)));
+            vector(8,0,loan(),json!(packages::package_value(&app,design,name)));
+            let mut rows=[json!({"name":name})];
+            packages::mark(&mut rows,&app,design,file);
+            rows[0].as_object_mut().unwrap().remove("name");
+            vector(9,0,loan(),nonempty(rows[0].clone()));
+            for own in [false,true]{
+                let mut out=json!({});
+                packages::fields(&app,&[(file.into(),design.into(),String::new())],file,name,&mut out,own);
+                vector(10,own as u64,loan(),nonempty(out));
+            }
+        }
+    }
+}
+fn nonempty(v:serde_json::Value)->serde_json::Value{
+    if v==json!({}){serde_json::Value::Null}else{v}
 }

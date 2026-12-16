@@ -1,0 +1,37 @@
+from pathlib import Path as P
+import shutil
+here=P(__file__).parent
+def body(s,signature,replacement):
+    i=s.index(signature)
+    a=s.index('{',i)
+    b=s.index('\n}',a)
+    return s[:a+1]+'\n    '+replacement+s[b:]
+def install(src,work):
+    shutil.copyfile(here/'answers.rs',src/'forma_answers.rs')
+    shutil.copyfile(here/'fv.rs',src/'fv.rs')
+    shutil.copyfile(work/'abi/view.rs',src/'fv_bindings.rs')
+    main=src/'main.rs'
+    main.write_text(main.read_text()+'\nmod fv;\nmod fv_bindings;\n')
+    (src.parent/'build.rs').write_text('''fn main(){
+    println!("cargo:rustc-link-search=native={}",std::env::var("FV_LIB").unwrap());
+    println!("cargo:rustc-link-lib=static=view");
+}
+''')
+    path=src/'forma_packages.rs'
+    s=path.read_text()
+    s=body(s,'fn listed(', 'crate::fv::listings(app).write(5,0)')
+    s=body(s,'fn packaged(','''let value=crate::fv::listings(app).write(6,paths as u64);
+    if !value.is_null(){out["packages"]=value}''')
+    s=body(s,'fn about(','''let v=crate::fv::owners(app,design,file,name).write(7,0);
+    (!v.is_null()).then_some(v)''')
+    s=body(s,'fn package_value(','''let v=crate::fv::owners(app,design,"",name).write(8,0);
+    (!v.is_null()).then_some(v)''')
+    s=body(s,'fn fields(','''let design=snap.iter().find(|(f,..)|f==file).map_or("",|(_,text,_)|text.as_str());
+    crate::fv::extend(out,crate::fv::owners(app,design,file,name).write(10,own as u64));''')
+    s=body(s,'fn mark(','''for row in rows{
+        if let Some(name)=row["name"].as_str(){
+            let fields=crate::fv::owners(app,design,file,name).write(9,0);
+            crate::fv::extend(row,fields);
+        }
+    }''')
+    path.write_text(s)

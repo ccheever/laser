@@ -21,3 +21,10 @@ The direct comparison checks the exact JSON bytes and refusal with one
 byte less. The relocation producer is in the sibling group and remains
 Rust. Diagnostic projection here consumes Forma diagnostics, which have
 line, column, ID and message rather than CLI compile-error spans.
+
+Package listing hashes the original bytes with base 007. Ownership walks
+the parsed declaration loan in package order. K chooses the override
+source and the first matching declaration, then writes the identity and
+conditions. The adapter still parses design sources in exact_forma and
+transports serde_json values. The ledger uses the brief's newline
+counts, which are one less per file than the lead's split counts.

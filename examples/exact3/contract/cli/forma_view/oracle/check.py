@@ -74,9 +74,13 @@ oracle=work/'oracle'
 def compile_oracle():
     args=['rustc','--edition=2021','-O','-Cpanic=abort','main.rs','-o','oracle','-L','.','-l','static=view','-Awarnings']
     for path in sorted(paths):args+=['-L','dependency='+str(path)]
-    for name in ['contract','contract_lower','exact_forma','serde_json']:
+    for name in ['contract','contract_lower','contract_syntax','sha2','exact_forma','serde_json']:
         args+=['--extern',name+'='+deps[name]]
     header=f'#[path="{src}/forma_answers.rs"] mod answers;\n#[path="abi/view.rs"] mod fv_bindings;\n#[path="{P("oracle/adapter/fv.rs").resolve()}"] mod fv;\n'
+    serve=(src/'forma_serve.rs').read_text()
+    start=serve.index("pub fn digest(")
+    header+=f'#[path="{src}/forma_packages.rs"] mod packages;\\n'.replace('\\n','\n')
+    header+='mod forma_serve { use sha2::{Digest,Sha256}; '+serve[start:serve.index('\n}',start)+2]+'}\n'
     (work/'main.rs').write_text(header+P('oracle/main.rs').read_text())
     run(args)
 compile_oracle()

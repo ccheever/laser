@@ -3,17 +3,17 @@
   "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "source_sha256": "18751274dcda94edd02ad2b2e90139c4b421f9ac6d8573b15a06d6703eeeac1f",
+  "source_sha256": "982a9b0bc89d5c7b27b02b62f320600ac526ef18f938a57ebdd362968d0ee574",
   "rung1": [
     {
       "command": "laser build view.lsrk --lean --release --json --static-lib libview.a --emit-abi abi",
-      "approved": 559,
-      "residual": 412
+      "approved": 853,
+      "residual": 493
     },
     {
       "command": "laser build view.lsrk --lean --release --json --target=wasm32 -o view.wasm",
-      "approved": 559,
-      "residual": 412
+      "approved": 853,
+      "residual": 493
     }
   ],
   "rung2": {
@@ -21,7 +21,7 @@
     "oracle": "rustc -O main.rs -l static=view",
     "replay": {
       "command": "laser test cases.lsrk --json",
-      "passed": 79,
+      "passed": 148,
       "failed": 0
     },
     "generated_temp_names": 1000000,
