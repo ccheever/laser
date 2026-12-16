@@ -85,3 +85,27 @@ fn test_ks_actions_float_words() -> bool:
 	if ks_calc_op(a: 0,b: 0x7ff0000000000000,multiply: true,arm: false)!=0xfff8000000000000: return false
 	if ks_calc_op(a: 0,b: 0x7ff0000000000000,multiply: true,arm: true)!=0x7ff8000000000000: return false
 	return ks_calc_op(a: 1,b: 1,multiply: false,arm: false)==2
+
+fn ks_actions_wire(s: Slice[u8],mode,cap: u32) -> u64:
+	facets fuel
+	var nodes: FixedArray[u64,16]=fixed_new()
+	var raw: FixedArray[u64,64]=fixed_new()
+	var work: FixedArray[u64,256]=fixed_new()
+	var dst: FixedArray[u64,64]=fixed_new()
+	var levels: FixedArray[u32,8]=fixed_new()
+	var css: FixedArray[u8,64]=fixed_new()
+	return ks_calc_wire_tree(s:,mode:,linked: true,edit nodes: nodes.as_mut_slice(),edit levels: levels.as_mut_slice(),edit work: work.as_mut_slice(),edit css: css.as_mut_slice().take_mut(cap),edit raw: raw.as_mut_slice(),edit dst: dst.as_mut_slice())
+
+@export_abi
+fn test_ks_actions_wire() -> bool:
+	facets fuel
+	let px=b"\x00\x00\x00\x00\x00\x00\x00\xf0\x3f\x02"
+	let rem=b"\x00\x00\x00\x00\x00\x00\x00\xf0\x3f\x80"
+	let percent=b"\x00\x00\x00\x00\x00\x00\x00\xf0\x3f\x01"
+	if ks_actions_wire(s: px,mode: 0,cap: 64)!=10: return false
+	if ks_actions_wire(s: px,mode: 1,cap: 64)!=0xfffffffe0000000a: return false
+	if ks_actions_wire(s: rem,mode: 0,cap: 0)!=0xffffffff00000000: return false
+	if ks_actions_wire(s: rem,mode: 0,cap: 64)!=0x10000000a: return false
+	if ks_actions_wire(s: percent,mode: 1,cap: 64)!=0x10000000a: return false
+	if ks_actions_wire(s: percent,mode: 2,cap: 64)!=0xfffffffe0000000a: return false
+	return ks_actions_wire(s: rem.take(9),mode: 0,cap: 64)==9

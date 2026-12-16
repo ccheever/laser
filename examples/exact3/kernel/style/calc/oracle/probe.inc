@@ -241,3 +241,14 @@ pub fn resolve(text: &str) -> u64 {
 pub fn missing(text: &str) -> bool {
     Comparison::intern(parsed(text).unwrap()).undefined(&Env::new(0.,0.,0.,0.))
 }
+pub fn font_entry(bytes: &[u8], line: bool) -> (u32,usize) {
+    let mut r=Reader::new(bytes);
+    let id=if line {StyleId::LineHeight} else {StyleId::FontSize};
+    let status=match Comparison::decode_font(&mut r,id) {
+        Ok(_)=>1,
+        Err(crate::DecodeError::InvalidComparison)=>0,
+        Err(crate::DecodeError::InvalidRelativeLength)=>2,
+        Err(e)=>panic!("{e:?}"),
+    };
+    (status,r.position())
+}

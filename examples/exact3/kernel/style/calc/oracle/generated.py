@@ -10,7 +10,7 @@ def generated(cargo,ex,stage,env):
     count,counts=data.split(' ',1)
     n=int(count)
     good=json.loads(counts)
-    names=['number','container','owner_candidate','node','expression','grid','font','line_height','canonical_grid','owner','without_keyboard','fallback','substitution','keyword','owner_substitutes','entry']
+    names=['number','container','owner_candidate','node','expression','grid','font','line_height','canonical_grid','owner','without_keyboard','fallback','substitution','keyword','owner_substitutes','entry','wire_font','wire_line','from_css']
     assert n>=1000000 and len(good)==len(names) and all(0<x<n for x in good)
     stage['calc_generated']=dict(per_entry=n,seed='497053',expression_seed='0x51379',declarations_seed='0xadc91',entry_seed='0x4841',accepted=dict(zip(names,good)))
     print('calc',n,good,flush=True)

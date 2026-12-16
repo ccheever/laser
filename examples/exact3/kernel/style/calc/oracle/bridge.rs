@@ -206,7 +206,7 @@ pub(super) fn encode(entry: &Entry, w: &mut Writer) {
     w.bytes(&bytes[..len as usize])
 }
 
-fn unpack(it: &mut std::slice::ChunksExact<'_, u64>) -> Node {
+pub(super) fn unpack(it: &mut std::slice::ChunksExact<'_, u64>) -> Node {
     let p = it.next().unwrap();
     let code = p[0] as u32;
     let field = (code >> 8) as u8;

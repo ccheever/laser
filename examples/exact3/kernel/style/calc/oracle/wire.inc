@@ -7,10 +7,7 @@ pub(super) fn decode(r: &mut Reader<'_>, row: StyleId) -> Result<Comparison, Dec
     r.bytes(status as u32 as usize)?;
     let invalid = DecodeError::InvalidComparison;
     match status >> 32 {
-        0 => match super::dimension(checked_tree(r)?) {
-            crate::Dimension::Compare(c) => Ok(c),
-            _ => Err(invalid),
-        },
+        0 => checked_tree(r, 0).map(Comparison::intern),
         1 => {
             let text = std::str::from_utf8(&s[5..status as u32 as usize]).unwrap();
             let tag=laser_style::ks_calc_request(text.as_bytes(),row as u32,false,&mut [0;3]).unwrap();
@@ -34,27 +31,27 @@ pub(super) fn decode(r: &mut Reader<'_>, row: StyleId) -> Result<Comparison, Dec
     }
 }
 
-pub(super) fn checked_tree(r: &mut Reader<'_>) -> Result<Node, DecodeError> {
-    let n = super::bridge::scan(r).ok_or(DecodeError::InvalidComparison)?;
-    let pairs = super::bridge::flattened(&n);
-    let mut cap = pairs.len() * 4 + 128;
+pub(super) fn checked_tree(r: &mut Reader<'_>, mode:u32) -> Result<Node, DecodeError> {
+    let source = r.clone().bytes(r.remaining().min(MAX_NODES*10))?;
+    let mut cap = 128;
     loop {
-        let result = laser_style::ks_calc_checked(
-            &pairs,
-            super::env::linked(),
-            &mut vec![0; pairs.len() / 2],
-            &mut vec![0; cap * 4 + 4],
-            &mut vec![0; cap],
-            &mut vec![0; cap],
-            &mut vec![0; cap * 2],
-        )
-        .unwrap();
-        match result {
-            0 => return Err(DecodeError::InvalidComparison),
-            1 => return Ok(n),
-            2 => cap *= 2,
-            _ => unreachable!(),
+        let mut tree = vec![0;cap];
+        let result=laser_style::ks_calc_wire_tree(
+            source, mode, super::env::linked(), &mut tree,
+            &mut vec![0;cap/2], &mut vec![0;cap*4+4],
+            &mut vec![0;cap], &mut vec![0;cap], &mut vec![0;cap],
+        ).unwrap();
+        let size=(result>>32) as u32;
+        if size==u32::MAX {
+            cap=super::bridge::grow(cap);
+            continue;
         }
+        r.bytes(result as u32 as usize)?;
+        return match size {
+            0 => Err(DecodeError::InvalidComparison),
+            0xfffffffe => Err(DecodeError::InvalidRelativeLength),
+            _ => Ok(super::bridge::unpack(&mut tree[..2*size as usize].chunks_exact(2))),
+        };
     }
 }
 

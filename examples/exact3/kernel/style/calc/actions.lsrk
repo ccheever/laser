@@ -135,3 +135,23 @@ fn ks_calc_nan_result(tree,ctx: Slice[u64],edit stack: Slice[u64]) -> u64:
 		stack[size]=bits
 		size+=1
 	return stack[0]
+
+// A wire tree commits its cursor only once, after all workspace retries.
+// The high word is the admitted count or a refusal. In particular a
+// font grammar failure follows successful canonical validation.
+@export_abi
+fn ks_calc_wire_tree(s: Slice[u8],mode: u32,linked: bool,edit nodes: Slice[u64],edit levels: Slice[u32],edit work: Slice[u64],edit css: Slice[u8],edit raw: Slice[u64],edit dst: Slice[u64]) -> u64:
+	facets fuel
+	let read=ks_calc_read(s:,edit nodes:)
+	let n=as_u32(read>>32)
+	if n==0 or n==0xffffffff: return read
+	let cursor=read&0xffffffff
+	let tree=nodes.take(n*2)
+	let check=ks_calc_checked(tree:,linked:,edit levels:,edit work:,edit css:,edit raw:,edit dst:)
+	if check==2: return 0xffffffff00000000
+	if check==0: return cursor
+	if mode==0:
+		if ks_calc_as_dimension(tree).tag!=9: return cursor
+	else if not ks_calc_font_allowed(tree:,line: mode==2,wire: true):
+		return 0xfffffffe00000000|cursor
+	return read

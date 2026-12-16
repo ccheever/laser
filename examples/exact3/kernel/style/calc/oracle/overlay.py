@@ -30,6 +30,7 @@ def apply(dest):
     s=s.replace("Entry::Tree(t) => Some(t),","Entry::Tree(t) => Some(t.node()),")
     s=s.replace("Entry::Tree(t) => text::math_function(t, out)", "Entry::Tree(t) => bridge::print_words(t.words(), out)")
     s=s.replace("self.tree(|t| t.value(env, basis))","self.tree(|t| bridge::project(t.words(),t.flags,env,basis))")
+    s=body(s,'pub(crate) fn decode_font(', '        wire::checked_tree(r, if id==StyleId::LineHeight { 2 } else { 1 }).map(Self::intern)')
     s=body(s,'pub fn from_css(', '        bridge::parsed(text,8).ok().map(Self::intern)')
     s=body(s,'pub fn narrow(v:', '    f32::from_bits(laser_style::ks_style_calc_narrow(v.to_bits()).unwrap())')
     s=s[:s.index('/// A simplified tree as the dimension')]+"""pub(crate) fn dimension(tree: Node)->Dimension {bridge::compact(tree)}
