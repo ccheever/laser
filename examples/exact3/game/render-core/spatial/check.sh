@@ -22,6 +22,7 @@ python3 oracle/linked.py check
 python3 oracle/rowcheck.py check bands.lsrk arrivals.lsrk
 python3 oracle/planecheck.py check
 python3 oracle/routecheck.py check
+python3 oracle/subcheck.py check
 python3 oracle/compare.py
 python3 oracle/samples.py
 python3 oracle/verify_sweeps.py

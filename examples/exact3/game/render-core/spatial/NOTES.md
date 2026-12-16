@@ -83,3 +83,28 @@ owns required.tsv and the aggregate survivor ledger.
   still covered by the direct probe. Avoid the parameter name
   mode in exported functions until the witness selector has a
   distinct name.
+
+### Store in spatial/store.rs
+
+The spatial store lends 64 presence bytes and the corresponding id
+prefix to rc_spatial_subscribers. K emits the live offsets in ascending
+row order. The adapter resolves only those callbacks. It passes each
+fresh RcOrderEntry from rc_spatial_entry to the existing live list
+lookup after rekey. An owner index is local to that lookup.
+
+The published records::Store change supplies RcPayloadLease for
+allocation and generation only. This file never issues or retires
+a payload lease. RcRecords has producer, scope and epoch. It does not
+supply rows or a list. RcOwnerChange lacks the retained Owner, pose
+and PoseUse::Bound subscription. Please supply the following together.
+
+* A live borrow of the row by slot, including scoped canonical Owner
+  retention, pose, full part, sort and the retire bit.
+* Access to the order list by ScopeKey, including rekey and lookup
+  of the new chunk id and entry prefix after a move.
+* A store operation that appends (Scope, Owner, pose, Bound(index),
+  added) and retains the owner until the pose map consumes it.
+
+SEAMS.tsv still lists game_core::Owner, records::Row, records::Key,
+records::OrderHooks and order::List as open. A generation lease alone
+cannot discharge the callback. Leave both rows partial.

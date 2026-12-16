@@ -19,25 +19,26 @@ partial, six test files are replayed and none are untouched.
 | Total | 10 | 2,087 | 2,097 |
 
 PLAN and the lead validator count one final empty row per path.
-The 759 lines of production K exclude tests, bindings and adapters.
+The 785 lines of production K exclude tests, bindings and adapters.
 No row changed status or rung. Spatial now uses the live registration
 header to issue bound handles, selects the plan range and writes the
 binding in K. K owns typed chunk headers, band compaction, visibility,
-mesh updates and the stamped arrival table. The Rust adapter lends
+mesh updates, the stamped arrival table and ordered selection of
+live subscribers across pages. The Rust adapter lends
 the storage. See NOTES.md for the specific missing operations.
 
-## Checks at integration 2eb275736a
+## Checks through integration 6af607bf61
 
 * The baseline rerun reproduced the previous evidence byte for byte.
   The lead's shared contract check passed nine tests per target and
   checked the inventory of 239 recorded edits.
 * Native64 and Wasm each verified 114 standalone functions.
-  Lean approved 521 of 580 sites,
-  leaving 59 checked at runtime per target. The full join verified
-  404 functions and approved 2,425 of 3,227 sites, leaving
-  802 per target.
+  Lean approved 524 of 586 sites,
+  leaving 62 checked at runtime per target. The full join verified
+  404 functions and approved 2,428 of 3,233 sites, leaving
+  805 per target.
 * The original 2,508 vectors reproduced exactly. Each of the three
-  native configurations and Wasm passed 40 replay tests, 37 typed
+  native configurations and Wasm passed 40 replay tests, 38 typed
   table and routing tests, 48 plane tests and four boundary tests.
   These suites reuse vectors. All 38 directed faults were refused.
 * Each of 12 comparisons ran on a million generated inputs per
@@ -47,9 +48,9 @@ the storage. See NOTES.md for the specific missing operations.
   Stored floats compare by bits. Computed NaNs compare by class.
   Signed zeros, subnormals, infinities and NaNs exercise each of the
   50 generated float fields. All runs here were on arm64 macOS.
-* The check verified 11 pinned samples. Of 412 changes,
-  389 failed the first checks and 15 more failed the additional
-  regressions. The remaining 8 are equivalent and documented in
+* The check verified 12 pinned samples. Of 448 changes,
+  423 failed the first checks and 15 more failed the additional
+  regressions. The remaining 10 are equivalent and documented in
   mutation-survivors.tsv. No timeout counted as a refusal.
 * Stock and joined adapters each passed 736 tests in 38 result
   groups. Render-core passed 500 with eight ignored and exact-game-2d
@@ -57,7 +58,7 @@ the storage. See NOTES.md for the specific missing operations.
   and multiplicity after stripping doctest line numbers. The spatial
   subset has 21 cases including six GPU cases. The lead checks that
   the original test files are byte-identical.
-* Every one of the 34 adapter entries and 6 direct helper probes
+* Every one of the 34 adapter entries and 7 direct helper probes
   caught both a skipped call and a substituted result after a
   successful call. The stock executions provide the comparison on the
   same witnesses. The producer probe checks replacement after trailing
@@ -84,9 +85,12 @@ the storage. See NOTES.md for the specific missing operations.
    driver checks all ten assignments and inventory counts, then
    builds the unmodified lead join and overlay in GROUPS.tsv order.
    The lead also needs to refresh required.tsv and the survivor list.
-4. Keep shipping Rust. The joined registration run of ./check.sh bench
-   measured +115.1% for placement versus shipping Rust and +83.1%
-   versus flat Rust. Seek cost +552.0% and refit +73.1%. The dense
+4. Keep shipping Rust. The final ./check.sh bench measured +112.3% for
+   placement versus shipping Rust and +83.7% versus flat Rust.
+   Seek cost +886.9% and refit +73.1%. The arrival samples with
+   1, 65 and 512 updates cost +7.8%, +15.2% and +35.6% versus
+   original Rust and +2.9%, +5.1% and +43.3% versus optimized
+   Rust with the equivalent layout. Control noise was high. The dense
    directory held 24,720 bytes versus 24,912. The mesh table adds
    four bytes per bound. See research.md for the arrival comparisons,
    paired intervals, controls and memory limits. No full frame or GPU
@@ -95,6 +99,14 @@ the storage. See NOTES.md for the specific missing operations.
 
 ## Failed attempts and corrections
 
+* A stricter diagnostic failed at step 334 with private plane bits
+  0x7ff82468a0000000 in Rust and 0x7ff8000000000000 in K. Arithmetic
+  NaN payloads differ. The lane's R4 rule compares them by class.
+* After the registrar began consuming the published header, the
+  original cases no longer covered rc_spatial_bound. The first
+  witness run stopped with AssertionError on that name. Moving the
+  check to the public Records producer probe covered it. The final
+  check ran all stages together.
 * The first generated clip failure occurred at step 5,700 with
   seed 4196069831. Rust rejected the box and K kept it. The maximum
   now selects the finite operand when the first magnitude is NaN.

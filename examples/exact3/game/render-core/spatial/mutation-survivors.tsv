@@ -6,3 +6,5 @@ spatial/cell.lsrk	113	false	true	SURVIVED	The second union has the same property
 spatial/bands.lsrk	78	<	<=	SURVIVED	The additional visibility evaluation is pure on the validated plane slice. For an empty intersection rc_span_step returns the same open run before inspecting visible.
 spatial/planes.lsrk	56	>	>=	SURVIVED	Equal absolute magnitudes have identical bits including a cleared sign. A NaN never compares equal, so the NaN branch is unchanged.
 spatial/routes.lsrk	24	edge!=0	true	SURVIVED	A zero edge means the old id is the new id. The extra write stores that identical word under an exclusive loan and returns the same edge.
+spatial/subscribers.lsrk	15	0	1	SURVIVED	Both branches assign next before its first read. The initial value is never observed.
+spatial/subscribers.lsrk	19	false	true	SURVIVED	Kind 3 returns the match before reaching the kind 2 motion branch. Only that branch reads inside.

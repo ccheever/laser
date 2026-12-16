@@ -12,22 +12,21 @@
     }
 
     fn reclassify(&mut self, id: Option<u32>) {
-        let mut at = 0;
-        loop {
+        const PAGE: usize = 64;
+        let mut live = [0u8; PAGE];
+        let mut hits = [0u32; PAGE];
+        for start in (0..self.rows.len()).step_by(PAGE) {
+            let n = PAGE.min(self.rows.len() - start);
+            for (byte, row) in live.iter_mut().zip(&self.rows[start..start+n]) {
+                *byte = u8::from(row.is_some());
+            }
             let table = self.spatial().unwrap();
-            let ids = &table.ids[..self.rows.len()];
-            let next = match id {
-                Some(id) => k::rc_spatial_observe(ids, at, id, 3, &[], false).unwrap(),
-                None => table.next_mesh(ids,at),
-            };
-            assert_ne!(next, 0);
-            let i = next as u32;
-            if i as usize == ids.len() { break; }
-            if self.rows[i as usize].is_some() {
+            let count = table.subscribers(&table.ids[start..start+n], &live[..n], id, &mut hits);
+            for offset in &hits[..count] {
+                let i = (start + *offset as usize).try_into().unwrap();
                 self.invalidate_bound(i);
                 self.spatial_mut().unwrap().queue(i);
             }
-            at = i + 1;
         }
     }
 

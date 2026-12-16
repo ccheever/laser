@@ -327,3 +327,50 @@ covers the store path through callback dispatch. It excludes the
 live list implementations, the frame and GPU. A future profiling
 pass should separate row conversion, lookup, copying, list callbacks
 and native boundary cost before selecting a storage layout.
+
+## Store subscriber selection
+
+[observed] The Store adapter supplies the live prefix in pages of
+64 presence bytes. The K operation writes matching offsets into
+256 bytes of local output. Each match advances beyond its id, so
+the total search is linear even though a page can have many matches.
+A dead slot keeps its place without emitting invalidation or queue
+work. A 129-slot test crosses both page boundaries and leaves one
+additional id beyond the Store extent. Both the original and adapted
+method bodies run against the same recorded live, dead and spare
+positions. The public test also passes a duplicate as update 65.
+
+[observed] An additional diagnostic compared the bits of all arithmetic
+NaNs as well. At step 334, seed 1955227355, a matrix word of 0x7fc12345
+produced a private inward coefficient of 0x7ff82468a0000000 in Rust
+and 0x7ff8000000000000 in K. Both are NaN. This test of stronger
+payload preservation failed. The regular comparison follows R4 and
+checks arithmetic NaNs by class. The stored input rows are checked
+by bits even for a NaN, and the culling decisions must agree exactly.
+
+[observed] In the [final Store run](arrivals-store.csv), each local
+page incurs one presence conversion and K call even if no subscriber
+matches. All digest and stored-word comparisons passed. The trial
+[before the full check](arrivals-store-trial.csv) also showed positive
+median overheads against both Rust comparators for every size.
+
+| Updates | K vs original, % | K vs equivalent Rust, % | Original A/A, % |
+|---|---:|---:|---:|
+| 1 | +7.8 [4.1, 13.7] | +2.9 [−15.5, 8.6] | +0.05 [−1.49, 4.78] |
+| 65 | +15.2 [8.9, 29.9] | +5.1 [2.0, 35.0] | −0.98 [−12.26, 5.78] |
+| 512 | +35.6 [32.2, 63.1] | +43.3 [32.8, 55.1] | −5.51 [−16.94, −0.57] |
+
+[observed] The final [placement](paired-store.csv) medians were
++112.3% [109.8, 143.1] versus the original and +83.7% [81.1, 118.1]
+versus flat Rust. The [observer](paths-store.csv) medians were +886.9%
+[560.3, 1,234.4] for seek and +73.1% [31.9, 277.7] for refit. A/A
+was +2.2% [−4.4, 61.4] and −1.2% [−18.6, 0.2] respectively.
+
+[inferred] Load and the A/A shift preclude precise comparisons of the
+two runs. The new selection is an ownership change. There is no basis
+to adopt it for speed. Profile the live integrated store in isolation,
+including cost of scanning a sparse subscription list, before changing
+the page size or replacing stamps. A producer-owned live bitset would
+remove the byte conversion. It needs updates on both removal and slot
+reuse from records. A second cached copy in the adapter would introduce
+another source of truth.

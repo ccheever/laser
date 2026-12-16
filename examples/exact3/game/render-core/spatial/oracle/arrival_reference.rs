@@ -37,7 +37,10 @@ fn check_arrival(a:&Sink<Table>,r:&Sink<Spatial>) {
 }
 fn arrival(i:u32,seed:u32,b:Box3,c:Box3) {
     let mut ids=vec![0,1,u32::MAX,2,3,seed%4,(seed>>4)%4];
-    let live=(0..ids.len()).map(|j| ((seed>>j)&1!=0).then_some(())).collect();
+    if i%97==0 {
+        ids.extend((ids.len()..129).map(|j| (j as u32 ^ seed)%6));
+    }
+    let live=(0..ids.len()).map(|j| ((seed>>(j%32))&1!=0).then_some(())).collect();
     ids.push(0); // Spare storage past the live and retired rows.
     let (mut a,mut r)=stores(b,4,ids,live,if i%7==0 {u32::MAX} else {1});
     let index=seed%4;

@@ -40,6 +40,9 @@ def proof(name):
     else:
         files.extend([here/'rowcheck.py',here/(name[:-5]+'_tests.lsrk')])
         vectors=rowcheck.vectors() if name=='bands.lsrk' else []
+    if name=='subscribers.lsrk':
+        files.extend([here/'subcheck.py',here/'linked.py',root/'shared/registered.lsrk',
+                      root/'oracle/join.py',Path('arrivals.lsrk'),Path('sync.lsrk'),Path('store.lsrk')])
     if name=='routes.lsrk':
         files.extend([here/'routecheck.py',here/'linked.py',root/'shared/registered.lsrk',
                       root/'oracle/join.py',Path('store.lsrk'),Path('bounds.lsrk')])
@@ -61,6 +64,9 @@ def main():
         if name=='planes.lsrk':
             fast=source+'python3 oracle/planecheck.py fast'
             confirm=source+'python3 oracle/planecheck.py native'
+        elif name=='subscribers.lsrk':
+            fast=source+'python3 oracle/subcheck.py fast'
+            confirm=source+'python3 oracle/subcheck.py native'
         elif name=='routes.lsrk':
             fast=source+'python3 oracle/routecheck.py fast'
             confirm=source+'python3 oracle/routecheck.py native'

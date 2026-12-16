@@ -122,3 +122,12 @@ native ABI. A typed prefix operation could cover both tests. The
 instrumented Rust wrapper declared a local mode of type u8, hiding
 an argument of type u32 (E0308). Naming that argument page_kind
 works. The ordinary binding has no such collision.
+
+### Live page selection
+
+In the subscriber test, `var out: FixedArray[u32,5]` failed with
+LSR0002, "expected binding name". The name `dst` works. A diagnostic
+identifying the reserved keyword would avoid another edit. The
+new operation now selects live subscribers in K using a short read
+loan of the presence bytes. It cannot acquire the canonical Owner
+for the subsequent pose subscription. That remains the Store limit.

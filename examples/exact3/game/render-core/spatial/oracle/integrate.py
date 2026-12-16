@@ -86,7 +86,7 @@ def main():
     assert active|exports==controls.faults.keys(),(active|exports)^controls.faults.keys()
     adapted = exercise(game, work, 'adapted')
     assert adapted==stock,(adapted,stock)
-    via_public={'rc_spatial_bound','rc_spatial_publish','rc_spatial_match_page'}
+    via_public={'rc_spatial_bound','rc_spatial_publish','rc_spatial_subscribers'}
     import observed
     assert observed.focused<=active
     signals=observed.compare(work,game,rust/'game')

@@ -411,3 +411,39 @@ spatial/routes.lsrk	24	edge!=0	true	SURVIVED	A zero edge means the old id is the
 spatial/routes.lsrk	24	edge!=0	false	refused	-
 spatial/routes.lsrk	24	!=	==	refused	-
 spatial/routes.lsrk	24	0	1	refused	-
+spatial/subscribers.lsrk	10	ids.len!=live.len or hits.len<ids.len	true	refused	-
+spatial/subscribers.lsrk	10	ids.len!=live.len or hits.len<ids.len	false	refused	-
+spatial/subscribers.lsrk	10	or	and	refused	-
+spatial/subscribers.lsrk	10	!=	==	refused	-
+spatial/subscribers.lsrk	10	<	<=	refused	-
+spatial/subscribers.lsrk	10	0	1	refused	-
+spatial/subscribers.lsrk	11	batch and epoch==0	true	refused	-
+spatial/subscribers.lsrk	11	==	!=	refused	-
+spatial/subscribers.lsrk	11	and	or	refused	-
+spatial/subscribers.lsrk	11	batch and epoch==0	false	refused	-
+spatial/subscribers.lsrk	11	0	1	refused	-
+spatial/subscribers.lsrk	11	0	1	refused	-
+spatial/subscribers.lsrk	12	0	1	refused	-
+spatial/subscribers.lsrk	13	0	1	refused	-
+spatial/subscribers.lsrk	14	<	<=	refused	-
+spatial/subscribers.lsrk	15	0	1	SURVIVED	Both branches assign next before its first read. The initial value is never observed.
+spatial/subscribers.lsrk	16	batch	true	refused	-
+spatial/subscribers.lsrk	16	batch	false	refused	-
+spatial/subscribers.lsrk	19	false	true	SURVIVED	Kind 3 returns the match before reaching the kind 2 motion branch. Only that branch reads inside.
+spatial/subscribers.lsrk	19	3	4	refused	-
+spatial/subscribers.lsrk	19	3	2	refused	-
+spatial/subscribers.lsrk	21	index==ids.len	false	refused	-
+spatial/subscribers.lsrk	21	==	!=	refused	-
+spatial/subscribers.lsrk	21	index==ids.len	true	refused	-
+spatial/subscribers.lsrk	22	live[index]!=0	true	refused	-
+spatial/subscribers.lsrk	22	live[index]!=0	false	refused	-
+spatial/subscribers.lsrk	22	!=	==	refused	-
+spatial/subscribers.lsrk	22	0	1	refused	-
+spatial/subscribers.lsrk	24	1	0	refused	-
+spatial/subscribers.lsrk	24	1	2	refused	-
+spatial/subscribers.lsrk	25	+	-	refused	-
+spatial/subscribers.lsrk	25	1	0	refused	-
+spatial/subscribers.lsrk	25	1	2	refused	-
+spatial/subscribers.lsrk	26	|	&	refused	-
+spatial/subscribers.lsrk	26	0x100000000	0x100000001	refused	-
+spatial/subscribers.lsrk	26	0x100000000	0xffffffff	refused	-

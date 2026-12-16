@@ -33,9 +33,12 @@ impl Spatial {
         }
     }
 
-    pub(crate) fn next_mesh(&self, ids:&[u32], at:u32) -> u64 {
+    pub(crate) fn subscribers(&self, ids:&[u32], live:&[u8], id:Option<u32>, hits:&mut [u32]) -> usize {
         let (rows,tail)=self.mesh.split_at(self.mesh.len().min(u32::MAX as usize));
         let last=tail.first().copied().unwrap_or_default();
-        k::rc_spatial_match_page(rows,&last,!tail.is_empty(),ids,at,self.arrival).unwrap()
+        let result=k::rc_spatial_subscribers(rows,&last,!tail.is_empty(),ids,live,
+            id.is_none(),id.unwrap_or_default(),self.arrival,hits).unwrap();
+        assert_ne!(result,0);
+        result as u32 as usize
     }
 }

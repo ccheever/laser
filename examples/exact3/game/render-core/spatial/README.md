@@ -17,8 +17,9 @@ magnitudes. rc_rebind reports unchanged, replacement, unsubscribe or
 subscribe. The queued bit and two settle bits change via rc_pending.
 rc_span_step coalesces consecutive visible bands. K decides which row
 to inspect, when to rekey, which bucket to reacquire, which chunks to
-refit and how to advance the counters. The store adapter executes each
-request against live typed rows. K owns the typed mesh and band edits.
+refit and how to advance the counters. For both single and batch replacements K selects
+the live matching rows. The store adapter executes each request
+against those rows. K owns the typed mesh and band edits.
 Rust owns vector allocation, subscriptions, hooks, producer handles
 and destruction. The two source files
 that share this storage remain partial.
@@ -36,6 +37,10 @@ compares both builds on removal, bound replacement and rejected
 batches followed by a retry. The generated comparison extracts the
 original methods from the pin. It checks one million inputs per path
 under each of two independent overflow and assertion configurations.
+Following R4, the checks compare arithmetic NaNs by class. All other
+results, including signed zero, compare bit for bit. Incoming mesh
+rows retain the original bits even for NaNs. See research.md for the
+private plane coefficient payload diagnostic.
 The lead join supplies the registration module. The standalone check
 adds the same module through oracle/linked.py. See [evidence.json](evidence.json).
 Pending group ledger differences are listed in [NOTES.md](NOTES.md).
@@ -48,10 +53,10 @@ Pending group ledger differences are listed in [NOTES.md](NOTES.md).
   544993f72b. Its two oracle/trial files remain historical material.
 
 Port counts exclude the local scaffolding. The Rust differential and
-field readers use 880 lines, the Rust adapters 415, the integration
-probes 151 and the benchmarks 327. The K replay and edge cases use
-539 lines. The local Python drivers use 1,126 lines including 20 in
-the archived trial. check.sh uses 30 lines. The shared driver supplies
+field readers use 883 lines, the Rust adapters 417, the integration
+probes 153 and the benchmarks 331. The K replay and edge cases use
+565 lines. The local Python drivers use 1,150 lines including 20 in
+the archived trial. check.sh uses 31 lines. The shared driver supplies
 the pose math, endpoints, bindings, reporting and production join.
 
 ## Interface and owners
@@ -70,7 +75,7 @@ The native wrapper passes only explicitly encoded values to K.
 | Boxes::touch, clean, drain, reuse, refit | RcSpatialHead, RcSpatialBand, rc_spatial_mark, rc_spatial_compact | Observer owns dirty ids, latest representatives and ordered bands. A missing fit keeps the whole band. |
 | Boxes::filter, Store::filter_spans, Renderer filter and report hooks | RcPlan, rc_spatial_batches, rc_spatial_view, rc_spatial_filter, rc_outside | Plan each borrowed span by band end. Caller supplies planes and receives forward runs. |
 | Spatial::changed, moved, queue, dequeue, settled, evaluate | rc_spatial_observe, rc_pending, rc_spatial_queue, rc_spatial_settle, rc_spatial_place, rc_cell_contains, rc_place_cell, rc_kept | One changed queue and two generation queues per producer. An index may be pending in all three. |
-| Store::spatial, spatial_mut, invalidate_bound, subscribe_bound, replace_bound, arriving_bounds, sync_spatial, semantic, Row::entry | rc_spatial_observe, rc_spatial_sync, rc_spatial_sort, rc_spatial_entry, RcOrderEntry | Store lends live rows, canonical owners and order buckets. Reacquire the bucket after rekey. Never retain an entry loan across edits. |
+| Store::spatial, spatial_mut, invalidate_bound, subscribe_bound, replace_bound, arriving_bounds, sync_spatial, semantic, Row::entry | rc_spatial_subscribers, rc_spatial_observe, rc_spatial_sync, rc_spatial_sort, rc_spatial_entry, RcOrderEntry | Store lends live rows, canonical owners and order buckets. Reacquire the bucket after rekey. Never retain an entry loan across edits. |
 | Grid::new, key, place, Cell::contains, Placement::kept | rc_width, rc_grid_key, rc_place_cell, rc_cell_contains, rc_kept | Observer retains width, cell, optional fit and settle request. |
 | Box3, union, valid, map, largest, finite, OVERFLOW, morton, world | RcBox3, rc_box_union, rc_box_valid, rc_grid, rc_peak, gm_finite3, RC_SPILL, rc_morton, rc_world_box | Pure values. An invalid fitted box denotes absence. |
 | Planes::new, outside | rc_planes, rc_outside | Pass owns the coefficients for its own camera. |

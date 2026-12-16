@@ -1,0 +1,37 @@
+file	line	class	was	became	result	seconds	source
+subscribers.lsrk	10	1	ids.len!=live.len or hits.len<ids.len	true	refused	3	if ids.len!=live.len or hits.len<ids.len: return 0
+subscribers.lsrk	10	1	ids.len!=live.len or hits.len<ids.len	false	refused	4	if ids.len!=live.len or hits.len<ids.len: return 0
+subscribers.lsrk	10	1	or	and	refused	2	if ids.len!=live.len or hits.len<ids.len: return 0
+subscribers.lsrk	10	1	!=	==	refused	2	if ids.len!=live.len or hits.len<ids.len: return 0
+subscribers.lsrk	10	1	<	<=	refused	1	if ids.len!=live.len or hits.len<ids.len: return 0
+subscribers.lsrk	10	3	0	1	refused	3	if ids.len!=live.len or hits.len<ids.len: return 0
+subscribers.lsrk	11	1	batch and epoch==0	true	refused	2	if batch and epoch==0: return 0
+subscribers.lsrk	11	1	==	!=	refused	3	if batch and epoch==0: return 0
+subscribers.lsrk	11	1	and	or	refused	3	if batch and epoch==0: return 0
+subscribers.lsrk	11	1	batch and epoch==0	false	refused	2	if batch and epoch==0: return 0
+subscribers.lsrk	11	3	0	1	refused	3	if batch and epoch==0: return 0
+subscribers.lsrk	11	3	0	1	refused	2	if batch and epoch==0: return 0
+subscribers.lsrk	12	3	0	1	refused	3	var used=0
+subscribers.lsrk	13	3	0	1	refused	3	var at=0
+subscribers.lsrk	14	1	<	<=	refused	1	for attempt in 0..<ids.len:
+subscribers.lsrk	15	3	0	1	SURVIVED	5	var next: u64=0
+subscribers.lsrk	16	1	batch	true	refused	2	if batch:
+subscribers.lsrk	16	1	batch	false	refused	3	if batch:
+subscribers.lsrk	19	1	false	true	SURVIVED	6	next=rc_spatial_observe(ids:,at:,id:,kind: 3,flags: b"",inside: false)
+subscribers.lsrk	19	3	3	4	refused	3	next=rc_spatial_observe(ids:,at:,id:,kind: 3,flags: b"",inside: false)
+subscribers.lsrk	19	3	3	2	refused	3	next=rc_spatial_observe(ids:,at:,id:,kind: 3,flags: b"",inside: false)
+subscribers.lsrk	21	1	index==ids.len	false	refused	4	if index==ids.len: break
+subscribers.lsrk	21	1	==	!=	refused	3	if index==ids.len: break
+subscribers.lsrk	21	1	index==ids.len	true	refused	3	if index==ids.len: break
+subscribers.lsrk	22	1	live[index]!=0	true	refused	2	if live[index]!=0:
+subscribers.lsrk	22	1	live[index]!=0	false	refused	2	if live[index]!=0:
+subscribers.lsrk	22	1	!=	==	refused	2	if live[index]!=0:
+subscribers.lsrk	22	3	0	1	refused	2	if live[index]!=0:
+subscribers.lsrk	24	3	1	0	refused	2	used+=1
+subscribers.lsrk	24	3	1	2	refused	2	used+=1
+subscribers.lsrk	25	2	+	-	refused	3	at=index+1
+subscribers.lsrk	25	3	1	0	refused	2	at=index+1
+subscribers.lsrk	25	3	1	2	refused	2	at=index+1
+subscribers.lsrk	26	2	|	&	refused	2	return 0x100000000|as_u64(used)
+subscribers.lsrk	26	3	0x100000000	0x100000001	refused	2	return 0x100000000|as_u64(used)
+subscribers.lsrk	26	3	0x100000000	0xffffffff	refused	3	return 0x100000000|as_u64(used)

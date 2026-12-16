@@ -3,7 +3,7 @@
   "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.2.1-arm64-arm-64bit",
-  "source_sha256": "8fe5f6869210bab49e563411f40cabb2df29795b3cc0aa700621e9162091015e",
+  "source_sha256": "05efea0675425bd104c3a9386eb7dfd9e12ce0f1ee1ebec46760ee84f562019f",
   "commands": [
     {
       "command": "$LASER verify unit.lsrk --lean --json --target=native64",
@@ -350,15 +350,15 @@
     "1": {
       "native64": {
         "verified_fns": 114,
-        "lean_total_sites": 580,
-        "lean_approved_sites": 521,
-        "residual_sites": 59
+        "lean_total_sites": 586,
+        "lean_approved_sites": 524,
+        "residual_sites": 62
       },
       "wasm32": {
         "verified_fns": 114,
-        "lean_total_sites": 580,
-        "lean_approved_sites": 521,
-        "residual_sites": 59
+        "lean_total_sites": 586,
+        "lean_approved_sites": 524,
+        "residual_sites": 62
       }
     },
     "2": {
@@ -433,6 +433,12 @@
         "routes.lsrk": {
           "native": 3,
           "wasm": 3,
+          "arms": 3,
+          "replayed_bands": 0
+        },
+        "subscribers.lsrk": {
+          "native": 1,
+          "wasm": 1,
           "arms": 3,
           "replayed_bands": 0
         }
@@ -527,6 +533,11 @@
           "seeded": 14,
           "edge_rechecks": 0,
           "equivalent": 1
+        },
+        "subscribers.lsrk": {
+          "seeded": 36,
+          "edge_rechecks": 0,
+          "equivalent": 2
         }
       },
       "full_rows": [
@@ -550,7 +561,7 @@
         "retry ok"
       ],
       "command": "cargo test --offline --locked --no-fail-fast -p exact-game-render-core -p exact-game-2d -- --test-threads=2",
-      "archive_sha256": "072bd42fbcacb9f91e8a58350a3aee6089ce654e882f107af0d67182c9c6bcf7",
+      "archive_sha256": "9b6d24d74a31c8112ed7a39bccce4f0734fd30ca762220f246ebc01dc7254ad3",
       "programs": 38,
       "packages": {
         "exact_game_2d": {
@@ -591,8 +602,8 @@
         "spatial_transition": [
           "late_entity_bound_reaches_the_origin",
           "late_instance_bound_reaches_the_origin",
-          "recycled_instance_bound_follows_its_first_place",
-          "overflow_flip_keeps_the_previous_scale"
+          "overflow_flip_keeps_the_previous_scale",
+          "recycled_instance_bound_follows_its_first_place"
         ]
       },
       "refused_bypasses": {
@@ -623,19 +634,20 @@
         "rc_spatial_view": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
         "rc_width": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
         "rc_world_box": "spatial::geometry::tests::swept_box_contains_the_mesh_at_each_phase",
-        "rc_spatial_keep": "oracle/adapter/observed.rs",
         "rc_band_key": "oracle/adapter/observed.rs",
         "rc_box_union": "oracle/adapter/observed.rs",
         "rc_spatial_entry": "oracle/adapter/observed.rs",
+        "rc_spatial_keep": "oracle/adapter/observed.rs",
         "rc_spatial_bound": "oracle/adapter/retirement.rs",
-        "rc_spatial_match_page": "oracle/adapter/retirement.rs",
         "rc_spatial_publish": "oracle/adapter/retirement.rs",
+        "rc_spatial_subscribers": "oracle/adapter/retirement.rs",
         "rc_spatial_touch": "oracle/adapter/probe.rs",
-        "rc_arrived": "oracle/adapter/probe.rs",
+        "rc_spatial_match_page": "oracle/adapter/probe.rs",
+        "rc_rebind": "oracle/adapter/probe.rs",
         "rc_span_step": "oracle/adapter/probe.rs",
+        "rc_arrived": "oracle/adapter/probe.rs",
         "rc_spatial_refit": "oracle/adapter/probe.rs",
-        "rc_spatial_plan": "oracle/adapter/probe.rs",
-        "rc_rebind": "oracle/adapter/probe.rs"
+        "rc_spatial_plan": "oracle/adapter/probe.rs"
       },
       "adapter_entries": [
         "rc_band_key",
@@ -658,7 +670,6 @@
         "rc_spatial_install",
         "rc_spatial_keep",
         "rc_spatial_mark",
-        "rc_spatial_match_page",
         "rc_spatial_named",
         "rc_spatial_observe",
         "rc_spatial_place",
@@ -668,6 +679,7 @@
         "rc_spatial_registered",
         "rc_spatial_settle",
         "rc_spatial_sort",
+        "rc_spatial_subscribers",
         "rc_spatial_sync",
         "rc_spatial_view",
         "rc_width",
@@ -701,19 +713,20 @@
         "rc_spatial_view": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
         "rc_width": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
         "rc_world_box": "spatial::geometry::tests::swept_box_contains_the_mesh_at_each_phase",
-        "rc_spatial_keep": "oracle/adapter/observed.rs",
         "rc_band_key": "oracle/adapter/observed.rs",
         "rc_box_union": "oracle/adapter/observed.rs",
         "rc_spatial_entry": "oracle/adapter/observed.rs",
+        "rc_spatial_keep": "oracle/adapter/observed.rs",
         "rc_spatial_bound": "oracle/adapter/retirement.rs",
-        "rc_spatial_match_page": "oracle/adapter/retirement.rs",
         "rc_spatial_publish": "oracle/adapter/retirement.rs",
+        "rc_spatial_subscribers": "oracle/adapter/retirement.rs",
         "rc_spatial_touch": "oracle/adapter/probe.rs",
-        "rc_arrived": "oracle/adapter/probe.rs",
+        "rc_spatial_match_page": "oracle/adapter/probe.rs",
+        "rc_rebind": "oracle/adapter/probe.rs",
         "rc_span_step": "oracle/adapter/probe.rs",
+        "rc_arrived": "oracle/adapter/probe.rs",
         "rc_spatial_refit": "oracle/adapter/probe.rs",
-        "rc_spatial_plan": "oracle/adapter/probe.rs",
-        "rc_rebind": "oracle/adapter/probe.rs"
+        "rc_spatial_plan": "oracle/adapter/probe.rs"
       },
       "observed": [
         "union [3212836864, 3212836864, 3212836864, 1073741824, 1073741824, 1073741824]",
@@ -752,22 +765,22 @@
         "rc_spatial_view": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
         "rc_width": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
         "rc_world_box": "spatial::geometry::tests::swept_box_contains_the_mesh_at_each_phase",
-        "rc_spatial_keep": "oracle/adapter/observed.rs",
         "rc_band_key": "oracle/adapter/observed.rs",
         "rc_box_union": "oracle/adapter/observed.rs",
         "rc_spatial_entry": "oracle/adapter/observed.rs",
+        "rc_spatial_keep": "oracle/adapter/observed.rs",
         "rc_spatial_bound": "oracle/adapter/retirement.rs",
-        "rc_spatial_match_page": "oracle/adapter/retirement.rs",
-        "rc_spatial_publish": "oracle/adapter/retirement.rs"
+        "rc_spatial_publish": "oracle/adapter/retirement.rs",
+        "rc_spatial_subscribers": "oracle/adapter/retirement.rs"
       },
       "matched_stock_outcomes": 746,
       "joined": {
-        "sha256": "cf8e2238256863521c733da388348e20bc8607df9799708eeff193f39064298a",
+        "sha256": "e12fdadf611f17c050d1dbc6a97569a9ff5208e7cb818d6de95657e1d4001e2e",
         "native64": {
           "verified_fns": 404,
-          "lean_approved_sites": 2425,
-          "lean_total_sites": 3227,
-          "residual_sites": 802,
+          "lean_approved_sites": 2428,
+          "lean_total_sites": 3233,
+          "residual_sites": 805,
           "residuals_by_function": {
             "base_decimal_fast": 1,
             "base_decimal_slow": 8,
@@ -906,6 +919,7 @@
             "rc_spatial_plan": 5,
             "rc_spatial_queue": 1,
             "rc_spatial_settle": 3,
+            "rc_spatial_subscribers": 3,
             "rc_spatial_sync": 5,
             "rc_splice_time": 5,
             "rc_subscription": 1,
@@ -923,9 +937,9 @@
         },
         "wasm32": {
           "verified_fns": 404,
-          "lean_approved_sites": 2425,
-          "lean_total_sites": 3227,
-          "residual_sites": 802,
+          "lean_approved_sites": 2428,
+          "lean_total_sites": 3233,
+          "residual_sites": 805,
           "residuals_by_function": {
             "base_decimal_fast": 1,
             "base_decimal_slow": 8,
@@ -1064,6 +1078,7 @@
             "rc_spatial_plan": 5,
             "rc_spatial_queue": 1,
             "rc_spatial_settle": 3,
+            "rc_spatial_subscribers": 3,
             "rc_spatial_sync": 5,
             "rc_splice_time": 5,
             "rc_subscription": 1,

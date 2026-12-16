@@ -27,12 +27,16 @@ mod typed {
         }
         Some(1<<32|u64::from(next))
     }
-    fn find_row(rows:&[k::RcSpatialMesh],_:&k::RcSpatialMesh,_:bool,
-                ids:&[u32],at:u32,epoch:u32)->Option<u64> {
-        if epoch==0 || at as usize>ids.len() {return Some(0)}
-        let found=ids.iter().enumerate().skip(at as usize).find(|(_,id)|
-            rows.get(**id as usize).is_some_and(|row|row.stamp==epoch));
-        Some(1<<32|found.map_or(ids.len(),|(i,_)|i) as u64)
+    fn subscribers(rows:&[k::RcSpatialMesh],_:&k::RcSpatialMesh,_:bool,
+                   ids:&[u32],live:&[u8],batch:bool,id:u32,epoch:u32,hits:&mut [u32])->Option<u64> {
+        if ids.len()!=live.len() || hits.len()<ids.len() || batch && epoch==0 {return Some(0)}
+        let mut n=0;
+        for (i,&index) in ids.iter().enumerate() {
+            let matched=if batch {rows.get(index as usize).is_some_and(|r|r.stamp==epoch)}
+                        else {index==id};
+            if matched && live[i]!=0 {hits[n]=i as u32; n+=1;}
+        }
+        Some(1<<32|n as u64)
     }
     include!("typed.rs");
 }

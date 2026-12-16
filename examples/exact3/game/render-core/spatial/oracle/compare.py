@@ -48,7 +48,7 @@ subprocess.run([os.environ['LASER'],'build','unit.lsrk','--release','--lean','--
 (work/'compare.rs').write_bytes((here/'compare.rs').read_bytes())
 if 'bench' in sys.argv:
     body=(here/'catalog.rs').read_text()+'\nimpl Sink<Spatial> {\n'+store_methods(here/'store.rs')+'}\n'
-    (work/'typed.rs').write_text(body.replace('k::rc_spatial_publish','publish_rows').replace('k::rc_spatial_match_page','find_row'))
+    (work/'typed.rs').write_text(body.replace('k::rc_spatial_publish','publish_rows').replace('k::rc_spatial_subscribers','subscribers'))
     src=(here/'compare.rs').read_text()
     (work/'compare.rs').write_text(src[:src.index('fn main()')]+(here/'arrival_bench.rs').read_text()+'\nfn main(){bench_arrival()}\n')
 runs={}
