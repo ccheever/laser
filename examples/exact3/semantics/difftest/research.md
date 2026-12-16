@@ -585,3 +585,22 @@ the ten groups. The stock and adapted default suites both failed the
 same Caltrain assertion. Their opt-in suites also shared four opcode
 failures and the due-work failure. The [report](REPORT.md) lists the
 counts and remaining live providers.
+
+## Streaming digest integration at 31a620780c
+
+The [gate](compare/research.md) now passes file and replay bytes
+in bounded slices. The local companion uses the unchanged Base 007
+compression, initialization and final length functions. We still
+need a packed u32 path list for sorting and Rust for file I/O and
+JSON reading. The native oracle compared 4,295,032,832 bytes with
+Rust sha2. The ordinary suite called 85 distinct bindings. Both the
+ordinary and fresh Lean gate paths reached dt_gate_piece and
+dt_gate_header. The committed expectations and gate inputs are
+unchanged.
+
+Both full and portable checks passed 16 stages with identical joined
+source hashes. The five bounded samples and 19 sets of fixed changes
+are checked separately. There are now 371 fixed failures and 126
+selected adapter entries. The original Caltrain, opcode and due-work
+failures still occur in both implementations. The evidence records
+the failing suites alongside their successful comparison.

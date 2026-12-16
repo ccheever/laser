@@ -8,6 +8,7 @@
     "record_sample": 0,
     "driver_sample": 0,
     "trial_sample": 0,
+    "digest_sample": 0,
     "generate": 0,
     "driver": 0,
     "scripts": 0,
@@ -85,6 +86,8 @@
     "scripts/script.lsrk",
     "properties/steps.lsrk",
     "semantics/trials.lsrk",
+    "vendor/base/digest.lsrk",
+    "compare/digest_piece.lsrk",
     "compare/compare.lsrk",
     "compare/shrink.lsrk",
     "compare/property_corpus.lsrk",
@@ -93,6 +96,7 @@
     "compare/batch.lsrk",
     "compare/corpus.lsrk",
     "compare/record.lsrk",
+    "compare/stream.lsrk",
     "validation/verdict.lsrk",
     "vendor/num/records.lsrk",
     "vendor/num/decimal.lsrk",
@@ -105,13 +109,13 @@
     "commands/options.lsrk",
     "commands/trials.lsrk"
   ],
-  "source_sha256": "898cdfb968a245ecf918d73bad00b59f99e24d2f9c7cd8c9d84b0f1d86e4035e",
+  "source_sha256": "199702cbbbfd970dc1e42a1f0988a17b9b761a4950f67409cc49e8c537e4785e",
   "native": {
-    "approved": 2307,
-    "residual": 1656
+    "approved": 2324,
+    "residual": 1671
   },
   "wasm32": {
-    "approved": 2307,
-    "residual": 1656
+    "approved": 2324,
+    "residual": 1671
   }
 }

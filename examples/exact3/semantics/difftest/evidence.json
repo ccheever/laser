@@ -382,8 +382,8 @@
     }
   },
   "library": {
-    "approved": 2307,
-    "residual": 1656
+    "approved": 2324,
+    "residual": 1671
   },
   "oracle": {
     "lean_strings": 1000000,
@@ -474,9 +474,11 @@
           "dt_gate_checksum",
           "dt_gate_frame",
           "dt_gate_hash",
+          "dt_gate_header",
           "dt_gate_input",
           "dt_gate_mode",
           "dt_gate_order",
+          "dt_gate_piece",
           "dt_gate_program",
           "dt_gate_publish",
           "dt_gate_same",
@@ -674,9 +676,11 @@
           "dt_gate_checksum",
           "dt_gate_frame",
           "dt_gate_hash",
+          "dt_gate_header",
           "dt_gate_input",
           "dt_gate_mode",
           "dt_gate_order",
+          "dt_gate_piece",
           "dt_gate_program",
           "dt_gate_publish",
           "dt_gate_same",
@@ -755,9 +759,11 @@
           "dt_gate_checksum",
           "dt_gate_frame",
           "dt_gate_hash",
+          "dt_gate_header",
           "dt_gate_input",
           "dt_gate_mode",
           "dt_gate_order",
+          "dt_gate_piece",
           "dt_gate_program",
           "dt_gate_publish",
           "dt_gate_same",
@@ -899,9 +905,11 @@
           "dt_gate_checksum",
           "dt_gate_frame",
           "dt_gate_hash",
+          "dt_gate_header",
           "dt_gate_input",
           "dt_gate_mode",
           "dt_gate_order",
+          "dt_gate_piece",
           "dt_gate_program",
           "dt_gate_publish",
           "dt_gate_same",
@@ -1077,10 +1085,10 @@
           }
         ],
         "elapsed": [
-          "0.043s",
-          "0.043s",
+          "0.033s",
+          "0.033s",
           "0.000s",
-          "0.000415s"
+          "0.000466s"
         ],
         "calls": [
           "dt_census_capacity",
@@ -1278,10 +1286,10 @@
           }
         ],
         "elapsed": [
-          "0.049s",
-          "0.049s",
+          "0.079s",
+          "0.079s",
           "0.000s",
-          "0.000311s"
+          "0.000449s"
         ],
         "calls": []
       }

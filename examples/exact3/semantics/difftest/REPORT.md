@@ -211,13 +211,13 @@ digit that can only be 0 or 1. Simulated cursors cross 2^32 without
 allocating multi-gigabyte inputs.
 
 After merging 31a620780c the [full check](combined.json) and
-[portable check](portable.json) passed all 15 stages and verified all
+[portable check](portable.json) passed all 16 stages and verified all
 19 fixed sweep records. The portable check ran the joined build,
-four mutation samples and all ten groups with RUST_TREE,
+five mutation samples and all ten groups with RUST_TREE,
 EXACT3_BASE and LANE_ROOT unset. Its joined source hash, test arms and proof counts
 match the standalone run.
 The repository check passed 22 tests, issue formatting and validation
-of 2,475 references across 337 LLP documents. Five tests of saved
+of 2,475 references across 337 LLP documents. Six tests of saved
 sweeps and two tests of production build behavior also passed.
 
 ## Gate hashing
@@ -330,10 +330,9 @@ Rung 3 remains blocked.
 
 * Both default suites ran the same 112 names with identical test name
   hashes. Each had 101 passes, one failure and ten ignored tests.
-  The adapted suite called 83 distinct K bindings, including
-  dt_cli_trial, the Contract literal writer and four navigation
-  bindings. Every required
-  binding was observed across the runs.
+  The adapted suite called 85 distinct K bindings. Both that suite
+  and the fresh Lean derivation called dt_gate_piece and dt_gate_header.
+  Every required binding was observed across the runs.
 * The opt-in suites had matching test names and results, five passes
   and five failures each. The live state-path comparison and modified
   record refusal passed separately as well. The original recorded gate

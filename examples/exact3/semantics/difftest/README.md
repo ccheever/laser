@@ -150,7 +150,7 @@ case-name seeds, step boundaries, lifted component projection and
 verdict selection. It shares the lead's refusal decoder. It also covers
 property companions, preparation and batch scheduling, corpus ordering,
 expectation steps, variants, exploration and the gate's input selection,
-directory traversal, framing, checksum, record encoding and publication.
+directory traversal, framing, streaming SHA-256, record encoding and publication.
 Rust still runs the compiler,
 providers, thread primitives, OS handles and gate JSON decoding. See
 [comparison coverage](compare/coverage.csv) and [evidence](compare/evidence.json).
@@ -245,7 +245,7 @@ The [original samples](oracle/mutations.tsv) and
 The current check verifies [19 saved sweeps](oracle/seeded) against
 the assembled K, imported files, scripts, vectors and pins. Each
 failed test has a Wasm witness. A changed input triggers a fresh
-sweep. The [category](validation/research.md), [gate record](compare/research.md)
+sweep. The [category](validation/research.md), [gate record](compare/research.md),
 [observation](driver/research.md), [command](commands/research.md) and
 [gate digest](compare/research.md) samples run the fixed Wasm stage
 before the full replay on surviving changes.
