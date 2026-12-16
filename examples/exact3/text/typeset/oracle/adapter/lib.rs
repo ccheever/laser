@@ -181,20 +181,25 @@ pub fn lines(
 ) -> Result<Vec<Line>, Refusal> {
     let open = k::typeset_lines().unwrap();
     assert_eq!(open.action, 1);
-    match t.paragraph(i, styles, s) {
-        Ok(mut p) => rest(&mut *p, e),
-        Err(err) => Err(refusal(k::typeset_rest(3).unwrap().reason, err.0)),
-    }
+    let mut response = t.paragraph(i, styles, s);
+    let (failure, name) = response.as_ref().err().map_or((0, ""), |err| (3, err.0));
+    let cursor = k::typeset_opened(open, failure).unwrap();
+    collect(cursor, name, || response.as_mut().unwrap().next_line(e))
 }
 pub fn rest(p: &mut dyn ParagraphLines, e: Option<&Exclusions<'_>>) -> Result<Vec<Line>, Refusal> {
-    let mut c = k::typeset_rest(0).unwrap();
+    collect(k::typeset_rest(0).unwrap(), "", || p.next_line(e))
+}
+fn collect(
+    mut c: k::TypesetCollection,
+    mut name: &'static str,
+    mut read: impl FnMut() -> Result<Option<Line>, Refusal>,
+) -> Result<Vec<Line>, Refusal> {
     let mut out = Vec::new();
     let mut object = None;
-    let mut name = "";
     service(|| {
         match c.action {
             2 => {
-                let (id, err) = match p.next_line(e) {
+                let (id, err) = match read() {
                     Ok(line) => {
                         object = line;
                         (object.is_some() as u32, 0)

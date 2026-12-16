@@ -269,3 +269,34 @@ fn test_typeset_codec() -> bool:
 	if a[0]!=194 or a[1]!=128: return false
 	if base_emit(edit dst: a.as_mut_slice(), at: 1, x: 128)!=1: return false
 	return a[1]==128
+
+@export_abi
+fn test_typeset_short_extent() -> bool:
+	facets no_gc, fuel
+	// One complete cell followed by a line claiming one five-word glyph.
+	var a: FixedArray[u32, 30]=fixed_new()
+	a[2]=1
+	a[3]=1
+	a[6]=1
+	a[9]=97
+	a[11]=1
+	a[13]=1
+	a[22]=1
+	a[27]=1
+	var b: FixedArray[u32, 3]=fixed_new()
+	var m: FixedArray[u8, 64]=fixed_new()
+	let work: MutSlice[u32]=b.as_mut_slice()
+	let dst: MutSlice[u8]=m.as_mut_slice()
+	let words: Slice[u32]=a.as_slice()
+	if typeset_law(text: b"a", v: words, edit work:, edit dst:)!=0: return false
+	for missing in 1..<7:
+		if typeset_law(text: b"a", v: words.take(30-missing), edit work:, edit dst:)!=0xffffffff: return false
+	return true
+
+@export_abi
+fn test_typeset_open_failure() -> bool:
+	let open=typeset_lines()
+	let ok=typeset_opened(state: open, failure: 0)
+	let err=typeset_opened(state: open, failure: 42)
+	let twice=typeset_opened(state: ok, failure: 0)
+	return ok.action==2 and err.action==4 and err.reason==42 and twice.action==9

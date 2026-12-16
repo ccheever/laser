@@ -32,11 +32,11 @@
       ],
       "production": {
         "native64": {
-          "approved": 271,
+          "approved": 272,
           "residual": 306
         },
         "wasm32": {
-          "approved": 271,
+          "approved": 272,
           "residual": 306
         }
       }
@@ -52,7 +52,7 @@
         "node oracle/wasm.cjs base_replay.wasm",
         "cargo rustc --offline --locked --release --bin typeset-oracle -- --extern laser_typeset=\"$K_ABI/liblaser_typeset.rlib\"",
         "$CARGO_TARGET_DIR/release/typeset-oracle",
-        "python3 oracle/mutate.py",
+        "python3 oracle/sweep.py",
         "python3 oracle/reach.py typeset"
       ],
       "rust_tests": 12,
@@ -118,6 +118,14 @@
               "status": "passed"
             },
             {
+              "name": "test_typeset_short_extent",
+              "status": "passed"
+            },
+            {
+              "name": "test_typeset_open_failure",
+              "status": "passed"
+            },
+            {
               "name": "test_typeset_vectors",
               "status": "passed"
             }
@@ -147,18 +155,32 @@
       "report_version": 2,
       "trace": [
         "18 binding calls matched for lines, rewind and law",
-        "Stock substitution returned the same value and failed the call trace"
+        "effect paragraph typeset_prepared",
+        "effect rest typeset_receive",
+        "effect next_line typeset_reply",
+        "effect rewind typeset_offer",
+        "effect lines typeset_opened",
+        "effect law typeset_law",
+        "Stock substitution returned the same value and failed the call trace",
+        "refused stock answer law",
+        "refused stock answer lines",
+        "refused stock answer next_line",
+        "refused stock answer paragraph",
+        "refused stock answer rest",
+        "refused stock answer rewind"
       ],
-      "tests": 17,
+      "trace_count": 18,
+      "sweep_sha256": "18b5d07860398537467a9d42ec14c7f6335487c4fd123468faea31b78b35633f",
+      "tests": 19,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
       ],
-      "wasm": 17,
-      "vectors": "12 tests, 357 laws, 178 preparations, 615 reads, 6 rewinds, 173 lines, 4 rest, 177 collections, 301 distinct line objects",
-      "sha256": "1d11bd10135782f1c0f52975279243625aa2068a9a72591fe3a552d0d1446b46",
-      "mutations": 85,
+      "wasm": 19,
+      "vectors": "12 tests, 374 laws, 178 preparations, 615 reads, 6 rewinds, 173 lines, 4 rest, 177 collections, 301 distinct line objects",
+      "sha256": "31d510369761419d7dfa070ff5c89df44fa62ac9703de1228c8501d8125c66b3",
+      "mutations": 92,
       "differential": [
         "400 indent guard comparisons",
         "1000000 generated inputs each for lines, paragraph, next_line, rewind, rest and law, 400964 altered glyph advances",
@@ -167,7 +189,7 @@
         "20000 \u05d0 glyphs matched",
         "60000 \u05d0 glyphs matched",
         "20000 a glyphs matched",
-        "23 audit records matched",
+        "40 audit records matched",
         "2 reader cancellations and 65 blocked-band callbacks matched",
         "512 paragraphs, 141 refusals, 1849 first or rewound line comparisons, 575 exclusion calls, 734 law comparisons"
       ]
@@ -192,7 +214,20 @@
           "ignored": 0
         }
       ],
-      "not_run": []
+      "not_run": [],
+      "adapter": {
+        "command": "python3 oracle/reach.py typeset",
+        "entries": 6,
+        "refused": 6,
+        "changed_answers": {
+          "paragraph": "typeset_prepared",
+          "rest": "typeset_receive",
+          "next_line": "typeset_reply",
+          "rewind": "typeset_offer",
+          "lines": "typeset_opened",
+          "law": "typeset_law"
+        }
+      }
     }
   },
   "base": {

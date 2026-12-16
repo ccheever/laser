@@ -5,18 +5,35 @@ use exact_text::lines::Line;
 use port::Typesetter as _;
 use stock::Typesetter as _;
 
-fn same(a: &[Line], b: &[Line]) {
-    assert_eq!(a, b);
+fn same(a: &[Line], b: &[Line], seed: u32, text: &str) {
+    // The engine may return either NaN payload. Normalize only for comparison.
+    if a != b {
+        let normalized = |lines: &[Line]| {
+            let mut copy = lines.to_vec();
+            for g in copy.iter_mut().flat_map(|l| &mut l.glyphs) {
+                let g = &mut g.glyph;
+                for x in [&mut g.advance, &mut g.x_offset, &mut g.y_offset] {
+                    if x.is_nan() {
+                        *x = 0.;
+                    }
+                }
+            }
+            copy
+        };
+        assert_eq!(normalized(a), normalized(b), "seed {seed}, text {text:?}");
+    }
     for (x, y) in a.iter().zip(b) {
         for (x, y) in x.glyphs.iter().zip(&y.glyphs) {
             let bits = |g: &Glyph| {
-                [
-                    g.advance.to_bits(),
-                    g.x_offset.to_bits(),
-                    g.y_offset.to_bits(),
-                ]
+                [g.advance, g.x_offset, g.y_offset].map(|x| {
+                    if x.is_nan() {
+                        f32::NAN.to_bits()
+                    } else {
+                        x.to_bits()
+                    }
+                })
             };
-            assert_eq!(bits(&x.glyph), bits(&y.glyph));
+            assert_eq!(bits(&x.glyph), bits(&y.glyph), "seed {seed}, text {text:?}");
         }
     }
 }
@@ -117,7 +134,12 @@ pub fn run() {
             ..Default::default()
         };
         let mut v = stock::lines(&mut a, &i, &t, &s, None).unwrap();
-        same(&v, &port::lines(&mut b, &i, &t, &s, None).unwrap());
+        same(
+            &v,
+            &port::lines(&mut b, &i, &t, &s, None).unwrap(),
+            seed,
+            &text,
+        );
         let mut left = a.paragraph(&i, &t, &s).unwrap();
         let mut right = b.paragraph(&i, &t, &s).unwrap();
         s.width = LayoutUnit::from_raw(1024 + (seed % 65536) as i32);
@@ -126,6 +148,8 @@ pub fn run() {
         same(
             &stock::rest(&mut *left, None).unwrap(),
             &port::rest(&mut *right, None).unwrap(),
+            seed,
+            &text,
         );
         let f = whitespace::phase_one(&i, &t);
         let line = &mut v[0];
@@ -148,7 +172,7 @@ pub fn run() {
         assert_eq!(
             stock::law(&v, &f, &t, s.direction),
             port::law(&v, &f, &t, s.direction),
-            "seed {seed}"
+            "seed {seed}, text {text:?}"
         );
         checked += 1;
     }

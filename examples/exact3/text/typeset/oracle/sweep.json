@@ -1,0 +1,298 @@
+{
+  "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "inputs": {
+    "diagnostic.lsrk": "33abd1ea8a1a81c76f269d39c2e5808ce023f8f24f67a8ec58b9a6612f7b01a5",
+    "flow.lsrk": "2c55d24725facde7a7610090b952cb19e2b567dca6825a13b3f52e26489c24f4",
+    "law.lsrk": "517a7e6c82c2b506a68b84a7e558ef22b60b18aa11f7a63c938fc9185e1a6b02",
+    "paragraph.lsrk": "b37e73573259cb0a6bf183536b970bf661352fd2dfea6765c0aff932f337997e",
+    "printable.lsrk": "cb028432664a4f41520ece327e9a9109b078d5ecf8d7f180a84180c5163e3a0a",
+    "types.lsrk": "1100cf07fac0a262fc910848de53f5efa2382fadcfbbd0748ceda1ebc7e02503",
+    "vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+    "tests.lsrk": "94d08dcc899a6579b336720a63ff58bea7542af8df4eaaed283064b8bd0f1fa0",
+    "oracle/replay.lsrk": "186fa2ce430a3f362c24751f090bb036ce4c545d3674f387d494b959ce57aa34",
+    "oracle/vectors.lsrk": "844af95427988434ec5517482fe7e7b9311d8e521003e58a8389dea9243f7a3f",
+    "oracle/vectors.bin.gz": "c40678351d6ad59a1ef7e02880f631b91830a6737a74c6e66bd3d10e93a3d99a",
+    "oracle/wasm.cjs": "dac79fc432fdedc27b1b6046b6d6085079916d8ed7f82fc4eb8679258aef3135",
+    "oracle/probe.sh": "be372c4285e60108a28847efbf21ce927d4f458c286032035138600f6bdede35",
+    "oracle/mutate.py": "1ad2c0bbfd757338dde969c05be539f068207c9b0fde2df38aa57559c87f4d4c",
+    "oracle/sweep.py": "7074a8407e0e1f384b24d0ddbbd61a47c1627c1600699595f2cd1086fc5fd6af",
+    "oracle/join.py": "674adb673d29efc54307eaae60af378f4aeb5d728836254d274e455b94aaa35b"
+  },
+  "samples": {
+    "diagnostic.lsrk": {
+      "seeded": 40,
+      "fast": 37,
+      "refused": 40,
+      "survivors": []
+    },
+    "flow.lsrk": {
+      "seeded": 40,
+      "fast": 27,
+      "refused": 39,
+      "survivors": [
+        [
+          "64",
+          "<",
+          "<="
+        ]
+      ]
+    },
+    "law.lsrk": {
+      "seeded": 40,
+      "fast": 36,
+      "refused": 40,
+      "survivors": []
+    },
+    "paragraph.lsrk": {
+      "seeded": 40,
+      "fast": 25,
+      "refused": 39,
+      "survivors": [
+        [
+          "211",
+          "<",
+          "<="
+        ]
+      ]
+    },
+    "printable.lsrk": {
+      "seeded": 0,
+      "fast": 0,
+      "refused": 0,
+      "survivors": []
+    },
+    "types.lsrk": {
+      "seeded": 0,
+      "fast": 0,
+      "refused": 0,
+      "survivors": []
+    },
+    "vendor/base/text.lsrk": {
+      "seeded": 40,
+      "fast": 7,
+      "refused": 15,
+      "survivors": [
+        [
+          "6",
+          ">=",
+          ">"
+        ],
+        [
+          "7",
+          "a[i]<b[i]",
+          "true"
+        ],
+        [
+          "22",
+          "!=",
+          "=="
+        ],
+        [
+          "25",
+          "same",
+          "false"
+        ],
+        [
+          "34",
+          "s[i]==sep",
+          "false"
+        ],
+        [
+          "35",
+          "n==ends.len",
+          "false"
+        ],
+        [
+          "46",
+          "upper and x>=97 and x<=122",
+          "true"
+        ],
+        [
+          "47",
+          ">=",
+          ">"
+        ],
+        [
+          "95",
+          "<",
+          "<="
+        ],
+        [
+          "97",
+          "<=",
+          "<"
+        ],
+        [
+          "97",
+          "base_word24(data:, i: mid*stride)<=x",
+          "false"
+        ],
+        [
+          "101",
+          "lo==0",
+          "false"
+        ],
+        [
+          "101",
+          "lo==0",
+          "true"
+        ],
+        [
+          "106",
+          "(base_flags(x)&128)==0",
+          "true"
+        ],
+        [
+          "116",
+          "==",
+          "!="
+        ],
+        [
+          "147",
+          "at<s.len",
+          "false"
+        ],
+        [
+          "159",
+          "==",
+          "!="
+        ],
+        [
+          "159",
+          ">",
+          ">="
+        ],
+        [
+          "160",
+          "==",
+          "!="
+        ],
+        [
+          "172",
+          "<=",
+          "<"
+        ],
+        [
+          "210",
+          "!=",
+          "=="
+        ],
+        [
+          "217",
+          "<=",
+          "<"
+        ],
+        [
+          "217",
+          ">",
+          ">="
+        ],
+        [
+          "219",
+          "==",
+          "!="
+        ],
+        [
+          "223",
+          "upper",
+          "false"
+        ]
+      ]
+    }
+  },
+  "retained": [
+    "planned 92",
+    "rejected 1 replay",
+    "rejected 2 replay",
+    "rejected 3 replay",
+    "rejected 4 replay",
+    "rejected 5 replay",
+    "rejected 6 replay",
+    "rejected 7 replay",
+    "rejected 8 replay",
+    "rejected 9 replay",
+    "rejected 10 replay",
+    "rejected 11 replay",
+    "rejected 12 replay",
+    "rejected 13 replay",
+    "rejected 14 replay",
+    "rejected 15 replay",
+    "rejected 16 replay",
+    "rejected 17 replay",
+    "rejected 18 replay",
+    "rejected 19 replay",
+    "rejected 20 replay",
+    "rejected 21 replay",
+    "rejected 22 replay",
+    "rejected 23 replay",
+    "rejected 24 replay",
+    "rejected 25 replay",
+    "rejected 26 replay",
+    "rejected 27 replay",
+    "rejected 28 replay",
+    "rejected 29 replay",
+    "rejected 30 replay",
+    "rejected 31 replay",
+    "rejected 32 replay",
+    "rejected 33 replay",
+    "rejected 34 replay",
+    "rejected 35 replay",
+    "rejected 36 replay",
+    "rejected 37 replay",
+    "rejected 38 replay",
+    "rejected 39 replay",
+    "rejected 40 replay",
+    "rejected 41 replay",
+    "rejected 42 replay",
+    "rejected 43 replay",
+    "rejected 44 replay",
+    "rejected 45 replay",
+    "rejected 46 replay",
+    "rejected 47 replay",
+    "rejected 48 replay",
+    "rejected 49 replay",
+    "rejected 50 replay",
+    "rejected 51 replay",
+    "rejected 52 replay",
+    "rejected 53 replay",
+    "rejected 54 replay",
+    "rejected 55 replay",
+    "rejected 56 replay",
+    "rejected 57 replay",
+    "rejected 58 replay",
+    "rejected 59 replay",
+    "rejected 60 replay",
+    "rejected 61 replay",
+    "rejected 62 replay",
+    "rejected 63 replay",
+    "rejected 64 replay",
+    "rejected 65 replay",
+    "rejected 66 replay",
+    "rejected 67 replay",
+    "rejected 68 replay",
+    "rejected 69 replay",
+    "rejected 70 replay",
+    "rejected 71 replay",
+    "rejected 72 replay",
+    "rejected 73 replay",
+    "rejected 74 replay",
+    "rejected 75 replay",
+    "rejected 76 replay",
+    "rejected 77 replay",
+    "rejected 78 replay",
+    "rejected 79 replay",
+    "rejected 80 replay",
+    "rejected 81 replay",
+    "rejected 82 replay",
+    "rejected 83 replay",
+    "rejected 84 replay",
+    "rejected 85 replay",
+    "rejected 86 replay",
+    "rejected 87 replay",
+    "rejected 88 replay",
+    "rejected 89 replay",
+    "rejected 90 replay",
+    "rejected 91 replay",
+    "rejected 92 replay"
+  ]
+}

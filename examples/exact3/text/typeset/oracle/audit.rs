@@ -18,6 +18,83 @@ pub fn cases(mut compare: impl FnMut(&[Line], &Flow, &[TextStyle])) {
         white_space: WhiteSpace::Pre,
         ..Default::default()
     }];
+    let offer = Settings {
+        width: LayoutUnit::from_raw(64000),
+        ..Default::default()
+    };
+    for (text, mode) in [
+        ("\nab", WhiteSpace::Pre),
+        ("\n\nab", WhiteSpace::PreWrap),
+        ("\nab", WhiteSpace::PreLine),
+    ] {
+        let items = Items::plain(text);
+        let styles = [TextStyle {
+            white_space: mode,
+            ..Default::default()
+        }];
+        let f = whitespace::phase_one(&items, &styles);
+        let mut lines = stock::lines(&mut engine, &items, &styles, &offer, None).unwrap();
+        stock::law(&lines, &f, &styles, Direction::Ltr).unwrap();
+        compare(&lines, &f, &styles);
+        let mut first = lines.remove(0);
+        let next = &mut lines[0];
+        next.bytes.start = first.bytes.start;
+        next.source.start = first.source.start;
+        first.text_ranges.append(&mut next.text_ranges);
+        next.text_ranges = first.text_ranges;
+        let forced = mode == WhiteSpace::PreWrap;
+        assert_eq!(
+            stock::law(&lines, &f, &styles, Direction::Ltr),
+            Err(format!(
+                "line 0 is forced: {forced}, and its hard breaks say otherwise"
+            ))
+        );
+        compare(&lines, &f, &styles);
+    }
+
+    // The public builder accepts independent source origins for adjacent runs.
+    for start in 0..=3 {
+        let mut i = Items::default();
+        i.push_text("a\n", 0, 0);
+        i.push_text("b", start, 0);
+        let f = whitespace::phase_one(&i, &pre);
+        let lines = stock::lines(&mut engine, &i, &pre, &offer, None).unwrap();
+        assert_eq!(lines.len(), 2);
+        assert_eq!(lines[0].source.end, 2);
+        assert_eq!(lines[1].source, start..start + 1);
+        let result = stock::law(&lines, &f, &pre, Direction::Ltr);
+        if start < 2 {
+            let src = &lines[1].source;
+            assert_eq!(
+                result,
+                Err(format!(
+                    "line 1 has source {src:?} where its cells' is {src:?}"
+                ))
+            );
+        } else {
+            result.unwrap();
+        }
+        compare(&lines, &f, &pre);
+    }
+
+    let items = Items::plain("e\u{301}");
+    let flow = whitespace::phase_one(&items, &pre);
+    let lines = stock::lines(&mut engine, &items, &pre, &offer, None).unwrap();
+    for delta in -3i32..=3 {
+        let mut v = lines.clone();
+        let first = &v[0].glyphs[0];
+        let pen = first.inline.raw() + (first.glyph.advance * 64.) as i32;
+        assert_eq!(pen, 1024);
+        let mut next = first.clone();
+        next.inline = LayoutUnit::from_raw(pen + delta);
+        v[0].glyphs.insert(1, next);
+        assert_eq!(
+            stock::law(&v, &flow, &pre, Direction::Ltr).is_ok(),
+            delta.abs() <= 2
+        );
+        compare(&v, &flow, &pre);
+    }
+
     let mut make =
         |i: &Items, t: &[TextStyle]| stock::lines(&mut engine, i, t, &settings, None).unwrap();
     let high = 1usize << 32;

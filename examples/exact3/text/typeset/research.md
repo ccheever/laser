@@ -158,3 +158,29 @@ The shared host was noisy. The medians were 8227, 18995, 8311 respectively.
 Peak requested live bytes were 384 for Rust and 4,024 for K.
 The unmetered 60,000-glyph Hebrew law call took 1,182 microseconds
 in Rust and 9,799 in K, including projection.
+
+## Round 3
+
+The first 15 crate tests accepted the four audit edits independently.
+Adding 17 observations from the unmodified Rust crate and testing a
+truncated packet directly refused all four. Items::push_text exposes
+the one-byte overlap through independent source offsets. No private
+Flow field needs to be changed. K also owns the transition from the
+open reply to a ready collection or refusal. The open trait call itself
+remains a Rust effect. Lean approved 272 of 578 production sites on
+both targets. There were 17 crate tests and two base regressions.
+
+The same release workload on the audit pin gave these microseconds
+in Rust, K, Rust control order. The three medians were 4649, 10453, 4673.
+
+```
+4668 10770 4542
+4649 10453 4643
+4506 10840 4684
+4589 10485 4566
+4633 10109 4690
+4703 10224 4673
+4697 10237 4752
+```
+
+Peak requested bytes were 384 for Rust and 4,024 for K.

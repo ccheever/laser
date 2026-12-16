@@ -1,7 +1,6 @@
 file	line	was	became	reason
 flow.lsrk	64	<	<=	The enclosing x!=y guard excludes equality, so < and <= agree.
-paragraph.lsrk	122	>	>=	Kind 3 returns TYPESET_RESOLVE before either comparison.
-paragraph.lsrk	202	<	<=	The sole caller enters only on STORE, where count is strictly below the lent length.
+paragraph.lsrk	211	<	<=	The sole caller enters only on STORE, where count is strictly below the lent length.
 vendor/base/text.lsrk	6	>=	>	Outside base_scalar and base_emit. The production join excludes this function.
 vendor/base/text.lsrk	7	a[i]<b[i]	true	Outside base_scalar and base_emit. The production join excludes this function.
 vendor/base/text.lsrk	22	!=	==	Outside base_scalar and base_emit. The production join excludes this function.
