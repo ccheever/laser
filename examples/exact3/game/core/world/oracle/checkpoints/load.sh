@@ -6,6 +6,7 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 (
     cd "$here/../../.."
     mapfile -t parts < base/join
+    python3 "$here/../save_name.py"
     cat "${parts[@]}" delivery/reader.lsrk delivery/vendor/game/data/{codec,shape}.lsrk \
         saves/{head,parse}.lsrk world/vendor/game/store/{types,query/dense,store/allocator,base/page/table,base/page/decode}.lsrk \
         world/dense/{geometry,twins,digest}.lsrk "$here/load.lsrk"

@@ -3050,3 +3050,33 @@ compilation of exact-game-hosted with “No space left on device”.
 The previous K probes passed. No source change requested for that
 resource failure. The later combined run has a fresh target and
 will repeat the group check.
+
+## Scalar arguments and Saves in standalone builds
+
+### History
+
+The standalone provider closure called gc_wire_decode, gc_wire_encode
+and gc_wire_reason without definitions (LSR0102 in the World scratch
+edges driver). oracle/shared.py now includes the registered scalar
+and resource codecs by default. Keep History's vendor wire and the
+Delivery reader in the same closure. No separate copy of argwire is
+needed. The module graph still imports the sibling directly.
+
+### Content
+
+Use the default joined() with base/data.join and the History wire
+helpers from oracle/base/wire_provider.py as in your current check.
+This supplies gc_wire_decode and gc_wire_encode to roots and ordinary.
+Use joined(wire=False) only for clients without the Data codec.
+
+### Views
+
+The default joined() now includes the two codec siblings. Keep the
+wire helper prelude in oracle/adapter/join.py. Avoid a second copy
+of argwire when assembling the standalone replay.
+
+### Saves
+
+World now includes gc_saves_name from plan.lsrk in five isolated
+frame parsers. The scratch edges driver uses History's transitive
+selection of head, parse and plan. No parser changes requested.

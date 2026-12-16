@@ -2881,3 +2881,21 @@ and high-bit gaps. The final tests resume changed_subtrees after a
 full active bank and walk masks at slots 62, 63, 126 and 127.
 The capped sweep refused 37/40 edits with no timeout. The remaining
 edits only scan already consumed or zero bits. See the shared ledger.
+
+### World frame clients and the standalone codec closure
+
+On the frozen build at 390cfb8a83 the first World staging replay
+failed with LSR0102 for gc_saves_name. The Saves parser now calls
+the comparison in plan.lsrk. The five direct World parser clients
+include that exact declaration privately, while the scratch edges
+client obtains the parser and the comparator together from History.
+That exposed three missing scalar codec operations in the standalone
+History closure. All current default callers of oracle/shared.py
+supply the History wire helpers, so joined() now includes the codecs.
+
+At compiler 3214567e the repaired staging client replayed all 2,456
+original bytes in Wasm with 886 of 1,500 sites approved by Lean. The
+native test passed on all three arms. All ten targeted faults were
+rejected. The generated checkpoints, notes, drift and scratch restore
+modules passed laser check. These targeted results leave the full
+World rerun outstanding.

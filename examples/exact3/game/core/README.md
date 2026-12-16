@@ -1035,7 +1035,7 @@ The 5,190 lines of oracle/base code and 2,066 lines of oracle/adapter
 code are scaffolding, excluded from Rust coverage. Of the latter, 1,219
 lines bridge Rust calls, 108 exercise the adapter and 739 prepare
 and run the overlay and bypass checks.
-Another 773 lines in oracle/ build and diagnose the join, probe imports,
+Another 774 lines in oracle/ build and diagnose the join, probe imports,
 verify the tools and count scaffolding. The 175 lines in oracle/ledger.py
 validate group coverage against receipts and print a new aggregate CSV.
 The combined check emits coverage.csv in its output directory. The

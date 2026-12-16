@@ -66,11 +66,12 @@ def with_meter(world_types):
     return world_types.replace(original, '\n' * original.count('\n'), 1)
 
 
-def joined(*, meter=False, wire=False, looks=False, content=False, loadhooks=False, reads=False, saves=False):
+def joined(*, meter=False, wire=True, looks=False, content=False, loadhooks=False, reads=False, saves=False):
     """Project shared sources into a standalone group with the given dependencies.
 
-    The default group has Store's original GsPresentWork and no History
-    diagnostic helpers. The root join reads the full manifest separately.
+    The default group has Store's original GsPresentWork and History
+    diagnostic helpers. Set wire=False when omitting the Data codec.
+    The root join reads the full manifest separately.
     """
     excluded = set()
     if not looks:

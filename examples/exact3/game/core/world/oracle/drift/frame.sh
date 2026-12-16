@@ -7,6 +7,7 @@ sha256sum -c "$here/frame.sha256"
 (
     cd "$here/../../.."
     mapfile -t parts < base/join
+    python3 "$here/../save_name.py"
     cat "${parts[@]}" delivery/reader.lsrk delivery/vendor/game/data/{codec,shape}.lsrk \
         saves/{head,parse,write}.lsrk world/vendor/game/store/{types,query/dense,store/allocator,save/staged}.lsrk \
         world/dense/{geometry,twins,digest}.lsrk world/{world,staged,body_pages}.lsrk \
