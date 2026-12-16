@@ -14,34 +14,54 @@ use std::path::Path;
 /// for *all* modules used for checked instruction selection. Unrelated
 /// APIs cannot construct a checked selection from an unbound mask.
 pub struct BoundModule<'a> {
-    module: &'a IrModule,
+    module: IrModule,
+    source: &'a str,
+    variants: Vec<laser_syntax::compact::AsmVariant>,
+    ir_hash: String,
     mask: LeanCheckMask,
     witness: String,
     verdict: String,
 }
 
 impl<'a> BoundModule<'a> {
+    // @ref LLP 0046.025#revision — keep the entire declaration list and
+    // elaborated body together. A client cannot drop an unselected
+    // declaration or attach a different list after portable replay.
     pub fn check(
-        module: &'a mut IrModule,
+        name: &str,
+        source: &'a str,
         bin: &Path,
         file: &Path,
-        ir_hash: &str,
-        spec_hash: &str,
+        hashes: fn(&IrModule, &str) -> (String, String),
     ) -> Result<Self, String> {
         use crate::lean_mask::{LeanInput, bound_mask};
-        if module.has_errors() {
-            return Err("cannot verify an invalid module".into());
+        use laser_syntax::compact::{has_native_import, lower_selection};
+        if has_native_import(source) {
+            return Err("expected standalone K without imports".into());
         }
+        let (beam, variants) = lower_selection(source)?;
+        let mut module = laser_ir::elaborate_k(name, &beam, &[], None).0;
+        if module.has_errors() {
+            return Err(module
+                .diagnostics
+                .iter()
+                .map(|d| format!("{} {}", d.code, d.message))
+                .collect::<Vec<_>>().join("\n"));
+        }
+        if !module.functions.iter().any(|f| f.export_abi) {
+            return Err("expected an exported entry".into());
+        }
+        let (ir_hash, spec_hash) = hashes(&module, &beam);
         let (witness, total_sites, table) =
-            build_module_lsrw_with_diags(module, ir_hash, spec_hash);
+            build_module_lsrw_with_diags(&module, &ir_hash, &spec_hash);
         std::fs::write(file, &witness).map_err(|e| e.to_string())?;
         let input = LeanInput {
             path: file.into(),
             witness,
             total_sites,
         };
-        let (mask, witness, verdict) = bound_mask(module, bin, input)?;
-        let failures = strict_failures(module, &mask);
+        let (mask, witness, verdict) = bound_mask(&mut module, bin, input)?;
+        let failures = strict_failures(&module, &mask);
         if !failures.is_empty() {
             return Err(format!(
                 "Lean certification failed: {}",
@@ -57,6 +77,9 @@ impl<'a> BoundModule<'a> {
             }
         }
         Ok(Self {
+            source,
+            variants,
+            ir_hash,
             module,
             mask,
             witness,
@@ -70,8 +93,17 @@ impl<'a> BoundModule<'a> {
         &self.verdict
     }
 
+    pub fn source(&self) -> &str {
+        self.source
+    }
+    pub fn variants(&self) -> &[laser_syntax::compact::AsmVariant] {
+        &self.variants
+    }
+    pub fn ir_hash(&self) -> &str {
+        &self.ir_hash
+    }
     pub fn module(&self) -> &IrModule {
-        self.module
+        &self.module
     }
     pub fn mask(&self) -> &LeanCheckMask {
         &self.mask

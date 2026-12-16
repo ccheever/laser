@@ -54,6 +54,9 @@ mod inline_import;
 #[cfg(all(target_arch="aarch64",any(target_os="macos",target_os="linux")))]
 #[path = "outcomes/selected_words.rs"]
 mod selected_words;
+#[cfg(all(target_arch="aarch64",any(target_os="macos",target_os="linux")))]
+#[path = "outcomes/only_blocks.rs"]
+mod only_blocks;
 #[path = "outcomes/vx.rs"]
 mod vx;
 #[path = "outcomes/roots.rs"]

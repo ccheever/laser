@@ -46,9 +46,88 @@ pub struct Selection {
     pub outputs: Vec<usize>,
 }
 
+// @ref LLP 0046.025#revision — validate the complete declaration
+// set even if all implementations will use portable K.
+struct Block<'a> {
+    variant: &'a AsmVariant,
+    leaf: &'a laser_syntax::compact::MachineLeaf,
+    function: &'a laser_ir::IrFunction,
+    row: Option<&'a laser_ir::RecordDef>,
+}
+
+fn blocks<'a>(module: &'a BoundModule<'_>) -> Result<Vec<Block<'a>>, String> {
+    let variants = module.variants();
+    let module = module.module();
+    if !(1..=32).contains(&variants.len())
+        || !module.imported_fns.is_empty()
+        || !module.imported_roms.is_empty()
+        || !module.externs.is_empty()
+        || module.functions.iter().any(|f| {
+            f.certify
+                != laser_ir::CertifySet {
+                    no_alloc: f.certify.no_alloc,
+                    ..Default::default()
+                }
+        })
+    {
+        return Err("expected a standalone module with 1–32 Arm64 fixed bodies and only no_alloc certificates".into());
+    }
+    let mut names = BTreeSet::new();
+    let mut result = Vec::new();
+    for variant in variants {
+        let name = variant.function();
+        let leaf = variant
+            .fixed()
+            .ok_or("expected fixed or block instructions")?;
+        if variant.arch() != "arm64" || !names.insert(name) {
+            return Err("expected one Arm64 machine body per selection".into());
+        }
+        let f = module
+            .functions
+            .iter()
+            .find(|f| f.name == name)
+            .ok_or("unknown selection")?;
+        let reserved = format!("__k_fixed_{name}");
+        if module.functions.iter().any(|g| g.name == reserved) {
+            return Err("fixed symbol collision".into());
+        }
+        let row = validate(module, f, variant, leaf)?;
+        result.push(Block {
+            variant,
+            leaf,
+            function: f,
+            row,
+        });
+    }
+    Ok(result)
+}
+
+pub fn emit_portable_blocks(
+    module: &BoundModule<'_>,
+    opts: crate::EmitOptions,
+    record: Option<&str>,
+) -> Result<crate::EmittedBundle, String> {
+    crate::assembly::standalone(module.module(), &opts)?;
+    blocks(module)?;
+    let mut result = if let Some(name) = record {
+        if module.variants().iter().any(|v| v.function() == name) {
+            return Err(format!(
+                "cannot apply --inline-record to assembly function {name}"
+            ));
+        }
+        crate::emit_named_record(module.module(), name, opts)
+    } else {
+        crate::try_emit_module(module.module(), opts)
+    }?;
+    result.c_source.push('\n');
+    result.c_source.push_str(super::TARGET_CHECK);
+    Ok(result)
+}
+
 pub struct Proved<'a> {
     module: &'a IrModule,
-    variants: &'a [AsmVariant],
+    variants: Vec<AsmVariant>,
+    portable: Vec<String>,
     script: String,
     reports: String,
     selections: Vec<Selection>,
@@ -57,28 +136,28 @@ pub struct Proved<'a> {
 impl<'a> Proved<'a> {
     pub fn check(
         module: &'a BoundModule<'_>,
-        variants: &'a [AsmVariant],
+        only: Option<&str>,
         file: &Path,
-        source_digest: &str,
         digest: fn(&[u8]) -> String,
     ) -> Result<Self, String> {
-        let module = module.module();
-        if !(1..=32).contains(&variants.len())
-            || !module.imported_fns.is_empty()
-            || !module.imported_roms.is_empty()
-            || !module.externs.is_empty()
-            || module.functions.iter().any(|f| {
-                f.certify
-                    != laser_ir::CertifySet {
-                        no_alloc: f.certify.no_alloc,
-                        ..Default::default()
-                    }
-            })
-        {
-            return Err("expected a standalone module with 1–32 Arm64 fixed bodies and only no_alloc certificates".into());
+        let all = blocks(module)?;
+        let source_digest = digest(module.source().as_bytes());
+        let mut requested = BTreeSet::new();
+        if let Some(names) = only {
+            for name in names.split(',') {
+                if !all.iter().any(|b| b.function.name == name) {
+                    return Err(format!(
+                        "--asm-only expects a declared Arm64 alternative, got {name:?}"
+                    ));
+                }
+                if !requested.insert(name) {
+                    return Err(format!("duplicate --asm-only function {name}"));
+                }
+            }
         }
+        let module = module.module();
         let valid = |s: &str| s.len() == 64 && s.bytes().all(|c| c.is_ascii_hexdigit());
-        if !valid(source_digest) {
+        if !valid(&source_digest) {
             return Err("invalid selection identity".into());
         }
         let version = PIN
@@ -88,22 +167,30 @@ impl<'a> Proved<'a> {
         let mut script = format!(
             "{MODEL}\n-- Source BLAKE3 {source_digest}\n#guard Lean.versionString == \"{version}\"\n{CLAIM}"
         );
-        let mut names = BTreeSet::new();
         let mut selections = Vec::new();
-        for (i, variant) in variants.iter().enumerate() {
+        let mut variants = Vec::new();
+        let mut portable = Vec::new();
+        for (index, block) in all.into_iter().enumerate() {
+            let Block {
+                variant,
+                leaf,
+                function: f,
+                row,
+            } = block;
             let name = variant.function();
-            let leaf = variant
-                .fixed()
-                .ok_or("expected fixed or block instructions")?;
-            if variant.arch() != "arm64" || !names.insert(name) {
-                return Err("expected one Arm64 machine body per selection".into());
+            let selected = only.is_none() || requested.contains(name);
+            // Bind identical packets under different names to different
+            // reports. Encode names as bytes, never Lean identifiers.
+            script.push_str(&format!(
+                "\n-- Alternative {index} {:?} selected {selected}\n",
+                name.as_bytes()
+            ));
+            if !selected {
+                portable.push(name.to_owned());
+                continue;
             }
-            let f = module
-                .functions
-                .iter()
-                .find(|f| f.name == name)
-                .ok_or("unknown selection")?;
-            let row = validate(module, f, variant, leaf)?;
+            variants.push(variant.clone());
+            let i = selections.len();
             let bytes = leaf.read_bytes();
             let k = portable::extract(f, bytes, row).map_err(|e| format!("{name}: {e}"))?;
             let inputs = leaf.input_registers();
@@ -160,6 +247,9 @@ impl<'a> Proved<'a> {
                 outputs,
             });
         }
+        if variants.is_empty() || only.is_some() && variants.len() != requested.len() {
+            return Err("incomplete Arm64 selection".into());
+        }
         script.push_str("\nend Laser.Machine\n");
         let tag = digest(script.as_bytes());
         if !valid(&tag) {
@@ -171,6 +261,7 @@ impl<'a> Proved<'a> {
         Ok(Self {
             module,
             variants,
+            portable,
             script,
             reports,
             selections,
@@ -178,7 +269,10 @@ impl<'a> Proved<'a> {
     }
 
     pub(crate) fn inputs(&self) -> (&IrModule, &[AsmVariant]) {
-        (self.module, self.variants)
+        (self.module, &self.variants)
+    }
+    pub fn portable(&self) -> &[String] {
+        &self.portable
     }
     pub fn script(&self) -> &str {
         &self.script

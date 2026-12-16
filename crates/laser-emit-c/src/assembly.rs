@@ -243,8 +243,30 @@ pub fn emit_proved_assembly(
     opts: EmitOptions,
     record: Option<&str>,
 ) -> Result<EmittedBundle, String> {
+    // @ref LLP 0046.025#revision — selected and portable declarations
+    // are both excluded as ordinary inlining targets.
+    if let Some(name) = record && proof.portable().iter().any(|n| n == name) {
+        return Err(format!("cannot apply --inline-record to assembly function {name}"));
+    }
     let (m, variants) = proof.inputs();
     render(m, variants, "arm64", false, opts, record, Some(proof))
+}
+
+pub(crate) fn standalone(m: &IrModule, opts: &EmitOptions) -> Result<(), String> {
+    if !m.imported_fns.is_empty()
+        || !m.imported_roms.is_empty()
+        || !m.externs.is_empty()
+        || m.has_errors()
+        || opts.header_inline
+        || !opts.static_internal
+        || opts.guard_loops
+        || opts.guard_sums
+        || opts.audit_deleted_checks
+        || !crate::is_valid_symbol_prefix(&opts.symbol_prefix)
+    {
+        return Err("use a standalone native module without loop specialization or audit".into());
+    }
+    Ok(())
 }
 
 fn render(
@@ -259,19 +281,7 @@ fn render(
     if variants.is_empty() {
         return Err("no unsafe asm alternatives in this module".into());
     }
-    if !m.imported_fns.is_empty()
-        || !m.imported_roms.is_empty()
-        || !m.externs.is_empty()
-        || m.has_errors()
-        || opts.header_inline
-        || !opts.static_internal
-        || opts.guard_loops
-        || opts.guard_sums
-        || opts.audit_deleted_checks
-        || !crate::is_valid_symbol_prefix(&opts.symbol_prefix)
-    {
-        return Err("use a standalone native module without loop specialization or audit".into());
-    }
+    standalone(m, &opts)?;
     if proof.is_none() && m.functions
         .iter()
         .any(|f| f.certify != CertifySet::default())

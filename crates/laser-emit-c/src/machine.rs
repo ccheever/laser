@@ -164,7 +164,9 @@ pub(super) fn validate<'a>(
                     ));
                 }
             }
-            if row.fields.len() != leaf.output_registers().len() {
+            if !(2..=6).contains(&row.fields.len())
+                || row.fields.len() != leaf.output_registers().len()
+            {
                 return Err(format!("K line {}: extra output for {name}", v.line()));
             }
             Some(row)
@@ -284,6 +286,12 @@ fn register_block(body: &mut String, leaf: &MachineLeaf, text: &str, args: &[Str
     }
 }
 
+pub(super) const TARGET_CHECK: &str = r#"#if !defined(__clang__) || defined(__arm64e__) || !defined(__AARCH64EL__) || !defined(__ARM_NEON) || !defined(__ARM_FEATURE_UNALIGNED) || !defined(__LP64__)
+#error Unsupported fixed Arm64 target
+#endif
+_Static_assert(sizeof(uintptr_t) == 8, "fixed Arm64 pointer width");
+"#;
+
 pub(super) fn render(
     f: &IrFunction,
     leaf: &MachineLeaf,
@@ -306,19 +314,17 @@ pub(super) fn render(
         .code()
         .iter()
         .map(|(s, word)| {
-            if literal_words { format!(".inst 0x{word:08x}") } else { s.clone() }
+            if literal_words {
+                format!(".inst 0x{word:08x}")
+            } else {
+                s.clone()
+            }
         })
         .collect::<Vec<_>>()
         .join("\\n\\t");
     // A single basic asm statement owns the return. The public ABI still
     // goes through a regular status-returning C function with a real call.
-    let mut prelude = String::from(
-        r#"#if !defined(__clang__) || defined(__arm64e__) || !defined(__AARCH64EL__) || !defined(__ARM_NEON) || !defined(__ARM_FEATURE_UNALIGNED) || !defined(__LP64__)
-#error Unsupported fixed Arm64 target
-#endif
-_Static_assert(sizeof(uintptr_t) == 8, "fixed Arm64 pointer width");
-"#,
-    );
+    let mut prelude = String::from(TARGET_CHECK);
     if !leaf.block() {
         writeln!(
             prelude,

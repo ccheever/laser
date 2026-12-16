@@ -6,7 +6,7 @@ mod arena_loop;
 mod assembly;
 mod machine;
 pub use machine::portable::packet as machine_packet;
-pub use machine::proof::Proved as ProvedAssembly;
+pub use machine::proof::{Proved as ProvedAssembly, emit_portable_blocks};
 pub use assembly::emit_proved_assembly;
 #[cfg(test)]
 mod assembly_tests;

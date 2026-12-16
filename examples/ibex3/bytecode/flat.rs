@@ -52,6 +52,7 @@ pub(super) fn read(code: &[u8], pc: usize) -> Instruction {
     let wire = code[pc];
     let index = usize::from(wire) * 2;
     let n = usize::from(TABLE[index] & 15);
+    #[cfg(not(feature = "choices"))]
     let shape = TABLE[index] >> 4;
     let mut r = Instruction {
         pc: pc as u64,
@@ -66,6 +67,10 @@ pub(super) fn read(code: &[u8], pc: usize) -> Instruction {
         r.status = 3;
         return r;
     };
+    // @ref LLP 0046.025#decision-test — give optimized Rust the
+    // delayed shape computation, retaining the same table and checks.
+    #[cfg(feature = "choices")]
+    let shape = TABLE[index] >> 4;
     r.width = n as u8;
     r.op = TABLE[index + 1];
     let word = |at| u32::from_le_bytes(bytes[at..at + 4].try_into().unwrap());

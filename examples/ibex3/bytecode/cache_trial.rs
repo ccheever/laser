@@ -205,8 +205,37 @@ fn full_rows(code: &[u8], expected: &[DecodedInst]) {
         verify!(selected);
         verify!(allwords);
     }
+    #[cfg(feature = "choices")]
+    {
+        use choices::*;
+        let mut control = vec![k::Instruction::default(); expected.len()];
+        let batch = flat::all(code, &mut control);
+        assert_eq!(
+            (batch.pc as usize, batch.status, batch.count as usize),
+            (code.len(), 0, expected.len())
+        );
+        for (&row, &inst) in control.iter().zip(expected) {
+            assert_eq!(row, flatten(inst));
+        }
+        verify!(same);
+        verify!(selected);
+        verify!(sourcebits);
+        verify!(retained);
+        verify!(split);
+        verify!(late);
+        verify!(port);
+        verify!(width);
+        verify!(rest);
+        verify!(both);
+        verify!(earlyport);
+        verify!(earlywidth);
+        verify!(earlyrest);
+        verify!(earlyboth);
+    }
 }
 
+#[cfg(feature = "choices")]
+mod choices;
 #[cfg(feature = "imports")]
 mod imports;
 #[cfg(feature = "selection")]
@@ -220,6 +249,8 @@ fn check(code: &[u8]) {
     imports::verify(code, want);
     #[cfg(feature = "selection")]
     selection::verify(code, want);
+    #[cfg(feature = "choices")]
+    choices::verify(code, want);
     for result in [
         typed(code),
         direct_rust(code),
@@ -351,7 +382,9 @@ fn run(action: &str, name: &str, codes: &[&[u8]]) {
     imports::measure(action, name, codes, &ready);
     #[cfg(feature = "selection")]
     selection::measure(action, name, codes, &ready);
-    #[cfg(not(any(feature = "imports", feature = "selection")))]
+    #[cfg(feature = "choices")]
+    choices::measure(action, name, codes, &ready);
+    #[cfg(not(any(feature = "imports", feature = "selection", feature = "choices")))]
     baseline(action, name, codes, &ready);
 }
 

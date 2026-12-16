@@ -35,7 +35,48 @@ def engine(root):
     return result
 
 
-def build(work, checked_words):
+# @ref LLP 0046.025#revision — fix the whole source and choose
+# the large body and the tail independently.
+CHOICES = {"scalar": [], "small": ["high16"], "wide": ["high64"], "direct": ["high16", "high64"]}
+
+
+def build_choices(work, direct):
+    src = work / "windows.lsrk"
+    text = direct.replace("  facets no_gc, fuel", "  facets no_gc, fuel\n  certify no_alloc")
+    if text.count("certify no_alloc") != 1:
+        raise ValueError("review allocation request")
+    src.write_text(text)
+    print("scanner choices", flush=True)
+    checked = None
+    for name, functions in CHOICES.items():
+        d = work / name
+        lib = f"lib{name}.a"
+        args = [LASER, "build", src, "--release", "--symbol-prefix", name + "_",
+                "--emit-abi", d, "--static-lib", d/lib, "--json",
+                "--prove-asm" if functions else "--portable-blocks"]
+        if len(functions) == 1:
+            args += ["--asm-only", functions[0]]
+        report = json.loads(subprocess.check_output(args))
+        facts = tuple(report[k + "_blake3"] for k in ("source", "ir", "witness", "mask"))
+        if checked is None:
+            checked = facts
+        asm = report["assembly"]
+        sites = sum(2 if k == "high16" else 8 for k in functions)
+        if (facts != checked or asm["portable"] != [k for k in CHOICES["direct"] if k not in functions]
+                or [s["function"] for s in asm["selections"]] != functions
+                or report["prefix_guards"] != len(functions) or report["displaced_prefix_sites"] != sites
+                or json.loads((d/"selection.json").read_text()) != report):
+            raise ValueError("scanner proof or selection changed")
+        emitted, elided = report["checks_emitted"], report["checks_elided"]
+        print("choice", name, "guards", len(functions), "displaced", sites, "kept", emitted,
+              "omitted", elided, report["elapsed_ms"], "ms incl", report["proof_ms"], "proof ms",
+              sum(f.stat().st_size for f in d.iterdir()), "bytes", *facts, flush=True)
+        (d/lib).rename(work/lib)
+        (d/"windows.rs").rename(work/f"{name}.rs")
+        yield name
+
+
+def build(work, checked_words, choices):
     vector = (DIRECT / "ascii.lsrk").read_text()
     direct = (DIRECT / "windows.lsrk").read_text()
     narrow = direct[:direct.index("fn high64")] + direct[direct.index("@export_abi"):]
@@ -43,14 +84,18 @@ def build(work, checked_words):
     bad = direct.replace("v4.16b, v0.16b, v3.16b", "v4.16b, v0.16b, v0.16b")
     if bad == direct:
         raise ValueError("negative mutation no longer applies")
+    if choices:
+        yield from build_choices(work, direct)
     for name, body, flag in [
             ("portable", vector, "--lean"), ("checked", vector, "--force-all-checks"),
             ("scalar", direct, "--force-all-checks"), ("narrow", narrow, "--asm"),
             ("direct", direct, "--asm"), ("replay", direct, "--check-asm"),
             ("bad", bad, "--check-asm")]:
+        if choices and name in CHOICES:
+            continue
         src = work / f"{name}.lsrk"
         # @ref LLP 0046.023#revision — keep the same reference and certificate.
-        if checked_words and name in ("direct", "narrow", "scalar"):
+        if (checked_words or choices) and name in ("direct", "narrow", "scalar"):
             body = body.replace("  facets no_gc, fuel", "  facets no_gc, fuel\n  certify no_alloc")
             if body.count("certify no_alloc") != 1:
                 raise ValueError("review scanner allocation request")
@@ -89,7 +134,7 @@ def build(work, checked_words):
         yield name
 
 
-def inspect(exe, names, hybrid):
+def inspect(exe, names, hybrid, choices):
     labels = {f"_{n}_scan" for n in names}
     if hybrid:
         labels.add("_ibex_vm_simd_is_ascii_simd")
@@ -104,12 +149,20 @@ def inspect(exe, names, hybrid):
     for label, listing in parts:
         words = [s.split()[1] for s in listing.splitlines()]
         calls = len(re.findall(r"\b(?:blr|bl|br)\b", listing))
-        if label in ("_direct_scan", "_replay_scan", "_narrow_scan", "_bad_scan"):
-            module = label[1:-5]
-            source = (exe.parent / f"{module}.lsrk").read_text()
+        module = label[1:-5]
+        if module in ("direct", "replay", "narrow", "bad", "small", "wide"):
+            selected = CHOICES.get(module) if choices else None
+            source = (exe.parent / ("windows.lsrk" if selected else f"{module}.lsrk")).read_text()
+            seen = []
+            function = None
             for line in source.splitlines():
+                if line.startswith("fn "):
+                    function = line[3:].split("(")[0]
+                if selected and function not in selected:
+                    continue
                 if "unsafe asm" not in line:
                     continue
+                seen.append(function)
                 ops = re.findall(r'"([^"]+)"', line)
                 raw = subprocess.check_output(["llvm-mc", "-triple=aarch64", "-show-encoding"],
                                               input="\n".join(ops)+"\n", text=True)
@@ -118,6 +171,8 @@ def inspect(exe, names, hybrid):
                 hits = sum(words[i:i+len(seq)] == seq for i in range(len(words)))
                 if len(seq) != len(ops) or not seq or not hits or calls:
                     raise ValueError(f"missing inline sequence in {label}, {hits} hits {calls} calls")
+            if selected and seen != selected:
+                raise ValueError(f"missing function in {label}")
         print("site", label, len(words)*4, "bytes", calls, "calls", flush=True)
     print("linked scan", hashlib.sha256(exe.read_bytes()).hexdigest(), flush=True)
 
@@ -130,7 +185,7 @@ def run(args, work):
         output = work / f"{name}.ibc"
         subprocess.run([libs["ibex3c"], root/f"bench/apps/{name}.tsx", "-o", output], check=True)
         apps.append(output)
-    names = list(build(work, args.selection))
+    names = list(build(work, args.selection, args.choices))
     if args.reverse:
         names.reverse()
     for f in ("scan.rs", "pairs.rs"):
@@ -138,6 +193,8 @@ def run(args, work):
     exe = work / "scanner"
     cmd = ["rustc", "+1.99.1", "--edition=2024", "-O", "-C", "lto=fat", "-C", "panic=abort",
            "-C", "codegen-units=1", "-L", f"dependency={libs['ibex_vm'].parent}", "-L", "."]
+    if args.choices:
+        cmd += ["--cfg", "choices"]
     if libs["hybrid"]:
         cmd += ["--cfg", "hybrid"]
     for key in ("ibex_vm", "ibex_bc"):
@@ -146,7 +203,7 @@ def run(args, work):
         cmd += ["-l", "static=" + n]
     cmd += ["scan.rs", "-o", exe]
     subprocess.run(cmd, cwd=work, check=True)
-    inspect(exe, names, libs["hybrid"])
+    inspect(exe, names, libs["hybrid"], args.choices)
     if args.prove:
         # @ref LLP 0046.019#revision — bind model evidence to these
         # linked occurrences before executing the scanner.
@@ -162,7 +219,7 @@ def run(args, work):
         for i in range(9):
             subprocess.run([exe, str(i), *apps], check=True)
         subprocess.run(cmd + ["--cfg", 'feature="memory"'], cwd=work, check=True)
-        inspect(exe, names, libs["hybrid"])
+        inspect(exe, names, libs["hybrid"], args.choices)
         subprocess.run([exe, "memory", *apps], check=True)
 
 
@@ -175,6 +232,7 @@ if __name__ == "__main__":
     checks = p.add_mutually_exclusive_group()
     checks.add_argument("--prove", action="store_true")
     checks.add_argument("--selection", action="store_true")
+    checks.add_argument("--choices", action="store_true")
     p.add_argument("--reverse", action="store_true")
     with tempfile.TemporaryDirectory(prefix="laser-scan-") as wd:
         run(p.parse_args(), Path(wd))

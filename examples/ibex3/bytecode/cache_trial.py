@@ -205,6 +205,7 @@ if __name__ == "__main__":
     trial = parser.add_mutually_exclusive_group()
     trial.add_argument("--imports", action="store_true")
     trial.add_argument("--selection", action="store_true")
+    trial.add_argument("--choices", action="store_true")
     parser.add_argument("--reverse", action="store_true")
     args = parser.parse_args()
     imports = None
@@ -212,5 +213,7 @@ if __name__ == "__main__":
         import imports
     elif args.selection:
         import selection as imports
+    elif args.choices:
+        import choices as imports
     with tempfile.TemporaryDirectory() as tmp:
         run(args.ibex.resolve(), Path(tmp), args.check, imports, args.reverse)

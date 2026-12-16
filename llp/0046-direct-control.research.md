@@ -979,6 +979,48 @@ both replacements as general performance recommendations. The next
 test should make the hot caller's actual outputs explicit and measure
 how much work can disappear when some results are unused.
 
+## What the caller knows about a register
+
+[observed] In the [checked experiment](0046.023-check-selected-words.rfc.md#workloads)
+the private block extracted three bounded fields. The property walk
+uses the width and opcode. Yet it cannot discard the shape entirely.
+Even after inlining, the shape selects decoding paths with residual
+bounds checks. The emitted C also treats the outputs as unrestricted
+64-bit values. The Arm64 caller at e883921e narrowed the width twice
+and checked its nonzero value again after conversion to a byte.
+
+[observed] A local Clang 22 probe on the checked archive source
+added unsigned masks 15, 15 and 255 to the saved outputs. The property
+function shrank from 776 to 708 bytes. The three chosen instruction
+words stayed contiguous. This added work after the block too, including
+a mask on the path from width to the next program counter. Telling
+Clang to assume these bounds yielded 704 bytes. An incorrect assumption
+could invalidate the surrounding program. Neither size predicts speed.
+
+[inferred] Let an author expose the range of a register result with
+independent evidence, preserving the exact instructions and checks.
+Compare that choice against writing the same masks in ordinary K
+and keeping extraction portable. Time the complete consumer. Avoid
+assuming all the lost time is from register allocation or dead fields.
+See [result widths](0046.024-register-result-widths.rfc.md).
+
+[observed] The panel opposed a second spelling of facts already
+expressed in K. [Ordinary masks](0046.024-register-result-widths.rfc.md#assessment)
+recovered a small part of the time. Computing width independently
+saved more. [Selecting functions](0046.025-select-exact-functions.rfc.md#workloads)
+on a single file isolated the cost. Fixing only width added about
+14% on the apps. Fixing just shape and opcode after validation
+added about 2%. The all-portable control took 0.95–0.96 times
+matched Rust on the two application walks and 1.72–1.95 times
+as long on repeat inputs. Neither app exercises the repeat case.
+
+[inferred] **Keep** explicit per-function selection with a portable
+control. **Withdraw** register width syntax. Use K for values on the
+path to the next byte until a better instruction sequence earns its
+cost. Next test whether verified properties of an immutable descriptor
+table can eliminate the shape checks and whether a validation-only
+loop after a duplicate closes the repeat gap.
+
 ## Remaining work
 
 [inferred] The performance ceiling is still open. The next string decision

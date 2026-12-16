@@ -314,3 +314,45 @@ K routine as the left side. The `neon` comparison is against the
 handwritten intrinsic Rust loop. These are trials on stored strings
 and synthetic lengths. See [the assessment](../../../llp/0046.023-check-selected-words.rfc.md#workloads)
 for scope and limitations.
+
+## Selecting functions in the same source
+
+From this directory on the same Darwin Arm64 setup, run both
+placements on the 3b2d0647 checkout. These are longer comparisons.
+
+```sh
+python3 -B cache_trial.py /path/to/3b2d0647 --choices > /tmp/functions.log
+python3 -B cache_trial.py /path/to/3b2d0647 --choices --reverse > /tmp/functions-r.log
+python3 -B -c 'from placement_summary import report; report("cache", 140)' \
+  3b2d0647-normal=/tmp/functions.log 3b2d0647-reverse=/tmp/functions-r.log
+python3 -B scan.py /path/to/3b2d0647 --choices --bench > /tmp/views.log
+python3 -B scan.py /path/to/3b2d0647 --choices --bench --reverse > /tmp/views-r.log
+python3 -B placement_summary.py --scan \
+  3b2d0647-normal=/tmp/views.log 3b2d0647-reverse=/tmp/views-r.log
+```
+
+The [decoder results](choices.csv) give right time over left time.
+In [the experiment](choices.py), `port` keeps both helpers portable,
+`width` selects width, `rest` selects shape and opcode after checking
+width, and `both` selects both helpers. The same four names prefixed
+with `early` use a second source with the shape and opcode call first.
+Each group holds the source, IR, portable witness and verdict fixed.
+`rows` compares writing every row against the matching Rust table.
+`matched` uses that table for the property walk, `shipping` includes
+fresh Rust decoding and `ready` starts from decoded rows.
+
+`same` and `selected` use one three-field helper. `sourcebits` adds
+masks to uses of its results. `retained` computes width independently
+but keeps the three instructions. `split` and `late` compute width
+directly and select two fields before and after validation respectively.
+These additional comparisons change the K source except for the
+`same` and `selected` pair.
+
+In the [scanner results](choices-scan.csv), `scalar` keeps both helpers
+portable, `small` selects the 16-byte reads, `wide` selects the
+64-byte reads and `direct` selects both. All four builds include the
+two K helpers and their common consumer. Standalone names compare
+with the engine Rust scanner. Paired names compare the indicated
+builds. `portable` remains the separate vector K implementation.
+[LLP 0046.025](../../../llp/0046.025-select-exact-functions.rfc.md#workloads)
+records the measurement limitations and decision.

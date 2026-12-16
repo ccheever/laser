@@ -78,15 +78,19 @@ def inspect(data, external):
         if name in ("selected", "allwords"):
             for entry in ("cache_use", "decode_inst", "decode_all"):
                 prove.observe(data, [packet], f"_{name}_{entry}")
-        listing = subprocess.check_output(
-            ["llvm-objdump", "--disassemble-symbols=" + symbol, "-"], input=data).decode()
-        body = listing.split(f"<{symbol}>:\n", 1)[1].split("\n\n")[0]
-        for line in body.splitlines():
-            if re.search(r"\b(?:bl|blr|br|b)\s+", line):
-                if re.search(r"\sb\s+", line) and "<" + symbol + "+" in line:
-                    continue
-                match = re.search(r"\bbl\s+(0x[0-9a-f]+)\b", line)
-                if not match or external.get(int(match[1], 16)) != "___stack_chk_fail":
-                    raise ValueError(f"unexplained transfer in {symbol} {line}")
-        print(symbol, 4*len(body.splitlines()), "bytes", len(re.findall(r"\[sp\b", body)),
-              "SP references", flush=True)
+        inspect_consumer(data, external, symbol)
+
+
+def inspect_consumer(data, external, symbol):
+    listing = subprocess.check_output(
+        ["llvm-objdump", "--disassemble-symbols=" + symbol, "-"], input=data).decode()
+    body = listing.split(f"<{symbol}>:\n", 1)[1].split("\n\n")[0]
+    for line in body.splitlines():
+        if re.search(r"\b(?:bl|blr|br|b)\s+", line):
+            if re.search(r"\sb\s+", line) and "<" + symbol + "+" in line:
+                continue
+            match = re.search(r"\bbl\s+(0x[0-9a-f]+)\b", line)
+            if not match or external.get(int(match[1], 16)) != "___stack_chk_fail":
+                raise ValueError(f"unexplained transfer in {symbol} {line}")
+    print(symbol, 4*len(body.splitlines()), "bytes", len(re.findall(r"\[sp\b", body)),
+          "SP references", flush=True)

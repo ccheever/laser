@@ -21,7 +21,17 @@ pub(crate) fn validate_experiment(args: &[String], flag: &str) -> Result<(), Str
             "--inline-export" => return Err("--inline-export is not supported".into()),
             "--release" | "--lean" | "--json" | "--force-all-checks" => a.as_str(),
             "--asm" | "--check-asm" if flag == "--inline-record" => a.as_str(),
-            "--inline-record" if flag == a || flag == "--prove-asm" => {
+            "--asm-only" if flag == "--prove-asm" => {
+                let names = it.next().ok_or("--asm-only requires a list of function names")?;
+                let mut unique = std::collections::BTreeSet::new();
+                for name in names.split(',') {
+                    if !is_valid_symbol_prefix(name) || !unique.insert(name) || unique.len() > 32 {
+                        return Err("--asm-only expects 1–32 distinct names separated by commas".into());
+                    }
+                }
+                "--asm-only"
+            }
+            "--inline-record" if flag == a || matches!(flag, "--prove-asm" | "--portable-blocks") => {
                 it.next().filter(|name| is_valid_symbol_prefix(name))
                     .ok_or("--inline-record requires a function name")?;
                 "--inline-record"
@@ -61,7 +71,7 @@ pub(crate) fn validate_experiment(args: &[String], flag: &str) -> Result<(), Str
     if files != 1 || ![flag, "--release", "--emit-abi"].iter().all(|k| seen.contains(k)) {
         return Err(format!("use build <file.lsrk> --release {flag} --emit-abi DIR"));
     }
-    if matches!(flag, "--thin-lto" | "--prove-asm") && !seen.contains("--static-lib") {
+    if matches!(flag, "--thin-lto" | "--prove-asm" | "--portable-blocks") && !seen.contains("--static-lib") {
         return Err(format!("{flag} requires --static-lib DIR/libNAME.a"));
     }
     Ok(())

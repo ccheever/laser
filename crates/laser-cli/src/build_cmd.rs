@@ -207,14 +207,14 @@ pub(crate) fn cmd_build(args: &[String], json: bool, target: Target) -> i32 {
         .find(|w| w[0] == "--static-lib")
         .map(|w| PathBuf::from(&w[1]));
 
-    if args.iter().any(|a| a == "--prove-asm") {
+    if let Some(flag) = args.iter().find(|a| matches!(a.as_str(), "--prove-asm" | "--portable-blocks")) {
         let Some(bin) = lean_bin.as_deref() else {
-            eprintln!("--prove-asm requires Lean");
+            eprintln!("{flag} requires Lean");
             return 2;
         };
         return match crate::prove_asm::build(args, Path::new(path), &symbol_prefix, bin, json) {
             Ok(()) => 0,
-            Err(e) => { eprintln!("--prove-asm: {e}"); 1 }
+            Err(e) => { eprintln!("{flag}: {e}"); 1 }
         };
     }
 

@@ -103,6 +103,7 @@ memory = []
 placement = []
 imports = []
 selection = []
+choices = []
 [profile.release]
 opt-level = 3
 lto = "fat"

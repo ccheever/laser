@@ -14,6 +14,8 @@ def summarize(out, revision, log, kind="placement", cells=40):
     for line in log.read_text().splitlines():
         if kind == "scan" and line in ("engine hybrid", "engine rust"):
             cells = 72 if line == "engine hybrid" else 66
+        if kind == "scan" and line == "scanner choices":
+            cells += 7 * 6
         if line.startswith(f"linked {kind} "):
             hashes.append(line.split()[-1])
         if not line.startswith("ns "):

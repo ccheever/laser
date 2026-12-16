@@ -261,3 +261,35 @@ and final executable still require independent evidence. See
 run `python3 -B examples/direct/register_results.py` and
 `python3 -B examples/direct/placement.py` for the Darwin Arm64 linked
 tests. They compare outputs with Rust at three optimization levels.
+
+## Choosing individual functions
+
+Use the same K file to compare an all-portable build and a checked
+selection. Both commands require the host and tools above. Give each
+build a new directory.
+
+```sh
+target/release/laser build examples/direct/bits.lsrk --release --portable-blocks \
+  --emit-abi baseline --static-lib baseline/libbits.a --json
+target/release/laser build examples/direct/bits.lsrk --release --prove-asm \
+  --asm-only mix,last,ordered,shape,rotate_mask,minimum,add_if_fits \
+  --emit-abi chosen --static-lib chosen/libbits.a --json
+python3 -B examples/direct/choose.py
+```
+
+`--asm-only` takes one comma-separated list of distinct functions.
+Every name must have a valid Arm64 fixed leaf or block. The compiler
+checks the entire portable module and validates all declarations,
+then proves and emits only the requested alternatives. Here `reverse`
+and `population` keep their K loops. Neither alternative is proved.
+Omit `--asm-only` to require a machine proof for **every** alternative.
+That fails for these loops. The compiler never retries with a subset.
+
+`--portable-blocks` uses the same portable checker, target restrictions
+and record hint policy. It emits no selected bodies and no machine
+proof file. The JSON `assembly.portable` lists the declarations left
+portable. Compare `source_blake3`, `ir_blake3`, `witness_blake3` and
+`mask_blake3` across choices. Instruction selection applies to an
+entire function and does not establish its survival in the executable.
+The Darwin Arm64 [example](choose.py) checks the fixed symbols, linked
+words and both builds' results against Rust. See [LLP 0046.025](../../llp/0046.025-select-exact-functions.rfc.md).

@@ -9,6 +9,10 @@ mod pairs;
 mod portable;
 mod replay;
 mod scalar;
+#[cfg(choices)]
+mod small;
+#[cfg(choices)]
+mod wide;
 
 #[inline]
 fn chunks(bytes: &[u8]) -> bool {
@@ -53,6 +57,11 @@ fn check(s: &[u8]) {
     assert_eq!(scalar::scan(s).unwrap(), want);
     assert_eq!(narrow::scan(s).unwrap(), want);
     assert_eq!(direct::scan(s).unwrap(), want);
+    #[cfg(choices)]
+    {
+        assert_eq!(small::scan(s).unwrap(), want);
+        assert_eq!(wide::scan(s).unwrap(), want);
+    }
     assert_eq!(replay::scan(s).unwrap(), want);
 }
 
@@ -136,6 +145,27 @@ fn run(action: &str, name: &str, inputs: &[&[u8]]) {
     compare!(narrow);
     compare!(direct);
     compare!(replay);
+    #[cfg(choices)]
+    {
+        compare!(small);
+        compare!(wide);
+        macro_rules! versus {
+            ($left:ident,$right:ident) => {
+                pairs::pair(
+                    action,
+                    name,
+                    concat!(stringify!($left), "-", stringify!($right)),
+                    batch!(s, $left::scan(s).unwrap()),
+                    batch!(s, $right::scan(s).unwrap()),
+                )
+            };
+        }
+        versus!(scalar, small);
+        versus!(scalar, wide);
+        versus!(scalar, direct);
+        versus!(small, direct);
+        versus!(wide, direct);
+    }
     pairs::pair(
         action,
         name,
