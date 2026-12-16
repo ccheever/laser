@@ -44,7 +44,7 @@ with tempfile.TemporaryDirectory(dir=os.environ["CARGO_TARGET_DIR"]) as td:
         run(laser,"build","session.lsrk","--lean","--release","--emit-abi",".","--static-lib","libsession.a")
         run(laser,"build","session.lsrk","--lean","--release","--target=wasm32","-o","session.wasm")
         result=json.loads(run(laser,"test","suite.lsrk","--pilot-fuel","300000000","--json"))
-        assert result["ok"] and result["entries"][0]["status"]=="complete"
+        assert result["ok"] and [(e["path"],e["status"]) for e in result["entries"]]==[("suite.lsrk","complete")]
         assert set(result["arms"])=={"native-o3","native-asan-ubsan","pilot"}
         assert result["passed"]==tests.count("pub fn test_")
         report.update(passed=result["passed"],arms=result["arms"])

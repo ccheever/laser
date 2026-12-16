@@ -1,0 +1,51 @@
+{
+  "hosts.lsrk": {
+    "inputs": "238014c8debadaa0d2d4cf98f6c88696464ab8ff7303772a1c60106c2b5ff74a",
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "refused": 8,
+    "result": "cf3939dcd1b846bc3c03f4d5d06f7a4a3e8028d21b208d5abe080f10d83cdb0c",
+    "seeded": 8
+  },
+  "journal.lsrk": {
+    "inputs": "6d44482bcb0964ffc9f381de1a6844f7dadf49b7f98ed4fcb28f49c82b34af03",
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "refused": 7,
+    "result": "f31b5a9b9d6782ad47535b08fdccee68bb2f74aa07c9f71210768c03fb28ef68",
+    "seeded": 8
+  },
+  "names.lsrk": {
+    "inputs": "118d40a6830699889bcf5800ffd90cb61bd6593d02132e9560a187e0d83da3d5",
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "refused": 15,
+    "result": "f0b4cb2d46a5d0e5e239378f5791c0183efc9ab68bdd8a3f2efdeaab2dd09eb8",
+    "seeded": 16
+  },
+  "operations.lsrk": {
+    "inputs": "5d8264961c128daf6fec10cfd59422eeb8bc6d120aef9a39a67638cde94f413b",
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "refused": 8,
+    "result": "246b56ba07470f1082154d9531362488858724ac68a16138dd235b113351ce85",
+    "seeded": 8
+  },
+  "releases.lsrk": {
+    "inputs": "997191bd8390b3893451657d5097656ac188668184f60ca1b1a0977f26befff3",
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "refused": 40,
+    "result": "86132d5e1977de6691f82c7fb23ab450b2a4b3594c9a58907a8414efbae9fe48",
+    "seeded": 40
+  },
+  "replay.lsrk": {
+    "inputs": "07dc63074f13a7b4c547cf5551c95b4b1d2e0a44494afede430237b1f2b5f136",
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "refused": 40,
+    "result": "66a085473fe5bfbda6f42a91a2ea1431ac7fc0586bc6dc2ac8b6102a68d5cc50",
+    "seeded": 40
+  },
+  "tables.lsrk": {
+    "inputs": "ca50fd94bf62433bc24053214e4e7c52cc21cdb83a5ae7723dd0a85d3b9aa64a",
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "refused": 16,
+    "result": "17bd4a458a5c86eb5051d7f2b4c2f3b1e5a841197e23471eeff98f4a2af39a55",
+    "seeded": 16
+  }
+}

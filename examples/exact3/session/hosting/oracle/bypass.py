@@ -11,16 +11,47 @@ def check(tree,build):
     original=src.read_text()
     trace=build/"calls.tsv"
     trace.write_text("")
-    pattern=r"pub fn (ses_host_\w+)\([^\n]*\{"
-    names=set(re.findall(pattern,original))
-    assert names
-
-    def instrument(m):
-        return m[0]+f'\nif disabled("{m[1]}") {{return Err(LaserError::ContractViolation);}}\n'
-
-    # Only the first call fails. Leave cleanup available while unwinding.
-    code=re.sub(pattern,instrument,original)
+    host=tree/"session/src/hosts.rs"
+    body=host.read_text()
+    installed=body+"".join((host.parent/"hosts"/name).read_text() for name in ("journal.rs","replay.rs"))
+    names=set(re.findall(r"\bk::(\w+)\(",installed))
+    projections={}
+    for line in Path("oracle/projections.tsv").read_text().splitlines():
+        name,*values=line.split("\t")
+        assert name not in projections
+        projections[name]=values
+    assert names==projections.keys(),names^projections.keys()
+    code=original
+    for name,(guard,expected,wrong) in projections.items():
+        prefix=code.index("pub fn "+name+"(")
+        begin=code.index("{",prefix)+1
+        end=code.index("    Ok(out_ret)",begin)
+        result=code[code.index("Result<",prefix)+7:code.index(", LaserError>",prefix)]
+        pre=f'\nif disabled("{name}") {{return Err(LaserError::ContractViolation);}}\n'
+        if name=="ses_host_unregister":
+            pre+='let used_last=ends[at as usize];let used_first=if at==0{0}else{ends[at as usize-1]};'
+        # On a known call, substitute a wrong successful result. In the
+        # second mutant a Rust answer hides that change from the caller.
+        post=f"""
+        if ({guard}) && armed("{name}") {{
+            let answer:{result}={expected};
+            assert_eq!(out_ret,answer,"bad projection {name}");
+            out_ret={wrong};
+            assert_ne!(answer,out_ret,"unchanged projection {name}");
+            if std::env::var("HOST_MODE").as_deref()==Ok("rust") {{
+                out_ret=answer;
+            }}
+            eprintln!("injected {name}");
+        }}
+        """
+        code=code[:begin]+pre+code[begin:end]+post+code[end:]
+    code=code.replace("pub mod ffi {","pub mod ffi {"+(build/"checkpoint.rs").read_text())
     code=code.replace("pub mod ffi {",'''pub mod ffi {
+    fn armed(name:&str)->bool {
+        use std::sync::atomic::{AtomicBool,Ordering};
+        static USED:AtomicBool=AtomicBool::new(false);
+        std::env::var("HOST_CHANGE").as_deref()==Ok(name) && !USED.swap(true,Ordering::Relaxed)
+    }
     fn disabled(name:&'static str)->bool {
         use std::{cell::RefCell,collections::HashSet,io::Write,sync::atomic::{AtomicBool,Ordering}};
         static FIRED:AtomicBool=AtomicBool::new(false);
@@ -40,6 +71,7 @@ def check(tree,build):
     }''')
     cmd=["cargo","test","--offline","--locked","--lib","-p","exact-session","--no-run","--message-format=json"]
     try:
+        host.write_text(body+'\n#[cfg(test)] mod hosting_vectors {\n'+Path("oracle/harvest.rs").read_text().replace("held.first_secure_type","held.k_points.points.last().unwrap().first_secure.checked_sub(1)")+'\n}\n')
         src.write_text(code)
         p=subprocess.run(cmd,cwd=tree,text=True,capture_output=True)
         (build/"probe_build.log").write_text(p.stderr+p.stdout)
@@ -48,9 +80,10 @@ def check(tree,build):
         binary,=[x["executable"] for x in entries if x.get("executable") and x["target"]["name"]=="exact_session"]
     finally:
         src.write_text(original)
+        host.write_text(body)
     def test(filters,**env):
         return subprocess.run([binary,*filters,"--test-threads=1"],cwd=tree/"session",text=True,
-                              env={**os.environ,**env},stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+                              env={**os.environ,"HOST_VECTORS":str(build/"probe.tsv"),**env},timeout=90,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
     p=test(["hosts::"],HOST_CALLS=str(trace))
     (build/"probe_control.log").write_text(p.stdout)
     passed=set(re.findall(r"^test (hosts::\S+) \.\.\. ok$",p.stdout,re.M))
@@ -63,17 +96,32 @@ def check(tree,build):
         if case in passed:
             exercised.setdefault(binding,case)
             by_case.setdefault(case,[]).append(binding)
-    assert {"ses_host_append","ses_host_replayed","ses_host_candidate","ses_host_locate"}<=exercised.keys()
+    assert names==exercised.keys(),names-exercised.keys()
     refused={}
+    rejected={}
     for binding,case in sorted(exercised.items()):
         result=test([case,"--exact"],HOST_DISABLE=binding)
         (build/("probe_"+binding+".log")).write_text(result.stdout)
         assert result.returncode and "missing binding "+binding in result.stdout and "ContractViolation" in result.stdout,(binding,case,result.stdout[-1200:])
         refused[binding]=case
-        print("refused",binding,case,flush=True)
+        cases=[c for c in by_case if binding in by_case[c]]
+        for witness in sorted(cases,key=lambda c:"hosting_vectors" not in c):
+            args=[witness,"--exact","--nocapture"]
+            poison=test(args,HOST_CHANGE=binding,HOST_MODE="poison")
+            (build/("poison_"+binding+".log")).write_text(poison.stdout)
+            assert "bad projection" not in poison.stdout and "unchanged projection" not in poison.stdout,(binding,witness,poison.stdout[-1000:])
+            if not poison.returncode or "injected "+binding not in poison.stdout:
+                continue
+            substitute=test(args,HOST_CHANGE=binding,HOST_MODE="rust")
+            (build/("rust_"+binding+".log")).write_text(substitute.stdout)
+            assert not substitute.returncode and "injected "+binding in substitute.stdout,(binding,witness,substitute.stdout[-1000:])
+            rejected[binding]=witness
+            break
+        print("refused",binding,rejected.get(binding,"NO WITNESS"),flush=True)
+    assert names==rejected.keys(),names-rejected.keys()
     result=dict(command=" ".join(cmd),control="$TEST hosts:: --test-threads=1",passed=len(passed),
                 failures=sorted(failed),negative="HOST_DISABLE=$BINDING $TEST $CASE --exact --test-threads=1",
-                by_case=by_case,refused=refused,unobserved=sorted(names-refused.keys()))
+                entries=len(names),rust_substitutions_rejected=rejected,by_case=by_case,refused=refused,unobserved=sorted(names-refused.keys()))
 
 
     worker(binary,tree,build,result)

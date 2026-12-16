@@ -6,7 +6,7 @@
                     _=>None,
                 };
                 let dispatch=|changed| k::ses_host_replay_step(tag,verb,true,changed,place.is_some(),splice.is_some()).unwrap();
-                if let PointReached::Observed(expected)=&points[i+1].1 {
+                if let PointReached::Observed(expected)=&points[i+1] {
                     if dispatch(current_url!=expected.0)==1 {
                         Self::replay_url(host,&expected.0)?;
                         let (_,reached)=Self::observe(host)?;

@@ -15,6 +15,7 @@ impl Host for Fixture {
         let result = match r {
             Record::Url if self.3 => fail(),
             Record::Url => Ok(Answered::Url("/".into())),
+            Record::Revisions => Ok(Answered::Revisions),
             Record::Requests => Ok(Answered::Requests(vec![])),
             Record::Close => Ok(Answered::Closed),
             _ if self.4 => fail(),
@@ -36,6 +37,8 @@ fn reply() -> Completion {
 
 #[test]
 fn harvest_hosting() {
+    let plain=Sent::Record(Record::Press("read".into()));
+    assert_eq!(plain.digest_input(),format!("{plain:?}"));
     let mut out=String::new();
     let mut seed=91973_u64;
     for n in 0..80 {
@@ -78,9 +81,9 @@ fn harvest_hosting() {
                         };
                         writeln!(out,"event {verb} {d} {} {v} {action}",if fail {u32::MAX} else {4}).unwrap();
                     }
-                    held.released.push(serde_json::from_value(serde_json::json!({
+                    held.remember(&[Work{capability:serde_json::from_value(serde_json::json!({
                         "session":1,"generation":1,"owner":0,"ticket":7,"kind":"OneShot"
-                    })).unwrap());
+                    })).unwrap(),target:"get".into(),method:"GET".into(),url:"/pending".into(),headers:vec![],body:vec![0x80],forced:false,cacheable:false}]);
                     let before=held.journal.len();
                     held.reply(0,reply()).unwrap();
                     let stored=match held.journal.get(before) {
@@ -124,4 +127,43 @@ fn harvest_hosting() {
     }
     let unique=out.lines().collect::<std::collections::BTreeSet<_>>();
     std::fs::write(std::env::var_os("HOST_VECTORS").unwrap(),unique.into_iter().collect::<Vec<_>>().join("\n")+"\n").unwrap();
+}
+
+#[test]
+fn restored_routes() {
+    fn item(ticket:u64, generation:u64)->Work<CapabilityInfo> {
+        Work{capability:CapabilityInfo{session:1,generation,owner:2,ticket,kind:exact_engine_api::Kind::OneShot},
+             target:"get".into(),method:"GET".into(),url:"/pending".into(),
+             headers:vec![("a".into(),"b".into()),("a".into(),"".into())],
+             body:vec![0,128],forced:false,cacheable:false}
+    }
+    let dir=tempfile::tempdir().unwrap();
+    let hosts=Hosts::default().carrier("staged",Arc::new(|_,_| {
+        Ok(Box::new(Fixture(About{host:"staged".into(),design:String::new(),platform:None,refuses:vec![]},0,0,false,false)))
+    }));
+    let mut r=Running::new(hosts,dir.path(),None,None);
+    assert!(matches!(r.why_build("bad"),Err(s) if s=="name a target as <host>/publication"));
+    assert!(matches!(r.why_build("missing/publication"),Err(s) if s.contains("open `missing`")));
+    let mut wait=Until::Presented(None);
+    r.admit_wait("staged",&mut wait).unwrap();
+    assert!(matches!(wait,Until::Presented(Some(0))));
+    assert!(matches!(r.holds("staged",&wait),Hold::Met(_)));
+    assert!(matches!(r.holds("staged",&Until::Presented(Some(1))),Hold::Pending(_)));
+    assert!(matches!(r.holds("staged",&Until::Settled(7)),Hold::Pending(_)));
+    let held=r.get("staged").unwrap();
+    assert_eq!(held.checkpoint(0),api::checkpoint(0,crate::digest(0,b"staged")));
+    let before=[item(7,1),item(2,1),item(3,1),item(7,2)];
+    let mut after=[item(7,3),item(2,3),item(3,3),item(7,4)];
+    after[1].cacheable=true;
+    after[2].headers.reverse();
+    held.aliases=RestoredReleases::verified(&before,&after);
+    held.remember(&after);
+    held.remember(&after);
+    assert_eq!(held.released.len(),4);
+    for (i,expected) in [None,Some(1),None,Some(3)].into_iter().enumerate() {
+        assert_eq!(held.release_position(&before[i].capability),expected);
+    }
+    held.aliases.publish(&mut after);
+    assert_eq!(after.map(|r|r.capability.generation),[3,1,3,2]);
+    assert!(matches!(r.holds("staged",&Until::Settled(7)),Hold::Met(_)));
 }

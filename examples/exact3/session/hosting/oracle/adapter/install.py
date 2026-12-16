@@ -44,6 +44,7 @@ path = "lib.rs"
     journal=src/"hosts/journal.rs"
     text=journal.read_text()
     text=text[:text.index("impl Sent")] + (adapters/"journal.rs").read_text() + text[text.index("impl super::Running"):]
+    text=text.replace("Answered, CapabilityInfo, Completion", "Answered, Completion")
     journal.write_text(text.replace('format!("{entry:?}").contains(sample)',
                                    '!k::ses_host_audit(format!("{entry:?}").as_bytes(),sample.as_bytes()).unwrap()'))
     hosts=src/"hosts.rs"
@@ -58,7 +59,15 @@ path = "lib.rs"
         start=text.index(a)
         change(text[start:text.index(b,start)],new)
 
-    between('type ReleaseKey =','fn remember_releases', (adapters/"hosts.rs").read_text()+'\n')
+    between('type ReleaseKey =','#[cfg(test)]\n#[derive(Default)]\nstruct ReleaseProbe',
+            (adapters/"hosts.rs").read_text()+(adapters/"tables.rs").read_text()+'\n')
+    change('use std::collections::BTreeMap;','')
+    change("Revisions, StyleAccepted, Ticket, Work,", "Revisions, StyleAccepted, Work,")
+    change('    first_secure_type: Option<usize>,','')
+    change('                first_secure_type: None,','')
+    change('    same_request, Answer,','    Answer,')
+    change('    released: Vec<CapabilityInfo>,','    released: Vec<k::SesCapability>,')
+    change('self.released.push(capability.clone());','self.released.push(self::capability(capability));')
     change('releases: BTreeMap<ReleaseKey, usize>','releases: Index')
     change('releases: BTreeMap::new()','releases: Index::default()')
     between('                if let std::collections::btree_map::Entry::Vacant(entry)',
@@ -70,10 +79,10 @@ path = "lib.rs"
         if let Some(scope)=&mut self.replay {
             if self.released.is_empty(){return None}
             let index=&mut scope.releases;
-            let slot=k::ses_host_find(&mut index.rows,&index.buckets,self.released.len() as u32,&capability(c),false).unwrap();
+            let slot=k::ses_host_find(&mut index.rows,&index.buckets,self.released.len() as u32,&c,false).unwrap();
             return slot.checked_sub(1).map(|p|p as usize)
         }
-        self.released.iter().position(|x|x==c)
+        k::ses_host_position(&self.released,&c).unwrap().checked_sub(1).map(|p|p as usize)
     }
 
 ''')
@@ -84,36 +93,52 @@ path = "lib.rs"
                 assert!(k::ses_host_reindex(&mut index.rows,&mut index.buckets,released as u32).unwrap());
             }
 ''')
-    between('                old.capability.ticket == new.capability.ticket','            })\n            .map(|(old, new)|','''
-                k::ses_host_alias(&capability(&old.capability),&capability(&new.capability),same_request(old,new)).unwrap()
+    change('    points: Vec<(ReplayPoint, usize)>,','')
+    change('    points: Vec<(u64, PointReached)>,','    points: Vec<PointReached>,\n    k_points: Points,')
+    change('            let replay = host.calls().map(|replay| {','''            let start=host.calls().map(|carrier|carrier.replay_point());
+            let replay=start.map(|_| {''')
+    change('                    points: vec![(replay.replay_point(), 0)],','')
+    change('let points = vec![(initial, PointReached::Observed(Reached::default()))];',
+           'let points=vec![PointReached::Observed(Reached::default())];')
+    change('                journal,\n','                journal,\n                k_points: Points::new(initial,start),\n')
+    between('            held.points[0].1 = held.reached()', '            held.attach_wake(', '''            held.points[0]=held.reached().map_err(failed)?.into();
+            held.k_points.points[0].released=u32::try_from(held.released.len()).unwrap();
 ''')
-    change('    journal: Vec<Sent>,','    journal: Vec<Sent>,\n    k_points: Points,')
-    change('                journal,\n','                journal,\n                k_points: Points::default(),\n')
+    between('        match self.points[point].1 {','    fn observation(', '''        self.k_points.points[point].observation as usize
+    }
+
+''')
+    change('self.points[self.reached_at(point)].1','self.points[self.reached_at(point)]')
+    change('&self.points[reached_at].1','&self.points[reached_at]')
+    change('&held.points[reached_at].1','&held.points[reached_at]')
     between('        let mut at = self.points[self.journal.len()].0;','        if sent.is_edit() {','''
-        let n=self.journal.len();
         let reached=reached.into();
-        let mut answer=0;
-        if let Some(scope)=&mut self.replay {
-            let point=self.host.calls().expect("scoped replay host").replay_point();
-            answer=point.answer;
-            if n==0 {
-                self.k_points.points=vec![k::ses_host_initial(self.points[0].0,scope.points[0].0.answer,scope.points[0].1 as u32).unwrap()];
-            }
-            scope.points.push((point,self.released.len()));
-        }
-        let p=self.k_points.append(n,self.points[0].0,sent.projection().0,&sent.digest_input(),
-            matches!(reached,PointReached::Observed(_)),answer,self.released.len());
-        self.first_secure_type=p.first_secure.checked_sub(1).map(|i|i as usize);
-        self.points.push((p.checkpoint.digest,reached));
+        let at=self.replay.as_ref().map(|_|self.host.calls().expect("scoped replay host").replay_point());
+        self.k_points.append(sent.projection().0,&sent.digest_input(),
+            matches!(reached,PointReached::Observed(_)),at,self.released.len());
+        self.points.push(reached);
 ''')
     between('        match sent {\n            Sent::SecureType =>','        self.journal.push(sent);','')
-    change('        self.journal.truncate(n);','''        self.k_points.events.truncate(n);
+    between('        self.edits.retain(|edit| edit.point <= n);','    fn note_answers(','''
+        let edits=self.edits.iter().map(|e|e.point as u64).collect::<Vec<_>>();
+        let keep=k::ses_host_rewind(&mut self.k_points.points,u32::try_from(n).unwrap(),&edits).unwrap();
+        self.edits.truncate(u32::try_from(keep).unwrap() as usize);
+        self.k_points.events.truncate(n);
         self.k_points.points.truncate(n+1);
-        self.journal.truncate(n);''')
+        self.k_points.cursors.truncate(n+1);
+        self.journal.truncate(n);
+    }
+
+''')
+    between('            if scope\n                .points','                let Reopened { at, url, work } = replay.observe()?;', '''            if k::ses_host_progress(self.k_points.points.last().unwrap(),replay.replay_point().answer).unwrap() {
+''')
+    change('if let Some(scope) = &self.replay {\n            let replay = self.host.calls()', 'if self.replay.is_some() {\n            let replay = self.host.calls()')
+    change('            let points = &mut scope.points;','')
+    change('let (point, released) = points[n];','let (point,released)=held.k_points.replay(n);')
+    change('            points.truncate(n + 1);','')
     change('api::checkpoint(n as u64, self.points[n].0)','''{
             let mut buf=[0;37];
-            let point=k::SesCheckpoint{turns:n as u64,digest:self.points[n].0};
-            let count=k::ses_host_checkpoint(point,&mut buf).unwrap();
+            let count=k::ses_host_checkpoint(self.k_points.points[n].checkpoint,&mut buf).unwrap();
             String::from_utf8(buf[..count as usize].to_vec()).unwrap()
         }''')
     between('        let mut parts = Path::new(name).components();','            return Err(Refused::new(','''        let prefix=k::ses_host_carrier(name.as_bytes()).unwrap();
@@ -205,7 +230,7 @@ path = "lib.rs"
     between('        if let Some(Err(message)) = known(held).map', '            let replay = held.host.calls().expect','''
         let target=known(held);
         let route=k::ses_host_reopen(target.is_some(),false,held.replay.is_some(),matches!(held.host,Launched::InPlace(_)),
-            held.first_secure_type.map_or(0,|i|(i+1) as u32),target.unwrap_or(0) as u32).unwrap();
+            held.k_points.points.last().unwrap().first_secure,target.unwrap_or(0) as u32).unwrap();
         if route==1 {
             self.sent+=1;
             return Err(not(held.ensure_replayable(target.unwrap()).unwrap_err()));

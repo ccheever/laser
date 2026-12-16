@@ -80,13 +80,13 @@ impl Sent {
 
 impl Held {
     pub(super) fn ensure_replayable(&self,n:usize)->Result<(),String> {
-        let first=self.first_secure_type;
+        let first=self.k_points.points.last().unwrap().first_secure.checked_sub(1).map(|i|i as usize);
         if k::ses_host_barrier(first.unwrap_or(0) as u64,n as u64,first.is_some()).unwrap() {
             return Err(index_error(0,first.unwrap()));
         }
         Ok(())
     }
-    pub(super) fn replay_record(sent:&Sent,released:&[CapabilityInfo])->Result<Record,String> {
+    pub(super) fn replay_record(sent:&Sent,released:&[k::SesCapability])->Result<Record,String> {
         let (tag,_)=sent.projection();
         #[cfg(test)]
         if tag==8 {return Self::replay_record(&Sent::SecureType,released)}
@@ -97,7 +97,7 @@ impl Held {
                 _=>unreachable!(),
             },
             1=>match sent {
-                Sent::Reply(_,reply,_)=>Ok(Record::Reply{capability:released[position].clone(),reply:reply.clone()}),
+                Sent::Reply(_,reply,_)=>Ok(Record::Reply{capability:super::restored(released[position]),reply:reply.clone()}),
                 _=>unreachable!(),
             },
             2=>Err(index_error(1,position)),

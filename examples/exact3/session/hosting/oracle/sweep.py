@@ -32,8 +32,15 @@ def sweep(name):
             tests=replay()
         (d/"vectors.lsrk").write_text("\n"+tests)
         command='cat '+ " ".join(names)+' vectors.lsrk > cases.lsrk && "$LASER" test cases.lsrk --pilot-fuel 200000000 --json'
-        return subprocess.run(["kmutate",str(d/name),"--root",tmp,"--run",command,"--max",os.getenv("SWEEP_LIMIT","40"),
+        result=subprocess.run(["kmutate",str(d/name),"--root",tmp,"--run",command,"--timeout",os.getenv("SWEEP_TIMEOUT","600"),"--max",os.getenv("SWEEP_LIMIT","40"),
                          "--out",str(Path.cwd()/"oracle"/(name+".tsv"))]).returncode
 
 
-sys.exit(max(sweep(name) for name in (sys.argv[1:] or ["replay.lsrk","releases.lsrk","hosts.lsrk","journal.lsrk","operations.lsrk","names.lsrk"])))
+        if result==0:
+            from mutations import save
+            save(name)
+        return result
+
+
+files=[f for f in Path("sources.order").read_text().split() if "/" not in f and f!="imports.lsrk"]
+sys.exit(max(sweep(name) for name in (sys.argv[1:] or files)))

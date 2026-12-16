@@ -1,4 +1,6 @@
 """Only scratch sources receive the projection. Preserve all stock failures."""
+from collections import Counter
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -32,7 +34,7 @@ def suite(work,build,stage,linked):
         linked_vectors=harvest(work,build)
         assert linked_vectors==Path("oracle/journal.tsv").read_text()
         stage["linked_vectors"]=len(linked_vectors.splitlines())
-        stage["vector_command"]="cargo test --offline --locked -p exact-session --lib hosts::hosting_vectors::harvest_hosting -- --exact"
+        stage["vector_command"]="cargo test --offline --locked -p exact-session --lib hosts::hosting_vectors"
     prefix="linked_" if linked else "stock_"
     stage["browser"]=browser(work)
     os.environ["EXACT_SESSION_TEST_PREBUILT"]="1"
@@ -50,6 +52,7 @@ def suite(work,build,stage,linked):
         code,out=cargo(work,build,prefix+pkg,["test","--no-fail-fast","-p",pkg,"--","--test-threads=1"],stage)
         stats=totals(out)
         stats["exit"]=code
+        stats["inventory"]=inventory(out)
         if code:
             blocks=re.findall(r"\nfailures:\n.*?test result: FAILED[^\n]*",out,re.S)
             stats["output"]=clean("\n".join(blocks) or out[-4500:])
@@ -59,6 +62,33 @@ def suite(work,build,stage,linked):
         stage[pkg]=stats
         print(prefix,pkg,{key:value for key,value in stats.items() if key not in ("output","hosts")},flush=True)
     return stage
+
+
+def inventory(output):
+    # Ignore status for each name but retain duplicate tests and nested invocations.
+    names=sorted(re.findall(r"^test (.*?) \.\.\. (?:ok|FAILED|ignored)",output,re.M))
+    return hashlib.sha256("\n".join(names).encode()).hexdigest() if names else None
+
+
+def compatible(before,after):
+    def ran(s):
+        return (s["inventory"] and s["passed"]>0 and len(s["cases_failed"])==s["failed"]
+                and s["exit"]==(101 if s["failed"] else 0))
+    return bool(ran(before) and ran(after)
+                and before["inventory"]==after["inventory"]
+                and before["ignored"]==after["ignored"]
+                and before["passed"]+before["failed"]==after["passed"]+after["failed"]
+                and not (Counter(after["cases_failed"])-Counter(before["cases_failed"])))
+
+
+def regression_gate(stock,linked):
+    # A regression must fail even when another case recovers.
+    sample=dict(inventory="same",passed=1,failed=1,ignored=0,exit=101,cases_failed=["one"])
+    assert compatible(sample,sample)
+    for change in (dict(cases_failed=["two"]),dict(inventory=None),dict(exit=1),dict(passed=0)):
+        assert not compatible(sample,{**sample,**change})
+    return (all(s["cli"]["exit"]==0 for s in (stock,linked))
+            and all(compatible(stock[pkg],linked[pkg]) for pkg in packages))
 
 
 def compare(stock,linked):

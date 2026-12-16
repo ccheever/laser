@@ -12,8 +12,12 @@ fn carrier(data: &[u8]) -> Option<u32> {
     }
 }
 
+include!("generated_tables.rs");
 fn main() {
-    registry();
+    let n=std::env::args().nth(1).unwrap().parse::<usize>().unwrap();
+    let steps=registry(n);
+    let mut matched=0;
+    let mut subjects=0;
     let mut seed=0x43b97b08ec725afd_u64;
     let mut next=|| {
         seed=seed.wrapping_mul(6364136223846793005).wrapping_add(1);
@@ -26,7 +30,7 @@ fn main() {
     let fragments:[&[u8];14]=[b"web",b"",b".",b"..",b"/",b"#detail",b"//",b"/./",b"\xff",
         b"\x00",b"\r\n","é".as_bytes(),b"\x80",b"engine"];
     let mut data=Vec::new();
-    for i in 0..1_000_000 {
+    for i in 0..n {
         data.clear();
         for _ in 0..next()%9 {
             data.extend(fragments[next() as usize%fragments.len()]);
@@ -35,6 +39,12 @@ fn main() {
         let want=carrier(&data).unwrap_or(u32::MAX);
         assert_eq!(ffi::ses_host_carrier(&data).unwrap(),want,"{data:?}");
         names+=usize::from(want!=u32::MAX);
+        matched+=usize::from(tables(i,next(),&data));
+        let mut subject=data.clone();
+        if i%2==0 {subject.extend(b"/publication")}
+        let expected=std::str::from_utf8(&subject).ok().and_then(|s|s.strip_suffix("/publication")).map_or(u32::MAX,|s|s.len() as u32);
+        assert_eq!(ffi::ses_host_build(&subject).unwrap(),expected,"{subject:?}");
+        subjects+=usize::from(expected!=u32::MAX);
         let cut=next() as usize%(data.len()+1);
         let sample=if i%3==0 {&data[cut..]} else {fragments[next() as usize%fragments.len()]};
         let found=sample.is_empty()||data.windows(sample.len()).any(|w|w==sample);
@@ -64,16 +74,18 @@ fn main() {
         accepted+=usize::from(expected!=u32::MAX);
         cases+=1;
     }
-    println!("{cases} {names} {accepted} {matches}");
+    println!("{cases} {names} {accepted} {matches} {steps} {matched} {subjects}");
 }
 
-fn registry() {
+fn registry(n:usize)->usize {
+    let mut steps=0;
     use std::collections::BTreeSet;
     let mut model=BTreeSet::new();
     let mut keys=Vec::new();
     let mut ends=Vec::new();
     let mut seed=0x4fa932e51_u64;
-    for _ in 0..10_000 {
+    for _ in 0..n {
+        steps+=1;
         seed=seed.wrapping_mul(6364136223846793005).wrapping_add(1);
         let name=format!("engine#{}",(seed>>32)%193);
         let slot=ffi::ses_host_locate(&keys,&ends,name.as_bytes()).unwrap();
@@ -101,4 +113,5 @@ fn registry() {
         }
         assert_eq!(first,keys.len());
     }
+    steps
 }

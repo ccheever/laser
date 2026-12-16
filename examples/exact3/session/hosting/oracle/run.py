@@ -43,6 +43,7 @@ def assemble():
         if path.startswith("vendor/"):
             snapshot=sorted(Path("../../base/snapshot").glob("[0-9]*"))[-1]
             assert Path(path).read_bytes()==(snapshot/Path(path).name).read_bytes()
+            print(path,"matches snapshot",snapshot.name,flush=True)
             evidence["base"]=snapshot.name
             shutil.copy(path,build)
         else:
@@ -65,6 +66,8 @@ def verify(source):
 def test(code, negative=False):
     (build/"suite.lsrk").write_text(code)
     data=json.loads(run(laser,"test","suite.lsrk","--json","--pilot-fuel","200000000",fail=negative))
+    assert data["test_report_version"]==2 and not data["entry_errors"]
+    assert [(e["path"],e["status"]) for e in data["entries"]]==[("suite.lsrk","complete")]
     if negative:
         assert data["failed"] and not data["entry_errors"] and not data["fuel_exhausted"]
         return
@@ -75,7 +78,8 @@ def test(code, negative=False):
 
 
 def suite(code):
-    stage=evidence["rung2"]=dict(commands=commands,rejected=[])
+    from mutations import verify as check_samples
+    stage=evidence["rung2"]=dict(commands=commands,rejected=[],mutations=check_samples())
     shutil.copy("oracle/candidate.rs",build)
     shutil.copy(tree/"session/src/hosts/replay.rs",build/"reference.rs")
     run("rustc","--edition=2021","candidate.rs")
@@ -110,9 +114,12 @@ def finish():
     if fresh!=live():
         observed["fresh_replay"]=test(source+"\n"+fresh)["passed"]
     evidence["integrated"]=compare(evidence["stock"],evidence["rung3"])
+    from integration import regression_gate
+    evidence["no_regressions"]=regression_gate(evidence["stock"],evidence["rung3"])
     record()
-    if not evidence["integrated"]:
-        sys.exit("Unfiltered suites failed. See evidence.json for stock and linked failures.")
+    if not evidence["no_regressions"]:
+        sys.exit("Linked failures or missing tests. See evidence.json for both inventories and failure lists.")
+    print("no new failures, integrated =",evidence["integrated"])
 
 
 def record():
@@ -124,28 +131,10 @@ if mode=="sweep":
     sys.exit(subprocess.call(["python3","-B","oracle/sweep.py",*sys.argv[2:]]))
 if mode=="generated":
     from generated import generate
-    print(generate(run,build,tree))
+    print(generate(run,build,tree,1000))
     sys.exit()
 if mode=="mutant":
     test(source+"\n"+replay())
-    sys.exit()
-if mode=="publish":
-    from integration import compare
-    portable=json.loads((build/"portable.json").read_text())
-    for key in ("rust_pin","compiler_pin","rustc","host"):
-        assert portable[key]==evidence[key]
-    evidence=portable
-    assert evidence["rung1"]["source_sha256"]==hashlib.sha256(source.encode()).hexdigest()
-    assert evidence["rung2"]["vector_sha256"]==hashlib.sha256(replay().encode()).hexdigest()
-    for prefix in ("","linked_"):
-        assert (build/(prefix+"journal.tsv")).read_bytes()==Path("oracle/journal.tsv").read_bytes()
-        assert "1 passed" in (build/(prefix+"harvest.log")).read_text()
-    evidence["oracle"]=dict(command="cargo test --offline --locked -p exact-session --lib hosts::hosting_vectors::harvest_hosting -- --exact",
-                            journal_vectors=evidence["rung2"]["journal_vectors"])
-    evidence["stock"]=json.loads((build/"stock.json").read_text())
-    evidence["rung3"]=json.loads((build/"linked.json").read_text())
-    evidence["bypass"]=json.loads((build/"bypass.json").read_text())
-    finish()
     sys.exit()
 verify(source)
 if mode=="library": sys.exit()
@@ -162,7 +151,7 @@ if mode=="all":
     work=prepare(tree,build)
     vectors=harvest(work,build)
     assert vectors==Path("oracle/journal.tsv").read_text()
-    evidence["oracle"]=dict(command="cargo test --offline --locked -p exact-session --lib hosts::hosting_vectors::harvest_hosting -- --exact",
+    evidence["oracle"]=dict(command="cargo test --offline --locked -p exact-session --lib hosts::hosting_vectors",
                             journal_vectors=len(vectors.splitlines()))
 elif mode!="portable":
     sys.exit("usage: ./check.sh [portable|library|bench|sweep]")

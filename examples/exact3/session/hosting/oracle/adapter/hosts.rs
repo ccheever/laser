@@ -52,7 +52,7 @@ impl Index {
     fn remember(&mut self,c:&CapabilityInfo,n:usize)->bool {
         let count=u32::try_from(n).unwrap();
         if n==self.rows.len() {
-            let size=(n+1).next_power_of_two();
+            let size=k::ses_host_capacity(count).unwrap() as usize;
             self.rows.resize(size,Default::default());
             self.buckets.resize(size,0);
             assert!(k::ses_host_reindex(&mut self.rows,&mut self.buckets,count).unwrap());
@@ -60,24 +60,5 @@ impl Index {
         let position=k::ses_host_remember(&mut self.rows,&mut self.buckets,count,&capability(c),true).unwrap();
         assert!(position!=0 && position!=u32::MAX);
         position==count+1
-    }
-}
-
-#[derive(Default)]
-struct Points {
-    events:Vec<k::SesSent>,
-    points:Vec<k::SesHostPoint>,
-}
-impl Points {
-    fn append(&mut self, n:usize, initial:u64, tag:u32, input:&str, observed:bool, answer:u64, released:usize)->k::SesHostPoint {
-        if self.points.is_empty() {
-            self.points.push(k::ses_host_initial(initial,answer,0).unwrap());
-        }
-        self.events.resize(n+1,Default::default());
-        self.points.resize(n+2,Default::default());
-        let row=k::SesSent{tag,payload:u32::try_from(n+1).unwrap()};
-        let status=k::ses_host_append(&mut self.events,&mut self.points,n as u32,row,input.as_bytes(),observed,answer,u32::try_from(released).unwrap()).unwrap();
-        assert_eq!(status,0);
-        self.points[n+1]
     }
 }
