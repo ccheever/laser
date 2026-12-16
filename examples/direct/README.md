@@ -635,3 +635,13 @@ can leave unsupported candidates open. The boundary report
 counts calls and describes entry and result locations. It
 does not infer caller cost. All guards and native choices
 remain unchanged.
+
+[LLP 0046.044.001](../../llp/0046.044.001-validated-indices.rfc.md)
+adds `element_range`. The producer list can include other
+reachable predecessors. A completed traversal of an immutable
+view can give facts about every record. Look for the branch,
+stride, predicates and count of nonempty calls checked in
+`conditional_validations`. A branch that bypasses a check can
+prevent the fact. A call with an empty view needs no visit.
+The query starts over at the next call and retains all the
+entry obligations above.

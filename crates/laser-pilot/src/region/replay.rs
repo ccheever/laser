@@ -102,7 +102,14 @@ impl Machine {
     }
     // Re-evaluate an announced relation in concrete bytes. This path
     // intentionally doesn't call the analyzer's transfer or covers().
-    fn validate_span(&self, m: Access, span: &Span, args: &[Val], params: &[Param]) -> Result<()> {
+    fn validate_span(
+        &self,
+        m: Access,
+        span: &Span,
+        args: &[Val],
+        params: &[Param],
+        confirmed: u64,
+    ) -> Result<()> {
         let i = self.origin[m.base].ok_or("missing span origin")?;
         let width = params[i].bytes as i128;
         let extent = self.data[i].len() as i128;
@@ -112,6 +119,18 @@ impl Machine {
             _ => unreachable!(),
         };
         let (lo, hi, valid) = match span.check {
+            SpanCheck::Elements {
+                arg,
+                remaining,
+                published,
+            } => (
+                0,
+                extent,
+                published & !confirmed == 0
+                    && i == arg
+                    && p % width == 0
+                    && extent - p >= width * i128::from(remaining),
+            ),
             SpanCheck::Counted {
                 count,
                 stride,
@@ -172,6 +191,54 @@ impl Machine {
         }
         Ok(())
     }
+    // Re-read each field of every complete record independently of
+    // the range solver. Only immutable inputs can have a publication.
+    fn validate_contents(&self, pass: &super::flow::Validation, params: &[Param]) -> Result<()> {
+        let view = &params[pass.arg];
+        let bytes = &self.data[pass.arg];
+        let size = pass.stride * 4;
+        if view.edit || view.bytes != 4 || self.versions[pass.arg] != 0 || bytes.len() % size != 0 {
+            return Err(format!("invalid immutable extent for {}", pass.view));
+        }
+        for (row, chunk) in bytes.chunks_exact(size).enumerate() {
+            let field = |slot: usize| load(&chunk[4 * slot..4 * slot + 4]) as u32;
+            for f in &pass.fields {
+                let x = field(f.slot);
+                for (unless_max, a) in [(false, f.always), (true, f.unless_max)] {
+                    if unless_max && x == u32::MAX {
+                        continue;
+                    }
+                    if x & u32::from(a.zero) != 0 {
+                        return Err(format!(
+                            "{} record {row} field {} fails bit mask",
+                            pass.view, f.slot
+                        ));
+                    }
+                    for (j, &i) in pass.args.iter().enumerate() {
+                        let n = self.data[i].len() / params[i].bytes;
+                        if (a.below & (1 << j) != 0 && x as usize >= n)
+                            || (a.within & (1 << j) != 0 && x as usize > n)
+                        {
+                            return Err(format!(
+                                "{} record {row} field {} violates extent of {}",
+                                pass.view, f.slot, params[i].name
+                            ));
+                        }
+                    }
+                }
+            }
+            for &(a, b) in &pass.ordered {
+                if field(a) > field(b) {
+                    return Err(format!(
+                        "{} record {row} fields {a} and {b} out of order",
+                        pass.view
+                    ));
+                }
+            }
+        }
+        Ok(())
+    }
+
     fn access(&mut self, m: Access, params: &[Param], claim: Option<&str>) -> Result<()> {
         let i = self.origin[m.base].ok_or("address has no live loan")?;
         let p = &params[i];
@@ -337,6 +404,15 @@ impl Region<'_> {
             .map_err(|e| format!("outside region entry domain: {e}"))?;
         let mut pc = 0;
         let mut left = budget;
+        // Only an empty immutable view starts with a vacuous witness.
+        // Every other claimed validation must actually have completed
+        // on this call, even if an individual access happens to fit.
+        let mut confirmed = 0u64;
+        for (j, pass) in self.report.validations.iter().enumerate() {
+            if machine.data[pass.arg].is_empty() && !self.params[pass.arg].edit {
+                confirmed |= 1 << j;
+            }
+        }
         loop {
             let site = &mut self.report.instructions[pc];
             if left == 0 {
@@ -353,7 +429,7 @@ impl Region<'_> {
                     .and_then(|foot| foot.conditional.as_ref())
             {
                 machine
-                    .validate_span(m, span, &args, &self.params)
+                    .validate_span(m, span, &args, &self.params, confirmed)
                     .map_err(|e| format!("line {} (+{}): {e}", site.line, pc * 4))?;
             }
             let index = machine
@@ -366,6 +442,17 @@ impl Region<'_> {
             site.visits += 1;
             let edge = &mut site.edges[index];
             edge.visits += 1;
+            if edge.kind == "fallthrough" {
+                for (j, pass) in self.report.validations.iter_mut().enumerate() {
+                    if pass.latch == pc && confirmed & (1 << j) == 0 {
+                        machine
+                            .validate_contents(pass, &self.params)
+                            .map_err(|e| format!("validation at +{} failed: {e}", pass.exit))?;
+                        pass.replays += 1;
+                        confirmed |= 1 << j;
+                    }
+                }
+            }
             for view in &edge.nonempty {
                 let index = self
                     .params

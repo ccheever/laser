@@ -28,7 +28,7 @@ impl Origins {
 fn entry(r: &Region, reg: Reg) -> Option<Source> {
     r.bindings.iter().find(|(n, _)| *n == reg).map(|(_, s)| *s)
 }
-fn previous(g: &[Point], pc: usize) -> Option<usize> {
+pub(super) fn previous(g: &[Point], pc: usize) -> Option<usize> {
     if pc == 0 {
         return None;
     }
@@ -436,4 +436,5 @@ pub(super) fn analyze(r: &Region, g: &[Point], report: &mut Report) {
             foot.conditional = guarded(r, g, pc, m);
         }
     }
+    super::ranges::analyze(r, g, report);
 }

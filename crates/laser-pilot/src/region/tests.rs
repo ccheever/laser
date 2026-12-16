@@ -820,3 +820,5 @@ fn solver_mutations_and_budget_failures_are_observable() {
     assert!(cut > 1);
     assert!(!run.compare(SELF, 10000, 10000).unwrap());
 }
+
+mod ranges;

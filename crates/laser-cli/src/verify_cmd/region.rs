@@ -110,6 +110,10 @@ fn inspect(
     let status = report.spans;
     let (steps, pilot) = budgets;
     if json {
+        let validations=report.validations.iter().map(|v|format!(
+            r#"{{"view":{},"start":{},"branch":{},"edge":"fallthrough","stride_elements":{},"predicates":{},"replayed_entries":{}}}"#,
+            jstr(&v.view),v.start,v.exit,v.stride,strings(&v.predicates),v.replays
+        )).collect::<Vec<_>>().join(",");
         let sites = report
             .instructions
             .iter()
@@ -119,7 +123,7 @@ fn inspect(
             .join(",");
         return Ok((
             format!(
-                r#"{{"function":{},"target":"arm64","source_blake3":"{}","region_blake3":"{}","entry":{},"entry_obligations":{},"span_analysis":{},"boundary":{{"entries":{cases},"input_locations":{inputs},"result_locations":{outputs},"moves":null,"spills":null,"checks":null,"cycles":null}},"proved":false,"linked":false,"selectable":false,"pilot_cases":{cases},"expected_cases":{oracles},"graph_budget":{steps},"pilot_budget":{pilot},"open":[{}],"diagnostics":{},"code":[{sites}]}}"#,
+                r#"{{"function":{},"target":"arm64","source_blake3":"{}","region_blake3":"{}","entry":{},"entry_obligations":{},"span_analysis":{},"conditional_validations":[{validations}],"boundary":{{"entries":{cases},"input_locations":{inputs},"result_locations":{outputs},"moves":null,"spills":null,"checks":null,"cycles":null}},"proved":false,"linked":false,"selectable":false,"pilot_cases":{cases},"expected_cases":{oracles},"graph_budget":{steps},"pilot_budget":{pilot},"open":[{}],"diagnostics":{},"code":[{sites}]}}"#,
                 jstr(name),
                 blake3_hex(source.as_bytes()),
                 blake3_hex(graph.as_bytes()),
@@ -144,6 +148,13 @@ fn inspect(
     writeln!(text, "Span analysis {status}").unwrap();
     for premise in &report.premises {
         writeln!(text, "  requires {premise}").unwrap()
+    }
+    for v in &report.validations {
+        writeln!(text,"  conditional validation of {} at +{}..+{} fallthrough, stride {} elements, {} replays",
+                v.view,v.start,v.exit,v.stride,v.replays).unwrap();
+        for predicate in &v.predicates {
+            writeln!(text, "    {predicate}").unwrap();
+        }
     }
     for (i, s) in report.instructions.iter().enumerate() {
         if let Some(label) = &s.label {

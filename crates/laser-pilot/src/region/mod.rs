@@ -48,6 +48,7 @@ pub struct Region<'a> {
 
 #[derive(Default, Debug)]
 pub struct Report {
+    pub validations: Vec<flow::Validation>,
     pub entry: Vec<String>,
     pub premises: Vec<String>,
     pub input_locations: usize,
@@ -98,6 +99,11 @@ pub struct Span {
 }
 #[derive(Debug, Clone, Copy)]
 enum SpanCheck {
+    Elements {
+        arg: usize,
+        remaining: i64,
+        published: u64,
+    },
     Counted {
         count: Reg,
         stride: i64,

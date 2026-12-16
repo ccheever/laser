@@ -854,6 +854,10 @@ independent bitwise calculation. It runs the [three panel
 challenges](../../direct/holdouts) with Rust expectations.
 It requires each proposed word to match LLVM. Replay includes
 every edited element as well as the return value.
+[LLP 0046.044.001](../../../llp/0046.044.001-validated-indices.rfc.md)
+also requires all 28 conditional spans to match every visited
+access and checks the number of completed validation walks.
+These are source graph results. They authorize no native call.
 
 To run the separate hardware experiment on Apple Arm64, use
 the same environment as the indexed experiment.

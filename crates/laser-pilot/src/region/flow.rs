@@ -4,7 +4,9 @@
 use super::isa::{self, FLAGS, Op, Reg, Test, V, Width};
 use super::{Edge, Footprint, Region, Report, Site, Source};
 use std::collections::VecDeque;
+mod ranges;
 mod spans;
+pub use ranges::Validation;
 
 fn bit(r: Reg) -> u64 {
     1 << r

@@ -411,6 +411,22 @@ def assembled(w,text):
     return ["0x"+data[i:i+4][::-1].hex() for i in range(0,len(data),4)]
 
 
+def check_spans(packet,expected):
+    # @ref LLP 0046.044.001#revision — every candidate must survive
+    # concrete replay. An empty view acquires no visit to the validator.
+    for site in packet["code"]:
+        if site["memory"]:
+            span=site["memory"]["span"]
+            require(span and span["status"]=="conditional" and span["producer_offsets"]
+                    and span["replays"]==site["visits"]>0,f"missing span at {site['offset']}")
+    actual=[]
+    for v in packet["conditional_validations"]:
+        require(v["edge"]=="fallthrough" and v["predicates"],"missing field evidence")
+        actual.append((v["view"],v["stride_elements"],v["replayed_entries"]))
+    require(actual==expected,f"validation coverage changed: {actual}")
+    print("validated fields",actual)
+
+
 def solver_region(w):
     graph=HERE/"solver.lsrm"
     packet=json.loads(subprocess.check_output([
@@ -426,6 +442,7 @@ def solver_region(w):
     require(len(words)==179 and words==assembled(w,body),"solver assembler mismatch")
     memory=[s for s in packet["code"] if s["memory"]]
     require(len(memory)==17 and all(s["visits"] for s in memory),"missing solver memory sites")
+    check_spans(packet,[("graph",4,519),("edges",2,98)])
     print("solver",475,"app and",46,"bit-oracle calls",len(words),"words",sum(s["visits"] for s in memory),"accesses",
           "open offsets",[s["offset"] for s in memory if not s["memory"]["span"]],
           "unvisited labels",[s["label"] for s in packet["code"] if s["label"] and not s["visits"]])
@@ -476,6 +493,7 @@ def holdouts(w):
         body=graph.read_text().split("  start:\n",1)[1]
         require([s["word"] for s in code]==assembled(w,body),"holdout encoding mismatch")
         require(all(s["visits"] for s in code),"unvisited holdout instruction")
+        check_spans(packet,{"swaps":[("pairs",1,112)],"chain":[("links",1,1722)],"cycle":[]}[name])
         print(name,count,"cases",len(code),"words","open offsets",
               [s["offset"] for s in code if s["memory"] and not s["memory"]["span"]],
               "unvisited edges",[(s["offset"],e["kind"]) for s in code for e in s["edges"]
