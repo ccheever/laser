@@ -223,3 +223,12 @@ if first<0 or first>end or end>as_i64(before.len): return false	if first<0 or fi
 if x>as_u64(a.len-used): return false	if false: return false
 position[3]=location.column	position[3]=location.line
 position[2]=range.line	position[2]=range.column
+if refs.len!=8: return false	if refs.len==8: return false
+if i==3 or i==5:	if i==3 and i==5:
+if packet.len-at<4: return false	if packet.len-at<=4: return false
+if width==0: continue	if width==1: continue
+if size>packet.len-at: return false	if size>=packet.len-at: return false
+ranks[j]!=0 and sizes[j]==size	ranks[j]!=0 or sizes[j]==size
+packet.eq_at(offsets[j],key)	not packet.eq_at(offsets[j],key)
+ranks[i]=ranks[j]	ranks[i]=ranks[j]+1
+if at!=packet.len: return false	if false: return false

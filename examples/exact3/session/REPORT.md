@@ -2,7 +2,7 @@
 
 The writer plan and frozen interface cover 109 files and 46,576 lines.
 Editing is the only lead group. All other groups are open and ready.
-The merge through 9103dc16d5 contains seventeen K implementations.
+The merge through 31a620780c contains seventeen K implementations.
 Launch now has a K implementation and replay. Commands is the
 remaining group with no directory in this checkout.
 The adjacent api, host, ios, verify and web crates are separate assignments.
@@ -11,7 +11,7 @@ The adjacent api, host, ios, verify and web crates are separate assignments.
 |---|---:|---:|---|
 | 0 | 30 | 16,251 | Six awaiting publication, 20 untouched, three partial tests and one test listed as replayed at rung zero |
 | 1 | 21 | 6,695 | Three partial sources and 18 tests listed as replayed |
-| 2 | 58 | 23,630 | 30 partial sources, four complete sources and 24 replayed tests |
+| 2 | 58 | 23,630 | 29 partial sources, five complete sources and 24 replayed tests |
 | 3 or 4 | 0 | 0 | Full integration is blocked |
 
 These counts summarize the published coverage.csv files and charge absent rows at rung zero. Independent reruns of newly merged groups are still pending. GROUPS.tsv is the writer inventory.
@@ -37,7 +37,7 @@ compiler and identity dependencies keep that row partial.
 
 | Group | Original lines affected | Newly complete | Remaining partial | Main interfaces |
 |---|---:|---:|---:|---|
-| editing | 2,092 | 650 | 1,442 | Paths, staged images, parsed files, mapped nodes, targets, calls, refusals and compile requests |
+| editing | 2,092 | 2,092 | 0 | Paths, staged images, parsed files, mapped nodes, targets, calls, refusals and compile requests |
 | launch | 1,518 | 0 | 1,518 | Started, prepared collection and Plan and SourceMap loans |
 | resident | 1,492 | 0 | 1,492 | Repeatable engine factory, replay and Post verdict loans |
 | origin | 1,130 | 0 | 1,130 | Prepared collection transfer and cancellation |
@@ -48,7 +48,7 @@ compiler and identity dependencies keep that row partial.
 | driver | 623 | 0 | 623 | Started and suite tickets |
 | checks | 586 | 0 | 586 | Fault admission, hits, errors, carrier asks, request bodies and diagnostics |
 | transport | 252 | 72 | 180 | Paged client refusal log and canonical root operation |
-| **19 distinct Rust files** | **10,837** | **722** | **10,115** | **16 still partial** |
+| **19 distinct Rust files** | **10,837** | **2,164** | **8,673** | **15 still partial** |
 
 Each file counts once here. Multiple interfaces can block a single
 file. The 18 requests in [NEEDS.md](NEEDS.md) include external-only
@@ -91,6 +91,23 @@ comparison completed. No file reached rung 3.
 
 ## Results
 
+* The seventeen-group library has 8,885 Lean approvals and 5,430
+  residual checks on each width. All 4,538 tests passed on native
+  O3, ASan/UBSan, Pilot and wasm32. These include 55 shared tests.
+  The first wasm replay failed with `Wasm arena loans between modules
+  exclude custom shims and linker arguments`. The test assembly now
+  places the driver hit arena helpers alongside their caller. The
+  production library retains the imports.
+* The 1,330-answer editing run passed 1,426 tests on each of the
+  same four targets, including the 29 new identity tables. Lean
+  approved 3,830 sites and retained 2,731 runtime checks on each
+  width. All 234 targeted mutations and 24 sampled selected-site
+  mutations failed their controls. All 81 binding omissions and 81
+  substituted results were detected. Eleven generated comparisons
+  each agreed in one million trials. The 31 original tests passed
+  stock and linked, with a binding return recorded for each test.
+  The adapter lends paths, keys and use numbers to K for comparison.
+  This completes edit.rs at rung 2. Full integration is still open.
 * The complete 1,301-answer check passed 1,396 tests each on native
   O3, ASan/UBSan, Pilot and wasm32. It rejected 225 targeted faults
   and all 80 binding omissions and 80 replaced answers. The original
@@ -103,10 +120,9 @@ comparison completed. No file reached rung 3.
 * The sixteen-group library built for native64 and wasm32. The
   joined implementation has 5,189 Lean approvals and 3,315 residual
   checks per target. The build includes the release output reset.
-* The expanded sixteen-group replay passed 2,592 tests on native
+* The earlier sixteen-group replay passed 2,592 tests on native
   O3, ASan/UBSan and Pilot, including a registry and resident
-  publication test. The complete wasm32 replay and a repeat with
-  release output cleared before retries are pending.
+  publication test. The seventeen-group replay above includes wasm32 and the release reset.
 * All 31 original edit tests passed in both stock and K-linked
   release builds with the 499-vector edit adapter. This is a filtered
   comparison. The additional component target projection and per-test

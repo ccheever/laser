@@ -7,7 +7,7 @@ resource or borrowed slice crosses that boundary.
 | Rust surface | K counterpart | Owner and lifetime |
 |---|---|---|
 | Refusal and its five variants, message, diagnostic, no_selection | SesRefusal, ses_refusal_write, ses_edit_diagnostic | Keep the first failure and its optional range until the caller copies the diagnostic. |
-| held, SelectedSite, selected_site, StyleTarget, From, valid_offer | SesSite, ses_edit_held, ses_edit_site_step, ses_edit_site_text, ses_edit_offer | Borrow current selection, caller, expected spelling and revision from one held generation. |
+| held, SelectedSite, selected_site, StyleTarget, From, valid_offer | SesSite, ses_edit_held, ses_edit_site_refs, ses_edit_site_step, ses_edit_site_text, ses_edit_offer | Borrow current selection, caller, expected spelling and revision from one held generation. |
 | Edit with path, before, after, diff, at, argument_replacement and declaration | SesEdit | Own both preimages, overlays and cut until the writer commits or drops. Retain the old bytes for inverse edits. |
 | apply, changed_lines | ses_edit_recorded, ses_edit_apply_cut, ses_edit_apply_text, ses_edit_changed_lines | One edit builds the candidate and ordered removed and added lines before publication. |
 | check, check_in_capture, check_target | ses_edit_preflight, ses_edit_timing | Borrow capture and plan only during proof. Publish the checked candidate. |
@@ -404,9 +404,11 @@ diff storage are replayed with each accepted edit.
 
 ## Revalidating the selected site
 
-The host interns file names, ordered row keys and optional use IDs
-once per site request. Use ID zero has a nonzero handle and remains
-distinct from absence. K checks the supplied declaration before
+The host loans UTF-8 paths, length-prefixed row keys and optional use
+numbers. ses_edit_site_refs assigns ordinals by first occurrence within
+each of the three domains. Missing keys differ from an empty list. Use
+ID zero differs from absence. A malformed loan leaves the eight result
+slots unchanged. K checks the supplied declaration before
 asking for the source graph. It verifies the presented revision before
 resolving a held identity. Only the matching place, keys and use may
 advance. The shared SesSite capture selects the held caller or the
@@ -419,6 +421,12 @@ missing labels and maximum node number. They compare the diagnostic
 ID and message or the label and selected row. The Rust comparison also
 checks the complete place, revision and selected caller. Resolving a
 source revision still calls the authored graph.
+
+A second replay checks the eight ordinals for each capture and eight
+additional packets. These cover different key boundaries in the same
+concatenation, repeated byte strings across domains, missing and empty
+fields, and zero and maximum use numbers. All 24 sampled mutations
+of selected_site.lsrk were rejected in the 1,330-answer replay.
 
 ## Original Rust tests
 

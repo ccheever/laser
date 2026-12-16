@@ -12,12 +12,12 @@
       "$LASER build $BUILD/editing.lsrk --lean --release --target=wasm32 -o $BUILD/editing.wasm"
     ],
     "native64": {
-      "approved": 3814,
-      "residual": 2725
+      "approved": 3830,
+      "residual": 2731
     },
     "wasm32": {
-      "approved": 3814,
-      "residual": 2725
+      "approved": 3830,
+      "residual": 2731
     }
   },
   "rung2": {
@@ -118,7 +118,7 @@
     "spellings": 1000000,
     "style_reads": 1000000,
     "values": 1000000,
-    "adapter_vectors": 1301,
+    "adapter_vectors": 1330,
     "adapter_skips_rejected": [
       "ses_edit_stage",
       "ses_edit_commit",
@@ -175,6 +175,7 @@
       "ses_edit_diagnostic",
       "ses_edit_site_step",
       "ses_edit_site_text",
+      "ses_edit_site_refs",
       "ses_edit_recorded",
       "ses_edit_authored_node",
       "ses_edit_recorded_failure",
@@ -257,6 +258,7 @@
       "ses_edit_diagnostic",
       "ses_edit_site_step",
       "ses_edit_site_text",
+      "ses_edit_site_refs",
       "ses_edit_recorded",
       "ses_edit_authored_node",
       "ses_edit_recorded_failure",
@@ -349,6 +351,7 @@
               "ses_edit_remove",
               "ses_edit_restore",
               "ses_edit_retain",
+              "ses_edit_site_refs",
               "ses_edit_site_step",
               "ses_edit_site_text",
               "ses_edit_splice",
@@ -404,7 +407,7 @@
             ]
           }
         },
-        "bindings": 80
+        "bindings": 81
       },
       "passed": 31,
       "edit_tests": 30,
@@ -1140,15 +1143,15 @@
       },
       "without_calls": []
     },
-    "passed": 1396,
+    "passed": 1426,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "wasm": 1396,
-    "vectors": 1301,
-    "sha256": "78d9aba60e818b1bc3eb74f6cc363099e692e19af123716af0606d00404718f8",
+    "wasm": 1426,
+    "vectors": 1330,
+    "sha256": "b5cbd3ebc1f41a95743d4a4e764c8a47068da769911835624ed81328b7fc3e61",
     "samples": {},
     "rejected": [
       "if held: job[0]=2\tif held: job[0]=3",
@@ -1375,8 +1378,17 @@
       "if first<0 or first>end or end>as_i64(before.len): return false\tif first<0 or first>end and end>as_i64(before.len): return false",
       "if x>as_u64(a.len-used): return false\tif false: return false",
       "position[3]=location.column\tposition[3]=location.line",
-      "position[2]=range.line\tposition[2]=range.column"
+      "position[2]=range.line\tposition[2]=range.column",
+      "if refs.len!=8: return false\tif refs.len==8: return false",
+      "if i==3 or i==5:\tif i==3 and i==5:",
+      "if packet.len-at<4: return false\tif packet.len-at<=4: return false",
+      "if width==0: continue\tif width==1: continue",
+      "if size>packet.len-at: return false\tif size>=packet.len-at: return false",
+      "ranks[j]!=0 and sizes[j]==size\tranks[j]!=0 or sizes[j]==size",
+      "packet.eq_at(offsets[j],key)\tnot packet.eq_at(offsets[j],key)",
+      "ranks[i]=ranks[j]\tranks[i]=ranks[j]+1",
+      "if at!=packet.len: return false\tif false: return false"
     ],
-    "seeded_sha256": "0bc7660d6f27eb460ac54af64caf444fc21a8f908eabaa4e1a1126c996eb571c"
+    "seeded_sha256": "e9d9efb2d84f181c573bd9c498fc7553b005cfec0a2a5d47d8456b5cdbe364f8"
   }
 }

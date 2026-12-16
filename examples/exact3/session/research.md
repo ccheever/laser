@@ -1017,3 +1017,18 @@ arena. Moving just the hit helpers into the test module, as for the
 other arena providers, passed the small wasm32 append and read test.
 There is no change to the production library, the hit representation
 or the archive test workload.
+
+### Selection identity at the edit boundary
+
+The original projection compared file names, row keys and use numbers
+in Rust to make the fixed selection table. The adapter now projects
+each option as a length plus one and its original bytes. A zero length
+word means no value. Key lengths preserve element boundaries even for
+keys containing NUL. The K reader checks the enclosing lengths and
+the end of the packet before publishing any handle. It can compare
+the projected lists directly, since the Rust loan is typed and every
+key has one canonical little-endian length. Eight fields bound the
+scan. Three independent namespaces allow the same numeric handle for
+a file and a use. A second projection after graph resolution preserves
+the first two path ranks. The oracle compares all eight ordinals with
+the old projection independently of the final diagnostic or caller.

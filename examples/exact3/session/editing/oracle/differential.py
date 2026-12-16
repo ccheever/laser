@@ -41,6 +41,7 @@ def compare(run,tree,target,dest):
     (examples/"publication_projection.rs").write_text(publish)
     body+=calls+failure+choice+proof+publish+Path("oracle/adapter/removal.rs").read_text()
     body+=Path("oracle/adapter/notice.rs").read_text()
+    body+=Path("oracle/adapter/site_input.rs").read_text()
     body+=Path("oracle/adapter/site.rs").read_text()
     body+=Path("oracle/adapter/recorded.rs").read_text()
     body+=Path("oracle/adapter/open.rs").read_text()+Path("oracle/adapter/locate.rs").read_text()

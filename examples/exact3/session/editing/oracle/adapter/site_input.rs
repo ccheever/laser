@@ -1,19 +1,43 @@
-fn site_handle<T: PartialEq>(pool: &mut Vec<T>, value: T) -> u32 {
-    if let Some(i) = pool.iter().position(|v| v == &value) {
-        return i as u32 + 1;
-    }
-    pool.push(value);
-    pool.len() as u32
-}
 struct SiteLoans {
-    files: Vec<String>,
+    values: [Option<Vec<u8>>; 8],
     words: [u32; 21],
 }
 impl SiteLoans {
+    fn keys(keys: &[String]) -> Vec<u8> {
+        let mut bytes = Vec::new();
+        for key in keys {
+            bytes.extend(u32::try_from(key.len()).unwrap().to_le_bytes());
+            bytes.extend(key.as_bytes());
+        }
+        bytes
+    }
+    fn packet(&self) -> Vec<u8> {
+        let mut bytes = Vec::new();
+        for value in &self.values {
+            if let Some(raw) = value {
+                bytes.extend(u32::try_from(raw.len() + 1).unwrap().to_le_bytes());
+                bytes.extend(raw);
+            } else {
+                bytes.extend(0u32.to_le_bytes());
+            }
+        }
+        bytes
+    }
+    fn references(&self) -> [u32; 8] {
+        let mut refs = [0; 8];
+        assert!(k::ses_edit_site_refs(&self.packet(), &mut refs).unwrap());
+        refs
+    }
+    fn project(&mut self) {
+        for (index, handle) in [0, 3, 6, 10, 11, 12, 13, 15].into_iter().zip(self.references()) {
+            self.words[index] = handle;
+        }
+    }
     fn at(&mut self, offset: usize, place: &Place) {
-        self.words[offset] = site_handle(&mut self.files, place.file.clone());
+        self.values[offset / 3] = Some(place.file.as_bytes().to_vec());
         self.words[offset + 1] = place.start;
         self.words[offset + 2] = place.end;
+        self.project();
     }
     fn capture(
         place: &Place,
@@ -22,34 +46,29 @@ impl SiteLoans {
         id: Option<&exact_session_host::selection::Identity>,
     ) -> Self {
         let mut loan = Self {
-            files: Vec::new(),
+            values: [
+                Some(place.file.as_bytes().to_vec()),
+                Some(selected.place.file.as_bytes().to_vec()),
+                None,
+                selected.node.keys.as_deref().map(Self::keys),
+                id.map(|v| Self::keys(&v.keys)),
+                selected.node.use_id.map(|n| n.to_le_bytes().to_vec()),
+                id.and_then(|v| v.use_id).map(|n| n.to_le_bytes().to_vec()),
+                site.instance.as_ref().map(|v| v.use_id.to_le_bytes().to_vec()),
+            ],
             words: [0; 21],
         };
-        loan.at(0, place);
-        loan.at(3, &selected.place);
-        let mut keys = Vec::new();
-        let mut uses = Vec::new();
         let w = &mut loan.words;
+        w[1] = place.start;
+        w[2] = place.end;
+        w[4] = selected.place.start;
+        w[5] = selected.place.end;
         w[9] = u32::from(id.is_some());
-        if let Some(v) = &selected.node.keys {
-            w[10] = site_handle(&mut keys, v);
-        }
-        if let Some(v) = selected.node.use_id {
-            w[12] = site_handle(&mut uses, v);
-        }
-        if let Some(id) = id {
-            w[11] = site_handle(&mut keys, &id.keys);
-            if let Some(v) = id.use_id {
-                w[13] = site_handle(&mut uses, v);
-            }
-            w[17] = u32::from(id.call.is_some());
-        }
-        if let Some(v) = &site.instance {
-            w[14] = 1;
-            w[15] = site_handle(&mut uses, v.use_id);
-        }
+        w[14] = u32::from(site.instance.is_some());
+        w[17] = u32::from(id.and_then(|v| v.call.as_ref()).is_some());
         w[19] = u32::from(selected.node.test_id.is_some());
         w[20] = selected.node.node.unwrap_or_default();
+        loan.project();
         loan
     }
 }

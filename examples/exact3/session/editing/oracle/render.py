@@ -172,6 +172,17 @@ pub fn test_ses_edit_record_choice_{i}() -> bool:
 	return ses_edit_test_record_choice(kinds: {lit(kinds)},expected: {code})
 """
             continue
+        if row[0]=="site_refs":
+            _,index,packet,refs=row
+            assert len(refs)==8
+            match=" and ".join(f"slots[{i}]=={ref}" for i,ref in enumerate(refs))
+            s+=f"""
+pub fn test_ses_edit_site_refs_{index}() -> bool:
+	var slots: FixedArray[u32,8]=fixed_new()
+	if not ses_edit_site_refs(packet: {lit(packet)},edit refs: slots.as_mut_slice()): return false
+	return {match}
+"""
+            continue
         if row[0]=="site":
             _,index,fields,failed,error,label,(success,text,detail)=row
             pack=lambda seq: lit(b"".join(int(x).to_bytes(4,"little") for x in seq))

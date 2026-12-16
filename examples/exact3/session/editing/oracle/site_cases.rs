@@ -8,6 +8,23 @@ include!("site_adapter.rs");
 #[cfg(not(adapted))]
 include!("stock_site.rs");
 
+#[cfg(not(adapted))]
+impl SiteLoans {
+    fn references(&self) -> [u32; 8] {
+        let mut out = [0; 8];
+        for range in [0..3, 3..5, 5..8] {
+            let mut ids = std::collections::BTreeMap::new();
+            for index in range {
+                if let Some(value) = &self.values[index] {
+                    let next = ids.len() as u32 + 1;
+                    out[index] = *ids.entry(value).or_insert(next);
+                }
+            }
+        }
+        out
+    }
+}
+
 fn current_sites() {
     use exact_engine_api::{ComponentUseSource, Mounted, Site, Source};
     let app = tempfile::tempdir().unwrap();
@@ -151,6 +168,7 @@ fn current_sites() {
         if mapped.is_some() {
             loan.words[18] = 2;
         }
+        println!("{}", json!(["site_refs", index, loan.packet(), loan.references()]));
         let result = selected_site(root, selected.clone(), name, &site, held);
         let out = match result {
             Ok((label, site_out)) => {
@@ -190,5 +208,43 @@ fn current_sites() {
                 out
             ])
         );
+    }
+    // Borrowed handles can be absent, empty, equal, ordered or separate
+    // despite sharing the same concatenated bytes.
+    for index in 21..29 {
+        let keys = |a: &str, b: &str| Some(SiteLoans::keys(&[a.into(), b.into()]));
+        let mut loan = SiteLoans {
+            values: [
+                Some(Vec::new()),
+                Some(b"a".to_vec()),
+                Some(b"ab".to_vec()),
+                keys("ab", "c"),
+                keys("a", "bc"),
+                Some(0u32.to_le_bytes().to_vec()),
+                Some(1u32.to_le_bytes().to_vec()),
+                Some(u32::MAX.to_le_bytes().to_vec()),
+            ],
+            words: [0; 21],
+        };
+        match index {
+            21 => (),
+            22 => loan.values[2] = loan.values[0].clone(),
+            23 => loan.values[2] = loan.values[1].clone(),
+            24 => loan.values[3] = Some(Vec::new()),
+            25 => loan.values[3] = keys("a", "bc"),
+            26 => {
+                loan.values[5] = None;
+                loan.values[7] = loan.values[6].clone();
+            }
+            27 => {
+                loan.values[1] = None;
+                loan.values[2] = Some(Vec::new());
+                loan.values[3] = None;
+                loan.values[4] = Some(Vec::new());
+            }
+            28 => loan.values = Default::default(),
+            _ => unreachable!(),
+        }
+        println!("{}", json!(["site_refs", index, loan.packet(), loan.references()]));
     }
 }

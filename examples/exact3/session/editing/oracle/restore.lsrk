@@ -325,3 +325,21 @@ pub fn test_ses_edit_publish_limits() -> bool:
 	head[2]=3
 	if ses_edit_publish(before: b"x",after: b"",start: 0,stop: 1,argument: false,head: head.as_slice(),extent: head.as_slice().take(0),edit result: result.as_mut_slice()): return false
 	return result[0]==1 and result[1]==1
+
+pub fn test_ses_edit_site_refs_malformed() -> bool:
+	var slots: FixedArray[u32,8]=fixed_new()
+	var raw: FixedArray[u8,36]=fixed_new()
+	for i in 0..<8: slots[i]=27
+	if ses_edit_site_refs(packet: raw.as_slice().take(32),edit refs: slots.as_mut_slice().take_mut(7)): return false
+	if ses_edit_site_refs(packet: raw.as_slice().take(31),edit refs: slots.as_mut_slice()): return false
+	if ses_edit_site_refs(packet: raw.as_slice().take(33),edit refs: slots.as_mut_slice()): return false
+	raw[28]=6
+	if ses_edit_site_refs(packet: raw.as_slice(),edit refs: slots.as_mut_slice()): return false
+	for i in 28..<32: raw[i]=255
+	if ses_edit_site_refs(packet: raw.as_slice(),edit refs: slots.as_mut_slice()): return false
+	for i in 0..<8:
+		if slots[i]!=27: return false
+	raw[28]=5
+	for i in 29..<32: raw[i]=0
+	if not ses_edit_site_refs(packet: raw.as_slice(),edit refs: slots.as_mut_slice()): return false
+	return slots[0]==0 and slots[7]==1
