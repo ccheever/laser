@@ -105,7 +105,9 @@ each slot and finds the proposed router. Op 112 evaluates bounded
 mixed actions, including record construction, command arguments,
 text and list lengths, string searches and finite rounding. It reports
 original input loans for unchanged stores. K tracks the active action and
-last write PCs. Hook callbacks, larger actions and graph settlement
+last write PCs. Mounted actions and unsettled derives share a K body
+table with separate dense and sparse indexes. The original linked
+provider supplies typed step callbacks. Hook callbacks, larger actions and graph settlement
 still use Rust. The reharvest counts K evaluations and stores. The adapter
 selects journal lines at mount, settlement and list feedback through
 cp_session_once. The owner reserves and publishes the selected
@@ -191,8 +193,8 @@ continues to supply the remaining plan and session behavior.
 
 Scaffolding counts exclude TSV vectors and generated bindings. The
 root oracle has 5,120 lines and the index Rust adapter has 624. The
-session oracle has 14,150 lines and its adapter has 3,988 lines of Rust
-and 2,059 lines of Python. The unchanged regions fixture adds 134 lines
+session oracle has 14,286 lines and its adapter has 4,056 lines of Rust
+and 2,076 lines of Python. The unchanged regions fixture adds 134 lines
 of Rust and 10 lines of Python. The unchanged route table adapter adds
 171 Rust lines. Shell launchers are separate. These counts
 earn no source coverage.
@@ -1042,7 +1044,7 @@ earn no source coverage.
 | `Admitted::set_root_settings` | `cp_admitted_set_root_settings` | session |
 | `ActionHook` | `cp_action_hook dispatch` | session |
 | `ActionHook::markers` | `cp_action_hook_markers` | session |
-| `ActionHook::eval_marked` | `cp_session_overrides` for the pending snapshot, host callback for the marked body | session |
+| `ActionHook::eval_marked` | `cp_session_overrides` for the pending snapshot, CpSession.send 180 for the body, host callback for evaluation | session |
 | `ActionHook::commit_concluded` | `cp_action_hook_commit_concluded` | session |
 | `Session::open_modal` | `CpSession.send` 6 | session |
 | `Session::set_action_hook` | `cp_session_set_action_hook` | session |

@@ -106,7 +106,7 @@ pub(super) fn dispatch_action<const DATA: bool>(
                 if done {0} else {2}
             }
             3 => {
-                trap = state.run.loan(call)(&state.actions[id.0 as usize], plan, scope).err();
+                trap = state.run.loan(call)(&state.action_body(id), plan, scope).err();
                 u32::from(trap.is_some())
             }
             4 => {
@@ -114,7 +114,7 @@ pub(super) fn dispatch_action<const DATA: bool>(
                     .map(|cell| cell.value.clone()).collect();
                 state.session_port.as_ref().unwrap().marked_snapshot(state, &mut slots);
                 trap = hook.unwrap().borrow_mut().eval_marked(
-                    plan, id, &state.actions[id.0 as usize], scope, &slots,
+                    plan, id, &state.action_body(id), scope, &slots,
                     &mut extra_writes, &mut extra_journal,
                 ).err();
                 u32::from(trap.is_some())

@@ -16,7 +16,7 @@ def install(root):
     state = root / "src/state.rs"
     directory = state.with_suffix("")
     shutil.copyfile(Path(__file__).with_name("session.rs"), directory / "port.rs")
-    for name in ("declarations.rs", "action_bridge.rs", "command_bridge.rs", "journal_bridge.rs", "settings_bridge.rs", "publication.rs"):
+    for name in ("declarations.rs", "body_bridge.rs", "action_bridge.rs", "command_bridge.rs", "journal_bridge.rs", "settings_bridge.rs", "publication.rs"):
         shutil.copyfile(Path(__file__).with_name(name), directory / name)
     shutil.copyfile(Path(__file__).with_name("params.rs"), directory / "params.rs")
     shutil.copyfile(Path(__file__).with_name("number_pages.rs"), directory / "number_pages.rs")
@@ -210,8 +210,25 @@ def install(root):
     install_agenda(directory / "settlement.rs")
     install_region_work(directory / "settlement.rs")
     install_intents(state)
-    replace(mount, "    for row in &p.actions {", "\n",
-            "    session.port.declarations(p)?;\n    for row in &p.actions {")
+    replace(state, "    executable: BTreeMap<u32,", "    route_guards:",
+            "    step_callbacks: Vec<port::StepCallback>,\n")
+    replace(state, "        self.state.executable.get(&id).cloned()", "\n",
+            "        self.state.executable_body(id)")
+    replace(mount, "    for (i, row) in p.derives.iter().enumerate().filter", "    for g in &p.route_guards",
+            """    let unsettled = p.derives.iter().enumerate().filter(|(_, row)| row.unsettled);
+    session.port.bodies(0, unsettled.clone().count())?;
+    for (i, row) in unsettled {
+        session.port.body(0, i, &lower(p.code(row.body))?, &mut state.step_callbacks, 0)?;
+    }
+""")
+    replace(mount, "    for row in &p.actions {", "    if const { SELECT & crate::TIMERS",
+            """    session.port.declarations(p)?;
+    session.port.bodies(1, p.actions.len())?;
+    let first = state.step_callbacks.len();
+    for (i, row) in p.actions.iter().enumerate() {
+        session.port.body(1, i, &lower(p.code(row.body))?, &mut state.step_callbacks, first)?;
+    }
+""")
     install_live_time(root, state, directory / "turns.rs")
     install_viewport(directory)
     install_mount(mount)

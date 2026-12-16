@@ -437,6 +437,11 @@ Serialize edits to all three.
 * `cp_steps_start(actions)` opens the session's initial holder.
   Install actions in dense plan order from zero. For executable
   derives, install only unsettled rows by increasing plan id.
+  The shared predicate `cp_steps_accept(table, size, previous, id)`
+  also checks this order for paged installs from a typed provider.
+  In that case the session stores a pair of full pc and operand
+  words per step and lends a separate callback ordinal. See
+  session/README.md for the mounted protocol.
 * `cp_steps_lower(table, edit rows, edit words, id, code, edit scratch)`
   uses the provider's lowering and returns its instruction count
   or original error. A refused installation has 0xffffffff in

@@ -265,3 +265,50 @@ pub fn test_cp_table_interleave() -> bool:
 	msg[1]=0
 	if cp_table_declarations(edit s:, edit walk:, op: 176, args: args.as_slice(), edit msg: msg.as_mut_slice())!=0: return false
 	return walk.len==7 and msg[0]==1 and msg[1]==77
+
+pub fn test_cp_body_refusals() -> bool:
+	facets no_gc, fuel
+	var s=cp_session_empty()
+	var walk: Arena[u64]=arena_new(0)
+	var tiny: Arena[u64]=arena_new(1)
+	var msg: FixedArray[u64,10]=fixed_new()
+	var args: FixedArray[u64,4]=fixed_new()
+	msg[0]=1
+	msg[1]=2
+	if cp_table_bodies(edit s:, edit walk:, op: 177, args: args.as_slice(), edit msg: msg.as_mut_slice())!=8: return false
+	msg[0]=0
+	if cp_table_bodies(edit s:, edit walk: tiny, op: 177, args: args.as_slice(), edit msg: msg.as_mut_slice())!=6: return false
+	if tiny.len!=0 or s.executable_words!=0: return false
+	if cp_table_bodies(edit s:, edit walk:, op: 177, args: args.as_slice(), edit msg: msg.as_mut_slice())!=0: return false
+	if cp_table_bodies(edit s:, edit walk:, op: 177, args: args.as_slice(), edit msg: msg.as_mut_slice())!=8: return false
+	msg[1]=7
+	msg[2]=1
+	if cp_table_bodies(edit s:, edit walk:, op: 178, args: args.as_slice(), edit msg: msg.as_mut_slice())!=0: return false
+	msg[1]=9
+	if cp_table_bodies(edit s:, edit walk:, op: 178, args: args.as_slice(), edit msg: msg.as_mut_slice())!=8: return false
+	if cp_table_bodies(edit s:, edit walk:, op: 179, args: args.as_slice().take(2), edit msg: msg.as_mut_slice())!=8: return false
+	msg[1]=0
+	for i in 0..<5:
+		if i==2: continue
+		if cp_table_bodies(edit s:, edit walk:, op: 179, args: args.as_slice().take(i), edit msg: msg.as_mut_slice())!=8: return false
+	args[0]=77
+	args[1]=88
+	if cp_table_bodies(edit s:, edit walk:, op: 179, args: args.as_slice().take(2), edit msg: msg.as_mut_slice())!=0: return false
+	msg[1]=7
+	msg[2]=0
+	if cp_table_bodies(edit s:, edit walk:, op: 180, args: args.as_slice(), edit msg: msg.as_mut_slice())!=8: return false
+	if cp_table_bodies(edit s:, edit walk:, op: 178, args: args.as_slice(), edit msg: msg.as_mut_slice())!=8: return false
+	msg[1]=8
+	if cp_table_bodies(edit s:, edit walk:, op: 178, args: args.as_slice(), edit msg: msg.as_mut_slice())!=0: return false
+	msg[1]=7
+	msg[2]=2
+	if cp_table_bodies(edit s:, edit walk:, op: 180, args: args.as_slice(), edit msg: msg.as_mut_slice())!=8: return false
+	msg[0]=1
+	msg[1]=1
+	if cp_table_bodies(edit s:, edit walk:, op: 177, args: args.as_slice(), edit msg: msg.as_mut_slice())!=0: return false
+	if cp_table_bodies(edit s:, edit walk:, op: 178, args: args.as_slice(), edit msg: msg.as_mut_slice())!=8: return false
+	msg[0]=0
+	msg[1]=7
+	msg[2]=0
+	if cp_table_bodies(edit s:, edit walk:, op: 180, args: args.as_slice(), edit msg: msg.as_mut_slice())!=0: return false
+	return msg[0]==2 and msg[2]==77 and msg[3]==88

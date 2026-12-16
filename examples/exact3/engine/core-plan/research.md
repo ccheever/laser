@@ -2156,3 +2156,18 @@ resumes a nonempty heap and reads declarations after detaching.
 The initial owner build reported LSR1003 when the same call took
 an exclusive session loan and read the row count from it. Taking
 the two counts before borrowing the session fixed the conflict.
+
+## Dense and sparse evaluator bodies
+
+A product can supply a typed lowerer. A function pointer cannot be
+recovered from the opcode alone. The mount therefore transfers only
+the two data fields per instruction and keeps the original callbacks
+in order. K owns both indexes and the relation between the two spaces
+of callback ordinals. Missing derives, empty bodies and the terminal
+page of a nonempty body have distinct results. The shared ordering
+predicate applies to both evaluator layouts. CpStepSpan.first counts
+words even though the externally visible page positions count steps.
+The typed projection allocates on lookup. Repeated Rust Rc lookups
+can no longer rely on pointer identity. None of the pinned evaluator
+callers compares those allocation addresses. The marked callback
+checks the step function addresses as well as pc and operand pairs.

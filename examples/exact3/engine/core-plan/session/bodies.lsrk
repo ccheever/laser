@@ -1,0 +1,97 @@
+// BodyLink supplies arbitrary typed callbacks. The callback index is
+// the instruction ordinal across sparse derives then dense actions.
+// Store full pc and operand pairs. Each table starts with capacity and
+// row count, then the received instruction count, then (id, first)
+// pairs packed into one word per row. Width implies the promised end.
+fn cp_body_complete(words: Arena[u64], base, width: u32) -> bool:
+	facets no_gc
+	if width<2: return false
+	let header=words.at(base)
+	let count=as_u32(header)
+	return as_u32(header>>32)==count and words.at(base+1)==as_u64((width-2-count)/2)
+
+fn cp_body_span(words: Arena[u64], base, count, id: u32, dense: bool) -> CpStepSpan:
+	facets no_gc, fuel
+	var slot=id
+	if not dense:
+		var lo: u32=0
+		var hi=count
+		while lo<hi:
+			let mid=lo+(hi-lo)/2
+			if as_u32(words.at(base+2+mid))<id: lo=mid+1
+			else: hi=mid
+		slot=lo
+	if slot>=count or as_u32(words.at(base+2+slot))!=id:
+		return CpStepSpan(id:, first: 0xffffffff, count: 0)
+	let first=as_u32(words.at(base+2+slot)>>32)
+	var end=as_u32(words.at(base+1))
+	if slot+1<count: end=as_u32(words.at(base+3+slot)>>32)
+	return CpStepSpan(id:, first: 2*first, count: end-first)
+
+fn cp_body_read(words: Arena[u64], base, count, prior: u32, dense: bool, edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let span=cp_body_span(words:, base:, count:, id: as_u32(msg[1]), dense:)
+	msg[0]=0
+	if span.first==0xffffffff: return 0
+	if msg[2]>as_u64(span.count): return 8
+	let offset=as_u32(msg[2])
+	let first=span.first/2+offset
+	let pos=base+2+count+2*first
+	msg[0]=as_u64(span.count)+1
+	msg[1]=as_u64(prior+first)
+	var n=span.count-offset
+	if n>4: n=4
+	for i in 0..<2*n: msg[2+i]=words.at(pos+i)
+	return 0
+
+fn cp_table_bodies(edit s: CpSessionMeta, edit walk: Arena[u64], op: u32, args: Slice[u64], edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if msg.len<10 or msg[0]>1 or msg[1]>0xffffffff: return 8
+	let dense=msg[0]!=0
+	var base=s.anchor_end+2*s.derived_count+s.declaration_words
+	var width=s.executable_words
+	var prior: u32=0
+	if dense:
+		if not cp_body_complete(words: walk, base:, width:): return 8
+		prior=as_u32(walk.at(base+1))
+		base+=width
+		width=s.action_words
+	if op==177:
+		if width!=0: return 8
+		if msg[1]>0xfffffffd: return 6
+		let size=2+as_u32(msg[1])
+		if not cp_table_insert(edit s:, edit walk:, at: base, count: size): return 6
+		walk[base]=msg[1]
+		walk[base+1]=0
+		if dense: s.action_words=size
+		else: s.executable_words=size
+		return 0
+	if width==0: return 8
+	let header=walk.at(base)
+	let count=as_u32(header)
+	let filled=as_u32(header>>32)
+	let received=walk.at(base+1)
+	let promised=as_u64((width-2-count)/2)
+	if op==178:
+		if filled>=count or received!=promised: return 8
+		let table=cp_steps_start(actions: dense)
+		let previous=as_u32(walk.at(base+1+filled))
+		if not cp_steps_accept(table:, size: filled, previous:, id: as_u32(msg[1])): return 8
+		if msg[2]>0x7fffffff: return 6
+		let size=2*as_u32(msg[2])
+		if not cp_table_insert(edit s:, edit walk:, at: base+width, count: size): return 6
+		walk[base+2+filled]=msg[1]|(received<<32)
+		walk[base]=header+0x100000000
+		if dense: s.action_words+=size
+		else: s.executable_words+=size
+		return 0
+	if op==179:
+		if args.len==0 or args.len%2!=0 or msg[1]!=received: return 8
+		let next=received+as_u64(args.len/2)
+		if next>promised: return 8
+		let start=base+2+count+2*as_u32(received)
+		for i in 0..<args.len: walk[start+i]=args[i]
+		walk[base+1]=next
+		return 0
+	if op!=180 or not cp_body_complete(words: walk, base:, width:): return 8
+	return cp_body_read(words: walk, base:, count:, prior:, dense:, edit msg:)

@@ -6,15 +6,22 @@ pub fn cp_steps_start(actions: bool) -> CpStepTable:
 	facets no_gc
 	return CpStepTable(actions:, sealed: false, holders: 1)
 
+// Both the typed provider and the K evaluator install rows in this order.
+pub fn cp_steps_accept(table: CpStepTable, size, previous, id: u32) -> bool:
+	facets no_gc
+	if table.sealed or table.holders!=1: return false
+	if table.actions: return id==size
+	return size==0 or previous<id
+
 // Supply the exact three-word-per-step prefix from ce_eval_lower.
 // The mount loop visits rows in plan order. A failure restores both
 // lengths before returning control to the caller.
 pub fn cp_steps_install(table: CpStepTable, edit rows: Arena[CpStepSpan], edit words: Arena[u64], id: u32, body: Slice[u64]) -> bool:
 	facets no_gc, fuel
-	if table.sealed or table.holders!=1 or body.len%3!=0: return false
-	if table.actions:
-		if id!=rows.len: return false
-	else if rows.len>0 and id<=rows.at(rows.len-1).id: return false
+	if body.len%3!=0: return false
+	var previous: u32=0
+	if rows.len>0: previous=rows.at(rows.len-1).id
+	if not cp_steps_accept(table:, size: rows.len, previous:, id:): return false
 	let first=words.len
 	if not rows.push(CpStepSpan(id:, first:, count: body.len/3)): return false
 	for i in 0..<body.len:

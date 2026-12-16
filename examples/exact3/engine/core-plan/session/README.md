@@ -1306,3 +1306,29 @@ still receive unsupported operations, exhausted scratch space
 and calls that must preserve shared child identities. The call
 generator checks values, failure, program counters and store
 counts with seed 0xda7a55c01507.
+
+## Mounted bodies
+
+Operations 177 through 180 store two immutable tables in the
+traversal arena. Kind zero holds unsettled derives in increasing
+id order. Kind one holds every action in plan order. Complete
+the first table before starting the second. The first message
+word is always the kind. Supply ten message words.
+
+* Op 177 takes a row count in word one and reserves the directory.
+* Op 178 takes the id and instruction count in words one and two.
+  It reserves room for the entire body before installing the row.
+* Op 179 takes the next instruction offset within this table in
+  word one. Args carry consecutive pc and operand pairs. An empty
+  body needs no page. The last received pair seals a complete table.
+* Op 180 takes the id and instruction offset within that body.
+  A zero first result means absent. Otherwise subtract one for
+  the instruction count. Word one gives the first callback ordinal
+  in this page, followed by up to four full pc and operand pairs.
+
+Unfinished rows and partial tables are unreadable. The mount
+passes each linked lowerer result once and retains a flat list of
+typed function pointers. The evaluator borrows a reconstruction
+of the selected action. The scope returns its own reference-counted
+projection of an unsettled body so a nested call can outlive
+another lookup. Dropping the owner releases the tables.

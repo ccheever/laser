@@ -1027,3 +1027,16 @@ EDITS.update({
     "leaf_parse": ("id==41 or id==45 or id==56", "id==41 or id==56"),
     "leaf_target": ("n:, list: first==14", "n:, list: first!=14"),
 })
+
+EDITS.update({
+    "body_dense": ("return id==size", "return id!=size"),
+    "body_sparse": ("size==0 or previous<id", "size==0 or previous<=id"),
+    "body_last": ("end=as_u32(words.at(base+1))", "end=first"),
+    "body_seek": ("mid))<id: lo=mid+1", "mid))<=id: lo=mid+1"),
+    "body_page": ("msg[2+i]=words.at(pos+i)", "msg[2+i]=words.at(pos)"),
+    "body_ordinal": ("as_u64(prior+first)", "as_u64(first)"),
+    "body_finish": ("filled>=count or received!=promised", "filled>=count"),
+    "body_offset": ("next=received+as_u64(args.len/2)", "next=as_u64(args.len/2)"),
+    "body_order": ("args.len%2!=0 or msg[1]!=received", "args.len%2!=0 or msg[1]==received"),
+    "body_publish": ("op!=180 or not cp_body_complete", "op!=180 and not cp_body_complete"),
+})

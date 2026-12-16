@@ -34,6 +34,7 @@ fn cp_session_send_regions(edit region: CpMountedRegion, edit s: CpSessionMeta, 
 	facets no_gc, fuel
 	if op>=138:
 		if not s.mounted: return 8
+		if op>=177 and op<=180: return cp_table_bodies(edit s:, edit walk:, op:, args:, edit msg:)
 		if op>=173 and op<=176: return cp_table_declarations(edit s:, edit walk:, op:, args:, edit msg:)
 		if op>=166 and op<=169: return cp_table_derived(edit s:, edit walk:, op:, edit msg:)
 		if op>=160 and op<=165: return cp_table_guard(edit s:, edit walk:, op:, edit msg:)

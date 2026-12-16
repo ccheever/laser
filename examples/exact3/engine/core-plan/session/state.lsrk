@@ -14,6 +14,8 @@ record CpSessionMeta:
 	anchor_end: u32
 	derived_count: u32
 	declaration_words: u32
+	executable_words: u32
+	action_words: u32
 	guard_live: u32
 	guard_work: u32
 	guarding: bool
@@ -25,7 +27,7 @@ record CpSessionMeta:
 
 fn cp_session_empty() -> CpSessionMeta:
 	facets no_gc
-	return CpSessionMeta(ready: false, mounted: false, clock: 0, sampling: false, sample: 0, has_change: false, change: 0, validate_dialogs: false, did_reset: false, frame_end: 0, journal_end: 0, modal_end: 0, anchor_end: 0, derived_count: 0, declaration_words: 0, guard_live: 0, guard_work: 0, guarding: false, drain_end: 0, agenda: 0, active: 0, pooled: false, command_loan: 0)
+	return CpSessionMeta(ready: false, mounted: false, clock: 0, sampling: false, sample: 0, has_change: false, change: 0, validate_dialogs: false, did_reset: false, frame_end: 0, journal_end: 0, modal_end: 0, anchor_end: 0, derived_count: 0, declaration_words: 0, executable_words: 0, action_words: 0, guard_live: 0, guard_work: 0, guarding: false, drain_end: 0, agenda: 0, active: 0, pooled: false, command_loan: 0)
 
 // The region after a delivery holds pairs of parent identity and attached child.
 // The suffix holds the document walk. Preserve a suspended walk

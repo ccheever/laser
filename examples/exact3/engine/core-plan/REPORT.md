@@ -11,9 +11,9 @@ join. A mutable arena loan across ordinary modules now works. See BLOCKERS.md.
 ## Coverage
 
 All 115 paths remain in their original groups. The lead keeps session
-with 4,451 production K lines. The index handoff preserves 1,770
+with 4,551 production K lines. The index handoff preserves 1,770
 production K lines in place. All 21 other groups are open and every
-group is ready. Shared modules contain 2,578 production lines.
+group is ready. Shared modules contain 2,585 production lines.
 Eighteen collaborator directories have landed through aa4e82d684. The
 lead answered their notes without changing the shared layout. All
 515 vendored K files and three bridge files match upstream. All
@@ -1988,3 +1988,29 @@ and the revised test still passed 31/31. The leaf test passed and
 caught six seeded changes. After this addition native three-arm
 and wasm32 each passed 611/611. LEAN certified 8,985/12,405 wasm32
 sites. No row promoted. A fresh combined run is pending.
+
+## Mounted compact tables at 745a6a6521
+
+The overlay matched all 28,118 stock observations, 29 live checks
+and 40/40 injected faults. The cost suite passed 25 with six ignored
+on both sides and repeated the measurements above. The plan suite
+passed 457 with the sole failure app_and_declared_fixture_plans at
+census.rs:344 in both trees. The two generated census files have
+SHA-256 7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904.
+The integration exit is still "2 integration runs failed or diverged."
+The two runs are stock and overlay core-plan.
+
+## Mounted executable and action bodies
+
+K owns the two body tables. Typed lowerer and evaluator calls,
+the flat callback registry and the requested Rust step projection
+remain in the adapter. The stock harvest added 57 observations
+for 28,085 default plus 90 AppKit. A new marked hook check first
+failed with syntax-unexpected-char in a source string containing
+a doubled backslash. Correcting it allowed the hook to compare
+both kinds of body and two missing derive ids. Three-arm and
+wasm32 passed 613/613 before and after aligning the internal span
+offset with the shared word convention. LEAN certified 9,080 of
+12,579 sites in the final wasm32 run. Two focused tests passed
+and refused ten seeded changes. The native owner and Rust metadata
+check passed with 15 warnings. The integrated run is pending.

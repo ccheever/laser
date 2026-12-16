@@ -34,6 +34,7 @@ bound.lsrk
 intents.lsrk
 declarations.lsrk
 table_bank.lsrk
+bodies.lsrk
 write_calls.lsrk
 state_views.lsrk
 gate.lsrk

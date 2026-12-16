@@ -55,6 +55,7 @@ pub(super) fn fold(
 }
 
 include!("declarations.rs");
+include!("body_bridge.rs");
 
 fn demand_rows(rows: Vec<(usize, super::Demand)>) -> Vec<u64> {
     use super::Demand::*;

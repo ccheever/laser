@@ -12,9 +12,22 @@ fn marked_turns() {
         fn markers(&self, _: ActionsId) -> Option<&[u32]> { Some(&[0]) }
 
         fn eval_marked(
-            &mut self, _: &Plan, _: ActionsId, _: &[Step], _: &mut dyn Scope,
+            &mut self, plan: &Plan, id: ActionsId, body: &[Step], scope: &mut dyn Scope,
             slots: &[Value], writes: &mut Vec<(SlotsId,Value)>, _: &mut Vec<String>,
         ) -> Result<(), Trap> {
+            let compare = |steps: &[Step], code: &[u8]| {
+                let expected = exact_core_eval::lower(code).unwrap();
+                assert_eq!(steps.len(), expected.len());
+                for (got, want) in steps.iter().zip(expected) {
+                    assert_eq!((got.pc, got.operand), (want.pc, want.operand));
+                    assert!(std::ptr::fn_addr_eq(got.run, want.run));
+                }
+            };
+            compare(body, plan.code(plan.actions[id.0 as usize].body));
+            assert!(scope.executable(0).is_none());
+            let saved = scope.executable(1).unwrap();
+            assert!(scope.executable(2).is_none());
+            compare(&saved, plan.code(plan.derives[1].body));
             self.values.push(slots.to_vec());
             writes.push((SlotsId(0), Value::Number(444.)));
             if self.values.len()==1 { Err(Trap::Malformed {pc:11}) } else { Ok(()) }
@@ -25,8 +38,10 @@ fn marked_turns() {
 
     let mut source=String::from("component App\n");
     for i in 0..10 { source.push_str(&format!("  state n{i} = {i}\n")); }
+    source.push_str("  derive settled = n0 + n1\n  derive lazy = n1 + n2 + n3 + n4 + n5 + n6\n");
     source.push_str("  action mark\n    n0 = 5\n  view\n    text \"mark\"\n");
-    let p=contract::compile(&source).unwrap();
+    let mut p=contract::compile(&source).unwrap();
+    p.derives[1].unsettled = true;
     let trace="marked_snapshot";
     let mut session=launch(trace,&p,0.,true).unwrap();
     let observed=Rc::new(RefCell::new(Capture::default()));
