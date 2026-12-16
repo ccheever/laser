@@ -1,0 +1,40 @@
+pub fn test_ee_seed_subject_edges() -> bool:
+	var r: FixedArray[u64, 3]=fixed_new()
+	var sessions: FixedArray[u64, 2]=fixed_new()
+	if ee_capability(rows: r.as_slice().take(0), ticket: 1)!=0: return false
+	if ee_bind(edit rows: r.as_mut_slice(), edit sessions: sessions.as_mut_slice(), ticket: 1, session: 7)!=1: return false
+	if ee_bind(edit rows: r.as_mut_slice(), edit sessions: sessions.as_mut_slice(), ticket: 2, session: 8)!=0: return false
+	if r[0]!=1 or sessions[1]!=0: return false
+	if ee_revision(previous: 3, turns: 2, old: r.as_slice(), fresh: r.as_slice())!=5: return false
+	if ee_revision(previous: 3, turns: 0, old: r.as_slice(), fresh: r.as_slice())!=3: return false
+	if ee_revision(previous: 3, turns: 0, old: r.as_slice(), fresh: sessions.as_slice())!=4: return false
+	if ee_revision(previous: 3, turns: 0, old: r.as_slice().take(2), fresh: sessions.as_slice())!=4: return false
+	var b: FixedArray[u8, 128]=fixed_new()
+	if ee_reason(tag: 1, edit dst: b.as_mut_slice())==0 or not b.as_slice().eq_at(0,b"Engine has no selected lifecycle receiver"): return false
+	if ee_reason(tag: 2, edit dst: b.as_mut_slice())==0 or not b.as_slice().eq_at(0,b"Engine has no entry to pause one owner"): return false
+	return ee_reason(tag: 12, edit dst: b.as_mut_slice())==0
+
+pub fn test_ee_seed_subject_history() -> bool:
+	facets no_gc, fuel
+	var m: FixedArray[u64, 512]=fixed_new()
+	var cursor: FixedArray[u64, 3]=fixed_new()
+	var ends: FixedArray[u32, 1]=fixed_new()
+	var dst: FixedArray[u8, 32]=fixed_new()
+	var buf: FixedArray[u8, 32]=fixed_new()
+	m[0]=144
+	m[MODEL_HISTORY]=64
+	m[65]=80
+	m[81]=1
+	if ee_history(edit m: m.as_mut_slice(), cursor: cursor.as_slice().take(1), key: false, edit ends: ends.as_mut_slice(), edit inputs: buf.as_mut_slice(), edit dst: dst.as_mut_slice())!=1 or m[MODEL_HISTORY]!=0: return false
+	m[MODEL_HISTORY]=64
+	cursor[0]=1
+	cursor[1]=1
+	if ee_history(edit m: m.as_mut_slice(), cursor: cursor.as_slice(), key: false, edit ends: ends.as_mut_slice(), edit inputs: buf.as_mut_slice(), edit dst: dst.as_mut_slice())!=4294967295: return false
+	m[MODEL_HISTORY]=64
+	cursor[1]=0
+	if ee_history(edit m: m.as_mut_slice(), cursor: cursor.as_slice(), key: true, edit ends: ends.as_mut_slice(), edit inputs: buf.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(5))!=0: return false
+	m[0]=144
+	m[81]=15
+	m[88]=100
+	if ee_history(edit m: m.as_mut_slice(), cursor: cursor.as_slice(), key: false, edit ends: ends.as_mut_slice(), edit inputs: buf.as_mut_slice(), edit dst: dst.as_mut_slice())!=1: return false
+	return m[82]==144 and m[83]>15 and m[144]==101
