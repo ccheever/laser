@@ -9,6 +9,7 @@ cl_col_attr
 cl_col_binding
 cl_col_body
 cl_col_class
+cl_col_coerce
 cl_col_commit
 cl_col_descriptor_bound
 cl_col_document

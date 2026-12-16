@@ -44,3 +44,4 @@ cl_col_document	origin::abi_edges::live_collection
 cl_col_key	origin::abi_edges::live_collection
 cl_col_lookup	origin::abi_edges::theme_and_flow
 cl_col_shape	a_set_draft_puts_the_key_first_when_the_row_does_not
+cl_col_coerce	a_set_draft_puts_the_key_first_when_the_row_does_not

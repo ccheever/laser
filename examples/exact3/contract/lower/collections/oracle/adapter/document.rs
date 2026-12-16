@@ -66,7 +66,7 @@ impl Document {
         assert_ne!(r, u32::MAX);
         r.checked_sub(1).expect("missing syntax projection")
     }
-    fn attrs(&mut self, attrs: &[Attr]) -> Vec<u32> {
+    fn attrs(&mut self, generation: u32, attrs: &[Attr]) -> Vec<u32> {
         // A slice has no parent at the ABI. Carry the ordered attributes
         // in one style declaration without adding a class to the file.
         let name = self.text("");
@@ -76,7 +76,10 @@ impl Document {
         let style = self.row(29, 0, &[name, NONE, empty, values, empty, span]);
         self.file(7, &[style as u32]);
         let mut result = vec![0; attrs.len() * 6];
-        assert_eq!(self.read(1, u32::MAX, &mut result) as usize, attrs.len());
+        assert_eq!(
+            self.read(generation, u32::MAX, &mut result) as usize,
+            attrs.len()
+        );
         result
     }
 }
@@ -128,7 +131,7 @@ pub(super) fn words(attrs: &[Attr]) -> Vec<u32> {
         return vec![];
     }
     let mut store = Document::default();
-    let rows = store.attrs(attrs);
+    let rows = store.attrs(1, attrs);
     rows.chunks_exact(6)
         .flat_map(|r| {
             let name = k::cl_col_attr(store.string(r[0])).unwrap();
@@ -142,8 +145,8 @@ pub(super) fn words(attrs: &[Attr]) -> Vec<u32> {
         })
         .collect()
 }
-pub(super) fn written(attr: &Attr) -> bool {
-    Document::default().attrs(std::slice::from_ref(attr))[5] != 0
+pub(super) fn written(generation: u32, attr: &Attr) -> bool {
+    Document::default().attrs(generation, std::slice::from_ref(attr))[5] != 0
 }
 pub(super) fn function(generation: u32, fns: &[FnDecl], idx: u32) -> &FnDecl {
     let mut store = Document::default();
@@ -171,4 +174,15 @@ impl<T: Put> Put for Box<T> {
     fn put(&self, store: &mut Document) -> u64 {
         self.as_ref().put(store)
     }
+}
+
+pub(super) fn literal(generation: u32, expr: &Expr) -> [u32; 3] {
+    let a = Attr {
+        name: String::new(),
+        value: expr.clone(),
+        span: expr.span(),
+        written: false,
+    };
+    let row = Document::default().attrs(generation, &[a]);
+    [row[1], row[2], row[3]]
 }

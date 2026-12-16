@@ -75,6 +75,22 @@ It does not use a private copy of ClStore or change the shared schema.
   including fallback, diagnostics and site publication. The synchronous
   projection uses a private region per body and cannot publish a Plan.
 
+* origin.rs reads the checked field position, type, optional carrier
+  and entity from the shape loan. Each emitted instruction and each
+  write uses the lowerer's generation. cl_col_coerce records the
+  actual argument result at its visit, then selects the directional
+  conversion against the expected field type. Keep the write and
+  expression scope and the field's ID attached to the same job. The
+  scratch provider lends one checked shape and an ordered type table
+  at a time. Please supply the complete CtFileLease with live authored
+  and expanded handles, global type and spelling tables, and read and
+  write occurrences for each origin site. The collection needs this
+  for static data, general checked body emission and nested locals.
+  The Plan owner must provide an assembler for labels and branches,
+  builder admission, the read index and draft state, account callbacks
+  and final Plan tables, sites and paging. The synchronous overlay
+  still owns those objects. The Plan writers already exist.
+
 * Lend cl_col_symbols one UTF-8 pool and the cumulative end of each
   name. CL_NONE skips an unnamed argument without consuming bytes.
   Allocate one ID per end and discard the result on any error. K

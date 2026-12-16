@@ -48,7 +48,7 @@ impl Asm {
     s=s.replace('self.typed_code(&attr.value, scope, locals)?','self.collection_code(&attr.value, scope, locals)?')
     s=s.replace('let (code, ty) = self.collection_code','let (code, ty, item) = self.collection_code').replace('let item=list_kind(&ty);','')
     cut('        bindings.push(super::prop_row(', '        Ok(())', '''        let mut out=[0;5];
-        assert_eq!(k::cl_col_publish(item,exact_kernel_style::PropId::KeepMounted as u32,code.offset,code.len,collection_document::written(attr),&mut out).unwrap(),1);
+        assert_eq!(k::cl_col_publish(item,exact_kernel_style::PropId::KeepMounted as u32,code.offset,code.len,collection_document::written(self.collection_generation,attr),&mut out).unwrap(),1);
         assert_eq!(out[0],0);
         bindings.push(exact_plan::BindingsRow{kind:exact_plan::BindingKind::Prop,id:out[1] as u16,
             expr:exact_plan::Code{offset:out[2],len:out[3]},written:out[4]!=0});''')

@@ -219,7 +219,7 @@ if not mode:
     print(comparison,flush=True)
     generated=dict(v.split('=') for v in comparison.split())
     seed=generated.pop('seed')
-    assert set(generated)=={'keys','lookups','instructions','bodies','modes','symbols','refusals','reach','graphql','fetch','paths','port','draft','subject'}
+    assert set(generated)=={'fields','coercions','keys','lookups','instructions','bodies','modes','symbols','refusals','reach','graphql','fetch','paths','port','draft','subject'}
     draft_ns={n:int(ns) for n,ns in (line.split() for line in (work/'index-times').read_text().splitlines())}
     generated={name:int(n) for name,n in generated.items()}
     assert min(generated.values())>=1_000_000
@@ -231,6 +231,9 @@ total=parity(source,replay,'parity')
 mutations=[('port','if decls[0]!=0 or decls[6]!=0','if decls[0]!=0 and decls[6]!=0'),
            ('port','at=7','at=1'),('port','if row.len<9: return 2','if row.len<9: return 5')]
 mutations.extend([
+    ('arguments','return code+1','return 1'),
+    ('field_facts','dst[at]=as_u32(hit>>32)','dst[at]=0'),
+    ('field_facts','return 5+ty.aux','return 5'),
     ('loans','dst[1]=found.ref_id','dst[1]=0'),
     ('loans','if ty.tag==3: return 3','if ty.tag==3: return 4'),
     ('document_view','sign=sign^0x8000000000000000','sign=0'),

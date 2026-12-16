@@ -250,23 +250,25 @@ pub fn test_cl_col_write_visits() -> bool:
   layout[0]=2
   layout[6]=1
   layout[7]=1
-  if cl_col_write_visits(write: 1, scope: 0, argc: 2, first: 3, types: fields.as_slice(), layout: layout.as_slice(), edit dst: dst.as_mut_slice())!=2: return false
+  if cl_col_write_visits(generation: CL_NONE, write: 1, scope: 0, argc: 2, first: 3, types: fields.as_slice(), layout: layout.as_slice(), edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_col_write_visits(generation: 0, write: 1, scope: 0, argc: 2, first: 3, types: fields.as_slice(), layout: layout.as_slice(), edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_col_write_visits(generation: 1, write: 1, scope: 0, argc: 2, first: 3, types: fields.as_slice(), layout: layout.as_slice(), edit dst: dst.as_mut_slice())!=2: return false
   if dst[0]!=1 or dst[1]!=0 or dst[2]!=0 or dst[3]!=1: return false
-  if cl_col_write_visits(write: CL_NONE, scope: 0, argc: 2, first: 3, types: fields.as_slice(), layout: layout.as_slice(), edit dst: dst.as_mut_slice())!=CL_NONE: return false
-  if cl_col_write_visits(write: 0, scope: CL_NONE, argc: 2, first: 3, types: fields.as_slice(), layout: layout.as_slice(), edit dst: dst.as_mut_slice())!=CL_NONE: return false
-  if cl_col_write_visits(write: 0, scope: 0, argc: 1, first: 3, types: fields.as_slice(), layout: layout.as_slice(), edit dst: dst.as_mut_slice())!=CL_NONE: return false
-  if cl_col_write_visits(write: 0, scope: 0, argc: 2, first: CL_NONE-1, types: fields.as_slice(), layout: layout.as_slice(), edit dst: dst.as_mut_slice())!=CL_NONE: return false
-  if cl_col_write_visits(write: 0, scope: 0, argc: 2, first: 0, types: fields.as_slice(), layout: layout.as_slice().take(10), edit dst: dst.as_mut_slice())!=CL_NONE: return false
-  if cl_col_write_visits(write: 0, scope: 0, argc: 2, first: 0, types: fields.as_slice(), layout: layout.as_slice().take(2), edit dst: dst.as_mut_slice())!=CL_NONE: return false
-  if cl_col_write_visits(write: 0, scope: 0, argc: 2, first: 0, types: fields.as_slice(), layout: layout.as_slice(), edit dst: dst.as_mut_slice().take_mut(3))!=CL_NONE: return false
+  if cl_col_write_visits(generation: 1, write: CL_NONE, scope: 0, argc: 2, first: 3, types: fields.as_slice(), layout: layout.as_slice(), edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_col_write_visits(generation: 1, write: 0, scope: CL_NONE, argc: 2, first: 3, types: fields.as_slice(), layout: layout.as_slice(), edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_col_write_visits(generation: 1, write: 0, scope: 0, argc: 1, first: 3, types: fields.as_slice(), layout: layout.as_slice(), edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_col_write_visits(generation: 1, write: 0, scope: 0, argc: 2, first: CL_NONE-1, types: fields.as_slice(), layout: layout.as_slice(), edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_col_write_visits(generation: 1, write: 0, scope: 0, argc: 2, first: 0, types: fields.as_slice(), layout: layout.as_slice().take(10), edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_col_write_visits(generation: 1, write: 0, scope: 0, argc: 2, first: 0, types: fields.as_slice(), layout: layout.as_slice().take(2), edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_col_write_visits(generation: 1, write: 0, scope: 0, argc: 2, first: 0, types: fields.as_slice(), layout: layout.as_slice(), edit dst: dst.as_mut_slice().take_mut(3))!=CL_NONE: return false
   layout[0]=3
-  if cl_col_write_visits(write: 0, scope: 0, argc: 2, first: 0, types: fields.as_slice(), layout: layout.as_slice(), edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_col_write_visits(generation: 1, write: 0, scope: 0, argc: 2, first: 0, types: fields.as_slice(), layout: layout.as_slice(), edit dst: dst.as_mut_slice())!=CL_NONE: return false
   layout[0]=2
   layout[6]=2
-  if cl_col_write_visits(write: 0, scope: 0, argc: 2, first: 0, types: fields.as_slice(), layout: layout.as_slice(), edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_col_write_visits(generation: 1, write: 0, scope: 0, argc: 2, first: 0, types: fields.as_slice(), layout: layout.as_slice(), edit dst: dst.as_mut_slice())!=CL_NONE: return false
   layout[6]=1
   fields[1]=CL_NONE
-  return cl_col_write_visits(write: 0, scope: 0, argc: 2, first: 0, types: fields.as_slice(), layout: layout.as_slice(), edit dst: dst.as_mut_slice())==CL_NONE
+  return cl_col_write_visits(generation: 1, write: 0, scope: 0, argc: 2, first: 0, types: fields.as_slice(), layout: layout.as_slice(), edit dst: dst.as_mut_slice())==CL_NONE
 
 pub fn test_cl_col_instruction() -> bool:
   facets fuel
@@ -275,18 +277,20 @@ pub fn test_cl_col_instruction() -> bool:
   row[0]=7
   row[3]=1
   row[4]=10
-  if cl_col_instruction(row: row.as_slice(), scope: 4, locals: 2, ty: 2, edit dst: dst.as_mut_slice())!=3: return false
+  if cl_col_instruction(row: row.as_slice(), generation: CL_NONE, scope: 4, locals: 2, ty: 2, edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_col_instruction(row: row.as_slice(), generation: 0, scope: 4, locals: 2, ty: 2, edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_col_instruction(row: row.as_slice(), generation: 1, scope: 4, locals: 2, ty: 2, edit dst: dst.as_mut_slice())!=3: return false
   if dst[0]!=38 or dst[1]!=1 or dst[2]!=0 or dst[3]!=0: return false
-  if cl_col_instruction(row: row.as_slice(), scope: 4, locals: 65535, ty: 2, edit dst: dst.as_mut_slice().take_mut(3))!=3: return false
-  if cl_col_instruction(row: row.as_slice(), scope: 4, locals: 65536, ty: 2, edit dst: dst.as_mut_slice())!=CL_NONE: return false
-  if cl_col_instruction(row: row.as_slice(), scope: CL_NONE, locals: 2, ty: 2, edit dst: dst.as_mut_slice())!=CL_NONE: return false
-  if cl_col_instruction(row: row.as_slice(), scope: 4, locals: 2, ty: CL_NONE, edit dst: dst.as_mut_slice())!=CL_NONE: return false
-  if cl_col_instruction(row: row.as_slice().take(4), scope: 4, locals: 2, ty: 2, edit dst: dst.as_mut_slice())!=CL_NONE: return false
-  if cl_col_instruction(row: row.as_slice(), scope: 4, locals: 2, ty: 2, edit dst: dst.as_mut_slice().take_mut(2))!=CL_NONE: return false
+  if cl_col_instruction(row: row.as_slice(), generation: 1, scope: 4, locals: 65535, ty: 2, edit dst: dst.as_mut_slice().take_mut(3))!=3: return false
+  if cl_col_instruction(row: row.as_slice(), generation: 1, scope: 4, locals: 65536, ty: 2, edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_col_instruction(row: row.as_slice(), generation: 1, scope: CL_NONE, locals: 2, ty: 2, edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_col_instruction(row: row.as_slice(), generation: 1, scope: 4, locals: 2, ty: CL_NONE, edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_col_instruction(row: row.as_slice().take(4), generation: 1, scope: 4, locals: 2, ty: 2, edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_col_instruction(row: row.as_slice(), generation: 1, scope: 4, locals: 2, ty: 2, edit dst: dst.as_mut_slice().take_mut(2))!=CL_NONE: return false
   row[3]=CL_NONE
-  if cl_col_instruction(row: row.as_slice(), scope: 4, locals: 2, ty: 2, edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_col_instruction(row: row.as_slice(), generation: 1, scope: 4, locals: 2, ty: 2, edit dst: dst.as_mut_slice())!=CL_NONE: return false
   row[3]=0
   row[4]=CL_NONE
-  if cl_col_instruction(row: row.as_slice(), scope: 4, locals: 2, ty: 2, edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_col_instruction(row: row.as_slice(), generation: 1, scope: 4, locals: 2, ty: 2, edit dst: dst.as_mut_slice())!=CL_NONE: return false
   row[0]=0
-  return cl_col_instruction(row: row.as_slice(), scope: 4, locals: 2, ty: 2, edit dst: dst.as_mut_slice())==9
+  return cl_col_instruction(row: row.as_slice(), generation: 1, scope: 4, locals: 2, ty: 2, edit dst: dst.as_mut_slice())==9

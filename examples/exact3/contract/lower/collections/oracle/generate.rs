@@ -287,7 +287,7 @@ fn main() {
     let bodies = collection_bodies(&mut random);
     let modes = collection_tables(&mut random);
     println!(
-        "seed={SEED:x} keys={bodies} lookups={bodies} instructions={bodies} bodies={bodies} modes={modes} symbols={symbols} draft={draft} subject={subject} refusals={CASES} reach={} graphql={} fetch={} paths={} port={}",
+        "seed={SEED:x} fields={bodies} coercions={bodies} keys={bodies} lookups={bodies} instructions={bodies} bodies={bodies} modes={modes} symbols={symbols} draft={draft} subject={subject} refusals={CASES} reach={} graphql={} fetch={} paths={} port={}",
         counters[0], counters[1], counters[2], counters[3], counters[4]
     );
 }
@@ -374,6 +374,26 @@ fn collection_bodies(random: &mut Stream) -> u32 {
         };
         assert_eq!(k::cl_col_key(&types, i + 1, 2, true), Ok(expected_key));
         let mut hit = [0; 3];
+        let loan = [i + 1, 2, 0, 1, v, 0, 1, 1, v + i % 2, 0, 0];
+        let mut field = [0; 3];
+        assert_eq!(
+            k::cl_col_shape(
+                i + 1,
+                4,
+                &[v, v + 1],
+                &[0, 1],
+                &loan,
+                &[v + i % 2],
+                &mut [0; 4],
+                &mut field
+            ),
+            Ok(2)
+        );
+        assert_eq!(field, [i % 2, 6 - i % 2, v + i % 2]);
+        assert_eq!(
+            k::cl_col_coerce(i + 1, 0, i + 1, 0, 1, &loan),
+            Ok(2 - i % 2)
+        );
         let kind = 7 + v % 3;
         assert_eq!(
             k::cl_col_lookup(
@@ -421,7 +441,8 @@ fn collection_bodies(random: &mut Stream) -> u32 {
         }
         let expected = asm.finish();
         let mut piece = [0; 16];
-        let size = k::cl_col_instruction(&rows[rows.len() - 5..], i, v + 1, 1, &mut piece).unwrap();
+        let size =
+            k::cl_col_instruction(&rows[rows.len() - 5..], i + 1, i, v + 1, 1, &mut piece).unwrap();
         let end = expected.len() - 1;
         let width = if i % 4 == 3 { 5 } else { end };
         assert_eq!(size as usize, width);

@@ -26,11 +26,14 @@ impl Lowerer<'_> {
         }
         let row = match e {
             Expr::Str(s, _) => ([1, 0, 0, self.b.str(s).0, 0], Ty::String),
-            Expr::Number(n, _) => (
-                [0, 0, 0, n.to_bits() as u32, (n.to_bits() >> 32) as u32],
-                Ty::Number,
-            ),
-            Expr::Bool(b, _) => ([3, 0, 0, u32::from(*b), 0], Ty::Bool),
+            Expr::Number(..) | Expr::Bool(..) => {
+                let [kind, lo, hi] = collection_document::literal(self.collection_generation, e);
+                match kind {
+                    1 | 2 => ([3, 0, 0, u32::from(kind == 1), 0], Ty::Bool),
+                    3 => ([0, 0, 0, lo, hi], Ty::Number),
+                    _ => panic!("invalid literal projection"),
+                }
+            }
             Expr::None(_) => ([4, 0, 0, 0, 0], Ty::Option(Box::new(Ty::Unknown))),
             Expr::Ident(name, _) => {
                 let Some((kind, i, t)) = collection_lookup(self.collection_generation, scope, name)
@@ -111,16 +114,15 @@ impl Lowerer<'_> {
     ) -> (exact_plan::Code, Ty, u32) {
         let mut bytes = vec![0; rows.len() * 4 + 1];
         let mut receipt = [u32::MAX; 8];
-        // A nonzero handle transports the checked list-item tag. Zero
-        // is reserved for a missing call at the host boundary.
-        let kind = collection_key(self.collection_generation, &ty, true) + 1;
+        let mut loan = TypeLoan::new(self.collection_generation);
+        let id = loan.add(&ty);
         let n = k::cl_col_body(
             rows,
             edges,
             self.collection_generation,
             0,
             locals.into(),
-            kind,
+            id,
             &mut bytes,
             &mut receipt,
         )
@@ -136,7 +138,9 @@ impl Lowerer<'_> {
             code.len,
         )
         .unwrap();
-        assert_eq!(checked, kind);
-        (code, ty, checked - 1)
+        assert_eq!(checked, id);
+        let tag = k::cl_col_key(&loan.rows, self.collection_generation, checked, true).unwrap();
+        assert!((1..=6).contains(&tag));
+        (code, ty, tag - 1)
     }
 }

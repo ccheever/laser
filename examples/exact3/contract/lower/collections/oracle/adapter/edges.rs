@@ -114,9 +114,18 @@ fn theme_and_flow() {
 }
 #[test]
 fn served_fields() {
+    let types = [1, 2, 0, 1, 7, 0, 1, 1, 7, 0, 0];
+    assert_eq!(k::cl_col_coerce(1, 0, 1, 0, 1, &types).unwrap(), 2);
+    let mut result = [0; 3];
+    assert_eq!(
+        k::cl_col_shape(1, 7, &[8], &[0], &types, &[8], &mut [0; 2], &mut result).unwrap(),
+        2
+    );
+    assert_eq!(result, [0, 6, 7]);
     let mut visit = [u32::MAX; 4];
     assert_eq!(
         k::cl_col_write_visits(
+            1,
             2,
             0,
             2,
@@ -131,7 +140,7 @@ fn served_fields() {
     assert_eq!(visit, [1, 0, 0, 1]);
     let mut fragment = [0; 8];
     assert_eq!(
-        k::cl_col_instruction(&[7, 0, 0, 1, 10], 0, 2, 4, &mut fragment).unwrap(),
+        k::cl_col_instruction(&[7, 0, 0, 1, 10], 1, 0, 2, 4, &mut fragment).unwrap(),
         3
     );
     assert_eq!(fragment[..3], [38, 1, 0]);

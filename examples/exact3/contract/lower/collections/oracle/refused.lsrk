@@ -9,4 +9,4 @@ pub fn test_cl_col_parent_argument_0() -> bool:
   facets fuel
   var layout: FixedArray[u32,3]=fixed_new()
   var dst: FixedArray[u32,2]=fixed_new()
-  return cl_col_write_visits(write: 0, scope: 0, argc: 0, first: 0, types: layout.as_slice().take(0), layout: layout.as_slice(), edit dst: dst.as_mut_slice())==CL_NONE
+  return cl_col_write_visits(generation: 1, write: 0, scope: 0, argc: 0, first: 0, types: layout.as_slice().take(0), layout: layout.as_slice(), edit dst: dst.as_mut_slice())==CL_NONE
