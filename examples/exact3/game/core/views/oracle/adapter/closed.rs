@@ -1,6 +1,6 @@
 // Expose fields only for these three registered concrete types.
 // The method receivers and clone observer are the game's original ones.
-#[cfg(not(reference))]
+// The reference driver uses only run(), which calls the original Rig methods.
 pub(crate) fn project(
     value: &mut dyn std::any::Any,
 ) -> Option<(u32, &mut f32, Option<&AtomicU32>)> {
