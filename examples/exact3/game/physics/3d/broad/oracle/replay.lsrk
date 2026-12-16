@@ -443,6 +443,8 @@ fn p3_tb_family(d: Slice[u8]) -> u32:
 	facets fuel
 	let n=p3_tb_read(d:, i: 1)
 	if n>64 or not p3_tb_family_limits(): return 240
+	if not p3_tb_kin_checked(): return 413
+	if not p3_tb_kin(d:, n:): return 414
 	var pos=4+n
 	var ids: FixedArray[u32, 66]=fixed_new()
 	var movers: FixedArray[u32, 66]=fixed_new()

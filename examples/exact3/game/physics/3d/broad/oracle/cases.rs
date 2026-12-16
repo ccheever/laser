@@ -488,6 +488,8 @@ fn family_cases(){
                 state.refresh(w,&key,&mut dirty,false).unwrap();
                 for &root in &roots {
                     let family=state.family(root.index).collect::<Vec<_>>();
+                    let copy=state.clone();
+                    assert_eq!(copy.family(root.index).collect::<Vec<_>>(),family);
                     words.push(family.len() as u32);
                     words.extend(family);
                 }
@@ -605,7 +607,7 @@ fn expansion_cases(){
                     let current=owner.as_ref().ok().and_then(|o|o.as_ref()).map_or(u32::MAX,|p|p.0.index);
                     data.extend([e.index,w.has::<RigidBody3D>(e) as u32,w.has::<Collider>(e) as u32,prior,current,
                         disposition(owner.map(|_|())),saved.len() as u32,live.len() as u32]);
-                    data.extend_from_slice(saved);
+                    data.extend_from_slice(&saved[..]);
                     data.extend(live);
                 }
                 let mut named=initial;

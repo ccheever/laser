@@ -144,7 +144,7 @@ pub(super) fn probe_endpoint(proxy:&Proxy)->bool{
         family=family[:at]+'if std::env::var("P3_FAULT").as_deref()==Ok("family"){return Vec::new().into_iter();}'+family[at:]
         at=family.index("{",family.index("fn retain_movers"))+1
         family=family[:at]+'if std::env::var("P3_FAULT").as_deref()==Ok("movers"){return;}'+family[at:]
-    s=s[:s.index("    pub fn family(")]+family+s[s.index("    fn owner("):]
+    s=s[:s.index("    pub fn children(")]+family+s[s.index("    fn owner("):]
     s=s.replace("self.movers.retain(|i| old.binary_search(i).is_err());","self.retain_movers(old);")
     s=s.replace("self.children[p.body.id.index as usize].retain(|&k| k != id)","self.change_child(p.body.id.index,id,false)")
     a=s.index("                let r = root.index as usize;")
@@ -399,7 +399,22 @@ pub(super) fn probe_endpoint(proxy:&Proxy)->bool{
     assert s.count("exact_game_core::PagedMap<EntityKey, ()>")==1
     s=s.replace("exact_game_core::PagedMap<EntityKey, ()>","ColliderKeys")
     step.write_text(step.read_text().replace("let (&key, ()) = d.collider_keys.range(&low).next()?;", "let key = d.collider_keys.lower_bound(low)?;"))
-    phase.write_text(s+endpoint+prepare+keys)
+    children=(adapter/"families.rs").read_text()
+    if skip:
+        # Suppressing a removal can leave an old parent in place.
+        # Keep that corrupted row in the bypass probe for comparison.
+        children=children.replace("assert_eq!(status,0);",
+            'if add && status==1 {assert!(matches!(std::env::var("P3_FAULT").as_deref(),Ok("drop_child"|"retire_proxy")));}else{assert_eq!(status,0);}')
+    # The binding returns owned transport. Take one copy per family,
+    # preserving the original loop and the per-child write order.
+    commit=src/"commit.rs"
+    caller=commit.read_text()
+    caller=caller.replace('for j in 0..=d.children(e.index).len() {','let family_rows=d.children(e.index);\n            for j in 0..=family_rows.len() {')
+    commit.write_text(caller.replace('d.children(e.index)[j - 1]','family_rows[j - 1]'))
+    s=s.replace("children: Vec<Vec<u32>>","children: Families")
+    s=s.replace("bytes(&self.children)","self.children.held_bytes()").replace("            + self.children.iter().map(bytes).sum::<usize>()","")
+    step.write_text(step.read_text().replace("extend_from_slice(d.children(root))","extend_from_slice(&d.children(root))"))
+    phase.write_text(s+endpoint+prepare+keys+children)
 suites=[
     ("tree","3d",["--lib","--","--include-ignored","--test-threads=1","tree::overlap_tests"]),
     ("refresh","3d",["--lib","--","--include-ignored","--test-threads=1","fallback_tests::","expand_tests::","restore_contract::","broadphase::"]),

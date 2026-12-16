@@ -603,3 +603,27 @@ pages_heap_clear@pages	if prior>peak:	if prior<peak:
 pages_heap_size@pages	(3*pages-2)*17	3*pages*17
 pages_heap_stride@pages	(slots+pages)*416	(slots+pages)*408
 pages_heap_moves@pages	moves*4	moves*8
+kin_missing@children	if at>=rows.len:	if at>rows.len:
+kin_add@children	if add:	if not add:
+kin_last@children	if root>last:	if root<last:
+kin_root@children	if root==nil or	if false or
+kin_child@children	or child==nil or	or false or
+kin_self@children	or child==root:	or false:
+kin_prior@children	if member.parent!=nil:	if false:
+kin_drop@children	if member.parent!=root:	if true:
+kin_release@children	member.parent=nil	member.parent=root
+kin_first@children	if list.tail==nil:	if list.tail!=nil:
+kin_next@children	prev.next=child	prev.next=root
+kin_prev@children	member.prev=list.tail	member.prev=nil
+kin_head@children	list.head=member.next	list.head=child
+kin_tail@children	list.tail=member.prev	list.tail=child
+kin_left@children	before.next=member.next	before.next=child
+kin_right@children	after.prev=member.prev	after.prev=child
+kin_count@children	list.count=list.count-1	list.count=list.count+1
+kin_limit@children	if list.count>dst.len:	if list.count>=dst.len:
+kin_read@children	dst[i]=at	dst[i]=root
+kin_rollback@children	rows.len>prior:	rows.len>prior+1:
+kin_carry@children	var at=start	var at: u32=0
+kin_occupied@children	id: at).count>0:	id: at).count>1:
+kin_inline@children	if pages<=14:	if pages<14:
+kin_heap@children	false)*72	false)*68

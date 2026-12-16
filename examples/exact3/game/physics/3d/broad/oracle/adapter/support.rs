@@ -3,7 +3,7 @@
         for &root in &self.walk{
             let children=self.children(root);
             let mut ids=vec![0;children.len()+1];
-            let n=kp::p3_family(root,0,0,children,&mut ids).unwrap();
+            let n=kp::p3_family(root,0,0,&children,&mut ids).unwrap();
             for &id in &ids[..n as usize]{
                 if let Some(p)=self.slots[id as usize].as_mut(){p.body.endpoint_moves=true;}
             }

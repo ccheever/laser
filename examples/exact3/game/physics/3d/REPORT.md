@@ -1744,7 +1744,8 @@ No refusal credit was taken. The owner now returns a distinct
 duplicate status. The fault harness recognizes it only when
 retirement or removal was deliberately bypassed, and still requires
 different vector answers. The normal adapter requires success.
-The full rerun is pending.
+The rerun detected all 54 bypasses, including both retirement and
+child removal. See the persistent child list results below.
 
 ## Collider directory
 
@@ -1788,3 +1789,27 @@ was `p3_fault_3_probe_broad 1808` followed by
 refusal masked the missing index check. The changed fixture now
 fits both buffers with that check disabled. All 23 focused
 mutations were refused on the rerun.
+
+## Persistent child lists
+
+Broad matched 1,792 Rust vectors through the native adapter,
+all three test arms and release Wasm. Lean approved 3,978
+sites with 1,840 residual per target. The runner refused
+all 629 targeted edits and detected all 54 native bypasses.
+The tree, refresh and topology suites passed 11, 10 and 10 with
+ignored cases enabled. Physics-hulls passed four and ignored one.
+Terrain, Search and Drift passed 837, 1,228 and 480 with the
+updated dependency. Inventory covers 10,673 three-arm cases
+across 14 groups.
+
+The local integration mirror remained at 31a620780c on the
+08:23 UTC December 16 merge. All 517 provider files were byte
+identical and Update 7 was unchanged. The inventory check passed.
+
+The additional tree sweep on the earlier layout reached the time
+limit with the sibling comparison inverted during removal. The
+next projection has a separate two-leaf test which refused the
+same edit before reusing either free node. A second change forced
+both even and odd writes to the even half. A new test inspects
+the backing fields before the first traversal. Neither stalled
+run counts as a refusal.

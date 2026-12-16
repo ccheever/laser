@@ -815,3 +815,22 @@ records medians of 450,057 ns with individual rows and 455,807 ns
 with pages. Both had a median peak of 19,648,512 process bytes,
 25,088 visits and checksum 17095096060162228480. The samples
 alternate between two builds and include setup in peak memory.
+
+## Persistent child lists
+
+P3ResidentFamilies stores head, tail, count, parent and the two
+sibling links per entity. A cell may be a parent in its own right
+while its membership changes. K reserves the whole directory
+extension before linking a node. Removal preserves peer order.
+Cloning transfers only live lists to a fresh owner. The projection
+returns an owned vector for a read to avoid borrowing the session
+across a second request. The internal commit loop reads the list
+once before updating the body and each child. No test changed.
+
+The native fault run caught all 54 bypasses. Skipping proxy
+retirement changed 107 answers and skipping child removal changed
+59. The owner reports a duplicate separately from allocation
+failure. The normal adapter requires every update to succeed.
+The Wasm guard probes cover rollback after partial growth, invalid
+links, short reads, duplicate insertion and removal while a child
+has descendants.
