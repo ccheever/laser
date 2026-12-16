@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 contract/cli/src/declaration.rs,1485,src,untouched,0,,packages
-contract/cli/src/declaration/files.rs,115,src,untouched,0,,packages
+contract/cli/src/declaration/files.rs,115,src,partial,2,files.lsrk ../paths/workspace_policy.lsrk,K owns lookup and capture. Rust keeps boundary and Arc leases and performs synchronous calls
 contract/cli/src/declaration/implementation.rs,258,src,untouched,0,,packages
 contract/cli/src/declaration/json.rs,86,src,complete,2,json_types.lsrk,Private Rust predicates and generated UTF-8 comparison
 contract/cli/src/declaration/permissions.rs,73,src,complete,2,permissions.lsrk store.lsrk,First-cycle diagnostics and ordered target traversal on JSON transport

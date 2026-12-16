@@ -49,3 +49,23 @@ extra serialization. K owns the second parse and the entire traversal.
 names without a reachable cycle. The additional false-name input points
 to a permission granting the empty string. This distinguishes a false
 name from the valid empty string. No independent review was run.
+
+## Declaration files
+
+[observed] The capture store uses the path group's cli_under on canonical
+paths. Five header words hold occupancy, byte high water, attempt count,
+pending operation and the current key length or hit ID. Each initialized
+row uses four words. K stages the key before a read, validates UTF-8
+and commits the text and offsets only on success. A capacity retry
+reuses the reply. Rust keeps Arc handles for client pointer identity
+and performs canonicalization and the requested workspace read.
+The vector oracle exercises the original private capture closure, plus
+an outside-root canonicalization. The inline Unix test is a separate
+integration check. The cache currently scans linearly and duplicates
+the text held by each Arc. The capture protocol assumes one synchronous
+caller and stable, nonshrinking loans.
+
+[observed] The first concurrent run reused a Cargo directory while
+switching between checkouts. rustc reported E0460 for exact_svg_parse.
+The stock package-design child process also failed to find its own
+executable. The reference now builds in a dedicated subdirectory.

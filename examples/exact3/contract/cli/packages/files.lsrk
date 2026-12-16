@@ -1,0 +1,96 @@
+from "workspace_policy.lsrk" import cli_under
+from "text.lsrk" import base_validate
+
+// The first five words are published rows, byte high water, open
+// attempts, pending effect and staged key length. Four words per row
+// locate key and text. A row is published only on a successful read.
+@export_abi
+pub fn cli_capture_begin(edit rows: Slice[u32]) -> u32:
+	if rows.len<5: return 2
+	rows[0]=0
+	rows[1]=0
+	rows[2]=0
+	rows[3]=0
+	rows[4]=0
+	return 0
+
+fn cli_capture_find(key: Slice[u8], rows: Slice[u32], bytes: Slice[u8]) -> u32:
+	facets fuel
+	for i in 0..<rows[0]:
+		let at=5+4*i
+		if rows[at+1]!=key.len: continue
+		if bytes.eq_at(rows[at],key): return i
+	return 4294967295
+
+// The keys here are canonical or pinned by the resolver. An untrusted
+// path goes through read_at and the canonicalization reply first.
+@export_abi
+pub fn cli_capture_read(key: Slice[u8], edit rows: Slice[u32], edit bytes: Slice[u8]) -> u32:
+	facets fuel
+	if rows.len<5: return 2
+	if rows[3]!=0: return 6
+	let id=cli_capture_find(key:, rows:, bytes:)
+	if id!=4294967295:
+		rows[4]=id
+		return 0
+	if rows[2]==4294967295: return 7
+	if rows[0]>=(rows.len-5)/4 or key.len>bytes.len-rows[1]: return 2
+	let start=rows[1]
+	for i in 0..<key.len:
+		bytes[start+i]=key[i]
+	rows[2]+=1
+	rows[3]=2
+	rows[4]=key.len
+	return 4
+
+@export_abi
+pub fn cli_capture_read_at(edit rows: Slice[u32]) -> u32:
+	if rows.len<5: return 2
+	if rows[3]!=0: return 6
+	rows[3]=1
+	return 4
+
+@export_abi
+pub fn cli_capture_canonical(root, key: Slice[u8], ok: bool, edit rows: Slice[u32], edit bytes: Slice[u8]) -> u32:
+	facets fuel
+	if rows.len<5 or rows[3]!=1: return 6
+	rows[3]=0
+	if not ok: return 1
+	if cli_under(root:, path: key)<0: return 8
+	let status=cli_capture_read(key:, edit rows:, edit bytes:)
+	if status==2: rows[3]=1
+	return status
+
+@export_abi
+pub fn cli_capture_complete(attempt: u32, ok: bool, text: Slice[u8], edit rows: Slice[u32], edit bytes: Slice[u8]) -> u32:
+	facets fuel
+	if rows.len<5 or rows[3]!=2 or rows[2]!=attempt: return 6
+	if not ok:
+		rows[3]=0
+		return 1
+	if base_validate(text)!=as_u64(text.len):
+		rows[3]=0
+		return 3
+	let start=rows[1]+rows[4]
+	if text.len>bytes.len-start: return 2
+	for i in 0..<text.len:
+		bytes[start+i]=text[i]
+	let at=5+4*rows[0]
+	rows[at]=rows[1]
+	rows[at+1]=rows[4]
+	rows[at+2]=start
+	rows[at+3]=text.len
+	rows[4]=rows[0]
+	rows[0]+=1
+	rows[1]=start+text.len
+	rows[3]=0
+	return 0
+
+@export_abi
+pub fn cli_capture_refusal(edit dst: Slice[u8]) -> i64:
+	facets fuel
+	let why=b"keep the declaration inside its authorized root"
+	if why.len>dst.len: return -1
+	for i in 0..<why.len:
+		dst[i]=why[i]
+	return as_i64(why.len)

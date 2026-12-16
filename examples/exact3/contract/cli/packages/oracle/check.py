@@ -8,7 +8,8 @@ from group_runner import (evidence, run, finish, repo, work, rust, laser, oracle
 
 mode=(sys.argv[1:] or ['all'])[0]
 cli=rust/'contract/cli'
-modules=['json_types','permissions']
+modules=['json_types','permissions','files']
+import capture
 from join import join
 
 def literal(s):
@@ -34,7 +35,11 @@ def replay():
         code+=f'\npub fn test_cli_perm_{i}() -> bool:\n\tfacets fuel\n\treturn cli_perm_replay(src: {literal(src)}, expected: {literal(json.loads(expected))})\n'
     (work/'permissions_test.lsrk').write_text(code)
 
+    capture.replay(literal)
+
 def build():
+    for path in [repo.parent/'shared.lsrk',repo.parent/'paths/workspace_policy.lsrk']:
+        shutil.copyfile(path,work/path.name)
     for path in (repo.parent/'vendor/base').glob('*.lsrk'):
         shutil.copyfile(path,work/path.name)
     for name in modules:
@@ -47,8 +52,8 @@ def build():
                              '--emit-abi','abi','--static-lib','lib'+name+'.a'])
 
 def reference():
-    log=run(2,'cargo',['cargo','test','--offline','--locked','-p','contract','--test','it',
-                       '--no-run','--message-format=json'],cwd=rust)
+    log=run(2,'cargo',['cargo','build','--offline','--locked','-p','contract','--lib',
+                       '--message-format=json'],cwd=rust,CARGO_TARGET_DIR=str(work/'reference'),CARGO_PROFILE_DEV_DEBUG='0')
     files=[Path(f) for line in log.splitlines() if line.startswith('{')
            for f in json.loads(line).get('filenames',[]) if f.endswith(('.rlib','.so','.dylib'))]
     args=['--edition=2024','-O','answers.rs','-o','answers','-Lnative=.']
@@ -60,6 +65,7 @@ def reference():
     for p in sorted({p.parent for p in files}):
         args+=['-L','dependency='+str(p)]
     (work/'args').write_text('\n'.join(args)+'\n')
+    capture.answers(files,mode)
     shutil.copyfile(cli/'src/declaration/json.rs',work/'json.rs')
     shutil.copyfile(oracle/'answers.rs',work/'answers.rs')
     shutil.copyfile(cli/'src/declaration/permissions.rs',work/'permissions_ref.rs')
@@ -108,6 +114,7 @@ def main():
     wasm_replay('pkg_wasm',modules)
     if mode in ('all','diff'):
         from audit import sample
+        sample('files',['files'],16)
         sample('permissions',['store','permissions'])
         sample('json_types',['json_types'],40)
     if mode=='all':
