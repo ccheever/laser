@@ -17,6 +17,12 @@ shapes join still lacks those plan projections and full expression scopes.
 
 ## For the lead
 
+* A shared URL join must accept userinfo for markup links. In particular,
+  Rust admits `mailto://user@example.com/` at the markup base. The fetch
+  parser assumes a stricter authority check before opaque URL parsing.
+  See [the comparison](repro/fetch/authority.lsrk) and [the Rust
+  control](repro/url.rs).
+
 * The group join must include controls, hooks, events and active.
   The binding walker depends on them through private helpers. The
   first missing helper on aa4e82d684 was web_events_put. The projection

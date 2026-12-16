@@ -140,6 +140,19 @@ Rust (2/297 lines, 0.7%). Including the plan and binding boundary at
 the lowering result and fixed value and records links through the
 publisher. The URL join is the unresolved external parser.
 
+The sibling URL services have different admission rules. The loader
+accepts only same-origin aliases. The fetch service rejects userinfo
+before parsing. Run `./repro/check.sh` and `./repro/fetch.sh` in a
+checkout with engine/core-fetch. The markup policy admits both
+`https://user@example.com/` and `mailto://user@example.com/`, and
+the pinned Rust join accepts both. Fetch rejects the HTTPS authority.
+Even calling its private fetch_parse directly on the mailto reference
+returns zero, while deleting `user@` returns four (opaque origin).
+The first probe build used the reserved binding `out` and failed with
+`[LSR0002] expected binding name`. Renaming it to `buffer` let both
+checks run on all three engines. The fetch probe checks that dependency
+boundary only. It does not contribute to the group's coverage.
+
 ## Integration
 
 The brief prohibits installing the missing playwright-core dependency
