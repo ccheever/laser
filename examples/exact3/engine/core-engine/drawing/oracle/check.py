@@ -318,7 +318,9 @@ def integrate():
         report["rungs"][3]["public"]=public_cases(work/"integrated")
     report["rungs"].get(2,report["rungs"].get("2"))["saved_sweeps"]=sweeps()
     Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")
-    if not report["rungs"][3]["parity"] or not report["rungs"][3]["bypass_refused"]:
+    suite=report["rungs"][3]
+    print("stock parity",suite["stock_matches"],"integration passed",suite["passed"],flush=True)
+    if not (suite["passed"] and suite["parity"] and suite["bypass_refused"]):
         raise SystemExit(1)
 
 

@@ -48,7 +48,7 @@ fn part(store: &mut Store, slot: u32, kind: u32, index: u32) -> Vec<u8> {
 // The two borrowed lookup results must outlive a call into K.
 struct Payload {
     name: std::cell::OnceCell<String>,
-    failure: Option<DrawFailure>,
+    failure: std::cell::OnceCell<Option<DrawFailure>>,
 }
 
 pub(super) struct DrawRecords {
@@ -169,13 +169,13 @@ impl DrawRecords {
     fn invalidate(&mut self, slot: u32) {
         self.transfer(slot);
         let loan = self.loans[slot as usize].as_mut().unwrap();
-        self.store.get_mut().discard(0, slot, true).unwrap();
-        loan.failure = None;
+        self.store.get_mut().discard(0, slot, 1).unwrap();
+        loan.failure.take();
     }
     fn remove(&mut self, slot: u32, live: &[u64]) {
         if self.registry.get_mut().reg_remove(0, slot, live).unwrap() {
             self.transfer(slot);
-            self.store.get_mut().discard(0, slot, false).unwrap();
+            self.store.get_mut().discard(0, slot, 0).unwrap();
             self.loans[slot as usize] = None;
         }
     }
@@ -215,7 +215,7 @@ impl DrawRecords {
                 if old != 0 {
                     self.invalidate(slot);
                 }
-                self.store.get_mut().discard(0, slot, false).unwrap();
+                self.store.get_mut().discard(0, slot, 0).unwrap();
                 assert!(self
                     .store
                     .get_mut()
@@ -236,7 +236,7 @@ impl DrawRecords {
                     .unwrap());
                 self.loans[slot as usize] = Some(Payload {
                     name: std::cell::OnceCell::new(),
-                    failure: None,
+                    failure: std::cell::OnceCell::new(),
                 });
             }
         }
@@ -395,13 +395,27 @@ impl DrawRecords {
         Some(loan.name.get_or_init(|| self.surface_name(slot)).as_str())
     }
     pub(super) fn failure_by_node(&self, node: u32) -> Option<&DrawFailure> {
-        self.loans[self
+        let slot = self
             .registry
             .borrow_mut()
             .reg_find(0, node.into(), true)
-            .unwrap() as usize]
-            .as_ref()?
-            .failure
+            .unwrap();
+        let loan = self.loans[slot as usize].as_ref()?;
+        loan.failure
+            .get_or_init(|| {
+                let store = &mut *self.store.borrow_mut();
+                let kind = store.failure_kind(0, slot).unwrap();
+                if kind == 0 {
+                    return None;
+                }
+                let message = String::from_utf8(part(store, slot, kind, 0)).unwrap();
+                Some(match kind {
+                    6 => DrawFailure::UnknownSurface(message),
+                    7 => DrawFailure::Drawer(message),
+                    8 => DrawFailure::Unavailable(message),
+                    _ => unreachable!(),
+                })
+            })
             .as_ref()
     }
     pub(super) fn check(&self, pair: CanvasKey, version: u64) -> Result<(), Verdict> {
@@ -444,18 +458,27 @@ impl DrawRecords {
             }
             Reply::Drawn(Err(DrawFailure::Full)) => (1, None, None),
             Reply::Drawn(Err(e)) => (2, None, Some(e)),
-            _ => (
-                4,
-                None,
-                Some(DrawFailure::Unavailable(
-                    "use a draw reply for a draw capability".into(),
-                )),
-            ),
+            _ => (4, None, None),
         };
         let v = self.registry.get_mut().reg_deliver(0, slot, tag).unwrap();
         if tag != 1 {
-            p.failure = failure;
-            self.store.get_mut().discard(0, slot, true).unwrap();
+            p.failure.take();
+            self.store.get_mut().discard(0, slot, 1).unwrap();
+            let message = match &failure {
+                Some(DrawFailure::UnknownSurface(s)) => Some((1, s.as_bytes())),
+                Some(DrawFailure::Drawer(s)) => Some((2, s.as_bytes())),
+                Some(DrawFailure::Unavailable(s)) => Some((3, s.as_bytes())),
+                Some(DrawFailure::Full) => unreachable!(),
+                None if tag == 4 => Some((4, &[][..])),
+                None => None,
+            };
+            if let Some((kind, bytes)) = message {
+                assert!(self
+                    .store
+                    .get_mut()
+                    .save_failure(0, slot, kind, bytes)
+                    .unwrap());
+            }
             if let Some(list) = list {
                 for bytes in list.lists {
                     assert!(self.store.get_mut().append(0, slot, 4, &bytes).unwrap());
@@ -495,7 +518,7 @@ impl DrawRecords {
                     .collect(),
                 wants_frame: self.store.get_mut().extent(0, slot, 5).unwrap() != 0,
             };
-            self.store.get_mut().discard(0, slot, true).unwrap();
+            self.store.get_mut().discard(0, slot, 2).unwrap();
             out.push(CanvasDrawing {
                 identity: identity(r, session, incarnation),
                 content: content(r),

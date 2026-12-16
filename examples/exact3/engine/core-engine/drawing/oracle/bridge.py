@@ -81,7 +81,7 @@ def replay(work,abi,args,run):
         (work/(label+".stdout")).write_text(outputs[-1])
     assert outputs[0]==outputs[1],"compare reference.stdout and ported.stdout"
     assert len(outputs[0].splitlines())==576
-    rejected=["surface_match","surface_save","reg_find","reg_seed","reg_appearance","reg_repaint","reg_counters","reg_deliver","reg_mounting","reg_init","reg_observe","reg_layout","reg_next","reg_take","reg_finish","reg_row","reg_publish","append","read_part","extent","set_gradients","get_gradients","discard","describe","ce_drawing_values","canvas_index"]
+    rejected=["save_failure","failure_kind","surface_match","surface_save","reg_find","reg_seed","reg_appearance","reg_repaint","reg_counters","reg_deliver","reg_mounting","reg_init","reg_observe","reg_layout","reg_next","reg_take","reg_finish","reg_row","reg_publish","append","read_part","extent","set_gradients","get_gradients","discard","describe","ce_drawing_values","canvas_index"]
     for entry in rejected:
         p=subprocess.run([exe],capture_output=True,env=dict(os.environ,CE_DRAW_SKIP=entry),timeout=30,text=True)
         assert p.returncode!=0 or p.stdout!=outputs[0],entry
@@ -96,7 +96,10 @@ def replay(work,abi,args,run):
             "const SOURCE:&str="+plan+";",Path("oracle",name+".rs").read_text()]))
         run([*flags,"-O",program,"-o",work/name])
         return work/name
-    growth=run([generator("growth",bindings(work,abi,stock,run,False))])
+    timed=bindings(work,abi,stock,run,False)
+    growth=run([generator("growth",timed)])
+    lists,malformed=map(int,run([generator("lists",timed)]).split())
+    assert lists==1000000 and 0<malformed<lists
     (work/"growth.csv").write_text(growth)
     assert len(growth.splitlines())==5
     edges,edge_blocks,edge_wakes=map(int,run([generator("edges")]).split())
@@ -135,4 +138,4 @@ def replay(work,abi,args,run):
         shadow=subprocess.run([work/"shadow"],capture_output=True,timeout=30,
                               env=dict(os.environ,CE_DRAW_ALTER=variant))
         assert shadow.returncode==0,shadow.stderr
-    return dict(shadow_detected=["stamp","block"],paged_steps=edges,paged_blocks=edge_blocks,paged_wakes=edge_wakes,growth_cases=len(growth.splitlines())-1,resource_entries=entries,alterations_refused=changed,resource_plans=names,matched_blocks=blocked,resource_steps=checked,settles=settles,wakes=wakes,generated=len(outputs[0].splitlines()),rejected=rejected,command="rustc bridge.rs + native archives, run bridge",rows=len(expected))
+    return dict(canvas_lists=lists,malformed=malformed,shadow_detected=["stamp","block"],paged_steps=edges,paged_blocks=edge_blocks,paged_wakes=edge_wakes,growth_cases=len(growth.splitlines())-1,resource_entries=entries,alterations_refused=changed,resource_plans=names,matched_blocks=blocked,resource_steps=checked,settles=settles,wakes=wakes,generated=len(outputs[0].splitlines()),rejected=rejected,command="rustc bridge.rs + native archives, run bridge",rows=len(expected))

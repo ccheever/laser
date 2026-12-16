@@ -61,7 +61,7 @@ def check(rust,work,abi,features):
     # Stock failures remain visible. Refuse any additional, missing or
     # unaccounted failure, including a different compiler diagnostic.
     def signature(entry):
-        return tuple(entry.get(k,[]) for k in ("exit","passed","failed","ignored","failed_cases","errors"))
+        return tuple(entry.get(k,[]) for k in ("exit","passed","failed","ignored","failed_cases","errors","diagnostics"))
     def accounted(entry):
         if entry["exit"]==0: return entry["passed"]>0
         return bool(entry["failed"] or entry["errors"]) and len(entry["failed_cases"])==entry["failed"]

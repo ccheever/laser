@@ -5,7 +5,7 @@ import re
 
 def fault(src):
     # A default result on the Rust side skips every generated entry.
-    pattern=r'^( *pub fn (?:r#)?((?:reg_|roster_|surface_match|surface_save|store_stamps|load_stamps|ce_|cl_|canvas_index|cp_surface_resource_reads)\w*|remember|restore|count|acknowledgement|append|discard|extent|read_part|set_gradients|get_gradients|describe|register|lookup|bind|issue|settle|inspect|drain)\(.*?\) -> Result<.*?, (?:LaserError|Error)> \{)$'
+    pattern=r'^( *pub fn (?:r#)?((?:reg_|roster_|surface_match|surface_save|save_failure|failure_kind|store_stamps|load_stamps|ce_|cl_|canvas_index|cp_surface_resource_reads)\w*|remember|restore|count|acknowledgement|append|discard|extent|read_part|set_gradients|get_gradients|describe|register|lookup|bind|issue|settle|inspect|drain)\(.*?\) -> Result<.*?, (?:LaserError|Error)> \{)$'
     def insert(match):
         name=match[2]
         return match[1]+f"""
