@@ -58,7 +58,7 @@ def replay(module, generate, deps=()):
     evidence['rungs']['2'][-1].update(cases=len(cases))
     test = module+'_test.lsrk'
     (work/test).write_text('\n'.join(generate(cases))+'\n')
-    output = run(2, 'replay_'+module,[laser,'test',test,'--pilot-fuel','200000000','--json'])
+    output = run(2, 'replay_'+module,[laser,'test',test,'--native-timeout-ms','3600000','--pilot-fuel','200000000','--json'])
     result = json.loads(output)
     assert result['ok'] and len(result['entries'])==1 and result['entries'][0]['status']=='complete'
     assert result['passed'] == (work/test).read_text().count('pub fn test_cli_') > 0
@@ -101,6 +101,8 @@ def entries(cases):
 
 
 def stage():
+    from private import methods
+    methods(rust,work)
     for path in (repo.parent/'paths/exports.lsrk',repo.parent/'paths/workspace_policy.lsrk',
                  repo.parent/'vendor/plan/entry.lsrk'):
         shutil.copyfile(path,work/path.name)
@@ -120,7 +122,7 @@ def main():
     assert evidence['compiler_pin'] in evidence['compiler']
     evidence['rustc_version'] = run(2,'rustc',['rustc','--version'],cwd=rust).strip()
     assert evidence['rustc_version'].split()[1] == re.search(r'channel = "(.*?)"',(rust/'rust-toolchain.toml').read_text())[1]
-    for path in [repo.parent/'shared.lsrk', *repo.glob('*.lsrk'),
+    for path in [repo.parent/'shared/shared.lsrk', *repo.glob('*.lsrk'),
                  *(repo.parent/'vendor/base').glob('*.lsrk')]:
         shutil.copyfile(path,work/path.name)
     build('grant_text')
@@ -148,9 +150,9 @@ def main():
     os.chdir(here)
     run(2,"native_cases",["python3","native.py"])
     build('entries')
-    replay('entries',entries,('serde_json',))
+    replay('entries',entries,('serde_json','contract_syntax','serde','exact_data_seam'))
     shutil.copyfile(oracle/"generated.rs",work/"generated.rs")
-    rustc("entries","generated","--cfg","sweep","-Lnative=.","-lstatic=entries","-lstatic=grant_text",deps=("serde_json",))
+    rustc("entries","generated","--cfg","sweep","-Lnative=.","-lstatic=entries","-lstatic=grant_text",deps=("serde_json","contract_syntax","serde","exact_data_seam"))
     output=run(2,"generated",["./generated"])
     assert output.startswith("1000000 JSON inputs")
     evidence["rungs"]["2"][-1].update(summary=output.strip(),seed=0x82213647)

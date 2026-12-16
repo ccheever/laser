@@ -11,4 +11,6 @@ schema
 inspect
 messages
 strings
+streams
+context
 query

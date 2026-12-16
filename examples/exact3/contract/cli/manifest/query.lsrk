@@ -50,7 +50,9 @@ pub fn cli_manifest_query(op: u32, s, platform, lang, env: Slice[u8], present: b
 	else if op==21: n=cli_mf_diagnostics(t:, b:, edit d:)
 	else if op==24: n=cli_strings_load_with_manifest(t:, b:, edit d:)
 	else if op==25: n=cli_configuration_json(t:, b:, id: 1, p: 0, edit d:)
+	else if op==26: n=cli_manifest_event_streams(t:, b:, edit d:)
 	else if op==27: n=cli_mf_value(t:, b:, id: 1, p: 0, edit d:)
+	else if op>=28 and op<=30: n=cli_mf_account(t:, b:, op:, edit d:)
 	if n==CLI_MF_FULL: return -1
 	if n==0: return -2
 	return as_i64(n)

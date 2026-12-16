@@ -34,7 +34,7 @@ def grants(vendor, work):
 def texts(vendor, work):
     import shutil
     local=Path(__file__).resolve().parents[1]/'vendor/plan/texts'
-    shutil.copyfile(local.parent/'shared/records.lsrk',work/'records.lsrk')
+    shutil.copyfile(vendor/'plan/shared/records.lsrk',work/'records.lsrk')
     shutil.copyfile(vendor.parent/'shared/diagnostics.lsrk',work/'diagnostics.lsrk')
     declarations={}
     for path in [vendor/'plan/writer.lsrk',*sorted(local.glob('*.lsrk'))]:

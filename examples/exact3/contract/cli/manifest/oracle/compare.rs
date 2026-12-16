@@ -5,6 +5,61 @@ fn word(data: &mut &[u8]) -> u32 {
 }
 
 fn main() {
+    // Every step of the three-file read protocol, including the absence
+    // and refused-read states that look alike to a stale-only query.
+    let mut path = [0u8; 32];
+    for (step, status, generated, receipt, wanted) in [
+        (0, 0, false, "", "app.json"),
+        (1, 2, true, "", ""),
+        (1, 0, false, "", ".shells/app.json"),
+        (2, 1, false, "", ""),
+        (2, 0, true, "", ".shells/app-source.sha256"),
+        (3, 0, false, "none", ""),
+        (3, 0, true, "none", ".shells/app.json"),
+        (3, 2, true, "none", ""),
+        (3, 1, true, "bad", ""),
+        (
+            3,
+            1,
+            true,
+            "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+            ".shells/app.json",
+        ),
+    ] {
+        let n = cli_read_with_source_in(
+            step,
+            status,
+            generated,
+            b"{}",
+            receipt.as_bytes(),
+            &mut path,
+        )
+        .unwrap();
+        assert_eq!(n, wanted.len() as i64);
+        assert_eq!(&path[..n as usize], wanted.as_bytes());
+        if n > 0 {
+            assert_eq!(
+                cli_read_with_source_in(
+                    step,
+                    status,
+                    generated,
+                    b"{}",
+                    receipt.as_bytes(),
+                    &mut path[..n as usize - 1]
+                )
+                .unwrap(),
+                -1
+            );
+        }
+    }
+    assert_eq!(
+        cli_read_with_source_in(4, 0, false, b"", b"", &mut path).unwrap(),
+        -2
+    );
+    assert_eq!(
+        cli_read_with_source_in(0, 3, false, b"", b"", &mut path).unwrap(),
+        -2
+    );
     let data = std::fs::read("frames").unwrap();
     let mut rest = &data[..];
     let mut cases = 0;

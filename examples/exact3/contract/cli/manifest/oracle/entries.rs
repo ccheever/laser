@@ -1,4 +1,6 @@
+mod private;
 use contract::Manifest;
+use private::{grants, sources};
 use serde_json::{Value, json};
 use std::path::Path;
 
@@ -87,6 +89,13 @@ fn answer(op: u32, input: Value, platform: &str, lang: &str) -> Result<Value, St
         17 => json!(m.appdrop_origin()?),
         18 => json!(m.activate()),
         19 => json!(m.store(platform)),
+        20 => json!(
+            private::Manifest { json: m.json }
+                .linked_locals()
+                .collect::<Vec<_>>()
+        ),
+        26 => private::streams(private::Manifest { json: m.json })?,
+        28..=30 => private::account(op, m.json),
         24 => strings_case(m.json)?,
         21 => {
             let root = std::env::temp_dir().join(format!("manifest-check-{}", std::process::id()));
@@ -127,6 +136,7 @@ fn change(op: u32, input: &Value, path: &str, values: Vec<Value>) {
 #[cfg(not(sweep))]
 fn main() {
     captured();
+    streams_cases();
     strings_cases();
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));
     let caltrain: Value =
@@ -642,6 +652,7 @@ fn main() {
     case(16, json!({}));
 
     schema_cases();
+    account_cases(&account, &web);
     for v in [
         json!({"background_color":"#1Af","verify":{"accept":[{"node":"a*b"},{"node":"*"}]}}),
         json!({"link":[1.25,2.5],"hatches":null,"packages":false,"host":{"web":{"csp":true}}}),
@@ -953,3 +964,92 @@ fn strings_cases() {
 
 #[cfg(sweep)]
 include!("generated.rs");
+
+fn streams_cases() {
+    for v in [
+        json!({}),
+        json!({"link":true}),
+        json!({"link":["local/a","local/","b",7,"local/a"]}),
+    ] {
+        case(20, v)
+    }
+    let root = json!({"resources":["feed"],"actions":["tick"]});
+    let valid = json!({"on_event":"tick"});
+    for v in [
+        json!({}),
+        json!({"event_streams":true}),
+        json!({"event_streams":{}}),
+        json!({"event_streams":{"feed":valid}}),
+        json!({"root":root,"event_streams":{"missing":valid}}),
+    ] {
+        case(26, v)
+    }
+    let wrong = [
+        json!(false),
+        json!(true),
+        json!(0),
+        json!(-1),
+        json!(0.5),
+        Value::Null,
+        json!("bad"),
+        json!([]),
+        json!({}),
+        json!(["tick"]),
+        json!(["tick", null, null, 1]),
+        json!(["tick", "tick", "tick", 7, 8]),
+        json!({"what":true}),
+        json!({"on_event":"tick","on_open":"tick","on_end":"tick","idle_ms":u64::MAX}),
+    ];
+    for obj in &wrong {
+        case(26, json!({"root":root,"event_streams":{"feed":obj}}));
+        for key in ["on_event", "on_open", "on_end", "idle_ms"] {
+            let mut item = valid.clone();
+            item[key] = obj.clone();
+            case(26, json!({"root":root,"event_streams":{"feed":item}}))
+        }
+    }
+}
+
+fn account_cases(account: &Value, web: &Value) {
+    for seed in [
+        json!({}),
+        json!({"auth":true}),
+        json!({"auth":{"scope":"x"}}),
+        json!({"auth":{"kind":"oauth2-pkce","web":true}}),
+        account.clone(),
+        web.clone(),
+    ] {
+        for call in [Value::Null, json!("exactAccount"), json!("signIn")] {
+            let mut v = seed.clone();
+            v["root_span"] = json!(2);
+            v["call"] = call;
+            case(28, v.clone());
+            case(30, v.clone());
+            v["usage"] = json!(7);
+            case(30, v.clone());
+            v["partitions"] = json!([null, 6, 9]);
+            case(30, v.clone());
+            v["headers"] = json!([
+                ["auth.access_token", 10],
+                ["other", 11],
+                ["bad name", 12],
+                ["valid", 13],
+                ["exact.presence.key", 14]
+            ]);
+            v["kept"] = json!(["other", "bad name"]);
+            case(30, v.clone());
+        }
+        for children in [
+            json!([]),
+            json!([[["exactAccount", 5, 0]]]),
+            json!([
+                [["other", 4, 1]],
+                [["exactAccount", 9, 2], ["exactAccount", 10, 2]]
+            ]),
+        ] {
+            let mut v = seed.clone();
+            v["children"] = children;
+            case(29, v.clone());
+        }
+    }
+}
