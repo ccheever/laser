@@ -10,3 +10,4 @@ if index+1==part: return 1 => if index+1==part: return 0
 value: b"unknown location " => value: b"unknown address "
 if size<=8192: return 0 => if size<8192: return 0
 if src.len>dst.len: return false => if src.len>=dst.len: return false
+job.offset+=as_u64(n) => job.offset+=as_u64(n)-1
