@@ -1,0 +1,48 @@
+from "bake_wire.lsrk" import cli_bake_memo
+
+// cached_derives points to this tuple. Its two row IDs identify the
+// binary memo loan and a private list of leased Plan Value IDs.
+pub record CliBakeMemo:
+	table: u32
+	values: u32
+
+pub fn cli_memo_pair(table, values: u32) -> CliBakeMemo:
+	return CliBakeMemo(table:,values:)
+
+fn cli_memo_apply(edit table: Slice[u8], op, key: u32) -> bool:
+	facets fuel
+	if table.len<8 or table.len%4!=0: return false
+	var wire: FixedArray[u8,9]=fixed_new()
+	let n=(table.len-8)/4
+	for i in 0..<4:
+		wire[i]=as_u8(n>>(8*i))
+		wire[5+i]=as_u8(key>>(8*i))
+	wire[4]=as_u8(op)
+	return cli_bake_memo(s: wire.as_slice(),edit d: table)==as_i64(table.len)
+
+pub fn cli_memo_reset(edit table: Slice[u8], edit values: Arena[u32]) -> bool:
+	facets no_gc, fuel
+	if not cli_memo_apply(edit table:,op: 0,key: 0): return false
+	values.clear()
+	return true
+
+pub fn cli_memo_find(table: Slice[u8], values: Arena[u32], key: u32) -> u32:
+	facets no_gc
+	requires table.len>=8
+	if key>=(table.len-8)/4 or table.read_u32_le(4)!=values.len: return 4294967295
+	let slot=table.read_u32_le(8+4*key)
+	if slot>=values.len: return 4294967295
+	return values.at(slot)
+
+pub fn cli_memo_save(edit table: Slice[u8], edit values: Arena[u32], key, value: u32) -> bool:
+	facets no_gc, fuel
+	requires table.len>=8
+	if key>=(table.len-8)/4 or table.read_u32_le(4)!=values.len or value==4294967295: return false
+	let slot=table.read_u32_le(8+4*key)
+	let fresh=slot==4294967295
+	if fresh and not values.push(value): return false
+	if not cli_memo_apply(edit table:,op: 2,key:):
+		if fresh: values.pop()
+		return false
+	if not fresh: values[slot]=value
+	return true

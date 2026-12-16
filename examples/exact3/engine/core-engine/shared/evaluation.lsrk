@@ -1,0 +1,134 @@
+// Plan identity must be stable across both readers. Values, programs
+// and errors are borrowed one-based handles in the owner's tables.
+pub record CeEvalState:
+	plan: u32
+	index: u32
+	slots: u32
+	resources: u32
+	tail: u32
+	mutations: u32
+	routes: u32
+	now_ms: f64
+	roots: u32
+
+pub record CeEvalResource:
+	value: u32
+	placeholder: bool
+	pending: bool
+	current: bool
+	failure: u32
+
+pub record CeEvalMutation:
+	pending: bool
+	failure: u32
+
+pub record CeDevScope:
+	plan: u32
+	state: u32
+	leaf: u32
+	extra: u32
+	reads: u32
+
+pub record CeEvaluation:
+	scope: CeDevScope
+	offset: u32
+	size: u32
+	action: u32
+	program: u32
+	key: u32
+	list: u32
+	answer: u32
+	extra: u32
+
+pub fn ce_eval_new(plan, index, slots, resources, tail, mutations, routes, roots: u32, now_ms: f64) -> CeEvalState:
+	requires plan>0 and index>0
+	return CeEvalState(plan:,index:,slots:,resources:,tail:,mutations:,routes:,now_ms:,roots:)
+
+pub fn ce_eval_hold(edit states: Arena[CeEvalState], state: CeEvalState) -> u32:
+	if not states.push(state): return 0
+	return states.len
+
+pub fn ce_eval_scope(edit states: Arena[CeEvalState], id, plan, leaf, extra, reads: u32) -> CeDevScope:
+	requires id>0 and id<=states.len and plan>0 and extra>0
+	return CeDevScope(plan:,state:id,leaf:,extra:,reads:)
+
+// Nested derives share the lowered steps but never append their own
+// internal loads to the top-level tracking stream.
+pub fn ce_eval_inner(scope: CeDevScope) -> CeDevScope:
+	return CeDevScope(plan:scope.plan,state:scope.state,leaf:scope.leaf,extra:scope.extra,reads:0)
+
+// 1 run the key and borrow its string, 2 derive the list, 3 look up
+// the key, 4 indexed steps, 5 lower foreign code, 6 run the body,
+// 7 return the value, 8 propagate the error. A speculative scope
+// always owns a separate extra-derives table.
+pub fn ce_eval_begin(edit states: Arena[CeEvalState], scope: CeDevScope, offset, size, pk, scratch: u32) -> CeEvaluation:
+	requires scope.state>0 and scope.state<=states.len
+	requires scratch>0 and scratch!=scope.extra
+	let state=states.at(scope.state-1)
+	var job=CeEvaluation(scope:,offset:,size:,action:5,program:0,key:0,list:0,answer:0,extra:scope.extra)
+	if state.plan!=scope.plan: return job
+	job.action=4
+	if scope.reads==0 and pk!=0:
+		job.action=1
+		job.program=pk
+		job.scope=CeDevScope(plan:scope.plan,state:scope.state,leaf:scope.leaf,extra:scratch,reads:0)
+	return job
+
+sum CeEvalStep:
+	Key
+	List
+	Lookup
+	Steps
+	Run
+
+fn ce_eval_step(action: u32) -> CeEvalStep:
+	if action==1: return CeEvalStep.Key
+	if action==2: return CeEvalStep.List
+	if action==3: return CeEvalStep.Lookup
+	if action==6: return CeEvalStep.Run
+	return CeEvalStep.Steps
+
+// An optional miss or a trap during the speculative find falls back
+// to the original code in a fresh scope. Only body errors escape.
+pub fn ce_eval_complete(edit job: CeEvaluation, value, error: u32) -> u32:
+	requires job.action>=1 and job.action<=6
+	requires value==0 or error==0
+	requires job.action<4 or value!=0 or error!=0
+	if value==0:
+		if job.action<=3:
+			job.action=4
+			job.scope=CeDevScope(plan:job.scope.plan,state:job.scope.state,leaf:job.scope.leaf,extra:job.extra,reads:0)
+			job.key=0
+			job.list=0
+			job.program=0
+		else:
+			job.action=8
+			job.answer=error
+		return job.action
+	match ce_eval_step(action:job.action):
+		CeEvalStep.Key:
+			job.action=2
+			job.key=value
+		CeEvalStep.List:
+			job.action=3
+			job.list=value
+		CeEvalStep.Steps:
+			job.action=6
+			job.program=value
+		CeEvalStep.Lookup:
+			job.action=7
+			job.answer=value
+		CeEvalStep.Run:
+			job.action=7
+			job.answer=value
+	return job.action
+
+// Resource and mutation indices are zero-based. Missing entries use the
+// same defaults as DevScope. A zero failure value denotes Value::NONE.
+pub fn ce_eval_resource(edit resources: Arena[CeEvalResource], id: u32) -> CeEvalResource:
+	if id<resources.len: return resources.at(id)
+	return CeEvalResource(value:0,placeholder:false,pending:false,current:false,failure:0)
+
+pub fn ce_eval_mutation(edit mutations: Arena[CeEvalMutation], id: u32) -> CeEvalMutation:
+	if id<mutations.len: return mutations.at(id)
+	return CeEvalMutation(pending:false,failure:0)

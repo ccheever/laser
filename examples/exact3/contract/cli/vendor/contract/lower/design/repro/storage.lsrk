@@ -1,0 +1,5 @@
+from "types.lsrk" import ClThemeEntry
+
+fn buffer() -> u32:
+  var rows: FixedArray[ClThemeEntry,2]=fixed_new()
+  return rows.as_slice().len

@@ -39,14 +39,32 @@ fn hash<T: Hash>(x: &T) -> u64 {
 macro_rules! probe {
     ($name:literal,$abi:literal,$op:expr,$body:expr) => {{
         text_k::take($abi);
+        let chosen = std::env::args().nth(1).as_deref() == Some($name);
+        if chosen {
+            text_k::arm($abi, $op);
+        }
         let value = $body;
         let hit = text_k::take($abi) & (1u32 << $op) != 0;
         println!("{}\t{}\t{:?}", $name, hit, value);
+        if chosen {
+            assert!(hit && text_k::fired());
+            std::process::exit(0);
+        }
         value
     }};
 }
 
 fn main() {
+    if std::env::args().nth(1).is_some() {
+        std::panic::set_hook(Box::new(|_| {}));
+    }
+    if std::panic::catch_unwind(probes).is_err() {
+        assert!(text_k::fired());
+        println!("{}\ttrue\t<panic>", std::env::args().nth(1).unwrap());
+    }
+}
+
+fn probes() {
     let font = probe!("font", "call", 1, FontId(18));
     probe!("default_font", "defaults", 8, FontId::default());
     let generic = probe!("generic", "call", 1, FontId::generic(5, true));
@@ -57,23 +75,31 @@ fn main() {
     probe!("size", "defaults", 7, font.size());
     probe!("empty", "defaults", 9, ShapeParagraph::default());
     probe!("reserve", "defaults", 9, ShapeParagraph::with_capacity(3));
-    let mut p = probe!("from_str", "from", 0, ShapeParagraph::from("aé"));
+    let mut p = probe!("from_str", "owned_load", 0, ShapeParagraph::from("aé"));
     let q = probe!(
         "from_string",
-        "from",
-        1,
+        "owned_load",
+        0,
         ShapeParagraph::from("aé".to_owned())
     );
+    let fresh = ShapeParagraph::from("aé");
+    probe!("materialize", "owned_copy", 0, fresh.as_str());
+    probe!("stored_hash", "owned_hash", 0, fresh.hash());
     probe!("ptr_eq", "defaults", 10, p.ptr_eq(&q));
-    probe!("eq", "call", 16, p == q);
-    probe!("eq_str", "call", 11, p == "aé");
+    probe!("eq", "pair", 16, p == q);
+    probe!("eq_str", "pair", 11, p == "aé");
     probe!("as_str", "defaults", 11, p.as_str());
     probe!("as_ref", "defaults", 12, AsRef::<str>::as_ref(&p));
     probe!("deref", "defaults", 13, &*p);
     probe!("debug", "call", 12, format!("{p:?}"));
-    probe!("push", "append", 0, {
+    probe!("push", "owned_append", 0, {
         p.push('𐀀');
         p.clone()
+    });
+    let mut detached = p.clone();
+    probe!("detach", "defaults", 16, {
+        detached.push('x');
+        (detached.clone(), p.clone())
     });
     probe!("digest", "defaults", 14, p.hash());
     probe!("paragraph_hash", "defaults", 5, hash(&p));
@@ -90,8 +116,12 @@ fn main() {
     };
     let mut other = input.clone();
     other.metric_revision = 8;
-    probe!("cmp", "call", 9, input.cmp(&other));
-    probe!("partial_cmp", "call", 17, input.partial_cmp(&other));
+    probe!("cmp", "pair", 9, input.cmp(&other));
+    probe!("partial_cmp", "pair", 17, input.partial_cmp(&other));
+    other.metric_revision = input.metric_revision;
+    other.context.end = usize::MAX;
+    probe!("context_cmp", "wide_request", 0, input.cmp(&other));
+    other.context.end = input.context.end;
     other.target.end = usize::MAX;
     probe!("wide_cmp", "wide_request", 0, input.cmp(&other));
     probe!("wide_request", "wide_request", 1, other.request().target);
@@ -178,18 +208,18 @@ fn main() {
     let mut job = LineIntern::of(vec![row.clone()]);
     probe!(
         "offer",
-        "offer",
+        "owned_offer",
         0,
         arena.poll_lines(&mut job, &mut Budget::new(0))
     );
     let id = probe!(
         "poll",
-        "poll",
+        "owned_poll",
         0,
         arena.poll_lines(&mut job, &mut Budget::new(1))
     )
     .unwrap();
-    probe!("records", "records", 0, arena.lines(id));
+    probe!("records", "owned_records", 0, arena.lines(id));
     let mut job = LineIntern::of(vec![row]);
     probe!(
         "began",
@@ -197,8 +227,8 @@ fn main() {
         3,
         arena.poll_lines(&mut job, &mut Budget::new(1))
     );
-    probe!("drop", "line_op", 5, drop(job));
-    probe!("release", "line_op", 3, {
+    probe!("drop", "owned_line_op", 5, drop(job));
+    probe!("release", "owned_line_op", 3, {
         arena.release_lines(id);
         arena.lines(id).len()
     });

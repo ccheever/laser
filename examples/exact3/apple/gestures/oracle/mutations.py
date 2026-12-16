@@ -1,11 +1,11 @@
 """Seed K faults in isolated copies using the committed Rust answers."""
-import hashlib,json,os,sys,subprocess,shutil
+import fcntl,hashlib,json,os,sys,subprocess,shutil
 from pathlib import Path
 d=Path(os.environ["TMPDIR"])
 names=('bridge','queues','snapshot','reorder','payload','store')
-limit=12
-seed=19
-inputs=['join',*Path('join').read_text().splitlines(),'oracle/fault.py','oracle/wasm.py',
+limit=24
+seed=43
+inputs=['imports','join',*Path('join').read_text().splitlines(),'oracle/fault.py','oracle/wasm.py',
         'oracle/wasm.mjs','oracle/test.py','oracle/replay.py','oracle/vectors.txt',
         'oracle/queue.lsrk','oracle/boundary.lsrk']
 
@@ -17,14 +17,22 @@ def fingerprint(name):
     # A local implementation edit invalidates its own sweep. The joined
     # baseline still runs on all backends on every invocation of check.sh.
     shared=[p for p in inputs if p not in {n+'.lsrk' for n in names}]
-    hashes={p:digest(Path(p).read_bytes()) for p in shared+[name+'.lsrk','../types.lsrk']}
+    hashes={p:digest(Path(p).read_bytes()) for p in shared+[name+'.lsrk','../types.lsrk','../shared/hooks.lsrk','../shared/reorder.lsrk','../shared/queues.lsrk']}
     return digest(json.dumps([hashes,seed,limit],sort_keys=True).encode())
 
 def audit(files=names,force=False):
+    with (d/"sweep.lock").open("a") as lock:
+        fcntl.flock(lock,fcntl.LOCK_EX)
+        sweep(files,force)
+
+def sweep(files,force):
     audit=d/'faults'
     audit.mkdir(exist_ok=True)
     (audit/'vendor/motion/vendor/num').mkdir(exist_ok=True,parents=True)
     (audit/'oracle').mkdir(exist_ok=True)
+    (audit/'shared').mkdir(exist_ok=True)
+    for f in ['hooks','reorder','queues']:
+        shutil.copyfile('../shared/'+f+'.lsrk',audit/'shared'/(f+'.lsrk'))
     for f in inputs:
         shutil.copyfile(f,audit/f)
     # Only reuse a local sweep. A clean checkout has no such build output.

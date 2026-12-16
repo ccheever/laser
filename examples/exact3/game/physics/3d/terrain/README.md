@@ -56,3 +56,8 @@ The first adoption run used 85 targeted edits. The additional empty-store
 and ordinal checks in walk-extra.json used the last two edits in
 oracle/mutations.tsv with the same production and all 837 input vectors.
 The normal group check runs all 87 together.
+
+The source contact adapter passes the direction and mesh request to
+`p3_owned_source_contact`. It no longer resizes contact buffers in Rust.
+The differential compares the patch, visit count and triangle count
+with the slice entry and checks refusal before a retry can publish.

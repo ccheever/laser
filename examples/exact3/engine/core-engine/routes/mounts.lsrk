@@ -1,0 +1,63 @@
+from "cache.lsrk" import ce_routes_hold, ce_routes_read, ce_routes_contains, ce_routes_seat, ce_routes_published
+
+// Keep the first occurrence of each generation-qualified slot. The result
+// is also the membership index for the test observer's live projection.
+@export_abi
+pub fn ce_routes_mounts(edit slots: Slice[u64]) -> u32:
+	var n: u32=0
+	for i in 0..<slots.len:
+		let key=slots[i]
+		var lo: u32=0
+		var hi=n
+		for probe in 0..<n:
+			if lo>=hi: break
+			let mid=lo+(hi-lo)/2
+			if slots[mid]<key: lo=mid+1
+			else: hi=mid
+		if lo<n and slots[lo]==key: continue
+		for step in 0..<n-lo:
+			let j=n-step
+			slots[j]=slots[j-1]
+		slots[lo]=key
+		n+=1
+	return n
+
+// 0 asks the session for the selected interval. 1 publishes it. 2
+// refuses a short result loan.
+@export_abi
+pub fn ce_routes_interval(fresh: bool, start, end: u32, edit held: Slice[u64], edit pair: Slice[u32]) -> u32:
+	if pair.len<2: return 2
+	if held.len<2: return 0
+	if fresh:
+		held[0]=as_u64(start)
+		held[1]=as_u64(end)
+	let value=ce_routes_seat(held:, start:, end:)
+	pair[0]=as_u32(value>>32)
+	pair[1]=as_u32(value)
+	return 1
+
+// Query the complete path in one call. A miss (2) requests projection.
+// A failed projection covers the node without publishing a cache entry.
+// 3 refuses an undersized loan before any write.
+@export_abi
+pub fn ce_routes_cover(path, moved, nodes: Slice[u64], fresh, available: bool, edit held: Slice[u64]) -> u32:
+	if fresh:
+		if not available: return 1
+		if held.len>3 and moved.len<=held.len-3 and nodes.len<held.len-3-moved.len: return 3
+		if not ce_routes_hold(moved:, nodes:, edit held:): return 3
+	let offset=ce_routes_read(held:, moved:)
+	if offset==0: return 2
+	for i in 0..<path.len:
+		if ce_routes_contains(nodes: held.tail(offset), key: path[i]): return 1
+	return 0
+
+// Each pair carries the published number and whether it is mounted.
+// The original target wins when the scene can already resolve it.
+@export_abi
+pub fn ce_routes_target(node: u32, mounted, session: bool, path: Slice[u32]) -> u32:
+	var found=node
+	for i in 0..<path.len/2:
+		if path[2*i+1]!=0:
+			found=path[2*i]
+			break
+	return ce_routes_published(mounted:, session:, node:, held: found)

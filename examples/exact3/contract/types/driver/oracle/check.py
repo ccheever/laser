@@ -164,6 +164,10 @@ def integrated():
         stage[pkg]=count
         print(pkg,count)
     assert sorted(actual)==expected
+    from test_replay import observed
+    report["driver_tests"]=observed(
+        ctx.rust/"contract/types",tree/"contract/types",
+        (work/"original.log").read_text(),(work/"contract-types.log").read_text())
 
 def main():
     mode=sys.argv[1:]

@@ -96,7 +96,9 @@ def contract_errors(raw,arms):
 
 def linked(work,run,laser,arms,body):
     """Use only published names through a genuine K module boundary."""
-    import runpy,shutil
+    import csv,runpy,shutil
+    with open('shared/oracle/linked_mutations.tsv') as stream:
+        faults={name:(case,a,b) for name,case,a,b in csv.reader(stream,delimiter='\t')}
     linker=runpy.run_path('shared/vendor.py')
     out={}
     for path in linker['files']():
@@ -113,6 +115,36 @@ def linked(work,run,laser,arms,body):
         assert proof['ok'] and proof['verification_mode']=='lean4'
         cases=json.loads(run('node','oracle/wasm.mjs',wasm))
         assert len(cases)==raw['passed']
-        out[key]=dict(arms=arms,passed=raw['passed'],wasm=cases,
+        module=folder/'api.lsrk'
+        original=module.read_text()
+        case,a,b=faults.pop(key)
+        assert original.count(a)==1 and a!=b,(key,case)
+        try:
+            module.write_text(original.replace(a,b))
+            result=json.loads(run(laser,'test',test,'--json',rejected=True))
+            assert result['arms']==arms and result['failed']>0 and not result['ok'],case
+            assert result['fuel_exhausted']==0 and result['passed']+result['failed']==raw['passed']
+        finally:
+            module.write_text(original)
+        out[key]=dict(arms=arms,passed=raw['passed'],wasm=cases,refused=[case],
                       approved=proof['checks_elided'],residual=proof['checks_emitted'])
+    assert not faults
     return out
+
+
+def generated(cargo,stock,stage,env):
+    """Check consumer results against the stock styles, scale and shadow parsers."""
+    import shutil
+    example=stock/'kernel/style/examples/linked_style.rs'
+    shutil.copy('shared/oracle/client.rs',example)
+    try:
+        data=cargo('stock','run','-p','exact-kernel-style','--example',example.stem,env=env)
+    finally:
+        example.unlink(missing_ok=True)
+    count,counts=data.split(' ',1)
+    n=int(count)
+    accepted=json.loads(counts)
+    names=['columns','box','text','property']
+    assert n>=1000000 and len(accepted)==len(names) and all(0<x<n for x in accepted)
+    stage['linked_generated']=dict(per_entry=n,seed='517a30e5',accepted=dict(zip(names,accepted)))
+    print('linked style',n,accepted,flush=True)

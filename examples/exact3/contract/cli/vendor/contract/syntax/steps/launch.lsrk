@@ -1,0 +1,25 @@
+// CsStep ordinals in shared.lsrk. Methods only occur on answers.
+@export_abi
+pub fn cs_is_launch(tag: u32) -> bool:
+  return (tag>=2 and tag<=11) or tag==14 or tag==15
+
+fn cs_st_equal(x, y: Slice[u8]) -> bool:
+  return x.len==y.len and x.eq_at(0,y)
+
+@export_abi
+pub fn cs_same_launch(a: u32, x, xm: Slice[u8], xhas: bool, b: u32, y, ym: Slice[u8], yhas: bool) -> bool:
+  if (a==9 or a==10) and (b==9 or b==10):
+    if not cs_st_equal(x:, y:): return false
+    let am=a==9 and xhas
+    let bm=b==9 and yhas
+    return am==bm and (not am or cs_st_equal(x: xm, y: ym))
+  if a!=b: return false
+  if a==7 or a==11: return cs_st_equal(x:, y:)
+  return cs_is_launch(a)
+
+const CS_ST_LAUNCH: Slice[u8]=b"size\x00epoch\x00time-zone\x00at\x00locale\x00prefer\x00before data\x00answer fetch\x00fail fetch\x00fail call\x00\x00\x00fresh\x00seed\x00"
+
+@export_abi
+pub fn cs_launch_word(tag: u32, edit dst: Slice[u8]) -> u32:
+  if not cs_is_launch(tag): return 0
+  return cs_mem_word(table: CS_ST_LAUNCH, tag: tag-2, at: 0, edit dst:)

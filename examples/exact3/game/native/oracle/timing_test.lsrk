@@ -1,0 +1,23 @@
+pub fn test_gn_timing_ranks() -> bool:
+	return gn_timing_rank(last: 10,p: 0.05)==1 and gn_timing_rank(last: 9,p: 0.05)==0 and gn_timing_rank(last: 11,p: 0.95)==10 and gn_timing_rank(last: 51,p: 0.99)==50
+
+pub fn test_gn_quantiles() -> bool:
+	var s: FixedArray[u64, 7]=fixed_new()
+	var k: FixedArray[u64, 7]=fixed_new()
+	var ids: FixedArray[u32, 7]=fixed_new()
+	var dst: FixedArray[u64, 5]=fixed_new()
+	s[0]=0x7ff0000000000000
+	s[1]=1
+	s[2]=0xfff0000000000000
+	s[3]=0x7ff8000000000001
+	s[4]=0x8000000000000000
+	s[5]=0
+	s[6]=0xfff8000000000001
+	if not gn_quantiles(samples: s.as_slice(),edit keys: k.as_mut_slice(),edit ids: ids.as_mut_slice(),edit dst: dst.as_mut_slice()): return false
+	if dst[0]!=s[6] or dst[1]!=0 or dst[2]!=s[3] or dst[3]!=s[3] or dst[4]!=s[3]: return false
+	if ids[0]!=6 or ids[1]!=2 or ids[2]!=4 or ids[3]!=5 or ids[4]!=1 or ids[5]!=0 or ids[6]!=3: return false
+	if gn_quantiles(samples: s.as_slice(),edit keys: k.as_mut_slice().take_mut(6),edit ids: ids.as_mut_slice(),edit dst: dst.as_mut_slice()): return false
+	if gn_quantiles(samples: s.as_slice(),edit keys: k.as_mut_slice(),edit ids: ids.as_mut_slice().take_mut(6),edit dst: dst.as_mut_slice()): return false
+	if gn_quantiles(samples: s.as_slice(),edit keys: k.as_mut_slice(),edit ids: ids.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(4)): return false
+	if not gn_quantiles(samples: s.as_slice().take(0),edit keys: k.as_mut_slice().take_mut(0),edit ids: ids.as_mut_slice(),edit dst: dst.as_mut_slice()): return false
+	return dst[0]==0x7ff8000000000000 and dst[4]==dst[0]

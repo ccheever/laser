@@ -1,0 +1,61 @@
+// One private result arena per worker. Consume these arenas in worker
+// join order. A failed run drops its unpublished results as a unit.
+pub record AtRecipeOutcome:
+	entry: u32
+	hit: u32
+	unkeyable: u32
+
+pub record AtCatalogueTotals:
+	entries: u32
+	hits: u32
+	private: u32
+
+pub fn at_outcome_new(entry: u32, hit, unkeyable: bool) -> AtRecipeOutcome:
+	requires entry!=4294967295
+	var restored: u32=0
+	var local: u32=0
+	if hit: restored=1
+	if unkeyable: local=1
+	return AtRecipeOutcome(entry:, hit: restored, unkeyable: local)
+
+// Only a built, auditable archive with a store can be verified and
+// committed. A failed verification must propagate before recording it.
+pub fn at_outcome_verify(row: AtRecipeOutcome, store: bool) -> bool:
+	return store and row.hit==0 and row.unkeyable==0
+
+pub fn at_outcome_find(rows: Arena[AtRecipeOutcome], entry: u32) -> u32:
+	facets no_gc, fuel
+	requires entry!=4294967295
+	for i in 0..<rows.len:
+		if rows.at(i).entry==entry: return i
+	return 4294967295
+
+pub fn at_outcome_append(edit rows: Arena[AtRecipeOutcome], row: AtRecipeOutcome) -> bool:
+	facets fuel
+	if row.entry==4294967295 or row.hit>1 or row.unkeyable>1: return false
+	if at_outcome_find(rows:, entry: row.entry)!=4294967295: return false
+	return rows.push(row)
+
+pub fn at_outcome_totals(private: bool) -> AtCatalogueTotals:
+	var initial: u32=0
+	if private: initial=1
+	return AtCatalogueTotals(entries: 0, hits: 0, private: initial)
+
+// Reject an oversized worker batch before changing the running totals.
+// A worker with no output still participates in the successful join.
+pub fn at_outcome_join(edit totals: AtCatalogueTotals, rows: Arena[AtRecipeOutcome], expected: u32) -> bool:
+	facets no_gc, fuel
+	if totals.entries>expected or rows.len>expected-totals.entries: return false
+	var hits=totals.hits
+	var local=totals.private
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		if row.hit!=0: hits+=1
+		if row.unkeyable!=0: local=1
+	totals.entries+=rows.len
+	totals.hits=hits
+	totals.private=local
+	return true
+
+pub fn at_outcome_ready(totals: AtCatalogueTotals, expected: u32) -> bool:
+	return totals.entries==expected

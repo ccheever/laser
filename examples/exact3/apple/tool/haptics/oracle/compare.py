@@ -29,10 +29,20 @@ def compare(work,root,run,bench):
             sample[side]={"ns":ns,"count":count,"rss_bytes":rss if flag=="-l" else rss*1024}
         print(sample,flush=True)
         samples.append(sample)
-    Path("baseline.json").write_text(json.dumps(samples,indent=2)+"\n")
-    noise(binary)
+    (work/"baseline.json").write_text(json.dumps(samples,indent=2)+"\n")
+    noise(binary,work)
+    out,_=run([binary,"scale"],"scale")
+    print(out,flush=True)
+    rows=[]
+    for line in out.splitlines():
+        kind,n,size,result,ns=line.split(maxsplit=4)
+        rust,k=ns.split("] [")
+        rows.append(dict(kind=kind,n=int(n),input_bytes=int(size),answer_bytes=int(result),
+                         rust_ns=json.loads(rust+"]"),k_ns=json.loads("["+k)))
+    assert len(rows)==9
+    (work/"scaling.json").write_text(json.dumps(dict(compiler_pin=os.environ["K_PIN"],samples=rows),indent=2)+"\n")
 
-def noise(binary):
+def noise(binary,work):
     # Time a second pairing of the same optimized Rust program to show host variation.
     pairs=[]
     for _ in range(7):
@@ -42,5 +52,5 @@ def noise(binary):
             assert count==20000
             pair.append(ns)
         pairs.append(pair)
-    Path("noise.json").write_text(json.dumps(pairs,indent=2)+"\n")
+    (work/"noise.json").write_text(json.dumps(pairs,indent=2)+"\n")
     print("Rust/Rust noise pairs in ns",pairs,flush=True)

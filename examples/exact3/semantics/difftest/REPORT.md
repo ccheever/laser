@@ -15,13 +15,41 @@ exactly once. Each row's K paths are relative to its owning table.
 | 3 | 0 | 0 |
 | 4 | 0 | 0 |
 
-Rung 2 includes five complete sources (820 lines), 29 partial sources
-(13,623 lines) and four replayed test files (276 lines). A partial
+Rung 2 includes six complete sources (937 lines), 28 partial sources
+(13,506 lines) and four replayed test files (276 lines). A partial
 file counts at its full original size. The complete sources are rng,
-state_path, census, mirror and shrink. Replayed files are refusal_tests,
+state_path, census, mirror, shrink and gen/reads. Replayed files are refusal_tests,
 both generator test files and recorded_gate. The other test files are
 observe_tests, suggest_tests and a2_tests. Those run under Cargo, but
 full independent K replays are missing.
+
+## Shared ownership under Update 6
+
+[SEAMS.tsv](SEAMS.tsv) covers 94 dependencies across the original 29
+partial sources. These comprise 47 payloads, 15 objects, 12 maps,
+11 storage types and nine callbacks. All have tested K interfaces.
+Of those, 92 are published and two are adopted. Counts for each
+dependency overlap. Their individual line totals measure the size of
+affected files. Only one additional file became complete.
+
+The largest dependency was ordered string storage, used by 27 files
+covering 13,431 lines. The new implementation carries the full
+117-line `gen/reads.rs` through K, including the nested read map,
+branch unions, stale checks, replacement and snapshot emission.
+The reference compares a million scans, a million stateful sequences
+and 5,668 whole generated programs. It rejects all eight skipped calls.
+The default Cargo run reaches all eight operations.
+
+The new [public surface](shared/interface.tsv) has 59 layouts and
+263 functions. The [publication log](shared/checks.tsv) records
+the joined builds and isolated tests while widening. The final linked
+shared and provider probe has 101 tests per build, separate from the
+group totals below. Comparison with the publishing commits confirmed
+the 92 recorded source hashes, the adopted string module, all new
+signatures and the 42 original record layouts. The
+[group handoffs](LEAD-NOTES.md) cover 283 pairs of seams and files.
+[Provider requests](NEEDS.md) separate local adoption work from
+compilation, live execution, evaluation and emission owned elsewhere.
 
 ## Direct checks
 
@@ -34,8 +62,8 @@ Wasm build. Faults and skipped adapter calls count expected failures.
 
 | Group | Tests per build | Selected faults refused | Adapter skips detected |
 |---|---:|---:|---:|
-| [Lead](evidence.json) | 131 | 46 | 15 |
-| [Generate](generate/evidence.json) | 28 | 12 | 2 |
+| [Lead](evidence.json) | 131 | 46 | 16 |
+| [Generate](generate/evidence.json) | 43 | 20 | 8 |
 | [Driver](driver/evidence.json) | 70 | 12 | 4 |
 | [Scripts](scripts/evidence.json) | 41 | 15 | 5 |
 | [Properties](properties/evidence.json) | 32 | 11 | 6 |
@@ -44,17 +72,22 @@ Wasm build. Faults and skipped adapter calls count expected failures.
 | [Validation](validation/evidence.json) | 45 | 14 | 3 |
 | [Verification](verification/evidence.json) | 83 | 14 | 6 |
 | [Commands](commands/evidence.json) | 43 | 21 | 4 |
-| **Total** | **975** | **281** | **100** |
+| **Total** | **990** | **289** | **107** |
 
 The separate record probe exercises all 42 layouts and 194 fields on
 four builds. Four RNG guard checks also passed. The joined native and
-Wasm libraries each have 1,958 sites approved by Lean and 1,490 residual
-checks. All vendored base files match snapshot 006. The Plan, Core and
-Exact Num sources match the integration tree byte for byte. The new
-Contract Lean literal writer also matches and builds on both targets.
-The emitter is still in Rust. This separate vendor build is excluded
-from the joined approval and test counts. The merged compiler sources
-match the pin printed in the evidence.
+Wasm libraries each have 1,996 sites approved by Lean and 1,558 residual
+checks. All vendored base files match snapshot 007. The Plan, Core,
+Contract, Origin State and Exact Num sources match the integration
+tree byte for byte. The [latest joined build](joined.json) includes
+the Contract literal writer added after the initial preflight in
+combined.json. That preflight recorded 1,984 approved sites and 1,546
+residual checks per target. The integration stage built the updated
+library before running the live Rust callers.
+A separate Contract probe replays five checked documents and two request
+traces on four builds. Its Wasm proof has 1,102 approved and 232
+residual sites. The live checked-document producer remains in Rust.
+The compiler sources match the pin printed in the evidence.
 
 Million-input comparisons run on the native ABI. For example, the
 generation harness checked 1,481,004 choices in 5,668 programs, and
@@ -64,15 +97,28 @@ The gate encoder reproduced 60,909 bytes for 17 programs and 24 cases.
 [Research](research.md) records the separate mutation samples,
 counterexamples, equivalent changes, test doubles and host boundaries.
 
+The [Update 6 mutation sweep](oracle/update6-mutations.tsv) sampled
+only changed K implementations. Of 882 changes, 844 were rejected,
+[37 survived](mutation-survivors.tsv) and one timed out. Changing
+`dot+=1` to `dot+=0` stops the path scan from making progress. The
+timeout is excluded from the rejection count.
+
 The [timing sample](oracle/bench.txt) has nine pairs after warmup. One
 million bounded draws took a median 2.11 ms in Rust and 4.01 ms in K.
 Both peaked at 1,536 KiB. The measurement includes one ABI call per draw.
 
-The portable check passed the joined build and all ten groups with
-RUST_TREE, EXACT3_BASE and LANE_ROOT unset. The repository check
-passed 22 tests, issue formatting and reference validation.
+The [portable check](portable.json) passed the joined build and all ten
+groups with RUST_TREE, EXACT3_BASE and LANE_ROOT unset. Its joined
+source hash, test arms and proof counts match the standalone run.
+The repository check passed 22 tests, issue formatting and reference
+validation.
 
 ## Environment and test harness
+
+The first Update 6 portable run stopped on the vendored Base marker
+when the integration tree moved from snapshot 006 to 007. All eight
+source files matched 007 byte for byte. The marker was updated and
+the portable run restarted with the provider check intact.
 
 The compiler changed during a check. An intermediate build failed
 with `Lean certify gate failed on number`. With the updated checker the
@@ -99,8 +145,9 @@ failures in [evidence.json](evidence.json).
 
 * Both default suites ran the same 112 names with identical test name
   hashes. Each had 101 passes, one failure and ten ignored tests.
-  The adapted suite called 71 distinct K bindings. Every required
-  binding was observed across the runs.
+  The adapted suite called 78 distinct K bindings, including the
+  Contract literal writer. Every required binding was observed
+  across the runs.
 * The opt-in suites had matching test names and results, five passes
   and five failures each. The live state-path comparison and modified
   record refusal passed separately as well. The original recorded gate
