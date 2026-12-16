@@ -157,6 +157,8 @@ def main():
     (work/'portable.lsrk').write_text(src+tests.replace('pub fn test_', '@export_abi\npub fn test_'))
     wasm=compile_k('portable.lsrk','--target=wasm32','--wasm-ld-arg=-zstack-size=2097152','-o','world.wasm')
     print(run(['node',Path('oracle/wasm.js').resolve(),'world.wasm',str(tests.count('pub fn test_at_world_'))]))
+    from controls import guards
+    guard_tests=guards.check()
     mutations=json.loads(Path('oracle/faults.json').read_text())
     rejected=[]
     for a,b in mutations:
@@ -173,7 +175,7 @@ def main():
     result=dict(source_sha256=hashlib.sha256(src.encode()).hexdigest(),oracle_sha256=proof_id(),compiler_pin=env['K_PIN'],compiler_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest(),
         exact3_pin=env['EXACT3_PIN'],host=platform.platform(),rustc=run(['rustc','--version']).strip(),
         rung1=[build,wasm],rung2=dict(commands=commands+['laser test test.lsrk','node oracle/wasm.js world.wasm','laser test test.lsrk for each mutant'],
-        harvested_tests=passed('harvest.log'),vectors=len(rows),mutants_rejected=len(rejected),mutation_results=rejected,
+        harvested_tests=passed('harvest.log'),vectors=len(rows),mutants_rejected=len(rejected),mutation_results=rejected,guard_tests=guard_tests,
         recorder_flags=recorder.flags(),adapter_tests=dict(command='./large --test-threads=1',passed=passed('large.log'),input_bytes=268435454),generated_native=dict(command='./reference generated:: --nocapture --test-threads=1',iterations=iterations,checks_per_iteration=11,seed='0x5e1ec7'),private_cases=tests.count("pub fn test_at_world_")-len(rows),passed_per_arm=tests.count("pub fn test_at_world_"),arms=['optimized','sanitized','Pilot','wasm32'],mutations=mutations),rung3=dict(claimed=False))
     (work/'differential.json').write_text(json.dumps(result,indent=2)+'\n')
     if mode==['differential']: return
@@ -185,7 +187,7 @@ def proof_id():
     h=hashlib.sha256()
     for file in sorted(Path('oracle').iterdir()):
         if file.is_file(): h.update(file.read_bytes())
-    for name in ('pipeline','gate','sweep_identity','recorder'):
+    for name in ('pipeline','gate','guards','sweep_identity','recorder'):
         h.update(Path('oracle/controls/'+name+'.py').read_bytes())
     return h.hexdigest()
 
@@ -213,10 +215,13 @@ def collect():
     if any(r['result'] not in ('refused','SURVIVED') for r in rows): raise ValueError('incomplete sweep')
     survivors=[r['file']+'@'+r['line'] for r in rows if r['result']=='SURVIVED']
     reasons=Path('mutation-survivors.tsv').read_text()
-    if any(name not in reasons for name in survivors): raise ValueError('unreviewed mutation survivor')
+    covered={'manifest.lsrk@123':'contacts_allocation','manifest.lsrk@160':'artifact_cursor'}
+    verified=[name for name in survivors if covered.get(name) in result['rung2']['guard_tests']]
+    if any(name not in reasons and name not in verified for name in survivors):
+        raise ValueError('unreviewed mutation survivor')
     from controls.sweep_identity import verify
     result['sampled_sweep']=dict(compiler_pins=verify([p.stem for p in reports]),command='./check.sh sweep',seed=17,limits={p.stem:len(p.read_text().splitlines())-1 for p in reports},files=len(reports),
-        trials=len(rows),refused=sum(r['result']=='refused' for r in rows),survivors=survivors,
+        trials=len(rows),refused=sum(r['result']=='refused' for r in rows),survivors=survivors,rejected_by_guard_tests=verified,
         provenance='Recorded kmutate samples, see oracle/sweeps and research.md')
     controls=Path('oracle/controls/results.json')
     if controls.exists():

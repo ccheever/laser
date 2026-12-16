@@ -47,6 +47,20 @@ for case in observed:
 b = subprocess.run(["bun", "game/web/bun-pin.mjs"], cwd=stock, env=env, text=True, capture_output=True)
 results["bun"] = dict(command="bun game/web/bun-pin.mjs", status=b.returncode,
                       output=[s for s in b.stderr.splitlines() if s.startswith("error: ")])
+if sys.platform == "darwin" and b.returncode and results["bun"]["output"]:
+    plant = ["cargo", "test", "--offline", "--locked", "-p", "exact-apple-tool",
+             "--test", "plant_life_world", "--", "--test-threads=1", "--ignored"]
+    record = subprocess.run(plant, cwd=stock, env=env, stdout=subprocess.PIPE,
+                            stderr=subprocess.STDOUT, text=True)
+    (work / "stock-plant-refusal.log").write_text(record.stdout)
+    names = re.findall(r"^---- (\S+) stdout ----", record.stdout, re.M)
+    reasons = [line for line in record.stdout.splitlines() if line.startswith("error: Bun ")]
+    assertion = [line for line in record.stdout.splitlines() if line.startswith("build apps/plant-life for iOS Simulator:")]
+    if (record.returncode != 101 or len(names) != 1 or reasons != results["bun"]["output"]
+            or len(assertion) != 1 or "test result: FAILED. 0 passed; 1 failed;" not in record.stdout):
+        sys.exit("stock simulator refusal differs from Bun preflight")
+    results["plant"] = dict(command=" ".join(plant),status=record.returncode,
+                            failures=names,reason=reasons[0],assertion=assertion[0])
 print(json.dumps(results, indent=2))
 if not all("test " + name + " ..." in text for name in cases.values()):
     sys.exit("incomplete stock controls, see " + str(log))

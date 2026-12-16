@@ -28,6 +28,22 @@ def compare(case, allowed):
         raise ValueError("incomplete or inconsistent integration result " + case["command"])
     return sorted(failures)
 
+def simulator_refusal(case, apple):
+    # Compare both failure messages as well as the exact test name. Other
+    # failures of this test (including any later build step) remain fatal.
+    stock = apple.get("plant", {})
+    reason = stock.get("reason", "")
+    if (stock.get("status") != 101 or stock.get("command") != case["command"]
+            or case["status"] != 101 or case["failed"] != 1 or case["passed"] != 0
+            or case["suites"] != 1 or case["incomplete"] or case["ignored"]
+            or case.get("failures") != stock.get("failures")
+            or "is older than the pinned Bun" not in reason
+            or case.get("infrastructure_errors") != [reason]
+            or stock["assertion"] not in case["refusal"].splitlines()):
+        raise ValueError("unexpected simulator refusal")
+    return dict(matched_stock=case["failures"], blocked=reason)
+
+
 def verify(tests):
     stock = controls()
     results = {}
@@ -39,6 +55,9 @@ def verify(tests):
             if platform.system() == "Darwin" or name == "world":
                 raise ValueError("missing required suite " + name)
             results[name] = dict(skipped=case["skipped"])
+            continue
+        if name == "plant" and case.get("status"):
+            results[name] = simulator_refusal(case,stock["apple"])
             continue
         allowed = stock.get(name, {}).get("failures", [])
         results[name] = dict(matched_stock=compare(case, allowed))
@@ -54,7 +73,21 @@ def verify(tests):
     return results
 
 def self_test():
-    names = controls()["apple"]["failures"]
+    apple = controls()["apple"]
+    names = apple["failures"]
+    if "plant" in apple:
+        plant = apple["plant"]
+        blocked = dict(status=101, failed=1, passed=0, ignored=0, incomplete=0, suites=1,
+                       failures=plant["failures"], command=plant["command"],
+                       infrastructure_errors=[plant["reason"]], refusal=plant["assertion"])
+        simulator_refusal(blocked,apple)
+        for change in [dict(refusal="another failure"), dict(failures=["different_test"]),
+                       dict(infrastructure_errors=[]), dict(incomplete=1)]:
+            try:
+                simulator_refusal(dict(blocked, **change),apple)
+            except ValueError:
+                continue
+            raise AssertionError("accepted a different simulator failure")
     case = dict(status=101, suites=1, passed=1, failed=len(names), failures=names,
                 command="gate control", incomplete=0)
     assert compare(case, names) == sorted(names)
