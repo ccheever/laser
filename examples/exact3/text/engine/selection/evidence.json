@@ -9,15 +9,15 @@
     "1": {
       "lean": {
         "native64": {
-          "approved": 254,
-          "residual": 69
+          "approved": 255,
+          "residual": 70
         },
         "wasm32": {
-          "approved": 254,
-          "residual": 69
+          "approved": 255,
+          "residual": 70
         }
       },
-      "wasm": 211,
+      "wasm": 212,
       "commands": [
         "$LASER verify engine.lsrk --target=native64 --lean --json",
         "$LASER build engine.lsrk --target=native64 --lean --release --emit-abi native",
@@ -40,6 +40,7 @@
         "(cd $TMPDIR/recording && cargo test --locked --offline --target-dir $TMPDIR/probe_target -p exact-text --lib te_record_)",
         "$LASER test plain.lsrk --target=native64 --native-timeout-ms 3600000 --json",
         "$LASER test cases.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test default.lsrk --target=native64 --native-timeout-ms 3600000 --json",
         "$LASER test admit.lsrk --target=native64 --native-timeout-ms 3600000 --json",
         "$LASER test omitted.lsrk --target=native64 --native-timeout-ms 3600000 --json",
         "$LASER test leading.lsrk --target=native64 --native-timeout-ms 3600000 --json",
@@ -80,8 +81,9 @@
         "$LASER test advance.lsrk --target=native64 --native-timeout-ms 3600000 --json",
         "$LASER test displace.lsrk --target=native64 --native-timeout-ms 3600000 --json"
       ],
-      "passed_per_arm": 211,
+      "passed_per_arm": 212,
       "mutations_refused": {
+        "default": 1,
         "admit": 1,
         "omitted": 1,
         "leading": 1,
@@ -120,21 +122,21 @@
         "piece": 2,
         "gap": 2,
         "advance": 2,
-        "displace": 1
+        "displace": 2
       },
       "vectors": {
         "driver": 17614,
         "intrinsic": 672,
         "offers": 461,
         "choices": 6836,
-        "hyphens": 616
+        "hyphens": 620
       },
       "sha256": {
         "driver": "f4bcde5a73a20906e84a99dd81056dfc0b0b09d3914e2b16846f59dd70b337bb",
         "intrinsic": "eaec048281ea16d14b85b8713852929608b5e4b37925cee200fb57040452c623",
         "offers": "0eef23cbae1cf6da897f023ca49f4fd8fd89397f5eac86a4a8a88b1df054ea6d",
         "choices": "de1e4f8ca6a405629cd33a69244c7483acc6481c76d9fc7191d694dbe75301a6",
-        "hyphens": "7ef0b95e51195d70984458743b17483f73030ef568f48981d0f98ad588516399"
+        "hyphens": "d1c7c9532f1ef6e34ebf1ba371089d4796eacf9d839a2727080a67d19f1e6850"
       },
       "platform": {
         "ceil": {
@@ -148,11 +150,11 @@
         "different": 0,
         "max_output_ulp": 0
       },
-      "seed_digest": "86acd5d5b56cd816d0ff872dde037764597a827bf6f155d32082e22a86fb9507",
+      "seed_digest": "1b44e7052917ee2d0765f3da469918c4af5dccbb305c7499aca896571985d930",
       "native_choice_vectors": 6836,
       "sweeps": {
         "hyphen": {
-          "sha256": "c66303da490f2583d3a49fc6c6fb5c91f48416d5606dd39856339dcd41daa562",
+          "sha256": "da2b532c467049732f0461c24691f39e88d4a13c9550cbc30d2a3e36ee0d1240",
           "faults": 40,
           "survived": 0
         },
@@ -167,7 +169,7 @@
           "survived": 0
         },
         "driver": {
-          "sha256": "effd3fec19685bda3f1accf38982f635675a3b88bff47404dc32bf90fa80a849",
+          "sha256": "4e5e246c73ec037917ea8f02a580b53af12352954c05d74709c8f67f25d90e90",
           "faults": 40,
           "survived": 2
         },
@@ -243,9 +245,11 @@
           "te_selection_scan",
           "te_selection_seal",
           "te_selection_select",
+          "te_selection_unit",
           "te_selection_valid",
           "te_selection_wrap",
           "te_settings_admit",
+          "te_settings_default",
           "te_shows",
           "te_tab_advance"
         ],
@@ -296,9 +300,11 @@
           "te_selection_scan",
           "te_selection_seal",
           "te_selection_select",
+          "te_selection_unit",
           "te_selection_valid",
           "te_selection_wrap",
           "te_settings_admit",
+          "te_settings_default",
           "te_shows",
           "te_tab_advance"
         ]
@@ -381,9 +387,11 @@
         "te_selection_seal": "itemize::fallback_tests::an_edit_keeps_the_hosts_fallback_windows",
         "te_selection_select": "lines::hyphen::selection_private",
         "te_selection_switch_queue": "main",
+        "te_selection_unit": "itemize::fallback_tests::an_edit_keeps_the_hosts_fallback_windows",
         "te_selection_valid": "lines::hyphen::selection_private",
         "te_selection_wrap": "space_modes_and_source_map",
         "te_settings_admit": "itemize::fallback_tests::a_one_byte_fallback_window_accepts_ascii",
+        "te_settings_default": "itemize::fallback_tests::a_one_byte_fallback_window_accepts_ascii",
         "te_shows": "lines::paint::ends::tests::no_call_between_two_yields_reads_more_of_a_lines_end_than_the_paint_bound",
         "te_tab_advance": "tabs_indent_and_bands"
       },
@@ -442,8 +450,10 @@
         "(cd $TMPDIR/integrated/text/engine && $TMPDIR/target/debug/build/exact-text/f3525c8ace4870e7/out/exact_text-f3525c8ace4870e7 itemize::fallback_tests::an_edit_keeps_the_hosts_fallback_windows --exact --nocapture)",
         "(cd $TMPDIR/integrated/text/engine && $TMPDIR/target/debug/build/exact-text/f3525c8ace4870e7/out/exact_text-f3525c8ace4870e7 lines::hyphen::selection_private --exact --nocapture)",
         "(cd $TMPDIR/integrated/text/engine && $TMPDIR/controls/probe)",
+        "(cd $TMPDIR/integrated/text/engine && $TMPDIR/target/debug/build/exact-text/f3525c8ace4870e7/out/exact_text-f3525c8ace4870e7 itemize::fallback_tests::an_edit_keeps_the_hosts_fallback_windows --exact --nocapture)",
         "(cd $TMPDIR/integrated/text/engine && $TMPDIR/target/debug/build/exact-text/f3525c8ace4870e7/out/exact_text-f3525c8ace4870e7 lines::hyphen::selection_private --exact --nocapture)",
         "(cd $TMPDIR/integrated/text/engine && $TMPDIR/target/debug/build/exact-text/ec70abb991a83b1d/out/css_text_and_shaping-ec70abb991a83b1d space_modes_and_source_map --exact --nocapture)",
+        "(cd $TMPDIR/integrated/text/engine && $TMPDIR/target/debug/build/exact-text/f3525c8ace4870e7/out/exact_text-f3525c8ace4870e7 itemize::fallback_tests::a_one_byte_fallback_window_accepts_ascii --exact --nocapture)",
         "(cd $TMPDIR/integrated/text/engine && $TMPDIR/target/debug/build/exact-text/f3525c8ace4870e7/out/exact_text-f3525c8ace4870e7 itemize::fallback_tests::a_one_byte_fallback_window_accepts_ascii --exact --nocapture)",
         "(cd $TMPDIR/integrated/text/engine && $TMPDIR/target/debug/build/exact-text/f3525c8ace4870e7/out/exact_text-f3525c8ace4870e7 lines::paint::ends::tests::no_call_between_two_yields_reads_more_of_a_lines_end_than_the_paint_bound --exact --nocapture)",
         "(cd $TMPDIR/integrated/text/engine && $TMPDIR/target/debug/build/exact-text/ec70abb991a83b1d/out/css_text_and_shaping-ec70abb991a83b1d tabs_indent_and_bands --exact --nocapture)"
@@ -521,7 +531,7 @@
           "(cd $TMPDIR/stock && cargo test --locked --offline -p exact-text-balance)",
           "(cd $TMPDIR/integrated && RUSTFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" RUSTDOCFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" cargo test --locked --offline -p exact-text-balance)"
         ],
-        "source_sha256": "fa7171cd1282c38215f95ca5e070e03bd39908185bd744a79168eae2bec3b67f"
+        "source_sha256": "8d75785d49546e8ea5fbac33fd0cf2a331e81bb9698bcf48ff16d3c2af420073"
       }
     }
   },
