@@ -55,7 +55,7 @@ fn response(status: u16, headers: &[Vec<u8>], body: &[u8], limit: u64, emit: boo
     let a = view(stock_response(original, limit));
     let b = view(driver::response(
         status,
-        headers,
+        headers.iter().map(Vec::as_slice),
         body,
         "data",
         limit,

@@ -11,10 +11,11 @@ from sdk import sdk
 target=Path(os.environ['CARGO_TARGET_DIR']).resolve()
 work=target/'xtc/transport'
 mode=sys.argv[1] if len(sys.argv)>1 else 'full'
-assert mode in ('build','harvest','full','mutate','replay','bench')
-if mode in ('mutate','bench'):
+assert mode in ('build','harvest','full','mutate','replay','bench','native')
+if mode in ('mutate','bench','native'):
     temp=tempfile.TemporaryDirectory(dir=work/'tmp')
     work=Path(temp.name)
+    (work/'tmp').mkdir()
 laser=os.environ['LASER']
 if sys.platform=='darwin':
     s=os.getenv('XTC_SDK') or sdk()
@@ -116,6 +117,9 @@ def check():
             (oracle/'vectors.jsonl').write_bytes(data)
             return
         assert data==(oracle/'vectors.jsonl').read_bytes(),'transport transcript changed'
+        if mode=='native':
+            print(len(data.splitlines()),'native comparisons',flush=True)
+            return
     raw=(oracle/'vectors.jsonl').read_bytes()
     rows=[json.loads(line) for line in raw.splitlines()]
     body=trial(rows)

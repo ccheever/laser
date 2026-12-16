@@ -53,3 +53,12 @@ generated Unix byte sequences, including NUL and invalid UTF-8. The
 eighteenth fixed case checks the commits directory and record limit.
 The host still performs path resolution. The earlier checked root
 failure stays a refusal and no read bytes are published.
+
+## HTTP header lifetime
+
+The overlay previously collected all Content-Length values into a second
+vector of owned byte vectors before K saw the response status. The driver
+now separates the response into header and body loans. It advances the
+header iterator only on K request 1. The host HTTP library still parses
+wire framing, and the TLS library still constructs the trust store and
+authenticates the peer. The port does not contain a K TLS stack.

@@ -72,9 +72,9 @@ pub(crate) fn message(head: &crate::ReleaseHead) -> String {
     dst.truncate(n as usize);
     String::from_utf8(dst).unwrap()
 }
-pub(crate) fn response<R: Read>(
+pub(crate) fn response<'a, R: Read>(
     status: u16,
-    headers: &[Vec<u8>],
+    mut headers: impl Iterator<Item = &'a [u8]>,
     mut body: R,
     label: &str,
     limit: u64,
@@ -85,7 +85,6 @@ pub(crate) fn response<R: Read>(
     let mut j = [0; 8];
     let mut r = [0; 3];
     let mut step = 0;
-    let mut values = headers.iter();
     let mut out = Vec::new();
     let mut field = &[][..];
     let mut failure = None;
@@ -97,7 +96,7 @@ pub(crate) fn response<R: Read>(
         r = [j[1], 0, 0];
         step = 1;
         match op {
-            1 => match values.next() {
+            1 => match headers.next() {
                 Some(v) => field = v,
                 None => r[1] = 1,
             },
