@@ -1781,3 +1781,16 @@ stock test sets LayoutRefusal::UnsupportedSpace. The generated
 style/state.rs line 82 enters unreachable! in the tag 9 adapter.
 tree/oracle/adapter/state.rs and tree/state.lsrk should include that
 refusal in their existing nested formatting dispatch.
+
+### Graph peer installer on 7b685c7de8
+
+The flat loader rerun passed the 85 graph cases on three builds and
+approved 4,352 of 7,911 Lean sites on each target. The integrated
+exact-layout test build exited 101. graph/oracle/adapter/peers.py
+copies the lists child and lane adapters but omits crate::debug_sink
+from lists/oracle/adapter/private.rs. E0425 points to child_list.rs
+line 410 and lanes.rs line 165. It also installs text's lines adapter,
+which imports k::owned::host::Session. The graph binding needs the
+owned module installed by text/oracle/gate.py as well. Rust reported
+E0433 at lines.rs line 91 and E0599 at line 364. Please rerun the
+graph overlay with both peer dependencies installed.
