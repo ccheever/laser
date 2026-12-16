@@ -36,3 +36,4 @@ timeline::Grammar	animation	ks_timeline_grammar
 intern::Weak_upgrade	byte_keys	ks_intern_weak_upgrade
 intern::Eq	byte_keys	ks_intern_equal
 intern::Hash	byte_keys	ks_intern_hash
+border::color_publication	borders	ks_border_color_publication

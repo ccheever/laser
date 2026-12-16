@@ -415,6 +415,20 @@ The [relative protocol](EXPORTS.md#relative-rows-and-stylepropsset_resolved)
 applies to storage, lengths and tree. Use the original unit ordinals in
 KsRelativeEntry. The length parser's compact wire order is separate.
 
+## Public parser helpers
+
+### lengths
+
+Select `grammar_ops` with `variables` for `ks_theme_scan`,
+`ks_theme_insert` and `ks_theme_admits`. The internal `ks_len_*`
+functions are private in a generated K import.
+
+### gradients
+
+Select `grammar_ops` with `gradient_ramp` for `ks_gradient_header`,
+`ks_gradient_read_stop` and `ks_gradient_finish`. The corresponding
+`ks_grad_*` declarations are private. EXPORTS.md shows the buffers.
+
 ## Named callback imports
 
 From the style directory run `python3 -B shared/vendor.py out/api.lsrk MODULE ...`
@@ -433,10 +447,12 @@ The group's coverage ledger records which Rust calls still need an adapter.
 - From `projection` import `ks_style_props_row_projection` for `StyleProps::row_projection`.
 - From `paint` import `ks_color_fallback` for `ColorValue::fallback`, `ks_wire_parse_color` for `wire::parse_color`.
 - From `wide_values` import `ks_wide_lookup` for `wide::Lookup`, `ks_wide_available` for `wide::available`, `ks_wide_settle` for `wide::Settle`.
+- From `borders` import `ks_border_color_publication` for `border::color_publication`.
 
 ### effects
 
 - From `paint` import `ks_color_parse_light_dark` for `ColorValue::parse_light_dark`, `ks_color_reference_css` for `ColorValue::reference_css`, `ks_color_wire_text` for `ColorValue::wire_text`, `ks_color_resolve` for `ColorValue::resolve`, `ks_color_fallback` for `ColorValue::fallback`.
+- From `borders` import `ks_border_color_publication` for `border::color_publication`.
 
 ### environment
 

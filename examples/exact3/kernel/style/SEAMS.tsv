@@ -119,7 +119,7 @@ wide::Keep	storage	kernel/style/src/style/roles/session.rs,kernel/style/src/styl
 theme::Entry	payload	kernel/style/src/style/theme.rs,kernel/style/src/style/theme/typeface.rs	757	published
 wide::Table	map	kernel/style/src/style/wide.rs,kernel/style/src/style/wide/reclaim.rs	740	published
 exact_svg_parse::Path	storage	kernel/style/src/clip.rs,kernel/style/src/corner.rs,kernel/style/src/svg/shape.rs	721	open
-border::color_publication	callback	kernel/style/src/style/border.rs,kernel/style/src/style/profiled.rs,kernel/style/src/style/wide.rs	690	open
+border::color_publication	callback	kernel/style/src/style/border.rs,kernel/style/src/style/profiled.rs,kernel/style/src/style/wide.rs	690	published
 control::metric_lookup	callback	kernel/style/src/control.rs,kernel/style/src/style/metrics.rs	656	open
 BasicShape	storage	kernel/style/src/clip.rs,kernel/style/src/shape.rs	651	published
 GlyphShadow	payload	kernel/style/src/style/shadow.rs,kernel/style/src/style/wide/marks.rs	593	published

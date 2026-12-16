@@ -856,8 +856,9 @@ changed. Retained gradients need the captured values for interpolation.
 Select `gradient_ramp` with `wide_values`. `ks_gradient_linked` takes
 the target and registry bits. It returns 6 on unlinked web, 5 on
 invalid layer input and otherwise the layer count up to four. For
-nonempty layers use the exported `ks_grad_header`, `ks_grad_stop`
-and `ks_grad_finish` with the gradient owner's token buffers. This
+nonempty layers also select `grammar_ops`. Import `ks_gradient_header`,
+`ks_gradient_read_stop` and `ks_gradient_finish` with the gradient
+owner's token buffers. This
 link check leaves the owner's full grammar and diagnostics intact.
 
 Call `ks_gradient_stop` with the fixed-up percentage as f32 bits, the
@@ -909,8 +910,10 @@ pool and dispatch by action.
 | 6 | Resolve the complete math expression |
 | 7 | Reject a malformed projection or insufficient span space |
 
-`ks_len_scan` has modes 0 for base, 1 for math and 2 for shadow.
-`ks_len_insert` writes a substitution. `ks_scale_evaluate` evaluates a
+Also select `grammar_ops` to import `ks_theme_scan`, `ks_theme_insert`
+and `ks_theme_admits`. The scanner uses modes 0 for base, 1 for math
+and 2 for shadow. Insertion trims and parenthesizes a substitution.
+Admission checks the kind and schema row. `ks_scale_evaluate` evaluates a
 base expression. The caller supplies the surrounding math resolver.
 
 Start with `ks_theme_reads()`. Save that value before assigning
@@ -982,3 +985,27 @@ stale finalizer, one indicates remaining registrations and two an
 empty table. Release the payload after successful retirement.
 Preserve the header serial across empty periods. Delayed cleanup
 cannot remove a newer entry for the same bytes.
+
+## Border color publication
+
+Select `borders`. `ks_border_prepare` takes side indices 0 through 3
+in top, right, bottom and left order. Pass tag 7 for an absent color.
+Use the same fallback rows as paint and live slots as wide_values.
+The slot value indexes a `KsWideValue` whose light and optional dark
+offsets select unrounded five-word appearances. Retain those inputs
+while the selector reads them.
+
+Status 0 returns the final packed color. Status 3 rejects invalid
+input. Status 2 requests the reported byte capacity and a retry.
+Status 1 returns complete linear-sRGB CSS for the wide table. Pass the
+written bytes to `ks_border_reparse` with eleven words and a byte
+buffer. Use the canonical text for the table lookup. On a valid parse,
+`ks_border_table` accepts the existing seven-word table state with
+hit, holder and free-slot flags in bits 0, 1 and 2. Command 1 uses the
+existing id. Command 2 requests a sweep and retry. Commands 3 and 4
+select a free or fresh slot. Commands 5 and 6 refuse the insertion
+with and without a diagnostic respectively.
+
+Call `ks_border_color_publication` with the resulting id or 0xffffffff
+for a refused parse or insertion. Refusal preserves the original
+wide generation. A profiled side always keeps the host reference.

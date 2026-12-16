@@ -2040,3 +2040,32 @@ zero sentinel after a full-table refusal. Both are now tested.
 All 17 cases pass on the three native arms and Wasm. Resurrecting a
 zero-count entry fails 13 cases. The final sweep rejects 37 changes,
 with three redundant guards in shared/mutation-survivors.tsv.
+
+## Border colors and helper imports
+
+The border selector owns the inset choice and the table result. It
+preserves a profile handle, resolves ordinary fallback colors and uses
+the effects shade on each half. For live wide colors it converts the
+unrounded components to linear sRGB and formats both appearances with
+the vendored color writer. The reader checks for stale generations
+before accessing the payload. The shared wide table decides whether
+a hit, sweep, insert or refusal follows. The group still owns the
+persistent table, borrowed slices and diagnostic path.
+
+The 24 Rust top and right colors match the K output and its canonical
+reparse. Tests include extended-range values, missing components, dark
+and light pairs, a stale slot, a full table, invalid spans and both
+legacy sides. Flipping the shadowed side fails 25 of 28 tests. The
+first sweep identified the missing last-space boundary. The final 40
+changes include 38 rejections and two equivalent writer bounds.
+
+Selecting a declaration by name in an exports list pulls in its body
+but leaves a private K function private. Six helper names for lengths
+and gradients had that limitation. Select grammar_ops with the owning
+module. Its public API forwards the verified K implementations and
+rejects bad scanner modes, invalid UTF-8 and unknown property rows.
+Both independent import tests passed on native and Wasm.
+
+The parser helper client checks property 255 as well as the first
+invalid row. It caught 22 of 23 changes. Kind seven is already
+refused by the underlying length selector.
