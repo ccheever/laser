@@ -1212,6 +1212,12 @@ pub fn paths() {
             };
             f.emit(4, json!(start), json!(answer));
         }
+        // A start that is not UTF-8 travels as its bytes (kmutate on lib.lsrk).
+        use std::os::unix::ffi::OsStrExt;
+        for start in [&b"a/b/\xff"[..], b"a/b/c/\xfe/..", b"\xff"] {
+            let answer = inside(&f.dir, || tree::find_root(Path::new(std::ffi::OsStr::from_bytes(start))));
+            f.emit(4, json!(start), json!(answer.map(|p| p.to_str().unwrap().to_string())));
+        }
     }
 }
 

@@ -35,9 +35,6 @@ fn gv_dispatch(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], edit ev: 
 			if path!=0: return gv_done(edit t:, f:, result: gv_node(edit p:, edit t:, parent: 0, kind: 1, val: path))
 			j=gv_next(t:, n: j)
 		return gv_done(edit t:, f:, result: gv_node(edit p:, edit t:, parent: 0, kind: 5, val: 0))
-	if op==11:
-		let a=gv_first(t:, n: gv_arg(t:, f:))
-		return gv_done(edit t:, f:, result: gv_checks(edit p:, edit t:, edit b:, docs: a, copies: gv_next(t:, n: a), path: t[gv_next(t:, n: gv_next(t:, n: a))+2], parent: 0))
 	if op==15: return gv_workspace(edit p:, edit t:, edit b:, edit ev:, f:, stage:, rc:, s:)
 	if op==16: return gv_resolve_test(edit p:, edit t:, edit b:, f:, stage:)
 	if op==104 or op==105: return gv_resolve(edit p:, edit t:, edit b:, edit ev:, f:, stage:, rc:, s:)

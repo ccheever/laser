@@ -18,7 +18,7 @@ STOCK = {"exact-governs": ["a_check_that_names_nothing_is_refused", "every_heade
 # citation scan), and the entries each unmodified suite must reach. A suite
 # that stops reaching one (Rust doing that work instead) fails the check, as
 # does one that reaches an entry not listed here.
-ENTRIES = {str(n) for n in [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 17, 18, 19, 20, 21, 22,
+ENTRIES = {str(n) for n in [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 13, 14, 15, 17, 18, 19, 20, 21, 22,
                             100, 101, 102, 103, 104, 105, 106]} | {"matches0", "matches1", "matches2", "matches3", "is_number", "scan"}
 REACHED = {"exact-governs": {"1", "3", "5", "7", "9", "10", "12", "13", "14", "15", "17", "18", "21", "100", "102",
                              "105", "scan", "matches1", "matches2", "matches3"},
