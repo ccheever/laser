@@ -24,20 +24,25 @@ for the whole body. Allocate fresh labels per request, and keep source
 and string IDs live through resolution. K provides the pattern and
 binding instruction sequence. See pattern_adapter.rs for opcode replay.
 
-At e8e8008207 the parent groups.assemble() stops with
-`ValueError: unreviewed vendor difference` for
-controls/vendor/color/common.lsrk versus vendor/color/common.lsrk.
-Please review that alias or align the copies. This group uses the
-controls field and view functions without either color implementation.
-The six unchecked invariants in SILENT-FINDINGS for contract/lower
-are in the two vendored route copies outside this directory.
+At 03cc742837 the parent assembles 553 files. The reviewed color
+aliases now cover the controls snapshot. The route copies named
+in SILENT-FINDINGS remain outside this group.
 
-For routes the checked path service must supply the ordered expanded
-parts and the inferred carrier for each occurrence before the next
-builder edit. See repro/route_path.lsrk. Keep the existing ClLowerer.b
+For routes the job must expose expand_path(args, span, scope, shapes)
+as ordered text, segment and query parts or the original error. For
+each nonliteral supply the authored expression and expanded visit,
+its carrier and the current assembler and locals cursor. The K
+cl_routes_path call chooses conversion, encoding and concatenation
+from those replies. A per-call occurrence is private to that part.
+ClSyntaxUse indexes a committed CsAstLease. The current caller
+passes Rust File and Expr references and has no lease or CtFileLease
+with matching authored, expanded and type store IDs. Supply these
+before trying cl_syntax_visit or cl_facts_match. The required path
+and guard service is open in SEAMS. See repro/route_path.lsrk. Keep the existing ClLowerer.b
 and ClLowerer.types handles tied to one generation. No shared layout
-request. The tab projection holds one parent index per occurrence in
-preorder. K builds the tab links and selects panels. For each scheduled
+request. The tab projection supplies raw
+node and list widths. ClViewRow now owns all parents and limits.
+K walks the sealed tree, builds tab links and selects panels. For each scheduled
 guard, return the actual interned predicate range and the resource names
 from guard_root_resources. K collects unique resource IDs in Plan order
 and returns the pending field location and hold slot index.

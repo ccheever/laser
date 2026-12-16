@@ -39,6 +39,8 @@ def install(lower):
     code=code[:code.index("/// Possible links from the first")]+code[code.index("fn may_name("):]
     start=code.index('        let default_pending =', code.index('fn compile_route_guards('))
     code=code[:start]+(here/'guards.rs').read_text()+'\n'+code[code.index('    pub(crate) fn compile_path(',start):]
+    start=code.index('        for (i, part) in parts.iter().enumerate()',code.index('    pub(crate) fn compile_path('))
+    code=code[:start]+(here/'path.rs').read_text()+code[code.index('        Ok(Ty::String)',start):]
     routes.write_text(code+'\n'+(here/'routes.rs').read_text())
 
     path=lower/'match_view.rs'
@@ -85,7 +87,16 @@ def probes(lower):
         f.write('\n#[cfg(test)] pub(crate) fn attribute_geometry(a:&Attr)->Option<(Expr,Expr)>{lift_geometry(a)}\n')
     with (lower/'match_view.rs').open('a') as f:
         f.write('\n#[cfg(test)] pub(crate) fn attribute_reads(nodes:&[Node],name:&str)->usize{count_ident_reads_in_nodes(nodes,name)}\n')
-    with (lower/'routes.rs').open('a') as f:
+    routes=lower/'routes.rs'
+    code=routes.read_text()
+    start=code.index('        for (i, part) in parts.iter().enumerate()',code.index('    pub(crate) fn compile_path('))
+    with routes.open('a') as f:
+        # Exercise the real path emission loop with the checked expansion supplied.
+        f.write('''\n#[cfg(test)] impl Lowerer<'_>{
+    pub(crate) fn attribute_path(&mut self, asm:&mut exact_plan::asm::Asm, parts:&[contract_types::routes::PathPart<'_>], scope:&Scope, locals:&mut u16)->Result<Ty,LowerError>{
+        use contract_types::routes::PathPart;
+        use exact_plan::{Opcode, Stdlib};
+''' + code[start:code.index('        Ok(Ty::String)',start)] + '        Ok(Ty::String)\n    }\n}\n')
         f.write('''
 #[cfg(test)]
 pub(crate) fn attribute_tabs(nodes:&[Node])->(Vec<Expr>,bool){linked_tabs(nodes)}
