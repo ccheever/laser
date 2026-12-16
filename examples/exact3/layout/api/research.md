@@ -2331,3 +2331,19 @@ from 32/40 to 40/40. The held-answer test also refuses an absent
 root, a short arena, an isolated root passed as a boundary, a
 mismatched transaction, malformed counts and an occupied return
 slot. These failed transfers must leave the live owners intact.
+
+### Shared sweeps through 5b3ce11fdd
+
+The held-answer sweep rose from 32/40 to 40/40. The shaping sweep
+rose from 26/40 to 40/40. Its new cases reject short and misaligned
+sources, saturated references, stale tickets, an invalid optional-map
+flag and requests past the text loan. They also cover an absent map
+and a batch ending exactly at the end of the collector's slice.
+
+The latest run per implementation covers all 43 shared modules.
+Of 1,691 seeds, 1,669 were refused and 22 survived. No seed timed
+out. All 1,691 original source lines were checked against this tree.
+The 22 surviving changes match the shared entries in
+[mutation-survivors.tsv](mutation-survivors.tsv) by file, line,
+operator and replacement. These are sampled fault checks. They do
+not establish full coverage of each consumer or each Rust adapter.

@@ -1533,6 +1533,18 @@ For a core file, run the same command without the session argument.
 Set LA_FIXTURES to the directory containing the four streams from the
 full check if it differs from CARGO_TARGET_DIR/layout-api.
 
+For a shared implementation, name the module without its suffix in
+the sweep command. Run from this directory after setting the tool
+environment above. The runner assembles the module with its actual
+producers and the tests in the corresponding `_tests.lsrk` file.
+
+```sh
+export TMPDIR="$CARGO_TARGET_DIR/layout-api"
+mkdir -p "$TMPDIR"
+kmutate shared/grid_children.lsrk --root . --jobs 1 --timeout 100 \
+  --run './oracle/seam-sweep.sh grid_children'
+```
+
 Run `./check.sh bench` for the one optional host workload. It prints raw
 paired samples and writes CARGO_TARGET_DIR/layout-api/samples.csv.
 The Rust driver also exports its original inputs and results after the
