@@ -31,40 +31,71 @@ The earlier draft of the test driver missed the field policy bit on a
 submit callback. The original returned the extra refusal. Reading the
 provider's actual predicate restored agreement without changing Rust.
 
-[Observed] Eight state tests check private publication, malformed UTF-8
-and cut tables, provider order, account and build choices, entitlement
-completion, link and archive failures. The 350 tests passed on optimized
-native, checked sanitizer, Pilot and Wasm. Native Lean approved 356 of
-452 sites, the 227-source join 7,600 of 12,405, and the Wasm test image
-2,117 of 2,213. The remaining checks stay enabled. The seeded native
-driver ran a million inputs per query. Record and range call extracted
-original bodies with projected data types. Identifier and probe compare
-against projected predicates. The run saw 906,673 record refusals.
+[Observed] Fourteen private tests cover publication, malformed scalar
+loans, cut tables, provider order, archive and entitlement failures,
+startup slot order, Notebook assets, plist bytes and fragmented grants.
+All 356 cases passed on optimized native, checked sanitizer, Pilot and
+Wasm. Lean approved 407/514 sites in the standalone image, 7,651/12,467
+in the joined image and 2,229/2,338 in the Wasm replay. Residual checks
+remain enabled.
 
-[Observed] An early simultaneous fault changed 67 outcomes among 293.
-It could conceal interactions. The final bounded kmutate run seeded at
-most three individual faults per production file, 17 in total. All were
-refused. A separate change to an asset name exercises the constants file.
-A third campaign altered each of the 29 public origin functions in
-its own Wasm build. All 29 compiled and a replay test rejected each
-change. See faults.json for the first failing test per entry.
-The earlier equivalent change to the range comparison disappeared with
-the switch to the published Contract code. These samples cannot establish
-exhaustive branch coverage.
+[Observed] The second replay runs 102 observations and a separate
+credit test. A fixed array of nine checkpoints carries account spans in
+the original order. K compares those lists and emits a bitset for the
+13 journey laws. The host interns the fixture vocabulary, projects
+unknown keychain records, supplies digests and parses the checkpoints.
+This tests law membership only. The map comparison projects live names
+from the original ledger. A K arena inserts sorted spans, eliminates
+duplicates and reuses storage after rendering each group. Check results
+include 38 journeys, 45 product rules, two bundle comparisons, 13
+account maps and four absence checks. Lean approved 4,886/5,053 sites
+in this Wasm image. All 103 tests passed on all four paths.
 
-[Observed] The joined bridge calls selection for original envelope bytes,
-the registry, native views, alerts, field submission, key handlers,
-completion, field policy, separator keys and the drawer request. Selection
-supplies its projection and the caller retains raw storage. The symbol
-provider reads live map entries. The group does not claim these bodies.
-The 16 single-method Rust fallbacks run only in the negative overlay.
-All kept their original test green and removed their required entry.
-The 42 additional checks remove a trace key from captured data. They
-check the observer only. Seven product entries missing from the focused
-upstream run occur in the supplemental linked fixture. The latter compares
-342 rows plus 32 successful and four rejected archive requests on both
-arms. Only the external device Cargo completion is supplied in the 36
-additional cases. Physical linking and host cancellation remain open.
+[Observed] The generator ran 1,000,000 inputs per query at seed
+07248ae9304b. It extracts the pinned Rust record and source span bodies
+with projected field types, the actual bundle and probe validity guards,
+catalogue flags, both AppKit substitutions, and the registry and hook
+expressions. A second comparison forces record windows of 4 to 12 bytes.
+The generator saw 906,673 record refusals. No floating-point parameter
+or overflow-setting-dependent Rust calculation occurs in these eight
+comparisons. Wide offsets have a synthetic boundary case. This does
+not establish behavior on arbitrary four-gigabyte Swift or map inputs.
+
+[Observed] The compiler baseline at a24e2fc92d preserved the original
+17 seeded and 29 targeted refusals. Each receipt now records the
+compiler, relevant source, fixed cases, shared declarations, vendored
+files and replay scripts. New kmutate passes try at most four faults
+per file and two jobs. They run file-specific fixed vectors first and
+stop on failure. The final receipts have 26 production and 12 test
+projection mutations refused. A separate edit per public function
+caught 32 production and five test projection faults. The ROM edit
+also failed replay. Initial survivors exposed the Notebook path, an
+identifier validated as a probe, complete clock maps, bare object
+paths, absent archive suffixes and the foreign-symbol budget. Rewriting
+the final newline scan removed an unnecessary conditional increment
+at end of input. No unresolved survivors remain in the bounded runs.
+
+[Observed] The joined bridge calls selection for the original envelope,
+registry, native views, alerts, field submission, key handlers, completion,
+field policy, separator keys and drawer requests. It uses the symbols
+group's live reader and three unchanged catalogue declarations. The
+selection provider supplies the projection. The host retains raw storage.
+The K archive job requests completions and publishes once. Rejection
+does not overwrite a prior candidate. A zero process exit still requires
+an artifact. The device completion is controlled in the supplemental
+fixture with 32 successes and four errors.
+
+[Observed] The runtime audit found K calls in 20/21 origin, 11/13
+account and 6/7 product tests. The offline suite separately observes the
+bundle test. The adapter inventory covers 25 public Rust methods including
+three overloads which forward directly. Seventeen upstream and eight
+fixture controls restore original Rust bodies one at a time, including
+three internal methods. Each kept the answer and reduced the required
+call count. Another control changes the result after each of the 32 K
+entries ran. The separate output check detects ignored K results even
+when the call trace is present. Trace-key deletions test the observer
+alone. The checks are finite. The untested physical jobs still block
+integration evidence.
 
 ## Dependencies and friction
 
@@ -76,12 +107,15 @@ valid packed range collide with the absence marker. The bridge uses
 the provider's independent status and pair directly at that length.
 No allocation of a four-gigabyte fixture was attempted.
 
-[Observed] The K caller must retain byte buffers, field cuts and stage
-numbers separately. Calling a size query then writing the result works,
-but the adapter's independent control-character check adds another scan.
-A caller may discard short output. Never publish it. The Rust diagnostic
-and owned product outlive these scratch loans. The current experiment
-does not transfer the host job, its cancellation or its cleanup into K.
+[Observed] An earlier implementation measured the record before
+writing it, then measured it again in the shared text bridge. Reserving
+an upper bound removed both extra scans. The fragment path uses u64
+field offsets and matches raw comparison bytes even when the comparison
+loan cuts a scalar. The input to decode always ends at a character
+boundary. K emits the separators and decides rollback. Rust retains
+the output and drops rejected fields at the mark. The host also owns
+Contract compilation, manifest and target checks, resource cleanup and
+the diagnostic object. See BLOCKERS.md for the untransferred work.
 
 ## Timings and memory
 
@@ -94,8 +128,8 @@ repeats the Rust arm. Raw values include outliers.
 | Work per sample | Median ratio | Central interval | Control median | Slower pairs |
 |---|---:|---:|---:|---:|
 | [One million transport decisions](benchmark.csv) | 1.55 | 1.52–1.62 | 1.00 | 18/21 |
-| [20,000 owned records with adapter](record-pairs.csv) | 5.23 | 5.09–5.34 | 1.01 | 20/21 |
-| [20,000 records with reserved windows](reserved-pairs.csv) | 1.68 | 1.54–1.83 | 0.98 | 21/21 |
+| [20,000 owned records with adapter](record-pairs.csv) | 1.57 | 1.51–1.75 | 1.00 | 21/21 |
+| [Earlier single-write trial, 20,000 records](reserved-pairs.csv) | 1.68 | 1.54–1.83 | 0.98 | 21/21 |
 
 [Observed] Transport borrows a projected one-field Origin. Both arms
 consume 250,000 true results and allocate no dynamic storage in the loop
@@ -103,16 +137,16 @@ by inspection. The test omits a present origin without an account. The
 Rust predicate is extracted verbatim. Record construction uses the
 original record body with projected AuthManifest fields, the same
 preexisting strings and the same 90-byte returned String. The K arm
-includes packing, the checked boundary and result ownership. Timings
-precede the independent switch of the range and selection providers.
-Neither measured function changed in that switch.
+includes packing, the checked boundary and result ownership. The record arm
+was rerun after adding the fragment path. This 90-byte fixture measures
+the small writer. Transport is the prior unchanged predicate baseline.
 
 [Observed] A second binary counted Rust allocation and reallocation
 requests outside the timed run. Rust requested 373 bytes over six calls.
-The [adapter](record-memory.csv) requested 506 over nine. Reserving
-the input lengths and an output bound including another copy of the
-auth name reduced the [trial](reserved-memory.csv) to 245 over three.
-The trial matched Rust on a million additional generated records.
+The [adapter](record-memory.csv) now requests 245 over three, the
+same as the [earlier trial](reserved-memory.csv). The prior result was
+506 over nine with a median elapsed ratio of 5.23. Allocation requests
+measure the 90-byte fixture in the untimed executable.
 These are cumulative requested bytes. The measurement excludes allocator
 overhead, stack space, peak RSS, whole plan projection and device launch.
 
