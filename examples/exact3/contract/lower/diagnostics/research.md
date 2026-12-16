@@ -137,7 +137,8 @@ On Linux x86-64, compiler 3214567e and base snapshot 007 approved
 7,756 native library sites and left 4,415 residual. The Wasm test build
 approved 7,935 with 4,435 residual. Both totals include dependencies.
 All 84 tests passed on optimized native, ASan/UBSan, Pilot and Wasm,
-including four schema tests. The new sweep refused all 60 sampled
+including four schema tests. All 34 targeted faults failed on each of
+the three native and Pilot arms. The new sweep refused all 60 sampled
 changes across ten production files. Six changes per file with seed
 2401 leave other potential mutations unexplored. Replaying all 1,650
 rows recorded 20,907 calls across all 79 production K functions.
