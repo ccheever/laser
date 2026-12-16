@@ -39,3 +39,7 @@ path = "clients.rs"
 [[bin]]
 name = "store-callbacks"
 path = "callbacks.rs"
+
+[[bin]]
+name = "store-data"
+path = "data/stock.rs"
