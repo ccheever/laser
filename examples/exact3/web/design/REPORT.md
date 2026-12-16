@@ -116,6 +116,16 @@ each selected module and JOIN.txt against the sibling group.
   The lane disallowed outside reviews. No panel was convened.
 
 
+## Repository check
+
+The first npm run check timed out at 60.01 seconds in the reference
+step. All four components passed individually. The unchanged combined
+gate passed on retry in 54.74 seconds. The cap suite passed 22 of 22.
+The reference check covered 337 LLP documents and 2,475 references in
+74,426 files with zero errors or unchecked references.
+[Gate output](oracle/failures/repository.txt) contains both attempts
+and the individual component runs.
+
 ## Next work
 
 Connect the complete publication result and host session interfaces,
