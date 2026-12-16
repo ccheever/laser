@@ -6,12 +6,12 @@ apple/tool/src/ratchets.rs,298,src,partial,2,ratchets.lsrk limits.lsrk,K decodes
 apple/tool/src/ratchets/recording.rs,111,src,partial,2,recording.lsrk publish.lsrk ratchets.lsrk limits.lsrk,K renders and splices integer ledger rows. Rust retains bundle attribution and file sequencing. General TOML equality is missing.
 apple/tool/src/ratchets_tests.rs,143,test,replayed,1,ratchets.lsrk limits.lsrk,Six cases including direct config input via vector. Swift ceiling failure matches control.
 apple/tool/tests/launch.rs,504,test,untouched,0,driver.lsrk phone.lsrk reading.lsrk,Five linked cases plus one independent Swift LaunchMark executable with no measure entry point.
-apple/tool/tests/ratchet_inputs/catalogue.rs,236,test,untouched,0,,Three scanner cases run only in Rust so far. Real catalogue needs release archives.
-apple/tool/tests/ratchet_inputs/check.rs,300,test,untouched,0,,Routine path case runs only in Rust so far. Real check needs release examples.
+apple/tool/tests/ratchet_inputs/catalogue.rs,236,test,replayed,1,oracle/probes.lsrk,All three unit cases with native K counts and roots. Standalone archive driver needs release catalogues.
+apple/tool/tests/ratchet_inputs/check.rs,300,test,replayed,1,oracle/probes.lsrk,Original routine path case via native K. Standalone driver needs release host examples.
 apple/tool/tests/ratchet_inputs/check_main.rs,10,test,untouched,0,,Entry point requires compiled host examples and two optimized archives.
 apple/tool/tests/ratchet_inputs/core.rs,2,test,untouched,0,,Includes host.rs with the core link selection. Needs CoreEngine product.
-apple/tool/tests/ratchet_inputs/generic_core.rs,2,test,untouched,0,,Image runner requires the images-shown product and snapshot API.
-apple/tool/tests/ratchet_inputs/generic_used.rs,2,test,untouched,0,,Image runner requires the images-shown product and snapshot API.
+apple/tool/tests/ratchet_inputs/generic_core.rs,2,test,untouched,0,,Includes host.rs with generic engine link selection. Needs CoreEngine product.
+apple/tool/tests/ratchet_inputs/generic_used.rs,2,test,untouched,0,,Includes host.rs with generic engine link selection. Needs CoreEngine product.
 apple/tool/tests/ratchet_inputs/host.rs,84,test,untouched,0,,Direct CoreEngine product workload. K engine support incomplete.
 apple/tool/tests/ratchet_inputs/images.rs,54,test,untouched,0,,Direct image runner and snapshot API. Missing K images-shown.
 apple/tool/tests/ratchet_inputs/reachability.rs,105,test,replayed,1,vendor/symbols/live.lsrk,Both linked reachability cases call the symbols K live map reader.

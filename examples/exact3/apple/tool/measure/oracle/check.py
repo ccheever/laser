@@ -111,9 +111,11 @@ def main():
         from integrate import integration
         integration(work,tree,identity(),True)
         return
+    from probes import probes,probe_sweep
     if mode=="mutate":
         from mutations import sweep
         sweep(work,run([laser,"--version"]).strip())
+        probe_sweep(work)
         return
     file=Path("oracle/vectors.jsonl")
     if mode in ("check","harvest"):
@@ -143,6 +145,8 @@ def main():
     if mode in ("replay","harvest"): return
     version=run([laser,"--version"]).strip()
     from mutations import sweep
+    fixture=probes()
+    fixture["mutations"]=probe_sweep(work)
     survey=sweep(work,version)
     from integrate import integration
     report=integration(work,tree,identity(),False)
@@ -150,7 +154,7 @@ def main():
     faults=[r for job in survey.values() for r in job["rows"]]
     data=dict(**identity(),source_sha256=hashlib.sha256(source.encode()).hexdigest(),
               rung3=dict(claimed=False,matched=report["matched"],skip=report["skip"],suites=report["overlay"]),
-              rung1=dict(command="laser "+" ".join(args),approved=approved,residual=total-approved),
+              rung1=dict(test_helpers=fixture,command="laser "+" ".join(args),approved=approved,residual=total-approved),
               rung2=dict(commands=[" ".join(cargo),"rustc -O oracle/reference.rs","laser "+" ".join(cmd),
                                   "laser "+" ".join(wasm),"node oracle/wasm.js"],
                          seeded=len(faults),refused=sum(r["result"]=="refused" for r in faults),

@@ -7,7 +7,7 @@ def signature(row):
 
 def sweep(work,version):
     summary={}
-    cache=Path("mutations.json")
+    cache=work/"mutations.json"
     entries=json.loads(cache.read_text()) if cache.exists() else {}
     with Path("mutation-survivors.tsv").open() as f:
         reasons={signature(r):r["reason"] for r in csv.DictReader(f,delimiter="\t")}
@@ -42,4 +42,5 @@ def sweep(work,version):
             if row["result"]=="SURVIVED" and reasons.get(signature(row)): continue
             unknown.append(row)
     if unknown: raise RuntimeError("unexplained mutations: "+str(unknown))
+    Path("mutations.json").write_text(json.dumps(summary,indent=2)+"\n")
     return summary
