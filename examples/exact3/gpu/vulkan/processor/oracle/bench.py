@@ -1,4 +1,5 @@
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -28,3 +29,12 @@ out = group.run(["cargo", "rustc", "--release", "--offline", "--locked",
                  "--extern", f"bridge={s}/libbench.rlib"], "bench-build")
 binary, = [a["executable"] for a in map(json.loads, out.splitlines()) if a.get("executable")]
 subprocess.run([binary], check=True)
+
+# Capture each executable separately. The Mach and Linux kernels
+# report peak RSS in bytes and KiB respectively.
+for engine in ["rust", "k"]:
+    child = os.posix_spawn(binary, [binary, engine], os.environ)
+    _, status, usage = os.wait4(child, 0)
+    assert status == 0
+    unit = 1 if sys.platform == "darwin" else 1024
+    print(f"{engine},peak process RSS bytes,{usage.ru_maxrss * unit}")

@@ -2,8 +2,8 @@
 
 This group owns the two test rows in [the ledger](coverage.csv). The
 [plan](../PLAN.md) keeps the fixtures, test parsers, row rendering, OS
-readings and judge in Rust. The table specifies the typed observations
-to expose to K. The ledger records which parts have passed.
+readings and judge in Rust. The [evidence](evidence.json) records the
+observations that reached K and the controls that stayed in Rust.
 
 | Rust interface | K counterpart or oracle input | Owner and lifetime |
 |---|---|---|
@@ -29,8 +29,58 @@ call. A trap discards all unpublished output. No host opcode is needed.
 
 Run `./check.sh` with LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR,
 CARGO_TARGET_DIR, RUST_TREE and the pins in the port environment.
-The shared numeric runner uses 38 Rust and 9 Python lines here.
-It checks computed NaNs by class and all other values by bits.
+The default check compares freshly harvested inputs with both committed
+vector files. `./check.sh record` updates the extended vectors and
+sample CSV from the pinned oracle. Use `./check.sh bench` for timing.
+The release comparisons check computed NaNs by class and other values
+by bits. Distinct calls are kept in first-seen order.
+
+## Using the observations
+
+Stage the siblings `processor_sample.lsrk` and `processor_record.lsrk`
+from [shared](../shared/) beside the concatenated [join list](join.txt).
+The shared declarations must precede local bodies. The production
+build needs no Rust sources. Run from this directory with the group
+environment set. The lead's root build uses the same manifest.
+
+* [Numeric vectors](oracle/vectors) cover frequency snapshots and
+  floating columns. [Typed vectors](oracle/observations) add all seven
+  calls from [observations.lsrk](observations.lsrk) and
+  [record.lsrk](record.lsrk). Each JSON line holds the symbol, input
+  words, returned words and status. See [the adapter](oracle/adapter/)
+  for field order. A consumer provides fresh zeroed result slots,
+  except that the initial missing rank is u64::MAX.
+* A record's first three words are completed blocks, held-core detail
+  and frames per block. Core metadata, counter availability and block
+  observations use tags 0, 1 and 2. K retains offsets into the loan
+  through the call. Core identifiers use the OS range. u64::MAX marks
+  absence. A process key is local to the record and a set key includes
+  the workload, held state and executor. Status 0 accepts the prefix.
+  Status 1 through 13 selects the first [diagnostic](oracle/adapter/record.in).
+  The completed count locates its source line. Codes 14 and 15 reject
+  malformed transport or storage exhaustion.
+* [GvSample rows](oracle/samples.csv) give the 96 whole cycle observations
+  of the synthetic two-executor record. Keys 0 through 3 denote free
+  Vulkan, free wgpu, held Vulkan and held wgpu. Blocks start at one.
+  Elapsed is running nanoseconds, equal to enabled time in this record.
+  Count is cycles per block. There is no byte workload, so bytes is zero.
+  [The consumer](oracle/samples.lsrk) reads the frozen public type.
+* The native suite compares the complete passing test list on stock
+  Rust and the overlay. The [stager](oracle/prepare.py) changes only
+  processor support in scratch. Rust owns grouping, text precision,
+  rendering, file and thread operations, and the judge. Live Linux or
+  Android observations and the lead's dependent run remain outstanding.
+
+## Scaffolding
+
+The numeric oracle has 38 Rust lines. The typed harness has 128 Rust
+lines of additional inputs and 357 lines of Rust adapter fragments
+including their comparison branches. The benchmark adds 39 Rust lines.
+Local Python staging and checks total 419 lines and K test helpers
+119 lines. Counts exclude common Vulkan infrastructure, generated
+bindings, generated replay code and copied Exact3 sources.
+
+## Timing
 
 The benchmark workload is the two-frequency policy change from the
 seeded refusal test. Time equal batches of optimized Rust and native K

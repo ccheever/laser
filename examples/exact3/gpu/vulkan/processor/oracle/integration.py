@@ -1,6 +1,5 @@
 """Exercise the unmodified test executables with the oracle expressions disabled."""
 import re
-from pathlib import Path
 
 def suite(g, manifest, label, env=None):
     log = g.run(["cargo", "test", "--offline", "--locked", "--release",

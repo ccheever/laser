@@ -52,7 +52,12 @@
       "native-o3",
       "native-asan-ubsan",
       "pilot"
-    ]
+    ],
+    "wasm_lean": [
+      181,
+      230
+    ],
+    "wasm": 15
   },
   "mutations": {
     "total": 40,
@@ -215,6 +220,21 @@
         948
       ],
       "wasm": 54
+    },
+    "samples": {
+      "rows": 96,
+      "tests": 4,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "sha256": "d586f8d921bb849cdc2c56aeb8accf541d04b6850aee2ad8064c7f431dc12f1f",
+      "wasm_lean": [
+        208,
+        364
+      ],
+      "wasm": 4
     },
     "suite": {
       "stock": 59,
@@ -412,11 +432,31 @@
         "exit": 0
       },
       {
+        "command": "$LASER test $S/samples.lsrk --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER build $S/columns.lsrk --target=wasm32 --release --lean -o $S/columns.wasm",
+        "exit": 0
+      },
+      {
+        "command": "node ../oracle/wasm.cjs $S/columns.wasm",
+        "exit": 0
+      },
+      {
         "command": "$LASER build $S/portable.lsrk --target=wasm32 --release --lean -o $S/portable.wasm",
         "exit": 0
       },
       {
         "command": "node ../oracle/wasm.cjs $S/portable.wasm",
+        "exit": 0
+      },
+      {
+        "command": "$LASER build $S/sample_test.lsrk --target=wasm32 --release --lean -o $S/sample_test.wasm",
+        "exit": 0
+      },
+      {
+        "command": "node ../oracle/wasm.cjs $S/sample_test.wasm",
         "exit": 0
       },
       {

@@ -1,7 +1,6 @@
 """Check fixed Rust results before running any new mutation campaign."""
 import csv
 import json
-import os
 from pathlib import Path
 import re
 

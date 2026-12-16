@@ -1,6 +1,5 @@
 """Extended typed replay. Preserve the lead's numeric stage and its scratch files."""
 import collections
-import hashlib
 import json
 import os
 import re
@@ -13,6 +12,7 @@ import integration
 sys.path.insert(0, "../oracle")
 import fault_run
 import faults
+import samples
 import group as g
 
 s = g.S / "typed"
@@ -94,14 +94,18 @@ def replay(entries):
         result = g.replay(entries)
     finally:
         os.chdir(root)
-    wasm = s / "portable.wasm"
-    unit = s / "portable.lsrk"
-    unit.write_bytes(fault_run.test_exports((s / "replay.lsrk").read_bytes()))
-    out = run([laser,"build",unit,"--target=wasm32","--release","--lean","-o",wasm],"typed-wasm")
-    result["wasm_lean"] = list(map(int,re.search(r"LEAN (\d+)/(\d+)",out).groups()))
-    result["wasm"] = int(run(["node","../oracle/wasm.cjs",wasm],"typed-node"))
-    assert result["wasm"] == result["tests"]
     return result
+
+def wasm(label, source, result):
+    binary = s / (label+".wasm")
+    unit = s / (label+".lsrk")
+    unit.write_bytes(fault_run.test_exports(source.read_bytes()))
+    out = run([laser, "build", unit, "--target=wasm32", "--release", "--lean",
+               "-o", binary], label+"-wasm")
+    match = re.search(r"LEAN (\d+)/(\d+)", out)
+    result["wasm_lean"] = list(map(int, match.groups()))
+    result["wasm"] = int(run(["node", "../oracle/wasm.cjs", binary], label+"-node"))
+    assert result["wasm"] == result["tests"]
 
 def main():
     data = json.loads(Path("evidence.json").read_text())
@@ -111,6 +115,10 @@ def main():
     entries = re.findall(r"@export_abi\npub fn (gv_\w+)", "\n".join(Path(f).read_text() for f in sources if f!="processor.lsrk"))
     stats["native"] = harvest(entries)
     stats["replay"] = replay(entries)
+    stats["samples"] = samples.check(g, s)
+    wasm("columns", s.parent/"replay.lsrk", data["replay"])
+    wasm("portable", s/"replay.lsrk", stats["replay"])
+    wasm("sample_test", s/"samples.lsrk", stats["samples"])
     assert set(stats["native"]["tests"]) <= stats["native"]["calls"].keys()
     stats["suite"] = integration.compare(g, stage, s, bindings, stats["native"]["tests"])
     stats["mutations"] = faults.campaign(s, sources)

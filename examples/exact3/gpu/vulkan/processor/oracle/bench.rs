@@ -21,6 +21,10 @@ fn main() {
         }
         start.elapsed().as_nanos()
     };
+    if let Some(which) = std::env::args().nth(1) {
+        batch(which == "k");
+        return;
+    }
     batch(false);
     batch(true);
     println!("mean_khz,100000 calls per batch,ns");

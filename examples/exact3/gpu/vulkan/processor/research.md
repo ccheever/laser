@@ -1,17 +1,21 @@
-# Processor evidence limits
+# Processor observations
 
-K owns the median, extrema, total ordering and mean_khz for typed snapshots. The check runs the unmodified processor tests with those calculations redirected to K. A computed NaN median is compared by class. Every other result, including signed zeros, is compared by bits. Only distinct numeric calls are replayed across the three K builds.
+The group owns two test paths. The [evidence](evidence.json) covers
+nine original processor tests, the numeric and typed oracles, and the
+release adapter. It retains the lead's top-level numeric data so the
+linked runner can still validate the original call stream. The
+`observations` object records the extended stage independently.
+The release compiler approved 189 of 330 sites in the full processor
+graph with Lean. The other 141 retain runtime checks.
 
-The pinned tests also exercise cpuinfo parsing, record validation and host counters. The numeric adapter does not cover those paths. The identity-only case exercises no numeric entry. Live affinity, perf and procfs evidence needs a Linux or Android host. The original text reader and writer remain Rust controls.
-
-The host check is reproducible from the Rust workspace with the command in
-README.md. Only the rows with measured K comparisons receive rung 2.
-
-The new snapshots cover repeated frequencies, no elapsed policy time,
-counter regression and release-mode sum wrapping. The column owner uses
-in-place insertion sort. This favors the short block columns used by
-the fixtures. Rust uses a faster general sort for long unsorted inputs.
-No speedup is claimed. No K entry decodes text or raw counter records.
+The 63 numeric vectors cover repeated frequencies, no elapsed time,
+counter regression, release-mode wrapping and floating total order.
+The 314 typed vectors include 96-block records and their refusals.
+The three K builds and Wasm each passed 15 numeric tests, 54 typed
+tests and four shared sample consumers. The sample inputs project
+existing columns and add no distinct vectors. All nine entry bypasses
+were detected. The [per-test calls](evidence.json) distinguish original
+cases from extra boundaries and seeded data.
 
 ## Baseline
 
@@ -19,11 +23,18 @@ On Darwin arm64, `./check.sh bench` ran the documented paired policy
 workload. [Raw samples](oracle/baseline.txt) include the Rust repeat.
 Median batches were 246,000 ns Rust and 636,833 ns K for 100,000 calls.
 Both borrow 64 bytes of input payload with no heap growth in the loop.
-K also uses a 16-byte header and result. This is a storage count, not
-peak RSS. The external call and checks are included. A preliminary
+K also uses a 16-byte header and result. These counts describe payload storage. The external call and checks are included. A preliminary
 measurement using the bypass-instrumented bridge (3.99–8.34 ms K) was
 confounded by an environment lookup. The benchmark now links the
 unaltered generated binding. There is no parity claim.
+
+The [second run](oracle/baseline-repeat.txt) also measured process
+memory in fresh launches of the same binary, one batch per engine.
+Both peaked at 1,589,248 bytes RSS. The paired timing medians were
+234,792 ns Rust and 477,500 ns K with a Rust repeat of 233,250 ns.
+Noise and the common process image limit the memory comparison. K's
+call boundary remains in the measurement. Both short-column sorts
+use insertion sort and may regress against Rust on long input.
 
 ## Independent perf counters
 
@@ -77,3 +88,22 @@ negative off-time, absent evidence in both directions, an empty held
 histogram, a repeated held core and an orphan flag token. The repeated
 campaign refused all 80 changes. The separate inherited numeric sweep
 keeps its historical compiler and its two equivalent changes.
+
+## Scope and integration limits
+
+The ledger leaves processor.rs partial. The test parser still tokenizes
+cpuinfo and tab-separated records, interns strings, reconstructs sets
+and compares formatted rows. Rust owns frame accumulation, attempt
+publication and discard, sampling from files and clocks, affinity,
+counter opens and cleanup. No new Exact3 or external dependency was
+needed. The frequency-to-f64 helper remains local. The record arenas
+use the lead's two modules unchanged. The directory and layout graph
+examples informed the choice of temporary arena ownership. Neither
+example is a dependency.
+
+The lead owns the final Linux gpu-census link. Its Vulkan dependency
+is disabled on Darwin and the processor helpers are private to the
+test executable. The 59-test result cannot establish rung 3. Actual
+sysfs, affinity and live perf behavior also need an appropriate host.
+[Lead notes](NOTES.md) retain the root inventory failure and the
+separate manifest-only build result. No shipping replacement is proposed.
