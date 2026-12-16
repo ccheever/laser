@@ -146,16 +146,24 @@ fn main() {
             Err(e)=>{assert_eq!(n,-2,"decode {i} {input:?}: {e}");rejected[5]+=1;}
         }
         counts[5]+=1;
-        let path=match tag%5 {0=>"/a".into(),1=>"/a.b".into(),2=>"/a/b".into(),3=>format!("/a/{seed}"),_=>format!("/{}-{seed}",char::from(b'a'+tag%26))};
-        let paths=["/a","/a/b","/a.b","/a0","/b"].map(std::path::Path::new);
+        let path=match tag%10 {0=>"/a".into(),1=>"/a/b".into(),2=>"/a/../a".into(),3=>"/a/-b".into(),
+            4=>"/a/..".into(),5=>"/a/..x".into(),6=>format!("/a/../{seed}"),7=>format!("/../{seed}"),
+            8=>format!("/a/{seed}"),_=>format!("/{}-{seed}",char::from(b'a'+tag%26))};
+        let mut paths=["/a","/a/b","/a.b","/a0","/b","/a/../a","/a/..x","/a/-b"].map(std::path::Path::new);
+        paths.sort();
+        let mut data=Vec::new();
+        let mut rows=Vec::new();
+        for p in paths {
+            let bytes=p.as_os_str().as_encoded_bytes();
+            rows.extend([data.len() as u32,bytes.len() as u32]);
+            data.extend_from_slice(bytes);
+        }
         let want=match paths.binary_search(&std::path::Path::new(&path)){Ok(i)=>-1-i as i64,Err(i)=>1+i as i64};
-        let got=k::cli_publish_lock_index(b"/a/a/b/a.b/a0/b",&[0,2,2,4,6,4,10,3,13,2],path.as_bytes()).unwrap();
+        let got=k::cli_publish_lock_index(&data,&rows,path.as_bytes()).unwrap();
         assert_eq!(got,want,"lock {i} {path:?}");
         counts[6]+=1; rejected[6]+=usize::from(got<0);
         // Compare the whole edited table and appended key, including
         // unchanged loans when an existing path is supplied.
-        let mut data=b"/a/a/b/a.b/a0/b".to_vec();
-        let mut rows=vec![0,2,2,4,6,4,10,3,13,2];
         let offset=data.len() as u32;
         data.resize(data.len()+path.len(),0);
         let mut expected=data.clone();

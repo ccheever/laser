@@ -181,6 +181,12 @@ def build():
     assert results['rungs']['1'][-1]['approved']>0
     (work/'fault.lsrk').write_text(tests.replace('return sec>prior','return sec<prior'))
     run(2,'reverse_time',[laser,'test','fault.lsrk'],negative=True)
+    suffix=tests.replace('name.len==10 and name.eq_at(0,b"Cargo.toml")',
+                         'name.len>=10 and name.eq_at(name.len-10,b"Cargo.toml")')
+    assert suffix!=tests
+    (work/'suffix.lsrk').write_text(suffix)
+    output=run(2,'cargo_suffix',[laser,'test','suffix.lsrk'],negative=True)
+    assert 'FAIL test_cli_publish_whole_cargo' in output
     shifted=tests.replace('\n\t\t\tcol=0\n','\n\t\t\tcol=1\n')
     assert shifted!=tests
     (work/'column.lsrk').write_text(shifted)
@@ -239,12 +245,13 @@ if __name__=='__main__':
     try:
         from concurrent.futures import ThreadPoolExecutor
         from adapter.suite import suites
-        from audit import audit
+        from audit import audit,stage_shared
         if sys.argv[1:] not in ([],['--strict']): raise SystemExit('usage: check.sh [bench | --strict]')
         version=re.search(r'channel = "([^"]+)"',(rust/'rust-toolchain.toml').read_text())[1]
         assert results['rustc_version'].split()[1]==version
         harvest()
         build()
+        stage_shared(root,work)
         from seams import build as build_seams
         build_seams(root,work,laser,run,results)
         from store import build as build_store

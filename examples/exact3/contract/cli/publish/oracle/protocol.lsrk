@@ -491,3 +491,21 @@ pub fn test_cli_publish_empty_catalog_and_door_tags() -> bool:
 	if m==0xffffffff or not dst.as_slice().eq_at(0,b"intents-face-type: tool `t` returns array"): return false
 	let k=cli_reach_error(code: -12,name: b"t",sig: b"\"array\"",face: b"\"p\"",info: tape.as_slice(),edit dst: dst.as_mut_slice())
 	return k!=0xffffffff and dst.as_slice().eq_at(0,b"intents-face-type: tool `t`'s face names parameter `p`")
+
+pub fn test_cli_publish_whole_cargo() -> bool:
+	if cli_surface_newer_rust_than(path: b"logic/MyCargo.toml",sec: 2,ns: 0,best: b"",prior: 1,sub: 0): return false
+	if cli_surface_newer_rust_than(path: b"logic/xCargo.toml",sec: 2,ns: 0,best: b"",prior: 1,sub: 0): return false
+	return cli_surface_newer_rust_than(path: b"logic/Cargo.toml",sec: 2,ns: 0,best: b"",prior: 1,sub: 0)
+
+pub fn test_cli_publish_parent_lock_order() -> bool:
+	var data: FixedArray[u8,12]=fixed_new()
+	var rows: FixedArray[u32,4]=fixed_new()
+	if cli_publish_lock_insert(edit data: data.as_mut_slice().take_mut(7),edit rows: rows.as_mut_slice().take_mut(2),path: b"/w/../a")!=1: return false
+	if cli_publish_lock_insert(edit data: data.as_mut_slice(),edit rows: rows.as_mut_slice(),path: b"/w/-b")!=2: return false
+	if rows[0]!=0 or rows[2]!=7: return false
+	if cli_publish_lock_index(data: data.as_slice(),rows: rows.as_slice(),path: b"/w/../a")!= -1: return false
+	if cli_publish_before(a: b"/w/-b",b: b"/w/../a"): return false
+	if cli_publish_before(a: b"/w/..x",b: b"/w/-b"): return false
+	if not cli_publish_before(a: b"/w/..",b: b"/w/-b"): return false
+	if not cli_publish_before(a: b"./a",b: b"../a"): return false
+	return cli_publish_before(a: b"/w/../a/../x",b: b"/w/../a/!x")
