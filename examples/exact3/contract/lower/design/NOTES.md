@@ -8,6 +8,22 @@ unrelated groups. No ABI pointer may escape the call.
 
 ## For the lead
 
+### packages.rs on aa4e82d684
+
+All kept name, value and conditional lines pass through cl_source_map_line.
+The separate provider test stages your Forma inputs, keeps one source
+book and design arena, checks app precedence, package aliases, parameter
+selection, failed short writes, motion refusal and the original package
+location of a sealed error. The assertion uses an explicit checker reply.
+
+The joined library still needs forma_inputs and its parser in the parent
+builder graph. The Rust merge receives an already parsed app (possibly
+inline) and raw packages. It cannot lend the matching source book, original
+table heads or a shared destination to later check_design calls. To remove
+the remaining translation we need those loans for inline and parsed apps,
+the checked reference names and dial reads per expression, component
+identities and the destination for typed merged rows and refusals.
+
 ### theme.rs on aa4e82d684
 
 cl_theme_location opens ClSourceMap over package IDs and six-word loans.
