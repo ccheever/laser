@@ -35,6 +35,14 @@ def install(modules):
     if 'source_rules' in modules:
         from source_rules import install as rules
         rules(here,dest,replace)
+    if 'gradient' in modules:
+        replace('snapshot/values.rs','fn increasing(', 'fn gradient(',
+                (here/'gradient.rs').read_text()+'''
+fn increasing(g:&Gradient)->bool {
+    let (units,bits)=snapshot_stops(g);
+    cli_k::cli_snapshot_increasing(&units,&bits).unwrap()
+}
+''')
     if 'images' in modules:
         replace('snapshot.rs','pub(crate) fn local_image(', 'fn referenced_styles(',
                 (here/'image.rs').read_text()+"""

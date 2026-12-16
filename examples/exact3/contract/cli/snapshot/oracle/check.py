@@ -89,6 +89,8 @@ def main():
     os.environ.pop('SNAPSHOT_ITERATE',None)
     from source_rules import source_rules
     source_rules(build,replay,vectors)
+    from gradient import gradient
+    gradient(build,replay,vectors)
     from named import named
     named(build,replay,vectors)
     from images import images
@@ -108,6 +110,7 @@ def main():
     build('declarations')
     declarations(replay,vectors)
     generated_types()
+    sweep('gradient')
     sweep('named')
     sweep('source_rules')
     sweep('declarations')
@@ -122,7 +125,7 @@ def main():
     sweep('inline')
     sweep('images')
     from suites import suites
-    suites(['admission','named','tree','inline','refresh','payload','images','activity_schema','placements','source_rules','declarations'])
+    suites(['admission','named','tree','inline','refresh','payload','images','activity_schema','placements','source_rules','declarations','gradient'])
 
 if sys.argv[1:]==['bench']:
     main()
