@@ -2,12 +2,13 @@
 
 No shared layout changes requested. Supply types.lsrk once. The engine
 retains its inner revision and work capabilities through a drawing call.
-Draw publication has a separate outer clock. The adapter needs to keep
-the last scene header and root nodes alive even after acknowledgement.
+Draw publication has a separate outer clock. The CeDrawingHead owner
+holds the last scene header, its roots and the pending acknowledgement.
 
-Joined all five drawing paths with the lead's combined.assemble and
-130 other inputs in the shared graph (135 total inputs,
-including all five drawing files). The check reported zero diagnostics.
+The drawing join includes actions.lsrk and events.lsrk. The group builds
+the four private owners under retained/ with oracle/owners.py and links
+their generated bindings to draw_k. Keep one session per engine instance.
+The slice exports remain available for the lead's aggregate compilation.
 The separate dependency archive in oracle/deps.py supplies private
 bindings to the scratch overlay. Keep it separate from the production
 join to avoid duplicating core-link, core-plan and Canvas symbols.
@@ -17,7 +18,7 @@ including one extra line per file. The lane brief assigns 2,207, which
 is the total in coverage.csv. There is no request to change types.lsrk.
 The shared prerequisite for a full replacement is a persistent engine
 handle that lends committed surface values, slots, queued payloads,
-scene roots and the matching inner acknowledgement across invocations.
+and scene projection across invocations.
 The reader, publisher and API still retain those objects in Rust.
 
 The documented group check exits 1 on the stock clipboard, contract

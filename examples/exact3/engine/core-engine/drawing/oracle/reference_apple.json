@@ -15,9 +15,9 @@
     "tests::an_untaken_revision_is_replaced_and_still_follows_the_last_taken",
     "tests::c_revision_outlives_its_session_until_release",
     "tests::exact_session_text_accepts_null_empty_utf8_buffer_and_rejects_null_nonempty",
+    "tests::fixed_session_forgets_finished_turns",
     "tests::fixed_session_forgets_through_inspection_and_fixtures",
     "tests::fixed_session_keeps_turns_when_requested",
-    "tests::fixed_session_forgets_finished_turns",
     "tests::refused_change_recovers_whole_and_a_dropped_refusal_stalls",
     "tests::refused_drive_open_reports_once_then_quiet_take_has_no_apply_error",
     "tests::seeded_haptic_commands_drain_once_in_order_without_consuming_other_commands",
@@ -25,8 +25,8 @@
     "tests::styled_selected_with_lists_registry_emits_row_pairs_while_without_lists_emits_none",
     "tests::the_registrys_core_selection_publishes_deterministically",
     "tests::two_sessions_have_independent_owned_snapshots",
-    "tests::unknown_location_names_its_fix_and_changes_no_revision",
     "tests::notes_fixture_carrier_delivers_without_a_swift_url",
+    "tests::unknown_location_names_its_fix_and_changes_no_revision",
     "tests::withheld_acknowledgement_keeps_the_shown_revision_during_two_updates"
   ],
   "diagnostics": [

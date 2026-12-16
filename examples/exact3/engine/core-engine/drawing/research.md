@@ -56,21 +56,79 @@ full queue drain can be quadratic. That is a regression risk. Multiple
 simultaneously removed recorders can also arrive in a different order
 from Rust's randomized map. The tests do not establish parity there.
 
-Rust still stores strings, argument bytes, draw list buffers, Arc stamps,
-typed errors, and the last scene header with its child vector. It translates
-storage grants into drop and clone operations. Direct session access,
-appearance sampling, slot lookup, scene production and forwarding order
-remain Rust. There is no claim of independent K engine construction here.
+## Persistent storage after the compiler updates
 
-## Final differential and what it measures
+The full pre-migration run on 335a4d45 and the pinned rerun on
+3214567e each passed 78 drawing cases, seven motion cases and ten
+Plan cases per arm and on Wasm. The earlier join had 295 approved
+and 219 residual sites per target. The two compiler versions both
+gave the dependency archive 541 approved and 543 residual sites.
+Only positive test runs accept a complete JSON entry for each named
+driver with every case passing. Seeded negative runs must fail.
 
-The drawing join passed 78 cases on optimized native, forced checks
-under ASan/UBSan, Pilot and exported Wasm. Its release build has 295
-Lean approvals and 219 residual sites per target. The parent joined 135
-inputs, including the five files here, with no diagnostics. This is a
-check of symbol and type compatibility. Execution uses the two separate
-archives in the group harness. The 68 shared record declarations need
-no duplicate definitions in drawing.
+CeDrawingHead retains a record and a growing root array. The earlier
+adapter kept an optional Rust scene head and the acknowledgement in
+Rust. A drawn-only revision now borrows a copy from K. The supplied
+lifecycle hooks select the posted resize and refresh sequence.
+Translation of queued stamps also runs in K. The first public bypass
+probe used the scene generation for a node and both builds dropped the
+press. Adding the live node generation made a skipped translation
+observable. The 99 matching output lines include constructor and
+viewport variants, the scene header, acknowledgement and both presses.
+The public driver separately asserts that an unregistered drawer fails
+selection and that a fresh incarnation of the same session refuses a
+reply bearing the previous capability as StaleGeneration. The two
+engines must both have a live request with the same key and version.
+The first trial had a stale version in the fresh engine. Its version
+check rejected the reply even when the incarnation check was omitted.
+Issuing the second request before trying the old capability isolates
+the identity check.
+
+CeDrawPayload retains header and argument bytes, ordered name and list
+parts, frame requests and gradient IDs in arenas. Compaction preserves
+part order even when other slots intervene. The private registry build
+uses the shared K functions from draw_records.lsrk. In scratch their
+two retained parameters change from Slice to Arena. The new owner
+allocates 24 words for each additional slot, rolls back a partial
+grant, and transfers recorder IDs before the next change. Public slice
+exports and their existing tests remain available for the lead.
+Rust retains the name and error mirrors returned by reference.
+A stable loan from the K owner would remove that duplication.
+
+CeDrawLedger sorts Plan strings by byte order at insertion, freezes
+the handles at lookup and records membership separately from edges.
+An empty intersection therefore stays empty. Each selected surface
+lends its argument ranges to the K core-plan reader. Edges retain only
+the common resources. K takes the smallest blocking handle, regardless
+of declaration order. It updates the highest issue stamp and the test
+read count. A duplicate issue replaces the ticket's destination without
+decrementing the old pending count, matching the pinned Rust map.
+Ticket lookup and edge scans are linear. The adapter exposes the
+delivered handles and test flags. It keeps no resource table.
+
+## Generated comparisons
+
+The private reference driver uses unmodified draw_records.rs and
+draw_resources.rs by path. A second build uses the generated bindings
+and precisely the same Rust inputs. The 576 generated cases vary one
+field at a time. Each f32 coordinate and dimension and the f64 scale,
+clock, mount time, publication scale and numeric argument include
+negative zero, infinities, a NaN and a subnormal. The comparison uses
+raw bits and encoded argument bytes. It also covers malformed lists,
+consecutive gradient definition and reference, consuming published
+lists, appearance changes, repaint and retained counters.
+
+A seeded stream compares one million operations on ten thousand pairs
+of ledgers, including 499,390 settlement attempts and 5,852 consumed
+wakes. A second driver compares one million fresh pairs. It changes
+names and a resource load, current or pending operand in the Plan.
+The host interface takes validated strings and instruction ranges.
+Cases include NUL, line breaks, Unicode scalars, duplicate and empty
+names, shared prefixes and a 65,536-byte string. Both sides reported
+112,139 blocked queries. Neither the resource API nor its adapter
+accepts arbitrary bytes as a string. This test exercises the names
+and instruction formats reaching this group. It provides no general
+parser claim for the other core-plan operations.
 
 The fixture reader keeps the seven motion inputs in oracle/motion.txt.
 The trace includes the raw binding range, string ends, string pool and
@@ -87,28 +145,26 @@ records, lists, options and text. A tenth K case checks malformed input.
 The original Value equality and to_bytes calls have left the adapter.
 The session still retains the byte columns between calls. Building
 temporary K arenas on each operation can add substantial copying.
-Canvas backing storage remains in the API. Gradient indexing runs in K.
+The K payload owner persists gradient IDs between checked deliveries.
 
-The resource read counters have four separate Rust observations under
-cfg(test). K calculates new book, edge and ticket sizes and handles the
-two seed toggles. A second native replay compiles the actual registry
-and resource adapter over the generated archives. Its 76 rows cover
-resource, probe and private registry traces. Those rows overlap the
-differential. They must match line by line.
+The four test-counter observations and the private record and resource
+traces give 76 overlapping rows through native bindings. They agree
+line for line. The decision to compare the Rust record and resource
+files directly also isolates these results from unrelated engine tests.
 
 ## Mutations and costs
 
-The main check refused 25 drawing changes plus two motion and two
-value changes. The seed-1 kmutate sweep sampled 40 changes in each
-production file and all 26 changes in the Plan ABI glue. Of 226 changes
-222 were refused. mutation-survivors.tsv explains the four equivalent
-survivors. Earlier survivors led to cases for short storage, removed
-slots, out-of-order settlement and the last name in a string pool.
-A trial that changed the binary search from lo<hi to lo<=hi looped.
-The first trial required stopping two test children. The rerun limits
-the CPU time of each child and recorded no kmutate timeouts. A child
-killed at its CPU limit counts as a refused mutation. The sample
-provides no guarantee about unseeded changes.
+Earlier samples on 335a4d45 refused 222 of 226 faults. Each saved
+sample keeps its own compiler pin. The updated check validates every
+mutated source line against the file on disk. A change to a refusal
+loop initially went undetected because the case observed only the
+method result. Reading the previous payload after failed growth and
+using the entire budget again after discard caught those faults.
+A tight registry also exposes the logical arena length to its test.
+It verifies rollback when only part of the next row fits. The sweep
+limits mutant child CPU time to contain nonterminating loops. A child
+that exceeds its CPU limit counts as a refused change. No statement
+about unsampled faults follows from these checks.
 
 The paired samples in baseline.txt measure only the already-interned
 membership scan. Both sides see 10,016 matches in 20,000 calls.
@@ -134,17 +190,8 @@ the generic constructor. The first run without field events passed
 independent build check but provides no evidence of drawing reachability.
 See REPORT.md and the diagnostics in evidence.json.
 
-## Last run
+## Timing
 
-The combined Plan and motion Wasm driver passed all 17 exports. The K
-dependency archive had 540 approvals and 544 residual sites per target.
-The native bypass test failed at the zero storage grant with “Canvas
-table exhausted”. The previous bridge failed at clock initialization.
-With normal bindings the cancellation and wake test passed. Stock and
-adapted Apple runs produced the same 24 failing test names and the same
-two diagnostics with identical product selection. The full command
-exits 1 and preserves those failures.
-
-The last seven selection samples gave a median 1,100,612 ns for Rust
-and 4,741,989 ns for K including the binding. The combined Linux
+The seven paired samples gave a median 1,258,290 ns per batch for
+Rust and 5,039,518 ns for K including the binding. The combined Linux
 process peak was 23,040 KiB. See baseline.txt for all seven pairs.

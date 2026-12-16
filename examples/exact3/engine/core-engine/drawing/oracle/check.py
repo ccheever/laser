@@ -89,7 +89,11 @@ def public_cases(overlay=None):
     (work/"public.stdout").write_text(good.stdout)
     (work/"public.expected").write_text(expected)
     assert good.returncode==0 and good.stdout==expected,good.stderr[-800:]
-    entries=["remember","restore","count","acknowledgement","ce_drawing_posted","ce_drawing_event","ce_drawing_commit"]
+    entries=["remember","restore","count","acknowledgement","ce_drawing_posted","ce_drawing_event","ce_drawing_commit",
+             "ce_core_drawing_acknowledge_canvas","ce_core_drawing_drawing_only","ce_core_drawing_new",
+             "ce_core_drawing_refuse_canvas","ce_core_drawing_take_canvas_revision","ce_core_drawing_deliver",
+             "ce_drawing_ack","ce_drawing_clock","ce_drawing_coordinate","ce_drawing_publish_clock",
+             "ce_drawing_source","ce_drawing_ticket","ce_drawing_name","ce_drawing_names"]
     for entry in entries:
         assert "DRAW_CALL "+entry+"\n" in good.stderr,entry
         skipped=probe(CE_DRAW_SKIP=entry)
@@ -327,7 +331,18 @@ def main():
     if mode=="public-probe":
         os.environ["CE_PROBE_BINDINGS"]="1"
         tree=integrated.install(rust,work,abi)
-        return print(public_cases(tree))
+        result=public_cases(tree)
+        print(result)
+        path=Path("evidence.json")
+        if path.exists():
+            snapshot=json.loads(path.read_text())
+            assert snapshot["source"]==hashlib.sha256(source.read_bytes()).hexdigest()
+            assert snapshot["compiler"]==report["compiler"]
+            assert snapshot["exact3"]==report["exact3"]
+            if "3" in snapshot["rungs"]:
+                snapshot["rungs"]["3"]["public"]=result
+                path.write_text(json.dumps(snapshot,indent=2)+"\n")
+        return
     if mode=="public":
         return print(public_cases())
     if mode=="owners":
