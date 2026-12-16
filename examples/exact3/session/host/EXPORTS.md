@@ -69,3 +69,34 @@ Arena tickets are one-based. Byte offsets and chain starts are zero-based.
 
 The parser, development map and engine snapshot remain caller inputs.
 No wire encoder or user-supplied success flag decides a selection.
+
+## Host edits and compilation
+
+Vendor shared/host_edits.lsrk. It is standalone. Retain one append-only
+HostRecord arena per host and a HostCompiledStyle arena per compiler
+owner. Locations in these arenas are one-based. Use the same nonzero
+canonical path and text tickets as Session's compile_request module.
+
+| Rust type | K operation |
+|---|---|
+| StyleChange | host_set takes a literal ticket including empty text. host_remove carries no text. |
+| Record | host_style_record, host_token_record and host_read_style build tags 21, 20 and 22 respectively. host_edit_store validates the variant and returns its request ticket or zero. host_latest_edit finds the last proposed edit for a target. |
+| CompiledStyle | host_compile_style records a pending mapped compilation. host_compile_reply settles it. host_checked_plan borrows a checked plan. host_style_claim tests for supersession. host_take_plan transfers the plan once. |
+
+Record covers the style and token subset used by edit.rs and
+paint_requests.rs. Name means property for style and token name for
+token. Test ID zero represents selection in a session proposal. A token
+step requires bounds. A missing range differs from a range without a step.
+Use host_verb from host_codec.lsrk for the original record verb.
+
+Pass an immutable nonzero capture, original entry, edited path, optional
+design, preimage and replacement handles, half-open splice, preimage
+length and expected plan type to host_compile_style. Zero means invalid
+request or capacity. Send that job to the mapped compiler using Session's
+ses_compile_mapped. Return the ticket, capture, request, path and type
+with exactly one nonzero result, plan or first diagnostic. State 0 is
+pending, 1 checked, 2 refused and 3 handed off. Stale and repeated
+completions leave the job unchanged. Check host_style_claim at publication
+against the current capture. Read the authoritative row from the arena
+again after taking the plan. The compiler owns plan storage, the concrete
+type registry and literal validation. Only the ticket changes hands.

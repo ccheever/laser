@@ -1,0 +1,115 @@
+// Text/path tickets are nonzero and content-interned, even for "".
+// Remove is the only value without a literal.
+pub record HostStyleChange:
+	remove: bool
+	value: u32
+
+pub fn host_set(value: u32) -> HostStyleChange:
+	return HostStyleChange(remove: false, value:)
+
+pub fn host_remove() -> HostStyleChange:
+	return HostStyleChange(remove: true, value: 0)
+
+// Host Record tags 20 SetToken, 21 SetStyle, 22 Style. A session
+// selection uses test_id zero and receives its authored range at check.
+pub record HostRecord:
+	tag: u32
+	test_id: u32
+	name: u32
+	change: HostStyleChange
+	bounds: u32
+	step: u32
+
+pub fn host_style_record(test_id, property: u32, change: HostStyleChange) -> HostRecord:
+	return HostRecord(tag: 21, test_id:, name: property, change:, bounds: 0, step: 0)
+
+pub fn host_token_record(name, value, bounds, step: u32) -> HostRecord:
+	return HostRecord(tag: 20, test_id: 0, name:, change: host_set(value), bounds:, step:)
+
+pub fn host_read_style(test_id, property: u32) -> HostRecord:
+	return HostRecord(tag: 22, test_id:, name: property, change: host_remove(), bounds: 0, step: 0)
+
+pub fn host_edit_store(edit requests: Arena[HostRecord], row: HostRecord) -> u32:
+	if row.name==0 or row.change.remove!=(row.change.value==0): return 0
+	if row.tag==20:
+		if row.test_id!=0 or row.change.remove or (row.step!=0 and row.bounds==0): return 0
+	else:
+		if row.bounds!=0 or row.step!=0: return 0
+		if row.tag==22:
+			if row.test_id==0 or not row.change.remove: return 0
+		else:
+			if row.tag!=21: return 0
+	if not requests.push(row): return 0
+	return requests.len
+
+// Scope the request arena to one host. Search backwards for a newer
+// proposal for the same target, including removal. Reads never supersede.
+pub fn host_latest_edit(edit requests: Arena[HostRecord], tag, test_id, name: u32) -> u32:
+	facets fuel
+	if tag!=20 and tag!=21: return 0
+	var i=requests.len
+	while i!=0:
+		i-=1
+		let r=requests[i]
+		if r.tag==tag and r.test_id==test_id and r.name==name: return i+1
+	return 0
+
+// One compile operation per immutable edit and overlay capture.
+// The compiler owns the plan. 0 pending, 1 checked, 2 refused, 3 released.
+pub record HostCompiledStyle:
+	capture: u64
+	request: u32
+	entry: u32
+	path: u32
+	design: u32
+	before: u32
+	after: u32
+	start: u32
+	end: u32
+	selected: bool
+	plan_type: u32
+	plan: u32
+	error: u32
+	state: u32
+
+pub fn host_compile_style(edit jobs: Arena[HostCompiledStyle], edit requests: Arena[HostRecord], capture: u64, request, entry, path, design, before, after, start, end, size, plan_type: u32) -> u32:
+	if request==0 or request>requests.len or capture==0: return 0
+	let r=requests[request-1]
+	if r.tag!=21 or entry==0 or path==0 or before==0 or after==0 or plan_type==0: return 0
+	if start>end or end>size: return 0
+	let job=HostCompiledStyle(capture:, request:, entry:, path:, design:, before:, after:, start:, end:, selected: r.test_id==0, plan_type:, plan: 0, error: 0, state: 0)
+	if not jobs.push(job): return 0
+	return jobs.len
+
+// Complete exactly once, with either a mapped plan or the first diagnostic.
+pub fn host_compile_reply(edit jobs: Arena[HostCompiledStyle], ticket: u32, capture: u64, request, path, plan_type, plan, error: u32) -> bool:
+	if ticket==0 or ticket>jobs.len: return false
+	var job=jobs[ticket-1]
+	if job.state!=0 or job.capture!=capture or job.request!=request or job.path!=path or job.plan_type!=plan_type: return false
+	if (plan==0)==(error==0): return false
+	job.error=error
+	job.plan=plan
+	job.state=1
+	if error!=0: job.state=2
+	jobs[ticket-1]=job
+	return true
+
+pub fn host_checked_plan(job: HostCompiledStyle, capture: u64, plan_type: u32) -> u32:
+	if job.state!=1 or job.capture!=capture or job.plan_type!=plan_type: return 0
+	return job.plan
+
+pub fn host_style_claim(job: HostCompiledStyle, edit requests: Arena[HostRecord], capture: u64, plan_type: u32) -> bool:
+	facets fuel
+	if host_checked_plan(job:, capture:, plan_type:)==0 or job.request==0 or job.request>requests.len: return false
+	let r=requests[job.request-1]
+	return host_latest_edit(edit requests:, tag: 21, test_id: r.test_id, name: r.name)==job.request
+
+pub fn host_take_plan(edit jobs: Arena[HostCompiledStyle], ticket: u32, capture: u64, plan_type: u32) -> u32:
+	if ticket==0 or ticket>jobs.len: return 0
+	var job=jobs[ticket-1]
+	let handle=host_checked_plan(job:, capture:, plan_type:)
+	if handle!=0:
+		job.state=3
+		job.plan=0
+		jobs[ticket-1]=job
+	return handle

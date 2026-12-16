@@ -49,6 +49,11 @@ def check(dest):
         if failure:
             sys.exit(cases[failure-1])
         return
+    if mode=="wasm":
+        run("build",src,"--target=wasm32","-o","consumer.wasm")
+        n=subprocess.check_output(["node",root/"wasm.js",dest/"consumer.wasm"],text=True)
+        assert int(n.split()[-1])==len(cases)
+        return
     report["compiler"]=run("--version")
     assert "git="+os.environ["K_PIN"] in report["compiler"]
     report["consumer"]=sha(text.encode())
@@ -69,7 +74,7 @@ def check(dest):
         n=verdict["lean_approved_sites"]
         report[target]=dict(approved=n,residual=verdict["lean_total_sites"]-n)
     run("build",src,"--lean","--release","--emit-abi",".","--static-lib","libconsumer.a")
-    run("build",src,"--lean","--release","--target=wasm32","--wasm-ld-arg","-zstack-size=1048576","-o","consumer.wasm")
+    run("build",src,"--lean","--release","--target=wasm32","-o","consumer.wasm")
     report["wasm"]=int(subprocess.check_output(["node",root/"wasm.js",dest/"consumer.wasm"],text=True).split()[-1])
     assert report["wasm"]==len(cases)
     evidence=out/"host-shared.json"
