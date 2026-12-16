@@ -1,7 +1,7 @@
 {
   "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "compiler_sha256": "5911b51695c3560d11dcb6f11c8d3907d87afd785ae9dd6d5294c773ed2ef901",
-  "inputs": "f8d8c755fdc8cff5b2d9b5cb0df125559f56752e5299356b262e5c151c3b799a",
+  "inputs": "dcf36d719ebe0911dc020baecd99bcb6dd4c86cdf0da1046e2ff37571eeb8347",
   "results": {
     "identity/kind.lsrk": [
       [
@@ -882,5 +882,5 @@
       ]
     ]
   },
-  "sha256": "ecd181df94cc93d04eff2e0558d3d9cacc30515c71e8c405a2371161dd23dbbf"
+  "sha256": "5fc8dd742a3f7e61eaac58c6b21cfe774f6004502071cdc0891dc20b5dfa66e6"
 }
