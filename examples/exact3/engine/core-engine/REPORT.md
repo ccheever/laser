@@ -102,8 +102,8 @@ The current steering table listed zero lines. The consumer's actual
 SEAMS.tsv and four group ledgers identify snapshot.rs (173), head.rs
 (517), native_route.rs (902) and plan.rs (703). The audit keeps
 those 2,295 lines separate from the 25 partial engine rows with
-20,565 physical group lines. Of 123 interfaces, three are adopted,
-66 published and 54 open.
+20,565 physical group lines. Of 123 interfaces, five are adopted,
+64 published and 54 open.
 
 The four-file vendor recipe passed all four cases on optimized native,
 ASan/UBSan, Pilot and Wasm. The constrained Wasm mount rejected growth
@@ -119,6 +119,22 @@ The Rust fixture provides the batches, verdicts and projection rows.
 
 ### Current joined checks
 
+After the dependency refresh, [the shared check](shared/evidence.json)
+passed on the 255-input graph with source digest
+`4bc404407539039e1377a00b3fc751cedf83b9c03f04da990cf0ec121ac9638e`.
+Native64 and Wasm each had 14,662 Lean approvals and 9,287 residual
+checks. All 70 declaration cases, nine scene and schema cases, and 70
+tests in 24 shared modules passed. The seam and mutation audit passed.
+Of 954 recorded faults, 936 were rejected and 18 have equivalence
+notes. Only the two fresh sweeps have verified input hashes.
+
+[The updated providers](shared/providers-evidence.json) matched all
+36 pinned row-pair observations, 1,000,369 saved images and a million
+value cases. The repository check passed all 22 policy checks and
+verified 2,371 references in 337 LLP documents.
+
+### First 255-input integration before the provider refresh
+
 The snapshot owner, route entries, clocks and publication now use
 the landed group installers. See [the integration notes](LEAD-NOTES.md).
 All 70 frozen records are importable with their 335 fields. The new
@@ -133,11 +149,13 @@ the publication and scroll comparison. The new mutation sweeps
 refused 39 of 40 loan changes and all 40 header changes. The single
 equivalent byte comparison is in mutation-survivors.tsv. Both
 reports include compiler, script, dependency, test and result hashes.
-The other 22 shared sweeps are historical. The retry compares
-the same ticket and header behaviour on the standalone sibling builds.
+The other 22 shared sweeps are historical.
 
-The new joined trace matched all 551 rows and opened the drawing
-resource owner. All 41 worker tests passed. The stock and adapted
+[The joined trace](shared/integration-evidence.json) matched 551 rows
+and opened the drawing resource owner. All 41 worker tests passed.
+The library passed 89 original cases and four adapter probes with
+four originals ignored. The separate scratch diagnostic passed 330
+tests with six ignored after adding only the clipboard field. The stock and adapted
 contract targets still fail at core-link/tests/fixtures/body.expr
 line 1 with E0063, missing Links.clipboard. This blocks rung 3.
 
@@ -148,8 +166,8 @@ No space left on device (os error 28)”. The next group copy failed
 with errno 28 and the root report was empty. The concurrent 255-input
 shared check also stopped during a sibling build in Clang after
 the production graph succeeded. These interrupted runs establish
-no aggregate pass. A retry uses a separate run directory and saves
-the completed shared stage independently of the group reports.
+no aggregate pass. The retry passed the shared stage and the state journal
+checks, then continued through the standalone groups.
 
 ### Previous checks at 03cc742837
 
