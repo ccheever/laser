@@ -166,17 +166,15 @@ impl OriginState {
         let [Node::Each { list, .. }] = children else {
             return;
         };
-        let estimates: Vec<_> = attrs
-            .iter()
-            .filter(|a| a.name == "estimated-item-height")
-            .flat_map(|a| {
-                let n = crate::values::numeric_literal(&a.value);
-                let bits = n.unwrap_or_default().to_bits();
-                [u32::from(n.is_some()), bits as u32, (bits >> 32) as u32]
-            })
-            .collect();
+        let estimate = crate::collection::collection_attribute(attrs, "estimated-item-height", true)
+            .map(|attr| {
+                let value = crate::collection::numeric_literal(&attr.value);
+                let bits = value.unwrap_or_default().to_bits();
+                [u32::from(value.is_some()), bits as u32, (bits >> 32) as u32]
+            });
         let selected = self.subject(list, &mut [0; 5]);
-        assert!(k::cl_origin_list_pitch(&mut self.window, selected, &estimates).unwrap())
+        let rows = estimate.as_ref().map_or(&[][..], |v| v.as_slice());
+        assert!(k::cl_origin_list_pitch(&mut self.window, selected, rows).unwrap())
     }
     pub(super) fn set_region(&mut self, list: &Expr, region: RegionsId) {
         let selected = self.subject(list, &mut [0; 5]);

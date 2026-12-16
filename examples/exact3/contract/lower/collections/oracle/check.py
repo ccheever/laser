@@ -42,7 +42,7 @@ def lit(s):
     return 'b"'+''.join(chr(x) if 32<=x<=126 and x not in (34,92) else f'\\x{x:02x}' for x in s)+'"'
 
 def suite(rows):
-    code = (oracle/'replay.lsrk').read_text()+'\n'+(oracle/'limits.lsrk').read_text()+'\n'+(oracle/'seams.lsrk').read_text()+'\n'+(oracle/'handles.lsrk').read_text()
+    code = (oracle/'replay.lsrk').read_text()+'\n'+(oracle/'limits.lsrk').read_text()+'\n'+(oracle/'seams.lsrk').read_text()+'\n'+(oracle/'handles.lsrk').read_text()+'\n'+(oracle/'selection.lsrk').read_text()
     for i,line in enumerate(rows):
         tag,*values = json.loads(line)
         labels = dict(names='text ends expected',notice='code name horizontal expected',overflow='n descriptor admission',dimension='bits expected',fixture='n expected',filter='offsets count',held='tag served kind inner expected',axis='name value horizontal id',reach='text status',port='ds a b text expect',actions='events coords table error expected',
@@ -98,7 +98,7 @@ def compiler():
             hashlib.sha256(Path(laser).read_bytes()).hexdigest())
 if not mode: started=compiler()
 def subset(module,raw):
-    tags=dict(field_facts=[],document_view=[],loans=[],arguments=[],margin=[],session=[],bodies=[],symbols=['names'],refusals=['notice'],port=['port'],work=['bound','fixture','filter','overflow'],actions=['actions','held','status','slot','subject'],
+    tags=dict(selection=[],field_facts=[],document_view=[],loans=[],arguments=[],margin=[],session=[],bodies=[],symbols=['names'],refusals=['notice'],port=['port'],work=['bound','fixture','filter','overflow'],actions=['actions','held','status','slot','subject'],
         writes=['write','set'],origin=['order'],served=['graphql','paths'],flow=['axis','reach','dimension'])
     return suite([r for r in raw.splitlines() if json.loads(r)[0] in tags[module]])
 
@@ -219,7 +219,7 @@ if not mode:
     print(comparison,flush=True)
     generated=dict(v.split('=') for v in comparison.split())
     seed=generated.pop('seed')
-    assert set(generated)=={'fields','coercions','keys','lookups','instructions','bodies','modes','symbols','refusals','reach','graphql','fetch','paths','port','draft','subject'}
+    assert set(generated)=={'attributes','fields','coercions','keys','lookups','instructions','bodies','modes','symbols','refusals','reach','graphql','fetch','paths','port','draft','subject'}
     draft_ns={n:int(ns) for n,ns in (line.split() for line in (work/'index-times').read_text().splitlines())}
     generated={name:int(n) for name,n in generated.items()}
     assert min(generated.values())>=1_000_000
@@ -294,6 +294,8 @@ mutations.extend([
     ('served','count>127','count>1'),
     ('served','or path[0]!=47','or path[0]==47'),
     ('served','if argc!=0: return 1','if argc!=0: return 3'),
+    ('selection','if not last: break','if last: break'),
+    ('selection','position=i+1','position=i'),
     ('origin','serial!=job[2]','serial==job[2]'),
     ('origin','if descending: dst[7]=1','if descending: dst[7]=0'),
 ])

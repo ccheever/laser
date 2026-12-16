@@ -286,8 +286,9 @@ fn main() {
     let symbols = symbol_batches(&mut random);
     let bodies = collection_bodies(&mut random);
     let modes = collection_tables(&mut random);
+    let attributes = attribute_positions(&mut random);
     println!(
-        "seed={SEED:x} fields={bodies} coercions={bodies} keys={bodies} lookups={bodies} instructions={bodies} bodies={bodies} modes={modes} symbols={symbols} draft={draft} subject={subject} refusals={CASES} reach={} graphql={} fetch={} paths={} port={}",
+        "seed={SEED:x} attributes={attributes} fields={bodies} coercions={bodies} keys={bodies} lookups={bodies} instructions={bodies} bodies={bodies} modes={modes} symbols={symbols} draft={draft} subject={subject} refusals={CASES} reach={} graphql={} fetch={} paths={} port={}",
         counters[0], counters[1], counters[2], counters[3], counters[4]
     );
 }
@@ -492,4 +493,27 @@ fn collection_tables(random: &mut Stream) -> u32 {
         assert_eq!(output, expected, "modes {SEED:x} {i}");
     }
     CASES
+}
+
+// Compare ordinary first-match lookup and origin's reverse scan on the
+// same namespace. The last symbol is the query, even for an empty slice.
+fn attribute_positions(random: &mut Stream) -> u32 {
+    let mut cases = 0;
+    for i in 0..CASES {
+        let n = random.draw(32);
+        let mut ids: Vec<_> = (0..n).map(|_| random.draw(7) as u32).collect();
+        let query = random.draw(9) as u32;
+        let first = ids.iter().position(|&id| id == query).unwrap_or(n);
+        let last = ids.iter().rposition(|&id| id == query).unwrap_or(n);
+        ids.push(query);
+        for (reverse, at) in [(false, first), (true, last)] {
+            assert_eq!(
+                k::cl_col_attribute(&ids, reverse),
+                Ok(at as u32 + 1),
+                "attribute {SEED:x} {i} {ids:?} reverse={reverse}"
+            );
+        }
+        cases += 1;
+    }
+    cases
 }
