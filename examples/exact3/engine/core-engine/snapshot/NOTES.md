@@ -36,10 +36,21 @@ destinations. It leaves the typed patches with the caller. The new computed
 entry reads Direction and FontSize for CLI layout. The snapshot needs
 a node's type, parent, children, property payloads, selected option
 and test ID. The new relative and resolve entries do not expose those
-fields. KsThemeBinding restores a table but does not report token reads. The snapshot needs
-ks_style_tree_node with a borrowed computed node, ks_style_theme_recorded
-with ordered names, and the conversion providers above. Keep builder.rs
-partial.
+fields. The variables module at 2eb275736a has ks_theme_recorded
+and ks_theme_record_end. These preserve explicit reads, including first
+occurrence order. The typed plan_write still mutates the Rust patch.
+The recorder needs to be passed through that conversion so it observes
+every read, including missing tokens. The names ks_style_tree_node and
+ks_style_theme_recorded in repro/ describe the desired borrowed node
+and combined binding operation. Neither probe is a production import.
+Keep builder.rs partial.
+
+The style export command currently stops at the storage coverage
+assertion. The merged storage/coverage.csv contains a header alone.
+The diagnostic in research.md exercised the published K sources
+separately. The engine's typed plan bridge is still open in SEAMS.tsv.
+The new evaluator request 169 lets the host supply a route table on
+demand. The host still has to encode the plan, values and routes.
 
 The 1,353-line mod.rs uses shared/evaluation.lsrk and
 shared/scope_cache.lsrk directly in mount.lsrk. Both constructors

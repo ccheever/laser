@@ -1,12 +1,12 @@
 {
   "k_sha256": "241e9841a9cd4765c0fc39fb9d31b7be0bca8d2729b5c25f69915e95ae3a6abb",
-  "vector_sha256": "a7136ff4946ba0f827bc858e6cf03d56080cfb991c0d1fe336663afca3715606",
+  "vector_sha256": "2277133a282a8043b0805b4c3168254b7807dc62207d3a4cd5d45b3db42a687c",
   "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "source_sha256": "6a236afa4e5ce195974e8ec74b9302526dfe2d8bf303b4bedb4386e6e1ce9dd7",
-  "vectors": 140,
+  "vectors": 160,
   "rungs": {
     "1": {
       "base": {
@@ -114,7 +114,9 @@
     },
     "2": {
       "commands": [
-        "laser test replay_PART.lsrk (also each seeded mutation)",
+        "laser test replay_PART.lsrk --native-timeout-ms 3600000",
+        "node oracle/entries.js entries_PART.wasm NAMES (one omission at a time)",
+        "node oracle/wasm.js fault_PART.wasm (laser test on survivors and unclassified traps)",
         "laser build replay_PART.lsrk --lean --target=wasm32 --release --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
         "node oracle/wasm.js replay_PART.wasm",
         "rustc -O generated.rs with stock cargo artifacts and K archives",
@@ -124,19 +126,37 @@
         "stock/harvest"
       ],
       "index": {
-        "passed": 13,
-        "wasm": 13,
+        "passed": 19,
+        "wasm": 19,
         "refused": [
           "skip K entries",
           "stable ties",
           "first each",
+          "A3 last single child",
+          "A10 narrowed directory sum",
           "last arm",
           "last Each wins"
-        ]
+        ],
+        "witnesses": {
+          "skip K entries": "wasm32 test_ce_snapshot_reject",
+          "stable ties": "wasm32 test_ce_snapshot_directory_domains",
+          "first each": "wasm32 test_ce_snapshot_reject",
+          "A3 last single child": "wasm32 test_ce_snapshot_index_142",
+          "A10 narrowed directory sum": "wasm32 test_ce_snapshot_wide_directory",
+          "last arm": "wasm32 test_ce_snapshot_last_arm_and_each",
+          "last Each wins": "wasm32 test_ce_snapshot_last_arm_and_each"
+        },
+        "entry_controls": {
+          "entries": 1,
+          "cases": 19,
+          "refused": {
+            "ce_plan_index_new": "test_ce_snapshot_reject"
+          }
+        }
       },
       "code": {
-        "passed": 66,
-        "wasm": 66,
+        "passed": 83,
+        "wasm": 83,
         "refused": [
           "skip K entries",
           "step cache",
@@ -147,9 +167,47 @@
           "program selection",
           "directory equality",
           "field interning",
+          "A7 empty key",
+          "A8 decimal PC",
+          "A9 last record",
           "cache length",
           "key return"
-        ]
+        ],
+        "witnesses": {
+          "skip K entries": "wasm32 test_ce_snapshot_pk_capacity",
+          "step cache": "wasm32 test_ce_snapshot_steps_retry",
+          "constant derives": "wasm32 test_ce_snapshot_constant_edges",
+          "find shape": "wasm32 test_ce_snapshot_program_tags",
+          "first hit": "wasm32 test_ce_snapshot_lookup_bad_link",
+          "uncached errors": "wasm32 test_ce_snapshot_program_edges",
+          "program selection": "wasm32 test_ce_snapshot_program_tags",
+          "directory equality": "wasm32 test_ce_snapshot_directory",
+          "field interning": "wasm32 test_ce_snapshot_interned_fields",
+          "A7 empty key": "wasm32 test_ce_snapshot_find_150",
+          "A8 decimal PC": "wasm32 test_ce_snapshot_uncached_152",
+          "A9 last record": "wasm32 test_ce_snapshot_lookup_bad_link",
+          "cache length": "wasm32 test_ce_snapshot_length_collision",
+          "key return": "wasm32 test_ce_snapshot_find_100"
+        },
+        "entry_controls": {
+          "entries": 13,
+          "cases": 83,
+          "refused": {
+            "ce_snapshot_constants": "test_ce_snapshot_constant_edges",
+            "ce_snapshot_detect_pk_find": "test_ce_snapshot_program_tags",
+            "ce_snapshot_pk_index": "test_ce_snapshot_pk_capacity",
+            "ce_snapshot_try_pk_lookup": "test_ce_snapshot_lookup_bad_link",
+            "ce_snapshot_steps": "test_ce_snapshot_steps_retry",
+            "ce_snapshot_search": "test_ce_snapshot_directory",
+            "ce_snapshot_publish": "test_ce_snapshot_directory",
+            "ce_snapshot_grow": "test_ce_snapshot_directory",
+            "ce_snapshot_children": "test_ce_snapshot_buckets",
+            "ce_snapshot_uncached": "test_ce_snapshot_short_scratch_diagnostic",
+            "ce_snapshot_intern": "test_ce_snapshot_interned_fields",
+            "ce_snapshot_symbol": "test_ce_snapshot_interned_fields",
+            "ce_snapshot_index_program": "test_ce_snapshot_program_tags"
+          }
+        }
       },
       "helpers": {
         "passed": 44,
@@ -161,7 +219,24 @@
           "negative zero",
           "placeholders",
           "decimal key length"
-        ]
+        ],
+        "witnesses": {
+          "skip K entries": "wasm32 test_ce_snapshot_keys_capacity",
+          "scalar type": "wasm32 test_ce_snapshot_row_misses",
+          "row keys": "wasm32 test_ce_snapshot_keys_18",
+          "negative zero": "wasm32 test_ce_snapshot_keys_31",
+          "placeholders": "wasm32 test_ce_snapshot_resource_boundaries",
+          "decimal key length": "wasm32 test_ce_snapshot_keys_20"
+        },
+        "entry_controls": {
+          "entries": 3,
+          "cases": 44,
+          "refused": {
+            "ce_snapshot_parse_core_row_keys": "test_ce_snapshot_keys_capacity",
+            "ce_snapshot_static_resources": "test_ce_snapshot_resource_boundaries",
+            "ce_snapshot_row_keys_for": "test_ce_snapshot_keys_19"
+          }
+        }
       },
       "viewport": {
         "passed": 14,
@@ -171,7 +246,22 @@
           "initial",
           "accessibility",
           "segments"
-        ]
+        ],
+        "witnesses": {
+          "skip K entries": "wasm32 test_ce_snapshot_viewport_misuse",
+          "initial": "wasm32 test_ce_snapshot_candidate_61",
+          "accessibility": "wasm32 test_ce_snapshot_viewport_57",
+          "segments": "wasm32 test_ce_snapshot_viewport_55"
+        },
+        "entry_controls": {
+          "entries": 3,
+          "cases": 14,
+          "refused": {
+            "ce_snapshot_viewport_record": "test_ce_snapshot_viewport_misuse",
+            "ce_snapshot_viewport_source": "test_ce_snapshot_viewport_misuse",
+            "ce_snapshot_resource_value": "test_ce_snapshot_viewport_boundaries"
+          }
+        }
       },
       "builder": {
         "passed": 13,
@@ -185,7 +275,31 @@
           "token fallback",
           "mode reset",
           "key fallback"
-        ]
+        ],
+        "witnesses": {
+          "skip K entries": "wasm32 test_ce_snapshot_arms",
+          "view parent": "wasm32 test_ce_snapshot_builder_96",
+          "list cap": "wasm32 test_ce_snapshot_arms",
+          "match arm": "wasm32 test_ce_snapshot_arms",
+          "mode pass": "wasm32 test_ce_snapshot_binding_order",
+          "token fallback": "wasm32 test_ce_snapshot_binding_effects",
+          "mode reset": "wasm32 test_ce_snapshot_binding_effects",
+          "key fallback": "wasm32 test_ce_snapshot_key_retry"
+        },
+        "entry_controls": {
+          "entries": 8,
+          "cases": 13,
+          "refused": {
+            "ce_snapshot_arm": "test_ce_snapshot_arms",
+            "ce_snapshot_list_cap": "test_ce_snapshot_arms",
+            "ce_snapshot_build_roots": "test_ce_snapshot_component_slots",
+            "ce_snapshot_collection_rows": "test_ce_snapshot_builder_134",
+            "ce_snapshot_binding_schedule": "test_ce_snapshot_binding_order",
+            "ce_snapshot_binding_result": "test_ce_snapshot_binding_effects",
+            "ce_snapshot_finish_patch": "test_ce_snapshot_binding_effects",
+            "ce_snapshot_row_key": "test_ce_snapshot_key_retry"
+          }
+        }
       },
       "harness": {
         "passed": 17,
@@ -198,7 +312,40 @@
           "clock journal",
           "deferred head",
           "attempt exhaustion"
-        ]
+        ],
+        "witnesses": {
+          "skip K entries": "wasm32 test_ce_snapshot_landing_retry",
+          "ended session": "wasm32 test_ce_snapshot_dispatch_10",
+          "queue stall": "wasm32 test_ce_snapshot_landing_retry",
+          "navigation record": "wasm32 test_ce_snapshot_turn_order",
+          "clock journal": "wasm32 test_ce_snapshot_due_journal",
+          "deferred head": "wasm32 test_ce_snapshot_session_requests",
+          "attempt exhaustion": "wasm32 test_ce_snapshot_attempt_limit"
+        },
+        "entry_controls": {
+          "entries": 18,
+          "cases": 17,
+          "refused": {
+            "ce_dispatch_node_event": "test_ce_snapshot_dispatch_phases",
+            "ce_dispatch_test_id_event": "test_ce_snapshot_dispatch_phases",
+            "ce_dispatch_node_event_args": "test_ce_snapshot_dispatch_phases",
+            "ce_host_navigate_go": "test_ce_snapshot_dispatch_phases",
+            "ce_host_navigate_back": "test_ce_snapshot_dispatch_phases",
+            "ce_set_committed_router": "test_ce_snapshot_dispatch_phases",
+            "ce_land_due_now": "test_ce_snapshot_landing_retry",
+            "ce_snapshot_landed": "test_ce_snapshot_landing_retry",
+            "ce_drain_session_commands": "test_ce_snapshot_session_requests",
+            "ce_committed_router": "test_ce_snapshot_session_requests",
+            "ce_defer_due_mutation": "test_ce_snapshot_session_requests",
+            "ce_queue_stall_basis": "test_ce_snapshot_session_requests",
+            "ce_resource_args_by_name": "test_ce_snapshot_session_requests",
+            "ce_deliver_unlanded": "test_ce_snapshot_session_requests",
+            "ce_snapshot_begin_turn": "test_ce_snapshot_turn_order",
+            "ce_snapshot_finish_turn": "test_ce_snapshot_turn_order",
+            "ce_snapshot_due_effects": "test_ce_snapshot_session_requests",
+            "ce_snapshot_due_next": "test_ce_snapshot_due_journal"
+          }
+        }
       },
       "snapshot": {
         "passed": 26,
@@ -214,7 +361,41 @@
           "failure state",
           "mutation failure",
           "root name"
-        ]
+        ],
+        "witnesses": {
+          "skip K entries": "wasm32 test_ce_snapshot_duplicate_pairing",
+          "lexical depth": "wasm32 test_ce_snapshot_lexical_path",
+          "plan identity": "wasm32 test_ce_snapshot_derive_lifetime",
+          "tracking": "wasm32 test_ce_snapshot_page_reads",
+          "modes": "wasm32 test_ce_snapshot_modes_3",
+          "pairing": "wasm32 test_ce_snapshot_duplicate_pairing",
+          "resource reads": "wasm32 test_ce_snapshot_resource_scope_90",
+          "failure state": "wasm32 test_ce_snapshot_live_candidates",
+          "mutation failure": "wasm32 test_ce_snapshot_resource_scope_91",
+          "root name": "wasm32 test_ce_snapshot_root_names"
+        },
+        "entry_controls": {
+          "entries": 16,
+          "cases": 26,
+          "refused": {
+            "ce_project_static_snapshot_indexed": "test_ce_snapshot_slot_domains",
+            "ce_snapshot_committed_slots": "test_ce_snapshot_slot_domains",
+            "ce_style_snapshot": "test_ce_snapshot_duplicate_pairing",
+            "ce_dev_style_snapshot_map_back": "test_ce_snapshot_duplicate_pairing",
+            "ce_dev_style_snapshot_eval_at": "test_ce_snapshot_duplicate_pairing",
+            "ce_dev_style_snapshot_view_site_path": "test_ce_snapshot_lexical_path",
+            "ce_dev_style_snapshot_modes_of_view": "test_ce_snapshot_slot_domains",
+            "ce_dev_style_snapshot_eval_root_tracking": "test_ce_snapshot_page_reads",
+            "ce_dev_style_snapshot_visit_location": "test_ce_snapshot_tab_boundaries",
+            "ce_dev_style_snapshot_location_beneath": "test_ce_snapshot_tab_boundaries",
+            "ce_snapshot_scope_read": "test_ce_snapshot_lexical_path",
+            "ce_snapshot_derive_source": "test_ce_snapshot_derive_lifetime",
+            "ce_snapshot_scope_resource": "test_ce_snapshot_live_candidates",
+            "ce_snapshot_live_resource": "test_ce_snapshot_live_candidates",
+            "ce_snapshot_scope_mutation": "test_ce_snapshot_resource_scope_90",
+            "ce_snapshot_named": "test_ce_snapshot_root_names"
+          }
+        }
       },
       "mount": {
         "passed": 13,
@@ -233,27 +414,131 @@
           "discard typed key",
           "skip token insert",
           "wrong reverse mapping"
-        ]
+        ],
+        "witnesses": {
+          "skip K entries": "wasm32 test_ce_snapshot_branch",
+          "skip tail": "wasm32 test_ce_snapshot_eval_storage",
+          "skip eval begin": "wasm32 test_ce_snapshot_eval_jobs",
+          "replace eval result": "wasm32 test_ce_snapshot_eval_jobs",
+          "nested reads": "wasm32 test_ce_snapshot_eval_jobs",
+          "discard local steps": "wasm32 test_ce_snapshot_eval_caches",
+          "wrong cache": "wasm32 test_ce_snapshot_eval_caches",
+          "wrong slot tail": "wasm32 test_ce_snapshot_slots_and_ops",
+          "skip operation": "wasm32 test_ce_snapshot_slots_and_ops",
+          "replace operation": "wasm32 test_ce_snapshot_slots_and_ops",
+          "discard typed key": "wasm32 test_ce_snapshot_branch",
+          "skip token insert": "wasm32 test_ce_snapshot_mounts",
+          "wrong reverse mapping": "wasm32 test_ce_snapshot_mounts"
+        },
+        "entry_controls": {
+          "entries": 58,
+          "cases": 13,
+          "refused": {
+            "begin": "test_ce_snapshot_branch",
+            "enter": "test_ce_snapshot_slots_and_ops",
+            "slot": "test_ce_snapshot_slots_and_ops",
+            "append_op": "test_ce_snapshot_slots_and_ops",
+            "pending": "test_ce_snapshot_slots_and_ops",
+            "batch": "test_ce_snapshot_slots_and_ops",
+            "push_frame": "test_ce_snapshot_branch",
+            "bind": "test_ce_snapshot_branch",
+            "lookup": "test_ce_snapshot_branch",
+            "frame_count": "test_ce_snapshot_branch",
+            "binding_count": "test_ce_snapshot_branch",
+            "read_scope": "test_ce_snapshot_branch",
+            "branch_depth": "test_ce_snapshot_branch",
+            "path": "test_ce_snapshot_branch",
+            "mount": "test_ce_snapshot_identity",
+            "set_tuple": "test_ce_snapshot_mounts",
+            "view_count": "test_ce_snapshot_mounts",
+            "view": "test_ce_snapshot_mounts",
+            "put_token": "test_ce_snapshot_mounts",
+            "find_token": "test_ce_snapshot_mounts",
+            "token": "test_ce_snapshot_mounts",
+            "label": "test_ce_snapshot_mounts",
+            "list_begin": "test_ce_snapshot_mounts",
+            "list_add": "test_ce_snapshot_mounts",
+            "list_next": "test_ce_snapshot_mounts",
+            "activate": "test_ce_snapshot_mounts",
+            "region_count": "test_ce_snapshot_mounts",
+            "region_at": "test_ce_snapshot_mounts",
+            "note": "test_ce_snapshot_mounts",
+            "note_count": "test_ce_snapshot_mounts",
+            "message_at": "test_ce_snapshot_mounts",
+            "pair": "test_ce_snapshot_mounts",
+            "publish": "test_ce_snapshot_identity",
+            "dark": "test_ce_snapshot_identity",
+            "resolve": "test_ce_snapshot_identity",
+            "reverse": "test_ce_snapshot_identity",
+            "pair_count": "test_ce_snapshot_mounts",
+            "pair_at": "test_ce_snapshot_mounts",
+            "cache_init": "test_ce_snapshot_eval_caches",
+            "cached": "test_ce_snapshot_eval_caches",
+            "remember": "test_ce_snapshot_eval_caches",
+            "choose": "test_ce_snapshot_eval_caches",
+            "hold": "test_ce_snapshot_eval_storage",
+            "time_ms": "test_ce_snapshot_eval_storage",
+            "write_slot": "test_ce_snapshot_eval_storage",
+            "root_slot": "test_ce_snapshot_eval_storage",
+            "add_resource": "test_ce_snapshot_eval_storage",
+            "add_mutation": "test_ce_snapshot_resource_scope_90",
+            "put_tail": "test_ce_snapshot_eval_storage",
+            "resource": "test_ce_snapshot_eval_storage",
+            "mutation": "test_ce_snapshot_resource_scope_90",
+            "evaluate": "test_ce_snapshot_eval_jobs",
+            "advance": "test_ce_snapshot_eval_jobs",
+            "request": "test_ce_snapshot_eval_jobs",
+            "finish": "test_ce_snapshot_eval_jobs",
+            "track": "test_ce_snapshot_eval_jobs",
+            "read_count": "test_ce_snapshot_eval_jobs",
+            "read_at": "test_ce_snapshot_eval_jobs"
+          }
+        }
       },
       "generated": {
         "cases_per_entry": 1000000,
         "decoded_values": 541214,
+        "lookups": {
+          "cases": 1000000,
+          "disabled": 71992,
+          "last": 105311,
+          "miss": 556561
+        },
         "lowered": 386369,
+        "malformed_derive": 2,
         "pk_find": 171652,
         "seed": 3405650229,
         "stress": {
-          "cache_us": 6131,
-          "chain_us": 288,
+          "cache_us": 1358,
+          "chain_us": 168,
           "derives": 20000,
           "programs": 50000,
           "roots": 200000,
-          "sort_us": 97151
+          "sort_us": 17641
         },
+        "tied_roots": 204,
         "valid_keys": 636097
       },
-      "total": 206,
-      "wasm_total": 206,
-      "mutations_refused": 64
+      "total": 229,
+      "wasm_total": 229,
+      "mutations_refused": 69,
+      "entries_tested": 120,
+      "entries_refused": 120,
+      "sampled_mutations": {
+        "current": [
+          "code",
+          "index"
+        ],
+        "historical": [
+          "builder",
+          "harness",
+          "helpers",
+          "mount",
+          "snapshot",
+          "viewport"
+        ],
+        "manifest": "ad0c5ae2272154c09724ec2568daf512fba335f895ba97ab0011f5a8d00c61a6"
+      }
     },
     "3": {
       "commands": [
@@ -269,26 +554,30 @@
           "exit": 0,
           "passed": 7,
           "failed": 0,
-          "ignored": 0
+          "ignored": 0,
+          "failed_tests": []
         },
         "engine": {
           "exit": 101,
           "passed": 0,
           "failed": 0,
           "ignored": 0,
+          "failed_tests": [],
           "error": "error[E0063]: missing field `clipboard` in initializer of `Links`\n --> engine/core-engine/tests/../../core-link/tests/fixtures/body.expr:1:1\n  |\n1 | exact_core_plan::Links {"
         },
         "engine_lib": {
           "exit": 0,
           "passed": 94,
           "failed": 0,
-          "ignored": 4
+          "ignored": 4,
+          "failed_tests": []
         },
         "stock_contract": {
           "exit": 101,
           "passed": 0,
           "failed": 0,
           "ignored": 0,
+          "failed_tests": [],
           "error": "error[E0063]: missing field `clipboard` in initializer of `Links`\n --> engine/core-engine/tests/../../core-link/tests/fixtures/body.expr:1:1\n  |\n1 | exact_core_plan::Links {"
         },
         "engine_other_tests": {
@@ -296,6 +585,12 @@
           "passed": 156,
           "failed": 4,
           "ignored": 2,
+          "failed_tests": [
+            "oracle::a_direct_action_matches_lean_after_commit_and_after_refusal",
+            "oracle::programs_match_ledger",
+            "oracle::seeded_observation",
+            "oracle::switching_arms_reordering_and_repeating_keys_match_lean_turns"
+          ],
           "error": "test oracle::a_direct_action_matches_lean_after_commit_and_after_refusal ... FAILED\ntest oracle::seeded_observation ... FAILED\ntest oracle::switching_arms_reordering_and_repeating_keys_match_lean_turns ... FAILED\ntest oracle::programs_match_ledger ... FAILED\ncalled `Result::unwrap()` on an `Err` value: \"lake build: No such file or directory (os error 2) (is Lean installed? see semantics/README.md)\""
         },
         "stock_oracle": {
@@ -303,17 +598,42 @@
           "passed": 10,
           "failed": 4,
           "ignored": 0,
+          "failed_tests": [
+            "oracle::a_direct_action_matches_lean_after_commit_and_after_refusal",
+            "oracle::programs_match_ledger",
+            "oracle::seeded_observation",
+            "oracle::switching_arms_reordering_and_repeating_keys_match_lean_turns"
+          ],
           "error": "test oracle::a_direct_action_matches_lean_after_commit_and_after_refusal ... FAILED\ntest oracle::seeded_observation ... FAILED\ntest oracle::switching_arms_reordering_and_repeating_keys_match_lean_turns ... FAILED\ntest oracle::programs_match_ledger ... FAILED\ncalled `Result::unwrap()` on an `Err` value: \"lake build: No such file or directory (os error 2) (is Lean installed? see semantics/README.md)\""
         }
       },
       "evaluation_abi": {
-        "comparisons": 581,
+        "comparisons": 1637,
         "refused": [
           "skip-eval",
           "replace-lookup",
           "skip-run",
           "skip-binding",
-          "replace-binding"
+          "replace-binding",
+          "replace-visit",
+          "skip-cap"
+        ],
+        "stock_bypasses_refused": [
+          "collection",
+          "derive",
+          "eval_at",
+          "eval_at_view",
+          "eval_root",
+          "eval_root_tracking",
+          "journal",
+          "location_beneath",
+          "map_back",
+          "site_of",
+          "view_site",
+          "view_sites_all",
+          "view_tuple_at",
+          "viewport_dark",
+          "visit_location"
         ],
         "command": "rustc --edition=2021 compare_eval.rs with stock artifacts and generated bindings"
       },
@@ -336,7 +656,8 @@
         "command": "laser test refused_pair.lsrk (normal and substituted publication result)",
         "refused": "publish on pair allocation failure"
       },
-      "passed": false
+      "passed": false,
+      "comparison_passed": true
     }
   }
 }
