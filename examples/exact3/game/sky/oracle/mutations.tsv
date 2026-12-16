@@ -2,3 +2,4 @@ file	line	class	was	became	result	seconds	source
 vortex.lsrk	6	1	v[31]>0.0	true	refused	149	if v[31]>0.0:
 effect.lsrk	3	1	v.len!=32	true	refused	156	if v.len!=32: return false
 sky.lsrk	126	1	cloud.len>=dst.len or dst.len-cloud.len-1!=sky.len	false	refused	188	if cloud.len>=dst.len or dst.len-cloud.len-1!=sky.len: return false
+descriptor.lsrk	50	1	==	!=	refused	116	if index==2 and step==1: return 9

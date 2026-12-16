@@ -1,0 +1,51 @@
+// Effect metadata. Slots 0..2 name the effect, vertex and single-pass
+// function. Slots 3..4 name the fragments. Slots 5..9 are resources and
+// 10..17 are the field names in parameter order.
+@export_abi
+pub fn sky_label(slot:u32,edit dst:Slice[u8]) -> u32:
+	if slot==0: return gd_copy(edit dst:,at:0,src:b"volumetric-vortex")
+	if slot==1: return gd_copy(edit dst:,at:0,src:b"vortex_vertex")
+	if slot==2: return gd_copy(edit dst:,at:0,src:b"vortex_single")
+	if slot==3: return gd_copy(edit dst:,at:0,src:b"vortex_raymarch")
+	if slot==4: return gd_copy(edit dst:,at:0,src:b"vortex_composite")
+	if slot==5: return gd_copy(edit dst:,at:0,src:b"post.scene")
+	if slot==6: return gd_copy(edit dst:,at:0,src:b"post.a")
+	if slot==7: return gd_copy(edit dst:,at:0,src:b"post.b")
+	if slot==8: return gd_copy(edit dst:,at:0,src:b"post.depth")
+	if slot==9: return gd_copy(edit dst:,at:0,src:b"vortex.half")
+	if slot==10: return gd_copy(edit dst:,at:0,src:b"origin_base_r")
+	if slot==11: return gd_copy(edit dst:,at:0,src:b"funnel_shape")
+	if slot==12: return gd_copy(edit dst:,at:0,src:b"sun_dir_density")
+	if slot==13: return gd_copy(edit dst:,at:0,src:b"sun_colour_silver")
+	if slot==14: return gd_copy(edit dst:,at:0,src:b"core_colour_dust_r")
+	if slot==15: return gd_copy(edit dst:,at:0,src:b"dust_colour_dust_h")
+	if slot==16: return gd_copy(edit dst:,at:0,src:b"wall_cloud")
+	if slot==17: return gd_copy(edit dst:,at:0,src:b"haze_colour_enable")
+	return 0
+
+// Depth, globals, time, coverage. All eight fields interpolate.
+@export_abi
+pub fn sky_effect() -> u32:
+	return 7
+
+// Level, target slot, halvings, filtering, blend (0 = opaque).
+@export_abi
+pub fn sky_pass(step:u32,edit row:Slice[u8]) -> bool:
+	if step>1 or row.len!=5: return false
+	row[0]=1
+	row[1]=0
+	row[2]=0
+	row[3]=0
+	row[4]=0
+	if step==0:
+		row[1]=9
+		row[2]=1
+	return true
+
+@export_abi
+pub fn sky_read(step,source,index:u32) -> u32:
+	if source>2 or step>1: return 0
+	if index==0: return 5+source
+	if index==1: return 8
+	if index==2 and step==1: return 9
+	return 0

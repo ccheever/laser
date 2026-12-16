@@ -45,6 +45,12 @@ rust('--crate-name','k','--crate-type=rlib',out/'abi'/(name+'.rs'),'-L','native=
 lib=out/('lib'+crate+'.rlib')
 libs['k']=str(klib)
 dirs.add(out)
+# Only the original compile-time Effect declaration uses generated data.
+decl=out/'effect_constants'
+rust(P.cwd()/'oracle/adapter/constants.rs','-o',decl,pkgs={'k'})
+p=dst/'vortex.rs'
+s=p.read_text()
+p.write_text(s[:s.index('const VORTEX_STEPS')]+call(decl)+s[s.index('    fn parameters('):])
 os.environ['CARGO_MANIFEST_DIR']=str(source)
 rust('--crate-name',crate,'--crate-type=rlib',dst/'lib.rs','-o',lib,pkgs=packages(source)|{'k'})
 libs[crate]=str(lib)

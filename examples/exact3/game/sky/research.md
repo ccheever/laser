@@ -49,3 +49,16 @@ exercises one call. It cannot establish the reachability of every branch.
 
 For 100,000 calls the seven-pair median was 38,701,875 ns for Rust and
 66,617,084 ns for K. Both recorded zero allocated bytes.
+
+## Vortex pass declarations
+
+The final linked oracle reads the original Effect associated constants.
+The K descriptor specifies the effect flags, vertex, single-pass fallback,
+fragment names, eight field names, per-source read lists, target, filtering
+and resolution. The Rust emitter calls that library for the original static
+declarations only. It binds fixed ParameterKind and Blend variants, keeps
+the WGSL bytes verbatim and uses run-time K for validation and parameters.
+The rebuilt adapter passed five Sky and three Storm cases. Changing the
+second pass's third input was refused. All ten K tests ran on the optimized,
+sanitized and Pilot builds. The typed registry, handles and constraints
+on associated constants keep the source rows partial.

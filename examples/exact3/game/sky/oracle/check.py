@@ -24,6 +24,7 @@ def run(*args, cwd=None):
     line = ' '.join(cmd)
     for key in ('LASER','CARGO_TARGET_DIR','RUST_TREE'):
         if env.get(key): line = line.replace(env[key], '$'+key)
+    if mode in ('cached','record') and len(sys.argv)>2:line=line.replace(sys.argv[2],'$OUT/packages.jsonl')
     commands.append(line)
     print(line[:150],flush=True)
     result = subprocess.run(cmd,cwd=cwd,text=True,stdout=subprocess.PIPE)
@@ -115,6 +116,8 @@ for pair in P('oracle/faults').read_text().splitlines():
     assert r.returncode==1 and json.loads(r.stdout)['failed']>0,(pair,r.stdout[:400])
     evidence['refused'].append(pair)
 def save():
+    evidence['recorded_mutations']='oracle/mutations.tsv'
+    evidence['recorded_benchmark']='oracle/benchmark.csv'
     P('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
 save()
 if mode not in ('cached','record'):

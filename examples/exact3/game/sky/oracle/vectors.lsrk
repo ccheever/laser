@@ -268,6 +268,73 @@ pub fn test_sky_2() -> bool:
 	if f32_to_bits(s[36])!=1070386381: return false
 	if sky_validate(s.as_slice())!=0: return false
 	return true
+pub fn test_sky_descriptor() -> bool:
+	var buf:FixedArray[u8,32]=fixed_new()
+	var row:FixedArray[u8,5]=fixed_new()
+	if sky_effect()!=7: return false
+	if sky_label(slot:0,edit dst:buf.as_mut_slice())!=17 or not buf.as_slice().eq_at(0,b"volumetric-vortex"): return false
+	if sky_label(slot:1,edit dst:buf.as_mut_slice())!=13 or not buf.as_slice().eq_at(0,b"vortex_vertex"): return false
+	if sky_label(slot:2,edit dst:buf.as_mut_slice())!=13 or not buf.as_slice().eq_at(0,b"vortex_single"): return false
+	if sky_label(slot:3,edit dst:buf.as_mut_slice())!=15 or not buf.as_slice().eq_at(0,b"vortex_raymarch"): return false
+	if sky_label(slot:9,edit dst:buf.as_mut_slice())!=11 or not buf.as_slice().eq_at(0,b"vortex.half"): return false
+	if not sky_pass(step:0,edit row:row.as_mut_slice()): return false
+	if row[0]!=1: return false
+	if row[1]!=9: return false
+	if row[2]!=1: return false
+	if row[3]!=0: return false
+	if row[4]!=0: return false
+	if sky_label(slot:5,edit dst:buf.as_mut_slice())!=10 or not buf.as_slice().eq_at(0,b"post.scene"): return false
+	if sky_read(step:0,source:0,index:0)!=5: return false
+	if sky_label(slot:8,edit dst:buf.as_mut_slice())!=10 or not buf.as_slice().eq_at(0,b"post.depth"): return false
+	if sky_read(step:0,source:0,index:1)!=8: return false
+	if sky_read(step:0,source:0,index:2)!=0: return false
+	if sky_label(slot:6,edit dst:buf.as_mut_slice())!=6 or not buf.as_slice().eq_at(0,b"post.a"): return false
+	if sky_read(step:0,source:1,index:0)!=6: return false
+	if sky_label(slot:8,edit dst:buf.as_mut_slice())!=10 or not buf.as_slice().eq_at(0,b"post.depth"): return false
+	if sky_read(step:0,source:1,index:1)!=8: return false
+	if sky_read(step:0,source:1,index:2)!=0: return false
+	if sky_label(slot:7,edit dst:buf.as_mut_slice())!=6 or not buf.as_slice().eq_at(0,b"post.b"): return false
+	if sky_read(step:0,source:2,index:0)!=7: return false
+	if sky_label(slot:8,edit dst:buf.as_mut_slice())!=10 or not buf.as_slice().eq_at(0,b"post.depth"): return false
+	if sky_read(step:0,source:2,index:1)!=8: return false
+	if sky_read(step:0,source:2,index:2)!=0: return false
+	if sky_label(slot:4,edit dst:buf.as_mut_slice())!=16 or not buf.as_slice().eq_at(0,b"vortex_composite"): return false
+	if not sky_pass(step:1,edit row:row.as_mut_slice()): return false
+	if row[0]!=1: return false
+	if row[1]!=0: return false
+	if row[2]!=0: return false
+	if row[3]!=0: return false
+	if row[4]!=0: return false
+	if sky_label(slot:5,edit dst:buf.as_mut_slice())!=10 or not buf.as_slice().eq_at(0,b"post.scene"): return false
+	if sky_read(step:1,source:0,index:0)!=5: return false
+	if sky_label(slot:8,edit dst:buf.as_mut_slice())!=10 or not buf.as_slice().eq_at(0,b"post.depth"): return false
+	if sky_read(step:1,source:0,index:1)!=8: return false
+	if sky_label(slot:9,edit dst:buf.as_mut_slice())!=11 or not buf.as_slice().eq_at(0,b"vortex.half"): return false
+	if sky_read(step:1,source:0,index:2)!=9: return false
+	if sky_read(step:1,source:0,index:3)!=0: return false
+	if sky_label(slot:6,edit dst:buf.as_mut_slice())!=6 or not buf.as_slice().eq_at(0,b"post.a"): return false
+	if sky_read(step:1,source:1,index:0)!=6: return false
+	if sky_label(slot:8,edit dst:buf.as_mut_slice())!=10 or not buf.as_slice().eq_at(0,b"post.depth"): return false
+	if sky_read(step:1,source:1,index:1)!=8: return false
+	if sky_label(slot:9,edit dst:buf.as_mut_slice())!=11 or not buf.as_slice().eq_at(0,b"vortex.half"): return false
+	if sky_read(step:1,source:1,index:2)!=9: return false
+	if sky_read(step:1,source:1,index:3)!=0: return false
+	if sky_label(slot:7,edit dst:buf.as_mut_slice())!=6 or not buf.as_slice().eq_at(0,b"post.b"): return false
+	if sky_read(step:1,source:2,index:0)!=7: return false
+	if sky_label(slot:8,edit dst:buf.as_mut_slice())!=10 or not buf.as_slice().eq_at(0,b"post.depth"): return false
+	if sky_read(step:1,source:2,index:1)!=8: return false
+	if sky_label(slot:9,edit dst:buf.as_mut_slice())!=11 or not buf.as_slice().eq_at(0,b"vortex.half"): return false
+	if sky_read(step:1,source:2,index:2)!=9: return false
+	if sky_read(step:1,source:2,index:3)!=0: return false
+	if sky_label(slot:10,edit dst:buf.as_mut_slice())!=13 or not buf.as_slice().eq_at(0,b"origin_base_r"): return false
+	if sky_label(slot:11,edit dst:buf.as_mut_slice())!=12 or not buf.as_slice().eq_at(0,b"funnel_shape"): return false
+	if sky_label(slot:12,edit dst:buf.as_mut_slice())!=15 or not buf.as_slice().eq_at(0,b"sun_dir_density"): return false
+	if sky_label(slot:13,edit dst:buf.as_mut_slice())!=17 or not buf.as_slice().eq_at(0,b"sun_colour_silver"): return false
+	if sky_label(slot:14,edit dst:buf.as_mut_slice())!=18 or not buf.as_slice().eq_at(0,b"core_colour_dust_r"): return false
+	if sky_label(slot:15,edit dst:buf.as_mut_slice())!=18 or not buf.as_slice().eq_at(0,b"dust_colour_dust_h"): return false
+	if sky_label(slot:16,edit dst:buf.as_mut_slice())!=10 or not buf.as_slice().eq_at(0,b"wall_cloud"): return false
+	if sky_label(slot:17,edit dst:buf.as_mut_slice())!=18 or not buf.as_slice().eq_at(0,b"haze_colour_enable"): return false
+	return true
 pub fn test_vortex() -> bool:
 	var v: FixedArray[f32,32]=fixed_new()
 	if not sky_vortex_default(edit v:v.as_mut_slice()): return false

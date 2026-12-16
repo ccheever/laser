@@ -42,7 +42,7 @@ prints seven paired samples. The build uses the environment's pinned
 compiler and offline locked Cargo. Intermediates stay in the target tree.
 
 Scaffolding counts are physical lines. The oracle and benchmark use 230
-Rust lines and 210 Python and JavaScript lines. The adapter uses 303
+Rust lines and 213 Python and JavaScript lines. The adapter uses 303
 Python lines including the staged Rust replacements, and 4 Rust lines
 in the bypass probe. The original tests, staged copies, generated bindings
 and vendored code are excluded. None of the scaffolding counts as K.

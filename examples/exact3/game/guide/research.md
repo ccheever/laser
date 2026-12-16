@@ -57,3 +57,13 @@ The seven-pair median for 20,000 checks was 410,813,666 ns and 2,720,000
 allocated bytes in Rust, 21,193,792 ns and zero allocated bytes in K.
 Formatting the diagnostic is additional Rust work. Treat this as a
 baseline for returning a status, without a speedup claim.
+
+The extended adapter passed ten unit cases, two content-save cases, two
+source checks and 46 save-check cases. One timing case remains ignored by
+the reference. Eight spatial doctests passed with the staged extern.
+The first rustdoc invocation lacked CARGO_PKG_NAME. Two spatial examples
+then gave E0432 on exact_game_physics_3d because the early artifact list
+omitted the dev dependency. The completed Cargo list resolved it.
+The section generator checked one million additional Rust strings and
+diagnostics at the native boundary. Generated comparisons supplement the
+three-build replay. They run on the native build only.

@@ -49,3 +49,12 @@ pub fn test_shader_lengths() -> bool:
 	if b[0]!=88: return false
 	if not sky_shader(cloud:b"ab",sky:b"c",edit dst:b.as_mut_slice()): return false
 	return b.as_slice().eq_at(0,b"ab\nc")
+
+pub fn test_sky_descriptor_refusal() -> bool:
+	var row:FixedArray[u8,5]=fixed_new()
+	row[0]=65
+	if sky_pass(step:2,edit row:row.as_mut_slice()): return false
+	if sky_pass(step:0,edit row:row.as_mut_slice().take_mut(4)): return false
+	if sky_read(step:0,source:3,index:0)!=0 or sky_read(step:2,source:1,index:1)!=0: return false
+	if sky_label(slot:0,edit dst:row.as_mut_slice())!=0xffffffff: return false
+	return row[0]==65 and sky_label(slot:18,edit dst:row.as_mut_slice())==0
