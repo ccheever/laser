@@ -9,6 +9,8 @@ def native(run,tree,work):
     (work/'native.rs').write_text('#[path="abi/unit.rs"] mod k_canvas;\n'+rust)
     run(['rustc','--edition=2021','-Awarnings','-O','native.rs','--extern','exact_canvas='+str(canvas),
          *sorted({'-Ldependency='+str(x.parent) for x in paths}),'-Lnative=.','-lstatic=apple_canvas','-o','native'])
-    count=int(run(['./native']).strip())
-    assert count>=1000000
-    return count
+    total,multiple,batch_lists=map(int,run(['./native']).split())
+    single=total-multiple-1  # one empty input
+    assert single>=1000000 and multiple>=1000000 and batch_lists>=2*multiple
+    print('list batches',total,'multi-list',multiple,'record lists',single+batch_lists)
+    return total,multiple,single+batch_lists

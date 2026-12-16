@@ -9,10 +9,10 @@ The [ledger](coverage.csv) records rung 2 for all five rows.
 
 The first replay extracted Record accessors and the opcode declaration
 from the Rust provider along with the original validation, budget, turn
-and segment expressions. The last run has 340 scalar vectors plus 211
+and segment expressions. The last run has 340 scalar vectors plus 215
 extended tests on each of native O3, ASan/UBSan, Pilot and Wasm. The latter
 include 106 list cases, one enumeration, 76 width cases, 18 JSON inputs
-and ten private or misuse probes. The Rust examples compile the original
+and fourteen boundary and private probes. The Rust examples compile the original
 modules from the pinned workspace. The six word workloads keep the
 callback count, including intentionally repeated shaping. Both input
 tests run with and without the drawing-only publication. Their unchanged
@@ -21,10 +21,12 @@ engine assertions check the final text and four turns.
 The native generators compare one million typed records, one million
 segments, one million drawer arrays and one million styled requests.
 For the last set, each comparison also calls the original and adapted
-advance functions. The list generator checks 1,000,255 inputs through
+advance functions. The list generator checks 2,000,257 batches through
 records, lower and frame publication on the same bytes, including a full
 1 MiB list of zero-operand commands, an exact-size variable-arity list
-and one byte over the seal. These are overlapping checks. The owner
+and one byte over the seal. The batches contain 4,001,255 lists.
+A million generated combinations compare error precedence and
+publication order across lists. These are overlapping checks. The owner
 driver compares 1,024 retirement schedules to a VecDeque and separately
 checks a detached frame outliving the drawing, stale revisions, numeric
 bounds, double release, destruction and reuse.
@@ -135,10 +137,9 @@ preserved whitespace distinction and an empty-text workspace case.
 New vectors cover both. Only edited implementation files were resampled
 after the shared-owner handoff.
 
-The compiler 3214567e rerun kept six unchanged ledgers from c8fe69e80d.
-They had no historical hash manifest. The new SHA-256 manifest binds
-those retained results to the checked baseline, without reconstructing
-older sweep environments. The worker was resampled with its new driver.
+After the independent audit the replay and five portable tables were
+resampled on 3214567e. The helper and vendor hashes changed along with
+the committed Wasm suite. The worker retained its verified run.
 Its first optimized sweep after the overflow changes missed an inverted
 wrap guard. A direct check now asserts refusal, preserved value and retry.
 The normal check verifies the rendered K units and drivers, provider and

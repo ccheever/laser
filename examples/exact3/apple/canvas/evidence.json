@@ -21,7 +21,7 @@
       "exit": 0
     },
     {
-      "command": "$LASER test exercise.lsrk --json",
+      "command": "$LASER test exercise.lsrk --json --native-timeout-ms 3600000",
       "exit": 0
     },
     {
@@ -73,7 +73,7 @@
       "exit": 0
     },
     {
-      "command": "$LASER test faults.lsrk --json",
+      "command": "$LASER test faults.lsrk --json --native-timeout-ms 3600000",
       "exit": 1
     },
     {
@@ -97,7 +97,11 @@
       "exit": 0
     },
     {
-      "command": "$LASER test exercise_full.lsrk --json",
+      "command": "rustc --print cfg",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test exercise_full.lsrk --json --native-timeout-ms 3600000",
       "exit": 0
     },
     {
@@ -667,7 +671,7 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 3010.123,
+    "elapsed_ms": 1510.535,
     "test_report_version": 2,
     "entry_errors": 0
   },
@@ -683,7 +687,7 @@
   "generated": {
     "segment": 1000000,
     "validate": 1000000,
-    "sealed_lists": 1000255,
+    "list_batches": 2000257,
     "drawers": 1000000,
     "widths": 1000000
   },
@@ -701,20 +705,22 @@
     "approved": 436,
     "residual": 270
   },
+  "target_vendor": "apple",
   "extended": {
-    "count": 211,
+    "count": 215,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "wasm": 211
+    "wasm": 215
   },
-  "frame_rows": 1000255,
-  "record_lists": 1000255,
-  "worker_traces": 1024,
-  "pump_traces": 1024,
+  "frame_rows": 2000257,
+  "record_lists": 4001255,
+  "multi_list_batches": 1000001,
   "verdict_messages": 88,
+  "pump_traces": 1024,
+  "worker_traces": 1024,
   "counter_profiles": [
     {
       "overflow": "yes",

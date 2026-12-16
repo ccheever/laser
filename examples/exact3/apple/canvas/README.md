@@ -28,6 +28,10 @@ and positive controls. A false `rung3` in the evidence means integration
 is still blocked. The unfiltered library, focused Canvas cases, default
 library, tool fixture and inputs wake profile have separate Cargo exits.
 The two simulator tests retain their upstream ignore attributes.
+The validator uses rustc's target vendor for the Apple-only settings
+test. Width results compare NaNs by class and all other values by bits,
+including signed zero. The K refusal sentinel has a separate exact-bit
+test. See [the audit response](AUDIT-RESPONSE.md) for the new probes.
 
 ## Ownership
 
@@ -56,7 +60,7 @@ carrier, scoped acknowledgements, displayed identity and scene objects.
 It still dispatches requests, handles some session errors and releases
 physical holds. A second native driver tests the detached owner independently of Cargo. See [research](research.md).
 
-Local scaffolding has 1,905 lines directly under oracle/ (Python, Rust
+Local scaffolding has 2,043 lines directly under oracle/ (Python, Rust
 and K, including generation and measurement) and 475 in oracle/adapter/.
 Counts exclude vectors, generated bindings, shared Apple scripts and
 the shell entry point. No scaffolding counts as ported code.

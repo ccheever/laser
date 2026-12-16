@@ -107,3 +107,46 @@ pub fn test_apple_canvas_next() -> bool:
 	if apple_canvas_next(edit pending:, jobs: jobs.as_slice(), capacity: 3)!=0: return false
 	pending.ticket=0x100000000
 	return apple_canvas_next(edit pending:, jobs: jobs.as_slice(), capacity: 3)==-1
+
+@export_abi
+pub fn test_apple_canvas_finish_answer_count() -> bool:
+	facets fuel
+	var jobs: FixedArray[AppleCanvasShape,1]=fixed_new()
+	jobs[0]=AppleCanvasShape(first: 0, count: 1, kind: 0)
+	var answers: FixedArray[u32,2]=fixed_new()
+	answers[0]=0x3f800000
+	answers[1]=0x3f800000
+	if apple_canvas_finish(jobs: jobs.as_slice(), limit: 1, answers: answers.as_slice().take(0))!=0x7fc00000: return false
+	if apple_canvas_finish(jobs: jobs.as_slice(), limit: 1, answers: answers.as_slice().take(1))!=0x3f800000: return false
+	if apple_canvas_finish(jobs: jobs.as_slice(), limit: 2, answers: answers.as_slice())!=0x7fc00000: return false
+	return apple_canvas_finish(jobs: jobs.as_slice(), limit: 1, answers: answers.as_slice())==0x7fc00000
+
+@export_abi
+pub fn test_apple_canvas_finish_zero() -> bool:
+	facets fuel
+	var jobs: FixedArray[AppleCanvasShape,1]=fixed_new()
+	jobs[0]=AppleCanvasShape(first: 0, count: 1, kind: 0)
+	var answers: FixedArray[u32,1]=fixed_new()
+	answers[0]=0x80000000
+	if apple_canvas_finish(jobs: jobs.as_slice(), limit: 1, answers: answers.as_slice())!=0: return false
+	answers[0]=0x80000001
+	return apple_canvas_finish(jobs: jobs.as_slice(), limit: 1, answers: answers.as_slice())==0x7fc00000
+
+@export_abi
+pub fn test_apple_canvas_final_soft_hyphen() -> bool:
+	facets fuel
+	let s=b"x\xc2\xad"
+	if apple_canvas_segment(s:, preserve: false, forced: false, more: false, field: 2)!=0: return false
+	return apple_canvas_segment(s:, preserve: false, forced: false, more: true, field: 2)==1
+
+@export_abi
+pub fn test_apple_canvas_inverse_axis() -> bool:
+	facets fuel
+	var args: FixedArray[u64,6]=fixed_new()
+	args[0]=0x4000000000000000
+	args[3]=0x3ff0000000000000
+	args[4]=0x7fefffffffffffff
+	if apple_canvas_validate(op: 4, args: args.as_slice())!=0: return false
+	args[4]=0
+	args[5]=0x7fefffffffffffff
+	return apple_canvas_validate(op: 4, args: args.as_slice())==3
