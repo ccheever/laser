@@ -320,4 +320,5 @@ if (k.laser_web_bindings_constant_scratch) query("bindings_constant_scratch",[],
 if (k.laser_web_bindings_append_failures) query("bindings_append_failures",[],1)
 if (k.laser_web_bindings_symbol_limits) query("bindings_symbol_limits",[],1)
 if (k.laser_web_bindings_walk_limits) query("bindings_walk_limits",[],1)
+if (k.laser_web_bindings_observe_limits) query("bindings_observe_limits",[],1)
 console.log(calls)

@@ -13,7 +13,7 @@ def verify(run,evidence):
     shutil.copyfile('vendor/base/007/fields.lsrk',folder/'fields.lsrk')
     suite=assemble()+'\n'+Path('oracle/private.lsrk').read_text()+'\n'+Path('oracle/boundaries.lsrk').read_text()
     from allocation import allocation_tests
-    suite+=allocation_tests(suite)+'\n'+Path('oracle/constant_limits.lsrk').read_text()
+    suite+=allocation_tests(suite)+'\n'+Path('oracle/constant_limits.lsrk').read_text()+'\n'+Path('oracle/observe_limits.lsrk').read_text()
     src=folder/'limits.lsrk'
     src.write_text(suite)
     result=json.loads(run(laser,'test',src,'--json','--pilot-fuel','200000000','--native-timeout-ms','3600000'))

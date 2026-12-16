@@ -240,6 +240,86 @@
     "result": "refused"
   },
   {
+    "file": "observe.lsrk",
+    "line": 20,
+    "column": 5,
+    "was": "n<0",
+    "became": "false",
+    "result": "refused"
+  },
+  {
+    "file": "observe.lsrk",
+    "line": 23,
+    "column": 10,
+    "was": ">=",
+    "became": ">",
+    "result": "refused"
+  },
+  {
+    "file": "observe.lsrk",
+    "line": 33,
+    "column": 5,
+    "was": "common>roots.len",
+    "became": "false",
+    "result": "refused"
+  },
+  {
+    "file": "observe.lsrk",
+    "line": 34,
+    "column": 5,
+    "was": "(flags&1)==0",
+    "became": "false",
+    "result": "refused"
+  },
+  {
+    "file": "observe.lsrk",
+    "line": 38,
+    "column": 5,
+    "was": "wide<0",
+    "became": "false",
+    "result": "refused"
+  },
+  {
+    "file": "observe.lsrk",
+    "line": 57,
+    "column": 7,
+    "was": "<",
+    "became": "<=",
+    "result": "SURVIVED"
+  },
+  {
+    "file": "observe.lsrk",
+    "line": 67,
+    "column": 12,
+    "was": ">",
+    "became": ">=",
+    "result": "refused"
+  },
+  {
+    "file": "observe.lsrk",
+    "line": 71,
+    "column": 10,
+    "was": "<",
+    "became": "<=",
+    "result": "refused"
+  },
+  {
+    "file": "observe.lsrk",
+    "line": 73,
+    "column": 5,
+    "was": "k<0",
+    "became": "false",
+    "result": "refused"
+  },
+  {
+    "file": "observe.lsrk",
+    "line": 74,
+    "column": 5,
+    "was": "as_u32(k)>seeds.len-initial",
+    "became": "false",
+    "result": "refused"
+  },
+  {
     "file": "parts.lsrk",
     "line": 15,
     "column": 10,

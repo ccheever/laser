@@ -125,3 +125,24 @@ initial survivors covered 53 distinct operator locations. The current
 [the ledger](mutation-survivors.tsv) exactly. Three unchanged files
 retain the original 9d7587d8 results, 15 retain 335a4d45 and constants
 uses 3214567e. No timeout counts as a refusal.
+
+## Shared JSON and active walk on Update 7
+
+Only the two new K sources required new sweeps. Each used one job,
+40 edits and the 120-second limit on 3214567e. The [symbol reader](oracle/audits/symbols.tsv)
+refused 36 edits and the [membership reader](oracle/audits/observe.tsv)
+refused 30. The additional [membership tests](oracle/observe_limits.lsrk)
+exercise short scratch, invalid ranges, owner bounds and propagated
+walk failures. The isolated recheck caught three of the four original
+symbol survivors and nine of the ten membership survivors. The last
+two affect an unreachable return and the impossible zero-length
+success of the shared handler writer.
+
+Across 21 files the initial sweeps now record 776 refusals, 63
+survivors and one timeout in 840 edits. Using the later constants
+run gives 782 refusals, 57 survivors and the same timeout. Three
+files retain 9d7587d8, 15 retain 335a4d45 and three use 3214567e.
+Replaying each distinct operator position behind the 63 initial
+survivors gave 54 refusals in 67 attempts. The other 13 match
+[the ledger](mutation-survivors.tsv) by file, line and replacement.
+The writer timeout remains unresolved.
