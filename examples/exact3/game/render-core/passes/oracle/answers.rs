@@ -115,5 +115,26 @@ fn main() {
     check!(rc_post_sweep(true, true, false, false), true);
     let hooks = k::RcPassHooks { post: 1, layers: 0 };
     check!(rc_post_schedule(hooks, &[], &[], 0, 0, &[]), 8);
+    let key = k::RcClearKey {
+        format: 1,
+        samples: 4,
+        depth: 1,
+    };
+    let req = k::RcClearRequest {
+        index: 0,
+        create: 1,
+        buffers: 3,
+    };
+    check!(rc_clear_request(&[], key, 3, 1), req);
+    check!(
+        rc_clear_commit(&mut [Default::default()], key, req, 0),
+        true
+    );
+    check!(rc_pixel_uniform(true, true, true), 7);
+    check!(rc_pixel_epoch(u64::MAX, true, false), 0);
+    check!(
+        rc_pixel_fill(&mut Default::default(), 1, 2, b"AB", &mut [0; 2]),
+        0
+    );
     assert!(target.is_empty() || seen);
 }

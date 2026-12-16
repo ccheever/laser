@@ -183,3 +183,20 @@ rc_registration_find. Using the lead's linked_source keeps that parameter
 internal just as the production join does. The mutation sweep exposed
 uncovered registration allocation failure and indexed batch acceptance.
 A one-byte arena and a valid indexed batch now catch both faults.
+
+## Pixel command and byte prefixes
+
+A loan into the current Writer carries the existing count, byte length
+and upload charge. rc_writer_append selects a command or shader bytes.
+rc_writer_buffer handles an upload, including a no-op for zero bytes.
+K writes into the unpublished tail at the returned offset. The adapter
+supplies initialized backing, typed command payloads and handles. A
+refusal leaves both prefixes and the visible bytes unchanged.
+
+K now finds a clear pipeline by format, sample count and depth, publishes
+its key after device creation, and computes the missing uniform count in
+64 bits. It also decides the epoch and uniform route. The initial stream
+sample accepted an overstrict byte-limit check. A command after the last
+byte now separates equality from overflow. The only remaining stream
+survivor changes an initializer overwritten on both branches. The clear
+sample accepts a redundant subtraction at equal limits.

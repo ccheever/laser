@@ -46,6 +46,26 @@ fn main() {
         &[row]
     )
     .unwrap());
+    let key = k::RcClearKey {
+        format: 1,
+        samples: 4,
+        depth: 1,
+    };
+    let mut writer = k::RcWriter::default();
+    let mut bytes = [0; 4];
+    assert_eq!(
+        k::rc_pixel_fill(&mut writer, 1, 2, b"abcd", &mut bytes).unwrap(),
+        0
+    );
+    assert_eq!(
+        (writer.count, writer.length, writer.written, bytes),
+        (1, 4, 4, *b"abcd")
+    );
+    let req = k::rc_clear_request(&[], key, 3, 1).unwrap();
+    assert_eq!((req.index, req.create, req.buffers), (0, 1, 3));
+    assert!(k::rc_clear_commit(&mut [Default::default()], key, req, 0).unwrap());
+    assert_eq!(k::rc_pixel_uniform(true, true, true).unwrap(), 7);
+    assert_eq!(k::rc_pixel_epoch(u64::MAX, true, false).unwrap(), 0);
     let mut message = [0; 256];
     let n = k::rc_lit_message((64 << 32) | 177, &mut message).unwrap();
     assert!(message[..n as usize].starts_with(b"view 64 is asked lit"));

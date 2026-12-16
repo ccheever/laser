@@ -114,3 +114,15 @@ pub fn order(flags:&[bool])->(Vec<u32>,usize) {
     (ids,n)
 }}
 ''')
+    with (work/'original.rs').open('a') as f:
+        f.write('''
+pub fn pipeline_trial(keys:&[((u32,u32,bool),u32)],key:(u32,u32,bool))->Option<u32> {
+    keys.iter().'''+cut('pixel','find(|p| p.0 == key)', ')\n            .unwrap_or_else')+'''
+}
+pub fn epoch_trial(epoch:u64,changed:bool,asleep:bool)->u64{
+    struct Seat{epoch:u64}
+    let mut seat=Seat{epoch};
+'''+cut('pixel','            if changed && !asleep {','        } else {')+'''
+    seat.epoch
+}
+''')

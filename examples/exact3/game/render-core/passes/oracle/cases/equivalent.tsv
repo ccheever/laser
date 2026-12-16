@@ -1,2 +1,4 @@
 file	line	was	became	reason
 orders.lsrk	47	<	<=	The assignment stores the existing revision when equal.
+clears.lsrk	20	>	>=	Equal limits recompute the same zero remaining buffer count.
+streams.lsrk	11	0	1	Both arms overwrite offset before its first read.

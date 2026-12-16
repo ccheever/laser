@@ -34,6 +34,19 @@ passes consumer on its own. Keep types.lsrk only once.
   must supply the command payloads and canonical spatial ordering.
   RcPassHooks describes post choices and has no depth fit hook.
 
+### pixel.rs
+
+Add contracts/writer.lsrk to the shared source list. The consumer
+streams.lsrk imports RcWriter, rc_writer_append and rc_writer_buffer.
+It lends real frame prefixes and reserves bytes, commands and uploads
+before handing a typed instruction to the device. The device overlay
+keeps RcDeviceEpoch private. Please lend its current generation with
+the clear handle table to validate resources across rebuilds.
+RcSeatSlot needs the same sync handoff described above. UniformWrite
+still needs a producer-owned request and completion carrying ViewMath
+and its byte run. The shared writer supplies no encoder or typed
+Command and Handle representation.
+
 ### Registration and inventory
 
 The aggregate manifest currently fails with
@@ -58,7 +71,7 @@ positive test witness, especially rc_batch_equal and rc_post_present.
 |---|---|
 | batch.rs | Registered and Store must lend validated geometry, reach, clip and span runs along with a live producer. The target filter and counted draw still dispatch through the host. |
 | phases.rs | The frame needs fit and draw requests with producer completions. Spatial ties need the full canonical owner comparison. Rust retains the order cache, instance vectors, typed cameras and live target views. |
-| pixel.rs | The seat owner must expose the live RcSeatSlot for rc_seat_visible. The frame needs to lend RcWriter for rc_writer_buffer and rc_writer_append. The uniform callback, GPU pipeline, bind groups and command handles are host objects. |
+| pixel.rs | The seat owner must expose the live RcSeatSlot for rc_seat_visible. The uniform callback, GPU pipeline, bind groups and command handles are host objects. |
 | post.rs | The renderer must lend the active seat under its unwind guard. Hook requests need a live registered producer, schedule result and retirement of device-owned named targets. |
 
 The shared helpers alone cannot establish those lifetimes. The overlay

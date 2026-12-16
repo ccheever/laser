@@ -25,6 +25,14 @@ fn main() {
     let mut partitions = 0;
     let mut indices = 0;
     let mut depth = 0;
+    let mut clears = 0;
+    let keys = [((0, 1, false), 0), ((0, 4, true), 1), ((1, 2, false), 2)];
+    let convert = |key: (u32, u32, bool)| k::RcClearKey {
+        format: key.0,
+        samples: key.1,
+        depth: key.2 as u8,
+    };
+    let clear_rows = keys.map(|(key, _)| convert(key));
     for i in 0..n {
         let header = k::RcRegistrationState {
             renderer: 9,
@@ -106,7 +114,58 @@ fn main() {
             expected,
             "order {i}"
         );
+        let pass = (i % 31) as u32;
+        let count = (i % 41) as u64;
+        let key = ((i % 3) as u32, 1 << ((i / 3) % 3), i & 16 != 0);
+        let size = (i / 17) % 4;
+        let expected = pipeline_trial(&keys[..size], key);
+        let result = k::rc_clear_request(&clear_rows[..size], convert(key), pass, count).unwrap();
+        assert_eq!(
+            (result.index, result.create, result.buffers),
+            (
+                expected.unwrap_or(size as u32),
+                expected.is_none() as u8,
+                (u64::from(pass) + 1).saturating_sub(count)
+            ),
+            "clear {i}"
+        );
+        let epoch = u64::MAX - (i % 7) as u64;
+        assert_eq!(
+            k::rc_pixel_epoch(epoch, i & 1 != 0, i & 2 != 0).unwrap(),
+            epoch_trial(epoch, i & 1 != 0, i & 2 != 0),
+            "epoch {i}"
+        );
+        let words = [sample(i), sample(i + 1), sample(i + 2), sample(i + 3)];
+        let mut bytes = [0; 16];
+        assert!(k::rc_pixel_clear(&words, &mut bytes).unwrap());
+        assert_eq!(
+            bytes,
+            words
+                .map(|x| f32::from_bits(x).to_le_bytes())
+                .as_flattened(),
+            "upload {i}"
+        );
+        let mut w = k::RcWriter {
+            count: 4,
+            length: 3,
+            written: 13,
+            ..Default::default()
+        };
+        let mut out = [0; 19];
+        let op = (i % 3) as u32;
+        let size = if op == 0 { 0 } else { i % 17 };
+        assert_eq!(
+            k::rc_pixel_fill(&mut w, 5, op, &bytes[..size], &mut out).unwrap(),
+            3
+        );
+        assert_eq!(&out[3..3 + size], &bytes[..size]);
+        assert_eq!(w.count, 4 + u32::from(op == 0 || op == 2 && size != 0));
+        assert_eq!(w.length, 3 + size as u32);
+        assert_eq!(w.written, 13 + if op == 2 { size as u64 } else { 0 });
+        clears += 1;
         indices += 1;
     }
-    println!(r#"{{"partitions":{partitions},"indices":{indices},"depth":{depth}}}"#);
+    println!(
+        r#"{{"partitions":{partitions},"indices":{indices},"depth":{depth},"clears":{clears}}}"#
+    );
 }

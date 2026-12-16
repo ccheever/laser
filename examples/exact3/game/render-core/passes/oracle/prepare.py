@@ -39,6 +39,22 @@ def batch(s):
                      '!k::rc_batch_reach(extent!=0,lowest,highest,batch.base_vertex as u32,vertices as u32).unwrap()')
 
 def pixel(s):
+    s=s.replace('pipelines: Vec<(ClearKey, Handle<RenderPipeline>)>,','keys: Vec<k::RcClearKey>,\n    pipelines: Vec<Handle<RenderPipeline>>,')
+    s=s.replace('            pipelines: Vec::new(),','            keys: Vec::new(),\n            pipelines: Vec::new(),')
+    s=s.replace('        clear.pipelines.push((key, pipeline));','')
+    s=splice(s,'        let pipeline = self\n            .clear','            let uniform = gpu.buffer', (adapter/'clear.rs').read_text())
+    s=splice(s,'            if changed && !asleep {','        } else {','''            seat.epoch = k::rc_pixel_epoch(seat.epoch,changed,asleep).unwrap();
+''')
+    s=splice(s,'        let Some((binding, bytes, _)) = self.uniform.filter','        entries.push(BindingLayout', '''        if k::rc_pixel_uniform(self.uniform.is_some(),producer==self.producer,self.uniform_buffer.is_some()).unwrap()&1==0 { return; }
+        let (binding,bytes,_) = self.uniform.unwrap();
+''')
+    s=splice(s,'        let (Some((binding, bytes, _)), Some(buffer))','        entries.push(whole', '''        if k::rc_pixel_uniform(self.uniform.is_some(),producer==self.producer,self.uniform_buffer.is_some()).unwrap()&2==0 { return; }
+        let (binding,bytes,_) = self.uniform.unwrap();
+        let buffer=self.uniform_buffer.unwrap();
+''')
+    s=s.replace('if let (Some((_, size, write)), Some(buffer)) = (self.uniform, self.uniform_buffer) {','''if k::rc_pixel_uniform(self.uniform.is_some(),true,self.uniform_buffer.is_some()).unwrap()&4!=0 {
+            let (_,size,write)=self.uniform.unwrap();
+            let buffer=self.uniform_buffer.unwrap();''')
     s=splice(s,'    fn check_extent(self,','\n}', '''    fn grid(self,[width,height]:[u32;2])->Result<[u32;4],Fragment>{
         let [cols,rows]=self.virtual_size;
         let mut rect=[0;4];
@@ -93,7 +109,8 @@ fn pixel_raster(passes:&[ScheduledPass],n:usize,view_matrix:&[f32;16])->bool{
         match k::rc_pixel_bars(pixel_scene(pass),pass.role==Role::Color,pass.clear_color.is_some(),earlier,u32::from_le_bytes(pixel.bars),&mut bars).unwrap(){
             0=>(),1=>*clear=None,2=>*clear=Some(bars.map(f32::from_bits)),_=>unreachable!()
         }''')
-    return s
+    s=s.replace('w.push(', 'pixel_push(w, ').replace('w.arena(', 'pixel_arena(w, ').replace('w.write(', 'pixel_write(w, ')
+    return s+'\n'+(adapter/'stream.rs').read_text()
 
 def post(s):
     s=s.replace('    mut id: u32,','    id: u32,')
