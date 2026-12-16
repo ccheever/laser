@@ -99,7 +99,7 @@ expensive. Do not share the same scratch target across concurrent runs.
 | `./check.sh vectors` | Rebuild both targets and check the oracles and mutations, writing vectors.json in scratch |
 | `./check.sh siblings` | Join the history, routespec, mutation and expression writers and run the eight publication cases |
 | `./check.sh publication-cost` | Immediately after siblings, compare the saved fixture executable with stock under the same test profile |
-| `./check.sh bench` | Record 15 optimized pairs and Rust repeats for each of tabs, URL rows, record keys and parameter resolution plus 40 name-table pairs |
+| `./check.sh bench` | Record 15 optimized pairs and Rust repeats for each of tabs, row writers, route lookup, large inputs and duplicate lookup plus 40 name-table pairs |
 
 Sweep only changed files. The default check verifies the saved seed 1 results. It tests the copied implementation
 against committed Rust vectors and private K checks on Wasm. After
@@ -123,7 +123,7 @@ The tabs benchmark includes call, allocation and UTF-8 costs. The name benchmark
 until paired primary and integrated results establish parity.
 
 The implementation has 2,439 top-level K lines. The verification
-scaffolding includes 954 Rust adapter lines and 3,358 lines of oracle,
+scaffolding includes 954 Rust adapter lines and 3,379 lines of oracle,
 private tests and drivers directly under oracle. Those totals exclude
 input vectors, diagnostics and 133 lines under oracle/cases.
 
