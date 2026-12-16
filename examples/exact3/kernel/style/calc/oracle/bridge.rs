@@ -24,7 +24,8 @@ fn tag(n: &Node) -> u64 {
                     }
                     EnvTerm::Region(r, e) => 16 + (*r as u64) * 4 + *e as u64,
                     EnvTerm::TitleBar(v) => 36 + *v as u64,
-                    EnvTerm::LocalRegion(..) | EnvTerm::KeyboardBottom => 255,
+                    EnvTerm::LocalRegion(r, e) => 40 + (*r as u64) * 4 + *e as u64,
+                    EnvTerm::KeyboardBottom => 60,
                 }
         }
         Node::Sum(c) => 2 + 256 * c.len() as u64,
@@ -85,21 +86,21 @@ pub(super) fn value(n: &Node, env: &Env, basis: Option<f64>) -> Option<f64> {
         .then(|| f64::from_bits(stack[0]))
 }
 
-pub(super) fn fold(tag: u32, children: Vec<Node>) -> Vec<Node> {
-    let input: Vec<_> = children.iter().flat_map(|n| pair(n, None)).collect();
-    let mut dst = vec![0; input.len()];
-    let count = k::ks_calc_fold(tag, &input, &mut dst).unwrap() as usize;
-    let mut slots: Vec<_> = children.into_iter().map(Some).collect();
-    dst[..count * 2]
-        .chunks_exact(2)
-        .map(|p| {
-            let mut n = slots[(p[0] >> 32) as usize].take().unwrap();
-            if let Node::Value(v, _) = &mut n {
-                *v = f64::from_bits(p[1])
-            }
-            n
-        })
-        .collect()
+pub(super) fn simplify(n: &Node) -> Node {
+    let tree = flattened(n, None);
+    let mut capacity = 4 + 4 * tree.len();
+    loop {
+        let mut dst = vec![0; capacity / 2];
+        let count = k::ks_calc_simplify(&tree, &mut vec![0; capacity], &mut dst).unwrap();
+        if count == u32::MAX {
+            capacity *= 2;
+            continue;
+        }
+        let mut it = dst[..count as usize * 2].chunks_exact(2);
+        let value = unpack(&mut it);
+        assert_eq!(it.len(), 0);
+        return value;
+    }
 }
 
 pub(super) fn limits(n: &Node) -> bool {
@@ -128,7 +129,8 @@ fn unpack(it: &mut std::slice::ChunksExact<'_, u64>) -> Node {
     let p = it.next().unwrap();
     let code = p[0] as u32;
     let field = (code >> 8) as u8;
-    let list = |it: &mut std::slice::ChunksExact<'_, u64>| (0..field).map(|_| unpack(it)).collect();
+    let list =
+        |it: &mut std::slice::ChunksExact<'_, u64>| (0..(code >> 8)).map(|_| unpack(it)).collect();
     match code & 255 {
         0 => Node::Value(
             f64::from_bits(p[1]),
@@ -153,6 +155,11 @@ fn unpack(it: &mut std::slice::ChunksExact<'_, u64>) -> Node {
                 Region::from_index((field - 16) / 4).unwrap(),
                 Edge::from_index(field % 4).unwrap(),
             ),
+            40..=59 => EnvTerm::LocalRegion(
+                Region::from_index((field - 40) / 4).unwrap(),
+                Edge::from_index(field % 4).unwrap(),
+            ),
+            60 => EnvTerm::KeyboardBottom,
             _ => EnvTerm::TitleBar(TitleBarVar::from_index(field - 36).unwrap()),
         }),
         2 => Node::Sum(list(it)),
@@ -185,7 +192,7 @@ pub(super) fn scan(r: &mut Reader<'_>) -> Option<Node> {
 
 pub(super) fn css(n: &Node, out: &mut String) {
     let tree = flattened(n, None);
-    let mut frames = vec![0; tree.len()/2 + 1];
+    let mut frames = vec![0; tree.len() / 2 + 1];
     let mut bytes = vec![0; 128];
     let mut count = k::ks_comparison_css(&tree, &mut frames, &mut bytes).unwrap() as usize;
     if count > bytes.len() {

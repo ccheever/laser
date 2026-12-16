@@ -63,6 +63,13 @@ fn ks_ct_wire(mode: u32,s,t,w: Slice[u8]) -> bool:
 	let rc=ks_calc_read(s:,edit nodes: nodes.as_mut_slice())
 	let size=as_u32(rc>>32)
 	if size>257: return false
+	if mode==8 or mode==3:
+		var arena: FixedArray[u64,1024]=fixed_new()
+		var result: FixedArray[u64,512]=fixed_new()
+		let count=ks_calc_simplify(tree: nodes.as_slice().take(size*2),edit work: arena.as_mut_slice(),edit dst: result.as_mut_slice())
+		if count==0 or count>256: return false
+		if not ks_ct_encode(tree: result.as_slice().take(count*2),t:): return false
+		if mode==8: return true
 	if mode==7:
 		var frames: FixedArray[u64,258]=fixed_new()
 		var css: FixedArray[u8,512]=fixed_new()
@@ -85,7 +92,7 @@ fn ks_ct_record(mode: u32,s,t,w: Slice[u8]) -> bool:
 	facets fuel
 	if mode==0: return ks_ct_text(s:,w:)
 	if mode==1: return ks_ct_literal(s:,t:,w:)
-	if mode==2 or mode==3 or mode==7: return ks_ct_wire(mode:,s:,t:,w:)
+	if mode==2 or mode==3 or mode==7 or mode==8: return ks_ct_wire(mode:,s:,t:,w:)
 	if mode==4:
 		var dst: FixedArray[u8,96]=fixed_new()
 		let n=ks_calc_write_text(s:,edit dst: dst.as_mut_slice())

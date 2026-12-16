@@ -48,3 +48,6 @@ little	c: as_u32(bits>>(j*8))&255	c: as_u32(bits>>(j*8))&254
 cssSubtract	b" - ")	b" + ")
 cssStrip	let strip=depth==0 or parent>=6	let strip=depth==0
 cssSegment	t==11: p=num_bytes	t==10: p=num_bytes
+distribute	if (a[head]&255)!=2: return 0	if (a[head]&255)==2: return 0
+doubleNegation	if (code&255)==as_u64(tag): return as_u32(a[child+2])	if (code&255)==as_u64(tag): return child
+invertNumber	1.0/f64_from_bits(a[child+1])	2.0/f64_from_bits(a[child+1])

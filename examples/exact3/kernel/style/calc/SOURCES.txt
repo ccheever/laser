@@ -3,3 +3,4 @@ value.lsrk
 fold.lsrk
 codec.lsrk
 text.lsrk
+simplify.lsrk

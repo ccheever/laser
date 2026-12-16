@@ -311,18 +311,49 @@ fn expressions() {
         }
         inputs.push(b)
     }
-    for op in [2,3,6,7] {
+    for op in [2, 3, 6, 7] {
         let mut b = vec![op, 5, 2, 2];
         b.extend(val(-3., 1));
         b.extend(val(-2., 2));
-        b.extend([4,1,1,5,5]);
-        b.extend(val(2.,0));
-        b.extend(val(f64::NEG_INFINITY,2));
-        b.extend(val(-0.,128));
+        b.extend([4, 1, 1, 5, 5]);
+        b.extend(val(2., 0));
+        b.extend(val(f64::NEG_INFINITY, 2));
+        b.extend(val(-0., 128));
         inputs.push(b);
     }
+    for (tree, unit) in [
+        (vec![3, 2], 2),
+        (vec![3, 2, 3, 2], 1),
+        (vec![4, 2, 2], 2),
+        (vec![4, 4], 2),
+        (vec![5, 5], 1),
+        (vec![5], 0),
+        (vec![4], 0),
+        (vec![2, 2, 2, 2], 2),
+        (vec![4, 2, 2, 4, 1, 1], 2),
+        (vec![4, 2, 2, 1, 1], 2),
+    ] {
+        let mut b = tree.clone();
+        let count = match tree.as_slice() {
+            [3, 2, 3, 2] | [2, 2, 2, 2] => 2,
+            [3, 2] | [4, 2, 2] => 1,
+            _ => 0,
+        };
+        for j in 0..count {
+            b.extend(val(2. + j as f64, 0));
+        }
+        b.extend(val(7., unit));
+        inputs.push(b)
+    }
+    let mut times = vec![3, 2];
+    times.extend(val(3., 0));
+    times.extend([2, 2]);
+    times.extend(val(-4., 2));
+    times.extend(val(2., 1));
+    inputs.push(times);
     for b in inputs {
-        let n=q::scan(&b).1.unwrap();
-        emit(7,&b,q::css(&n).as_bytes(),&[]);
+        let n = q::scan(&b).1.unwrap();
+        emit(7, &b, q::css(&n).as_bytes(), &[]);
+        emit(8, &b, &q::wire(&q::folded(n)), &[]);
     }
 }

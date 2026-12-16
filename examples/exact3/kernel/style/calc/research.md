@@ -81,3 +81,12 @@ agree. The first run includes the K printer, literal, arithmetic and wire
 paths and the original Rust parser. wait4 measures process peak RSS and
 can include memory inherited from the launcher. Timing includes adapter
 allocations. The shared machine and noisy control preclude a parity claim.
+
+[observed] The simplifier consumes a preorder forest backwards and links
+its scratch rows by index. Each reduction detaches the children before
+merging them. Negation of a sum can allocate additional wrappers, so the
+adapter retries from the original pairs on a short workspace. Extending
+the printer cases to products, double inversion, negation, distribution
+and the folded wire bytes gave 1,409 matching records and 68 tests on
+all three arms. The shared consumer snapshot remains separate from this
+transient scratch.

@@ -55,13 +55,7 @@ def apply(dest):
     s=body(s,'pub(super) fn env(', '    super::bridge::css(&Node::Env(term),out)')
     p.write_text(s[:s.index("/// A function's arguments")]+s[s.index('/// `env()` without'):])
     p=root/'simplify.rs'
-    s=p.read_text()
-    a=s.index('    let mut out:',s.index('fn min_max('))
-    s=s[:a]+'    let mut out=super::bridge::fold(if max {7} else {6},children);\n'+s[s.index('    if out.len()',a):]
-    a=s.index('    let mut out:',s.index('fn sum('))
-    s=s[:a]+'    let mut out=super::bridge::fold(2,flat);\n'+s[s.index('    if out.len()',a):]
-    s=body(s,'pub(super) fn sort(', '    super::bridge::fold(3,children)')
-    p.write_text(s.replace('    Node::Sum(sort(out))','    Node::Sum(out)'))
+    p.write_text("use super::Node;\npub(super) fn simplify(root: Node) -> Node { super::bridge::simplify(&root) }\n")
     p=root/'substitute.rs'
     s=body(p.read_text(),'pub(super) fn value(','''    let (tag,p,x)=match d.resolve(env) {
         Dimension::Points(v)=>(0,0.0,v),
