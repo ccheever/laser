@@ -25,6 +25,7 @@ holds the resulting JSON and ordered diagnostic IDs until it releases the result
 | partial::declared, file_by_file | cli_symbol_declared, cli_symbol_file_by_file | Recovery owns exclusion order, resets and source selection |
 | types::Aliases, aliases | cli_symbol_aliases | One alias set per checked shape table |
 | Resolver::typescript, shape_typescript, fn_typescript | cli_symbol_typescript, cli_symbol_shape_typescript, cli_symbol_fn_typescript | Resolver borrows checked types and emit printer, owns discovered names |
+| types::signature | cli_symbol_signature | Writer owns parameter spelling and return syntax |
 | Resolver::member_types, types::write | cli_symbol_member_types, cli_symbol_shapes | Symbol store owns member attachments and ordered shape bodies |
 
 Join the group after driver and emit as in the [plan](../PLAN.md).

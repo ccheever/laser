@@ -36,6 +36,12 @@ to boot with `unrepresented style alternative for style.background_image`.
 See the compressed Cargo logs in oracle/. These failures prevent a clean
 rung 3, even before accounting for the bodies still executed by Rust.
 
+Both complete Cargo runs returned 101. Each had 116 failures including
+those two field failures. No named test changed outcome between runs.
+The remaining 114 failures are outside the assigned modules. The complete
+failure lists and command lines are in evidence.json. The logs retain
+the assertions and diagnostic output.
+
 ## Friction
 
 The generated K replay initially used four spaces alongside tab-indented
@@ -52,8 +58,8 @@ issue and needs no language change.
 
 No unresolved compiler rejection. No compiler changes requested.
 
-Both complete Cargo runs returned 101. Each had 116 failures including
-those two field failures. No named test changed outcome between runs.
-The remaining 114 failures are outside the assigned modules. The complete
-failure lists and command lines are in evidence.json. The logs retain
-the assertions and diagnostic output.
+## Repository checks
+
+The combined npm run check exceeded its 60-second limit on the first
+two attempts. Each constituent check passed on its own or during the
+first run. See REPORT.md for counts.
