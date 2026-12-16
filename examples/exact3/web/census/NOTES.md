@@ -117,3 +117,13 @@ existing diagnostics, can append a style fix and must preserve every
 earlier action and consequence. It therefore consumes dg_run from the
 updated tree. The requested web payload handle should keep that full
 tree. The projection alone would lose existing fields on update.
+
+### After the integration merge at 9d23ff93aa
+
+The current records implementation brings in the shared file map. The
+joint check with facts, records and modes includes it. Census needs
+ordered emission classes for a key and a document lifetime independent
+of the publication. The file map's one payload per path does not supply
+those semantics. web_census_heads and web_census_entries expose that
+order directly. On the admission side the records owner still requires
+source and selection tables from one compiler generation.

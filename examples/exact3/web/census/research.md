@@ -266,7 +266,13 @@ references in 66,354 files.
 completed the library and three assigned targets. Its driver was stopped
 after the assigned batch and the failed mutation sweep. The revised full
 check uses its own scratch directory. The [joint build](oracle/joined-audit.json)
-with records, facts and modes resolves 88 sources in three modules.
+with records, facts and modes resolved 88 sources in three modules.
+After the integration merge at 9d23ff93aa the [same check](oracle/joined-current.json)
+included file_map and resolved 91 sources in four modules. The staged
+production program, tests and the seven imported module files remained
+byte-identical. The records owner now consumes shared file and plan rows
+but still needs the node-to-source locations and typed selection program
+for provenance. The two census dependencies remain open in SEAMS.tsv.
 
 [Observed] The driver at 7fdb0114d5 recorded all 88 web targets and the
 dependent. It also marked five named targets missing because the checker

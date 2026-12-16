@@ -1,0 +1,14 @@
+{
+  "file": "webjoined.lsrk",
+  "language": "k",
+  "roots": [
+    "webjoined.lsrk"
+  ],
+  "omitted": [],
+  "modules": 4,
+  "ok": true,
+  "elapsed_ms": 17208.366,
+  "checks_deleted": 1977,
+  "checks_total": 4477,
+  "diagnostics": []
+}
