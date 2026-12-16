@@ -3828,3 +3828,26 @@ sites on each. With checks on every independent subtotal,
 an incorrect rank and short page loans, the second run refused
 39 faults. At the exclusive end both comparator choices yield
 zero and copy no words.
+
+## Bundle and query marker specialization
+
+A real Rust Sim spawns 64 entities with zero through eight
+components. A three-term query reads Power, adds it and an
+optional Gain to Count and leaves other entities alone. A
+six-term query reads four required and two optional components.
+K uses Store columns and its own fetch stack. The observer
+records row indices, both masks, ordered results and two final
+columns. The client supplies the same live entity indices.
+The marker check reads the bounds and tuple expansions in the
+pinned registry. Separate controls exercise engine writes,
+repeated columns, stale versions, short loans and aliasing.
+This interface does not allocate entities, mark the World or
+run a game's payload destructor.
+
+Four K tests passed on native and Wasm. Both targets matched
+215 observations and Lean approved 109 of 229 sites per target.
+The first run missed invalid writer and backing conditions.
+After adding short banks and a 512-row page, 39 of 40 faults
+were rejected. The remaining Store write refusal is excluded
+by the preflight. The numeric writer field works around LSR1003
+on a Boolean in a record slice.

@@ -14,7 +14,7 @@ lines. See [EXPORTS.md](EXPORTS.md) for the frozen K contracts and
 each imported test module on native and Wasm and links the same
 bodies into the production join. [World](world/dense/ordinary.lsrk)
 uses the shared look arena for Shown in the twins fixture.
-The shared tests contain 11,470 K lines and 1,214 lines of test drivers.
+The shared tests contain 11,722 K lines and 1,232 lines of test drivers.
 
 ## What runs today
 
@@ -1031,7 +1031,7 @@ The full Cargo suites use uninstrumented bindings. The
 joined archive in a separate target with Delivery's probes and
 skip controls. It restores the private exposures after the run.
 
-The 9,950 lines of oracle/base code and 2,092 lines of oracle/adapter
+The 10,066 lines of oracle/base code and 2,092 lines of oracle/adapter
 code are scaffolding, excluded from Rust coverage. Of the latter, 1,235
 lines bridge Rust calls, 108 exercise the adapter and 749 prepare
 and run the overlay and bypass checks.

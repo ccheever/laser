@@ -66,3 +66,4 @@ sections.lsrk	75	>	>=	When n equals src.len the extra assignment keeps the same 
 sections.lsrk	91	>	>=	When n equals dst.len the extra assignment leaves the same prefix width.
 sections.lsrk	99	>	>=	When space equals src.len the extra assignment preserves the same writable fragment length.
 scopeloans.lsrk	104	>=	>	At the exclusive end offset equals n. The following subtraction leaves zero records, so the loop copies nothing and returns zero either way.
+gameterms.lsrk	48	false	true	The preflight checks the page id, refs of one, valid page width, matching entity page, full backing, present value, and sufficient version headroom including duplicates. No other edit runs between validation and these writes. All gs_column_write refusal predicates are excluded.

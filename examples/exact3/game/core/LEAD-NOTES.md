@@ -4041,3 +4041,16 @@ and previous immutable Look tokens. See EXPORTS.md for release.
 Keep the actual game callbacks, command names, typed scope lists
 and open Erased implementations with their owners. Use the
 separate sparse table and dependency interfaces for those roots.
+
+## Stored and writable component terms
+
+### World, Schema and Integration
+
+Use shared/gameterms.lsrk for the GameBundle and GameQuery
+marker restrictions in registry.rs. Freeze the writer tag in
+the schema at registration. Engine columns accept shared and
+optional game reads. Refuse game writes to those columns. Give
+the bundle operation fresh exclusive pages and a live index,
+then publish the spawn break. Use the same Store query stack
+for these terms and nested borrows. See EXPORTS.md for the
+limits, version handling and release responsibilities.

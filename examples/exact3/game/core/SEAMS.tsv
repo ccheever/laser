@@ -80,7 +80,7 @@ authoring::Description / Node / Asset	object	game/core/src/authoring.rs,game/cor
 save::segmented section cursor	storage	game/core/src/save.rs	957	published
 present::Dep lower bound	map	game/core/src/present/driver.rs,game/core/src/present/scopes.rs,game/core/src/present/targets.rs	938	published
 present::Scopes segmented capture	storage	game/core/src/present/driver.rs,game/core/src/present/scopes.rs,game/core/src/sim/presentation.rs	877	published
-registry::GameBundle / GameQuery	callback	game/core/src/engine.rs,game/core/src/world.rs	769	open
+registry::GameBundle / GameQuery	callback	game/core/src/engine.rs,game/core/src/world.rs	769	published
 checkpoints::Checkpoint roots	storage	game/core/src/checkpoints.rs,game/core/src/tests/scope_turns.rs	691	published
 scratch::Slot.value	payload	game/core/src/scratch.rs,game/core/src/world.rs	561	open
 look_rows::Decode	callback	game/core/src/look_read.rs,game/core/src/look_rows.rs	426	open

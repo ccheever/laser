@@ -1692,3 +1692,28 @@ every accepted page in reverse order with its original row arena
 and pool. Use the same procedure after dropping an unfinished
 capture. Keep a single authoritative mutable header and page
 descriptor for each allocation.
+
+## Game bundles and queries
+
+Import shared/gameterms.lsrk with versions and fetch. Keep one
+GcGameBinding per stored type in the immutable registry. Set
+engine to zero for a game writer or one for an engine writer.
+Both may be read. Use preselected page IDs from the World.
+Bind a single backing per column and page. Term modes are owned
+bundle value 0, read 1, optional read 2 and mutable 3. Pass the
+live count separately from the length of the term loan.
+
+gc_game_bundle takes an allocated live entity index and zero
+through eight owned values. Supply exclusive Store pages and an
+empty query stack. It checks every write before applying them in
+tuple order. It hands all prior row claims to the caller for
+retirement. On success the World publishes its break. The
+allocator and break list remain with the World owner.
+
+gc_game_query accepts one through six terms. Supply a live mask
+and separate member output of one word per 64 rows. It acquires
+Store fetch terms and intersects the required columns. Read
+matched runs with gs_fetch_run and values with gs_fetch_find.
+Use gc_game_replace for a matched exclusive term after retaining
+any old payload needed for release. Mark changes at the World
+boundary. Close with gs_fetch_close, including on early return.
