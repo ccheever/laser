@@ -6,6 +6,7 @@ fi
 set -euo pipefail
 cd "$(dirname "$0")/.."
 export TMPDIR="$CARGO_TARGET_DIR/tui/surface"
+if [[ "${1:-}" == bench ]]; then export TMPDIR="$TMPDIR/bench"; fi
 mkdir -p "$TMPDIR" "$LASER_CACHE_DIR"
 # The joint driver sources this file between stock and adapted runs.
 # Leave its Cargo package, bindings and our independent evidence intact.

@@ -249,3 +249,28 @@ An earlier 40-change sample on the shorter frames module had four
 survivors as described in the parent table. It is superseded by the
 sample on the expanded module. These samples cover a fraction of all
 possible edits.
+
+## Timing and memory baseline
+
+[Raw samples](bench.csv) use the first compiled terminal contract.
+The loop visits all names plus three extra keys and folds the parameter
+and result IDs into a checksum. The 27 process runs returned the same
+checksum. The crate and benchmark executable used opt-level 3, with
+the rest of the workspace on the development profile. Laser used
+release and Lean. The K measurement includes fresh table projection
+and checked bindings on every lookup.
+
+| Arm | Median ms per 200,000 | Range ms | Median peak RSS bytes |
+| --- | ---: | ---: | ---: |
+| Rust | 30.14 | 21.21–46.63 | 36,175,872 |
+| Rust repeat | 27.32 | 22.20–46.81 | 36,175,872 |
+| K with binding | 243.69 | 130.16–390.69 | 36,175,872 |
+
+The median paired K/Rust ratio was 8.22, ranging from 2.79 to 15.60.
+The repeat/Rust ratios ranged from 0.48 to 1.78. These are noisy
+wall times on a shared host. Every K sample lost its pair. Peak RSS
+includes contract compilation and cannot isolate lookup allocation.
+The adapter currently materializes all source names and parameter IDs
+even on an early hit. Borrowing those columns for a plan generation
+would require the plan owner to manage their lifetime. No integrated
+throughput or replacement claim follows from this workload.
