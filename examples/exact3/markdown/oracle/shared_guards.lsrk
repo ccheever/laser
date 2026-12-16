@@ -1,0 +1,21 @@
+// Appended only to a scratch copy of the provider for internal transitions.
+@export_abi
+pub fn md_client_guards() -> u32:
+	facets no_gc, fuel
+	var p=MarkdownLoan(phase: 0, start: 0, end: 0, op: 0, words: 0, width: 8, continuation: 0, count: 0, utf8: 0, source: 0, command: 0, argument: 0, payload: 0, lines: 0, bank: 0, offset: 0, address: 0, allocation: 0)
+	var w: FixedArray[u32,1]=fixed_new()
+	var dst: FixedArray[u8,2]=fixed_new()
+	var page: FixedArray[u64,8]=fixed_new()
+	let r=md_range_caret(at: 0)
+	if md_wire_edit(source: b"", selection: r, command: b"\xc2", argument: b"", edit payload: dst.as_mut_slice(), edit w: w.as_mut_slice())!=2: return 1
+	if md_wire_edit(source: b"", selection: r, command: b"link", argument: b"\xff", edit payload: dst.as_mut_slice(), edit w: w.as_mut_slice())!=2: return 2
+	if md_loan_output(edit p:, first: 8, stop: 8, code: 8)!=0: return 3
+	if md_loan_output(edit p:, first: 8, stop: 7, code: 7)!=0: return 4
+	if md_loan_output(edit p:, first: 7, stop: 9, code: 8)!=8: return 5
+	page[7]=65
+	if md_bridge_copy(edit p:, w: w.as_slice(), page: page.as_slice(), edit dst: dst.as_mut_slice())!=8: return 6
+	if p.bank!=1 or p.offset!=1 or dst[0]!=65: return 7
+	page[0]=66
+	if md_bridge_copy(edit p:, w: w.as_slice(), page: page.as_slice(), edit dst: dst.as_mut_slice())!=9: return 8
+	if dst[0]!=66 or dst[1]!=0 or md_bridge_take(edit p:)!=3: return 9
+	return 0

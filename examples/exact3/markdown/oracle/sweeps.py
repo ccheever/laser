@@ -13,7 +13,10 @@ def digest(data):
 
 def hashes():
     patterns = [
-        '*.lsrk', 'vendor/**/*', 'wide/*.lsrk', 'paged/*.lsrk', 'oracle/*.lsrk',
+        '*.lsrk', 'vendor/**/*', 'wide/*.lsrk', 'paged/*.lsrk',
+        # The independent Apple client has its own K tests and sweep manifest.
+        'oracle/guards.lsrk', 'oracle/negative.lsrk', 'oracle/vendor_test.lsrk',
+        'oracle/pages_test.lsrk', 'oracle/replay.lsrk',
         'oracle/mutation*.tsv', 'oracle/page-mutations.tsv', 'mutation-survivors.tsv',
         'oracle/baseline-10.json', 'oracle/wasm.js', 'oracle/pages_wasm.js',
         'oracle/vectors.bin.gz', 'oracle/capture*', 'oracle/edges.rs',

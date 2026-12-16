@@ -1,0 +1,36 @@
+{
+  "alarm_within_refused": 1,
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "fast": "python3 oracle/shared_gate.py fast",
+  "guard_failures": {
+    "125": 3,
+    "222": 7,
+    "28": 1
+  },
+  "initially_refused": 38,
+  "initially_survived": 2,
+  "inputs": {
+    "markdown_core.lsrk": "50e552530685c4b689d3c202257ab133b567edf0aa85dee923c8a8d553129ada",
+    "oracle/check_shared.py": "8e3c97ae7a5e1aafb836005e943f6963b5b7350da6da794ab050ad1227aafeb3",
+    "oracle/parity.py": "e4258d19ddc5569a02bc191490f204d912a0928b634fc65199ea5504ffb7e03e",
+    "oracle/shared-mutations.tsv": "0c2ffa0b29a4c7862cef14c8a5cbd38daab3f4a757ad43b612eef275cc7c3efb",
+    "oracle/shared-vectors.json": "988ecb29840d0cf8d5968d8001e811761620422fb7ffbbbb844a7cd110107936",
+    "oracle/shared_client.c": "1418786ffcba2e443af5f17c8eb6f4627ac3f0256aac3e88f557a75d6a66eca4",
+    "oracle/shared_gate.py": "6e66eb16f35b10531910c7bb3bca4323918f67420d839f58ecd3c3d59fd1ecc3",
+    "oracle/shared_guards.lsrk": "4511e13e595be3aa3695098ef51abb04156d60b3498ed30c964051847fada542",
+    "oracle/shared_guards.py": "c6d5a0cd6ff5ead897a25dd99d4c004e24442a6ec9c4a91069885a7884665dab",
+    "oracle/shared_import.lsrk": "86a77f4ae42e15ebae9ac0129a3aea06aeebd01e9e6fa804c40371c229745830",
+    "oracle/shared_wasm.js": "bd9e64609548b47ff246bd2ec3bddedd97c3822c585c2cf901af3de1ab0dec33",
+    "oracle/source.py": "0e22a689144e93b9f9f4ba825c9a9f851539513e2991050b4008d861eaa35184",
+    "shared/markdown.lsrk": "f3e186e282311dd7df1ee1389721e2317c555119579e5e8fa3ed876b7de96848",
+    "shared/markdown_bridge.h": "57011bc223f803ce899c8999789d7f1be2e6dac65dfc2555d6aa1e2a5f35cd27",
+    "shared/publish.py": "f3e3a90a138bf8c2f2f80e7067b22e042b410e6f04815af34b996ed82757d611",
+    "vendor/base/snapshot": "70be6091bfff95fcafecf103cdee441f6da5cd3c622f08a0c8e5ebfb976c7633",
+    "vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866"
+  },
+  "jobs": 2,
+  "replay": "python3 oracle/shared_guards.py",
+  "run": "python3 oracle/shared_gate.py full",
+  "seed": 11,
+  "seeded": 40
+}

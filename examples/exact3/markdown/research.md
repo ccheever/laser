@@ -700,3 +700,48 @@ operation took 792 µs in Rust and 531 µs in K. Styling 8,506,923 bytes
 took 47,331 µs in Rust and 4,566 µs in K. For 100,000 stars, styling
 took 129 µs in Rust and 3,117 µs in K. These single calls reflect host
 load. The one-shot video baseline was left unchanged.
+
+## December 16. Publishing the Apple wire interface
+
+The 41-line Apple entry accepts a byte-counted source, but command
+and argument have C string lifetimes. It validates even an argument
+ignored by the style branch. An empty command selects style. Only
+style interprets a start of u32::MAX as no selection. The ordinary
+wire edit API still treats an empty command as an unknown command.
+The [export contract](EXPORTS.md) separates these two entry points.
+
+A consumer can import the range record and the two typed calls from
+a sibling. Each copy of the parser includes its own private vendored
+validation helpers. The C provider requests direct scratch first.
+If a field or a retry exceeds that route, it uses the existing staged
+K continuation with a single active page. This avoids asking a new
+consumer to implement the 8- and 128-descriptor variants. It can
+cost more time on large documents. K preserves UTF-8 state across
+arbitrary page boundaries and fills the final allocation over as many
+loans as necessary. The host retains each result until release. The
+old Rust release function cannot free the new C allocation.
+
+The six original Apple examples are the first six fixed cases. The
+test runner compiles the unmodified Apple C entry and release alongside
+the pinned reference library. It compares the exact JSON or null, then
+releases each result through its own provider. The comparison includes
+embedded source NULs, all commands, malformed continuation bytes, late
+invalid arguments, selection sentinels and supplementary characters.
+The native sanitizer test keeps two results live, releases one and
+checks the second before freeing it. Split tests use widths down to
+one word. The 4 GiB boundary is checked in planning, without allocating
+a dense four-billion-byte document for this consumer.
+
+The shared sweep used seed 11, two jobs and 40 edits. The fast stage
+replayed the fixed answers at full and one-word widths. The remaining
+cases ran at seven widths. The initial result was 38 refusals including
+one stalled copy stopped by the replay alarm and two survivors. The new
+private tests reject both survivors and the stall by result. The
+unchanged program returns 0. The exact edits on lines 28, 125 and 222
+return 1, 3 and 7 respectively. They exercise invalid field priority
+when scratch is short, empty publication and progress across a page end.
+The [provider ledger](oracle/shared-mutations.tsv) preserves the original
+outcomes. Run python3 oracle/shared_guards.py to replay these three.
+The [manifest](oracle/shared-sweep.json) pins the joined core, helper
+sources, tests, cached Rust answers and compiler separately from the
+unchanged crate-level sweeps.

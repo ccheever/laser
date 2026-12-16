@@ -1,0 +1,41 @@
+line	column	was	became	result	resolution
+28	30	or	and	SURVIVED	1
+72	6	p.phase==5	true	refused	-
+72	6	p.phase==5	false	refused	-
+84	7	p.op!=9	false	refused	-
+100	53	>	>=	refused	-
+100	14	or	and	refused	-
+109	5	command==0	true	refused	-
+118	5	limit>1048576	true	refused	-
+121	5	p.words==0 or argument>as_u64(limit)	true	refused	-
+125	5	first>=stop	false	SURVIVED	3
+135	5	p.phase!=1 or p.words!=w.len or p.payload!=as_u64(payload.len)	false	refused	-
+136	34	or	and	refused	-
+139	9	==	!=	refused	-
+154	10	!=	==	refused	-
+155	10	<	<=	refused	-
+159	9	<	<=	refused	-
+160	5	byte<194 or byte>244	false	refused	-
+160	9	<	<=	refused	-
+164	5	byte<=239	true	refused	-
+165	5	byte==240	true	refused	-
+172	5	p.phase<2 or p.phase>5 or page.len!=p.width	true	refused	-
+172	28	or	and	refused	-
+175	6	data.len!=0	true	refused	-
+180	14	!=	==	refused	-
+184	29	==	!=	refused	-
+184	18	and	or	refused	-
+185	7	p.phase==2 or p.op==9	true	refused	-
+193	5	p.phase!=6 or page.len!=p.width or state.len!=p.continuation	true	refused	-
+195	6	pg_begin(op: as_u64(p.op), a: as_u64(p.start), b: as_u64(p.end), n: p.source, lines: p.lines, arg: p.payload, kinds: 0, faces: 0, mode: 0, edit state:)!=0	true	refused	-
+198	5	rc==1	true	refused	-
+198	7	==	!=	refused	-
+201	24	!=	==	refused	-
+209	16	or	and	refused	-
+210	5	p.phase==7 and w.len!=p.words	true	refused	-
+211	12	==	!=	refused	-
+211	28	!=	==	refused	-
+218	6	p.phase==7	true	refused	-
+222	7	bank!=p.bank	true	alarm	7
+226	6	value==0 or value>255	true	refused	-
+234	5	p.phase!=9	true	refused	-
