@@ -81,3 +81,4 @@ layout_step.lsrk
 event_step.lsrk
 snapshot_step.lsrk
 failure_step.lsrk
+book_step.lsrk

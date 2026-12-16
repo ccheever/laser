@@ -856,6 +856,12 @@ use exact_core_plan::AdmissionSite;
     original+=hooks[start:hooks.index("\n    }",last)+6].replace("crate::PAGINATED","exact_core_plan::PAGINATED")
     (work/"original_failure_step.rs").write_text(original+"\n}\n")
     shutil.copy(Path(__file__).with_name("failure_step.rs"),work)
+    methods=[]
+    for name in ("resource_asked_by_name","resource_by_name","resource_settled_value","enable_accounts","account_seal"):
+        start=hooks.index("    pub fn "+name+"(")
+        methods.append(hooks[start:hooks.index("\n    }",start)+6])
+    (work/"original_book_step.rs").write_text("impl<const DATA:bool> Session<DATA> {\n"+"\n".join(methods)+"\n}")
+    shutil.copy(Path(__file__).with_name("book_step.rs"),work)
     splits = (pin / "engine/core-plan/src/state/splits.rs").read_text()
     start=splits.index("    fn apply(")
     apply=splits[start:splits.index("\n    }",start)+6].replace("Turn<'_>", "Turn")

@@ -11,7 +11,7 @@ join. A mutable arena loan across ordinary modules now works. See BLOCKERS.md.
 ## Coverage
 
 All 115 paths remain in their original groups. The lead keeps session
-with 5,669 production K lines. The index handoff preserves 1,770
+with 5,713 production K lines. The index handoff preserves 1,770
 production K lines in place. All 21 other groups are open and every
 group is ready. Shared modules contain 2,585 production lines.
 Eighteen collaborator directories have landed through 31a620780c. The
@@ -2677,3 +2677,13 @@ took 93,745 ms. The wasm32 build took 78,070 ms with LEAN
 10,932/15,163. The adapter compiled with 15 warnings. The local
 merge remains current through 31a620780c with 517 unchanged
 vendored K files, four adapters and the same compiler notes.
+
+## Book reads and account mode
+
+Op 221 added 2,048 stock cases, reaching 68,870 default and
+90 AppKit. Focused native passed 17/17 and rejected 8/8 faults.
+Both full traces passed 1,071/1,071. Native three-arm took
+104,991 ms. The wasm32 build took 76,867 ms with LEAN
+10,972/15,227. The initial Rust bridge failed E0599 because
+MountedState has no is_some. Calling as_ref first fixed it and
+the adapter compiled with 15 warnings.

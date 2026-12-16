@@ -1728,3 +1728,13 @@ index, target and graph address. Reply 0 starts the scan. Use
 1 to 7 read the target, readers, graph message, book message,
 tail detail, default and emit a row. Result 8 ends the scan
 and 9 rejects an invalid reply. Op 220 checks all three modes.
+
+## Drive resource and account queries through the K book cursor
+
+cp_session_book_step accepts mode 0 for arguments, 1 for a raw
+value, 2 for a settled value, 3 to read a seal and 4 to enable
+accounts. Start with a two-word zero cursor and reply 0. Use
+1 for missing, 2 for present and 3 for true. Requests 1 to 8
+select the name, failed, pending, arguments, value, visibility,
+seal and enable operations. Result 0 is absent, 9 returns the
+loan and 10 rejects the reply. Op 221 checks the call order.

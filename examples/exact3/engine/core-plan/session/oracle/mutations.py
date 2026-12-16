@@ -1379,3 +1379,14 @@ EDITS.update({
     "failure_step_fallback": ("if reply==1: next=6", "if reply==2: next=6"),
     "failure_step_continue": ("if cursor[1]<count: next=1", "if cursor[1]+1<count: next=1"),
 })
+
+EDITS.update({
+    "book_step_data": ("if data and (mode==1 or (mounted and book)):", "if mode==1 or (mounted and book):"),
+    "book_step_raw": ("mode==1 or (mounted and book)", "mounted and book"),
+    "book_step_enable": ("if mode==4: next=8", "if mode==4: next=7"),
+    "book_step_seal": ("if mode==3: next=7", "if mode==3: next=8"),
+    "book_step_arguments": ("if mode==0: next=4", "if mode==0: next=5"),
+    "book_step_failed": ("if reply!=3: next=3", "if reply==3: next=3"),
+    "book_step_pending": ("cursor[1]=as_u64(reply==3)", "cursor[1]=as_u64(reply!=3)"),
+    "book_step_settled": ("if mode==2: next=6", "if mode==2: next=9"),
+})

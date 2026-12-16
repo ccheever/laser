@@ -39,6 +39,7 @@ CASES = {
     218: ("pane_props", ("pane_props_invalid",)),
     219: ("snapshot_step", ("snapshot_step_invalid",)),
     220: ("failure_step", ("failure_step_invalid",)),
+    221: ("book_step", ("book_step_invalid",)),
 }
 
 

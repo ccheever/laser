@@ -2580,3 +2580,14 @@ failure_cell and failed_resources methods. It compares all
 three resource indices independently, both pagination choices,
 multiple malformed messages and the order of returned names.
 The Rust callback keeps references to the original strings.
+
+## Book loan ordering
+
+Five extracted public methods run against a book that logs every
+request. The raw read can use the graph without a book. On a
+settled read a failed head ends the query before a pending or
+value read. A pending value requires the comparison with the
+stand-in from op 51. The account probe checks an absent seal
+and an existing seal before and after the enabling call.
+The adapter forwards the mutable borrow only during enable.
+The data provider still holds the typed values and seals.

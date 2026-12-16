@@ -329,27 +329,27 @@ impl Session {
         state.open_modals.take();
     }
 """)
-    # Each query uses the first match in its corresponding declaration
-    # table. The graph still owns the cells and message strings.
+    shutil.copyfile(Path(__file__).with_name("book_bridge.rs"), directory / "book_bridge.rs")
     text = hooks.read_text()
-    for method in ["resource_asked_by_name", "resource_by_name",
-                   "resource_settled_value"]:
-        start = text.index("    pub fn " + method + "(")
-        end = text.index("\n    }", start)
-        body = text[start:end]
-        lookup = "let index = self" if method == "resource_by_name" else "let (index, _) = self"
-        assert body.count(lookup) == 1
-        left = body.index(lookup)
-        table = "resources"
-        body = body[:left] + f"""let index = self.port.named(name,
-            self.plan.{table}.iter().map(|row| (self.plan.str(row.name), false)))? as usize""" + body[body.index(";", left):]
-        if method == "resource_settled_value":
-            body = body[:body.index("        if failed {")] + body[body.index("        let pending ="): ]
-            body = body[:body.index("        if pending && value")] + """
-        self.port.resource_visible(pending, failed, value, || data.stand_in(index))
-            .then_some(value)"""
-        text = text[:start] + body + text[end:]
-    hooks.write_text(text)
+    for name, body in [
+        ("resource_asked_by_name", '        self.book_view(0, name)?.arguments'),
+        ("resource_by_name", '        self.book_view(1, name)?.value'),
+        ("resource_settled_value", '        self.book_view(2, name)?.value'),
+        ("account_seal", '        self.book_view(3, "")?.seal'),
+        ("enable_accounts", """        let mut cursor = [0; 2];
+        match self.book_step(4, 0, &mut cursor) {
+            0 => None,
+            8 => {
+                let seal = self.state.as_mut().unwrap().data.as_mut().unwrap().enable_accounts();
+                assert_eq!(self.book_step(4, 2, &mut cursor), 9);
+                Some(seal)
+            }
+            code => panic!("enable account request {code}"),
+        }"""),
+    ]:
+        start = text.index(" {\n", text.index("    pub fn " + name + "(")) + 3
+        text = text[:start] + body + text[text.index("\n    }", start):]
+    hooks.write_text(text + '\ninclude!("book_bridge.rs");\n')
     shutil.copyfile(Path(__file__).with_name("snapshot_bridge.rs"), directory / "snapshot_bridge.rs")
     text = hooks.read_text()
     for name, body in [
