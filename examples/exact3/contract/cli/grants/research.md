@@ -88,3 +88,48 @@ library implementation was needed. Rust still converts the syntax tree
 and tables into rows, executes requested OS operations, allocates backing
 memory and constructs public owned results. The grant algorithms use
 call-local loans, with u32 indexing and no persistent cache.
+
+## Smaller lexer loans
+
+Every emitted row requires at least two input bytes for delimiters, including
+an empty template fragment. Reserving two u32 words per source byte suffices
+for four words per literal. The [second run](oracle/bench-final.csv) with
+that bound reduced extra peak live heap through the adapter to 3,604 bytes
+from 4,756. Rust still used 827 bytes. The paired median time ratio was 1.58.
+The separate medians were 46.44 ms for Rust, 85.57 ms through K and 47.49 ms
+for the Rust control. Load averages were 150.19, 168.90 and 184.59. Even
+the control varied from 24.43 to 76.24 ms. These measurements establish
+the heap improvement on this corpus. Timing remains too noisy to attribute
+a speed change to the allocation bound.
+
+## Differential results
+
+The runner regenerates 914 reader rows and 505 application rows from
+Rust. Additional tests exercise store state and short loans. All 1,950
+named cases passed on each of optimized native, ASan/UBSan, Pilot and
+Wasm. The two revised comparison helpers passed 252 literal and 208
+use cases on Wasm. The publication and statement tests share one Wasm
+instance. The 18 negative controls caught six early returns, six calls
+returning the correct Rust result without invoking K, and six skipped
+or altered intermediate operations.
+
+| Seed | Inputs | Extra observations |
+|---|---:|---|
+| 9aa8ede7 | 1,000,000 per reader | 528,620 uncertain lexes, 748,725 uncertain decodes, 399,457 uncertain key results and 100,000 extra malformed byte probes |
+| fc1da8e2 | 1,000,000 application inputs | 93,807 dependency cases, 350,021 lists, 167,571 malformed byte inputs, 295,049 imports and 303,245 kept cases |
+| 1435e009 | 1,000,000 directory entries | 544,683 skipped, 363,681 directories, 91,636 sources and 99,982 invalid UTF-8 names |
+
+The entry categories partition the inputs except for the overlapping
+invalid names. The real filesystem comparison matched 1,138 cases and
+2,246 warnings. Each seeded lexer result also checked the accumulated
+prefix, including the 100,000 malformed attempts.
+
+The mutation audit tried 40 changes with seed 1 for each of 14 modules.
+Of 560, the tests rejected 546. The [ledger](mutation-survivors.tsv)
+explains all 14 equivalent survivors. There were no timeouts. The five
+new or changed test programs for tokens, keywords, literals, uses and
+collect rejected 196 of 200 on 3214567e. The nine unchanged samples
+retain the older 335a4d45 pin and rejected 350 of 360. Their previous
+evidence comes from revision 03cc742837. The check compares the current
+input hashes to that revision's staged hashes, retaining any distinction
+between a previously sampled and a refreshed import closure.
