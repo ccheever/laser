@@ -111,7 +111,13 @@ the cross-target and mutation checks without the Cargo suites.
 Source the lane environment and supply RUST_TREE if it differs from
 the lane copy. All Cargo calls are offline and locked. The default
 command builds both targets, verifies the recorded answers, checks
-the mutations and runs the integrated suites. It records the failing
+the mutations and runs the integrated suites. Both the default
+and unit commands compare two million span results against the
+pinned Rust range helper and String::from_utf8. The deterministic
+generator in oracle/spans.rs prints the first mismatch. The two
+checks cover byte slicing, UTF-8, destination length and retention.
+Entry validation and complete scene application are outside this
+comparison. It records the failing
 stock contract build and the full adapted build. When the latter
 fails it runs the other targets separately. Exit status stays nonzero
 on the fixture error. See [blockers](BLOCKERS.md).
@@ -140,7 +146,10 @@ on the fixture error. See [blockers](BLOCKERS.md).
   and repeat for publish.lsrk. The recorded trials use the default
   sample of 40 edits per file.
 
-Count local production code with `wc -l rows.lsrk publisher.lsrk
-publish.lsrk`. The sibling providers and unchanged vendor files are
-dependencies. All oracle files, private test methods in inspect.lsrk,
-generated bindings and reproductions are test or integration support.
+The local implementation totals 989 K lines in rows.lsrk,
+publisher.lsrk and publish.lsrk. Sibling providers and unchanged
+vendor files are dependencies. The adapter totals 692 Rust and
+231 Python lines. Other oracle support including check.sh totals
+398 Rust, 773 Python, 788 K, 16 shell and 14 JavaScript lines.
+Reproductions add 21 K and nine shell lines. Counts use wc -l and
+exclude generated bindings, test inputs and stock Rust bodies.

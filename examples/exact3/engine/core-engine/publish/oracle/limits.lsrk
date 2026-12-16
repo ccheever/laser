@@ -692,11 +692,11 @@ fn test_ce_publish_displacement() -> bool:
 fn test_ce_publish_internals() -> bool:
 	if not ce_publish_before(a:3,b:4294967299) or ce_publish_before(a:4294967299,b:3): return false
 	var v: CePublishView=CePublishView()
-	if not v.open(generation:2): return false
+	if v.active()!=0 or not v.open(generation:2): return false
 	if v.offer(generation:2,kind:0,previous:false,native:true,navigation:false,stacking:false)!=1: return false
-	if v.navigation_at(i:0)!=0 or v.finish(id:1,accepted:true)!=2: return false
-	if v.offer(generation:2,kind:1,previous:true,native:true,navigation:true,stacking:false)!=2: return false
-	if v.navigation_at(i:1)!=2: return false
+	if v.options_at(i:0)!=0 or v.finish(id:1,accepted:true)!=2: return false
+	if v.offer(generation:2,kind:1,previous:true,native:true,navigation:true,stacking:true)!=2: return false
+	if v.options_at(i:1)!=8589934594: return false
 	if not v.unlink_receiver() or v.refuse(revision:3) or v.refused_count()!=0: return false
 	for i in 0..<3:
 		if not v.add(resolved:true,tag:2,target:0,payload:i+1): return false

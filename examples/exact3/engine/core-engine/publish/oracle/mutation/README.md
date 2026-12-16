@@ -69,3 +69,12 @@ we reran the exact edit from the TSV with the additional probes.
   310, 340 and 383 each failed with 230/231 passing. inspect.lsrk
   supplies private methods only in the test build. Replays used
   the later command displacement fix, below those four lines.
+* view-final.tsv sampled the controller after the displacement fix.
+  There were 38 refusals, two survivors and no timeouts. The private
+  probe now observes stacking alongside navigation and queries an
+  unopened view. Setting stacking unconditionally on line 311 returned
+  the wrong options. Removing the empty-view guard on line 334 caused
+  an arena bounds trap. Each replay failed test_ce_publish_internals
+  with 230/231 passing on all three arms. The strengthened positive
+  suite passed 231/231 including Wasm. These are targeted replays of
+  the original edits. The TSV files preserve the first outcomes.

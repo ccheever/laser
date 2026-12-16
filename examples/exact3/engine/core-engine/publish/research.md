@@ -229,7 +229,7 @@ read and write, with the same import, status, count and result checks.
 
 ## Controller and projection after Update 6
 
-[observed] The latest check uses the 3214567e compiler. The production
+[observed] The Update 6 check used the 3214567e compiler. The production
 join has one definition per symbol across 185 inputs. For standalone
 checks the byte-identical engine/pairs, scene/types and scene/row_pairs
 sources provide the default matcher. K selects the pair source,
@@ -292,3 +292,93 @@ and the stable-order benchmark gives no bound on reorders, large
 text packets or whole-engine latency. A typed provider for scene and
 a registered callback loan are prerequisites to a shipping comparison.
 No adoption, compiler edit or language proposal is part of this run.
+
+## Shared publication services
+
+[observed] At 03cc742837 the lead's types and five shared modules
+supply all 18 listed publication interfaces. The standalone owner
+build checks every imported name before flattening the providers.
+The combined assembler resolves the imports normally. The 128-input
+publication dependency graph type checked. The all-group assembly
+failed on the duplicate CeProjection described in BLOCKERS.md.
+
+[observed] CeShown moved the snapshot handle, fold selection, part
+order and detach operation into K. A failed application still releases
+the whole detached batch. ce_children_append and ce_children_at bound
+child ranges. K compares roots. The actual Snapshot, typed Side
+comparison, unpacking and application require Rust. The adapter still
+uses temporary buffers and the host retains the six receipt words.
+
+[observed] CePublishView has separate sessions for independent object
+lifetimes. K now selects collector registrations, admits or discards
+projection candidates, keeps the coverage cache and refusal history
+and tracks pending, resolved and in-flight command counts. It grants
+dialog receipts independently of host commands. An acknowledged flight
+can still be undelivered when a new nonempty batch arrives. Binding
+that batch initially refused. The fixed controller first discards the
+matching old prefix and returns its count with the grant. The
+displacement probe also checks an intervening empty batch.
+
+[observed] The route provider orders visits and marks pushed entries.
+K binds a loan over the occupied prefix, checks URL spans and returns
+the Entry source and push status. Rust still builds typed maps and
+executes the registered application collector. CeProjectionLoan,
+CeStaged and CeBuilt identify the projection by slot. They do not
+contain the installed objects. The structural and in-place paths
+borrow the old projection when acquiring a token. Its optional native
+fields can differ from those of the candidate. Typed installation is
+still external, and the tokens alone cannot prove that the installed
+payloads match. The arena grows per offer. See NOTES.md for the
+missing ownership and retirement operations.
+
+[observed] On 3214567e both targets approved 678 sites and kept 461
+dynamic checks. All 231 cases passed on optimized native, sanitized
+native, Pilot and Wasm. All 57 directed faults were refused. Three
+samples of 40 mutations exposed nine gaps in the probes. Each exact
+edit failed on replay after the additions in oracle/mutation/README.md.
+The final two private observations were rerun with the same production
+source digest in the unit command.
+
+[observed] Two actual substitutions used a separate projection build.
+A real queue settlement of 1 or 2 was replaced by 3 and a successful
+projection finish of 2 by 1. Both unmodified Rust tests passed before
+the replacement and failed after it. A second trace marker proved the
+substitution ran. The two observed failures were "internal error:
+entered unreachable code" and "invalid publication loan". Restoring
+the binding is unconditional. These experiments demonstrate consumption
+of two results. The operation omission checks separately test whether
+each required return was recorded for the case.
+
+[observed] The two byte readers each saw 1,000,000 seeded inputs
+including all single bytes, mixed valid and malformed sequences,
+control characters, line breaks, zero lengths, offsets near 2^32,
+and 4096-byte runs. The copy accepted 309559 and refused 690441.
+The queue accepted 316907 and refused 683093. Some output loans
+were too short for copying. The queue had no such output constraint.
+Every accepted packet was read back and every refusal left the queue
+empty. The oracle takes range from scene/src/sides.rs and uses Rust's
+String::from_utf8 as in that file. These observations cover the
+adapter's byte spans. Complete scene error text, huge allocations,
+deep application state and every host guard remain open.
+
+## Measurements with shared services
+
+[observed] For the same 128-child publication cycle, the paired
+bridge/Rust median was 0.5973 with bootstrap interval [0.5960, 0.6057].
+The Rust repeat/Rust control was 1.2185 [0.9886, 2.6448]. For receipts
+the median was 1.1017 [0.8958, 1.1130] and the control was 0.9981
+[0.2247, 1.1093]. The receipt state still uses 48 bytes against 40.
+The shared machine produced large control variation. The publication
+benchmark exercises the publisher and its Rust bridge. It excludes
+full engine projection, installation and arbitrary application callbacks.
+
+[observed] The metered cycle produced checksum 158. Rust made 290
+requests totaling 177024 bytes. The bridge made 148 totaling 162100
+including eight K runtime requests for 16384 bytes. The 4096-word
+control produced six requests for 129024 bytes. Cumulative bridge
+requests rose by 24 and bytes by 25712 since the previous owner
+measurement. Peak memory and the projection arena are unmeasured.
+
+[inferred] Keep shipping Rust. Receipt parity remains unresolved,
+the publication control is noisy and no integrated engine speedup
+has been established. Neither production row qualifies for adoption.

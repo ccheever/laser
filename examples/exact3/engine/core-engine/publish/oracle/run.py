@@ -129,6 +129,7 @@ def main():
     bad.write_text(packet)
     failed=run(laser,'test',bad,negative=True)
     assert set(re.findall(r'FAIL (test_ce_\w+): pilot=Ok\(0\)',failed))==set(denied),failed[-2000:]
+    subprocess.run([sys.executable,'-B','oracle/spans.py'],check=True)
     report=dict(base=copies,host=platform.platform(),compiler=run(laser,'--version').strip(),
         rustc=run('rustc','--version').strip(),exact3=os.environ['EXACT3_PIN'],
         sha256=hashlib.sha256(source.encode()).hexdigest(),
