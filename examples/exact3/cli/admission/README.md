@@ -52,6 +52,9 @@ once. A reply is 0 for success, 1 for collision, 2 for interruption,
 | 8 | Unlink the sibling |
 | 0 | Return success, the saved I/O error, exhaustion or a zero write |
 
+xcli_format_completion checks a pending operation against the shared
+completion record. A success carries a formatted text offset. A failure
+carries a diagnostic handle, optional path and a four-word span.
 The adapter still calls Contract's format_source_at. Its Rust dependency
 owns the actual Slate formatting and any imported style lookup. K owns
 the CLI choices and the replacement. The final JSON value is decoded
@@ -71,6 +74,9 @@ including retries on interruption. The final word selects a valid
 string, the saved I/O error or a K InvalidData message. The byte limit
 is inclusive. One extra byte proves overflow. The host supplies the
 read operation, the Vec backing the loan and Rust error construction.
+
+xcli_buffer_index validates the complete row range and indexes the text
+offsets in declaration order before the first session lookup.
 
 xcli_check_buffers validates the entire document before publishing
 a count and pairs of length-prefixed path and source bytes. Zero asks
@@ -149,6 +155,10 @@ through cleanup.
 For inspection the host loans the manifest, compact typed release,
 artifact name, ordered entry and command names, routes and grants.
 xcli_module_inspect constructs links, display, result and receipt.
+xcli_inspection_receipt checks the selected local links, release slot
+and optional output before authorizing publication. xcli_module_syntax
+recovers the parser message and position. xcli_manifest_error maps
+that failure to inspection or the locked create protocol.
 If a receipt is due, xcli_module_receipt requests temporary creation,
 writes, publication without clobbering and cleanup as operations 1–4.
 Start with three zero words. Report interruption as 2 and errors as
@@ -158,7 +168,7 @@ The provider declarations in admission/vendor/schema are unchanged
 copies from modules/schema, including its vendor/base/codec.lsrk.
 The join selects the dependencies of five functions without copying
 the provider's unrelated handlers. Rust still supplies Contract
-compilation, provider inspection, release projection, serde diagnostics,
+compilation, provider inspection, release projection,
 temporary file primitives and conversion to the foreign outcome type.
 
 ## Check reports
@@ -173,6 +183,11 @@ actual and expected values, located hole, optional range, repair
 selection and display line. K requests the existing edit records or
 supplies the explanation command. A missing source produces no range.
 
+xcli_admission_plan selects the collection provider, link operation,
+style column and host callback. xcli_diagnostic_edit projects v1 file
+and replacement lists into declaration order, retaining 64-bit ranges.
+xcli_accumulate freezes previous findings before the first host callback.
+xcli_refuse suppresses a duplicate or adds one finding and one error.
 xcli_check_target returns an error increment followed by a line.
 xcli_check_report accepts the ordered holes and lines as two lists
 of length-prefixed strings and returns a length-prefixed JSON result

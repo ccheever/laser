@@ -61,3 +61,29 @@ pub fn test_xcli_edits() -> bool:
 	row.applicability=3
 	if xcli_diagnostic_edit(row:,b:,edit dst: d.as_mut_slice())!=0: return false
 	return not xcli_loan_text(b: b"....\x01\x00\x00\x00\xff",at: 4)
+
+pub fn test_xcli_frozen_counts() -> bool:
+	var s=XcliReportAccumulator(findings: 1,lines: 1,holes: 1,previous: 0,errors: 1,ok: 0)
+	if xcli_accumulate(edit state: s,phase: 3,findings: 1,lines: 1,holes: 1,errors: 1): return false
+	if xcli_accumulate(edit state: s,phase: 0,findings: 0,lines: 1,holes: 1,errors: 1): return false
+	if xcli_accumulate(edit state: s,phase: 0,findings: 1,lines: 0,holes: 1,errors: 1): return false
+	if xcli_accumulate(edit state: s,phase: 0,findings: 1,lines: 1,holes: 0,errors: 1): return false
+	if xcli_accumulate(edit state: s,phase: 0,findings: 1,lines: 1,holes: 1,errors: 0): return false
+	s.ok=2
+	if xcli_accumulate(edit state: s,phase: 0,findings: 1,lines: 1,holes: 1,errors: 1): return false
+	s.ok=0
+	s.lines=~0
+	if xcli_target_finding(edit state: s,errors: 0): return false
+	s.lines=1
+	s.findings=~0
+	return not xcli_target_finding(edit state: s,errors: 0)
+
+pub fn test_xcli_edit_capacity() -> bool:
+	facets fuel
+	let row=XcliDiagnosticEdit(title: 4,applicability: 0,files: 8)
+	let empty=b"....\x00\x00\x00\x00\x00\x00\x00\x00"
+	var d: FixedArray[u64,3]=fixed_new()
+	if xcli_diagnostic_edit(row:,b: empty,edit dst: d.as_mut_slice())!=3: return false
+	let reversed=b"....\x00\x00\x00\x00\x01\x00\x00\x00\x10\x00\x00\x00\x04\x00\x00\x00\x04\x00\x00\x00\x1c\x00\x00\x00\x01\x00\x00\x00\x24\x00\x00\x00\x02\x00\x00\x00\x01\x00\x00\x00\x01\x00\x00\x00\x01\x00\x00\x00\x04\x00\x00\x00"
+	var full: FixedArray[u64,9]=fixed_new()
+	return xcli_diagnostic_edit(row:,b: reversed,edit dst: full.as_mut_slice())==0

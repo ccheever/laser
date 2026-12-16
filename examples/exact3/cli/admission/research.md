@@ -730,3 +730,50 @@ both Lean builds. These are the results through the Wasm stage.
 The Cargo differential, remaining seeded checks and joint stock
 and adapter suites are separate gates. No outcome from them is
 inferred from the K results.
+
+## Shared transfer consumers
+
+The four changed handlers use the declarations in shared/cli_transfers.lsrk
+and the existing Contract request and completion calls. The staged Rust
+client packs string lengths, offsets, row lists and provider handles. In
+particular, an absent string has offset zero and present empty text has a
+real four-byte length. Fixed-width edit rows preserve byte offsets above
+4 GiB. The containing loan still has the u32 length limit.
+
+Run `./check.sh transfers` for the nine boundary tests on the optimized,
+sanitized and Pilot arms. Run `./check.sh transfer-native` for the Rust
+comparisons and `./check.sh transfer-sample` for the Wasm corpus. The latter
+two select the admission functions and their transitive dependencies from
+the lead's joined source. The regular check keeps the full join. The
+focused build excludes the unrelated TOML diagnostic module that fails
+the full native and Wasm certification at integration commit 31a620780c.
+
+The native run used the release serde and serde_json artifacts named in
+this lane's Cargo JSON log. The edit and adapter controls reused the same
+compiled static library and ABI. See transfer-native.json for commands.
+The generated buffer sets and manifests each cover 1,000,000 cases. The
+manifest comparison includes 171,596 syntax errors and checks the original
+message, line and column. The edit comparison uses the original to_diag_fix
+and rel_display bodies and 1,000,000 generated fixes. The formatter checks
+1,000,000 typed completions with a projected provider. This measures phase
+and span transfer only. It does not run Contract's formatter. Six pairs of
+controls change the observable result when a call is omitted or replaced.
+The results do not cover every adapter entry or the unmodified CLI suites.
+
+The first check_transfer.lsrk kmutate run rejected 34 of 40 faults with no
+timeouts. Its six surviving changes exposed missing tests for an exact fit,
+reversed intervals and report guards. Keep check-transfer-mutations.tsv as
+the original result. The updated tests exercise those cases. The focused
+Wasm sweep replays the survivors, expanding indistinguishable operator
+columns on the same line. Eight of the ten variants returned a different
+answer and two raised overflow traps. The module, formatter and buffer
+sweeps each rejected ten changes. A single Wasm compilation gives each
+variant its own function names. Each process runs one variant and the
+unchanged variant must pass. See the four transfer-sweep JSON files for
+source hashes and each substitution. `XCLI_SWEEP=1 ./check.sh transfers`
+verifies them. `XCLI_SWEEP=kmutate ./check.sh transfers check` runs the full
+40-fault check sweep again.
+
+The full and focused builds have different sets of functions. Compare
+Lean totals only for identical scopes. No source status or test replay
+status changes from these measurements.

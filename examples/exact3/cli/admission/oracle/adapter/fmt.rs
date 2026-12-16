@@ -90,7 +90,7 @@ pub fn run(request: &Request) -> Outcome {
                             source: error
                                 .file
                                 .as_ref()
-                                .map_or(0, |p| b.string(&Path::new(p).to_string_lossy())),
+                                .map_or(0, |p| b.string(&p.to_string_lossy())),
                             span: b.words(&[span.line, span.col, span.end_col, span.source_id]),
                             ..Default::default()
                         }

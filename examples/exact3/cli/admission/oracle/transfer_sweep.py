@@ -2,7 +2,19 @@
 import hashlib, json, os, re, subprocess
 from pathlib import Path
 
+# kmutate reports the operator and line, not the column. Replay every
+# possible surviving column on each multi-condition line.
+def guards(line):
+    args=line.split(' or ')
+    return [(a+' or '+b,a+' and '+b) for a,b in zip(args,args[1:])]
+
 faults={
+    'check': [
+        ('count>(dst.len-3)/3','count>=(dst.len-3)/3'),
+        ('change.first>change.end or not xcli_loan_text(b:,at: change.text)','false'),
+        *guards('phase>2 or state.ok>1 or findings<state.findings or lines<state.lines or holes<state.holes or errors<state.errors'),
+        *guards('errors>1 or state.errors>~0-errors or state.findings==~0 or state.lines==~0'),
+    ],
     'buffer': [
         ('b.len<4','b.len<=4'),
         ('b.read_u32_le(0)!=set.count','b.read_u32_le(0)==set.count'),
@@ -75,7 +87,10 @@ def run(root,w,name):
     subprocess.run(args,cwd=w,check=True)
     for j,fault in enumerate([None]+faults[name]):
         result=subprocess.run(['node',cli,str(j)],cwd=w)
-        if result.returncode!=(1 if j else 0): raise AssertionError((fault,result.returncode))
+        if j and result.returncode==3:
+            report.setdefault('traps',[]).append(j)
+        elif result.returncode!=(1 if j else 0):
+            raise AssertionError((fault,result.returncode))
         if j: results.append(fault)
     dest.write_text(json.dumps(report,indent=2)+'\n')
     return 0

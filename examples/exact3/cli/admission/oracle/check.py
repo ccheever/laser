@@ -13,12 +13,23 @@ if mode=='integration':
     suites(run,join,Path('admission/oracle').resolve())
     shutil.rmtree(run.work)
     sys.exit(0)
-assert mode in ('all','k','bench','sample','seams')
+assert mode in ('all','k','bench','sample','seams','transfer-native','transfer-sample')
 w,report=run.work,run.report
 oracle=Path('admission/oracle').resolve()
 print(w,flush=True)
 join.stitch(w,[r for r in join.groups() if r['group'] in ('manual','parse','admission','catalog','fix')])
 body=(w/'joined.lsrk').read_text()
+if mode in ('transfer-native','transfer-sample'):
+    import transfer_native
+    body=transfer_native.select(body,oracle.parent)
+    if mode=='transfer-native':
+        run.build(body)
+        print('Lean',report['lean'],flush=True)
+        transfer_native.exercise(run,oracle,w)
+        (oracle.parent/'transfer-native.json').write_text(json.dumps(report,indent=2)+'\n')
+        shutil.rmtree(w)
+        sys.exit(0)
+    mode='sample'
 if mode in ('all','bench','seams'):
     assert collect.harvest(run.tree,w)==collect.table.read_bytes()
     report['collector_events']=len(collect.table.read_text().splitlines())
@@ -91,7 +102,7 @@ if mode!='bench':
         edges='\n'.join((oracle/file).read_text() for file in ('capacity_edges.lsrk','site_map_vectors.lsrk'))
         report['tests']=run.replay(small,edges+'\n'+collect.replay())
         report['scope']='Full Wasm vectors and focused site map, event and capacity replay'
-        (oracle.parent/'sample-comparison.json').write_text(json.dumps(report,indent=2)+'\n')
+        (oracle.parent/('transfer-sample.json' if sys.argv[1:]==['transfer-sample'] else 'sample-comparison.json')).write_text(json.dumps(report,indent=2)+'\n')
 if mode in ('all','bench'):
     os.environ['XCLI_BINDINGS']=str(w/'abi/manual.rs')
     report['rustc']=run.run('rustc','--version').strip()

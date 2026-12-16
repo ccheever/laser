@@ -35,6 +35,6 @@ duplicate and missing keys, expected types, unknown keys, and byte offsets
 for both object and sequence shapes. Compilation still needs the graph
 driver above.
 
-The joined Wasm build at 31a620780c fails in catalog/vendor/base/position.lsrk
+The joined native and Wasm builds at 31a620780c fail in catalog/vendor/base/position.lsrk
 on the no_alloc certification for base_toml_position with the lane compiler
 3214567e. Please check the catalog vendor against the active compiler.

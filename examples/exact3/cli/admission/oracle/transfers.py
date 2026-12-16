@@ -32,11 +32,11 @@ def check(name, sweep):
         (Path(tmp)/'support.lsrk').write_text(support)
         command = f'cat {source} support.lsrk {name}_transfer_edges.lsrk > edges.lsrk && "$LASER" test edges.lsrk --json'
         if sweep:
-            if name!="check":
-                import transfer_sweep
-                return transfer_sweep.run(root,Path(tmp),name)
-            return subprocess.call(['kmutate',source,'--root','.', '--run',command,'--jobs','1',
-                                    '--max','40','--out',str(root/(name+'-transfer-mutations.tsv'))],cwd=tmp)
+            if name=='check' and sweep=='kmutate':
+                return subprocess.call(['kmutate',source,'--root','.', '--run',command,'--jobs','1',
+                                        '--max','40','--out',str(root/(name+'-transfer-mutations.tsv'))],cwd=tmp)
+            import transfer_sweep
+            return transfer_sweep.run(root,Path(tmp),name)
         return subprocess.call(command,cwd=tmp,shell=True)
 
 if __name__=='__main__':
