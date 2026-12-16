@@ -88,3 +88,40 @@ records, ledgers and normalized output matched over 482 tests per
 engine. All 99 source substitutions, 33 runtime omissions including
 lookup and 74 discarded results were refused. The audited coverage
 statuses and rungs are unchanged.
+
+## Follow-up on the partial CLI row
+
+The adapted driver now lends result rows and payloads to workers.lsrk.
+K publishes the state of each job, checks the row set before return
+and handles a disconnect in two steps so that it can record the exit
+status. Rust still controls process handles, locks, thread and pipe
+lifetimes, physical allocation, I/O and final report assembly.
+
+The first worker sample refused 37 of 40 edits. One survivor appended
+the rest of a reply to every failure. Rust ignores extra fields for
+Failed and retains them for Refused. The new test_jobs_answer_14
+checks the former, test_jobs_answer_3 the latter. The repeat sample
+refused 38 of 40. Both remaining edits flip an ignored argument on an
+event that returns before inspecting it. See mutation-survivors.tsv.
+The worker sweep uses oracle/worker_stage.py workers fast and full with
+the same limits as above. The combined repeat samples for the four
+edited inputs refused 157 of 160, including the nine bounded runs.
+
+## Final verification
+
+A clean archive passed sh check.sh from a different working directory
+on compiler 3214567e49a7. Lean approved 1,248 of 1,912 sites with
+664 residual checks. All four backends passed 489 tests. A separate
+replay with RUST_TREE unset passed all 489 on the three native arms.
+The Rust differential ran one million cases for each of 18 operations.
+All 64 targeted edits and the separate fixture edit failed.
+
+The original and mixed runs each passed the same 41 unmodified cases.
+Both engines matched across 482 records apiece, normalized output, ledger
+and six command errors. The child probe matched for one and two workers,
+including the exit status, and matched on timeout. The source check
+rejected 72 restorations and 29 disabled helpers before Rust type
+checking. At runtime 33 omissions failed unmodified tests and two more
+failed the worker probe. Each of the 74 bindings observed in the stock
+tests had a failing witness when its result was discarded. See
+[evidence.json](evidence.json) for the counts and individual controls.

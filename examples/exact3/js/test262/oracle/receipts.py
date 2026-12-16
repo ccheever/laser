@@ -14,8 +14,12 @@ def digest(data):
 
 
 def receipt(root, module, tsv):
-    data = inputs(root, module)
-    runner = ('oracle/sweep_stage.py', 'oracle/wasm.js')
+    if module == "workers":
+        from worker_stage import inputs as worker_inputs
+        data = worker_inputs(root, module)
+    else:
+        data = inputs(root, module)
+    runner = ('oracle/worker_stage.py' if module == 'workers' else 'oracle/sweep_stage.py', 'oracle/wasm.js')
     for path in runner:
         data[path] = (root/path).read_bytes()
     for path in (root/'vendor').rglob('*.lsrk'):
@@ -36,7 +40,7 @@ def receipt(root, module, tsv):
 
 def verify():
     result = {}
-    for module in ['meta', 'stream', 'bytes']:
+    for module in ['meta', 'stream', 'bytes', 'workers']:
         base = Path('oracle/audit')/module
         expected = json.loads(base.with_suffix('.json').read_text())
         actual = receipt(Path('.'), module, base.with_suffix('.tsv'))

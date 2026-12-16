@@ -224,6 +224,7 @@ fn vectors() {
     engine_cases();
     profile_vectors();
     wire_cases();
+    worker_vectors();
     report_cases();
     suite_cases();
     let inputs=["no block","/*---","/*---\n---*/","/*---\nnegative:\n  type: E\n---*/","/*---\nnegative:\n  phase: later\n  type: E\n---*/","/*---negative:\n  phase: resolution\n---*/","/*---\nfeatures: [a,\n  b]\nflags: [raw]\n---*/","// c\n/*---\nesid: x\ndescription: |\n  flags: [noStrict]\nincludes: [compareArray.js, propertyHelper.js]\nflags: [onlyStrict, async]\nfeatures:\n  - Symbol\n  - 'class-fields-public'\nnegative:\n  phase: parse\n  type: SyntaxError\n---*/\n","/*---\nflags: onlyStrict # x\nfeatures:\n\n  - ''\nnegative:\n  phase: runtime\n  type: T\n---*/","/*---negative:\n\tphase: resolution\n\ttype: Error\n---*/","// a\n/* b */ 'use strict';","\"use strict\"\n[0]","var x; 'use strict';","/*//","//","/* hi */\u{2003}'use strict'","/*---flags: [axy,'',b]\nincludes: a\nfeatures: []---*/",

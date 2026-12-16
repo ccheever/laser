@@ -5,13 +5,13 @@
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rung1": {
     "command": "laser build t262.lsrk --release --lean --emit-abi . --static-lib libt262.a",
-    "approved": 1226,
-    "residual": 661,
+    "approved": 1248,
+    "residual": 664,
     "generated_by": "3214567e49a7"
   },
   "rung2": {
     "command": "laser test tests.lsrk --json",
-    "tests": 471,
+    "tests": 489,
     "paths": 611,
     "harvest": "cargo rustc --offline --locked --release --example harvest -- -L DIR -lstatic=t262",
     "vectors": [
@@ -28,8 +28,8 @@
     "mutations_refused": 1,
     "committed_cases": {
       "engine": 269,
-      "vectors": 125,
-      "private": 51
+      "vectors": 140,
+      "private": 54
     },
     "arithmetic_profiles": {
       "-C overflow-checks=yes -C debug-assertions=no": 5,
@@ -49,13 +49,14 @@
       "table",
       "reply",
       "read_reply",
+      "worker publication",
       "resolve",
       "flagged",
       "thrown",
       "profile global lookup",
       "realm export"
     ],
-    "faults_rejected": 62,
+    "faults_rejected": 64,
     "verified_sweep_inputs": {
       "meta": {
         "edits": 40,
@@ -71,15 +72,25 @@
         "edits": 40,
         "refused": 40,
         "table": "70520af94d822dcf59cb3246dc4211f3133f5ec1758b0608a02b0b246810732d"
+      },
+      "workers": {
+        "edits": 40,
+        "refused": 38,
+        "table": "d1d9945e0224099740006075fb8ec6d67af5f3ef02076b55da02f467771d891f"
       }
     }
   },
   "rung3": "no dependent",
   "wasm": {
     "command": "laser build tests.lsrk --release --lean --target=wasm32 -o tests.wasm && node oracle/wasm.js tests.wasm",
-    "passed": 471
+    "passed": 489
   },
   "reference": {
+    "worker_probe": [
+      "1 [Passed, Trapped(\"worker answered \\\"elsewhere\\\\tpassed\\\" for wrong\"), Passed, Trapped(\"worker wrote \\\"unexpected\\\"\"), Trapped(\"crash: exit status: 17\"), Refused(\"X\", \"why\"), Passed]",
+      "2 [Passed, Trapped(\"worker answered \\\"elsewhere\\\\tpassed\\\" for wrong\"), Passed, Trapped(\"worker wrote \\\"unexpected\\\"\"), Trapped(\"crash: exit status: 17\"), Refused(\"X\", \"why\"), Passed]",
+      "[TimedOut]"
+    ],
     "command": "cargo test --release --offline --locked -- --test-threads=2",
     "passed": [
       14,
@@ -95,6 +106,11 @@
     }
   },
   "integration": {
+    "worker_probe": [
+      "1 [Passed, Trapped(\"worker answered \\\"elsewhere\\\\tpassed\\\" for wrong\"), Passed, Trapped(\"worker wrote \\\"unexpected\\\"\"), Trapped(\"crash: exit status: 17\"), Refused(\"X\", \"why\"), Passed]",
+      "2 [Passed, Trapped(\"worker answered \\\"elsewhere\\\\tpassed\\\" for wrong\"), Passed, Trapped(\"worker wrote \\\"unexpected\\\"\"), Trapped(\"crash: exit status: 17\"), Refused(\"X\", \"why\"), Passed]",
+      "[TimedOut]"
+    ],
     "command": "cargo test --release --offline --locked -- --test-threads=2",
     "passed": [
       14,
@@ -191,6 +207,8 @@
           "cli.rs::launch_command#1",
           "cli.rs::dispatch#1",
           "cli.rs::encode_for#1",
+          "cli.rs::accept#1",
+          "cli.rs::project#1",
           "ibex3.rs::extend_loan#1",
           "ibex3.rs::record#1",
           "ibex3.rs::engine_name#1",
@@ -215,7 +233,7 @@
           "vm_api.rs::door#1"
         ]
       },
-      "entries": 99
+      "entries": 101
     },
     "skip_refused": [
       "retain",
@@ -250,7 +268,9 @@
       "thrown",
       "rejection",
       "format",
-      "on_graph"
+      "on_graph",
+      "accept",
+      "finished"
     ],
     "distinct_entries_per_test": {
       "ibex3_realm::a_graph_rejection_is_classified_by_where_it_arose": 37,
@@ -372,6 +392,6 @@
       "t262_workspace": "rules::a_refused_call_after_the_harness_is_unsupported"
     },
     "trace_command": "TEST_BINARY NAME --exact --nocapture with T262_TRACE=1",
-    "skip_command": "cargo test --release --offline --locked --no-run --message-format=json then TEST_BINARY NAME --exact with T262_SKIP"
+    "skip_command": "cargo test --release --offline --locked --no-run --message-format=json then TEST_BINARY NAME --exact or worker_probe with T262_SKIP"
   }
 }

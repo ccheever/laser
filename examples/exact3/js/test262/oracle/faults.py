@@ -61,6 +61,8 @@ def cases(code):
         ('vm_api','if request==5: return JV_STR','JV_STR','JV_NULL','limits_shapes'),
         ('vm_api','return plan_value_is_str(v)','return plan','return not plan','limits_shapes'),
         ('meta','rows[i+1]=p','rows[i+1]=p','rows[i+1]=p+1','meta_publish'),
+        ('workers','if event==2:', 'event==2','false','jobs_disconnect'),
+        ('workers','if tag==3: n=t262_put', 'tag==3','true','jobs_answer_14'),
         ('cli','cursor[0]=i+1','i+1','i','wire_claim'),
         ('cli','if cores==0: return 1','return 1','return 2','wire_options'),
         ('totals','if row[i]>0xffffffffffffffff-totals[i]', '>', '>=', 'report_merge'),

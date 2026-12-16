@@ -49,7 +49,8 @@ def check(run,work,root,cases):
         }
     }
     bindings=(work/'t262.rs').read_text()
-    for methods in targets.values():
+    worker_controls=['accept','finished']
+    for methods in [*targets.values(),worker_controls]:
         for name in methods:
             pattern=rf'(?m)^pub fn t262_{name}\(.*\{{\s*$'
             # Zero is a hit at the first flag. Return the missing sentinel
@@ -107,6 +108,17 @@ def check(run,work,root,cases):
             if proc.returncode!=101 or '1 failed' not in proc.stdout or test not in proc.stdout:
                 raise RuntimeError(f'{name} bypass status {proc.returncode}: {proc.stdout[-500:]}')
             refused.append(name)
+    # The original suites do not invoke the process driver. Exercise
+    # publication separately with the reference-matched worker example.
+    run('cargo','build','--release','--offline','--locked','--example','worker_probe',cwd=root)
+    probe=work.parent.parent/'release/examples/worker_probe'
+    run(probe,cwd=root)
+    for name in worker_controls:
+        proc=subprocess.run([probe],cwd=root,env=dict(os.environ,T262_SKIP=name),
+                            text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=120)
+        if proc.returncode!=101 or 'every test ran' not in proc.stdout:
+            raise RuntimeError(f'{name} bypass status {proc.returncode}: {proc.stdout[-500:]}')
+        refused.append(name)
     discarded={}
     for name in sorted(witnesses):
         for _,suite,test in sorted(witnesses[name]):

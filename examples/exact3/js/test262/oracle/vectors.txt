@@ -70,6 +70,96 @@ pub fn test_wire_error_5() -> bool:
 	var r: FixedArray[u32,3]=fixed_new()
 	let n=t262_read_reply(path:b"test/b.js",line:b"x\x22\x5c\x0d\x00",edit spans:r.as_mut_slice(),edit dst:d.as_mut_slice())
 	return n==7 and t262_eq(a:d.as_slice().take(r[0]),b:b"worker answered \x22x\x5c\x22\x5c\x5c\x5cr\x5c0\x22 for test/b.js")
+pub fn test_jobs_answer_0() -> bool:
+	var r: FixedArray[T262Answer,1]=fixed_new()
+	var d: FixedArray[u8,128]=fixed_new()
+	let action=t262_accept(edit rows:r.as_mut_slice(),index:0,event:0,path:b"x",line:b"x\x09passed",edit dst:d.as_mut_slice())
+	if action!=0 or r[0].state!=1 or r[0].split!=0 or r[0].used!=0: return false
+	return t262_finished(r.as_slice()) and d.as_slice().eq_at(0,b"")
+pub fn test_jobs_answer_1() -> bool:
+	var r: FixedArray[T262Answer,1]=fixed_new()
+	var d: FixedArray[u8,128]=fixed_new()
+	let action=t262_accept(edit rows:r.as_mut_slice(),index:0,event:0,path:b"x",line:b"x\x09passed-strict",edit dst:d.as_mut_slice())
+	if action!=0 or r[0].state!=2 or r[0].split!=0 or r[0].used!=0: return false
+	return t262_finished(r.as_slice()) and d.as_slice().eq_at(0,b"")
+pub fn test_jobs_answer_2() -> bool:
+	var r: FixedArray[T262Answer,1]=fixed_new()
+	var d: FixedArray[u8,128]=fixed_new()
+	let action=t262_accept(edit rows:r.as_mut_slice(),index:0,event:0,path:b"x",line:b"x\x09failed\x09m",edit dst:d.as_mut_slice())
+	if action!=0 or r[0].state!=3 or r[0].split!=1 or r[0].used!=1: return false
+	return t262_finished(r.as_slice()) and d.as_slice().eq_at(0,b"m")
+pub fn test_jobs_answer_3() -> bool:
+	var r: FixedArray[T262Answer,1]=fixed_new()
+	var d: FixedArray[u8,128]=fixed_new()
+	let action=t262_accept(edit rows:r.as_mut_slice(),index:0,event:0,path:b"x",line:b"x\x09refused\x09why\x09detail\x09more",edit dst:d.as_mut_slice())
+	if action!=0 or r[0].state!=4 or r[0].split!=3 or r[0].used!=14: return false
+	return t262_finished(r.as_slice()) and d.as_slice().eq_at(0,b"whydetail\x09more")
+pub fn test_jobs_answer_4() -> bool:
+	var r: FixedArray[T262Answer,1]=fixed_new()
+	var d: FixedArray[u8,128]=fixed_new()
+	let action=t262_accept(edit rows:r.as_mut_slice(),index:0,event:0,path:b"x",line:b"x\x09trapped\x09boom",edit dst:d.as_mut_slice())
+	if action!=0 or r[0].state!=5 or r[0].split!=4 or r[0].used!=4: return false
+	return t262_finished(r.as_slice()) and d.as_slice().eq_at(0,b"boom")
+pub fn test_jobs_answer_5() -> bool:
+	var r: FixedArray[T262Answer,1]=fixed_new()
+	var d: FixedArray[u8,128]=fixed_new()
+	let action=t262_accept(edit rows:r.as_mut_slice(),index:0,event:0,path:b"x",line:b"x\x09timed-out",edit dst:d.as_mut_slice())
+	if action!=0 or r[0].state!=6 or r[0].split!=0 or r[0].used!=0: return false
+	return t262_finished(r.as_slice()) and d.as_slice().eq_at(0,b"")
+pub fn test_jobs_answer_6() -> bool:
+	var r: FixedArray[T262Answer,1]=fixed_new()
+	var d: FixedArray[u8,128]=fixed_new()
+	let action=t262_accept(edit rows:r.as_mut_slice(),index:0,event:0,path:b"x",line:b"x\x09unsupported\x09f",edit dst:d.as_mut_slice())
+	if action!=0 or r[0].state!=7 or r[0].split!=1 or r[0].used!=1: return false
+	return t262_finished(r.as_slice()) and d.as_slice().eq_at(0,b"f")
+pub fn test_jobs_answer_7() -> bool:
+	var r: FixedArray[T262Answer,1]=fixed_new()
+	var d: FixedArray[u8,128]=fixed_new()
+	let action=t262_accept(edit rows:r.as_mut_slice(),index:0,event:0,path:b"x",line:b"x\x09bad",edit dst:d.as_mut_slice())
+	if action!=0 or r[0].state!=5 or r[0].split!=18 or r[0].used!=18: return false
+	return t262_finished(r.as_slice()) and d.as_slice().eq_at(0,b"worker wrote \x22bad\x22")
+pub fn test_jobs_answer_8() -> bool:
+	var r: FixedArray[T262Answer,1]=fixed_new()
+	var d: FixedArray[u8,128]=fixed_new()
+	let action=t262_accept(edit rows:r.as_mut_slice(),index:0,event:0,path:b"x",line:b"y\x09passed",edit dst:d.as_mut_slice())
+	if action!=1 or r[0].state!=5 or r[0].split!=33 or r[0].used!=33: return false
+	return t262_finished(r.as_slice()) and d.as_slice().eq_at(0,b"worker answered \x22y\x5ctpassed\x22 for x")
+pub fn test_jobs_answer_9() -> bool:
+	var r: FixedArray[T262Answer,1]=fixed_new()
+	var d: FixedArray[u8,128]=fixed_new()
+	let action=t262_accept(edit rows:r.as_mut_slice(),index:0,event:0,path:b"x",line:b"x\x09refused",edit dst:d.as_mut_slice())
+	if action!=0 or r[0].state!=4 or r[0].split!=0 or r[0].used!=0: return false
+	return t262_finished(r.as_slice()) and d.as_slice().eq_at(0,b"")
+pub fn test_jobs_answer_10() -> bool:
+	var r: FixedArray[T262Answer,1]=fixed_new()
+	var d: FixedArray[u8,128]=fixed_new()
+	let action=t262_accept(edit rows:r.as_mut_slice(),index:0,event:0,path:b"x",line:b"x\x09refused\x09X",edit dst:d.as_mut_slice())
+	if action!=0 or r[0].state!=4 or r[0].split!=1 or r[0].used!=1: return false
+	return t262_finished(r.as_slice()) and d.as_slice().eq_at(0,b"X")
+pub fn test_jobs_answer_11() -> bool:
+	var r: FixedArray[T262Answer,1]=fixed_new()
+	var d: FixedArray[u8,128]=fixed_new()
+	let action=t262_accept(edit rows:r.as_mut_slice(),index:0,event:0,path:b"x",line:b"x\x09failed\x09\xf0\x9f\x92\xa1",edit dst:d.as_mut_slice())
+	if action!=0 or r[0].state!=3 or r[0].split!=4 or r[0].used!=4: return false
+	return t262_finished(r.as_slice()) and d.as_slice().eq_at(0,b"\xf0\x9f\x92\xa1")
+pub fn test_jobs_answer_12() -> bool:
+	var r: FixedArray[T262Answer,1]=fixed_new()
+	var d: FixedArray[u8,128]=fixed_new()
+	let action=t262_accept(edit rows:r.as_mut_slice(),index:0,event:0,path:b"x",line:b"x\x09passed\x09ignored",edit dst:d.as_mut_slice())
+	if action!=0 or r[0].state!=1 or r[0].split!=0 or r[0].used!=0: return false
+	return t262_finished(r.as_slice()) and d.as_slice().eq_at(0,b"")
+pub fn test_jobs_answer_13() -> bool:
+	var r: FixedArray[T262Answer,1]=fixed_new()
+	var d: FixedArray[u8,128]=fixed_new()
+	let action=t262_accept(edit rows:r.as_mut_slice(),index:0,event:0,path:b"x",line:b"x\x09timed-out\x09ignored",edit dst:d.as_mut_slice())
+	if action!=0 or r[0].state!=6 or r[0].split!=0 or r[0].used!=0: return false
+	return t262_finished(r.as_slice()) and d.as_slice().eq_at(0,b"")
+pub fn test_jobs_answer_14() -> bool:
+	var r: FixedArray[T262Answer,1]=fixed_new()
+	var d: FixedArray[u8,128]=fixed_new()
+	let action=t262_accept(edit rows:r.as_mut_slice(),index:0,event:0,path:b"x",line:b"x\x09failed\x09m\x09ignored",edit dst:d.as_mut_slice())
+	if action!=0 or r[0].state!=3 or r[0].split!=1 or r[0].used!=1: return false
+	return t262_finished(r.as_slice()) and d.as_slice().eq_at(0,b"m")
 pub fn test_report_reason_0() -> bool:
 	var d: FixedArray[u8,512]=fixed_new()
 	let n=t262_reason(tag:0,code:b"",text:b"",edit dst:d.as_mut_slice())

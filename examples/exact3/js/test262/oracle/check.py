@@ -29,7 +29,7 @@ def replay(code):
     focus=env.get('T262_FOCUS','') if mode==['replay'] else focus_module
     cases=Path('oracle/engine.txt').read_text()+Path('oracle/vectors.txt').read_text()+Path('oracle/private.txt').read_text()
     if focus:
-        expr={'lib':'realm','run':'judge|mask|verdict','stream':'meta|refuse','meta':'meta|refuse','suite':'line|resolve|hash|sample','totals':'report','main':'wire','cli':'wire','order':'wire_order|wire_features','index':'engine','shared':'engine','ibex3':'engine','vm_api':'limits'}.get(focus,'.*')
+        expr={'lib':'realm','run':'judge|mask|verdict','stream':'meta|refuse','meta':'meta|refuse','suite':'line|resolve|hash|sample','totals':'report','main':'wire','workers':'jobs','cli':'wire|jobs','order':'wire_order|wire_features','index':'engine','shared':'engine','ibex3':'engine','vm_api':'limits'}.get(focus,'.*')
         cases=''.join(t for t in re.split('(?=pub fn test_)',cases) if re.match('pub fn test_('+expr+')',t))
     if not focus or focus in ('meta','stream','bytes'):
         code+=Path('oracle/pages.txt').read_text()
@@ -162,7 +162,7 @@ def main():
     assert evidence['rung2']['generated_per_entry']>=1_000_000
     evidence['rung2']['generated_operations']=[
         'parse','paged parse','opens_strict','paged opens_strict','flag','selected',
-        'directory','reason','ledger compare','table','reply','read_reply','resolve','flagged',
+        'directory','reason','ledger compare','table','reply','read_reply','worker publication','resolve','flagged',
         'thrown','profile global lookup','realm export']
     evidence['rung2']['faults_rejected']=faults.check(laser,work,code+Path('oracle/pages.txt').read_text().expandtabs(2))
     evidence['rung2']['verified_sweep_inputs']=receipts.verify()
@@ -177,7 +177,7 @@ def main():
     refused,entries,discarded=skip.check(run,work,a,reference[1])
     evidence['integration'].update(skip_refused=refused,distinct_entries_per_test=entries,discard_refused=discarded,
         trace_command='TEST_BINARY NAME --exact --nocapture with T262_TRACE=1')
-    evidence['integration']['skip_command']='cargo test --release --offline --locked --no-run --message-format=json then TEST_BINARY NAME --exact with T262_SKIP'
+    evidence['integration']['skip_command']='cargo test --release --offline --locked --no-run --message-format=json then TEST_BINARY NAME --exact or worker_probe with T262_SKIP'
     run('cargo','clean','--offline','--locked','--release','-p','exact-js-test262',cwd=a)
     print(evidence)
     Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
