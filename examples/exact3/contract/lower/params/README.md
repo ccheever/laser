@@ -41,7 +41,7 @@ build stages the sibling imports and runs 13 consumer tests.
 
 Scaffolding is excluded from implementation counts. The four Rust
 drivers have 2,713 lines and the adapter Rust files 1,452. The two
-adapter Python scripts have 354 lines, the other Python scripts 696.
+adapter Python scripts have 367 lines, the other Python scripts 717.
 The K replay has 1,116 lines, five reproducers 44, the shell scripts 26
 and the Wasm runner 13. There are 780 fixed vector records. The build
 writes generated checks, joined sources and ABI files to CARGO_TARGET_DIR.
@@ -65,8 +65,10 @@ sign of zero.
 * `./check.sh` builds the unchanged release oracle, compares regenerated
   vectors byte for byte, verifies and builds K, runs all three test
   engines, checks seeded faults, runs Wasm with Node and uses the
-  generated ABI in a scratch copy of the tree. The three unmodified
-  suites are contract-lower, exact-core-eval and the extra contract CLI.
+  generated ABI in a scratch copy of the tree. The unmodified
+  suites are contract-lower, exact-core-eval, exact-engine-origin and
+  the extra contract CLI. The origin run requires a populated offline
+  Cargo cache for all platforms checked by device_graph.
   A failed extra suite also returns nonzero. See evidence.json for
   separate counts and failures and REPORT.md for the control run.
 * `python3 -B oracle/adapter/supplement.py` uses the preserved overlay
@@ -75,6 +77,11 @@ sign of zero.
   and exits nonzero on failure. With --collections the driver runs the
   same focus and the full exact-engine-origin and exact-partition-writer
   suites, saving receipts to collections.json beside supplement.json.
+  Use --origin for the complete exact-engine-origin run alone. It
+  requires successful motion row and scale value calls in both that
+  suite and contract-lower and records the source and library hashes
+  in origin.json. Use a populated offline cache for every Cargo.lock
+  platform because device_graph checks the whole dependency graph.
   With --session the same driver runs
   the additional exact-session dependent and writes session.json.
   For this lane on macOS, use a short absolute spelling for sockets.

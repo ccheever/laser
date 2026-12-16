@@ -10,11 +10,14 @@ the number of lines already replaced.
 
 | Rung | Files | Physical lines | Operations reached by the passing dependent |
 |---|---:|---:|---|
-| 3 | 3 | 3,006 | params.rs identities and tokens, params/rewrite.rs source classification, classes and owners, var_tokens.rs fallback warning, cache and carried selection |
-| 2 | 2 | 715 | motion.rs and scale.rs have differential evidence and calls from contract-lower |
-| 0, 1 and 4 | 0 | 0 | None |
+| 3 | 5 | 3,721 | Parameter identities and tokens, source and class ownership, variable cache and carried selection, motion row classification and base scale values |
+| 0, 1, 2 and 4 | 0 | 0 | None |
 
-The clean Update 7 check exited 1. Both required suites passed. The
+Motion and scale rose from rung 2 to rung 3. The other three rows
+were already at rung 3. These are the highest passing operations
+per file. No file is complete.
+
+The clean Update 7 check exited 1. The three suites used for coverage passed. The
 extra contract CLI returned 101. Both it and a matched stock Rust
 control aborted on stack overflow. Their reported statuses agree.
 No test or instruction budget was changed.
@@ -43,6 +46,10 @@ in research.md. The parent adapter can now call the group installer.
   separate library and replay modes passed with the Rust tree
   variables also unset. The initial check was stopped at exit 143
   after a compiler switch. No result from it is counted here.
+  At ae66e24efe I reran the final integration step from that clean
+  clone to add exact-engine-origin. This reused the verified native
+  library and existing lower, evaluator and CLI logs. I checked the
+  source, compiler, replay, import and vector hashes again.
 * Lean certified 1,545 of 2,586 production sites and retained 1,041
   checks. The Wasm suite certified 3,072 of 4,240 and retained 1,168.
   The lead's import of the frozen records into the group module
@@ -64,6 +71,12 @@ in research.md. The parent adapter can now call the group installer.
   traced 37 K entries. All 25 exact-core-eval tests passed with 8
   entries traced. These include the new styles, cache and carried
   calls. Each receipt follows a successful generated ABI call.
+* The unfiltered exact-engine-origin suite passed 177 with 2 ignored
+  and traced 15 entries. Both lower and origin reached cl_motion_is_row
+  and cl_scale_values. Origin also called cl_motion_design. The
+  motion site order was exercised separately in the differential
+  comparison and in the failing CLI. The main check now requires
+  motion row and scale receipts from both passing suites.
 * Token-name medians over nine batches of 20,000 were 3.503 ms for
   Rust and 2.958 ms for K. Every checksum was 58,760,000. Peak
   combined RSS was 72,480 KiB. One-shot display at 100,000 names
@@ -118,6 +131,27 @@ error: 6 targets failed:
     `-p contract --test vnext`
 integration exit 101, 0 failed mutation checks
 ```
+
+## Additional collection and focused tests
+
+The focused CLI subset passed 126 and failed three. The failures were
+the missing variable-token diagnostic in forma_var.rs at line 149
+and the motion preference and reduced-motion cases in motion_feel.rs
+at lines 153 and 121. All 129 statuses match the full stock control.
+The partition writer passed 216 top-level tests with 20 ignored and
+15 entries traced. Its raw count includes two repeated subprocess
+passes. The first origin run passed 175, failed two device graph
+tests and ignored two. Cargo reported the following failure.
+
+```
+error: failed to download `miow v0.6.1`
+attempting to make an HTTP request, but --offline was specified
+```
+
+I copied 29 missing, checksum-verified Cargo.lock packages from the
+existing local cache into scratch. The complete offline origin rerun
+passed, including both tests. See oracle/collections.json for the
+first runs and evidence.json for the passing origin result.
 
 The earlier supplemental focus and explore-engine results remain in
 research.md and oracle/supplement.json. They are historical and do

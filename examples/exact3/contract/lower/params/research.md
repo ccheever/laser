@@ -940,3 +940,46 @@ run completed tests/it/main.rs. The Notes instruction counts were
 34,551,635 in the adapter and 33,903,785 in the control against the
 unchanged 33,762,858 budget. This comparison cannot rule out an
 additional effect on cost. See oracle/cli-current.json.
+
+### Additional passing dependent and coverage change
+
+The first invocation of
+`python3 -B oracle/adapter/supplement.py --collections` exited 1.
+The focused CLI ran 129 cases and reached 54 K entries. All 126
+passes and three failures matched the full stock CLI. The missing
+name diagnostic at forma_var.rs line 149 reported no design. The
+two motion_feel failures included Null versus true and the reduced
+case choosing none. The exact-partition-writer run returned 0 and
+traced 15 K entries. Its top-level Cargo summaries passed 203 unit,
+10 device and three doc tests with 20 unit tests ignored. Two nested
+one-test summaries account for the 218 raw passes in collections.json.
+
+The initial exact-engine-origin run returned 101 with two device
+graph failures, 175 passes and two ignored cases. All-platform Cargo
+metadata needed miow 0.6.1, missing from the lane cache. I compared
+the lockfile checksums with the existing local Cargo cache and copied
+29 missing archives into the lane cache. No download was needed.
+The unchanged offline suite then passed 177 with two ignored.
+
+I added this complete dependent to the default check's final step.
+The first clean run used 0c3d2aa819. At ae66e24efe I repeated
+oracle/check.py's finish step in the same clean clone using that
+run's original integration exit, complete mutation results and
+immutable library. The command was
+`python3 -B oracle/adapter/supplement.py --origin`. The gate requires
+a successful cl_motion_is_row and cl_scale_values return from both
+contract-lower and exact-engine-origin, and checks Cargo's totals.
+Evidence now records the command, counts, source hash, archive hash
+and receipts. The main gate preserves the CLI's nonzero exit.
+
+The respective lower and origin receipt counts were 1 and 3 for
+motion row classification and 9 and 12 for base scale values. They
+count processes, not invocations. Origin reached cl_motion_design in
+three processes. The passing lower suite did not call that function.
+Neither passing suite reached cl_motion_order. These new operations
+have direct differential evidence. The overlapping operations justify
+rung 3 for the two partial rows. All five remain partial.
+
+The final repository check passed in 21.80 seconds after the coverage
+and harness updates. Each of the five assigned Rust paths appeared
+exactly once in the Exact3 coverage ledgers.
