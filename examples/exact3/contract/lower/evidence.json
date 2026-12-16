@@ -53886,6 +53886,104 @@
       "sweep_sha256": "1f82b10a03a904a1cadb2fb5f2c0451cb4b73952e8779b2d4f168fd8ba19b5d4",
       "initial_guard_sha256": "e970875688038e9dec9ec76d4b63d8d9addfb914a26f2a2626e9a40a5d051d7c",
       "fast_refused": 30
+    },
+    "origin_job": {
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "sha256": "c373e70a4dd5e321b0a8514442ac747d92efc316781ea12fe3d931e30d524b0a",
+      "tests_sha256": "ae4b5074ef1f9f2f1e6d0e51085e41bf52fc8818d00ca61a3bf86fe79f0be9d9",
+      "seeded": 40,
+      "refused": 31,
+      "extra_refused": 8,
+      "equivalent": 1,
+      "equivalent_sites": [
+        [
+          29,
+          "86",
+          "<",
+          "<="
+        ]
+      ],
+      "timed_out": 0,
+      "guard_cases": 3,
+      "capacity_cases": 1,
+      "timeout_seconds": 40,
+      "command": "kmutate origin_job.lsrk --max 40 --jobs 1 --timeout 40 with --fast dev Wasm direct cases followed by oracle/service_faults.py origin_job for ten survivors. Nine replays after adding missing storage, broken names, the ninth write, incorrect slot lengths and short header storage.",
+      "guard_refusals": [
+        [
+          8,
+          "43",
+          "or",
+          "and"
+        ],
+        [
+          10,
+          "43",
+          "job.state.reads==none or job.state.writes==none or job.state.drafts==none or outcomes==none",
+          "false"
+        ],
+        [
+          11,
+          "43",
+          "or",
+          "and"
+        ],
+        [
+          14,
+          "48",
+          "or",
+          "and"
+        ],
+        [
+          18,
+          "52",
+          "result!=0",
+          "false"
+        ],
+        [
+          20,
+          "67",
+          "or",
+          "and"
+        ],
+        [
+          21,
+          "67",
+          "subjects.len!=job.writes or slots.len!=3+2*job.writes or slots[2]!=job.named",
+          "false"
+        ],
+        [
+          38,
+          "118",
+          "status==0",
+          "true"
+        ]
+      ],
+      "guard_sha256": "41fb68411e23a08534c193ae1dc3338acf1ead4ecd27d429c1333dacda7d7ae1",
+      "results": [
+        "3-arm parity test origin_job_test.lsrk: 3/3 passed (Native -O3 == ASan/UBSan == Pilot) in 5064.93 ms",
+        "built suite (wasm32 freestanding, -O3, 17947 bytes, 1761.21 ms, elided=246, emitted=189, LEAN 272/461)",
+        "  wasm: suite.wasm",
+        "3 wasm tests passed",
+        "origin_job 3 contract refusals and capacity test passed"
+      ],
+      "inputs": {
+        "shared/origin_job.lsrk": "c373e70a4dd5e321b0a8514442ac747d92efc316781ea12fe3d931e30d524b0a",
+        "shared/origin_job_test.lsrk": "ae4b5074ef1f9f2f1e6d0e51085e41bf52fc8818d00ca61a3bf86fe79f0be9d9",
+        "vendor/contract/types/shared/checked.lsrk": "468be759d1619780d1adbc250becaf58a59834749ae2bfe858c6fa7165872845",
+        "types.lsrk": "72979f9865be29dfa11487b1738c4e216240cefb59a460e29fa20abddaf9c638",
+        "oracle/origin_job_faults.lsrk": "41fb68411e23a08534c193ae1dc3338acf1ead4ecd27d429c1333dacda7d7ae1",
+        "oracle/shared_wasm.js": "414a4d72446c3564ce67fec3960980b7b32a0f5f8df88aa792e6c1caceec7f6a",
+        "oracle/service_faults.py": "018bea9fdd31a17facecdd503dd033c663c608fc6a1c7ff118dc50ea17737eda",
+        "oracle/service_faults.js": "e486f3a4bf75030ed262f40b58848dd9e47b7743ee92b782a1ce93e9b3b2fe46"
+      },
+      "staged": {
+        "origin_job_ops.lsrk": "af423009aa39379ae3c9096ab5768cf571d5a246470b3e3d08f99e7a8865c4de"
+      },
+      "laser_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
+      "checker_sha256": "c52a0e6653b9522effddb5976a53fd4ef0169dc253524d4fca76f24b6ba811ea",
+      "sweep_sha256": "88f392d820cabd6539d6d4027275f51ed675026b3b095efdb01bbf82ba5938cb",
+      "initial_guard_sha256": "4f49867cc828df23d17398b1123f279f2263c8c8eeff944c150e7256a964f0d6",
+      "fast_refused": 30
     }
   },
   "foundation_3214567e": {
