@@ -18,10 +18,16 @@ def install(src,work):
     gallery=src/'gallery.rs'
     text=replace(gallery.read_text(),'cells','pub use gallery_cells::cells;')
     cells=(here/'cells.rs').read_text().split('mod cell_abi;')[1]
-    (src/'gallery_cells.rs').write_text('use cli_k::cells as cell_abi;'+cells)
+    (src/'gallery_cells.rs').write_text('use cli_k::catalog as cell_abi;'+cells)
+    start=text.index('            let all = cells(&p.variants);')
+    end=text.index('                component: p.local.clone(),',start)
+    text=text[:start]+"""            let (all, varied) = gallery_cells::catalog(&p.variants);
+            all.into_iter().zip(varied).map(move |(values,index)| Cell {
+                varied: values.get(index as usize).cloned(),
+"""+text[end:]
     abi=src/'abi'
     abi.mkdir(exist_ok=True)
-    modules=['cells','inert','handler','actions','previews']
+    modules=['catalog','inert','handler','actions','previews']
     preview=src/'previews.rs'
     options=(here/'preview_options.rs').read_text()
     body=replace(preview.read_text(),'parse_preview_options',options)
@@ -47,7 +53,7 @@ def install(src,work):
     text+='\n'+(here/'gallery.rs').read_text()
     modules.extend(['gallery','generate','placement'])
     text=replace(text,'relative','')
-    text+='\nuse cli_k::placement as place;\n'+(here/'placement.rs').read_text()
+    text+='\nuse cli_k::{placement as place,catalog as path_keys};\n'+(here/'placement.rs').read_text()
     start=text.index('    if root.starts_with(&canon)')
     end=text.index('    // And git ignores',start)
     original=text[start:end]

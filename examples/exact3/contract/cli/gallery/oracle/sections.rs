@@ -12,6 +12,7 @@ mod original {
     pub fn git(s:&[u8])->bool{ignored(s).unwrap()}
     pub fn path(a:&Path,b:&Path)->String{relative(a,b)}
 }
+#[path="abi/catalog.rs"] mod path_keys;
 include!("placement_adapter.rs");
 
 mod retry {

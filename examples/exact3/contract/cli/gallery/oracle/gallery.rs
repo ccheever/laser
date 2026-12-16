@@ -52,13 +52,22 @@ fn main() {
     let mut seed=217u32;
     let mut draw=|| {seed=seed.wrapping_mul(1664525).wrapping_add(1013904223);seed>>8};
     let mut n=0;
-    for _ in 0..1_000_000 {
+    for _ in 0..std::env::var("GALLERY_COUNT").ok().map(|s|s.parse::<usize>().unwrap()).unwrap_or(1_000_000) {
         let mut text=String::new();
         for _ in 0..draw()%9 {
             let c=match draw()%4 {0=>draw()%160,1=>[9,10,13,34,92][(draw()%5) as usize],_=>draw()%0x110000};
             text.push(char::from_u32(c).unwrap_or('\u{fffd}'));
         }
         check_string(&text,false);
+        let mut taken=HashSet::from([text.clone(),format!("{text}_2")]);
+        let mut names=text.as_bytes().to_vec();
+        names.extend_from_slice(format!("{text}_2").as_bytes());
+        let ends=[text.len() as u32,names.len() as u32];
+        let name=unique(&text,&mut taken);
+        let mut dst=vec![0;name.len()];
+        let len=k::cli_gallery_unique(text.as_bytes(),&names,&ends,&mut dst).unwrap();
+        assert_eq!(len as usize,name.len(),"{text:?}");
+        assert_eq!(dst,name.as_bytes(),"{text:?}");
         let p=(draw()%64) as usize;
         records[p]=[0,b'!',draw() as u8][(draw()%3) as usize];
         check_git(&records[..(draw()%65) as usize],false);

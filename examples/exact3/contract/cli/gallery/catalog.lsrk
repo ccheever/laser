@@ -1,0 +1,84 @@
+from "text.lsrk" import base_compare
+from "cells.lsrk" import cli_cells
+
+// Each occurrence keeps its offset even if its spelling has appeared
+// before. Resolving to the first occurrence makes equality independent of
+// host interning, including empty strings and repeated property names.
+pub record CliSpelling:
+	start: u32
+	size: u32
+	first: u32
+
+fn cli_catalog_word(text: Slice[u8], start, size: u32, edit words: Arena[CliSpelling]) -> bool:
+	requires start<=text.len
+	requires size<=text.len-start
+	let value=text.tail(start).take(size)
+	var first=words.len
+	for j in 0..<words.len:
+		let old=words.at(j)
+		if old.size==size and base_compare(a: value, b: text.tail(old.start).take(size))==0:
+			first=j
+			break
+	return words.push(CliSpelling(start: start,size: size,first: first))
+
+// Data contains [name, count, options...] occurrence indices. The caller
+// can reuse the canonicalized indices after a short output. Each varied
+// slot is a pair ordinal, with width denoting no difference.
+@export_abi
+pub fn cli_catalog(text: Slice[u8], ends: Slice[u32], edit data: Slice[u32], edit dst: Slice[u32], edit varied: Slice[u32]) -> i64:
+	var words: Arena[CliSpelling]=arena_new(0)
+	var pos: u32=0
+	for i in 0..<ends.len:
+		let end=ends[i]
+		if end<pos or end>text.len: return -2
+		if not cli_catalog_word(text:,start: pos,size: end-pos,edit words:): return -3
+		pos=end
+	var p: u32=0
+	while p<data.len:
+		if data.len-p<2 or data[p]>=words.len: return -2
+		let n=data[p+1]
+		if n>data.len-p-2: return -2
+		data[p]=words.at(data[p]).first
+		p+=2
+		for j in 0..<n:
+			if data[p]>=words.len: return -2
+			data[p]=words.at(data[p]).first
+			p+=1
+	let count=cli_cells(data: data.take(data.len),edit dst:)
+	if count<1: return count
+	let width=dst[0]
+	var offset: u32=1
+	var row: u32=0
+	while true:
+		if row>=varied.len: return -1
+		varied[row]=width
+		for col in 0..<width:
+			if dst[offset+2*col+1]!=dst[2*col+2]:
+				varied[row]=col
+				break
+		offset+=2*width
+		row+=1
+		if as_i64(offset)>=count: break
+	return count
+
+// Path components arrive in the OS encoding, before lossy display.
+// IDs 0, 1 and 2 belong to the root, target and node_modules.
+@export_abi
+pub fn cli_path_keys(text: Slice[u8], ends: Slice[u32], edit ids: Slice[u32]) -> i64:
+	if ids.len<ends.len: return -1
+	var words: Arena[CliSpelling]=arena_new(0)
+	var pos: u32=0
+	var next: u32=0
+	for i in 0..<ends.len:
+		let end=ends[i]
+		if end<pos or end>text.len: return -2
+		if not cli_catalog_word(text:,start: pos,size: end-pos,edit words:): return -3
+		let first=words.at(i).first
+		if first==i:
+			ids[i]=next
+			next+=1
+		else:
+			ids[i]=ids[first]
+		pos=end
+	return as_i64(next)
+

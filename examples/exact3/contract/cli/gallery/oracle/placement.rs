@@ -13,6 +13,7 @@ mod stock {
         (relative(a,b),code)
     }
 }
+#[path="abi/catalog.rs"] mod path_keys;
 include!("placement_adapter.rs");
 
 fn check(a:&Path,b:&Path,repo:Option<&Path>,show:bool){
@@ -65,9 +66,12 @@ fn main(){
         seed=seed.wrapping_mul(1664525).wrapping_add(1013904223);
         p
     };
-    for _ in 0..4096 {
+    let mut count=0;
+    for _ in 0..std::env::var("GALLERY_COUNT").ok().map(|s|s.parse::<usize>().unwrap()).unwrap_or(1_000_000) {
+        count+=1;
         let a=path();
         let b=path();
         for repo in b.ancestors().map(Some).chain([None]) {check(&a,&b,repo,false);}
     }
+    println!("seed 981 paths {count}");
 }

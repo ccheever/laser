@@ -1,0 +1,22 @@
+{
+  "command": "kmutate cells.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/cells-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test cells_test.lsrk'",
+  "exit": 0,
+  "inputs": {
+    "cells.lsrk": "e8c314c06256a264a018dcf8e10ac67ebab33f47cc01a47a6ff4196a3fada77e",
+    "cells.tsv": "d9385e17cfae4024771bafbb3eaa9c8486ab7e35ae2f252dc700524d28508a62",
+    "cells_test.lsrk": "aa03d49eb00b0479784c47ba70fe239a6f2a6861219a85509eab0bed2c0bab65",
+    "kmutate": "dd1b9ca8b93b02d452e8312b7c6211375a48dd5c5616fd66e455e5ed020552c3",
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+    "vendor/base/integral.lsrk": "7ccb5fd3de2311315ced634a72fb13065927b571d2387c868ba661c5d41a8caa",
+    "vendor/base/radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+    "vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+    "vendor/lower/roles.lsrk": "62369d84e8e651a17817fd745ecdcf4acd85088aeebd8e1aca54d9e5b965e921",
+    "vendor/types/payload.lsrk": "cc1dfc76a7373fd03e870b326695a218b6ba1324278482299c6398362671ce6d",
+    "vendor/types/roster.lsrk": "ea993e1d75eaed15d65717159e397990b86f92095a08109a051906da26894bb2",
+    "vendor/types/support.lsrk": "2cb555c000b5a610400e0645bb86516c47ba571b1481c459f96859aeb189189d"
+  },
+  "possible": 122,
+  "sha256": "7d648cfdbc17b6931723fd0cf46088db10328436817b847605ea11e453c22aa7",
+  "table": "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource\ncells.lsrk\t6\t1\t<\t<=\trefused\t3\twhile i<data.len:\ncells.lsrk\t6\t1\ti<data.len\tfalse\trefused\t2\twhile i<data.len:\ncells.lsrk\t8\t1\t!=\t==\trefused\t2\tif n!=0:\ncells.lsrk\t8\t1\tn!=0\ttrue\trefused\t2\tif n!=0:\ncells.lsrk\t8\t1\tn!=0\tfalse\trefused\t3\tif n!=0:\ncells.lsrk\t12\t1\tkey==varied\ttrue\trefused\t4\tif key==varied: value=choice\ncells.lsrk\t12\t1\tkey==varied\tfalse\trefused\t3\tif key==varied: value=choice\ncells.lsrk\t12\t1\t==\t!=\trefused\t2\tif key==varied: value=choice\ncells.lsrk\t19\t1\twords>4294967295\ttrue\trefused\t2\tif words>4294967295: return -3\ncells.lsrk\t19\t1\t>\t>=\trefused\t2\tif words>4294967295: return -3\ncells.lsrk\t19\t1\twords>4294967295\tfalse\trefused\t2\tif words>4294967295: return -3\ncells.lsrk\t20\t1\twords>as_u64(available)\tfalse\trefused\t2\tif words>as_u64(available): return -1\ncells.lsrk\t20\t1\twords>as_u64(available)\ttrue\trefused\t2\tif words>as_u64(available): return -1\ncells.lsrk\t20\t1\t>\t>=\trefused\t4\tif words>as_u64(available): return -1\ncells.lsrk\t31\t1\ti<data.len\tfalse\trefused\t9\twhile i<data.len:\ncells.lsrk\t31\t1\t<\t<=\trefused\t2\twhile i<data.len:\ncells.lsrk\t32\t1\tdata.len-i<2\tfalse\trefused\t4\tif data.len-i<2: return -2\ncells.lsrk\t32\t1\tdata.len-i<2\ttrue\trefused\t3\tif data.len-i<2: return -2\ncells.lsrk\t32\t1\t<\t<=\trefused\t6\tif data.len-i<2: return -2\ncells.lsrk\t35\t1\tn>data.len-i\tfalse\trefused\t5\tif n>data.len-i: return -2\ncells.lsrk\t35\t1\t>\t>=\trefused\t2\tif n>data.len-i: return -2\ncells.lsrk\t35\t1\tn>data.len-i\ttrue\trefused\t2\tif n>data.len-i: return -2\ncells.lsrk\t36\t1\t!=\t==\trefused\t1\tif n!=0:\ncells.lsrk\t36\t1\tn!=0\tfalse\trefused\t2\tif n!=0:\ncells.lsrk\t36\t1\tn!=0\ttrue\trefused\t2\tif n!=0:\ncells.lsrk\t42\t1\tstatus!=0\ttrue\trefused\t1\tif status!=0: return status\ncells.lsrk\t42\t1\t!=\t==\trefused\t2\tif status!=0: return status\ncells.lsrk\t42\t1\tstatus!=0\tfalse\trefused\t6\tif status!=0: return status\ncells.lsrk\t46\t1\ti<data.len\tfalse\trefused\t2\twhile i<data.len:\ncells.lsrk\t46\t1\t<\t<=\trefused\t2\twhile i<data.len:\ncells.lsrk\t48\t1\tn!=0\tfalse\trefused\t2\tif n!=0:\ncells.lsrk\t48\t1\tn!=0\ttrue\trefused\t2\tif n!=0:\ncells.lsrk\t48\t1\t!=\t==\trefused\t2\tif n!=0:\ncells.lsrk\t50\t2\t+\t-\trefused\t2\tdst[pos+1]=data[i+2]\ncells.lsrk\t52\t2\t+\t-\trefused\t2\ti+=2+n\ncells.lsrk\t54\t1\t<\t<=\trefused\t2\twhile i<data.len:\ncells.lsrk\t54\t1\ti<data.len\tfalse\trefused\t2\twhile i<data.len:\ncells.lsrk\t56\t1\t<\t<=\trefused\t0\tfor j in 1..<n:\ncells.lsrk\t57\t2\t+\t-\trefused\t2\tcli_cell_row(data:, varied: data[i], choice: data[i+2+j], edit dst:, edit pos:)\ncells.lsrk\t58\t2\t+\t-\trefused\t2\ti+=2+n\n"
+}

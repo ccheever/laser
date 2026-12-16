@@ -1,0 +1,32 @@
+
+pub fn test_cli_catalog_paths() -> bool:
+	var ends: FixedArray[u32, 5]=fixed_new()
+	ends[0]=1
+	ends[1]=2
+	ends[2]=3
+	ends[3]=4
+	ends[4]=4
+	var ids: FixedArray[u32, 5]=fixed_new()
+	if cli_path_keys(text: b"abaa", ends: ends.as_slice(), edit ids: ids.as_mut_slice().take_mut(4))!=-1: return false
+	if cli_path_keys(text: b"abaa", ends: ends.as_slice(), edit ids: ids.as_mut_slice())!=3: return false
+	if ids[0]!=0 or ids[1]!=1 or ids[2]!=0 or ids[3]!=0 or ids[4]!=2: return false
+	ends[4]=3
+	if cli_path_keys(text: b"abaa", ends: ends.as_slice(), edit ids: ids.as_mut_slice())!=-2: return false
+	ends[4]=5
+	return cli_path_keys(text: b"abaa", ends: ends.as_slice(), edit ids: ids.as_mut_slice())==-2
+
+pub fn test_cli_catalog_invalid() -> bool:
+	var e: FixedArray[u32, 1]=fixed_new()
+	var d: FixedArray[u32, 3]=fixed_new()
+	var dst: FixedArray[u32, 3]=fixed_new()
+	var v: FixedArray[u32, 1]=fixed_new()
+	if cli_catalog(text: b"",ends: e.as_slice(),edit data: d.as_mut_slice().take_mut(1),edit dst: dst.as_mut_slice(),edit varied: v.as_mut_slice())!=-2: return false
+	d[1]=2
+	if cli_catalog(text: b"",ends: e.as_slice(),edit data: d.as_mut_slice(),edit dst: dst.as_mut_slice(),edit varied: v.as_mut_slice())!=-2: return false
+	d[1]=1
+	d[2]=1
+	if cli_catalog(text: b"",ends: e.as_slice(),edit data: d.as_mut_slice(),edit dst: dst.as_mut_slice(),edit varied: v.as_mut_slice())!=-2: return false
+	d[0]=1
+	if cli_catalog(text: b"",ends: e.as_slice(),edit data: d.as_mut_slice(),edit dst: dst.as_mut_slice(),edit varied: v.as_mut_slice())!=-2: return false
+	e[0]=1
+	return cli_catalog(text: b"",ends: e.as_slice(),edit data: d.as_mut_slice(),edit dst: dst.as_mut_slice(),edit varied: v.as_mut_slice())==-2

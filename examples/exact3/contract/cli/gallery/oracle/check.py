@@ -69,7 +69,10 @@ pub fn test_cli_cells_invalid() -> bool:
 
 def main():
     evidence['rustc_version']=run(2,'rustc',['rustc','--version'],cwd=rust).strip()
+    import capture, batch
+    capture.events(repo,work)
     build('cells')
+    build('catalog')
     run(2,'cargo',['cargo','build','--offline','--locked','--release','-p','contract',
                    '--lib','--message-format=json'],cwd=rust)
     shutil.copyfile(oracle/'measurement.in',work/'measurement.in')
@@ -78,7 +81,7 @@ def main():
     (work/'unit.in').write_text('vec!'+unit)
     shutil.copyfile(oracle/'adapter/cells.rs', work/'adapter.rs')
     shutil.copyfile(oracle/'cells.rs', work/'cell_cases.rs')
-    rustc('cell_cases','cell_cases','-Lnative=.','-lstatic=cells')
+    rustc('cell_cases','cell_cases','-Lnative=.','-lstatic=catalog')
     if sys.argv[1:]==['bench']:
         import capture
         capture.events(repo,work)
@@ -102,6 +105,11 @@ def main():
     rows=run(2,'cells',['./cell_cases'])
     transcript('cells',rows)
     replay('cells',cell_tests(rows))
+    raw=run(2,'catalog',['./cell_cases','catalog'])
+    cases,seed=raw.rsplit('seed ',1)
+    assert seed.split()[:2]==['783','pairs'] and int(seed.split()[2])>=1000000
+    evidence['rungs']['2'][-1].update(vectors=len(cases.splitlines()),seeded_pairs=int(seed.split()[2]))
+    replay('catalog',batch.catalog(cases)+(oracle/'catalog_test.in').read_text())
     import capture
     import replay as vectors
     from retained import checked_audit
@@ -150,14 +158,16 @@ def main():
     replay('generate',vectors.generate(traces))
     build('placement')
     capture.placement(rust,work,repo)
-    rustc('place_cases','place_cases','-Lnative=.','-lstatic=placement')
+    rustc('place_cases','place_cases','-Lnative=.','-lstatic=placement','-lstatic=catalog')
     paths=run(2,'placement',['./place_cases'])
+    paths,seed=paths.rsplit('seed ',1)
+    assert seed.split()[:2]==['981','paths'] and int(seed.split()[2])>=1000000
     transcript('placement/paths',paths)
-    evidence['rungs']['2'][-1]['seeded_paths']=4096
+    evidence['rungs']['2'][-1]['seeded_paths']=int(seed.split()[2])
     replay('placement',vectors.placement(paths))
     from negative import controls
     controls()
-    for name in ('cells','inert','handler','actions','previews','gallery','inspection','generate','placement'):
+    for name in ('cells','catalog','inert','handler','actions','previews','gallery','inspection','generate','placement'):
         checked_audit(name)
     from joins import run_audits
     run_audits()

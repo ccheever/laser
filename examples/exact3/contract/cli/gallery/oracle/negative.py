@@ -13,14 +13,14 @@ def controls():
         if f.is_file() and f.suffix in ('.rs','.in','.txt','.contract'):
             shutil.copyfile(f,tmp/f.name)
     jobs=[
-        ('cell_cases',['cells'],[],['adapter']),
+        ('cell_cases',['catalog'],[],['adapter']),
         ('inert_cases',['inert','handler','actions'],
          ['contract_syntax','contract_types','exact_kernel_style','contract_lower'],['adapted']),
         ('preview_cases',['previews'],['contract_syntax','serde_json'],['preview_options']),
         ('gallery_cases',['gallery'],[],[]),
         ('view_cases',['inspection'],['contract_syntax','serde_json','exact_kernel_style'],['inspection_adapter']),
         ('generate_cases',['generate'],[],[]),
-        ('place_cases',['placement'],[],['placement_adapter']),
+        ('place_cases',['placement','catalog'],[],['placement_adapter']),
     ]
     for sub in ['abi','bridge']:
         (tmp/sub).mkdir(exist_ok=True)

@@ -1,13 +1,18 @@
 fn path_ids(a:&Path,b:&Path)->(Vec<u32>,Vec<u32>){
-    // Preserve OS identity before converting any component to display text.
-    let mut names=vec![Part::RootDir,Part::Normal("target".as_ref()),Part::Normal("node_modules".as_ref())];
-    let mut intern=|c|{
-        if let Some(i)=names.iter().position(|&x|x==c){return i.try_into().unwrap()}
-        names.push(c);
-        (names.len()-1).try_into().unwrap()
-    };
-    (a.components().map(&mut intern).collect(),b.components().map(intern).collect())
+    let prefix=[Part::RootDir,Part::Normal("target".as_ref()),Part::Normal("node_modules".as_ref())];
+    let mut text=Vec::new();
+    let mut ends=Vec::new();
+    for c in prefix.into_iter().chain(a.components()).chain(b.components()) {
+        text.extend_from_slice(c.as_os_str().as_encoded_bytes());
+        ends.push(text.len().try_into().unwrap());
+    }
+    let mut ids=vec![0;ends.len()];
+    let n=path_keys::cli_path_keys(&text,&ends,&mut ids).unwrap();
+    assert!(n>=3);
+    let (x,y)=ids[3..].split_at(a.components().count());
+    (x.to_vec(),y.to_vec())
 }
+
 
 fn placement_code(root:&Path,canon:&Path,repository:Option<&Path>)->u32{
     let (a,b)=path_ids(root,canon);

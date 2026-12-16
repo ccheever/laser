@@ -298,3 +298,23 @@ ownership and end-to-end comparison requires loaded graph and checked
 syntax loans, complete source and preview synthesis, a working driver
 and a clean test baseline. The fast Git reply scan alone cannot justify
 adoption.
+
+## Variant and path ownership on 3214567e
+
+[observed] The pre-edit check found 82 named failures in both suites,
+with 1,794 passes, one ignored test and the same stack overflow. Each
+focused invocation passed 34 cases. Each dependent passed 19. No named
+failure was new. The suite gate compares the adapted run with the stock
+run while reporting whether either was clean separately.
+
+[observed] The catalog now owns spelling identity over raw bytes and
+the first difference from the default cell. The original Rust interner
+survives only in the oracle for the old cell transcript. The same K
+record arena interns OS path components before lossy display. A short
+destination can reuse the rewritten occurrence indices. In reduced
+testing 512 generated variant lists and 512 generated path pairs agreed
+with Rust. The catalog replay passed 32 native, sanitizer, Pilot and
+Wasm cases. Linear search favors small variant groups. Measure the cost
+of constructing the arena separately from owned Rust strings before
+considering adoption. The new arena removes the need for a language
+change for this step.

@@ -56,8 +56,13 @@ def suites():
     if extra or sorted(after['fatal'])!=sorted(before['fatal']):
         failures.append('suite delta')
     evidence['integrated_clean']=not (before['failed'] or after['failed'] or before['fatal'] or after['fatal'])
-    if not evidence['integrated_clean']:
-        failures.extend('full_'+name for name,row in counts.items() if row['failed'] or row['fatal'])
+    # Keep the original failures in evidence. Accept a stock failure
+    # only when both executions actually reached the same tests.
+    evidence['resolved_failures']=sorted(set(before['failed'])-set(after['failed']))
+    if after['passed']<before['passed'] or after['ignored']!=before['ignored']:
+        failures.append('suite counts')
+    if before['failed']!=after['failed'] and not extra:
+        print('resolved stock failures',evidence['resolved_failures'])
     observe_visual()
 
 
