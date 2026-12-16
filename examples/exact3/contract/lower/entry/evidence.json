@@ -8,16 +8,16 @@
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
   "rust": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "source_sha256": "eeb5cc1ecfb4b9852d4e36a7b4826944e40173c6be4297223110995cc6618143",
+  "source_sha256": "289182c56c0002396dd54ef1c3b73f9ef555f8c63febafa924aedb4f221f84b7",
   "rung1": {
-    "approved": 0,
+    "approved": 29,
     "residual": 0
   },
   "rung2": {
-    "tests": 4,
-    "wasm": 4,
-    "vectors": 4,
-    "refused": 3
+    "tests": 27,
+    "wasm": 27,
+    "vectors": 52,
+    "refused": 6
   },
   "commands": [
     "$LASER --version",
@@ -28,8 +28,11 @@
     "$LASER verify entry.lsrk --lean",
     "$LASER build entry.lsrk --release --lean --static-lib libentry.a --emit-abi abi",
     "$LASER test test.lsrk --json",
-    "$LASER build suite.lsrk --release --lean --target=wasm32 --wasm-export laser_test_cl_entry_default_0 --wasm-export laser_test_cl_entry_tier_1 --wasm-export laser_test_cl_entry_tier_2 --wasm-export laser_test_cl_entry_tier_3",
-    "node $ENTRY/oracle/wasm.js test_cl_entry_default_0 test_cl_entry_tier_1 test_cl_entry_tier_2 test_cl_entry_tier_3",
+    "$LASER build suite.lsrk --release --lean --target=wasm32 --wasm-export laser_test_cl_entry_cx_0 --wasm-export laser_test_cl_entry_drain_1 --wasm-export laser_test_cl_entry_drain_2 --wasm-export laser_test_cl_entry_cx_3 --wasm-export laser_test_cl_entry_drain_4 --wasm-export laser_test_cl_entry_cx_5 --wasm-export laser_test_cl_entry_drain_6 --wasm-export laser_test_cl_entry_cx_7 --wasm-export laser_test_cl_entry_drain_8 --wasm-export laser_test_cl_entry_cx_9 --wasm-export laser_test_cl_entry_cx_10 --wasm-export laser_test_cl_entry_cx_11 --wasm-export laser_test_cl_entry_cx_12 --wasm-export laser_test_cl_entry_cx_13 --wasm-export laser_test_cl_entry_cx_14 --wasm-export laser_test_cl_entry_cx_15 --wasm-export laser_test_cl_entry_cx_16 --wasm-export laser_test_cl_entry_cx_17 --wasm-export laser_test_cl_entry_cx_18 --wasm-export laser_test_cl_entry_cx_19 --wasm-export laser_test_cl_entry_cx_20 --wasm-export laser_test_cl_entry_default_21 --wasm-export laser_test_cl_entry_tier_22 --wasm-export laser_test_cl_entry_tier_23 --wasm-export laser_test_cl_entry_tier_24 --wasm-export laser_test_cl_entry_defaults --wasm-export laser_test_cl_entry_short",
+    "node $ENTRY/oracle/wasm.js test_cl_entry_cx_0 test_cl_entry_drain_1 test_cl_entry_drain_2 test_cl_entry_cx_3 test_cl_entry_drain_4 test_cl_entry_cx_5 test_cl_entry_drain_6 test_cl_entry_cx_7 test_cl_entry_drain_8 test_cl_entry_cx_9 test_cl_entry_cx_10 test_cl_entry_cx_11 test_cl_entry_cx_12 test_cl_entry_cx_13 test_cl_entry_cx_14 test_cl_entry_cx_15 test_cl_entry_cx_16 test_cl_entry_cx_17 test_cl_entry_cx_18 test_cl_entry_cx_19 test_cl_entry_cx_20 test_cl_entry_default_21 test_cl_entry_tier_22 test_cl_entry_tier_23 test_cl_entry_tier_24 test_cl_entry_defaults test_cl_entry_short",
+    "$LASER test fault.lsrk --json",
+    "$LASER test fault.lsrk --json",
+    "$LASER test fault.lsrk --json",
     "$LASER test fault.lsrk --json",
     "$LASER test fault.lsrk --json",
     "$LASER test fault.lsrk --json"

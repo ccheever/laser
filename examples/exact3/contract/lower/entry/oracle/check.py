@@ -43,16 +43,28 @@ def driver(name, *extra):
 
 def replay(raw):
     tests = []
-    for line in raw.splitlines():
+    for line in dict.fromkeys(raw.splitlines()):
         kind, *v = line.split('\t')
-        if kind == 'default':
+        init=''
+        if kind=='cx':
+            stop,keep,observe,scan,*expected,mask=v
+            expr=f'cl_cx_open(views: 17, stop: {stop}, scan: {scan}, keep: {keep}, observe: {observe}, edit dst: dst.as_mut_slice())==0 and cl_cx_stops({stop})=={mask}'
+            expr+=''.join(f' and dst[{i}]=={n}' for i,n in enumerate(expected))
+            init='var dst: FixedArray[u32,5]=fixed_new()'
+        elif kind=='drain':
+            init='var dst: FixedArray[u32,6]=fixed_new()\n  var state: FixedArray[u32,6]=fixed_new()'
+            init+=''.join(f'\n  state[{i}]={n}' for i,n in enumerate(v[:6]))
+            expr='cl_cx_drain(edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())==0'
+            expr+=''.join(f' and dst[{i}]=={n}' for i,n in enumerate(v[6:]))
+            expr+=''.join(f' and state[{i}]=={n}' for i,n in enumerate(['CL_NONE','CL_NONE',0,0,0,'CL_NONE']))
+        elif kind == 'default':
             expr = f'cl_component_tier_default().tag=={v[0]}'
         elif kind == 'tier':
             expr = (f'cl_component_tier_compiles_defs(tier: {v[0]})=={v[1]} and '
                     f'cl_component_tier_compiles_frames(tier: {v[0]})=={v[2]}')
         else:
             raise ValueError(kind)
-        tests.append(f'pub fn test_cl_entry_{kind}_{len(tests)}() -> bool:\n  return {expr}\n')
+        tests.append(f'pub fn test_cl_entry_{kind}_{len(tests)}() -> bool:\n  {init}\n  return {expr}\n')
     return '\n'.join(tests)
 
 def suite(source):
@@ -97,6 +109,8 @@ for line in cargo.splitlines():
 test=(tree/'contract/lower/tests/llp1245_regressions.rs').read_text()
 tiers=re.search(r'for tier in (\[.*?\]) \{',test,re.S).group(1)
 (work/'tiers.rs').write_text(tiers)
+shutil.copyfile(here/'context.rs',work/'context.rs')
+shutil.copyfile(tree/'contract/lower/src/cx.rs',work/'cx.rs')
 driver('vectors')
 raw=run('./vectors')
 if "--record" in sys.argv: (here/"vectors.tsv").write_text(raw)
@@ -106,9 +120,9 @@ source=build()
 verify=run(laser,'verify','entry.lsrk','--lean')
 approved,total=map(int,re.search(r'(\d+)/(\d+) sites Lean-certified',verify).groups())
 run(laser,'build','entry.lsrk','--release','--lean','--static-lib','libentry.a','--emit-abi','abi')
-tests=replay(raw)
+tests=replay(raw)+'\n'+(here/'private.lsrk').read_text()
 count=suite(source+'\n'+tests)
-faults=[('tier!=0','tier==0'),('tier==2','tier!=2'),('tag: 1','tag: 2')]
+faults=[('tier!=0','tier==0'),('tier==2','tier!=2'),('tag: 1','tag: 2'),('stop==1 or stop==2','stop==1'),('cx.left=0','cx.left=1'),('paths=0\n  return ClLowerCx','paths=1\n  return ClLowerCx')]
 for old,new in faults:
     assert source.count(old)==1
     (work/'fault.lsrk').write_text(source.replace(old,new)+'\n'+tests)

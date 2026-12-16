@@ -1,0 +1,73 @@
+// The job supplies row handles. Zero is the immutable empty range.
+// A writer allocates its own row before appending. CL_NONE is absent.
+// Options carry the optional StopMode tag directly.
+fn cl_cx_from_options(options: ClLowerOptions) -> ClLowerCx:
+  var paths=CL_NONE
+  if options.observe_icon_paths!=0: paths=0
+  return ClLowerCx(icons: 0, icon_paths: paths, targets: 0, icons_used: 0, icons_computed: 0, icons_refused: 0, declared_views: options.declared_views, scale_declared: 0, package_sources: 0, accent_ink: CL_NONE, var_design: CL_NONE, roles: 0, axes: 0, candidates: 0, measures: 0, retention: CL_NONE, motion: 0, params: 0, shown: 0, stop: options.stop, keep_design_scan: options.keep_design_scan, design_scan: options.offered_design_scan, rows: 0, left: 0)
+
+fn cl_cx_stops_at_retention(stop: u32) -> bool:
+  return stop==0
+
+fn cl_cx_stops_at_refusal(stop: u32) -> bool:
+  return stop==1 or stop==2
+
+fn cl_cx_stops_before_view(stop: u32) -> bool:
+  return stop==1
+
+fn cl_cx_take_capture(edit cx: ClLowerCx) -> ClLowerCapture:
+  var paths=cx.icon_paths
+  if paths==CL_NONE: paths=0
+  let result=ClLowerCapture(icon_paths: paths, retention: cx.retention, synthetic_candidates: cx.candidates, rows: cx.rows, left: cx.left, design_scan: cx.design_scan)
+  cx.icon_paths=CL_NONE
+  cx.retention=CL_NONE
+  cx.candidates=0
+  cx.rows=0
+  cx.left=0
+  cx.design_scan=CL_NONE
+  return result
+
+// Synchronous adapter. Return the option fields in declaration order.
+@export_abi
+pub fn cl_cx_open(views, stop, scan: u32, keep, observe: bool, edit dst: Slice[u32]) -> u32:
+  if stop>2 and stop!=CL_NONE: return 5
+  if dst.len<5: return 2
+  let options=ClLowerOptions(declared_views: views, stop:, keep_design_scan: as_u8(keep), offered_design_scan: scan, observe_icon_paths: as_u8(observe))
+  let cx=cl_cx_from_options(options)
+  dst[0]=cx.declared_views
+  dst[1]=cx.stop
+  dst[2]=as_u32(cx.keep_design_scan)
+  dst[3]=cx.design_scan
+  dst[4]=cx.icon_paths
+  return 0
+
+@export_abi
+pub fn cl_cx_stops(stop: u32) -> u32:
+  return as_u32(cl_cx_stops_at_retention(stop)) | (as_u32(cl_cx_stops_at_refusal(stop))<<1) | (as_u32(cl_cx_stops_before_view(stop))<<2)
+
+// Transfer all six handles and write the reset handles back to the owner.
+@export_abi
+pub fn cl_cx_drain(edit state: Slice[u32], edit dst: Slice[u32]) -> u32:
+  if state.len!=6: return 5
+  if dst.len<6: return 2
+  let options=ClLowerOptions(declared_views: 0, stop: CL_NONE, keep_design_scan: 0, offered_design_scan: state[5], observe_icon_paths: 0)
+  var cx=cl_cx_from_options(options)
+  cx.icon_paths=state[0]
+  cx.retention=state[1]
+  cx.candidates=state[2]
+  cx.rows=state[3]
+  cx.left=state[4]
+  let cap=cl_cx_take_capture(edit cx:)
+  dst[0]=cap.icon_paths
+  dst[1]=cap.retention
+  dst[2]=cap.synthetic_candidates
+  dst[3]=cap.rows
+  dst[4]=cap.left
+  dst[5]=cap.design_scan
+  state[0]=cx.icon_paths
+  state[1]=cx.retention
+  state[2]=cx.candidates
+  state[3]=cx.rows
+  state[4]=cx.left
+  state[5]=cx.design_scan
+  return 0

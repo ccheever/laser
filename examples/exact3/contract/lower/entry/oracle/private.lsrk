@@ -1,0 +1,17 @@
+pub fn test_cl_entry_defaults() -> bool:
+  let row=cl_cx_from_options(ClLowerOptions(declared_views: 13, stop: CL_NONE, keep_design_scan: 1, offered_design_scan: 9, observe_icon_paths: 0))
+  if row.icons!=0 or row.targets!=0 or row.icons_used!=0 or row.icons_computed!=0 or row.icons_refused!=0: return false
+  if row.scale_declared!=0 or row.package_sources!=0 or row.accent_ink!=CL_NONE or row.var_design!=CL_NONE: return false
+  if row.roles!=0 or row.axes!=0 or row.candidates!=0 or row.measures!=0 or row.retention!=CL_NONE: return false
+  return row.motion==0 and row.params==0 and row.shown==0 and row.rows==0 and row.left==0
+
+pub fn test_cl_entry_short() -> bool:
+  var row: FixedArray[u32,6]=fixed_new()
+  var dst: FixedArray[u32,6]=fixed_new()
+  row[0]=12
+  dst[0]=4
+  if cl_cx_open(views: 0, stop: 3, scan: 0, keep: false, observe: false, edit dst: dst.as_mut_slice())!=5: return false
+  if cl_cx_open(views: 0, stop: 2, scan: 0, keep: false, observe: false, edit dst: dst.as_mut_slice().take_mut(4))!=2: return false
+  if cl_cx_drain(edit state: row.as_mut_slice().take_mut(5), edit dst: dst.as_mut_slice())!=5: return false
+  if cl_cx_drain(edit state: row.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(5))!=2: return false
+  return row[0]==12 and dst[0]==4

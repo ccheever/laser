@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/lower/src/cx.rs,153,src,untouched,0,,Pending
+contract/lower/src/cx.rs,153,src,partial,2,cx.lsrk,Context handles and drains. Typed payloads held by providers
 contract/lower/src/entry.rs,617,src,partial,2,tier.lsrk,Component tier default and capabilities only
 contract/lower/src/lib.rs,1273,src,untouched,0,,Pending
 contract/lower/tests/attr_cuts.rs,548,test,untouched,0,,Pending
