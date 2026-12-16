@@ -196,6 +196,7 @@ keep their coverage status until their adapters invoke the shared owners.
 | `src/fault.rs` | [`shared/disk_owner.lsrk`](shared/disk_owner.lsrk) | Use disk_open to bind the format, volume and lease. Pair disk_clone with disk_drop. On the final reference, close the selected volume before releasing the lease. |
 | `src/fault.rs` | [`shared/directory_owner.lsrk`](shared/directory_owner.lsrk) | Use directory_new and directory_configure for the Directory builder. Use directory_native to choose the construction branch and retain the web options with their provider. |
 | `src/fault.rs` | [`shared/handle_owner.lsrk`](shared/handle_owner.lsrk) | Use handle_open and handle_find for per-generation state. Use handle_charge for peak held bytes and handle_slices for the take-and-reset counter. |
+| `src/native/names.rs` | [`shared/made_names.lsrk`](shared/made_names.lsrk) | Use made_add, made_rename and made_remove after successful publication effects. Intern path tokens by fh_same_path. A rename may leave duplicates. |
 
 ### identity
 
@@ -270,6 +271,7 @@ keep their coverage status until their adapters invoke the shared owners.
 | `src/native/volume.rs` | [`shared/read_trace.lsrk`](shared/read_trace.lsrk) | Use trace_read for Io read counters and extent recording. Call advice_record once per offered set and io_take to sample and reset. |
 | `src/native/volume.rs` | [`shared/fill_owner.lsrk`](shared/fill_owner.lsrk) | Use fill_admitted and fill_schedule for the eligibility and due bits. Apply fill_written after the successful barrier and fill_finish after the optional resize. |
 | `src/native/volume.rs` | [`shared/name_journal.lsrk`](shared/name_journal.lsrk) | Use name_removed after successful unlink and name_barrier on a successful matching directory sync. Use name_held for the outstanding total and name_row for observation. The retirement driver already uses this journal. |
+| `src/native/volume.rs` | [`shared/made_names.lsrk`](shared/made_names.lsrk) | Use made_add, made_rename and made_remove after successful publication effects. Intern path tokens by fh_same_path. A rename may leave duplicates. |
 
 ### native
 
@@ -281,6 +283,7 @@ keep their coverage status until their adapters invoke the shared owners.
 | `src/native/mod.rs` | [`shared/disk_owner.lsrk`](shared/disk_owner.lsrk) | Use disk_open to bind the format, volume and lease. Pair disk_clone with disk_drop. On the final reference, close the selected volume before releasing the lease. |
 | `src/native/mod.rs` | [`shared/directory_owner.lsrk`](shared/directory_owner.lsrk) | Use directory_new and directory_configure for the Directory builder. Use directory_native to choose the construction branch and retain the web options with their provider. |
 | `src/native/mod.rs` | [`shared/handle_owner.lsrk`](shared/handle_owner.lsrk) | Use handle_open and handle_find for per-generation state. Use handle_charge for peak held bytes and handle_slices for the take-and-reset counter. |
+| `src/native/mod.rs` | [`shared/made_names.lsrk`](shared/made_names.lsrk) | Use made_add, made_rename and made_remove after successful publication effects. Intern path tokens by fh_same_path. A rename may leave duplicates. |
 
 ### store
 

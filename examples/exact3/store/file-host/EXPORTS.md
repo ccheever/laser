@@ -100,3 +100,9 @@ Use directory_new and directory_configure for the Directory builder. Use directo
 [`shared/handle_owner.lsrk`](shared/handle_owner.lsrk) exports `handle_open`, `handle_find`, `handle_charge`, `handle_slices`.
 
 Use handle_open and handle_find for per-generation state. Use handle_charge for peak held bytes and handle_slices for the take-and-reset counter.
+
+### Names.made
+
+[`shared/made_names.lsrk`](shared/made_names.lsrk) exports `made_add`, `made_rename`, `made_remove`.
+
+Use made_add, made_rename and made_remove after successful publication effects. Intern path tokens by fh_same_path. A rename may leave duplicates.

@@ -739,8 +739,8 @@
           "native-asan-ubsan",
           "pilot"
         ],
-        "passed": 31,
-        "sha256": "ac13a4bf400d188eabec0797f1e2e874d586ed217adfacc88e179aab95493062",
+        "passed": 32,
+        "sha256": "e5f710dcf563eaa01402f0e511ddd17a0d05f1733053d12da5e18ce2bbec5610",
         "modules": [
           "shared/name_journal.lsrk",
           "shared/name_ops.lsrk",
@@ -753,6 +753,7 @@
           "shared/fill_owner.lsrk",
           "shared/handle_owner.lsrk",
           "shared/lease_owner.lsrk",
+          "shared/made_names.lsrk",
           "shared/name_session.lsrk",
           "shared/read_trace.lsrk",
           "shared/volume_owner.lsrk"
@@ -761,9 +762,9 @@
         "completed": "seams.lsrk"
       },
       "fixtures": {
-        "approved": 89,
-        "residual": 77,
-        "counterexamples": 22,
+        "approved": 93,
+        "residual": 79,
+        "counterexamples": 25,
         "unsupported_cross_module_probes": [
           "test_fh_directory_owner",
           "refuse_fh_native",
@@ -778,6 +779,9 @@
           "refuse_fh_fill_progress",
           "test_fh_lease_owner",
           "refuse_fh_lease",
+          "test_fh_made_names",
+          "refuse_fh_add",
+          "refuse_fh_rename",
           "test_fh_name_session",
           "test_fh_journal_retry",
           "refuse_fh_row",
@@ -822,6 +826,10 @@
           "approved": 1,
           "residual": 0
         },
+        "made_names.lsrk": {
+          "approved": 4,
+          "residual": 3
+        },
         "name_journal.lsrk": {
           "approved": 1,
           "residual": 6
@@ -849,6 +857,7 @@
         "entry_map.lsrk",
         "failure_text.lsrk",
         "fill_owner.lsrk",
+        "handle_owner.lsrk",
         "lease_owner.lsrk",
         "log_owner.lsrk",
         "name_journal.lsrk",
@@ -879,10 +888,10 @@
         "if false:"
       ],
       "wasm32": {
-        "passed": 1547,
+        "passed": 1548,
         "node": "v24.20.0",
-        "contracts": 16,
-        "sha256": "b20412169a6418b8b4e95d1a4bf691fbeec8fdb7c6096f1465f3f9f9700beae2",
+        "contracts": 18,
+        "sha256": "397358856becf147ce4ef2c4c1dcf18f10f603fdcefd63a532ab7ffb2bad6ba6",
         "modules": [
           "types.lsrk",
           "shared/name_journal.lsrk",
@@ -895,6 +904,7 @@
           "shared/fill_owner.lsrk",
           "shared/handle_owner.lsrk",
           "shared/lease_owner.lsrk",
+          "shared/made_names.lsrk",
           "shared/name_session.lsrk",
           "shared/read_trace.lsrk",
           "shared/volume_owner.lsrk"
