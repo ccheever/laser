@@ -32,6 +32,7 @@ def run(*cmd,cwd=None,env=None,reject=False,raw=False,allow_failure=False):
         assert p.returncode==1 and complete(json.loads(p.stdout),cmd[2])["failed"],line
         return line
     if p.returncode and not allow_failure:
+        (target/"jobs-last-error.log").write_text(p.stdout+p.stderr)
         print((p.stdout+p.stderr)[-3000:],flush=True)
         raise RuntimeError(line)
     return p if raw else p.stdout
@@ -39,13 +40,16 @@ def run(*cmd,cwd=None,env=None,reject=False,raw=False,allow_failure=False):
 
 def reference():
     from harvest import prepare
-    tree=prepare(target)
-    run("cargo","build","--offline","--locked","-p",
-        "exact-session","--example","ses_jobs",cwd=tree)
+    tree=prepare(target,dest)
+    run("cargo","rustc","--offline","--locked","-p",
+        "exact-session","--example","ses_jobs","--",f"-Lnative={dest}","-lstatic=jobs",cwd=tree)
     actual=run(target/"debug/examples/ses_jobs")
     if actual!=vectors.read_text():
         (target/"actual-vectors.jsonl").write_text(actual)
         raise AssertionError("stock job vectors changed")
+    good,bad,hits=map(int,run(target/"debug/examples/ses_jobs","generated").split())
+    assert good==1_000_000 and bad and hits
+    report[phase]["forma"]=dict(resolutions=good,refused_designs=bad,hits=hits,seed="0x70b5")
     from harvest import restore
     restore(tree)
     report[phase]["stock_vectors"]=len(actual.splitlines())
@@ -68,6 +72,7 @@ def main():
         run(laser,"build",impl,"--lean","--release","--target=wasm32","-o",dest/"jobs.wasm")
     phase="rung2"
     if mode=="all":
+        report.setdefault(phase,{})
         tree=reference()
     if mode=="bench":
         phase="bench"
@@ -101,14 +106,16 @@ def main():
         return
     from sweep import sweep
     from seeded import check
-    report[phase]["sweeps"]={n:sweep(n) for n in ("workers","registry")}
+    report[phase]["sweeps"]={n:sweep(n) for n in ("workers","registry","ingress","declarations")}
     report[phase]["seeded"]=check()
     report[phase]["rejected"]=report[phase]["seeded"].pop("refused")
     if mode=="all":
         phase="rung3"
         from integrated import integrated
-        ok=integrated(run,tree,dest,report.setdefault(phase,{}))
-        Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")
+        try:
+            ok=integrated(run,tree,dest,report.setdefault(phase,{}))
+        finally:
+            Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")
         assert ok,"stock and adapter differ"
     else:
         (target/"jobs-portable.json").write_text(json.dumps(report,indent=2)+"\n")

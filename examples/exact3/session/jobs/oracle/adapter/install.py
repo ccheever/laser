@@ -15,14 +15,16 @@ def handles(src):
 
 def paint(src):
     prelude=src[:src.index("const PREPARING:")]
+    prelude=prelude.replace("        atomic::{AtomicU8, Ordering},\n","").replace("Arc, Mutex, Weak","Arc, Mutex")
     types=src[src.index("pub(crate) enum Edit"):src.index("#[derive(Default)]\nstruct Queue")]
-    declaration=src[src.index("    fn declaration("):src.index("    fn barrier(")]
+    declaration=Path("oracle/adapter/design.rs").read_text()
     ingress=src[src.index("/// Ingress orders"):src.index("                if let Some(prior)")]
-    posts="""                let permit = Arc::new(Permit::default());
+    ingress=ingress.replace("app.map(Path::to_path_buf)","app.map(app_copy)")
+    posts="""                let permit = Permit::issue(&mut queue);
                 queue.record(&host, target, &permit);
 """
-    return (prelude+types+Path("oracle/adapter/queue.rs").read_text()+"\nimpl Queue {\n"
-            +declaration+"}\n"+ingress+posts+src[src.index("                return actor.send(Msg::Edit"):])
+    return (prelude+types+Path("oracle/adapter/queue.rs").read_text()+"\n"
+            +declaration+"\n"+ingress+posts+src[src.index("                return actor.send(Msg::Edit"):])
 
 def install(tree):
     for name,overlay in [("handles",handles),("paint_requests",paint)]:

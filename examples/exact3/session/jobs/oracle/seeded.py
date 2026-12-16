@@ -14,7 +14,7 @@ def check():
     seeds=Path("oracle/seeds.tsv").read_text().splitlines()
     with tempfile.TemporaryDirectory(dir=os.environ["CARGO_TARGET_DIR"]) as d:
         dest=Path(d)
-        stage(dest,"replay",{})
+        stage(dest,"replay",{},legacy=True)
         program="\n".join(Path(p).read_text() for p in ("paint_requests.lsrk","handles.lsrk"))
         tests=replay().split("pub fn test_ses_jobs_launch")[0]
         tests+="\n".join("pub fn "+s for s in replay().split("pub fn ") if s.startswith("test_ses_jobs_")

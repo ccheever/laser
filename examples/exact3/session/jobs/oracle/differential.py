@@ -26,6 +26,7 @@ def compile_probe(run,dest,skip=False):
         rust=Path(os.environ["RUST_TREE"],"session/src")
         adapter=handles((rust/"handles.rs").read_text())+paint((rust/"paint_requests.rs").read_text())
         calls=set(re.findall(r"k::(ses_\w+)",adapter))
+        calls.add("ses_paint_publish")  # scalar interface retained by host_edits
         assert set(entries)==calls,(set(entries)-calls,calls-set(entries))
     lib.write_text(src+f"\npub const ENTRIES:&[&str]=&{json.dumps(entries)};\n")
     shutil.copyfile("oracle/probe.rs",dest/"probe.rs")

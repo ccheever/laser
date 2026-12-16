@@ -21,3 +21,15 @@ still dependency boundaries as listed in NEEDS.md.
   session/api schema validates wire fields but retains foreign values.
   A checked append/read by ticket and a release on session drop would
   allow the adapter to stop retaining typed payloads.
+
+* The queue now uses the published design, Unix path and permit records.
+  It needs the exact contract_lower::forma_vocab role rows (system flag
+  and length-prefixed UTF-8 name in schema order), a K equivalent of
+  contract::design_path and typed SetStyle/SetToken decoding with the
+  editing group's valid_offer. These inputs remain Rust projections.
+* Joined and k-only currently fail before jobs with
+  `AssertionError: vendor/contract/syntax/members/test_steps.lsrk` in
+  checks/oracle/stage.py. The checked copy is 3338 bytes and the
+  Contract provider is 3790. Refresh the checks vendor in its group.
+  The job stage emits jobs_forma.lsrk with a private join of the
+  unchanged Forma providers for grammar and name lookup.

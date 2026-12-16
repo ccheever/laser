@@ -21,7 +21,7 @@ Path("entry.lsrk").write_text("\\n".join(sorted(lines,key=lambda x:not x.startsw
 
 
 def inputs(root,name):
-    stage(root,"replay",{})
+    stage(root,"replay",{},legacy=name in ("workers","registry"))
     files=[name+".lsrk"]
     shutil.copyfile(files[0],root/files[0])
     if name in ("workers","registry"):
@@ -39,7 +39,7 @@ def inputs(root,name):
                 handles[handles.index("fn ses_jobs_add"):handles.index("// K supplies")])
             files.insert(0,"helpers")
     else:
-        tests=Path("oracle/ingress_tests.lsrk").read_text()
+        tests=Path("oracle/ingress_tests.lsrk" if name=="ingress" else "oracle/declaration_tests.lsrk").read_text()
     (root/"tests").write_text(tests)
     (root/"files").write_text(" ".join(files+["tests"]))
     (root/"join.py").write_text(join)

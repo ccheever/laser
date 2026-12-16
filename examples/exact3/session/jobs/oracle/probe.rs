@@ -50,6 +50,33 @@ fn exercise() {
     assert_eq!(rights[0].sender, 3);
     assert_eq!(k::ses_jobs_take(&mut rights, 0, 4, true).unwrap(), 3);
     assert_eq!(rights[0].checkpoint, 2);
+    let mut cells = [k::ses_jobs_permit(4).unwrap()];
+    assert_eq!(cells[0].generation, 5);
+    assert!(k::ses_jobs_claim(&mut cells, 5, 2).unwrap());
+    assert_eq!(cells[0].state, 2);
+    assert_eq!(k::ses_jobs_path(b"foo", &mut data).unwrap().size, 3);
+    let mut design = [k::ses_jobs_design(b"foo", &mut data).unwrap()];
+    assert_eq!(design[0].names, 1);
+    assert_eq!(k::ses_jobs_cache(&mut design, 2, true).unwrap(), 1);
+    let source = b"forma scrub\n\ntheme\n  one = #112233\n";
+    assert_eq!(k::ses_jobs_lines(source).unwrap(), 3);
+    let mut tape = [0; 512];
+    let n = k::ses_jobs_parse(
+        source,
+        &mut [0; 18],
+        &mut [0; 128],
+        &mut [0; 128],
+        &mut tape,
+    )
+    .unwrap();
+    assert!(n > 0 && n <= 512);
+    let t = &tape[..n as usize];
+    let mut heads = [0; 1];
+    let mut rows = [0; 8];
+    assert_eq!(k::ses_jobs_index(t, &[], &mut heads, &mut rows).unwrap(), 1);
+    let mut span = [0; 3];
+    assert!(k::ses_jobs_resolve(t, &[], b"one", &heads, &rows, &mut span).unwrap());
+    assert_eq!(span, [4, 3, 6]);
     let mut row = [0; 7];
     assert_eq!(
         k::ses_paint_offer(&row, &data, b"web", false, false, true, false, false, b"").unwrap(),

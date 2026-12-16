@@ -44,3 +44,35 @@ library before proposing another language feature. The direct record
 arguments, including nested records, worked across both targets.
 The lane brief excludes independent review. Astra, Fable and Neon
 remain open. No adoption decision follows from this study.
+
+## Paint capture
+
+[observed] A Queue owns an observer of the permit cell. Only the
+actor's final Permit drop retires the generation. All reads, claims and
+drops hold that cell's mutex across the K call and writeback. No
+weak pointer is needed. Keeping the lock for the entire edit would
+serialize compilation with ingress and change the original behavior.
+The lock covers a decision only. This replaces a relaxed atomic with a
+mutex and a separate allocation. Timing the host component predicate
+does not measure that cost.
+
+[observed] The Forma source, grammar tape, role table and index are
+paired for the capture lifetime. Only K parses the design and resolves
+the span in the adapted queue. The adapter converts the host's typed
+payloads and the schema role table, supplies Unix path bytes, reads the
+file and owns growable backing loans. See [the adapter](oracle/adapter/design.rs)
+and [the staging code](oracle/stage.py). The current Forma dependencies
+are unchanged files from the core and edit groups. The join uses only
+the needed prefixes of packet and wide. No other helper was vendored.
+
+[observed] The first oversized permit loan test passed even with the
+guard removed. The first row was dead. A live first row exposes the
+missing length check. On retest all 40 sampled changes failed. Five
+sampled changes to the declaration calls are equivalent under the
+capture invariant. The [survivor table](mutation-survivors.tsv)
+explains each one. A mixed capture is outside this private contract.
+
+[inferred] Use the existing record imports. No new syntax proposal
+or change to the guarantees follows from this experiment. Measure
+the permit lock, index construction and re-resolution together on
+matched bursts before considering adoption.

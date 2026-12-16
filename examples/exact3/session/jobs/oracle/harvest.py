@@ -4,7 +4,7 @@ import os
 import shutil
 
 
-def prepare(target):
+def prepare(target,dest):
     tree=target/"session_measure"
     import subprocess
     source=Path(os.environ["RUST_TREE"]).resolve()
@@ -29,10 +29,13 @@ pub fn jobs_vectors(dir:&std::path::Path) {
 }
 """)
     shutil.copyfile("oracle/reference.rs",root/"examples/ses_jobs.rs")
+    shutil.copyfile("oracle/generated.rs",root/"examples/generated.rs")
+    shutil.copyfile(dest/"jobs.rs",root/"examples/jobs_ffi.rs")
     return tree
 
 def restore(tree):
     for name in ("handles","paint_requests","lib"):
         rel=Path("session/src",name+".rs")
         shutil.copyfile(Path(os.environ["RUST_TREE"])/rel,tree/rel)
-    (tree/"session/examples/ses_jobs.rs").unlink()
+    for name in ("ses_jobs","jobs_ffi","generated"):
+        (tree/"session/examples"/(name+".rs")).unlink()

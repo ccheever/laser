@@ -83,4 +83,4 @@ def replay():
 """
         else:
             raise ValueError(tag)
-    return s
+    return s+Path("oracle/ingress_tests.lsrk").read_text()+"\n"+Path("oracle/declaration_tests.lsrk").read_text()

@@ -1,0 +1,49 @@
+from "source_path.lsrk" import SesSourcePath, ses_path_new, ses_path_store
+from "design.lsrk" import SesDesign, ses_design_empty, ses_design_bind, ses_design_get, ses_design_clear
+from "permit.lsrk" import SesPermit, ses_permit_new, ses_permit_claim, ses_permit_superseded, ses_permit_drop
+
+// The cell has a lifetime independent of its observer. The host holds
+// the same mutex for the generation check, transition and writeback.
+@export_abi
+pub fn ses_jobs_permit(previous: u64) -> SesPermit:
+	return ses_permit_new(previous+%1)
+
+@export_abi
+pub fn ses_jobs_claim(edit cells: Slice[SesPermit], generation: u64, request: u32) -> bool:
+	if cells.len!=1: return false
+	var p=cells[0]
+	if request==0: return ses_permit_superseded(p:,generation:)
+	if request==4: return p.generation==generation and p.live==1
+	var changed=false
+	if request==3: changed=ses_permit_drop(edit p:,generation:)
+	else if request==1 or request==2: changed=ses_permit_claim(edit p:,generation:,next: request)
+	cells[0]=p
+	return changed
+
+// Paths are Unix bytes. The application path survives barriers. Only
+// the path paired with a captured name table expires at a barrier.
+@export_abi
+pub fn ses_jobs_path(name: Slice[u8], edit pool: Slice[u8]) -> SesSourcePath:
+	var row=ses_path_new(at: 0)
+	let _=ses_path_store(edit row:,edit pool:,name:)
+	return row
+
+@export_abi
+pub fn ses_jobs_design(path: Slice[u8], edit pool: Slice[u8]) -> SesDesign:
+	var d=ses_design_empty()
+	let _=ses_design_bind(edit design: d,host: 1,names: 1,path:,edit pool:)
+	return d
+
+// ses_paint_offer checks host identity and chooses 2 for a cache hit.
+// Only that host can borrow slot one. A barrier or style ends the run.
+@export_abi
+pub fn ses_jobs_cache(edit cache: Slice[SesDesign], offer: u32, live: bool) -> u32:
+	if cache.len!=1: return 0
+	var d=cache[0]
+	var slot: u32=0
+	if offer==2:
+		slot=ses_design_get(edit design: d,host: 1,live:)
+	else:
+		let _=ses_design_clear(edit design: d)
+	cache[0]=d
+	return slot

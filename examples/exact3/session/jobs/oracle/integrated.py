@@ -81,6 +81,8 @@ def integrated(run,tree,dest,report):
         linked=report["linked"][pkg]
         for key in ("passed","failed","ignored","cases_failed","exit","job_cases"):
             same &= stock[key]==linked[key]
+    from adapter.runtime import controls
+    report["adapter_controls_ok"]=controls(run,tree,env,report)
     report["same_results"]=same
-    report["passed"]=same and all(c["exit"]==0 for c in report["linked"].values())
-    return same
+    report["passed"]=report["adapter_controls_ok"] and same and all(c["exit"]==0 for c in report["linked"].values())
+    return same and report["adapter_controls_ok"]

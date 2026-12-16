@@ -2,3 +2,5 @@ paint_requests.lsrk
 handles.lsrk
 workers.lsrk
 registry.lsrk
+ingress.lsrk
+declarations.lsrk

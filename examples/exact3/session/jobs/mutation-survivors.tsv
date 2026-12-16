@@ -3,3 +3,8 @@ handles.lsrk	49	> to >=	An output exactly as long as the session prefix has no r
 handles.lsrk	155	< to <=	A three-word loan holds the header and zero waiters. An initialized empty header has all three words zero. Resetting that header or returning immediately both leave three zeros and return 0.
 workers.lsrk	35	< to <=	The prefix Some( is five bytes. ses_jobs_add returns -1 or at least five, never zero.
 workers.lsrk	37	< to <=	Unsigned base_digits returns -1 or at least one digit, including for zero.
+declarations.lsrk	6	0 to 1	forma_lines writes six words per row. Both lengths have zero row capacity and only report the count.
+declarations.lsrk	21	2048 to 2047	The Forma diagnostic keeps 1024 payload bytes and needs at most 1088 total. Both arrays fit and only the success flag escapes.
+declarations.lsrk	21	2048 to 2049	The Forma diagnostic uses at most 1088 bytes. A larger array cannot affect the returned span.
+declarations.lsrk	23	>= to >	For a paired index, success is strictly below the declaration count. All error codes are at least 2^32, above any possible count.
+declarations.lsrk	23	8 to 7	The looser threshold is still above every successful index and below 2^32, the smallest error code. The stride for actual addressing stays eight.
