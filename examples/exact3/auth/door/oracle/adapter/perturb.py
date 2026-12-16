@@ -4,6 +4,7 @@ import re
 # Mutate the part of the answer consumed by this operation. For unbook
 # the API is void and the observable answer is the edited reservation.
 EDITS = {
+    'ad_advance_refresh': 'out_ret = 1;',
     'ad_begin': 'out_ret = if out_ret == 0 { 2 } else { 0 };',
     'ad_answer': 'out_ret = if out_ret == 1 { 3 } else { 1 };',
     'ad_filled': 'out_ret = if out_ret == 4 { 5 } else { 4 };',
@@ -34,7 +35,7 @@ BY_TYPE = {
 # Ignore non-actionable polling visits. Only replace a result once
 # it makes a decision visible to the application.
 WHEN = {
-    'ad_advance_refresh': 'out_ret != 0',
+    'ad_advance_refresh': 'out_ret == 2',
     'ad_drain': 'out_ret',
     'ad_partition': 'out_ret',
     'ad_follow': 'out_ret',
