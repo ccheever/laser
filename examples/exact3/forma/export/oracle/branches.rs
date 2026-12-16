@@ -32,9 +32,10 @@ fn narrow(){
     use serde_json::json;
     let src="forma t\n\naxes\n  x = a | b\n  y = c | d\n\ntheme\n  t = #fff\n    when x=b: #aaa\n";
     let f=crate::check(src,&crate::Vocab::default()).unwrap();
+    for f in [f,crate::check(src.split("    when").next().unwrap(),&crate::Vocab::default()).unwrap()]{
     let t=&f.design.tokens[0];
     let queued=Op::SetToken{name:"t".into(),when:vec![("y".into(),"c".into())],value:"red".into(),at:None,comment:None};
-    for (i,light,extra,limit) in [(0,true,false,0),(0,false,false,8),(0,true,false,1000),(1,false,false,1000),(2,true,true,1000),(3,false,true,1000)]{
+    for (i,light,extra,limit) in [(0,true,false,0),(0,false,false,8),(0,false,false,1000),(2,false,false,1000),(0,true,false,1000),(1,false,false,1000),(2,true,true,1000),(3,false,true,1000)]{
         for targets in [["v","v","x","x"],["a","b","c","d"],["a","a","a","a"],["a","b","a","b"]]{
             let tuples=e::contexts(&f).chunks(2).zip(targets).map(|(cs,w)|(cs[0].modes.clone(),[w.to_string(),"dark".into()])).collect::<Vec<_>>();
             let ops=if extra{vec![queued.clone()]}else{vec![]};
@@ -46,6 +47,20 @@ fn narrow(){
             let mut answer=vec![];word(&mut answer,used as usize);
             for pair in result.unwrap_or_default(){word(&mut answer,tuples[i].0.iter().position(|p|p==&pair).unwrap())}
             record(33,&raw,&arg,&answer)
+        }
+    }
+    }
+}
+
+fn propose(){
+    let src="forma t\n\naxes\n  brand = x | y\n  dark-style = a | b  under scheme=dark\n\ntheme\n  t = light-dark(#fff, #000)\n    when dark-style=b: light-dark(#fff, #222)\n";
+    let f=crate::check(src,&crate::Vocab::default()).unwrap();
+    let tuples=crate::export::contexts(&f).chunks(2).enumerate().map(|(i,cs)|(cs[0].modes.clone(),[(2*i).to_string(),(2*i+1).to_string()])).collect::<Vec<_>>();
+    for mask in [0,1,2,3,4,8,12,15,17,34,51,68,85,119,136,170,204,255]{
+        for mode in 0..3{
+            let values=(0..8).map(|i|if mask&(1<<i)==0{None}else{Some(match mode{0=>"red",1=>["green","blue","green",""][i%4],_=>["red","blue"][i/4]})}).collect::<Vec<_>>();
+            let (doc,out)=crate::export::sample_proposals(&f.design.tokens[0],&tuples,vec!["dark-style"],&values);
+            let mut raw=vec![0;4];json_wire(&doc,&mut raw);record(35,&raw,&[],&out)
         }
     }
 }

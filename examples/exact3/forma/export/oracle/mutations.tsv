@@ -75,3 +75,13 @@ narrow	selector	if size==0: continue	if size==1: continue
 narrow	credit	1+forma_ex_count(s:,at: whens)	2+forma_ex_count(s:,at: whens)
 byte_colour	short_hex	if x<1.0:	if x>1.0:
 byte_colour	byte_case	dst[i]=forma_vlower(s[hex+8+i])	dst[i]=s[hex+8+i]
+proposals	partial	if old and value!=0:	if old and value==0:
+proposals	prop_light	work[4*i+3]=1	work[4*i+3]=0
+proposals	new_pin	v: work[5*n+m+i]	v: 0
+byte_colour	compact	css.len==9	css.len==8
+verify	late	if rounds>=3:	if rounds>3:
+verify	default_axis	if replace and first!=0:	if not replace and first!=0:
+verify	join_line	b" / "	b" - "
+settlement	reports	ids[p]=earlier+j	ids[p]=j
+settlement	failed	if not applied:	if applied:
+settlement	disposition	if literal and dial:	if literal and not dial:

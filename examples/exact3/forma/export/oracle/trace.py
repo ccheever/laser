@@ -86,3 +86,40 @@ pub(crate) fn sample_narrow(decl:&Token,tuples:&[(Modes,[String;2])],index:usize
 """)
     path=dst/"export.rs"
     c.write(path,path.read_text()+'\npub(crate) use reimport::sample_narrow;\n')
+
+def proposals(c,dst):
+    path=dst/"export/reimport.rs"
+    s=path.read_text()
+    def between(start,end):
+        i=s.index(start)
+        return s[i:s.index(end,i)]
+    body="""
+pub(crate) fn sample_proposals(decl:&Token,tuples:&[(Modes,[String;2])],under:Vec<&str>,values:&[Option<&str>])->(Value,Vec<u8>){
+    let defaults=vec![("dark-style","a")];
+"""+between("    let base_of =","    let modes_of =")+"""
+    let get=|c:&str|values[c.parse::<usize>().unwrap()];
+    let changed=|c:&str|get(c).is_some();
+    let want=|c:&str|get(c).filter(|s|!s.is_empty()).map(|s|(s.to_owned(),()));
+    let written=decl.name.value.clone();
+    let input=proposal_input(decl,&under,tuples,&base_of,&changed,&|c|want(c).map(|(s,_)|s));
+"""+between("        let text_of =","        let side_text =")+between("        let mut token_ops:","        for modes in narrow {").replace("in &tuples","in tuples")+"""
+    let mut result=vec![];
+    let word=|r:&mut Vec<u8>,n:usize|r.extend((n as u32).to_le_bytes());
+    if let Some((c,e))=why{
+        word(&mut result,3);word(&mut result,c.len());result.extend(c.as_bytes());result.extend(e.as_bytes());
+    }else{
+        for op in token_ops{
+            let Op::SetToken{when,value,..}=op else{unreachable!()};
+            let id=decl.whens.iter().position(|w|w.conds==when).map_or(0,|i|i+1);
+            word(&mut result,1);word(&mut result,id);word(&mut result,value.len());result.extend(value.as_bytes());
+        }
+        for m in narrow{
+            word(&mut result,2);word(&mut result,tuples.iter().position(|(t,_)|t==m).unwrap());
+        }
+    }
+    (input,result)
+}
+"""
+    c.write(path,s+body)
+    path=dst/"export.rs"
+    c.write(path,path.read_text()+Path("export/oracle/adapter/proposal_input.rs").read_text()+'\npub(crate) use reimport::sample_proposals;\n')

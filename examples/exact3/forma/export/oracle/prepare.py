@@ -22,6 +22,7 @@ def instrument(c, dst, example):
     # Keep the private oracle bodies intact in a separate example crate.
     root = dst.parents[1]
     tracer.tokens(c,dst/"export.rs")
+    tracer.proposals(c,dst)
     tracer.narrow(c,dst)
     tracer.decisions(c,dst)
     inputs = set()
@@ -95,6 +96,7 @@ fn written_colour(value:&Value)->Option<String>{
     if answer.is_empty(){colour(value)}else{Some(String::from_utf8(answer).unwrap())}
 }
 """+s[s.index("/// A colour value as the colour it reads as"):]
+    s+=(a/"proposal_input.rs").read_text()
     c.write(p,s.replace("mod refs;","pub(crate) mod refs;"))
     p=src/"export_dials.rs"
     s=p.read_text()
@@ -141,10 +143,21 @@ fn written_colour(value:&Value)->Option<String>{
                     css[..laser_forma::forma_export_compact(css.as_bytes()).unwrap() as usize].to_owned()
 """+s[s.index("                }\n                Folded::Host(h)"):]
     c.write(p,s)
+    s=s[:s.index("        let mut token_ops:")]+(a/"proposals.rs").read_text()+s[s.index("        for modes in narrow {"):]
+    c.write(p,s)
+    s=s[:s.index("    let defaults:")]+s[s.index("    let theirs = tokens_by_context"):]
+    s=s[:s.index("    let base_of =")]+(a/"base_modes.rs").read_text()+s[s.index("    let tuple_of ="):]
+    s=s[:s.index("        let line =")]+(a/"line.rs").read_text()+s[s.index("        let candidate = crate::export_dials"):]
+    s=s[:s.index("        if taken.unchanged {")]+(a/"verify.rs").read_text()+s[s.index("    };",s.index("        Planned::Pins(pins)")):]
+    c.write(p,s)
+    s=s[:s.index("    for (i, (name, p))")]+(a/"disposition.rs").read_text()+s[s.index("    // Past the budget, nothing more is planned:"):]
+    s=s[:s.index("        match &planned[i] {")]+(a/"literal.rs").read_text()+s[s.index("    let dialed = crate::export_dials::dials"):]
+    s=s[:s.index("    let mut own: Vec<")]+(a/"settlement.rs").read_text()+s[s.index("    let counted = counted("):]
+    c.write(p,s)
     p=src/"export_batch.rs"
     s=p.read_text()
     body=s[:s.index("fn judged_on(")]+(a/"batch.rs").read_text()
     body+=s[s.index("pub(crate) enum Planned"):s.index("/// The proposal judged whole")]
     body+=(a/"rounds.rs").read_text()
     c.write(p,body+(a/"own.rs").read_text()+s[s.index("#[cfg(test)]"):])
-    return ["export_batch.rs (judgement, selection, settlement actions and own_digest)", "export/refs.rs","export.rs (metadata, contexts, branch, sides, token extensions and diagnoses, resolver document, token trees, pretty JSON and colour objects)", "export_dials.rs (names, sides, label, CSS comparison, candidates, groups, movement, impact join, fallback, pins and resolver winners)", "export_kinds.rs (kind reads and writes, curves, members, edit grouping, verification and JSON comparison)", "export/reimport.rs (baseline selection, explicit compatibility, tuple assembly, proposal classification and selector search)"]
+    return ["export_batch.rs (judgement, selection, settlement actions and own_digest)", "export/refs.rs","export.rs (metadata, contexts, branch, sides, token extensions and diagnoses, resolver document, token trees, pretty JSON and colour objects)", "export_dials.rs (names, sides, label, CSS comparison, candidates, groups, movement, impact join, fallback, pins and resolver winners)", "export_kinds.rs (kind reads and writes, curves, members, edit grouping, verification and JSON comparison)", "export/reimport.rs (baseline selection, explicit compatibility, tuple assembly, proposal classification and colour branch edits and selector search and corrective pins and final settlement)"]

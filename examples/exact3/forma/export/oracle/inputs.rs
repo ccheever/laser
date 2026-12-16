@@ -19,11 +19,13 @@ pub fn harvest(){
     references();
     branches();
     narrow();
+    propose();
     baselines();
     decisions();
     values();
     batches();
     marks_cases();
+    mark_resolution();
     documents();
     colours();
     byte_colours();

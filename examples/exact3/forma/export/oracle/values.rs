@@ -179,6 +179,7 @@ fn read_kinds(){
             case("shadow",v,&one,&exact)
         }
         let mut bad=other.clone();bad["color"]=J::Null;
+        case("shadow",json!([one,one,one,one,one,one]),&one,&exact);
         case("shadow",json!([bad,one,other]),&one,&exact);
         case("shadow",json!([one,other,one]),&one,&exact);
         for key in ["offsetX","offsetY","blur","spread","color"]{
@@ -238,7 +239,10 @@ fn kinds_operations(){
     for exact in [json!({}),json!({"kind":"text-shadow"}),json!({"currentcolor":true})]{
         for key in ["color","offsetX","offsetY","blur","spread","inset"]{
             let mut b=a.clone();b[key]=json!("blue");
-            for (l,d) in [(a.clone(),b.clone()),(json!([a,b]),json!([a,a])),(a.clone(),json!([]))]{
+            let mut plain=a.clone();plain["inset"]=json!(false);
+            let mut wrong=a.clone();wrong["offsetX"]=json!({"unit":"rem","value":1});
+            let mut missing=a.clone();missing["color"]=J::Null;
+            for (l,d) in [(plain.clone(),plain),(wrong.clone(),wrong),(missing,a.clone()),(json!([a]),json!([a,a])),(json!([a,a]),json!([a])),(a.clone(),b.clone()),(json!([a,b]),json!([a,a])),(a.clone(),json!([]))]{
                 let c=k::read_packet("shadow",&l,&J::Null,&exact);
                 let e=k::read_packet("shadow",&d,&J::Null,&exact);
                 let mut raw=vec![0;4];json_wire(&json!([l,d,exact,c[4],e[4]]),&mut raw);
@@ -254,6 +258,8 @@ fn byte_colours(){
     use serde_json::{json,Value};
     let red=json!({"hex":"#FF0000","components":[1,0,0],"colorSpace":"srgb"});
     let mut rows=vec![red.clone(),Value::Null,json!({}),json!({"hex":"#+f0000","components":[15.0/255.0,0,0],"colorSpace":"srgb"})];
+    rows.push(json!({"hex":"#0z0000","components":[256.0/255.0,0,0],"colorSpace":"srgb"}));
+    rows.push(json!({"hex":"#ff0000","components":{"a":1,"b":0,"c":0},"colorSpace":"srgb"}));
     for alpha in [json!(1),json!(1.2),json!(null),json!("half"),json!(-0.001),json!(0.5),json!(0),json!(128.0/255.0)]{
         let mut v=red.clone();v["alpha"]=alpha;rows.push(v)
     }

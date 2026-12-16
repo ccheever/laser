@@ -372,3 +372,209 @@ fn forma_ex_narrow_probe(s,x: Slice[u8],edit dst: Slice[u8]) -> u32:
 	var p=forma_write(edit dst:,pos: 0,v: limit-as_u32(state[1]))
 	for i in 0..<n: p=forma_write(edit dst:,pos: p,v: selected[i])
 	return p
+
+fn forma_ex_proposal_probe(s: Slice[u8],edit dst: Slice[u8]) -> u32:
+	var slots: FixedArray[u32,128]=fixed_new()
+	return forma_export_proposals(s:,edit work: slots.as_mut_slice(),edit dst:)
+
+@export_abi
+pub fn test_forma_export_compact() -> bool:
+	if forma_export_compact(b"#123456ff")!=7 or forma_export_compact(b"#123456aa")!=9: return false
+	if forma_export_compact(b"a123456ff")!=9 or forma_export_compact(b"#fff")!=4: return false
+	var tmp: FixedArray[u8,64]=fixed_new()
+	if forma_export_colour_line(a: b"red",b: b"red",force: false,edit dst: tmp.as_mut_slice())!=3: return false
+	let n=forma_export_colour_line(a: b"red",b: b"red",force: true,edit dst: tmp.as_mut_slice())
+	return n!=FORMA_SHORT and tmp.as_slice().eq_at(0,b"light-dark(red, red)")
+
+@export_abi
+pub fn test_forma_export_confirm() -> bool:
+	var tmp: FixedArray[u8,256]=fixed_new()
+	var data: FixedArray[u8,161]=fixed_new()
+	data[0]=2
+	let saved_alpha=forma_real(edit dst: data.as_mut_slice(),pos: 73,x: 0.25)
+	let mismatch=data.as_slice()
+	if forma_export_verify_colours(unchanged: true,present: false,rounds: 3,s: mismatch,edit dst: tmp.as_mut_slice())!=4 or tmp.as_slice().read_u32_le(0)!=4: return false
+	if forma_export_verify_colours(unchanged: false,present: false,rounds: 3,s: mismatch,edit dst: tmp.as_mut_slice())!=4 or tmp.as_slice().read_u32_le(0)!=5: return false
+	if forma_export_verify_colours(unchanged: false,present: true,rounds: 2,s: mismatch,edit dst: tmp.as_mut_slice())!=8 or tmp.as_slice().read_u32_le(0)!=6: return false
+	if forma_export_verify_colours(unchanged: false,present: true,rounds: 3,s: mismatch,edit dst: tmp.as_mut_slice())<8 or tmp.as_slice().read_u32_le(0)!=0: return false
+	if forma_export_verify_colours(unchanged: false,present: true,rounds: 4,s: b"\x00",edit dst: tmp.as_mut_slice())!=4 or tmp.as_slice().read_u32_le(0)!=5: return false
+	if forma_export_verify_colours(unchanged: false,present: true,rounds: 1,s: b"\x00\x01\x01",edit dst: tmp.as_mut_slice())!=12: return false
+	if tmp.as_slice().read_u32_le(4)!=1 or tmp.as_slice().read_u32_le(8)!=2: return false
+	if forma_export_line(light: b"a",dark: b"b",a: b"",b: b"",present: true,edit dst: tmp.as_mut_slice())!=20 or not tmp.as_slice().eq_at(4,b"light-dark(a, b)"): return false
+	if forma_export_line(light: b"",dark: b"",a: b"a",b: b"b",present: false,edit dst: tmp.as_mut_slice())==FORMA_SHORT: return false
+	return tmp.as_slice().eq_at(8,b"a / ba value this importer reads no colour from")
+
+@export_abi
+pub fn test_forma_export_finish() -> bool:
+	var positions: FixedArray[u32,3]=fixed_new()
+	var actions: FixedArray[u32,6]=fixed_new()
+	positions[0]=2
+	positions[1]=0
+	positions[2]=2
+	if forma_export_reports(earlier: 2,places: positions.as_slice(),edit ids: actions.as_mut_slice().take_mut(4))!=FORMA_SHORT: return false
+	if forma_export_reports(earlier: 2,places: positions.as_slice(),edit ids: actions.as_mut_slice())!=5: return false
+	if actions[0]!=3 or actions[1]!=0 or actions[2]!=1 or actions[3]!=2 or actions[4]!=4: return false
+	positions[0]=1
+	let taken=b"\x01\x00\x01\x00"
+	if forma_export_reimport_against(nonempty: taken,kept: 2,from_counts: positions.as_slice(),refused: positions.as_slice().take(1),applied: true,edit actions: actions.as_mut_slice())!=8: return false
+	if actions[0]!=0 or actions[1]!=0 or actions[2]!=1 or actions[3]!=0: return false
+	if forma_export_reimport_against(nonempty: taken,kept: 2,from_counts: positions.as_slice(),refused: positions.as_slice().take(0),applied: false,edit actions: actions.as_mut_slice())!=7: return false
+	if actions[0]!=FORMA_SHORT or actions[1]!=0 or actions[2]!=FORMA_SHORT or actions[3]!=0: return false
+	if forma_export_disposition(tag: 3,dial: true,why: true,literal: false)!=4: return false
+	if forma_export_disposition(tag: 3,dial: true,why: true,literal: true)!=5: return false
+	if forma_export_disposition(tag: 3,dial: false,why: true,literal: false)!=1: return false
+	if forma_export_disposition(tag: 3,dial: true,why: false,literal: true)!=3: return false
+	if forma_export_disposition(tag: 0,dial: false,why: false,literal: true)!=1: return false
+	if forma_export_disposition(tag: 1,dial: false,why: false,literal: false)!=2: return false
+	if forma_export_disposition(tag: 2,dial: false,why: false,literal: true)!=3: return false
+	var tmp: FixedArray[u8,128]=fixed_new()
+	let n=forma_export_joint_error(id: b"check",message: b"error",edit dst: tmp.as_mut_slice())
+	return n!=FORMA_SHORT and tmp.as_slice().eq_at(0,b"the design would refuse it with the rest of the proposal (check: error)")
+
+@export_abi
+pub fn test_forma_export_default_modes() -> bool:
+	var buf: FixedArray[u8,128]=fixed_new()
+	var tape: FixedArray[u8,1024]=fixed_new()
+	let raw=b"[[{\"name\":\"x\",\"under\":\"dark\",\"values\":[\"a\"]},{\"name\":\"y\",\"under\":null,\"values\":[\"a\"]}],[[\"x\",\"b\"],[\"y\",\"b\"],[\"z\",\"c\"]]]"
+	let n=forma_ex_probe_input(raw:,edit dst: tape.as_mut_slice())
+	let size=forma_export_base_modes(s: tape.as_slice().take(n),edit dst: buf.as_mut_slice())
+	return size==30 and buf[4]==120 and buf[9]==97 and buf[14]==121 and buf[19]==98 and buf[24]==122 and buf[29]==99
+
+@export_abi
+pub fn test_forma_export_private_tables() -> bool:
+	var table: FixedArray[u32,3]=fixed_new()
+	var ids: FixedArray[u32,1]=fixed_new()
+	var buf: FixedArray[u8,128]=fixed_new()
+	var design: FixedArray[u8,64]=fixed_new()
+	design[4]=8
+	design[8]=1
+	design[12]=16
+	if forma_export_contexts(s: design.as_slice(),tuple: 0,side: 0,edit dst: buf.as_mut_slice())!=FORMA_SHORT: return false
+	if forma_export_directory(s: b"\x01\x00\x00\x00a",queries: b"\x01\x00\x00\x00b",last: false,edit table: table.as_mut_slice(),edit ids: ids.as_mut_slice())!=1 or ids[0]!=0: return false
+	if forma_ex_match_block(a: b"x",b: b"x",first: 0,last: 1,x: 1,y: 1): return false
+	if forma_ex_match_block(a: b"x",b: b"x",first: 2,last: 1,x: 1,y: 1): return false
+	if not forma_ex_match_block(a: b"a\nz",b: b"b\nz",first: 2,last: 2,x: 2,y: 2): return false
+	if forma_export_kind_reason(code: 2,kind: b"",edit dst: buf.as_mut_slice())==FORMA_SHORT or not buf.as_slice().eq_at(0,b"a token of this kind has one value in light and dark"): return false
+	if forma_export_kind_reason(code: 3,kind: b"",edit dst: buf.as_mut_slice())==FORMA_SHORT or not buf.as_slice().eq_at(0,b"the token is not in the design any more"): return false
+	if forma_export_kind_reason(code: 4,kind: b"",edit dst: buf.as_mut_slice())==FORMA_SHORT or not buf.as_slice().eq_at(0,b"no lines this design takes"): return false
+	return forma_ex_uint(edit dst: buf.as_mut_slice(),pos: FORMA_SHORT,v: 0)==FORMA_SHORT
+
+@export_abi
+pub fn test_forma_export_omissions() -> bool:
+	var tape: FixedArray[u8,1024]=fixed_new()
+	var dst: FixedArray[u8,8192]=fixed_new()
+	var size: u32=0
+	let n=forma_ex_probe_input(raw: b"[\"x\",{\"digest\":0},[],[],{},\"z\"]",edit dst: tape.as_mut_slice())
+	if n==0: return false
+	else:
+		let s=tape.as_slice().take(n)
+		for i in 0..<16:
+			if forma_export_dtcg(s:,edit dst: dst.as_mut_slice().take_mut(i))!=FORMA_SHORT: return false
+		size=forma_export_dtcg(s:,edit dst: dst.as_mut_slice())
+		if size==0: return false
+		else:
+			let doc=dst.as_slice().take(size)
+			let digest=forma_ex_digest(doc)
+			if digest==0 or not forma_ex_is(s: doc,at: digest,t: b""): return false
+	dst[0]=1
+	if forma_ex_digest(dst.as_slice().take(size))!=0: return false
+	let m=forma_ex_probe_input(raw: b"[\"x\",\"c\",\"source!\",\"css\",\"typography\",{},{\"unsaid\":[\"fontFamily\"]},null,null,false,true]",edit dst: tape.as_mut_slice())
+	let count=forma_export_token(s: tape.as_slice().take(m),edit dst: dst.as_mut_slice())
+	let token=dst.as_slice().take(count)
+	let ext=forma_dt_get(s: token,at: 8,key: b"$extensions")
+	let attrs=forma_dt_get(s: token,at: ext,key: b"exact")
+	let a=forma_dt_get(s: token,at: attrs,key: b"source")
+	let b=forma_dt_get(s: token,at: attrs,key: b"unsaid")
+	return a!=0 and a<b
+
+@export_abi
+pub fn test_forma_export_compare_nodes() -> bool:
+	var tape: FixedArray[u8,1024]=fixed_new()
+	var tmp: FixedArray[u8,256]=fixed_new()
+	let n=forma_ex_probe_input(raw: b"[null,2.5,3.5,[],\"a\",[],\"\",\"\"]",edit dst: tape.as_mut_slice())
+	if n==0: return false
+	else:
+		let s=tape.as_slice().take(n)
+		if not forma_ex_strict(a: s,b: s,x: 0,y: 12) or not forma_ex_strict(a: s,b: s,x: 12,y: 0): return false
+		if forma_ex_strict(a: s,b: s,x: 0,y: 20) or forma_ex_strict(a: s,b: s,x: 20,y: 0): return false
+		if forma_ex_strict(a: s,b: s,x: 20,y: 36): return false
+		if forma_ex_has(s:,list: 52,key: 60): return false
+		if forma_ex_join_sides(s:,a: 77,b: 85,force: false,edit dst: tmp.as_mut_slice().take_mut(4),pos: 0)!=4: return false
+	let m=forma_ex_probe_input(raw: b"3.5",edit dst: tape.as_mut_slice())
+	if m==0: return false
+	else:
+		let v=tape.as_slice().take(m)
+		if not forma_ex_strict(a: v,b: v,x: 4,y: 4): return false
+	let k=forma_ex_probe_input(raw: b"[[],[],{\"currentcolor\":true},[],[]]",edit dst: tape.as_mut_slice())
+	return forma_export_shadow_sides(s: tape.as_slice().take(k),edit dst: tmp.as_mut_slice().take_mut(4))==4 and tmp[0]==0
+
+@export_abi
+pub fn test_forma_export_plan_sizes() -> bool:
+	var tape: FixedArray[u8,1024]=fixed_new()
+	var tmp: FixedArray[u8,256]=fixed_new()
+	var axes: FixedArray[u32,1]=fixed_new()
+	var pick: FixedArray[u32,1]=fixed_new()
+	var result: FixedArray[u32,1]=fixed_new()
+	var work: FixedArray[u64,4]=fixed_new()
+	let n=forma_ex_probe_input(raw: b"[[],[],[],[[[[\"x\",\"a\"]],false,\"red\",\"blue\"]]]",edit dst: tape.as_mut_slice())
+	if n==0: return false
+	else:
+		let s=tape.as_slice().take(n)
+		let started=forma_work_begin(edit state: work.as_mut_slice(),limit: 8)
+		if forma_export_narrow(s:,index: 1,edit axes: axes.as_mut_slice(),edit pick: pick.as_mut_slice(),edit selected: result.as_mut_slice(),edit work: work.as_mut_slice())!=FORMA_SHORT: return false
+		if forma_export_narrow(s:,index: 0,edit axes: axes.as_mut_slice().take_mut(0),edit pick: pick.as_mut_slice(),edit selected: result.as_mut_slice(),edit work: work.as_mut_slice())!=FORMA_SHORT: return false
+		if forma_export_narrow(s:,index: 0,edit axes: axes.as_mut_slice(),edit pick: pick.as_mut_slice(),edit selected: result.as_mut_slice(),edit work: work.as_mut_slice())!=1: return false
+	let m=forma_ex_probe_input(raw: b"[[\"x\"],[[\"x\",\"c\"]],[[[[\"x\",\"a\"]],[\"c\",1,true,\"a\"],[\"c\",2,true,\"a\"],[\"c\",1,false,\"a\"]]]]",edit dst: tape.as_mut_slice())
+	let v=tape.as_slice().take(m)
+	let conds=forma_ex_end(s: v,at: 12)
+	let rows=forma_ex_end(s: v,at: conds)
+	if forma_ex_scope(s: v,under: 12,conds:,rows:)!=FORMA_SHORT: return false
+	return forma_ex_wrong_light(s: v,row: rows+8,edit dst: tmp.as_mut_slice())==0
+
+@export_abi
+pub fn test_forma_export_empty_judgement() -> bool:
+	var buf: FixedArray[u8,128]=fixed_new()
+	var ids: FixedArray[u32,2]=fixed_new()
+	var skip: FixedArray[u32,1]=fixed_new()
+	let empty=skip.as_slice().take(0)
+	if forma_export_disposition(tag: 4,dial: false,why: false,literal: false)!=0: return false
+	if forma_export_disposition(tag: 3,dial: false,why: true,literal: true)!=1: return false
+	if forma_export_reports(earlier: 2,places: empty,edit ids: ids.as_mut_slice())!=2: return false
+	if forma_export_reimport_against(nonempty: b"\x01\x01",kept: 0,from_counts: empty,refused: empty,applied: true,edit actions: ids.as_mut_slice())!=2: return false
+	if forma_export_reimport_against(nonempty: b"\x01\x01",kept: 0,from_counts: empty,refused: empty,applied: true,edit actions: ids.as_mut_slice().take_mut(1))!=FORMA_SHORT: return false
+	if forma_export_reimport_against(nonempty: b"",kept: 0,from_counts: empty,refused: skip.as_slice(),applied: true,edit actions: ids.as_mut_slice())!=FORMA_SHORT: return false
+	let n=forma_export_joint_error(id: b"",message: b"",edit dst: buf.as_mut_slice())
+	return n!=FORMA_SHORT and buf.as_slice().eq_at(0,b"the design would refuse it with the rest of the proposal ()")
+
+@export_abi
+pub fn test_forma_export_compatible() -> bool:
+	var one: FixedArray[u8,1024]=fixed_new()
+	var two: FixedArray[u8,1024]=fixed_new()
+	var left: FixedArray[u8,128]=fixed_new()
+	var right: FixedArray[u8,128]=fixed_new()
+	var err: FixedArray[u8,128]=fixed_new()
+	var tab: FixedArray[u32,3]=fixed_new()
+	var rows: FixedArray[u32,6]=fixed_new()
+	let old=b"{\"modifiers\":{\"mode\":{\"contexts\":{}}},\"resolutionOrder\":[{\"$ref\":\"#/sets/exact\"},{\"$ref\":\"#/modifiers/mode\"}]}"
+	let new=b"{\"modifiers\":{\"mode\":{\"contexts\":{}}},\"sets\":{\"exact\":{\"sources\":[{\"$extensions\":{\"exact\":{\"export\":\"forma-dtcg/1\",\"contexts\":{}}}}]}}}"
+	let x=forma_ex_probe_input(raw: old,edit dst: one.as_mut_slice())
+	let y=forma_ex_probe_input(raw: new,edit dst: two.as_mut_slice())
+	let a=one.as_slice().take(x)
+	let b=two.as_slice().take(y)
+	if forma_export_explicit(a:,b:,edit left: left.as_mut_slice().take_mut(3),edit right: right.as_mut_slice(),edit dst: err.as_mut_slice())!=FORMA_SHORT: return false
+	if forma_export_explicit(a:,b:,edit left: left.as_mut_slice(),edit right: right.as_mut_slice(),edit dst: err.as_mut_slice())==0: return false
+	if left[0]!=1 or right[0]!=1: return false
+	let names=b"\x01\x00\x00\x00\x00\x00\x00\x00\x05\x00\x00\x00\x01\x00\x00\x00a\x00\x00\x00\x00\x05\x00\x00\x00\x01\x00\x00\x00b"
+	if forma_export_tuples(s: names,edit tab: tab.as_mut_slice(),edit rows: rows.as_mut_slice())!=FORMA_SHORT: return false
+	return forma_export_tuples(s: names,edit tab: tab.as_mut_slice(),edit rows: rows.as_mut_slice().take_mut(2))==FORMA_SHORT
+
+@export_abi
+pub fn test_forma_export_axis_defaults() -> bool:
+	var tape: FixedArray[u8,1024]=fixed_new()
+	var dst: FixedArray[u8,128]=fixed_new()
+	let raw=b"[[{\"name\":\"x\",\"under\":\"dark\",\"values\":[\"a\"]},{\"name\":\"x\",\"under\":\"dark\",\"values\":[\"b\"]},{\"name\":\"y\",\"under\":\"dark\",\"values\":[false]}],[[\"x\",\"d\"],[\"y\",\"d\"]]]"
+	let n=forma_ex_probe_input(raw:,edit dst: tape.as_mut_slice())
+	let size=forma_export_base_modes(s: tape.as_slice().take(n),edit dst: dst.as_mut_slice())
+	if size!=20 or dst[9]!=97 or dst[19]!=100: return false
+	if forma_export_line(light: b"a",dark: b"a",a: b"",b: b"",present: true,edit dst: dst.as_mut_slice().take_mut(3))!=FORMA_SHORT: return false
+	return forma_export_line(light: b"a",dark: b"a",a: b"",b: b"",present: true,edit dst: dst.as_mut_slice())==5
