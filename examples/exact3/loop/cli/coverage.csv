@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-loop/src/main.rs,345,src,untouched,0,,Interface only
+loop/src/main.rs,345,src,partial,1,rank.lsrk,Only cost aggregation and top three. Mutation audit pending.
 loop/src/measure.rs,220,src,untouched,0,,Interface only
 loop/tests/operation.rs,237,test,untouched,0,,Awaiting binary overlay
-loop/src/tests/hourly_measure.rs,242,test,untouched,0,,Dispatch and historical timing inputs
+loop/src/measure.rs,220,src,untouched,0,,Interface only

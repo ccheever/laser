@@ -1,0 +1,33 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "host": "macOS-27.3-arm64-arm-64bit",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "rung1": {
+    "native": {
+      "command": "laser build cli.lsrk --release --lean --static-lib libcli.a --emit-abi abi --json",
+      "approved": 74,
+      "residual": 105
+    },
+    "wasm": {
+      "command": "laser build cli.lsrk --release --lean --target=wasm32 -o cli.wasm --json",
+      "approved": 74,
+      "residual": 105
+    }
+  },
+  "rung2": {
+    "vectors": 19,
+    "capture": "cargo test --offline --locked -p exact-loop --bin exact-loop -- --nocapture --test-threads=1",
+    "command": "laser test replay.lsrk --json",
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "passed": 19
+  },
+  "rung3": {
+    "claimed": false,
+    "reason": "No dependent at this pin"
+  }
+}
