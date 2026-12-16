@@ -1,0 +1,104 @@
+from "types.lsrk" import RcLookRow
+
+// The borrowed Rust LookRow stays outside. K retains the sortable key
+// only for one pass. Stable ties use the original input position.
+record RcLookKey:
+	instance: bool
+	scope: u64
+	start: u32
+	size: u32
+	row: RcLookRow
+
+// Compare only the identity part. Equal identities collapse after sorting.
+fn rc_world_order(bytes: Arena[u8], a,b: RcLookKey) -> u32:
+	facets no_gc, fuel
+	if a.instance!=b.instance:
+		if a.instance: return 2
+		return 0
+	if a.scope<b.scope: return 0
+	if a.scope>b.scope: return 2
+	for i in 0..<a.size:
+		if i==b.size: return 2
+		let x=bytes.at(a.start+i)
+		let y=bytes.at(b.start+i)
+		if x<y: return 0
+		if x>y: return 2
+	if a.size<b.size: return 0
+	if a.row.look<b.row.look: return 0
+	if a.row.look>b.row.look: return 2
+	return 1
+
+fn rc_world_before(keys: Arena[RcLookKey], bytes: Arena[u8], left,right: u32) -> bool:
+	facets no_gc, fuel
+	let a=keys.at(left)
+	let b=keys.at(right)
+	let order=rc_world_order(bytes:,a:,b:)
+	if order!=1: return order==0
+	if a.row.known!=b.row.known: return b.row.known!=0
+	return a.row.value<b.row.value
+
+fn rc_world_sink(keys: Arena[RcLookKey], bytes: Arena[u8], edit dst: Slice[u32], at,n: u32) -> bool:
+	facets no_gc, fuel
+	requires n<=dst.len
+	var top=at
+	for step in 0..<32:
+		if top>=n/2: break
+		var child=2*top+1
+		if child+1<n and rc_world_before(keys:,bytes:,left: dst[child],right: dst[child+1]): child+=1
+		if not rc_world_before(keys:,bytes:,left: dst[top],right: dst[child]): break
+		let v=dst[top]
+		dst[top]=dst[child]
+		dst[child]=v
+		top=child
+	return true
+
+fn rc_world_add(edit keys: Arena[RcLookKey], edit bytes: Arena[u8], scope: u64, instance: bool, key: Slice[u8], look: u64, known: bool) -> bool:
+	facets no_gc, fuel
+	let start=bytes.len
+	for i in 0..<key.len:
+		if not bytes.push(key[i]): return false
+	var row=RcLookRow(known: 0,owner: keys.len,look:,value: keys.len)
+	if known: row.known=1
+	return keys.push(RcLookKey(instance:,scope:,start:,size: key.len,row:))
+
+owner RcOrder:
+	keys: Arena[RcLookKey]=arena_new(0)
+	bytes: Arena[u8]=arena_new(0)
+
+	fn begin() -> bool:
+		keys.clear()
+		bytes.clear()
+		return true
+
+	fn add(scope: u64, instance: bool, key: Slice[u8], look: u64, known: bool) -> bool:
+		facets no_gc, fuel
+		return rc_world_add(edit keys:,edit bytes:,scope:,instance:,key:,look:,known:)
+
+	// Return a permutation of unique keys, or the sorted break indices.
+	// When capacity is short no element is touched.
+	fn finish(breaks: bool, edit dst: Slice[u32]) -> u64:
+		facets no_gc, fuel
+		let n=keys.len
+		if dst.len<n: return 4294967296
+		for i in 0..<n: dst[i]=i
+		for i in 0..<n/2:
+			let sift=rc_world_sink(keys:,bytes:,edit dst:,at: n/2-i-1,n:)
+		for i in 0..<n:
+			let end=n-1-i
+			let v=dst[0]
+			dst[0]=dst[end]
+			dst[end]=v
+			let sift=rc_world_sink(keys:,bytes:,edit dst:,at: 0,n: end)
+		var used: u32=0
+		var last: u32=0
+		for i in 0..<n:
+			let idx=dst[i]
+			let key=keys.at(idx)
+			if used!=0 and rc_world_order(bytes:,a: keys.at(last),b: key)==1: continue
+			if breaks:
+				dst[used]=as_u32(key.scope)
+			else:
+				dst[used]=key.row.value
+			last=idx
+			used+=1
+		return as_u64(used)

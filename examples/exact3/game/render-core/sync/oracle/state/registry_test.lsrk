@@ -28,3 +28,17 @@ pub fn test_rc_registry_full() -> bool:
 	var listens=false
 	if rc_registry_add(edit rows:,edit listens:,renderer: 0,slot: 0,flags: 4,ordered: true): return false
 	return not listens and rows.len==0
+
+pub fn test_rc_registry_observer() -> bool:
+	facets no_gc, fuel
+	var r: RcRegistry=RcRegistry()
+	if r.observer(renderer: 77,slot: 0,debug: true,scan: true,eager: true)!=0: return false
+	for i in 0..<32:
+		if not r.admit(renderer: 77,slot: i,flags: i,ordered: false): return false
+		for mode in 0..<8:
+			let read=(i/4)%2
+			let y=i/16
+			var expected=32+read*2+y
+			if mode>=4: expected+=4+8*(mode%4)
+			if r.observer(renderer: 77,slot: i,debug: mode>=4,scan: mode%2!=0,eager: mode%4>=2)!=expected: return false
+	return r.observer(renderer: 76,slot: 1,debug: false,scan: false,eager: false)==0

@@ -31,3 +31,18 @@ owner RcRegistry:
 		if not rc_registration_find(edit rows:,renderer:,owner: slot): return 0
 		if rc_registration_has(row: rows.at(slot),field:): return 2
 		return 1
+
+	// A stale slot returns zero. Bit 5 marks a valid observer request.
+	// Bits 0 and 1 select Y filtering and pose reads. Bits 2..4 request
+	// a probe charge, a drawn-row count and an eager order evaluation.
+	fn observer(renderer: u64, slot: u32, debug,scan,eager: bool) -> u32:
+		if not rc_registration_find(edit rows:,renderer:,owner: slot): return 0
+		let row=rows.at(slot)
+		var request: u32=32
+		if rc_registration_has(row:,field: 4): request+=1
+		if rc_registration_has(row:,field: 2): request+=2
+		if debug:
+			request+=4
+			if scan: request+=8
+			if eager: request+=16
+		return request

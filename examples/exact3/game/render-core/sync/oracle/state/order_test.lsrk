@@ -1,0 +1,48 @@
+pub fn test_rc_order_keys() -> bool:
+	facets no_gc, fuel
+	var work: RcOrder=RcOrder()
+	var dst: FixedArray[u32,12]=fixed_new()
+	if work.finish(breaks: false,edit dst: dst.as_mut_slice())!=0: return false
+	if not work.add(scope: 4,instance: true,key: b"ab",look: 3,known: true): return false
+	if not work.add(scope: 1,instance: false,key: b"",look: 7,known: true): return false
+	if not work.add(scope: 4,instance: true,key: b"a",look: 8,known: false): return false
+	if not work.add(scope: 4,instance: true,key: b"ab",look: 3,known: false): return false
+	if not work.add(scope: 4,instance: true,key: b"ac",look: 1,known: true): return false
+	if not work.add(scope: 1,instance: false,key: b"",look: 6,known: false): return false
+	if not work.add(scope: 0,instance: true,key: b"",look: 1,known: false): return false
+	if not work.add(scope: 1,instance: false,key: b"",look: 7,known: false): return false
+	if not work.add(scope: 1,instance: false,key: b"",look: 7,known: false): return false
+	if not work.add(scope: 4,instance: true,key: b"ab",look: 2,known: false): return false
+	if not work.add(scope: 0xffffffffffffffff,instance: false,key: b"",look: 0,known: false): return false
+	if not work.add(scope: 4,instance: true,key: b"abc",look: 1,known: false): return false
+	dst[1]=98
+	if work.finish(breaks: false,edit dst: dst.as_mut_slice().take_mut(11))!=4294967296 or dst[1]!=98: return false
+	if work.finish(breaks: false,edit dst: dst.as_mut_slice())!=9: return false
+	if dst[0]!=5 or dst[1]!=7 or dst[2]!=10 or dst[3]!=6: return false
+	if dst[4]!=2 or dst[5]!=9 or dst[6]!=3 or dst[7]!=11 or dst[8]!=4: return false
+	if not work.begin(): return false
+	for i in 0..<12:
+		if not work.add(scope: as_u64((11-i)%7),instance: false,key: b"",look: 0,known: false): return false
+	if work.finish(breaks: true,edit dst: dst.as_mut_slice())!=7: return false
+	for k in 0..<7:
+		if dst[k]!=k: return false
+	return true
+
+pub fn test_rc_order_limits() -> bool:
+	facets no_gc, fuel
+	var keys: Arena[RcLookKey]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(1)
+	if rc_world_add(edit keys:,edit bytes:,scope: 0,instance: true,key: b"ab",look: 8,known: true): return false
+	return keys.len==0
+
+pub fn test_rc_order_equal_keys() -> bool:
+	facets no_gc, fuel
+	var keys: Arena[RcLookKey]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	for i in 0..<4:
+		if not rc_world_add(edit keys:,edit bytes:,scope: 9,instance: true,key: b"same",look: 4,known: i%2==0): return false
+	if not rc_world_before(keys:,bytes:,left: 1,right: 0): return false
+	if rc_world_before(keys:,bytes:,left: 0,right: 1): return false
+	if not rc_world_before(keys:,bytes:,left: 1,right: 3): return false
+	if rc_world_before(keys:,bytes:,left: 2,right: 0): return false
+	return not rc_world_before(keys:,bytes:,left: 2,right: 2)

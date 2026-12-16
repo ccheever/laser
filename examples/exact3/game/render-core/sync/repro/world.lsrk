@@ -1,0 +1,3 @@
+// A LookRow::Changed can borrow a component until its producer consumes it.
+record RcChanged:
+	component: Slice[u8]

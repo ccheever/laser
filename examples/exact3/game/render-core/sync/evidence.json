@@ -462,11 +462,11 @@
       "archive_sha256": "779294f38eff7785fb92b1b689389268428431b8468fceb0fd0ce0c363d3f319",
       "joined": "7171c1c2ce9adb78ccfedff61b3ece553f9865b1b4e9dd4aee4588e5a2974c6e",
       "commands": [
-        "rustc --edition=2021 -O --crate-type=rlib --crate-name rc_ffi_cb36242ffeca0c4b $work/witness.rs -Lnative=$work -lstatic=joined -o $CARGO_TARGET_DIR/rc-ffi/librc_ffi_cb36242ffeca0c4b.rlib",
-        "rustc --edition=2021 --extern k=$CARGO_TARGET_DIR/rc-ffi/librc_ffi_cb36242ffeca0c4b.rlib $work/constant.rs -o $work/constant",
+        "rustc --edition=2021 -O --crate-type=rlib --crate-name rc_ffi_26f9ca77d167c618 $work/witness.rs -Lnative=$work -lstatic=joined -o $CARGO_TARGET_DIR/rc-ffi/librc_ffi_26f9ca77d167c618.rlib",
+        "rustc --edition=2021 --extern k=$CARGO_TARGET_DIR/rc-ffi/librc_ffi_26f9ca77d167c618.rlib $work/constant.rs -o $work/constant",
         "./constant",
         "cargo test --offline --locked --no-fail-fast -p exact-game-render-core -p exact-game-2d -- --test-threads=2",
-        "$CARGO_TARGET_DIR/sync-adapter/debug/build/exact-game-render-core/45cfc62fd96be387/out/suite-45cfc62fd96be387 --show-output --test-threads=1"
+        "$CARGO_TARGET_DIR/sync-adapter/debug/build/exact-game-render-core/360c92dc7f462ff0/out/suite-360c92dc7f462ff0 --show-output --test-threads=1"
       ],
       "programs": 38,
       "packages": {
@@ -491,10 +491,10 @@
         ],
         "notification_cost": [
           "key_ordered_movers_receive_no_notifications",
-          "seeded_owner_subscription_is_refused",
           "seeded_unchanged_order_lookup_is_refused",
-          "x_only_moves_do_no_record_lookup_or_order_upload",
-          "y_moves_reorder_only_subscribed_records"
+          "seeded_owner_subscription_is_refused",
+          "y_moves_reorder_only_subscribed_records",
+          "x_only_moves_do_no_record_lookup_or_order_upload"
         ],
         "pose_filter": [
           "reused_instance_slots_keep_only_their_current_subscriptions",
@@ -502,12 +502,12 @@
           "unrelated_movers_cost_zero_probes_and_visits"
         ],
         "pose_remove_order": [
-          "removed_or_reordered_record_is_not_asked_for_pose_order_on_same_tick_move",
-          "seeded_eager_pose_notification_is_refused_on_remove_and_key_replacement"
+          "seeded_eager_pose_notification_is_refused_on_remove_and_key_replacement",
+          "removed_or_reordered_record_is_not_asked_for_pose_order_on_same_tick_move"
         ],
         "render_lens": [
-          "a_break_adds_only_its_pose_when_another_pose_changed",
           "one_unmarked_break_visits_one_row_at_two_sizes",
+          "a_break_adds_only_its_pose_when_another_pose_changed",
           "restored_overlays_settle_in_every_view_and_new_simulation",
           "rebuilding_after_removal_uploads_only_live_records_and_order",
           "same_tick_break_settles_the_previous_move",
@@ -527,10 +527,10 @@
           "equal_break_does_no_ordinary_sync_or_order_work",
           "first_subscribed_record_reads_its_pose",
           "repeated_first_pose_reaches_each_subscriber",
+          "only_the_record_that_asks_is_told",
           "seeded_equal_break_notifies_every_subscriber_is_refused",
           "seeded_equal_break_orders_unmoved_subscribers_is_refused",
           "seeded_missing_break_is_refused",
-          "only_the_record_that_asks_is_told",
           "seeded_uninitialized_pose_cache_is_refused",
           "seeded_producer_wide_notification_is_refused",
           "unchanged_teleport_reaches_only_the_subscribed_owner"
@@ -552,17 +552,20 @@
         "rc_device_retarget": "passes::attachments::a_rebuild_to_an_earlier_generation_cannot_retarget_a_held_one",
         "rc_hook_install": "shelf_waits::two_shelves_in_one_producer_and_scope_do_not_coalesce",
         "rc_hook_pending": "shelf_waits::two_shelves_in_one_producer_and_scope_do_not_coalesce",
-        "rc_motion_begin": "pose_reads::restored_page_counts_each_absence",
+        "rc_motion_begin": "round3::a_target_name_has_one_size_and_kind_in_a_schedule",
         "rc_motion_compare": "pose_reads::unsubscribed_owner_reads_pending_settlement",
         "rc_motion_place": "mesh_transfers::refused_tint_targets_keep_the_previous_frame",
-        "rc_motion_probe": "pose_reads::uncached_owner_reads_count_pending_membership",
+        "rc_motion_probe": "passes::pixel_clear_caches_separate_pipelines_for_passes_with_and_without_depth",
         "rc_motion_record_mover": "pose_reads::unsubscribed_owner_reads_pending_settlement",
         "rc_notify_extra": "restarts::three_restores_report_the_least_then_load_reports_another_history",
         "rc_notify_order": "told_pose::equal_break_does_no_ordinary_sync_or_order_work",
+        "rc_order_add": "pose_reads::restored_page_counts_each_absence",
+        "rc_order_begin": "round3::a_target_name_has_one_size_and_kind_in_a_schedule",
+        "rc_order_finish": "round3::a_target_name_has_one_size_and_kind_in_a_schedule",
         "rc_owner_change": "told_pose::first_subscribed_record_reads_its_pose",
-        "rc_owner_clear_entities": "pose_reads::restored_page_counts_each_absence",
+        "rc_owner_clear_entities": "round3::a_target_name_has_one_size_and_kind_in_a_schedule",
         "rc_owner_commit_inline": "pose_filter::unrelated_movers_cost_zero_probes_and_visits",
-        "rc_owner_drain": "pose_reads::uncached_owner_reads_count_pending_membership",
+        "rc_owner_drain": "passes::pixel_clear_caches_separate_pipelines_for_passes_with_and_without_depth",
         "rc_owner_extent": "restarts::three_restores_report_the_least_then_load_reports_another_history",
         "rc_owner_forget": "shelf_waits::removal_sync_cannot_recreate_a_retired_views_wait",
         "rc_owner_get": "pose_reads::unsubscribed_owner_reads_pending_settlement",
@@ -579,7 +582,7 @@
         "rc_owner_queue": "told_pose::only_the_record_that_asks_is_told",
         "rc_owner_set": "told_pose::first_subscribed_record_reads_its_pose",
         "rc_owner_span": "mips::plain_textures_do_not_displace_a_mip_chain_or_streamed_layers",
-        "rc_owner_subscriptions": "pose_reads::restored_page_counts_each_absence",
+        "rc_owner_subscriptions": "round3::a_target_name_has_one_size_and_kind_in_a_schedule",
         "rc_owner_take": "round3::a_target_name_has_one_size_and_kind_in_a_schedule",
         "rc_owner_user": "restarts::three_restores_report_the_least_then_load_reports_another_history",
         "rc_owner_visible": "round3::a_target_name_has_one_size_and_kind_in_a_schedule",
@@ -593,10 +596,11 @@
         "rc_registration_new": "key_refusals::a_table_refuses_one_selection_with_two_keys",
         "rc_registration_set": "fallback_contract::the_shader_keeps_the_squared_length_band_of_the_math",
         "rc_registry_admit": "key_refusals::a_table_refuses_one_selection_with_two_keys",
+        "rc_registry_observer": "restarts::three_restores_report_the_least_then_load_reports_another_history",
         "rc_registry_policy": "key_refusals::a_table_refuses_one_selection_with_two_keys",
         "rc_renderer_advance": "round3::a_target_name_has_one_size_and_kind_in_a_schedule",
         "rc_renderer_new": "key_refusals::a_table_refuses_one_selection_with_two_keys",
-        "rc_renderer_sync": "pose_reads::restored_page_counts_each_absence",
+        "rc_renderer_sync": "round3::a_target_name_has_one_size_and_kind_in_a_schedule",
         "rc_routes_insert": "keys::text_with_no_selection_is_refused_with_how_to_declare_it",
         "rc_routes_window": "keys::text_with_no_selection_is_refused_with_how_to_declare_it",
         "rc_sample_change": "round3::repeated_msaa_on_a_clear_only_renderer_keeps_textures_owned_until_retirement",
@@ -608,16 +612,16 @@
         "rc_slots_new": "key_refusals::a_table_refuses_one_selection_with_two_keys",
         "rc_subscription": "pose_filter::unrelated_movers_cost_zero_probes_and_visits",
         "rc_subscription_used": "pose_reads::restored_page_counts_each_absence",
-        "rc_sync_commit": "pose_reads::restored_page_counts_each_absence",
+        "rc_sync_commit": "round3::a_target_name_has_one_size_and_kind_in_a_schedule",
         "rc_sync_filter": "pose_reads::unsubscribed_owner_reads_pending_settlement",
         "rc_sync_marks": "pose_reads::restored_page_counts_each_absence",
         "rc_sync_notice": "restarts::three_restores_report_the_least_then_load_reports_another_history",
-        "rc_sync_read": "pose_reads::restored_page_counts_each_absence",
+        "rc_sync_read": "round3::a_target_name_has_one_size_and_kind_in_a_schedule",
         "rc_sync_route": "told_pose::first_subscribed_record_reads_its_pose",
         "rc_sync_run": "pose_reads::restored_page_counts_each_absence",
         "rc_sync_slot": "consumer_laws::free_run_predecessor_descends_once_at_both_sizes",
         "rc_sync_visits": "notification_cost::y_moves_reorder_only_subscribed_records",
-        "rc_sync_world": "pose_reads::restored_page_counts_each_absence",
+        "rc_sync_world": "round3::a_target_name_has_one_size_and_kind_in_a_schedule",
         "rc_target_change": "passes::the_first_pipeline_fixes_the_default_format",
         "rc_uniform_new": "key_refusals::a_table_refuses_one_selection_with_two_keys",
         "rc_uniform_publish": "key_refusals::a_table_refuses_one_selection_with_two_keys",
@@ -625,16 +629,66 @@
       },
       "refused_replacements": {
         "rc_deadline_admit": "producer_time::ticks_and_deadlines_reach_the_producer_and_report",
-        "rc_motion_begin": "pose_reads::restored_page_counts_each_absence",
+        "rc_deadline_first": "producer_time::ticks_and_deadlines_reach_the_producer_and_report",
+        "rc_deadline_resume": "producer_time::ticks_and_deadlines_reach_the_producer_and_report",
+        "rc_device_retarget": "passes::attachments::a_rebuild_to_an_earlier_generation_cannot_retarget_a_held_one",
+        "rc_hook_install": "producer_time::ticks_and_deadlines_reach_the_producer_and_report",
+        "rc_hook_pending": "shelf_waits::two_shelves_in_one_producer_and_scope_do_not_coalesce",
+        "rc_motion_begin": "round3::a_target_name_has_one_size_and_kind_in_a_schedule",
         "rc_motion_compare": "told_pose::unchanged_teleport_reaches_only_the_subscribed_owner",
         "rc_motion_place": "scopes3::a_view_omitting_world_geometry_keeps_the_other_views_reference",
         "rc_motion_probe": "pose_filter::seeded_probe_of_every_mover_is_refused",
         "rc_motion_record_mover": "pose_reads::unsubscribed_owner_reads_pending_settlement",
+        "rc_notify_extra": "told_pose::only_the_record_that_asks_is_told",
+        "rc_notify_order": "told_pose::equal_break_does_no_ordinary_sync_or_order_work",
+        "rc_order_add": "pose_reads::restored_page_counts_each_absence",
+        "rc_order_begin": "round3::a_target_name_has_one_size_and_kind_in_a_schedule",
+        "rc_order_finish": "render_lens::a_break_adds_only_its_pose_when_another_pose_changed",
+        "rc_owner_change": "told_pose::first_subscribed_record_reads_its_pose",
+        "rc_owner_clear_entities": "round3::a_target_name_has_one_size_and_kind_in_a_schedule",
+        "rc_owner_commit_inline": "pose_filter::unrelated_movers_cost_zero_probes_and_visits",
+        "rc_owner_drain": "passes::pixel_clear_caches_separate_pipelines_for_passes_with_and_without_depth",
+        "rc_owner_extent": "told_pose::only_the_record_that_asks_is_told",
+        "rc_owner_forget": "shelf_waits::removal_sync_cannot_recreate_a_retired_views_wait",
+        "rc_owner_get": "pose_reads::unsubscribed_owner_reads_pending_settlement",
+        "rc_owner_headers": "told_pose::only_the_record_that_asks_is_told",
+        "rc_owner_key": "pose_filter::reused_instance_slots_keep_only_their_current_subscriptions",
+        "rc_owner_known": "consumer_laws::free_run_predecessor_descends_once_at_both_sizes",
+        "rc_owner_known_key": "shelf_waits::removal_sync_cannot_recreate_a_retired_views_wait",
+        "rc_owner_known_len": "lifetime_and_unwind::refused_read_world_preserves_known_looks_across_restore",
+        "rc_owner_known_row": "shelf_waits::removal_sync_cannot_recreate_a_retired_views_wait",
+        "rc_owner_layer": "mips::a_mip_write_and_rebuild_keep_the_level_layer_colour_space_and_sampler",
+        "rc_owner_moved": "told_pose::only_the_record_that_asks_is_told",
+        "rc_owner_post": "passes::pixel_clear_caches_separate_pipelines_for_passes_with_and_without_depth",
+        "rc_owner_publish": "round3::a_target_name_has_one_size_and_kind_in_a_schedule",
+        "rc_owner_queue": "told_pose::only_the_record_that_asks_is_told",
+        "rc_owner_set": "told_pose::first_subscribed_record_reads_its_pose",
+        "rc_owner_span": "told_pose::unchanged_teleport_reaches_only_the_subscribed_owner",
+        "rc_owner_subscriptions": "told_pose::unchanged_teleport_reaches_only_the_subscribed_owner",
+        "rc_owner_take": "round3::a_target_name_has_one_size_and_kind_in_a_schedule",
+        "rc_owner_user": "restarts::three_restores_report_the_least_then_load_reports_another_history",
+        "rc_owner_visible": "round3::a_target_name_has_one_size_and_kind_in_a_schedule",
+        "rc_payload_issue": "asset_geometry::capacity_is_not_uploaded_until_arrival_and_replays_afterwards",
+        "rc_payload_retire": "lifetime_and_unwind::refused_read_world_preserves_known_looks_across_restore",
+        "rc_payload_vacant": "lifetime_and_unwind::refused_read_world_preserves_known_looks_across_restore",
+        "rc_registration_has": "displayed_tick::displayed_tick_reaches_the_uniform_once_and_survives_rebuild",
+        "rc_registration_new": "key_refusals::a_table_refuses_one_selection_with_two_keys",
+        "rc_registration_set": "displayed_tick::displayed_tick_reaches_the_uniform_once_and_survives_rebuild",
         "rc_registry_admit": "key_refusals::a_table_refuses_one_selection_with_two_keys",
+        "rc_registry_observer": "restarts::three_restores_report_the_least_then_load_reports_another_history",
         "rc_registry_policy": "key_refusals::a_table_refuses_one_selection_with_two_keys",
         "rc_routes_insert": "keys::text_with_no_selection_is_refused_with_how_to_declare_it",
         "rc_routes_window": "hostless::every_shader_the_renderer_assembles_validates",
+        "rc_slot_bind": "keys::text_with_no_selection_is_refused_with_how_to_declare_it",
+        "rc_slot_commit": "key_refusals::a_table_refuses_one_selection_with_two_keys",
         "rc_slot_find": "pose_reads::uncached_owner_reads_count_pending_membership",
+        "rc_slots_new": "key_refusals::a_table_refuses_one_selection_with_two_keys",
+        "rc_subscription": "pose_filter::unrelated_movers_cost_zero_probes_and_visits",
+        "rc_subscription_used": "pose_reads::uncached_owner_reads_count_pending_membership",
+        "rc_sync_filter": "told_pose::repeated_first_pose_reaches_each_subscriber",
+        "rc_sync_notice": "told_pose::only_the_record_that_asks_is_told",
+        "rc_sync_route": "told_pose::first_subscribed_record_reads_its_pose",
+        "rc_sync_visits": "notification_cost::y_moves_reorder_only_subscribed_records",
         "rc_uniform_publish": "displayed_tick::displayed_tick_reaches_the_uniform_once_and_survives_rebuild"
       }
     }
@@ -748,20 +802,20 @@
       }
     },
     "registry": {
-      "native": 2,
-      "source_sha256": "2a01cad4845982fedc446746fd117ce924ba89a16030521c9776e5384c1be60f",
+      "native": 3,
+      "source_sha256": "b1a85764a22477a2c2744b0cdc4ea2a676f063b5de96af71e463d1f5c594ea5c",
       "native64": [
-        29,
-        30
+        47,
+        55
       ],
       "wasm32": [
-        29,
-        30
+        47,
+        55
       ],
-      "wasm": 2,
+      "wasm": 3,
       "generated": {
         "edits": 1000000,
-        "reads": 2000000
+        "reads": 3000000
       },
       "sweep": {
         "refused": 40,
@@ -785,6 +839,28 @@
         "pose_pairs": 1000000,
         "places": 1000000,
         "movers": 1000000
+      },
+      "sweep": {
+        "refused": 40,
+        "equivalent": 0,
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2"
+      }
+    },
+    "order": {
+      "native": 3,
+      "source_sha256": "e496574a40727d4967aeff0c11860189d011b795e37571d7533d251a440f06b0",
+      "native64": [
+        62,
+        86
+      ],
+      "wasm32": [
+        62,
+        86
+      ],
+      "wasm": 3,
+      "generated": {
+        "breaks": 1000000,
+        "keys": 1000000
       },
       "sweep": {
         "refused": 40,

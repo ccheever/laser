@@ -20,7 +20,7 @@ def stage(name):
     # Assemble dependencies straight from the published modules. Functions
     # in an owner translation unit have internal linkage.
     for path,names in re.findall(r'^from "(\w+.lsrk)" import (.+)$',body,re.M):
-        source=(root/'shared'/path).read_text()
+        source=((root if path=='types.lsrk' else root/'shared')/path).read_text()
         for item in names.split(', '):
             assert re.search(r'^pub (record|fn) '+item+r'\b',source,re.M),item
         if ',' in names:

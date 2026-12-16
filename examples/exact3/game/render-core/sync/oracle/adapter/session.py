@@ -137,3 +137,58 @@ def install(src):
     path=src/'renderer/sync.rs'
     change('crate::rc_native::rc_registration_has(slot.registered.header,2).unwrap()',
            'self.state.selector(self.identity,producer as u32,2)')
+    path=src/'renderer.rs'
+    change('    breaks: Vec<u32>,','    breaks: Vec<u32>,\n    order_keys: order_host::host::Session,')
+    change('            breaks: Vec::new(),','''            breaks: Vec::new(),
+            order_keys: {
+                let mut keys=order_host::host::Session::new(1).unwrap();
+                keys.create(0).unwrap();
+                keys
+            },''')
+    path=src/'renderer/world.rs'
+    change('''        let mut breaks = std::mem::take(&mut self.breaks);
+        breaks.clear();
+        breaks.extend(looks.breaks().iter().map(|entity| entity.index));
+        exact_game_core::data::shared_sort_by_key_with(&mut breaks, &mut self.sort, |&i| i as u64);
+        breaks.dedup();''','''        let keys=&mut self.order_keys;
+        assert!(keys.begin(0).unwrap());
+        for entity in looks.breaks() {
+            assert!(keys.add(0,u64::from(entity.index),false,&[],0,false).unwrap());
+        }
+        // SortFault::Allocate discards scratch for nontrivial sorts.
+        if looks.breaks().len()>1 && self.fault(RenderFault::AllocateSort) {
+            self.breaks=Vec::new();
+        }
+        let mut breaks=std::mem::take(&mut self.breaks);
+        breaks.resize(looks.breaks().len(),0);
+        let used=self.order_keys.finish(0,true,&mut breaks).unwrap() as usize;
+        assert!(used<=breaks.len());
+        breaks.truncate(used);''')
+    change('''                exact_game_core::data::shared_sort_by_with(rows, &mut self.sort, |a, b| {
+                    a.order().cmp(&b.order())
+                });
+                rows.dedup_by(|a, b| a.key() == b.key());''','''                let keys=&mut self.order_keys;
+                assert!(keys.begin(0).unwrap());
+                for row in rows.iter() {
+                    let (owner,look)=row.key();
+                    let (instance,hi,lo,key)=match owner {
+                        Owner::Entity(e)=>(false,e.index,e.generation,&[][..]),
+                        Owner::Instance{scope:(a,b),key}=>(true,*a,*b,key.as_ref()),
+                    };
+                    let scope=(u64::from(hi)<<32)|u64::from(lo);
+                    assert!(keys.add(0,scope,instance,key,look,matches!(row,LookRow::Known(..))).unwrap());
+                }
+                if rows.len()>1 && self.fault(RenderFault::AllocateSort) {
+                    self.breaks=Vec::new();
+                }
+                let order=&mut self.breaks;
+                order.resize(rows.len(),0);
+                let used=self.order_keys.finish(0,false,order).unwrap() as usize;
+                *rows=order[..used].iter().map(|&i|rows[i as usize]).collect();''')
+
+    change('''self.state.subscribed()
+            || self
+                .slots
+                .iter()
+                .any(|s| crate::rc_native::rc_registration_has(s.registered.header,2).unwrap() || s.registered.pose_order.is_some())''',
+           'self.state.subscribed() || self.state.selector(self.identity,0,5)')
