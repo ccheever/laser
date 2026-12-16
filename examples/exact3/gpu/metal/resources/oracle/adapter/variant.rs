@@ -3,16 +3,10 @@ fn lookup<'a>(
     key: &(ShaderKey, [u8; 32]),
     compute: bool,
 ) -> Option<&'a (BakedMetalVariant, Vec<Obj<dyn MTLLibrary>>)> {
-    let mut keys = Vec::with_capacity(libraries.len() * 64);
-    for (shader, layout) in libraries.keys() {
-        keys.extend_from_slice(&shader.0);
-        keys.extend_from_slice(layout);
+    let mut keys = vec![0; (libraries.len() + 1) * 64];
+    for ((shader, layout), dst) in libraries.keys().zip(keys.chunks_exact_mut(64)) {
+        assert_eq!(gm_keys::gm_library_key(&shader.0, layout, dst).unwrap(), 64);
     }
-    let at = gm_visitors::gm_variant_find(&keys, &key.0.0, &key.1).unwrap();
-    let slot = if gm_resource_plan::gm_resources_fallback(compute, at, libraries.len() as u32).unwrap() {
-        gm_visitors::gm_variant_find(&keys, &key.0.0, &[]).unwrap()
-    } else {
-        at
-    };
+    let slot = gm_resource_tables::gm_resources_library(&mut keys, &key.0.0, &key.1, compute).unwrap();
     libraries.values().nth(slot as usize)
 }

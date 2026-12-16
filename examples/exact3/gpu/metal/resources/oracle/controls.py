@@ -10,6 +10,8 @@ STEADY = ("indexed_indirect","steady_indexed_indirect_frames_make_zero_allocatio
 LOSS = ("spike","simulated_device_loss_and_recovery_reproduces_bytes")
 HASH = ("lib","gm_control_hash")
 SPECIAL = {
+    **{name: ("registration","archive_does_not_publish_a_pipeline_from_an_aborted_batch")
+       for name in ("gm_resources_collect","gm_resources_key","gm_signal_open","gm_signal_finish")},
     "gm_resources_bytes": HASH, "gm_resources_word": HASH,
     "gm_resources_sampler": ("parity","parity_texture_arrays_mips_and_samplers"),
     "gm_resources_depth": ("parity","switching_to_disabled_depth_clears_the_encoder_state"),
@@ -38,7 +40,7 @@ def verify(tree, work, cargo, run):
     entered = set()
     try:
         for p, text in originals.items():
-            for module in ("resources","resource_plan","visitors","objects","owners","directory"):
+            for module in ("resources","resource_plan","resource_tables","keys","callbacks","objects","owners","directory"):
                 file = "gm_"+module
                 alias = "directory" if module=="directory" else file
                 names = sorted(set(re.findall(rf"\b{alias}::(gm_\w+)\(",text)))
@@ -72,7 +74,7 @@ fn gm_control_hash() {
         targets = dict(SPECIAL)
         targets["gm_directory_clear"]=LOSS
         output = run(cargo(tree,"--lib","--test","spike","--test","indexed_indirect",
-                           "--test","parity","--no-run","--message-format=json"),"controls-build.log")
+                           "--test","parity","--test","registration","--no-run","--message-format=json"),"controls-build.log")
         binaries = {}
         for line in output.splitlines():
             if not line.startswith("{"):

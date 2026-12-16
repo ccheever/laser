@@ -1,5 +1,8 @@
+from "gm_resource_tables.lsrk" import gm_resources_collect
 from "gm_resources.lsrk" import gm_resources_limit
 from "gm_resource_plan.lsrk" import gm_resources_charge
 
 pub fn gm_resources_link() -> bool:
-	return gm_resources_limit(wide: true, size: 12)==3 and gm_resources_charge(1)==1
+	facets fuel
+	var ends: FixedArray[u32,2]=fixed_new()
+	return gm_resources_collect(keys: b"",offsets: ends.as_slice())==0 and gm_resources_limit(wide: true, size: 12)==3 and gm_resources_charge(1)==1

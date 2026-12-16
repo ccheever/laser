@@ -32,12 +32,7 @@ def overlay(tree):
     replace(p,"const PIPELINE_BATCH: usize = 8;","")
     replace(p,"failed || pending.len() == PIPELINE_BATCH",
             "gm_resources::gm_resources_flush(pending.len() as u32, failed).unwrap()")
-    replace(p,"let mut list: Vec<(u32, Bound)> = entries\n                        .iter()",
-            """let keys = entries.iter().map(|b| b.binding).collect::<Vec<_>>();
-                    let mut order = vec![0; keys.len()];
-                    gm_resources::gm_resources_bind(&keys, &mut order).unwrap();
-                    let list: Vec<(u32, Bound)> = order.iter().map(|&i| &entries[i as usize])""")
-    replace(p, "                    list.sort_unstable_by_key(|(binding, _)| *binding);", "")
+    section(p,"                    let mut list:", "                    Object::Group(list.into_boxed_slice())", read("group"))
     section(p, "    let address = match d.address", "    device.newSamplerState",read("sampler"))
     section(p,"    let desc = ffi::pipeline_descriptor()?", "    Ok(PreparedPipeline {",read("prepare"))
     replace(p, "                    self.count.allocations(1);","",4)
@@ -47,7 +42,7 @@ def overlay(tree):
             "                    let prepared = lookup(&self.shaders, &key, false)")
     section(p, "                    let entry = self\n                        .shaders", "                        .ok_or_else(",
             "                    let entry = lookup(&self.shaders, &(shader_key, empty_layouts), true)")
-    section(p,"pub(super) fn samples(",binding("objects"),read("enum")+binding("resource_plan")+binding("visitors")+read("variant"))
+    section(p,"pub(super) fn samples(",binding("objects"),read("enum")+binding("resource_plan")+binding("keys")+binding("callbacks")+binding("resource_tables")+read("tables")+read("variant"))
     # Same slots as the shared directory. Exchange an object row before
     # touching the retained value, including rebuilds and early returns.
     replace(p, "    keys: Vec<u64>,", "    keys: Vec<u64>,\n    rows: Vec<gm_resources::GmObject>,")
@@ -60,24 +55,61 @@ def overlay(tree):
             "                self.publish(key, object);")
     replace(p,"        let at = self.edit(key, false);\n        self.handles[at].replace(object)",
             "        self.publish(key, object)")
-    replace(p,"self.handles.get(self.position(pair(*key)))?.as_ref()", "self.borrow(self.position(pair(*key)), pair(*key))")
+    replace(p,"self.handles.get(self.position(pair(*key)))?.as_ref()", "self.object_at(self.position(pair(*key)), pair(*key))")
     replace(p,"self.handles.get_mut(at)?.take()", "self.detach(at)")
-    replace(p,"table.handles[at].as_ref()", "table.borrow(at, pair(key))")
+    replace(p,"table.handles[at].as_ref()", "table.object_at(at, pair(key))")
     p.write_text(p.read_text()+read("slots"))
-    section(p,"    pub texture: u32,","pub(super) type GroupEntries", """    metadata: gm_resources::GmView,
+    section(p,"    pub texture: u32,","pub(super) type GroupEntries", """    metadata: gm_resource_tables::GmView,
 }
 impl std::ops::Deref for ViewData {
-    type Target = gm_resources::GmView;
+    type Target = gm_resource_tables::GmView;
     fn deref(&self) -> &Self::Target { &self.metadata }
 }""")
     replace(root/"transfer.rs","let ordinary = !vd.transient;", "let ordinary = vd.transient == 0;")
     section(p,"                Command::CreateTextureView(_, t)", "                Command::CreateSampler(_, d)",read("view"))
-    section(p,"                            let resource = match b.resource", "                        })\n                        .collect();",read("group"))
-    replace(p,"pub(super) struct Pipeline {","pub(super) struct Pipeline {\n    metadata: gm_resources::GmPipeline,")
-    replace(p,"        if let Some((seal, key)) = prepared.archive_key {",
-            """        let mut metadata = gm_resources::GmPipeline::default();
-        if gm_resources::gm_resources_pipeline(&mut metadata, id, prepared.depth.is_some(), prepared.archive_key.is_some()).unwrap() {
-            let (seal, key) = prepared.archive_key.unwrap();""")
+    replace(p,"pub(super) struct Pipeline {","pub(super) struct Pipeline {\n    metadata: gm_resource_tables::GmPipeline,")
+    replace(p, "        id: u32,\n        prepared: PreparedPipeline,", "        item: gm_resource_tables::GmPrepared,\n        prepared: PreparedPipeline,")
+    section(p, "        if let Some((seal, key)) = prepared.archive_key {", "        self.objects.insert(", read("publish"))
+    replace(p, "archive_key: Option<([u8; 32], archive::PipelineKey)>,", "seal: [u8; 32],")
+    replace(p, "archive_key: None,", "seal: variant.manifest_sha256,")
+    section(p, "                            .map(|mut prepared| {", "\n                        });", "")
+    replace(p,"    pub workgroup_size: [u32; 3],","    pub(super) metadata: gm_resource_tables::GmComputeState,")
+    replace(p, "Object::ComputePipeline(Box::new(prepared))", "publish_compute(id, prepared)")
+    p.write_text(p.read_text()+"""
+impl ComputeState {
+    pub(super) fn workgroup_size(&self) -> [u32; 3] {
+        [self.metadata.work_x, self.metadata.work_y, self.metadata.work_z]
+    }
+}
+""")
+    compute=root/"compute.rs"
+    replace(compute,"workgroup_size: slots.workgroup_size,", "metadata: Default::default(),")
+    replace(compute,"p.workgroup_size", "p.workgroup_size()",2)
+    v=root/"validate.rs"
+    replace(v,"type BindingSizes = BTreeMap<(u32, u32), u64>;", "type BindingSizes = Vec<resources::Minimum>;")
+    replace(v,"""            if binding.min_binding_size > 0 {
+                let size = minimums
+                    .entry((binding.group, binding.binding))
+                    .or_default();
+                *size = (*size).max(binding.min_binding_size);
+            }""","""            minimums.push(resources::Minimum {
+                group: binding.group, binding: binding.binding, bytes: binding.min_binding_size,
+            });""",2)
+    replace(v,"        Ok(minimums)","        Ok(resources::minimums(minimums))",2)
+    replace(v, "for (&(group, binding), &minimum) in minimums {", "for &resources::Minimum {group, binding, bytes: minimum} in minimums {",2)
+    a=root/"archive.rs"
+    replace(a,"descriptors: BTreeMap<Seal, BTreeMap<PipelineKey, Retained<MTLRenderPipelineDescriptor>>>,","descriptors: Vec<Entry>,")
+    section(a,"#[derive(PartialEq, Eq, PartialOrd, Ord)]\npub(super) struct PipelineKey", "struct Export {", "type PipelineKey = Vec<u8>;")
+    replace(a, "collection.descriptors.remove(&seal);", "collection.descriptors.retain(|entry| entry.0 != seal);")
+    section(a,"        for (seal, key, descriptor) in entries {", "    fn save(", """        for entry in entries {
+            resources::collect(&mut self.descriptors, entry);
+        }
+    }
+    fn descriptor_count(&self) -> usize {
+        self.descriptors.len()
+    }
+""")
+    replace(a, "for desc in self.descriptors.values().flat_map(BTreeMap::values)", "for (_, _, desc) in &self.descriptors")
     replace(p,"(Kind::RenderPipeline as u32, id),", "(Kind::RenderPipeline as u32, metadata.desc),")
     replace(p,"                depth: prepared.depth,", "                metadata,\n                depth: prepared.depth,")
     section(p,"    fn finish_pipelines(", "fn sampler(",Path("resources/oracle/adapter/batch.rs").read_text())
@@ -146,7 +178,7 @@ fn gm_compare_map_hash(){
     ])+controls(tree,cargo,run,"objects",[
         ("resources.rs","        let at = resolved as u32", "        let resolved = u64::MAX;","surface","layer_presents_on_the_frame_command_buffer")])
     return hashes+directory+memory+objects+controls(tree,cargo,run,"pipeline",[
-        ("resources.rs","        let mut op=gm_resources::gm_resources_batch",
+        ("resources.rs","        let mut op = gm_resources::gm_resources_batch",
          '        return Err(Refusal{command_index:0,reason:"skip pipeline".into()});',"registration","archive_does_not_publish_a_pipeline_from_an_aborted_batch")])+controls(tree,cargo,run,"resources",[
         ("indirect.rs",anchor,early,"indexed_indirect",test) for anchor,early,test in [
             ("        let slot = gm_resources::gm_indirect_acquire", '        return Err("skip acquire".into());', "steady_indexed_indirect_frames_make_zero_allocations"),

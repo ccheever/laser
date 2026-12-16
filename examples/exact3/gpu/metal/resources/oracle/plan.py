@@ -64,7 +64,8 @@ def verify(work, run, report):
     r1["residual"]+=all_sites-good
     def test(mutation=False):
         t=json.loads(run([laser,"test",work/"plan.lsrk","--json"],"plan.log",expected_failure=mutation))
-        assert len(t["entries"])==1 and t["entries"][0]["status"]=="complete"
+        from test_report import completed
+        completed(t,work/"plan.lsrk",negative=mutation)
         assert set(t["arms"])==set(report["rung2"]["arms"])
         if mutation:
             assert t["failed"]>0

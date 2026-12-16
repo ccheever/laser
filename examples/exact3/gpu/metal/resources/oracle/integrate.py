@@ -85,6 +85,9 @@ import plan
 os.chdir(folder)
 try:
     plan.verify(work,run,report)
+    import seams
+    for name in ("tables",):
+        seams.execute(work.parent/name,name,run,report)
 finally:
     os.chdir(folder.parent)
 if platform.system()=="Darwin":

@@ -1,26 +1,37 @@
 # Resource group handoff
 
-The only changes to the host happen in a disposable overlay. Stage both
-modules from join.txt, and the frozen shared.lsrk. The group link reaches
-both modules. gm_resources_word also remains a provider for gm_directory.
-The adapter uses the lead's directory and retain loans, gm_object_resolve,
-gm_variant_find, counters, texture levels, accounting and native encoder
-scope. A transient view is stored as the shared 0/1 field. The transfer
-reader tests for zero. The lead's memory walk consumes the individual free
-buffer loans instead of calling a Rust sum.
+Stage join.txt in order together with the lead's shared.lsrk, rows,
+arena_ops, gm_directory, gm_objects, gm_keys and gm_order. The host
+uses the generated gm_callbacks pipeline delivery bindings. The queue's
+gm_counts and the native group's gm_scope bindings are used through
+their existing loans. The resource overlay converts the validation
+producer and archive consumer in scratch. The group never modifies the
+original crate or the lead's files.
 
 ## For the lead
 
-No shared schema changes requested. A future typed bridge should make
-the queue's registered GmVariant, its native library slots and device
-layout and minimum loans addressable together by resource staging.
-The frozen GmPipeline indices refer to device-owned payloads. In this
-adapter the typed payloads are still retained alongside those indices.
-K can plan a call without owning an Objective-C pointer. It cannot
-borrow a Rust vector or a trait object inside a shared row.
-
-The shared GmIndirect.count, GmRequest.start and GmRequest.count are u32.
-The Rust pass takes a slice with a machine-sized length. The current
-projection assumes a single pass fits u32. If wider inputs must be
-admitted, coordinate a continuation across transfer and render before
-changing the adapter. The checked conversion can panic above this range.
+* Libraries and pipeline stages need a device-owned registry loan. Give
+  staging the registered shader and layout bytes, stage entry UTF-8 spans,
+  library retain indices, vertex slot indices, workgroup dimensions and
+  the variant seal in the same registration order. GmPrepared.stages,
+  GmPipeline.stages and GmComputeState.slots are indices. No accessor
+  maps them to the queue's borrowed BakedMetalVariant or native library.
+  The vendored manifest accepts encoded records. The current staging
+  input is a borrowed Rust object. A vertex-layout digest operation over
+  device vertex rows is needed alongside that loan.
+* GmStaged.objects and .archive and GmPipelineWork.prepared refer to
+  invocation-local arenas. Export a queue-owned commit and abort interface
+  for both staged spans, the prepared descriptor and its error text and
+  pending receiver by token. The caller currently retains typed payloads
+  and receivers between synchronous K calls. The group cannot return an
+  Arena to the host or keep a borrowed descriptor alive across callbacks.
+  GmArchiveState carries no file lifetime or registration epoch. Collection
+  invalidation and the loaded archive remain with the archive owner.
+* gm_order_find and gm_collection_key address one u32 byte slice. A
+  segmented key loan would let registrations or packed archive keys larger
+  than u32::MAX bytes be searched without a single aggregate allocation.
+  These sizes and allocation failure during projection remain unverified.
+* The shared GmIndirect.count, GmRequest.start and GmRequest.count are
+  u32. The Rust pass takes a slice with a machine-sized length. A wider
+  pass needs multiple windows and one reservation, with encoder lifetime
+  and draw count preserved across window boundaries.

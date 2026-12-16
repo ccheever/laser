@@ -10,10 +10,6 @@ impl<T> Slots<T> {
         self.handles[self.rows[slot].data as usize] = Some(object);
         previous
     }
-    fn borrow(&self, slot: usize, key: u64) -> Option<&T> {
-        let at = gm_resources::gm_resources_borrow(self.rows.get(slot)?, key).unwrap();
-        self.handles.get(at as usize)?.as_ref()
-    }
     fn release(&mut self) {
         for slot in 0..self.rows.len() {
             drop(self.detach(slot));
@@ -25,5 +21,16 @@ impl<T> Slots<T> {
 impl<T> Drop for Slots<T> {
     fn drop(&mut self) {
         self.release();
+    }
+}
+
+impl<T> Slots<T> {
+    fn object_at(&self, slot: usize, key: u64) -> Option<&T> {
+        let row = self.rows.get(slot)?;
+        let input = gm_resource_tables::GmObject {
+            kind: row.kind, index: row.index, data: row.data, native: row.native,
+        };
+        let at = gm_resource_tables::gm_resources_object(&input, key).unwrap();
+        self.handles.get(at as usize)?.as_ref()
     }
 }
