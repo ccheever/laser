@@ -936,3 +936,61 @@ pub fn test_cp_hook_step_invalid() -> bool:
 	m[0]=3
 	if cp_session_hook_step(edit s:, edit msg: m.as_mut_slice())!=8: return false
 	return s.action_hook and m[0]==3
+
+fn cp_design_scan_trace(args: Slice[u64], edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if args.len!=6: return 9
+	let flags=msg[0]
+	var c: FixedArray[u64,4]=fixed_new()
+	var fact: u64=0
+	var site: u64=0
+	var id: u64=0
+	var bits: u64=0
+	for i in 0..<6: msg[i]=0
+	for step in 0..<40:
+		let code=cp_session_design_scan(mounted: (flags&2)!=0, evaluator: (flags&4)!=0, terminal: (flags&1)!=0, slots: 3, fact:, edit cursor: c.as_mut_slice())
+		fact=0
+		if code==0:
+			if c[0]!=10: return 9
+			return 0
+		else if code==1:
+			site=c[1]+1
+			msg[0]=msg[0]*10+site
+			if site!=2: fact=3
+		else if code==2:
+			if c[2]>=3 or site==2: return 9
+			id=c[2]+1
+			if site==3: id+=3
+			bits=args[as_u32(id-1)]
+			msg[1]=msg[1]*10+id
+			fact=bits&1
+		else if code==3: fact=(bits>>1)&1
+		else if code==4: fact=(bits>>2)&1
+		else if code==5: fact=(bits>>3)&15
+		else if code==6: msg[3]=msg[3]*100+site*10+id
+		else if code==7:
+			msg[2]=msg[2]*10+id
+			if (bits&128)!=0: fact=1
+			else:
+				msg[4]=msg[4]*100+site*10+id
+				if site==3: msg[4]+=10
+		else if code==8:
+			if c[0]!=8: return 9
+			msg[3]=0
+			msg[4]=0
+			msg[5]=id
+			return 0
+		else: return 9
+	return 9
+
+pub fn test_cp_design_scan_invalid() -> bool:
+	facets no_gc
+	var c: FixedArray[u64,4]=fixed_new()
+	if cp_session_design_scan(mounted: true, evaluator: true, terminal: true, slots: 1, fact: 0, edit cursor: c.as_mut_slice().take_mut(3))!=9: return false
+	if cp_session_design_scan(mounted: true, evaluator: true, terminal: true, slots: 0, fact: 0, edit cursor: c.as_mut_slice())!=0: return false
+	if cp_session_design_scan(mounted: true, evaluator: true, terminal: true, slots: 0, fact: 0, edit cursor: c.as_mut_slice())!=9: return false
+	c[0]=1
+	if cp_session_design_scan(mounted: true, evaluator: true, terminal: true, slots: 1, fact: 0x100000000, edit cursor: c.as_mut_slice())!=9: return false
+	c[0]=5
+	c[3]=1
+	return cp_session_design_scan(mounted: true, evaluator: true, terminal: true, slots: 1, fact: 16, edit cursor: c.as_mut_slice())==9

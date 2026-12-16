@@ -44,6 +44,7 @@ CASES = {
     223: ("observer_step", ("observer_step_invalid",)),
     224: ("encode_step", ("encode_step_invalid",)),
     225: ("hook_step", ("hook_step_invalid",)),
+    226: ("design_scan", ("design_scan_invalid",)),
 }
 
 

@@ -86,3 +86,4 @@ read_step.lsrk
 observer_step.lsrk
 encode_step.lsrk
 hook_step.lsrk
+design_scan.lsrk

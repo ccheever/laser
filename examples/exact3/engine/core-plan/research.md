@@ -2637,3 +2637,11 @@ Rc across calls. It retires or accepts it only on a K instruction.
 The owner also selects the hook for the evaluator and settlement
 notifications. Reading a reused reply buffer must clear both
 lifetime flags even when the caller inspects without writing.
+
+### Mounted design edit ordering
+
+Replacing the style decision alone left the adapter in charge of which
+binding could trigger a lookup. Op 226 checks the sequence of borrowed
+nodes and bindings, lowering, static and dynamic changes and the first
+failure. The K cursor reuses cp_style_replay. Constructing the next
+typed plan still requires the plan crate's private structure parts.

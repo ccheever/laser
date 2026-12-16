@@ -1435,3 +1435,15 @@ EDITS.update({
     "hook_step_replace": ("msg[2]=as_u64(s.action_hook)", "msg[2]=0"),
     "hook_step_read": ("msg[0]=as_u64(s.action_hook)", "msg[0]=0"),
 })
+
+EDITS.update({
+    "design_scan_empty": ("if fact!=0: next=2", "if fact==0: next=2"),
+    "design_scan_style": ("if fact!=0: next=3", "if fact==0: next=3"),
+    "design_scan_terminal": ("else if phase==3 and terminal: next=4", "else if phase==3 and not terminal: next=4"),
+    "design_scan_literal": ("literal: (fact&1)!=0", "literal: (fact&1)==0"),
+    "design_scan_display": ("display: (fact&2)!=0", "display: (fact&2)==0"),
+    "design_scan_grid": ("grid: (fact&4)!=0", "grid: (fact&4)==0"),
+    "design_scan_field": ("field: (fact&8)!=0", "field: (fact&8)==0"),
+    "design_scan_refuse": ("phase==7 and fact!=0: next=8", "phase==7 and fact==0: next=8"),
+    "design_scan_advance": ("if cursor[2]<cursor[3]: next=2", "if cursor[2]<=cursor[3]: next=2"),
+})

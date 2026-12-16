@@ -1783,3 +1783,14 @@ session never accepts a callback. K controls registration, action
 dispatch, geometry queries and conclusion. Rust holds a typed Rc.
 On a failed head op 221 now requests the op 51 decision with no
 value or stand-in loan.
+
+## Drive mounted design binding scans from K
+
+Op 226 compares the pinned design loop with cp_session_design_scan.
+The cursor advances through each site's consecutive binding range.
+It tries the terminal table only after a normal miss. cp_style_replay
+chooses literal translation or a dynamic read using the mounted state,
+field, evaluator and style kind. A lowering or evaluation error ends
+the scan before another lookup. The adapter lends plan cells, executes
+the selected translator or evaluator, and keeps typed update buffers.
+The plan rebuild and binding values still cross Rust.
