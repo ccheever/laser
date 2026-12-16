@@ -1,0 +1,72 @@
+// A load can outlive a second traversal, or a clear of the live table.
+// Keep its own packed path bytes. Session path IDs are recyclable.
+// saved[0..2] holds row count and bytes used. Each row holds a range
+// and four SHA words. A retired promotion has no path.
+fn cli_spilled(saved: Slice[u64], names: Slice[u8], path: Slice[u8], table: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	for i in 0..<as_u32(saved[0]):
+		let row=2+i*6
+		if saved[row]==4294967296: continue
+		var same=true
+		for j in 0..<4:
+			if saved[row+2+j]!=table[5+j]: same=false
+		if not same: continue
+		let first=as_u32(saved[row])
+		let old=names.tail(first).take(as_u32(saved[row+1])-first)
+		if cli_session_path_order(a: path, b: old)==0: return i
+	return CLI_SESSION_NONE
+
+// Only one eviction can occur per probe. Detach that row before the
+// next call, preserving the displaced path even across session.clear().
+fn cli_file_publish(edit stats: Slice[u64], edit table: Slice[u64], pool: Slice[u8], ends: Slice[u32], edit saved: Slice[u64], edit names: Slice[u8], limit, promote: u32, clean: bool) -> u32:
+	facets no_gc, fuel
+	if table.len<9+limit*12 or table[3]!=1 or table[1]!=0: return CLI_CACHE_BUSY
+	if saved.len<2+limit*6 or saved[0]>as_u64(limit) or saved[1]>as_u64(names.len): return CLI_CACHE_BUSY
+	if clean and pool.len>names.len-as_u32(saved[1]): return CLI_PATH_GROW
+	let action=cli_cache_settle(edit stats:, edit table:, limit:, clean:)
+	if not clean or action>=CLI_CACHE_BUSY: return action
+	let slot=action&4095
+	if table[1]==0:
+		if promote==CLI_SESSION_NONE: return slot
+		saved[2+6*promote]=4294967296
+		return slot+(limit+promote+1)*4096+16777216
+	table[1]=0
+	var index=promote
+	if index==CLI_SESSION_NONE:
+		index=as_u32(saved[0])
+		if index==limit: return CLI_CACHE_BUSY
+		saved[0]+=1
+	let victim=9+6*limit
+	let id=as_u32(table[victim])
+	let first=ends[id]
+	let width=ends[id+1]-first
+	let row=2+6*index
+	let used=as_u32(saved[1])
+	for j in 0..<width: names[used+j]=pool[first+j]
+	saved[row]=saved[1]
+	saved[1]+=as_u64(width)
+	saved[row+1]=saved[1]
+	for j in 0..<4: saved[row+2+j]=table[victim+1+j]
+	return slot+(limit+index+1)*4096
+
+fn cli_file_probe_at(edit stats: Slice[u64], edit table: Slice[u64], edit load: CliFileLoad, edit pool: Slice[u8], edit ends: Slice[u32], edit saved: Slice[u64], edit names: Slice[u8], path, src: Slice[u8], limit: u32) -> u32:
+	requires stats.len==7 and table.len>=9
+	facets no_gc, fuel
+	if limit==0 or limit>CLI_MAX_CACHE_ENTRIES or saved.len<2+limit*6 or table[3]!=0: return CLI_CACHE_BUSY
+	if saved[0]>as_u64(limit) or saved[1]>as_u64(names.len): return CLI_CACHE_BUSY
+	if pool.len>names.len-as_u32(saved[1]): return CLI_PATH_GROW
+	load.evicted=CLI_SESSION_NONE
+	let action=cli_cache_acquire_at(edit stats:, edit table:, edit load:, edit pool:, edit ends:, path:, src:, files: true, limit:)
+	if action!=CLI_SESSION_NONE: return action
+	let promote=cli_spilled(saved:, names:, path:, table:)
+	if promote==CLI_SESSION_NONE: return action
+	stats[1]-=1
+	stats[0]+=1
+	return cli_file_publish(edit stats:, edit table:, pool:, ends:, edit saved:, edit names:, limit:, promote:, clean: true)
+
+pub fn cli_file_probe(edit stats: Slice[u64], edit table: Slice[u64], edit load: CliFileLoad, edit pool: Slice[u8], edit ends: Slice[u32], edit saved: Slice[u64], edit names: Slice[u8], path, src: Slice[u8]) -> u32:
+	requires stats.len==7 and table.len>=9
+	return cli_file_probe_at(edit stats:, edit table:, edit load:, edit pool:, edit ends:, edit saved:, edit names:, path:, src:, limit: CLI_MAX_CACHE_ENTRIES)
+
+pub fn cli_file_complete(edit stats: Slice[u64], edit table: Slice[u64], pool: Slice[u8], ends: Slice[u32], edit saved: Slice[u64], edit names: Slice[u8], clean: bool) -> u32:
+	return cli_file_publish(edit stats:, edit table:, pool:, ends:, edit saved:, edit names:, limit: CLI_MAX_CACHE_ENTRIES, promote: CLI_SESSION_NONE, clean:)

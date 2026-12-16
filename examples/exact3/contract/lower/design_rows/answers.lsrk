@@ -1,0 +1,94 @@
+from "messages.lsrk" import ClMessage, cl_messages_add, cl_messages_find, cl_messages_write
+from "font_store.lsrk" import ClMeasure, ClFontStack, cl_measures_add, cl_measures_find, cl_font_store_add, cl_font_store_find
+from "style_check.lsrk" import ClStyleCheck, cl_style_check_open, cl_style_check_value
+from "types.lsrk" import ClTyping
+
+// Each selected pair is a Place and the remapped diagnostic span.
+// The expression coordinate is a loan of the full syntax span. The
+// text projection holds ID start, message start and end per row.
+@export_abi
+pub fn cl_rows_messages(selected, places, spans, offsets: Slice[u32], text: Slice[u8], edit origins, edit words: Slice[u32], edit bytes: Slice[u8]) -> u32:
+  if selected.len%2!=0 or places.len%7!=0 or spans.len%4!=0 or offsets.len%3!=0: return CL_NONE
+  if origins.len<selected.len/2: return CL_NONE
+  var messages: Arena[ClMessage]=arena_new(0)
+  var data: Arena[u8]=arena_new(0)
+  var span: FixedArray[u32,5]=fixed_new()
+  for i in 0..<selected.len/2:
+    let place=selected[2*i]
+    let at=selected[2*i+1]
+    if place>=places.len/7 or at>=spans.len/4: return CL_NONE
+    let row=places[7*place]
+    if row>=offsets.len/3: return CL_NONE
+    let start=offsets[3*row]
+    let mid=offsets[3*row+1]
+    let end=offsets[3*row+2]
+    if start>=mid or mid>end or end>text.len: return CL_NONE
+    for j in 0..<4: span[j]=spans[4*at+j]
+    span[4]=at
+    let id=cl_messages_add(edit rows: messages, edit data:, generation: 1, origin: place, span: span.as_slice(), id: text.take(mid).tail(start), message: text.take(end).tail(mid))
+    if id!=i: return CL_NONE
+  if not cl_messages_write(rows: messages, data:, generation: 1, edit words:, edit bytes:): return CL_NONE
+  for i in 0..<messages.len:
+    origins[i]=cl_messages_find(rows: messages, generation: 1, index: i)
+  return messages.len
+
+// The binding has already excluded inherited entries. CSS values are
+// interned independently of the token name. Return the selected entry
+// plus one, then its distinct values. Zero entries means scale fallback.
+@export_abi
+pub fn cl_rows_measure(input, css: Slice[u32], key: u32, edit dst: Slice[u32]) -> u32:
+  if input.len%3!=0 or dst.len==0 or key==CL_NONE: return CL_NONE
+  var rows: Arena[ClMeasure]=arena_new(0)
+  var values: Arena[u32]=arena_new(0)
+  var start: u32=0
+  for i in 0..<input.len/3:
+    let end=input[3*i+2]
+    let name=input[3*i]
+    let kind=input[3*i+1]
+    if end<start or end>css.len or name==CL_NONE or kind>8: return CL_NONE
+    if cl_measures_add(edit rows:, edit values:, generation: 1, name:, kind:, inherited: false, css: css.take(end).tail(start))!=i: return CL_NONE
+    start=end
+  if start!=css.len: return CL_NONE
+  let id=cl_measures_find(rows:, generation: 1, name: key)
+  if id==CL_NONE:
+    dst[0]=0
+    return 1
+  let row=rows.at(id)
+  if row.count>=dst.len: return CL_NONE
+  dst[0]=id+1
+  for i in 0..<row.count: dst[i+1]=values.at(row.first+i)
+  return row.count+1
+
+// Declared is ordered by the original spelling. For ASCII aliases the
+// first family wins. A stack ID borrows the corresponding declared font.
+// 1 is absent and 2+i selects the original stack at index i.
+@export_abi
+pub fn cl_rows_declared(input, pairs: Slice[u32], key: u32) -> u32:
+  if input.len%3!=0 or key==CL_NONE: return CL_NONE
+  var stacks: Arena[ClFontStack]=arena_new(0)
+  var faces: Arena[u32]=arena_new(0)
+  var start: u32=0
+  for i in 0..<input.len/3:
+    let name=input[3*i]
+    let folded=input[3*i+1]
+    let end=input[3*i+2]
+    if end<start or end>pairs.len or name==CL_NONE or folded==CL_NONE: return CL_NONE
+    if cl_font_store_find(stacks:, generation: 1, key: folded, cache: false)==CL_NONE:
+      if cl_font_store_add(edit stacks:, edit faces:, generation: 1, name:, key: folded, stack: i, cache: false, declared: true, pairs: pairs.take(end).tail(start))==CL_NONE: return CL_NONE
+    start=end
+  if start!=pairs.len: return CL_NONE
+  let id=cl_font_store_find(stacks:, generation: 1, key:, cache: false)
+  if id==CL_NONE: return 1
+  return stacks.at(id).font.stack+2
+
+// A row asks for check_style_value, a single root, without the
+// Lowerer::check_style gap expansion. Return one plus the action so
+// that an absent call cannot mean success. The low word is the
+// diagnostic length or the syntax tag for the requested callback.
+@export_abi
+pub fn cl_rows_style(name, rows, kinds, text: Slice[u8], string: bool, edit tasks, edit dst: Slice[u8]) -> u64:
+  let typing=ClTyping(scope: 0, shapes: 0)
+  var check=cl_style_check_open(generation: 1, context: 0, typing:, fonts: 0, attr: 0, span: 0, rows:, string:)
+  let result=cl_style_check_value(edit check:, generation: 1, index: 0, span: 0, name:, rows:, kinds:, text:, edit tasks:, edit dst:)
+  if result>=0xfffffffffffffffe: return result
+  return result+4294967296

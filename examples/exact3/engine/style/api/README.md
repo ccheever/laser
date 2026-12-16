@@ -35,8 +35,22 @@ style_read_SelectionInput, style_read_SelectedDeclaration,
 style_read_OmittedReader or style_read_owner as appropriate. Nested
 tokens borrow the same workspace, with zero for an absent field.
 style_value_new accepts raw property and value bytes and canonical
-nested tokens. The adapter retains Rust types and uses serde_json to
-construct and project native values. The dependent has one unit test
+nested tokens.
+
+style_unpack consumes a root and JSON bytes. It returns the number of
+StyleCell rows written in preorder. Count is the number of direct children.
+String offsets address a separate buffer of unquoted UTF-8. The caller lends
+one row per input byte plus two, input length for decoded strings, and
+space for the larger of the input and canonical output in both byte buffers.
+Size the tape from that larger capacity. style_pack takes one typed tree,
+its row count, the string buffer, two stack words per row and output storage.
+It returns the length written. Both functions return zero on failure.
+The caller discards partial output and can release all scratch on return.
+
+The adapter projects native Rust fields to and from those rows. It uses
+serde_json RawValue for the JSON boundary. K chooses keys and discriminants,
+omits absent selection, validates input and writes the JSON. Rust retains the
+public Serde interface, Clone and equality traits. The dependent has one unit test
 and one compile-fail doc test. An additional host test covers a style
 round trip. The original crate has no tests.
 
@@ -50,7 +64,7 @@ does not offer other Serde data formats or preserve parser diagnostics.
 
 ## Scaffolding
 
-The local oracle has 524 lines including vectors, manifests and test
-drivers. A further 75 lines under oracle/adapter provide integration
+The local oracle has 734 lines including vectors, manifests and test
+drivers. A further 208 lines under oracle/adapter provide integration
 scaffolding. Both counts exclude ported code. Shared drivers are counted
 once under wire. See [the audit response](AUDIT-RESPONSE.md) for limits.

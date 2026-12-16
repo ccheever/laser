@@ -1,62 +1,85 @@
-# Session transport at the Exact3 pin
+# Session transport at compiler 3214567e
 
-All seven assigned files reached rung 2. The integrated comparison
-ran through the adapter. The unfiltered package failed on both builds,
-so no file gets rung 3.
+Seven assigned files and 1,953 Rust lines have differential evidence.
+The directory source is complete at rung 2. Client storage moved into
+K, with a foreign API boundary and a size limit still open.
 
-| Highest rung | Files | Rust lines | Status |
+| Highest rung | Files | Rust lines | Coverage |
 |---|---:|---:|---|
 | 0 | 0 | 0 | |
 | 1 | 0 | 0 | |
-| 2 | 7 | 1,953 | 2 partial source files with 252 lines and 5 replayed test files with 1,701 lines |
-| 3 | 0 | 0 | Blocked by stock failures |
+| 2 | 7 | 1,953 | 72 complete, 180 partial and 1,701 replayed |
+| 3 | 0 | 0 | Unfiltered package fails |
 | 4 | 0 | 0 | Reserved for the coordinator |
 
-K derives Unix socket and directory names, walks prefixes, issues file
-and stream operations, orders client calls, publishes checkpoints and
-records refusals. Rust still manages storage growth and OS resources,
-performs the canonical-root short circuit and bridges typed Engine and
-session API calls. The aggregate refusal buffer is limited to u32
-indices. See the interface table in README.md.
+## Ownership
 
-## Evidence
+**directories.rs** moved from partial to complete. K normalizes Unix
+absolute names, handles dots and repeated slashes across pages, sizes
+output, hashes in chunks, compares components and chooses when to
+retry at the canonical root. K directs exclusive creation, write and
+cleanup. Rust supplies current_dir, temp_dir, canonicalize, OpenOptions,
+write_all, file release, OS error values and PathBuf conversions.
 
-- Native64 and wasm32 each passed Lean verification with 77 approved
-  sites and 50 residuals. The eight-group scratch assembly verified on
-  both targets with 3,436 of 5,740 sites approved.
-- The 101 portable checks plus 443 observed client calls passed on
-  optimized native, sanitized native, Pilot and wasm32. The frozen
-  544 also passed with an absent Rust source path. The optimized path
-  comparison passed 23 filesystem cases and one million seeded pairs
-  for each of three operations. Cargo matched 51 line and 31 path rows.
-- All 30 targeted mutations and 22 binding faults were rejected. The
-  default sweeps rejected 39 of 40 client edits and 38 of 40 directory
-  edits. The three equivalent comparisons are in mutation-survivors.tsv.
-- Each Cargo build passed 35 enabled cases across the five targets
-  and one explicitly selected browser case. A separate K registry run
-  repeated all four lease cases. The registry-only cases have no client
-  calls. The dependent exact-session-host-engine passed 14 of 14 on
-  each build.
-- Both unfiltered exact-session builds passed 432, failed 11 and
-  ignored 73. Both returned 101. Neither side added a failing case.
-  The package comparison returned 1. See BLOCKERS.md and the stock
-  and rung3 failure output in evidence.json.
-- The nine paired samples of 8,192 socket lookups gave a median paired
-  difference of +10.58% for K. Each process peaked at 1,572,864 bytes.
-  The quartiles span zero and the Rust control varied considerably.
+**client.rs** remains partial. One persistent K owner holds the request
+and line descriptors, checkpoint arena, typed diagnostic rows and
+message bytes. K also owns growth, rollback, release and reply
+selection. The adapter retains the UnixStream pair, BufReader, RefCell
+and foreign Engine and session API projections. The generated owner
+binding has a separate handwritten Send assertion for exclusive
+thread transfer. Rust still provides the Debug spelling of an
+unexpected Answer and the API wire methods. A single diagnostic
+arena has u32 indices. See BLOCKERS.md and the two files in repro/.
+
+## Checks
+
+I ran the entire default check before editing the port and again on
+the final implementation. The compiler and Rust pins come from
+the environment and tools. Both package runs keep failure diagnostics
+in evidence.json. The pre-change evidence is in commit 2e42f2e7bb.
+
+- Native64 and wasm32 passed Lean verification with 104 approved
+  sites and 61 residuals each. The baseline had 77 approved and 50
+  residuals each. The eight-group scratch assembly verified with
+  3,496 of 5,831 sites approved on each target.
+- Each of native O3, native ASan/UBSan, Pilot and wasm32 passed the
+  108 portable checks plus 443 captured calls. All 551 frozen checks
+  also ran with an absent Rust source path.
+- The optimized directory generator compared one million inputs
+  across ten operations and 29 filesystem cases. The client generator
+  compared 43,256,377 bytes of transcript for a million calls over
+  15,625 independently attached socket pairs. Both builds matched 51
+  scripted exchanges and 31 path rows.
+- The check rejected 52 targeted K mutations and detected 29 skipped
+  bindings or owner methods. Three new default sweeps rejected 116
+  of 120 edits. Each sweep exited 1. The four equivalent survivors
+  have explanations in mutation-survivors.tsv and the samples are
+  pinned in oracle/sweeps.json.
+- Each build passed the 35 enabled cases across the five assigned
+  targets and the separately invoked browser lease. A supplementary
+  run covered all four lease cases with a K registry in the test
+  process. The real dependent exact-session-host-engine passed 14
+  of 14 on each build.
+- The nine paired samples of 8,192 absent socket lookups gave a
+  median paired difference of -2.10% for K. Each process peaked at
+  1,572,864 bytes. This sample covers only socket naming.
 
 Repository checks passed all 22 budget tests, issue formatting and
-2,290 references across 337 LLP documents. The five linked test files
-matched the pinned originals byte for byte. Git's whitespace check
-flags a trailing blank line in vendor/host/vendor/diag/sha.lsrk.
-The vendor copy preserves the host source unchanged.
+2,305 references across 337 LLP documents. The five Rust test files
+matched the pinned originals byte for byte. The recorded counts and
+failures were checked against the Cargo logs, and the portable results
+and digest matched the independent differential run.
 
-The measurements in bench.json and the evidence were collected in
-separate stages. The full check runs them serially except that the
-benchmark and kmutate sweeps have their own entry points. Build
-products and original Cargo logs remain in scratch. The checkout
-contains the vectors, harness and failing output.
+## Rung 3 remains blocked
 
-The next integration step is to rerun the unchanged suite after the
-out-of-scope fixture and application failures are addressed at a new
-pin. The lead can include the renderer as described in NOTES.md.
+Stock and linked exact-session each passed 432 cases, failed 11 and
+ignored 73. Both Cargo commands exited 101. The default check returned
+1 after recording both sets of failures. The same names failed before
+and after the port changes. They affect the two selection cases, the
+hostless test count, a termination fixture, the named host walk, notes
+CLI, the missing module-failed node and four record CLI assertions.
+All are outside the seven assigned files. No tests were relaxed.
+
+The next integration step is to repeat the unfiltered comparison
+when the stock failures are addressed at a new pin. NOTES.md records
+the joined renderer and foreign Answer projection needed from the lead.

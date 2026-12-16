@@ -86,8 +86,10 @@ fn bench(){
 }
 fn main(){
     match std::env::args().nth(1).as_deref(){
+        Some("generated")=>return generated(std::env::args().nth(2).unwrap().parse().unwrap()),
         Some("corpus")=>return corpus(),Some("bench")=>return bench(),_=>{}
     }
+    large_units();
     let s=scope();
     for kind in KINDS{
         println!("{}",kind.what());
@@ -143,4 +145,78 @@ fn main(){
         sample.components[0].view=vec![node];
         println!("{}",probe(&sample,true));
     }
+}
+
+fn large_units(){
+    let mut s=Scope::default();
+    let top=usize::MAX;
+    let low=u32::MAX as usize;
+    Arc::make_mut(&mut s.elsewhere).insert((Kind::Call,"Other".into()),Elsewhere{
+        file:"large".into(),unit:top,declared:"Other".into(),declaring:vec![top,low]});
+    Arc::make_mut(&mut s.foreign_shapes).insert("Other".into(),vec![(low,"low".into()),(top,"high".into())]);
+    for unit in [low-1,low,low+1,top]{
+        s.unit=unit;
+        let mut f=parse("component App\n  view\n    text Other()\n").unwrap();
+        rescope(&mut f,&s).unwrap();
+        println!("{unit} {:?} {:?} {:?}",s.elsewhere(Kind::Call,"Other"),s.foreign_shape("Other"),s.missing.borrow());
+        s.missing.borrow_mut().clear();
+    }
+}
+
+fn generated(n:usize){
+    use std::io::Write as _;
+    let mut out=std::io::BufWriter::new(std::io::stdout().lock());
+    let mut f=parse(CLOCK).unwrap();
+    let mut s=Scope::default();
+    for word in ["spin","ease","none","NONE","pulse","steps","項","linear","infinite"]{
+        s.names.insert((Kind::Keyframes,word.into()),format!("new_{word}"));
+    }
+    for kind in [Kind::Keyframes,Kind::Timeline]{
+        Arc::make_mut(&mut s.elsewhere).insert((kind,"other".into()),Elsewhere{
+            file:"outside".into(),unit:1,declared:"other".into(),declaring:vec![1]});
+    }
+    s.names.insert((Kind::Timeline,"P".into()),"Q".into());
+    let sp=Span::point(3,5);
+    let mut seed=0x9ceb7451u32;
+    let pieces=["","spin","pulse","none","NONE","linear","0","1s","-1ms","2.1e-10s","infinite","ease","other","項","'none'","'NONE'","steps(2, end)","(\n",")","\x01","\x01ms","steps(\x01, end)","\t","\u{3000}","\0","\r\n","'spin'","\x01\x01","ease-in-out"];
+    let times=["P"," Q ","other","none","\u{2002}P\n","-exact-clock( P )","-exact-clock()","-exact-clock(other)","-exact-clock(P","-exact-clock(\x01)"];
+    let mut count=0;
+    for _ in 0..n{
+        seed=seed.wrapping_mul(1664525).wrapping_add(1013904223);
+        let case=seed;
+        let key=["animation","animation-name","animation-timeline","animationTimeline"][(seed>>30) as usize];
+        let mut text=String::new();
+        if key.starts_with("animation-t") || key=="animationTimeline"{
+            text.push_str(times[(seed as usize>>5)%times.len()]);
+        }else{
+            for j in 0..(1+(case>>12)%6){
+                seed=seed.wrapping_mul(1664525).wrapping_add(1013904223);
+                if j!=0{text.push_str([" ",","," , ","  "][(seed>>30) as usize]);}
+                text.push_str(pieces[(seed as usize>>7)%pieces.len()]);
+            }
+        }
+        let value=if case&3==0 {
+            Expr::Str(text.clone(),sp)
+        }else if case&3==1 && key!="animation" && key!="animation-name" {
+            Expr::Ident(text.clone(),sp)
+        }else{
+            let mut parts=vec![];
+            for (i,p) in text.split('\x01').enumerate(){
+                if i!=0{parts.push(TemplatePart::Expr(Expr::Ident("x".into(),sp)));}
+                parts.push(TemplatePart::Text(p.into()));
+            }
+            Expr::Template(parts,sp)
+        };
+        let Node::Element{attrs,..}=&mut f.components[0].view[0] else {unreachable!()};
+        attrs[0].name=key.to_owned();
+        attrs[0].value=value;
+        let renamed=rescope(&mut f,&s);
+        let resolved=resolve_clock_timelines(&mut f);
+        let Node::Element{attrs,..}=&f.components[0].view[0] else {unreachable!()};
+        writeln!(out,"{case} {key} {text:?} {renamed:?} {resolved:?} {:?} {:?}",attrs[0].value,s.missing.borrow()).unwrap();
+        s.missing.borrow_mut().clear();
+        count+=1;
+    }
+    out.flush().unwrap();
+    eprintln!("generated {count}");
 }

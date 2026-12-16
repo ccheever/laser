@@ -1,0 +1,23 @@
+{
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "command": "bash oracle/sweep.sh \"$CARGO_TARGET_DIR/sweep\" delivery/counts.lsrk delivery/pending.lsrk",
+  "results": {
+    "delivery/counts.lsrk": {
+      "sha256": "9fa2b518dc0162dcfe3173c2fc36d35464dc5181214a922e9be11ca3d48772bf",
+      "seeded": 40,
+      "refused": 40,
+      "equivalent": 0
+    },
+    "delivery/pending.lsrk": {
+      "sha256": "a9b82539432806a2814f9f15963558ef137f42ce1ac64b933f07db2252ef0c93",
+      "seeded": 40,
+      "refused": 38,
+      "equivalent": 2
+    }
+  },
+  "totals": {
+    "seeded": 80,
+    "refused": 78,
+    "equivalent": 2
+  }
+}

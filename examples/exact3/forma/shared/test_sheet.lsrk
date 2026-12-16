@@ -1,0 +1,82 @@
+from "sheet.lsrk" import FormaSheet, forma_sheet_create, forma_sheet_append, forma_sheet_find
+
+const SHEET_EMPTY: Slice[u8]=b"\x04\x00\x00\x00\x04\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+const SHEET_DENY: Slice[u8]=b"\x02\x00\x00\x00\x0b\x00\x00\x00\x04\x00\x00\x00\x01\x00\x00\x00aNO\x00\x00\x00\x00"
+const SHEET_ROOT: Slice[u8]=b"\x03\x00\x00\x00\x0c\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00\x03\x00\x00\x00\x00\x00\x00\x00"
+const SHEET_RULE: Slice[u8]=b"\x01\x00\x00\x00\x09\x00\x00\x00\x03\x00\x00\x00\x01\x00\x00\x00a\x08\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00"
+
+@export_abi
+pub fn test_forma_sheet_cursor() -> bool:
+	var book=forma_sheet_create(deep: 7,tail: true)
+	var rows: FixedArray[u32,20]=fixed_new()
+	if book.used!=0 or book.first!=0 or book.source!=7 or book.tail!=1: return false
+	if forma_sheet_find(book:,seq: 0)!=0: return false
+	if forma_sheet_append(edit book:,s: SHEET_EMPTY,at: 0,edit rows: rows.as_mut_slice())!=16: return false
+	if book.source!=7 or rows[0]!=0 or rows[4]!=16: return false
+	if forma_sheet_append(edit book:,s: SHEET_DENY,at: 0,edit rows: rows.as_mut_slice())!=23: return false
+	if book.source!=9 or rows[5]!=1 or rows[7]!=17 or rows[9]!=23 or book.first!=2: return false
+	if forma_sheet_append(edit book:,s: SHEET_ROOT,at: 0,edit rows: rows.as_mut_slice())!=24: return false
+	if book.source!=12 or rows[10]!=2 or rows[13]!=11 or rows[14]!=24 or book.first!=2: return false
+	let other=b"abc\x01\x00\x00\x00\x09\x00\x00\x00\x03\x00\x00\x00\x01\x00\x00\x00a\x08\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00"
+	if forma_sheet_append(edit book:,s: other,at: 3,edit rows: rows.as_mut_slice().take_mut(19))!=0: return false
+	if forma_sheet_append(edit book:,s: other,at: 3,edit rows: rows.as_mut_slice())!=32: return false
+	if book.source!=13 or book.used!=4 or rows[15]!=2 or rows[16]!=3 or rows[17]!=28 or rows[18]!=1 or rows[19]!=32: return false
+	if forma_sheet_find(book:,seq: 3)!=16 or forma_sheet_find(book:,seq: 4)!=0: return false
+	return forma_sheet_append(edit book:,s: other,at: 3,edit rows: rows.as_mut_slice())==0 and book.first==2
+
+@export_abi
+pub fn test_forma_sheet_bounds() -> bool:
+	var rows: FixedArray[u32,10]=fixed_new()
+	var book=forma_sheet_create(deep: 0xfffffffe,tail: false)
+	for i in 0..<SHEET_RULE.len:
+		if forma_sheet_append(edit book:,s: SHEET_RULE.take(i),at: 0,edit rows: rows.as_mut_slice())!=0: return false
+	if book.source!=0xfffffffe or book.used!=0 or book.first!=0 or book.tail!=0: return false
+	if forma_sheet_append(edit book:,s: SHEET_RULE,at: 0,edit rows: rows.as_mut_slice())!=29: return false
+	if rows[0]!=3 or rows[2]!=25 or book.source!=0xffffffff or rows[4]!=29: return false
+	if forma_sheet_append(edit book:,s: SHEET_DENY,at: 0,edit rows: rows.as_mut_slice())!=0: return false
+	if book.used!=1 or book.first!=0 or book.source!=0xffffffff: return false
+	var first=forma_sheet_create(deep: 0,tail: true)
+	let denied=b"\x00\x00\x00\x00\x08\x00\x00\x00\x03\x00\x00\x00\x00\x00\x00\x00\x05\x00\x00\x00\x01\x00\x00\x00x"
+	if forma_sheet_append(edit book: first,s: denied,at: 0,edit rows: rows.as_mut_slice())!=25: return false
+	if rows[0]!=1 or rows[2]!=24 or first.source!=0 or first.first!=0: return false
+	if forma_sheet_append(edit book: first,s: SHEET_ROOT,at: 0,edit rows: rows.as_mut_slice())!=24: return false
+	return first.first==2 and first.source==3 and rows[8]==11
+
+@export_abi
+pub fn test_forma_sheet_invalid() -> bool:
+	var book=forma_sheet_create(deep: 0,tail: true)
+	var rows: FixedArray[u32,5]=fixed_new()
+	var raw: FixedArray[u8,28]=fixed_new()
+	if forma_sheet_append(edit book:,s: raw.as_slice(),at: 0,edit rows: rows.as_mut_slice())!=0: return false
+	raw[4]=4
+	raw[8]=5
+	if forma_sheet_append(edit book:,s: raw.as_slice(),at: 0,edit rows: rows.as_mut_slice())!=0: return false
+	raw[8]=1
+	if forma_sheet_append(edit book:,s: raw.as_slice(),at: 0,edit rows: rows.as_mut_slice())!=0: return false
+	raw[4]=8
+	raw[12]=1
+	if forma_sheet_append(edit book:,s: raw.as_slice(),at: 0,edit rows: rows.as_mut_slice())!=0: return false
+	raw[12]=0
+	raw[16]=1
+	if forma_sheet_append(edit book:,s: raw.as_slice(),at: 0,edit rows: rows.as_mut_slice())!=0: return false
+	raw[16]=0
+	if forma_sheet_append(edit book:,s: raw.as_slice(),at: 0,edit rows: rows.as_mut_slice())!=20: return false
+	if rows[0]!=1 or rows[2]!=16 or book.first!=0: return false
+	var next=forma_sheet_create(deep: 1,tail: true)
+	raw[8]=2
+	if forma_sheet_append(edit book: next,s: raw.as_slice(),at: 0,edit rows: rows.as_mut_slice())!=0: return false
+	raw[8]=3
+	raw[16]=3
+	if forma_sheet_append(edit book: next,s: raw.as_slice(),at: 0,edit rows: rows.as_mut_slice())!=0: return false
+	raw[16]=4
+	return forma_sheet_append(edit book: next,s: raw.as_slice(),at: 0,edit rows: rows.as_mut_slice())==0 and next.used==0
+
+@export_abi
+pub fn test_forma_sheet_empty_targets() -> bool:
+	var book=forma_sheet_create(deep: 1,tail: false)
+	var tab: FixedArray[u32,5]=fixed_new()
+	let short=b"\x02\x00\x00\x00\x08\x00\x00\x00\x03\x00\x00\x00\x00\x00\x00\x00\x03\x00\x00\x00\x01\x00\x00"
+	if forma_sheet_append(edit book:,s: short,at: 0,edit rows: tab.as_mut_slice())!=0: return false
+	let empty=b"\x02\x00\x00\x00\x08\x00\x00\x00\x03\x00\x00\x00\x00\x00\x00\x00\x04\x00\x00\x00\x00\x00\x00\x00"
+	if forma_sheet_append(edit book:,s: empty,at: 0,edit rows: tab.as_mut_slice())!=24: return false
+	return book.source==3 and book.used==1 and book.first==0 and tab[0]==3 and tab[2]==24 and tab[4]==24

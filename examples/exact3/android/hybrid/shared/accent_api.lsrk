@@ -1,0 +1,57 @@
+from "rows_store.lsrk" import AhNodeRows, AhNodeRange, ah_rows_create, ah_rows_find, ah_rows_edit, ah_rows_need, ah_rows_fits
+from "accent.lsrk" import AhAccentIndex, ah_accent_create, ah_accent_find, ah_accent_edge
+
+@export_abi
+pub fn ah_accent_reset(edit dir: Slice[u32],edit rev: Slice[u32]) -> bool:
+	if dir.len==0 or rev.len==0: return false
+	let _=ah_rows_create(edit dir:)
+	let _=ah_accent_create(edit bank:rev)
+	return true
+
+@export_abi
+pub fn ah_accent_members(rev: Slice[u32],ancestor: u32) -> u64:
+	facets fuel
+	if rev.len==0 or rev[0]>=rev.len: return 0xffffffffffffffff
+	return ah_accent_find(s:AhAccentIndex(edges:rev[0]),bank:rev,anc:ancestor)
+
+fn ah_accent_capacity(need: u64,edges,n: u32) -> u32:
+	if need==0xffffffffffffffff or edges>0x7fffffff or n>0x7fffffff-edges: return 0
+	return 1+2*(edges+n)
+
+fn ah_accent_plan(need: u64,cap,d,w,r: u32,edit sizes: Slice[u32]) -> u32:
+	requires sizes.len>=3
+	if cap==0: return 0
+	if not ah_rows_fits(lengths:need,directory:d,words:w) or cap>r:
+		sizes[0]=as_u32(need>>32)
+		sizes[1]=as_u32(need)
+		sizes[2]=cap
+		return 2
+	return 1
+
+// A successful commit updates both indexes. On retry the three
+// sizes are the requested directory, chain and reverse word lengths.
+@export_abi
+pub fn ah_accent_change(edit dir: Slice[u32],edit data: Slice[u32],edit rev: Slice[u32],edit sizes: Slice[u32],id: u32,chain: Slice[u32],erase: bool) -> u32:
+	facets fuel
+	if dir.len==0 or rev.len==0 or sizes.len<3: return 0
+	if dir[0]>(dir.len-1)/2 or rev[0]>(rev.len-1)/2: return 0
+	var f=AhNodeRows(count:dir[0],used:dir[dir[0]*2])
+	if f.used>data.len: return 0
+	var b=AhAccentIndex(edges:rev[0])
+	let old: AhNodeRange=ah_rows_find(s:f,dir:,id:)
+	if old.first>old.after or old.after>f.used: return 0
+	if erase and not old.found: return 1
+	var count=f.count
+	var n=chain.len
+	if erase: n=0
+	else if not old.found: count+=1
+	let need=ah_rows_need(count:,remaining:f.used-(old.after-old.first),n:)
+	let cap=ah_accent_capacity(need:,edges:b.edges,n:)
+	let action=ah_accent_plan(need:,cap:,d:dir.len,w:data.len,r:rev.len,edit sizes:)
+	if action!=1: return action
+	for i in old.first..<old.after:
+		if not ah_accent_edge(edit s:b,edit bank:rev,anc:data[i],id:,add:false): return 0
+	for i in 0..<n:
+		if not ah_accent_edge(edit s:b,edit bank:rev,anc:chain[i],id:,add:true): return 0
+	if ah_rows_edit(edit s:f,edit dir:,edit data:,id:,src:chain,erase:)!=0: return 0
+	return 1

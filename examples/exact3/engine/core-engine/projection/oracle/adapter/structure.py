@@ -41,4 +41,7 @@ def adapt(text):
         updates.extend(slots[..n as usize].iter().map(|&i|extras[i as usize].clone()));''')
     text=text.replace('id == back_id.as_str()', 'id.with_str(|text|ce_bindings::ce_projection_guard(node,outlet,back_id.as_bytes(),text.as_bytes()).unwrap())')
     text=text.replace('if visit & exact_route::PLACEHOLDER_VISIT_BIT != 0 {\n            continue;', 'if !ce_bindings::ce_projection_guards(visit).unwrap() {\n            continue;')
+    text=replace(text,'        let mut fresh = BTreeMap::new();\n        built.fresh_runs(', '        if self.back_guards && !built.entries.is_empty()',read('bind_built'))
+    text=text.replace('entries: &Rows<Entry>,','entries: &routing::Entries,')
+    text=text.replace('entries: entries.clone(),','entries: entries.projected(&[]),')
     return text

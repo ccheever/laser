@@ -22,6 +22,7 @@ echo "$TMPDIR"
     for manifest in base/join base/data.join; do
         while IFS= read -r path; do cat "$path"; done < "$manifest"
     done
+    PYTHONPATH=oracle python3 -c 'from pathlib import Path; from base.wire_provider import source; print(source(Path.cwd(),False),end="")'
     PYTHONPATH=oracle python3 -c 'from shared import joined; print(joined(),end="")'
     for owner in delivery schema world; do
         while read -r path; do

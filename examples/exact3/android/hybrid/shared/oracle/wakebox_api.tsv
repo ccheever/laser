@@ -1,0 +1,22 @@
+file	line	class	was	became	result	seconds	source
+shared/wakebox_api.lsrk	9	1	state>0x3ff	true	refused	2	if state>0x3ff: return 0
+shared/wakebox_api.lsrk	9	1	state>0x3ff	false	refused	2	if state>0x3ff: return 0
+shared/wakebox_api.lsrk	9	1	>	>=	SURVIVED	2	if state>0x3ff: return 0
+shared/wakebox_api.lsrk	9	3	0	1	refused	2	if state>0x3ff: return 0
+shared/wakebox_api.lsrk	9	3	0x3ff	0x400	SURVIVED	2	if state>0x3ff: return 0
+shared/wakebox_api.lsrk	9	3	0x3ff	0x3fe	SURVIVED	1	if state>0x3ff: return 0
+shared/wakebox_api.lsrk	10	2	&	|	refused	2	var s=AhWakeJob(op:state&255,stage:state>>8)
+shared/wakebox_api.lsrk	10	2	>>	<<	refused	2	var s=AhWakeJob(op:state&255,stage:state>>8)
+shared/wakebox_api.lsrk	10	3	8	9	refused	3	var s=AhWakeJob(op:state&255,stage:state>>8)
+shared/wakebox_api.lsrk	10	3	255	254	refused	2	var s=AhWakeJob(op:state&255,stage:state>>8)
+shared/wakebox_api.lsrk	10	3	255	256	refused	2	var s=AhWakeJob(op:state&255,stage:state>>8)
+shared/wakebox_api.lsrk	10	3	8	7	refused	2	var s=AhWakeJob(op:state&255,stage:state>>8)
+shared/wakebox_api.lsrk	12	1	s.op==0	false	refused	2	if s.op==0: return 0
+shared/wakebox_api.lsrk	12	1	==	!=	refused	2	if s.op==0: return 0
+shared/wakebox_api.lsrk	12	1	s.op==0	true	refused	2	if s.op==0: return 0
+shared/wakebox_api.lsrk	12	3	0	1	refused	3	if s.op==0: return 0
+shared/wakebox_api.lsrk	12	3	0	1	refused	2	if s.op==0: return 0
+shared/wakebox_api.lsrk	13	2	<<	>>	refused	2	return (s.stage<<8)|ah_wake_find(s:)
+shared/wakebox_api.lsrk	13	2	|	&	refused	2	return (s.stage<<8)|ah_wake_find(s:)
+shared/wakebox_api.lsrk	13	3	8	9	refused	1	return (s.stage<<8)|ah_wake_find(s:)
+shared/wakebox_api.lsrk	13	3	8	7	refused	3	return (s.stage<<8)|ah_wake_find(s:)

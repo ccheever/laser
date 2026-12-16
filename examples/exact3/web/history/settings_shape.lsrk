@@ -229,7 +229,14 @@ fn web_history_escaped(x: u32) -> bool:
 
 fn web_history_debug(s: Slice[u8], edit dst: Slice[u8], pos: i64) -> i64:
 	facets fuel
-	var n=web_history_add(edit dst:, pos:, s: b"\"")
+	let n=web_history_escape(s:, edit dst:, pos: web_history_add(edit dst:, pos:, s: b"\""))
+	return web_history_add(edit dst:, pos: n, s: b"\"")
+
+// The Debug body of a string without its quotes. Each scalar is escaped
+// alone, so pieces split at scalar boundaries concatenate to the whole.
+fn web_history_escape(s: Slice[u8], edit dst: Slice[u8], pos: i64) -> i64:
+	facets fuel
+	var n=pos
 	var i: u32=0
 	while i<s.len:
 		let step=base_scalar(s:, at: i)
@@ -257,4 +264,4 @@ fn web_history_debug(s: Slice[u8], edit dst: Slice[u8], pos: i64) -> i64:
 			let text=s.tail(i)
 			n=web_history_add(edit dst:, pos: n, s: text.take(end-i))
 		i=end
-	return web_history_add(edit dst:, pos: n, s: b"\"")
+	return n

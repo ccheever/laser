@@ -15,11 +15,23 @@ pub(crate) struct Asks {
 }
 use url::Url;
 
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct SignInTicket {
-    door: u128,
-    generation: u64,
-    attempt: u64,
+#[derive(Clone, PartialEq)]
+pub struct SignInTicket(ad_bindings::AdSignIn);
+impl Eq for SignInTicket {}
+
+impl SignInTicket {
+    fn door(&self) -> u128 {
+        (u128::from(self.0.door.hi) << 64) | u128::from(self.0.door.lo)
+    }
+}
+impl fmt::Debug for SignInTicket {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("SignInTicket")
+            .field("door", &self.door())
+            .field("generation", &self.0.generation)
+            .field("attempt", &self.0.attempt)
+            .finish()
+    }
 }
 
 pub enum SignInStep {
@@ -48,7 +60,7 @@ impl SignInWork {
             return None;
         };
         let Asks { logins, committed } = &self.asks;
-        let open = logins.admits(self.ticket.door, self.ticket.attempt);
+        let open = logins.admits(self.ticket.door(), self.ticket.0.attempt);
         let held = open.map(|revision| committed.holding(revision, true, &mut || {}));
         let answer = match ad_bindings::ad_exchange(
             open.is_some(),
@@ -165,7 +177,7 @@ pub(crate) struct Attempt {
 impl<B: LeasedBackend + 'static, D: StoreDirectory + 'static> AccountDoor<'_, B, D> {
     pub fn take_sign_in(&mut self) -> Vec<SignInWork> {
         self.pump();
-        if !ad_bindings::ad_drain(self.contended, self.steps.len().try_into().unwrap()).unwrap() {
+        if !ad_bindings::ad_drain(self.stamp.busy, self.steps.len().try_into().unwrap()).unwrap() {
             return Vec::new();
         }
         std::mem::take(&mut self.steps)
@@ -197,15 +209,7 @@ impl<B: LeasedBackend + 'static, D: StoreDirectory + 'static> AccountDoor<'_, B,
         }
     }
     pub fn exchanged(&mut self, ticket: &SignInTicket, reply: Exchanged) -> Verdict {
-        let words = |t: &SignInTicket| {
-            [
-                (t.door >> 64) as u64,
-                t.door as u64,
-                t.generation,
-                t.attempt,
-            ]
-        };
-        if !ad_bindings::ad_same_ticket(&words(ticket), &words(&reply.ticket)).unwrap() {
+        if !ad_bindings::ad_sign_reply(&ticket.0, &reply.ticket.0).unwrap() {
             return Verdict::StaleGeneration;
         }
         let Some(nonce) = self.awaiting(ticket, true) else {
@@ -213,7 +217,7 @@ impl<B: LeasedBackend + 'static, D: StoreDirectory + 'static> AccountDoor<'_, B,
         };
         let attempt = self.attempt.as_ref().expect("an awaited attempt");
         let callback = attempt.callback.clone().expect("an exchanged callback");
-        let next = ad_bindings::ad_answer(reply.answer.is_some(), self.contended).unwrap();
+        let next = ad_bindings::ad_answer(reply.answer.is_some(), self.stamp.busy).unwrap();
         if next == 1 {
             let (endpoint, form) = attempt.request.clone().expect("an exchange step's request");
             let ticket = attempt.ticket.clone();
@@ -239,24 +243,28 @@ impl<B: LeasedBackend + 'static, D: StoreDirectory + 'static> AccountDoor<'_, B,
 
     pub(crate) fn begin_sign_in(&mut self, call: Capability) {
         let (active, wrapped) = crate::shared::start_attempt(&mut self.login_state);
-        let (logins, revision) = (self.backend.logins(), self.stamp[1]);
+        let (logins, revision) = (self.backend.logins(), self.stamp.verified);
         let sequence = self.login_state[0];
         let acquired = !active && logins.reserve(self.id, sequence, revision);
         let action = ad_bindings::ad_begin(active, acquired, self.kept.is_some()).unwrap();
         if action == 0 {
             return self.answer_sign_in(&call, AuthError::SignInInProgress.into());
         }
-        let ticket = SignInTicket {
-            door: self.id,
-            generation: self.generation(),
-            attempt: sequence,
-        };
+        let ticket = SignInTicket(
+            ad_bindings::ad_sign_ticket(
+                (self.id >> 64) as u64,
+                self.id as u64,
+                self.generation(),
+                &self.login_state,
+            )
+            .unwrap(),
+        );
         if action == 1 {
             let kept = self.kept.take().unwrap();
             assert!(ad_bindings::ad_attempt(
                 &mut self.login_state,
                 1,
-                ticket.generation,
+                ticket.0.generation,
                 kept.nonce,
                 wrapped
             )
@@ -280,7 +288,7 @@ impl<B: LeasedBackend + 'static, D: StoreDirectory + 'static> AccountDoor<'_, B,
                 assert!(ad_bindings::ad_attempt(
                     &mut self.login_state,
                     1,
-                    ticket.generation,
+                    ticket.0.generation,
                     request.nonce_generation,
                     wrapped
                 )
@@ -364,10 +372,10 @@ impl<B: LeasedBackend + 'static, D: StoreDirectory + 'static> AccountDoor<'_, B,
             self.id as u64,
             a[2],
             a[3],
-            (ticket.door >> 64) as u64,
-            ticket.door as u64,
-            ticket.generation,
-            ticket.attempt,
+            ticket.0.door.hi,
+            ticket.0.door.lo,
+            ticket.0.generation,
+            ticket.0.attempt,
             self.generation(),
             a[1],
             exchanging,

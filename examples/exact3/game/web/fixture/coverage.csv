@@ -1,0 +1,8 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+game/web/fixture/examples/kept.rs,4,example,untouched,0,,Interface mapped
+game/web/fixture/examples/schema.rs,6,example,untouched,0,,Interface mapped
+game/web/fixture/examples/schema/body.rs,7,example,untouched,0,,Interface mapped
+game/web/fixture/src/lib.rs,65,src,untouched,0,,Interface mapped
+game/web/fixture/tests/native.rs,116,test,untouched,0,,Interface mapped
+game/web/fixture/tests/probes/lib.rs,218,test,untouched,0,,Interface mapped
+game/web/fixture/tests/sidecar/schema.rs,157,test,untouched,0,,Interface mapped

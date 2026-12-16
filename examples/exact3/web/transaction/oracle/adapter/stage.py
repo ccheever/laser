@@ -9,9 +9,9 @@ if not (tree/'Cargo.toml').exists():
 
 import re, subprocess, sys
 if __package__:
-    from . import dispatch, flags
+    from . import dispatch, flags, publication
 else:
-    import dispatch, flags
+    import dispatch, flags, publication
 adapter=Path(__file__).resolve().parent
 work=Path(os.environ['TMPDIR']).resolve()
 def install():
@@ -66,6 +66,7 @@ fn tx_modes(plan:&Plan)->Vec<u8>{
     a=cache.index("        let key = (tx_split, arms.cloned());")
     b=cache.index("    }\n}",a)
     files["activation_cache"]=cache[:a]+(adapter/"route.rs").read_text()+cache[b:]+"\n"+(adapter/"cache.rs").read_text()
+    publication.install(files,tree)
     (work/'forwarding-sites').write_text(str(dispatch.check(files,root)))
     for module,source in files.items():
         p=tree/'web/src'/(module+'.rs')

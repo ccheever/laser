@@ -1,0 +1,66 @@
+pub fn test_cp_windows_exchange() -> u32:
+	facets no_gc, fuel
+	var live: Arena[CpWindowsEntry]=arena_new(0)
+	var retired: Arena[u32]=arena_new(0)
+	var pending: Arena[u64]=arena_new(0)
+	for i in 3..<11:
+		if not retired.push(i): return 1
+	var roots: FixedArray[u64,8]=fixed_new()
+	roots[0]=1
+	roots[3]=1
+	roots[5]=4294967303
+	roots[6]=1
+	roots[7]=4294967303
+	if not cp_windows_take(edit live:, edit retired:, slot: roots[5], keep: true): return 2
+	if not cp_windows_take(edit live:, edit retired:, slot: roots[5], keep: true): return 3
+	if not cp_windows_take(edit live:, edit retired:, slot: 5, keep: true): return 4
+	var removed: FixedArray[u64,3]=fixed_new()
+	removed[0]=4
+	removed[1]=9
+	removed[2]=3
+	var cursor=CpWindowsCursor(at: 0, waiting: false, node: 0)
+	var reply: FixedArray[u64,3]=fixed_new()
+	var n: u32=0
+	var seen: u32=0
+	while true:
+		let st=cp_exchange(edit live:, edit retired:, edit pending:, edit cursor:, roots: roots.as_slice(), removed: removed.as_slice(), children: reply.as_slice().take(n))
+		if st==0: break
+		if st!=1: return 5
+		if seen>=6: return 6
+		if cursor.node!=cp_windows_expected_walk(seen): return 7
+		seen+=1
+		n=0
+		if cursor.node==1:
+			reply[0]=2
+			reply[1]=3
+			reply[2]=4
+			n=3
+		if cursor.node==2:
+			reply[0]=5
+			reply[1]=6
+			n=2
+	if seen!=6: return 8
+	for i in 8..<11:
+		if not cp_windows_take(edit live:, edit retired:, slot: as_u64(i), keep: true): return 9
+	// EXPECT LIVE
+	return 0
+
+pub fn test_cp_windows_refusals() -> u32:
+	facets no_gc, fuel
+	var live: Arena[CpWindowsEntry]=arena_new(1)
+	var retired: Arena[u32]=arena_new(4)
+	var pending: Arena[u64]=arena_new(1)
+	if not retired.push(41): return 1
+	if cp_windows_take(edit live:, edit retired:, slot: 3, keep: false): return 2
+	if retired.len!=1 or live.len!=0: return 3
+	if cp_windows_retire(edit live:, edit retired:, slot: 3): return 4
+	var roots: FixedArray[u64,2]=fixed_new()
+	var node: u64=0
+	if cp_windows_walk(edit pending:, start: false, root: 0, children: roots.as_slice(), edit node:)!=2: return 5
+	var cursor=CpWindowsCursor(at: 0, waiting: false, node: 0)
+	let data=roots.as_slice()
+	if cp_exchange(edit live:, edit retired:, edit pending:, edit cursor:, roots: data.take(1), removed: data, children: data)!=3: return 6
+	var bad: FixedArray[u64,2]=fixed_new()
+	bad[0]=2
+	if cp_exchange(edit live:, edit retired:, edit pending:, edit cursor:, roots: bad.as_slice(), removed: data, children: data)!=3: return 7
+	return 0

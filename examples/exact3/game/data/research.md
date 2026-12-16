@@ -576,6 +576,21 @@ slot families also replay through the shared API. All 2,048 pass on
 three native arms and on wasm32. The generated modules verify Lean on
 both targets.
 
+[observed] Mutation. kmutate seed 1 sampled 40 mutants from each API
+file. Of shapes, values and diagnostics, 20, 12 and 16 survived. The
+Rust vectors exercise valid graphs and the derive paths, but not the
+API's own guards: handle validation, exact room requests, arguments
+that are refused rather than asked for, and corrupted caller state. No
+survivor exposed a wrong answer to a valid call. The survivors showed
+untested contract edges, which new client tests now pin. The same
+seed now leaves four, all equivalent: two `>` to `>=` boundaries whose
+next clause decides, a writer state that only a hand-built writer can
+reach, and a total that needs a 4 GiB slice. shared/regressions.json
+replays 50 refused pairs on every check, in 2.6 minutes on two
+workers. kmutate reports a mutated token but not its column, so
+ambiguous mutants (`or` on a line with three) are replayed at every
+occurrence.
+
 [inferred] Weak points. No core row has consumed these modules yet,
 so no integrated path or timing exists. The scope path has no Rust
 counterpart and only the K clients test it. Render and
