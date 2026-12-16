@@ -1,5 +1,6 @@
 cp_bytecode
 mac_bundle_id
+mac_cache_header
 mac_clipboard
 mac_disk_job
 mac_executable
@@ -16,4 +17,5 @@ mac_reserved
 mac_target
 mac_web_find
 mac_window
+mac_work
 mac_worker

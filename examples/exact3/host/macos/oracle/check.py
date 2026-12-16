@@ -165,8 +165,9 @@ def build(code):
 
 def replay(code, mutate=False, cases=None):
     (work / 'replay.lsrk').write_text(code + '\n' + '\n'.join(tests() if cases is None else cases))
-    result = json.loads(run(laser, 'test', 'replay.lsrk', '--pilot-fuel','30000000','--json', expected=1 if mutate else 0))
-    assert len(result['arms']) == 3 and bool(result['failed']) == mutate
+    result = json.loads(run(laser, 'test', 'replay.lsrk', '--pilot-fuel','30000000','--native-timeout-ms','3600000','--json', expected=1 if mutate else 0))
+    from test_report import completed
+    completed(result, work/'replay.lsrk',mutate,'replay.lsrk')
     assert result['fuel_exhausted']==0 and (mutate or result['passed']>0)
     return result
 

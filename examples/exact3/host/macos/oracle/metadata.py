@@ -16,6 +16,7 @@ def metadata(src, replace):
                  'pub(crate) use crate::adapter::entitlement as capture_entitlements;\n')
     p=src/'build.rs'
     replace(p,'    format!("{:x}", Sha256::digest(bytes))','\n}', '    crate::adapter::sha(bytes)')
+    replace(p,'fn compiler_work_dir(', 'fn swift_job_flags(',open('oracle/adapter/work.rs').read())
     replace(p,'    let mut flags = if release {','\n}', '    crate::adapter::swift_job(work,release,help)')
     prebuilt(src/'prebuilt.rs',replace)
     p=src/'package.rs'

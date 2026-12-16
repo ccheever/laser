@@ -32,6 +32,8 @@ use adapter::{k, render};
 mod candidate {
     use super::*;
     include!("features.rs");
+    include!("work.rs");
+    pub(super) fn work(path:&Path) -> Result<PathBuf,String> {compiler_work_dir(path)}
     include!("reserve.rs");
     pub(super) fn add(to: &str, rows: &mut Vec<u8>) -> Result<(), &'static str> {
         reserve(to, rows)
@@ -47,6 +49,19 @@ mod candidate {
 #[test]
 fn answers() {
     let dir = Path::new(env!("PROBE_MACOS"));
+    let temp=tempfile::tempdir().unwrap();
+    for i in 0..32 {
+        let out=temp.path().join(format!("case-{i}"));
+        if i%2==0 {fs::write(&out, b"file").unwrap();}
+        assert_eq!(compiler_work_dir(&out), candidate::work(&out));
+        let mut hash=[0;75];
+        let mut dst=[0;64];
+        let min=i.to_string();
+        let header=format!("v\0r\0{min}\0arm\0pixels");
+        assert_eq!(k::mac_cache_header(b"v",b"r",min.as_bytes(),b"arm",b"pixels",&mut hash,&mut dst).unwrap(),1);
+        assert_eq!(k::mac_cache_part(4,&[],&mut hash,&mut dst).unwrap(),2);
+        assert_eq!(sha256_hex(header.as_bytes()).as_bytes(),dst);
+    }
     let config = MacosAppConfig::defaults_for("a.b + c");
     let mut buf = [0; 80];
     let n = k::mac_executable(config.name.as_bytes(), &mut buf).unwrap() as usize;

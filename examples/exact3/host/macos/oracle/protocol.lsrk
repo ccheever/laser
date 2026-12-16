@@ -722,3 +722,25 @@ pub fn test_mac_prebuilt_operations() -> bool:
 		if i!=2 and i!=3 and i!=7 and i!=13 and mac_pack_step(importing:true,previous:i,ok:true)!=0: return false
 		if i!=1 and i!=4 and i!=6 and i!=8 and mac_pack_step(importing:false,previous:i,ok:true)!=0: return false
 	return mac_pack_step(importing:false,previous:0,ok:false)==0
+
+pub fn test_mac_build_work() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,64]=fixed_new()
+	if mac_work(stage:0,failed:false,path:b"",detail:b"",edit dst:dst.as_mut_slice())!=4 or not dst.as_slice().eq_at(0,b"work"): return false
+	if mac_work(stage:1,failed:false,path:b"w",detail:b"",edit dst:dst.as_mut_slice())!=1: return false
+	if mac_work(stage:2,failed:false,path:b"w",detail:b"",edit dst:dst.as_mut_slice())!=2: return false
+	let problem=b"choose a build directory with a UTF-8 path"
+	if mac_work(stage:2,failed:false,path:b"\xff",detail:b"",edit dst:dst.as_mut_slice())!=3+as_u64(problem.len) or not dst.as_slice().eq_at(0,problem): return false
+	if mac_work(stage:1,failed:true,path:b"w",detail:b"E",edit dst:dst.as_mut_slice())!=14 or not dst.as_slice().eq_at(0,b"create w: E"): return false
+	if mac_work(stage:2,failed:true,path:b"w",detail:b"E",edit dst:dst.as_mut_slice())!=15 or not dst.as_slice().eq_at(0,b"resolve w: E"): return false
+	return mac_work(stage:3,failed:true,path:b"",detail:b"",edit dst:dst.as_mut_slice())==0
+
+pub fn test_mac_build_header() -> bool:
+	facets fuel
+	var st: FixedArray[u32,75]=fixed_new()
+	var dst: FixedArray[u8,64]=fixed_new()
+	var expected: FixedArray[u8,64]=fixed_new()
+	if mac_cache_header(version:b"v",revision:b"r",minimum:b"m",triple:b"t",pixels:b"p",edit state:st.as_mut_slice(),edit dst:dst.as_mut_slice())!=1: return false
+	if mac_cache_part(tag:4,data:b"",edit state:st.as_mut_slice(),edit dst:dst.as_mut_slice())!=2: return false
+	if mac_sha256(data:b"v\x00r\x00m\x00t\x00p",edit dst:expected.as_mut_slice())!=64: return false
+	return dst.as_slice().eq_at(0,expected.as_slice())
