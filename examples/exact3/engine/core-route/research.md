@@ -237,3 +237,16 @@ heap and wire marshalling (`Heap::node`, `entry`, `router`, `list`, `text`,
 `window_policies`, `identity_queries`, `detents` and `launch_refusal`. Those
 return lists that `cr_new` or the launch entries build in K. Their builders
 were refused. See `oracle/entries.tsv`.
+
+[observed] Timing after re-vendoring (strict `/products?category=a%2bb`,
+15 paired rounds of 2,000 calls, `oracle/bench.csv`). The Rust median was
+2,844 ns and K took 3,281 ns per call. The median paired change was
++11.82% with inclusive quartiles +6.25% and +23.82%. The Rust control
+quartiles were −5.49% and +5.76%. Two uncommitted repeats of the same binary
+gave medians of +8.22% and +10.27%. The host load average was 50 to 80, and
+Rust itself measured about 25% slower than in earlier runs. Before the
+re-vendor, K was 7.90% faster (median). The upstream location now does more
+work per call: in-order page insertion, tilde field decoding, the pattern
+index and base UTF-8 validation. Those, not core-route's own K, are the
+likely cause. This is not profiled. Keep Rust. Profile the vendored
+location path in the separate optimization pass.
