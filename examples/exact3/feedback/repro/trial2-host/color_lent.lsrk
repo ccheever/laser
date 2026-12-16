@@ -1,0 +1,5 @@
+// ColorValue::parse_light_dark under the lent-input route: K lends the text it holds.
+extern fn parse_light_dark(text: Slice[u8]) -> bool
+pub fn parses(text: Slice[u8], skip: u32) -> bool:
+	if skip > text.len: return false
+	return parse_light_dark(text.tail(skip))
