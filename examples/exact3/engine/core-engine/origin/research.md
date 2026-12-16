@@ -94,3 +94,40 @@ A first combined check stopped at `AssertionError: if prior==3: return 4`.
 The engine queue had the same line as the revision selector. Matching the
 next transition as well makes the seeded fault unique. The rerun rejected
 all 22 explicit substitutions. Each must produce a failing test.
+
+## Join, generators and rerun
+
+The first whole graph failed with
+`ValueError: PLAN_HAPTIC_KINDS declared in data/support/haptic.lsrk and origin/vendor/plan/sources.lsrk`.
+The aggregate now takes just the declarations of the host predicate and
+its prerequisites. The standalone compilation still takes the unchanged
+vendor file. The before and after production and test inputs to the
+standalone compiler are byte identical.
+
+The generated input stream compares URL class and ASCII keyword handling
+including malformed bytes. An additional name stream interleaves runner
+and account names with arbitrary bytes, declaration presence, module and
+fetch status, and equal or unequal action candidates. The control uses
+the original plan source predicate from the pinned Rust file. This tests
+individual predicates in isolation. It says nothing about the lifetime
+of a loaded plan or the contents of a real action result.
+
+The final appearance run on 3214567e49a7 gave 512001 changes for every
+pair and peak process RSS 10752 KiB.
+
+| Rust ns | K ns |
+|---:|---:|
+|3482499|2561687|
+|1287473|2497901|
+|1222636|8709708|
+|3921329|2356478|
+|1202596|6041882|
+|3458814|2664571|
+|1256056|5621161|
+
+After the selection, the lead's combined.assemble over the complete
+manifest produced 189 inputs and 34,644 lines. Laser check reported
+zero diagnostics. This is a compilation check. The lead has not installed
+the group bridge in the aggregate Rust test runner. The standalone
+archive built twice, including with RUST_TREE pointing at a missing path.
+The archives compared byte for byte.

@@ -1,4 +1,5 @@
 include!("abi/origin.rs");
+include!("sources.in");
 fn main() {
     let mut seed = 0xc018_9151u32;
     let mut invalid = 0;
@@ -65,6 +66,38 @@ fn main() {
             ),
             (url, word),
             "{input:?}"
+        );
+        let name = match i % 23 {
+            0..=11 => RUNNER_OWNED_SOURCES[i % 23].as_bytes(),
+            12 => b"exactAccount",
+            13 => b"exactSignIn",
+            14 => b"exactSignOut",
+            _ => input.as_slice(),
+        };
+        let fetch = seed & 32 != 0;
+        let module = seed & 64 != 0;
+        let valid = std::str::from_utf8(name);
+        let app = !fetch && !module && valid.is_ok_and(|s| !host_owned_source(s));
+        let candidate = if seed & 128 == 0 { name } else { &input };
+        let opened = seed & 256 != 0;
+        let present = seed & 512 != 0;
+        let action = if !opened {
+            0
+        } else if !present || valid.is_err() {
+            3
+        } else if name == candidate {
+            2
+        } else {
+            1
+        };
+        assert_eq!(
+            (
+                ce_own_app_sources(name, fetch, module).unwrap(),
+                ce_has_app_sources(name, fetch, module).unwrap(),
+                ce_act_by_name(opened, present, name, candidate).unwrap()
+            ),
+            (app, app, action),
+            "{i} {name:?} {candidate:?} {seed}"
         );
         n += 1;
     }

@@ -1,6 +1,6 @@
 vendor/base/007/text.lsrk
 vendor/plan/types.lsrk
-vendor/plan/sources.lsrk
+support/sources.lsrk
 ../types.lsrk
 origin_hooks.lsrk
 terminal_reload.lsrk

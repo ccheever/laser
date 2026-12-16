@@ -120,8 +120,10 @@ def skipped(run,stage,abi):
         for path,body in sources.items(): write(path,body)
 
 def strings(run,stage):
+    plan=(rust/"plan/src/lib.rs").read_text()
+    write(work/"sources.in",plan[plan.index("pub const RUNNER_OWNED_SOURCES:"):plan.index("/// An admitted resource's answer boundary.")])
     shutil.copy("oracle/strings.rs",work)
     run("rustc","--edition=2021","-O","strings.rs","-L","abi","-lstatic=origin",cwd=work)
     n,bad=map(int,run(work/"strings",cwd=work).split())
     assert n>=1000000 and bad>0
-    stage["generated"]=dict(per_entry=n,invalid_utf8=bad,entries=["ce_origin_url","ce_origin_keyword"])
+    stage["generated"]=dict(per_entry=n,invalid_utf8=bad,entries=["ce_origin_url","ce_origin_keyword","ce_own_app_sources","ce_has_app_sources","ce_act_by_name"])

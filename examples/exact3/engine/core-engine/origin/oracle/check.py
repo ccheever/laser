@@ -27,6 +27,9 @@ def run(*cmd,cwd=None,negative=False):
 def join():
     root=P(os.environ.get("CE_ROOT",".."))
     parts=[root/p[3:] if p.startswith("../") else P(p) for p in P("join.list").read_text().splitlines()]
+    # The standalone archive can use the full unedited plan module.
+    # Only the combined graph needs to avoid the data group's constants.
+    parts=[P("vendor/plan/sources.lsrk") if p==P("support/sources.lsrk") else p for p in parts]
     joined="\n".join(re.sub(r'^from "[^"]*" import .*',"",p.read_text(),flags=re.M) for p in parts)+"\n"
 
     # Match the lead join. Borrowed arena operations remain graph-internal.
@@ -41,6 +44,12 @@ def build():
         assert vendor.read_bytes()==(latest/vendor.name).read_bytes()
         print(vendor,"matches",latest.name)
         stage.setdefault("vendor",{})[str(vendor)]=latest.name
+    # Project only the host predicate and its exact prerequisites. The
+    # aggregate includes data/support/haptic.lsrk from this same module.
+    plan=P("vendor/plan/sources.lsrk").read_text()
+    expected=plan[plan.index("const PLAN_RUNNER_OWNED_SOURCES:"):plan.index("fn plan_raw_for_icon")]
+    expected+=plan[plan.index("fn plan_semantics_words("):plan.index("@export_abi\npub fn plan_account_field")].rstrip()+"\n"
+    assert P("support/sources.lsrk").read_text()==expected
     src.write_text(join())
     report["source_sha256"]=hashlib.sha256(src.read_bytes()).hexdigest()
     for arch in ["native64","wasm32"]:

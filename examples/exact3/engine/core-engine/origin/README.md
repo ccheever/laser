@@ -53,3 +53,43 @@ The Rust fixture runner calls the pinned engine in a private workspace,
 then runs the same inputs after installing the K bindings there. The
 `record` argument updates the trace from stock Rust. Normal checks demand
 byte equality. The ABI is generated into scratch and excluded from counts.
+
+## Current ownership
+
+The five production files contain 673 K lines before shared and vendored
+dependencies. They supply 57 public method counterparts plus internal
+operations. K owns timer cutoff and retry decisions, refusal order, field
+selection, journal spans, queue filtering, geometry scratch allocation and
+parent lookup, metadata classification, sort and deduplication, modal and
+command selection, and the staged reload protocol. The shared engine
+provides the shell, queue and suffix contract. The standalone Rust bridge
+lends the current shell fields and typed payloads. Its generated K library
+also builds with RUST_TREE pointing to an absent directory.
+
+All source rows remain partial. Rust constructs the actual engine and
+sibling, executes session transactions and routing, retains callbacks,
+reads and publishes typed scenes, projects to API maps and strings, and
+formats or transfers typed errors. Accessors that select an opaque value
+do not establish ownership of it. The bridge replaces the public methods
+in a scratch tree, leaving the original tests in place. It still has
+substantial Rust work. Never count the adapter as ported code.
+
+## Evidence
+
+Run `./check.sh` for Lean, both targets, generated comparisons, stock
+capture, K replay, seeded faults and the adapter suites. A reproduced
+stock contract build failure leaves the overall evidence false and records
+the passing rungs separately. Other unexpected failures exit nonzero.
+Use `python3 -B oracle/sweep.py` from here for the longer mutation audit.
+This runs kmutate on each implementation with the same replay cases on
+Wasm. The resulting tables go under CARGO_TARGET_DIR/ce-origin/mutations.
+The ordinary driver also requires actual test failures for 22 specific
+faults on the three-arm runner. See mutation-survivors.tsv for the one
+equivalent change. The archived tables in oracle/mutations ran on compiler
+3214567e49a7.
+
+The oracle has 568 Rust lines for capture, generated comparisons and
+timing, 360 Python lines for build and replay, and 429 K test lines plus
+generated cases. The adapter has 1,666 Rust lines and 74 Python lines.
+These figures exclude the shell entry, dependency copies, generated
+bindings, data and the shared lead runner.
