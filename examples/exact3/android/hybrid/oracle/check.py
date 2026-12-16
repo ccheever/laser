@@ -237,6 +237,9 @@ def replay(vectors):
 def main():
     mode = sys.argv[1] if len(sys.argv) > 1 else "check"
     release = modules()
+    if release is not None:
+        import published
+        release.extend(published.compose(ROOT, WORK))
     if mode == "jvm":
         lean = build()
         workspace()

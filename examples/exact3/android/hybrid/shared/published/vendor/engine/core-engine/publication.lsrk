@@ -1,0 +1,4 @@
+from "types.lsrk" import CePublicationState
+
+pub fn ce_publication_new(scene, generation, sites: u32) -> CePublicationState:
+	return CePublicationState(scene:, generation:, sites:, numbers: 0, last: 0, entries: 0, covered: 0, covered_headers: 0, status: 0, held_epoch: 0, held_revision: 0, native_decision: 0, key_receiver_installed: 0, dialogs: 0, row_pairs: 0)

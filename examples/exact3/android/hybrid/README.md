@@ -2,26 +2,23 @@
 
 This is the experimental Android hybrid port. [PLAN.md](PLAN.md) defines
 the lifetime of each store and the handoffs between writers.
-[GROUPS.tsv](GROUPS.tsv) partitions the reference. [coverage.csv](coverage.csv)
-covers the field group. [Navigation](navigation/coverage.csv) and
-each other group track their own rows. The coordinator combines these
-files by Rust path.
+[GROUPS.tsv](GROUPS.tsv) partitions the reference. Each group owns
+its coverage ledger, including [fields](lead/coverage.csv) and
+[navigation](navigation/coverage.csv). The parent verifies that
+their union has one row per Rust path.
 
 ## Verified scope
 
-All 14 groups passed the combined check on compiler `3214567e49`.
-Of 74 files, 37 reached rung 2. These include 16 complete source
-files, 14 partial source files and seven replayed test files. The
-remaining two platform bridges and 35 test files are at rung 0.
-The [latest combined results](research.md#combined-results-with-retained-back-visits)
-include the two controls that verify Back visits across flight and
-delta. The [group table](research.md#combined-results-with-delta-projection)
-gives the preceding run for comparison.
+The 14 group ledgers cover all 74 Rust paths and 39,733 lines.
+At rung 2, 45 files account for 18,167 lines. They include 18 complete
+sources, 12 partial sources and 15 replayed test files. Two platform
+bridges and 27 test files remain at rung 0. See the [combined check
+history](research.md) for the revisions and checks behind these claims.
 
 The complete sources cover fields, clipboard, navigation entries,
 measurement, JNI measurement, Tier-2 text, gestures, layout motion,
 symbols, video, vectors, native views, dialogs, dynamic colours,
-material fallback and deadlines.
+material fallback, deadlines, transforms and flight.
 The session, engine, snapshot and platform owners still supply parts
 of the other paths.
 There is no Cargo dependent to exercise this package at rung 3.
@@ -40,12 +37,14 @@ directory. Colours use the traversal stack, row directory and
 reverse subscription index. Delta stores sent generations, ordered
 roots, child sequences, quiet bounds and identifier bytes. Effects
 uses K clocks and deadlines, ticket directories, continuation slots
-and HTTP queues. Navigation retains the popped visits from flight
-for the delta encoder. In total 34 of the 41 shared interfaces have
-an integrated consumer. The [shared index](shared/README.md) lists the
-imports. The [segmented operations](EXPORTS.md#segmented-effects-queues)
-are ready for the effects adapter. Until that adapter uses them,
-aggregate queue size and ID rollover remain open.
+and HTTP queues. Flight publishes popped visits to a session bank.
+Delta borrows the ordered prefix for navigation. In total 34 of the
+41 shared interfaces have an integrated consumer. The [shared
+index](shared/README.md) lists the imports. The effects release
+handles ID rollover, including zero and replacement of a live ID.
+The contiguous local and HTTP queues still limit aggregate size.
+The [segmented operations](EXPORTS.md#segmented-effects-queues)
+are ready for the effects adapter.
 
 ## Public interface
 
@@ -175,7 +174,7 @@ The mapped K functions decide how to service the calls.
 | transforms | `TRANSFORM_TAIL_MAGIC` | `AH_TRANSFORM_TAIL_MAGIC` | Immutable |
 | transforms | `TransformTail` | `AhTail + AhTransformRow` | Encoder live IDs and frame bytes |
 | transforms | `decode_transform_tail` | `ah_transforms_decode_transform_tail` | Encoder live IDs and frame bytes |
-| transforms | `Session::press_or_external_href` | `ah_transforms_press_or_external_href` | Encoder live IDs and frame bytes |
+| transforms | `Session::press_or_external_href` | `ah_transforms_press_or_external_href` | Fresh six-word request bank per press. Check session, revision, generation, node and operation on reply. Transfer an accepted URL once. |
 | native_views | `NATIVE_VIEW_TAIL_MAGIC` | `AH_NATIVE_VIEW_TAIL_MAGIC` | Immutable |
 | native_views | `NativeViewTailRow` | `AhNativeViewTailRow` | Native view paths and flags |
 | native_views | `NativeViewTail` | `AhTail + AhNativeViewTailRow` | Native view paths and flags |
@@ -219,11 +218,11 @@ The mapped K functions decide how to service the calls.
 | flight | `Session::has_pending_revision` | `ah_flight_has_pending_revision` | Single publication loan |
 | flight | `Session::acknowledge_delta` | `ah_flight_acknowledge_delta` | Single publication loan |
 | flight | `Session::refuse_delta` | `ah_flight_refuse_delta` | Single publication loan |
-| flight | `Session::acknowledge_in_flight` | `ah_flight_step` operations 5 and 2 | Single publication loan |
+| flight | `Session::acknowledge_in_flight` | `ah_flight_drive` operation 5 | Single publication loan |
 | flight | `Session::take_delta` | `ah_flight_take_delta` | Single publication loan |
-| flight | `Session::take_and_acknowledge_delta` | `ah_flight_step` operations 1, 5 and 2 | Single publication loan |
-| flight | `Session::set_seed_eager_ack_for_test` | `ah_flight_step` operation 6 | Single publication loan |
-| flight | `Session::set_seed_skip_encoder_reset_on_refuse_for_test` | `ah_flight_step` operation 7 | Single publication loan |
+| flight | `Session::take_and_acknowledge_delta` | `ah_flight_drive` operation 8 and `ah_flight_copy` on request 43 | Single publication loan |
+| flight | `Session::set_seed_eager_ack_for_test` | `ah_flight_drive` operation 6 | Single publication loan |
+| flight | `Session::set_seed_skip_encoder_reset_on_refuse_for_test` | `ah_flight_drive` operation 7 | Single publication loan |
 | core_engine | `check_colour_boot_admission` | `ah_core_engine_check_colour_boot_admission` | Session engine, loader and shown identity |
 | lib | `deadlines` | `ah_deadlines_*` | Session engine, loader and shown identity |
 | lib | `dialogs` | `ah_dialogs_*` | Session engine, loader and shown identity |
@@ -394,8 +393,8 @@ The mapped K functions decide how to service the calls.
 
 ## Lead implementation
 
-The lead ports `src/fields.rs` and `src/entries_delta.rs` in the
-[field](lead/) and [navigation](navigation/README.md) groups. Their
+The [field](lead/README.md) and [navigation](navigation/README.md) groups
+port `src/fields.rs` and `src/entries_delta.rs`. Their
 implementations share one native library and one wasm32 graph. The
 adapter exercises both replacements in the same Rust process. All
 74 paths, including the 42 test files, have a single writer in
@@ -423,15 +422,18 @@ provider's unique sorted keys. The delta group supplies the shared ARGB
 conversion. The lookup over projected scene rows is still local,
 as documented in [research.md](research.md).
 
-The scratch adapter preserves Rust layouts, copies strings and snapshot
-rows over the generated ABI and materializes results as Rust values.
-K selects every state transition, including release and cancellation.
-The adapter forwards both Rust `const fn` trait functions at runtime.
-A caller needing compile-time evaluation would require separate support.
-Rust still owns the Android session, snapshot construction, the wire
-mirror and platform contracts. Four tests in `tests/fields_1246.rs`
-reach the K encoder. The unknown partial-node and host source checks
-never call it. The file stays at rung 0.
+The [segmented field adapter](lead/oracle/adapter/fields.rs) borrows
+at most 4,096 sorted rows, UTF-16 units or UTF-8 bytes per window.
+`ah_fields_utf16_window` keeps surrogate pairs together.
+`ah_fields_differences` accumulates comparisons. `ah_fields_dispatch`
+selects the four resulting strings and signals checked overflow after
+publication. The joined package sets both `AH_OVERFLOW_CHECKS` and
+the exact-android Cargo test setting to true. The field group checks
+both checked and wrapping behavior. Runtime calls cover both Rust
+`const fn` functions. Compile-time use across the ABI is unavailable.
+All six cases in `tests/fields_1246.rs` replay, including the rejected
+partial node and the host source predicates. See [field
+verification](lead/README.md) for the distinct checks.
 
 ## Reproduction
 
@@ -451,14 +453,28 @@ Rust vectors and writes [evidence.json](evidence.json) on success.
 Run one mode at a time per target directory. The combined check
 probes the shared declarations, builds the groups in manifest order
 and runs each landed group's check in a scratch copy. Two checks
-can overlap. The Cargo workspace is locked throughout its use and
-results are collected in manifest order. Group evidence
+can overlap. Each Cargo workspace is locked throughout its use.
+Fields has a separate Cargo target to isolate its build script.
+Results are collected in manifest order. Group evidence
 belongs to the group's writer. Type requests and integration failures
 are tracked in [LEAD-NOTES.md](LEAD-NOTES.md).
+
+The check also verifies every seam's readers, source line count and
+provider. Two independent K modules construct and read all 39 shared
+state headers. Their declarations are imported unchanged. These
+checks run alongside the 31 frozen record and four sum cases.
+
+The joined package and the standalone fields release have separate
+checks. Fields and navigation also replay on the joined Wasm module.
+For individual runs, see the [standalone inputs](oracle/standalone/README.md).
+The original group digests cover some parent-only driver code.
+Before staging those versions, the parent requires identical K
+releases and checks all common helper definitions.
 
 | Command | Work |
 |---|---|
 | `./check.sh` | Assignment audit, Rust harvest and reference tests, Lean on two targets, three-arm replay, wasm32 execution, native stress comparison, Rust adapter, bypass seeds, directed K mutations and review of recorded mechanical trials. |
+| `python3 oracle/standalone.py GROUP` | Check one group with its recorded parent inputs in scratch. |
 | `./check.sh incremental` | Same joined build, stock and integrated Rust suites, lead checks and shared tests. Uses saved standalone group evidence only for identical inputs. The first run tests every group. |
 | `./check.sh audit` | All standard checks with fresh mechanical edits on the field files and each landed group. Each group records sample counts per file. |
 | `./check.sh jvm` | Build the joined replacement package in a separate target directory. Explicitly select the four ignored host JVM suites for Kotlin full and stub hosts, native views, canvas hit testing and predictive Back. |
@@ -488,9 +504,10 @@ exact-android, so the hostless adapter alone cannot establish rung 3.
 ### Scaffolding
 
 By physical lines the Rust oracle uses 371 for harvest and 341 for
-stress and timing. The test adapter uses 169 plus 13 for its build
-script. Replay tests use 226 K lines. The parent driver uses 1,299 Python,
-95 JavaScript and 18 shell lines. These counts exclude vectors, reports,
-generated bindings and the unchanged vendor files. None earn port
-credit. The four field implementation files total 222 K lines.
+stress and timing. The fields group supplies its 196-line adapter.
+The parent build script has 13 lines. Parent replay tests use 226 K
+lines. The parent driver uses 1,652 Python, 95 JavaScript and 18 shell
+lines. These counts exclude archived inputs, vectors, reports,
+generated bindings and unchanged vendor files. None earn port
+credit. The five field implementation files total 287 K lines.
 Shared tracing adds 22 Rust and 15 K lines. Each group README accounts for its own implementation and scaffolding.

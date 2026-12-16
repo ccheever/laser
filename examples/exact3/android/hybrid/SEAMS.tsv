@@ -1,8 +1,11 @@
 seam	kind	rows waiting	lines waiting	state
+CoreEngine	storage	android/hybrid/src/core_engine.rs,android/hybrid/src/lib.rs,android/hybrid/src/deadlines.rs,android/hybrid/src/local_calls.rs,android/hybrid/src/dialogs.rs,android/hybrid/src/flight.rs,android/hybrid/src/transforms.rs,android/hybrid/src/window.rs,android/hybrid/src/tests.rs,android/hybrid/tests/session.rs	6217	published
 BTreeSet<u32> node membership	map	android/hybrid/src/delta.rs,android/hybrid/src/dialogs.rs,android/hybrid/src/flight.rs,android/hybrid/src/gestures.rs,android/hybrid/src/lib.rs,android/hybrid/src/native_views.rs,android/hybrid/src/tier2_text.rs,android/hybrid/src/transforms.rs,android/hybrid/src/vectors.rs,android/hybrid/src/video.rs	6184	adopted
+Plan	storage	android/hybrid/src/core_engine.rs,android/hybrid/src/lib.rs,android/hybrid/src/http.rs,android/hybrid/src/local_calls.rs,android/hybrid/src/window.rs,android/hybrid/tests/material.rs,android/hybrid/tests/video.rs,android/hybrid/tests/vectors.rs,android/hybrid/tests/transforms_href.rs,android/hybrid/tests/dynamic_colours.rs	5884	published
 Session delta_buf	storage	android/hybrid/src/delta.rs,android/hybrid/src/dialogs.rs,android/hybrid/src/flight.rs,android/hybrid/src/jni.rs,android/hybrid/src/lib.rs	5085	adopted
 Session error	payload	android/hybrid/src/deadlines.rs,android/hybrid/src/flight.rs,android/hybrid/src/jni.rs,android/hybrid/src/lib.rs,android/hybrid/src/window.rs	3859	adopted
 Session prev_gesture_styles	map	android/hybrid/src/delta.rs,android/hybrid/src/flight.rs,android/hybrid/src/gestures.rs,android/hybrid/src/lib.rs	3859	adopted
+DataPath	callback	android/hybrid/src/core_engine.rs,android/hybrid/src/lib.rs,android/hybrid/src/deadlines.rs,android/hybrid/src/local_calls.rs,android/hybrid/src/tests.rs,android/hybrid/tests/session.rs	3787	published
 DialogHostState open	storage	android/hybrid/src/delta.rs,android/hybrid/src/dialogs.rs,android/hybrid/src/flight.rs,android/hybrid/src/lib.rs	3643	adopted
 DynamicColourState accent_ancestors	map	android/hybrid/src/delta.rs,android/hybrid/src/dynamic_colours.rs,android/hybrid/src/flight.rs,android/hybrid/src/lib.rs	3497	adopted
 DynamicColourState accent_text_nodes	map	android/hybrid/src/delta.rs,android/hybrid/src/dynamic_colours.rs,android/hybrid/src/flight.rs,android/hybrid/src/lib.rs	3497	adopted
@@ -23,6 +26,7 @@ DeadlineState arm	storage	android/hybrid/src/deadlines.rs,android/hybrid/src/jni
 PauseableClock	object	android/hybrid/src/deadlines.rs,android/hybrid/src/jni.rs,android/hybrid/src/lib.rs	2562	adopted
 PendingHttp started	payload	android/hybrid/src/http.rs,android/hybrid/src/jni.rs,android/hybrid/src/lib.rs	2533	adopted
 QueueTransport aborted	storage	android/hybrid/src/http.rs,android/hybrid/src/jni.rs,android/hybrid/src/lib.rs	2533	adopted
+LaunchSet	storage	android/hybrid/src/core_engine.rs,android/hybrid/src/lib.rs,android/hybrid/src/http.rs,android/hybrid/src/window.rs	2285	published
 PendingInvokerTransition queue	storage	android/hybrid/src/dialogs.rs,android/hybrid/src/flight.rs,android/hybrid/src/lib.rs	2176	adopted
 JniMeasure bridge	object	android/hybrid/src/jni.rs,android/hybrid/src/jni/window.rs	1943	published
 ScopedEnv release	callback	android/hybrid/src/jni.rs,android/hybrid/src/jni/window.rs	1943	published

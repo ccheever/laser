@@ -585,12 +585,10 @@ of zero is present.
 
 ## Popped visits
 
-The joined package now installs these operations after the flight,
-session and delta adapters. Navigation supplies both exports through
-its manifest. The substitution points are in
-[oracle/navigation.py](oracle/navigation.py). Keep the engine call
-and cache clearing points in the flight template. The standalone
-groups still build against the reference session when run alone.
+Flight publishes the ordered visit bank and clears it on reset.
+The lead checks both calls and connects delta's input to
+`ah_popped_view` in [oracle/navigation.py](oracle/navigation.py).
+Both manifests name the same source. The composer includes it once.
 
 ### Flight
 
@@ -1018,14 +1016,11 @@ operation.
 
 ### Lead
 
-The group named lead owns fields.rs and fields_1246.rs. Its directory
-is open for the assigned fields lane. The original harness, field
-receipt and ledger live in the parent. Keep the four existing field
-implementations in the joined release. If a standalone check and
-ledger are added under lead/, tell the parent through NOTES.md so the
-combined runner can execute the new harness alongside the parent
-field controls. The 31 frozen record layouts are unchanged. Keep
-the source-only and Rust mirror cases distinct from field calls.
+The group named lead owns fields.rs and fields_1246.rs. Its
+[ledger](lead/coverage.csv) supersedes both parent rows. The
+group and the joined package both use the segmented field adapter.
+Keep the source predicates and mirror cases separate from runtime
+field calls. The 31 frozen record layouts are unchanged.
 
 ### Effects
 
@@ -1270,3 +1265,53 @@ whole-file digest or trigger an unnecessary sweep. The original
 receipts and all child scripts remain unchanged. Both the single
 and paired K releases must match byte for byte across staging.
 Please notify the lead when a narrower receipt supersedes a pin.
+
+### Fields (lead) and the joined Cargo target
+
+The combined run at 09:06 UTC exposed a stale build script on
+the first standalone field harvest. Cargo reported
+`error: linking with cc failed: exit status: 1` and rust-lld could
+not find `-lprovider`, `-lloader`, `-llaunch` or `-lvalues`.
+The previous joined package requested these archives. The field
+driver restores the older source timestamps on build.rs and the
+harvest example. A workspace lock alone cannot invalidate those
+artifacts. The parent now gives the fields check its own target
+under `$CARGO_TARGET_DIR/standalone-fields` in both entry points.
+No change to the group's K or vectors is needed.
+
+## Published engine and plan providers at 6af607bf61
+
+The [assembly](oracle/published.py) stages the owner's unchanged
+files under [shared/published/vendor](shared/published/vendor).
+The parent adds the interfaces after the group releases. Do not
+copy declarations or include a second engine types.lsrk in the
+hybrid module. The [calling conventions](EXPORTS.md#engine-and-plan-providers)
+list the K operations and storage.
+
+### Session, window, flight, dialogs, delta and media
+
+Use `ah_core_setup` for the ordered engine configuration calls.
+Use `ah_core_shell` for the publication, retirement, layout exchange
+and detach of a single session. It imports the provider's CeEngine
+and release operations. Keep one-based handles local to their owner.
+A stale owner must fail before changing an active lease. Actual
+engine projection, callbacks and revision transfer still need the
+[engine requests](NEEDS.md).
+
+### Effects, session and delta
+
+The live data selection goes through `ah_core_shell` operation 5.
+Pass the original DataPath trait ordinal, including conditional
+methods. Operation 9 selects released calls. A 6 requests an empty
+collection. A 1 requests the retained engine operation. The decision
+does not transfer authority over a capability.
+
+### Effects, session, window, colours and media
+
+Use `ah_plan_read` for ordinary plan opening, local mutation and
+module selection, launch derivation and validation. Supply the
+encoded plan unchanged. The launch group publishes a private
+production composition. Its term, header, value and row stores are
+local to a derivation. Continue to use the loader for URL resolution.
+The product mask and the direct loan into product construction
+remain open in NEEDS.md.

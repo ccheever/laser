@@ -707,3 +707,34 @@ Scan to completion on abort, including duplicate IDs. Queue an abort
 for Kotlin only when hits is zero after removing the live exchange.
 Release retired storage once readers finish. A fresh empty bank can
 replace a drained one.
+
+## Engine and plan providers
+
+[Shared K](shared/published/) borrows the engine and plan providers
+listed in [the assembly](oracle/published.py). The parent composes
+them once.
+
+* `ah_core_setup(first, guarded, native, views, edit calls)` fills up
+  to eight words. Zero signals a short destination. Calls 1 and 2
+  install button sizing and portable symbols. Calls 3 and 4 disable
+  and enable Back to the first tab. Call 5 selects guards and must
+  propagate refusal before 6 and 7 install field policy and submit,
+  and 8 and 9 install key and hover receivers.
+* `ah_core_shell(edit bank, id, op, a, b)` uses twelve u64 words in
+  the order owner, plan, links, admission, host, session, URL, closed
+  layout, retired, data enabled, selection mask and submit enabled.
+  Scope slot numbers to one bank. On successful projection use 1
+  with nonzero session and URL slots. Use 2 to exchange the closed
+  layout with a, 3 to retire, and 4 to detach with a as the release
+  queue. Return the previous slot to its owner. A negative result
+  rejects a malformed or stale call. Operation 5 uses a as the
+  DataPath ordinal and b as the same-session bit. The return is
+  the [engine action](../../engine/core-engine/EXPORTS.md#sharedserviceslsrk).
+* `ah_plan_read(data, op, target, source, activation, edit scratch,
+  edit result)` accepts four u64 output words. On a zero status,
+  operation 0 resolves the module index plus one (zero if absent),
+  activation grant, module count and mutation count. Operation 1
+  returns launch row and refusal counts. Operation 2 also validates
+  the opened plan before lookup. For a capacity result of 36 with
+  x greater than y in the first two words, grow the u32 workspace
+  to x and retry. Discard partial work on any refusal.
