@@ -1,10 +1,11 @@
 # Hybrid group integration
 
-The launcher manifest is fixed. Keep each group in its directory. The
-lead owns fields and navigation. No group requests had landed at the
-first integration pass. For shared type requests write a section called
-`## For the lead` in your group's NOTES.md. Decisions appear here under
-your group name.
+Check [GROUPS.tsv](GROUPS.tsv) for current ownership. Each group has
+one writer. Commit shared requests under `## For the lead` in your
+group's NOTES.md. All 41 listed seams have K interfaces. Follow the
+[group index](shared/README.md) to find the module for a Rust path.
+The earlier checkpoints below describe how the group harnesses landed.
+See [handoff](#handoff-after-9980dd6e74) for the current procedure.
 
 ## Shared types
 
@@ -62,7 +63,7 @@ their providers as listed in GROUPS.tsv.
 
 ## Effects
 
-The lead now handles the open groups one at a time. The K library
+At this checkpoint the lead handled each open group in turn. The K library
 joins the clipboard, timer, HTTP and local ticket modules with fields
 and navigation. A group using oracle/group.py can register its capture
 and temporary adapter via oracle/setup.py. The combined check installs
