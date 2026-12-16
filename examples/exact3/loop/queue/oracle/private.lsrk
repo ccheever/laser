@@ -1,0 +1,209 @@
+// Each transition is pc, OS operation, result, errno and resume action.
+// A stale generation must neither spend credit nor retire the request.
+fn lo_queue_trace(input, script: Slice[u8], mode, status, flags: u32) -> bool:
+	facets no_gc, fuel
+	var state: FixedArray[u64,35]=fixed_new()
+	var dst: FixedArray[u8,112]=fixed_new()
+	var reply: FixedArray[u64,6]=fixed_new()
+	let initial=lo_queue_step(action: 0, operation: mode, input:, edit state: state.as_mut_slice(), edit bytes: dst.as_mut_slice().take_mut(0), reply: reply.as_slice())
+	if initial!=1 or state[6]!=112 or state[11]!=3: return false
+	reply[0]=1
+	reply[4]=1
+	var op=lo_queue_step(action: 1, operation: mode, input:, edit state: state.as_mut_slice(), edit bytes: dst.as_mut_slice(), reply: reply.as_slice())
+	for i in 0..<(script.len/5):
+		let j=i*5
+		let pc=as_u64(script[j])
+		let seq=as_u64(i)+2
+		if op!=as_u32(script[j+1]) or state[4]!=pc or state[11]!=4: return false
+		if state[1]!=seq or state[13]!=seq or state[14]!=0xffffffffffffffff-seq: return false
+		if state[2]!=pc or state[3]!=seq: return false
+		if pc==6 and state[6]!=1320: return false
+		if pc==32 and (state[5]!=1200 or state[6]!=30): return false
+		if pc==33 and state[6]!=30: return false
+		reply[0]=seq
+		reply[1]=as_u64(script[j+2])
+		if reply[1]==255: reply[1]=256
+		reply[2]=as_u64(script[j+3])
+		reply[3]=pc
+		reply[4]=seq-1
+		if lo_queue_step(action: 1, operation: mode, input:, edit state: state.as_mut_slice(), edit bytes: dst.as_mut_slice(), reply: reply.as_slice())!=0: return false
+		if state[1]!=seq or state[4]!=pc: return false
+		reply[4]=seq
+		op=lo_queue_step(action: as_u32(script[j+4]), operation: mode, input:, edit state: state.as_mut_slice(), edit bytes: dst.as_mut_slice(), reply: reply.as_slice())
+	if op!=0 or state[11]!=as_u64(status) or state[12]!=112: return false
+	if state[19]!=0 or state[20]!=0 or state[21]!=0 or state[23]!=0 or state[25]!=0: return false
+	if state[28]+2*state[29]+4*state[31]!=as_u64(flags): return false
+	if dst[0]!=1 or (dst[8]!=0)!=(status==0): return false
+	if (dst[32]==0)!=(state[28]!=0) or (dst[40]==0)!=(state[28]!=0): return false
+	if (dst[72]==0)!=(state[26]!=0) or (dst[96]==0)!=(state[29]!=0): return false
+	return true
+
+pub fn test_lo_queue_malformed() -> bool:
+	var s: FixedArray[u64,35]=fixed_new()
+	var bytes: FixedArray[u8,176]=fixed_new()
+	var r: FixedArray[u64,6]=fixed_new()
+	bytes[0]=7
+	var d: FixedArray[u8,112]=fixed_new()
+	let op=lo_queue_step(action: 0, operation: 1, input: bytes.as_slice(), edit state: s.as_mut_slice(), edit bytes: d.as_mut_slice(), reply: r.as_slice())
+	if op!=0 or s[11]!=1 or s[15]!=1: return false
+	if lo_queue_union(pool: b"", a: 1, b: 1, c: 1, edit dst: d.as_mut_slice())!=0xffffffffffffffff: return false
+	if lo_queue_union(pool: b"x", a: 1, b: 0, c: 1, edit dst: d.as_mut_slice())!=0xffffffffffffffff: return false
+	if lo_queue_union(pool: b"x", a: 0, b: 1, c: 0, edit dst: d.as_mut_slice())!=0xffffffffffffffff: return false
+	if lo_queue_union(pool: b"\xff", a: 0, b: 0, c: 0, edit dst: d.as_mut_slice())!=0xffffffffffffffff: return false
+	if lo_queue_trim(b"\xc0")!=0xffffffffffffffff: return false
+	if lo_queue_summary(mask: 64, edit dst: d.as_mut_slice())!=0xffffffffffffffff: return false
+	if lo_queue_checked_out(b"branch refs/heads/mainx\n"): return false
+	if not lo_queue_checked_out(b"\nbranch refs/heads/main\r\n"): return false
+	if lo_queue_tree(b"")!=0xffffffff or lo_queue_tree(b"\n")!=0 or lo_queue_tree(b"1\r\n2")!=1: return false
+	return lo_queue_tree(b"x")==1 and lo_queue_tree(b"\r")==1
+
+pub fn test_lo_queue_path_order() -> bool:
+	var c: FixedArray[u64,5]=fixed_new()
+	let paths=b"a\x00merge\x00unspecified\x00loop/tables/replay-ceilings.toml\x00merge\x00union\x00loop/src/hourly/replay-ceilings.toml\x00merge\x00union\x00loop/src/hourly/recorded.jsonl\x00merge\x00union\x00b\x00merge\x00union\x00truncated"
+	if lo_queue_walk(mode: 3, list: paths, edit cursor: c.as_mut_slice())!=3: return false
+	if lo_queue_walk(mode: 3, list: paths, edit cursor: c.as_mut_slice())!=2: return false
+	if lo_queue_walk(mode: 3, list: paths, edit cursor: c.as_mut_slice())!=1: return false
+	if lo_queue_walk(mode: 3, list: paths, edit cursor: c.as_mut_slice())!=0: return false
+	if c[1]!=3 or c[3]!=1: return false
+	c[0]=0
+	let names=b"Cargo.toml\x00a/Cargo.toml\x00fooCargo.toml\x00"
+	if lo_queue_walk(mode: 4, list: names, edit cursor: c.as_mut_slice())!=1 or c[4]!=0xffffffff: return false
+	if lo_queue_walk(mode: 4, list: names, edit cursor: c.as_mut_slice())!=1 or c[4]!=1: return false
+	if lo_queue_walk(mode: 4, list: names, edit cursor: c.as_mut_slice())!=0: return false
+	if lo_queue_schema(b"loop/tables/units/a/b.toml")!=0: return false
+	if lo_queue_schema(b"loop/tables/units/.toml")!=3: return false
+	if lo_queue_schema(b"copied/a.toml")!=2 or lo_queue_schema(b"loop/tables/revision.toml")!=1: return false
+	if lo_queue_schema(b"loop/tables/privacy-exemptions.toml")!=1: return false
+	if lo_queue_row(failed: true, merged: false, label: b"interrupted:", allowed: b"", owner: b"")!=3: return false
+	if lo_queue_row(failed: true, merged: true, label: b"interrupted:", allowed: b"", owner: b"")!=2: return false
+	return lo_queue_row(failed: false, merged: false, label: b"", allowed: b"x", owner: b"y")==1
+
+pub fn test_lo_queue_manifest() -> bool:
+	var events: FixedArray[u32,256]=fixed_new()
+	var raw: FixedArray[u8,256]=fixed_new()
+	var rows: FixedArray[u64,4]=fixed_new()
+	var pool: FixedArray[u8,8]=fixed_new()
+	var dst: FixedArray[u8,512]=fixed_new()
+	let doc=b"[package]\nname='abc'"
+	let missing=lo_queue_manifest(s: b"name='not package'", directory: b".", edit events: events.as_mut_slice(), edit raw: raw.as_mut_slice(), edit rows: rows.as_mut_slice(), edit pool: pool.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if missing!=0: return false
+	let short=lo_queue_manifest(s: doc, directory: b"abcdef", edit events: events.as_mut_slice(), edit raw: raw.as_mut_slice(), edit rows: rows.as_mut_slice(), edit pool: pool.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if short!=3 or rows[0]!=0: return false
+	let ok=lo_queue_manifest(s: doc, directory: b"12345", edit events: events.as_mut_slice(), edit raw: raw.as_mut_slice(), edit rows: rows.as_mut_slice(), edit pool: pool.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if ok!=1 or rows[0]!=1 or rows[1]!=8 or not pool.as_slice().eq_at(0,b"abc12345"): return false
+	if lo_queue_package(rows: rows.as_slice(), pool: pool.as_slice(), name: b"abc")!=12884901893: return false
+	if lo_queue_package(rows: rows.as_slice(), pool: pool.as_slice(), name: b"abd")!=0xffffffffffffffff: return false
+	let dup=lo_queue_manifest(s: doc, directory: b".", edit events: events.as_mut_slice(), edit raw: raw.as_mut_slice(), edit rows: rows.as_mut_slice(), edit pool: pool.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if dup!=2 or rows[0]!=1: return false
+	if lo_queue_package(rows: rows.as_slice(), pool: pool.as_slice(), name: b"abc")!=0xffffffffffffffff: return false
+	let err=lo_queue_manifest(s: b"[package", directory: b".", edit events: events.as_mut_slice(), edit raw: raw.as_mut_slice(), edit rows: rows.as_mut_slice(), edit pool: pool.as_mut_slice(), edit dst: dst.as_mut_slice())
+	return err>4294967296 and rows[0]==1
+
+pub fn test_lo_queue_resumption() -> bool:
+	var s: FixedArray[u64,35]=fixed_new()
+	var bytes: FixedArray[u8,176]=fixed_new()
+	var r: FixedArray[u64,6]=fixed_new()
+	var d: FixedArray[u8,112]=fixed_new()
+	if lo_queue_step(action: 0, operation: 3, input: bytes.as_slice(), edit state: s.as_mut_slice(), edit bytes: d.as_mut_slice(), reply: r.as_slice())!=15: return false
+	if s[18]!=7 or s[30]!=0: return false
+	r[0]=1
+	r[3]=1
+	r[4]=1
+	r[5]=1
+	if lo_queue_step(action: 1, operation: 3, input: bytes.as_slice(), edit state: s.as_mut_slice(), edit bytes: d.as_mut_slice(), reply: r.as_slice())!=0: return false
+	r[5]=0
+	r[3]=2
+	if lo_queue_step(action: 1, operation: 3, input: bytes.as_slice(), edit state: s.as_mut_slice(), edit bytes: d.as_mut_slice(), reply: r.as_slice())!=0: return false
+	r[3]=1
+	r[0]=0
+	if lo_queue_step(action: 1, operation: 3, input: bytes.as_slice(), edit state: s.as_mut_slice(), edit bytes: d.as_mut_slice(), reply: r.as_slice())!=0: return false
+	r[0]=1
+	if lo_queue_step(action: 2, operation: 3, input: bytes.as_slice(), edit state: s.as_mut_slice(), edit bytes: d.as_mut_slice(), reply: r.as_slice().take(0))!=0: return false
+	if s[22]!=1 or s[13]!=1: return false
+	return lo_queue_step(action: 1, operation: 3, input: bytes.as_slice(), edit state: s.as_mut_slice(), edit bytes: d.as_mut_slice(), reply: r.as_slice())==5 and s[4]==49
+
+pub fn test_lo_queue_boundaries() -> bool:
+	var dst: FixedArray[u8,128]=fixed_new()
+	let summary=b"queue admission refused (check-failed, interrupted, merge-conflict, message, ownership, table-schema)"
+	let n=lo_queue_summary(mask: 63, edit dst: dst.as_mut_slice())
+	if n!=as_u64(summary.len) or not dst.as_slice().eq_at(0,summary): return false
+	let merge=b"merge-base\x00left\x00right"
+	let m=lo_queue_render(code: 13, a: b"left", b: b"right", c: b"", d: b"", edit dst: dst.as_mut_slice())
+	if m!=as_u64(merge.len) or not dst.as_slice().eq_at(0,merge): return false
+	let tree=b"ls-tree\x00tip\x00--\x00file"
+	let k=lo_queue_render(code: 51, a: b"tip", b: b"file", c: b"", d: b"", edit dst: dst.as_mut_slice())
+	if k!=as_u64(tree.len) or not dst.as_slice().eq_at(0,tree): return false
+	if lo_queue_render(code: 93, a: b"", b: b"", c: b"", d: b"", edit dst: dst.as_mut_slice())!=4: return false
+	if not dst.as_slice().eq_at(0,b"gate"): return false
+	if lo_queue_render(code: 94, a: b"", b: b"", c: b"", d: b"", edit dst: dst.as_mut_slice())!=10: return false
+	return dst.as_slice().eq_at(0,b"ref_update")
+
+pub fn test_lo_queue_strict_text() -> bool:
+	var s: FixedArray[u64,35]=fixed_new()
+	var input: FixedArray[u8,177]=fixed_new()
+	for i in 0..<7:
+		input[8*i]=as_u8(i)
+	input[176]=255
+	input[72]=1
+	if not lo_queue_options(input: input.as_slice(), operation: 1, edit s: s.as_mut_slice()): return false
+	input[72]=2
+	if lo_queue_options(input: input.as_slice(), operation: 1, edit s: s.as_mut_slice()): return false
+	input[72]=0
+	input[64]=2
+	if lo_queue_options(input: input.as_slice(), operation: 1, edit s: s.as_mut_slice()): return false
+	input[64]=0
+	input[88]=1
+	return not lo_queue_options(input: input.as_slice(), operation: 1, edit s: s.as_mut_slice())
+
+pub fn test_lo_queue_capacity() -> bool:
+	return lo_queue_capacity(4294967295)==4294967295 and lo_queue_capacity(4294967296)==0 and lo_queue_capacity(9)==9
+
+pub fn test_lo_queue_record() -> bool:
+	var spans: FixedArray[u64,13]=fixed_new()
+	var dst: FixedArray[u8,512]=fixed_new()
+	if lo_queue_record(values: b"x", spans: spans.as_slice(), wall_ms: 0, edit dst: dst.as_mut_slice())!=0xffffffffffffffff: return false
+	for i in 0..<13:
+		spans[i]=(as_u64(i)<<32)|1
+	let expect=b"{\"authorized_rows\":0,\"budget_misses\":1,\"cost\":2,\"gate\":3,\"host_arch\":4,\"host_os\":5,\"overridden_rows\":6,\"owner\":7,\"owner_override\":8,\"parent\":9,\"phase_seconds\":0,\"revision\":1,\"schema\":1,\"scope\":\"default-features/current-host\",\"submitted\":2,\"wall_ms\":18446744073709551615}"
+	let data=b"0123456789012"
+	let n=lo_queue_record(values: data, spans: spans.as_slice(), wall_ms: 0xffffffffffffffff, edit dst: dst.as_mut_slice())
+	if n!=as_u64(expect.len) or not dst.as_slice().eq_at(0,expect): return false
+	if lo_queue_record(values: data, spans: spans.as_slice().take(12), wall_ms: 0, edit dst: dst.as_mut_slice())!=0xffffffffffffffff: return false
+	spans[0]=0xffffffff00000001
+	return lo_queue_record(values: data, spans: spans.as_slice(), wall_ms: 0, edit dst: dst.as_mut_slice())==0xffffffffffffffff
+
+pub fn test_lo_queue_walk_bounds() -> bool:
+	var cursor: FixedArray[u64,5]=fixed_new()
+	let list=b"x\x00loop/tables/replay-ceilings.toml\x00"
+	if lo_queue_walk(mode: 0, list:, edit cursor: cursor.as_mut_slice())!=1: return false
+	if cursor[0]!=as_u64(list.len) or cursor[2]!=2: return false
+	if lo_queue_walk(mode: 0, list:, edit cursor: cursor.as_mut_slice())!=0: return false
+	cursor[0]=as_u64(list.len)+1
+	if lo_queue_walk(mode: 2, list:, edit cursor: cursor.as_mut_slice())!=0xffffffff: return false
+	var scratch: FixedArray[u8,12]=fixed_new()
+	var dst: FixedArray[u8,34]=fixed_new()
+	return lo_queue_directory(common: b"/git", edit scratch: scratch.as_mut_slice(), edit dst: dst.as_mut_slice())==34
+
+pub fn test_lo_queue_manifest_bounds() -> bool:
+	var rows: FixedArray[u64,4]=fixed_new()
+	if lo_queue_package_slot(rows: rows.as_slice().take(1), pool: b"", name: b"")!=0xffffffff: return false
+	rows[0]=2
+	if lo_queue_package_slot(rows: rows.as_slice(), pool: b"x", name: b"a")!=0xffffffff: return false
+	rows[0]=0
+	rows[1]=2
+	if lo_queue_package_slot(rows: rows.as_slice(), pool: b"x", name: b"a")!=0xffffffff: return false
+	var events: FixedArray[u32,256]=fixed_new()
+	var raw: FixedArray[u8,256]=fixed_new()
+	var pool: FixedArray[u8,8]=fixed_new()
+	var dst: FixedArray[u8,1]=fixed_new()
+	let err=lo_queue_manifest(s: b"[package", directory: b".", edit events: events.as_mut_slice(), edit raw: raw.as_mut_slice(), edit rows: rows.as_mut_slice(), edit pool: pool.as_mut_slice(), edit dst: dst.as_mut_slice())
+	return err==3
+
+pub fn test_lo_queue_record_utf8() -> bool:
+	var spans: FixedArray[u64,13]=fixed_new()
+	var dst: FixedArray[u8,1]=fixed_new()
+	for i in 0..<13:
+		spans[i]=1
+	let n=lo_queue_record(values: b"0", spans: spans.as_slice(), wall_ms: 0, edit dst: dst.as_mut_slice())
+	if n<2 or n==0xffffffffffffffff: return false
+	return lo_queue_record(values: b"\xff", spans: spans.as_slice(), wall_ms: 0, edit dst: dst.as_mut_slice())==0xffffffffffffffff

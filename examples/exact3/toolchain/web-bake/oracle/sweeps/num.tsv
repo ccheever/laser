@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+num.lsrk	64	1	o==6 or o==7	true	refused	18	if o==6 or o==7: return form!=1
+num.lsrk	99	1	op==0x49	true	refused	39	if op==0x49: return wb_b(x<y)
+num.lsrk	105	1	>=	>	refused	30	if op==0x4f: return wb_b(x>=y)
+num.lsrk	163	1	op==0x83	true	refused	35	if op==0x83: return x&y
+num.lsrk	204	1	b>a	false	refused	50	if b>a: return y&0xffffffff
+num.lsrk	300	1	kind==0	true	refused	24	if kind==0: return 0x7fffffff
+num.lsrk	330	1	op==0x67	false	refused	23	if op==0x67: return as_u64(clz32(x))
+num.lsrk	385	1	==	!=	refused	29	if op==0xbd or op==0xbf: return a

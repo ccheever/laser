@@ -1,0 +1,18 @@
+entry	branch	result
+keys.rs::default_dir		swap:answer
+keys.rs::has		swap:panic;one:answer
+keys.rs::load		swap:panic
+keys.rs::scrub		swap:answer
+keys.rs::secrets		swap:panic
+keys.rs::set		swap:panic;one:answer
+keys.rs::var_for		swap:answer
+keys.rs::write_line		swap:answer
+lib.rs::active_model		swap:answer
+lib.rs::call		swap:answer
+lib.rs::entry_count		swap:answer
+lib.rs::entry_models		swap:answer
+lib.rs::markdown_to_blocks		swap:answer
+lib.rs::new		unseen;alter:answer
+lib.rs::poll_changed		swap:answer
+lib.rs::push_background_notice		swap:answer
+lib.rs::retired_count		swap:answer

@@ -87,6 +87,8 @@ evidence = dict(crate=package,exact3_pin=reference,
     compiler_sha256=digest(Path(shutil.which(laser) or laser).read_bytes()),
     host=[platform.platform(),run("rustc","--version",cwd=game).stdout.strip()],
     source_sha256=digest(k.read_bytes()),rungs={},commands=commands)
+from samples import verify
+evidence["samples"]=verify()
 lean = {}
 for target in ("native64","wasm32"):
     j=json.loads(run(laser,"verify",k,"--lean","--target="+target,"--json").stdout)
@@ -130,25 +132,51 @@ print(test[-500:],flush=True)
 assert f"{len(counts)}/{len(counts)} passed" in test
 run(laser,"build",suite,"--lean","--release","--target=wasm32","--wasm-ld-arg","-z","--wasm-ld-arg","stack-size=1048576","-o","suite.wasm")
 run("node",here/"oracle/wasm.mjs",*[f"laser_test_{prefix}_{name}" for name in counts])
-# Each seed has its own source and build. Record outcomes in manifest order.
+# Fail at the first wrong answer. Compiler rejection alone is never a
+# witness. A trap or inconclusive run needs the normal three-arm test.
 from concurrent.futures import ThreadPoolExecutor
+groups=["test_"+prefix+"_"+tag for tag in counts]
+driver="\n@export_abi\npub fn first_failure() -> u32:\n\tfacets fuel\n"
+for i,group in enumerate(groups,1):
+    driver+=f"\tif not {group}(): return {i}\n"
+driver+="\treturn 0\n"
+control=out/"unchanged.lsrk"
+control.write_text(tests+driver)
+assert run(laser,"run",control,"--entry","first_failure").stdout.strip()=="0"
+
 def try_mutant(entry):
     name,old,new=entry.split("\t")
     assert source.count(old)==1,old
     path=out/(name+".lsrk")
-    path.write_text(tests.replace(old,new,1))
-    trial=subprocess.run([laser,"test",str(path),"--target=native64"],cwd=out,text=True,
-                         stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
-    return name,trial
+    path.write_text(tests.replace(old,new,1)+driver)
+    trials=[]
+    def trial(*args):
+        result=subprocess.run([laser,*args],cwd=out,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+        trials.append(("laser "+" ".join(map(str,args)),result))
+        return result
+    first=trial("run",path,"--entry","first_failure")
+    answer=first.stdout.strip()
+    if not first.returncode and answer.isdecimal() and 1<=int(answer)<=len(groups):
+        return name,trials,groups[int(answer)-1]
+    full=trial("test",path,"--target=native64")
+    failure=re.search(r"FAIL (test_"+prefix+r"_\w+)",full.stdout)
+    if full.returncode!=1 or not failure or failure[1] not in groups:
+        raise RuntimeError(f"surviving or invalid mutation {name}: {full.stdout[-800:]}")
+    return name,trials,failure[1]
 
-mutants = []
-with ThreadPoolExecutor(max_workers=3) as pool:
-    for name,trial in pool.map(try_mutant,(here/"oracle/mutations.tsv").read_text().splitlines()):
-        (out/f"command-{len(commands)}.log").write_text(trial.stdout)
-        commands.append(dict(command=f"laser test $OUT/{name}.lsrk --target=native64",code=trial.returncode))
-        if not trial.returncode or "FAIL test_"+prefix not in trial.stdout:
-            sys.exit(f"surviving or invalid mutation {name}: {trial.stdout[-800:]}")
+mutants=[]
+witnesses={}
+entries=(here/"oracle/mutations.tsv").read_text().splitlines()
+if not entries: raise RuntimeError("empty mutation manifest")
+with ThreadPoolExecutor(max_workers=2) as pool:
+    for name,trials,group in pool.map(try_mutant,entries):
+        for command,trial in trials:
+            (out/f"command-{len(commands)}.log").write_text(trial.stdout)
+            commands.append(dict(command=command.replace(str(out),"$OUT"),code=trial.returncode))
+        assert name not in witnesses
+        witnesses[name]=dict(group=group,stage="run" if len(trials)==1 else "test")
         mutants.append(name)
+evidence["mutation_witnesses"]=witnesses
 evidence["rungs"][2]=dict(vectors=counts,sha256=digest(vectors.encode()),three_arm=len(counts),wasm=len(counts),mutations_rejected=mutants)
 evidence["rungs"][3]=dict(claimed=False, reason="The adapter still links unported bodies.")
 stock=run("cargo","test","--locked","--offline","-p",package,cwd=game,allow=True)

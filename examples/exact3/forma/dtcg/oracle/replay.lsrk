@@ -1,5 +1,15 @@
 fn forma_dtcg_probe(op: u32,s,x: Slice[u8],edit dst: Slice[u8]) -> u32:
+	if op==21: return forma_pen_test_read(s:,x:,edit dst:)
+	if op==20: return forma_dp_test_plan(s:,x:,edit dst:)
+	if op==19: return forma_dp_test_modes(s:,x:,edit dst:)
+	if op==18: return forma_dt_test_resolve(s:,x:,edit dst:)
+	if op==17: return forma_dt_test_kinds(s:,x:,edit dst:)
+	if op==16: return forma_dt_test_read(s:,x:,edit dst:)
+	if op==15: return forma_dt_test_files(s:,x:,edit dst:)
+	if op>=9: return forma_dt_document_test(op:,s:,x:,edit dst:)
+	if op==8: return forma_dt_test_tokens(s:,x:,edit dst:)
 	if op==7: return forma_dt_test_groups(s:,x:,edit dst:)
+	if op==2 and forma_dtcg_class(s:,mode: false)!=forma_dt_kind(s:): return FORMA_SHORT-2
 	if op<3: return forma_dtcg_name(op:,s:,edit dst:)
 	var words: FixedArray[u32,1024]=fixed_new()
 	var tmp: FixedArray[u8,1024]=fixed_new()
@@ -16,7 +26,7 @@ fn forma_dtcg_probe(op: u32,s,x: Slice[u8],edit dst: Slice[u8]) -> u32:
 
 fn forma_dtcg_replay(data: Slice[u8]) -> bool:
 	facets no_gc, fuel
-	var dst: FixedArray[u8,512]=fixed_new()
+	var dst: FixedArray[u8,8192]=fixed_new()
 	var i: u32=0
 	while i<data.len:
 		let op=data.read_u32_le(i)

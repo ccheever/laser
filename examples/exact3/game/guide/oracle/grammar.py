@@ -17,4 +17,4 @@ if name=='guide':
                 args+=['--extern','exact_game_guide='+f]
     for path in sorted(dirs):args+=['-L','dependency='+str(path)]
 subprocess.run(args,check=True)
-subprocess.run([out/'grammar'],check=True)
+subprocess.run([out/'grammar',*sys.argv[2:]],check=True)

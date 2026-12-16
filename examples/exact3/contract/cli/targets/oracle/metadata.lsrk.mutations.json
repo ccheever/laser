@@ -1,0 +1,152 @@
+{
+  "inputs": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "reference": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+    "files": {
+      "prefix": "b3e02f01488f3f41353bb3c89f1c36b601b25c8eff981edef4ecb36d793acd55",
+      "tests": "b29d4901da0f3e7c12e4b469d496511e9ad379de4a2c51161f089fc30130e2c2",
+      "metadata.lsrk": "b70edcd31d519bddbcb442c70a26a6e9e7192274ae8ebf2957a19f311c119717",
+      "fast.py": "c272aafbad7b8d416dc58f5e1c247b4e56abcb773b479846724f656fd30a21d2",
+      "wasm.js": "58e85fbe9664790aaa3f985266f4d035d7b8e1ab71790ec7cfb214af70f28118",
+      "shared.lsrk": "8f8f470bcff8fdbed84dec0801b2ec381302103cbd64a635e6379e95f350e9d6",
+      "diagnostics.lsrk": "2449940aaaaf9a14f59c9bfbc93c0f00b2157954c99db0bc85a17f4790a48a77",
+      "metadata.tsv": "1d817f96319490d60e2243f7d49c8e3e2bbc93c333ea22a99e40285ad34bbd8c",
+      "vendor/base/codec.lsrk": "db2f0b76531ebe7c51660f2c84f2b0fe93a50cc98879df019fcfa2a93f7d0d2f",
+      "vendor/base/digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
+      "vendor/base/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+      "vendor/base/json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+      "vendor/base/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+      "vendor/base/pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+      "vendor/base/radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+      "vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+      "vendor/contract/syntax/spelling.lsrk": "9e1adbe74966825f603b8e614881e7ecd651aa0d36fa164988dc124c627bb0f9",
+      "vendor/modules/schema/debug.lsrk": "9bf9f8fd3ad23116db91c2d0b40117e381db96be3299aad8012e6e172073223b",
+      "vendor/modules/schema/local.lsrk": "e0eadcedcc541627c9b069b9335f724cae37a8e1a5d00c8e2bb1934b958fe4d1",
+      "vendor/modules/schema/rows.lsrk": "0b352c6665d39dee53442261c499db679d7e4899d67f2daff6c1d708dbdd00ca",
+      "vendor/modules/schema/unicode.lsrk": "643484309b67152723a4ade6b5d9cb27f5c741dfcc40f37accd3b917b01eb6db",
+      "vendor/modules/schema/wire.lsrk": "2726dbd6415ac084a33782cba44868ba4ca3371dec85fa7a9659d3a1c7391873"
+    }
+  },
+  "rows": [
+    {
+      "file": "metadata.lsrk",
+      "line": "26",
+      "class": "1",
+      "was": "not cli_targets_word(edit dst:,edit n:,value: cli_meta_count(s,p))",
+      "became": "true",
+      "result": "refused",
+      "seconds": "6",
+      "source": "if not cli_targets_word(edit dst:,edit n:,value: cli_meta_count(s,p)): return -1"
+    },
+    {
+      "file": "metadata.lsrk",
+      "line": "39",
+      "class": "1",
+      "was": "cli_pf_tag(s,cap)!=1 or cli_pf_tag(s,arg)!=1",
+      "became": "true",
+      "result": "refused",
+      "seconds": "6",
+      "source": "if cli_pf_tag(s,cap)!=1 or cli_pf_tag(s,arg)!=1: return 0"
+    },
+    {
+      "file": "metadata.lsrk",
+      "line": "50",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "seconds": "6",
+      "source": "while row!=MS_NONE:"
+    },
+    {
+      "file": "metadata.lsrk",
+      "line": "64",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "seconds": "7",
+      "source": "while pair!=MS_NONE:"
+    },
+    {
+      "file": "metadata.lsrk",
+      "line": "72",
+      "class": "1",
+      "was": "false",
+      "became": "true",
+      "result": "refused",
+      "seconds": "6",
+      "source": "rc=cli_meta_strings(s:,p: cli_pf_key(s:,obj: row,key: b\"usageDescriptions\"),pairs: false,edit dst:,edit n:)"
+    },
+    {
+      "file": "metadata.lsrk",
+      "line": "83",
+      "class": "1",
+      "was": "not",
+      "became": "(removed)",
+      "result": "refused",
+      "seconds": "6",
+      "source": "if not cli_targets_word(edit dst:,edit n:,value: cli_meta_count(s,p)): return -1"
+    },
+    {
+      "file": "metadata.lsrk",
+      "line": "96",
+      "class": "1",
+      "was": "not cli_pf_write(edit dst:,edit n:,s:,p: cli_pf_first(s,pair))",
+      "became": "false",
+      "result": "refused",
+      "seconds": "6",
+      "source": "if not cli_pf_write(edit dst:,edit n:,s:,p: cli_pf_first(s,pair)): return -1"
+    },
+    {
+      "file": "metadata.lsrk",
+      "line": "119",
+      "class": "1",
+      "was": "not cli_pf_valid(s)",
+      "became": "false",
+      "result": "refused",
+      "seconds": "6",
+      "source": "if not cli_pf_valid(s): return -2"
+    },
+    {
+      "file": "metadata.lsrk",
+      "line": "132",
+      "class": "1",
+      "was": "not cli_targets_word(edit dst:,edit n:,value: rows.len)",
+      "became": "true",
+      "result": "refused",
+      "seconds": "8",
+      "source": "if not cli_targets_word(edit dst:,edit n:,value: rows.len): return -1"
+    },
+    {
+      "file": "metadata.lsrk",
+      "line": "152",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "seconds": "8",
+      "source": "if status!=1: return as_i64(status)"
+    },
+    {
+      "file": "metadata.lsrk",
+      "line": "152",
+      "class": "1",
+      "was": "status!=1",
+      "became": "false",
+      "result": "refused",
+      "seconds": "9",
+      "source": "if status!=1: return as_i64(status)"
+    },
+    {
+      "file": "metadata.lsrk",
+      "line": "159",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "seconds": "7",
+      "source": "if appended<0: return appended"
+    }
+  ]
+}

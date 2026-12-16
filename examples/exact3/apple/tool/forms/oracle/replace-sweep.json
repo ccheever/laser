@@ -1,0 +1,435 @@
+{
+  "inputs": {
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
+    "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+    "vectors": 36,
+    "seed": 1,
+    "limit": 40,
+    "files": {
+      "bars.lsrk": "dd4293ab6c50797d588f069afbd86d1aa54839fa97679c61f0c15ee9a4fc9519",
+      "journey.lsrk": "66a3840686a03ddfaede3c1895b6f308ac9a4b468de3d290e2a59b05a6a34b4a",
+      "native_report.py": "932a33c5c857ba1586a2f5156ac0b393b78ff549aacd8c1bf7787f53925be979",
+      "once.py": "131da28d5f05e83f620087bf8109328aea40725de7dc7929beaaf562e9f47f21",
+      "order": "61c88032613d211164aad866fe213275d0d3f6a3347d7febf81e91a579bb3bb8",
+      "products.lsrk": "6e6583ce9f0d7557f498f8f77e5c38f28a46773de51d197e84d3a942356f488e",
+      "profiles.lsrk": "365df66f1023fcd83646a45e21bf36c33c8a7e46ce60bf4a2ea992caf15c469d",
+      "providers": "dcf84d2fdb684064b6481dfa6ab2c0ebeda61b297978f53c0fece9e63d5ddbbb",
+      "replace.lsrk": "3a4a78cc224e7748db40e64a098d05a75151f2f784bbc09bd389f2f520c3380c",
+      "tests": "8104613c7bf613674af4e42d9da1823e7b6ca86c25f751efd182c9a74f4b47da",
+      "wasm.js": "bde407d73cd2e9b5d4228c1b9ff6d35072ea14d2bba11f3c7fbefcdef041aee0"
+    },
+    "driver": {
+      "forms/oracle/replay.py": "56cbf9fcababcc9d1a7ec3f6faa1b1520c6bc9352296edecdd7018060a758529",
+      "forms/oracle/sweep.py": "4bc143cc08ce10d38927b33285695b3d52623673e9563bf3853ec5743e4737de",
+      "forms/oracle/journey_check.py": "9c69a8079e06ee811a751774da48a908a31383eba2eb5ac843e433664c0c2207",
+      "oracle/projections.py": "65a7f7d1a7b182d17dff6704afa726502ad201f42bf6bb7e2e334aa8016497ee",
+      "oracle/compiler_guard.py": "abe776b116bf266f487d67fa815afaa4df090d6b07765ec33fa3e5df94791163",
+      "oracle/environment.sh": "f3a5b20dfdb898be2a16df086b69264660f275cf8dcc3e430d555115deaaaf14",
+      "forms/oracle/journeys.jsonl": "ab8c7165d0ea8db6cef5d98080ee7cbaf5737aa8a164b8f158ae849bfce191c3"
+    }
+  },
+  "rows": [
+    {
+      "file": "replace.lsrk",
+      "line": "7",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if not at_devices_arg(text) or not at_devices_arg(anchor) or not at_devices_arg(replacement): return at_devices_bad"
+    },
+    {
+      "file": "replace.lsrk",
+      "line": "7",
+      "class": "1",
+      "was": "not at_devices_arg(text) or not at_devices_arg(anchor) or not at_devices_arg(replacement)",
+      "became": "false",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if not at_devices_arg(text) or not at_devices_arg(anchor) or not at_devices_arg(replacement): return at_devices_bad"
+    },
+    {
+      "file": "replace.lsrk",
+      "line": "7",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if not at_devices_arg(text) or not at_devices_arg(anchor) or not at_devices_arg(replacement): return at_devices_bad"
+    },
+    {
+      "file": "replace.lsrk",
+      "line": "7",
+      "class": "1",
+      "was": "not",
+      "became": "(removed)",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if not at_devices_arg(text) or not at_devices_arg(anchor) or not at_devices_arg(replacement): return at_devices_bad"
+    },
+    {
+      "file": "replace.lsrk",
+      "line": "7",
+      "class": "1",
+      "was": "not",
+      "became": "(removed)",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if not at_devices_arg(text) or not at_devices_arg(anchor) or not at_devices_arg(replacement): return at_devices_bad"
+    },
+    {
+      "file": "replace.lsrk",
+      "line": "7",
+      "class": "1",
+      "was": "not",
+      "became": "(removed)",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if not at_devices_arg(text) or not at_devices_arg(anchor) or not at_devices_arg(replacement): return at_devices_bad"
+    },
+    {
+      "file": "replace.lsrk",
+      "line": "7",
+      "class": "1",
+      "was": "not at_devices_arg(text) or not at_devices_arg(anchor) or not at_devices_arg(replacement)",
+      "became": "true",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if not at_devices_arg(text) or not at_devices_arg(anchor) or not at_devices_arg(replacement): return at_devices_bad"
+    },
+    {
+      "file": "replace.lsrk",
+      "line": "9",
+      "class": "3",
+      "was": "0",
+      "became": "1",
+      "result": "refused",
+      "seconds": "1",
+      "source": "var first: u32=0"
+    },
+    {
+      "file": "replace.lsrk",
+      "line": "10",
+      "class": "3",
+      "was": "0",
+      "became": "1",
+      "result": "refused",
+      "seconds": "1",
+      "source": "var skip: u32=0"
+    },
+    {
+      "file": "replace.lsrk",
+      "line": "11",
+      "class": "1",
+      "was": "anchor.len==0",
+      "became": "true",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if anchor.len==0:"
+    },
+    {
+      "file": "replace.lsrk",
+      "line": "11",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if anchor.len==0:"
+    },
+    {
+      "file": "replace.lsrk",
+      "line": "11",
+      "class": "1",
+      "was": "anchor.len==0",
+      "became": "false",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if anchor.len==0:"
+    },
+    {
+      "file": "replace.lsrk",
+      "line": "12",
+      "class": "3",
+      "was": "1",
+      "became": "0",
+      "result": "refused",
+      "seconds": "1",
+      "source": "matches=1"
+    },
+    {
+      "file": "replace.lsrk",
+      "line": "12",
+      "class": "3",
+      "was": "1",
+      "became": "2",
+      "result": "refused",
+      "seconds": "1",
+      "source": "matches=1"
+    },
+    {
+      "file": "replace.lsrk",
+      "line": "13",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "for i in 0..<text.len:"
+    },
+    {
+      "file": "replace.lsrk",
+      "line": "14",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if text[i]<128 or text[i]>=192: matches+=1"
+    },
+    {
+      "file": "replace.lsrk",
+      "line": "14",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if text[i]<128 or text[i]>=192: matches+=1"
+    },
+    {
+      "file": "replace.lsrk",
+      "line": "14",
+      "class": "1",
+      "was": "text[i]<128 or text[i]>=192",
+      "became": "true",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if text[i]<128 or text[i]>=192: matches+=1"
+    },
+    {
+      "file": "replace.lsrk",
+      "line": "14",
+      "class": "1",
+      "was": "text[i]<128 or text[i]>=192",
+      "became": "false",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if text[i]<128 or text[i]>=192: matches+=1"
+    },
+    {
+      "file": "replace.lsrk",
+      "line": "14",
+      "class": "1",
+      "was": ">=",
+      "became": ">",
+      "result": "SURVIVED",
+      "seconds": "3",
+      "source": "if text[i]<128 or text[i]>=192: matches+=1"
+    },
+    {
+      "file": "replace.lsrk",
+      "line": "16",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "for i in 0..<text.len:"
+    },
+    {
+      "file": "replace.lsrk",
+      "line": "17",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if i<skip: continue"
+    },
+    {
+      "file": "replace.lsrk",
+      "line": "17",
+      "class": "1",
+      "was": "i<skip",
+      "became": "true",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if i<skip: continue"
+    },
+    {
+      "file": "replace.lsrk",
+      "line": "17",
+      "class": "1",
+      "was": "i<skip",
+      "became": "false",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if i<skip: continue"
+    },
+    {
+      "file": "replace.lsrk",
+      "line": "18",
+      "class": "1",
+      "was": "anchor.len>text.len-i",
+      "became": "true",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if anchor.len>text.len-i: break"
+    },
+    {
+      "file": "replace.lsrk",
+      "line": "18",
+      "class": "1",
+      "was": ">",
+      "became": ">=",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if anchor.len>text.len-i: break"
+    },
+    {
+      "file": "replace.lsrk",
+      "line": "18",
+      "class": "1",
+      "was": "anchor.len>text.len-i",
+      "became": "false",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if anchor.len>text.len-i: break"
+    },
+    {
+      "file": "replace.lsrk",
+      "line": "18",
+      "class": "2",
+      "was": "-",
+      "became": "+",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if anchor.len>text.len-i: break"
+    },
+    {
+      "file": "replace.lsrk",
+      "line": "19",
+      "class": "1",
+      "was": "text.eq_at(i,anchor)",
+      "became": "false",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if text.eq_at(i,anchor):"
+    },
+    {
+      "file": "replace.lsrk",
+      "line": "19",
+      "class": "1",
+      "was": "text.eq_at(i,anchor)",
+      "became": "true",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if text.eq_at(i,anchor):"
+    },
+    {
+      "file": "replace.lsrk",
+      "line": "20",
+      "class": "1",
+      "was": "matches==0",
+      "became": "false",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if matches==0: first=i"
+    },
+    {
+      "file": "replace.lsrk",
+      "line": "20",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if matches==0: first=i"
+    },
+    {
+      "file": "replace.lsrk",
+      "line": "20",
+      "class": "1",
+      "was": "matches==0",
+      "became": "true",
+      "result": "SURVIVED",
+      "seconds": "3",
+      "source": "if matches==0: first=i"
+    },
+    {
+      "file": "replace.lsrk",
+      "line": "21",
+      "class": "3",
+      "was": "1",
+      "became": "0",
+      "result": "refused",
+      "seconds": "1",
+      "source": "matches+=1"
+    },
+    {
+      "file": "replace.lsrk",
+      "line": "22",
+      "class": "2",
+      "was": "+",
+      "became": "-",
+      "result": "refused",
+      "seconds": "1",
+      "source": "skip=i+anchor.len"
+    },
+    {
+      "file": "replace.lsrk",
+      "line": "23",
+      "class": "3",
+      "was": "0",
+      "became": "1",
+      "result": "refused",
+      "seconds": "1",
+      "source": "var p: u32=0"
+    },
+    {
+      "file": "replace.lsrk",
+      "line": "24",
+      "class": "1",
+      "was": "matches==1",
+      "became": "false",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if matches==1:"
+    },
+    {
+      "file": "replace.lsrk",
+      "line": "24",
+      "class": "1",
+      "was": "matches==1",
+      "became": "true",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if matches==1:"
+    },
+    {
+      "file": "replace.lsrk",
+      "line": "24",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if matches==1:"
+    },
+    {
+      "file": "replace.lsrk",
+      "line": "28",
+      "class": "2",
+      "was": "+",
+      "became": "-",
+      "result": "refused",
+      "seconds": "1",
+      "source": "p=at_devices_put(edit d:, p:, s: text.tail(first+anchor.len))"
+    }
+  ],
+  "refused": 38
+}

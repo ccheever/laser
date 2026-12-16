@@ -7,6 +7,12 @@ mod support;
 use exact_apple_auth::KeychainBackend;
 include!(env!("AA_BINDING"));
 
+#[allow(dead_code)]
+mod adapted {
+    use crate::ffi;
+    include!("adapter/sheet.rs");
+}
+
 struct Rand(u64);
 impl Rand {
     fn next(&mut self) -> usize {
@@ -197,6 +203,13 @@ fn main() {
         )
         .unwrap();
         assert_eq!((actual, b), (n as i64, a), "case {i} {x:?} {y:?}");
+        let mut projected = [0xa5; 32];
+        let result = unsafe {
+            adapted::exact_apple_auth_sheet_scheme(
+                x.as_ptr(), x.len(), y.as_ptr(), y.len(), projected.as_mut_ptr(), cap,
+            )
+        };
+        assert_eq!((result, projected), (n, a), "projected {i} {x:?} {y:?}");
         seen[(-n).max(0) as usize] += 1;
         let end = [SheetEnd::Failed, SheetEnd::Cancelled, SheetEnd::Callback][r.next() % 3];
         let input = if i % 11 == 0 { "" } else { cb.as_str() };

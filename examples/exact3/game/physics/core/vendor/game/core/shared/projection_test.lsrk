@@ -1,0 +1,212 @@
+from "projection.lsrk" import GcProjection, GcProjectionValue, GcProjectionCell, gc_projection_new, gc_projection_copy, gc_projection_find, gc_projection_begin, gc_projection_prepare, gc_projection_record, gc_projection_extent, gc_projection_reserve, gc_projection_publish
+
+@export_abi
+pub fn gc_projection_trace(src: Slice[u64], edit dst: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if src.len!=54 or dst.len!=264: return false
+	var p=gc_projection_new(look: 99, names: 3)
+	var q=gc_projection_new(look: 0, names: 0)
+	var cells: Arena[GcProjectionCell]=arena_new(8192)
+	var work: Arena[GcProjectionCell]=arena_new(8192)
+	var at: u32=0
+	var written: u32=0
+	for frame in 0..<9:
+		let serial=as_u64(frame)+1
+		if not gc_projection_begin(edit p:, edit cells:, serial:): return false
+		gc_projection_prepare(edit p:)
+		if at>=src.len: return false
+		let count=as_u32(src[at])
+		at+=1
+		if count>(src.len-at)/3: return false
+		for i in 0..<count:
+			let pos=at+i*3
+			var removed: u32=4294967295
+			if src[pos]==3: removed=as_u32(src[pos+1])
+			if not gc_projection_record(edit p:, edit cells:, look: 99, slot: src[pos], removed:): return false
+		if not gc_projection_copy(p:, edit src: cells, edit dst: work, edit candidate: q): return false
+		if q.look!=99 or q.names!=3 or q.pending!=count: return false
+		if not gc_projection_reserve(edit p: q, edit cells: work): return false
+		if q.reserved!=(count>0): return false
+		for i in 0..<count:
+			let pos=at+i*3
+			let current=GcProjectionValue(name: as_u32(src[pos+1]), value: src[pos+2], born: 19)
+			if not gc_projection_publish(edit p: q, edit cells: work, slot: src[pos], current:): return false
+		at+=3*count
+		if p.pending!=count or q.reserved or q.cursor!=0: return false
+		if not gc_projection_copy(p: q, edit src: work, edit dst: cells, edit candidate: p): return false
+		if written+7+3*p.live+5*p.logged>dst.len: return false
+		dst[written]=p.serial
+		dst[written+1]=as_u64(p.pending)
+		dst[written+2]=as_u64(p.live)
+		dst[written+3]=as_u64(p.logged)
+		for name in 0..<3:
+			dst[written+4+name]=as_u64(gc_projection_find(p:, edit cells:, name:))
+		written+=7
+		for i in 0..<p.live:
+			let value=cells.at(i).live
+			dst[written]=as_u64(value.name)
+			dst[written+1]=value.value
+			dst[written+2]=value.born
+			written+=3
+		for i in 0..<p.logged:
+			let row=cells.at(i)
+			dst[written]=row.serial
+			dst[written+1]=as_u64(row.log.name)
+			dst[written+2]=as_u64(row.stated)
+			dst[written+3]=row.log.value
+			dst[written+4]=row.log.born
+			written+=5
+	return at==src.len and written==dst.len
+
+pub fn test_gc_projection_copy_failure() -> bool:
+	facets no_gc, fuel
+	var cells: Arena[GcProjectionCell]=arena_new(8192)
+	var tiny: Arena[GcProjectionCell]=arena_new(1)
+	var p=gc_projection_new(look: 21, names: 2)
+	var q=gc_projection_new(look: 7, names: 0)
+	if p.serial!=0 or p.live!=0 or p.logged!=0 or p.pending!=0 or p.cursor!=0 or p.reserved: return false
+	if gc_projection_find(p:, edit cells:, name: 0)!=4294967295: return false
+	if not gc_projection_record(edit p:, edit cells:, look: 22, slot: 1, removed: 0): return false
+	if p.pending!=0 or cells.len!=0: return false
+	if gc_projection_record(edit p:, edit cells:, look: 21, slot: 1, removed: 2): return false
+	if not gc_projection_record(edit p:, edit cells:, look: 21, slot: 1, removed: 0): return false
+	if cells.len!=1 or cells.at(0).at!=4294967295: return false
+	if cells.at(0).log.name!=0 or cells.at(0).log.value!=0 or cells.at(0).log.born!=0: return false
+	if cells.at(0).serial!=0 or cells.at(0).stated or cells.at(0).slot!=1: return false
+	if not gc_projection_record(edit p:, edit cells:, look: 21, slot: 2, removed: 1): return false
+	if gc_projection_copy(p:, edit src: cells, edit dst: tiny, edit candidate: q): return false
+	if q.look!=7 or q.names!=0 or tiny.len!=0: return false
+	if gc_projection_record(edit p:, edit cells: tiny, look: 21, slot: 2, removed: 1): return false
+	if gc_projection_reserve(edit p:, edit cells: tiny): return false
+	if p.pending!=2 or p.reserved: return false
+	p.pending=4294967295
+	if gc_projection_record(edit p:, edit cells:, look: 21, slot: 2, removed: 1): return false
+	p.live=1
+	if gc_projection_reserve(edit p:, edit cells:): return false
+	if cells.len!=2: return false
+	p.pending=1
+	p.logged=4294967295
+	if gc_projection_reserve(edit p:, edit cells:): return false
+	if cells.len!=2: return false
+	if gc_projection_begin(edit p:, edit cells:, serial: 1): return false
+	gc_projection_prepare(edit p:)
+	return p.pending==0 and p.cursor==0 and not p.reserved
+
+pub fn test_gc_projection_commit() -> bool:
+	facets no_gc, fuel
+	var cells: Arena[GcProjectionCell]=arena_new(8192)
+	var p=gc_projection_new(look: 2, names: 2)
+	if not gc_projection_begin(edit p:, edit cells:, serial: 5): return false
+	if not gc_projection_record(edit p:, edit cells:, look: 2, slot: 4294967302, removed: 4294967295): return false
+	var current=GcProjectionValue(name: 1, value: 43, born: 1)
+	if gc_projection_publish(edit p:, edit cells:, slot: 4294967302, current:): return false
+	if not gc_projection_reserve(edit p:, edit cells:): return false
+	if cells.len!=2 or cells.at(1).at!=4294967295 or cells.at(1).slot!=0 or cells.at(1).removed!=4294967295: return false
+	if gc_projection_record(edit p:, edit cells:, look: 2, slot: 2, removed: 1): return false
+	if gc_projection_publish(edit p:, edit cells:, slot: 6, current:): return false
+	current.name=2
+	if gc_projection_publish(edit p:, edit cells:, slot: 4294967302, current:): return false
+	current.name=1
+	if not gc_projection_publish(edit p:, edit cells:, slot: 4294967302, current:): return false
+	if cells.at(0).live.born!=5 or cells.at(0).live.value!=43 or p.logged!=1: return false
+	if gc_projection_find(p:, edit cells:, name: 1)!=0: return false
+	if gc_projection_find(p:, edit cells:, name: 2)!=4294967295: return false
+	if not gc_projection_record(edit p:, edit cells:, look: 2, slot: 9, removed: 1): return false
+	if not gc_projection_reserve(edit p:, edit cells:): return false
+	if not gc_projection_publish(edit p:, edit cells:, slot: 0, current:): return false
+	if p.live!=0 or p.logged!=2 or cells.at(1).at!=4294967295: return false
+	if not gc_projection_begin(edit p:, edit cells:, serial: 6): return false
+	if p.logged!=2: return false
+	if not gc_projection_begin(edit p:, edit cells:, serial: 7): return false
+	return p.logged==0
+
+pub fn test_gc_projection_directory_bounds() -> bool:
+	facets no_gc, fuel
+	var cells: Arena[GcProjectionCell]=arena_new(8192)
+	var p=gc_projection_new(look: 1, names: 1)
+	let current=GcProjectionValue(name: 0, value: 77, born: 0)
+	if not gc_projection_record(edit p:, edit cells:, look: 1, slot: 0, removed: 4294967295): return false
+	if not gc_projection_reserve(edit p:, edit cells:): return false
+	if cells.len!=1: return false
+	p.cursor=1
+	if gc_projection_publish(edit p:, edit cells:, slot: 0, current:): return false
+	p.cursor=0
+	p.pending=2
+	if gc_projection_publish(edit p:, edit cells:, slot: 0, current:): return false
+	p.pending=1
+	p.names=2
+	if gc_projection_find(p:, edit cells:, name: 1)!=4294967295: return false
+	if gc_projection_publish(edit p:, edit cells:, slot: 0, current:): return false
+	p.names=1
+	p.logged=1
+	if gc_projection_publish(edit p:, edit cells:, slot: 0, current:): return false
+	p.logged=0
+	p.live=1
+	if gc_projection_publish(edit p:, edit cells:, slot: 0, current:): return false
+	var row=cells.at(0)
+	row.at=0
+	row.live.name=9
+	row.removed=1
+	cells[0]=row
+	if gc_projection_find(p:, edit cells:, name: 0)!=4294967295: return false
+	row.live.name=0
+	cells[0]=row
+	p.names=0
+	if gc_projection_find(p:, edit cells:, name: 0)!=4294967295: return false
+	p.names=1
+	p.live=0
+	if gc_projection_find(p:, edit cells:, name: 0)!=4294967295: return false
+	if gc_projection_publish(edit p:, edit cells:, slot: 0, current:): return false
+	return p.pending==1 and p.logged==0 and p.cursor==0
+
+pub fn test_gc_projection_reservation() -> bool:
+	facets no_gc, fuel
+	var cells: Arena[GcProjectionCell]=arena_new(8192)
+	var p=gc_projection_new(look: 3, names: 1)
+	if not gc_projection_record(edit p:, edit cells:, look: 3, slot: 1, removed: 4294967295): return false
+	if not gc_projection_reserve(edit p:, edit cells:): return false
+	let item=GcProjectionValue(name: 0, value: 9, born: 0)
+	if not gc_projection_publish(edit p:, edit cells:, slot: 1, current: item): return false
+	if not gc_projection_begin(edit p:, edit cells:, serial: 2): return false
+	if p.logged!=0 or p.live!=1 or cells.len!=1: return false
+	if not gc_projection_record(edit p:, edit cells:, look: 3, slot: 4, removed: 0): return false
+	if not gc_projection_reserve(edit p:, edit cells:): return false
+	if cells.len!=2: return false
+	if not gc_projection_publish(edit p:, edit cells:, slot: 0, current: item): return false
+	if not gc_projection_record(edit p:, edit cells:, look: 3, slot: 2, removed: 0): return false
+	if not gc_projection_record(edit p:, edit cells:, look: 3, slot: 2, removed: 0): return false
+	if not gc_projection_reserve(edit p:, edit cells:): return false
+	if cells.len!=3 or p.live!=0 or p.logged!=1: return false
+	var row=cells.at(0)
+	row.at=3
+	cells[0]=row
+	p.live=4
+	return gc_projection_find(p:, edit cells:, name: 0)==4294967295
+
+pub fn test_gc_projection_one_expired() -> bool:
+	facets no_gc, fuel
+	var cells: Arena[GcProjectionCell]=arena_new(8192)
+	var p=gc_projection_new(look: 3, names: 1)
+	let current=GcProjectionValue(name: 0, value: 12, born: 0)
+	for i in 0..<2:
+		if not gc_projection_begin(edit p:, edit cells:, serial: as_u64(i)+5): return false
+		if not gc_projection_record(edit p:, edit cells:, look: 3, slot: 1, removed: 4294967295): return false
+		if not gc_projection_reserve(edit p:, edit cells:): return false
+		if not gc_projection_publish(edit p:, edit cells:, slot: 1, current:): return false
+	if not gc_projection_begin(edit p:, edit cells:, serial: 7): return false
+	return p.logged==1 and cells.at(0).serial==6 and cells.at(0).log.born==5
+
+pub fn test_gc_projection_extents() -> bool:
+	var p=gc_projection_new(look: 3, names: 4)
+	if gc_projection_extent(p:)!=4: return false
+	p.live=2
+	p.logged=4294967294
+	p.pending=1
+	if gc_projection_extent(p:)!=4294967295: return false
+	p.pending=2
+	if gc_projection_extent(p:)!=18446744073709551615: return false
+	p.logged=1
+	p.live=4294967294
+	if gc_projection_extent(p:)!=18446744073709551615: return false
+	p.pending=1
+	return gc_projection_extent(p:)==4294967295

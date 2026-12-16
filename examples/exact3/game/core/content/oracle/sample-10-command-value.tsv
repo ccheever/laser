@@ -1,0 +1,13 @@
+file	line	class	was	became	result	seconds	source
+command_value.lsrk	22	1	<	<=	refused	4	if hi<0.0 or lo>=18446744073709551616.0: return false
+command_value.lsrk	26	1	raw==lower and lo<9223372036854775808.0 and i64_to_f64(as_i64(lower))<lo	true	refused	26	if raw==lower and lo<9223372036854775808.0 and i64_to_f64(as_i64(lower))<lo: return false
+command_value.lsrk	39	1	<=	<	refused	26	return x-x==0.0 and x>=lo and x<=hi
+command_value.lsrk	39	1	==	!=	refused	3	return x-x==0.0 and x>=lo and x<=hi
+command_value.lsrk	42	1	or	and	refused	4	if kind==0 or kind==1 or kind==5: return 1
+command_value.lsrk	124	1	>=	>	SURVIVED	25	if r.depth>=stack.len/6:
+command_value.lsrk	141	1	r.depth>=stack.len/6	true	refused	3	if r.depth>=stack.len/6:
+command_value.lsrk	161	1	r.depth==0	true	refused	3	if r.depth==0:
+command_value.lsrk	161	1	==	!=	refused	4	if r.depth==0:
+command_value.lsrk	186	1	stack[j+4]==1	true	refused	25	if stack[j+4]==1:
+command_value.lsrk	187	1	stack[j]>=nodes.len/6	false	refused	3	if stack[j]>=nodes.len/6: return GC_CONTENT_NONE
+command_value.lsrk	211	1	r.code==3	false	refused	4	if r.code==3: p=gc_content_print(edit dst:, pos: p, text: b" does not hold a bool")

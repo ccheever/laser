@@ -104,3 +104,101 @@ pub fn test_cp_seed_adapter_hello_styles() -> bool:
 pub fn test_cp_bare_hello() -> bool:
 	facets fuel
 	return cp_file(index:13,expected:b"hello",suffix:b".links.rs")
+
+fn cp_expect(cursor:u32, expected, binary, links, directive:Slice[u8], job:u32) -> bool:
+	facets fuel
+	var sz:FixedArray[u32,4]=fixed_new()
+	var src:FixedArray[u8,736]=fixed_new()
+	var plan:FixedArray[u8,27]=fixed_new()
+	var link:FixedArray[u8,32]=fixed_new()
+	var watch:FixedArray[u8,128]=fixed_new()
+	let op=cp_job(cursor:,edit sizes:sz.as_mut_slice(),edit input:src.as_mut_slice(),edit plan:plan.as_mut_slice(),edit link:link.as_mut_slice(),edit watch:watch.as_mut_slice())
+	if op!=job or sz[0]!=expected.len or sz[1]!=binary.len or sz[2]!=links.len or sz[3]!=directive.len: return false
+	return src.as_slice().eq_at(0,expected) and plan.as_slice().eq_at(0,binary) and link.as_slice().eq_at(0,links) and watch.as_slice().eq_at(0,directive)
+
+pub fn test_cp_end() -> bool:
+	facets fuel
+	return cp_expect(cursor:137,expected:b"",binary:b"",links:b"",directive:b"",job:0) and cp_expect(cursor:4294967295,expected:b"",binary:b"",links:b"",directive:b"",job:0)
+
+pub fn test_cp_lookup() -> bool:
+	facets fuel
+	var ends:FixedArray[u32,3]=fixed_new()
+	ends[0]=1
+	ends[1]=8
+	ends[2]=15
+	if cp_find(b"x0.875em0.875em",ends.as_slice())!=1: return false
+	if cp_find(b"x0.874em0.875em",ends.as_slice())!=2: return false
+	if cp_find(b"x0.874em",ends.as_slice())!=4294967295: return false
+	ends[1]=0
+	return cp_find(b"x",ends.as_slice())==4294967295
+
+pub fn test_cp_written() -> bool:
+	facets fuel
+	var ids:FixedArray[u32,4]=fixed_new()
+	var kinds:FixedArray[u32,4]=fixed_new()
+	var flags:FixedArray[u8,4]=fixed_new()
+	for i in 0..<4:
+		ids[i]=i&1
+		kinds[i]=i/2
+		flags[i]=1
+	if cp_bindings(ids:ids.as_slice().take(3),kinds:kinds.as_slice(),margin:1,style:1,edit written:flags.as_mut_slice()): return false
+	if cp_bindings(ids:ids.as_slice(),kinds:kinds.as_slice(),margin:1,style:1,edit written:flags.as_mut_slice().take_mut(3)): return false
+	if not cp_bindings(ids:ids.as_slice(),kinds:kinds.as_slice(),margin:1,style:1,edit written:flags.as_mut_slice()): return false
+	return flags[0]==1 and flags[1]==1 and flags[2]==1 and flags[3]==0
+
+pub fn test_cp_join() -> bool:
+	facets fuel
+	var dst:FixedArray[u8,2]=fixed_new()
+	if cp_join(left:b"abc",right:b"",edit dest:dst.as_mut_slice())!=0: return false
+	if cp_join(left:b"ab",right:b"c",edit dest:dst.as_mut_slice())!=0 or dst[0]!=0: return false
+	return cp_join(left:b"a",right:b"b",edit dest:dst.as_mut_slice())==2 and dst.as_slice().eq_at(0,b"ab")
+
+fn cp_field(field:u32, value:Slice[u8]) -> bool:
+	facets fuel
+	var dst:FixedArray[u8,32]=fixed_new()
+	let n=cp_input(index:13,field:,edit dst:dst.as_mut_slice())
+	return n==value.len and dst.as_slice().eq_at(0,value)
+
+pub fn test_cp_paths() -> bool:
+	facets fuel
+	var b:FixedArray[u8,128]=fixed_new()
+	if cp_fixture(index:0,field:2,edit dst:b.as_mut_slice())!=0: return false
+	if cp_input(index:14,field:2,edit dst:b.as_mut_slice())!=0: return false
+	if not cp_field(2,b".plan") or not cp_field(3,b"/") or not cp_field(4,b"list"): return false
+	if not cp_field(5,b"item-99") or not cp_field(6,b"item-0") or not cp_field(7,b""): return false
+	if cp_step(step:5,selection:256,bare:false,ok:true,found:false)!=10: return false
+	if cp_step(step:5,selection:256,bare:false,ok:false,found:true)!=10: return false
+	return cp_join(left:b"xy",right:b"",edit dest:b.as_mut_slice().take_mut(2))==2 and b.as_slice().eq_at(0,b"xy")
+
+fn cp_advance(ok,found:bool,edit loan:Slice[u64]) -> u32:
+	requires loan.len>=6
+	return cp_resume(selection:256,ok:,found:,session:18446744073709551615,revision:111,generation:4294967295,node:37,edit loan:)
+
+pub fn test_cp_receipt() -> bool:
+	facets fuel
+	var box:FixedArray[u64,6]=fixed_new()
+	for i in 0..<11:
+		if cp_advance(ok:true,found:i!=9,edit loan:box.as_mut_slice())!=i+1 or box[0]!=as_u64(i+1): return false
+		if i==3:
+			if box[1]!=18446744073709551615 or box[2]!=111 or box[3]!=4294967295: return false
+		else if box[1]!=0 or box[2]!=0 or box[3]!=0: return false
+		if i==5:
+			if box[4]!=37: return false
+		else if box[4]!=0: return false
+		var key:u64=0
+		if i==4: key=4
+		if i==7: key=5
+		if i==8: key=6
+		if box[5]!=key: return false
+	box[0]=13
+	if cp_advance(ok:true,found:false,edit loan:box.as_mut_slice())!=13: return false
+	box[0]=18446744073709551615
+	if cp_advance(ok:true,found:false,edit loan:box.as_mut_slice())!=14: return false
+	box[0]=3
+	return cp_advance(ok:false,found:false,edit loan:box.as_mut_slice())==14 and box[1]==0
+
+pub fn test_cp_empty_interned_string() -> bool:
+	facets fuel
+	var ends:FixedArray[u32,2]=fixed_new()
+	ends[1]=7
+	return cp_find(b"0.875em",ends.as_slice())==1

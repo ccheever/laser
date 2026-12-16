@@ -22,7 +22,7 @@ No fixture or original test was edited.
 
 ## G-2. Skipped and discarded K results
 
-The installed adapter contains 94 call sites for 75 operations.
+The installed adapter contains 98 call sites for 79 operations.
 The check compares those statements and the complete consuming
 functions with [sites.json](oracle/sites.json) and
 [consumers.json](oracle/consumers.json). This includes cfg branches
@@ -31,7 +31,7 @@ reverses the test instrumentation and compares the result with the
 compiler's original Rust bindings.
 
 * Each call site was independently removed and its result discarded
-  in source controls. Both sets of 94 were rejected before Cargo.
+  in source controls. Both sets of 98 were rejected before Cargo.
   Restoring a complete stock module was also rejected.
 * The three substitutions from F1 and F2 were compiled separately
   using the relevant installed predicates and the actual Rust
@@ -39,18 +39,18 @@ compiler's original Rust bindings.
   by the source check. The delta substitution retained its successful
   K trace. The other two omitted take_revision or effect.
 * Each operation returned early in a separate Rust test process.
-  Each of the 75 positive cases reached the operation. All 75 faults
+  Each of the 79 positive cases reached the operation. All 79 faults
   reached the injected return and failed the selected Rust test.
   The executable uses a runtime selector per process.
-* Another 75 independent rustc metadata builds called the binding
+* Another 79 independent rustc metadata builds called the binding
   and discarded its answer in favor of a typed Rust result supplier.
-  All 75 changed bodies were rejected. These are structural controls.
+  All 79 changed bodies were rejected. These are structural controls.
   The stock engine has no one-for-one equivalent for internal queue
-  and view operations. They are not 75 executions of the stock engine.
+  and view operations. They are not 79 executions of the stock engine.
   The unmodified stock comparisons run separately.
-* `./check.sh projection` then `./check.sh answers` exercised two
-  incorrect successful returns. The real K calls ran and the original
-  Rust assertions failed. See [answers.json](answers.json).
+* `./check.sh projection` then `./check.sh answers` exercised three
+  incorrect successful returns. The real K calls ran and the two original
+  Rust assertions and the header guard failed. See [answers.json](answers.json).
 
 The development capture exercises mark, forget and stamp. The
 receipt probe covers generation, empty and reset. The cfg guard
@@ -60,14 +60,14 @@ drawing product remains outside this run.
 ## G-3. Surviving integrated K mutations
 
 `./check.sh commands` then `./check.sh intmut` link each changed
-K archive separately into a scratch engine. The five additional
+K archive separately into a scratch engine. The six additional
 library guards passed on the original build. M02 failed the receipt
 with both identifiers wrong. M09 failed a change of zero sign alone.
 M10 failed the repeated receipt with a newer revision in flight.
 Each failed the expected assertion with exit 101. The test names
 and outcomes are in [integrated-mutants.json](integrated-mutants.json).
 The [mutation log](oracle/mutation/README.md) covers the independent
-source sweeps and targeted replays. The last controller sample exposed
+source sweeps and targeted replays. The ordering sample exposed
 six edits. Four failed after adding probes within existing cases.
 Two equivalent edits are explained in
 [mutation-survivors.tsv](mutation-survivors.tsv). The updated K-only
@@ -132,13 +132,24 @@ and raw storage. No floating-point minimum or maximum is computed.
 The Rust-owned payloads, typed operations and callback still needed
 for the production rows are listed in [NOTES.md](NOTES.md).
 
-## Recheck after the route and projection merge
+## Prior recheck after the route and projection merge
 
 The joined provider build now consumes K visit rows and URL spans
 and finishes the projection epoch with the actual encoding outcome.
 Its call manifest preserves every publication site. It adds four
 route and projection sites and checks the adapted consumer bodies.
 All 17 cases passed. Both incorrect successful results were rejected.
-The complete 254-input K graph passed laser check. The aggregate
-Rust adapter maintained by the lead still needs the changes in
-[the integration notes](NOTES.md). No extra coverage is claimed.
+The complete 254-input K graph passed laser check. The lead has since
+integrated the view bindings and shared header store.
+
+## Covered headers
+
+One K session now retains the live prefix across publication, scroll
+and reset. The installed adapter calls five new view operations.
+[The generated comparison](edges.json) covers two million stateful
+updates and lookups. It compares membership after removals and resets
+with Rust. The K suite exercises each short grant independently.
+The [successful-answer probe](answers.json) calls header_update,
+substitutes unchanged for changed and observes the expected failing
+Rust assertion. The controller sweep uses the fixed controller and
+pair cases first. The default check verifies its input stamp.

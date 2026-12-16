@@ -45,10 +45,14 @@ fn main() {
     let (rosters,roster_errors)=generated_rosters();
     let (composed, composed_errors) = composed_rosters();
     let (mut p, ..) = include!("at_inputs.in");
+    let (wire_cases, wire_successes) = wire_inputs();
+    let (scales, unit) = scales(p.clone());
+    let mut plans = 0usize;
+    let mut pages = 0usize;
     let svg_limits=generated_svg(p.clone());
     let (role_cases, role_hits) = generated_access(p.clone());
     let (registries, registry_errors) = generated_registry();
-    let (consultations, row_sets) = generated_links(p.clone());
+    let (consultations, row_sets, link_plans) = generated_links(p.clone());
     let mut random = Random(0x6170_706c_655f_3031);
     let node = p.nodes.iter().find(|n| n.node_type == NodeType::TextInput as u8).unwrap();
     let binding = p.bindings.get(0).unwrap();
@@ -82,6 +86,7 @@ fn main() {
     let mut drawer_matches = 0;
     let mut literals = 0;
     for turn in 0..1_000_000 {
+        plans += 1;
         let seed = random.0;
         if seed & 8 != 0 { std::mem::swap(&mut p.router, &mut router); }
         let n = random.index(7);
@@ -179,6 +184,20 @@ fn main() {
         let used = k::at_selection_image_roots(tokens.as_bytes(), &mut ids_out).unwrap();
         let actual = ids_out[..used as usize].iter().map(|&i| roots[i as usize]).collect::<Vec<_>>();
         assert_eq!(selection::image_roots(&tokens), actual, "turn={turn} symbols={tokens:?}");
+        // Exercise the same continuation as the production adapter with
+        // much smaller pages. Include splits in UTF-8 and inside symbols.
+        let mut state = [0; 8];
+        let mut rest = tokens.as_bytes();
+        let width = 31 + turn % 64;
+        let count = loop {
+            let n = rest.len().min(width);
+            let found = k::at_selection_image_page(&rest[..n], &mut state).unwrap();
+            pages += 1;
+            if n == rest.len() { break found; }
+            rest = &rest[n - 30..];
+        };
+        assert_eq!(count, used, "turn={turn} symbols={tokens:?}");
+        assert_eq!(&state[..count as usize], &ids_out[..used as usize], "turn={turn} symbols={tokens:?}");
         let expected = literal_string(&p, expr);
         literals += usize::from(expected.is_some());
         compare!(expected, k::at_selection_literal_string(d, code, p.code(expr)).map(|i|
@@ -249,5 +268,48 @@ fn main() {
         compare!(fields::growing_textarea(&p), k::at_selection_growing_textarea(bindings, d, code, s, t));
         compare!(fields::field_policy(&p), k::at_selection_field_policy(nodes, bindings, events, d, code, s, t));
     }
-    println!("{}", serde_json::json!({"composed_rosters":composed,"composed_errors":composed_errors,"svg_limits":svg_limits,"rosters":rosters,"roster_errors":roster_errors,"plans": 1_000_000, "link_plans":1_000_000, "role_cases":role_cases,"role_hits":role_hits,"row_sets":row_sets, "registries":registries, "registry_errors":registry_errors, "account_queries":consultations, "canvas_errors":canvas_errors, "drawers":drawer_matches, "literals": literals, "absent": 1_000_000-literals}));
+    println!("{}", serde_json::json!({"composed_rosters":composed,"composed_errors":composed_errors,"svg_limits":svg_limits,"rosters":rosters,"roster_errors":roster_errors,"plans":plans,"wire_cases":wire_cases,"wire_successes":wire_successes,"scale_inputs":scales,"unit_scales":unit,"symbol_pages":pages, "link_plans":link_plans, "role_cases":role_cases,"role_hits":role_hits,"row_sets":row_sets, "registries":registries, "registry_errors":registry_errors, "account_queries":consultations, "canvas_errors":canvas_errors, "drawers":drawer_matches, "literals": literals, "absent": plans-literals}));
+}
+
+// The public result is a predicate. Keep all 64 operand bits, including
+// NaN payloads, when passing the identical scale program to both readers.
+include!("at_wire_generator.in");
+
+fn scales(mut p: Plan) -> (usize, usize) {
+    let mut node = p.nodes.get(0).unwrap();
+    node.parent = None;
+    node.arm = None;
+    node.node_type = exact_schema::NodeType::View as u8;
+    node.bindings.start = 0;
+    node.bindings.len = 1;
+    node.handlers.len = 0;
+    *p.nodes.to_mut() = vec![node];
+    let mut binding = p.bindings.get(0).unwrap();
+    binding.kind = BindingKind::Style;
+    binding.id = exact_schema::StyleId::Scale as u16;
+    binding.expr = Code {offset: 0, len: 10};
+    *p.bindings.to_mut() = vec![binding];
+    p.handlers.clear();
+    *p.code.to_mut() = vec![0;10];
+    p.code.to_mut()[9] = 40;
+    let v = views::project(&p);
+    let fields: Vec<_> = p.types.iter().map(|t| t.fields.len).collect();
+    let special = [0, (-0.0f64).to_bits(), f64::INFINITY.to_bits(), f64::NEG_INFINITY.to_bits(),
+                   f64::NAN.to_bits(), 1, 0x8000000000000001, 0x7ff0000000000001, 1f64.to_bits()];
+    let mut random = Random(0x776f72645f736361);
+    let (mut count, mut unit) = (0, 0);
+    for i in 0..1_000_000 {
+        random.index(2);
+        let bits = if i < special.len() { special[i] }
+            else if i % 2 == 0 { 1f64.to_bits() - (1<<29) + (random.0 & ((1<<30)-1)) }
+            else { random.0 };
+        p.code.to_mut()[1..9].copy_from_slice(&bits.to_le_bytes());
+        let want = uses_box_transforms(&p);
+        let got = k::at_selection_uses_box_transforms(&v.nodes, &v.bindings, &v.events,
+            &p.code, &v.spans, &v.text, &fields, &[], &mut [0;40], &mut [0;10]).unwrap();
+        assert_eq!(got,u32::from(want),"scale input={bits:#018x} turn={i}");
+        count += 1;
+        unit += usize::from(!want);
+    }
+    (count, unit)
 }

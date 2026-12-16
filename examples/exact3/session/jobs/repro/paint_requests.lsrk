@@ -1,0 +1,7 @@
+// Requested editing provider. These are StyleChange::Set values.
+// The editing group owns the property lookup and the literal codec.
+from "valid_offer.lsrk" import ses_edit_valid_offer
+
+pub fn test_jobs_style_offer() -> bool:
+	if not ses_edit_valid_offer(property: b"opacity",value: b"0.2"): return false
+	return not ses_edit_valid_offer(property: b"no-such-property",value: b"0.2")

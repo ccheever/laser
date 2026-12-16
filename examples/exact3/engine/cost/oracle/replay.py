@@ -104,6 +104,11 @@ def host(kind,x,y):
             steps.append(f'if ec_bracket(edit state: state.as_mut_slice(), supported: true, success: true, checked: false, value: {x0}, system: {y0}, edit result: dst.as_mut_slice())!={op}: return false')
         steps.append('if '+' or '.join(f'dst[{i}]!={v}' for i,v in enumerate(y))+': return false')
         return steps+[f'if ec_marked(a: {a}, before: {b}, ns: {c}, b: {d}, after: {e}, edit dst: dst.as_mut_slice())!=0: return false','return '+' and '.join(f'dst[{i}]=={v}' for i,v in enumerate(y))]
+    if kind=='waiting':
+        return ['var p: FixedArray[u64, 47]=fixed_new()', 'var cursor: FixedArray[u64, 2]=fixed_new()',
+                'cursor[1]=0xffffffffffffffff',
+                f'if ec_waiting(pools: p.as_slice(), size: {x[0]}, link: 0, first: true, edit state: cursor.as_mut_slice()): return false',
+                f'return cursor[1]=={y} and cursor[0]==0']
     size,align=x
     idx,block,asked,reused,grown,moved=y
     assert reused and grown and moved
@@ -119,6 +124,14 @@ def host(kind,x,y):
         f'return ec_realloc(size: {block}, alignment: {align}, requested: {block*2})=={block}']
 
 with (s/'replay.lsrk').open('a') as f:
+    addresses=['var p: FixedArray[u64, 47]=fixed_new()', 'var r: FixedArray[u64, 2]=fixed_new()',
+               'p[44]=0x750000', 'p[45]=0x1750000']
     for i,row in enumerate(Path('oracle/host.jsonl').read_text().splitlines()):
         kind,x,y=json.loads(row)
-        f.write(fn(kind+'_'+str(i),host(kind,x,y)))
+        if kind=='address':
+            addresses.extend([f'if ec_resident(edit pools: p.as_mut_slice(), op: 0, size: {x[0]}, alignment: {x[1]}, value: 0, edit reply: r.as_mut_slice())!=0: return false',
+                              f'if r[0]!={y[0]} or p[44]!={y[1]}: return false'])
+        else:
+            f.write(fn(kind+'_'+str(i),host(kind,x,y)))
+    assert len(addresses)>4
+    f.write(fn('address',addresses+['return true']))

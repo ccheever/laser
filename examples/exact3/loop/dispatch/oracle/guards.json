@@ -1,0 +1,57 @@
+{
+  "inputs": {
+    "guards.py": "d2c02a08d7c9224c78b6fa37f00e8007d2549d383b6a5de923c541f1f89c040e",
+    "guards.js": "c07865ab2b4f08255e5a7134da4e10021693e07d2daa4919d07a0a0085673a1f",
+    "audit.json": "6fbd3d966e44d58fc6f6294573496c67ae93543e5c136411052a68ecc95bbbb7"
+  },
+  "results": [
+    {
+      "file": "closure.lsrk",
+      "line": 24,
+      "change": "false",
+      "status": "refused"
+    },
+    {
+      "file": "deadlines.lsrk",
+      "line": 38,
+      "change": "and",
+      "status": "refused"
+    },
+    {
+      "file": "deadlines.lsrk",
+      "line": 55,
+      "change": "false",
+      "status": "refused"
+    },
+    {
+      "file": "deadlines.lsrk",
+      "line": 57,
+      "change": "and",
+      "status": "refused"
+    },
+    {
+      "file": "commands.lsrk",
+      "line": 66,
+      "change": "false",
+      "status": "refused"
+    },
+    {
+      "file": "subset.lsrk",
+      "line": 60,
+      "change": "true",
+      "status": "refused"
+    },
+    {
+      "file": "subset.lsrk",
+      "line": 123,
+      "change": "false",
+      "status": "refused"
+    },
+    {
+      "file": "subset.lsrk",
+      "line": 123,
+      "change": ">=",
+      "status": "equivalent"
+    }
+  ]
+}

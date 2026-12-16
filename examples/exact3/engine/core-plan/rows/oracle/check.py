@@ -5,18 +5,20 @@ from pins import pins
 
 root = Path.cwd()
 laser = Path(os.environ['LASER']).resolve()
-rust = Path(os.environ['RUST_TREE']).resolve()
-src = rust / 'engine/core-plan/src'
 work = Path(os.environ['CARGO_TARGET_DIR']).resolve() / 'cp_rows'
 work.mkdir(exist_ok=True,parents=True)
 os.environ['TMPDIR']=str(work)
 mode = sys.argv[1] if len(sys.argv)>1 else 'all'
-identity=pins(rust,laser)
-assert identity['compiler']==os.environ.get('K_PIN',identity['compiler'])
+identity={}
+if mode!='k':
+    rust=Path(os.environ['RUST_TREE']).resolve()
+    src=rust/'engine/core-plan/src'
+    identity=pins(rust,laser)
+    assert identity['compiler']==os.environ.get('K_PIN',identity['compiler'])
 evidence=dict(**identity,rungs={'1':[],'2':[],'3':[]})
 
 def run(r,*args,refuse=False,**fields):
-    cmd=shlex.join(list(map(str,args))).replace(str(laser),'$LASER').replace(str(root),'$PORT').replace(str(root.parent),'$PORT/..')
+    cmd=shlex.join(list(map(str,args))).replace(sys.executable,'python3').replace(str(laser),'$LASER').replace(str(root),'$PORT').replace(str(root.parent),'$PORT/..')
     result=subprocess.run(args,cwd=work,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
     log=result.stdout
     if args[0]=='rustc' and 'maps.rs' in args: cmd='rustc --edition=2021 maps.rs $CARGO_ARTIFACTS'
@@ -45,6 +47,7 @@ def oracle():
     lists=re.search('let lists: .*?\n    ];',test,re.S)[0]
     walk=re.search('let walk = .*?;',test)[0]
     (work/'walk.rs').write_text('{'+lists+walk+'(lists,walk)}')
+    assert (work/'walk.rs').read_text()==Path('oracle/walk.rs').read_text().rstrip()
     shutil.copy('oracle/steady.rs',work)
     run(2,'rustc','--edition=2021','-O','steady.rs','-L','abi','-lstatic=cprows')
     if mode=='bench':
@@ -58,7 +61,7 @@ def oracle():
             assert row['rust']['checksum']==row['k']['checksum']
             print(row,flush=True)
             pairs.append(row)
-        Path('baseline.json').write_text(json.dumps(dict(workload='weighted surviving runs',pairs=pairs,**identity),indent=2)+'\n')
+        (work/'baseline.json').write_text(json.dumps(dict(workload='weighted surviving runs',pairs=pairs,**identity),indent=2)+'\n')
         return
     rows=run(2,'./steady','vectors')
     path=Path('oracle/steady.tsv')
@@ -80,6 +83,7 @@ def replay():
 def main():
     from source import source as joined,check_base
     check_base()
+    if mode!='k':run(1,sys.executable,"-B",root/"oracle/coverage_check.py")
     source=joined()
     import owners
     for name in owners.units:owners.build(work,run,name)
@@ -87,12 +91,12 @@ def main():
     run(1,laser,'build','store.lsrk','--release','--lean','--owner','CpRowsIndex','--symbol-prefix','cp_CpRowsIndex_','--emit-abi','abi','--static-lib','abi/librowstore.a')
     (work/'rows.lsrk').write_text(source)
     run(1,laser,'build','rows.lsrk','--release','--lean','--emit-abi','abi','--static-lib','abi/libcprows.a')
-    oracle()
+    if mode!='k':oracle()
     if mode=='bench':return
     import maps,trace
     import cohort
     cohort.portable(work,run,laser,evidence)
-    if mode!='dev':
+    if mode not in ('dev','k'):
         count=maps.harvest(rust,work,run,mode)
         evidence['rungs']['2'][-1].update(vectors=count)
         count=trace.harvest(src,work,run,mode)
@@ -127,11 +131,16 @@ def main():
         (work/'fault.lsrk').write_text((Path('runs.lsrk').read_text()+replay()).replace(before,after))
         run(2,laser,'test','fault.lsrk',mutation=[before,after],refuse=True)
 
+    run(2,sys.executable,'-B',root/'oracle/gate.py')
     import bypass
     bypass.audit(work,evidence['rungs']['2'])
     subprocess.run([sys.executable,'-B','oracle/snapshots.py'],check=True)
     import mutant
     mutant.check(evidence['rungs']['2'])
+    import sweep_inputs
+    cached=sweep_inputs.verify(identity['compiler'])
+    print(cached,flush=True)
+    evidence['rungs']['2'].append(cached)
     if mode=='replay':return
     import integration
     integration.check(work,rust,evidence['rungs']['3'])
@@ -139,4 +148,4 @@ def main():
 if __name__=='__main__':
     try: main()
     finally:
-        if mode=='all': Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+        if mode=='all': (work/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')

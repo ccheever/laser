@@ -42,7 +42,7 @@ caches, staged sources and logs stay under the assigned scratch tree.
 
 | Command | What runs |
 |---|---|
-| `./check.sh` | Rebuild, harvest and compare, run the web and dependent suites through K, then rerun failures on restored Rust. Writes evidence.json. Exits nonzero for any suite failure. |
+| `./check.sh` | Rebuild, harvest and compare, run the web and dependent suites through K, then rerun failures on restored Rust. Writes evidence.json. Fails on new or changed failures. A matched failure set leaves rung 3 incomplete. |
 | `./check.sh build` | Verify native64 and wasm32 with Lean, emit a static library and Wasm module with no Rust tree. |
 | `./check.sh replay` | Build and run every committed Rust vector plus private tests without the Rust tree. Writes replay.json. |
 | `./check.sh differential` | Run through rung 2 and write differential.json. |
@@ -55,7 +55,7 @@ caches, staged sources and logs stay under the assigned scratch tree.
 | `./check.sh provider-bench` | Measure first and repeated symbol reads and the reached-slot walk including plan projection. Run separately from constant-bench because they share a build directory. |
 | `python3 -B repro/check.py` | Check missing provider declarations and reproduce the five consumer diagnostics and test the missing historical digest boundary. |
 | `./check.sh limits` | Verify the separate internal boundary suite under all three laser test arms and through Wasm. |
-| `./oracle/audit.sh` | Run kmutate on each implementation, up to 40 seeds per file, one job. |
+| `./oracle/audit.sh` | Run the constants sweep with the fast vector stage, 40 seeds and one job. Keep the earlier sweeps for unchanged files. |
 | `TMPDIR="$CARGO_TARGET_DIR/webbindings" python3 -B oracle/recheck.py` | Retry each prior survivor, including ambiguous operators, on the current tests. |
 
 The probes in a disposable copy use test-only child modules to access
@@ -73,10 +73,10 @@ integration and benchmark count as scaffolding. The original Rust oracle tree st
 
 ### Line counts
 
-The 21 top-level K implementation files total 1,970 lines. The 69 lines
+The 21 top-level K implementation files total 1,982 lines. The 69 lines
 of linked/inline.lsrk come from the sanitize group. Vendor files are
-counted separately. Scaffolding comprises 5,368 lines of top-level
-oracle sources, 1,188 lines in oracle/adapter and 9 in check.sh.
+counted separately. Scaffolding comprises 5,754 lines of top-level
+oracle sources, 1,203 lines in oracle/adapter and 9 in check.sh.
 The repro directory adds 86 lines of diagnostic code. These are
 physical lines including comments, excluding inputs, logs, generated
 bindings and other evidence files.
@@ -167,8 +167,8 @@ key ownership. The renderer writes either a structural kept row or a
 leaf with its ordered slot list. The host lends storage for the inter-call
 WebRowPlanDeps fields and fast ids. K writes a normalized byte string,
 aliases the optional key to it and decides domination. The host still
-supplies the scope's environment and owns the view-function census. The 42-group
-join independently passes the shapes module's normalized bytes into K for comparison.
+supplies the scope's environment and owns the view-function census. The focused join
+independently passes the shapes module's normalized bytes into K for comparison.
 
 `web_bindings_selection` returns derive, graph, graph-controls and
 scoped flags in ascending bit order. Its derive access ranges index
@@ -252,7 +252,24 @@ a negative payload on addition in [case 5,570](oracle/nan-failure.txt).
 The constant loop uses the core evaluator's frame and dispatches
 arithmetic on NaN operands by their integer words before the K float
 operation can canonicalize them. A signaling operand sets the quiet
-bit. This behavior is tested on the pinned host and in Wasm replay.
+bit. The first ABI argument now carries the compilation target.
+The adapter passes one for aarch64 and zero for x86-64. The former
+prioritizes signaling NaNs, the latter the first NaN. An invalid
+operation on two non-NaNs uses a positive quiet NaN on arm64 and a
+negative one on x86-64. The [target cases](oracle/target-pairs.json)
+are additional query rows. The last field selects the target. Other
+constant fixtures select arm64 and have target-independent results.
+The original mixed-NaN addition now has separate expectations for the
+two targets. The native comparison checks all 405 arithmetic pairs
+against the unmodified evaluator, including this pair. The optimized
+Rust probe independently checks the host half of the 78 target cases.
+K runs both halves in the probe, the three replay modes and Wasm.
+
+Constant loans grow up to the u32 slice limit and stop if the request
+cannot grow. The eight scratch allocations use fallible reservation.
+The harvest exercises the final capacity transition without allocating
+a multi-gigabyte slice. It also runs a million generated stack programs
+and 77 targeted cases through both evaluators with strict byte equality.
 The supplemental proof reader
 also checks the bits of each accepted value. Initializer and writer-arm
 positions include -0.0, positive and negative infinity, NaN and the
@@ -273,7 +290,25 @@ decoder the generator supplies well-formed instructions.
 
 The Wasm harness replaces each public bindings export in turn with
 an early return that leaves the result untouched. A missing assertion
-fails the check. The additional mutation tests in oracle/boundaries.lsrk
+fails the check. The native control reads the entry signatures from
+the generated bindings and captures a checked Wasm call per entry.
+It compares the unmodified scalar result, flips one bit immediately
+after the native call and verifies that the Rust return path passes
+through that change. Substitution of the previously verified scalar
+must fail this second comparison. The control uses a test-only build
+of the generated Rust functions. It does not establish completeness
+of the higher-level partial modules.
+
+After reviewing the sweep TSV in the build directory, run
+`python3 -B oracle/sweep.py --record` to bind the result to its
+source, compiler, vendor, vectors and tests. The full and differential
+checks verify [the manifest](oracle/sweep.json) and [the assembled
+source hash](oracle/sweep-assembly.json). Only web_active_index enters
+the assembly from active/auth.lsrk. An edit outside that function
+cannot invalidate the sweep when the assembled K is byte-identical. The earlier
+sweeps are historical results with their original pins.
+
+The additional mutation tests in oracle/boundaries.lsrk
 exercise internal representation limits including invalid writer
 statuses, exact-fit values and unsettled derives.
 [The constant scratch probe](oracle/constant_limits.lsrk) also tests

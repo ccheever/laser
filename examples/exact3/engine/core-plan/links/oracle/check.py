@@ -101,11 +101,11 @@ def public():
     (work/"generated.rs").write_text((root/"oracle/generated.rs").read_text()+"\n"+parser)
     run(2,*args,"-O","-Lnative=abi","-lstatic=links","generated.rs","-o","generated",libraries=libraries)
     counts=run(2,"./generated",generator_seed="0x16c0de").split()
-    total,parsed,removed,refused,bad,ordinals=map(int,counts)
+    total,parsed,removed,refused,bad,ordinals,overflow=map(int,counts)
     assert ordinals==1<<16
-    assert total>=1000000 and 0<parsed<total and 0<removed<total and refused==total and bad>=1000000
+    assert total>=1000000 and 0<parsed<total and 0<removed<total and refused==total and bad>=1000000 and overflow>total
     rungs["2"][-1].update(view_boxes=total,published=total,valid_boxes=parsed,keys=total,
-                           removed=removed,states=total,truncated=refused,bad_tags=bad,ordinals=ordinals)
+                           removed=removed,states=total,truncated=refused,bad_tags=bad,ordinals=ordinals,overflow_refusals=overflow)
     print("generated",counts,flush=True)
     return run(2,"./public")
 

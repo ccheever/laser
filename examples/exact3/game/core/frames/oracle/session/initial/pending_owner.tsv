@@ -1,0 +1,31 @@
+file	line	class	was	became	result	seconds	source
+pending_owner.lsrk	5	3	0	1	refused	2	links: Arena[u32]=arena_new(0)
+pending_owner.lsrk	6	3	0	1	refused	1	pairs: Arena[GcBreakPair]=arena_new(0)
+pending_owner.lsrk	7	3	0	1	refused	1	rows: Arena[GcEntity]=arena_new(0)
+pending_owner.lsrk	8	3	0	1	refused	1	tables: u32=0
+pending_owner.lsrk	9	3	0	1	SURVIVED	1	pages: u32=0
+pending_owner.lsrk	10	3	0	1	SURVIVED	1	count: u32=0
+pending_owner.lsrk	14	1	empty	true	refused	2	if empty: count=0
+pending_owner.lsrk	14	1	empty	false	refused	1	if empty: count=0
+pending_owner.lsrk	14	3	0	1	refused	1	if empty: count=0
+pending_owner.lsrk	16	1	count>rows.len	false	SURVIVED	1	if count>rows.len: return 0
+pending_owner.lsrk	16	1	>	>=	refused	1	if count>rows.len: return 0
+pending_owner.lsrk	16	1	count>rows.len	true	refused	2	if count>rows.len: return 0
+pending_owner.lsrk	16	3	0	1	SURVIVED	1	if count>rows.len: return 0
+pending_owner.lsrk	21	1	not accepted	true	refused	1	if not accepted: return 0
+pending_owner.lsrk	21	1	not accepted	false	SURVIVED	1	if not accepted: return 0
+pending_owner.lsrk	21	1	not	(removed)	refused	1	if not accepted: return 0
+pending_owner.lsrk	21	3	0	1	SURVIVED	1	if not accepted: return 0
+pending_owner.lsrk	26	1	==	!=	refused	1	if (index&1)==0: return pair.even+1
+pending_owner.lsrk	26	1	(index&1)==0	true	refused	1	if (index&1)==0: return pair.even+1
+pending_owner.lsrk	26	1	(index&1)==0	false	refused	1	if (index&1)==0: return pair.even+1
+pending_owner.lsrk	26	2	+	-	refused	1	if (index&1)==0: return pair.even+1
+pending_owner.lsrk	26	2	&	|	refused	1	if (index&1)==0: return pair.even+1
+pending_owner.lsrk	26	3	1	0	refused	1	if (index&1)==0: return pair.even+1
+pending_owner.lsrk	26	3	0	1	refused	1	if (index&1)==0: return pair.even+1
+pending_owner.lsrk	26	3	1	2	refused	1	if (index&1)==0: return pair.even+1
+pending_owner.lsrk	26	3	1	0	refused	1	if (index&1)==0: return pair.even+1
+pending_owner.lsrk	26	3	1	2	refused	2	if (index&1)==0: return pair.even+1
+pending_owner.lsrk	27	2	+	-	refused	2	return pair.odd+1
+pending_owner.lsrk	27	3	1	2	refused	1	return pair.odd+1
+pending_owner.lsrk	27	3	1	0	refused	1	return pair.odd+1

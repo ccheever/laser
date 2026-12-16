@@ -1,0 +1,24 @@
+{
+  "command": [
+    "kmutate",
+    "bytes.lsrk",
+    "--root",
+    ".",
+    "--run",
+    "python3 -B oracle/wasm.py bytes",
+    "--max",
+    "40",
+    "--jobs",
+    "2",
+    "--timeout",
+    "45",
+    "--seed",
+    "73",
+    "--out",
+    "oracle/sweeps/bytes.tsv"
+  ],
+  "digest": "61ef10d3c81e1bc3f4d916f03dcae93b46597db729a7f48105aba8147738f0a9",
+  "trials": 40,
+  "survivors": 1,
+  "results": "dd04ef678fdb4da4625f4ce652157577e2399561b106062c44f87cc2c266eb55"
+}

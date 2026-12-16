@@ -1,0 +1,15 @@
+pub fn test_cli_fs_summary_boundary() -> bool:
+	facets fuel
+	var rows: FixedArray[u32,1]=fixed_new()
+	rows[0]=2
+	if not cli_fs_profiled(src: b"long first\ncolor(--",lines: rows.as_slice()): return false
+	if cli_fs_profiled(src: b"long first\nshort",lines: rows.as_slice()): return false
+	if cli_fs_profiled(src: b"xx\nno profile in this line",lines: rows.as_slice()): return false
+	rows[0]=1
+	if not cli_fs_profiled(src: b"color(--",lines: rows.as_slice()): return false
+	if cli_fs_profiled(src: b"color(-",lines: rows.as_slice()): return false
+	var dst: FixedArray[u8,2]=fixed_new()
+	if cli_fs_plural(edit dst: dst.as_mut_slice(),pos: 0,count: 0,one: b"a",many: b"b")!=2: return false
+	if not dst.as_slice().eq_at(0,b"0b"): return false
+	if cli_fs_plural(edit dst: dst.as_mut_slice(),pos: -1,count: 2,one: b"",many: b"")!= -1: return false
+	return cli_fs_plural(edit dst: dst.as_mut_slice(),pos: 1,count: 10,one: b"",many: b"") == -1

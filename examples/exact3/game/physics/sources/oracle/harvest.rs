@@ -52,6 +52,8 @@ pub fn union(a: Window, b: Window) -> Window {
 #[test]
 fn boundaries() {
     audit_edges();
+    exceptional_windows();
+    tie_observations();
     let mut seed = 811u32;
     let mut sample = || {
         seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
@@ -160,9 +162,6 @@ fn audit_edges() {
             }
         }
     }
-    // Use the same tie orientation on hardware with minNum and on
-    // hardware that selects the second operand. The four mixed-order
-    // observations are also retained separately in zero.bin.
     union(
         Window {
             min: Vec3::splat(0.),
@@ -174,3 +173,5 @@ fn audit_edges() {
         },
     );
 }
+
+include!("edges.rs");

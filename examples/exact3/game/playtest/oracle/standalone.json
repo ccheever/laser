@@ -1,7 +1,7 @@
 {
   "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "binary_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
-  "library_sha256": "adcd6ad1a16b3602f65c3cfc795d2526b41f08c42c411177c06e76d95afc833e",
+  "library_sha256": "f7f0e8e2b4ac3914cfbd1e181836cf705656af3ae9744918a9a21f546f794ad1",
   "rust_tree": false,
   "commands": [
     {
@@ -36,6 +36,6 @@
     },
     "files": 243,
     "published_sources": true,
-    "manifest_sha256": "c100c6b9645ab2c0be048e5acc8ee2e39bf30504f383399dea7b841bf76f244d"
+    "manifest_sha256": "deabf1127ba18a8f110e595784653b4727fb44e9e082658572c195511e92c028"
   }
 }

@@ -73,7 +73,7 @@ fn create(
                 stage(notice(16).text());
             }
             12 => {
-                fs::rename(dir.join(sidecar(false, 0).text()), dir.join(FILE))
+                fs::rename(dir.join(sidecar(false, 0).text()), dir.join(sidecar(true, 3).text()))
                     .map_err(io_refusal)?;
                 stage(notice(17).text());
             }

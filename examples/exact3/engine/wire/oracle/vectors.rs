@@ -164,5 +164,12 @@ fn main() {
         let _ = t.push(6, 64, 1);
     }
     let _ = one(&b, "alloc", usize::MAX, usize::MAX);
+    let wide = DecodeBudget { max_alloc_bytes: usize::MAX, ..b };
+    let last = usize::MAX / 64;
+    for rem in [last - 1, last, last + 1] {
+        for n in [last * 64, last * 64 + 1, usize::MAX - 10, usize::MAX] {
+            let _ = one(&wide, "alloc", n, rem);
+        }
+    }
     println!("\treturn true");
 }

@@ -1,0 +1,135 @@
+{
+  "digest": "f5dc733f0e8197f4d1b7ca48dfb824c568efc40eff92957e4c384e4b14b96f06",
+  "files": {
+    "command.lsrk": {
+      "seeded": 40,
+      "refused": 40,
+      "survived": []
+    },
+    "policy.lsrk": {
+      "seeded": 40,
+      "refused": 40,
+      "survived": []
+    },
+    "deps.lsrk": {
+      "seeded": 40,
+      "refused": 39,
+      "survived": [
+        [
+          "deps.lsrk",
+          "30",
+          ">",
+          ">="
+        ]
+      ]
+    },
+    "diagnostic.lsrk": {
+      "seeded": 40,
+      "refused": 39,
+      "survived": [
+        [
+          "diagnostic.lsrk",
+          "55",
+          "false",
+          "true"
+        ]
+      ]
+    },
+    "pending.lsrk": {
+      "seeded": 40,
+      "refused": 31,
+      "survived": [
+        [
+          "pending.lsrk",
+          "13",
+          ">",
+          ">="
+        ],
+        [
+          "pending.lsrk",
+          "47",
+          "rows[3*prev]<rows[3*i]",
+          "false"
+        ],
+        [
+          "pending.lsrk",
+          "63",
+          ">",
+          ">="
+        ],
+        [
+          "pending.lsrk",
+          "63",
+          "<",
+          "<="
+        ],
+        [
+          "pending.lsrk",
+          "65",
+          "as_u64(q.len)!=lo_gate_queue_size(n)",
+          "false"
+        ],
+        [
+          "pending.lsrk",
+          "67",
+          "q[1]>q[2] or q[2]>as_u64(2*n)",
+          "false"
+        ],
+        [
+          "pending.lsrk",
+          "67",
+          ">",
+          ">="
+        ],
+        [
+          "pending.lsrk",
+          "83",
+          "leader>=q[0]",
+          "false"
+        ],
+        [
+          "pending.lsrk",
+          "100",
+          "or",
+          "and"
+        ]
+      ]
+    },
+    "index.lsrk": {
+      "seeded": 40,
+      "refused": 35,
+      "survived": [
+        [
+          "index.lsrk",
+          "36",
+          "reply[0]!=state[1] or reply[3]!=h or reply[4]!=state[3]",
+          "false"
+        ],
+        [
+          "index.lsrk",
+          "36",
+          "or",
+          "and"
+        ],
+        [
+          "index.lsrk",
+          "36",
+          "or",
+          "and"
+        ],
+        [
+          "index.lsrk",
+          "51",
+          "reply[1]==0",
+          "true"
+        ],
+        [
+          "index.lsrk",
+          "54",
+          ">",
+          ">="
+        ]
+      ]
+    }
+  }
+}

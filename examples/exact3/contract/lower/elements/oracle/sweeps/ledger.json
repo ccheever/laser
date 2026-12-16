@@ -1,0 +1,366 @@
+{
+  "hash": "8bcc0d5e6ad90ab43c0ee56e2e8f0fa78a7e38fee9fc41778d640b4316a53c24",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rows": [
+    {
+      "file": "ledger.lsrk",
+      "line": "32",
+      "class": "1",
+      "was": "<=",
+      "became": "<",
+      "result": "refused",
+      "source": "return count!=CL_NONE and count<=space"
+    },
+    {
+      "file": "ledger.lsrk",
+      "line": "43",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "source": "if offer.first<next or offer.limit<offer.first or offer.limit>rows.len: return CL_NONE"
+    },
+    {
+      "file": "ledger.lsrk",
+      "line": "43",
+      "class": "1",
+      "was": ">",
+      "became": ">=",
+      "result": "refused",
+      "source": "if offer.first<next or offer.limit<offer.first or offer.limit>rows.len: return CL_NONE"
+    },
+    {
+      "file": "ledger.lsrk",
+      "line": "46",
+      "class": "1",
+      "was": "choice==CL_NONE",
+      "became": "false",
+      "result": "refused",
+      "source": "if choice==CL_NONE: choice=offer.class_choice"
+    },
+    {
+      "file": "ledger.lsrk",
+      "line": "46",
+      "class": "1",
+      "was": "choice==CL_NONE",
+      "became": "true",
+      "result": "refused",
+      "source": "if choice==CL_NONE: choice=offer.class_choice"
+    },
+    {
+      "file": "ledger.lsrk",
+      "line": "49",
+      "class": "1",
+      "was": "row.kind!=1",
+      "became": "false",
+      "result": "refused",
+      "source": "if row.kind!=1: continue"
+    },
+    {
+      "file": "ledger.lsrk",
+      "line": "49",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "source": "if row.kind!=1: continue"
+    },
+    {
+      "file": "ledger.lsrk",
+      "line": "49",
+      "class": "1",
+      "was": "row.kind!=1",
+      "became": "true",
+      "result": "refused",
+      "source": "if row.kind!=1: continue"
+    },
+    {
+      "file": "ledger.lsrk",
+      "line": "51",
+      "class": "1",
+      "was": "choice!=CL_NONE",
+      "became": "true",
+      "result": "refused",
+      "source": "if choice!=CL_NONE: key+=65536"
+    },
+    {
+      "file": "ledger.lsrk",
+      "line": "53",
+      "class": "1",
+      "was": "not",
+      "became": "(removed)",
+      "result": "refused",
+      "source": "if not choices.push(choice): return CL_NONE"
+    },
+    {
+      "file": "ledger.lsrk",
+      "line": "55",
+      "class": "1",
+      "was": "not cl_elements_count(count:,space: pending.len)",
+      "became": "true",
+      "result": "refused",
+      "source": "if not cl_elements_count(count:,space: pending.len): return CL_NONE"
+    },
+    {
+      "file": "ledger.lsrk",
+      "line": "55",
+      "class": "1",
+      "was": "not",
+      "became": "(removed)",
+      "result": "refused",
+      "source": "if not cl_elements_count(count:,space: pending.len): return CL_NONE"
+    },
+    {
+      "file": "ledger.lsrk",
+      "line": "56",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "source": "for i in 0..<count:"
+    },
+    {
+      "file": "ledger.lsrk",
+      "line": "68",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "source": "if keys.len<rows.len or winners.len<rows.len: return cl_elements_bad_ledger()"
+    },
+    {
+      "file": "ledger.lsrk",
+      "line": "68",
+      "class": "1",
+      "was": "keys.len<rows.len or winners.len<rows.len",
+      "became": "false",
+      "result": "refused",
+      "source": "if keys.len<rows.len or winners.len<rows.len: return cl_elements_bad_ledger()"
+    },
+    {
+      "file": "ledger.lsrk",
+      "line": "69",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "source": "for i in 0..<rows.len:"
+    },
+    {
+      "file": "ledger.lsrk",
+      "line": "71",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "source": "if row.kind>1 or row.id>65535 or row.written>1 or row.origin.tag>4: return cl_elements_bad_ledger()"
+    },
+    {
+      "file": "ledger.lsrk",
+      "line": "71",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "source": "if row.kind>1 or row.id>65535 or row.written>1 or row.origin.tag>4: return cl_elements_bad_ledger()"
+    },
+    {
+      "file": "ledger.lsrk",
+      "line": "74",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "source": "for i in 0..<rows.len:"
+    },
+    {
+      "file": "ledger.lsrk",
+      "line": "80",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "source": "for i in 0..<count:"
+    },
+    {
+      "file": "ledger.lsrk",
+      "line": "81",
+      "class": "1",
+      "was": "flags[i]!=0",
+      "became": "true",
+      "result": "refused",
+      "source": "if flags[i]!=0: n+=1"
+    },
+    {
+      "file": "ledger.lsrk",
+      "line": "81",
+      "class": "1",
+      "was": "flags[i]!=0",
+      "became": "false",
+      "result": "refused",
+      "source": "if flags[i]!=0: n+=1"
+    },
+    {
+      "file": "ledger.lsrk",
+      "line": "81",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "source": "if flags[i]!=0: n+=1"
+    },
+    {
+      "file": "ledger.lsrk",
+      "line": "82",
+      "class": "1",
+      "was": "n>conflicts.len",
+      "became": "true",
+      "result": "refused",
+      "source": "if n>conflicts.len: return cl_elements_bad_ledger()"
+    },
+    {
+      "file": "ledger.lsrk",
+      "line": "82",
+      "class": "1",
+      "was": "n>conflicts.len",
+      "became": "false",
+      "result": "refused",
+      "source": "if n>conflicts.len: return cl_elements_bad_ledger()"
+    },
+    {
+      "file": "ledger.lsrk",
+      "line": "82",
+      "class": "1",
+      "was": ">",
+      "became": ">=",
+      "result": "refused",
+      "source": "if n>conflicts.len: return cl_elements_bad_ledger()"
+    },
+    {
+      "file": "ledger.lsrk",
+      "line": "83",
+      "class": "1",
+      "was": "false",
+      "became": "true",
+      "result": "refused",
+      "source": "var key=false"
+    },
+    {
+      "file": "ledger.lsrk",
+      "line": "85",
+      "class": "1",
+      "was": "false",
+      "became": "true",
+      "result": "refused",
+      "source": "var scroll=false"
+    },
+    {
+      "file": "ledger.lsrk",
+      "line": "89",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "source": "if flags[i]!=0:"
+    },
+    {
+      "file": "ledger.lsrk",
+      "line": "89",
+      "class": "1",
+      "was": "flags[i]!=0",
+      "became": "false",
+      "result": "refused",
+      "source": "if flags[i]!=0:"
+    },
+    {
+      "file": "ledger.lsrk",
+      "line": "92",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "source": "if row.kind==0:"
+    },
+    {
+      "file": "ledger.lsrk",
+      "line": "93",
+      "class": "1",
+      "was": "true",
+      "became": "false",
+      "result": "refused",
+      "source": "if row.id==nav_key: key=true"
+    },
+    {
+      "file": "ledger.lsrk",
+      "line": "93",
+      "class": "1",
+      "was": "row.id==nav_key",
+      "became": "false",
+      "result": "refused",
+      "source": "if row.id==nav_key: key=true"
+    },
+    {
+      "file": "ledger.lsrk",
+      "line": "93",
+      "class": "1",
+      "was": "row.id==nav_key",
+      "became": "true",
+      "result": "refused",
+      "source": "if row.id==nav_key: key=true"
+    },
+    {
+      "file": "ledger.lsrk",
+      "line": "94",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "source": "if row.id==nav_back: back=true"
+    },
+    {
+      "file": "ledger.lsrk",
+      "line": "94",
+      "class": "1",
+      "was": "row.id==nav_back",
+      "became": "false",
+      "result": "refused",
+      "source": "if row.id==nav_back: back=true"
+    },
+    {
+      "file": "ledger.lsrk",
+      "line": "94",
+      "class": "1",
+      "was": "row.id==nav_back",
+      "became": "true",
+      "result": "refused",
+      "source": "if row.id==nav_back: back=true"
+    },
+    {
+      "file": "ledger.lsrk",
+      "line": "95",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "source": "if row.id==nav_scroll: scroll=true"
+    },
+    {
+      "file": "ledger.lsrk",
+      "line": "95",
+      "class": "1",
+      "was": "row.id==nav_scroll",
+      "became": "false",
+      "result": "refused",
+      "source": "if row.id==nav_scroll: scroll=true"
+    },
+    {
+      "file": "ledger.lsrk",
+      "line": "95",
+      "class": "1",
+      "was": "row.id==nav_scroll",
+      "became": "true",
+      "result": "refused",
+      "source": "if row.id==nav_scroll: scroll=true"
+    }
+  ]
+}

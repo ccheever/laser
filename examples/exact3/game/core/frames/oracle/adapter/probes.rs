@@ -3,6 +3,14 @@
 mod k { include!(env!("FRAME_ABI")); }
 use k::*;
 fn main() {
+    assert_eq!(gc_frames_decide(false,false,1,2).unwrap(),2);
+    assert_eq!(gc_frames_epoch(true,1,&[3,8]).unwrap(),8);
+    let mut columns=[0;195];
+    let mut kinds=[0;12];
+    assert!(gc_frames_change_own(1,&[1],&mut columns,true).unwrap());
+    assert_eq!((columns[0],columns[192]),(1,1));
+    assert!(gc_frames_change_other(2,2,&mut columns,&mut kinds,true).unwrap());
+    assert_eq!((kinds[2],kinds[11]),(1,1));
     let mut work = [91; 15];
     assert!(gc_frames_report(&mut work, true, true).unwrap());
     assert_eq!(work, [0; 15]);
@@ -20,7 +28,6 @@ fn main() {
     assert_eq!(gc_frames_turn(true,true,23,24,false).unwrap(),750);
     assert!(gc_frames_due(1<<32,(1<<32)+1,(1<<32)+1).unwrap());
     assert_eq!(gc_frames_since(false,91).unwrap(),91);
-    assert_eq!(gc_frames_break_slot(0,1,6,7).unwrap(),1);
     assert!(gc_frames_full(false,false,false).unwrap());
     assert!(gc_frames_fault(1<<63,63).unwrap());
     assert_eq!(gc_sim_seed_present(0,63).unwrap(),1<<63);

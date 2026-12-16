@@ -1,8 +1,8 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/cli/src/sources.rs,1479,src,partial,2,sources.lsrk walk.lsrk,design and binding choices plus load stages. Missing member and scope providers
-contract/cli/src/sources/data.rs,674,src,partial,2,data.lsrk,TS candidate order and module binding decisions. OXC and package resolution remain Rust
-contract/cli/src/sources/load.rs,240,src,partial,2,load.lsrk walk.lsrk,digests plus resolved DFS over supplied documents. Declaration and parse callbacks remain Rust
-contract/cli/src/sources/static_data.rs,281,src,partial,2,static_data.lsrk,path and canonical checks plus cache publication. Rust still walks units and reads files
-contract/cli/src/sources/tail.rs,290,src,partial,2,tail.lsrk,typed graph publication from frozen inputs. Missing live design folding and library providers
-contract/cli/tests/it/dataset.rs,461,test,partial,0,load.lsrk,all ten cases captured. Dataset and hatches still need lowering and runner
-contract/cli/tests/it/locals.rs,208,test,partial,0,load.lsrk,all six cases captured. Lexical scope and press effects still need types and runner
+contract/cli/src/sources.rs,1479,src,partial,2,sources.lsrk walk.lsrk media.lsrk,Design and load stages plus font multiset and sound deduplication. Needs imports scope resolution and targets. Rust retains serde_json and std::fs metadata
+contract/cli/src/sources/data.rs,674,src,partial,2,data.lsrk bindings.lsrk,Candidate search and first missing local import message plus batch module flag edits. Missing OXC visitor and package resolution. Rust supplies the package description and span
+contract/cli/src/sources/load.rs,240,src,partial,2,load.lsrk walk.lsrk redact.lsrk,Digest and resolved DFS plus windowed public declaration path replacement. Missing crate::declaration::read and policy Resolved::read_in
+contract/cli/src/sources/static_data.rs,281,src,partial,2,static_data.lsrk ledger.lsrk,Path checks and sorted canonical byte keys plus lookup and slot assignment. Rust retains read_static_data_bytes and LoadedDataFile text and syntax attachment
+contract/cli/src/sources/tail.rs,290,src,partial,2,tail.lsrk tables.lsrk,Graph publication and stable filtering and ordering of OS basenames. Needs exact_forma and contract_lower origins. Rust calls std::fs::read_dir and canonicalize
+contract/cli/tests/it/dataset.rs,461,test,partial,0,load.lsrk sources.lsrk walk.lsrk,Graph and digest checks over 33 revisions from all ten cases. Missing driver and runner dataset publication after a press
+contract/cli/tests/it/locals.rs,208,test,partial,0,load.lsrk sources.lsrk walk.lsrk,Graph and digest checks over 17 revisions from all six cases. Missing scoped type diagnostics and runner effects

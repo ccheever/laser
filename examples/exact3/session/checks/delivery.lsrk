@@ -1,0 +1,47 @@
+from "door.lsrk" import SesDoor, ses_door_new, ses_door_request, ses_door_complete
+from "ask_count.lsrk" import SesAskCount, ses_asks_new, ses_asks_observe, ses_asks_read
+
+// One selected rule and one synchronous request under the table lock.
+// The host lends the reply until the door completes. A bad ticket or
+// repeated answer cannot close the outstanding selection.
+@export_abi
+pub fn ses_checks_request(t: Slice[u32], ticket: u64, edit door: SesDoor, edit send: Slice[u64]) -> bool:
+	if t.len<SES_FIRST or t[4]==0 or door.phase!=0: return false
+	let rule=t[4]
+	var fresh=ses_door_new(ticket:)
+	if not ses_door_request(edit door: fresh, rule:, reply: t[rule+7], edit send:): return false
+	door=fresh
+	return true
+
+@export_abi
+pub fn ses_checks_complete(edit t: Slice[u32], edit door: SesDoor, ticket: u64, accepted: bool, result: u32) -> i64:
+	if t.len<SES_FIRST or t[4]!=door.rule or door.rule==0: return -1
+	if t[door.rule+7]!=door.reply: return -1
+	let signed=ses_door_complete(edit door:, ticket:, accepted:, result:)
+	if signed==0: return -1
+	return ses_fault_finish(edit t:, p: door.rule, admitted: signed>0)
+
+@export_abi
+pub fn ses_checks_asks(edit count: SesAskCount, live, saved, delivered, configured: bool) -> u64:
+	var next=ses_asks_new()
+	next.value=ses_asks_read(count:)
+	if ses_asks_observe(edit count: next, live:, saved:, delivered:, configured:): count=next
+	return ses_asks_read(count:)
+
+@export_abi
+pub fn ses_checks_total(count: SesAskCount) -> u64:
+	return ses_asks_read(count:)
+
+// A log's backing survives a handoff. Only the published prefix is live.
+// A stale consumer must not drop rows it did not see.
+@export_abi
+pub fn ses_checks_count(log: Slice[u64]) -> u32:
+	if log.len==0: return 0
+	if log[0]>=as_u64(log.len): return SES_NONE
+	return as_u32(log[0])
+
+@export_abi
+pub fn ses_checks_take(edit log: Slice[u64], observed: u32) -> bool:
+	if observed==SES_NONE or ses_checks_count(log:)!=observed: return false
+	if log.len!=0: log[0]=0
+	return true

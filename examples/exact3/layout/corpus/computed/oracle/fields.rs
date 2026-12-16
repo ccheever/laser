@@ -113,6 +113,9 @@ struct Fields {
 }
 
 fn pack(b: &BoxStyle, t: &TextStyle) -> Fields {
+    pack_selected(b, t, [false; 4])
+}
+fn pack_selected(b: &BoxStyle, t: &TextStyle, separate: [bool; 4]) -> Fields {
     let mut data = Vec::new();
     let mut add = |v: &[u32]| {
         data.push(v.len().try_into().unwrap());
@@ -176,10 +179,18 @@ fn pack(b: &BoxStyle, t: &TextStyle) -> Fields {
     let ratio = b.aspect_ratio.map(|r| format!("{r:?}")).unwrap_or_default();
     add(&[]);
     for (axis, list) in [&b.grid.columns, &b.grid.rows].into_iter().enumerate() {
-        add(&template_words(list, grid.auto_repeat[axis].as_ref()));
+        if separate[axis] {
+            add(&[]);
+        } else {
+            add(&template_words(list, grid.auto_repeat[axis].as_ref()));
+        }
     }
-    for list in &grid.auto_tracks {
-        add(&template_words(list, None));
+    for (axis, list) in grid.auto_tracks.iter().enumerate() {
+        if separate[axis + 2] {
+            add(&[]);
+        } else {
+            add(&template_words(list, None));
+        }
     }
     add(&[grid.auto_flow.axis as u32, grid.auto_flow.packing as u32]);
     for line in b.grid_item.placement.into_iter().flatten() {
@@ -196,10 +207,14 @@ fn pack(b: &BoxStyle, t: &TextStyle) -> Fields {
     ] {
         add(&[x]);
     }
-    add(&match t.used_line_height() {
-        None => [0, 0],
-        Some(u) => [1, u.raw() as u32],
-    });
+    let number = t.properties.as_ref().and_then(|p| p.line_height_number);
+    add(&[
+        t.line_height.is_some() as u32,
+        t.line_height.map_or(0, |h| h.raw() as u32),
+        number.is_some() as u32,
+        number.map_or(0, f32::to_bits),
+        t.font.size.to_bits(),
+    ]);
     for x in [
         t.white_space as u32,
         t.text_align as u32,

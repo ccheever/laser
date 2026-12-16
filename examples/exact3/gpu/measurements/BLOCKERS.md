@@ -21,27 +21,30 @@ pub fn gm_offset(bytes: Slice[u8], at: u64) -> u8:
 [LSR0105] Error line 3:2 (64..80): storage index or extent: expected `u32`, found `u64`
 ```
 
-A narrowing cast aliases byte 4294967296 to byte zero. A range over a
-list of pages with u64 logical offsets would let the existing parser
-keep spans when a token or an error crosses a loan. A continuation that
-requests another page can also solve this with a streaming parser. The
-current gm_page carries comment state and lookahead across windows. An
-independent native probe sent 4294967317 bytes through it in bounded
-space, retained 19 bytes and recovered one launch. The following
-random-access pass still consumes a single loan. A launch time with
-2^32 leading zeros and a final 1 illustrates the unresolved case.
-The device decoder, spread and command count now accept successive
-windows. See wire_pages.lsrk and chunks.lsrk.
+A narrowing cast aliases byte 4294967296 to byte zero. Rechecking
+the reproducer on Update 7 still gives LSR0105. An indexed sequence
+of loans with u64 logical spans would let the existing token readers
+and diagnostic formatter preserve exact offsets across a window.
 
-The host checks each retained page and the combined row prefix and
-body before appending. An over-limit append leaves the prior bytes
-intact. The arithmetic tests include exactly u32::MAX, the next byte
-and a usize overflow, with and without a row prefix. Buffer growth
-saturates at u32::MAX. Arbitrary compiler and
-library byte fields move intact into K-selected descriptor slots. Work
-labels and unread reasons stay borrowed for output assembly. Threshold
-batches use at most 4096 pairs at a time. No Rust parser fallback was
-added. See oracle/page_limit.rs for the streaming probe.
+The aggregate limit has been removed from the evidence log. K updates
+three process records, six sets and the block banks in place. The host
+retains only slots K names. The comparison in oracle/retained.rs
+crossed 4 GiB of recognized rows with earlier and later witnesses. The
+decimal continuation reduced a launch with more than 2^32 leading
+zeros to 28 bytes. The separate oracle/page_limit.rs probe streams a
+comment over 4 GiB. The optional oracle/large.rs test compares the
+same two full-size inputs across both implementations. The device decoder, spread and command count also
+accept successive windows.
+
+Two source rows remain partial. For example, a single
+`held\t1\theavy\tnot read: ` row followed by 2^32 arbitrary reason bytes
+still needs a u32 input span and a new output string. A launch with
+billions of significant digits can overflow the compact input too.
+Reducing leading zeros preserves accepted numbers but cannot reproduce
+an arbitrarily long original spelling echoed on error. Combined reason
+buffers and the three concatenated Vulkan reports also use one ABI
+loan. Buffer growth saturates at u32::MAX. No Rust parser fallback is
+used. Paged input by itself does not solve publication of these results.
 
 ## Reference blocker
 
@@ -139,8 +142,9 @@ A fresh verification of the unchanged baseline gave 622 approved sites
 of 972 for the fixture. With explicit checked and wrapping policies,
 619 of 971 were approved at the first checkpoint. The subsequent paging
 code brought the fixture to 732 of 1187. The judge went from 910 of 1414 to 1065 of
-1640. The audit changes brought the judge to 1066 of 1641 and the
-fixture to 735 of 1193. Both libraries certify. The following notes
+1640. The pre-audit changes brought the judge to 1066 of 1641 and the
+fixture to 735 of 1193. After the response the judge has 1116 of 1708
+approved. The fixture is unchanged. Both libraries certify. The following notes
 refer to sessions.lsrk.
 
 - gm_block and gm_drain now forward to the policy calls on lines 33 and
@@ -165,5 +169,6 @@ Gate exceeded its 60-second budget.
 
 All four commands passed separately on the merged branch, including
 22 of 22 caps tests and 2371 references with no errors or unchecked
-references. The final combined gate passed in 33.67 seconds with
-the original time limit.
+references. The pre-audit combined gate passed in 33.67 seconds with
+the original time limit. After merging and applying the audit response,
+the gate passed in 27.99 seconds with 2475 references and 22 caps tests.

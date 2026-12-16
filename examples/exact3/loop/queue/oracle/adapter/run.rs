@@ -1,0 +1,379 @@
+fn verify(gate: &GateReport, view: &Path, tree: &str, timeout: u64) -> Result<(), String> {
+    let v = &gate.verdict;
+    let interruption = gate.interruption().unwrap_or_default();
+    let unchecked = v
+        .checks
+        .as_ref()
+        .map_or(&[][..], |c| c.unchecked.as_slice());
+    let worktree = v.tree.as_deref().unwrap_or_default();
+    let index = gate.index.as_str();
+    let tag = k::lo_queue_verify(
+        v.passed,
+        v.checks.is_some(),
+        !unchecked.is_empty(),
+        v.not_run.is_some(),
+        !v.failures.is_empty(),
+        interruption.as_bytes(),
+        worktree.as_bytes(),
+        index.as_bytes(),
+        tree.as_bytes(),
+    )
+    .unwrap();
+    Err(match tag {
+        0 => return Ok(()),
+        1 => interruption.into(),
+        70 | 73 => render(tag, &[]),
+        71 => render(tag, &[&unchecked.join(", ")]),
+        72 => render(tag, &[v.not_run.as_deref().unwrap()]),
+        74 | 75 => {
+            let actual = [worktree, index][tag as usize - 74];
+            let paths = crate::gate::tree_difference(
+                view,
+                tree,
+                actual,
+                Some(Instant::now() + Duration::from_secs(timeout)),
+            );
+            render(tag, &[actual, tree, &paths])
+        }
+        _ => unreachable!(),
+    })
+}
+
+fn run(
+    options: &SubmitOptions,
+    mode: Mode,
+    mut run_gate: impl FnMut(&GateOptions, &str, bool, Option<&str>, bool) -> GateReport,
+) -> QueueVerdict {
+    let started = Instant::now();
+    let (operation, tip) = match mode {
+        Mode::Submit => (1, false),
+        Mode::Check {
+            use_tip_message,
+            admission,
+        } => (2 + admission as u32, use_tip_message),
+    };
+    let input = options_input(options, tip);
+    let mut state = [0; 35];
+    let mut bytes = [0; 112];
+    let mut reply = [0u64; 6];
+    let mut action = 0;
+    let mut v = QueueVerdict::default();
+    let mut refusals = Payload::new();
+    let mut error = String::new();
+    let mut interrupts = None;
+    let mut lease = None;
+    let mut temp = None;
+    let mut deny = None;
+    let mut main = String::new();
+    let mut submitted = String::new();
+    let mut base = String::new();
+    let mut tree = String::new();
+    let mut message = options.message.clone();
+    let mut changes = String::new();
+    let mut candidate = String::new();
+    let mut common = PathBuf::new();
+    let mut root = PathBuf::new();
+    let mut cache = PathBuf::new();
+    let mut view = PathBuf::new();
+    let mut record = PathBuf::new();
+    let mut start = started;
+    let mut phase = started;
+    loop {
+        let op =
+            k::lo_queue_step(action, operation, &input, &mut state, &mut bytes, &reply).unwrap();
+        if op == 0 {
+            break;
+        }
+        let pc = state[4] as u32;
+        let timeout = state[6];
+        let mut result = 0;
+        let effect = (|| -> Result<(), String> {
+            match pc {
+                1 => {
+                    interrupts =
+                        Some(Interrupts::new().map_err(|e| render(78, &[&e.to_string()]))?);
+                    start = Instant::now();
+                }
+                2 => {
+                    deny = options
+                        .deny
+                        .as_ref()
+                        .map(std::path::absolute)
+                        .transpose()
+                        .map_err(|e| render(79, &[&e.to_string()]))?
+                }
+                3 | 12 => {
+                    if pc == 3 {
+                        if state[18] & 1 != 0 {
+                            refusals.push(render(60, &[]));
+                        }
+                        if state[18] & 2 != 0 {
+                            refusals.push(render(61, &[]));
+                        }
+                    }
+                    if pc == 12 || state[17] == 0 {
+                        if k::lo_queue_trim(message.as_bytes()).unwrap() as u32 == 0 {
+                            refusals.push(render(62, &[]));
+                        } else {
+                            if let Err(e) =
+                                crate::checks::submission_message(&message, deny.as_deref())
+                            {
+                                refusals.push(e);
+                            }
+                        }
+                    }
+                }
+                4 => root = options.root.canonicalize().map_err(|e| e.to_string())?,
+                5 => common = invoke(&root, pc, &[])?.into(),
+                6 => {
+                    lease = Some(Lease::acquire(
+                        &common.join(render(57, &[])),
+                        Duration::from_secs(timeout),
+                    )?)
+                }
+                7 => main = invoke(&root, pc, &[])?,
+                8 => {
+                    if k::lo_queue_checked_out(invoke(&root, pc, &[])?.as_bytes()).unwrap() {
+                        refusals.push(render(63, &[]));
+                    }
+                }
+                9 => {
+                    invoke(&root, pc, &[&options.branch])?;
+                }
+                10 => submitted = invoke(&root, pc, &[&options.branch])?,
+                11 => message = invoke(&root, pc, &[&submitted])?,
+                13 => {
+                    base = invoke(&root, pc, &[&main, &submitted])?;
+                    phase = Instant::now();
+                }
+                14 => {
+                    changes = invoke(&root, pc, &[&base, &submitted])?;
+                    if changes.is_empty() {
+                        return Err(render(64, &[]));
+                    }
+                }
+                15 => {
+                    let mut git = Command::new("git");
+                    git.current_dir(&root)
+                        .env(render(89, &[]), &main)
+                        .args(args(pc, &[&main, &submitted])?);
+                    let merged = crate::process::run_until(git, || false, false)?;
+                    let mut tag = 0;
+                    let value = text(|dst| {
+                        let reply = k::lo_queue_merge_result(
+                            merged.code.unwrap_or(-1) as u32,
+                            merged.success,
+                            merged.log.as_bytes(),
+                            dst,
+                        )?;
+                        tag = reply >> 32;
+                        Ok(reply as u32 as u64)
+                    });
+                    match tag {
+                        0 => tree = value,
+                        65 => {
+                            result = 1;
+                            refusals.push(value);
+                            v.checks_not_run = args(84, &[])?;
+                            refusals.stamp(&mut phase, 90);
+                        }
+                        _ => return Err(value),
+                    }
+                }
+                16 => union(
+                    &root,
+                    &changes,
+                    [&base, &main, &submitted, &tree],
+                    &mut refusals,
+                )?,
+                17 => {
+                    if paths(0, &changes).next().is_some() {
+                        let bound =
+                            REPLAY_PATHS.in_revision(&root, &tree, true, &Default::default(), None);
+                        if let Err(e) = bound.and_then(|(path, s)| replay_bounds(path, &s)) {
+                            refusals.add(3, &e, false);
+                        }
+                    }
+                    refusals.stamp(&mut phase, 90);
+                }
+                18 => authorize(
+                    &root,
+                    &main,
+                    &tree,
+                    &submitted,
+                    &options.owner,
+                    &mut refusals,
+                )?,
+                19 | 36 | 40 | 42 => interrupts.as_ref().unwrap().check()?,
+                20 => {
+                    refusals.add(4, "", state[30] != 0);
+                }
+                21 => {
+                    refusals.stamp(&mut phase, 91);
+                    candidate = invoke(&root, pc, &[&tree, &main, &message])?;
+                    phase = Instant::now();
+                }
+                22 => fs::create_dir_all(&options.cache).map_err(|e| e.to_string())?,
+                23 => cache = options.cache.canonicalize().map_err(|e| e.to_string())?,
+                24 => {
+                    let t = tempfile::tempdir_in(&cache).map_err(|e| e.to_string())?;
+                    view = t.path().join(render(59, &[]));
+                    temp = Some(t);
+                }
+                25 => {
+                    let path = common.to_string_lossy();
+                    let mut scratch = vec![0; 8 + path.len()];
+                    view = cache.join(text(|dst| {
+                        k::lo_queue_directory(path.as_bytes(), &mut scratch, dst)
+                    }));
+                    result = view.join(".git").exists() as u64;
+                }
+                26 => result = view.exists() as u64,
+                27 => {
+                    invoke(&view, pc, &[&candidate])?;
+                }
+                28 => {
+                    invoke(&view, pc, &[])?;
+                }
+                29 => fs::remove_dir_all(&view).map_err(|e| e.to_string())?,
+                30 => fs::create_dir_all(view.parent().unwrap()).map_err(|e| e.to_string())?,
+                31 => {
+                    invoke(
+                        &root,
+                        pc,
+                        &[view.to_str().ok_or_else(|| render(86, &[]))?, &candidate],
+                    )?;
+                }
+                32 => {
+                    refusals.stamp(&mut phase, 92);
+                    let o = GateOptions {
+                        root: view.clone(),
+                        base: main.clone(),
+                        cache: cache.clone(),
+                        build_budget: Duration::from_secs(state[5]),
+                        budget: Duration::from_secs(timeout),
+                        deny: deny.take(),
+                        all: false,
+                        remeasure: None,
+                        build_files: crate::gate::BUILD_FILES,
+                    };
+                    let gate = run_gate(
+                        &o,
+                        &submitted,
+                        state[16] != 1,
+                        refusals.summary().as_deref(),
+                        state[16] == 3,
+                    );
+                    refusals.stamp(&mut phase, 93);
+                    v.budget_misses = gate.verdict.budget_misses.clone();
+                    v.cost = gate.verdict.cost.clone();
+                    v.gate = Some(gate);
+                }
+                33 => verify(v.gate.as_ref().unwrap(), &view, &tree, timeout)?,
+                34 | 35 => {
+                    invoke(&root, 34, &[view.to_str().unwrap()])?;
+                }
+                37 => lease.as_ref().unwrap().check()?,
+                38 => {
+                    let dir = cache.join(render(58, &[]));
+                    fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+                    record = dir.join(render(56, &[&candidate]));
+                }
+                39 => {
+                    use std::io::Write;
+                    let body = refusals.qualification(
+                        options,
+                        &v,
+                        &main,
+                        &candidate,
+                        &submitted,
+                        start.elapsed().as_millis() as u64,
+                    )?;
+                    let mut file = tempfile::NamedTempFile::new_in(record.parent().unwrap())
+                        .map_err(|e| e.to_string())?;
+                    file.write_all(body.as_bytes()).map_err(|e| e.to_string())?;
+                    file.flush().map_err(|e| e.to_string())?;
+                    file.persist(&record).map_err(|e| e.to_string())?;
+                    phase = Instant::now();
+                }
+                41 => {
+                    let output = Command::new("git")
+                        .current_dir(&root)
+                        .args(args(pc, &[&candidate, &main])?)
+                        .output()
+                        .map_err(|e| render(77, &[&e.to_string()]))?;
+                    if !output.status.success() {
+                        result = 1;
+                        return Err(render(
+                            77,
+                            &[trimmed(&String::from_utf8_lossy(&output.stderr), true)],
+                        ));
+                    }
+                    refusals.stamp(&mut phase, 94);
+                }
+                43 => {
+                    let _ = fs::remove_file(&record);
+                }
+                45 => refusals.push(std::mem::take(&mut error)),
+                46 => {
+                    let _ = temp.take().unwrap().keep();
+                    v.cleanup = Some(Cleanup {
+                        worktree: view.clone(),
+                        reason: std::mem::take(&mut error),
+                    });
+                }
+                47 => drop(temp.take()),
+                48 => drop(lease.take()),
+                49 => drop(interrupts.take()),
+                _ => unreachable!("queue request {pc}"),
+            }
+            Ok(())
+        })();
+        let failed = effect.is_err();
+        if let Err(e) = effect {
+            error = e;
+        }
+        reply = [
+            state[1],
+            result | (((refusals.rows[2] != 0) as u64) << 8),
+            failed as u64,
+            state[2],
+            state[3],
+            0,
+        ];
+        action = 1;
+    }
+    assert_eq!(state[12], 112);
+    let row = |i: usize| u64::from_le_bytes(bytes[i * 8..i * 8 + 8].try_into().unwrap());
+    v.schema = row(0) as u32;
+    v.passed = row(1) != 0;
+    if row(4) == 0 {
+        v.landed = Some(candidate);
+    }
+    if row(5) == 0 {
+        v.qualification = Some(record.to_string_lossy().into());
+    }
+    if row(10) == 0 {
+        v.gate_not_run = refusals.summary();
+    }
+    v.authorized_rows = refusals.items(1).collect();
+    for i in 0..5 {
+        if refusals.rows[4] & (1 << i) != 0 {
+            v.phase_seconds.insert(
+                render(90 + i as u32, &[]),
+                f64::from_bits(refusals.rows[5 + i]),
+            );
+        }
+    }
+    v.failures = refusals
+        .items(0)
+        .map(|reason| Finding {
+            unit: render(87, &[]),
+            append: None,
+            command: render(80 + operation, &[&options.branch, &options.owner]),
+            reason,
+        })
+        .collect();
+    v.wall_ms = started.elapsed().as_millis() as u64;
+    v
+}

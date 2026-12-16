@@ -1,0 +1,152 @@
+from "fields.lsrk" import GsHandle
+from "fields.lsrk" import GsSpan
+from "fields.lsrk" import GsProjection
+
+// Projected byte keys have lexicographic order. Keep their order encoding
+// distinct from the bytes written by Data. 0 less, 1 equal, 2 greater.
+pub fn gs_order_bytes(a, b: Slice[u8]) -> u32:
+	for i in 0..<a.len:
+		if i>=b.len: return 2
+		if a[i]<b[i]: return 0
+		if a[i]>b[i]: return 2
+	if a.len<b.len: return 0
+	return 1
+
+// Values in this bank are immutable. A final drop returns 2 to the owner,
+// which destroys the value before advancing the generation and reusing it.
+pub fn gs_value_drop(item: GsHandle, generations: Slice[u32], edit refs: Slice[u32]) -> u32:
+	let i=item.slot
+	if i>=refs.len or i>=generations.len: return 0
+	if item.generation!=generations[i] or refs[i]==0: return 0
+	refs[i]-=1
+	if refs[i]==0: return 2
+	return 1
+
+pub fn gs_key_clone(item: GsHandle, generations: Slice[u32], edit refs: Slice[u32]) -> bool:
+	let i=item.slot
+	if i>=refs.len or i>=generations.len: return false
+	if item.generation!=generations[i] or refs[i]==0 or refs[i]==4294967295: return false
+	refs[i]+=1
+	return true
+
+// The canonical encoders lend one pair of values at a time. Append a
+// changed row to the caller's visitor stream. A full stream can be retried.
+pub fn gs_walk_visit(row: u32, left, right: bool, a, b: Slice[u8], edit visits: Arena[u32]) -> bool:
+	if left==right and (not left or gs_order_bytes(a:, b:)==1): return true
+	return visits.push(row)
+
+pub fn gs_key_write(bytes: Slice[u8], text: bool, edit dst: Slice[u8]) -> u64:
+	var start: u32=0
+	if text: start=4
+	if start>dst.len or bytes.len>dst.len-start: return 4294967296
+	if text:
+		for i in 0..<4:
+			dst[i]=as_u8((bytes.len>>(8*i))&255)
+	for i in 0..<bytes.len:
+		dst[start+i]=bytes[i]
+	return as_u64(start+bytes.len)
+
+// Shift 64 gives the single unpartitioned band.
+pub fn gs_partition_key(key: u64, shift: u32) -> u64:
+	if shift>=64: return 0
+	return key>>shift
+
+// Search a published, sorted band. Return the insertion rank on a miss.
+pub fn gs_band_find(keys: Slice[u64], key: u64) -> GsProjection:
+	var lo: u32=0
+	var hi=keys.len
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		if keys[mid]<key:
+			lo=mid+1
+		else:
+			hi=mid
+	if lo<keys.len and keys[lo]==key: return GsProjection(value: as_u64(lo), present: 1)
+	return GsProjection(value: as_u64(lo), present: 0)
+
+// Report the destination, equality, predecessor and lower bound slots.
+// 0xffffffff is absent. Reservation on a hit is never consumed.
+pub fn gs_arrival_found(keys: Slice[u64], slots: Slice[u32], key: u64, reserved: u32, edit report: Slice[u32]) -> bool:
+	if keys.len!=slots.len or report.len<4: return false
+	let hit=gs_band_find(keys:, key:)
+	let i=as_u32(hit.value)
+	var before: u32=4294967295
+	var next: u32=4294967295
+	if i>0: before=slots[i-1]
+	if i<slots.len: next=slots[i]
+	var dest=reserved
+	if hit.present!=0: dest=next
+	if dest==4294967295: return false
+	report[0]=dest
+	report[1]=hit.present
+	report[2]=before
+	report[3]=next
+	return true
+
+// Registered scalar whole-page predicate and Copy projection. Source
+// presence, requested mask and watch eligibility precede this operation.
+pub fn gs_whole_test(rows: Slice[u64], mask, expected: u64) -> bool:
+	for i in 0..<rows.len:
+		if (rows[i]&mask)!=expected: return false
+	return true
+
+pub fn gs_whole_copy(rows: Slice[u64], mask, expected, select: u64, edit dst: Slice[u64]) -> bool:
+	if rows.len>dst.len or not gs_whole_test(rows:, mask:, expected:): return false
+	for i in 0..<rows.len:
+		dst[i]=rows[i]&select
+	return true
+
+// The outer staging bank contains (first declaration, count) spans. An
+// empty span can still be live. The caller has a separate presence bitmap.
+pub fn gs_stage_live(words: Slice[u64], slot: u32) -> bool:
+	if slot/64>=words.len: return false
+	return (words[slot/64]&(as_u64(1)<<(slot&63)))!=0
+
+// Publish the stable old slots, in new slot order, only after checking room.
+pub fn gs_stage_remap(words: Slice[u64], slots: u32, edit old: Slice[u32]) -> u64:
+	if (as_u64(slots)+63)/64>as_u64(words.len): return 4294967296
+	var n: u32=0
+	for i in 0..<slots:
+		if gs_stage_live(words:, slot: i): n+=1
+	if n>old.len: return 4294967296
+	var at: u32=0
+	for i in 0..<slots:
+		if gs_stage_live(words:, slot: i):
+			old[at]=i
+			at+=1
+	return as_u64(n)
+
+pub fn gs_declaration_count(row: GsSpan, capacity: u32) -> u64:
+	if row.first>capacity or row.count>capacity-row.first: return 4294967296
+	return as_u64(row.count)
+
+pub fn gs_declaration_key(row: GsSpan, at: u32, keys: Slice[u64]) -> GsProjection:
+	if at>=row.count or gs_declaration_count(row:, capacity: keys.len)==4294967296:
+		return GsProjection(value: 0, present: 0)
+	return GsProjection(value: keys[row.first+at], present: 1)
+
+// 2 means invalid. The bitmap is indexed by absolute declaration number.
+pub fn gs_declaration_kept(row: GsSpan, at: u32, words: Slice[u64]) -> u32:
+	if at>=row.count or at>4294967295-row.first: return 2
+	let id=row.first+at
+	if id/64>=words.len: return 2
+	if gs_stage_live(words:, slot: id): return 1
+	return 0
+
+pub fn gs_set_if_neq(edit current: u64, value: u64) -> bool:
+	if current==value: return false
+	current=value
+	return true
+
+// Reduction projections for interleaved, already registered scalar rows.
+pub fn gs_best_key(row: GsSpan, field: u32, values: Slice[u64]) -> GsProjection:
+	return gs_declaration_key(row:, at: field, keys: values)
+
+pub fn gs_nearest_position(row: GsSpan, values: Slice[f32], checked: bool, edit position: Slice[f32]) -> bool:
+	if row.count!=position.len or gs_declaration_count(row:, capacity: values.len)==4294967296: return false
+	if checked:
+		for i in 0..<row.count:
+			if (f32_to_bits(values[row.first+i])&0x7fffffff)>=0x7f800000: return false
+	for i in 0..<row.count:
+		position[i]=values[row.first+i]
+	return true

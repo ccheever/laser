@@ -70,6 +70,24 @@ def complete_files():
         return {name for row in csv.DictReader(f) if row['status']=='complete'
                 for name in row['k_paths'].split()}
 
+SHARED=('../types.lsrk','../chunks/chunk_policy.lsrk','../sanitize/sanitize.lsrk','../oracle/join.py','../oracle/owners.py')
+
+def file_fingerprint(name):
+    # A sweep holds while the swept K text, the K it joins from outside the
+    # group, the build script and the compiler pin are unchanged. The tests
+    # and vectors only grow; each check replays all of them (counts in
+    # evidence.json), so a lost vector shows there, not here.
+    h=hashlib.sha256()
+    for key in ('K_PIN','EXACT3_PIN'):
+        h.update(os.environ[key].encode()+b'\0')
+    files=[P(name),P('check.sh')]
+    for root in ('vendor','linked'):
+        files.extend(p for p in P(root).rglob('*') if p.is_file() and '__pycache__' not in p.parts)
+    files.extend(map(P,SHARED))
+    for path in sorted(files):
+        h.update(str(path).encode()+b'\0'+hashlib.sha256(path.read_bytes()).digest())
+    return h.hexdigest()
+
 def fingerprint():
     # Hash the complete test graph, not just the file receiving the fault.
     h=hashlib.sha256()
@@ -78,8 +96,7 @@ def fingerprint():
     files=[P('check.sh'),P('order'),*P('.').glob('*.lsrk')]
     for root in ('oracle','vendor','linked'):
         files.extend(p for p in P(root).rglob('*') if p.is_file() and '__pycache__' not in p.parts)
-    files.extend(map(P,('../types.lsrk','../chunks/chunk_policy.lsrk',
-                        '../sanitize/sanitize.lsrk','../oracle/join.py','../oracle/owners.py')))
+    files.extend(map(P,SHARED))
     for path in sorted(files):
         h.update(str(path).encode()+b'\0'+hashlib.sha256(path.read_bytes()).digest())
     return h.hexdigest()
@@ -116,7 +133,7 @@ def report(d,paths,mode,requested):
         counts[file.name]=dict(seeded=len(rows),refused=sum(r['result']=='refused' for r in rows))
         survivors.extend(r for r in rows if r['result']!='refused')
     if mode=='audit': assert set(counts)==(set(requested) or complete_files())
-    result=dict(input_sha256=fingerprint(),compiler=os.environ['K_PIN'],command=' '.join(['./check.sh',mode,*requested]),files=counts,survivors=survivors)
+    result=dict(input_sha256=fingerprint(),file_inputs={f.name:file_fingerprint(f.name) for f,_,_ in paths},compiler=os.environ['K_PIN'],command=' '.join(['./check.sh',mode,*requested]),files=counts,survivors=survivors)
     (d/('audit.json' if mode=='audit' else 'mutations.json')).write_text(json.dumps(result,indent=2)+'\n')
     print(result)
     for row in survivors:
@@ -126,7 +143,12 @@ def report(d,paths,mode,requested):
 def verify_record(path):
     record=json.loads(path.read_text())
     assert record['compiler']==os.environ['K_PIN'], f"{path}: different compiler pin"
-    assert record['input_sha256']==fingerprint(), f"{path}: mutation inputs changed"
+    if 'file_inputs' in record:
+        assert set(record['file_inputs'])==set(record['files']), f"{path}: files without input hashes"
+        for name,digest in record['file_inputs'].items():
+            assert digest==file_fingerprint(name), f"{path}: inputs of {name} changed"
+    else:
+        assert record['input_sha256']==fingerprint(), f"{path}: mutation inputs changed"
     assert record['files']
     for name,counts in record['files'].items():
         live=[row for row in record['survivors'] if row['file']==name]
@@ -134,4 +156,4 @@ def verify_record(path):
         for row in live:
             key=f"{name}\t{row['line']}\t{row['was']} to {row['became']}\t"
             assert row['result']=='SURVIVED' and key in P('mutation-survivors.tsv').read_text(),row
-    print(path,record['input_sha256'],record['files'])
+    print(path,record.get('file_inputs',record['input_sha256']),record['files'])

@@ -1,0 +1,26 @@
+fn forma_dt_elapsed(s: Slice[u8],at,pos: u32,edit stack: Slice[u32],edit err: Slice[u8],edit dst: Slice[u8]) -> u64:
+	if s.read_u32_le(at)==6: return as_u64(forma_dt_member(s:,at:,pos:,css: true,edit dst:))
+	let n=forma_dt_get(s:,at:,key: b"value")
+	let unit=forma_dt_str(s:,at:,key: b"unit")
+	if unit!=0 and forma_dt_numeric(s:,at: n):
+		let text=s.tail(unit).take(forma_dt_len(s:,start: unit))
+		let seconds=forma_equal(a: text,b: b"s")
+		if seconds or forma_equal(a: text,b: b"ms"):
+			var value=forma_dt_qty(s:,at: n)
+			if seconds: value=value*1000.0
+			let p=forma_dt_amount(value:,pos:,edit dst:)
+			return as_u64(forma_add(edit dst:,pos: p,s: b"ms"))
+	return forma_dt_invalid(s:,at:,why: b"is no duration",edit stack:,edit err:)
+
+fn forma_dt_curve(s: Slice[u8],at,pos: u32,edit stack: Slice[u32],edit err: Slice[u8],edit dst: Slice[u8]) -> u64:
+	if s.read_u32_le(at)==6: return as_u64(forma_dt_member(s:,at:,pos:,css: true,edit dst:))
+	if s.read_u32_le(at)==1:
+		var p=forma_add(edit dst:,pos:,s: b"cubic-bezier(")
+		var cur=forma_dt_first(s:,group: at)
+		for j in 0..<4:
+			if not forma_dt_numeric(s:,at: cur): return forma_dt_invalid(s:,at:,why: b"is no curve",edit stack:,edit err:)
+			if j!=0: p=forma_add(edit dst:,pos: p,s: b", ")
+			p=forma_dt_amount(value: forma_dt_qty(s:,at: cur),pos: p,edit dst:)
+			cur=forma_dt_advance(s:,group: at,entry: cur)
+		if cur==0: return as_u64(forma_add(edit dst:,pos: p,s: b")"))
+	return forma_dt_invalid(s:,at:,why: b"is no curve",edit stack:,edit err:)

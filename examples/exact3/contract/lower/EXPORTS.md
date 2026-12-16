@@ -129,6 +129,24 @@ Use the owning modules for `ClThemeEntry` and `FormaKind`.
 Keep it with one job's private `Arena[ClThemeEntry]` and `Arena[u32]`.
 Use a common intern pool for names, roles and values.
 
+Import `ClPool`, `cl_pool_begin`, `cl_pool_add`, `cl_pool_find` and
+`cl_pool_text` from [pool.lsrk](shared/pool.lsrk). Stage base
+[checksum](vendor/base/checksum.lsrk) and [text](vendor/base/text.lsrk)
+as siblings. Start one pool with the job generation and two empty
+arenas, bytes of type `Arena[u8]` and spans of type `Arena[u32]`.
+Keep both private. Pass the same header and arenas throughout the job.
+
+* Add each string before publishing its ID. Empty strings are valid.
+  Equal UTF-8 bytes get one zero-based ID. Failed additions return
+  4294967295 and leave all existing strings intact.
+* Find takes a byte slice and returns its ID or 4294967295 on a miss.
+  The lookup checks all bytes even for equal hashes. Pass a present
+  ID to text to copy the value and return its byte length. A short
+  destination receives no writes and the return is 4294967295.
+* The [theme consumer](shared/pool_test.lsrk) resolves an alias,
+  checks for a mode-dependent value and copies a constant. Keep IDs
+  in their originating pool. Release both arenas with the job.
+
 * `cl_theme_begin` starts with one mode and no entries. `cl_theme_add`
   takes a present name, optional role, default value, Forma kind (0
   through 8), inherited bit, span and ordered tuple values. Each text
@@ -340,7 +358,10 @@ with `cl_cli_row_find` and iterate from `row.places` through `next`.
 It emits one byte per physical StyleId. `cl_cli_row_controls` uses the
 [control traversal](design_rows/control_roles.lsrk) and [host diagnostics](design_rows/diagnostics.lsrk).
 Supply attribute, leaf, class, element, target and role slices with
-5, 3, 4, 7, 6 and 3 words per row respectively. Output triples hold
+5, 3, 4, 8, 6 and 3 words per row respectively. Element words are
+the tag bounds, attribute bounds, line, first positional expression,
+parent and exclusive end of the positional expression range. Supply
+an empty range for a button with no positional arguments. Output triples hold
 warning kind, source span ID and cumulative message byte end.
 
 ### Mapped sites
@@ -1278,3 +1299,516 @@ scratch. For cl_fold_select lend the chosen branches, their candidate
 and input lists and the false branch expression to the sites selection
 walk. The new condition precedes both input lists. [The tests](shared/fold_sources_test.lsrk)
 cover source suppression, class overrides, repeated rows and rebasing.
+
+## Folded parameter probes
+
+Vendor [shared/param_folded.lsrk](shared/param_folded.lsrk), the frozen
+[types.lsrk](types.lsrk), [folding.lsrk](vendor/forma/shared/folding.lsrk),
+[checksum.lsrk](vendor/base/checksum.lsrk) and
+[table.lsrk](vendor/base/table.lsrk) together. The params group owns
+the following buffers for one checked design generation.
+
+* Pass the intact `FormaFoldings` book and its byte loan to
+  `cl_folded_index`. Select the exact design and override probe IDs.
+  Provide two u32 buckets per value or icon in the selected fold.
+  A zero header means absent, refused or short. Only finished probes
+  are eligible. A short bucket loan is unchanged. For a refused probe
+  read the diagnostics with the Forma error accessor.
+* Keep the returned `ClParamFolded`, the buckets and the book together.
+  `ClFolded.tokens` and `ClFolded.icons` are starts in that loan.
+  `cl_folded_find` selects the first matching value by name and tuple.
+  Use tuple u32 max for icon membership. A miss returns zero. A hit
+  returns the exact Forma row offset, including the original numeric
+  bits, kind and CSS. No text conversion precedes the range comparison.
+  Release the index with its generation.
+* For each `folded_in` call, use one immutable UTF-8 pool for parameter
+  and override names. Pass (byte start, byte count, span ID) triples
+  to `cl_folded_overrides`, with two u64 words per distinct override
+  or more. Give it private storage, discard that table on false and
+  retry with enough slots. A duplicate keeps the first span.
+  `cl_folded_site` takes the same pool, table, a parameter name range,
+  the default span and a written span or u32 max. Its low word is the
+  chosen span. Its high word is one when the parameter needs range
+  checking and zero when the separate written-value pass checks it.
+  All ones indicates an invalid lookup. The written span takes priority.
+
+The [probe cases](shared/param_folded_test.lsrk) include an interleaved
+icon, shared names, collisions, negative zero and duplicate overrides.
+The upstream Forma producer still has to check the materialized design.
+
+## File token caches and row candidates
+
+Import [file_tokens.lsrk](shared/file_tokens.lsrk) with types, design,
+the syntax document loan and their dependencies. Run
+`stage_file_tokens(work)` in [oracle/shared.py](oracle/shared.py) for
+the token_ops sibling. It selects the original declarations for
+params, tags, state parsing, Forma, base cursors and style admission
+from the same production sources as the combined library.
+[The consumer](shared/file_tokens_test.lsrk) shows both params calls.
+
+* Call `cl_file_tokens_new` once for an authored file and its carried
+  rows handle. Use the same nonzero generation for the syntax lease
+  and design state. The cache and byte arena belong to this job.
+  Both lazy handles start at u32 max. Initializing one leaves the
+  other untouched.
+* At design phase two, call `cl_file_tokens_names` with declaration
+  pairs in design order and the matching Forma kind bytes. Each pair
+  has two little-endian u32 lengths followed by key and value bytes.
+  Provide two selection words per declaration and temporary space for
+  the resulting pairs. The params operation selects original ordinals,
+  skipping param names. An eligible motion fold zips the two inputs.
+  A fresh check with different counts preserves names with empty kinds.
+  Failure publishes nothing and rolls back appended bytes.
+* After publication use `cache.at(file.source.tokens)` for the designed
+  and parsed flags. `cl_file_tokens_read` copies the saved pairs into
+  scratch and returns the length or u32 max. Give only that prefix to
+  `cl_var_tokens_rewrite` and `cl_var_tokens_refusal`. For the latter,
+  `cl_file_token_kinds` takes the original attribute and tags expression
+  loan. Its result has the same length convention. It strips one syntax
+  state, handles motion and fonts, then selects the kinds admitted by
+  any physical row. The keys follow Forma order with empty values.
+* Pass the used triples from `cl_var_tokens_scan(own: true)` and the
+  same syntax document to `cl_file_tokens_own`. Reserve two u32 buckets
+  per triple. Retain the initialized buckets, cells and entries unchanged
+  for this file. `cl_file_literal_find` returns the first matching span
+  node or u32 max. Line, start and end column and source identify a
+  span. Changing occurrence alone keeps a match. Discard these loans
+  on a generation or revision change.
+
+## Element attribute callback
+
+Use [element_attrs.lsrk](shared/element_attrs.lsrk) with the original
+syntax document and contract-types checked siblings. The
+[example](shared/element_attrs_test.lsrk) opens the syntax tables and
+publishes a file before reading a component view.
+
+1. Supply the view's node IDs in order, for example from repeated
+   cs_component_view calls. Give `cl_element_begin` empty request
+   storage, a live document and either an empty checked slice for a
+   plain view or the seven-word sealed checked loan for its expansion.
+   Phase one means the entire traversal succeeded. Its count covers
+   Element attributes only, in preorder. Use arguments stay outside the
+   callback. Each row has its parent, local ordinal and full CsAttrView.
+2. Keep the entries, links, cells and text pools alive. Supply each
+   `cl_element_reply` in order with the current lease and index.
+   A changed value needs a separate syntax Attr, with the original name,
+   site and written flag. Use u32 max for unchanged. Supply zero or more
+   pairs of syntax span node and job string ID. A refusal ignores all
+   its proposals. Failed allocation rolls back only the pending reply.
+   Keep the private fallback arena until the whole pass is committed.
+3. Give `cl_element_publish` a copy of the input lease and an empty
+   destination arena. On success phase two exposes the accepted rows
+   and their fallback ranges. Only a nonzero changed count produces a
+   new document revision. Retain the same expansion and type handles
+   with the new entry table. The original entries remain available.
+   Use separate attribute IDs per occurrence and private replacement
+   IDs. The writer refuses conflicting aliases and uses the syntax
+   owner's cycle check. Distinct attributes can share an expression.
+   The caller still selects carried candidates, computes replacement
+   bodies and deduplicates fallback spans across accepted attributes.
+
+## Parameter source parts and scoped text visits
+
+Use [param_visit.lsrk](shared/param_visit.lsrk) with the syntax
+document, [occurrence index](shared/syntax_index.lsrk) and its
+occurrences dependency. For a sibling build call stage_param_visit
+in [oracle/shared.py](oracle/shared.py) with the scratch directory
+and the library from params/oracle/join.py. It selects the original
+word scanner, token spelling, scope formatter and byte helpers into
+rewrite_ops.lsrk. The production join already supplies those bodies.
+
+1. For one image source lend the action prefix returned by
+   [cl_params_parts](params/parts.lsrk), the same syntax revision and
+   the source expression's occurrence index to cl_param_source_parts.
+   Use an empty Arena[ClParamPart]. Each result names one complete
+   subtree by a half-open occurrence range. A data subject is a
+   computation. Symbols can carry values. The view walk skips URLs.
+   Set everything for the all-reads walk to receive URLs as data.
+   Bad lengths, invalid branch actions and interrupted appends leave
+   the result empty.
+2. At a literal or template text call cl_param_at with that part,
+   the current occurrence, the component ID and the inherited bits
+   from [cl_params_visits](params/visits.lsrk). Bit zero permits a
+   value and bit one marks a quoted hole. Flags hold the left and
+   right glue bits and initial quote at bit eight. A stale selection
+   returns generation zero. For a plain default or option use
+   ClParamAt with its original span, value true, quoted false and
+   zero flags.
+3. Pass cl_param_visit the matching generation and component, the
+   effective identity, concatenated declared names and their exclusive
+   byte ends. An explicit empty identity stays empty. Supply a hits
+   buffer for the quote and two words per match, a private output
+   buffer and an Arena[ClParamIssue]. The returned length selects the
+   replacement text. On 4294967295 discard the scratch bytes. Earlier
+   issues survive and the failed visit publishes none.
+4. Keep each original literal with its issues. Use cl_param_message
+   with the display name and original text, a place buffer and a
+   message buffer. Emit the value issues in encounter order as
+   forma-param-unknown, then the computation issues as
+   forma-param-scope, at their saved spans. Each output is a byte
+   length or 4294967295. See [the cases](shared/param_visit_test.lsrk).
+
+## Collection diagnostic arguments
+
+Import ClCollectionArgs, cl_collection_args and cl_collection_report
+from [collection_args.lsrk](shared/collection_args.lsrk). Stage
+collection_ops.lsrk with stage_collection_args from oracle/shared.py.
+Use [messages.lsrk](shared/messages.lsrk), types.lsrk and base text
+beside it. The parent already contains both source groups.
+
+Pass the packed cl_check_collection or cl_col_axis refusal, generation,
+row flag, inferred key kind and keep-mounted kind to cl_collection_args.
+For later template, nested and inset checks use codes 27–34 from
+[the collection formatter](collections/refusals.lsrk), with the
+zero-based authored attribute ordinal in the high word when relevant.
+The caller owns one pending record per refusal. Skip a successful check.
+
+cl_collection_report accepts six span words per site. Supply the syntax
+ID followed by the five ClDiagnostic coordinates, first for the container,
+then the key, then every authored attribute. Supply concatenated attribute
+names and exclusive byte ends in that order. Also pass the tag, key type
+display bytes and a private message scratch slice. The selected ID and
+text go into the job's ClMessage and byte arenas with the original span.
+
+* Missing bounds and template errors use the container. Typed reorder
+  errors use the key. Attribute errors retain the exact occurrence.
+* Edge events use cl_vocab_collection_edge_refusal. The remaining
+  messages use cl_col_refusal. The [consumer cases](shared/collection_args_test.lsrk)
+  compare all 34 public IDs against the group adapter mapping.
+* Success returns the message index and consumes the pending code.
+  On 4294967295 discard the scratch contents. Both arenas and the
+  pending record retain their previous values for retry.
+
+## Active element and target
+
+Import ClElementScope, ClTargetFrame, ClTargetChoice and the
+cl_target functions from [element_scope.lsrk](shared/element_scope.lsrk).
+Stage types, pool, base text and checksum. Use stage_element_scope(work)
+in oracle/shared.py for element_ops.lsrk, which selects the original
+attributes, controls and tags operations for the sibling consumer.
+
+* Begin with the job generation and builder ID. Use one empty
+  Arena[ClTargetFrame] per scope. Enter with the active parent
+  (4294967295 at the root), element, surface instance, fonts,
+  ClTyping, tag and control IDs from the job's pool, and the admitted
+  binding range. Use 4294967295 for an absent control. A failed
+  enter leaves the parent active and returns the absent ID.
+* Pass the active ID and the borrowed tag and control bytes to
+  cl_target_current before reading the frame. Use an empty control
+  slice when absent. On success the frame lends its element, instance,
+  fonts, typing and binding range to typed_value and check_style.
+* cl_target_select first dispatches the six special binding routes,
+  then calls the valued target catalogue on its expression triples.
+  A missing frame in the reply means failure. Action zero is unknown,
+  1–6 are the cl_attrs routes, 7 selects a descriptor and 8 is an
+  empty style reset. ClAttrTarget.payload holds the catalogue ordinal.
+  Call cl_tags_entry to read its bytes again. Apply the attribute
+  group's inherited filter and title override at their normal stages.
+* cl_target_handler re-reads the selected event into the event loan.
+  It runs the early control-specific checks before action lookup.
+  cl_target_placeholder uses the same resolved control for field
+  checks. The group operations retain their result conventions.
+  Leave only the active frame. Its parent becomes current again.
+  Keep frame IDs and their pool private to the job until release.
+
+## Layout and style host traversal
+
+Import cl_host_targets and cl_host_walk from shared/host_rows.lsrk,
+alongside shared/views.lsrk. For direct imports use
+`stage_host_rows(work, service_source())` from oracle/shared.py
+to stage host_ops.lsrk. The production join uses the group sources.
+
+* Give cl_host_targets the name bytes and the first three words per
+  target from cl_icons_targets. It appends each name and Target::described
+  after start in the shared text loan. Allow origins scratch for the
+  concatenated origin strings of the largest target. The returned end
+  bounds text and each output quartet holds name and description bounds.
+  The input may be empty. Reserve 4294967295 as the failure result.
+* Call cl_host_walk on a sealed ClViewRow component. For element
+  source ID i, elements[4*i..4*i+4] holds tag byte bounds and the
+  half-open range of own attributes. Supply the original five-word
+  attributes, expression triples and class ranges for cl_control_roles_all.
+  Details have four words per original attribute in that order. Give
+  the two word offsets in the separate tags expression stream, line
+  and written bit. Both projections use the same UTF-8 loan.
+* Lend index scratch for the view width including lists and ids for
+  the largest expanded element. On success the high word counts nodes
+  and the low word counts projected attributes. An all-ones result
+  invalidates every output. Take five words per node, seven words per
+  attribute and one SVG containment byte per node. A branch has empty
+  tag bounds. List events have no output node. The attributes retain
+  original span IDs, including duplicates. Pass the resulting prefixes,
+  tag expression words and span coordinates to cl_style_hosts_undrawn.
+
+## Collection origin job
+
+Use shared/origin_job.lsrk with types.lsrk and the unmodified
+contract/types/shared/checked.lsrk. For an isolated import use
+`stage_origin_job(work, service_source())` from oracle/shared.py.
+The production join uses collections directly.
+
+1. Open a ClOriginJob with cl_origin_open after selecting a single
+   declaration. Use the same sealed CtFileLease, builder, origin
+   handle and private tables through the last completion. Use
+   4294967295 for an absent partition, callback or subject ID.
+2. cl_origin_prepare takes the collections read and sorted write
+   tables, one subject ID per write, and the original statement events
+   and span words. Lend 2n+1 read index words, three stack words per
+   nesting level, exactly 3+2w slot words for w writes, nine work
+   counters, drafts and at least four bucket words. Failure leaves
+   the job unpublished. On code 1 use slots[0] for the refusal span.
+   On success use slots[1] for Add and job.named for the outcome count.
+3. cl_origin_named returns the write ordinal above the interned result
+   name in first-use order. The all-ones value means missing. Keep both
+   slot planes with the sealed tables. cl_origin_read writes the subject
+   instructions. cl_origin_draft returns the type ID below a fresh bit.
+   On u64 maximum minus one keep drafts, double the bucket count and
+   retry with a fresh zeroed index. On maximum discard the attempt.
+   Drop the job on a failed append to the builder.
+4. Call cl_origin_finalize with the generation, builder, serial and
+   completion 4294967295. Status 3 lends the same private Plan to the
+   pending callback exactly once. Complete with zero for success or a
+   nonzero error handle. A cancellation during a loan also waits for
+   this reply. Status 1 publishes job.refusal, 4 discards the job and
+   5 rejects a stale or repeated request. Only zero admits the header.
+5. cl_origin_header consumes the six window words and the order and
+   authority selection once. Lend eight output bytes and nine work
+   counters. Use the result with Plan's checked CollectionPlan operation
+   when published. No encoded account is available from the header alone.
+
+## Dataset binding writer
+
+Import shared/dataset_writer.lsrk and the same Plan records and
+ClBindingBatch as the binding pass. For standalone imports use
+`stage_dataset_writer(src, work, service_source())` from oracle/shared.py
+with the staged bindings, records, rows and tables siblings.
+
+* Give cl_dataset_bindings a fresh meta buffer and no prior replies.
+  Call cl_dataset_write_begin on status 3, or 0 for an empty row.
+  Retain its selected key bytes and immutable order throughout the call.
+  Keep a fresh body, label and patch arena with the writer. Revision
+  identifies the checked type table. Generation, builder and scope
+  identify the lowering job.
+* In phase 1 call cl_dataset_write_key with the Plan's string pool.
+  The result is the attribute to compile or 4294967295 on failure.
+  In phase 2 emit that expression on the writer's PlanAsm and body
+  with the same labels and patches. Leave off Return and retain the
+  updated assembler. Call cl_dataset_write_reply with the actual type
+  ID. Status 3 requests another key, 0 permits finishing, 1 preserves
+  a compile error or invalid scalar, 5 rejects a stale reply.
+* In phase 3 call cl_dataset_write_finish with the same private
+  builder's code pool and element batch. It writes NativeProps, fixes
+  label references, appends Return and interns the body. The result
+  names the admitted Code. Phase 4 has already attached property 219.
+  Phase 0 drops the private attempt. Publish the entire element batch
+  once with cl_admit_bindings and use plan_builder_node_attached to
+  consume its range.
+
+## Vocabulary and style hints
+
+Use shared/hints.lsrk and the frozen types sibling. For isolated
+imports generate hint_ops.lsrk with
+`stage_hints(work, service_source())` from oracle/shared.py.
+
+* cl_hint_tag returns the original tag descriptor for a builtin or
+  module. Zero means absent. cl_hint_open returns the data or module
+  note when applicable. It asks transforms for the module predicate.
+* cl_hint_refusal takes the original name and five span words.
+  Lend payload of at least four bytes plus the name, two diagnostic
+  buffers and storage for the combined message table and output.
+  It creates the synthetic written Boolean, calls both lint providers
+  and removes duplicate hints. A returned length of 4294967295 means
+  failure. Discard all scratch on failure.
+* cl_hint_class accepts the same style, name, text and expression
+  triples as cl_styles_class_check. It resolves placeholder, CSS and
+  active migration requests directly. Lend separate hint and output
+  space. Zero accepts. Kind 4 in the high word reports a refusal
+  with ID, NUL and message in the low word's byte range. An all-ones
+  result invalidates the loans.
+
+## Scale columns
+
+Use shared/scale_batch.lsrk with types.lsrk and the scale_ops.lsrk
+sibling from `stage_scale_batch(work, service_source())` in
+oracle/shared.py. The main library already joins those definitions.
+
+* Start cl_scale_new on the current design generation. Declare each
+  name with cl_scale_declare. cl_scale_lookup borrows this prefix for
+  cl_scale_values. The prefix is immutable after the first tuple.
+  Lend a fresh batch for each token, one stable byte buffer and an
+  empty Arena[ClScaleValue]. Drop them together.
+* Use cl_scale_input with the same generation, a span ID and kind
+  0 for other, 1 length, 2 box shadow or 3 text shadow. Pass the
+  original UTF-8 bytes to cl_scale_by_column. Each successful call
+  adds one row. The range source to columns holds the authored value
+  and columns to end holds the column pairs. Each pair takes eight
+  length bytes plus both strings, including the initial tuple pair.
+  A false return leaves the arena and committed prefix unchanged.
+* Lend request space for the input, four plan words and one reply per
+  fold. Allow one fold for a length or input bytes divided by eight
+  for a shadow. Add six bytes per fold to the input size for expr
+  and 64 per fold for css. Size scratch for the larger of expr plus
+  32 and css. Discard these temporary buffers after the call.
+* cl_scale_distinct returns a count of range pairs relative to
+  data.tail(batch.declared). cl_scale_location writes the first
+  matching tuple's host list. A row with status 1 failed a fold
+  and status 2 failed the shadow codec. Its column is zero-based.
+  Pass the row to cl_scale_message with paint space for its invalid
+  text. The message ID is forma-kind for a length and
+  forma-base-expression for a shadow. Zero bytes means no refusal.
+  A query result of 4294967295 means invalid input or short storage.
+
+## Keyframe names and timing tokens
+
+Import shared/frame_names.lsrk with the unchanged Forma folding
+and Plan records and builder siblings. Generate motion_name_ops.lsrk
+with `stage_frame_names(work, service_source())` in oracle/shared.py.
+
+* Use one cl_frame_names per generation and private Plan builder.
+  Pass cl_motion_load the immutable Forma book, bytes, design and
+  probe of the checked motion input. Keep the token buffer through
+  substitution. Lend its first size bytes to the params and graphics
+  readers. A short buffer leaves the handle unpublished.
+* Use cl_motion_reserve before lowering each declaration. Retain the
+  same name storage and three words per declaration until the job
+  ends. Zero reserves the declaration. A positive diagnostic length
+  reports a duplicate. All ones refuses the request.
+* Pass cl_motion_admit the outstanding span, original generation and
+  builder, cl_svg_declare_keyframes result and rendered bytes. Cancel
+  after an earlier diagnostic. Status 1 drops that declaration, 2
+  requires discarding the private builder and 3 leaves a pending
+  request for a corrected reply. Status 0 commits the Plan row and
+  publishes the name and property mask. Keep names through end and
+  decls through three times count for cl_svg_motion. cl_motion_find
+  returns the property mask or all ones for an unknown name.
+
+## Motion substitution and sites
+
+Use shared/timing_sites.lsrk with types, the syntax document, the
+shared syntax index and occurrences. Generate timing_ops.lsrk with
+`stage_timing_sites(work, service_source())` from oracle/shared.py.
+
+* cl_timing_begin takes the published syntax lease, builder ID and
+  byte size of the immutable timing table. Start three empty arenas
+  for ClTimingEdit, ClMotionSite and token offset words.
+* Call cl_timing_visit in source order for each ClSyntaxUse attribute.
+  Lend the same entries, cells, ranges, edges and text used to build
+  that index. A component name string ID denotes a read-only argument
+  with variable names already resolved. Otherwise pass 4294967295.
+  Lend one offset word plus the number of timing tokens and output
+  space for all rewritten text, including temporary argument text.
+* A failed visit restores all three arena lengths and the committed
+  byte bound. Each edit addresses its occurrence and either the
+  template part node or 4294967295 for a string. The edit borrows
+  the half-open byte range start to end. A site's tokens field points
+  at its count, followed by that many pair offsets in the timing table.
+* Bind cl_timing_publish to the admitted plan and original lease
+  before releasing the source revision. Publish replacement bodies
+  through the params edit batch. Keep the original site, span and
+  token tables alive while consumers read the plan.
+
+## Atom style state
+
+Use shared/atom_rows.lsrk with types.lsrk and atom_ops.lsrk from
+`stage_atom_rows(work, service_source())` in oracle/shared.py.
+Give each declaration a paint ID, a state loan of 13 words plus
+four per paint row, byte storage and a measurement arena. Retain the
+committed prefix when growing either loan. Use cl_atom_begin once.
+
+* Call cl_atom_prepare with a ten-word plan and output scratch. The
+  high word is 1 after successful storage, 2 for a pending color
+  check, 3 for a parser diagnostic. The low word is the byte count.
+  All ones refuses storage. For a color request, plan[1] selects
+  the key suffix and plan[2] and plan[3] give the first ID and count.
+  Preserve the same plan and payload until cl_atom_color consumes
+  the result under the same generation, paint, attribute and span.
+* cl_atom_measure returns a measure's source span. Fields 1 through
+  3 store length in the high word and arena offset in the low word.
+  Field 4 stores binary64 width bits. Field 5 stores the style bit.
+  cl_atom_paint_rows lends the binary literal stream in state order.
+* Call cl_atom_size to size the output of cl_atom_pack. On success
+  pass the bytes to cl_styles_atom_insert. A width error retains
+  the original width span. Phase 2 is a failed declaration, phase 3
+  a packed one. Throw away the loans after registry publication.
+
+## Vocabulary generation and editor checks
+
+Import ClProfile from types.lsrk and the following operations from
+shared/vocabulary_job.lsrk. The consumer in oracle/shared.py stages
+vocabulary_ops.lsrk from the existing scanner and schema operations.
+
+* cl_render_vocabulary takes tags.rs and two mutable byte slices.
+  The first holds a candidate list and the second holds vocab.rs.
+  With the pinned schema, lend 32768 and 17461 bytes respectively.
+  A nonzero high word is the source line of the scanner error.
+  The low word gives its reason (1 pattern, 2 capacity, 5 malformed
+  or missing lookup). With high word zero, the low word gives the
+  length or all ones on refusal. Only persist a successful result.
+  The pinned schema supplies all defaults, hosts and image IDs.
+* cl_editor_begin takes a generation, source and optional asset root
+  (all ones for absent). Stage 0 parses, 1 checks types with tags::style,
+  2 checks analysis and 3 lowers the checked program with the analysis
+  and root. Use Web without site capture or a warning sink. Keep all
+  three handles alive through the lowering reply.
+* cl_editor_reply takes the same generation, source and pending stage.
+  A successful reply supplies a live handle and no messages. An error
+  supplies an absent handle and one message ID for stages 0 through 2
+  or the ordered lower_all diagnostics for stage 3. Stage 4 is success.
+  At stage 5 consume the first and count range from the diagnostics
+  arena. Keep the text backing those IDs alive until display. On false
+  the owner can correct the reply or enlarge the arena and retry.
+
+## Owner operations verified at 31a620780c
+
+* Use [component_lookup.lsrk](vendor/contract/types/shared/component_lookup.lsrk)
+  beside lexical, inferred and checked. ct_component_begin reserves
+  frame zero. ct_component_scope takes six counts in prop (including
+  inject), slot, derive, resource, mutation and action order. Insert
+  two synthetic pairs just before actions. Use ct_component_find
+  and ct_component_child on that directory. ct_infer_occurrence
+  returns a type, all ones for missing, 4294967294 for failed or
+  4294967293 for invalid or conflicting data. Use the same scope
+  when publishing a missing check.
+* Stage [probe.lsrk](vendor/forma/shared/probe.lsrk) with
+  [forma_probe_kernel.lsrk](vendor/forma/shared/forma_probe_kernel.lsrk)
+  and Forma's existing design, folding, materialize, forma_parser
+  and forma_types. Use the owner's [probe recipe](../../forma/EXPORTS.md#running-the-checker-for-lower).
+  Pass the selected design and override probe IDs, materialized
+  rows, bindings and vocabulary into forma_check_probe. On zero,
+  grow storage and retry. A published error header has no fold.
+  Use the previous length of the folding arena only upon success.
+* Use the resolve entry in [api.lsrk](collections/vendor/kernel/style/api.lsrk)
+  beside the consumer. ks_theme_table takes a distinct generation
+  handle. ks_theme_put uses six words per row and borrows name and
+  value bytes. Keep the thread ID and KsThemeBinding for the matching
+  ks_theme_restore after ks_theme_bind. Use ks_theme_role_named or
+  ks_theme_color with the actual profile table. ks_theme_color_reason
+  gives the first failure. The parent stages this bundle once.
+* [plan.lsrk](vendor/plan/shared/plan.lsrk) imports the same records as
+  the builder. Keep the opened plan, declaration, sites and source
+  data alive through plan_collection_save, plan_collection_save_paged
+  or plan_collection_save_account. Supply the related text ranges,
+  paging data or account partition for the last two. Follow the
+  [owner's collection calls](../../plan/EXPORTS.md) and retain the
+  ordered origin projection. An unsuccessful save publishes no bytes.
+
+## Authored guard resources
+
+Use [guard_names.lsrk](shared/guard_names.lsrk) with the syntax
+document and guard_ops.lsrk staged by oracle/shared.py. The helper
+takes the immutable CsAstLease, matching generation and revision,
+the original Expr ID, and the six exact prefixes of the checked
+postorder document. Use the authored File before substituting
+expanded nodes. Supply a separate mutable u64 workspace and a
+mutable byte destination. On a normal return, lend that many bytes
+to cl_routes_guard_row as requested. The format is the attribute
+stream with opaque kind, name length, zero value length and name
+bytes. The names are unique in syntax order. Plan order belongs to
+the group consumer.
+
+All ones rejects a stale or invalid document, including a failed
+document index. 4294967294 requests a larger work or output loan.
+Neither refusal publishes bytes. The private syntax reader makes
+the row-to-offset list first. Its bump cursor starts at 2 within
+this call. Discard the workspace after use. The scope, resource
+and derive traversal is the syntax owner's unmodified K code.

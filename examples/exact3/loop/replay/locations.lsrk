@@ -1,0 +1,118 @@
+// The immutable input starts with four little-endian words: flag bits
+// (revision, required), then spans of old path, new path and revision.
+// Every span indexes input itself. Result 0 selects the optional empty
+// old path. 1 and 2 select an actual file. 3 and 4 refuse the pair.
+fn lo_replay_finish(edit state: Slice[u64], status, code: u32) -> u32:
+	state[0]=0
+	state[11]=as_u64(status)
+	state[16]=as_u64(code)
+	if status==1: state[15]=as_u64(code)
+	return 0
+
+fn lo_replay_request(edit state: Slice[u64], op, flag, start, len, output, room: u32) -> u32:
+	state[0]=as_u64(op)
+	state[1]+=1
+	state[4]=as_u64(flag)
+	state[7]=as_u64(start)
+	state[8]=as_u64(len)
+	state[9]=as_u64(output)
+	state[10]=as_u64(room)
+	state[11]=4
+	state[13]+=1
+	return op
+
+fn lo_replay_append(edit dst: Slice[u8], at: u32, src: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	for i in 0..<src.len: dst[at+i]=src[i]
+	return at+src.len
+
+fn lo_replay_argv(edit dst: Slice[u8], rev, a, b: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let start=lo_replay_append(edit dst:, at: 0, src: b"git\x00ls-tree\x00-z\x00")
+	let end=lo_replay_append(edit dst:, at: start,src: rev)
+	let files=lo_replay_append(edit dst:, at: end, src: b"\x00--\x00")
+	let next=lo_replay_append(edit dst:, at: files,src: a)
+	dst[next]=0
+	return lo_replay_append(edit dst:,at: next+1,src: b)
+
+fn lo_replay_present(listing, name: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var start: u32=0
+	while start<listing.len:
+		var end=start
+		var tab=listing.len
+		while end<listing.len:
+			if listing[end]==0: break
+			if listing[end]==9 and tab==listing.len: tab=end
+			end+=1
+		if tab<end and tab-start>=12 and end-tab-1==name.len:
+			if listing.eq_at(tab+1,name) and (listing.eq_at(start,b"100644 blob ") or listing.eq_at(start,b"100755 blob ")): return true
+		if end==listing.len: break
+		start=end+1
+	return false
+
+fn lo_replay_path(input: Slice[u8], slot: u32) -> u64:
+	return input.read_u64_le(slot*8)
+
+// Start and resume only operation 1 (Locations). The replay and layout
+// entries are synchronous. Callback flags 3/4/5 are read, listing and
+// show. A successful read or show transfers the host string as a whole.
+// Only the listing needs a byte loan. No open handle survives a step.
+@export_abi
+pub fn lo_replay_step(action: u32, operation: u32, input: Slice[u8], edit state: Slice[u64], edit bytes: Slice[u8], reply: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if state.len<18: return 0
+	if action==0:
+		for i in 0..<18: state[i]=0
+		if operation!=1 or input.len<32: return lo_replay_finish(edit state:,status: 1,code: 6)
+		if input.read_u64_le(0)>3: return lo_replay_finish(edit state:,status: 1,code: 6)
+		for i in 1..<4:
+			if not lo_replay_fits(span: lo_replay_path(input:,slot: i),capacity: input.len): return lo_replay_finish(edit state:,status: 1,code: 6)
+	else:
+		if state[0]==0: return 0
+		if action==2: return lo_replay_finish(edit state:,status: 2,code: 0)
+		if action!=1 or reply.len<6 or reply[0]!=state[1] or reply[3]!=state[2] or reply[4]!=state[3]: return as_u32(state[0])
+		if reply[2]!=0: return lo_replay_finish(edit state:,status: 1,code: 5)
+	let flags=input.read_u64_le(0)
+	let old=lo_replay_path(input:,slot: 1)
+	let new=lo_replay_path(input:,slot: 2)
+	let revision=lo_replay_path(input:,slot: 3)
+	let a=input.tail(as_u32(old>>32)).take(as_u32(old))
+	let b=input.tail(as_u32(new>>32)).take(as_u32(new))
+	let rev=input.tail(as_u32(revision>>32)).take(as_u32(revision))
+	let phase=state[4]
+	if phase==0:
+		if (flags&1)==0:
+			return lo_replay_request(edit state:,op: 6,flag: 1,start: as_u32(old>>32),len: a.len,output: 0,room: 0)
+		let need=as_u64(a.len)*2+as_u64(b.len)*2+as_u64(rev.len)+512
+		if need>as_u64(bytes.len):
+			state[6]=need
+			return lo_replay_request(edit state:,op: 1,flag: 0,start: 0,len: 0,output: 0,room: 0)
+		let n=lo_replay_argv(edit dst: bytes,rev:,a:,b:)
+		return lo_replay_request(edit state:,op: 20,flag: 4,start: 0,len: n,output: n,room: bytes.len-n)
+	if phase==1:
+		state[17]=reply[1]
+		return lo_replay_request(edit state:,op: 6,flag: 2,start: as_u32(new>>32),len: b.len,output: 0,room: 0)
+	if phase==3 or phase==5:
+		state[12]=reply[1]
+		let file=as_u32(state[16])
+		return lo_replay_finish(edit state:,status: 0,code: file)
+	var choice: u32=0
+	if phase==2:
+		choice=lo_replay_resolve(old: state[17]==1,new: reply[1]==1,required: true)
+	else:
+		if reply[5]>state[10]: return lo_replay_finish(edit state:,status: 1,code: 6)
+		let listing=bytes.tail(as_u32(state[9])).take(as_u32(reply[5]))
+		choice=lo_replay_resolve(old: lo_replay_present(listing:,name: a),new: lo_replay_present(listing:,name: b),required: (flags&2)!=0)
+	if choice==0: return lo_replay_finish(edit state:,status: 0,code: 0)
+	if choice>2: return lo_replay_finish(edit state:,status: 1,code: choice)
+	state[16]=as_u64(choice)
+	let word=lo_replay_path(input:,slot: choice)
+	if phase==2:
+		return lo_replay_request(edit state:,op: 20,flag: 3,start: as_u32(word>>32),len: as_u32(word),output: 0,room: 0)
+	let head=lo_replay_append(edit dst: bytes,at: 0,src: b"git\x00show\x00")
+	let last=lo_replay_append(edit dst: bytes,at: head,src: rev)
+	bytes[last]=58
+	let path=input.tail(as_u32(word>>32)).take(as_u32(word))
+	let n=lo_replay_append(edit dst: bytes,at: last+1,src: path)
+	return lo_replay_request(edit state:,op: 20,flag: 5,start: 0,len: n,output: 0,room: 0)

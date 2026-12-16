@@ -6,6 +6,7 @@ import sys
 import tempfile
 import time
 from reference import grammar_flags
+from products import compare_api
 
 work=Path(sys.argv[1]).resolve()
 rust=Path(os.environ['RUST_TREE']).resolve()
@@ -39,7 +40,7 @@ def invoke(kind):
         proc.returncode=os.waitstatus_to_exitcode(status)
         assert proc.returncode==0
     files={p.name:p.read_bytes() for p in dest.iterdir()}
-    assert len(files)==4 and files.pop('format.rs')
+    assert len(files)==4 and files['format.rs']
     return elapsed,usage.ru_maxrss*(1 if sys.platform=='darwin' else 1024),files
 
 print('stock_ns,hosted_ns,stock_rss_bytes,hosted_rss_bytes')
@@ -48,5 +49,6 @@ for i in range(32):
     if i%2: order.reverse()
     pair={kind:invoke(kind) for kind in order}
     a,b=pair['stock'],pair['hosted']
+    compare_api(a[2].pop('format.rs').decode(),b[2].pop('format.rs').decode())
     assert a[2]==b[2]
     if i: print(a[0],b[0],a[1],b[1],sep=',',flush=True)

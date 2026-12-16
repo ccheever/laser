@@ -1,0 +1,77 @@
+from "text.lsrk" import base_validate, base_find
+
+fn at_fields_append(edit buf: Arena[u8], s: Slice[u8]) -> bool:
+	facets fuel
+	for i in 0..<s.len:
+		if not buf.push(s[i]): return false
+	return true
+
+fn at_fields_output(buf: Arena[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if buf.len>dst.len: return -as_i64(buf.len)
+	for i in 0..<buf.len: dst[i]=buf.at(i)
+	return as_i64(buf.len)
+
+fn at_fields_log(report: Slice[u8], edit buf: Arena[u8]) -> bool:
+	facets fuel
+	if base_validate(s: report)!=as_u64(report.len): return false
+	var pos: u32=0
+	while pos<report.len:
+		let start=pos
+		while pos<report.len and report[pos]!=10: pos+=1
+		var end=pos
+		if pos<report.len:
+			if end>start and report[end-1]==13: end-=1
+			pos+=1
+		let line=report.take(end).tail(start)
+		if base_find(s: line, needle: b"UIKIT FIELD ", start: 0)>=0:
+			if not at_fields_append(edit buf:, s: line) or not buf.push(10): return false
+	return true
+
+fn at_fields_dir(base, test: Slice[u8], edit buf: Arena[u8]) -> bool:
+	facets fuel
+	return at_fields_append(edit buf:, s: base) and buf.push(47) and at_fields_append(edit buf:, s: test)
+
+fn at_fields_project(scheme: bool, edit buf: Arena[u8]) -> bool:
+	facets fuel
+	if scheme: return at_fields_append(edit buf:, s: b"/Observe.xcodeproj/xcshareddata/xcschemes/Observe.xcscheme")
+	return at_fields_append(edit buf:, s: b"/Observe.xcodeproj/project.pbxproj")
+
+fn at_fields_request(n: u32, root, base, test, id, swift, report: Slice[u8], edit buf: Arena[u8]) -> bool:
+	facets fuel
+	if n==0:
+		if not at_fields_append(edit buf:, s: b"mkdir\x00") or not at_fields_dir(base:, test:, edit buf:): return false
+		return at_fields_append(edit buf:, s: b"/Observe.xcodeproj/xcshareddata/xcschemes")
+	if n==1 or n==2:
+		if not at_fields_append(edit buf:, s: b"copy\x00") or not at_fields_append(edit buf:, s: root): return false
+		if not at_fields_append(edit buf:, s: b"/apple/tool/tests/dialog_access") or not at_fields_project(scheme: n==2, edit buf:): return false
+		if not buf.push(0) or not at_fields_dir(base:, test:, edit buf:): return false
+		return at_fields_project(scheme: n==2, edit buf:)
+	if n==3:
+		if not at_fields_append(edit buf:, s: b"write\x00") or not at_fields_dir(base:, test:, edit buf:): return false
+		return at_fields_append(edit buf:, s: b"/Observe.swift\x00") and at_fields_append(edit buf:, s: swift)
+	if n==6: return at_fields_log(report:, edit buf:)
+	if not at_fields_append(edit buf:, s: b"xcodebuild\x00-project\x00") or not at_fields_dir(base:, test:, edit buf:): return false
+	if not at_fields_append(edit buf:, s: b"/Observe.xcodeproj\x00-scheme\x00Observe\x00-derivedDataPath\x00") or not at_fields_dir(base:, test:, edit buf:): return false
+	if not at_fields_append(edit buf:, s: b"/build\x00-jobs\x006\x00-parallel-testing-enabled\x00NO\x00ARCHS=arm64\x00CODE_SIGNING_ALLOWED=NO\x00-destination\x00id="): return false
+	if not at_fields_append(edit buf:, s: id): return false
+	if n==4: return at_fields_append(edit buf:, s: b"\x00-quiet\x00build-for-testing")
+	return at_fields_append(edit buf:, s: b"\x00test-without-building\x00-only-testing:Observe/Observe/") and at_fields_append(edit buf:, s: test)
+
+// Supply the previous operation's error handle, or zero for success.
+// job = next stage, first error. Stage 7 is terminal. The operation
+// advances only after its entire request fits. Retry a short loan unchanged.
+@export_abi
+pub fn at_fields_xctest(edit job: Slice[u32], error: u32, root, base, test, id, swift, report: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if job.len!=2 or job[0]>=7: return -4294967296
+	if error!=0:
+		job[1]=error
+		job[0]=7
+		return 0
+	if base_validate(s: test)!=as_u64(test.len) or base_validate(s: id)!=as_u64(id.len): return -4294967296
+	var buf: Arena[u8]=arena_new(0)
+	if not at_fields_request(n: job[0], root:, base:, test:, id:, swift:, report:, edit buf:): return -4294967296
+	let wrote=at_fields_output(buf:, edit dst:)
+	if wrote>=0: job[0]+=1
+	return wrote

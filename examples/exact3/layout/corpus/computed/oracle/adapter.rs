@@ -14,27 +14,37 @@ pub fn names() -> Vec<&'static str> {
         .collect()
 }
 
-fn text(mut capacity: usize, mut call: impl FnMut(&mut [u8]) -> i64) -> String {
+fn text(capacity: usize, call: impl FnMut(&mut [u8]) -> i64) -> String {
+    page(capacity, call).expect("fixed-size scalar")
+}
+fn page(mut capacity: usize, mut call: impl FnMut(&mut [u8]) -> i64) -> Option<String> {
     loop {
+        if capacity > WINDOW {
+            return None;
+        }
         let mut buf = vec![0; capacity];
         match call(&mut buf) {
-            -1 => capacity = grow(capacity),
+            -1 => capacity *= 2,
             -2 => panic!("balanced repeat()"),
             -3 => panic!("repeat(count, tracks)"),
             -4 => panic!("capacity overflow"),
             n => {
                 buf.truncate(usize::try_from(n).unwrap());
-                return String::from_utf8(buf).unwrap();
+                return Some(String::from_utf8(buf).unwrap());
             }
         }
     }
 }
 pub fn expand(s: &str) -> String {
-    text(32 + s.len(), |dst| {
+    page(32 + s.len(), |dst| {
         k::lc_computed_expand_repeats(s.as_bytes(), dst).unwrap()
     })
+    .unwrap_or_else(|| expand_parts(s, WINDOW))
 }
 pub fn agree(a: &str, b: &str) -> bool {
+    if a.len().max(b.len()) > WINDOW {
+        return agree_parts(a, b, WINDOW);
+    }
     k::lc_computed_agree(a.as_bytes(), b.as_bytes()).unwrap()
 }
 pub fn measurement(bits: u32, percent: bool) -> String {
@@ -50,7 +60,8 @@ pub fn browser_value(values: &[Option<String>], row: usize) -> String {
     } else {
         values[style_index as usize].as_deref().unwrap_or_default()
     };
-    text(32 + item.unwrap_or_default().len(), |dst| {
+    let style = large_page(style);
+    page(32 + item.unwrap_or_default().len(), |dst| {
         k::lc_computed_browser(
             row as u32,
             item.is_some(),
@@ -60,11 +71,28 @@ pub fn browser_value(values: &[Option<String>], row: usize) -> String {
         )
         .unwrap()
     })
+    .unwrap_or_else(|| {
+        let raw = item.unwrap();
+        match k::lc_computed_long_value(row as u32, style.as_bytes()).unwrap() {
+            1 => expand_parts(raw, WINDOW),
+            2 => text(16, |dst| {
+                k::lc_computed_browser(row as u32, true, &[], style.as_bytes(), dst).unwrap()
+            }),
+            _ => raw.to_owned(),
+        }
+    })
 }
 pub fn browser(values: &[Option<String>]) -> Vec<String> {
+    let separate = || (0..72).map(|i| browser_value(values, i)).collect();
     let mut spans = Vec::new();
     let mut data = Vec::new();
     for value in values.iter().take(76) {
+        if value
+            .as_ref()
+            .is_some_and(|s| s.len() > WINDOW - data.len())
+        {
+            return separate();
+        }
         spans.push(data.len().try_into().unwrap());
         spans.push(
             value
@@ -76,16 +104,22 @@ pub fn browser(values: &[Option<String>]) -> Vec<String> {
         }
     }
     let mut ends = [0; 72];
-    let bytes = text(512, |dst| {
+    let bytes = page(512, |dst| {
         let n = k::lc_computed_browser_rows(&spans, &data, &mut ends, dst).unwrap();
         if n <= -1000 {
             let _ = &values[(-1000 - n) as usize];
         }
         n
     });
-    strings(bytes.as_bytes(), &ends)
+    match bytes {
+        Some(bytes) => strings(bytes.as_bytes(), &ends),
+        None => separate(),
+    }
 }
 pub fn difference(label: &str, i: usize, row: usize, a: &str, b: &str) -> String {
+    if i > u32::MAX as usize || label.len() + a.len() + b.len() + 96 > WINDOW {
+        return wide_difference(label, i, row, a, b);
+    }
     text(label.len() + a.len() + b.len() + 96, |dst| {
         k::lc_observe_disagreements(
             label.as_bytes(),
@@ -112,12 +146,6 @@ fn strings(bytes: &[u8], ends: &[u32]) -> Vec<String> {
         .collect()
 }
 
-fn grow(n: usize) -> usize {
-    let next = n.saturating_mul(2).min(u32::MAX as usize);
-    assert!(next > n, "capacity overflow");
-    next
-}
-
 pub fn engine(style: &BoxStyle, text: &TextStyle) -> Vec<String> {
     render(style, text, None)
 }
@@ -125,7 +153,24 @@ pub fn row(index: u32, style: &BoxStyle, text: &TextStyle) -> String {
     render(style, text, Some(index)).pop().unwrap()
 }
 fn render(style: &BoxStyle, text: &TextStyle, index: Option<u32>) -> Vec<String> {
-    let f = pack(style, text);
+    let separate = std::array::from_fn(|axis| large_grid(style, axis));
+    let f = pack_selected(style, text, separate);
+    if separate.contains(&true) {
+        let rows = index.map_or(0..72, |i| i..i + 1);
+        return rows
+            .map(|row| {
+                if (49..=52).contains(&row) && separate[(row - 49) as usize] {
+                    let (list, repeat) = grid_source(style, (row - 49) as usize);
+                    grid_parts(list, repeat)
+                } else {
+                    render_fields(&f, Some(row)).pop().unwrap()
+                }
+            })
+            .collect();
+    }
+    render_fields(&f, index)
+}
+fn render_fields(f: &Fields, index: Option<u32>) -> Vec<String> {
     let mut stack = vec![0; f.data.len()];
     let mut ends = [0; 72];
     let mut buf = vec![0; 512];
@@ -140,17 +185,16 @@ fn render(style: &BoxStyle, text: &TextStyle, index: Option<u32>) -> Vec<String>
         )
         .unwrap();
         match n {
-            -1 => buf.resize(grow(buf.len()), 0),
-            n if n <= -1000 => {
-                let v = &f.data[(-1000 - n) as usize..];
-                panic!("no decimal states the percentage AuthoredPercentage {{ coeff_lo: {}, coeff_hi: {}, exponent: {} }}",v[1],v[2],v[3] as i32);
-            }
+            -1 => buf.resize(buf.len() * 2, 0),
+            n if n <= -1000 => decimal_error(&f.data[(-1000 - n) as usize..]),
             -8 => panic!("index out of bounds: the len is 0 but the index is 0"),
             -9 => panic!("index out of bounds: the len is 1 but the index is 1"),
             n if index.is_some() => {
-                return vec![std::str::from_utf8(&buf[..usize::try_from(n).unwrap()])
-                    .unwrap()
-                    .to_owned()]
+                return vec![
+                    std::str::from_utf8(&buf[..usize::try_from(n).unwrap()])
+                        .unwrap()
+                        .to_owned(),
+                ];
             }
             _ => return strings(&buf[..usize::try_from(n).unwrap()], &ends),
         }
@@ -186,6 +230,9 @@ pub fn percentage_failures(write: fn(u16) -> BoxStyle, browser: &[(u16, String)]
         let debug = format!("{:?}", style.size[0]);
         let values = engine(&style, &TextStyle::default());
         let mut ends = [0; 2];
+        // The width spelling is bounded. An entire first window already
+        // distinguishes a longer browser value. The rest is verbatim.
+        let first = large_page(value);
         let mut buf = vec![0; 256];
         loop {
             let count = k::lc_computed_percentage_failures(
@@ -193,16 +240,19 @@ pub fn percentage_failures(write: fn(u16) -> BoxStyle, browser: &[(u16, String)]
                 &width,
                 debug.as_bytes(),
                 values[row].as_bytes(),
-                value.as_bytes(),
+                first.as_bytes(),
                 &mut ends,
                 &mut buf,
             )
             .unwrap();
             if count == -1 {
-                buf.resize(grow(buf.len()), 0);
+                buf.resize(buf.len() * 2, 0);
                 continue;
             }
             failures.extend(strings(&buf, &ends[..usize::try_from(count).unwrap()]));
+            if first.len() != value.len() {
+                failures.last_mut().unwrap().push_str(&value[first.len()..]);
+            }
             break;
         }
     }

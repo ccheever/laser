@@ -6,6 +6,8 @@
   "commands": [
     "laser --version",
     "rustc --version",
+    "rustc --edition=2021 -O oracle/debug.rs -o $WORK/escape_table",
+    "./escape_table",
     "laser build storage.lsrk --release --lean --emit-abi abi --static-lib libstorage.a --json",
     "laser build storage.lsrk --release --lean --target=wasm32 -o storage.wasm --json",
     "laser test replay.lsrk --pilot-fuel 50000000 --json",
@@ -17,25 +19,65 @@
     "./bench generate",
     "cargo test --offline --locked -p exact-loop --lib -- hourly::storage::tests:: hourly::log_tests:: --test-threads=2",
     "cargo test --offline --locked -p exact-loop --test hourly_prune -- --test-threads=2",
+    "laser build load.lsrk --release --lean --emit-abi abi --static-lib libload.a --json",
     "cargo test --offline --locked -p exact-loop --config profile.test.package.exact-loop.codegen-units=13 --lib -- hourly::storage::tests:: hourly::log_tests:: --test-threads=2",
     "cargo test --offline --locked -p exact-loop --config profile.test.package.exact-loop.codegen-units=13 --test hourly_prune -- --test-threads=2",
     "cargo test --offline --locked -p exact-loop --config profile.test.package.exact-loop.codegen-units=13 --lib --no-run --message-format=json",
     "$CARGO_TARGET_DIR/debug/build/exact-loop/9eb2e85982e28750/out/exact_loop-9eb2e85982e28750 --exact hourly::storage_ffi::storage_contract",
     "LO_STORAGE_DISABLE=lo_storage_capture_row $CARGO_TARGET_DIR/debug/build/exact-loop/9eb2e85982e28750/out/exact_loop-9eb2e85982e28750 --exact hourly::storage_ffi::storage_contract",
+    "LO_STORAGE_ANSWER=lo_storage_capture_row $CARGO_TARGET_DIR/debug/build/exact-loop/9eb2e85982e28750/out/exact_loop-9eb2e85982e28750 --exact hourly::storage_ffi::storage_contract",
+    "LO_STORAGE_DISABLE=lo_storage_debug $CARGO_TARGET_DIR/debug/build/exact-loop/9eb2e85982e28750/out/exact_loop-9eb2e85982e28750 --exact hourly::storage_ffi::storage_contract",
+    "LO_STORAGE_ANSWER=lo_storage_debug $CARGO_TARGET_DIR/debug/build/exact-loop/9eb2e85982e28750/out/exact_loop-9eb2e85982e28750 --exact hourly::storage_ffi::storage_contract",
     "LO_STORAGE_DISABLE=lo_storage_destinations $CARGO_TARGET_DIR/debug/build/exact-loop/9eb2e85982e28750/out/exact_loop-9eb2e85982e28750 --exact hourly::storage_ffi::storage_contract",
+    "LO_STORAGE_ANSWER=lo_storage_destinations $CARGO_TARGET_DIR/debug/build/exact-loop/9eb2e85982e28750/out/exact_loop-9eb2e85982e28750 --exact hourly::storage_ffi::storage_contract",
     "LO_STORAGE_DISABLE=lo_storage_failure_log $CARGO_TARGET_DIR/debug/build/exact-loop/9eb2e85982e28750/out/exact_loop-9eb2e85982e28750 --exact hourly::storage_ffi::storage_contract",
+    "LO_STORAGE_ANSWER=lo_storage_failure_log $CARGO_TARGET_DIR/debug/build/exact-loop/9eb2e85982e28750/out/exact_loop-9eb2e85982e28750 --exact hourly::storage_ffi::storage_contract",
     "LO_STORAGE_DISABLE=lo_storage_filename $CARGO_TARGET_DIR/debug/build/exact-loop/9eb2e85982e28750/out/exact_loop-9eb2e85982e28750 --exact hourly::storage_ffi::storage_contract",
+    "LO_STORAGE_ANSWER=lo_storage_filename $CARGO_TARGET_DIR/debug/build/exact-loop/9eb2e85982e28750/out/exact_loop-9eb2e85982e28750 --exact hourly::storage_ffi::storage_contract",
+    "LO_STORAGE_DISABLE=lo_storage_log_name $CARGO_TARGET_DIR/debug/build/exact-loop/9eb2e85982e28750/out/exact_loop-9eb2e85982e28750 --exact hourly::storage_ffi::storage_contract",
+    "LO_STORAGE_ANSWER=lo_storage_log_name $CARGO_TARGET_DIR/debug/build/exact-loop/9eb2e85982e28750/out/exact_loop-9eb2e85982e28750 --exact hourly::storage_ffi::storage_contract",
     "LO_STORAGE_DISABLE=lo_storage_message $CARGO_TARGET_DIR/debug/build/exact-loop/9eb2e85982e28750/out/exact_loop-9eb2e85982e28750 --exact hourly::storage_ffi::storage_contract",
+    "LO_STORAGE_ANSWER=lo_storage_message $CARGO_TARGET_DIR/debug/build/exact-loop/9eb2e85982e28750/out/exact_loop-9eb2e85982e28750 --exact hourly::storage_ffi::storage_contract",
     "LO_STORAGE_DISABLE=lo_storage_minimum $CARGO_TARGET_DIR/debug/build/exact-loop/9eb2e85982e28750/out/exact_loop-9eb2e85982e28750 --exact hourly::storage_ffi::storage_contract",
+    "LO_STORAGE_ANSWER=lo_storage_minimum $CARGO_TARGET_DIR/debug/build/exact-loop/9eb2e85982e28750/out/exact_loop-9eb2e85982e28750 --exact hourly::storage_ffi::storage_contract",
+    "LO_STORAGE_DISABLE=lo_storage_report $CARGO_TARGET_DIR/debug/build/exact-loop/9eb2e85982e28750/out/exact_loop-9eb2e85982e28750 --exact hourly::storage_ffi::storage_contract",
+    "LO_STORAGE_ANSWER=lo_storage_report $CARGO_TARGET_DIR/debug/build/exact-loop/9eb2e85982e28750/out/exact_loop-9eb2e85982e28750 --exact hourly::storage_ffi::storage_contract",
+    "LO_STORAGE_DISABLE=lo_storage_route $CARGO_TARGET_DIR/debug/build/exact-loop/9eb2e85982e28750/out/exact_loop-9eb2e85982e28750 --exact hourly::storage_ffi::storage_contract",
+    "LO_STORAGE_ANSWER=lo_storage_route $CARGO_TARGET_DIR/debug/build/exact-loop/9eb2e85982e28750/out/exact_loop-9eb2e85982e28750 --exact hourly::storage_ffi::storage_contract",
     "LO_STORAGE_DISABLE=lo_storage_same_volume $CARGO_TARGET_DIR/debug/build/exact-loop/9eb2e85982e28750/out/exact_loop-9eb2e85982e28750 --exact hourly::storage_ffi::storage_contract",
+    "LO_STORAGE_ANSWER=lo_storage_same_volume $CARGO_TARGET_DIR/debug/build/exact-loop/9eb2e85982e28750/out/exact_loop-9eb2e85982e28750 --exact hourly::storage_ffi::storage_contract",
+    "LO_STORAGE_DISABLE=lo_storage_segments $CARGO_TARGET_DIR/debug/build/exact-loop/9eb2e85982e28750/out/exact_loop-9eb2e85982e28750 --exact hourly::storage_ffi::storage_contract",
+    "LO_STORAGE_ANSWER=lo_storage_segments $CARGO_TARGET_DIR/debug/build/exact-loop/9eb2e85982e28750/out/exact_loop-9eb2e85982e28750 --exact hourly::storage_ffi::storage_contract",
     "LO_STORAGE_DISABLE=lo_storage_step $CARGO_TARGET_DIR/debug/build/exact-loop/9eb2e85982e28750/out/exact_loop-9eb2e85982e28750 --exact hourly::storage_ffi::storage_contract",
+    "LO_STORAGE_ANSWER=lo_storage_step $CARGO_TARGET_DIR/debug/build/exact-loop/9eb2e85982e28750/out/exact_loop-9eb2e85982e28750 --exact hourly::storage_ffi::storage_contract",
+    "LO_STORAGE_DISABLE=lo_storage_time $CARGO_TARGET_DIR/debug/build/exact-loop/9eb2e85982e28750/out/exact_loop-9eb2e85982e28750 --exact hourly::storage_ffi::storage_contract",
+    "LO_STORAGE_ANSWER=lo_storage_time $CARGO_TARGET_DIR/debug/build/exact-loop/9eb2e85982e28750/out/exact_loop-9eb2e85982e28750 --exact hourly::storage_ffi::storage_contract",
     "LO_STORAGE_DISABLE=lo_storage_step $CARGO_TARGET_DIR/debug/build/exact-loop/9eb2e85982e28750/out/exact_loop-9eb2e85982e28750 --exact hourly::storage::tests::pruning_lists_only_the_root_and_the_removed_directories",
     "LO_STORAGE_DISABLE=lo_storage_same_volume $CARGO_TARGET_DIR/debug/build/exact-loop/9eb2e85982e28750/out/exact_loop-9eb2e85982e28750 --exact hourly::storage::tests::pruning_lists_only_the_root_and_the_removed_directories",
     "LO_STORAGE_DISABLE=lo_storage_message $CARGO_TARGET_DIR/debug/build/exact-loop/9eb2e85982e28750/out/exact_loop-9eb2e85982e28750 --exact hourly::storage::tests::free_space_floor_reads_hourly_when_present_and_refuses_an_unreadable_volume",
-    "LO_STORAGE_DISABLE=lo_storage_destinations $CARGO_TARGET_DIR/debug/build/exact-loop/9eb2e85982e28750/out/exact_loop-9eb2e85982e28750 --exact hourly::storage::tests::free_space_floor_refuses_before_dispatch_and_keeps_the_record",
+    "LO_STORAGE_DISABLE=lo_storage_route $CARGO_TARGET_DIR/debug/build/exact-loop/9eb2e85982e28750/out/exact_loop-9eb2e85982e28750 --exact hourly::storage::tests::a_lock_released_a_moment_late_is_still_taken",
+    "LO_STORAGE_DISABLE=lo_storage_debug $CARGO_TARGET_DIR/debug/build/exact-loop/9eb2e85982e28750/out/exact_loop-9eb2e85982e28750 --exact hourly::storage::tests::pruning_lists_only_the_root_and_the_removed_directories",
+    "LO_STORAGE_DISABLE=lo_storage_report $CARGO_TARGET_DIR/debug/build/exact-loop/9eb2e85982e28750/out/exact_loop-9eb2e85982e28750 --exact hourly::storage::tests::pruning_lists_only_the_root_and_the_removed_directories",
     "LO_STORAGE_DISABLE=lo_storage_failure_log $CARGO_TARGET_DIR/debug/build/exact-loop/9eb2e85982e28750/out/exact_loop-9eb2e85982e28750 --exact hourly::log_tests::hourly_log_keeps_early_output_and_names_the_first_unit",
     "LO_STORAGE_DISABLE=lo_storage_filename $CARGO_TARGET_DIR/debug/build/exact-loop/9eb2e85982e28750/out/exact_loop-9eb2e85982e28750 --exact hourly::log_tests::hourly_log_keeps_early_output_and_names_the_first_unit",
     "LO_STORAGE_DISABLE=lo_storage_capture_row $CARGO_TARGET_DIR/debug/build/exact-loop/9eb2e85982e28750/out/exact_loop-9eb2e85982e28750 --exact hourly::log_tests::hourly_log_keeps_early_output_and_names_the_first_unit",
+    "LO_STORAGE_DISABLE=lo_storage_segments $CARGO_TARGET_DIR/debug/build/exact-loop/9eb2e85982e28750/out/exact_loop-9eb2e85982e28750 --exact hourly::log_tests::hourly_log_keeps_early_output_and_names_the_first_unit",
+    "LO_STORAGE_DISABLE=lo_storage_log_name $CARGO_TARGET_DIR/debug/build/exact-loop/9eb2e85982e28750/out/exact_loop-9eb2e85982e28750 --exact hourly::log_tests::hourly_log_keeps_early_output_and_names_the_first_unit",
+    "LO_STORAGE_DISABLE=lo_storage_time $CARGO_TARGET_DIR/debug/build/exact-loop/9eb2e85982e28750/out/exact_loop-9eb2e85982e28750 --exact hourly::log_tests::hourly_log_prunes_only_directories_of_records_older_than_the_newest_eight",
+    "cargo test --offline --locked -p exact-loop --config profile.test.package.exact-loop.codegen-units=13 --lib --no-run --message-format=json",
+    "$CARGO_TARGET_DIR/debug/build/exact-loop/9eb2e85982e28750/out/exact_loop-9eb2e85982e28750 --exact units::storage_load_contract",
+    "LO_STORAGE_DISABLE=lo_units_load_entries $CARGO_TARGET_DIR/debug/build/exact-loop/9eb2e85982e28750/out/exact_loop-9eb2e85982e28750 --exact units::storage_load_contract",
+    "LO_STORAGE_DISABLE=lo_units_load_keep $CARGO_TARGET_DIR/debug/build/exact-loop/9eb2e85982e28750/out/exact_loop-9eb2e85982e28750 --exact units::storage_load_contract",
+    "LO_STORAGE_DISABLE=lo_units_load_message $CARGO_TARGET_DIR/debug/build/exact-loop/9eb2e85982e28750/out/exact_loop-9eb2e85982e28750 --exact units::storage_load_contract",
+    "LO_STORAGE_DISABLE=lo_units_load_unit $CARGO_TARGET_DIR/debug/build/exact-loop/9eb2e85982e28750/out/exact_loop-9eb2e85982e28750 --exact units::storage_load_contract",
+    "LO_STORAGE_ANSWER=paths $CARGO_TARGET_DIR/debug/build/exact-loop/9eb2e85982e28750/out/exact_loop-9eb2e85982e28750 --exact units::storage_load_contract",
+    "LO_STORAGE_ANSWER=unit_id $CARGO_TARGET_DIR/debug/build/exact-loop/9eb2e85982e28750/out/exact_loop-9eb2e85982e28750 --exact units::storage_load_contract",
+    "LO_STORAGE_DISABLE=lo_units_load_unit $CARGO_TARGET_DIR/debug/build/exact-loop/9eb2e85982e28750/out/exact_loop-9eb2e85982e28750 --exact hourly::storage::tests::dispatcher_refuses_two_commands_with_the_same_private_target",
+    "cargo test --offline --locked -p exact-loop --config profile.test.package.exact-loop.codegen-units=13 --test hourly_prune --no-run --message-format=json",
+    "LO_STORAGE_DISABLE=lo_units_load_unit $CARGO_TARGET_DIR/debug/build/exact-loop/c3dde641c1fbd672/out/hourly_prune-c3dde641c1fbd672 --exact cargo_fixture_has_no_implicit_package_row_on_macos",
+    "LO_STORAGE_DISABLE=lo_units_load_unit $CARGO_TARGET_DIR/debug/build/exact-loop/c3dde641c1fbd672/out/hourly_prune-c3dde641c1fbd672 --exact timing_paths_plan_private_targets_without_parsing_dispatch_timings",
+    "cargo test --offline --locked -p exact-loop --test storage_alias -- --exact storage_case_alias_inputs",
+    "cargo test --offline --locked -p exact-loop --config profile.test.package.exact-loop.codegen-units=13 --test storage_alias -- --exact storage_case_alias_inputs",
     "cargo metadata --offline --locked --no-deps --format-version 1"
   ],
   "passed": true,
@@ -49,35 +91,78 @@
     "protect.lsrk": "ad8e149515fdcee609ed1529ad0c8030320ca5f7605503b6a1465924fb0c298e",
     "capture.lsrk": "d94c8cbc7767b5aa428a656b5324e14a694aa230306ab91502136a42291b2204",
     "publish.lsrk": "bed4ad5bb2c16b33ae3bb3141a2101c76fa86c5efd1a5bd42b7e2dac6251434d",
-    "retention.lsrk": "9ae5bf0042bbf7d79c4f6b86b7597f2b57e37f71b04141e934eb748c4319d041",
+    "retention.lsrk": "e1a477adb92fa146d0ef15c3ea96680aff003f81614ff1064223bccee8adcd03",
     "step.lsrk": "b45711816714df10ea52efa6e8142c092fa0aa353c44c47b31331a1761009b7b",
     "messages.lsrk": "e63b6a5ff91dd7cc2d84ecfbff3a6fc032a7fbd59e89c063c06ec6f37e3d6adc",
+    "routing.lsrk": "a4174f73057622a7920c84b772b6b8b28604d9f04ea1948277ae4784c036088a",
+    "debug_table.lsrk": "ebca0637fb7928e63c75454682de7b4b9ba71f108e4a30f1f08d17e7ab55e4a1",
+    "render.lsrk": "20eb3a37c8f852ca873d55c5e646dff30d0eabbcd4a48d0898d4f8dfd0792158",
+    "segments.lsrk": "a935a6ef4a6b4e6489da9cc265b658aac2cfe5a48448a898b65f43a93047040a",
     "vendor/base/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
     "vendor/base/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
     "vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
-    "order": "1b5b6228af22fb740dd0d1cfafabe53e0ddf67afabb6d84ed5dc60e0d44e78a4",
+    "order": "3e2b2c9f3ffaa3ed73786673e7d39392c568ee5e8e2922c8e77bcd4ec0d16331",
     "../process/policy.lsrk": "432ffb56ed181eac4185ec9b405c11a36947584b377b12f889c99c2ab39a7d59",
-    "oracle/replay.lsrk": "31aa5c4fe60be409be9c2843589c74e6678e77b288711804397e949badc656ba",
-    "oracle/vectors.json": "7ebcfd3204f8b38f1eadffbb9f973b05e9c9d1242d9985406a0918416c898e52",
-    "oracle/traces.py": "9cb4867dec3c96d6e6b55448db662f258bda6ffdd40960a73c63fb9e9680c31a",
-    "oracle/fault.py": "4bc406dc89096362da1242a611a1bd3a644110f623344ec90b075152c156b903",
-    "oracle/probe.cjs": "4de791d82058dc6dc439011f1ded2d107b540fc733ff90a13c44a7a59ad13083",
-    "oracle/vectors.py": "fb114b9978db47bf94002338d5b936d5a83ce982629937cb588529976f8dcee1",
+    "../types.lsrk": "0b609fc363afd21f38b5adfaefd706a6aaa7314d6a95223b3d9673d91ee7fa90",
     "check.sh": "9775f8bb1e9e7f925951ed7d100ac79f555aa28a6bd5fe979a4aa5bfdcddd1a8",
+    "oracle/adapter/contract.rs": "5541fd8e8073f14dc704104912f91cb0897641ff636fc098fce02127d46bb157",
+    "oracle/adapter/logs.rs": "6194393b56492859042d80e86405690283642c989364a3647c64a91bc2ab01c3",
+    "oracle/adapter/storage.rs": "609bf035eccdf14f3f537f55c9f3c40d94b18e1a64149d2f0d212d025b7bff90",
+    "oracle/answers.py": "351323743481d68e6e9b358e35616bcc5b7d732be8be15d2ff34b0b12ddd26b4",
+    "oracle/bench.rs": "57c614047ecde7e34bcfa88caac9bf4cdf8b8deff2ea40139ec73c2f5e595336",
+    "oracle/boundaries.json": "1b2c3125be21a126ce9923183f409a1318eb29954bb276900bec7fa913eb4557",
+    "oracle/boundaries.py": "3ba87ba1e59be4fe0f234b140920421a1955c31b667def1f0f5aabff96a15e5b",
+    "oracle/check.py": "eff5a69cb588b34b533b8af7d778f15ad7d37f39ccba524a3ce88367e6fe55e3",
+    "oracle/debug.rs": "3af0bee2eecdf8766aa2a07dfbd5dbc413af9b2dd92d4c5644b8e802120d7522",
+    "oracle/errors.lsrk": "f1765a3f43b890348452c002785a4688c7710a0a317c57cfd6aeb40315cce7cc",
+    "oracle/fault.py": "15b86f9d4d529cfdba2d045ecfdddbc599e2b0624e0cc3545c70c09e9fbd8851",
+    "oracle/harvest.rs": "160bca2a93c6d4f3897c39753a753e39836291318a02e813869ebffdc8edcbb3",
+    "oracle/history/fault.py": "4bc406dc89096362da1242a611a1bd3a644110f623344ec90b075152c156b903",
+    "oracle/history/retention.lsrk": "9ae5bf0042bbf7d79c4f6b86b7597f2b57e37f71b04141e934eb748c4319d041",
+    "oracle/integrate.py": "3508078b2d220c41127332eaa839333ba150077adb31c7e48c3f91d41171fa25",
+    "oracle/load_contract.rs": "b7963f9426ffa9b375509679da67217a08f3fd998ea9a947d33887d09389c2ca",
+    "oracle/log_retry.py": "75120599a4087ea36bede33f8a425a54449d89f8339e412a4d52ac55133a0412",
+    "oracle/logprobe.py": "692f6fa445aa611b77f04bb55f56d68f2074e582e9b3d0bd48cd5b6dd2925cfa",
+    "oracle/measure.py": "033c71e01449d1b7ff633f33c88c714e25cedfe15400e69abfe0045eae1bc3c1",
+    "oracle/mutations.json": "028551b4b40689e8fa917b32dfef36674c8b9f7cdc34e05f8cb5abaeb9086741",
+    "oracle/piece.py": "df17875b92f130ff9bb04127d192ce8a016f6d6cd3f3059e75684e7e4a48a4d4",
+    "oracle/planning.py": "b31c34f6021c16747a0968ce0cc292dd74d5a373e3ed9dcee8a336dbf87ddef6",
+    "oracle/probe.cjs": "4de791d82058dc6dc439011f1ded2d107b540fc733ff90a13c44a7a59ad13083",
+    "oracle/render_test.lsrk": "f8d774b8ff7601551d169a0c23dc9c8569e8b6635668c2f0ed4acfde28e5083c",
+    "oracle/replay.lsrk": "31aa5c4fe60be409be9c2843589c74e6678e77b288711804397e949badc656ba",
+    "oracle/retention-retries.json": "48da58b99f959f9317d13ffdce4554b26287b432c7691c16c43bb6fb1cfa7a5e",
+    "oracle/retention_edge_test.lsrk": "a561f038e05b01665b2cb7d480d57576074b1744a86453ed886f77a0c5f4f6b1",
+    "oracle/retention_test.lsrk": "57875cee863ee9262314497db124fd62cd38dd6c0085e837da735c7cf453f0a7",
+    "oracle/retry.cjs": "1ec4975fb85699c7c70a74260d96d8d08b7faca542dc82bb67008d5e92cd798d",
+    "oracle/retry.py": "e905d2cc4071d1f6656fb154b6bd0698432edeb1ea00263f956d6af36170f49e",
+    "oracle/routing-retries.json": "94ff00a50007c09160ba5611f2baf38933aec63a1dd3dfd579ab8b4e8bbd4283",
+    "oracle/routing_edge_test.lsrk": "18668a2bc3b0af5527ea8d8917030701385923b4d5dc59222b64c9c7754b299c",
+    "oracle/routing_test.lsrk": "70496cdb90b613961c8e10b19c9d60b731b882fdc3650957014caf5c19915c36",
+    "oracle/segments-retries.json": "bdd45c1024bb5accf315f81b66af3c3bf4511f3c95269306b7fd528fff2b358b",
+    "oracle/segments_edge_test.lsrk": "12fa88a83de4fa9c275a358030e645bebb264a874f9c02800b07e07d52ce6f6b",
+    "oracle/segments_test.lsrk": "c5c34cb8e38a78e8e963e1df575060e2a0d2b6c4d6cee104d6a42757d06d9c82",
+    "oracle/selected.py": "b471904c466efd6966c75c50ca74732f01d36a29539e22f9c70fdb7d031118a7",
+    "oracle/sweep.py": "68c0a66011f001708333a75f8b19225c3ae47cd3f37c7ff976e24bee31ef22a2",
+    "oracle/traces.py": "9cb4867dec3c96d6e6b55448db662f258bda6ffdd40960a73c63fb9e9680c31a",
+    "oracle/vectors.json": "7ebcfd3204f8b38f1eadffbb9f973b05e9c9d1242d9985406a0918416c898e52",
+    "oracle/vectors.py": "fb114b9978db47bf94002338d5b936d5a83ce982629937cb588529976f8dcee1",
+    "oracle/walk.rs": "3bbd077b881f3248909a376d83d224e4195b5fef7409374b5e83f3854502826b",
+    "oracle/walk_bench.py": "647b0cb9a7d7a69d94aa1d9deb618ebfdc6be8c3148a071a8097d5ac68ec62cf",
+    "oracle/watch.py": "b6b188926ffcbbf0fef96d35f27de997a3292f0fd0cce286073eaa4ce784ece3",
     "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666"
   },
   "rung1": {
     "native": {
-      "approved": 764,
-      "residual": 653
+      "approved": 872,
+      "residual": 748
     },
     "wasm32": {
-      "approved": 764,
-      "residual": 653
+      "approved": 872,
+      "residual": 748
     }
   },
   "rung2": {
-    "tests": 124,
+    "tests": 137,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -85,19 +170,111 @@
     ],
     "mutations": 2,
     "sweep": {
-      "first_pass": 37,
-      "boundary_tests": [
-        "test_lo_storage_protected_message",
-        "test_lo_storage_protected_message",
-        "test_lo_storage_protected_message"
-      ],
-      "command": "kmutate SOURCE --root . --max 4 --jobs 2 --seed 147 --run bash check.sh fault --out RESULT.tsv",
-      "fragments": 10,
-      "refused": 40
+      "prior": {
+        "files": [
+          "excerpt.lsrk",
+          "names.lsrk",
+          "effects.lsrk",
+          "walk.lsrk",
+          "protect.lsrk",
+          "capture.lsrk",
+          "publish.lsrk",
+          "step.lsrk",
+          "messages.lsrk"
+        ],
+        "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+        "refused": 36,
+        "boundary_tests": [
+          "test_lo_storage_protected_message",
+          "test_lo_storage_protected_message",
+          "test_lo_storage_protected_message"
+        ],
+        "command": "kmutate SOURCE --root . --max 4 --jobs 2 --seed 147 --run bash check.sh fault --out RESULT.tsv"
+      },
+      "changed": {
+        "routing": {
+          "refused": 40,
+          "additional_checks": [
+            "test_lo_storage_short_fields",
+            "trap 1",
+            "test_lo_storage_short_fields",
+            "missing precondition refusal",
+            "trap 4, trap 4",
+            "test_lo_storage_exact_report",
+            "test_lo_storage_exact_report"
+          ],
+          "command": "kmutate routing.lsrk --root . --max 40 --jobs 2 --seed 147 --fast python3 -B oracle/piece.py routing --run python3 -B oracle/piece.py routing all --out RESULT.tsv",
+          "record": "15a2b1f49e44cb31d622932c0e62a37295957e535bc15081a4d46c3040ef9d16"
+        },
+        "render": {
+          "refused": 40,
+          "additional_checks": [],
+          "command": "kmutate render.lsrk --root . --max 40 --jobs 2 --seed 147 --fast python3 -B oracle/piece.py render --run python3 -B oracle/piece.py render all --out RESULT.tsv",
+          "record": "f8dc087d188b1345b5ee46922cf2faf31c0452f06b5a6a5039913a1c97df495d"
+        },
+        "retention": {
+          "refused": 40,
+          "additional_checks": [
+            "test_lo_storage_retention_edges",
+            "test_lo_storage_retention_edges",
+            "test_lo_storage_retention_edges",
+            "test_lo_storage_retention_edges"
+          ],
+          "command": "kmutate retention.lsrk --root . --max 40 --jobs 2 --seed 147 --fast python3 -B oracle/logprobe.py retention --run python3 -B oracle/logprobe.py retention all --out RESULT.tsv",
+          "record": "b28dd849ea4875e12a90c1db609175fabdf0cee0f109fa2ee16ea1eb93f141e7"
+        },
+        "segments": {
+          "refused": 40,
+          "additional_checks": [
+            "missing precondition refusal",
+            "trap 2"
+          ],
+          "command": "kmutate segments.lsrk --root . --max 40 --jobs 2 --seed 147 --fast python3 -B oracle/logprobe.py segments --run python3 -B oracle/logprobe.py segments all --out RESULT.tsv",
+          "record": "cc1439d1c111cbb233b4f158e4d9a3cc173198a9abb351e4f6911fa31dd9abb0"
+        }
+      }
+    },
+    "termination": {
+      "file": "render.lsrk",
+      "line": "8",
+      "normal": "pass",
+      "mutant": "timeout",
+      "seconds": 6
     },
     "generated_sets": 1000000
   },
   "vectors": 77,
+  "loader": {
+    "approved": 78,
+    "residual": 45,
+    "inputs": {
+      "../types.lsrk": "0b609fc363afd21f38b5adfaefd706a6aaa7314d6a95223b3d9673d91ee7fa90",
+      "../shared/unit_load.lsrk": "d201bb40d7876e16d3305bc779de5ead7f5b5704408aa91f1c986553c08cc942",
+      "../units/load.lsrk": "c1a14875e7fd53f5a26eb8121161e57c55779f4f4fd833a3aad20c2e38283a15",
+      "../units/oracle/load.py": "1110a57d4ec70f8066c8a873feb6a6bc1199ad1e507308527c124269313cc5aa",
+      "../units/oracle/load_adapter.rs": "e3914d1a08ca07d991d36ad4e0c8b38fb0757c1ba8dde7975a75e4258802918b"
+    }
+  },
+  "planning": {
+    "loader_bypasses": [
+      "lo_units_load_entries",
+      "lo_units_load_keep",
+      "lo_units_load_message",
+      "lo_units_load_unit"
+    ],
+    "stock_answers_rejected": [
+      "paths",
+      "unit_id"
+    ],
+    "duplicate_target_bypass": "hourly::storage::tests::dispatcher_refuses_two_commands_with_the_same_private_target",
+    "planning_bypasses": [
+      "cargo_fixture_has_no_implicit_package_row_on_macos",
+      "timing_paths_plan_private_targets_without_parsing_dispatch_timings"
+    ],
+    "additional_alias": [
+      "storage_case_alias_inputs"
+    ]
+  },
   "rung3": {
     "stock": [
       14,
@@ -155,22 +332,49 @@
     ],
     "bypasses_rejected": [
       "lo_storage_capture_row",
+      "lo_storage_debug",
       "lo_storage_destinations",
       "lo_storage_failure_log",
       "lo_storage_filename",
+      "lo_storage_log_name",
       "lo_storage_message",
       "lo_storage_minimum",
+      "lo_storage_report",
+      "lo_storage_route",
       "lo_storage_same_volume",
-      "lo_storage_step"
+      "lo_storage_segments",
+      "lo_storage_step",
+      "lo_storage_time"
+    ],
+    "same_answer_rejected": [
+      "lo_storage_capture_row",
+      "lo_storage_debug",
+      "lo_storage_destinations",
+      "lo_storage_failure_log",
+      "lo_storage_filename",
+      "lo_storage_log_name",
+      "lo_storage_message",
+      "lo_storage_minimum",
+      "lo_storage_report",
+      "lo_storage_route",
+      "lo_storage_same_volume",
+      "lo_storage_segments",
+      "lo_storage_step",
+      "lo_storage_time"
     ],
     "original_bypasses": {
       "step": "hourly::storage::tests::pruning_lists_only_the_root_and_the_removed_directories",
       "same_volume": "hourly::storage::tests::pruning_lists_only_the_root_and_the_removed_directories",
       "message": "hourly::storage::tests::free_space_floor_reads_hourly_when_present_and_refuses_an_unreadable_volume",
-      "destinations": "hourly::storage::tests::free_space_floor_refuses_before_dispatch_and_keeps_the_record",
+      "route": "hourly::storage::tests::a_lock_released_a_moment_late_is_still_taken",
+      "debug": "hourly::storage::tests::pruning_lists_only_the_root_and_the_removed_directories",
+      "report": "hourly::storage::tests::pruning_lists_only_the_root_and_the_removed_directories",
       "failure_log": "hourly::log_tests::hourly_log_keeps_early_output_and_names_the_first_unit",
       "filename": "hourly::log_tests::hourly_log_keeps_early_output_and_names_the_first_unit",
-      "capture_row": "hourly::log_tests::hourly_log_keeps_early_output_and_names_the_first_unit"
+      "capture_row": "hourly::log_tests::hourly_log_keeps_early_output_and_names_the_first_unit",
+      "segments": "hourly::log_tests::hourly_log_keeps_early_output_and_names_the_first_unit",
+      "log_name": "hourly::log_tests::hourly_log_keeps_early_output_and_names_the_first_unit",
+      "time": "hourly::log_tests::hourly_log_prunes_only_directories_of_records_older_than_the_newest_eight"
     },
     "dependents": [],
     "claimed": false,

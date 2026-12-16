@@ -1,0 +1,383 @@
+{
+  "wasm_lean": [
+    3446,
+    5103
+  ],
+  "shared": {
+    "native_result": "c84eb625c2918fbeb478943f08d0f340a02ec6e0f593b61195a945449fbfc08a",
+    "context": "9a46bc21140c3d48f8b1a5043fc64e00044efb0d6019ca81c7e7c352e99c0a35",
+    "objects": "36a831a146040bedf5eb1c89e998366ced300cb0d4209a5a4425a4fa165d1a78",
+    "surface": "b3d1a6e2d56bfdbb60474c5d0fe0ccb3d89f0e8aa4a913313e620dfff8f547e6",
+    "encoder": "499c992c7b890bf97a373a063ae6cbc7e3800804b570bf8e1899b9bd584456f5",
+    "flight": "d2e7cde9492882689c3f9e25aacf6932ab0225486949e4adce37c5e6fe0cf4e5",
+    "pass_bindings": "f3956377ad8eb827324d07e6f3aea008f4b8f4e136f95a6d498332a658396b80",
+    "pass_cache": "45dbc465962e342c2837552baeeedaeb8c5244841029112584b416fad9bf32b0",
+    "format_properties": "a87da0203695d501a840639252c02c995c2b4fe8b009d957e8442da5e031b29e",
+    "shader": "c97c97c652b34c32dc1b6da2b2f891db2b7e31be9620644967bf26c0c033b300",
+    "presentation": "1656fff4641ab0fd916901d9eeb68ed726aa94bb5dadf2659ebcbee930c21457",
+    "prepared": "dd0cf8c3eab920fed618f334ac1c7072699e83d8c467d92f0c9a1884b96222bb",
+    "compile_turn": "767081377a4d78138a2434431f0c2c9e7a8218a74baa940a120607e4f35ad8c9",
+    "device_fault": "33cccb475c3834388f7cf38d1d2e578b14f078465537ac5c50b019097fb4fad1",
+    "update_source": "0da0c071356195be3e764335269235d04e494abaaca1cc0d0797c5707d1a4215",
+    "swapchain": "b54477c8c1baa0276f154ce499256c0e2eb0b495c748f76534bedc3592b7f45f",
+    "adapter": "ff4e7b0e48e246f4d9f6efc135d4c3a3a4e27b1023b1670a585c7733a64f12d1",
+    "staging_belt": "2bf5385444fe2f2a422c8434fdfc439265a4efb8270885b606b706bddb58cdf5",
+    "hazards": "692eb5d38d609a3c4ea4305bbff2b949b62bcdb8932701610f7a3f7f29c4a4d1",
+    "view_lease": "580a76cd101010f426d4f04826aaf2bb79e06fb22009faf108cbb496f63474ab",
+    "display_update": "0ddab6e549a89ab02cd833e232f9aadfba49eb621791f63717b035181bdf3e73",
+    "transient_image": "f6bbb3462dd6f5b6f9498ce2ef78ff5048ad962c49ac4b2ff32f88ff6c5eefba",
+    "generation": "4da7a187cd89197e1a41c29f7bd859a3b70c2781926607d3b6f6e2f3ddcc38b2",
+    "processor_record": "160df5f1843fe58475fa8fbb8e119379b813075afc2c0b81a628af3666f86f4e",
+    "processor_sample": "d327864ccfbdb8a3d9e480a061b8b1365a5e73893c7849ca246ea4899ffe756d",
+    "query_pool": "efecdf0ab010f834d70e0e5b4a449548c29fcd7fd5b1676e7143a9e80cdf4ebd",
+    "offscreen": "93e5b9846b0ddb6217ae66de4119e8099bcd58c3488cd41381360c2f3041fbee",
+    "provider": "5908005bdf73d39e6a442e4d5a4c72a13e273a4118c5c3af3b9194ffe0c4a6de",
+    "worker_control": "69f252251414076223b46fa70d13b5c9e7bac8fc9c92ef22e40f69afad555ee4",
+    "saved_cache": "7d7e5318d9ef200e109e18cfc868975649084db7db72f09851432cce1836962f"
+  },
+  "order": [
+    "core",
+    "workers",
+    "access",
+    "admission",
+    "adapter",
+    "objects",
+    "commands",
+    "windows",
+    "clock",
+    "present",
+    "queue",
+    "walk",
+    "corpus",
+    "processor",
+    "readings"
+  ],
+  "sources": [
+    "core/convert.lsrk",
+    "core/timing.lsrk",
+    "core/slots.lsrk",
+    "core/profile.lsrk",
+    "workers/thread_join.lsrk",
+    "workers/kept.lsrk",
+    "workers/cache.lsrk",
+    "workers/messages.lsrk",
+    "workers/warm.lsrk",
+    "workers/pipelines.lsrk",
+    "access/hazards.lsrk",
+    "access/access.lsrk",
+    "access/timestamps.lsrk",
+    "access/legacy.lsrk",
+    "access/transfer.lsrk",
+    "access/effects.lsrk",
+    "admission/admission.lsrk",
+    "admission/limits.lsrk",
+    "admission/pipelines.lsrk",
+    "admission/draw.lsrk",
+    "admission/preflight.lsrk",
+    "admission/snapshot.lsrk",
+    "admission/diagnostics.lsrk",
+    "adapter/adapter.lsrk",
+    "adapter/reason.lsrk",
+    "adapter/runtime.lsrk",
+    "adapter/submit.lsrk",
+    "adapter/rules.lsrk",
+    "adapter/lifetime.lsrk",
+    "adapter/probe.lsrk",
+    "adapter/model.lsrk",
+    "adapter/audit.lsrk",
+    "adapter/note.lsrk",
+    "adapter/device.lsrk",
+    "adapter/instance.lsrk",
+    "adapter/bootstrap.lsrk",
+    "adapter/dispatch.lsrk",
+    "objects/objects.lsrk",
+    "commands/commands.lsrk",
+    "windows/windows.lsrk",
+    "windows/rotation.lsrk",
+    "windows/surface.lsrk",
+    "windows/effects.lsrk",
+    "windows/window.lsrk",
+    "windows/shader.lsrk",
+    "windows/sets.lsrk",
+    "windows/draw.lsrk",
+    "windows/xlib.lsrk",
+    "windows/live.lsrk",
+    "windows/parts.lsrk",
+    "windows/boundary.lsrk",
+    "windows/flight.lsrk",
+    "windows/wsi.lsrk",
+    "windows/pixels.lsrk",
+    "windows/past.lsrk",
+    "windows/front.lsrk",
+    "windows/host.lsrk",
+    "clock/clock.lsrk",
+    "present/present.lsrk",
+    "queue/queue.lsrk",
+    "processor/processor.lsrk",
+    "readings/readings.lsrk"
+  ],
+  "providers": [
+    "base/006/radix",
+    "device/gd_has",
+    "manifest/space",
+    "manifest/hash",
+    "device/types"
+  ],
+  "approved": 3446,
+  "sites": 5103,
+  "sha256": "d6274576a21ddb6777a045b87e9bd94a3fc05d285c5c744dfb6d90e5817b972b",
+  "interfaces_sha256": "ba6cc2d180a285b1c1405b6d0fa7944870301880ee52bfe2e5f60a761011f84c",
+  "schema_sha256": "b3c2d672389077c9d9d20b073587090662dea85ddf25359fd7478bad5322c86b",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "native": {
+    "cases": [
+      "windows::configurations",
+      "windows::creation::payload",
+      "windows::drawer::descriptors",
+      "windows::drawer::shader_words",
+      "windows::fixtures::angles::quadrant_extents",
+      "windows::fixtures::angles::readback_coordinates",
+      "windows::fixtures::boundary::invalidation_persists_per_chain",
+      "windows::fixtures::boundary::release_edges",
+      "windows::fixtures::boundary::seeded_acquisition_on_a_retired_chain_is_refused",
+      "windows::fixtures::boundary::seeded_chain_beside_a_live_retired_chain_is_refused",
+      "windows::fixtures::boundary::seeded_closure_release_needs_an_idle_queue_after_the_present",
+      "windows::fixtures::boundary::seeded_closure_release_needs_queue_idle_and_complete_fences",
+      "windows::fixtures::boundary::seeded_evidence_release_needs_nothing_pending",
+      "windows::fixtures::boundary::seeded_front_reacquisition_requires_another_present_on_that_chain",
+      "windows::fixtures::boundary::seeded_loss_release_needs_confirmed_native_loss",
+      "windows::fixtures::boundary::seeded_release_before_a_queued_present_finished_is_refused",
+      "windows::fixtures::boundary::seeded_simulated_fence_signals_when_its_present_finished",
+      "windows::fixtures::front::front_pairs",
+      "windows::fixtures::front::saved_acquisition",
+      "windows::fixtures::host::holds_and_attachments",
+      "windows::fixtures::host::host_faults",
+      "windows::handoff::image_and_slot_rows",
+      "windows::lists::enumerate_calls",
+      "windows::operations::enqueue",
+      "windows::operations::past",
+      "windows::operations::timing_records",
+      "windows::rendering::rendering",
+      "windows::rotations",
+      "windows::selection",
+      "windows::sticky_turn",
+      "windows::sync::calls",
+      "windows::wsi::observations",
+      "windows::x_calls::owners",
+      "windows::x_calls::xlib_protocol"
+    ],
+    "bypasses_refused": [
+      "gv_windows_config",
+      "gv_windows_answer",
+      "gv_windows_rotation",
+      "gv_windows_select",
+      "gv_windows_creation",
+      "gv_chain_step",
+      "gv_window_step",
+      "gv_windows_shader",
+      "gv_windows_sets",
+      "gv_windows_draw",
+      "gv_windows_xlib",
+      "gv_windows_x_owner",
+      "gv_windows_live",
+      "gv_windows_parts",
+      "gv_windows_status",
+      "gv_windows_wait",
+      "gv_windows_release",
+      "gv_windows_arm",
+      "gv_windows_flight",
+      "gv_windows_context",
+      "gv_windows_pixels",
+      "gv_windows_past",
+      "gv_windows_front",
+      "gv_windows_host"
+    ],
+    "sha256": "6c3b216f5f18be21c02587e0900367f838a3853b2ac043bf2437247feefbd9f9",
+    "boundary_cases": {
+      "invalidation_persists_per_chain": [
+        "gv_chain_step",
+        "gv_windows_status"
+      ],
+      "seeded_front_reacquisition_requires_another_present_on_that_chain": [
+        "gv_chain_step",
+        "gv_windows_release"
+      ],
+      "seeded_closure_release_needs_queue_idle_and_complete_fences": [
+        "gv_chain_step",
+        "gv_windows_release"
+      ],
+      "seeded_evidence_release_needs_nothing_pending": [
+        "gv_chain_step",
+        "gv_windows_release"
+      ],
+      "seeded_loss_release_needs_confirmed_native_loss": [
+        "gv_chain_step",
+        "gv_windows_release"
+      ],
+      "seeded_release_before_a_queued_present_finished_is_refused": [
+        "gv_chain_step",
+        "gv_windows_arm",
+        "gv_windows_release",
+        "gv_windows_wait"
+      ],
+      "seeded_simulated_fence_signals_when_its_present_finished": [
+        "gv_chain_step",
+        "gv_windows_arm",
+        "gv_windows_wait"
+      ],
+      "seeded_closure_release_needs_an_idle_queue_after_the_present": [
+        "gv_chain_step",
+        "gv_windows_release"
+      ],
+      "seeded_chain_beside_a_live_retired_chain_is_refused": [
+        "gv_windows_live",
+        "gv_windows_release"
+      ],
+      "seeded_acquisition_on_a_retired_chain_is_refused": [
+        "gv_windows_live",
+        "gv_windows_release"
+      ]
+    },
+    "rust_substitutions_refused": [
+      "pre_transform",
+      "from_transform",
+      "chain_extent",
+      "shader"
+    ],
+    "adapter_controls": [
+      "windows::isolated::pre_transform_tests::pre_transform_admits_rotations_and_refuses_mirrors_and_unadvertised",
+      "windows::isolated::present_rotation_maps_supported_transforms_and_refuses_mirrors"
+    ]
+  },
+  "commands": [
+    {
+      "command": "rustc --edition=2024 --crate-type=rlib --crate-name bridge $S/bridge.rs -L native=$S -lstatic=unit -o $S/libbridge.rlib",
+      "exit": 0
+    },
+    {
+      "command": "cargo rustc --offline --locked --release --manifest-path $S/gpu/Cargo.toml -p exact-gpu-vulkan --test gv_windows --message-format=json -- --extern bridge=$S/libbridge.rlib",
+      "exit": 0
+    },
+    {
+      "command": "GV_CAPTURE=$S/vectors GV_CALLED=$S/called $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/64365c32d2a008be/out/gv_windows-64365c32d2a008be --test-threads=1",
+      "exit": 0
+    },
+    {
+      "command": "GV_BYPASS=gv_windows_config $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/64365c32d2a008be/out/gv_windows-64365c32d2a008be --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gv_windows_answer $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/64365c32d2a008be/out/gv_windows-64365c32d2a008be --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gv_windows_rotation $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/64365c32d2a008be/out/gv_windows-64365c32d2a008be --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gv_windows_select $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/64365c32d2a008be/out/gv_windows-64365c32d2a008be --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gv_windows_creation $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/64365c32d2a008be/out/gv_windows-64365c32d2a008be --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gv_chain_step $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/64365c32d2a008be/out/gv_windows-64365c32d2a008be --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gv_window_step $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/64365c32d2a008be/out/gv_windows-64365c32d2a008be --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gv_windows_shader $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/64365c32d2a008be/out/gv_windows-64365c32d2a008be --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gv_windows_sets $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/64365c32d2a008be/out/gv_windows-64365c32d2a008be --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gv_windows_draw $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/64365c32d2a008be/out/gv_windows-64365c32d2a008be --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gv_windows_xlib $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/64365c32d2a008be/out/gv_windows-64365c32d2a008be --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gv_windows_x_owner $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/64365c32d2a008be/out/gv_windows-64365c32d2a008be --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gv_windows_live $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/64365c32d2a008be/out/gv_windows-64365c32d2a008be --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gv_windows_parts $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/64365c32d2a008be/out/gv_windows-64365c32d2a008be --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gv_windows_status $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/64365c32d2a008be/out/gv_windows-64365c32d2a008be --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gv_windows_wait $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/64365c32d2a008be/out/gv_windows-64365c32d2a008be --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gv_windows_release $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/64365c32d2a008be/out/gv_windows-64365c32d2a008be --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gv_windows_arm $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/64365c32d2a008be/out/gv_windows-64365c32d2a008be --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gv_windows_flight $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/64365c32d2a008be/out/gv_windows-64365c32d2a008be --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gv_windows_context $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/64365c32d2a008be/out/gv_windows-64365c32d2a008be --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gv_windows_pixels $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/64365c32d2a008be/out/gv_windows-64365c32d2a008be --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gv_windows_past $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/64365c32d2a008be/out/gv_windows-64365c32d2a008be --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gv_windows_front $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/64365c32d2a008be/out/gv_windows-64365c32d2a008be --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gv_windows_host $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/64365c32d2a008be/out/gv_windows-64365c32d2a008be --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_CHALLENGE=1 $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/64365c32d2a008be/out/gv_windows-64365c32d2a008be --ignored --exact windows::isolated::challenge",
+      "exit": 0
+    },
+    {
+      "command": "GV_CHALLENGE=1 GV_REPLACE=pre_transform $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/64365c32d2a008be/out/gv_windows-64365c32d2a008be --ignored --exact windows::isolated::challenge",
+      "exit": 101
+    },
+    {
+      "command": "GV_CHALLENGE=1 GV_REPLACE=from_transform $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/64365c32d2a008be/out/gv_windows-64365c32d2a008be --ignored --exact windows::isolated::challenge",
+      "exit": 101
+    },
+    {
+      "command": "GV_CHALLENGE=1 GV_REPLACE=chain_extent $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/64365c32d2a008be/out/gv_windows-64365c32d2a008be --ignored --exact windows::isolated::challenge",
+      "exit": 101
+    },
+    {
+      "command": "GV_CHALLENGE=1 GV_REPLACE=shader $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/64365c32d2a008be/out/gv_windows-64365c32d2a008be --ignored --exact windows::isolated::challenge",
+      "exit": 101
+    }
+  ]
+}
