@@ -2,6 +2,9 @@
 // shared heap, including across a suspension or reuse of a removed slot.
 pub(crate) struct NodeFieldsSnapshot {
     ticket: [txn_k::LaFieldSave; 1],
+    leaf: [txn_k::LaLeafSave; 1],
+    tickets: [txn_k::LaNodeTicket; 1],
+    transaction:u64, ordinal:u64,
     owner: TreeHeapOwner,
     refusal: Option<LayoutRefusal>,
 }
@@ -11,6 +14,8 @@ impl NodeFieldsSnapshot {
         let id = alloc::rc::Rc::as_ptr(&self.owner).addr() as u64;
         let mut heap = self.owner.borrow_mut();
         let key = self.ticket[0].styles.key;
+        assert!(txn_k::la_txn_journal_take(id,self.transaction,self.ordinal,key.index,key.generation,
+            0,true,&mut self.ticket,&mut self.leaf,&mut self.tickets).unwrap());
         let mut freed = [0; 3];
         assert!(txn_k::la_txn_finish_fields(&mut [], &mut heap.words, id, key.index,
             key.generation, true, &mut self.ticket, &mut freed).unwrap());
@@ -77,6 +82,9 @@ impl SimpleTree {
         let mut heap = self.heap.borrow_mut();
         let mut views = [0; 3];
         let id = self.directory[4];
+        let depth=self.leaves.as_ref().map_or(0,|t|t.txn_depth());
+        assert!(txn_k::la_txn_journal_take(id,snap.transaction,snap.ordinal,k.index,k.generation,
+            depth,false,&mut snap.ticket,&mut snap.leaf,&mut snap.tickets).unwrap());
         assert!(txn_k::la_txn_finish_fields(&mut self.directory, &mut heap.words, id,
             k.index, k.generation, false, &mut snap.ticket, &mut views).unwrap());
         let n = self.slots[k.index as usize].1.as_mut().unwrap();
