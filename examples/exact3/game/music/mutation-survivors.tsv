@@ -5,3 +5,4 @@ stream.lsrk	91	head==wanted to false	For equal tags both head<wanted and head>wa
 owned.lsrk	50	or to and	All three predicates in this fixed private test are false. The short-credit call returns error 7 without changing length 1 or byte 123. The edit never changes an encoder operation or a test result.
 track.lsrk	86	r.error!=0 to false	A rejected push leaves the cursor, committed tags, used length and samples unchanged. The bounded loop then retries the identical block and error until capacity iterations have elapsed. There is no callback or mutable source, so the same error, block and queue are returned. This edit wastes work.
 schedule.lsrk	65	value>65536 to value>=65536	Both paths return 65536 at equality. The comparison is unchanged at all other values.
+layers.lsrk	152	delay<=MAX-now to <	At equality the computed sum and the saturating fallback both assign u64::MAX. Other delays take unchanged branches.

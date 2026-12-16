@@ -492,3 +492,29 @@ pub fn test_music_wide_miss_carry() -> u32:
 		if r.missed!=0xffffffffffffffff or r.cursor!=as_u64(i): return 1
 		if (i==0 and r.error!=0) or (i==1 and r.error!=3): return 2
 	return 0
+
+pub fn test_music_pcm_negative_limit() -> bool:
+	facets no_gc
+	if game_music_pcm(x: -1.0)!=-32767 or game_music_pcm(x: f32_from_bits(0xbf800001))!=-32767: return false
+	if game_music_pcm(x: f32_from_bits(0xbf7fffff))!=-32767 or game_music_pcm(x: -2.0)!=-32767: return false
+	if game_music_pcm(x: f32_from_bits(0x3d79b1f3))!=1998 or game_music_pcm(x: f32_from_bits(0x3e3b0d76))!=5986: return false
+	return game_music_pcm(x: f32_from_bits(0xbd79b1f3))==-1998
+
+// X25. Only the first three of four blocks exist. The second feed must
+// stop after committing block 2, before it attempts to read block 3.
+pub fn test_music_partial_credit() -> u32:
+	facets no_gc
+	var tags: FixedArray[u64, 2]=fixed_new()
+	var pcm: FixedArray[f32, 4096]=fixed_new()
+	var dst: FixedArray[f32, 2048]=fixed_new()
+	var blob: FixedArray[u8, 1588]=fixed_new()
+	let h=game_music_meta(channels: 1, rate: 1, bar: 1, total: 4096, start: 0, end: 4096)
+	var q=game_music_feed(h:, q: game_music_new(), edit tags: tags.as_mut_slice(), edit pcm: pcm.as_mut_slice(), blob: blob.as_slice())
+	if q.error!=0 or q.used!=2: return 1
+	q=game_music_render(q:, tags: tags.as_slice(), pcm: pcm.as_slice(), edit dst: dst.as_mut_slice(), frames: 1024, gain: 1.0, start: 0, end: 4096)
+	if q.error!=0 or q.used!=1: return 2
+	q=game_music_feed(h:, q:, edit tags: tags.as_mut_slice(), edit pcm: pcm.as_mut_slice(), blob: blob.as_slice())
+	if q.error!=0 or q.used!=2: return 3
+	q=game_music_feed(h:, q:, edit tags: tags.as_mut_slice(), edit pcm: pcm.as_mut_slice(), blob: blob.as_slice())
+	if q.error!=0 or q.used!=2 or q.cursor!=1024 or game_music_next(q:, tags: tags.as_slice(), start: 0, end: 4096)!=3: return 4
+	return 0
