@@ -17,12 +17,12 @@
   ],
   "rung1": {
     "native": {
-      "approved": 474,
-      "residual": 285
+      "approved": 1363,
+      "residual": 837
     },
     "wasm32": {
-      "approved": 474,
-      "residual": 285
+      "approved": 1363,
+      "residual": 837
     }
   },
   "rung2": {

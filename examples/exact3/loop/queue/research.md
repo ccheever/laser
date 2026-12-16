@@ -31,3 +31,14 @@ The first 65 K tests included 46 continuation scripts. They check
 attempts, stale generations, growth, retries, cancellation and terminal
 output. A direct Wasm replay also ran all 65. These scripts are tests
 of private state. They are not observations of every possible OS error.
+
+Policy and gate take different paths in this experiment. The submitted
+and merged ownership tables now use the landed policy archive, with
+its resume protocol and the shared TOML reader. The queue keeps its own
+package table in a pair of loans. Only K appends, marks duplicates and
+looks up names. The record writer orders the JSON fields and writes
+the schema, scope and wall time in K. Rust still encodes nested values
+and performs the named-file operations. The gate remains the pinned
+callback. The first sweep found untested Git arguments, invalid ranges,
+mask 63 and a nonadvancing cursor. The walk now has a bound of one
+iteration per input byte, including when a mutation stalls its cursor.

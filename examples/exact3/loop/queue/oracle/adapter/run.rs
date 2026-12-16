@@ -284,15 +284,36 @@ fn run(
                     record = dir.join(render(56, &[&candidate]));
                 }
                 39 => {
-                    let value = serde_json::json!({
-                        "schema":1,"revision":candidate,"parent":main,"submitted":submitted,
-                        "owner":options.owner,"owner_override":options.owner_override,
-                        "overridden_rows":denied,"authorized_rows":v.authorized_rows,"budget_misses":v.budget_misses,
-                        "host_os":std::env::consts::OS,"host_arch":std::env::consts::ARCH,
-                        "scope":render(88,&[]),"gate":v.gate,"cost":v.cost,"phase_seconds":v.phase_seconds,
-                        "wall_ms":start.elapsed().as_millis() as u64
-                    });
-                    write_json(&record, &value)?;
+                    use std::io::Write;
+                    let fields = serde_json::json!([
+                        v.authorized_rows,
+                        v.budget_misses,
+                        v.cost,
+                        v.gate,
+                        std::env::consts::ARCH,
+                        std::env::consts::OS,
+                        denied,
+                        options.owner,
+                        options.owner_override,
+                        main,
+                        v.phase_seconds,
+                        candidate,
+                        submitted
+                    ]);
+                    let mut values = Vec::new();
+                    let mut spans = vec![];
+                    for field in fields.as_array().unwrap() {
+                        let at = values.len();
+                        serde_json::to_writer(&mut values, field).map_err(|e| e.to_string())?;
+                        spans.push(((at as u64) << 32) | (values.len() - at) as u64);
+                    }
+                    let wall = start.elapsed().as_millis() as u64;
+                    let body = text(|dst| k::lo_queue_record(&values, &spans, wall, dst));
+                    let mut file = tempfile::NamedTempFile::new_in(record.parent().unwrap())
+                        .map_err(|e| e.to_string())?;
+                    file.write_all(body.as_bytes()).map_err(|e| e.to_string())?;
+                    file.flush().map_err(|e| e.to_string())?;
+                    file.persist(&record).map_err(|e| e.to_string())?;
                     phase = Instant::now();
                 }
                 41 => {

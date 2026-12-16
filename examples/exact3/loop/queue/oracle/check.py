@@ -68,11 +68,21 @@ def stage(dest):
     shutil.copy(Path(os.getenv('QUEUE_SHARED','..'))/'types.lsrk',dest)
     shutil.copy(Path(os.getenv('QUEUE_SHARED','..'))/'shared/tree_digest.lsrk', dest)
     body='\n'.join(Path(f).read_text() for f in Path('order').read_text().splitlines()).splitlines()
-    src='\n'.join(sorted(body,key=lambda x:not x.startswith('from "')))+'\n'
+    modules=['base/fields','base/number','base/text','toml/reader','toml/position','toml/diagnostic']
+    joined='\n'.join(x for m in modules for x in Path('vendor/'+m+'.lsrk').read_text().splitlines() if not x.startswith('from "'))
+    (dest/'base.lsrk').write_text(joined+'\n')
+    imports={}
+    for line in body:
+        if line.startswith('from "'):
+            mod,names=line.split(' import ')
+            if mod.split('"')[1] in ('reader.lsrk','diagnostic.lsrk','text.lsrk'): mod='from "base.lsrk"'
+            imports.setdefault(mod,[]).append(names)
+    src='\n'.join([m+' import '+', '.join(names) for m,names in imports.items()]+[x for x in body if not x.startswith('from "')])+'\n'
     (dest/'queue.lsrk').write_text(src)
     from traces import traces
     tests,n=replay()
-    tests+=traces()
+    from fixtures import observed
+    tests+=traces()+observed()[0]
     (dest/'tests.lsrk').write_text(src+'\n'+tests)
     return n
 
@@ -98,6 +108,16 @@ def probes(dest):
     shutil.copy('oracle/probes.rs',dest)
     run(['rustc','--edition=2021','-Awarnings','-O','probes.rs','-L','.','-lstatic=queue'],dest)
     if args==['bench']:
+        memory={}
+        for mode in ('rust','k'):
+            commands.append('./probes '+mode)
+            p=subprocess.Popen(['./probes',mode],cwd=dest,stdout=subprocess.PIPE)
+            pid,status,usage=os.wait4(p.pid,0)
+            p.returncode=os.waitstatus_to_exitcode(status)
+            assert not p.returncode and p.stdout.read().splitlines()[-1]==b'600000'
+            memory[mode]=usage.ru_maxrss*(1 if sys.platform=='darwin' else 1024)
+        print('peak RSS bytes',memory)
+        Path('oracle/memory.json').write_text(json.dumps(memory,indent=2)+'\n')
         data=run(['./probes','bench'],dest)
         print(data)
         Path('oracle/bench.csv').write_text(data)
@@ -108,11 +128,21 @@ def probes(dest):
 
 def main():
     if args==['fault']:
-        stage(root)
-        test(root)
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            dest=Path(tmp)
+            stage(dest)
+            tests=(dest/'tests.lsrk').read_text().count('pub fn test_lo_queue_')
+            run([laser,'build','tests.lsrk','--lean','--dev','--target=wasm32','-o','tests.wasm'],dest)
+            run(['node','oracle/wasm.js',dest/'tests.wasm',str(tests)])
         return
     ev=dict(group='queue',host=platform.platform(),exact3=os.environ['EXACT3_PIN'],laser=run([laser,'--version']).strip(),rustc=run(['rustc','--version']).strip(),commands=commands)
     assert os.environ['K_PIN'] in ev['laser']
+    if args==['harvest']:
+        import suite
+        suite.suite('observe')
+        for name in ['runs','gates']: shutil.copy(work/'observe'/name,root/'oracle'/(name+'.jsonl'))
+        return
     fresh=kinds()
     vectors=Path('oracle/kinds.jsonl')
     if args==['capture']: vectors.write_text(fresh)
@@ -125,8 +155,14 @@ def main():
     if args==['bench']: return
     ev['rung2']['seeded_per_function']=n
     ev['rung3']=dict(claimed=False)
-    ev['passed']=True
+    import audit
+    audit.extended(ev)
+    if args==['quick']:
+        print(ev['rung1'],ev['rung2'])
+        return
     Path('evidence.json').write_text(json.dumps(ev,indent=2)+'\n')
     print(ev['rung1'],ev['rung2'])
 
-if __name__=='__main__': main()
+if __name__=='__main__':
+    sys.modules['check']=sys.modules[__name__]
+    main()

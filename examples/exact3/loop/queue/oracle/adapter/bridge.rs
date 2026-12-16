@@ -163,36 +163,69 @@ fn interrupted(e: &str) -> bool {
     k::lo_queue_row(true, false, e.as_bytes(), &[], &[]).unwrap() == 3
 }
 
-fn manifests(
-    root: &Path,
-    rev: &str,
-    refusals: &mut Vec<String>,
-) -> Result<BTreeMap<String, Option<String>>, String> {
-    let mut map = BTreeMap::new();
-    let listing = invoke(root, 53, &[rev])?;
-    for (_, file, n) in paths(4, &listing) {
-        let result = invoke(root, 52, &[rev, file]).and_then(|s| {
-            toml::from_str::<toml::Value>(&s).map_err(|e| render(85, &[file, rev, &e.to_string()]))
-        });
-        match result {
-            Ok(t) => {
-                if let Some(name) = t
-                    .get("package")
-                    .and_then(|v| v.get("name"))
-                    .and_then(|v| v.as_str())
-                {
-                    let directory = if n == u32::MAX as usize {
-                        "."
-                    } else {
-                        &file[..n]
-                    };
-                    map.entry(name.to_owned())
-                        .and_modify(|d| *d = None)
-                        .or_insert(Some(directory.to_owned()));
+#[derive(Default)]
+struct Packages {
+    rows: Vec<u64>,
+    pool: Vec<u8>,
+}
+
+impl Packages {
+    fn get(&self, name: &str) -> Option<String> {
+        let span = k::lo_queue_package(&self.rows, &self.pool, name.as_bytes()).unwrap();
+        if span == u64::MAX {
+            return None;
+        }
+        let start = (span >> 32) as usize;
+        Some(String::from_utf8(self.pool[start..start + span as u32 as usize].to_vec()).unwrap())
+    }
+    fn add(&mut self, directory: &str, doc: &str) -> Result<(), String> {
+        let mut size = 256;
+        loop {
+            self.rows.resize(self.rows.len().max(size), 0);
+            self.pool.resize(self.pool.len().max(size), 0);
+            let mut dst = vec![0; size];
+            let status = k::lo_queue_manifest(
+                doc.as_bytes(),
+                directory.as_bytes(),
+                &mut vec![0; size],
+                &mut vec![0; size],
+                &mut self.rows,
+                &mut self.pool,
+                &mut dst,
+            )
+            .unwrap();
+            match status {
+                0..=2 => return Ok(()),
+                3 => {
+                    assert!(size < u32::MAX as usize);
+                    size = (size * 2).min(u32::MAX as usize);
+                }
+                _ => {
+                    dst.truncate(status as u32 as usize);
+                    return Err(String::from_utf8(dst).unwrap());
                 }
             }
-            Err(e) if interrupted(&e) => return Err(e),
-            Err(e) => refusals.push(e),
+        }
+    }
+}
+
+fn manifests(root: &Path, rev: &str, refusals: &mut Vec<String>) -> Result<Packages, String> {
+    let mut map = Packages::default();
+    let listing = invoke(root, 53, &[rev])?;
+    for (_, file, n) in paths(4, &listing) {
+        let directory = if n == u32::MAX as usize {
+            "."
+        } else {
+            &file[..n]
+        };
+        if let Err(e) = invoke(root, 52, &[rev, file]).and_then(|s| {
+            map.add(directory, &s)
+                .map_err(|e| render(85, &[file, rev, &e]))
+        }) {
+            if interrupted(&e) {
+                return Err(e);
+            }
+            refusals.push(e);
         }
     }
     Ok(map)
@@ -258,7 +291,7 @@ fn authorize(
             texts,
             merged.as_ref(),
             || read(tip),
-            |name, old| packages[usize::from(!old)].get(name)?.clone(),
+            |name, old| packages[usize::from(!old)].get(name),
         ) {
             let failed = row.is_err();
             let (label, allowed) = row.unwrap_or_else(|e| (e, String::new()));

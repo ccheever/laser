@@ -1,0 +1,56 @@
+from "reader.lsrk" import base_toml, base_toml_get
+from "diagnostic.lsrk" import base_toml_diagnostic
+
+// Zero means no package, 1 appends a row, 2 marks a duplicate.
+// 3 requests larger loans. Syntax errors carry the diagnostic length
+// in the low word and 1 in the high word.
+fn lo_queue_package_slot(rows: Slice[u64], pool, name: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if rows.len<2: return 0xffffffff
+	if rows[0]>as_u64((rows.len-2)/2) or rows[1]>as_u64(pool.len): return 0xffffffff
+	for i in 0..<as_u32(rows[0]):
+		let p=lo_queue_span(rows[2+i*2])
+		if p.start>pool.len or p.count>pool.len-p.start: return 0xffffffff
+		if p.count==name.len and pool.eq_at(p.start,name): return 3+i*2
+	return 0
+
+@export_abi
+pub fn lo_queue_package(rows: Slice[u64], pool, name: Slice[u8]) -> u64:
+	let slot=lo_queue_package_slot(rows:, pool:, name:)
+	if slot==0 or slot==0xffffffff: return 0xffffffffffffffff
+	let word=rows[slot]
+	let p=lo_queue_span(word)
+	if p.start>pool.len or p.count>pool.len-p.start: return 0xffffffffffffffff
+	return word
+
+@export_abi
+pub fn lo_queue_manifest(s, directory: Slice[u8], edit events: Slice[u32], edit raw: Slice[u8], edit rows: Slice[u64], edit pool: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let n=base_toml(s:, edit events:, edit text: raw)
+	if n==-4294967297: return 3
+	if n<0:
+		let size=base_toml_diagnostic(s:, events:, full: true, edit dst:)
+		if size==0 or size>dst.len: return 3
+		return 4294967296+as_u64(size)
+	let p=base_toml_get(events:, text: raw, parent: 0, key: b"package")
+	if p==0: return 0
+	let id=base_toml_get(events:, text: raw, parent: p, key: b"name")
+	if id==0 or events[id]!=14: return 0
+	let name=raw.tail(events[id+5]).take(events[id+7])
+	let slot=lo_queue_package_slot(rows:, pool:, name:)
+	if slot==0xffffffff: return 3
+	if slot!=0:
+		rows[slot]=0xffffffffffffffff
+		return 2
+	let count=rows[0]
+	let at=rows[1]
+	let mid=at+as_u64(name.len)
+	if mid+as_u64(directory.len)>as_u64(pool.len) or 4+count*2>as_u64(rows.len): return 3
+	let next=lo_queue_put(edit dst: pool, at:, s: name)
+	let end=lo_queue_put(edit dst: pool, at: next, s: directory)
+	let index=2+as_u32(count)*2
+	rows[index]=(at<<32)|as_u64(name.len)
+	rows[index+1]=(next<<32)|as_u64(directory.len)
+	rows[1]=end
+	rows[0]=count+1
+	return 1

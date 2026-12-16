@@ -6,7 +6,7 @@ mod k;
 
 fn main() {
     let words = ["ownership: a", "merge-conflict: b", "message: c", "check-failed:", "interrupted:", "table-schema: d", "unknown", ""];
-    if std::env::args().nth(1).as_deref() == Some("bench") {
+    if let Some(mode)=std::env::args().nth(1) {
         println!("pair,rust_ns,k_ns,rust_repeat_ns");
         let measure = |native: bool| {
             let start = Instant::now();
@@ -22,6 +22,10 @@ fn main() {
             }
             black_box((start.elapsed().as_nanos(),count))
         };
+        if mode!="bench" {
+            println!("{}",measure(mode=="k").1);
+            return;
+        }
         for i in 0..7 {
             let (a,b) = (measure(i%2==1), measure(i%2==0));
             assert_eq!(a.1,b.1);

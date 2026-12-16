@@ -38,14 +38,18 @@ record LoQueueCount:
 	count: u32
 	delta: i64
 
+fn lo_queue_capacity(size: u64) -> u32:
+	if size>0xffffffff: return 0
+	return as_u32(size)
+
 fn lo_queue_counts(pool: Slice[u8], a, b, c: u32, edit dst: Slice[u8]) -> u64:
 	facets no_gc, fuel
 	var slots: Arena[LoQueueCount]=arena_new(0)
 	var size: u64=9
 	for i in 0..<pool.len:
 		if pool[i]==10: size+=2
-	if size>0xffffffff: return 0xffffffffffffffff
-	let cap=as_u32(size)
+	let cap=lo_queue_capacity(size)
+	if cap==0: return 0xffffffffffffffff
 	for i in 0..<cap:
 		if not slots.push(LoQueueCount(start: 0, count: 0, delta: 0)): return 0xffffffffffffffff
 	var at: u32=0

@@ -34,6 +34,10 @@ def install():
     header=src[:src.index('fn run(')]
     tail=src[src.index('#[cfg(test)]\nmod tests;'):]
     adapter='\n'.join((root/'oracle/adapter'/f).read_text() for f in ['bridge.rs','run.rs'])
+    from controls import instrument
+    instrument(lib,base)
+    adapter=adapter.replace('include!(concat!(env!("QUEUE_BUILD"), "/abi/queue.rs"));','include!("queue_bindings.rs");')
+    assert 'queue_bindings' in adapter
     path.write_text(header+adapter+'\n'+tail)
     shutil.copy(policy/'oracle/adapter/owners.rs',lib/'src/owners.rs')
     pieces=lib/'src/pieces.rs'
@@ -54,6 +58,13 @@ def suite(mode):
     dest=install() if mode=='adapter' else tree
     env=dict(os.environ,QUEUE_BUILD=str(base),POLICY_BUILD=str(work/'policy'))
     if mode=='adapter': env['CARGO_TARGET_DIR']=str(work/'linked')
+    if mode=='observe':
+        dest=work/'observe'
+        lib=overlay(dest)
+        src=lib/'src/queue.rs'
+        src.write_text(src.read_text().replace('fn run(', 'fn stock_run(').replace('fn verify_gate(', 'fn stock_verify_gate(')+'\n'+Path('oracle/observe.rs').read_text())
+        env.update(QUEUE_OBSERVE=str(dest), CARGO_TARGET_DIR=str(work/'observed'))
+        for name in ['runs','gates']: (dest/name).write_text('')
     report={}
     for key,flags in targets.items():
         cmd=cargo+flags
@@ -78,3 +89,21 @@ def suite(mode):
 if __name__=='__main__':
     print(build_policy(),flush=True)
     print(suite('adapter'))
+
+def audit():
+    from controls import controls
+    result={'policy':build_policy()}
+    for mode in ['stock','observe','adapter']:
+        result[mode]=suite(mode)
+        if mode=='observe':
+            if 'harvest' in os.sys.argv:
+                for name in ['runs','gates']:
+                    shutil.copy(work/'observe'/name,root/'oracle'/(name+'.jsonl'))
+            result['observations']={name:len((work/'observe'/name).read_text().splitlines()) for name in ['runs','gates']}
+    for mode in ['observe','adapter']:
+        assert result[mode]==result['stock'],(mode,result)
+    result['disabled']=controls(work,root)
+    result['unmodified_tests']=files
+    result['claimed']=False
+    result['reason']='No dependent crate. Gate callback still runs the reference. See the stock failures.'
+    return result
