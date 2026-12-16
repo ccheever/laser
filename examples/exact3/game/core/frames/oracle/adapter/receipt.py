@@ -39,6 +39,7 @@ def bridge():
     import runpy
     core=home.parent
     reads=runpy.run_path(str(core/'oracle/base/recording_provider.py'))['source'](core)
+    reads=reads.replace('pub fn gc_read_contains(', '@export_abi\npub fn gc_read_contains(')
     recording=runpy.run_path(str(core/'oracle/shared.py'))['internal'](core/'shared/recording.lsrk')
     account=(home/'attempt.lsrk').read_text()
     account=account[account.index('// Counts are changed'):]

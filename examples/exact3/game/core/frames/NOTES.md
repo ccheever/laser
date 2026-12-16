@@ -108,6 +108,15 @@ single cross-page probe count for all readers. A proof root must
 also hold the published key directory and all typed list claims
 through the last callback.
 
+For src/present/targets.rs both live membership paths ask the Reads
+provider for the inline or spilled mask. The sealed group uses K
+lower bounds and Wake selection with the original tick. Please
+supply an immutable primary and fallback pair for each marked page,
+including the frontier for a sparse position and a stable allocator
+loan for that epoch. The cache has no source for a column's individual
+stamp pages or generation after a World restore. The current live
+adapter receives Store's merged iterators.
+
 ### Frame recorder and publication
 
 For src/tests/present_prepare.rs the detached attempt now stops each

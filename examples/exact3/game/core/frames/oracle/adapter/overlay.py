@@ -296,3 +296,11 @@ section('present/publish','                && !old\n                    .rows',
                     }))''')
 change('present/driver','read.epochs.at.get(i as usize).copied().unwrap_or(0)',
        'k::gc_frames_epoch(true,i,&read.epochs.at).unwrap()')
+
+# Use the same mask layout when walking sparse member pages and when
+# a marked row is encountered in the ordinary column iterator.
+path=src/'present/targets.rs'
+body=path.read_text()
+assert body.count('s.reads.has(slot)')==2
+path.write_text(body.replace('s.reads.has(slot)',
+    'k::gc_read_contains(s.reads.first,&s.reads.own,slot as u64).unwrap()'))

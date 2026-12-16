@@ -16,6 +16,7 @@ source = Path('observed.rs').read_text()
 # These are test-only Rust answers for the specific inputs in probes.rs.
 # For records, replace the observed decision and leave other fields alone.
 answers = {
+    'gc_read_contains': 'if slot==0 {first & 1 != 0} else {spill.first().is_some_and(|x| x & 1 != 0)}',
     'piece': '((a,x).cmp(&(b,y)) as i32 + 2) as u32',
     'outside_due': 'prior < tick && tick <= now',
     'pair': '((left_namespace,left_index,left).cmp(&(right_namespace,right_index,right)) as i32 + 2) as u32',
