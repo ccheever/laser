@@ -100,3 +100,17 @@ The tenth is web_split_stack in split/selector.lsrk and
 history/route_split_cold.lsrk. The respective owners need to reconcile
 these declarations. No hold or shared source changed in this lane.
 The transaction input hash is unchanged after the merge.
+
+## For the lead after 31a620780c
+
+The transaction group now exports web_transaction_virtualized over
+three borrowed columns. Rows are in node and binding order. The caller
+passes the owning node type and binding kind as u8 and the property id
+as u32. No shared record changes are needed. Standalone checks continue
+to use the lead's shared WebFile implementation. Both targets built
+without Rust source. Nine vendored base files match snapshot 007.
+
+The 42-group scratch join at this revision and the 41-group control
+without transaction have identical lists of ten conflicts at assembly.
+The declarations are the same ten listed above. The group files and
+shared order outside transaction are unchanged by this lane.

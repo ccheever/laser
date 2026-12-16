@@ -1,4 +1,95 @@
-# Response to the transaction audit
+# Transaction audit response after 706f048172
+
+The auditor confirmed tx_patch. The only accepted edit in this round
+was N3 in tx_wake. The original K already starts the tail search at the
+recorder head. I changed the coverage of this search and left the two
+writer implementations intact.
+
+## 1. Recorder search order
+
+The old probe returned `status 0 failed case 0` with the search start
+changed to zero. The [Rust fixtures](oracle/writers.rs) now include the
+exact tail immediately followed by the head. Rust leaves both in place.
+Adjacency alone is insufficient. A tail ending precisely at the head
+makes the wrong replacement an empty splice. The next case adds a body
+and a second tail. Rust removes the recorder from the head through the
+second tail. The mutant leaves it behind. Another case separates the
+first tail and head with a byte, exposing the checked subtraction.
+A pair of complete adjacent recorders tests first-match behavior.
+
+The full native probe first refused N3 at case 133, ABI status 0.
+The final focused control passed with failed case 0. The [focused
+edits](oracle/audit.py) failed at N3 case 23, M11 case 81 and M13 case
+48, all with status 0. The old patch results M6, M8 and M10 retain their
+original full-probe numbers 5, 6 and 8. A trap cannot count as a failing
+case for any of these named edits.
+
+The [generated comparison](oracle/writer_fuzz.rs) also puts the recorder
+tokens into the full HTML. It compares one million prefixes directly
+against both Rust strip functions. Of those, 375,000 deliberately start
+with a tail before a head. It separately compares one million wake
+decisions and the HTML, module, boot path and integrity on acceptance.
+There were 251,098 deferrals. The one million patch calls had 463,093
+successful writes. Both comparisons include refusal results.
+
+## 2 and 3. Reproduction on the lane host
+
+The review host lacked wasm-ld and did not finish the dependency build
+in its time budget. I reran both here with compiler 3214567e49a7 and
+Rust fa6a2bcc. The production build also ran with RUST_TREE pointing
+at an absent path. Native and Wasm each approved 3,521 of 5,506 sites,
+leaving 1,985 runtime checks. Nine vendor files match snapshot 007.
+All 311 cases passed the optimized native, sanitizer and Pilot arms of
+laser test, the native probe and the Wasm replay. The 20 million generated
+results include the two new million-input comparisons for prefixes and
+the virtualized-list predicate. The other totals are in [evidence](evidence.json).
+
+## 4. Window gate
+
+The generator sets the same window fact on the Rust fixture and the K
+call. All 31,188 window cases declined deferral. The existing single-gate
+test still isolates window mode from the other rejection conditions.
+
+## Sweep and negative controls
+
+The [previous evidence](audit-previous.json) has the original full-input
+digest. I reproduced it on the 31a620780c export, compared each existing K
+file and vendor copy byte for byte and checked that all 94 prior writer
+records remain in order. The other vector files and K cases were unchanged.
+Per the fleet instructions I retained 116 refused faults in 27 files
+with their original pin and inputs. The additional verified_inputs field
+records the migration to the new check. The old sweep did not run on
+the new fixtures.
+
+The first wake sample refused 35 of 40. I added a lookalike attribute,
+the exact key without a following digit and quote, a one-digit attribute,
+an empty prefix and a 513-byte prefix with a 512-byte draft. The repeat
+refused 38 at the focused stage. The two remaining edits passed the full
+probe and are [equivalent](mutation-survivors.tsv). All 21 possible
+virtualized-list edits failed at the focused stage. Across retained and
+new results that is 175 refused, two equivalent and no timeouts. The
+[ledger](oracle/mutation-results.json) records the sites. The full check
+verified those digests and reused the recorded results.
+
+The new [Plan query](virtualized.lsrk) decides the node, property and id
+match in K. The first adapter build used a Rust iterator form unavailable
+on Rows and failed with E0277. Using the pinned type's iter method fixed
+the build. The comparison uses the original Rust predicate with a small
+row fixture and the real enum values. Of a million generated plans,
+242,070 had a virtualized list. This is one part of tx_opt. Static keeps,
+provider tables and route assembly keep that file partial.
+
+## Size limits
+
+The adapter checks growth on retries and saturates at u32::MAX. Tests
+exercise both sides of the final doubling and the refusal at the limit
+without allocating multi-gigabyte buffers. Independent chunks cannot
+preserve recorder or hook matching across a cut. Fields or combined
+drafts that exceed the u32 interface remain a limitation. See the lane
+BLOCKERS.md for the reproducer. No equivalence is claimed beyond that
+interface.
+
+# Earlier response before 706f048172
 
 The reviewer found four untested edits and no wrong K output on the
 original programs. I reproduced the four survivors with the old vectors
@@ -26,7 +117,7 @@ the pinned Rust output in [patch.tsv](oracle/patch.tsv) and
 Run `bash check.sh probe` for the positive control, then
 `python3 -B oracle/audit.py`. The latter edits private copies. It requires
 a successful ABI call with a nonzero failing case for each edit. A build
-failure or trap cannot satisfy that check. The default runs both steps.
+failure or trap cannot satisfy that check. That version of the default ran both steps.
 The million-input writer comparisons also draw on the new patch rows
 and add verification scripts, empty strings, escaped controls, Unicode
 and a map with 2,000 generated keys to the wake workload.
@@ -102,7 +193,7 @@ run. The five routes failures matched in both builds.
 
 ## Unchanged repeat
 
-The [repeat](evidence.json) exited 0 on the same compiler, mutation inputs
+The [repeat](audit-previous.json) exited 0 on the same compiler, mutation inputs
 and production digest. Its entire rung 2 record matches the first run.
 Both stock and adapted builds passed the matrix test. All 25 assigned
 cases and seven bake cases passed. The routes and whole suites had the
