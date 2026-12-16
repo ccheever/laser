@@ -37,22 +37,25 @@ def stage(work):
     # The parent's shared.py imports its own join.py by unqualified name.
     owner = types.ModuleType('join')
     owner.__dict__.update(foundation)
-    previous = sys.modules.get('join')
+    # shared.py imports these siblings by bare name. Isolate that namespace
+    # even when another checkout has already loaded a module named cli.
+    previous = {key: sys.modules.pop(key, None) for key in ('join','cli','parity_report')}
     sys.modules['join'] = owner
     sys.path.insert(0,str(lower/'oracle'))
     try:
         loaders = runpy.run_path(str(lower/'oracle/shared.py'))
+        loaders['stage_bindings'](lower,work)
+        loaders['stage_expressions'](lower,work)
         loaders['stage_inherit'](lower,work)
         inherit = work/'inherit_ops.lsrk'
         inherit.write_text(re.sub(r'(?m)^pub fn (?!cl_theme_inherit_partition\()', 'fn ', inherit.read_text().replace('@export_abi\n','')))
     finally:
         sys.path.pop(0)
-        if previous is None:
-            del sys.modules['join']
-        else:
-            sys.modules['join'] = previous
-    loaders['stage_bindings'](lower,work)
-    loaders['stage_expressions'](lower,work)
+        for name, module in previous.items():
+            if module is None:
+                sys.modules.pop(name, None)
+            else:
+                sys.modules[name] = module
     expression_closure(work/'expressions.lsrk')
     for key in loaders['CHECKED_MODULES']:
         module=lower/'vendor'/(key+'.lsrk')
