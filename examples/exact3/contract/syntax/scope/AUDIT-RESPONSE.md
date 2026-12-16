@@ -66,3 +66,39 @@ The four shared base files match snapshot 007 byte for byte. The
 motion selection is checked against its vendored sources. Both native
 and Wasm builds work without a Rust tree. The local verification host
 is Linux x86-64. The reviewer ran the preceding revision on macOS arm64.
+
+## Mutation evidence
+
+The first 400-fault sweep left 87 survivors. Additional private tests
+check scheduler jobs with a full queue and each shorter capacity,
+binding frames, ownership, error fragments, animation roles, exact
+decimal bits and integer reciprocals. The new paging code changed
+the candidate set in names.lsrk. The final sweep sampled 40 mutations
+in each of the ten implementation files from 6,494 candidates in all.
+It used kmutate with two jobs and a fast K replay. The full command
+ran only after that replay passed.
+
+| Stage | Rejected | Remaining |
+|---|---:|---:|
+| Relevant fixed K tests | 365 | 35 |
+| Remaining replay and Rust probe | 29 | 6 |
+| Focused three-arm rechecks | 3 | 3 |
+
+The raw TSV retains the six survivors of the first two stages.
+oracle/rechecks.json records three later refusals. The unmodified
+join passed all three added tests. Each edit failed its own test.
+
+* clock.lsrk line 69 must stop when the first diagnostic fragment
+  fails even if the second would fit.
+* names.lsrk line 53 must ignore the current unit even for a direct
+  ABI call with mixed owners.
+* names.lsrk line 91 must recognize a data binding by declared name
+  when the alias is absent.
+
+The remaining three edits change only the numeric conversion shortcut
+or perform a redundant easing check. See mutation-survivors.tsv for
+each reason. No timeout counted as a refusal. The content hashes in
+oracle/mutation-cache.json include the joined K, test code, source
+vectors, stock probe output, vendored files, adapter and compiler.
+The check validates the raw rows, rechecks and equivalence list before
+accepting the recorded counts. The sample is not exhaustive.

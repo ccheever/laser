@@ -1,0 +1,50 @@
+[
+  {
+    "case": "control",
+    "program": "b58e34a377b54c2c547da79c0b6284e69f1de7b81c405a2561ef579d119f0601",
+    "passed": 3,
+    "failures": []
+  },
+  {
+    "case": "clock_69",
+    "program": "8f959fa972ca9789cdbccc3b388ded9aef3d3baefdcacda230c0978aaa9062f1",
+    "passed": 2,
+    "failures": [
+      "test_cs_clock_partial_message"
+    ],
+    "edit": [
+      "clock.lsrk",
+      "69",
+      "head==CS_NONE",
+      "false"
+    ]
+  },
+  {
+    "case": "names_53",
+    "program": "8ad981cbcbab9f1250c17369a91213418820a3b2552273c5f8a43e23b3a181b3",
+    "passed": 2,
+    "failures": [
+      "test_cs_foreign_owner"
+    ],
+    "edit": [
+      "names.lsrk",
+      "53",
+      "true",
+      "false"
+    ]
+  },
+  {
+    "case": "names_91",
+    "program": "3cc756f3fbbea1baee081017b4516cd38614dcb24b699fc3462437091a33b019",
+    "passed": 2,
+    "failures": [
+      "test_cs_data_declared"
+    ],
+    "edit": [
+      "names.lsrk",
+      "91",
+      "or",
+      "and"
+    ]
+  }
+]
