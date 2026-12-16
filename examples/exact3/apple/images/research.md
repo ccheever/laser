@@ -535,3 +535,39 @@ and as the median of the integrated processes for the queue fixture.
 All snapshot pairs regressed. The mixed queue median improvement is
 smaller than the median variation between the two Rust arms. Process
 RSS includes shared engine and harness work. Keep shipping Rust.
+
+## Update 7, scene ownership
+
+Before editing the implementation I merged through 03cc742837. The first
+check rejected stale captured input and row-pair dependencies. After
+copying both from the merged providers, the unmodified implementation on
+3214567e verified 101 of 152 functions and approved 483 of 825 sites.
+The earlier run on 91ed8193 verified 100 of 151 and approved 479 of 799.
+The new denominator includes the provider changes. The baseline matched
+129 tests on all three arms and Wasm, 293 runtime observations, 222
+native scene observations and the three million generated cases.
+
+The ten flight words now live in AimStore. The transition functions are
+compiled as private functions in the native owner build and retained as
+exports in the independent portable trace. The engine gets an inner
+acknowledgement on a short edit loan. The owner chooses between refusal,
+acknowledgement and native dialog delivery. For reports it indexes the
+last authored role for each new node, adjusts child offsets and filters
+node removals. This eliminates the reverse scan for every new node.
+The original typed snapshot, table construction and walk remain Rust.
+See NOTES.md for the required provider interface.
+
+The first owner sweep found 33 survivors because the new assertions were
+only called by the scaling executable. They now run during every owner
+check, outside the timed region. An initial negative control shadowed a
+binding inside a conditional. The revised control changes the returned
+node IDs in the edit slice. Native acknowledgement controls return
+modified replies after the generated status check.
+
+The scene gate matched 65,536 projections including 1,025 errors, 1,600
+scroll row comparisons and 100 scroll steps. It retained 129 three-arm
+and Wasm cases, all three million generated inputs and 45 entry records.
+The mixed default suite passed 14 tests. The reports configuration passed
+16 image tests, one gesture test and 14 dependent tests. Each configuration
+still ignores two scroll tests. All 40 edited-owner mutations were refused.
+The archive retains the original pin for each unchanged implementation.

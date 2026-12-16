@@ -30,7 +30,8 @@ The bench command prints raw paired samples. The scale command adds
 descending map inserts and export generation at the audit sizes. The optional long audit
 repeats the [mutation plan](oracle/mutation-plan.tsv) using kmutate on
 fresh copies. The normal check validates each archived edit against its
-source line and independently runs targeted source faults and bypasses.
+source line and verifies the source and report hashes and the compiler
+[pin per file](oracle/mutation-pins.tsv). It also runs targeted faults and bypasses.
 The driver uses Python 3, Node, rustc, Cargo and the pinned Laser tools.
 The native library and Wasm inputs are identical on both host platforms.
 
@@ -104,14 +105,17 @@ every window has passed validation.
 ## Boundary and evidence
 
 The native AimStore owns queue slots and an open-addressed index of dimensions.
-The host allocates the ten-word flight buffer and K alone mutates it.
+The same owner retains the flight state across calls and supplies the
+inner acknowledgement and engine operation. It indexes authored roles
+and selects the node keys for the shared K pair collector.
 The Rust session owns the loader, credential, parked events and each
 opaque event value until transfer. The Rust producer accepts typed
 tables and creates revisions. Rust still constructs the side tables,
 calls the registry, invokes callbacks and maps raw pointers into borrows.
 The adapter assembles the mixed implementation in temporary storage.
 The [order file](order) lists the portable inputs. The separate native
-owner joins types, storage and owner. See [research](research.md) for
+owner reuses the portable transition functions privately with the engine
+verdict constants, storage helpers and native owner methods. See [research](research.md) for
 configuration limits and tests that fail at the pin.
 
 The K constructor tags encode each of the twelve signatures. The selected
@@ -122,9 +126,9 @@ The generated shared Apple consumer still uses Rust bodies for most
 operations. The two Rust source files covering that ownership and
 projection remain partial.
 
-Handwritten scaffolding in oracle includes 1,014 Rust lines for the harness
-and 1,597 Rust lines in adapter fragments, plus 177 Python lines assembling
-the adapter. These counts exclude the original Rust fragments still in
-use and generated bindings. The test driver and supporting scripts add
-993 Python lines, 50 shell lines and 12 JavaScript lines. Another 694
-lines are K test cases. None of the scaffolding counts toward coverage.
+The harness and adapter under oracle/ are excluded from coverage. The
+float check compares each projected node against stock Rust, including
+all four field bit patterns or the complete rejection text. It also
+tests numerical equality and finiteness on all the scroll parameters.
+Use `./check.sh floats` for a reduced projection run, `./check.sh owner`
+for the native methods and `./check.sh paired` for the reports fixture.

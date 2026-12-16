@@ -36,6 +36,8 @@ replies={
 # These completed replies are checked with the stock tests. Each tag
 # names the existing fixture also used by a pre-call bypass.
 stock={
+    'store.take_step':('finish_take','return Ok(0);'),
+    'store.flight_step':('ack','return Ok(13);'),
     'aim_exports':('export','out_ret |= 1u64<<32;'),
     'aim_finish_take':('finish_take','out_ret=0;'),
     'aim_finish_entry':('ack','if tag==1 {out_ret=5;}'),
@@ -52,6 +54,7 @@ stock={
 
 def instrument(work):
     controls={**replies,**{op:edit for op,(_,edit) in stock.items()}}
+    controls['store.pair_rows']='for row in arg_nodes.chunks_exact_mut(7) {row[0]=0;}'
     for key in ('AIM_ABI','AIM_STORE'):
         lines=Path(os.environ[key]).read_text().splitlines(True)
         new=[]
@@ -97,6 +100,7 @@ def verify(table):
             yield (config,suite,test),set(methods.split())-{'-'}
     expected=dict(rows(Path('oracle/calls.tsv').read_text()))
     actual=dict(rows(table))
+    assert expected.keys()==actual.keys(),expected.keys()^actual.keys()
     for key,calls in actual.items():
         missing=expected.get(key,set())-calls
         assert not missing,(key,missing)

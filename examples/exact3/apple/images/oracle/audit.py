@@ -1,5 +1,5 @@
 """Validate the seeded mutation records against the implementation and the known equivalent edits."""
-import csv
+import csv, hashlib, re
 from pathlib import Path
 
 def records(path):
@@ -13,8 +13,14 @@ def verify(folder=Path('oracle')):
     counts={}
     attempts={}
     plan={row['file']:row for row in records(Path('oracle/mutation-plan.tsv'))}
+    pins={r['file']:r for r in records(Path('oracle/mutation-pins.tsv'))}
+    assert pins.keys()==plan.keys()
     for src in sorted(Path('.').glob('*.lsrk')):
         if src.name=='types.lsrk': continue
+        pin=pins[src.name]
+        assert re.fullmatch('[0-9a-f]{40}',pin['compiler'])
+        assert hashlib.sha256(src.read_bytes()).hexdigest()==pin['sha256'],src
+        assert hashlib.sha256((Path('oracle')/(src.name+'.tsv')).read_bytes()).hexdigest()==pin['report'],src
         lines=src.read_text().splitlines()
         rows=records(folder/(src.name+'.tsv'))
         attempts[src.name]=len(rows)
@@ -31,7 +37,8 @@ def verify(folder=Path('oracle')):
         counts[src.name]=sum(r['result']=='refused' for r in rows)
     assert found==expected,(found,expected)
     assert set(plan)==set(attempts)
-    return dict(attempted=attempts,refused=counts,equivalent=len(found))
+    return dict(attempted=attempts,refused=counts,equivalent=len(found),
+                compilers={name:pins[name]["compiler"] for name in sorted(plan)})
 
 if __name__=='__main__':
     import sys

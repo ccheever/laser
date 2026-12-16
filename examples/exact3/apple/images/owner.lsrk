@@ -1,4 +1,33 @@
+// Index authored roles once, keeping the final value for each node.
+// The packed removal key stores generation in the high word.
+fn aim_pair_rows(edit nodes: Slice[u32], roles: Slice[u32], base: u32, tables: Slice[u32], keys: Slice[u64], node_table: u32, edit removed: Slice[u32]) -> u32:
+	facets fuel
+	if nodes.len%7!=0 or roles.len%2!=0: return 0xffffffff
+	if tables.len!=keys.len or removed.len<keys.len: return 0xffffffff
+	var index: Arena[AimDimension]=arena_new(0)
+	var slots_by_id: Arena[u32]=arena_new(0)
+	for i in 0..<roles.len/2:
+		let pos=i*2
+		if not aim_size_map(edit rows: index,edit slots: slots_by_id,node: roles[pos],dims: as_u64(roles[pos+1]),clear: false): return 0xffffffff
+	for i in 0..<nodes.len/7:
+		let pos=i*7
+		let at=aim_find(rows: index,slots: slots_by_id,node: nodes[pos])
+		var role: u32=0xffffffff
+		if at<index.len:
+			let row=index.at(at)
+			role=as_u32(row.dims)
+		nodes[pos+4]=role
+		if nodes[pos+5]>0xffffffff-base: return 0xffffffff
+		nodes[pos+5]+=base
+	var n: u32=0
+	for i in 0..<keys.len:
+		if tables[i]!=node_table: continue
+		removed[n]=as_u32(keys[i])
+		n+=1
+	return n
+
 owner AimStore:
+	flight: FixedArray[u64,10]=fixed_new()
 	slots: Arena[u32]=arena_new(0)
 	head: u32=0
 	count: u32=0
@@ -32,3 +61,25 @@ owner AimStore:
 		if at>=rows.len: return 0
 		let row=rows.at(at)
 		return row.dims
+
+	fn scene(id: u64) -> bool:
+		return aim_scene(edit s: flight.as_mut_slice(),session: id)
+
+	fn take_step(phase: u32, outer: u64, have: bool, session, rev: u64, gen: u32, delta, paired, whole, removals, parents: bool) -> u32:
+		return aim_take_step(edit s: flight.as_mut_slice(),phase:,outer:,have:,session:,rev:,gen:,delta:,paired:,whole:,removals:,parents:)
+
+	fn flight_step(phase: u32, outer: u64, generation: u32, session, rev: u64, gen: u32, refuse, dialogs: bool, result: u32, edit ack: Slice[u64]) -> u32:
+		if ack.len!=3: return 255
+		let op=aim_flight_step(edit s: flight.as_mut_slice(),phase:,outer:,generation:,session:,rev:,gen:,refuse:,dialogs:,result:)
+		ack[0]=flight[3]
+		ack[1]=flight[4]
+		ack[2]=flight[5]
+		if op==33 and refuse: return 36
+		return op
+
+	fn inner(outer, target: u64) -> u64:
+		return aim_inner(s: flight.as_slice(),outer:,target:)
+
+	fn pair_rows(edit nodes: Slice[u32], roles: Slice[u32], base: u32, tables: Slice[u32], keys: Slice[u64], node_table: u32, edit removed: Slice[u32]) -> u32:
+		facets fuel
+		return aim_pair_rows(edit nodes:,roles:,base:,tables:,keys:,node_table:,edit removed:)

@@ -63,6 +63,11 @@ def integrated(run,work,tree,site,native):
     actual,trace=observe(run,folder,folder/'suite',tree/'apple/images',results)
     counts={'calls':{'images':trace},'images':sum(t=='ok' for _,t in actual),'ignored':sum(t=='ignored' for _,t in actual)}
     if native:
+        case,=[case for case,ops in trace.items() if 'store.pair_rows' in ops]
+        p=subprocess.run([folder/'suite','--exact',case],capture_output=True,text=True,
+                         cwd=tree/'apple/images',env={**os.environ,'AIM_REPLY':'store.pair_rows'})
+        assert p.returncode and case+' ... FAILED' in p.stdout,(p.stdout,p.stderr)
+        counts['altered_pair_nodes_refused']=case
         lib=folder/'libexact_apple_images.rlib'
         run(*args,'--crate-type=rlib','-o',lib)
         libs['exact_apple_images']=lib

@@ -34,6 +34,8 @@ fn main() {
     let mut s = host::Session::new(2).unwrap();
     assert!(s.pending(0).is_err());
     s.create(0).unwrap();
+    flight(&mut s);
+    pairs(&mut s);
     assert_eq!(s.pending(0), Ok(0));
     assert_eq!(s.index(0, 0), Ok(u32::MAX));
     assert_eq!(s.pop(0), Ok(u32::MAX));
@@ -89,4 +91,126 @@ fn main() {
         }
     }
     println!("owner checks passed");
+}
+fn flight(s: &mut host::Session) {
+    let trace = include_str!(concat!(env!("AIM_ORACLE"), "/runtime.tsv"));
+    let mut ack = [0; 3];
+    for active in [true, false] {
+        if active {
+            assert!(s.scene(0, 28).unwrap());
+            assert_eq!(
+                s.take_step(0, 3, 1, true, 28, 1, 2, true, false, true, false, false),
+                Ok(5)
+            );
+            assert_eq!(
+                s.take_step(0, 0, 1, true, 28, 1, 2, true, false, true, false, false),
+                Ok(0)
+            );
+        }
+        for row in trace.lines().filter(|line| line.starts_with("flight ")) {
+            let mut fields = row.split_whitespace().skip(1);
+            if active != fields.next().unwrap().parse::<bool>().unwrap() {
+                continue;
+            }
+            let [session, rev, gen, code, mapping]: [u64; 5] = fields
+                .map(|f| f.parse().unwrap())
+                .collect::<Vec<_>>()
+                .try_into()
+                .unwrap();
+            let expected = if code == 0 { 32 } else { code as u32 };
+            assert_eq!(
+                s.flight_step(0, 0, 1, 2, session, rev, gen as u32, false, false, 0, &mut ack),
+                Ok(expected)
+            );
+            assert_eq!(s.inner(0, 1, rev), Ok(mapping));
+        }
+        if active {
+            for (phase, code) in [(1, 33), (2, 0)] {
+                assert_eq!(
+                    s.flight_step(0, phase, 1, 2, 28, 1, 2, false, false, 0, &mut ack),
+                    Ok(code)
+                );
+                assert_eq!(ack, [28, 1, 2]);
+            }
+        }
+    }
+    assert!(s.scene(0, 77).unwrap());
+    assert_eq!(
+        s.take_step(0, 3, 56, true, 77, 91, 9, true, true, false, true, true),
+        Ok(6)
+    );
+    assert_eq!(s.inner(0, 56, 56), Ok(91));
+    assert_eq!(
+        s.flight_step(0, 0, 56, 9, 77, 56, 9, true, false, 0, &mut [0; 2]),
+        Ok(255)
+    );
+    assert_eq!(
+        s.flight_step(0, 0, 56, 9, 77, 56, 9, true, false, 0, &mut [0; 4]),
+        Ok(255)
+    );
+    assert_eq!(
+        s.flight_step(0, 0, 56, 9, 77, 56, 9, true, false, 0, &mut ack),
+        Ok(36)
+    );
+    assert_eq!(ack, [77, 91, 9]);
+    assert_eq!(
+        s.flight_step(0, 2, 56, 9, 77, 56, 9, true, false, 0, &mut ack),
+        Ok(34)
+    );
+    assert_eq!(
+        s.flight_step(0, 3, 56, 9, 77, 56, 9, true, false, 0, &mut ack),
+        Ok(0)
+    );
+    assert_eq!(s.inner(0, 56, 56), Ok(0));
+}
+
+fn pairs(s: &mut host::Session) {
+    let max = u32::MAX;
+    let mut nodes = [
+        7, 1, 4, 0, 0, 2, 1, 3, 3, 2, 0, 0, 8, 3, 0, 0, 0, 0, 0, 9, 0,
+    ];
+    let mut removed = [11; 3];
+    let roles = [7, 13, 0, 55, 7, 42];
+    let tables = [8, 12, 8];
+    let keys = [(45u64 << 32) + 7, 12, u64::MAX];
+    assert_eq!(
+        s.pair_rows(0, &mut nodes, &roles, 13, &tables, &keys, 8, &mut removed),
+        Ok(2)
+    );
+    assert_eq!(
+        nodes,
+        [7, 1, 4, 0, 42, 15, 1, 3, 3, 2, 0, max, 21, 3, 0, 0, 0, 0, 55, 22, 0]
+    );
+    assert_eq!(removed, [7, max, 11]);
+    assert_eq!(s.pair_rows(0, &mut [], &[], 0, &[], &[], 8, &mut []), Ok(0));
+    assert_eq!(
+        s.pair_rows(0, &mut nodes[..6], &[], 0, &[], &[], 8, &mut []),
+        Ok(max)
+    );
+    assert_eq!(
+        s.pair_rows(0, &mut [], &roles[..3], 0, &[], &[], 8, &mut []),
+        Ok(max)
+    );
+    assert_eq!(
+        s.pair_rows(0, &mut [], &[], 0, &tables, &keys[..2], 8, &mut removed),
+        Ok(max)
+    );
+    assert_eq!(
+        s.pair_rows(0, &mut [], &[], 0, &tables, &keys, 8, &mut removed[..2]),
+        Ok(max)
+    );
+    assert_eq!(
+        s.pair_rows(0, &mut [], &[], 0, &tables[..1], &keys, 8, &mut removed),
+        Ok(max)
+    );
+    let mut one = [7, 1, 4, 0, 0, 7, 1];
+    assert_eq!(
+        s.pair_rows(0, &mut one, &[], max - 7, &[], &[], 8, &mut []),
+        Ok(0)
+    );
+    assert_eq!(one[5], max);
+    assert_eq!(
+        s.pair_rows(0, &mut one, &[], 1, &[], &[], 8, &mut []),
+        Ok(max)
+    );
 }

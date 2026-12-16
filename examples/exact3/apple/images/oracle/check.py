@@ -31,14 +31,28 @@ def run(*args, cwd=None):
 def literal(x):
     return 'b"'+''.join(chr(c) if 32<=c<127 and c not in [34,92] else '\\x%02x'%c for c in bytes.fromhex(x))+'"'
 
+def report(program,log,positive):
+    data=json.loads(log)
+    assert data['test_report_version']==2 and data['entry_errors']==0,data.get('entry_errors')
+    entry,=data['entries']
+    assert entry['path']==str(program) and entry['status']=='complete',entry.get('error')
+    assert data['ok']==positive and not data['fuel_exhausted']
+    names=re.findall(r"^(?:pub )?fn (test_\w+)\(",program.read_text(),re.M)
+    assert names and sorted(t['name'] for t in entry['tests'])==sorted(names)
+    for outcome in ('passed','failed'):
+        assert sum(t['status']==outcome for t in entry['tests'])==data[outcome]
+    assert data['passed']+data['failed']==len(names) and (data['failed']==0)==positive
+    return data['passed']
+
 def seed(before,after):
     assert source.count(before)==1,before
     program=work/'fault.lsrk'
     program.write_text((work/'cases.lsrk').read_text().replace(before,after,1))
-    cmd=[laser,'test',str(program),'--pilot-fuel','200000000']
-    commands[stage].append('$LASER test $BUILD/fault.lsrk --pilot-fuel 200000000 ('+before+' => '+after+')')
+    cmd=[laser,'test',str(program),'--pilot-fuel','200000000','--json']
+    commands[stage].append('$LASER test $BUILD/fault.lsrk --pilot-fuel 200000000 --json ('+before+' => '+after+')')
     result=subprocess.run(cmd,capture_output=True,text=True)
-    assert result.returncode!=0 and 'passed' in result.stdout+result.stderr,(result.stdout[-500:],result.stderr[-500:])
+    assert result.returncode==1,(result.stdout[-500:],result.stderr[-500:])
+    report(program,result.stdout,False)
     return before
 
 def replay_wasm(program):
@@ -75,10 +89,8 @@ def replay():
     if mode in ('generation','wide','sample'):
         replay_wasm(program)
         return
-    log=run(laser,'test',program,'--pilot-fuel','200000000')
-    print(log[-500:])
-    passed,total=map(int,re.search(r'(\d+)/(\d+) passed',log).groups())
-    assert passed==total==len(re.findall(r"^(?:pub )?fn test_",program.read_text(),re.M))
+    log=run(laser,'test',program,'--pilot-fuel','200000000','--json')
+    passed=report(program,log,True)
     if mode=='replay': return
     wasm=work/'cases.wasm'
     run(laser,'build',program,'--release','--lean','--target=wasm32','-o',wasm)
@@ -103,7 +115,14 @@ if mode in ('replay','generation','wide','sample'):
     replay()
     sys.exit()
 store=work/'store.lsrk'
-store.write_text('\n'.join(Path(n+'.lsrk').read_text() for n in ['types','storage','owner']))
+# Reuse exactly the portable transition bodies. Their public bindings
+# belong to libimages, so give the owner build private copies.
+constants='\n'.join(line for line in Path('vendor/engine/api/model.lsrk').read_text().splitlines() if line.startswith('const EA_'))
+flight=Path('scene_bridge.lsrk').read_text().split('pub fn aim_dispatch(')[0]
+flight=flight.replace('@export_abi\n','').replace('pub fn ','fn ')
+store.write_text('\n'.join([Path('types.lsrk').read_text(),Path('storage.lsrk').read_text(),
+                            constants,flight,Path('owner.lsrk').read_text()]))
+env['AIM_ORACLE']=str(Path('oracle').resolve())
 run(laser,'build',store,'--owner','AimStore','--release','--lean','--emit-abi',work/'storeabi','--static-lib',work/'libstore.a')
 env['AIM_STORE']=str(work/'storeabi/store.rs')
 run('rustc','--edition=2021','-O','oracle/owner.rs','-L',work,'-lstatic=store','-o',work/'owner_test')
@@ -187,6 +206,14 @@ if mode=='bypass':
     install(site)
     print(integration.bypass(run,work,site,tree,commands[stage]))
     sys.exit()
+if mode=='paired':
+    import call_trace
+    build.compare(run,work,tree)
+    call_trace.instrument(work)
+    site=integration.stage(tree,work)
+    install(site)
+    print(integration.integrated(run,work,tree,site,True)['altered_pair_nodes_refused'])
+    sys.exit()
 if mode=='integrate':
     build.compare(run,work,tree)
     print(integrate())
@@ -228,6 +255,10 @@ if mode=='harvest':
 assert vectors==saved.read_text()
 results={}
 results['build_files']=build.compare(run,work,Path(env['RUST_TREE']).resolve())
+results['floats']=runtime.floats(run,work,tree,256 if mode=='floats' else 65536)
+if mode=='floats':
+    print(results['floats'])
+    sys.exit()
 results['build_refusals']=build.refusals(work,commands[stage])
 data=runtime.harvest(run,work,tree)
 samples=Path('oracle/runtime.tsv')
