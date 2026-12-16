@@ -78,7 +78,7 @@ It does not use a private copy of ClStore or change the shared schema.
   a substituted expression must fail before ks_scale_evaluate can
   look it up again.
 * In the parent, run
-  `runpy.run_path(str(src/'collections/oracle/linked.py'))['parent'](source,work)`
+  `runpy.run_path(str(src/'collections/oracle/parent.py'))['parent'](source,work)`
   on the result of groups.assemble before import_records and use the
   returned source. The current flat join removes imports and selects
   only the builder roots from shared/admission. The helper adds the
@@ -86,6 +86,10 @@ It does not use a private copy of ClStore or change the shared schema.
   shared declarations. It stages the style API beside the root, keeping
   its other exports private and separating colliding record names.
   It checks the common KsStyleValue layout before using the import.
+  The params bundle already defines ks_scale_column and
+  ks_scale_evaluate. The helper checks both bodies against the style
+  API after removing the private params prefix and omits the duplicate
+  imports only on a match. Using linked.py alone now shadows both.
   The original bundle under vendor/kernel/style comes from
   `shared/vendor.py DEST value resolve scale shadows` in kernel/style.
 * cl_col_body opens a checked region, calls cl_checked_emit and lends
@@ -184,15 +188,33 @@ It does not use a private copy of ClStore or change the shared schema.
 
 ### Parent integration
 
-Use all seventeen entries from sources.txt. The parent installer can
-invoke install.py through runpy. The scratch overlay exposes the raw
-lexical frames in contract-types, adds the lowering generation to
-Lowerer and exposes the Asm append operation and Plan byte interner.
-The generated Rust syntax conversions use the frozen K declaration
-order in vendor/contract/syntax/shared.lsrk. No Rust file participates
-in the production join.
+Use the nineteen entries from sources.txt. The lead still needs to
+call the parent.py hook above. To reproduce the combined build from
+the collections directory, give the script a fresh directory.
 
-The earlier vendor comparison for color/common.lsrk passed at
-03cc742837. The parent assembler included all seventeen entries in
-its 557-file manifest.
-The combined native build certified 31,841 of 50,112 sites with Lean.
+```sh
+work=$(mktemp -d)
+python3 -B oracle/parent.py "$work"
+(cd "$work" && "$LASER" build combined.lsrk --release --lean --static-lib libcombined.a --emit-abi abi)
+```
+
+At 31a620780c the helper took 636 source files, including all 19 from
+collections. Lean approved 38,730 of 61,502 sites. This verifies the
+combined library build. The integrated tests use the group overlay.
+
+The scratch installer exposes the raw lexical frames in contract-types,
+adds the lowering generation to Lowerer and exposes the Asm append
+operation and Plan byte interner. Syntax conversions use the frozen K
+declaration order in vendor/contract/syntax/shared.lsrk. The document
+bridge now queues children and writes parents in postorder. Preserve
+that traversal when projecting deep expressions. The margin bridge
+sends the outcome of every style lookup to cl_col_margin, including
+fallbacks, signed zero, hairlines and codec failures.
+
+The hosted test driver links a second library under the clf_ prefix.
+It supplies the statement cursor, same-component action expansion,
+printer and served refresh and read checks for cases that finish
+before lowering. The copies under oracle/vendor come from the syntax
+and types ports. Keep these out of the parent production manifest.
+The parent still needs a bound theme and the typed Plan job described
+above. See repro/README.md for the two outstanding requests.
