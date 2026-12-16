@@ -901,3 +901,59 @@ or C generation. The latter two use shipping Cargo Rust
 for the original comparison. The emitted C is compared
 byte for byte. Timing ends before the C runs. Batch sizes
 and noise controls follow the indexed trial.
+
+## Comparing compiler architectures
+
+[LLP 0047](../../../llp/0047-compiler-alternatives.research.md)
+compares changes in the work, its representation and the evidence for
+the generated instructions. Use the same Apple Arm64 environment as
+the whole solver, including Lean, LLVM tools, Clang, the Apple linker,
+rustup 1.99.1, Python 3.9 or later and the unmodified Ibex3 revision
+`3b2d0647` with its cached dependencies. The first command reproduces
+the trial. The second summarizes the checked-in sample.
+
+```sh
+out=$(mktemp -d)
+python3 -B examples/ibex3/bytecode/alternatives.py "$IBEX" --csv "$out/paired.csv"
+python3 -B examples/ibex3/bytecode/alternatives.py --csv examples/ibex3/bytecode/alternatives.csv
+```
+
+[The driver](alternatives.py) emits K variants into a temporary
+directory from the same [portable program](carry.lsrk), checks
+two pairs of schedules in [Lean](Alternatives.lean), tests the
+original Pilot fuel cost, and builds the [native comparison](alternatives.rs).
+All graph queries are inspection only. The only hand-authored
+native leaf in this trial is the separate [vector C control](alt_vector.c).
+The private solver variants require a valid constructor result,
+fresh zeroed storage or both. The three-bit constructor summary
+in the fused experiment must describe this exact invocation.
+Do not call these specializations on arbitrary slices.
+
+[Paired times](alternatives.csv) are ns per batch repetition.
+[Allocation counts and peaks](alternatives.memory) use the same
+left and right order. A ratio below one favors the right. `rows_`
+includes reset of preallocated output except `hot`. `live_`
+includes building the graph and returning register sets and the
+PC map for every function in an app. Neither times bytecode decoding.
+
+| Comparison suffix | Left | Right |
+| --- | --- | --- |
+| `noise` | Ordinary K | Same K |
+| `skip`, `thin`, `joint` | Ordinary K | Skip confirmation, narrow, both |
+| `first`, `built`, `fresh`, `trusted` | Ordinary K | Fold first change, omit graph recheck, omit scratch recheck, omit both |
+| `folded` | K without either recheck | Also fold first change |
+| `rskip`, `rthin`, `rjoint`, `rfirst`, `rtrusted`, `rfolded` | Rust | Analogous Rust alternative |
+| `uniform` | Scheduled Rust with fused classification | General traversal with staging disabled |
+| `stream`, `plan` | General traversal in Rust | Scan runs on demand, allocate a plan |
+| `single`, `single_rust` | Combined private K or Rust | Same with one specialized forward loop |
+| `single_equal` | Rust with specialized forward loop | K with the same specialization |
+| `equal` | Checked Rust with both changes | Checked K with both |
+| `schedule` | Uniform scheduled Rust | Ordinary K for rows, joint K for live |
+| `prepared`, `compact`, `original` | Previous prepared, compact, original Rust | Joint K |
+| `tuned` | Previous prepared Rust | Checked joint Rust |
+| `fused` | Ordinary K | Private K using constructor summary |
+| `fused_equal`, `fused_compact`, `fused_prepared`, `fused_original` | Same construction in Rust, compact, prepared, original Rust | Private K using constructor summary |
+| `copy` | Rust consuming each column | Rust forcing a copy |
+| `line`, `intrinsic` | Straight-line safe Rust | Assembly-disabled K, vector C |
+| `vector`, `hot` | Assembly-disabled K | Vector C with reset, without reset |
+| `reset` | Ordinary K | Reset alone with call overhead |
