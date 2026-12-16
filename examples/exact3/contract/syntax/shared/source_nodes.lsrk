@@ -163,8 +163,9 @@ fn cs_source_component(edit decl: Slice[u32], edit p: CsParser, tokens: Slice[u3
   if ident.status!=0: return CS_NONE
   let name=cs_ex_name(tokens:, text:, edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, i: ident.value)
   if not cs_ex_log(edit x:, edit side:, kind: 2, a: at, b: ident.value, c: 0): return CS_NONE
+  var bindings: Arena[CsSourceItem]=arena_new(0)
   if cs_p_eat_punct(edit p:, tokens:, text:, word: b"("):
-    if not cs_p_eat_punct(edit p:, tokens:, text:, word: b")"): return CS_NONE
+    if not cs_source_inputs(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit msg:, edit decl:, edit bindings:, field: 1, inline: true, discard: false): return CS_NONE
   let line=cs_p_eat_block_colon_newline(edit p:, tokens:, text:)
   if line.status!=0 or cs_p_peek_kind(p:, tokens:)!=CS_T_INDENT: return CS_NONE
   p.pos=p.pos+1
@@ -172,7 +173,7 @@ fn cs_source_component(edit decl: Slice[u32], edit p: CsParser, tokens: Slice[u3
   var view=empty
   var seen=false
   var slot=false
-  var bindings: Arena[CsSourceItem]=arena_new(0)
+  var sections: FixedArray[u32,4]=fixed_new()
   while cs_p_block_more(edit p:, tokens:):
     if cs_p_eat_punct(edit p:, tokens:, text:, word: b";"): continue
     let saved=p
@@ -181,6 +182,20 @@ fn cs_source_component(edit decl: Slice[u32], edit p: CsParser, tokens: Slice[u3
       let ignored=cs_p_skip_newlines(edit p:, tokens:)
     let discard=saved.pos!=p.pos
     var field: u32=0
+    if cs_p_at_ident(p:, tokens:, text:, word: b"props"): field=1
+    if cs_p_at_ident(p:, tokens:, text:, word: b"inject"): field=2
+    if cs_p_at_ident(p:, tokens:, text:, word: b"provide"): field=3
+    if field!=0:
+      if not discard and sections[field]!=0: return CS_NONE
+      if not cs_source_inputs(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit msg:, edit decl:, edit bindings:, field:, inline: false, discard:): return CS_NONE
+      if discard:
+        let pos=p.pos
+        p=saved
+        p.pos=pos
+        x=before
+      else:
+        sections[field]=1
+      continue
     if cs_p_at_ident(p:, tokens:, text:, word: b"state"): field=5
     if cs_p_at_ident(p:, tokens:, text:, word: b"derive"): field=7
     if cs_p_at_ident(p:, tokens:, text:, word: b"action"): field=10
@@ -232,8 +247,8 @@ fn cs_source_component(edit decl: Slice[u32], edit p: CsParser, tokens: Slice[u3
   fields[4]=0
   if slot: fields[4]=1
   let total=bindings.len
-  for field in 5..<11:
-    if field!=5 and field!=7 and field!=10: continue
+  for field in 1..<11:
+    if field>3 and field!=5 and field!=7 and field!=10: continue
     for i in 0..<total:
       let item=bindings.at(i)
       if item.field!=field: continue

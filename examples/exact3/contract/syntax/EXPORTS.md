@@ -334,7 +334,8 @@ adapter, fixture or host parsing callback enters the module.
   from cursor/declarations.lsrk. It leaves the lease empty. The
   current reader handles separators, disabled declarations, use
   (including groups), timeline, sound, font, test, launch lines, typed functions,
-  and components with state, derive, action and view members.
+  and components with inline parameters, props, inject, provide,
+  state, derive, action and view members.
   Supported views include nested elements, component uses, positional
   values and named attributes. The reader resolves free calls and
   method syntax against functions and actions after discarding disabled

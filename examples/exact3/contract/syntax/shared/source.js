@@ -2,6 +2,14 @@ const assert = require("node:assert/strict")
 const fs = require("node:fs")
 const {execFileSync} = require("node:child_process")
 const cases = [
+  'component Item(title: string):\n  view:\n    text title\n',
+  'component Item(title: string, count: number,):\n  view:\n    column:\n      text title\n      text count\n',
+  'component Item:\n  props:\n    title: string\n  view:\n    text title\n',
+  'component Item(id: Id<User, number>):\n  props:\n    title: string\n    labels: string[]\n  view:\n    text title\n',
+  'component Item:\n  inject:\n    key: string\n  view:\n    text key\n',
+  'component App:\n  provide:\n    key = "a"\n    another\n  view:\n    Item()\n',
+  'component App:\n  /- props:\n    title: string\n  props:\n    age: number\n  view:\n    text age\n',
+  'component App:\n  view:\n    Item(title="hello")\ncomponent Item(title: string):\n  view:\n    text title\n',
   'size 1200x800\nat "/"\nepoch now\nlocale "fr"\ntime-zone "UTC"\n',
   'before data\nfresh\nseed 0\n',
   'seed 1\nseed 2\n',
