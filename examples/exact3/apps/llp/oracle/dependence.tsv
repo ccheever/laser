@@ -1,0 +1,6 @@
+entry	branch	result
+corpus.rs::count_ci		swap:answer
+corpus.rs::discover_default_root		swap:panic
+corpus.rs::parse_llp_number		swap:panic;one:answer
+corpus.rs::scan_corpus		swap:panic
+lib.rs::call		swap:answer

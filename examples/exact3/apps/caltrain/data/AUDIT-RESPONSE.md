@@ -43,35 +43,46 @@ crate.
      invocation must be reported missing. `query` is labelled by source
      and `draw_2d` by surface, so the evidence lists each branch caught.
   3. Each entry, and each labelled branch, is run again with every K
-     return inside it replaced by another answer K gave in the same run.
-     The adapter must answer differently. An entry that calls K and then
-     returns another answer gives the same output and fails the check
-     with `answers the same when K answers differently`. Where K gave one
-     answer only (a constant), the probe alters K's bytes instead, and
-     records that it did.
+     return inside it replaced by another answer K gave in the same run
+     that fits the call's lent room. How the adapter reacts must equal
+     the entry's row in the committed `oracle/dependence.tsv`. The table
+     is a ratchet: an adapter that calls K and then returns another
+     answer stops reacting, so its class changes and the check fails.
+     The classes are listed in the README ("Adapter calls (R9)").
 - `ref.rs` now draws half of the map boards through `Caltrain::draw_2d`,
   so its `map` branch is probed like `map::draw`.
+- `ref.rs` also prints two `#adapter` lines after the map draws: the
+  answer for the unknown surfaces `other` and `plot`, without a panic.
+  The K replay skips such lines; the adapter run compares them. The
+  earlier `ct_othercase` line panicked on any other answer, so it could
+  not show one.
 - `app_id` asks K on every call and keeps the first answer for the
   `&self` borrow. A later answer that differs is refused.
 - Covered by: `./check.sh` stage "observed 7 required adapter K returns in
-  7,746 invocations ... refused 17 of 17 entries and branches"
+  7748 invocations ... refused 18 of 18 entries and branches ..., 16 by
+  another answer from K, as oracle/dependence.tsv records"
   (`adapter_calls` in `evidence.json`):
-  - All 7,746 invocations were answered by K.
+  - All 7,748 invocations were answered by K.
   - Substitutes were caught on every invocation of all seven entries. For
     `query` that covers all eight branches (`board`, `defaultLocation`,
     `nearest`, `nextTrains`, `search`, `station`, `stations`, unknown
-    source). For `draw_2d` it covers `map` and an unknown surface.
-  - With another K answer, 14 entries and branches answered differently.
-  - Only `app_id`, `canvas_surfaces` and `draw_2d` with an unknown
-    surface fell back to altered bytes. Each answers one constant, as its
-    Rust original does.
+    source). For `draw_2d` it covers `map` and two unknown surfaces.
+  - `swap:answer` for 16 entries and branches: another K answer changed
+    the vectors.
+  - `app_id` (`constant;alter:answer`) and `canvas_surfaces`
+    (`constant;alter:panic`) have one K answer each, as their Rust
+    originals return one literal. No swap can change them. Altered bytes
+    show that the adapter reads K's bytes. They cannot show that it
+    returns them. These two are the weak entries.
 - Bypass seeds, applied to clones of this branch and run through the
   unchanged `check.sh` (`scratch/tools/bypass2.sh`; results in the lane
   report):
   - `nextTrains` answered by the original Rust without K (the auditor's
     seed);
   - `nextTrains` answered after K was called and decoded;
-  - `train_progress` returning the Rust formula after calling K.
+  - `train_progress` returning the Rust formula after calling K;
+  - an unknown `draw_2d` surface answered with Rust's error after
+    calling K.
 
 ### Rows
 
@@ -81,12 +92,17 @@ the host context. Every answer comes from K at run time.
 
 ### Mutation sweep
 
-No K file, K test or vector changed in this round. The seven samples are
-kept with the compilers they ran under: sampled under `91ed8193`, every
-survivor rechecked under `335a4d45`. `oracle/kmutate/inputs.tsv` records
-the SHA-256 of what each sample's replay read: the K file, the joined
-files, the vendored files, `test.lsrk` and `vectors.txt`. The check fails
-if any of these changes before the file is swept again.
+No K file, K test or replayed vector changed in this round. The only
+vector lines added are the two `#adapter` lines, which the K replay
+skips. The seven samples are kept with the compilers they ran under:
+sampled under `91ed8193`, every survivor rechecked under `335a4d45`.
+`oracle/kmutate/inputs.tsv` records the SHA-256 of what each sample's
+replay read: the K file, the joined files, the vendored files,
+`test.lsrk`, `edges.lsrk`, the vector lines the replay runs, and
+`replay.py`. The check fails if any of these changes before the file is
+swept again. The hashes were renewed in this round after checking that
+every row matched its inputs at the previous commit: since then
+`replay.py` gained only the filter for `#` lines.
 
 ## Earlier rounds
 
