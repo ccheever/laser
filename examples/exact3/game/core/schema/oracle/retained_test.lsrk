@@ -68,6 +68,9 @@ pub fn test_gc_schema_capture_edges() -> bool:
 	var words: FixedArray[u64, 128]=fixed_new()
 	var labels: FixedArray[u8, 2]=fixed_new()
 	var dst: FixedArray[u8, 8]=fixed_new()
+	// One malformed side must stop before comparing the value bits.
+	let short=gc_schema_retained(wire: b"\x00", names: b"", pool: b"\x01\x02", split: 1, edit words: words.as_mut_slice(), edit labels: labels.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if short!=4294967295: return false
 	for i in 0..<4:
 		var n: u32=2
 		var m: u32=2

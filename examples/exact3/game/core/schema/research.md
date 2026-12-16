@@ -1071,8 +1071,9 @@ The prior unmodified stock control had the same failure.
 The Wire and paired checks were added after the clean run started.
 The final retained tests add a short key buffer, an invalid child
 index, an unequal stream length and an asymmetric reader failure.
-The asymmetric case runs before the pair of failed readers that
-otherwise kept a mutant comparing them for several minutes. The
+Both capture tests run the asymmetric case before presenting
+two malformed values. Either malformed pair alone can keep a
+mutant comparing failed readers for several minutes. The
 short limits case selects a valid child so an unrelated invalid
 index cannot mask either of the two length guard mutations. The full replay, retained imports
 and 168 substitutions were run again. The final publication step
