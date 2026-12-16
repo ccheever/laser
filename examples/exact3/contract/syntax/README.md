@@ -22,10 +22,11 @@ argument names, timer repairs, duplicate attribute checks, pending method
 resolution and stable file diagnostic ordering. The [cursor notes](cursor/README.md)
 describe the representation. Grammar entry and exit, most parsing,
 expansion, rewriting and source formatting still use Rust.
-The shared base helpers in vendor/base come from snapshot 006. The
-production graph imports the 17 records it uses from a sibling
+The shared base helpers in vendor/base come from snapshot 007. The
+production graph imports the 18 records it uses from a sibling
 module that defines all 123 shared records on native64 and Wasm. PLAN.md describes the remaining local
 declarations and the single-file build used for focused tests.
+The [K parser package](EXPORTS.md#parser-calls-for-independent-k-modules) publishes child frames, pending calls, attribute values and source line lookups. The [expansion row and collection write interfaces](EXPORTS.md#expansion-rows-and-collection-writes) use the document lease.
 Shipping Rust is unchanged. The ownership table describes the finished
 design, including groups that have only declarations today.
 
@@ -59,7 +60,7 @@ or CS_NONE. See the [research notes](research.md) for limits.
 
 ## Calling and owning the interface
 
-All files join into one K module. The Rust modules in the table map to
+The flat replay joins production K into one module. The linked graph uses sibling modules for shared records, storage and document access. The Rust modules in the table map to
 source groups. Re-exports share their definition. Read public fields
 in declaration order with the same spelling, adding a trailing underscore
 for K and C keywords. Tuple positions become `arg0`, `arg1` and so on. In an

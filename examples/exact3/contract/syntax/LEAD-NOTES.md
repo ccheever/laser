@@ -761,3 +761,47 @@ for CollectionSyntax.writes. Call cs_writes_begin once per lease revision
 with an empty CsSpanEntry arena. Use cs_writes_set or cs_writes_read
 from tuple 186 and cs_writes_get with a Span row. Replacement retains
 the original key and the last CollectionWrite. Drop the arena on release.
+
+## Imported parser operations
+
+Use [the parser recipe](EXPORTS.md#parser-calls-for-independent-k-modules)
+to generate the matching K siblings. No host adapter is required.
+
+### cursor
+
+Use children.lsrk for the shared block, item result and discarding
+callbacks. cs_child_next and cs_child_resume alternate with a single
+saved CsParser per active child. Keep each isolated side buffer
+separate. Use pending.lsrk for the pending free and method call
+arenas, including argument IDs, edit bounds and stable resolution.
+
+### expr
+
+Pass the live pending prefix from cs_p_expr_effects to cs_pending_receive.
+Keep the EOF count and the argument-list loan. The parser module exposes
+cs_ex_parse and cs_p_attr_value on the same state layout.
+
+### decl
+
+Use cs_child_block, cs_child_next, cs_child_resume and cs_child_close
+from children.lsrk for block item callbacks. Keep the declaration
+checkpoint beside that child. Use cs_p_action from parser.lsrk for
+supported nested statements. Collection writes still request a child.
+
+### view
+
+Use cs_p_attr_value from parser.lsrk for the grammar's attr_value.
+A whole negative number retains the minus occurrence. Unary references
+and compound expressions keep their shape. The result precedes the
+attribute's unit check.
+
+### migrate
+
+Use cs_p_source_text from parser.lsrk for the lazy line table and
+numeric or margin spellings. Keep one state and lines loan per source.
+
+### lex
+
+Use parser.lsrk for the runtime Span constructors, compact formatting
+and coordinate stream in place of host projection. Keep the caller's
+hasher, flags and const contexts outside these runtime operations.

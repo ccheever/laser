@@ -2231,3 +2231,45 @@ Temporarily adding shared for the duration of the generator restored
 the import. The independent replay passed all four tests on optimized
 native, ASan/UBSan and Pilot. See scratch/cycle-220/full.log and
 scratch/cycle-220/inspection-fix.log.
+
+## Compiler 3214567e and the first sixteen manifests
+
+Cycle 220 accepted all 123 individual record readers and passed the
+123-test combined reader. The three nested records and 20 with booleans
+keep their original types. The boolean-slice and public-sum examples
+still fail with LSR1003 and LSR0203. The next merge at aa4e82d684
+brought five more groups, the completed normalization report and
+a total of 168 sources. The first release builds approved 12,634
+of 18,810 sites in the flat form and 12,622 of 18,786 in the linked
+form. The latter uses 18 imported records. The graph reconciler
+checked the extra local call preconditions. These counts precede the
+expanded row tables. The combined K check of the extended seven-module
+graph reported zero diagnostics.
+
+The expansion request needed ten row shapes. The tree group checks
+that 202 is absent. Appending types 203 through 207 preserves that
+check and every earlier table offset. The lead supplies the expansion
+schema at join time and verifies the published reader's K bytes.
+The new collection writer keeps a revision-scoped sorted span arena.
+When a second key differs only in occurrence it replaces the write
+and preserves the earlier key. A failed tree append discards the suffix.
+
+The independent parser package pulls the public operation closure
+from the same production sources as the source reader. The parser
+is private to K consumers. Loan-based tests use the actual lexer
+and expression builder, including capacity at the fold boundary.
+A negative numeric attribute copies the minus span, flips only the
+IEEE sign bit, extends the end on a single line and updates the same
+occurrence. The six new source comparisons include a spaced negative,
+negative zero, a fractional value, a reference, a grouped sum and
+a sum with a negated left operand. All 345 source projections matched
+the pinned Rust reader. The native and Wasm runs agreed byte-for-byte
+on all 400 outputs, including expansion queries.
+
+One development run built an old temporary test module while its
+JavaScript driver gained a new mode. It reported parser mode 10,
+4294967295 versus 0. The independent check now copies both files
+to the same scratch directory before compilation. The pinned pair
+is rerun together. The first mutation launcher used source in a
+non-Bash command and exited 127 before seeding. The corrected runner
+sources the environment inside its Bash script.

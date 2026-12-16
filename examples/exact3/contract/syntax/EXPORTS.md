@@ -481,3 +481,59 @@ Arena[CsSpanEntry] for that revision. cs_writes_read imports a
 (Span, CollectionWrite) pair. cs_writes_set takes the two row IDs
 directly. cs_writes_get returns the write row or 4294967295. Read
 the arena in coordinate order. Drop it before changing revisions.
+
+## Parser calls for independent K modules
+
+Run python3 -B shared/parser-vendor.py "$work" from the syntax
+directory. Copy parser.lsrk, children.lsrk and pending.lsrk together.
+The generated parser is the transitive closure of the published
+operations over the ordered production join. It has no host exports.
+Import CsLexResult, cs_lex, CsParser, cs_p_boot, CsResult and CsSpan
+from parser.lsrk. Keep the token words and matching lexer text live
+until pending calls are resolved. Loan exactly 11 words per token
+including EOF. The cursor owns the unpublished suffixes.
+
+* Use CsChildBlock and cs_child_block from children.lsrk in place of
+  a generic block callback. A nonzero initial pending value is the
+  open error. cs_child_next returns 0 to close, 1 for a live item,
+  2 for an isolated item or 4294967295 for a bad frame. Keep the saved
+  CsParser and use fresh side storage for an isolated child. Supply
+  the next unread position and one CsResult to cs_child_resume. A
+  refused child closes the frame to further requests. A disabled
+  child's parser counters roll back while token progress and completed
+  events survive. cs_child_close enforces the required item count
+  and emits the enclosing event once. Release child scratch on return.
+* Use cs_p_statement and cs_p_statement_close for a statement head and
+  its terminator. cs_p_action consumes supported nested actions over the
+  expression builder. See [the cursor guide](cursor/README.md) for action
+  state, terminator and collection child requests. cs_p_attr_value has
+  the cs_ex_parse state and loans without its mode argument. Start at
+  the first value token, with the EOF-inclusive count in word 1. It
+  returns a type 58 row and updates the existing occurrence when
+  folding the negation of a number. Only consume results on status 0.
+* Import CsPendingCall and cs_pending_receive from pending.lsrk.
+  Pass the live five-word pending records from cs_p_expr_effects,
+  the entry index and the half-open interval of proposed edits.
+  cs_pending_put appends at len or replaces an existing record.
+  cs_pending_find searches by token ID and method bit. The caller
+  keeps the argument list, token, lexer text and edits in one
+  generation. cs_pending_resolve needs five scratch words, one
+  output ID and one plan per record, plus the selected edit IDs.
+  Success publishes a stable free-call then method permutation
+  and an edit count. Discard all outputs on failure. The original
+  arena order is unchanged.
+* Use cs_p_source_text on a single source loan, with five state
+  words initially zero and two u32 words per source line. Word 0
+  caches the line count. Mode 0 places the numeric spelling's byte
+  bounds in words 1 and 2. Mode 1 copies the margin spelling and
+  gives its four coordinates in words 1 to 4. Start over on source
+  replacement. Check the returned status before reading the result.
+* Use cs_span_at, cs_span_point and cs_span_token for runtime spans.
+  cs_span_eq, cs_span_cmp and cs_span_hash use the four coordinates
+  in declaration order. The hash operation writes that word stream
+  for the caller's hasher. cs_span_fmt and cs_span_debug_fmt render
+  the location and compact Debug form. Rust still owns const contexts,
+  alternate formatting flags and the choice of caller hasher.
+
+Run bash shared/parser-check.sh for independent imports, three-arm
+tests and the native and Wasm builds. Only the test entry is exported.

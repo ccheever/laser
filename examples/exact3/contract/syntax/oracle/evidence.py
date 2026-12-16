@@ -137,8 +137,9 @@ def shared_consumers():
     for name,minimum,probes in [
         ("equality",1,{"comparisons":(19,r"(\d+) Wasm cleared-file and expression comparisons matched")}),
         ("expanded",1,{"handles":(5,r"(\d+) Wasm expansion handle, scope and ambiguous call checks matched")}),
+        ("parser",6,{"requests":(12,r"(\d+) Wasm parser and child requests matched")}),
         ("source",7,{
-            "parsed":(339,r"(\d+) Wasm source projections matched pinned Rust"),
+            "parsed":(345,r"(\d+) Wasm source projections matched pinned Rust"),
             "limits":(6,r"(\d+) refusal and component checks passed"),
             "views":(6,r"(\d+) source-to-expansion checks passed"),
             "operands":(14,r"(\d+) expanded operand paths, spellings and spans matched Rust"),
@@ -211,7 +212,7 @@ def combined():
     doc_tests,doc_total=numbers("document.log",r"(\d+)/(\d+) passed")
     probes={kind:numbers("document.log",r"(\d+) Wasm "+kind+" leases matched")[0]
             for kind in ("expression","attribute","file","expansion and write")}
-    assert doc_tests==doc_total and doc_tests>=5 and probes["expansion and write"]==8
+    assert doc_tests==doc_total and doc_tests>=5 and probes["expansion and write"]==9
     assert probes["expression"]>=5 and probes["attribute"]>=4 and probes["file"]>=10
     assert graph["sha256"]["document.lsrk"]==digest(src/"shared/document.lsrk")
     assert "document.lsrk" in graph["modules"]

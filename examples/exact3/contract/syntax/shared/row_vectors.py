@@ -60,6 +60,7 @@ pub fn cs_probe_rows(mode: u32) -> u32:''')
   if mode==5: cells[{offset(write,3)}]=4
   if mode==6: rows[{ordinary*4+1}]=3
   if mode==7: rows[{outer*4}]=202
+  if mode==8: ranges[{2*name}]=2
   var lease=cs_ast_open(generation: 5, edit entries:, edit links:, rows: rows.as_slice(), cells: cells.as_slice(), ranges: ranges.as_slice(), kinds: kinds.as_slice(), edges: edges.as_slice(), text: b"Atag")
   if mode>0:
     if lease.generation==0: return 42
@@ -85,11 +86,13 @@ pub fn cs_probe_rows(mode: u32) -> u32:''')
   lease.revision=1
   if cs_writes_get(map:, {access}, key: {t})!=4294967295: return 18
   lease.revision=0
+  lease.generation=0
+  if cs_ast_field(lease:, edit entries:, cells: cells.as_slice(), node: {first}, field: 0)!=4294967295: return 20
   lease.generation=6
   if cs_writes_set(map:, {access}, key: {s}, value: {write}): return 19
   return 42
 
 fn test_cs_rows() -> bool:
-  for i in 0..<8:
+  for i in 0..<9:
     if cs_probe_rows(mode: i)!=42: return false
   return true''')

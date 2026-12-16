@@ -57,9 +57,12 @@ fn cs_source_args(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x:
       let span=cs_ex_pos(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, span: start.span)
       var expr=CS_NONE
       if cs_p_eat_punct(edit p:, tokens:, text:, word: b"="):
-        if not is_use and cs_p_at_punct(p:, tokens:, text:, word: b"-"): return false
-        let value=cs_source_value(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit msg:)
+        let first_token=p.pos
+        var value=cs_source_value(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit msg:)
         if value==CS_NONE: return false
+        if not is_use:
+          value=cs_attr_number(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit side:, start: first_token, id: value)
+          if value==CS_NONE: return false
         let unit=cs_p_apply_physical_unit(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, id: value)
         if unit.status!=0 or x.status!=0: return false
         expr=unit.value
