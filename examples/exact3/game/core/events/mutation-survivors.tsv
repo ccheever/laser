@@ -20,10 +20,10 @@ queue.lsrk	9	2	3	Any mid in [lo, hi) keeps the upper-bound search correct and te
 queue.lsrk	28	256	257	At most GC_PLAYER_INPUT_MAX_ACTIONS (256) indices are stored (line 52), so a 257th slot is never used.
 store.lsrk	25	0	1	gc_events_event returns false only after setting r.error, and otherwise r.pos!=event.len; gc_events_result returns the error or status 8 before reading written.
 store.lsrk	28	>	>=	The surviving change is p>data.len to p>=data.len: at p==data.len every event (at least 13 bytes) already fails event.len>data.len-p, so the same packs are refused.
-loans.lsrk	47	0	1	Reached only with r.error set; gc_events_result returns that error and zero length before reading written.
-loans.lsrk	53	0	1	gc_events_event returns false only after setting r.error; gc_events_result returns the error before reading written.
-loans.lsrk	57	0	1	Reached only when r.pos!=src.len with no error; gc_events_result returns status 8 before reading written.
-loans.lsrk	65	0	1	gc_events_event returns false only after setting the error, otherwise s.pos!=event.len; gc_events_result returns before reading written.
+loans.lsrk	36	0	1	Reached only with r.error set; gc_events_result returns that error and zero length before reading written.
+loans.lsrk	42	0	1	gc_events_event returns false only after setting r.error; gc_events_result returns the error before reading written.
+loans.lsrk	46	0	1	Reached only when r.pos!=src.len with no error; gc_events_result returns status 8 before reading written.
+loans.lsrk	54	0	1	gc_events_event returns false only after setting the error, otherwise s.pos!=event.len; gc_events_result returns before reading written.
 projections.lsrk	24	true	false	Every row the inner scan reads is also read with text: true by the outer loop (line 15), which returns GC_EVENTS_BAD for invalid UTF-8 before any count is returned, so only the work on the way differs.
 projections.lsrk	63	0	1	gc_events_event returns false only after setting r.error; gc_events_result returns the error before reading written.
 projections.lsrk	66	0	1	Reached only with r.error set or r.pos!=src.len; gc_events_result returns before reading written.

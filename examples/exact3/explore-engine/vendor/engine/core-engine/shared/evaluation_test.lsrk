@@ -1,0 +1,104 @@
+from "evaluation.lsrk" import CeEvalState, CeEvalResource, CeEvalMutation, CeDevScope, CeEvaluation, ce_eval_new, ce_eval_hold, ce_eval_scope, ce_eval_inner, ce_eval_begin, ce_eval_complete, ce_eval_resource, ce_eval_mutation
+
+fn ce_example_eval(edit states: Arena[CeEvalState]) -> u32:
+	let state=ce_eval_new(plan:1,index:2,slots:3,resources:4,tail:5,mutations:6,routes:0,roots:8,now_ms:7.5)
+	return ce_eval_hold(edit states:,state:)
+
+@export_abi
+fn test_ce_eval_tracking() -> bool:
+	var states: Arena[CeEvalState]=arena_new(0)
+	if ce_example_eval(edit states:)!=1: return false
+	let state=states.at(0)
+	if state.plan!=1 or state.index!=2 or state.slots!=3 or state.resources!=4 or state.tail!=5: return false
+	if state.mutations!=6 or state.routes!=0 or state.now_ms!=7.5 or state.roots!=8: return false
+	let scope=ce_eval_scope(edit states:,id:1,plan:1,leaf:9,extra:1,reads:23)
+	let inner=ce_eval_inner(scope:)
+	if inner.extra!=1 or inner.reads!=0 or inner.state!=1 or inner.plan!=1 or inner.leaf!=9: return false
+	var job=ce_eval_begin(edit states:,scope:,offset:0,size:3,pk:7,scratch:2)
+	if job.action!=4 or job.scope.reads!=23 or job.program!=0: return false
+	if ce_eval_complete(edit job:,value:1,error:0)!=6 or job.program!=1: return false
+	if ce_eval_complete(edit job:,value:0,error:8)!=8 or job.answer!=8: return false
+	var miss=ce_eval_begin(edit states:,scope:inner,offset:8,size:0,pk:0,scratch:2)
+	if miss.action!=4 or miss.scope.reads!=0 or miss.scope.extra!=1: return false
+	return ce_eval_complete(edit job:miss,value:0,error:10)==8 and miss.answer==10
+
+@export_abi
+fn test_ce_eval_foreign() -> bool:
+	var states: Arena[CeEvalState]=arena_new(0)
+	if ce_example_eval(edit states:)!=1: return false
+	let scope=ce_eval_scope(edit states:,id:1,plan:2,leaf:0,extra:1,reads:0)
+	var job=ce_eval_begin(edit states:,scope:,offset:5,size:3,pk:8,scratch:2)
+	if job.action!=5 or job.offset!=5 or job.size!=3 or job.program!=0: return false
+	if ce_eval_complete(edit job:,value:6,error:0)!=6 or job.program!=6: return false
+	return ce_eval_complete(edit job:,value:99,error:0)==7 and job.answer==99
+
+@export_abi
+fn test_ce_eval_find() -> bool:
+	var states: Arena[CeEvalState]=arena_new(0)
+	if ce_example_eval(edit states:)!=1: return false
+	let scope=ce_eval_scope(edit states:,id:1,plan:1,leaf:4,extra:1,reads:0)
+	for stop_at in 1..<5:
+		var job=ce_eval_begin(edit states:,scope:,offset:7,size:6,pk:3,scratch:2)
+		if job.action!=1 or job.program!=3 or job.scope.extra!=2 or job.scope.leaf!=4: return false
+		if stop_at>1:
+			if ce_eval_complete(edit job:,value:13,error:0)!=2 or job.key!=13: return false
+		if stop_at>2:
+			if ce_eval_complete(edit job:,value:17,error:0)!=3 or job.list!=17 or job.key!=13: return false
+		if stop_at==4:
+			if ce_eval_complete(edit job:,value:19,error:0)!=7 or job.answer!=19: return false
+		else:
+			var error: u32=11
+			if stop_at==3: error=0
+			if ce_eval_complete(edit job:,value:0,error:)!=4: return false
+			if job.key!=0 or job.list!=0 or job.program!=0 or job.answer!=0: return false
+			if job.scope.extra!=1 or job.scope.leaf!=4 or job.scope.plan!=1 or job.scope.state!=1: return false
+			if ce_eval_complete(edit job:,value:21,error:0)!=6 or job.program!=21: return false
+			if ce_eval_complete(edit job:,value:22,error:0)!=7 or job.answer!=22: return false
+	return true
+
+@export_abi
+fn ce_probe_eval_contract(op: u32) -> u32:
+	var states: Arena[CeEvalState]=arena_new(0)
+	if op<2:
+		let state=ce_eval_new(plan:op,index:1-op,slots:3,resources:4,tail:5,mutations:6,routes:0,roots:8,now_ms:7.5)
+		return state.index
+	let id=ce_example_eval(edit states:)
+	if op<6:
+		var plan: u32=1
+		var extra: u32=1
+		var index=id
+		if op==2: index=0
+		if op==3: index=2
+		if op==4: plan=0
+		if op==5: extra=0
+		let bad=ce_eval_scope(edit states:,id:index,plan:,leaf:4,extra:,reads:0)
+		return bad.plan
+	var scope=ce_eval_scope(edit states:,id:,plan:1,leaf:4,extra:1,reads:0)
+	if op==6: scope.state=0
+	if op==7: scope.state=2
+	var scratch: u32=2
+	if op==8: scratch=0
+	if op==9: scratch=1
+	var job=ce_eval_begin(edit states:,scope:,offset:0,size:8,pk:2,scratch:)
+	if op==10: job.action=0
+	if op==11: job.action=7
+	if op==12: return ce_eval_complete(edit job:,value:1,error:1)
+	if op==13:
+		job.action=4
+		return ce_eval_complete(edit job:,value:0,error:0)
+	return ce_eval_complete(edit job:,value:1,error:0)
+
+@export_abi
+fn test_ce_eval_resources() -> bool:
+	var resources: Arena[CeEvalResource]=arena_new(0)
+	var mutations: Arena[CeEvalMutation]=arena_new(0)
+	if not resources.push(CeEvalResource(value:3,placeholder:true,pending:true,current:false,failure:4)): return false
+	if not mutations.push(CeEvalMutation(pending:true,failure:5)): return false
+	let a=ce_eval_resource(edit resources:,id:0)
+	let b=ce_eval_mutation(edit mutations:,id:0)
+	if a.value!=3 or not a.placeholder or not a.pending or a.current or a.failure!=4: return false
+	if not b.pending or b.failure!=5: return false
+	let c=ce_eval_resource(edit resources:,id:1)
+	let d=ce_eval_mutation(edit mutations:,id:1)
+	if c.value!=0 or c.placeholder or c.pending or c.current or c.failure!=0: return false
+	return not d.pending and d.failure==0

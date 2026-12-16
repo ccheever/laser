@@ -1,0 +1,40 @@
+// Only the two affected foreign leases cross a call. The three candidate
+// handles name the old live slot, private spill slot and fresh parser value.
+// The result selects the new occupants. Dropping the rest ends their loans.
+pub fn cli_owner_new() -> CliSessionCache:
+	return cli_cache_owner(files: 0, designs: 1, data: 2, stats: 3)
+
+pub fn cli_lease_reserve(files: bool) -> u32:
+	facets no_gc, fuel
+	var slots: Arena[CliCacheValue]=arena_new(0)
+	if not cli_cache_reserve(edit slots:, files:): return 0
+	return slots.len
+
+pub fn cli_lease_clear(files: bool) -> u32:
+	facets no_gc, fuel
+	var slots: Arena[CliCacheValue]=arena_new(0)
+	if not cli_cache_reserve(edit slots:, files:): return 0
+	return cli_cache_release(edit slots:)
+
+fn cli_lease_value(id: u32, files: bool) -> CliCacheValue:
+	if files: return cli_cache_file(CliCachedFileUnit(file: id, summary: id))
+	return cli_cache_handle(value: id)
+
+pub fn cli_lease_apply(edit owner: CliSessionCache, movement: CliResult, files, fresh: bool, tick: u64) -> CliResult:
+	facets no_gc, fuel
+	let invalid=CliResult(status: 3, value: CLI_SESSION_NONE, progress: 0, remaining: 0)
+	if movement.value>=CLI_MAX_CACHE_ENTRIES or movement.remaining>=CLI_MAX_CACHE_ENTRIES: return invalid
+	if not files and movement.status!=0: return invalid
+	var slots: Arena[CliCacheValue]=arena_new(0)
+	if not cli_cache_reserve(edit slots:, files:): return invalid
+	slots[movement.value]=cli_lease_value(id: 0, files:)
+	let index=CLI_MAX_CACHE_ENTRIES+movement.remaining
+	if movement.status!=0: slots[index]=cli_lease_value(id: 1, files:)
+	var source: u32=0
+	if fresh: source=2
+	let promote=movement.status!=0 and not fresh
+	let next=cli_lease_value(id: source, files:)
+	if not cli_cache_apply(edit owner:, edit slots:, movement:, fresh: next, promote:, tick:): return invalid
+	let live=cli_cache_find(slots:, index: movement.value)
+	let spill=cli_cache_find(slots:, index:)
+	return CliResult(status: movement.status, value: live.value, progress: live.summary, remaining: spill.value)

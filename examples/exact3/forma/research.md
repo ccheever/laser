@@ -913,3 +913,83 @@ The sibling checks include 15 module tests and one generated consumer,
 plus a separate opt-in consumer using the downstream K declarations.
 The combined build at 3214567e approves 9,251 sites and retains 9,611
 checks on each target. These interface checks add no Forma file credit.
+
+### A generation loan for the CLI
+
+A parse cache can answer before a fold exists. The new generation
+arena records the materialized design and the exact source hash up
+front. It permits one later publication when the result header and
+folding agree on the design, tuple count and probe. A later source
+version cannot observe a fold by reusing the same cache index.
+Original row handles stay in the materialized frames, so the CLI can
+name a package source and still report the precise conditional value.
+
+The extra consumer imports contract/cli's cache table and checks the
+source digest independently. It reads lib.curve from source 35 at its
+original line 4 and reads the selected 8px parameter. The cache grows
+a K arena in Wasm. Growth detached the Node view used to read the
+test return slot, which produced an undefined result even with a
+successful call. Acquiring a fresh view fixed the original binary.
+The two-space base SHA-256 source is unchanged from snapshot 007.
+Only leading indentation is normalized in the joined build.
+The generation sample rejected 39 of 40 mutations. The redundant
+zero-header rejection is enforced inside the Folding reader as well.
+
+### DTCG and Pen callback journal
+
+The CLI needs an import together with its baseline.
+K keeps a generation and a serial with each published row and checks
+the generation before each completion. A selected explicit baseline
+must have the current axes and context mapping. With a header the
+newest kept export with the digest wins before a fresh export. The
+headerless case considers only matching context names and refuses
+two different digests even when the same one occurs more than once.
+
+The public Rust example wrote 5,474 bytes of DTCG. Changing the ink
+colour produced the same SetToken with an explicit, kept or fresh
+baseline. Ordinary DTCG and Pen produced AddToken for ui.pad and
+p.fill respectively. Each had one source value, one mapped and none
+reported. The K handoff tested all seven column handles and checked
+the output bytes. The transfer sample rejected all 40 changes.
+This proves the callback protocol. DTCG conversion, Pen reading,
+edit planning and marking remain separate provider work. The probe
+uses the Rust implementations for those calls. No provider file or
+foreign row is counted on the strength of this test.
+
+### First completed importer
+
+The source-directory snapshot replayed 3,720
+stock calls in 193 test functions. It rejected all
+220 named faults and detected 32 missing bindings. Returning an
+incorrect order after successful settlement changed the result.
+The integrated tests matched stock for 279 Forma and
+205 lower tests plus three full-width cases.
+Each of four public import entry points ran one million generated
+comparisons. This closes Astryx. The archive is the source-directory
+snapshot, before the later package-table and override API for lower.
+
+### CSS sheet and remaining shadcn operations
+
+The K packet distinguishes the counted source, the first theme
+block and the output route for every block. The typed shadcn replies
+now include owners and accepted values. Injecting a wrong answer in
+the declaration copy originally changed nothing. Mutating the actual
+returned pair instead changed the public result. In the focused run,
+all 37 skipped bindings were visible and all four changed successful
+replies changed output. The 121-call transcript matched stock.
+
+The three-group capacity test exercises all shorter outputs through
+an exact 170-byte fit. The first two groups fail for distinct reasons
+and the third accepts a value. Four equivalent sample changes remain
+in replies. An empty list can finish at its count word, but a pair
+needs both offsets and two lengths. The expanded group sample rejected
+1,454 of 1,497, with 43 explanations. The ten shared modules alongside
+it rejected 391 of 400, with nine explanations and 34 test functions
+across the imported probes. Full importer coverage awaits integration.
+
+The combined preview with the four additional modules, the CLI
+generation and transfer APIs and the lower probes verified 1,339
+functions per target. Each target approved 9,527 checks and retained
+9,797. The Wasm library was 835,963 bytes. The preview result in
+[joins.json](shared/oracle/joins.json) includes a digest of the exact
+join. It is separate from the full stock and integrated run.

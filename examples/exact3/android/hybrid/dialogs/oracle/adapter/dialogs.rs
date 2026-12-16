@@ -23,7 +23,7 @@ impl DialogHostState {
         if n == 0 {
             return false;
         }
-        self.open = unpack(&out[..n as usize]);
+        self.open.publish(&out[..n as usize], 0);
         self.projection_dirty = true;
         true
     }
@@ -34,8 +34,7 @@ impl DialogHostState {
         if n == 0 {
             return None;
         }
-        let (keep, ret) = out.split_at(out.len() - n as usize);
-        self.open = unpack(keep);
+        let ret = self.open.publish(&out, n);
         self.projection_dirty = true;
         Some(unpack(ret))
     }
@@ -44,12 +43,11 @@ impl DialogHostState {
         let live: Vec<_> = self
             .open
             .iter()
-            .flat_map(|&(id, _)| loan::live(s, id))
+            .flat_map(|(id, _)| loan::live(s, id))
             .collect();
         let mut out = vec![0; v.len()];
         let n = k::ah_dialogs_reconcile(&v, &live, &mut out).unwrap();
-        let (keep, ret) = out.split_at(out.len() - n as usize);
-        self.open = unpack(keep);
+        let ret = self.open.publish(&out, n);
         self.projection_dirty |= n != 0;
         (unpack(ret), n != 0)
     }
@@ -64,10 +62,11 @@ impl DialogHostState {
         assert!(k::ah_dg_roots(&v, &mut out).unwrap());
         self.projection_dirty = out[0] != 0;
         let n = v[0] as usize;
-        self.hidden_roots = (0..n)
-            .filter(|&j| out[2 + j] != 0)
-            .map(|j| v[18 + 26 * j])
+        let ids: Vec<u32> = v[18..18 + 26 * n]
+            .chunks_exact(26)
+            .map(|row| row[0])
             .collect();
+        self.hidden_roots.publish(&ids, &out[2..2 + n]);
         out[2 + n..2 + n + out[1] as usize].to_vec()
     }
     #[cfg(exact_hrefs)]
@@ -77,7 +76,7 @@ impl DialogHostState {
     }
     pub fn clear_cache(&mut self) {
         let mut m = [
-            self.hidden_roots.len() as u32,
+            self.hidden_roots.ids().len() as u32,
             self.last_tail.len() as u32,
             self.projection_dirty as u32,
         ];
@@ -85,7 +84,8 @@ impl DialogHostState {
         if m[0] == 0 {
             self.hidden_roots.clear();
         }
-        self.last_tail.truncate(m[1] as usize);
+        assert_eq!(m[1], 0);
+        self.last_tail.clear();
         self.projection_dirty = m[2] != 0;
     }
     pub fn is_commanded_dialog(s: &Snapshot, id: u32) -> bool {
@@ -114,8 +114,10 @@ pub(crate) fn encode_dialog_tail(
     st: &mut DialogHostState,
 ) {
     let (x, data) = loan::scene(s, st, None, whole, force, Some(tests), &st.last_tail);
-    let mut work = vec![0; 1 + 2 * x[0] as usize + x[3] as usize];
-    let mut dst = vec![0; 12 + data.len() + 64 * x[0] as usize];
+    let capacity = k::ah_dg_capacity(x[0], x[3], data.len().try_into().unwrap()).unwrap();
+    assert_ne!(capacity, u64::MAX);
+    let mut work = vec![0; (capacity >> 32) as usize];
+    let mut dst = vec![0; capacity as u32 as usize];
     let code = k::ah_dialogs_encode_dialog_tail(&x, &data, &mut work, &mut dst).unwrap();
     assert_ne!(code, u64::MAX);
     dst.truncate(code as u32 as usize);
@@ -123,7 +125,10 @@ pub(crate) fn encode_dialog_tail(
     match code >> 32 {
         0 => (),
         1 => st.last_tail.clear(),
-        2 => st.last_tail = dst,
+        2 => {
+            st.last_tail.clear();
+            st.last_tail.extend(&dst);
+        }
         _ => unreachable!(),
     }
     st.projection_dirty = false;

@@ -463,3 +463,66 @@ fn audit_windows() -> bool:
 	if wide.offset!=8589934591 or wide.y!=2 or wide.count!=1073741823: return false
 	let end=idp_window(width: 4294967295, height: 4, region: area, done: 4294967293, limit: 2)
 	return end.x==4294967294 and end.y==1 and end.count==1
+
+fn audit_layout() -> bool:
+	var ops: FixedArray[u8, 50]=fixed_new()
+	var handles: FixedArray[u32, 11]=fixed_new()
+	let s=idp_frame_begin(base: 3, baked: false, supplied: true, edit ops: ops.as_mut_slice(), edit handles: handles.as_mut_slice())
+	var meshes: FixedArray[IdpMesh, 3]=fixed_new()
+	let empty=idp_draw(first: 0, vertices: 0, indices: 0, masked: false)
+	var row=IdpMesh(vertices: 3, indices: 3, alpha: 0, source: 0, at: 0, end: 0, draw: empty)
+	meshes[1]=row
+	row.alpha=4
+	meshes[2]=row
+	let r=idp_layout(initial: s, edit meshes: meshes.as_mut_slice(), edit ops: ops.as_mut_slice())
+	if r.status!=0 or r.prepared!=2 or r.commands!=43 or r.offset!=355: return false
+	if meshes[0].source!=1 or meshes[0].at!=15 or meshes[0].end!=183 or meshes[0].draw.uniform!=14 or meshes[0].draw.group!=17: return false
+	if meshes[1].source!=2 or meshes[1].at!=183 or meshes[1].end!=355 or meshes[1].draw.uniform!=18 or meshes[1].draw.group!=23: return false
+	if idp_layout(initial: s, edit meshes: meshes.as_mut_slice(), edit ops: ops.as_mut_slice().take_mut(12)).status!=2: return false
+	var skip: FixedArray[IdpMesh, 1]=fixed_new()
+	if idp_layout(initial: s, edit meshes: skip.as_mut_slice(), edit ops: ops.as_mut_slice()).commands!=18: return false
+	return skip[0].at==0 and skip[0].draw.uniform==0
+
+fn audit_image() -> bool:
+	let limit: u64=18446744073709551615
+	let same=idp_image(width: 3, height: 2, stride: 16, actual: 33, limit:, loan: 32, padded: true)
+	if same.area.w!=3 or same.area.h!=2 or same.size.packed!=24 or same.size.expected!=32 or same.windowed: return false
+	let big=idp_image(width: 1, height: 2, stride: 4294967296, actual: 8589934592, limit:, loan: 4294967295, padded: true)
+	if not big.windowed or big.size.status!=0 or big.size.packed!=8: return false
+	var op=IdpAudit(request: 1, index: 4294967295, found: 0, extent: 0)
+	op=idp_audit(state: op, seen: 4294967297, rejected: 4294967297, matched: false, extent: 0)
+	if op.index!=4294967296 or op.request!=1: return false
+	op=idp_audit(state: op, seen: 4294967297, rejected: 4294967297, matched: false, extent: 0)
+	if op.index!=0 or op.request!=3: return false
+	op.index=4294967295
+	op=idp_audit(state: op, seen: 0, rejected: 4294967297, matched: false, extent: 0)
+	if op.index!=4294967296 or op.request!=3: return false
+	return idp_audit(state: op, seen: 0, rejected: 4294967297, matched: false, extent: 0).request==6
+
+fn audit_insert() -> bool:
+	var ranges: FixedArray[u32, 5]=fixed_new()
+	var names: FixedArray[u8, 1]=fixed_new()
+	var row: FixedArray[u32, 4]=fixed_new()
+	var dst: FixedArray[u8, 10]=fixed_new()
+	var index: FixedArray[u32, 1792]=fixed_new()
+	if idp_index_room(previous: 16843008)!=16843776 or idp_index_room(previous: 0)!=768: return false
+	if idp_table_reserve(edit ranges: ranges.as_mut_slice(), edit names: names.as_mut_slice(), producer: b"a", base: 255, capacity: 4, start: 0).tag!=0: return false
+	let t=idp_table_credit(t: idp_table_new(), producer: true, bytes: 1, accepted: true)
+	let one=idp_insert(t:, edit ranges: ranges.as_mut_slice(), names: names.as_slice(), producer: b"a", edit row: row.as_mut_slice(), edit dst: dst.as_mut_slice(), kind: 1, a: 3, b: 4, key: b"x", opaque: true, edit index: index.as_mut_slice().take_mut(768), previous: 0)
+	if one.words!=768 or one.state.keys!=10 or one.state.rows!=4 or one.result.a!=255 or idp_get(index: index.as_slice(), id: 255)!=0: return false
+	let absent=idp_insert(t: one.state, edit ranges: ranges.as_mut_slice(), names: names.as_slice(), producer: b"b", edit row: row.as_mut_slice(), edit dst: dst.as_mut_slice(), kind: 0, a: 3, b: 4, key: b"", opaque: false, edit index: index.as_mut_slice(), previous: 768)
+	if absent.result.tag!=9 or absent.words!=768 or absent.state.keys!=10 or absent.state.rows!=4: return false
+	let two=idp_insert(t: one.state, edit ranges: ranges.as_mut_slice(), names: names.as_slice(), producer: b"a", edit row: row.as_mut_slice(), edit dst: dst.as_mut_slice(), kind: 0, a: 3, b: 4, key: b"", opaque: false, edit index: index.as_mut_slice(), previous: 768)
+	let three=idp_insert(t: two.state, edit ranges: ranges.as_mut_slice(), names: names.as_slice(), producer: b"a", edit row: row.as_mut_slice(), edit dst: dst.as_mut_slice(), kind: 0, a: 3, b: 4, key: b"", opaque: false, edit index: index.as_mut_slice(), previous: 1024)
+	let four=idp_insert(t: three.state, edit ranges: ranges.as_mut_slice(), names: names.as_slice(), producer: b"a", edit row: row.as_mut_slice(), edit dst: dst.as_mut_slice(), kind: 0, a: 3, b: 4, key: b"", opaque: false, edit index: index.as_mut_slice(), previous: 1024)
+	if four.result.a!=258 or idp_get(index: index.as_slice(), id: 258)!=3: return false
+	return two.words==1024 and two.state.keys==19 and two.state.rows==8 and two.result.a==256 and idp_get(index: index.as_slice(), id: 256)==1
+
+fn audit_envelope() -> bool:
+	var dst: FixedArray[u8, 170]=fixed_new()
+	let spec=IdpTargetSpec(width: 0, height: 4294967295, texture: 5, view: 7, readback: 11)
+	if idp_envelope(spec:, edit dst: dst.as_mut_slice().take_mut(169)).used!=0: return false
+	let r=idp_envelope(spec:, edit dst: dst.as_mut_slice())
+	if r.used!=170 or r.insert!=3 or dst[0]!=69 or dst[1]!=71 or dst[2]!=80 or dst[3]!=85 or dst[4]!=5: return false
+	if dst[5]!=0 or dst[6]!=0 or dst[7]!=0 or dst[8]!=5 or dst[16]!=1 or dst[52]!=2 or dst[72]!=12 or dst[130]!=23 or dst[134]!=24: return false
+	return dst.as_slice().read_u64_le(146)==11 and dst.as_slice().read_u64_le(162)==gd_checksum(src: dst.as_slice(), n: 162)

@@ -1,0 +1,248 @@
+fn cs_norm_merge(edit a: Slice[u64], base, overrides: u32) -> u32:
+  let result=cs_norm_ls0(edit a:)
+  let n=cs_norm_len(a:, x: base)
+  for i in 0..<n:
+    let item=cs_norm_get(a:, x: base, i:)
+    if cs_norm_find(a:, xs: overrides, name: cs_norm_get(a:, x: item, i: 0), reverse: false)==0: cs_norm_push(edit a:, x: result, value: item)
+  cs_norm_extend(edit a:, x: result, y: overrides)
+  return result
+
+fn cs_norm_prefix(a: Slice[u64], x: u32, prefix: Slice[u8]) -> bool:
+  if cs_norm_len(a:, x:)<prefix.len: return false
+  for i in 0..<prefix.len:
+    if cs_norm_get(a:, x:, i:)!=as_u32(prefix[i]): return false
+  return true
+
+fn cs_norm_host(a: Slice[u64], name: u32) -> bool:
+  return cs_norm_prefix(a:, x: name, prefix: b":hover ") or cs_norm_prefix(a:, x: name, prefix: b":focus-visible ")
+
+fn cs_norm_depth_error(edit a: Slice[u64], style: u32) -> u32:
+  return cs_norm_error(edit a:, span: cs_norm_get(a:, x: style, i: 5), id: b"syntax-style-depth", message: cs_norm_join(edit a:, x: cs_norm_join(edit a:, x: cs_norm_text(edit a:, s: b"style `"), y: cs_norm_get(a:, x: style, i: 0)), y: cs_norm_text(edit a:, s: b"` exceeds maximum inheritance depth (64)")))
+
+// Cache by the last declaration of a name. Walk unresolved bases first.
+// Depth can fail on the descent or after reaching an already cached base.
+fn cs_norm_inherit(edit a: Slice[u64], styles: u32) -> u32:
+  facets fuel
+  let n=cs_norm_len(a:, x: styles)
+  var needed=false
+  for i in 0..<n:
+    let s=cs_norm_get(a:, x: styles, i:)
+    if cs_norm_get(a:, x: s, i: 1)!=0: needed=true
+    let rms=cs_norm_get(a:, x: s, i: 4)
+    let m=cs_norm_len(a:, x: rms)
+    for j in 0..<m:
+      let rm=cs_norm_get(a:, x: rms, i: j)
+      let name=cs_norm_get(a:, x: rm, i: 0)
+      if cs_norm_host(a:, name:):
+        var state=cs_norm_text(edit a:, s: b"hover")
+        if cs_norm_prefix(a:, x: name, prefix: b":focus-visible "): state=cs_norm_text(edit a:, s: b"focus-visible")
+        return cs_norm_error(edit a:, span: cs_norm_get(a:, x: rm, i: 2), id: b"lower-media-state-literal", message: cs_norm_join(edit a:, x: cs_norm_join(edit a:, x: cs_norm_join(edit a:, x: cs_norm_join(edit a:, x: cs_norm_text(edit a:, s: b"`:"), y: state), y: cs_norm_text(edit a:, s: b"` cannot be nested inside `@media (prefers-reduced-motion: reduce)` in `style ")), y: cs_norm_get(a:, x: s, i: 0)), y: cs_norm_text(edit a:, s: b"`: host-literal look rows are static")))
+  if not needed: return styles
+  let done=cs_norm_ls0(edit a:)
+  let path=cs_norm_ls0(edit a:)
+  for i in 0..<n:
+    var name=cs_norm_get(a:, x: cs_norm_get(a:, x: styles, i:), i: 0)
+    while a[0]!=0:
+      if cs_norm_find(a:, xs: done, name:, reverse: false)!=0: break
+      let s=cs_norm_find(a:, xs: styles, name:, reverse: true)
+      let parent=cs_norm_get(a:, x: s, i: 1)
+      if parent==0:
+        cs_norm_push(edit a:, x: done, value: cs_norm_row3(edit a:, k: 0, t: 0, f0: name, f1: s, f2: 0))
+        break
+      if cs_norm_find(a:, xs: path, name:, reverse: false)!=0: return cs_norm_error(edit a:, span: cs_norm_get(a:, x: s, i: 5), id: b"syntax-style-cycle", message: cs_norm_join(edit a:, x: cs_norm_join(edit a:, x: cs_norm_text(edit a:, s: b"style `"), y: name), y: cs_norm_text(edit a:, s: b"` inherits from itself in a cycle")))
+      if cs_norm_len(a:, x: path)>=64: return cs_norm_depth_error(edit a:, style: s)
+      if cs_norm_find(a:, xs: styles, name: parent, reverse: true)==0: return cs_norm_error(edit a:, span: cs_norm_get(a:, x: s, i: 5), id: b"syntax-unknown-style", message: cs_norm_join(edit a:, x: cs_norm_join(edit a:, x: cs_norm_join(edit a:, x: cs_norm_join(edit a:, x: cs_norm_text(edit a:, s: b"style `"), y: name), y: cs_norm_text(edit a:, s: b"` extends unknown style `")), y: parent), y: cs_norm_text(edit a:, s: b"`")))
+      cs_norm_push(edit a:, x: path, value: s)
+      name=parent
+    while cs_norm_len(a:, x: path)>0 and a[0]!=0:
+      let s=cs_norm_copy(edit a:, x: cs_norm_pop(edit a:, x: path))
+      let parent=cs_norm_get(a:, x: s, i: 1)
+      let entry=cs_norm_find(a:, xs: done, name: parent, reverse: false)
+      let depth=cs_norm_get(a:, x: entry, i: 2)+1
+      if depth>64: return cs_norm_depth_error(edit a:, style: s)
+      let base=cs_norm_get(a:, x: entry, i: 1)
+      if cs_norm_len(a:, x: cs_norm_get(a:, x: base, i: 2))!=0: return cs_norm_error(edit a:, span: cs_norm_get(a:, x: s, i: 5), id: b"syntax-style-args", message: cs_norm_join(edit a:, x: cs_norm_join(edit a:, x: cs_norm_join(edit a:, x: cs_norm_join(edit a:, x: cs_norm_text(edit a:, s: b"style `"), y: cs_norm_get(a:, x: s, i: 0)), y: cs_norm_text(edit a:, s: b"` cannot extend parameterized style `")), y: parent), y: cs_norm_text(edit a:, s: b"` with `with`")))
+      cs_norm_set(edit a:, x: s, i: 1, v: 0)
+      cs_norm_set(edit a:, x: s, i: 3, v: cs_norm_merge(edit a:, base: cs_norm_get(a:, x: base, i: 3), overrides: cs_norm_get(a:, x: s, i: 3)))
+      cs_norm_set(edit a:, x: s, i: 4, v: cs_norm_merge(edit a:, base: cs_norm_get(a:, x: base, i: 4), overrides: cs_norm_get(a:, x: s, i: 4)))
+      cs_norm_push(edit a:, x: done, value: cs_norm_row3(edit a:, k: 0, t: 0, f0: cs_norm_get(a:, x: s, i: 0), f1: s, f2: depth))
+  for i in 0..<n:
+    let s=cs_norm_get(a:, x: styles, i:)
+    let resolved=cs_norm_get(a:, x: cs_norm_find(a:, xs: done, name: cs_norm_get(a:, x: s, i: 0), reverse: false), i: 1)
+    cs_norm_set(edit a:, x: s, i: 1, v: 0)
+    cs_norm_set(edit a:, x: s, i: 3, v: cs_norm_get(a:, x: resolved, i: 3))
+    cs_norm_set(edit a:, x: s, i: 4, v: cs_norm_get(a:, x: resolved, i: 4))
+  return styles
+
+// A work item is the list owner and its field index. Descending in reverse
+// gives source order when popped, including the two arms of a match.
+fn cs_norm_children(edit a: Slice[u64], stack, node: u32) -> unit:
+  let t=cs_norm_tag(a:, x: node)
+  if t==0 or t==11: cs_norm_push(edit a:, x: stack, value: cs_norm_ls2(edit a:, f0: node, f1: 3))
+  if t==1 or t==9: cs_norm_push(edit a:, x: stack, value: cs_norm_ls2(edit a:, f0: node, f1: 2))
+  if t==10: cs_norm_push(edit a:, x: stack, value: cs_norm_ls2(edit a:, f0: node, f1: 1))
+  if t==4: cs_norm_push(edit a:, x: stack, value: cs_norm_ls2(edit a:, f0: node, f1: 5))
+  if t==3 or t==5:
+    cs_norm_push(edit a:, x: stack, value: cs_norm_ls2(edit a:, f0: node, f1: 3))
+    if t==3: cs_norm_push(edit a:, x: stack, value: cs_norm_ls2(edit a:, f0: node, f1: 2))
+    else: cs_norm_push(edit a:, x: stack, value: cs_norm_ls2(edit a:, f0: cs_norm_get(a:, x: node, i: 2), f1: 1))
+  if t==6:
+    let arms=cs_norm_get(a:, x: node, i: 3)
+    let n=cs_norm_len(a:, x: arms)
+    for i in 0..<n: cs_norm_push(edit a:, x: stack, value: cs_norm_ls2(edit a:, f0: cs_norm_get(a:, x: arms, i: n-1-i), f1: 1))
+  return
+
+fn cs_norm_slot(a: Slice[u64], pair: u32) -> u32:
+  return cs_norm_get(a:, x: cs_norm_get(a:, x: pair, i: 0), i: cs_norm_get(a:, x: pair, i: 1))
+
+fn cs_norm_nodes(edit a: Slice[u64], nodes: u32) -> u32:
+  facets fuel
+  let result=cs_norm_ls0(edit a:)
+  let pending=cs_norm_ls1(edit a:, f0: cs_norm_ls2(edit a:, f0: cs_norm_ls1(edit a:, f0: nodes), f1: 0))
+  while cs_norm_len(a:, x: pending)>0 and a[0]!=0:
+    let pair=cs_norm_pop(edit a:, x: pending)
+    let x=cs_norm_slot(a:, pair:)
+    if cs_norm_kind(a:, x:)==54:
+      cs_norm_push(edit a:, x: result, value: x)
+      cs_norm_children(edit a:, stack: pending, node: x)
+    else:
+      let n=cs_norm_len(a:, x:)
+      for i in 0..<n: cs_norm_push(edit a:, x: pending, value: cs_norm_ls2(edit a:, f0: x, f1: n-1-i))
+  return result
+
+fn cs_norm_scan_styles(edit a: Slice[u64], nodes_root, reach, applied: u32) -> unit:
+  facets fuel
+  let all=cs_norm_nodes(edit a:, nodes: nodes_root)
+  let n=cs_norm_len(a:, x: all)
+  let todo=cs_norm_ls0(edit a:)
+  for i in 0..<n:
+    let node=cs_norm_get(a:, x: all, i:)
+    if cs_norm_tag(a:, x: node)==1 and reach!=0:
+      let name=cs_norm_get(a:, x: node, i: 0)
+      if not cs_norm_has(a:, xs: reach, name:): cs_norm_push(edit a:, x: reach, value: name)
+    if cs_norm_tag(a:, x: node)!=0 or applied==0: continue
+    let attrs=cs_norm_get(a:, x: node, i: 2)
+    let m=cs_norm_len(a:, x: attrs)
+    for j in 0..<m:
+      let attr=cs_norm_get(a:, x: attrs, i: j)
+      let key=cs_norm_get(a:, x: attr, i: 0)
+      if cs_norm_word(a:, x: key, s: b"class") or cs_norm_word(a:, x: key, s: CS_STYLE_LIST_ATTR): cs_norm_push(edit a:, x: todo, value: cs_norm_get(a:, x: attr, i: 1))
+  while cs_norm_len(a:, x: todo)>0 and a[0]!=0:
+    let expr=cs_norm_pop(edit a:, x: todo)
+    let t=cs_norm_tag(a:, x: expr)
+    if t==7 or t==10: cs_norm_push(edit a:, x: applied, value: cs_norm_get(a:, x: expr, i: 0))
+    if t==5: cs_norm_extend(edit a:, x: todo, y: cs_norm_get(a:, x: expr, i: 0))
+    if t==14:
+      cs_norm_push(edit a:, x: todo, value: cs_norm_get(a:, x: expr, i: 1))
+      cs_norm_push(edit a:, x: todo, value: cs_norm_get(a:, x: expr, i: 2))
+  return
+
+fn cs_norm_route(a: Slice[u64], routes, name: u32) -> bool:
+  let rows=cs_norm_get(a:, x: routes, i: 2)
+  let n=cs_norm_len(a:, x: rows)
+  for i in 0..<n:
+    if cs_norm_eq(a:, x: cs_norm_get(a:, x: cs_norm_get(a:, x: rows, i:), i: 7), y: name): return true
+  return false
+
+fn cs_norm_applied(edit a: Slice[u64], file, vn: u32) -> u32:
+  facets fuel
+  let cs=cs_norm_get(a:, x: file, i: 26)
+  let rows=cs_norm_get(a:, x: cs_norm_get(a:, x: file, i: 1), i: 2)
+  let frags=cs_norm_get(a:, x: vn, i: 3)
+  let reach=cs_norm_ls1(edit a:, f0: cs_norm_get(a:, x: cs_norm_get(a:, x: cs, i: 0), i: 0))
+  let nr=cs_norm_len(a:, x: rows)
+  for i in 0..<nr:
+    let component=cs_norm_get(a:, x: cs_norm_get(a:, x: rows, i:), i: 7)
+    if component!=0 and not cs_norm_has(a:, xs: reach, name: component): cs_norm_push(edit a:, x: reach, value: component)
+  let nf=cs_norm_len(a:, x: frags)
+  var k: u32=0
+  while k<cs_norm_len(a:, x: reach) and a[0]!=0:
+    let name=cs_norm_get(a:, x: reach, i: k)
+    let c=cs_norm_find(a:, xs: cs, name:, reverse: false)
+    if c!=0: cs_norm_scan_styles(edit a:, nodes_root: cs_norm_get(a:, x: c, i: 16), reach:, applied: 0)
+    for i in 0..<nf:
+      let pair=cs_norm_get(a:, x: frags, i:)
+      if cs_norm_eq(a:, x: cs_norm_get(a:, x: cs_norm_get(a:, x: pair, i: 0), i: 0), y: name): cs_norm_scan_styles(edit a:, nodes_root: cs_norm_get(a:, x: cs_norm_get(a:, x: pair, i: 1), i: 2), reach:, applied: 0)
+    k+=1
+  let applied=cs_norm_ls0(edit a:)
+  let n=cs_norm_len(a:, x: cs)
+  for i in 0..<n:
+    let c=cs_norm_get(a:, x: cs, i:)
+    if cs_norm_has(a:, xs: reach, name: cs_norm_get(a:, x: c, i: 0)): cs_norm_scan_styles(edit a:, nodes_root: cs_norm_get(a:, x: c, i: 16), reach: 0, applied:)
+  for i in 0..<nf:
+    let pair=cs_norm_get(a:, x: frags, i:)
+    if cs_norm_has(a:, xs: reach, name: cs_norm_get(a:, x: cs_norm_get(a:, x: pair, i: 0), i: 0)): cs_norm_scan_styles(edit a:, nodes_root: cs_norm_get(a:, x: cs_norm_get(a:, x: pair, i: 1), i: 2), reach: 0, applied:)
+  return applied
+
+fn cs_norm_viewport(edit a: Slice[u64], file: u32) -> u32:
+  let c=cs_norm_get(a:, x: cs_norm_get(a:, x: file, i: 26), i: 0)
+  let shapes=cs_norm_get(a:, x: file, i: 5)
+  let resources=cs_norm_get(a:, x: c, i: 8)
+  let n=cs_norm_len(a:, x: resources)
+  let property=cs_norm_text(edit a:, s: b"prefersReducedMotion")
+  for i in 0..<n:
+    let res=cs_norm_get(a:, x: resources, i:)
+    let shape=cs_norm_get(a:, x: res, i: 4)
+    if not cs_norm_word(a:, x: cs_norm_get(a:, x: res, i: 1), s: b"exactViewport") or cs_norm_tag(a:, x: shape)!=2: continue
+    let count=cs_norm_len(a:, x: shapes)
+    for j in 0..<count:
+      let sh=cs_norm_get(a:, x: shapes, i: j)
+      if cs_norm_eq(a:, x: cs_norm_get(a:, x: sh, i: 0), y: cs_norm_get(a:, x: shape, i: 0)) and cs_norm_find(a:, xs: cs_norm_get(a:, x: sh, i: 1), name: property, reverse: false)!=0: return cs_norm_get(a:, x: res, i: 0)
+  let sp=cs_norm_get(a:, x: c, i: 20)
+  let name=cs_norm_text(edit a:, s: CS_EXACT_RM_SHAPE)
+  if cs_norm_find(a:, xs: shapes, name:, reverse: false)==0:
+    let f=cs_norm_row3(edit a:, k: 37, t: 0, f0: property, f1: cs_norm_row2(edit a:, k: 38, t: 2, f0: cs_norm_text(edit a:, s: b"bool"), f1: sp), f2: sp)
+    cs_norm_push(edit a:, x: shapes, value: cs_norm_row3(edit a:, k: 33, t: 0, f0: name, f1: cs_norm_ls1(edit a:, f0: f), f2: sp))
+  let key=cs_norm_text(edit a:, s: CS_EXACT_RM_RESOURCE)
+  if cs_norm_find(a:, xs: resources, name: key, reverse: false)==0:
+    let r=cs_norm_new(edit a:, kind: 42, tag: 0, n: 12)
+    cs_norm_set(edit a:, x: r, i: 0, v: key)
+    cs_norm_set(edit a:, x: r, i: 1, v: cs_norm_text(edit a:, s: b"exactViewport"))
+    cs_norm_set(edit a:, x: r, i: 2, v: cs_norm_ls0(edit a:))
+    cs_norm_set(edit a:, x: r, i: 4, v: cs_norm_row2(edit a:, k: 38, t: 2, f0: name, f1: sp))
+    cs_norm_set(edit a:, x: r, i: 8, v: 1)
+    cs_norm_set(edit a:, x: r, i: 11, v: sp)
+    cs_norm_push(edit a:, x: resources, value: r)
+  return key
+
+fn cs_norm_motion(edit a: Slice[u64], file, vn: u32) -> unit:
+  if cs_norm_len(a:, x: cs_norm_get(a:, x: file, i: 26))==0: return
+  let styles=cs_norm_get(a:, x: file, i: 7)
+  let n=cs_norm_len(a:, x: styles)
+  var applied: u32=0
+  var res: u32=0
+  for i in 0..<n:
+    let s=cs_norm_get(a:, x: styles, i:)
+    if cs_norm_len(a:, x: cs_norm_get(a:, x: s, i: 4))==0: continue
+    if applied==0: applied=cs_norm_applied(edit a:, file:, vn:)
+    if cs_norm_has(a:, xs: applied, name: cs_norm_get(a:, x: s, i: 0)):
+      res=cs_norm_viewport(edit a:, file:)
+      break
+  if res==0: return
+  for i in 0..<n:
+    let s=cs_norm_get(a:, x: styles, i:)
+    let rms=cs_norm_get(a:, x: s, i: 4)
+    if cs_norm_len(a:, x: rms)==0: continue
+    let attrs=cs_norm_copy(edit a:, x: cs_norm_get(a:, x: s, i: 3))
+    cs_norm_set(edit a:, x: s, i: 3, v: attrs)
+    cs_norm_set(edit a:, x: s, i: 4, v: cs_norm_ls0(edit a:))
+    let m=cs_norm_len(a:, x: rms)
+    for j in 0..<m:
+      let rm=cs_norm_get(a:, x: rms, i: j)
+      let sp=cs_norm_get(a:, x: rm, i: 2)
+      let member=cs_norm_row3(edit a:, k: 58, t: 8, f0: cs_norm_row2(edit a:, k: 58, t: 7, f0: res, f1: sp), f1: cs_norm_text(edit a:, s: b"prefersReducedMotion"), f2: sp)
+      let cond=cs_norm_row4(edit a:, k: 58, t: 13, f0: 5, f1: member, f2: cs_norm_row2(edit a:, k: 58, t: 3, f0: 1, f1: sp), f3: sp)
+      let old=cs_norm_find(a:, xs: attrs, name: cs_norm_get(a:, x: rm, i: 0), reverse: false)
+      var fallback=cs_norm_row1(edit a:, k: 58, t: 4, f0: sp)
+      var attr=cs_norm_copy(edit a:, x: rm)
+      if old!=0:
+        fallback=cs_norm_get(a:, x: old, i: 1)
+        attr=cs_norm_copy(edit a:, x: old)
+        let count=cs_norm_len(a:, x: attrs)
+        for k in 0..<count:
+          if cs_norm_get(a:, x: attrs, i: k)==old:
+            cs_norm_set(edit a:, x: attrs, i: k, v: attr)
+            break
+      else: cs_norm_push(edit a:, x: attrs, value: attr)
+      cs_norm_set(edit a:, x: attr, i: 1, v: cs_norm_row4(edit a:, k: 58, t: 14, f0: cond, f1: cs_norm_get(a:, x: rm, i: 1), f2: fallback, f3: sp))
+  return

@@ -31,17 +31,15 @@ def install(src, folder, method):
     u=method(u,"will_grow_slots",body="self.directory.get(2).copied().unwrap_or(0)==0")
     u=method(u,"slot_count",body="self.directory.get(1).copied().unwrap_or(0) as usize")
     a=u.index("        let slot = &mut self.slots[k.index")
-    b=u.index("        // Its children",a)
-    u=u[:a]+"        let (mut node,row)=self.take_node(k,false,false);\n"+u[b:]
-    u=u.replace("        RemovedNode {\n            key: k,", "        RemovedNode {\n            row, key: k,")
-    u=u.replace("pub(crate) struct RemovedNode {","pub(crate) struct RemovedNode {\n    row: [u64;56],")
-    a=u.index("        let popped = self.free.pop()")
-    b=u.index("        if let Some(table)",a)
-    u=u[:a]+"""        let mut row=removed.row;
-        assert!(tree_k::la_tree_reinstate(&mut self.directory, removed.key.index,removed.key.generation,&mut row).unwrap());
-        let slot=&mut self.slots[removed.key.index as usize];
-        *slot=(removed.key.generation,Some(removed.node));
-"""+u[b:]
+    u=u[:a]+(folder/"removed.rs").read_text()+(folder/"leaf.rs").read_text()
+    u=u.replace("let has_leaf = save_leaf && self.leaves.as_mut().is_some_and(|table| table.save(k));",
+       """let member=if save_leaf {
+            self.leaves.as_mut().map_or(0,|table|{
+                let state=leaf_state(table.get(k));
+                assert_eq!(table.save(k),state!=0);
+                state
+            })
+        } else {0};""")
     assert "self.free." not in s+u
     style.write_text(s)
     undo.write_text(u)

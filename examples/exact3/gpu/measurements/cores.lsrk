@@ -1,0 +1,135 @@
+// Iterate the allowed ranges in print order. Repeated members count
+// toward the length. Only membership is relevant for the other lists.
+fn gm_range(s: Slice[u8], edit rest: GmSpan) -> GmCount:
+	facets fuel
+	let end=rest.p+rest.n
+	var i=rest.p
+	var dash=end
+	while i<end and s[i]!=44:
+		if s[i]==45: dash=i
+		i+=1
+	let r=GmSpan(p: rest.p, n: i-rest.p)
+	rest=GmSpan(p: i, n: 0)
+	if i<end:
+		if i+1==end: return GmCount(valid: 0, x: 0)
+		rest=GmSpan(p: i+1, n: end-i-1)
+	var first=r
+	var last=r
+	if dash<i:
+		first.n=dash-r.p
+		last=GmSpan(p: dash+1, n: i-dash-1)
+	let a=gm_uint(s:, r: first, plus: true)
+	let b=gm_uint(s:, r: last, plus: true)
+	if a.valid==0 or b.valid==0 or a.x>b.x or b.x>=4096: return GmCount(valid: 0, x: 0)
+	return GmCount(valid: 1, x: (a.x<<32)|b.x)
+
+fn gm_list(s: Slice[u8], r: GmSpan, bit: u64, edit keys: Slice[u64]) -> bool:
+	facets fuel
+	var rest=r
+	while true:
+		let pair=gm_range(s:, edit rest:)
+		if pair.valid==0: return false
+		let start=as_u32(pair.x>>32)
+		let end=as_u32(pair.x)+1
+		for i in start..<end: keys[i]=keys[i]|bit
+		if rest.n==0: break
+	return true
+
+fn gm_capacities(s: Slice[u8], r: GmSpan, edit keys: Slice[u64]) -> bool:
+	facets fuel
+	var p=r.p
+	let end=r.p+r.n
+	var i: u32=0
+	while true:
+		let start=p
+		while p<end and s[p]!=44: p+=1
+		let cell=GmSpan(p: start, n: p-start)
+		if not gm_eq(s:, r: cell, t: b"-"):
+			let v=gm_uint(s:, r: cell, plus: true)
+			if v.valid==0 or v.x>4294967295: return false
+			if i<keys.len: keys[i]=v.x+1
+		i+=1
+		if p==end: break
+		p+=1
+	return true
+
+fn gm_rank(s: Slice[u8], allowed, evidence, held: GmSpan, core: u64) -> GmIssue:
+	facets fuel
+	if not gm_starts(s:, r: allowed, t: b"allowed ") or not gm_starts(s:, r: held, t: b"held to "): return gm_issue(1)
+	let named=gm_drop(r: held, n: 8)
+	let h=gm_uint(s:, r: named, plus: false)
+	if h.valid==0 and not gm_eq(s:, r: named, t: b"-"): return gm_issue(1)
+	let list=gm_drop(r: allowed, n: 8)
+	let unread=gm_starts(s:, r: list, t: b"none: ")
+	var keys: FixedArray[u64, 4096]=fixed_new()
+	var words: FixedArray[GmSpan, 9]=fixed_new()
+	let n=gm_split(s:, r: evidence, sep: 32, edit cells: words.as_mut_slice())
+	var kind: u32=0
+	if n==2 and gm_eq(s:, r: words[0], t: b"capacity"):
+		if not gm_capacities(s:, r: words[1], edit keys: keys.as_mut_slice()): return gm_issue(1)
+		kind=1
+	else if n==5 and gm_eq(s:, r: words[0], t: b"classes") and gm_eq(s:, r: words[1], t: b"core") and gm_eq(s:, r: words[3], t: b"atom"):
+		if not gm_list(s:, r: words[2], bit: 1, edit keys: keys.as_mut_slice()): return gm_issue(1)
+		if not gm_list(s:, r: words[4], bit: 2, edit keys: keys.as_mut_slice()): return gm_issue(1)
+		kind=2
+	else if n==9 and gm_eq(s:, r: words[0], t: b"symmetric") and gm_eq(s:, r: words[1], t: b"cpuinfo_max_freq") and gm_eq(s:, r: words[3], t: b"cpuinfo") and gm_eq(s:, r: words[5], t: b"cache") and gm_eq(s:, r: words[7], t: b"on"):
+		let freq=gm_uint(s:, r: words[2], plus: false)
+		if freq.valid==0: return gm_reason(code: 2, part: words[2])
+		if freq.x==0 or gm_eq(s:, r: words[4], t: b"-") or gm_eq(s:, r: words[6], t: b"-"): return gm_issue(1)
+		if not gm_list(s:, r: words[8], bit: 1, edit keys: keys.as_mut_slice()): return gm_issue(1)
+		kind=3
+	else if gm_eq(s:, r: evidence, t: b"single"):
+		kind=4
+	else if not gm_eq(s:, r: words[0], t: b"none:"):
+		return gm_issue(1)
+	if unread: return gm_reason(code: 30, part: gm_drop(r: list, n: 6))
+	var rest=list
+	var count: u64=0
+	var present=false
+	var largest: u64=0
+	var best: u64=0
+	var missing: u64=4096
+	var performance: u64=4096
+	while true:
+		let pair=gm_range(s:, edit rest:)
+		if pair.valid==0: return gm_issue(1)
+		let start=as_u32(pair.x>>32)
+		let end=as_u32(pair.x)+1
+		for i in start..<end:
+			let k=as_u64(i)
+			let value=keys[i]
+			count+=1
+			if k==core: present=true
+			if value>best or (value==best and k>largest):
+				best=value
+				largest=k
+			if missing==4096 and (value==0 or (kind==2 and value==3)): missing=k
+			if value==1: performance=k
+		if rest.n==0: break
+	if h.valid==0 or h.x!=core: return gm_detail(code: 31, a: h.x, b: core, c: as_u64(h.valid), e: 0)
+	if not present: return gm_detail(code: 32, a: core, b: 0, c: 0, e: 0)
+	if count==1: return gm_issue(0)
+	let value=keys[as_u32(core)]
+	if kind==1:
+		if best==0: return gm_detail(code: 33, a: core, b: 0, c: 0, e: 0)
+		if missing!=4096: return gm_detail(code: 34, a: missing, b: largest, c: best-1, e: 0)
+		if value!=best: return gm_detail(code: 35, a: core, b: value-1, c: largest, e: best-1)
+	else if kind==2:
+		if missing!=4096: return gm_detail(code: 36, a: missing, b: 0, c: 0, e: 0)
+		if value!=1: return gm_detail(code: 37, a: core, b: performance, c: 0, e: 0)
+	else if kind==3:
+		if missing!=4096: return gm_detail(code: 38, a: missing, b: 0, c: 0, e: 0)
+	else if kind==4:
+		return gm_detail(code: 39, a: count, b: 0, c: 0, e: 0)
+	else:
+		var cut: u32=6
+		if evidence.n==5: cut=5
+		return gm_reason(code: 40, part: gm_drop(r: evidence, n: cut))
+	return gm_issue(0)
+
+@export_abi
+pub fn gm_ranks(s: Slice[u8], core: u64, edit d: Slice[u8]) -> u32:
+	var c: FixedArray[GmSpan, 3]=fixed_new()
+	if base_validate(s)!=as_u64(s.len) or gm_split(s:, r: gm_span(s), sep: 9, edit cells: c.as_mut_slice())!=3: return GM_SHORT
+	let issue=gm_rank(s:, allowed: c[0], evidence: c[1], held: c[2], core:)
+	return gm_describe(s:, issue:, edit d:)

@@ -24,6 +24,7 @@ mod k {
 mod drive;
 mod tags;
 use std::os::unix::ffi::{OsStrExt, OsStringExt};
+#[track_caller]
 fn deadline(since: Instant, wait: Duration) -> Instant {
     let at = since.checked_add(wait);
     match k::ost_deadline(at.is_some()).unwrap() {
@@ -38,33 +39,54 @@ fn width(len: usize) -> u32 {
     assert_eq!(u64::from(n), value, "length exceeds the K slice ABI");
     n
 }
+fn absolute(path: &Path) -> bool {
+    let bytes = path.as_os_str().as_bytes();
+    k::ost_absolute(&bytes[..bytes.len().min(1)]).unwrap()
+}
+
+// A loan is bounded independently of the total size of a native result.
+fn copy_chunks(src: &[u8], dst: &mut [u8]) {
+    assert_eq!(src.len(), dst.len());
+    for (from, to) in src.chunks(65536).zip(dst.chunks_mut(65536)) {
+        assert_eq!(k::ost_chunk(from, to).unwrap(), width(from.len()));
+    }
+}
 pub fn account_directory(base: &Path, key: &str) -> Result<PathBuf, StartRefused> {
     let bytes = base.as_os_str().as_bytes();
-    let header = k::ost_path_header(base.is_absolute(), u64::try_from(key.len()).unwrap()).unwrap();
-    let size = match header {
-        0 => {
-            width(bytes.len());
-            k::ost_path_size(bytes, key.as_bytes()).unwrap()
-        }
-        code => code,
+    let key = key.as_bytes();
+    let refuse = |code| StartRefused {
+        name: "origin".into(),
+        path: base.into(),
+        why: Why::from_code(code, "origin"),
     };
-    let mut dst = vec![0; usize::try_from(size).unwrap()];
-    let result = match size {
-        2 | 10 | 11 => size,
-        _ => k::ost_path(bytes, key.as_bytes(), &mut dst).unwrap(),
-    };
-    match result {
-        code @ (10 | 11) => Err(StartRefused {
-            name: "origin".into(),
-            path: base.into(),
-            why: Why::from_code(code, "origin"),
-        }),
-        2 => panic!("path exceeds the K slice ABI"),
-        n => {
-            dst.truncate(usize::try_from(n).unwrap());
-            Ok(std::ffi::OsString::from_vec(dst).into())
-        }
+    let header = k::ost_path_header(absolute(base), u64::try_from(key.len()).unwrap()).unwrap();
+    if header != 0 {
+        return Err(refuse(header));
     }
+    let dst = if k::ost_segmented(u64::try_from(bytes.len()).unwrap()).unwrap() {
+        let mut suffix = [0u8; 81];
+        let n = k::ost_suffix(*bytes.last().unwrap(), key, &mut suffix).unwrap();
+        if n == 11 {
+            return Err(refuse(n));
+        }
+        assert!(n > 11);
+        let tail = &suffix[..usize::try_from(n).unwrap()];
+        let mut dst = vec![0; bytes.len() + tail.len()];
+        let (prefix, end) = dst.split_at_mut(bytes.len());
+        copy_chunks(bytes, prefix);
+        end.copy_from_slice(tail);
+        dst
+    } else {
+        let size = k::ost_path_size(bytes, key).unwrap();
+        if size == 10 || size == 11 {
+            return Err(refuse(size));
+        }
+        assert!(size > 11);
+        let mut dst = vec![0; usize::try_from(size).unwrap()];
+        assert_eq!(k::ost_path(bytes, key, &mut dst).unwrap(), size);
+        dst
+    };
+    Ok(std::ffi::OsString::from_vec(dst).into())
 }
 fn reason(account: bool) -> String {
     let mut dst = vec![0; 128];
@@ -370,7 +392,7 @@ where
             stage,
             account,
             app_id.is_empty(),
-            path.is_absolute(),
+            absolute(&path),
             p,
             projected,
             writer,

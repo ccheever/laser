@@ -1,0 +1,66 @@
+from "admission_sites.lsrk" import XcliAdmissionSites, xcli_sites_empty, xcli_sites_find, xcli_sites_put, xcli_sites_collect
+
+pub fn test_admission_site_capacity() -> bool:
+	facets fuel
+	var s=xcli_sites_empty()
+	var names: FixedArray[u8,5]=fixed_new()
+	var rows: FixedArray[u32,4]=fixed_new()
+	if s.keys!=0 or s.bytes!=0 or s.rows!=0: return false
+	for i in 0..<5:
+		if xcli_sites_put(edit s:,edit names: names.as_mut_slice().take_mut(i),edit rows: rows.as_mut_slice(),key: b"x",tag: 0,a: 1,b: 0): return false
+		if names[0]!=0 or rows[0]!=0 or s.keys!=0 or s.bytes!=0 or s.rows!=0: return false
+	for i in 0..<4:
+		if xcli_sites_put(edit s:,edit names: names.as_mut_slice(),edit rows: rows.as_mut_slice().take_mut(i),key: b"x",tag: 0,a: 1,b: 0): return false
+		if names[0]!=0 or s.keys!=0 or s.rows!=0: return false
+	if xcli_sites_put(edit s:,edit names: names.as_mut_slice(),edit rows: rows.as_mut_slice(),key: b"x",tag: 8,a: 1,b: 0): return false
+	for i in 0..<2:
+		if not xcli_sites_put(edit s:,edit names: names.as_mut_slice(),edit rows: rows.as_mut_slice(),key: b"x",tag: 0,a: 1,b: 0): return false
+		if s.keys!=1 or s.bytes!=5 or s.rows!=1: return false
+	if not names.as_slice().eq_at(0,b"\x01\x00\x00\x00x"): return false
+	if xcli_sites_put(edit s:,edit names: names.as_mut_slice(),edit rows: rows.as_mut_slice(),key: b"x",tag: 0,a: 2,b: 0): return false
+	return rows[0]==1 and rows[1]==0 and rows[2]==1 and rows[3]==0
+
+pub fn test_admission_site_order() -> bool:
+	facets fuel
+	var s=xcli_sites_empty()
+	var names: FixedArray[u8,22]=fixed_new()
+	var rows: FixedArray[u32,28]=fixed_new()
+	var ids: FixedArray[u32,18]=fixed_new()
+	let tags=b"\x05\x01\x01\x01\x01\x00\x01\x05\x05"
+	let a=b"\x08\x09\x01\x09\x01\x02\x09\x00\x08"
+	let b=b"\x02\x01\x08\x00\x08\x00\x01\x02\x02"
+	if not xcli_sites_put(edit s:,edit names: names.as_mut_slice(),edit rows: rows.as_mut_slice(),key: b"abc",tag: 7,a: 0,b: 0): return false
+	for i in 0..<tags.len:
+		if not xcli_sites_put(edit s:,edit names: names.as_mut_slice(),edit rows: rows.as_mut_slice(),key: b"ab",tag: as_u32(tags[i]),a: as_u32(a[i]),b: as_u32(b[i])): return false
+		if not xcli_sites_put(edit s:,edit names: names.as_mut_slice(),edit rows: rows.as_mut_slice(),key: b"ac",tag: 6,a: 1,b: 0): return false
+	if not xcli_sites_put(edit s:,edit names: names.as_mut_slice(),edit rows: rows.as_mut_slice(),key: b"abc",tag: 7,a: 0,b: 0): return false
+	if s.rows!=7 or s.keys!=3 or s.bytes!=19: return false
+	if xcli_sites_find(s:,names: names.as_slice(),key: b"ac")!=3: return false
+	if xcli_sites_find(s:,names: names.as_slice(),key: b"a")!=0: return false
+	if xcli_sites_find(s:,names: names.as_slice(),key: b"ad")!=0: return false
+	if xcli_sites_collect(s:,rows: rows.as_slice(),group: 0,edit ids: ids.as_mut_slice())!= -2: return false
+	if xcli_sites_collect(s:,rows: rows.as_slice(),group: 4,edit ids: ids.as_mut_slice())!= -2: return false
+	if xcli_sites_collect(s:,rows: rows.as_slice(),group: 1,edit ids: ids.as_mut_slice())!=0: return false
+	if xcli_sites_collect(s:,rows: rows.as_slice(),group: 3,edit ids: ids.as_mut_slice())!=3: return false
+	if ids[0]!=6 or ids[1]!=1 or ids[2]!=0: return false
+	for j in 0..<18:
+		if xcli_sites_collect(s:,rows: rows.as_slice(),group: 2,edit ids: ids.as_mut_slice().take_mut(j))!= -1: return false
+	if xcli_sites_collect(s:,rows: rows.as_slice(),group: 2,edit ids: ids.as_mut_slice())!=18: return false
+	let want=b"\x00\x02\x00\x01\x01\x08\x01\x09\x00\x01\x09\x01\x05\x00\x02\x05\x08\x02"
+	for i in 0..<want.len:
+		if ids[i]!=as_u32(want[i]): return false
+	return true
+
+pub fn test_bad_site_keys() -> bool:
+	facets fuel
+	let s=XcliAdmissionSites(keys: 1,bytes: 4,rows: 0)
+	let t=XcliAdmissionSites(keys: 1,bytes: 3,rows: 0)
+	let u=XcliAdmissionSites(keys: 1,bytes: 5,rows: 0)
+	let bad=b"\x01\x00\x00\x00z"
+	if xcli_sites_find(s:,names: bad,key: b"z")!=0: return false
+	if xcli_sites_find(s: t,names: bad,key: b"z")!=0: return false
+	return xcli_sites_find(s: u,names: bad,key: b"z")==1
+
+@export_abi
+pub fn xcli_test_site_map() -> bool:
+	return test_admission_site_capacity() and test_admission_site_order() and test_bad_site_keys()

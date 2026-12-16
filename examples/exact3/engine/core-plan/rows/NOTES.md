@@ -22,3 +22,26 @@ completes. This overlaps the parent NEEDS.md requests for exact-plan,
 exact-core, exact-core-eval, exact-core-regions and exact-core-data.
 Keep the owner lifetime separate from the session until those loans
 exist. No frozen declaration change.
+
+The joined graph now uses the parent core-eval ce_equal provider.
+CpRowsPayload and CpRowsPatch are private owners. The latter holds
+survivor spans, insertion descriptors and the complete insertion text
+pool and needs no shared patch storage. The existing typed candidate
+loans are sufficient to return str views to Rust.
+
+The mounted-region change is exercised by oracle/mounted.lsrk against
+the lead's shared/mounted.lsrk. The session bridge supplies member 2
+for kept and member 7 for positions at the state and settlement
+callers. FNS receives that selection as a typed loan. A patch
+preserves the provider, whole changes replace rows and live together
+and the callback table stays on the original links. This group does
+not construct another mounted region in the product adapter.
+
+The shared build includes the plan reader and layout but omits
+plan_bytecode_page_derive and its private decoder. Use the prefix
+cp_rows_plan_ for the missing operations until a shared copy is
+available. oracle/source.py checks the private projection against
+the vendored definitions. If the parent begins selecting all of those
+symbols, replace the projection with the shared plan reader. The book,
+forest, evaluator and region links must agree on the outstanding landing
+and result lifetime.

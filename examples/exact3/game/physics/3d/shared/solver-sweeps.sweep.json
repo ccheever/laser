@@ -1,0 +1,21 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "file": "solver/sweeps.lsrk",
+  "sha256": "081fe44705e50e2431311edfc473a3784b13cedc84c2604e671abf4aa282f8f7",
+  "command": [
+    "kmutate",
+    "solver/sweeps.lsrk",
+    "--root",
+    ".",
+    "--run",
+    "python3 -B \"$P3_RUNNER\" \"$P3_SNAPSHOT\" solver/sweeps.lsrk",
+    "--max",
+    "150"
+  ],
+  "tried": 36,
+  "refused": 36,
+  "timed_out": 0,
+  "survivors": [],
+  "snapshot": "P3_SNAPSHOT holds the unchanged group. The sweep root holds the named file. P3_RUNNER is oracle/sweep.py."
+}

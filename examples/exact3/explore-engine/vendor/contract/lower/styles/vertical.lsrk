@@ -1,0 +1,45 @@
+// The kernel owns dynamic dimension admission. Request it only for a
+// potential shift. A rejected length reports the original spelling.
+fn cl_vertical_word(word: Slice[u8], pos: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if pos>dst.len: return CL_NONE
+  if word.len>dst.len-pos: return CL_NONE
+  for i in 0..<word.len:
+    dst[pos+i]=cl_style_lower(word[i])
+  return pos+word.len
+
+fn cl_vertical_invalid(text: Slice[u8], edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  var n=cl_put(edit dst:, pos: 0, part: b"lower-css-shorthand\x00`vertical-align` takes `baseline`, `middle`, `text-top`, `text-bottom` or a length such as `-0.2em`, not `")
+  n=cl_put(edit dst:, pos: n, part: text)
+  n=cl_put(edit dst:, pos: n, part: b"`")
+  return cl_tags_failure(p: 1, size: n)
+
+@export_abi
+pub fn cl_styles_vertical(text: Slice[u8], reply: u32, edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  if reply>2 or not cl_text(text): return CL_TAGS_BAD
+  let trim=cl_tags_trim(text)
+  let word=text.take(as_u32(trim)).tail(as_u32(trim>>32))
+  if sc_ci(a: word, b: b"baseline") or sc_ci(a: word, b: b"middle") or sc_ci(a: word, b: b"text-top") or sc_ci(a: word, b: b"text-bottom"):
+    if reply!=0: return CL_TAGS_BAD
+    let at=cl_vertical_word(word:, pos: 0, edit dst:)
+    let n=cl_put(edit dst:, pos: at, part: b"\x00\x00\x00\x00\x00\x00\x00\x00\x00")
+    return cl_tags_failure(p: 0, size: n)
+  if sc_ci(a: word, b: b"sub") or sc_ci(a: word, b: b"super") or sc_ci(a: word, b: b"top") or sc_ci(a: word, b: b"bottom") or sc_ci(a: word, b: b"center"):
+    if reply!=0: return CL_TAGS_BAD
+    var n=cl_put(edit dst:, pos: 0, part: b"lower-css-shorthand\x00`vertical-align: ")
+    n=cl_vertical_word(word:, pos: n, edit dst:)
+    n=cl_put(edit dst:, pos: n, part: b"` is not implemented; an image in text takes `baseline`, `middle`, `text-top`, `text-bottom` or a length")
+    return cl_tags_failure(p: 1, size: n)
+  for i in 0..<word.len:
+    if word[i]==37:
+      if reply!=0: return CL_TAGS_BAD
+      return cl_vertical_invalid(text:, edit dst:)
+  if reply==0:
+    let n=cl_vertical_word(word:, pos: 0, edit dst:)
+    return cl_tags_failure(p: 3, size: n)
+  if reply==2: return cl_vertical_invalid(text:, edit dst:)
+  let start=cl_put(edit dst:, pos: 0, part: b"baseline\x00")
+  let n=cl_vertical_word(word:, pos: start, edit dst:)
+  return cl_tags_failure(p: 2, size: n)

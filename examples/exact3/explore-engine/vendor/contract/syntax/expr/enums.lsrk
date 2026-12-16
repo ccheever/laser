@@ -85,7 +85,9 @@ fn cs_ex_braced_match_pattern(edit p: CsParser, tokens: Slice[u32], text: Slice[
   if cs_ex_is(tokens:, text:, i: p.pos, word: b"else"):
     let i=p.pos
     let _=cs_p_next(edit p:, tokens:)
-    if not cs_ex_log(edit x:, edit side:, kind: 3, a: i, b: 0, c: 0): return CS_NONE
+    let reason=cs_ex_text(edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, value: b"write `case _ =>` for the default match arm")
+    let replacement=cs_ex_text(edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, value: b"case _")
+    if x.status!=0 or not cs_ex_log(edit x:, edit side:, kind: 3, a: i, b: reason, c: replacement): return CS_NONE
     p.retired=p.retired+1
     p.edits=p.edits+1
     return cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 80, tag: 2, n: 0, a: 0, b: 0, c: 0, d: 0, e: 0, g: 0)

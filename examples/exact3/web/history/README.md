@@ -56,6 +56,25 @@ An entirely quoted string is copied as in Rust. The nonterminating
 case is a documented ABI refusal in oracle/refusals.tsv and is never
 sent to the Rust reference.
 
+A K slice length is a u32, so no single call can take a script of
+2^32 bytes or more, where Rust still answers. Above 8 MiB the adapter
+streams the text through two part-wise entries instead.
+`web_history_part` (wide.lsrk) writes persist_commit, persist_init,
+fragment_href and tab_emit one part at a time. It returns the bytes it
+consumed and a carry word, and holds back any match or UTF-8 scalar
+that may straddle the next part. `web_script_part` (script_parts.lsrk)
+serves code_replace, kept_wire, instance_edit and keep_wire. It scans
+for the next candidate with the quote, escape and identifier state in
+the carry. It verifies the key one scalar-aligned piece at a time,
+emits the hook diagnostic in pieces and lists the ordered literal
+passes for each edit. K makes every comparison and decision. The
+adapter only copies the ranges K selects. `oracle/wide.rs` runs all
+four forms on inputs of 2^32 + n bytes and compares each with Rust.
+`oracle/generated.rs` compares them with Rust on a million inputs at
+part sizes of 32 to 104 bytes. In K, `oracle/extra.lsrk` streams every
+Rust answer of the first four writers through the part protocol at
+three part sizes.
+
 The caller holds sibling resources across requests. For example,
 instance_plan returns ordered five-byte operations for view, expression,
 scope and template calls. The adapter forwards each operation, stopping on

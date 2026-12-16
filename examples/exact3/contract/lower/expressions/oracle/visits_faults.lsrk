@@ -1,0 +1,16 @@
+// Only the isolated mutation workspace injects these service replies.
+// The production graph runs separately against the untouched lead modules.
+pub fn test_cl_expressions_service_refusals() -> bool:
+  facets fuel
+  var events: FixedArray[u32,3]=fixed_new()
+  var table: FixedArray[u64,5]=fixed_new()
+  events[0]=4294967295
+  events[2]=0
+  if cl_expressions_trace(generation: 990, events: events.as_slice(), edit table: table.as_mut_slice()): return false
+  if cl_expressions_trace(generation: 991, events: events.as_slice(), edit table: table.as_mut_slice()): return false
+  if not cl_expressions_trace(generation: 992, events: events.as_slice(), edit table: table.as_mut_slice()): return false
+  if cl_expr_clear_visits(generation: 992, edit table: table.as_mut_slice()): return false
+  if not cl_expressions_trace(generation: 993, events: events.as_slice(), edit table: table.as_mut_slice()): return false
+  if cl_expr_clear_visits(generation: 993, edit table: table.as_mut_slice()): return false
+  if not cl_expressions_trace(generation: 994, events: events.as_slice(), edit table: table.as_mut_slice()): return false
+  return cl_expr_clear_visits(generation: 994, edit table: table.as_mut_slice())

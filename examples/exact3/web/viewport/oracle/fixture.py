@@ -1,6 +1,7 @@
 """Check every repeated fixture invocation in its original order."""
 import hashlib,json,os,subprocess
 from pathlib import Path
+from checked import checked
 from replay import cases
 
 def literal(data):
@@ -15,8 +16,9 @@ def replay(work,offline=False):
     limits=Path('oracle/limits.lsrk').read_text()
     n=limits.count('pub fn test_')
     src.write_text(body+'\n'+limits+'\n'+cases(rows,literal))
-    laser=[os.environ['LASER'],'test',str(src),'--pilot-fuel','200000000','--json']
+    laser=[os.environ['LASER'],'test',str(src),'--pilot-fuel','200000000','--native-timeout-ms','3600000','--json']
     result=json.loads(subprocess.check_output(laser))
+    result=checked(result,src)
     assert result['ok'] and result['passed']==len(rows)+n and len(rows)==6
     assert result['arms']==['native-o3','native-asan-ubsan','pilot']
     src.write_text(body+'\n'+limits.replace('pub fn test_', '@export_abi\npub fn test_'))
