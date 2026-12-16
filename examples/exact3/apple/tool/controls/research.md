@@ -56,3 +56,10 @@ The first discarded-result probe failed with
 the injected makePolicyPan change had landed in a comment. The probe
 now targets the unique Swift function declaration. A rejected probe
 build never counts as a detected fallback.
+
+The new uniqueness guard initially returned
+`ValueError: ExactGestureCommitEmit`. That name occurs both in a
+typedef and in a callback parameter. Matching the complete pointer
+declarator fixed the ambiguity. All six entries then changed on the
+mutated library. Replacing each result in turn with the recorded Rust
+answer after calling K was detected in all six cases.

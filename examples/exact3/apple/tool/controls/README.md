@@ -29,3 +29,45 @@ Use the lead's event-predicate workload. Check the accepted count over
 alternate Rust and K order for 21 pairs, compare median paired change
 and quartiles, and keep the repeat Rust arm and host allocation counts.
 Include the generated binding cost. This measures a single operation.
+
+## Run
+
+Source the lane environment and supply RUST_TREE pointing to the pinned
+Exact3 checkout. Run these commands from this directory.
+
+* `./check.sh build` builds the native library and replays committed
+  vectors in native optimized, native sanitizer, Pilot and Wasm. This
+  path needs no Rust checkout.
+* `./check.sh` also refreshes the Rust answers in scratch, compares
+  them with the checked-in vectors, checks mutations and adapters,
+  and runs integration. Read [evidence.json](evidence.json) for the
+  actual commands, pins, outcomes and any baseline failures.
+* `./check.sh bench` prints the paired samples and updates
+  [benchmark.json](benchmark.json) and [pairs.csv](oracle/pairs.csv).
+
+The build follows [order](order). Every product goes under
+CARGO_TARGET_DIR/controls-standalone. The lead supplies the frozen
+types, vendor tree, Rust example, replay generator and runtime bridge.
+The group adds fixtures and tests in [oracle](oracle). The automatic
+sweep reuses [mutations.json](mutations.json) only when the compiler,
+checker and the complete sweep inputs match. Delete that file to rerun
+the survey. Nine directed faults run on every full check.
+
+### What the counts cover
+
+The 245 rows cover all 92 event kinds, 132 event lists, and 21 complete
+outputs. The table checks run the same lists against lent and materialized
+plan rows. The 246th hook test targets capacity refusal. The generated
+event and handler comparisons run separately on native. The original
+Rust asserts still run in the hook filter. The joined pan filter also
+replaces selection with the K owner. Both filters overlap the library
+run. Do not add those totals.
+
+The standalone Rust adapter is [the lead adapter](../oracle/adapter).
+Its five Rust files total 69 lines, including build and constant emission.
+The shared Rust oracle has 169 lines for reference, app inputs and
+generated comparisons, plus 69 for the benchmark. Local Rust scaffolding
+adds 44 lines for gesture fixtures, 18 for platform output and 42 for
+the negative adapter probe. Local Python orchestration totals 543 lines.
+These counts exclude generated bindings. None of this scaffolding
+counts toward ported Rust lines.
