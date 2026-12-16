@@ -2,8 +2,8 @@ rust_path,rust_lines,kind,status,rung,k_paths,notes
 gpu/bake/examples/bake_vulkan_reading.rs,61,example,untouched,0,,Pending
 gpu/bake/src/compiler.rs,166,src,untouched,0,,Pending
 gpu/bake/src/compiler_tests.rs,109,test,untouched,0,,Pending
-gpu/bake/src/coordinate_one.rs,55,src,untouched,0,,Pending
-gpu/bake/src/coordinate_one_tests.rs,49,test,untouched,0,,Pending
+gpu/bake/src/coordinate_one.rs,55,src,complete,2,coordinate_one.lsrk,Immediate writer output with nonzero ids
+gpu/bake/src/coordinate_one_tests.rs,49,test,replayed,2,coordinate_one.lsrk,Both exact word streams
 gpu/bake/src/dxil.rs,453,src,untouched,0,,Pending
 gpu/bake/src/game.rs,107,src,untouched,0,,Pending
 gpu/bake/src/game_tests.rs,111,test,untouched,0,,Pending

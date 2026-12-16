@@ -1,0 +1,12 @@
+from pathlib import Path
+import json,os,subprocess
+s=Path(os.environ['S'])
+source=(s/'replay.lsrk').read_text()
+for old,new in [('one=fresh','one=uint'),('one=b','one=a')]:
+    assert source.count(old)==1
+    path=s/'seed.lsrk'
+    path.write_text(source.replace(old,new))
+    run=subprocess.run([os.environ['LASER'],'test',str(path),'--json'],text=True,stdout=subprocess.PIPE)
+    report=json.loads(run.stdout)
+    assert run.returncode==1 and report['failed'] and not report['entry_errors'],report
+    print(old+' -> '+new)

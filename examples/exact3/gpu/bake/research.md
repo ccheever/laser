@@ -1,0 +1,42 @@
+# GPU bake experiment
+
+## SPIR-V coordinate repair
+
+[observed] The K function uses two temporary arenas for the unsigned vector
+and signed-one IDs. It records the first insert position, rewrites every
+matching composite in the original word space, then opens one four-word
+gap backwards. Arena storage drops on return. The caller lends four spare
+words and publishes only the returned count. Zero discards private work.
+The input contract is writer output with valid nonzero IDs. This does
+not validate arbitrary SPIR-V. Linear ID lookup can cost more than Rust's
+ordered sets on large modules.
+
+[observed] The Rust harness includes the original private module and the
+fixture builders verbatim, and links the pinned crate. The first two
+vectors carry the complete inputs of coordinate_one_tests.rs. The replay
+checks full words including instruction order. In addition to three-arm
+and Wasm checks, the optimized comparison generates a million streams
+from a fixed seed. See evidence.json. Three survivors in the first sweep
+prompted controls for a different constant type and insufficient space.
+
+[observed] Workload coordinate cycles the same 35 inputs, including the
+two original cases, 100,000 times per arm with a cloned Vec and a black
+box over the result. Compare paired elapsed ns in alternating order.
+Process high-water RSS is measured in separate one-arm runs. These small
+fixtures do not settle performance of a shader bake. Raw macOS arm64
+measurements from ./check.sh bench follow.
+
+~~~
+coordinate 100000 Rust_ns=21639833 K_ns=12651000 words=4457097
+coordinate 100000 Rust_ns=9056792 K_ns=8243042 words=4457097
+coordinate 100000 Rust_ns=9035750 K_ns=8068917 words=4457097
+coordinate 100000 Rust_ns=8960041 K_ns=8005250 words=4457097
+coordinate 100000 Rust_ns=8984167 K_ns=8124791 words=4457097
+coordinate 100000 Rust_ns=8857417 K_ns=8101750 words=4457097
+coordinate 100000 Rust_ns=8867625 K_ns=7977500 words=4457097
+coordinate 100000 Rust_ns=8794083 K_ns=7951541 words=4457097
+coordinate 100000 Rust_ns=8860166 K_ns=7910625 words=4457097
+coordinate 100000 Rust_ns=8851167 K_ns=7790875 words=4457097
+rust ru_maxrss 2359296
+k ru_maxrss 2408448
+~~~

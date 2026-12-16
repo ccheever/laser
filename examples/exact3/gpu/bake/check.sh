@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")"
+export S="${CARGO_TARGET_DIR:?}/gpu-bake" PYTHONDONTWRITEBYTECODE=1
+mkdir -p "$S"
+export TMPDIR="$S"
+while read -r part; do cat "$part.lsrk"; echo; done <order > "$S/bake.lsrk"
+"$LASER" build "$S/bake.lsrk" --target=native64 --release --lean --emit-abi "$S/abi" --static-lib "$S/libbake.a" >"$S/build.log"
+head -3 "$S/build.log"
+if [[ ${1:-} == build ]]; then exit; fi
+: "${RUST_TREE:?}" "${EXACT3_PIN:?}" "${K_PIN:?}"
+grep -F "\"$(rustc --version | cut -d' ' -f2)\"" "$RUST_TREE/rust-toolchain.toml"
+cargo build --manifest-path "$RUST_TREE/gpu/Cargo.toml" --offline --locked --release -p exact-gpu-bake --features vulkan --message-format=json >"$S/artifacts"
+python3 oracle/link.py
+if [[ ${1:-} == bench ]]; then
+    "$S/oracle" bench
+    for arm in rust k; do
+        python3 -c 'import subprocess,resource,sys
+subprocess.check_output(sys.argv[1:])
+print(sys.argv[2], "ru_maxrss", resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss)' "$S/oracle" "$arm"
+    done
+    exit
+fi
+"$S/oracle" >"$S/vectors"
+cmp oracle/vectors "$S/vectors"
+python3 oracle/replay.py
+"$LASER" test "$S/replay.lsrk" --json >"$S/tests.json" || { cat "$S/tests.json"; exit 1; }
+"$S/oracle" scale | tee "$S/scale"
+(cd "$S" && "$LASER" build bake.lsrk --target=wasm32 --release --lean --wasm-export laser_gb_coordinate)
+node oracle/wasm.js | tee "$S/wasm-count"
+python3 oracle/seeds.py | tee "$S/seeds"
+python3 oracle/evidence.py

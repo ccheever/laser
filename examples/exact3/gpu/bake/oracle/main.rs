@@ -1,0 +1,131 @@
+use original::match_coordinate_type;
+use std::{hint::black_box, time::Instant};
+include!(concat!(env!("S"), "/abi/bake.rs"));
+include!(concat!(env!("S"), "/fixtures.rs"));
+
+fn cases() -> Vec<Vec<u32>> {
+    let mut cases = vec![
+        module(false, &[[4, 4], [5, 5], [4, 5]]),
+        module(true, &[[4, 4], [5, 4]]),
+        module(false, &[]),
+        module(false, &[[4, 4], [4, 4]]),
+        module(false, &[[5, 4]]),
+        vec![0; 5],
+    ];
+    // Wrong opcode, width, sign, element type, value or composite type.
+    for (i, v) in [
+        (5, 262164),
+        (7, 16),
+        (8, 2),
+        (12, 2),
+        (14, 4),
+        (15, 1),
+        (17, 262186),
+        (18, 9),
+        (20, 2),
+        (25, 327725),
+        (26, 7),
+        (29, 5),
+    ] {
+        let mut w = module(false, &[[4, 4]]);
+        w[i] = v;
+        cases.push(w);
+    }
+    for args in [vec![3, 8], vec![3, 8, 4], vec![3, 8, 4, 4, 4, 4]] {
+        let mut w = module(false, &[]);
+        w.extend(op(Op::ConstantComposite, &args));
+        cases.push(w);
+    }
+    let mut w = module(false, &[]);
+    w.extend(op(Op::Constant, &[1, 8, 1]));
+    w.extend(op(Op::ConstantComposite, &[3, 9, 4, 8]));
+    cases.push(w);
+    let mut w = module(false, &[]);
+    w.extend(op(Op::Constant, &[9, 8, 1]));
+    w.extend(op(Op::ConstantComposite, &[3, 7, 4, 4]));
+    cases.push(w);
+    let mut seed = 87231u32;
+    for _ in 0..12 {
+        cases.push(random(&mut seed));
+    }
+    cases
+}
+
+fn random(seed: &mut u32) -> Vec<u32> {
+    let mut next = || {
+        *seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+        *seed >> 8
+    };
+    let mut w = module(next() % 2 == 0, &[]);
+    w[3] = 256 + next();
+    for i in 0..next() % 14 {
+        let mut args = vec![if next() % 3 == 0 { 7 } else { 3 }, 16 + i];
+        for _ in 0..next() % 5 {
+            args.push(4 + next() % 2);
+        }
+        w.extend(op(Op::ConstantComposite, &args));
+        if next() % 5 == 0 {
+            w.extend(op(Op::Nop, &[]));
+        }
+    }
+    w
+}
+
+fn words(w: &[u32]) -> String {
+    w.iter().map(u32::to_string).collect::<Vec<_>>().join(",")
+}
+
+fn bench(k: bool, cases: &[Vec<u32>]) -> (u128, u64) {
+    let start = Instant::now();
+    let mut total = 0;
+    for input in cases.iter().cycle().take(100000) {
+        let mut w = black_box(input).clone();
+        if k {
+            adapter::match_coordinate_type(&mut w)
+        } else {
+            match_coordinate_type(&mut w)
+        }
+        total += black_box(&w).len() as u64;
+    }
+    (start.elapsed().as_nanos(), total)
+}
+
+fn main() {
+    let cases = cases();
+    match std::env::args().nth(1).as_deref() {
+        Some(mode @ ("rust" | "k")) => println!("{:?}", bench(mode == "k", &cases)),
+        Some("bench") => {
+            for i in 0..10 {
+                let a = bench(i % 2 == 1, &cases);
+                let b = bench(i % 2 == 0, &cases);
+                assert_eq!(a.1, b.1);
+                let (r, k) = if i % 2 == 0 { (a, b) } else { (b, a) };
+                println!(
+                    "coordinate 100000 Rust_ns={} K_ns={} words={}",
+                    r.0, k.0, k.1
+                );
+            }
+        }
+        Some("scale") => {
+            let mut seed = 7891;
+            let mut n = 0;
+            for _ in 0..1000000 {
+                let input = random(&mut seed);
+                let mut rust = input.clone();
+                let mut k = input.clone();
+                match_coordinate_type(&mut rust);
+                adapter::match_coordinate_type(&mut k);
+                assert_eq!(k, rust, "{input:?}");
+                n += 1;
+            }
+            println!("{n}");
+        }
+        _ => {
+            for input in cases {
+                let mut rust = input.clone();
+                match_coordinate_type(&mut rust);
+                println!("coordinate {} {}", words(&input), words(&rust));
+            }
+        }
+    }
+}

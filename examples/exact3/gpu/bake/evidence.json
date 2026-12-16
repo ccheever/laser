@@ -1,0 +1,37 @@
+{
+  "host": "macOS-27.0.1-arm64-arm-64bit",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "rung1": {
+    "command": "laser build bake.lsrk --target=native64 --release --lean --emit-abi abi --static-lib libbake.a",
+    "approved": 18,
+    "residual": 18,
+    "wasm": "laser build bake.lsrk --target=wasm32 --release --lean --wasm-export laser_gb_coordinate"
+  },
+  "rung2": {
+    "commands": [
+      "cargo build --offline --locked --release -p exact-gpu-bake --features vulkan",
+      "python3 oracle/link.py",
+      "oracle > vectors && cmp vectors oracle/vectors",
+      "python3 oracle/replay.py",
+      "laser test replay.lsrk --json",
+      "oracle scale",
+      "node oracle/wasm.js",
+      "python3 oracle/seeds.py"
+    ],
+    "vectors": 35,
+    "tests": 37,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "native_generated": 1000000,
+    "wasm": 35,
+    "refused": [
+      "one=fresh -> one=uint",
+      "one=b -> one=a"
+    ]
+  }
+}

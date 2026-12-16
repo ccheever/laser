@@ -33,3 +33,10 @@ K_PIN, EXACT3_PIN, LASER_CACHE_DIR and CARGO_TARGET_DIR from the port
 environment. Use the pinned Rust toolchain. Run ./check.sh for evidence,
 ./check.sh build for K alone and ./check.sh bench for paired measurements.
 The oracle and adapter are excluded from port coverage.
+
+## Coordinate repair
+
+gb_coordinate operates on the writer's valid word stream. It returns the
+new word count or zero on invalid framing or storage refusal. K owns
+temporary ID sets, selection, insertion, reindexing and cleanup. The
+adapter lends a private Vec with four spare words. See research.md.

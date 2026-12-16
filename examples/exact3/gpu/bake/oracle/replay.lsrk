@@ -1,0 +1,48 @@
+fn gb_compare(input, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var w: FixedArray[u32, 192]=fixed_new()
+	let count=input.len/4
+	for i in 0..<count:
+		w[i]=input.read_u32_le(i*4)
+	let used=gb_coordinate(edit words: w.as_mut_slice(), count:)
+	if used*4!=expected.len: return false
+	for i in 0..<used:
+		if w[i]!=expected.read_u32_le(i*4): return false
+	return true
+
+pub fn test_coordinate_refusals() -> bool:
+	facets no_gc, fuel
+	var w: FixedArray[u32, 6]=fixed_new()
+	if gb_coordinate(edit words: w.as_mut_slice(), count: 4)!=0: return false
+	if gb_coordinate(edit words: w.as_mut_slice(), count: 7)!=0: return false
+	if gb_coordinate(edit words: w.as_mut_slice(), count: 6)!=0: return false
+	w[5]=131072
+	if gb_coordinate(edit words: w.as_mut_slice(), count: 6)!=0: return false
+	w[5]=65536
+	return gb_coordinate(edit words: w.as_mut_slice(), count: 6)==6
+
+pub fn test_coordinate_no_space() -> bool:
+	facets no_gc, fuel
+	var w: FixedArray[u32, 26]=fixed_new()
+	w[3]=6
+	w[5]=262165
+	w[6]=1
+	w[7]=32
+	w[8]=1
+	w[9]=262165
+	w[10]=2
+	w[11]=32
+	w[13]=262167
+	w[14]=3
+	w[15]=2
+	w[16]=2
+	w[17]=262187
+	w[18]=1
+	w[19]=4
+	w[20]=1
+	w[21]=327724
+	w[22]=3
+	w[23]=5
+	w[24]=4
+	w[25]=4
+	return gb_coordinate(edit words: w.as_mut_slice(), count: 26)==0
