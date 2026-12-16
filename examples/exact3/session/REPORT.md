@@ -32,7 +32,7 @@ It and Staged moved [edit_stage.rs](editing/coverage.csv) from partial
 to complete at rung 2. K chooses and checks both images, builds the
 lease names, uses the claim, verifies the preimage again at commit and
 orders cleanup. The host lends the storage and executes the requested
-I/O. The extended adapter detected all 33 skipped calls and all 33 result substitutions.
+I/O. The extended adapter detected all 35 skipped calls and all 35 result substitutions.
 Sources also adopted the ranked path index in authored.rs. Its external
 compiler and identity dependencies keep that row partial.
 
@@ -91,11 +91,11 @@ comparison completed. No file reached rung 3.
 * The inventory check accounted for each Rust file exactly once.
   Compiler 3214567e passed 49 cross-file record calls on all three
   native test arms, wasm32 and through generated Rust bindings.
-  The joined library had 3,925 Lean approvals and 2,622 residual sites
+  The joined library had 4,285 Lean approvals and 2,871 residual sites
   per target.
-* All 1,897 cases passed on native O3, ASan/UBSan, Pilot and wasm32.
+* All 2,009 cases passed on native O3, ASan/UBSan, Pilot and wasm32.
   This includes 126 archive, 143 waits, 25 carriers, 544 transport,
-  1,013 across checks, jobs, sources and editing and 46 in the shared consumer. Its 59 negative calls
+  1,125 across checks, jobs, sources and editing and 46 in the shared consumer. Its 59 negative calls
   all trapped on both native builds and Pilot. Native and wasm32 also
   rejected the bad index through their exported bindings. The consumer
   had 245 Lean approvals and 44 residual checks per target.
@@ -107,7 +107,7 @@ comparison completed. No file reached rung 3.
 * The separate editing consumer used the syntax owner's published K
   and passed three written-attribute cases per arm. Both invalid
   calls trapped. Its Lean counts were 58 approved and 13 residual on
-  each target. These cases are separate from the 1,897 joined cases.
+  each target. These cases are separate from the 2,009 joined cases.
   The new sample rejected 46 of 48 changes. The remaining two
   remove an early exit on an exhausted attribute list.
 * The new declaration lookup passed three more cases on each arm.
@@ -195,16 +195,17 @@ comparison completed. No file reached rung 3.
   simulator test remains untouched. Median time for one million host
   name validations was 19.30 ms in Rust and 7.46 ms in K. Both had
   median peak RSS of 1.5 MiB. See jobs/bench.json.
-* Editing matched 470 stock cases through the adapter. The live comparison
-  rejected all 33 skipped calls and all 33 substituted answers. This
+* Editing matched 499 stock cases through the adapter. The live comparison
+  rejected all 35 skipped calls and all 35 substituted answers. This
   includes the checked staging writer, header and instruction readers,
   test-ID selection, compiler failures, mapped nodes, state domains,
-  proof control, public places and compiler overlay order. The generator
+  proof control, public places, compiler overlay order, component use
+  exclusion and style admission. The generator
   compared a million cases apiece for edits, headers, instructions,
-  names and both diagnostic readers. It saw 991,109 invalid instructions
+  names, style reads, publication and both diagnostic readers. It saw 991,109 invalid instructions
   and 499,968 invalid UTF-8 suffixes.
-  The last joined replay covered the earlier 410-case editing slice.
-  The later 426-case group replay passed native O3, ASan/UBSan, Pilot
+  The 522-case group replay passed both separately and in the joined
+  library on native O3, ASan/UBSan, Pilot
   and wasm32. These results precede the current component work.
 * The original editing comparison matched 63 stock vectors, including 14 real file traces.
   All 71 cases passed on the four builds. The suite caught 39 seeds,
