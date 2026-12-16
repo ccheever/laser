@@ -110,3 +110,22 @@ def patch(src):
     };
 '''+s[s.index('    let result ='):]
     p.write_text(s)
+    (src/'driver.rs').write_bytes((here/'driver.rs').read_bytes())
+    p=src/'lib.rs'
+    s=p.read_text().replace('mod define;', 'mod define;\nmod driver;')
+    s=s[:s.index('            .arg(format!("./')]+'''            .args(driver::argv(2,req.entry_file,&define_args(req.mode,public_env)))
+'''+s[s.index('            .env_remove("NODE_PATH")'):]
+    p.write_text(s.replace('.arg("--version")','.args(driver::argv(4,"",&[]))'))
+    p=src/'check.rs'
+    s=p.read_text().replace('use std::fmt::Write as _;','')
+    s=s[:s.index('const HARNESS')]+s[s.index('pub fn types('):]
+    s=s[:s.index('    let stem =')]+'''    let (harness,config,first)=crate::driver::files(req.entry_file,req.expected_sources,work.allow_ts_extensions);
+'''+s[s.index('    let small ='):]
+    s=s[:s.index('        .args([')]+'''        .args(crate::driver::argv(1,"",&[]))
+'''+s[s.index('        .current_dir(stage)'):]
+    p.write_text(s.replace('config.to_string()', 'config'))
+    p=src/'local.rs'
+    s=p.read_text()
+    s=s[:s.index('        .args([')]+'''        .args(crate::driver::argv(3,"",&[]))
+'''+s[s.index('        .env_remove("NODE_PATH")'):]
+    p.write_text(s[:s.index('    Ok(format!(')]+'    Ok(crate::driver::bind(&bundle))\n}\n')

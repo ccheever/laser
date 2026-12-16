@@ -38,7 +38,7 @@ def reference():
         bench(d,rust,args)
         sys.exit(0)
     cases={}
-    for module,name in [('env','env'),('maps','maps'),('rules','rules'),('local','bindings')]:
+    for module,name in [('env','env'),('maps','maps'),('rules','rules'),('local','bindings'),('flows','flows'),('direct','direct'),('driver','harness')]:
         run('rustc','--edition=2021',module+'.rs','-o','harvest',*args)
         out=run('./harvest')
         tmp=d/(name+'.answers')
@@ -89,6 +89,12 @@ def check():
     finally:
         src.write_text(original)
     evidence['rung2']=two
-    evidence['rung3']='not run'
+    evidence['rung3']={'status':'unproven'}
+    subprocess.run([sys.executable,'oracle/adapter/integration.py','exact-js-ts-build','exact-static-web'],check=False)
+    results=json.loads((d/'integration.json').read_text())
+    evidence['mixed']=results
+    ok=len(results)==2 and all(row['passed'] and not row['exit'] and row['calls'] for row in results.values())
+    evidence['mixed_pass']=ok
     Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+    if not ok: raise SystemExit('mixed integration failed')
 if __name__=='__main__': check()

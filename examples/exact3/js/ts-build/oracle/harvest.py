@@ -40,3 +40,16 @@ loan=loan[:loan.index('    fn generate(')]+'    fn pack(schema:&ModuleSchema)->S
 (tmp/'local.rs').write_text(common[common.index('fn literal'):]+Path('oracle/local.rs').read_text()+loan+stage+'mod bytes {\n'+codec+'\n}\n')
 for name in ('flows','direct'):
     (tmp/(name+'.rs')).write_text(common[common.index('fn literal'):]+Path('oracle/'+name+'.rs').read_text())
+prefix=Path('oracle/maps.rs').read_text()
+prefix=prefix[prefix.index('use exact_js_admit'):prefix.index('fn map_case(')]
+(tmp/'exercise.rs').write_text('use std::path::{Path,PathBuf,Component};\n'+prefix+private+helpers[helpers.index('fn sha256_hex'):]+Path('oracle/exercise.rs').read_text()+'\nuse sha2::{Digest,Sha256};\n')
+check=(root/'src/check.rs').read_text()
+lib=(root/'src/lib.rs').read_text()
+h=check[check.index('const HARNESS'):check.index('pub fn types(')]
+h+='fn files(req:Req,work:Work)->(String,String,usize){\n'
+h+=check[check.index('    let stem ='):check.index('    let small =')]+'(harness,config.to_string(),first)}\n'
+h+='fn bind(bundle:&str)->String{'+local[local.index('    Ok(format!(')+7:local.rindex(')')]+'}\n'
+def args(s):
+    return s.split('.args([',1)[1].split('])',1)[0]
+h+='fn commands()->Vec<Vec<&\'static str>>{vec![vec!['+args(check)+'],vec!["./app.ts",'+args(lib)+'"--define:test","--target=es2020","--outfile=app.bundle.mjs"],vec!['+args(local)+'],vec!["--version"]]}\n'
+(tmp/'driver.rs').write_text(common[common.index('fn literal'):]+h+Path('oracle/driver.rs').read_text())

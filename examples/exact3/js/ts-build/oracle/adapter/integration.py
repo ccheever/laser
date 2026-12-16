@@ -42,7 +42,7 @@ def overlay():
     for file in sorted(abi.glob('*.rs')):
         code=file.read_text()
         if 'pub fn ts_' not in code and file.stem!='codec': continue
-        # Record completed calls at the generated safe boundary for the audit.
+        # Record calls on entry at the generated safe boundary for the audit.
         code=re.sub(r'(pub fn (ts_\w+)\([^\n]+\{\n)',r'\1    eprintln!("TS_K_CALL \2");\n',code)
         library+='pub mod '+file.stem+' {\n'+code+'}\n'
     (ffi/'lib.rs').write_text(library)

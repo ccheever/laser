@@ -16,7 +16,7 @@ def test(d,paths):
 def verify(d):
     sources(d)
     results={}
-    for name in ['sourcemap','admission','local']:
+    for name in ['sourcemap','admission','local','driver']:
         for target in ['native64','wasm32']:
             args=['build',name+'.lsrk','--lean','--release','--target='+target]
             if target=='native64': args+=['--emit-abi','abi']
@@ -29,9 +29,15 @@ def verify(d):
     return results
 
 def suite(d):
-    paths=['maps.lsrk','rules.lsrk','requests.lsrk','bindings.lsrk']
+    paths=['maps.lsrk','rules.lsrk','requests.lsrk','bindings.lsrk','flows.lsrk','direct.lsrk','harness.lsrk']
     for f in paths: shutil.copy(Path('oracle')/f,d)
     with (d/'maps.lsrk').open('a') as f: f.write(Path('oracle/offsets.lsrk').read_text())
+    with (d/'rules.lsrk').open('a') as f: f.write(Path('oracle/guards.lsrk').read_text())
+    with (d/'direct.lsrk').open('a') as f: f.write(Path('oracle/fileindex.lsrk').read_text())
+    flows=d/'flows.lsrk'
+    flows.write_text(Path('admission.lsrk').read_text()+flows.read_text().split('\n',1)[1]+Path('oracle/prelude.lsrk').read_text())
+    harness=d/'harness.lsrk'
+    harness.write_text(Path('driver.lsrk').read_text()+harness.read_text().split('\n',1)[1]+Path('oracle/driver_limits.lsrk').read_text())
     results=test(d,paths)
     (d/'other-tests.json').write_text(json.dumps(results))
     print(results,flush=True)

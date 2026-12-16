@@ -1,3 +1,4 @@
 file	line	change	reason
 define.lsrk	45	< to <=	If capacity equals p there is no space for the mandatory header. If it equals p plus header plus key there is no space for the two required quote bytes. Both comparisons give -4 and publish nothing.
 origins.lsrk	23	delta<0 to delta<=0	The only additional value is zero. old cannot be less than i64::MIN, so this part of the disjunction stays false.
+driver.lsrk	22	> to >=	At equality base_digits always requires at least one byte and returns -1 for an empty slice. Both paths report 0xffffffff and leave bytes alone.

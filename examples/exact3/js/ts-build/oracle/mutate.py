@@ -6,17 +6,21 @@ from replay import prepare
 with tempfile.TemporaryDirectory() as work:
     d=Path(work)
     prepare(d)
-    test={'define':'vectors','origins':'maps','policy':'rules','local':'bindings','admission':'flows','sourcemap':'direct'}[sys.argv[1]]
+    test={'define':'vectors','origins':'maps','policy':'rules','local':'bindings','driver':'harness','admission':'flows','sourcemap':'direct'}[sys.argv[1]]
     if test!='vectors': shutil.copy('oracle/'+test+'.lsrk',d)
     p=d/(test+'.lsrk')
     src=p.read_text()
     if test=='maps': src+=Path('oracle/offsets.lsrk').read_text()
     if test=='rules':
+        src+=Path('oracle/guards.lsrk').read_text()
         more=Path('oracle/requests.lsrk').read_text().split('\n',1)
         src=src.replace('import ts_normalize','import '+more[0].split('import ')[1]+', ts_normalize')+'\n'+more[1]
     if test=='flows':
         from prepare import sources
         sources(d)
+        src=Path('admission.lsrk').read_text()+src.split('\n',1)[1]+Path('oracle/prelude.lsrk').read_text()
+    if test=='harness': src=Path('driver.lsrk').read_text()+src.split('\n',1)[1]+Path('oracle/driver_limits.lsrk').read_text()
+    if test=='direct': src+=Path('oracle/fileindex.lsrk').read_text()
     names=re.findall(r'fn (test_\w+)\(',src)
     assert names
     p.write_text(src.replace('fn test_','@export_abi\npub fn test_'))

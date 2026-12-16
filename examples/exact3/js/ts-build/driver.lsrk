@@ -1,0 +1,104 @@
+from "json.lsrk" import base_quote
+from "number.lsrk" import base_digits
+
+const TS_HARNESS:Slice[u8]=b"import type { TypeScriptSources } from \"./app.contract\";\ntype Exact<A, E> = A extends null ? E\n  : E extends readonly (infer EE)[] ? (A extends readonly (infer AE)[] ? Exact<AE, EE>[] : E)\n  : E extends object ? A extends object\n    ? { [K in keyof E]: K extends keyof A ? Exact<A[K], E[K]> : E[K] } & { [K in Exclude<keyof A, keyof E>]: never }\n    : E : E;\ntype Shape<F, E extends (...args: any[]) => any> = F extends (...args: any[]) => infer R\n  ? Awaited<R> extends infer A ? A extends Exact<A, Awaited<ReturnType<E>>> ? true : Exact<A, Awaited<ReturnType<E>>> : never : never;\n"
+
+fn ts_append(edit dst:Slice[u8],at:u32,s:Slice[u8])->u32:
+  facets no_gc, fuel
+  if at>dst.len or s.len>dst.len-at: return 0xffffffff
+  for i in 0..<s.len:
+    dst[at+i]=s[i]
+  return at+s.len
+
+fn ts_quote(edit dst:Slice[u8],at:u32,s:Slice[u8])->u32:
+  facets no_gc, fuel
+  if at>dst.len: return 0xffffffff
+  let n=base_quote(s:,edit dst:dst.tail_mut(at))
+  if n<0: return 0xffffffff
+  return at+as_u32(n)
+
+fn ts_dec(edit dst:Slice[u8],at,x:u32)->u32:
+  facets no_gc, fuel
+  if at>dst.len: return 0xffffffff
+  let n=base_digits(bits:as_u64(x),is_signed:false,edit dst:dst.tail_mut(at))
+  if n<0: return 0xffffffff
+  return at+as_u32(n)
+
+// Ends delimit consecutive UTF-8 source names in request order.
+// Return the first diagnostic line in the upper word and the byte count below.
+@export_abi
+pub fn ts_harness(entry,names:Slice[u8],ends:Slice[u32],edit dst:Slice[u8])->u64:
+  facets no_gc, fuel
+  var stop=entry.len
+  if stop>=3 and entry.eq_at(stop-3,b".ts"): stop-=3
+  var n=ts_append(edit dst:,at:0,s:b"import * as app from \".")
+  let end=ts_quote(edit dst:,at:n,s:entry.take(stop))
+  if end==0xffffffff: return 0
+  dst[n]=47
+  n=ts_append(edit dst:,at:end,s:b";\n")
+  if ends.len!=0: n=ts_append(edit dst:,at:n,s:TS_HARNESS)
+  if n==0xffffffff: return 0
+  var first:u32=1
+  for i in 0..<n:
+    if dst[i]==10: first+=1
+  var pos:u32=0
+  for i in 0..<ends.len:
+    if ends[i]<pos or ends[i]>names.len: return 0
+    let key=names.tail(pos).take(ends[i]-pos)
+    pos=ends[i]
+    n=ts_append(edit dst:,at:n,s:b"const check")
+    n=ts_dec(edit dst:,at:n,x:i)
+    n=ts_append(edit dst:,at:n,s:b": TypeScriptSources[")
+    n=ts_quote(edit dst:,at:n,s:key)
+    n=ts_append(edit dst:,at:n,s:b"] = app[")
+    n=ts_quote(edit dst:,at:n,s:key)
+    n=ts_append(edit dst:,at:n,s:b"]; const shape")
+    n=ts_dec(edit dst:,at:n,x:i)
+    n=ts_append(edit dst:,at:n,s:b": true = null as unknown as Shape<typeof app[")
+    n=ts_quote(edit dst:,at:n,s:key)
+    n=ts_append(edit dst:,at:n,s:b"], TypeScriptSources[")
+    n=ts_quote(edit dst:,at:n,s:key)
+    n=ts_append(edit dst:,at:n,s:b"]>;\n")
+    if n==0xffffffff: return 0
+  return (as_u64(first)<<32)|as_u64(n)
+
+@export_abi
+pub fn ts_config(entry:Slice[u8],extensions:bool,edit dst:Slice[u8])->i64:
+  facets no_gc, fuel
+  var n=ts_append(edit dst:,at:0,s:b"{\"compilerOptions\":{\"allowImportingTsExtensions\":")
+  if extensions:
+    n=ts_append(edit dst:,at:n,s:b"true")
+  else:
+    n=ts_append(edit dst:,at:n,s:b"false")
+  n=ts_append(edit dst:,at:n,s:b",\"lib\":[\"ES2020\",\"DOM\"],\"module\":\"ESNext\",\"moduleResolution\":\"bundler\",\"noEmit\":true,\"skipLibCheck\":true,\"strict\":true,\"target\":\"ES2020\"},\"files\":[")
+  n=ts_quote(edit dst:,at:n,s:entry)
+  n=ts_append(edit dst:,at:n,s:b",\"app.contract.d.ts\",\"__exact_check.ts\"]}")
+  if n==0xffffffff: return -1
+  return as_i64(n)
+
+@export_abi
+pub fn ts_argv(kind:u32,entry,definitions:Slice[u8],edit dst:Slice[u8])->i64:
+  facets no_gc, fuel
+  var n:u32=0
+  if kind==1:
+    n=ts_append(edit dst:,at:n,s:b"--noEmit\x00--pretty\x00false\x00--listFiles\x00-p\x00__exact_tsconfig.json")
+  if kind==2:
+    n=ts_append(edit dst:,at:n,s:b"./")
+    n=ts_append(edit dst:,at:n,s:entry)
+    n=ts_append(edit dst:,at:n,s:b"\x00--bundle\x00--minify-syntax\x00--format=esm\x00--platform=neutral\x00--main-fields=module,main\x00--sourcemap=external\x00--sources-content=false\x00--metafile=meta.json\x00--tsconfig-raw={}\x00")
+    n=ts_append(edit dst:,at:n,s:definitions)
+    n=ts_append(edit dst:,at:n,s:b"\x00--target=es2020\x00--outfile=app.bundle.mjs")
+  if kind==3:
+    n=ts_append(edit dst:,at:n,s:b"./m0.mjs\x00--bundle\x00--global-name=__exactApp\x00--format=iife\x00--minify\x00--platform=browser\x00--target=es2020\x00--tsconfig-raw={}")
+  if kind==4: n=ts_append(edit dst:,at:n,s:b"--version")
+  if n==0xffffffff: return -1
+  return as_i64(n)
+
+@export_abi
+pub fn ts_bind(s:Slice[u8],edit dst:Slice[u8])->i64:
+  facets no_gc, fuel
+  var n=ts_append(edit dst:,at:0,s:b"export function bind(__exactNativeCall){\n")
+  n=ts_append(edit dst:,at:n,s:)
+  n=ts_append(edit dst:,at:n,s:b"\nreturn __exactApp;\n}\n")
+  if n==0xffffffff: return -1
+  return as_i64(n)
