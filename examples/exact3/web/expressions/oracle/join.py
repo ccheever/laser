@@ -1,4 +1,4 @@
-import re
+import re,hashlib
 from pathlib import Path
 import shutil
 
@@ -11,12 +11,19 @@ def join(work,stage=None):
     expected={Path(f) for f in Path('order').read_text().splitlines() if f.startswith('vendor/base/')}
     assert expected and set(base.rglob('*.lsrk'))==expected
     if stage is not None:
-        import hashlib
         stage['base']=dict(snapshot=latest.name,files={src.name:hashlib.sha256(src.read_bytes()).hexdigest() for src in sorted(expected)})
     for src in sorted(expected):
         assert src.read_bytes()==(latest/src.name).read_bytes(),f'Refresh {src} from {latest}'
         print(src,'matches snapshot',latest.name,flush=True)
         shutil.copyfile(src,work/src.name)
+    peers={}
+    for vendor in ('num','engine/stdlib','plan'):
+        for src in sorted((Path('vendor')/vendor).rglob('*.lsrk')):
+            if src==Path('vendor/engine/stdlib/parse.lsrk'): continue
+            peer=Path('../..')/src.relative_to('vendor')
+            assert src.read_bytes()==peer.read_bytes(),f'Refresh {src} from {peer}'
+            peers[str(src)]=hashlib.sha256(src.read_bytes()).hexdigest()
+    if stage is not None: stage['peers']=peers
     shutil.copyfile('../types.lsrk',work/'types.lsrk')
     parts=[]
     for name in ['records','decimal','writer','digits','text']:
@@ -28,7 +35,8 @@ def join(work,stage=None):
     parts.append((std/"text.lsrk").read_text().split("@export_abi")[3].strip())
     numbers=(std/"number.lsrk").read_text()
     selected=numbers.split("const STDLIB_NAN")[0]+'\n'+numbers[numbers.index("fn stdlib_parse_number"):]
-    assert selected==(std/"parse.lsrk").read_text()
+    assert selected.encode()==(std/"parse.lsrk").read_bytes()
+    peers[str(std/"parse.lsrk")]=hashlib.sha256(selected.encode()).hexdigest()
     parts.append(selected)
     for name in ['types','reader','code/layout','code/decode','code/bytecode','code/number']:
         parts.append(Path('vendor/plan',name+'.lsrk').read_text())
