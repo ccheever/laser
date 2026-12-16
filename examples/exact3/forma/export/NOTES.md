@@ -8,9 +8,7 @@ the additional provider roots in PROVIDERS through production.assembly.
 Use a single snapshot for vector generation, replay and integration.
 The group check uses a scratch copy under the cargo target directory.
 
-The DTCG reader still owns colour-literal interpretation and the initial
-bounded document parse. The transfer provider must wait for the whole
-operation. Calling forma_export_dtcg on a design packet would be invalid.
+The transfer provider must wait for the whole operation. Calling forma_export_dtcg on a design packet would be invalid.
 It accepts projected, charged context trees with the IR and serializes
 the resulting resolver document as an exchange tape. The public Rust
 entry still supplies the folded operands. Keep the CLI baseline and
@@ -53,3 +51,38 @@ suites. ./check.sh audit runs the independent kmutate sample. Its
 tables in the cargo target directory are raw measurements. A campaign
 only publishes a combined audit after every survivor has a reason.
 Use ./check.sh bench to regenerate the timing and memory samples.
+
+## Calls for consumers
+
+Use `forma_export_walk` with five zeroed state words. Reply zero starts
+a walk. Action one requests a projected token at the current context and
+token indices. Reply with one plus the keep bit and twice the diagnostic
+bit. Action two requests context completion, including the tree charge.
+A short loan is retried with the same job. A failed charge cancels the
+job. Reply five after a successful tree. Three permits publication and
+four reports the pending diagnostics. Incomplete contexts still pay for
+their trees, including every kept token with a readback failure.
+
+The consumer starts at `forma_export_choose`. It dispatches to
+`forma_export_baseline` or `forma_export_explicit`. The caller resolves tokens and context maps, then supplies
+declarations and ordered context cells. Index zero denotes no match for
+declarations, conditions and resolver winners. Candidate edits use the
+first eligible declaration. Resolved values use the last occurrence.
+The K mode directory also rejects an identical narrow pin already queued.
+For each trial supply current source length before applying its requested
+members. Re-enter the judge with success or refusal and attribution.
+Each selected member has three state words for corrective rounds,
+refusal and movement. The iteration call consumes the movement flags.
+The schedule assigns report positions and solo checks. On a joint dial
+refusal reuse the held candidate order. Pass the final
+nonempty mask and refused member indices to
+`forma_export_reimport_against`. Action zero appends the member, a
+positive action selects the associated diagnostic list, and the
+all-ones action on failed application uses the common failure.
+
+The initial bounded document parser and CSS literal validation come
+from exchange. Until the DTCG group supplies its general colour reader,
+export uses a local `forma_export_literal` projection. Ask for the primary
+spelling first, then for the hex candidate only if validation failed.
+This does not change the DTCG group's coverage. Equality uses the
+checker's shape and number loans, including missing component flags.

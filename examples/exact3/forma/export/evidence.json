@@ -10,21 +10,21 @@
   "crate_rung3": false,
   "failures": [],
   "rung1": {
-    "sha256": "081c17eb7fde3929e3bf282095ac6e9baee741fdb13ca6f42dbe87b2ff6aede6",
+    "sha256": "81cc7b77928c3b7c74bb7be3ea0a929a98a8d773d3e905ad327c6d8631767efa",
     "commands": [
       "cd /Users/ccheever/k-port/lanes/forma-g-export/laser/examples/exact3/forma && $LASER verify $CARGO_TARGET_DIR/forma-export/forma.lsrk --target=native64 --lean --json",
       "cd /Users/ccheever/k-port/lanes/forma-g-export/laser/examples/exact3/forma && $LASER build $CARGO_TARGET_DIR/forma-export/forma.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/forma-export/abi --static-lib $CARGO_TARGET_DIR/forma-export/abi/libforma.a --json",
       "cd /Users/ccheever/k-port/lanes/forma-g-export/laser/examples/exact3/forma && $LASER verify $CARGO_TARGET_DIR/forma-export/forma.lsrk --target=wasm32 --lean --json"
     ],
     "native64": {
-      "approved": 2863,
-      "residual": 1756,
-      "functions": 453
+      "approved": 2899,
+      "residual": 1766,
+      "functions": 459
     },
     "wasm32": {
-      "approved": 2863,
-      "residual": 1756,
-      "functions": 453
+      "approved": 2899,
+      "residual": 1766,
+      "functions": 459
     }
   },
   "rung2": {
@@ -43,16 +43,17 @@
       "cd /Users/ccheever/k-port/lanes/forma-g-export/laser/examples/exact3/forma && $LASER test $CARGO_TARGET_DIR/forma-export/mutants_64.lsrk --pilot-fuel 200000000 --json --native-timeout-ms 3600000",
       "cd /Users/ccheever/k-port/lanes/forma-g-export/laser/examples/exact3/forma && $LASER test $CARGO_TARGET_DIR/forma-export/mutants_72.lsrk --pilot-fuel 200000000 --json --native-timeout-ms 3600000",
       "cd /Users/ccheever/k-port/lanes/forma-g-export/laser/examples/exact3/forma && $LASER test $CARGO_TARGET_DIR/forma-export/mutants_80.lsrk --pilot-fuel 200000000 --json --native-timeout-ms 3600000",
-      "cd /Users/ccheever/k-port/lanes/forma-g-export/laser/examples/exact3/forma && $LASER test $CARGO_TARGET_DIR/forma-export/mutants_88.lsrk --pilot-fuel 200000000 --json --native-timeout-ms 3600000"
+      "cd /Users/ccheever/k-port/lanes/forma-g-export/laser/examples/exact3/forma && $LASER test $CARGO_TARGET_DIR/forma-export/mutants_88.lsrk --pilot-fuel 200000000 --json --native-timeout-ms 3600000",
+      "cd /Users/ccheever/k-port/lanes/forma-g-export/laser/examples/exact3/forma && $LASER test $CARGO_TARGET_DIR/forma-export/mutants_96.lsrk --pilot-fuel 200000000 --json --native-timeout-ms 3600000"
     ],
     "recorded_independent_audit": {
       "command": "./export/check.sh audit",
-      "seeded": 1160,
-      "refused": 1127,
+      "seeded": 1201,
+      "refused": 1168,
       "equivalent": 33,
-      "table_sha256": "5f323a4cbc774a0b626f0095430add8f3e20a810f2e173a05cc16774c4062f36"
+      "table_sha256": "50b55301388af39e51a6e6cf866738332f77a0f463bd8f279ae5eb7a10131553"
     },
-    "passed": 77,
+    "passed": 80,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -153,10 +154,15 @@
       "literal_alpha",
       "active_member",
       "joint_reply",
-      "css_reply"
+      "css_reply",
+      "readback",
+      "mode_lookup",
+      "header_under",
+      "new_cell",
+      "shape"
     ],
     "vectors": 1303,
-    "sha256": "ee872c30b112ee8ae59f9864b3eb329a372e173eb2689fe8b62ebecd623eab03",
+    "sha256": "bee7e9eafd8176534fe646ee7804cd3202d4335fc19b5817bbc0bbd80f45adb3",
     "mutation_batches": [
       [
         "scheme",
@@ -275,7 +281,14 @@
         "literal_alpha",
         "active_member",
         "joint_reply",
-        "css_reply"
+        "css_reply",
+        "readback"
+      ],
+      [
+        "mode_lookup",
+        "header_under",
+        "new_cell",
+        "shape"
       ]
     ],
     "mutation_pilot_fuel": 200000000,
@@ -286,8 +299,8 @@
       "cd /Users/ccheever/k-port/lanes/forma-g-export/laser/examples/exact3/forma && $LASER build $CARGO_TARGET_DIR/forma-export/replay.lsrk --release --lean --target=wasm32 --wasm-ld-arg -zstack-size=1048576 -o $CARGO_TARGET_DIR/forma-export/replay.wasm --json",
       "cd /Users/ccheever/k-port/lanes/forma-g-export/laser/examples/exact3/forma && node $CARGO_TARGET_DIR/forma-export/source/oracle/wasm.mjs $CARGO_TARGET_DIR/forma-export/replay.wasm"
     ],
-    "approved": 3562,
-    "residual": 1881,
+    "approved": 3652,
+    "residual": 1894,
     "tests": [
       "laser_test_forma_export_utf8",
       "laser_test_forma_export_rounds",
@@ -328,6 +341,9 @@
       "laser_test_forma_export_dispatch",
       "laser_test_forma_export_header_only",
       "laser_test_forma_export_string_components",
+      "laser_test_forma_export_walk",
+      "laser_test_forma_export_mode_lookup",
+      "laser_test_forma_export_operands",
       "laser_test_forma_export_0",
       "laser_test_forma_export_1",
       "laser_test_forma_export_2",
@@ -391,7 +407,7 @@
         }
       }
     },
-    "sha256": "3183abe714c1af835ea828f8879ef090d972327d787a80750f86175470be4aaa",
+    "sha256": "2ef17e3486533212cbf790e0b37b3b7be8c35c0866289e8f02413207a62da8b5",
     "commands": [
       "cd /Users/ccheever/k-port/lanes/forma-g-export/laser/examples/exact3/forma && $LASER verify $CARGO_TARGET_DIR/forma-export-full/forma.lsrk --target=native64 --lean --json",
       "cd /Users/ccheever/k-port/lanes/forma-g-export/laser/examples/exact3/forma && $LASER build $CARGO_TARGET_DIR/forma-export-full/forma.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/forma-export-full/abi --static-lib $CARGO_TARGET_DIR/forma-export-full/abi/libforma.a --json",
@@ -403,9 +419,9 @@
       "cd $CARGO_TARGET_DIR/forma-export-full/integrated && CARGO_PROFILE_RELEASE_LTO=off FORMA_ABI=$CARGO_TARGET_DIR/forma-export-full/abi cargo test --offline --locked --release --target-dir $CARGO_TARGET_DIR/integrated -p contract-lower --test operand_limits -- --ignored --test-threads=1"
     ],
     "native64": {
-      "approved": 11024,
-      "residual": 10847,
-      "functions": 1503
+      "approved": 11059,
+      "residual": 10855,
+      "functions": 1508
     },
     "bypassed": [
       "selectors.rs",
@@ -483,38 +499,42 @@
     "export/named.lsrk": "d9e83adcaf98c5a8bd64579e108d10cb78af6f2c2150578f3012f1e7c0b37913",
     "export/narrow.lsrk": "cfafacba6148dfc898da5381be6793c69fc42086564ff11a3adfae3978b73ede",
     "export/offers.lsrk": "e827f58ac36aa7ec5575501a2d9916d8a8433a9f0d8209c10ce7640d48db9275",
+    "export/operands.lsrk": "2091c55229d20053330746d61a22df62d517edef596170f493c143778f3226dc",
     "export/oracle/adapter/base_modes.rs": "72c4be919e7016dcfa8b42915b62804f3592547b91e77a4bbf3ac572dc205784",
     "export/oracle/adapter/baseline.rs": "19a651cdac0ccf38dc74651be60e195186d30e7b467992612d7c21ce64e21ebe",
     "export/oracle/adapter/batch.rs": "a7df61ad5f3287d583e3433bf95ec6271578b88bb60600f034dac05f978f4228",
     "export/oracle/adapter/branches.rs": "0a0f093fdaa20a7438a46eff94e0d541603fcd62a9aff7d3f0bf67d26e6699ff",
     "export/oracle/adapter/colour.rs": "d14d60b0f10f3ca4d2860c59ce28e30bcc7f020f67d37dd5dfcc8dcfabe6f0a3",
+    "export/oracle/adapter/context_ids.rs": "9a1e6887524616fb28f5dec5fd6c0a548701376b1229470aa9053aac010b6f07",
     "export/oracle/adapter/declarations.rs": "8ff70f6649f48403b9db01cc0b9b46b95144de3ba93a32080913a04aca31f70e",
     "export/oracle/adapter/dial_packet.rs": "e397189e92feaa4c603577c3d06af15d3dfda808be347b4a67d23856f1b8cdb4",
     "export/oracle/adapter/dials.rs": "7f53b8ea5b00809893eabb28da58a6545797b2c9192d4b555bba9e855f648af0",
-    "export/oracle/adapter/directory.rs": "a76224fe46ee8f2c01b780afc5ff79bea91741b36d9b492a565bc4e78527038a",
+    "export/oracle/adapter/directory.rs": "7a7f3392310df14d5038549aec9e1840e4557e9cde6da4892b0730f8c33c3f4e",
     "export/oracle/adapter/disposition.rs": "6e62ea05a1e43c0fa2f5971e9f44ebfa83525bd768d61c9c73fa91d146a54ed8",
     "export/oracle/adapter/document.rs": "05859741a70da109b7cd3df858f0ff8cd3ca2c4304f444369b68826e14ee3891",
     "export/oracle/adapter/edits.rs": "53613af0168c14a66657845667122eeceb47f8be0c50f52656f79d2b4204e72c",
+    "export/oracle/adapter/equality.rs": "2fdf413840f150bf284cb1efbd3842834298e9778625d04a016f3e3e64a30dc2",
     "export/oracle/adapter/explicit.rs": "c0f4ea625d25da899dad08e994786a35e449b536ce7379dcccc2905474241e3c",
     "export/oracle/adapter/extra.rs": "fb0a1e8aa6505b028fb7dcdf688d0b0b7aca8c5928e51f4308e1f2485c7f7d9f",
-    "export/oracle/adapter/group.rs": "fbae928e5d96eebda518ebcb0bd40e3ee30497f107b1c0ad6f64766d3da9ee5d",
+    "export/oracle/adapter/group.rs": "09951f6098b41829065f90ebcc57be69ebc7218e4670347cb69f6269eea1171e",
     "export/oracle/adapter/host.rs": "c1c3a6b7412d2ae0338dbf763888d42ee1e8459d34208462804141d1e4e7eace",
     "export/oracle/adapter/kinds.rs": "f0c7102af30d4282120f3370448848ec02cb7476c97ee962dc10171c64c5a056",
     "export/oracle/adapter/line.rs": "674922ca3491878113abd88f004e3c62f95ea9f5bf134c17b92ee06f1a24db34",
     "export/oracle/adapter/literal.rs": "16c987839265d257794d4e822113f4273b2ee8c12491d2484b3e3310e955f453",
+    "export/oracle/adapter/lookups.rs": "4b89a41ae19c19e55d7d41acd809070fca34627e85eb48abd2dcbbcdb3436333",
     "export/oracle/adapter/marks.rs": "cffb925f693008a176ec8c1b991b5cd4e60bb6ccf9cb8d2b2553ba31f490b41c",
     "export/oracle/adapter/metadata.rs": "b7a6d53650b51a20e446b84cf842a0b96367268e426813bf147a8f6213f52aa0",
-    "export/oracle/adapter/narrow.rs": "0093a05933f9450761512e3aedbdc92c79ade84275155572b857c1d708abe43b",
+    "export/oracle/adapter/narrow.rs": "fdb2ff70cb13394476d216fa40549dbfde40fdfa16cf23b5131b3782c9a13673",
     "export/oracle/adapter/offers.rs": "2f0c5c6ba896dbe6e362570f67f974ee5397d8f22ae062ca07334f81bbaa0251",
     "export/oracle/adapter/own.rs": "32d3e9800100db69ce164485eb2601657469b7d2f1431370808342e71d3b1ddc",
-    "export/oracle/adapter/plan.rs": "8d6becd6796b18c6d498d34f854997791ff1ae5d949eed4334ab4008e8ec254a",
+    "export/oracle/adapter/plan.rs": "e939d7746da80faec457e89e0007850870dc793bcbbd95e9d1c496faadddf82e",
     "export/oracle/adapter/proposal_input.rs": "a8bf0d24794631a3b40665ca30624ffbb9e754c99c34b3ac856d9564f13a4f1f",
     "export/oracle/adapter/proposals.rs": "a732ed5931c2f5b0cd61a45ce147cd5221712a4b0cb435f8c6c3e984caf8ca01",
     "export/oracle/adapter/read.rs": "b8a8e5675a025fefbf6ab6fadd7abb76bd2f3c335ca3977e5d6c1ca21fb49092",
     "export/oracle/adapter/refs.rs": "407765e12c161025125d7e5cc097509d755346c163e0089ce0a3236292586e36",
-    "export/oracle/adapter/rounds.rs": "711b1587c0c5f5f2771c6d73d57d75995f1bfd7fb632c99dcfb1c26dd082ae23",
+    "export/oracle/adapter/rounds.rs": "53fb83d278deb061096c15390498854cc2a81592a765532154c2269b383faeb9",
     "export/oracle/adapter/settlement.rs": "a653e27dbce58369b8136dc134c56353ab91d8e69305599ea41bbce36a4c206f",
-    "export/oracle/adapter/token.rs": "80feec74681eb2482627ba99342f6504c99ab29064923acd4a9c65c3eae70bdf",
+    "export/oracle/adapter/token.rs": "cb1875f21f20fd973b8ad3a98f4fdb3120abd81522a8e0900e3d219621baeafb",
     "export/oracle/adapter/tree.rs": "ab5b84ff3cfae4036c489c4eb74affdbd4b4f4130535ef9ad17adb744e08d9d8",
     "export/oracle/adapter/tuples.rs": "cc2e5e328bb52ecd25fd8f4f0efa055833fac6c81ea71061d85bf88079c46275",
     "export/oracle/adapter/verify.rs": "5e6f77b9b70f229a769f048651327ee2f4276f3d38995c78ca604ece54b2a868",
@@ -523,16 +543,16 @@
     "export/oracle/batch.rs": "12093563d0527cc628c60c0f5421eae846ee8043c5ba6468cca2365e8a1f0d33",
     "export/oracle/bench.py": "39dc2d8d282784b898142a06bee3910b4d48e32551b85d1344866a004fba80f7",
     "export/oracle/bench.rs": "b54ffb4a441b2bdcabe67a9486d7388cfa3175ff3f5c0888dc216e0d120939c5",
-    "export/oracle/boundaries.lsrk": "58997bfc895ca92600cd6dfb93d7b2fabb091be5c34ccf63c0b6a7a303b288b3",
+    "export/oracle/boundaries.lsrk": "329cc7d82b406c3d30312eebcd51305db56746c3119f19565a7b30dc4061413e",
     "export/oracle/branches.rs": "c2d7a3b4a4e0667c886e1b287d1ff3045642865023b8511e88570cf607e91e9d",
     "export/oracle/export.txt": "e704b98aa737942b3bc2d840900c019c7b61a72f48031eec2fe545c63431b760",
     "export/oracle/group_probe.rs": "3fc35f063bb227074f1e97e126640d092adaa27ef41e6666970285c893064016",
     "export/oracle/inputs.rs": "1a34917ef32c3b66c0ad8c4e42102c204ff293f253ebcefc79c3bef0d3cc5b03",
     "export/oracle/integrate.py": "ac20df1a228f35797fdb73308085c97262f967839f9f54cc760ee68424915faf",
     "export/oracle/marks.rs": "51f9754490dad70dc094c12f3c15a90af70cc1af9ca95262391be946c2e4dbfb",
-    "export/oracle/mutation-audit.tsv": "5f323a4cbc774a0b626f0095430add8f3e20a810f2e173a05cc16774c4062f36",
-    "export/oracle/mutations.tsv": "a7895a1ad785b3a27b72bcf7e0f19d78b67da51b8b75f3d4e21e40f4da17f5a5",
-    "export/oracle/prepare.py": "16be5ad64228ff887383ac7edcc2540de61be0999056f4a2bfbb6f06632e7160",
+    "export/oracle/mutation-audit.tsv": "50b55301388af39e51a6e6cf866738332f77a0f463bd8f279ae5eb7a10131553",
+    "export/oracle/mutations.tsv": "847560210cd15f45b08517972a7e3c0602505d9ed8024588c68a8ac4053dcff3",
+    "export/oracle/prepare.py": "3eeb0461a4e2be993f6f74dc156db573f384103bdf6e5189d20a284de97260d6",
     "export/oracle/references.rs": "5d36e6bd12527a19caf86bc5c7e6501af63f452682e4f6aaa2f4e3cae066a600",
     "export/oracle/replay.lsrk": "e28d08fe6ad9d85c62ec910f04f358dd57f46e3fd4d77e4a9ddb9cef2261e235",
     "export/oracle/run.py": "90ff7de4f875b887bab651832a9cd659116b42053b6e2eeb4c710c46176d65dc",
@@ -549,6 +569,7 @@
     "export/token.lsrk": "f8883ed57a44ecd86a29c07f889591d97f2fadafdc8ada80ec5fa374abfde1b0",
     "export/tree.lsrk": "f47bd212244f83bf1ad4af46de280e0a3bf7e5f39e1bd327e5dba227fd3ce6fb",
     "export/verify.lsrk": "172f3850d8397c881cfb1ad1f576b0a7e8ff0d50efd6a51afa48b396b49b1f58",
+    "export/workflow.lsrk": "03cf32d2c6b90fede8506df306f26bfb630d3c5b65db87ae79f8fc3d2a9eeb9e",
     "export/written.lsrk": "803114d03b15d483b3e28d74df7091d2aa3afd73dc4530007848800cc6d561b2"
   },
   "scope": "Export subgroup, substitutions in rung3.bypassed"
