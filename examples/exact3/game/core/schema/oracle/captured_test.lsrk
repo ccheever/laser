@@ -36,6 +36,6 @@ pub fn test_gc_schema_whole_capture() -> bool:
 	return true
 
 pub fn test_gc_schema_capture_capacity() -> bool:
-	if not gc_schema_capture_fits(old: 4294967295, current: 0): return false
-	if not gc_schema_capture_fits(old: 1, current: 4294967294): return false
-	return not gc_schema_capture_fits(old: 1, current: 4294967295)
+	if gc_schema_capture_limit(old: 4294967295, current: 0)!=4294967295: return false
+	if gc_schema_capture_limit(old: 1, current: 4294967294)!=4294967295: return false
+	return gc_schema_capture_limit(old: 1, current: 4294967295)==0
