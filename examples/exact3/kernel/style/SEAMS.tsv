@@ -203,4 +203,4 @@ exact_schema::vocabulary	object	kernel/style/src/generated.rs,kernel/style/src/l
 fmt::Arguments	callback	kernel/style/src/lib.rs	66	published
 stderr::lock_and_write	callback	kernel/style/src/lib.rs	66	published
 exact_schema::SnapAlign	payload	kernel/style/src/style/snap.rs	45	open
-StyleProps::typed_equality	callback	kernel/style/src/generated.rs	31	open
+StyleProps::typed_equality	callback	kernel/style/src/generated.rs	31	published

@@ -2209,3 +2209,27 @@ the chunk interface in lib.lsrk. Only the host can perform actual I/O.
 At f2b8af1173 the native and Wasm joined build passed in 43.81 seconds.
 The repository check passed in 18.71 seconds with 337 LLP documents,
 2,475 references and no errors.
+
+## Typed equality for inherited child rows
+
+The stock generator projects the twenty inherited child fields into
+ordered scalar loans, with discriminants and lengths. Eighty row pairs
+cover default, changed, equal-to-self and reverse comparisons. Rust's
+RowValue equality agreed with the original InheritedStyle mask on every
+case. K compares both individual projections and the complete 63-slot
+compact view. The storage group's existing comparison still handles the
+other 43 inline values. K distinguishes absent arms and actual colors,
+compares both signs of zero as equal and reports NaN as changed even
+against itself. No source-column number is a proof of equality.
+
+Native O3, ASan plus UBSan, Pilot and Node Wasm passed all 82 tests.
+Accepting matching payload handles failed 54 cases. Six initial faults
+survived. New cases include asymmetric bounds, unequal field counts
+and the last variant. Of forty changes, 39 now fail fast. The remaining
+offset comparison rejects the same end position as the next guard.
+
+The style ledger now publishes 111 shared data entries and 63 named
+callback entries. All 31 open entries concern dependencies in NEEDS.md.
+These counts describe the interface. The integrated group adapters
+still retain child values, comparisons, callbacks and direct writes.
+No file advanced in the aggregate from publication alone.

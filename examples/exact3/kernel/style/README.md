@@ -17,6 +17,14 @@ native library and Wasm without Rust sources. Look in
 `$CARGO_TARGET_DIR/ks-build/` for the archive, generated bindings and Wasm.
 The benchmark requires Darwin time with -l for RSS.
 
+## Shared operations
+
+[Group imports](LEAD-NOTES.md#named-callback-imports) map each
+shared callback to its selector and function. [Shared exports](EXPORTS.md)
+specifies inputs, retention and failure behavior. A published operation
+is available for import. Check each group's ledger for actual use in
+the Rust overlay. The remaining provider requests are in [NEEDS.md](NEEDS.md).
+
 ## Reading the interface
 
 Rows identify the defining source under src/ without .rs. Methods and
@@ -456,8 +464,10 @@ published immutable prefix. Scoped scratch dies with the call.
 | ks_viewport_unit_basis, ks_style_parse_pixel_length | Receive and return raw binary32 words. The pixel parser uses all ones for invalid input. |
 | ks_lib_diagnostic | KsRequest selects lock, chunk source, byte range, newline, completion and release. Rust supplies the caller’s formatting callbacks, lock and writes. |
 
-Coverage uses the brief’s line counts (newline count plus one for
-each file). For a partial file the count is its full Rust size. Only
+Coverage aggregates the individual group ledgers. Storage, calc and
+environment count newlines on 22 paths, accounting for the difference
+between the 25,674 ledger lines and 25,696 listed in the brief.
+For a partial file the count is its full Rust size. Only
 the behavior in its notes is claimed. No full-file credit follows
 from passing a suite while another body remains in Rust.
 
@@ -661,8 +671,10 @@ at rung 2. Typed Rust references in unported rows still use Arc.
 
 The replay carries binary32 storage words verbatim, including signed
 zero and a specified NaN payload. These are copies with no floating-point
-arithmetic. The NaN in the changed-mask cases is observed only through
-Rust's typed inequality result. Debug escaping uses the pinned Rust
+arithmetic. The [typed comparison](EXPORTS.md#typed-row-equality) tests the 20
+inherited child fields against Rust. It compares floating-point fields
+with numeric equality, including signed zeros and NaNs. The group
+adapter still holds the children and supplies its own comparison bits. Debug escaping uses the pinned Rust
 toolchain. Each full check regenerates the Unicode ranges and compares
 the complete table against debug_data.lsrk.
 

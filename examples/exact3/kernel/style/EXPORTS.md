@@ -1159,3 +1159,30 @@ slice, 3 to write the byte in `key` and 4 to release the lock. Pass back
 the request, completion and number of bytes written. Use completion 0
 for success, 1 for interruption, 2 for failure and 3 for cancellation.
 K controls retries, short writes, newline delivery and lock release.
+
+## Typed row equality
+
+Select `equivalence`. Use `ks_style_props_typed_equality` for one
+borrowed pair of RowValues. Its results are 0 different, 1 equal,
+2 invalid. Never equate source-local column handles. Inline rows 29,
+31 and 32 carry a binary64 value, two binary32 components in low and
+high halves, or a shared vocabulary ordinal in `bits`.
+
+For a composite, borrow an even, nonempty slice of field words from
+each snapshot. Each pair holds a kind and a value. Use 0 for an
+exact word including variant tags, lengths and bytes, 1 for binary32
+bits, 2 for binary64 bits, 3 for a nonzero retained comparison ID in
+the same identity table. Include the active fields in declaration
+order, prefix variant contents by the discriminant and prefix lists
+and strings by their lengths. Empty lists still have a length word.
+For comparison IDs keep the strong holds until both loans end.
+Numeric signed zeros compare equal. NaNs compare unequal. Exact words
+preserve all bits.
+
+Use `ks_inherited_typed_delta` for the 63 compact inherited positions.
+Lend two row views, two arrays of 63 KsRows spans and their field pools.
+The view start indexes the row views. Span index zero always names the
+first compact position. Composite spans carry a nonzero reference count.
+The result uses the storage group's compact order. All ones is failure.
+The 20 child projections in `shared/oracle/equivalence.rs` illustrate
+the field encoding. A producer must supply the complete active arm.

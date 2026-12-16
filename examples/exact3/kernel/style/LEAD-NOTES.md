@@ -518,6 +518,7 @@ The group's coverage ledger records which Rust calls still need an adapter.
 - From `projection` import `ks_style_props_row_projection` for `StyleProps::row_projection`.
 - From `build_files` import `ks_build_file_requests` for `build::file_requests`.
 - From `dispatch` import `ks_diagnostic_arguments` for `fmt::Arguments`, `ks_diagnostic_stderr` for `stderr::lock_and_write`.
+- From `equivalence` import `ks_style_props_typed_equality` for `StyleProps::typed_equality`.
 
 ### svg
 
@@ -610,10 +611,12 @@ For with_rows pin the host Arc, detach the edited block, acquire all
 replacement children and stage kept colors and relative handles before
 changing either mask. Roll back the staged holds on failure. Keep
 unaffected rare and cold holds. Direct DerefMut edits must be synchronized
-before another projection. Retain child equality and payload owners in
-the host until all 20 borrowed children, including FontMath comparisons,
-support typed compare and release. The shared table stores references
-only. Keep the schema facade for the owner requests in NEEDS.md.
+before another projection. Use `equivalence` for the 20 inherited children. Pass typed
+field loans to `ks_inherited_typed_delta` for the compact mask.
+See [typed row equality](EXPORTS.md#typed-row-equality) for the layouts.
+Keep strong holds on the actual payload owners and any FontMath
+comparisons throughout the loan. The group adapter still owns those
+references. Keep the schema facade for the owner requests in NEEDS.md.
 
 ## Rust overlay at 38c6a9cebf
 
