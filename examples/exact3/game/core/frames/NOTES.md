@@ -61,6 +61,14 @@ World and dependency banks. A proof mismatch must return its actual
 Look name, owner and call site, and preserve the original caught or
 escaping panic behavior. Snapshot words alone omit those diagnostics.
 
+For src/present/scopes.rs the prepared directory accepts a fixed scope
+and Look, projects each key to its physical row and epoch, removes
+stale keys and keeps the previous directory until commit. Please
+expose a stable projection for every Dep variant, including resource,
+row, revision and epoch, with a retained range cursor and comparison
+counts. gs_banks_find locates an exact key. It cannot start a scan
+from the first greater key when the lower bound is absent.
+
 ### Shared Look follow-up
 
 

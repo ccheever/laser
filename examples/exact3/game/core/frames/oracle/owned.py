@@ -240,6 +240,7 @@ def providers(name):
     if name in ('staging','instances','field'):
         sources.extend(core/'shared'/(part+'.lsrk') for part in
                        ('typed','arguments','calls','presentation','payload','instance'))
+    if name=='declarations': sources.append(core/'shared/banks.lsrk')
     if name=='copies': sources.extend(core/'shared'/(part+'.lsrk') for part in ('banks','until','proof','typed','meter','owner','payload','instance'))
     if name in ('instances','field'): sources.append(home/'staging.lsrk')
     return sources
