@@ -1,0 +1,12 @@
+// Observer slot is private to one door. Take it before entering the
+// callback, even if the callback fails or re-enters close.
+@export_abi
+pub fn ses_origin_observe(edit slot: Slice[u32]) -> u32:
+	if slot.len==0: return 0
+	let token=slot[0]
+	slot[0]=0
+	return token
+
+@export_abi
+pub fn ses_origin_drained(outstanding, unsaved, unstored: u64, failed: bool) -> bool:
+	return outstanding==0 and unsaved==0 and unstored==0 and not failed
