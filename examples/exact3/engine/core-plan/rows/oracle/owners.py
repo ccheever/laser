@@ -2,6 +2,7 @@
 from pathlib import Path
 import os,shutil,re,subprocess
 units={
+    'patch':('CpRowsPatch','patch_types','patch_store'),
     'payload':('CpRowsPayload','retained_types','retained'),
 }
 

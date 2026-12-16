@@ -20,7 +20,7 @@ def run(r,*args,refuse=False,**fields):
     result=subprocess.run(args,cwd=work,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
     log=result.stdout
     if args[0]=='rustc' and 'maps.rs' in args: cmd='rustc --edition=2021 maps.rs $CARGO_ARTIFACTS'
-    if args[0]=='rustc' and 'trace.rs' in args: cmd='rustc --edition=2021 -O trace.rs -L abi -lstatic=cprows $CARGO_ARTIFACTS'
+    if args[0]=='rustc' and 'trace.rs' in args: cmd='rustc --edition=2021 -O trace.rs -L abi -lstatic=cprows -lstatic=patch $CARGO_ARTIFACTS'
     row=dict(command=cmd,exit=result.returncode,**fields)
     evidence['rungs'][str(r)].append(row)
     if m:=re.search(r'(\d+)/(\d+) (?:CheckIr sites approved|sites Lean-certified)|LEAN (\d+)/(\d+)',log):
@@ -104,7 +104,7 @@ def main():
         generated=int(run(2,'./trace','generate'))
         assert generated>=1000000
         evidence['rungs']['2'][-1].update(generated=generated)
-    suite=source+replay()+maps.suite(literal)+trace.suite(literal)+Path('oracle/decisions.lsrk').read_text()+Path('oracle/walk.lsrk').read_text()+owners.tests()+Path("oracle/sequence.lsrk").read_text()+Path("oracle/grouping.lsrk").read_text()+Path("oracle/moves.lsrk").read_text()
+    suite=source+replay()+maps.suite(literal)+trace.suite(literal)+Path('oracle/decisions.lsrk').read_text()+Path('oracle/walk.lsrk').read_text()+owners.tests()+Path("oracle/sequence.lsrk").read_text()+Path("oracle/grouping.lsrk").read_text()+Path("oracle/moves.lsrk").read_text()+Path("oracle/key.lsrk").read_text()+Path("oracle/run_edges.lsrk").read_text()
     total=suite.count('pub fn test_cp_rows')
     (work/'suite.lsrk').write_text(suite)
     run(1,laser,'verify','suite.lsrk','--lean')

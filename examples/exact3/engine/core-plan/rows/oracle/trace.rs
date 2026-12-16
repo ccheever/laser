@@ -95,6 +95,7 @@ fn structure(old:&[&str],new:&[&str],cap:usize,compact:bool){
         for (i,k) in changes.iter().rev(){
             if i%2==0 && r.at.get(&k.identity).is_some(){p.kept.push((k.identity.clone(),Some(kept(&k.identity,0))));}
         }
+        check_patch(&r,runs,&surviving,&changes,&facts,&inserts,tracker.1.get(),&edits,new);
         stage::check_transfers(&r,&p);
         return
     }
@@ -133,6 +134,7 @@ fn scan(p:&Plan,code:&[u8],deriving:u32,n:usize,print:bool){
 }
 fn main(){
     if std::env::args().nth(1).as_deref()==Some("transfers"){
+        check_recurring();
         let mut state=12345u32;
         let mut next=||{state=state.wrapping_mul(1664525).wrapping_add(1013904223);(state>>9) as usize};
         let all=["","b","é","a/b","d","f","g","h","i","j","x","y"];
@@ -162,6 +164,9 @@ fn main(){
             let right=if i<49 {bits[i%7]} else if i%2==0 {left} else {u64::from_le_bytes(data[16..24].try_into().unwrap())};
             let same=identical(&Value::Number(f64::from_bits(left)),&Value::Number(f64::from_bits(right)));
             assert_eq!(native::cp_rows_identical(0,0,left,right,&[],&[]).unwrap(),same,"{left:x} {right:x}");
+            let a=Value::Number(f64::from_bits(left));
+            let b=Value::Number(f64::from_bits(right));
+            assert_eq!(native::cp_rows_key_equal(&key_wire(&a),&key_wire(&b)).unwrap(),equivalent(&a,&b));
             let code=&data[..(seed%33) as usize];
             if let Some(tag)=code.first(){tags[*tag as usize]=true;}
             scan(page,code,seed,8,false);

@@ -19,3 +19,7 @@ sequence.lsrk
 site_types.lsrk
 grouping.lsrk
 moves.lsrk
+patch_types.lsrk
+patch_store.lsrk
+patch.lsrk
+key.lsrk

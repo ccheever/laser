@@ -22,3 +22,9 @@ completes. This overlaps the parent NEEDS.md requests for exact-plan,
 exact-core, exact-core-eval, exact-core-regions and exact-core-data.
 Keep the owner lifetime separate from the session until those loans
 exist. No frozen declaration change.
+
+The joined graph now uses the parent core-eval ce_equal provider.
+CpRowsPayload and CpRowsPatch are private owners. The latter holds
+survivor spans, insertion descriptors and the complete insertion text
+pool and needs no shared patch storage. The existing typed candidate
+loans are sufficient to return str views to Rust.

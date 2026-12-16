@@ -17,7 +17,13 @@ and resolves borrowed names from the original kept records when required.
 It owns the generated session lifetime. Ordered membership, rank, counts,
 prefix allocation, deletion and reuse are K operations.
 
-The other five rows are partial. K owns the algorithms listed below.
+The run patch is a native `CpRowsPatch` owner. K retains ordered
+spans, inserted positions and UTF-8 identities from staging through
+install. The adapter lends the existing candidate names on demand
+using K selectors and the K position map. For recurring keys, the
+K evaluator compares the supplied values by bits.
+
+The other four rows are partial. K owns the algorithms listed below.
 Rust still holds the typed kept records, candidate patches, order vectors,
 borrowed strings, instances, nested frames, and writes. Rust requests
 callbacks and transfers published records. Plan and data supply page
@@ -40,7 +46,7 @@ claimed here. The table describes the intended lifetime of each item.
 | Fns::rendered, describe, kept, subtree_size, Rows::nested_placed, charge_and_limit, seed_eager, seed_stage_late, seed_copy_live, seed_reader | row observations and test controls | Debug descriptions and deliberate fault seeds belong to the test bridge. |
 | rows/index.rs PositionMap, Default, Clone, len, get, insert, remove, Index<&str>, Index<&String> | CpRowsIndex and cp_rows_position operations | One persistent ordered root per snapshot. Immutable lookup, split on writes, retire with the root. Missing indexing is misuse. |
 | rows/readers.rs Readers, Default, Clone, ids, contains, count, cells, change, add | CpRowsIndex.count, next_cell, reader and change | Separate direct and nested roots own ordered cell and identity memberships. The last removal retires the cell. |
-| rows/runs.rs RunPatch, map_old, index_of, identities | borrowed triples, cp_rows_map_old, cp_rows_index_of, cp_rows_identities | A candidate owns surviving triples and inserted identities until order staging. |
+| rows/runs.rs RunPatch, map_old, index_of, identities | CpRowsPatch.seal, position, lookup, view, cp_rows_identities | A candidate owns surviving triples and inserted identities until order staging. |
 | Rows::structure_runs, Recurring as Kept (identity, stands, at, unique_len, identity_index) | cp_rows_structure_runs, cp_rows_edit, cp_rows_recurring | Match in new order, coalesce, keep a maximum-weight subsequence. Charge visits to the current turn. |
 | rows/install.rs Staged, Rows::prepare_install, install | cp_rows_prepare_install, cp_rows_install | Stage readers, inner subscriptions, positions, sources and instances before core commit. Move staged records without allocating. Discard candidates on refusal. |
 | rows/remade.rs Rows::turn_nested, identities, address, kept_under | cp_rows_turn_nested, cp_rows_identities, cp_rows_address, cp_rows_kept_under | Borrow patched order and frames. Child patches belong to the enclosing occurrence. |

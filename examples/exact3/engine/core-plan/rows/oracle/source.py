@@ -15,7 +15,9 @@ def source():
         assert text==Path('../vendor/base/text.lsrk').read_text()
     assert Path('vendor/read.lsrk').read_text() in Path('vendor/core/types.lsrk').read_text()
     base=text[text.index('pub fn base_scalar('):text.index('// Case data')]
-    base+=select('vendor/eval/strings.lsrk','CE_BAD CE_SPACE')
+    base+=select('vendor/eval/strings.lsrk','CE_BAD CE_SPACE ce_width ce_scalar ce_valid ce_rank')
+    base+=select('vendor/eval/value.lsrk','ce_end ce_value_len ce_valid_value ce_text_cmp')
+    base+=select('vendor/eval/expressions.lsrk','ce_compare ce_equal')
     base+=select('vendor/eval/wire.lsrk','CE_WIDTH ce_instruction')
     base+=select('vendor/data/lib.lsrk','CD_PAGE_CELLS cd_cell')
     return base+'\n'.join(owners.inline(Path(p).read_text()) for p in Path('join.txt').read_text().splitlines() if p!='owner.lsrk' and Path(p).stem not in owners.units)

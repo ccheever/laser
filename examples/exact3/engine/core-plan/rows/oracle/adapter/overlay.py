@@ -23,6 +23,7 @@ def adapt(src):
     shutil.copyfile(here/'append.rs',src/'append.rs')
     for name in ['readers','index','runs']:
         shutil.copyfile(here/(name+'.rs'),src/'rows'/(name+'.rs'))
+    with (src/'rows/runs.rs').open('a') as out:out.write((here/'key.rs').read_text())
     for path in [src/'rows.rs', *[src/'rows'/(n+'.rs') for n in ('remade','install')]]:
         s=path.read_text()
         # The K interface returns copied positions. Borrow the local copy
@@ -58,11 +59,11 @@ def install(rust,work):
     build.write_text(replace(build.read_text(),'fn main() {','''fn main() {
     let dir = env!("CP_ROWS_ABI");
     println!("cargo:rustc-link-search=native={dir}");
-    for name in ["rowstore","cprows","payload"] {
+    for name in ["rowstore","cprows","payload","patch"] {
         println!("cargo:rustc-link-lib=static={name}");
         println!("cargo:rerun-if-changed={dir}/lib{name}.a");
     }
-    for name in ["rows.rs","store.rs","payload.rs"] {
+    for name in ["rows.rs","store.rs","payload.rs","patch.rs"] {
         println!("cargo:rerun-if-changed={dir}/{name}");
         std::fs::copy(std::path::Path::new(dir).join(name),
             std::path::Path::new(&std::env::var("OUT_DIR").unwrap()).join(name)).unwrap();

@@ -3,6 +3,7 @@ mod abi { include!("abi/rows.rs"); }
 use abi::*;
 fn main(){
     assert_eq!(cp_rows_walk(true,0,9,b"ab",b"",&[1],&mut [0;6]).unwrap(),1);
+    assert!(cp_rows_key_equal(&[4],&[4]).unwrap());
     assert!(cp_rows_numbered(b"d5").unwrap());
     assert!(cp_rows_transfers(1,&[],&[],&[1,3],&mut [0],&mut [0]).unwrap());
     let mut order=[0;6]; assert!(cp_rows_sequence(&[3,1],&mut order).unwrap()); assert_eq!(order,[1,1,1,3,0,1]);

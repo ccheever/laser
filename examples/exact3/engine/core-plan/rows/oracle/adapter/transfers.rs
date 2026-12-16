@@ -21,12 +21,12 @@
             return Some(Order{at,duplicates:order.iter().any(|id|abi::cp_rows_numbered(id.as_bytes()).unwrap()),
                 moves:moved(sources,order.len())});
         }
-        let runs = patch.runs.as_ref()?;
+        let runs = patch.runs.as_ref()?.view();
         let (old,new)=(self.kept.len(),runs.len);
-        let triples=runs::triples(&runs.runs);
+        let triples=&runs.triples;
         let mut info=[0;2];
         assert_eq!(abi::cp_rows_prepare_install(false,true,old as u32,self.kept.capacity() as u32,
-            new as u32,runs.inserted.len() as u32,&triples,&mut info).unwrap(),0);
+            new as u32,runs.inserted().len() as u32,&triples,&mut info).unwrap(),0);
         let mut at=self.at.clone();
         for (id,k) in &patch.kept {
             if k.is_none(){at.remove(id);}
@@ -35,9 +35,9 @@
             for k in &self.kept[new..] {at.remove(&k.identity);}
             Moves::Truncated(new)
         }else{
-            let fresh:Vec<_>=runs.inserted.iter().flat_map(|(i,id)|{
-                at.insert(id,*i);
-                [*i as u32,entries.indexed(id) as u32]
+            let fresh:Vec<_>=runs.inserted().flat_map(|(i,id)|{
+                at.insert(id,i);
+                [i as u32,entries.indexed(id) as u32]
             }).collect();
             let (offset,input,overrides)=if info[0]==1 {
                 (old,&[][..],Vec::new())

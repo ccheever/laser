@@ -27,6 +27,7 @@ def prepare(src,work):
     private+=remade[remade.index('        let under = |address:'):remade.index('        if !own.is_empty()')]
     private+='for (_,_,sub) in &mut inner {sub.dedup();} Ok(own==expected && inner==nested)}}'
     private+=Path('oracle/groups.rs').read_text()
+    private+=Path('oracle/adapter/key.rs').read_text()+Path('oracle/patch.rs').read_text()
     (work/'private.rs').write_text(private.replace('pub(super) fn','fn'))
     (work/'stage.rs').write_text(stage[stage.index('struct Order'):stage.index('impl Patch {')]+
         'impl Rows{'+original(stage,'stage_order')+'}\n'+'''pub(super) fn strategy(r:&Rows,p:&Patch)->(usize,usize){
@@ -54,7 +55,7 @@ def harvest(src,work,run,mode,existing=None):
                     name=obj['target']['name']
                     if name in needed:extern[name]=file
     assert len(extern)==len(needed)
-    run(2,'rustc','--edition=2021','-O','trace.rs','-L','abi','-lstatic=cprows',*['-Ldependency='+p for p in sorted(deps)],*[f'--extern={k}={v}' for k,v in extern.items()])
+    run(2,'rustc','--edition=2021','-O','trace.rs','-L','abi','-lstatic=cprows','-lstatic=patch',*['-Ldependency='+p for p in sorted(deps)],*[f'--extern={k}={v}' for k,v in extern.items()])
     output=run(2,'./trace')
     path=Path('oracle/trace.jsonl')
     if mode=='harvest':path.write_text(output)

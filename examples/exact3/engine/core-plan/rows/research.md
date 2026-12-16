@@ -174,3 +174,24 @@ the host the exact position updates. In-place append passes an empty
 survivor table, so its work stays proportional to the tail. Generated
 comparisons use the original stage_order body and inspect the actual
 sources and capacity across 4,096 permutations and prefix changes.
+
+### Run patch ownership
+
+The run row now qualifies at rung 2. A native CpRowsPatch session holds
+the triples in CpRowsSpan records, each inserted position and UTF-8 range
+in a CpRowsAddition, and the identity bytes in a third arena. The only
+Rust field in RunPatch is a session handle. It can supply temporary
+buffers to the installation ABI. Remake takes its str loans from the
+existing kept and candidate records using K selectors and a temporary
+K name index. A refused seal clears all arenas and a second successful
+seal is prohibited. The adapter translates value tags and raw bits for
+the unchanged core-eval ce_equal implementation in vendor/eval.
+
+The trace checks 4,096 generated transitions against the original runs.rs
+module including moves, visits, deletions, identity reads, owner contents
+and indices. The same cases exercise stage_order. It checks all 64
+recurring flag combinations plus present and absent indices, nested
+values and the binary64 pairs. The portable tests exercise malformed
+spans, output lengths, cursor states and retry. Allocation failure in
+the underlying arena has no injectable test hook. Structured keys in
+the adapter are encoded on demand and can cost more than pointer equality.

@@ -49,17 +49,6 @@ mutable key ledger and calls through Forest and Scope. Local numeric
 tokens cannot give a second owner authority to publish that state.
 These are shared product dependencies, separate from the compiler issues.
 
-### Retained patch and identity lifetimes
-
-In rows/runs.rs RunPatch::identities returns a Vec of str loans into
-either the old Kept array or the inserted String array. Installation
-moves that same patch into new storage and must preserve the identity
-references until the session retires the patch. CpRunPatch and CpRows
-have numeric fields, but a shared owner for the records and their
-string pool has not landed. The group returns K selectors and retains
-the typed patch in Rust for now. Moving just the temporary triple sort
-into a new session would leave those loans untracked.
-
 ### Additional friction
 
 The large order replay on the new compiler identified the precise loop

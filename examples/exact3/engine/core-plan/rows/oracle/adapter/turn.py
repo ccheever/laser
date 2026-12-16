@@ -93,6 +93,7 @@ def turn(s,body,replace):
     return splice(s,'/// For each entry, whether','#[cfg(test)]\npub(super) fn subtree_size','')
 
 def remade(s,body,replace):
+    s=replace(s,'run_patch.identities(&self.kept)','run_patch.identities(&self.kept,&patch.unwrap().kept)')
     s=body(s,'slots_under','subtree(turn,id,out)')
     s=body(s,'placed_under','nested_placed(turn,parent,slots,nested)')
     s=body(s,'address','prefix(&self.path,identity)')
