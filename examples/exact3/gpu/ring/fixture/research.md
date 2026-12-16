@@ -59,3 +59,9 @@ words after an attachment during staging. The fixed indexed workspace
 depends on this version of the shared scene. Recheck its capacity on
 every scene change. Replacing the provider API with a persistent borrowed
 view needs a lifetime model across calls. No language change is assumed.
+
+[Observed] The [evidence](evidence.json) records 34 tests on each Laser
+build and Wasm, 1,116 approved sites and 1,455 residual checks. The adapter
+reproduced the vectors and five linked Wasm submissions. Eight isolated
+Metal tests passed and all 20 fixed seeds were rejected. The ring crate
+has no Rust tests. This supports rung 2 with partial integration evidence.
