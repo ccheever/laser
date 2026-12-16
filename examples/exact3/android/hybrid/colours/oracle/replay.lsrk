@@ -7,6 +7,8 @@ fn ah_colours_case(tag: u32,x,want: Slice[u8],edit st: Slice[u64],edit store: Sl
 	for i in 0..<n:
 		source[i]=x.read_u32_le(i*4)
 	let row=source.as_slice().take(n)
+	if tag==8: return ah_colour_interest(roles:row.tail(1),ink:row[0])==want.read_u32_le(0)
+	if tag==9: return ah_colour_notification_case(row:,want:)
 	if tag==1:
 		var words: FixedArray[u32,24]=fixed_new()
 		if not ah_dynamic_colours_from_words(words: row,edit dst: words.as_mut_slice()): return want.len==0
@@ -262,3 +264,82 @@ pub fn test_ah_scope_header() -> bool:
 	let left=bank[root+1]
 	let right=bank[root+2]
 	return bank[root]==1 and bank[left+1]==0 and bank[right+1]==1
+
+// The reference emits the affected HashSet in random order. The
+// subscriber IDs must be unique and exhaust the sorted reference.
+fn ah_colour_notification_case(row: Slice[u32],want: Slice[u8]) -> bool:
+	facets fuel
+	var bank: FixedArray[u32,128]=fixed_new()
+	var ids: FixedArray[u32,16]=fixed_new()
+	let n=1+2*row[0]
+	let count=ah_colour_wave(reverse:row.take(n),changed:row.tail(n),edit seen:bank.as_mut_slice(),edit ids:ids.as_mut_slice())
+	if count!=as_u64(want.len/4): return false
+	for i in 0..<as_u32(count):
+		var found=false
+		for j in 0..<as_u32(count):
+			if ids[j]==want.read_u32_le(i*4): found=true
+		if not found: return false
+	return true
+
+@export_abi
+pub fn test_ah_colour_wave_retry() -> bool:
+	facets fuel
+	var bank: FixedArray[u32,22]=fixed_new()
+	var ids: FixedArray[u32,1]=fixed_new()
+	var reverse: FixedArray[u32,3]=fixed_new()
+	var changes: FixedArray[u32,2]=fixed_new()
+	reverse[0]=1
+	reverse[1]=7
+	reverse[2]=8
+	changes[0]=7
+	changes[1]=7
+	// Empty traversals neither allocate nor touch scratch.
+	if ah_colour_wave(reverse:reverse.as_slice(),changed:changes.as_slice().take(0),edit seen:bank.as_mut_slice().take_mut(0),edit ids:ids.as_mut_slice())!=0: return false
+	reverse[0]=0
+	bank[0]=123
+	if ah_colour_wave(reverse:reverse.as_slice(),changed:changes.as_slice(),edit seen:bank.as_mut_slice(),edit ids:ids.as_mut_slice())!=0: return false
+	if bank[0]!=123: return false
+	bank[0]=0
+	reverse[0]=1
+	if ah_colour_wave(reverse:reverse.as_slice(),changed:changes.as_slice(),edit seen:bank.as_mut_slice().take_mut(0),edit ids:ids.as_mut_slice())!=0xa00000001: return false
+	if ah_colour_wave(reverse:reverse.as_slice(),changed:changes.as_slice(),edit seen:bank.as_mut_slice().take_mut(4),edit ids:ids.as_mut_slice())!=0xa00000001: return false
+	if ah_colour_wave(reverse:reverse.as_slice(),changed:changes.as_slice(),edit seen:bank.as_mut_slice().take_mut(10),edit ids:ids.as_mut_slice())!=0x1600000002: return false
+	if ah_colour_wave(reverse:reverse.as_slice(),changed:changes.as_slice(),edit seen:bank.as_mut_slice(),edit ids:ids.as_mut_slice().take_mut(0))!=0x1600000001: return false
+	if ah_colour_wave(reverse:reverse.as_slice(),changed:changes.as_slice(),edit seen:bank.as_mut_slice(),edit ids:ids.as_mut_slice())!=1: return false
+	if ids[0]!=8: return false
+	for i in 0..<3:
+		if ah_colour_wave(reverse:reverse.as_slice().take(i),changed:changes.as_slice(),edit seen:bank.as_mut_slice(),edit ids:ids.as_mut_slice())!=0xffffffffffffffff: return false
+	if ah_wave_grow(n:0x80000000)!=0xffffffff15555555: return false
+	return ah_wave_grow(n:0xffffffff)==0xffffffffffffffff
+
+@export_abi
+pub fn test_ah_colour_selectors() -> bool:
+	facets fuel
+	var roles: FixedArray[u32,6]=fixed_new()
+	for i in 0..<6:
+		roles[i]=36+i
+	let ids=roles.as_slice().take(5)
+	for i in 0..<5:
+		if ah_colour_removed(table:36+i,tables:ids)!=i: return false
+	if ah_colour_removed(table:41,tables:ids)!=7: return false
+	if ah_colour_removed(table:37,tables:roles.as_slice())!=7: return false
+	if ah_colour_removed(table:37,tables:ids.take(4))!=7: return false
+	for i in 0..<2:
+		let present=i==1
+		if ah_scope_remove(table:3,scope:3,node:4,present:)!=1: return false
+		if ah_scope_remove(table:5,scope:3,node:4,present:)!=0: return false
+		if ah_scope_remove(table:4,scope:3,node:4,present:)!=2-2*i: return false
+	for i in 0..<6:
+		let choice=ah_colour_backdrop(role:8,slot:i)
+		if i==4 and choice!=2: return false
+		if i!=4 and choice!=1: return false
+		if ah_colour_backdrop(role:7,slot:i)!=0: return false
+		if ah_colour_backdrop(role:9,slot:i)!=0: return false
+	return true
+
+@export_abi
+pub fn test_ah_scope_publication() -> bool:
+	if ah_scope_capture(scheme:0,accent:0): return false
+	if not ah_scope_capture(scheme:1,accent:0): return false
+	if not ah_scope_capture(scheme:0,accent:1): return false
+	return ah_scope_capture(scheme:2,accent:2)

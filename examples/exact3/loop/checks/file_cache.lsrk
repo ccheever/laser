@@ -1,0 +1,123 @@
+from "digest.lsrk" import base_sha256
+
+fn lo_checks_hex(c: u8) -> bool:
+	let b=lo_checks_lower(c)
+	return (b>=97 and b<=102) or (b>=48 and b<=57)
+
+@export_abi
+pub fn lo_checks_digest(stem: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if stem.len!=64: return false
+	for i in 0..<stem.len:
+		if not lo_checks_hex(stem[i]): return false
+	return true
+
+@export_abi
+pub fn lo_checks_entry(name: Slice[u8]) -> u32:
+	if name.len<5 or not name.eq_at(name.len-5,b".json"): return 0
+	let stem=name.take(name.len-5)
+	if lo_checks_digest(stem): return 1
+	if lo_checks_at(s: stem, i: 0, token: b"pack-") and lo_checks_digest(stem.tail(5)): return 2
+	return 0
+
+@export_abi
+pub fn lo_checks_hash(data: Slice[u8], edit hex: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if hex.len<64: return false
+	var bytes: FixedArray[u8,32]=fixed_new()
+	if base_sha256(s: data, edit dst: bytes.as_mut_slice())!=32: return false
+	let digits=b"0123456789abcdef"
+	for i in 0..<32:
+		hex[i*2]=digits[as_u32(bytes[i])>>4]
+		hex[i*2+1]=digits[as_u32(bytes[i])&15]
+	return true
+
+@export_abi
+pub fn lo_checks_pack_valid(data, digest: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if digest.len!=64: return false
+	var hex: FixedArray[u8,64]=fixed_new()
+	if not lo_checks_hash(data:, edit hex: hex.as_mut_slice()): return false
+	for i in 0..<64:
+		if lo_checks_lower(digest[i])!=hex[i]: return false
+	return true
+
+// Open, record, explicit flush. 0 waits, 1 publishes fresh, 2 compacts.
+@export_abi
+pub fn lo_checks_cache(event: u32, paths, fresh: u64) -> u32:
+	if event==0:
+		if paths>32: return 2
+		return 0
+	if event==1 and fresh!=2000: return 0
+	if fresh==0: return 0
+	if paths>=32: return 2
+	return 1
+
+fn lo_checks_issue(edit state: Slice[u64], op: u32) -> u32:
+	state[0]=as_u64(op)
+	state[1]+=1
+	state[13]+=1
+	state[11]=4
+	if op==18:
+		state[2]=0
+		state[3]=0
+	else:
+		state[2]=1
+		state[3]=state[16]
+	return op
+
+// Atomic pack publication. Host slot 1 owns a temporary file until
+// rename or close. The caller hands in the serialized pack as input.
+// An abandoned or refused operation cannot retire a live pack.
+@export_abi
+pub fn lo_checks_step(action, operation: u32, input: Slice[u8], edit state: Slice[u64], edit bytes: Slice[u8], reply: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if state.len<18: return 0
+	if action==0:
+		if state[0]!=0: return as_u32(state[0])
+		if operation!=5 or bytes.len<64:
+			state[11]=1
+			if operation==5: state[11]=3
+			state[10]=64
+			return 0
+		let generation=state[16]+%1
+		let seq=state[1]
+		for i in 0..<18: state[i]=0
+		state[1]=seq
+		state[16]=generation
+		state[10]=64
+		state[14]=as_u64(input.len)
+		if not lo_checks_hash(data: input, edit hex: bytes):
+			state[11]=1
+			return 0
+		return lo_checks_issue(edit state:, op: 18)
+	let op=as_u32(state[0])
+	if op==0 or operation!=5: return op
+	if action==2:
+		state[17]=2
+		return op
+	if action!=1 or reply.len<6 or reply[0]!=state[1] or reply[3]!=state[2] or reply[4]!=state[3]: return op
+	state[0]=0
+	if reply[2]!=0 and state[15]==0:
+		state[15]=reply[2]
+		if state[17]==0: state[17]=1
+	if op==8 and reply[2]==0:
+		state[12]=64
+		state[11]=state[17]
+		return 0
+	if op==5 or (op==18 and state[17]!=0) or (op==2 and reply[2]!=0):
+		state[11]=state[17]
+		return 0
+	if state[17]!=0: return lo_checks_issue(edit state:, op: 5)
+	if op==18: return lo_checks_issue(edit state:, op: 2)
+	if op==4:
+		if reply[5]==0 or reply[5]>state[14]:
+			state[15]=0xffffffff
+			state[17]=1
+			return lo_checks_issue(edit state:, op: 5)
+		state[14]-=reply[5]
+		state[7]+=reply[5]
+	state[8]=state[14]
+	state[6]=state[14]
+	if state[14]==0: return lo_checks_issue(edit state:, op: 8)
+	return lo_checks_issue(edit state:, op: 4)

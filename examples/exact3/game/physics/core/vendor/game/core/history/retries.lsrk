@@ -1,0 +1,73 @@
+// The closed Brittle game draws five anchors. Build a spare batch
+// without mutating the old one and release only the batch being retired.
+fn gc_history_clear_batch(edit pool: GcLookPool, edit rows: Arena[GcLookBuffer], edit batch: Arena[GcLookBox], edit trace: Arena[u64]) -> bool:
+	facets fuel
+	requires rows.len<=pool.limit
+	var life: GcLookLife=gc_box_life(0)
+	for i in 0..<batch.len:
+		var old=batch.at(i)
+		if gc_box_clear(edit life:, edit pool:, edit rows:, edit box: old, edit trace:)!=1: return false
+		batch[i]=old
+	return true
+
+fn gc_history_present(edit pool: GcLookPool, edit rows: Arena[GcLookBuffer], edit batch: Arena[GcLookBox], edit previous: Arena[GcLookBox], edit trace: Arena[u64], edit serial: u64, anchors: Slice[u32], stop: u32) -> u32:
+	facets fuel
+	requires rows.len<=pool.limit
+	for i in 0..<anchors.len:
+		if i==stop:
+			let cleared=gc_history_clear_batch(edit pool:, edit rows:, edit batch:, edit trace:)
+			return 2
+		if i==batch.len:
+			if not batch.push(gc_box_empty(1)):
+				let cleared=gc_history_clear_batch(edit pool:, edit rows:, edit batch:, edit trace:)
+				return 3
+		var candidate=batch.at(i)
+		if not gc_box_fill(edit pool:, edit rows:, edit box: candidate, value: as_u64(anchors[i])):
+			let cleared=gc_history_clear_batch(edit pool:, edit rows:, edit batch:, edit trace:)
+			return 3
+		batch[i]=candidate
+	serial+=1
+	let cleared=gc_history_clear_batch(edit pool:, edit rows:, edit batch: previous, edit trace:)
+	return 1
+
+// Only a comparison failure forces an overlay reset. A view callback
+// failure happens before application, leaving the camera and looks intact.
+record GcHistoryOverlay:
+	camera: u64
+	touchy: GcLookBox
+	steady: GcLookBox
+	reset: bool
+	serial: u64
+	emptied: u64
+
+fn gc_history_view(edit pool: GcLookPool, edit rows: Arena[GcLookBuffer], edit trace: Arena[u64], edit view: GcHistoryOverlay, edit rule: GcLookRule, tick: u64, callback: bool, steady, touchy: bool) -> u32:
+	requires rows.len<=pool.limit
+	if not callback: return 1
+	var life: GcLookLife=gc_box_life(0)
+	var next=gc_box_empty(2)
+	var added=gc_box_empty(3)
+	if steady and not gc_box_fill(edit pool:, edit rows:, edit box: added, value: 1): return 3
+	if touchy and not gc_box_fill(edit pool:, edit rows:, edit box: next, value: 1):
+		let cleared=gc_box_clear(edit life:, edit pool:, edit rows:, edit box: added, edit trace:)
+		return 3
+	var prior=view.touchy
+	if touchy and prior.token!=0:
+		let left=gc_buffer_find(edit rows:, token: prior.token)
+		let right=gc_buffer_find(edit rows:, token: next.token)
+		let result=gc_look_same(edit rule:, before: left, after: right)
+		if result==2:
+			view.reset=true
+			let first=gc_box_clear(edit life:, edit pool:, edit rows:, edit box: added, edit trace:)
+			let second=gc_box_clear(edit life:, edit pool:, edit rows:, edit box: next, edit trace:)
+			return 2
+	view.serial+=1
+	view.camera=tick
+	view.touchy=next
+	var old=view.steady
+	view.steady=added
+	if view.reset:
+		view.emptied=view.serial
+		view.reset=false
+	let released=gc_box_clear(edit life:, edit pool:, edit rows:, edit box: prior, edit trace:)
+	let cleared=gc_box_clear(edit life:, edit pool:, edit rows:, edit box: old, edit trace:)
+	return 0

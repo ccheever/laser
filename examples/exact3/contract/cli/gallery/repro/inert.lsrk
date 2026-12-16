@@ -1,0 +1,5 @@
+from "shared.lsrk" import CliCachedFileUnit
+
+// The inert queries start at each component in the pinned syntax file.
+pub fn cli_inert_components(unit: CliCachedFileUnit) -> u32:
+	return unit.file.components.len

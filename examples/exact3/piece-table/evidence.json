@@ -14,25 +14,25 @@
       "targets_verified": 2,
       "verified_port": {
         "native64": {
-          "approved": 1195,
-          "total": 2091,
-          "residual": 896
+          "approved": 1211,
+          "total": 2145,
+          "residual": 934
         },
         "wasm32": {
-          "approved": 1195,
-          "total": 2091,
-          "residual": 896
+          "approved": 1211,
+          "total": 2145,
+          "residual": 934
         }
       },
       "native_port": {
-        "approved": 1195,
-        "total": 2091,
-        "residual": 896
+        "approved": 1211,
+        "total": 2145,
+        "residual": 934
       },
       "wasm_replay": {
-        "approved": 1689,
-        "total": 2596,
-        "residual": 907
+        "approved": 1737,
+        "total": 2682,
+        "residual": 945
       }
     },
     "2": {
@@ -60,16 +60,20 @@
         "failed": 0,
         "failures": []
       },
-      "vectors": 287,
-      "passed": 308,
+      "vectors": 319,
+      "passed": 340,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
       ],
-      "wasm_passed": 308,
+      "wasm_passed": 340,
       "additional_native": [
+        "large 20000 rows matched",
+        "large 100000 rows matched",
+        "large 20000 growths matched",
         "piece-table adapter calls matched the reference and crossed the K ABI",
+        "runtime substituted mask 127",
         "piece-table adapter propagated substituted K results for every runtime entry",
         "1112064 Unicode scalar blank tests matched",
         "1000000 TOML diagnostic comparisons matched",
@@ -88,7 +92,7 @@
         "602 revisions matched failures, checked limits and 4816 owners",
         "1000 classifications matched"
       ],
-      "refused": 23,
+      "refused": 25,
       "mutations": [
         "extension",
         "lexical",
@@ -112,7 +116,9 @@
         "fold_base_gt",
         "blank_cr",
         "blank_hair",
-        "empty_radix"
+        "empty_radix",
+        "piece_table",
+        "min_i128"
       ]
     },
     "3": {
@@ -126,12 +132,12 @@
           "failed": 0
         },
         {
-          "passed": 20,
-          "failed": 0
-        },
-        {
           "passed": 1,
           "failed": 3
+        },
+        {
+          "passed": 20,
+          "failed": 0
         },
         {
           "passed": 18,
@@ -184,5 +190,15 @@
       "control_match": true,
       "check_exit": 2
     }
-  }
+  },
+  "runtime_substituted": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+  ],
+  "mutation_inputs_sha256": "e21aa07ffb21bc60244d65a69965c00022a36f002b833ceb1b74cd015bce3a52"
 }

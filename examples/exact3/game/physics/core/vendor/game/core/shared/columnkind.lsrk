@@ -1,0 +1,49 @@
+from "kind.lsrk" import GsRegistration, gs_kind_empty, gs_kind_install
+from "page_layout.lsrk" import gs_page_layout
+
+// The game declares these once, in list order. Body 1 saved Copy,
+// 2 saved Clone, 3 derived Copy, 4 derived Clone. Clone and drop glue
+// are independent, including for ManuallyDrop. MAX denotes no shape.
+pub record GcColumnSpec:
+	id: u64
+	body: u32
+	stride: u64
+	alignment: u64
+	drops: bool
+	shape: u32
+
+pub record GcColumnKind:
+	item: GsRegistration
+	shape: u32
+
+pub fn gc_column_unbound() -> GcColumnKind:
+	return GcColumnKind(item: gs_kind_empty(), shape: 4294967295)
+
+// ColumnEntry.kind takes its type from the declaration, never from a
+// save. Compute the layout for the requested page size before installing
+// a descriptor. On failure the previous descriptor stays readable.
+pub fn gc_column_kind(entry: GcColumnSpec, rows: u32, ceiling: u64, edit result: GcColumnKind) -> bool:
+	if entry.body<1 or entry.body>4: return false
+	let derived=entry.body>=3
+	if derived!=(entry.shape==4294967295): return false
+	let owned=entry.body==2 or entry.body==4
+	var layout: FixedArray[u64, 3]=fixed_new()
+	if not gs_page_layout(rows:, stride: entry.stride, alignment: entry.alignment, ceiling:, edit result: layout.as_mut_slice()): return false
+	var item=gs_kind_empty()
+	if not gs_kind_install(edit item:, id: entry.id, stride: entry.stride, rows:, class: as_u32(derived), owned: as_u32(owned), drops: as_u32(entry.drops), codec: as_u32(not derived), layout: layout.as_slice()): return false
+	result=GcColumnKind(item:, shape: entry.shape)
+	return true
+
+// Schema.kinds builds one private directory per list. Publish only the
+// returned prefix once every list succeeds. MAX means discard the build.
+pub fn gc_column_kinds(edit specs: Arena[GcColumnSpec], count, rows: u32, ceiling: u64, edit kinds: Arena[GcColumnKind]) -> u32:
+	facets no_gc, fuel
+	if count>specs.len: return 4294967295
+	for i in 0..<count:
+		var result=gc_column_unbound()
+		if not gc_column_kind(entry: specs.at(i), rows:, ceiling:, edit result:): return 4294967295
+		if i<kinds.len:
+			kinds[i]=result
+		else:
+			if not kinds.push(result): return 4294967295
+	return count

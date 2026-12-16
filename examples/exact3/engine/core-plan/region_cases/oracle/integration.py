@@ -7,7 +7,6 @@ import re
 import shlex
 import subprocess
 from observe import inventory
-from adapter.trace_calls import DEFAULTS
 
 COMMAND = ['cargo','test','--offline','--locked','--no-fail-fast',
            '-p','exact-core-plan','-p','exact-core-cost','--','--test-threads=1','--show-output']
@@ -96,33 +95,49 @@ def bypass(work,tree,env,rows,after):
         for name in calls[case]:
             witnesses.setdefault(name,case)
     witnesses.update(required)
-    refused = 0
-    for name,case in sorted(witnesses.items()):
+    def attempt(name, case, stage, stock_nan=False):
         binary = targets[case]
         args = ['--exact',case,'--test-threads=1','--show-output']
-        config = dict(env,CP_CASE_SKIP=name,CP_CASE_TRACE=case)
+        config = dict(env,CP_CASE_TRACE=case)
+        if stage:
+            config['CP_CASE_'+stage] = name
+        if stock_nan:
+            config['CP_CASE_STOCK_NAN'] = '1'
+        label = ('stock_' if stock_nan else '')+(stage or 'intact').lower()
         status,out = run_cargo([binaries[binary],*args],tree/'engine/core-plan',
-                               config,work/(name+'.log'))
-        skipped = f'@skipped {name}' in out.splitlines()
-        result = re.search(r'^test (.*?) \.\.\. (ok|FAILED)$',out,re.M)
-        missing = False
-        try:
-            require_calls({case:re.findall(r'^@returned (\S+)',out,re.M)},{name:case})
-        except ValueError:
-            missing = True
-        # Check the equal-answer fault too. Preserve the original test
-        # outcome and every other entry in its trace.
-        try:
-            require_calls({case:set(calls[case])-{name}},{name:case})
-        except ValueError:
-            refused += 1
-        valid = (skipped and missing and result is not None and result[1]==case
-                 and (status,result[2]) in ((101,'FAILED'),(0,'ok')))
-        if name in DEFAULTS:
-            valid = valid and status==101
-        rows.append(dict(seed='bypass '+name,command=shlex.join([binary,*args]),exit=status,
-                         mutation_refused=valid,missing_return=missing,skipped=skipped))
-    after['bypasses'] = dict(entries=len(witnesses),missing_receipts_refused=refused,
-        early_returns_refused=sum(r['mutation_refused'] for r in rows if 'mutation_refused' in r))
-    assert len(witnesses)==refused==after['bypasses']['early_returns_refused'], [
-        r['seed'] for r in rows if r.get('mutation_refused') is False]
+                               config,work/(label+'_'+name+'.log'))
+        lines = set(out.splitlines())
+        received = f'@returned {name}' in lines
+        changed = f'@changed {name}' in lines
+        skipped = f'@skipped {name}' in lines
+        fallback = f'@stock {name}' in lines
+        results = re.findall(r'^test (.*?) \.\.\. (ok|FAILED)$',out,re.M)
+        assert received == (stage!='SKIP') and skipped == (stage=='SKIP'), (label,name)
+        assert changed == (stage=='AFTER') and fallback == stock_nan, (label,name)
+        assert (status,results) in [(101,[(case,'FAILED')]),(0,[(case,'ok')])], (label,name)
+        row = dict(seed=label+' '+name,command=shlex.join([binary,*args]),exit=status,
+                   returned=received,changed=changed,skipped=skipped,stock_answer=fallback)
+        rows.append(row)
+        if not stock_nan:
+            row['mutation_refused'] = status==101
+        return status==101
+
+    # A passing test is NEVER a refusal. Require both an early return
+    # and a replacement after the successful native call to fail it.
+    results = {stage:[] for stage in ('SKIP','AFTER')}
+    for name,case in sorted(witnesses.items()):
+        for stage,failed in results.items():
+            if not attempt(name,case,stage):
+                failed.append(name)
+    # Red-team the same after-call challenge with the original Rust body.
+    # The case must still pass despite the wrong K answer. Such an adapter
+    # would violate the check above, even though it logged a K return.
+    case = witnesses['ce_one_nan']
+    stock_intact = attempt('ce_one_nan',case,None,True)
+    stock_changed = attempt('ce_one_nan',case,'AFTER',True)
+    assert not stock_intact and not stock_changed, 'Rust substitution control did not preserve the answer'
+    after['bypasses'] = dict(entries=len(witnesses),
+        early_returns_refused=len(witnesses)-len(results['SKIP']),
+        after_call_changes_refused=len(witnesses)-len(results['AFTER']),
+        rust_fallback_detected='ce_one_nan' not in results['AFTER'])
+    assert not any(results.values()), results

@@ -1,0 +1,104 @@
+from "api.lsrk" import KsEnv, KsRect, KsDimension, KsRowValue, KsPaintRow, KsPackedColor, ks_env_hooks, ks_env_hook_term, ks_env_hook_decode, ks_env_hook_css, ks_env_hook_resolve, ks_env_region_substitution, ks_env_region_css, ks_env_root_font_readers, ks_environment_new, ks_dimension_new, ks_relative_unit_px, ks_metrics_override, ks_paint_row
+
+@export_abi
+pub fn test_env_session() -> bool:
+	facets fuel
+	let linked=ks_env_hooks(6)
+	if linked!=7 or ks_env_hooks(linked)!=7: return false
+	if ks_env_hook_term(state: 6,name: b"viewport-segment-right",x: b"1",y: b"0",count: 2)!=5: return false
+	if ks_env_hook_term(state: linked,name: b"viewport-segment-right",x: b"1",y: b"0",count: 2)!=0x07050001: return false
+	let bad=ks_env_hook_decode(state: 6,kind: 13,plus: 0,x: 1,y: 0)
+	if bad.tag!=10: return false
+	let d=ks_env_hook_decode(state: linked,kind: 13,plus: 0,x: 1,y: 0)
+	if d.tag!=7 or d.kind!=5 or d.x!=1 or d.y!=0: return false
+	for k in 8..<14:
+		let corner=ks_env_hook_decode(state: linked,kind: k,plus: 0x3f800000,x: 14,y: 15)
+		if corner.tag!=7 or corner.kind!=k-8 or corner.x!=14 or corner.y!=15 or corner.aBits!=0x3f800000: return false
+	if ks_env_hook_decode(state: linked,kind: 8,plus: 0,x: 16,y: 15).tag!=10: return false
+	var dst: FixedArray[u8,90]=fixed_new()
+	if ks_env_hook_css(state: 6,d:,edit dst: dst.as_mut_slice())!=0: return false
+	if ks_env_hook_css(state: linked,d: bad,edit dst: dst.as_mut_slice())!= -1: return false
+	let want=b"env(viewport-segment-right 1 0)"
+	if ks_env_hook_css(state: linked,d:,edit dst: dst.as_mut_slice())!=31: return false
+	if not dst.as_slice().eq_at(0,want): return false
+	var arena: FixedArray[KsRect,2]=fixed_new()
+	var e=ks_environment_new(top: 0,right: 0,bottom: 0,left: 0)
+	var sample: FixedArray[u64,1]=fixed_new()
+	if ks_env_hook_resolve(state: linked,e:,arena: arena.as_slice(),d:,edit sample: sample.as_mut_slice()): return false
+	arena[1]=KsRect(xBits: 0x4b800000,yBits: 0,widthBits: 0x3f800000,heightBits: 0)
+	e.segments=0
+	e.cols=2
+	if ks_env_hook_resolve(state: 6,e:,arena: arena.as_slice(),d:,edit sample: sample.as_mut_slice()): return false
+	if ks_env_hook_resolve(state: linked,e:,arena: arena.as_slice(),d:,edit sample: sample.as_mut_slice().take_mut(0)): return false
+	var wrong=d
+	wrong.kind=6
+	if ks_env_hook_resolve(state: linked,e:,arena: arena.as_slice(),d: wrong,edit sample: sample.as_mut_slice()): return false
+	wrong=d
+	wrong.tag=2
+	if ks_env_hook_css(state: linked,d: wrong,edit dst: dst.as_mut_slice())!= -1: return false
+	if ks_env_hook_resolve(state: linked,e:,arena: arena.as_slice(),d: wrong,edit sample: sample.as_mut_slice()): return false
+	if not ks_env_hook_resolve(state: linked,e:,arena: arena.as_slice(),d:,edit sample: sample.as_mut_slice()): return false
+	return sample[0]==f64_to_bits(16777217.0)
+
+@export_abi
+pub fn test_env_regions() -> bool:
+	facets fuel
+	var words: FixedArray[u32,20]=fixed_new()
+	var e=ks_environment_new(top: 0x40000000,right: 0,bottom: 0,left: 0)
+	var d=ks_dimension_new()
+	d.tag=5
+	d.aBits=0x3f800000
+	let inset=ks_env_region_substitution(e:,words: words.as_slice(),d:)
+	if inset.tag!=2 or inset.aBits!=0x40400000: return false
+	d.tag=6
+	d.kind=1
+	if ks_env_region_substitution(e:,words: words.as_slice(),d:).aBits!=0x40400000: return false
+	e.regions=0
+	words[4]=0x40400000
+	let region=ks_env_region_substitution(e:,words: words.as_slice(),d:)
+	if region.tag!=2 or region.aBits!=0x40800000: return false
+	if ks_env_region_substitution(e:,words: words.as_slice().take(4),d:).tag!=10: return false
+	d.tag=7
+	if ks_env_region_substitution(e:,words: words.as_slice(),d:).tag!=7: return false
+	var buf: FixedArray[u8,128]=fixed_new()
+	var stack: FixedArray[u8,16]=fixed_new()
+	let css=b"calc(env(-exact-layout-margins-inset-top) + 1px)"
+	let want=b"calc(env(safe-area-inset-top) + 1px)"
+	let n=ks_env_region_css(text: css,edit stack: stack.as_mut_slice(),edit dst: buf.as_mut_slice())
+	return n==as_u64(want.len) and buf.as_slice().eq_at(0,want)
+
+@export_abi
+pub fn test_env_readers() -> bool:
+	var rows: FixedArray[KsRowValue,256]=fixed_new()
+	var mask: FixedArray[u64,4]=fixed_new()
+	var dst: FixedArray[u64,4]=fixed_new()
+	rows[37]=KsRowValue(tag: 33,payload: 0,bits: 2)
+	rows[38]=KsRowValue(tag: 33,payload: 0,bits: 1)
+	rows[127]=KsRowValue(tag: 28,payload: 9,bits: 3)
+	rows[255]=KsRowValue(tag: 28,payload: 9,bits: 2)
+	mask[0]=0x6000000000
+	mask[1]=0x8000000000000000
+	if ks_env_root_font_readers(mask: mask.as_slice(),rows: rows.as_slice(),edit dst: dst.as_mut_slice())!=1: return false
+	return dst[0]==0x2000000000 and dst[1]==mask[1] and dst[2]==0 and dst[3]==0
+
+@export_abi
+pub fn test_env_metric_roles() -> bool:
+	facets fuel
+	let x=ks_relative_unit_px(tag: 0,id: 0,root: 0x41800000,reference: 0,device: 0,sample: 0,n: 0x3f000000)
+	if x!=0x41000000: return false
+	var dst: FixedArray[u8,64]=fixed_new()
+	var rows: FixedArray[KsPaintRow,2]=fixed_new()
+	var absent: FixedArray[KsPaintRow,1]=fixed_new()
+	let fixed=KsPackedColor(tag: 0,bits: 0xff)
+	let first=b"grouped-card-fill"
+	let second=b"grouped-separator"
+	rows[0]=ks_paint_row(tag: 2,id: 24,value: fixed)
+	rows[1]=ks_paint_row(tag: 2,id: 17,value: fixed)
+	if ks_metrics_override(column: 2,name: first,rows: absent.as_slice(),edit dst: dst.as_mut_slice())!=0: return false
+	if ks_metrics_override(column: 2,name: second,rows: absent.as_slice(),edit dst: dst.as_mut_slice())!=0: return false
+	if ks_metrics_override(column: 1,name: second,rows: rows.as_slice(),edit dst: dst.as_mut_slice())!=0: return false
+	let role=b"-exact-secondary-grouped-background"
+	if ks_metrics_override(column: 2,name: first,rows: rows.as_slice(),edit dst: dst.as_mut_slice())!=as_u64(role.len): return false
+	if not dst.as_slice().eq_at(0,role): return false
+	if ks_metrics_override(column: 2,name: second,rows: rows.as_slice(),edit dst: dst.as_mut_slice())!=16: return false
+	return dst.as_slice().eq_at(0,b"-exact-separator")

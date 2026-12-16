@@ -4,9 +4,11 @@ import re
 from .overlay import install
 from .decoders import compare
 from . import bypass
+from shared import check_columns
 
 
 def integrated(lane, work, run):
+    columns = check_columns(work, run)
     # The stock oracle and the overlay have crates with identical names.
     # Keep their build artifacts separate through the last rustdoc invocation.
     os.environ['CARGO_TARGET_DIR'] = str(lane/'scratch/store-integrated-target')
@@ -42,4 +44,4 @@ def integrated(lane, work, run):
     for p in counts.values():
         assert p['passed'] and not p['failed']
     probes = bypass.check(work, game, entries, output, expected, run)
-    return dict(release_check='passed', generated=generated, bypass=probes, scope='Operations identified by group ledgers and bypass entries. Unported Rust bodies remain linked.', tests=counts)
+    return dict(release_check='passed', column_roots=columns, generated=generated, bypass=probes, scope='Operations identified by group ledgers and bypass entries. Unported Rust bodies remain linked.', tests=counts)

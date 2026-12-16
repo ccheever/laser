@@ -1,0 +1,36 @@
+// An empty window, absent inset, truncated destination or extra component
+// cannot publish a marker. A real rotation needs a new complete reading.
+pub fn test_missing_window_or_insets() -> bool:
+	var frame: FixedArray[u64,9]=fixed_new()
+	var dst: FixedArray[u64,5]=fixed_new()
+	dst[0]=17
+	if at_admission_marker(frame: frame.as_slice().take(0), padded: true, arm: true, edit dst: dst.as_mut_slice()): return false
+	if at_admission_marker(frame: frame.as_slice().take(7), padded: false, arm: true, edit dst: dst.as_mut_slice()): return false
+	if at_admission_marker(frame: frame.as_slice(), padded: true, arm: true, edit dst: dst.as_mut_slice()): return false
+	if dst[0]!=17: return false
+	return at_admission_marker(frame: frame.as_slice().take(8), padded: true, arm: true, edit dst: dst.as_mut_slice())
+
+pub fn test_short_marker() -> bool:
+	var frame: FixedArray[u64,8]=fixed_new()
+	var dst: FixedArray[u64,3]=fixed_new()
+	dst[0]=17
+	return not at_admission_marker(frame: frame.as_slice(), padded: true, arm: true, edit dst: dst.as_mut_slice()) and dst[0]==17
+
+// Exercise invalid operations and the signalling/quiet priority tie
+// independently of the architecture running this fixed replay.
+pub fn test_marker_special_operands() -> bool:
+	let inf: u64=0x7ff0000000000000
+	let neg: u64=0xfff0000000000000
+	let quiet: u64=0x7ff8000000000000
+	let other: u64=0xfff8000000000000
+	if at_admission_coordinate(a: inf, b: neg, subtract: false, arm: true)!=quiet: return false
+	if at_admission_coordinate(a: inf, b: neg, subtract: false, arm: false)!=other: return false
+	if at_admission_coordinate(a: inf, b: inf, subtract: true, arm: true)!=quiet: return false
+	if at_admission_coordinate(a: neg, b: neg, subtract: true, arm: false)!=other: return false
+	if at_admission_coordinate(a: neg, b: neg, subtract: false, arm: true)!=neg: return false
+	if at_admission_coordinate(a: inf, b: neg, subtract: true, arm: false)!=inf: return false
+	if at_admission_coordinate(a: quiet, b: neg+1, subtract: true, arm: true)!=other+1: return false
+	if at_admission_coordinate(a: quiet, b: neg+1, subtract: true, arm: false)!=quiet: return false
+	if at_admission_coordinate(a: inf+2, b: neg+1, subtract: true, arm: true)!=quiet+2: return false
+	if at_admission_coordinate(a: quiet+2, b: other, subtract: false, arm: true)!=quiet+2: return false
+	return at_admission_coordinate(a: other+2, b: inf, subtract: false, arm: true)==other+2

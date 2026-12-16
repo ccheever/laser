@@ -3,3 +3,8 @@ decimal.lsrk	100	6	"<"	"<="	Only e=0 changes branches. Shifting either normalize
 lists.lsrk	114	7	"mid>n"	"false"	Only an incomplete left run changes mid. In both cases hi=n and j>=hi throughout, so each of the n-lo iterations copies i before i can reach either mid.
 redirect.lsrk	46	61	"false"	"true"	loc_canonical reads legacy only in (not legacy and not frag). This call always passes frag=true.
 strings.lsrk	146	16	">="	">"	Only 0xc0 distinguishes the predicates. ce_length takes validated UTF-8, where that lead byte is forbidden.
+traps.lsrk	54	69	"false"	"true"	The writer's error is sticky (ce_byte and ce_copy refuse once w.err is set). After the failed put the next statement, ce_uint with width 1, writes at least one byte, fails and returns false, so ce_leaf still returns false with the same w.err.
+traps.lsrk	138	63	"false"	"true"	The writer's error is sticky. After ce_debug_string fails, the remaining statement is ce_put of " }", which fails on the set w.err, so ce_debug_leaf still returns false with the same error.
+traps.lsrk	147	78	"false"	"true"	The writer's error is sticky. After the failed put, ce_site_debug starts with ce_named, whose ce_copy refuses on the set w.err even for an empty name, so ce_debug_cause still returns false with the same error.
+lib.lsrk	231	87	"false"	"true"	The writer's error is sticky. After the failed put the next statement, ce_uint with width 1, writes at least one byte, fails and returns false, so ce_debug_trap still returns false with the same w.err.
+lib.lsrk	233	75	"false"	"true"	The writer's error is sticky. After the failed put the next statement, ce_uint with width 1, writes at least one byte, fails and returns false, so ce_debug_trap still returns false with the same w.err.

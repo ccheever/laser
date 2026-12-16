@@ -113,17 +113,21 @@ fn plan_list_length_violation(tables: Arena[PlanTable], cells: Arena[u64], data:
 
 fn plan_pagination(tables: Arena[PlanTable], cells: Arena[u64], data: Slice[u8], resource: u32) -> u32:
 	facets no_gc, fuel
-	var lo: u32=0
-	var hi=tables.at(PLAN_TABLE_RESOURCE_PAGES).rows
-	while lo<hi:
-		let mid=lo+(hi-lo)/2
+	// Match slice::binary_search_by_key even for unsorted input.
+	var size=tables.at(PLAN_TABLE_RESOURCE_PAGES).rows
+	if size==0: return PLAN_NONE
+	var base: u32=0
+	// Each probe rounds size/2 up. Any nonempty u32 count reaches 1 in 32 steps.
+	for probe in 0..<32:
+		if size<2: break
+		let half=size/2
+		let mid=base+half
 		let p=plan_resource_pages_read(t: tables.at(PLAN_TABLE_RESOURCE_PAGES), cells:, data:, id: mid)
-		if p.resource<=resource: lo=mid+1
-		else: hi=mid
-	if lo==0: return PLAN_NONE
-	let row=plan_resource_pages_read(t: tables.at(PLAN_TABLE_RESOURCE_PAGES), cells:, data:, id: lo-1)
+		if p.resource<=resource: base=mid
+		size-=half
+	let row=plan_resource_pages_read(t: tables.at(PLAN_TABLE_RESOURCE_PAGES), cells:, data:, id: base)
 	if row.resource!=resource: return PLAN_NONE
-	return lo-1
+	return base
 
 fn plan_persistable(tables: Arena[PlanTable], cells: Arena[u64], data: Slice[u8], ty: u32) -> bool:
 	let t=plan_types_read(t: tables.at(PLAN_TABLE_TYPES), cells:, data:, id: ty)

@@ -6,5 +6,4 @@ from "types.lsrk" import SesCapability, SesSpan, SesSent, SesCheckpoint, SesHeld
 from "types.lsrk" import SesRevisions
 from "waits.lsrk" import ses_presented
 from "carriers.lsrk" import ses_carrier_owned
-from "types.lsrk" import SesAcceptedEdit
-from "host_edits.lsrk" import ses_host_argument
+from "host_edits.lsrk" import SesHostVisit, SesHostLink, ses_host_argument, ses_host_link

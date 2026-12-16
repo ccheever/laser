@@ -1,0 +1,104 @@
+pub fn test_at_growth() -> bool:
+	facets fuel
+	if at_packages_grow(cap: 0x7fffffff)!=0xfffffffe: return false
+	if at_packages_grow(cap: 0x80000000)!=0xffffffff: return false
+	return at_packages_grow(cap: 0xffffffff)==0xffffffff
+
+pub fn test_at_visits() -> bool:
+	facets fuel
+	var slots: FixedArray[u64,4]=fixed_new()
+	var q: FixedArray[u64,3]=fixed_new()
+	q[0]=1
+	if at_packages_visit(path: b"a", prior: b"", edit slots: slots.as_mut_slice(), edit q: q.as_mut_slice())!=0: return false
+	q[0]=2
+	if at_packages_visit(path: b"e", prior: b"", edit slots: slots.as_mut_slice(), edit q: q.as_mut_slice())!=2 or q[1]!=1: return false
+	if at_packages_visit(path: b"e", prior: b"a", edit slots: slots.as_mut_slice(), edit q: q.as_mut_slice())!=0: return false
+	q[1]=0
+	if at_packages_visit(path: b"a", prior: b"", edit slots: slots.as_mut_slice(), edit q: q.as_mut_slice())!=2: return false
+	if at_packages_visit(path: b"a", prior: b"a", edit slots: slots.as_mut_slice(), edit q: q.as_mut_slice())!=1: return false
+	q[1]=0
+	q[0]=3
+	return at_packages_visit(path: b"b", prior: b"", edit slots: slots.as_mut_slice(), edit q: q.as_mut_slice())==3
+
+pub fn test_at_live_walk() -> bool:
+	facets fuel
+	var q: FixedArray[u64,9]=fixed_new()
+	var d: FixedArray[u8,80]=fixed_new()
+	let s=b"\x02\x00\x00\x00/a\x0d\x00\x00\x00/a/Frameworks\x02\x00\x00\x00/a\x00\x00\x00\x00"
+	let t=b"\x02\x00\x00\x00/a\x0e\x00\x00\x00/a/FrameworksX\x02\x00\x00\x00/a\x00\x00\x00\x00"
+	q[0]=7
+	if at_discover_swift_sources(generation: 7, s:, edit req: q.as_mut_slice(), edit dst: d.as_mut_slice())!=0 or q[2]!=1: return false
+	if at_discover_swift_sources(generation: 7, s:, edit req: q.as_mut_slice(), edit dst: d.as_mut_slice())!=AT_PACKAGES_INVALID: return false
+	q[8]=1
+	q[2]=9
+	q[3]=1
+	q[4]=1
+	if at_discover_swift_sources(generation: 7, s:, edit req: q.as_mut_slice(), edit dst: d.as_mut_slice())!=0 or q[2]!=6: return false
+	q[8]=2
+	q[2]=9
+	if at_discover_swift_sources(generation: 7, s: t, edit req: q.as_mut_slice(), edit dst: d.as_mut_slice())!=0 or q[2]!=10: return false
+	q[8]=3
+	q[2]=9
+	q[4]=0
+	if at_discover_swift_sources(generation: 7, s:, edit req: q.as_mut_slice(), edit dst: d.as_mut_slice())!=0 or q[2]!=10: return false
+	q[8]=4
+	q[2]=8
+	return at_packages_entries(generation: 7, s:, edit req: q.as_mut_slice(), edit dst: d.as_mut_slice())==34 and q[7]==7 and d.as_slice().eq_at(0,b"/a/Frameworks may not be a symlink")
+
+pub fn test_at_stream() -> bool:
+	facets fuel
+	var q: FixedArray[u64,16]=fixed_new()
+	var d: FixedArray[u8,100]=fixed_new()
+	q[0]=7
+	if at_packages_interfaces(generation: 7, log: b"", edit req: q.as_mut_slice(), edit dst: d.as_mut_slice())!=7 or q[2]!=6: return false
+	if at_packages_interfaces(generation: 7, log: b"", edit req: q.as_mut_slice(), edit dst: d.as_mut_slice())!=AT_PACKAGES_INVALID: return false
+	q[8]=1
+	q[2]=8
+	q[6]=16384
+	q[10]=4
+	if at_packages_interfaces(generation: 7, log: b"", edit req: q.as_mut_slice(), edit dst: d.as_mut_slice())!=0 or q[2]!=8 or q[13]!=0: return false
+	q[8]=2
+	q[10]=0
+	q[9]=2
+	q[13]=0xffffffff
+	q[14]=0xffffffff
+	if at_packages_interfaces(generation: 7, log: b"hi", edit req: q.as_mut_slice(), edit dst: d.as_mut_slice())!=0 or q[4]!=4 or q[13]!=0x100000001: return false
+	q[8]=3
+	q[12]=1
+	if at_packages_interfaces(generation: 7, log: b"hihi", edit req: q.as_mut_slice(), edit dst: d.as_mut_slice())!=0 or q[15]!=0: return false
+	q[8]=4
+	if at_packages_interfaces(generation: 7, log: b"hiha", edit req: q.as_mut_slice(), edit dst: d.as_mut_slice())!=0 or q[15]!=1: return false
+	q[8]=5
+	q[2]=13
+	q[12]=2
+	q[13]=0xfffffffe
+	q[9]=1
+	if at_packages_interfaces(generation: 7, log: b"", edit req: q.as_mut_slice(), edit dst: d.as_mut_slice())!=0 or q[6]!=2: return false
+	q[8]=6
+	q[9]=2
+	return at_packages_interfaces(generation: 7, log: b"", edit req: q.as_mut_slice(), edit dst: d.as_mut_slice())==0 and q[2]==3 and q[5]==0x100000001
+
+pub fn test_at_path_page() -> bool:
+	facets fuel
+	var q: FixedArray[u64,10]=fixed_new()
+	var d: FixedArray[u8,16]=fixed_new()
+	q[0]=7
+	q[2]=9
+	q[3]=2
+	let s=b"\x01\x00\x00\x00/\x01\x00\x00\x00x\x08\x00\x00\x00/y.swift\x00\x00\x00\x00"
+	d[0]=222
+	if at_discover_swift_sources(generation: 7, s:, edit req: q.as_mut_slice().take_mut(9), edit dst: d.as_mut_slice().take_mut(11))!=-12 or d[0]!=222 or q[1]!=0: return false
+	if at_discover_swift_sources(generation: 7, s:, edit req: q.as_mut_slice().take_mut(9), edit dst: d.as_mut_slice())!=12 or not d.as_slice().eq_at(4,b"/y.swift"): return false
+	q[2]=8
+	q[8]=1
+	q[3]=0
+	if at_packages_entries(generation: 7, s:, edit req: q.as_mut_slice().take_mut(9), edit dst: d.as_mut_slice())!=5 or d[4]!=120: return false
+	let page=b"\x01\x00\x00\x00x\x02\x00\x00\x00/y"
+	q[9]=2
+	q[8]=2
+	if at_packages_entries(generation: 7, s: page, edit req: q.as_mut_slice(), edit dst: d.as_mut_slice())!=AT_PACKAGES_INVALID: return false
+	q[2]=0
+	if at_packages_entries(generation: 8, s: page, edit req: q.as_mut_slice(), edit dst: d.as_mut_slice())!=AT_PACKAGES_INVALID: return false
+	if at_packages_entries(generation: 7, s: page.take(10), edit req: q.as_mut_slice(), edit dst: d.as_mut_slice())!=AT_PACKAGES_INVALID: return false
+	if at_packages_entries(generation: 7, s: page, edit req: q.as_mut_slice(), edit dst: d.as_mut_slice().take_mut(15))!=-16 or d[4]!=120: return false
+	return at_packages_entries(generation: 7, s: page, edit req: q.as_mut_slice(), edit dst: d.as_mut_slice())==16 and d[0]==4 and d[4]==1 and d[8]==9 and d[12]==2

@@ -75,7 +75,7 @@ fn call(mut f: impl FnMut(&mut [u8]) -> i64) -> Result<Vec<u8>, i64> {
     let mut dst = vec![0; 256];
     loop {
         match f(&mut dst) {
-            -1 => dst.resize(dst.len().checked_mul(2).unwrap(), 0),
+            -1 => dst.resize(crate::store::grow(dst.len()), 0),
             n if n < 0 => return Err(n),
             n => {
                 dst.truncate(usize::try_from(n).unwrap());
@@ -83,6 +83,9 @@ fn call(mut f: impl FnMut(&mut [u8]) -> i64) -> Result<Vec<u8>, i64> {
             }
         }
     }
+}
+fn message(code: u32, v: &str) -> String {
+    text(bytes(|d| k::oa_message(code, v.as_bytes(), d).unwrap()))
 }
 fn text(data: Vec<u8>) -> String {
     String::from_utf8(data).unwrap()
@@ -101,11 +104,7 @@ pub fn base64url_decode(input: &str) -> Result<Vec<u8>, OAuthError> {
 pub fn pkce_s256_challenge(verifier: &str) -> Result<String, OAuthError> {
     call(|d| k::oa_pkce_s256_challenge(verifier.as_bytes(), d).unwrap())
         .map(text)
-        .map_err(|_| {
-            OAuthError::InvalidPkce(
-                "PKCE verifier must be 43..=128 RFC 7636 unreserved ASCII chars".into(),
-            )
-        })
+        .map_err(|_| OAuthError::InvalidPkce(message(4, "")))
 }
 pub fn validate_endpoint_origin(
     url: &str,
@@ -119,10 +118,7 @@ pub fn validate_endpoint_origin(
         field(&mut v, &g.port.to_string());
     }
     match k::oa_validate_endpoint_origin(url.as_bytes(), &v, lan).unwrap() {
-        -2 => Err(OAuthError::UngrantedOrigin(format!(
-            "scheme {} refused for {url}",
-            url.split("://").next().unwrap().to_ascii_lowercase()
-        ))),
+        -2 => Err(OAuthError::UngrantedOrigin(message(0, url))),
         n if n < 0 => Err(OAuthError::UngrantedOrigin(url.into())),
         n => Ok(grants
             .iter()
@@ -217,9 +213,7 @@ fn query(
     .map(text)
     .map_err(|n| {
         let key = params.keys().nth(usize::try_from(-3 - n).unwrap()).unwrap();
-        OAuthError::InvalidPkce(format!(
-            "extra_params may not override reserved OAuth parameter `{key}`"
-        ))
+        OAuthError::InvalidPkce(message(1, key))
     })
 }
 pub struct OAuthClient {
@@ -325,7 +319,7 @@ impl OAuthClient {
         let flags =
             u32::from(tokens.refresh_token.is_some()) | (u32::from(tokens.id_token.is_some()) << 1);
         let image = bytes(|d| {
-            check_epoch(
+            check_epoch(|checked| {
                 k::oa_tokens(
                     &mut self.words,
                     tokens.access_token.as_bytes(),
@@ -337,11 +331,11 @@ impl OAuthClient {
                     tokens.id_token.as_deref().unwrap_or_default().as_bytes(),
                     flags,
                     tokens.expires_at_secs as u64,
-                    cfg!(debug_assertions),
+                    checked,
                     d,
                 )
-                .unwrap(),
-            )
+                .unwrap()
+            })
         });
         // Decode the published image once for the public borrowed TokenSet.
         // No second credential image is retained after this call.
@@ -426,7 +420,7 @@ pub fn schema() -> ModuleSchema {
 impl L1Reducer for OAuthReducer {
     fn initial_state(&self) -> ReducerState {
         let mut state: Json = serde_json::from_slice(&bytes(|d| {
-            k::oa_reduce(&[], 0, 0, false, true, cfg!(debug_assertions), d).unwrap()
+            k::oa_reduce(&[], 0, 0, false, true, true, d).unwrap()
         }))
         .unwrap();
         ReducerState {
@@ -450,18 +444,18 @@ impl L1Reducer for OAuthReducer {
             return (next, vec![]);
         };
         let data = bytes(|d| {
-            check_epoch(
+            check_epoch(|checked| {
                 k::oa_reduce(
                     operation.as_bytes(),
                     state.session["epoch"].as_u64().unwrap_or_default(),
                     env.now_ms,
                     state.durable["hasRefresh"].as_bool().unwrap_or_default(),
                     false,
-                    cfg!(debug_assertions),
+                    checked,
                     d,
                 )
-                .unwrap(),
-            )
+                .unwrap()
+            })
         });
         if data.is_empty() {
             return (next, vec![]);
@@ -486,9 +480,13 @@ impl L1Reducer for OAuthReducer {
     }
 }
 
-fn check_epoch(size: i64) -> i64 {
+// No publication on -3. Apply this build's overflow policy, and retry
+// in wrapping mode only if Rust permits the overflow.
+fn check_epoch(mut encode: impl FnMut(bool) -> i64) -> i64 {
+    let size = encode(true);
     if size == -3 {
-        panic!("attempt to add with overflow")
+        let _ = std::hint::black_box(u64::MAX) + 1;
+        return encode(false);
     }
     size
 }

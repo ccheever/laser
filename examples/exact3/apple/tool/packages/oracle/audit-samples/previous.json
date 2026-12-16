@@ -1,0 +1,114 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "inputs": {
+    "cache.lsrk": "2e2d81abb2819c069237cc8817376f6dce1de931e03d974150c9ec6c54130552",
+    "calls.lsrk": "e59d01303ad6aca2c752cad542c271b2e83197bb5e9c6de70577380d6d1fe91d",
+    "check.sh": "92555d41a4765170e11ce193ef15bbb48f81fb7782314bdf5e5aa9d2dc3bd091",
+    "compile.lsrk": "414a6b8fd7763fcb36d44f3d348ac7f0d902aa893b55d76dc0df96e380b3d368",
+    "compiler_job.lsrk": "6896bc8d4cd8c50a468b8b45ccf4480d49ba60c942386f2e29c57d59b651524e",
+    "directory.lsrk": "108a983cfdada3a0d8e9d9d3bec74c8c8639d14fa7231aefe723130ea65d4b2a",
+    "frameworks.lsrk": "26910cbb6d0186a0f87f9a3a7c6a08672ce3bec5dd1269a84d35941487fb0247",
+    "hooks.lsrk": "494ce242535309af164decb339a569beb27b56ad3a8462e88a4157c072717f8f",
+    "images.lsrk": "97b156a45ead0aeeb592f3415169b8a7cbc3739bd92758545d929855c06eea19",
+    "interfaces.lsrk": "79f4ec3d8cdbeb246580f0930be0982f4022d464e526d71ff0a2aac96a9bb41b",
+    "layout.lsrk": "7712b0ad1b1d45516ea43f283678c49e0ea31ce764cd0e80333a6a225bff6e15",
+    "local.lsrk": "d6877174fe1b66cb99a79a76f2ccdc0b76b8e022120510192fa82b3228b5b66e",
+    "native.lsrk": "49569ce6e5aa7f92933e570d5e8140e4575025c888dab85135788655deb5cbe8",
+    "oracle/check.py": "16eced4298986831a08a79d31865db056025b82abf4d253d951405c8ca0ad137",
+    "oracle/command_bounds.lsrk": "d92973e3e9399d148e3142df469c7d9b5f1dc95d55db046cea3d00c40bab4283",
+    "oracle/decisions.py": "7b46ed5b2b2fbd4a16030ef4ddae2d6860e783f20a3df6cee65ffc815ac42403",
+    "oracle/directory.py": "57a855cac163ed71f05a7e4c18c85ce4a1a665911a5a856121b61c7800605b15",
+    "oracle/driver.tsv": "266de197d0ffaef34d2c51b3c4a5476138ff1a46130b0260e5197ee15d22ba29",
+    "oracle/image_bounds.lsrk": "9ca2c91e953163c3ac0e5a6c0e7cf9f8a932899bf4bb1d7d015ecc6c972e8291",
+    "oracle/images.tsv": "4d5367592ddbacaa769a4bbb8c915733bd51e077af7c331d407f3816897438ea",
+    "oracle/interfaces.py": "f4a0a65febc325006840427de98cbafd157ad93f86dc68463fcef933e32b4b9c",
+    "oracle/live_bounds.lsrk": "eb71552d49eeab6988dadf2d687738391a03372682c777920f51ddc633174a19",
+    "oracle/loans.lsrk": "af62dcffd5761d6c38b84a1d4d543a9d5f7d75de798925474d9e8096fe0b8e8c",
+    "oracle/native_bounds.lsrk": "146c84e81a4cf0ac1963694568744cb91d72113ab793f2c0b132ce82caa206db",
+    "oracle/ownership.tsv": "d5a90e42ca313e4cff82ac26e6bc5b3bc107fa922b0bfb5024dc9abeee7fddc4",
+    "oracle/paths.tsv": "17b6dae2d6ea0c6601445f02250f873b9b52202adcc78a7bac838ac378c9f43b",
+    "oracle/provider_bounds.lsrk": "bb90d4fe23c3930dcfc3631dd9f01c68c292f7c2e9b758baf66d3f96b1ab5bfd",
+    "oracle/reference.py": "e49a2f8582c7b9acd67117424865dec4ba35bdedced1ee552f56d066806262ad",
+    "oracle/refusals.lsrk": "8297bf61047def6c225dea48f07b146d4d5eac57ff88076a9c467bdb6bcd3c23",
+    "oracle/requested_bounds.lsrk": "a9259f5bb046ae02aa26816d6816ccb419b7b23b8b8a4ed933d5a292c494ace7",
+    "oracle/samples.py": "dfd4abca3e4ba5b5cb2862e8cb7bcdb745008b156865ae7c4fe9f3d70af51b55",
+    "oracle/sdk_bounds.lsrk": "289e618e789c5698f5a054c578a8e12318d2530f4ffcfa73e8ec4e60835d03f1",
+    "oracle/stage.tsv": "78e158aaf272b627d19866c5ae1518e8859034d022cd8e162a1579d32b86310d",
+    "oracle/sweep.sh": "9e255b7292cfa35f667e2d019bfe74d5ac11a96797b5678c883ff333a4eddc6e",
+    "oracle/vectors.tsv": "ac7cba0f13bcf4d8fbff3560955f32903b6eaec61e5da9138de46aeb9fcecbb7",
+    "oracle/wasm.js": "dc73824f3352f2de1b45613750ebb75ee30ff371c42cc5b14bf0cbee0b35f7dd",
+    "order": "3adfa6d9a268ed242c60337fdb984382b1b7c5fe29c0f07cefe0b7f579d837c6",
+    "provider.lsrk": "a43cfcdf0a9f938c5841487acea6d04c7a4c71566e6954aea22ce3dd89556564",
+    "providers.lsrk": "2d1f52d058d67e90c592de2de9aede85d64daba14932917559a3a2abdfa8db00",
+    "registry.lsrk": "e8672dd9277a5b38e258396888e151e091d788e39d65cea359cd33f2038dfdd4",
+    "requested.lsrk": "99505728148b05e768faaa0856cfe8e44a950f7013897e80045e9eb1d10ede0f",
+    "reuse.lsrk": "cf672fb2af38e6b1ecd2a7b26e116f44ed28043fe98b1f6f1a9ff7e60732ad9d",
+    "routes.lsrk": "1031df78ec8e78490cb3c930165c2330d669bf7293183e05fc4e5fb797db6a13",
+    "schema.lsrk": "724572c58e00d8ab589fe4c81a9bc151871edafa1756677f6ae97799bce8c09b",
+    "sdk.lsrk": "0ac440317e9f62ba6ae964be0d2a4c28be351fa934d7ec808aed21283581fd95",
+    "sdk_store.lsrk": "0aea8b2b1172d1f3f1048912958926977a6ddd82a391480eb6f73dec9a92a480",
+    "staging.lsrk": "e8e24209d00d7e3db386a14b1fff2ffcac1ea1965f6036f7c8131a1f5cc152dc",
+    "swiftpm.lsrk": "79c4c51da6d881173e8f73119cc71e5ca5b2bc09baba7d47074ee819a573df8e",
+    "vendor/base/006/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+    "vendor/base/codec.lsrk": "db2f0b76531ebe7c51660f2c84f2b0fe93a50cc98879df019fcfa2a93f7d0d2f",
+    "vendor/base/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+    "vendor/base/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+    "vendor/modules/schema/codegen.lsrk": "3f2c3fc3c70fe167ad206eb527003387ee3fc65ce40b088689ca9c0a1c7dac5a",
+    "vendor/modules/schema/debug.lsrk": "9bf9f8fd3ad23116db91c2d0b40117e381db96be3299aad8012e6e172073223b",
+    "vendor/modules/schema/reach.lsrk": "de4972218be2070b1241c987893099e35e49f9c77d411242911074a397d7288b",
+    "vendor/modules/schema/rows.lsrk": "0b352c6665d39dee53442261c499db679d7e4899d67f2daff6c1d708dbdd00ca",
+    "vendor/modules/schema/type_name.lsrk": "9beb14eba53e7a8e0b952b4970594d0d518393b232b9d0bd168c13d2aab94484",
+    "vendor/modules/schema/unicode.lsrk": "643484309b67152723a4ade6b5d9cb27f5c741dfcc40f37accd3b917b01eb6db",
+    "vendor/modules/schema/wire.lsrk": "2726dbd6415ac084a33782cba44868ba4ca3371dec85fa7a9659d3a1c7391873",
+    "views.lsrk": "2aa2e86049df778e2fbeb46cfd606eedcd576029ad12383d6d493266edc91b99",
+    "writer.lsrk": "ed6fb73783fc2f3408f507cf12d75adf0de206d6737283ae322172347fd0221c"
+  },
+  "files": {
+    "requested": {
+      "sample_sha256": "5aaf004ff4f3b6b42e1a12efc1cffefee89f5c296751e70fc24391f241ed947b",
+      "refused": 5,
+      "count": 5
+    },
+    "reuse": {
+      "sample_sha256": "798c35aad40066e8001345a531d76e386034257f7db313be858ed6a91340eb79",
+      "refused": 5,
+      "count": 5
+    },
+    "directory": {
+      "sample_sha256": "de639d3c8af1a6d62d94f753c966559e7ce6f204007881f1efa70404ebec29aa",
+      "refused": 5,
+      "count": 5
+    },
+    "layout": {
+      "sample_sha256": "3f2a58026ca616a0a1138c798490d91a85bdca80afbdaaf1e575e4a47991bb72",
+      "refused": 5,
+      "count": 5
+    },
+    "interfaces": {
+      "sample_sha256": "4314d14b750126199262f3133c014c7155d85544cd78a0cc09af2b190620a7c9",
+      "refused": 5,
+      "count": 5
+    },
+    "routes": {
+      "sample_sha256": "8839d8d1208a40a8504dc161f059fb138f18f40747d1973e775e08f0632c10ea",
+      "refused": 5,
+      "count": 5
+    },
+    "schema": {
+      "sample_sha256": "6923d09841f06fdab4e3a78be613113c7236691715355ed0c963330c745c99d9",
+      "refused": 3,
+      "count": 5
+    },
+    "sdk": {
+      "sample_sha256": "ab03e03e38420b8f2b0fd59e2377b997b133f0e1622a19b2231a939ba911ccb4",
+      "refused": 5,
+      "count": 5
+    },
+    "provider": {
+      "sample_sha256": "fd6200a36599207b792813058c9a94cc327092769099c87263ac36dcae8bee82",
+      "refused": 5,
+      "count": 5
+    }
+  },
+  "provenance": "d9dcf99afd30a2b6aa90263ed7261f707c89f4d31e009a212da5522ede1ed2b3"
+}

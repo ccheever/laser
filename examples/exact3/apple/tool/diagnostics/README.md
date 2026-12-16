@@ -16,7 +16,7 @@ The pinned Swift ratchet prevents a rung 3 claim.
 | root, tool_command, raise_open_file_limit | at_root, at_limit, at_command_step, at_effect_step | K appends the relative path and requests limit operations. Host canonicalizes and performs OS calls |
 | strings, run, sdk_tool, terminate | at_strings, at_run, at_sdk_tool, at_terminate | Host lends captures and status. K owns limit and spawn transitions, trimming, classification and refusal text |
 | swift_module_cache, run_swift | at_swift_module_cache, at_run_swift | Job owns override or derived path and extended command |
-| artifact | at_artifact | K emits the relative path, byte count and SHA-256 revision after a read completion |
+| artifact | at_digest_step, at_artifact | K hashes the file in 2^28-byte pieces, then emits the relative path, byte count and SHA-256 revision after a read completion |
 | envelope, envelope_of | at_envelope_of | Command owns the receipt, outcome and ordered fixes until transfer |
 | build_request, test_request, build_request_from, target | at_build_request, at_test_request | K checks host and target before borrowing child build or test job |
 | qualify, SUITE, qualification_outcome | at_qualification_step, at_qualification_decode, at_qualify, at_suite, at_qualification_outcome | K orders cleanup, child, evidence and artifact requests, then publishes findings |
@@ -30,8 +30,8 @@ The pinned Swift ratchet prevents a rung 3 claim.
 Join the files listed in `order` in that order. The local driver
 normalizes indentation in scratch and leaves the vendor files intact.
 The group uses the scalar representations in the lead plan directly.
-No shared declarations are duplicated. The data sources are base 006
-text, digest, JSON, pull, fields, number and radix, diag revision, and cli/op JSON, diagnostics, records,
+No shared declarations are duplicated. The data sources are base 007
+text, digest, JSON, pull, fields, number and radix (byte for byte the files of snapshot 007; the directory name vendor/base/006 is older), and cli/op JSON, diagnostics, records,
 request and envelope. The Unicode table is checked in as K data.
 
 `at_diagnostics` accepts a mode and a typed JSON tuple. See
@@ -134,18 +134,30 @@ with segments in the same way for the child's stderr.
 
 ## Limits
 
-These are the inputs where Rust would answer and K cannot take one loan.
-K returns a refusal value for each one; it does not trap or panic.
+These are the inputs where Rust answers and K does not. Each is a
+result, not a trap: K writes a refusal value. Because of them the
+`lib.rs` and `failure.rs` rows are `partial`.
 
 | Input | Limit | K answer |
 | --- | --- | --- |
-| `artifact` file | at most 4,294,967,295 bytes (one u32 digest loan) | `Failure::Internal("artifact exceeds the 4294967295-byte digest limit")` from `at_artifact_credit`, checked on the file's metadata before reading and on the bytes read |
-| qualification envelope | at most 1,073,741,822 bytes (four u32 tape cells per byte plus four) | `Failure::Internal("qualification envelope exceeds the 1073741822-byte decode limit")` from `at_decode_credit`, checked before each decode attempt and before the typed mode 52 call |
-| child stdout and stderr | none: K reads them in pieces | Rust's answer at any size. The check compares 2^28−16, 2^28+1 and 1,500,000,000 bytes with `String::from_utf8_lossy` and `str::trim` |
+| qualification envelope read by `qualify` | at most 1,073,741,822 bytes. The decoder's tape takes four u32 cells per byte plus four. | `Failure::Internal("qualification envelope exceeds the 1073741822-byte decode limit")` from `at_decode_credit`. It is checked before each decode attempt, after `at_decode_grow` has doubled the scratch up to the limit, and before the typed mode 52 call. |
+| a diagnostic message (`Failure::outcome_of`, `check_failed`) | at most 1,073,741,822 bytes. The envelope's tuple reader has the same tape. | The message is replaced by K's `text exceeds the 1073741822-byte limit of the diagnostics envelope` (`at_text_credit`). |
+| the envelope tuple (`envelope`, `envelope_of`) | at most 1,073,741,822 bytes of text and tuple | An `Internal` envelope with the same refusal |
 
-Rust itself answers above both limits. The check runs a sparse artifact of
-2^32−1 bytes (answered, sha2 revision compared) and 2^32 and 2^32+1
-bytes (refused), and the K replay tests both sides of each credit.
+These inputs answer as Rust does at any size:
+
+- **Child stdout and stderr:** K reads them in pieces. The check compares
+  2^28−16, 2^28+1 and 1,500,000,000 bytes with `String::from_utf8_lossy`
+  and `str::trim`.
+- **Artifact files:** hashed in pieces (`at_digest_step`, then
+  `at_artifact`). The check hashes sparse files of 2^28−1, 2^28, 2^28+1,
+  2^32−1, 2^32 and 2^32+1 bytes against sha2.
+- **A `Failure` message's construction and `Display`:** K validates it
+  in pieces cut by `at_lossy_cut`.
+
+Lifting the remaining three limits needs a streaming JSON reader and an
+envelope writer whose text fields stay in Rust storage, as child output
+does.
 
 ## Reproduction
 

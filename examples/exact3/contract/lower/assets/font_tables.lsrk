@@ -1,15 +1,26 @@
+from "asset_catalog.lsrk" import ClAssetCatalog, cl_catalog_build, cl_catalog_fonts, cl_catalog_find
+from "font_store.lsrk" import ClFontStack, cl_font_store_add
+
 // Input rows follow the enclosing owner's map order. Reuse the first
 // spelling's ID for ASCII-equivalent members. Cache keys include the
 // leading NUL and are interned byte-for-byte in their own namespace.
 // The owner supplies (plan stack, exclusive face-pair end or NONE).
-fn cl_assets_stack_lookup(keys: Slice[u8], ends,plans,pairs: Slice[u32], name: Slice[u8], cache: bool, edit answer: Slice[u32]) -> u32:
+fn cl_assets_stack_lookup(keys: Slice[u8], ends,plans,pairs: Slice[u32], name: Slice[u8], cache: bool, edit answer: Slice[u32], edit slots: Slice[u64]) -> u32:
   facets fuel
   if answer.len<2 or plans.len/2!=ends.len or plans.len%2!=0: return CL_NONE-1
   var stacks: Arena[ClFontStack]=arena_new(0)
   var faces: Arena[u32]=arena_new(0)
+  var icons: Arena[ClResolved]=arena_new(0)
+  var targets: Arena[ClTarget]=arena_new(0)
+  var used: Arena[u32]=arena_new(0)
+  var refused: Arena[u32]=arena_new(0)
+  var catalog=cl_catalog_build(edit slots:,generation: 1,empty: 0,icons:,targets:,stacks:,written: ends.take(0),exported: b"",edit used:,edit refused:)
+  if not catalog.live: return CL_NONE-1
   var start: u32=0
   var first: u32=0
   var target=CL_NONE
+  var kind: u32=5
+  if cache: kind=6
   for i in 0..<ends.len:
     let end=ends[i]
     if end<start or end>keys.len: return CL_NONE-1
@@ -23,13 +34,18 @@ fn cl_assets_stack_lookup(keys: Slice[u8], ends,plans,pairs: Slice[u32], name: S
     if prior==CL_NONE:
       let id=cl_font_store_add(edit stacks:,edit faces:,generation: 1,name: i,key: i,stack: plans[i*2],cache: list,declared:,pairs: pairs.take(last).tail(first))
       if id==CL_NONE: return CL_NONE-1
+      if not cl_catalog_fonts(edit state: catalog,edit slots:,stacks:,generation: 1): return CL_NONE-1
       if list==cache:
         if list and cl_same(a: key,b: name): target=i
-        if not list and cl_assets_ci(a: key,b: name): target=i
+        if not list and cl_assets_ci(a: key,b: name):
+          target=i
+          if declared:
+            kind=7
+            if cl_same(a: key,b: name): kind=8
     first=last
     start=end
   if start!=keys.len or first!=pairs.len: return CL_NONE-1
-  let id=cl_font_store_find(stacks:,generation: 1,key: target,cache:)
+  let id=cl_catalog_find(state: catalog,edit slots:,generation: 1,kind:,name: target)
   if id==CL_NONE: return CL_NONE
   let hit=stacks.at(id)
   answer[0]=hit.font.stack

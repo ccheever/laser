@@ -36,7 +36,7 @@ fn emit_runtime_calls() {
     std::fs::write(&path, src).unwrap();
     let mut p = crate::compile(src).unwrap();
     let names = std::collections::BTreeSet::new();
-    compare!("cli_rust", crate::rust(&p, &names));
+    compare!("cli_rust+cli_emit_plan_step", crate::rust(&p, &names));
     compare!("cli_rust_json", crate::rust_json(&p, &names));
     let opts = crate::RustOptions::default();
     compare!("cli_emit_defaults", crate::RustOptions::default());
@@ -63,6 +63,7 @@ fn emit_runtime_calls() {
             .map(|e| (e.id.to_string(), e.message))
             .collect::<Vec<_>>()
     );
+    compare!("cli_emit_resume", crate::typescript::design_exports_from("forma app\n\nexports\n  accent\n"));
     compare!("cli_emit_resume", crate::design_exports(&path));
     std::fs::write(&design, [255]).unwrap();
     compare!("cli_emit_utf8", crate::design_exports(&path));

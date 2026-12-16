@@ -24,12 +24,12 @@ these measurements separate from the session-only overlay.
 At the initial sizes in vendor/eval/oracle/adapter/bridge.rs:463,
 the seven scratch vectors total 36,864 bytes per execution. That
 exceeds the 32,768 byte one-cell allowance at 100 rows on its own.
-The first-revision live measurement has a separate increase of 5,632
+The first-revision live measurement has a separate increase of 5,496
 bytes for both one and 10,000 rows. It needs a retained-store audit.
 
-At aa4e82d684 the root ledger stops before checking all groups.
-The clocks row for live_time.rs references session/live_store.lsrk
-and session/live_owner.lsrk. oracle/ledger.py prefixes these paths
-with clocks/. Allow paths rooted at another assigned group when
-resolving a cross-group provider. The region_cases rows themselves
-pass with the unchanged script in an isolated inventory.
+The cross-group ledger path problem seen at aa4e82d684 is resolved
+at 31a620780c. All 115 rows validate. The group now joins the
+core-route prefix through declarations at 4eb6bba6cd, including
+the index, input and hooks modules and the shared base text module.
+The direct pending write case in division.lsrk also reaches the
+candidate finiteness guard in session/settlement.lsrk.

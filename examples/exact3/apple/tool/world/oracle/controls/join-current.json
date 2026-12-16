@@ -1,0 +1,26 @@
+{
+  "checkout": "6c2d2711d823ad11196eaa0b214ea4769423f5e3",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "unrestricted_error": "apple_join.lsrk: K line 36740: [LSR0102] duplicate type `NumDecimal`\napple_join.lsrk: K line 15298: [LSR0102] first declaration of type `NumDecimal`\napple_join.lsrk: K line 36744: [LSR0102] duplicate type `NumWidth`\napple_join.lsrk: K line 15302: [LSR0102] first declaration of type `NumWidth`\napple_join.lsrk: K line 36788: [LSR0102] duplicate function `num_format_width`\napple_join.lsrk: K line 13936: [LSR0102] first declaration of function `num_format_width`\napple_join.lsrk: K line 36796: [LSR0102] duplicate function `num_multiply`\napple_join.lsrk: K line 13941: [LSR0102] first declaration of function `num_multiply`\napple_join.lsrk: K line 36806: [LSR0102] duplicate function `num_scale10`\napple_join.lsrk: K line 13951: [LSR0102] first declaration of function `num_scale10`\napple_join.lsrk: K line 36818: [LSR0102] duplicate function `num_shift`\napple_join.lsrk: K line 13963: [LSR0102] first declaration of function `num_shift`\napple_join.lsrk: K line 36837: [LSR0102] duplicate function `num_compare`\napple_join.lsrk: K line 13982: [LSR010",
+  "excluding_canvas": {
+    "groups": [
+      "controls",
+      "diagnostics",
+      "symbols",
+      "ordering",
+      "selection",
+      "seeds",
+      "catalogue_inputs",
+      "world",
+      "packages",
+      "haptics",
+      "devices",
+      "catalogue"
+    ],
+    "command": "laser build apple_join.lsrk --release --lean --static-lib libat.a --emit-abi abi",
+    "sha256": "7628144a25e329aae5d4133e45932fa41866226bc4f4150457e3893fc091d077",
+    "approved": 14637,
+    "residual": 8268,
+    "sources": 408
+  }
+}

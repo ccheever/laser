@@ -10,3 +10,8 @@ look_read.lsrk
 session.lsrk
 refusals.lsrk
 fragment.lsrk
+seeds.lsrk
+resource.lsrk
+style.lsrk
+look_error.lsrk
+tracking.lsrk

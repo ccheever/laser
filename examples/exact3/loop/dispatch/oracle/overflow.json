@@ -1,0 +1,22 @@
+[
+  {
+    "command": "rustc --edition=2021 -O -Cdebug-assertions=yes -Coverflow-checks=yes overflow.rs -L . -lstatic=dispatch",
+    "overflow": "yes",
+    "checked": 8
+  },
+  {
+    "command": "rustc --edition=2021 -O -Cdebug-assertions=yes -Coverflow-checks=no overflow.rs -L . -lstatic=dispatch",
+    "overflow": "no",
+    "checked": 8
+  },
+  {
+    "command": "rustc --edition=2021 -O -Cdebug-assertions=no -Coverflow-checks=yes overflow.rs -L . -lstatic=dispatch",
+    "overflow": "yes",
+    "checked": 8
+  },
+  {
+    "command": "rustc --edition=2021 -O -Cdebug-assertions=no -Coverflow-checks=no overflow.rs -L . -lstatic=dispatch",
+    "overflow": "no",
+    "checked": 8
+  }
+]

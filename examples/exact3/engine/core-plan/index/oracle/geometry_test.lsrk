@@ -1,0 +1,29 @@
+pub fn test_cp_rejected_keys() -> bool:
+	facets no_gc
+	var ends: FixedArray[u32,4]=fixed_new()
+	ends[0]=3
+	ends[1]=7
+	ends[2]=8
+	ends[3]=0xffffffff
+
+	if cp_index_rejected_key(op: 5, ends: ends.as_slice(), size: 8, row: 0)!=8: return false
+	if cp_index_rejected_key(op: 6, ends: ends.as_slice(), size: 8, row: 0)!=8: return false
+	if cp_index_rejected_key(op: 4, ends: ends.as_slice(), size: 8, row: 1)!=0x300000004: return false
+	if cp_index_rejected_key(op: 9, ends: ends.as_slice(), size: 8, row: 1)!=0x300000005: return false
+	if cp_index_rejected_key(op: 9, ends: ends.as_slice(), size: 8, row: 0)!=3: return false
+	if cp_index_rejected_key(op: 9, ends: ends.as_slice(), size: 7, row: 1)!=0xffffffffffffffff: return false
+	if cp_index_rejected_key(op: 9, ends: ends.as_slice().take(3), size: 8, row: 0)!=0xffffffffffffffff: return false
+	if cp_index_rejected_key(op: 9, ends: ends.as_slice(), size: 8, row: 2)!=0xffffffffffffffff: return false
+	if cp_index_rejected_key(op: 4, ends: ends.as_slice(), size: 8, row: 0x100000000)!=0xffffffffffffffff: return false
+	if cp_index_rejected_key(op: 0, ends: ends.as_slice(), size: 8, row: 1)!=0xffffffffffffffff: return false
+	ends[2]=3
+	if cp_index_rejected_key(op: 9, ends: ends.as_slice(), size: 3, row: 1)!=0x300000000: return false
+	ends[2]=2
+	if cp_index_rejected_key(op: 9, ends: ends.as_slice(), size: 8, row: 1)!=0xffffffffffffffff: return false
+	var anchor: FixedArray[u64,6]=fixed_new()
+	if cp_index_follows(anchor.as_slice()): return false
+	anchor[3]=1
+	if cp_index_follows(anchor.as_slice().take(5)): return false
+	if not cp_index_follows(anchor.as_slice()): return false
+	anchor[3]=2
+	return not cp_index_follows(anchor.as_slice())

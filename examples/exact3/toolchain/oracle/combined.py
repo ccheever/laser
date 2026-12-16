@@ -103,14 +103,23 @@ def main():
             mirror=mirror_path(work,name)
             if mirror.exists():shutil.rmtree(mirror)
             shutil.copytree(root,mirror,symlinks=True)
-            for dep in ('base','filesystem','trust','grants'):
+            for dep in ('base','filesystem','trust','grants','data'):
                 link=mirror.parent/dep
                 if not link.exists():link.symlink_to(root.parent/dep,target_is_directory=True)
             group=mirror/name
+            if name=='transport' and os.getenv('XTC_REFRESH_SEEDS'):
+                # This group has its own receipt ahead of the shared cache.
+                # Leave the owner's copy intact, forcing both stages in scratch.
+                (group/'oracle/seed-receipt.json').unlink(missing_ok=True)
         try:
             file=group/'evidence.json'
             before=file.stat().st_mtime_ns if file.is_file() else None
             invoke('group-'+name,['./check.sh'],group,item)
+            if item['exit'] and file.is_file() and file.stat().st_mtime_ns!=before:
+                # A group may pass its own differential and fail the joined
+                # Rust audit. Preserve the failed receipt and its exit status.
+                item['failed_evidence_sha256']=sha(file)
+                item['coverage_sha256']=sha(group/'coverage.csv')
             if item['exit']==0:
                 item['evidence_sha256']=check_receipt(group,before,out['compiler'],out['rust'],counts.get(name))
                 item['coverage_sha256']=sha(group/'coverage.csv')

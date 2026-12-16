@@ -1,0 +1,32 @@
+from "shelf_types.lsrk" import ShelfBody, ShelfLayout, ShelfContact
+
+@export_abi
+pub fn shelf_layout(edit rows:Slice[ShelfBody]) -> ShelfLayout:
+	requires rows.len==5
+	var p:FixedArray[f32,4]=fixed_new()
+	for i in 0..<5:
+		let kind=guide_body(i:,edit row:p.as_mut_slice())
+		rows[i]=ShelfBody(kind:,x:p[0],y:p[1],half_x:p[2],half_y:p[3])
+	return ShelfLayout(paddle:1,first_box:2,x:rows[1].x,touches:0)
+
+// Inspect contacts before issuing the ray query. If addition fails,
+// neither the locally moved paddle nor the count may be published.
+@export_abi
+pub fn shelf_contacts(touches:u32,phases:Slice[u8],checked:bool) -> ShelfContact:
+	for i in 0..<phases.len:
+		if phases[i]!=0:
+			if checked and touches==0xffffffff:
+				return ShelfContact(touches:,overflow:1)
+			return ShelfContact(touches:touches+%1,overflow:0)
+	return ShelfContact(touches:,overflow:0)
+
+// 0 awake, 1 asleep, 2 missing velocity. The first non-sleeping
+// entry ends the original Iterator::all, including a missing value.
+@export_abi
+pub fn shelf_sleep(flags:Slice[u32],present:Slice[u8],mask:u32) -> u32:
+	requires flags.len==3
+	requires present.len==3
+	for i in 0..<3:
+		if present[i]==0: return 2
+		if (flags[i]&mask)==0: return 0
+	return 1

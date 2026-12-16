@@ -1,0 +1,5 @@
+// The remaining source ratchet reads build.rs rather than invoking a
+// product. Consume that exact input, including the second required phrase.
+fn at_core_source_guard(source: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return base_find(s: source, needle: b"if origin.is_some() || has_canvas {", start: 0)>=0 and base_find(s: source, needle: b"products do not link Tier-2 text archives yet", start: 0)>=0

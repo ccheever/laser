@@ -1,0 +1,43 @@
+// Transport is pre-order (parent, tag, key bytes, string bytes).
+// Non-string scalars carry no payload. Only their type matters to auth.
+// Validate all spans before looking up a member. Contract owns sorting,
+// duplicate replacement, absence, error order and callback validation.
+// 0 absent, 1 callback borrowed by offset and size, negative diagnostic
+// length including Contract's leading '!'. -1 means malformed transport.
+@export_abi
+pub fn at_distribution_manifest(words: Slice[u32], b: Slice[u8], edit result: Slice[u32], edit d: Slice[u8]) -> i64:
+	if words.len<4 or words.len%4!=0 or result.len<2: return -1
+	var t: Arena[CliMfNode]=arena_new(0)
+	let none=CliMfNode(tag: 0,parent: 0,k: 0,v: 0,size: 0,bits: 0,first: 0,last: 0,next: 0,count: 0,index: 0)
+	if not t.push(none): return -1
+	var at: u32=0
+	for i in 0..<words.len/4:
+		let p=i*4
+		let parent=words[p]
+		let tag=words[p+1]
+		let key=words[p+2]
+		let size=words[p+3]
+		if parent>i or (i==0)!=(parent==0): return -1
+		if key>b.len-at or size>b.len-at-key: return -1
+		if tag!=6 and size!=0: return -1
+		if base_validate(b.tail(at).take(key))!=as_u64(key): return -1
+		if base_validate(b.tail(at+key).take(size))!=as_u64(size): return -1
+		var item=none
+		item.tag=tag
+		item.parent=parent
+		item.k=at
+		item.v=at+key
+		item.size=size
+		at=item.v+size
+		if not t.push(item): return -1
+		if parent!=0:
+			let linked=cli_mf_link(edit t:,b:,id: i+1)
+	if at!=b.len: return -1
+	let status=cli_manifest_auth(t:,b:,emit: false,edit d:)
+	if status==4: return 0
+	if status!=0: return -as_i64(status)
+	let auth=cli_mf_get(t:,b:,obj: 1,key: b"auth")
+	let callback=cli_mf_get(t:,b:,obj: auth,key: b"callback")
+	result[0]=t.at(callback).v
+	result[1]=t.at(callback).size
+	return 1

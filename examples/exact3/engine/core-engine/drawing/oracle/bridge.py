@@ -1,6 +1,7 @@
 """Repeat the private state traces through the generated native ABI."""
 import os
 import subprocess
+import re
 from pathlib import Path
 
 
@@ -14,25 +15,31 @@ def input_loans(source):
     return source
 
 
-def replay(work,abi,args,run):
-    stock=args
-    env=Path("vendor").resolve()
-    os.environ["CE_DRAW_TRANSPORT"]=str(env/"plan/values/transport.rs")
-    os.environ["CE_DRAW_COLUMNS"]=str(env/"engine/core-plan/bytecode/tables.rs")
-    adapter=Path("oracle/adapter").resolve()
+def bindings(work,abi,args,run,probe):
+    suffix="" if probe else "_timed"
     for module,crate in [("drawing","draw_k"),("deps","draw_deps")]:
-        lib=work/("lib"+crate+".rlib")
+        lib=work/("lib"+crate+suffix+".rlib")
         from owners import extras
-        from adapter.probe import fault
+        from adapter.probe import fault,alterations
         modules=extras() if module=="drawing" else []
         src=(abi/(module+".rs")).read_text()
         for extra in modules:
             src+='\npub mod '+extra+' {\n'+(abi/(extra+'.rs')).read_text()+'\n}\n'
-        binding=work/(crate+".rs")
-        binding.write_text(fault(src))
+        binding=work/(crate+suffix+".rs")
+        binding.write_text(fault(alterations(src)) if probe else src)
         run(["rustc","--edition=2021","--crate-type=rlib","--crate-name",crate,binding,
              "-L",abi,*["-lstatic="+m for m in [module,*modules]],"-o",lib])
         args=[*args,"--extern",f"{crate}={lib}"]
+    return args
+
+
+def replay(work,abi,args,run):
+    stock=args
+    env=Path("vendor").resolve()
+    os.environ["CE_DRAW_TRANSPORT"]=str(env/"plan/values/transport.rs")
+    adapter=Path("oracle/adapter").resolve()
+    from adapter.probe import requests,responses
+    args=bindings(work,abi,stock,run,True)
     # Map the private ready set and Option<&str> to the K owner's name handles.
     resource=Path("oracle/resources.rs").read_text()
     resource=resource.replace("None => 0","0 => 0")
@@ -74,7 +81,7 @@ def replay(work,abi,args,run):
         (work/(label+".stdout")).write_text(outputs[-1])
     assert outputs[0]==outputs[1],"compare reference.stdout and ported.stdout"
     assert len(outputs[0].splitlines())==576
-    rejected=["surface_match","surface_save","reg_find","reg_seed","reg_appearance","reg_repaint","reg_counters","reg_deliver","reg_mounting","reg_init","reg_observe","reg_layout","reg_next","reg_take","reg_finish","reg_row","reg_publish","append","read_part","extent","set_gradients","get_gradients","discard","describe","ce_drawing_values","canvas_index"]
+    rejected=["save_failure","failure_kind","surface_match","surface_save","reg_find","reg_seed","reg_appearance","reg_repaint","reg_counters","reg_deliver","reg_mounting","reg_init","reg_observe","reg_layout","reg_next","reg_take","reg_finish","reg_row","reg_publish","append","read_part","extent","set_gradients","get_gradients","discard","describe","ce_drawing_values","canvas_index"]
     for entry in rejected:
         p=subprocess.run([exe],capture_output=True,env=dict(os.environ,CE_DRAW_SKIP=entry),timeout=30,text=True)
         assert p.returncode!=0 or p.stdout!=outputs[0],entry
@@ -83,19 +90,52 @@ def replay(work,abi,args,run):
         assert p.returncode!=0 or p.stdout!=actual,entry
         rejected.append(entry)
     plan=resource.split("let source = ",1)[1].split(";",1)[0]
-    def generator(name):
+    def generator(name,flags=args):
         program=work/(name+".rs")
         program.write_text("\n".join([parts[1],f'#[path="{original}/draw_resources.rs"] mod original;',
             "const SOURCE:&str="+plan+";",Path("oracle",name+".rs").read_text()]))
-        run([*args,"-O",program,"-o",work/name])
+        run([*flags,"-O",program,"-o",work/name])
         return work/name
+    timed=bindings(work,abi,stock,run,False)
+    growth=run([generator("growth",timed)])
+    lists,malformed=map(int,run([generator("lists",timed)]).split())
+    assert lists==1000000 and 0<malformed<lists
+    (work/"growth.csv").write_text(growth)
+    assert len(growth.splitlines())==5
+    edges,edge_blocks,edge_wakes=map(int,run([generator("edges")]).split())
+    assert edges==1000000
     names,blocked=map(int,run([generator("names")]).split())
     assert names==1000000
     exe=generator("stream")
     checked,settles,wakes=map(int,run([exe]).split())
     assert checked==1000000
-    for entry in ["register","lookup","bind","issue","settle","inspect","drain","ce_requires_draws","cp_surface_resource_reads"]:
+    entries=re.findall(r"pub fn r#(\w+)\(",(abi/"ledger.rs").read_text())
+    entries+=re.findall(r"(?:k|draw_deps)::(\w+)\(",(adapter/"resources.rs").read_text())
+    assert set(entries)==set(requests)|set(responses),entries
+    from adapter.probe import shadow
+    changed=[]
+    shadows=[]
+    # One scratch build per entry. A comparison that is still equal
+    # under alteration must be rejected even though K did run.
+    source=(work/"stream.rs").read_text().replace("0..2500","0..3")
+    for entry in entries:
+        path=work/"shadow.rs"
+        path.write_text(shadow(source,entry))
+        run([*args,path,"-o",work/"shadow"])
         p=subprocess.run([exe],capture_output=True,env=dict(os.environ,CE_DRAW_SKIP=entry),timeout=30,text=True)
         assert p.returncode!=0 and "panicked" in p.stderr,entry
         rejected.append(entry)
-    return dict(resource_plans=names,matched_blocks=blocked,resource_steps=checked,settles=settles,wakes=wakes,generated=len(outputs[0].splitlines()),rejected=rejected,command="rustc bridge.rs + native archives, run bridge",rows=len(expected))
+        variants=["stamp","block","reads"] if entry=="inspect" else [entry]
+        for variant in variants:
+            env=dict(os.environ,CE_DRAW_ALTER=variant)
+            # If the adapter ignores the K answer and returns a Rust shadow,
+            # the differential stays green and this assertion fails.
+            p=subprocess.run([exe],capture_output=True,env=env,timeout=120,text=True)
+            assert p.returncode!=0 and "panicked" in p.stderr,variant
+            changed.append(variant)
+            # If this mutant panics, the alteration did not isolate its
+            # result. The ordinary comparison must wrongly accept it.
+            mutant=subprocess.run([work/"shadow"],capture_output=True,timeout=30,env=env)
+            assert mutant.returncode==0,(variant,mutant.stderr)
+            shadows.append(variant)
+    return dict(canvas_lists=lists,malformed=malformed,shadow_detected=shadows,paged_steps=edges,paged_blocks=edge_blocks,paged_wakes=edge_wakes,growth_cases=len(growth.splitlines())-1,resource_entries=entries,alterations_refused=changed,resource_plans=names,matched_blocks=blocked,resource_steps=checked,settles=settles,wakes=wakes,generated=len(outputs[0].splitlines()),rejected=rejected,command="rustc bridge.rs + native archives, run bridge",rows=len(expected))

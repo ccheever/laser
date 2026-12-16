@@ -1,17 +1,61 @@
 from "ledger_row.lsrk" import CeDrawResource, CeDrawEdge, CeDrawTicket
 from "types.lsrk" import CeSpan
-from "canvas_store.lsrk" import ce_drawer_add, ce_drawer_find
+from "canvas_store.lsrk" import ce_drawer_add
 
-// Registration ends before the first binding. Resource state rows
-// are therefore interchangeable until the sorted name IDs are frozen.
-// A retained arena cannot directly lend as_slice to the shared
-// lookup. The local view is released at the end of the call.
-fn ce_drawing_rank(edit index:Arena[CeSpan],text:Arena[u8],key:Slice[u8]) -> u32:
+// A page contributes its insertion position and an equality bit.
+// Combining the positions preserves byte order even when the same
+// name occurs on two pages. Only the last page publishes a handle.
+fn ce_drawing_rank(index:Arena[CeSpan],text:Arena[u8],key:Slice[u8],prior:u64,last:bool) -> u64:
 	facets no_gc, fuel
-	var pool:Arena[u8]=arena_new(0)
-	for i in 0..<text.len:
-		if not pool.push(text.at(i)): return 0
-	return ce_drawer_find(edit names:index,pool:pool.as_slice(),key:)
+	var lo:u32=0
+	var hi=index.len
+	var found=prior&1
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let span=index.at(mid)
+		var i:u32=0
+		while i<span.count and i<key.len and text.at(span.first+i)==key[i]: i+=1
+		if i==span.count and i==key.len:
+			found=1
+			lo=mid
+			break
+		if i==span.count or (i<key.len and text.at(span.first+i)<key[i]): lo=mid+1
+		else: hi=mid
+	let below=(prior>>1)+as_u64(lo)
+	if not last: return (below<<1)|found
+	if found==0: return 0
+	return below+1
+
+// SplitMix64 finalizer. Chains store one-based indices, so all u64
+// ticket values are usable, including zero and the maximum value.
+fn ce_ticket_bucket(ticket:u64,n:u32) -> u32:
+	let x=(ticket^(ticket>>30))*%0xbf58476d1ce4e5b9
+	let y=(x^(x>>27))*%0x94d049bb133111eb
+	return as_u32(y^(y>>31))%n
+
+fn ce_ticket_capacity(old:u32) -> u32:
+	if old==0: return 8
+	if old>2147483647: return old
+	return old*2
+
+fn ce_ticket_grow(edit buckets:Arena[u32], edit tickets:Arena[CeDrawTicket]) -> bool:
+	facets no_gc, fuel
+	let old=buckets.len
+	let size=ce_ticket_capacity(old:)
+	if size==old: return true
+	for i in old..<size:
+		if not buckets.push(0):
+			while buckets.len>old: buckets.pop()
+			return false
+	for i in 0..<old: buckets[i]=0
+	// Called only with an empty free list.
+	for i in 0..<tickets.len:
+		var row=tickets.at(i)
+		let b=ce_ticket_bucket(ticket:row.ticket,n:size)
+		row.next=buckets.at(b)
+		tickets[i]=row
+		buckets[b]=i+1
+	return true
 
 owner CeDrawLedger:
 	rows: Arena[CeDrawResource]=arena_new(0)
@@ -19,11 +63,13 @@ owner CeDrawLedger:
 	edges: Arena[CeDrawEdge]=arena_new(0)
 	tickets: Arena[CeDrawTicket]=arena_new(0)
 	index: Arena[CeSpan]=arena_new(0)
+	buckets: Arena[u32]=arena_new(0)
+	free:u32=0
 	frozen: bool=false
 	sequence: u64=0
 	reads: u64=0
 
-	fn register(pool:Slice[u8], ends:Slice[u32]) -> bool:
+	fn register(pool:Slice[u8], ends:Slice[u32], total:u32) -> bool:
 		facets no_gc, fuel
 		if frozen: return false
 		var start:u32=0
@@ -44,15 +90,15 @@ owner CeDrawLedger:
 			let span=CeSpan(first:start,count:end-start)
 			if not ce_drawer_add(edit names:index,pool:,span:): return false
 			start=end
-		for i in 0..<index.len:
+		for i in 0..<total:
 			if not rows.push(CeDrawResource(seen:0,ready:0,pending:0,stamp:0)): return false
 		frozen=true
 		return true
 
-	fn lookup(word:Slice[u8]) -> u32:
+	fn lookup(word:Slice[u8], prior:u64, last:bool) -> u64:
 		facets no_gc, fuel
 		if not frozen: return 0
-		return ce_drawing_rank(edit index:,text:,key:word)
+		return ce_drawing_rank(index:,text:,key:word,prior:,last:)
 
 	// A repeated drawer intersects its existing set even if it is empty.
 	fn bind(drawer:u32, names:Slice[u32]) -> bool:
@@ -88,23 +134,38 @@ owner CeDrawLedger:
 
 	// Duplicate ticket numbers replace the ticket map entry. The old
 	// target's pending count is not decremented on replacement.
-	fn issue(ticket:u64, target:Slice[u8]) -> u32:
+	fn issue(ticket:u64, target:u32) -> u32:
 		facets no_gc, fuel
-		let rank=ce_drawing_rank(edit index:,text:,key:target)
 		var active=false
 		for i in 0..<edges.len:
-			if edges.at(i).target==rank: active=true
+			if edges.at(i).target==target: active=true
 		if not active: return 0
 		if sequence==0xffffffffffffffff: return 5
-		let name=rank
-		let entry=CeDrawTicket(ticket:,target:name)
-		var at=tickets.len
-		for i in 0..<tickets.len:
-			if tickets.at(i).ticket==ticket: at=i
-		if at==tickets.len:
-			if not tickets.push(entry): return 1
+		if buckets.len==0 and not ce_ticket_grow(edit buckets:,edit tickets:): return 1
+		var b=ce_ticket_bucket(ticket:,n:buckets.len)
+		var at=buckets.at(b)
+		while at!=0:
+			let row=tickets.at(at-1)
+			if row.ticket==ticket: break
+			at=row.next
+		if at==0:
+			if free==0 and tickets.len==buckets.len:
+				if not ce_ticket_grow(edit buckets:,edit tickets:): return 1
+				b=ce_ticket_bucket(ticket:,n:buckets.len)
+			let entry=CeDrawTicket(ticket:,target:,next:buckets.at(b))
+			if free==0:
+				if not tickets.push(entry): return 1
+				at=tickets.len
+			else:
+				at=free
+				free=tickets.at(at-1).next
+				tickets[at-1]=entry
+			buckets[b]=at
 		else:
-			tickets[at]=entry
+			var row=tickets.at(at-1)
+			row.target=target
+			tickets[at-1]=row
+		let name=target
 		sequence+=1
 		var r=rows.at(name-1)
 		r.pending+=1
@@ -114,12 +175,23 @@ owner CeDrawLedger:
 
 	fn settle(ticket:u64) -> bool:
 		facets no_gc, fuel
-		let n=tickets.len
-		for i in 0..<n:
-			let entry=tickets.at(i)
-			if entry.ticket!=ticket: continue
-			tickets[i]=tickets.at(n-1)
-			tickets.pop()
+		if buckets.len==0: return false
+		let b=ce_ticket_bucket(ticket:,n:buckets.len)
+		var link=buckets.at(b)
+		var previous:u32=0
+		while link!=0:
+			let entry=tickets.at(link-1)
+			if entry.ticket!=ticket:
+				previous=link
+				link=entry.next
+				continue
+			if previous==0: buckets[b]=entry.next
+			else:
+				var prior=tickets.at(previous-1)
+				prior.next=entry.next
+				tickets[previous-1]=prior
+			tickets[link-1]=CeDrawTicket(ticket:0,target:0,next:free)
+			free=link
 			let at=entry.target-1
 			var r=rows.at(at)
 			r.pending-=1
@@ -128,10 +200,10 @@ owner CeDrawLedger:
 			return true
 		return false
 
-	fn inspect(drawer:Slice[u8], again,bypass:bool, edit result:Slice[u64]) -> bool:
+	fn inspect(drawer:u32, again,bypass:bool, edit result:Slice[u64]) -> bool:
 		facets no_gc, fuel
 		if result.len<3: return false
-		let rank=ce_drawing_rank(edit index:,text:,key:drawer)
+		let rank=drawer
 		var stamp:u64=0
 		var block:u32=0
 		for i in 0..<edges.len:

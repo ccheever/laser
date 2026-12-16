@@ -242,7 +242,7 @@ pub(crate) fn query(value: &Value, name: Option<&str>) -> Vec<u8> {
     buffer.0
 }
 
-pub(crate) fn ordered(rows: &[PreflightDiagnostic]) -> Vec<u8> {
+pub(crate) fn ordered(rows: &[PreflightDiagnostic], encode: fn(&[u8],&mut [u8])->Result<i64,cli_k::ffi::LaserError>) -> Vec<u8> {
     let mut buffer = Wire(Vec::new());
     buffer.frame(8, |w| for d in rows {
         w.frame(8, |w| {
@@ -253,8 +253,8 @@ pub(crate) fn ordered(rows: &[PreflightDiagnostic]) -> Vec<u8> {
                     Prefix(_)=>"0", RootDir=>"1", CurDir=>"2", ParentDir=>"3", Normal(_)=>"4"
                 };
                 let bytes=part.as_os_str().as_encoded_bytes();
-                let text=bytes.iter().map(|x| format!("{x:02x}")).collect::<String>();
-                w.string(&format!("{tag}{text}"));
+                let data=crate::targets_binding::write(bytes,encode);
+                w.frame(1, |w| { w.0.extend(tag.as_bytes()); w.0.extend(data); });
             });
             w.string(&d.pointer);
             w.string(&d.remedy);

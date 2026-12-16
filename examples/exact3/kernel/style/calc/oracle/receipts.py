@@ -1,4 +1,4 @@
-"""Use only completed negative controls on the identical K input."""
+"""Verify saved trials against their own joined source, tests and toolchain."""
 from pathlib import Path
 import csv
 import hashlib
@@ -31,22 +31,74 @@ def inputs(calc, binary, actions):
                 body=digest(body.encode()), replay=digest(calc["tests"]().encode()),
                 files={str(f.relative_to(root)):digest(f.read_bytes()) for f in sorted(files)})
 
+def historical(text):
+    # Reconstruct the old hash input only. Never compile this string.
+    # The current spelling and the entire current join are independently
+    # covered by the value sweep. All other bytes must still agree.
+    typed = "let zero: f32=0.0\n\treturn f32_to_bits(f64_to_f32(v)+zero)"
+    assert text.count(typed) == 1
+    return text.replace(typed, "return f32_to_bits(f64_to_f32(v)+0.0)")
+
+
+def verify_inputs(key, old, src):
+    # The same compiler commit has different executable bytes on macOS
+    # and Linux. Preserve the seed host's digest with that trial.
+    assert len(bytes.fromhex(old["compiler"])) == 32
+    assert dict(key, compiler=old["compiler"]) == old, (src, "mutation inputs changed",
+        sorted(p for p,v in key["files"].items() if old["files"].get(p) != v))
+    return dict(pin=old["pin"], compiler=old["compiler"], body=old["body"],
+                same_binary=old["compiler"] == key["compiler"])
+
+
+def value_inputs(calc, binary):
+    key = inputs(calc, binary, True)
+    for name in ("value/replay.lsrk", "value/sweep.py", "actions/sweep.json", "controls.json"):
+        key["files"]["calc/oracle/"+name] = digest((here/name).read_bytes())
+    return key
+
+
+def value(calc, binary):
+    src = here/"value/sweep.json"
+    saved = json.loads(src.read_text())
+    trial = verify_inputs(value_inputs(calc, binary), saved["inputs"], src)
+    report = here/"value/sweep.tsv"
+    assert digest(report.read_bytes()) == saved["report"]
+    with report.open() as stream:
+        rows = list(csv.DictReader(stream, delimiter="\t"))
+    assert 0 < len(rows) <= 40
+    refused, survivors = [], []
+    notes = (here.parent/"mutation-survivors.tsv").read_text().splitlines()
+    for r in rows:
+        assert r["file"] == "calc/value.lsrk"
+        change = [r["line"], r["was"], r["became"]]
+        if r["result"] == "refused":
+            refused.append(change)
+        else:
+            assert r["result"] == "SURVIVED", r
+            prefix = "value.lsrk\t{}\t{} becomes {}\t".format(*change)
+            assert any(line.startswith(prefix) for line in notes), r
+            survivors.append(change)
+    return dict(trial, report=saved["report"], refused=refused, survivors=survivors,
+                receipt_sha256=digest(src.read_bytes()))
+
+
 def read(calc, binary, actions=False):
     key = inputs(calc,binary,actions)
     src = here/("actions/sweep.json" if actions else "controls.json")
     data = json.loads(src.read_text())
     old = data.pop("inputs")
-    assert old == key, (src, "mutation inputs changed", sorted(
-        p for p,v in key["files"].items() if old["files"].get(p)!=v))
+    key["body"] = digest(historical(calc["code" if actions else "core"]()).encode())
+    key["files"]["calc/value.lsrk"] = digest(historical((here.parent/"value.lsrk").read_text()).encode())
+    data["historical_trial"] = verify_inputs(key, old, src)
     data["receipt_sha256"] = digest(src.read_bytes())
     if actions:
         assert data["report"] == digest((here/"actions/sweep.tsv").read_bytes())
         return data
     tests = calc["tests"]()
-    body = calc["core"]()
+    body = historical(calc["core"]())
     extra = (here/"boundaries/replay.lsrk").read_text()
     assert data["source"] == digest((body+tests).encode())
-    compiler = bytes.fromhex(key["compiler"])
+    compiler = bytes.fromhex(old["compiler"])
     with (here/"mutations.tsv").open() as f:
         rows = list(csv.reader(f,delimiter="\t"))
     assert sorted(n for n,_,_ in rows)==sorted(data["mismatches"])

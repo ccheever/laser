@@ -75,7 +75,8 @@ fn main() {
                     rust(black_box(a), &mut dst)
                 };
                 for &b in &dst[..n] {
-                    digest = digest.rotate_left(7) ^ u64::from(b);
+                    let bits = if f32::from_bits(b).is_nan() { f32::NAN.to_bits() } else { b };
+                    digest = digest.rotate_left(7) ^ u64::from(bits);
                 }
             }
         }

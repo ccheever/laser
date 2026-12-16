@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+scrub.lsrk	5	1	base.exprs==0xffffffff	false	refused	4	if base.exprs==0xffffffff: return 0xffffffff
+scrub.lsrk	10	1	or	and	refused	3	return open or not held or not same
+scrub.lsrk	17	1	!=	==	refused	2	if snapshot.len%2!=0 or claims.len%2!=0: return -2
+scrub.lsrk	17	1	!=	==	refused	4	if snapshot.len%2!=0 or claims.len%2!=0: return -2
+scrub.lsrk	23	1	snapshot[2*i]!=claims[2*j]	false	refused	2	if snapshot[2*i]!=claims[2*j]: continue
+scrub.lsrk	33	1	<	<=	refused	0	for i in 0..<ids.len:
+scrub.lsrk	34	1	ids[i]==value	true	refused	4	if ids[i]==value: return true
+scrub.lsrk	41	1	not cli_fw_contains(ids: files,value: ops[i])	false	refused	3	if not cli_fw_contains(ids: files,value: ops[i]): return i
+scrub.lsrk	41	1	not	(removed)	refused	3	if not cli_fw_contains(ids: files,value: ops[i]): return i
+scrub.lsrk	50	1	not known	false	refused	2	if not known: flags=1
+scrub.lsrk	50	1	not	(removed)	refused	3	if not known: flags=1
+scrub.lsrk	50	1	not known	true	refused	4	if not known: flags=1
+scrub.lsrk	51	1	verify	true	refused	2	if verify: flags+=2
+scrub.lsrk	57	1	false	true	refused	3	if not role: return false
+scrub.lsrk	58	1	<	<=	refused	0	for i in 1..<css.len:
+scrub.lsrk	59	1	css[i]!=css[i-1]	false	refused	2	if css[i]!=css[i-1]: return true
+scrub.lsrk	68	1	or	and	refused	3	if changed.len%2!=0 or old_status>2 or new_status>2: return -2
+scrub.lsrk	68	1	!=	==	refused	3	if changed.len%2!=0 or old_status>2 or new_status>2: return -2
+scrub.lsrk	68	1	changed.len%2!=0 or old_status>2 or new_status>2	true	refused	4	if changed.len%2!=0 or old_status>2 or new_status>2: return -2
+scrub.lsrk	68	1	>	>=	refused	5	if changed.len%2!=0 or old_status>2 or new_status>2: return -2
+scrub.lsrk	69	1	slots and old_status!=0 and new_status!=0 and (old_status==2 or new_status==2)	false	refused	2	if slots and old_status!=0 and new_status!=0 and (old_status==2 or new_status==2): return -4
+scrub.lsrk	69	1	==	!=	refused	2	if slots and old_status!=0 and new_status!=0 and (old_status==2 or new_status==2): return -4
+scrub.lsrk	69	1	!=	==	refused	3	if slots and old_status!=0 and new_status!=0 and (old_status==2 or new_status==2): return -4
+scrub.lsrk	69	1	and	or	refused	4	if slots and old_status!=0 and new_status!=0 and (old_status==2 or new_status==2): return -4
+scrub.lsrk	72	1	<	<=	refused	0	for i in 0..<count:
+scrub.lsrk	73	1	changed[2*i]!=design	false	refused	3	if changed[2*i]!=design: continue
+scrub.lsrk	73	1	changed[2*i]!=design	true	refused	3	if changed[2*i]!=design: continue
+scrub.lsrk	74	1	==	!=	refused	3	if n==dst.len: return -1
+scrub.lsrk	74	1	n==dst.len	false	refused	4	if n==dst.len: return -1
+scrub.lsrk	77	1	old_status==1 and new_status==1	true	refused	4	if old_status==1 and new_status==1:
+scrub.lsrk	77	1	and	or	refused	5	if old_status==1 and new_status==1:
+scrub.lsrk	78	1	<	<=	refused	0	for i in 0..<before.len:
+scrub.lsrk	80	1	n==dst.len	true	refused	4	if n==dst.len: return -1
+scrub.lsrk	87	1	and	or	refused	3	return current and not empty and not contract_edit and not failed
+scrub.lsrk	93	1	and	or	refused	3	if reused and passed and not reaches_left: return 2
+scrub.lsrk	93	1	reused and passed and not reaches_left	true	refused	3	if reused and passed and not reaches_left: return 2
+scrub.lsrk	102	1	packages or chains or rows	true	refused	5	if packages or chains or rows: actions=2
+scrub.lsrk	103	1	chains and folded and (touched or every)	true	refused	3	if chains and folded and (touched or every): actions+=4
+scrub.lsrk	103	1	and	or	refused	3	if chains and folded and (touched or every): actions+=4
+scrub.lsrk	105	1	params	false	refused	5	if params: actions+=16

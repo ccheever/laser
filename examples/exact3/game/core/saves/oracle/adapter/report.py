@@ -43,8 +43,12 @@ def slots(s):
     s=s.replace('if p.hz != registration.hz {','if !crate::ks::gc_saves_rate(p.hz,registration.hz).unwrap() {')
     s=replace(s,'        let allocator = &mut Reader::new(p.allocator);','\n    }',(here/'restore.rs').read_text())
     s=replace(s,'        for slot in &schema.content {\n            let entry = p','                .ok_or(LoadError::UnknownResource', '''
-        let ids=saved_ids(p.resources.len(),p.resources.iter().map(|e|e.id));
-        for slot in &schema.content {
-            let entry=p.resources.get(crate::ks::gc_saves_slot(&ids,schema.resources[*slot].id).unwrap() as usize)
+        for (i,slot) in schema.content.iter().enumerate() {
+            let index=p.content_slots.get(i).copied().unwrap_or_else(|| {
+                // A segmented frame used the wide reader.
+                let ids=saved_ids(p.resources.len(),p.resources.iter().map(|e|e.id));
+                crate::ks::gc_saves_slot(&ids,schema.resources[*slot].id).unwrap()
+            });
+            let entry=p.resources.get(index as usize)
 ''')
     return s

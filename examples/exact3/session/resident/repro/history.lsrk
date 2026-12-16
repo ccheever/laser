@@ -1,3 +1,19 @@
-// The posted-arrival test needs the committed session record.
-pub fn ses_resident_read_turn(turn: u32) -> u32:
-	return ses_record(range: SesSpan(first: turn, count: 1))
+// The journal keeps a posted arrival even though the digest omits it.
+// The history provider must select its turn across a presentation reset.
+pub fn test_ses_resident_history_turn() -> bool:
+	var actor=ses_state_new(engine: 1)
+	var journal: FixedArray[SesResidentTurn,1]=fixed_new()
+	var entries: FixedArray[SesBetween,1]=fixed_new()
+	var rows: FixedArray[SesHistoryRow,1]=fixed_new()
+	var reply: u32=0
+	let event=SesEntry(tag: 1, payload: 7, arrival: 42)
+	let mounts=SesMounts(added: 0, removed: 0, ended: 1)
+	if ses_resident_absorb(edit actor:, edit journal: journal.as_mut_slice(), entry: event, ticket: 0, admitted: 0, edit reply:, clock: false, refused: false, data: b"Event(Back)", mounts:)!=0: return false
+	entries[0]=ses_between_new(turn: 1, tag: 2, op: 1, arrival: 1, change: 0, source: 0)
+	if ses_between_call(entries[0])!=0: return false
+	if ses_record(range: 1, n: 1, cursor: 1, length: 1, count: 1, entries: entries.as_slice(), edit rows: rows.as_mut_slice())!=1: return false
+	let row=rows[0]
+	if row.kind!=11 or row.rank!=0: return false
+	let turn=journal[row.rank]
+	let entry=turn.entry
+	return entry.payload==7 and entry.arrival==42

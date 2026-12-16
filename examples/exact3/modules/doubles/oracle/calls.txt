@@ -15,6 +15,7 @@ lib.rs compare_door_traces db_equal
 lib.rs crash_and_relaunch db_reset_mask
 lib.rs evaluate db_coverage
 lib.rs line db_line
+lib.rs message db_message
 lib.rs normalize_door_trace db_normalize
 lib.rs snapshot db_pending
 lib.rs verify_reducer_purity db_purity

@@ -45,12 +45,18 @@ def collect():
     for p in sorted(work.glob('*.rs')):
         text=p.read_text()
         pattern=r'\b(?:gb_\w+|compile_to)(?=\()' if p.stem=='lib' else r'\bgb_\w+(?=\()'
+        if p.stem=='reflect':
+            pattern=r'\b(?:gb_\w+|report_text)(?=\()'
         calls=Counter(re.findall(pattern,text))
         if not calls: continue
         for name in re.findall(r'^ *(?:pub(?:\(\w+\))? )?(?:fn|const) (\w+)',text,re.M):
             if name!='ROUTE' and not re.search(r'^(?:    )?(?:pub(?:\(\w+\))? )?fn '+name+r'\b',text,re.M):continue
             chunk=body(text,name)
             found=Counter(re.findall(pattern,chunk))
+            if name=='report_text':
+                # The declaration is not a call.
+                calls[name]-=1
+                del found[name]
             if not found:continue
             key=p.stem+'.'+name
             assert key not in owners,key
@@ -76,7 +82,9 @@ def replace(file,name,live,stock):
     Ok(libs)
 }"""
         return prefix+original+'\n'+live.replace(body(live,name),other)
-    if name=='layout_key':
+    if name=='report_text':
+        other=(s/'report_original.rs').read_text()
+    elif name=='layout_key':
         other='fn layout_key(layouts:&[VertexLayout])->[u8;32]{vertex_layouts_digest(layouts)}'
     elif name=='ordered':
         # This helper replaced all three sorts. Restore their original callers.
@@ -123,7 +131,7 @@ def build(test=None):
     subprocess.run(cmd,check=True)
     if test:
         return
-    return Counter(re.findall(r'\b(gb_\w+|compile_to)\(', (work/'check.mir').read_text()))
+    return Counter(re.findall(r'\b(gb_\w+|compile_to|report_text)\(', (work/'check.mir').read_text()))
 
 if sys.argv[1:]==['--hlsl']:
     reference=s/'original-hlsl'

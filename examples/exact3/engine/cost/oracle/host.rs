@@ -37,6 +37,29 @@ mod counter {
 }
 mod pool {
     include!("resident.inc");
+    pub fn boundaries() {
+        // Provide an aligned slab. Normalize real addresses to the same
+        // 32 KiB aligned base as the replay, independent of ASLR.
+        let mut resident = Resident::new();
+        let layout = Layout::from_size_align(SLAB, 32768).unwrap();
+        unsafe {
+            let slab = System.alloc(layout);
+            assert!(!slab.is_null());
+            let base = slab as usize;
+            resident.pools.get_mut().next = base;
+            resident.pools.get_mut().end = base + SLAB;
+            for (size, align) in [(1, 1), (16385, 4096), (16384, 16384), (32768, 1)] {
+                let block = resident.alloc(Layout::from_size_align(size, align).unwrap());
+                let address = block as usize - base + 0x750000;
+                let next = resident.pools.get_mut().next - base + 0x750000;
+                println!(r#"["address",[{size},{align}],[{address},{next}]]"#);
+            }
+            System.dealloc(slab, layout);
+        }
+        for size in [1usize << 46, (1 << 46) + 1, 1 << 47] {
+            println!(r#"["waiting",[{size}],{}]"#, waiting(size));
+        }
+    }
     pub fn observe(layouts: &[(usize, usize)]) {
         for &(size, align) in layouts {
             let mut r = Resident::new();
@@ -66,4 +89,5 @@ fn main() {
         cost.instructions, cost.ns, system
     );
     pool::observe(include!("layouts.inc"));
+    pool::boundaries();
 }

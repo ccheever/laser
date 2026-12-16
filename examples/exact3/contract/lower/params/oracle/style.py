@@ -25,3 +25,23 @@ def qualified():
 
 if __name__=='__main__':
     flat.write_text(qualified())
+
+
+def shared_scale(source, api):
+    """Apply after collections/oracle/linked.py parent in a combined join."""
+    header = re.search(r'(?m)^from "api.lsrk" import (.+)$', source)
+    if not header or 'fn cl_scale_evaluate(' not in source:
+        return source
+    names = header[1].split(', ')
+    # The flat provider already defines these names. Check both complete
+    # public functions before sharing them with the collections consumer.
+    raw, sibling = provider.read_text(), api.read_text()
+    for name in ('ks_scale_column', 'ks_scale_evaluate'):
+        if name not in names:
+            continue
+        pattern = r'(?m)^pub fn '+name+r'\([^\n]*\n(?:[ \t][^\n]*\n|\n)*'
+        left, right = (re.findall(pattern, text) for text in (raw, sibling))
+        if len(left)!=1 or left!=right or source.count('fn '+name+'(')!=1:
+            raise ValueError(f'Cannot share kernel function {name}')
+        names.remove(name)
+    return source[:header.start(1)]+', '.join(names)+source[header.end(1):]

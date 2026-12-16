@@ -253,9 +253,10 @@ Two of the fuzzer's own artifacts needed care:
 - The stock `named` scans every frame of a caller-built grid, so the fuzzer
   asks it only on entries with at most 2^16 frames.
 
-Two entries remain weak, and `evidence.json` shows both. Most generated
-Facts cases panic as "not declared" (about one in a million succeeds). Most
-generated arrivals end in the keepers panic. Both outcomes are compared, but
+Two entries remain weak, and `evidence.json` shows both. Of a million
+generated Facts cases, 638,573 panic as "not declared", 361,424 are
+decode errors, and 3 succeed. Of 100,000 generated arrivals, 86,061 end
+in the keepers panic and 1,151 succeed. Both entries are compared, but
 they exercise little beyond the first check.
 
 ## Every implementation file under kmutate
@@ -342,4 +343,33 @@ the compiler pin and the file hash it was computed on:
 Of the untested seven, six need an input of 4 GiB or more. One needs a
 picture read under IndexUnchecked, then given width 0, then
 `pixels_into`.
+
+## Results of the final run
+
+The unedited `check.sh` ran from a clean clone of commit `6afb75df56` on
+2026-12-15 and passed in 143 minutes. Its `evidence.json` is committed
+with this file. Later commits change only this file, `research.md` and
+`evidence.json`. Pins: compiler 3214567e, Exact3 fa6a2bcc, rustc 1.100.1,
+Linux x86-64.
+
+- Lean: `laser verify --lean` passes for native64 and wasm32. Each has
+  276 functions, 1,270 approved sites and 1,595 residual.
+- Vectors: 3,973 Rust-generated vectors, equal to `oracle/vectors.gz`.
+- Parity: 203/203 under `laser test` (Native -O3 == ASan/UBSan ==
+  Pilot), and 203 passed on wasm32. The three wasm example values match
+  Rust.
+- Hand faults: 68 of 68 refused (`oracle/mutate.py`).
+- Sampled kmutate: 15 files, 520 faults, 515 refused, 5 survived, 0 timed
+  out. The table is identical to the committed
+  `oracle/mutation-results.tsv`. Each survivor has its line in
+  `mutation-survivors.tsv`.
+- Stock Cargo suites in the K overlay: exact-game-asset 60 passed (2
+  ignored), exact-game-clips 99 passed (4 ignored).
+- Probe: 431 lines, equal between stock and overlay.
+- Native clients entered 181 K functions.
+- R9: dispatch checked 161 methods, and 9 of 9 seeded skips and bypasses
+  were refused. Under poison, 160 of 161 entries changed, and the one
+  that did not has its recorded reason.
+- R11 fuzzer: 12,100,000 cases (a million for each of 12 entries and
+  100,000 arrivals), seed 1, 0 differences.
 

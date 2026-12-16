@@ -1,0 +1,121 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "file": "shared/adjacent.lsrk",
+  "sha256": "53bba54a86520561d6f005ff865cf02d73f9fd301a01f5afb26dd10550685929",
+  "command": [
+    "kmutate",
+    "shared/adjacent.lsrk",
+    "--root",
+    ".",
+    "--run",
+    "./shared/check.sh audit adjacent",
+    "--max",
+    "150"
+  ],
+  "tried": 75,
+  "refused": 66,
+  "timed_out": 2,
+  "survivors": [
+    {
+      "line": "17",
+      "was": "32",
+      "became": "31"
+    },
+    {
+      "line": "17",
+      "was": "32",
+      "became": "33"
+    },
+    {
+      "line": "22",
+      "was": "<",
+      "became": "<="
+    },
+    {
+      "line": "23",
+      "was": "<",
+      "became": "<="
+    },
+    {
+      "line": "32",
+      "was": "2",
+      "became": "3"
+    },
+    {
+      "line": "60",
+      "was": "1",
+      "became": "0"
+    },
+    {
+      "line": "66",
+      "was": "+",
+      "became": "-"
+    }
+  ],
+  "timeouts": [
+    {
+      "line": "33",
+      "was": "1",
+      "became": "0",
+      "result": "interrupted",
+      "seconds": "172"
+    },
+    {
+      "line": "63",
+      "was": "1",
+      "became": "0",
+      "result": "timeout",
+      "seconds": "600"
+    }
+  ],
+  "revision": "47467334ce",
+  "rechecked": {
+    "sha256": "72e64f7481e87bc6c5cda0635c1f3c6629895bd035538a6ad2bd31c8dfbf4031",
+    "replay_sha256": "4c7d32ed326a9b92dd31e59da1412f2a96b9b79a0bb2e59a7c0daba303b51b15",
+    "edits": [
+      {
+        "line": 17,
+        "before": "a>>32",
+        "after": "a>>31",
+        "exit": 1
+      },
+      {
+        "line": 17,
+        "before": "a>>32",
+        "after": "a>>33",
+        "exit": 1
+      },
+      {
+        "line": 17,
+        "before": "b>>32",
+        "after": "b>>31",
+        "exit": 1
+      },
+      {
+        "line": 17,
+        "before": "b>>32",
+        "after": "b>>33",
+        "exit": 1
+      },
+      {
+        "line": 35,
+        "before": "mid+1",
+        "after": "mid+0",
+        "exit": 1
+      },
+      {
+        "line": 65,
+        "before": "end=end+1",
+        "after": "end=end+0",
+        "exit": 1
+      },
+      {
+        "line": 68,
+        "before": "at+(i-end)",
+        "after": "at-(i-end)",
+        "exit": 1
+      }
+    ]
+  }
+}

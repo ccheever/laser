@@ -1,0 +1,104 @@
+// Each context row carries its winning line, changed flag and optional
+// requested value. Unchanged lines are still part of the unanimity test.
+fn forma_ex_dial(s: Slice[u8],field: u32) -> u32:
+	facets no_gc, fuel
+	let text=s.tail(forma_string_pos(data: s,field:)).take(forma_count(s:,field:))
+	let start=forma_skip(s: text,start: 0,stop: text.len)
+	let end=forma_trim(s: text,start:,end: text.len)
+	for i in 0..<forma_count(s:,field: 0):
+		let d=forma_entry(s:,field: 0,i:)
+		if s.read_u32_le(d+4)==0 and forma_count(s:,field: d)==end-start and s.eq_at(forma_string_pos(data: s,field: d),text.tail(start).take(end-start)): return i+1
+	return 0
+
+@export_abi
+pub fn forma_export_candidate(s: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var dial: u32=0
+	var first: u32=0
+	let n=forma_count(s:,field: 4)
+	for i in 0..<n:
+		let row=forma_entry(s:,field: 4,i:)
+		if s.read_u32_le(row+4)==0: continue
+		let d=forma_ex_dial(s:,field: row)
+		if d==0 or s.read_u32_le(row+8)==0: return 0
+		let v=s.tail(forma_string_pos(data: s,field: row+8)).take(forma_count(s:,field: row+8))
+		if v.len>=11 and v.eq_at(0,b"light-dark("): return 0
+		if color_parse(v).tag==0: return 0
+		if dial==0:
+			first=i+1
+			dial=d
+		else:
+			if d!=dial: return 0
+			let other=forma_entry(s:,field: 4,i: first-1)+8
+			if not forma_export_same_css(a: s.tail(forma_string_pos(data: s,field: other)).take(forma_count(s:,field: other)),b: v): return 0
+	if dial==0: return 0
+	for i in 0..<n:
+		let row=forma_entry(s:,field: 4,i:)
+		if s.read_u32_le(row+4)==0 and forma_ex_dial(s:,field: row)==dial: return 0
+	return (as_u64(dial)<<32)|as_u64(first)
+
+// Return the next group in order of first appearance. The buffer starts
+// with a status (0 done, 1 try, 2 keep, 3 disagree), then member IDs.
+@export_abi
+pub fn forma_export_dials(s: Slice[u8],edit seen: Slice[u32],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let n=forma_count(s:,field: 4)
+	if seen.len<n: return FORMA_SHORT
+	var first: u32=0
+	while first<n and seen[first]!=0: first+=1
+	if first==n: return forma_write(edit dst:,pos: 0,v: 0)
+	let row=forma_entry(s:,field: 4,i: first)
+	let value=s.tail(forma_string_pos(data: s,field: row+8)).take(forma_count(s:,field: row+8))
+	var status: u32=1
+	var p: u32=8
+	var count: u32=0
+	for i in first..<n:
+		let cur=forma_entry(s:,field: 4,i:)
+		if not forma_xeq(s:,a: row,b: cur): continue
+		let v=s.tail(forma_string_pos(data: s,field: cur+8)).take(forma_count(s:,field: cur+8))
+		if not forma_export_same_css(a: v,b: value): status=3
+		p=forma_write(edit dst:,pos: p,v: i)
+		count+=1
+	if p==FORMA_SHORT: return p
+	if status==3:
+		p=forma_add(edit dst:,pos: p,s: b"tokens that follow the dial `")
+		p=forma_ex_text(s:,field: row,edit dst:,pos: p)
+		p=forma_add(edit dst:,pos: p,s: b"` moved to different values (")
+		for i in 0..<count:
+			let cur=forma_entry(s:,field: 4,i: dst.read_u32_le(8+4*i))
+			if i!=0: p=forma_add(edit dst:,pos: p,s: b", ")
+			p=forma_ex_text(s:,field: cur+4,edit dst:,pos: p)
+			p=forma_add(edit dst:,pos: p,s: b" ")
+			p=forma_ex_text(s:,field: cur+8,edit dst:,pos: p)
+		p=forma_add(edit dst:,pos: p,s: b"), and one dial takes one value")
+	else:
+		for i in 0..<forma_count(s:,field: 0):
+			let d=forma_entry(s:,field: 0,i:)
+			if forma_xeq(s:,a: row,b: d):
+				let text=s.tail(forma_string_pos(data: s,field: d+4)).take(forma_count(s:,field: d+4))
+				let start=forma_skip(s: text,start: 0,stop: text.len)
+				let end=forma_trim(s: text,start:,end: text.len)
+				if forma_equal(a: text.tail(start).take(end-start),b: value): status=2
+				break
+	if p==FORMA_SHORT: return p
+	let tag=forma_write(edit dst:,pos: 0,v: status)
+	let size=forma_write(edit dst:,pos: 4,v: count)
+	for i in 0..<count: seen[dst.read_u32_le(8+4*i)]=1
+	return p
+
+// A dial edit that affects no token is kept. An unsuccessful joint
+// application returns every held member to its literal fallback.
+@export_abi
+pub fn forma_export_movement(joint,accepted,unchanged: bool,dial,value,first: Slice[u8],edit dst: Slice[u8]) -> u32:
+	if accepted:
+		if not joint and unchanged: return forma_write(edit dst:,pos: 0,v: 2)
+		return forma_write(edit dst:,pos: 0,v: 1)
+	var p=forma_write(edit dst:,pos: 0,v: 3)
+	if joint: return forma_add(edit dst:,pos: p,s: b"the dials it moves are refused together")
+	p=forma_add(edit dst:,pos: p,s: b"its dial `")
+	p=forma_add(edit dst:,pos: p,s: dial)
+	p=forma_add(edit dst:,pos: p,s: b"` set to ")
+	p=forma_add(edit dst:,pos: p,s: value)
+	p=forma_add(edit dst:,pos: p,s: b" is refused (")
+	p=forma_add(edit dst:,pos: p,s: first)
+	return forma_add(edit dst:,pos: p,s: b")")
