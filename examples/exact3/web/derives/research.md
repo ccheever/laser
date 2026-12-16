@@ -236,15 +236,17 @@ check separately requires each recorded test-to-export edge. An early
 probe confused the input and inputs names. Matching complete tokens
 removed that ambiguity.
 
-[observed] For the first test recorded per linked entry, 18 bypasses
-exited nonzero and nine were caught only by missing calls. The full
-[bypass run](oracle/bypass-cases.json) tested every observed test and function pair. All 132 lost the expected
-trace. Of those, 56 exited nonzero and 76 passed libtest. The credential
-test with an elapsed-time assertion changed exit status between runs.
-An exit alone cannot establish a semantic difference. The six entries
-with no failing libtest when skipped were flat, hook_error, leaf_reads,
-range, standalone and transaction. Keep the individual wasm assertions.
-The adapter tests alone are insufficient for those behaviors.
+[observed] The [bypass run](oracle/bypass-cases.json) on 3214567e
+covered every observed test and function pair. All 182 lost the
+required call. In 73 runs libtest also failed. In 109 it passed. For
+the first test per entry, 24 of 41 failed libtest and 17 missed the
+call alone. None of the observed Rust tests failed when skipping
+active_depends, active_numeric, address_attach, failure, flat,
+hook_error, leaf_reads, range, resources, standalone or transaction.
+In particular, the new resources and failure calls were detected
+only by the trace on native. The isolated wasm omission and replacement
+checks cover their actual answers. The integrated adapter cannot prove
+semantic coverage on its own.
 
 [observed] A routes trace interrupted one libtest progress line. Counting
 names only from those lines found four of five failures. Collecting the
@@ -351,7 +353,7 @@ and address owners must supply alternatives, captures and attachment
 application. [The handoff](NOTES.md) describes the current boundary. Recheck
 those interfaces before replacing the adapter's orchestration.
 
-[observed] The aggregate repository gate exceeded its 60-second budget.
+[observed] On the 3214567e run the aggregate repository gate exceeded its 60-second budget.
 The terminal reported the following.
 
 ```
@@ -359,9 +361,9 @@ caps tests: spawnSync /opt/homebrew/Cellar/node@24/24.21.0_1/bin/node ETIMEDOUT
 issues: spawnSync /opt/homebrew/Cellar/node@24/24.21.0_1/bin/node ETIMEDOUT
 LLP references and metadata: spawnSync python3 ETIMEDOUT
 Gate exceeded its 60-second budget.
-4 check(s) failed in 60.07s.
+4 check(s) failed in 60.09s.
 ```
 
 The four commands run separately passed seven budget categories, 22 of
-22 regression tests, issue format, and the LLP validator with 328
-documents, 2,169 references, zero errors and zero unchecked references.
+22 regression tests, issue format, and the LLP validator with 337
+documents, 2,305 references, zero errors and zero unchecked references.

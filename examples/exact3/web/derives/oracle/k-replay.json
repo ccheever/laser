@@ -71,7 +71,7 @@
       "if prop>=2:",
       "if src==clean:"
     ],
-    "wasm_calls": 13181,
+    "wasm_calls": 13190,
     "vectors": {
       "runtime": 4,
       "leaf": 131,
@@ -137,7 +137,7 @@
       "approved": 2409,
       "residual": 1287
     },
-    "wasm_calls": 13181,
+    "wasm_calls": 13190,
     "shared_calls": {
       "normal": 55,
       "omitted": [
