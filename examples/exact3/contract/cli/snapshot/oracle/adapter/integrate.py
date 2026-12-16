@@ -134,6 +134,8 @@ fn links(nodes: &[Node]) -> usize {
     (counts>>8) as usize
 }
 """)
+    from bypass import install as controls
+    controls(source,dest,work)
     for p in (source/'snapshot').glob('*tests.rs'):
         assert p.read_bytes()==(dest/'snapshot'/p.name).read_bytes()
 

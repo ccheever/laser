@@ -25,5 +25,12 @@ def probes(work, modules, args, bindings):
         (work/f'probe_{module}.rs').write_text(text)
     assert names and len(names)==len(set(names))
     (work/'probe_names').write_text('\n'.join(names)+'\n')
-    (work/'probe.rs').write_text(bindings.replace('abi/','probe_'))
+    helper="""
+pub fn rust_answer(name:&str)->bool {
+    if std::env::var("SNAPSHOT_RUST").as_deref()!=Ok(name){return false;}
+    eprintln!("SNAPSHOT_RUST {name}");
+    true
+}
+"""
+    (work/'probe.rs').write_text(bindings.replace('abi/','probe_')+helper)
     subprocess.run([{'link.rs':'probe.rs','libcli_k.rlib':'libprobe_k.rlib'}.get(a,a) for a in args],check=True)
