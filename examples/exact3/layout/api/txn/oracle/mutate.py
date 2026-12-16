@@ -113,20 +113,28 @@ ok=True
 files=Path("SOURCES").read_text().split()
 history=json.loads(Path("oracle/mutation-history.json").read_text())
 def digest(f): return hashlib.sha256(Path(f).read_bytes()).hexdigest()
-if not sys.argv[1:]:
-    if all(digest(f)==v for f,v in history["tests"].items()):
-        report={f:history["cases"][f] for f in files if digest(f)==history["source"].get(f)}
-        assert all(accepted(dict(row,file=f,line=str(row["line"]))) for f,rows in report.items() for row in rows)
-retained=dict(laser=history["laser"],files=sorted(report))
-if not sys.argv[1:]:
-    prior=json.loads(Path("oracle/owner-history.json").read_text())
-    saved=[]
+prior=json.loads(Path("oracle/owner-history.json").read_text())
+# These are historical measurements. The old files retain their
+# original compiler and base provenance even after a toolchain update.
+# Invalidate reuse after any further input or vendored byte change.
+def stamp(record):
+    return hashlib.sha256(json.dumps(record,sort_keys=True).encode()).hexdigest()
+vendor={p:digest(Path("..")/p) for p in prior["vendor_at_sweep"]}
+pins=json.loads(Path("oracle/mutation-inputs.json").read_text())
+eligible=(not sys.argv[1:] and vendor==prior["vendor_at_sweep"] and
+          pins["compiler"]==os.environ.get("K_PIN",os.environ.get("LASER_PIN")) and
+          pins["history"]==stamp(history) and pins["current"]==stamp(prior))
+if eligible and all(digest(f)==v for f,v in history["tests"].items()):
+    report={f:history["cases"][f] for f in files if digest(f)==history["source"].get(f)}
+retained=dict(laser=history["laser"],files=sorted(report),history_sha256=stamp(history))
+saved=[]
+if eligible:
     for file,inputs in prior["inputs"].items():
         if all(digest(f)==v for f,v in inputs.items()):
             report[file]=prior["cases"][file]
-            assert all(accepted(dict(row,file=file,line=str(row["line"]))) for row in report[file])
             saved.append(file)
-    retained["owners"]=dict(laser=prior["laser"],files=saved)
+retained["current"]=dict(laser=prior["laser"],files=saved,history_sha256=stamp(prior))
+assert all(accepted(dict(row,file=f,line=str(row["line"]))) for f,rows in report.items() for row in rows)
 (out/"retained.json").write_text(json.dumps(retained))
 for file in sys.argv[1:] or [f for f in files+list(map(str,loans.paths())) if f not in report]:
     os.environ["TXN_FILE"]=file

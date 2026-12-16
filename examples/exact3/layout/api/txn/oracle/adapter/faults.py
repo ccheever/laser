@@ -1,4 +1,5 @@
 """Faults in the value returned to Rust after a successful K call."""
+import csv
 import os
 from pathlib import Path
 import re
@@ -16,7 +17,7 @@ private={
     "la_txn_save_chain":"false",
     "la_txn_chain_batch":"0x100000000",
     "la_txn_chain_debit":"0",
-    "la_txn_find_root":"keys.len() as u32",
+    "la_txn_find_root":"1",
     "la_txn_skip_new":"!out_ret",
     "la_txn_changed":"!out_ret",
     "la_txn_calc_px":"out_ret ^ (1u64<<62)",
@@ -42,7 +43,10 @@ sites={
     "observation_release":("restore_observation",1,"out_ret ^ 4"),
 }
 
-def inject_sites(source,rollback):
+# Exercise membership, first-match order, and a miss on the solve path.
+root_trials=("la_txn_find_root","root_admission","root_missing")
+
+def inject_sites(source,rollback,review):
     marker="pub fn la_txn_replace("
     assert source.count(marker)==1
     source=source.replace(marker,"#[track_caller]\n"+marker)
@@ -54,6 +58,15 @@ def inject_sites(source,rollback):
         assert len(calls)==2,(method,len(calls))
         line=rollback.count("\n",0,start+calls[index].start())+1
         guards[label]=(f"std::panic::Location::caller().line()=={line}",expr)
+    marker="pub fn la_txn_find_root("
+    assert source.count(marker)==1
+    source=source.replace(marker,"#[track_caller]\n"+marker)
+    calls=[i for i,line in enumerate(review.splitlines(),1) if "Self::txn_root(" in line]
+    admission,solve=calls
+    for label,line in zip(root_trials,(solve,admission,solve)):
+        # The two identical keys carry distinct solvers in the stock job.
+        condition=f"std::panic::Location::caller().line()=={line} && keys.len()==2 && out_ret==0 && keys[0]==keys[1]"
+        guards[label]=(condition,"1" if label==root_trials[0] else "keys.len() as u32")
     return source,guards
 
 # Other entries use the stock-checked Cargo tests, examples or the
@@ -96,7 +109,7 @@ alternatives={
     "la_txn_post_patch":("present","1"),
     "la_txn_run_request":("out_ret==4","5"),
     "la_txn_product_program":("product==1","0x060103"),
-    "la_txn_publication":("true","0x0807"),
+    "la_txn_publication":("true","if root { if single {0x04030201} else {0x040201} } else { 0x0807 }"),
     "la_txn_undo_program":("true","9"),
     "la_txn_evict_program":("patched","0x07060504"),
     "la_txn_escalate":("true","0"),
@@ -140,7 +153,8 @@ valid={"valid_"+name:name for name in alternatives.keys() | writes.keys()}
 
 def hooks(name,guards):
     trials={name:("commit" if name=="la_txn_end_enter" else "true",changes[name])}
-    if name=="la_txn_replace": trials.update(guards)
+    if name=="la_txn_replace": trials.update({k:guards[k] for k in sites})
+    if name=="la_txn_find_root": trials={k:guards[k] for k in root_trials}
     if name=="la_txn_end_enter": trials["rollback_enter"]=("!commit","u32::MAX")
     if name in alternatives:
         condition,expr=alternatives[name]
@@ -153,10 +167,25 @@ def hooks(name,guards):
         eprintln!("changed valid_{name}");
     }}
 """
+    # In the negative controls the consumer gets the original value
+    # back after the fault. A check against it must not earn a witness.
+    # At the audited finder, independently recompute the Rust position.
+    original="out_ret"
+    if name=="la_txn_find_root":
+        original="""keys.iter().position(|&key| key==((u64::from(index)<<32)|u64::from(generation)))
+            .unwrap_or(keys.len()) as u32"""
     return write+"".join(f"""
     if std::env::var("TXN_CHANGE").as_deref()==Ok("{label}") && {condition} {{
         eprintln!("changed {label}");
+        let prior={original};
         out_ret={expr};
+        if let Ok(mode)=std::env::var("TXN_BYPASS") {{
+            if prior!=out_ret {{
+                eprintln!("bypassed {label}");
+                if mode=="compare" {{assert_eq!(out_ret,prior);}}
+            }}
+            return Ok(prior);
+        }}
     }}
 """ for label,(condition,expr) in trials.items())
 
@@ -164,24 +193,84 @@ def samples_for(directory):
     # Keep the original test invocation as well as its private test filter.
     return sorted(directory.iterdir(),key=lambda p:(p.suffix!=".private",p.name))
 
+def consumers():
+    # Pin the failing *operation*, not a line number or the exit code.
+    # An assertion added before that operation cannot serve as evidence.
+    result={}
+    with Path(__file__).with_name("consumers.tsv").open() as f:
+        for row in csv.DictReader(f,delimiter="\t"):
+            for label in row["substitutions"].split():
+                assert label not in result
+                result[label]=(row["file"],row["consumer"])
+    return result
+
+def downstream(work,expected,trial,intact):
+    if not expected: return None
+    path,operation=expected
+    def panics(run):
+        text=(run.stdout+run.stderr).decode(errors="replace")
+        return re.findall(r"panicked at (.*?):(\d+):(\d+):\n(.*)",text)
+    # Exclude the caught overflow deliberately exercised by the fixture.
+    normal=set(panics(intact))
+    for site in panics(trial):
+        if site in normal: continue
+        file,line,column,message=site
+        if path.startswith("library/"):
+            if file.endswith("/"+path) and message==operation: return operation
+            continue
+        if file!=path: continue
+        source=(work/path).read_text()
+        if path.endswith("/rollback.rs"):
+            source+=Path(__file__).with_name("extra.rs").read_text()
+        lines=source.splitlines()
+        if int(line)<=len(lines) and lines[int(line)-1][int(column)-1:].startswith(operation):
+            return path+" "+operation
+    return None
+
 def probe(trace):
     env=dict(os.environ)
     env.pop("TXN_TRACE",None)
+    env.pop("TXN_BYPASS",None)
     observed=Path(__file__).with_name("extra.txt").read_bytes().splitlines()
     extra=next(p for p in (trace/"la_txn_skip_new").iterdir()
                if "txn_runtime_observations" in p.read_text())
+    work=trace.parents[1]/"layout-api/txn_styles"
+    expected=consumers()
 
-    def invoke(sample,change):
+    def invoke(sample,change,mode=None):
         exe,cwd,*args=sample.read_text().splitlines()
-        return subprocess.run([exe,*args],env=dict(env,TXN_CHANGE=change),cwd=cwd,
-                              capture_output=True,timeout=15)
+        settings=dict(env,TXN_CHANGE=change)
+        if mode: settings["TXN_BYPASS"]=mode
+        return subprocess.run([exe,*args],env=settings,cwd=cwd,capture_output=True,timeout=90)
     def rows(trial):
         return [r for r in trial.stdout.splitlines() if r.startswith(b"TXN ")]
+    def witness(name,sample,trial,intact):
+        if ("changed "+name).encode() not in trial.stderr+trial.stdout: return None
+        if name=="valid_la_txn_publication":
+            if trial.returncode or sample!=extra: return None
+            if b"TXN named 0 1 0 Some(Block)" not in rows(trial): return None
+            if not any(r.startswith(b"TXN inside ") and r not in observed for r in rows(trial)): return None
+            return "changed root receipt and isolated patch"
+        if name in root_trials:
+            if trial.returncode or sample!=extra: return None
+            # A later match changes the solver. Missing the root at either
+            # site suppresses its only receipt. Every run must finish.
+            want=b"TXN named 0 "+(b"1 1 Some(Flex)" if name==root_trials[0] else b"0 0 None")
+            if want in rows(trial) and want not in observed: return want.decode()
+            return None
+        if trial.returncode:
+            return downstream(work,expected.get(name),trial,intact)
+        if sample.read_text()==extra.read_text() and rows(trial)!=observed:
+            return "changed private observations"
+        if "/examples/" in sample.read_text().splitlines()[0] and trial.stdout!=intact.stdout:
+            return "changed example output"
+        return None
     baseline=invoke(extra,"")
     assert baseline.returncode==0 and rows(baseline)==observed
     results={}
+    bypasses={}
     baselines={extra.read_bytes():baseline}
-    for name in [*private,*sites,"rollback_enter",*other,*sorted(valid)]:
+    for name in [*private,*root_trials[1:],*sites,"rollback_enter",*other,*sorted(valid)]:
         entry=valid.get(name,name)
         samples=[extra] if entry not in other else samples_for(trace/entry)
         for sample in samples:
@@ -189,23 +278,25 @@ def probe(trace):
             if key not in baselines: baselines[key]=invoke(sample,"")
             intact=baselines[key]
             assert intact.returncode==0,(name,sample)
-            trial=invoke(sample,name)
-            if ("changed "+name).encode() not in trial.stderr+trial.stdout: continue
-            outcome=None
-            if trial.returncode!=0: outcome="failed invocation"
-            elif sample.read_text()==extra.read_text() and rows(trial)!=observed:
-                outcome="changed private observations"
-            elif "/examples/" in sample.read_text().splitlines()[0] and trial.stdout!=intact.stdout:
-                outcome="changed example output"
+            outcome=witness(name,sample,invoke(sample,name),intact)
             if entry in ("la_txn_run_request","la_txn_product_program","la_txn_seed_lookup","la_txn_fixed_frame") and name in valid:
-                # A range assertion or panic cannot witness an example.
                 if outcome!="changed example output": continue
-            if outcome:
-                results[name]=outcome
-                break
+            if not outcome: continue
+            if name in changes or name in root_trials:
+                for mode in ("return","compare"):
+                    bypass=invoke(sample,name,mode)
+                    marked=("bypassed "+name).encode() in bypass.stdout+bypass.stderr
+                    assert (mode=="return")== (bypass.returncode==0),(name,mode,bypass.returncode)
+                    assert not witness(name,sample,bypass,intact),(name,mode,"accepted bypass")
+                    # libtest captures stderr of passing tests.
+                    if mode=="compare": assert marked,(name,"unreached bypass")
+                bypasses[name]=["return","compare"]
+            results[name]=outcome
+            break
         if name not in results: print("no successful-result witness",name,flush=True)
-    missing=changes.keys() | sites.keys() | valid.keys() | {"rollback_enter"}
+    missing=changes.keys() | sites.keys() | valid.keys() | {"rollback_enter",*root_trials}
     missing-=results.keys()
     assert not missing,("discarded successful K answer",sorted(missing))
-    print("refused",len(results),"successful result substitutions",flush=True)
-    return results
+    assert bypasses.keys()==changes.keys()|set(root_trials)
+    print("refused",len(results),"successful result substitutions and",len(bypasses),"bypass pairs",flush=True)
+    return results,bypasses

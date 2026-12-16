@@ -26,7 +26,8 @@ def instrument(work):
     source=(out/"txn.rs").read_text()
     assert names==faults.changes.keys(),names^faults.changes.keys()
     rollback=(package/"src/incremental/rollback.rs").read_text()
-    source,guards=faults.inject_sites(source,rollback)
+    review=(package/"src/incremental/revalidate.rs").read_text()
+    source,guards=faults.inject_sites(source,rollback,review)
     for name in sorted(names):
         marker="    let st = unsafe { laser_"+name+"("
         assert source.count(marker)==1,name
@@ -82,9 +83,10 @@ def probe():
         refused.append(name)
     print("refused",len(refused),"adapter skips",flush=True)
     assert not missing,missing
-    results=faults.probe(trace)
+    results,bypasses=faults.probe(trace)
     return dict(fault="return ContractViolation before the generated K call",refused=refused,
                 changed_successful_results=faults.changes,substitution_outcomes=results,
+                rejected_bypasses=bypasses,
                 alternate_results=faults.alternatives,changed_writes=faults.writes)
 
 def extra(work,env):

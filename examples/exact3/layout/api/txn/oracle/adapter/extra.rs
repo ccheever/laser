@@ -334,4 +334,35 @@ fn txn_runtime_observations() {
     }
     while job.rollback_txn(&mut Budget::new(1)).is_none() {}
     assert!(job.state.bookmarks.get(&added).is_none());
+    // A just-mounted child would ordinarily be skipped while its parent
+    // is dirty. Name it as a root after a stale prefix. Both admission
+    // and solve must see it. Repeat the key with a different solver.
+    for prefix in [0,1,255,256,257] {
+        struct Fixed;
+        impl SolverFrame for Fixed {
+            fn step(&mut self, ctx:&mut StepContext<'_>, _: &mut Budget) -> FrameStep {
+                FrameStep::Finish(FrameAnswer::Layout(ctx.arena.insert(Fragment {
+                    node:ctx.node,key:ctx.key.unwrap(),..Default::default()
+                })))
+            }
+        }
+        let mut tree=SimpleTree::default();
+        let parent=tree.insert(None,BoxStyle::default());
+        let mut registry=SolverRegistry::new(|_,_|Ok(Box::new(Fixed)));
+        registry.flex=registry.block;
+        let mut job=LayoutReleases::default().into_job(1,1,tree,registry);
+        job.begin_txn();
+        let child=job.txn_insert(Some(parent),BoxStyle::default());
+        let stale=NodeKey{index:child.index,generation:child.generation+1};
+        let mut roots=vec![(stale,ConstraintSpace::default(),Solver::Block);prefix];
+        roots.push((child,ConstraintSpace::default(),Solver::Block));
+        roots.push((child,ConstraintSpace::default(),Solver::Flex));
+        let slices=LayoutCheckpoints::default();
+        let mut task=job.txn_revalidate_roots(&roots,&slices);
+        let r=slices.run_to_completion(task.as_mut(),&mut Budget::new(5000)).unwrap();
+        drop(task);
+        println!("TXN named {prefix} {} {} {:?}",r.full_roots,r.receipts.len(),
+            job.state.accepted_roots.get(&child).map(|(_,solver,_)|solver.to_owned()));
+        while job.rollback_txn(&mut Budget::new(8)).is_none() {}
+    }
 }

@@ -42,3 +42,8 @@ TXN range 0 2
 TXN patch false 0
 TXN patch false 64
 TXN patch true 65
+TXN named 0 1 1 Some(Block)
+TXN named 1 1 1 Some(Block)
+TXN named 255 1 1 Some(Block)
+TXN named 256 1 1 Some(Block)
+TXN named 257 1 1 Some(Block)

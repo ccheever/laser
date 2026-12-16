@@ -1,4 +1,17 @@
 impl LayoutJob {
+    // Keep the native offset outside each ABI slice. The first match
+    // from the first nonempty search result wins, including duplicates.
+    #[track_caller]
+    fn txn_root(keys:&[u64],node:NodeKey)->Option<usize> {
+        let mut base=0;
+        for block in keys.chunks(256) {
+            let pos=txn_k::la_txn_find_root(block,node.index,node.generation).unwrap() as usize;
+            if pos<block.len() {return Some(base+pos);}
+            base+=block.len();
+        }
+        None
+    }
+
     fn txn_view(&self,node:NodeKey)->(u32,[u64;5]) {
         let root=self.state.accepted_roots.get(&node).map(|(s,k,f)|[s.0 as u64,k as u64,f.0 as u64]);
         let patch=self.state.patched_live.get(&node).map(|v|[v.0.0 as u64]);
@@ -21,8 +34,8 @@ impl LayoutJob {
         let mut failed=None;
         loop {
             let command=txn_k::la_txn_review_poll(&mut phase,!self.state.txn.retiring.is_empty(),
-                roots.len().try_into().unwrap(),self.state.txn.dirty.len().try_into().unwrap(),
-                heap.len().try_into().unwrap(),failed.is_some()).unwrap();
+                roots.len() as u64,self.state.txn.dirty.len() as u64,
+                heap.len() as u64,failed.is_some()).unwrap();
             let op=command&255;
             let dirty=if op==5 { self.state.txn.dirty.pop() } else { None };
             let pop=if op==7 { heap.pop() } else { None };
@@ -58,7 +71,7 @@ impl LayoutJob {
                         self.state.caches.observation(&node).is_some(),
                         p.is_some_and(|p|self.state.txn.dirty_set.contains(&p)),
                         p.is_some_and(|p|self.tree.epoch(p)==self.tree.turn()),
-                        (txn_k::la_txn_find_root(&keys,node.index,node.generation).unwrap() as usize)<keys.len()).unwrap() {continue;}
+                        Self::txn_root(&keys,node).is_some()).unwrap() {continue;}
                     if held.as_mut().unwrap().queued.insert(node) {
                         heap.push((self.depth_of(node,slices).await,node));
                     }
@@ -86,7 +99,7 @@ impl LayoutJob {
     async fn txn_review_one(&mut self,node:NodeKey,roots:&[(NodeKey,ConstraintSpace,Solver)],
         keys:&[u64],slices:&LayoutCheckpoints,out:&mut RevalidationResult,heap:&mut KHeap,marks:&mut HeldMarks)
         -> Result<(),LayoutRefusal> {
-        let root=roots.get(txn_k::la_txn_find_root(keys,node.index,node.generation).unwrap() as usize);
+        let root=Self::txn_root(keys,node).map(|i|&roots[i]);
         let live=self.tree.contains(node);
         let (flags,view)=self.txn_view(node);
         let parent=(flags&8!=0).then_some(NodeKey{index:view[3] as u32,generation:(view[3]>>32) as u32});
