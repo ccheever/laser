@@ -35,3 +35,8 @@ for f in Path("modules").read_text().split():
                     compiler=os.environ['K_PIN'],sha256=stamp)
 (work/'sweeps.json').write_text(json.dumps(results,indent=2)+'\n')
 if failures: raise SystemExit(failures)
+for name,record in results.items():
+    assert record['seeded']==record['refused']+len(record['survived'])>0,name
+    assert record['compiler']==os.environ['K_PIN']
+    for line in record['survived']:
+        assert any(file==name and pos==line for file,pos,_,_ in known),(name,line)

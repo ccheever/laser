@@ -349,3 +349,59 @@ runs agreed on all 15 live readings. The adapter's list-reply peak was
 All 27 bypass checks rejected the intended faults. The check still
 exits 1 for the two table failures in each workspace. The exact law
 and fixture diagnostics are in evidence.json.
+
+## Round 3
+
+The reviewer found one observable difference on the complete rows.
+A label spelled `take ` contributes to input. With the reviewer's
+other charges, work overflows while the individual kinds still fit.
+An earlier layout assertion must win. The pre-fix comparison of the
+reported phases produced the wrong panic text at case zero. K now
+accumulates by kind before asserting layout and attempt count, then
+computes total work in input order. A checked overflow within a kind
+still wins over the layout assertion. No checked arithmetic is required
+to detect a bad layout or a wrong number of changes.
+
+The Rust compiler can override the default overflow behavior independently
+of debug assertions. The wrapper recognizes both split and attached
+codegen flags, with the last explicit setting winning. The focused
+comparison builds both settings with and without debug assertions.
+The normal Cargo runs test the unmodified public API. The generated
+comparison uses the original phase classifier and pre-JSON map in the
+reference and the actual adapter fragment in the candidate. A caught
+panic is compared by message, including the left and right counts.
+
+A K slice has a 32-bit length. The source adapter supplies consecutive
+windows of at most one MiB. K retains enough bytes to cover a split
+anchor and distinguishes a first-only edit from an exactly-once edit.
+The next offset comes from K and can advance past the retained suffix
+when it contains the end of a match. Slices may split UTF-8 code points
+because the public input is already a str and every anchor is ASCII.
+Generated windows of 64 to 95 bytes exercise this on all eight modes.
+Whole byte inputs still reject malformed UTF-8. Numeric options can
+carry a sign and value between calls. The list writer starts from a
+64-bit row offset and emits at most 16,384 rows per loan. The adapter
+tests cross two loan boundaries. No four-GiB allocation was made.
+
+For row names and descriptions K expands positions from a four-row
+template. That size gives four distinct values for head, middle,
+last and append. K uses full-width counts when choosing a position,
+including the checked subtraction at zero and wrapping addition at
+usize::MAX. The original matrix and names are compared on both
+sides of the u32 range in each Cargo profile.
+
+The new CCSettlement record keeps the revision count and next action
+through callbacks. K requests the last frame even if acknowledgement
+fails, stops at 64 takes and then collects work, cancellations and URL.
+The Notes sweep accepted changes to the scene-refusal prefix, the type
+prefix and the missing-node suffix. The fixed replay now checks every
+line tag directly, including both press and type with and without a node.
+
+The checkout still lists cl_DYNAMIC and cl_admit as planned in
+engine/core-link. A Plan and its selected links have no shared admission
+operation for the K host. An open Engine still supplies the capability,
+scene projection, layout future and observation callbacks. The K
+records can store the numeric progress of these operations. They cannot
+retain an arbitrary borrowed Rust engine or invoke its associated types.
+The host-specific tests still require macOS, and no package depends on
+exact-core-cost at this pin.

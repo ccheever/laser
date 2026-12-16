@@ -837,3 +837,30 @@ pub fn test_cc_row_name_width() -> bool:
 	if cc_row_name(subject: 0, op: 1, at: 0, n: 1, checked: true, edit dst: d.as_mut_slice())!=10 or not d.as_slice().eq_at(0,b"press-head"): return false
 	if cc_row_name(subject: 0, op: 1, at: 0x100000000, n: 0x100000002, checked: true, edit dst: d.as_mut_slice())!=12 or not d.as_slice().eq_at(0,b"press-middle"): return false
 	return cc_row_name(subject: 0, op: 1, at: 0x100000000, n: 0x100000001, checked: true, edit dst: d.as_mut_slice())==10 and d.as_slice().eq_at(0,b"press-tail")
+
+fn cc_note_is(tag: u32, a,b,c,d,expected: Slice[u8]) -> bool:
+	facets fuel
+	var text: FixedArray[u8, 64]=fixed_new()
+	let n=cc_note(tag:, a:, b:, c:, d:, number: 7, edit dst: text.as_mut_slice())
+	return n==expected.len and text.as_slice().eq_at(0,expected)
+
+pub fn test_cc_note_messages() -> bool:
+	facets fuel
+	if not cc_note_is(tag: 0,a: b"E",b: b"",c: b"",d: b"",expected: b"take refused: E"): return false
+	if not cc_note_is(tag: 1,a: b"E",b: b"",c: b"",d: b"",expected: b"scene refused: E"): return false
+	if not cc_note_is(tag: 2,a: b"E",b: b"",c: b"",d: b"",expected: b"acknowledge: E"): return false
+	if not cc_note_is(tag: 3,a: b"GET /",b: b"{}",c: b"",d: b"",expected: b"work GET / {}"): return false
+	if not cc_note_is(tag: 4,a: b"",b: b"",c: b"",d: b"",expected: b"cancelled 7"): return false
+	if not cc_note_is(tag: 5,a: b"/",b: b"",c: b"",d: b"",expected: b"url /"): return false
+	if not cc_note_is(tag: 6,a: b"/",b: b"ok",c: b"",d: b"",expected: b"open /: ok"): return false
+	if not cc_note_is(tag: 7,a: b"id",b: b"E",c: b"",d: b"",expected: b"find id: E"): return false
+	if not cc_note_is(tag: 8,a: b"id",b: b"p",c: b"r",d: b"i",expected: b"press id: p r i"): return false
+	if not cc_note_is(tag: 9,a: b"",b: b"p",c: b"r",d: b"i",expected: b"back: p r i"): return false
+	if not cc_note_is(tag: 10,a: b"id",b: b"p",c: b"r",d: b"i",expected: b"type id: p r i"): return false
+	if not cc_note_is(tag: 11,a: b"id",b: b"",c: b"",d: b"",expected: b"press id: no node"): return false
+	if not cc_note_is(tag: 12,a: b"id",b: b"",c: b"",d: b"",expected: b"type id: no node"): return false
+	if not cc_note_is(tag: 13,a: b"/",b: b"",c: b"",d: b"",expected: b"reply /: nothing held"): return false
+	if not cc_note_is(tag: 14,a: b"/",b: b"",c: b"ok",d: b"",expected: b"reply / 7 bytes: ok"): return false
+	if not cc_note_is(tag: 15,a: b"/",b: b"E",c: b"ok",d: b"",expected: b"reply / E: ok"): return false
+	if not cc_note_is(tag: 16,a: b"[]",b: b"",c: b"",d: b"",expected: b"texts []"): return false
+	return cc_note_is(tag: 17,a: b"",b: b"",c: b"",d: b"",expected: b"schedule failure")
