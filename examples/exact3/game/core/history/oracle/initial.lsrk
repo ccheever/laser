@@ -59,6 +59,7 @@ fn gc_history_admit_trace(id, a, b: u64, before, after, seen: u8, first, next: S
 
 fn gc_history_route_trace(src: Slice[u8], report, accepted: bool, logic, content: u64) -> bool:
 	facets fuel
+	if not gc_history_registry_trace(src:, accepted:): return false
 	var hook=GcLoadHook(installed: true, logic: 9, content: 11, invalid: false, invalid_chain: false, fault: 0)
 	var routes: FixedArray[u64, 2]=fixed_new()
 	routes[0]=7

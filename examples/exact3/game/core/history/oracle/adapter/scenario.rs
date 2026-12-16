@@ -2,6 +2,12 @@
 // Included in the same private fixture module for both builds.
 pub fn adapter_scenario() {
     std::panic::set_hook(Box::new(|_| {}));
+    let id = Identity { logic: 7, content: u64::MAX };
+    let encoded = data::encode(&id);
+    assert_eq!(data::decode::<Identity>(&encoded).unwrap(), id);
+    let mut shape = data::Writer::new();
+    Identity::shape().encode(&mut shape);
+    println!("{:?}", shape.into_bytes());
     for n in [16383, 16384, 16385, 65536, 1048576] {
         let action = "x".repeat(n - 1) + "🚀";
         for code in ["E0494", "custom"] {

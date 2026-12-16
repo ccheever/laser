@@ -12,6 +12,7 @@ REQUIRED = {
         gc_history_charge gc_history_keep_input gc_history_restore_check
         gc_history_restore_input gc_history_same_view'''.split()),
     'sim/types.rs': Counter('''gc_history_display gc_history_display_piece
+        gc_history_identity_read gc_history_identity_write gc_history_identity_shape
         gc_history_fragment gc_history_equal gc_history_successor'''.split()),
 }
 ENTRIES = sorted({entry for names in REQUIRED.values() for entry in names})

@@ -5,6 +5,15 @@ All history-specific records are private to the ordered join.
 
 ## For the lead
 
+Simulation types — The native adapter uses K for fixed Identity
+encoding, decoding and the generated shape. Direct registrations
+retain their source directory and the tool and asset fixture exports
+its description with the original digest. The public Reader still
+needs saved-field lookup, skip, default and error-offset behavior
+for evolved inputs. About and arbitrary game metadata need concrete
+registrations for their fields, code, assets and live shapes. The
+private derived Rust proxy still supplies those Identity operations.
+
 Checkpoints — Root handles now select the saved resource set by slot
 and generation. Queue checks the retained trace window. A checkpoint
 pins the event batch before publishing its copied directory. Factory

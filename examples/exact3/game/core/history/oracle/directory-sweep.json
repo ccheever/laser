@@ -1,0 +1,39 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "sha256": "31c769ba52be333951b552dd2401bc28b3908f1b204b719ae0160f10e210a68a",
+  "inputs": {
+    "oracle/edges.txt": "7655ad8f87cde376b872a9d3fc3198769be6c77ce0ab2c0e086e044876c4f4dd",
+    "oracle/pilot.py": "f1f1a899f98f4b1c183d34c6e61742c2df8dda015f5e938dfe80479c3428f538",
+    "oracle/pilot.rs": "1f447d78bc2e5e3d04d6a612ab43a31e314353ad0f505d57b58e31114410d5a8",
+    "oracle/vectors.txt": "753f77a475f7faf4da0154764b9d5975a99bf24ab1173dd72a7f3b74195eea19",
+    "vendor/game/data/current/wire.lsrk": "41748ad3dda93f1680f93d635cd5d569b7df469ecb8120da71b1e04208e39d72",
+    "vendor/game/data/wire.lsrk": "0dcba3804c5911705183f442cf9e11e38d79934068fa53c357026e874e771e1d",
+    "joined_with_tests": "b4fb0e4b662d49d3422de91bcbdbdecdf4290a44b2c9dddfb81346cae595ea4e"
+  },
+  "files": {
+    "session.lsrk": {
+      "sha256": "2d1a245cf6d07946849629484a7d29f6bab9d75e132ed8b24d446225482c8743",
+      "tried": 77,
+      "refused": 70,
+      "survivors": 7
+    },
+    "publication.lsrk": {
+      "sha256": "7aa46a4f8afa4c66c36aefe260d847ca4f39285da5586e6f99391abc0437f58c",
+      "tried": 53,
+      "refused": 50,
+      "survivors": 3
+    },
+    "directory.lsrk": {
+      "sha256": "27e538ac5e14f603e3f96e007e13c58b1a4b2f66e7140741eb4b444b9efc26ba",
+      "tried": 51,
+      "refused": 49,
+      "survivors": 2
+    },
+    "metadata.lsrk": {
+      "sha256": "e1fec1aa79a3e532aeaae31cc77833eba6643b06da49cc01d8a9caa527660cf8",
+      "tried": 75,
+      "refused": 59,
+      "survivors": 16
+    }
+  }
+}

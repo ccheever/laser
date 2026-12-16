@@ -12,10 +12,10 @@ for the scope of each claim.
 | physics | Complete clock and canonical hash for unit arguments and empty registration. | None for this example. |
 | checkpoints | Generation and reference table, capture, open, typed Anchor page and capability snapshots, detached argument queues, staged resource slots, sealed Blob and queued edit with Seen copy on write, trace window, fork, restore, provenance, admission and ordered teardown. | Bind each payload provider to the retained roots and run its actual capability, install and drop operations. |
 | sim | Construction over an admitted state, loan and poison transitions, registration and callbacks for four closed games, decoded argument admission, pause folding, advance phases, edit and rebuild boundaries, Probe log, Blob initialization, LoadHook selection, confirmation, delivery, digest, pending cues and discard. | General game registration, typed callbacks, codec, initialization, propagation, frame publication, counters and debug faults. |
-| types | Portable fields, finding and audit layouts, Identity bytes, unique stamps, Content selection and DecodeError fragments. | Rust owns the live reference graphs, generated traits, game-specific shapes and provider error details. |
+| types | Portable fields, finding and audit layouts, Identity bytes, generated Identity shape, direct migration registration, tool and asset export, unique stamps, Content selection and DecodeError fragments. | Rust owns the live reference graphs, generated traits, game-specific shapes and provider error details. |
 | tests | Bell, Ordinary, Twins, Double, Signed, Uneven, Keeper, Brittle, Tally and Dialed observations plus frontier and delivery cases. | Full replay of every game, saved value, rendering effect and seeded provider fault. |
 
-The native adapter substitutes the complete example and 24 entries
+The native adapter substitutes the complete example and 28 entries
 in the three source modules. K selects the next request during open,
 restore, setup, tick, edit and rebuild. It decides confirmation, pause
 backlog, tick publication, frame selection, delivery policy, poison
@@ -29,6 +29,19 @@ scratch buffer includes five bytes for its receipt. DecodeError uses
 GdsFragment for u32 offsets and lengths and preserves wider inputs
 via the original Game Data wire formatter.
 
+The native Identity binding uses K for the pair of little-endian words
+and its generated shape. The Reader consumes each eight-byte field in
+order to preserve the error position on truncation. IdentityFields
+provides the Rust saved-field path, skip and About. The native
+look_bake binding lends its static listing and callback outcome. K
+selects a provider or forwards the original refusal. An unchecked
+custom listing outside the supported directory keeps its Rust reader.
+
+The borrowed queue, initial content, retained resource and factory
+paths run against closed fixtures. The poison replay checks Brittle's
+camera bits and Touchy's retained values through an interrupted
+comparison. See NOTES.md for the remaining provider requirements.
+
 The live delivery adapter encodes the two streams under an exclusive
 World loan. K borrows the detached image, selects the confirmed
 prefixes and returns the new cursor and stable order. The adapter
@@ -38,7 +51,7 @@ Discard without delivery still uses the provider's in-place operation.
 
 The general game still runs Rust callbacks with real world, input and
 display providers. The K root table, private simulation owner,
-outbox writer and Identity codec run in the differential suite. The detached load
+outbox writer and registered Identity continuations run in the differential suite. The detached load
 path constructs a World, acquires all roots, waits for rebuild and
 boundary completion, and publishes only on commit. The provider still
 decodes the typed save and performs the game's rebuild. The table below
@@ -197,7 +210,9 @@ Other results, including refusal text, must match exactly.
   prefixes as the aggregate join to keep its private GDReader distinct
   from the codec record. The two generated Game Data siblings share
   one reader and writer. The graph exposes only the
-  functions imported by the consumers. Each selected file must exit
+  functions imported by the consumers. The projections share the same
+  Tick and Span across Mail and Roots, and the same resolver for Load
+  and Make. The Data derive and save readers keep private prefixes. Each selected file must exit
   successfully with a complete version 2 JSON report. The first output line locates logs under CARGO_TARGET_DIR.
   With the Rust wasm32-unknown-unknown target installed, the check also
   compares the release Content arm with an original Rust Fragment via
@@ -214,13 +229,15 @@ Other results, including refusal text, must match exactly.
   It rejects timeouts and compares passing edits with the explanations
   in mutation-survivors.tsv. Use the compiler checkout matching the pin.
   Repeat the latest sweep with
+  `bash oracle/sweep.sh session.lsrk publication.lsrk directory.lsrk metadata.lsrk`.
+  Repeat the previous sweep with
   `bash oracle/sweep.sh incoming.lsrk mailbox.lsrk initial.lsrk retained.lsrk`.
   Repeat the preceding provider sweep with
   `bash oracle/sweep.sh sections.lsrk hooks.lsrk interruptions.lsrk versions.lsrk fragments.lsrk types.lsrk`.
   To repeat the earlier audit sweep run
   `bash oracle/sweep.sh types.lsrk control.lsrk sim.lsrk`. The output
   directory includes a receipt for the exact Pilot join and inputs.
-- `MUTATION_COUNT=5 bash oracle/mutate.sh checkpoints.lsrk sim.lsrk delivery.lsrk types.lsrk control.lsrk loaded.lsrk physics.lsrk arguments.lsrk retries.lsrk resources.lsrk dispatch.lsrk sections.lsrk hooks.lsrk interruptions.lsrk versions.lsrk fragments.lsrk incoming.lsrk mailbox.lsrk initial.lsrk retained.lsrk`
+- `MUTATION_COUNT=5 bash oracle/mutate.sh checkpoints.lsrk sim.lsrk delivery.lsrk types.lsrk control.lsrk loaded.lsrk physics.lsrk arguments.lsrk retries.lsrk resources.lsrk dispatch.lsrk sections.lsrk hooks.lsrk interruptions.lsrk versions.lsrk fragments.lsrk incoming.lsrk mailbox.lsrk initial.lsrk retained.lsrk session.lsrk publication.lsrk directory.lsrk metadata.lsrk`
   samples each implementation with kmutate seed 1. Inspect the TSV
   files in CARGO_TARGET_DIR. The regular check also runs targeted
   regressions including faults found through this sampling.
@@ -265,9 +282,9 @@ K result back before panicking.
 
 ## Scaffolding
 
-The adapter directory contains 453 lines of Rust, 424 of Python, 40 of
+The adapter directory contains 542 lines of Rust, 430 of Python, 40 of
 JavaScript and 44 of shell. The other test and driver files in oracle
-contain 1,108 lines of Rust, 2,653 of K, 851 of Python, 30 of JavaScript
+contain 1,151 lines of Rust, 3,101 of K, 909 of Python, 30 of JavaScript
 and 75 of shell including check.sh. These counts use file extensions.
 They exclude generated builds, original Rust fixtures and negative
 probes in repro. No scaffolding contributes to the port total.

@@ -17,7 +17,7 @@ from "proof.lsrk" import GcProofSnapshot, gc_proof_empty, gc_proof_snapshot, gc_
 from "versions.lsrk" import GsColumnPage, GsColumnValue, GsCaptureState, gs_capture_empty, gs_column_allocate, gs_column_write, gs_capture_pin, gs_capture_release, gs_capture_restore
 from "kind.lsrk" import GsRegistration, gs_kind_empty, gs_kind_install
 from "detached.lsrk" import GsDetached, GsStagedRow, gs_stage_begin, gs_stage_put, gs_stage_install, gs_stage_rollback, gs_stage_scalar
-from "records.lsrk" import GdsNotes, GdsFragment
+from "records.lsrk" import GdsNotes, GdsFragment, GdsGraph, GdsStatus
 from "diagnostics.lsrk" import gds_notes, gds_fragment_empty, gds_fragment_new, gds_fragment_decode, gds_fragment_scope, gds_fragment_write
 from "instance.lsrk" import GcInstanceKey, gc_instance_empty
 from "actions.lsrk" import GcActionRow, GcActionState, GcActionEdge, gc_actions_empty, gc_actions_register, gc_actions_find, gc_actions_begin, gc_actions_apply, gc_actions_fold, gc_actions_within, gc_actions_consume, gc_actions_finish, gc_actions_drop
@@ -49,3 +49,12 @@ from "overlayroot.lsrk" import GcOverlayRoot, gc_overlay_begin, gc_overlay_live,
 from "roots.lsrk" import GcRootId, GcRootSlot, GcRootIndex, gc_roots_new, gc_roots_live, gc_roots_hold, gc_roots_open, gc_roots_window, gc_roots_drop, gc_roots_next, gc_roots_ack, gc_roots_finish
 from "capture.lsrk" import GcCaptureRow, GcCaptureSet, GcCaptureMove, gc_captured_empty, gc_captured_slot, gc_captured_hold, gc_captured_restore, gc_captured_finish, gc_captured_drop
 from "factory.lsrk" import GcFactoryKey, GcFactoryGate, GcFactoryLoan, gc_factory_bind, gc_factory_name, gc_factory_open, gc_factory_close
+from "paths.lsrk" import GcMigrations, GcMigrationPath, gc_paths_new, gc_paths_commit
+from "identity.lsrk" import GcIdentityProvider, GcIdentityDecision, gc_identity_bind, gc_identity_list, gc_identity_probe, gc_identity_read, gc_identity_write
+from "describe_ops.lsrk" import GcAuthoringDescription
+from "describe.lsrk" import GcBuildDescription, GcBuildNode, GcBuildAsset, gc_build_description, gc_build_tool, gc_build_node, gc_build_intern, gc_build_declare, gc_build_export
+from "shapes.lsrk" import gds_shape_encode
+from "gdr_fields.lsrk" import GdrValue, GdrResult, gdr_id
+from "gdr_core.lsrk" import gdr_core_register
+from "gdr_codec.lsrk" import gdr_graph, gdr_encode
+from "gdr_construct.lsrk" import gdr_stage, gdr_retain

@@ -106,3 +106,21 @@ pub fn record_session() {
                  values[0], values[1], values[2], values[3]);
     }
 }
+
+pub fn record_metadata() {
+    use exact_game_core::authoring::{Asset, Description, Node, Role, Tool, FORMAT};
+    let mut w = exact_game_core::data::Writer::new();
+    Identity::shape().encode(&mut w);
+    let shape = w.into_bytes();
+    for (hz, chance, code) in [(60, 7, false), (120, u64::MAX, true)] {
+        let d = Description {
+            format: FORMAT, hz, chance,
+            lists: vec![], columns: vec![],
+            tools: vec![Tool { role: Role::Args, node: 1, path: "Args".into() }],
+            nodes: vec![Node::Leaf(4), Node::Option(0)],
+            assets: vec![Asset { name: "flag".into(), kind: 2, code, path: "p".into(),
+                                facts: vec!["x".into()], file: "s".into(), line: 42 }],
+        };
+        println!("metadata {hz} {chance} {code} {} {}", hex(&shape), hex(&d.export()));
+    }
+}
