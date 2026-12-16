@@ -13,9 +13,8 @@ Use `./check.sh replay` for the three test arms, `./check.sh faults` for
 the seeded faults, `./check.sh probes` for native differentials and bypass
 controls, `./check.sh integration` for both Cargo runs and `./check.sh bench`
 for raw paired samples. Only `./check.sh harvest` replaces the vectors.
-Use `./oracle/sweep.sh tracks.lsrk` to sample mutations on a copied source
-tree with the Wasm replay. Use `./oracle/sweep.sh *.lsrk` for all
-twelve when the common replay changes. The default is four per file,
+Use `./oracle/sweep.sh page_walk.lsrk` to sample mutations on a copied source
+tree with the Wasm replay. Only sweep edited files. The default is four per file,
 set by MUTATIONS. Only an executed failing test can witness a refusal.
 The full gate rejects stale inputs and mismatched sample rows.
 
@@ -30,7 +29,7 @@ The full gate rejects stale inputs and mismatched sample rows.
 | agree | lc_computed_agree, lc_computed_word_part, lc_computed_digits_part | K scans UTF-8 words and compares numbers and units. |
 | percentage_failures | lc_computed_width_row, lc_computed_percentage_failures | K selects the width and checks storage and spelling. The caller invokes the writer and collects each ordered result. |
 | written_percentage, binary_fraction_percentage | lc_computed_percentage | K constructs the exact width via the shared property table or writes a binary fraction. The layout provider owns the remaining defaults. |
-| observe::engine_rows (private) | lc_observe_engine_rows, lc_observe_child | K schedules parent-before-child reads. The document provider computes styles. |
+| observe::engine_rows (private) | lc_observe_page, lc_observe_page_links, lc_observe_page_step, lc_observe_wide | K builds and links document pages and schedules reads. The document provider computes styles. |
 | disagreements (private) | lc_observe_compare, lc_observe_disagreements | K compares the common prefix and writes ordered diagnostics. Browser I/O belongs to captures. |
 | declared, threshold (private) | lc_observe_declared, lc_observe_control, lc_observe_threshold | K constructs the authored and threshold trees. |
 | collect (nested in a browser test) | lc_observe_declarations, lc_observe_merge_keys | K indexes supplied declaration spellings and returns the last value in sorted key order. The unmodified test retains its collector. |
@@ -61,8 +60,28 @@ K results to Rust values. The test overlay retains the original test
 bodies, writer callbacks, live document style computation and browser
 transport. The recording harness can lend deterministic captures.
 For oversized inputs Rust manages the window loop, assembles text,
-drives borrowed grid events, holds the typed traversal stack and merges
+drives borrowed grid events, lends typed style handles and merges
 sorted runs according to K comparisons. See [research](research.md) for missing provider and browser coverage.
+
+## Document pages
+
+Each call to `lc_observe_page` borrows child counts, property ends and
+property kinds in breadth-first order. The three cursors count nodes,
+edges and sorted properties across published pages. Each nine-word row
+holds the ID, child span, sorted property span, application span, parent
+and next slot. The application handles select original typed values.
+Direct Node literals with repeated or unordered kinds retain Rust's
+application order. Only publish a complete draft. Discard its buffers
+on any error. A -3 requests the wide path.
+
+After all nodes are published, `lc_observe_page_links` fills each
+parent's edge page. Keep all pages live until the last read.
+`lc_observe_page_step` returns 1 for a style request, 0 for a page
+change or return to an ancestor and 2 at completion. The request names
+the node, parent and application span. The host resolves these loans,
+calls Node::computed and passes both style values to the K renderer.
+The earlier contiguous `lc_observe_engine_rows` interface remains
+available for callers with prepacked count and text tapes.
 
 ## Scaffolding
 
@@ -71,11 +90,11 @@ the shared oracle helpers and generating bindings:
 
 | Part | Lines |
 |---|---:|
-| Rust adapter, fields, rows and windows | 956 |
-| Rust recording, probes and benchmark | 1,133 |
+| Rust adapter, fields, rows, pages and windows | 1,043 |
+| Rust recording, probes and benchmark | 1,255 |
 | Python overlay, transport and integration | 161 |
-| Other Python drivers | 503 |
-| K replay helpers and boundary tests | 461 |
+| Other Python drivers | 543 |
+| K replay helpers and boundary tests | 601 |
 | Shell gate and mutation driver | 43 |
 | Node Wasm mutation witness | 21 |
 

@@ -182,26 +182,6 @@ fn grid_parts(list: &[GridTrackSize], repeat: Option<&GridAutoRepeat>) -> String
     before
 }
 
-pub(super) fn tree_parts(document: &Node) -> Vec<Vec<String>> {
-    let (parent, text) =
-        viewport().computed(Default::default(), &TextStyle::default(), Display::Block);
-    let (b, t) = document.computed(parent.writing, &text, parent.display);
-    let mut result = vec![engine(&b, &t)];
-    let mut path = vec![(document, b, t, [0u64; 1])];
-    while let Some((node, parent, text, cursor)) = path.last_mut() {
-        let id = k::lc_observe_child(node.children.len() as u64, cursor).unwrap();
-        if id == -1 {
-            path.pop();
-            continue;
-        }
-        let child = &(*node).children[usize::try_from(id).unwrap()];
-        let (b, t) = child.computed(parent.writing, text, parent.display);
-        result.push(engine(&b, &t));
-        path.push((child, b, t, [0]));
-    }
-    result
-}
-
 fn merge_pages(entries: &[(&str, &Property)], left: Vec<usize>, right: Vec<usize>) -> Vec<usize> {
     let mut merged = Vec::with_capacity(left.len() + right.len());
     let (mut i, mut j) = (0, 0);

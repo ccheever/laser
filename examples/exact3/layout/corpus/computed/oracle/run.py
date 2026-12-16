@@ -3,7 +3,7 @@ from linked import imports
 from source import *
 
 def suite(data):
-    src=[(folder/'replay.lsrk').read_text()]
+    src=[(folder/'replay.lsrk').read_text(),(folder/'page_tests.lsrk').read_text()]
     from itertools import accumulate
     labels=[r[2] for r in data if r[0]=='name']
     defaults=[r for r in data if r[0]=='field'][:72]

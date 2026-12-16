@@ -9,21 +9,23 @@ import re
 def differential():
     src=adapter()
     entries=re.findall(r'^pub fn (\w+)\(',src,re.M)
+    entries+=['page_properties','page_links','wide']
     arms=re.findall(r'^    compare!\(\s*(\w+),',read('probes'),re.M)
     assert entries==arms,(entries,arms)
     replacements={
         'labels':'ends[0]-=1','expand_repeats':'dst[0]^=1','agree':'out_ret=!out_ret',
         'measurement':'dst[0]^=1','browser':'dst[0]^=1','browser_rows':'dst[0]^=1','disagreements':'dst[0]^=1',
         'project':'dst[0]^=1','project_row':'dst[0]^=1','percentage':'dst[1]^=1','percentage_failures':'dst[0]^=1',
-        'engine_rows':'out_ret=0','compare':'dst[0]^=1','declared':'dst[7]+=1',
+        'page_step':'out_ret=2','compare':'dst[0]^=1','declared':'dst[7]+=1',
         'control':'dst[6]+=1','direction_control':'dst[0]^=1',
-        'controls':'dst[6]+=1','declarations':'out_ret=0','session':'out_ret=8'
+        'controls':'dst[6]+=1','declarations':'out_ret=0','session':'out_ret=8',
+        'page':'rows[6]=0', 'page_links':'if links.len()>1 { links.swap(0,1); }', 'wide':'out_ret=2'
     }
     assert len(entries)==len(replacements)
     binding=(OUT/'computed.rs').read_text()
     for entry,(name,change) in zip(entries,replacements.items()):
         if name=='project_row': name='project'
-        prefix='lc_observe_' if name in ['disagreements','engine_rows','compare','declared','control','direction_control','controls','declarations','session'] else 'lc_computed_'
+        prefix='lc_observe_' if name in ['disagreements','page_step','page','page_links','wide','compare','declared','control','direction_control','controls','declarations','session'] else 'lc_computed_'
         at=binding.index('    Ok(out_ret)',binding.index('pub fn '+prefix+name+'('))
         binding=binding[:at]+f'    if crate::poison("{entry}") {{ {change}; }}\n'+binding[at:]
     body='mod adapter {\n'+src+'}\nmod lc {\n'+binding+'}\n'+read('native')

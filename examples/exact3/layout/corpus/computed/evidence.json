@@ -4,7 +4,7 @@
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "compiler_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
-  "source_sha256": "89de86b67b8a98897370039c1eeb74c0b925582700547c2a9e8816e5942afa56",
+  "source_sha256": "8a9361c7074f8af922b2b85d519740cf827192034719f8fdc28e7b8075d7062c",
   "records": 1086,
   "commands": [
     "cargo test --target-dir $CARGO_TARGET_DIR/layout-corpus-oracle --no-run --bin exact-layout-corpus --release --locked --offline -p exact-layout-corpus --message-format=json",
@@ -56,6 +56,12 @@
     "$TMPDIR/computed_native declarations bypass",
     "$TMPDIR/computed_native session",
     "$TMPDIR/computed_native session bypass",
+    "$TMPDIR/computed_native page_properties",
+    "$TMPDIR/computed_native page_properties bypass",
+    "$TMPDIR/computed_native page_links",
+    "$TMPDIR/computed_native page_links bypass",
+    "$TMPDIR/computed_native wide",
+    "$TMPDIR/computed_native wide bypass",
     "laser test $TMPDIR/replay.lsrk --native-timeout-ms 3600000 --json",
     "laser build $TMPDIR/observations.lsrk --release --lean --static-lib $TMPDIR/native/libobservations.a --emit-abi $TMPDIR/native --json",
     "cargo test --offline --locked --release --no-fail-fast --target-dir $CARGO_TARGET_DIR/layout-corpus-oracle -p exact-layout-corpus -p exact-layout-parity -- --test-threads=2",
@@ -68,20 +74,20 @@
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 1104,
+    "passed": 1108,
     "failed": 0
   },
   "native": {
-    "approved": 1535,
-    "total": 2103,
-    "residual": 568
+    "approved": 1666,
+    "total": 2322,
+    "residual": 656
   },
   "wasm32": {
-    "approved": 3041,
-    "total": 3679,
-    "residual": 638
+    "approved": 3307,
+    "total": 4053,
+    "residual": 746
   },
-  "wasm_tests": 1104,
+  "wasm_tests": 1108,
   "differential": {
     "agree_no_yes": [
       466451,
@@ -96,6 +102,7 @@
       6208
     ],
     "declaration_maps": 1000000,
+    "document_requests": 1000000,
     "expand_panic_ok": [
       176421,
       823579
@@ -103,7 +110,7 @@
     "generated_nodes": 1771,
     "line_heights": 1000000,
     "measurements_per_kind": 1000000,
-    "page_cases": 22,
+    "page_cases": 32,
     "paged_agree": 1000000,
     "paged_expand": 1000000,
     "percentage_fields": 131072,
@@ -138,7 +145,10 @@
       "direction",
       "controls",
       "declarations",
-      "session"
+      "session",
+      "page_properties",
+      "page_links",
+      "wide"
     ]
   },
   "mutations": {
@@ -149,236 +159,272 @@
         "pilot"
       ],
       "passed": 0,
-      "failed": 38
+      "failed": 44
     },
     "cases": {
+      "page properties": {
+        "was": "node.property_first=start",
+        "became": "node.property_first=0",
+        "witness": "test_lc_document_pages",
+        "entry": "test_lc_fault_0"
+      },
+      "page child range": {
+        "was": "row.child_count=children",
+        "became": "row.child_count=0",
+        "witness": "test_lc_document_pages",
+        "entry": "test_lc_fault_1"
+      },
+      "page link": {
+        "was": "edges[start+slot]=child",
+        "became": "edges[start+slot]=parent",
+        "witness": "test_lc_document_pages",
+        "entry": "test_lc_fault_2"
+      },
+      "page continuation": {
+        "was": "rows[p+8]=slot+1",
+        "became": "rows[p+8]=slot",
+        "witness": "test_lc_document_pages",
+        "entry": "test_lc_fault_3"
+      },
+      "page handle": {
+        "was": "handles[start+i]=as_u32(v.a)",
+        "became": "handles[start+i]=0",
+        "witness": "test_lc_document_pages",
+        "entry": "test_lc_fault_4"
+      },
+      "wide parent": {
+        "was": "state[2]=state[0]",
+        "became": "state[2]=0",
+        "witness": "test_lc_document_wide",
+        "entry": "test_lc_fault_5"
+      },
       "precision": {
         "was": "exponent< -19",
         "became": "exponent< -18",
         "witness": "test_lc_computed_7",
-        "entry": "test_lc_fault_0"
+        "entry": "test_lc_fault_6"
       },
       "row order": {
         "was": "b\"grid-auto-flow\"",
         "became": "b\"grid-auto-rows\"",
         "witness": "test_lc_computed_319",
-        "entry": "test_lc_fault_1"
+        "entry": "test_lc_fault_7"
       },
       "units": {
         "was": "b: b.tail(j))!=0",
         "became": "b: b.tail(j))==0",
         "witness": "test_lc_computed_348",
-        "entry": "test_lc_fault_2"
+        "entry": "test_lc_fault_8"
       },
       "engine scale": {
         "was": "scale=f64_from_bits(x[0]",
         "became": "scale=f64_from_bits(y[0]",
         "witness": "test_lc_computed_359",
-        "entry": "test_lc_fault_3"
+        "entry": "test_lc_fault_9"
       },
       "infinite browser": {
         "was": "scale=f64_from_bits(x[0]",
         "became": "scale=f64_from_bits(y[0]",
         "witness": "test_lc_computed_362",
-        "entry": "test_lc_fault_4"
+        "entry": "test_lc_fault_10"
       },
       "tolerance": {
         "was": "0.000005*scale",
         "became": "0.000004*scale",
         "witness": "test_lc_computed_354",
-        "entry": "test_lc_fault_5"
+        "entry": "test_lc_fault_11"
       },
       "threshold": {
         "was": "5568+%excess",
         "became": "5569+%excess",
         "witness": "test_lc_computed_933",
-        "entry": "test_lc_fault_6"
+        "entry": "test_lc_fault_12"
       },
       "label": {
         "was": "b\" box \"",
         "became": "b\" boxes \"",
         "witness": "test_lc_computed_942",
-        "entry": "test_lc_fault_7"
+        "entry": "test_lc_fault_13"
       },
       "balanced": {
         "was": "if depth!=0: return -2",
         "became": "if depth!=0: return -3",
         "witness": "test_lc_computed_378",
-        "entry": "test_lc_fault_8"
+        "entry": "test_lc_fault_14"
       },
       "repeat": {
         "was": "if count==0: return 0",
         "became": "if count==1: return 0",
         "witness": "test_lc_computed_limits",
-        "entry": "test_lc_fault_9"
+        "entry": "test_lc_fault_15"
       },
       "missing": {
         "was": "if not defined: return",
         "became": "if defined: return",
         "witness": "test_lc_computed_383",
-        "entry": "test_lc_fault_10"
+        "entry": "test_lc_fault_16"
       },
       "flow": {
         "was": "index==53 and base_compare",
         "became": "index==52 and base_compare",
         "witness": "test_lc_computed_580",
-        "entry": "test_lc_fault_11"
+        "entry": "test_lc_fault_17"
       },
       "border": {
         "was": "return lc_read_style(index)",
         "became": "return lc_read_style(index+1)",
         "witness": "test_lc_computed_limits",
-        "entry": "test_lc_fault_12"
+        "entry": "test_lc_fault_18"
       },
       "percent": {
         "was": "f32_from_bits(bits))*100.0",
         "became": "f32_from_bits(bits))*10.0",
         "witness": "test_lc_computed_755",
-        "entry": "test_lc_fault_13"
+        "entry": "test_lc_fault_19"
       },
       "grid nesting": {
         "was": "b\"minmax(\"",
         "became": "b\"maxmin(\"",
         "witness": "test_lc_computed_151",
-        "entry": "test_lc_fault_14"
+        "entry": "test_lc_fault_20"
       },
       "signed order": {
         "was": "if row==37:",
         "became": "if row==38:",
         "witness": "test_lc_computed_61",
-        "entry": "test_lc_fault_15"
+        "entry": "test_lc_fault_21"
       },
       "maximum": {
         "was": "maximum: row==12",
         "became": "maximum: row==11",
         "witness": "test_lc_computed_36",
-        "entry": "test_lc_fault_16"
+        "entry": "test_lc_fault_22"
       },
       "binary": {
         "was": "0x42c80000",
         "became": "0x42c00000",
         "witness": "test_lc_computed_251",
-        "entry": "test_lc_fault_17"
+        "entry": "test_lc_fault_23"
       },
       "storage": {
         "was": "b\"field \"",
         "became": "b\"wrong \"",
         "witness": "test_lc_computed_251",
-        "entry": "test_lc_fault_18"
+        "entry": "test_lc_fault_24"
       },
       "display": {
         "was": "b\"reads \"",
         "became": "b\"shows \"",
         "witness": "test_lc_computed_251",
-        "entry": "test_lc_fault_19"
+        "entry": "test_lc_fault_25"
       },
       "declared": {
         "was": "dst[at]=as_i32(depth)",
         "became": "dst[at]=0",
         "witness": "test_lc_computed_759",
-        "entry": "test_lc_fault_20"
+        "entry": "test_lc_fault_26"
       },
       "scroll case": {
         "was": "a: 150",
         "became": "a: 151",
         "witness": "test_lc_computed_889",
-        "entry": "test_lc_fault_21"
+        "entry": "test_lc_fault_27"
       },
       "reversal": {
         "was": "if bits!=rtl",
         "became": "if bits==rtl",
         "witness": "test_lc_computed_921",
-        "entry": "test_lc_fault_22"
+        "entry": "test_lc_fault_28"
       },
       "wrong": {
         "was": "wrong+=1",
         "became": "wrong+=2",
         "witness": "test_lc_computed_921",
-        "entry": "test_lc_fault_23"
+        "entry": "test_lc_fault_29"
       },
       "preorder": {
         "was": "row.child_first+row.child_count-1-j",
         "became": "row.child_first+j",
         "witness": "test_lc_observe_order",
-        "entry": "test_lc_fault_24"
+        "entry": "test_lc_fault_30"
       },
       "zip": {
         "was": "row: i%72",
         "became": "row: i%71",
         "witness": "test_lc_observe_compare",
-        "entry": "test_lc_fault_25"
+        "entry": "test_lc_fault_31"
       },
       "capacity": {
         "was": "if row>=72: return -2",
         "became": "if row>72: return -2",
         "witness": "test_lc_observe_limits",
-        "entry": "test_lc_fault_26"
+        "entry": "test_lc_fault_32"
       },
       "single reader": {
         "was": "if row>=72 or boxes",
         "became": "if row>=71 or boxes",
         "witness": "test_lc_computed_single",
-        "entry": "test_lc_fault_27"
+        "entry": "test_lc_fault_33"
       },
       "companion": {
         "was": "let companion=lc_read_style(i)",
         "became": "let companion=lc_read_style(i+1)",
         "witness": "test_lc_computed_batch",
-        "entry": "test_lc_fault_28"
+        "entry": "test_lc_fault_34"
       },
       "priority": {
         "was": "deferred=n",
         "became": "return n",
         "witness": "test_lc_computed_failure_order",
-        "entry": "test_lc_fault_29"
+        "entry": "test_lc_fault_35"
       },
       "width lookup": {
         "was": "eq_at(0, b\"width\")",
         "became": "eq_at(0, b\"clear\")",
         "witness": "test_lc_computed_limits",
-        "entry": "test_lc_fault_30"
+        "entry": "test_lc_fault_36"
       },
       "declaration replace": {
         "was": "dst[base+id]=i",
         "became": "dst[base+id]=0",
         "witness": "test_lc_observe_index",
-        "entry": "test_lc_fault_31"
+        "entry": "test_lc_fault_37"
       },
       "stale event": {
         "was": "state[0]!=job or state[1]!=sequence",
         "became": "state[0]!=job and state[1]!=sequence",
         "witness": "test_lc_observe_session",
-        "entry": "test_lc_fault_32"
+        "entry": "test_lc_fault_38"
       },
       "split utf8": {
         "was": "!=as_u64(lengths[i])",
         "became": "==as_u64(lengths[i])",
         "witness": "test_lc_observe_text",
-        "entry": "test_lc_fault_33"
+        "entry": "test_lc_fault_39"
       },
       "width declaration": {
         "was": "kind: 5, tag: 3, a: as_i32(p)",
         "became": "kind: 5, tag: 2, a: as_i32(p)",
         "witness": "test_lc_computed_248",
-        "entry": "test_lc_fault_34"
+        "entry": "test_lc_fault_40"
       },
       "column banks": {
         "was": "text[i-57]=at",
         "became": "text[i-57]=0",
         "witness": "test_lc_computed_columns",
-        "entry": "test_lc_fault_35"
+        "entry": "test_lc_fault_41"
       },
       "truncated fr": {
         "was": "if cursor>=f.len: return -6",
         "became": "if cursor>f.len: return -6",
         "witness": "test_lc_computed_track_edges",
-        "entry": "test_lc_fault_36"
+        "entry": "test_lc_fault_42"
       },
       "label utf8": {
         "was": "as_u64(label.len) or base_validate(a)",
         "became": "as_u64(label.len) and base_validate(a)",
         "witness": "test_lc_observe_limits",
-        "entry": "test_lc_fault_37"
+        "entry": "test_lc_fault_43"
       }
     }
   },
@@ -412,9 +458,9 @@
   "vector_sha256": "04f02b7ac807e9a2ccb9c7f4245db96fc5d425eae484dbac0b73494b8239265e",
   "rung3": {
     "native": {
-      "approved": 1951,
-      "total": 2736,
-      "residual": 785
+      "approved": 2082,
+      "total": 2955,
+      "residual": 873
     },
     "stock": {
       "exit": 101,
