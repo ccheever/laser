@@ -2,8 +2,7 @@ between.rs	row	ses_history_source
 between.rs	row	ses_between_new
 between.rs	call	ses_between_call
 between.rs	edit	ses_between_edit
-layout.rs	layout	ses_history_find
-layout.rs	layout	ses_history_layout
+layout.rs	layout	ses_history_measure
 record.rs	message	ses_history_message
 record.rs	record	ses_record
 record.rs	recorded	ses_history_commit

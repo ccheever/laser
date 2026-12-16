@@ -14,12 +14,22 @@ mod original {
 mod generated_replies;
 #[path = "../src/state/layout.rs"]
 mod layout;
+mod linked_layout;
+thread_local! { static LOG:std::cell::RefCell<Vec<u8>>=std::cell::RefCell::default(); }
+fn trace(v: u8) {
+    LOG.with(|log| log.borrow_mut().push(v));
+}
+fn events() -> Vec<u8> {
+    LOG.with(|log| log.take())
+}
 
 struct State<E> {
     engine: E,
 }
 impl<E> State<E> {
-    fn absorb(&mut self, _: Option<()>) {}
+    fn absorb(&mut self, _: Option<()>) {
+        trace(2)
+    }
 }
 struct Mounted {
     node: Option<u32>,
@@ -53,18 +63,22 @@ impl Frame {
         self.named.then(String::new)
     }
     fn window_frame(&self, _: u32) -> Option<(f32, f32, f32, f32)> {
+        trace(5);
         let [x, y, w, h, _] = self.fields;
         (self.status != 4).then_some((x, y, w, h))
     }
     fn navigation_covered(&self, _: u32) -> bool {
+        trace(6);
         self.status == 5
     }
     fn text_baseline(&self, _: u32) -> Option<f32> {
+        trace(7);
         self.baseline.then_some(self.fields[4])
     }
 }
 impl Carries for Frame {
     fn sync(&mut self, _: Question) -> Result<Answered, ()> {
+        trace(1);
         if self.status == 2 {
             Err(())
         } else {
@@ -74,6 +88,7 @@ impl Carries for Frame {
 }
 impl Resolved for Frame {
     fn resolved(&self) -> Result<Option<Frame>, String> {
+        trace(3);
         Ok((self.status != 3).then_some(*self))
     }
 }
@@ -84,11 +99,12 @@ impl Producer {
         Ok(Self(Frame::default()))
     }
     fn walked(&mut self, f: Frame) -> Result<(), String> {
+        trace(4);
         self.0 = f;
         Ok(())
     }
-    fn snapshot(self) -> Frame {
-        self.0
+    fn snapshot(&self) -> &Frame {
+        &self.0
     }
 }
 
@@ -510,6 +526,33 @@ fn layout_case(i: u32, s: &mut u64, raw: &[u8]) -> u32 {
         DIMENSIONS[(i % 12) as usize].as_bytes()
     };
     let name = valid.unwrap_or("missing");
+    // Compare the actual adapter loop with the unmodified Rust method,
+    // including call order, empty batches, multiple ranks and error text.
+    let dim = std::str::from_utf8(d).unwrap_or("unknown");
+    let mut batch = vec![(name.to_owned(), dim.to_owned())];
+    if i >= 108 && i % 31 == 0 {
+        batch.clear();
+    }
+    if i >= 108 && i % 7 == 0 {
+        batch.insert(0, ("first".into(), "height".into()));
+    }
+    events();
+    let expected = State { engine: frame }.layout(&batch);
+    let calls = events();
+    let got = State { engine: frame }.linked_layout(&batch);
+    assert_eq!(calls, events(), "case {i} {batch:?} {fields:?}");
+    match (expected, got) {
+        (Ok(a), Ok(b)) => {
+            assert_eq!(a.len(), b.len(), "case {i} {batch:?}");
+            for (v, z) in a.into_iter().zip(b) {
+                assert!(
+                    (v.is_nan() && z.is_nan()) || v.to_bits() == z.to_bits(),
+                    "case {i} {batch:?} {fields:?} {v:?} {z:?}"
+                );
+            }
+        }
+        (a, b) => assert_eq!(a, b, "case {i} {batch:?} {fields:?}"),
+    }
     let Ok(dimension) = std::str::from_utf8(d) else {
         assert_eq!(
             k::ses_history_layout(&mut values, 0, d, true, false, x, y, w, h, true, o).unwrap(),
@@ -620,6 +663,7 @@ fn main() {
     }
     if layout {
         counts.insert("ses_history_layout", iterations);
+        counts.insert("layout_traces", iterations);
     }
     if replies {
         counts.insert("reply_traces", iterations);

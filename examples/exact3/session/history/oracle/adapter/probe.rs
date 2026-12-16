@@ -26,6 +26,19 @@ mod probe {
                 .unwrap(),
             [640.]
         );
+        assert_eq!(state.layout(&[]).unwrap(), Vec::<f64>::new());
+        assert_eq!(
+            state
+                .layout(&[("products".into(), "other".into())])
+                .unwrap_err(),
+            "unknown layout measurement \"other\""
+        );
+        assert_eq!(
+            state
+                .layout(&[("missing".into(), "width".into())])
+                .unwrap_err(),
+            "no node has test ID \"missing\""
+        );
         assert!(state.why("nothing-at-all").is_err());
         let source = include_str!("state_tests/reader_tests.rs")
             .split("r#\"")

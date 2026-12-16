@@ -40,6 +40,10 @@ def compare(work,ws,run,report,count,focus):
     path.parent.mkdir(exist_ok=True)
     extra=path.with_name("generated_replies.rs")
     shutil.copyfile("oracle/generated_replies.rs",extra)
+    linked=path.with_name("linked_layout.rs")
+    linked.write_text(Path("oracle/adapter/layout.rs").read_text()
+                      .replace("use ses_bindings as k;","use super::k;")
+                      .replace("fn layout(","fn linked_layout("))
     shutil.copyfile("oracle/generated.rs",path)
     try:
         run("cargo","rustc","--offline","--locked","-p","exact-session","--example","history_generated",
@@ -56,3 +60,4 @@ def compare(work,ws,run,report,count,focus):
     finally:
         path.unlink()
         extra.unlink()
+        linked.unlink()
