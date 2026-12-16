@@ -14,6 +14,7 @@ fn tc_field_label(edit d: Slice[u8], edit w: tc_Writer, shape, slot: u32) -> boo
 
 fn tc_expected(edit d: Slice[u8], edit w: tc_Writer, shape, slot: u32) -> bool:
 	facets no_gc, fuel
+	if slot==7: return tc_put(edit d:, edit w:, t: b"unit")
 	if slot==6:
 		if shape==0: return tc_put(edit d:, edit w:, t: b"struct Manifest")
 		if shape==1: return tc_put(edit d:, edit w:, t: b"struct File")
@@ -146,6 +147,28 @@ fn tc_report_field(s: Slice[u32], e: tc_Problem, edit d: Slice[u8], edit w: tc_W
 		let end=tc_char(edit d:, edit w:, b: 96)
 	return true
 
+fn tc_syntax_message(kind: u32, edit d: Slice[u8], edit w: tc_Writer) -> bool:
+	facets no_gc, fuel
+	if kind==7: return tc_put(edit d:, edit w:, t: b"trailing characters")
+	if kind==8: return tc_put(edit d:, edit w:, t: b"EOF while parsing a value")
+	if kind==9: return tc_put(edit d:, edit w:, t: b"EOF while parsing an object")
+	if kind==10: return tc_put(edit d:, edit w:, t: b"EOF while parsing a list")
+	if kind==11: return tc_put(edit d:, edit w:, t: b"trailing comma")
+	if kind==12: return tc_put(edit d:, edit w:, t: b"expected `:`")
+	if kind==13: return tc_put(edit d:, edit w:, t: b"key must be a string")
+	if kind==14: return tc_put(edit d:, edit w:, t: b"expected `,` or `}`")
+	if kind==15: return tc_put(edit d:, edit w:, t: b"invalid number")
+	if kind==16: return tc_put(edit d:, edit w:, t: b"expected ident")
+	if kind==17: return tc_put(edit d:, edit w:, t: b"expected value")
+	if kind==18: return tc_put(edit d:, edit w:, t: b"EOF while parsing a string")
+	if kind==19: return tc_put(edit d:, edit w:, t: b"invalid escape")
+	if kind==20: return tc_put(edit d:, edit w:, t: b"lone leading surrogate in hex escape")
+	if kind==21: return tc_put(edit d:, edit w:, t: b"unexpected end of hex escape")
+	if kind==22: return tc_put(edit d:, edit w:, t: b"invalid unicode code point")
+	if kind==23: return tc_put(edit d:, edit w:, t: b"control character (\\u0000-\\u001F) found while parsing a string")
+	if kind==24: return tc_put(edit d:, edit w:, t: b"expected `,` or `]`")
+	return false
+
 pub fn tc_manifest_error(t: Slice[u8], s: Slice[u32], err: tc_Problem, edit d: Slice[u8]) -> u64:
 	facets no_gc, fuel
 	var w=tc_Writer(n: 0, escape: false)
@@ -162,7 +185,7 @@ pub fn tc_manifest_error(t: Slice[u8], s: Slice[u32], err: tc_Problem, edit d: S
 			let end=tc_put(edit d:, edit w:, t: b" elements")
 		else:
 			if err.kind>=7:
-				let syntax=tc_put(edit d:, edit w:, t: b"trailing characters")
+				let syntax=tc_syntax_message(kind: err.kind, edit d:, edit w:)
 			else:
 				let why=tc_report_field(s:, e: err, edit d:, edit w:)
 	var line: u64=1

@@ -249,3 +249,19 @@ fn tc_sample_receipt(t, expected: Slice[u8]) -> bool:
 	if status!=2: return false
 	let n=tc_write_receipt(receipt:, s: s.as_slice(), edit d: d.as_mut_slice())
 	return tc_matches(d: d.as_slice(), n:, expected:)
+
+pub fn test_tc_text_lifetime() -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u32, 18]=fixed_new()
+	var d: FixedArray[u8, 3]=fixed_new()
+	let a=tc_store_text(edit s: s.as_mut_slice(), start: 5, t: b"one")
+	if a!=5: return false
+	let next=tc_text_end(s: s.as_slice(), a:)
+	if next!=13: return false
+	if tc_store_text(edit s: s.as_mut_slice(), start: next, t: b"x")!=1: return false
+	if tc_store_text(edit s: s.as_mut_slice(), start: next, t: b"\xff")!=0: return false
+	if tc_store_text(edit s: s.as_mut_slice(), start: next, t: b"")!=next: return false
+	if tc_copy_text(s: s.as_slice(), a: 0, edit d: d.as_mut_slice())!=0: return false
+	if tc_copy_text(s: s.as_slice(), a: next, edit d: d.as_mut_slice())!=1: return false
+	let n=tc_copy_text(s: s.as_slice(), a:, edit d: d.as_mut_slice())
+	return tc_matches(d: d.as_slice(), n:, expected: b"one")
