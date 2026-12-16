@@ -53660,6 +53660,135 @@
       "sweep_sha256": "4ab69981d99c933d91b52710ca6036138ebcab08927747da07fa773a2adf35ec",
       "initial_guard_sha256": "2a8b601974c19a86e09d3d293589b22040b217eaec13b2753600fdd5fc505953",
       "fast_refused": 37
+    },
+    "element_scope": {
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "sha256": "d1344d31116ca142ec9117420c5ea819f391a634a7cee9f60242e032d349567f",
+      "tests_sha256": "814c68022e164215cc09181a0f32c50a6bf0361d6c3eea5ac36161a134dff89d",
+      "seeded": 40,
+      "refused": 26,
+      "extra_refused": 14,
+      "equivalent": 0,
+      "equivalent_sites": [],
+      "timed_out": 0,
+      "guard_cases": 1,
+      "capacity_cases": 1,
+      "timeout_seconds": 40,
+      "command": "kmutate element_scope.lsrk --max 40 --jobs 1 --timeout 40 with --fast dev Wasm direct cases followed by oracle/service_faults.py element_scope for sixteen survivors. Fourteen replays after adding stale, malformed, special-case and short buffer probes.",
+      "guard_refusals": [
+        [
+          10,
+          "42",
+          "false",
+          "true"
+        ],
+        [
+          11,
+          "42",
+          "or",
+          "and"
+        ],
+        [
+          12,
+          "42",
+          ">=",
+          ">"
+        ],
+        [
+          15,
+          "50",
+          "or",
+          "and"
+        ],
+        [
+          18,
+          "51",
+          "or",
+          "and"
+        ],
+        [
+          22,
+          "72",
+          "not cl_target_current(scope:, frames:, builder:, id:, pool:, bytes:, spans:, tag:, control:)",
+          "false"
+        ],
+        [
+          24,
+          "74",
+          "action==none",
+          "false"
+        ],
+        [
+          26,
+          "76",
+          "action==0",
+          "true"
+        ],
+        [
+          33,
+          "93",
+          "or",
+          "and"
+        ],
+        [
+          35,
+          "96",
+          "or",
+          "and"
+        ],
+        [
+          36,
+          "96",
+          "n==4294967295 or n<2 or event[0]!=3",
+          "false"
+        ],
+        [
+          37,
+          "96",
+          "or",
+          "and"
+        ],
+        [
+          38,
+          "101",
+          "not cl_target_current(scope:, frames:, builder:, id:, pool:, bytes:, spans:, tag:, control:)",
+          "false"
+        ],
+        [
+          39,
+          "102",
+          "!=",
+          "=="
+        ]
+      ],
+      "guard_sha256": "d3c3aa8ec933ac66604084007c966db811c13b2262455e91c449b9db5c31cb6c",
+      "results": [
+        "3-arm parity test element_scope_test.lsrk: 3/3 passed (Native -O3 == ASan/UBSan == Pilot) in 9917.19 ms",
+        "built suite (wasm32 freestanding, -O3, 111259 bytes, 4240.68 ms, elided=135, emitted=146, LEAN 249/397)",
+        "  wasm: suite.wasm",
+        "3 wasm tests passed",
+        "element_scope 1 contract refusals and capacity test passed"
+      ],
+      "inputs": {
+        "shared/element_scope.lsrk": "d1344d31116ca142ec9117420c5ea819f391a634a7cee9f60242e032d349567f",
+        "shared/element_scope_test.lsrk": "814c68022e164215cc09181a0f32c50a6bf0361d6c3eea5ac36161a134dff89d",
+        "shared/pool.lsrk": "7e03ad2df6f05161b231c9569084de8b25be6ab17e9074661cc72b664b95c0e8",
+        "types.lsrk": "72979f9865be29dfa11487b1738c4e216240cefb59a460e29fa20abddaf9c638",
+        "vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+        "vendor/base/checksum.lsrk": "74e8fd528a477fc9f764e8014199b36aa470b99ad691cfe9b21c1e5cf126cdc1",
+        "oracle/element_scope_faults.lsrk": "d3c3aa8ec933ac66604084007c966db811c13b2262455e91c449b9db5c31cb6c",
+        "oracle/shared_wasm.js": "414a4d72446c3564ce67fec3960980b7b32a0f5f8df88aa792e6c1caceec7f6a",
+        "oracle/service_faults.py": "f6b36f8ed002adeafa26d296bd8996235c38f36fed3982feeb19a3c10e5c9e1a",
+        "oracle/service_faults.js": "e486f3a4bf75030ed262f40b58848dd9e47b7743ee92b782a1ce93e9b3b2fe46"
+      },
+      "staged": {
+        "element_ops.lsrk": "a89edcb0638a92d7628156531c0a5c142f8403ce345e5ffcc6327db58c866b39"
+      },
+      "laser_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
+      "checker_sha256": "c52a0e6653b9522effddb5976a53fd4ef0169dc253524d4fca76f24b6ba811ea",
+      "sweep_sha256": "6ff73fe50f2efbcd3c796c4beef60f72531cfa1a5a69afa743964e6524cf21a0",
+      "initial_guard_sha256": "a9eb2142c218f373a9be02ad05961eb7faec984473dc13ab696e2573db3f0f6c",
+      "fast_refused": 24
     }
   },
   "foundation_3214567e": {
