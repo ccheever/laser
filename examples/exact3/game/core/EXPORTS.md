@@ -1256,3 +1256,27 @@ While the result is 4, lend the two pages covering the cursor offset
 to gc_pieces_compare. Zero rejects the loans without advancing. Scope
 and all bytes determine equality, even across different segmentations.
 Deduplicate complete keys only after code 2.
+
+## Capability binding and exclusive access
+
+Import shared/factory.lsrk and shared/capability.lsrk. Assign each
+registration a stable nonzero id. GcFactoryKey pairs it with the
+known body and the EngineKey list presence and value. Compare with
+gc_factory_same. Verify saved labels with gc_factory_name only after
+selecting the registered body. The two counters share one concrete
+type but have distinct constructors and separate state.
+
+Call gc_capability_make for the selected body and gc_factory_bind
+for the resulting slot. Keep exactly one GcFactoryGate per slot and
+a unique key per live world. Assign each new world a fresh nonzero
+u64 identity, including detached load attempts. Never recycle a gate
+within one world or retain a loan across world retirement.
+
+gc_factory_open lends an empty or eight-byte state image. Ticket zero
+refuses the request. Pass the original loan to gc_factory_close with
+the new word if any. Result 0 leaves a mismatched loan outstanding,
+1 commits the word or accepts the empty image, 2 drops an unpublished
+image and 3 releases a matching loan with invalid shape or binding.
+A repeated ticket has no effect. Finish every authenticated loan
+including on unwind. Each hook owns the decision on which changes
+were already visible at the failure point.

@@ -34,7 +34,7 @@ content::sealed roots	payload	game/core/src/checkpoints.rs,game/core/src/content
 registry::ResourceEntry.decode	callback	game/core/src/registry.rs,game/core/src/resources.rs,game/core/src/save.rs,game/core/tests/data.rs	2765	published
 save::migration::LoadHook	callback	game/core/src/save.rs,game/core/src/save/migration.rs,game/core/src/sim.rs	2741	published
 resources::AnyResource::clone_rc / encode	callback	game/core/src/checkpoints.rs,game/core/src/resources.rs,game/core/src/save.rs,game/core/tests/edges.rs	2701	published
-registry::Capability factory key and state loan	object	game/core/src/checkpoints.rs,game/core/src/registry.rs,game/core/src/save.rs,game/core/src/world.rs	2686	open
+registry::Capability factory key and state loan	object	game/core/src/checkpoints.rs,game/core/src/registry.rs,game/core/src/save.rs,game/core/src/world.rs	2686	published
 registry::ResourceEntry.shape / about	callback	game/core/src/authoring.rs,game/core/src/registry.rs,game/core/src/save/migration.rs	2623	published
 read::Dependencies / Recorder	storage	game/core/src/look_read.rs,game/core/src/present/driver.rs,game/core/src/present/scopes.rs,game/core/src/tests/present_prepare.rs,game/core/tests/declarations.rs,game/core/tests/present_fixes.rs	2589	published
 look_rows::Held / LookRows	payload	game/core/src/look_read.rs,game/core/src/look_rows.rs,game/core/src/present.rs,game/core/src/sim/presentation.rs,game/core/src/view.rs	2587	published

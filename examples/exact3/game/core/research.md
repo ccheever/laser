@@ -3467,3 +3467,21 @@ All three controls passed on the three native arms and Wasm. The
 release clients matched 288 Rust observations and rejected the
 skip and changed-result controls. Lean approved 39 of 111 sites
 per target. All 40 faults were refused by fixed-vector Wasm.
+
+## Capability constructor identity and state loans
+
+The observer instantiates the two original counters, boundary
+dropper and probe, double and tally from the Rust test sources.
+For each it records the saved width, initial checkpoint and four
+load, restore and reapply sequences. The K driver builds slots in
+reverse order, matches name bytes, rejects a bad label and processes
+the same images through exclusive tickets. Controls cover wrong
+registration, body, list, world and shape, competing calls, repeated
+completion and exhausted tickets. Two faults initially survived a
+slot rebinding between bind and open or between open and completion.
+Separate controls now replace the slot at both points.
+
+Two tests passed on all three native arms and Wasm, with all 84
+Rust observations matching both targets. Both negative controls
+failed as required. Lean approved 39 of 60 sites on each target.
+The repeated fixed-vector sweep rejected all 40 faults.

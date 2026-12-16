@@ -3690,3 +3690,17 @@ Each host loan must still fit its binding. Total lengths, used bytes
 and comparison cursors are u64. The page owner supplies and retires
 the buffers. The ABI does not need a contiguous whole-key return.
 The separate request for segmented scope capture remains open.
+
+## Capability constructor identity and state loans
+
+### Saves, Schema, History and World
+
+Use shared/factory.lsrk with shared/capability.lsrk and capwire.lsrk.
+The registered id, body and optional list select the capability.
+A saved name checks the selected body. Preserve both counter entries
+even when their concrete type matches. On a detached load create
+fresh gates with a new world id. Open one loan per callback and
+close it before the next dispatch. EXPORTS.md gives the ticket and
+failure rules. The six closed bodies use empty or u64 images. A new
+shape or hook still needs a named implementation. Poison and visible
+effects of a real hook remain with its caller.
