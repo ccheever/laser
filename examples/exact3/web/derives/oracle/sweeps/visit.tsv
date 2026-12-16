@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+visit.lsrk	4	1	or	and	refused	2	return c==32 or c==9 or c==10 or c==12 or c==13
+visit.lsrk	8	1	false	true	refused	2	if s.len!=lower.len: return false
+visit.lsrk	11	1	and	or	refused	1	if c>=65 and c<=90: c+=32
+visit.lsrk	12	1	false	true	refused	2	if c!=lower[i]: return false
+visit.lsrk	17	1	s.len>=3 and web_derives_fold(s: s.take(3), lower: b"cc-")	false	refused	2	if s.len>=3 and web_derives_fold(s: s.take(3), lower: b"cc-"): return true
+visit.lsrk	17	1	>=	>	refused	2	if s.len>=3 and web_derives_fold(s: s.take(3), lower: b"cc-"): return true
+visit.lsrk	24	1	>	>=	refused	1	if autocomplete>1 or sensitive>1: return -3
+visit.lsrk	25	1	base_validate(value)!=as_u64(value.len)	true	refused	2	if base_validate(value)!=as_u64(value.len): return -2
+visit.lsrk	30	1	<	<=	refused	2	while pos<value.len:
+visit.lsrk	35	1	and	or	refused	1	while pos<value.len and not web_derives_space(value[pos]): pos+=1
+visit.lsrk	58	1	or	and	refused	4	if (kinds[site]&4)==0 or prop>=2: continue
+visit.lsrk	58	1	==	!=	refused	5	if (kinds[site]&4)==0 or prop>=2: continue
+visit.lsrk	60	1	and	or	refused	1	if kind==0 or (kind==2 and (prop&1)==0): continue
+visit.lsrk	61	1	prop>=2	false	refused	1	if prop>=2:
+visit.lsrk	65	1	<	<=	refused	2	if v<0: return as_i64(v)
+visit.lsrk	68	1	marked[i]==1	false	refused	1	if marked[i]==1: return as_i64(i)
+visit.lsrk	77	1	id<excluded.len and excluded[id]!=0	true	refused	5	if id<excluded.len and excluded[id]!=0:
+visit.lsrk	78	1	n>=dst.len	true	refused	5	if n>=dst.len: return -1
+visit.lsrk	89	1	actions.len%4!=0	true	refused	5	if actions.len%4!=0: return -3
+visit.lsrk	90	1	<	<=	refused	1	for i in 0..<roots.len: roots[i]=0
+visit.lsrk	97	1	id>=seen.len	true	refused	4	if id>=seen.len: return -3
+visit.lsrk	98	1	!=	==	refused	4	if seen.at(id)!=0: continue
+visit.lsrk	98	1	seen.at(id)!=0	false	SURVIVED	6	if seen.at(id)!=0: continue
+visit.lsrk	105	1	or	and	refused	4	if params>frame or first>writes.len or count>writes.len-first: return -3
+visit.lsrk	106	1	frame>roots.len	false	refused	5	if frame>roots.len: return -1
+visit.lsrk	106	1	frame>roots.len	true	refused	5	if frame>roots.len: return -1
+visit.lsrk	113	1	>=	>	refused	4	if slot>=roots.len: return -1
+visit.lsrk	113	1	slot>=roots.len	false	refused	4	if slot>=roots.len: return -1
+visit.lsrk	152	1	>=	>	refused	4	if rows[i*5]>3 or vertex>=marked.len: return -3
+visit.lsrk	152	1	rows[i*5]>3 or vertex>=marked.len	true	refused	4	if rows[i*5]>3 or vertex>=marked.len: return -3
+visit.lsrk	166	1	<	<=	refused	1	for i in 0..<order.len:
+visit.lsrk	168	1	count!=0 and web_derives_sink_cmp(rows:, a: dst[count-1], b: next)==0	true	refused	5	if count!=0 and web_derives_sink_cmp(rows:, a: dst[count-1], b: next)==0: continue
+visit.lsrk	168	1	count!=0 and web_derives_sink_cmp(rows:, a: dst[count-1], b: next)==0	false	refused	4	if count!=0 and web_derives_sink_cmp(rows:, a: dst[count-1], b: next)==0: continue
+visit.lsrk	169	1	count>=dst.len	false	refused	4	if count>=dst.len: return -1
+visit.lsrk	169	1	>=	>	refused	4	if count>=dst.len: return -1
+visit.lsrk	180	1	>	>=	refused	2	if autocomplete>1 or sensitive>1 or last>1: return -3
+visit.lsrk	185	1	<	<=	refused	1	for i in 0..<value.len:
+visit.lsrk	187	1	and	or	refused	2	if autocomplete==1 and web_derives_space(c):
+visit.lsrk	195	1	autocomplete==1	false	refused	2	if autocomplete==1:
+visit.lsrk	196	1	web_derives_private_token(s: state.take(used), sensitive: sensitive==1)	false	refused	1	if web_derives_private_token(s: state.take(used), sensitive: sensitive==1): return 1
