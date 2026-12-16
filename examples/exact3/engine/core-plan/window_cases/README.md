@@ -59,7 +59,7 @@ disposable copy when it removes the previous one before running.
 * `./check.sh review` runs the fast comparator, the four focused faults,
   gate controls and sweep validation without Cargo or the Rust tree.
   See [the short report](oracle/review.json).
-* `./check.sh build` builds all 16 native libraries with RUST_TREE
+* `./check.sh build` builds all 12 native libraries with RUST_TREE
   unset and writes `$BUILD/build.json`. This still uses rustc to compile
   the generated regions bindings.
 * `./check.sh portable` reruns both K suites, wasm32 and source
@@ -96,7 +96,7 @@ For a new sweep after changing the K fixture or its inputs, run from
 the parent core-plan directory with the environment already supplied.
 
 ```sh
-kmutate window_cases/oracle/replay.lsrk --root . --jobs 1 --max 40 --seed 7 \
+kmutate window_cases/oracle/replay.lsrk --root . --jobs 2 --max 40 --seed 17 \
   --timeout 1200 --fast 'python3 -B window_cases/oracle/fault_check.py --fast' \
   --run 'python3 -B window_cases/oracle/fault_check.py' \
   --out "$CARGO_TARGET_DIR/window-cases-mutations.tsv"
@@ -111,7 +111,7 @@ sum overflow, duplicate keys and invalid resize inputs. See
 The lane run sourced its environment in both commands. The harness
 itself needs no lane files.
 
-Local scaffolding totals 1,501 lines of harness (1,045 Python, 352 Rust
-and 104 K), 286 lines of adapter (249 Python and 37 Rust) and five shell
+Local scaffolding totals 1,522 lines of harness (1,045 Python, 352 Rust
+and 125 K), 297 lines of adapter (259 Python and 38 Rust) and five shell
 lines. These totals exclude generated code, vectors and the reused
 parent and sibling harnesses. No scaffolding is counted as ported.

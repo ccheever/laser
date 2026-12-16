@@ -28,7 +28,7 @@ requests 500 times in the original order. Both arms build an index with
 the same keys before the query timer starts. Each iteration checks the
 offset bits, both bands and all segments. All seven alternating pairs
 returned the same digest. The median of K query time divided by Rust
-query time was 1.83 in the audit repair run. Both peak RSS readings were 1,536 KiB in each
+query time was 1.99 in the audit repair run. Both peak RSS readings were 1,536 KiB in each
 pair. See [the samples](baseline.json) for query times and elapsed
 process times including startup.
 
@@ -213,17 +213,19 @@ edit fixes the refusal without rejecting a temporary overflow between
 edits. The full comparator passes 34/34. Removing the comparison of
 the four success fields loses four checks.
 
-[observed] The current fixture sweep sampled 40 of 267 mutations
-with seed 7. The previous sweep used seed 1 on a shorter driver.
-The coordinator limited this pass to 40. Its fast stage refused 34,
-the longer stage refused three and [three survivors](mutation-survivors.tsv)
-remain. Two affect setup only. The segment limit comparison changes
-an impossible equality. The check verifies [the manifest](oracle/sweep.json)
+[observed] The current fixture sweep sampled 40 of 286 mutations
+with seed 17. An intermediate sweep with seed 7 refused 37 of 40
+before the mixed replay loop failed Lean verification. Splitting key
+installation and query traversal changed the K and required a new sweep.
+The coordinator limited this pass to 40. Its fast stage refused 35,
+the longer stage refused three and [two survivors](mutation-survivors.tsv)
+remain. One affects setup only. One removes a range count guard
+whose upper bound the index cannot exceed. The check verifies [the manifest](oracle/sweep.json)
 including the actual joined K, the source files, vector inputs, test
 scripts, base copies and result tables. Changing any of seven sampled
 inputs in an isolated copy failed validation. See [the audit response](AUDIT-RESPONSE.md).
 
-[observed] The later combined adapter uses windows, rows and data
+[observed] The trial combining windows, rows and data used these bindings
 alongside the original six libraries. A symbol collision on the shared
 base functions required a separate windows prefix. Page delivery
 uses the shared evaluator at site 1, the completed scope read loan and
@@ -239,3 +241,15 @@ Typed values, graph mutations, nested render callbacks, settlement
 and retry still cross Rust. These are the outstanding producer loans
 in [NOTES.md](NOTES.md). They prevent promoting the five partial test
 files and require no private alternative implementation here.
+
+
+[observed] The initial combination kept separate payload and batch
+stores alongside the session. In the unchanged dependent the measured
+one-row retention rose to 170,256 bytes with 16,865 per additional row.
+The plan work test measured 33,582 bytes on the 100-row one-cell edit.
+The final binding keeps the shared typed row and reader storage in Rust
+and uses the published K turn route and page operations directly. The
+test markers write to stderr outside libtest capture. The two targeted
+tests passed at 154,848 bytes held and 32,190 allocated respectively.
+The distribution of per-row storage and nested render publication
+remain reasons to keep partial credit. See [the diagnostics](BLOCKERS.md).

@@ -67,6 +67,37 @@ initially failed (22/23) because incremental tree updates did not
 validate the root. The fixture checks the final root after the edits.
 Both incremental and full-rebuild overflow controls now pass.
 
+The first combined check exited 1. Its replay loop mixed tree edits,
+key installation and query decoding and failed Lean verification.
+
+```text
+windows.cp_window_cases_replay (function 99), declared on K line 1777: Lean cutpoint check failed.
+RuntimeError: $LASER verify windows.lsrk --lean
+```
+
+The compact equivalent is the mixed traversal in WORKAROUNDS 49.
+I moved setup and query traversal into K functions with mutable arena
+loans. I would prefer an accepted combined loop or a diagnostic
+identifying the rejected back edge. The new function boundaries
+verify with 466 sites certified.
+
+The same trial's full native logs contained two additional failures
+with the experimental rows batch and payload adapter installed.
+
+```text
+engine/core-plan/src/state/list/work_tests.rs:356:5
+100 one-cell: [1, 1, 3, 131, 33582] exceeds [4, 1, 8, 512, 32768]
+engine/core-cost/tests/phases.rs:158:5
+170256 bytes at one row
+```
+
+The session retains its typed row storage. K still selects the turn
+and append paths. This avoids separate stores per retained row.
+Boundary markers go straight to stderr like the event recorder so
+test output buffers do not grow inside an allocation sample. Targeted
+reruns measured 32,190 bytes for the one-cell edit and 154,848 bytes
+held for one row. The original limits are 32,768 and 155,000 bytes.
+
 ## Limits of this evidence
 
 The Linux host cannot establish native macOS behavior. The parent
@@ -75,5 +106,5 @@ larger on a 64-bit host. The largest positive test here has 1,001,000
 rows. This group owns only the test projection. No production index,
 CSS parser or table limit is claimed as a port here.
 
-The sampled fixture sweep exited 1 with 37 refused, no timeouts and
-three surviving edits. See mutation-survivors.tsv for each reason.
+The sampled fixture sweep exited 1 with 38 refused, no timeouts and
+two surviving edits. See mutation-survivors.tsv for each reason.

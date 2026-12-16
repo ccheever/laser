@@ -35,14 +35,17 @@ and 17 deliberate corruptions or refusals. The short check uses six of
 the valid batches and all 17 negative controls. Four cases fail with the
 reply comparison disabled. The comparator caught an unchecked infinite
 root in a new malformed narrow-edit fixture during development. The
-driver now validates the final root after the edits.
+driver now validates the final root after the edits. Splitting key setup
+and query decoding into separate functions resolved a Lean cutpoint
+failure on the combined driver. The verified driver has 466 approved
+sites and 647 residual checks.
 
 ## 4. Sweep scope and provenance
 
-The coordinator caps a sweep at 40 faults. A fresh seed (7) exercises
-the expanded 267-site driver, including the keyed path. The cheap stage
-refused 34 faults. The second stage refused three of the other six.
-There were no timeouts. The three [survivors](mutation-survivors.tsv)
+The coordinator caps a sweep at 40 faults. A fresh seed (17) exercises
+the expanded 286-site driver, including the keyed path. The cheap stage
+refused 35 faults. The second stage refused three of the other five.
+There were no timeouts. The two [survivors](mutation-survivors.tsv)
 affect setup work or an unreachable equality. The [manifest](oracle/sweep.json)
 records the pins, compiler binary hash, raw results, 55 file hashes and
 the assembled index hash. The runner verifies the input hashes, totals

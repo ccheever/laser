@@ -63,26 +63,6 @@
         "exit": 0
       },
       {
-        "command": "$LASER build cohort.lsrk --release --lean --owner CpRowsBatch --symbol-prefix cp_CpRowsBatch_ --emit-abi abi --static-lib abi/libcohort.a",
-        "cwd": "$BUILD/rows_lib",
-        "exit": 0
-      },
-      {
-        "command": "$LASER build patch.lsrk --release --lean --owner CpRowsPatch --symbol-prefix cp_CpRowsPatch_ --emit-abi abi --static-lib abi/libpatch.a",
-        "cwd": "$BUILD/rows_lib",
-        "exit": 0
-      },
-      {
-        "command": "$LASER build payload.lsrk --release --lean --owner CpRowsPayload --symbol-prefix cp_CpRowsPayload_ --emit-abi abi --static-lib abi/libpayload.a",
-        "cwd": "$BUILD/rows_lib",
-        "exit": 0
-      },
-      {
-        "command": "$LASER build store.lsrk --release --lean --owner CpRowsIndex --symbol-prefix cp_CpRowsIndex_ --emit-abi abi --static-lib abi/librowstore.a",
-        "cwd": "$BUILD/rows_lib",
-        "exit": 0
-      },
-      {
         "command": "$LASER build rows.lsrk --release --lean --symbol-prefix cpw_rows_ --emit-abi abi --static-lib abi/libcprows.a",
         "cwd": "$BUILD/rows_lib",
         "exit": 0,
