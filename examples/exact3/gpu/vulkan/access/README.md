@@ -51,16 +51,29 @@ then `python3 oracle/combined.py joined` in the parent directory and
 the combined archive plus the six owner files. The extra check is separate
 from the group gate and requires the lead's combined sources.
 
-Each expanded export has two negative controls. One skips the call. The
-other flips the returned status after K has edited the output.
+Each expanded export has three negative controls. One skips the call.
+One flips the returned status after K edits the output. The third returns
+the original Rust status and edited words after K runs. In this last
+experiment the binding marks the returned status and first word with
+reversible bit flips. The comparison undoes both flips. A positive
+run checks every marked answer first. Substituting the identical unmarked
+Rust answer then fails the comparison for each entry. The marks are
+absent from ordinary captures and from the integrated application.
+
+The additional Rust fixture target compares both legacy encoders using
+the same unmodified trace filters and a recording sink. It also compares
+both K timestamp paths against the original conversion using the exact
+binary32 period bits. Use `python3 oracle/support.py` after a build for a
+reduced run. The group check also runs the small K inputs in repro/
+with the shared-record tests.
 
 The lead's linked and targeted checks use the original four exports and
 494 vectors. The expanded set includes those cases. Its 1,254 rows cover 32
 exports, including the private overlay, staging and query operations.
 The group library imports the published modules. Separate lease tests also check them together.
 All test and adapter sources are scaffolding. Excluding generated output
-and the lead's shared runner, the harness has 986 Rust lines including the
-benchmark, 428 Python lines, and 586 K guard and import test lines. The
+and the lead's shared runner, the harness has 1,114 Rust lines including the
+benchmark, 527 Python lines, and 597 K guard and import test lines. The
 adapter has 1,053 Rust lines and 126 Python lines including qualification.
 
 ## Calling convention

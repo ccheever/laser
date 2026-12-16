@@ -83,3 +83,14 @@ library and scratch adapters already include these owners.
   The test command also compares symbols in the linked binaries.
 
 There is no outstanding compiler rejection for the current implementation.
+
+## trace.rs, 554 lines
+
+The missing capability is a live headless swapchain with synchronization
+validation. `repro/trace.lsrk` exercises the last host-independent step
+of one transfer-to-present barrier. The group check appends this case to
+its K consumer. The actual Rust barrier trace stops while opening the
+device at surfaces.rs:81 with the loader error above. The recording sink
+can compare emitted calls and seeded filtering, but it cannot supply
+acquisition and presentation events. This is a host prerequisite. No K
+compiler failure was observed for that input.

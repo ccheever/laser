@@ -6,5 +6,5 @@ gpu/vulkan/src/ffi/timestamps.rs,83,src,complete,2,timestamps.lsrk effects.lsrk,
 gpu/vulkan/src/ffi/legacy_barriers.rs,111,src,complete,2,access.lsrk legacy.lsrk owner/barriers.lsrk,K validates and groups masks and selects the leased encoder and local descriptor slots per batch. Host forwards native fields and dispatches.
 gpu/vulkan/src/ffi/buffer.rs,35,src,complete,2,transfer.lsrk,"K projects the raw identity, checks mapping and range and charges test reads. Host lends the native mapping for the checked window."
 gpu/vulkan/tests/support/hazard_tests.rs,176,test,replayed,2,access.lsrk,All original State::enter traces compare complete state and barriers against the pinned implementation.
-gpu/vulkan/tests/support/trace.rs,554,test,untouched,0,,Used as Rust instrumentation in comparisons. Full surface and corpus injection traces require a live driver.
+gpu/vulkan/tests/support/trace.rs,554,test,untouched,0,,Rust Trace filters run in both recording sinks. Full injections require vkCreateInstance with VK_KHR_surface and a live headless swapchain.
 gpu/vulkan/tests/support/indirect_readback.rs,170,test,untouched,0,,Readback fixtures need a submitted frame and mapped device buffers.

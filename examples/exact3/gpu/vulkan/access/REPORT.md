@@ -36,9 +36,12 @@ Cargo qualification alone and fails on a failed target.
 
 - Lean approved 650 of 1,150 sites with 500 residual in the group library.
 - Of 25 passing comparison cases, 24 reached K and one was a Rust control.
-  All 32 skipped calls and all 32 replaced answers produced differential
-  failures. The 1,254 rows replayed in 149 tests. Four more shared-record
-  tests passed. Both suites ran on native O3, ASan/UBSan, Pilot and wasm32.
+  All 32 skipped calls, 32 changed statuses and 32 Rust answer
+  substitutions produced differential failures. The 1,254 rows replayed in 149 tests. Four shared-record tests and
+  a barrier request passed. Both suites ran on native O3, ASan/UBSan, Pilot and wasm32.
+- The trace comparison matched 7,168 inputs and 29,267 batches across
+  seven seed settings. Both timestamp paths matched Rust on one million
+  generated periods and counter pairs each.
 - Six unchanged kernel campaigns were retained. Six new owner campaigns
   ran with 40 mutations apiece. In total 467 of 480 changes were refused.
   The 13 equivalent changes are explained in mutation-survivors.tsv.

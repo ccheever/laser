@@ -337,3 +337,36 @@ the imported modules and requires an exact match to the union. Testing
 the assertion against the captured lists rejected every single omission
 and one extra name per target, 186 failures in total. The bypass and
 replacement controls continue to cover the 32 group calls.
+
+## Trace and return-value controls
+
+The baseline rerun on the lane pin 3214567e reproduced the committed
+evidence. The header of COMPILER.md named a different revision. Both
+the actual binary and the environment selected Update 7. The schema
+consumers already use the cross-module records and borrowed arenas of
+Updates 6 and 7. Trace and indirect readback are Rust test fixtures under
+PLAN.md. There is no production callback to port from either file.
+
+The trace comparison builds two encoders with the same original Rust
+trace.rs, one using the pinned legacy implementation and one using the
+actual adapter. A recording sink receives the command buffer, masks,
+handles, ranges and layouts in order. With 1,024 seeded samples under
+seven filter settings it compared 7,168 inputs and 29,267 batches. On
+4,118 inputs the filter removed at least one barrier. Skipping the
+adapter call was rejected. The separate K example in repro/trace.lsrk
+ends at a request whose live observation needs the headless driver.
+The additional consumer brought the lease suite to five tests and
+702/1210 Lean approvals on wasm32.
+
+All 32 binding calls rejected the original Rust answer in the marked
+comparison, including the 25 used by the integration shim. The positive
+control first verifies that tagging and untagging the K outputs leaves
+the comparison unchanged. The check separately keeps the skipped calls
+and flipped status faults. No production binding carries these controls.
+
+For each of gv_access_ticks and gv_timestamp_finish, 1,000,000 seeded
+inputs compared with the original convert_ticks. There were 354,558
+durations and 645,442 absent values per path. The generator passes
+binary32 by bits, including signed zeros, both infinities, multiple NaNs
+and signed subnormals. The result is an optional integer. No floating
+min or max, parser, byte grammar or vendored base file is involved.

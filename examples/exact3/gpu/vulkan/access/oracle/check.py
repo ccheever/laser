@@ -6,7 +6,7 @@ mode=sys.argv[1] if len(sys.argv)>1 else "check"
 if mode in ("bench","integrated","sweep"): sys.argv[1]="test"
 import group as g
 import owners
-from mutation import prepare
+from support import support
 from group import S,run,laser,rust
 
 def bench():
@@ -32,7 +32,14 @@ def build():
         return m[0]+'\n    if std::env::var("GV_BYPASS").as_deref()==Ok("'+m[1]+'"){return Ok(Default::default())}\n'
     binding=re.sub(r"(?m)^pub fn (gv_\w+)\([^\n]+\{",inject,binding)
     binding=re.sub(r'(?ms)^pub fn (gv_\w+)\(.*?^    Ok\(out_ret\)', lambda m:m[0][:-len("Ok(out_ret)")]+f'Ok(if std::env::var("GV_REPLACE").as_deref()==Ok("{m[1]}"){{out_ret^1}}else{{out_ret}})',binding)
-    assert binding.count("GV_REPLACE")==len(entries)
+    # For the provenance run, tag both outputs *after* a successful K call.
+    # A fallback that computes the same value still loses the tag.
+    binding=binding.replace("    Ok(if std::env::var(\"GV_REPLACE", '''    if std::env::var_os("GV_MARK").is_some() {
+        q[0] ^= 1 << 63;
+        out_ret ^= 1 << 31;
+    }
+    Ok(if std::env::var("GV_REPLACE''')
+    assert binding.count("GV_MARK")==binding.count("GV_REPLACE")==len(entries)
     assert entries and len(entries)==source.count("@export_abi")
     (S/"bridge.rs").write_text(binding)
     run(["rustc","--edition=2024","--crate-type=rlib","--crate-name","bridge",S/"bridge.rs","-L",f"native={S}","-lstatic=unit","-o",S/"libbridge.rlib"],"bridge")
@@ -54,7 +61,19 @@ def expanded(data,entries):
     folder=root/"oracle"
     folder.mkdir(parents=True,exist_ok=True)
     (root.parent/"oracle").mkdir(exist_ok=True)
-    shutil.copyfile("../oracle/compare.in",root.parent/"oracle/compare.in")
+    common=Path("../oracle/compare.in").read_text()
+    call="let code = bridge::$call(&mut actual).unwrap();"
+    assert common.count(call)==1
+    common=common.replace(call,call+'''
+        let code = if std::env::var_os("GV_MARK").is_some() {
+            let returned = if std::env::var("GV_RUST").as_deref()==Ok(stringify!($call)) {
+                actual.clone_from(&expected);
+                status
+            } else {code};
+            actual[0] ^= 1u64 << 63;
+            returned ^ (1u32 << 31)
+        } else {code};''')
+    (root.parent/"oracle/compare.in").write_text(common)
     for f in Path("oracle").glob("*.in"):
         shutil.copyfile(f,folder/f.name)
     for old,new in (("expanded.py","stage.py"),("expanded-vectors","vectors"),("expanded_guards.lsrk","guards.lsrk")):
@@ -69,6 +88,15 @@ def expanded(data,entries):
             log=run([binary,"--test-threads=1"],"replace-"+entry,(101,),{"GV_REPLACE":entry})
             assert "differential "+entry in log and " ... FAILED" in log
         data["expanded"]["replacements_refused"]=entries
+        args=[binary,"--test-threads=1"]
+        good=run(args,"marked",env={"GV_MARK":"1"})
+        assert "test result: ok." in good
+        refused=[]
+        for entry in entries:
+            log=run(args,"rust-"+entry,(101,),{"GV_MARK":"1","GV_RUST":entry})
+            assert "differential "+entry in log and " ... FAILED" in log
+            refused.append(entry)
+        data["expanded"]["rust_refused"]=refused
         if mode=="record": shutil.copyfile(folder/"vectors",local/"oracle/expanded-vectors")
         data["replay"]=g.replay(entries)
     finally:
@@ -78,6 +106,9 @@ def leases():
     folder=S/"leases"
     folder.mkdir(exist_ok=True)
     tests=Path("oracle/leases.lsrk").read_text()
+    witnesses=sorted(Path("repro").glob("*.lsrk"))
+    for path in witnesses:
+        tests+="\n"+path.read_text().replace("pub fn test_", "@export_abi\npub fn test_")
     imports,body=tests.split("\n\n",1)
     deps={}
     for name in re.findall(r'from "(.+?\.lsrk)" import',imports):
@@ -92,7 +123,7 @@ def leases():
     stats=run([laser,"build",program,"--target=wasm32","--release","--lean","-o",target],"lease-build")
     count=int(run(["node","../oracle/wasm.cjs",target],"lease-node"))
     assert count==log["passed"]
-    return dict(passed=count,arms=log["arms"],wasm=count,lean=re.search(r"LEAN (\d+/\d+)",stats)[1],dependencies=deps)
+    return dict(passed=count,arms=log["arms"],witnesses=[str(f) for f in witnesses],wasm=count,lean=re.search(r"LEAN (\d+/\d+)",stats)[1],dependencies=deps)
 
 def campaign():
     # Keep the original sweep bound to the exact original vector bytes.
@@ -144,12 +175,18 @@ else:
     assert len(report["entries"])==1 and report["entries"][0]["status"]=="complete"
     data["wasm"]=wasm()
     data["leases"]=leases()
+    data["support"]=support(S,rust,run,16 if mode in ("test","record") else 1024)
     if mode in ("test","record"): sys.exit(0)
     data["mutations"]=campaign()
     verify_mutations(data["mutations"])
     data["commands"]=g.commands
     data["controls"]={"exports":len(entries),"skipped":len(data["expanded"]["bypasses_refused"]),
-                      "replaced":len(data["expanded"]["replacements_refused"])}
+                      "replaced":len(data["expanded"]["replacements_refused"]),
+                      "rust_answers":len(data["expanded"]["rust_refused"])}
+    adapters=set(re.findall(r"laser::(gv_\w+)", "".join(f.read_text() for f in Path("oracle/adapter").glob("*.in"))
+                           +Path("oracle/adapter/install.py").read_text()))
+    assert adapters and adapters<=set(entries)
+    data["controls"]["adapter_entries"]=sorted(adapters)
     data["sources"]={str(f):g.hashlib.sha256(f.read_bytes()).hexdigest() for f in
                      [*(Path(f) for f in files),*(Path("owner")/f for f in owners.names())]}
     data["integration"]=integration()
