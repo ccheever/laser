@@ -20,10 +20,6 @@ def replay(path,data,run):
 def frames(work,run):
     rows=list(unpack(lzma.decompress(Path("oracle/records.xz").read_bytes())))
     return replay(work/"frames.lsrk",assemble("frame.order")+Path("oracle/replay.lsrk").read_text()+"".join(cases(rows)),run)
-if __name__=="__main__":
-    exec(open("oracle/check.py").read().split("def main():")[0])
-    print(frames(work,run))
-
 def reports(work,run):
     from vectors import literal
     rows=list(unpack(lzma.decompress(Path("oracle/records.xz").read_bytes())))

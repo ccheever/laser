@@ -1,0 +1,54 @@
+pub fn test_short_reports() -> bool:
+	var d: FixedArray[u8, 1]=fixed_new()
+	var v: FixedArray[u64, 102]=fixed_new()
+	if gm_readings(s: b"\xff", edit v: v.as_mut_slice())!=GM_SHORT: return false
+	if gm_readings(s: b"", edit v: v.as_mut_slice().take_mut(101))!=GM_SHORT: return false
+	if gm_row(b"\xff"): return false
+	if gm_evidence(s: b"", edit words: v.as_mut_slice(), edit d: d.as_mut_slice())!=GM_SHORT: return false
+	if gm_verdict(states: b"\x00\x01\x02", edit d: d.as_mut_slice())!=GM_SHORT: return false
+	if gm_verdict(states: b"\x03\x01\x02", edit d: d.as_mut_slice())!=GM_SHORT: return false
+	if gm_verdict(states: b"", edit d: d.as_mut_slice())!=GM_SHORT: return false
+	return gm_evidence(s: b"", edit words: v.as_mut_slice().take_mut(35), edit d: d.as_mut_slice())==GM_SHORT
+
+pub fn test_large_cycles() -> bool:
+	let w=GmWork(ours: 15679732462653118872, theirs: 18446744073709551614, half: 0, other: 1, core: 7)
+	if not gm_met(w): return false
+	var over=w
+	over.ours+=1
+	return not gm_met(over) and gm_ratio(w)==0.85
+
+pub fn test_load_retry() -> bool:
+	var words: FixedArray[u64, 36]=fixed_new()
+	var v: FixedArray[u64, 102]=fixed_new()
+	var d: FixedArray[u8, 2048]=fixed_new()
+	let r=b"launch 2 cold - - 1"
+	if gm_readings(s: r, edit v: v.as_mut_slice())!=0: return false
+	let required=gm_report(v: v.as_slice(), mode: 0, words: words.as_slice(), reasons: b"", edit d: d.as_mut_slice())
+	if required>=d.len or required==0: return false
+	return gm_report(v: v.as_slice(), mode: 0, words: words.as_slice(), reasons: b"", edit d: d.as_mut_slice().take_mut(required-1))==GM_SHORT
+
+pub fn test_invalid_numbers() -> bool:
+	var v: FixedArray[u64, 102]=fixed_new()
+	if gm_readings(s: b"launch 1 cold - - inf", edit v: v.as_mut_slice())!=3: return false
+	if gm_readings(s: b"launch 1 cold - - -1", edit v: v.as_mut_slice())!=3: return false
+	if gm_readings(s: b"launch 1 cold - - 1e300", edit v: v.as_mut_slice())!=0: return false
+	if gm_readings(s: b"launch 1 cold 40,0,0 - 0", edit v: v.as_mut_slice())!=0: return false
+	return gm_readings(s: b"launch 1 cold 40.01,0,0 - 0", edit v: v.as_mut_slice())==8
+
+pub fn test_verdict_buffer() -> bool:
+	var d: FixedArray[u8, 128]=fixed_new()
+	let n=gm_verdict(states: b"\x00\x01\x02", edit d: d.as_mut_slice())
+	return n>0 and n<d.len and gm_verdict(states: b"\x00\x01\x02", edit d: d.as_mut_slice().take_mut(n-1))==GM_SHORT
+
+pub fn test_capacity_limit() -> bool:
+	var keys: FixedArray[u64, 2]=fixed_new()
+	let s=b"4294967295,0,1"
+	if not gm_capacities(s:, r: gm_span(s), edit keys: keys.as_mut_slice()): return false
+	return keys[0]==4294967296 and keys[1]==1
+
+pub fn test_debug_text() -> bool:
+	var d: FixedArray[u8, 128]=fixed_new()
+	let s=b"\x00\x09\x0a\x0d\x1f\x22\x5c\xc3\xa9\xcc\x81\xe2\x80\x8d"
+	let want=b"\x22\x5c0\x5ct\x5cn\x5cr\x5cu{1f}\x5c\x22\x5c\x5c\xc3\xa9\x5cu{301}\x5cu{200d}\x22"
+	let n=gm_quote(s:, r: gm_span(s), edit d: d.as_mut_slice(), start: 0)
+	return n==want.len and d.as_slice().eq_at(0,want)

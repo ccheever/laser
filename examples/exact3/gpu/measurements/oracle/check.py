@@ -1,7 +1,7 @@
 """Build committed K independently. Regenerate test inputs only for comparison."""
 import hashlib, json, os, platform, re, shlex, shutil, subprocess, sys, tempfile
 from pathlib import Path
-import arms, integration, harvest, lzma
+import fixtures, arms, integration, harvest, lzma
 env = os.environ
 target = Path(env["CARGO_TARGET_DIR"]).resolve()
 work = target / "gpu-measurements"
@@ -20,13 +20,14 @@ rust = Path(env.get("RUST_TREE", tmp.name)).resolve()
 ref = rust/"gpu/measurements"
 report = dict(host=platform.platform())
 section = report["tools"] = {}
-def run(*args, reject=False, cwd=None):
+def run(*args, reject=False, cwd=None, observe=False):
     cmd = shlex.join(list(map(str,args)))
     for name, label in [(laser,"$LASER"),(str(target),"$CARGO_TARGET_DIR"),(str(rust),"$RUST_TREE")]:
         cmd = cmd.replace(name,label)
     print(cmd,flush=True)
     section.setdefault("commands",[]).append(cmd)
     p = subprocess.run(args,cwd=cwd,text=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
+    if observe: return p
     if bool(p.returncode) != reject:
         raise RuntimeError((p.stdout+p.stderr)[-3500:])
     return p.stdout
@@ -91,6 +92,7 @@ def main():
     global section
     if mode==["build"]:
         build()
+        fixtures.compile_lib(work,run)
         return
     report["compiler"]=run(laser,"--version").strip()
     report["compiler_pin"]=re.search("git=([0-9a-f]+)",report["compiler"])[1]
@@ -108,7 +110,16 @@ def main():
     assert v["ok"] and v["lean_certify_ok"]
     n=v["lean_approved_sites"]
     section.update(approved=n,residual=v["lean_total_sites"]-n)
+    link=fixtures.compile_lib(work,run)
+    fixture=work/"fixture.lsrk"
+    v=json.loads(run(laser,"verify",fixture,"--lean","--json"))
+    assert v["ok"] and v["lean_certify_ok"]
+    n=v["lean_approved_sites"]
+    section["fixture"]=dict(approved=n,residual=v["lean_total_sites"]-n,
+        source_sha256=hashlib.sha256(fixture.read_bytes()).hexdigest())
     section=report["rung2"]={}
+    run("rustc","--edition=2024","-O","oracle/unicode.rs","-o",work/"unicode")
+    assert run(work/"unicode")==Path("unicode.lsrk").read_text()
     data=oracle()
     test=work/"test.lsrk"
     test.write_text(raw+data)
@@ -123,12 +134,39 @@ def main():
     assert bad["failed"]>0
     section["threshold_equality_mutant_failures"]=bad["failed"]
     records()
+    section["boundaries"]=arms.replay(work/"edges.lsrk",raw+Path("oracle/edges.lsrk").read_text(),run)
+    gpu,flags,samples=fixtures.reference(ref,work,run)
+    assert samples==Path("oracle/samples.lsrk").read_text()
+    section["samples"]=arms.replay(work/"sample_tests.lsrk",fixture.read_text()+samples,run)
+    section["sessions"]=arms.replay(work/"sessions.lsrk",fixture.read_text()+Path("oracle/session_tests.lsrk").read_text(),run)
+    env["GM_ABI"]=str(abi/"measure.rs")
+    shutil.copyfile("oracle/fuzz.rs",work/"fuzz.rs")
+    run("rustc","--edition=2024","-Awarnings","-O",work/"fuzz.rs","-Lnative="+str(abi),"-lstatic=measure","-o",work/"fuzz")
+    section["random_records"]=int(run(work/"fuzz"))
+    assert section["random_records"]==1000000
+    run("rustc",*flags,"-O","oracle/wire.rs",*link,"-o",work/"wire")
+    a,b=map(int,run(work/"wire").split())
+    assert a+b==1000000
+    section["random_frames"]=dict(accepted=a,rejected=b)
     section=report["rung3"]={}
+    section["stock_consumers"]=fixtures.consumers(gpu,link,run,False)
+    section["stock_examples"]=fixtures.examples(gpu,link,run,False)
+    section["device_traces"]=fixtures.device(gpu,flags,link,work,run)
+    section["adapter_samples"]=report["rung2"]["samples"]["tests"]
+    section["adapter_consumers"]=fixtures.consumers(gpu,link,run,True)
+    assert section["stock_consumers"]==section["adapter_consumers"]
+    section["adapter_examples"]=fixtures.examples(gpu,link,run,True)
+    assert section["stock_examples"]==section["adapter_examples"]
     section["integration"]=integration.integrate(ref,work,abi,run)
     section=report["wasm32"]={}
     wasm=work/"measure.wasm"
     run(laser,"build",test,"--target=wasm32","--release","--lean","-o",wasm)
     section["tests"]=int(run("node","oracle/wasm.js",wasm).split()[-1])
     assert section["tests"]==t["passed"]
+    for name in ["sample_tests","sessions"]:
+        wasm=work/(name+".wasm")
+        run(laser,"build",work/(name+".lsrk"),"--target=wasm32","--release","--lean","-o",wasm)
+        section[name]=int(run("node","oracle/wasm.js",wasm).split()[-1])
+        assert section[name]==report["rung2"][name.replace("_tests","s")]["tests"]
     (work/"evidence.json").write_text(json.dumps(report,indent=2)+"\n")
 main()

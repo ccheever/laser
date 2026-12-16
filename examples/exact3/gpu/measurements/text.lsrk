@@ -163,17 +163,49 @@ fn gm_fixed(edit d: Slice[u8], start: u32, x: f64) -> u32:
 		p+=1
 	return p
 
-fn gm_quote(s: Slice[u8], r: GmSpan, edit d: Slice[u8], start: u32) -> u32:
-	var p=gm_put(edit d:, p: start, t: b"\x22")
-	for i in r.p..<r.p+r.n:
-		let b=s[i]
-		if b==92 or b==34: p=gm_put(edit d:, p:, t: b"\x5c")
-		if b==13:
-			p=gm_put(edit d:, p:, t: b"\x5cr")
-		else if b==0:
-			p=gm_put(edit d:, p:, t: b"\x5c0")
+fn gm_escaped(x: u32) -> bool:
+	facets fuel
+	var lo: u32=0
+	var hi=GM_ESCAPES.len/4
+	while lo<hi:
+		let i=(lo+hi)/2
+		if GM_ESCAPES.read_u32_le(i*4)<=x:
+			lo=i+1
 		else:
-			if p>=d.len: return GM_SHORT
-			d[p]=b
-			p+=1
+			hi=i
+	return lo%2==1
+
+fn gm_quote(s: Slice[u8], r: GmSpan, edit d: Slice[u8], start: u32) -> u32:
+	facets fuel
+	var p=gm_put(edit d:, p: start, t: b"\x22")
+	var i=r.p
+	while i<r.p+r.n:
+		let next=base_scalar(s:, at: i)
+		let x=as_u32(next)
+		if x==0xffffffff: return GM_SHORT
+		let end=as_u32(next>>32)
+		if x==13:
+			p=gm_put(edit d:, p:, t: b"\x5cr")
+		else if x==10:
+			p=gm_put(edit d:, p:, t: b"\x5cn")
+		else if x==9:
+			p=gm_put(edit d:, p:, t: b"\x5ct")
+		else if x==0:
+			p=gm_put(edit d:, p:, t: b"\x5c0")
+		else if gm_escaped(x):
+			p=gm_put(edit d:, p:, t: b"\x5cu{")
+			let hex=b"0123456789abcdef"
+			var skip=true
+			for k in 0..<6:
+				let digit=(x>>((5-k)*4))&15
+				if skip and digit==0: continue
+				skip=false
+				if p>=d.len: return GM_SHORT
+				d[p]=hex[digit]
+				p+=1
+			p=gm_put(edit d:, p:, t: b"}")
+		else:
+			if x==92 or x==34: p=gm_put(edit d:, p:, t: b"\x5c")
+			p=gm_put(edit d:, p:, t: s.tail(i).take(end-i))
+		i=end
 	return gm_put(edit d:, p:, t: b"\x22")
