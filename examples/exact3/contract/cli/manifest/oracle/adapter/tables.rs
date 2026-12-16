@@ -10,6 +10,7 @@ fn cli_mf_load(
     if let Some(base) = manifest.json.pointer("/strings/base") {
         capture["base"] = base.clone();
     }
+    let mut paths: Vec<std::path::PathBuf> = Vec::new();
     let mut dir = std::path::PathBuf::new();
     loop {
         let reply = match crate::manifest::bridge::call(31, &capture) {
@@ -21,10 +22,14 @@ fn cli_mf_load(
                     .unwrap()
                     .iter()
                     .map(|e| {
-                        let file = match e[1].as_str() {
-                            Some("") => dir.clone(),
-                            Some(name) => dir.join(name),
-                            None => root.join("app.json"),
+                        let file = if let Some(i) = e[1].as_u64() {
+                            paths[i as usize].clone()
+                        } else {
+                            match e[1].as_str() {
+                                Some("") => dir.clone(),
+                                Some(name) => dir.join(name),
+                                None => root.join("app.json"),
+                            }
                         };
                         CompileError {
                             pass: "strings",
@@ -59,11 +64,34 @@ fn cli_mf_load(
                 };
                 match listed {
                     Ok(entries) => {
-                        let mut files = json!({});
-                        for p in entries {
-                            files[p.file_name().unwrap().to_string_lossy().as_ref()] = Value::Null;
+                        let mut data = Vec::new();
+                        let mut ends = Vec::new();
+                        for path in &entries {
+                            data.extend_from_slice(path.file_name().unwrap().as_encoded_bytes());
+                            ends.push(u32::try_from(data.len()).unwrap());
                         }
-                        capture["files"] = files;
+                        let mut order = vec![0; ends.len()];
+                        let mut tmp = vec![0; ends.len()];
+                        let n = manifest_k::directory::cli_manifest_directory(
+                            &data, &ends, &mut order, &mut tmp,
+                        )
+                        .unwrap();
+                        let mut files = Vec::new();
+                        for id in &order[..usize::try_from(n).unwrap()] {
+                            let path = &entries[*id as usize];
+                            let raw = path.file_name().unwrap().as_encoded_bytes();
+                            let mut display =
+                                vec![0; raw.len().saturating_mul(3).min(u32::MAX as usize)];
+                            let size =
+                                manifest_k::publication::cli_manifest_display(raw, &mut display)
+                                    .unwrap();
+                            let label =
+                                std::str::from_utf8(&display[..usize::try_from(size).unwrap()])
+                                    .unwrap();
+                            files.push(json!([label, null]));
+                            paths.push(path.clone());
+                        }
+                        capture["files"] = Value::Array(files);
                     }
                     Err(e) => {
                         capture["files"] = json!(e.to_string());
@@ -71,19 +99,25 @@ fn cli_mf_load(
                     }
                 }
             }
-            Value::String(name) => {
-                assert_eq!(capture["files"][&name], Value::Null);
+            Value::Number(index) => {
+                let slot = index.as_u64().unwrap() as usize;
+                assert_eq!(capture["files"][slot][1], Value::Null);
                 let data = crate::workspace_policy::read_app_bytes(
                     policy.as_deref_mut(),
                     root,
-                    &dir.join(&name),
+                    &paths[slot],
                 );
-                capture["files"][&name] = match data {
+                capture["files"][slot][1] = match data {
                     Err(e) => json!({"error":e.to_string()}),
                     Ok(bytes) => match String::from_utf8(bytes) {
                         Ok(s) => Value::String(s),
                         Err(e) => {
-                            json!({"hex":e.as_bytes().iter().map(|b|format!("{b:02x}")).collect::<String>()})
+                            let raw = e.as_bytes();
+                            let mut hex =
+                                vec![0; raw.len().saturating_mul(2).min(u32::MAX as usize)];
+                            let n = manifest_k::codec::base_hex(raw, &mut hex).unwrap();
+                            assert_eq!(usize::try_from(n).unwrap(), hex.len());
+                            json!({"hex":String::from_utf8(hex).unwrap()})
                         }
                     },
                 };

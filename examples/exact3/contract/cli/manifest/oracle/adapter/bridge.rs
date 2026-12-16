@@ -18,16 +18,20 @@ pub(super) fn request(
     let mut scratch = vec![0; source.len()];
     let mut output = vec![0; source.len().saturating_add(256).min(u32::MAX as usize)];
     loop {
-        let n = bindings::cli_manifest_query(
-            op,
-            &source,
-            platform.as_bytes(),
-            lang.as_bytes(),
-            bytes,
-            env.is_some(),
-            &mut scratch,
-            &mut output,
-        )
+        let n = if op == 31 {
+            bindings::cli_manifest_tables(&source, &mut scratch, &mut output)
+        } else {
+            bindings::cli_manifest_query(
+                op,
+                &source,
+                platform.as_bytes(),
+                lang.as_bytes(),
+                bytes,
+                env.is_some(),
+                &mut scratch,
+                &mut output,
+            )
+        }
         .unwrap();
         if n == -1 {
             let size = output.len().saturating_mul(2).min(u32::MAX as usize);

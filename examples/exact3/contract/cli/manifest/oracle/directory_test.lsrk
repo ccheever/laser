@@ -1,0 +1,43 @@
+from "directory.lsrk" import cli_manifest_directory
+
+pub fn test_cli_directory() -> bool:
+	facets no_gc, fuel
+	var ends: FixedArray[u32,7]=fixed_new()
+	var ids: FixedArray[u32,7]=fixed_new()
+	var tmp: FixedArray[u32,7]=fixed_new()
+	for count in 0..<8:
+		for i in 0..<count:
+			ends[i]=i+1
+		let bytes=b"\xffaba\xff\xfe\x00"
+		if cli_manifest_directory(data: bytes.take(count), ends: ends.as_slice().take(count), edit ids: ids.as_mut_slice().take_mut(count), edit scratch: tmp.as_mut_slice().take_mut(count))!=as_i64(count): return false
+		for i in 0..<count:
+			let id=ids[i]
+			if id>=count: return false
+			if i==0: continue
+			let before=ids[i-1]
+			if bytes[before]>bytes[id] or (bytes[before]==bytes[id] and before>=id): return false
+	let data=b"fooffoo.bar"
+	ends[0]=3
+	ends[1]=4
+	ends[2]=11
+	if cli_manifest_directory(data:, ends: ends.as_slice().take(3), edit ids: ids.as_mut_slice(), edit scratch: tmp.as_mut_slice())!=3: return false
+	return ids[0]==1 and ids[1]==0 and ids[2]==2
+
+pub fn test_cli_directory_credit() -> bool:
+	facets no_gc, fuel
+	var ends: FixedArray[u32,2]=fixed_new()
+	var ids: FixedArray[u32,2]=fixed_new()
+	var tmp: FixedArray[u32,2]=fixed_new()
+	ends[0]=1
+	ends[1]=2
+	if cli_manifest_directory(data: b"aa", ends: ends.as_slice(), edit ids: ids.as_mut_slice().take_mut(1), edit scratch: tmp.as_mut_slice())!= -1: return false
+	if cli_manifest_directory(data: b"aa", ends: ends.as_slice(), edit ids: ids.as_mut_slice(), edit scratch: tmp.as_mut_slice().take_mut(1))!= -1: return false
+	if cli_manifest_directory(data: b"aa", ends: ends.as_slice(), edit ids: ids.as_mut_slice(), edit scratch: tmp.as_mut_slice())!=2: return false
+	if ids[0]!=0 or ids[1]!=1: return false
+	if cli_manifest_directory(data: b"abc", ends: ends.as_slice(), edit ids: ids.as_mut_slice(), edit scratch: tmp.as_mut_slice())!= -2: return false
+	if cli_manifest_directory(data: b"a", ends: ends.as_slice(), edit ids: ids.as_mut_slice(), edit scratch: tmp.as_mut_slice())!= -2: return false
+	ends[1]=0
+	if cli_manifest_directory(data: b"a", ends: ends.as_slice(), edit ids: ids.as_mut_slice(), edit scratch: tmp.as_mut_slice())!= -2: return false
+	ends[1]=1
+	if cli_manifest_directory(data: b"a", ends: ends.as_slice(), edit ids: ids.as_mut_slice(), edit scratch: tmp.as_mut_slice())!=2: return false
+	return ids[0]==1 and ids[1]==0
