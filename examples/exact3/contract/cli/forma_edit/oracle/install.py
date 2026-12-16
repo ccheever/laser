@@ -121,6 +121,9 @@ def install():
     replace('rows','attr_at',(ad/'attributes.rs').read_text())
     p=src/'forma_rows.rs'
     s=p.read_text().replace('all[r.line as usize - 1].replace_range(from..close, &r.value);','rewrite(&mut all[r.line as usize - 1],from,close,&r.value);').replace('all[a.span.line as usize - 1].replace_range(from..close, value);','rewrite(&mut all[a.span.line as usize - 1],from,close,value);')
+    i=s.index('    let decl = file',s.index('pub(crate) fn style_row('))
+    s=s[:i]+"""    let decl=crate::fe_packet::FeKeys::style(&file,style)
+"""+s[s.index('        .ok_or_else(|| format!("no `style',i):]
     s=s[:s.index('    // The row, or the shorthand')]+'''    let a=style_attribute(decl,row)
 '''+s[s.index('        .ok_or_else(|| Refusal::at(format!("`style'): ]
     s=s.replace('contract_lower::tags::rows(&bare(property))','fe_styles(&bare(property))')
