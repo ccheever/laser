@@ -1,1 +1,3 @@
 file	line	was	became	reason
+unit.lsrk	144	true	false	Seed 73 changes dedup on the first possible publication. result.count is zero, so the j>0 guard already prevents comparing a previous message.
+changes.lsrk	89	p.err!=0	false	Only skips early return after pt_copy exhausts the pool. pt_fail sets p.err=1, no change pass clears it, and authorize.lsrk:91 requests growth before publishing anything.

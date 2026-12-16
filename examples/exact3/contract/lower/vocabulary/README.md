@@ -86,15 +86,23 @@ sweeps. A checkout keeps its pinned answers and evidence intact. The fresh
 report goes to $CARGO_TARGET_DIR/vocabulary/evidence.json. A staged group
 without a report also receives a local copy for the parent driver.
 
-Use ./check.sh sweep vocab.lsrk style_hosts.lsrk to sample four single
-faults per named file under development Wasm. This runs the pinned replay,
-boundaries and oracle/sweep_guards.lsrk. The latter probes dynamic values,
-host capacity, module exclusions and unrecognized schema strings.
+For a changed dataset job run `./check.sh sweep dataset_job.lsrk`.
+It samples at most 40 faults with two jobs. The direct Wasm job runs
+first. A survivor runs on optimized native, sanitizers and Pilot.
+Review any survivor before copying the resulting .tsv and .json from
+$CARGO_TARGET_DIR/vocabulary/mutations/dataset_job.lsrk.* to
+oracle/job_sweep.*. The regular check verifies the program, dependencies,
+tests, runner, results and pins. The origin file preserves the upstream
+input hashes from the sweep. The equivalent joined program survived an
+update to the enclosing Plan files. Historical samples for other K files
+are recorded separately in oracle/mutations.tsv.
 
 The bridge calls K for runtime choices. It borrows a projected syntax tree,
 resolved style declarations, target descriptions, parser replies, diagnostic
-hints and checked expression types. It owns FFI storage and interns returned
-static str and StyleId slices for the Rust API. The providers still implement
+hints and checked expression types. It owns FFI storage, static
+string borrows and a typed attribute slice. Tag and style payloads,
+including the shorthand arrays, come from K. The attribute cache only
+supplies the lifetime required by the Rust signature. The providers still implement
 shadow color resolution, TextColor, syntax, typing, analysis, expression and plan
 assembly and lower_all. K emits the complete JSON byte stream. The Rust
 adapter decodes it into serde_json::Value for existing consumers. The build
@@ -107,12 +115,20 @@ The combined join uses sources.txt for explicit service requests. See
 providers required by the Rust test bridge. The application comparison
 requires all 13 paint triples and two admitted and two refused slider
 declarations. It compares complete lines including diagnostic spans,
-dataset binding rows and assembled bytecode. For every exercised adapter
-entry vocabulary_bypass.py substitutes a default response, verifies execution and
-requires an observable change or failure.
+dataset binding rows and assembled bytecode. The check compares every
+installed adapter entry with oracle/entries.txt. For each entry,
+vocabulary_bypass.py runs a skip and a second probe that calls K,
+then discards the result and all edits. Both must change the output
+or fail after reaching the selected entry.
 The separate compare mode checks just the linked Rust answers against
 oracle/answers.tsv. The check, integrate and differential modes have
 different costs. Only check and integrate run both Cargo suites.
+
+K renders numeric attributes from raw bits through base_display.
+The plan job commits one ordered batch and returns a PlanRange.
+The adapter supplies the already compiled code bytes and projects
+a rebased binding from its private Plan builder. The production entry
+is cl_dataset_commit. See dataset_job.lsrk and oracle/overlay.lsrk.
 
 The dataset document converter emits the syntax schema with child rows
 before parents. Unrelated declarations are empty. The word visitor reads
@@ -130,6 +146,6 @@ Part colors drives style requests until the first refusal or final
 success. Values retains literal validation and the original token error.
 See NOTES.md for the remaining cross-group interfaces.
 
-The oracle and check driver contain 2,061 lines including K tests.
-Adapter scaffolding adds 1,125 lines. These totals exclude vectors,
+The oracle and check driver contain 2,376 lines including K tests.
+Adapter scaffolding adds 1,223 lines. These totals exclude vectors,
 compiler output and vendor sources. None earn port credit.

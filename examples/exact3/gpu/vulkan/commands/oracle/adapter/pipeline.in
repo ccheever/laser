@@ -1,0 +1,23 @@
+        use ash::vk::Handle as _;
+        // SAFETY: The loan is valid for this call and a failed handle stays private.
+        unsafe {
+        let result=self.raw.create_compute_pipelines(self.cache,std::slice::from_ref(info),None);
+        let (handles,error)=match result {
+            Ok(p)=>(p,vk::Result::SUCCESS), Err((p,e))=>(p,e)
+        };
+        let mut q=vec![error.as_raw() as u32 as u64,0,0];
+        q.extend(handles.into_iter().map(|p|p.as_raw()));
+        match k::gv_commands_pipeline(&mut q).unwrap(){
+            0=>Ok(Owned::new(vk::Pipeline::from_raw(q[1]),self)),
+            2=>{
+                for p in &q[3..3+q[2] as usize] {
+                    // SAFETY: K returned the unsubmitted non-null handles from this call.
+                    self.raw.destroy_pipeline(vk::Pipeline::from_raw(*p),None);
+                }
+                Err(error)
+            }
+            _=>unreachable!()
+        }
+        }
+    }
+}

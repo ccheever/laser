@@ -1,0 +1,15 @@
+// Borrow provider decisions for one plan. Low byte selects the product,
+// then the expected header index, then the scene-admission bit. The
+// hook request uses the same traits as source selection.
+@export_abi
+pub fn at_core_tier2_check(promotions, typography, native_hints, head, landmarks, scopes: bool) -> u32:
+	var state=at_core_initial(tag: 0, observed: false, development: false)
+	if promotions: state=at_core_change(state:, op: 0, yes: true)
+	if head or landmarks or scopes: return state|0x10300
+	if native_hints: return state|0x200
+	if typography: return state|0x100
+	return state
+
+@export_abi
+pub fn at_core_tier2_headers(state: u32, vectors: bool, h, swift, expected_h, expected_swift: Slice[u8]) -> bool:
+	return (at_core_traits(state)&2)!=0 and vectors and at_core_eq(s: h, word: expected_h) and at_core_eq(s: swift, word: expected_swift)

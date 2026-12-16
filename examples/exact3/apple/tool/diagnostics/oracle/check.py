@@ -154,7 +154,8 @@ def replay(rows):
             body += f"""\tvar d: FixedArray[u8,{max(1,n)}]=fixed_new()
 \tvar hash: FixedArray[u8,71]=fixed_new()
 \tvar size: FixedArray[u64,1]=fixed_new()
-\tlet n=at_artifact(root: {binary(root)}, path: {binary(path)}, data: b"", edit display: d.as_mut_slice().take_mut({n}), edit revision: hash.as_mut_slice(), edit size: size.as_mut_slice())
+\tvar st: FixedArray[u32,10]=fixed_new()
+\tlet n=at_artifact(root: {binary(root)}, path: {binary(path)}, data: b"", edit state: st.as_mut_slice(), edit display: d.as_mut_slice().take_mut({n}), edit revision: hash.as_mut_slice(), edit size: size.as_mut_slice())
 \treturn n=={n} and base_compare(a: d.as_slice().take(n), b: {literal(expected)})==0
 """
         elif name in ("artifact","artifact_repeat"):
@@ -164,9 +165,14 @@ def replay(rows):
             path=expected["path"]
             body += f"""\tvar d: FixedArray[u8,{len(path)}]=fixed_new()
 \tvar hash: FixedArray[u8,71]=fixed_new()\n\tvar size: FixedArray[u64,1]=fixed_new()
-\tlet n=at_artifact(root: b"/tree", path: b"/tree/target/diagnostic-artifact", data: {literal("a"*len(raw)) if name=="artifact_repeat" else binary(raw)}, edit display: d.as_mut_slice(), edit revision: hash.as_mut_slice(), edit size: size.as_mut_slice())
-\treturn size[0]=={expected["bytes"]} and n=={len(path)} and d.as_slice().eq_at(0,{literal(path)}) and hash.as_slice().eq_at(0,{literal(expected["revision"])})
+\tlet data={literal("a"*len(raw)) if name=="artifact_repeat" else binary(raw)}
 """
+            # As the adapter reads: whole windows of 64 bytes or more, then the short tail.
+            for piece in (0,64,128,4096):
+                body += f"""\tlet n{piece}=at_artifact_in(root: b"/tree", path: b"/tree/target/diagnostic-artifact", data:, piece: {piece}, edit display: d.as_mut_slice(), edit revision: hash.as_mut_slice(), edit size: size.as_mut_slice())
+\tif not (size[0]=={expected["bytes"]} and n{piece}=={len(path)} and d.as_slice().eq_at(0,{literal(path)}) and hash.as_slice().eq_at(0,{literal(expected["revision"])})): return false
+"""
+            body += "\treturn true\n"
         else:
             body += typed_case(row,literal,binary)
         tests.append(body)
@@ -182,8 +188,8 @@ def optimized(name):
     return binary
 
 def main():
-    if mode not in ([],["build"],["generated"],["bench"],["replay"],["integration"],["baseline"]):
-        raise SystemExit("usage: ./check.sh [build|generated|bench|replay|integration|baseline]")
+    if mode not in ([],["build"],["generated"],["bench"],["replay"],["integration"],["baseline"],["entries"],["limits"],["bypass"]):
+        raise SystemExit("usage: ./check.sh [build|generated|bench|replay|integration|baseline|entries|limits|bypass]")
     if not mode:
         verify.published()
     shim = sanitizer_probe()
@@ -199,6 +205,12 @@ def main():
     if mode == ["build"]:
         return
     workspace()
+    if mode in (["entries"],["limits"],["bypass"]):
+        # One stage alone, for development; the full check runs each.
+        from adapter import overlay, entries, limits, bypass
+        overlay.install()
+        print({"entries":lambda:entries.check(os.environ.copy()),"limits":limits.run,"bypass":bypass.check}[mode[0]]())
+        return
     if mode in (["integration"],["baseline"]):
         import integration as extra
         if mode==["integration"]:
@@ -256,7 +268,7 @@ def main():
     run(unicode_cmd,Path.cwd())
     assert run([str(work/"unicode")])==Path("unicode.lsrk").read_text()
     generated = json.loads(run([optimized("generated")],tree))
-    assert all(generated[key]>=1000000 for key in ("artifact_path","root","cache","wire","decoder","app","command","lossy","compile_display","compile_debug","dispatch","terminal","pieces","trim","gone","run"))
+    assert all(generated[key]>=1000000 for key in ("artifact_path","root","cache","wire","decoder","app","command","lossy","compile_display","compile_debug","dispatch","terminal","pieces","trim","gone","run","digest"))
     print(generated,flush=True)
     portable = verify.wasm(source,tests,count,run,native)
     ratchet = "ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result"
@@ -278,6 +290,10 @@ def main():
     label_replay=label_cases.replay(work,native,run)
     probe=bypass.check()
     print("Adapter early returns refused",len(probe["refused"]),flush=True)
+    from adapter import entries
+    entry_controls=entries.check(os.environ.copy())
+    print("Adapter entries answering as Rust refused",entry_controls["refused"],"of",entry_controls["entries"],
+          "identical to Rust",entry_controls["identical"],flush=True)
     import original as controls
     seeds = controls.run(native)
     import codec_controls
@@ -290,6 +306,9 @@ def main():
     evidence = dict(skipped=skips,host_workaround=shim,compiler_sha256=compiler_hash,
                     archive_sha256=hashlib.sha256((work/"libdiag.a").read_bytes()).hexdigest(),
                     bindings_sha256=hashlib.sha256((work/"abi/diagnostics.rs").read_bytes()).hexdigest(),
+                    # The archive embeds the SDK it was built against (LC_BUILD_VERSION),
+                    # so its digest follows SDKROOT as well as the compiler.
+                    archive_sdk=native.get("SDKROOT","default"),
                     compiler=os.environ["K_PIN"],exact3=os.environ["EXACT3_PIN"],
                     host=platform.platform(),rustc=run(["rustc","--version"]).strip(),
                     rung1=dict(command="laser "+" ".join(build),approved=ok,residual=total-ok),
@@ -302,7 +321,7 @@ def main():
                                wasm=portable,mutations=seeds,
                                kmutate=dict(command="python3 -B oracle/mutate.py",seed=1,refused=survey)),
                     decoder_control=dict(command=" ".join(control_cmd),vectors=len(decoder),refused=sum(not r[2] for r in decoder)),
-                    rung3=dict(claimed=False,reference_control=control,streams=streams,tests=integration,labels=labels_result,probe=probe,trace=traced,limits=sizes,
+                    rung3=dict(claimed=False,reference_control=control,streams=streams,tests=integration,labels=labels_result,probe=probe,trace=traced,entries=entry_controls,limits=sizes,
                                gate=gate,
                                signal="Checked TERM arguments then used signal zero for refusal tests"))
     Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")

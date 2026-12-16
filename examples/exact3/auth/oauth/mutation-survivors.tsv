@@ -8,4 +8,8 @@ transport.lsrk	70	root!=3 and root!=1	false	For a primitive root the next base_p
 transport.lsrk	83	false	true	The key event already validated the complete escaped string. Decoding never grows beyond its raw encoding. The input-sized buffer has consumed only decoded bytes from preceding fields, so this negative count is unreachable.
 session.lsrk	112	>	>=	At equality both branches leave m[31] equal to the same revision. No effect or allocation occurs.
 session_buffers.lsrk	33	<	<=	Only dst.len == 7 differs. Empty input already fails. For any nonempty input (7 - 7) / 3 is zero, so the next condition rejects it too.
-config_windows.lsrk	32	>	>=	When rows equals size the assignment stores exactly the existing size. Neither path has any other effect.
+config_windows.lsrk	33	>	>=	When rows equals size the assignment stores exactly the existing size. Neither path has any other effect.
+transport.lsrk	81	ev!=5	false	After excluding the closing brace, only a key or a sticky parse error remains. After an error, another pull and base_skip_field both refuse, even if a stale key can be decoded. No token is published.
+transport.lsrk	135	or	and	Inside the open object, end is impossible. A bad value leaves a sticky error. The key check, the nested loop or the next key pull rejects it before success.
+transport.lsrk	189	<	<=	When q equals n the assignment leaves n unchanged. The host ends at the same offset either way.
+config.lsrk	280	p>start+1	p>start	The path always begins with a slash at start. At start+1 the check of dst[p-1] stops the pop at the same position.

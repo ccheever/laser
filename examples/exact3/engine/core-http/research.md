@@ -258,3 +258,43 @@ The native string and cursor frames are 96 and zero bytes. The paid
 matching path still needs 76n + 48 bytes before keys and payloads.
 Keep Rust. This benchmark measures a token and the callback overhead.
 Integrated row delivery and peak live memory still need profiling.
+
+## Integration tip 03cc7428 on compiler 3214567e
+
+[observed] No HTTP source changed. The vendored core types equal
+`engine/core/types.lsrk`, and the seven base files equal snapshot 007 byte
+for byte. The full check passed 392 of 392 tests on each of the three arms
+and on wasm32. Lean approved 738 sites with 802 residual on each target.
+All 18 seeds failed at least one test. Sixteen generated groups each
+compared a million calls. Seven release tests, two examples, 58 cost rows
+and five zero-credit probes matched. exact-core-fetch passed 32 of 32. The
+crate suite still fails only `extra_linear_row_work` (cost_controls.rs:385,
+(2, 4, 0, 1) against (2, 10, 0, 1)), as in the unmodified reference. The
+check now passes on that parity, as review item 7 asks, and records rung 3
+as open.
+
+[observed] Per-entry K controls (review item 1). Of 21 public adapter
+functions, 16 failed the generated comparison with every K result under
+them corrupted, and none passed. The five without a K call are `width`,
+`names_blob` (input marshalling), `Tokens::new` and
+`StreamingJsonDecoder::new` (field stores) and
+`IngestionCounters::operations`, which calls K only under
+`debug_assertions`. The probe is a release build. See `oracle/entries.tsv`.
+
+[observed] The core lead's K `CoreKeyedIndex` has landed in
+`engine/core/storage/index.lsrk`. Its entries and keys are `Arena`s on
+core's directory nodes, created and released within one K invocation, and
+its functions are private to the core join. HTTP's matching state must
+outlive a K call. The adapter lends `hashes`, `nodes`, `storage` and `cost`
+slices across calls separated by host row reads and iterator requests. So
+`index.lsrk` stays the local stand-in for KeyedIndex until core's
+collection and row reads are callable from K in one invocation. The hash
+mix is the same splitmix finalizer as core's.
+
+[observed] Mutation record (review item 6). The committed sweep dated from
+6a8e005, before `json.lsrk`, `oracle/json_test.lsrk` and the vendored core
+types changed, so it no longer described the code. All five K files were
+swept again on 3214567e: http_decoder_size 39/40, index 40/40, json 40/40,
+lib 39/40 and matching 40/40 refused. The two survivors are the equivalent
+guards already explained in `mutation-survivors.tsv`.
+`oracle/kmutate-provenance.tsv` gives the hashes this sweep ran on.

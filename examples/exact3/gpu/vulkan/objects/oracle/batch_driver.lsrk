@@ -1,0 +1,16 @@
+fn gv_objects_job(i: u32) -> GvPreparedJob:
+	return GvPreparedJob(ticket: 4294967296+as_u64(i), command: i*4+2, pipeline: i, layout: 1, stages: 0, fresh: 0, minimums: 0, pass: 0, made: 0, result: 0, finished: 0)
+
+@export_abi
+pub fn gv_objects_batch_trace(edit q: Slice[u64]) -> u32:
+	facets fuel
+	var jobs: Arena[GvPreparedJob]=arena_new(0)
+	let n=as_u32(q[0])
+	for i in 0..<n:
+		if gv_objects_deal(edit jobs:, job: gv_objects_job(i))!=0: return 3
+	for j in 0..<n:
+		let i=n-1-j
+		let code=q[i+1]
+		if code==4294967296: continue
+		if not gv_objects_return(edit jobs:, ticket: as_u64(i)+4294967296, made: 4294967313+as_u64(i), result: as_i32(as_u32(code))): return 4
+	return gv_objects_batch(jobs:, edit q: q.tail_mut(n+1))

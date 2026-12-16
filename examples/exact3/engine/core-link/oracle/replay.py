@@ -51,7 +51,8 @@ def case(row):
             n=len(expected)
             lines.append(f'var dst: FixedArray[u8, {max(32,n)}]=fixed_new()')
             call=f'cl_serialize_custom_font_stacks(rows: {arr}, pool:, edit dst: dst.as_mut_slice()'
-            if n: check(call+f'.take_mut({n-1}))',4294967295)
+            if n:
+                lines.extend([f'for cut in 0..<{n}:',f'\tif {call}.take_mut(cut))!=CP_DISPLAY_NONE: return false'])
             check(call+')',n)
             if n:
                 lines.append(f'return dst.as_slice().eq_at(0,{literal(expected)})')
@@ -300,6 +301,13 @@ def case(row):
         lines+=['let kinds='+literal(kinds),'let pool='+literal(pool),'var dst: FixedArray[u32, 128]=fixed_new()']
         fields=f'edit rows: rows.as_mut_slice(), pool:, kinds:, parents: {par}'
         end='edit sites: dst.as_mut_slice()'
+        if answer:
+            short=end+f'.take_mut({len(answer)-1})'
+            check(f'cl_promotions_skipping({fields}, explicit: {flag(explicit)}, {short})',4294967295)
+            if not explicit:
+                check(f'cl_plan_tier2_text_promotions({fields}, {short})',4294967295)
+                check(f'cl_plan_needs_tier2_text({fields}, {short})',4294967295)
+            end+=f'.take_mut({len(answer)})'
         check(f'cl_promotions_skipping({fields}, explicit: {flag(explicit)}, {end})',len(answer))
         for i,x in enumerate(answer): check(f'dst[{i}]',x)
         if not explicit:

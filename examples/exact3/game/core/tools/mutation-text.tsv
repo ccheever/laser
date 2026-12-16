@@ -1,0 +1,11 @@
+file	line	class	was	became	result	seconds	source
+text.lsrk	21	1	section==3	true	refused	6	if section==3:
+text.lsrk	44	1	!=	==	refused	7	if order!=0:
+text.lsrk	45	1	==	!=	refused	6	let l=gc_tools_show(edit r: x, edit dst: left, present: order==1)
+text.lsrk	46	1	==	!=	refused	6	let r=gc_tools_show(edit r: y, edit dst: right, present: order==2)
+text.lsrk	50	1	and	or	refused	9	while i<a.len and i<b.len:
+text.lsrk	55	1	==	!=	refused	6	if x.written==GD_NONE or y.written==GD_NONE: return GD_MAX
+text.lsrk	71	1	path.len>0	true	refused	8	if path.len>0:
+text.lsrk	75	1	<	<=	refused	0	for i in 0..<path.len:
+text.lsrk	76	1	i!=0	true	refused	6	if i!=0: n=gd_copy(edit dst:, at: n, src: b".")
+text.lsrk	80	1	r.code!=0 or not gc_tools_labels(names:, nodes: as_u32(nodes[4])/8)	true	refused	6	if r.code!=0 or not gc_tools_labels(names:, nodes: as_u32(nodes[4])/8): return GD_NONE

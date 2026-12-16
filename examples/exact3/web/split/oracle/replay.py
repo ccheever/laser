@@ -1,4 +1,4 @@
-import struct, json
+import struct, json, re
 from pathlib import Path
 
 def literal(s):
@@ -187,3 +187,30 @@ def normalize(selectors,examples):
         assert args==tables[app]
         cases.append([kind,app,i,[],expected])
     return dict(plans=tables,cases=cases+examples)
+
+def tests(file=None):
+    tests='\n'.join(p.read_text() for p in sorted(Path('oracle').glob('*.lsrk')))
+    tests+=''.join(cases())
+    for i,row in enumerate(Path('oracle/runtime.tsv').read_text().splitlines()):
+        present,library,expected=row.split('\t')
+        n=len(expected.encode())
+        tests+=f"""
+pub fn test_web_split_runtime_{i}() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,{n}]=fixed_new()
+	let lib={literal(library)}
+	if web_split_runtime(library: lib, present: {present}, edit dst: buf.as_mut_slice().take_mut({n-1}))!=-1: return false
+	if web_split_runtime(library: lib, present: {present}, edit dst: buf.as_mut_slice())!={n}: return false
+	return buf.as_slice().eq_at(0,{literal(expected)})
+"""
+    if not file: return tests
+    # The fast arm replays the exact functions in the full suite. Boot
+    # calls the private JS quote helper in arms through documents.
+    names=set(re.findall(r'^(?:pub )?fn (web_\w+)',file.read_text(),re.M))
+    if file.stem=='arms': names.add('web_split_boot')
+    blocks=re.findall(r'^pub fn test_.*?(?=^\S|\Z)',tests,re.M|re.S)
+    selected=[b for b in blocks if names.intersection(re.findall(r'\b(web_\w+)\(',b))]
+    assert selected,file
+    prefix=tests[tests.index('fn web_split_words'):].split('pub fn test_')[0]
+    if file.stem!='selector': prefix=prefix.split('const WEB_SPLIT_FIXTURE_')[0]
+    return prefix+'\n'.join(selected)

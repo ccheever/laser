@@ -1,0 +1,60 @@
+[
+  {
+    "label": "library-stock",
+    "command": "cargo test --offline --locked -p exact-apple-tool --lib -- --test-threads=1 --skip tests::terminating_an_exited_process_is_done_and_a_refused_signal_is_not",
+    "exit": 101,
+    "failures": [
+      "build::prebuilt::tests::recording_rows_do_not_change_the_image_source_stamp",
+      "ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result"
+    ],
+    "calls": 0,
+    "passed": 422,
+    "failed": 2,
+    "ignored": 43,
+    "measured": 0,
+    "filtered": 1,
+    "output": "\n---- build::prebuilt::tests::recording_rows_do_not_change_the_image_source_stamp stdout ----\n\nthread 'build::prebuilt::tests::recording_rows_do_not_change_the_image_source_stamp' (1066884190) panicked at apple/tool/src/build/prebuilt_tests.rs:261:6:\ncalled `Result::unwrap()` on an `Err` value: Internal(\"git ls-files --cached --others --exclude-standard -z -- apple/images refused (exit status: 128):\\n\\nfatal: not a git repository (or any of the parent directories): .git\\n\")\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n---- ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result stdout ----\nhello interim byte debt: 1 - 3781968 = -3781967 bytes\nhello executable_bytes: measured 1 bytes against ceiling 3866624 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nhello bundle_bytes: measured 1 bytes against ceiling 3862528 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\nreference executable_bytes: measured 1 bytes against ceiling 98304 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nreference bundle_bytes: measured 1 bytes against ceiling 94208 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\n\nthread 'ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result' (1067123914) panicked at apple/tool/src/ratchets_tests.rs:119:51:\ncalled `Result::unwrap()` on an `Err` value: Findings([Diagnostic { id: \"apple.check-failed\", class: Finding, severity: Error, message: \"Swift has 23066 lines, ceiling 23000; reduce its source\", range: None, lost: Some(\"This check does not qualify.\"), expected: None, actual: None, related: [], host_fact: None, fixes: [Fix { title: \"Repair what the check names and rerun it\", applicability: None, action: Command { argv: [\"cargo\", \"test\", \"-p\", \"exact-apple-tool\", \"--test\", \"ratchets\", \"--\", \"--ignored\"] } }], doc: \"diag/REFERENCE.md#apple.check-failed\", consequences: [] }])\n\n\nfailures:\n    build::prebuilt::tests::recording_rows_do_not_change_the_image_source_stamp\n    ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result\n\ntest result: FAILED. 422 passed; 2 failed; 43 ignored; 0 measured; 1 filtered out; finished in 320.39s\n\nerror: test failed, to rerun pass `-p exact-apple-tool --lib`\n"
+  },
+  {
+    "label": "library-linked",
+    "command": "cargo test --offline --locked --config profile.test.package.exact-apple-tool.codegen-units=251 -p exact-apple-tool --lib -- --test-threads=1 --skip tests::terminating_an_exited_process_is_done_and_a_refused_signal_is_not",
+    "exit": 101,
+    "failures": [
+      "build::prebuilt::tests::recording_rows_do_not_change_the_image_source_stamp",
+      "ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result"
+    ],
+    "calls": 1011,
+    "passed": 422,
+    "failed": 2,
+    "ignored": 43,
+    "measured": 0,
+    "filtered": 1,
+    "output": "\n---- build::prebuilt::tests::recording_rows_do_not_change_the_image_source_stamp stdout ----\n\nthread 'build::prebuilt::tests::recording_rows_do_not_change_the_image_source_stamp' (1067238369) panicked at $WORK/providers/linked/apple/tool/src/build/prebuilt_tests.rs:261:6:\ncalled `Result::unwrap()` on an `Err` value: Internal(\"git ls-files --cached --others --exclude-standard -z -- apple/images refused (exit status: 128):\\n\\nfatal: not a git repository (or any of the parent directories): .git\\n\")\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n---- ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result stdout ----\nhello interim byte debt: 1 - 3781968 = -3781967 bytes\nhello executable_bytes: measured 1 bytes against ceiling 3866624 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nhello bundle_bytes: measured 1 bytes against ceiling 3862528 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\nreference executable_bytes: measured 1 bytes against ceiling 98304 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nreference bundle_bytes: measured 1 bytes against ceiling 94208 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\n\nthread 'ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result' (1067468305) panicked at $WORK/providers/linked/apple/tool/src/ratchets_tests.rs:119:51:\ncalled `Result::unwrap()` on an `Err` value: Findings([Diagnostic { id: \"apple.check-failed\", class: Finding, severity: Error, message: \"Swift has 23066 lines, ceiling 23000; reduce its source\", range: None, lost: Some(\"This check does not qualify.\"), expected: None, actual: None, related: [], host_fact: None, fixes: [Fix { title: \"Repair what the check names and rerun it\", applicability: None, action: Command { argv: [\"cargo\", \"test\", \"-p\", \"exact-apple-tool\", \"--test\", \"ratchets\", \"--\", \"--ignored\"] } }], doc: \"diag/REFERENCE.md#apple.check-failed\", consequences: [] }])\n\n\nfailures:\n    build::prebuilt::tests::recording_rows_do_not_change_the_image_source_stamp\n    ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result\n\ntest result: FAILED. 422 passed; 2 failed; 43 ignored; 0 measured; 1 filtered out; finished in 290.12s\n\nerror: test failed, to rerun pass `-p exact-apple-tool --lib`\n"
+  },
+  {
+    "label": "table-stock",
+    "command": "cargo test --offline --locked -p exact-cli --test table -- --test-threads=1",
+    "exit": 0,
+    "failures": [],
+    "calls": 0,
+    "runner": "/usr/bin/env TMPDIR=<relative path from cli to $TARGET>",
+    "passed": 44,
+    "failed": 0,
+    "ignored": 0,
+    "measured": 0,
+    "filtered": 0
+  },
+  {
+    "label": "table-linked",
+    "command": "cargo test --offline --locked --config profile.test.package.exact-apple-tool.codegen-units=251 -p exact-cli --test table -- --test-threads=1",
+    "exit": 0,
+    "failures": [],
+    "calls": 65,
+    "runner": "/usr/bin/env TMPDIR=<relative path from cli to $TARGET>",
+    "passed": 44,
+    "failed": 0,
+    "ignored": 0,
+    "measured": 0,
+    "filtered": 0
+  }
+]

@@ -783,11 +783,11 @@ No new layout is needed. This follow-up concerns R12 and is separate
 from the passing grid and block tests. The group ledgers still describe
 the standard profiles. The following failures prevent a broader claim.
 
-Run `./check.sh arithmetic` from the grid directory. It prints
+At 03cc742837, `./check.sh arithmetic` from the grid directory printed
 `published diverged in 3/4 modes. See oracle/arithmetic.json.` and
 exits 1. The [fixture](oracle/arithmetic.rs) uses your original
 generator. The [builder](oracle/arithmetic.py) makes the proposed
-edits in scratch. See [all twelve results](oracle/arithmetic.json).
+edits in scratch. See [all twelve earlier results](oracle/arithmetic-before-sizing.json).
 Each share and edge pair gives Rust first. None means panic and
 Some(None) means a normal missing edge. The proposed edits together
 matched all four modes. They do not affect the combined build.
@@ -927,3 +927,112 @@ The old sample recipe requests 100,000 edits and four workers. Use the
 limits above and select a saved axis or fraction case for the fast
 command. In a combined run the lead gives the disposable sizing runner
 one fault worker so the two group workers stay within the budget.
+
+## Combined production build after aa4e82d684
+
+### All groups
+
+The root `./check.sh build` compiles one production source for native
+and wasm32. Keep group functions in SOURCES and standalone sessions
+in owner.lsrk. The lead adds the owner declarations after resolving
+dependencies and checks that all production files occur once.
+The full `./check.sh` still builds session bindings and runs the
+unchanged record, job, provider and stock checks. The compile-only
+path cannot use `--owner` because Laser invokes rustc to validate
+the binding. Keep the two baseline arena operations public in their
+source. Only the combined build makes them private for Wasm.
+
+## Integration at 9103dc16d5
+
+### place
+
+I accepted the second round of phase and ownership cases. The lead
+will check the new vectors and regenerate the macOS capture. The
+targeted replay must keep the leading newline on indented mutation
+anchors. Without it, the high.tag guard in phases.lsrk also matches
+order.lsrk at another indentation.
+
+Please add a `coverage_reply(axis, line) -> (u32, i64)` accessor to
+the placement adapter. Return the result of the existing K coverage
+method and the signed output word together. Keep covered_line as
+the checked Option wrapper for existing callers. Code 1 means absent,
+2 carries the delta, and 0 signals a protocol error. Include both
+accessors in the skipped-call and substituted-answer checks. No
+shared record needs to change.
+
+### sizing
+
+I accepted the six-word result and the checked stop followed by a
+wrapping retry. The lead checks that the adapter forwards the tag
+and value to K and restores partial state before rethrowing overflow.
+The sizing adapter now installs as published. The lead no longer
+migrates it a second time. Keep the Option conversion until place
+publishes coverage_reply. Then pass its two words directly to step
+and keep the skipped, replaced and wrong-line controls. The frozen
+records and separate owner lifetimes stay unchanged.
+
+The new coverage row is partial at rung 3. Keep that qualification
+while reversed contribution spans, panic diagnostics, direct field
+access, the axis limit and the adapter boundary remain unresolved.
+Please remove the tracked sizing/oracle/__pycache__/check.cpython-312.pyc
+from the sizing publication. The lead leaves all provider files intact.
+
+### tracks
+
+On macOS at 9103dc16d5, `./check.sh arithmetic` exited 1 with
+`published diverged in 2/4 modes. See oracle/arithmetic.json.`
+The remaining difference is share(2, i128::MAX, 1). Rust panics when
+checks are on and assertions are off. K returns −2. With the flags
+reversed Rust returns −2 and K panics. The [scratch comparison](oracle/arithmetic.json)
+changes only the input flag for share and matches all four modes.
+Please use the actual overflow behavior in that adapter. Keep the two
+mixed profiles in the test and retain the refusal on checked overflow.
+
+### sizing
+
+The independent macOS arm64 check matched Rust for all 4,096 inputs
+in each of the four modes. Both checked profiles caught 2,295 panics
+each. Replies, caller-visible rows and the positioned edge all matched.
+This resolves the earlier overflow and post-panic differences.
+The partial ledger still applies to the other differences above.
+
+## Placement round 2 on macOS
+
+### place
+
+The [macOS run](oracle/placement-macos/evidence.json) matches Linux on
+488 targeted and 106 supplemental tests, all 594 Wasm cases, 227
+probes and 258 owner sequences. It rejected all 26 bypasses. All 40
+targeted edits have the same identities and each quick check found
+a difference. The four boundary and five retirement controls matched
+their existing inputs and results. The independent
+[retirement run](oracle/placement-macos/retirement.json) matched all
+2,924 prefixes and passed 65 grid and 192 enabled block tests.
+The separate stress run matched 478,914 steps including 459 refusals.
+
+## Sizing profiles on macOS arm64
+
+### sizing
+
+The merged provider passed 108 public edge cases, one million
+finalizations and one million axes in each of the four profiles.
+Changing only debug assertions preserved the edge outputs and sweep
+counts. Checked runs each caught 563,327 finalization and 82,296
+axis panics. Wrapping runs each caught zero and 59,748 respectively.
+The changed-output controls failed for both entry points in every
+mode. You can update the macOS qualification in your ledger. Keep
+the remaining limitations and the partial status.
+
+## Compile-only check at 9103dc16d5
+
+### Coordinator
+
+The grid tree is identical at 9103dc16d5 and 31a620780c. Both drivers
+invoke `rustc --emit=metadata` for GdNames, then schedule the record
+and job tests if host tools are available. A successful exit alone
+misses these calls. The [clean-clone comparison](REPORT.md#compile-only-build)
+shows the result with and without the lead changes. Please include
+the lead branch through 16c6d333ef in the next integration. Run
+`python3 oracle/test_build.py` separately from the timed command to
+check the two compiler calls and detect hidden host tools. No group
+or shared type changes are needed.

@@ -26,7 +26,7 @@ to the caller. An open handle retains exclusive ownership until close.
 | NativeDirectory as StoreDirectory, Handle, open, open_next, open_next_when, close, destroy | FhHandle, native_open, native_open_next, native_open_next_when, close, native_destroy | A checked lease protects assignment, recovery and invalidation. Rejected admission drops its provisional state. |
 | NativeDirectory::take_work, names::Work.by, names::Count | take_work, FhWork, FhCount | Observation owner snapshots and resets eight categories for the calling thread. |
 | NativeDirectory::record_file_operations, take_file_operations | record_file_operations, take_file_operations | Directory trace owns ordered native operation payloads until taken. |
-| Handle, Store::opened_durable | FhHandle, opened_durable | Handle owns web store, disk, service, browser debt, options and counters. |
+| Handle, Store::opened_durable | FhHandle, opened_durable | Handle owns web store, disk, service, options, counters and the backing words of the K debt ledger. |
 | Handle as Store, get, get_many, range | get, get_many, range | Handle pins the read generation until delivery, releases on stop and settles errors. |
 | Handle as Store, commit, maintain, space | commit, maintain, space | Handle orders admission, publication, worker payment and disk accounting. |
 | Handle::commit_held, jump, withdraw | commit_held, jump, withdraw | Handle records waiting requests by class, limits bypasses and clears withdrawn work. |
@@ -117,7 +117,7 @@ linked tables for the boundary of each file.
 | [Fill](fill/coverage.csv) | Written-room bounds, witness windows and deadlines |
 | [Volume](volume/coverage.csv) | Slot read size, layout refusal, epoch selection, log and run names, reservations, admission and failure precedence |
 | [Native](native/coverage.csv) | fh_partition_segment for collection_partition and account_collection_partition, stage and resume checks |
-| [Store](store/coverage.csv) | fh_debt_held and fh_bulk_held for commit_held, replay room, post-slice fill and idle control, numbered rate and held slice bound |
+| [Store](store/coverage.csv) | fh_debt_held and fh_bulk_held for commit_held, replay room, post-slice fill and idle control, web-host debt transitions, batch share and held slice bound |
 | [Probes](probes/coverage.csv) | Power-cut edit parsing, ordered recovery findings and reader verdicts |
 
 ## Code size
@@ -129,12 +129,12 @@ The counts exclude fixtures, manifests, generated bindings and vendors.
 | Source | Lines |
 |---|---:|
 | K implementation | 3,413 |
-| K oracle | 877 |
+| K oracle | 906 |
 | K tests | 1,325 |
 | Python adapter | 846 |
-| Python oracle and checks | 2,487 |
-| Rust adapter | 1,518 |
-| Rust oracle and checks | 2,297 |
+| Python oracle and checks | 2,972 |
+| Rust adapter | 1,584 |
+| Rust oracle and checks | 2,438 |
 | Shared declarations | 349 |
 | Shell and Node | 112 |
 
@@ -159,22 +159,53 @@ replaced decisions are claimed. Every other body remains Rust for
 that group's run. No serde adapter is involved.
 
 The bridge checks a thread-local marker written after the generated
-binding calls K. Its negative test omits each binding in turn and
-requires the matching assertion. The full integration captures the
-first invocation per entry on each test thread. The checker reruns
+binding calls K. One control omits each binding in turn and
+requires the matching assertion. Another inverts the result of each
+scalar call after a successful K dispatch. The normal Rust comparison
+must report a mismatch for that binding. The full integration captures
+the first invocation per entry on each test thread. The checker reruns
 distinct captured inputs against the pinned Rust fragments before
 replaying them on all three arms. Counts can vary with test scheduling
 and the host. No count of integrated cases proves full-file replay on
 its own. See the individual coverage notes.
 
-By default the root check runs every group again. For successive lead
-joins, `FH_RESUME=1 ./check.sh` checks the inventory, imports, Lean and
-native join again and reuses only locally validated group runs with
-unchanged program, harness, reference, compilers and evidence. It
-records every group reuse under joined.reused. Per-module proof reuse
-requires the same source, imported graph, tools and proof driver. A clean target has no stamps.
-Run `kmutate identity/ancestor.lsrk --root . --run 'python3 -B oracle/group.py identity mutant'`
-for the separate source mutation sweep, substituting the group and file.
+The default root check runs the groups in ledger order. Set
+`FH_JOBS=4` for up to four independent group runs using separate
+scratch targets. Two file locks limit concurrent mutation runs to
+two. The root collects evidence in ledger order and checks all group
+traces beyond core. Each group still runs its own Rust suites.
+
+The targeted K mutations use only the positive fixed vectors. The
+runner checks the compiler and checker digests, host, joined source,
+generated tests, mutation tables, stored vectors, scripts, imports,
+vendored K and result digest before accepting a previous sweep.
+`FH_FORCE_MUTATIONS=1 ./check.sh` repeats these edits even on identical
+inputs. `python3 -B checks/mutation_inputs.py` regenerates the source
+and tests and verifies the saved results without running Rust.
+
+The store adapter also sends batch lengths and a 14-word ledger
+to the web-host K provider. The differential checks every edited word
+and query after each transition. It omits and separately corrupts each
+of four bindings. `python3 -B checks/ledger_sweeps.py record` runs
+the independent store sweep with kmutate. The root check verifies the
+recorded inputs and edits on that compiler. Other compiler builds omit
+that historical result and run their own targeted checks.
+
+For successive lead joins, `FH_RESUME=1 ./check.sh` checks the
+inventory, imports, Lean and native join again and reuses only locally
+validated group runs with unchanged program, harness, reference,
+compilers and evidence. It records every group reuse under
+joined.reused. Per-module proof reuse requires the same source,
+imported graph, tools and proof driver. A clean target has no stamps.
+
+For the separate independent mutation sweep, substitute the group
+and file in this command.
+
+```sh
+kmutate identity/ancestor.lsrk --root . --max 40 --jobs 2 \
+  --fast 'python3 -B checks/sample.py identity' \
+  --run 'python3 -B oracle/group.py identity mutant'
+```
 
 ## Running
 

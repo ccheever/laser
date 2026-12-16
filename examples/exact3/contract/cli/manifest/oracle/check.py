@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]/'oracle'))
-from group_runner import (audit, evidence, finish, laser, oracle, repo, run, rust,
+from group_runner import (evidence, finish, laser, oracle, repo, run, rust,
                           rustc, wasm_replay, work)
 
 
@@ -60,7 +60,7 @@ def replay(module, generate, deps=()):
     (work/test).write_text('\n'.join(generate(cases))+'\n')
     output = run(2, 'replay_'+module,[laser,'test',test,'--native-timeout-ms','3600000','--pilot-fuel','200000000','--json'])
     result = json.loads(output)
-    assert result['ok'] and len(result['entries'])==1 and result['entries'][0]['status']=='complete'
+    assert result['ok'] and len(result['entries'])==1 and result['entries'][0]['status']=='complete' and result['entries'][0]['path']==test
     assert result['passed'] == (work/test).read_text().count('pub fn test_cli_') > 0
     evidence['rungs']['2'][-1].update(passed=result['passed'], arms=['native','asan/ubsan','pilot'])
     wasm_replay(module+'_wasm',[module])
@@ -69,8 +69,14 @@ def replay(module, generate, deps=()):
 def build(module):
     src = module+'.lsrk'
     run(1, 'verify_'+module,[laser,'verify',src,'--lean'])
-    run(1, 'build_'+module,[laser,'build',src,'--release','--lean','--symbol-prefix','cli_mf_',
+    output=run(1, 'build_'+module,[laser,'build',src,'--release','--lean','--symbol-prefix','cli_mf_',
                            '--emit-abi','abi','--static-lib','lib'+module+'.a'])
+    # Single-module output reports the certificate count on a separate line.
+    step=evidence['rungs']['1'][-1]
+    if 'approved' not in step:
+        count=re.search(r'(\d+)/(\d+) CheckIr sites approved by Lean, (\d+) residual',output)
+        assert count and int(count[1])+int(count[3])==int(count[2])
+        step.update(approved=int(count[1]),residual=int(count[3]))
 
 
 
@@ -117,7 +123,7 @@ def stage():
     (work/'entries.lsrk').write_text('\n'.join(imports+body))
 
 
-def main():
+def group(ready=None):
     evidence['compiler'] = run(1,'compiler',[laser,'--version']).strip()
     assert evidence['compiler_pin'] in evidence['compiler']
     evidence['rustc_version'] = run(2,'rustc',['rustc','--version'],cwd=rust).strip()
@@ -136,7 +142,10 @@ def main():
         (repo/'bench.txt').write_text(output)
         return
     replay('grant_text',grant_text)
-    audit('grant_text')
+    from audit_gate import before_audit
+    before_audit()
+    from samples_local import audit_module
+    audit_module('grant_text')
     if sys.argv[1:]==["--grant"]: return
     stage()
     table = run(2,"schema_data",["python3",oracle/"schema_data.py"])
@@ -150,17 +159,41 @@ def main():
     os.chdir(here)
     run(2,"native_cases",["python3","native.py"])
     build('entries')
+    from extras import extras
+    extras(build)
+    if ready: ready.set()
     replay('entries',entries,('serde_json','contract_syntax','serde','exact_data_seam'))
     shutil.copyfile(oracle/"generated.rs",work/"generated.rs")
     rustc("entries","generated","--cfg","sweep","-Lnative=.","-lstatic=entries","-lstatic=grant_text",deps=("serde_json","contract_syntax","serde","exact_data_seam"))
     output=run(2,"generated",["./generated"])
-    assert output.startswith("1000000 JSON inputs")
+    counts=re.findall(r'(\d+) (?:JSON inputs|inspections|secret grants|construct offsets|widgets|activities|watches)',output)
+    assert counts==['1000000']*7
     evidence["rungs"]["2"][-1].update(summary=output.strip(),seed=0x82213647)
     from mutations import sweep
     sweep()
-    if not sys.argv[1:]:
-        from integrate import integrate
-        integrate()
+
+def main():
+    if sys.argv[1:]:
+        return group()
+    # Stock Cargo and the group comparison use disjoint scratch directories.
+    # The shared runner limits both jobs together to four worker slots.
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Event
+    from integrate import integrate
+    ready=Event()
+    stop=Event()
+    def await_bindings():
+        ready.wait()
+        if stop.is_set(): raise RuntimeError("group build failed")
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        suite=pool.submit(integrate,await_bindings)
+        try:
+            group(ready)
+        finally:
+            if not ready.is_set():
+                stop.set()
+                ready.set()
+        suite.result()
 
 
 if sys.argv[1:]==["bench"]:

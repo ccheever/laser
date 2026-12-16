@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+win32.lsrk	15	1	vk==37 and alt	true	refused	0	if vk==37 and alt: return 13
+win32.lsrk	23	1	vk==27	false	refused	0	if vk==27: return 7
+win32.lsrk	23	1	vk==27	true	refused	0	if vk==27: return 7
+win32.lsrk	40	1	!=	==	refused	0	if msg==5 and wp!=1:
+win32.lsrk	45	1	msg==513 or msg==514 or msg==522	false	refused	0	if msg==513 or msg==514 or msg==522:
+win32.lsrk	52	1	==	!=	refused	0	if msg==256 or msg==260:
+win32.lsrk	62	1	prev==1	false	refused	0	if prev==1:
+win32.lsrk	65	1	prev==2	false	refused	0	if prev==2: return 18
+win32.lsrk	67	1	==	!=	refused	0	if prev==5: return 6
+win32.lsrk	76	1	reply!=0 and ((x|y)&0x80000000)!=0	true	refused	0	if reply!=0 and ((x|y)&0x80000000)!=0:
+win32.lsrk	76	1	and	or	refused	0	if reply!=0 and ((x|y)&0x80000000)!=0:
+win32.lsrk	86	1	!=	==	refused	1	if prev==11 and reply!=0:
+win32.lsrk	93	1	<	<=	refused	1	if reply<0:
+win32.lsrk	95	1	==	!=	refused	0	if bit==4: bit=3
+win32.lsrk	119	1	<	<=	refused	0	if state.len<8: return 99
+win32.lsrk	142	1	prev==9	false	refused	0	if prev==9:
+win32.lsrk	143	1	reply==-1	false	refused	1	if reply==-1:
+win32.lsrk	150	1	prev==16	true	refused	0	if prev==16:
+win32.lsrk	151	1	state[0]<=4	false	refused	0	if state[0]<=4: return 15
+win32.lsrk	152	1	==	!=	refused	0	if state[0]==9: return 11
+win32.lsrk	158	1	reply==2	true	refused	0	if reply==2: state[0]=12
+win32.lsrk	161	1	prev==14	false	refused	0	if prev==14: return 15
+win32.lsrk	172	1	<	<=	refused	1	if prev<4: return prev+1
+win32.lsrk	173	1	==	!=	refused	0	if prev==4 or prev==6:
+win32.lsrk	201	1	prev==0	false	refused	0	if prev==0: return 1
+win32.lsrk	202	1	or	and	refused	0	if prev==1 or prev==2:
+win32.lsrk	203	1	not ok	false	refused	0	if not ok: return 3
+win32.lsrk	206	1	prev==6	false	refused	0	if prev==6: return 7
+win32.lsrk	207	1	not ok	false	refused	0	if not ok: return 0
+win32.lsrk	207	1	not ok	true	refused	0	if not ok: return 0
+win32.lsrk	222	1	prev==1	true	refused	0	if prev==1:
+win32.lsrk	222	1	==	!=	refused	0	if prev==1:
+win32.lsrk	225	1	==	!=	refused	0	if prev==2:
+win32.lsrk	226	1	ok	true	refused	0	if ok: return 3
+win32.lsrk	234	1	==	!=	refused	1	if code==3: return win_copy(text: b"RegisterClassW: ",edit dst:)
+win32.lsrk	236	1	==	!=	refused	0	if code==5: return win_copy(text: b"SetWindowLongPtrW: ",edit dst:)
+win32.lsrk	239	1	==	!=	refused	0	if code==9: return win_copy(text: b"GetMessageW: ",edit dst:)
+win32.lsrk	247	1	code==1	true	refused	0	if code==1:
+win32.lsrk	255	1	code==11	false	refused	1	if code==11: return win_copy(text: b"worker failed",edit dst:)
+win32.lsrk	260	1	prefix==0	false	refused	0	if prefix==0: return 0

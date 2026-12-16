@@ -11,7 +11,7 @@ the prefix `exact_gesture_` shares the operation named for its suffix.
 | SCROLL_ALLOW_SIMULTANEOUS, SCROLL_REQUIRE_FAILURE, SCROLL_BLOCK_INTERCEPT | APPLE_GESTURE_SCROLL_ALLOW_SIMULTANEOUS, APPLE_GESTURE_SCROLL_REQUIRE_FAILURE, APPLE_GESTURE_SCROLL_BLOCK_INTERCEPT | Static bits 1, 2, 4 |
 | BRIDGE_STATE_POSSIBLE, BRIDGE_STATE_BEGAN, BRIDGE_STATE_CHANGED, BRIDGE_STATE_ENDED, BRIDGE_STATE_CANCELLED | APPLE_GESTURE_BRIDGE_STATE_POSSIBLE, APPLE_GESTURE_BRIDGE_STATE_BEGAN, APPLE_GESTURE_BRIDGE_STATE_CHANGED, APPLE_GESTURE_BRIDGE_STATE_ENDED, APPLE_GESTURE_BRIDGE_STATE_CANCELLED | Static states 0 through 4 |
 | AppleGestureSession, Default::default, new, session_create, session_free | AppleGesture, session_create, session_free | One exclusive owner of the iOS motion runtime, engine, last batch and two queues. Free releases all five |
-| observe, observe_when_idle, observe_style | observe, observe_when_idle, observe_style | Engine publishes successful observations and frames. Height needs a height program for style updates |
+| observe, observe_when_idle, observe_style | clock, observe, observe_when_idle, observe_style | Engine publishes successful observations and frames. Height needs a height program for style updates |
 | register_dsl, primary_gesture_id | register_dsl, primary_gesture_id | Runtime owns bindings. Return program IDs to Rust and the first primary gesture ID to C |
 | sample_transform, handoff_bounds | sample_transform, handoff_bounds | Caller owns six samples or the two bounds |
 | scroll_arbitration | scroll_arbitration | Arena lends its decision |
@@ -67,8 +67,13 @@ declarations in siblings. Its build therefore joins the published bodies
 in scratch after the import from types.lsrk. The guest tests and the
 native build use the same definitions.
 
-The owner also stores the latest event IDs, visited rows and UTF-8
-bytes. An event ID indexes the provider’s typed batch. The high tag
+The owner stores the latest event IDs, visited rows and UTF-8 bytes.
+It stages motion fields in AppleGestureFrame records and keeps text in
+frame_text. plan_batch reads the staged haptic tags. append_batch copies
+commit descriptors and their text into the independent pending queue.
+read_event projects the complete staged payload for comparison with Rust.
+The next begin_events clears the staged records without draining commits.
+An event ID indexes the provider’s typed batch. The high tag
 bit marks a loan so haptic and commit tags do not enqueue twice.
 The shared hook begins each visit and haptic transfer. Finish consumes
 only matching completions. Projection of a descriptor uses a caller
@@ -92,37 +97,44 @@ use the same toolchain for the isolated cases and Cargo workspace.
 * `./check.sh build` verifies and builds the two native K archives without
   reading Rust sources. APPLE_LIBRARIES optionally receives both paths.
 * `./check.sh record` regenerates the reference vectors. Review any diff.
-* `./check.sh` checks those answers, tests native and Wasm, seeds twenty-four
-  faults in each local implementation file, compares the adapted native
-  executable and runs the focused and full Cargo suites. It checks all
-  23 C entry points with injected skips and verifies the scroll mask and
-  drop limit by changing K answers after successful calls. It compares a
-  million generated registration inputs and text splits. See evidence.json
-  and suite.log in the pin-specific build directory. When the image suite
-  fails, the check also runs the Cargo gesture consumer by itself, the
-  full session and inputs suites, and the two Swift source checks on
-  stock. The original failure remains visible and the command exits 1.
+* `./check.sh` checks the stock answers on native and Wasm, compares
+  the adapted executable and runs focused and full Cargo suites. Each
+  of the 23 C entries is skipped and also replaced with its stock Rust
+  implementation after an unrelated K call. Twelve entries also expose a changed K result at the C boundary.
+  The scroll mask and drop limit controls test discarded results. The generator
+  compares a million registration inputs, a million text splits and
+  319 floating-point rows, including an optimized Rust zero-tie probe.
+  If the image suite fails, the command compares compiler diagnostics
+  with the original workspace and test names with the stock Swift
+  controls. Both session visitor tests and the separate Cargo image
+  consumer must pass. A matching stock failure set leaves full_suite
+  false. See evidence.json for the actual exits and diagnostics.
 * `./check.sh differential` stops after the focused tests. It cannot
   establish a full integration result.
 * `./check.sh bench` prints alternating pairs and writes baseline.json.
   One warmup pair is excluded from the seven stored pairs.
 
-On clean build output the mutation sweep runs in full. A local matching
-sweep survives compiler updates. The check compares SHA-256 hashes of
-the K file, shared inputs, vectors, replay tests and TSV, and reports the
-original pin, seed and sample count. Each seeded copy runs all common
-tests and vectors, plus the section of oracle/boundary.lsrk for its
-implementation. The normal replay includes every section. This keeps
-new queue cases from invalidating an unchanged bridge sample.
+The sweep runner verifies the compiler pin and SHA-256 of the local
+implementation, its replay inputs, the shared and vendored files and
+the TSV. A clean build can use matching committed results. Only bridge
+and store changed in this pass. They use 40 faults each. The other four
+files keep their 24-fault samples. Each new fault runs a fixed-vector
+Wasm subset before the full replay. oracle/boundary.lsrk has a common
+section and extra cases per implementation. Normal replay runs them all.
+
+The store sweep also calls oracle/limits.py. It repeats three allocation
+probes on Wasm using a fresh owner with explicit arena budgets for cues,
+descriptors, staged text and pending bytes. The result is recorded in
+rung2.mutation_provenance.store.bounded_owner.
 
 To force a file after a group build,
 set TMPDIR to the pin-specific output directory and run
 `python3 -B oracle/mutations.py store` (or another local file stem).
 
-The oracle directory is scaffolding. The adapter has 1,216 Rust lines.
-The rest has 560 Rust lines, 832 Python lines, 14 JavaScript lines and
-668 K test lines. The launcher has eight shell lines. There are 191
-recorded rows. The 747 local implementation lines exclude the unchanged
+The oracle directory is scaffolding. The adapter has 1,238 Rust lines.
+The rest has 959 Rust lines, 1,064 Python lines, 14 JavaScript lines and
+811 K test lines. The launcher has eight shell lines. There are 191
+recorded rows. The 843 local implementation lines exclude the unchanged
 vendor tree, the lead's shared types, the reproducer and generated bindings.
 
 

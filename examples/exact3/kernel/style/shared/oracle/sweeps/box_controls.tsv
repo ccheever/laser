@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+shared/linked/box_controls.lsrk	2	1	request<0xffc00001 or request>0xffc00004	false	refused	3	if request<0xffc00001 or request>0xffc00004: return request
+shared/linked/box_controls.lsrk	2	1	<	<=	refused	2	if request<0xffc00001 or request>0xffc00004: return request
+shared/linked/box_controls.lsrk	2	1	request<0xffc00001 or request>0xffc00004	true	refused	1	if request<0xffc00001 or request>0xffc00004: return request
+shared/linked/box_controls.lsrk	2	1	>	>=	refused	2	if request<0xffc00001 or request>0xffc00004: return request
+shared/linked/box_controls.lsrk	2	1	or	and	refused	3	if request<0xffc00001 or request>0xffc00004: return request
+shared/linked/box_controls.lsrk	2	3	0xffc00001	0xffc00000	refused	3	if request<0xffc00001 or request>0xffc00004: return request
+shared/linked/box_controls.lsrk	2	3	0xffc00004	0xffc00005	refused	3	if request<0xffc00001 or request>0xffc00004: return request
+shared/linked/box_controls.lsrk	2	3	0xffc00004	0xffc00003	refused	2	if request<0xffc00001 or request>0xffc00004: return request
+shared/linked/box_controls.lsrk	5	1	request==0xffc00001	false	refused	2	if request==0xffc00001: id=sc_locate(rows: metrics,key: b"mark-size",col: 0)
+shared/linked/box_controls.lsrk	5	1	==	!=	refused	2	if request==0xffc00001: id=sc_locate(rows: metrics,key: b"mark-size",col: 0)
+shared/linked/box_controls.lsrk	5	1	request==0xffc00001	true	refused	2	if request==0xffc00001: id=sc_locate(rows: metrics,key: b"mark-size",col: 0)
+shared/linked/box_controls.lsrk	5	3	0xffc00001	0xffc00002	refused	2	if request==0xffc00001: id=sc_locate(rows: metrics,key: b"mark-size",col: 0)
+shared/linked/box_controls.lsrk	5	3	0xffc00001	0xffc00000	refused	2	if request==0xffc00001: id=sc_locate(rows: metrics,key: b"mark-size",col: 0)
+shared/linked/box_controls.lsrk	6	1	==	!=	refused	2	else if request==0xffc00002: id=sc_locate(rows: metrics,key: b"switch-width",col: 0)
+shared/linked/box_controls.lsrk	6	1	request==0xffc00002	true	refused	3	else if request==0xffc00002: id=sc_locate(rows: metrics,key: b"switch-width",col: 0)
+shared/linked/box_controls.lsrk	6	1	request==0xffc00002	false	refused	2	else if request==0xffc00002: id=sc_locate(rows: metrics,key: b"switch-width",col: 0)
+shared/linked/box_controls.lsrk	6	3	0	1	refused	2	else if request==0xffc00002: id=sc_locate(rows: metrics,key: b"switch-width",col: 0)
+shared/linked/box_controls.lsrk	6	3	0xffc00002	0xffc00001	refused	2	else if request==0xffc00002: id=sc_locate(rows: metrics,key: b"switch-width",col: 0)
+shared/linked/box_controls.lsrk	7	1	request==0xffc00003	false	refused	2	else if request==0xffc00003: id=sc_locate(rows: metrics,key: b"switch-height",col: 0)
+shared/linked/box_controls.lsrk	7	1	request==0xffc00003	true	refused	3	else if request==0xffc00003: id=sc_locate(rows: metrics,key: b"switch-height",col: 0)
+shared/linked/box_controls.lsrk	7	1	==	!=	refused	2	else if request==0xffc00003: id=sc_locate(rows: metrics,key: b"switch-height",col: 0)
+shared/linked/box_controls.lsrk	7	3	0xffc00003	0xffc00002	refused	2	else if request==0xffc00003: id=sc_locate(rows: metrics,key: b"switch-height",col: 0)
+shared/linked/box_controls.lsrk	7	3	0xffc00003	0xffc00004	refused	2	else if request==0xffc00003: id=sc_locate(rows: metrics,key: b"switch-height",col: 0)
+shared/linked/box_controls.lsrk	9	1	id==SC_NONE	false	SURVIVED	3	if id==SC_NONE: return 0
+shared/linked/box_controls.lsrk	9	1	==	!=	refused	2	if id==SC_NONE: return 0
+shared/linked/box_controls.lsrk	9	1	id==SC_NONE	true	refused	2	if id==SC_NONE: return 0
+shared/linked/box_controls.lsrk	9	3	0	1	SURVIVED	3	if id==SC_NONE: return 0
+shared/linked/box_controls.lsrk	12	1	not ks_len_metric(id:,column: col,number: false,em:,rem: em,edit dst: value.as_mut_slice())	true	refused	2	if not ks_len_metric(id:,column: col,number: false,em:,rem: em,edit dst: value.as_mut_slice()): return 0
+shared/linked/box_controls.lsrk	12	1	not ks_len_metric(id:,column: col,number: false,em:,rem: em,edit dst: value.as_mut_slice())	false	refused	2	if not ks_len_metric(id:,column: col,number: false,em:,rem: em,edit dst: value.as_mut_slice()): return 0
+shared/linked/box_controls.lsrk	12	1	false	true	refused	3	if not ks_len_metric(id:,column: col,number: false,em:,rem: em,edit dst: value.as_mut_slice()): return 0
+shared/linked/box_controls.lsrk	12	1	not	(removed)	refused	2	if not ks_len_metric(id:,column: col,number: false,em:,rem: em,edit dst: value.as_mut_slice()): return 0
+shared/linked/box_controls.lsrk	13	3	0	1	refused	2	return f32_to_bits(value[0])
+shared/linked/box_controls.lsrk	16	1	kind>=12	false	refused	3	if kind>=12: return ~as_u64(0)
+shared/linked/box_controls.lsrk	16	1	kind>=12	true	refused	2	if kind>=12: return ~as_u64(0)
+shared/linked/box_controls.lsrk	16	1	>=	>	refused	2	if kind>=12: return ~as_u64(0)
+shared/linked/box_controls.lsrk	16	3	12	13	refused	3	if kind>=12: return ~as_u64(0)
+shared/linked/box_controls.lsrk	19	2	>>	<<	refused	2	let h=ks_control_metric_lookup(request: as_u32(pair>>32),stored:,neutral:,em:)
+shared/linked/box_controls.lsrk	19	3	32	33	refused	2	let h=ks_control_metric_lookup(request: as_u32(pair>>32),stored:,neutral:,em:)
+shared/linked/box_controls.lsrk	20	2	|	&	refused	2	return as_u64(w)|(as_u64(h)<<32)
+shared/linked/box_controls.lsrk	20	2	<<	>>	refused	2	return as_u64(w)|(as_u64(h)<<32)

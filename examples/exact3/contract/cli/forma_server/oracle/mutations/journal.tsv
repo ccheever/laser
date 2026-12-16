@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+journal.lsrk	7	1	state.len!=8	false	refused	3	if state.len!=8: return 7
+journal.lsrk	7	1	!=	==	refused	3	if state.len!=8: return 7
+journal.lsrk	8	1	state[0]!=session or state[1]!=generation or state[2]!=sequence	true	refused	3	if state[0]!=session or state[1]!=generation or state[2]!=sequence: return 6
+journal.lsrk	8	1	!=	==	refused	3	if state[0]!=session or state[1]!=generation or state[2]!=sequence: return 6
+journal.lsrk	12	1	>=	>	refused	3	if row>=n or sequence==0xffffffff or op==1 or op>22: return 7
+journal.lsrk	12	1	or	and	refused	3	if row>=n or sequence==0xffffffff or op==1 or op>22: return 7
+journal.lsrk	12	1	or	and	refused	3	if row>=n or sequence==0xffffffff or op==1 or op>22: return 7
+journal.lsrk	15	1	==	!=	refused	3	if op==0:
+journal.lsrk	18	1	op==2 or op==3	true	refused	3	else if op==2 or op==3:
+journal.lsrk	18	1	==	!=	refused	3	else if op==2 or op==3:
+journal.lsrk	20	1	failed	false	refused	2	if failed: return 1
+journal.lsrk	26	1	<	<=	refused	3	else if row+1<n:
+journal.lsrk	31	1	==	!=	refused	3	else if op==5:
+journal.lsrk	44	1	failed	true	refused	2	if failed: next=14
+journal.lsrk	51	1	op==9	true	refused	3	else if op==9:
+journal.lsrk	51	1	==	!=	refused	2	else if op==9:
+journal.lsrk	53	1	==	!=	refused	3	else if row==0: next=22
+journal.lsrk	58	1	==	!=	refused	3	else if op==22:
+journal.lsrk	60	1	==	!=	refused	3	if n==1: next=10
+journal.lsrk	68	1	not failed	false	refused	3	if not failed: return 0
+journal.lsrk	72	1	failed	false	refused	3	if failed: return 3
+journal.lsrk	74	1	op==15	false	refused	2	else if op==15:
+journal.lsrk	81	1	>	>=	refused	3	if row>0:
+journal.lsrk	81	1	row>0	true	refused	4	if row>0:
+journal.lsrk	84	1	==	!=	refused	3	else if state[6]==8: next=16
+journal.lsrk	84	1	state[6]==8	false	refused	2	else if state[6]==8: next=16
+journal.lsrk	88	1	op==19	true	refused	2	else if op==19:
+journal.lsrk	91	1	op==20	false	refused	2	else if op==20:
+journal.lsrk	91	1	op==20	true	refused	3	else if op==20:
+journal.lsrk	97	1	==	!=	refused	3	if row+1==n: return 0
+journal.lsrk	115	1	!=	==	refused	4	if tmp.len!=target.len or actions.len<tmp.len: return 5
+journal.lsrk	115	1	or	and	refused	3	if tmp.len!=target.len or actions.len<tmp.len: return 5
+journal.lsrk	117	1	false	true	refused	3	var moved=false
+journal.lsrk	123	1	tmp[i]==1	true	refused	3	else if tmp[i]==1:
+journal.lsrk	125	1	true	false	refused	3	moved=true
+journal.lsrk	129	1	moved	true	refused	2	if moved:
+journal.lsrk	130	1	landed	false	refused	3	if landed: return 2
+journal.lsrk	139	1	not	(removed)	refused	4	if not cli_fe_valid(s): return -2
+journal.lsrk	141	1	n%4!=0	false	SURVIVED	6	if n%4!=0: return -2
+journal.lsrk	144	1	<	<=	refused	3	while i<n:

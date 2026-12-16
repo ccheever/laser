@@ -41,8 +41,12 @@ and 6 let the cache replay destinations separately. The three views
 return first-occurrence ordinals sorted by key then class. This avoids
 loss of arbitrary classes when another group needs the publication map.
 The scratch adapter now intercepts clear and extend on both live
-logs. K recomputes both views. The unmodified cache still requires
-concrete Rust maps on capture, and the publisher requires a JSON view.
+logs. K recomputes both views. The original cache requires
+concrete Rust maps on capture. The scratch adapter uses row lists for
+both fields. Supply ordered key spans from web_census_entries to
+web_census_heads. Each one byte starts a key, and a zero continues its
+class list. Cache replay and serialization use this order. A shared K
+cache should retain rows by handle for the publication lifetime.
 For direct K use, web_census_events(data, destination, edit dst) projects
 the document or publication class rows to the record stream used by
 handler_count and finish. A buffer as long as the input log suffices.
@@ -113,3 +117,13 @@ existing diagnostics, can append a style fix and must preserve every
 earlier action and consequence. It therefore consumes dg_run from the
 updated tree. The requested web payload handle should keep that full
 tree. The projection alone would lose existing fields on update.
+
+### After the integration merge at 9d23ff93aa
+
+The current records implementation brings in the shared file map. The
+joint check with facts, records and modes includes it. Census needs
+ordered emission classes for a key and a document lifetime independent
+of the publication. The file map's one payload per path does not supply
+those semantics. web_census_heads and web_census_entries expose that
+order directly. On the admission side the records owner still requires
+source and selection tables from one compiler generation.

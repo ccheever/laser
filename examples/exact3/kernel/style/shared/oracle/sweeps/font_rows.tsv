@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+shared/linked/font_rows.lsrk	12	1	>=	>	refused	1	if i>=order.len: return 0xffffffff
+shared/linked/font_rows.lsrk	12	1	i>=order.len	true	refused	1	if i>=order.len: return 0xffffffff
+shared/linked/font_rows.lsrk	12	1	i>=order.len	false	refused	1	if i>=order.len: return 0xffffffff
+shared/linked/font_rows.lsrk	16	1	paragraph	false	refused	1	if paragraph: return 23
+shared/linked/font_rows.lsrk	20	1	mask.len!=4	false	refused	1	if mask.len!=4: return false
+shared/linked/font_rows.lsrk	21	1	<	<=	refused	0	for i in 0..<4: mask[i]=0
+shared/linked/font_rows.lsrk	25	1	true	false	refused	1	return true
+shared/linked/font_rows.lsrk	28	1	or	and	refused	1	return mask.len==0 or ((mask[id>>6]>>(id&63))&1)!=0
+shared/linked/font_rows.lsrk	34	1	!=	==	refused	1	if rows.len<n or (mask.len!=0 and mask.len!=4): return false
+shared/linked/font_rows.lsrk	34	1	or	and	refused	1	if rows.len<n or (mask.len!=0 and mask.len!=4): return false
+shared/linked/font_rows.lsrk	34	1	!=	==	refused	1	if rows.len<n or (mask.len!=0 and mask.len!=4): return false
+shared/linked/font_rows.lsrk	34	1	rows.len<n or (mask.len!=0 and mask.len!=4)	true	refused	1	if rows.len<n or (mask.len!=0 and mask.len!=4): return false
+shared/linked/font_rows.lsrk	34	1	false	true	refused	1	if rows.len<n or (mask.len!=0 and mask.len!=4): return false
+shared/linked/font_rows.lsrk	34	1	and	or	refused	1	if rows.len<n or (mask.len!=0 and mask.len!=4): return false
+shared/linked/font_rows.lsrk	34	1	<	<=	refused	1	if rows.len<n or (mask.len!=0 and mask.len!=4): return false
+shared/linked/font_rows.lsrk	36	1	<	<=	refused	0	for i in 0..<n:
+shared/linked/font_rows.lsrk	38	1	ks_mono_take(mask:,id:)	false	refused	1	if ks_mono_take(mask:,id:):
+shared/linked/font_rows.lsrk	38	1	ks_mono_take(mask:,id:)	true	refused	1	if ks_mono_take(mask:,id:):
+shared/linked/font_rows.lsrk	40	1	false	true	refused	1	if v.tag==0xffffffff: return false
+shared/linked/font_rows.lsrk	40	1	v.tag==0xffffffff	true	refused	1	if v.tag==0xffffffff: return false
+shared/linked/font_rows.lsrk	40	1	v.tag==0xffffffff	false	refused	1	if v.tag==0xffffffff: return false
+shared/linked/font_rows.lsrk	43	1	ks_mono_take(mask:,id: ks_mono_row_id(j))	false	refused	1	if ks_mono_take(mask:,id: ks_mono_row_id(j)): rows[j]=incoming[j]
+shared/linked/font_rows.lsrk	43	1	ks_mono_take(mask:,id: ks_mono_row_id(j))	true	refused	1	if ks_mono_take(mask:,id: ks_mono_row_id(j)): rows[j]=incoming[j]
+shared/linked/font_rows.lsrk	47	1	align<4	false	refused	1	if align<4: return align
+shared/linked/font_rows.lsrk	48	1	==	!=	refused	1	if (align==4)==(dir==0): return 0
+shared/linked/font_rows.lsrk	48	1	==	!=	refused	1	if (align==4)==(dir==0): return 0
+shared/linked/font_rows.lsrk	55	1	rows.len<ks_mono_row_count(paragraph) or (paragraph and metrics.len<8)	true	refused	1	if rows.len<ks_mono_row_count(paragraph) or (paragraph and metrics.len<8): return result
+shared/linked/font_rows.lsrk	55	1	<	<=	refused	1	if rows.len<ks_mono_row_count(paragraph) or (paragraph and metrics.len<8): return result
+shared/linked/font_rows.lsrk	55	1	<	<=	refused	1	if rows.len<ks_mono_row_count(paragraph) or (paragraph and metrics.len<8): return result
+shared/linked/font_rows.lsrk	58	1	>	>=	refused	1	if line.payload>2: return result
+shared/linked/font_rows.lsrk	59	1	!=	==	refused	1	if line.payload!=0:
+shared/linked/font_rows.lsrk	59	1	line.payload!=0	true	refused	1	if line.payload!=0:
+shared/linked/font_rows.lsrk	59	1	line.payload!=0	false	refused	1	if line.payload!=0:
+shared/linked/font_rows.lsrk	61	1	==	!=	refused	1	if line.payload==1: bits=f32_to_bits(f32_from_bits(bits)*f32_from_bits(size))
+shared/linked/font_rows.lsrk	61	1	line.payload==1	true	refused	1	if line.payload==1: bits=f32_to_bits(f32_from_bits(bits)*f32_from_bits(size))
+shared/linked/font_rows.lsrk	63	1	paragraph	true	refused	1	if paragraph:
+shared/linked/font_rows.lsrk	63	1	paragraph	false	refused	1	if paragraph:
+shared/linked/font_rows.lsrk	64	1	>	>=	refused	1	if rows[12].bits>1 or rows[13].bits>5: return result
+shared/linked/font_rows.lsrk	64	1	rows[12].bits>1 or rows[13].bits>5	true	refused	1	if rows[12].bits>1 or rows[13].bits>5: return result
+shared/linked/font_rows.lsrk	64	1	>	>=	refused	1	if rows[12].bits>1 or rows[13].bits>5: return result

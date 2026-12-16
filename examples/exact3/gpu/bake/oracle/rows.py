@@ -102,3 +102,17 @@ fn original(s:Stages,count:u32)->Result<u32,String>{
     text=(src/'lib.rs').read_text()
     projection=stmt('.map(|(_, libraries)|', '\n}')
     (directory/'projection_original.rs').write_text('fn project<T>(value:Result<(T,Vec<Vec<u8>>),String>)->Result<Vec<Vec<u8>>,String>{value'+projection+'}')
+    # The bake wrapper's exact format strings, with the Naga error
+    # rendered by the caller just as Rust's Display would render it.
+    text=(src/'reflect.rs').read_text()
+    expressions=[]
+    for who in ['shader','effect']:
+        expressions.append('format!('+message(who+' `{name}`, WGSL diagnostic')+',detail)')
+        expressions.append('format!('+message(who+' `{name}` has an invalid')+')')
+    for kind in ['type','kind']:
+        expressions.append('format!('+message('unsupported stage interface '+kind)+')')
+    expressions.append('format!('+message('{}: compute workgroup_size')+',name,fields)')
+    arms=''.join(f'{i}=>{expr},' for i,expr in enumerate(expressions))
+    (directory/'report_original.rs').write_text(
+        'fn report_text(code:u32,name:&str,detail:&str,fields:[u32;3])->String {'
+        'let error=detail;let location=fields[0];match code {'+arms+'_=>unreachable!()}}')

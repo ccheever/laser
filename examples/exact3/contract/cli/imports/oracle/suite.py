@@ -12,7 +12,7 @@ def summarize(text):
 def suite(stage):
     tree = work/'tree'
     if stage=='stock':
-        run(3,'copy',['python3',repo.parent/'oracle/adapter/integrate.py','stock'])
+        run(3,'copy',['python3',oracle/'restore.py'])
         # The lead copies source mtimes and preserves the target between runs.
         # Cargo must discard any previous adapter for these private methods.
         for path in (tree/'contract/cli/src/sources').glob('*.rs'):

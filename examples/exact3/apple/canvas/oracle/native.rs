@@ -3,7 +3,14 @@ mod commands;
 use exact_canvas::list::{Writer, Op};
 use crate::k_canvas::{apple_canvas_lower,AppleDrawCommand};
 
+#[path="adapter.rs"] mod adapter;
+fn stock_preflight(lists:&[Vec<u8>])->Result<(),String> {
+    use commands::{records,validate};
+    // ORIGINAL BATCH CHECK
+}
+
 fn compare(lists:&[Vec<u8>]) {
+    assert_eq!(adapter::preflight(lists),stock_preflight(lists));
     let sizes=lists.iter().map(|x|x.len() as u32).collect::<Vec<_>>();
     let mut dst=vec![AppleDrawCommand::default();lists.iter().map(|x|x.len()/8).sum()];
     let mut error=[0;256];
@@ -112,5 +119,45 @@ fn main(){
         if i<256 {bytes.resize(16,0);bytes[8]=i as u8;}
         check(bytes);
     }
-    println!("{compared}");
+    // Keep the entire single-list stream above. A second seeded stream
+    // tests ordering and the boundaries of the flattened lengths loan.
+    let mut multiple=0;
+    let mut total_lists=0;
+    let mut grouped=|input:Vec<Vec<u8>>| {
+        if let Err(e)=std::panic::catch_unwind(||compare(&input)) {
+            eprintln!("batch {multiple}, lists {input:?}");
+            std::panic::resume_unwind(e);
+        }
+        multiple+=usize::from(input.len()>1);
+        total_lists+=input.len();
+        compared+=1;
+    };
+    grouped(Vec::new());
+    let header=Writer::new().finish();
+    grouped(vec![header.clone();1000]);
+    for i in 0..1_000_000 {
+        seed=seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+        let x=(seed>>32) as f64;
+        let mut first=Writer::new();
+        first.op(Op::MoveTo,&[x,-0.]);
+        let mut last=Writer::new();
+        last.op(Op::LineWidth,&[x+1.]);
+        last.op(Op::LineTo,&[-x,1.]);
+        let (first,last)=(first.finish(),last.finish());
+        let mut invalid=Writer::new();
+        invalid.op(Op::LineWidth,&[-x]);
+        let mut short=last.clone();
+        short.truncate(seed as usize%last.len());
+        grouped(match i%8 {
+            0=>vec![first,last],
+            1=>vec![last,first,header.clone()],
+            2=>vec![invalid.finish(),short],
+            3=>vec![short,invalid.finish()],
+            4=>vec![first,vec![],last],
+            5=>vec![header.clone(),first,invalid.finish(),last],
+            6=>vec![first,header.clone(),last,short],
+            _=>vec![header.clone(),last,header.clone(),first],
+        });
+    }
+    println!("{compared} {multiple} {total_lists}");
 }

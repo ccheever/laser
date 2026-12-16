@@ -1,0 +1,71 @@
+from "process.lsrk" import lo_process_shell, base_pull, base_quote, base_unquote
+from "tree_digest.lsrk" import lo_digest
+from "process_output.lsrk" import lo_output_fold
+from "text.lsrk" import base_scalar, base_validate, base_whitespace, base_find, base_compare
+
+fn lo_artifacts_eq(a,b: Slice[u8]) -> bool:
+	return a.len==b.len and a.eq_at(0,b)
+
+fn lo_artifacts_prefix(a,b: Slice[u8]) -> bool:
+	return a.len>=b.len and a.eq_at(0,b)
+
+fn lo_artifacts_find(s,pat: Slice[u8]) -> u32:
+	let i=base_find(s:,needle: pat,start: 0)
+	if i<0: return s.len
+	return as_u32(i)
+
+fn lo_artifacts_trim_end(s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var n=s.len
+	while n>0:
+		var i=n-1
+		while i>0 and (s[i]&192)==128: i-=1
+		if not base_whitespace(as_u32(base_scalar(s:,at: i))): break
+		n=i
+	return n
+
+record LoArtifactsNumber:
+	valid: bool
+	value: u64
+
+fn lo_artifacts_decimal(s: Slice[u8]) -> LoArtifactsNumber:
+	let bad=LoArtifactsNumber(valid: false,value: 0)
+	var i: u32=0
+	if s.len>0 and s[0]==43: i=1
+	if i==s.len: return bad
+	var n: u64=0
+	for j in i..<s.len:
+		if s[j]<48 or s[j]>57: return bad
+		let d=as_u64(s[j])-48
+		if n>1844674407370955161 or (n==1844674407370955161 and d>5): return bad
+		n=n*10+d
+	return LoArtifactsNumber(valid: true,value: n)
+
+fn lo_artifacts_count_line(line: Slice[u8]) -> LoArtifactsNumber:
+	let bad=LoArtifactsNumber(valid: false,value: 0)
+	if not lo_artifacts_prefix(a: line,b: b"running "): return bad
+	let rest=line.tail(8)
+	let i=lo_artifacts_find(s: rest,pat: b" ")
+	if i==rest.len: return bad
+	let suffix=rest.tail(i+1)
+	let kind=suffix.take(lo_artifacts_trim_end(suffix))
+	if not lo_artifacts_eq(a: kind,b: b"test") and not lo_artifacts_eq(a: kind,b: b"tests"): return bad
+	return lo_artifacts_decimal(rest.take(i))
+
+@export_abi
+pub fn lo_artifacts_count(log: Slice[u8],checked: bool) -> u64:
+	facets no_gc, fuel
+	if base_validate(log)!=as_u64(log.len): return 0
+	var total: u64=0
+	var start: u32=0
+	while start<log.len:
+		let rest=log.tail(start)
+		let n=lo_artifacts_find(s: rest,pat: b"\n")
+		let count=lo_artifacts_count_line(rest.take(n))
+		if checked:
+			total+=count.value
+		else:
+			total=total+%count.value
+		start+=n
+		if start<log.len: start+=1
+	return total

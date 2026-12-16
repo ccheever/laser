@@ -3,3 +3,10 @@ format.lsrk	26	>= to >	At 2^64 the next arm saturates the signed conversion of 2
 format.lsrk	140	< to <=	The zero case returns now before the sign test.	prior
 live_time.lsrk	432	< to <=	At equality incoming already equals writes. Assigning the same u64 leaves all three loan sizes identical.	prior
 live_time.lsrk	66	>= to >	At n the old suffix ends at a zero-initialized byte. Every byte of the new numeric suffix is nonzero, so the adjacent byte comparison still rejects the prefix.	audit M4
+live_time.lsrk	57	drop tail[0]!=47	The suffix always begins with slash. The loop compares the first tail byte with that slash before examining the rest.	audit 4 M5
+timers.lsrk	36	> to >=	On equality the extra decrement is reversed by the ascending loop. At a stalled decrement the original ascending guard also refuses the non-progressing beat.	audit 4 M10
+live_time.lsrk	514	false to true	Removal op 3 returns before reading present, including at zero capacity where the first disjunct is op==3.	41
+bindings/live.lsrk	10	0 to 1 (epoch_bits)	cp_context_open replaces the complete record on success. A failure returns false before reading either record.	41
+bindings/live.lsrk	10	0 to 1 (offset_bits)	Both opens replace all fields before comparison. Neither failure reads the initializer.	41
+bindings/live.lsrk	10	0 to 1 (locale)	Both opens reset locale to zero. A failed open ends comparison immediately.	41
+bindings/live.lsrk	10	0 to 1 (time_zone)	Both opens assign the validated split plus one. Neither failure reads the initializer.	41

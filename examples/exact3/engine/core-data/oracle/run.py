@@ -1,7 +1,8 @@
 from adapter.install import integrated
 from adapter.checks import original_checks
 from harvest import harvest
-from focus import focused
+from seeded import reject_faults
+from sweep_manifest import verify as verify_sweeps
 from join import join, owner_source
 from native import native_env, complete
 import csv, hashlib, json, os, platform, re, shlex, shutil, subprocess, sys
@@ -22,7 +23,7 @@ report = dict(host=platform.platform(), rust_pin=os.getenv("EXACT3_PIN"),
               compiler_pin=os.getenv("K_PIN") or os.getenv("LASER_PIN"),
               compiler_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest())
 commands = []
-def run(*args, reject=False, cwd=None):
+def run(*args, reject=False, cwd=None, either=False):
     cmd = shlex.join(map(str,args)).replace(laser,"$LASER").replace(str(scratch.parent),"$CARGO_TARGET_DIR").replace(str(Path.cwd()),".")
     if cwd: cmd = 'ROOT="$PWD" && cd "$CARGO_TARGET_DIR/core-data-oracle/'+cwd.name+'" && '+cmd.replace("./oracle/","$ROOT/oracle/")
     commands.append(cmd)
@@ -35,6 +36,7 @@ def run(*args, reject=False, cwd=None):
             p=invoke(env)
     else:
         p=invoke()
+    if either: return p.returncode,p.stdout
     if bool(p.returncode)!=reject:
         raise RuntimeError(p.stdout[-4000:])
     return p.stdout
@@ -161,24 +163,7 @@ def check():
     verdict=json.loads(run(laser,"test",test,"--json","--native-timeout-ms","3600000"))
     complete(verdict,test)
     assert verdict["ok"] and verdict["passed"]==(raw+vectors).count("pub fn test_")>0
-    refused=[]
-    for line in reversed(Path("oracle/mutations.tsv").read_text().splitlines()):
-        old,new=line.split("\t")
-        assert old in raw,old
-        print("Rejecting",old,"=>",new,flush=True)
-        mutant=scratch/"mutant.lsrk"
-        # The full test above covers every vector. For each fault run
-        # every case reachable from the changed declaration on all arms.
-        offset=raw.index(old)
-        target=re.findall(r"(?m)^(?:pub )?fn (\w+)",raw[:offset])[-1]
-        subset=focused(raw+vectors,{target})
-        assert old in subset
-        mutant.write_text(subset.replace(old,new,1))
-        output=run(laser,"test",mutant,"--json",reject=True)
-        result=json.loads(output)
-        complete(result,mutant)
-        assert not result["ok"] and result["failed"]>0,output
-        refused.append([old,new,result["failed"],target])
+    refused=reject_faults(run,laser,scratch,raw,vectors)
     report["rung2"]=dict(commands=commands.copy(),vectors_sha256=digest(vectors),
                           passed=verdict["passed"],arms=verdict["arms"],mutations=refused)
     commands.clear()
@@ -198,9 +183,12 @@ def check():
     report["differential"]=original_checks(run,work,crate,reference,scratch)
     report["differential"]["commands"]=commands.copy()
     commands.clear()
-    counts,calls,killed,edges,altered=integrated(run,work,crate,reference,scratch)
-    report["rung3"]=dict(commands=commands.copy(),partial_overlay_passes=counts,skip_faults_rejected=killed,successful_answers_checked=altered,audit_edges=edges,bindings_exercised=calls,required_by_file=coverage(calls),complete=False)
+    counts,calls,killed,edges,altered,changed=integrated(run,work,crate,reference,scratch)
+    report["rung3"]=dict(commands=commands.copy(),partial_overlay_passes=counts,reserve_refusals=["wrapper error","returned false"],skip_faults_rejected=killed,successful_answers_checked=altered,independent_changes=changed,audit_edges=edges,bindings_exercised=calls,required_by_file=coverage(calls),complete=False)
     report["rung2"]["dependency_tests"]=raw.count("pub fn test_")
+    report["overflow_checks"]=[dict(debug_assertions=d,overflow_checks=not d,
+                                    result="wrapped" if d else "panic before write") for d in [False,True]]
+    report["sweeps"]=verify_sweeps(report["compiler_pin"])
     (scratch/"evidence.json").write_text(json.dumps(report,indent=2)+"\n")
     print("Evidence written to",scratch/"evidence.json")
 

@@ -1,0 +1,10 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+loop/src/defects.rs,821,src,partial,2,rows.lsrk shape.lsrk observation.lsrk format.lsrk escapes.lsrk plan.lsrk step.lsrk record.lsrk decode.lsrk invocation.lsrk owner.lsrk,"K owns the decoded table, execution result, cleanup verdict, witness and JSONL assembly. Rust retains generic serde on Table, Defect and Record, raw buffer loans, Instant, signal handling, Git, Guard, reading and tempfile I/O."
+loop/tests/defects_census/census.rs,751,test,replayed,2,rows.lsrk shape.lsrk format.lsrk,Rust support module in the unmodified census target. Its fixtures exercise the K row and table checks.
+loop/tests/defects_census/git.rs,132,test,replayed,2,rows.lsrk shape.lsrk format.lsrk,The Git history case runs the table checks through Fixture::new. Rust supplies Git history.
+loop/tests/defects_census/main.rs,608,test,replayed,2,rows.lsrk shape.lsrk format.lsrk,All fixture and workspace inputs replayed. The workspace census has 20 identical findings in stock and adapter.
+loop/tests/defects_census/runner.rs,602,test,replayed,2,rows.lsrk shape.lsrk observation.lsrk format.lsrk escapes.lsrk plan.lsrk step.lsrk record.lsrk decode.lsrk invocation.lsrk owner.lsrk,The original command fixtures run against the adapter binary. Rust supplies host services and the temporary repository.
+loop/tests/defects_census/rust.rs,382,test,replayed,2,rows.lsrk shape.lsrk format.lsrk,Rust support module in the unmodified census target. Its fixtures exercise the K row and table checks.
+loop/tests/defects_census/rust_source.rs,226,test,replayed,2,rows.lsrk shape.lsrk format.lsrk,Rust support module in the unmodified census target. Its fixtures exercise the K row and table checks.
+loop/tests/defects_census/shell.rs,92,test,replayed,2,rows.lsrk shape.lsrk format.lsrk,Rust support module in the unmodified census target. Its fixtures exercise the K row and table checks.
+loop/tests/defects_census/web_source.rs,156,test,replayed,2,rows.lsrk shape.lsrk format.lsrk,Rust support module in the unmodified census target. Its fixtures exercise the K row and table checks.

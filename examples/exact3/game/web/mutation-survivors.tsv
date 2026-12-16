@@ -1,6 +1,5 @@
 file	line	was	became	reason
 canvas.lsrk	12	>	>=	Writing x over an equal score leaves score unchanged.
-names.lsrk	41	<	<=	Equality returned the existing handle on the preceding line.
 oracle/format.lsrk	23	<	<=	A nonzero digit cannot be the decimal point. Equal end sentinels select the zero path regardless of k.
 oracle/format.lsrk	31	text[j]==46	false	Scientific output below 1e-4 starts after the decimal point. All f32 and f64 values at or above 1e16 in magnitude are integral. Neither mantissa range includes a point.
 oracle/format.lsrk	39	<	<=	Only exponents less than -4 or at least 16 reach this branch.
@@ -15,3 +14,4 @@ frame.lsrk	10	<=	<	At length 128 all header and pointer reads are guarded. The f
 frame.lsrk	12	>=	>	At root equal to length the second disjunct checks zero remaining words against two and rejects the same input.
 physical.lsrk	18	r.code!=0	false	gd_length returns zero on every error. The inner loop then has zero iterations and the same r.code guard at the end of the outer loop stops before the next column.
 packet.lsrk	9	<	<=	At width 17 the extra assignment writes the same value of 17.
+names.lsrk	129	<	<=	The previous cmp==0 branch has already returned the matching handle.

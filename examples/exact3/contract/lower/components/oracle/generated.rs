@@ -208,6 +208,49 @@ fn case(i: u32, random: u32, tag: &[u8], name: &[u8]) {
         }
         .def_name(s)
     });
+    let mut text = b"liblib/C".to_vec();
+    text.extend(name);
+    let mut meta = [0; 4];
+    let mut handle = [0; 2];
+    let named = cl_components_file_names(
+        1,
+        &text,
+        &[3, 8, text.len() as u32],
+        &[0],
+        if capture { &[1] } else { &[] },
+        &[0, NONE, 0, 2, 1, flags & 3],
+        &[2, ctx],
+        &mut meta,
+        &mut handle,
+        &mut dst,
+    )
+    .unwrap();
+    assert_eq!(
+        (named != NONE).then(|| &dst[..named as usize]),
+        expected.as_deref().map(str::as_bytes)
+    );
+    if named != NONE {
+        let bits = if capture { 1 + 2 * (flags & 1) } else { 0 };
+        assert_eq!(meta, [NONE, 0, 0, bits + 2 * (flags & 2)]);
+        assert_eq!(handle, [1, named]);
+    }
+    let mut rows = [0; 12];
+    let fact = random % 2;
+    assert_eq!(
+        cl_components_shapes(
+            1,
+            &[1, 2, 0, 3, 0, 0, 0, 4, 0, 0, 0],
+            &[0, 1, 1, 1],
+            &[0, fact, 0, fact],
+            &[1, 2, 4, 4],
+            &mut [0; 4],
+            &mut [0; 4],
+            &mut rows
+        )
+        .unwrap(),
+        0
+    );
+    assert_eq!(rows, [0, 0, 1, fact, fact, 1, 2, NONE, 0, 3, NONE, 0]);
     let n = cl_components_def_name(name, ctx, &mut dst).unwrap();
     assert_eq!(
         (n != NONE).then(|| &dst[..n as usize]),
@@ -631,6 +674,68 @@ fn rows(i: u32, r: u32) {
             }
         }
     }
+    let mut pairs = [0; 7];
+    let mut links = [0; 7];
+    let mut assigned = [NONE; 7];
+    let mut slots = [0; 28];
+    let mut left = NONE;
+    let mut right = NONE;
+    let mut equal = false;
+    let mut asked = vec![];
+    loop {
+        let status = cl_sharing_equality(
+            (1u64 << 32) + i as u64,
+            i,
+            r % 5,
+            left,
+            right,
+            equal,
+            &triples,
+            &mut slots,
+            &mut pairs,
+            &mut links,
+            &mut assigned,
+        )
+        .unwrap();
+        if status == 3 {
+            break;
+        }
+        assert_eq!(status, 1);
+        left = pairs[4] as u32;
+        right = pairs[5] as u32;
+        assert!(right < left && left < 7 && asked.len() < 21);
+        asked.push((left as usize, right as usize));
+        equal = (r >> (left * 2)) & 3 == (r >> (right * 2)) & 3;
+    }
+    let mut expected_pairs = vec![];
+    let mut expected_links = [0; 7];
+    for j in 0..7 {
+        let mut first = j;
+        for k in (0..j).rev() {
+            if triples[k * 3..k * 3 + 3] != triples[j * 3..j * 3 + 3] {
+                continue;
+            }
+            expected_pairs.push((j, k));
+            if (r >> (k * 2)) & 3 == (r >> (j * 2)) & 3 {
+                first = assigned[k] as usize;
+                break;
+            }
+        }
+        assert_eq!(assigned[j], first as u32);
+        expected_links[j] = if first != j {
+            NONE
+        } else {
+            (0..j)
+                .rev()
+                .find(|&k| {
+                    expected_links[k] != NONE
+                        && triples[k * 3..k * 3 + 2] == triples[j * 3..j * 3 + 2]
+                })
+                .map_or(0, |k| 1 + k as u32)
+        };
+    }
+    assert_eq!(asked, expected_pairs);
+    assert_eq!(links, expected_links);
     let mut attrs = [NONE; 8];
     let split = r % 8;
     let handle = 1 + i % 3;
@@ -894,6 +999,27 @@ fn rows(i: u32, r: u32) {
         cl_components_type_ids(&runs.concat(), &ends, &mut order).unwrap(),
         0
     );
+    let roots = runs.concat();
+    let mut values = [0; 15];
+    assert_eq!(
+        cl_components_shapes(
+            1,
+            &[1, 5, 0, 3, 0, 0, 0, 4, 0, 0, 0, 5, 0, 0, 0, 6, 0, 0, 0, 12, 0, 0, 0],
+            &[0, 1, 1, 1, 2, 1, 3, 1, 4, 0],
+            &roots,
+            &ends,
+            &mut [0; 16],
+            &mut [0; 5],
+            &mut values
+        )
+        .unwrap(),
+        0
+    );
+    for (run, row) in runs.iter().zip(values.chunks_exact(3)) {
+        let first = runs.iter().position(|x| x == run).unwrap() as u32;
+        let single = if run.len() == 1 { run[0] } else { NONE };
+        assert_eq!(row, [first, single, u32::from(single < 4)]);
+    }
     for (run, &actual) in runs.iter().zip(&order) {
         assert_eq!(actual, runs.iter().position(|x| x == run).unwrap() as u32);
     }

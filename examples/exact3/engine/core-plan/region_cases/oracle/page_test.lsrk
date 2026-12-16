@@ -1,0 +1,54 @@
+
+// Each call sees a page of one or more rows. Reply with the PC selected
+// from the global table [0, 5, 10, 15, 20], including the adjacent misses.
+pub fn test_cp_region_cases_search() -> u32:
+	facets no_gc, fuel
+	var rows: FixedArray[u64,9]=fixed_new()
+	var state: FixedArray[u64,5]=fixed_new()
+	rows[0]=0
+	rows[1]=29
+	rows[3]=5
+	rows[4]=31
+	rows[5]=10
+	rows[6]=10
+	rows[7]=49
+	rows[8]=25
+	for i in 0..<27:
+		rows[2]=as_u64(i)
+		rows[5]=10
+		rows[8]=25
+		for j in 0..<5: state[j]=0
+		var answer: u32=1
+		for retry in 0..<9:
+			answer=cp_region_cases_resolve(size: 25, count: 5, edit rows: rows.as_mut_slice(), edit state: state.as_mut_slice())
+			if answer!=1: break
+			if state[3]>=5: return 1
+			state[4]=state[3]*5
+		if i==0:
+			if answer!=5 or state[4]!=0: return 2
+		else:
+			if i%5==0:
+				if answer!=0 or rows[2]!=as_u64(i/5) or rows[5]!=2 or rows[8]!=5: return 3
+			else:
+				if answer!=6 or state[4]!=as_u64(i): return 4
+	return 0
+
+pub fn test_cp_region_cases_wide() -> u32:
+	facets no_gc, fuel
+	var rows: FixedArray[u64,6]=fixed_new()
+	var state: FixedArray[u64,5]=fixed_new()
+	if cp_region_cases_resolve(size: 0, count: 0, edit rows: rows.as_mut_slice().take_mut(0), edit state: state.as_mut_slice())!=0: return 1
+	rows[0]=0xffffffff
+	rows[1]=4
+	rows[2]=0
+	rows[3]=0x100000000
+	rows[4]=48
+	rows[5]=1
+	if cp_region_cases_resolve(size: 0x100000005, count: 0x80000001, edit rows: rows.as_mut_slice(), edit state: state.as_mut_slice())!=5: return 2
+	if state[4]!=0x100000000: return 3
+	rows[0]=2
+	rows[1]=29
+	rows[2]=0xffffffff
+	if cp_region_cases_resolve(size: 0x100000005, count: 0x80000001, edit rows: rows.as_mut_slice(), edit state: state.as_mut_slice())!=1: return 4
+	if state[3]!=0x40000000: return 5
+	return 0

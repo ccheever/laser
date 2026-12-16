@@ -1,0 +1,58 @@
+from "media.lsrk" import CliGraphWord
+from "bindings.lsrk" import cli_graph_bind
+
+fn cli_graph_bind_case(mode: u32, package: Slice[u8], expected: i64, a, b: u8) -> bool:
+	var types: FixedArray[CliGraphWord,1]=fixed_new()
+	var names: FixedArray[CliGraphWord,1]=fixed_new()
+	var shapes: FixedArray[CliGraphWord,1]=fixed_new()
+	var modules: FixedArray[CliGraphWord,2]=fixed_new()
+	let x=CliGraphWord(first: 0,last: 1)
+	let y=CliGraphWord(first: 1,last: 2)
+	let z=CliGraphWord(first: 2,last: 4)
+	let bad=CliGraphWord(first: 0,last: 5)
+	types[0]=x
+	names[0]=y
+	shapes[0]=x
+	modules[0]=z
+	modules[1]=y
+	var n: u32=2
+	if mode==1: n=1
+	if mode==2: types[0]=bad
+	if mode==3: names[0]=bad
+	if mode==4: shapes[0]=bad
+	if mode==5: modules[1]=bad
+	if mode==6: types[0]=z
+	if mode==6 or mode==7: names[0]=x
+	var flags: FixedArray[u8,2]=fixed_new()
+	if mode==9: flags[0]=1
+	var message: FixedArray[u8,64]=fixed_new()
+	let type_msg=b"import, exports no type named `x.`"
+	let value_msg=b"import, exports no value named `x`"
+	for skip in 0..<36:
+		let width=1+skip%7
+		for j in 0..<8: message[j]=255
+		let status=cli_graph_bind(bytes: b"xyx.",package:,types: types.as_slice(),names: names.as_slice(),shapes: shapes.as_slice(),modules: modules.as_slice(),all: mode>=8,linked: mode==10,view: mode==9,edit flags: flags.as_mut_slice().take_mut(n),described: b"import",skip: as_u64(skip),edit message: message.as_mut_slice().take_mut(width))
+		if mode!=6 and mode!=7: return status==expected and flags[0]==a and flags[1]==b
+		if status!=expected: return false
+		for j in 0..<8:
+			if j>=width or skip+j>=as_u32(expected):
+				if message[j]!=255: return false
+			else:
+				if mode==6 and message[j]!=type_msg[skip+j]: return false
+				if mode==7 and message[j]!=value_msg[skip+j]: return false
+		if flags[0]!=a or flags[1]!=b: return false
+	return true
+
+pub fn test_cli_graph_bind() -> bool:
+	let p=b"local/"
+	if not cli_graph_bind_case(mode: 0,package: p,expected: 0,a: 0,b: 1): return false
+	if not cli_graph_bind_case(mode: 1,package: p,expected: -1,a: 0,b: 0): return false
+	for i in 2..<6:
+		if not cli_graph_bind_case(mode: i,package: p,expected: -2,a: 0,b: 0): return false
+	if not cli_graph_bind_case(mode: 6,package: p,expected: 34,a: 0,b: 0): return false
+	if not cli_graph_bind_case(mode: 7,package: p,expected: 34,a: 0,b: 0): return false
+	if not cli_graph_bind_case(mode: 8,package: p,expected: 0,a: 0,b: 1): return false
+	if not cli_graph_bind_case(mode: 9,package: p,expected: 0,a: 3,b: 3): return false
+	if not cli_graph_bind_case(mode: 10,package: p,expected: 0,a: 1,b: 1): return false
+	if not cli_graph_bind_case(mode: 8,package: b"locals",expected: 0,a: 1,b: 1): return false
+	return cli_graph_bind_case(mode: 8,package: b"",expected: 0,a: 1,b: 1)

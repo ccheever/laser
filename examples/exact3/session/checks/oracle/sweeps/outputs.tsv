@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+checks/outputs.lsrk	16	1	event==0 or work==0 or reply==0	false	refused	8	if event==0 or work==0 or reply==0: return -2
+checks/outputs.lsrk	16	1	==	!=	refused	9	if event==0 or work==0 or reply==0: return -2
+checks/outputs.lsrk	24	1	==	!=	refused	8	if prev.work==0 or prev.reply==0: return -2
+checks/outputs.lsrk	38	1	as_u64(at)>=log[0]	false	refused	15	if as_u64(at)>=log[0]: return 0
+checks/outputs.lsrk	57	1	>=	>	refused	9	if n+1>=log.len: return -1
+checks/outputs.lsrk	61	1	not ses_errors_add(edit rows:, edit data:, message:)	false	refused	1	if not ses_errors_add(edit rows:, edit data:, message:): return -1
+checks/outputs.lsrk	69	1	or	and	refused	11	if log.len==0 or log[0]>=as_u64(log.len) or as_u64(index)>=log[0]: return -2
+checks/outputs.lsrk	69	1	log.len==0 or log[0]>=as_u64(log.len) or as_u64(index)>=log[0]	true	refused	9	if log.len==0 or log[0]>=as_u64(log.len) or as_u64(index)>=log[0]: return -2

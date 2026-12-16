@@ -1,0 +1,2 @@
+file	line	was	became	reason
+reference.lsrk	84	index==4	true	The enclosing else restricts the index to 4 through 9. At stage zero each index from 5 through 9 overwrites the initial italic bit before returning. Other stages skip this block.

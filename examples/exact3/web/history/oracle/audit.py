@@ -61,10 +61,17 @@ def fingerprint(name,root=Path('.')):
     def add(s):
         h.update(s.encode())
         h.update(b'\0')
-    add('7 reach '+str(sample_size(name)))
+    # The joined closure may take any group or vendored K file, and a
+    # result holds for one compiler only (WORKAROUNDS, 2026-12-15 item 6).
+    add('8 reach '+str(sample_size(name)))
+    add(os.environ['K_PIN'])
     add((root/(name+'.lsrk')).read_text())
-    for p in ('oracle/vectors.tsv','oracle/refusals.tsv','oracle/edges.tsv','oracle/extra.lsrk','oracle/plan_model.py','oracle/faults.py'):
+    for p in ('oracle/vectors.tsv','oracle/refusals.tsv','oracle/checked.tsv','oracle/edges.tsv','oracle/extra.lsrk','oracle/plan_model.py','oracle/faults.py'):
         add((root/p).read_text())
+    shared=sorted(root.glob('*.lsrk'))+sorted((root/'vendor').rglob('*.lsrk'))+[root/'../types.lsrk']
+    for p in shared:
+        add(p.relative_to(root).as_posix() if p.is_relative_to(root) else p.name)
+        add(p.read_text())
     return h.hexdigest()
 
 def record(name,rows,pin,root=Path('.')):

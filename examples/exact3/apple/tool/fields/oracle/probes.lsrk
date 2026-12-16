@@ -1,0 +1,79 @@
+// Construct a seeded Swift translation unit in private storage. Replacen
+// uses the first occurrence. Replace uses non-overlapping matches.
+fn at_fields_replace(s, before, after: Slice[u8], every: bool, edit buf: Arena[u8]) -> bool:
+	facets fuel
+	var pos: u32=0
+	while pos<s.len:
+		let found=base_find(s:, needle: before, start: pos)
+		if found<0: break
+		let index=as_u32(found)
+		if not at_fields_append(edit buf:, s: s.take(index).tail(pos)) or not at_fields_append(edit buf:, s: after): return false
+		pos=index+before.len
+		if not every: break
+	return pos!=0 and at_fields_append(edit buf:, s: s.tail(pos))
+
+fn at_fields_seed(tag: u32, s: Slice[u8], edit buf: Arena[u8]) -> bool:
+	facets fuel
+	if tag==0: return at_fields_append(edit buf:, s:)
+	if tag==1: return at_fields_replace(s:, before: b"center.addObserver(\x0a      self, selector: selector, name: UIResponder.keyboardWillChangeFrameNotification, object: nil)", after: b"let _ = (center, selector)", every: false, edit buf:)
+	if tag==2: return at_fields_replace(s:, before: b"    observedFrame = rect\x0a    guard let controller, controller.isViewLoaded else { return }\x0a    guard openKeyboardMinY(in: controller.view) != laidOutMinY else { return }", after: b"    guard let controller, controller.isViewLoaded else { observedFrame = rect; return }\x0a    let prev = openKeyboardMinY(in: controller.view)\x0a    observedFrame = rect\x0a    guard openKeyboardMinY(in: controller.view) != prev else { return }", every: false, edit buf:)
+	if tag==3: return at_fields_replace(s:, before: b"      rect = .zero", after: b"      observedFrame = nil\x0a      if let controller, controller.isViewLoaded {\x0a        controller.view.setNeedsLayout()\x0a        if controller.view.window != nil { controller.view.layoutIfNeeded() }\x0a      }\x0a      return", every: false, edit buf:)
+	if tag==4: return at_fields_replace(s:, before: b"      local.minX <= safe.minX + 1, local.maxX >= safe.maxX - 1,", after: b"", every: false, edit buf:)
+	if tag==5: return at_fields_replace(s:, before: b"guard let end, end == observedFrame", after: b"guard let end", every: false, edit buf:)
+	if tag==6: return at_fields_replace(s:, before: b"endEditing(false)", after: b"endEditing(true)", every: true, edit buf:)
+	if tag==7: return at_fields_replace(s:, before: b"old?.generation != node.generation", after: b"true", every: false, edit buf:)
+	if tag==8: return at_fields_replace(s:, before: b"return host.views[id] === input", after: b"return input.isDescendant(of: view)", every: false, edit buf:)
+	if tag==9: return at_fields_replace(s:, before: b"return host.views[id] === input", after: b"return host.views[id] != nil", every: false, edit buf:)
+	if tag==10: return at_fields_replace(s:, before: b"field.window === window", after: b"field.isDescendant(of: self)", every: false, edit buf:)
+	if tag==11: return at_fields_replace(s:, before: b"let focused = view.isFirstResponder", after: b"if view.isFirstResponder { return view }\x0a    let focused = false", every: false, edit buf:)
+	if tag==12: return at_fields_replace(s:, before: b"field.tag == Int(id), ", after: b"", every: false, edit buf:)
+	if tag==13: return at_fields_replace(s:, before: b"if let window, window.isKeyWindow, !window.isHidden,", after: b"if let window,", every: false, edit buf:)
+	if tag==14: return at_fields_replace(s:, before: b"if nativeSearchField(input) { return false }", after: b"", every: false, edit buf:)
+	if tag==15: return at_fields_replace(s:, before: b"view === nav.navigationBar || ", after: b"", every: false, edit buf:)
+	if tag==16: return at_fields_replace(s:, before: b" || view.accessibilityElementsHidden", after: b"", every: false, edit buf:)
+	if tag==17: return at_fields_replace(s:, before: b"send(.controlchange)", after: b"send(.controlinput)", every: true, edit buf:)
+	if tag==18: return at_fields_replace(s:, before: b"@main\x0afinal class AppDelegate", after: b"final class AppDelegate", every: false, edit buf:)
+	if tag==19: return at_fields_replace(s:, before: b"controller.fitViewport(session, cover: false)", after: b"session.viewportCover = false", every: true, edit buf:)
+	return false
+
+@export_abi
+pub fn at_fields_swift(tag: u32, s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(s:)!=as_u64(s.len): return -4294967296
+	var buf: Arena[u8]=arena_new(0)
+	if not at_fields_seed(tag:, s:, edit buf:): return -4294967296
+	return at_fields_output(buf:, edit dst:)
+
+fn at_fields_slider(seed: bool, code: i32) -> bool:
+	if seed: return code==42
+	return code==0
+
+fn at_fields_keyboard(tag: u32, success: bool, stdout, stderr: Slice[u8]) -> bool:
+	facets fuel
+	if tag==0: return success and base_find(s: stdout, needle: b"IOS_KEYBOARD_RESIZE_PASSED", start: 0)>=0
+	if success: return false
+	if tag==1: return base_find(s: stderr, needle: b"first-open keyboardWillChangeFrameNotification must shrink", start: 0)>=0
+	if tag==2: return base_find(s: stderr, needle: b"first-open keyboardWillChangeFrameNotification must shrink", start: 0)>=0
+	if tag==3: return base_find(s: stderr, needle: b"keyboardWillHideNotification must restore", start: 0)>=0
+	if tag==4: return base_find(s: stderr, needle: b"partial-width keyboard must leave the viewport and fold sample unchanged", start: 0)>=0
+	if tag==5: return base_find(s: stderr, needle: b"stale completion must be ignored", start: 0)>=0
+	if tag==6: return base_find(s: stderr, needle: b"command-only order and local dismissal", start: 0)>=0
+	if tag==7: return base_find(s: stderr, needle: b"retained and unmarked fields cannot recapture focus", start: 0)>=0
+	if tag==8: return base_find(s: stderr, needle: b"presented editor must own the settled height", start: 0)>=0
+	if tag==9: return base_find(s: stderr, needle: b"a replaced editor cannot confirm a pending height", start: 0)>=0
+	if tag==10: return base_find(s: stderr, needle: b"presented editor must receive focus and local dismissal", start: 0)>=0
+	if tag==11: return base_find(s: stderr, needle: b"a forwarding container must yield its editor", start: 0)>=0
+	if tag==12: return base_find(s: stderr, needle: b"a different node tag cannot receive field commands", start: 0)>=0
+	if tag==13: return base_find(s: stderr, needle: b"an inactive window cannot dismiss a presented editor", start: 0)>=0
+	if tag==14: return base_find(s: stderr, needle: b"retired search cannot regain ownership by ancestry", start: 0)>=0
+	if tag==15: return base_find(s: stderr, needle: b"navigation bar published the editor twice", start: 0)>=0
+	if tag==16: return base_find(s: stderr, needle: b"covered editor remained accessible", start: 0)>=0
+	return false
+
+@export_abi
+pub fn at_fields_symbols(tag: u32, text: Slice[u8]) -> bool:
+	facets fuel
+	if tag==2: return base_find(s: text, needle: b"KeyboardHost", start: 0)<0
+	if tag>1: return false
+	let range=tag==1
+	return (base_find(s: text, needle: b"SceneSlider", start: 0)>=0)==range and (base_find(s: text, needle: b"UISlider", start: 0)>=0)==range and (base_find(s: text, needle: b"SceneSelect", start: 0)>=0)!=range

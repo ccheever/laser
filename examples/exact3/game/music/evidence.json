@@ -14,16 +14,16 @@
         "node oracle/wasm.mjs"
       ],
       "native64": {
-        "approved": 438,
-        "residual": 81,
-        "total": 519,
-        "functions": 85
+        "approved": 441,
+        "residual": 83,
+        "total": 524,
+        "functions": 89
       },
       "wasm_checks": 17,
       "wasm_lean": {
-        "approved": 485,
-        "total": 579,
-        "residual": 94
+        "approved": 488,
+        "total": 584,
+        "residual": 96
       },
       "wasm_scope": "Codec, queue, scripted scheduler and growing arena storage."
     },
@@ -48,10 +48,10 @@
         "5120 queue operations matched",
         "2400 scheduler ticks and mixes matched"
       ],
-      "additional_boundary_tests": 37,
-      "total_three_arm_tests_excluding_controls": 54,
-      "audit_mutations_rejected": 24,
-      "total_mutations_rejected": 36,
+      "additional_boundary_tests": 41,
+      "total_three_arm_tests_excluding_controls": 58,
+      "audit_mutations_rejected": 26,
+      "total_mutations_rejected": 38,
       "edge_records": 137,
       "libm": "libm v0.2.16",
       "trig": [
@@ -69,23 +69,34 @@
         "cargo test --release --offline --locked -p exact-game-music -p exact-game-audio-player --features music",
         "cargo test --release --locked --offline -p exact-game-music --test port_refusals",
         "PORT_SKIP_K=1 clock_fault_order (expected failure)",
-        "PORT_SKIP_K=1 PORT_STOP_AT_ENTRY=1 cargo test --no-fail-fast (expected failures)"
+        "PORT_SKIP_K=1 PORT_STOP_AT_ENTRY=1 cargo test --no-fail-fast (expected failures)",
+        "python3 oracle/entries.py",
+        "PORT_SMALL_LOANS=1 cargo test --release --offline --locked -p exact-game-music",
+        "PORT_SKIP_ENTRY=game_music_mix mix_float_classes with K and stock mixer"
       ],
-      "supplementary_refusals": 17,
+      "supplementary_refusals": 18,
       "adapter": "oracle/adapter/lib.rs",
       "bypass_rejected": "game_music_checked_tick",
-      "cargo_passes_including_repeats": 47,
+      "cargo_passes_including_repeats": 48,
       "primary_cargo_passes": {
         "audio_player": 26,
         "music": 4
       },
-      "passed": 23,
+      "passed": 24,
       "failed_at_disabled_entry": {
         "audio_player": 2,
-        "music": 21
+        "music": 22
       },
       "outside_entry_count": 24,
-      "count_scope": "Primary cases and music supplements that passed and then failed at a disabled K binding. Excludes repeated spatial drivers."
+      "count_scope": "Primary cases and music supplements that passed and then failed at a disabled K binding. Excludes repeated spatial drivers.",
+      "single_entry_controls": {
+        "declared": 28,
+        "observed": 28,
+        "refused": 28,
+        "unobserved": []
+      },
+      "rust_answer_rejected": "game_music_mix",
+      "small_loan_tests": 22
     }
   }
 }

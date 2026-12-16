@@ -339,10 +339,10 @@ fn cp_clocks_tick(edit rows: Slice[u64], edit bytes: Slice[u8], edit effects: Sl
 	if fmt==1: shown=dt-cp_clocks_ceil((dt-now)/60000.0)*60000.0
 	var text: FixedArray[u8, 64]=fixed_new()
 	var n: u64=0
+	var fault: u32=0
 	if rows[p+2]==1 and cp_clocks_instant(dt) and fmt<=10:
 		if checked:
-			let status=cp_clocks_overflow(dt:, now: shown, offset:, fmt:)
-			if status!=0: return status
+			fault=cp_clocks_overflow(dt:, now: shown, offset:, fmt:)
 		n=cp_clocks_english(edit dst: text.as_mut_slice(), dt:, now: shown, offset:, fmt:)
 	if n==0:
 		rows[p+12]=0
@@ -375,7 +375,7 @@ fn cp_clocks_tick(edit rows: Slice[u64], edit bytes: Slice[u8], edit effects: Sl
 		var op: u64=3
 		if n==0: op=4
 		let _=cp_clocks_emit(edit effects:, id: rows[p], op:, index:)
-	return 0
+	return fault
 
 fn cp_clocks_stage(edit rows: Slice[u64], edit bytes: Slice[u8], edit effects: Slice[u64], at, epoch, offset: f64, changed, prefix, checked: bool) -> u32:
 	facets fuel
@@ -398,11 +398,16 @@ fn cp_clocks_stage(edit rows: Slice[u64], edit bytes: Slice[u8], edit effects: S
 		let _=cp_clocks_put(edit bytes:, pos: 60, value: 0)
 	rows[0]=as_u64(kept)
 	let now=epoch+at
+	// Finish the private candidate with wrapping arithmetic. The binding
+	// applies the host overflow policy before it exposes any effects.
+	var fault: u32=0
 	let end=kept
 	for j in 0..<end:
 		let status=cp_clocks_tick(edit rows:, edit bytes:, edit effects:, index: j, at:, now:, offset:, changed:, prefix:, checked:)
-		if status!=0: return status
-	return 0
+		if status==3 or status==4:
+			if fault==0: fault=status
+		else if status!=0: return status
+	return fault
 
 // Expand one logical effect in core call order. A caller stops on
 // the first refusal. Role rows are optional even for a visible slot.
@@ -548,3 +553,13 @@ pub fn cp_clocks_stage_stream(edit rows: Slice[u64], edit bytes: Slice[u8], edit
 	if state[1]==0:
 		return cp_live_times_stage_context(edit rows:, edit bytes:, edit effects:, at:, a:, b:, left: tail.take(state[0]), right: b"", checked:)
 	return cp_clocks_stage(edit rows:, edit bytes:, edit effects:, at:, epoch: f64_from_bits(b[0]), offset: f64_from_bits(b[1]), changed: true, prefix: false, checked:)
+
+// The public PartialEq is fieldwise. It differs from display identity
+// for NaN, signed zeros and slash shifts between locale and zone.
+@export_abi
+pub fn cp_clocks_equal(x, y, a, b: f64, left, right: Slice[u8]) -> bool:
+	return x==y and a==b and left.len==right.len and left.eq_at(0,right)
+
+@export_abi
+pub fn cp_clocks_paged(locale, zone: u64) -> bool:
+	return locale>=65536 or zone>=65536-locale

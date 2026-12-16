@@ -92,6 +92,8 @@ VECTORS = {
 
 def declarations(path, source):
     name = path.as_posix()
+    if name.endswith("/vendor/web-bake/errors.lsrk"):
+        return selected(source, "wb_decimal")
     if name.endswith("/haptics/vendor/plan/sources.lsrk"):
         # The other five source predicates come from core_plan's selected module.
         return selected(source, CODEC["semantics/sources.lsrk"])

@@ -124,3 +124,31 @@ core/windows.lsrk	214	1	==	!=	refused	4
 core/windows.lsrk	216	1	te_work_due(edit work:)	false	refused	6
 core/windows.lsrk	222	1	and	or	refused	4
 core/windows.lsrk	222	1	and	or	refused	5
+flow/inline.lsrk	14	1	>	>=	refused	4
+flow/inline.lsrk	14	1	>	>=	refused	3
+flow/inline.lsrk	14	1	depth>rows.len or tag==0 or tag>8	true	refused	4
+flow/inline.lsrk	15	1	tag==1	true	refused	3
+flow/inline.lsrk	15	1	==	!=	refused	3
+flow/inline.lsrk	16	1	==	!=	refused	3
+flow/inline.lsrk	16	1	depth==rows.len	true	refused	3
+flow/inline.lsrk	18	1	not	(removed)	refused	3
+flow/inline.lsrk	18	1	>	>=	refused	3
+flow/inline.lsrk	26	1	row.node==node and row.generation==generation	false	refused	3
+flow/inline.lsrk	27	1	position>0 and row.position==position-1	true	refused	4
+flow/inline.lsrk	34	1	and	or	refused	3
+flow/edges.lsrk	39	1	==	!=	refused	1
+flow/edges.lsrk	39	1	>=	>	refused	1
+flow/edges.lsrk	41	1	byte>q.last	false	refused	1
+flow/edges.lsrk	41	1	byte>q.last	true	refused	1
+flow/edges.lsrk	44	1	==	!=	refused	1
+flow/edges.lsrk	54	1	q.at==q.count	false	refused	2
+flow/edges.lsrk	54	1	==	!=	refused	1
+flow/edges.lsrk	56	1	q.at<q.lo or q.at>=q.hi	false	refused	1
+flow/edges.lsrk	56	1	>=	>	refused	2
+flow/edges.lsrk	57	1	byte<q.target or (q.phase==2 and byte==q.target)	false	refused	1
+flow/edges.lsrk	64	1	==	!=	refused	1
+flow/edges.lsrk	67	1	q.mode==1	true	refused	1
+flow/edges.lsrk	70	1	true	false	refused	1
+flow/edges.lsrk	75	1	q.mode==2	true	refused	1
+flow/edges.lsrk	75	1	q.mode==2	false	refused	2
+flow/edges.lsrk	76	1	q.lo==q.count	false	refused	1

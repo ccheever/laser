@@ -1,0 +1,125 @@
+{
+  "command": "cargo rustc --offline --locked -p exact-apple-tool --lib --profile test --message-format=json -- --cfg origin_negative",
+  "refused": 17,
+  "cases": [
+    {
+      "method": "account_origin.record",
+      "test": "every_secret_the_app_keeps_is_granted_once",
+      "entry": "at_origin_record",
+      "positive": 1,
+      "bypassed": 0
+    },
+    {
+      "method": "account_origin.unsupported",
+      "test": "seeded_account_selection_ignoring_the_archive_is_refused",
+      "entry": "at_origin_lacking",
+      "positive": 5,
+      "bypassed": 0
+    },
+    {
+      "method": "account_origin.select_in",
+      "test": "an_account_app_that_signs_in_selects_the_account_unit_with_its_record",
+      "entry": "at_origin_select_in",
+      "positive": 4,
+      "bypassed": 0
+    },
+    {
+      "method": "account_origin.selected",
+      "test": "account_origin_refuses_client_id_newline_injection_and_bundled_ibc",
+      "entry": "at_selected",
+      "positive": 5,
+      "bypassed": 0
+    },
+    {
+      "method": "account_origin.transport",
+      "test": "an_account_product_links_its_own_archive_in_place_of_the_sign_in_archive",
+      "entry": "at_origin_transport",
+      "positive": 3,
+      "bypassed": 0
+    },
+    {
+      "method": "account_origin.link",
+      "test": "an_account_product_links_its_own_archive_in_place_of_the_sign_in_archive",
+      "entry": "at_origin_auth_link",
+      "positive": 2,
+      "bypassed": 0
+    },
+    {
+      "method": "account_origin.entitle",
+      "test": "an_identifier_that_is_not_a_bundle_identifier_is_refused_before_the_entitlements",
+      "entry": "at_origin_entitle",
+      "positive": 5,
+      "bypassed": 0
+    },
+    {
+      "method": "origin.compile_for_build_in",
+      "test": "a_collection_declaration_in_a_string_leaves_the_plan_ordinary",
+      "entry": "at_origin_compile",
+      "positive": 3,
+      "bypassed": 0
+    },
+    {
+      "method": "origin.select_collection",
+      "test": "another_origin_declaration_names_the_one_qualified_product",
+      "entry": "at_admit_ios_collection",
+      "positive": 2,
+      "bypassed": 0
+    },
+    {
+      "method": "origin.select",
+      "test": "an_origin_refusal_keeps_its_sentence_when_the_location_compile_fails",
+      "entry": "at_origin_select",
+      "positive": 2,
+      "bypassed": 0
+    },
+    {
+      "method": "origin.select_with_account",
+      "test": "a_resident_app_source_refuses_its_collection_before_publication",
+      "entry": "at_origin_select",
+      "positive": 2,
+      "bypassed": 0
+    },
+    {
+      "method": "origin.window_refusal",
+      "test": "an_origin_refusal_keeps_its_sentence_when_the_location_compile_fails",
+      "entry": "at_origin_message",
+      "positive": 2,
+      "bypassed": 0
+    },
+    {
+      "method": "origin.view_prefix",
+      "test": "an_account_product_links_its_own_archive_in_place_of_the_sign_in_archive",
+      "entry": "at_origin_view_prefix",
+      "positive": 4,
+      "bypassed": 0
+    },
+    {
+      "method": "origin.collection_declaration_range",
+      "test": "an_origin_refusal_prints_the_compilers_byte_column_after_a_bom",
+      "entry": "at_origin_range",
+      "positive": 2,
+      "bypassed": 0
+    },
+    {
+      "method": "origin_product.startup",
+      "test": "scroll_reports_use_the_origin_session_for_every_callback",
+      "entry": "at_origin_startup",
+      "positive": 10,
+      "bypassed": 0
+    },
+    {
+      "method": "origin_product.archive_directory",
+      "test": "origin_archives_have_distinct_directories_under_a_shared_target",
+      "entry": "at_origin_directory",
+      "positive": 12,
+      "bypassed": 0
+    },
+    {
+      "method": "origin_product.command",
+      "test": "core_and_origin_archives_run_the_wrapper_snapshot",
+      "entry": "at_origin_command",
+      "positive": 3,
+      "bypassed": 0
+    }
+  ]
+}

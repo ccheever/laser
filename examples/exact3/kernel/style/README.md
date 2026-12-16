@@ -1,6 +1,6 @@
 # exact-kernel-style in Laser K
 
-Experimental port against Exact3 fa6a2bcc. [Storage](coverage.csv) and
+Experimental port against Exact3 fa6a2bcc. [Aggregate coverage](coverage.csv) and
 the group ledgers listed in [GROUPS.tsv](GROUPS.tsv) track implemented
 behavior. See [shared exports](EXPORTS.md), [remaining dependencies](SEAMS.tsv)
 and [provider requests](NEEDS.md). This table specifies the intended interface, including
@@ -16,6 +16,14 @@ Use `./check.sh build` with only the compiler and output variables for the
 native library and Wasm without Rust sources. Look in
 `$CARGO_TARGET_DIR/ks-build/` for the archive, generated bindings and Wasm.
 The benchmark requires Darwin time with -l for RSS.
+
+## Shared operations
+
+[Group imports](LEAD-NOTES.md#named-callback-imports) map each
+shared callback to its selector and function. [Shared exports](EXPORTS.md)
+specifies inputs, retention and failure behavior. A published operation
+is available for import. Check each group's ledger for actual use in
+the Rust overlay. The remaining provider requests are in [NEEDS.md](NEEDS.md).
 
 ## Reading the interface
 
@@ -456,8 +464,10 @@ published immutable prefix. Scoped scratch dies with the call.
 | ks_viewport_unit_basis, ks_style_parse_pixel_length | Receive and return raw binary32 words. The pixel parser uses all ones for invalid input. |
 | ks_lib_diagnostic | KsRequest selects lock, chunk source, byte range, newline, completion and release. Rust supplies the caller’s formatting callbacks, lock and writes. |
 
-Coverage uses the brief’s line counts (newline count plus one for
-each file). For a partial file the count is its full Rust size. Only
+Coverage aggregates the individual group ledgers. Storage, calc and
+environment count newlines on 22 paths, accounting for the difference
+between the 25,674 ledger lines and 25,696 listed in the brief.
+For a partial file the count is its full Rust size. Only
 the behavior in its notes is claimed. No full-file credit follows
 from passing a suite while another body remains in Rust.
 
@@ -573,17 +583,33 @@ Rust entry point with instrumented I/O for order and failure traces.
 
 ## Mutation sweeps
 
-For a single file use `kmutate ratio.lsrk --root . --run 'python3 -B
-oracle/mutate.py ratio'` from this directory with the compiler and
-cache variables set. Substitute the implementation file name and stem
-for each sweep. The harness assembles the affected K tests and reads
-the committed vectors. [Equivalent changes](mutation-survivors.tsv)
-are listed with their reasons. The [initial sweep counts](oracle/sweeps.tsv)
-distinguish timeouts from refusals. The normal check additionally
-reruns the deterministic faults in oracle/mutations.tsv. Each focused
-test gets a passing control, the entire implementation file and the
-functions used by the original and changed expressions. All positive
-vectors still run together in the complete module.
+For a changed public module run the following from this directory in
+the lane environment with `out` set to a scratch directory. Substitute
+its selector for paint. The first stage uses the committed Rust answers
+and exits on a native failure. Only surviving changes run the Wasm arm.
+
+```sh
+init='source "$LANE_ROOT/lane-env.sh" &&'
+client='python3 -B shared/oracle/check_module.py paint'
+kmutate shared/linked/paint.lsrk --root . --max 40 --jobs 2 --timeout 180 \
+    --fast "$init KS_SWEEP_FAST=1 $client" --run "$init $client" --out "$out/sweep.tsv"
+```
+
+The default check verifies the [recorded sweeps](shared/oracle/sweeps/)
+against the compiler, vendor tree, module source, linked declarations,
+scripts, vectors and generated client. The [historical counts](oracle/sweeps.tsv)
+distinguish timeouts from refusals. [Equivalent changes](mutation-survivors.tsv)
+include their reasons.
+
+The root and group checks rebuild their focused positive controls every
+time. For the deterministic faults, [the refusal archive](oracle/refusals.json)
+names the clean run and hashes each set of complete controls and mutants,
+including the implementation and all K test code. The check also compares
+the tests and vectors on disk, verification code, compiler pin, executable,
+three test arms and every vendored file. A difference runs the affected
+negative tests again. The evidence records reused sets under verified_from
+and lists only freshly executed commands. Set `KS_FORCE_FAULTS=1` for a full
+rerun. All positive vectors still run together in the complete module.
 
 ## Patch and copy operations
 
@@ -645,8 +671,10 @@ at rung 2. Typed Rust references in unported rows still use Arc.
 
 The replay carries binary32 storage words verbatim, including signed
 zero and a specified NaN payload. These are copies with no floating-point
-arithmetic. The NaN in the changed-mask cases is observed only through
-Rust's typed inequality result. Debug escaping uses the pinned Rust
+arithmetic. The [typed comparison](EXPORTS.md#typed-row-equality) tests the 20
+inherited child fields against Rust. It compares floating-point fields
+with numeric equality, including signed zeros and NaNs. The group
+adapter still holds the children and supplies its own comparison bits. Debug escaping uses the pinned Rust
 toolchain. Each full check regenerates the Unicode ranges and compares
 the complete table against debug_data.lsrk.
 
@@ -664,8 +692,8 @@ Bit 32 plus a length requests scratch capacity. Output shortfall uses
 
 ## Pre-audit checks
 
-The lead ledger covers storage. Each other group owns its paths in
-its own coverage.csv. Every assigned path appears exactly once. Keep the pixel helper with storage
+The lead ledger combines all sixteen group ledgers. Each group owns
+its paths in its own coverage.csv. Every assigned path appears exactly once. Keep the pixel helper with storage
 and its coverage entry with the rows group.
 
 The generated-input example compares the stock Rust parsers with

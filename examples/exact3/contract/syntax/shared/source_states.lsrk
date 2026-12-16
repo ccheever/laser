@@ -1,0 +1,84 @@
+// The view parser compares all keys, including earlier prefixed keys.
+// Borrow the unallocated byte tail for each step. An attribute value
+// or a rewritten name can grow the document between steps.
+fn cs_source_state_step(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit f: Slice[u32], part: bool, head, base, count, start: u32, rows: Slice[u32], cells: Slice[u64], ranges, stack: Slice[u32], edit decl: Slice[u32], edit buf: Slice[u8], edit events: Slice[u32], edit msg: Slice[u8]) -> CsResult:
+  let full=CsResult(status: CS_TEXT_FULL, value: 0)
+  if count>decl.len: return full
+  var end=start
+  for i in 0..<count:
+    let id=cs_ex_cell(rows:, cells:, id: stack[base+i], field: 0)
+    let key=cs_tree_range(id:, ranges:)
+    end=cs_source_state_copy(edit buf:, end:, key:)
+    if end==CS_NONE: return full
+    decl[i]=end-start
+  var n=cs_bytes(edit dst: buf, pos: end, src: b"\x60")
+  n=cs_p_print_atom(t: cs_token_at(tokens:, idx: head), text:, edit dst: buf, pos: n)
+  n=cs_bytes(edit dst: buf, pos: n, src: b"\x60")
+  if n==CS_NONE: return full
+  var unused: FixedArray[u32,1]=fixed_new()
+  if part:
+    return cs_p_part(edit p:, tokens:, text:, edit f:, edit rows: unused.as_mut_slice(), keys: decl.take(count), names: buf.tail(start).take(end-start), context: buf.tail(end).take(n-end), edit dst: msg, edit events:)
+  return cs_p_state_part(edit p:, tokens:, text:, edit f:, edit rows: unused.as_mut_slice(), keys: decl.take(count), names: buf.tail(start).take(end-start), context: buf.tail(end).take(n-end), edit dst: msg, edit events:)
+
+fn cs_source_state_error(edit x: CsEx, tokens, rows: Slice[u32], cells: Slice[u64], stack: Slice[u32], base: u32, r: CsResult, f: Slice[u32], edit msg: Slice[u8]) -> u32:
+  if r.status==CS_VIEW_REPEAT:
+    let attr=stack[base+r.value]
+    let at=cs_ex_span(rows:, cells:, id: cs_ex_cell(rows:, cells:, id: attr, field: 2))
+    return cs_ex_fail(edit x:, code: CS_VIEW_REPEAT, at:, n: f[3])
+  if r.status!=CS_VIEW_STATE and r.status!=CS_VIEW_PART and r.status!=CS_VIEW_EMPTY:
+    return cs_source_view_error(edit x:, tokens:, r:, n: f[3])
+  var site=cs_ex_token_span(tokens:, i: r.value)
+  if f[4]!=CS_NONE: site.end_col=cs_ex_token_span(tokens:, i: f[4]).end_col
+  if r.status==CS_VIEW_EMPTY: return cs_ex_fail(edit x:, code: CS_VIEW_EMPTY, at: site, n: f[3])
+  if r.status==CS_VIEW_PART: return cs_source_view_message(edit x:, edit msg:, site:, prefix: b"syntax-part|", n: f[3])
+  return cs_source_view_message(edit x:, edit msg:, site:, prefix: b"syntax-state|", n: f[3])
+
+fn cs_source_view_message(edit x: CsEx, edit msg: Slice[u8], site: CsSpan, prefix: Slice[u8], n: u32) -> u32:
+  if msg.len-n<prefix.len: return cs_ex_full(edit x:)
+  var i=n
+  while i>0:
+    i-=1
+    let byte=msg[i]
+    msg[prefix.len+i]=byte
+  let size=cs_bytes(edit dst: msg, pos: 0, src: prefix)
+  return cs_ex_fail(edit x:, code: 400, at: site, n: size+n)
+
+fn cs_source_state(edit decl: Slice[u32], edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stack, edit side, edit events: Slice[u32], edit msg: Slice[u8], node: CsSourceNode, base: u32) -> bool:
+  var f: FixedArray[u32,32]=fixed_new()
+  f[1]=p.pos
+  f[4]=CS_NONE
+  let part=cs_p_at_part(p:, tokens:, text:)
+  var declared=x.top
+  while true:
+    let r=cs_source_state_step(edit p:, tokens:, text:, edit f: f.as_mut_slice(), part:, head: node.head, base:, count: x.top-base, start: x.tree.doc.bytes, rows:, cells:, ranges:, stack:, edit decl:, edit buf:, edit events:, edit msg:)
+    if r.status==0: return true
+    if r.status==CS_VIEW_ATTRS:
+      let logs=x.logs
+      var saved=p
+      if r.value==CS_P_DISCARD: saved=cs_p_discard_begin(edit p:)
+      if not cs_source_attr_line(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit msg:, node:, continuation: true, edit attrs: declared): return false
+      if r.value==CS_P_DISCARD:
+        let restored=cs_p_discard_end(edit p:, saved:)
+        x.logs=logs
+    else if r.status==107:
+      let attr=stack[base+r.value]
+      if not cs_source_state_rename(edit x:, rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, attr:, msg:, n: f[3]): return false
+    else:
+      let error=cs_source_state_error(edit x:, tokens:, rows:, cells:, stack:, base:, r:, f: f.as_slice(), edit msg:)
+      return false
+  return false
+
+fn cs_source_state_copy(edit buf: Slice[u8], end: u32, key: CsRange) -> u32:
+  if end>buf.len or key.end-key.start>buf.len-end: return CS_NONE
+  var pos=end
+  for j in key.start..<key.end:
+    let byte=buf[j]
+    buf[pos]=byte
+    pos+=1
+  return pos
+
+fn cs_source_state_rename(edit x: CsEx, rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], attr: u32, msg: Slice[u8], n: u32) -> bool:
+  let id=cs_ex_text(edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, value: msg.take(n))
+  if id==CS_NONE: return false
+  cells[rows[4*attr+2]]=as_u64(id)
+  return true

@@ -6,6 +6,8 @@ from pathlib import Path
 here=Path.cwd()
 out=Path(tempfile.mkdtemp(prefix=here.name+"-k-",dir=os.environ["CARGO_TARGET_DIR"]))
 print(out,flush=True)
+from samples import verify
+print("Mutation provenance",verify(),flush=True)
 subprocess.run([os.environ["LASER"],"check",here/"space.lsrk"],check=True)
 subprocess.run([os.environ["LASER"],"check",here/"walk.lsrk"],check=True)
 for manifest in ["modules","indexed.modules"]:
@@ -20,4 +22,5 @@ for manifest in ["modules","indexed.modules"]:
     subprocess.run([*build,"--target=native64","--emit-abi",name+"-abi"],cwd=out,check=True)
     subprocess.run([*build,"--target=wasm32","--wasm-ld-arg","-z","--wasm-ld-arg",
                     "stack-size=1048576","-o",name+".wasm"],cwd=out,check=True)
+    if name=="modules": subprocess.run(["node",here/"oracle/packed.mjs",out/"modules.wasm"],check=True)
     subprocess.run([sys.executable,"-B","oracle/mutate.py",*(["indexed"] if name=="indexed" else [])],check=True)

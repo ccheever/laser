@@ -34,11 +34,29 @@ fn generate<'a>(
         expected,
         "case {i} {path:?}"
     );
+    let mut c = k::PhUri::default();
+    let mut dst = [0; 128];
+    if i == 0 {
+        assert!(matches!(
+            k::ph_scan(&mut c, &mut dst[..127], b"", false),
+            Err(k::LaserError::ContractViolation)
+        ));
+    }
+    let (a, b) = path.as_bytes().split_at(i % (path.len() + 1));
+    assert_eq!(k::ph_scan(&mut c, &mut dst, a, false).unwrap(), 0);
+    assert_eq!(k::ph_scan(&mut c, &mut dst, b, true).unwrap(), expected);
+    assert_eq!(c.kind, expected);
     let mut q = [0; 4];
     let mut session = PhotosSession::default();
     let load = session.begin_load(x, Some(&path));
     let res = k::ph_load(&mut q, 1, x, true, path.as_bytes()).unwrap();
     assert_eq!(res, if load.is_ok() { 0 } else { 3 }, "case {i} {path:?}");
+    let mut other = [0; 4];
+    assert_eq!(
+        k::ph_requests(&mut other, 1, x, true, &dst[..c.used as usize]).unwrap(),
+        res
+    );
+    assert_eq!(q, other);
     let kind = [
         "image/jpeg",
         "IMAGE/PNG",

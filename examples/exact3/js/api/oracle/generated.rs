@@ -115,7 +115,9 @@ fn main() {
                         -0.0,
                         0.0,
                         f64::MIN_POSITIVE,
-                    ][seed as usize % 6]
+                        f64::from_bits(1),
+                        -f64::from_bits(1),
+                    ][(i / 16) as usize % 8]
                         .to_le_bytes(),
                 )
             }
@@ -196,8 +198,37 @@ fn main() {
             k::ja_global_access(name.as_bytes(), m as u32, actor).unwrap(),
             "global {name:?} {m:?} {actor}"
         );
+        // Cycle through every five-column rule in every mode and context.
+        use GlobalAccess::*;
+        let mut code = (i / 8) % 3125;
+        let columns: [GlobalAccess; 5] = std::array::from_fn(|_| {
+            let digit = code % 5;
+            code /= 5;
+            [
+                Allowed,
+                MarkedTaintsBuild,
+                OptInManifest,
+                GrantChecked,
+                Forbidden,
+            ][digit as usize]
+        });
+        let custom = GlobalRule {
+            name: row.name,
+            stateless: columns[0],
+            actor: columns[1],
+            build_bake: columns[2],
+            driven_verify_stateless: columns[3],
+            driven_verify_actor: columns[4],
+        };
+        let context = i & 4 != 0;
+        assert_eq!(
+            custom.access(m, context) as u32,
+            k::ja_row_access(&columns.map(|x| x as u8), m as u32, context).unwrap(),
+            "{custom:?} {m:?} {context}"
+        );
         passed += 1;
     }
     println!("decode_arg_list {passed} {success}");
+    println!("access {passed} {passed}");
     println!("global_access {passed} {passed}");
 }

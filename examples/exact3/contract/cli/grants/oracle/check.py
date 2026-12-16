@@ -2,17 +2,18 @@
 import json
 import re
 import shutil
-import subprocess
 import sys
 from pathlib import Path
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'oracle'))
-from group_runner import (evidence, failures, finish, laser, oracle, repo,
-                          run, rust, rustc, target, wasm_replay, work)
+from group_runner import (evidence, finish, laser, oracle, repo,
+                          run, rust, rustc, wasm_replay, work)
 
 from retained import mutations
 import account
 import runtime
+import integration
+import base_snapshot
 
 readers=('tokens','keywords','literals','keys','escape','collect')
 
@@ -66,6 +67,21 @@ def check_app():
     libs=['-lstatic='+s for s in ('literals','escape','keys','collect',*applications)]
     deps=('exact_plan_analysis','exact_data_seam','contract_types','contract_syntax','contract_lower','serde_json')
     rustc('app_cases','app_cases','-Lnative=.',*libs,deps=deps)
+    capacity=run(2,'loan_bounds',['./app_cases','capacities'])
+    comparisons=int(re.fullmatch(r'capacity comparisons (\d+)',capacity.strip())[1])
+    assert comparisons>0
+    evidence['rungs']['2'][-1].update(comparisons=comparisons)
+    # Isolate the same sizing helper so each build can set the two flags
+    # independently without rebuilding the CLI and its dependencies.
+    source=(oracle/'adapter/grants.rs').read_text()
+    helper=source[source.index('fn loan('):source.index('\n}',source.index('fn loan('))+2]
+    cases=(oracle/'app_cases.rs').read_text()
+    test=cases[cases.index('fn capacities()'):cases.index('\n}',cases.index('fn capacities()'))+2]
+    (work/'loan_test.rs').write_text(helper+'\n'+test.replace('fn capacities()', 'fn main()').replace('ported::capacity(', 'loan('))
+    for checks,debug in (('yes','no'),('no','yes')):
+        run(2,'compile_loan_'+checks,['rustc','--edition=2024','-O','-C','overflow-checks='+checks,'-C','debug-assertions='+debug,'loan_test.rs'])
+        assert run(2,'overflow_'+checks,['./loan_test'])==capacity
+        evidence['rungs']['2'][-1].update(comparisons=comparisons)
     runtime.check(libs, deps)
     rows=run(2,'app_answers',['./app_cases','vectors'])
     assert rows==(oracle/'apps.tsv').read_text() and rows, 'changed Rust grant answers'
@@ -116,6 +132,7 @@ def check_app():
 
 
 def main():
+    evidence["base"] = base_snapshot.check()
     compiler=run(1,'compiler',[laser,'--version']).strip()
     assert 'git='+evidence['compiler_pin'] in compiler
     evidence['compiler_version']=compiler
@@ -138,17 +155,8 @@ def main():
     calls=account.check(replay)
     mutations(readers+applications)
     if not sys.argv[1:]:
-        result=subprocess.run(['python3','-u','oracle/check.py','--suites','grants'],cwd=repo.parent)
-        if result.returncode:
-            failures.append('integration')
-        report=json.loads((target/'contract-check/suites.json').read_text())
-        assert report['integration_groups']==['grants'] and report['compiler_pin']==evidence['compiler_pin']
-        evidence['rungs']['3']=report['rungs']['3']
-        for k in ('integration_groups','integration_delta','integration_tmpdir','integration_target','required_cases'):
-            if k in report:
-                evidence[k]=report[k]
-        if any(s['name']=='adapter_suite' and s.get('account_cli') for s in report['rungs']['3']):
-            account.compare_adapter(calls)
+        integration.integrate()
+        account.compare_adapter(calls)
     elif sys.argv[1:]!=['--group']:
         raise SystemExit('usage: ./check.sh')
 
