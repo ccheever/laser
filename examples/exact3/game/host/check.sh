@@ -28,7 +28,7 @@ if [[ -n ${KPORT:-} && -f $KPORT/compiler-pin ]]; then
     cp "$KPORT/compiler-pin" "$GH_WORK/start-pin"
 fi
 cd "$H"
-cat vendor/base/text.lsrk types.lsrk placement.lsrk view.lsrk scale.lsrk anchors.lsrk bytes.lsrk queue.lsrk record.lsrk interface.lsrk > "$GH_WORK/api.lsrk"
+cat vendor/base/text.lsrk types.lsrk audio.lsrk placement.lsrk view.lsrk scale.lsrk anchors.lsrk bytes.lsrk queue.lsrk record.lsrk interface.lsrk > "$GH_WORK/api.lsrk"
 cat "$GH_WORK/api.lsrk" tests/*.lsrk > "$GH_WORK/host.lsrk"
 cat "$GH_WORK/api.lsrk" oracle/{geometry,queue,record}.lsrk > "$GH_WORK/comparison.lsrk"
 cat "$GH_WORK/api.lsrk" oracle/{ledger,replay,player,embedded}.lsrk > "$GH_WORK/vectors.lsrk"

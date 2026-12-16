@@ -41,6 +41,7 @@ def public_constants(text):
     return re.sub(r"^pub const (\w+): (\w+) = [^;]+;", constant, text, flags=re.M)
 
 
+write("audio.rs", public_constants(read("audio.rs")))
 lib = public_constants(read("lib.rs"))
 public = lib[:lib.index("impl Origin {")].replace("mod placement;", "").replace("pub use placement::place;", "")
 public = public.replace("inputs: Counts::default(),", """inputs: {

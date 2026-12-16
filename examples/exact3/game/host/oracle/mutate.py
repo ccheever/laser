@@ -1,5 +1,11 @@
 import re, os, subprocess, pathlib
 cases = [
+    ("const GH_MAX_AUDIO_SAMPLE_RATE: u32=192000","const GH_MAX_AUDIO_SAMPLE_RATE: u32=192001","audio_limits"),
+    ("const GH_MIN_AUDIO_SAMPLE_RATE: u32=8000","const GH_MIN_AUDIO_SAMPLE_RATE: u32=8001","audio_limits"),
+    ("const GH_PAUSE_OS_AUDIO: u32=8","const GH_PAUSE_OS_AUDIO: u32=9","audio_limits"),
+    ("const GH_PAUSE_INTERRUPTED: u32=4","const GH_PAUSE_INTERRUPTED: u32=5","audio_limits"),
+    ("const GH_PAUSE_HIDDEN: u32=2","const GH_PAUSE_HIDDEN: u32=3","audio_limits"),
+    ("const GH_PAUSE_WORLD: u32=1","const GH_PAUSE_WORLD: u32=2","audio_limits"),
     ("r.has_fields=false","r.has_fields=true","identity"),
     ("return r.fields^1","return r.fields","identity"),
     ("if m.event>=65: return 65","if m.event>=65: return 0","payload_mode"),
