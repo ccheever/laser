@@ -1,0 +1,65 @@
+@export_abi
+fn test_ks_declarations() -> bool:
+	facets fuel
+	var data: FixedArray[u8,5]=fixed_new()
+	var names: FixedArray[u8,14]=fixed_new()
+	var one: FixedArray[KsDeclared,1]=fixed_new()
+	var both: FixedArray[KsDeclared,2]=fixed_new()
+	if ks_declare(name: b"--x",src: b"a",intent: b"b",edit names: names.as_mut_slice().take_mut(6),edit files: data.as_mut_slice().take_mut(2),edit rows: one.as_mut_slice()): return false
+	if ks_declare(name: b"--x",src: b"a",intent: b"b",edit names: names.as_mut_slice().take_mut(7),edit files: data.as_mut_slice().take_mut(1),edit rows: one.as_mut_slice()): return false
+	if not ks_declare(name: b"--x",src: b"a",intent: b"b",edit names: names.as_mut_slice().take_mut(7),edit files: data.as_mut_slice().take_mut(2),edit rows: one.as_mut_slice()): return false
+	both[0]=one[0]
+	if not ks_declare(name: b"--y",src: b"cc",intent: b"d",edit names: names.as_mut_slice(),edit files: data.as_mut_slice(),edit rows: both.as_mut_slice()): return false
+	if not data.as_slice().eq_at(0,b"abccd") or not names.as_slice().eq_at(0,b"\x03\x00\x00\x00--x\x03\x00\x00\x00--y"): return false
+	if both[0].source.name!=7 or both[0].end!=2 or both[1].source.name!=14 or both[1].source.tag!=1: return false
+	var rows: FixedArray[u32,24]=fixed_new()
+	var pool: FixedArray[u8,5]=fixed_new()
+	var v: FixedArray[u64,7]=fixed_new()
+	v[1]=1
+	v[2]=22
+	v[6]=77
+	v[0]=15
+	for i in 0..<7:
+		if i==1: v[0]=14
+		if i==2: v[0]=12
+		if i==3: v[0]=13
+		if i==4: v[0]=14
+		if i==5: v[0]=0
+		if i==6: v[0]=0x10000000e
+		let change=ks_profile_publish(css: b"C",files: data.as_slice(),bindings: both.as_slice(),v: v.as_slice(),edit rows: rows.as_mut_slice(),edit pool: pool.as_mut_slice())
+		if i==1:
+			if change.id!=0 or change.install!=1 or change.src!=1 or change.intent!=3 or change.end!=4: return false
+			let value=change.value
+			if value.text!=0 or value.source!=0 or value.first!=8 or value.count!=1 or value.alphaBits!=77: return false
+		else if i==2:
+			if change.id!=1 or change.install!=1 or change.src!=5 or change.intent!=5 or change.end!=5: return false
+			if change.value.source!=12 or change.value.text!=4 or change.value.first!=19: return false
+		else if i==4:
+			if change.id!=0 or change.install!=0: return false
+		else if change.id!=0xffffffff or change.install!=0: return false
+	return rows[0]==2 and pool.as_slice().eq_at(0,b"CccdC")
+
+@export_abi
+fn test_ks_decl_ranges() -> bool:
+	facets fuel
+	var decl: FixedArray[KsDeclared,1]=fixed_new()
+	var rows: FixedArray[u32,13]=fixed_new()
+	var pool: FixedArray[u8,3]=fixed_new()
+	var v: FixedArray[u64,7]=fixed_new()
+	v[0]=13
+	v[1]=1
+	for i in 0..<4:
+		var a: u32=0
+		var b: u32=0
+		var end: u32=0
+		if i==0: a=1
+		if i==1: b=1
+		if i==2: end=2
+		let src=KsSource(tag: 1,name: 0,src: a,intent: b)
+		decl[0]=KsDeclared(source: src,end:)
+		let result=ks_profile_publish(css: b"x",files: b"y",bindings: decl.as_slice(),v: v.as_slice(),edit rows: rows.as_mut_slice(),edit pool: pool.as_mut_slice())
+		if i<3 and result.id!=0xffffffff: return false
+		if i==3 and result.id!=0: return false
+	let short=ks_profile_publish(css: b"",files: b"",bindings: decl.as_slice(),v: v.as_slice().take(6),edit rows: rows.as_mut_slice(),edit pool: pool.as_mut_slice())
+	let shortRows=ks_profile_publish(css: b"",files: b"",bindings: decl.as_slice(),v: v.as_slice(),edit rows: rows.as_mut_slice().take_mut(1),edit pool: pool.as_mut_slice())
+	return short.id==0xffffffff and shortRows.id==0xffffffff

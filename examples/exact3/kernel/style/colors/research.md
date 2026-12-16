@@ -284,3 +284,16 @@ leave the mark unchanged. The reduced grammar run and all 1,651 Rust
 replays agreed. The tradeoff is a repeated schema scan and temporary
 projections of private Rust composites. Those allocations and the
 open generic visitor dispatch remain a cost and a coverage gap.
+
+## Profile declarations
+
+[observed] The search for a free TLS slot, the scope map and a separate
+Rust vector of boxed file and intent pairs are gone. K populates typed
+KsDeclared rows, resolves the source, checks its byte ranges, interns it
+and requests publication of a new Arc only on a miss. The guard swaps
+three backing buffers via the TLS API. It can still unwind or restore
+a previous set out of order. Two focused tests, the reduced comparison
+and all 1,651 fixed rows passed. The current reservation can include
+unselected source bytes. This over-allocation is an integrated cost
+to measure, especially with a large declaration set. The adapter still
+has to retain the public Arc roots.

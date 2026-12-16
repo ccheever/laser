@@ -10,3 +10,4 @@ registry.lsrk
 lifetime.lsrk
 captures.lsrk
 traversal.lsrk
+declarations.lsrk
