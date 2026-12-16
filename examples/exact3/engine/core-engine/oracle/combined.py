@@ -307,6 +307,7 @@ def check(c, full):
         source = assemble(groups, result['order'])
         result['sha256'] = hashlib.sha256(source.encode()).hexdigest()
         c.build('combined', source)
+        result['retained'] = ce_providers.retained(c)
         result['shared'] = shared.probe(c)
         import shared_sweeps
         result['sweeps'] = shared_sweeps.verify()

@@ -1162,3 +1162,31 @@ control failed before running a test. Laser reported
 The group's check correctly rejected that result. No K change is
 needed for the disk failure. The lead has freed old scratch outputs
 and restarted the aggregate. Keep the existing refusal assertion.
+
+## Upstream provider refresh at aa4e82d684
+
+### Engine and data
+
+The lead now stages core-data/names.lsrk and the owner's matching
+oracle/adapter/tables.rs. The existing saved-image entry uses
+cd_schema_names to convert Plan string IDs into offsets. Its caller
+supplies a counted string pool and offsets, with cd_text in the
+shared Rust image adapter. The ordinary engine saved.compare driver
+passed 1,000,369 image cases and 1,000,000 value cases on this build.
+Use the same owner files if the standalone group adopts this path.
+In core-data/lib.lsrk, cd_cell now takes u64 for slots, resources,
+resource and ordinal. The lead imports only CD_NONE from that file.
+
+### Engine and publish
+
+The scene row-pair provider now caches leaving shapes in the spare
+scratch tail. Keep the existing retry protocol and reply prefix.
+The engine's 36 callback traces and both indexed and ordinary calls
+matched the stock oracle.
+
+### All groups
+
+The refreshed core/types.lsrk gets CoreStyleValue from its owner.
+Stage core/shared/style.lsrk before it when choosing that dependency.
+The new engine/api/types.lsrk appends the owner's published record
+declarations. The lead has not changed our types.lsrk.

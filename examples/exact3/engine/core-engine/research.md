@@ -1616,3 +1616,25 @@ path to select the scroll removals. A test deliberately repeats an
 index in two generations. The shared store sorts by slot before
 generation and retains both. These comparisons do not supply a live
 reader, scene or session from another crate.
+
+## Saved schema and scene providers at aa4e82d684
+
+Five lead-owned dependency copies differed from their current upstream
+files. The refreshed copies and new dependencies are byte-identical
+to engine/api, engine/core, engine/core-data and scene in this merge.
+Core's style operand now comes from its own shared declaration.
+The saved-image adapter formerly assigned name offsets with a Rust
+BTreeMap. Core-data's cd_schema_names now chooses the first occurrence
+of each ID across both type and field rows and writes the compact pool.
+Rust lends the Plan columns and counted bytes. The engine's materialized
+KeptImage and value objects still belong to Rust.
+
+The staged lifecycle archive passed the engine's saved.compare check.
+Of 1,000,369 images, 101,961 were accepted and 898,408 refused.
+The same driver checked 101,982 encodings and a million value cases.
+All 36 row-pair observations from the pinned callback matched the new
+scene provider. Its shape cache uses extra scratch when available.
+The shortened loan in the existing adapter remains supported. The
+nine K provider cases passed optimized native, ASan/UBSan, Pilot and
+Wasm with 251 of 474 Wasm sites approved. The combined check runs
+these cases using oracle/ce_providers.py.
