@@ -17,7 +17,9 @@ source.folder=root/'oracle'
 suite=runpy.run_path(str(root/'oracle/run.py'))['suite']
 data=lzma.decompress((root/'oracle/cases.jsonl.xz').read_bytes())
 tests=suite(list(map(json.loads,data.splitlines())))
-code=group.join([root/f for f in (root/'join.txt').read_text().splitlines()])
+from linked import imports
+os.chdir(Path(os.environ['LC_ORACLE']).parent)
+code=imports()+group.join([root/f for f in (root/'join.txt').read_text().splitlines()])
 with tempfile.TemporaryDirectory() as work:
     src=Path(work)/'test.lsrk'
     src.write_text(code+'\n'+tests.replace('pub fn test_lc_','@export_abi\npub fn test_lc_'))

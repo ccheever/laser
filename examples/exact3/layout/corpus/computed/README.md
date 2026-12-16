@@ -30,7 +30,9 @@ tree with the Wasm replay. The default is four per file, set by MUTATIONS.
 | observe::engine_rows (private) | lc_observe_engine_rows | K schedules parent-before-child reads. The document provider computes styles. |
 | disagreements (private) | lc_observe_compare, lc_observe_disagreements | K compares the common prefix and writes ordered diagnostics. Browser I/O belongs to captures. |
 | declared, threshold (private) | lc_observe_declared, lc_observe_control, lc_observe_threshold | K constructs the authored and threshold trees. |
-| direction_control (private) | lc_observe_control, lc_observe_direction_control | K constructs 32 trees and checks captured extents under each rule. |
+| collect (nested in a browser test) | lc_observe_declarations | K indexes supplied declaration spellings and returns the last value in sorted key order. The unmodified test retains its collector. |
+| Browser loan | lc_observe_session | K issues and acknowledges spawn, ready, write, read, close and wait. Rust provides JSON, processes and pipes in the test overlay. |
+| direction_control (private) | lc_observe_controls, lc_observe_direction_control | K constructs 32 trees and checks captured extents under each rule. |
 
 All slices are lent for one call. K reserves and writes the draft. The
 caller owns the backing storage and publishes the indicated prefix only
@@ -59,11 +61,11 @@ the shared oracle helpers and generating bindings:
 
 | Part | Lines |
 |---|---:|
-| Rust adapter, fields and rows | 572 |
-| Rust recording, probes and benchmark | 893 |
-| Python overlay and integration | 114 |
-| Other Python drivers | 298 |
-| K replay helpers and boundary tests | 233 |
+| Rust adapter, fields and rows | 615 |
+| Rust recording, probes and benchmark | 942 |
+| Python overlay, transport and integration | 158 |
+| Other Python drivers | 326 |
+| K replay helpers and boundary tests | 296 |
 | Shell gate and mutation driver | 30 |
 
 The production join uses [join.txt](join.txt). The full check compares

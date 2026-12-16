@@ -86,6 +86,11 @@ pub fn adapter_cases(entry: &str, bypass: bool) {
         a::direction(&capture.documents, &capture.frames, rule),
         expected
     );
+    compare!(controls, a::controls(), capture.documents.clone());
+    let keys = [("width", &p), ("a", &p), ("width", &p)];
+    compare!(declarations, a::declarations(&keys), original_index(&keys));
+    let mut state = [0u64; 6];
+    compare!(session, a::session(&mut state, 0, false, 0), 0);
 }
 
 pub fn style_cases() -> [usize; 4] {
@@ -158,4 +163,12 @@ pub fn style_cases() -> [usize; 4] {
         assert_eq!(stock, c::probe_panic(|| a::engine(&b, &t).join("")));
     }
     stats
+}
+
+pub fn original_index(keys: &[(&str, &Property)]) -> Vec<usize> {
+    let mut map = std::collections::BTreeMap::new();
+    for (i, (key, _)) in keys.iter().enumerate() {
+        map.insert(*key, i);
+    }
+    map.into_values().collect()
 }

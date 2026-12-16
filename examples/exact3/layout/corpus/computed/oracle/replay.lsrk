@@ -96,12 +96,13 @@ pub fn test_lc_observe_order() -> bool:
 	children[1]=2
 	children[3]=1
 	var work: FixedArray[u32, 12]=fixed_new()
+	var lengths: FixedArray[u32, 6]=fixed_new()
 	var order: FixedArray[u32, 12]=fixed_new()
-	if lc_observe_engine_rows(children: children.as_slice(), edit work: work.as_mut_slice(), edit order: order.as_mut_slice())!=6: return false
+	if lc_observe_engine_rows(children: children.as_slice(), lengths: lengths.as_slice(), text: b"", edit work: work.as_mut_slice(), edit order: order.as_mut_slice())!=6: return false
 	if order[0]!=0 or order[1]!=0xffffffff or order[2]!=1 or order[3]!=0 or order[4]!=3 or order[5]!=1: return false
 	if order[6]!=5 or order[7]!=3 or order[8]!=4 or order[9]!=1 or order[10]!=2 or order[11]!=0: return false
 	children[0]=0
-	return lc_observe_engine_rows(children: children.as_slice(), edit work: work.as_mut_slice(), edit order: order.as_mut_slice())== -2
+	return lc_observe_engine_rows(children: children.as_slice(), lengths: lengths.as_slice(), text: b"", edit work: work.as_mut_slice(), edit order: order.as_mut_slice())== -2
 
 pub fn test_lc_observe_compare() -> bool:
 	facets fuel
@@ -231,3 +232,65 @@ pub fn test_lc_computed_failure_order() -> bool:
 	if lc_computed_field(row: 49, f: f.as_slice(), debug: b"", edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice())!= -1006: return false
 	f[6]=0
 	return lc_computed_field(row: 49, f: f.as_slice(), debug: b"", edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice())== -1011
+
+pub fn test_lc_observe_index() -> bool:
+	facets fuel
+	var fields: FixedArray[i32,18]=fixed_new()
+	var ends: FixedArray[u32,3]=fixed_new()
+	var payload: FixedArray[i32,1]=fixed_new()
+	var slots: FixedArray[u64,6]=fixed_new()
+	var dst: FixedArray[u32,3]=fixed_new()
+	// Unpublished directory entries are arbitrary on every call.
+	for i in 0..<3: dst[i]=0xffffffff
+	fields[4]=1
+	fields[12]=2
+	fields[17]=1
+	ends[0]=1
+	ends[1]=2
+	ends[2]=3
+	if lc_observe_declarations(data: b"bab", ends: ends.as_slice(), fields: fields.as_slice(), payload: payload.as_slice(), edit slots: slots.as_mut_slice(), edit dst: dst.as_mut_slice())!=2: return false
+	if dst[0]!=1 or dst[1]!=2: return false
+	if lc_observe_declarations(data: b"bab", ends: ends.as_slice(), fields: fields.as_slice(), payload: payload.as_slice().take(0), edit slots: slots.as_mut_slice(), edit dst: dst.as_mut_slice())!= -2: return false
+	if lc_observe_declarations(data: b"bab", ends: ends.as_slice(), fields: fields.as_slice(), payload: payload.as_slice(), edit slots: slots.as_mut_slice().take_mut(5), edit dst: dst.as_mut_slice())!= -1: return false
+	if lc_observe_declarations(data: b"b\xffb", ends: ends.as_slice(), fields: fields.as_slice(), payload: payload.as_slice(), edit slots: slots.as_mut_slice(), edit dst: dst.as_mut_slice())!= -5: return false
+	ends[1]=4
+	return lc_observe_declarations(data: b"bab", ends: ends.as_slice(), fields: fields.as_slice(), payload: payload.as_slice(), edit slots: slots.as_mut_slice(), edit dst: dst.as_mut_slice())== -2
+
+pub fn test_lc_observe_session() -> bool:
+	facets fuel
+	var clean: FixedArray[u64,6]=fixed_new()
+	if lc_observe_session(event: 0, job: 1, sequence: 0, status: 0, size: 0, edit state: clean.as_mut_slice())!=0: return false
+	if lc_observe_session(event: 2, job: 1, sequence: 0, status: 0, size: 0, edit state: clean.as_mut_slice())!=2: return false
+	if lc_observe_session(event: 2, job: 1, sequence: 1, status: 0, size: 0, edit state: clean.as_mut_slice())!=9: return false
+	if lc_observe_session(event: 4, job: 1, sequence: 2, status: 0, size: 0, edit state: clean.as_mut_slice())!= -2: return false
+	if lc_observe_session(event: 3, job: 1, sequence: 2, status: 0, size: 0, edit state: clean.as_mut_slice())!=3: return false
+	if lc_observe_session(event: 2, job: 1, sequence: 2, status: 0, size: 0, edit state: clean.as_mut_slice())!=4: return false
+	if lc_observe_session(event: 2, job: 1, sequence: 3, status: 0, size: 0, edit state: clean.as_mut_slice())!=8: return false
+	var state: FixedArray[u64,6]=fixed_new()
+	if lc_observe_session(event: 0, job: 7, sequence: 0, status: 0, size: 0, edit state: state.as_mut_slice())!=0: return false
+	if lc_observe_session(event: 2, job: 7, sequence: 0, status: 0, size: 0, edit state: state.as_mut_slice())!=2: return false
+	if lc_observe_session(event: 2, job: 8, sequence: 1, status: 0, size: 0, edit state: state.as_mut_slice())!= -2: return false
+	if lc_observe_session(event: 2, job: 7, sequence: 0, status: 0, size: 0, edit state: state.as_mut_slice())!= -2: return false
+	if lc_observe_session(event: 2, job: 7, sequence: 1, status: 0, size: 0, edit state: state.as_mut_slice())!=9: return false
+	if lc_observe_session(event: 1, job: 7, sequence: 2, status: 0, size: 8, edit state: state.as_mut_slice())!=1: return false
+	if state[4]!=8: return false
+	if lc_observe_session(event: 2, job: 7, sequence: 2, status: 1, size: 0, edit state: state.as_mut_slice())!=3: return false
+	if lc_observe_session(event: 2, job: 7, sequence: 3, status: 0, size: 0, edit state: state.as_mut_slice())!=4: return false
+	if lc_observe_session(event: 2, job: 7, sequence: 4, status: 0, size: 0, edit state: state.as_mut_slice())!=8: return false
+	return lc_observe_session(event: 2, job: 7, sequence: 5, status: 0, size: 0, edit state: state.as_mut_slice())== -2
+
+pub fn test_lc_observe_text() -> bool:
+	facets fuel
+	var lengths: FixedArray[u32,2]=fixed_new()
+	var children: FixedArray[u32,2]=fixed_new()
+	var work: FixedArray[u32,2]=fixed_new()
+	var order: FixedArray[u32,4]=fixed_new()
+	children[0]=1
+	if lc_observe_engine_rows(children: children.as_slice(), lengths: lengths.as_slice(), text: b"", edit work: work.as_mut_slice().take_mut(1), edit order: order.as_mut_slice())!= -1: return false
+	if lc_observe_engine_rows(children: children.as_slice(), lengths: lengths.as_slice(), text: b"", edit work: work.as_mut_slice(), edit order: order.as_mut_slice().take_mut(3))!= -1: return false
+	lengths[1]=2
+	if lc_observe_engine_rows(children: children.as_slice(), lengths: lengths.as_slice(), text: b"\xce\xa9", edit work: work.as_mut_slice(), edit order: order.as_mut_slice())!=2: return false
+	lengths[0]=1
+	lengths[1]=1
+	if lc_observe_engine_rows(children: children.as_slice(), lengths: lengths.as_slice(), text: b"\xce\xa9", edit work: work.as_mut_slice(), edit order: order.as_mut_slice())!= -5: return false
+	return lc_observe_engine_rows(children: children.as_slice(), lengths: lengths.as_slice(), text: b"x", edit work: work.as_mut_slice(), edit order: order.as_mut_slice())== -2

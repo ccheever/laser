@@ -1,50 +1,98 @@
-// Root declaration is a borrowed opaque property. The sole child starts
-// with an empty property span, even when the parent explicitly sets a default.
+from "shared.lsrk" import LcProperty, LcNode
+from "properties.lsrk" import lc_prop_value, lc_prop_span, lc_prop_set, lc_prop_find, lc_prop_emit
+from "nodes.lsrk" import lc_node_new, lc_node_append, lc_node_link
+
+// A control always has one root and one child. Link the child before
+// publishing either ordered property list into the generator wire format.
+fn lcm_pair(edit parent: Arena[LcProperty], edit child: Arena[LcProperty], payload: Slice[i32], edit dst: Slice[i32]) -> i64:
+	facets fuel
+	var nodes: Arena[LcNode]=arena_new(88)
+	var edges: Arena[u32]=arena_new(4)
+	for i in 0..<2:
+		var node=lc_node_new(id: i, element: 0)
+		var count: u32=0
+		node.property_count=child.len
+		if i==0:
+			count=1
+			node.property_count=parent.len
+		if lc_node_append(edit rows: nodes, edit edges:, value: node, children: count)!=i: return -1
+	if not lc_node_link(edit rows: nodes, edit edges:, parent: 0, slot: 0, child: 1): return -2
+	var id: u32=0
+	var at: u32=0
+	for depth in 0..<2:
+		if at>dst.len or dst.len-at<5: return -1
+		let row=nodes.at(id)
+		dst[at]=as_i32(depth)
+		dst[at+1]=as_i32(row.element)
+		dst[at+2]=as_i32(row.width)
+		dst[at+3]=as_i32(row.height)
+		dst[at+4]=as_i32(row.text_count)
+		var end: i64=0
+		if row.child_count==1:
+			end=lc_prop_emit(edit rows: parent, payload:, start: at+5, edit dst:)
+			id=edges.at(row.child_first)
+		else:
+			end=lc_prop_emit(edit rows: child, payload:, start: at+5, edit dst:)
+		if end<0: return end
+		at=as_u32(end)
+	return as_i64(at)
+
 @export_abi
 pub fn lc_observe_declared(property: Slice[i32], edit dst: Slice[i32]) -> i64:
 	facets fuel
 	if property.len<5 or as_u32(property[4])!=property.len-5: return -2
-	if dst.len<12 or dst.len-12<property.len: return -1
-	for i in 0..<5: dst[i]=0
-	for i in 0..<property.len: dst[5+i]=property[i]
-	let at=5+property.len
-	dst[at]= -1
-	dst[at+1]=1
-	for i in 2..<6: dst[at+i]=0
-	dst[at+6]= -1
-	return as_i64(at+7)
+	var parent: Arena[LcProperty]=arena_new(24)
+	var child: Arena[LcProperty]=arena_new(24)
+	var p=lc_prop_value(kind: as_u32(property[0]), tag: as_u32(property[1]), a: property[2], b: property[3])
+	if not lc_prop_span(edit row: p, first: 0, count: as_u32(property[4]), limit: property.len-5): return -2
+	if not lc_prop_set(edit rows: parent, value: p): return -1
+	return lcm_pair(edit parent:, edit child:, payload: property.tail(5), edit dst:)
 
-// Direction control orders overflow fastest, then wrap, flow and direction.
-// For thresholds the case index only selects the writing direction.
+fn lcm_put(edit rows: Arena[LcProperty], kind, tag: u32, a: i32) -> bool:
+	facets fuel
+	return lc_prop_set(edit rows:, value: lc_prop_value(kind:, tag:, a:, b: 0))
+
 @export_abi
 pub fn lc_observe_control(threshold: bool, index: u32, excess: i32, cross: bool, edit dst: Slice[i32]) -> i64:
 	facets fuel
 	if index>=32 or (threshold and index>=2): return -2
-	var w: FixedArray[i32, 128]=fixed_new()
-	w[0]=16
-	var root: u32=0
-	var child: u32=0
+	var parent: Arena[LcProperty]=arena_new(216)
+	var child: Arena[LcProperty]=arena_new(72)
+	var empty: FixedArray[i32, 1]=fixed_new()
+	if not lcm_put(edit rows: parent, kind: 5, tag: 1, a: 100): return -1
 	if threshold:
-		root=lcg_box(edit w: w.as_mut_slice(), width: 100, height: 60)
-		let _=lcg_put(edit w: w.as_mut_slice(), id: root, key: 27, t: 4, a: 0)
-		let _=lcg_put(edit w: w.as_mut_slice(), id: root, key: 3, t: as_i32(index), a: 0)
+		if not lcm_put(edit rows: parent, kind: 6, tag: 1, a: 60): return -1
+		if not lcm_put(edit rows: parent, kind: 27, tag: 4, a: 0): return -1
+		if not lcm_put(edit rows: parent, kind: 3, tag: index, a: 0): return -1
 		let size=lc_observe_threshold(excess:, cross:)
-		child=lcg_node(edit w: w.as_mut_slice())
-		let _=lcg_put(edit w: w.as_mut_slice(), id: child, key: 5, t: 2, a: as_i32(size&65535))
-		let _=lcg_put(edit w: w.as_mut_slice(), id: child, key: 6, t: 2, a: as_i32(size>>16))
+		if not lcm_put(edit rows: child, kind: 5, tag: 2, a: as_i32(size&65535)): return -1
+		if not lcm_put(edit rows: child, kind: 6, tag: 2, a: as_i32(size>>16)): return -1
 	else:
-		root=lcg_box(edit w: w.as_mut_slice(), width: 100, height: 50)
-		let _=lcg_put(edit w: w.as_mut_slice(), id: root, key: 0, t: 5, a: 0)
-		let _=lcg_put(edit w: w.as_mut_slice(), id: root, key: 3, t: as_i32(index>>4), a: 0)
-		let _=lcg_put(edit w: w.as_mut_slice(), id: root, key: 32, t: as_i32((index>>2)&3), a: 0)
-		let _=lcg_put(edit w: w.as_mut_slice(), id: root, key: 33, t: as_i32(index&2), a: 0)
-		let _=lcg_put(edit w: w.as_mut_slice(), id: root, key: 27, t: as_i32(index&1), a: 0)
-		let _=lcg_put(edit w: w.as_mut_slice(), id: root, key: 14, t: 1, a: 200)
-		let _=lcg_put(edit w: w.as_mut_slice(), id: root, key: 11, t: 1, a: 200)
-		child=lcg_box(edit w: w.as_mut_slice(), width: 150, height: 80)
-		let _=lcg_put(edit w: w.as_mut_slice(), id: child, key: 35, t: 0, a: 0)
-	if not lcg_attach(edit w: w.as_mut_slice(), parent: root, child:): return -1
-	return lcg_publish(w: w.as_slice(), root:, edit dst:)
+		if not lcm_put(edit rows: parent, kind: 6, tag: 1, a: 50): return -1
+		if not lcm_put(edit rows: parent, kind: 0, tag: 5, a: 0): return -1
+		if not lcm_put(edit rows: parent, kind: 3, tag: index>>4, a: 0): return -1
+		if not lcm_put(edit rows: parent, kind: 32, tag: (index>>2)&3, a: 0): return -1
+		if not lcm_put(edit rows: parent, kind: 33, tag: index&2, a: 0): return -1
+		if not lcm_put(edit rows: parent, kind: 27, tag: index&1, a: 0): return -1
+		if not lcm_put(edit rows: parent, kind: 14, tag: 1, a: 200): return -1
+		if not lcm_put(edit rows: parent, kind: 11, tag: 1, a: 200): return -1
+		if not lcm_put(edit rows: child, kind: 5, tag: 1, a: 150): return -1
+		if not lcm_put(edit rows: child, kind: 6, tag: 1, a: 80): return -1
+		if not lcm_put(edit rows: child, kind: 35, tag: 0, a: 0): return -1
+	return lcm_pair(edit parent:, edit child:, payload: empty.as_slice().take(0), edit dst:)
+
+// Publish all documents in the order used to interpret frame replies.
+@export_abi
+pub fn lc_observe_controls(edit dst: Slice[i32], edit ends: Slice[u32]) -> i64:
+	facets fuel
+	if ends.len<32: return -1
+	var at: u32=0
+	for i in 0..<32:
+		let n=lc_observe_control(threshold: false, index: i, excess: 0, cross: false, edit dst: dst.tail_mut(at))
+		if n<0: return n
+		at+=as_u32(n)
+		ends[i]=at
+	return 32
 
 fn lcm_extent(root, size, child, extent: i32, reverse: bool) -> i32:
 	if reverse:

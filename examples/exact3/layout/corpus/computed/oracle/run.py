@@ -1,4 +1,5 @@
 from group import *
+from linked import imports
 from source import *
 
 def suite(data):
@@ -55,7 +56,7 @@ def suite(data):
 def challenge():
     from faults import mutations
     data=list(map(json.loads,lzma.decompress((folder/'cases.jsonl.xz').read_bytes()).splitlines()))
-    return mutations(production('computed'),suite(data),data)
+    return mutations(imports()+production('computed'),suite(data),data)
 
 def vendor():
     base=Path('../../base/snapshot')
@@ -65,7 +66,7 @@ def vendor():
         original=latest/path.relative_to('computed/vendor/base')
         assert path.read_bytes()==original.read_bytes(),path
         files[str(path)]=latest.name
-    for local,actual in [('keywords','styles/names'),('readers','shared/readers'),('engine','engine/engine'),('arena','generator/arena')]:
+    for local,actual in [('keywords','styles/names'),('engine','engine/engine')]:
         copy=Path('computed/vendor/corpus',local+'.lsrk')
         assert copy.read_bytes()==Path(actual+'.lsrk').read_bytes(),copy
         files[str(copy)]=actual
@@ -77,7 +78,7 @@ def main():
         print(challenge()['stats'])
         return
     if sys.argv[1:]==['replay']:
-        verify('computed',modules,suite,{})
+        verify('computed',modules,suite,{},imports=imports())
         return
     if sys.argv[1:] not in [[],['full']]:
         raise SystemExit('expected full, replay, faults, probes, integration, harvest or bench')
@@ -85,7 +86,7 @@ def main():
     from integrate import integration
     from collections import Counter
     files=vendor()
-    verify('computed',modules,suite,{},differential)
+    verify('computed',modules,suite,{},differential,imports=imports())
     path=folder.parent/'evidence.json'
     report=json.loads(path.read_text())
     report['commands']=COMMANDS

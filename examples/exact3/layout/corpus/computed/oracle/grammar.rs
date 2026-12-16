@@ -108,6 +108,19 @@ pub fn lc_grammar() -> [usize; 9] {
         if i % 51011 == 0 {
             a.push_str(&"1".repeat(5000));
         }
+        let pa = crate::property::Property::Order(i as i32);
+        let pb = crate::property::Property::Order(-(i as i32));
+        let entries = [
+            (a.as_str(), &pa),
+            (b.as_str(), &pb),
+            ("Ω", &pa),
+            (a.as_str(), &pb),
+        ];
+        assert_eq!(
+            adapter::declarations(&entries),
+            crate::observe::original_index(&entries),
+            "declarations {i} {a:?} {b:?}"
+        );
         let ok = agree(&a, &b);
         assert_eq!(ok, adapter::agree(&a, &b), "agree {i} {a:?} {b:?}");
         stats[ok as usize] += 1;

@@ -4,9 +4,32 @@ fn poison(name: &str) -> bool {
 }
 fn main() {
     let args: Vec<_> = std::env::args().skip(1).collect();
+    if args.first().is_some_and(|s| s == "mock") {
+        println!("ready");
+        let mut lines = std::io::stdin().lines();
+        if lines.next().is_some() {
+            println!(r#"[[["block",null]]]"#);
+        }
+        if lines.next().is_some() {
+            println!("invalid");
+        }
+        let _ = lines.next();
+        return;
+    }
     observe::adapter_cases(args.first().map_or("", String::as_str), args.len() > 1);
     if !args.is_empty() {
         return;
+    }
+    let mut pipe_cases = 0;
+    {
+        let doc = document::Node::default();
+        let mut stock = original_pipe::Browser::start().unwrap();
+        let mut adapted = adapted_pipe::Browser::start().unwrap();
+        for _ in 0..3 {
+            let expected = stock.computed(&[&doc], &["display", "width"]);
+            assert_eq!(adapted.computed(&[&doc], &["display", "width"]), expected);
+            pipe_cases += 1;
+        }
     }
     let original = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |p| {
@@ -22,7 +45,7 @@ fn main() {
     assert!(v.iter().all(|&n| n > 0));
     println!(
         "{}",
-        serde_json::json!({"agree_no_yes":v[0..2],"expand_panic_ok":v[2..4],
+        serde_json::json!({"pipe_cases":pipe_cases,"declaration_maps":v[0]+v[1],"agree_no_yes":v[0..2],"expand_panic_ok":v[2..4],
         "browser_panic_ok":v[4..6],"measurements_per_kind":v[6],"suffix_invalid_valid":v[7..],
         "ratios_panic_ok":numbers[0..2],"decimal_panic_ok":numbers[2..],"sample_documents":counts[0],"threshold_documents":counts[1],"generated_nodes":counts[2],
         "percentage_fields":counts[3]})

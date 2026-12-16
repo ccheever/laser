@@ -3,13 +3,14 @@ import json
 import re
 from check import OUT, RUST, SRC, integrated_code, native, run, COMMANDS
 from overlay import install
+from linked import imports
 from workspace import tree, ARGS
 from pathlib import Path
 import os
 
 def build():
     source=OUT/'observations.lsrk'
-    source.write_text(integrated_code(['computed']))
+    source.write_text(imports(integrated=True)+integrated_code(['computed']))
     return native(source)
 
 def stage():

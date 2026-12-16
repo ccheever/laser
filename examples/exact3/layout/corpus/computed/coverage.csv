@@ -1,3 +1,3 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 layout/corpus/src/computed.rs,489,src,partial,2,names.lsrk computed.lsrk decimal.lsrk percentage.lsrk tracks.lsrk projection.lsrk rows.lsrk,K dispatches and formats all rows and checks percentage writers. Rust still supplies layout field banks and private percentage conversions and callback lifetimes. No live K style provider.
-layout/corpus/src/observe.rs,769,src,partial,2,observe.lsrk controls.lsrk,K schedules reads and constructs declaration and scroll controls and compares captures. Rust provides live styles and browser interactions. Missing pinned font blocks 18 ignored tests.
+layout/corpus/src/observe.rs,769,src,partial,2,observe.lsrk controls.lsrk declarations_index.lsrk session_driver.lsrk,K owns linked nodes and property spans and declaration indexing and the browser request lifecycle. Node::computed and Browser JSON and child pipes remain Rust. The 18 live browser cases require Chrome and Ahem.

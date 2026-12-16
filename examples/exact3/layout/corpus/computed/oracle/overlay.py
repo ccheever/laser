@@ -16,8 +16,10 @@ def adapter():
     return body+'mod packed { use crate::property; '+pack+'}\nmod decode {'+decode+'}\n'
 
 def install(src,original):
+    from transport import transport
+    (src/'observed_browser.rs').write_text(transport((original/'browser.rs').read_text()))
     main=src/'main.rs'
-    main.write_text(main.read_text()+'\n#[cfg(test)] mod lc_computed;\n')
+    main.write_text(main.read_text().replace('mod browser;', '#[cfg_attr(test, path="observed_browser.rs")] mod browser;')+'\n#[cfg(test)] mod lc_computed;\n')
     (src/'lc_computed.rs').write_text(adapter())
     s=(original/'computed.rs').read_text()
     readers=',\n'.join(f'(|b,t| crate::lc_computed::row({i},b,t)) as Read' for i in range(72))
@@ -44,7 +46,7 @@ pub static ROWS: std::sync::LazyLock<Vec<(&'static str,Read)>> = std::sync::Lazy
         'engine_rows':'crate::lc_computed::engine_rows(document)',
         'declared':'crate::lc_computed::declared(property)',
         'threshold':'crate::lc_computed::control(true,direction as u32,excess,cross)',
-        'direction_control':'''let docs:Vec<_>=(0..32).map(|i|crate::lc_computed::control(false,i,0,false)).collect();
+        'direction_control':'''let docs=crate::lc_computed::controls();
     let frames=browser.capture(&docs.iter().collect::<Vec<_>>()).unwrap();
     crate::lc_computed::direction(&docs,&frames,rule)''',
         'disagreements':'''let names=computed::names();

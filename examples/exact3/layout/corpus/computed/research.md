@@ -24,9 +24,10 @@ layout-dependent pointer casts cross the ABI.
 The production join uses unmodified base snapshot 007 fields, cursor,
 number, text and libm/integral. The local helpers in decimal.lsrk,
 projection.lsrk and tracks.lsrk supply the subset of typed style reading
-absent from the shared layout API. The four corpus copies are styles'
-name table, the shared reader dispatch, generator arena and engine
-overflow primitives. The full gate compares them with their owners by
+absent from the shared layout API. The remaining corpus copies are styles'
+name table and engine overflow primitives. The group now imports the
+lead's reader table, nodes, properties, declarations, keys and session
+directly. The base table supplies the shared key map. The full gate compares them with their owners by
 content. The original Rust tests and JSON vector recorder stay in the
 harness. No production computation reads Rust sources at build time.
 
@@ -89,8 +90,8 @@ stopped at its missing pinned Ahem font prerequisite.
 The 1,057 observations include 195 typed fields, 24 decimal cases,
 30 percentage controls, 86 declaration trees, 76 scroll trees, three
 direction rules, 144 diagnostics and the string and numeric probes.
-Eight additional K tests cover boundaries, ordering, misuse and failure.
-All 1,065 passed on optimized native, sanitizer, Pilot and Node Wasm.
+Eleven additional K tests cover boundaries, ordering, misuse and failure.
+All 1,068 passed on optimized native, sanitizer, Pilot and Node Wasm.
 The native differential adds one million cases each for agreement,
 repeat expansion, browser values, aspect ratios, border measurements,
 binary percentages and UTF-8 suffix classification. Of 20,000 authored
@@ -101,7 +102,7 @@ nodes and 64 projected declaration samples.
 The native check corrupts one generated binding result at a time,
 requires that the changed value reach the public adapter call, then
 requires failure when the call substitutes the unmodified Rust answer.
-All 16 entries refused the bypass. The first control corruption changed
+All 19 entries refused the bypass. The first control corruption changed
 an unused payload and produced `assertion left != right failed: bypass
 control`. Targeting the display tag exercised a real output. An earlier
 declaration check stopped at `unknown fixed string` for the named grid
@@ -116,12 +117,18 @@ after changes. Survivors prompted checks for truncated fr payloads,
 both grid separators, invalid UTF-8 labels and invalid direction bits.
 The last missed capacity case has exactly 21 bytes for the prefix and
 first auto track. Its rerun refused all four track mutations.
-The sample uses the compiler and joined production source hashes in
-evidence.json. Its generated replay, including the expanded vectors,
-has SHA-256 `739dbfed668a2f68e3c35d676f7764f9e600398c0e68c1feccb5e3d67f098f8c`.
-The sole remaining [equivalent mutation](mutation-survivors.tsv)
-changes the upper coefficient comparison. These samples do not prove
-every branch. Lean retains 492 native and 529 Wasm checks.
+The [run index](oracle/mutation-runs.json) gives the compiler, source,
+joined code, compressed vectors and final test helper hashes by row
+gate. Earlier samples for unchanged files are retained. The final
+test helpers include assertions added between individual sweeps.
+The two [equivalent mutations](mutation-survivors.tsv) affect the
+maximum coefficient and the ordering of distinct keys.
+
+The observation sweep also prompted short workspace checks, an empty
+payload at the exact end of a slice and the explicit session stop case.
+One out-of-range lookup mutant looped until interrupted. Filling unused
+directory entries with invalid IDs exposes that access immediately.
+The fresh rerun refused it. Lean retains 462 native and 500 Wasm checks.
 
 The paired Cargo result in [the report](REPORT.md) blocks rung 3.
 The real consumer only includes the lead's box page. Joined native
@@ -144,3 +151,27 @@ median peak resident sizes were 11,796,480 bytes. This includes process
 startup memory and the Rust caller. The shared machine produced a wide
 timing spread. This is a baseline for agreement only. I made no claim
 of allocation parity, end-to-end speed or readiness to replace Rust.
+
+
+## Shared observation modules
+
+The merged standalone library first failed with LSR0102 for
+`base_map_bytes`. The lead's new keys dependency required the unmodified
+snapshot 007 table module in the group manifest. For a copied mutation
+tree the driver resolves the same shared modules relative to the corpus
+root so that internal arena calls stay private on Wasm.
+
+The property and node arenas now build the parent, child and property
+spans before publication. K validates text spans and uses explicit
+adjacency and stack storage for the preorder walk. The declaration
+index was compared with Rust BTreeMap on one million generated inputs,
+including last-write replacement. The original collector lives in an
+ignored test whose body stays unchanged. Inputs are supplied spellings
+and full six-word payload descriptors from the styles transport.
+
+A scratch Browser overlay sends real spawn, write, line, close and wait
+results back through the shared session. A child process supplied a
+valid reply, invalid JSON and EOF. All three outcomes matched Rust.
+The first mock exited before the last request and could race a broken
+pipe against EOF. It now reads that request before exiting. None of
+these checks depends on Chrome. Pinned rendering still needs the font.

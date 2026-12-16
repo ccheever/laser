@@ -1,10 +1,11 @@
 from group import *
+from linked import imports
 from source import read
 from statistics import median
 
 def measure():
     source=OUT/'computed.lsrk'
-    source.write_text(production('computed'))
+    source.write_text(imports()+production('computed'))
     native(source)
     exe=compile_oracle('computed_bench',read('bench'),libraries=['computed'])
     # Isolate peak RSS from Cargo and rustc. One short-lived observer

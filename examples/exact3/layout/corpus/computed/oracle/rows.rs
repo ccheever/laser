@@ -7,14 +7,18 @@ use crate::{
 pub fn engine_rows(document: &Node) -> Vec<Vec<String>> {
     let mut nodes = vec![document];
     let mut counts = vec![];
+    let mut lengths = vec![];
+    let mut contents = Vec::new();
     while counts.len() < nodes.len() {
         let n = nodes[counts.len()];
         counts.push(n.children.len().try_into().unwrap());
+        lengths.push(n.text.len().try_into().unwrap());
+        contents.extend_from_slice(n.text.as_bytes());
         nodes.extend(n.children.iter());
     }
     let mut order = vec![0; 2 * nodes.len()];
-    let mut work = vec![0; order.len()];
-    let n = k::lc_observe_engine_rows(&counts, &mut work, &mut order).unwrap();
+    let mut work = vec![0; nodes.len()];
+    let n = k::lc_observe_engine_rows(&counts, &lengths, &contents, &mut work, &mut order).unwrap();
     let root = viewport().computed(Default::default(), &TextStyle::default(), Display::Block);
     let mut styles = vec![None; nodes.len()];
     let mut rows = Vec::new();
@@ -109,4 +113,43 @@ pub fn direction(
         2
     );
     (result[0] as usize, result[1] as usize)
+}
+
+pub fn controls() -> Vec<Node> {
+    let mut dst = [0; 32 * 128];
+    let mut ends = [0; 32];
+    let n = k::lc_observe_controls(&mut dst, &mut ends).unwrap();
+    let mut at = 0;
+    ends[..usize::try_from(n).unwrap()]
+        .iter()
+        .map(|&end| {
+            let doc = decode::read(None, &dst[at..end as usize], &mut 0);
+            at = end as usize;
+            doc
+        })
+        .collect()
+}
+
+pub fn declarations(entries: &[(&str, &Property)]) -> Vec<usize> {
+    let mut bytes = Vec::new();
+    let mut ends = Vec::new();
+    let mut fields = Vec::new();
+    let mut payload = Vec::new();
+    for (key, p) in entries {
+        bytes.extend_from_slice(key.as_bytes());
+        ends.push(bytes.len().try_into().unwrap());
+        fields.extend(packed::pack(p, &mut payload));
+    }
+    let mut slots = vec![0; 2 * entries.len()];
+    let mut dst = vec![0; entries.len()];
+    let n =
+        k::lc_observe_declarations(&bytes, &ends, &fields, &payload, &mut slots, &mut dst).unwrap();
+    dst[..usize::try_from(n).unwrap()]
+        .iter()
+        .map(|&i| i as usize)
+        .collect()
+}
+
+pub fn session(state: &mut [u64; 6], event: u32, failed: bool, size: u32) -> i32 {
+    k::lc_observe_session(event, 1, state[1], failed as u32, size, state).unwrap()
 }

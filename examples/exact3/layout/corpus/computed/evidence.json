@@ -4,7 +4,7 @@
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "compiler_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
-  "source_sha256": "f4a18efa1c807c691ce8ce5232fdae9bbac599cc91365e48299f4be7aba0b4cb",
+  "source_sha256": "7c4084a95005d28a532da3ac07f75445330d568e3fc8e1ff04520c545449ec31",
   "records": 1057,
   "commands": [
     "cargo test --target-dir $CARGO_TARGET_DIR/layout-corpus-oracle --no-run --bin exact-layout-corpus --release --locked --offline -p exact-layout-corpus --message-format=json",
@@ -50,10 +50,19 @@
     "$TMPDIR/computed_native control bypass",
     "$TMPDIR/computed_native direction",
     "$TMPDIR/computed_native direction bypass",
+    "$TMPDIR/computed_native controls",
+    "$TMPDIR/computed_native controls bypass",
+    "$TMPDIR/computed_native declarations",
+    "$TMPDIR/computed_native declarations bypass",
+    "$TMPDIR/computed_native session",
+    "$TMPDIR/computed_native session bypass",
     "laser test $TMPDIR/replay.lsrk --native-timeout-ms 3600000 --json",
     "laser build $TMPDIR/observations.lsrk --release --lean --static-lib $TMPDIR/native/libobservations.a --emit-abi $TMPDIR/native --json",
     "cargo test --offline --locked --release --no-fail-fast --target-dir $CARGO_TARGET_DIR/layout-corpus-oracle -p exact-layout-corpus -p exact-layout-parity -- --test-threads=2",
-    "cargo test --offline --locked --release --no-fail-fast --target-dir $TMPDIR/adapter-target -p exact-layout-corpus -p exact-layout-parity -- --test-threads=2"
+    "cargo test --offline --locked --release --no-fail-fast --target-dir $TMPDIR/adapter-target -p exact-layout-corpus -p exact-layout-parity -- --test-threads=2",
+    "laser test $TMPDIR/replay.lsrk --native-timeout-ms 3600000 --json",
+    "laser build $TMPDIR/wasmcheck.lsrk --release --lean --target=wasm32 -o $TMPDIR/wasmcheck.wasm --json",
+    "node oracle/wasm.js $TMPDIR/wasmcheck.wasm"
   ],
   "rung": 2,
   "replay": {
@@ -62,20 +71,20 @@
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 1065,
+    "passed": 1068,
     "failed": 0
   },
   "native": {
-    "approved": 1146,
-    "total": 1638,
-    "residual": 492
+    "approved": 1230,
+    "total": 1692,
+    "residual": 462
   },
   "wasm32": {
-    "approved": 2428,
-    "total": 2957,
-    "residual": 529
+    "approved": 2569,
+    "total": 3069,
+    "residual": 500
   },
-  "wasm_tests": 1065,
+  "wasm_tests": 1068,
   "differential": {
     "agree_no_yes": [
       466451,
@@ -89,6 +98,7 @@
       13792,
       6208
     ],
+    "declaration_maps": 1000000,
     "expand_panic_ok": [
       176421,
       823579
@@ -96,6 +106,7 @@
     "generated_nodes": 1771,
     "measurements_per_kind": 1000000,
     "percentage_fields": 131072,
+    "pipe_cases": 3,
     "ratios_panic_ok": [
       2039,
       997961
@@ -122,7 +133,10 @@
       "compare",
       "declared",
       "control",
-      "direction"
+      "direction",
+      "controls",
+      "declarations",
+      "session"
     ]
   },
   "mutations": {
@@ -133,7 +147,7 @@
         "pilot"
       ],
       "passed": 0,
-      "failed": 31
+      "failed": 34
     },
     "cases": {
       "precision": {
@@ -245,14 +259,14 @@
         "entry": "test_lc_fault_17"
       },
       "declared": {
-        "was": "dst[at+1]=1",
-        "became": "dst[at+1]=0",
+        "was": "dst[at]=as_i32(depth)",
+        "became": "dst[at]=0",
         "witness": "test_lc_computed_730",
         "entry": "test_lc_fault_18"
       },
       "scroll case": {
-        "was": "width: 150",
-        "became": "width: 151",
+        "was": "a: 150",
+        "became": "a: 151",
         "witness": "test_lc_computed_860",
         "entry": "test_lc_fault_19"
       },
@@ -269,8 +283,8 @@
         "entry": "test_lc_fault_21"
       },
       "preorder": {
-        "was": "start+children[id]-1-j",
-        "became": "start+j",
+        "was": "row.child_first+row.child_count-1-j",
+        "became": "row.child_first+j",
         "witness": "test_lc_observe_order",
         "entry": "test_lc_fault_22"
       },
@@ -310,17 +324,35 @@
         "witness": "test_lc_computed_limits",
         "entry": "test_lc_fault_28"
       },
+      "declaration replace": {
+        "was": "last[id]=i",
+        "became": "last[id]=0",
+        "witness": "test_lc_observe_index",
+        "entry": "test_lc_fault_29"
+      },
+      "stale event": {
+        "was": "state[0]!=job or state[1]!=sequence",
+        "became": "state[0]!=job and state[1]!=sequence",
+        "witness": "test_lc_observe_session",
+        "entry": "test_lc_fault_30"
+      },
+      "split utf8": {
+        "was": "!=as_u64(lengths[i])",
+        "became": "==as_u64(lengths[i])",
+        "witness": "test_lc_observe_text",
+        "entry": "test_lc_fault_31"
+      },
       "truncated fr": {
         "was": "if cursor>=f.len: return -6",
         "became": "if cursor>f.len: return -6",
         "witness": "test_lc_computed_track_edges",
-        "entry": "test_lc_fault_29"
+        "entry": "test_lc_fault_32"
       },
       "label utf8": {
         "was": "as_u64(label.len) or base_validate(a)",
         "became": "as_u64(label.len) and base_validate(a)",
         "witness": "test_lc_observe_limits",
-        "entry": "test_lc_fault_30"
+        "entry": "test_lc_fault_33"
       }
     }
   },
@@ -329,11 +361,10 @@
     "computed/vendor/base/fields.lsrk": "007",
     "computed/vendor/base/libm/integral.lsrk": "007",
     "computed/vendor/base/number.lsrk": "007",
+    "computed/vendor/base/table.lsrk": "007",
     "computed/vendor/base/text.lsrk": "007",
     "computed/vendor/corpus/keywords.lsrk": "styles/names",
-    "computed/vendor/corpus/readers.lsrk": "shared/readers",
-    "computed/vendor/corpus/engine.lsrk": "engine/engine",
-    "computed/vendor/corpus/arena.lsrk": "generator/arena"
+    "computed/vendor/corpus/engine.lsrk": "engine/engine"
   },
   "vectors": {
     "decimal": 24,
@@ -353,9 +384,9 @@
   "vector_sha256": "b5ed5c4d82597f568a4cf3663dffb0d6240931f25735897ee1d3c88bec00e0db",
   "rung3": {
     "native": {
-      "approved": 1587,
-      "total": 2311,
-      "residual": 724
+      "approved": 1646,
+      "total": 2325,
+      "residual": 679
     },
     "stock": {
       "exit": 101,

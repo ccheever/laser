@@ -83,3 +83,19 @@ interface uses lc_read_columns and row IDs and never stores pointers.
 The overlay builds a lazy table of forwarding functions for the original
 tests. A public typed style view from the provider would also eliminate
 the need to use named Debug fields for the hidden percentage words.
+
+## Shared imports and limits
+
+For observe.rs (769 lines), the controller now owns the browser
+request sequence. Chrome and Ahem remain unavailable and the live
+style call still requires Node::computed. A separate scale limit is
+reproducible with `laser check repro/arena-budget.lsrk`.
+
+```text
+[LSR0105] Error line 7:2 (102..142): arena byte budget: expected `u32`, found `u64`
+```
+
+A 44-byte LcNode arena can hold 97,612,893 nodes in one such budget.
+The K walk checks the multiplication before allocating. A paged arena
+or a u64 byte budget would retain the full u32 ID range. See NOTES.md
+for the exact provider requests. No compiler files were changed.

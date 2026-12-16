@@ -15,7 +15,8 @@ Both compile exclusively in the test configuration. Both remain partial.
 K dispatches all 72 computed rows and four border companions. It
 renders typed lengths, grid tracks, alignments, text and percentages,
 normalizes browser values, schedules parent reads, builds declaration
-and scroll controls and compares observations. The adapter still
+and scroll controls and compares observations. It now owns property,
+node and declaration storage and directs browser session transitions. The adapter still
 packs live layout fields, converts private percentage words, manages
 the Rust callbacks and invokes Node::computed and Browser.
 
@@ -28,22 +29,23 @@ fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f and rustc 1.100.1.
 ## Results
 
 * 1,057 regenerated reference records matched the committed vectors.
-  With eight K boundary and misuse tests, all 1,065 passed on each of
+  With eleven K boundary and misuse tests, all 1,068 passed on each of
   optimized native, ASan/UBSan, Pilot and Node Wasm.
-* Lean approved 1,146 of 1,638 native sites with 492 residual and
-  2,428 of 2,957 Wasm replay sites with 529 residual.
+* Lean approved 1,230 of 1,692 native sites with 462 residual and
+  2,569 of 3,069 Wasm replay sites with 500 residual.
 * Native grammar and numeric probes ran a million inputs in each of
   seven categories plus 20,000 authored decimals. The adapter agreed
   on 131,072 writer fields, 1,771 generated nodes, 64 projected
-  declaration samples and 44 threshold trees.
-* The gate refused all 31 seeded K faults and 16 adapter bypasses.
-  The separate kmutate sample refused 35 of 36 faults, four sampled
-  per file. One equivalent upper-bound comparison survived. The proof
+  declaration samples, 44 threshold trees, one million declaration
+  maps and three child process reply cases.
+* The gate refused all 34 seeded K faults and 19 adapter bypasses.
+  The separate kmutate sample refused 42 of 44 faults, four sampled
+  per file. Two equivalent comparisons survived. The analysis
   is in mutation-survivors.tsv and the sample is in oracle/mutation-sample.tsv.
-* The lead's `./check.sh joined` passed on a scratch copy of the
+* Before this merge the lead's `./check.sh joined` passed on a scratch copy of the
   corpus with 16 groups, 157 sources and 28 record imports. The lead's
   files and previous evidence were left in place.
-* The repository check passed all 22 caps tests, issue formatting
+* The pre-merge repository check passed all 22 caps tests, issue formatting
   and validation of 2,305 references in 337 LLP documents and the
   wider source tree. No reference was left unchecked.
 * Seven alternating agreement pairs after warmup measured a median
