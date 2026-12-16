@@ -252,3 +252,32 @@ The declarations are in host_edits/style.lsrk and hosting/operations.lsrk.
 The required carriers, transport and origin modules together build on
 both targets. See oracle/joined-all.json and oracle/joined.json for
 the full failure and the dependency build respectively.
+
+## Audit regressions and current proof counts
+
+The updated native and Wasm origin checks approve 145 of 234
+sites each, with 89 remaining checked at runtime. The earlier
+105 of 132 applied to the pre-audit scanner and providers.
+The dependency join now contains three groups, so its totals
+cannot be compared directly to the earlier fourteen-group build.
+
+The first full audit run stopped at generate.rs on an input
+ending immediately after the exponent marker.
+
+```text
+left: "invalid number at line 1 column 41"
+right: "EOF while parsing a value at line 1 column 41"
+```
+
+The focused replay failed on the same prefix. During that red
+test the sweep refused to seed a file.
+
+```text
+kmutate: the command does not pass on the unchanged copy (exit 1 after 12 s); nothing was seeded
+AssertionError: reading
+```
+
+The final-page rule now handles EOF after a minus sign, decimal
+point, exponent marker or exponent sign. The original prefix and
+its neighboring cases are in test_ses_origin_paged_errors. The
+repaired paged generator and portable replay pass.

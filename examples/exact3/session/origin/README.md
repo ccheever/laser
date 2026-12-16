@@ -128,7 +128,7 @@ and [blockers](BLOCKERS.md) preserves examples from the failing controls.
 
 | Scaffolding, excluded from the port | Physical lines |
 | --- | ---: |
-| check.sh and top-level oracle Rust, Python, K and JavaScript | 1,408 |
+| check.sh and top-level oracle Rust, Python, K and JavaScript | 1,495 |
 | oracle/adapter Rust probes, ABI glue, instrumentation and Python harness | 1,143 |
 | Unchanged engine/origin-start Rust bridge in vendor/ost/adapter | 1,152 |
 

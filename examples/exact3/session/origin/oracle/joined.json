@@ -207,17 +207,17 @@
     "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
     "types.lsrk": "e12aff96f27d3abc1c80ae6b9c87a86b95a9b7ffde2e69e8572a34a5b38fd9e2"
   },
-  "sha256": "8abbe50fd2d034695a0b13e08ffcf8fabe067676a1185d04ffae74d194c81d51",
+  "sha256": "64acf92c4b6537aaffaf5e51b77725c062a31105666791d781a89e537ad57de7",
   "native64": {
     "approved": 420,
-    "residual": 295
+    "residual": 296
   },
   "wasm32": {
     "approved": 420,
-    "residual": 295
+    "residual": 296
   },
   "artifacts": {
-    "libsession.a": 240128,
-    "session.wasm": 205808
+    "libsession.a": 239944,
+    "session.wasm": 205836
   }
 }
