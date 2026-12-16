@@ -3,7 +3,7 @@ from pathlib import Path
 import shutil
 
 
-def install_table(state, directory, replace):
+def install_table(state, directory, replace, *, session_abi=False):
     shutil.copyfile(Path(__file__).with_name("timer_bridge.rs"), directory / "timer_bridge.rs")
     timers = directory / "timers.rs"
 
@@ -89,4 +89,32 @@ pub(super) fn apply(timers: &mut [TimerSlot], updates: port::TimerBatch) {
     result
 }
 
+""")
+
+    # The standalone clock library supplies the prefix writer. The
+    # whole session can also encode the typed ActionError detail.
+    if not session_abi:
+        return
+    shutil.copyfile(Path(__file__).with_name("timer_wire.rs"), directory / "timer_wire.rs")
+    replace(timers, "        .map_err(|e| {\n            let detail = format!(", "    apply(&mut state.timers, pending);",
+            "        .map_err(timer_boot_error)?;\n")
+    with timers.open("a") as out:
+        out.write("""
+type TimerActionError = ActionError;
+include!("timer_wire.rs");
+
+fn timer_boot_error(error: ActionError) -> String {
+    let (words, text) = timer_wire(&error);
+    let mut dst = vec![0; 128];
+    loop {
+        let n = k::cp_timer_boot_error(&words, text.as_bytes(), &mut dst).unwrap();
+        if n == u32::MAX - 2 {
+            dst.resize(dst.len() * 2, 0);
+            continue;
+        }
+        assert!(n as usize <= dst.len());
+        dst.truncate(n as usize);
+        return String::from_utf8(dst).unwrap();
+    }
+}
 """)

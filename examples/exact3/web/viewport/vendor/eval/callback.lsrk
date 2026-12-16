@@ -38,7 +38,7 @@ fn ce_callback(edit f: CeFrame, edit mem: Slice[u32], edit h: Slice[u8], edit w:
 		return 0
 	let c=f.cp
 	if arg<as_u64(f.next) or (c>f.limit*2 and arg>ce_callback_end(mem:, cp: c)):
-		f.detail=ce_wire(steps:, next: ce_cursor(arg), end: f.end)
+		if not ce_wire(steps:, next: ce_cursor(arg), edit f:): return 26
 		return 9
 	if f.sp==f.base: return 2
 	let source=mem[f.sp-1]
@@ -68,7 +68,9 @@ fn ce_callback(edit f: CeFrame, edit mem: Slice[u32], edit h: Slice[u8], edit w:
 
 fn ce_resume(edit f: CeFrame, edit mem: Slice[u32], edit h: Slice[u8], edit w: CeWriter, steps: Slice[u64]) -> u32:
 	let c=f.cp-CE_CALLBACK_WORDS
-	f.pc=as_u64(ce_wire(steps:, next: f.next, end: f.end))
+	let end=f.next
+	if not ce_wire(steps:, next: end, edit f:): return 26
+	f.pc=as_u64(f.detail)
 	if f.sp!=f.base+1 or f.lp!=mem[c+4]+2: return 1
 	f.pc=as_u64(mem[c+5])|(as_u64(mem[c+13])<<32)
 	f.op=mem[c+9]

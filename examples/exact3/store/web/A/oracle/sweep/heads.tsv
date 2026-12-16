@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+heads.lsrk	17	1	length!=28672	false	refused	2	if length!=28672: return SW_BAD_LENGTH
+heads.lsrk	17	1	length!=28672	true	refused	2	if length!=28672: return SW_BAD_LENGTH
+heads.lsrk	27	1	<	<=	refused	1	for i in 0..<units:
+heads.lsrk	29	1	!=	==	refused	2	if version!=SW_NONE and version!=SW_VERSION: return SW_UNSUPPORTED+version
+heads.lsrk	29	1	!=	==	refused	2	if version!=SW_NONE and version!=SW_VERSION: return SW_UNSUPPORTED+version
+heads.lsrk	34	1	epoch==SW_MAX	true	refused	2	if epoch==SW_MAX: return SW_MAX_EPOCH
+heads.lsrk	34	1	epoch==SW_MAX	false	refused	3	if epoch==SW_MAX: return SW_MAX_EPOCH
+heads.lsrk	57	1	<	<=	refused	1	for i in 3..<7:
+heads.lsrk	61	1	not sw_synced(b:, i: newest)	false	refused	2	if not sw_synced(b:, i: newest):
+heads.lsrk	61	1	not	(removed)	refused	2	if not sw_synced(b:, i: newest):
+heads.lsrk	65	1	found==SW_NONE	true	refused	3	if found==SW_NONE:
+heads.lsrk	65	1	==	!=	refused	2	if found==SW_NONE:
+heads.lsrk	70	1	<	<=	refused	1	for i in 3..<7:
+heads.lsrk	71	1	g[i]==0 or not sw_synced(b:, i:)	true	refused	2	if g[i]==0 or not sw_synced(b:, i:): continue
+heads.lsrk	71	1	==	!=	refused	2	if g[i]==0 or not sw_synced(b:, i:): continue
+heads.lsrk	71	1	not	(removed)	refused	2	if g[i]==0 or not sw_synced(b:, i:): continue
+heads.lsrk	75	1	sw_member(b:, i:, field:)!=sw_member(b:, i: newest, field:)	false	refused	3	if sw_member(b:, i:, field:)!=sw_member(b:, i: newest, field:): return SW_UNEQUAL_ENDS
+heads.lsrk	85	1	<	<=	refused	1	for i in 0..<3:
+heads.lsrk	86	1	g[i]<=best	true	refused	2	if g[i]<=best: continue
+heads.lsrk	88	1	!=	==	refused	2	if g[j]!=0 and sw_member(b:, i: j, field: 152)==g[i]:
+heads.lsrk	100	1	true	false	refused	2	if g[i]==g[j]: return true
+heads.lsrk	101	1	false	true	refused	2	return false
+heads.lsrk	110	1	status!=0	true	refused	2	if status!=0: return status
+heads.lsrk	110	1	status!=0	false	refused	2	if status!=0: return status
+heads.lsrk	111	1	<	<=	refused	2	if dst.len<7 or rule>3: return SW_NONE
+heads.lsrk	111	1	dst.len<7 or rule>3	false	refused	2	if dst.len<7 or rule>3: return SW_NONE
+heads.lsrk	121	1	i<SW_HEADS	false	refused	2	if i<SW_HEADS:
+heads.lsrk	122	1	not sw_slot_valid(b: unit, head: false)	true	refused	3	if not sw_slot_valid(b: unit, head: false): continue
+heads.lsrk	123	1	true	false	refused	2	if sw_u64_at(b: unit, pos: 16)!=lo or sw_u64_at(b: unit, pos: 24)!=hi: wrong=true
+heads.lsrk	123	1	or	and	refused	2	if sw_u64_at(b: unit, pos: 16)!=lo or sw_u64_at(b: unit, pos: 24)!=hi: wrong=true
+heads.lsrk	124	1	root==SW_NONE or generation>=g[root]	true	refused	3	if root==SW_NONE or generation>=g[root]: root=i
+heads.lsrk	126	1	rule==2 and i!=3	false	refused	2	if rule==2 and i!=3: continue
+heads.lsrk	127	1	not sw_is_head(b: unit, lo:, hi:)	true	refused	2	if not sw_is_head(b: unit, lo:, hi:): continue
+heads.lsrk	128	1	>=	>	refused	2	if generation>=view[5]:
+heads.lsrk	128	1	generation>=view[5]	true	refused	2	if generation>=view[5]:
+heads.lsrk	135	1	rule!=1 and sw_same_generation(g: g.as_slice(), start: 3, end: 7)	true	refused	2	if rule!=1 and sw_same_generation(g: g.as_slice(), start: 3, end: 7): return SW_TWINS
+heads.lsrk	137	1	sw_member(b:, i: newest, field: 152)>g[root]	false	refused	2	if sw_member(b:, i: newest, field: 152)>g[root]: return SW_ABOVE
+heads.lsrk	139	1	error!=0	false	refused	2	if error!=0: return error
+heads.lsrk	145	1	bad!=0	false	refused	3	if bad!=0: return bad
+heads.lsrk	148	1	>=	>	refused	2	if dst.len>=182 and g[i]!=0:

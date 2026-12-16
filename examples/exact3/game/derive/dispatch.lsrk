@@ -1,0 +1,8 @@
+@export_abi
+pub fn gdr_slot(edit rows: Slice[GdrSlot], at: u32, retired: Slice[u32], explicit, defaulted, owned, checked: bool, value: u32) -> GdrLayout:
+	return gdr_resolve_slot(edit rows:, at:, retired:, explicit:, defaulted:, owned:, checked:, value:)
+
+@export_abi
+pub fn gdr_calls(flags: Slice[u8], planned: bool, edit calls: Slice[GdrCall]) -> u32:
+	if calls.len<flags.len: return 4294967295
+	return gdr_fill_calls(flags:, planned:, edit calls:)

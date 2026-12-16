@@ -1,0 +1,172 @@
+// Fields carry layout/api discriminants, unmodified binary32 bits and
+// raw layout units. Explicitly read the sides and duplicate wrap rows
+// independently of the declaration writer.
+fn lcm_choice(list: Slice[u8], tag: u32, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var at: u32=0
+	var ordinal: u32=0
+	for i in 0..<list.len:
+		if list[i]==124:
+			if ordinal==tag: return lcm_copy(s: list.tail(at).take(i-at), edit dst:)
+			at=i+1
+			ordinal+=1
+	if tag!=ordinal: return -6
+	return lcm_copy(s: list.tail(at), edit dst:)
+
+fn lcm_keyword(kind, tag: u32, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var pos: FixedArray[u32, 2]=fixed_new()
+	if lcs_keyword(k: as_i32(kind), t: as_i32(tag), edit dst:, edit pos: pos.as_mut_slice()): return as_i64(pos[0])
+	if pos[1]!=0: return -1
+	return -6
+
+fn lcm_suffix(n: i64, suffix: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if n<0: return n
+	if lcm_copy(s: suffix, edit dst: dst.tail_mut(as_u32(n)))<0: return -1
+	return n+as_i64(suffix.len)
+
+fn lcm_float(bits: u32, suffix: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	let n=base_display(bits: as_u64(bits), single: true, json: false, edit dst:)
+	return lcm_suffix(n:, suffix:, edit dst:)
+
+fn lcm_length(field: Slice[u32], maximum: bool, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if field.len<4: return -6
+	let tag=field[0]
+	let v=field[1]
+	if tag==0:
+		if maximum: return lcm_copy(s: b"none", edit dst:)
+		return lcm_copy(s: b"auto", edit dst:)
+	if tag==1: return lcm_float(bits: v, suffix: b"px", edit dst:)
+	if tag==2: return lc_computed_measurement(bits: v, percent: true, edit dst:)
+	if tag==3:
+		let n=lc_computed_decimal(lo: v, hi: field[2], exponent: as_i32(field[3]), edit dst:)
+		return lcm_suffix(n:, suffix: b"%", edit dst:)
+	if tag==4:
+		if lcm_copy(s: b"calc(", edit dst:)<0: return -1
+		let n=base_digits(bits: as_u64(v), is_signed: false, edit dst: dst.tail_mut(5))
+		if n<0: return -1
+		return lcm_suffix(n: n+5, suffix: b")", edit dst:)
+	if tag==5: return lcm_choice(list: b"min-content|max-content|fit-content|stretch|content", tag: v, edit dst:)
+	return -6
+
+fn lcm_alignment(tag, arg: u32, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if tag>5 or (tag>1 and arg>1): return -6
+	var start: u32=0
+	if tag==1 or (tag>1 and arg==1):
+		if lcm_copy(s: b"safe ", edit dst:)<0: return -1
+		start=5
+	var n: i64=0
+	if tag<2:
+		n=lcm_keyword(kind: 40, tag: arg, edit dst: dst.tail_mut(start))
+	else:
+		n=lcm_choice(list: b"self-start|self-end|left|right", tag: tag-2, edit dst: dst.tail_mut(start))
+	if n<0: return n
+	return n+as_i64(start)
+
+// The private AspectRatio only supplies Debug. Its exponent digits also
+// form terms according to the original scanner, and signs are separators.
+fn lcm_ratio(debug: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if debug.len==0: return lcm_copy(s: b"auto", edit dst:)
+	if base_validate(debug)!=as_u64(debug.len): return -5
+	var at: u32=0
+	var cursor: u32=0
+	var value: FixedArray[u64, 1]=fixed_new()
+	while at<debug.len:
+		let start=at
+		while at<debug.len:
+			let c=debug[at]
+			if c!=46 and (c<48 or c>57): break
+			at+=1
+		if at>start and base_float(s: debug.tail(start).take(at-start), single: true, edit dst: value.as_mut_slice())==0:
+			let n=lcm_float(bits: as_u32(value[0]), suffix: b"", edit dst: dst.tail_mut(cursor))
+			if n<0: return -1
+			if cursor!=0: return as_i64(cursor)+n
+			if lcm_copy(s: b" / ", edit dst: dst.tail_mut(as_u32(n)))<0: return -1
+			cursor=as_u32(n)+3
+		if at<debug.len: at+=1
+	if cursor==0: return -8
+	return -9
+
+@export_abi
+pub fn lc_computed_field(row: u32, f: Slice[u32], debug: Slice[u8], edit stack: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if row==48: return lcm_ratio(debug:, edit dst:)
+	if f.len==0: return -6
+	let x=f[0]
+	if row<=1 or row==32 or row==33 or row==38 or row==39: return lcm_keyword(kind: row, tag: x, edit dst:)
+	if row==2: return lcm_keyword(kind: 3, tag: x, edit dst:)
+	if row==3: return lcm_choice(list: b"horizontal-tb|vertical-rl|vertical-lr|sideways-rl|sideways-lr", tag: x, edit dst:)
+	if row==4: return lcm_choice(list: b"normal|embed|isolate|bidi-override|isolate-override|plaintext", tag: x, edit dst:)
+	if row==5: return lcm_keyword(kind: 4, tag: x, edit dst:)
+	if row==6: return lcm_choice(list: b"none|left|right|inline-start|inline-end", tag: x, edit dst:)
+	if row==7: return lcm_choice(list: b"none|left|right|both|inline-start|inline-end", tag: x, edit dst:)
+	if (row>=8 and row<=21) or (row>=26 and row<=29) or row==36 or row==46 or row==47:
+		return lcm_length(field: f, maximum: row==12 or row==13, edit dst:)
+	if (row>=22 and row<=25) or row==66 or row==67: return lc_computed_measurement(bits: x, percent: false, edit dst:)
+	if row==30 or row==31: return lcm_keyword(kind: 27, tag: x, edit dst:)
+	if row==34 or row==35: return lcm_float(bits: x, suffix: b"", edit dst:)
+	if row==37: return base_digits(bits: as_u64(as_i64(as_i32(x))), is_signed: true, edit dst:)
+	if row==41: return lcm_keyword(kind: 40, tag: x, edit dst:)
+	if row==43: return lcm_keyword(kind: 41, tag: x, edit dst:)
+	if row==40 or row==42 or row==44 or row==45:
+		if f.len<2: return -6
+		return lcm_alignment(tag: x, arg: f[1], edit dst:)
+	if row>=49 and row<=52: return lcm_template(automatic: row>=51, f:, edit stack:, edit dst:)
+	if row==53:
+		if f.len<2 or f[1]>1: return -6
+		let n=lcm_keyword(kind: 63, tag: x, edit dst:)
+		if f[1]==0: return n
+		return lcm_suffix(n:, suffix: b" dense", edit dst:)
+	if row>=54 and row<=57:
+		if x==0: return lcm_copy(s: b"auto", edit dst:)
+		if f.len<2 or x>2: return -6
+		if x==1: return base_digits(bits: as_u64(as_i64(as_i32(f[1]))), is_signed: true, edit dst:)
+		if lcm_copy(s: b"span ", edit dst:)<0: return -1
+		let n=base_digits(bits: as_u64(f[1]), is_signed: false, edit dst: dst.tail_mut(5))
+		if n<0: return -1
+		return n+5
+	if row==58: return lcm_float(bits: x, suffix: b"px", edit dst:)
+	if row==59: return base_digits(bits: as_u64(x), is_signed: false, edit dst:)
+	if row==60:
+		if x==0: return lcm_copy(s: b"normal", edit dst:)
+		if x!=1 or f.len<2: return -6
+		return lc_computed_measurement(bits: f[1], percent: false, edit dst:)
+	if row>=61 and row<=64: return lcm_keyword(kind: row+19, tag: x, edit dst:)
+	if row==65: return lcm_choice(list: b"auto|auto|balance", tag: x, edit dst:)
+	if row==68: return lcm_choice(list: b"auto|loose|normal|strict|anywhere", tag: x, edit dst:)
+	if row==69: return lcm_choice(list: b"normal|break-all|keep-all|break-word", tag: x, edit dst:)
+	if row==70: return lcm_choice(list: b"normal|break-word|anywhere", tag: x, edit dst:)
+	if row==71:
+		if x==8:
+			let n=lcm_length(field: f.tail(1), maximum: false, edit dst:)
+			if n== -7: return -1001
+			return n
+		return lcm_choice(list: b"baseline|sub|super|top|text-top|middle|bottom|text-bottom", tag: x, edit dst:)
+	return -6
+
+// Both banks hold word offsets into one payload. Each offset points at a
+// word count followed by exactly that field. Publish all end offsets together.
+@export_abi
+pub fn lc_computed_engine(boxes, text, data: Slice[u32], debug: Slice[u8], edit stack: Slice[u32], edit ends: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if boxes.len!=57 or text.len!=15: return -6
+	var ids: FixedArray[u32, 72]=fixed_new()
+	if ends.len<72: return -1
+	if not lc_read_columns(boxes:, text:, edit dst: ids.as_mut_slice()): return -6
+	var at: u32=0
+	for i in 0..<72:
+		let p=ids[i]
+		if p>=data.len or data[p]>=data.len-p: return -6
+		let n=lc_computed_field(row: i, f: data.tail(p+1).take(data[p]), debug:, edit stack:, edit dst: dst.tail_mut(at))
+		// Encode the exact failing LengthValue word in the refusal itself.
+		if n== -7: return -1001-as_i64(p)
+		if n<= -1000: return n-1-as_i64(p)
+		if n<0: return n
+		at+=as_u32(n)
+		ends[i]=at
+	return as_i64(at)

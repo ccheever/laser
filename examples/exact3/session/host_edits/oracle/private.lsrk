@@ -11,20 +11,39 @@ pub fn test_ses_host_refusal_edges() -> bool:
 	return true
 
 pub fn test_ses_host_splice_edges() -> bool:
-	var dst: FixedArray[u8,66]=fixed_new()
+	var dst: FixedArray[u8,64]=fixed_new()
+	var old: FixedArray[u8,2]=fixed_new()
+	var new: FixedArray[u8,1]=fixed_new()
 	if ses_host_design(before:b"\xff",after:b"")!=18446744073709551615: return false
 	if ses_host_design(before:b"",after:b"\xff")!=18446744073709551615: return false
-	if ses_host_splice(before:b"a",after:b"b",start:0,end:1,edit dst:dst.as_mut_slice().take_mut(65))!=-1: return false
-	if ses_host_splice(before:b"a",after:b"b",start:0,end:1,edit dst:dst.as_mut_slice())!=66: return false
-	if dst[64]!=97 or dst[65]!=98: return false
-	if ses_host_splice(before:b"a",after:b"b",start:1,end:0,edit dst:dst.as_mut_slice())!=-2: return false
-	if ses_host_splice(before:b"a",after:b"b",start:0,end:2,edit dst:dst.as_mut_slice())!=-2: return false
-	if ses_host_splice(before:b"a",after:b"",start:0,end:0,edit dst:dst.as_mut_slice())!=-2: return false
-	if ses_host_splice(before:b"a",after:b"",start:1,end:1,edit dst:dst.as_mut_slice())!=-2: return false
-	if ses_host_splice(before:b"\xff",after:b"",start:0,end:1,edit dst:dst.as_mut_slice())!=-2: return false
-	if ses_host_splice(before:b"",after:b"\xff",start:0,end:0,edit dst:dst.as_mut_slice())!=-2: return false
-	if ses_host_splice(before:b"\xc3\xa9",after:b"aa",start:1,end:2,edit dst:dst.as_mut_slice())!=-2: return false
-	if ses_host_splice(before:b"\xc3\xa9",after:b"aa",start:0,end:1,edit dst:dst.as_mut_slice())!=-2: return false
-	if ses_host_splice(before:b"aa",after:b"\xc3\xa9",start:1,end:2,edit dst:dst.as_mut_slice())!=-2: return false
-	if ses_host_splice(before:b"aa",after:b"\xc3\xa9",start:0,end:1,edit dst:dst.as_mut_slice())!=-2: return false
+	if ses_host_splice(before:b"a",after:b"b",captured:b"",use_capture:false,start:0,end:1,edit digest:dst.as_mut_slice().take_mut(63),edit was:old.as_mut_slice(),edit replacement:new.as_mut_slice())!=-1: return false
+	if ses_host_splice(before:b"a",after:b"b",captured:b"",use_capture:false,start:0,end:1,edit digest:dst.as_mut_slice(),edit was:old.as_mut_slice(),edit replacement:new.as_mut_slice())!=66: return false
+	if old[0]!=97 or new[0]!=98: return false
+	if ses_host_splice(before:b"a",after:b"b",captured:b"xy",use_capture:true,start:0,end:1,edit digest:dst.as_mut_slice(),edit was:old.as_mut_slice(),edit replacement:new.as_mut_slice())!=67: return false
+	if old[0]!=120 or old[1]!=121: return false
+	if ses_host_splice(before:b"a",after:b"b",captured:b"xy",use_capture:true,start:0,end:1,edit digest:dst.as_mut_slice(),edit was:old.as_mut_slice().take_mut(1),edit replacement:new.as_mut_slice())!=-1: return false
+	if ses_host_splice(before:b"a",after:b"b",captured:b"xy",use_capture:true,start:0,end:1,edit digest:dst.as_mut_slice(),edit was:old.as_mut_slice(),edit replacement:new.as_mut_slice().take_mut(0))!=-1: return false
+	if ses_host_splice(before:b"a",after:b"b",captured:b"\xff",use_capture:true,start:0,end:1,edit digest:dst.as_mut_slice(),edit was:old.as_mut_slice(),edit replacement:new.as_mut_slice())!=-2: return false
+	if ses_host_splice(before:b"a",after:b"b",captured:b"",use_capture:false,start:1,end:0,edit digest:dst.as_mut_slice(),edit was:old.as_mut_slice(),edit replacement:new.as_mut_slice())!=-2: return false
+	if ses_host_splice(before:b"a",after:b"b",captured:b"",use_capture:false,start:0,end:2,edit digest:dst.as_mut_slice(),edit was:old.as_mut_slice(),edit replacement:new.as_mut_slice())!=-2: return false
+	if ses_host_splice(before:b"a",after:b"",captured:b"",use_capture:false,start:0,end:0,edit digest:dst.as_mut_slice(),edit was:old.as_mut_slice(),edit replacement:new.as_mut_slice())!=-2: return false
+	if ses_host_splice(before:b"a",after:b"",captured:b"",use_capture:false,start:1,end:1,edit digest:dst.as_mut_slice(),edit was:old.as_mut_slice(),edit replacement:new.as_mut_slice())!=-2: return false
+	if ses_host_splice(before:b"\xff",after:b"",captured:b"",use_capture:false,start:0,end:1,edit digest:dst.as_mut_slice(),edit was:old.as_mut_slice(),edit replacement:new.as_mut_slice())!=-2: return false
+	if ses_host_splice(before:b"",after:b"\xff",captured:b"",use_capture:false,start:0,end:0,edit digest:dst.as_mut_slice(),edit was:old.as_mut_slice(),edit replacement:new.as_mut_slice())!=-2: return false
+	if ses_host_splice(before:b"\xc3\xa9",after:b"aa",captured:b"",use_capture:false,start:1,end:2,edit digest:dst.as_mut_slice(),edit was:old.as_mut_slice(),edit replacement:new.as_mut_slice())!=-2: return false
+	if ses_host_splice(before:b"\xc3\xa9",after:b"aa",captured:b"",use_capture:false,start:0,end:1,edit digest:dst.as_mut_slice(),edit was:old.as_mut_slice(),edit replacement:new.as_mut_slice())!=-2: return false
+	if ses_host_splice(before:b"aa",after:b"\xc3\xa9",captured:b"",use_capture:false,start:1,end:2,edit digest:dst.as_mut_slice(),edit was:old.as_mut_slice(),edit replacement:new.as_mut_slice())!=-2: return false
+	if ses_host_splice(before:b"aa",after:b"\xc3\xa9",captured:b"",use_capture:false,start:0,end:1,edit digest:dst.as_mut_slice(),edit was:old.as_mut_slice(),edit replacement:new.as_mut_slice())!=-2: return false
 	return true
+
+pub fn test_ses_host_inverse_loans() -> bool:
+	let digest=b"ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb"
+	var after: FixedArray[u8,2]=fixed_new()
+	var diff: FixedArray[u8,7]=fixed_new()
+	if ses_host_inverse(text:b"a",digest:,was:b"yz",start:2,length:0,edit after:after.as_mut_slice(),edit diff:diff.as_mut_slice())!=-2: return false
+	if ses_host_inverse(text:b"a",digest:,was:b"yz",start:1,length:1,edit after:after.as_mut_slice(),edit diff:diff.as_mut_slice())!=-2: return false
+	if ses_host_inverse(text:b"b",digest:,was:b"yz",start:0,length:1,edit after:after.as_mut_slice(),edit diff:diff.as_mut_slice())!=-2: return false
+	if ses_host_inverse(text:b"a",digest:,was:b"yz",start:0,length:1,edit after:after.as_mut_slice().take_mut(1),edit diff:diff.as_mut_slice())!=-1: return false
+	if ses_host_inverse(text:b"a",digest:,was:b"yz",start:0,length:1,edit after:after.as_mut_slice(),edit diff:diff.as_mut_slice().take_mut(6))!=-1: return false
+	if ses_host_inverse(text:b"a",digest:,was:b"yz",start:0,length:1,edit after:after.as_mut_slice(),edit diff:diff.as_mut_slice())!=7: return false
+	return after.as_slice().eq_at(0,b"yz") and diff.as_slice().eq_at(0,b"-a\n+yz\n")

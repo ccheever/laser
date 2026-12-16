@@ -1,0 +1,116 @@
+// The two lists have a sentinel at offset zero. Each node is a next
+// pointer, a path start and a path length. Directories are a stack.
+// File reads wait until the entire tree has been traversed.
+fn lo_inventory_push_file(edit b: Slice[u8], head, node, pos, len: u64) -> u64:
+	facets no_gc, fuel
+	var prev: u64=0
+	var next=head
+	while next!=0:
+		let offset=as_u32(next)
+		let start=b.read_u32_le(offset+4)
+		let size=b.read_u32_le(offset+8)
+		if lo_inventory_path_less(a:b.tail(as_u32(pos)).take(as_u32(len)),b:b.tail(start).take(size)): break
+		prev=next
+		next=as_u64(b.read_u32_le(offset))
+	let _=lo_inventory_word(edit b:,pos:node,x:next)
+	let _=lo_inventory_word(edit b:,pos:node+4,x:pos)
+	let _=lo_inventory_word(edit b:,pos:node+8,x:len)
+	if prev==0: return node
+	let _=lo_inventory_word(edit b:,pos:prev,x:node)
+	return head
+
+fn lo_inventory_build_finish(edit s: Slice[u64], edit b: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var digest: FixedArray[u8,64]=fixed_new()
+	let start=as_u32(s[22])
+	if lo_inventory_hex(s:b.tail(start).take(as_u32(s[19])-start),edit dst:digest.as_mut_slice())!=64: return lo_inventory_finish(edit s:,code:3,start:0,size:0)
+	let prefix=b"cargo:rerun-if-changed=src\ncargo:rerun-if-changed=Cargo.toml\ncargo:rustc-env=EXACT_LOOP_IMPLEMENTATION="
+	let at=lo_inventory_put(edit dst:b,pos:0,s:prefix)
+	let end=lo_inventory_put(edit dst:b,pos:at,s:digest.as_slice())
+	b[as_u32(end)]=10
+	return lo_inventory_finish(edit s:,code:0,start:0,size:end+1)
+
+fn lo_inventory_build_drive(phase: u64, edit s: Slice[u64], edit b: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if phase==50:
+		s[6]=192
+		if b.len<192: return lo_inventory_request(edit s:,op:1,stage:50,start:0,size:0)
+		let at=lo_inventory_put(edit dst:b,pos:0,s:b"Cargo.tomlsrc")
+		s[20]=lo_inventory_push_file(edit b:,head:0,node:at,pos:0,len:10)
+		s[19]=at+12
+		return lo_inventory_request(edit s:,op:7,stage:51,start:10,size:3)
+	if phase==52:
+		while s[23]<s[24]:
+			let begin=as_u32(s[23])
+			let tag=b[begin]
+			var end=begin+1
+			while end<as_u32(s[24]) and b[end]!=0:
+				end+=1
+			if tag>1 or end==begin+1 or end==as_u32(s[24]): return lo_inventory_finish(edit s:,code:7,start:0,size:0)
+			let len=end-begin-1
+			let node=s[19]
+			s[6]=node+12
+			if s[6]>0xffffffff: return lo_inventory_finish(edit s:,code:3,start:0,size:0)
+			if s[6]>as_u64(b.len): return lo_inventory_request(edit s:,op:1,stage:52,start:0,size:0)
+			if tag==1:
+				let _=lo_inventory_word(edit b:,pos:node,x:s[21])
+				let _=lo_inventory_word(edit b:,pos:node+4,x:as_u64(begin+1))
+				let _=lo_inventory_word(edit b:,pos:node+8,x:as_u64(len))
+				s[21]=node
+			else:
+				s[20]=lo_inventory_push_file(edit b:,head:s[20],node:,pos:as_u64(begin+1),len:as_u64(len))
+			s[23]=as_u64(end)+1
+			s[19]=node+12
+		if s[21]!=0:
+			let top=as_u32(s[21])
+			s[21]=as_u64(b.read_u32_le(top))
+			return lo_inventory_request(edit s:,op:7,stage:51,start:as_u64(b.read_u32_le(top+4)),size:as_u64(b.read_u32_le(top+8)))
+		s[22]=s[19]
+	if s[20]==0: return lo_inventory_build_finish(edit s:,edit b:)
+	let row=as_u32(s[20])
+	let start=as_u64(b.read_u32_le(row+4))
+	let size=as_u64(b.read_u32_le(row+8))
+	s[6]=lo_inventory_lossy(edit b:,start:,size:,pos:s[19],write:false)+8
+	if s[6]>0xffffffff: return lo_inventory_finish(edit s:,code:3,start:0,size:0)
+	if s[6]>as_u64(b.len): return lo_inventory_request(edit s:,op:1,stage:53,start:0,size:0)
+	s[20]=as_u64(b.read_u32_le(row))
+	s[19]=lo_inventory_lossy(edit b:,start:,size:,pos:s[19],write:true)+8
+	return lo_inventory_request(edit s:,op:3,stage:54,start:,size:)
+
+fn lo_inventory_build_reply(edit s: Slice[u64], edit b: Slice[u8], r: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if r[2]!=0: return lo_inventory_finish(edit s:,code:1,start:s[9],size:r[5])
+	if s[0]==1:
+		if as_u64(b.len)<s[6]: return lo_inventory_finish(edit s:,code:3,start:0,size:0)
+		return lo_inventory_build_drive(phase:s[4],edit s:,edit b:)
+	if s[4]==51:
+		s[23]=s[9]
+		s[24]=s[9]+r[5]
+		s[19]=s[24]
+		return lo_inventory_build_drive(phase:52,edit s:,edit b:)
+	let _=lo_inventory_word(edit b:,pos:s[9]-8,x:r[5])
+	let _=lo_inventory_word(edit b:,pos:s[9]-4,x:0)
+	s[19]=s[9]+r[5]
+	return lo_inventory_build_drive(phase:53,edit s:,edit b:)
+
+// File lookup and PathBuf ordering use native bytes. Rust only performs
+// lossy conversion for the name fed into SHA. A truncated final scalar
+// consumes the rest of the name as a single replacement.
+fn lo_inventory_lossy(edit b: Slice[u8], start, size, pos: u64, write: bool) -> u64:
+	facets no_gc, fuel
+	var i=as_u32(start)
+	let stop=as_u32(start+size)
+	var written=pos
+	while i<stop:
+		let scalar=base_scalar(s:b.take(stop),at:i)
+		let next=as_u32(scalar>>32)
+		if as_u32(scalar)==0xffffffff:
+			if write: written=lo_inventory_put(edit dst:b,pos:written,s:b"\xef\xbf\xbd")
+			else: written+=3
+			if next==0: break
+			i+=next
+		else:
+			if write: written=lo_inventory_copy(edit b:,pos:written,start:as_u64(i),size:as_u64(next-i))
+			else: written+=as_u64(next-i)
+			i=next
+	return written

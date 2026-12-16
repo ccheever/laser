@@ -4,6 +4,7 @@ cache.lsrk	60	1	site!=0xffffffff or arm!=0xffffffff	false	refused	29	while site!
 cards.lsrk	89	1	!=	==	refused	82	if regions[p+1]!=parent or regions[p+2]!=arm or component[i]!=0: continue
 choices.lsrk	142	1	t.first>spans.len or t.count>spans.len-t.first	false	refused	46	if t.first>spans.len or t.count>spans.len-t.first: return -2
 cold.lsrk	7	1	not present	false	refused	27	if not present: height=960.0
+drag_view.lsrk	67	1	live[i]!=0	false	refused	55	if live[i]!=0: rows[p+3]=16|(live[i]&4)|(facts[i]&11)
 grouped.lsrk	75	1	site<pc or site>program.len or site%3!=0	false	refused	49	if site<pc or site>program.len or site%3!=0: return -2
 guards.lsrk	46	1	==	!=	refused	34	if (flags&2)==0: continue
 height_drag.lsrk	155	1	rows[at+2]==0	false	refused	40	if rows[at+2]==0: continue

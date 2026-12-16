@@ -34,6 +34,7 @@ web_regions_literal_route
 web_regions_loader
 web_regions_loader_error
 web_regions_loader_from
+web_regions_manifest
 web_regions_map
 web_regions_module
 web_regions_name_guard

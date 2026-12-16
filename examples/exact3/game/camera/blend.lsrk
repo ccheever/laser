@@ -16,7 +16,13 @@ fn cam_blend(edit s: CamState, op: u32, a: Slice[u32]) -> u32:
 		return cam_publish(edit s:, op:, a:, shot: child, moving:, hook: true)
 	if s.phase==1:
 		if not s.mixing: return cam_publish(edit s:, op:, a:, shot: child, moving: child.moving, hook: true)
-		s.second=child
+		// A step takes the pending cut before the interpolation can refuse;
+		// it joins the destination's cut.
+		var dest=child
+		if op==1 and s.pending:
+			dest.cut=true
+			s.pending=false
+		s.second=dest
 		if op!=1: return cam_ask(edit s:, phase: 2, slot: 1, request: 17)
 		if s.fault!=14: return cam_ask(edit s:, phase: 2, slot: 1, request: 16)
 	if op==1:

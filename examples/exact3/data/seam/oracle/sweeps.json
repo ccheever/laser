@@ -1,0 +1,85 @@
+{
+  "seed": 1,
+  "maximum": 40,
+  "description": "Historical input snapshots. SHA-256 of the compiler pin, LF and git ls-tree -r <source_snapshot> -- . run in examples/exact3/data/seam. This includes tests, vectors and vendored trees. No cached result is used by check.sh.",
+  "samples": [
+    {
+      "pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+      "source_snapshot": "a6a332a326f02bec99e29ec7fa7ee57765b59c31",
+      "input_sha256": "e2fbee09681eef1a449608d8dbae5fff73f73bf630fe29f90a8d3d87d4bd121d",
+      "files": [
+        "canvas.lsrk",
+        "canvas_capture.lsrk",
+        "failure.lsrk",
+        "fetch_template.lsrk",
+        "fetch_template_native.lsrk",
+        "fetches.lsrk",
+        "fetches_native.lsrk",
+        "grants.lsrk",
+        "launch_env.lsrk",
+        "lib.lsrk",
+        "listen.lsrk",
+        "local_network.lsrk",
+        "normalized.lsrk",
+        "presence.lsrk",
+        "process.lsrk",
+        "request.lsrk",
+        "request_http.lsrk",
+        "request_preload.lsrk",
+        "request_socket.lsrk",
+        "request_socket_native.lsrk",
+        "retirement.lsrk",
+        "secrets.lsrk",
+        "source.lsrk",
+        "store.lsrk",
+        "store/presence.lsrk",
+        "store/socket.lsrk",
+        "text.lsrk",
+        "upload.lsrk"
+      ],
+      "edits": 1095,
+      "outcomes": {
+        "refused": 1076,
+        "SURVIVED": 19
+      }
+    },
+    {
+      "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "source_snapshot": "573e95a180bf2cb1472a877ecdc147e523ba350d",
+      "input_sha256": "e9e6e0513eb4cb6bf79638416a9d061f588f45982a896083586441c6eae812bd",
+      "files": [
+        "shared/data.lsrk"
+      ],
+      "edits": 40,
+      "outcomes": {
+        "refused": 40
+      }
+    },
+    {
+      "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "source_snapshot": "e68e5e4363def893bf4a9870bdfd5abe6b805391",
+      "input_sha256": "0ec5dfaf6cc174b9d4d908b614a7d6d8a83d8ba04c034d5db3179273b6d0e41b",
+      "files": [
+        "auth.lsrk",
+        "encoding.lsrk"
+      ],
+      "edits": 80,
+      "outcomes": {
+        "refused": 77,
+        "SURVIVED": 3
+      }
+    },
+    {
+      "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "source_snapshot": "05ee82d8f0f5fca2c2e1b211e8c762b37424ae5c",
+      "input_sha256": "0c8db4c52e53ee1b4c69247a1fe557622ed96f56f9506c417a34620d21f94467",
+      "files": [
+        "shared/native.lsrk"
+      ],
+      "edits": 40,
+      "outcomes": {
+        "refused": 40
+      }
+    }
+  ]
+}

@@ -633,6 +633,8 @@ pub fn test_web_data_refusal_fields() -> bool:
 	let extra=b"{\x22x\x22:[null,{\x22id\x22:9}],\x22id\x22:\x22i\x22,\x22x\x22:0,\x22detail\x22:\x22d\x22}"
 	if web_data_refusal(line: extra, edit scratch: scratch.as_mut_slice(), edit decoded: text.as_mut_slice(), edit fields: fields.as_mut_slice())!=0: return false
 	if fields[4]!=PLAN_NONE or not text.as_slice().eq_at(0,b"id"): return false
+	var short_fields: FixedArray[u32,5]=fixed_new()
+	if web_data_refusal(line: extra, edit scratch: scratch.as_mut_slice(), edit decoded: text.as_mut_slice(), edit fields: short_fields.as_mut_slice())!=1: return false
 	let seq=b"[\x22i\x22,\x22d\x22,\x22s\x22]"
 	if web_data_refusal(line: seq, edit scratch: scratch.as_mut_slice(), edit decoded: text.as_mut_slice(), edit fields: fields.as_mut_slice())!=0: return false
 	if not text.as_slice().eq_at(0,b"ids") or fields[4]!=2 or fields[5]!=1: return false
@@ -647,62 +649,66 @@ pub fn test_web_data_refusal_fields() -> bool:
 
 pub fn test_web_data_diagnostic() -> bool:
 	facets fuel
-	var nodes: FixedArray[u64,1024]=fixed_new()
-	var pool: FixedArray[u8,2048]=fixed_new()
-	var a: FixedArray[u8,1024]=fixed_new()
-	var b: FixedArray[u8,1024]=fixed_new()
-	var fix: FixedArray[u8,512]=fixed_new()
+	var pos: FixedArray[u64,4]=fixed_new()
+	var fields: FixedArray[u64,18]=fixed_new()
 	var dst: FixedArray[u8,1024]=fixed_new()
-	let n=web_data_report(id: b"web.rust-bake-tool", source: b"compute", detail: b"missing", position: b"", edit nodes: nodes.as_mut_slice(), edit pool: pool.as_mut_slice(), edit a: a.as_mut_slice(), edit b: b.as_mut_slice(), edit fix: fix.as_mut_slice(), edit dst: dst.as_mut_slice())
-	if n<=0: return false
-	if base_find(s: dst.as_slice().take(as_u32(n)), needle: b"App source compute: missing", start: 0)<0: return false
-	if base_find(s: dst.as_slice().take(as_u32(n)), needle: b"web/README.md#refusals", start: 0)<0: return false
-	if base_find(s: dst.as_slice().take(as_u32(n)), needle: b"Build exact-web-bake beside exact", start: 0)<0: return false
-	let range=b"{\x22file\x22:\x22x\x22,\x22start\x22:0,\x22end\x22:0,\x22line\x22:1,\x22column\x22:1}"
-	let m=web_data_report(id: b"toolchain.x", source: b"s", detail: b"d", position: range, edit nodes: nodes.as_mut_slice(), edit pool: pool.as_mut_slice(), edit a: a.as_mut_slice(), edit b: b.as_mut_slice(), edit fix: fix.as_mut_slice(), edit dst: dst.as_mut_slice())
-	if m<=0: return false
-	if base_find(s: dst.as_slice().take(as_u32(m)), needle: range, start: 0)<0: return false
-	if base_find(s: dst.as_slice().take(as_u32(m)), needle: b"pinned toolchain release", start: 0)<0: return false
-	let k=web_data_report(id: b"x", source: b"s", detail: b"d", position: b"", edit nodes: nodes.as_mut_slice(), edit pool: pool.as_mut_slice(), edit a: a.as_mut_slice(), edit b: b.as_mut_slice(), edit fix: fix.as_mut_slice(), edit dst: dst.as_mut_slice())
-	if k<=0 or base_find(s: dst.as_slice().take(as_u32(k)), needle: b"value-only source", start: 0)<0: return false
-	var small: FixedArray[u8,1]=fixed_new()
-	if web_data_report(id: b"x", source: b"s", detail: b"d", position: b"", edit nodes: nodes.as_mut_slice(), edit pool: pool.as_mut_slice(), edit a: a.as_mut_slice(), edit b: b.as_mut_slice(), edit fix: fix.as_mut_slice(), edit dst: small.as_mut_slice())!=-1: return false
-	return web_data_doc(record_bytes: b"{}", edit dst: dst.as_mut_slice())==-2 and web_data_diag_error(4294967296)==-2
+	pos[0]=1
+	pos[1]=2
+	pos[2]=3
+	pos[3]=4
+	let n=web_data_report(status: 0, id: b"web.rust-bake-tool", source: b"compute", detail: b"missing", file: b"", position: pos.as_slice().take(0), edit fields: fields.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if n<=0 or fields[0]!=1 or fields[1]!=1 or fields[4]!=0xffffffff00000000: return false
+	if not dst.as_slice().eq_at(as_u32(fields[3]>>32),b"App source compute: missing"): return false
+	if not dst.as_slice().eq_at(as_u32(fields[15]>>32),b"web/README.md#refusals"): return false
+	if not dst.as_slice().eq_at(as_u32(fields[12]>>32),b"Build exact-web-bake beside exact"): return false
+	if not dst.as_slice().eq_at(as_u32(fields[14]>>32),b"\x05\x00\x00\x00cargo"): return false
+	let m=web_data_report(status: 0, id: b"toolchain.x", source: b"s", detail: b"d", file: b"", position: pos.as_slice(), edit fields: fields.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if m<=0 or fields[4]==0xffffffff00000000 or as_u32(fields[4])!=0: return false
+	if fields[5]!=1 or fields[6]!=2 or fields[7]!=3 or fields[8]!=4: return false
+	if not dst.as_slice().eq_at(as_u32(fields[12]>>32),b"Check the app"): return false
+	if not dst.as_slice().eq_at(as_u32(fields[14]>>32),b"\x05\x00\x00\x00exact\x06\x00\x00\x00update"): return false
+	let k=web_data_report(status: 0, id: b"x", source: b"s", detail: b"d", file: b"a", position: pos.as_slice(), edit fields: fields.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if k<=0 or not dst.as_slice().eq_at(as_u32(fields[4]>>32),b"a"): return false
+	if not dst.as_slice().eq_at(as_u32(fields[12]>>32),b"Use a checked value-only source"): return false
+	return base_find(s: dst.as_slice().take(as_u32(k)), needle: b"<directory>", start: 0)>0
 
 pub fn test_web_data_type_reports() -> bool:
 	facets fuel
-	var nodes: FixedArray[u64,1024]=fixed_new()
-	var pool: FixedArray[u8,2048]=fixed_new()
-	var a: FixedArray[u8,1024]=fixed_new()
-	var b: FixedArray[u8,1024]=fixed_new()
-	var fix: FixedArray[u8,512]=fixed_new()
+	var pos: FixedArray[u64,1]=fixed_new()
+	var fields: FixedArray[u64,18]=fixed_new()
 	var dst: FixedArray[u8,1024]=fixed_new()
-	for status in 0..<6:
-		let n=web_data_type_report(status:, code: b"ts.error", message: b"detail", position: b"", edit nodes: nodes.as_mut_slice(), edit pool: pool.as_mut_slice(), edit a: a.as_mut_slice(), edit b: b.as_mut_slice(), edit fix: fix.as_mut_slice(), edit dst: dst.as_mut_slice())
-		if status==0 or status==5:
-			if n!=-2: return false
-			continue
-		if n<=0: return false
-		if base_find(s: dst.as_slice().take(as_u32(n)), needle: b"detail", start: 0)<0: return false
-		if status==1 and base_find(s: dst.as_slice().take(as_u32(n)), needle: b"warning", start: 0)<0: return false
-		if status==4 and base_find(s: dst.as_slice().take(as_u32(n)), needle: b"diag/REFERENCE.md#ts.error", start: 0)<0: return false
+	for status in 1..<5:
+		let n=web_data_report(status:, id: b"ts.error", source: b"", detail: b"detail", file: b"", position: pos.as_slice().take(0), edit fields: fields.as_mut_slice(), edit dst: dst.as_mut_slice())
+		if n<=0 or fields[0]!=1 or fields[4]!=0xffffffff00000000: return false
+		let data=dst.as_slice().take(as_u32(n))
+		if not data.eq_at(as_u32(fields[3]>>32),b"detail"): return false
+		if status==1:
+			if fields[1]!=2 or not data.eq_at(0,b"web.ts-check-skipped"): return false
+		else:
+			if fields[1]!=1: return false
 		if status==2 or status==3:
-			if base_find(s: dst.as_slice().take(as_u32(n)), needle: b"Check the Contract sources", start: 0)<0: return false
-			if base_find(s: dst.as_slice().take(as_u32(n)), needle: b"web/README.md#refusals", start: 0)<0: return false
-			if base_find(s: dst.as_slice().take(as_u32(n)), needle: b"scalar action parameters", start: 0)<0: return false
+			if not data.eq_at(0,b"web.input-invalid"): return false
+			if not data.eq_at(as_u32(fields[10]>>32),b"web"): return false
+			if not data.eq_at(as_u32(fields[11]>>32),b"This emitter"): return false
+			if not data.eq_at(as_u32(fields[12]>>32),b"Check the Contract sources"): return false
+			if fields[13]!=3 or base_find(s: data, needle: b"DIRECTORY", start: 0)<0: return false
+		else:
+			if fields[12]!=0xffffffff00000000 or not data.eq_at(as_u32(fields[15]>>32),b"diag/REFERENCE.md#"): return false
 	return true
 
-// The initial record for these fields is 217 bytes. Adding lost grows
-// it before adding the fix. Check both scratch boundaries independently.
 pub fn test_web_data_report_capacity() -> bool:
 	facets fuel
-	var nodes: FixedArray[u64,1024]=fixed_new()
-	var pool: FixedArray[u8,2048]=fixed_new()
-	var a: FixedArray[u8,1024]=fixed_new()
-	var b: FixedArray[u8,1024]=fixed_new()
-	var fix: FixedArray[u8,512]=fixed_new()
-	var dst: FixedArray[u8,1024]=fixed_new()
-	var exact: FixedArray[u8,217]=fixed_new()
-	if web_data_report(id: b"x", source: b"s", detail: b"d", position: b"", edit nodes: nodes.as_mut_slice(), edit pool: pool.as_mut_slice(), edit a: a.as_mut_slice(), edit b: b.as_mut_slice(), edit fix: fix.as_mut_slice(), edit dst: exact.as_mut_slice())!=-1: return false
-	if web_data_report(id: b"x", source: b"s", detail: b"d", position: b"", edit nodes: nodes.as_mut_slice(), edit pool: pool.as_mut_slice(), edit a: exact.as_mut_slice(), edit b: b.as_mut_slice(), edit fix: fix.as_mut_slice(), edit dst: dst.as_mut_slice())!=-1: return false
-	return web_data_report(id: b"x", source: b"s", detail: b"d", position: b"", edit nodes: nodes.as_mut_slice(), edit pool: pool.as_mut_slice(), edit a: a.as_mut_slice(), edit b: b.as_mut_slice(), edit fix: fix.as_mut_slice(), edit dst: dst.as_mut_slice())>217
+	var pos: FixedArray[u64,4]=fixed_new()
+	var fields: FixedArray[u64,18]=fixed_new()
+	var dst: FixedArray[u8,202]=fixed_new()
+	var short: FixedArray[u8,201]=fixed_new()
+	var fewer: FixedArray[u64,17]=fixed_new()
+	let n=web_data_report(status: 0, id: b"x", source: b"", detail: b"", file: b"", position: pos.as_slice(), edit fields: fields.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if n!=202: return false
+	fields[0]=99
+	if web_data_report(status: 0, id: b"x", source: b"", detail: b"", file: b"", position: pos.as_slice(), edit fields: fields.as_mut_slice(), edit dst: short.as_mut_slice())!=-1: return false
+	if web_data_report(status: 0, id: b"x", source: b"", detail: b"", file: b"", position: pos.as_slice(), edit fields: fewer.as_mut_slice(), edit dst: dst.as_mut_slice())!=-1: return false
+	if web_data_report(status: 0, id: b"x", source: b"", detail: b"", file: b"", position: pos.as_slice().take(3), edit fields: fields.as_mut_slice(), edit dst: dst.as_mut_slice())!=-3: return false
+	if web_data_report(status: 5, id: b"x", source: b"", detail: b"", file: b"", position: pos.as_slice(), edit fields: fields.as_mut_slice(), edit dst: dst.as_mut_slice())!=-3: return false
+	if web_data_report(status: 0, id: b"\xff", source: b"", detail: b"", file: b"", position: pos.as_slice(), edit fields: fields.as_mut_slice(), edit dst: dst.as_mut_slice())!=-2: return false
+	return fields[0]==99

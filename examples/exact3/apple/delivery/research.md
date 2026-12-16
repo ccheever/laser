@@ -6,7 +6,7 @@ The portable replay compares byte diagnostics from stock calls and private state
 
 The benchmark measures 20,000 valid lower-case digest checks including UTF-8 validation and output, with two optimized Rust runs around a K adapter run in rotating order. Require the entire observed paired ratio range below one for further adoption work. Both sides use a 32-byte output. The K entry takes a second 32-byte scratch loan. No heap allocation is required for the digest. The integrated workload remains untimed. See evidence.json for raw times and dispersion. The additional ABI and validation costs merit separate profiling. No language change is proposed.
 
-ad_file_error computes the diagnostic length before any write. The probe compares the OS error bytes returned by the stock host for absent, Unicode and embedded-NUL paths. The K test covers an exactly sized output and a one-byte shortage. The driver still owns the allocation. The port uses unchanged delivery/host and delivery/wire plus base 006 radix and text. No local substitute for signed store operations was added.
+ad_file_error computes the diagnostic length before any write. The probe compares the OS error bytes returned by the stock host for absent, Unicode and embedded-NUL paths. The K test covers an exactly sized output and a one-byte shortage. The driver still owns the allocation. The port uses unchanged delivery/host and delivery/wire plus base 007 radix and text. No local substitute for signed store operations was added.
 
 The mixed host now records completed K calls. The macOS Swift coverage is conditional and the evidence identifies each target-specific test. See [the audit response](AUDIT-RESPONSE.md) for the controls.
 
@@ -14,8 +14,12 @@ The mixed host now records completed K calls. The macOS Swift coverage is condit
 
 A process-wide record of ad_open calls could come entirely from bootstrap. The new check runs each public open route separately, observes a completed K call and requires a different result when it is omitted. It also compares the actual error bytes to stock Rust for a million cases per route. The signed store and retained C loans still require the host.
 
+## Update 7
+
+AdPublication is a K record with a generated Rust layout. K updates both visible lengths in the same call that handles the dependency result. A missing output records the K diagnostic while preserving the last reply. Failure clears the caller's outputs and success hides the prior diagnostic. The mixed null and empty input case fails if ad_publish is skipped. Retaining the C pointer still needs host storage. A direct owner method returning a slice was rejected. The large length test uses a logical extent, not a physical 4 GiB allocation.
+
 ## Measured baseline
 
-On macOS arm64 with Laser 335a4d45, 50 tests passed in each of four executions. The 15 paired K/Rust ratios had median 2.30 and range 1.20 to 4.01. The Rust repeat divided by the first Rust sample ranged from 0.57 to 1.19. These are extrema on a shared machine. They do not establish parity. Keep shipping Rust.
+With Laser 3214567e on macOS arm64, 51 cases passed per execution on O3, sanitizer, Pilot and Wasm. In 15 paired samples the median K/Rust ratio was 1.92, ranging from 0.18 to 27.29. The Rust repeat divided by the first Rust sample ranged from 0.52 to 9.47. These are observed extrema on a shared machine. Parity remains unproven. Keep shipping Rust.
 
-Peak test process RSS in MiB, including fixtures and linked code, was 182.19 stock and 182.38 mixed for delivery including Swift. The mixed integration binaries include observation code. Integrated latency and marginal allocation costs remain unmeasured.
+Peak test process RSS in MiB was 182.48 stock and 182.77 mixed for delivery including Swift. This includes fixtures and linked code. Mixed binaries include observation code. Integrated latency and marginal allocation costs remain unmeasured.

@@ -1,4 +1,4 @@
-use crate::control_emission::{intern, literal, write, AUDIT};
+use crate::control_emission::{AUDIT, intern, literal, transfer, write};
 use crate::hook_ffi::ffi as k;
 fn pack(flags: &[bool]) -> u32 {
     flags.iter().rev().fold(0, |m, &b| m << 1 | u32::from(b))
@@ -6,6 +6,17 @@ fn pack(flags: &[bool]) -> u32 {
 fn emit(op: u32, mask: u64, mode: u32, a: &str, b: &str, ids: &[u32]) -> String {
     if k::web_hooks_writer(op, mask, mode).unwrap() {
         admission::writer()
+    }
+    if a.len() > transfer::WINDOW || b.len() > transfer::WINDOW {
+        if op == 0 {
+            return transfer::textarea(a);
+        }
+        // The caller supplies verbatim writer fields. Preserve empty
+        // arguments and the exact short expression tested by op 5.
+        let x: &[u8] = if a.is_empty() { b"" } else { b"\x01" };
+        let y: &[u8] = if b.is_empty() { b"" } else { b"\x02" };
+        let layout = write(|d| k::web_control_emit(op, mask, mode, x, y, ids, d)).unwrap();
+        return transfer::expand(&layout, a, b);
     }
     write(|d| k::web_control_emit(op, mask, mode, a.as_bytes(), b.as_bytes(), ids, d)).unwrap()
 }
@@ -266,21 +277,17 @@ impl Hooks {
         if k::web_hooks_writer(10, m, 0).unwrap() {
             admission::writer()
         }
+        let (head, tail) = transfer::split(retire);
         let mut meta = [0; 13];
         let reader = self.control_reader();
         let bytes = write(|d| {
-            k::web_hooks_row_batch(
-                m,
-                reader,
-                conditional as u8,
-                retire.as_bytes(),
-                &mut meta,
-                d,
-            )
+            k::web_hooks_row_batch(m, reader, conditional as u8, head.as_bytes(), &mut meta, d)
         })
         .unwrap();
         let part = |i: usize| bytes[meta[i] as usize..meta[i + 1] as usize].to_owned();
         let flags = meta[9];
+        let mut retirement = part(7);
+        transfer::copy(tail, &mut retirement);
         RowHooks {
             attrs: part(0),
             record: part(1),
@@ -289,7 +296,7 @@ impl Hooks {
             listeners: part(4),
             press: intern(part(5)),
             click: intern(part(6)),
-            retire: part(7),
+            retire: retirement,
             retired_events: flags & 2048 != 0,
             control_dispatch: match meta[10] {
                 0 => None,
@@ -320,6 +327,7 @@ pub(crate) fn activate(plan: &Plan, page: &mut crate::projection::Page) -> Resul
         .collect();
     let mut meta = [0; 4];
     let controlled = crate::projection::nodes::controlled(plan);
+    let (head, tail) = transfer::split(&page.activation);
     let mut text = match write(|d| {
         k::web_hooks_patch(
             h.is_some(),
@@ -327,7 +335,7 @@ pub(crate) fn activate(plan: &Plan, page: &mut crate::projection::Page) -> Resul
             page.rebind_controls,
             f,
             crate::expr::SCRIPT_START.len() as u32,
-            page.activation.as_bytes(),
+            head.as_bytes(),
             &mut spans,
             &mut meta,
             d,
@@ -356,6 +364,7 @@ pub(crate) fn activate(plan: &Plan, page: &mut crate::projection::Page) -> Resul
             Some(continuing),
         ));
     }
+    transfer::copy(tail, &mut text);
     page.activation = text;
     Ok(())
 }

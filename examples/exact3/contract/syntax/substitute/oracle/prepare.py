@@ -3,8 +3,8 @@ import os,re,runpy
 here=P(__file__).resolve().parent
 src=P(os.environ["RUST_TREE"])/"contract/syntax/src"
 runpy.run_path(str(here/"adapter/codec.py"))
-codec=P("su_codec.rs").read_text().replace('self.expression.map_or(0,|n|n.get())','0')
-codec=codec.replace('s.expression=std::num::NonZeroU32::new(narrow(a[4]));','')
+codec=P("su_codec.rs").read_text().replace('self.expression.map_or(0, |n| n.get())','0')
+codec=codec.replace('s.expression = std::num::NonZeroU32::new(narrow(a[4]));','')
 P("external.rs").write_text(codec)
 inline=(src/"inline/tests.rs").read_text()
 cases=(src/"share.rs").read_text().split("fn distinct_calls_need_only_one_pass()")[1]

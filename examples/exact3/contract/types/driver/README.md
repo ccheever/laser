@@ -44,3 +44,19 @@ These line counts exclude generated bindings and the parent runner.
 | Python | 431 |
 | K private probes | 10 |
 | Shell | 24 |
+
+## Joined driver
+
+The parent [installer](../oracle/combined.py) also bypasses
+`check_with_sites`, `check_declarations`, the type predicates,
+`source_argument`, `fits`, `ascribe` and `record_source`. K controls
+the service and declaration order, retains the first action and
+runner signatures, selects the next argument to unify and refuses
+a signature change before updating its stored result. The joined
+inference path uses K for literals, name resolution, members,
+operators, branch checks and diagnostic bytes. The four-word
+frame entries carry the borrowed spelling offsets for declarations.
+All these probes run in the parent gate. The independent group gate
+continues to exercise the scope and stack replacements separately.
+The driver remains partial for the object, recursion and upstream
+service dependencies in [NEEDS.md](../NEEDS.md).

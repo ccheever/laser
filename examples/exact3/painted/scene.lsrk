@@ -128,11 +128,13 @@ fn painted_frame(rows: Slice[u8], i: u32) -> PaintedRect:
 // references differ only for signed zero. AND picks +0, OR picks -0.
 fn painted_max(x, y: f32, ordered: bool) -> f32:
 	if x!=x or x<y: return y
+	if x==y and not ordered: return y
 	if ordered and x==y: return f32_from_bits(f32_to_bits(x)&f32_to_bits(y))
 	return x
 
 fn painted_min(x, y: f32, ordered: bool) -> f32:
 	if x!=x or x>y: return y
+	if x==y and not ordered: return y
 	if ordered and x==y: return f32_from_bits(f32_to_bits(x)|f32_to_bits(y))
 	return x
 

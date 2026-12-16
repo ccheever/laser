@@ -1,9 +1,17 @@
 file	line	class	was	became	result	seconds	source
-bindings.lsrk	149	1	not cl_dataset_is_word(word) or cl_dataset_reserved(word)	false	refused	74	if not cl_dataset_is_word(word) or cl_dataset_reserved(word):
-build.lsrk	116	1	depth==0	true	refused	75	if depth==0: return pos
-dataset.lsrk	179	1	!=	==	refused	73	if (value.len!=7 and value.len!=9) or value[0]!=35: return false
-editor_grammar.lsrk	113	1	>=	>	refused	71	let n=cl_vocab_sort(text:, ops: family==5, longest: mode>=2, edit ids: ids.as_mut_slice())
-motion.lsrk	8	1	false	true	refused	70	if code!=0 or meta[2]==0 or meta[3]<11 or scratch.len<11: return false
-part_colors.lsrk	67	1	n!=2	false	refused	66	if n!=2: return 3
-style_hosts.lsrk	45	1	found[b+6+j]==target	false	refused	78	if found[b+6+j]==target: return count
-vocab.lsrk	69	1	n==CL_NONE	false	SURVIVED	68	if n==CL_NONE: return CL_NONE
+dataset.lsrk	34	1	cl_dataset_under(word:, prefix: b"exact")	false	refused	183	if cl_dataset_under(word:, prefix: b"exact"): return true
+dataset.lsrk	52	1	valid and not cl_dataset_reserved(word)	false	refused	160	if valid and not cl_dataset_reserved(word): return 0
+dataset.lsrk	190	1	c>=65 and c<=70	true	refused	173	if c>=65 and c<=70: continue
+dataset.lsrk	261	1	hatch	true	refused	176	if hatch:
+part_colors.lsrk	34	1	not	(removed)	refused	140	if not cl_text(property) or not cl_text(value) or spans.len<4: return CL_NONE
+part_colors.lsrk	81	1	not cl_text(name)	true	refused	218	if not cl_text(name): return as_u64(CL_NONE)
+part_colors.lsrk	118	1	spans.len!=2 and spans.len!=4	false	refused	179	if spans.len!=2 and spans.len!=4: return 5
+part_colors.lsrk	128	1	start>end or end>value.len	false	refused	145	if start>end or end>value.len: return 5
+style_hosts.lsrk	82	1	not cl_text(name) or cl_tags_expression(text:, nodes: expr)==CL_NONE	false	refused	112	if not cl_text(name) or cl_tags_expression(text:, nodes: expr)==CL_NONE: return CL_NONE
+style_hosts.lsrk	113	1	>	>=	refused	152	if i>0: p=cl_put(edit dst:, pos: p, part: b" and ")
+style_hosts.lsrk	175	1	col>0 and columns[col]==CL_NONE	false	refused	131	if col>0 and columns[col]==CL_NONE:
+style_hosts.lsrk	213	1	parent!=CL_NONE	true	refused	105	if parent!=CL_NONE: nodes[i*5]=tree.at(parent).source
+vocab.lsrk	72	1	n==CL_NONE	true	refused	126	if n==CL_NONE: return CL_NONE
+vocab.lsrk	183	1	sc_is(p: field, s: b"windows")	false	SURVIVED	171	if sc_is(p: field, s: b"windows"): return 4
+vocab.lsrk	225	1	<	<=	refused	17	for i in 0..<n:
+vocab.lsrk	312	1	n==CL_NONE	false	refused	107	if n==CL_NONE: return false

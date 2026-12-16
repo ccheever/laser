@@ -1,0 +1,48 @@
+from "mesh_view.lsrk" import P3MeshView, p3_mesh_open, p3_mesh_lookup, p3_mesh_bind, p3_mesh_cluster_root
+from "shape_spans.lsrk" import P3ShapeSpan, p3_shape_append, p3_shape_span, p3_shape_find
+from "part.lsrk" import P3PartRow, p3_part_create, p3_part_index
+
+// Validate every published cluster against its own word range. Zero length
+// denotes refusal. A replacement always updates the same directory slot.
+fn p3_mesh_register(edit rows: Arena[P3MeshView], words: Slice[u32], ordinal, start, length: u32) -> bool:
+	facets fuel
+	let view=p3_mesh_open(words:, ordinal:, start:, length:)
+	if view.length==0: return false
+	for i in 0..<view.clusters:
+		let part=p3_part_create(key: as_u64(ordinal), kind: 4, ordinal: as_u64(i))
+		let cluster=p3_part_index(part:, clusters: view.clusters)
+		let root=p3_mesh_cluster_root(view:, words:, cluster:)
+		if root>=words.len: return false
+		let end=words[root+6]
+		if end<=words[view.cluster_at+i] or end>view.nodes: return false
+	return p3_mesh_bind(edit meshes: rows, view:)
+
+// A standalone seal and a decoded Shapes3D share this publication step.
+// Span lookup retains the original wide ordinal through the bounds check.
+@export_abi
+fn p3_mesh_publish(words: Slice[u32], table: bool, ordinal: u64) -> P3MeshView:
+	facets fuel
+	let missing=p3_mesh_open(words:, ordinal: 0, start: 0, length: 0)
+	var rows: Arena[P3MeshView]=arena_new(0)
+	if not table:
+		if ordinal!=0: return missing
+		if not p3_mesh_register(edit rows:, words:, ordinal: 0, start: 0, length: words.len): return missing
+		return rows.at(0)
+	if words.len<3 or words[2]!=words.len: return missing
+	var spans: Arena[P3ShapeSpan]=arena_new(0)
+	var start: u32=3
+	for list in 0..<2:
+		let n=words[list]
+		for i in 0..<n:
+			let size=p3_shapes_item(s: words.tail(start), mesh: list==1)
+			if size==0 or size>as_u64(words.len-start): return missing
+			let length=as_u32(size)
+			let span=p3_shape_span(kind: list+1, ordinal: i, start:, length:)
+			if not p3_shape_append(edit rows: spans, row: span, total: words.len): return missing
+			start=start+length
+	if start!=words.len: return missing
+	let slot=p3_shape_find(rows: spans, hulls: words[0], kind: 2, ordinal:)
+	if slot==spans.len: return missing
+	let span=spans.at(slot)
+	if not p3_mesh_register(edit rows:, words:, ordinal: span.ordinal, start: span.start, length: span.length): return missing
+	return rows.at(p3_mesh_lookup(meshes: rows, ordinal: span.ordinal))

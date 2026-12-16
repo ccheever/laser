@@ -1,0 +1,20 @@
+file_error	sw_file_error	file_error(FileRefusal::NotFound)
+word	sw_word	word::<4>(b"abcde",1)
+u32_at	sw_a_u32_at	u32_at(b"abcde",1)
+u64_at	sw_a_u64_at	u64_at(b"123456789",1)
+new	sw_wide_new	table_word(Wide::new())
+for_reads	sw_a_form	matches!(Wide::for_reads(),Wide::Instructions(_))
+corrupt	sw_corrupt	{let mut w=Wide::new();w.corrupt(0,0);table_word(w)}
+update	sw_a_wide	{let mut s=Checksum::default();Wide::new().update(&mut s,b"abcdefghijklmnop!");s.0}
+default	sw_a_initial	Checksum::default().0
+update2	sw_a_scalar	{let mut s=Checksum::default();s.update(b"hello");s.0}
+extend	sw_a_extend	{let mut s=Checksum::default();let mut b=vec![];s.extend(&mut b,b"hello");(s.0,b)}
+finish	sw_finish	Checksum(77).finish()
+header	sw_header	header(1)
+kind	sw_kind	kind(&crate::original::format::header(1))
+boundary	sw_boundary	boundary(1)
+decode_entry	sw_a_decode_extent	{let mut b=&b"\x01\0\x01\0\0\0ab"[..];(decode_entry(&mut b),b)}
+entry_header	sw_entry_header	entry_header(b"a",Some(b"b"))
+encode_entry	sw_encode_entry	{let mut b=vec![5];encode_entry(&mut b,b"a",Some(b"b"));b}
+work	sw_read_work	work(0,12)
+scalar_span	sw_read_work	{READ_BYTES.take();drop(scalar_span(11));READ_BYTES.take()}

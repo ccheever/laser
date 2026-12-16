@@ -14,12 +14,12 @@ the order is interface availability, with mutually recursive productions
 resolved in the final join. Use work stacks for recursive descent where
 K disallows recursion. No placeholder behavior counts toward coverage.
 
-With compiler 335a4d45 the production build uses two modules.
+With compiler 3214567e the production graph imports shared K modules.
 Run ./check.sh build to generate graph.lsrk and syntax_fields.lsrk
 under the printed scratch directory. The latter holds all 123
 numbered records, including the 20 with booleans and the three
 with nested fields. Every name, field and type ID is unchanged.
-The graph imports its 17 referenced records, including the types
+The graph imports its 18 referenced records, including the types
 of the nested fields. The full check tests every record separately
 and then builds a single reader of all records on both targets.
 
@@ -35,7 +35,7 @@ group in plan order. Compile graph.lsrk from that output directory.
 Use the generated joined.lsrk for self-contained tests, mutations
 and tools that depend on the single-module ABI name or log format.
 Both forms come from the same unmodified shared.lsrk. The combined
-build checks both forms for equal Lean counts and the full check
+build reconciles the Lean counts across modules and local call checks and the full check
 replays the Rust lexical corpus through both Wasm binaries.
 
 ## Representation and ownership
@@ -152,6 +152,15 @@ Span row) and 197 is (text range, text range). Build each child
 first, then the entry, then a list of entry IDs in order. An absent
 optional handle is CS_NONE. A present empty list has a real range.
 Only the file owner calls cs_tree_publish on a complete File row.
+
+For joins with inline the lead extends the tree tables at assembly
+time with [the expansion schema](shared/expansion_schema.py). IDs
+115 to 119 keep their shared.lsrk fields and variants. ID 202 stays
+invalid. Entry 203 holds text and an instance list, 204 holds text
+and row 205 (expression, owner), and 206 holds text and row 207
+(owner, u32). The document check compares all three tables in
+shared/document.lsrk against this generated K schema. Standalone
+tree consumers continue to use the original AST table.
 
 Use four u32 words per side record. The caller owns logs, the number
 of initialized records, independently of p.names and the other

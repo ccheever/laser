@@ -1,11 +1,19 @@
 use crate::control_ffi::ffi as k;
 
+fn grown(len: usize) -> Option<usize> {
+    let next = len.saturating_mul(2).min(u32::MAX as usize);
+    (next > len).then_some(next)
+}
+
 fn written(mut f: impl FnMut(&mut [u8]) -> Result<i64, k::LaserError>) -> String {
     let mut d = vec![0u8; 1024];
     loop {
         let n = f(&mut d).unwrap();
         if n == -1 {
-            d.resize(d.len().checked_mul(2).unwrap(), 0);
+            d.resize(
+                grown(d.len()).expect("control result exceeds one K slice"),
+                0,
+            );
             continue;
         }
         assert!(n >= 0 && n as usize <= d.len());
@@ -68,7 +76,8 @@ impl Hooks {
     }
     fn text_k(&self, hooks: &mut RowHooks) {
         let part = |i| {
-            written(|d| k::web_control_text_rows(self.control_mask(), self.control_reader(), i, d))
+            let (tag, index) = self.reader.map_or((5, 0), |r| r.parts());
+            written(|d| k::web_control_text_parts(self.control_mask(), tag, index, i, d))
         };
         hooks.text_input = true;
         hooks.attrs = part(0);

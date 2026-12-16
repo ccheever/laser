@@ -1,20 +1,20 @@
 history-600k first rust_ns k_ns checksum
-history-600k Rust 607208 9791209 1288490188800000
-history-600k K 608917 9134417 1288490188800000
-history-600k Rust 614583 11131166 1288490188800000
-history-600k K 1131584 11704708 1288490188800000
-history-600k Rust 6794709 10317750 1288490188800000
-history-600k K 609250 13546917 1288490188800000
-history-600k Rust 608916 21947625 1288490188800000
-history-600k K 747333 23958583 1288490188800000
-history-600k Rust 1835250 15876666 1288490188800000
-history-600k K 608667 17704333 1288490188800000
-        0.30 real         0.10 user         0.00 sys
+history-600k Rust 605541 52626959 1288490188800000
+history-600k K 607042 10328959 1288490188800000
+history-600k Rust 607459 40328500 1288490188800000
+history-600k K 607916 42607292 1288490188800000
+history-600k Rust 603666 23897042 1288490188800000
+history-600k K 4908959 62831042 1288490188800000
+history-600k Rust 603625 59199042 1288490188800000
+history-600k K 629333 37407792 1288490188800000
+history-600k Rust 604125 21384917 1288490188800000
+history-600k K 4678334 42081250 1288490188800000
+        0.64 real         0.11 user         0.00 sys
              2146304  maximum resident set size
                    0  average shared memory size
                    0  average unshared data size
                    0  average unshared stack size
-                 326  page reclaims
+                 328  page reclaims
                    0  page faults
                    0  swaps
                    0  block input operations
@@ -23,7 +23,7 @@ history-600k K 608667 17704333 1288490188800000
                    0  messages received
                    0  signals received
                    0  voluntary context switches
-                 196  involuntary context switches
-          1801512255  instructions retired
-           414286317  cycles elapsed
+                 264  involuntary context switches
+          1803307202  instructions retired
+           401972880  cycles elapsed
              1425816  peak memory footprint

@@ -1,0 +1,96 @@
+fn gc_history_page_sum(state: GsCaptureState, edit links: Arena[u32], edit pages: Arena[GsColumnPage], edit values: Arena[GsColumnValue]) -> u64:
+	let page=pages.at(links.at(state.first))
+	var total: u64=0
+	for i in 0..<state.len:
+		let cell=values.at(page.start+i)
+		if cell.generation!=1 or cell.present!=1: return GC_HISTORY_NONE
+		total+=cell.low
+	return total
+
+fn gc_history_capture_trace(n, later, opened, value, restored, count: u64) -> bool:
+	facets fuel
+	var pages: Arena[GsColumnPage]=arena_new(0)
+	var values: Arena[GsColumnValue]=arena_new(0)
+	var links: Arena[u32]=arena_new(0)
+	var item=gs_kind_empty()
+	var layout: FixedArray[u64, 3]=fixed_new()
+	layout[0]=8
+	layout[1]=64
+	layout[2]=320
+	if not gs_kind_install(edit item:, id: 33, stride: 4, rows: 64, class: 0, owned: 0, drops: 0, codec: 1, layout: layout.as_slice()): return false
+	var cell=gs_stage_scalar(tag: 3, data: b"\x00\x00\x00\x00")
+	cell.generation=1
+	cell.length=4
+	for j in 0..<2:
+		let id=gs_column_allocate(edit pages:, edit values:, column: 0, page: 0, rows: 64, kind: item.id, version: 0, limit: 128)
+		if id!=j or not links.push(id): return false
+		if gc_history_install_cell(edit pages:, edit values:, item:, id:, row: 0, consumed: 3, cell:, owner: 1): return false
+		for i in 0..<5:
+			cell.low=as_u64(i)
+			if i<2: cell.low+=n+as_u64(j)
+			if not gc_history_install_cell(edit pages:, edit values:, item:, id:, row: i, consumed: 4, cell:, owner: 1): return false
+	if gc_history_install_cell(edit pages:, edit values:, item:, id: 0, row: 0, consumed: 4, cell:, owner: 1): return false
+	if gc_history_install_cell(edit pages:, edit values:, item:, id: pages.len, row: 0, consumed: 4, cell:, owner: 1): return false
+	var rows: Arena[GcCapability]=arena_new(0)
+	if gc_history_cap_make(edit rows:, bodies: b"\x06\x04")!=2: return false
+	if not gc_capability_write(edit rows:, slot: 0, word: n): return false
+	var saved: Arena[GcCapabilityState]=arena_new(0)
+	let denied=gc_history_take_caps(edit rows:, edit saved:, budget: 7)
+	if denied.status!=5 or denied.value!=8 or saved.len!=0: return false
+	let charge=gc_history_take_caps(edit rows:, edit saved:, budget: 8)
+	if charge.status!=0 or charge.value!=8 or saved.len!=2: return false
+	var live=gs_capture_empty(schema: 1, components: 1)
+	live.count=1
+	live.len=5
+	live.held=1
+	let cp=gs_capture_pin(source: live, edit links:, edit pages:, limit: 3)
+	if cp.held!=1 or gs_column_write(edit pages:, edit values:, id: 0, row: 0, value: cell): return false
+	if not gs_capture_release(edit state: live, edit links:, edit pages:): return false
+	live.first=1
+	live.held=1
+	if not gc_capability_write(edit rows:, slot: 0, word: n+1): return false
+	if gc_history_page_sum(state: live, edit links:, edit pages:, edit values:)!=later: return false
+	var fresh: Arena[GcCapability]=arena_new(0)
+	if not gc_history_open_caps(edit rows: fresh, edit saved:): return false
+	var fork=gs_capture_pin(source: cp, edit links:, edit pages:, limit: 4)
+	if fork.held==0 or fresh.at(0).value!=value or fresh.at(1).body!=4: return false
+	if gc_history_page_sum(state: fork, edit links:, edit pages:, edit values:)!=opened: return false
+	if not gs_capture_release(edit state: fork, edit links:, edit pages:): return false
+	var old=gs_capture_empty(schema: 1, components: 1)
+	if gc_history_install_pages(edit live:, saved: cp, edit old:, edit links:, edit pages:, limit: 4)!=GC_HISTORY_NONE: return false
+	var foreign=cp
+	foreign.schema=2
+	if gc_history_install_pages(edit live:, saved: foreign, edit old:, edit links:, edit pages:, limit: 5)!=GC_HISTORY_NONE: return false
+	if pages.at(0).refs!=1 or old.held!=0 or live.first!=1: return false
+	if gc_history_install_pages(edit live:, saved: cp, edit old:, edit links:, edit pages:, limit: 6)!=1: return false
+	if gc_history_restore_caps(edit rows:, edit saved:, interrupt: false)!=1: return false
+	if rows.at(0).value!=count or old.first!=1 or live.revision!=1: return false
+	if gc_history_page_sum(state: live, edit links:, edit pages:, edit values:)!=restored: return false
+	if gc_history_install_pages(edit live:, saved: cp, edit old:, edit links:, edit pages:, limit: 7)!=GC_HISTORY_NONE: return false
+	if not gs_capture_release(edit state: old, edit links:, edit pages:): return false
+	return pages.at(1).refs==0 and pages.at(0).refs==2 and cp.held==1
+
+pub fn test_gc_history_makers() -> bool:
+	facets fuel
+	var rows: Arena[GcCapability]=arena_new(0)
+	var saved: Arena[GcCapabilityState]=arena_new(0)
+	if gc_history_cap_make(edit rows:, bodies: b"\x02\x01")!=2: return false
+	if gc_capability_find(edit rows:, kind: 1)!=0: return false
+	if gc_history_take_caps(edit rows:, edit saved:, budget: 16).value!=16: return false
+	if saved.at(0).word!=2 or saved.at(1).word!=1: return false
+	let busy=gc_history_take_caps(edit rows:, edit saved:, budget: 16)
+	if busy.status!=3 or busy.value!=0: return false
+	var occupied: Arena[GcCapability]=arena_new(0)
+	if gc_capability_make(edit rows: occupied, body: 3)!=0: return false
+	if gc_history_open_caps(edit rows: occupied, edit saved:) or occupied.len!=1: return false
+	var tiny: Arena[GcCapabilityState]=arena_new(1)
+	let full=gc_history_take_caps(edit rows:, edit saved: tiny, budget: 16)
+	if full.status!=6 or full.value!=16 or tiny.len!=0: return false
+	if gc_history_open_caps(edit rows:, edit saved:): return false
+	var fresh: Arena[GcCapability]=arena_new(0)
+	saved[1]=saved.at(0)
+	if gc_history_open_caps(edit rows: fresh, edit saved:) or fresh.len!=0: return false
+	if not rows.push(GcCapability(body: 9, value: 0)): return false
+	var empty: Arena[GcCapabilityState]=arena_new(0)
+	let bad=gc_history_take_caps(edit rows:, edit saved: empty, budget: 16)
+	return bad.status==3 and bad.value==2 and empty.len==0

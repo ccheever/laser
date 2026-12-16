@@ -1,0 +1,7 @@
+// The same cell survives success and refusal. Observe before as well as after
+// so a failed step cannot reset the next call's input.
+fn cp_session_cases_step(edit cell: Slice[u64], before, delta: u64, status: u32, after: u64) -> bool:
+	facets no_gc
+	if cell[0]!=before: return false
+	let got=cp_session_advance(edit clock: cell, delta:)
+	return got==status and cell[0]==after

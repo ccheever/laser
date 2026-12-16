@@ -1,0 +1,65 @@
+// Only the window is u32-sized. The original byte position is retained
+// for diagnostics and the next record may start outside this window.
+// mode 0 scans for text, 1 borrows records, 2 validates operands.
+@export_abi
+fn canvas_window(s: Slice[u8],at,total: u64,mode: u32,edit ids: Slice[u32],used: u32,edit msg: Slice[u8],edit info: Slice[u32]) -> u64:
+	facets no_gc, fuel
+	if info.len<4 or used>ids.len or at>total: return 0
+	info[0]=0
+	info[1]=0
+	info[2]=used
+	info[3]=0
+	var err=0
+	if at==0:
+		if s.len<8: err=1
+		else if s.read_u32_le(0)!=canvas_MAGIC: err=2
+		else if mode!=0 and s.read_u32_le(4)!=canvas_VERSION: err=3
+		else: return 8
+	else if s.len<8: err=4
+	else:
+		let op=s.read_u32_le(0)
+		let n=s.read_u32_le(4)
+		let extent=8+8*as_u64(n)
+		let arity=canvas_arity(op)
+		info[1]=op
+		if mode==0:
+			if op==61 or op==62:
+				info[0]=1
+				return 0
+			if extent>total-at: return 0
+			return at+extent
+		if arity==255: err=5
+		else if arity!=254 and n!=arity: err=6
+		else if extent>total-at: err=7
+		else:
+			if mode==2:
+				var live=used
+				if extent<=as_u64(s.len):
+					err=canvas_operands(s: s.tail(8).take(8*n),code: op,edit ids:,edit used: live)
+				else:
+					// All fixed arities fit in the header window. Long
+					// variable records need their prefix and a finite scan.
+					if s.len<80: return 0
+					if op==72:
+						var w=canvas_at(s:,at: 24)
+						var h=canvas_at(s:,at: 32)
+						if not (w>0.0): w=0.0
+						if not (h>0.0): h=0.0
+						if canvas_id(w*h)!=n-4: err=11
+					else:
+						err=canvas_operands(s: s.tail(8).take(72),code: op,edit ids:,edit used: live)
+					info[3]=1
+				info[2]=live
+			if err==0: return at+extent
+	if mode!=0:
+		info[0]=as_u32(canvas_list_error(s:,at: 0,absolute: at,status: err,edit dst: msg))
+	return 0
+
+@export_abi
+fn canvas_finite_window(s: Slice[u8],op: u32,edit msg: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	for i in 0..<s.len/8:
+		if not canvas_finite(canvas_at(s:,at: 8*i)):
+			let size=canvas_word(table: canvas_OP_NAMES,index: op,edit dst: msg)
+			return as_u32(num_bytes(edit dst: msg,pos: as_u64(size),s: b" with a non-finite operand"))
+	return 0

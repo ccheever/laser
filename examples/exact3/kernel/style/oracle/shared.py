@@ -137,6 +137,7 @@ def generated(cargo,stock,stage,env):
     import shutil
     jobs = [
         ('client', 'linked', '517a30e5', ['columns', 'box', 'text', 'property']),
+        ('retained', 'retained', '5e1ec7ed', ['nonempty', 'equal', 'changed', 'text_pixels']),
         ('scope', 'scoped', '1e7a53c1', ['theme_color', 'role_named', 'font_from_ancestor']),
     ]
     for source, key, seed, names in jobs:
