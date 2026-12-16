@@ -76,6 +76,7 @@ assert report["rust_pin"]=="fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"
 def example(name):
     dest=crate/"examples"/(name+".rs")
     dest.parent.mkdir(exist_ok=True)
+    shutil.copyfile("oracle/private.lsrk",dest.parent/"private.lsrk")
     shutil.copyfile("oracle/"+name+".rs",dest)
     return run("cargo","run","--quiet",*cargo,"--example",name)
 
@@ -91,7 +92,7 @@ def differential():
     section["oracle_sha256"]=sha(vectors.encode())
     tests=job/"tests.lsrk"
     tests.write_text(raw+vectors)
-    verdict=json.loads(run(laser,"test",tests,"--json","--native-timeout-ms","3600000"))
+    verdict=json.loads(run(laser,"test",tests,"--json","--pilot-fuel","200000000","--native-timeout-ms","3600000"))
     assert verdict["ok"] and verdict["passed"]==vectors.count("pub fn test_")>0
     assert set(verdict["arms"])=={"native-o3","native-asan-ubsan","pilot"}
     assert [(x["path"],x["status"]) for x in verdict["entries"]]==[(str(tests),"complete")]

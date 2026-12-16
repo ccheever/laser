@@ -1,0 +1,18 @@
+pub fn test_loans() -> bool:
+	var w: FixedArray[u32,1024]=fixed_new()
+	var d: FixedArray[u8,64]=fixed_new()
+	if rf_new(edit w: w.as_mut_slice().take_mut(385), g: 0): return false
+	if not rf_new(edit w: w.as_mut_slice(), g: 1): return false
+	d[0]=77
+	if rf_input(edit w: w.as_mut_slice(), edit data: d.as_mut_slice(), n: 65): return false
+	if not rf_input(edit w: w.as_mut_slice(), edit data: d.as_mut_slice(), n: 64) or d[0]!=0: return false
+	d[1]=55
+	d[3]=77
+	if not rf_input(edit w: w.as_mut_slice(), edit data: d.as_mut_slice(), n: 2): return false
+	if not rf_input(edit w: w.as_mut_slice(), edit data: d.as_mut_slice(), n: 4): return false
+	if d[1]!=55 or d[3]!=0: return false
+	if rf_prepare(edit w: w.as_mut_slice(), src: b"abcd", id: 0, web: true, edit dst: d.as_mut_slice())!=3: return false
+	if rf_output(w.as_slice())!=0 or d[1]!=55: return false
+	if rf_case(g: 1, kind: 16, k: 4294967295, edit dst: d.as_mut_slice())!=0xffffffffffffffff: return false
+	if rf_surface_frame(edit w: w.as_mut_slice(), g: 0, id: 0, side: 1, slot: 42949673, checked: true, edit dst: d.as_mut_slice())!=0xfffffffffffffffe: return false
+	return rf_free(edit w: w.as_mut_slice()) and w[0]==0 and w[60]==0 and w[61]==0
