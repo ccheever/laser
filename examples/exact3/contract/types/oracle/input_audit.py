@@ -14,13 +14,15 @@ import run
 def stage(name):
     dst=run.work/name
     dst.mkdir()
-    shutil.copy("oracle/input_mutant.py",dst)
     source=Path("inputs",name+".lsrk")
     if name=="expansion":
+        shutil.copy("oracle/expansion_mutant.py",dst)
+        shutil.copy("oracle/expansion.js",dst)
         expand_check.stage(run,Path("oracle/expansion-vectors.txt").read_text())
         for p in run.work.glob("*.lsrk"):
             shutil.copy(p,dst/("template" if p.name=="probe.lsrk" else p.name))
     else:
+        shutil.copy("oracle/input_mutant.py",dst)
         shutil.copy(source,dst)
         template=input_tests.program(run.lit)
         assert template.count(source.read_text())==1
@@ -30,11 +32,16 @@ def stage(name):
 def seed(name,dst):
     source=Path("inputs",name+".lsrk")
     command='if [ -n "$LANE_ROOT" ]; then . "$LANE_ROOT/lane-env.sh" || exit 1; fi; '
-    command+='python3 input_mutant.py '+name
+    fast=[]
+    if name=="expansion":
+        command+="python3 expansion_mutant.py"
+        fast=["--fast",command+" --fast"]
+    else:
+        command+="python3 input_mutant.py "+name
     env=dict(os.environ,CT_MUTATION_ERRORS=str(run.work/(name+"-invalid.log")))
     out=run.work/(name+".tsv")
     p=subprocess.run(["kmutate",source.name,"--root",".","--max","40","--seed","1","--jobs","1",
-                      "--run",command,"--out",out],env=env,cwd=dst)
+                      *fast,"--run",command,"--out",out],env=env,cwd=dst)
     if p.returncode not in (0,1) or not out.is_file():raise ValueError(name)
 
 def summarize(name,work):

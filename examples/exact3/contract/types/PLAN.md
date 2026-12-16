@@ -72,7 +72,10 @@ another group.
 `./check.sh build` stages all landed groups in GROUPS.tsv order.
 It adds the Plan, route, branch and expansion inputs for the
 build-only graph. The expansion reader imports four syntax modules
-directly. To preserve both sets of public layouts, only the staged
+directly. The caller lends writable text and keeps a separate
+arena of diagnostic IDs with the normalized lease. On success
+read the errors in encounter order and continue with the surviving
+root. Discard both on a capacity or unsupported result. To preserve both sets of public layouts, only the staged
 flat source qualifies the two service names as CtSignatureRow and
 CtInputExpansion. Arena services stay public in their defining
 module and private in the staged root so a Wasm host never

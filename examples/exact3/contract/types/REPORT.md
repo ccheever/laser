@@ -2353,3 +2353,35 @@ two suppressed exports, 14 method substitutions covering 1,066 K
 calls and 1,000,000 generated branches. It matched 78 type tests
 and two analyzer tests, including all 29 scope and three page cases
 in the type suite. No driver K or fixed comparison vector changed.
+
+### New contract-syntax publication and root rerun
+
+The merge at 950aadd1fb included 9103dc16d5. The subsequent
+31a620780c merge changed no contract-types file. The first
+`./check.sh` at 950aadd1fb reached the provider comparison and
+failed after 774.63 seconds with the following output.
+
+```
+AssertionError: ['ct_admit_url_scheme timeout', 'ct_component_types_surface_arguments timeout', 'ct_currency_code timeout', 'ct_decl_name timeout', 'ct_decl_next timeout', 'ct_decl_text timeout', 'ct_frame_new timeout', 'ct_frame_push_name timeout', 'ct_frame_retype timeout', 'ct_frame_space timeout', 'ct_operand_error timeout', 'ct_plan_arity timeout']
+```
+
+The twelve timed-out substitutions all changed the observed
+result or caused the expected candidate failure on replay against
+the same control. Their reruns took 0.037–0.191 seconds apiece.
+The combined probe now allows 120 seconds per process and still
+rejects any timeout. The full command runs unmodified suites before
+any new audit work. All four input audit results are mandatory
+before it writes evidence.
+
+The first scratch trial of the updated syntax test returned
+`expected an existing source file: probe.lsrk`. The generator
+returned its count before writing the native probe. Moving the
+return after both writes fixed the harness.
+The [new expansion evidence](inputs/expansion-evidence.json)
+passed 17 tests on native O3, ASan/UBSan, Pilot and Wasm.
+Lean approved 34 sites and retained 13 per target. Twelve successful
+expansions matched Rust, including five ordered errors across four
+cases. One stateful case still requires status 4 with no sealed
+result. Four requests cover invalid modes and short storage.
+This is an independent source comparison. Rust still expands syntax
+in the Cargo checker. No coverage row was promoted.

@@ -456,10 +456,14 @@ Stage both modules with [providers.py](oracle/providers.py).
 
 The [syntax reader](inputs/expansion.lsrk) imports document,
 calls, expanded and expand_views from the
-[aa4e82d684 snapshot](vendor/contract/syntax/aa4e82d684).
+[9103dc16d5 snapshot](vendor/contract/syntax/9103dc16d5).
 Use a normalized lease before expansion for service 3. Calls
 borrow the same text and ranges as the file. For services 8–11,
-supply fresh arenas and mutable document loans. Service 11 takes
+supply fresh arenas, mutable document loans including text, and
+an empty `edit errors: Arena[u32]`. Keep them for the lifetime
+of this revision. On success, read `view.errors` in order via
+`cs_expanded_error` and use the surviving root even when errors
+are present. Service 11 takes
 a nonempty slice of closed component IDs. Consume the view only
 on status zero. Rebuild with larger scratch on 2. A 3 means an
 invalid request and 4 means the syntax provider cannot expand this

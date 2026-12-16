@@ -4,4 +4,4 @@ route_loan.lsrk	14	>=	>	At equality route_table_param_at returns RT_NONE from it
 route_loan.lsrk	28	<	<=	At exactly four remaining bytes the length check also refuses. rtPatternValid rejects a bare colon, so every checked parameter name needs at least one byte after the length.
 route_loan.lsrk	36	size!=n	false	route_table_text reads the same immutable text length. The capacity pass has already reserved that many bytes in the destination, so the copy returns n.
 expansion.lsrk	21	4	5	Both defaults exceed the provider's maximum mode 3. All valid operations overwrite the default. On an invalid request only the status 3 and unpublished state are defined, never the fields of the failed view.
-expansion.lsrk	26	view.generation==0	false	cs_expand_views first calls cs_expanded_live and returns the same 3 before editing anything if generation is zero.
+expansion.lsrk	26	view.generation==0	false	cs_expand_checked reaches cs_expanded_live in cs_v_walk and returns the same 3 before editing anything if generation is zero.

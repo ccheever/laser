@@ -674,3 +674,13 @@ passed Lean. The [build record](oracle/fleet-build.json) also
 covers the expanded lane graph. No group needs a change to
 compile. The driver still needs the contract-syntax operations
 listed in [NEEDS.md](NEEDS.md).
+
+## December 15, 21:24 Pacific
+
+Merged 9103dc16d5. The driver remains assigned to the lead.
+All other groups are done. The syntax owner now publishes
+`cs_expand_checked`. In the separate checker input, supply editable
+text and a new error arena to `ct_input_expand`. Only status zero
+publishes a view. Read its ordered errors before consuming the
+surviving root. The checker still needs file-wide action expansion
+and state lifting. See [NEEDS.md](NEEDS.md).

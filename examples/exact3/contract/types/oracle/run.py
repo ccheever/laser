@@ -338,6 +338,15 @@ def check(joined_only=False):
         os.environ.pop("CT_CASE",None)
         os.environ.pop("CT_ORIGIN",None)
         assembly.group_checks(ctx)
+    # Run the unmodified suites before spending CPU on any changed
+    # mutation inputs. Publication still requires every audit to pass.
+    audit = step("input_audit")
+    output = run("python3", "-u", "oracle/input_audit.py", "--verify", cwd=root)
+    manifest = Path(output.splitlines()[0]) / "audit-inputs.json"
+    results = json.loads(manifest.read_text())
+    audit["results"] = {name: item["result"] for name, item in results.items()}
+    audit["manifest_sha256"] = sha(manifest)
+    print(output, end="")
     inputs = [src/f for f in ["url.rs","frame.rs","frames.rs","lib.rs","scope_tests.rs"]]
     inputs.extend(src/(m+".rs") for m in EXTRA)
     inputs.append(rust/"contract/lower/src/fetches.rs")
@@ -542,6 +551,9 @@ if __name__=="__main__":
     elif sys.argv[1:]==["expansion"]:
         import expand_check
         expand_check.check(sys.modules[__name__])
+    elif sys.argv[1:]==["bench-expansion"]:
+        import expansion_bench
+        expansion_bench.bench(sys.modules[__name__])
     elif sys.argv[1:]==["bench-providers"]:
         providers=True
         integrated_bench(True,"producer")
@@ -550,4 +562,4 @@ if __name__=="__main__":
         providers.prepare(sys.modules[__name__])
     elif sys.argv[1:]==["joined"]: check(joined_only=True)
     elif len(sys.argv)==1: check()
-    else: raise SystemExit("usage: ./check.sh [imports|joined|providers|inputs|expansion|bench|bench-providers|bench-joined [facts|holes]|build|build-inputs]")
+    else: raise SystemExit("usage: ./check.sh [imports|joined|providers|inputs|expansion|bench|bench-providers|bench-expansion|bench-joined [facts|holes]|build|build-inputs]")

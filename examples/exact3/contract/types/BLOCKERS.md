@@ -758,3 +758,49 @@ It does not establish support for storing more than a u32 count
 of frames or passing a larger-than-u32 loan. The driver stays
 partial. The expansion failures above remain reproducible with
 `./check.sh expansion`.
+
+### Checked expansion at 9103dc16d5
+
+The unknown and recursive component examples at aa4e82d684 now
+recover. Run `./check.sh expansion`. In this case the result has
+a surviving text node and two refusals in line order, with the
+same messages and source spans as Rust.
+
+```
+component App:
+  view:
+    Unknown()
+    text "keep"
+    App()
+```
+
+An invalid use inside a child called twice produces one refusal
+at its authored span. The source comment in the syntax export
+guide suggests one per visit. The actual provider and Rust agree
+on one per distinct site in this example.
+
+The following input still produces an unpublished status 4.
+Rust verification expansion returns two instances, one root
+node and no error. K cannot publish the lifted state. This is a
+difference recorded in the test, so `lib.rs` remains partial.
+
+```
+component App:
+  view:
+    Child()
+component Child:
+  state n = 0
+  view:
+    text n
+```
+
+The checker's file-wide action pass is also missing. In Rust
+`contract/types/src/lib.rs` calls `inline::calls::expand_file`
+before `vnext::check_children`. In the current K provider,
+`cs_expand_actions` rejects an unsealed draft with status 3 and
+operates on `view.root` after publication. It cannot replace the
+prepass on all components. This ordering matters for actions in
+a child that calls another action. Nested local calls, lifted
+actions, slots, injected declarations and hygiene under local
+binders remain outside the published input. Rust still supplies
+that pass and the final hygienic expansion in the Cargo run.
