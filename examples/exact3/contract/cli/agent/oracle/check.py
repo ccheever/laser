@@ -173,34 +173,17 @@ def main():
         evidence['rungs']['3']=report['rungs']['3']
         evidence['suite_driver_exit']=result.returncode
         evidence['suite_failed_steps']=report['failed_steps']
-        if set(report['failed_steps'])-{'reference_suite','adapter_suite'}:
-            failures.append('integration driver')
-        suites=[e for e in report['rungs']['3'] if e['name'].endswith('_suite')]
-        assert len(suites)==2 and all(e['exit'] in (0,101) for e in suites)
-        for entry in suites:
-            if entry['missing_cases'] or not entry['agent_manifest']:
-                failures.append('missing tests in '+entry['name'])
-            for package in ('contract','exact-agent-mcp'):
-                if entry[package]['failed'] and not entry['failures']:
-                    failures.append('unidentified failures in '+entry['name'])
-            if entry['exit'] and not entry['failures']:
-                failures.append('unexplained Cargo exit in '+entry['name'])
-        baseline,adapted=suites
-        if set(adapted['failures'])-set(baseline['failures']):
-            failures.append('new failures')
-        for package in ('contract','exact-agent-mcp'):
-            if sum(adapted[package].values()) != sum(baseline[package].values()):
-                failures.append('changed test count in '+package)
-            if adapted[package]['ignored']!=baseline[package]['ignored']:
-                failures.append('changed ignore count in '+package)
         for k in ('integration_groups','integration_delta','integration_tmpdir','integration_target'):
             if k in report:
                 evidence[k]=report[k]
+        from recovery import compare
+        failures.extend(compare(evidence))
     elif sys.argv[1:]!=['--group']:
         raise SystemExit('usage: ./check.sh')
 
 
-if sys.argv[1:]==['bench']:
-    main()
-else:
-    finish(main)
+if __name__=='__main__':
+    if sys.argv[1:]==['bench']:
+        main()
+    else:
+        finish(main)

@@ -103,7 +103,7 @@ standalone public projections.
 
 The full group check uses the environment and toolchain described in
 the parent README. The manifest harness compares each field, including
-the final hash, against the linked stock crate. Its three-mode replay
+the final hash, against the linked stock crate. Its four-target replay
 compares the tuple before the last hash and the complete refusal text.
 Separate projections replay the digest body and hash. Neither the Rust
 tests nor the reference checkout are modified.
@@ -145,9 +145,18 @@ sample. The final step runs the lead's isolated Cargo comparison and
 retains both exit codes and named failures. Added failures, missing
 cases and changes in suite size or ignored counts fail the group check.
 
+If a stack overflow aborts the it binary, oracle/recovery.py lists its
+cases, runs each depth case in a separate process and runs all remaining
+tests together. It repeats this on stock Rust after restoring the scratch
+tree. The same explicit stack sizes and ordinary ignore settings apply.
+Every listed case must have a result. The comparison records aborts and
+failures by name under it_recovery in evidence.json. Both original Cargo
+exits and missing tests stay under rung 3. A clean comparison against a
+failing baseline establishes only differential agreement.
+
 ## Scope and sizes
 
-The group has 1,633 K lines. Excluding TSV data, oracle/ contains 2,700
+The group has 1,633 K lines. Excluding TSV data, oracle/ contains 2,814
 lines of harness and replay templates. Its adapter subdirectory adds
 791 lines including the installer and the binding list. Neither count
 contributes to port coverage.
