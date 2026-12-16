@@ -33,7 +33,12 @@ visibility. The host also applies the crate's overflow policy.
 The timer overlay now uses CpTimerStore, CpTimerEdit and CpTimerWords.
 It calls site 4 of cp_run_resolve through cp_session_run and uses
 cp_session_image and cp_session_image_candidate for values and reads.
-Please include cp_clocks_boot_message in the session exports. The direct
+The group imports cp_timer_boot_error with the lead's evaluator()
+blocks. The installed adapter uses the same timer_wire.rs and
+install_table with session_abi enabled. It never uses Rust Debug to
+spell a diagnostic. In the combined installer, cap doubling at
+u32::MAX before the final retry as the standalone group now does.
+A message beyond the binding limit would need a paged writer. The direct
 lookup in this standalone overlay is for unsorted pending pairs. The
 full session can keep its existing action owner for that lookup.
 
@@ -43,9 +48,8 @@ Image loan including questions, and a tagged return with a Value or
 Trap payload. The shared CpStepSpan stores numeric instructions.
 core-eval Step also holds a linked native Frame callback. Passing a K
 function as a parameter cannot invoke this Rust pointer or borrow its
-Frame. K spells MissingRouter, the two local key errors and Trap
-wrapping. Other cases still need a nested Trap provider. The current dispatcher yields
-a callback loan. It carries neither the program nor diagnostic data.
+Frame. The current dispatcher supplies a callback loan. The new
+timer wire and core-eval writer cover the full nested diagnostic.
 The external Scope trait still requires a mutable BTreeSet read loan.
 The timer projection exposes armed and next_ms to Rust hooks. The
 standalone Rust session still invokes actions and lends change_key.
@@ -107,6 +111,6 @@ until the upstream census passes.
 ### Coverage after adoption
 
 Both group rows remain partial at rung 2. Rust still provides the
-Clone, Debug, external calls and nested diagnostic detail described in coverage.csv. K owns
+public string ownership, Clone, Debug and typed external calls in coverage.csv. K owns
 display change detection and all slot ordering. The parent should use
 these group rows once, with the original physical lengths 558 and 515.

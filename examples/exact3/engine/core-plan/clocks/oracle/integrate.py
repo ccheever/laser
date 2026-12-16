@@ -19,6 +19,15 @@ def prepare(rust, dest, mode, abi=None):
         body = original
         if mode == "oracle":
             tests = {"src/state/timers.rs": ["frames", "timer_cases", "steps", "keys"], "src/live_time.rs": ["live", "stage", "generated"]}
+            if rel=="src/state/timers.rs":
+                body+="\ntype TimerActionError = ActionError;\n"
+                body+=Path("../session/oracle/adapter/timer_wire.rs").read_text()
+                # Run the session's entire trap corpus against both the clock
+                # ABI and the pinned Rust Debug formatter.
+                corpus=Path("../session/oracle/timer_reference.rs").read_text()
+                body+="\n#[test]\nfn cp_clock_diagnostics() {\n"
+                body+=corpus.split("pub fn faults() {",1)[1].split("    for error in std::iter::once",1)[0]
+                body+=Path("oracle/diagnostics.rs").read_text()+"\n}\n"
             for name in tests.get(rel, []):
                 body += "\n" + Path("oracle", name+".rs").read_text()
         if mode in ("overlay","probe","oracle","discard"):

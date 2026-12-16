@@ -5,7 +5,7 @@ import shutil
 
 
 sys.path.insert(0, str(Path("..").resolve()))
-from session.oracle.source import live_owner, timer_owner
+from session.oracle.source import evaluator, live_owner, timer_owner
 from session.oracle.adapter.timer_overlay import install_table
 from session.oracle.adapter.image_overlay import install_image
 from session.oracle.adapter.overlay import replace
@@ -64,6 +64,22 @@ from "run.lsrk" import cp_run_answer
     wrappers=[(session/(name+".lsrk")).read_text() for name in ("run","image","presentation")]
     live=(session/"live_store.lsrk").read_text()
     wrappers.append(live[live.index("pub fn cp_session_live_count"):live.index("// A continuation")])
+    # The debug writer is private to core-eval. Build the public timer
+    # provider with that writer, as specified by the lead in EXPORTS.md.
+    text=Path("vendor/base/006/text.lsrk")
+    assert impl.count(text.read_text())==1
+    impl=impl.replace(text.read_text(),"")
+    shutil.copyfile(text,work/"text.lsrk")
+    imports+='from "text.lsrk" import base_validate, base_case\n'
+    (work/"boot_error.lsrk").write_text('from "text.lsrk" import base_case\n'+
+        evaluator()+"\n"+Path("../shared/boot_error.lsrk").read_text())
+    imports+='from "boot_error.lsrk" import cp_timer_boot_error\n'
+    wrappers.append("""pub fn cp_clocks_case(s: Slice[u8], upper: bool, edit dst: Slice[u8]) -> i64:
+\treturn base_case(s:, upper:, edit dst:)
+
+pub fn cp_clocks_boot_wire(trap: Slice[u64], text: Slice[u8], edit dst: Slice[u8]) -> u32:
+\treturn cp_timer_boot_error(trap:, text:, edit dst:)
+""")
     imports+=Path("bindings/live.lsrk").read_text()+"\n"
     return imports+impl+"\n"+"\n".join(wrappers).replace("pub fn ", "@export_abi\npub fn ")
 
@@ -83,7 +99,12 @@ def install(root):
     swap(timers, "    words: [u64; 7],\n    text: Vec<u8>,\n    pub(super) armed:",
          "    pub(super) words: [u64; 7],\n    text: Vec<u8>,\n    pub(super) armed:")
     swap(timers, "    fn project(&mut self)", "    pub(super) fn project(&mut self)")
-    install_table(state, directory, replace)
+    install_table(state, directory, replace, session_abi=True)
+    swap(timers, "k::cp_timer_boot_error(", "k::cp_clocks_boot_wire(")
+    swap(timers, "dst.resize(dst.len() * 2, 0);", """let next = dst.len().saturating_mul(2).min(u32::MAX as usize);
+            assert!(next > dst.len(), "timer diagnostic exceeds a single binding loan");
+            dst.resize(next, 0);""")
+    assert "let detail = format!(" not in timers.read_text()
     install_snapshot(root, replace, session_abi=True)
     install_session_pages(root, replace)
     live=root/"src/live_time.rs"

@@ -79,7 +79,10 @@ def harness():
     generated={name:dict(inputs=int(count),detail=detail) for name,count,detail in
                re.findall(r"GENERATED (\w+) (\d+) ([^\n]+)",data)}
     assert set(generated)=={"math","text","keys","slots"} and all(r["inputs"]>=1000000 for r in generated.values())
-    print(generated,flush=True)
+    faults=int(re.search(r"TIMER_ERRORS (\d+)",data)[1])
+    assert faults>50
+    ev["rungs"]["2"][-1].update(timer_errors=faults)
+    print(generated,"timer errors",faults,flush=True)
     rows = "".join(s.split("CLOCK ",1)[1]+"\n" for s in data.splitlines() if "CLOCK " in s)
     assert rows and rows == Path("oracle/vectors.tsv").read_text(), "oracle drift"
     ev["rungs"]["2"][-1].update(passed=int(summary[1]), vectors=len(rows.splitlines()), generated=generated)

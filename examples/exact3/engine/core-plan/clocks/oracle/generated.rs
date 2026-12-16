@@ -103,6 +103,19 @@ fn cp_clock_generated_text() {
             expected,
             "diagnostic {i} {bytes:?}"
         );
+        let mut diagnostic = [0; 1024];
+        let n = k::cp_clocks_boot_wire(&[22, 0, 0, 0], bytes, &mut diagnostic).unwrap();
+        if let Ok(value) = decoded {
+            let expected = format!("timer boot: Trap(Constraint({value:?}))");
+            assert_eq!(n as usize, expected.len(), "diagnostic {i} {value:?}");
+            assert_eq!(
+                &diagnostic[..n as usize],
+                expected.as_bytes(),
+                "diagnostic {i} {value:?}"
+            );
+        } else {
+            assert_eq!(n, u32::MAX);
+        }
         let mut trap = [0; 146];
         let expected = [b"timer boot: Trap(".as_slice(), bytes, b")"].concat();
         assert_eq!(

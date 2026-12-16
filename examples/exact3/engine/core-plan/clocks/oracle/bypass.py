@@ -9,7 +9,7 @@ from bounded import run
 # The return path skips the complete entry, including every K call.
 SKIPS = {
     "timers": dict(virtual_frame="0.", row_interval="0.", beat_after="0.",
-                   init="Ok(())", gate_step="Ok(port::TimerBatch::default())", apply="()",
+                   init="Ok(())", timer_boot_error="String::new()", gate_step="Ok(port::TimerBatch::default())", apply="()",
                    due="None", step="Ok(Vec::new())", reschedule_live="()"),
     "live_time": dict(instant="false", english="None", eq="false", default="Self {epoch_at_zero:0.,utc_offset:0.,locale:String::new(),time_zone:String::new()}",
                       from_host_facts="Self::default()", due="None", has_text="false",
@@ -24,6 +24,7 @@ REPLIES = {
     "timers.row_interval": ("cp_clocks_interval", "out_ret=0.;", "0,100"),
     "timers.beat_after": ("cp_clocks_beat_after", "out_ret=0.;", "1.,2.,3."),
     "timers.init": ("cp_clocks_batch", "if boot {out_ret=0;}", "1,true,true"),
+    "timers.timer_boot_error": ("cp_clocks_boot_wire", "if out_ret>0 && (out_ret as usize)<=dst.len() {dst[0]=88;}", '&[],b"",&mut [0;64]'),
     "timers.gate_step": ("cp_clocks_eval", "out_ret=4;", "8,0,0,0,false"),
     "timers.apply": ("cp_clocks_apply", None, "&[1,0,0,0,0,1,0],&[],&mut [0;7],&mut []"),
     "timers.due": ("cp_clocks_due", "out_ret=u32::MAX;", "&[1,0,0]"),
@@ -49,7 +50,7 @@ def stock_returns(body, file):
     for name in SKIPS[file]:
         entry=file+"."+name
         binding,_,args=REPLIES[entry]
-        method="stock_eq" if name=="eq" else name
+        method={"eq":"stock_eq","timer_boot_error":"init"}.get(name,name)
         start=re.search(r'\bfn '+method+r'\b',body).end()
         brace=body.index('{',start)+1
         call=f'''
@@ -67,6 +68,7 @@ def instrument(body, file):
     # is the internal slot projection, with no Rust entry of its own.
     public=set(re.findall(r"\bpub(?:\(\w+\))? fn (\w+)",body.split("#[cfg(test)]\nmod tests")[0]))
     public.discard("project")
+    public.update(re.findall(r"\bfn (timer_boot_error)\b",body))
     if file=="live_time":
         public.update(re.findall(r"\bfn (default|eq|english)\b",body))
     assert public==SKIPS[file].keys(), (file, public ^ SKIPS[file].keys())
@@ -128,7 +130,7 @@ TIMERS = set("""cp_clocks_virtual_frame cp_clocks_interval cp_clocks_beat_after 
                 cp_clocks_due cp_clocks_step cp_clocks_invoke cp_clocks_finish cp_reschedule_live
                 cp_timer_op_129 cp_timer_op_130 cp_timer_op_131 cp_timer_op_132 cp_timer_op_133
                 cp_timer_op_134 cp_timer_op_135 cp_timer_op_136 cp_session_run cp_session_image
-                cp_session_image_candidate cp_clocks_boot_message cp_clocks_direct""".split())
+                cp_session_image_candidate cp_clocks_boot_wire cp_clocks_direct""".split())
 
 
 def require_calls(required, observed):

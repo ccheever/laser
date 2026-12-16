@@ -14,7 +14,8 @@ fn main() {
             } else {
                 c.to_lowercase().collect()
             };
-            let n = k::base_case(c.encode_utf8(&mut input).as_bytes(), upper, &mut dst).unwrap();
+            let n =
+                k::cp_clocks_case(c.encode_utf8(&mut input).as_bytes(), upper, &mut dst).unwrap();
             assert_eq!(n, want.len() as i64, "{c:?} {upper}");
             assert_eq!(&dst[..n as usize], want.as_bytes(), "{c:?} {upper}");
             cases += 1;
