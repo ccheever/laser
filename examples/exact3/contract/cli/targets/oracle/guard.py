@@ -75,7 +75,7 @@ def controls(work,original):
         # A fresh binding call is enough for the "call and ignore"
         # control. Its arguments need not consume any of Rust's inputs.
         params=re.search(r'pub fn '+symbol+r'\((.*?)\) ->',abi)[1]
-        args=', '.join({'&[u8]':'&[]','&mut [u8]':'&mut []','bool':'false','u32':'0'}[a.split(': ')[1]]
+        args=', '.join({'&[u8]':'&[]','&mut [u8]':'&mut []','bool':'false','u32':'0','u64':'0'}[a.split(': ')[1]]
                        for a in params.split(', '))
         ignored=f'\n    let _ = cli_k::{symbol}({args});'
         raw=old[path]

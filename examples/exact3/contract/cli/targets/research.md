@@ -222,3 +222,20 @@ all four files and the binding module. They detect changes to the
 forwarding code, including post-call substitutions. This structural
 check alone cannot establish semantic correctness. The reference
 bodies, native calls, replay and Cargo tests exercise behavior.
+
+## Local view checks
+
+The private loader oracle takes its two methods verbatim from
+sources/preflight.rs. The surrounding fixture supplies view packages,
+scope names, tagged spans and legacy names. Ordered error triples include
+the original span position. The live overlay receives spans from
+contract_lower::module_tags and gives selected spans to Sources::resolve.
+K evaluates missing bindings, generated names and conflicts. The check
+tests duplicate diagnostics and the no-local-view path.
+
+The production transport enumerates import maps in their native order.
+The replay probe alone sorts map entries to make calls.tsv stable.
+The package projection publishes lease numbers into an immutable
+string list. Equal spellings may share a lease. An old vector with a
+nonempty result also runs through this indexed projection. Path
+component bytes are hex encoded in K for the existing order comparison.

@@ -18,7 +18,10 @@ def install(work, trace):
     assert dest.resolve() != src.resolve()
     files = {path: (src/path).read_text() for path in
              ['lib.rs', 'module_targets.rs', 'preflight.rs', 'sources/preflight.rs']}
-    files['preflight.rs'] += '\npub(crate) mod transport {\n'+(oracle/'adapter/transport.rs').read_text()+'\n}\n'
+    transport=(oracle/'adapter/transport.rs').read_text()
+    if trace:
+        transport=transport[:transport.index('pub(crate) fn ordered(')]+(oracle/'ordered_probe.rs').read_text()
+    files['preflight.rs'] += '\npub(crate) mod transport {\n'+transport+'\n}\n'
     if trace:
         files["module_targets.rs"] += "\n#[cfg(test)]\n"+(oracle/"cases.rs").read_text()
         instrument(files)
@@ -37,6 +40,7 @@ def install(work, trace):
     files["sources/preflight.rs"] = components(files["sources/preflight.rs"], trace)
     files['sources/preflight.rs'] = operations(files['sources/preflight.rs'],trace)
     if not trace:
+        files["sources/preflight.rs"]=tags(files["sources/preflight.rs"])
         files["sources/preflight.rs"] = files["sources/preflight.rs"].replace("BTreeSet, HashMap","BTreeSet")
     if trace:
         files["sources/preflight.rs"] += refusal_cases()
@@ -157,7 +161,7 @@ def components(source, trace):
     pos = source.index('fn reached(')
     start = source.index('{',pos)+1
     end = source.index('\n    }',start)
-    packet = (oracle/'adapter/components.rs').read_text()
+    packet = packet_source('components',trace)
     if trace:
         result = source[start:end].replace('        (roots, reached)', '''
         let mut output = Vec::new();
@@ -280,7 +284,7 @@ def operations(source, trace):
     pos = source.index("fn packages<'a>")
     start = source.index('{',pos)+1
     end = source.index('\n    }',start)
-    packet = (oracle/'adapter/operations_wire.rs').read_text()
+    packet = packet_source('operations_wire',trace)
     if trace:
         result = '''
         let uses: Vec<(usize,PackageUse<'a>)> = '''+source[start:end].strip()+''';
@@ -325,7 +329,7 @@ def entries(source,trace):
         after=f'''    let ok=crate::targets_binding::write(&{packet}Some(&diagnostics)),cli_k::cli_preflight)==[1];
 '''
         source=source.replace('''        diagnostics.sort_unstable();
-        diagnostics.dedup();''','''        let input=crate::preflight::transport::ordered(&diagnostics);
+        diagnostics.dedup();''','''        let input=crate::preflight::transport::ordered(&diagnostics,cli_k::cli_targets_component);
         let order=crate::targets_binding::write(&input,cli_k::cli_preflight_order);
         let mut rows=diagnostics.into_iter().map(Some).collect::<Vec<_>>();
         let diagnostics=order.chunks_exact(4).map(|w| {
@@ -418,3 +422,25 @@ def admission(source):
     String::from_utf8(crate::targets_binding::buffer(|dst|
         cli_k::cli_targets_admission(&input,bytes,dst))).unwrap()""")
     return source+'\n'+(oracle/'adapter/admission.rs').read_text()
+
+
+def packet_source(name,trace):
+    # Canonical ordering is for reproducible probes of HashMap loans only.
+    packet=(oracle/'adapter'/(name+'.rs')).read_text()
+    if trace:
+        packet=packet.replace('            w.frame(6, |w| for value in &strings { w.string(value); });\n','')
+        before=packet.index('let entries = ')
+        after=packet.index(';',before)
+        packet=packet[:before]+packet[before:after].replace('let entries =','let mut entries: Vec<_> =')+'''.collect();
+                                entries.sort_by_key(|((_,name),_)| name)'''+packet[after:]
+    return packet
+
+
+def tags(source):
+    for method,code in [('check_local_tags',(oracle/'adapter/tags.rs').read_text()),
+                         ('complete','''        cli_k::cli_targets_complete(self.edge_errors.len() as u64,
+            self.refused.errors.len() as u64,self.declaration_diagnostics.len() as u64).unwrap()''')]:
+        start=source.index('{',source.index('fn '+method+'('))+1
+        end=source.index('\n    }',start)
+        source=source[:start]+'\n'+code+source[end:]
+    return source

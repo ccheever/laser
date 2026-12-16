@@ -23,9 +23,7 @@
                     for table in [imports.map(|(u,_)| &u[unit]), imports.map(|(_,s)| &s[unit].names)] {
                         w.frame(7, |w| {
                             if let Some(table) = table {
-                                // Canonicalize the unordered transport for reproducible probes.
-                                let mut entries: Vec<_> = table.iter().filter(|((k,_),_)| *k == super::Kind::Component).collect();
-                                entries.sort_by_key(|((_,name),_)| name);
+                                let entries = table.iter().filter(|((k,_),_)| *k == super::Kind::Component);
                                 for ((_,name),value) in entries {
                                     w.frame(8, |w| {
                                         w.string(name);

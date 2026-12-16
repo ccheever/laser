@@ -98,7 +98,7 @@ records describe layouts. They do not execute the following operations.
   resolves source diagnostic file paths.
 * `src/sources/preflight.rs` needs the live loader, session, graph,
   import scopes, watch state and syntax tree walk. Raw edge
-  enumeration, call collection, source loading, local tag resolution,
+  enumeration, call collection, source loading, tag enumeration,
   watch admission, saved package records, lookup observation and
   final source ownership remain in Rust. K evaluates the entry decision,
   orders diagnostic rows and walks the supplied component graph.
@@ -130,6 +130,21 @@ boundary as one slice. The existing growth policy caps at u32::MAX,
 but transport framing, the writer and arbitrarily large individual
 fields still need a segmented protocol. This is a port limitation.
 The file does not establish a compiler bug.
+
+## Source loader dependency
+
+The missing capability for src/sources/preflight.rs is the live graph
+loader with scoped source and observation leases. The directly affected
+spans are lines 16–58, 66–161, 230–530, 537–670 and 732–863,
+or 706 physical lines including comments. This includes mixed functions
+whose individual decisions already run in K. The existing shared
+source_graph operations seal a tail and track package icons. They cannot
+read a source, walk its syntax, or resume a suspended loader session.
+Rust still calls read_entry_source, contract_lower::module_tags and
+contract_syntax::scope, resolves spans and observes paths.
+[graph.lsrk](repro/graph.lsrk) isolates the graph ID and the missing
+source loan. Stage shared.lsrk beside it. This is a dependency example,
+not a compiler rejection.
 
 ## Friction
 

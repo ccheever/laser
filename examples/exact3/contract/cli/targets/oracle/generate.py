@@ -55,6 +55,7 @@ def run(name,count,refresh=False):
     lines=output.splitlines(keepends=True)
     observed=int(re.fullmatch(r'passed (\d+)\n',lines.pop())[1])
     assert observed==count
+    if stem=='tags': lines.extend(package_loan_vectors())
     if stem=='admission':
         lines.extend(leases())
         for line in lines:
@@ -95,3 +96,60 @@ def leases():
                      if data[p+4]==1 and data[p+5:p+5+len(bytes.fromhex(y[16:]))]==bytes.fromhex(y[16:])]
             y=y[:8]+chosen.to_bytes(4,'little').hex()
         yield f'provider_lease\t{x}\t\t{y}\n'
+
+
+def common():
+    wire=(c.oracle/'adapter/transport.rs').read_text()
+    return '\n'.join([
+        'mod preflight { pub mod transport { use serde_json::Value;',
+        section(wire,'pub(crate) struct Wire','    fn strings<'), '}}}',
+        section((c.oracle/'admission.rs').read_text(),'fn hex(', 'fn main()')
+    ])
+
+
+def tags():
+    src=(c.cli/'src/sources/preflight.rs').read_text()
+    methods='\n'.join(section(src,'    fn '+name+'(','\n    }')+'\n    }' for name in ('check_local_tags','complete'))
+    return common()+(c.oracle/'tags.rs').read_text().replace('METHODS',methods)
+
+
+def package_loan_vectors():
+    def frame(tag,data):
+        return (len(data)+1).to_bytes(4,'little')+bytes([tag])+data
+
+    for line in (c.oracle/'calls.tsv').read_text().splitlines():
+        kind,x,y=line.split('\t')
+        if kind!='operations' or y=='-': continue
+        data=bytes.fromhex(x)
+        names=[]
+        def string(p):
+            length=int.from_bytes(data[p:p+4],'little')
+            return data[p+5:p+4+length]
+        for row in children(data,list(children(data,0))[1]):
+            _,origin,modules,calls,views=children(data,row)
+            if data[origin+4]==1: names.append(string(origin))
+            for op in children(data,modules):
+                names.append(string(list(children(data,op))[1]))
+            for table in (calls,views):
+                for pair in children(data,table):
+                    names.append(string(next(children(data,pair))))
+        packet=frame(8,data[5:]+frame(6,b''.join(frame(1,v) for v in names)))
+        answer=bytes.fromhex(y)
+        out=bytearray()
+        at=0
+        def number():
+            nonlocal at
+            at+=4
+            return int.from_bytes(answer[at-4:at],'little')
+        def loan():
+            nonlocal at
+            length=number()
+            out.extend(names.index(answer[at:at+length]).to_bytes(4,'little'))
+            at+=length
+        while at<len(answer):
+            out.extend(number().to_bytes(4,'little'))
+            loan()
+            count=number()
+            out.extend(count.to_bytes(4,'little'))
+            for _ in range(count): loan()
+        yield f'package_loans\t{packet.hex()}\t\t{out.hex()}\n'

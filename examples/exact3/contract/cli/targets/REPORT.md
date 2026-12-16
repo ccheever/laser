@@ -18,9 +18,11 @@ lead ledger includes a final empty segment for each Rust file.
 ## Current comparison
 
 The full check used K 3214567e and the pinned Rust tree.
-Stock and adapted Cargo each returned 101 with
-2,275 and 2,275 Contract passes respectively,
-116 and 116 failures, and 4 and 4 ignored.
+| Run | Contract passed | Failed | Ignored | Cargo exit |
+|---|---:|---:|---:|---:|
+| Stock | 2,275 | 116 | 4 | 101 |
+| Adapted | 2,275 | 116 | 4 | 101 |
+
 Both runs passed all 22 assigned tests and all
 19 dependent tests. The failure lists
 matched by name and multiplicity.
@@ -28,16 +30,17 @@ matched by name and multiplicity.
 | Module | Generated rounds | Fixed replays | Sampled faults refused |
 |---|---:|---:|---:|
 | admission.lsrk | 1,000,000 | 171 | 12/12 |
+| tags.lsrk | 1,000,000 | 152 | 12/12 |
 
 The 1,500 calls include 1,062 from child processes.
 The 11 additional Rust tests passed. The original trace and path
-corpus has 609 comparisons. Across all joins 785 tests passed
-on optimized native, ASan/UBSan and Pilot, and 785 passed on wasm32.
-Lean approved 2,168 library sites with 809 residual
-and 3,160 Wasm test sites with 860 residual.
+corpus has 609 comparisons. Across all joins 937 tests passed
+on optimized native, ASan/UBSan and Pilot, and 937 passed on wasm32.
+Lean approved 2,238 library sites with 824 residual
+and 3,470 Wasm test sites with 875 residual.
 The prior 116 recorded mutations passed input validation.
-The compiler wrapper rejected 56 source controls across
-28 adapter entries before invoking rustc.
+The compiler wrapper rejected 64 source controls across
+32 adapter entries before invoking rustc.
 
 The admission round compares plan suffixes, portable and relative paths,
 scoped names, stable numeric ranges, pointer escaping, declaration calls
@@ -48,6 +51,11 @@ for raw sidecar input, compiled call extraction, package resolution,
 manifest inspection, graph loading, file access and full semver errors.
 The single-loan size limit remains open. See [BLOCKERS.md](BLOCKERS.md)
 and [research.md](research.md) for reproduction details.
+
+The loader rounds compare local tag and legacy conflicts, their ordered
+diagnostics and spans, completeness and path component spelling.
+The loader stand-in supplies the same scope and syntax loans to the
+original method and the adapter. Rust still walks the syntax tree.
 
 ## Earlier measurements
 

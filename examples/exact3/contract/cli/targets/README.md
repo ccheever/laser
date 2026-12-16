@@ -39,6 +39,8 @@ what is live. A name here reserves a call site and does not imply parity.
 | preflight_entries, preflight_saved | cli_preflight_entries, cli_preflight_saved | Entry attempt holds manifest, paths, watch and saved uses |
 | load_snapshot_entry, load_snapshot_entries | cli_load_snapshot_entry, cli_load_snapshot_entries | Snapshot borrows completed graph and manifest |
 | Loader::primary_component_unit | cli_primary_component_unit | Borrow graph in load order |
+| Loader::complete, check_local_tags | cli_targets_complete, cli_targets_needs_tags, cli_targets_tags | K selects span indices and formats local name conflicts |
+| Loader::packages | cli_targets_package_loans | K chooses borrowed operation and package indices |
 
 Shared records use the numbers in [shared.lsrk](../shared.lsrk).
 The graph and declaration leases outlive the synchronous checks. K owns
@@ -70,7 +72,9 @@ integration contract, request codes and the missing dependencies.
   errors.
 * K chooses the entry and capture flag, gates snapshot publication, walks
   component use edges, collects package operation sets and returns the
-  ordered distinct diagnostic positions. The graph stays with the caller.
+  ordered distinct diagnostic positions. K now checks loader completeness
+  and local tag conflicts and selects the span for each issue. The graph
+  stays with the caller.
   `cli_preflight` is the two-phase entry decision within this pipeline.
   It cannot read an application on its own.
 
