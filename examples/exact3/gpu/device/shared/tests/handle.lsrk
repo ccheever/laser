@@ -132,3 +132,24 @@ pub fn test_gd_handle_text_short() -> bool:
 	let h=gd_handle_new(kind: 5,index: 4294967295,generation: 0)
 	if gd_handle_text(edit dst: dst.as_mut_slice(),code: 39,h:,generation: 0,later: false)!=68: return false
 	return dst[30]==32 and dst[31]==52 and dst[34]==52
+
+// The audit's reproduction (B1): a creation staged in a frame wraps to
+// row 0, the rows grow, the frame is cancelled. The committed handle
+// with the same home must still be found, as Rust's validator finds it.
+pub fn test_gd_handle_grow_cancel() -> bool:
+	facets fuel
+	var rows: FixedArray[GdHandleSlot, 4]=fixed_new()
+	var more: FixedArray[GdHandleSlot, 8]=fixed_new()
+	var t=gd_handles_new(generation: 1,first: 0)
+	let kept=gd_handle_new(kind: 0,index: 3,generation: 1)
+	let staged=gd_handle_new(kind: 0,index: 11,generation: 1)
+	if gd_handle_create(edit t:,edit rows: rows.as_mut_slice(),h: kept,value: 5)!=0: return false
+	if not gd_handles_commit(edit t:,edit rows: rows.as_mut_slice()): return false
+	if gd_handle_create(edit t:,edit rows: rows.as_mut_slice(),h: staged,value: 6)!=0: return false
+	// Both have home row 3 of 4; the staged one wrapped to row 0.
+	if rows[3].index!=3 or rows[0].index!=11: return false
+	if not gd_handles_grow(edit t:,rows: rows.as_slice(),edit into: more.as_mut_slice()): return false
+	if not gd_handles_cancel(edit t:,edit rows: more.as_mut_slice()): return false
+	if gd_handle_check(t:,rows: more.as_slice(),h: kept)!=0: return false
+	if gd_handle_value(t:,rows: more.as_slice(),h: kept)!=5: return false
+	return gd_handle_check(t:,rows: more.as_slice(),h: staged)==39 and t.used==1
