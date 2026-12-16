@@ -21,4 +21,22 @@ if [[ ${1:-} == bench ]]; then
     python3 ../oracle/group.py build
     exec python3 oracle/bench.py
 fi
-exec python3 ../oracle/group.py "$@"
+case ${1:-check} in
+    check|portable)
+        python3 ../oracle/group.py check
+        python3 oracle/view.py check
+        python3 oracle/api_replay.py
+        python3 oracle/sweeps.py
+        # The lead stages the group inside a temporary Metal copy, then
+        # performs the joint integration itself. Avoid nesting that run.
+        if [[ ${1:-check} == check && ${CARGO_TARGET_DIR##*/} != group_surfaces ]]; then
+            python3 oracle/integrate.py
+        fi
+        ;;
+    build)
+        python3 ../oracle/group.py build
+        cp ../shared.lsrk "$TMPDIR/"
+        "$LASER" build "$TMPDIR/gm_view.lsrk" --release --lean --emit-abi "$TMPDIR/abi-view" --static-lib "$TMPDIR/libview.a"
+        ;;
+    *) exec python3 ../oracle/group.py "$@" ;;
+esac

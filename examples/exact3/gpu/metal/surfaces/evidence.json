@@ -291,6 +291,18 @@
       "pilot"
     ],
     "passed": 88,
-    "failed": 0
+    "failed": 0,
+    "kmutate": {
+      "surfaces": {
+        "sha256": "6c8932a872607015224a05559d482c679bcbc88d26a2c948bfabe09d3b4dee46",
+        "refused": 40,
+        "seed": 1
+      },
+      "view": {
+        "sha256": "037b53fd4c6eb54edfd669d8f072cfb73a585e72231052d4845598be93efcac9",
+        "refused": 40,
+        "seed": 1
+      }
+    }
   }
 }

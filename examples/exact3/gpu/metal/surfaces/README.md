@@ -2,8 +2,9 @@
 
 This group supplies production modules in join.txt and a production overlay
 for the lead's scratch Cargo tree. See [PLAN](../PLAN.md) for ownership at
-the group boundaries. The table describes the intended interface. See
-[coverage](coverage.csv) for the subset verified so far.
+the group boundaries. The table maps each public operation and the relevant internal methods.
+[Coverage](coverage.csv) records the verified subset. Shared rows name the
+exchange format. The native object graph still lives on the Rust side.
 
 | Rust interface | K operation or record | State and effects |
 |---|---|---|
@@ -19,7 +20,7 @@ the group boundaries. The table describes the intended interface. See
 | MetalDevice::attach_window, convert_presents | gm_surfaces_step | K sequences conversion, attachment, size, pacing fallback and detach on error. |
 | MetalDevice::acquire_drawable, holds_drawable, release_drawable | gm_surfaces_step, gm_surfaces_holds, gm_surface_submitted | Pacing owns the display link. K selects its wait or a layer acquisition and consumes a held update once. |
 | MetalDevice::apple_gpu, has_display_link, is_lost, name | native family, pacing class, GmDevice, native name | Host SDK probes and string conversion, queue loss flag. |
-| MetalDevice::read_window | GmSurface.read | Transfer owns the full readback ID until submission or release. |
+| MetalDevice::read_window | GmSurface.read | Rust stores the full readback ID in the surface for transfer until submission or release. |
 | MetalSurfaceConfig, MetalSurface, MetalDevice::metal_surface | GmSurfaceConfig, GmSurfaceState, GmSurface, gm_layers_find | K owns configuration and ordered layer keys. Device lends Format and retains. |
 | MetalDevice::attach_metal_layer, attach_layer, check_extent | gm_surface_attach, gm_surfaces_extent, gm_surface_open, gm_layers_edit | Validate before claim. Release on configuration failure. Publish to device only on success. |
 | MetalDevice::set_surface_visible, resize_metal_layer | gm_surface_show, gm_surfaces_step, gm_surface_resize | Commit dimensions after writes and retirement, preserve a matching update, invalidate snapshots. |
@@ -37,4 +38,46 @@ for an interactive application.
 
 Run `./check.sh` with the environment in [PORTING](../../../PORTING.md).
 The parent check also combines this overlay with the other groups.
-Initial scaffolding has 234 Rust oracle lines and 23 Rust adapter lines.
+Use `./check.sh build` for the Rust-free K builds, `./check.sh portable`
+for the Rust fragment differentials and committed K replays, and
+`./check.sh bench` for the baseline. On macOS the default also builds
+the joined archive and Wasm module and runs the stock probe, combined
+overlay, snapshot probe, bypass controls and windowed tests. The last
+step needs an awake console session. In the lead's temporary group copy
+the parent owns the integration. Cargo uses `--offline --locked`.
+
+## Request protocol
+
+The request belongs to a single synchronous invocation. The driver never
+stores a request across calls. Each operation has a distinct ticket within
+that invocation. The host lends a generation and the first diagnostic.
+K rejects old generations, duplicate tickets and replies after completion.
+The table gives local opcodes. Add 1536 for the group operation number.
+
+| Local codes | Effect in order |
+|---|---|
+| 5–7 | Choose device, retain backing layer, configure view |
+| 11–13 | Build host, pin contents, remove a new layer on failure |
+| 20–26 | Convert, validate size, attach, size request, pace, inspect fallback, detach |
+| 30–34 | Size and visibility, link wait, settle, native acquire, supply |
+| 40–43 | Claim, configure raw, release on fault, admit insertion |
+| 50–55 | Inspect pending, check size, set size, retire, queue layout, commit |
+| 60–64 | Stop, enable timeout, observe stopping, wait, settle |
+| 70–71 | Apply, restore on failure |
+| 101–107 | Device, size, format, colour space, framebuffer, timeout and pool setters in one SDK exception scope |
+
+The step function returns 0 on success, 2 for the original fault, 3
+after failed restoration and 4 for a stale reply. Every other returned
+value is a request. The synchronous scope supplies the native captures.
+On a trap abandon unpublished work and treat its charge as unknown.
+
+## Scaffolding
+
+The group has 713 Rust oracle lines including the benchmark and snapshot
+probe, 356 Rust adapter lines plus the Python overlay edits and the
+lead's shared retain and drawable projections. These lines earn no port
+credit. The public probe uses the unchanged Metal crate. The private
+oracle compiles verbatim method excerpts with small host doubles.
+The call inventory rejects a stock body substitution before compilation.
+The runtime controls exercise a separate subset of early returns in Cargo.
+See [research](research.md) for limits and earlier failures.
