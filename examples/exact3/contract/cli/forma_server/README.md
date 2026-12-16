@@ -27,3 +27,32 @@ leases on eviction or close. Cargo tests stay in the pinned Rust tree.
 
 Run `RUST_TREE=/path/to/exact3 ./check.sh` with the lane toolchain,
 cache and target variables. Use `./check.sh bench` for the paired sample.
+
+## Current ownership
+
+K parses arguments, including delegation before help, and chooses the
+mode pins, path kind, fold, format decision, admission route and SVG
+order. The server frames input, validates UTF-8 and JSON for dispatch,
+hashes bytes, chooses retention reuse and tracks inverse order. It
+computes stale file lists, journal bytes, commit steps and recovery
+decisions. All public names in the table have an experimental entry.
+`cli_forma_known` selects retention using the external checker's answer.
+`cli_forma_serve_run` is the streaming part of run. The names alone do
+not imply full method ownership.
+
+The adapter still runs the original loader, folding, compilation,
+presentation, worker, read and edit providers. It stores the Value tree,
+snapshots, inverse payloads and file handles. It formats diagnostics and
+replies and reads existing journal JSON. In particular, an accepted test
+through this adapter does not prove that the Rust modules can be deleted.
+The public CLI is a binary. The dependent exercises the library, with no
+claim that its tests drive this binary.
+
+`check.sh build` stages the K library alone, using the copied emitter
+helpers and unmodified base snapshot. `check.sh unit` adds the differential
+and bypass checks. The default also runs the stock and adapted suites and
+audits the K sources. It preserves failures from the unmodified suite
+and compares by name after retrying missing tests. An unchanged failure
+set still leaves rung 3 open. The Rust overlays and generated bindings
+live in the scratch target. The private-reader and digest functions are
+extracted verbatim only for the oracle. K requires no Rust source to build.

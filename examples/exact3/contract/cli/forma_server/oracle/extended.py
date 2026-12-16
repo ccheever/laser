@@ -53,7 +53,7 @@ def replay(i,row,lit):
         ends=[12+4*n]+list(struct.unpack_from('<'+'I'*n,packet,12))
         fields=[packet[a:b].decode() for a,b in zip(ends,ends[1:])]
         assert len(fields)==n
-        write,result=ids
+        write,result=(ids+[''])[:2]
         v+=['var rows: FixedArray[u32,5]=fixed_new()',
             f'if cli_fs_stale(s: {data}, seen: {tag}, write: {write}, edit stale: rows.as_mut_slice())!={len(result)}: return false']
         for j,c in enumerate(result):

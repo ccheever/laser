@@ -50,9 +50,9 @@ def capture():
     shutil.copy('oracle/capture.rs',work)
     extended.tools(rust,work,report)
     run(2,'rustc','--edition=2021','@link.rsp','capture.rs' ,'-o','capture')
-    return run(2,'./capture')
+    return ''.join(line.rstrip()+'\n' for line in run(2,'./capture').splitlines())
 
-if __name__=='__main__': 
+if __name__=='__main__':
     latest=sorted(Path('../../../base/snapshot').glob('[0-9]*'))[-1]
     for f in Path('vendor/base').glob('*.lsrk'):
         assert f.read_bytes()==(latest/f.name).read_bytes(), f
@@ -64,6 +64,8 @@ if __name__=='__main__':
     src='\n'.join(Path(p).read_text() for p in ['imports']+Path('order').read_text().split())
     (work/'server.lsrk').write_text(src)
     run(1,laser,'build','server.lsrk','--release','--lean','--emit-abi','abi','--static-lib','libserver.a')
+    if sys.argv[1:]==['build']:
+        sys.exit(0)
     vectors=capture()
     path=Path('oracle/vectors.txt')
     if sys.argv[1:]==['capture']: path.write_text(vectors)
@@ -74,7 +76,9 @@ if __name__=='__main__':
     run(2,laser,'test','tests.lsrk','--json','--native-timeout-ms','3600000')
     from fast import wasm
     report["wasm"]=wasm(work,src,tests,run)
-    save()
+    if not sys.argv[1:]: save()
+    import controls
+    controls.verify(work,rust,run,report)
     if sys.argv[1:]==['bench']:
         shutil.copy('oracle/adapter/line.rs',work)
         shutil.copy('oracle/bench.rs',work)
@@ -82,3 +86,21 @@ if __name__=='__main__':
         result=run(2,'./bench')
         print(result)
         Path('samples.txt').write_text(result)
+
+    if sys.argv[1:] in ([],['collect']):
+        import integration, mutate
+        try:
+            if not sys.argv[1:]:
+                integration.verify(report,work)
+            else:
+                integration.compare(report,work)
+        finally:
+            save()
+        names=[Path(n).stem for n in Path('order').read_text().split() if not n.startswith('vendor/')]
+        report['mutations']=mutate.verify(names,report['compiler_pin'])
+        save()
+        gaps=[entry for entry in report['mutations'] if entry['seeded']!=entry['refused']]
+        if gaps:
+            sys.exit('Mutation survivors require review. See oracle/mutations/.')
+    elif sys.argv[1:] not in (['bench'],['capture'],['unit']):
+        sys.exit('usage: check.sh [build|bench|unit|capture|collect]')

@@ -1,10 +1,10 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 contract/cli/src/forma.rs,513,src,partial,1,command.lsrk admission.lsrk,Admission and SVG ordering plus argument dispatch and mode parsing with fold and format selection
 contract/cli/src/forma_serve.rs,1436,src,partial,1,framing.lsrk protocol.lsrk journal.lsrk revisions.lsrk,Commit recovery and revision checks plus line reader plus SHA256 and top-level request routing
-contract/cli/tests/it/forma_cli.rs,314,test,untouched,0,,forma_server
-contract/cli/tests/it/forma_serve.rs,1123,test,untouched,0,,forma_server
-contract/cli/tests/it/forma_serve_base.rs,521,test,untouched,0,,forma_server
-contract/cli/tests/it/forma_serve_contract.rs,503,test,untouched,0,,forma_server
-contract/cli/tests/it/forma_serve_rows.rs,824,test,untouched,0,,forma_server
-contract/cli/tests/it/forma_serve_shadow_columns.rs,282,test,untouched,0,,forma_server
-contract/cli/tests/it/forma_serve_slots.rs,379,test,untouched,0,,forma_server
+contract/cli/tests/it/forma_cli.rs,314,test,partial,0,command.lsrk,Seven CLI cases enter K. Three imports call Rust libraries directly.
+contract/cli/tests/it/forma_serve.rs,1123,test,partial,0,framing.lsrk protocol.lsrk journal.lsrk,First adapter passed 22 tests. Method-specific providers remain Rust.
+contract/cli/tests/it/forma_serve_base.rs,521,test,partial,0,framing.lsrk protocol.lsrk journal.lsrk,First adapter passed 5 tests. Method-specific providers remain Rust.
+contract/cli/tests/it/forma_serve_contract.rs,503,test,partial,0,framing.lsrk protocol.lsrk journal.lsrk,First adapter passed 8 tests. Method-specific providers remain Rust.
+contract/cli/tests/it/forma_serve_rows.rs,824,test,partial,0,framing.lsrk protocol.lsrk journal.lsrk,First adapter passed 16 tests. Method-specific providers remain Rust.
+contract/cli/tests/it/forma_serve_shadow_columns.rs,282,test,partial,0,framing.lsrk protocol.lsrk journal.lsrk,First adapter passed 6 tests. Method-specific providers remain Rust.
+contract/cli/tests/it/forma_serve_slots.rs,379,test,partial,0,framing.lsrk protocol.lsrk journal.lsrk,Eleven server cases. One direct slot check calls the Rust lowerer.

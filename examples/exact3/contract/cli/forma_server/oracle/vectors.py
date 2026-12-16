@@ -9,7 +9,7 @@ def replay(vectors):
         if not row.startswith('line '):
             tests.append(extended.replay(i,row,lit))
             continue
-        kind,x,limit,status,consumed,y=row.split(' ')
+        kind,x,limit,status,consumed,y=(row.split(' ')+[''])[:6]
         s=bytes.fromhex(x)
         ans=bytes.fromhex(y)
         lines=[f'pub fn test_cli_fs_line_{i}() -> bool:', 'facets fuel',
@@ -29,4 +29,3 @@ def replay(vectors):
 def extra():
     import trace
     return '\n'.join(Path('oracle/'+f+'.lsrk').read_text() for f in ['misuse','transactions','admission'])+'\n'+trace.tests(lit)
-

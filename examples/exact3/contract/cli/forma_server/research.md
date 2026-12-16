@@ -31,7 +31,7 @@ sites and retained nine dynamic checks. The first harness generated negative
 EOF consumption for short final chunks. Capping the generator's offset at
 the actual input length fixed the rejected tests without changing the oracle.
 The 101-byte transaction retained 101 bytes in Rust and 102 plus 12 bytes of
-cursor in the adapter. The median paired K/Rust ratio was about 2.04
+cursor in the adapter. The median paired K/Rust ratio was 1.99
 (range 1.50 to 4.47, see samples.txt). The second Rust arm also varied.
 The adapter repeats the scan on growth, a possible contributor. No language
 change follows from that additional work. Consider pre-lending space at
@@ -56,3 +56,49 @@ scan UTF-8 and all JSON tokens to choose a method. The Rust Value consumers
 still deserialize the same bytes to read method-specific fields and report
 serde diagnostics. This double parse is a likely regression. The cost
 has not been isolated. Keep that boundary experimental.
+
+## Staging and recovery
+
+[observed] The joined build approved 982 of 1,518 sites. All 173 reference
+vectors and five private tests passed native, sanitizers and Pilot. They
+include 32 seeded combinations of edits, seen and required revisions.
+The Rust harness uses the original stale expression and the BTreeMap's
+iteration order. Three JSON journal vectors include empty and multiple
+rows, quotes, a newline and multibyte text. A later Wasm run passed the
+additional private tests for a total of 211, including 27 commit paths.
+A second Wasm replay limited to the journal passed 32 tests. The first
+adapter with K journal decisions passed all 79 assigned cases. The
+overlay deletes the original commit and complete_or_exit bodies. It
+also replaces the original recovery classification. No real crash is
+induced outside a test's private app.
+
+[observed] The state machine uses 32 bytes of ticket storage per write.
+K uses initialized buffers for ordered output. A full inverse queue
+uses 2,048 bytes plus Rust's retained issued records. Count and payload
+storage still depend on the Rust server. SVG sorting inserts IDs into
+the output prefix and takes quadratic moves for reverse order. The
+packed comparator is lexical on OS bytes. Rust Path ordering normalizes
+components, so paths with equivalent but differently spelled components
+need further comparison. Required strings are already ordered by the map
+at the input boundary. K makes two separate stale passes to retain the
+same repeated file in both passes. There is no per-request sort in K.
+
+[inferred] A typed internal cursor may be more readable than a mutable
+word array for commits. The shared records in PLAN.md already specify
+tickets and replies. Trial conversion to that existing record once
+the joined host owns outstanding request lifetimes. A new language
+feature is unnecessary for this experiment. The write adapter still
+combines some host operations, for example opening and syncing one
+temporary file. Its holds, directory walk, error formatting and loader
+are Rust. Do not replace shipping code based on these traces.
+
+## Mutation findings
+
+[observed] An initial sample rejected all 40 framing changes. The
+command sample missed a last-path check and a redundant single-argument
+import bound. An explicit early return and three flags without a path
+now exercise those cases. An import with explicit null sources was
+absent from the first request sample and is in the new vectors. The
+initial scanner audit had to stop one nonterminating mutant. Those
+results predate the final joined sources. They confer no rung on the
+new build. Keep the source and vector hashes with each fresh sweep.
