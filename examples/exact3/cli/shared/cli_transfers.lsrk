@@ -114,3 +114,20 @@ pub record XcliAdmissionLink:
 pub record XcliMissingCount:
 	key: u32
 	count: u64
+
+// A page borrows bytes through acknowledgement. The producer owns the stream.
+pub record XcliTransferPage:
+	start: u64
+	total: u64
+	offset: u32
+	length: u32
+	final_page: u32
+
+// The failure slot refers to XcliParseFailure in the same invocation.
+pub record XcliBufferError:
+	shape: u32
+	kind: u32
+	field: u32
+	expected: u32
+	actual: u32
+	failure: u32

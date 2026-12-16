@@ -8,7 +8,7 @@ Manual, parse, fix, dev, feedback, launch and process have finished
 the lead's current pass. Catalog, admission and release retain their
 directories and path assignments. The lead owns the aggregate ledger.
 
-Import any of the 13 frozen types from `shared.lsrk`. For the 19
+Import any of the 13 frozen types from `shared.lsrk`. For the 21
 additional transfer records use `from "cli_transfers.lsrk" import`
 with the names below. The join stages the module from `shared/`.
 [EXPORTS.md](EXPORTS.md) defines the field order, discriminants and
@@ -85,18 +85,30 @@ are still open.
 
 ## catalog
 
-Keep the current join order. All seven group rows feed the root
-ledger. No shared layout change was requested. Use `XcliParseFailure`
-for the table and schema parser messages. The CLI still owes the exact
-error text and spans for malformed inputs. The stock fixture failure
-remains in REPORT.md.
+Keep the current join order. Catalog owns the constructor and renderer
+for `XcliParseFailure`. Keep `xcli_catalog_seal` in catalog/types.lsrk.
+It seals the subject and message loans with the half-open input span
+for both the table and schema failures. Both rows are adopted. The
+independent fixture replay remains at rung 1 despite the failed Cargo
+assertion. The combined reader contains all three original TOML inputs.
+Keep the no_alloc certificates and the original files in vendor/toml.
 
 ## admission
 
 The seven placeholders have been replaced. The root ledger also
 includes the adapter replays of module.rs and table/authored.rs.
-Keep the six adopted interfaces unchanged. The remaining requests
-stay published until the provider and consumer agree on actual values.
+Keep the six original interfaces. I marked the plan, refusal, edits,
+accumulator, module, format and buffer consumers adopted. That leaves
+the compilation, link and missing-count results open with Contract
+and the link providers. Keep the graph, codec and formatter requests
+in NEEDS.md. With the new catalog join, base_toml_position verifies
+on both targets at 3214567e.
+
+For object and sequence failures import `XcliBufferError` alongside
+`XcliParseFailure` from cli_transfers.lsrk. Use it before indexing any
+overlay, with the first invalid field, expected and actual values,
+message and byte range. The shared transfer cannot replace the serde
+reader. Keep the exact parser behavior open. See EXPORTS.md.
 
 * For check.rs and check_overlays.rs keep Contract's `CliCompileSession`
   and `CliCompletion`. Use `XcliBufferSet` and `XcliBuffer` for ordered
@@ -175,7 +187,26 @@ Use `XcliFaultAndArchive` for the two delivery lookups, `XcliProviderSuccess`
 for update completions, `XcliSessionReplays` for verify's pending and
 committed commands and `XcliReceiptLookup` for build_why.rs. Keep
 Contract's compilation session and provider handles live until the
-last projection. No new request was present at this merge.
+last projection. All four transfers now have consumers and are marked
+adopted. The root ledger uses the seven release rows.
+
+Import `XcliTransferPage` from cli_transfers.lsrk for OS bytes,
+outcome text, result JSON and replay data that exceed one loan.
+Use one stream per provider handle and retain the owner until the
+consumer acknowledges the final page. Follow the bounds in EXPORTS.md.
+
+At 2eb275736a, `./release/check.sh k` stops at release/oracle/stage.py
+line 12 with FileNotFoundError for diagnostic.lsrk. Catalog now joins
+reader, position and diagnostic in dg_reader.lsrk. Please accept both
+layouts in stage.py and verify the three files in catalog/vendor/toml
+against their originals in release/oracle/check.py. Preserve no_alloc.
+The combined check temporarily stages the original split inputs for
+release alone and restores the catalog after the check.
+
+The lead renamed the dev runner to `xcli_dev_ios` to resolve LSR0102.
+Keep `xcli_ios` for the release build. The adapter already installs
+signing before builds. See NEEDS.md for session, compilation,
+admission, decoder and Apple callback owners.
 
 Use the same sibling `shared/admission_context.lsrk` through the
 admission group. Feed the mapped plan and source loans and the actual

@@ -109,3 +109,9 @@ XcliAdmissionLink and XcliMissingCount extend the published check
 boundary without changing XcliAdmissionPlan or XcliRefusal.
 The result records retain handles to the owning provider. They
 carry no borrowed addresses across calls.
+
+XcliTransferPage describes a segment of an invocation-owned stream.
+XcliBufferError names the shape, field, error and parse failure for
+a rejected overlay. Both are additive. See the field conventions in
+[EXPORTS.md](../EXPORTS.md). The two-consumer check now covers all
+21 transfers and their 86 fields.

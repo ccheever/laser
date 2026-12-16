@@ -1,5 +1,6 @@
 """Assemble the CLI groups in published order and test the shared ABI."""
 import csv
+from contextlib import contextmanager
 import json
 import os
 from pathlib import Path
@@ -101,21 +102,6 @@ def stitch(work, rows, root=root):
                 continue
             paths[location] = None
             text = path.read_text()
-            if path == root/'catalog/build.lsrk':
-                # Bridge the 007 TOML layout only while the inherited
-                # emitter indexes absent children as event zero.
-                replacements=0
-                for index in ['pos','required',
-                              'xcli_b_get(e:, b:, parent: row, key: b"engine")',
-                              'xcli_b_get(e:, b:, parent: row, key: b"host_optional")']:
-                    old='xcli_ct_bool(x: e['+index+'+8],'
-                    if old in text:
-                        text=text.replace(old,'xcli_ct_bool(x: xcli_optional_bit(e:,i: '+index+'),')
-                        replacements+=1
-                if replacements:
-                    bridge=root/'oracle/catalog_defaults.lsrk'
-                    paths[bridge.resolve()]=None
-                    bodies.append(bridge.read_text())
             if path.name == 'shared.lsrk':
                 assert text == (root/'shared.lsrk').read_text(), path
                 continue
@@ -197,6 +183,43 @@ def inputs(folder):
             if p.is_file() and p.suffix in ('.lsrk','.py','.rs','.mjs','.sh','.jsonl','.bin')}
 
 
+@contextmanager
+def group_inputs(overlay, group):
+    """Expose the same TOML snapshot as three inputs to the release check."""
+    catalog = overlay / 'catalog'
+    toml = catalog / 'vendor/toml'
+    base = catalog / 'vendor/base'
+    if group != 'release' or not toml.is_dir() or (base / 'diagnostic.lsrk').exists():
+        yield
+        return
+
+    # The catalog now concatenates all three files. Release compares each
+    # original byte stream to its producer before running the K checks.
+    reader = base / 'dg_reader.lsrk'
+    manifest = catalog / 'imports'
+    combined = reader.read_bytes()
+    imports = manifest.read_text()
+    parts = [(toml / (name+'.lsrk')).read_bytes()
+             for name in ('reader', 'position', 'diagnostic')]
+    if combined != b'\n'.join(parts):
+        raise ValueError('catalog TOML assembly differs from its three inputs')
+    position = base / 'position.lsrk'
+    diagnostic = base / 'diagnostic.lsrk'
+    if position.exists():
+        raise ValueError('unexpected partial TOML layout')
+    try:
+        reader.write_bytes(parts[0])
+        position.write_bytes(parts[1])
+        diagnostic.write_bytes(parts[2])
+        manifest.write_text(imports.replace(' base_toml_write ', '\ndiagnostic.lsrk base_toml_write '))
+        yield
+    finally:
+        reader.write_bytes(combined)
+        manifest.write_text(imports)
+        position.unlink(missing_ok=True)
+        diagnostic.unlink(missing_ok=True)
+
+
 def main(mode):
     rows=groups()
     if mode=='build':
@@ -234,7 +257,8 @@ def main(mode):
         if not (overlay/group/'check.sh').is_file():
             continue
         args=['./check.sh']+(['k'] if mode=='k' else [])
-        run=subprocess.run(args,cwd=overlay/group)
+        with group_inputs(overlay, group):
+            run=subprocess.run(args,cwd=overlay/group)
         report['groups'][group]=dict(command=args,exit=run.returncode)
         ok &= run.returncode==0
         if mode=='all' and group in ('parse','catalog','fix','admission','release','launch','process','feedback','dev') and not run.returncode:

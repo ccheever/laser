@@ -238,6 +238,26 @@ needs a consumer.
 | XcliSessionReplays | Verify keeps committed and pending Next lists separate. A valid claim appends all pending commands at once. Invalid input discards that claim. Fact is a text offset. |
 | XcliReceiptLookup | Build why retains directory, optional app root and revision. Completion carries exactly one build handle or error text. |
 | XcliBufferSet, XcliBuffer | For the editor input, first is a zero-based row index into a loan of Buffer rows. Check count against remaining rows. Path and source are UTF-8 offsets. Release after overlay insertion or refusal. |
+| XcliTransferPage | A producer lends one page of an immutable byte stream. The start and total are u64 logical byte positions. Offset and length locate the payload in this u32-sized loan. Final_page is 0 or 1. |
+| XcliBufferError | The overlay reader reports a failed BufferSet or Buffer before publishing any pair. Failure is a nonzero offset to XcliParseFailure with the exact message and half-open byte span. |
+
+For a page, require start to equal the next unacknowledged byte and
+keep total fixed. Check start <= total and length <= total - start
+before advancing. Check offset <= loan size and length <= size - offset.
+Final_page must equal one exactly when length equals total - start.
+A zero-length page represents only the empty stream at start zero.
+Retain the same producer handle, bytes and page until acknowledgement.
+Retries present the same page. Acknowledge the final page once, then
+release the handle. Only a complete stream can publish the result.
+
+For an overlay error use shape 1 or 2 for BufferSet object or sequence,
+3 or 4 for Buffer object or sequence, and 0 before the shape is known.
+Kind 1 is malformed input, 2 duplicate, 3 missing, 4 wrong type,
+5 unknown key and 6 wrong sequence length. Field, expected and actual
+are optional v1 text offsets. Preserve the raw offending key or index
+and both type descriptions when present. Use the parse failure's
+original byte span, with both bounds all ones if unavailable.
+
 
 The joined check tests all fields in separate producer and consumer
 modules, including edits of local arrays through row slices.

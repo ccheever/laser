@@ -51,6 +51,9 @@ def apply(rows, evidence):
             continue
         failed = sum(a == 'FAILED' for a,b in cases.values())
         note = f'All {len(cases)} {topic} tests passed with the joined adapter.'
+        if failed and int(row['rung']) > 0:
+            # A failed full suite cannot erase a group's independent replay.
+            continue
         if failed:
             # A replayed input earns no passing rung for a failed suite.
             note = f'Both binaries ran the {topic} suite and failed {failed} of {len(cases)}. See the paired Cargo output.'

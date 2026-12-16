@@ -882,12 +882,12 @@ In the first joined 007 run the Rust table had 23 engine verbs.
 The adapter reported 52. session_rows_take_the_hosts_they_list
 failed at hosts.rs:90 and the fixture comparison additionally
 reported cli.host-unsupported. The new reader stores the root child
-count at event word 8. The inherited emitter reads that count for
-absent boolean fields. The joint driver stages a K default using
-the existing checked xcli_b_bit for required, positional, engine
-and host_optional. It changes only the four matching accesses during
-assembly. Remove oracle/catalog_defaults.lsrk and the join rule once
-the catalog group guards its own lookups.
+count at event word 8. The inherited emitter read that count for
+absent boolean fields. The temporary joint driver used a K default
+for required, positional, engine and host_optional. Catalog now
+handles absent children in xcli_bg_bit. On integration of 2eb275736a
+I removed the rewrite and its local helper. The assembled K source
+was byte-identical before and after removal.
 
 Both Unix and non-Unix table declarations now match the complete
 Rust captures, 126,177 and 126,323 bytes with 23 engine verbs each.

@@ -31,3 +31,21 @@ has landed. Continue using the owners' unchanged K where available.
 External serde_json failures in `cli/build.rs` (343) and
 `cli/src/schema.rs` (123) remain CLI work. No dependency lane owns that
 conversion. CLI does not publish substitutes for any type above.
+
+## Owner references for the release history
+
+* The operation owner defines outcome fields and replay commands in
+  [op](op/README.md). [Session](../session/EXPORTS.md) owns the active
+  replay state. CLI's session rows own their order through publication.
+* [Contract](../contract/cli/shared.lsrk) owns CliCompileSession and
+  CliCompletion. Its [session](../contract/cli/session/README.md) retains
+  overlays and compiled results. [Plan](../plan/EXPORTS.md) owns the
+  settled plan. CLI [admission](shared/admission_context.lsrk) borrows
+  the map and plan through the final platform callback.
+* [Delivery](../delivery/README.md) owns the fault and symbol archive
+  decoders. [Module schema](../modules/schema/README.md) owns typed
+  Release data, grants and protocol routes. Full decoding and exact
+  errors remain open where only a handle is available.
+* [Apple](../apple/EXPORTS.md) owns stamp and tool callbacks.
+  [macOS](../host/macos/README.md) owns packaging. CLI orders host
+  requests and retains the original admission context for rendering.
