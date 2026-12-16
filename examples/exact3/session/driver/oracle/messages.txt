@@ -1,0 +1,40 @@
+`A` asks B, which only an app's data module answers, and a component tested standalone has no app: give each source a `url`, or test `A` through the app's tests
+A: fail call names undeclared app source B; declared app sources: C
+A names hosts; exact test drives a hostless session
+a session already answered at a fresh test directory
+no free directory for a test session
+the session did not return its released work
+the hostless test cannot launch with A
+expected tree to have A
+expected tree to omit A
+the hostless test cannot run A
+the Contract test found no control A
+the Contract test found no field A
+could not read field text for A
+the Contract test's A was refused
+the test needs a finite nonnegative clock advance
+the session did not list its calls
+could not read the test witness A
+the Contract test could not open A
+the Contract test could not open A: B
+the session refused the A by B viewport
+the session did not return layout measurements
+the session returned an incomplete layout measurement
+layout requires a numeric comparison
+A B
+the gap from A B to C D
+expected A B C within D points, measured E
+could not read text for A
+expected text A to be B, got Some(C)
+expected text A to be B, but no node has testId AC
+ (did you mean A?)
+AB
+no HTTP requests
+expected no HTTP requests, released A
+expected exactly one A B, released C
+expected exactly one A B C, released D
+expected exactly one A B, released C (request carried a JSON body; include the expected body after the URL)
+none
+==
+>=
+<=

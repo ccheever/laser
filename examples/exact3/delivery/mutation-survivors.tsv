@@ -1,5 +1,4 @@
 file	line	was	became	equivalence
-assets.lsrk	167	<	<=	At equal lengths a byte mismatch overwrites less. If every byte agrees the equality branch returns before less is read.
 store.lsrk	95	done==25	false	For done 25 the default next is already 26. No earlier branch of del_activate assigns another value for this completion.
 manifest.lsrk	22	cmp==2	false	Both sets are projected in BTreeSet order. Once the available key exceeds the required key, no later key can equal it. Continuing to the end returns the same first missing offset.
 wire.lsrk	36	>	>=	First comparison (pos > dst.len). At equality no space remains and the next check refuses because decimal output always needs at least one byte. The change to the second comparison fails the exact-fit test.

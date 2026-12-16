@@ -1,0 +1,4 @@
+// faults.rs, legacy/game.rs and malformed/cases.rs supply data or functions.
+// A helper alone has no test invocation for replay to observe.
+pub fn gr_fixture(value: u32) -> u32:
+	return value

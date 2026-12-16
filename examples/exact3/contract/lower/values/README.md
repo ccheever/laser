@@ -75,9 +75,10 @@ run leaves the checkout intact, including the committed vectors.
   seed 41 on three arms. Both use [the previous measurements](oracle/mutation-baseline.json)
   only when a SHA-256 over the module, selected vector rows and
   focused K replay still matches. Each result records its compiler
-  pin and whether it was retained. See [the wider run](mutation-audit.json).
-  To force a fresh native sweep of a module, pass its stem to
-  `python3 -B oracle/audit.py edits`. Scratch logs and TSVs describe
+  pin and whether it was retained. See [the wider run](mutation-audit.json),
+  which measured all 17 modules again on compiler 3214567e.
+  Set `CL_VALUES_FRESH=1` to measure every module again, or pass one
+  stem to `python3 -B oracle/audit.py edits` for a single module. Scratch logs and TSVs describe
   only the files actually run.
 * `./check.sh bench` runs the target-name baseline.
 
@@ -87,7 +88,10 @@ source of the 13 Rust modules added or changed by the reviewed installer.
 A legitimate installer change requires inspecting the installed source
 and updating its digest. The check never rewrites that record. A call
 that discards the K answer and a fallback on a rare input are negative
-controls alongside the runtime bypasses.
+controls alongside the runtime bypasses. For each of the 66 manifest
+entries the check also generates two installed-source mutants, one that
+routes the entry to a Rust body and one that also leaves a dead mention
+of the K call, and requires both to be refused (132 of 132).
 
 The generated comparison also passes more than 4 GiB of logical string
 data through a borrowing iterator. The adapter interns large or repeated

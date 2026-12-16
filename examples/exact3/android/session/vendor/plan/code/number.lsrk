@@ -1,0 +1,36 @@
+// Display negative literals in parentheses even for the sign bit on zero.
+// All special values are classified before doing any floating conversion.
+fn plan_bytecode_js_number_literal(bits: u64, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if ((bits>>52)&as_u64(2047))==2047: return -2
+	if (bits>>63)==0: return base_display(bits:, single: false, json: false, edit dst:)
+	var tmp: FixedArray[u8,350]=fixed_new()
+	let count=base_display(bits:, single: false, json: false, edit dst: tmp.as_mut_slice())
+	if count<0 or count+2>as_i64(dst.len): return -1
+	dst[0]=40
+	let n=as_u32(count)
+	for i in 0..<n:
+		dst[i+1]=tmp[i]
+	dst[n+1]=41
+	return count+2
+
+fn plan_code_copy_text(text: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if text.len>dst.len: return -1
+	for i in 0..<text.len:
+		dst[i]=text[i]
+	return as_i64(text.len)
+
+fn plan_bytecode_js_number_expr(bits: u64, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let n=plan_bytecode_js_number_literal(bits:, edit dst:)
+	if n!=-2: return n
+	if (bits<<12)!=0: return plan_code_copy_text(text: b"NaN", edit dst:)
+	if (bits>>63)!=0: return plan_code_copy_text(text: b"(-Infinity)", edit dst:)
+	return plan_code_copy_text(text: b"Infinity", edit dst:)
+
+@export_abi
+pub fn plan_code_number(bits: u64, literal: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if literal: return plan_bytecode_js_number_literal(bits:, edit dst:)
+	return plan_bytecode_js_number_expr(bits:, edit dst:)

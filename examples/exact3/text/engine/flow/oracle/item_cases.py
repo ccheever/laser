@@ -27,6 +27,7 @@ def cases(literal):
 
 def mutations():
     return [
+        ("item_endpoint", "source>0xffffffff-text.len", "source>=0xffffffff-text.len"),
         ("item_break", "cp==11 or cp==12", "cp==11 or cp==14"),
         ("item_tab", "if cp==9: return 6", "if cp==9: return 5"),
         ("item_payload", "if tag==8: payload=cp", "if tag==7: payload=cp"),
@@ -36,8 +37,8 @@ def mutations():
         ("item_end", "if n==pairs.len: return -2\n\tpairs", "if n==pairs.len: return -1\n\tpairs"),
         ("item_virtual", "if kind==3: return 0x2060", "if kind==3: return 0x2061"),
         ("item_control", "payload<=0x10ffff", "payload<0x2066"),
-        ("cell_tag", "return (word>>24)>=8", "return (word>>24)>=7"),
-        ("cell_char", "return word&0x1fffff", "return word&0x7f"),
+        ("cell_tag", "return te_slot_place(te_slot(index: 0, byte: 0, packed: word))", "return (word>>24)>=7"),
+        ("cell_char", "return te_slot_scalar(te_slot(index: 0, byte: 0, packed: word))", "return word&0x7f"),
         ("cell_mark", "kind==8 and (cp==0x200e", "kind==8 and (cp==0x200c"),
     ]
 
@@ -49,7 +50,7 @@ def store_source():
     import retire
     unit = retire.source() + "\n" + "\n".join(fragment(here / p) for p in (
         "vendor/base/007/text.lsrk", "shared.lsrk", "flow/whitespace.lsrk",
-        "flow/items.lsrk", "flow/store.lsrk"))
+        "shared/flow.lsrk", "shared/item_rows.lsrk", "shared/retirement.lsrk", "flow/items.lsrk", "flow/store.lsrk"))
     return re.sub("^@export_abi\n", "", unit, flags=re.M).replace("pub fn ", "fn ")
 
 
@@ -70,7 +71,7 @@ def store_cases(literal):
     return tests
 
 
-def store_build(run):
+def store_library(run):
     from assemble import here
     import json
     import os
@@ -79,6 +80,14 @@ def store_build(run):
                             "--lean", "--emit-abi", "store", "--static-lib", "libstore.a", "--json"))
     info=result["lean_ir"]
     assert result["verification_mode"]=="lean4"
+    (scratch / "store-lean.json").write_text(json.dumps(info))
+    return info
+
+
+def store_build(run, reuse=False):
+    from assemble import here
+    import json
+    info = json.loads((scratch / "store-lean.json").read_text()) if reuse else store_library(run)
     run("rustc", "--edition=2021", "-O", "-L", "native=.", "-l", "static=store",
         here / "flow/oracle/store.rs", "-o", "store_test")
     events=int(run("./store_test"))

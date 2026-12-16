@@ -1,0 +1,39 @@
+// Display text is a borrowed generated catalogue name or scene diagnostic.
+// Count first, leave a short destination untouched, and never append NUL.
+fn apple_response_copy(edit dst: Slice[u8], at: u32, src: Slice[u8]) -> u32:
+	requires at<=dst.len and src.len<=dst.len-at
+	facets fuel
+	for i in 0..<src.len: dst[at+i]=src[i]
+	return at+src.len
+
+@export_abi
+pub fn apple_snapshot_message(scene, desktop, known: bool, node: u32, text: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets fuel
+	if scene:
+		let suffix=b"; request a whole snapshot with Engine::refuse"
+		let size=as_u64(text.len)+as_u64(suffix.len)
+		if size>as_u64(dst.len): return size
+		let at=apple_response_copy(edit dst:, at: 0, src: text)
+		return as_u64(apple_response_copy(edit dst:, at:, src: suffix))
+	if not known: return apple_response_host(desktop:, node:, name: b"a value outside the scene's table", edit dst:)
+	return apple_response_host(desktop:, node:, name: text, edit dst:)
+
+fn apple_response_host(desktop: bool, node: u32, name: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets fuel
+	if desktop: return apple_response_label(host: b"appkit does not present ", node:, name:, edit dst:)
+	return apple_response_label(host: b"uikit does not present ", node:, name:, edit dst:)
+
+fn apple_response_label(host: Slice[u8], node: u32, name: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets fuel
+	let first=b" (node "
+	let last=b"); see scene/tables/scene.json"
+	var tmp: FixedArray[u8,20]=fixed_new()
+	let size=base_digits(bits: as_u64(node), is_signed: false, edit dst: tmp.as_mut_slice())
+	let n=as_u32(size)
+	let needed=as_u64(host.len+first.len+n+last.len)+as_u64(name.len)
+	if needed>as_u64(dst.len): return needed
+	var at=apple_response_copy(edit dst:, at: 0, src: host)
+	at=apple_response_copy(edit dst:, at:, src: name)
+	at=apple_response_copy(edit dst:, at:, src: first)
+	at=apple_response_copy(edit dst:, at:, src: tmp.as_slice().take(n))
+	return as_u64(apple_response_copy(edit dst:, at:, src: last))

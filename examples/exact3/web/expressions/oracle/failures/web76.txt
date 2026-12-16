@@ -8,7 +8,7 @@ failures:
 
 ---- covered_members_fixture_publishes stdout ----
 
-thread 'covered_members_fixture_publishes' (3880599) panicked at web/tests/turn-correctness.rs:674:5:
+thread 'covered_members_fixture_publishes' (1939713) panicked at web/tests/turn-correctness.rs:674:5:
 member-deep-tab-release: script 1 uses 13022 B Brotli, limit 12998 B
 member-deep-tab-release: digest fbe4ad95354df3d04483193a84fb0064108695bd724dca0971a41ead1609dd57 differs from the recorded membership publication ac9da621b75a57d4a89df8f84f8ae256808482576fb672729de7b73f0122c745
 member-deep-stack-release: digest 77166f82fa0abf91be37cdb920c5ba40726bb880e04cd3190fbd226f73b1fea5 differs from the recorded membership publication 685074a6b781f875081915a89c5fc3da23345723cad8ebbd106350ee4f2e366a
@@ -91,6 +91,6 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 failures:
     covered_members_fixture_publishes
 
-test result: FAILED. 18 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out; finished in 109.62s
+test result: FAILED. 18 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out; finished in 162.92s
 
 error: test failed, to rerun pass `-p exact-static-web --test turn-correctness`

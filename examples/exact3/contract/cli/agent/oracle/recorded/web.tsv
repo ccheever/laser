@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+web.lsrk	11	1	i<src[obj+5]	false	refused	3	while i<src[obj+5]:
+web.lsrk	13	1	src[i+2]-a==key.len and data.eq_at(a,key)	false	refused	4	if src[i+2]-a==key.len and data.eq_at(a,key): return i
+web.lsrk	13	1	src[i+2]-a==key.len and data.eq_at(a,key)	true	refused	4	if src[i+2]-a==key.len and data.eq_at(a,key): return i
+web.lsrk	28	1	not	(removed)	refused	3	if tag==src.len or not cli_same(src:, data:, at: tag, s: b"object"): continue
+web.lsrk	28	1	or	and	refused	4	if tag==src.len or not cli_same(src:, data:, at: tag, s: b"object"): continue
+web.lsrk	30	1	title==src.len or src[title]!=6 or src[title+3]==src[title+4]	false	refused	4	if title==src.len or src[title]!=6 or src[title+3]==src[title+4]: continue
+web.lsrk	30	1	or	and	refused	4	if title==src.len or src[title]!=6 or src[title+3]==src[title+4]: continue
+web.lsrk	30	1	title==src.len or src[title]!=6 or src[title+3]==src[title+4]	true	refused	4	if title==src.len or src[title]!=6 or src[title+3]==src[title+4]: continue
+web.lsrk	35	1	==	!=	refused	4	if keep[at/6]==0 and cli_same(src:, data:, at: at+6, s: name):
+web.lsrk	35	1	and	or	refused	4	if keep[at/6]==0 and cli_same(src:, data:, at: at+6, s: name):
+web.lsrk	48	1	src.len<48 or src[0]!=7 or src[5]!=src.len or counts.len<2	false	refused	5	if src.len<48 or src[0]!=7 or src[5]!=src.len or counts.len<2: return -2
+web.lsrk	48	1	!=	==	refused	3	if src.len<48 or src[0]!=7 or src[5]!=src.len or counts.len<2: return -2
+web.lsrk	48	1	!=	==	refused	4	if src.len<48 or src[0]!=7 or src[5]!=src.len or counts.len<2: return -2
+web.lsrk	48	1	or	and	refused	5	if src.len<48 or src[0]!=7 or src[5]!=src.len or counts.len<2: return -2
+web.lsrk	48	1	<	<=	refused	4	if src.len<48 or src[0]!=7 or src[5]!=src.len or counts.len<2: return -2
+web.lsrk	50	1	or	and	refused	4	if keep.len<cap or queue.len<cap or ids.len<cap: return -1
+web.lsrk	50	1	<	<=	refused	3	if keep.len<cap or queue.len<cap or ids.len<cap: return -1
+web.lsrk	50	1	keep.len<cap or queue.len<cap or ids.len<cap	false	refused	4	if keep.len<cap or queue.len<cap or ids.len<cap: return -1
+web.lsrk	50	1	or	and	refused	5	if keep.len<cap or queue.len<cap or ids.len<cap: return -1
+web.lsrk	50	1	<	<=	refused	4	if keep.len<cap or queue.len<cap or ids.len<cap: return -1
+web.lsrk	64	1	cli_eligible(mode: 0, src:, data:, tool:)	false	refused	1	if cli_eligible(mode: 0, src:, data:, tool:):
+web.lsrk	75	1	<	<=	refused	1	for step in 0..<cap:
+web.lsrk	76	1	==	!=	refused	4	if pending==0: break
+web.lsrk	83	1	<	<=	SURVIVED	4	while i<src[shapes+5]:
+web.lsrk	83	1	i<src[shapes+5]	false	refused	5	while i<src[shapes+5]:
+web.lsrk	84	1	keep[i/6]!=0	true	refused	4	if keep[i/6]!=0:
+web.lsrk	98	1	<	<=	refused	1	for j in 0..<selected.len:
+web.lsrk	99	1	ordinal<selected[j]	false	refused	4	while ordinal<selected[j]:
+web.lsrk	102	1	not cli_field(src:, data:, at: pos, key: b"", edit used:, edit rows:, edit buf:)	true	refused	1	if not cli_field(src:, data:, at: pos, key: b"", edit used:, edit rows:, edit buf:): return false
+web.lsrk	110	1	used.len<3	false	refused	5	if used.len<3: return -2
+web.lsrk	113	1	n<0	true	refused	5	if n<0: return n
+web.lsrk	118	1	not	(removed)	refused	3	if not cli_member(src:, data:, obj: 0, index: 0, key: b"", edit used:, edit rows:, edit buf:): return -1
+web.lsrk	118	1	not cli_member(src:, data:, obj: 0, index: 0, key: b"", edit used:, edit rows:, edit buf:)	true	refused	5	if not cli_member(src:, data:, obj: 0, index: 0, key: b"", edit used:, edit rows:, edit buf:): return -1
+web.lsrk	121	1	not cli_member(src:, data:, obj: 0, index: 3, key: b"", edit used:, edit rows:, edit buf:)	true	refused	4	if not cli_member(src:, data:, obj: 0, index: 3, key: b"", edit used:, edit rows:, edit buf:): return -1
+web.lsrk	121	1	not	(removed)	refused	5	if not cli_member(src:, data:, obj: 0, index: 3, key: b"", edit used:, edit rows:, edit buf:): return -1
+web.lsrk	122	1	not	(removed)	refused	5	if not cli_member(src:, data:, obj: 0, index: 4, key: b"", edit used:, edit rows:, edit buf:): return -1
+web.lsrk	125	1	not cli_web_list(src:, data:, list: shapes, selected: ids.tail(counts[0]).take(counts[1]), edit used:, edit rows:, edit buf:)	true	refused	5	if not cli_web_list(src:, data:, list: shapes, selected: ids.tail(counts[0]).take(counts[1]), edit used:, edit rows:, edit buf:): return -1
+web.lsrk	126	1	not cli_web_list(src:, data:, list: tools, selected: ids.take(counts[0]), edit used:, edit rows:, edit buf:)	true	refused	3	if not cli_web_list(src:, data:, list: tools, selected: ids.take(counts[0]), edit used:, edit rows:, edit buf:): return -1
+web.lsrk	126	1	not	(removed)	refused	5	if not cli_web_list(src:, data:, list: tools, selected: ids.take(counts[0]), edit used:, edit rows:, edit buf:): return -1
+web.lsrk	127	1	not cli_finish_value(at: root, used:, edit rows:)	false	refused	6	if not cli_finish_value(at: root, used:, edit rows:): return -1

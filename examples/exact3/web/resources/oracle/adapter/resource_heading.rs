@@ -1,6 +1,6 @@
 use crate::resources_abi::*;
-use crate::{active, expr::Scope, plan::Plan};
-use exact_plan::{ArmsId, BindingKind, Code, NodesId, NodesRow};
+use crate::{expr::Scope, plan::Plan, plan_view};
+use exact_plan::{Code, NodesId, NodesRow, RegionsId};
 
 fn checked(code: i64) -> Result<u32, String> {
     match code {
@@ -19,13 +19,17 @@ pub(crate) fn heading_tag(
     use crate::lowering::{lower, Expr};
     use exact_kernel_style::PropValue;
     let mut state = 0;
-    for id in node.bindings.iter() {
-        let b = plan.binding(id);
-        let binding =
-            web_resource_heading_binding((b.kind == BindingKind::Prop) as u8, b.id.into()).unwrap();
-        if binding == 0 {
-            continue;
+    let view = plan_view::view(plan);
+    let mut first = node.bindings.start;
+    let end = first + node.bindings.len;
+    loop {
+        let next = checked(web_resource_heading_next(&view.bindings, first, end - first).unwrap())?;
+        if next == 0 {
+            break;
         }
+        first = next >> 2;
+        let binding = next & 3;
+        let b = plan.binding(exact_plan::BindingsId(first - 1));
         let step = |kind, text: &str, level| {
             checked(
                 web_resource_heading_step(state, binding, kind, text.as_bytes(), level).unwrap(),
@@ -62,62 +66,37 @@ pub(crate) fn heading_tag(
     Ok((n != 0).then(|| String::from_utf8(tag[..n as usize].to_vec()).unwrap()))
 }
 
-fn props(plan: &Plan, node: &NodesRow) -> Vec<u32> {
-    node.bindings
-        .iter()
-        .map(|id| {
-            let b = plan.binding(id);
-            if b.kind == BindingKind::Prop {
-                b.id.into()
-            } else {
-                65536
-            }
-        })
-        .collect()
-}
-
 pub(crate) fn navigation_shell(plan: &Plan, id: NodesId) -> bool {
-    let node = plan.node(id);
-    let mut offsets = vec![];
-    let mut rows = vec![];
-    let frames = std::iter::once((Some(id), node.arm)).chain(
-        plan.arms
-            .iter()
-            .enumerate()
-            .map(|(i, _)| (None, Some(ArmsId(i.try_into().unwrap())))),
+    let v = plan_view::view(plan);
+    let n = plan.regions.len();
+    let baked = plan_view::baked(
+        n,
+        plan.baked_arms().iter().map(|(id, &a)| (id.0 as usize, a)),
     );
-    for (parent, arm) in frames {
-        offsets.push(rows.len().try_into().unwrap());
-        let (nodes, regions) = plan.children(parent, arm);
-        for &i in nodes {
-            let p = props(plan, &plan.node(NodesId(i.try_into().unwrap())));
-            rows.extend([0, p.len().try_into().unwrap()]);
-            rows.extend(p);
-        }
-        for &i in regions {
-            let selected = plan
-                .route_arm(i.try_into().unwrap())
-                .map_or(0, |n| u32::try_from(n).unwrap() + 1);
-            for (n, a) in plan.regions[i].arms.iter().enumerate() {
-                rows.extend([
-                    1,
-                    a.0 + 1,
-                    plan.baked_arm(a) as u32,
-                    u32::try_from(n).unwrap() + 1,
-                    selected,
-                ]);
-            }
-        }
-    }
-    offsets.push(rows.len().try_into().unwrap());
-    match web_resource_navigation_shell(
-        node.handlers.len.into(),
-        &props(plan, &node),
-        &offsets,
-        &rows,
+    let selected: Vec<_> = (0..n)
+        .map(|i| {
+            plan.route_arm(i as u32)
+                .map_or(plan_view::NONE, |a| a.try_into().unwrap())
+        })
+        .collect();
+    let component: Vec<_> = (0..n)
+        .map(|i| plan.is_component_region(RegionsId(i as u32)) as u8)
+        .collect();
+    let answer = web_resource_navigation_shell(
+        id.0,
+        &v.nodes,
+        &v.regions,
+        &v.arms,
+        &v.bindings,
+        &v.handlers,
+        &v.actions,
+        &baked,
+        &selected,
+        &component,
     )
-    .unwrap()
-    {
+    .unwrap();
+    crate::resource::observe_call();
+    match answer {
         0 => false,
         1 => true,
         other => panic!("resource navigation ABI {other}"),
@@ -126,16 +105,17 @@ pub(crate) fn navigation_shell(plan: &Plan, id: NodesId) -> bool {
 
 pub(crate) fn outlet_key(plan: &Plan) -> Option<Code> {
     *plan.facts.outlet_key.get_or_init(|| {
-        let mut tags = vec![];
-        let mut codes = vec![None];
-        for node in plan.nodes.iter() {
-            tags.extend(props(plan, &node).into_iter().map(|id| id + 1));
-            codes.extend(node.bindings.iter().map(|id| Some(plan.binding(id).expr)));
-            tags.push(0);
-            codes.push(None);
+        let v = plan_view::view(plan);
+        let index = web_resource_outlet_key(&v.nodes, &v.bindings).unwrap();
+        crate::resource::observe_call();
+        if index == 0 {
+            return None;
         }
-        let pos = web_resource_outlet_key(&tags).unwrap();
-        codes[usize::try_from(pos).unwrap()]
+        let pos = usize::try_from(index - 1).unwrap() * 5;
+        Some(Code {
+            offset: v.bindings[pos + 2],
+            len: v.bindings[pos + 3],
+        })
     })
 }
 
@@ -145,12 +125,11 @@ pub(crate) fn pane_inputs(plan: &Plan, site: usize) -> Option<Code> {
     if !web_resource_pane_query(count, pane).unwrap() {
         return None;
     }
-    let code = outlet_key(plan);
-    let mut operands = vec![];
-    for i in active::walk(plan, code.into_iter().collect()).iter() {
-        for operand in i.op.operands() {
-            operands.push((*operand == exact_plan::Operand::Idx("resources")) as u8);
-        }
+    let code = outlet_key(plan)?;
+    let words = crate::resource_closure::walk(plan, 0, [code], &[]);
+    match web_resource_pane_inputs(count, pane, 1, &words).unwrap() {
+        0 => None,
+        1 => Some(code),
+        other => panic!("resource pane ABI {other}"),
     }
-    code.filter(|_| web_resource_pane_inputs(count, pane, 1, &operands).unwrap() == 1)
 }

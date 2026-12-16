@@ -1,0 +1,4 @@
+// cmd.exe /d /c mklink /j link target in the temporary test directory.
+@export_abi
+pub fn xtc_probe_junction(launched: bool, status: i32) -> bool:
+	return launched and status==0

@@ -51,3 +51,39 @@ def capture(work, folder):
             assert (directory/name).read_bytes()==(directory/'bundles'/name).read_bytes()
     (work/(folder+'.trace')).write_bytes(trace)
     return vector
+
+def generated(work,oracle,run,evidence,count):
+    import json
+    import re
+    tree=Path(os.environ['RUST_TREE']).resolve()/'game'
+    src=(tree/'android/examples/bake_shaders.rs').read_text()
+    # Keep the original argument parser. Capture the diagnostic and exit
+    # sites as tagged returns and stop immediately before the first I/O.
+    lookup=src[src.index('fn find_game'):src.index('#[cfg',src.index('fn find_game'))]
+    verify=src[src.index('    if args.first()'):src.index('        for raw_path')]
+    write=src[src.index('    if args.first()',src.index('        for raw_path')):src.index('        let game = match find_game')]
+    directory=src[src.index('    if args.len() != 1'):src.index('    let directory')]
+    parser=verify+'return Plan::Verify;\n}\n'+write+'return Plan::Write(name,out,meta_path);\n}\n'+directory+'Plan::Directory'
+    def refusal(m):
+        code=next(i+1 for i,err in enumerate(errors) if m[1].startswith(err))
+        return f'return Plan::Error({code});'
+    parser,n=re.subn(r'eprintln!\(\s*"([^"]+)"\s*\);\s*std::process::exit\(2\);',refusal,parser)
+    assert n==5
+    (work/'args.rs').write_text(lookup+'fn stock(args:&[String])->Plan{\n'+parser+'\n}')
+    os.environ['GA_ARGS']=str(work/'args.rs')
+    fixture=(tree/'android/tests/hosted/bake.rs').read_text()
+    (work/'fixture.rs').write_text(fixture[fixture.index('use exact_android_shell'):])
+    os.environ['GA_BAKE_FIXTURE']=str(work/'fixture.rs')
+    build=run('cargo','build','--offline','--locked','--example','bake_shaders','-p','exact-game-android','--features','readings','--message-format=json',cwd=tree)
+    opts=['rustc','--edition=2021','-O','-C','overflow-checks=yes','-L','native='+str(work),'-l','static=ga']
+    opts.extend(['-L','native='+str(Path(os.environ['CARGO_TARGET_DIR'])/'alsa')])
+    for line in build.splitlines():
+        msg=json.loads(line)
+        if msg['reason']=='compiler-artifact':
+            for file in msg['filenames']:
+                if file.endswith(('.rlib','.so','.dylib')):
+                    opts.extend(['-L','dependency='+str(Path(file).parent),'--extern',msg['target']['name']+'='+file])
+    subprocess.run(opts+[oracle/'grammar.rs','-o','grammar'],cwd=work,check=True)
+    evidence['commands'].append('rustc -O -C overflow-checks=yes oracle/grammar.rs with original parser and example dependencies')
+    evidence['grammar']=run('./grammar',count,cwd=work).strip()
+    print(evidence['grammar'],flush=True)

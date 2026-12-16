@@ -1,0 +1,39 @@
+from "fields.lsrk" import GsAt
+from "fields.lsrk" import GsConflict
+
+// Compile the native sentence to spans of literal text and four borrowed
+// strings. A zero high word selects an entire host string. Otherwise it
+// gives the literal length and the low word gives its start. No name or
+// path length is narrowed to a K slice. Input strings cannot be rescanned
+// as markers, even when they contain the four one-byte placeholders.
+@export_abi
+pub fn gs_notice(edit text: Slice[u8], edit parts: Slice[u64], door: u32, reading: bool, index, generation: u32, here, prior: GsAt, conflict: GsConflict) -> u32:
+	var site: FixedArray[u8, 23]=fixed_new()
+	var earlier: FixedArray[u8, 23]=fixed_new()
+	let a=gs_at_text(edit dst: site.as_mut_slice(), file: b"\x03", at: here)
+	if a==GS_NONE: return GS_NONE
+	var b: u32=0
+	if conflict.at!=GS_NONE:
+		b=gs_at_text(edit dst: earlier.as_mut_slice(), file: b"\x04", at: prior)
+		if b==GS_NONE: return GS_NONE
+	let flags=gs_conflict_flags(prior: conflict)
+	let n=gs_through_text(edit dst: text, door:, reading:, read: b"\x01", held: b"\x02", index:, generation:, at: site.as_slice().take(a), prior: earlier.as_slice().take(b), flags:)
+	if n==GS_NONE: return GS_NONE
+	var start: u32=0
+	var used: u32=0
+	for i in 0..<n:
+		let tag=as_u32(text[i])
+		if tag>4: continue
+		if i>start:
+			if used>=parts.len: return GS_NONE
+			parts[used]=(as_u64(i-start)<<32)|as_u64(start)
+			used+=1
+		if used>=parts.len: return GS_NONE
+		parts[used]=as_u64(tag)
+		used+=1
+		start=i+1
+	if start<n:
+		if used>=parts.len: return GS_NONE
+		parts[used]=(as_u64(n-start)<<32)|as_u64(start)
+		used+=1
+	return used

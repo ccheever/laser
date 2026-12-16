@@ -2,7 +2,8 @@ set -eu
 src="$X/game/durable"
 cd "$S"
 cat "$src"/{name,names_test}.lsrk > names.lsrk
-"$LASER" test names.lsrk --target=native64 --json
+"$LASER" test names.lsrk --target=native64 --json | tee "$id-names.json"
+python3 "$common/test_report.py" "$id-names.json" names.lsrk
 "$LASER" build names.lsrk --release --lean --target=native64 --emit-abi names
 clang -std=c11 -O3 -ffp-contract=off -c names/names.c -o names.o
 libs=()
@@ -24,6 +25,7 @@ if [ -f "$X/game/core/archives/join" ]; then
         cat oracle/archives.lsrk
     ) > archives.lsrk
     "$LASER" test archives.lsrk --target=native64 --json | tee "$id-archives.json"
+    python3 "$common/test_report.py" "$id-archives.json" archives.lsrk
 else
     echo 'null' > "$id-archives.json"
     echo 'game/core absent, skipping the cross-crate archive test'

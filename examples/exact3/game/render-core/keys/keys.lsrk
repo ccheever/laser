@@ -1,3 +1,5 @@
+from "types.lsrk" import RcSelection
+
 // EXGSKEY1. The adapter materializes the public BTreeMap only after
 // the full prefix has been checked. On failure publish no offsets.
 @export_abi
@@ -31,15 +33,16 @@ pub fn rc_bundle_begin(count: u32, edit dst: Slice[u8]) -> u32:
 	return gd_put(edit dst:,at: n,kind: 3,bits: as_u64(count))
 
 @export_abi
-pub fn rc_bundle_append(name: Slice[u8], words: Slice[u32], key: Slice[u8], digest: u64, edit dst: Slice[u8]) -> u32:
+pub fn rc_bundle_append(selection: RcSelection, name: Slice[u8], words: Slice[u32], key: Slice[u8], digest: u64, edit dst: Slice[u8]) -> u32:
 	facets no_gc, fuel
-	let need=as_u64(name.len)+4*as_u64(words.len)+48
+	if selection.words>words.len or selection.count>words.len-selection.words: return 0
+	let need=as_u64(name.len)+4*as_u64(selection.count)+48
 	if need>as_u64(dst.len) or key.len!=32 or not gd_utf8(name): return 0
 	let n=gd_len(edit dst:,at: 0,size: as_u64(name.len))
 	let p=gd_copy(edit dst:,at: n,src: name)
-	var at=gd_len(edit dst:,at: p,size: as_u64(words.len))
-	for i in 0..<words.len:
-		at=gd_put(edit dst:,at:,kind: 3,bits: as_u64(words[i]))
+	var at=gd_len(edit dst:,at: p,size: as_u64(selection.count))
+	for i in 0..<selection.count:
+		at=gd_put(edit dst:,at:,kind: 3,bits: as_u64(words[selection.words+i]))
 	at=gd_copy(edit dst:,at:,src: key)
 	return gd_put(edit dst:,at:,kind: 4,bits: digest)
 

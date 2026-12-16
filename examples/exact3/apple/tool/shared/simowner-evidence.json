@@ -1,0 +1,24 @@
+{
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
+  "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+  "native_key": "0dc84148fd1b128208d20a74bd1dfe385ae8780342b4c15af0713fd4b28395f1",
+  "native_reused": false,
+  "native_sha256": "5f23e95903a4ce6abaaee93a7feff8aa3a2562307323fd2942ae013cf1cc4473",
+  "files": {
+    "types.lsrk": "fd66dad91ea222aba74a268de0f6be704ebb642e9779f2c43ee2dd9ca090baa4",
+    "shared/simulator_owner.lsrk": "86382b4eae95b94be8dd2375ef0e399ed06fcc38ccb04a5a2897a93008c7d5e2",
+    "shared/simowner_tests.lsrk": "cd7ad7723e05d75e5363ee1114f409205c2c52e21abde6ab6d2dab48c3903205"
+  },
+  "native": 1,
+  "wasm": 1,
+  "wasm_lean": {
+    "approved": 35,
+    "residual": 0
+  },
+  "kmutate": {
+    "seeded": 68,
+    "refused": 68,
+    "equivalent": 0
+  }
+}

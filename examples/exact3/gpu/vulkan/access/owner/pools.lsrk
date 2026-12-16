@@ -1,0 +1,54 @@
+from "query_pool.lsrk" import GvQueryPoolLease, gv_query_pool_find, gv_query_pool_store, gv_query_pool_needed, gv_query_pool_take
+
+// Free list length and three pairs, expected passes, selected handle,
+// reset size, pass allocation, measured capacity. An allocation miss
+// requests the exact query count and leaves the free list unchanged.
+@export_abi
+pub fn gv_timestamp_loan(edit q:Slice[u64]) -> u32:
+	facets fuel
+	if q.len<12: return 3
+	if q[0]>3: return 4
+	var pools:Arena[GvQueryPoolLease]=arena_new(0)
+	for i in 0..<as_u32(q[0]):
+		let p=1+2*i
+		let item=GvQueryPoolLease(pool:q[p],capacity:as_u32(q[p+1]),passes:0,overflow:0,busy:0)
+		if gv_query_pool_find(rows:pools,pool:item.pool)!=pools.len: return 4
+		if not gv_query_pool_store(edit rows:pools,item:): return 3
+	var n=q[7]
+	if n==0: n=1
+	if n>2048: n=2048
+	q[10]=n
+	let selected=gv_query_pool_take(edit rows:pools,passes:as_u32(n))
+	if selected==pools.len:
+		q[9]=as_u64(gv_query_pool_needed(as_u32(n)))
+		q[11]=q[9]/2
+		return 1
+	let picked=pools.at(selected)
+	q[8]=picked.pool
+	q[9]=as_u64(picked.capacity)
+	q[11]=q[9]/2
+	let p=1+2*selected
+	let last=2*pools.len-1
+	q[p]=q[last]
+	q[p+1]=q[last+1]
+	q[last]=0
+	q[last+1]=0
+	q[0]=q[0]-1
+	return 0
+
+// Begin, end or results. The pool owns the number of measured slots
+// and the overflow suffix. Overflow never names a timestamp query.
+@export_abi
+pub fn gv_timestamp_edge(edit q:Slice[u64]) -> u32:
+	if q.len<8: return 3
+	let lease=GvQueryPoolLease(pool:q[1],capacity:as_u32(q[2]),passes:as_u32(q[4]),overflow:as_u32(q[5]),busy:1)
+	if lease.passes>lease.capacity/2 or lease.passes>2048: return 4
+	if q[0]==2:
+		q[7]=2*as_u64(lease.passes)
+		return 0
+	if q[0]>1: return 4
+	if q[3]>=as_u64(lease.passes): return 1
+	q[6]=1
+	if q[0]==1: q[6]=8192
+	q[7]=q[3]*2+q[0]
+	return 0

@@ -6,23 +6,32 @@ fn cli_fe_dispatch(s: Slice[u8], errors: u32, edit dst: Slice[u8]) -> i64:
 	var entries: Arena[CliAppParamEntry]=arena_new(0)
 	if not cli_fe_load_app(s:, at: 0, edit entries:): return -2
 	let app=entries.at(0).params
-	let whole=app.tokens!=0 or app.packages!=0 or app.failed!=0
+	// File observation 2 means unknown. The shared selector alone
+	// decides whether to request it after a successful fold.
+	var admission=cli_css_admit(text: 1, svgs: 0, app: 2, path: 1, tokens: app.tokens, packages: app.packages, failed: app.failed!=0)
 	let file=s.read_u32_le(40)
-	if file>1: return -2
+	if file>2: return -2
+	if admission.op==0:
+		if file==2:
+			if s[44]!=0: return -2
+			return cli_fe_put(edit dst:, p: 0, s: b"M")
+		if not cli_css_file(edit call: admission, is_file: file==1): return -2
+	var session=cli_session_new(store: 0, cache: 0)
+	var designs: Arena[CliDesignOverlay]=arena_new(0)
+	let op=cli_css_dispatch(edit call: admission, edit session:, edit designs:, empty_path: false)
+	if op==0: return -3
 	var route: u8=73
-	if whole and file==1: route=79
+	if op==2: route=79
 	// One synchronous request, with no persistent cache or observation
 	// state between attempts. ID 0 pins the host cache through completion.
 	var req=CliRequest(session: 0, generation: 1, sequence: 0, op: 0, handle: 0xffffffff, flags: 0, start: 0, length: 0, offset: 0)
-	if cli_compile_session_check_path_source(edit req:, args: 2)!=4: return -2
-	var session=cli_session_new(store: 0, cache: 0)
-	var designs: Arena[CliDesignOverlay]=arena_new(0)
-	if not cli_session_design(edit designs:, edit session:, key: 1, text: 1): return -3
+	if cli_compile_session_check_path_source(edit req:, args: admission.app)!=4: return -2
 	var policies: Arena[CliWorkspacePolicy]=arena_new(0)
 	var active: Arena[CliActivePolicy]=arena_new(0)
 	var call=cli_call_new(request: req, cx: cli_context_empty(0))
 	if not cli_call_open(edit call:, session:, policies:, edit active:, request: req): return -2
-	let source=cli_design_text(designs:, cx: call.context, key: 1)
+	var source=admission.text
+	if op==2: source=cli_design_text(designs:, cx: call.context, key: admission.path)
 	var turn=cli_compile_begin(kind: 4, path: call.request.handle, source:, mapped: false)
 	if turn.stage!=11 or turn.source!=1 or turn.path!=2: return -2
 	let phase=as_u32(s[44])
@@ -49,6 +58,8 @@ fn cli_fe_dispatch(s: Slice[u8], errors: u32, edit dst: Slice[u8]) -> i64:
 	var warnings: Arena[CliRankedWarning]=arena_new(0)
 	if not cli_compile_warnings(turn:, edit rows: warnings, first: 0, syntax_errors: false): return -2
 	if turn.stage!=outcome.status or turn.errors!=errors: return -2
+	if not cli_css_finish(edit call: admission): return -2
+	if admission.op!=4: return -2
 	return 0
 
 // Each diagnostic indexes its line, ID, message and rendered location

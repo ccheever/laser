@@ -2,6 +2,7 @@
 import os
 from pathlib import Path
 import shutil
+import subprocess
 
 
 def workspace(work, rust):
@@ -16,6 +17,8 @@ def workspace(work, rust):
             return set()
         shutil.copytree(rust,dst,ignore=exclude,symlinks=True)
         (dst/'.canvas-reference').write_text(os.environ['EXACT3_PIN'])
+    if not (dst/'.git').exists():
+        subprocess.run(['git','init','-q'],cwd=dst,check=True)
     return dst
 
 

@@ -18,7 +18,7 @@ def generate(package):
 
 def tests(report):
     rows=Path('oracle/live.tsv').read_text().splitlines()
-    out=['pub fn test_ce_data_host_facts() -> bool:', '\tvar a: FixedArray[u64,7]=fixed_new()']
+    out=['pub fn test_ce_data_host_facts() -> bool:', '\tvar a: FixedArray[u64,10]=fixed_new()']
     changes=0
     count=0
     for row in rows:

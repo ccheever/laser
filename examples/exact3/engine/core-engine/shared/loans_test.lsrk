@@ -1,0 +1,69 @@
+from "types.lsrk" import CeSpan, CeKeptStore
+from "conditional.lsrk" import CeConditional, CeConditionalMap, ce_conditional_new
+from "loans.lsrk" import ce_conditional_bind, ce_conditional_consume, ce_drawer_retained
+
+fn ce_loan_test_row(ticket, data: u64) -> CeConditional:
+	return CeConditional(ticket:,resource:data,a:11,b:22,c:33,d:44)
+
+@export_abi
+fn test_ce_loan_tickets() -> bool:
+	var rows: FixedArray[CeConditional,3]=fixed_new()
+	var map=ce_conditional_new(image:9,rows:1)
+	var old=ce_loan_test_row(ticket:7,data:100)
+	if ce_conditional_bind(edit map:,edit rows:rows.as_mut_slice(),item:old)!=1: return false
+	if map.count!=1 or rows[0].ticket!=7 or rows[0].resource!=100: return false
+	if ce_conditional_consume(edit map:,edit rows:rows.as_mut_slice(),ticket:7,edit old:)!=1: return false
+	if map.count!=0 or old.resource!=100: return false
+	if ce_conditional_consume(edit map:,edit rows:rows.as_mut_slice(),ticket:7,edit old:)!=0: return false
+	if ce_conditional_consume(edit map:,edit rows:rows.as_mut_slice(),ticket:0,edit old:)!=0: return false
+	for i in 0..<3:
+		let item=ce_loan_test_row(ticket:as_u64(2-i),data:as_u64(i))
+		if ce_conditional_bind(edit map:,edit rows:rows.as_mut_slice(),item:)!=1: return false
+	if map.count!=3 or rows[0].ticket!=0 or rows[1].ticket!=1 or rows[2].ticket!=2: return false
+	if ce_conditional_bind(edit map:,edit rows:rows.as_mut_slice(),item:old)!=2: return false
+	if ce_conditional_bind(edit map:,edit rows:rows.as_mut_slice(),item:ce_loan_test_row(ticket:1,data:4294967296))!=1: return false
+	if ce_conditional_consume(edit map:,edit rows:rows.as_mut_slice(),ticket:7,edit old:)!=0 or old.resource!=100: return false
+	if ce_conditional_consume(edit map:,edit rows:rows.as_mut_slice(),ticket:0,edit old:)!=1 or old.resource!=2: return false
+	if map.count!=2 or rows[0].resource!=4294967296 or rows[1].ticket!=2: return false
+	let tail=rows[2]
+	if tail.ticket!=0 or tail.resource!=0 or tail.a!=0 or tail.b!=0 or tail.c!=0 or tail.d!=0: return false
+	if ce_conditional_consume(edit map:,edit rows:rows.as_mut_slice(),ticket:0,edit old:)!=0 or old.ticket!=0: return false
+	if ce_conditional_bind(edit map:,edit rows:rows.as_mut_slice(),item:ce_loan_test_row(ticket:3,data:5))!=1: return false
+	if ce_conditional_consume(edit map:,edit rows:rows.as_mut_slice(),ticket:3,edit old:)!=1: return false
+	return old.ticket==3 and old.resource==5 and old.d==44 and map.count==2
+
+@export_abi
+fn test_ce_loan_bad_grant() -> bool:
+	var rows: FixedArray[CeConditional,1]=fixed_new()
+	var map=CeConditionalMap(store:CeKeptStore(image:1,dirty:0,conditional:0),count:0)
+	var old=ce_loan_test_row(ticket:1,data:2)
+	if ce_conditional_bind(edit map:,edit rows:rows.as_mut_slice(),item:old)!=0: return false
+	if ce_conditional_consume(edit map:,edit rows:rows.as_mut_slice(),ticket:1,edit old:)!=2: return false
+	map=CeConditionalMap(store:CeKeptStore(image:2,dirty:1,conditional:1),count:2)
+	if ce_conditional_bind(edit map:,edit rows:rows.as_mut_slice(),item:old)!=0: return false
+	if ce_conditional_consume(edit map:,edit rows:rows.as_mut_slice(),ticket:1,edit old:)!=2: return false
+	return map.count==2 and old.resource==2
+
+@export_abi
+fn test_ce_loan_drawers() -> bool:
+	var names: Arena[CeSpan]=arena_new(0)
+	var text: Arena[u8]=arena_new(0)
+	if ce_drawer_retained(names:,text:,key:b"")!=0: return false
+	let pool=b"abcz"
+	for i in 0..<pool.len:
+		if not text.push(pool[i]): return false
+	if not names.push(CeSpan(first:pool.len,count:0)): return false
+	for n in 1..<4:
+		if not names.push(CeSpan(first:0,count:n)): return false
+	if not names.push(CeSpan(first:3,count:1)): return false
+	for n in 0..<4:
+		if ce_drawer_retained(names:,text:,key:pool.take(n))!=n+1: return false
+	if ce_drawer_retained(names:,text:,key:b"z")!=5: return false
+	if ce_drawer_retained(names:,text:,key:b"ac")!=0: return false
+	if ce_drawer_retained(names:,text:,key:b"zz")!=0: return false
+	if ce_drawer_retained(names:,text:,key:b"aa")!=0: return false
+	if ce_drawer_retained(names:,text:,key:b"0")!=0: return false
+	names[2]=CeSpan(first:5,count:0)
+	if ce_drawer_retained(names:,text:,key:b"")!=0: return false
+	names[2]=CeSpan(first:4,count:1)
+	return ce_drawer_retained(names:,text:,key:b"a")==0

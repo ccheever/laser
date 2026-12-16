@@ -65,13 +65,7 @@ pub fn vectors() {
             Ok(out) => println!("{}", json!(["step", [state, event], out])),
             Err(err) => {
                 let reason = err.downcast_ref::<String>().unwrap();
-                let (key, kind) = reason
-                    .strip_prefix("cannot access key ")
-                    .unwrap()
-                    .rsplit_once(" in JSON ")
-                    .unwrap();
-                let key: String = serde_json::from_str(key).unwrap();
-                println!("{}", json!(["step",[state,event],{"panic":[key,kind]}]));
+                println!("{}", json!(["step",[state,event],{"panic":reason}]));
             }
         }
     }

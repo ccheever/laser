@@ -59,7 +59,7 @@ impl LockTable {
         loop {
             let i = efs_locks(&mut table.0, 0, b"").unwrap() as usize;
             if i == 0 {
-                let n = efs_capacity(table.0.len() as u32).unwrap() as usize;
+                let n = efs_grow(table.0.len() as u32, table.0.len() as u64 + 1).unwrap() as usize;
                 if n == 0 {
                     return Err("no lock ids".into());
                 }

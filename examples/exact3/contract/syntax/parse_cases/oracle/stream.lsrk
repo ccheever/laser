@@ -1,0 +1,32 @@
+// Complete public lexer vectors are compared word for word on native and
+// Wasm. Fold those same words for Pilot so the ROM only needs input bytes,
+// counts and one checksum. The private raw index is absent in Rust.
+fn cs_cases_stream(data: Slice[u8], edit raw: Slice[u32], edit tokens: Slice[u32], edit errors: Slice[u32], edit stack: Slice[u32], edit text: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var pos: u32=0
+  var index: u32=0
+  while pos<data.len:
+    index+=1
+    let v=data.tail(pos)
+    let size=v.read_u32_le(0)
+    let rest=v.tail(40)
+    let src=rest.take(size)
+    let r=cs_lex(src:, line: v.read_u32_le(4), col: v.read_u32_le(8), source_id: v.read_u32_le(12), mode: 0, edit raw:, edit tokens:, edit errors:, edit text:, edit stack:)
+    if r.status!=0 or r.progress!=size or r.raw_count!=v.read_u32_le(16): return index
+    if r.count!=v.read_u32_le(20) or r.errors!=v.read_u32_le(24) or r.bytes!=v.read_u32_le(28): return index
+    var h: u64=14695981039346656037
+    let nr=5*r.raw_count
+    for i in 0..<nr:
+      h=(h^as_u64(raw[i]))*%1099511628211
+    let nt=11*r.count
+    for i in 0..<nt:
+      if i%11==5: continue
+      h=(h^as_u64(tokens[i]))*%1099511628211
+    let ne=7*r.errors
+    for i in 0..<ne:
+      h=(h^as_u64(errors[i]))*%1099511628211
+    for i in 0..<r.bytes:
+      h=(h^as_u64(text[i]))*%1099511628211
+    if as_u32(h&4294967295)!=v.read_u32_le(32) or as_u32(h>>32)!=v.read_u32_le(36): return index
+    pos+=40+size
+  return 0

@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+resolved.lsrk	19	1	items[i].node==node	false	refused	0	if items[i].node==node: return i
+resolved.lsrk	19	1	items[i].node==node	true	refused	0	if items[i].node==node: return i
+resolved.lsrk	28	1	<	<=	refused	0	if dst.len<9: return -1
+resolved.lsrk	28	1	dst.len<9	true	refused	0	if dst.len<9: return -1
+resolved.lsrk	30	1	<	<=	refused	0	for j in 0..<8: dst[8-j]=hex[(row.light>>(4*j))&15]
+resolved.lsrk	36	1	false	true	refused	0	let n=base_display(bits:as_u64(f32_to_bits(gap)),single:true,json:false,edit dst:)
+resolved.lsrk	36	1	true	false	refused	0	let n=base_display(bits:as_u64(f32_to_bits(gap)),single:true,json:false,edit dst:)
+resolved.lsrk	37	1	n<0 or n+2>as_i64(dst.len)	true	refused	1	if n<0 or n+2>as_i64(dst.len): return -1
+resolved.lsrk	37	1	>	>=	refused	0	if n<0 or n+2>as_i64(dst.len): return -1
+resolved.lsrk	37	1	<	<=	SURVIVED	0	if n<0 or n+2>as_i64(dst.len): return -1
+resolved.lsrk	45	1	at==items.len	false	refused	0	if at==items.len: return 0
+resolved.lsrk	47	1	>	>=	refused	0	if parent.first>children.len or parent.count>children.len-parent.first: return -2
+resolved.lsrk	51	1	ix==items.len	false	refused	0	if ix==items.len: continue
+resolved.lsrk	52	1	first==items.len	false	refused	0	if first==items.len:
+resolved.lsrk	52	1	first==items.len	true	refused	0	if first==items.len:
+resolved.lsrk	66	1	==	!=	refused	0	if property.len==10 and property.eq_at(0,b"text_color"):
+resolved.lsrk	66	1	property.len==10 and property.eq_at(0,b"text_color")	true	refused	0	if property.len==10 and property.eq_at(0,b"text_color"):
+resolved.lsrk	68	1	==	!=	refused	0	if property.len==7 and property.eq_at(0,b"row_gap"):
+resolved.lsrk	68	1	and	or	refused	1	if property.len==7 and property.eq_at(0,b"row_gap"):
+resolved.lsrk	73	1	size>as_u64(dst.len)	false	refused	0	if size>as_u64(dst.len): return -1
+resolved.lsrk	97	1	op>=5	false	refused	0	if op>=5: return -2
+resolved.lsrk	97	1	>=	>	refused	0	if op>=5: return -2
+resolved.lsrk	98	1	==	!=	refused	0	if op==0:
+resolved.lsrk	99	1	property.len==7 and property.eq_at(0,b"row_gap")	true	refused	0	if property.len==7 and property.eq_at(0,b"row_gap"):
+resolved.lsrk	99	1	==	!=	refused	0	if property.len==7 and property.eq_at(0,b"row_gap"):
+resolved.lsrk	99	1	property.len==7 and property.eq_at(0,b"row_gap")	false	refused	0	if property.len==7 and property.eq_at(0,b"row_gap"):
+resolved.lsrk	110	1	n>as_u64(dst.len)	false	refused	0	if n>as_u64(dst.len): return -1
+resolved.lsrk	112	1	not present	false	refused	0	if not present:
+resolved.lsrk	113	1	==	!=	refused	0	if op==3:
+resolved.lsrk	118	1	==	!=	refused	0	if op==2:
+resolved.lsrk	118	1	op==2	false	refused	0	if op==2:
+resolved.lsrk	119	1	key>4294967295	true	refused	0	if key>4294967295: return -2
+resolved.lsrk	125	1	key!=as_u64(v.node)	true	refused	0	if key!=as_u64(v.node):
+resolved.lsrk	128	1	op==4	true	refused	0	if op==4:
+resolved.lsrk	128	1	op==4	false	refused	0	if op==4:
+resolved.lsrk	128	1	==	!=	refused	0	if op==4:
+resolved.lsrk	133	1	op==1	false	refused	1	if op==1:
+resolved.lsrk	133	1	op==1	true	refused	0	if op==1:
+resolved.lsrk	137	1	v.have==0	false	refused	0	if v.have==0:
+resolved.lsrk	137	1	v.have==0	true	refused	0	if v.have==0:

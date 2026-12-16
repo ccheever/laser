@@ -1,6 +1,60 @@
 # Core Text port study
 
-## Update 6
+## Update 7
+
+[observed] The [second audit response](AUDIT-RESPONSE.md) describes the
+three stale peers, the missing table and proof observations, and the
+native table limit. The current [coverage](coverage.csv) still has two
+complete sources at rung 2 and five partial sources. The check compares
+vendored peers before compilation. The matching base snapshot was 007.
+
+[observed] The custom stack cache formerly kept packed u64 rows in a
+Rust vector. CtSession now keeps the plan and face in an arena. Its
+lookup returns a separate presence bit so even face 0xffffffff can be
+stored. Replacing a plan reuses its slot. Re-registering a stack
+compacts every style of that stack out of the arena. System refresh
+clears the owner. The host supplies the actual CTFont handles. The
+catalogue comparison exercised lookup, insertion and invalidation and
+matched 480 stock requests. This does not cover every font API call.
+
+[observed] The archive at 751da5b679 used compiler 3214567e. Optimized
+native, ASan/UBSan, Pilot and Node Wasm passed the same 110 ordinary
+checks and 32 compiled controls. Lean approved 1,240 of 2,408 native
+sites and 3,561 of 5,509 Wasm sites with tests. The version 2 report
+listed each test once. The check also built the session by direct
+import and as part of the joined implementation. A separate run with
+no Rust tree passed all replay checks and exited 2 with incomplete
+status. An earlier portable run on the same Mac compared the raw Rust
+parsers and passed 141 replay checks before the font-capacity addition.
+Neither portable run provides a Linux result.
+
+[observed] The live oracle regenerated the committed binary inputs. The
+fixed table observations compare every glyph. Generated observations
+check the flags and probe every two-byte field as a possible glyph in
+addition to boundary values. They do not exhaust every glyph on every
+generated table. Per table family, one million inputs came from bit
+changes or truncations and one million from field generation. The
+latter vary both ends of a range and choose matching code points for
+format 12, including sums that wrap to a nonzero glyph. A separate
+test exercises 1,048,576 buffers in each CF decoding mode. Computed
+NaNs compare by class. Other float results include the sign of zero.
+
+[observed] The release [recorder](oracle/record.rs) produced these
+[eleven timing pairs](oracle/bench-update7.txt) on the shared machine.
+Rust took a median 20.80 ms per 32 passes and K took 153.49 ms.
+The storage capacities were 56,960 bytes for Rust and 50,116 for K.
+This measures refill with reused storage and excludes the copy into
+u16 CFString storage. These capacities do not measure peak memory.
+The timings varied substantially with system load.
+
+[observed] The [verification summary](AUDIT-RESPONSE.md#update-7-verification)
+records the failing integration gate. Stock and mixed agreed on source
+failures and diagnostics. The two plan-specific Apple tests completed
+41 and 38 distinct K calls. All 107 independent bypasses were refused,
+including the table preflight and the new resolution operation.
+The [case ledger](oracle/cases.tsv) counts only completed calls.
+
+## Update 6, historical results
 
 [observed] On compiler 335a4d45 the unmodified baseline in a fresh
 archive passed 106 replays per target and refused 95 skipped calls.

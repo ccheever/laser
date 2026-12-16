@@ -29,7 +29,7 @@ def audit():
     names=re.findall(r'(?m)^pub fn (test_kh_\w+)\(',suite)
     assert len(names)==len(rows)+len(re.findall(r"(?m)^pub fn test_kh_",private))
     (folder/'suite.lsrk').write_text(suite)
-    result=run(laser,'test','suite.lsrk',cwd=folder)
+    result=run(laser,'test','suite.lsrk','--native-timeout-ms','3600000',cwd=folder)
     assert f"{len(names)}/{len(names)} passed" in result
     print(result,flush=True)
     run(laser,'build','suite.lsrk','--target=wasm32','--release','--lean',

@@ -1,0 +1,7 @@
+binding	reason
+test_\w+	K test entry points exported for the native and wasm test runners; the facade never calls a test
+base_\w+	Vendored base text and libm exports. The evaluator calls base_case, base_sin and base_cos inside K; the facade calls no base function directly
+ce_mark_steps	Convenience form of ce_mark_host without full PCs, used by K tests; the facade calls ce_mark_host
+ce_extent	Container size of one value for the replay's bounds rows; the facade's ValueSize calls ce_budget and ce_budget_add
+ce_message	u32-tuple form of ce_chain for the replay's trap rows; the facade calls ce_chain with u64 words
+loc_policy|cr_canonical	core-route exports linked into the redirect module; the facade's request 167 calls ce_resolve

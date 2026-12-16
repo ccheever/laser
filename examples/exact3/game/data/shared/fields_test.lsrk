@@ -84,3 +84,38 @@ pub fn test_gds_fields_match() -> bool:
 	if gds_fields_match(graph:, words: w, bytes: b, shape: bare, names: b"").code!=1: return false
 	let empty=gds_fields_match(graph:, words: w, bytes: b, shape: s, names: b"")
 	return empty.code==5 and empty.index==0
+
+@export_abi
+pub fn test_gds_fields_names_damaged() -> bool:
+	var none: FixedArray[u32, 1]=fixed_new()
+	var words: FixedArray[u64, 1024]=fixed_new()
+	var bytes: FixedArray[u8, 256]=fixed_new()
+	var graph=gds_graph()
+	let e=none.as_slice()
+	// The last field's name is empty; it is found, not missing.
+	let h=gds_shape_declare(edit graph:, edit words: words.as_mut_slice(), edit bytes: bytes.as_mut_slice(), wire: GDE_FIXED, names: b"\x00\x00\x00\x00\x02\x00\x00\x00hp\x00\x00\x00\x00", types: b"", defaults: b"", retired: e.take(0), marks: e.take(0)).shape
+	let lv=gds_field(graph:, words: words.as_slice(), bytes: bytes.as_slice(), shape: h, i: 1)
+	if lv.name==GDE_NONE or lv.name_len!=0 or lv.name!=14: return false
+	if gds_fields_match(graph:, words: words.as_slice(), bytes: bytes.as_slice(), shape: h, names: b"\x02\x00\x00\x00hp\x00\x00\x00\x00").code!=0: return false
+	// Bytes shorter than the graph's give no names.
+	if gds_field(graph:, words: words.as_slice(), bytes: bytes.as_slice().take(10), shape: h, i: 0).name!=GDE_NONE: return false
+	if gds_fields_match(graph:, words: words.as_slice(), bytes: bytes.as_slice().take(10), shape: h, names: b"").code!=1: return false
+	// A damaged names stream gives no names: an entry that ends at the
+	// stream's end, one whose length would run past it, and one whose
+	// length is near 2^32.
+	bytes[0]=10
+	if gds_field(graph:, words: words.as_slice(), bytes: bytes.as_slice(), shape: h, i: 1).name!=GDE_NONE: return false
+	bytes[0]=254
+	bytes[1]=255
+	bytes[2]=255
+	bytes[3]=255
+	if gds_field(graph:, words: words.as_slice(), bytes: bytes.as_slice(), shape: h, i: 1).name!=GDE_NONE: return false
+	bytes[1]=0
+	bytes[2]=0
+	bytes[3]=0
+	// No empty name matches a field without one.
+	bytes[0]=200
+	let hp=gds_field(graph:, words: words.as_slice(), bytes: bytes.as_slice(), shape: h, i: 0)
+	if hp.name!=GDE_NONE or hp.name_len!=0 or hp.width!=2: return false
+	let m=gds_fields_match(graph:, words: words.as_slice(), bytes: bytes.as_slice(), shape: h, names: b"\x00\x00\x00\x00")
+	return m.code==3 and m.index==0

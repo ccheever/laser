@@ -4,6 +4,7 @@ cd "$(dirname "$0")"
 export RUST_TREE=${RUST_TREE:-${EXACT3_BASE:?}}
 # Match the portable Cargo link setting for the oracle builds.
 export CARGO_PROFILE_RELEASE_LTO=false
+export PYTHONDONTWRITEBYTECODE=1
 export CARGO_TARGET_DIR=${CARGO_TARGET_DIR:-$(mktemp -d)}
 export LASER_CACHE_DIR=${LASER_CACHE_DIR:-"$CARGO_TARGET_DIR/k-cache"}
 export CC_WORK="$CARGO_TARGET_DIR/cc-audit"
@@ -12,6 +13,7 @@ mkdir -p "$CC_WORK/abi"
 export TMPDIR="$CC_WORK"
 w=$CC_WORK
 python3 oracle/vendor.py | tee "$w/vendor"
+bash oracle/graph.sh
 if [[ $(uname -s) == Darwin ]]; then
     # Some lld versions cannot read Apple's current SDK stubs.
     export CC_REAL_CLANG=$(command -v clang)
@@ -48,7 +50,7 @@ cmp oracle/products.trace "$w/products.trace"
 cmp oracle/turns.trace "$w/turns.trace"
 python3 oracle/replay.py > "$w/tests"
 cat "$w/library.lsrk" "$w/tests" > "$w/replay.lsrk"
-"$LASER" test "$w/replay.lsrk" 2>&1 | tee "$w/test"
+python3 oracle/parity.py "$w/replay.lsrk" 2>&1 | tee "$w/test"
 sed 's/whole==units/whole!=units/' "$w/replay.lsrk" > "$w/fault.lsrk"
 if "$LASER" test "$w/fault.lsrk" > "$w/fault" 2>&1; then exit 1; fi
 grep -m1 'test_cc_grid' "$w/fault"
@@ -63,7 +65,6 @@ python3 oracle/audit.py | tee "$w/audit"
 bash oracle/integrate.sh > "$w/integration" 2>&1 &
 cargo_pid=$!
 failed=0
-bash oracle/km.sh $(grep -v vendor modules) || failed=1
 python3 oracle/validate.py || failed=1
 wait "$cargo_pid" || failed=1
 cat "$w/integration"

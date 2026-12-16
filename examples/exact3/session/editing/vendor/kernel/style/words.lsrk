@@ -1,0 +1,25 @@
+from "base_text.lsrk" import base_scalar, base_whitespace
+
+// Rust split_ascii_whitespace and the CSS whitespace set exclude VT.
+pub fn ks_space(c: u8) -> bool:
+	return c==32 or c==9 or c==10 or c==12 or c==13
+
+// The pattern is lower-case ASCII. Every accepted byte must be ASCII.
+pub fn ks_word(text: Slice[u8], first, end: u32, pattern: Slice[u8]) -> bool:
+	if first>end or end>text.len or end-first!=pattern.len: return false
+	for i in 0..<pattern.len:
+		var c=as_u32(text[first+i])
+		if c>=65 and c<=90: c+=32
+		if c!=as_u32(pattern[i]): return false
+	return true
+
+// Rust str::trim uses Unicode White_Space. Advance over complete UTF-8
+// encodings only. An invalid sequence remains for the grammar to reject.
+pub fn ks_trim_start(text: Slice[u8], at: u32) -> u32:
+	facets no_gc, fuel
+	var p=at
+	while p<text.len:
+		let step=base_scalar(s: text, at: p)
+		if not base_whitespace(as_u32(step)): break
+		p=as_u32(step>>32)
+	return p

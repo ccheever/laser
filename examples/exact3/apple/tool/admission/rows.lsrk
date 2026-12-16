@@ -1,0 +1,154 @@
+from "types.lsrk" import AtIosAdmissionRefusal
+
+const AT_ADMISSION_NONE: u32=0xffffffff
+
+// Private row handles address length-prefixed UTF-8 in the job arena.
+// Each row's nodes are a linked list, so a later refusal can extend the
+// first matching key without changing the order of either sequence.
+record AtAdmissionNode:
+	id: u32
+	next: u32
+
+fn at_admission_put(edit buf: Arena[u8], n: u32) -> unit:
+	for j in 0..<4:
+		if not buf.push(as_u8(n>>(8*j))): buf[0]=1
+
+fn at_admission_add(edit buf: Arena[u8], s: Slice[u8]) -> unit:
+	facets fuel
+	if base_validate(s)!=as_u64(s.len):
+		buf[0]=2
+		return
+	for i in 0..<s.len:
+		if not buf.push(s[i]):
+			buf[0]=1
+			return
+
+fn at_admission_text(edit buf: Arena[u8], s: Slice[u8]) -> u32:
+	let start=buf.len
+	at_admission_put(edit buf:, n: s.len)
+	at_admission_add(edit buf:, s:)
+	return start
+
+fn at_admission_join(edit buf: Arena[u8], a,b,c: Slice[u8]) -> u32:
+	let start=buf.len
+	at_admission_put(edit buf:, n: a.len+b.len+c.len)
+	at_admission_add(edit buf:, s: a)
+	at_admission_add(edit buf:, s: b)
+	at_admission_add(edit buf:, s: c)
+	return start
+
+fn at_admission_length(p: Slice[u8], at: u32) -> u32:
+	if at==AT_ADMISSION_NONE: return 0
+	return p.read_u32_le(at)
+
+fn at_admission_same(p: Slice[u8], a,b: u32) -> bool:
+	if a==b: return true
+	if a==AT_ADMISSION_NONE or b==AT_ADMISSION_NONE: return false
+	let n=p.read_u32_le(a)
+	return n==p.read_u32_le(b) and p.eq_at(a+4,p.tail(b+4).take(n))
+
+fn at_admission_named(p: Slice[u8], at: u32, word: Slice[u8]) -> bool:
+	return at!=AT_ADMISSION_NONE and p.read_u32_le(at)==word.len and p.eq_at(at+4,word)
+
+fn at_admission_attach(edit rows: Arena[AtIosAdmissionRefusal], edit nodes: Arena[AtAdmissionNode], index, id: u32, unique: bool) -> bool:
+	facets fuel
+	var row=rows.at(index)
+	let next=nodes.len
+	var tail=row.nodes
+	if tail!=AT_ADMISSION_NONE:
+		while nodes.at(tail).next!=AT_ADMISSION_NONE:
+			tail=nodes.at(tail).next
+		if unique and nodes.at(tail).id==id: return true
+	if not nodes.push(AtAdmissionNode(id:, next: AT_ADMISSION_NONE)): return false
+	if tail==AT_ADMISSION_NONE:
+		row.nodes=next
+		rows[index]=row
+	else:
+		let prev=nodes.at(tail)
+		nodes[tail]=AtAdmissionNode(id: prev.id, next:)
+	return true
+
+fn at_admission_row(edit rows: Arena[AtIosAdmissionRefusal], key,message,guidance,binding: u32) -> bool:
+	return rows.push(AtIosAdmissionRefusal(key:, message:, guidance:, nodes: AT_ADMISSION_NONE, binding:))
+
+fn at_admission_refuse(edit rows: Arena[AtIosAdmissionRefusal], edit nodes: Arena[AtAdmissionNode], text: Arena[u8], id,key,message,guidance: u32) -> bool:
+	facets fuel
+	if text.at(0)!=0: return false
+	var index=rows.len
+	for i in 0..<rows.len:
+		if at_admission_equal(text:, a: rows.at(i).key, b: key):
+			index=i
+			break
+	if index==rows.len and not at_admission_row(edit rows:, key:, message:, guidance:, binding: AT_ADMISSION_NONE): return false
+	return at_admission_attach(edit rows:, edit nodes:, index:, id:, unique: true)
+
+fn at_admission_copy(edit buf: Arena[u8], text: Slice[u8], at: u32) -> unit:
+	if at==AT_ADMISSION_NONE:
+		at_admission_put(edit buf:, n: at)
+	else:
+		let start=at_admission_text(edit buf:, s: text.tail(at+4).take(text.read_u32_le(at)))
+
+fn at_admission_publish(buf: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if buf[0]!=0: return -2
+	let n=buf.len-1
+	if dst.len<n: return -1
+	for i in 0..<n: dst[i]=buf[i+1]
+	return as_i64(n)
+
+fn at_admission_result(rows: Arena[AtIosAdmissionRefusal], nodes: Arena[AtAdmissionNode], text: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if text[0]!=0: return -2
+	var buf: Arena[u8]=arena_new(0)
+	if not buf.push(0): return -2
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		at_admission_copy(edit buf:, text:, at: row.key)
+		at_admission_copy(edit buf:, text:, at: row.message)
+		at_admission_copy(edit buf:, text:, at: row.guidance)
+		at_admission_put(edit buf:, n: row.binding)
+		var j=row.nodes
+		var count: u32=0
+		while j!=AT_ADMISSION_NONE:
+			count+=1
+			j=nodes.at(j).next
+		at_admission_put(edit buf:, n: count)
+		j=row.nodes
+		while j!=AT_ADMISSION_NONE:
+			at_admission_put(edit buf:, n: nodes.at(j).id)
+			j=nodes.at(j).next
+	return at_admission_publish(buf: buf.as_slice(), edit dst:)
+
+// The binding is common to all nodes. Ordering by node therefore also
+// orders NodeBinding pairs. An absent operand denotes a Node site.
+@export_abi
+pub fn at_ios_admission_refusal_sites(ids: Slice[u32], binding: u32, edit pairs: Slice[u32]) -> i64:
+	facets fuel
+	var sorted: Arena[u32]=arena_new(0)
+	for i in 0..<ids.len:
+		let id=ids[i]
+		var j=sorted.len
+		while j>0 and sorted.at(j-1)>id: j-=1
+		if j>0 and sorted.at(j-1)==id: continue
+		var end=sorted.len
+		if not sorted.push(id): return -2
+		while end>j:
+			sorted[end]=sorted.at(end-1)
+			end-=1
+		sorted[j]=id
+	if pairs.len/2<sorted.len: return -1
+	for i in 0..<sorted.len:
+		pairs[2*i]=sorted.at(i)
+		pairs[2*i+1]=binding
+	return as_i64(sorted.len)
+
+fn at_admission_equal(text: Arena[u8], a,b: u32) -> bool:
+	facets fuel
+	if a==AT_ADMISSION_NONE or b==AT_ADMISSION_NONE: return a==b
+	var n: u32=0
+	for i in 0..<4:
+		if text.at(a+i)!=text.at(b+i): return false
+		n=n|(as_u32(text.at(a+i))<<(8*i))
+	for j in 0..<n:
+		if text.at(a+4+j)!=text.at(b+4+j): return false
+	return true

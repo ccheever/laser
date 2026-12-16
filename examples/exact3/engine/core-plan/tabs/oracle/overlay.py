@@ -8,6 +8,9 @@ def sub(text, old, new):
     assert text.count(old) == 1, old
     return text.replace(old, new)
 
+def write(path, data):
+    if not path.exists() or path.read_text()!=data: path.write_text(data)
+
 def prepare(rust, work, mode):
     tree = work / mode
     if not tree.exists():
@@ -17,8 +20,14 @@ def prepare(rust, work, mode):
     upstream = rust / crate / 'src'
     code = (upstream / 'tabs.rs').read_text()
     code += '\nmod bridge { include!("view.rs"); }\n'
-    shutil.copyfile(here/'adapter/view.rs', src/'view.rs')
+    view=(here/'adapter/view.rs').read_text()
+    code+='\nmod projection { include!("facts_view.rs"); }\n'
+    write(src/'facts_view.rs',(here/'adapter/facts.rs').read_text())
     if mode == 'capture':
+        from observe import observe_facts, observe_mounted
+        code=observe_mounted(observe_facts(code))
+        from observe import observe_windows
+        write(src/'tabs/windows.rs',observe_windows((upstream/'tabs/windows.rs').read_text()))
         code = sub(code, 'fn to_open(&self)', 'fn rust_open(&self)')
         code = sub(code,'pub(crate) fn panel_sites(p: &Plan) -> Vec<u32> {','''pub(crate) fn panel_sites(p: &Plan) -> Vec<u32> {
     let answer=reference_sites(p);
@@ -28,11 +37,13 @@ def prepare(rust, work, mode):
 fn reference_sites(p: &Plan) -> Vec<u32> {''')
         code = sub(code,'(panel_sites(p).into_iter())','(reference_sites(p).into_iter())')
         code += '\nmod trace { include!("trace.rs"); }\n'
-        shutil.copyfile(here/'trace.rs', src/'trace.rs')
+        write(src/'trace.rs',(here/'trace.rs').read_text())
     else:
         from adapt import install
         code = install(code, upstream, src)
-    (src/'tabs.rs').write_text(code)
+        view+=(here/'adapter/scan.rs').read_text()
+    write(src/'view.rs',view)
+    write(src/'tabs.rs',code)
     assert (src/'tabs_tests.rs').read_bytes() == (upstream/'tabs_tests.rs').read_bytes()
     return tree
 

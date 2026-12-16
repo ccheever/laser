@@ -159,18 +159,34 @@ fn row(t: &Track) -> (i32, i64, bool, bool) {
     (t.base.raw(), t.start, t.fr_frozen, t.collapsed)
 }
 
-type SimpleResult = Option<(i32, Vec<(i32, i64, bool, bool)>)>;
+// The Rust operation named by an overflow panic's message (Rust's own text,
+// which the adapter reproduces by performing that operation), 0 for any
+// other panic.
+fn panic_kind(e: Box<dyn std::any::Any + Send>) -> i64 {
+    let text = e
+        .downcast_ref::<&str>()
+        .map(|s| s.to_string())
+        .or_else(|| e.downcast_ref::<String>().cloned())
+        .unwrap_or_default();
+    ["multiply", "add", "negate", "subtract"]
+        .iter()
+        .position(|op| text == format!("attempt to {op} with overflow"))
+        .map_or(0, |i| i as i64 + 1)
+}
+
+// The return, or the kind of a caught panic, and the caller's rows after
+// the call in either case: a panic must leave the same rows on both sides.
+type SimpleResult = (Result<i32, i64>, Vec<(i32, i64, bool, bool)>);
 
 macro_rules! simple_case {
     ($m:ident, $input:expr, $gap:expr, $basis:expr, $lo:expr, $hi:expr, $align:expr) => {{
         let mut ts = simple_tracks($input);
-        catch_unwind(AssertUnwindSafe(|| {
+        let inner = catch_unwind(AssertUnwindSafe(|| {
             let raw = LayoutUnit::from_raw;
-            let inner =
-                $m::finalize_simple_tracks(&mut ts, raw($gap), $basis.map(raw), raw($lo), raw($hi), $align);
-            (inner.raw(), ts.iter().map(row).collect::<Vec<_>>())
+            $m::finalize_simple_tracks(&mut ts, raw($gap), $basis.map(raw), raw($lo), raw($hi), $align).raw()
         }))
-        .ok()
+        .map_err(panic_kind);
+        (inner, ts.iter().map(row).collect::<Vec<_>>())
     }};
 }
 
@@ -192,6 +208,7 @@ struct Totals {
     min_weights: usize,
     frozen: usize,
     panics: usize,
+    overflow_panics: usize,
 }
 
 struct Simple {
@@ -242,11 +259,14 @@ fn simple_sweep(seed: u64, count: usize) -> Totals {
             ));
         }
         match k {
-            Some((_, rows)) => {
+            (Ok(_), rows) => {
                 n.frozen += rows.iter().filter(|t| t.2).count();
                 n.tracks += rows.len();
             }
-            None => n.panics += 1,
+            (Err(kind), _) => {
+                n.panics += 1;
+                n.overflow_panics += usize::from(kind != 0);
+            }
         }
         n.cases += 1;
     }
@@ -302,15 +322,27 @@ fn axis_input(rng: &mut Rng, id: usize) -> Axis {
         }
         _ => None,
     };
+    // A second stream, keyed by the case, adds extreme values without moving
+    // the main stream: deltas near the i64 ends (Rust release wraps their
+    // sum) and item counts beyond u32.
+    let mut extra = Rng((id as u64 + 1).wrapping_mul(0x9e37_79b9_7f4a_7c15) | 1);
     let mut coverage = BTreeMap::new();
     if fit.is_some() || rng.below(8) == 0 {
         for line in first - 1..first + count + 1 {
             if rng.below(2) == 0 {
-                coverage.insert(line, rng.below(5) as i64 - 2);
+                let mut delta = rng.below(5) as i64 - 2;
+                if extra.below(8) == 0 {
+                    delta = [i64::MAX, i64::MIN, i64::MAX - 1, i64::MIN + 1, -i64::MAX, 1 << 62][extra.below(6) as usize];
+                }
+                coverage.insert(line, delta);
             }
         }
     }
-    let items = if count == 0 { 0 } else { rng.below(12) as usize };
+    let huge = [1 << 32, (1 << 32) - 1, (1 << 32) + 1, usize::MAX];
+    let mut items = if count == 0 { 0 } else { rng.below(12) as usize };
+    if extra.below(if count == 0 { 4 } else { 8192 }) == 0 {
+        items = huge[extra.below(4) as usize];
+    }
     let offers = (0..16)
         .map(|_| {
             let baseline = (rng.below(4) == 0).then(|| (rng.below(2) == 1, [unit(rng.content()), unit(rng.content())]));
@@ -433,8 +465,9 @@ macro_rules! axis_case {
                     out.push(i64::from(budget.layout_work.grid_limit_tracks));
                     let _ = &mut budget;
                     match progress {
-                        Err(_) => {
+                        Err(e) => {
                             out.push(-2);
+                            out.push(panic_kind(e));
                             tally[2] += 1;
                             break;
                         }
@@ -467,19 +500,25 @@ macro_rules! axis_case {
                             let probe = catch_unwind(AssertUnwindSafe(|| {
                                 (s.contribution_need(&span) as i64, s.intrinsic_or_flexible(&span))
                             }));
-                            let Ok((need, intrinsic)) = probe else {
-                                out.push(-4);
-                                tally[2] += 1;
-                                break;
+                            let (need, intrinsic) = match probe {
+                                Ok(v) => v,
+                                Err(e) => {
+                                    out.push(-4);
+                                    out.push(panic_kind(e));
+                                    tally[2] += 1;
+                                    break;
+                                }
                             };
                             out.extend([span.start as i64, span.end as i64, need, intrinsic as i64]);
                             // The grid sends a contribution only for a placed span
-                            // (start < end) whose need is not None. `force` also sends
-                            // one when the need is None. K refuses empty and reversed
-                            // spans by contract; the owner tests check that refusal.
-                            if (need != 0 || force) && span.start < span.end {
-                                if catch_unwind(AssertUnwindSafe(|| s.contribution(span, c))).is_err() {
+                            // whose need is not None. `force` also sends one when the
+                            // need is None. Empty spans are sent as Rust accepts them.
+                            // K refuses a reversed span by contract, where Rust panics
+                            // later; the owner tests check that refusal.
+                            if (need != 0 || force) && span.start <= span.end {
+                                if let Err(e) = catch_unwind(AssertUnwindSafe(|| s.contribution(span, c))) {
                                     out.push(-5);
+                                    out.push(panic_kind(e));
                                     tally[2] += 1;
                                     break;
                                 }
@@ -487,9 +526,14 @@ macro_rules! axis_case {
                         }
                     }
                 }
+                // Every public field and query, also after a caught panic or a
+                // refusal: the caller can still read them.
                 out.push(s.inner.raw() as i64);
                 out.push(s.cyclic_percentages as i64);
-                if finished {
+                out.push(s.ratio_minimum as i64);
+                out.extend(s.fit_range.clone().map_or([0, 0, 0], |r| [1, r.start, r.end]));
+                out.push(finished as i64);
+                {
                     let summary = catch_unwind(AssertUnwindSafe(|| (s.needs_definite_pass(), s.track_span())));
                     match summary {
                         Ok((again, span)) => {
@@ -497,13 +541,15 @@ macro_rules! axis_case {
                             out.push(span.is_some() as i64);
                             out.extend(span.unwrap_or_default());
                         }
-                        Err(_) => out.push(-6),
+                        Err(e) => out.extend([-6, panic_kind(e)]),
                     }
                     for i in 0..n {
-                        for span in [i..i + 1, i..n, 0..i] {
+                        // Empty and reversed spans too: Rust answers any pair it
+                        // can index and subtracts one from the end first.
+                        for span in [i..i + 1, i..n, 0..i, i..i, n - 1..i] {
                             match catch_unwind(AssertUnwindSafe(|| s.area(span))) {
                                 Ok((start, size)) => out.extend([start, size.raw() as i64]),
-                                Err(_) => out.push(-7),
+                                Err(e) => out.extend([-7, panic_kind(e)]),
                             }
                         }
                     }
@@ -513,12 +559,10 @@ macro_rules! axis_case {
                             out.push(match catch_unwind(AssertUnwindSafe(|| s.positioned_edge(line, start))) {
                                 Ok(Some(v)) => v.raw() as i64,
                                 Ok(None) => i64::MIN,
-                                Err(_) => i64::MIN + 1,
+                                Err(e) => i64::MIN + 1 + panic_kind(e),
                             });
                         }
                     }
-                } else {
-                    out.push(-8);
                 }
             }
         }
@@ -634,25 +678,25 @@ fn export_axis(a: &Axis) -> Vec<i64> {
     let fixed = &style.grid.columns;
     let n = a.count as usize;
     let mut collects = 0;
-    let mut covered = 0;
     for step in 0.. {
         assert!(step < STEP_LIMIT);
         out.push(1);
         if step < n {
             let line = a.first + step as i64;
-            let delta = a.coverage.get(&line).copied().unwrap_or_default();
-            covered += delta;
-            let _ = covered;
+            // The placement reply: 1 for an absent line, 2 and the stored delta.
+            let reply = a.coverage.get(&line).map_or([1, 0], |&d| [2, d]);
             let explicit = repeat.track(line, fixed, None);
             out.extend([1, line]);
             match Track::new(line, (repeat.count(fixed.len()), explicit), &a.implicit, basis, tree.calc_table()) {
                 Ok((t, cyclic)) => {
                     out.extend(track_words(&t));
-                    out.extend([delta, cyclic as i64, 0]);
+                    out.extend(reply);
+                    out.extend([cyclic as i64, 0]);
                 }
                 Err(_) => {
                     out.extend([0; 14]);
-                    out.extend([delta, 0, 1]);
+                    out.extend(reply);
+                    out.extend([0, 1]);
                 }
             }
         } else {
@@ -689,7 +733,7 @@ fn export_axis(a: &Axis) -> Vec<i64> {
                     return out;
                 };
                 out.extend([2, span.start as i64, span.end as i64, need, intrinsic]);
-                if (need != 0 || force) && span.start < span.end {
+                if (need != 0 || force) && span.start <= span.end {
                     out.extend([3, span.start as i64, span.end as i64]);
                     out.extend(contribution_words(&c));
                     s.contribution(span, c);
@@ -756,7 +800,7 @@ pub fn run() {
     let axes = 1_000_000;
     let ([collects, done, axis_panics, refused], saturated) = axis_sweep(seed ^ 0xbb67ae8584caa73b, axes);
     println!(
-        "{{\"seed\":\"{seed:x}\",\"cases\":{},\"tracks\":{},\"max_weights\":{},\"min_weights\":{},\"frozen\":{},\"panics\":{},\"axes\":{axes},\"axis_collects\":{collects},\"axes_done\":{done},\"axes_with_saturated_factors\":{saturated},\"axis_panics\":{axis_panics},\"axis_refusals\":{refused}}}",
-        n.cases, n.tracks, n.max_weights, n.min_weights, n.frozen, n.panics
+        "{{\"seed\":\"{seed:x}\",\"cases\":{},\"tracks\":{},\"max_weights\":{},\"min_weights\":{},\"frozen\":{},\"panics\":{},\"overflow_panics\":{},\"axes\":{axes},\"axis_collects\":{collects},\"axes_done\":{done},\"axes_with_saturated_factors\":{saturated},\"axis_panics\":{axis_panics},\"axis_refusals\":{refused}}}",
+        n.cases, n.tracks, n.max_weights, n.min_weights, n.frozen, n.panics, n.overflow_panics
     );
 }

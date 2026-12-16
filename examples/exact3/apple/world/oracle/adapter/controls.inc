@@ -6,14 +6,36 @@ fn aw_rust(v:k::GhView)->ViewFacts {
     ViewFacts{points:[v.x,v.y],scale:v.scale,safe:[v.top,v.right,v.bottom,v.left]}
 }
 
+fn aw_stash_bytes(bytes: &mut Vec<u8>, size: u64, text: &str) {
+    bytes.resize(size as usize, 0);
+    let mut copied = 0;
+    loop {
+        let loan = k::aw_loan(size, copied).unwrap();
+        if loan.n == 0 { break; }
+        let start = loan.at as usize;
+        let stop = start + loan.n as usize;
+        let n = k::aw_stash(&text.as_bytes()[start..stop], &mut bytes[start..stop]).unwrap();
+        assert_eq!(n, loan.n);
+        copied += u64::from(n);
+    }
+}
+
 impl WorldSession {
     fn aw_take(&self,cap:Option<usize>)->Option<String> {
         let mut slot=self.stashed_record.lock().unwrap_or_else(|e|e.into_inner());
         let fresh=self.handle().take_record();
         let size=fresh.as_ref().map_or(0,|s|s.text.len()) as u64;
-        let ops=k::aw_inbox(&mut slot.0,fresh.is_some(),size,cap.is_some(),cap.unwrap_or_default() as u64).unwrap();
-        if ops&1!=0 {slot.1=Some(fresh.unwrap().text);}
-        if ops&2!=0 {slot.1.take()} else {None}
+        let (state, bytes) = &mut *slot;
+        match k::aw_inbox(state, fresh.is_some(), size, cap.is_some(), cap.unwrap_or_default() as u64).unwrap() {
+            0 => None,
+            1 => {
+                aw_stash_bytes(bytes, state.size, &fresh.unwrap().text);
+                None
+            }
+            2 => Some(String::from_utf8(std::mem::take(bytes)).unwrap()),
+            3 => { *bytes = Vec::new(); Some(fresh.unwrap().text) }
+            _ => unreachable!(),
+        }
     }
 }
 

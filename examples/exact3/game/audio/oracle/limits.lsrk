@@ -3,6 +3,7 @@
 pub fn test_ga_extents() -> bool:
 	var m: FixedArray[u64,40]=fixed_new()
 	var s: FixedArray[u64,9]=fixed_new()
+	var pair: FixedArray[u64,2]=fixed_new()
 	if ga_room(buses: 0, commands: 0, ticks: 0, frames: 2147483648, edit sizes: s.as_mut_slice())!=0: return false
 	if ga_room(buses: 2, commands: 0, ticks: 536870912, frames: 0, edit sizes: s.as_mut_slice())!=0: return false
 	if ga_room(buses: GD_NONE, commands: 0, ticks: GD_NONE, frames: 0, edit sizes: s.as_mut_slice())!=0: return false
@@ -13,14 +14,15 @@ pub fn test_ga_extents() -> bool:
 	m[15]=1
 	if ga_queue_room(m: m.as_slice(), count: 134217727)!=GA_MAX: return false
 	if ga_stream_room(state: m.as_slice(), count: 134217728, edit request: s.as_mut_slice()): return false
-	if ga_wire_room(n: GD_NONE, writing: true)!=GA_MAX or ga_wire_room(n: GD_NONE, writing: false)!=GA_MAX: return false
-	if ga_wire_room(n: 13, writing: false)!=64 or ga_wire_room(n: 1, writing: true)!=144: return false
-	if ga_bank_bytes(buses: 24, sounds: 24, bytes: 8)!=144 or ga_bank_bytes(buses: 0, sounds: 0, bytes: GD_NONE)!=GA_MAX: return false
-	if ga_bank_room(op: 1, used: 0, size: 0, name: 0, samples: 2147483648, edit request: s.as_mut_slice()): return false
+	// Bank bytes are 64-bit: 2^31 samples after 4 GiB still ask for room.
+	if not ga_bank_room(op: 1, used: 0, size: 4294967296, name: 3, samples: 2147483648, edit request: s.as_mut_slice()): return false
+	if s[0]!=24 or s[1]!=4294967299 or s[2]!=8589934595: return false
+	if not ga_bank_room(op: 0, used: 4294967248, size: 0, name: 0, samples: 0, edit request: s.as_mut_slice()): return false
+	if s[0]!=4294967272: return false
 	if ga_bank_room(op: 0, used: 4294967272, size: 0, name: 0, samples: 0, edit request: s.as_mut_slice()): return false
 	if not ga_bank_room(op: 2, used: 24, size: 8, name: 9, samples: 1, edit request: s.as_mut_slice()): return false
-	if s[0]!=24 or s[1]!=8: return false
-	if ga_bank_capacity(0)!=384 or ga_bank_capacity(384)!=768 or ga_bank_capacity(2147483648)!=0: return false
+	if s[0]!=24 or s[1]!=8 or s[2]!=8: return false
+	if ga_bank_room(op: 1, used: 0, size: 0, name: 0, samples: 0, edit request: pair.as_mut_slice()): return false
 	if ga_ring_request(2147483647)!=4294967294: return false
 	if ga_bus_query(id: 5, target: 5, index: 0, count: 0)!=463: return false
 	if ga_bus_query(id: 5, target: 5, index: 0, count: 1)!=1: return false
@@ -110,20 +112,20 @@ pub fn test_ga_refusal_order() -> bool:
 	var pcm: FixedArray[i32,1]=fixed_new()
 	let id=gd_fnv1a(b"x")
 	a[0]=id
-	if ga_register(edit a: a.as_mut_slice(), edit data: data.as_mut_slice(), name: b"x", params: p.as_slice(), pcm: pcm.as_slice(), op: 1, used: 24, size: 0, edit err: state.as_mut_slice())!=475: return false
+	if ga_register_whole(edit a: a.as_mut_slice(), edit data: data.as_mut_slice(), name: b"x", params: p.as_slice(), pcm: pcm.as_slice(), op: 1, used: 24, size: 0, edit err: state.as_mut_slice())!=475: return false
 	p[3]=1
 	p[5]=1
-	if ga_register(edit a: a.as_mut_slice(), edit data: data.as_mut_slice(), name: b"x", params: p.as_slice(), pcm: pcm.as_slice(), op: 1, used: 24, size: 0, edit err: state.as_mut_slice())!=477: return false
-	if ga_register(edit a: a.as_mut_slice(), edit data: data.as_mut_slice(), name: b"x", params: p.as_slice(), pcm: pcm.as_slice(), op: 0, used: 24, size: 0, edit err: state.as_mut_slice())!=476: return false
+	if ga_register_whole(edit a: a.as_mut_slice(), edit data: data.as_mut_slice(), name: b"x", params: p.as_slice(), pcm: pcm.as_slice(), op: 1, used: 24, size: 0, edit err: state.as_mut_slice())!=477: return false
+	if ga_register_whole(edit a: a.as_mut_slice(), edit data: data.as_mut_slice(), name: b"x", params: p.as_slice(), pcm: pcm.as_slice(), op: 0, used: 24, size: 0, edit err: state.as_mut_slice())!=476: return false
 	p[12]=ga_bits(-1.0)
-	if ga_register(edit a: a.as_mut_slice(), edit data: data.as_mut_slice(), name: b"y", params: p.as_slice(), pcm: pcm.as_slice(), op: 2, used: 24, size: 0, edit err: state.as_mut_slice())!=475: return false
+	if ga_register_whole(edit a: a.as_mut_slice(), edit data: data.as_mut_slice(), name: b"y", params: p.as_slice(), pcm: pcm.as_slice(), op: 2, used: 24, size: 0, edit err: state.as_mut_slice())!=475: return false
 	p[12]=0
 	p[15]=ga_bits(1.0)
-	if ga_register(edit a: a.as_mut_slice(), edit data: data.as_mut_slice(), name: b"y", params: p.as_slice(), pcm: pcm.as_slice(), op: 2, used: 24, size: 0, edit err: state.as_mut_slice())!=464: return false
+	if ga_register_whole(edit a: a.as_mut_slice(), edit data: data.as_mut_slice(), name: b"y", params: p.as_slice(), pcm: pcm.as_slice(), op: 2, used: 24, size: 0, edit err: state.as_mut_slice())!=464: return false
 	p[15]=0
-	if ga_register(edit a: a.as_mut_slice(), edit data: data.as_mut_slice(), name: b"y", params: p.as_slice(), pcm: pcm.as_slice(), op: 3, used: 24, size: 0, edit err: state.as_mut_slice())!=475: return false
+	if ga_register_whole(edit a: a.as_mut_slice(), edit data: data.as_mut_slice(), name: b"y", params: p.as_slice(), pcm: pcm.as_slice(), op: 3, used: 24, size: 0, edit err: state.as_mut_slice())!=475: return false
 	p[15]=ga_bits(1.0)
-	if ga_register(edit a: a.as_mut_slice(), edit data: data.as_mut_slice(), name: b"x", params: p.as_slice(), pcm: pcm.as_slice(), op: 3, used: 24, size: 0, edit err: state.as_mut_slice())!=0: return false
+	if ga_register_whole(edit a: a.as_mut_slice(), edit data: data.as_mut_slice(), name: b"x", params: p.as_slice(), pcm: pcm.as_slice(), op: 3, used: 24, size: 0, edit err: state.as_mut_slice())!=0: return false
 	let init=ga_changes(edit state: state.as_mut_slice(), tick: 0, seed: 0, over: false)
 	if ga_listener(edit state: state.as_mut_slice(), listener: true, instance: false, entity: 4)!=0: return false
 	if ga_listener(edit state: state.as_mut_slice(), listener: true, instance: true, entity: 9)!=480: return false
@@ -145,8 +147,8 @@ pub fn test_ga_views() -> bool:
 	if ga_keys_extent(state: s.as_slice(), available: 2)!=2 or ga_keys_extent(state: s.as_slice(), available: 1)!=GD_NONE: return false
 	if ga_placed_extent(state: s.as_slice(), available: 4)!=4 or ga_placed_extent(state: s.as_slice(), available: 3)!=GD_NONE: return false
 	if ga_seed_stream(edit state: s.as_mut_slice(), seed: 31)!=31 or s[8]!=31: return false
-	if ga_voice_key(instance: false, id: 90, scope: 0, serial: 0, key: b"", edit pair: pair.as_mut_slice())!=0 or pair[0]!=0 or pair[1]!=90: return false
-	if ga_voice_key(instance: true, id: 0, scope: 1, serial: 2, key: b"v", edit pair: pair.as_mut_slice())!=0 or pair[0]!=1 or pair[1]==0: return false
+	if ga_voice_key(instance: false, id: 90, edit pair: pair.as_mut_slice())!=0 or pair[0]!=0 or pair[1]!=90: return false
+	if ga_voice_key(instance: true, id: ga_key_of(scope: 1, serial: 2, key: b"v"), edit pair: pair.as_mut_slice())!=0 or pair[0]!=1 or pair[1]!=ga_key_end(v: ga_key_part(v: ga_key_part(v: ga_key_begin(scope: 1, serial: 2, size: 1), part: b""), part: b"v")): return false
 	if ga_changes(edit state: s.as_mut_slice(), tick: 3, seed: 0, over: true)!=4: return false
 	if ga_look(edit state: s.as_mut_slice(), look: 8, voice: 8, listener: 7, change: 0, exists: true)!=1: return false
 	if ga_query_listener(s: s.as_slice(), edit result: pair.as_mut_slice())!=6 or pair[0]!=1 or pair[1]!=0: return false

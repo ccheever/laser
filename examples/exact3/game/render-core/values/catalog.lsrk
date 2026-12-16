@@ -1,0 +1,152 @@
+// Each row has the five-byte delivery code, argument kinds, a zero,
+// then the diagnostic. Bytes 1..7 select arguments, 17..23 request hex.
+fn rc_values_template(id: u32, edit dst: Slice[u8]) -> u32:
+	// mip_texture
+	if id==0: return gd_copy(edit dst:,at: 0,src: b"E0612\x01\x01\x01\x01\x00invalid mip texture at binding \x01 (\x02\xc3\x97\x03, \x04 levels). Supply a positive size and tightly packed RGBA8 levels from the base through at most 1\xc3\x971, under 4 GiB per frame")
+	// frame_buffer
+	if id==1: return gd_copy(edit dst:,at: 0,src: b"E0610\x00invalid frame buffer declaration: use distinct nonzero bindings, aligned positive sizes and at most eight storage buffers per stage")
+	// frame_write
+	if id==2: return gd_copy(edit dst:,at: 0,src: b"E0611\x00invalid frame buffer write: use a declared binding and an aligned range inside its size")
+	// payload_run
+	if id==3: return gd_copy(edit dst:,at: 0,src: b"E0603\x00a payload run needs a positive length and a declared payload size: register the size and request at least one record")
+	// payload_offset
+	if id==4: return gd_copy(edit dst:,at: 0,src: b"E0604\x01\x01\x00payload offset \x01 is outside its run of \x02: write a slot of the run")
+	// counted_layout
+	if id==5: return gd_copy(edit dst:,at: 0,src: b"E0600\x00a counted pipeline has no vertex layout: use only the vertex index")
+	// counted_range
+	if id==6: return gd_copy(edit dst:,at: 0,src: b"E0601\x00a counted record requires `.counted(pipeline, vertices)` without a geometry range or base vertex: state its pipeline and vertices per repetition")
+	// counted_vertices
+	if id==7: return gd_copy(edit dst:,at: 0,src: b"E0602\x00counted vertices must be positive and their product fit u32: reduce the count or vertices")
+	// pipeline_target
+	if id==8: return gd_copy(edit dst:,at: 0,src: b"E0214\x03\x00producer `\x01` declares a pipeline for the wrong target: match Pipeline::linear to the target format")
+	// shared_depth
+	if id==9: return gd_copy(edit dst:,at: 0,src: b"E0215\x03\x00pass `\x01` cannot load its shared depth: declare an earlier source of the same size and preserve its depth until this pass")
+	// lit_missing
+	if id==10: return gd_copy(edit dst:,at: 0,src: b"E0216\x00a lit view has no capable post producer: register Post::lit before drawing the view")
+	// clip_limit
+	if id==11: return gd_copy(edit dst:,at: 0,src: b"E0218\x03\x01\x00`\x01` exceeded the clip rectangle limit of \x02: free unused clips with `Records::free_clip` before allocating more")
+	// clip_invalid
+	if id==12: return gd_copy(edit dst:,at: 0,src: b"E0219\x03\x00`\x01` passed an invalid, stale, foreign, or still-referenced clip: allocate a finite non-negative clip with `Records::alloc_clip`, keep its owner and renderer, and remove referencing records before freeing")
+	// pose_rule
+	if id==13: return gd_copy(edit dst:,at: 0,src: b"E0220\x00pose ordering requires a rule; fix: call Registrar::pose_order before setting a subscribed record")
+	// pose_key
+	if id==14: return gd_copy(edit dst:,at: 0,src: b"E0221\x00pose ordering returned u64::MAX; fix: return a lower sort key")
+	// geometry_vertices
+	if id==15: return gd_copy(edit dst:,at: 0,src: b"E0222\x03\x01\x01\x00`\x01` registered geometry of \x02 bytes of vertices of \x03 bytes each: pass whole vertices of the layout, and at least one")
+	// geometry_empty_indices
+	if id==16: return gd_copy(edit dst:,at: 0,src: b"E0223\x03\x00`\x01` registered geometry of no index: pass `None` to draw the vertices in order")
+	// geometry_index
+	if id==17: return gd_copy(edit dst:,at: 0,src: b"E0224\x03\x01\x01\x00`\x01` registered geometry of an index \x02 past its \x03 vertices: index the vertices given")
+	// pipeline_stage
+	if id==18: return gd_copy(edit dst:,at: 0,src: b"E0225\x03\x03\x03\x00`\x01` registered a pipeline of role \x02 with\x03 a fragment stage: a colour pipeline has one (`Pipeline::fragment`)")
+	// pose_access
+	if id==19: return gd_copy(edit dst:,at: 0,src: b"E0226\x00pose access requires Registrar::poses: request poses at registration")
+	// payload_size
+	if id==20: return gd_copy(edit dst:,at: 0,src: b"E0227\x03\x01\x01\x00`\x01` wrote a payload record of \x02 bytes and registered \x03: register the size it writes (`Registrar::payload`)")
+	// foreign_renderer
+	if id==21: return gd_copy(edit dst:,at: 0,src: b"E0228\x00token belongs to another renderer: allocate or register it with this renderer")
+	// foreign_payload
+	if id==22: return gd_copy(edit dst:,at: 0,src: b"E0229\x00payload belongs to another producer: allocate it with this producer")
+	// unheld_payload
+	if id==23: return gd_copy(edit dst:,at: 0,src: b"E0230\x03\x01\x00`\x01` named payload \x02, which it does not hold: allocate it with `Records::payload`, and free it once")
+	// foreign_poses
+	if id==24: return gd_copy(edit dst:,at: 0,src: b"E0231\x00poses belong to another producer: allocate them with this producer")
+	// unheld_poses
+	if id==25: return gd_copy(edit dst:,at: 0,src: b"E0232\x03\x01\x00`\x01` named a run of poses at slot \x12, which it does not hold: allocate it with `Records::poses`, and free it once")
+	// live_payload
+	if id==26: return gd_copy(edit dst:,at: 0,src: b"E0233\x03\x01\x01\x00`\x01` freed payload \x02 while \x03 of its records name it: remove them, or set them to another payload, first")
+	// part_limit
+	if id==27: return gd_copy(edit dst:,at: 0,src: b"E0234\x00record part exceeds u16: use at most 65536 parts per owner")
+	// clip_unsupported
+	if id==28: return gd_copy(edit dst:,at: 0,src: b"E0235\x03\x00`\x01` set a clip, and there is no clip table yet: leave `Draw::clip` zero")
+	// sort_max
+	if id==29: return gd_copy(edit dst:,at: 0,src: b"E0236\x03\x00`\x01` set the sort key `u64::MAX`, which a batch's keys cannot include: use a lower key")
+	// empty_poses
+	if id==30: return gd_copy(edit dst:,at: 0,src: b"E0237\x03\x00`\x01` asked for a run of no poses: ask for at least one")
+	// pose_slot
+	if id==31: return gd_copy(edit dst:,at: 0,src: b"E0238\x03\x01\x01\x00`\x01` wrote pose \x02 of a run of \x03: write a slot of the run")
+	// live_poses
+	if id==32: return gd_copy(edit dst:,at: 0,src: b"E0239\x03\x01\x01\x00`\x01` freed a run of poses at slot \x12 while \x03 of its records name it: remove them, or set them to another run, first")
+	// foreign_geometry
+	if id==33: return gd_copy(edit dst:,at: 0,src: b"E0240\x00geometry belongs to another producer: register it with this producer")
+	// vertices_range
+	if id==34: return gd_copy(edit dst:,at: 0,src: b"E0241\x03\x01\x01\x01\x00`\x01` rewrote \x02 bytes of vertices from vertex \x03 of \x04: write whole vertices inside the geometry registered")
+	// batch_renderer
+	if id==35: return gd_copy(edit dst:,at: 0,src: b"E0242\x03\x03\x00`\x01` in pass `\x02`: geometry belongs to another renderer: register it with this renderer")
+	// batch_unregistered
+	if id==36: return gd_copy(edit dst:,at: 0,src: b"E0243\x03\x03\x00`\x01` in pass `\x02` drew a pipeline or a geometry it did not register: draw its own")
+	// batch_role
+	if id==37: return gd_copy(edit dst:,at: 0,src: b"E0244\x03\x03\x03\x03\x00`\x01` in pass `\x02` drew a pipeline of role \x03 in a pass of role \x04: draw a pipeline registered for the pass's role")
+	// batch_layout
+	if id==38: return gd_copy(edit dst:,at: 0,src: b"E0245\x03\x03\x06\x06\x00`\x01` in pass `\x02` drew geometry of \x03 through a pipeline that reads \x04: register the pipeline with the geometry's layout")
+	// batch_range
+	if id==39: return gd_copy(edit dst:,at: 0,src: b"E0246\x03\x03\x01\x01\x04\x01\x04\x00`\x01` in pass `\x02` drew \x03 from \x04 with base vertex \x05 of a geometry of \x06 and \x07 vertices: draw a range inside the geometry registered")
+	// batch_sample
+	if id==40: return gd_copy(edit dst:,at: 0,src: b"E0247\x03\x03\x03\x00`\x01` in pass `\x02` drew a pipeline that samples `\x03` in the pass `\x02`, which does not read it: add it to the pass (`ScheduledPass::reads`), and report through the frame's schedule (`Renderer::report_scheduled`)")
+	// bone_missing
+	if id==41: return gd_copy(edit dst:,at: 0,src: b"E0248\x00a bone of the run the record is drawn with")
+	// producer_after_sync
+	if id==42: return gd_copy(edit dst:,at: 0,src: b"E0249\x00a producer is added before the first sync: add it when the renderer is made")
+	// producer_unnamed
+	if id==43: return gd_copy(edit dst:,at: 0,src: b"E0250\x00a producer has no name: call `Registrar::name`")
+	// producer_no_pipeline
+	if id==44: return gd_copy(edit dst:,at: 0,src: b"E0251\x03\x00`\x01` takes part in no pass: register a pipeline for a role (`Registrar::pipeline`)")
+	// producer_payload_align
+	if id==45: return gd_copy(edit dst:,at: 0,src: b"E0252\x03\x01\x00`\x01` registered a payload record of \x02 bytes: it is a multiple of four (`Registrar::payload`)")
+	// duplicate_look
+	if id==46: return gd_copy(edit dst:,at: 0,src: b"E0253\x03\x03\x03\x00`\x01` declares the look `\x02`, which `\x03` already draws: one producer draws a look")
+	// missed_present
+	if id==47: return gd_copy(edit dst:,at: 0,src: b"E0254\x01\x00the simulation presented \x01 times since the renderer last read it, so the pose before the last tick was never read: advance it with `Renderer::advance`, which reads after each present")
+	// sim_unsynced
+	if id==48: return gd_copy(edit dst:,at: 0,src: b"E0255\x00the simulation presented and the renderer did not sync: advance it with `Renderer::advance`, or call `Renderer::sync` after each present")
+	// view_unsynced
+	if id==49: return gd_copy(edit dst:,at: 0,src: b"E0256\x01\x00the renderer has not read view \x01 since it last ran, or at this tick: pass it to `Renderer::advance`, or to `Renderer::sync` after `Sim::view`")
+	// view_no_camera
+	if id==50: return gd_copy(edit dst:,at: 0,src: b"E0257\x00the view has no camera: set one in the game's `view` (`v.camera(\xe2\x80\xa6)`)")
+	// view_empty
+	if id==51: return gd_copy(edit dst:,at: 0,src: b"E0258\x01\x01\x00the view is \x01 by \x02 pixels: a view that is drawn has a size")
+	// pass_role_target
+	if id==52: return gd_copy(edit dst:,at: 0,src: b"E0259\x03\x03\x00pass `\x01` has the wrong role for `\x02`: give it a colour target, or make it depth-only; a depth-only pass needs a depth target")
+	// pass_target_empty
+	if id==53: return gd_copy(edit dst:,at: 0,src: b"E0260\x03\x03\x00pass `\x01` target `\x02` has zero size: give it positive dimensions")
+	// pass_target_redeclared
+	if id==54: return gd_copy(edit dst:,at: 0,src: b"E0261\x03\x03\x00pass `\x01` redeclares target `\x02`: use one size and kind per name")
+	// pass_too_many_reads
+	if id==55: return gd_copy(edit dst:,at: 0,src: b"E0262\x03\x01\x00pass `\x01` reads too many textures: a pass reads at most \x02")
+	// pass_clear_nonfinite
+	if id==56: return gd_copy(edit dst:,at: 0,src: b"E0378\x03\x00pass `\x01` clears to a nonfinite colour: use four finite components")
+	// hud_pass_missing
+	if id==57: return gd_copy(edit dst:,at: 0,src: b"E0379\x03\x00`\x01` draws only in `post.hud`, and this frame's schedule has no `post.hud` pass: register a `Post` producer or include a `post.hud` pass in the schedule")
+	// pass_reads_own
+	if id==58: return gd_copy(edit dst:,at: 0,src: b"E0263\x03\x03\x00pass `\x01` reads `\x02` and draws into it: read a texture an earlier pass drew")
+	// pass_reads_missing
+	if id==59: return gd_copy(edit dst:,at: 0,src: b"E0264\x03\x03\x00pass `\x01` reads `\x02`, which no earlier pass drew: put a pass into it before this one")
+	// pass_sample_kind
+	if id==60: return gd_copy(edit dst:,at: 0,src: b"E0265\x03\x03\x03\x00pass `\x01` samples `\x02` as \x03: declare a target of that kind")
+	// frame_phase
+	if id==61: return gd_copy(edit dst:,at: 0,src: b"E0266\x02\x00a frame's phase is \x01: it is between the last two ticks, in 0..=1")
+	// gpu_missing_sample
+	if id==62: return gd_copy(edit dst:,at: 0,src: b"E0267\x03\x03\x03\x00`\x01` samples `\x02` as \x03, and the schedule made no texture of that name and kind: draw a pass into one before the pass that reads it")
+	// payload_generations
+	if id==63: return gd_copy(edit dst:,at: 0,src: b"E0268\x00payload generations exhausted: start a new renderer")
+	// pose_generations
+	if id==64: return gd_copy(edit dst:,at: 0,src: b"E0269\x00pose generations exhausted: start a new renderer")
+	// pixel_virtual
+	if id==65: return gd_copy(edit dst:,at: 0,src: b"E0270\x01\x01\x00a virtual pixel view is \x01 by \x02: give it two positive dimensions")
+	// pixel_twice
+	if id==66: return gd_copy(edit dst:,at: 0,src: b"E0271\x00a pixel-art view was registered twice: state its pixel-art rules once")
+	// pixel_perspective
+	if id==67: return gd_copy(edit dst:,at: 0,src: b"E0273\x00pixel snapping needs an orthographic camera: use Lens::orthographic or turn snapping off")
+	// pixel_missing
+	if id==68: return gd_copy(edit dst:,at: 0,src: b"E0274\x00pixel-art options were attached without a registered pixel-art producer: add the producer's pixel-art path first")
+	// post_unlisted
+	if id==69: return gd_copy(edit dst:,at: 0,src: b"E0275\x03\x00post effect `\x01` is not listed in this renderer; add `.effect::<\x01>()` to its Post registration")
+	// post_shadowed
+	if id==70: return gd_copy(edit dst:,at: 0,src: b"E0276\x03\x03\x00effect `\x01` declares `\x02` in a function, and its module declares `\x02`: rename one, since a module declaration's references are namespaced by name")
+	// layer_array
+	if id==71: return gd_copy(edit dst:,at: 0,src: b"E0277\x03\x01\x01\x01\x00array `\x01` of \x02 layers of \x03 by \x04 pixels: give it a layer or more of a positive size, one array a name, and keep four bytes a pixel of each layer (`Producer::layer`)")
+	// layer_write
+	if id==72: return gd_copy(edit dst:,at: 0,src: b"E0278\x03\x01\x01\x01\x01\x01\x01\x00a write of \x07 bytes into (\x03, \x04, \x05x\x06) of layer \x02 of array `\x01`: name an array a producer registered, a layer below its count and a rectangle inside it, give four bytes a pixel, and keep a row within the renderer's bound (`Renderer::layer_bound`)")
+	// pixel_fit
+	if id==73: return gd_copy(edit dst:,at: 0,src: b"E0272\x01\x01\x01\x01\x00the \x03 by \x04 surface cannot fit the \x01 by \x02 virtual view at a whole scale: lower the virtual size or raise the surface size")
+	return 0xffffffff

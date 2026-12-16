@@ -16,84 +16,90 @@
     "$TMPDIR/reference",
     "$TMPDIR/math $TMPDIR/vectors.tsv",
     "RUSTFLAGS=\"--cfg exact_native --cfg exact_host_appkit\" cargo test --offline --locked -p exact-core-engine --lib fields_stock_rows -- --nocapture",
+    "$TMPDIR/reference zeros",
     "$TMPDIR/reference limits",
     "$TMPDIR/reference generate 1000000",
-    "laser test $TMPDIR/carried_tests.lsrk",
+    "laser test $TMPDIR/carried_tests.lsrk --json --native-timeout-ms 3600000",
     "laser build $TMPDIR/carried_tests.lsrk --lean --release --target=wasm32 -o $TMPDIR/carried_tests.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
     "node oracle/wasm.js $TMPDIR/carried_tests.wasm",
-    "laser test $TMPDIR/carried_tests.lsrk",
-    "laser test $TMPDIR/carried_tests.lsrk",
-    "laser test $TMPDIR/carried_tests.lsrk",
-    "laser test $TMPDIR/carried_tests.lsrk",
-    "laser test $TMPDIR/carried_tests.lsrk",
-    "laser test $TMPDIR/controls_tests.lsrk",
+    "laser test $TMPDIR/carried_tests.lsrk --json --native-timeout-ms 3600000",
+    "laser test $TMPDIR/carried_tests.lsrk --json --native-timeout-ms 3600000",
+    "laser test $TMPDIR/carried_tests.lsrk --json --native-timeout-ms 3600000",
+    "laser test $TMPDIR/carried_tests.lsrk --json --native-timeout-ms 3600000",
+    "laser test $TMPDIR/carried_tests.lsrk --json --native-timeout-ms 3600000",
+    "laser test $TMPDIR/controls_tests.lsrk --json --native-timeout-ms 3600000",
     "laser build $TMPDIR/controls_tests.lsrk --lean --release --target=wasm32 -o $TMPDIR/controls_tests.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
     "node oracle/wasm.js $TMPDIR/controls_tests.wasm",
-    "laser test $TMPDIR/controls_tests.lsrk",
-    "laser test $TMPDIR/controls_tests.lsrk",
-    "laser test $TMPDIR/controls_tests.lsrk",
-    "laser test $TMPDIR/effects_tests.lsrk",
+    "laser test $TMPDIR/controls_tests.lsrk --json --native-timeout-ms 3600000",
+    "laser test $TMPDIR/controls_tests.lsrk --json --native-timeout-ms 3600000",
+    "laser test $TMPDIR/controls_tests.lsrk --json --native-timeout-ms 3600000",
+    "laser test $TMPDIR/controls_tests.lsrk --json --native-timeout-ms 3600000",
+    "laser test $TMPDIR/controls_tests.lsrk --json --native-timeout-ms 3600000",
+    "laser test $TMPDIR/effects_tests.lsrk --json --native-timeout-ms 3600000",
     "laser build $TMPDIR/effects_tests.lsrk --lean --release --target=wasm32 -o $TMPDIR/effects_tests.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
     "node oracle/wasm.js $TMPDIR/effects_tests.wasm",
-    "laser test $TMPDIR/effects_tests.lsrk",
-    "laser test $TMPDIR/effects_tests.lsrk",
-    "laser test $TMPDIR/effects_tests.lsrk",
-    "laser test $TMPDIR/effects_tests.lsrk",
-    "laser test $TMPDIR/effects_tests.lsrk",
-    "laser test $TMPDIR/projection_tests.lsrk",
+    "laser test $TMPDIR/effects_tests.lsrk --json --native-timeout-ms 3600000",
+    "laser test $TMPDIR/effects_tests.lsrk --json --native-timeout-ms 3600000",
+    "laser test $TMPDIR/effects_tests.lsrk --json --native-timeout-ms 3600000",
+    "laser test $TMPDIR/effects_tests.lsrk --json --native-timeout-ms 3600000",
+    "laser test $TMPDIR/effects_tests.lsrk --json --native-timeout-ms 3600000",
+    "laser test $TMPDIR/effects_tests.lsrk --json --native-timeout-ms 3600000",
+    "laser test $TMPDIR/projection_tests.lsrk --json --native-timeout-ms 3600000",
     "laser build $TMPDIR/projection_tests.lsrk --lean --release --target=wasm32 -o $TMPDIR/projection_tests.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
     "node oracle/wasm.js $TMPDIR/projection_tests.wasm",
-    "laser test $TMPDIR/projection_tests.lsrk",
-    "laser test $TMPDIR/projection_tests.lsrk",
-    "laser test $TMPDIR/projection_tests.lsrk",
-    "laser test $TMPDIR/markdown_tests.lsrk",
+    "laser test $TMPDIR/projection_tests.lsrk --json --native-timeout-ms 3600000",
+    "laser test $TMPDIR/projection_tests.lsrk --json --native-timeout-ms 3600000",
+    "laser test $TMPDIR/projection_tests.lsrk --json --native-timeout-ms 3600000",
+    "laser test $TMPDIR/projection_tests.lsrk --json --native-timeout-ms 3600000",
+    "laser test $TMPDIR/markdown_tests.lsrk --json --native-timeout-ms 3600000",
     "laser build $TMPDIR/markdown_tests.lsrk --lean --release --target=wasm32 -o $TMPDIR/markdown_tests.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
     "node oracle/wasm.js $TMPDIR/markdown_tests.wasm",
-    "laser test $TMPDIR/markdown_tests.lsrk",
-    "laser test $TMPDIR/sides_tests.lsrk",
+    "laser test $TMPDIR/markdown_tests.lsrk --json --native-timeout-ms 3600000",
+    "laser test $TMPDIR/sides_tests.lsrk --json --native-timeout-ms 3600000",
     "laser build $TMPDIR/sides_tests.lsrk --lean --release --target=wasm32 -o $TMPDIR/sides_tests.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
     "node oracle/wasm.js $TMPDIR/sides_tests.wasm",
-    "laser test $TMPDIR/sides_tests.lsrk",
-    "laser test $TMPDIR/sides_tests.lsrk",
-    "laser test $TMPDIR/sides_tests.lsrk",
-    "laser test $TMPDIR/publication_tests.lsrk",
+    "laser test $TMPDIR/sides_tests.lsrk --json --native-timeout-ms 3600000",
+    "laser test $TMPDIR/sides_tests.lsrk --json --native-timeout-ms 3600000",
+    "laser test $TMPDIR/sides_tests.lsrk --json --native-timeout-ms 3600000",
+    "laser test $TMPDIR/publication_tests.lsrk --json --native-timeout-ms 3600000",
     "laser build $TMPDIR/publication_tests.lsrk --lean --release --target=wasm32 -o $TMPDIR/publication_tests.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
     "node oracle/wasm.js $TMPDIR/publication_tests.wasm",
-    "laser test $TMPDIR/publication_tests.lsrk",
-    "laser test $TMPDIR/publication_tests.lsrk",
-    "laser test $TMPDIR/publication_tests.lsrk",
-    "laser test $TMPDIR/publication_tests.lsrk",
-    "laser test $TMPDIR/publication_tests.lsrk",
-    "laser test $TMPDIR/publication_tests.lsrk",
-    "laser test $TMPDIR/sites_tests.lsrk",
+    "laser test $TMPDIR/publication_tests.lsrk --json --native-timeout-ms 3600000",
+    "laser test $TMPDIR/publication_tests.lsrk --json --native-timeout-ms 3600000",
+    "laser test $TMPDIR/publication_tests.lsrk --json --native-timeout-ms 3600000",
+    "laser test $TMPDIR/publication_tests.lsrk --json --native-timeout-ms 3600000",
+    "laser test $TMPDIR/publication_tests.lsrk --json --native-timeout-ms 3600000",
+    "laser test $TMPDIR/publication_tests.lsrk --json --native-timeout-ms 3600000",
+    "laser test $TMPDIR/sites_tests.lsrk --json --native-timeout-ms 3600000",
     "laser build $TMPDIR/sites_tests.lsrk --lean --release --target=wasm32 -o $TMPDIR/sites_tests.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
     "node oracle/wasm.js $TMPDIR/sites_tests.wasm",
-    "laser test $TMPDIR/sites_tests.lsrk",
-    "laser test $TMPDIR/sites_tests.lsrk",
-    "laser test $TMPDIR/sites_tests.lsrk",
-    "laser test $TMPDIR/sites_tests.lsrk",
-    "laser test $TMPDIR/sites_tests.lsrk",
-    "laser test $TMPDIR/sites_tests.lsrk",
-    "laser test $TMPDIR/video_tests.lsrk",
+    "laser test $TMPDIR/sites_tests.lsrk --json --native-timeout-ms 3600000",
+    "laser test $TMPDIR/sites_tests.lsrk --json --native-timeout-ms 3600000",
+    "laser test $TMPDIR/sites_tests.lsrk --json --native-timeout-ms 3600000",
+    "laser test $TMPDIR/sites_tests.lsrk --json --native-timeout-ms 3600000",
+    "laser test $TMPDIR/sites_tests.lsrk --json --native-timeout-ms 3600000",
+    "laser test $TMPDIR/sites_tests.lsrk --json --native-timeout-ms 3600000",
+    "laser test $TMPDIR/sites_tests.lsrk --json --native-timeout-ms 3600000",
+    "laser test $TMPDIR/video_tests.lsrk --json --native-timeout-ms 3600000",
     "laser build $TMPDIR/video_tests.lsrk --lean --release --target=wasm32 -o $TMPDIR/video_tests.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
     "node oracle/wasm.js $TMPDIR/video_tests.wasm",
-    "laser test $TMPDIR/video_tests.lsrk",
-    "laser test $TMPDIR/video_tests.lsrk",
-    "laser test $TMPDIR/video_tests.lsrk",
-    "laser test $TMPDIR/video_tests.lsrk",
-    "laser test $TMPDIR/video_tests.lsrk",
-    "laser test $TMPDIR/video_tests.lsrk",
-    "laser test $TMPDIR/video_tests.lsrk"
+    "laser test $TMPDIR/video_tests.lsrk --json --native-timeout-ms 3600000",
+    "laser test $TMPDIR/video_tests.lsrk --json --native-timeout-ms 3600000",
+    "laser test $TMPDIR/video_tests.lsrk --json --native-timeout-ms 3600000",
+    "laser test $TMPDIR/video_tests.lsrk --json --native-timeout-ms 3600000",
+    "laser test $TMPDIR/video_tests.lsrk --json --native-timeout-ms 3600000",
+    "laser test $TMPDIR/video_tests.lsrk --json --native-timeout-ms 3600000",
+    "laser test $TMPDIR/video_tests.lsrk --json --native-timeout-ms 3600000"
   ],
   "rungs": {
     "1": {
       "native64": {
-        "approved": 3285,
-        "residual": 3250
+        "approved": 3297,
+        "residual": 3238
       },
       "wasm32": {
-        "approved": 3285,
-        "residual": 3250
+        "approved": 3297,
+        "residual": 3238
       }
     },
     "2": {
@@ -125,17 +131,25 @@
         ]
       },
       "controls": {
-        "tests": 27,
-        "wasm_tests": 27,
-        "vectors": 22,
+        "tests": 34,
+        "wasm_tests": 34,
+        "vectors": 25,
         "refused": [
           [
-            "hi<=lo: hi=lo",
-            "hi<lo: hi=lo"
+            "hi<=lo:",
+            "hi<lo:"
           ],
           [
             "hi=lo\n",
             "hi=0.0\n"
+          ],
+          [
+            "snapped*1000000000.0)))/1000000000.0",
+            "snapped*100000000.0)))/100000000.0"
+          ],
+          [
+            "(kinds&64)!=0",
+            "(kinds&64)==0"
           ],
           [
             "million: f32=1000000.0",
@@ -144,9 +158,9 @@
         ]
       },
       "effects": {
-        "tests": 45,
-        "wasm_tests": 45,
-        "vectors": 39,
+        "tests": 63,
+        "wasm_tests": 63,
+        "vectors": 50,
         "refused": [
           [
             "if n>8: n=8",
@@ -161,8 +175,12 @@
             "x>1000.0: return 1000.0"
           ],
           [
-            "if c<=r: spacing=c",
-            "if c<r: spacing=c"
+            "if c<=r:",
+            "if c<r:"
+          ],
+          [
+            "(gap_tags&16)!=0",
+            "(gap_tags&16)==0"
           ],
           [
             "entry[5]|(entry[6]<<1)",
@@ -171,9 +189,9 @@
         ]
       },
       "projection": {
-        "tests": 29,
-        "wasm_tests": 29,
-        "vectors": 23,
+        "tests": 32,
+        "wasm_tests": 32,
+        "vectors": 26,
         "refused": [
           [
             "value<10000000000000000.0",
@@ -182,6 +200,10 @@
           [
             "payload=value[0]+%1",
             "payload=value[0]+%2"
+          ],
+          [
+            "key.len<4",
+            "key.len<5"
           ],
           [
             "dst[at]=101\n\tat+=1\n\tlet digits=base_digits",
@@ -251,13 +273,17 @@
         ]
       },
       "sites": {
-        "tests": 76,
-        "wasm_tests": 76,
-        "vectors": 68,
+        "tests": 82,
+        "wasm_tests": 82,
+        "vectors": 74,
         "refused": [
           [
             "s[0]>8",
             "s[0]>7"
+          ],
+          [
+            "as_u64(data.len)+72)>>6",
+            "as_u64(data.len)+71)>>6"
           ],
           [
             "end-pos!=33",
@@ -537,8 +563,8 @@
           ],
           "early_return_failures": [
             "carried::video_tests::video_controls_do_not_change_playback_or_source_flags",
-            "sites::tests::sha256_matches_standard_vector",
-            "publication::helpers::fields_probes::fields_adapter_probe"
+            "publication::helpers::fields_probes::fields_adapter_probe",
+            "sites::tests::sha256_matches_standard_vector"
           ],
           "rust_fallback_missing": [
             "ce_editor_flags",
@@ -555,14 +581,14 @@
         "exit": 101,
         "passed": 0,
         "ignored": 0,
-        "failure": "error[E0063]: missing field `clipboard` in initializer of `Links`\n --> engine/core-engine/tests/../../core-link/tests/fixtures/body.expr:1:1\n  |\n1 | exact_core_plan::Links {\n  | ^^^^^^^^^^^^^^^^^^^^^^ missing `clipboard`\n\nFor more information about this error, try `rustc --explain E0063`.\nerror: could not compile `exact-core-engine` (test \"contract\") due to 1 previous error\nwarning: build failed, waiting for other jobs to finish...\nwarning: unused dependency `exact-markdown`\n  --> engine/core-engine/Cargo.toml:43:1\n   |\n43 | exact-markdown = { path = \"../../markdown\" }\n   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n   |\n   = note: `cargo::unused_dependencies` is set to `warn` by default\nhelp: consider removing the dependency on `exact-markdown`\nwarning: `exact-core-engine` (manifest) generated 1 warning\n"
+        "failure": "error[E0063]: missing field `clipboard` in initializer of `Links`\n --> engine/core-engine/tests/../../core-link/tests/fixtures/body.expr:1:1\n  |\n1 | exact_core_plan::Links {\n  | ^^^^^^^^^^^^^^^^^^^^^^ missing `clipboard`\n\nFor more information about this error, try `rustc --explain E0063`.\nerror: could not compile `exact-core-engine` (test \"contract\") due to 1 previous error\nwarning: build failed, waiting for other jobs to finish...\nwarning: unused dependency `exact-markdown`\n  --> engine/core-engine/Cargo.toml:43:1\n   |\n43 | exact-markdown = { path = \"../../markdown\" }\n   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n   |\n   = note: `cargo::unused_dependencies` is set to `warn` by default\nhelp: consider removing the dependency on `exact-markdown`\nhelp: to still use for development builds, move to `dev-dependencies`\nwarning: `exact-core-engine` (manifest) generated 1 warning\n"
       },
       "other_tests": {
         "command": "cargo test --offline --locked -p exact-core-engine --test audit_p2p3_regressions --test column --test declarative_scene_1209 --test ibex_app_calls --test layout_env_1245 --test local_modules --test motion_press_keyframes --test multi_window_1212 --test native_views --test oracle --test pages_engine --test pull_to_refresh --test row_pairs --test scroll_allocation --test scroll_edge --test scroll_speed_1250 --test surface_messages --test targets --test wave2_image_sizes",
         "exit": 101,
         "passed": 109,
         "ignored": 0,
-        "failure": "failures:\n\n---- oracle::a_direct_action_matches_lean_after_commit_and_after_refusal stdout ----\n\nthread 'oracle::a_direct_action_matches_lean_after_commit_and_after_refusal' (3906054) panicked at engine/core-engine/tests/../../core-difftest/tests/subject.rs:392:10:\ncalled `Result::unwrap()` on an `Err` value: \"lake build: No such file or directory (os error 2) (is Lean installed? see semantics/README.md)\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n---- oracle::seeded_observation stdout ----\n\nthread 'oracle::seeded_observation' (3906719) panicked at engine/core-engine/tests/../../core-difftest/tests/subject.rs:392:10:\ncalled `Result::unwrap()` on an `Err` value: \"lake build: No such file or directory (os error 2) (is Lean installed? see semantics/README.md)\"\n\n---- oracle::switching_arms_reordering_and_repeating_keys_match_lean_turns stdout ----\n\nthread 'oracle::switching_arms_reordering_and_repeating_keys_match_lean_turns' (3906782) panicked at engine/core-engine/tests/../../core-difftest/tests/subject.rs:392:10:\ncalled `Result::unwrap()` on an `Err` value: \"lake build: No such file or directory (os error 2) (is Lean installed? see semantics/README.md)\"\n\n---- oracle::programs_match_ledger stdout ----\nPROPERTY REFUSED $TMPDIR/.tmpbkONWq/corpus/properties/cone-clock.test.contract: 2:3 [analyze-property-read] `time` -> fn `readClock` -> `performanceNow(\u2026)`: its value would be the oracle's or would change on a step that commits nothing (expected)\nPROPERTY REFUSED $TMPDIR/.tmpbkONWq/corpus/properties/cone-resource.test.contract: 2:3 [analyze-property-read] `outer` -> `inner` -> resource `data`: its value would be the oracle's or would change on a step that commits nothing (expected)\n\nthread '<unnamed>' (3906076) panicked at engine/core-engine/tests/../../core-difftest/tests/subject.rs:392:10:\ncalled `Result::unwrap()` on an `Err` value: \"lake build: No such file or directory (os error 2) (is Lean installed? see semantics/README.md)\"\n\nthread 'oracle::programs_match_ledger' (3906075) panicked at engine/core-engine/tests/../../core-difftest/tests/subject.rs:761:10:\ncalled `Result::unwrap()` on an `Err` value: Any { .. }\n\n\nfailures:\n    oracle::a_direct_action_matches_lean_after_commit_and_after_refusal\n    oracle::programs_match_ledger\n    oracle::seeded_observation\n    oracle::switching_arms_reordering_and_repeating_keys_match_lean_turns\n\ntest result: FAILED. 10 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 69.57s\n\nerror: test failed, to rerun pass `-p exact-core-engine --test oracle`\n",
+        "failure": "failures:\n\n---- oracle::a_direct_action_matches_lean_after_commit_and_after_refusal stdout ----\n\nthread 'oracle::a_direct_action_matches_lean_after_commit_and_after_refusal' (1652775) panicked at engine/core-engine/tests/../../core-difftest/tests/subject.rs:392:10:\ncalled `Result::unwrap()` on an `Err` value: \"lake build: No such file or directory (os error 2) (is Lean installed? see semantics/README.md)\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n---- oracle::seeded_observation stdout ----\n\nthread 'oracle::seeded_observation' (1653720) panicked at engine/core-engine/tests/../../core-difftest/tests/subject.rs:392:10:\ncalled `Result::unwrap()` on an `Err` value: \"lake build: No such file or directory (os error 2) (is Lean installed? see semantics/README.md)\"\n\n---- oracle::switching_arms_reordering_and_repeating_keys_match_lean_turns stdout ----\n\nthread 'oracle::switching_arms_reordering_and_repeating_keys_match_lean_turns' (1654075) panicked at engine/core-engine/tests/../../core-difftest/tests/subject.rs:392:10:\ncalled `Result::unwrap()` on an `Err` value: \"lake build: No such file or directory (os error 2) (is Lean installed? see semantics/README.md)\"\n\n---- oracle::programs_match_ledger stdout ----\nPROPERTY REFUSED $TMPDIR/.tmp6NDEmR/corpus/properties/cone-clock.test.contract: 2:3 [analyze-property-read] `time` -> fn `readClock` -> `performanceNow(\u2026)`: its value would be the oracle's or would change on a step that commits nothing (expected)\nPROPERTY REFUSED $TMPDIR/.tmp6NDEmR/corpus/properties/cone-resource.test.contract: 2:3 [analyze-property-read] `outer` -> `inner` -> resource `data`: its value would be the oracle's or would change on a step that commits nothing (expected)\n\nthread '<unnamed>' (1652787) panicked at engine/core-engine/tests/../../core-difftest/tests/subject.rs:392:10:\ncalled `Result::unwrap()` on an `Err` value: \"lake build: No such file or directory (os error 2) (is Lean installed? see semantics/README.md)\"\n\nthread 'oracle::programs_match_ledger' (1652786) panicked at engine/core-engine/tests/../../core-difftest/tests/subject.rs:761:10:\ncalled `Result::unwrap()` on an `Err` value: Any { .. }\n\n\nfailures:\n    oracle::a_direct_action_matches_lean_after_commit_and_after_refusal\n    oracle::programs_match_ledger\n    oracle::seeded_observation\n    oracle::switching_arms_reordering_and_repeating_keys_match_lean_turns\n\ntest result: FAILED. 10 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 54.58s\n\nerror: test failed, to rerun pass `-p exact-core-engine --test oracle`\n",
         "partial_targets": [
           {
             "passed": 10,
@@ -583,20 +609,57 @@
   "passed": false,
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-  "binary_sha256": "883ad10007dbf06a2205c3e944dd2106abc980d97acee9a5217df9f855ca2cca",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "binary_sha256": "d4fa391dc1bc7c57f716105df6ba000d13a7907238cd7c664e2e89dd0151e6ce",
   "source_sha256": "f8708af15f801729cc8c2d9367a8c78c2a60a9257f005c2c369670cd637474c3",
   "base": {
-    "vendor/base/006/ascii.lsrk": "006",
-    "vendor/base/006/codec.lsrk": "006",
-    "vendor/base/006/digest.lsrk": "006",
-    "vendor/base/006/fields.lsrk": "006",
-    "vendor/base/006/number.lsrk": "006",
-    "vendor/base/006/text.lsrk": "006",
-    "vendor/base/libm/integral.lsrk": "006",
-    "vendor/base/libm/libm-LICENSE.txt": "006"
+    "vendor/base/007/ascii.lsrk": "007",
+    "vendor/base/007/codec.lsrk": "007",
+    "vendor/base/007/digest.lsrk": "007",
+    "vendor/base/007/fields.lsrk": "007",
+    "vendor/base/007/number.lsrk": "007",
+    "vendor/base/007/text.lsrk": "007",
+    "vendor/base/libm/integral.lsrk": "007",
+    "vendor/base/libm/libm-LICENSE.txt": "007"
   },
-  "unique_symbols": 687,
+  "providers": {
+    "vendor/engine/core-plan/native/words.lsrk": "digest and checkout",
+    "vendor/engine/core-plan/sites/clock.lsrk": "digest and checkout",
+    "vendor/engine/stdlib/records.lsrk": "digest and checkout",
+    "vendor/engine/stdlib/time.lsrk": "digest and checkout",
+    "vendor/kernel/schema/common.lsrk": "digest and checkout",
+    "vendor/kernel/schema/enums.lsrk": "digest and checkout",
+    "vendor/kernel/schema/paint_order.lsrk": "digest and checkout",
+    "vendor/kernel/schema/scroll_edge.lsrk": "digest and checkout",
+    "vendor/kernel/schema/types.lsrk": "digest and checkout",
+    "vendor/markdown/atoms.lsrk": "digest and checkout",
+    "vendor/markdown/base.lsrk": "digest and checkout",
+    "vendor/markdown/block.lsrk": "digest and checkout",
+    "vendor/markdown/dest.lsrk": "digest and checkout",
+    "vendor/markdown/edit.lsrk": "digest and checkout",
+    "vendor/markdown/entry.lsrk": "digest and checkout",
+    "vendor/markdown/inline.lsrk": "digest and checkout",
+    "vendor/markdown/json.lsrk": "digest and checkout",
+    "vendor/markdown/newline.lsrk": "digest and checkout",
+    "vendor/markdown/offsets.lsrk": "digest and checkout",
+    "vendor/markdown/pieces.lsrk": "digest and checkout",
+    "vendor/markdown/reply.lsrk": "digest and checkout",
+    "vendor/markdown/segment.lsrk": "digest and checkout",
+    "vendor/markdown/selection.lsrk": "digest and checkout",
+    "vendor/markdown/stream.lsrk": "digest and checkout",
+    "vendor/markdown/style.lsrk": "digest and checkout",
+    "vendor/markdown/unicode.lsrk": "digest and checkout",
+    "vendor/markdown/url.lsrk": "digest and checkout",
+    "vendor/markdown/values.lsrk": "digest and checkout",
+    "vendor/markdown/video.lsrk": "digest and checkout",
+    "vendor/markdown/wire.lsrk": "digest and checkout",
+    "vendor/scene/bytes.lsrk": "digest and checkout",
+    "vendor/scene/motion.lsrk": "digest and checkout",
+    "vendor/scene/reorder_payload.lsrk": "digest and checkout",
+    "vendor/scene/shadow.lsrk": "digest and checkout",
+    "vendor/scene/types.lsrk": "digest and checkout"
+  },
+  "unique_symbols": 689,
   "unicode": {
     "md": {
       "scalars": 1112064,
@@ -609,22 +672,26 @@
   },
   "libm_vs_platform": {
     "range": {
-      "calls": 14,
+      "calls": 15,
       "differing": 0,
       "max_ulp": 0
     },
     "floor": {
-      "calls": 11,
+      "calls": 12,
       "differing": 0,
       "max_ulp": 0
     },
     "round": {
-      "calls": 11,
+      "calls": 12,
       "differing": 0,
       "max_ulp": 0
     }
   },
-  "stock_native_rows": 42,
+  "stock_native_rows": 53,
+  "zero_first_operand_bits": {
+    "range": 0,
+    "points": 0
+  },
   "generated": {
     "markdown_limits": 39314,
     "seed": 130668527167453069,
@@ -635,122 +702,122 @@
       {
         "operation": "read",
         "rows": 500,
-        "rust_ns": 150193,
-        "k_ns": 135234
+        "rust_ns": 1627060,
+        "k_ns": 131157
       },
       {
         "operation": "sort",
         "rows": 500,
-        "rust_ns": 4438,
-        "k_ns": 1673
+        "rust_ns": 6202,
+        "k_ns": 1293
       },
       {
         "operation": "read",
         "rows": 1000,
-        "rust_ns": 284004,
-        "k_ns": 279726
+        "rust_ns": 257966,
+        "k_ns": 258015
       },
       {
         "operation": "sort",
         "rows": 1000,
-        "rust_ns": 4408,
-        "k_ns": 2775
+        "rust_ns": 5882,
+        "k_ns": 2244
       },
       {
         "operation": "read",
         "rows": 2000,
-        "rust_ns": 568139,
-        "k_ns": 569692
+        "rust_ns": 502034,
+        "k_ns": 490102
       },
       {
         "operation": "sort",
         "rows": 2000,
-        "rust_ns": 7694,
-        "k_ns": 5501
+        "rust_ns": 7975,
+        "k_ns": 4618
       },
       {
         "operation": "read",
         "rows": 4000,
-        "rust_ns": 1110119,
-        "k_ns": 1124295
+        "rust_ns": 1015500,
+        "k_ns": 1058270
       },
       {
         "operation": "sort",
         "rows": 4000,
-        "rust_ns": 14347,
-        "k_ns": 10430
+        "rust_ns": 12854,
+        "k_ns": 8366
       },
       {
         "operation": "read",
         "rows": 8000,
-        "rust_ns": 2348177,
-        "k_ns": 2179900
+        "rust_ns": 2157027,
+        "k_ns": 2116852
       },
       {
         "operation": "sort",
         "rows": 8000,
-        "rust_ns": 24857,
-        "k_ns": 18936
+        "rust_ns": 24847,
+        "k_ns": 16962
       },
       {
         "operation": "read",
         "rows": 16000,
-        "rust_ns": 5037677,
-        "k_ns": 4746078
+        "rust_ns": 4236068,
+        "k_ns": 4031143
       },
       {
         "operation": "sort",
         "rows": 16000,
-        "rust_ns": 48922,
-        "k_ns": 41377
+        "rust_ns": 41809,
+        "k_ns": 36138
       },
       {
         "operation": "random_sort",
         "rows": 1,
-        "rust_ns": 1183,
-        "k_ns": 80
+        "rust_ns": 1052,
+        "k_ns": 101
       },
       {
         "operation": "random_sort",
         "rows": 2,
-        "rust_ns": 1202,
-        "k_ns": 161
+        "rust_ns": 961,
+        "k_ns": 141
       },
       {
         "operation": "random_sort",
         "rows": 3,
-        "rust_ns": 851,
+        "rust_ns": 902,
         "k_ns": 2164
       },
       {
         "operation": "random_sort",
         "rows": 31,
-        "rust_ns": 8176,
-        "k_ns": 4318
+        "rust_ns": 8115,
+        "k_ns": 4068
       },
       {
         "operation": "random_sort",
         "rows": 257,
-        "rust_ns": 66214,
-        "k_ns": 21481
+        "rust_ns": 61826,
+        "k_ns": 19827
       },
       {
         "operation": "random_sort",
         "rows": 1000,
-        "rust_ns": 231295,
-        "k_ns": 70813
+        "rust_ns": 230003,
+        "k_ns": 70322
       },
       {
         "operation": "random_sort",
         "rows": 10000,
-        "rust_ns": 2333370,
-        "k_ns": 682073
+        "rust_ns": 2273206,
+        "k_ns": 613925
       },
       {
         "operation": "random_sort",
         "rows": 100000,
-        "rust_ns": 27126341,
-        "k_ns": 6909728
+        "rust_ns": 24629380,
+        "k_ns": 6311432
       }
     ]
   },
