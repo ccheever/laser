@@ -58,8 +58,29 @@ refuses a nonterminating mutant. The vendored base, libm and Markdown
 files are shared copies and are not mutated here.
 
 All four samples and the recheck in oracle/rechecked.tsv ran under
-compiler 335a4d45. The first lib sample, under 91ed8193, was replaced
-after the view-size fix changed lib.lsrk.
+compiler 3214567e, after the round-3 vectors and tests.
+
+## Adapter calls (R9)
+
+The check compiles a second copy of the adapter whose generated bindings
+report each K return. `oracle/calls.tsv` lists every adapter entry with the
+K functions it must reach. It can also give a Rust substitute and a branch
+label. Run under the Rust-derived vectors and the unchanged Rust suites,
+the copy must meet three rules:
+- every invocation of every entry returns from one of its own K functions;
+- each substitute gives the same vectors and is reported on every
+  invocation;
+- each entry, and each labelled branch, answers differently when every K
+  return inside it is replaced by another answer K gave in the run. Where
+  K's answer is a constant, its bytes are altered instead.
+
+## Mutation inputs
+
+`oracle/kmutate/inputs.tsv` names, for each sample, the compiler it ran
+under and the SHA-256 of everything its replay read: the K file, the joined
+and vendored files, `oracle/test.lsrk`, `oracle/edges.lsrk` and
+`oracle/vectors.txt`. The check refuses a sample whose inputs have changed
+since.
 
 ## Archived checkout
 

@@ -44,8 +44,9 @@ pub fn returned(function: &'static str) {
     });
 }
 // With ORACLE_PERTURB=method (or method<TAB>branch label), each K return
-// inside that entry is replaced by another answer K gave: the first return of
-// the same K function in the run, its scalar result and every slice it wrote.
+// inside that entry is replaced by another answer K gave earlier in the run
+// to the same K function: its scalar result and every slice it wrote, taking
+// the first earlier answer that differs and fits this call's slices.
 // That answer is well formed, so an adapter that returns what K says answers
 // differently and still exits normally; one that calls K and returns another
 // answer answers the same, and the probe refuses it. A slice shorter than
@@ -54,6 +55,9 @@ pub trait Answer {
     fn save(&self) -> Vec<u8>;
     fn load(&mut self, b: &[u8]);
     fn alter(&mut self);
+    fn fits(&self, _b: &[u8]) -> bool {
+        true
+    }
 }
 impl Answer for bool {
     fn save(&self) -> Vec<u8> {
@@ -80,11 +84,16 @@ macro_rules! scalars {
     })*};
 }
 scalars!(u8, u32, u64, i32, i64, f64);
+// A slice is saved without its trailing zero elements, so two answers that
+// differ only in the room lent for them are the same answer. Loading one
+// writes it and clears the rest of the slice.
 pub struct Slice<'a, T>(pub &'a mut [T]);
-impl<T: Answer + Copy> Answer for Slice<'_, T> {
+impl<T: Answer + Copy + Default + PartialEq> Answer for Slice<'_, T> {
     fn save(&self) -> Vec<u8> {
-        let mut v = (self.0.len() as u64).to_le_bytes().to_vec();
-        for x in self.0.iter() {
+        let zero = T::default();
+        let n = self.0.iter().rposition(|x| *x != zero).map_or(0, |i| i + 1);
+        let mut v = (n as u64).to_le_bytes().to_vec();
+        for x in &self.0[..n] {
             v.extend(x.save())
         }
         v
@@ -92,8 +101,12 @@ impl<T: Answer + Copy> Answer for Slice<'_, T> {
     fn load(&mut self, b: &[u8]) {
         let n = u64::from_le_bytes(b[..8].try_into().unwrap()) as usize;
         let w = (b.len() - 8) / n.max(1);
-        for (i, x) in self.0.iter_mut().take(n).enumerate() {
-            x.load(&b[8 + i * w..8 + (i + 1) * w])
+        for (i, x) in self.0.iter_mut().enumerate() {
+            if i < n {
+                x.load(&b[8 + i * w..8 + (i + 1) * w])
+            } else {
+                *x = T::default()
+            }
         }
     }
     fn alter(&mut self) {
@@ -101,9 +114,12 @@ impl<T: Answer + Copy> Answer for Slice<'_, T> {
             x.alter()
         }
     }
+    fn fits(&self, b: &[u8]) -> bool {
+        u64::from_le_bytes(b[..8].try_into().unwrap()) as usize <= self.0.len()
+    }
 }
 thread_local! {
-    static FIRST: RefCell<std::collections::HashMap<&'static str, Vec<Vec<u8>>>> =
+    static SEEN_ANSWERS: RefCell<std::collections::HashMap<&'static str, Vec<Vec<Vec<u8>>>>> =
         RefCell::new(std::collections::HashMap::new());
 }
 fn in_scope(function: &'static str) -> bool {
@@ -134,21 +150,34 @@ pub fn answer(function: &'static str, parts: &mut [&mut dyn Answer]) {
         }
         return;
     }
-    let first = FIRST.with(|f| f.borrow().get(function).cloned());
-    match first {
-        None => FIRST.with(|f| {
-            f.borrow_mut().insert(function, parts.iter().map(|p| p.save()).collect());
-        }),
-        Some(saved) if in_scope(function) => {
-            // Say when the recorded answer differs from K's own, so an
-            // unchanged result is known to ignore K and not a constant.
-            if parts.iter().zip(&saved).any(|(part, bytes)| part.save() != *bytes) {
-                eprintln!("K_SWAP_DIFFERS {function}");
-            }
-            for (part, bytes) in parts.iter_mut().zip(&saved) {
-                part.load(bytes)
-            }
+    // Keep up to 32 distinct answers of each K function, in run order.
+    let own: Vec<Vec<u8>> = parts.iter().map(|p| p.save()).collect();
+    let scope = in_scope(function);
+    let chosen = SEEN_ANSWERS.with(|m| {
+        let mut m = m.borrow_mut();
+        let list = m.entry(function).or_default();
+        // Another earlier answer that fits this call's slices, or else any.
+        let chosen = if scope {
+            let other = |fit: bool| {
+                list.iter().find(|a| {
+                    **a != own && (!fit || parts.iter().zip(a.iter()).all(|(p, b)| p.fits(b)))
+                })
+            };
+            other(true).or_else(|| other(false)).cloned()
+        } else {
+            None
+        };
+        if list.len() < 32 && !list.contains(&own) {
+            list.push(own.clone());
         }
-        Some(_) => {}
+        chosen
+    });
+    if let Some(answer) = chosen {
+        // Say that K's answer was replaced by a different one, so an
+        // unchanged result is known to ignore K and not a constant.
+        eprintln!("K_SWAP_DIFFERS {function}");
+        for (part, bytes) in parts.iter_mut().zip(&answer) {
+            part.load(bytes)
+        }
     }
 }
