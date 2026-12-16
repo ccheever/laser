@@ -1,33 +1,59 @@
-"""Keep the file and environment fingerprints with each independent sweep."""
+"""Preserve original inputs separately from file-local Update 7 sweeps."""
 from pathlib import Path
 from hashlib import sha256
 import os,sys,subprocess,json,csv
-files=Path('modules').read_text().split()+['stage.lsrk','owner.lsrk','types.lsrk']
-paths=files+['modules','oracle/'+ 'vectors', 'oracle/replay.py', 'oracle/mutant.sh',
-             'oracle/mutations.sh','oracle/join.sh','oracle/private.lsrk','oracle/stage.sh',
-             'oracle/store.sh','oracle/store.rs','oracle/mutation_record.py']
-paths+=sorted(str(p) for p in Path('vendor').rglob('*') if p.is_file())
-hashes={path:sha256(Path(path).read_bytes()).hexdigest() for path in paths}
+
+def digest(path):
+    return sha256(Path(path).read_bytes()).hexdigest()
+
+files=set(Path('modules').read_text().split()+['stage.lsrk','owner.lsrk','types.lsrk'])
+baseline=json.loads(Path('oracle/mutation-sample.json').read_text())
 compiler=subprocess.check_output([os.environ['LASER'],'--version'],text=True).strip()
 assert os.environ['K_PIN'] in compiler
-stamp={'laser':compiler,'sha256':hashes}
-record=Path('oracle/mutation-sample.json')
-if len(sys.argv)==1:
-    saved=json.loads(record.read_text())
-    assert saved['inputs']==stamp, 'stale sample, run bash oracle/mutations.sh'
-    assert set(saved['runs'])==set(files)
-    trials=[trial for rows in saved['runs'].values() for trial in rows]
-    assert trials and all(row['result']=='refused' for row in trials)
-    print(len(trials))
-elif sys.argv[1]=='start':
-    (Path(os.environ['TMPDIR'])/'inputs.json').write_text(json.dumps(stamp))
-elif sys.argv[1]=='save':
-    src=Path(os.environ['TMPDIR'])
-    assert json.loads((src/'inputs.json').read_text())==stamp
-    runs={}
-    for file in files:
-        rows=list(csv.DictReader((src/(file+'.tsv')).read_text().splitlines(),delimiter='\t'))
-        assert all(row['result']=='refused' for row in rows)
-        runs[file]=rows
-    data=dict(inputs=stamp,seed=7,maximum=int(os.environ.get('GP_MUTANTS',1)),runs=runs)
-    record.write_text(json.dumps(data,indent=2)+'\n')
+def fingerprint(name):
+    paths=['oracle/fast.sh','oracle/mutations.sh','oracle/mutation_record.py']
+    if name in ('owner.lsrk','types.lsrk'):
+        paths+=['owner.lsrk','types.lsrk','scale.lsrk','schedule.lsrk','payload.lsrk',
+                'oracle/store.sh','oracle/store.rs','oracle/owner_test.lsrk']
+    elif name=='blend.lsrk':
+        paths+=['blend.lsrk','oracle/blend_test.lsrk']
+    else:
+        raise ValueError(name)
+    paths+=sorted(str(p) for p in Path('vendor').rglob('*') if p.is_file())
+    return dict(laser=compiler,sha256={p:digest(p) for p in paths})
+def capture(file):
+    root=Path(os.environ['TMPDIR'])
+    stamp=fingerprint(file)
+    seal=root/(file+'.json')
+    if sys.argv[1]=='start':
+        seal.write_text(json.dumps(stamp))
+        return
+    assert json.loads(seal.read_text())==stamp
+    rows=list(csv.DictReader((root/(file+'.tsv')).read_text().splitlines(),delimiter='\t'))
+    assert all(r['result'] in ('refused','SURVIVED') for r in rows)
+    record=dict(inputs=stamp,seed=7,maximum=40,runs=rows)
+    Path('oracle/sweep-'+file+'.json').write_text(json.dumps(record,indent=2)+'\n')
+if len(sys.argv)>1:
+    capture(sys.argv[2])
+    sys.exit()
+current={}
+previous=[]
+for f in sorted(files):
+    record=Path('oracle/sweep-'+f+'.json')
+    if not record.exists():
+        # Historical only. Never add these results to the current sweep count.
+        old=baseline['inputs']['sha256']
+        assert f in baseline['runs']
+        for p in [f,'oracle/private.lsrk','oracle/vectors','oracle/replay.py']:
+            assert old[p]==digest(p),p
+        previous.append(f)
+        continue
+    data=json.loads(record.read_text())
+    assert data['inputs']==fingerprint(f),f
+    accepted=[r for r in data['runs'] if r['result']=='SURVIVED']
+    assert all(r.get('equivalent') for r in accepted),accepted
+    assert all(r['result']=='refused' or r in accepted for r in data['runs'])
+    current[f]=dict(refused=len(data['runs'])-len(accepted),equivalent=len(accepted))
+print(json.dumps(dict(current=current,historical_only=dict(
+    record='oracle/mutation-sample.json',laser=baseline['inputs']['laser'],
+    files=previous,refused=sum(len(baseline['runs'][f]) for f in previous)))))

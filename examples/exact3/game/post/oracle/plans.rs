@@ -1,6 +1,7 @@
 // Crate-root observer in an otherwise unchanged scratch copy. Reach the
 // private schedule function without exposing it in the shipping crate.
 fn main() {
+    typed_vectors();
     let pixels=[31,37];
     for count in 0..5 {
         for mask in 0..256u32 {

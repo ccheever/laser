@@ -119,11 +119,24 @@ evidence['rung2']['renderer_only']={
     'cases':['linear::an_attributes_name_and_a_longer_identifier_are_not_a_helpers',
              'cinematic_post::shader_assemble_with_time_exposes_exact_globals_time',
              'lit::registration_names_the_producer_with_a_wrong_declared_target']}
-if Path('oracle/mutation-sample.json').exists():
-    count=int(version('python3','oracle/mutation_record.py'))
-    sample=json.loads(Path('oracle/mutation-sample.json').read_text())
-    evidence['rung2']['sample']=dict(command='bash oracle/mutations.sh',files=len(sample['runs']),
-                                    max_per_file=sample['maximum'],refused=count,seed=sample['seed'])
+subs=load("substitutions.json")
+entries={name for name,kind in subs}
+assert entries and len(subs)==2*len(entries)
+assert all({kind for key,kind in subs if key==name}=={"skip","discard"} for name in entries)
+evidence["rung2"]["source_controls"]=dict(entries=len(entries),refused=len(subs))
+typed=(work/"stock.typed").read_bytes()
+assert typed and typed==(work/"overlay.typed").read_bytes()
+evidence["rung2"]["typed_parameter_rows"]=len(typed.splitlines())
+generated=load("generated.json")
+for key in ("pack","blend","publish","settle","scope","stage","framing","numbered"):
+    assert generated[key]>=1000000
+evidence["rung2"]["generated"]=generated
+evidence["rung2"]["commands"].append("bash oracle/generated.sh 1000000")
+for name in ("owner","blend"):
+    fast=load("fast-"+name+".json")
+    assert fast["ok"] and fast["passed"] and fast["entries"][0]["status"]=="complete"
+    evidence["rung2"][name+"_tests"]=fast["passed"]
+evidence["rung2"]["sample"]=json.loads(version("python3","oracle/refine.py"))
 def totals(path):
     log=(work/path).read_text()
     results=re.findall(r'test result: (\w+)\. (\d+) passed; (\d+) failed; (\d+) ignored;',log)
