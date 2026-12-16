@@ -1,5 +1,6 @@
 from pathlib import Path
 import os, re, shutil, sys, hashlib
+from probes import entries, hook
 from check import run, work, src
 
 adapter=src/"oracle/adapter"
@@ -9,13 +10,13 @@ def bindings():
         text=""
         for n in libs:
             body=(work/f"abi/{n}.rs").read_text()
-            for target in ["cli_preflight_cases_order","cli_preflight_cases_warnings","cli_preflight_cases_step","cs_lex","cli_publish_plan_output"]:
+            for target in sorted({v[0] for v in entries.values()}):
                 if f"pub fn {target}(" not in body: continue
                 pos=body.index(f"pub fn {target}(")
                 end=body.index("\n}",pos)
                 site="LaserError::from_status(st)?;"
                 assert site in body[pos:end]
-                call=f'if let Some(dir)=std::env::var_os("PF_TRACE") {{ let _ = std::fs::File::create(std::path::Path::new(&dir).join("{target}")); }}'
+                call=hook(target)
                 body=body[:pos]+body[pos:end].replace(site,site+call)+body[end:]
             text+=f'mod {n} {{ {body} }}\n'
             for function in re.findall(r'^pub fn (\w+)\(', (work/f"abi/{n}.rs").read_text(),re.M):

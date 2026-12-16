@@ -9,6 +9,7 @@ def benchmark():
     assert len(rows)==22
     (work/"batch.bin").write_bytes(pack(rows))
     (work/"bench.rs").write_bytes((src/"oracle/bench.rs").read_bytes())
+    (work/"reference.rs").write_bytes((src/"oracle/reference.rs").read_bytes())
     library("order",(src/"order.lsrk").read_text(),"pf_order_")
     run("rustc","--edition=2024","-O","bench.rs","-L","native=.","-l","static=order","-o","bench")
     values=run("./bench")
@@ -24,4 +25,4 @@ def benchmark():
                 median_noise=statistics.median(abs(t/r-1) for r,_,t in samples))
     for line in lines: print(line)
     print("Median K/Rust",record["median_ratio"])
-    (src/"baseline.json").write_text(json.dumps(record,indent=2)+"\n")
+    (work/"baseline.json").write_text(json.dumps(record,indent=2)+"\n")

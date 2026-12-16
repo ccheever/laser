@@ -7,9 +7,10 @@ def join(src):
     base = vendor/"base"
     latest = sorted((src.parents[2]/"base/snapshot").iterdir())[-1]
     files = [base/(f+".lsrk") for f in ["fields","text","radix","number"]]
-    for f in files:
+    shipped = list(base.glob("*.lsrk"))
+    for f in shipped:
         assert f.read_bytes()==(latest/f.name).read_bytes(), f
-    print("Base", latest.name, "verified", len(files), "files")
+    print("Base", latest.name, "verified", len(shipped), "files")
     lex = vendor/"syntax/lex"
     files += [vendor/"syntax/shared.lsrk"]
     files += [lex/name for name in (lex/"sources.txt").read_text().splitlines()]

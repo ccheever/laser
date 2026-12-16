@@ -6,7 +6,8 @@ from fixtures import read_vectors
 
 def sweep(name):
     folder=work/("sweep_"+name)
-    folder.mkdir(exist_ok=True)
+    if folder.exists(): shutil.rmtree(folder)
+    folder.mkdir()
     implementation=src/(name+".lsrk")
     shutil.copyfile(implementation,folder/implementation.name)
     if name=="order":
@@ -25,12 +26,17 @@ def sweep(name):
     saved=src/"oracle"/(name+".sweep.json")
     if saved.is_file():
         report=json.loads(saved.read_text())
-        if report['hash']==key: return report
+        if report['hash']==key and report.get('compiler')==os.environ['K_PIN']: return report
+    # First try a small prefix on the same arms. The full run repeats
+    # those cases and exercises the rest of the committed corpus.
+    prefix=tests.split("pub fn test_cli_preflight_cases_entry_4(")[0]
+    (folder/"fast.txt").write_text(prefix)
+    fast=cmd.replace("cases.txt","fast.txt")
     output=work/(name+".tsv")
-    log=run("kmutate",implementation.name,"--root",".","--run",cmd,"--max","40","--jobs","2",
+    log=run("kmutate",implementation.name,"--root",".","--fast",fast,"--run",cmd,"--max","40","--jobs","2",
             "--out",output,cwd=folder,log=name+".mutate.log",allow=(1,))
     print(log[-500:])
-    result={"hash":key,"out":output.read_text().splitlines()}
+    result={"compiler":os.environ["K_PIN"],"hash":key,"out":output.read_text().splitlines()}
     (work/saved.name).write_text(json.dumps(result,indent=2)+"\n")
     return result
 

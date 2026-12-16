@@ -17,7 +17,7 @@ def controls():
         assert rows and all(r[5] in ("refused","SURVIVED") for r in rows)
         for r in rows:
             if r[5]=="SURVIVED": observed.add((r[0],r[1],r[3],r[4]))
-        results[name]={"sha256":result["hash"],"total":len(rows),
+        results[name]={"compiler":result["compiler"],"sha256":result["hash"],"total":len(rows),
                        "refused":sum(r[5]=="refused" for r in rows)}
     assert allowed==observed,(allowed,observed)
     return results

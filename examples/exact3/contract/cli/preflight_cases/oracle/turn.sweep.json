@@ -1,4 +1,5 @@
 {
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "hash": "ec73e7896911635e3515d344e8f96ee469c427ef3c98d843d041aa1956afd551",
   "out": [
     "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource",

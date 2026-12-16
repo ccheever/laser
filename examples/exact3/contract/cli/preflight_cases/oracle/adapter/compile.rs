@@ -33,7 +33,7 @@ fn run_text(src: &str, warned: bool) -> (Result<Plan, CompileError>, Vec<Compile
             }
             Ok(())
         })();
-        stage = cli_k::cli_preflight_cases_step(warned, stage, reply.is_err() as u32).unwrap();
+        stage = cli_k::cli_preflight_cases_step(warned, stage, u32::from(reply.is_err())).unwrap();
         match stage {
             0 => return (Ok(result.unwrap()), warnings),
             1 => return (Err(reply.unwrap_err()), warnings),
@@ -43,9 +43,10 @@ fn run_text(src: &str, warned: bool) -> (Result<Plan, CompileError>, Vec<Compile
 }
 
 fn ordered_warnings(rows: &mut Vec<CompileError>) {
-    let ranks: Vec<_> = rows.iter().map(|row| warning_rank(row) as u32).collect();
+    let limit = u32::try_from(rows.len()).expect("warning count exceeds K slice limit");
+    let ranks: Vec<_> = rows.iter().map(|row| u32::from(warning_rank(row))).collect();
     let mut order = vec![u32::MAX; rows.len()];
-    assert!(cli_k::cli_preflight_cases_warnings(&ranks, ranks.len().try_into().unwrap(), &mut order).unwrap());
+    assert!(cli_k::cli_preflight_cases_warnings(&ranks, limit, &mut order).unwrap());
     let mut storage: Vec<_> = rows.drain(..).map(Some).collect();
     rows.extend(order.iter().map(|&i| storage[i as usize].take().unwrap()));
 }

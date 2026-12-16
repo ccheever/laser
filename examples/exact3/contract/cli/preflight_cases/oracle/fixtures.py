@@ -70,8 +70,6 @@ fn cli_preflight_cases_json(plain, expected: Slice[u8]) -> bool:
 	return dst.as_slice().eq_at(0,expected)
 """]
     for f in base.glob("*.lsrk"):
-        latest=sorted((src.parents[2]/"base/snapshot").iterdir())[-1]
-        assert f.read_bytes()==(latest/f.name).read_bytes()
         (work/f.name).write_bytes(f.read_bytes())
     seen={}
     for row in vectors:

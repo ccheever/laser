@@ -1,9 +1,13 @@
 fn field(dst: &mut Vec<u8>, bytes: &[u8]) {
-    dst.extend(u32::try_from(bytes.len()).unwrap().to_le_bytes());
+    let len = u32::try_from(bytes.len()).expect("field exceeds K slice limit");
+    u32::try_from(dst.len()).ok().and_then(|n| n.checked_add(4))
+        .and_then(|n| n.checked_add(len)).expect("packed diagnostics exceed K slice limit");
+    dst.extend(len.to_le_bytes());
     dst.extend(bytes);
 }
 
 fn ordered(rows: &mut Vec<PreflightDiagnostic>) {
+    u32::try_from(rows.len()).expect("diagnostic count exceeds K slice limit");
     let mut data = Vec::new();
     for row in rows.iter() {
         field(&mut data, row.code.as_bytes());

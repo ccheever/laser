@@ -101,7 +101,9 @@ def replay(vectors):
         count+=1
     (work/"replay.lsrk").write_text('\n'.join(lines)+'\n')
     result=json.loads(run(laser,"test","replay.lsrk","--json",log="replay.json"))
-    assert result["ok"] and result["passed"]==count and all(e["status"]=="complete" for e in result["entries"])
+    assert result["ok"] and result["passed"]==count and len(result["entries"])==1
+    assert result["entries"][0]["status"]=="complete"
+    assert result["arms"]==["native-o3","native-asan-ubsan","pilot"]
     return count
 
 def main():
@@ -114,6 +116,7 @@ def main():
     from replays import replays
     from compare import assembled
     import hashlib
+    for var in ("PF_TRACE","PF_FAULT"): os.environ.pop(var,None)
     compiler=run(laser,"--version").strip()
     assert os.environ["K_PIN"] in compiler
     evidence={"compiler":compiler, "host":platform.platform(), "commands":commands}
@@ -125,6 +128,13 @@ def main():
     assert not sys.argv[1:]
     rust=Path(os.environ["RUST_TREE"]).resolve()
     evidence.update(exact3=os.environ["EXACT3_PIN"],rustc=run("rustc","--version").strip())
+    import csv
+    with (src/"coverage.csv").open() as f:
+        rows=list(csv.DictReader(f))
+    recorded={r["rust_path"]:int(r["rust_lines"]) for r in rows}
+    measured={file:(rust/file).read_bytes().count(b"\n") for file in recorded}
+    assert len(rows)==len(recorded) and measured==recorded
+    evidence["lines"]=measured
     initial=dict(os.environ)
     vectors=assembled(evidence)
     os.environ.clear()
@@ -138,5 +148,5 @@ def main():
         for key, name in ((work,"TMPDIR"),(Path(laser),"LASER"),(target,"CARGO_TARGET_DIR"),
                           (src,"GROUP"),(src.parents[1],"CONTRACT"),(rust,"RUST_TREE")):
             command["cmd"]=command["cmd"].replace(str(key),"$"+name)
-    (src/"evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
+    (work/"evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
     print("Integration",evidence["integration"])
