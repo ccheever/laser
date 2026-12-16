@@ -123,6 +123,23 @@ def streams(lines):
             code+=f'\treturn web_test_part_stream(m: a.as_slice(), data: {literal(data)}, want: {literal(want)}, part: {part})\n'
     return code
 
+def edge_tests():
+    # Guard edges of the ABI (oracle/edges.py). Refusals are exact codes;
+    # answered rows only must not be refused at a 4096-byte destination.
+    code=''
+    path=Path('oracle/edges.tsv')
+    if not path.exists(): return code
+    for i,line in enumerate(path.read_text().splitlines()):
+        name,m,data,want=line.split('\t')
+        words=m.split(',') if m else []
+        code+=f'\npub fn test_web_{name}_{30000+i}() -> bool:\n'
+        code+=f'\tvar a: FixedArray[u32,{max(len(words),1)}]=fixed_new()\n'
+        for j,x in enumerate(words): code+=f'\ta[{j}]={x}\n'
+        code+='\tvar d: Arena[u8]=arena_new(0)\n\tfor i in 0..<4096:\n\t\tif not d.push(0): return false\n\tlet v=a.as_slice()\n'
+        code+=f'\tlet r=web_{name}(m: v.take({len(words)}), data: {literal(data)}, edit dst: d.as_mut_slice())\n'
+        code+=f'\treturn r=={want}\n' if want!='ok' else '\treturn r>=0\n'
+    return code
+
 def tests():
     code=Path('oracle/extra.lsrk').read_text()
     lines=Path('oracle/vectors.tsv').read_text().splitlines()
@@ -150,6 +167,7 @@ def tests():
         code+=f'\tif {call}d.as_mut_slice())!={count}: return false\n'
         code+=f'\tlet got=d.as_slice()\n\treturn got.eq_at(0,{literal(want)})\n'
     code+=streams(lines)
+    code+=edge_tests()
     phase.update(vectors=len(lines),abi_refusals=len(refusals),refusal_digest=hashlib.sha256('\n'.join(refusals).encode()).hexdigest(),digest=hashlib.sha256('\n'.join(lines).encode()).hexdigest())
     return code
 
@@ -186,6 +204,15 @@ def mutations(body,code):
     for fault in mutate(body,code,work):
         phase['refused'].append(fault)
 
+
+if __name__=='__main__' and mode=='edges':
+    # Regenerate the ABI edge table from the committed K (wasm32 build).
+    from edges import generate
+    stage()
+    body='\n'.join(p.read_text() for p in sorted(Path('.').glob('*.lsrk')))
+    Path('oracle/edges.tsv').write_text('')
+    Path('oracle/edges.tsv').write_text(generate(work,laser,body,tests(),Path('oracle/vectors.tsv').read_text().splitlines()))
+    sys.exit(0)
 
 if __name__=='__main__' and mode=='join':
     join()
