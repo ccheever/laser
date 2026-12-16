@@ -20,7 +20,8 @@ pub fn refusal(field:Field)->Verdict {field.refusal()}
 mod fixture {
 use exact_engine_api::*;
 use exact_scene::Snapshot;
-'''+block('pub struct Fixed;', 'impl StyledPlatform')+block('pub fn response(', 'pub struct Drive')+
+use exact_scene::text::{AxisOffer, Measurement, StyledPlatform};
+'''+block('pub struct Fixed;', 'pub fn host()')+block('pub fn response(', 'pub struct Drive')+
 host[host.index('pub fn unchanged('):]+'}\n')
 subprocess.run(['python3','oracle/link.py','vectors.artifacts','fixtures','fixtures','exact_engine_api','exact_scene','serde_json'],check=True)
 (s/'fixtures.lsrk').write_bytes(subprocess.check_output([s/'fixtures']))
