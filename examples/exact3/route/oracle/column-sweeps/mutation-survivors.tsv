@@ -1,0 +1,3 @@
+file	line	was	became	reason
+shared/columns.lsrk	46	false	true	The temporary row is never read by retention. Each successful read overwrites all four fields and only the boolean return value controls validation.
+shared/settled.lsrk	19	<	<=	With exactly 16 words the region has only its header. A larger cursor already fails the capacity check. Every other cursor forces layout below 16 or at or beyond the cursor.

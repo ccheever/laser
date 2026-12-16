@@ -2,15 +2,87 @@
 
 ## Consumer index
 
-Vendor the single `route.lsrk` produced by [shared/join.sh](shared/join.sh).
+For tables and navigation, vendor the single `route.lsrk` produced by [shared/join.sh](shared/join.sh).
 It includes [shared/route_table.lsrk](shared/route_table.lsrk). The public
 record layouts and operation names below are fixed.
 
 | Consumer | Interface | Where to start |
 |---|---|---|
+| [android/hybrid](../android/hybrid/NEEDS.md) | Retained `ColumnRect` rows, selected orders and popped visits | [Scene loans](#retained-scene-for-androidhybrid) · [columns.lsrk](shared/columns.lsrk) |
+| [apple](../apple/NEEDS.md) | Settled `ColumnRect` rows in provider order | [Column provider](#settled-columns-for-apple-and-coreengine) · [join_columns.sh](shared/join_columns.sh) |
 | [web](../web/NEEDS.md) · `route-table` | `Table` and `PatternIndex` | [Publish once and match URLs](#table-and-patternindex-for-web) |
 | [engine/core-engine](../engine/core-engine/NEEDS.md) · `exact-core-plan` | Navigation, restore validation and route projection for the session owner | [Engine integration](#engine-integration) |
 | contract/types | Checked `RouteTable` and `RouteDeclaration` loans | [Typed builder and read operations](#checked-table-for-contracttypes) |
+
+## Retained scene for android/hybrid
+
+Vendor [shared/columns.lsrk](shared/columns.lsrk) alone for the reader.
+Import `ColumnRect`, `RouteScene` and the functions you call. The records
+have these fixed fields in declaration order.
+
+| Record | Fields |
+|---|---|
+| `ColumnRect` | `column: u8`, `x_px: u32`, `width_px: u32`, `visible: bool` |
+| `RouteScene` | `columns: u32`, `ranged: bool`, `first: u32`, `end: u32`, `popped: u32` |
+
+The engine supplies the settled rows, its optional selected order range
+and its predicted Back visits for the same scene. Keep the scene record
+and two separate destination buffers together. Call
+`route_scene_retain(words:, ranged:, first:, end:, popped:, edit scene:, edit columns:, edit visits:)`
+with only the occupied source slices. Each row is four u32 words in field
+order with visibility 0 or 1. A partial row, invalid column or visibility,
+or insufficient space returns false and preserves the previous scene.
+Success copies both prefixes. The source buffers can then be reused.
+
+- Lend `columns.as_slice().take(scene.columns*4)` as `cols` to
+  `ah_entries_delta_extract_entries_with` and `ah_entries_delta_mark_back_incoming`.
+  Lend `visits.as_slice().take(scene.popped)` as `popped` to the latter.
+  IDs keep all 64 bits, including the route placeholder bit.
+- Pass `scene.ranged`, `scene.first` and `scene.end` to extraction.
+  `route_scene_selected(scene:, order:, fallback:)` tests the half-open
+  interval when present. An empty interval selects nothing. Only absence
+  uses the caller's fallback. Native stack selection stays in the codec.
+- Finish readers before replacing or releasing either retained buffer.
+  A failed update leaves the occupied prefixes and counts unchanged.
+  The route reader never guesses tab selection or Back decisions from geometry.
+
+## Settled columns for Apple and CoreEngine
+
+Use [shared/join_columns.sh](shared/join_columns.sh) to append
+[shared/settled.lsrk](shared/settled.lsrk) to the normal route graph and
+copy the standalone [reader](shared/columns.lsrk).
+
+```bash
+ROUTE_WORK="$CARGO_TARGET_DIR/route-columns" bash shared/join_columns.sh
+```
+
+Vendor the resulting `route.lsrk` on the provider side. Apple can vendor
+only `columns.lsrk` as `route_columns.lsrk` alongside its own columns module.
+
+1. For an existing live `rtLayout` result call
+   `route_layout_columns(layout:, h:, edit dst:)` before reusing its arena.
+   The offset and all nested rows must belong to that unmodified K result.
+   Supply settled outlet geometry. A window-only packet lacks these coordinates.
+   For wire callers, `route_project_columns(src:, edit dst:, edit h:)`
+   takes one ordinary UTF-8 `rects`, `project` or `layout` request and a fresh
+   workspace. Both paths copy the same numeric rows without a JSON output step.
+2. Reserve 12 u32 words for up to three rectangles. A return value of
+   `0xffffffff` means refusal and preserves the destination. Otherwise
+   lend the first four words per returned row, including zero rows for an
+   empty rectangle list. CoreEngine owns the no-router or unsplit fallback.
+   Its `ce_column_rects` writes `(0, 0, width, true)` on status 0, requests
+   projection on 1 and reports short storage on 2. A typed caller can use
+   `route_column_write(row:, index: 0, edit words:)`.
+3. Iterate that prefix in provider order with
+   `route_column_read(words:, index:, edit row:)`. Keep hidden columns
+   and RTL positions. Both read and write return false on a missing whole
+   slot. Read also refuses invalid column or visibility words. Neither
+   operation changes its output on refusal. Apple widens the column to u32
+   and owns the bounded `ColumnRectC` copy and session checks.
+
+Run `bash oracle/columns.sh` for the standalone and provider checks.
+With the sibling crates present, `bash oracle/mobile.sh` exercises their
+navigation, engine fallback, RTL projection and bounded copy functions in scratch.
 
 ## Checked Table for contract/types
 

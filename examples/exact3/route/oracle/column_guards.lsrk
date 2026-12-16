@@ -1,0 +1,50 @@
+from "route.lsrk" import route_layout_columns, route_project_columns
+
+// Exercise header boundaries independently of the nested layout builder.
+// Slot one of this five-item list holds an empty list at offset 28.
+pub fn test_route_column_header() -> bool:
+  facets no_gc, fuel
+  var h: FixedArray[u32, 52]=fixed_new()
+  var dst: FixedArray[u32, 12]=fixed_new()
+  dst[0]=73
+  h[4]=52
+  h[16]=2
+  h[17]=5
+  h[18]=20
+  h[21]=28
+  h[28]=2
+  if route_layout_columns(layout: 16, h: h.as_slice(), edit dst: dst.as_mut_slice())!=0: return false
+  h[48]=2
+  h[49]=5
+  h[50]=20
+  if route_layout_columns(layout: 48, h: h.as_slice(), edit dst: dst.as_mut_slice())!=0: return false
+  h[4]=51
+  if route_layout_columns(layout: 48, h: h.as_slice(), edit dst: dst.as_mut_slice())!=0xffffffff: return false
+  h[4]=53
+  if route_layout_columns(layout: 16, h: h.as_slice(), edit dst: dst.as_mut_slice())!=0xffffffff: return false
+  h[4]=52
+  h[5]=1
+  if route_layout_columns(layout: 16, h: h.as_slice(), edit dst: dst.as_mut_slice())!=0xffffffff: return false
+  h[5]=0
+  h[12]=2
+  h[13]=5
+  h[14]=20
+  if route_layout_columns(layout: 12, h: h.as_slice(), edit dst: dst.as_mut_slice())!=0xffffffff: return false
+  h[16]=3
+  if route_layout_columns(layout: 16, h: h.as_slice(), edit dst: dst.as_mut_slice())!=0xffffffff: return false
+  h[16]=2
+  h[17]=4
+  if route_layout_columns(layout: 16, h: h.as_slice(), edit dst: dst.as_mut_slice())!=0xffffffff: return false
+  return dst[0]==73
+
+pub fn test_route_column_request() -> bool:
+  facets no_gc, fuel
+  var h: FixedArray[u32, 2048]=fixed_new()
+  var small: FixedArray[u32, 192]=fixed_new()
+  var dst: FixedArray[u32, 12]=fixed_new()
+  dst[0]=73
+  if route_project_columns(src: b"[\"op\",\"rects\"]", edit dst: dst.as_mut_slice(), edit h: h.as_mut_slice())!=0xffffffff: return false
+  let q: Slice[u8]=b"{\"op\":\"run\",\"steps\":[{},{},{},{},{}]}"
+  if route_project_columns(src: q, edit dst: dst.as_mut_slice(), edit h: h.as_mut_slice())!=0xffffffff: return false
+  if route_project_columns(src: b"{\"op\":\"rects\",\"specs\":[1,null]}", edit dst: dst.as_mut_slice(), edit h: small.as_mut_slice())!=0xffffffff: return false
+  return small[5]!=0 and dst[0]==73

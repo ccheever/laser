@@ -12,6 +12,54 @@
     "lines": 4556,
     "cumulative_rung": 3
   },
+  "mobile_columns": {
+    "commands": [
+      "bash oracle/columns.sh",
+      "bash oracle/column-guards.sh",
+      "python3 oracle/column-report.py"
+    ],
+    "modules": {
+      "columns": {
+        "sha256": "add8080adeae8756e56b1b0ba8962e63744d3fb717f14c7f41f0357e15bd3c9e",
+        "lean_approved": 18,
+        "lean_total": 31,
+        "lean_residual": 13
+      },
+      "route": {
+        "sha256": "8781d63a5f2570494350b57feb1912751a82f818c636298b3a6d82418174bba4",
+        "lean_approved": 1784,
+        "lean_total": 2084,
+        "lean_residual": 300
+      }
+    },
+    "three_arm_tests": {
+      "columns_test": 3,
+      "settled_test": 2,
+      "column_guards": 2
+    },
+    "rust_vectors": {
+      "rects": 110,
+      "project": 223,
+      "layout": 3
+    },
+    "short_destinations": 314,
+    "refusals": 11,
+    "manifest_sha256": "e31ede5618e170e80d27319873e351b41e23aac0c1f6e447cfa4d0bb20730343",
+    "verified_sweeps": {
+      "shared/columns.lsrk": {
+        "result_sha256": "3fa59909170f4e57095ec063bc1b53166dd1affbf283b8cb08f10cd4bd95c1f5",
+        "initial_refusals": 39,
+        "followup_refusals": 0,
+        "equivalent": 1
+      },
+      "shared/settled.lsrk": {
+        "result_sha256": "acf7fff634c77f415b451a1d66416c502f0ed7355293ac98008c6982e017a2b4",
+        "initial_refusals": 28,
+        "followup_refusals": 11,
+        "equivalent": 1
+      }
+    }
+  },
   "shared_table": {
     "command": "bash oracle/shared.sh --verified",
     "three_arm_tests": {

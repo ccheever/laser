@@ -41,4 +41,7 @@ tail -1 "$S/mutations.log"
 bash oracle/adapter/run.sh > "$S/integrate.log" 2>&1 || { cat "$S/integrate.log"; exit 1; }
 grep 'test result:' "$S/integrate.log"
 [[ "$pin" == "$(cat "$S/route-pin")" ]]
+bash oracle/columns.sh | tee "$S/columns.log"
+bash oracle/column-guards.sh | tee "$S/column-guards.log"
+python3 oracle/column-report.py | tee "$S/columns-km.log"
 python3 oracle/evidence.py

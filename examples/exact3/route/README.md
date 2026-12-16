@@ -10,6 +10,14 @@ web lookups, see [the shared K interfaces](EXPORTS.md). Run
 The shared check also seeds seven faults in publication and ID lookup.
 It requires a failure in the corresponding K test for each fault.
 
+For retained Android scenes and Apple output, see the
+[settled column interface](EXPORTS.md#settled-columns-for-apple-and-coreengine).
+`bash oracle/columns.sh` checks both importers and the Rust projection
+vectors. `bash oracle/column-guards.sh` uses that build to exercise refusal
+and exact-capacity boundaries. Both run under `check.sh`. With sibling
+sources available, `bash oracle/mobile.sh` also tests the Android codec,
+CoreEngine fallback and projection handoff, and Apple output in scratch.
+
 ## Interface and ownership
 
 The portable entry point is route_run. It accepts UTF-8 JSON, workspace and output
@@ -38,7 +46,7 @@ is needed.
 | stack, top, depth, params, validate_restored | K selected-stack reads and restore checks borrow router values. |
 | StackPresentation (Push, Sheet, FullScreen, ModalOnCompact), WidthClass (Compact, Regular), PLACEHOLDER_VISIT_BIT | K numeric tags in declaration order and u64 high bit. |
 | HingeRect, ViewportGeometry::default, new, with_hinge, with_separating_hinge, width_class, from_width_class, COMPACT_MAX_PX | K geometry values, route_hinge normalization and 600 px breakpoint. |
-| ColumnRect, compute_column_rects | K derives up to three outlet-local rectangles including visibility. |
+| ColumnRect, compute_column_rects | K derives up to three outlet-local rectangles including visibility. shared/settled.lsrk lends them in provider order. shared/columns.lsrk retains the scene in caller storage. |
 | SplitSpec::is_open, ProjectedVisit, project_stacks, project_stacks_for_width, project_stacks_for_viewport | K projection owns per-tab column and modal cursors and ordered visit rows. |
 | ActiveSplitLayout, active_split_layout | K computes active range, columns and optional placeholder from projection and splits. |
 
@@ -139,6 +147,19 @@ as named.txt and the mutation lines at the end of S/shared.log as shared.txt.
 Use `python3 oracle/km-report.py --record` only after checking the logs.
 The verifier rejects a change to any recorded input.
 
+The separate [column sweep](oracle/column-sweeps/manifest.json) covers the
+two optional mobile modules. Run `bash oracle/columns-sweep.sh columns settled`
+and copy both result tables from S/columns-km to oracle/column-sweeps.
+With the Bash environment from oracle/env.sh and a passing columns build,
+run `python3 oracle/column-followup.py`. It reconstructs the exact edits
+by seed, including repeated operators on one line. Each changed function
+has its own name in the test module. The unchanged guards must pass and
+each changed version must fail its guard on all three arms. Save stdout
+as followup.txt in both directories. Review the separate
+[ledger](oracle/column-sweeps/mutation-survivors.tsv) before running
+`python3 oracle/column-report.py --record`. The normal check verifies
+both manifests without running the mutation tools.
+
 The compiler-generated bindings and the integration copy stay in scratch.
 The harness checks the compressed input and answer stream in
 oracle/vectors.jsonl.gz against a fresh run of the unmodified Rust library.
@@ -204,7 +225,8 @@ fixture answer. A source digest of the reviewed forwarding bodies rejects
 these edits. This last guard detects source changes, including harmless
 ones. It does not prove general data dependence.
 
-Scaffolding excluded from coverage totals 2,364 lines directly in oracle/
-(674 Rust) and 905 in oracle/adapter/ (694 Rust), using wc -l and excluding
+Scaffolding excluded from coverage totals 2,813 lines directly in oracle/
+(674 Rust), 77 K in oracle/mobile/ and 905 in oracle/adapter/ (694 Rust),
+using wc -l and excluding
 the compressed corpus and sweep records. The two generated packed K files
 add 2,689 lines. The copied original types and tests are excluded.

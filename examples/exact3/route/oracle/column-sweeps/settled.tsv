@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+shared/settled.lsrk	6	1	count>dst.len/4	true	refused	9	if count>dst.len/4: return RT_NONE
+shared/settled.lsrk	6	1	>	>=	refused	13	if count>dst.len/4: return RT_NONE
+shared/settled.lsrk	6	1	count>dst.len/4	false	refused	12	if count>dst.len/4: return RT_NONE
+shared/settled.lsrk	10	1	<	<=	refused	1	for j in 0..<3:
+shared/settled.lsrk	12	1	==	!=	refused	9	dst[base+3]=rtBit(v: h[rtAt(a: row, i: 3, h:)]==RT_YES)
+shared/settled.lsrk	19	1	h.len<16 or h[5]!=0 or h[4]>h.len	true	refused	10	if h.len<16 or h[5]!=0 or h[4]>h.len: return RT_NONE
+shared/settled.lsrk	19	1	or	and	SURVIVED	65	if h.len<16 or h[5]!=0 or h[4]>h.len: return RT_NONE
+shared/settled.lsrk	19	1	<	<=	SURVIVED	75	if h.len<16 or h[5]!=0 or h[4]>h.len: return RT_NONE
+shared/settled.lsrk	19	1	or	and	SURVIVED	70	if h.len<16 or h[5]!=0 or h[4]>h.len: return RT_NONE
+shared/settled.lsrk	19	1	>	>=	SURVIVED	71	if h.len<16 or h[5]!=0 or h[4]>h.len: return RT_NONE
+shared/settled.lsrk	19	1	!=	==	refused	14	if h.len<16 or h[5]!=0 or h[4]>h.len: return RT_NONE
+shared/settled.lsrk	19	1	h.len<16 or h[5]!=0 or h[4]>h.len	false	SURVIVED	48	if h.len<16 or h[5]!=0 or h[4]>h.len: return RT_NONE
+shared/settled.lsrk	20	1	layout<16 or layout>=h[4] or h[4]-layout<4	false	refused	63	if layout<16 or layout>=h[4] or h[4]-layout<4: return RT_NONE
+shared/settled.lsrk	20	1	<	<=	SURVIVED	67	if layout<16 or layout>=h[4] or h[4]-layout<4: return RT_NONE
+shared/settled.lsrk	20	1	<	<=	SURVIVED	63	if layout<16 or layout>=h[4] or h[4]-layout<4: return RT_NONE
+shared/settled.lsrk	20	1	or	and	refused	68	if layout<16 or layout>=h[4] or h[4]-layout<4: return RT_NONE
+shared/settled.lsrk	20	1	or	and	refused	71	if layout<16 or layout>=h[4] or h[4]-layout<4: return RT_NONE
+shared/settled.lsrk	20	1	layout<16 or layout>=h[4] or h[4]-layout<4	true	refused	11	if layout<16 or layout>=h[4] or h[4]-layout<4: return RT_NONE
+shared/settled.lsrk	21	1	!=	==	refused	5	if h[layout]!=RT_LIST or rtLen(a: layout, h:)!=5: return RT_NONE
+shared/settled.lsrk	21	1	h[layout]!=RT_LIST or rtLen(a: layout, h:)!=5	false	SURVIVED	67	if h[layout]!=RT_LIST or rtLen(a: layout, h:)!=5: return RT_NONE
+shared/settled.lsrk	21	1	or	and	SURVIVED	65	if h[layout]!=RT_LIST or rtLen(a: layout, h:)!=5: return RT_NONE
+shared/settled.lsrk	21	1	!=	==	refused	13	if h[layout]!=RT_LIST or rtLen(a: layout, h:)!=5: return RT_NONE
+shared/settled.lsrk	21	1	h[layout]!=RT_LIST or rtLen(a: layout, h:)!=5	true	refused	10	if h[layout]!=RT_LIST or rtLen(a: layout, h:)!=5: return RT_NONE
+shared/settled.lsrk	29	1	not	(removed)	refused	9	if not rtInit(edit h:): return RT_NONE
+shared/settled.lsrk	29	1	not rtInit(edit h:)	true	refused	10	if not rtInit(edit h:): return RT_NONE
+shared/settled.lsrk	31	1	!=	==	refused	10	if h[5]!=0 or h[req]!=RT_MAP: return RT_NONE
+shared/settled.lsrk	31	1	h[5]!=0 or h[req]!=RT_MAP	true	refused	10	if h[5]!=0 or h[req]!=RT_MAP: return RT_NONE
+shared/settled.lsrk	31	1	or	and	SURVIVED	64	if h[5]!=0 or h[req]!=RT_MAP: return RT_NONE
+shared/settled.lsrk	31	1	h[5]!=0 or h[req]!=RT_MAP	false	SURVIVED	64	if h[5]!=0 or h[req]!=RT_MAP: return RT_NONE
+shared/settled.lsrk	34	1	not	(removed)	refused	9	if not rects and not rtIs(a: op, s: b"project", h:) and not rtIs(a: op, s: b"layout", h:): return RT_NONE
+shared/settled.lsrk	34	1	and	or	refused	10	if not rects and not rtIs(a: op, s: b"project", h:) and not rtIs(a: op, s: b"layout", h:): return RT_NONE
+shared/settled.lsrk	34	1	not	(removed)	refused	12	if not rects and not rtIs(a: op, s: b"project", h:) and not rtIs(a: op, s: b"layout", h:): return RT_NONE
+shared/settled.lsrk	34	1	not rects and not rtIs(a: op, s: b"project", h:) and not rtIs(a: op, s: b"layout", h:)	false	SURVIVED	69	if not rects and not rtIs(a: op, s: b"project", h:) and not rtIs(a: op, s: b"layout", h:): return RT_NONE
+shared/settled.lsrk	34	1	not rects and not rtIs(a: op, s: b"project", h:) and not rtIs(a: op, s: b"layout", h:)	true	refused	13	if not rects and not rtIs(a: op, s: b"project", h:) and not rtIs(a: op, s: b"layout", h:): return RT_NONE
+shared/settled.lsrk	34	1	not	(removed)	refused	12	if not rects and not rtIs(a: op, s: b"project", h:) and not rtIs(a: op, s: b"layout", h:): return RT_NONE
+shared/settled.lsrk	36	1	h[5]!=0	false	refused	8	if h[5]!=0: return RT_NONE
+shared/settled.lsrk	36	1	h[5]!=0	true	refused	8	if h[5]!=0: return RT_NONE
+shared/settled.lsrk	36	1	!=	==	refused	13	if h[5]!=0: return RT_NONE
+shared/settled.lsrk	37	1	rects	false	refused	9	if rects: return rtColumnWords(rows: result, h:, edit dst:)
+shared/settled.lsrk	37	1	rects	true	refused	11	if rects: return rtColumnWords(rows: result, h:, edit dst:)
