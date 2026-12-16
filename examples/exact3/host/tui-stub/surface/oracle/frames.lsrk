@@ -58,3 +58,13 @@ pub fn test_tui_frames_listener_storage() -> bool:
 	if tui_surface_select(order: order.as_slice(),descriptors: d.as_slice(),spans: r.as_slice(),names: b.as_slice().take(3),edit selected: selected.as_mut_slice(),edit ranges: ranges.as_mut_slice(),edit text: text.as_mut_slice())!=0xffffffffffffffff: return false
 	order[0]=3
 	return tui_surface_select(order: order.as_slice(),descriptors: d.as_slice(),spans: r.as_slice(),names: b.as_slice(),edit selected: selected.as_mut_slice(),edit ranges: ranges.as_mut_slice(),edit text: text.as_mut_slice())==0xffffffffffffffff
+
+pub fn test_tui_frames_unsubscribe() -> bool:
+	var a: FixedArray[u64,1]=fixed_new()
+	a[0]=13
+	if tui_surface_unsubscribe(index: 0.0,nullish: false,edit slot: a.as_mut_slice().take_mut(0))!=0xffffffff: return false
+	if tui_surface_unsubscribe(index: -0.5,nullish: false,edit slot: a.as_mut_slice())!=0 or a[0]!=13: return false
+	if tui_surface_unsubscribe(index: 0.0,nullish: true,edit slot: a.as_mut_slice())!=1 or a[0]!=0: return false
+	if tui_surface_unsubscribe(index: 9.75,nullish: false,edit slot: a.as_mut_slice())!=2 or a[0]!=9: return false
+	if tui_surface_unsubscribe(index: f64_from_bits(0x7ff8000000000000),nullish: false,edit slot: a.as_mut_slice())!=2 or a[0]!=0: return false
+	return tui_surface_unsubscribe(index: f64_from_bits(0x7ff0000000000000),nullish: true,edit slot: a.as_mut_slice())==1 and a[0]==0xffffffffffffffff

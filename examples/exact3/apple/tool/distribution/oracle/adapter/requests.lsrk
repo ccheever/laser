@@ -1,0 +1,46 @@
+// The loader owns EXLS validation. Hold at most eight rows of 71 words
+// (one header count and 35 spans) plus its four-word prefix. Cursor words
+// 572..574 hold the descriptor end, byte end and outstanding header pairs.
+// 0 begins a row, 1 adds a header, 2 closes the row. Count on close only.
+@export_abi
+pub fn at_distribution_receive(op,headers: u32, a,b: Slice[u8], edit m: Slice[u32], edit data: Slice[u8]) -> bool:
+	if m.len!=575 or op>2: return false
+	var pos=m[572]
+	if pos==0: pos=4
+	let at=m[573]
+	let left=m[574]
+	if pos<4 or pos>572 or at>data.len or a.len>data.len-at: return false
+	let mid=at+a.len
+	if b.len>data.len-mid: return false
+	if op==0:
+		if left!=0 or m[1]>=8 or headers>16 or pos>567: return false
+		m[pos]=headers
+		pos+=1
+		m[574]=headers+1
+	else:
+		if op==1:
+			if left<2 or pos>568: return false
+		else:
+			if m[1]>=8 or left!=1 or pos>570 or b.len!=0: return false
+			m[1]+=1
+		m[574]=left-1
+	m[pos]=at
+	m[pos+1]=a.len
+	let end=loader_copy(edit dst: data,at:,s: a)
+	pos+=2
+	if op!=2:
+		m[pos]=mid
+		m[pos+1]=b.len
+		let done=loader_copy(edit dst: data,at: mid,s: b)
+		pos+=2
+	m[572]=pos
+	m[573]=mid+b.len
+	return true
+
+@export_abi
+pub fn at_distribution_publish(flags: u32,plan,data: Slice[u8],edit m: Slice[u32],edit dst: Slice[u8]) -> u32:
+	if m.len!=575 or m[574]!=0 or m[573]>data.len: return 0
+	m[0]=flags
+	let digest=loader_sha256_prefix_8(plan)
+	if loader_encode(s: data.take(m[573]),digest:,edit m: m.take_mut(572),edit dst:)!=0: return 0
+	return m[2]

@@ -1,0 +1,80 @@
+pub fn test_tui_describe_mixed() -> bool:
+	facets fuel
+	var h: FixedArray[u64, 10]=fixed_new()
+	var d: FixedArray[u64, 10]=fixed_new()
+	var dst: FixedArray[u8, 200]=fixed_new()
+	h[0]=0x700000003
+	d[0]=1
+	h[1]=0x600000004
+	d[1]=4
+	h[2]=0x500000001
+	d[2]=8
+	h[3]=0x600000000
+	d[3]=10
+	h[4]=0x100000000
+	h[5]=0x100000000
+	d[5]=1
+	h[6]=0x300000000
+	h[7]=0x400000000
+	h[8]=0x500000001
+	d[8]=9
+	h[9]=0x200000003
+	d[9]=1
+	let s=b"Record([List([Bool(false), Bool(true), Unit, Option(None)]), Option(Some(Option(Some(Str(\"a\\nb\"))))), List([])])"
+	if tui_wire_debug(root: 0,heads: h.as_slice(),data: d.as_slice(),text: b"!a\nb",edit dst: dst.as_mut_slice().take_mut(s.len))!=s.len: return false
+	if not dst.as_slice().eq_at(0,s): return false
+	if tui_wire_debug(root: 0,heads: h.as_slice(),data: d.as_slice(),text: b"!a\nb",edit dst: dst.as_mut_slice().take_mut(s.len-1))!=0xffffffff: return false
+	if tui_wire_debug(root: 9,heads: h.as_slice(),data: d.as_slice(),text: b"!a\n",edit dst: dst.as_mut_slice())!=0xffffffff: return false
+	return tui_wire_debug(root: 10,heads: h.as_slice(),data: d.as_slice(),text: b"",edit dst: dst.as_mut_slice())==0xffffffff
+
+pub fn test_tui_describe_number() -> bool:
+	facets fuel
+	var h: FixedArray[u64, 1]=fixed_new()
+	var d: FixedArray[u64, 1]=fixed_new()
+	var dst: FixedArray[u8, 40]=fixed_new()
+	d[0]=0x8000000000000000
+	if tui_wire_debug(root: 0,heads: h.as_slice(),data: d.as_slice(),text: b"",edit dst: dst.as_mut_slice().take_mut(12))!=12: return false
+	if not dst.as_slice().eq_at(0,b"Number(-0.0)"): return false
+	if tui_wire_debug(root: 0,heads: h.as_slice(),data: d.as_slice(),text: b"",edit dst: dst.as_mut_slice().take_mut(11))!=0xffffffff: return false
+	d[0]=0x3ff8000000000000
+	if tui_wire_debug(root: 0,heads: h.as_slice(),data: d.as_slice(),text: b"",edit dst: dst.as_mut_slice())!=11: return false
+	return dst.as_slice().eq_at(0,b"Number(1.5)")
+
+pub fn test_tui_describe_depth() -> bool:
+	facets fuel
+	var h: FixedArray[u64, 65]=fixed_new()
+	var d: FixedArray[u64, 65]=fixed_new()
+	var dst: FixedArray[u8, 1100]=fixed_new()
+	for i in 0..<64:
+		h[i]=0x500000001
+		d[i]=as_u64(i+1)
+	h[64]=0x300000000
+	if tui_wire_debug(root: 0,heads: h.as_slice(),data: d.as_slice(),text: b"",edit dst: dst.as_mut_slice())!=900: return false
+	h[64]=0x600000001
+	if tui_wire_debug(root: 0,heads: h.as_slice(),data: d.as_slice(),text: b"",edit dst: dst.as_mut_slice())!=0xffffffff: return false
+	d[64]=65
+	if tui_wire_debug(root: 64,heads: h.as_slice(),data: d.as_slice(),text: b"",edit dst: dst.as_mut_slice())!=0xffffffff: return false
+	h[64]=0x800000000
+	if tui_wire_debug(root: 64,heads: h.as_slice(),data: d.as_slice(),text: b"",edit dst: dst.as_mut_slice())!=0xffffffff: return false
+	return tui_wire_debug(root: 64,heads: h.as_slice(),data: d.as_slice().take(64),text: b"",edit dst: dst.as_mut_slice())==0xffffffff
+
+pub fn test_tui_describe_invalid_ranges() -> bool:
+	facets fuel
+	var h: FixedArray[u64,1]=fixed_new()
+	var d: FixedArray[u64,1]=fixed_new()
+	var dst: FixedArray[u8,48]=fixed_new()
+	h[0]=0x600000001
+	d[0]=1
+	if tui_wire_debug(root: 0,heads: h.as_slice(),data: d.as_slice(),text: b"",edit dst: dst.as_mut_slice())!=0xffffffff: return false
+	if dst[0]!=0: return false
+	h[0]=0x700000000
+	d[0]=2
+	if tui_wire_debug(root: 0,heads: h.as_slice(),data: d.as_slice(),text: b"",edit dst: dst.as_mut_slice())!=0xffffffff: return false
+	h[0]=0x200000001
+	d[0]=0xffffffffffffffff
+	if tui_wire_debug(root: 0,heads: h.as_slice(),data: d.as_slice(),text: b"",edit dst: dst.as_mut_slice())!=0xffffffff: return false
+	if dst[0]!=0: return false
+	h[0]=0x200000000
+	d[0]=0
+	if tui_wire_debug(root: 0,heads: h.as_slice(),data: d.as_slice(),text: b"",edit dst: dst.as_mut_slice())!=7: return false
+	return dst.as_slice().eq_at(0,b"Str(\"\")")

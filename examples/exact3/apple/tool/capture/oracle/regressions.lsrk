@@ -1,0 +1,99 @@
+// Exercise actual selection columns. A precomputed control bit cannot
+// detect bypassing the scan which provided it.
+fn at_capture_control_case(kind: u8, text: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var nodes: FixedArray[u8, 33]=fixed_new()
+	nodes[0]=8
+	nodes[17]=1
+	var prop: FixedArray[u8, 12]=fixed_new()
+	prop[1]=kind
+	prop[7]=6
+	var spans: FixedArray[u8, 8]=fixed_new()
+	spans[4]=as_u8(text.len)
+	var derives: FixedArray[u32, 1]=fixed_new()
+	return at_capture_plan_inputs(flags: 0, nodes: nodes.as_slice(), bindings: prop.as_slice(), events: b"", derives: derives.as_slice().take(0), pool: b"\x02\x00\x00\x00\x00\x28", spans: spans.as_slice(), text:)
+
+pub fn test_at_controls() -> bool:
+	facets no_gc, fuel
+	if at_capture_control_case(kind: 21, text: b"switch")!=5: return false
+	if at_capture_control_case(kind: 21, text: b"radio")!=0: return false
+	if at_capture_control_case(kind: 15, text: b"range")!=5: return false
+	if at_capture_control_case(kind: 15, text: b"date")!=5: return false
+	if at_capture_control_case(kind: 15, text: b"time")!=5: return false
+	if at_capture_control_case(kind: 15, text: b"datetime-local")!=0: return false
+	if at_capture_control_case(kind: 14, text: b"")!=5: return false
+	if at_capture_control_case(kind: 69, text: b"")!=5: return false
+	var derives: FixedArray[u32, 1]=fixed_new()
+	var nodes: FixedArray[u8, 33]=fixed_new()
+	nodes[0]=5
+	return at_capture_plan_inputs(flags: 0, nodes: nodes.as_slice(), bindings: b"", events: b"", derives: derives.as_slice().take(0), pool: b"", spans: b"", text: b"")==5
+
+pub fn test_at_host_sites() -> bool:
+	facets fuel
+	var nodes: FixedArray[u8, 66]=fixed_new()
+	nodes[0]=9
+	nodes[33]=4
+	nodes[33+25]=1
+	nodes[33+17]=1
+	var b: FixedArray[u8, 12]=fixed_new()
+	b[1]=121
+	b[7]=2
+	if at_capture_host(nodes: nodes.as_slice(), bindings: b.as_slice(), events: b"\x24", pool: b"\x03\x28")!=12288: return false
+	if at_capture_host(nodes: nodes.as_slice(), bindings: b.as_slice(), events: b"\x23", pool: b"\x03\x28")!=4096: return false
+	nodes[33]=3
+	if at_capture_host(nodes: nodes.as_slice(), bindings: b.as_slice(), events: b"\x25", pool: b"\x03\x28")!=4096: return false
+	if at_capture_host(nodes: nodes.as_slice(), bindings: b.as_slice(), events: b"\x23", pool: b"\x04\x28")!=12288: return false
+	b[0]=1
+	if at_capture_host(nodes: nodes.as_slice(), bindings: b.as_slice(), events: b"\x23", pool: b"\x04\x28")!=4096: return false
+	nodes[33]=2
+	return at_capture_host(nodes: nodes.as_slice(), bindings: b.as_slice(), events: b"\x24", pool: b"\x04\x28")==4096
+
+pub fn test_at_writer_loan() -> bool:
+	facets fuel
+	if not at_capture_grant(key: b"grants", value: b"clipboard.write"): return false
+	if at_capture_grant(key: b"grants!", value: b"clipboard.write"): return false
+	if at_capture_grant(key: b"GRANTS", value: b"clipboard.write"): return false
+	if at_capture_grant(key: b"grants", value: b"clipboard.write!"): return false
+	if at_capture_grant(key: b"grants", value: b"clipboard.writE"): return false
+	var p: FixedArray[u32, 84]=fixed_new()
+	p[0]=64
+	p[65]=8
+	for i in 1..<7: p[i]=66
+	p[67]=8
+	for i in 7..<14: p[i]=70
+	for i in 14..<27: p[i]=72
+	p[73]=8
+	p[27]=74
+	var seen: FixedArray[u32, 1]=fixed_new()
+	var actions: FixedArray[u64, 2]=fixed_new()
+	let code=b"\x23\x00\x00\x00\x00\x01\x00\x28"
+	let bad=b"\x23\x00\x00\x00\x00\x02\x00\x28"
+	if at_capture_writer(p: p.as_slice(), text: b"copyText", pool: code, granted: true, edit seen: seen.as_mut_slice(), edit actions: actions.as_mut_slice())!=1: return false
+	if at_capture_writer(p: p.as_slice(), text: b"copyText", pool: code, granted: false, edit seen: seen.as_mut_slice(), edit actions: actions.as_mut_slice())!=3: return false
+	if at_capture_writer(p: p.as_slice(), text: b"copyText", pool: bad, granted: false, edit seen: seen.as_mut_slice(), edit actions: actions.as_mut_slice())!=2: return false
+	if at_capture_writer(p: p.as_slice(), text: b"copyText", pool: code, granted: true, edit seen: seen.as_mut_slice().take_mut(0), edit actions: actions.as_mut_slice())!=4: return false
+	if at_capture_writer(p: p.as_slice(), text: b"copyText", pool: code, granted: true, edit seen: seen.as_mut_slice(), edit actions: actions.as_mut_slice().take_mut(1))!=4: return false
+	p[13]=72
+	if at_capture_writer(p: p.as_slice(), text: b"copyText", pool: bad, granted: false, edit seen: seen.as_mut_slice(), edit actions: actions.as_mut_slice())!=0: return false
+	p[65]=9
+	if at_capture_scan(p: p.as_slice(), text: b"showModal", pool: code)!=8: return false
+	p[65]=7
+	if at_capture_scan(p: p.as_slice(), text: b"openURL", pool: code)!=2: return false
+	if at_capture_scan(p: p.as_slice(), text: b"openURL", pool: bad)!=4: return false
+	p[65]=5
+	if at_capture_scan(p: p.as_slice(), text: b"share", pool: code)!=1: return false
+	p[6]=71
+	p[67]=52
+	p[69]=6
+	let literal=b"\x02\x00\x00\x00\x00\x28"
+	if not at_capture_guards(p: p.as_slice(), pool: literal): return false
+	p[65]=0
+	if at_capture_guards(p: p.as_slice(), pool: literal): return false
+	if not at_capture_guards(p: p.as_slice(), pool: code): return false
+	p[32]=4294967295
+	return not at_capture_guards(p: p.as_slice(), pool: literal)
+
+pub fn test_at_writer_refusals() -> bool:
+	facets no_gc, fuel
+	if not at_capture_compare(op: 17, flags: 2, part: 0, text: b"", expected: b"copyText takes one text argument"): return false
+	return at_capture_compare(op: 17, flags: 3, part: 0, text: b"", expected: b"copyText(text) requires the clipboard.write grant in app.json")

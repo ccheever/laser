@@ -1,0 +1,37 @@
+from "text.lsrk" import base_validate, base_scalar, base_whitespace
+
+fn lo_checks_at(s: Slice[u8], i: u32, token: Slice[u8]) -> bool:
+	return i<=s.len and token.len<=s.len-i and s.eq_at(i,token)
+
+fn lo_checks_word(s: Slice[u8], i: u32) -> bool:
+	facets no_gc, fuel
+	if i>=s.len: return false
+	let x=as_u32(base_scalar(s:, at: i))
+	var low: u32=0
+	var high=LO_CHECKS_WORD.len/3
+	while low<high:
+		let mid=low+(high-low)/2
+		let k=mid*3
+		let edge=as_u32(LO_CHECKS_WORD[k])|(as_u32(LO_CHECKS_WORD[k+1])<<8)|(as_u32(LO_CHECKS_WORD[k+2])<<16)
+		if edge<=x:
+			low=mid+1
+		else:
+			high=mid
+	return (low&1)==1
+
+fn lo_checks_before(s: Slice[u8], i: u32) -> bool:
+	facets no_gc, fuel
+	if i==0: return false
+	var k=i-1
+	while k>0 and (s[k]&192)==128: k-=1
+	return lo_checks_word(s:, i: k)
+
+fn lo_checks_eol(s: Slice[u8], start: u32) -> u32:
+	facets no_gc, fuel
+	var i=start
+	while i<s.len and s[i]!=10: i+=1
+	return i
+
+fn lo_checks_end(s: Slice[u8], start, eol: u32) -> u32:
+	if eol<s.len and eol>start and s[eol-1]==13: return eol-1
+	return eol

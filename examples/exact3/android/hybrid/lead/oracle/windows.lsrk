@@ -1,0 +1,96 @@
+from "windows.lsrk" import ah_fields_differences, ah_fields_dispatch, ah_fields_utf16_window
+
+// SOURCE
+
+fn ah_fields_selected(row: Slice[u8], slot: u64, want: Slice[u8]) -> bool:
+	facets fuel
+	var offset=20+as_u32(row[3])
+	if slot==4:
+		return as_u32(row[3])==want.len and row.eq_at(20, want)
+	for i in 0..<4:
+		let size=as_u32(row[4+i])
+		if as_u64(i)==slot:
+			return size==want.len and row.eq_at(offset, want)
+		offset+=size
+	return false
+
+fn ah_fields_window_transition(row: Slice[u8]) -> bool:
+	facets fuel
+	var state: FixedArray[u64, 8]=fixed_new()
+	for i in 4..<8:
+		state[i]=as_u64(row[4+i])
+	let text=row.tail(20).take(as_u32(row[3]))
+	let sent=row.tail(20+text.len+as_u32(row[4])).take(as_u32(row[5]))
+	let start=20+text.len+as_u32(row[4])+sent.len
+	let applied=row.tail(start).take(as_u32(row[6]))
+	let held=row.tail(start+applied.len).take(as_u32(row[7]))
+	let bits=ah_fields_differences(prior: 0, text:, sent:, applied:, held:)
+	let status=ah_fields_dispatch(edit state: state.as_mut_slice(), op: as_u32(row[0]), differences: bits, queued: row[1]!=0, ceiling: 0xffffffffffffffff, checked: true)
+	if status!=as_i32(row[2]): return false
+	var offset=start+applied.len+held.len
+	for i in 0..<4:
+		if state[i+4]!=as_u64(row[16+i]): return false
+		let size=as_u32(row[12+i])
+		if i<3 or state[4]!=0:
+			if not ah_fields_selected(row:, slot: state[i], want: row.tail(offset).take(size)): return false
+		offset+=size
+	return offset==row.len
+
+@export_abi
+pub fn test_ah_windows_trace() -> bool:
+	facets fuel
+	var at: u32=0
+	while at<AH_R.len:
+		let size=AH_R.read_u32_le(at)
+		if not ah_fields_window_transition(AH_R.tail(at+4).take(size)): return false
+		at+=4+size
+	return at==AH_R.len and at!=0
+
+@export_abi
+pub fn test_ah_window_limits() -> bool:
+	facets fuel
+	var state: FixedArray[u64, 9]=fixed_new()
+	for n in 7..<10:
+		if n==8: continue
+		if ah_fields_dispatch(edit state: state.as_mut_slice().take_mut(n), op: 1, differences: 1, queued: false, ceiling: 7, checked: true)!=-2: return false
+	let max: u64=0xffffffff
+	state[5]=max
+	for i in 0..<4:
+		state[i]=99
+	for i in 0..<4:
+		var op: u32=1
+		var bits: u32=7
+		var ceiling=max
+		if i==0: op=0
+		if i==1: bits=8
+		if i==2: ceiling=max-1
+		if i==3: state[4]=2
+		let status=ah_fields_dispatch(edit state: state.as_mut_slice().take_mut(8), op:, differences: bits, queued: false, ceiling:, checked: true)
+		if status!=-2 or state[5]!=max: return false
+		for j in 0..<4:
+			if state[j]!=99: return false
+	state[4]=0
+	for i in 0..<2:
+		var ceiling=max
+		if i==1: ceiling=0xffffffffffffffff
+		state[5]=ceiling
+		if ah_fields_dispatch(edit state: state.as_mut_slice().take_mut(8), op: 1, differences: 0, queued: false, ceiling:, checked: true)!=0: return false
+		if state[5]!=ceiling or state[0]!=1: return false
+		if ah_fields_dispatch(edit state: state.as_mut_slice().take_mut(8), op: 1, differences: 7, queued: false, ceiling:, checked: true)!=2: return false
+		if state[5]!=ceiling or state[0]!=4 or state[1]!=4: return false
+		if ah_fields_dispatch(edit state: state.as_mut_slice().take_mut(8), op: 1, differences: 7, queued: false, ceiling:, checked: false)!=1: return false
+		if state[5]!=0 or state[0]!=4 or state[1]!=4: return false
+	return true
+
+@export_abi
+pub fn test_ah_window_edges() -> bool:
+	let a=ah_fields_differences(prior: 0, text: b"x", sent: b"", applied: b"x", held: b"x")
+	let b=ah_fields_differences(prior: a, text: b"", sent: b"", applied: b"y", held: b"x")
+	if a!=1 or b!=7: return false
+	if ah_fields_utf16_window(raw: b"", final_window: false)!=0: return false
+	if ah_fields_utf16_window(raw: b"x", final_window: false)!=1: return false
+	if ah_fields_utf16_window(raw: b"\x00\xd8", final_window: false)!=0: return false
+	if ah_fields_utf16_window(raw: b"aa\xff\xdb", final_window: false)!=2: return false
+	if ah_fields_utf16_window(raw: b"\xff\xd7", final_window: false)!=2: return false
+	if ah_fields_utf16_window(raw: b"\x00\xdc", final_window: false)!=2: return false
+	return ah_fields_utf16_window(raw: b"aa\x00\xd8", final_window: true)==4

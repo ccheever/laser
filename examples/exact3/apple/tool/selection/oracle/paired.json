@@ -1,0 +1,45 @@
+{
+  "stock": {
+    "command": "cargo test --offline --locked -p exact-macos --no-fail-fast -- --test-threads=1",
+    "exit": 0,
+    "suites": 14,
+    "passed": 128,
+    "failed": 0,
+    "ignored": 77,
+    "measured": 0,
+    "filtered": 0,
+    "test_names_sha256": "00191d07422334582b298dce3c7034beb636c895cde2387ab4aa2d723b53e327",
+    "outcomes_sha256": "b3f19180321101ddfa1da8c2d1975889055dbdb61a7736cea982a77144480f7f",
+    "host_sources": {
+      "tests/navigation_insets.rs": "d69ab9150d0aaef1c826aaf8831abeb6b5a343d70f4aceb3e8d2bee437099314",
+      "tests/ScrollInsets.swift": "76a97402c2a2a64d4bfff85c07635c5c81702f0660ccc0204edac794780ca65a",
+      "swift/Scroll.swift": "93c38449eff4b8380fa2e8a6b673d0d0016d4b75a8ccb5d7bd977fbbd3f5deb6",
+      "swift/SectionHeaders.swift": "c06db1ba7d038ebe92c1074a02a4ccd4cfbec762598b60ec9f813b08974a7c3a",
+      "swift/Reveal.swift": "c1116cf258b8e6623ba9f6f6fac4a5b8e7e716ee072894def6e0d5d428c31a7d"
+    }
+  },
+  "linked": {
+    "command": "cargo test --offline --locked -p exact-macos --no-fail-fast -- --test-threads=1",
+    "exit": 0,
+    "suites": 14,
+    "passed": 128,
+    "failed": 0,
+    "ignored": 77,
+    "measured": 0,
+    "filtered": 0,
+    "test_names_sha256": "00191d07422334582b298dce3c7034beb636c895cde2387ab4aa2d723b53e327",
+    "outcomes_sha256": "b3f19180321101ddfa1da8c2d1975889055dbdb61a7736cea982a77144480f7f",
+    "host_sources": {
+      "tests/navigation_insets.rs": "d69ab9150d0aaef1c826aaf8831abeb6b5a343d70f4aceb3e8d2bee437099314",
+      "tests/ScrollInsets.swift": "76a97402c2a2a64d4bfff85c07635c5c81702f0660ccc0204edac794780ca65a",
+      "swift/Scroll.swift": "93c38449eff4b8380fa2e8a6b673d0d0016d4b75a8ccb5d7bd977fbbd3f5deb6",
+      "swift/SectionHeaders.swift": "c06db1ba7d038ebe92c1074a02a4ccd4cfbec762598b60ec9f813b08974a7c3a",
+      "swift/Reveal.swift": "c1116cf258b8e6623ba9f6f6fac4a5b8e7e716ee072894def6e0d5d428c31a7d"
+    }
+  },
+  "differences": {},
+  "scope": "Additional exact-macos controls. Original outcomes in evidence.json are retained.",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "archive_sha256": "b24824211140f38d670499dca12e9c35f9744d5214006efc6f2568e1267fc738"
+}

@@ -14,6 +14,11 @@ def vendor_manifest():
 def sample_key(row,modules,suite_tests,vendor):
     name=row["module"]
     join={file+".lsrk":digest(Path(file+".lsrk").read_bytes()) for file in modules[name]}
+    if name in ("store","handoff"):
+        join["blob_rows.lsrk"]=digest(Path("blob_rows.lsrk").read_bytes())
+    if name in ("store","handoff","boot","startup","record","evolution","faults"):
+        for p in ("check.sh","oracle/check.py","oracle/wasm.js"):
+            join[p]=digest(Path(p).read_bytes())
     vectors=Path("oracle",name+".vectors").read_bytes()
     tests=suite_tests(name,vectors.decode()).encode()
     log=Path("oracle",Path(row["file"]).stem+".kmutate.tsv")
@@ -55,5 +60,7 @@ def verify(modules,suite_tests):
     with Path("mutation-survivors.tsv").open() as f:
         assert survivors=={tuple(r[k] for k in ("file","line","was","became"))
                           for r in csv.DictReader(f,delimiter="\t") if r["equivalence"].strip()}
-    assert set(inventory)=={p.name for p in Path(".").glob("*.lsrk")}
+    # The imported record is data only. Both client keys include it.
+    assert "fn " not in Path("blob_rows.lsrk").read_text()
+    assert set(inventory)|{"blob_rows.lsrk"}=={p.name for p in Path(".").glob("*.lsrk")}
     return inventory

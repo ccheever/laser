@@ -2,10 +2,7 @@ def install_files(body,here,read,write):
     r=read("record")
     r=r[:r.index("pub(crate) fn read_bounded<")]+(here/"document.rs").read_text()+r[r.index("pub(crate) fn open("):]
     r=body(r,"pub(crate) fn read_boot(",'''
-    Ok(document::<BootRecord>(3,&root.join("record.json"),BOOT_BYTES,None,Some(owner),|b|{
-        b.targets_floor=b.targets_floor();
-        b.owner
-    })?.decoded)''')
+    Ok(document::<()>(3,&root.join("record.json"),BOOT_BYTES,None,Some(owner))?.boot)''')
     write("record",r)
     a=read("assets")
     a=a[:a.index("pub(crate) fn prepare_release(")]+(here/"prepare.rs").read_text()+a[a.index("pub(crate) fn read_receipt("):]

@@ -132,6 +132,17 @@ fn main() {
     assert_eq!(lent.str(lent.view_named("🪴-view").unwrap().binds), "x β");
     println!("{:?}", lent.package_extensions());
     round_trips();
+    let mut chain = PlanBuilder::new(0, 0);
+    for n in 1..=257 {
+        chain.node(0, None, None, 0, &[], &[], None);
+        if n >= 256 {
+            let mut reversed = chain.plan().clone();
+            for (i, node) in reversed.nodes.to_mut().iter_mut().enumerate() {
+                node.parent = (i+1 < n).then_some(NodesId(i as u32 + 1));
+            }
+            println!("reverse {n} {:?}", reversed.validate_semantics());
+        }
+    }
     let mut wide = PlanBuilder::new(0, 0).finish().unwrap();
     let stack = wide.stacks[0].clone();
     for count in [65_535, 65_536, 65_537] {
@@ -170,6 +181,20 @@ fn main() {
             p.use_frame(ComponentUsesId(0)).is_none()
         )
     );
+    let mut frames = p.clone();
+    frames.component_def_frames.push(ComponentDefFramesRow {
+        def: ComponentDefsId(1),
+        slots: SlotsRange { start: 0, len: 0 },
+        action_props: ActionsRange { start: 0, len: 0 },
+    });
+    frames.component_use_frames.push(ComponentUseFramesRow {
+        use_id: ComponentUsesId(1),
+        action_args: ComponentUseActionsRange { start: 0, len: 0 },
+        slot_arm: None,
+    });
+    for id in [0, 1] {
+        println!("{:?}", (frames.def_frame(ComponentDefsId(id)), frames.use_frame(ComponentUsesId(id))));
+    }
     let mut pages = PlanBuilder::new(0, 0);
     let cursor = pages.primitive(TypeKind::String);
     let item = pages.option(cursor);
@@ -184,11 +209,24 @@ fn main() {
         (
             page.pagination(rid),
             page.pagination(ResourcesId(1)),
+            page.persistable(cursor),
+            page.persistable(list),
             page.list_maximum(list),
             page.list_length_violation(list, 3),
             page.list_length_violation(list, 1usize << 32)
         )
     );
+    let mut m = PlanBuilder::new(0, 0);
+    let number = m.primitive(TypeKind::Number);
+    let optional = m.option(number);
+    let unit = m.constant(&Value::Unit);
+    let slot = m.slot("target", optional, unit);
+    m.mutation("set", slot, number);
+    let mut candidate = m.plan().clone();
+    for ty in [optional, number] {
+        candidate.slots[0].ty = ty;
+        println!("{:?}", candidate.validate_mutation_slot(MutationsId(0)));
+    }
     let mut theme = PlanBuilder::new(1, 1);
     theme.theme_entry("ink", "", "red");
     let before = theme.finish().unwrap();

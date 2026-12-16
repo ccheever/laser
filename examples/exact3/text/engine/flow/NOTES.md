@@ -110,3 +110,22 @@ that public method. To include it in the aggregate runtime audit, add
 to oracle/call_probe.rs before the TE_NATIVE print. This group runs
 its existing stock-versus-integrated te_record_flow probe as well as
 the lead's probe in check.sh join. Both keep all original tests intact.
+
+### Combined inventory and audit replay
+
+The lead inventory counts the terminal empty field. The bidi ledger
+uses physical lines for its three files. The flow join verifies those
+lengths against Rust and converts the three counts only in a scratch
+copy for the lead checker. A single convention in groups.inventory
+and all ledgers would remove that extra step.
+
+The linked flow challenge changes the dirty fill after the native
+status check. The supplemental test must then see the altered byte.
+One successful return from the probe alone cannot demonstrate this
+dependency. The paired supplemental probe also exercises the thirteen
+audit inputs, including the two Items clones.
+
+The current combined suites also miss te_lb_unpack, te_break_push
+and te_break_allows. The new oracle/break_probe.rs drives the
+private token stream and break state on each side after the normal
+suites. The lead can use the same paired probe for the core audit.

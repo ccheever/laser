@@ -1,0 +1,81 @@
+from "meter.lsrk" import GsPresentWork
+from "meter.lsrk" import GsWorkBank
+from "meter.lsrk" import gs_meter_open
+from "meter.lsrk" import gs_meter_add
+from "meter.lsrk" import gs_meter_get
+from "meter.lsrk" import gs_meter_reset
+from "meter.lsrk" import gs_meter_pass
+from "meter.lsrk" import gs_meter_present
+from "meter.lsrk" import gs_meter_fault
+from "meter.lsrk" import gs_meter_inject
+from "meter.lsrk" import gs_meter_permute
+
+@export_abi
+pub fn test_gs_meter_store() -> bool:
+	var cells: Arena[u64]=arena_new(0)
+	let bad=gs_meter_open(edit cells:, counted: true, limit: 53)
+	if bad.counted!=2 or cells.len!=0: return false
+	let a=gs_meter_open(edit cells:, counted: true, limit: 54)
+	let b=gs_meter_open(edit cells:, counted: true, limit: 108)
+	if cells.len!=108 or a.start!=0 or b.start!=54 or b.counted!=1: return false
+	for i in 0..<54:
+		if not gs_meter_add(bank: b, edit cells:, index: i, n: as_u64(i+1)): return false
+		if gs_meter_get(bank: b, edit cells:, index: i)!=as_u64(i+1) or gs_meter_get(bank: a, edit cells:, index: i)!=0: return false
+	if gs_meter_add(bank: a, edit cells:, index: 54, n: 1): return false
+	if not gs_meter_pass(bank: b, edit cells:, pages: 1, rows: 2, visited: 3, copied: 4, allocated: 5, lookups: 6, replayed: 7): return false
+	let p=gs_meter_present(bank: b, edit cells:)
+	if p.gathered!=40 or p.comparisons!=41 or p.visited!=45 or p.copied!=47 or p.allocated!=49: return false
+	if p.membership!=45 or p.scope_slots!=46 or p.user_steps!=47 or p.page_probes!=49 or p.row_probes!=51: return false
+	if p.full_slots!=50 or p.watermarks!=51 or p.lookups!=58 or p.judgments!=53 or p.replayed!=61: return false
+	if gs_meter_get(bank: b, edit cells:, index: 15)!=17 or gs_meter_get(bank: b, edit cells:, index: 16)!=19: return false
+	if not gs_meter_reset(bank: b, edit cells:, presentation_only: true) or gs_meter_present(bank: b, edit cells:).lookups!=0: return false
+	if gs_meter_get(bank: b, edit cells:, index: 38)!=39 or gs_meter_get(bank: b, edit cells:, index: 39)!=0: return false
+	let max: u64=18446744073709551615
+	if not gs_meter_add(bank: b, edit cells:, index: 53, n: max) or gs_meter_add(bank: b, edit cells:, index: 53, n: 1): return false
+	if gs_meter_pass(bank: b, edit cells:, pages: 1, rows: 2, visited: 3, copied: 4, allocated: 5, lookups: 6, replayed: 1): return false
+	if gs_meter_get(bank: b, edit cells:, index: 15)!=17 or gs_meter_present(bank: b, edit cells:).replayed!=max: return false
+	if not gs_meter_reset(bank: b, edit cells:, presentation_only: false): return false
+	for i in 0..<108:
+		if cells.at(i)!=0: return false
+	let off=gs_meter_open(edit cells:, counted: false, limit: 108)
+	if not gs_meter_pass(bank: off, edit cells:, pages: 1, rows: 2, visited: 3, copied: 4, allocated: 5, lookups: 6, replayed: 7): return false
+	return off.counted==0 and cells.len==108 and gs_meter_present(bank: off, edit cells:).copied==0
+
+@export_abi
+pub fn test_gs_meter_faults() -> bool:
+	var cells: Arena[u64]=arena_new(0)
+	var bank=gs_meter_open(edit cells:, counted: true, limit: 54)
+	for i in 0..<77:
+		let blocked=i==8 or i==32 or i==33 or i==36 or i==37 or i==43 or i==60 or i==64 or i==71 or i==76
+		if gs_meter_fault(bank:, fault: i): return false
+		if gs_meter_inject(edit bank:, fault: i, privileged: false)==blocked: return false
+		if gs_meter_fault(bank:, fault: i)==blocked: return false
+		if not gs_meter_inject(edit bank:, fault: i, privileged: true) or not gs_meter_fault(bank:, fault: i): return false
+	if gs_meter_inject(edit bank:, fault: 77, privileged: true) or gs_meter_fault(bank:, fault: 77): return false
+	if bank.low!=18446744073709551615 or bank.high!=8191: return false
+	if not gs_meter_permute(edit bank:, seed: 556, enabled: true) or bank.seed!=556 or bank.permuted!=1: return false
+	if not gs_meter_permute(edit bank:, seed: 999, enabled: false) or bank.seed!=0 or bank.permuted!=0: return false
+	if not gs_meter_reset(bank:, edit cells:, presentation_only: false): return false
+	return bank.low==18446744073709551615 and bank.high==8191
+
+@export_abi
+pub fn test_gs_meter_boundaries() -> bool:
+	var cells: Arena[u64]=arena_new(0)
+	var off=gs_meter_open(edit cells:, counted: false, limit: 0)
+	let bad=gs_meter_open(edit cells:, counted: true, limit: 53)
+	let first=gs_meter_open(edit cells:, counted: true, limit: 54)
+	let second=gs_meter_open(edit cells:, counted: true, limit: 108)
+	if not gs_meter_add(bank: first, edit cells:, index: 0, n: 117): return false
+	if not gs_meter_add(bank: second, edit cells:, index: 0, n: 199): return false
+	if gs_meter_get(bank: first, edit cells:, index: 54)!=0: return false
+	if gs_meter_get(bank: bad, edit cells:, index: 0)!=0: return false
+	if gs_meter_reset(bank: bad, edit cells:, presentation_only: false): return false
+	if not gs_meter_add(bank: off, edit cells:, index: 0, n: 2): return false
+	if not gs_meter_reset(bank: off, edit cells:, presentation_only: false): return false
+	if gs_meter_permute(edit bank: off, seed: 112, enabled: true): return false
+	if gs_meter_get(bank: first, edit cells:, index: 0)!=117: return false
+	var short=second
+	short.start=55
+	if gs_meter_reset(bank: short, edit cells:, presentation_only: false): return false
+	short.high=18446744073709551615
+	return not gs_meter_fault(bank: short, fault: 77)

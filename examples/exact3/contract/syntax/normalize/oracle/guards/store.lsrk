@@ -1,0 +1,14 @@
+fn cs_norm_check_store(edit a: Slice[u64]) -> bool:
+  a[0]=2
+  let text=cs_norm_text(edit a:, s: b"")
+  if cs_norm_len(a:, x: 0)!=0 or cs_norm_eq(a:, x: 0, y: text): return false
+  let next=cs_norm_ls1(edit a:, f0: 8)
+  cs_norm_set(edit a:, x: text, i: 0, v: 9)
+  if cs_norm_kind(a:, x: next)!=1: return false
+  cs_norm_set(edit a:, x: next, i: 0, v: 7)
+  return cs_norm_get(a:, x: next, i: 0)==7 and cs_norm_eq(a:, x: 0, y: 0)
+
+@export_abi
+pub fn test_cs_norm_store() -> bool:
+  var work: FixedArray[u64, 32]=fixed_new()
+  return cs_norm_check_store(edit a: work.as_mut_slice())

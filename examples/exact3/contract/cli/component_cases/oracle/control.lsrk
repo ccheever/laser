@@ -1,0 +1,73 @@
+pub fn test_cli_component_cases_invalid() -> bool:
+	if cli_component_request(mode: 5,completed: 0,errors: 0)!=2: return false
+	if cli_component_request(mode: 0,completed: 0,errors: 1)!=2: return false
+	if cli_component_request(mode: 0,completed: 20,errors: 0)!=2: return false
+	if cli_component_request(mode: 0,completed: 11,errors: 0)!=2: return false
+	if cli_component_request(mode: 1,completed: 17,errors: 0)!=2: return false
+	return true
+
+pub fn test_cli_component_cases_diagnostics() -> bool:
+	var files: FixedArray[u32,2]=fixed_new()
+	files[0]=4294967295
+	files[1]=16
+	var dst: FixedArray[u32,12]=fixed_new()
+	if cli_component_errors(files: files.as_slice(),first: false,edit dst: dst.as_mut_slice().take_mut(11))!=-1: return false
+	if cli_component_errors(files: files.as_slice(),first: true,edit dst: dst.as_mut_slice().take_mut(6))!=1: return false
+	if dst[4]!=4294967295 or dst[0]!=0: return false
+	if cli_component_errors(files: files.as_slice(),first: false,edit dst: dst.as_mut_slice())!=2: return false
+	if dst[6]!=1 or dst[7]!=1 or dst[8]!=1 or dst[9]!=1 or dst[10]!=16 or dst[11]!=1: return false
+	return cli_component_errors(files: files.as_slice().take(0),first: true,edit dst: dst.as_mut_slice())==0
+
+pub fn test_cli_component_cases_mismatch() -> bool:
+	if cli_component_pair(compiled: b"ab",inline_id: b"cd",definitions: 0,tests: 0)!=1: return false
+	if cli_component_pair(compiled: b"a",inline_id: b"ab",definitions: 0,tests: 0)!=1: return false
+	if cli_component_style(a: 1,b: 2,other_a: 0,other_b: 2,same_tree: true)!=2: return false
+	if cli_component_style(a: 1,b: 2,other_a: 1,other_b: 3,same_tree: true)!=2: return false
+	if cli_component_style(a: 1,b: 2,other_a: 1,other_b: 2,same_tree: false)!=2: return false
+	return cli_component_style(a: 1,b: 1,other_a: 1,other_b: 1,same_tree: true)==0
+
+pub fn test_cli_component_cases_unpublished() -> bool:
+	if cli_component_turn(current: 7,visible: true,initial: 1,pressed: true,accepted: false)!=7: return false
+	if cli_component_turn(current: 0,visible: true,initial: 5,pressed: false,accepted: true)!=0: return false
+	if cli_component_turn(current: -1,visible: true,initial: 5,pressed: false,accepted: false)!=-1: return false
+	return cli_component_turn(current: 3,visible: false,initial: 0,pressed: false,accepted: false)==3
+
+pub fn test_cli_component_cases_mismatch_tail() -> bool:
+	if cli_component_pair(compiled: b"a\x00\xff",inline_id: b"a\x00\xfe",definitions: 1,tests: 1)!=1: return false
+	if cli_component_pair(compiled: b"xy",inline_id: b"x",definitions: 1,tests: 1)!=1: return false
+	return cli_component_pair(compiled: b"a\x00\xff",inline_id: b"a\x00\xff",definitions: 1,tests: 1)==0
+
+pub fn test_cli_component_cases_unpublished_limit() -> bool:
+	var rows: FixedArray[CliComponentCounter,2]=fixed_new()
+	if cli_component_step(edit rows: rows.as_mut_slice(),slot: 2,visible: false,initial: 0,pressed: false,accepted: false)!=-3: return false
+	if cli_component_step(edit rows: rows.as_mut_slice(),slot: 0,visible: true,initial: 4294967295,pressed: true,accepted: true)!=4294967295: return false
+	if cli_component_step(edit rows: rows.as_mut_slice(),slot: 1,visible: true,initial: 1,pressed: false,accepted: true)!=1: return false
+	if cli_component_step(edit rows: rows.as_mut_slice(),slot: 0,visible: true,initial: 0,pressed: true,accepted: true)!=4294967296: return false
+	if rows[1].value!=1 or rows[1].live!=1: return false
+	rows[0]=CliComponentCounter(live: 1,value: 9223372036854775806)
+	if cli_component_step(edit rows: rows.as_mut_slice(),slot: 0,visible: true,initial: 0,pressed: true,accepted: true)!=9223372036854775807: return false
+	if cli_component_step(edit rows: rows.as_mut_slice(),slot: 0,visible: true,initial: 0,pressed: true,accepted: true)!=-2: return false
+	if rows[0].value!=9223372036854775807: return false
+	if cli_component_step(edit rows: rows.as_mut_slice(),slot: 0,visible: false,initial: 0,pressed: true,accepted: false)!=9223372036854775807: return false
+	if cli_component_step(edit rows: rows.as_mut_slice(),slot: 0,visible: false,initial: 0,pressed: true,accepted: true)!=-1: return false
+	return rows[0].live==0 and rows[0].value==0
+
+pub fn test_cli_component_cases_alias_limits() -> bool:
+	var buf: FixedArray[u8,256]=fixed_new()
+	if cli_component_alias_write(count: 0,checked: true,edit dst: buf.as_mut_slice().take_mut(0))!=-2: return false
+	if cli_component_alias_write(count: 4294967296,checked: true,edit dst: buf.as_mut_slice().take_mut(0))!=-3: return false
+	if cli_component_alias_write(count: 4294967295,checked: true,edit dst: buf.as_mut_slice().take_mut(0))!=-1: return false
+	if cli_component_alias_write(count: 0,checked: false,edit dst: buf.as_mut_slice().take_mut(0))!=-1: return false
+	let n=cli_component_alias_write(count: 0,checked: false,edit dst: buf.as_mut_slice())
+	if n<23: return false
+	return buf.as_slice().eq_at(as_u32(n-23),b"18446744073709551615}`\n")
+
+pub fn test_cli_component_cases_diagnostics_limits() -> bool:
+	var files: FixedArray[u32,1]=fixed_new()
+	var dst: FixedArray[u32,6]=fixed_new()
+	dst[0]=77
+	if cli_component_errors(files: files.as_slice(),first: true,edit dst: dst.as_mut_slice().take_mut(5))!=-1: return false
+	if dst[0]!=77: return false
+	if cli_component_errors(files: files.as_slice(),first: false,edit dst: dst.as_mut_slice())!=1: return false
+	if cli_component_errors(files: files.as_slice().take(0),first: false,edit dst: dst.as_mut_slice().take_mut(0))!=0: return false
+	return cli_component_request(mode: 4,completed: 19,errors: 4294967295)==4294967297

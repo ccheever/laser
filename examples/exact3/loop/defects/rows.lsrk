@@ -1,0 +1,62 @@
+from "text.lsrk" import base_scalar, base_validate, base_whitespace, base_find
+
+const LO_DEFECTS_NONE: u32=0xffffffff
+const LO_DEFECTS_PREFIX: Slice[u8]=b"seed refused: "
+const LO_DEFECTS_SEPARATOR: Slice[u8]=b" :: "
+const LO_DEFECTS_ACTIVE: Slice[u8]=b"active rows need a unit, seed and witness diagnostic"
+const LO_DEFECTS_AWAITED: Slice[u8]=b"awaited rows need a reason, no witness, and both candidate unit and seed if either is named"
+
+@export_abi
+pub fn lo_defects_active(awaited: u32) -> bool:
+	return awaited==LO_DEFECTS_NONE
+
+// 0 blank, 1 single line, 2 nonblank multiline, 3 invalid UTF-8.
+fn lo_defects_field(s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var at: u32=0
+	var named=false
+	var lines=false
+	while at<s.len:
+		let next=base_scalar(s:, at:)
+		let x=as_u32(next)
+		if x==LO_DEFECTS_NONE: return 3
+		if x==10 or x==13: lines=true
+		if not base_whitespace(x): named=true
+		at=as_u32(next>>32)
+	if not named: return 0
+	if lines: return 2
+	return 1
+
+@export_abi
+pub fn lo_defects_misshapen(unit_name, seed, expect: Slice[u8], awaited: u32, reason: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let u=lo_defects_field(unit_name)
+	let s=lo_defects_field(seed)
+	let e=lo_defects_field(expect)
+	if u==3 or s==3 or e==3: return 3
+	let named=u==1 and s==1
+	if lo_defects_active(awaited):
+		if not named or e!=1: return 1
+	else:
+		let r=lo_defects_field(reason)
+		if r==3: return 3
+		if r==0 or e!=0 or not (named or (u==0 and s==0)): return 2
+	return 0
+
+@export_abi
+pub fn lo_defects_prefix(seed: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if base_validate(seed)!=as_u64(seed.len): return 0xffffffffffffffff
+	let size=as_u64(seed.len)+as_u64(LO_DEFECTS_PREFIX.len)+as_u64(LO_DEFECTS_SEPARATOR.len)
+	if size>as_u64(dst.len): return size
+	var n:u32=0
+	for i in 0..<LO_DEFECTS_PREFIX.len:
+		dst[n]=LO_DEFECTS_PREFIX[i]
+		n+=1
+	for i in 0..<seed.len:
+		dst[n]=seed[i]
+		n+=1
+	for i in 0..<LO_DEFECTS_SEPARATOR.len:
+		dst[n]=LO_DEFECTS_SEPARATOR[i]
+		n+=1
+	return size

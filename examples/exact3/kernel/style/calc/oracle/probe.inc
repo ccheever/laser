@@ -258,3 +258,12 @@ pub fn sub_comparison(s:&str, basis: Option<f64>) -> Option<u64> {
     env.local=Some([4.,3.,2.,1.]);
     sub(Dimension::Compare(c),&env,basis).map(f64::to_bits)
 }
+pub fn grid_edge(count: usize) -> (Option<u64>, Option<String>) {
+    let mut e = Env::new(0., 0., 0., 0.);
+    e.cols = 2;
+    e.rows = 1;
+    e.segments = vec![env::Rect {x: 1., y: 2., width: 3., height: 4.}; count];
+    let css = "env(viewport-segment-width 1 0, 7px)";
+    let n = parsed("calc(env(viewport-segment-width 1 0))").unwrap();
+    (n.value(&e, None).map(f64::to_bits), substitute::substitute(css, &e))
+}

@@ -1,0 +1,96 @@
+// Table offsets and decoded keys belong to a single base 007 parse.
+// A numeric payload holds the signed TOML bits in two u32 words.
+fn at_measure_value(e: Slice[u32], n: u32) -> u64:
+	if n==0 or e[n]!=7 or e[n+9]>=0x80000000: return 0xffffffffffffffff
+	return as_u64(e[n+8])|(as_u64(e[n+9])<<32)
+
+fn at_measure_limit_put(edit buf: Arena[u8], edit errors: Arena[u8], app, key: Slice[u8], field: u32, ceiling: u64) -> bool:
+	facets fuel
+	if ceiling==0xffffffffffffffff: return false
+	if not at_measure_aligned(field:,ceiling:):
+		let step=at_measure_page(field:,bytes: ceiling)
+		if errors.len>1 and not errors.push(10): return false
+		if not at_symbols_put(edit buf: errors,s: app) or not errors.push(32): return false
+		if not at_symbols_put(edit buf: errors,s: key): return false
+		if not at_symbols_put(edit buf: errors,s: b": ceiling "): return false
+		if not at_symbols_number(edit buf: errors,n: ceiling,width: 0): return false
+		if not at_symbols_put(edit buf: errors,s: b" bytes must align to "): return false
+		if not at_symbols_number(edit buf: errors,n: step,width: 0): return false
+		if not at_symbols_put(edit buf: errors,s: b" bytes. Correct apple/ledger.toml."): return false
+	if field==2 and not at_symbols_string(edit buf:,s: key): return false
+	return at_symbols_word(edit buf:,value: ceiling,width: 8)
+
+// A byte tag precedes the rows (0), alignment diagnostics (1) or invalid
+// document (negative status). A row carries framed app, totals, count, then framed keys
+// and u64 ceilings. First validate the entire table, then publish once.
+@export_abi
+pub fn at_measure_limits(s: Slice[u8], edit events: Slice[u32], edit text: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	let size=base_toml_sorted(s:,edit events:,edit text:)
+	if size== -4294967297: return -4294967297
+	if size<0: return -4294967298
+	var rows: Arena[u8]=arena_new(0)
+	var errors: Arena[u8]=arena_new(0)
+	if not rows.push(0) or not errors.push(1): return -4294967296
+	var i=events[10]
+	while i!=0:
+		if events[i]>4: return -4294967298
+		let app=text.tail(events[i+2]).take(events[i+4])
+		if not at_symbols_string(edit buf: rows,s: app): return -4294967296
+		let exe=base_toml_get(events:,text:,parent: i,key: b"executable_bytes")
+		let bundle=base_toml_get(events:,text:,parent: i,key: b"bundle_bytes")
+		if exe==0 or bundle==0: return -4294967298
+		if not at_measure_limit_put(edit buf: rows,edit errors:,app:,key: b"executable_bytes",field: 0,ceiling: at_measure_value(e: events,n: exe)): return -4294967298
+		if not at_measure_limit_put(edit buf: rows,edit errors:,app:,key: b"bundle_bytes",field: 1,ceiling: at_measure_value(e: events,n: bundle)): return -4294967298
+		if not at_symbols_word(edit buf: rows,value: as_u64(events[i+8]-2),width: 4): return -4294967296
+		var child=events[i+10]
+		while child!=0:
+			if child!=exe and child!=bundle:
+				let key=text.tail(events[child+2]).take(events[child+4])
+				let value=at_measure_value(e: events,n: child)
+				if not at_measure_limit_put(edit buf: rows,edit errors:,app:,key:,field: 2,ceiling: value): return -4294967298
+			child=events[child+11]
+		i=events[i+11]
+	if errors.len>1: return at_symbols_publish(buf: errors,edit dst:)
+	return at_symbols_publish(buf: rows,edit dst:)
+
+// Exactly three root keys, one device key, and zero or one hello key.
+@export_abi
+pub fn at_measure_config(s: Slice[u8], edit e: Slice[u32], edit text: Slice[u8], edit dst: Slice[u64]) -> u32:
+	facets fuel
+	let size=base_toml_sorted(s:,edit events: e,edit text:)
+	if size== -4294967297 or dst.len<4: return 2
+	if size<0 or e[8]!=3: return 1
+	let device=base_toml_get(events: e,text:,parent: 0,key: b"device")
+	if device==0 or e[device]>4 or e[device+8]!=1: return 1
+	let hello=base_toml_get(events: e,text:,parent: device,key: b"hello")
+	if hello==0 or e[hello]>4 or e[hello+8]>1: return 1
+	let a=at_measure_value(e:,n: base_toml_get(events: e,text:,parent: 0,key: b"applier_lines"))
+	let b=at_measure_value(e:,n: base_toml_get(events: e,text:,parent: 0,key: b"swift_lines"))
+	if a==0xffffffffffffffff or b==0xffffffffffffffff: return 1
+	var owed: u64=0
+	if e[hello+8]==1:
+		owed=at_measure_value(e:,n: base_toml_get(events: e,text:,parent: hello,key: b"owed"))
+		if owed==0xffffffffffffffff: return 1
+	dst[0]=a
+	dst[1]=b
+	dst[2]=as_u64(e[hello+8])
+	dst[3]=owed
+	return 0
+
+@export_abi
+pub fn at_measure_interim(s: Slice[u8], edit e: Slice[u32], edit text: Slice[u8]) -> u32:
+	facets fuel
+	let size=base_toml_sorted(s:,edit events: e,edit text:)
+	if size== -4294967297: return 3
+	if size<0: return 2
+	let pieces=base_toml_get(events: e,text:,parent: 0,key: b"piece")
+	if pieces==0 or (e[pieces]!=5 and e[pieces]!=6): return 2
+	var i=e[pieces+10]
+	while i!=0:
+		let path=base_toml_get(events: e,text:,parent: i,key: b"path")
+		if path!=0 and e[path]==14:
+			let name=text.tail(e[path+5]).take(e[path+7])
+			if at_measure_eq(s: name,word: b"engine") and base_toml_get(events: e,text:,parent: i,key: b"interim")!=0: return 1
+		i=e[i+11]
+	return 0

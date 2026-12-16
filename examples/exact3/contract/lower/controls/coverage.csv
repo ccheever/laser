@@ -2,9 +2,9 @@ rust_path,rust_lines,kind,status,rung,k_paths,notes
 contract/lower/src/alert_parts.rs,222,src,complete,3,alert_parts.lsrk view.lsrk dispatch.lsrk,Grouping and source handles. Caller materializes the edit tape
 contract/lower/src/buttons.rs,300,src,complete,3,buttons.lsrk faces.lsrk fields.lsrk native.lsrk native_messages.lsrk view.lsrk dispatch.lsrk,Default and migration. Composition is a caller service
 contract/lower/src/controls.rs,1433,src,complete,3,controls.lsrk picker.lsrk interactions.lsrk menu_rows.lsrk bindings.lsrk faces.lsrk native.lsrk native_messages.lsrk fields.lsrk view.lsrk dispatch.lsrk,Control policy and segmented public picker. Childless min-height and native toggle-popover cases refuse m12 and m16. Caller lends class and keyframe declarations
-contract/lower/src/fields.rs,196,src,complete,3,fields.lsrk view.lsrk dispatch.lsrk,Profile and field policy including ordered diagnostics
-contract/lower/src/headings.rs,123,src,complete,3,headings.lsrk view.lsrk dispatch.lsrk,Size and weight expression tape. Builder evaluates expressions
+contract/lower/src/fields.rs,196,src,complete,3,fields.lsrk view.lsrk dispatch.lsrk,Profile and ordered diagnostics. Paired bare input types guard all seven text-field names
+contract/lower/src/headings.rs,123,src,complete,3,headings.lsrk view.lsrk dispatch.lsrk,Size and weight expression tape. Paired 3 and 3.5 levels guard title3. Builder evaluates expressions
 contract/lower/src/menu_rows.rs,156,src,complete,3,menu_rows.lsrk view.lsrk dispatch.lsrk,Parent transitions and ordered notes
-contract/lower/src/menus.rs,715,src,complete,3,menus.lsrk shapes.lsrk bindings.lsrk view.lsrk dispatch.lsrk,Placement and chord grammar including DEL and Meta+backtick. Paired vectors refuse m4 and m6. Dialog shapes and defaults
+contract/lower/src/menus.rs,715,src,complete,3,menus.lsrk shapes.lsrk bindings.lsrk view.lsrk dispatch.lsrk,Placement and chord grammar including DEL and Meta+backtick. Paired vectors guard DEL and reserved Space chords and three-digit function keys. Dialog shapes and defaults
 contract/lower/src/popover_surface.rs,83,src,complete,3,popover_surface.lsrk view.lsrk dispatch.lsrk,Class-arm defaults and reserved name including the malformed-arm panic
 contract/lower/src/tips.rs,51,src,complete,3,tips.lsrk view.lsrk dispatch.lsrk,Refusals and request for the symbol producer

@@ -1359,3 +1359,83 @@ kernel.lsrk	86	1	and	or	refused	4	if tag!=2 and tag!=3: return 0xffffffff
 kernel.lsrk	86	1	!=	==	refused	6	if tag!=2 and tag!=3: return 0xffffffff
 kernel.lsrk	90	1	n!=0	false	refused	5	if n!=0: list=ks_shadow_link(kind: tag-1, text: paint.take(n), edit rows: rows.as_mut_slice())
 kernel.lsrk	90	1	n!=0	true	refused	4	if n!=0: list=ks_shadow_link(kind: tag-1, text: paint.take(n), edit rows: rows.as_mut_slice())
+written.lsrk	9	1	==	!=	refused	4	return cl_params_word(c) or c==35
+written.lsrk	16	1	false	true	refused	4	var parent=false
+written.lsrk	24	1	false	true	refused	3	if tag!=1 or wire.read_u32_le(p+16)!=n-20: return false
+written.lsrk	27	1	tag==11 and not parent	false	refused	3	if tag==11 and not parent: return false
+written.lsrk	27	1	and	or	refused	3	if tag==11 and not parent: return false
+written.lsrk	27	1	not	(removed)	refused	3	if tag==11 and not parent: return false
+written.lsrk	30	1	and	or	refused	4	if tag!=4 and tag!=6: return false
+written.lsrk	30	1	!=	==	refused	3	if tag!=4 and tag!=6: return false
+written.lsrk	32	1	size>n-20 or n-20-size<4	false	refused	3	if size>n-20 or n-20-size<4: return false
+written.lsrk	32	1	false	true	refused	3	if size>n-20 or n-20-size<4: return false
+written.lsrk	35	1	or	and	refused	3	if end-v<8 or wire.read_u32_le(v+4)!=end-v-8: return false
+written.lsrk	35	1	end-v<8 or wire.read_u32_le(v+4)!=end-v-8	false	refused	3	if end-v<8 or wire.read_u32_le(v+4)!=end-v-8: return false
+written.lsrk	35	1	end-v<8 or wire.read_u32_le(v+4)!=end-v-8	true	refused	3	if end-v<8 or wire.read_u32_le(v+4)!=end-v-8: return false
+written.lsrk	45	1	<	<=	refused	0	for i in 0..<data.len: marks[i]=0
+written.lsrk	49	1	<	<=	refused	4	while p<data.len:
+written.lsrk	51	1	tag!=11	false	refused	3	if tag!=11:
+written.lsrk	56	1	tag==6	true	refused	3	if tag==6:
+written.lsrk	63	1	not	(removed)	refused	3	if not cl_params_range_byte(data[i]):
+written.lsrk	71	1	owner!=CL_NONE	true	refused	3	if owner!=CL_NONE:
+written.lsrk	71	1	!=	==	refused	3	if owner!=CL_NONE:
+written.lsrk	83	1	<	<=	refused	0	for id in 0..<defaults.len:
+written.lsrk	88	1	false	true	refused	3	if first>mid or mid>limit or limit>fields.len: return false
+written.lsrk	94	1	>	>=	refused	3	if spec.status==2 or spec.status>3 or not specs.push(spec): return false
+written.lsrk	94	1	or	and	refused	3	if spec.status==2 or spec.status>3 or not specs.push(spec): return false
+written.lsrk	109	1	==	!=	refused	3	if status==0:
+written.lsrk	118	1	triples.len-count<3	true	refused	3	if triples.len-count<3: return false
+written.lsrk	124	1	i<end	false	refused	4	while i<end:
+written.lsrk	129	1	and	or	refused	3	while i<end and cl_params_range_byte(data[i]): i+=1
+written.lsrk	129	1	<	<=	refused	4	while i<end and cl_params_range_byte(data[i]): i+=1
+written.lsrk	136	1	not cl_range_line(edit lines:, edit values:, generation: 1, index:, spec:, words: words.take(n), rows: triples.take(count), marks:)	false	refused	4	if not cl_range_line(edit lines:, edit values:, generation: 1, index:, spec:, words: words.take(n), rows: triples.take(count), marks:): return false
+written.lsrk	138	1	and	or	refused	3	if status!=1 and status!=3: return false
+written.lsrk	141	1	true	false	refused	3	return true
+written.lsrk	149	1	<	<=	SURVIVED	4	if state.len!=6 or data.len<4 or meta.len%5!=0 or defaults.len!=meta.len/5 or reply>2: return CL_NONE
+written.lsrk	153	1	reply==0	false	refused	3	if reply==0:
+written.lsrk	154	1	serial!=0 or state[0]!=0 or not cl_params_range_wire(wire)	true	refused	3	if serial!=0 or state[0]!=0 or not cl_params_range_wire(wire): return CL_NONE
+written.lsrk	157	1	"forma_design_merge(edit book:, s: wire, home: b"""", source: 0, band: 0, edit dst: data)!=0"	true	refused	3	"if forma_design_merge(edit book:, s: wire, home: b"""", source: 0, band: 0, edit dst: data)!=0: return CL_NONE"
+written.lsrk	158	1	not cl_params_range_graph(data: data.take(book.end), bindings:, resolver:, slots:, edit ids:, edit edges:, edit marks:)	false	refused	4	if not cl_params_range_graph(data: data.take(book.end), bindings:, resolver:, slots:, edit ids:, edit edges:, edit marks:): return CL_NONE
+written.lsrk	168	1	==	!=	refused	3	if not cl_range_reply(edit state: cursor, generation: 1, serial:, folded: reply==1): return CL_NONE
+written.lsrk	173	1	not cl_params_range_specs(meta:, fields:, file:, present:, edit defaults:, edit why:, edit specs:)	true	refused	4	if not cl_params_range_specs(meta:, fields:, file:, present:, edit defaults:, edit why:, edit specs:): return CL_NONE
+written.lsrk	173	1	not	(removed)	refused	3	if not cl_params_range_specs(meta:, fields:, file:, present:, edit defaults:, edit why:, edit specs:): return CL_NONE
+metadata.lsrk	20	1	!=	==	refused	5	"if p!=0: n=cl_put(edit dst:, pos: n, part: b"", "")"
+metadata.lsrk	20	1	p!=0	false	refused	4	"if p!=0: n=cl_put(edit dst:, pos: n, part: b"", "")"
+metadata.lsrk	32	1	or	and	refused	5	if rows.len<8 or not cl_params_table(declared) or not cl_params_table(attrs): return CL_NONE
+metadata.lsrk	32	1	not	(removed)	refused	5	if rows.len<8 or not cl_params_table(declared) or not cl_params_table(attrs): return CL_NONE
+metadata.lsrk	32	1	<	<=	refused	5	if rows.len<8 or not cl_params_table(declared) or not cl_params_table(attrs): return CL_NONE
+metadata.lsrk	32	1	rows.len<8 or not cl_params_table(declared) or not cl_params_table(attrs)	true	refused	5	if rows.len<8 or not cl_params_table(declared) or not cl_params_table(attrs): return CL_NONE
+metadata.lsrk	32	1	rows.len<8 or not cl_params_table(declared) or not cl_params_table(attrs)	false	refused	4	if rows.len<8 or not cl_params_table(declared) or not cl_params_table(attrs): return CL_NONE
+metadata.lsrk	33	1	==	!=	refused	4	if bounded and attrs.len==0: return CL_NONE
+metadata.lsrk	37	1	==	!=	refused	6	if end==CL_NONE: return CL_NONE
+metadata.lsrk	37	1	end==CL_NONE	false	refused	6	if end==CL_NONE: return CL_NONE
+metadata.lsrk	37	1	end==CL_NONE	true	refused	4	if end==CL_NONE: return CL_NONE
+metadata.lsrk	40	1	n==CL_NONE	false	refused	5	if n==CL_NONE: return CL_NONE
+metadata.lsrk	40	1	==	!=	refused	5	if n==CL_NONE: return CL_NONE
+metadata.lsrk	40	1	n==CL_NONE	true	refused	5	if n==CL_NONE: return CL_NONE
+metadata.lsrk	43	1	full==CL_NONE	false	refused	5	if full==CL_NONE: return CL_NONE
+metadata.lsrk	53	1	count==CL_NONE	true	refused	5	if count==CL_NONE: return CL_NONE
+metadata.lsrk	60	1	false	true	refused	5	if cl_params_lookup(data: declared, key:, prefix: false).end==0:
+metadata.lsrk	60	1	==	!=	refused	5	if cl_params_lookup(data: declared, key:, prefix: false).end==0:
+metadata.lsrk	60	1	cl_params_lookup(data: declared, key:, prefix: false).end==0	false	refused	4	if cl_params_lookup(data: declared, key:, prefix: false).end==0:
+metadata.lsrk	66	1	==	!=	refused	5	if n==CL_NONE: return CL_NONE
+metadata.lsrk	66	1	n==CL_NONE	true	refused	5	if n==CL_NONE: return CL_NONE
+metadata.lsrk	68	1	token==CL_NONE	true	refused	5	if token==CL_NONE: return CL_NONE
+metadata.lsrk	68	1	==	!=	refused	5	if token==CL_NONE: return CL_NONE
+metadata.lsrk	75	1	<	<=	refused	0	for i in 0..<missing:
+metadata.lsrk	76	1	rows.len-r<3	true	refused	4	if rows.len-r<3: return CL_NONE
+metadata.lsrk	79	1	n==CL_NONE	false	refused	5	if n==CL_NONE: return CL_NONE
+metadata.lsrk	79	1	==	!=	refused	5	if n==CL_NONE: return CL_NONE
+metadata.lsrk	88	1	start>rows.len	false	refused	5	if start>rows.len: return CL_NONE
+metadata.lsrk	92	1	at<attrs.len	false	refused	4	while at<attrs.len:
+metadata.lsrk	92	1	<	<=	refused	4	while at<attrs.len:
+metadata.lsrk	93	1	rows.len-r<3	true	refused	5	if rows.len-r<3: return CL_NONE
+metadata.lsrk	93	1	rows.len-r<3	false	refused	5	if rows.len-r<3: return CL_NONE
+metadata.lsrk	98	1	and	or	refused	4	if at==0 and bounded:
+metadata.lsrk	98	1	at==0 and bounded	false	refused	5	if at==0 and bounded:
+metadata.lsrk	104	1	!=	==	refused	6	else if cl_params_ordinal(list: CL_PARAMS_META_KEYS, key: k)!=CL_NONE:
+metadata.lsrk	104	1	cl_params_ordinal(list: CL_PARAMS_META_KEYS, key: k)!=CL_NONE	false	refused	5	else if cl_params_ordinal(list: CL_PARAMS_META_KEYS, key: k)!=CL_NONE:
+metadata.lsrk	104	1	cl_params_ordinal(list: CL_PARAMS_META_KEYS, key: k)!=CL_NONE	true	refused	5	else if cl_params_ordinal(list: CL_PARAMS_META_KEYS, key: k)!=CL_NONE:
+metadata.lsrk	118	1	n==CL_NONE	false	refused	5	if n==CL_NONE: return CL_NONE
+metadata.lsrk	118	1	==	!=	refused	5	if n==CL_NONE: return CL_NONE
+metadata.lsrk	118	1	n==CL_NONE	true	refused	5	if n==CL_NONE: return CL_NONE

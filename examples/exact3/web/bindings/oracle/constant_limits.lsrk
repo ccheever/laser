@@ -2,8 +2,8 @@
 @export_abi
 pub fn web_bindings_constant_scratch() -> bool:
 	facets fuel
-	if web_bindings_nan(a: CE_NAN, b: 0x7ff0000000000001)!=0x7ff8000000000001: return false
-	if web_bindings_nan(a: 1, b: CE_INF)!=0: return false
+	if web_bindings_nan(arm: 1, op: 15, a: CE_NAN, b: 0x7ff0000000000001)!=0x7ff8000000000001: return false
+	if web_bindings_nan(arm: 1, op: 15, a: 1, b: CE_INF)!=0: return false
 	var plan: FixedArray[u8,28]=fixed_new()
 	var rows: FixedArray[u32,6]=fixed_new()
 	rows[1]=6
@@ -32,8 +32,22 @@ pub fn web_bindings_constant_scratch() -> bool:
 	var text: FixedArray[u8,32]=fixed_new()
 	var schema: FixedArray[u8,32]=fixed_new()
 	var dst: FixedArray[u8,1]=fixed_new()
-	let size=web_bindings_constant(code:, plan: plan.as_slice(), rows: rows.as_slice(), edit memo: memo.as_mut_slice(), edit steps: steps.as_mut_slice(), edit mem: mem.as_mut_slice(), edit heap: heap.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit aux: aux.as_mut_slice(), edit text: text.as_mut_slice(), edit schema: schema.as_mut_slice(), edit dst: dst.as_mut_slice())
-	return size==1 and dst[0]==3 and memo[1]==1
+	let size=web_bindings_constant(arm: 1, code:, plan: plan.as_slice(), rows: rows.as_slice(), edit memo: memo.as_mut_slice(), edit steps: steps.as_mut_slice(), edit mem: mem.as_mut_slice(), edit heap: heap.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit aux: aux.as_mut_slice(), edit text: text.as_mut_slice(), edit schema: schema.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if size!=1 or dst[0]!=3 or memo[1]!=1: return false
+	// A Unit in the final slot must be recomputed. The second memo
+	// points one byte farther into the append-only cache.
+	let unit=b"\x06\x00\x00\x00\x00\x06\x00\x00\x00\x00\x28\x04\x28"
+	if web_bindings_constant(arm: 1, code: unit, plan: plan.as_slice(), rows: rows.as_slice(), edit memo: memo.as_mut_slice(), edit steps: steps.as_mut_slice(), edit mem: mem.as_mut_slice(), edit heap: heap.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit aux: aux.as_mut_slice(), edit text: text.as_mut_slice(), edit schema: schema.as_mut_slice(), edit dst: dst.as_mut_slice())!=1 or dst[0]!=4 or memo[1]!=2: return false
+	// A Unit in a derive is settled and its original offset is reused.
+	plan[4]=0
+	plan[8]=1
+	let derive=b"\x07\x00\x00\x00\x00\x07\x00\x00\x00\x00\x28\x04\x28"
+	if web_bindings_constant(arm: 1, code: derive, plan: plan.as_slice(), rows: rows.as_slice(), edit memo: memo.as_mut_slice(), edit steps: steps.as_mut_slice(), edit mem: mem.as_mut_slice(), edit heap: heap.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit aux: aux.as_mut_slice(), edit text: text.as_mut_slice(), edit schema: schema.as_mut_slice(), edit dst: dst.as_mut_slice())!=1 or dst[0]!=4 or memo[1]!=1: return false
+	// Field and Pop start distinct admitted opcode intervals.
+	if web_bindings_constant_allowed(op: 11, arg: 0): return false
+	if not web_bindings_constant_allowed(op: 12, arg: 0): return false
+	if web_bindings_constant_allowed(op: 35, arg: 0): return false
+	return web_bindings_constant_allowed(op: 36, arg: 0)
 
 pub fn test_web_bindings_constant_scratch() -> bool:
 	facets fuel

@@ -2,9 +2,9 @@ rust_path,rust_lines,kind,status,rung,k_paths,notes
 android/hybrid/src/video.rs,165,src,complete,2,tails.lsrk publish.lsrk vectors.lsrk ../shared/nodes.lsrk ../shared/nodes_api.lsrk,K indexes all event keys and owns EXVD reading writing and the retained live set. Rust converts borrowed rows.
 android/hybrid/src/vectors.rs,308,src,complete,2,tails.lsrk vectors.lsrk publish.lsrk ../shared/nodes.lsrk ../shared/nodes_api.lsrk,K indexes snapshot keys and walks and sorts overrides and owns EXVC read write and membership. Rust lends scene rows.
 android/hybrid/src/symbols.rs,95,src,complete,2,symbols.lsrk,K reads Material and inline icons through schema and SVG providers and writes all commands.
-android/hybrid/src/transforms.rs,201,src,partial,2,tails.lsrk publish.lsrk transforms.lsrk ../shared/nodes.lsrk ../shared/nodes_api.lsrk,K owns transform membership and encoding and href actions. Engine and dialog calls remain Rust.
-android/hybrid/tests/image_placeholder.rs,74,test,untouched,0,,Kotlin source and session image paint assertions lack media entry replay.
-android/hybrid/tests/video.rs,611,test,partial,0,,Activated video mounts and retirements replay. Plan admission and source checks stay Rust.
-android/hybrid/tests/vectors.rs,205,test,partial,0,,Activated EXVC frames replay. Plan admission and absent-feature cases stay Rust.
-android/hybrid/tests/symbols.rs,310,test,partial,0,,Both tests drive K. The complete portable and Apple application compilation inputs stay Rust.
-android/hybrid/tests/transforms_href.rs,585,test,partial,0,,Active EXTF and href outcomes replay. The omitted-feature and Kotlin checks stay Rust.
+android/hybrid/src/transforms.rs,201,src,complete,2,tails.lsrk publish.lsrk transforms.lsrk ../shared/nodes.lsrk ../shared/nodes_api.lsrk,K owns EXTF and href sequencing including identity and epoch checks. The host executes requested engine and dialog effects.
+android/hybrid/tests/image_placeholder.rs,74,test,replayed,2,oracle/contracts/queries.lsrk ../vendor/base/text.lsrk ../delta/rows.lsrk,Both cases. K checks the source search spans and delta paint consumes the transparent and authored backgrounds.
+android/hybrid/tests/video.rs,611,test,replayed,2,tails.lsrk publish.lsrk oracle/replay.lsrk oracle/contracts/queries.lsrk ../session/boot.lsrk ../delta/rows.lsrk,All eight cases including the unlinked session gate. Extra K replay covers audio and controls admission and non-video source contracts.
+android/hybrid/tests/vectors.rs,205,test,replayed,2,tails.lsrk publish.lsrk vectors.lsrk oracle/contracts/queries.lsrk ../session/boot.lsrk,All three cases including the unlinked build and the plain plan and source queries.
+android/hybrid/tests/symbols.rs,310,test,replayed,2,symbols.lsrk oracle/replay.lsrk,Both cases call K with Apple and portable publication inputs. The provider compiles the original application.
+android/hybrid/tests/transforms_href.rs,585,test,replayed,2,tails.lsrk publish.lsrk transforms.lsrk oracle/replay.lsrk oracle/contracts/queries.lsrk,All six cases including transforms without hrefs. Additional K queries check source and plan predicates.

@@ -1,0 +1,103 @@
+// The caller transports the registered layout, including the actual
+// constructor's clone policy. Only saved kinds can supply run budgets.
+@export_abi
+pub fn gc_schema_kind(id, stride: u64, rows, class, owned, drops, codec: u32, layout: Slice[u64]) -> GsRegistration:
+	var item=gs_kind_empty()
+	if layout.len!=3 or class!=0: return item
+	if not gs_kind_install(edit item:, id:, stride:, rows:, class:, owned:, drops:, codec:, layout:): return gs_kind_empty()
+	return item
+
+// Decode one registered value. Preserve the reader's error even when
+// the destination contains a successfully written prefix.
+fn gc_schema_transfer(graph: GdsGraph, words: Slice[u64], shape, start: u32, src: Slice[u8], edit dst: Slice[u8]) -> GdsCursor:
+	facets no_gc, fuel
+	var read_stack: FixedArray[u32, 264]=fixed_new()
+	var write_stack: FixedArray[u32, 264]=fixed_new()
+	var c=gds_read_begin(graph:, words:, shape:, start:)
+	var w=gds_write_begin(graph:, words:, shape:, start:)
+	while true:
+		let e=gds_read_next(graph:, words:, edit c:, src:, edit stack: read_stack.as_mut_slice())
+		if e.kind==5: return c
+		if e.kind==0:
+			if w.done!=1 or c.pos!=w.pos: c.code=9
+			return c
+		var ok=false
+		if e.kind==1: ok=gds_write_number(graph:, words:, edit w:, edit stack: write_stack.as_mut_slice(), edit dst:, bits: e.bits)
+		if e.kind==2:
+			ok=gds_write_text(graph:, words:, edit w:, edit stack: write_stack.as_mut_slice(), edit dst:, text: src.tail(e.at+4).take(e.len))
+		if e.kind==3:
+			var size=e.len
+			if e.shape==17: size=e.variant
+			ok=gds_write_open(graph:, words:, edit w:, edit stack: write_stack.as_mut_slice(), edit dst:, n: size)
+		if e.kind==4: ok=gds_write_close(graph:, words:, edit w:, edit stack: write_stack.as_mut_slice())
+		if not ok:
+			c.code=w.code
+			return c
+	return c
+
+record GcSchemaDecoded:
+	code: u32
+	at: u32
+	why: u32
+	tag: u32
+	ty: u64
+	written: u32
+
+// A closed registration whose entire codec is declared by the graph.
+// Stage page-relative spans into private canonical bytes. The ABI returns
+// a published length only after installation and verification of the run.
+@export_abi
+pub fn gc_schema_declared(wire: Slice[u8], marks: Slice[u32], src: Slice[u8], id, stride: u64, layout: Slice[u64], count: u32, edit words: Slice[u64], edit dst: Slice[u8]) -> GcSchemaDecoded:
+	facets no_gc, fuel
+	var result=GcSchemaDecoded(code: 9, at: 0, why: 0, tag: 0, ty: 0, written: 0)
+	let kind=gc_schema_kind(id:, stride:, rows: 64, class: 0, owned: 0, drops: 0, codec: 1, layout:)
+	if kind.rows==0 or dst.len<src.len: return result
+	var graph=gds_graph()
+	var meta: FixedArray[u8, 1]=fixed_new()
+	let s=gds_shape_declare(edit graph:, edit words:, edit bytes: meta.as_mut_slice(), wire:, names: b"", types: b"", defaults: b"", retired: marks.take(0), marks:)
+	if s.code!=0:
+		result.code=10
+		return result
+	var pages: Arena[GsColumnPage]=arena_new(0)
+	var values: Arena[GsColumnValue]=arena_new(0)
+	var journal: Arena[GsStagedRow]=arena_new(0)
+	var batch=gs_stage_begin(owner: id, count:)
+	var pos: u32=0
+	for i in 0..<count:
+		let page=i/64
+		let row=i%64
+		if row==0:
+			if gs_column_allocate(edit pages:, edit values:, column: 0, page:, rows: kind.rows, kind: kind.id, version: 0, limit: 4294967295)!=page: return result
+		let c=gc_schema_transfer(graph:, words:, shape: s.shape, start: pos, src:, edit dst:)
+		if c.code!=0:
+			if not gs_stage_rollback(edit state: batch, owner: id, edit journal:): return result
+			result.code=c.code
+			result.at=c.at
+			result.why=c.why
+			result.ty=c.ty
+			result.tag=c.tag
+			if c.code==6:
+				result.ty=as_u64(c.at)
+				result.tag=c.why
+			if c.code==2 and c.why==12: result.why=6
+			return result
+		var value=gs_column_zero()
+		value.present=1
+		value.start=pos
+		value.length=c.pos-pos
+		if not gs_stage_put(state: batch, owner: id, edit journal:, registration: kind, page: pages.at(page), id: page, row:, ordinal: i, value:, consumed: c.pos-pos, length: value.length): return result
+		pos=c.pos
+	if pos!=src.len:
+		if not gs_stage_rollback(edit state: batch, owner: id, edit journal:): return result
+		result.code=2
+		result.why=5
+		if count==0: result.why=7
+		result.at=pos
+		return result
+	if not gs_stage_install(edit state: batch, owner: id, edit journal:, edit pages:, edit values:): return result
+	for i in 0..<count:
+		let value=values.at(i)
+		if value.present==0 or value.start!=result.written: return result
+		result.written+=value.length
+	result.code=0
+	return result

@@ -6,6 +6,47 @@ from pathlib import Path
 native={'apple_snapshot_'+s for s in ('inert','title','next','visit','visit_reorders','finish','base','measure')}
 native.update(('scene_sparse_update','apple_snapshot_pixels'))
 
+# An adapter port cannot silently disappear from the measurements.
+default={'apple_snapshot_'+s for s in (
+    'apply','entries','extent','has_modal','install','list','mask','message',
+    'ordinal','parent','place','presentation','render','tables','uikit')}
+owner_calls={'branches_stage','branches_span'}
+
+def inventory(installed):
+    called=set(re.findall(r'\bk::((?:apple_snapshot_|scene_sparse_)\w+)\(',installed))
+    methods=set(re.findall(r'\.0\.(stage|span)\(',installed))
+    called.update('branches_'+name for name in methods)
+    required=default|native|owner_calls
+    if called!=required:
+        raise ValueError(f'K binding inventory: missing {sorted(required-called)}, unexpected {sorted(called-required)}')
+    return methods
+
+def preflight(root,src,work,record):
+    import overlay,shutil,tempfile
+    with tempfile.TemporaryDirectory(dir=work) as tmp:
+        tree=Path(tmp)
+        folder=tree/'apple/src'
+        folder.mkdir(parents=True)
+        for name in ('snapshot.rs','observation.rs'):
+            shutil.copyfile(src/'apple/src'/name,folder/name)
+        overlay.install(root,tree,work)
+        installed=(folder/'snapshot.rs').read_text()+'\n'+(folder/'observation.rs').read_text()
+    inventory(installed)
+    # F1 substitutes the actual stock Rust parent function, before Cargo runs.
+    def parent(text):
+        start=text.index('pub unsafe extern "C" fn exact_snapshot_parent(')
+        return text[start:text.index('\n}',start)+2]
+    original=parent((src/'apple/src/snapshot.rs').read_text())
+    fault=installed.replace(parent(installed),original)
+    try:
+        inventory(fault)
+    except ValueError as err:
+        assert str(err)=="K binding inventory: missing ['apple_snapshot_parent'], unexpected []",err
+        record['inventory']={'F1':str(err),'default':sorted(default|owner_calls),'native':sorted(native)}
+        print('F1 refused:',err,flush=True)
+    else:
+        raise AssertionError('stock parent substitution escaped the binding inventory')
+
 def instrument(work, tree, profile=False):
     driver=tree/'apple/examples'/('shot_native.rs' if profile else 'shot_vectors.rs')
     # Delay publication when the injected entry will return the Rust transcript.
@@ -16,9 +57,8 @@ macro_rules! println {
 """+driver.read_text())
     fallback=Path('oracle/fallback.rs').read_text()
     installed='\n'.join((tree/'apple/src'/name).read_text() for name in ('snapshot.rs','observation.rs'))
-    called=set(re.findall(r'\bk::((?:apple_snapshot_|scene_sparse_)\w+)\(',installed))
-    assert native <= called, native-called
-    selected=sorted(native if profile else called-native)
+    methods=inventory(installed)
+    selected=sorted(native if profile else default)
     src=work/'abi/shot.rs'
     lines=[]
     current=None
@@ -40,7 +80,7 @@ macro_rules! println {
     if not profile:
         owner=work/'branchesabi/branches.rs'
         text=owner.read_text()
-        for method in sorted(set(re.findall(r'\.0\.(stage|span)\(',installed))):
+        for method in sorted(methods):
             label='branches_'+method
             selected.append(label)
             start=text.index('    pub fn r#'+method+'(')
@@ -56,6 +96,7 @@ macro_rules! println {
         if std::env::var("SHOT_REPLACE").as_deref()==Ok("{label}") {{ return Ok({'!out' if method=='stage' else 'if out==0 {1} else {0}'}); }}
         Ok(out)"""+text[b:]
         owner.write_text(text+fallback)
+    assert set(selected)==(native if profile else default|owner_calls)
     return selected
 
 def check(binary,work,expected,record,selected):

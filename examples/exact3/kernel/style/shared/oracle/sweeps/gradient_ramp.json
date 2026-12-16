@@ -1,0 +1,24 @@
+{
+  "inputs": {
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "compiler": "831042dc085cfce907e04baa807a417e388d91a514e6abae69d55e71b9a39abe",
+    "vendor": "b8e72c4289392a4f47634f158b62312812fce1cc1bfbf65b7fc606f69d22e2cb",
+    "scripts": "adb636b5625bbde77b24675f4aa75e2b3c6f51789c690f1110d0698d2151c268",
+    "builder": "1b2835398efe56523212158011ab7e09c36cb831528244bc90d7418e030a8964",
+    "vectors": "37828aa664887fe5b1ef8d3337d09e4102c67dab1accae62cdea403b3ec85c09",
+    "source": "b84ad7120c971e4c64b13836b643549d3e1b627be30dc164cb8092273a6a7bad",
+    "records": "c28e7f293491ad0cfaa7c4f810c2e882fa9bc8afa0d23facba18a4fc4423af70",
+    "module": "8e59a42232d73cc018a44fa81d7448160adf671a2cb2f44873ecb6abeb45877b",
+    "client": "346620ee79ce7a7c81d9d53b138ea42f6c9f44b0897100ebb894b35c57ab6adf"
+  },
+  "trials": "0d85efa13c5b1d3f3bbd29265c23134cbf223be03704068b87ed63055757f617",
+  "result": {
+    "file": "linked/gradient_ramp.lsrk",
+    "seeded": "40",
+    "refused": "39",
+    "timeout": "0",
+    "survived": "1",
+    "refused_after_new_tests": "0",
+    "equivalent": "1"
+  }
+}

@@ -1,0 +1,102 @@
+// Return the text length or CL_NONE on capacity failure. A name and
+// tag are views into the checked generation. Codes 20..30 follow
+// cl_elements_gestures bit order.
+@export_abi
+pub fn cl_elements_message(code: u32,tag,name: Slice[u8],edit dst: Slice[u8]) -> u32:
+  facets fuel
+  if not cl_text(tag) or not cl_text(name): return CL_NONE
+  if code==1:
+    var p=cl_put(edit dst:,pos: 0,part: b"`")
+    p=cl_put(edit dst:,pos: p,part: name)
+    return cl_put(edit dst:,pos: p,part: b"` on an `image` in a paragraph's text: its box takes a length `width` and `height`, no percentage and no min or max size")
+  if code==2:
+    var p=cl_put(edit dst:,pos: 0,part: b"`vertical-align` aligns an `image` in a paragraph's text or a table cell's content, not `")
+    p=cl_put(edit dst:,pos: p,part: tag)
+    return cl_put(edit dst:,pos: p,part: b"`")
+  if code==3:
+    return cl_put(edit dst:,pos: 0,part: b"`color-scheme` on an inline `text` run: a run paints in its paragraph's scheme (LLP 1034 \xc2\xa78); set it on the paragraph or a box above")
+  if code==4:
+    return cl_put(edit dst:,pos: 0,part: b"`keyboardgeometrychange` belongs to the root `main`")
+  if code==5:
+    var p=cl_put(edit dst:,pos: 0,part: b"`")
+    p=cl_put(edit dst:,pos: p,part: name)
+    return cl_put(edit dst:,pos: p,part: b"` belongs to the navigation root (the first root, with navigationKey)")
+  if code==6:
+    return cl_put(edit dst:,pos: 0,part: b"a state part on a run inside a paragraph: a run's press, hover and focus are its paragraph's; put the part on the paragraph or make the run a box (LLP 1121 D8)")
+  if code==7:
+    var p=cl_put(edit dst:,pos: 0,part: b"unknown attribute `")
+    p=cl_put(edit dst:,pos: p,part: name)
+    return cl_put(edit dst:,pos: p,part: b"`: the press's opacity is `opacity` in an `:active` part (LLP 1121 D8), or `-exact-press-opacity`, a share of the node's own (LLP 1061 D7)")
+  if code==8:
+    return cl_put(edit dst:,pos: 0,part: b"`scroll` takes `document` or `document=(\xe2\x80\xa6)`, not both")
+  if code==9:
+    return cl_put(edit dst:,pos: 0,part: b"`scroll` takes one word, `document`: `scroll document`")
+  if code==10:
+    var p=cl_put(edit dst:,pos: 0,part: b"`")
+    p=cl_put(edit dst:,pos: p,part: tag)
+    return cl_put(edit dst:,pos: p,part: b"` takes no positional argument")
+  if code==11:
+    var p=cl_put(edit dst:,pos: 0,part: b"`")
+    p=cl_put(edit dst:,pos: p,part: tag)
+    return cl_put(edit dst:,pos: p,part: b"` takes at most one positional argument")
+  if code==12:
+    return cl_put(edit dst:,pos: 0,part: b"`appearance=\x22textfield\x22` is for a text field (an `input`, a `textarea`): it drops a number input's stepper and changes nothing else. Write `\x22auto\x22` or `\x22none\x22` here")
+  if code==14:
+    var p=cl_put(edit dst:,pos: 0,part: b"`")
+    p=cl_put(edit dst:,pos: p,part: name)
+    p=cl_put(edit dst:,pos: p,part: b"` on `")
+    p=cl_put(edit dst:,pos: p,part: tag)
+    p=cl_put(edit dst:,pos: p,part: b"`: the web draws a slop as a pseudo-element, which a replaced element has none of. Put it on the box or button that holds the `")
+    p=cl_put(edit dst:,pos: p,part: tag)
+    return cl_put(edit dst:,pos: p,part: b"`")
+  if code==15:
+    var p=cl_put(edit dst:,pos: 0,part: b"`")
+    p=cl_put(edit dst:,pos: p,part: tag)
+    return cl_put(edit dst:,pos: p,part: b"` cannot hold children")
+  if code==16:
+    var p=cl_put(edit dst:,pos: 0,part: b"`")
+    p=cl_put(edit dst:,pos: p,part: name)
+    return cl_put(edit dst:,pos: p,part: b"`: a multi-column `text` holds no `image` in its text")
+  if code==17:
+    return cl_put(edit dst:,pos: 0,part: b"a text paragraph holds `text`, `strong`, `em` or `time` runs and `image`s")
+  if code==18:
+    return cl_put(edit dst:,pos: 0,part: b"this holds `text`, `strong`, `em` or `time` runs; an `image` is the child of a `text` paragraph that holds runs alone")
+  if code==20:
+    return cl_put(edit dst:,pos: 0,part: b"`transformgeometry` without `transformrelease`: a transform drag needs both (the page's geometry and the release), or it never starts; add `transformrelease=`")
+  if code==21:
+    return cl_put(edit dst:,pos: 0,part: b"`transformrelease` without `transformgeometry`: a transform drag needs both (the page's geometry and the release), or it never starts; add `transformgeometry=`")
+  if code==22:
+    return cl_put(edit dst:,pos: 0,part: b"`swiperight` does not match this element's `gesture` declaration (requires `swipe(right|both, ...)`)")
+  if code==23:
+    return cl_put(edit dst:,pos: 0,part: b"`swipeleft` does not match this element's `gesture` declaration (requires `swipe(left|both, ...)`)")
+  if code==24:
+    return cl_put(edit dst:,pos: 0,part: b"`detentrelease` does not match this element's `gesture` declaration (requires `detents(translate, ...)`)")
+  if code==25:
+    return cl_put(edit dst:,pos: 0,part: b"`heightrelease` does not match this element's `gesture` declaration (requires `detents(height, ...) or height-drag(...)`)")
+  if code==26:
+    return cl_put(edit dst:,pos: 0,part: b"`transformrelease` does not match this element's `gesture` declaration (requires `photo-transform(...)`)")
+  if code==27:
+    return cl_put(edit dst:,pos: 0,part: b"`dblclick` does not match this element's `gesture` declaration (requires `tap(taps=2)`)")
+  if code==28:
+    return cl_put(edit dst:,pos: 0,part: b"`longpress` does not match this element's `gesture` declaration (requires `long-press(...)`)")
+  if code==29:
+    return cl_put(edit dst:,pos: 0,part: b"`panrelease` does not match this element's `gesture` declaration (requires `pan(...)`)")
+  if code==30:
+    return cl_put(edit dst:,pos: 0,part: b"`pan` cannot be combined with `gesture=\x22detents(...)\x22` on the same element; use `detentrelease=` instead")
+  return CL_NONE
+
+@export_abi
+pub fn cl_elements_event(code: u32,edit dst: Slice[u8]) -> u32:
+  facets fuel
+  if code==20: return cl_put(edit dst:,pos: 0,part: b"transformgeometry")
+  if code==21: return cl_put(edit dst:,pos: 0,part: b"transformrelease")
+  if code==22: return cl_put(edit dst:,pos: 0,part: b"swiperight")
+  if code==23: return cl_put(edit dst:,pos: 0,part: b"swipeleft")
+  if code==24: return cl_put(edit dst:,pos: 0,part: b"detentrelease")
+  if code==25: return cl_put(edit dst:,pos: 0,part: b"heightrelease")
+  if code==26: return cl_put(edit dst:,pos: 0,part: b"transformrelease")
+  if code==27: return cl_put(edit dst:,pos: 0,part: b"dblclick")
+  if code==28: return cl_put(edit dst:,pos: 0,part: b"longpress")
+  if code==29: return cl_put(edit dst:,pos: 0,part: b"panrelease")
+  if code==30: return cl_put(edit dst:,pos: 0,part: b"pan")
+  return CL_NONE

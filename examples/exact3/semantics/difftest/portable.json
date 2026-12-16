@@ -5,6 +5,10 @@
   "checks": {
     "joined": 0,
     "category_sample": 0,
+    "record_sample": 0,
+    "driver_sample": 0,
+    "trial_sample": 0,
+    "digest_sample": 0,
     "generate": 0,
     "driver": 0,
     "scripts": 0,
@@ -67,6 +71,7 @@
   "order": [
     "vendor/plan/types.lsrk",
     "vendor/engine/core/shared/style.lsrk",
+    "vendor/engine/core/shared/journal.lsrk",
     "vendor/engine/core/types.lsrk",
     "lead/rng.lsrk",
     "lead/state_path.lsrk",
@@ -81,6 +86,8 @@
     "scripts/script.lsrk",
     "properties/steps.lsrk",
     "semantics/trials.lsrk",
+    "vendor/base/digest.lsrk",
+    "compare/digest_piece.lsrk",
     "compare/compare.lsrk",
     "compare/shrink.lsrk",
     "compare/property_corpus.lsrk",
@@ -89,6 +96,7 @@
     "compare/batch.lsrk",
     "compare/corpus.lsrk",
     "compare/record.lsrk",
+    "compare/stream.lsrk",
     "validation/verdict.lsrk",
     "vendor/num/records.lsrk",
     "vendor/num/decimal.lsrk",
@@ -98,15 +106,16 @@
     "vendor/num/utf8.lsrk",
     "vendor/num/js.lsrk",
     "verification/checks.lsrk",
-    "commands/options.lsrk"
+    "commands/options.lsrk",
+    "commands/trials.lsrk"
   ],
-  "source_sha256": "87d3390eb1af1598a8af5fd456d17907e56427f9bb641e3972b72526576ff616",
+  "source_sha256": "199702cbbbfd970dc1e42a1f0988a17b9b761a4950f67409cc49e8c537e4785e",
   "native": {
-    "approved": 2156,
-    "residual": 1632
+    "approved": 2324,
+    "residual": 1671
   },
   "wasm32": {
-    "approved": 2156,
-    "residual": 1632
+    "approved": 2324,
+    "residual": 1671
   }
 }

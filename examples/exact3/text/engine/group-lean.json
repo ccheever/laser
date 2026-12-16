@@ -5,12 +5,12 @@
     "flow": {
       "lean": {
         "native64": {
-          "approved": 119,
-          "residual": 66
+          "approved": 150,
+          "residual": 73
         },
         "wasm32": {
-          "approved": 119,
-          "residual": 66
+          "approved": 150,
+          "residual": 73
         },
         "sibling": {
           "approved": 79,
@@ -18,12 +18,12 @@
         },
         "byte_queries": 9668,
         "owner": {
-          "approved": 285,
-          "residual": 202
+          "approved": 361,
+          "residual": 209
         },
         "store": {
-          "approved": 205,
-          "residual": 95,
+          "approved": 328,
+          "residual": 113,
           "retirement_traces": 6
         },
         "cancellations": 11,
@@ -60,8 +60,8 @@
         "$LASER build index_cases.lsrk --target=wasm32 --lean --release -o replay.wasm",
         "node $ENGINE/oracle/wasm.mjs"
       ],
-      "wasm": 33,
-      "passed_per_arm": 223,
+      "wasm": 34,
+      "passed_per_arm": 238,
       "vector_sha256": {
         "normal": "4193949a28aec3f1f1593b2e5c5609ca2d396c22501f8db78445f1a7e2d1a978",
         "modes": "628a42bbecd6f9529a5601b5590e5da4110fc77a6b6ed38037b13566adad50ce",
@@ -77,12 +77,22 @@
     "bidi": {
       "lean": {
         "native64": {
-          "approved": 289,
-          "residual": 299
+          "approved": 811,
+          "residual": 499
         },
         "wasm32": {
-          "approved": 289,
-          "residual": 299
+          "approved": 811,
+          "residual": 499
+        },
+        "owners": {
+          "direction": {
+            "approved": 845,
+            "residual": 505
+          },
+          "css": {
+            "approved": 886,
+            "residual": 505
+          }
         }
       },
       "commands": [
@@ -91,16 +101,19 @@
         "$LASER verify engine.lsrk --target=wasm32 --lean --json",
         "$LASER build engine.lsrk --target=wasm32 --lean --release -o engine.wasm",
         "$LASER build cases.lsrk --target=wasm32 --lean --release -o replay.wasm",
-        "node $ENGINE/oracle/wasm.mjs"
+        "node $ENGINE/bidi/oracle/wasm.mjs"
       ],
-      "wasm": 47,
-      "passed_per_arm": 47,
+      "wasm": 117,
+      "passed_per_arm": 117,
       "vector_sha256": {
         "classes": "3cc8be7f1f477df01b056185a4a87050ab38dc8f1a9f8bbecb3a7526be44791e",
         "seq": "ae8c6a941f6c00c1a5d8713fa3fb5b17d9b3c6fee1430f351845d4cbba0b0415",
         "css": "cda2e074a1fd915c3892f693968b0c2b25ea9b9530c653d1dc644103b8ee6aca",
-        "visual": "703b7f4a218fa69f20cfb92642f254bea05a7ce616d8ed21597621ad5c672c5e",
-        "embedding": "4ebe440820595b184432819916efd64e15599b77f798e6cb083510917f497afa"
+        "visual": "27d9960fb9bcfee9b8dc0fed6fa79086b8bbd3147c5ab3508d433e214d31b1db",
+        "embedding": "4ebe440820595b184432819916efd64e15599b77f798e6cb083510917f497afa",
+        "paragraph": "fcc7bf47ddc4bd6430c3b3a7d1e9e7bab402f021095de92d8c85828715e55098",
+        "tailor": "3abd4ee30fc9177a032a24dd5a0ea98a00f717a8b79fa5a04f6e62a8aabc73fd",
+        "projection": "58c5a42d09a430387ce17ed99b8b601ee2027ebb3ca17078e64949ccbbcccebf"
       }
     },
     "itemize": {

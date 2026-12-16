@@ -66,9 +66,22 @@ pub fn cases() {
         vec!["--has-clipboard-writer=absent.json", "copy.plan"],
         vec!["--font-stacks", "app.plan", "result"],
         vec!["--font-stacks", "result"],
+        vec!["--font-stacks", "-", "--HAS-IMAGES", "--tier2-text"],
+        vec!["--font-stacks", "fonts.plan", "result", "--images"],
+        vec!["--font-stacks", "app.plan", "result", "--tier2", "--images"],
         vec!["app.plan", "missing-dir/result"],
         vec!["--tier2-text", "--has-clock", "app.plan"],
     ];
+    for n in [2, 3, 5] {
+        let name = match n {
+            2 => "shared2.plan",
+            3 => "shared3.plan",
+            _ => "shared5.plan",
+        };
+        fs::write(name, super::shared_bindings::plan(n).encode()).unwrap();
+        runs.push(vec!["--has-tier2", name]);
+        runs.push(vec!["--tier2-text", name]);
+    }
     let mut all = queries.to_vec();
     all.push("app.plan");
     runs.push(all);

@@ -1,0 +1,3 @@
+// compile_entries tests for an empty widget list before opening a source.
+pub fn cli_snapshot_repro_widgets(manifest: u32) -> u32:
+	return cli_manifest_widgets(manifest)

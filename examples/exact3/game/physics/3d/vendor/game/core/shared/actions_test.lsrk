@@ -1,0 +1,174 @@
+from "payload.lsrk" import GcPayload, GcPayloadPool, GcPayloadCell, gc_payload_pool
+from "instance.lsrk" import GcInstanceKey, gc_instance_empty, gc_instance_order
+from "actions.lsrk" import GcActionRow, GcActionState, GcActionEdge, gc_actions_empty, gc_actions_register, gc_actions_find, gc_actions_begin, gc_actions_apply, gc_actions_fold, gc_actions_within, gc_actions_consume, gc_actions_finish, gc_actions_drop
+
+fn gc_actions_pack(row: GcActionRow, tick: u64) -> u64:
+	var value=as_u64(row.down)
+	value=value*2+as_u64(row.pressed)
+	value=value*2+as_u64(row.released)
+	value=value*2+as_u64(gc_actions_within(tick:, row:, window: 0))
+	value=value*2+as_u64(gc_actions_within(tick:, row:, window: 1))
+	return value*2+as_u64(gc_actions_within(tick:, row:, window: 60))
+
+@export_abi
+pub fn gc_actions_trace(src: Slice[u64], edit dst: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if src.len!=122 or dst.len!=180: return false
+	var state=gc_actions_empty()
+	var cells: Arena[GcPayloadCell]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	var pool=gc_payload_pool(limit: 4096)
+	var rows: Arena[GcActionRow]=arena_new(0)
+	var edges: Arena[GcActionEdge]=arena_new(0)
+	var keys: Arena[GcInstanceKey]=arena_new(0)
+	var raw: FixedArray[u8, 8]=fixed_new()
+	var pos: u32=0
+	for i in 0..<6:
+		let player=as_u8(src[pos])
+		let len=as_u32(src[pos+1])
+		pos+=2
+		if len>8: return false
+		for j in 0..<len: raw[j]=as_u8(src[pos+j])
+		pos+=len
+		var key=gc_instance_empty(namespace: 0, index: 0)
+		if state.count>rows.len or pool.used>pool.limit or pool.used>bytes.len: return false
+		if not gc_actions_register(edit state:, edit rows:, edit pool:, edit cells:, edit bytes:, player:, text: raw.as_slice().take(len), edit result: key): return false
+		if not keys.push(key): return false
+	if state.count!=6 or state.count>rows.len: return false
+	for i in 1..<6:
+		if gc_instance_order(edit cells:, edit bytes:, left: rows.at(i-1).name, right: rows.at(i).name)!=1: return false
+	for turn in 0..<12:
+		if pos>118: return false
+		let at=turn*15
+		let tick=src[pos]
+		let fold=src[pos+1]!=0
+		let consume=as_u32(src[pos+2])
+		let n=as_u32(src[pos+3])
+		pos+=4
+		if n>src.len-pos or state.count>rows.len: return false
+		gc_actions_begin(edit state:, edit rows:, tick:, fold:)
+		for i in 0..<n:
+			let e=as_u32(src[pos+i])
+			if e>=18 or state.count>rows.len or state.edges>edges.len: return false
+			if not gc_actions_apply(edit state:, edit rows:, edit edges:, name: keys.at(e/3), kind: e%3, x: 2147483648+i, y: 2143289600+as_u32(tick)): return false
+		pos+=n
+		if state.count>rows.len or state.edges>edges.len: return false
+		if fold and not gc_actions_fold(edit state:, edit rows:, edit edges:): return false
+		if state.count>rows.len or state.edges>edges.len: return false
+		if consume<6:
+			for i in 0..<2:
+				if not gc_actions_consume(state:, edit rows:, name: keys.at(consume)): return false
+		var presses: u64=0
+		var releases: u64=0
+		for i in 0..<state.edges:
+			let e=edges.at(i)
+			for j in 0..<6:
+				if e.name.claim.slot!=keys.at(j).claim.slot: continue
+				if e.press: presses=presses*7+as_u64(j)+1
+				else: releases=releases*7+as_u64(j)+1
+		dst[at]=presses
+		dst[at+1]=releases
+		for i in 0..<6:
+			let index=gc_actions_find(state:, edit rows:, name: keys.at(i))
+			if index>=state.count: return false
+			let row=rows.at(index)
+			dst[at+2+i*2]=gc_actions_pack(row:, tick:)
+			dst[at+3+i*2]=as_u64(row.x)|(as_u64(row.y)<<32)
+		dst[at+14]=as_u64(gc_actions_finish(state:, edit rows:))
+	if pos!=122 or state.count>rows.len or pool.used>bytes.len: return false
+	if not gc_actions_drop(edit state:, edit rows:, edit pool:, edit cells:, edit bytes:): return false
+	return state.count==0 and state.edges==0 and pool.used==0
+
+@export_abi
+pub fn test_gc_actions_names() -> bool:
+	var state=gc_actions_empty()
+	var cells: Arena[GcPayloadCell]=arena_new(4096)
+	var bytes: Arena[u8]=arena_new(4096)
+	var pool=gc_payload_pool(limit: 1)
+	var rows: Arena[GcActionRow]=arena_new(4096)
+	var tiny: Arena[GcActionRow]=arena_new(1)
+	var key=gc_instance_empty(namespace: 0, index: 0)
+	if gc_actions_register(edit state:, edit rows: tiny, edit pool:, edit cells:, edit bytes:, player: 0, text: b"x", edit result: key): return false
+	if pool.used!=0 or state.count!=0: return false
+	if gc_actions_register(edit state:, edit rows:, edit pool:, edit cells:, edit bytes:, player: 0, text: b"aa", edit result: key): return false
+	if gc_actions_register(edit state:, edit rows:, edit pool:, edit cells:, edit bytes:, player: 0, text: b"\xff", edit result: key): return false
+	for i in 0..<2:
+		if state.count>rows.len or pool.used>pool.limit or pool.used>bytes.len: return false
+		if not gc_actions_register(edit state:, edit rows:, edit pool:, edit cells:, edit bytes:, player: 0, text: b"x", edit result: key): return false
+	if state.count!=1 or state.count>rows.len or pool.used!=1 or pool.used>bytes.len: return false
+	let before=rows.at(0)
+	if before.down or before.was or before.pressed or before.released: return false
+	if before.buffered or before.consumed or before.axis: return false
+	if before.x!=0 or before.y!=0 or before.at!=0: return false
+	if gc_actions_find(state:, edit rows:, name: key)!=0: return false
+	var broken=before
+	var stale=key.claim
+	stale.generation+=1
+	broken.name=GcInstanceKey(claim: stale)
+	rows[0]=broken
+	if gc_actions_drop(edit state:, edit rows:, edit pool:, edit cells:, edit bytes:): return false
+	if pool.used!=1 or state.count!=1 or pool.used>bytes.len or state.count>rows.len: return false
+	rows[0]=before
+	if not gc_actions_drop(edit state:, edit rows:, edit pool:, edit cells:, edit bytes:): return false
+	return pool.used==0 and state.count==0
+
+@export_abi
+pub fn test_gc_actions_retry() -> bool:
+	var state=gc_actions_empty()
+	var cells: Arena[GcPayloadCell]=arena_new(4096)
+	var bytes: Arena[u8]=arena_new(4096)
+	var pool=gc_payload_pool(limit: 32)
+	var rows: Arena[GcActionRow]=arena_new(4096)
+	var edges: Arena[GcActionEdge]=arena_new(4096)
+	var tiny: Arena[GcActionEdge]=arena_new(1)
+	var key=gc_instance_empty(namespace: 0, index: 0)
+	if not gc_actions_register(edit state:, edit rows:, edit pool:, edit cells:, edit bytes:, player: 3, text: b"go", edit result: key): return false
+	if state.count!=1 or state.count>rows.len or state.edges!=0: return false
+	if gc_actions_apply(edit state:, edit rows:, edit edges:, name: key, kind: 3, x: 0, y: 0): return false
+	var bad=key
+	var stale=key.claim
+	stale.generation+=1
+	bad.claim=stale
+	if gc_actions_apply(edit state:, edit rows:, edit edges:, name: bad, kind: 0, x: 0, y: 0): return false
+	if gc_actions_consume(state:, edit rows:, name: bad): return false
+	if gc_actions_apply(edit state:, edit rows:, edit edges: tiny, name: key, kind: 0, x: 0, y: 0): return false
+	if rows.at(0).down or state.edges!=0: return false
+	gc_actions_begin(edit state:, edit rows:, tick: 7, fold: false)
+	if not gc_actions_apply(edit state:, edit rows:, edit edges:, name: key, kind: 0, x: 0, y: 0): return false
+	let row=rows.at(0)
+	if gc_actions_within(tick: 6, row:, window: 60) or gc_actions_within(tick: 7, row:, window: 61): return false
+	if not gc_actions_within(tick: 67, row:, window: 60): return false
+	if gc_actions_within(tick: 68, row:, window: 60): return false
+	gc_actions_begin(edit state:, edit rows:, tick: 6, fold: true)
+	if rows.at(0).buffered or state.edges!=0: return false
+	if not gc_actions_apply(edit state:, edit rows:, edit edges:, name: key, kind: 1, x: 0, y: 0): return false
+	if gc_actions_fold(edit state:, edit rows:, edit edges: tiny): return false
+	if state.edges!=0 or rows.at(0).released: return false
+	if not gc_actions_fold(edit state:, edit rows:, edit edges:): return false
+	if state.edges!=1 or state.edges>edges.len or not rows.at(0).released: return false
+	return not gc_actions_fold(edit state:, edit rows:, edit edges:)
+
+@export_abi
+pub fn test_gc_actions_folded_axis() -> bool:
+	var state=gc_actions_empty()
+	var cells: Arena[GcPayloadCell]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	var pool=gc_payload_pool(limit: 3)
+	var rows: Arena[GcActionRow]=arena_new(0)
+	var edges: Arena[GcActionEdge]=arena_new(0)
+	var key=gc_instance_empty(namespace: 0, index: 0)
+	if not gc_actions_register(edit state:, edit rows:, edit pool:, edit cells:, edit bytes:, player: 255, text: b"xyz", edit result: key): return false
+	if state.count!=1 or state.count>rows.len or pool.used!=3: return false
+	gc_actions_begin(edit state:, edit rows:, tick: 18446744073709551615, fold: true)
+	for kind in 0..<3:
+		if state.count>rows.len or state.edges>edges.len: return false
+		if not gc_actions_apply(edit state:, edit rows:, edit edges:, name: key, kind:, x: 17, y: 29): return false
+	if state.count>rows.len or state.edges>edges.len: return false
+	if not gc_actions_fold(edit state:, edit rows:, edit edges:): return false
+	if state.edges!=0 or state.fold or state.tick!=18446744073709551615: return false
+	let row=rows.at(0)
+	if not row.axis or row.x!=17 or row.y!=29: return false
+	if row.down or row.pressed or row.released or row.buffered or row.consumed: return false
+	if state.count>rows.len or pool.used>bytes.len: return false
+	if not gc_actions_drop(edit state:, edit rows:, edit pool:, edit cells:, edit bytes:): return false
+	return pool.used==0 and state.count==0

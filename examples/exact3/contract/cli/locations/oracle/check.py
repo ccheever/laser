@@ -1,5 +1,6 @@
 import os, sys, re, subprocess, json, platform, shutil, tempfile
 from pathlib import Path
+import cost_build, cost_limits, hashlib
 
 env = os.environ
 here = Path.cwd()
@@ -13,7 +14,7 @@ if mode == ['replay']:
 env['LOC_WORK']=env['TMPDIR']=str(work)
 rust = Path(env.get('RUST_TREE', '.')).resolve()
 info = dict(host=platform.platform(), compiler_pin=env['K_PIN'], exact3_pin=env['EXACT3_PIN'],
-            rustc_version=subprocess.check_output(['rustc','--version'],text=True).strip(),
+            rustc_version=None if mode in (['replay'],['build']) else subprocess.check_output(['rustc','--version'],text=True).strip(),
             rungs={'1':[], '2':[], '3':[]})
 
 def run(args, cwd=work, rung=2, fault=False):
@@ -122,6 +123,7 @@ if mode not in (['replay'],['build']):
     artifacts=[json.loads(x) for x in output.splitlines() if x.startswith('{')]
     files=[Path(f) for a in artifacts for f in a.get('filenames',[]) if f.endswith(('.rlib','.dylib','.so'))]
     libs={a['target']['name']:Path(f) for a in artifacts for f in a.get('filenames',[]) if f.endswith('.rlib')}
+    cost_build.prepare(work,rust)
     compile_driver('harvest')
     compile_driver('tables',['--extern','sha2='+str(libs['sha2'])])
     actual=run([work/'harvest'],rust)+run([work/'tables'],rust)
@@ -159,8 +161,21 @@ if mode==['replay']:
 run([laser,'build','loc.lsrk','--release','--lean','--static-lib','libloc.a','--emit-abi','abi'],rung=1)
 if mode==['build']: sys.exit()
 if mode!=['bench']:
-    compile_driver('generated',['--extern','sha2='+str(libs['sha2']),'-L',str(work),'-lstatic=loc'])
+    compile_driver('generated',[*cost_build.deps(libs),'--extern','sha2='+str(libs['sha2']),'-L',str(work),'-lstatic=loc'])
     info['generated']=json.loads(run([work/'generated'],rust))
+    assert info['generated']['multi']['plans']==1_000_000
+    Path('oracle/cost-scale.csv').write_text(run([work/'generated','scale'],rust))
+    info['cost_scale']='oracle/cost-scale.csv'
+    compile_driver('cost_limits',[*cost_build.deps(libs),'-L',str(work),'-lstatic=loc'])
+    info['cost_limits']=cost_limits.check(work)
+    compile_driver('forma',['--extern','exact_forma='+str(libs['exact_forma']),'-L',str(work),'-lstatic=loc'])
+    info['forma']=json.loads(run([work/'forma'],rust))
+    Path('oracle/definition-bench.csv').write_text(run([work/'forma','bench'],rust))
+    info['forma']['bench']='oracle/definition-bench.csv'
+    assert info['forma']['total']==1_000_000 and min(info['forma']['accepted'],info['forma']['refused'])>0
+    for label,path in [('compiler',Path(laser)),('lean',Path(env['LASER_LEAN_CHECK'])),('native',work/'libloc.a'),
+                       ('generated','oracle/generated.rs'),('cost_cases','oracle/cost_cases.rs')]:
+        info.setdefault('sha256',{})[label]=hashlib.sha256(Path(path).read_bytes()).hexdigest()
 if mode==['bench']:
     compile_driver('bench',['--extern','sha2='+str(libs['sha2']),'-L',str(work),'-lstatic=loc'])
     report=run([work/'bench'],rust)
@@ -176,7 +191,7 @@ faults=[('b>>4','b>>5'),('b"contract:"','b"contracT:"')]
 faults += [('if cmp==0: return -2','if cmp==0: return -1'), ('keys[mid]=start','keys[mid]=ix'),
            ('pos>=stop','pos>stop'), ('text[p]==32','text[p]==9')]
 faults += [('if tag==1: kind=4','if tag==1: kind=3'),('if tokens[t]==app:', 'if tokens[t]!=app:'),
-           ('if seen.at(i)==code: return true','if seen.at(i)==code: return false')]
+           ('if prior==code: return true','if as_u32(prior)==as_u32(code): return true')]
 faults += [('if parent>=i: return -2','if parent>i: return -2'),
            ('if span==CLI_LOC_NONE or dst.len<2: return false','if dst.len<2: return false'),
            ('if not base_whitespace(as_u32(ch)): return 0','if base_whitespace(as_u32(ch)): return 0'),
@@ -189,9 +204,11 @@ faults += [('if id>=first: rewritten[i]=id-first','if id>=first: rewritten[i]=CL
            ('phase: i,id: i,message: i','phase: i,id: 0,message: i'),
            ('dst[i]=n+i','dst[i]=n'),
            ('var keep=omissions and i==app','var keep=false')]
+if mode!=['directed']:
+    faults=[]
 for a,b in faults:
     assert source.count(a)==1, a
     test(cases.replace(a,b,1),True)
     info['rungs']['2'][-1].update(original=a,replacement=b)
-info.update(vectors=len(rows)+3, wasm_vectors=count, mutations=len(faults), snapshot=snap.name)
+info.update(vectors=len(rows)+3, wasm_vectors=count, directed_in_differential=len(faults), snapshot=snap.name)
 Path(env.get('LOC_EVIDENCE','evidence.json')).write_text(json.dumps(info,indent=2)+'\n')

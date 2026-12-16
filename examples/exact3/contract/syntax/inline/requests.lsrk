@@ -216,7 +216,7 @@ fn cs_in_owned_resources(edit a: Slice[u64], c, input, plan: u32) -> unit:
 
 fn cs_in_then(edit a: Slice[u64], name, held, sp: u32) -> u32:
   let target=cs_norm_join(edit a:, x: cs_norm_text(edit a:, s: b"@call:"), y: cs_in_first(a:, x: held))
-  let call=cs_norm_row7(edit a:, k: 51, t: 10, f0: target, f1: cs_in_second(a:, x: held), f2: cs_norm_ls0(edit a:), f3: 0, f4: 0, f5: 0, f6: sp)
+  let call=cs_in_row7(edit a:, k: 51, t: 10, f0: target, f1: cs_in_second(a:, x: held), f2: cs_norm_ls0(edit a:), f3: 0, f4: 0, f5: 0, f6: sp)
   return cs_norm_row5(edit a:, k: 49, t: 0, f0: name, f1: cs_norm_ls0(edit a:), f2: cs_norm_ls0(edit a:), f3: cs_norm_ls1(edit a:, f0: call), f4: sp)
 
 fn cs_in_owned_mutations(edit a: Slice[u64], c, input, plan: u32) -> unit:

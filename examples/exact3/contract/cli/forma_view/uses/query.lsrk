@@ -1,0 +1,64 @@
+// Names are borrowed in declaration order. A missing icon short-circuits
+// the param and platform queries, as Option propagation does.
+fn cli_fv_pick_icon(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	let n=cli_fv_size(s)
+	if n<2 or cli_fv_start(s:,i: 0)<2: return -2
+	let icons=cli_fv_word(s:,i: 1)
+	if icons>n-2: return -2
+	var icon=n
+	var param=n
+	for i in 2..<n:
+		if cli_fv_start(s:,i:)<2: return -2
+		if not cli_fv_same(s:,i:,j: 0): continue
+		if i<icons+2:
+			if icon==n: icon=i
+		else if param==n: param=i
+	var p: i64=0
+	if icon==n:
+		cli_fv_put(edit dst:,edit p:,v: b"null")
+		return p
+	cli_fv_put(edit dst:,edit p:,v: b"[")
+	cli_fv_num(edit dst:,edit p:,x: icon-2)
+	cli_fv_put(edit dst:,edit p:,v: b",")
+	if param==n:
+		cli_fv_put(edit dst:,edit p:,v: b"null")
+	else:
+		cli_fv_num(edit dst:,edit p:,x: param-2-icons)
+	cli_fv_put(edit dst:,edit p:,v: b"]")
+	return p
+
+// The compiler, map decoder and site provider supply outcomes. Publish
+// only after a complete success, or the first refusal at its own stage.
+fn cli_fv_sites(s: Slice[u8], phase: u64, edit dst: Slice[u8]) -> i64:
+	let n=cli_fv_size(s)
+	var p: i64=0
+	if phase!=0:
+		if phase>3 or n!=1 or cli_fv_start(s:,i: 0)<2: return -2
+		cli_fv_put(edit dst:,edit p:,v: b"{\"message\":\"")
+		if phase==2:
+			cli_fv_put(edit dst:,edit p:,v: b"source map: ")
+		else:
+			cli_fv_put(edit dst:,edit p:,v: b"the app does not build: ")
+		cli_fv_escape(edit dst:,edit p:,s:,i: 0)
+		cli_fv_put(edit dst:,edit p:,v: b"\"}")
+		return p
+	if n!=5 or cli_fv_start(s:,i: 0)<2: return -2
+	cli_fv_put(edit dst:,edit p:,v: b"{\"aliases\":")
+	cli_fv_raw(edit dst:,edit p:,s:,i: 1)
+	cli_fv_put(edit dst:,edit p:,v: b",\"files\":")
+	cli_fv_raw(edit dst:,edit p:,s:,i: 2)
+	cli_fv_put(edit dst:,edit p:,v: b",\"plan\":")
+	cli_fv_raw(edit dst:,edit p:,s:,i: 3)
+	cli_fv_put(edit dst:,edit p:,v: b",\"sites\":")
+	cli_fv_raw(edit dst:,edit p:,s:,i: 4)
+	cli_fv_put(edit dst:,edit p:,v: b",\"token\":")
+	cli_fv_field(edit dst:,edit p:,s:,i: 0)
+	cli_fv_put(edit dst:,edit p:,v: b"}")
+	return p
+
+@export_abi
+pub fn cli_fv_icon_query(op: u32, arg: u64, s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if not cli_fv_valid(s): return -2
+	if op==29: return cli_fv_pick_icon(s:,edit dst:)
+	if op==30: return cli_fv_sites(s:,phase: arg,edit dst:)
+	return -2

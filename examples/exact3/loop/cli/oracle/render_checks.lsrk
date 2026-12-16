@@ -1,0 +1,22 @@
+pub fn test_lo_cli_invalid_json_rows() -> bool:
+	facets no_gc, fuel
+	var w: FixedArray[u64, 13]=fixed_new()
+	var dst: FixedArray[u8, 1]=fixed_new()
+	if lo_cli_measurement(text: b"", w: w.as_slice().take(12), edit dst: dst.as_mut_slice())!=0: return false
+	w[0]=1
+	if lo_cli_measurement(text: b"", w: w.as_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	if lo_cli_selection(text: b"", w: w.as_slice().take(2), edit dst: dst.as_mut_slice())!=0: return false
+	if lo_cli_report(selection: false, option: 0, text: b"", rows: w.as_slice(), errors: w.as_slice().take(0), edit dst: dst.as_mut_slice())!=0: return false
+	if lo_cli_report(selection: true, option: 0, text: b"", rows: w.as_slice().take(0), errors: w.as_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	w[0]=0
+	if lo_cli_selection(text: b"", w: w.as_slice().take(1), edit dst: dst.as_mut_slice())!=0: return false
+	if lo_cli_selection(text: b"", w: w.as_slice().take(2), edit dst: dst.as_mut_slice())==0: return false
+	if lo_cli_selection(text: b"", w: w.as_slice().take(3), edit dst: dst.as_mut_slice())!=0: return false
+	w[4]=2
+	if lo_cli_selection(text: b"", w: w.as_slice().take(6), edit dst: dst.as_mut_slice())!=0: return false
+	w[4]=0
+	w[3]=1
+	if lo_cli_selection(text: b"", w: w.as_slice().take(6), edit dst: dst.as_mut_slice())!=0: return false
+	w[3]=0
+	w[2]=1
+	return lo_cli_selection(text: b"", w: w.as_slice().take(6), edit dst: dst.as_mut_slice())==0

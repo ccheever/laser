@@ -17,37 +17,41 @@
     },
     "workers": {
       "exit": 0,
-      "evidence_sha256": "30625e139ffd67dcca5ff8336c76ed0e3686067ec336710a4c8c0dbd97eacbac",
+      "evidence_sha256": "9c1ef002efa8fd6c2437f6cbec12fc0effb3915825fff4db9e20a1de4745c803",
       "lean": {
-        "approved": 622,
-        "total": 701,
-        "residual": 79,
-        "sha256": "1351d43183660e0b79a7d816fcbcfd18796b07a17485e6140afd38b4db8bb2a2"
+        "base": {
+          "sha256": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+          "matches": [
+            "006",
+            "007"
+          ]
+        },
+        "approved": 646,
+        "total": 728,
+        "residual": 82,
+        "sha256": "200614e32fd41a524017408a66593f90bd97b4545c995c241d413aa17282b748",
+        "compiler_version": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+        "owner_sha256": "2ce7d164ba60a7c0807fbc4331b70ba06f966a5d2e63f75977f1a6ba933fcfd1"
       },
-      "tests": 119,
-      "threads": 12
+      "tests": 125,
+      "threads": 12,
+      "session_tests": {
+        "meter": 46,
+        "handoff": 1,
+        "warm_queue": 1
+      },
+      "worker_owner_sha256": "2ce7d164ba60a7c0807fbc4331b70ba06f966a5d2e63f75977f1a6ba933fcfd1"
     },
     "access": {
-      "exit": 0,
-      "evidence_sha256": "1a9bb82e56b17ce91dcb5caaeabc7407c85836c3a6eef0a7b39da60e26a98c2c",
-      "lean": {
-        "approved": 63,
-        "total": 70,
-        "residual": 7,
-        "sha256": "474e471681a7207c43c46018261b8146ed86fe2d24c36610876dc57fb9bcedfb"
-      },
-      "tests": 44
+      "error": "1",
+      "exit": 1,
+      "tests": 150,
+      "leases": 6
     },
     "admission": {
-      "exit": 0,
-      "evidence_sha256": "65d998f446a69c11bb247a1462386cd576a12b3c08090daadf78a34333d9d762",
-      "lean": {
-        "approved": 61,
-        "total": 73,
-        "residual": 12,
-        "sha256": "218b08d91a28f70b450ecd9264e2bb05b6b462ebece3f452d47f90ddd3fdb906"
-      },
-      "tests": 45
+      "error": "101",
+      "exit": 101,
+      "tests": 347
     },
     "adapter": {
       "exit": 0,
@@ -305,43 +309,44 @@
   "coverage": {
     "by_rung": {
       "2": {
-        "files": 48,
-        "lines": 18676
+        "files": 52,
+        "lines": 19855
       },
       "0": {
-        "files": 72,
-        "lines": 29345
+        "files": 68,
+        "lines": 28166
       }
     },
     "by_status": {
       "complete": {
-        "files": 12,
-        "lines": 2528
+        "files": 20,
+        "lines": 4174
       },
       "replayed": {
-        "files": 6,
-        "lines": 1431
-      },
-      "partial": {
-        "files": 30,
-        "lines": 14717
+        "files": 8,
+        "lines": 2492
       },
       "untouched": {
-        "files": 72,
-        "lines": 29345
+        "files": 68,
+        "lines": 28166
+      },
+      "partial": {
+        "files": 24,
+        "lines": 13189
       }
     }
   },
   "joined": {
     "wasm_lean": [
-      1990,
-      2585
+      3121,
+      4758
     ],
     "shared": {
       "native_result": "c84eb625c2918fbeb478943f08d0f340a02ec6e0f593b61195a945449fbfc08a",
       "context": "9a46bc21140c3d48f8b1a5043fc64e00044efb0d6019ca81c7e7c352e99c0a35",
       "objects": "36a831a146040bedf5eb1c89e998366ced300cb0d4209a5a4425a4fa165d1a78",
       "surface": "b3d1a6e2d56bfdbb60474c5d0fe0ccb3d89f0e8aa4a913313e620dfff8f547e6",
+      "validation_view": "5c473a278ff6fe4d65c2b92e35e39008d5198028828dc044550036e0323178aa",
       "encoder": "499c992c7b890bf97a373a063ae6cbc7e3800804b570bf8e1899b9bd584456f5",
       "flight": "d2e7cde9492882689c3f9e25aacf6932ab0225486949e4adce37c5e6fe0cf4e5",
       "pass_bindings": "f3956377ad8eb827324d07e6f3aea008f4b8f4e136f95a6d498332a658396b80",
@@ -358,6 +363,7 @@
       "staging_belt": "2bf5385444fe2f2a422c8434fdfc439265a4efb8270885b606b706bddb58cdf5",
       "hazards": "692eb5d38d609a3c4ea4305bbff2b949b62bcdb8932701610f7a3f7f29c4a4d1",
       "view_lease": "580a76cd101010f426d4f04826aaf2bb79e06fb22009faf108cbb496f63474ab",
+      "flight_loans": "a73f902e143ebce2bdf6757a3665b75c17c2845a729566905f4df68ef8dba0c1",
       "display_update": "0ddab6e549a89ab02cd833e232f9aadfba49eb621791f63717b035181bdf3e73",
       "transient_image": "f6bbb3462dd6f5b6f9498ce2ef78ff5048ad962c49ac4b2ff32f88ff6c5eefba",
       "generation": "4da7a187cd89197e1a41c29f7bd859a3b70c2781926607d3b6f6e2f3ddcc38b2",
@@ -397,8 +403,34 @@
       "workers/messages.lsrk",
       "workers/warm.lsrk",
       "workers/pipelines.lsrk",
+      "workers/compiler.lsrk",
+      "workers/handoff.lsrk",
+      "workers/warm_queue.lsrk",
+      "workers/compiler_owner.lsrk",
+      "access/hazards.lsrk",
       "access/access.lsrk",
+      "access/timestamps.lsrk",
+      "access/legacy.lsrk",
+      "access/transfer.lsrk",
+      "access/effects.lsrk",
+      "access/owner/publication.lsrk",
+      "access/owner/dispatch.lsrk",
+      "access/owner/retire.lsrk",
+      "access/owner/staging.lsrk",
+      "access/owner/pools.lsrk",
+      "access/owner/barriers.lsrk",
       "admission/admission.lsrk",
+      "admission/limits.lsrk",
+      "admission/pipelines.lsrk",
+      "admission/draw.lsrk",
+      "admission/preflight.lsrk",
+      "admission/snapshot.lsrk",
+      "admission/diagnostics.lsrk",
+      "admission/maps.lsrk",
+      "admission/property.lsrk",
+      "admission/stream.lsrk",
+      "admission/select.lsrk",
+      "admission/image.lsrk",
       "adapter/adapter.lsrk",
       "adapter/reason.lsrk",
       "adapter/runtime.lsrk",
@@ -429,11 +461,35 @@
       "manifest/hash",
       "device/types"
     ],
-    "approved": 1990,
-    "sites": 2585,
-    "sha256": "2811b5a0aad7a178c22d6689baa9f56cfb97df02bda535c6287153b2fd513553",
-    "interfaces_sha256": "ba6cc2d180a285b1c1405b6d0fa7944870301880ee52bfe2e5f60a761011f84c",
+    "approved": 3121,
+    "sites": 4758,
+    "sha256": "4bf8af38ec7e43570c2a94bd1d334c88a938856da88527aebdfafa78add6dbc2",
+    "providers_sha256": {
+      "native_result.lsrk": "a0449da1bf8c5ffc06e001025a81849997eb6d1790155853c1cdadbbd4482e0d",
+      "shared.lsrk": "b3c2d672389077c9d9d20b073587090662dea85ddf25359fd7478bad5322c86b",
+      "compile_turn.lsrk": "767081377a4d78138a2434431f0c2c9e7a8218a74baa940a120607e4f35ad8c9",
+      "context.lsrk": "9a46bc21140c3d48f8b1a5043fc64e00044efb0d6019ca81c7e7c352e99c0a35",
+      "prepared.lsrk": "dd0cf8c3eab920fed618f334ac1c7072699e83d8c467d92f0c9a1884b96222bb",
+      "hazards.lsrk": "692eb5d38d609a3c4ea4305bbff2b949b62bcdb8932701610f7a3f7f29c4a4d1",
+      "objects.lsrk": "36a831a146040bedf5eb1c89e998366ced300cb0d4209a5a4425a4fa165d1a78",
+      "flight.lsrk": "d2e7cde9492882689c3f9e25aacf6932ab0225486949e4adce37c5e6fe0cf4e5",
+      "encoder.lsrk": "499c992c7b890bf97a373a063ae6cbc7e3800804b570bf8e1899b9bd584456f5",
+      "staging_belt.lsrk": "2bf5385444fe2f2a422c8434fdfc439265a4efb8270885b606b706bddb58cdf5",
+      "query_pool.lsrk": "efecdf0ab010f834d70e0e5b4a449548c29fcd7fd5b1676e7143a9e80cdf4ebd",
+      "pass_bindings.lsrk": "f3956377ad8eb827324d07e6f3aea008f4b8f4e136f95a6d498332a658396b80",
+      "shader.lsrk": "c97c97c652b34c32dc1b6da2b2f891db2b7e31be9620644967bf26c0c033b300",
+      "surface.lsrk": "b3d1a6e2d56bfdbb60474c5d0fe0ccb3d89f0e8aa4a913313e620dfff8f547e6",
+      "offscreen.lsrk": "93e5b9846b0ddb6217ae66de4119e8099bcd58c3488cd41381360c2f3041fbee",
+      "format_properties.lsrk": "a87da0203695d501a840639252c02c995c2b4fe8b009d957e8442da5e031b29e",
+      "adapter.lsrk": "ff4e7b0e48e246f4d9f6efc135d4c3a3a4e27b1023b1670a585c7733a64f12d1",
+      "provider.lsrk": "5908005bdf73d39e6a442e4d5a4c72a13e273a4118c5c3af3b9194ffe0c4a6de"
+    },
     "schema_sha256": "b3c2d672389077c9d9d20b073587090662dea85ddf25359fd7478bad5322c86b",
+    "worker_owner_sha256": "2ce7d164ba60a7c0807fbc4331b70ba06f966a5d2e63f75977f1a6ba933fcfd1",
+    "expanded_wasm": {
+      "access": 1254,
+      "admission": 3482
+    },
     "wasm_results": 785,
     "wasm_runtime": 1224,
     "wasm_requests": {
@@ -467,7 +523,9 @@
         "adapters": [
           "kept",
           "thread_join",
-          "cache"
+          "cache",
+          "ffi/pipelines",
+          "resources/warm"
         ],
         "interfaces": [
           "exact-gpu-vulkan",
@@ -491,12 +549,12 @@
     {
       "directory": "access",
       "command": "./check.sh",
-      "exit": 0
+      "exit": 1
     },
     {
       "directory": "admission",
       "command": "./check.sh",
-      "exit": 0
+      "exit": 101
     },
     {
       "directory": "adapter",
@@ -565,12 +623,22 @@
     },
     {
       "directory": ".",
+      "command": "./check.sh build",
+      "exit": 0
+    },
+    {
+      "directory": ".",
       "command": "$LASER build $JOIN/vulkan.lsrk --target=native64 --release --lean --emit-abi $JOIN/abi --static-lib $JOIN/libvulkan.a",
       "exit": 0
     },
     {
       "directory": ".",
       "command": "$LASER build $JOIN/vulkan.lsrk --target=wasm32 --release --lean -o $JOIN/vulkan.wasm",
+      "exit": 0
+    },
+    {
+      "directory": ".",
+      "command": "$LASER build $JOIN/worker/gvcompiler.lsrk --owner GvWorkersCompiler --lean --release --emit-abi $JOIN/worker/ownerabi --static-lib $JOIN/worker/libgvcompiler.a",
       "exit": 0
     },
     {
@@ -640,7 +708,17 @@
     },
     {
       "directory": ".",
-      "command": "rustc --edition=2024 --crate-type=rlib --crate-name worker_bridge $JOIN/abi/vulkan.rs -L native=$JOIN -lstatic=vulkan -o $JOIN/libworker_bridge.rlib",
+      "command": "node admission/oracle/joined.cjs $JOIN/vulkan.wasm access/oracle/expanded-vectors",
+      "exit": 0
+    },
+    {
+      "directory": ".",
+      "command": "node admission/oracle/joined.cjs $JOIN/vulkan.wasm admission/oracle/expanded",
+      "exit": 0
+    },
+    {
+      "directory": ".",
+      "command": "rustc --edition=2024 --crate-type=rlib --crate-name worker_bridge $JOIN/worker_bridge.rs -L native=$JOIN -L native=$JOIN/worker -lstatic=vulkan -lstatic=gvcompiler -o $JOIN/libworker_bridge.rlib",
       "exit": 0
     },
     {
@@ -655,7 +733,7 @@
     },
     {
       "directory": ".",
-      "command": "rustc --target aarch64-linux-android --edition=2024 --crate-type=rlib --crate-name worker_bridge --emit=metadata $JOIN/abi/vulkan.rs -o $JOIN/libworker_bridge.rmeta",
+      "command": "rustc --target aarch64-linux-android --edition=2024 --crate-type=rlib --crate-name worker_bridge --emit=metadata $JOIN/worker_bridge.rs -o $JOIN/libworker_bridge.rmeta",
       "exit": 0
     },
     {
@@ -673,5 +751,9 @@
       "command": "cargo check --offline --locked --target aarch64-linux-android --manifest-path $CARGO_TARGET_DIR/vulkan_core/overlay/game/Cargo.toml -p exact-game-android-surface-ffi --tests",
       "exit": 0
     }
+  ],
+  "failures": [
+    "access: 1",
+    "admission: 101"
   ]
 }

@@ -73,20 +73,20 @@ Fixing the bytes made the three vectors and all 16 tests pass. Rerunning
 after moving the route views and publishing the import map kept all 16 green.
 
 [observed] On compiler 3214567e with Rust 1.100.1, six injected Rust
-tests, the loader and file map supplied 234 vectors. These cover 85
+tests, the loader and file map supplied 239 vectors. These cover 85
 selectors, 38 admission decisions, 35 initializer classifications, 15
-common libraries, 13 arm moves, 12 chains, nine boots, five style
+common libraries, 13 arm moves, 12 chains, 14 boots, five style
 rewrites, four publications, four runtimes, four tab expressions, three
-sets of route rows, three census values and four file maps. Another 30 cases exercise
-limits, invalid tables, ordering and misuse. All 264 passed optimized
+sets of route rows, three census values and four file maps. Another 37 cases exercise
+limits, invalid tables, ordering and misuse. All 276 passed optimized
 native, ASan/UBSan, Pilot and wasm32. Eight direct wasm ABI checks
 passed. A fresh Git export with an empty cache and no configured Rust
 tree passed the K-only run.
 
 [observed] All nine vendored snapshot 007 files matched the base.
-The split unit has 81 distinct declarations, 16 eq_at calls and four fixed
-arrays. It uses neither f32 nor Slice[i64]. Each target recorded 2,655
-approved sites and 1,689 residual checks. The variable-needle test checks a same-size
+The split unit has 82 distinct declarations, 17 eq_at calls and four fixed
+arrays. It uses neither f32 nor Slice[i64]. Each target recorded 2,657
+approved sites and 1,690 residual checks. The variable-needle test checks a same-size
 final-byte mismatch. The replay unit uses local arrays and runs every
 test on wasm. The staged source hash, per-file hashes and entry completion
 counts are in the [ledger](evidence.json).
@@ -110,8 +110,8 @@ first raised `ValueError: substring not found` looking for a brace at the
 end of a K function. The extractor now reads to the next top-level definition. The first verification run was stopped and
 restarted to include the newly available surfaces provider.
 
-[observed] Seven seeded native comparisons each ran one million cases.
-The two envelope readers and SDUI rewriter check bytes, capacity and
+[observed] Eight seeded native comparisons each ran one million cases.
+The route and library envelope readers and SDUI rewriter check bytes, capacity and
 refusal class. Arrow cases compare lexical capture, including Unicode
 neighbors, with Rust's predicate. The generated cases do not compare
 JavaScript parsing or Oxc scope resolution. The publication oracle uses
@@ -121,12 +121,22 @@ JSON to the host Value type, which is still Rust work.
 | Reader | Accepted | Short buffer | Invalid UTF-8 | Other result |
 |---|---:|---:|---:|---:|
 | Route activation | 121,477 | 60,408 | 745,686 | 72,429 bad wrappers |
+| Shared activation | 207,130 | n/a | 192,841 | 399,774 skipped, 200,255 bad headers |
 | Arm library | 207,779 | 102,311 | 507,557 | 182,353 bad wrappers |
 | Arrow initializer | 291,756 inert | n/a | 507,557 | 200,687 captured |
 | Style module | 73,775 rewritten | 159,205 | 457,081 | 309,939 unchanged |
 | Tab panel | 259,116 nonempty and 104,894 empty expressions | 182,140 | 362,873 | 90,977 no panel |
 | File map | 200,000 | 200,000 | 200,000 | 200,000 truncated, 200,000 bad lengths |
 | Activation range | 166,667 | 166,667 | 166,667 | 166,667 bad ranges, 166,666 missing, 166,666 truncated |
+
+[observed] The host invokes web_split_share_input immediately before
+each module parse. Batching the guards ahead of the parser could change
+which diagnostic appears first. A single module requires no parsing.
+The remaining scope data and reparse still require Oxc. At the adapter,
+malformed parents now return an error before an unsigned length conversion.
+The Rust traversal assumes an acyclic plan. It cannot supply a terminating
+answer for the cycle test. Retry buffers grow up to the binding limit.
+Whole inputs above that limit remain outside the tested representation.
 
 [observed] Each of the 1,112,064 Unicode scalars flanked `this` once on
 the left and once on the right. The K reader agreed with Rust 1.100.1 on
@@ -175,7 +185,7 @@ despite both native rows returning `0 0`. The gate now requires successful
 native execution, false result rows and Pilot Ok(0) together.
 
 [observed] The zero-result bypass experiment
-also has a failing witness for each of the 20 exported split functions.
+also has a failing witness for each of the 21 exported split functions.
 That experiment changes direct replay calls. It cannot detect Rust work
 left outside those calls. Mutation sampling leaves untested combinations.
 
@@ -194,7 +204,7 @@ ledger identify the trees. The case order matches [sites.rs](oracle/sites.rs).
 
 ## Audit and language reassessment
 
-[observed] The [audit response](AUDIT-RESPONSE.md) maps the six findings
+[observed] The [audit response](AUDIT-RESPONSE.md) maps the first six findings
 to corrected code and controls. The empty tab case returned no bytes on
 all builds until the K test distinguished a missing panel from an empty
 Scope item. A plan-derived vector now guards the 108-byte result. The
@@ -248,16 +258,16 @@ after one discarded warm-up pair for each input. Both allocate and compare
 every byte to the same answer. Rust uses the pinned format expression.
 K uses the generated ABI with a zeroed destination and checked conversion
 back into a String. Both implementations run in one process.
-Peak resident memory was 2,588,672 bytes. The [raw pairs](baseline.json)
+Peak resident memory was 2,605,056 bytes. The [raw pairs](baseline.json)
 give these batch medians and observed ranges in milliseconds.
 
 | Input | Rust median [range] | K median [range] | Median paired K/Rust |
 |---|---:|---:|---:|
-| No library | 0.854 [0.669, 0.977] | 9.112 [6.866, 9.657] | 10.27 |
-| With library | 0.702 [0.690, 0.954] | 8.586 [7.676, 10.527] | 11.12 |
+| No library | 0.676 [0.671, 2.876] | 8.754 [8.073, 34.226] | 11.95 |
+| With library | 0.884 [0.840, 2.148] | 27.804 [7.423, 41.215] | 23.99 |
 
-[observed] K lost all 14 pairs. Paired ratios ranged from 9.36 to 12.73
-without a library and 9.10 to 13.95 with one. A previous invocation
+[observed] K lost all 14 pairs. Paired ratios ranged from 2.87 to 50.72
+without a library and 8.23 to 35.10 with one. A previous invocation
 without RUST_TREE raised KeyError. The top-level script now requires
 the variable in modes that need the pinned tree.
 
@@ -273,19 +283,19 @@ the order of the two arms at each size.
 
 | Keys per side | Original K median ms | Revised K median [range] ms | Paired Rust median [range] ms | Revised K/Rust median [range] |
 |---:|---:|---:|---:|---:|
-| 1,000 | 1.797 | 0.603 [0.569, 0.666] | 0.688 [0.653, 0.837] | 0.862 [0.764, 0.902] |
-| 10,000 | 247.296 | 5.333 [4.887, 6.713] | 7.550 [6.982, 9.913] | 0.700 [0.668, 0.772] |
-| 40,000 | 4,079.997 | 32.778 [27.387, 109.852] | 48.547 [31.338, 86.136] | 0.650 [0.428, 1.701] |
+| 1,000 | 1.797 | 2.080 [0.558, 10.272] | 0.828 [0.659, 7.028] | 0.747 [0.296, 12.410] |
+| 10,000 | 247.296 | 11.900 [5.477, 37.810] | 8.458 [7.882, 14.430] | 1.510 [0.440, 4.510] |
+| 40,000 | 4,079.997 | 27.211 [26.482, 43.271] | 77.399 [40.009, 150.109] | 0.342 [0.288, 0.674] |
 
 [observed] At 2117bd5c38 the [original](scale-before.json) census process
 peaked at 109,379,584 bytes. The [revised](scale.json) process peaked at
-109,510,656 bytes. Each figure covers both arms. K now bounds ordering
+109,559,808 bytes. Each figure covers both arms. K now bounds ordering
 by O(n log n) comparisons with constant extra sort state, then uses
 binary search per document. Input string lengths still affect the cost
 per comparison. The previous descending inserts shifted the entire
-sorted prefix. Only the census was timed at scale. At 40,000 the paired ratios
-span both outcomes on the shared machine. They provide no parity evidence
-for the publisher. No integrated optimized comparison was run.
+sorted prefix. Only the census was timed at scale. K won all five pairs at 40,000.
+The smaller sizes swung both ways on the shared machine. These ranges
+are observed extrema and provide no parity evidence for the publisher. No integrated optimized comparison was run.
 
 [inferred] Packing the entire plan for each selector query and repeatedly
 validating strings could dominate a real build. Profile the integrated
@@ -304,12 +314,14 @@ The loader is called inside the publication graph. The trace sees calls
 from Rust to K, so it does not count that internal edge separately.
 
 [observed] The trace then forced a return of zero in each generated Rust
-binding before entering K. For each of 21 entries the selected test had
+binding before entering K. For each of 22 entries the selected test had
 to reach the injected return and fail, then complete the real K call and
-pass on restoration. Nineteen use an original test. Two extra probes compare
-the document edit and runtime(None) with known bytes. This exercise
-detects skipped calls. It cannot establish that Rust has no remaining
-role in a result.
+pass on restoration. Twenty use an original test. Two extra probes compare
+the document edit and runtime(None) with known bytes. Each test must also fail when its completed
+K answer is replaced with the default. A separate control substitutes
+the original Rust result for each poisoned computation. This must remove
+the failure and cause the sensitivity check to reject the substitution.
+This still leaves Oxc, plan facts and publishing state in Rust.
 
 [observed] The first routes run had 84 passes and seven failures. Two
 tried to create files under a missing workspace target directory while
@@ -347,7 +359,7 @@ reference reproduced cold-scroll, the authored-data snapshot, Notes and
 the route-request size limit. Both route-request outputs measured 52,523
 bytes with a 51,231-byte ceiling. Their scratch prefixes differed. The
 routes dependent failed the same five tests with the same messages on
-both builds. The remaining 39 web failures have no paired reference run.
+both builds. That checkpoint lacked a paired run for the other 39 web failures.
 
 ## Shared file map
 
@@ -378,10 +390,10 @@ must share a publication root to test this. The benchmark excludes
 route selection and activation reads. Keep shipping Rust.
 
 
-[observed] In the [rerun](file-cost.json) Rust took 0.051 ms
-[0.038, 0.065] and K with conversion took 2.134 ms [2.111, 4.377].
-The median of seven K/Rust ratios was 50.25 [37.13, 67.56]. Peak RSS
-was 9,207,808 bytes for the combined process. Each timed arm gets its
+[observed] In the [rerun](file-cost.json) Rust took 0.057 ms
+[0.034, 0.445] and K with conversion took 10.417 ms [2.146, 59.630].
+The median of seven K/Rust ratios was 130.58 [23.44, 1056.17]. Peak RSS
+was 7,454,720 bytes for the combined process. Each timed arm gets its
 own pre-cloned input map. The K edit arguments are also prepared before
 timing. This isolates a phase and leaves the cost of building the edit
 arguments out of the result.
@@ -418,13 +430,18 @@ each batch checked the match count. One warm-up and nine measured
 triples rotated the first arm. Cargo used its test profile with opt-level
 3 for exact-static-web and exact-plan. Other dependencies kept the test
 profile. Fixture compilation is outside the timer. Peak combined RSS,
-including the fixture setup, was 31,342,592 bytes.
+including the fixture setup, was 31,408,128 bytes.
 
 | Path | Median [range] ms for 1,200 queries | Paired ratio to Rust [range] |
 |---|---:|---:|
-| Original Rust route_test | 0.149 [0.128, 0.166] | 1 |
-| K through the current adapter | 3.760 [3.640, 9.304] | 25.46 [25.11, 55.95] |
-| K borrowing one prepared view | 0.065 [0.065, 0.066] | 0.437 [0.392, 0.505] |
+| Original Rust route_test | 0.138 [0.103, 0.309] | 1 |
+| K through the current adapter | 4.852 [3.682, 5.738] | 31.45 [18.27, 49.48] |
+| K borrowing one prepared view | 0.065 [0.049, 0.088] | 0.431 [0.258, 0.524] |
+
+[observed] Repeating the selector benchmark initially failed on existing
+symlinks in the scratch copy. The benchmark now creates a fresh temporary
+tree and renames it into a directory keyed by the Rust pin. Each run
+stages the adapter from the original source. The rerun completed.
 
 [inferred] Rebuilding the projection for every query costs far more than
 selection on this input. An enclosing K publisher could lend the same
@@ -435,12 +452,44 @@ conversion and covers one small plan. Neither this comparison nor the
 map measurement establishes whole-publisher parity with shipping Rust.
 
 
-[observed] The combined ten-group build with the shared inputs exported
-354 functions including 20 from split. Each target had 7,589 approved
-sites and 4,440 residual checks. The embed comparison covered 189 calls.
-The new map and selector bypasses each failed the routed app sharing
-test, then passed on restoration. The [audit response](AUDIT-RESPONSE.md)
-distinguishes the one equivalent selector mutation from the 56 refusals.
-The clean K-only export replayed all 264 cases with no configured Rust
-tree. The patched and original publisher snapshots again matched on
-all 52 files. These checks do not establish full publisher ownership.
+## Second audit and integration
+
+[observed] The previous ten-group check failed on the updated tree.
+The integration build now includes events, controls and hooks. The
+13 groups exported 581 functions including 21 from split. Both targets
+had 16,177 approvals and 7,564 residual checks. The larger totals
+reflect a different set of source files. The 1,650,405-byte Wasm
+module passed 189 embed calls. Merging peer changes during the suite
+required a second join. At b7bf5293ad the same 13 groups exported
+599 functions. The new artifact passed 189 embed calls over 1,696,824
+bytes. Each target had 16,651 approvals and 7,676 residual checks.
+A fresh Git export of the standalone
+unit and providers passed the 276 K tests with no configured Rust tree.
+
+[observed] A quoted path or runtime can contain a line separator with
+no angle bracket to force escaping. An edit that misses the lead byte
+now fails four cases on the original Rust answers. A fifth new case
+has neighboring characters. The boot comparison exercised one million
+more inputs. There were 450,945 byte comparisons with the pinned boot,
+200,000 short buffers, 199,055 malformed UTF-8 inputs, 50,000 invalid
+spans and 100,000 bad row widths. Refusal cases check the binding
+contract and a sentinel byte. Rust strings cannot represent invalid
+UTF-8. The generator does not attribute those statuses to Rust.
+
+[inferred] Keeping the module-count guard next to an individual
+header check lets the adapter preserve first-error order. A shared
+syntax reader could avoid building the entire reference table twice.
+Passing a parser callback to K would leave syntax and diagnostics
+in Rust. First move the parser and publisher state into their owners,
+then borrow the resolved spans and one plan view across the operation.
+The loader and file-map measurements justify profiling copies and
+validation separately at that point. No syntax change is proposed.
+
+[observed] The completed local control for the second audit reproduces
+all 43 failed web tests and the same 23 targets across 88 harnesses.
+The cleaned failure excerpts agree. Both suites still returned 101.
+Both routes runs failed the same five cases and both cold-scroll runs
+failed at line 28. All 22 Rust-answer substitutions were detected.
+The five site trees matched byte for byte. These observations support
+keeping the coverage rows partial. The original Rust implementation
+still owns required behavior and the unmodified suites remain red.

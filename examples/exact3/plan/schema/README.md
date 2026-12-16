@@ -14,7 +14,7 @@ It retains static input through all lent reads and drops stores on release.
 
 | Rust surface (families expand over format.json) | K interface | State and publication |
 |---|---|---|
-| build.rs main, Schema, Table, Field, Opcode, StdlibEntry, Codec | plan_schema_build, PlanSchemaView, plan_schema_effect, plan_schema_section, plan_schema_assemble | K indexes canonical JSON, prepares companion arguments and schedules host calls. Emit only after shape, codec, reference and vocabulary checks. Other groups own collection, codec and code generators. |
+| build.rs main, Schema, Table, Field, Opcode, StdlibEntry, Codec | plan_schema_build, plan_schema_reason, PlanSchemaView, plan_schema_effect, plan_schema_section, plan_schema_assemble | K indexes canonical JSON, prepares companion arguments and schedules host calls. Emit only after shape, codec, reference and vocabulary checks. Other groups own collection, codec and code generators. |
 | digest, core_abi_digest, table_digest | plan_digest, plan_core_abi_digest, plan_table_digest | Build strips prose, selects declarations and hashes in private storage. Publish one little-endian u64 on success. |
 | FORMAT_DIGEST, FORMAT_VERSION, MAGIC | PLAN_FORMAT_DIGEST, PLAN_FORMAT_VERSION, PLAN_MAGIC | Generated immutable constants |
 | Every enum including Stdlib, ALL, from_wire, name, from_name | `Plan<Name>.wire`, plan_schema_count, plan_schema_name, plan_schema_lookup | Sorted enum descriptors and declared variant bytes. Invalid lookup returns PLAN_NONE. |
@@ -102,7 +102,7 @@ directory. Cargo library paths come from its JSON artifact messages.
 
 [The native generator](oracle/grammar.rs) uses seed 0x5c4820261215. Its
 million iterations compare raw JSON parsing, each digest mode, the
-compact and typed Value paths, codec parsing, schema generation acceptance,
+compact and typed Value paths, codec parsing, schema generation, refusal causes,
 vocabulary lookup, row decoding and bulk unpacking. It prints the first
 difference. The reference uses the unmodified digest module, the original
 build parser and validator, and the literal Rows body emitted by Rust.
@@ -122,20 +122,28 @@ answer must both fail. The normal Cargo overlay links the plain binding.
 
 ### Mutation replay
 
-The full check verifies the [compiler history](oracle/history.json),
-source, test and vector hashes and each fault record. The original
-17 files keep their sweep under 9d7587d8. Driver and handoff have separate
-joins under 3214567e. After changing a unit run `./check.sh mutations STEM`
-and refresh the stored results and their join hashes. The runner prints
-a scratch directory with the summary, logs and raw TSV. To cross-check
-a fresh run set SCHEMA_MUTATION_DIR to the printed mutations directory.
-A colon separates directories. SCHEMA_JOBS permits up to three workers.
+The full check validates the [history](oracle/history.json) against the
+compiler pin and binary SHA-256, source, join, vector and test hashes
+and individual fault records. All units use 3214567e. A different host
+OS or architecture requires local results. Supply the matching fresh
+directories in SCHEMA_MUTATION_DIR or the check runs those units in
+scratch and compares their faults and outcomes to the committed TSV.
+Changing the compiler pin or the binary on the recorded host invalidates
+the record.
+
+After editing a unit or its fixtures run `./check.sh mutations STEM`
+and update the corresponding records and hashes. SCHEMA_JOBS defaults
+to two and is capped at two. Each file has at most 40 edits. The fast
+stage uses fixed K probes before the larger replay. The runner prints
+a scratch directory containing the summary, logs and TSV files.
+Set SCHEMA_MUTATION_DIR to one or more such directories separated by
+the platform path separator to compare a fresh run.
 
 The mutation runner joins each disposable copy against the lead's shared
 types and committed generated rows. It compares compressed Rust vectors,
 output hashes, boundary conditions and short writes. The declaration-only
 cursor has no candidates. See [results](oracle/mutations.tsv) and
-[equivalence notes](mutation-survivors.tsv). The suite also runs 25
+[equivalence notes](mutation-survivors.tsv). The suite also runs 26
 explicit mutations under all three backends. The native probes also
 change the 128-table limit on both sides, the equal-range rule and
 the opcode-only Stdlib exception. See [audit response](AUDIT-RESPONSE.md).
@@ -197,7 +205,23 @@ Rust performs stdout, std::fs and std::env calls and dispatches the
 named companion generators. K selects each path and the write order.
 The [driver probe](oracle/probes.py) compares Cargo output, all three
 envelope files and the files left by interrupted builds with stock Rust.
-The generated format.rs uses K runtime bindings and is tested by Cargo.
+[The product comparison](oracle/products.py) checks the generated
+format.rs against stock on the pin and each accepted variant. It checks
+public item kinds, names and counts, typed constant values, field types
+and enum members. Nine items from the separate Rows bridge and the
+extra Opcode::name account for the public surface difference. Cargo
+exercises the differing method bodies. Both build scripts also run on
+all refused variants. The check compares Cargo messages, the collection
+files actually published and the cause from stderr.
+
+On a schema refusal, call [plan_schema_reason](reason.lsrk) with the
+same bytes. A positive return gives the UTF-8 byte count in dst and
+stage[0] names the failing driver operation. Operation 7 reports a
+schema failure. Operation 17 reports the codec table limit after the
+three collection writes. Zero means valid and minus one needs more
+scratch or output space. The cause preserves rejected names including
+escapes. The comparison omits panic locations, assertion dumps,
+backtraces and OS or serde suffixes after the stock expect text.
 
 `plan_schema_build` returns the compatibility source length and publishes
 the companion arguments on success. Discard both on a negative result.
@@ -224,10 +248,20 @@ plan_schema_cells_digest uses two scratch buffers and the token index
 for its stack. Compact caller documents use plan_schema_value_digest.
 Raw JSON keeps the serde source limit of 127 containers.
 
-The production K files contain 1,950 lines excluding vendor, tests and
-generated code. The four Rust adapter files contain 512 lines.
-The remaining harness contains 3,649 lines across check.sh and the
+The production K files contain 2,250 lines excluding vendor, tests and
+generated code. The four Rust adapter files contain 555 lines.
+The remaining harness contains 4,013 lines across check.sh and the
 top-level Rust, K, JavaScript and Python files under oracle.
 Only the native adapter runs through Cargo. The Wasm store test calls
 the compiled arena-backed export and checks the bytes before and after
 each call, including refusal and retry.
+
+### Remaining vector loan
+
+With the environment for the full check, run
+`python3 -B repro/compare.py` separately. It tests the same copy,
+edit, swap, take and append sequence in the emitted Rust module and
+in a K consumer of the shared table API. The last step checks the
+compiler refusal for the [arena return](repro/row_loan.lsrk).
+The positive K test keeps storage in one plan session. The Rust API
+can give the caller an independently owned growable vector.

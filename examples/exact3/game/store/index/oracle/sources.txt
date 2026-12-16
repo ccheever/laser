@@ -3,3 +3,4 @@ indexed.lsrk
 prepared.lsrk
 sparse.lsrk
 staging.lsrk
+edits.lsrk

@@ -1,0 +1,6 @@
+// Even if a field fits in a host String, its length and the exclusive
+// end of its row must both fit in one u32 for this analyzer wire.
+pub fn test_field_limit() -> bool:
+  let byte_count: u64=0x100000000
+  if not ca_sizes(input: byte_count-1, workspace: 0, output: 0): return false
+  return not ca_sizes(input: byte_count, workspace: 0, output: 0)

@@ -4,7 +4,7 @@
 fn fallback(name:&str, code:i32, swap:bool) {
     use exact_canvas::list::{Writer,Op};
     let mut w=Writer::new();
-    w.op(Op::LineWidth,&[if name=="validate" {-1.} else {1.25}]);
+    w.op(Op::LineWidth,&[if name=="validate" || name=="preflight" {-1.} else {1.25}]);
     let bytes=w.finish();
     let lists=[bytes.clone()];
     let p=MeasureParagraph::default();
@@ -25,6 +25,13 @@ fn fallback(name:&str, code:i32, swap:bool) {
     match name {
         "records"=>witness!(translated::records(&bytes).unwrap().len(),reference::records(&bytes).unwrap().len(),0),
         "lower"=>witness!(translated::lower(&lists).unwrap().len(),reference::lower(&lists).unwrap().len(),0),
+        "preflight"=>witness!(translated::preflight(&lists),reference::lower(&lists).map(drop),Ok(())),
+        "surfaces"=>{
+            let canvas=exact_schema::NodeType::Canvas as u8;
+            let nodes=[(canvas,"unknown")];
+            let rust=stock_surface(&nodes,&[],false);
+            witness!(admission::surfaces(&[canvas],canvas,&[],&[],false,|_|"unknown"),rust,None);
+        }
         "validate"=>{
             let a=reference::records(&bytes).unwrap();
             let b=translated::records(&bytes).unwrap();
