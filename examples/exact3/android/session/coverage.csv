@@ -10,7 +10,7 @@ android/session/src/jni/delivery_entries.rs,238,src,untouched,0,,Pending
 android/session/src/jni/tests.rs,469,test,untouched,0,,Pending
 android/session/src/lib.rs,72,src,untouched,0,,Pending
 android/session/src/ranges.rs,67,src,untouched,0,,Pending
-android/session/src/runtime_vector.rs,118,src,untouched,0,,Pending
+android/session/src/runtime_vector.rs,118,src,partial,1,scrub.lsrk,Chart partition and ties only
 android/session/src/session.rs,346,src,untouched,0,,Pending
 android/session/src/session/tests.rs,572,test,untouched,0,,Pending
 android/session/tests/app.rs,67,test,untouched,0,,Pending
@@ -18,5 +18,5 @@ android/session/tests/delivery.rs,601,test,untouched,0,,Pending
 android/session/tests/delivery_ibex.rs,426,test,untouched,0,,Pending
 android/session/tests/fixtures/hello_android.rs,7,test,untouched,0,,Pending
 android/session/tests/ibex_carrier.rs,52,test,untouched,0,,Pending
-android/session/tests/runtime_vector.rs,85,test,untouched,0,,Pending
+android/session/tests/runtime_vector.rs,85,test,partial,1,scrub.lsrk,Chart probes only
 android/session/tests/session.rs,425,test,untouched,0,,Pending
