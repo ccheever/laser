@@ -132,3 +132,5 @@ to combine both exact-canvas paths. The checker preserved the failure
 and returned 4. The original and adapted Cargo workspace commands now
 share a target directory private to their scratch checkout. No test or
 lockfile was changed.
+The exact failed test passed 1/1 on the previously affected checkout
+after isolation. Each rebuilt archive contained only its own root.

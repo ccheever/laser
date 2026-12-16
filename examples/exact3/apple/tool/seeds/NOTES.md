@@ -19,14 +19,7 @@ staging must retain read argument 4 at a 64-bit offset and dispatch
 operation 13 to the paged K entry points. See README.md. No Swift or
 SDK ownership changes.
 
-The lead's combined.build at e8e8008207 fails in at_world_get,
-at_world_renderer and at_world_table. catalogue_inputs/vendor/base/toml/reader.lsrk
-and world/vendor/toml/reader.lsrk now share SHA-256
-d6f006aaa4cdc20083c7b6554fbc1810fdab301c4231283d60f122385497f7f7.
-After the first copy receives the at_ci13_ prefix, byte deduplication
-omits the second and leaves world without base_toml_get, base_toml or
-base_toml_sorted. In oracle/combined.py return the unmodified text
-from scoped_toml when those two readers are identical. Retain separate
-names if the readers diverge. In scratch that one change built all 355
-sources from 12 groups on Update 7 with 13,879 of 21,698 sites approved.
-The lead's files are unchanged.
+The shared join problem at e8e8008207 is resolved upstream. At
+03cc742837 the lead's unmodified combined.build joined 384 files in
+twelve groups with 14,160 of 22,153 sites approved. No remaining
+request for the lead.
