@@ -1,0 +1,15 @@
+fn lo_inventory_expect_graph(s, name, answer: Slice[u8], valid: bool) -> bool:
+	facets no_gc, fuel
+	var events: FixedArray[u32,8192]=fixed_new()
+	var text: FixedArray[u8,1024]=fixed_new()
+	var keys: FixedArray[u8,1024]=fixed_new()
+	var rows: FixedArray[u32,1024]=fixed_new()
+	var seen: FixedArray[u8,256]=fixed_new()
+	var dst: FixedArray[u8,2048]=fixed_new()
+	var names: FixedArray[u64,1]=fixed_new()
+	names[0]=as_u64(name.len)
+	let n=lo_inventory_graph(s:,edit ev:events.as_mut_slice(),edit text:text.as_mut_slice(),edit keys:keys.as_mut_slice(),edit rows:rows.as_mut_slice())
+	if not valid: return n == -1
+	if n<0: return false
+	let len=lo_inventory_project(n:as_u32(n),rows:rows.as_slice(),keys:keys.as_slice(),names:name,spans:names.as_slice(),edit seen:seen.as_mut_slice(),edit dst:dst.as_mut_slice())
+	return len==as_i64(answer.len) and dst.as_slice().eq_at(0,answer)

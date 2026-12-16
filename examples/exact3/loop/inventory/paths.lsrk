@@ -1,4 +1,4 @@
-from "text.lsrk" import base_validate
+from "text.lsrk" import base_validate, base_scalar, base_compare, base_whitespace
 
 @export_abi
 pub fn lo_inventory_under(path, directory: Slice[u8]) -> bool:

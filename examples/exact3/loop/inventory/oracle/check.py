@@ -11,7 +11,7 @@ cargo = 'cargo test --locked --offline -p exact-loop'.split()
 def run(args, cwd=None, reject=False, **kw):
     p = subprocess.run(args,cwd=cwd,env={**env,**kw},text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
     if bool(p.returncode)!=reject:
-        print(p.stdout[-3000:])
+        print(p.stdout[:1200],p.stdout[-1200:])
         raise RuntimeError(args)
     return p.stdout
 
@@ -29,6 +29,10 @@ def overlay(kind):
 
 if mode!='fault':
     tree = P(env['RUST_TREE']).resolve()
+    import adapter
+    if mode=='adapter':
+        print(adapter.exercise(run,tree,overlay,work,work/'library',cargo))
+        sys.exit()
     root = overlay('capture')
     target = work/'fresh.json'
     lib = root/'loop/src/lib.rs'
@@ -39,6 +43,7 @@ if mode!='fault':
     assert '1 passed' in log, log
     if mode=='record':
         shutil.copy(target,vectors)
+        sys.exit()
     assert vectors.read_bytes()==target.read_bytes()
 
 def literal(s):
@@ -53,11 +58,14 @@ def tests(rows):
             yield f'\tif lo_inventory_under(path:p,directory:{literal(d)})!={str(a).lower()}: return false'
             yield f'\tif lo_inventory_validate(p)!={str(b).lower()}: return false'
             yield f'\treturn lo_inventory_input(p)=={str(c).lower()}'
+        elif kind=='lock':
+            text,name,answer=args
+            yield f'\treturn lo_inventory_expect_graph(s:{literal(text)},name:{literal(name)},answer:{literal(answer or "")},valid:{str(answer is not None).lower()})'
         else:
             raise ValueError(kind)
 
 rows=json.loads(vectors.read_text())
-stage=work/'k'
+stage=work/'library'
 stage.mkdir(exist_ok=True)
 for path in P('vendor/base').rglob('*.lsrk'):
     if mode!='fault':
@@ -66,8 +74,12 @@ for path in P('vendor/base').rglob('*.lsrk'):
         print(path,newest.name)
     shutil.copy(path,stage)
 source='\n'.join(P(p).read_text() for p in P('order').read_text().split())
+parts=['fields','number','text','reader']
+(stage/'base.lsrk').write_text('\n'.join(line for a in parts for line in (stage/(a+'.lsrk')).read_text().splitlines() if not line.startswith('from "')))
+imports=re.findall('^from "(?:text|reader).lsrk" import (.*)$',source,re.M)
+source='from "base.lsrk" import '+', '.join(imports)+'\n'+re.sub('^from "(?:text|reader).lsrk" import .*$','',source,flags=re.M)
 (stage/'inventory.lsrk').write_text(source)
-suite='\n'.join(tests(rows))+'\n'
+suite=P('oracle/graph.lsrk').read_text()+'\n'.join(tests(rows))+'\n'
 def exercise(body,reject=False):
     (stage/'replay.lsrk').write_text(body+'\n'+suite)
     result=json.loads(run([laser,'test','replay.lsrk','--json'],stage,reject))

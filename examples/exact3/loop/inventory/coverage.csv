@@ -4,7 +4,7 @@ loop/src/lib.rs,83,src,partial,2,paths.lsrk,under and validation predicate only
 loop/src/tree.rs,290,src,untouched,0,,Pending
 loop/src/work.rs,107,src,untouched,0,,Pending
 loop/src/work/selection_tests.rs,32,test,untouched,0,,Pending
-loop/src/lock.rs,72,src,untouched,0,,Pending
+loop/src/lock.rs,72,src,partial,1,lock.lsrk project.lsrk hidden.lsrk,TOML graph and debug projection. Mutation sweep pending.
 loop/src/lockfiles.rs,88,src,partial,2,paths.lsrk,input only
 loop/tests/lockfiles.rs,99,test,untouched,0,,Pending
 loop/src/tests/lock.rs,261,test,untouched,0,,Pending

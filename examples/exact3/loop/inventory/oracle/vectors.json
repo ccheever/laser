@@ -694,5 +694,191 @@
     false,
     false,
     false
+  ],
+  [
+    "lock",
+    "version = 4\n[[package]]\nname = 'app'\nversion = '0.1.0'\ndependencies = ['middle']\n[[package]]\nname = 'middle'\nversion = '0.1.0'\ndependencies = ['remote 1.0.0']\n[[package]]\nname = 'remote'\nversion = '1.0.0'\nsource = 'registry+https://example.org/index'\n[[package]]\nname = 'unrelated'\nversion = '0.1.0'\n",
+    "app",
+    "[(\"app 0.1.0\", {\"middle 0.1.0\"}), (\"middle 0.1.0\", {\"remote 1.0.0 (registry+https://example.org/index)\"}), (\"remote 1.0.0 (registry+https://example.org/index)\", {})]"
+  ],
+  [
+    "lock",
+    "version = 4\n[[package]]\nname = 'app'\nversion = '0.1.0'\ndependencies = ['middle']\n[[package]]\nname = 'middle'\nversion = '0.1.0'\ndependencies = ['remote 2.0.0']\n[[package]]\nname = 'remote'\nversion = '2.0.0'\nsource = 'registry+https://example.org/index'\n[[package]]\nname = 'unrelated'\nversion = '0.1.0'\n",
+    "app",
+    "[(\"app 0.1.0\", {\"middle 0.1.0\"}), (\"middle 0.1.0\", {\"remote 2.0.0 (registry+https://example.org/index)\"}), (\"remote 2.0.0 (registry+https://example.org/index)\", {})]"
+  ],
+  [
+    "lock",
+    "version = 4\n[[package]]\nname = 'app'\nversion = '0.1.0'\ndependencies = ['middle']\n[[package]]\nname = 'middle'\nversion = '0.1.0'\ndependencies = []\n[[package]]\nname = 'remote'\nversion = '1.0.0'\nsource = 'registry+https://example.org/index'\n[[package]]\nname = 'unrelated'\nversion = '0.1.0'\n",
+    "app",
+    "[(\"app 0.1.0\", {\"middle 0.1.0\"}), (\"middle 0.1.0\", {})]"
+  ],
+  [
+    "lock",
+    "version = 4\n[[package]]\nname = 'app'\nversion = '0.1.0'\ndependencies = ['middle']\n[[package]]\nname = 'middle'\nversion = '0.1.0'\ndependencies = ['remote 1.0.0']\n[[package]]\nname = 'remote'\nversion = '1.0.0'\nsource = 'registry+https://example.org/index'\n[[package]]\nname = 'unrelated'\nversion = '0.1.0'\n",
+    "middle",
+    "[(\"middle 0.1.0\", {\"remote 1.0.0 (registry+https://example.org/index)\"}), (\"remote 1.0.0 (registry+https://example.org/index)\", {})]"
+  ],
+  [
+    "lock",
+    "version = 4\n[[package]]\nname = 'app'\nversion = '0.1.0'\ndependencies = ['middle']\n[[package]]\nname = 'middle'\nversion = '0.1.0'\ndependencies = ['remote 2.0.0']\n[[package]]\nname = 'remote'\nversion = '2.0.0'\nsource = 'registry+https://example.org/index'\n[[package]]\nname = 'unrelated'\nversion = '0.1.0'\n",
+    "middle",
+    "[(\"middle 0.1.0\", {\"remote 2.0.0 (registry+https://example.org/index)\"}), (\"remote 2.0.0 (registry+https://example.org/index)\", {})]"
+  ],
+  [
+    "lock",
+    "version = 4\n[[package]]\nname = 'app'\nversion = '0.1.0'\ndependencies = ['middle']\n[[package]]\nname = 'middle'\nversion = '0.1.0'\ndependencies = []\n[[package]]\nname = 'remote'\nversion = '1.0.0'\nsource = 'registry+https://example.org/index'\n[[package]]\nname = 'unrelated'\nversion = '0.1.0'\n",
+    "middle",
+    "[(\"middle 0.1.0\", {})]"
+  ],
+  [
+    "lock",
+    "version = 4\n[[package]]\nname = 'app'\nversion = '0.1.0'\ndependencies = ['middle']\n[[package]]\nname = 'middle'\nversion = '0.1.0'\ndependencies = ['remote 1.0.0']\n[[package]]\nname = 'remote'\nversion = '1.0.0'\nsource = 'registry+https://example.org/index'\n[[package]]\nname = 'unrelated'\nversion = '0.1.0'\n",
+    "remote",
+    "[(\"remote 1.0.0 (registry+https://example.org/index)\", {})]"
+  ],
+  [
+    "lock",
+    "version = 4\n[[package]]\nname = 'app'\nversion = '0.1.0'\ndependencies = ['middle']\n[[package]]\nname = 'middle'\nversion = '0.1.0'\ndependencies = ['remote 2.0.0']\n[[package]]\nname = 'remote'\nversion = '2.0.0'\nsource = 'registry+https://example.org/index'\n[[package]]\nname = 'unrelated'\nversion = '0.1.0'\n",
+    "remote",
+    "[(\"remote 2.0.0 (registry+https://example.org/index)\", {})]"
+  ],
+  [
+    "lock",
+    "version = 4\n[[package]]\nname = 'app'\nversion = '0.1.0'\ndependencies = ['middle']\n[[package]]\nname = 'middle'\nversion = '0.1.0'\ndependencies = []\n[[package]]\nname = 'remote'\nversion = '1.0.0'\nsource = 'registry+https://example.org/index'\n[[package]]\nname = 'unrelated'\nversion = '0.1.0'\n",
+    "remote",
+    "[(\"remote 1.0.0 (registry+https://example.org/index)\", {})]"
+  ],
+  [
+    "lock",
+    "version = 4\n[[package]]\nname = 'app'\nversion = '0.1.0'\ndependencies = ['middle']\n[[package]]\nname = 'middle'\nversion = '0.1.0'\ndependencies = ['remote 1.0.0']\n[[package]]\nname = 'remote'\nversion = '1.0.0'\nsource = 'registry+https://example.org/index'\n[[package]]\nname = 'unrelated'\nversion = '0.1.0'\n",
+    "unrelated",
+    "[(\"unrelated 0.1.0\", {})]"
+  ],
+  [
+    "lock",
+    "version = 4\n[[package]]\nname = 'app'\nversion = '0.1.0'\ndependencies = ['middle']\n[[package]]\nname = 'middle'\nversion = '0.1.0'\ndependencies = ['remote 2.0.0']\n[[package]]\nname = 'remote'\nversion = '2.0.0'\nsource = 'registry+https://example.org/index'\n[[package]]\nname = 'unrelated'\nversion = '0.1.0'\n",
+    "unrelated",
+    "[(\"unrelated 0.1.0\", {})]"
+  ],
+  [
+    "lock",
+    "version = 4\n[[package]]\nname = 'app'\nversion = '0.1.0'\ndependencies = ['middle']\n[[package]]\nname = 'middle'\nversion = '0.1.0'\ndependencies = []\n[[package]]\nname = 'remote'\nversion = '1.0.0'\nsource = 'registry+https://example.org/index'\n[[package]]\nname = 'unrelated'\nversion = '0.1.0'\n",
+    "unrelated",
+    "[(\"unrelated 0.1.0\", {})]"
+  ],
+  [
+    "lock",
+    "version = 4\n[[package]]\nname = 'app'\nversion = '0.1.0'\ndependencies = ['middle']\n[[package]]\nname = 'middle'\nversion = '0.1.0'\ndependencies = ['missing']\n[[package]]\nname = 'remote'\nversion = '1.0.0'\nsource = 'registry+https://example.org/index'\n[[package]]\nname = 'unrelated'\nversion = '0.1.0'\n",
+    "app",
+    null
+  ],
+  [
+    "lock",
+    "# This file is automatically @generated by Cargo.\n# It is not intended for manual editing.\nversion = 4\n\n[[package]]\nname = \"app\"\nversion = \"0.1.0\"\ndependencies = [\n \"leaf\",\n]\n\n[[package]]\nname = \"leaf\"\nversion = \"0.1.0\"\n\n[[package]]\nname = \"spare\"\nversion = \"0.1.0\"\n",
+    "leaf",
+    "[(\"leaf 0.1.0\", {})]"
+  ],
+  [
+    "lock",
+    "# This file is automatically @generated by Cargo.\n# It is not intended for manual editing.\nversion = 4\n\n[[package]]\nname = \"app\"\nversion = \"0.1.0\"\ndependencies = [\n \"leaf\",\n]\n\n[[package]]\nname = \"leaf\"\nversion = \"0.1.0\"\n\n[[package]]\nname = \"spare\"\nversion = \"0.1.0\"\n\n# same resolution\n",
+    "leaf",
+    "[(\"leaf 0.1.0\", {})]"
+  ],
+  [
+    "lock",
+    "not a lock",
+    "x",
+    null
+  ],
+  [
+    "lock",
+    "version = 9\npackage = []",
+    "x",
+    null
+  ],
+  [
+    "lock",
+    "version=3\npackage=[]",
+    "x",
+    "[]"
+  ],
+  [
+    "lock",
+    "version=4",
+    "x",
+    null
+  ],
+  [
+    "lock",
+    "version=4\npackage=[{}]",
+    "x",
+    null
+  ],
+  [
+    "lock",
+    "version='4'\npackage=[]",
+    "x",
+    null
+  ],
+  [
+    "lock",
+    "version=4294967300\npackage=[]",
+    "x",
+    null
+  ],
+  [
+    "lock",
+    "version=4\npackage=[{name='x',version='0',dependencies=[3]}]",
+    "x",
+    null
+  ],
+  [
+    "lock",
+    "version=4\npackage=[{name='x',version='0',dependencies='x'}]",
+    "x",
+    null
+  ],
+  [
+    "lock",
+    "version=4\npackage=[{name='x',version='0',source=3}]",
+    "x",
+    null
+  ],
+  [
+    "lock",
+    "version=4\npackage=[{name='x',version='0'},{name='x',version='0'}]",
+    "x",
+    null
+  ],
+  [
+    "lock",
+    "version=4\npackage=[{name='x',version='0',dependencies=['x']},{name='x',version='2'}]",
+    "x",
+    null
+  ],
+  [
+    "lock",
+    "version=4\npackage=[{name='x',version='0',dependencies=['x 0','x 0']}]",
+    "x",
+    "[(\"x 0\", {\"x 0\"})]"
+  ],
+  [
+    "lock",
+    "version=4\npackage=[{name='x',version='0',source=\"a\\t\\n\\r\\u0000\\u001F\\u0301é\\\\\\\"\"}]",
+    "x",
+    "[(\"x 0 (a\\t\\n\\r\\0\\u{1f}\\u{301}é\\\\\\\")\", {})]"
+  ],
+  [
+    "lock",
+    "version=3\npackage=[{name=' z',version='0',dependencies=['x']},{name='x',version='2',dependencies=['z']}]",
+    "x",
+    null
+  ],
+  [
+    "lock",
+    "version=3\npackage=[{name='x',version='0',dependencies=['z','a','a']},{name='z',version='1',dependencies=['x']},{name='a',version='0'}]",
+    "x",
+    "[(\"a 0\", {}), (\"x 0\", {\"a 0\", \"z 1\"}), (\"z 1\", {\"x 0\"})]"
   ]
 ]

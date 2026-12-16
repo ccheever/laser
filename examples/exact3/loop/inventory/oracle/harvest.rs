@@ -22,5 +22,34 @@ fn inventory_vectors() {
         let s:String=(0..12).map(|i| b"/.ab"[((seed>>(2*i)) & 3) as usize] as char).collect();
         path(&s, &s[..3]);
     }
+    let mut query = |s:&str,name:&str| {
+        let got=crate::lock::projection(s,&[name].into());
+        cases.push(json!(["lock",s,name,got]));
+    };
+    let fixture=include_str!("tests/lock.rs").split("let before = ").nth(1).unwrap().lines().next().unwrap();
+    let before:String=serde_json::from_str(fixture.trim_end_matches(';')).unwrap();
+    for name in ["app","middle","remote","unrelated"] {
+        query(&before,name);
+        query(&before.replace("1.0.0","2.0.0"),name);
+        query(&before.replace("dependencies = ['remote 1.0.0']", "dependencies = []"),name);
+    }
+    query(&before.replace("'remote 1.0.0'", "'missing'"),"app");
+    let repo=crate::tests::Repo::new();
+    let lock=std::fs::read_to_string(repo.directory.path().join("Cargo.lock")).unwrap();
+    query(&lock,"leaf");
+    query(&format!("{lock}\n# same resolution\n"),"leaf");
+    for s in ["not a lock","version = 9\npackage = []","version=3\npackage=[]","version=4",
+        "version=4\npackage=[{}]","version='4'\npackage=[]","version=4294967300\npackage=[]",
+        "version=4\npackage=[{name='x',version='0',dependencies=[3]}]",
+        "version=4\npackage=[{name='x',version='0',dependencies='x'}]",
+        "version=4\npackage=[{name='x',version='0',source=3}]",
+        "version=4\npackage=[{name='x',version='0'},{name='x',version='0'}]",
+        "version=4\npackage=[{name='x',version='0',dependencies=['x']},{name='x',version='2'}]",
+        "version=4\npackage=[{name='x',version='0',dependencies=['x 0','x 0']}]",
+        "version=4\npackage=[{name='x',version='0',source=\"a\\t\\n\\r\\u0000\\u001F\\u0301é\\\\\\\"\"}]",
+        "version=3\npackage=[{name=' z',version='0',dependencies=['x']},{name='x',version='2',dependencies=['z']}]",
+        "version=3\npackage=[{name='x',version='0',dependencies=['z','a','a']},{name='z',version='1',dependencies=['x']},{name='a',version='0'}]"] {
+        query(s,"x");
+    }
     std::fs::write(std::env::var("LO_VECTORS").unwrap(),serde_json::to_string_pretty(&cases).unwrap()).unwrap();
 }
