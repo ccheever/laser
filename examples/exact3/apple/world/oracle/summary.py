@@ -23,6 +23,14 @@ def summarize():
             skipped.update(re.findall(r'#\[cfg\([^\n]*target_vendor = "apple"[^\n]*\]\s*#\[test\]\s*fn (\w+)',f.read_text()))
         evidence['stock']['skipped']=sorted(skipped)
     cases=evidence['integration']['exact-apple-world']
+    failures=set(cases['failed'])
+    reference=set(evidence['stock']['failed'])
+    same_total=(cases['passed']+len(failures)==evidence['stock']['passed']+len(reference))
+    evidence['failure_comparison']=dict(common=sorted(failures & reference),
+        integrated_only=sorted(failures-reference),stock_only=sorted(reference-failures),
+        same_total=same_total,matched=same_total and failures==reference)
+    print('failure comparison',evidence['failure_comparison'])
+    evidence['ok']=evidence['ok'] and same_total and not (failures-reference)
     external={'d33_release_tick_p95_stays_within_d9_planar_and_spatial_bars',
         'seeded_uniform_clear_stub_is_refused','swift_controller_snapshots_follow_mount_and_view_lifetimes',
         'host::headless::tests::the_headless_wait_reads_the_clock_the_host_reports',

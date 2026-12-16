@@ -13,6 +13,10 @@ def fingerprint(f,source):
 
 def survey(work):
     from join import join
+    from portable import vendored
+    vendor=vendored()['sha256']
+    def stamp(pin,digest):
+        return hashlib.sha256((pin+vendor+digest).encode()).hexdigest()
     source=join()+'\n'+(work/'tests.lsrk').read_text()
     prior=json.loads(Path('evidence.json').read_text())['mutations']
     def table(path):
@@ -27,6 +31,7 @@ def survey(work):
         digest=fingerprint(f,source)
         old=prior.get(f.name,{})
         if (old.get('inputs_sha256')==digest and not old['unresolved']
+            and old.get('survey_sha256')==stamp(old['compiler_pin'],digest)
             and len(old['compiler_pin'])==40 and old['seeded']>0
             and old['refused']+old['equivalent']==old['seeded']):
             print('retained survey',f.name,old['compiler_pin'],flush=True)
@@ -44,7 +49,7 @@ def survey(work):
         for r in rows:
             assert r['file']==f.name and r['source']==f.read_text().splitlines()[int(r['line'])-1].strip()
         survived=[r for r in rows if r['result']=='SURVIVED']
-        summary[f.name]=dict(inputs_sha256=digest,compiler_pin=os.environ["K_PIN"],command=cmd[:-1]+['$WORK/'+tsv.name],seeded=len(rows),refused=len(rows)-len(survived),
+        summary[f.name]=dict(inputs_sha256=digest,survey_sha256=stamp(env['K_PIN'],digest),compiler_pin=os.environ["K_PIN"],command=cmd[:-1]+['$WORK/'+tsv.name],seeded=len(rows),refused=len(rows)-len(survived),
             equivalent=sum(key(r) in known for r in survived),
             unresolved=[r for r in survived if key(r) not in known])
     return summary
