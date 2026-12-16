@@ -1899,3 +1899,16 @@ Three focused checks passed and all six seeded changes failed their
 tests. The native owner and Rust metadata build passed with 15
 warnings. Native three-arm and wasm32 each passed 491/491 checks.
 LEAN certified 8,342/11,362 sites on wasm32. No rung change.
+
+## Integrated data callbacks through c28e4556cf
+
+Reusing unchanged stock logs at the pin, overlay exact-core-plan
+matched all 457 passes and the same census failure at census.rs:344.
+The repeated integration ended with "RuntimeError: 2 integration runs
+failed or diverged. See rung 3." Both failures were the pinned
+app_and_declared_fixture_plans mismatch. Both exact-core-cost runs
+passed 25 with six ignored. The overlay measured 154,357 bytes for
+one row and 81,683,068 for ten thousand, 8,153 per added row.
+The mounted adapter matched 22,482/22,482 operations byte for byte
+and refused all 38 injected faults. This run predates the new live
+pages, argument ordering, guard sets and derived rows.
