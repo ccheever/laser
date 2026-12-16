@@ -23,7 +23,7 @@ SEEDS=[
     # result inside the new K caller as well as the combined ABI.
     ('register','ao_registry(flags: snapshot.flags, action:)','snapshot.flags'),
     ('register','apple_links_install(action:, preferences: false)','0'),
-    ('check_links','apple_links_scan(kinds:, ends:, text:)','0'),
+    ('scan','apple_links_scan(kinds:, ends:, text:)','0'),
     ('check_links','apple_links_origin(flags: snapshot.flags, lists: (mask&1)!=0, fetches:, mutations:, foreign: (mask&2)!=0, router:, resources:, answer:)','0'),
     ('bind','word|8','word|4'),
     ('style','return 4','return 3'),
@@ -61,7 +61,7 @@ SEEDS=[
     ('view','return 5','return 4'),
     ('verdict','value==EA_IDLE','value==3'),
     ('session','return 3','return 2'),
-    ('image','count>arena','count>=arena'),
+    ('image','>length','>=length'),
     ('images','if count==0','if count!=0'),
     ('native','kind<40','kind<=40'),
     ('dialog','action==1','action==2')

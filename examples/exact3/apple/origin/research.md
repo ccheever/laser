@@ -51,17 +51,18 @@ K state is a u32 stage. At this boundary Rust still holds the plan,
 registry, closures, link function pointers and the actual store handle.
 K now reads the seven live flags into the shared AppleRegistry type.
 A single edit updates the four writable switches and requests callback
-installation. A second entry integrates the plan scan and the decision
-to request account classification. Resuming with the classification
-does not rescan the plan. The Rust carrier still packs the plan into
-three temporary vectors, an
-allocation regression relative to Rust's direct scan. Recording a stage
-is cheap, but each transition crosses the ABI. The timer comparison below includes this launch path.
+installation. K folds plan loans into two bits, then decides whether to
+request account classification. Resuming uses the reply without rescanning.
+The adapter previously packed three vectors. It now uses a 256-byte
+array of node kinds, a single u32 end and direct loans of validated plan
+names. This removes three growing buffers and the u32 limit on their
+aggregate length. It adds a call per name and one per 256 nodes. The
+timer comparison below includes this launch path.
 
 ## Attempt and directory
 
 [observed] The K poll has a four-byte frame. C-string publication uses
-two passes and an exact-length host loan, with a private invalid UTF-8
+two passes per UTF-8 window and an exact-length host loan, with a private invalid UTF-8
 status and no short writes. Waiting cancellation, sticky refusal and live
 session transfer returned their signal context once in the host probe.
 The real directory tests exercise admission with an empty store, committed
@@ -119,7 +120,7 @@ ao_dialog for the two forwarded dialog actions. Replace these projections
 when those providers expose matching entry points. ao_path handles
 from_utf8_lossy using base_scalar. ao_message counts and replaces embedded
 NULs and adds the C terminator. ao_remaining narrows duration nanoseconds
-with wrapping arithmetic. AoQueue uses two arenas in place of VecDeque.
+with wrapping arithmetic. AoQueue uses two arenas for the FIFO and one for errors.
 ao_bracket retains the best span and elapsed reading. For libc the only
 operation is a Unix localtime_r call. K gates the time_t conversion on
 this 64-bit host and computes minutes. The shim lends SystemTime and reports a null result to ao_time. No transcendentals occur in this slice.
@@ -155,7 +156,9 @@ use exact bits. An invalid launch is a refusal, including the public text.
 
 One million generated inputs per entry checked scheme selection and
 location output, both partition halves, C message encoding, lossy paths,
-UTF-8 positions and image source bounds. They included 472,406 rewritten
+UTF-8 positions and image source bounds. The image entry uses a u64
+arena length and a single source loan. Synthetic lengths exercise both
+sides of 2^32. The generated inputs use real buffers of ordinary size. They included 472,406 rewritten
 locations and 520,270 invalid strings. Each invalid string also checked
 the diagnostic bytes. The test uses the original session and file-host
 dependencies and standard Rust text conversions. These are native tests.

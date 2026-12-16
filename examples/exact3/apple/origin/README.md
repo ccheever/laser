@@ -10,12 +10,12 @@ new session. An unexpected trap discards unpublished work.
 |---|---|---|
 | create_links exported as exact_origin_links_create_flat, exact_origin_links_create_projected or exact_origin_links_create_notebook | product, bind | K selects the reader, collection, writer, clock bits and wake. Rust binds the pointers and holds the repr(C) registry at offset zero until take |
 | exact_origin_links_projected, exact_origin_links_account, exact_origin_links_account_projected | product, account | Selection changes the reader independently of writer when choosing account |
-| exact_origin_links_lists, exact_origin_links_list_seek, exact_origin_links_requests, exact_origin_links_requests_account | register, check_links | K updates the projected switches and requests callback installation. Apple session owns callable entries |
+| exact_origin_links_lists, exact_origin_links_list_seek, exact_origin_links_requests, exact_origin_links_requests_account | register, scan, check_links | K updates the projected switches and requests callback installation. Apple session owns callable entries |
 | Product::selected, new, for_plan, as_flat, into_raw, take | product, bind, start, style | K checks clock and archive agreement. Rust binds the selected pointers, boxes the product and consumes it once |
 | OriginEngine(pub Collecting), Collection::Capability, opening, take_collection_work, deliver_collection, close_served, unsaved, unconfirmed, rollbacks_owed, unstored_replies, unshown_refusals | Rust forwarders | Collecting owns capability, work queue and counts. K admission precedes creation of this engine |
 | exact_apple_origin_start, collection::start, PROJECTED, projected | entry, collection, partition, start, draw, style | K orders decoding, selection and checks before lease. Writer owns directory, styled session receives launch and secure draws |
 | Directory, open_next, open_next_when, open, close, destroy | directory, directory_result | Store owns admission callback, epoch and OS handle. Close consumes the handle |
-| Attempt, exact_origin_begin, exact_origin_pump, Pumped (Waiting, Ready, Refused) | begin, path, attempt, signal | K controls progress, wakes belong to host until last reference drops. Ready transfers exactly once |
+| Attempt, exact_origin_begin, exact_origin_pump, Pumped (Waiting, Ready, Refused) | begin, window, path, attempt, signal | K controls progress, wakes belong to host until last reference drops. Ready transfers exactly once |
 | RetryAt (Never, Later, Busy), exact_origin_retry, exact_origin_message, exact_origin_deadline_ns, exact_origin_drop | retry, message, remaining, attempt, access | Attempt retains refusal text through drop. Waiting borrows a monotonic deadline |
 | exact_origin_session_pump, exact_origin_post_released | session | Rust owns the certified start and posts released work. K requests pruning after settlement |
 | exact_origin_view_open, open_wall, open_clocked, open_monotonic | read, scheme, open, bracket, boot, local, zone, wall, live, offset, time, lend, diagnostic | K chooses samples and validates launch. System lends local time and elapsed readings |
@@ -34,8 +34,8 @@ localtime_r and clock, signal, release, measure and display callbacks.
 ## Run
 
 Supply LASER, LASER_LEAN_CHECK, K_PIN, EXACT3_PIN, LASER_CACHE_DIR,
-CARGO_TARGET_DIR, RUST_TREE and the pinned RUSTUP_TOOLCHAIN. Run
-`./check.sh` here with Cargo's locked dependencies available offline.
+CARGO_TARGET_DIR, RUST_TREE and the pinned RUSTUP_TOOLCHAIN. EXACT3_BASE can supply the pinned Rust tree if RUST_TREE is unset.
+Run `./check.sh` here with Cargo's locked dependencies available offline.
 The check builds the portable functions, the queue owner and the K startup
 provider, verifies each vendored file against its source, re-harvests
 [the vectors](oracle/vectors.txt) and writes [evidence](evidence.json).
@@ -53,9 +53,10 @@ compare by bit pattern, including negative zero.
 - `./check.sh mutate` and the full check compare each implementation
   and its focused test input with [the recorded hashes](mutation-pins.json).
   They verify all saved result rows and run kmutate on changed inputs only.
-  Unchanged rows retain the compiler pin that produced them. Have kmutate
-  and Node on PATH. Two workers run isolated copies with focused Lean-checked
-  Wasm or, for the owner, the native owner driver. A failed sweep leaves
+  The digest includes K_PIN, the runner and provider bytes. Have kmutate
+  and Node on PATH. Two workers run at most 40 faults per file. A focused
+  Wasm check screens mutations before three-arm replay. The owner uses
+  its native driver. A failed sweep leaves
   the committed results intact.
 
 ### Reproducing the integration counts first
@@ -92,8 +93,9 @@ The product borrows seven fields of the current registry on each call.
 K imports the unchanged AppleRegistry declaration, builds the mask, edits
 the switches, and requests installation of the row-pair callback. On
 admission K scans the plan and requests account classification only when
-needed. The adapter flattens strings and node kinds for the scan and
-holds the actual pointer. External setters can mutate the same registry.
+needed. The adapter lends node kinds in batches of 256
+and each name directly. K merges each reply into a two-bit summary.
+The host retains the foreign pointer. External setters can mutate the same registry.
 
 The FIFO owner publishes only a complete row, rolls back partial payload
 allocation and retains the front on a short output loan. Cancel and the
@@ -109,6 +111,13 @@ fixture takes a private String directly, so test builds expose a copy
 read from K. The public error entry always consumes the K bytes. Optional
 entry tests on a host do not exercise a UIKit application.
 
+For paths and messages the adapter lends up to 64 KiB. K selects
+UTF-8 boundaries, sizes and renders each window, including the final
+incomplete sequence. A host Vec holds the assembled C field. The image
+entry lends just the requested bytes with the whole arena length in u64.
+K checks the range, loan length and source encoding. A URL, engine text
+loan or queue arena can still reach the u32 provider limit.
+
 Four files have complete K request logic at rung 2. The attempt frame
 selects a single live payload. The Rust slot holds the worker or C bytes
 and releases it on the K transition. Clock sampling and the OS time
@@ -118,10 +127,10 @@ The registry layout and presentation pointer returns remain partial. See
 [registry](repro/registry.lsrk) and [revision](repro/revision.lsrk) for
 the rejected types. No real dependent exists at the pin for rung 3.
 
-There are 832 local K lines including the shared types. Scaffolding is
-excluded from this count. The harness has 1,275 Rust lines, 1,157 Python,
-468 K test lines, 11 JavaScript, 9 C and 38 shell including check.sh. The
-adapter has 816 Rust and 335 Python lines. The unchanged origin-start
+There are 852 local K lines including the shared types. Scaffolding is
+excluded from this count. The harness has 1,357 Rust lines, 1,219 Python,
+501 K test lines, 11 JavaScript, 9 C and 43 shell including check.sh. The
+adapter has 843 Rust and 340 Python lines. The unchanged origin-start
 carrier adds 1,145 vendored Rust lines. Generated bindings and staged
 source copies live only in the build directory. See [research](research.md)
 for the provider list, measurements and open work.

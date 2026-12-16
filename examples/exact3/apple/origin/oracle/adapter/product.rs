@@ -26,25 +26,29 @@ fn link_fields(r: &OriginRegistry) -> [u32; 7] {
 
 fn check_links(r: &OriginRegistry, plan: &CollectionPlan) -> Result<(), String> {
     let p = plan.plan();
-    let kinds: Vec<_> = p.nodes.iter().map(|n| n.node_type).collect();
-    let mut names = Vec::new();
-    let mut ends = Vec::new();
+    let mut facts = 0;
+    let mut kinds = [0u8; 256];
+    for chunk in p.nodes.chunks(kinds.len()) {
+        for (slot, node) in kinds.iter_mut().zip(chunk) {
+            *slot = node.node_type;
+        }
+        facts = k::ao_scan(facts, &kinds[..chunk.len()], &[], &[]).unwrap();
+    }
     for name in p
         .sources
         .iter()
         .map(|s| s.name)
         .chain(p.resources.iter().map(|r| r.source))
     {
-        names.extend_from_slice(p.str(name).as_bytes());
-        ends.push(names.len().try_into().unwrap());
+        let bytes = p.str(name).as_bytes();
+        let end = u32::try_from(bytes.len()).unwrap();
+        facts = k::ao_scan(facts, &[], &[end], bytes).unwrap();
     }
     let fields = link_fields(r);
     let call = |answer| {
         k::ao_check_links(
             &fields,
-            &kinds,
-            &ends,
-            &names,
+            facts,
             p.fetches.len() as u32,
             p.mutations.len() as u32,
             p.router.is_some(),

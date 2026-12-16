@@ -117,7 +117,12 @@ fn main() {
             .get(start..start + n)
             .is_some_and(|b| std::str::from_utf8(b).is_ok());
         assert_eq!(
-            k::ao_image(&raw, start as u32, n as u32).unwrap(),
+            k::ao_image(
+                raw.get(start..).and_then(|b| b.get(..n)).unwrap_or_default(),
+                raw.len() as u64,
+                start as u32,
+                n as u32,
+            ).unwrap(),
             ok,
             "{index}: {raw:?} {start} {n}"
         );

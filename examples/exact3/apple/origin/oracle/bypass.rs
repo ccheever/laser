@@ -14,10 +14,8 @@ fn main() {
     expect!(ao_product(true, false), 0x10801);
     expect!(ao_account(true), 3);
     expect!(ao_register(&mut [0; 7], 6), 2);
-    expect!(
-        ao_check_links(&[0; 7], b"\x04", &[], b"", 0, 0, false, 0, 0),
-        1
-    );
+    expect!(ao_scan(0, b"\x04", &[], b""), 1);
+    expect!(ao_check_links(&[0; 7], 1, 0, 0, false, 0, 0), 1);
     expect!(ao_start(true, 0, 0, false), true);
     expect!(ao_draw(0), true);
     expect!(ao_bind(255, true), 31);
@@ -39,7 +37,7 @@ fn main() {
     expect!(ao_session(1, 1, true), 2);
     expect!(ao_native(39), true);
     expect!(ao_dialog(2), 2);
-    expect!(ao_image(b"x", 0, 1), true);
+    expect!(ao_image(b"x", 1, 0, 1), true);
     expect!(ao_images(1, true, true, 1), 1);
     expect!(ao_accept(1, 0), true);
     expect!(ao_view(4, true, true), 4);

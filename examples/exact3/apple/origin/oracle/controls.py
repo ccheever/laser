@@ -46,6 +46,7 @@ PROBES={
  'ao_account':('startup_tests::apple_admits_account_envelopes_with_the_generated_reader_and_order_links','out_ret=99'),
  'ao_product':('ao_samples_binding','out_ret=99'),
  'ao_register':(PRODUCT,'fields[2] ^= 1'),
+ 'ao_scan':(STALE,'out_ret=0'),
  'ao_check_links':(STALE,'out_ret=0'),
  'ao_start':(PRODUCT,'out_ret=false'),
  'ao_style':(OPEN,'out_ret=99'),
