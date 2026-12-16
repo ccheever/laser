@@ -110,12 +110,14 @@ fn turn_cases(emit:bool) {
             1u32,if app.failed{3}else{0},app.tokens.len() as u32,0,0,0,0,
             app.packages.len() as u32,0,0,path.exists() as u32,0,
         ].into_iter().flat_map(u32::to_le_bytes).collect::<Vec<_>>();
-        let answer=[if use_overlay{b'O'}else{b'I'},11];
+        let route=if use_overlay{b'O'}else{b'I'};
+        let answer=[route,11,34,1,1,0];
         check_loan("fe_css_turn",&header,&answer,emit,ffi::cli_fe_css_turn);
-        header[44]=if bits&16!=0{12}else{11};
+        let reply=[11,34,1,route];
+        if bits&16!=0 {header[44]=12;} else {header[44..].copy_from_slice(&reply);}
         if i%16==0 {
             let mut error=header.clone();
-            error[44]=11;
+            error[44..].copy_from_slice(&reply);
             let message=if i%32==0 {"no directory"} else {""};
             error.extend(packet(0,0,&[message]));
             check_loan("fe_css_turn",&error,format!("E{message}").as_bytes(),emit,ffi::cli_fe_css_turn);
@@ -133,10 +135,21 @@ fn turn_cases(emit:bool) {
             message:format!("why {j}"),
             shown:format!("other {j}"),
         }).collect::<Vec<_>>();
-        let data=refusal_fields(header,first,&tokens,&said);
+        let mut data=refusal_fields(header,first,&tokens,&said);
         let expected=turn_answer(first,tokens,said);
         check_loan("fe_css_turn",&data,expected.as_bytes(),emit,ffi::cli_fe_css_turn);
+        if !emit {
+            // Completion identity is a transport invariant. A changed stage,
+            // operation, sequence or producer cannot settle this request.
+            data[44..48].copy_from_slice(&reply);
+            let slot=44+i as usize%4;
+            let delta=1+(i/4%255) as u8;
+            data[slot]^=delta;
+            let mut dst=[0;512];
+            assert_eq!(ffi::cli_fe_css_turn(&data,&mut dst).unwrap(),-2,
+                       "accepted stale completion {data:?}");
+        }
         count+=1;
     }
-    if !emit {println!("{count} CSS selection and {count} retry comparisons");}
+    if !emit {println!("{count} CSS selection and {count} retry comparisons, {count} stale replies refused");}
 }
