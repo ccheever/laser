@@ -266,3 +266,12 @@ view arena each time. No timing claim for this path. The 192 comparisons
 use the original texts_by_id on parsed and constructed components.
 They passed in 20 standalone tests on the three native test arms.
 The broader button traversal and the final diagnostic still run in Rust.
+
+## Pre-expansion element lookup
+
+A view may contain the same authored span more than once. Element
+enumeration returns all occurrences and lookup returns the first.
+The adapter also supplies the returned attribute lists to both library
+element visitors. The harness clones the whole root in half the cases
+and compares the selected node identity against the original element
+and element_spans walkers. All lists are retained for scope checks.

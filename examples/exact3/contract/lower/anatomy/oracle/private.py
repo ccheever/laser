@@ -27,6 +27,7 @@ def stage(tree, work, here):
         +(here/'visits.rs').read_text()
         +(here/'adapter/view.rs').read_text()
         +lib[lib.index("type Labels<"):lib.index("/// What the button rules")]
+        +item(a,'fn element(')+item(a,'fn element_spans(')
         +(here/'view_cases.rs').read_text()
         +item(a,'fn reads(')+item(a,'fn holds_children(')+item(lib,'fn knob(')
         +"const UNKNOWN: char = '\\0';\n"

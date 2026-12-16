@@ -85,9 +85,9 @@ def replay(raw):
         elif kind=='provider':
             pkg,edges,providers,want=map(json.loads,xs)
             body=f'cl_anatomy_test_provider(packages: {literal(pkg)},uses: {literal(edges)},provisions: {literal(providers)},want: {want})'
-        elif kind=='label':
+        elif kind in ('label','elements'):
             data,payload,key,want=map(json.loads,xs)
-            body=(f'cl_anatomy_test_label(data: {literal(data)},payload: {literal(payload)},'
+            body=(f'cl_anatomy_test_{kind}(data: {literal(data)},payload: {literal(payload)},'
                   f'key: {key},want: {literal(want)})')
         elif kind=='viewport':
             data,scope,held,returns,want=map(json.loads,xs)
@@ -124,9 +124,9 @@ def replay(raw):
         else:
             raise ValueError(kind)
         bodies.append((kind,body))
-    import itertools
-    for kind,group in itertools.groupby(bodies,key=lambda x:x[0]):
-        cases=[body for _,body in group]
+    groups={}
+    for kind,body in bodies: groups.setdefault(kind,[]).append(body)
+    for kind,cases in groups.items():
         size=1 if kind=='reach' else 10
         for start in range(0,len(cases),size):
             tests+=f'\npub fn test_cl_anatomy_{kind}_{start}() -> bool:\n  facets no_gc, fuel\n'

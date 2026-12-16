@@ -55,3 +55,23 @@ pub fn cl_anatomy_label(data, payload: Slice[u32], key: u32, edit dst: Slice[u32
       dst[n]=payload[j]
       n+=1
   return n
+
+// Element lookup takes the first equal span, enumeration keeps every
+// occurrence. Other node kinds, including uses with fills, are traversed.
+@export_abi
+pub fn cl_anatomy_elements(data, payload: Slice[u32], span: u32, edit dst: Slice[u32]) -> u32:
+  facets fuel
+  var rows: Arena[ClViewRow]=arena_new(0)
+  if not cl_anatomy_forest(data:,payload:,edit rows:): return CL_NONE
+  var cursor=CL_NONE
+  var n: u32=0
+  while true:
+    cursor=cl_view_next(rows:,generation: 1,root: 0,cursor:,descend: true,lists: false)
+    if cursor==CL_NONE: break
+    if rows.at(cursor).kind!=0: continue
+    if span!=CL_NONE and data[7*cursor+3]!=span: continue
+    if n>=dst.len: return CL_NONE
+    dst[n]=cursor
+    n+=1
+    if span!=CL_NONE: break
+  return n

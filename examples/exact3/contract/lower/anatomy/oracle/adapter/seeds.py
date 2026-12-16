@@ -6,6 +6,7 @@ from pathlib import Path
 
 PARTS = 'anatomy::a_component_with_parts_compiles_and_part_reaches_no_plan'
 CASES = {
+    'elements': 'anatomy::a_class_brings_a_part_only_its_groups_rows',
     'label': 'library_rules::a_library_button_is_named_and_says_the_state_its_look_shows',
     'word': PARTS,
     'group': PARTS,

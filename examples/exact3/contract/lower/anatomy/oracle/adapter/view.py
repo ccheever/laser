@@ -16,3 +16,16 @@ def install(a):
     end=text.index('\n            }),',start)
     text=text[:start]+'cx.labels.label(id).is_none_or(|(e, bound)| cx.mentions(e, state, &bound))'+text[end:]
     lib.write_text(text)
+    text=a.read_text()
+    start=text.index('fn element(')
+    end=text.index('/// The styles a node',start)
+    a.write_text(text[:start]+(here/'elements.rs').read_text()+'\n'+text[end:])
+    text=lib.read_text()
+    start=text.index("fn elements<'n>")
+    end=text.index('\n}',start)+2
+    lib.write_text(text[:start]+"""fn elements<'n>(nodes: &'n [Node], f: &mut dyn FnMut(&'n [Attr])) {
+        for node in super::anatomy_elements(nodes,None) {
+            let Node::Element {attrs,..}=node else {unreachable!()};
+            f(attrs);
+        }
+    }"""+text[end:])
