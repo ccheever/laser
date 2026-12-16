@@ -25,7 +25,7 @@ bodies.lsrk	18	false	true	The private frame lends only its generation, scope and
 bodies.lsrk	87	at>pool.len or size==0 or size>pool.len-at	false	Rejected by test_cl_col_typed_rows on an indexed empty span in a nonempty pool. Included in the explicit mutations.
 bodies.lsrk	87	>	>=	Only at equal to pool.len differs. The size check refuses zero, and every positive size exceeds the remaining bytes.
 metrics.lsrk	83	false	true	The linked flag affects only motion codecs 13 and 14. The margin dimension uses codec zero, and a motion response never returns point tag 1.
-assembly.lsrk	62	>	>=	Only at equal to pool.len differs. A zero length is refused and every positive length exceeds pool.len minus at.
+assembly.lsrk	32	>	>=	Only at equal to pool.len differs. A zero length is refused and every positive length exceeds pool.len minus at.
 margin.lsrk	13	parent==CL_NONE	false	Rejected by the margin check in oracle/refused.py.
 arguments.lsrk	62	or	and	Rejected by the coercion_zero check in oracle/refused.py.
 document_view.lsrk	26	or	and	Rejected by the negation check in oracle/refused.py.

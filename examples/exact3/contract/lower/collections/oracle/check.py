@@ -80,8 +80,8 @@ def base_versions():
         match = next((v.name for v in reversed(versions)
                       if (v/name).is_file() and (v/name).read_bytes()==data), None)
         print('base',match or 'unpublished',name,flush=True)
-        if match is None:
-            sys.exit(f'unpublished base file {name}')
+        if match != versions[-1].name:
+            sys.exit(f'stale or unpublished base file {name}')
         matches[str(name)] = match
     return matches
 
@@ -103,11 +103,24 @@ def subset(module,raw):
     return suite([r for r in raw.splitlines() if json.loads(r)[0] in tags[module]])
 
 from focus import focus, plan_focus
-if mode==['probe']:
+if mode in (['fast'],['probe']):
     if env['CL_MODULE'] in ('assembly','session','bodies'):
         (work/'collections.lsrk').write_text(source)
         plan_focus(work)
-    parity(focus(source,subset(env['CL_MODULE'],vectors.read_text()),env['CL_MODULE']),'','parity')
+    module=env['CL_MODULE']
+    selected=focus(source,subset(module,vectors.read_text()),module)
+    if mode==['fast']:
+        # Run the same focused K tests once natively. Return the first
+        # failing test's index, leaving traps and entry errors fatal.
+        names=re.findall(r'(?m)^pub fn (test_cl_\w+)\(',selected)
+        assert names
+        calls=''.join(f'  if not {name}(): return {i}\n' for i,name in enumerate(names,1))
+        (work/'fast.lsrk').write_text(selected+'\npub fn main() -> u32:\n  facets fuel\n'+calls+'  return 0\n')
+        result=int(run(laser,'run','fast.lsrk',label='fast').strip())
+        if result: sys.exit('FAIL '+names[result-1])
+        print(len(names),'native tests passed')
+    else:
+        parity(selected,'','parity')
     sys.exit(0)
 if mode==['replay']:
     parity(source,suite(vectors.read_text().splitlines()),'parity')
@@ -167,7 +180,7 @@ def harness():
     print(counts,flush=True)
     return raw,counts,args[6:]
 
-if mode not in ([],['record'],['bench'],['kernels'],['build']): sys.exit('usage: ./check.sh [bench|replay|record|kernels|build]')
+if mode not in ([],['record'],['bench'],['kernels'],['build']): sys.exit('usage: ./check.sh [bench|replay|record|kernels|build|fast|probe]')
 if mode in (['kernels'],['build']):
     raw=vectors.read_text()
 elif mode!=['bench']:
@@ -234,6 +247,8 @@ total=parity(source,replay,'parity')
 mutations=[('port','if decls[0]!=0 or decls[6]!=0','if decls[0]!=0 and decls[6]!=0'),
            ('port','at=7','at=1'),('port','if row.len<9: return 2','if row.len<9: return 5')]
 mutations.extend([
+    ('assembly','at>pool.len or n==0 or n>pool.len-at','n==0 or n>pool.len-%at'),
+    ('flow','if value<0.0: return 1','if value<=0.0: return 1'),
     ('session','if id==CL_NONE: return CL_NONE\n    if cl_col_is_margin','if id!=CL_NONE: return CL_NONE\n    if cl_col_is_margin'),
     ('session','inline>names.len or index.len<3','inline>names.len or index.len<=3'),
     ('bodies','if at>pool.len or size==0 or size>pool.len-at','if false'),
