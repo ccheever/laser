@@ -11,6 +11,12 @@
         "exit": 0
       },
       {
+        "name": "snapshot",
+        "cwd": "$WORK",
+        "command": "python3 $CLI/oracle/snapshot.py",
+        "exit": 0
+      },
+      {
         "name": "verify_sources",
         "cwd": "$WORK",
         "command": "$LASER verify sources.lsrk --lean",
@@ -25,12 +31,28 @@
         "exit": 0
       },
       {
+        "name": "verify_static_data",
+        "cwd": "$WORK",
+        "command": "$LASER verify static_data.lsrk --lean",
+        "exit": 0,
+        "approved": 18,
+        "residual": 14
+      },
+      {
+        "name": "build_static_data",
+        "cwd": "$WORK",
+        "command": "$LASER build static_data.lsrk --lean --release --static-lib libstatic_data.a --emit-abi abi",
+        "exit": 0,
+        "approved": 90,
+        "residual": 67
+      },
+      {
         "name": "build_graph_join",
         "cwd": "$WORK",
-        "command": "$LASER build graph_join.lsrk --release --lean --target=wasm32 --wasm-export laser_test_cli_graph_beside -o graph_join.wasm",
+        "command": "$LASER build graph_join.lsrk --release --lean --target=wasm32 --wasm-export laser_test_cli_graph_beside --wasm-export laser_test_cli_graph_cache --wasm-export laser_test_cli_graph_bounds --wasm-export laser_test_cli_graph_data_size --wasm-export laser_test_cli_graph_file_0 --wasm-export laser_test_cli_graph_file_1 --wasm-export laser_test_cli_graph_file_2 --wasm-export laser_test_cli_graph_file_3 --wasm-export laser_test_cli_graph_file_4 --wasm-export laser_test_cli_graph_file_5 --wasm-export laser_test_cli_graph_file_6 --wasm-export laser_test_cli_graph_file_7 --wasm-export laser_test_cli_graph_file_8 --wasm-export laser_test_cli_graph_file_9 --wasm-export laser_test_cli_graph_file_10 --wasm-export laser_test_cli_graph_file_11 --wasm-export laser_test_cli_graph_file_12 --wasm-export laser_test_cli_graph_file_13 --wasm-export laser_test_cli_graph_file_14 --wasm-export laser_test_cli_graph_file_15 --wasm-export laser_test_cli_graph_file_16 --wasm-export laser_test_cli_graph_file_17 --wasm-export laser_test_cli_graph_file_18 --wasm-export laser_test_cli_graph_file_19 --wasm-export laser_test_cli_graph_file_20 --wasm-export laser_test_cli_graph_file_21 --wasm-export laser_test_cli_graph_file_22 --wasm-export laser_test_cli_graph_file_23 --wasm-export laser_test_cli_graph_file_24 --wasm-export laser_test_cli_graph_file_25 --wasm-export laser_test_cli_graph_raw -o graph_join.wasm",
         "exit": 0,
-        "approved": 1,
-        "residual": 0
+        "approved": 121,
+        "residual": 67
       }
     ],
     "2": [
@@ -61,20 +83,51 @@
         "manifests": 13
       },
       {
+        "name": "compile_generate",
+        "cwd": "$WORK",
+        "command": "rustc --edition=2024 -O generate.rs -L native=. -l static=static_data -o generate",
+        "exit": 0
+      },
+      {
+        "name": "generate",
+        "cwd": "$WORK",
+        "command": "./generate",
+        "exit": 0,
+        "json_text_invalid_unsupported": [
+          18296,
+          49698,
+          843275,
+          88731
+        ]
+      },
+      {
+        "name": "compile_static",
+        "cwd": "$WORK",
+        "command": "rustc @static.args",
+        "exit": 0
+      },
+      {
+        "name": "static",
+        "cwd": "$WORK",
+        "command": "./static",
+        "exit": 0,
+        "observations": 27
+      },
+      {
         "name": "native",
         "cwd": "$WORK",
-        "command": "$LASER test sources_test.lsrk --json",
+        "command": "$LASER test sources_test.lsrk static_data_test.lsrk --json",
         "exit": 0,
-        "passed": 1,
+        "passed": 31,
         "failed": 0
       },
       {
         "name": "wasm_graph_join",
         "cwd": "$WORK",
-        "command": "node $CLI/shared/oracle/wasm.js graph_join.wasm test_cli_graph_beside",
+        "command": "node $CLI/shared/oracle/wasm.js graph_join.wasm test_cli_graph_beside test_cli_graph_cache test_cli_graph_bounds test_cli_graph_data_size test_cli_graph_file_0 test_cli_graph_file_1 test_cli_graph_file_2 test_cli_graph_file_3 test_cli_graph_file_4 test_cli_graph_file_5 test_cli_graph_file_6 test_cli_graph_file_7 test_cli_graph_file_8 test_cli_graph_file_9 test_cli_graph_file_10 test_cli_graph_file_11 test_cli_graph_file_12 test_cli_graph_file_13 test_cli_graph_file_14 test_cli_graph_file_15 test_cli_graph_file_16 test_cli_graph_file_17 test_cli_graph_file_18 test_cli_graph_file_19 test_cli_graph_file_20 test_cli_graph_file_21 test_cli_graph_file_22 test_cli_graph_file_23 test_cli_graph_file_24 test_cli_graph_file_25 test_cli_graph_raw",
         "exit": 0,
-        "passed": 1,
-        "tests": 1,
+        "passed": 31,
+        "tests": 31,
         "target": "wasm32"
       },
       {
@@ -83,11 +136,25 @@
         "command": "kmutate sources.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/sources-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test sources_test.lsrk'",
         "exit": 0,
         "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-        "inputs_sha256": "793615e8643a244fc283ee2a76bc604f417406eadc2cd9d9e2e9726c12b66ca1",
-        "replay_sha256": "793615e8643a244fc283ee2a76bc604f417406eadc2cd9d9e2e9726c12b66ca1",
+        "inputs_sha256": "b0049cf993961e2fff9e3a75be269aff7db503a1d60ba092bd6e4e7285d7d72c",
+        "replay_sha256": "b0049cf993961e2fff9e3a75be269aff7db503a1d60ba092bd6e4e7285d7d72c",
         "possible": 24,
         "seeded": 24,
         "refused": 24,
+        "survivors": [],
+        "timeouts": []
+      },
+      {
+        "name": "audit_static_data",
+        "cwd": "$WORK/audit",
+        "command": "kmutate static_data.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/static_data-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test static_data_test.lsrk'",
+        "exit": 0,
+        "reused": true,
+        "inputs_sha256": "86d52181e9c65390fab163963915df0e84d030286e824cfae545040e5622e256",
+        "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "possible": 299,
+        "seeded": 40,
+        "refused": 40,
         "survivors": [],
         "timeouts": []
       }

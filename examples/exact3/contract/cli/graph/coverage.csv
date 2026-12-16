@@ -2,7 +2,7 @@ rust_path,rust_lines,kind,status,rung,k_paths,notes
 contract/cli/src/sources.rs,1479,src,partial,2,sources.lsrk,design and binding selection over decoded facts only
 contract/cli/src/sources/data.rs,674,src,untouched,0,,graph
 contract/cli/src/sources/load.rs,240,src,untouched,0,,graph
-contract/cli/src/sources/static_data.rs,281,src,untouched,0,,graph
+contract/cli/src/sources/static_data.rs,281,src,partial,2,static_data.lsrk,path and canonical checks plus cache publication. Rust still walks units and reads files
 contract/cli/src/sources/tail.rs,290,src,untouched,0,,graph
 contract/cli/tests/it/dataset.rs,461,test,untouched,0,,graph
 contract/cli/tests/it/locals.rs,208,test,untouched,0,,graph

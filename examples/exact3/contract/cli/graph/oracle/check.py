@@ -9,7 +9,7 @@ sys.path.insert(0, str(Path.cwd().parent/'oracle'))
 from group_runner import (audit, evidence, finish, laser, oracle, repo, run,
                           rust, rustc, wasm_replay, work)
 
-modules = ['sources']
+modules = ['sources','static_data']
 cli = rust/'contract/cli'
 
 
@@ -40,13 +40,18 @@ def capture():
 
 
 def main():
-    os.environ['CLI_FRESH_MUTATIONS'] = '1'
+    from audit import checked_sample
     evidence['rustc'] = run(2,'rustc',['rustc','--version']).strip()
     assert evidence['rustc'].split()[1] in (rust/'rust-toolchain.toml').read_text()
     assert 'git='+evidence['compiler_pin'] in run(1,'compiler',[laser,'--version'])
     run(2,'cargo',['cargo','build','--release','--offline','--locked','-p','contract',
                    '--lib','--message-format=json'],cwd=rust)
     shutil.copyfile(repo.parent/'shared.lsrk',work/'shared.lsrk')
+    run(1,'snapshot',['python3',repo.parent/'oracle/snapshot.py'])
+    for mod in ['source_table','source_graph']:
+        shutil.copyfile(repo.parent/'shared'/(mod+'.lsrk'),work/(mod+'.lsrk'))
+    for mod in ['text','digest','codec']:
+        shutil.copyfile(repo.parent/'vendor/base'/(mod+'.lsrk'),work/(mod+'.lsrk'))
     for module in modules:
         name = module+'.lsrk'
         shutil.copyfile(repo/name, work/name)
@@ -58,9 +63,15 @@ def main():
         shutil.copyfile(oracle/'bench.rs',work/'bench.rs')
         rustc('bench','bench','-L','native=.','-l','static=sources')
         samples = run(2,'bench',['./bench'])
-        print(samples)
+        from static_check import generate
+        generate()
+        paths = run(2,'bench_specs',['./generate','bench'])
+        (oracle/'spec_bench.csv').write_text(paths)
+        print(samples, paths)
         (oracle/'bench.csv').write_text(samples)
         return
+    from static_check import static
+    static()
     entries = [m+'_test.lsrk' for m in modules]
     report = json.loads(run(2,'native',[laser,'test',*entries,'--json']))
     assert report['ok'] and report['passed'] and all(e['status']=='complete' for e in report['entries'])
@@ -68,7 +79,7 @@ def main():
     evidence['rungs']['2'][-1].update(passed=report['passed'], failed=report['failed'])
     wasm_replay('graph_join',modules)
     for module in modules:
-        audit(module)
+        checked_sample(module)
 
 
 if 'bench' in sys.argv:
