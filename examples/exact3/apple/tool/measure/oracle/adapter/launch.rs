@@ -1,3 +1,20 @@
+fn admission_error(status:u32,n:usize,arm:Arm,round:usize)->Failure{
+        let name=format!("{} of round {}",arm.name(),round);
+        match status {
+            1=>format!("{name} is launch {n}, out of the reading's order").into(),
+            2=>Failure::environment(format!("{name} answered with the mark of another launch; run the reading again")),
+            3=>Failure::environment(format!("{name} reported a product that is not its own; the two identifiers are in the other order, or one is not a product of the pair")),
+            4=>Failure::environment(format!("{name} is not process-cold: its process began before the last launch's mark; run the reading again")),
+            _=>unreachable!()
+        }
+}
+fn distribution_report(d:&[u64])->Result<Value>{
+let mut buf=[0;192];
+let n=k::at_measure_text(9,&mut buf).unwrap();
+let pairing=std::str::from_utf8(&buf[..n as usize]).unwrap();
+Ok(json!({"core":distribution_value(&d),"current":distribution_value(&d[12..]),"difference":distribution_value(&d[24..]),
+"boundary":BOUNDARY,"pairing":pairing}))
+}
 fn static_text(which:u32)->&'static str{
     let mut buf=[0;192];
     let n=k::at_measure_text(which,&mut buf).unwrap();
@@ -45,14 +62,7 @@ for (n,l) in launches.iter().enumerate() {
     let status=k::at_measure_admit(n.try_into().unwrap(),l.round as u64,l.arm as u32,l.asked.as_bytes(),
         m.launch.as_bytes(),m.product.as_bytes(),m.process_start.to_bits(),before.to_bits()).unwrap();
     if status!=0 {
-        let name=format!("{} of round {}",l.arm.name(),l.round);
-        return Err(match status {
-            1=>format!("{name} is launch {n}, out of the reading's order").into(),
-            2=>Failure::environment(format!("{name} answered with the mark of another launch; run the reading again")),
-            3=>Failure::environment(format!("{name} reported a product that is not its own; the two identifiers are in the other order, or one is not a product of the pair")),
-            4=>Failure::environment(format!("{name} is not process-cold: its process began before the last launch's mark; run the reading again")),
-            _=>unreachable!()
-        });
+        return Err(admission_error(status,n,l.arm,l.round))
     }
     before=m.present_target;
 }
@@ -64,11 +74,7 @@ let mut d=[0;36];
 if !k::at_statistics(&values,&mut d).unwrap() {
     return Err(format!("a reading is {} launches, not {} launches",schedule().len(),values.len()).into());
 }
-let mut buf=[0;192];
-let n=k::at_measure_text(9,&mut buf).unwrap();
-let pairing=std::str::from_utf8(&buf[..n as usize]).unwrap();
-Ok(json!({"core":distribution_value(&d),"current":distribution_value(&d[12..]),"difference":distribution_value(&d[24..]),
-"boundary":BOUNDARY,"pairing":pairing}))
+distribution_report(&d)
 // -- pub fn distribution(
 let mut d=[0;12];
 assert!(k::at_measure_distribution(&values.map(f64::to_bits),&mut d).unwrap());
@@ -105,23 +111,46 @@ std::str::from_utf8(&buf[..n as usize]).unwrap().split(' ').map(|word|match word
     "<core-identifier>"=>"<core-identifier>","<core-seed-identifier>"=>"<core-seed-identifier>",_=>unreachable!()
 }).collect()
 // -- pub fn read(mut launch:
-let mut launches=Vec::new();
-let mut bytes=[0;8];
-getrandom::fill(&mut bytes).map_err(|e|format!("read a nonce: {e}"))?;
-let nonce=u64::from_ne_bytes(bytes);
+let mut job=[0;76];
+assert!(k::at_measure_begin(1,23,&mut job).unwrap());
 loop{
-    let index=launches.len().try_into().unwrap();
-    let mut buf=[0;40];
-    let n=k::at_measure_read(index,nonce,&mut buf).unwrap();
-    if n==0{break}
-    let asked=String::from_utf8(buf[..usize::try_from(n).unwrap()].into()).unwrap();
-    let pair=k::at_schedule(index).unwrap();
-    let arm=if pair&1==0{Arm::Core}else{Arm::Current};
-    let mark=launch(arm,&asked)?;
-    launches.push(Launch{round:(pair/2) as usize,arm,asked,mark});
-    admit(&launches)?;
+    let mut request=[0;8];
+    let mut name=[0;40];
+    match k::at_measure_request(&mut job,&mut request,&mut name).unwrap(){
+        0=>break,
+        1=>(),
+        code=>panic!("bad launch transition {code}")
+    }
+    let mut reply=[0;8];
+    reply[..4].copy_from_slice(&request[..4]);
+    if request[2]==26 {
+        let mut bytes=[0;8];
+        let result=getrandom::fill(&mut bytes);
+        reply[4]=result.is_err() as u64;
+        reply[7]=8;
+        let code=k::at_measure_accept(&mut job,&reply,false,u64::from_ne_bytes(bytes),0,0,0,b"",b"").unwrap();
+        result.map_err(|e|format!("read a nonce: {e}"))?;
+        assert_eq!(code,1);
+        continue
+    }
+    assert_eq!(request[2],21);
+    let arm=if request[3]==0 {Arm::Core}else{Arm::Current};
+    let asked=std::str::from_utf8(&name[..request[6] as usize]).unwrap();
+    let mark=match launch(arm,asked){
+        Ok(m)=>m,
+        Err(e)=>{
+            reply[4]=1;
+            assert_eq!(k::at_measure_accept(&mut job,&reply,false,0,0,0,0,b"",b"").unwrap(),6);
+            return Err(e)
+        }
+    };
+    let status=k::at_measure_accept(&mut job,&reply,false,0,mark.process_start.to_bits(),mark.present_target.to_bits(),mark.ms.to_bits(),
+        mark.launch.as_bytes(),mark.product.as_bytes()).unwrap();
+    if status>1 {return Err(admission_error(status-10,job[6] as usize,arm,job[6] as usize/2))}
 }
-statistics(&launches)
+let mut d=[0;36];
+assert!(k::at_measure_report(&job,&mut d).unwrap());
+distribution_report(&d)
 // -- fn ended(
 loop {
     let status=child.try_wait().map_err(|e|e.to_string())?;

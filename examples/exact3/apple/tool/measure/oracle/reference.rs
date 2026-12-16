@@ -49,6 +49,14 @@ fn readings() {
             all.push(Launch{round,arm,asked,mark});
         }
         let report=statistics(&all).unwrap();
+        let mut observed=all.iter();
+        let live=read(|arm,asked|{
+            let row=observed.next().unwrap();
+            assert_eq!(arm.name(),row.arm.name());
+            Ok(Mark{launch:asked.into(),..row.mark.clone()})
+        }).unwrap();
+        assert_eq!(report,live);
+        assert!(observed.next().is_none());
         if trial==0 { println!("{}",json!(["text",9,report.get("pairing").unwrap()])); }
         let mut expected=vec![];
         for key in ["core","current","difference"] {

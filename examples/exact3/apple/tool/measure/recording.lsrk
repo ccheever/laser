@@ -1,18 +1,53 @@
 from "vendor/base/toml/reader.lsrk" import base_toml_sorted, base_toml_get
 
-// Compare the decoded integer fields including their keys. The surrounding
-// file, its comments and its spelling survive a repeated measurement.
+// Both TOML maps have table values. Reject scalar roots even when they
+// are unrelated to the row being changed.
+fn at_measure_tables(e: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	var i=e[10]
+	while i!=0:
+		if e[i]>4: return false
+		i=e[i+11]
+	return true
+
+fn at_measure_kind(k: u32) -> u32:
+	if k<=4: return 1
+	if k==6: return 5
+	return k
+
+// Advance within one sorted subtree using the event tape's parent links.
+fn at_measure_next(e: Slice[u32], root, node: u32) -> u32:
+	facets no_gc, fuel
+	if e[node+10]!=0: return e[node+10]
+	var i=node
+	while i!=root:
+		if e[i+11]!=0: return e[i+11]
+		i=e[i+1]
+	return 0
+
 fn at_measure_same_row(a: Slice[u32], ak: Slice[u8], left: u32, b: Slice[u32], bk: Slice[u8], right: u32) -> bool:
 	facets no_gc, fuel
-	if right==0 or a[left+8]!=b[right+8]: return false
-	var i=a[left+10]
-	var j=b[right+10]
+	if right==0: return false
+	var i=left
+	var j=right
 	while i!=0:
-		if j==0 or a[i]!=7 or b[j]!=7: return false
-		if a[i+8]!=b[j+8] or a[i+9]!=b[j+9]: return false
+		if j==0: return false
+		let tag=at_measure_kind(a[i])
+		if tag!=at_measure_kind(b[j]): return false
 		if not at_measure_eq(s: ak.tail(a[i+2]).take(a[i+4]),word: bk.tail(b[j+2]).take(b[j+4])): return false
-		i=a[i+11]
-		j=b[j+11]
+		if tag<=5:
+			if a[i+8]!=b[j+8]: return false
+		else if tag==14:
+			if not at_measure_eq(s: ak.tail(a[i+5]).take(a[i+7]),word: bk.tail(b[j+5]).take(b[j+7])): return false
+		else if tag==8:
+			let x=as_u64(a[i+8])|(as_u64(a[i+9])<<32)
+			let y=as_u64(b[j+8])|(as_u64(b[j+9])<<32)
+			if f64_from_bits(x)!=f64_from_bits(y): return false
+		else:
+			if a[i+8]!=b[j+8] or a[i+9]!=b[j+9]: return false
+			if tag>=10 and a[i+7]!=b[j+7]: return false
+		i=at_measure_next(e: a,root: left,node: i)
+		j=at_measure_next(e: b,root: right,node: j)
 	return j==0
 
 fn at_measure_section(s, name: Slice[u8], edit span: Slice[u32]) -> bool:
@@ -52,12 +87,12 @@ pub fn at_measure_record_device_product(s, after, app, row: Slice[u8], edit old:
 	if span.len<2: return 5
 	let count=base_toml_sorted(s:,edit events: old,edit text: old_keys)
 	if count== -4294967297: return 5
-	if count<0: return 4
+	if count<0 or not at_measure_tables(old): return 4
 	let current=base_toml_get(events: old,text: old_keys,parent: 0,key: app)
 	if current!=0:
 		let size=base_toml_sorted(s: row,edit events: fresh,edit text: new_keys)
 		if size== -4294967297: return 5
-		if size<0: return 4
+		if size<0 or not at_measure_tables(fresh): return 4
 		let proposed=base_toml_get(events: fresh,text: new_keys,parent: 0,key: app)
 		if at_measure_same_row(a: old,ak: old_keys,left: current,b: fresh,bk: new_keys,right: proposed): return 0
 		if not at_measure_section(s:,name: app,edit span:):

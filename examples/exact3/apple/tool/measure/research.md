@@ -75,3 +75,59 @@ including unchanged content. Across nine files, seed 19 with 12 trials
 per file refused 106 changes. See mutation-survivors.tsv for the two
 equivalent guards. This is a sample. It cannot establish exhaustive
 fault detection. The full overlay and control agree in integration.json.
+
+## Host fixture readers and follow-up work
+
+The three catalogue cases and the input-root case test their own Rust
+helpers. The production crate never calls these functions. In scratch
+oracle/probes.py keeps the four test bodies unchanged, renames their
+helpers and supplies comparators. Each comparator invokes both versions,
+checks all outputs and returns K's answer. The archive driver is outside
+that replay. Scan results compare the ordered root names along with input
+rows, input bytes, copied bytes, visits, export presence and probes.
+The largest test input repeats one symbol 4,096 times. Two additional
+checks cover CRLF, end of file without LF, short windows and nested
+paths. The original six comparisons all trapped at a short suffix.
+Slice.eq_at needs a full width check. A mutation also revealed that a
+trailing CR without LF must be kept. The revised native probe library
+approved 29 of 88 sites and passed the four original and two extra cases.
+It receives rung 1. It has no three-arm comparison.
+
+The ledger originally compared only integer fields and could treat
+a scalar at the top level as an empty table. recording.lsrk now rejects
+non-table roots and walks two sorted tapes using parent links. The 18
+extra examples exercise Boolean and string equality, integers versus
+floats, signed zero, NaN, dates, ordered arrays, nested tables, absent
+keys and ill-typed documents. These concern preserving an existing
+ledger. Only nonnegative integers are valid device limits.
+
+The synchronous reading now keeps its own AtJob prefix in job.lsrk.
+The host lends a private initialized buffer, supplies a random nonce,
+runs an arm callback and returns the identity and payload. K owns every
+advance, checks the name again from the saved nonce, remembers both
+timestamps, admits each mark once and publishes only at 22 completions
+after the nonce. A new refusal check exercises retry, stale identities,
+short reads, cancellation, failed operations, exhausted credit and
+rejected marks. Each of the 22 statistics vectors also checks a complete
+job. Rust's public read and statistics must agree on each before the
+answers are accepted. The reproducible K run substitutes nonce 97.
+This does not simulate racing streams or cancellation of an active OS
+operation. A nonce request and 22 callbacks are the unit of accounting.
+
+## Providers and limits
+
+The frozen shared types remain unchanged. Base snapshot 007 provides
+the JSON scanner, numeric conversion, UTF-8 and TOML input. The TOML
+writer comes from base/toml. The unchanged names, io, ledger, escape
+and live files come from symbols. Swift filename classification, bound
+decoding, row rendering, mark selection and job storage are local K.
+The fixed directory and layout examples supplied patterns only.
+The product pair builder and release products are unavailable here.
+The device tests use the Rust stand-in and the recorded console.
+There is no direct simulator call from these source files. Rust drives
+file reads and writes, child streams, deadlines, environment, launch
+arguments, products, bundle measurement and diagnostics. The outer
+qualification still uses serde for Value data and builds findings.
+The negative statuses for invalid typed documents are coarser than Rust's
+full diagnostic strings. Huge slice lengths, allocations, time overflow
+and all possible TOML representations have not been checked.

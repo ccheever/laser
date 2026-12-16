@@ -25,7 +25,7 @@ for j in 0..<22: times[j]=row.read_u64_le(8*j)
 if not at_statistics(times: times.as_slice(),edit dst: dst.as_mut_slice()): return false
 for j in 0..<36:
 	if dst[j]!=row.read_u64_le(176+8*j): return false
-return true"""
+return at_measure_trace(times: times.as_slice(),expected: dst.as_slice())"""
     if op=="id":
         v=b(a[0])
         return f"return at_measure_identifier({v})=={str(a[1]).lower()} and at_measure_bundle({v})=={str(a[2]).lower()} and at_measure_command({v})=={a[3]}"

@@ -17,3 +17,4 @@ vendor/toml/diagnostic.lsrk
 vendor/toml/render.lsrk
 publish.lsrk
 text_values.lsrk
+job.lsrk

@@ -1,9 +1,9 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-apple/tool/src/launch.rs,603,src,partial,2,schedule.lsrk reading.lsrk phone.lsrk driver.lsrk text_values.lsrk,K orders and admits launches and parses console marks. Rust retains callback storage and OS operations plus Value results and diagnostics.
+apple/tool/src/launch.rs,603,src,partial,2,schedule.lsrk reading.lsrk phone.lsrk driver.lsrk text_values.lsrk job.lsrk,K owns the reading job and samples and parses console marks. Rust retains phone and staging IO plus Value results and diagnostics.
 apple/tool/src/launch_device_tests.rs,285,test,replayed,1,phone.lsrk driver.lsrk,Five linked launch cases including console and child fixtures. Rust owns process IO.
-apple/tool/src/launch_tests.rs,275,test,replayed,1,schedule.lsrk reading.lsrk driver.lsrk,Ten linked launch cases including staging and cold order. Rust owns filesystem IO.
+apple/tool/src/launch_tests.rs,275,test,replayed,1,schedule.lsrk reading.lsrk driver.lsrk job.lsrk,Ten linked launch cases including reading and cold order. Rust owns public JSON.
 apple/tool/src/ratchets.rs,298,src,partial,2,ratchets.lsrk limits.lsrk,K decodes configuration and limits and checks totals and debt. Rust owns product iteration and evidence serde plus filesystem IO and messages.
-apple/tool/src/ratchets/recording.rs,111,src,partial,2,recording.lsrk publish.lsrk ratchets.lsrk limits.lsrk,K renders and splices integer ledger rows. Rust retains bundle attribution and file sequencing. General TOML equality is missing.
+apple/tool/src/ratchets/recording.rs,111,src,partial,2,recording.lsrk publish.lsrk ratchets.lsrk limits.lsrk,K renders and splices ledger rows and compares nested values. Rust retains bundle attribution and file sequencing and diagnostics.
 apple/tool/src/ratchets_tests.rs,143,test,replayed,1,ratchets.lsrk limits.lsrk,Six cases including direct config input via vector. Swift ceiling failure matches control.
 apple/tool/tests/launch.rs,504,test,untouched,0,driver.lsrk phone.lsrk reading.lsrk,Five linked cases plus one independent Swift LaunchMark executable with no measure entry point.
 apple/tool/tests/ratchet_inputs/catalogue.rs,236,test,replayed,1,oracle/probes.lsrk,All three unit cases with native K counts and roots. Standalone archive driver needs release catalogues.
