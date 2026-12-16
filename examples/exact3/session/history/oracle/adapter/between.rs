@@ -7,8 +7,13 @@ impl Between {
             Self::Resize(_, a) => (1, a.is_some(), false, None),
             Self::ResetPresentation => (2, false, false, None),
         };
-        let source = src.map(|s| k::ses_history_source(matches!(s, SourceEdit::Argument(..)), 1)
-            .unwrap().payload).unwrap_or_default();
+        let source = src
+            .map(|s| {
+                k::ses_history_source(matches!(s, SourceEdit::Argument(..)), 1)
+                    .unwrap()
+                    .payload
+            })
+            .unwrap_or_default();
         k::ses_between_new(turn as u64, tag, 1, arrival.into(), change.into(), source).unwrap()
     }
 
@@ -27,7 +32,12 @@ impl Between {
         if k::ses_between_edit(&self.row(0)).unwrap() == 0 {
             return None;
         }
-        let Self::Call { edit: Some(text), .. } = self else { unreachable!() };
+        let Self::Call {
+            edit: Some(text), ..
+        } = self
+        else {
+            unreachable!()
+        };
         Some(text)
     }
 }

@@ -22,6 +22,7 @@
   },
   "rung2": {
     "commands": [
+      "cargo test --offline --locked -p exact-session --lib state::record::harvest::history_oracle -- --exact",
       "$LASER test $BUILD/cases.lsrk --json",
       "$LASER build $BUILD/cases.lsrk --lean --release --target=wasm32 -o $BUILD/cases.wasm",
       "node oracle/wasm.js $BUILD/cases.wasm",
@@ -30,6 +31,8 @@
       "$LASER test $BUILD/fault2.lsrk --json",
       "$LASER test $BUILD/fault3.lsrk --json"
     ],
+    "vectors": 12,
+    "sha256": "8b1412709251711e9bbb9626e9b6202ad6a34ff7884a47b2e174e7e53fef559b",
     "passed": 12,
     "arms": [
       "native-o3",
@@ -42,7 +45,6 @@
       "entry.tag==0",
       "if argument:",
       "tag: 2, payload: 0"
-    ],
-    "preliminary": "Private between.rs compiled by rustc with opaque fixture types. Cargo validation pending."
+    ]
   }
 }
