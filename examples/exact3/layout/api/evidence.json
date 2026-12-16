@@ -34,7 +34,7 @@
         "files": 8
       },
       "jobs": {
-        "files": 8
+        "files": 14
       },
       "txn": {
         "files": 19
@@ -137,6 +137,12 @@
       "jobs/native.lsrk",
       "jobs/dispatch.lsrk",
       "jobs/handoff.lsrk",
+      "jobs/driver.lsrk",
+      "jobs/lifecycle.lsrk",
+      "jobs/storage.lsrk",
+      "jobs/view.lsrk",
+      "jobs/text_frame.lsrk",
+      "jobs/nested.lsrk",
       "txn/rollback.lsrk",
       "txn/incremental.lsrk",
       "txn/fields.lsrk",
@@ -168,14 +174,14 @@
     ],
     "targets": {
       "native64": {
-        "approved": 7976,
-        "total": 14027,
-        "residual": 6051
+        "approved": 8049,
+        "total": 14216,
+        "residual": 6167
       },
       "wasm32": {
-        "approved": 7976,
-        "total": 14027,
-        "residual": 6051
+        "approved": 8049,
+        "total": 14216,
+        "residual": 6167
       }
     },
     "base": {
@@ -525,21 +531,22 @@
       }
     },
     "failed_groups": [],
-    "symbols": 2817,
+    "symbols": 2869,
     "siblings": {
-      "solvers.lsrk": "fcbd91fa9207722a25f847e5f70c181c6e12d273672860a3b6dea0e863682182",
-      "frames.lsrk": "f753d170926e7aed057e73840e04018333c7a3ddacb723481032357367c56569",
-      "receipts.lsrk": "dc49403432e54277728fddee3d043b004cadfa43a77b489e230a04c7dbc79357",
-      "cache.lsrk": "de9402907a75d863ea3c90c9585ec0f849222dac8db32635540f6894a0fe3da2",
-      "pages.lsrk": "4d673ad5593e8373c14eb7a127d20d5c3e1209061a024df13de22678af75de03",
       "memos.lsrk": "20e0a7da7b06688344b295d87025dbc767137da57fd4158c9137748a97d62a31",
       "patches.lsrk": "50ed9633d1865142f8a53bd236712d3dc5700119c6b3a48cc7e39d5ee9a33ebe",
+      "cache.lsrk": "de9402907a75d863ea3c90c9585ec0f849222dac8db32635540f6894a0fe3da2",
+      "pages.lsrk": "4d673ad5593e8373c14eb7a127d20d5c3e1209061a024df13de22678af75de03",
+      "receipts.lsrk": "dc49403432e54277728fddee3d043b004cadfa43a77b489e230a04c7dbc79357",
+      "solvers.lsrk": "fcbd91fa9207722a25f847e5f70c181c6e12d273672860a3b6dea0e863682182",
+      "frames.lsrk": "f753d170926e7aed057e73840e04018333c7a3ddacb723481032357367c56569",
+      "factories.lsrk": "563b4b1dca8fba1899612a86d2a36dcbc125b6f03c1b555de9e55d1f474143d0",
       "bookmarks.lsrk": "a155ab7d53bb1a4560863297cd68ae7863f0f2d97c0d6ed7b2aea473fb4f9d8a",
       "leaves.lsrk": "3acac0542d3aa83793bf7ce474a2f9c10bb9d9800af24b9dca6e7870a6890073",
       "styles.lsrk": "36fd80acd0bf2dc58d6fa6ceea5f48e3c505786c5292d18830c178e1e5784aa1",
       "tree.lsrk": "f1b231243fb740fdf33b0069f771c1cd057047bb237a9406056b3ea9ea01348a"
     },
-    "sha256": "c469289d2f1d4897e96942678f170400bb58c62daa433a74eb49f1aa875565f2",
+    "sha256": "3e1984acac356777571f4c1d5721167e626a4794b8eeb8b0b1c491116abc1253",
     "record_module": {
       "path": "fields.lsrk",
       "records": 130,
@@ -846,8 +853,8 @@
     "wasm": {
       "products": 66112,
       "imports": 0,
-      "exports": 364,
-      "bytes": 441554,
+      "exports": 369,
+      "bytes": 442315,
       "clang_flags": [
         "-mbulk-memory"
       ]
@@ -867,7 +874,7 @@
     }
   },
   "joined_passed": true,
-  "source_revision": "5b3ce11fddf3c5551d2173c9210bb31f75e66d22",
+  "source_revision": "30e43d58780a32e378be1217d31bd21519d55a77",
   "host": {
     "platform": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
     "machine": "x86_64",

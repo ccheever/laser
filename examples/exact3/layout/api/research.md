@@ -2347,3 +2347,29 @@ The 22 surviving changes match the shared entries in
 [mutation-survivors.tsv](mutation-survivors.tsv) by file, line,
 operator and replacement. These are sampled fault checks. They do
 not establish full coverage of each consumer or each Rust adapter.
+
+### Live jobs consumers in the lead build
+
+The independent transaction replay loaded the new jobs adapter exports
+without their live-frame functions. Its symbol check reported 14 missing
+calls. The original flat source reader could only append declarations.
+The module-aware loader now groups imports before emitting any bodies.
+With that loader a scratch join of all six jobs consumers and the
+adapter exports passed the symbol check and native64 Lean verification.
+The stock transaction suite still builds its own list. See LEAD-NOTES.md.
+
+The production build at 30e43d5878 includes the six consumer sources
+and omits the test adapter. It checks 2,869 declared symbols in a
+130-file join with twelve shared siblings and the generated public
+record module. Both targets approved 8,049/14,216 sites with 6,167
+residual. The Wasm module had 369 exports and no imports. The shared
+consumer approved 7,561/12,041 sites on both targets and passed 127
+tests, 822 page operations and 39 negative controls. The full joined
+replay counts are in evidence.json.
+
+Restoring the flat reader also repaired the independent jobs and
+observe suites. Jobs passed 344 K and Wasm cases and 22 integrated
+fault checks on 7b685c7de8. Observe passed 61 K and Wasm cases, 62
+seeded faults and 37 adapter bypass checks on 2da8be5307. Its linked
+layout, grid and vectors tests passed 115, 65 and 10 respectively.
+The flat reader remains independent of the module manifest extension.
