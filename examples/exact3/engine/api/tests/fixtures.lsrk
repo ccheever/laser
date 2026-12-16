@@ -1,3 +1,21 @@
+pub fn test_ea_fingerprints() -> bool:
+	facets no_gc, fuel
+	var bytes: FixedArray[u8,16]=fixed_new()
+	if ea_wanted_hex(hash: 1, edit dst: bytes.as_mut_slice().tail_mut(1)): return false
+	if not ea_wanted_hex(hash: 0, edit dst: bytes.as_mut_slice()): return false
+	if base_compare(a: bytes.as_slice(), b: b"0000000000000000")!=0: return false
+	if not ea_wanted_hex(hash: 1, edit dst: bytes.as_mut_slice()): return false
+	if base_compare(a: bytes.as_slice(), b: b"0100000000000000")!=0: return false
+	if not ea_wanted_hex(hash: 18446744073709551615, edit dst: bytes.as_mut_slice()): return false
+	if base_compare(a: bytes.as_slice(), b: b"ffffffffffffffff")!=0: return false
+	if not ea_wanted_hex(hash: 81985529216486895, edit dst: bytes.as_mut_slice()): return false
+	if base_compare(a: bytes.as_slice(), b: b"efcdab8967452301")!=0: return false
+	if not ea_wanted_hex(hash: 18364758544493064720, edit dst: bytes.as_mut_slice()): return false
+	if base_compare(a: bytes.as_slice(), b: b"1032547698badcfe")!=0: return false
+	if not ea_wanted_hex(hash: 11068047618721513987, edit dst: bytes.as_mut_slice()): return false
+	if base_compare(a: bytes.as_slice(), b: b"0302010fab9a9999")!=0: return false
+	return true
+
 pub fn test_ea_flight_0() -> bool:
 	facets no_gc
 	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: false, dialog: true)

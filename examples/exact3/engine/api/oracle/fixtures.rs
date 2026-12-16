@@ -8,6 +8,14 @@ fn literal(bytes:&[u8])->String {
     }).collect()
 }
 fn main(){
+    println!("pub fn test_ea_fingerprints() -> bool:\n\tfacets no_gc, fuel\n\tvar bytes: FixedArray[u8,16]=fixed_new()");
+    println!("\tif ea_wanted_hex(hash: 1, edit dst: bytes.as_mut_slice().tail_mut(1)): return false");
+    for value in [0,1,u64::MAX,0x0123456789abcdef,0xfedcba9876543210,0x99999aab0f010203] {
+        let expected=wanted_hex(&serde_json::json!([null,null,null,value]));
+        println!(r#"	if not ea_wanted_hex(hash: {value}, edit dst: bytes.as_mut_slice()): return false
+	if base_compare(a: bytes.as_slice(), b: b"{expected}")!=0: return false"#);
+    }
+    println!("\treturn true\n");
     flight::vectors();
     for (id,field) in private::Field::ALL.into_iter().enumerate(){
         let mut info=CapabilityInfo{ticket:1,session:8,generation:12,owner:17,kind:Kind::OneShot};
