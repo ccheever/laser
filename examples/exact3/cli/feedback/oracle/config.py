@@ -20,6 +20,9 @@ def inputs():
     yield '{"projects":{"A":{"mode":"local"},"a":{"mode":"never"}}}'
     for v in ('1e900',r'"\ud800"','['*140+'true'+']'*140,r'{"\ud800":1}', '0.','0.e+3','01','[1,]','{"a":0,}',r'"\z"',r'"\uZZZZ"',r'[null,false,true,-1.27E+67,{},[],{"a": [1, "x\t"]}]'):
         yield '{"allow_source_disclosure":true,"extra":'+v+'}'
+    yield '{"extra":1'
+    yield '{"allow_source_disclosure":true,"extra":{"a"x1}}'
+    yield '{"projects":{"a":{"mode":"'+'x'*33+'"}}}'
     for entry in ('null','true','[]','["ask",false,null,0]','{}','{"mode":"ask","unknown":{"a":[1]}}',
                   '{"mode":{"ask":null}}','{"mode":{"local":1}}','{"mode":"NEVER"}','{"mode":"ask","mode":"ask"}',
                   '{"include_surface":true,"mode":"local","cohort_project_id":null}',

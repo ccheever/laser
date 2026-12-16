@@ -68,3 +68,6 @@ launch/entry.lsrk	12	>	>=	For n=1 both ends of word 1 equal line.len by xcli_p_s
 feedback/redact.lsrk	56	<	<=	The footer search starts after the opening label and five dashes. base_find returns an absolute offset at least that large or -1. It cannot return zero.
 feedback/surface.lsrk	40	>	>=	When n is zero xf_host sees an empty word. Every known host has at least three bytes. OR with zero preserves the current mask.
 feedback/actions.lsrk	75	or	and	Changing the first OR preserves the first record because end-i is at least four. Later records with different lengths already differ in the four-byte length prefix. The equality check has the whole current record in the buffer, so reading the same length from prev is in bounds. The second OR is covered by the adjacent a and b probe.
+feedback/config.lsrk	94	>=	>	xf_cfg_skip calls xf_skip_value only inside i<s.len. The colon branch also explicitly rejects i==s.len after skipping whitespace.
+feedback/config.lsrk	232	tag!=6	false	The null case is handled separately. base_unquote rejects every other non-string because its first byte is not a double quote.
+feedback/changed.lsrk	6	<	<=	The extra iteration validates the empty suffix and copies zero bytes. at==s.len breaks before any replacement character or further advance.

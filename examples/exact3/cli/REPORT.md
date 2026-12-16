@@ -6,7 +6,7 @@ explanation, part of the table generator, fix and formatter controllers and part
 remains in place. No other CLI group implementation was available to
 join at the last local integration check.
 
-## December 15, 20:33 Pacific
+## December 15, 20:38 Pacific
 
 Manual, parse, fix and process have completed their source work at rung 2. The remaining groups
 have published shared types and can start independently. Catalog,
@@ -151,13 +151,23 @@ integration checks are in progress. The consent row advances
 to complete at rung 2. Session codecs and the remaining feedback
 actions are still partial. See feedback/research.md for timings.
 
+K now owns the record codecs, append requests, file names and clock
+fallback in session.rs. The expanded suite passed 849 cases on each
+backend and 4,749 Wasm calls. The Rust comparisons include 153 records
+and nine mixed files. The configuration set now has 90 inputs. The
+file-level codec measurement regressed. See feedback/research.md
+for the control drift and paired data. The latest mutation sweeps
+and the previous joined integration run are still in progress.
+The 20:34 local merge was current. Compiler, delivery and filesystem
+notes were unchanged and no CLI group lane had landed.
+
 ## File accounting
 
 | Rung | Rust files | Rust lines | Evidence |
 |---|---:|---:|---|
 | 0 | 12 | 6,008 | 4 source files and 8 Rust test files |
 | 1 | 1 | 343 | Partial build script |
-| 2 | 51 | 12,708 | Twenty-four complete sources, eleven partial sources and sixteen replayed test files |
+| 2 | 51 | 12,708 | Twenty-five complete sources, ten partial sources and sixteen replayed test files |
 | 3 | 0 | 0 | Three existing integration failures |
 | 4 | 0 | 0 | No independent review |
 | Total | 64 | 19,059 | Each original file appears in one group |

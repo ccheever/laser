@@ -287,3 +287,41 @@ time was 31.63 ms and K 31.67 ms. Across 15 triples the paired change
 was +7.9% [-5.8%, +24.8%]. Control was +0.4% [-7.7%, +31.2%].
 Peak RSS was 2,703,360 bytes Rust, 2,719,744 K and 2,703,360 control.
 The interval leaves parity unresolved. The original Rust still ships.
+
+## Record codecs and append order
+
+The file adapter retains only the original record declarations. K
+parses object and positional forms and decides which fields can be
+omitted. Nested details and length-prefixed command codes share the
+parent arena. The line cursor rejects an entire invalid UTF-8 file
+before giving the caller its first record. JSON parse failures skip
+only the affected row. Metadata uses Serde declaration order with
+two-space indentation. Telemetry, notes and acknowledgments use a
+compact line with one terminating newline.
+
+The harness checks 153 records against the original types and nine
+mixed files against the original generic reader. It exercises both
+directions through the typed adapter, including i32 and u32 limits,
+null and missing fields, omitted and empty detail objects, unknown
+values, overlong tuples, Unicode, duplicate fields and invalid lists.
+The integrated file controller also matched the 66 ledger cases,
+84 session directories and 21 audit directories. Seven directed
+store and ten directed codec mutations failed their selected cases.
+
+[Paired data](oracle/wire-cost.json) covers 16,000 complete round trips
+per process including allocation and copies of all fields. The workload
+repeats one populated and one minimal example of each of the four
+records 2,000 times. Over 15 triples Rust took a median 995 ns and K
+2,731 ns. The median of paired changes was +300.2% [+90.7%, +423.4%].
+The control was -13.6% [-56.3%, -2.0%]. Peak bytes were 3,194,880 Rust,
+3,325,952 K and 3,178,496 control. The control drift makes the size
+of this regression uncertain. The repeated allocations and duplicate
+UTF-8 validation deserve a separate integrated profile.
+
+The first automatic sweeps refused 35 of 40 consent mutations, 34 of
+40 changed-path mutations and 37 of 40 lifecycle mutations. Three
+new malformed configurations, path collision and short-buffer cases,
+the maximum cursor test, stale file completions and invalid UTF-8
+caught all but the three equivalent changes in ../mutation-survivors.tsv.
+A literal byte table could not be indexed directly. Giving it a local
+name resolved the compiler diagnostic.

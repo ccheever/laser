@@ -1,0 +1,340 @@
+// One presence mask and 19 cells. Cells 1..15 follow declaration
+// order. Detail fields occupy 16..19. A text cell packs byte offset
+// and length, a list cell points at length-prefixed UTF-8 words.
+// Required string, unsigned and signed fields use 1..3. Defaults
+// use 4..6 for count, code list and bool. Optional fields use
+// 7..10 for text, epoch, cost and nested detail.
+fn xf_wire_count(kind: u32) -> u32:
+	if kind==0: return 10
+	if kind==1: return 10
+	if kind==2: return 15
+	if kind==3: return 5
+	if kind==4: return 4
+	return 0
+
+fn xf_wire_type(kind,i: u32) -> u32:
+	if kind==0 and i<10:
+		let codes=b"\x01\x07\x01\x02\x02\x07\x08\x06\x07\x07"
+		return as_u32(codes[i])
+	if kind==1 and i<10:
+		let codes=b"\x01\x01\x02\x01\x01\x01\x07\x03\x02\x05"
+		return as_u32(codes[i])
+	if kind==2 and i<15:
+		let codes=b"\x01\x01\x01\x01\x07\x07\x07\x07\x07\x07\x09\x01\x0a\x04\x04"
+		return as_u32(codes[i])
+	if kind==3 and i<5:
+		let codes=b"\x01\x01\x01\x04\x04"
+		return as_u32(codes[i])
+	if kind==4 and i<4:
+		let codes=b"\x07\x07\x07\x07"
+		return as_u32(codes[i])
+	return 0
+
+fn xf_wire_key(kind: u32,s: Slice[u8]) -> u32:
+	if kind==0:
+		if xf_exact(s:,w: b"sessionId"): return 0
+		if xf_exact(s:,w: b"runId"): return 1
+		if xf_exact(s:,w: b"startedAt"): return 2
+		if xf_exact(s:,w: b"startedEpoch"): return 3
+		if xf_exact(s:,w: b"lastActivityEpoch"): return 4
+		if xf_exact(s:,w: b"endedAt"): return 5
+		if xf_exact(s:,w: b"endedEpoch"): return 6
+		if xf_exact(s:,w: b"sealed"): return 7
+		if xf_exact(s:,w: b"cohortProjectId"): return 8
+		if xf_exact(s:,w: b"baseGitHead"): return 9
+	if kind==1:
+		if xf_exact(s:,w: b"id"): return 0
+		if xf_exact(s:,w: b"ts"): return 1
+		if xf_exact(s:,w: b"epoch"): return 2
+		if xf_exact(s:,w: b"source"): return 3
+		if xf_exact(s:,w: b"component"): return 4
+		if xf_exact(s:,w: b"verb"): return 5
+		if xf_exact(s:,w: b"target"): return 6
+		if xf_exact(s:,w: b"exit"): return 7
+		if xf_exact(s:,w: b"ms"): return 8
+		if xf_exact(s:,w: b"errorCodes"): return 9
+	if kind==2:
+		if xf_exact(s:,w: b"id"): return 0
+		if xf_exact(s:,w: b"ts"): return 1
+		if xf_exact(s:,w: b"component"): return 2
+		if xf_exact(s:,w: b"kind"): return 3
+		if xf_exact(s:,w: b"area"): return 4
+		if xf_exact(s:,w: b"capability"): return 5
+		if xf_exact(s:,w: b"status"): return 6
+		if xf_exact(s:,w: b"errorCode"): return 7
+		if xf_exact(s:,w: b"seam"): return 8
+		if xf_exact(s:,w: b"receiptRef"): return 9
+		if xf_exact(s:,w: b"costMin"): return 10
+		if xf_exact(s:,w: b"summary"): return 11
+		if xf_exact(s:,w: b"detail"): return 12
+		if xf_exact(s:,w: b"secretMatches"): return 13
+		if xf_exact(s:,w: b"highEntropyHits"): return 14
+	if kind==3:
+		if xf_exact(s:,w: b"ts"): return 0
+		if xf_exact(s:,w: b"receiptId"): return 1
+		if xf_exact(s:,w: b"reason"): return 2
+		if xf_exact(s:,w: b"secretMatches"): return 3
+		if xf_exact(s:,w: b"highEntropyHits"): return 4
+	if kind==4:
+		if xf_exact(s:,w: b"expected"): return 0
+		if xf_exact(s:,w: b"observed"): return 1
+		if xf_exact(s:,w: b"workaround"): return 2
+		if xf_exact(s:,w: b"detail"): return 3
+	return 20
+
+fn xf_wire_name(kind,i: u32,edit d: Slice[u8],edit p: u32) -> bool:
+	if kind==0:
+		if i==0: return xf_put(edit d:,edit p:,s: b"sessionId")
+		if i==1: return xf_put(edit d:,edit p:,s: b"runId")
+		if i==2: return xf_put(edit d:,edit p:,s: b"startedAt")
+		if i==3: return xf_put(edit d:,edit p:,s: b"startedEpoch")
+		if i==4: return xf_put(edit d:,edit p:,s: b"lastActivityEpoch")
+		if i==5: return xf_put(edit d:,edit p:,s: b"endedAt")
+		if i==6: return xf_put(edit d:,edit p:,s: b"endedEpoch")
+		if i==7: return xf_put(edit d:,edit p:,s: b"sealed")
+		if i==8: return xf_put(edit d:,edit p:,s: b"cohortProjectId")
+		if i==9: return xf_put(edit d:,edit p:,s: b"baseGitHead")
+	if kind==1:
+		if i==0: return xf_put(edit d:,edit p:,s: b"id")
+		if i==1: return xf_put(edit d:,edit p:,s: b"ts")
+		if i==2: return xf_put(edit d:,edit p:,s: b"epoch")
+		if i==3: return xf_put(edit d:,edit p:,s: b"source")
+		if i==4: return xf_put(edit d:,edit p:,s: b"component")
+		if i==5: return xf_put(edit d:,edit p:,s: b"verb")
+		if i==6: return xf_put(edit d:,edit p:,s: b"target")
+		if i==7: return xf_put(edit d:,edit p:,s: b"exit")
+		if i==8: return xf_put(edit d:,edit p:,s: b"ms")
+		if i==9: return xf_put(edit d:,edit p:,s: b"errorCodes")
+	if kind==2:
+		if i==0: return xf_put(edit d:,edit p:,s: b"id")
+		if i==1: return xf_put(edit d:,edit p:,s: b"ts")
+		if i==2: return xf_put(edit d:,edit p:,s: b"component")
+		if i==3: return xf_put(edit d:,edit p:,s: b"kind")
+		if i==4: return xf_put(edit d:,edit p:,s: b"area")
+		if i==5: return xf_put(edit d:,edit p:,s: b"capability")
+		if i==6: return xf_put(edit d:,edit p:,s: b"status")
+		if i==7: return xf_put(edit d:,edit p:,s: b"errorCode")
+		if i==8: return xf_put(edit d:,edit p:,s: b"seam")
+		if i==9: return xf_put(edit d:,edit p:,s: b"receiptRef")
+		if i==10: return xf_put(edit d:,edit p:,s: b"costMin")
+		if i==11: return xf_put(edit d:,edit p:,s: b"summary")
+		if i==12: return xf_put(edit d:,edit p:,s: b"detail")
+		if i==13: return xf_put(edit d:,edit p:,s: b"secretMatches")
+		if i==14: return xf_put(edit d:,edit p:,s: b"highEntropyHits")
+	if kind==3:
+		if i==0: return xf_put(edit d:,edit p:,s: b"ts")
+		if i==1: return xf_put(edit d:,edit p:,s: b"receiptId")
+		if i==2: return xf_put(edit d:,edit p:,s: b"reason")
+		if i==3: return xf_put(edit d:,edit p:,s: b"secretMatches")
+		if i==4: return xf_put(edit d:,edit p:,s: b"highEntropyHits")
+	if kind==4:
+		if i==0: return xf_put(edit d:,edit p:,s: b"expected")
+		if i==1: return xf_put(edit d:,edit p:,s: b"observed")
+		if i==2: return xf_put(edit d:,edit p:,s: b"workaround")
+		if i==3: return xf_put(edit d:,edit p:,s: b"detail")
+	return false
+
+fn xf_wire_list(s: Slice[u8],edit st: Slice[u32],edit text: Slice[u8],edit p: u32) -> bool:
+	facets fuel
+	var next: FixedArray[u32,1]=fixed_new()
+	while true:
+		let tag=base_pull(s:,edit state: st)
+		if tag==2: return true
+		if tag!=6 or text.len-p<4: return false
+		let n=base_unquote(s:,start: st[3],edit next: next.as_mut_slice(),edit dst: text.tail_mut(p+4))
+		if n<0: return false
+		for j in 0..<4: text[p+j]=as_u8(as_u32(n)>>(j*8))
+		p+=4+as_u32(n)
+	return false
+
+fn xf_wire_check(kind: u32,seen: u32) -> bool:
+	for i in 0..<xf_wire_count(kind:):
+		if (seen&(1<<i))==0 and xf_wire_type(kind:,i:)<=3: return false
+	return true
+
+// A failed record never publishes data. Callers may reuse all
+// storage for the next line after copying successful records.
+@export_abi
+pub fn xcli_read_record(kind: u32,s: Slice[u8],edit text: Slice[u8],edit cells: Slice[u64]) -> i64:
+	facets fuel
+	if kind>3 or cells.len<20 or as_u64(text.len)<2*as_u64(s.len): return -2
+	if base_validate(s:)!=as_u64(s.len): return -1
+	for j in 0..<20: cells[j]=0
+	var st: FixedArray[u32,135]=fixed_new()
+	var next: FixedArray[u32,1]=fixed_new()
+	var name: FixedArray[u8,24]=fixed_new()
+	var seen: FixedArray[u32,2]=fixed_new()
+	var item: FixedArray[u32,2]=fixed_new()
+	var depth: u32=0
+	var p: u32=0
+	var tag=base_pull(s:,edit state: st.as_mut_slice())
+	if tag!=1 and tag!=3: return -1
+	while true:
+		var schema=kind
+		var offset: u32=1
+		if depth==1:
+			schema=4
+			offset=16
+		tag=base_pull(s:,edit state: st.as_mut_slice())
+		if tag==2 or tag==4:
+			if not xf_wire_check(kind: schema,seen: seen[depth]): return -1
+			if depth==1:
+				depth=0
+				continue
+			if base_pull(s:,edit state: st.as_mut_slice())!=0: return -1
+			return as_i64(p)
+		if tag==0 or tag>12: return -1
+		var i=item[depth]
+		if tag==5:
+			let n=base_unquote(s:,start: st[3],edit next: next.as_mut_slice(),edit dst: name.as_mut_slice())
+			i=20
+			if n>=0: i=xf_wire_key(kind: schema,s: name.as_slice().take(as_u32(n)))
+			if i==20:
+				if not xf_cfg_skip(s:,edit st: st.as_mut_slice(),edit stack: text.tail_mut(p)): return -1
+				continue
+			tag=base_pull(s:,edit state: st.as_mut_slice())
+		else:
+			item[depth]=i+1
+		if i>=xf_wire_count(kind: schema) or (seen[depth]&(1<<i))!=0: return -1
+		seen[depth]=seen[depth]|(1<<i)
+		let t=xf_wire_type(kind: schema,i:)
+		if tag==7 and t>=7: continue
+		let slot=offset+i
+		cells[0]=cells[0]|(as_u64(1)<<slot)
+		if t==1 or t==7:
+			if tag!=6: return -1
+			let n=base_unquote(s:,start: st[3],edit next: next.as_mut_slice(),edit dst: text.tail_mut(p))
+			if n<0: return -1
+			cells[slot]=xf_span(a: p,b: as_u32(n))
+			p+=as_u32(n)
+		else if t==10:
+			if tag!=1 and tag!=3: return -1
+			depth=1
+		else if t==6:
+			if tag!=8 and tag!=12: return -1
+			if tag==8: cells[slot]=1
+		else if t==5:
+			if tag!=1: return -1
+			let start=p
+			if not xf_wire_list(s:,edit st: st.as_mut_slice(),edit text:,edit p:): return -1
+			cells[slot]=xf_span(a: start,b: p-start)
+		else:
+			let value=xf_span(a: st[5],b: st[6])
+			if t==3:
+				if tag==9:
+					if value>2147483647: return -1
+				else if tag!=10 or value<0xffffffff80000000: return -1
+			else if tag!=9 or (t==9 and value>4294967295): return -1
+			cells[slot]=value
+	return -1
+
+// Serializing uses the same cells in declaration order, including
+// defaulted counts and booleans. No caller observes partial bytes.
+fn xf_wire_quote(text: Slice[u8],edit d: Slice[u8],edit p: u32) -> i64:
+	facets fuel
+	let n=base_quote(s: text,edit dst: d.tail_mut(p))
+	if n<0: return n
+	p+=as_u32(n)
+	return 0
+
+fn xf_wire_data(list: bool,text: Slice[u8],value: u64,edit d: Slice[u8],edit p: u32) -> i64:
+	facets fuel
+	let start=as_u32(value)
+	let size=as_u32(value>>32)
+	if start>text.len or size>text.len-start: return -2
+	let data=text.tail(start).take(size)
+	if not list: return xf_wire_quote(text: data,edit d:,edit p:)
+	if not xf_put(edit d:,edit p:,s: b"["): return -1
+	var i: u32=0
+	while i<size:
+		if size-i<4: return -2
+		if i>0 and not xf_put(edit d:,edit p:,s: b","): return -1
+		let n=data.read_u32_le(i)
+		i+=4
+		if n>size-i: return -2
+		let err=xf_wire_quote(text: data.tail(i).take(n),edit d:,edit p:)
+		if err<0: return err
+		i+=n
+	if not xf_put(edit d:,edit p:,s: b"]"): return -1
+	return 0
+
+@export_abi
+pub fn xcli_write_record(kind: u32,text: Slice[u8],cells: Slice[u64],edit d: Slice[u8]) -> i64:
+	facets fuel
+	if kind>3 or cells.len<20: return -2
+	var p: u32=0
+	if not xf_put(edit d:,edit p:,s: b"{"): return -1
+	var schema=kind
+	var offset: u32=1
+	var field: u32=0
+	var first=true
+	while true:
+		if field==xf_wire_count(kind: schema):
+			if kind==0 and not xf_put(edit d:,edit p:,s: b"\n"): return -1
+			if not xf_put(edit d:,edit p:,s: b"}"): return -1
+			if schema!=4: break
+			schema=kind
+			offset=1
+			field=13
+			first=false
+			continue
+		let i=field
+		field+=1
+		let slot=offset+i
+		let t=xf_wire_type(kind: schema,i:)
+		if (cells[0]&(as_u64(1)<<slot))==0:
+			if t<=3: return -2
+			if t>=7: continue
+		if not first and not xf_put(edit d:,edit p:,s: b","): return -1
+		first=false
+		if kind==0 and not xf_put(edit d:,edit p:,s: b"\n  "): return -1
+		if not xf_put(edit d:,edit p:,s: b"\x22"): return -1
+		if not xf_wire_name(kind: schema,i:,edit d:,edit p:): return -1
+		if not xf_put(edit d:,edit p:,s: b"\x22:"): return -1
+		if kind==0 and not xf_put(edit d:,edit p:,s: b" "): return -1
+		let value=cells[slot]
+		if t==1 or t==7 or t==5:
+			let err=xf_wire_data(list: t==5,text:,value:,edit d:,edit p:)
+			if err<0: return err
+		else if t==10:
+			if not xf_put(edit d:,edit p:,s: b"{"): return -1
+			schema=4
+			offset=16
+			first=true
+			field=0
+		else if t==6:
+			if value>1: return -2
+			if not xf_cfg_bool(value: value!=0,edit d:,edit p:): return -1
+		else:
+			var magnitude=value
+			if t==9 and value>4294967295: return -2
+			if t==3 and value>2147483647:
+				if value<0xffffffff80000000: return -2
+				if not xf_put(edit d:,edit p:,s: b"-"): return -1
+				magnitude=0-%value
+			if not xf_number(x: magnitude,width: 0,edit p:,edit d:): return -1
+	if kind!=0 and not xf_put(edit d:,edit p:,s: b"\n"): return -1
+	return as_i64(p)
+
+// Advance across one JSONL stream. Invalid UTF-8 anywhere invalidates
+// the entire file. A malformed JSON row only discards that row.
+@export_abi
+pub fn xcli_record_line(s: Slice[u8],edit cursor: Slice[u32]) -> u32:
+	facets fuel
+	if cursor.len<3 or cursor[0]>s.len: return 0
+	if cursor[0]==0 and base_validate(s:)!=as_u64(s.len): return 0
+	while cursor[0]<s.len:
+		let a=cursor[0]
+		var b=a
+		while b<s.len and s[b]!=10: b+=1
+		cursor[0]=b
+		if b<s.len:
+			cursor[0]=b+1
+			if b>a and s[b-1]==13: b-=1
+		if base_validate(s: s.tail(a).take(b-a))!=as_u64(b-a): return 0
+		let span=xf_trim(s: s.tail(a).take(b-a))
+		if as_u32(span)!=as_u32(span>>32):
+			cursor[1]=a
+			cursor[2]=b
+			return 1
+	return 0

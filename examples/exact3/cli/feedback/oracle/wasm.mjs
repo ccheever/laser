@@ -342,6 +342,7 @@ for(const [op,success,pending,room,want] of [
 }
 for(const [status,diff,slots,room,want] of [
     ['','',0,0,0],[' M a','',1,5,-1],[' M a','b',2,5,-1],
+    [' M b','d',4,2,2],[' M b\0 M d','',2,4,-1],[' M abc','b',4,1,-1],
     [' M a','a',2,2,1],[' M a','',2,0,-1],['',Buffer.from([255]),2,2,-1]
 ]){
     assert.equal(k.laser_xcli_changed(put(0,status),put(1,diff),view(2,slots),view(3,room),base),0)
@@ -361,5 +362,75 @@ for(const [has,name,expected] of [[1,'x','.x.tmp.1234'],[0,'','.file.tmp.1234'],
         if(cap===size)assert.equal(m.subarray(start(2),start(2)+size).toString(),expected)
         calls++
     }
+}
+const small=Buffer.from('{"ts":"t","receiptId":"r","reason":""}')
+for(const [kind,s,room,n,want] of [
+    [3,small,2*small.length,20,2],[4,small,128,20,-2],
+    [3,small,2*small.length-1,20,-2],[3,small,128,19,-2],
+    [3,Buffer.from([255]),2,20,-1],[3,'null',8,20,-1]
+]){
+    assert.equal(k.laser_xcli_read_record(kind,put(0,s),view(1,room),view(2,n),base),0)
+    assert.equal(Number(m.readBigInt64LE(base)),want)
+    calls++
+}
+assert.equal(k.laser_xcli_read_record(3,put(0,small),view(1,128),view(2,20),base),0)
+assert.equal(m.readBigInt64LE(base),2n)
+calls++
+const receipt='{"ts":"t","receiptId":"r","reason":"","secretMatches":0,"highEntropyHits":0}\n'
+for(let cap=0;cap<=receipt.length;cap++){
+    m[start(3)+cap]=67
+    assert.equal(k.laser_xcli_write_record(3,view(1,2),view(2,20),view(3,cap),base),0)
+    assert.equal(Number(m.readBigInt64LE(base)),cap===receipt.length?cap:-1)
+    assert.equal(m[start(3)+cap],67)
+    if(cap===receipt.length)assert.equal(m.subarray(start(3),start(3)+cap).toString(),receipt)
+    calls++
+}
+for(const [kind,text,cells] of [[4,2,20],[3,2,19],[3,1,20]]){
+    assert.equal(k.laser_xcli_write_record(kind,view(1,text),view(2,cells),view(3,128),base),0)
+    assert.equal(m.readBigInt64LE(base),-2n)
+    calls++
+}
+for(const [s,want] of [['a\r\n   \nβ\n',['a','β']],['',[]],['\n\u3000\nx\r',['x\r']],
+                         [Buffer.from([97,10,255]),[]]]){
+    m.fill(0,start(1),start(1)+12)
+    const bytes=Buffer.from(s)
+    for(const expected of [...want,null]){
+        assert.equal(k.laser_xcli_record_line(put(0,bytes),view(1,3),base),0)
+        assert.equal(m.readUInt32LE(base),expected===null?0:1)
+        if(expected!==null){
+            const a=m.readUInt32LE(start(1)+4),b=m.readUInt32LE(start(1)+8)
+            assert.equal(bytes.subarray(a,b).toString(),expected)
+        }
+        calls++
+    }
+}
+for(const [kind,op,prev,k0,n] of [[0,0,0,0,4],[4,0,0,0,4],[1,0,0,0,3],[1,2,3,1,4],[2,6,6,1,4],[1,10,10,1,4]]){
+    m.writeUInt32LE(prev,start(1))
+    m.writeUInt32LE(k0,start(1)+4)
+    assert.equal(k.laser_xcli_store(kind,op,1,view(1,n),base),0)
+    assert.equal(m.readUInt32LE(base),0)
+    calls++
+}
+for(let i=0;i<=12;i++){
+    assert.equal(k.laser_xcli_store_name(i,view(0,i===12?16:1),base),0)
+    assert.equal(m.readBigInt64LE(base),-1n)
+    calls++
+}
+for(const [op,seal,opened,input,n] of [
+    [1,1,0,'abc',4],[8,1,1,Buffer.from([255]),4],[3,0,0,Buffer.from([255]),4],
+    [8,0,1,'x',4],[0,0,0,'',3],[10,1,1,'',4]
+]){
+    m.writeUInt32LE(op,start(2))
+    m.writeUInt32LE(opened,start(2)+4)
+    assert.equal(k.laser_xcli_lifecycle(op,seal,1,0n,put(0,input),put(1,'x'),view(2,n),view(3,40),base),0)
+    assert.equal(m.readUInt32LE(base),0)
+    calls++
+}
+for(const [op,pending,mode,atomic,n] of [[2,1,0,0,3],[12,12,1,1,3],[0,0,0,1,2],[7,7,1,0,3]]){
+    m.writeUInt32LE(pending,start(2))
+    m.writeUInt32LE(mode,start(2)+4)
+    assert.equal(k.laser_xcli_file_step(op,atomic,1,view(2,n),base),0)
+    assert.equal(m.readUInt32LE(base),0)
+    calls++
 }
 console.log(calls)

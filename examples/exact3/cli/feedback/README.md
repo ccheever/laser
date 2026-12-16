@@ -62,3 +62,26 @@ xcli_file_step retains a callback result through unlock and closes
 temporary files before cleanup. The caller owns the open handles.
 xcli_changed borrows a two-word slot per path and an arena for lossy
 UTF-8. Retry with larger loans on a negative result.
+
+## Session files
+
+| Rust operations | K entry points | Storage and release |
+|---|---|---|
+| now_epoch_secs, now_rfc3339, format_utc_rfc3339 | xcli_epoch, xcli_utc | Copy a single host observation and format it into caller space. |
+| feedback_root, session_dir, active_pointer_path | xcli_store_name | K supplies each component. The host joins it to an OS path. |
+| is_safe_session_id, resolve_or_create_active_session | xcli_sid, xcli_resume | The host retains one pending ID and copies a selected session. |
+| begin_session, seal_session | xcli_lifecycle | Persist metadata before changing the pointer. |
+| load_session_meta, save_session_meta | xcli_read_record, xcli_write_record | Metadata uses record kind 0 and pretty JSON. |
+| read_jsonl, append_single_jsonl | xcli_record_line, xcli_read_record, xcli_write_record | Kinds 1–3 are command, note and acknowledgment. The host copies fields before reusing the buffer. |
+| NoteDetail::is_empty | xcli_no_detail | The presence mask distinguishes empty from absent. |
+| with_file_lock, write_atomic | xcli_file_step, xcli_temp_name | Keep the handle through callback completion or sync and close. |
+| append_cli_telemetry, append_note, append_ack | xcli_store, xcli_seq, xcli_ledger | Keep the lock across all writes. The host performs the requested I/O. |
+| local_git_changed_file_count, parse_git_status_porcelain_z | xcli_git_query, xcli_changed | Both commands contribute to the same path set. |
+| evaluate_session_audit | xcli_audit, xcli_audit_word | Project receipts, events and counts while the result loan is live. |
+
+The record buffer has a presence mask, fifteen field slots and four
+detail slots. Strings and lists hold offsets and lengths in a separate
+byte loan. Record type and field number select the primitive type.
+The host only projects these into types still needed by the surrounding
+Rust CLI. No Serde record decoder or encoder is needed on the session
+file path. Serialization of responses outside that path is separate.

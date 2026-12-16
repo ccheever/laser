@@ -47,7 +47,7 @@ fn xf_git_list(s: Slice[u8],status: bool,edit slots: Slice[u32],edit text: Slice
 		var a=at
 		while at<s.len and s[at]!=0: at+=1
 		let b=at
-		if at<s.len: at+=1
+		at=xf_git_next(at:,size: s.len)
 		if skip:
 			skip=false
 			continue
@@ -88,3 +88,9 @@ pub fn xcli_git_query(op: u32,root,has_base: bool) -> u32:
 		return 4
 	if op==3: return 4
 	return 0
+
+// A final unterminated name ends at size. Advancing one byte past
+// it would overflow when the supplied buffer fills the u32 range.
+fn xf_git_next(at,size: u32) -> u32:
+	if at<size: return at+1
+	return at

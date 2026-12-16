@@ -9,3 +9,5 @@ policy.lsrk
 config.lsrk
 changed.lsrk
 lifecycle.lsrk
+wire.lsrk
+store.lsrk

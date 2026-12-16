@@ -1,0 +1,153 @@
+"{\n  \"sessionId\": \"a\",\n  \"runId\": \"\",\n  \"startedAt\": \"π\",\n  \"startedEpoch\": 0,\n  \"lastActivityEpoch\": 18446744073709551615,\n  \"endedAt\": \"z\",\n  \"endedEpoch\": 9223372036854775808,\n  \"sealed\": true,\n  \"cohortProjectId\": \"c\",\n  \"baseGitHead\": \"h\"\n}"
+"{\"id\":\"r-001\",\"ts\":\"\",\"epoch\":1,\"source\":\"cli\",\"component\":\"exact3\",\"verb\":\"check\",\"target\":\"a\\t\\\"b\",\"exit\":-2147483648,\"ms\":0,\"errorCodes\":[\"\",\"κ\",\"a\\u0000b\",\"c\\\\d\"]}\n"
+"{\"id\":\"n-002\",\"ts\":\"t\",\"component\":\"c\",\"kind\":\"rough\",\"area\":\"\",\"capability\":\"logging\",\"status\":\"ok\",\"errorCode\":\"a\",\"seam\":\"s\",\"receiptRef\":\"r-001\",\"costMin\":4294967295,\"summary\":\"say\\nhello\",\"detail\":{\"expected\":\"x\",\"observed\":\"\",\"workaround\":\".\",\"detail\":\"b\"},\"secretMatches\":2,\"highEntropyHits\":1}\n"
+"{\"ts\":\"\",\"receiptId\":\"r\",\"reason\":\"done\",\"secretMatches\":1,\"highEntropyHits\":2}\n"
+"{\n  \"sessionId\": \"\",\n  \"startedAt\": \"x\",\n  \"startedEpoch\": 0,\n  \"lastActivityEpoch\": 1,\n  \"sealed\": false\n}"
+"{\"id\":\"r-001\",\"ts\":\"\",\"epoch\":1,\"source\":\"cli\",\"component\":\"exact3\",\"verb\":\"check\",\"exit\":-2147483648,\"ms\":0,\"errorCodes\":[]}\n"
+"{\"id\":\"\",\"ts\":\"\",\"component\":\"\",\"kind\":\"\",\"summary\":\"\",\"secretMatches\":0,\"highEntropyHits\":0}\n"
+"{\"ts\":\"\",\"receiptId\":\"\",\"reason\":\"\",\"secretMatches\":0,\"highEntropyHits\":0}\n"
+"{\n  \"sessionId\": \"a\",\n  \"runId\": \"\",\n  \"startedAt\": \"π\",\n  \"startedEpoch\": 0,\n  \"lastActivityEpoch\": 18446744073709551615,\n  \"endedAt\": \"z\",\n  \"endedEpoch\": 9223372036854775808,\n  \"sealed\": true,\n  \"cohortProjectId\": \"c\",\n  \"baseGitHead\": \"h\"\n}"
+null
+"{\n  \"sessionId\": \"a\",\n  \"runId\": \"\",\n  \"startedAt\": \"π\",\n  \"startedEpoch\": 0,\n  \"lastActivityEpoch\": 18446744073709551615,\n  \"endedAt\": \"z\",\n  \"endedEpoch\": 9223372036854775808,\n  \"sealed\": true,\n  \"cohortProjectId\": \"c\",\n  \"baseGitHead\": \"h\"\n}"
+"{\n  \"sessionId\": \"a\",\n  \"runId\": \"\",\n  \"startedAt\": \"π\",\n  \"startedEpoch\": 0,\n  \"lastActivityEpoch\": 18446744073709551615,\n  \"endedAt\": \"z\",\n  \"endedEpoch\": 9223372036854775808,\n  \"sealed\": true,\n  \"cohortProjectId\": \"c\",\n  \"baseGitHead\": \"h\"\n}"
+null
+"{\n  \"sessionId\": \"a\",\n  \"runId\": \"\",\n  \"startedAt\": \"π\",\n  \"startedEpoch\": 0,\n  \"lastActivityEpoch\": 18446744073709551615,\n  \"endedAt\": \"z\",\n  \"endedEpoch\": 9223372036854775808,\n  \"sealed\": true,\n  \"cohortProjectId\": \"c\",\n  \"baseGitHead\": \"h\"\n}"
+null
+null
+null
+null
+null
+"{\n  \"sessionId\": \"a\",\n  \"startedAt\": \"π\",\n  \"startedEpoch\": 0,\n  \"lastActivityEpoch\": 18446744073709551615,\n  \"endedAt\": \"z\",\n  \"endedEpoch\": 9223372036854775808,\n  \"sealed\": true,\n  \"cohortProjectId\": \"c\",\n  \"baseGitHead\": \"h\"\n}"
+"{\n  \"sessionId\": \"a\",\n  \"startedAt\": \"π\",\n  \"startedEpoch\": 0,\n  \"lastActivityEpoch\": 18446744073709551615,\n  \"endedAt\": \"z\",\n  \"endedEpoch\": 9223372036854775808,\n  \"sealed\": true,\n  \"cohortProjectId\": \"c\",\n  \"baseGitHead\": \"h\"\n}"
+null
+null
+null
+null
+null
+null
+"{\n  \"sessionId\": \"a\",\n  \"runId\": \"\",\n  \"startedAt\": \"π\",\n  \"startedEpoch\": 0,\n  \"lastActivityEpoch\": 18446744073709551615,\n  \"endedEpoch\": 9223372036854775808,\n  \"sealed\": true,\n  \"cohortProjectId\": \"c\",\n  \"baseGitHead\": \"h\"\n}"
+"{\n  \"sessionId\": \"a\",\n  \"runId\": \"\",\n  \"startedAt\": \"π\",\n  \"startedEpoch\": 0,\n  \"lastActivityEpoch\": 18446744073709551615,\n  \"endedEpoch\": 9223372036854775808,\n  \"sealed\": true,\n  \"cohortProjectId\": \"c\",\n  \"baseGitHead\": \"h\"\n}"
+"{\n  \"sessionId\": \"a\",\n  \"runId\": \"\",\n  \"startedAt\": \"π\",\n  \"startedEpoch\": 0,\n  \"lastActivityEpoch\": 18446744073709551615,\n  \"endedAt\": \"z\",\n  \"sealed\": true,\n  \"cohortProjectId\": \"c\",\n  \"baseGitHead\": \"h\"\n}"
+"{\n  \"sessionId\": \"a\",\n  \"runId\": \"\",\n  \"startedAt\": \"π\",\n  \"startedEpoch\": 0,\n  \"lastActivityEpoch\": 18446744073709551615,\n  \"endedAt\": \"z\",\n  \"sealed\": true,\n  \"cohortProjectId\": \"c\",\n  \"baseGitHead\": \"h\"\n}"
+null
+"{\n  \"sessionId\": \"a\",\n  \"runId\": \"\",\n  \"startedAt\": \"π\",\n  \"startedEpoch\": 0,\n  \"lastActivityEpoch\": 18446744073709551615,\n  \"endedAt\": \"z\",\n  \"endedEpoch\": 9223372036854775808,\n  \"sealed\": false,\n  \"cohortProjectId\": \"c\",\n  \"baseGitHead\": \"h\"\n}"
+"{\n  \"sessionId\": \"a\",\n  \"runId\": \"\",\n  \"startedAt\": \"π\",\n  \"startedEpoch\": 0,\n  \"lastActivityEpoch\": 18446744073709551615,\n  \"endedAt\": \"z\",\n  \"endedEpoch\": 9223372036854775808,\n  \"sealed\": true,\n  \"baseGitHead\": \"h\"\n}"
+"{\n  \"sessionId\": \"a\",\n  \"runId\": \"\",\n  \"startedAt\": \"π\",\n  \"startedEpoch\": 0,\n  \"lastActivityEpoch\": 18446744073709551615,\n  \"endedAt\": \"z\",\n  \"endedEpoch\": 9223372036854775808,\n  \"sealed\": true,\n  \"baseGitHead\": \"h\"\n}"
+"{\n  \"sessionId\": \"a\",\n  \"runId\": \"\",\n  \"startedAt\": \"π\",\n  \"startedEpoch\": 0,\n  \"lastActivityEpoch\": 18446744073709551615,\n  \"endedAt\": \"z\",\n  \"endedEpoch\": 9223372036854775808,\n  \"sealed\": true,\n  \"cohortProjectId\": \"c\"\n}"
+"{\n  \"sessionId\": \"a\",\n  \"runId\": \"\",\n  \"startedAt\": \"π\",\n  \"startedEpoch\": 0,\n  \"lastActivityEpoch\": 18446744073709551615,\n  \"endedAt\": \"z\",\n  \"endedEpoch\": 9223372036854775808,\n  \"sealed\": true,\n  \"cohortProjectId\": \"c\"\n}"
+"{\"id\":\"r-001\",\"ts\":\"\",\"epoch\":1,\"source\":\"cli\",\"component\":\"exact3\",\"verb\":\"check\",\"target\":\"a\\t\\\"b\",\"exit\":-2147483648,\"ms\":0,\"errorCodes\":[\"\",\"κ\",\"a\\u0000b\",\"c\\\\d\"]}\n"
+null
+"{\"id\":\"r-001\",\"ts\":\"\",\"epoch\":1,\"source\":\"cli\",\"component\":\"exact3\",\"verb\":\"check\",\"target\":\"a\\t\\\"b\",\"exit\":-2147483648,\"ms\":0,\"errorCodes\":[\"\",\"κ\",\"a\\u0000b\",\"c\\\\d\"]}\n"
+"{\"id\":\"r-001\",\"ts\":\"\",\"epoch\":1,\"source\":\"cli\",\"component\":\"exact3\",\"verb\":\"check\",\"target\":\"a\\t\\\"b\",\"exit\":-2147483648,\"ms\":0,\"errorCodes\":[\"\",\"κ\",\"a\\u0000b\",\"c\\\\d\"]}\n"
+null
+"{\"id\":\"r-001\",\"ts\":\"\",\"epoch\":1,\"source\":\"cli\",\"component\":\"exact3\",\"verb\":\"check\",\"target\":\"a\\t\\\"b\",\"exit\":-2147483648,\"ms\":0,\"errorCodes\":[\"\",\"κ\",\"a\\u0000b\",\"c\\\\d\"]}\n"
+null
+null
+null
+null
+null
+null
+null
+null
+null
+null
+null
+null
+null
+null
+null
+"{\"id\":\"r-001\",\"ts\":\"\",\"epoch\":1,\"source\":\"cli\",\"component\":\"exact3\",\"verb\":\"check\",\"exit\":-2147483648,\"ms\":0,\"errorCodes\":[\"\",\"κ\",\"a\\u0000b\",\"c\\\\d\"]}\n"
+"{\"id\":\"r-001\",\"ts\":\"\",\"epoch\":1,\"source\":\"cli\",\"component\":\"exact3\",\"verb\":\"check\",\"exit\":-2147483648,\"ms\":0,\"errorCodes\":[\"\",\"κ\",\"a\\u0000b\",\"c\\\\d\"]}\n"
+null
+null
+null
+null
+null
+"{\"id\":\"r-001\",\"ts\":\"\",\"epoch\":1,\"source\":\"cli\",\"component\":\"exact3\",\"verb\":\"check\",\"target\":\"a\\t\\\"b\",\"exit\":-2147483648,\"ms\":0,\"errorCodes\":[]}\n"
+"{\"id\":\"n-002\",\"ts\":\"t\",\"component\":\"c\",\"kind\":\"rough\",\"area\":\"\",\"capability\":\"logging\",\"status\":\"ok\",\"errorCode\":\"a\",\"seam\":\"s\",\"receiptRef\":\"r-001\",\"costMin\":4294967295,\"summary\":\"say\\nhello\",\"detail\":{\"expected\":\"x\",\"observed\":\"\",\"workaround\":\".\",\"detail\":\"b\"},\"secretMatches\":2,\"highEntropyHits\":1}\n"
+null
+"{\"id\":\"n-002\",\"ts\":\"t\",\"component\":\"c\",\"kind\":\"rough\",\"area\":\"\",\"capability\":\"logging\",\"status\":\"ok\",\"errorCode\":\"a\",\"seam\":\"s\",\"receiptRef\":\"r-001\",\"costMin\":4294967295,\"summary\":\"say\\nhello\",\"detail\":{\"expected\":\"x\",\"observed\":\"\",\"workaround\":\".\",\"detail\":\"b\"},\"secretMatches\":2,\"highEntropyHits\":1}\n"
+"{\"id\":\"n-002\",\"ts\":\"t\",\"component\":\"c\",\"kind\":\"rough\",\"area\":\"\",\"capability\":\"logging\",\"status\":\"ok\",\"errorCode\":\"a\",\"seam\":\"s\",\"receiptRef\":\"r-001\",\"costMin\":4294967295,\"summary\":\"say\\nhello\",\"detail\":{\"expected\":\"x\",\"observed\":\"\",\"workaround\":\".\",\"detail\":\"b\"},\"secretMatches\":2,\"highEntropyHits\":1}\n"
+null
+"{\"id\":\"n-002\",\"ts\":\"t\",\"component\":\"c\",\"kind\":\"rough\",\"area\":\"\",\"capability\":\"logging\",\"status\":\"ok\",\"errorCode\":\"a\",\"seam\":\"s\",\"receiptRef\":\"r-001\",\"costMin\":4294967295,\"summary\":\"say\\nhello\",\"detail\":{\"expected\":\"x\",\"observed\":\"\",\"workaround\":\".\",\"detail\":\"b\"},\"secretMatches\":2,\"highEntropyHits\":1}\n"
+null
+null
+null
+null
+null
+null
+null
+null
+null
+null
+null
+"{\"id\":\"n-002\",\"ts\":\"t\",\"component\":\"c\",\"kind\":\"rough\",\"capability\":\"logging\",\"status\":\"ok\",\"errorCode\":\"a\",\"seam\":\"s\",\"receiptRef\":\"r-001\",\"costMin\":4294967295,\"summary\":\"say\\nhello\",\"detail\":{\"expected\":\"x\",\"observed\":\"\",\"workaround\":\".\",\"detail\":\"b\"},\"secretMatches\":2,\"highEntropyHits\":1}\n"
+"{\"id\":\"n-002\",\"ts\":\"t\",\"component\":\"c\",\"kind\":\"rough\",\"capability\":\"logging\",\"status\":\"ok\",\"errorCode\":\"a\",\"seam\":\"s\",\"receiptRef\":\"r-001\",\"costMin\":4294967295,\"summary\":\"say\\nhello\",\"detail\":{\"expected\":\"x\",\"observed\":\"\",\"workaround\":\".\",\"detail\":\"b\"},\"secretMatches\":2,\"highEntropyHits\":1}\n"
+"{\"id\":\"n-002\",\"ts\":\"t\",\"component\":\"c\",\"kind\":\"rough\",\"area\":\"\",\"status\":\"ok\",\"errorCode\":\"a\",\"seam\":\"s\",\"receiptRef\":\"r-001\",\"costMin\":4294967295,\"summary\":\"say\\nhello\",\"detail\":{\"expected\":\"x\",\"observed\":\"\",\"workaround\":\".\",\"detail\":\"b\"},\"secretMatches\":2,\"highEntropyHits\":1}\n"
+"{\"id\":\"n-002\",\"ts\":\"t\",\"component\":\"c\",\"kind\":\"rough\",\"area\":\"\",\"status\":\"ok\",\"errorCode\":\"a\",\"seam\":\"s\",\"receiptRef\":\"r-001\",\"costMin\":4294967295,\"summary\":\"say\\nhello\",\"detail\":{\"expected\":\"x\",\"observed\":\"\",\"workaround\":\".\",\"detail\":\"b\"},\"secretMatches\":2,\"highEntropyHits\":1}\n"
+"{\"id\":\"n-002\",\"ts\":\"t\",\"component\":\"c\",\"kind\":\"rough\",\"area\":\"\",\"capability\":\"logging\",\"errorCode\":\"a\",\"seam\":\"s\",\"receiptRef\":\"r-001\",\"costMin\":4294967295,\"summary\":\"say\\nhello\",\"detail\":{\"expected\":\"x\",\"observed\":\"\",\"workaround\":\".\",\"detail\":\"b\"},\"secretMatches\":2,\"highEntropyHits\":1}\n"
+"{\"id\":\"n-002\",\"ts\":\"t\",\"component\":\"c\",\"kind\":\"rough\",\"area\":\"\",\"capability\":\"logging\",\"errorCode\":\"a\",\"seam\":\"s\",\"receiptRef\":\"r-001\",\"costMin\":4294967295,\"summary\":\"say\\nhello\",\"detail\":{\"expected\":\"x\",\"observed\":\"\",\"workaround\":\".\",\"detail\":\"b\"},\"secretMatches\":2,\"highEntropyHits\":1}\n"
+"{\"id\":\"n-002\",\"ts\":\"t\",\"component\":\"c\",\"kind\":\"rough\",\"area\":\"\",\"capability\":\"logging\",\"status\":\"ok\",\"seam\":\"s\",\"receiptRef\":\"r-001\",\"costMin\":4294967295,\"summary\":\"say\\nhello\",\"detail\":{\"expected\":\"x\",\"observed\":\"\",\"workaround\":\".\",\"detail\":\"b\"},\"secretMatches\":2,\"highEntropyHits\":1}\n"
+"{\"id\":\"n-002\",\"ts\":\"t\",\"component\":\"c\",\"kind\":\"rough\",\"area\":\"\",\"capability\":\"logging\",\"status\":\"ok\",\"seam\":\"s\",\"receiptRef\":\"r-001\",\"costMin\":4294967295,\"summary\":\"say\\nhello\",\"detail\":{\"expected\":\"x\",\"observed\":\"\",\"workaround\":\".\",\"detail\":\"b\"},\"secretMatches\":2,\"highEntropyHits\":1}\n"
+"{\"id\":\"n-002\",\"ts\":\"t\",\"component\":\"c\",\"kind\":\"rough\",\"area\":\"\",\"capability\":\"logging\",\"status\":\"ok\",\"errorCode\":\"a\",\"receiptRef\":\"r-001\",\"costMin\":4294967295,\"summary\":\"say\\nhello\",\"detail\":{\"expected\":\"x\",\"observed\":\"\",\"workaround\":\".\",\"detail\":\"b\"},\"secretMatches\":2,\"highEntropyHits\":1}\n"
+"{\"id\":\"n-002\",\"ts\":\"t\",\"component\":\"c\",\"kind\":\"rough\",\"area\":\"\",\"capability\":\"logging\",\"status\":\"ok\",\"errorCode\":\"a\",\"receiptRef\":\"r-001\",\"costMin\":4294967295,\"summary\":\"say\\nhello\",\"detail\":{\"expected\":\"x\",\"observed\":\"\",\"workaround\":\".\",\"detail\":\"b\"},\"secretMatches\":2,\"highEntropyHits\":1}\n"
+"{\"id\":\"n-002\",\"ts\":\"t\",\"component\":\"c\",\"kind\":\"rough\",\"area\":\"\",\"capability\":\"logging\",\"status\":\"ok\",\"errorCode\":\"a\",\"seam\":\"s\",\"costMin\":4294967295,\"summary\":\"say\\nhello\",\"detail\":{\"expected\":\"x\",\"observed\":\"\",\"workaround\":\".\",\"detail\":\"b\"},\"secretMatches\":2,\"highEntropyHits\":1}\n"
+"{\"id\":\"n-002\",\"ts\":\"t\",\"component\":\"c\",\"kind\":\"rough\",\"area\":\"\",\"capability\":\"logging\",\"status\":\"ok\",\"errorCode\":\"a\",\"seam\":\"s\",\"costMin\":4294967295,\"summary\":\"say\\nhello\",\"detail\":{\"expected\":\"x\",\"observed\":\"\",\"workaround\":\".\",\"detail\":\"b\"},\"secretMatches\":2,\"highEntropyHits\":1}\n"
+"{\"id\":\"n-002\",\"ts\":\"t\",\"component\":\"c\",\"kind\":\"rough\",\"area\":\"\",\"capability\":\"logging\",\"status\":\"ok\",\"errorCode\":\"a\",\"seam\":\"s\",\"receiptRef\":\"r-001\",\"summary\":\"say\\nhello\",\"detail\":{\"expected\":\"x\",\"observed\":\"\",\"workaround\":\".\",\"detail\":\"b\"},\"secretMatches\":2,\"highEntropyHits\":1}\n"
+"{\"id\":\"n-002\",\"ts\":\"t\",\"component\":\"c\",\"kind\":\"rough\",\"area\":\"\",\"capability\":\"logging\",\"status\":\"ok\",\"errorCode\":\"a\",\"seam\":\"s\",\"receiptRef\":\"r-001\",\"summary\":\"say\\nhello\",\"detail\":{\"expected\":\"x\",\"observed\":\"\",\"workaround\":\".\",\"detail\":\"b\"},\"secretMatches\":2,\"highEntropyHits\":1}\n"
+null
+null
+"{\"id\":\"n-002\",\"ts\":\"t\",\"component\":\"c\",\"kind\":\"rough\",\"area\":\"\",\"capability\":\"logging\",\"status\":\"ok\",\"errorCode\":\"a\",\"seam\":\"s\",\"receiptRef\":\"r-001\",\"costMin\":4294967295,\"summary\":\"say\\nhello\",\"secretMatches\":2,\"highEntropyHits\":1}\n"
+"{\"id\":\"n-002\",\"ts\":\"t\",\"component\":\"c\",\"kind\":\"rough\",\"area\":\"\",\"capability\":\"logging\",\"status\":\"ok\",\"errorCode\":\"a\",\"seam\":\"s\",\"receiptRef\":\"r-001\",\"costMin\":4294967295,\"summary\":\"say\\nhello\",\"secretMatches\":2,\"highEntropyHits\":1}\n"
+null
+"{\"id\":\"n-002\",\"ts\":\"t\",\"component\":\"c\",\"kind\":\"rough\",\"area\":\"\",\"capability\":\"logging\",\"status\":\"ok\",\"errorCode\":\"a\",\"seam\":\"s\",\"receiptRef\":\"r-001\",\"costMin\":4294967295,\"summary\":\"say\\nhello\",\"detail\":{\"expected\":\"x\",\"observed\":\"\",\"workaround\":\".\",\"detail\":\"b\"},\"secretMatches\":0,\"highEntropyHits\":1}\n"
+null
+"{\"id\":\"n-002\",\"ts\":\"t\",\"component\":\"c\",\"kind\":\"rough\",\"area\":\"\",\"capability\":\"logging\",\"status\":\"ok\",\"errorCode\":\"a\",\"seam\":\"s\",\"receiptRef\":\"r-001\",\"costMin\":4294967295,\"summary\":\"say\\nhello\",\"detail\":{\"expected\":\"x\",\"observed\":\"\",\"workaround\":\".\",\"detail\":\"b\"},\"secretMatches\":2,\"highEntropyHits\":0}\n"
+"{\"ts\":\"\",\"receiptId\":\"r\",\"reason\":\"done\",\"secretMatches\":1,\"highEntropyHits\":2}\n"
+null
+"{\"ts\":\"\",\"receiptId\":\"r\",\"reason\":\"done\",\"secretMatches\":1,\"highEntropyHits\":2}\n"
+"{\"ts\":\"\",\"receiptId\":\"r\",\"reason\":\"done\",\"secretMatches\":1,\"highEntropyHits\":2}\n"
+null
+"{\"ts\":\"\",\"receiptId\":\"r\",\"reason\":\"done\",\"secretMatches\":1,\"highEntropyHits\":2}\n"
+null
+null
+null
+null
+null
+null
+null
+null
+null
+null
+"{\"ts\":\"\",\"receiptId\":\"r\",\"reason\":\"done\",\"secretMatches\":0,\"highEntropyHits\":2}\n"
+null
+"{\"ts\":\"\",\"receiptId\":\"r\",\"reason\":\"done\",\"secretMatches\":1,\"highEntropyHits\":0}\n"
+"{\"id\":\"r-001\",\"ts\":\"\",\"epoch\":1,\"source\":\"cli\",\"component\":\"exact3\",\"verb\":\"check\",\"target\":\"a\\t\\\"b\",\"exit\":0,\"ms\":0,\"errorCodes\":[\"\",\"κ\",\"a\\u0000b\",\"c\\\\d\"]}\n"
+"{\"id\":\"r-001\",\"ts\":\"\",\"epoch\":1,\"source\":\"cli\",\"component\":\"exact3\",\"verb\":\"check\",\"target\":\"a\\t\\\"b\",\"exit\":2147483647,\"ms\":0,\"errorCodes\":[\"\",\"κ\",\"a\\u0000b\",\"c\\\\d\"]}\n"
+null
+null
+null
+null
+null
+"{\"id\":\"r-001\",\"ts\":\"\",\"epoch\":1,\"source\":\"cli\",\"component\":\"exact3\",\"verb\":\"check\",\"target\":\"a\\t\\\"b\",\"exit\":-2147483648,\"ms\":1,\"errorCodes\":[\"\",\"κ\",\"a\\u0000b\",\"c\\\\d\"]}\n"
+null
+null
+null
+null
+"{\"id\":\"r-001\",\"ts\":\"\",\"epoch\":1,\"source\":\"cli\",\"component\":\"exact3\",\"verb\":\"check\",\"target\":\"a\\t\\\"b\",\"exit\":-2147483648,\"ms\":0,\"errorCodes\":[]}\n"
+"{\"id\":\"r-001\",\"ts\":\"\",\"epoch\":1,\"source\":\"cli\",\"component\":\"exact3\",\"verb\":\"check\",\"target\":\"a\\t\\\"b\",\"exit\":-2147483648,\"ms\":0,\"errorCodes\":[\"\"]}\n"
+null
+null
+null
+"{\"id\":\"n-002\",\"ts\":\"t\",\"component\":\"c\",\"kind\":\"rough\",\"area\":\"\",\"capability\":\"logging\",\"status\":\"ok\",\"errorCode\":\"a\",\"seam\":\"s\",\"receiptRef\":\"r-001\",\"costMin\":0,\"summary\":\"say\\nhello\",\"detail\":{\"expected\":\"x\",\"observed\":\"\",\"workaround\":\".\",\"detail\":\"b\"},\"secretMatches\":2,\"highEntropyHits\":1}\n"
+null
+null
+null
+"{\"id\":\"n-002\",\"ts\":\"t\",\"component\":\"c\",\"kind\":\"rough\",\"area\":\"\",\"capability\":\"logging\",\"status\":\"ok\",\"errorCode\":\"a\",\"seam\":\"s\",\"receiptRef\":\"r-001\",\"costMin\":4294967295,\"summary\":\"say\\nhello\",\"detail\":{},\"secretMatches\":2,\"highEntropyHits\":1}\n"
+"{\"id\":\"n-002\",\"ts\":\"t\",\"component\":\"c\",\"kind\":\"rough\",\"area\":\"\",\"capability\":\"logging\",\"status\":\"ok\",\"errorCode\":\"a\",\"seam\":\"s\",\"receiptRef\":\"r-001\",\"costMin\":4294967295,\"summary\":\"say\\nhello\",\"detail\":{},\"secretMatches\":2,\"highEntropyHits\":1}\n"
+"{\"id\":\"n-002\",\"ts\":\"t\",\"component\":\"c\",\"kind\":\"rough\",\"area\":\"\",\"capability\":\"logging\",\"status\":\"ok\",\"errorCode\":\"a\",\"seam\":\"s\",\"receiptRef\":\"r-001\",\"costMin\":4294967295,\"summary\":\"say\\nhello\",\"detail\":{\"observed\":\"z\"},\"secretMatches\":2,\"highEntropyHits\":1}\n"
+null
+null
+"{\"id\":\"n-002\",\"ts\":\"t\",\"component\":\"c\",\"kind\":\"rough\",\"area\":\"\",\"capability\":\"logging\",\"status\":\"ok\",\"errorCode\":\"a\",\"seam\":\"s\",\"receiptRef\":\"r-001\",\"costMin\":4294967295,\"summary\":\"say\\nhello\",\"detail\":{},\"secretMatches\":2,\"highEntropyHits\":1}\n"
+"{\"id\":\"n-002\",\"ts\":\"t\",\"component\":\"c\",\"kind\":\"rough\",\"area\":\"\",\"capability\":\"logging\",\"status\":\"ok\",\"errorCode\":\"a\",\"seam\":\"s\",\"receiptRef\":\"r-001\",\"costMin\":4294967295,\"summary\":\"say\\nhello\",\"detail\":{\"detail\":\"\"},\"secretMatches\":2,\"highEntropyHits\":1}\n"
+null
