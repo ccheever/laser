@@ -55,8 +55,7 @@ def check_vectors(name,values):
     assert f.read_text()==data,name+" oracle mismatch"
 
 def harvest():
-    if not tree.exists():
-        run("workspace",[sys.executable,"-B","oracle/workspace.py"],cwd=parent)
+    run("workspace",[sys.executable,"-B","oracle/workspace.py"],cwd=parent)
     tests=tool/"tests"
     source=(tests/"accessibility.rs").read_text()
     body=source[source.index("fn socket_path("):source.index("#[test]\nfn the_resident")]
@@ -120,7 +119,7 @@ def main(mode):
         bench(work,run)
         Path("baseline.json").write_text(json.dumps(report,indent=2)+"\n")
         return
-    import observations, joined, plans, mutate
+    import observations, joined, plans, mutate, devices
     ctx=sys.modules[__name__]
     if mode=="full":
         harvest()
@@ -128,11 +127,36 @@ def main(mode):
         observations.harvest(ctx)
         observations.generated(ctx)
     replay(source,tests()+observations.cases(ctx)+Path("oracle/private.lsrk").read_text())
-    replay(joined.graph(ctx),plans.cases(ctx),"plans")
-    if mode=="full": mutate.audit(ctx)
+    replay(joined.graph(ctx),plans.cases(ctx)+devices.cases(ctx),"plans")
+    if mode=="replay": return
+    from unittest.mock import patch
+    with patch.dict(os.environ,native):
+        mutate.audit(ctx)
+    sys.modules["check"]=ctx
+    from adapter import host, probe
+    joined.archive(ctx)
+    stock=host.suites(ctx,"stock")
+    host.install(ctx)
+    linked=host.suites(ctx,"linked")
+    host.verify_tests(ctx)
+    report["matching_host_results"]=stock==linked
+    report["exclusions"]=["ignored tests including 14 assigned platform cases",
+                          "terminating_an_exited_process_is_done_and_a_refused_signal_is_not (targets PID 1)",
+                          "other apple/tool integration binaries"]
+    probe.exercise(ctx)
+    assert stock==linked,"linked suite differs from the reference"
+    assert all(x[0][0] for x in [stock[0],stock[1],stock[3],stock[4]])
+    assert not stock[-1][1] and not stock[0][1]
+    assert compiler==subprocess.check_output([laser,"--version"],text=True).strip()
+    report["differential_passed"]=True
+    if any(t[1] for t in stock):
+        print("Stock and linked suite failures match. Integration failed. See evidence.json.")
+    else: print("Host suites matched. Platform fixtures remain unqualified.")
 
 if __name__=="__main__":
     mode=sys.argv[1] if len(sys.argv)>1 else "full"
+    if mode not in ("build","replay","bench","full") or len(sys.argv)>2:
+        raise SystemExit("usage: ./check.sh [build|replay|bench]")
     try: main(mode)
     finally:
         if mode=="full": Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")

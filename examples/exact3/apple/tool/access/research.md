@@ -49,3 +49,13 @@ last valid value per key. Inputs derived from nine probe assertion lists
 are synthetic fixtures, not simulator output. The real Dialogs.swift
 mutation is compared byte for byte. A first replay trapped on 28 short
 prefixes. Explicit length checks fixed it without changing any vector.
+
+## Simulator boundary
+
+The tree probe constructs an empty Simulator inside the test build. It
+owns no device. It runs the real tree_in on the four checkpoint filenames
+in the tests with three synthetic valid documents and a malformed one.
+The oracle checks the publication bytes or their absence. K requests a
+read, directory creation and a write of the original loan in that order,
+or returns the parse failure. All 16 vectors passed including the precise
+error. The probe does not measure UIKit, XCTest or a CLI session.

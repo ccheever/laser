@@ -22,10 +22,15 @@ def install(parent,tool,work):
     path.write_text(path.read_text()+'\n#[cfg(test)]\n#[path="access_sample.rs"]\nmod access_sample;\n')
 
 def harvest(ctx):
+    import devices
+    devices.setup(ctx)
     install(ctx.parent,ctx.tool,ctx.work)
     try:
         log,row=ctx.run("plans_oracle",ctx.cargo+["--lib","--","admit::access_sample::access_inputs","--nocapture","--test-threads=1"],cwd=ctx.tree)
         assert "1 passed;" in log
+        trees=[json.loads(x.split("ACCESS_TREE ",1)[1]) for x in log.splitlines() if "ACCESS_TREE [" in x]
+        ctx.check_vectors("trees",trees)
+        row.update(tree_vectors=len(trees))
         entries=[]
         for line in log.splitlines():
             if "FIXTURE [" in line:
@@ -40,6 +45,7 @@ def harvest(ctx):
         row.update(vectors=len(entries),rejected=sum(bool(x[-1]) for x in entries))
     finally:
         shutil.copyfile(Path(os.environ["RUST_TREE"])/"apple/tool/src/admit.rs",ctx.tool/"src/admit.rs")
+        shutil.copyfile(Path(os.environ["RUST_TREE"])/"apple/tool/src/simulator.rs",ctx.tool/"src/simulator.rs")
         (ctx.tool/"src/access_sample.rs").unlink()
 
 def cases(ctx):

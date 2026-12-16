@@ -13,6 +13,7 @@ fn fixture(label: &str, path: &Path) {
 
 #[test]
 fn access_inputs() {
+    crate::simulator::access_tree_inputs();
     let root = crate::root();
     let inputs = Path::new("tests");
     let dir = Path::new("target/access-inputs");
