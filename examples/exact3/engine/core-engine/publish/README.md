@@ -180,6 +180,6 @@ The local implementation totals 1052 K lines in rows.lsrk,
 publisher.lsrk and publish.lsrk. Sibling providers and unchanged
 vendor files are dependencies. The adapter totals 717 Rust and
 249 Python lines. Other oracle support including check.sh totals
-697 Rust, 1445 Python, 908 K, 27 shell and 14 JavaScript lines.
+697 Rust, 1452 Python, 924 K, 27 shell and 14 JavaScript lines.
 Reproductions add 21 K and eight shell lines. Counts exclude generated
 bindings, test inputs and stock Rust bodies.

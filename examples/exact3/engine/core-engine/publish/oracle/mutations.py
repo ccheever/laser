@@ -93,6 +93,13 @@ def allocation_probes(source):
         limit='0' if name=='put' else '10'
         body=prefix+'('+arena+'.len!='+limit+' and '+call+')'+tail
         probes.append(body.replace('ce_publish_'+name+'(','ce_publish_oom_'+name+'(',1))
+    # Inject an out-of-range read from the visit provider, retaining
+    # the installed caller's response to the zero result.
+    start=source.index('fn ce_publish_visits(')
+    visits=source[start:source.index('\n\n',start)]
+    assert 'ce_visit_read(loan:,position:i,' in visits
+    probes.append(visits.replace('ce_publish_visits(', 'ce_publish_bad_visit(')
+                  .replace('ce_visit_read(loan:,position:i,','ce_visit_read(loan:,position:loan.count,'))
     start=source.index('fn ce_publish_collect(')
     collect=source[start:source.index('\n\n',start)]
     probes.append(collect.replace('ce_publish_collect(', 'ce_publish_oom_collect(')

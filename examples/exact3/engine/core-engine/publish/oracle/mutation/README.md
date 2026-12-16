@@ -114,3 +114,31 @@ The production sources did not change between the two samples.
 
 The earlier sample and final sample share seeded locations. They
 do not count twice toward fault coverage.
+
+The 235-case samples before the sorting change are final-publish.tsv
+and final-publisher.tsv. Both rejected all 40 edits with no timeout.
+Their program hash is in audit-queue-inputs.json. The sample for
+final-rows.tsv used the same inputs.
+
+## Covered-header ordering pass
+
+ordered-inputs.json identifies the production join with base order
+007, the new 236-case driver and the inputs of ordered-controller.tsv
+and ordered-rows.tsv. The declaration-only file still had no edits.
+The controller initially rejected 34/40 edits. None timed out.
+After the test additions the driver still has 236 cases. Its hash is
+in ordered-replays.json. The production hash and the two Lean totals
+are unchanged. Each original edit was reapplied alone to that driver.
+
+| Controller line | Edit | Outcome on replay |
+| ---: | --- | --- |
+| 196 | Always compute the permutation | header_order rejected a write to unused index storage on monotone keys. The mixed control requires a permutation. |
+| 252 | Require both packet defects | routes rejected an extra URL for an empty list. It also checks a short packet and a valid occupied list. |
+| 269 | Accept a failed visit read | routes rejected success when the test provider read past the occupied prefix. The positive case reads all three rows. |
+| 321 | Always assign the native handle | internals required a zero native and dialog handle on the hostless path and the actual handle on the native path. |
+| 328 | Skip CeBuilt construction | All cases passed. The constructor preserves staged.rows. |
+| 418 | Always attempt command displacement | All cases passed. Refusing an empty flight leaves every field intact. |
+
+The final two equivalences are recorded in
+[mutation-survivors.tsv](../../mutation-survivors.tsv). The four
+other variants each failed exactly one case on all three arms.

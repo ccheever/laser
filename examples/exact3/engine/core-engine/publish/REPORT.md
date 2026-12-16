@@ -25,7 +25,8 @@ convened under the lane restrictions.
   The owner retains data, tracks order and receipt state, detaches
   batches and computes the merge. Rust constructs and unpacks
   Revision, compares typed Sides and reads and applies Snapshot.
-* In publish.rs (620 lines), K returns the work operands on overflow
+* In publish.rs (620 lines), K sorts mixed covered-header sets with
+  base_sort64, scans monotone keys directly and returns the work operands on overflow
   so the caller charges them with the correct Rust arithmetic and
   mutation order. The covered-header and pair decisions, candidate
   state, refusal history and command accounting use K. The adapter
@@ -41,12 +42,13 @@ convened under the lane restrictions.
 
 [The run record](evidence.json) identifies both pins, the compiler
 source, host and commands. The same K join verified on native64 and
-wasm32 with 708 approved sites and 504 residual checks each. The
-128-input publication graph passed laser check with zero diagnostics.
+wasm32 with 780 approved sites and 555 residual checks each. The
+129-input publication graph passed laser check with zero diagnostics.
 
-* The 235 cases passed on native -O3, ASan/UBSan, Pilot and Wasm.
-  The batch rejected 57 directed mutations. Four additional edits
-  from the queue sweep failed on targeted replay. See the
+* The 236 cases passed on native -O3, ASan/UBSan, Pilot and Wasm.
+  The batch rejected 57 directed mutations. Four queue edits and four controller edits failed on targeted
+  replay. The two remaining substitutions preserve results and
+  state as documented in [the equivalence list](mutation-survivors.tsv). See the
   [mutation history](oracle/mutation/README.md).
 * The [span comparison](spans.json) matched Rust on a million
   inputs per operation. The copy refused 690441. All typed
@@ -97,16 +99,22 @@ lifetime and chunked transport for aggregates exceeding u32.
 
 ## Performance
 
-The [receipt benchmark](baseline.txt) took a median 1.1175 times
-optimized Rust with a paired 95% bootstrap interval of 1.0795 to
-1.1491. Receipt state used 48 bytes versus 40. The [publication
-bridge](publication.txt) took 0.6035 times optimized Rust, interval
-0.3710 to 0.6093, for one whole and four deltas on a 128-child tree.
+The [receipt benchmark](baseline.txt) took a median 1.1222 times
+optimized Rust with a paired 95% bootstrap interval of 1.0415 to
+1.1389. Receipt state used 48 bytes versus 40. The [publication
+bridge](publication.txt) took 0.6125 times optimized Rust, interval
+0.6017 to 0.7109, for one whole and four deltas on a 128-child tree.
 The [meter](memory.txt) counted 148 requests and 162100 cumulative
 bytes in the bridge, including eight requests for 16384 bytes in K.
 Rust used 290 requests and 177024 bytes. Peak memory was unmeasured.
 
-Receipt time regressed in this run. Repeat controls were noisy.
+The [header comparison](header-cost.json) on 2048 slots took 0.7666
+times Rust on sorted keys, 0.7677 on reverse and 1.8720 on mixed.
+The [earlier insertion path](header-insertion.json) took 2.1416,
+43.2695 and 11.8224 respectively. The new path still consumed 140136
+cumulative bytes versus 78632 for Rust on this fixture.
+
+Receipt and mixed-header time regressed against Rust in this run. Repeat controls were noisy.
 The bridge still performs Rust work and the measurement excludes
 full engine installation. No engine-wide parity or adoption claim.
 [Research](research.md) records the paired controls and earlier runs.

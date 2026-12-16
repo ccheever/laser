@@ -1,6 +1,6 @@
 {
   "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
-  "sha256": "3d8c67acac1c9208a5e7731da67d41711da554bc7f84973fe214240cdc294300",
+  "sha256": "3f9f9a8e5db5c1f99d4c4b62ab54dea4bc0f897abcb4f6ef9ce662bd781be994",
   "library": {
     "passed": 13,
     "projected": [

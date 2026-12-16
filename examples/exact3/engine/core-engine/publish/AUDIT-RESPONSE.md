@@ -67,7 +67,12 @@ M10 failed the repeated receipt with a newer revision in flight.
 Each failed the expected assertion with exit 101. The test names
 and outcomes are in [integrated-mutants.json](integrated-mutants.json).
 The [mutation log](oracle/mutation/README.md) covers the independent
-source sweeps and targeted replays.
+source sweeps and targeted replays. The last controller sample exposed
+six edits. Four failed after adding probes within existing cases.
+Two equivalent edits are explained in
+[mutation-survivors.tsv](mutation-survivors.tsv). The updated K-only
+and unit runs kept the same production digest, test count and Lean
+totals as the full run.
 
 ## G-4. Scene matcher
 

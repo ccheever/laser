@@ -462,3 +462,39 @@ through the resulting permutation and deduplicate consecutive keys.
 Monotone input can be read forward or backward without sorting.
 The algorithm uses the same loans and needs no new callback,
 allocator, lifetime rule or language syntax.
+
+## Header optimization and affected comparisons
+
+[observed] The [second insertion run](header-insertion.json) added a
+permutation with odd stride 61. It used the same powers of two and
+one replacement per eight slots. The [ordered version](header-cost.json)
+used the same harness, including the original set reconstruction
+and the allocator meter. A ratio below one favors the bridge.
+
+| 2048 keys | Insertion / Rust | Ordered / Rust | Ordered 95% interval | Rust repeat / Rust |
+| --- | ---: | ---: | ---: | ---: |
+| Ascending | 2.1416 | 0.7666 | 0.7623 to 0.7706 | 1.0008 |
+| Descending | 43.2695 | 0.7677 | 0.7646 to 0.7718 | 1.0053 |
+| Mixed | 11.8224 | 1.8720 | 1.8308 to 1.8899 | 1.0001 |
+
+[observed] The ordered version used 207 Rust allocation requests
+and 140136 cumulative bytes at 2048 slots, unchanged from insertion.
+The direct Rust version used 214 and 78632. The permutation reuses
+an existing buffer. Small sets also matter. At 16 slots the sorted
+ratio was 1.1990 and mixed was 1.3216. The Rust repeat control for
+16 sorted slots was 1.0982. No uniform parity claim follows.
+
+[observed] On the same optimized production join the receipt ratio
+was 1.1222 [1.0415, 1.1389] and its control was 1.0018 [0.9955,
+1.4172]. The whole-and-four-deltas cycle was 0.6125 [0.6017,
+0.7109], control 1.0013 [0.9854, 1.0183]. The meter still observed
+148 requests for 162100 cumulative bytes including eight K requests
+for 16384 bytes, versus 290 for 177024 on Rust. This cycle exercises
+the publisher without projection or covered-header effects.
+
+[inferred] Keep Rust in place. The next experiment needs a shared
+ordered header owner so the engine can lend the installed set directly
+to input and reset. That would avoid reconstructing the Rust set each
+time. A separate integrated engine measurement must include the real
+distribution of resolved header counts, key order, session effects
+and follow-up walks. No new language syntax is proposed.
