@@ -1,0 +1,53 @@
+// NoHoldCheck. A matching row read can overlap a one-term mutable
+// query only with the fault enabled. A whole-column writer still lends.
+pub fn test_gs_row_over_query() -> bool:
+	var stack: Arena[GsHold]=arena_new(0)
+	var terms: Arena[u32]=arena_new(0)
+	var cols: FixedArray[u32, 1]=fixed_new()
+	for n in 0..<2:
+		if gs_holds_acquire(edit stack:, edit terms:, row: GS_NONE, mutable: true, check: true, columns: cols.as_slice().take(n), excluded: 0, fell: 0)!=0: return false
+		let checked=gs_holds_acquire(edit stack:, edit terms:, row: 3, mutable: false, check: true, columns: cols.as_slice().take(0), excluded: 0, fell: 0)
+		if checked!=(as_u64(3)<<32): return false
+		if gs_scan(edit stack:, edit terms:, start: 0, phase: 0, answer: 2)!=4294967296: return false
+		let first=gs_holds_acquire(edit stack:, edit terms:, row: 3, mutable: false, check: false, columns: cols.as_slice().take(0), excluded: 0, fell: 0)
+		if first!=(as_u64(11)<<32): return false
+		if gs_scan(edit stack:, edit terms:, start: 0, phase: 1, answer: 2)!=(as_u64(19)<<32): return false
+		let reply=gs_scan(edit stack:, edit terms:, start: 0, phase: 2, answer: 2)
+		if n==0:
+			if reply!=4294967296: return false
+		else:
+			if reply!=1: return false
+			if gs_holds_release(edit stack:, edit terms:, slot: 1)!=1: return false
+		if stack.len!=1 or terms.len!=n: return false
+		if gs_holds_release(edit stack:, edit terms:, slot: 0)!=0: return false
+	return terms.len==0
+
+// NoQueryHoldCheck. Exercise both directions of the exemption, including
+// the owner-level empty incoming shape even when a caller checks it first.
+pub fn test_gs_query_over_query() -> bool:
+	var stack: Arena[GsHold]=arena_new(0)
+	var terms: Arena[u32]=arena_new(0)
+	var cols: FixedArray[u32, 1]=fixed_new()
+	for n in 0..<2:
+		if gs_holds_acquire(edit stack:, edit terms:, row: GS_NONE, mutable: false, check: true, columns: cols.as_slice(), excluded: 0, fell: 0)!=0: return false
+		if gs_holds_acquire(edit stack:, edit terms:, row: GS_NONE, mutable: true, check: true, columns: cols.as_slice().take(n), excluded: 0, fell: 0)!=4294967296: return false
+		let reply=gs_holds_acquire(edit stack:, edit terms:, row: GS_NONE, mutable: true, check: false, columns: cols.as_slice().take(n), excluded: 0, fell: 0)
+		if n==0:
+			if reply!=4294967296: return false
+		else:
+			if reply!=1 or terms.len!=2: return false
+			if gs_holds_release(edit stack:, edit terms:, slot: 1)!=1: return false
+		if stack.len!=1 or terms.len!=1: return false
+		if gs_holds_release(edit stack:, edit terms:, slot: 0)!=0: return false
+	return terms.len==0
+
+// The owner must reject a one-past-end slot before reading the arena.
+pub fn test_gs_release_end() -> bool:
+	var stack: Arena[GsHold]=arena_new(0)
+	var terms: Arena[u32]=arena_new(0)
+	var cols: FixedArray[u32, 1]=fixed_new()
+	if gs_holds_release(edit stack:, edit terms:, slot: 0)!=GS_NONE: return false
+	if gs_holds_acquire(edit stack:, edit terms:, row: GS_NONE, mutable: false, check: true, columns: cols.as_slice(), excluded: 0, fell: 0)!=0: return false
+	if gs_holds_release(edit stack:, edit terms:, slot: 1)!=GS_NONE: return false
+	if stack.len!=1 or terms.len!=1: return false
+	return gs_holds_release(edit stack:, edit terms:, slot: 0)==0 and terms.len==0
