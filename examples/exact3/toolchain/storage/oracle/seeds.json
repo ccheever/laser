@@ -1,4 +1,8 @@
 [
+ ["return xtc_parent_held(row:)","return 0"],
+ ["found: present,expected_dev: dev","found: false,expected_dev: dev"],
+ ["if j[28]!=0: j[16]=2","if j[28]!=0: j[16]=1"],
+ ["if token==j[29]: return 2","if token==j[29]: return 1"],
  ["if used-j[7]+amount>0xffffffff: j[7]=used", "if used-j[7]+amount>0xffffffff: j[7]=0"],
  ["if j[18]==9:\n\t\tif used==limit", "if false:\n\t\tif used==limit"],
  ["if op==2 and j[18]==5: return", "if false: return"],

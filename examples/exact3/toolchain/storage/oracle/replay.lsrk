@@ -85,7 +85,7 @@ pub fn test_xtc_storage_private() -> bool:
 		if not xtc_tree_case(stop: i): return false
 	for i in 0..<10:
 		if not xtc_winwrite_cancel(cut: i): return false
-	if not xtc_recheck_private() or not xtc_admit_private(): return false
+	if not xtc_parent_cells() or not xtc_recheck_private() or not xtc_admit_private(): return false
 	if not xtc_marker_read_test(8388607) or not xtc_marker_read_test(8388608): return false
 	if not xtc_win_absent(0) or not xtc_win_absent(4) or not xtc_win_absent(5): return false
 	if not xtc_win_private() or not xtc_walk_errors() or not xtc_cache_walk_private(true) or not xtc_cache_walk_private(false): return false
@@ -988,3 +988,21 @@ fn xtc_storage_window() -> bool:
 	k[8]+=1
 	if xtc_storage_read(edit j: k.as_mut_slice(),capacity: 1)!=0: return false
 	return k[11]==0xffffffffffffffff and k[12]==1
+
+fn xtc_parent_cells() -> bool:
+	facets no_gc, fuel
+	if xtc_storage_parent(kind: 0,slot: 0)!=0 or xtc_storage_parent(kind: 1,slot: 7)!=7: return false
+	if xtc_storage_parent(kind: 0,slot: 7)!=0xffffffff or xtc_storage_parent(kind: 1,slot: 0)!=0xffffffff: return false
+	if xtc_storage_parent(kind: 2,slot: 7)!=0xffffffff: return false
+	var j: FixedArray[u64,32]=fixed_new()
+	j[25]=2
+	if xtc_storage_start(path: b"a/b",kind: 0,limit: 3,edit j: j.as_mut_slice())!=255: return false
+	j[25]=1
+	if xtc_storage_start(path: b"a/b",kind: 0,limit: 3,edit j: j.as_mut_slice())!=2: return false
+	if j[16]!=1 or j[17]!=0 or j[25]!=1: return false
+	if not xtc_storage_acquire(edit j: j.as_mut_slice(),token: 33,role: 2): return false
+	if xtc_storage_req(edit j: j.as_mut_slice(),op: 5,handle: 33)!=5 or j[16]!=2 or j[17]!=1: return false
+	if not xtc_storage_acquire(edit j: j.as_mut_slice(),token: 55,role: 5): return false
+	if xtc_storage_req(edit j: j.as_mut_slice(),op: 2,handle: 33)!=255: return false
+	if xtc_storage_slot(j: j.as_slice(),token: 99)!=0xffffffff: return false
+	return xtc_storage_slot(j: j.as_slice(),token: 55)==2

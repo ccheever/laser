@@ -24,7 +24,7 @@ assert report['rustc'] == subprocess.check_output(['rustc','--version'],text=Tru
 
 # Reject stale reports when a merge races either half of the run.
 sys.path.insert(0,str(root/'oracle'))
-from source import assemble
+from graph import assemble
 
 def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
@@ -32,8 +32,6 @@ def digest(path):
 with tempfile.TemporaryDirectory(dir=work/'tmp') as tmp:
     tmp = Path(tmp)
     code = assemble(root,tmp,{'storage'})
-    for path in [root/'shared/lease.lsrk',root/'shared/paths/paths.lsrk']:
-        shutil.copyfile(path,tmp/path.name)
     assert hashlib.sha256(code.encode()).hexdigest() == report['source_sha256']
     assert digest(src/'vendor/xtc_complete.lsrk') == digest(root/'shared/complete/xtc_complete.lsrk')
     for name, expected in report['modules'].items():

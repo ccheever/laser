@@ -40,3 +40,11 @@ fn xtc_storage_generation(j: Slice[u64], token: u64) -> u64:
 	if token==j[28]: return j[30]&0xffffffff
 	if token==j[29]: return j[31]&0xffffffff
 	return 0
+
+// Host descriptors occupy two untyped cells. K chooses the cell to
+// populate, borrow, release or transfer. Zero always borrows the root.
+fn xtc_storage_slot(j: Slice[u64], token: u64) -> u64:
+	if token==0: return 0
+	if token==j[28]: return 1
+	if token==j[29]: return 2
+	return 0xffffffff

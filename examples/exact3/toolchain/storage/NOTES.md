@@ -30,3 +30,13 @@ nanosecond pairs, and uses an ordered K index with last-key-wins
 semantics for stamps. Its zero-based indices refer to ten-word rows.
 The shared index expects one-based IDs and contiguous key ends.
 Keep the layouts distinct until the archive decoder can lend rows.
+
+For local.rs the importer needs shared/parent/xtc_parent.lsrk alongside
+lease.lsrk and paths.lsrk in the storage branch of oracle/source.py.
+Please stage the modules named by storage/imports.lsrk and include its
+import lines once before the group bodies. Until the parent supports
+these imports, run python3 storage/oracle/graph.py WORK from toolchain
+to assemble the full graph with the same order. Parent slot zero is
+CWD, slot one borrows the root, and two separate OS cells carry the
+open leases. The shared path row supplies Unix path bytes only. The
+native NT prefix, absolute and no-follow APIs are still missing.

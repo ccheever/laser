@@ -1,6 +1,12 @@
 // Borrowed root = handle zero. Own the current parent, then the opened
 // leaf, and never publish bytes before the last close completion.
 fn xtc_storage_req(edit j: Slice[u64], op: u32, handle: u64) -> u32:
+	j[16]=0
+	if op==2 or op==5:
+		if j[28]!=0 and j[29]!=0: return 255
+		j[16]=1
+		if j[28]!=0: j[16]=2
+	j[17]=xtc_storage_slot(j:,token: handle)
 	j[0]=as_u64(op)
 	j[1]+=1
 	j[2]=handle
@@ -19,6 +25,7 @@ fn xtc_storage_end(edit j: Slice[u64]) -> u32:
 		j[24]=0
 		return xtc_storage_req(edit j:, op: 3, handle: dir)
 	let transfer=j[27]
+	j[17]=xtc_storage_slot(j:,token: transfer)
 	let generation=xtc_storage_generation(j:,token: transfer)
 	if transfer!=0 and not xtc_storage_live(edit j:,token: transfer,generation:,release: true): return 255
 	j[0]=0
@@ -116,6 +123,10 @@ fn xtc_storage_read(edit j: Slice[u64], capacity: u32) -> u32:
 fn xtc_storage_start(path: Slice[u8], kind: u32, limit: u64, edit j: Slice[u64]) -> u32:
 	facets no_gc, fuel
 	if kind>9 or j[1]!=0 or j[0]!=0 or j[10]!=0: return 255
+	if j[25]>1: return 255
+	let parent=xtc_storage_parent(kind: as_u32(j[25]),slot: as_u32(j[25]))
+	if parent==0xffffffff: return 255
+	j[25]=as_u64(parent)
 	j[18]=as_u64(kind)
 	j[19]=limit
 	if kind==2: j[19]=1048576
