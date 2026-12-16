@@ -29,6 +29,8 @@ def apply(dest):
     p=home/'theme/typeface.rs'
     s=p.read_text()
     for name,forward in [
+        ('part(', 'crate::ln::project(5,id,value)'),
+        ('entry(', 'crate::ln::entry(kind as u32,value,stack)'),
         ('parts(', 'crate::ln::parts(text)'),
         ('admits_type(', 'laser_style::ks_len_admits(5,id.bit()).unwrap()'),
         ('family(','''let v=laser_style::ks_len_family(value.as_bytes()).unwrap();

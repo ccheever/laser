@@ -100,3 +100,9 @@ typeRows	id>=64 and id<=67	id>=64 and id<67
 fallback	return not defined and ks_len_row(text)!=SC_NONE	return not defined or ks_len_row(text)!=SC_NONE
 shadowPrecision	if tag==3: n=num_float	if tag==9: n=num_float
 remOnly	sc_lower(units[0])==101 and sc_lower(s[n-1])	sc_lower(s[n-1])
+projectWeight	if id==65: field=2	if id==65: field=0
+projectNumber	data[0]=v.bits	data[0]=v.bits^1
+stackRequest	request[0]=at	request[0]=0
+stackHash	pos: prefix,c: 35	pos: prefix,c: 36
+memberText	if kind==2: return num_bytes(edit dst:,pos: 0,s: b"system-ui")	if kind==2: return num_bytes(edit dst:,pos: 0,s: b"System-ui")
+emptyStack	if at==trim.b:	if at!=trim.b:

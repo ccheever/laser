@@ -142,3 +142,22 @@ and distinguished all 244 skipped binding calls.
 The stock and integrated builds each passed 153 style tests
 and 30 SVG tests. Native had 5,439 approved and 2,445 residual
 sites. Wasm had 5,439 approved and 2,445 residual sites.
+
+## Typeface projection on 3214567e
+
+[observed] Stock Rust reproduced all 3,478 inherited records. The
+first focused replay passed 151 tests. The new comparison adds 817
+records for projections and stack callbacks. The first run failed
+test_ks_lengths_2784 on all three builds. For a family of one space,
+Rust passes the empty slice at offset zero. The schema trim function
+returns a span at the end. K now reports the former callback range.
+A concurrent edit to vectors.txt during the initial timing preparation
+caused an integrated comparison failure at record 2768 (mode 10 vs 20).
+The fresh run compared all 4,295 records before timing.
+
+[observed] The timing harness uses the environment group's Cargo and
+time wrapper, with the typeface workload specified in README.md.
+The first complete nine samples all reported 1,572,864 bytes peak
+process RSS for each binary. This coarse reading cannot determine
+per-call allocations. Each input and the accumulated checksum matched.
+The overlay was slower on every pair. Keep the Rust implementation.

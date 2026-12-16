@@ -126,12 +126,7 @@ pub fn members(mut s: &str) -> Vec<(bool, String)> {
         let mut d = [0; 3];
         let kind = k::ks_len_member(s.as_bytes(), &mut d).unwrap();
         let name = &s[d[1] as usize..d[2] as usize];
-        let value = match kind {
-            0 => name.to_owned(),
-            1 => key(false, false, name),
-            2 => "system-ui".into(),
-            _ => unreachable!(),
-        };
+        let value = output(|buf| k::ks_len_member_text(kind,name.as_bytes(),buf).unwrap());
         result.push((kind == 0, value));
         if d[0] as usize == s.len() {
             return result;
@@ -226,6 +221,34 @@ pub fn failure(needed: u32, available: usize) -> DecodeError {
         DecodeError::Truncated {
             needed: needed as usize,
             available,
+        }
+    }
+}
+
+pub fn project(kind:u32, id:StyleId, s:&str) -> Option<StyleValue<'static>> {
+    let mut data=[0;2];
+    match k::ks_len_project(kind,id.bit(),s.as_bytes(),&mut data).unwrap() {
+        0=>None,
+        1=>Some(StyleValue::Number(f64::from_bits(data[0]))),
+        2=>Some(StyleValue::Text(s[data[0] as usize..data[1] as usize].to_owned().into())),
+        _=>unreachable!(),
+    }
+}
+pub fn entry(kind:u32,s:&str,stack:impl Fn(&str)->Option<u16>) -> Option<String> {
+    let mut request=[0;2];
+    let mut reply=u32::MAX;
+    let mut buf=vec![0;s.len()];
+    loop {
+        let n=k::ks_len_entry(kind,s.as_bytes(),reply,&mut request,&mut buf).unwrap();
+        if n==u64::MAX {return None}
+        if n==u64::MAX-1 {
+            assert_eq!(reply,u32::MAX);
+            reply=stack(&s[request[0] as usize..request[1] as usize])? as u32;
+        } else if n>buf.len() as u64 {
+            buf.resize(n as usize,0);
+        } else {
+            buf.truncate(n as usize);
+            return Some(String::from_utf8(buf).unwrap());
         }
     }
 }

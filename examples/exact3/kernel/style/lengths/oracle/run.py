@@ -27,7 +27,8 @@ def code():
         body+=runpy.run_path(str(root/group/"oracle/provider.py"))["providers"](source)
     body+=source(['properties_text/props','environment/cells']+['svg/'+p[:-5] for p in (root/'svg/SOURCES.txt').read_text().splitlines()])
     main=source(["lengths/"+p[:-5] for p in (here.parent/'SOURCES.txt').read_text().splitlines()])
-    return focus(body+main,main,tests())
+    body+=source(['shared/linked/relative'])
+    return focus(body+main,main,tests()+' ks_style_props_pixels ks_relative_copy ks_relative_equal ks_style_props_set_resolved')
 
 if __name__=='__main__' and sys.argv[1:]==['--joined']:
     sys.argv.pop()

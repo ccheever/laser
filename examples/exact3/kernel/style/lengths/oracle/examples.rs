@@ -483,7 +483,22 @@ fn families() {
                 }
             }
         }
-        words(10, s, "", &w)
+        words(10, s, "", &w);
+        for i in [64,65,66,67,68,69,70] {
+            projected(5, id(i), s, ty::part(id(i),s));
+        }
+        for kind in [Kind::Length, Kind::Type, Kind::Family] {
+            for reply in [None, Some(0), Some(9), Some(65535)] {
+                let called=std::cell::Cell::new(None);
+                let result=ty::entry(kind,s,|q| {
+                    let at=(q.as_ptr() as usize-s.as_ptr() as usize) as u32;
+                    assert!(called.replace(Some([at,at+q.len() as u32])).is_none());
+                    reply
+                });
+                let [a,b]=called.get().unwrap_or([u32::MAX;2]);
+                words(21,s,result.as_deref().unwrap_or(""),&[kind as u32,reply.map_or(65536,u32::from),a,b,result.is_some() as u32]);
+            }
+        }
     }
     for s in [
         "",
@@ -792,4 +807,18 @@ fn main() {
     families();
     expressions();
     themes();
+}
+
+fn projected(kind:u32,row:StyleId,s:&str,v:Option<StyleValue<'_>>) {
+    let mut w=vec![kind,row.bit()];
+    match v {
+        None=>words(20,s,"",&[kind,row.bit(),0]),
+        Some(StyleValue::Number(n))=>{
+            w.push(1);
+            pair(&mut w,n.to_bits());
+            words(20,s,"",&w)
+        }
+        Some(StyleValue::Text(t))=>words(20,s,&t,&[kind,row.bit(),2]),
+        other=>panic!("{other:?}"),
+    }
 }
