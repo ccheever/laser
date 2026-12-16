@@ -1,0 +1,162 @@
+"""Focused grid build using the lead's workspace, pins, controls and Wasm runner."""
+from pathlib import Path
+import hashlib, json, os, platform, re, runpy, shutil, statistics, subprocess, sys
+
+grid = Path("grid")
+here = grid / "oracle"
+sys.path.insert(0, str(Path("oracle").resolve()))
+refresh = sys.argv[1:] == ["vectors"]
+if refresh:
+    sys.argv.pop()
+import check as lead
+import bypass, snapshot, writers
+
+target, work, laser = lead.target, lead.work, lead.laser
+run, cargo, report = lead.run, lead.cargo, lead.report
+runner = runpy.run_path(str(here / "run.py"))
+
+
+def prepare(name):
+    dest = work / name
+    if dest.exists():
+        shutil.rmtree(dest)
+    root = lead.workspace(name)
+    lead.prepare_generator(root)
+    crate = root / "kernel/style"
+    integrated = name == "integrated"
+    if integrated:
+        runpy.run_path("calc/oracle/overlay.py")["apply"](root)
+        runpy.run_path(str(here / "overlay.py"))["apply"](root)
+    runpy.run_path(str(here / "observe.py"))["install"](crate, integrated)
+    ex = crate / "examples"
+    for src, dst in [("examples.rs", "grid.rs"), ("reference.inc", "grid_reference.inc"),
+                     ("cases.txt", "grid_cases.inc")]:
+        shutil.copy(here/src, ex/dst)
+    return ex
+
+
+def vectors(name, env=None):
+    raw = cargo(name, "run", "-p", "exact-kernel-style", "--example", "grid", env=env)
+    path = here/"vectors.txt"
+    if refresh and name == "stock":
+        path.write_text(raw)
+    want = path.read_text()
+    if raw != want:
+        for i,(a,b) in enumerate(zip(raw.splitlines(),want.splitlines())):
+            if a != b:
+                raise AssertionError((i,a,b))
+        raise AssertionError((len(raw),len(want)))
+    return dict(count=len(raw.splitlines()), sha256=hashlib.sha256(raw.encode()).hexdigest())
+
+
+def suite(name, env):
+    result = {}
+    for package in ("exact-kernel-style","exact-svg-file"):
+        log = cargo(name,"test","-p",package,env=env)
+        rows = re.findall(r"test result: ok\. (\d+) passed; (\d+) failed; (\d+) ignored; .*? (\d+) filtered out", log)
+        assert rows and all(a==b==c=="0" for _,a,b,c in rows),log
+        result[package] = sum(int(n) for n,*_ in rows)
+        assert result[package]
+    print(name,result,flush=True)
+    return result
+
+
+def bindings(src):
+    abi = lead.abi
+    abi.mkdir(exist_ok=True)
+    run(laser,"build",src,"--release","--lean","--emit-abi",abi,"--static-lib",abi/"libstyle.a","--json")
+    if not lead.bench:
+        bypass.instrument(abi/"style.rs")
+    run("rustc","-O","--edition=2021","--crate-name","laser_style","--crate-type","rlib",
+        abi/"style.rs","-Lnative="+str(abi),"-lstatic=style","--out-dir",abi)
+    flags = f"-Ldependency={abi} --extern=laser_style={abi}/liblaser_style.rlib"
+    return dict(RUSTFLAGS=flags,RUSTDOCFLAGS=flags)
+
+
+def skipped():
+    exe = target/"integrated/release/examples/grid"
+    trace = work/"trace"
+    trace.unlink(missing_ok=True)
+    positive = run(exe,env=dict(KS_TRACE_PATH=str(trace)))
+    assert positive == (here/"vectors.txt").read_text()
+    called = set(trace.read_text().splitlines())
+    sources = ["edges.rs","decode.inc","overlay.py"]
+    required = set(re.findall(r"(?:k|laser_style)::(ks_(?:style_)?grid_\w+)\(", "\n".join((here/f).read_text() for f in sources)))
+    assert required and required <= called, required-called
+    refused = []
+    for key in sorted(required):
+        proc = subprocess.run([exe],capture_output=True,text=True,env=dict(os.environ,KS_SKIP_K=key),timeout=30)
+        assert proc.returncode or proc.stdout!=positive, key
+        refused.append(key)
+    return refused
+
+
+def check():
+    work.mkdir(parents=True,exist_ok=True)
+    setup = report["setup"]
+    setup["base"] = snapshot.validate()
+    pin = os.environ.get("LASER_PIN") or os.environ["K_PIN"]
+    report["compiler_pin"] = run("git","rev-parse","--verify",pin+"^{commit}").strip()
+    if not lead.standalone:
+        report["rustc"] = run("rustc","--version").strip()
+        assert report["rustc"].split()[1]==os.environ["RUSTUP_TOOLCHAIN"]
+        assert report["rust_pin"]
+        ex = prepare("stock")
+        setup["vectors"] = vectors("stock")
+        print("Rust",setup["vectors"],flush=True)
+        if refresh:
+            return
+    body = runner["code"]()
+    fixture = runner["tests"]()
+    lead.stage = stage = report["rung1"]
+    src = work/"style.lsrk"
+    src.write_text(runner["integrated"]())
+    stage["compiler_sha256"] = hashlib.sha256(Path(laser).read_bytes()).hexdigest()
+    stage["sha256"] = hashlib.sha256(src.read_bytes()).hexdigest()
+    for arch in ["native64","wasm32"]:
+        lead.verify(src,arch)
+        print(arch,stage[arch],flush=True)
+    env = bindings(src)
+    wasm = work/"style.wasm"
+    run(laser,"build",src,"--release","--lean","--target=wasm32","-o",wasm,"--json")
+    report["wasm32"]["bytes"] = wasm.stat().st_size
+    if lead.standalone:
+        return
+    prepare("integrated")
+    if lead.bench:
+        benchmark(env)
+        return
+    lead.stage = stage = report["rung2"]
+    replay = work/"replay.lsrk"
+    replay.write_text(body+"\n"+fixture)
+    result = json.loads(run(laser,"test",replay,"--json"))
+    assert result["ok"] and result["arms"]==lead.arms and result["passed"]
+    stage.update(arms=lead.arms,passed=result["passed"],vectors=setup["vectors"])
+    wasm = work/"replay.wasm"
+    run(laser,"build",replay,"--release","--lean","--target=wasm32","-o",wasm,"--json")
+    tests = json.loads(run("node","oracle/wasm.mjs",wasm))
+    assert len(tests)==stage["passed"]
+    report["wasm32"]["tests"] = tests
+    print("replay",stage["passed"],flush=True)
+    runpy.run_path(str(here/"generated.py"))["generated"](cargo,ex,stage,env)
+    lead.stage = third = report["rung3"]
+    third["vectors"] = vectors("integrated",env)
+    third["stock"] = suite("stock",None)
+    third["overlay"] = suite("integrated",env)
+    assert third["stock"]==third["overlay"]
+    third["skipped_calls"] = skipped()
+    lead.stage = stage
+    stage.update(writers.mutation_pass(here,body,fixture,run,laser,lead.arms,work))
+    print("Refused",len(stage["refused"]),"mutations and",len(third["skipped_calls"]),"binding skips",flush=True)
+
+
+if __name__=="__main__":
+    try:
+        check()
+    except Exception as e:
+        report["failures"].append(repr(e))
+        raise
+    finally:
+        if not (lead.standalone or refresh):
+            path = grid/("baseline.json" if lead.bench else "evidence.json")
+            path.write_text(json.dumps(report,indent=2)+"\n")

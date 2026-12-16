@@ -32,3 +32,10 @@ count. Counts 65,536 and 65,537 mean auto-fill and auto-fit.
 Check ks_grid_allowed before materializing a parsed list.
 Resolve calculation requests in the original canonical mode.
 Reject the entire list on an undefined request.
+
+The parent build stops at oracle/shared.py:70 with
+`KeyError: ('StyleValue', 'kernel/style/src/style/cells.rs')`.
+Reconcile the SEAMS.tsv waiting list with the current ledgers, including
+the 1221 and 219 line counts from the lane brief. The group uses the
+same workspace, toolchain, generator setup and calc overlay independently.
+Use ./check.sh joined build to reproduce the parent build.

@@ -54,3 +54,19 @@ and distinguished all 153 skipped binding calls.
 The stock and integrated builds each passed 153 style tests
 and 30 SVG tests. Native had 4,194 approved and 1,701 residual
 sites. Wasm had 4,194 approved and 1,701 residual sites.
+
+## Current grid lane
+
+[observed] The shared waiting ledger fails before K compilation on a
+StyleValue/cells.rs lookup. The focused workspace uses the same package
+set, lockfile, pinned tools and calc adapter. The first setup lacked the
+generator's dev dependencies and Cargo refused the lock file. Applying
+the shared generator setup fixed it. Taking only the calc dependency
+closure missed num_char. Selecting both groups before pruning fixed
+that import. No change to the reference or shared files was needed.
+
+[observed] The inherited slice passed 1,432 vectors, 67 replay tests,
+43 negative controls and ten binding skips on the new pin. Both test
+runs passed 153 style and 30 SVG cases. Each target had 1,301 approved
+and 872 residual sites for grid plus calc. The scope differs from the
+old whole-style result.
