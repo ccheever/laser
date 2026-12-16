@@ -31,6 +31,15 @@ the owning GestureRuntime. Neither AhHandleCall nor AhVmLoan owns
 that runtime or a long[] hit region. JNI requests one region from
 the VM and borrows its initialized words.
 
+AhAppRegistration and AhWindowHook select decode, construction,
+boot and the single pre-open callback. The ready phase corresponds to the
+published Arc. AndroidApp retains only that Arc.
+The local adapter in oracle/window.py supplies this integration in
+scratch until the window owner does. The remaining work needs the
+Arc<ExactApp>, boot_in_app, install_jni, open_ibc_carrier and navigation
+providers, plus a VM-owned waker reference. AhWindowHook returns
+options and has no engine or carrier reference.
+
 ## Remaining ownership
 
 * jni.rs still binds JNI symbols, coordinates engine entry, constructs
@@ -129,3 +138,10 @@ The harness checked 11 million-case comparisons, 371 vectors, 10 joined
 and 8 focused tests, 49 bypass and stock controls and 39 directed edits.
 The mutation reports have 410 refusals and 3 documented equivalents.
 Joined package passed 184 with 12 ignored and rejected 31 provider bypasses.
+
+Full check after window.rs on 3214567e passed 200 reference and 199 adapter
+tests with 12 ignored. Both targets recorded 849 approved and 459 residual.
+The harness checked 11 million-case comparisons, 371 vectors, 10 joined
+and 8 focused tests, 54 bypass and stock controls and 39 directed edits.
+The mutation reports have 410 refusals and 3 documented equivalents.
+Joined package passed 185 with 12 ignored and rejected 36 provider bypasses.

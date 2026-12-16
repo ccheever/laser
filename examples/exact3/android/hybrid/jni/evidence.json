@@ -1,6 +1,6 @@
 {
   "adapter": {
-    "passed": 198,
+    "passed": 199,
     "failed": 0,
     "ignored": 12,
     "bypass_refused": [
@@ -18,6 +18,11 @@
       "ah_jni_notice",
       "ah_jni_copy",
       "ah_jni_throw",
+      "ah_app_begin",
+      "ah_app_register",
+      "ah_app_reply",
+      "ah_window_hook_begin",
+      "ah_window_hook_complete",
       "ah_jni_schedule",
       "ah_jni_publish",
       "ah_jni_sample",
@@ -71,6 +76,7 @@
       "jni::calls::ah_vm_paragraph",
       "jni::calls::ah_vm_policy",
       "jni::calls::ah_vm_projection",
+      "jni::calls::ah_vm_registration",
       "jni::calls::ah_vm_routes",
       "jni::calls::ah_vm_schedule",
       "jni::calls::ah_vm_strings",
@@ -146,7 +152,7 @@
       "ah_registration_start",
       "ah_registration_value"
     ],
-    "exports": 40,
+    "exports": 45,
     "stock_controls": {
       "ah_vm_query": [
         "jni::calls::ah_vm_lease"
@@ -190,26 +196,42 @@
       "ah_jni_throw": [
         "jni::calls::ah_vm_strings"
       ],
+      "ah_app_begin": [
+        "jni::calls::ah_vm_registration"
+      ],
+      "ah_app_register": [
+        "jni::calls::ah_vm_registration"
+      ],
+      "ah_app_reply": [
+        "jni::calls::ah_vm_registration"
+      ],
+      "ah_window_hook_begin": [
+        "jni::calls::ah_vm_registration"
+      ],
+      "ah_window_hook_complete": [
+        "jni::calls::ah_vm_registration"
+      ],
       "ah_jni_schedule": [
         "jni::calls::ah_vm_schedule"
       ],
       "ah_jni_publish": [
         "jni::calls::ah_vm_lease",
-        "jni::calls::ah_vm_lookup",
         "jni::calls::ah_vm_bytes",
+        "jni::calls::ah_vm_lookup",
         "jni::calls::ah_vm_handles",
         "jni::calls::ah_vm_policy",
-        "jni::calls::ah_vm_schedule",
         "jni::calls::ah_vm_paragraph",
+        "jni::calls::ah_vm_schedule",
         "jni::calls::ah_vm_routes",
-        "jni::calls::ah_vm_strings",
-        "jni::calls::ah_vm_projection",
         "jni::calls::ah_vm_text",
+        "jni::calls::ah_vm_projection",
+        "jni::calls::ah_vm_strings",
         "jni::calls::ah_vm_layout",
         "jni::calls::ah_vm_gesture_delivery",
         "jni::calls::ah_vm_numbers",
         "jni::calls::ah_vm_launch",
         "jni::calls::ah_vm_palette",
+        "jni::calls::ah_vm_registration",
         "jni::calls::ah_vm_delivery",
         "jni::calls::ah_vm_clipboard"
       ],
@@ -543,7 +565,7 @@
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.3-arm64-arm-64bit",
   "reference": {
-    "passed": 199,
+    "passed": 200,
     "failed": 0,
     "ignored": 12,
     "detail": {
@@ -569,6 +591,7 @@
       "jni::calls::ah_vm_paragraph",
       "jni::calls::ah_vm_policy",
       "jni::calls::ah_vm_projection",
+      "jni::calls::ah_vm_registration",
       "jni::calls::ah_vm_routes",
       "jni::calls::ah_vm_schedule",
       "jni::calls::ah_vm_strings",
@@ -681,15 +704,17 @@
     "shared/commits_api.lsrk",
     "shared/haptics_api.lsrk",
     "motion/gestures.lsrk",
-    "motion/outputs.lsrk"
+    "motion/outputs.lsrk",
+    "shared/appslot_api.lsrk",
+    "shared/hook_api.lsrk"
   ],
   "rung1": {
     "native": {
-      "approved": 842,
+      "approved": 849,
       "residual": 459
     },
     "wasm32": {
-      "approved": 842,
+      "approved": 849,
       "residual": 459
     }
   },
@@ -751,6 +776,11 @@
     "AH_SKIP=ah_jni_notice exact_android ah_vm_palette",
     "AH_SKIP=ah_jni_copy exact_android ah_vm_bytes",
     "AH_SKIP=ah_jni_throw exact_android ah_vm_strings",
+    "AH_SKIP=ah_app_begin exact_android ah_vm_registration",
+    "AH_SKIP=ah_app_register exact_android ah_vm_registration",
+    "AH_SKIP=ah_app_reply exact_android ah_vm_registration",
+    "AH_SKIP=ah_window_hook_begin exact_android ah_vm_registration",
+    "AH_SKIP=ah_window_hook_complete exact_android ah_vm_registration",
     "AH_SKIP=ah_jni_schedule exact_android ah_vm_schedule",
     "AH_SKIP=ah_jni_publish exact_android ah_vm_",
     "AH_SKIP=ah_jni_sample exact_android ah_vm_layout",
@@ -809,7 +839,40 @@
     "9223372036854775808 9223372036854775808 9223372036854775808"
   ],
   "joined": {
+    "app_provider": {
+      "windows_native": {
+        "approved": 355,
+        "residual": 353
+      },
+      "windows_wasm32": {
+        "approved": 355,
+        "residual": 353
+      },
+      "route_native": {
+        "approved": 1695,
+        "residual": 276
+      },
+      "route_wasm32": {
+        "approved": 1695,
+        "residual": 276
+      }
+    },
     "bypass_refused": {
+      "ah_app_begin": [
+        "jni::joined_delivery::ah_vm_registration"
+      ],
+      "ah_app_register": [
+        "jni::joined_delivery::ah_vm_registration"
+      ],
+      "ah_app_reply": [
+        "jni::joined_delivery::ah_vm_registration"
+      ],
+      "ah_window_hook_begin": [
+        "jni::joined_delivery::ah_vm_registration"
+      ],
+      "ah_window_hook_complete": [
+        "jni::joined_delivery::ah_vm_registration"
+      ],
       "ah_gesture_axis": [
         "gestures::ah_motion_projection"
       ],
@@ -920,19 +983,19 @@
       "window",
       "jni"
     ],
-    "inputs": 232,
+    "inputs": 234,
     "lean": {
       "native": {
-        "approved": 4652,
+        "approved": 4659,
         "residual": 3302
       },
       "wasm32": {
-        "approved": 4652,
+        "approved": 4659,
         "residual": 3302
       }
     },
     "tests": {
-      "passed": 184,
+      "passed": 185,
       "failed": 0,
       "ignored": 12
     },

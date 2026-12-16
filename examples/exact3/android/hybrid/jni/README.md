@@ -76,6 +76,15 @@ fields for node 18446744073709551615 and checks both second drains.
 The joined tests also exercise the motion owner's projection, registration
 and retirement tests. The JNI hit buffer is a single Java long region.
 
+The registration loop consumes the result of Plan::decode and asks for
+ExactApp::new only after success. AndroidApp still holds just the Arc.
+A valid app enters the shared boot operation. The hook chooses the
+plain, bridge or JNI path and reports whether kept data is eligible.
+A refusal returns before the engine opens the carrier or URL.
+The joined check installs the engine registry in the scratch workspace
+through the lead's app_provider.py. Neither the engine sources nor the
+lockfile in the pinned checkout are modified.
+
 ## Checks
 
 From this directory run `./check.sh` with the lane environment or
@@ -187,12 +196,12 @@ admission before a host dereference, and cleanup before returning.
 | `LayoutNative_observe` | `ah_jni_select` | Layout engine |
 | `LayoutNative_sample` | `ah_jni_select` | Layout engine |
 | `Native_invalidateTier2Env` | ah_handle_dispatch, gated host invalidation | Text shaper |
-| `Native_appCreate` | ah_jni_bytes_begin and host app box | AndroidApp and window session |
+| `Native_appCreate` | ah_jni_bytes_begin, ah_app_begin, ah_app_reply | AndroidApp and window session |
 | `Native_appDestroy` | `ah_handle_dispatch` | AndroidApp and window session |
 | `Native_appFindWindowByTarget` | `ah_handle_dispatch` | AndroidApp and window session |
 | `Native_appAuthEpoch` | `ah_handle_dispatch` | AndroidApp and window session |
-| `Native_createInApp` | `ah_jni_boot` | AndroidApp and window session |
-| `IbexNative_createInAppWithIbc` | `ah_jni_boot` | AndroidApp and window session |
+| `Native_createInApp` | ah_jni_launch, ah_app_register, ah_window_hook_begin, ah_window_hook_complete | AndroidApp and window session |
+| `IbexNative_createInAppWithIbc` | ah_jni_launch, ah_app_register, ah_window_hook_begin, ah_window_hook_complete | AndroidApp and window session |
 | `Native_open` | `ah_handle_dispatch` | AndroidApp and window session |
 | `Native_exportNav` | `ah_handle_dispatch` | AndroidApp and window session |
 | `Native_restoreNav` | `ah_handle_dispatch` | AndroidApp and window session |

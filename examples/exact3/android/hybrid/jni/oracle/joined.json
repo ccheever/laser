@@ -1,5 +1,38 @@
 {
+  "app_provider": {
+    "windows_native": {
+      "approved": 355,
+      "residual": 353
+    },
+    "windows_wasm32": {
+      "approved": 355,
+      "residual": 353
+    },
+    "route_native": {
+      "approved": 1695,
+      "residual": 276
+    },
+    "route_wasm32": {
+      "approved": 1695,
+      "residual": 276
+    }
+  },
   "bypass_refused": {
+    "ah_app_begin": [
+      "jni::joined_delivery::ah_vm_registration"
+    ],
+    "ah_app_register": [
+      "jni::joined_delivery::ah_vm_registration"
+    ],
+    "ah_app_reply": [
+      "jni::joined_delivery::ah_vm_registration"
+    ],
+    "ah_window_hook_begin": [
+      "jni::joined_delivery::ah_vm_registration"
+    ],
+    "ah_window_hook_complete": [
+      "jni::joined_delivery::ah_vm_registration"
+    ],
     "ah_gesture_axis": [
       "gestures::ah_motion_projection"
     ],
@@ -110,19 +143,19 @@
     "window",
     "jni"
   ],
-  "inputs": 232,
+  "inputs": 234,
   "lean": {
     "native": {
-      "approved": 4652,
+      "approved": 4659,
       "residual": 3302
     },
     "wasm32": {
-      "approved": 4652,
+      "approved": 4659,
       "residual": 3302
     }
   },
   "tests": {
-    "passed": 184,
+    "passed": 185,
     "failed": 0,
     "ignored": 12
   },

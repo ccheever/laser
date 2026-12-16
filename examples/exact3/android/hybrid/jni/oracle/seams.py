@@ -3,9 +3,11 @@ from pathlib import Path
 import re
 
 root=Path(__file__).resolve().parents[2]
-# These APIs serve the provider adapters, not the isolated JNI fixture.
+# These APIs serve provider adapters in the joined build.
 # Also require the controllers that call the shared APIs internally.
 providers={
+    "appslot_api":"ah_app_begin ah_app_register ah_app_reply",
+    "hook_api":"ah_window_hook_begin ah_window_hook_complete",
     "motion/outputs":"ah_gesture_axis ah_gesture_action ah_gesture_lift ah_gesture_hint ah_gesture_offsets",
     "motion/gestures":"ah_gestures_sample_transform",
     "drive_api":"ah_motion_begin ah_motion_complete",

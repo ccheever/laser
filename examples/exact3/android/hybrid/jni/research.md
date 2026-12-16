@@ -183,3 +183,21 @@ Only the new delivery unit required another mutation sample. Its
 13 generated changes all failed. An earlier attempt to reinstall
 navigation after the parent bridge failed on a missing flight marker
 because the bridge already handles that replacement.
+
+## App and window lifetime
+
+The ready registration state corresponds to an AndroidApp carrying
+the engine's Arc. Until the window adapter installs the shared
+registration and hook controllers, oracle/window.py applies them to
+the private host copy of the constructor. Both Android and host entry
+points reach the same constructor. This adapter preserves the public
+Arc and adds the constructor kind only to the private continuation.
+The provider returns a borrowed engine to the requested hook once.
+The failure fixture uses both hook kinds and observes a single call
+and the original refusal. This exercises ordering on a host. The
+Android-only installation of the Java shaper still needs a VM.
+
+The joined run builds the engine registry and routing library on
+both targets and copies the engine manifest and lockfile before the
+registry is installed. No test depends on the scratch paths remaining
+between runs.

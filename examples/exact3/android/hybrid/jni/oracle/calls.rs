@@ -274,3 +274,30 @@ fn ah_vm_gesture_delivery() {
         FIELDS.with(|v| assert_eq!(&*v.borrow(), &want));
     }
 }
+
+#[test]
+fn ah_vm_registration() {
+    let bytes = contract::compile(STATIC_APP).unwrap().encode();
+    assert!(crate::window::AndroidApp::from_bytes(b"bad").is_err());
+    let app = crate::window::AndroidApp::from_bytes(&bytes).unwrap();
+    crate::window::ah_refuse_before_open(&app);
+    let session = Session::new_in_app_with_kept_and_ibc(
+        &app,
+        1,
+        true,
+        false,
+        "/",
+        None,
+        None,
+        None,
+        Viewport {
+            width: 390.,
+            height: 844.,
+            font: 16.,
+        },
+        SafeAreaInsets::default(),
+        crate::FixedMeasure,
+        || {},
+    );
+    assert!(session.is_ok(), "{:?}", session.err());
+}

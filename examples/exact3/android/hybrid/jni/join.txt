@@ -48,3 +48,5 @@ delivery.lsrk
 ../shared/haptics_api.lsrk
 ../motion/gestures.lsrk
 ../motion/outputs.lsrk
+../shared/appslot_api.lsrk
+../shared/hook_api.lsrk

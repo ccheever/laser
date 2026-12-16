@@ -17,6 +17,10 @@ def enable(pkg):
     tier.write_text(tier.read_text().replace('#[no_mangle]', '#[cfg(all(feature = "tier2-text", exact_tier2_text))]\n#[no_mangle]'))
 
 def extra(pkg,oracle):
+    window=pkg/"src/window.rs"
+    tag="kind," if "kind:u32,\n        before_open" in window.read_text() else ""
+    with window.open("a") as out:
+        out.write("\n"+(oracle/"hook-test.rs").read_text().replace("/*kind*/",tag))
     with (pkg/"src/gestures.rs").open("a") as out:
         out.write("\n"+(oracle/"enqueue.rs").read_text())
     import runpy
@@ -230,6 +234,7 @@ def install(pkg,oracle):
     p=pkg/"src/jni/window.rs"
     w=p.read_text()
     p.write_text(replace(w,cut(w,"    let Some(url) = try_read_jstring(env, initial_url)", "    let viewport ="),(oracle/"adapter/launch.rs").read_text()))
+    runpy.run_path(str(oracle/"window.py"))["install"](pkg,oracle)
     lifetime={name:("false" if name in ("ah_vm_release","ah_jm_admit") else "0","exact_android","ah_vm_lease")
               for name in ("ah_vm_query","ah_vm_complete","ah_vm_release","ah_jm_begin","ah_jm_complete","ah_jm_admit","ah_waker_begin","ah_waker_next","ah_waker_use")}
     return {**lifetime,
@@ -238,6 +243,8 @@ def install(pkg,oracle):
         "ah_jni_notice":("0","exact_android","ah_vm_palette"),
         "ah_jni_copy":("false","exact_android","ah_vm_bytes"),
         "ah_jni_throw":("0","exact_android","ah_vm_strings"),
+        **{name:("0","exact_android","ah_vm_registration") for name in
+           ("ah_app_begin","ah_app_register","ah_app_reply","ah_window_hook_begin","ah_window_hook_complete")},
         "ah_jni_schedule":("0","exact_android","ah_vm_schedule"),
         "ah_jni_publish":("false","exact_android","ah_vm_"),
         "ah_jni_sample":("0","exact_android","ah_vm_layout"),
