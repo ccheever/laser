@@ -230,3 +230,7 @@ result, including after a successful rename.
 ## Source root ordering
 
 `shared/source_roots.lsrk` exports `at_path_order_key` and `at_source_root_add` on `AtInputName` rows. The keys preserve Unix component order, including root, leading dot, parent components, non-UTF-8 bytes and prefixes. Repeated separators and internal dot components compare equal. The set retains the original ID of the first spelling. Discard unpublished storage on NUL or allocation failure.
+
+## Local source ownership
+
+`shared/source_owners.lsrk` exports `AtSourceScope`, `at_source_owner_add`, `at_source_nearest` and `at_source_scope`. Nearest returns the first owning ancestor, the original parent on a miss, or UINT32_MAX on empty input. Scope sets bit 0 for selection and bit 1 for ownership. The selected ID wins when both spellings represent one directory.

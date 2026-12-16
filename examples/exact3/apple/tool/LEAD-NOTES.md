@@ -308,6 +308,8 @@ consumer only. No shared record changed.
 
 ## catalogue_inputs
 
+For `apple/tool/src/build/catalogue_inputs.rs` (1,487 lines), import `shared/source_owners.lsrk`, `AtInputName` from `shared/input_names.lsrk` and `AtSpan` from `types.lsrk`. In `load_from`, use `at_source_owner_add` for every local package directory, including unselected packages. For a target outside its owner, pass parent-to-root `ancestors()` keys to `at_source_nearest`. Merge the root and owner keys in path order and use `at_source_scope` to supply the path flags to `at_catalogue_scope`.
+
 For `apple/tool/src/build/catalogue_inputs.rs` (1,487 lines), import `shared/source_roots.lsrk` and `AtInputName` from `shared/input_names.lsrk`, with `AtSpan` from `types.lsrk`. In `Inputs::load_from`, use `at_source_root_add` to union the input paths from selected closures. Use the ordered values for `source_list`, `hash_sources` and `scope_sources`. Retrieve original path bytes by ID. Use `at_path_order_key` on lookup, then `at_input_name_find` with that key’s span.
 
 For `apple/tool/src/build/catalogue_inputs.rs` (1,487 lines), import `shared/input_paths.lsrk` and `AtWatchedInput` from `shared/snapshot_rows.lsrk`. Immediately after `settings`, give `at_common_files` the snapshot file arena and the root Cargo.toml path ID. Keep this set fixed while watching the resolver. In `covers`, call `at_input_path_find` for the first clause and short-circuit on a hit.
