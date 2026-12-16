@@ -793,6 +793,12 @@ use exact_core_plan::AdmissionSite;
     end=state.index("    fn invocation(",start)
     (work/"original_event_step.rs").write_text("impl Session {\n"+state[start:end]+"\n}")
     shutil.copy(Path(__file__).with_name("event_step.rs"),work)
+    methods=[]
+    for signature in ("    fn position(", "    pub fn for_each_test_identifier("):
+        start=state.index(signature)
+        methods.append(state[start:state.index("\n    }",start)+6].replace("exact_core::keyed::text::named", "named"))
+    (work/"original_region_position.rs").write_text("impl Session {\n"+"\n".join(methods)+"\n}")
+    shutil.copy(Path(__file__).with_name("region_position.rs"),work)
     edits=[]
     for name in ("resize_sample_using","resize_env_sample"):
         pos=turns.index("    pub fn "+name+"(")

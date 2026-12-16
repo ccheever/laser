@@ -35,6 +35,7 @@ CASES = {
     210: ("split_store", ("split_store_invalid",)),
     215: ("layout_step", ("layout_step_invalid",)),
     216: ("event_step", ("event_step_invalid",)),
+    217: ("region_position", ("region_position_invalid",)),
 }
 
 
@@ -45,7 +46,7 @@ def unit(source, rows, op, private):
     replay = replay[:replay.index("\n\n")]
     start = replay.index("\t\tvar answer:")
     end = replay.index("\t\tif answer!=status:")
-    if op in (198, 203, 210):
+    if op in (198, 203, 210, 217):
         # Keep one persistent bank across all messages of each trace.
         setup = "\tvar meta=cp_session_empty()\n\tvar walk: Arena[u64]=arena_new(0)\n"
         dispatch = """		var answer: u32=0
@@ -55,6 +56,11 @@ def unit(source, rows, op, private):
 			msg[1]=as_u64(meta.mounted)
 		else: answer=cp_table_panes(edit s: meta, edit walk:, op:, args: args.as_slice().take(n), edit msg: msg.as_mut_slice())
 """
+        if op == 217:
+            setup = "\tvar meta=cp_session_empty()\n\tvar region=cp_mounted_empty()\n"
+            dispatch = dispatch[:dispatch.index("\t\telse:")] + (
+                "\t\telse if op==140: answer=cp_session_region_loan(edit region:, op:, edit msg: msg.as_mut_slice())\n"
+                "\t\telse: answer=cp_session_region_position(edit region:, edit s: meta, op:, edit msg: msg.as_mut_slice())\n")
         if op in (203, 210):
             setup = "\tvar meta=cp_session_empty()\n"
             dispatch = dispatch[:dispatch.index("\t\telse:")] + (
@@ -97,7 +103,7 @@ def check(run, laser, work, evidence):
     shutil.copyfile("../oracle/wasm.js", work / "wasm.js")
     for op, (stem, private) in CASES.items():
         rows = [line for line in data.decode().splitlines() if line.split("\t", 2)[1] == str(op)]
-        if op in (198, 203, 210):
+        if op in (198, 203, 210, 217):
             rows = [line for line in data.decode().splitlines() if line.startswith(stem + "_")]
         code, count = unit(source, rows, op, private)
         path = work / (stem + ".lsrk")

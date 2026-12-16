@@ -1041,6 +1041,14 @@ while rows are present. For 141 offer a nested instance set. The
 session returns the selected live or nested handle. Registration
 and selection require a mounted session.
 
+Op 138 also stores the packed parent id in word three, with the
+generation in the high half, and the full insertion cut in word four.
+A three-word registration defaults both to zero. A four-word one is
+incomplete and returns 8. Op 217 phase zero reads presence, parent
+and cut. Phase one requests the fixed identifiers, phase two requests
+keyed identifiers if mounted, and phase three finishes. Region
+replacement and row patches leave parent and cut intact.
+
 The adapter holds erased renderer and row loans from the provider.
 The callback table for kept rows comes from the region links.
 The unmodified row tests also remove a loan to simulate a missing

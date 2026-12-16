@@ -2510,3 +2510,18 @@ the sampled time on return. The existing public session tests
 exercise the same calls with compiled handlers, including the
 AppKit pointer paths. The adapter now holds one typed argument
 iterator and a single result loan across all five paths.
+
+## Region position
+
+The mounted loan table already carried a position handle. The
+session now owns its parent and cut, so the adapter needs no
+separate position field. Core name and text providers still own
+the strings. The session requests the two identifier iterators in
+order. Name lookup and placement use the same parent generation.
+The fixture extracts position and for_each_test_identifier from
+the pin. It supplies names with a duplicate across the two sources
+and observes the callbacks before and after both kinds of change.
+
+The feedback adapter holds a mutable loan of the window program.
+Reading position through a method borrowing the whole region failed
+E0502. Reading from the disjoint port field works for this path.

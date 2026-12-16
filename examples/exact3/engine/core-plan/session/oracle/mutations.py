@@ -1332,3 +1332,14 @@ EDITS.update({
     "event_step_take": ("cursor[1]=words[0]\n\tcursor[0]=3", "cursor[1]=offered\n\tcursor[0]=3"),
     "event_step_drop": ("if mode>=3 and offered!=0: return 8", "if mode>=3 and offered==0: return 8"),
 })
+
+EDITS.update({
+    "region_position_parent": ("s.region_parent=msg[3]", "s.region_parent=msg[4]"),
+    "region_position_cut": ("s.region_cut=msg[4]", "s.region_cut=as_u64(as_u32(msg[4]))"),
+    "region_position_present": ("let present=region.position!=0", "let present=region.position==0"),
+    "region_position_static": ("if phase==1: msg[0]=1", "if phase==1: msg[0]=0"),
+    "region_position_lookup": ("present and (phase==0 or phase==2)", "present and (phase==1 or phase==2)"),
+    "region_position_visit": ("if phase==2: msg[0]=2", "if phase==2: msg[0]=1"),
+    "region_position_loan": ("msg[1]=s.region_parent", "msg[1]=s.region_cut"),
+    "region_position_ordinal": ("msg[2]=s.region_cut", "msg[2]=0"),
+})

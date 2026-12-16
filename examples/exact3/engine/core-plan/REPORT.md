@@ -11,7 +11,7 @@ join. A mutable arena loan across ordinary modules now works. See BLOCKERS.md.
 ## Coverage
 
 All 115 paths remain in their original groups. The lead keeps session
-with 5,527 production K lines. The index handoff preserves 1,770
+with 5,559 production K lines. The index handoff preserves 1,770
 production K lines in place. All 21 other groups are open and every
 group is ready. Shared modules contain 2,585 production lines.
 Eighteen collaborator directories have landed through 31a620780c. The
@@ -2579,3 +2579,30 @@ prior vectors, giving 50,679 default and 90 AppKit. Focused native
 tests passed 10/10 and caught 9/9 edits. The adapter compiled with
 15 warnings. The native and wasm32 traces passed 915/915 each.
 LEAN approved 10,620/14,780 wasm32 sites. Integration is pending.
+
+## Integrated geometry and layout batches
+
+Through 8440e24294 the adapter matched all 49,509 stock observations
+and 29 live observations and caught 40/40 injected faults. Stock
+and overlay each passed 457 and failed app_and_declared_fixture_plans
+at tests/census.rs:344. Both report "census differs at line 1" and
+SHA-256 7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904.
+Both cost runs passed 25 and ignored six. The overlay retained
+154,672 bytes at one row, 81,682,756 at 10,000 rows and 8,153 per
+added row. The harness exited with "2 integration runs failed or
+diverged."
+
+## Mounted parent and cut
+
+The stock probe added 975 observations, for 51,654 default and
+90 AppKit. Focused native tests passed 76/76 and caught 8/8 faults.
+Rust metadata initially failed E0502 on the window program loan.
+The disjoint field borrow compiled with 15 warnings. The first
+full trace passed 990/991. All arms failed test_cp_mounted_gate
+when registration required a ready flag as well as a mounted
+session. Registration again requires only the original mount gate.
+The position reader checks readiness independently.
+After correction the full trace passed 991/991 on each target.
+LEAN approved 10,726/14,886 wasm32 sites. The upstream merge is
+current through 31a620780c. Compiler notes and all 517 vendored
+K files and four adapters were unchanged.
