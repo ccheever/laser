@@ -1,9 +1,9 @@
 {
   "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "laser": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "base": {
-    "snapshot": "006",
+    "snapshot": "007",
     "verified": 34
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
@@ -16,9 +16,13 @@
     "cargo run --quiet --offline --locked -p exact-pkg-local-auth --example harvest",
     "cargo build --offline --locked --profile host-dev -p exact-pkg-local-auth --example compare --message-format=json-render-diagnostics",
     "$WORK/compare",
-    "laser test $WORK/replay.lsrk --lean",
+    "laser test $WORK/replay.lsrk --json --native-timeout-ms 3600000",
     "laser build $WORK/replay.lsrk --target=wasm32 --release --lean -o replay.wasm",
     "node ./oracle/wasm.cjs",
+    "laser build seed.lsrk --target=wasm32 --release --lean -o seed.wasm",
+    "node ./oracle/wasm.cjs seed.wasm",
+    "laser build seed.lsrk --target=wasm32 --release --lean -o seed.wasm",
+    "node ./oracle/wasm.cjs seed.wasm",
     "laser build seed.lsrk --target=wasm32 --release --lean -o seed.wasm",
     "node ./oracle/wasm.cjs seed.wasm",
     "laser build seed.lsrk --target=wasm32 --release --lean -o seed.wasm",
@@ -81,15 +85,28 @@
     "SKIP_ENTRY=la_schema $WORK/skip-test --test-threads=1",
     "SKIP_ENTRY=la_text $WORK/skip-test --test-threads=1",
     "SKIP_ENTRY=la_reply $WORK/skip-test --test-threads=1",
-    "cd $WORK/mutation-inputs && kmutate lib.lsrk --root . --run ./check.sh replay --seed 1 --max 40 --timeout 120 --out $WORK/lib.tsv",
-    "cd $WORK/mutation-inputs && kmutate native.lsrk --root . --run ./check.sh replay --seed 1 --max 40 --timeout 120 --out $WORK/native.tsv",
-    "cd $WORK/mutation-inputs && kmutate schema.lsrk --root . --run ./check.sh replay --seed 1 --max 40 --timeout 120 --out $WORK/schema.tsv"
+    "$WORK/skip-test --test-threads=1",
+    "WRONG_ENTRY=la_capable $WORK/skip-test --test-threads=1",
+    "WRONG_ENTRY=la_service $WORK/skip-test --test-threads=1",
+    "WRONG_ENTRY=la_reduce $WORK/skip-test --test-threads=1",
+    "WRONG_ENTRY=la_protects $WORK/skip-test --test-threads=1",
+    "WRONG_ENTRY=la_increment $WORK/skip-test --test-threads=1",
+    "WRONG_ENTRY=la_edge $WORK/skip-test --test-threads=1",
+    "WRONG_ENTRY=la_native $WORK/skip-test --test-threads=1",
+    "WRONG_ENTRY=la_error $WORK/skip-test --test-threads=1",
+    "WRONG_ENTRY=la_scenario $WORK/skip-test --test-threads=1",
+    "WRONG_ENTRY=la_admit $WORK/skip-test --test-threads=1",
+    "WRONG_ENTRY=la_delivered $WORK/skip-test --test-threads=1",
+    "WRONG_ENTRY=la_biometry $WORK/skip-test --test-threads=1",
+    "WRONG_ENTRY=la_schema $WORK/skip-test --test-threads=1",
+    "WRONG_ENTRY=la_text $WORK/skip-test --test-threads=1",
+    "WRONG_ENTRY=la_reply $WORK/skip-test --test-threads=1"
   ],
-  "binary_sha256": "883ad10007dbf06a2205c3e944dd2106abc980d97acee9a5217df9f855ca2cca",
-  "kernel_sha256": "66772cca546024ac40e5db8943116bce6bee4b5ff18a8996a2b6608ca833ad22",
+  "binary_sha256": "d4fa391dc1bc7c57f716105df6ba000d13a7907238cd7c664e2e89dd0151e6ce",
+  "kernel_sha256": "8540e69ac281c712f58e7da3880e9c59f8468bc59f7219ffae52c72d149f4b6f",
   "rung1": {
-    "approved": 154,
-    "residual": 89
+    "approved": 157,
+    "residual": 91
   },
   "rung2": {
     "generated": {
@@ -99,9 +116,9 @@
       "reply": 1000000,
       "reducer": 1000000
     },
-    "vectors": 71,
-    "parity": "84/84 passed (Native -O3 == ASan/UBSan == Pilot)",
-    "wasm": 84,
+    "vectors": 76,
+    "parity": "91/91 passed (native-o3, native-asan-ubsan, pilot)",
+    "wasm": 91,
     "refused": [
       "strength==2 => strength==1",
       "not foreground => foreground",
@@ -123,10 +140,29 @@
       "if active: req[1]=1 => if active: req[1]=0",
       "if failed: return 30 => if failed: return 0",
       "strength>2 => strength>=2",
-      "if phase==3: return 14 => if true: return 14"
+      "if phase==3: return 14 => if true: return 14",
+      "if queued: return 10 => if queued and auth: return 10",
+      "while i<reason.len: => while i+1<reason.len:"
     ],
-    "adapted_vectors": 71,
+    "adapted_vectors": 76,
     "skip_refused": [
+      "la_capable",
+      "la_service",
+      "la_reduce",
+      "la_protects",
+      "la_increment",
+      "la_edge",
+      "la_native",
+      "la_error",
+      "la_scenario",
+      "la_admit",
+      "la_delivered",
+      "la_biometry",
+      "la_schema",
+      "la_text",
+      "la_reply"
+    ],
+    "wrong_result_refused": [
       "la_capable",
       "la_service",
       "la_reduce",
@@ -147,17 +183,33 @@
       "lib.lsrk": {
         "seeded": 40,
         "refused": 40,
-        "equivalent": 0
+        "equivalent": 0,
+        "laser": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "source_sha256": "484c6a5a915413e146a8300e20d48c5a6a3323fc634da6fd7b9a3bdb45af2939",
+        "replay_sha256": "03feda2cad97c066ffb72cf184f21ef15cc6b420ab980d189d8eba5331ab3f1f",
+        "survivors": [],
+        "command": "cd $WORK/mutation-inputs && kmutate lib.lsrk --root . --run ./check.sh replay --seed 1 --max 40 --timeout 120 --out $WORK/lib.tsv",
+        "recorded_at": "72263197da"
       },
       "native.lsrk": {
         "seeded": 40,
         "refused": 40,
-        "equivalent": 0
+        "equivalent": 0,
+        "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "source_sha256": "0c103c01075a1827c76bd37ec1f28df0334bee342a8b541d87b3befda3fcf968",
+        "replay_sha256": "03feda2cad97c066ffb72cf184f21ef15cc6b420ab980d189d8eba5331ab3f1f",
+        "survivors": [],
+        "command": "cd $WORK/mutation-inputs && kmutate native.lsrk --root . --run ./check.sh replay --seed 1 --max 40 --timeout 600 --out $WORK/native.tsv"
       },
       "schema.lsrk": {
         "seeded": 40,
         "refused": 40,
-        "equivalent": 0
+        "equivalent": 0,
+        "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "source_sha256": "ce61f7547ec75d21641497bc52d43961a371228a04ad73bfed3df0540e94e952",
+        "replay_sha256": "03feda2cad97c066ffb72cf184f21ef15cc6b420ab980d189d8eba5331ab3f1f",
+        "survivors": [],
+        "command": "cd $WORK/mutation-inputs && kmutate schema.lsrk --root . --run ./check.sh replay --seed 1 --max 40 --timeout 600 --out $WORK/schema.tsv"
       }
     }
   },
