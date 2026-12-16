@@ -183,6 +183,7 @@ def shared_checks():
     verify_trace('pending', 4, 'words', 72, 'pending observations')
     verify_trace('typed', 2, 'words', 144, 'typed observations')
     verify_trace('instance', 2, 'cases', 576, 'owner comparisons')
+    verify_trace('capability', 2, 'words', 120, 'capability observations')
     verify_trace('arguments', 4, 'words', 192, 'argument observations')
     verify_trace('equality', 3, 'cases', 378, 'comparison and retry cases', 'compare/', 'compare')
     verify_trace('boxes', 4, 'cases', 29, 'clone and cleanup histories', 'compare/box-')

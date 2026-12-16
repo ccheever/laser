@@ -19,7 +19,7 @@ looks::LookValue::as_any	callback	game/core/src/looks.rs,game/core/src/present.r
 looks::Owner::Instance key	payload	game/core/src/looks.rs,game/core/src/present.rs,game/core/src/view.rs,game/core/tests/present_fixes.rs	3723	published
 game/store::Capture / Column	storage	game/core/src/checkpoints.rs,game/core/src/hier.rs,game/core/src/save.rs,game/core/tests/cow_paging_020.rs,game/core/tests/declarations.rs,game/core/tests/dense.rs,game/core/tests/miri.rs	3489	open
 game/store::Staged / Kind	storage	game/core/src/registry.rs,game/core/src/save.rs,game/core/src/staged.rs,game/core/src/world.rs,game/core/tests/data.rs,game/core/tests/dense.rs	3359	open
-registry::Capability / Make	object	game/core/src/checkpoints.rs,game/core/src/registry.rs,game/core/src/save.rs,game/core/src/world.rs,game/core/tests/poison.rs	3315	open
+registry::Capability / Make	object	game/core/src/checkpoints.rs,game/core/src/registry.rs,game/core/src/save.rs,game/core/src/world.rs,game/core/tests/poison.rs	3315	published
 registry::Look::until	callback	game/core/src/looks.rs,game/core/src/present.rs,game/core/src/present/publish.rs,game/core/src/tests/present_prepare.rs	3315	open
 registry::Boundary	callback	game/core/src/registry.rs,game/core/src/save.rs,game/core/src/sim.rs,game/core/src/world.rs	3262	open
 present::Scopes proof snapshot	object	game/core/src/present.rs,game/core/src/present/driver.rs,game/core/src/sim/presentation.rs,game/core/src/tests/present_prepare.rs,game/core/tests/poison.rs,game/core/tests/present_fixes.rs	3212	open
@@ -47,7 +47,7 @@ present::Wake	callback	game/core/src/present.rs,game/core/src/present/scopes.rs,
 view::RigSlot	callback	game/core/src/sim/presentation.rs,game/core/src/view.rs,game/core/tests/poison.rs	2005	open
 view::View overlay root	storage	game/core/src/sim/presentation.rs,game/core/src/view.rs,game/core/tests/poison.rs	2005	open
 checkpoints::Checkpoint roots	storage	game/core/src/checkpoints.rs,game/core/src/tests/scope_turns.rs,game/core/tests/cow_paging_020.rs,game/core/tests/dense.rs,game/core/tests/miri.rs,game/core/tests/scratch.rs	1935	open
-registry::Capability::checkpoint / restore	callback	game/core/src/checkpoints.rs,game/core/src/save.rs,game/core/tests/poison.rs	1879	open
+registry::Capability::checkpoint / restore	callback	game/core/src/checkpoints.rs,game/core/src/save.rs,game/core/tests/poison.rs	1879	published
 save::migration::Migrations / Plan	map	game/core/src/save.rs,game/core/src/save/migration.rs	1872	open
 save::migration::Prepare / PrepareLoad	callback	game/core/src/save.rs,game/core/src/save/migration.rs	1872	open
 resources::ResourceCapture	storage	game/core/src/checkpoints.rs,game/core/src/content.rs,game/core/src/resources.rs,game/core/tests/declarations.rs	1749	open

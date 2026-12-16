@@ -321,3 +321,22 @@ declaration, table or observation still uses its token.
 Use gc_payload_share to clone a live claim in the same scope.
 Pool-local tokens denote identity only. Ordering always uses the
 scope and bytes and a byte prefix sorts first.
+
+## Registered capabilities
+
+Use shared/capability.lsrk and a dedicated Arena[GcCapability] per
+world. The body ids are 1 for Counter("a"), 2 for Counter("b"),
+3 for Dropper, 4 for Probe, 5 for Double and 6 for Tally. Preserve registration
+order in this arena. Keep separate sorted indices for saving.
+
+| Name | Contract |
+|---|---|
+| GcCapability, gc_capability_make | Construct the registered body. Return the new slot. Unsupported bodies, duplicate names and allocation failure return 4294967295. |
+| gc_capability_type, gc_capability_find | Get the game type or zero for an unknown body. Both Counter bodies have type 1. Find returns the first matching slot or 4294967295. |
+| gc_capability_write | Set the word of an existing Counter, Double or Tally. |
+| gc_capability_cost, GcCapabilityState, gc_capability_checkpoint | For a registered body, capture the value word for the eight-byte checkpoints and no payload for zero-cost checkpoints. |
+| gc_capability_restore | Use a snapshot from the same registration slot. Return 1 on success, 0 on mismatch or 2 on Tally interruption before its write. |
+
+The closed bodies use no EngineKey. Keep the Probe tick log with
+the game owner outside the checkpoint. A caller that can register
+other implementations must bind their effects separately.

@@ -2386,3 +2386,47 @@ one canonical byte sequence in the view's namespace. Use
 gc_instance_order for key order. Preserve the active claim across
 resize. Resolve the bytes before gc_owner_ordered_ordinal and end
 that loan before releasing any key.
+
+## Capability constructors and captures
+
+### Schema
+
+For src/registry.rs pass the registered body id to gc_capability_make
+in shared/capability.lsrk when constructing each world. Keep the
+existing name-based duplicate diagnostic and sort only the save
+index. Both Counter factories share type 1. The first registration
+wins a type lookup, even when its name sorts second.
+
+### World
+
+For src/world.rs keep the resulting GcCapability rows with the world.
+Use gc_capability_find for the closed bodies and gc_capability_write
+for Double, Tally and Counter mutations. Retain the search protocol for
+open types with observable as_any effects.
+
+### History
+
+For src/checkpoints.rs use gc_capability_checkpoint in registration
+order after summing gc_capability_cost. For tests/poison.rs use
+Tally body 6 and pass the interrupt to gc_capability_restore. Stop
+at status 2. Preserve preceding installs and route the interruption
+through the existing restore poison path. The earlier capture stays
+usable. No setup occurs on opening.
+
+### Saves
+
+For src/save.rs retain the registration slots from gc_capability_make
+and write their states in name order. Restore the matching name to
+its registration slot even when the two Counter factories reverse.
+Keep the length-delimited sections and validation of trailing bytes.
+
+### History and Saves · checkpoint callbacks
+
+For src/checkpoints.rs, src/save.rs and tests/poison.rs pass the
+GcCapabilityState from gc_capability_checkpoint back to the same
+registration slot in gc_capability_restore. A body mismatch rejects
+the operation before writing. Retain the old snapshot on failure.
+A successful zero-byte restore leaves the Probe log intact. The
+closed set excludes Door, Follow and Stranger. They charge Pages
+and Follow clears a retained reader on restore. Do not select the
+zero-byte cases for those types.

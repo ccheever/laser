@@ -2275,3 +2275,33 @@ corresponding native count. The join passed all 46 shared tests.
 The joined build in core.JqxcjymQ passed on both targets with
 7,290/13,111 checks approved and 5,821 residual checks per target.
 The production Wasm module occupies 572,062 bytes.
+
+## Registered capabilities and checkpoint restore on 3214567e
+
+[observed] The waiting files are src/registry.rs, src/world.rs,
+src/checkpoints.rs, src/save.rs and tests/poison.rs, 3,315 lines
+in all. The new arena holds the closed capability bodies and their
+state. It rejects duplicate names, preserves type lookup order across
+two Counter factories and leaves the Tally word intact on an interrupted
+restore. It does not own arbitrary user effects or the Probe tick log.
+
+[observed] The first constructor matched 120 Rust observations, but
+two of 124 mutations survived. One changed an overwritten initial
+value. One changed the answer after a refused allocation. Returning
+the same failure from the duplicate and allocation paths and using
+one constructor removed both sites. The version with Double rejected
+all 130 seeded edits with no timeout. The two three-arm tests and
+Wasm tests passed. Each build approved 37/88 checks with 51 residual.
+The Rust fixture imports the original poison Tally and both Counter
+registration orders. All 120 observations matched on native and Wasm,
+including the interrupted restore and retry. Both the skipped call
+and replacement answer failed the comparison.
+
+The same implementation supplies the separate checkpoint and restore
+callback request for three of those paths, 1,879 overlapping lines.
+Those calls are covered by the same comparisons and mutation sweep.
+The game-defined Door, Follow and Stranger use Pages accounting and
+require a distinct binding. No row changes status on publication.
+The joined build in core.2Y2vdDF3 passed on both targets with
+7,304/13,125 checks approved and 5,821 residual checks per target.
+The production Wasm module occupies 572,062 bytes.
