@@ -158,13 +158,22 @@ def assets(s):
         };
         consts.push(quote! { #vis const #name: #ty = #handle; });''')
 
+def library(s):
+    s=replace(s,'''let package = identity.replace('-', "_").to_uppercase();''','''let mut suffix=vec![0u8; identity.len().saturating_mul(4).min(u32::MAX as usize)];
+    let n=gdr::gdr_package(identity.as_bytes(),&mut suffix).unwrap();
+    let package=std::str::from_utf8(&suffix[..usize::try_from(n).unwrap()]).unwrap();''')
+    return replace(s,'.and_then(|s| s.parse::<u64>().ok());','''.and_then(|s|{
+                    let parsed=gdr::gdr_description(s.as_bytes()).unwrap();
+                    (parsed.code==0).then_some(parsed.value)
+                });''')
+
 def overlay():
     ref.mkdir(exist_ok=True)
     for p in root.iterdir():
         if p.name!="game" and not (ref/p.name).exists(): (ref/p.name).symlink_to(p)
     if not (ref/"game").exists(): shutil.copytree(root/"game",ref/"game",symlinks=True)
     src=ref/"game/derive/src"
-    for f,fn in [("list",listing),("data",data),("assets",assets),("development",lambda s:replace(s,"!matches!(declaration.data, syn::Data::Enum(_)) || !declaration.generics.params.is_empty()", "!gdr::gdr_commands(matches!(declaration.data,syn::Data::Enum(_)),!declaration.generics.params.is_empty()).unwrap()"))]:
+    for f,fn in [("lib",library),("list",listing),("data",data),("assets",assets),("development",lambda s:replace(s,"!matches!(declaration.data, syn::Data::Enum(_)) || !declaration.generics.params.is_empty()", "!gdr::gdr_commands(matches!(declaration.data,syn::Data::Enum(_)),!declaration.generics.params.is_empty()).unwrap()"))]:
         (src/f"{f}.rs").write_text(fn((root/f"game/derive/src/{f}.rs").read_text()))
     for p in (src/"tests").iterdir(): assert p.read_bytes()==(root/"game/derive/src/tests"/p.name).read_bytes()
     # classified and deadline invoke standalone rustc, outside Cargo. Supply

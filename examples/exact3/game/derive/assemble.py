@@ -15,11 +15,11 @@ def join(dest, full=True):
     if full: parts+=["codec"]
     parts+=["dispatch","bindings"]
     src="".join((root/f"{p}.lsrk").read_text() for p in parts)
-    names="GdrDeadline, GdrField, GdrLayout, GdrEntry, GdrComponent, GdrAsset, GdrAbout, GdrCall, GdrSlot, GdrPath, GdrBinding"
+    names="GdrDeadline, GdrField, GdrLayout, GdrEntry, GdrComponent, GdrAsset, GdrAbout, GdrCall, GdrSlot, GdrPath, GdrBinding, GdrDigest"
     if full: names+=", GdrValue, GdrResult"
     src='from "types.lsrk" import '+names+'\nfrom "calls.lsrk" import gdr_resolve_slot, gdr_fill_calls\n'+src
-    base=(root/"vendor/base/text.lsrk").read_text()
-    return src+base[base.index("@export_abi\npub fn base_scalar"):base.index("\n\n",base.index("pub fn base_validate"))]+"\nfn gd_utf8(src: Slice[u8]) -> bool:\n\treturn base_validate(src)==as_u64(src.len)\n"
+    shutil.copyfile(root/"vendor/base/text.lsrk",dest/"text.lsrk")
+    return 'from "text.lsrk" import base_validate, base_case\n'+src+'\nfn gd_utf8(src: Slice[u8]) -> bool:\n\treturn base_validate(src)==as_u64(src.len)\n'
 if __name__=="__main__":
     dest=Path(sys.argv[1])
     dest.mkdir(exist_ok=True,parents=True)

@@ -39,7 +39,13 @@ def probe():
     lib=work/"libgdr.rlib"
     macro=compile_macro(ref/"game/derive/src","gd_macro",lib)
     args=consumer(macro,lib)
-    return {"records":records(args),"declarations":declarations(args)}
+    from builds import harvest
+    stock=rust()
+    replace=next(i for i,k in enumerate(stock) if k.startswith("exact_game_derive="))
+    stock[replace]="exact_game_derive="+str(macro)
+    built=harvest(stock+["--extern",f"gdr={lib}"])
+    assert built==Path("oracle/builds.txt").read_text(),built
+    return {"builds":len(built.splitlines()),"records":records(args),"declarations":declarations(args)}
 if __name__=="__main__":
     os.environ["CARGO_PKG_NAME"]="gdr-oracle"
     if "build" in sys.argv: bridge()
