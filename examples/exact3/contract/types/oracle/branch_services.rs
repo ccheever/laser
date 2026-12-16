@@ -1,5 +1,5 @@
-// Expr, Scope, Ty and the pointer-keyed map are the caller's Rust
-// objects. K owns the traversal stack and identifies the memo writes.
+/// Expr, Scope, Ty and the pointer-keyed map are the caller's Rust
+/// objects. K owns the traversal stack and identifies the memo writes.
 pub fn infer_recording_ternaries(
     e: &Expr,
     scope: &Scope,
