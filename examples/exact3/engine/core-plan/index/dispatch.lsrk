@@ -118,7 +118,11 @@ fn cp_index_query(edit s: CpIndexState, nodes: Arena[CpIndexNode], bytes: Arena[
 
 fn cp_index_step(edit s: CpIndexState, edit saved: CpIndexState, edit nodes: Arena[CpIndexNode], edit bytes: Arena[u8], edit undo: Arena[CpIndexUndo], edit ranges: Arena[u64], op: u32, key: Slice[u8], ends: Slice[u32], edit msg: Slice[u64]) -> u32:
 	facets no_gc, fuel
-	if op==0: return cp_size_index_new(edit s:, edit nodes:, estimate: msg[0])
+	if op==0:
+		let status=cp_size_index_new(edit s:, edit nodes:, estimate: msg[0])
+		// SumTree::new checks the empty root once after a successful fill.
+		if status==0: s.entries+=1
+		return status
 	if s.base==0: return 8
 	if op==1: return cp_index_arm(edit s:, edit saved:)
 	if op==2: return cp_index_disarm(edit s:, edit nodes:, edit bytes:, edit undo:)
