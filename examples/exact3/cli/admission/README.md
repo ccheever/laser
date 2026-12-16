@@ -260,7 +260,7 @@ stock and adapted Cargo suites. See seams-comparison.json for the
 focused run. It does not certify the whole group.
 
 The Rust adapter has 1,391 lines. Top-level Rust, Python and JavaScript
-oracle sources have 5,078 lines.
+oracle sources have 5,100 lines.
 These exclude generated bindings, K fixtures and vendored dependencies.
 
 Run ./check.sh bench sites to repeat the projected site map benchmark.
@@ -282,3 +282,8 @@ the three focused K tests without Cargo. It records the actual Laser
 version and checks the capacity sweep digest. See sample-comparison.json.
 The focused evidence covers only the named calls. The full group check
 writes evidence.json when all stages finish.
+
+To reproduce the focused evidence.json run ./check.sh seams and
+./check.sh sample, then python3 -B oracle/focused.py. This file labels
+its scope explicitly. It excludes the full Rust suites. The previous
+group evidence at 335a4d45 remains available in the parent revision.
