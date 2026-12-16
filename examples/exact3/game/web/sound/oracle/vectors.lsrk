@@ -652,3 +652,26 @@ pub fn test_sound_5() -> bool:
 	if not snd_close(edit s: state.as_mut_slice()) or state[1]!=0 or state[5]!=0: return false
 	if gwn_words(5)!=25: return false
 	return gwn_hold()==1 and gwn_rewind()==2 and gwn_confirm()==3
+pub fn test_gwn_width_sound() -> bool:
+	if gwn_abi_len(0)!=0: return false
+	if gwn_ledger(length: 0,checked: false)!=0: return false
+	if gwn_ledger(length: 0,checked: true)!=0: return false
+	if gwn_abi_len(1)!=1: return false
+	if gwn_ledger(length: 1,checked: false)!=5: return false
+	if gwn_ledger(length: 1,checked: true)!=5: return false
+	if gwn_abi_len(858993459)!=858993459: return false
+	if gwn_ledger(length: 858993459,checked: false)!=4294967295: return false
+	if gwn_ledger(length: 858993459,checked: true)!=4294967295: return false
+	if gwn_abi_len(858993460)!=858993460: return false
+	if gwn_ledger(length: 858993460,checked: false)!=4: return false
+	if gwn_ledger(length: 858993460,checked: true)!=4294967296: return false
+	if gwn_abi_len(4294967295)!=4294967295: return false
+	if gwn_ledger(length: 4294967295,checked: false)!=4294967291: return false
+	if gwn_ledger(length: 4294967295,checked: true)!=4294967296: return false
+	if gwn_abi_len(4294967296)!=0: return false
+	if gwn_ledger(length: 4294967296,checked: false)!=0: return false
+	if gwn_ledger(length: 4294967296,checked: true)!=0: return false
+	if gwn_abi_len(18446744073709551615)!=4294967295: return false
+	if gwn_ledger(length: 18446744073709551615,checked: false)!=4294967291: return false
+	if gwn_ledger(length: 18446744073709551615,checked: true)!=4294967296: return false
+	return true

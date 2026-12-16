@@ -59,4 +59,15 @@ fn main(){
         println!("\tif gwn_words({i})!={}: return false",sound_keys_len(&x));
         println!("\treturn gwn_hold()==1 and gwn_rewind()==2 and gwn_confirm()==3");
     }
+
+    println!("pub fn test_gwn_width_sound() -> bool:");
+    for n in [0u64,1,858993459,858993460,4294967295,4294967296,u64::MAX] {
+        let len=n as u32;
+        let wrapped=len.wrapping_mul(5);
+        let checked=len.checked_mul(5).map(u64::from).unwrap_or(1u64<<32);
+        println!("\tif gwn_abi_len({n})!={len}: return false");
+        println!("\tif gwn_ledger(length: {n},checked: false)!={wrapped}: return false");
+        println!("\tif gwn_ledger(length: {n},checked: true)!={checked}: return false");
+    }
+    println!("\treturn true");
 }

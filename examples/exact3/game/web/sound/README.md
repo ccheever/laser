@@ -11,9 +11,9 @@ One Sound per successful creation. The web session owns its reader identity, con
 | sound_calls!, export!, rollback! | gwn_* | Rust expands the downstream symbol declarations. |
 | sound_new | gwn_admit | K requires a visible world before allocation. |
 | sound_sounds, sound_open, sound_close | snd_copy, snd_open, snd_close | Sound lends output and session state. |
-| sound_output, sound_output_len | gwn_length | Sound lends batch bytes. |
+| sound_output, sound_output_len | gwn_abi_len, gwn_length | Sound lends batch bytes. |
 | sound_count | gwn_count | K checks the index and selects the sentinel. |
-| sound_keys, sound_keys_len | gwn_words | Ledger owns key storage. |
+| sound_keys, sound_keys_len | gwn_ledger, gwn_words | Ledger owns key storage. |
 | sound_hold, sound_rewind, sound_confirm | gwn_hold, gwn_rewind, gwn_confirm | Session performs checkpoint, restoration or delivery. |
 
 ## Reproduction
@@ -22,12 +22,12 @@ Set RUST_TREE to the pinned Exact3 root and use the coordinator environment for 
 
 ## Audit trail
 
-Run from this directory with the pinned rustc and K_PIN and EXACT3_PIN exported. The shared driver in game/web/store/oracle uses offline locked Cargo. The default check writes evidence.json to `$CARGO_TARGET_DIR/tiny/sound/`. The file here is the recorded run. Use `./check.sh build` for the standalone K builds without a Rust tree. The bench command writes bench.txt beside the new evidence. Round zero warms up. Each later round compares two Rust timings with one K timing and checks the sum. RSS is a combined peak.
+Use the pinned rustc and export K_PIN and EXACT3_PIN. Cargo runs offline and locked. The default check writes evidence.json under `$CARGO_TARGET_DIR/tiny/sound`. The committed file is the recorded run. The shared driver is in game/web/store/oracle. Use `./check.sh build` for the main K library without a Rust tree. The benchmark writes bench.txt in the same target directory. Round zero warms up. The rotating controls and K run share one RSS peak.
 
-6 cases passed on optimized native, ASan/UBSan, Pilot and Wasm. Lean approved 14 of 50 sites with 36 residual. The default check refused 9 directed Wasm edits. The separate seed 1 kmutate run refused 8 of 8 edits. See oracle/mutations.tsv for outcomes.
+7 tests passed on each of optimized native, ASan/UBSan, Pilot and Wasm. Lean approved 16 of 53 sites, leaving 37 residual checks. The driver rejected 9 directed Wasm edits.
 
-To repeat the separate campaign, set TINY_DRIVER to the absolute path of game/web/store/oracle/run.py under examples/exact3 and export it before running the command. The driver compares each temporary copy with the committed answers in Wasm.
+The native adapter controls cover 8 entries in oracle/entries.txt. The generator instruments calls in the local adapter sources and checks the list against that manifest. Each control build contains isolated alternatives selected one at a time in fresh processes. Perturbing the K result must change the comparison. Replacing the perturbed output with the Rust answer must then pass output comparison and fail that sensitivity requirement. These counts exclude calls wholly owned by upstream dependencies.
 
-`kmutate sound.lsrk --root . --run './check.sh mutant' --seed 1 --max 8`
+The separate seed 1 sweeps rejected 8 of 8 mutations. See oracle/mutation-inputs.json for the pin, inputs and counts. Set TINY_DRIVER to the absolute path of game/web/store/oracle/run.py under examples/exact3 and export it. From this directory repeat the main sweep with `kmutate sound.lsrk --root . --run './check.sh mutant' --seed 1 --max 8`.
 
-Scaffolding comprises 65 local Rust adapter lines, 78 other local harness and benchmark lines, 654 generated K vector lines and 4 check script lines. The shared runner, Wasm replay and timing loop add 271 lines counted once under game/web/store. These and generated ABI bindings receive no implementation credit.
+Scaffolding includes 65 local Rust adapter lines, 108 other harness and benchmark lines, 677 K test and vector lines, and 4 shell lines. The shared harness adds 447 lines counted once under game/web/store. These and generated bindings are excluded from implementation counts.

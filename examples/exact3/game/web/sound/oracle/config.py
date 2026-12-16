@@ -9,3 +9,9 @@ seeds=[("return world","return not world"),("completed==1","completed==2"),("ret
        ("i>=","i>"),("return batch.len","return 0"),("5*keys","4*keys"),("\treturn 1\n","\treturn 0\n"),
        ("\treturn 2\n","\treturn 1\n"),("gwn_confirm() -> u32:\n\treturn 3","gwn_confirm() -> u32:\n\treturn 0")]
 skip=("    let mut reader = None;", "    return 0; let mut reader = None;")
+
+def extra(g,libs):
+    for checked,debug in [("yes","no"),("no","yes")]:
+        exe=g["work"]/"width"
+        g["rustc"]("oracle/width.rs",exe,flags=["-O","-C","debug-assertions="+debug,"-C","overflow-checks="+checked],link=True)
+        g["counts"]["width_checked_"+checked]=int(g["run"](exe,checked))
