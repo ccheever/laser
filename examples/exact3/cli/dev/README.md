@@ -115,3 +115,21 @@ non-string override. The vendored Apple device functions consume
 length-prefixed borrowed rows and return indices into the inventory.
 The Rust adapter holds the original device records and realizes
 Selection. xcli_sim_pick validates prompt input and cancellation.
+
+## Platform runners
+
+One simulator runner owns nine u64 words. The pending request and
+task identify the next completion. xcli_ios distinguishes the attempted
+generation from the published one. It releases the previous generation
+only after launch, tracks the active simulator, and orders log stop,
+wait and restart. Zero denotes no PID. A present PID is encoded as
+one plus the observed u32. The host retains the device and publication
+handles until K requests replacement or the runner goes out of scope.
+
+xcli_mac owns seven words per runner. The pending operation, active
+flag, generation, child and bundle presence, rebuild count and build
+status survive across host calls. Install the candidate child before
+retiring its predecessor. xcli_mac_bundle selects the cache entry
+eligible for removal after a failed spawn or a successful switch.
+The host performs the actual build, child operations and filesystem
+effects. Both runners start with zeroed state.

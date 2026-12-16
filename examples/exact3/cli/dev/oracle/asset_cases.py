@@ -40,6 +40,7 @@ def replay(oracle):
     asset('link',plan='120',link=2)
     asset('dir',plan='123450',regular=False)
     asset('prefix',plan='1230',path='/site2/a')
+    asset('shorter',plan='1230',path='/s')
     asset('other',plan='1230',path='/off/a')
     asset('slash',root='/',path='/a')
     asset('large',plan='123450',meta=33554433)

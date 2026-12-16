@@ -4,7 +4,5 @@ def install(oracle,path):
     def adapter(name):
         return (oracle/'adapter'/(name+'.rs')).read_text()+'\n'
     header=whole[:whole.index('pub fn run(')]
-    runners=whole[whole.index('struct IosRunner'):whole.index('fn installed_for_app(')]
-    cleanup=whole[whole.index('fn prune_stale_ios_runs('):whole.index('fn open_browser(')]
     tests=whole[whole.index('#[cfg(test)]\nmod dev_tests'):]
-    path.write_text(header+adapter('command')+adapter('simulator')+runners+cleanup+tests)
+    path.write_text(header+adapter('command')+adapter('simulator')+adapter('runners')+tests)

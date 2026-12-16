@@ -128,7 +128,7 @@ reside in Rust.
 The measurements use 15 triplets as above. Cost includes adapter
 allocation. The file mix includes reading and opening real files and
 excludes network, bind, listen and build. Intervals bootstrap paired
-percent changes. RSS is the median process high water mark in bytes.
+percent changes. RSS is the largest process high water mark in bytes.
 
 | Work and raw samples | Calls per process | Rust ns | K ns | Paired change and interval | Repeat Rust change | RSS Rust / K / repeat |
 |---|---:|---:|---:|---|---:|---|
@@ -180,7 +180,7 @@ The [live cost](oracle/live-cost.json) includes 500 runs of nine
 builds over simulated completions and trace allocations per process.
 Independent medians were 25.53 µs Rust, 18.65 µs K and 20.21 µs repeat.
 The paired K change was +7.6% [-26.9%, +30.5%] and the repeat Rust
-change was -12.1% [-39.4%, +23.3%]. Peak RSS medians were 3227648,
+change was -12.1% [-39.4%, +23.3%]. Peak RSS maxima were 3227648,
 3276800 and 3211264 bytes. Do not divide independent medians to infer
 paired speed. This comparison is too noisy for adoption.
 
@@ -213,7 +213,7 @@ rejected 38. The two equivalent changes are in the root ledger.
 
 Each cost file contains 15 triples. Times are independent medians
 in ns per operation. Changes use paired samples, with a repeat of
-Rust as a noise check. RSS gives median process peaks in bytes.
+Rust as a noise check. RSS gives the largest process peaks in bytes.
 
 | Work per process | Rust / K / repeat | Paired K change and interval | Repeat change and interval | RSS in the same order |
 |---|---|---|---|---|
@@ -233,3 +233,34 @@ per inventory and forbid retaining any view or mutating the row store
 until return. Test alias checks, empty rows and large row counts on
 both targets. Compare end-to-end allocation, time and RSS against the
 current encoder including its output conversion.
+
+## Platform lifecycle
+
+The two original runner implementations are compiled into the oracle
+with scripted host completions. The candidate uses the same handles
+and fault schedule. The 608 traces cover eight tasks, 19 fault choices
+and four initial histories. Each trace checks subsequent operations,
+including cleanup, along with errors and child and publication drops.
+Ten more comparisons exercise generation paths. A path one byte
+shorter than the required prefix trapped on eq_at. Guarding the length
+also fixed a possible trap in the preview canonical path comparison.
+Both have shorter-path cases. The runner sweep originally accepted five
+of 40 changes. Short loans, stale completions, an inconsistent log
+child, the generation limit and PID limits now catch all 40.
+
+In the [mixed lifecycle benchmark](oracle/runner-cost.json), 1,000
+simulated plans per process took a median 8653 ns per plan in Rust,
+12956 ns in K and 8588 ns on repeating Rust. The paired changes
+were +46.36% [14.86, 102.85] and -1.14% [-5.70, 21.22].
+Largest process peaks were 3260416, 3309568 and 3211264 bytes.
+Trace collection and conversion are included. Native signing,
+simulator startup and actual applications are outside this mix.
+
+## Sub-RFC for checked prefix comparisons
+
+A predicate for a byte prefix should return false when the candidate
+is shorter. Could a total starts_with operation provide the same
+guard and comparison as the explicit checks? Test empty, truncated,
+exact and longer names, varying the mismatch position. Compare the
+release assembly and Wasm code size and require unchanged bounds
+proofs before replacing explicit guards. Retain Rust for now.

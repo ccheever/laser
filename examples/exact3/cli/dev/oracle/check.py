@@ -2,7 +2,7 @@
 from pathlib import Path
 import json,os,re,shutil,sys
 sys.path[:0]=['dev/oracle','oracle','fix/oracle']
-import run, batch, sim, command, terminal, watch, route, response, http_cases, asset_cases, live
+import run, batch, runner, sim, command, terminal, watch, route, response, http_cases, asset_cases, live
 from module_schema import select
 group=Path('dev').resolve()
 oracle=group/'oracle'
@@ -30,7 +30,8 @@ def main():
     lifecycle=live.replay(oracle)
     command_tests=command.replay(oracle)
     sim_tests=sim.replay(oracle)
-    tests=sim_tests+command_tests+guard+watch_tests+routes+responses+http+assets+lifecycle
+    runners=runner.replay(oracle)
+    tests=runners+sim_tests+command_tests+guard+watch_tests+routes+responses+http+assets+lifecycle
     print(w,flush=True)
     if mode!='sample':
         run.build(body)
@@ -56,6 +57,7 @@ def main():
         report['lifecycle']=live.compare(run,w,oracle)
         report['command']=command.compare(run,w,oracle)
         report['sim']=sim.compare(run,w,oracle)
+        report['runners']=runner.compare(run,w,oracle)
         print('Transcripts',report['terminal'],flush=True)
     if mode=='bench':
         import cost
@@ -68,8 +70,9 @@ def main():
         cost.measure(w,oracle,report,'live_cases',500)
         cost.measure(w,oracle,report,'command_cases',1000)
         cost.measure(w,oracle,report,'sim_cases',10000)
+        cost.measure(w,oracle,report,'runner_cases',1000)
     if mode=='all':
-        report["mutations"]=sim.mutations(run,batch,body,sim_tests)+command.mutations(run,batch,body,command_tests)+terminal.mutations(run,batch,body,guard)+watch.mutations(run,batch,body,watch_tests)+route.mutations(run,batch,body,routes)+response.mutations(run,batch,body,responses)+http_cases.mutations(run,batch,body,http)+asset_cases.mutations(run,batch,body,assets)+live.mutations(run,batch,body,lifecycle)
+        report["mutations"]=runner.mutations(run,batch,body,runners)+sim.mutations(run,batch,body,sim_tests)+command.mutations(run,batch,body,command_tests)+terminal.mutations(run,batch,body,guard)+watch.mutations(run,batch,body,watch_tests)+route.mutations(run,batch,body,routes)+response.mutations(run,batch,body,responses)+http_cases.mutations(run,batch,body,http)+asset_cases.mutations(run,batch,body,assets)+live.mutations(run,batch,body,lifecycle)
         (group/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')
     shutil.rmtree(w)
 

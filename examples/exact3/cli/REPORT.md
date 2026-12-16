@@ -2,6 +2,16 @@
 
 The CLI port remains experimental. Shipping Rust remains in place.
 
+## December 15, 23:27 Pacific
+
+All 618 platform runner traces matched the original. Dev passed
+1,138 tests per backend and 3,307 Wasm calls. All 189 directed
+changes failed. With the extra stale log probe the Wasm control
+passed 3,308 calls and refused all 40 automatic runner changes.
+The mixed runner benchmark remains slower. The RSS figures in
+dev/research.md are maxima across runs. They were previously
+mislabeled as medians in three places. The values are unchanged.
+
 ## December 15, 23:24 Pacific
 
 Both command builds passed 166 CLI tests and failed the same

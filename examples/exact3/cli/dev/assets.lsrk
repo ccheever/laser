@@ -33,7 +33,7 @@ pub fn xcli_asset(op: u32,ok,special: bool,size: u64,name,root,path: Slice[u8],e
 			break
 		if next==0 and st[3]!=0: next=3
 	else if op==3:
-		if root.len==0 or not path.eq_at(0,root): return 0
+		if root.len==0 or path.len<root.len or not path.eq_at(0,root): return 0
 		if path.len!=root.len and root[root.len-1]!=47 and path[root.len]!=47: return 0
 		next=4
 	else if op==4: next=5

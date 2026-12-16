@@ -229,4 +229,23 @@ for(const [op,last,size] of [[0,1,2],[0,0,1],[8,8,2]]){
     step(k.laser_xcli_sim(op,0,0,0,0,view(0,0),view(4,size),base),0)
 }
 num(k.laser_xcli_sim_pick(1,1,put(0,'1'),view(4,2),base),-1)
+function runnerWords(...values){
+    m.fill(0,start(4),start(4)+72)
+    for(const [j,v] of values.entries())m.writeBigUInt64LE(BigInt(v),start(4)+8*j)
+}
+const max64=(1n<<64n)-1n
+for(const [task,op,last,size,generation] of [[0,0,0,6,0],[3,0,0,7,0],[1,2,1,7,0],[1,16,16,7,0],[0,0,0,7,max64],[1,12,12,7,0]]){
+    runnerWords(last,1,generation)
+    step(k.laser_xcli_mac(task,op,1,0,view(4,size),base),0)
+}
+for(const [task,op,last,initial,size,generation,pid,want] of [
+    [0,0,0,0,8,0,0n,0],[4,0,0,0,9,0,0n,0],[1,2,1,1,9,0,0n,0],
+    [1,2,2,0,9,0,0n,0],[1,19,19,1,9,0,0n,0],[0,6,6,0,9,max64,0n,0],
+    [0,6,6,0,9,max64-1n,0n,7],[0,11,11,0,9,1,4294967297n,0],
+    [0,11,11,0,9,1,4294967296n,16]]){
+    runnerWords(last,generation,1,0,0,0,initial)
+    step(k.laser_xcli_ios(task,op,1,0,pid,view(4,size),base),want)
+}
+runnerWords(11,1,1,0,0,1,0)
+step(k.laser_xcli_ios(0,11,1,0,91n,view(4,9),base),16)
 console.log(calls)
