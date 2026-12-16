@@ -14,20 +14,20 @@
       "modules": {
         "stdlib": {
           "native64": {
-            "approved": 1333,
+            "approved": 1345,
             "residual": 205
           },
           "wasm32": {
-            "approved": 1333,
+            "approved": 1345,
             "residual": 205
           },
-          "tests": 28,
+          "tests": 29,
           "arms": [
             "native-o3",
             "native-asan-ubsan",
             "pilot"
           ],
-          "wasm_tests": 28
+          "wasm_tests": 29
         }
       }
     },
@@ -41,9 +41,10 @@
       ],
       "vectors": 755,
       "sha256": "2ea254f8be3456e1d3e3f646394578aba701e5e113aeef505a7839894660eb87",
-      "mutations": 33,
+      "mutations": 37,
       "native": [
         "1112064 scalar space checks and both full case maps matched",
+        "1000000 difftest arithmetic trials matched (six fields, 803643 parsed numerals, 612563 valid date pairs, longest numeral 71007 bytes)",
         "1000049 seeded and boundary rows of 13 numeric, text and calendar comparisons matched"
       ]
     },
@@ -71,8 +72,30 @@
       ]
     }
   },
+  "shared_trial": {
+    "file": "shared/stdlib_trials.lsrk",
+    "sha256": "0a4f2aa733324c2906a480e7925f094b8e65e40ad9adbb7ebcc5d8f442586d32",
+    "command": "bash oracle/import.sh",
+    "consumer": {
+      "native64": {
+        "approved": 1,
+        "residual": 0
+      },
+      "wasm32": {
+        "approved": 1,
+        "residual": 0
+      },
+      "tests": 1,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "wasm_tests": 1
+    }
+  },
   "mutation_inputs": {
-    "stdlib": "aed44e344ae12f9c799fb3e312bff3a76d801552f7b09a9a05f83a615a2c8f79"
+    "stdlib": "32bb1087cb707f7c970dacb5ee1188405a4278b2c97754497afce9fe489ce94b"
   },
   "rejected_bypasses": [
     "stdlib_at_index",

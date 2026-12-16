@@ -1,5 +1,29 @@
 # Roster study
 
+## Shared trials for semantics/difftest
+
+The caller stores arithmetic operands as binary64 words in DtArithmeticCase.
+Its numeral and dates are handles that only it can resolve. stdlib_trial
+borrows the resolved bytes and returns a flat row. Calendar failure is
+independent of numeric failure. The aggregate applies the same canonical
+NaN rule as arith.rs. The existing one-operation rounding entry continues
+to preserve its input NaN bits.
+
+The distribution includes only the required K bodies and their private
+dependencies. oracle/publish.py packages the decimal path from exact-num,
+base_scalar from snapshot 007 and the local operations. The check compares
+the result with the committed file, freezes the public declarations against
+EXPORTS.md and runs the consumer in oracle/import_trial.lsrk separately.
+No Unicode case tables, Rust adapter or generator are needed by the consumer.
+
+The Rust harness streams the pinned arith.rs case generator with seed 717.
+It retains RNG order, including draws for fields outside this interface.
+For one million rows the six outputs agree with the original stdlib,
+including 803,643 successfully parsed numerals, 612,563 valid date pairs
+and numerals up to 71,007 bytes. The trial implementation refused all
+six faults offered by kmutate. The existing Rust coverage counts do not
+include the downstream 608-line file.
+
 ## Update 7
 
 Snapshot 007 contains BASE_PAIRS and BASE_CONTEXT byte for byte as

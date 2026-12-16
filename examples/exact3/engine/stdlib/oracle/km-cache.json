@@ -1,0 +1,12 @@
+{
+  "trial.lsrk": {
+    "result": {
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "file": "trial.lsrk",
+      "refused": "6",
+      "seeded": "6",
+      "survived": "0"
+    },
+    "sha256": "98126247e3676f2e1715a30c9ef23dae35ce5159b785a1f9751f08e9fd4f6ee9"
+  }
+}

@@ -85,7 +85,7 @@ cannot use Rust const evaluation for those methods.
 
 ## Scaffolding
 
-The local oracle has 2,364 lines including vectors, manifests and test
+The local oracle has 2,368 lines including vectors, manifests and test
 drivers. A further 242 lines under oracle/adapter provide integration
 scaffolding. Both counts exclude ported code. Shared drivers are counted
 once under wire. See [the audit response](AUDIT-RESPONSE.md) for limits.

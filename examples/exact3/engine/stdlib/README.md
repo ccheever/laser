@@ -13,11 +13,21 @@
 The caller lends input and result storage for one call. K owns temporary values,
 all sizing decisions and rejection. The oracle directory contains test scaffolding.
 
+## Arithmetic trials
+
+[EXPORTS.md](EXPORTS.md) lists the stable interfaces in
+[shared/stdlib_trials.lsrk](shared/stdlib_trials.lsrk). The combined
+operation takes binary64 words and three borrowed byte slices. It returns
+the six arithmetic results that semantics/difftest needs, with independent
+numeral and date failure handling. The shared file includes its private
+dependencies. Copy it as a single sibling module.
+
 ## Reproduction and ABI
 
 Run `./check.sh k` here to verify and build committed K without a Rust
 tree. Set LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR and CARGO_TARGET_DIR
-to absolute paths. Use clang and Node on PATH. Wasm linking and execution
+to absolute paths. Set K_PIN or LASER_PIN to the compiler commit for
+sweep verification. Use clang and Node on PATH. Wasm linking and execution
 require wasm-ld. Both targets undergo Lean verification even if it is absent.
 
 For `./check.sh` also set RUST_TREE to the Exact3 pin and provide Rust
@@ -46,7 +56,7 @@ short format storage. The caller can release buffers on return. Keep
 
 ## Scaffolding
 
-The local oracle has 1,435 lines including vectors, manifests and test
+The local oracle has 1,617 lines including vectors, manifests and test
 drivers. A further 84 lines under oracle/adapter provide integration
 scaffolding. Both counts exclude ported code. Shared drivers are counted
 once under wire. See [the audit response](AUDIT-RESPONSE.md) for limits.

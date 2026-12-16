@@ -33,6 +33,10 @@ fn compare_bits(got: u64, want: u64) {
         assert_eq!(got, want)
     }
 }
+#[allow(dead_code)]
+mod trials {
+    include!(concat!(env!("EXACT3_DIR"), "/engine/stdlib/oracle/trials.rs"));
+}
 fn main() {
     let inputs = [" 2.5e2 ", "-0.002", "1.7976931348623157e308", "1e-400"];
     if measure(|k| {
@@ -76,6 +80,7 @@ fn main() {
     ] {
         assert_eq!(parse(&s), parse_number(&s).map(f64::to_bits));
     }
+    trials::compare();
     let mut seed = 52u64;
     let edges = [
         0.,
