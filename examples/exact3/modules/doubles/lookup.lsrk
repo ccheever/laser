@@ -1,0 +1,21 @@
+pub record DbBinding:
+  start: u32
+  split: u32
+  end: u32
+  slot: u32
+
+// Keys occupy [start, split), metadata [split, end). The host loans an
+// opaque payload by slot. Key order never dictates host payload order.
+@export_abi
+pub fn db_lookup(rows: Slice[DbBinding], data, key: Slice[u8]) -> i64:
+  facets fuel
+  var lo: u32=0
+  var hi=rows.len
+  while lo<hi:
+    let mid=lo+(hi-lo)/2
+    let r=rows[mid]
+    let cmp=base_compare(a: data.tail(r.start).take(r.split-r.start), b: key)
+    if cmp==0: return as_i64(mid)+1
+    if cmp<0: lo=mid+1
+    else: hi=mid
+  return -1-as_i64(lo)

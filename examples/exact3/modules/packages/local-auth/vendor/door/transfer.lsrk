@@ -1,0 +1,68 @@
+// The host owns the two exclusive FFI borrows. K orders the rows,
+// converts physical edges to logical IDs, and requests up to two
+// symbol loans per record. Dependencies precede their edges.
+fn door_send(rows: Arena[DoorRow], leases: bool, cursor: u32, edit dst: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	requires dst.len==12
+	if cursor>=rows.len: return 0
+	var tag: u32=50
+	var limit: u32=52
+	if leases:
+		tag=52
+		limit=59
+	if cursor!=0:
+		let prev=rows.at(cursor)
+		tag=prev.t
+	var start=cursor+1
+	while tag<limit:
+		for i in start..<rows.len:
+			let row=rows.at(i)
+			if row.t!=tag: continue
+			for c in 0..<9:
+				dst[c]=door_field(v: row,col: as_u64(c))
+			dst[9]=0
+			dst[10]=0
+			dst[11]=0
+			if tag==56 or tag==57:
+				let parent=rows.at(as_u32(row.a))
+				dst[0]=parent.a
+				dst[9]=as_u64(parent.t)
+			if tag<=52 or tag==56:
+				var resource=row.a
+				if tag==56: resource=row.b
+				let key=rows.at(as_u32(resource))
+				dst[10]=key.a
+				dst[11]=key.b
+			else if tag==54 or tag==55:
+				dst[10]=row.d
+			else if tag==57:
+				dst[10]=row.b
+			return i
+		start=1
+		tag+=1
+	return 0
+
+fn door_receive(edit rows: Arena[DoorRow], words: Slice[u64]) -> u64:
+	facets no_gc, fuel
+	requires words.len==12
+	var x: FixedArray[u64,12]=fixed_new()
+	for i in 0..<10:
+		x[i]=words[i]
+	let tag=words[8]
+	if tag<=52 or tag==56:
+		let key=door_intern_key(edit rows:,pkg: words[10],name: words[11])
+		if tag==56: x[1]=key
+		else: x[0]=key
+	else if tag==54 or tag==55:
+		x[3]=words[10]
+	else if tag==57:
+		x[1]=words[10]
+	if tag==50: return door_coordinator(edit r: rows,op: 50,x: x.as_slice())
+	if tag==51: return door_coordinator(edit r: rows,op: 53,x: x.as_slice())
+	return door_lease_loan(edit r: rows,x: x.as_slice())
+
+fn door_intern_key(edit rows: Arena[DoorRow], pkg,name: u64) -> u64:
+	facets no_gc, fuel
+	let p=door_find(r: rows,t: 6,a: pkg,b: name)
+	if p!=0: return as_u64(p)
+	return as_u64(door_put(edit r: rows,v: door_row(t: 6,a: pkg,b: name)))

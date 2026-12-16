@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-select.lsrk	13	1	w[p+1]==FETCH_REC	false	refused	1	if w[p+1]==FETCH_REC:
-select.lsrk	39	1	!=	==	refused	1	if (w[q+5]&1)!=0:
-select.lsrk	50	1	!=	==	refused	1	if w[q+4]!=0:
-select.lsrk	54	1	==	!=	refused	1	if mode==3: return fetch_next(mode: 4, ty: w[ty+1], held: 0, path: w[12], row: 0)
-select.lsrk	54	1	mode==3	false	refused	1	if mode==3: return fetch_next(mode: 4, ty: w[ty+1], held: 0, path: w[12], row: 0)
-select.lsrk	56	1	>=	>	refused	1	if (r.flags&16)!=0 and w[ty+4]!=0 and i>=w[ty+4]:
+select.lsrk	13	1	w[p+1]==FETCH_REC	false	refused	2	if w[p+1]==FETCH_REC:
+select.lsrk	39	1	!=	==	refused	3	if (w[q+5]&1)!=0:
+select.lsrk	50	1	!=	==	refused	2	if w[q+4]!=0:
+select.lsrk	54	1	==	!=	refused	2	if mode==3: return fetch_next(mode: 4, ty: w[ty+1], held: 0, path: w[12], row: 0)
+select.lsrk	54	1	mode==3	false	refused	2	if mode==3: return fetch_next(mode: 4, ty: w[ty+1], held: 0, path: w[12], row: 0)
+select.lsrk	56	1	>=	>	refused	2	if (r.flags&16)!=0 and w[ty+4]!=0 and i>=w[ty+4]:
 select.lsrk	74	1	and	or	refused	1	if a.path==w[11] and (w[14]&2)==0 and (w[a.path+5]&2)==0:
-select.lsrk	85	1	kind==0	false	refused	1	if kind==0: return false
-select.lsrk	87	1	!=	==	refused	1	while w[a.ty]==FETCH_OPT and kind!=FETCH_UNIT:
-select.lsrk	99	1	and	or	refused	1	if w[a.ty]==FETCH_REC and a.held!=0 and w[a.held+2]!=w[a.ty+2]: a.held=0
-select.lsrk	111	1	and	or	refused	1	let spelled=selected and (r.flags&1)!=0
+select.lsrk	85	1	kind==0	false	refused	2	if kind==0: return false
+select.lsrk	87	1	!=	==	refused	2	while w[a.ty]==FETCH_OPT and kind!=FETCH_UNIT:
+select.lsrk	99	1	and	or	refused	3	if w[a.ty]==FETCH_REC and a.held!=0 and w[a.held+2]!=w[a.ty+2]: a.held=0
+select.lsrk	111	1	and	or	refused	2	let spelled=selected and (r.flags&1)!=0
 select.lsrk	111	1	!=	==	refused	1	let spelled=selected and (r.flags&1)!=0
 select.lsrk	119	1	b.len-at<n	false	refused	1	if b.len-at<n:
-select.lsrk	143	1	r.err!=0	false	refused	1	if r.err!=0: return 0
-select.lsrk	145	1	>	>=	refused	1	if hi>4096:
-select.lsrk	160	1	not fetch_word(s:, word: b"true", edit r:)	true	refused	1	if not fetch_word(s:, word: b"true", edit r:): r.err=1
-select.lsrk	164	1	not	(removed)	refused	1	if not fetch_word(s:, word: b"null", edit r:): r.err=1
-select.lsrk	187	1	!=	==	refused	1	if mapped and v!=0:
-select.lsrk	187	1	and	or	refused	1	if mapped and v!=0:
-select.lsrk	210	1	and	or	refused	1	if held!=0 and w[p+13]==0 and n==w[held+2]: return held
+select.lsrk	143	1	r.err!=0	false	refused	2	if r.err!=0: return 0
+select.lsrk	145	1	>	>=	refused	2	if hi>4096:
+select.lsrk	160	1	not fetch_word(s:, word: b"true", edit r:)	true	refused	3	if not fetch_word(s:, word: b"true", edit r:): r.err=1
+select.lsrk	164	1	not	(removed)	refused	2	if not fetch_word(s:, word: b"null", edit r:): r.err=1
+select.lsrk	187	1	!=	==	refused	2	if mapped and v!=0:
+select.lsrk	187	1	and	or	refused	2	if mapped and v!=0:
+select.lsrk	210	1	and	or	refused	2	if held!=0 and w[p+13]==0 and n==w[held+2]: return held
 select.lsrk	210	1	held!=0 and w[p+13]==0 and n==w[held+2]	true	refused	1	if held!=0 and w[p+13]==0 and n==w[held+2]: return held
-select.lsrk	213	1	==	!=	refused	1	if slots==0: return 0
-select.lsrk	216	1	w[ty+4]!=0 and n>w[ty+4]	true	refused	1	if w[ty+4]!=0 and n>w[ty+4]: invalid=1
-select.lsrk	246	1	a.mode==4	true	refused	1	if a.mode==4: w[q+7]=q
-select.lsrk	247	1	==	!=	refused	1	if a.mode==4 or (a.mode==2 and w[a.ty]==FETCH_REC and kind==FETCH_REC):
-select.lsrk	253	1	<	<=	refused	0	for i in 0..<total:
-select.lsrk	269	1	w[w[rec+3]+6*j+5]==slot	false	refused	1	if w[w[rec+3]+6*j+5]==slot:
-select.lsrk	278	1	(mode==3 or (mode==2 and w[p+1]==FETCH_LIST)) and w[p+10]==0	false	refused	1	if (mode==3 or (mode==2 and w[p+1]==FETCH_LIST)) and w[p+10]==0:
-select.lsrk	278	1	==	!=	refused	1	if (mode==3 or (mode==2 and w[p+1]==FETCH_LIST)) and w[p+10]==0:
-select.lsrk	278	1	and	or	refused	1	if (mode==3 or (mode==2 and w[p+1]==FETCH_LIST)) and w[p+10]==0:
-select.lsrk	281	1	(r.flags&1)!=0	true	refused	1	if (r.flags&1)!=0:
+select.lsrk	213	1	==	!=	refused	2	if slots==0: return 0
+select.lsrk	216	1	w[ty+4]!=0 and n>w[ty+4]	true	refused	2	if w[ty+4]!=0 and n>w[ty+4]: invalid=1
+select.lsrk	246	1	a.mode==4	true	refused	2	if a.mode==4: w[q+7]=q
+select.lsrk	247	1	==	!=	refused	2	if a.mode==4 or (a.mode==2 and w[a.ty]==FETCH_REC and kind==FETCH_REC):
+select.lsrk	253	1	<	<=	refused	1	for i in 0..<total:
+select.lsrk	269	1	w[w[rec+3]+6*j+5]==slot	false	refused	2	if w[w[rec+3]+6*j+5]==slot:
+select.lsrk	278	1	(mode==3 or (mode==2 and w[p+1]==FETCH_LIST)) and w[p+10]==0	false	refused	2	if (mode==3 or (mode==2 and w[p+1]==FETCH_LIST)) and w[p+10]==0:
+select.lsrk	278	1	==	!=	refused	2	if (mode==3 or (mode==2 and w[p+1]==FETCH_LIST)) and w[p+10]==0:
+select.lsrk	278	1	and	or	refused	2	if (mode==3 or (mode==2 and w[p+1]==FETCH_LIST)) and w[p+10]==0:
+select.lsrk	281	1	(r.flags&1)!=0	true	refused	2	if (r.flags&1)!=0:
 select.lsrk	291	1	mode==2	false	refused	1	if mode==2: v=fetch_sync(edit w:, b:, edit r:, p:, v: value)
-select.lsrk	306	1	and	or	refused	1	if h!=0 and w[h]==FETCH_OPT and fetch_identical(w:, b:, a: v, z: w[h+1], edit r:):
-select.lsrk	345	1	==	!=	refused	1	projected=mode==2
-select.lsrk	355	1	not fetch_prepare(edit w:, edit r:, edit a:, kind:)	false	refused	1	if not fetch_prepare(edit w:, edit r:, edit a:, kind:): return false
-select.lsrk	361	1	p==0	false	refused	1	if p==0: return false
-select.lsrk	370	1	==	!=	refused	1	if (p==0 and root==w[11]) or (p!=0 and w[p+8]==1 and w[p+9]==w[11]): w[10]=value
-select.lsrk	394	1	!=	==	refused	1	let gql=(r.flags&4)!=0
+select.lsrk	306	1	and	or	refused	2	if h!=0 and w[h]==FETCH_OPT and fetch_identical(w:, b:, a: v, z: w[h+1], edit r:):
+select.lsrk	345	1	==	!=	refused	3	projected=mode==2
+select.lsrk	355	1	not fetch_prepare(edit w:, edit r:, edit a:, kind:)	false	refused	2	if not fetch_prepare(edit w:, edit r:, edit a:, kind:): return false
+select.lsrk	361	1	p==0	false	refused	2	if p==0: return false
+select.lsrk	370	1	==	!=	refused	2	if (p==0 and root==w[11]) or (p!=0 and w[p+8]==1 and w[p+9]==w[11]): w[10]=value
+select.lsrk	394	1	!=	==	refused	2	let gql=(r.flags&4)!=0
 select.lsrk	420	1	not	(removed)	refused	1	if not good or r.errors:
-select.lsrk	424	1	==	!=	refused	1	if result!=0 and (flags&256)==0 and w[result+3]!=0:
+select.lsrk	424	1	==	!=	refused	2	if result!=0 and (flags&256)==0 and w[result+3]!=0:

@@ -1,0 +1,14 @@
+file	line	class	was	became	result	seconds	source
+shared/visits.lsrk	7	3	0	1	refused	1	return AhPoppedVisits(count:0)
+shared/visits.lsrk	10	1	start>s.count	false	refused	1	if start>s.count: return 0xffffffffffffffff
+shared/visits.lsrk	10	1	start>s.count	true	refused	1	if start>s.count: return 0xffffffffffffffff
+shared/visits.lsrk	10	1	>	>=	refused	1	if start>s.count: return 0xffffffffffffffff
+shared/visits.lsrk	10	3	0xffffffffffffffff	0x10000000000000000	refused	0	if start>s.count: return 0xffffffffffffffff
+shared/visits.lsrk	10	3	0xffffffffffffffff	0xfffffffffffffffe	refused	1	if start>s.count: return 0xffffffffffffffff
+shared/visits.lsrk	11	2	-	+	refused	1	return as_u64(s.count-start)
+shared/visits.lsrk	15	1	<=	<	refused	1	requires s.count<=dst.len
+shared/visits.lsrk	16	1	>	>=	refused	1	if src.len>dst.len: return src.len
+shared/visits.lsrk	16	1	src.len>dst.len	true	refused	1	if src.len>dst.len: return src.len
+shared/visits.lsrk	16	1	src.len>dst.len	false	refused	1	if src.len>dst.len: return src.len
+shared/visits.lsrk	17	1	<	<=	refused	0	for i in 0..<src.len: dst[i]=src[i]
+shared/visits.lsrk	19	3	0	1	refused	1	return 0

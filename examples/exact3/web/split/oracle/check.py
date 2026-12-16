@@ -69,7 +69,15 @@ def harvest():
     source=(root/'web/src/regions/data_split.rs').read_text()
     body=source[source.index('fn runtime('):source.index('\n}',source.index('fn runtime('))+2]
     (work/'reference.rs').write_text(body+'\n')
-    if mode=='bench': return
+    if mode in ('bench','selector-cost'): return
+    parent=Path(env.get('WEB_PARENT','..')).resolve()
+    oracle=work/'map.rs'
+    oracle.write_text('mod host {\n'+(parent/'shared/adapter/file_map.rs').read_text()+'\n}\n'+Path('oracle/map.rs').read_text())
+    run('rustc','--edition=2021','-O',oracle,'-o',work/'map')
+    files=run(work/'map')
+    paths=Path('oracle/files.tsv')
+    if mode=='harvest': paths.write_text(files)
+    assert files==paths.read_text()
     oracle=work/'oracle.rs'
     oracle.write_text(body+'\n'+Path('oracle/runtime.rs').read_text())
     run('rustc','--edition=2021','-O',oracle,'-o',work/'harvest')
@@ -96,6 +104,7 @@ pub fn test_web_split_runtime_{i}() -> bool:
 """
     path=work/'replay.lsrk'
     path.write_text(src.read_text()+'\n'+tests)
+    stage['replay_sha256']=hashlib.sha256(path.read_bytes()).hexdigest()
     result=json.loads(run(laser,'test',path,'--json'))
     stage['complete_tests']=complete(result,path)
     print(result['passed'], result['arms'])
@@ -118,6 +127,9 @@ def main():
         a,t=map(int,re.search(r'LEAN (\d+)/(\d+)',log).groups())
         stage[target]=dict(approved=a,residual=t-a)
     stage=ev['rung2']=dict(commands=[])
+    if mode=='selector-cost':
+        import selector_cost
+        return selector_cost.measure(ev)
     if mode=='bench':
         run('rustc','--edition=2021','-O','oracle/bench.rs','-L',work,'-lstatic=websplit','-o',work/'bench',
             env=dict(env,BINDINGS=str(work/'websplit.rs'),REFERENCE=str(work/'reference.rs')))
@@ -134,6 +146,8 @@ def main():
         print(sample)
         Path('baseline.json').write_text(json.dumps(sample,indent=2)+'\n')
         import scale
+        files=scale.map_measure(run,work,ev)
+        Path('file-cost.json').write_text(json.dumps(files,indent=2)+'\n')
         census=scale.measure(work,ev)
         Path('scale.json').write_text(json.dumps(census,indent=2)+'\n')
         return
@@ -164,7 +178,7 @@ def main():
         audit=pool.submit(report.audit,run)
         results=report.integrate.integrated()
         report.attach(ev,results,report.comparison.baseline())
-        stage['mutations']=audit.result()
+        stage.update(audit.result())
     if ev['failures']: raise SystemExit(1)
 
 try:

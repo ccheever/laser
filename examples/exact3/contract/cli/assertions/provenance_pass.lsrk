@@ -1,0 +1,105 @@
+from "shared.lsrk" import CliSpan
+from "source_table.lsrk" import CliSourceUnit, CliSourceTable, cli_source_table, cli_source_append
+from "provenance.lsrk" import CliProvenanceCtx, CliProvenanceLocation, cli_provenance_begin, cli_provenance_attach, cli_provenance_name
+from "injectors.lsrk" import CliLinkBucket, CliComponentLink, cli_link_key, cli_link_bind, cli_link_first, cli_injected_by
+from "providers.lsrk" import CliProviderCursor, cli_provide, cli_provided_by, cli_provider_next
+
+// A missing file still contributes all three token coordinates. A path
+// of length zero is present when the source is the compilation root.
+@export_abi
+pub fn cli_span_label(present: bool, source, line, col, end_col: u32, root, paths: Slice[u8], ends: Slice[u32], edit location: Slice[u32], edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return cli_label_loan(present:,source:,line:,col:,end_col:,root:,paths:,ends:,edit location:,edit dst:,budget: 0)
+
+fn cli_label_loan(present: bool, source, line, col, end_col: u32, root, paths: Slice[u8], ends: Slice[u32], edit location: Slice[u32], edit dst: Slice[u8], budget: u32) -> bool:
+	facets no_gc, fuel
+	if location.len<5: return false
+	var units: Arena[CliSourceUnit]=arena_new(budget)
+	var table=cli_source_table(units)
+	var pos: u32=0
+	for i in 0..<ends.len:
+		if ends[i]<pos or ends[i]>paths.len: return false
+		pos=ends[i]
+		let unit=CliSourceUnit(path: i,origin: i,home: 4294967295,digest: i,text: i)
+		if not cli_source_append(edit units:,edit table:,unit:): return false
+	if pos!=paths.len: return false
+	let context=cli_provenance_begin(0,table)
+	let span=CliSpan(line:,col:,end_col:,source_id: source,expression: 4294967295)
+	let loc=cli_provenance_attach(context:,units:,span:,present:)
+	var size: u32=0
+	if loc.path!=4294967295:
+		var start: u32=0
+		if loc.path!=0: start=ends[loc.path-1]
+		let path=paths.tail(start)
+		let n=cli_provenance_name(root:,path: path.take(ends[loc.path]-start),edit dst:)
+		if n<0: return false
+		size=as_u32(n)
+	location[0]=loc.path
+	location[1]=loc.line
+	location[2]=loc.col
+	location[3]=loc.end_col
+	location[4]=size
+	return true
+
+// Component ends partition the declaration names in syntax order.
+// The first ordinal of a spelling in the K byte index is its intern ID.
+// Mode 0 providedBy, 1 injectedBy, 2 injector edges in a blast walk.
+@export_abi
+pub fn cli_component_links(mode: u32, span: u64, names, ends: Slice[u32], edit dst: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	return cli_component_loan(mode:,span:,names:,ends:,edit dst:,key_bytes: 0,link_bytes: 0)
+
+fn cli_component_loan(mode: u32, span: u64, names, ends: Slice[u32], edit dst: Slice[u32], key_bytes, link_bytes: u32) -> bool:
+	facets no_gc, fuel
+	let key=as_u32(span>>32)
+	let stop=as_u32(span)
+	if mode>2 or dst.len==0 or key>stop or stop>names.len: return false
+	var keys: Arena[CliLinkBucket]=arena_new(key_bytes)
+	var links: Arena[CliComponentLink]=arena_new(link_bytes)
+	for i in 0..<names.len:
+		if not cli_link_key(edit keys:): return false
+	var start: u32=0
+	for i in 0..<ends.len:
+		let end=ends[i]
+		if end<start or end>names.len: return false
+		if mode==0:
+			let rest=names.tail(start)
+			if not cli_provide(edit providers: keys,edit links:,component: i,names: rest.take(end-start)): return false
+		else:
+			for j in start..<end:
+				if not cli_link_bind(edit keys:,edit links:,key: names[j],component: i): return false
+		start=end
+	if start!=names.len: return false
+	if key==stop:
+		dst[0]=0
+		return true
+	let count=stop-key
+	if count>=dst.len or keys.at(key).count!=count: return false
+	if not cli_emit_links(mode:,key:,keys:,links:,edit dst: dst.tail_mut(1)): return false
+	dst[0]=count
+	return true
+
+fn cli_emit_links(mode, key: u32, keys: Arena[CliLinkBucket], links: Arena[CliComponentLink], edit dst: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	requires key<keys.len
+	if keys.at(key).count>dst.len: return false
+	if mode==1: return cli_injected_by(keys:,links:,key:,edit dst:)>=0
+	var n: u32=0
+	if mode==0:
+		var cursor=cli_provided_by(keys,key)
+		while cursor.left!=0:
+			let component=cli_provider_next(links:,edit cursor:)
+			if component==4294967295: return false
+			dst[n]=component
+			n+=1
+	else:
+		var id=cli_link_first(keys,key)
+		for i in 0..<keys.at(key).count:
+			if id>=links.len: return false
+			let link=links.at(id)
+			if link.key!=key: return false
+			dst[n]=link.component
+			n+=1
+			id=link.next
+		if id!=4294967295: return false
+	return n==keys.at(key).count

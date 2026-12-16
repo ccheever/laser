@@ -25,6 +25,19 @@ fn callback_cases() {
                 out.push((id << 32) | table.iter().position(|v| *v == tag).unwrap() as u64);
             }
             record("demands", 81, "", &input, &[], 0, &out);
+            let mut wide = std::collections::BTreeMap::<u64,Demand>::new();
+            input.clear();
+            for (resource, tag) in [(1u64<<32, a), (u64::MAX, b), (0, 1),
+                                    (1u64<<32, b), (u32::MAX as u64, 2), (u64::MAX, 1)] {
+                let v = table[tag];
+                wide.entry(resource).and_modify(|x| *x = x.merge(v)).or_insert(v);
+                input.extend([resource, tag as u64]);
+            }
+            let mut out = vec![wide.len() as u64];
+            for (id, tag) in wide {
+                out.extend([id, table.iter().position(|v| *v == tag).unwrap() as u64]);
+            }
+            record("wide_demands", 146, "", &input, &[], 0, &out);
         }
     }
 }

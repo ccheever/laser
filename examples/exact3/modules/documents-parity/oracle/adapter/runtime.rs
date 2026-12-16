@@ -63,3 +63,26 @@ fn exhausted_document() {
         )
         .unwrap();
 }
+
+#[test]
+fn projections_follow_slot_changes() {
+    let path = std::env::temp_dir().join(format!("views-{}", std::process::id()));
+    let mut store = CrossPlatformKeptStore::open(&path).unwrap();
+    let id = KeptDocumentIdentity::LinuxXdgPortal {
+        portal_doc_id: "ab-2".into(),
+    };
+    // A loaded manifest can choose an occupied or out-of-order next number.
+    store.index[0] = 7;
+    store.keep("first", false, id.clone()).unwrap();
+    assert_eq!(store.get(7).unwrap().display_name, "first");
+    store.index[0] = 3;
+    store.keep("lower", false, id.clone()).unwrap();
+    assert_eq!(store.get(7).unwrap().display_name, "first");
+    assert_eq!(store.get(3).unwrap().display_name, "lower");
+    store.index[0] = 7;
+    store.keep("replaced", true, id).unwrap();
+    assert_eq!(store.len(), 2);
+    assert_eq!(store.get(7).unwrap().display_name, "replaced");
+    assert_eq!(store.get(3).unwrap().display_name, "lower");
+    std::fs::remove_file(path).unwrap();
+}

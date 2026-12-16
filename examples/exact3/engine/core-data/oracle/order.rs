@@ -52,5 +52,6 @@ fn cd_trace_order() {
             after_alias: false,
         })
     });
+    assert_eq!([edits[0].0,edits[1].0,edits[2].0],[2,1,0]);
     println!("CDV order {} {} {}", edits[0].0, edits[1].0, edits[2].0);
 }

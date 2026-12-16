@@ -1,2 +1,1 @@
 group	reason
-motion	transitions.lsrk declares color_pow, color_exp, color_log and 3 more under the color crate's names with different bodies; windows vendors the upstream ones (LEAD-NOTES.md, motion)

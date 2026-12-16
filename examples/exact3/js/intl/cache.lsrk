@@ -13,23 +13,57 @@ fn intl_range(src: Slice[u8], index: Slice[u32], hash: u32, locale, attr: Slice[
 	if status!=0: return 0
 	return meta[0]|(meta[1]<<32)
 
+// One singleton payload as the provider serves it: status 0 with the
+// span, 1 when the marker is absent, 2 when it has no usable entry.
+fn intl_payload(src: Slice[u8], index: Slice[u32], hash: u32, edit span: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	var resolved: FixedArray[u8, 64]=fixed_new()
+	var meta: FixedArray[u64, 4]=fixed_new()
+	let status=intl_load(src:, index:, hash:, locale: b"und", attr: b"", prefix: false, priority: 0, edit resolved: resolved.as_mut_slice(), edit meta: meta.as_mut_slice())
+	if status!=0 or span.len<1: return status
+	span[0]=meta[0]|(meta[1]<<32)
+	return 0
+
+// A BCP-47 zone id is a TinyAsciiStr<8> Subtag: ASCII, NUL only as
+// padding, two to eight bytes, each a digit or a lowercase letter.
+fn intl_zone_id(id: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var n: u32=0
+	for i in 0..<id.len:
+		let b=id[i]
+		if b==0:
+			continue
+		if n!=i: return false
+		if not ((b>=48 and b<=57) or (b>=97 and b<=122)): return false
+		n+=1
+	return n>=2
+
+// Status 0 opens. IanaParser: 1 undecodable, 4 no marker, 7 no entry,
+// 6 no checksum. CaseMapper: 2 undecodable, 5 no marker, 8 no entry.
 @export_abi
 pub fn intl_open(src: Slice[u8], index: Slice[u32], edit state: Slice[u64]) -> u32:
 	facets no_gc, fuel
 	if state.len<INTL_WORDS: return 3
-	let iana=intl_range(src:, index:, hash: 3297959133, locale: b"und", attr: b"")
-	if iana==0 and intl_find(src:, index:, hash: 3297959133)==INTL_NONE: return 4
+	var span: FixedArray[u64, 1]=fixed_new()
+	let found=intl_payload(src:, index:, hash: 3297959133, edit span: span.as_mut_slice())
+	if found==1: return 4
+	if found!=0: return 7
+	let iana=span[0]
 	let ids=src.tail(as_u32(iana)).take(as_u32(iana>>32))
 	if ids.len==0 or ids[0]!=8: return 1
 	var c=IntlCursor(at: 1, err: 0)
 	let trie=intl_span(src: ids, edit c:, text: false)
 	let names=intl_span(src: ids, edit c:, text: false)
 	if c.err!=0 or (c.at-names)%8!=0: return 1
+	for k in 0..<(c.at-names)/8:
+		if not intl_zone_id(id: ids.tail(names+k*8).take(8)): return 1
 	var marker=IntlCursor(at: intl_find(src:, index:, hash: 3297959133), err: 0)
 	let info=intl_marker(src:, edit c: marker)
 	if (info.flags&1)==0: return 6
-	let casing=intl_range(src:, index:, hash: 4057191413, locale: b"und", attr: b"")
-	if casing==0 and intl_find(src:, index:, hash: 4057191413)==INTL_NONE: return 5
+	let casing_found=intl_payload(src:, index:, hash: 4057191413, edit span: span.as_mut_slice())
+	if casing_found==1: return 5
+	if casing_found!=0: return 8
+	let casing=span[0]
 	var table=IntlCase(high: 0, fast: 0, index: 0, index_end: 0, values: 0, values_end: 0, exceptions: 0, end: 0)
 	if not intl_case_table(data: src.tail(as_u32(casing)).take(as_u32(casing>>32)), validate: true, edit table:): return 2
 	state[5127]=casing

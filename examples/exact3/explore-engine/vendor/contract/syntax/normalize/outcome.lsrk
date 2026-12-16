@@ -1,0 +1,209 @@
+// Context slots are resources, mutations, shapes, used gates and shadows.
+// The last matching resource owns its gate. Shape masks skip paged and
+// fieldless declarations even when the name repeats.
+fn cs_norm_gate(edit a: Slice[u64], ctx, res: u32) -> u32:
+  if cs_norm_get(a:, x: res, i: 10)==0: return 0
+  let name=cs_norm_get(a:, x: res, i: 0)
+  if not cs_norm_has(a:, xs: cs_norm_get(a:, x: ctx, i: 3), name:): cs_norm_push(edit a:, x: cs_norm_get(a:, x: ctx, i: 3), value: name)
+  return cs_norm_row2(edit a:, k: 58, t: 7, f0: cs_norm_join(edit a:, x: cs_norm_text(edit a:, s: b"__gate_"), y: name), f1: cs_norm_get(a:, x: res, i: 11))
+
+fn cs_norm_field(a: Slice[u64], ctx, name: u32, ok: bool) -> bool:
+  let resources=cs_norm_get(a:, x: ctx, i: 0)
+  let n=cs_norm_len(a:, x: resources)
+  for i in 0..<n:
+    let r=cs_norm_get(a:, x: resources, i: n-1-i)
+    let ty=cs_norm_get(a:, x: r, i: 4)
+    if cs_norm_get(a:, x: r, i: 7)!=0 or cs_norm_tag(a:, x: ty)!=2 or not cs_norm_eq(a:, x: cs_norm_get(a:, x: r, i: 0), y: name): continue
+    let shape=cs_norm_find(a:, xs: cs_norm_get(a:, x: ctx, i: 2), name: cs_norm_get(a:, x: ty, i: 0), reverse: false)
+    let fields=cs_norm_get(a:, x: shape, i: 1)
+    let yes=cs_norm_named(a:, xs: fields, name: b"ok")!=0
+    let no=cs_norm_named(a:, xs: fields, name: b"err")!=0
+    if yes or no: return (ok and yes) or (not ok and no)
+  return false
+
+fn cs_norm_call(edit a: Slice[u64], name: Slice[u8], arg, span: u32) -> u32:
+  return cs_norm_row3(edit a:, k: 58, t: 10, f0: cs_norm_text(edit a:, s: name), f1: cs_norm_ls1(edit a:, f0: arg), f2: span)
+
+fn cs_norm_ready(edit a: Slice[u64], obj, gate_ref, sp: u32) -> u32:
+  let pending=cs_norm_call(edit a:, name: b"pending", arg: obj, span: sp)
+  let failed_call=cs_norm_call(edit a:, name: b"failed", arg: obj, span: sp)
+  let settled=cs_norm_row4(edit a:, k: 58, t: 13, f0: 11, f1: cs_norm_row3(edit a:, k: 58, t: 12, f0: 1, f1: pending, f2: sp), f2: cs_norm_row3(edit a:, k: 58, t: 12, f0: 1, f1: failed_call, f2: sp), f3: sp)
+  if gate_ref==0: return settled
+  return cs_norm_row4(edit a:, k: 58, t: 13, f0: 11, f1: gate_ref, f2: settled, f3: sp)
+
+fn cs_norm_lower(edit a: Slice[u64], ctx, x: u32) -> u32:
+  let obj=cs_norm_get(a:, x:, i: 0)
+  if cs_norm_tag(a:, x: obj)!=7: return 0
+  let name=cs_norm_get(a:, x: obj, i: 0)
+  if cs_norm_has(a:, xs: cs_norm_get(a:, x: ctx, i: 4), name:): return 0
+  let r=cs_norm_find(a:, xs: cs_norm_get(a:, x: ctx, i: 0), name:, reverse: true)
+  if r==0 and cs_norm_find(a:, xs: cs_norm_get(a:, x: ctx, i: 1), name:, reverse: false)==0: return 0
+  let sp=cs_norm_get(a:, x:, i: 2)
+  let v=cs_norm_get(a:, x:, i: 1)
+  if cs_norm_tag(a:, x:)==8:
+    let ok=cs_norm_word(a:, x: v, s: b"ok")
+    if not ok and not cs_norm_word(a:, x: v, s: b"err"): return 0
+    if r!=0 and cs_norm_field(a:, ctx:, name:, ok:): return 0
+    if not ok: return cs_norm_call(edit a:, name: b"failure", arg: obj, span: sp)
+    if r==0: return obj
+    let cond=cs_norm_ready(edit a:, obj:, gate_ref: cs_norm_gate(edit a:, ctx:, res: r), sp: cs_norm_get(a:, x: obj, i: 1))
+    return cs_norm_row4(edit a:, k: 58, t: 14, f0: cond, f1: cs_norm_row2(edit a:, k: 58, t: 6, f0: obj, f1: sp), f2: cs_norm_row1(edit a:, k: 58, t: 4, f0: sp), f3: sp)
+  if v==1: return cs_norm_call(edit a:, name: b"pending", arg: obj, span: sp)
+  if v==2: return cs_norm_call(edit a:, name: b"failed", arg: obj, span: sp)
+  if r!=0:
+    let g=cs_norm_gate(edit a:, ctx:, res: r)
+    if v==0: return cs_norm_ready(edit a:, obj: cs_norm_row2(edit a:, k: 58, t: 7, f0: name, f1: sp), gate_ref: g, sp:)
+    if g!=0: return cs_norm_row3(edit a:, k: 58, t: 12, f0: 1, f1: g, f2: sp)
+    return cs_norm_row2(edit a:, k: 58, t: 3, f0: 0, f1: sp)
+  var some=cs_norm_row5(edit a:, k: 58, t: 15, f0: obj, f1: cs_norm_text(edit a:, s: b"__v"), f2: cs_norm_row2(edit a:, k: 58, t: 3, f0: 1, f1: sp), f3: cs_norm_row2(edit a:, k: 58, t: 3, f0: 0, f1: sp), f4: sp)
+  if v==3: some=cs_norm_row3(edit a:, k: 58, t: 12, f0: 1, f1: some, f2: sp)
+  return cs_norm_row4(edit a:, k: 58, t: 13, f0: 11, f1: cs_norm_ready(edit a:, obj:, gate_ref: 0, sp:), f2: some, f3: sp)
+
+fn cs_norm_subject(edit a: Slice[u64], ctx, x, i: u32) -> unit:
+  let subject=cs_norm_get(a:, x:, i:)
+  if cs_norm_get(a:, x:, i: i+1)!=0 or cs_norm_tag(a:, x: subject)!=7: return
+  let name=cs_norm_get(a:, x: subject, i: 0)
+  if cs_norm_has(a:, xs: cs_norm_get(a:, x: ctx, i: 4), name:): return
+  let r=cs_norm_find(a:, xs: cs_norm_get(a:, x: ctx, i: 0), name:, reverse: true)
+  if r!=0: cs_norm_set(edit a:, x:, i: i+1, v: cs_norm_row3(edit a:, k: 79, t: 0, f0: name, f1: 0, f2: cs_norm_gate(edit a:, ctx:, res: r)))
+  else if cs_norm_find(a:, xs: cs_norm_get(a:, x: ctx, i: 1), name:, reverse: false)!=0: cs_norm_set(edit a:, x:, i: i+1, v: cs_norm_row3(edit a:, k: 79, t: 0, f0: name, f1: 1, f2: 0))
+  return
+
+// Save the shadow prefix at each descent. A statement let instead stays
+// live across the rest of its containing list. Arm "_" is special only
+// in outcome rewriting, not in the style free-name predicate.
+fn cs_norm_shadow(edit a: Slice[u64], names, x, i: u32, free: bool) -> unit:
+  let k=cs_norm_kind(a:, x:)
+  let t=cs_norm_tag(a:, x:)
+  if k==58:
+    if t==15 and i==2: cs_norm_push(edit a:, x: names, value: cs_norm_get(a:, x:, i: 1))
+    if t==22 and i==2: cs_norm_push(edit a:, x: names, value: cs_norm_get(a:, x:, i: 0))
+    if t==21 and i==1: cs_norm_extend(edit a:, x: names, y: cs_norm_get(a:, x:, i: 0))
+  if k==54:
+    if t==9 and i==2: cs_norm_push(edit a:, x: names, value: cs_norm_get(a:, x:, i: 0))
+    if t==4 and (i==4 or i==5):
+      cs_norm_push(edit a:, x: names, value: cs_norm_get(a:, x:, i: 1))
+      if cs_norm_get(a:, x:, i: 2)!=0: cs_norm_push(edit a:, x: names, value: cs_norm_get(a:, x:, i: 2))
+  if (k==182 or k==185) and i==1: cs_norm_push(edit a:, x: names, value: cs_norm_get(a:, x:, i: 0))
+  if (k==81 or k==82 or k==83) and i==1:
+    let bindings=cs_norm_pattern(a:, x: cs_norm_get(a:, x:, i: 0))
+    let n=cs_norm_len(a:, x: bindings)
+    for j in 0..<n:
+      let b=cs_norm_get(a:, x: bindings, i: j)
+      if free or not cs_norm_word(a:, x: b, s: b"_"): cs_norm_push(edit a:, x: names, value: b)
+  return
+
+// Copy on descent so a shared style argument has its own lexical
+// context at every use. A replacement is terminal for this pass.
+fn cs_norm_rewrite(edit a: Slice[u64], ctx, root, target: u32) -> u32:
+  facets fuel
+  if root==0: return 0
+  let names=cs_norm_get(a:, x: ctx, i: 4)
+  let free=target!=0
+  let holder=cs_norm_ls1(edit a:, f0: root)
+  let stack=cs_norm_ls3(edit a:, f0: holder, f1: 0, f2: cs_norm_len(a:, x: names))
+  while cs_norm_len(a:, x: stack)>0 and a[0]!=0:
+    let saved=cs_norm_pop(edit a:, x: stack)
+    let i=cs_norm_pop(edit a:, x: stack)
+    let x=cs_norm_last(a:, x: stack)
+    if i==cs_norm_len(a:, x:):
+      a[names+2]=as_u64(saved)
+      let _=cs_norm_pop(edit a:, x: stack)
+      continue
+    cs_norm_push(edit a:, x: stack, value: i+1)
+    cs_norm_push(edit a:, x: stack, value: saved)
+    if not cs_norm_ref(a:, x:, i:): continue
+    let child=cs_norm_get(a:, x:, i:)
+    let k=cs_norm_kind(a:, x: child)
+    if k==0 or k==7 or k==2 or k==38 or k==80: continue
+    if k==79 and not free: continue
+    if cs_norm_kind(a:, x:)==1 and k==51 and i>0:
+      let prev=cs_norm_get(a:, x:, i: i-1)
+      if cs_norm_tag(a:, x: prev)==0: cs_norm_push(edit a:, x: names, value: cs_norm_get(a:, x: prev, i: 0))
+    let base=cs_norm_len(a:, x: names)
+    cs_norm_shadow(edit a:, names:, x:, i:, free:)
+    let t=cs_norm_tag(a:, x: child)
+    if free:
+      if k==58 and t==7 and cs_norm_eq(a:, x: cs_norm_get(a:, x: child, i: 0), y: target) and not cs_norm_has(a:, xs: names, name: target): return 1
+      cs_norm_push(edit a:, x: stack, value: child)
+    else:
+      if k==58 and (t==8 or t==20):
+        let v=cs_norm_lower(edit a:, ctx:, x: child)
+        if v!=0:
+          cs_norm_set(edit a:, x:, i:, v:)
+          a[names+2]=as_u64(base)
+          continue
+      let fresh=cs_norm_copy(edit a:, x: child)
+      cs_norm_set(edit a:, x:, i:, v: fresh)
+      if (k==58 and t==18) or (k==51 and t==9): cs_norm_subject(edit a:, ctx:, x: fresh, i: 0)
+      if k==54 and t==6: cs_norm_subject(edit a:, ctx:, x: fresh, i: 1)
+      cs_norm_push(edit a:, x: stack, value: fresh)
+    cs_norm_push(edit a:, x: stack, value: 0)
+    cs_norm_push(edit a:, x: stack, value: base)
+  return cs_norm_get(a:, x: holder, i: 0)
+
+fn cs_norm_mentions(edit a: Slice[u64], expr, target: u32) -> bool:
+  let mark=a[0]
+  let ctx=cs_norm_row5(edit a:, k: 0, t: 0, f0: 0, f1: 0, f2: 0, f3: 0, f4: cs_norm_ls0(edit a:))
+  let found=cs_norm_rewrite(edit a:, ctx:, root: expr, target:)
+  if a[0]!=0: a[0]=mark
+  return found==1
+
+fn cs_norm_fix(edit a: Slice[u64], ctx, x, i: u32) -> unit:
+  cs_norm_set(edit a:, x:, i:, v: cs_norm_rewrite(edit a:, ctx:, root: cs_norm_get(a:, x:, i:), target: 0))
+  return
+
+fn cs_norm_outcomes(edit a: Slice[u64], c, shapes: u32) -> unit:
+  let resources=cs_norm_get(a:, x: c, i: 8)
+  let muts=cs_norm_get(a:, x: c, i: 9)
+  if cs_norm_len(a:, x: resources)==0 and cs_norm_len(a:, x: muts)==0: return
+  let used=cs_norm_ls0(edit a:)
+  let names=cs_norm_ls0(edit a:)
+  let ctx=cs_norm_row5(edit a:, k: 0, t: 0, f0: resources, f1: muts, f2: shapes, f3: used, f4: names)
+  let groups=cs_norm_ls3(edit a:, f0: cs_norm_get(a:, x: c, i: 5), f1: cs_norm_get(a:, x: c, i: 3), f2: cs_norm_get(a:, x: c, i: 7))
+  for j in 0..<3:
+    let group=cs_norm_get(a:, x: groups, i: j)
+    let count=cs_norm_len(a:, x: group)
+    for i in 0..<count: cs_norm_fix(edit a:, ctx:, x: cs_norm_get(a:, x: group, i:), i: 1)
+  let nr=cs_norm_len(a:, x: resources)
+  for i in 0..<nr:
+    let r=cs_norm_get(a:, x: resources, i:)
+    let pages=cs_norm_get(a:, x: r, i: 7)
+    if pages!=0:
+      cs_norm_push(edit a:, x: names, value: cs_norm_get(a:, x: pages, i: 2))
+      if cs_norm_get(a:, x: pages, i: 4)!=0: cs_norm_push(edit a:, x: names, value: cs_norm_get(a:, x: pages, i: 4))
+      cs_norm_fix(edit a:, ctx:, x: pages, i: 5)
+      if names==0: return
+      a[names+2]=0
+      cs_norm_push(edit a:, x: names, value: cs_norm_get(a:, x: pages, i: 0))
+    cs_norm_fix(edit a:, ctx:, x: r, i: 2)
+    if names==0: return
+    a[names+2]=0
+    cs_norm_fix(edit a:, ctx:, x: r, i: 10)
+  let actions=cs_norm_get(a:, x: c, i: 10)
+  let na=cs_norm_len(a:, x: actions)
+  for i in 0..<na:
+    let act=cs_norm_get(a:, x: actions, i:)
+    let params=cs_norm_get(a:, x: act, i: 1)
+    let n=cs_norm_len(a:, x: params)
+    for j in 0..<n: cs_norm_push(edit a:, x: names, value: cs_norm_get(a:, x: cs_norm_get(a:, x: params, i: j), i: 0))
+    cs_norm_fix(edit a:, ctx:, x: act, i: 3)
+    if names==0: return
+    a[names+2]=0
+  let tasks=cs_norm_get(a:, x: c, i: 11)
+  let nt=cs_norm_len(a:, x: tasks)
+  for i in 0..<nt:
+    cs_norm_fix(edit a:, ctx:, x: cs_norm_get(a:, x: tasks, i:), i: 2)
+    cs_norm_fix(edit a:, ctx:, x: cs_norm_get(a:, x: tasks, i:), i: 3)
+  cs_norm_fix(edit a:, ctx:, x: c, i: 16)
+  let derives=cs_norm_get(a:, x: c, i: 7)
+  let extra=cs_norm_ls0(edit a:)
+  for i in 0..<nr:
+    let r=cs_norm_get(a:, x: resources, i:)
+    if cs_norm_get(a:, x: r, i: 10)==0 or not cs_norm_has(a:, xs: used, name: cs_norm_get(a:, x: r, i: 0)): continue
+    let g=cs_norm_gate(edit a:, ctx:, res: r)
+    let name=cs_norm_get(a:, x: g, i: 0)
+    if cs_norm_find(a:, xs: derives, name:, reverse: false)==0: cs_norm_push(edit a:, x: extra, value: cs_norm_row3(edit a:, k: 41, t: 0, f0: name, f1: cs_norm_get(a:, x: r, i: 10), f2: cs_norm_get(a:, x: r, i: 11)))
+    cs_norm_set(edit a:, x: r, i: 10, v: g)
+  cs_norm_extend(edit a:, x: derives, y: extra)
+  return

@@ -1,0 +1,39 @@
+from "types.lsrk" import AtSpan
+from "input_names.lsrk" import AtInputName, at_input_name_new, at_input_name_find, at_input_name_put
+
+// Encode Unix components in Path::cmp order. Single-byte tags denote
+// root, leading dot, parent and normal. A zero after a normal component
+// sorts its prefix before a longer name. OS paths cannot contain NUL.
+fn at_path_component(edit bytes: Arena[u8], part: Slice[u8], leading: bool) -> bool:
+	facets fuel
+	if part.len==0: return true
+	if part.len==1 and part[0]==46: return not leading or bytes.push(2)
+	if part.len==2 and part.eq_at(0,b".."): return bytes.push(3)
+	var ok=bytes.push(4)
+	for i in 0..<part.len:
+		ok=ok and bytes.push(part[i])
+	return ok and bytes.push(0)
+
+pub fn at_path_order_key(edit bytes: Arena[u8], path: Slice[u8]) -> bool:
+	facets fuel
+	var first: u32=0
+	var ok=true
+	if path.len>0 and path[0]==47: ok=bytes.push(1)
+	for i in 0..<path.len:
+		if path[i]==0: return false
+		if path[i]!=47: continue
+		ok=ok and at_path_component(edit bytes:, part: path.tail(first).take(i-first), leading: first==0)
+		first=i+1
+	return ok and at_path_component(edit bytes:, part: path.tail(first), leading: first==0)
+
+// values name immutable original paths. An equal spelling keeps the
+// first path, as with BTreeSet::insert. Discard a failed job.
+pub fn at_source_root_add(edit roots: Arena[AtInputName], edit bytes: Arena[u8], path: Slice[u8], value: u32) -> bool:
+	facets fuel
+	requires value!=4294967295
+	let start=bytes.len
+	if not at_path_order_key(edit bytes:, path:): return false
+	let key=AtSpan(start:, length: bytes.len-start)
+	if at_input_name_find(rows: roots, bytes:, key:)!=4294967295: return true
+	let entry=at_input_name_new(key:, value:)
+	return at_input_name_put(edit rows: roots, bytes:, entry:, values: 4294967295)

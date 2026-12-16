@@ -147,3 +147,12 @@ pub fn test_limit_diagnostic() -> bool:
 	if not buf.as_slice().eq_at(0,message): return false
 	if studio_text(reason: 19, fix: true, name: b"", host: b"", detail: b"", number: 0, edit dst: buf.as_mut_slice())!=as_i64(fix.len): return false
 	return buf.as_slice().eq_at(0,fix)
+
+// The public Rust Board supplies both strings with the two roles reversed.
+fn studio_nohost_vector(name, host, message, fix: Slice[u8]) -> bool:
+	facets fuel
+	var buf: FixedArray[u8,128]=fixed_new()
+	let n=studio_text(reason: 3, fix: false, name:, host:, detail: b"", number: 0, edit dst: buf.as_mut_slice())
+	if n!=as_i64(message.len) or not buf.as_slice().eq_at(0,message): return false
+	let m=studio_text(reason: 3, fix: true, name:, host:, detail: b"", number: 0, edit dst: buf.as_mut_slice())
+	return m==as_i64(fix.len) and buf.as_slice().eq_at(0,fix) and studio_code(3)==3

@@ -13,6 +13,8 @@ import platform
 import shutil
 import subprocess
 import sys
+sys.path.insert(0, str(Path("oracle").resolve()))
+from laser_test import report as test_report
 
 shared=Path("shared")
 tmp=Path(os.environ["CARGO_TARGET_DIR"])/"tui"/"contracts"
@@ -46,10 +48,13 @@ def stage(key,folder):
         (folder/"invalid.lsrk").write_text(trap)
 
 def boundary(d,expect):
-    p=subprocess.run([laser,"test","invalid.lsrk"],cwd=d,text=True,capture_output=True)
-    log=p.stdout+p.stderr
+    p=subprocess.run([laser,"test","invalid.lsrk","--json"],cwd=d,text=True,capture_output=True)
+    assert p.returncode==1,p.stderr
+    result=test_report(p.stdout,"invalid.lsrk",negative=True)
+    failure,=result["failures"]
     status=4 if expect=="ContractViolation" else 1
-    assert p.returncode and "FAIL test_tui_edge:" in log and expect in log and log.count(f"test_tui_edge {status} 0")>=2,log
+    assert failure["test"]=="test_tui_edge" and expect in failure["pilot"],failure
+    assert all(failure[arm]==f"test_tui_edge {status} 0" for arm in ("native-o3","native-asan-ubsan")), failure
 
 def samples(key,rows,d):
     assert rows
@@ -93,7 +98,7 @@ def run(key):
         commands.append(" ".join(str(a).replace(laser,"laser") for a in args))
         return subprocess.check_output(args,cwd=d,text=True)
     test=key+"_test.lsrk"
-    r=json.loads(execute(laser,"test",test,"--json"))
+    r=test_report(execute(laser,"test",test,"--json"), test)
     assert r["ok"] and r["passed"]>0 and not r["fuel_exhausted"]
     assert set(r["arms"])=={"native-o3","native-asan-ubsan","pilot"}
     wasm=json.loads(execute(laser,"build",test,"--release","--lean","--target=wasm32","-o","run.wasm","--json"))
@@ -101,7 +106,7 @@ def run(key):
     assert n==r["passed"] and wasm["ok"]
     rows=list(csv.DictReader((shared/"samples"/(key+".tsv")).open(),delimiter="\t"))
     extra=samples(key,rows,d)
-    if extra:commands.extend(["laser test invalid.lsrk (requires)","laser test invalid.lsrk (weakened requires)"])
+    if extra:commands.extend(["laser test invalid.lsrk --json (requires)","laser test invalid.lsrk --json (weakened requires)"])
     return dict(commands=commands,arms=r["arms"],per_arm=n,wasm=n,mutations=len(rows),
                 boundary_refusals=extra,approved=wasm["lean_approved"],residual=wasm["lean_total"]-wasm["lean_approved"])
 
