@@ -10,8 +10,11 @@ struct Limits { timestamp_period:f32 }
 struct Properties { limits:Limits }
 mod ffi {
     use super::*;
-    pub type Error=vk::Result;
-    type Result<T>=std::result::Result<T,Error>;
+    #[derive(Debug)] pub enum Error{Native,Refused(String)}
+    impl From<vk::Result> for Error{fn from(_:vk::Result)->Self{Self::Native}}
+    impl From<String> for Error{fn from(s:String)->Self{Self::Refused(s)}}
+    impl Error{pub fn reason(self)->String{if let Self::Refused(s)=self{s}else{panic!()}}}
+    type Result<T>=std::result::Result<T,vk::Result>;
     #[derive(Default)]
     pub struct Raw {
         pub calls: RefCell<Vec<[u64;4]>>,
@@ -45,7 +48,7 @@ mod ffi {
         }
     }
     #[derive(Default)]
-    pub struct Context {pub raw:Raw,pub profile:Profile,pub properties:Properties,pub live:Cell<i32>}
+    pub struct Context {pub max_buffer_size:u64,pub raw:Raw,pub profile:Profile,pub properties:Properties,pub live:Cell<i32>}
     impl Context {fn count(&self,yes:bool){self.live.set(self.live.get()+if yes {1}else{-1});}}
     pub struct Encoder {pub cx:Rc<Context>, pub cmd:()}
     pub mod timestamps {

@@ -58,3 +58,27 @@ three-arm replay. A generated C object replays every committed word and
 all K guards for each mutation. This avoids compiling the large byte
 literals for every mutant. An initial slower in-progress sweep was
 stopped when the guard set changed.
+
+## Submission snapshots and the staging belt
+
+The recording holds a private copy of committed state. This removes
+per-key aliasing but copies the whole live prefix and makes each lookup
+linear. It is an experimental cost regression relative to the original
+BTreeMap overlay. K reserves table and event capacity before mutating.
+The comparisons retain all eleven stage masks and the undefined bit. A
+discarded define is retried against the prior snapshot. A recording
+encoder passes reference barriers to the original Trace. Coverage of
+trace.rs is limited to this instrumentation.
+
+The belt keeps 44 possible power-of-two classes as counters and compacts
+live rows before the release list. Reuse is last-in first-out for each
+class. The adapter holds native objects by handle and owns mapping and the
+Rust reply allocations. A mutation accepted any idle size. A two-class
+minimum case now distinguishes that from a matching reuse. Other new
+cases cover empty lists, exact capacity and a zero-width range beginning
+above the largest valid index.
+
+The first belt oracle build returned E0308 (expected Error, found Result)
+at two fake query failure returns. Restoring the raw Vulkan result alias
+at the mock dispatch boundary fixed the harness. Rust source bodies were
+unchanged. The host limits remain independent of this build correction.

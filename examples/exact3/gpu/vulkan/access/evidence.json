@@ -4,21 +4,27 @@
   "host": "Linux x86_64",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "lean": {
-    "approved": 188,
-    "total": 274,
-    "residual": 86,
-    "sha256": "60d80e7005fb767df785ee6501f4fba7dac4ccb6ef9b73423f9f4169c8889efa"
+    "approved": 398,
+    "total": 711,
+    "residual": 313,
+    "sha256": "c167fe12a0174830bec5c73d4fd9ff36e4967a5a4b02bdd1cb350959e15a7fa2"
   },
   "native": {
     "cases": [
       "batches::ordered_batches",
+      "belt::policy",
+      "belt::readbacks",
+      "belt::recycle",
       "hazards::distinct_stages",
+      "hazards::scopes",
+      "hazards::snapshots",
       "hazards::tests::a_barrier_names_the_write_access_once",
       "hazards::tests::a_stage_and_access_pair_is_covered_only_by_a_barrier_that_reached_it",
       "hazards::tests::a_write_waits_for_the_last_write_and_both_readers",
       "hazards::tests::compute_stage_hazards_cover_transfer_compute_render_indirect_and_read_buffer",
       "hazards::tests::visibility_restarts_at_each_layout_transition",
       "legacy_masks",
+      "mapping::windows",
       "pool::leases",
       "pool::pass_lifecycle",
       "pool::raw_queries",
@@ -30,6 +36,9 @@
       "pool::tests::vulkan_timestamp_conversion_handles_valid_bits_wrap_and_period"
     ],
     "bypasses_refused": [
+      "gv_access_scope",
+      "gv_access_table",
+      "gv_access_flush",
       "gv_access_enter",
       "gv_access_lower",
       "gv_access_ticks",
@@ -39,13 +48,21 @@
       "gv_timestamp_finish",
       "gv_timestamp_clear",
       "gv_timestamp_query",
-      "gv_access_batches"
+      "gv_access_batches",
+      "gv_transfer_reserve",
+      "gv_transfer_prepare",
+      "gv_transfer_accepted",
+      "gv_transfer_finish",
+      "gv_transfer_abort",
+      "gv_transfer_reads",
+      "gv_access_window",
+      "gv_transfer_replies"
     ],
-    "sha256": "8cc9729d68b09c4807c20aa8ef27c35e8ab58b2ddb2e69869fa2fb8919e40ccd"
+    "sha256": "694b5c2ebc5ac4bc2144f70341125ff6c5708919e84ad12cf7fa297172b6b72c"
   },
   "replay": {
-    "vectors": 742,
-    "tests": 72,
+    "vectors": 912,
+    "tests": 98,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -53,10 +70,15 @@
     ]
   },
   "wasm": {
-    "passed": 72,
-    "lean": "409/517"
+    "passed": 98,
+    "lean": "888/1245"
   },
   "mutations": {
+    "hazards.lsrk": {
+      "total": 40,
+      "refused": 40,
+      "survivors": []
+    },
     "access.lsrk": {
       "total": 40,
       "refused": 40,
@@ -83,12 +105,17 @@
           "was": ">",
           "became": ">=",
           "result": "SURVIVED",
-          "seconds": "1",
+          "seconds": "3",
           "source": "if q[7]>q[2]: q[7]=q[2]"
         }
       ]
     },
     "legacy.lsrk": {
+      "total": 40,
+      "refused": 40,
+      "survivors": []
+    },
+    "transfer.lsrk": {
       "total": 40,
       "refused": 40,
       "survivors": []
@@ -118,6 +145,18 @@
     {
       "command": "GV_CAPTURE=$S/vectors GV_CALLED=$S/called $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/166a99722a83b778/out/gv_access-166a99722a83b778 --test-threads=1",
       "exit": 0
+    },
+    {
+      "command": "GV_BYPASS=gv_access_scope $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/166a99722a83b778/out/gv_access-166a99722a83b778 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gv_access_table $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/166a99722a83b778/out/gv_access-166a99722a83b778 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gv_access_flush $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/166a99722a83b778/out/gv_access-166a99722a83b778 --test-threads=1",
+      "exit": 101
     },
     {
       "command": "GV_BYPASS=gv_access_enter $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/166a99722a83b778/out/gv_access-166a99722a83b778 --test-threads=1",
@@ -160,6 +199,38 @@
       "exit": 101
     },
     {
+      "command": "GV_BYPASS=gv_transfer_reserve $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/166a99722a83b778/out/gv_access-166a99722a83b778 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gv_transfer_prepare $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/166a99722a83b778/out/gv_access-166a99722a83b778 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gv_transfer_accepted $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/166a99722a83b778/out/gv_access-166a99722a83b778 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gv_transfer_finish $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/166a99722a83b778/out/gv_access-166a99722a83b778 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gv_transfer_abort $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/166a99722a83b778/out/gv_access-166a99722a83b778 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gv_transfer_reads $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/166a99722a83b778/out/gv_access-166a99722a83b778 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gv_access_window $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/166a99722a83b778/out/gv_access-166a99722a83b778 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gv_transfer_replies $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/166a99722a83b778/out/gv_access-166a99722a83b778 --test-threads=1",
+      "exit": 101
+    },
+    {
       "command": "$LASER test $S/replay.lsrk --json",
       "exit": 0
     },
@@ -176,15 +247,23 @@
       "exit": 0
     },
     {
-      "command": "kmutate $S/seed_access/access.lsrk --root $S/seed_access --jobs 2 --timeout 120 --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat access.lsrk timestamps.lsrk legacy.lsrk \"$S/guards\" > mutated.lsrk && \"$LASER\" build mutated.lsrk --release --lean --static-lib libmut.a && cc \"$S/sweep.o\" libmut.a -lm -o compare && ./compare --out $S/access.tsv",
+      "command": "kmutate $S/seed_hazards/hazards.lsrk --root $S/seed_hazards --jobs 2 --timeout 120 --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat hazards.lsrk access.lsrk timestamps.lsrk legacy.lsrk transfer.lsrk \"$S/guards\" > mutated.lsrk && \"$LASER\" build mutated.lsrk --release --lean --static-lib libmut.a && cc \"$S/sweep.o\" libmut.a -lm -o compare && ./compare --out $S/hazards.tsv",
       "exit": 0
     },
     {
-      "command": "kmutate $S/seed_timestamps/timestamps.lsrk --root $S/seed_timestamps --jobs 2 --timeout 120 --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat access.lsrk timestamps.lsrk legacy.lsrk \"$S/guards\" > mutated.lsrk && \"$LASER\" build mutated.lsrk --release --lean --static-lib libmut.a && cc \"$S/sweep.o\" libmut.a -lm -o compare && ./compare --out $S/timestamps.tsv",
+      "command": "kmutate $S/seed_access/access.lsrk --root $S/seed_access --jobs 2 --timeout 120 --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat hazards.lsrk access.lsrk timestamps.lsrk legacy.lsrk transfer.lsrk \"$S/guards\" > mutated.lsrk && \"$LASER\" build mutated.lsrk --release --lean --static-lib libmut.a && cc \"$S/sweep.o\" libmut.a -lm -o compare && ./compare --out $S/access.tsv",
+      "exit": 0
+    },
+    {
+      "command": "kmutate $S/seed_timestamps/timestamps.lsrk --root $S/seed_timestamps --jobs 2 --timeout 120 --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat hazards.lsrk access.lsrk timestamps.lsrk legacy.lsrk transfer.lsrk \"$S/guards\" > mutated.lsrk && \"$LASER\" build mutated.lsrk --release --lean --static-lib libmut.a && cc \"$S/sweep.o\" libmut.a -lm -o compare && ./compare --out $S/timestamps.tsv",
       "exit": 1
     },
     {
-      "command": "kmutate $S/seed_legacy/legacy.lsrk --root $S/seed_legacy --jobs 2 --timeout 120 --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat access.lsrk timestamps.lsrk legacy.lsrk \"$S/guards\" > mutated.lsrk && \"$LASER\" build mutated.lsrk --release --lean --static-lib libmut.a && cc \"$S/sweep.o\" libmut.a -lm -o compare && ./compare --out $S/legacy.tsv",
+      "command": "kmutate $S/seed_legacy/legacy.lsrk --root $S/seed_legacy --jobs 2 --timeout 120 --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat hazards.lsrk access.lsrk timestamps.lsrk legacy.lsrk transfer.lsrk \"$S/guards\" > mutated.lsrk && \"$LASER\" build mutated.lsrk --release --lean --static-lib libmut.a && cc \"$S/sweep.o\" libmut.a -lm -o compare && ./compare --out $S/legacy.tsv",
+      "exit": 0
+    },
+    {
+      "command": "kmutate $S/seed_transfer/transfer.lsrk --root $S/seed_transfer --jobs 2 --timeout 120 --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat hazards.lsrk access.lsrk timestamps.lsrk legacy.lsrk transfer.lsrk \"$S/guards\" > mutated.lsrk && \"$LASER\" build mutated.lsrk --release --lean --static-lib libmut.a && cc \"$S/sweep.o\" libmut.a -lm -o compare && ./compare --out $S/transfer.tsv",
       "exit": 0
     }
   ]

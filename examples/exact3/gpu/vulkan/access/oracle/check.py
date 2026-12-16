@@ -18,13 +18,19 @@ def bench():
 def build():
     source="\n".join(Path(f).read_text() for f in files)
     shutil.copyfile("../shared.lsrk",S/"shared.lsrk")
-    (S/"access.lsrk").write_text(source)
-    origin=Path.cwd()
-    try:
-        os.chdir(S)
-        return g.build()
-    finally:
-        os.chdir(origin)
+    (S/"unit.lsrk").write_text(source)
+    out=run([laser,"build",S/"unit.lsrk","--release","--lean","--emit-abi",S/"abi","--static-lib",S/"libunit.a"],"lean")
+    yes,total=map(int,re.search(r"LEAN (\d+)/(\d+)",out).groups())
+    binding=(S/"abi/unit.rs").read_text()
+    entries=[]
+    def inject(m):
+        entries.append(m[1])
+        return m[0]+'\n    if std::env::var("GV_BYPASS").as_deref()==Ok("'+m[1]+'"){return Ok(Default::default())}\n'
+    binding=re.sub(r"(?m)^pub fn (gv_\w+)\([^\n]+\{",inject,binding)
+    assert entries and len(entries)==source.count("@export_abi")
+    (S/"bridge.rs").write_text(binding)
+    run(["rustc","--edition=2024","--crate-type=rlib","--crate-name","bridge",S/"bridge.rs","-L",f"native={S}","-lstatic=unit","-o",S/"libbridge.rlib"],"bridge")
+    return dict(approved=yes,total=total,residual=total-yes,sha256=g.hashlib.sha256(source.encode()).hexdigest()),entries
 
 def wasm():
     src=(S/"replay.lsrk").read_text().replace("pub fn test_", "@export_abi\npub fn test_")
@@ -67,7 +73,7 @@ else:
     report=json.loads((S/"arms.log").read_text())
     assert len(report["entries"])==1 and report["entries"][0]["status"]=="complete"
     data["wasm"]=wasm()
-    if mode=="test": sys.exit(0)
+    if mode in ("test","record"): sys.exit(0)
     prepare(S,run)
     data["mutations"]={f:mutation(f) for f in files}
     with open("mutation-survivors.tsv") as f:
