@@ -1,0 +1,37 @@
+
+pub fn test_cli_fe_history_records() -> bool:
+	var rows: FixedArray[u32, 27]=fixed_new()
+	var result: FixedArray[u32, 3]=fixed_new()
+	var dst: FixedArray[u8, 9]=fixed_new()
+	let s=b"0-0"
+	rows[6]=1
+	rows[8]=1
+	rows[15]=9
+	rows[16]=1
+	rows[17]=2
+	if cli_history_compare(s:,rows: rows.as_slice().take(18),before: 1,old: b"a",fresh: b"b",edit code: result.as_mut_slice(),edit dst: dst.as_mut_slice())!=0: return false
+	if result[0]!=1: return false
+	if cli_history_context(s:,rows: rows.as_slice(),before: 0,edit result: result.as_mut_slice())!=3: return false
+	if result[0]!=0 or result[2]!=1: return false
+	rows[15]=8
+	if cli_history_compare(s:,rows: rows.as_slice().take(18),before: 1,old: b"a",fresh: b"a",edit code: result.as_mut_slice(),edit dst: dst.as_mut_slice())!=9: return false
+	if result[0]!=0 or dst[1]!=0 or dst[5]!=1: return false
+	rows[15]=5
+	if cli_history_context(s:,rows: rows.as_slice(),before: 0,edit result: result.as_mut_slice())!=-2: return false
+	rows[15]=13
+	return cli_history_context(s:,rows: rows.as_slice(),before: 0,edit result: result.as_mut_slice())==-2
+
+pub fn test_cli_fe_history_continuation() -> bool:
+	var depth: FixedArray[i64,1]=fixed_new()
+	if cli_fe_history_line(s: b"opacity=- //)",edit depth: depth.as_mut_slice())!=2: return false
+	if cli_fe_history_line(s: b"value=  ",edit depth: depth.as_mut_slice())!=2: return false
+	if cli_fe_history_line(s: b"call(1",edit depth: depth.as_mut_slice())!=2: return false
+	if depth[0]!=1: return false
+	if cli_fe_history_line(s: b") // -",edit depth: depth.as_mut_slice())!=1: return false
+	if depth[0]!=0: return false
+	return cli_fe_history_line(s: b"",edit depth: depth.as_mut_slice())==1
+
+pub fn test_cli_fe_history_border_revert() -> bool:
+	if cli_revert_plan(order: false,unchanged: false,declared: true,current: true,spread: false,own: false,was: true,now: false,literal: true,later: false)!=10: return false
+	if cli_revert_plan(order: false,unchanged: false,declared: true,current: true,spread: false,own: false,was: true,now: true,literal: true,later: true)!=10: return false
+	return cli_revert_plan(order: false,unchanged: false,declared: true,current: true,spread: false,own: false,was: true,now: false,literal: true,later: true)==8

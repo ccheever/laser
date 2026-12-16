@@ -1973,3 +1973,44 @@ The public records and slices have numeric fields. The new private
 unsigned payload option cannot cross the module boundary. Fixed
 arrays of nested records cannot replace the dynamically sized tree.
 The published lease layout stays unchanged.
+
+## December 16 source reader and retained files
+
+The lexer, parser, step parser and normalizer can now run from the
+same K import graph through shared/source.lsrk. The vendor script
+takes the transitive closure of two K entries. The test lends small
+fixed arrays to both generations. Its first Wasm build exceeded the
+64 KiB frame limit. Reducing test scratch let the normal linker and
+three-arm test run unmodified. Callers choose their own slice sizes.
+
+The first run compared 108 source projections to parse_source at
+source ID 47 in Rust, including list and location counts or the first
+diagnostic code, message and coordinates. Five refusal checks cover
+unknown productions, malformed UTF-8, growth and generation reuse.
+For these inputs normalization leaves the raw content unchanged,
+checked through the cleared-file comparator. Its own 19 Wasm probes
+also vary span occurrences, source map ordering, design and package
+designs, numeric bits, redirection and expiry. The parser.rs claim
+stays partial. Whole-file recovery, component and other production
+integration still need work.
+
+## From member syntax to selected component bodies
+
+The reader now stores declaration types in postorder, lends action
+blocks their own event prefix and builds nested child lists using
+an explicit arena of parent frames. Component expansion also uses
+frames. It shares authored operands, attaches declaring instances
+to fresh elements and checks the whole suffix before sealing a view.
+The source test compared 140 normalized projections or first errors
+with pinned Rust and checked six refusal and component cases and
+six expansion cases. The native, sanitized and Pilot replay passed.
+This comparison includes the raw versus normalized equality result.
+An empty node can disappear during normalization, so the oracle
+computes that bit independently. These are projections, not a deep
+differential of every child. Unsupported forms still return 4.
+
+Two early failures were informative. A retired list type parsed
+without its error until the type converter retained the recovery log.
+A large Wasm probe frame ran past the stack when the new type and view
+paths were reachable. Lending normalization scratch at the test entry
+fixed the trap without changing the production storage contract.

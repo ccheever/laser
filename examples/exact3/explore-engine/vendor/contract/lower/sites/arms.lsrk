@@ -136,7 +136,10 @@ pub fn cl_selection_record(node, ordinal, offset: u32, bindings, shape, rows, co
   if bindings[at+1]!=id: return 0
   if cl_sites_competes(row: id, gap:, conflicts:, classes:, a: class_a, b: class_b): return 0
   if info.len<10 or offset>CL_NONE-34: return CL_NONE
-  let n=cl_sites_painted(code: painted, yes:, no:, neg_yes: shape[5]==20, neg_no: shape[8]==20, edit dst:)
+  let start=bindings[at+2]
+  let size=bindings[at+3]
+  if not cl_sites_code_fits(start:, size:, available: as_u64(painted.len)): return CL_NONE
+  let n=cl_sites_painted(code: painted.tail(start).take(size), yes:, no:, neg_yes: shape[5]==20, neg_no: shape[8]==20, edit dst:)
   if n!=34: return n
   info[0]=node
   info[1]=id

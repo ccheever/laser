@@ -1,14 +1,8 @@
 include!("abi.rs");
-fn encode<T: Serialize + ?Sized>(v: &T) -> Vec<u8> {
-    serde_json::to_vec(v).unwrap()
-}
-fn decode<T: serde::de::DeserializeOwned>(op: u32, a: &[u8], z: &[u8]) -> T {
-    let data = run(op, a, z).expect("K rejected builder input");
-    let mut wire = serde_json::Deserializer::from_slice(&data);
-    wire.disable_recursion_limit();
-    let result = T::deserialize(&mut wire).unwrap();
-    wire.end().unwrap();
-    result
+mod typed;
+use typed::encode;
+fn decode<T: typed::Receive>(op: u32, a: &[u8], z: &[u8]) -> T {
+    typed::receive(&run(op, a, z).expect("K rejected builder input"))
 }
 impl Id {
     pub fn doc(&self) -> String {
@@ -37,12 +31,11 @@ impl Range {
 }
 impl Applicability {
     pub fn describe(self) -> &'static str {
-        static LABELS: [std::sync::OnceLock<String>; 3] = [const { std::sync::OnceLock::new() }; 3];
-        let value = string(19, &[self as u8 + 1], &[]);
-        let slot = &LABELS[self as usize];
-        let stable = slot.get_or_init(|| value.clone());
-        assert_eq!(stable, &value);
-        stable
+        let labels = include_str!(concat!(env!("OUT_DIR"), "/applicability.txt"));
+        let span = run(19, &[self as u8 + 1], &[]).unwrap();
+        let lo = u32::from_le_bytes(span[..4].try_into().unwrap()) as usize;
+        let hi = u32::from_le_bytes(span[4..].try_into().unwrap()) as usize;
+        &labels[lo..hi]
     }
 }
 impl Fix {
@@ -69,7 +62,7 @@ impl Diagnostic {
             message.into().as_bytes(),
         )
     }
-    fn update(self, op: u32, v: impl Serialize) -> Self {
+    fn update(self, op: u32, v: impl typed::Pass) -> Self {
         decode(op, &encode(&self), &encode(&v))
     }
     pub fn range(self, value: Range) -> Self {

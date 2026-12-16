@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+typing.lsrk	12	1	not ct_scope_create(edit scopes:, generation: 1)	false	refused	6	if not ct_scope_create(edit scopes:, generation: 1): return CL_NONE
+typing.lsrk	24	1	==	!=	refused	5	if op==6:
+typing.lsrk	25	1	>	>=	refused	6	if hi-lo!=1 or calls[5*i+3]==0 or calls[5*i+3]>i: return CL_NONE
+typing.lsrk	38	1	==	!=	refused	5	if op==8 and hi-lo!=1: return CL_NONE
+typing.lsrk	65	1	<	<=	refused	6	if end<start or end>items.len or end-start>work.len: return CL_NONE
+typing.lsrk	66	1	tag>=7 and tag<=9	false	refused	5	if tag>=7 and tag<=9:
+typing.lsrk	66	1	tag>=7 and tag<=9	true	refused	5	if tag>=7 and tag<=9:
+typing.lsrk	72	1	>=	>	refused	5	if v>=i: return CL_NONE

@@ -1,0 +1,45 @@
+from "document.lsrk" import CsAstLease, CsAstEntry, CsAstEdge, CsFileView, cs_file_read
+from "checked.lsrk" import CtFileLease, ct_checked_find
+from "shared.lsrk" import CliKept, CliRetentionState
+from "retention.lsrk" import cli_retention_try, cli_retention_save
+
+// The scan handle moves only after a successful keep. A disabled keep
+// preserves it for the continuation that still owns the capture.
+pub record CliKeptCapture:
+	types: u32
+	expanded: u32
+	scan: u32
+
+pub fn cli_kept_capture(types, expanded, scan: u32) -> CliKeptCapture:
+	return CliKeptCapture(types: types,expanded: expanded,scan: scan)
+
+pub fn cli_kept_save(edit entries: Arena[CliKept], edit state: CliRetentionState, edit capture: CliKeptCapture, file, strings: u32, mapped: bool) -> bool:
+	facets no_gc
+	if state.keep==0: return true
+	if file==4294967295 or capture.types==4294967295 or capture.expanded==4294967295: return false
+	var m: u8=0
+	if mapped: m=1
+	let row=CliKept(file: file,strings: strings,mapped: m,types: capture.types,expanded: capture.expanded,scan: capture.scan)
+	if not cli_retention_save(edit entries:,edit state:,row:): return false
+	capture.scan=4294967295
+	return true
+
+pub fn cli_kept_reuse(entries: Arena[CliKept], edit state: CliRetentionState, parses: bool, file, strings: u32, mapped: bool) -> CliKeptCapture:
+	let id=cli_retention_try(entries:,edit state:,parses:,file:,strings:,mapped:)
+	if id==4294967295: return cli_kept_capture(types: 4294967295,expanded: 4294967295,scan: 4294967295)
+	let row=entries.at(id)
+	return cli_kept_capture(types: row.types,expanded: row.expanded,scan: row.scan)
+
+// Use one fresh generation for an authored file and its check. The
+// cleared file stored in Kept may have a different identity. A failed
+// read leaves the current capture untouched, including the design scan.
+pub fn cli_kept_checked(edit capture: CliKeptCapture, document: CsAstLease, edit rows: Arena[CsAstEntry], edit edges: Arena[CsAstEdge], header: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if header.len<7: return false
+	let file=cs_file_read(lease: document,edit entries: rows,edit links: edges)
+	if file.errors!=0 or file.root==4294967295: return false
+	let found=ct_checked_find(file: header,generation: document.generation)
+	if found.status!=2 or found.file!=file.root: return false
+	capture.types=found.types
+	capture.expanded=found.expanded
+	return true

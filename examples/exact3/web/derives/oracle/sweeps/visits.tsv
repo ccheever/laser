@@ -1,0 +1,106 @@
+file	line	class	was	became	result	seconds	source
+visits.lsrk	8	3	0	1	refused	2	let id=web_view_binding(nodes:, bindings:, site:, kind: 0, id: prop)
+visits.lsrk	9	1	id==web_view_none()	false	refused	1	if id==web_view_none(): return -1
+visits.lsrk	9	1	id==web_view_none()	true	refused	1	if id==web_view_none(): return -1
+visits.lsrk	9	1	==	!=	refused	3	if id==web_view_none(): return -1
+visits.lsrk	9	2	-	+	refused	1	if id==web_view_none(): return -1
+visits.lsrk	9	3	1	0	refused	3	if id==web_view_none(): return -1
+visits.lsrk	9	3	1	2	refused	2	if id==web_view_none(): return -1
+visits.lsrk	11	2	|	&	refused	2	return as_i64((as_u64(id)<<32)|as_u64(literal))
+visits.lsrk	11	2	<<	>>	refused	2	return as_i64((as_u64(id)<<32)|as_u64(literal))
+visits.lsrk	11	3	32	33	refused	3	return as_i64((as_u64(id)<<32)|as_u64(literal))
+visits.lsrk	11	3	32	31	refused	3	return as_i64((as_u64(id)<<32)|as_u64(literal))
+visits.lsrk	17	1	h>=web_view_handlers(handlers)	true	refused	1	if h>=web_view_handlers(handlers): return -3
+visits.lsrk	17	1	>=	>	refused	3	if h>=web_view_handlers(handlers): return -3
+visits.lsrk	17	1	h>=web_view_handlers(handlers)	false	refused	1	if h>=web_view_handlers(handlers): return -3
+visits.lsrk	17	2	-	+	refused	3	if h>=web_view_handlers(handlers): return -3
+visits.lsrk	17	3	3	2	refused	2	if h>=web_view_handlers(handlers): return -3
+visits.lsrk	17	3	3	4	refused	2	if h>=web_view_handlers(handlers): return -3
+visits.lsrk	18	1	<	<=	refused	1	if dst.len<3: return -1
+visits.lsrk	18	1	dst.len<3	true	refused	2	if dst.len<3: return -1
+visits.lsrk	18	1	dst.len<3	false	refused	3	if dst.len<3: return -1
+visits.lsrk	18	2	-	+	refused	1	if dst.len<3: return -1
+visits.lsrk	18	3	3	4	refused	2	if dst.len<3: return -1
+visits.lsrk	18	3	1	2	refused	2	if dst.len<3: return -1
+visits.lsrk	18	3	1	0	refused	2	if dst.len<3: return -1
+visits.lsrk	18	3	3	2	refused	3	if dst.len<3: return -1
+visits.lsrk	19	1	<	<=	refused	2	for i in 0..<3: dst[i]=handlers[h*4+1+i]
+visits.lsrk	19	2	+	-	refused	3	for i in 0..<3: dst[i]=handlers[h*4+1+i]
+visits.lsrk	19	2	+	-	refused	2	for i in 0..<3: dst[i]=handlers[h*4+1+i]
+visits.lsrk	19	3	3	4	refused	3	for i in 0..<3: dst[i]=handlers[h*4+1+i]
+visits.lsrk	19	3	3	2	refused	3	for i in 0..<3: dst[i]=handlers[h*4+1+i]
+visits.lsrk	19	3	1	2	refused	3	for i in 0..<3: dst[i]=handlers[h*4+1+i]
+visits.lsrk	19	3	4	5	refused	2	for i in 0..<3: dst[i]=handlers[h*4+1+i]
+visits.lsrk	19	3	4	3	refused	2	for i in 0..<3: dst[i]=handlers[h*4+1+i]
+visits.lsrk	19	3	1	0	refused	2	for i in 0..<3: dst[i]=handlers[h*4+1+i]
+visits.lsrk	20	3	3	2	refused	2	return 3
+visits.lsrk	20	3	3	4	refused	2	return 3
+visits.lsrk	26	1	!=	==	refused	2	if actions.len%5!=0: return -3
+visits.lsrk	26	1	actions.len%5!=0	false	refused	3	if actions.len%5!=0: return -3
+visits.lsrk	26	1	actions.len%5!=0	true	refused	3	if actions.len%5!=0: return -3
+visits.lsrk	26	2	-	+	refused	1	if actions.len%5!=0: return -3
+visits.lsrk	26	3	0	1	refused	3	if actions.len%5!=0: return -3
+visits.lsrk	26	3	3	2	refused	2	if actions.len%5!=0: return -3
+visits.lsrk	26	3	5	6	refused	2	if actions.len%5!=0: return -3
+visits.lsrk	26	3	3	4	refused	2	if actions.len%5!=0: return -3
+visits.lsrk	26	3	5	4	refused	2	if actions.len%5!=0: return -3
+visits.lsrk	27	1	<	<=	refused	3	if frames.len/2<actions.len/5: return -1
+visits.lsrk	27	1	frames.len/2<actions.len/5	false	refused	2	if frames.len/2<actions.len/5: return -1
+visits.lsrk	27	1	frames.len/2<actions.len/5	true	refused	2	if frames.len/2<actions.len/5: return -1
+visits.lsrk	27	2	-	+	refused	1	if frames.len/2<actions.len/5: return -1
+visits.lsrk	27	3	5	4	refused	2	if frames.len/2<actions.len/5: return -1
+visits.lsrk	27	3	1	2	refused	2	if frames.len/2<actions.len/5: return -1
+visits.lsrk	27	3	2	3	refused	2	if frames.len/2<actions.len/5: return -1
+visits.lsrk	27	3	2	1	refused	3	if frames.len/2<actions.len/5: return -1
+visits.lsrk	27	3	5	6	refused	3	if frames.len/2<actions.len/5: return -1
+visits.lsrk	27	3	1	0	refused	2	if frames.len/2<actions.len/5: return -1
+visits.lsrk	28	2	+	-	refused	2	var next=as_u64(clean)+1
+visits.lsrk	28	3	1	2	refused	2	var next=as_u64(clean)+1
+visits.lsrk	28	3	1	0	refused	2	var next=as_u64(clean)+1
+visits.lsrk	29	1	<	<=	refused	1	for i in 0..<actions.len/5:
+visits.lsrk	29	3	5	4	refused	2	for i in 0..<actions.len/5:
+visits.lsrk	29	3	5	6	refused	2	for i in 0..<actions.len/5:
+visits.lsrk	30	2	+	-	refused	3	let frame=next+as_u64(actions[i*5+2])
+visits.lsrk	30	2	+	-	refused	3	let frame=next+as_u64(actions[i*5+2])
+visits.lsrk	30	3	2	1	refused	2	let frame=next+as_u64(actions[i*5+2])
+visits.lsrk	30	3	5	6	refused	3	let frame=next+as_u64(actions[i*5+2])
+visits.lsrk	30	3	2	3	refused	3	let frame=next+as_u64(actions[i*5+2])
+visits.lsrk	30	3	5	4	refused	2	let frame=next+as_u64(actions[i*5+2])
+visits.lsrk	31	1	frame>=4294967295	true	refused	2	if frame>=4294967295: return -3
+visits.lsrk	31	1	frame>=4294967295	false	refused	3	if frame>=4294967295: return -3
+visits.lsrk	31	1	>=	>	refused	3	if frame>=4294967295: return -3
+visits.lsrk	31	2	-	+	refused	1	if frame>=4294967295: return -3
+visits.lsrk	31	3	4294967295	4294967294	refused	2	if frame>=4294967295: return -3
+visits.lsrk	31	3	4294967295	4294967296	refused	2	if frame>=4294967295: return -3
+visits.lsrk	31	3	3	4	refused	3	if frame>=4294967295: return -3
+visits.lsrk	31	3	3	2	refused	2	if frame>=4294967295: return -3
+visits.lsrk	32	3	2	1	refused	4	frames[2*i]=as_u32(next)
+visits.lsrk	32	3	2	3	refused	2	frames[2*i]=as_u32(next)
+visits.lsrk	33	2	+	-	refused	2	frames[2*i+1]=as_u32(frame)
+visits.lsrk	33	3	1	2	refused	3	frames[2*i+1]=as_u32(frame)
+visits.lsrk	33	3	1	0	refused	2	frames[2*i+1]=as_u32(frame)
+visits.lsrk	33	3	2	3	refused	2	frames[2*i+1]=as_u32(frame)
+visits.lsrk	33	3	2	1	refused	2	frames[2*i+1]=as_u32(frame)
+visits.lsrk	34	2	+	-	refused	3	next=frame+1
+visits.lsrk	34	3	1	2	refused	2	next=frame+1
+visits.lsrk	34	3	1	0	refused	3	next=frame+1
+visits.lsrk	42	1	tag==0	true	refused	2	if tag==0: return web_derives_put(edit dst:, pos: 0, text: b"field can be sensitive")
+visits.lsrk	42	1	==	!=	refused	3	if tag==0: return web_derives_put(edit dst:, pos: 0, text: b"field can be sensitive")
+visits.lsrk	42	1	tag==0	false	refused	2	if tag==0: return web_derives_put(edit dst:, pos: 0, text: b"field can be sensitive")
+visits.lsrk	42	3	0	1	refused	2	if tag==0: return web_derives_put(edit dst:, pos: 0, text: b"field can be sensitive")
+visits.lsrk	42	3	0	1	refused	2	if tag==0: return web_derives_put(edit dst:, pos: 0, text: b"field can be sensitive")
+visits.lsrk	43	1	tag==1	false	refused	2	if tag==1: return web_derives_put(edit dst:, pos: 0, text: b"visit writes need a structured expression stack")
+visits.lsrk	43	1	==	!=	refused	2	if tag==1: return web_derives_put(edit dst:, pos: 0, text: b"visit writes need a structured expression stack")
+visits.lsrk	43	1	tag==1	true	refused	3	if tag==1: return web_derives_put(edit dst:, pos: 0, text: b"visit writes need a structured expression stack")
+visits.lsrk	43	3	0	1	refused	2	if tag==1: return web_derives_put(edit dst:, pos: 0, text: b"visit writes need a structured expression stack")
+visits.lsrk	43	3	1	0	refused	2	if tag==1: return web_derives_put(edit dst:, pos: 0, text: b"visit writes need a structured expression stack")
+visits.lsrk	43	3	1	2	refused	2	if tag==1: return web_derives_put(edit dst:, pos: 0, text: b"visit writes need a structured expression stack")
+visits.lsrk	44	1	==	!=	refused	3	if tag==2: return web_derives_put(edit dst:, pos: 0, text: b"a windowed scroll record needs its keyed list")
+visits.lsrk	44	1	tag==2	false	refused	2	if tag==2: return web_derives_put(edit dst:, pos: 0, text: b"a windowed scroll record needs its keyed list")
+visits.lsrk	44	1	tag==2	true	refused	2	if tag==2: return web_derives_put(edit dst:, pos: 0, text: b"a windowed scroll record needs its keyed list")
+visits.lsrk	44	3	2	3	refused	2	if tag==2: return web_derives_put(edit dst:, pos: 0, text: b"a windowed scroll record needs its keyed list")
+visits.lsrk	44	3	0	1	refused	2	if tag==2: return web_derives_put(edit dst:, pos: 0, text: b"a windowed scroll record needs its keyed list")
+visits.lsrk	44	3	2	1	refused	3	if tag==2: return web_derives_put(edit dst:, pos: 0, text: b"a windowed scroll record needs its keyed list")
+visits.lsrk	45	2	-	+	refused	1	return -3
+visits.lsrk	45	3	3	2	refused	2	return -3
+visits.lsrk	45	3	3	4	refused	3	return -3

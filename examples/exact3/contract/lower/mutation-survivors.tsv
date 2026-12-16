@@ -28,3 +28,12 @@ shared/theme.lsrk	34	>	>=	The only additional case is equality, which writes the
 shared/cli_params.lsrk	50	3	4	cl_params_range requires at least three words and reads or writes only those three. The private fourth word is never observed.
 shared/checked_job.lsrk	73	id==none	false	On refused emission job.pending was necessarily absent. The changed path writes that same value back into the same job and returns the same absent ID.
 shared/facts.lsrk	52	shape.status!=2	false	Status 0 exits one line earlier. The only other non-match is status 3, with shape ID 0xffffffff. ct_shape_lookup then returns status 3 for the invalid lease, directory or shape index, giving the same invalid field result before a type or field read.
+shared/role_store.lsrk	48	<	<=	Equality adds only the empty half-open range from roles.len to roles.len. No override can be returned.
+shared/role_store.lsrk	48	start<roles.len	true	The loop is empty for every start at or beyond roles.len, including the reserved start tested in role_store_faults.
+shared/role_store.lsrk	59	>	>=	The first comparison changes only at row.first == data.len. Each stored override has a nonempty name, which already fails the second comparison when the remaining length is zero.
+shared/publication.lsrk	32	<=	<	cl_sharing_region emits at most eight jobs even with all optional actions. It never returns nine.
+shared/publication.lsrk	38	or	and	The next check requires an in-range job index and an exact action match. No emitted action is zero or greater than 18.
+shared/publication.lsrk	41	>	>=	The maximum schedule is the each case with eight entries. No nine-entry schedule exists.
+shared/publication.lsrk	56	job.index<n	true	After the last action index equals n, at most eight. The unused entry in the zero-initialized nine-word schedule holds exactly the required end marker zero.
+shared/publication.lsrk	56	<	<=	The sole additional read is jobs[n] at completion. The unused word is zero and every schedule has at most eight entries.
+shared/admission.lsrk	57	>	>=	The first comparison checks at against code.len. At equality the remaining length is zero, so either size is zero or size exceeds the remainder. Both guards reject before reading. The second comparison is strict and covered at exact capacity.

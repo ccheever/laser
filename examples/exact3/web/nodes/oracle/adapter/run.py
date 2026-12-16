@@ -32,6 +32,7 @@ def patch():
     println!("cargo:rustc-link-search={}", env!("WEB_NODES_WORK"));
     println!("cargo:rerun-if-changed={}/libwebnodes_k.rlib", env!("WEB_NODES_WORK"));'''))
     src=root/'web/src'
+    shutil.copyfile(here.parents[2]/'shared/adapter/plan_view.rs',src/'plan_view.rs')
     lib=src/'lib.rs'
     lib.write_text(lib.read_text()+'\n'+read('host'))
     nodes=src/'nodes.rs'
@@ -57,6 +58,9 @@ def patch():
     text=text[:text.index('pub(crate) fn viewport_meta(')]+read('viewport')+text[text.index('pub(crate) fn attribute_at('):]
     start=text.index("    if matches!(\n        disposition(id)",text.index("fn attribute_with_plan("))
     text=text[:start]+read('attribute')+text[text.index('/// A live row uses native',start):]
+    start=text.index('        let target_lit = binding(')
+    text=text[:start]+'''        let target_lit = direct_string(plan, site, PropId::Target);
+'''+text[text.index('        let has_rel =',start):]
     props.write_text(text+'\n'+read('props'))
     ids=src/'idref.rs'
     text=ids.read_text()

@@ -1,3 +1,4 @@
+from "style_check.lsrk" import ClStyleCheck, cl_style_check_open, cl_style_check_value, cl_style_check_reply
 from "occurrences.lsrk" import ClOccurrence, cl_occ_add, cl_occ_find
 
 const CL_PART_COLORS_PAIR_ERROR: Slice[u8]=b"scrollbar-color takes auto or a thumb color followed by a track color"
@@ -107,3 +108,40 @@ pub fn cl_part_colors_check_part_colors(property, name: Slice[u8], literal: bool
     p=cl_put(edit dst: message, pos: 0, part: CL_PART_COLORS_PAIR_ERROR)
   if p==CL_NONE: return as_u64(CL_NONE)
   return (as_u64(p)<<32)|3
+
+// Replay up to two style completions against the immutable literal.
+// Return 3 with the next range, 1 with the original refusal ordinal,
+// 0 on success and 5 for a malformed projection or stale completion.
+@export_abi
+pub fn cl_part_colors_style(value: Slice[u8], spans: Slice[u32], bit, scope, shapes, attr, span: u32, replies: Slice[u8], edit request: Slice[u32]) -> u32:
+  facets fuel
+  if spans.len!=2 and spans.len!=4: return 5
+  if bit!=75 or scope==CL_NONE or shapes==CL_NONE or attr==CL_NONE or span==CL_NONE: return 5
+  if request.len<4 or replies.len>spans.len/2: return 5
+  let typing=ClTyping(scope:, shapes:)
+  var tasks: FixedArray[u8,1]=fixed_new()
+  var dst: FixedArray[u8,1]=fixed_new()
+  let rows=b"\x4b"
+  for i in 0..<spans.len/2:
+    let start=spans[i*2]
+    let end=spans[i*2+1]
+    if start>end or end>value.len: return 5
+    let text=value.take(end).tail(start)
+    if not cl_text(text): return 5
+    var check=cl_style_check_open(generation: 1, context: 0, typing:, fonts: 0, attr:, span:, rows:, string: true)
+    let action=cl_style_check_value(edit check:, generation: 1, index: 0, span:, name: b"color", rows:, kinds: b"\x01", text:, edit tasks: tasks.as_mut_slice(), edit dst: dst.as_mut_slice())
+    if (action>>32)!=11 or tasks[0]!=17 or check.gaps: return 5
+    if i==replies.len:
+      request[0]=start
+      request[1]=end
+      request[2]=check.typing.scope
+      request[3]=check.typing.shapes
+      return 3
+    if replies[i]>1: return 5
+    if not cl_style_check_reply(edit check:, generation: 1, index: 0, ok: replies[i]==1, replies: b""): return 5
+    if check.phase==3:
+      if i+1!=replies.len: return 5
+      request[0]=i
+      return 1
+    if check.phase!=2: return 5
+  return 0

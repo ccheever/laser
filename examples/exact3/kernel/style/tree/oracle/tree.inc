@@ -145,26 +145,32 @@ impl StyleTree {
             if self.nodes[idx].style.relative.is_empty() {
                 continue;
             }
-            let parent = self.parent_idx(idx).map_or(root, |i| {
-                self.computed_source(i, StyleId::FontSize).font_size
-            });
+            let parent = self
+                .parent_idx(idx)
+                .map(|i| self.computed_source(i, StyleId::FontSize).font_size);
             let relative: Vec<_> = self.nodes[idx].style.relative.iter().collect();
             let ids: Vec<_> = relative.iter().map(|r| r.0.bit()).collect();
             let mut order = vec![0; ids.len()];
             let split =
                 k::ks_tree_relative(StyleId::FontSize.bit(), &ids, &mut order).unwrap() as usize;
             let mut next = self.nodes[idx].style.clone();
-            let mut font = self.computed_source(idx, StyleId::FontSize).font_size;
-            for &i in &order[..split] {
+            let computed = self.computed_source(idx, StyleId::FontSize).font_size;
+            for (position, &i) in order.iter().enumerate() {
                 let (id, unit, n) = &relative[i as usize];
-                next.set_resolved(*id, unit.px(*n, root, parent, device, &self.env));
-            }
-            if next.mask.has(StyleId::FontSize) {
-                font = next.font_size
-            }
-            for &i in &order[split..] {
-                let (id, unit, n) = &relative[i as usize];
-                next.set_resolved(*id, unit.px(*n, root, font, device, &self.env));
+                let bits = k::ks_tree_font_basis(
+                    position < split,
+                    parent.is_some(),
+                    next.mask.has(StyleId::FontSize),
+                    root.to_bits(),
+                    parent.unwrap_or_default().to_bits(),
+                    computed.to_bits(),
+                    next.font_size.to_bits(),
+                )
+                .unwrap();
+                next.set_resolved(
+                    *id,
+                    unit.px(*n, root, f32::from_bits(bits), device, &self.env),
+                );
             }
             self.nodes[idx].style = next
         }

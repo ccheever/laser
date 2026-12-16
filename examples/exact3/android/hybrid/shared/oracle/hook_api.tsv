@@ -1,0 +1,17 @@
+file	line	class	was	became	result	seconds	source
+shared/hook_api.lsrk	7	1	and	or	refused	1	if request!=0 and s.kept: return request|8
+shared/hook_api.lsrk	7	1	request!=0 and s.kept	true	refused	1	if request!=0 and s.kept: return request|8
+shared/hook_api.lsrk	7	1	request!=0 and s.kept	false	refused	1	if request!=0 and s.kept: return request|8
+shared/hook_api.lsrk	7	1	!=	==	refused	1	if request!=0 and s.kept: return request|8
+shared/hook_api.lsrk	7	2	|	&	refused	1	if request!=0 and s.kept: return request|8
+shared/hook_api.lsrk	7	3	8	7	refused	1	if request!=0 and s.kept: return request|8
+shared/hook_api.lsrk	7	3	0	1	refused	1	if request!=0 and s.kept: return request|8
+shared/hook_api.lsrk	7	3	8	9	SURVIVED	0	if request!=0 and s.kept: return request|8
+shared/hook_api.lsrk	12	1	!=	==	refused	1	var s=AhWindowHook(tag:request&0xfffffff7,kept:(request&8)!=0)
+shared/hook_api.lsrk	12	2	&	|	refused	1	var s=AhWindowHook(tag:request&0xfffffff7,kept:(request&8)!=0)
+shared/hook_api.lsrk	12	2	&	|	refused	0	var s=AhWindowHook(tag:request&0xfffffff7,kept:(request&8)!=0)
+shared/hook_api.lsrk	12	3	8	7	refused	1	var s=AhWindowHook(tag:request&0xfffffff7,kept:(request&8)!=0)
+shared/hook_api.lsrk	12	3	0xfffffff7	0xfffffff6	refused	1	var s=AhWindowHook(tag:request&0xfffffff7,kept:(request&8)!=0)
+shared/hook_api.lsrk	12	3	0xfffffff7	0xfffffff8	refused	1	var s=AhWindowHook(tag:request&0xfffffff7,kept:(request&8)!=0)
+shared/hook_api.lsrk	12	3	8	9	refused	0	var s=AhWindowHook(tag:request&0xfffffff7,kept:(request&8)!=0)
+shared/hook_api.lsrk	12	3	0	1	refused	1	var s=AhWindowHook(tag:request&0xfffffff7,kept:(request&8)!=0)

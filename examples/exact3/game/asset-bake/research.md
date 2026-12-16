@@ -512,3 +512,34 @@ KTX2 distribution exercises relatively few successful decodes.
 The check also regenerates every debug escape boundary on the pinned
 Rust toolchain. Its output matched escape.lsrk. The native K library
 can still be built without any Rust source.
+
+### Admission and budget refusals
+
+The 1887-vector snapshot passed the three-arm test and the wasm run.
+Both Lean targets checked 761 functions, 4889 approved sites and 5178
+remaining dynamic checks. All 82 seeded changes were detected. One
+publication change trapped in the batch. Running its original positive
+assertions against the mutated implementation also failed. Nine
+million generated native comparisons, 20 full texture chains and a
+complete textured dual bundle matched. The generators use bounded
+distributions and do not imply full input coverage.
+
+The next rig build passed all 113 active asset-bake tests with the
+mixed adapter. Three tests stayed ignored. Compiler update 7 provides
+a JSON status for each test. The runner now rejects incomplete entries,
+missing tests, extra tests, wrong counts and fuel exhaustion even on a
+negative control. The numeric-name mutation of ab_rig survived ordinary
+importer inputs. A new direct check mutates the private tape after
+node validation so this branch is observable.
+
+The sidecar driver now takes its load, retain or refuse decision from
+ab_import_action. ab_bake_issue supplies fault IDs and messages for
+those choices, collisions, manifest limits and model references. The
+first 31-case run passed 29. The pool branch wrote "layers of the"
+where both the nearest and linear errors required "layers for the".
+The group message still needs "of". Changed the pool branch alone.
+ab_deliveries checks the whole asset set first, then every manifest
+group in order, including duplicates. Its lookup preserves the
+reference's repeated prefix and trailing delimiter removal while the
+rendered message retains the declared spelling. Integrated behavior
+is still subject to the typed loan and control limitations below.

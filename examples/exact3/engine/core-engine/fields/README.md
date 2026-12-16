@@ -41,7 +41,16 @@ CARGO_TARGET_DIR, RUST_TREE, EXACT3_PIN, the pinned RUSTUP_TOOLCHAIN and
 K_PIN or LASER_PIN from the active toolchain. The check writes temporary
 files under CARGO_TARGET_DIR/fields. It never edits the reference tree.
 The lead exports CE_BASE_SNAPSHOTS when checking a scratch copy. The
-default is the published snapshot directory in the checkout.
+default is the published snapshot directory in the checkout. Every
+base file must match the newest snapshot. The other 35 files must
+match oracle/providers.tsv and the corresponding checkout files.
+The lead's reduced staging tree can omit upstream directories. Each
+omitted provider is marked as checked by digest alone.
+
+The replay requires version 2 of the Laser test report. It checks
+that the requested entry completed under all three arms, that every
+test ran and that the exit status agrees with the reported results.
+A rejected or invalidated entry fails the check even on a seeded run.
 
 * `./check.sh build` verifies and builds native64 and wasm32 from K alone.
 * `./check.sh generate` builds the Rust reference, checks fixed answers
@@ -154,6 +163,30 @@ Rust schema, build step or source is needed for the K-only build.
   Scene field equality follows Rust PartialEq instead. Even identically
   encoded NaNs differ there. Both Unicode tables are rebuilt with the
   pinned Rust compiler during the full check and compared byte for byte.
+
+## Signed zero
+
+One K program serves all targets. The caller supplies four bits
+describing Rust operations on opposite signed zeros. The probe in
+oracle/adapter/zero.rs uses only two zero constants of each width.
+K compares the actual inputs and chooses the output. The default
+for a clear bit is to take the second operand on that tie.
+
+| Call | First operand wins when set | Operand order |
+|---|---|---|
+| Range maximum, kinds | 64 | +0, −0 |
+| Range maximum, kinds | 128 | −0, +0 |
+| Grid minimum, gap_tags | 16 | −0, +0 |
+| Grid minimum, gap_tags | 32 | +0, −0 |
+
+For the four mixed-zero rows in oracle/vectors.tsv the result field
+contains two bit patterns separated by a vertical bar. The clear-bit
+answer comes first. The Rust comparison selects exactly one pattern
+using the local probe and rejects a different sign. K replay exercises
+both variants on every host, including Wasm. The generator compares
+K with the actual range bounds from Rust, both sanitized values
+and form rows, and all four zero pairs for grid gaps. The measured
+bits are recorded in evidence.json.
 
 ## Markdown storage
 

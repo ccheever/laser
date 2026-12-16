@@ -9,7 +9,7 @@ with tempfile.TemporaryDirectory(dir=os.environ['TMPDIR']) as d:
     body=assemble()
     src=Path(d,'mutation.lsrk')
     from allocation import allocation_tests
-    src.write_text(with_limits(body)+allocation_tests(body))
+    src.write_text(with_limits(body)+allocation_tests(body)+'\n'+Path('oracle/constant_limits.lsrk').read_text()+'\n'+Path('oracle/observe_limits.lsrk').read_text())
     wasm=Path(d,'mutation.wasm')
     subprocess.run([os.environ['LASER'],'build',src,'--release','--lean','--target=wasm32','-o',wasm],check=True)
     subprocess.run(['node','oracle/wasm.mjs',wasm],check=True,env=dict(os.environ,BINDINGS_LIMITS='1'))

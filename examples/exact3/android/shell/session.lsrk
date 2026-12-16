@@ -1,0 +1,41 @@
+from "schema.lsrk" import AshFrame
+
+// A focus transition can need a reply from the input queue. The reply
+// determines whether a refused loss must delay the next save boundary.
+@export_abi
+pub fn ash_transition(edit s: AshFrame, tag: u32, accepted: bool) -> u32:
+	let flags=ash_apply(tag:, accepted:, resumed: s.resumed, window: s.window)
+	s.resumed=(flags&1)!=0
+	s.window=(flags&2)!=0
+	if (flags&4)==0: return 0
+	if s.resumed and s.window: return 2
+	return 1
+
+@export_abi
+pub fn ash_delivery(edit s: AshFrame, tag: u32, accepted: bool, effect, applied: u32) -> bool:
+	requires applied<=64
+	if (effect&2)!=0: s.loss_waits=(effect&4)!=0
+	if not accepted: return false
+	if ash_save(tag:, waiting: s.loss_waits) and s.save_suffix==0:
+		s.save_suffix=applied+1
+	return true
+
+// The cut is stored one based. A zero prefix can precede a delayed loss.
+@export_abi
+pub fn ash_prefix(edit s: AshFrame, count: u32) -> u32:
+	let cut=s.save_suffix
+	s.save_suffix=0
+	if cut==0: return count
+	return cut-1
+
+@export_abi
+pub fn ash_overflow(edit s: AshFrame, drain: bool, added: u64) -> u64:
+	if not drain:
+		s.overflow=ash_saturate(current: s.overflow, added:)
+		return s.overflow
+	if s.loss_waits:
+		s.loss_waits=false
+		return 0
+	let n=s.overflow
+	s.overflow=0
+	return n
