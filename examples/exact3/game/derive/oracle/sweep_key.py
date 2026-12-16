@@ -17,6 +17,9 @@ def key(root,files,mode,pin):
         tests=digest(list(oracle.glob("*.lsrk"))+list(oracle.glob("*.mjs"))+
             [root/"check.sh",root/"assemble.py"]+
             [oracle/(name+".py") for name in ("native","sweep","meta","builds","replay","ownership","harvest","check","generated")]))
+    if mode.startswith("shared-sweep"):
+        inputs["shared"]=digest(list((root/"shared").glob("*.lsrk"))+
+            [oracle/"core_shapes.py",oracle/"published.py"])
     return dict(inputs,sha256=sha(encode(inputs)))
 if __name__=="__main__":
     print(json.dumps(key(Path.cwd(),sys.argv[2:],sys.argv[1],os.environ["K_PIN"]),indent=2))

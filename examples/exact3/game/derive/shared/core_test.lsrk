@@ -6,6 +6,16 @@ from "gdr_core.lsrk" import gdr_core_fields, gdr_core_register
 from "gdr_codec.lsrk" import gdr_graph
 
 fn shared_shape(name: Slice[u8], contacts: bool, expected: Slice[u8]) -> bool:
+	// Reject both a longer spelling with the same prefix and a different
+	// spelling of the same length, for every registered name.
+	var other: FixedArray[u8, 64]=fixed_new()
+	var query: FixedArray[GdrField, 1]=fixed_new()
+	if name.len==0 or name.len>=other.len: return false
+	for i in 0..<name.len:
+		other[i]=name[i]
+	if gdr_core_fields(name: other.as_slice().take(name.len+1), contacts:, edit rows: query.as_mut_slice())!=0: return false
+	other[0]=0
+	if gdr_core_fields(name: other.as_slice().take(name.len), contacts:, edit rows: query.as_mut_slice())!=0: return false
 	var graph=gdr_graph()
 	var words: FixedArray[u64, 5132]=fixed_new()
 	var bytes: FixedArray[u8, 4096]=fixed_new()

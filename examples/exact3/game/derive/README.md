@@ -2,6 +2,9 @@
 
 The public boundary is a declaration, after Rust syntax has been parsed.
 K callers supply field and section tables directly. See [EXPORTS.md](EXPORTS.md).
+The [shared modules](shared/) provide fixed game/core descriptors,
+the Data codec, checked construction and ownership transfer. Copy the
+seven files listed in [EXPORTS.md](EXPORTS.md) directly into a game.
 The [coverage ledger](coverage.csv) distinguishes structural replay from
 operations exercised by real Rust dependents.
 
@@ -37,6 +40,12 @@ under CARGO_TARGET_DIR and leaves build logs there.
   the core development test target and the two original look test files
   against the integrated core library.
   It replaces evidence.json only after all gates pass.
+* `./check.sh shared` checks a standalone importer against 33 layouts
+  from game/core and the committed value and migration vectors. The
+  [consumer evidence](oracle/shared-evidence.json) includes the digests
+  of exactly the files to copy. `./check.sh shared replay` uses the
+  committed shapes without RUST_TREE. The default gate includes this
+  consumer as a separate suite.
 * `./check.sh replay` uses the committed corpus and needs no Exact3 tree.
   `./check.sh sweep` runs it as freestanding Wasm. `sweep small` selects
   the declaration, build and list cases for mutation testing. `own`
@@ -102,10 +111,12 @@ is made that the whole proc macro runs in K.
 
 ## Scaffolding
 
-The oracle outside adapter has 433 Rust, 613 Python, 460 K test,
-15 JavaScript and 12 shell lines. The adapter directory has 530 lines.
+The oracle outside adapter has 433 Rust, 774 Python, 460 K test,
+15 JavaScript and 14 shell lines. The adapter directory has 530 lines.
 Of these, 304 are the Python overlay and Rust templates. The other 226
 belong to the consumer probes and controls. These physical
 line counts exclude data files, generated bindings, build outputs,
 the top-level assembly and check scripts and the worked Identity client.
-None of this scaffolding counts as ported source.
+The shared directory also has 206 Python generator lines and 140 lines
+of K consumer tests. Generated copies of existing implementation code
+and test scaffolding receive no additional port credit.

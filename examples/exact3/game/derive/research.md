@@ -249,3 +249,72 @@ with zero errors or unchecked entries. The branch whitespace check
 reports the two upstream final blank lines in shapes.lsrk and values.lsrk.
 The required byte comparison passes. The comparison excluding vendored
 files also passes.
+
+## Published Data interface for game/core
+
+The six consumers listed in [SEAMS.tsv](SEAMS.tsv) represent 4,212
+lines by the requesting lead's count. The six files contain 4,206
+physical lines. Splitting at each newline counts one extra terminal
+empty entry per file. The publication preserves the lead's number in
+the seam ledger and leaves the core checkout unchanged. Copying the files in [EXPORTS.md](EXPORTS.md)
+provides a K-only consumer with direct sibling imports. The original
+derive library remains available under its existing names.
+
+[shared/core.py](shared/core.py) lists the closed declarations independently
+of Rust. It emits preorder inputs and label streams. K resolves field
+tags, validates ownership, computes identities and builds wire bytes.
+There are 30 names and three alternate two-contact layouts. Tick and
+Player use their underlying integer codecs. Entity keeps the field order
+and ID of the game/store implementation. The game supplies the type-specific
+checks for any additional custom field. A closed K operation can live
+beside its caller. A foreign Rust Data method remains a host boundary.
+
+[shared/vendor.py](shared/vendor.py) extracts reachable K declarations
+and makes helpers private. This avoids a duplicate game/data public API.
+The original game/data records, shapes and values are separate,
+unchanged siblings. One compiler check rejected missing imports for
+GdsCursor, GdsWriter and GdsEvent. Even inferred locals need the record
+types named at the module boundary. Another rejected 33 local arrays
+in mutually exclusive branches under the 4,096-byte aggregate limit.
+The generator now emits one private function per distinct row count,
+with exactly one local table. The largest table has 101 rows. An early
+Description test had insufficient space because the graph reserves eight
+words per wire byte plus a header. The final test covers both capacity
+refusal and a successful 640-byte shape in 5,132 words.
+
+The [Rust oracle](oracle/core_shapes.py) uses linked public types where
+available. It compiles verbatim private declarations and a debug-only
+matrix with the pinned macro. The second configuration compiles the
+unchanged InputKind and InputEvent declarations with the extra contact
+variant, including their use inside Pending. No test compares a generated
+table against its own wire encoding as an oracle. The separate consumer
+compares K's encoded graph with the [Rust bytes](oracle/core_shapes.txt).
+This checks the wire representation. User-supplied callback semantics
+remain a responsibility of each game.
+
+The shared suite passed 59 tests each on native O3, the sanitizer build,
+Pilot and Wasm. Both release consumer builds reported 1,268 of 2,467
+Lean approvals and 1,199 residual sites. These counts include the test
+entry, unlike the standalone library count. The suite also replays the
+original record corpus and saved-schema changes, exercises a game-specific
+topic predicate and tests rebasing owned text after releasing a loan.
+
+The [two sweeps](oracle/shared-mutations.tsv) initially rejected 76 of
+80 faults. A missing exact-name test accepted a changed Cue guard.
+The construction tests needed a wire-only declaration, a trailing byte
+and a too-large event count with an otherwise valid prefix. Four seeds
+were [rechecked](oracle/shared-rechecked.tsv) in five positions because
+the condition with two OR operators is ambiguous in the original output.
+All five runs rejected the changes. The [input hashes](oracle/shared-mutations.json)
+separate the original and strengthened tests. The generated field and
+codec modules reuse the already tested implementations. The new sweeps
+targeted the fixed descriptor and construction operations.
+
+
+The Rust-free replay produced the same consumer SHA-256 and all 59
+passes per target. The shared suite is wired into check.sh. This pass
+ran the focused gate with and without Rust. The earlier full Cargo
+results stand separately. Repository validation again timed out in LLP
+metadata (`2 check(s) failed in 60.01s.`). The four direct commands
+passed with 7 budgets, 22 cap tests, a valid issue format and 2,308
+resolved references with no errors or unchecked entries.

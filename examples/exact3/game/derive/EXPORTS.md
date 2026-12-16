@@ -11,6 +11,7 @@ Keep just one copy of each game/data module if already present.
 |---|---|
 | [shared/gdr_fields.lsrk](shared/gdr_fields.lsrk) | Standalone GdrField, GdrLayout, GdrSlot, GdrCall, GdrValue, GdrResult and GdrAbout. gdr_id, gdr_layout, gdr_slot, gdr_calls, gdr_alt, gdr_planned, gdr_variant, gdr_print and the attribute operations below. |
 | [shared/gdr_codec.lsrk](shared/gdr_codec.lsrk) | gdr_graph, gdr_declare, gdr_encode, gdr_decode, gdr_skip and gdr_evolve. Requires gdr_fields and the three game/data files below. |
+| [shared/gdr_construct.lsrk](shared/gdr_construct.lsrk) | gdr_find, gdr_stage and gdr_retain. Requires gdr_fields, gdr_codec and their dependencies. |
 | [shared/gdr_core.lsrk](shared/gdr_core.lsrk) | gdr_core_fields and gdr_core_register. Requires gdr_fields, gdr_codec and their dependencies. |
 | [vendor/records.lsrk](vendor/records.lsrk), [vendor/shapes.lsrk](vendor/shapes.lsrk), [vendor/values.lsrk](vendor/values.lsrk) | Unmodified game/data shared graph, metadata, cursor and writer providers. Import GdsGraph, GdsStatus and GdsShape from records. |
 
@@ -46,6 +47,52 @@ The two-contact switch adds tag 7 and changes the containing InputKind,
 InputEvent and Pending layouts. Tick and Player retain their own scalar
 Data forms (u64 and u8). Entity retains its hand-written two-u32 record.
 The selectors use exact declared names, including both name overrides.
+
+## Checked construction and ownership
+
+[construct_test.lsrk](shared/construct_test.lsrk) is a complete K client
+with a named game operation. Keep the concrete target and its private
+dispatcher in the consumer. K specializes an operation for each named
+target. A game can give different meanings to two fields with identical
+wire shapes.
+
+1. Pick the registered shape from trusted game state. The same graph
+   can hold many descriptors. gds_shape_find searches by type ID, but
+   retain the actual handles when two versions share an ID. For a
+   field or variant, gdr_find takes the GdrField rows, the successful
+   layout's tags, a parent ordinal and a tag. It returns a direct child
+   ordinal or u32::MAX. It never searches into nested declarations.
+2. Call gdr_stage with the graph, words, shape handle, expected type ID,
+   input and editable scratch events. A wrong or undeclared handle gives
+   code 9 and why 1. The reader must consume one whole value. A failed
+   read may touch scratch. Publish nothing on error.
+3. Apply the defining type's checks while the source is borrowed. The
+   example passes the Inbound topic to a game-specific named operation.
+   The game policy is additional to the stock Inbound decoder. If a
+   custom field can refuse before a later field is read, use gdr_calls
+   and execute the defining operation at its ordinal, preserving its
+   reader position and first error. A post-read predicate cannot
+   reproduce that ordering. Keep custom encode, skip and default
+   operations with the field as well.
+4. For retained structural values, pass the scratch events, used count,
+   original source and a disjoint editable byte pool to gdr_retain. The
+   return is the total required text bytes, or u64::MAX for an invalid
+   prefix or range. Short storage and invalid ranges change neither
+   buffer. On success keep the events and the used pool together.
+   Text offsets now refer to the pool. Scalar and vector elements already
+   reside in the event rows. Publish only after all checks succeed.
+5. For old saves, gdr_evolve consumes the declaration's canonical default
+   stream and retirement list. Decode the resulting prefix against the
+   current handle. gdr_calls action 3 selects the type's own default
+   when executing a typed cursor. The caller supplies canonical default
+   bytes, including nonzero values. A zero-length default and an absent
+   default have distinct encodings.
+
+Run `./check.sh shared` to regenerate and byte-compare the published
+modules, harvest the pinned Rust shapes and test a consumer on all four
+targets. Use `./check.sh shared replay` for the committed corpus without
+Rust. Regeneration is a maintainer check. Vendoring needs only the
+seven K files in the table above.
 
 ## Building the whole derive library
 
