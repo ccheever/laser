@@ -1,7 +1,10 @@
 # Web pages handoff
 
-**Partial port. Update 7 verification in progress.** No source row
-has been promoted. The new work is committed on lane/web-g-pages.
+**Partial port. The Update 7 comparison passed with no new failures.**
+Neither source row could be promoted. Rust services still supply parts
+of both implementations, and the original test suites have failures.
+The head and static changes are committed separately as 34655cbb30
+and 1125f1be9b on lane/web-g-pages.
 
 | Evidence rung | Files | Rust lines |
 |---|---:|---:|
@@ -51,8 +54,10 @@ edit. All four active location tests passed and skipping loc_call failed.
 | Stock dependent | 85 | 6 | 21 | — |
 | Linked dependent | 85 | 6 | 21 | 1,013 |
 | Stock web | 1,034 | 50 | 250 | — |
+| Linked web | 1,034 | 50 | 250 | 12,671 |
 
-The dependent and assigned targets match by binary and failure name.
+Web, the dependent and the assigned targets match by binary and failure
+name. All eight head and native-route module tests passed on both sides.
 The observer collected 4,663 calls and regenerated 170 distinct rows.
 The linked tests reached 51 different pages and dependency exports.
 All 96 helper observations matched. Skipping the helper changed one
@@ -61,11 +66,16 @@ failed their selected tests. First paint and the location overlay repeat
 assigned cases. Traces count one return per entry per test thread except
 in the location overlay where each call is counted.
 
-The full linked web run is pending. Evidence will be replaced on exit.
+The stock run and `./check.sh compare` shared a scratch directory.
+The comparison exited 0. Six synthetic regressions failed the gate as
+expected. The [evidence](evidence.json) records regression_free as true
+and complete as false. The compiler was 3214567e with Rust 1.100.1
+at Exact3 fa6a2bcc. The Rust trees and all test files stayed unchanged
+outside the disposable builds.
 
-The repository command exceeded its 60-second limit three times. Its four
-component commands passed separately, including 22 budget tests and
-2,305 references across 337 LLP documents. See
+The final `npm run check` passed in 32.25 seconds, including 22 budget
+tests and 2,305 references across 337 LLP documents. Three earlier
+attempts exceeded 60 seconds. All four components also passed separately. See
 [the command output](oracle/failures/repository.txt) and
 [the initial mutation misses](oracle/failures/initial-sweep.txt).
 
@@ -78,8 +88,9 @@ component commands passed separately, including 22 budget tests and
   view services. Rust retains proof sequencing and typed reason storage.
 * static_pages.rs needs live and settled markup, original deferred
   diagnostics, census updates and region selection.
-* The reference and linked suites must pass for rung 3. Previous blockers
-  included the root-static Brotli budget, missing esbuild, server startup
-  under offline execution and fixture differences.
+* The reference and linked suites must pass for rung 3. Both builds report
+  `index.html.brotli=3055/3054` at root-static.rs line 251. Other
+  failures include missing esbuild, offline server startup, fixture
+  differences and size assertions. See oracle/failures for excerpts.
 
 See BLOCKERS.md, NOTES.md and AUDIT-RESPONSE.md for details.

@@ -116,7 +116,18 @@ initializer for each expression and testing all gates can do extra work
 relative to short-circuiting in Rust. The bridge is substantial. The
 missing sibling services are listed in [the blocker report](BLOCKERS.md).
 
-## Benchmark and authoring
+## Scale and benchmarking
+
+At 5,000, 20,000 and 40,000 old URLs with the same current keys both
+implementations reported zero losses. At 40,000 keys the K call took
+81.7 ms and the Rust comparison took 30.2 ms. Adding 4,096 new keys
+after 200,000 existing entries, two duplicate checks and one limit
+refusal took 141.3 ms in K and 7.7 ms in Rust. These times include the
+first index build in K. They measure calls on a shared machine under
+load. Use the input sizes and results in evidence.json to reproduce
+the comparison.
+
+### Benchmark and authoring
 
 The [raw baseline](oracle/baseline.txt) measures 11 alternating pairs of
 300,000 fragment id validations over the same 12 strings. Median elapsed
