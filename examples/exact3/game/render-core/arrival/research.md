@@ -77,3 +77,26 @@ peak RSS of 1,982,464, 1,736,704 and 1,703,936 bytes respectively.
 RSS includes runtime and executable pages. These measurements on a
 shared host isolate ordering, exclude producer callbacks and give
 no integrated replacement verdict. Keep the shipping renderer.
+
+## Capture lifetime
+
+The release comparison in oracle/lifecycle.rs imports the original
+test's Stage and uses a producer that re-registers while draining.
+It compares 16 snapshots across normal delivery, cancellation of
+a new wait, a panic during polling and a panic in producer sync.
+Each trace records polls (100 plus token), drops (200 plus token),
+visits (300 plus count), strong reference counts and pending scopes.
+Both runs preserved newly registered callbacks after producer
+unwind, discarded the interrupted drain and released the last
+reference at close. This tests one scope. It does not establish a
+global destructor order across independently retired scopes.
+
+## Limits
+
+The ordered map and linked wait rows moved to K. The wider
+arrival.rs row stays partial while the live Rc objects, foreign
+producer and visitor calls, typed store access and snapshot clones
+still need Rust. The capacity and publication helpers check
+arithmetic. The comparison does not establish panic-side effects
+after overflow of a renderer counter or allocations near the u32
+binding limit. No performance or whole-file replacement claim follows.

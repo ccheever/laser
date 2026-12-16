@@ -10,7 +10,7 @@ group=Path.cwd()
 root=group.parent
 sys.path.insert(0,str(root/'oracle'))
 sys.path.insert(0,str(root/'oracle/adapter'))
-import join, overlay, report, witness
+import join, overlay, report, witness, lifecycle
 from imports import verify_base
 
 target=Path(os.environ['CARGO_TARGET_DIR']).resolve()
@@ -28,6 +28,8 @@ def run(*args,cwd=work,label=None,suite=False):
         p=subprocess.run(cmd,cwd=cwd,stdout=out,stderr=subprocess.STDOUT)
     output=log.read_text()
     commands.append(dict(command=short,exit=p.returncode))
+    if suite:
+        assert bool(p.returncode)==(' ... FAILED' in output),output[-1600:]
     if p.returncode and not suite:
         raise SystemExit(short+'\n'+output[-3000:])
     return output
@@ -44,6 +46,7 @@ print('Testing adapter',flush=True)
 run(*cargo,*suites,cwd=tree/'game',label='adapter.log',suite=True)
 report.compare(work)
 witness.check(work)
+lifecycle.check(work,rust,tree,target,Path(os.environ['CARGO_TARGET_DIR']))
 print('Testing exhaustive shelf laws',flush=True)
 slow=run(*cargo,'-p','exact-game-render-core','--test','suite','shelf_ready::','--','--ignored',
          '--nocapture','--test-threads=1',cwd=tree/'game',label='shelf-laws.log')

@@ -57,6 +57,8 @@ def publish(work):
     result['archive_sha256']=hashlib.sha256((work/'libjoined.a').read_bytes()).hexdigest()
     result['joined_sha256']=hashlib.sha256((work/'joined.lsrk').read_bytes()).hexdigest()
     result['refused_bypasses']=json.loads((work/'calls.json').read_text())
+    assert (work/'joined.trace').read_bytes()==(work/'stock.trace').read_bytes()==Path('oracle/lifecycle.txt').read_bytes()
+    result['closure_trace_rows']=len((work/'joined.trace').read_text().splitlines())
     result['commands']=json.loads((work/'commands.json').read_text())
     for target in ['native64','wasm32']:
         stats=json.loads((work/(target+'.json')).read_text())
