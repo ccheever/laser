@@ -87,6 +87,7 @@ pub fn test_gc_views_key_claims() -> bool:
 	facets no_gc, fuel
 	var layer: GcViewsLayer=GcViewsLayer()
 	var dst: FixedArray[u8, 3]=fixed_new()
+	if layer.drain(behavior: 0)!=1: return false
 	var removed: FixedArray[u32, 1]=fixed_new()
 	var report: FixedArray[u64, 4]=fixed_new()
 	if layer.instance(namespace: 1, index: 0, look: 3, epoch: 0, serial: 1, key: b"x", edit canonical: dst.as_mut_slice())!=0: return false
@@ -102,6 +103,7 @@ pub fn test_gc_views_key_claims() -> bool:
 	if layer.instance(namespace: 0, index: 0, look: 4, epoch: 6, serial: 2, key: b"abc", edit canonical: dst.as_mut_slice())!=5: return false
 	if layer.instance(namespace: 0, index: 0, look: 4, epoch: 7, serial: 2, key: b"x", edit canonical: dst.as_mut_slice())!=4: return false
 	if not layer.finish(serial: 2, edit removed: removed.as_mut_slice(), edit report: report.as_mut_slice()): return false
+	if layer.resident()!=4: return false
 	if layer.instance(namespace: 0, index: 0, look: 3, epoch: 8, serial: 3, key: b"x", edit canonical: dst.as_mut_slice())!=8: return false
 	if layer.instance(namespace: 1, index: 0, look: 3, epoch: 9, serial: 3, key: b"x", edit canonical: dst.as_mut_slice())!=9: return false
 	if layer.instance(namespace: 0, index: 0, look: 4, epoch: 10, serial: 3, key: b"abc", edit canonical: dst.as_mut_slice())!=5: return false

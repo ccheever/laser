@@ -12,7 +12,7 @@ def build(name, owner):
     path = root / (name + ".lsrk")
     text = path.read_text().splitlines(keepends=True)
     deps = [root.parent / "shared" / line.split('"')[1] for line in text if line.startswith("from ")]
-    if name == "scene": deps[:0] = [root.parent / "shared" / f for f in ("arguments.lsrk","calls.lsrk")]
+    if name == "scene": deps[:0] = [root.parent / "shared" / f for f in ("arguments.lsrk",)]
     body = "".join(internal(p) for p in deps) + "".join(line for line in text if not line.startswith("from "))
     Path(path.name).write_text(body)
     subprocess.run([os.environ["LASER"],"build",path.name,"--owner",owner,"--lean","--release",

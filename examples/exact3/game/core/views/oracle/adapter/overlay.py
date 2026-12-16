@@ -67,6 +67,7 @@ impl Sim {
     #[doc(hidden)]
     pub fn views_bind(&mut self, view: fn(&Read, &mut ViewTick)) {
         self.calls.view = view;
+        self.calls.present = Self::views_scene_present;
     }
 }
 """)

@@ -98,6 +98,16 @@ to consumers. Please expose those loans from the common Looks owner.
   express arbitrary calls to Read, game-defined rig mutation or unwind.
   Please keep the retained camera across a failed callback.
 
+* For src/sim/presentation.rs the resize Scene now dispatches both
+  present passes through gc_calls_present. The published tag 4 only
+  handles a world with no declarations. Field needs the same live
+  GcGameCalls, rows and arguments as setup and tick, plus a separate
+  proof frame. Please expose the actual History root and a detached
+  Frames loan. A locally reconstructed Field would miss the game's
+  real updates. Other games need their own typed producers and scope
+  effects, including refusal and panic state. The proof, pending
+  breaks and bake requests above still apply.
+
 ## Compiler 335a4d45
 
 World's two dense declarations are distinct again. Both participate

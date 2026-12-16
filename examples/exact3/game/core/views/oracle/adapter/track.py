@@ -69,6 +69,7 @@ substitutions = {
     "layer_read": "arg_words[0] ^= 1;",
     "gc_owner_ordered_ordinal": "out_ret ^= 1;",
     "scene_resize": "arg_result[2] ^= 1;",
+    "scene_present": "return Ok(3);",
 }
 labels = []
 repeated = 0

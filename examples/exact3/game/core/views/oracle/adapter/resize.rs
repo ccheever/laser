@@ -18,10 +18,14 @@ impl Sim {
 pub fn run() {
     check(false);
     assert!(std::panic::catch_unwind(|| check(true)).is_err());
-    let sim = Sim::new::<Scene>((), 0, Identity::default()).unwrap();
+    let mut sim = Sim::new::<Scene>((), 0, Identity::default()).unwrap();
     let mut v = View::default().with_anchor("edge", Rect { x: 3., ..Rect::default() })
         .with_safe_area(Insets { top: 4., ..Insets::default() });
     let settings = Settings::default();
+    let present = sim.present(&settings);
+    assert_eq!((present.added, present.changed, present.removed), (0,0,0));
+    assert!(sim.present_all(&settings).is_ok());
+    assert_eq!(sim.looks().len(),0);
     for i in 0..3 {
         v.resize(Size { width: 100. + i as f32, height: 80. }, 1.);
         let report = sim.view(&mut v, &settings);

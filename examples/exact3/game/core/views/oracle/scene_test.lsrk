@@ -14,3 +14,8 @@ pub fn test_gc_views_resize() -> bool:
 	if view.resize(anchor: true, edge: f32_to_bits(3.0), top: f32_to_bits(5.0), edit result: r.as_mut_slice())!=2 or r[1]!=123: return false
 	if view.resize(anchor: true, edge: f32_to_bits(3.0), top: f32_to_bits(4.0), edit result: r.as_mut_slice())!=1: return false
 	return r[0]==0 and r[1]==7 and r[2]==1094713344 and r[3]==1
+
+pub fn test_gc_views_scene_proof() -> bool:
+	facets no_gc, fuel
+	var scene: GcViewsScene=GcViewsScene()
+	return scene.present()==1 and scene.present()==1
