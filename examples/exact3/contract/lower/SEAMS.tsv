@@ -50,6 +50,7 @@ Lowerer element targets and control roles	payload	contract/lower/src/attrs.rs,co
 Sites	storage	contract/cli/src/map.rs,contract/cli/src/omitted_sites.rs,contract/cli/src/selection_sites.rs,contract/cli/src/style_sites.rs,contract/cli/src/surface.rs	2116	published
 Design package and override materialization	callback	contract/lower/src/params.rs,contract/lower/src/theme/bind.rs,contract/lower/src/theme/packages.rs	1994	adopted
 rows::Row	payload	contract/cli/tests/it/forma_rows_bound.rs,contract/cli/tests/it/forma_rows_check.rs,contract/cli/tests/it/forma_rows_shorthand.rs,contract/cli/tests/it/forma_rows_style.rs	1946	published
+Forma role vocabulary	map	session/src/paint_requests.rs,session/src/edit.rs	1797	published
 Lowerer icon names, used sources and refused targets	map	contract/lower/src/bundled.rs,contract/lower/src/icon_svg.rs,contract/lower/src/icons.rs	1641	published
 Lowerer asset reads and output publication	callback	contract/lower/src/bundled.rs,contract/lower/src/fonts.rs,contract/lower/src/icons.rs,contract/lower/src/sounds.rs	1557	published
 Paged Plan string identity	payload	contract/lower/src/bundled.rs,contract/lower/src/fonts.rs,contract/lower/src/icons.rs,contract/lower/src/sounds.rs	1557	open
@@ -77,6 +78,7 @@ Lowerer dataset plan writers	callback	contract/lower/src/dataset.rs	761	publishe
 Style property and motion parser	callback	contract/lower/src/dataset.rs	761	adopted
 params::Resolver	map	contract/cli/tests/it/forma_set_param.rs	717	published
 Lowerer vocabulary hints and tag naming	callback	contract/lower/src/style_hosts.rs,contract/lower/src/vocab.rs	693	published
+AttrTarget	payload	semantics/difftest/src/types.rs	679	published
 LowerCx.scale_declared and by_column	storage	contract/lower/src/scale.rs,contract/lower/src/theme/bind.rs	668	published
 Lowerer keyframes and motion names	map	contract/lower/src/motion.rs	506	published
 motion token substitution visitor	callback	contract/lower/src/motion.rs	506	published

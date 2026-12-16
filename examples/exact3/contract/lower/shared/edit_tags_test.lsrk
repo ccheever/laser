@@ -1,0 +1,32 @@
+from "types.lsrk" import ClAttrTarget
+from "edit_tags.lsrk" import cl_edit_attr, cl_edit_handler, cl_edit_style, cl_edit_tag, cl_edit_descriptor
+
+pub fn test_cl_edit_handlers() -> bool:
+  facets fuel
+  let none: u32=4294967295
+  var dst: FixedArray[u8,32]=fixed_new()
+  let target=cl_edit_attr(name: b"press")
+  if target.tag!=3 or target.payload==none or not cl_edit_handler(name: b"press"): return false
+  if cl_edit_descriptor(ordinal: target.payload, edit dst: dst.as_mut_slice().take_mut(5))!=none: return false
+  if cl_edit_descriptor(ordinal: target.payload, edit dst: dst.as_mut_slice().take_mut(6))!=6: return false
+  if not dst.as_slice().eq_at(0,b"\x03press"): return false
+  let id=cl_edit_attr(name: b"testId")
+  if id.tag!=1 or cl_edit_handler(name: b"testId"): return false
+  if cl_edit_descriptor(ordinal: id.payload, edit dst: dst.as_mut_slice())!=3 or not dst.as_slice().eq_at(0,b"\x01\x0b\x00"): return false
+  if cl_edit_handler(name: b"onPress") or cl_edit_handler(name: b":active press"): return false
+  let unknown=cl_edit_attr(name: b"\xff")
+  return unknown.tag==none and unknown.payload==none and not cl_edit_handler(name: b"\xff")
+
+pub fn test_cl_edit_style_tags() -> bool:
+  facets fuel
+  let none: u32=4294967295
+  var dst: FixedArray[u8,32]=fixed_new()
+  if not cl_edit_style(name: b"color") or not cl_edit_style(name: b":active color"): return false
+  if cl_edit_style(name: b"press") or cl_edit_style(name: b"testId") or cl_edit_style(name: b"\xff"): return false
+  let color=cl_edit_attr(name: b"color")
+  if color.tag!=0 or color.payload==none: return false
+  if cl_edit_descriptor(ordinal: color.payload, edit dst: dst.as_mut_slice())!=2 or not dst.as_slice().eq_at(0,b"\x00\x4b"): return false
+  let button=cl_edit_tag(name: b"button")
+  if button==none or cl_edit_tag(name: b"BUTTON")!=none or cl_edit_tag(name: b"\xff")!=none: return false
+  if cl_edit_descriptor(ordinal: button, edit dst: dst.as_mut_slice())!=22: return false
+  return dst.as_slice().eq_at(0,b"\x06\xff\xff\x01\x01\x44\x06center\x15\x00\x06button")

@@ -1,0 +1,40 @@
+from "forma_roles.lsrk" import ClFormaRoleIndex, cl_forma_role_open, cl_forma_role_size, cl_forma_role_bytes, cl_forma_role_bind, cl_forma_role_find, cl_forma_role_drop
+
+pub fn test_cl_forma_role_table() -> bool:
+  facets fuel
+  var dst: FixedArray[u8,751]=fixed_new()
+  if cl_forma_role_size()!=750: return false
+  for i in 0..<751: dst[i]=255
+  for i in 0..<750:
+    if cl_forma_role_bytes(edit dst: dst.as_mut_slice().take_mut(i))!=4294967295 or dst[0]!=255: return false
+  if cl_forma_role_bytes(edit dst: dst.as_mut_slice().take_mut(750))!=750 or dst[750]!=255: return false
+  var at: u32=0
+  var hash: u32=2166136261
+  for i in 0..<750: hash=(hash^as_u32(dst[i]))*%16777619
+  for i in 0..<44:
+    if at>745: return false
+    let size=dst.as_slice().read_u32_le(at+1)
+    if size==0 or size>745-at: return false
+    let c=dst[at+5]
+    if dst[at]>1 or (dst[at]==1)!=(c>=65 and c<=90): return false
+    at+=5+size
+  return at==750 and hash==3780609726 and dst.as_slice().eq_at(5,b"Canvas") and dst.as_slice().eq_at(744,b"symbol")
+
+pub fn test_cl_forma_role_snapshot() -> bool:
+  let generation: u64=4294967299
+  var index=cl_forma_role_open(generation:, design: 0)
+  if cl_forma_role_find(index:, generation:, design: 0)!=0: return false
+  if cl_forma_role_bind(edit index:, generation: 3, design: 0, names: 1, declarations: 0, words: 0): return false
+  if cl_forma_role_bind(edit index:, generation:, design: 1, names: 1, declarations: 0, words: 0): return false
+  if cl_forma_role_bind(edit index:, generation:, design: 0, names: 0, declarations: 0, words: 0): return false
+  if cl_forma_role_bind(edit index:, generation:, design: 0, names: 1, declarations: 2, words: 15): return false
+  if cl_forma_role_bind(edit index:, generation:, design: 0, names: 1, declarations: 4294967295, words: 4294967295): return false
+  if not cl_forma_role_bind(edit index:, generation:, design: 0, names: 7, declarations: 2, words: 16): return false
+  if cl_forma_role_bind(edit index:, generation:, design: 0, names: 2, declarations: 0, words: 0): return false
+  if cl_forma_role_find(index:, generation: 3, design: 0)!=0 or cl_forma_role_find(index:, generation:, design: 1)!=0: return false
+  if cl_forma_role_drop(edit index:, generation: 3, design: 0)!=0 or cl_forma_role_drop(edit index:, generation:, design: 1)!=0: return false
+  if cl_forma_role_find(index:, generation:, design: 0)!=7 or index.declarations!=2: return false
+  if cl_forma_role_drop(edit index:, generation:, design: 0)!=7 or index.names!=0 or index.declarations!=0 or index.design!=4294967295: return false
+  if cl_forma_role_bind(edit index:, generation:, design: 4294967295, names: 1, declarations: 0, words: 0): return false
+  var empty=cl_forma_role_open(generation: 4, design: 3)
+  return cl_forma_role_bind(edit index: empty, generation: 4, design: 3, names: 1, declarations: 0, words: 0)

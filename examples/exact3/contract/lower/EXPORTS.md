@@ -6,12 +6,51 @@
 |---|---|---|
 | contract/cli | Plan lowering | [shared/cli_result.lsrk](shared/cli_result.lsrk) with [cli_plan](shared/cli_plan.lsrk) and [cli_app](shared/cli_app.lsrk). At phase 13 use cl_cli_build_begin for apps, wrappers, assertions or route pages. Complete the checked operations, admit and encode the builder, then call cl_cli_build_publish. It sends cl_cli_plan_reply through cl_cli_app_reply. Read the byte range with cl_cli_result_find. |
 | contract/cli | Sites | [shared/cli_sites.lsrk](shared/cli_sites.lsrk) with sites_ops and document. Begin the mapped lease with cl_cli_sites_begin. Use cl_cli_sites_node, cl_cli_sites_style and cl_cli_sites_link for source identifiers, provenance and folded tokens (link kind 10). cl_cli_build_publish seals it. Use cl_cli_sites_find and cl_cli_sites_lookup on that generation and plan. |
+| session | Forma role vocabulary | Vendor [shared/forma_roles.lsrk](shared/forma_roles.lsrk) alone. Use cl_forma_role_bytes with forma_edit_names and forma_edit_resolve. Retain the completed index with ClFormaRoleIndex. |
+| semantics/difftest | AttrTarget | Vendor [shared/edit_tags.lsrk](shared/edit_tags.lsrk), types.lsrk and the generated edit_ops.lsrk. Use cl_edit_attr, cl_edit_handler, cl_edit_style, cl_edit_tag and cl_edit_descriptor. |
 
 See [phase 13](#phase-13-with-a-checked-file-and-a-private-plan-builder)
 for the sibling modules and body requests. The caller supplies live
 declarations, lowered bodies and source spans. A completed plan and
 its mapped lease must share a generation. Do not send a second reply
 after publication.
+
+### Session role table and snapshot
+
+Import ClFormaRoleIndex, cl_forma_role_size, cl_forma_role_bytes,
+cl_forma_role_open, cl_forma_role_bind, cl_forma_role_find and
+cl_forma_role_drop. Lend cl_forma_role_size() bytes. A short loan
+returns 4294967295 without writing. The 750-byte table has 44 entries
+in kernel schema order. Each has a one-byte system flag, four-byte
+little-endian UTF-8 length and that many name bytes. There is no header
+or separator. Keep the initialized prefix with the parse, head buckets
+and row storage. Pass these exact role bytes to both Forma operations.
+
+Open one index per live design generation. After forma_edit_names,
+bind the result count with the actual row capacity in u32 words and
+the nonzero names handle used by SesDesign. Each declaration uses
+eight words. Retain the index with the design snapshot. Resolve only
+after cl_forma_role_find returns the same nonzero handle, using the
+initialized row prefix. On replacement, barrier or release call
+cl_forma_role_drop, release the returned owner once, and discard the
+index. A stale release returns zero. The session owns the path, the
+host and the declaration storage.
+
+### Difftest tag lookup
+
+Run `python3 -B oracle/consumer_services.py DEST` from contract/lower.
+Copy the three files edit_tags.lsrk, edit_ops.lsrk and types.lsrk from
+DEST as siblings. The generator selects the production tag functions,
+including the state-prefix parser and the style catalogue. Import
+ClAttrTarget from types.lsrk. cl_edit_attr looks up the original
+attribute name. Both tag and payload are 4294967295 on a miss.
+A handler has tag 3. cl_edit_handler performs that check directly.
+Keep the separate testId condition in the difftest visitor.
+cl_edit_style strips a recognized state prefix for the style predicate
+passed to the checker. cl_edit_tag looks up an element name. To read
+the catalogue bytes, pass a present attribute payload or element tag
+ordinal to cl_edit_descriptor with 512 writable bytes. See the
+[tag descriptor format](tags/README.md).
 
 ## Expression occurrences
 

@@ -1,0 +1,29 @@
+from "types.lsrk" import ClAttrTarget
+from "edit_ops.lsrk" import cl_tags_attr, cl_tags_kind, cl_tags_tag, cl_tags_style, cl_tags_entry
+
+// Keep the full attribute name for this lookup. Only the style
+// predicate strips a recognized state prefix.
+pub fn cl_edit_attr(name: Slice[u8]) -> ClAttrTarget:
+  facets no_gc, fuel
+  let id=cl_tags_attr(name)
+  return ClAttrTarget(tag: cl_tags_kind(id), payload: id)
+
+pub fn cl_edit_handler(name: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  let target=cl_edit_attr(name:)
+  return target.tag==3
+
+pub fn cl_edit_style(name: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  return cl_tags_style(name)
+
+pub fn cl_edit_tag(name: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  return cl_tags_tag(name)
+
+// Use the ordinal from cl_edit_attr.payload or cl_edit_tag. A short
+// buffer or an unknown ordinal returns the reserved absent handle.
+pub fn cl_edit_descriptor(ordinal: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  requires ordinal<4294967295
+  return cl_tags_entry(ordinal:, edit dst:)

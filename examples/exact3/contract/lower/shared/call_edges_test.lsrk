@@ -44,8 +44,15 @@ pub fn test_cl_call_rollback() -> bool:
   let second=cl_occ_add(edit rows: visits, generation: 4, node: 1, parent: occurrence, scope: 0)
   let other=cl_occ_add(edit rows: visits, generation: 4, node: 1, parent: none, scope: 0)
   let nested=cl_occ_add(edit rows: visits, generation: 4, node: 1, parent: occurrence, scope: 1)
+  // A refused child cannot remove the prior call's argument, even
+  // if the new run fails after appending a valid first argument.
+  let saved=cl_occ_add(edit rows: visits, generation: 4, node: 5, parent: none, scope: 0)
+  if not cl_occ_resolve(edit rows: visits, generation: 4, scope: 0, id: saved, kind: 1, target: 3, type_id: 0): return false
+  var prefix: FixedArray[u32,1]=fixed_new()
+  prefix[0]=cl_occ_add(edit rows: visits, generation: 4, node: 7, parent: saved, scope: 0)
+  if cl_call_publish(edit calls:, edit edges:, limit: 1, visits:, generation: 4, body: 0, scope: 0, occurrence: saved, span: 12, formals: formals.as_slice().take(1), actuals: prefix.as_slice())!=0: return false
   for i in 0..<9:
-    var limit: u32=2
+    var limit: u32=3
     var count: u32=2
     var generation: u64=4
     formals[1]=7
@@ -61,7 +68,7 @@ pub fn test_cl_call_rollback() -> bool:
     if i==7: generation=3
     let id=cl_call_publish(edit calls:, edit edges:, limit:, visits:, generation:, body: 0, scope: 0, occurrence:, span: 0, formals: formals.as_slice().take(count), actuals: actuals.as_slice())
     if i<8:
-      if id!=none or calls.len!=0 or edges.len!=0: return false
-    else if id!=0 or calls.len!=1 or edges.len!=2:
+      if id!=none or calls.len!=1 or edges.len!=1 or edges.at(0).occurrence!=prefix[0]: return false
+    else if id!=1 or calls.len!=2 or edges.len!=3:
       return false
   return true

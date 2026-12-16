@@ -363,7 +363,8 @@ CHECKED_MODULES = ['contract/syntax/shared/'+name for name in ('document','expan
 
 # These services can test a short output limit directly, without
 # injecting a failed push into the source in service_faults.py.
-JOB_LIMITS = {'instance_parts':2,'call_edges':3,'scan_rows':2,'term_findings':1}
+JOB_LIMITS = {'instance_parts':2,'call_edges':3,'scan_rows':2,'term_findings':1,
+              'forma_roles':2,'edit_tags':1}
 
 
 def verify_sweep_inputs(src, work):
@@ -421,6 +422,8 @@ def check_vocabulary_render(run, src, work, laser):
 
 
 def shared_checks(run, src, work, laser):
+    from consumer_services import stage_consumers
+    stage_consumers(src,work)
     for key in [*CHECKED_MODULES, 'contract/syntax/shared/action_kernel']:
         module=src/'vendor'/(key+'.lsrk')
         shutil.copyfile(module,work/('syntax_equality.lsrk' if module.stem=='equality' else module.name))

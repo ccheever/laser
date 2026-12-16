@@ -1,0 +1,16 @@
+from "forma_roles.lsrk" import ClFormaRoleIndex, cl_forma_role_open, cl_forma_role_bind, cl_forma_role_bytes
+
+@export_abi
+pub fn cl_forma_roles_guard(op, value: u32) -> bool:
+  var index=cl_forma_role_open(generation: 1, design: 0)
+  if op==0:
+    index=cl_forma_role_open(generation: 1, design: value)
+    return index.design==0
+  return not cl_forma_role_bind(edit index:, generation: 1, design: 0, names: value, declarations: 0, words: 0)
+
+@export_abi
+pub fn cl_forma_roles_capacity() -> bool:
+  facets fuel
+  var dst: FixedArray[u8,749]=fixed_new()
+  dst[0]=42
+  return cl_forma_role_bytes(edit dst: dst.as_mut_slice())==4294967295 and dst[0]==42

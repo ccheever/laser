@@ -10,6 +10,7 @@ pub fn test_cl_instance_repeated() -> bool:
   var parts: Arena[ClControlPart]=arena_new(0)
   var frames: Arena[ClTargetFrame]=arena_new(0)
   var scope=cl_target_begin(generation: 11, builder: 0)
+  if cl_instance_part_find(rows:, generation: 11, builder: 0, frame: 0)!=none: return false
   var pending: FixedArray[u32,4]=fixed_new()
   pending[0]=23
   pending[1]=7
@@ -57,6 +58,8 @@ pub fn test_cl_instance_refusals() -> bool:
   pending[2]=5
   pending[3]=6
   var scope=cl_target_begin(generation: 3, builder: 9)
+  let bad=ClElementScope(generation: 3, builder: 9, active: 0, count: 0)
+  if cl_instance_part(edit rows:, limit: 1, scope: bad, frames:, generation: 3, builder: 9, frame: 0, component: 0, use_site: none, node: 1, native: false, reason: none, parts:, edit pending: pending.as_mut_slice())!=none: return false
   if cl_target_enter(edit scope:, edit frames:, generation: 3, builder: 9, parent: none, element: 2, instance: 0, fonts: none, typing: ClTyping(scope: 1, shapes: 1), tag: 8, control: none, first: 0, count: 0)!=0: return false
   for i in 0..<9:
     var live=scope
@@ -76,4 +79,11 @@ pub fn test_cl_instance_refusals() -> bool:
       if id!=0 or pending[0]!=5 or rows.at(0).use_site!=none or rows.at(0).decision.part!=none: return false
     else if id!=none or rows.len!=1:
       return false
-  return true
+  let next=cl_target_enter(edit scope:, edit frames:, generation: 3, builder: 9, parent: 0, element: 3, instance: 1, fonts: none, typing: ClTyping(scope: 1, shapes: 1), tag: 8, control: none, first: 0, count: 0)
+  if next!=1: return false
+  for i in 0..<2:
+    var live=scope
+    if i==0: live.generation=4
+    if i==1: live.builder=10
+    if cl_instance_part(edit rows:, limit: 2, scope: live, frames:, generation: live.generation, builder: live.builder, frame: 1, component: 1, use_site: 1, node: 5, native: false, reason: none, parts:, edit pending: pending.as_mut_slice().take_mut(2))!=none: return false
+  return rows.len==1 and pending[0]==5

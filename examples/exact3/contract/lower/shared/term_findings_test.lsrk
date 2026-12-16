@@ -26,7 +26,12 @@ pub fn test_cl_findings_batch() -> bool:
   if cl_findings_write(findings: rows, cells:, messages:, generation: 3, first: 1, edit sites: sites.as_mut_slice().take_mut(5))!=0: return false
   if sites[0]!=1 or sites[1]!=8 or sites[2]!=11 or sites[3]!=0 or sites[4]!=20: return false
   if cl_findings_write(findings: rows, cells:, messages:, generation: 3, first: 2, edit sites: sites.as_mut_slice().take_mut(1))!=0: return false
-  return sites[0]==0 and sites[1]==8
+  if sites[0]!=0 or sites[1]!=8: return false
+  // The maximum site ID is in range. A handler can end precisely
+  // at the last available payload cell.
+  if not rows.push(ClTermFinding(site: ClTermSite(tag: 3, payload: 1), message: 0)): return false
+  if cl_findings_write(findings: rows, cells:, messages:, generation: 3, first: 2, edit sites: sites.as_mut_slice())!=0: return false
+  return sites[0]==1 and sites[1]==3 and sites[2]==4294967295 and sites[3]==11 and sites[4]==20
 
 pub fn test_cl_findings_refusals() -> bool:
   facets fuel
