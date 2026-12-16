@@ -319,6 +319,9 @@ fn main() {
     if std::env::args().nth(1).as_deref() == Some("fuzz") {
         return fuzz();
     }
+    if std::env::args().nth(1).as_deref() == Some("trace") {
+        return generated_traces();
+    }
     for s in ["a:1:2", "x:4"] {
         let p = ffi::ses_lookup(s.as_bytes()).unwrap();
         let r = position(s).unwrap();
@@ -427,6 +430,7 @@ fn studio_cases() {
     }
 }
 
+use ffi as k;
 mod trace;
 
 fn styles() {
@@ -644,4 +648,88 @@ fn lookup_cases() {
             ])
         );
     }
+}
+
+fn generated_traces() {
+    use exact_style_api::*;
+    let mut x = 0x25fd2356u32;
+    let mut seen = 0;
+    let app = Path::new(".");
+    let mut dst = vec![0; 4096];
+    for i in 0..std::env::args()
+        .nth(2)
+        .map_or(1_000_000, |s| s.parse().unwrap())
+    {
+        x ^= x << 13;
+        x ^= x >> 17;
+        x ^= x << 5;
+        let name = ["", "\n", "a\0b", "π", "text_color", "💡", "abc\r\n"][x as usize % 7];
+        let range = || StyleRange {
+            file: name.into(),
+            line: x,
+            col: !x,
+            start: 0,
+            end: 0,
+            end_line: x,
+            end_col: !x,
+        };
+        let mut origin = match x % 4 {
+            0 => StyleOrigin::Inherited {
+                node: x,
+                property: name.into(),
+            },
+            1 => StyleOrigin::Shared {
+                declaration: range(),
+                applying: range(),
+            },
+            2 => StyleOrigin::ComponentDefault { range: range() },
+            _ => StyleOrigin::Authored { range: range() },
+        };
+        for _ in 0..(x >> 12) % 5 {
+            origin = StyleOrigin::Token {
+                name: name.into(),
+                binding: Box::new(origin),
+                links: vec![],
+            };
+        }
+        let selection = (x & 64 != 0).then(|| SelectedDeclaration {
+            candidates: vec![range(), range()],
+            winner: if x & 8 == 0 {
+                None
+            } else {
+                Some((x & 1) as usize)
+            },
+            inputs: vec![
+                SelectionInput::Condition {
+                    value: x & 1 != 0,
+                    reads: vec![name.into()],
+                },
+                SelectionInput::State {
+                    name: name.into(),
+                    value: x & 2 != 0,
+                    reads: vec![],
+                },
+                SelectionInput::Mode {
+                    axis: "axis".into(),
+                    value: name.into(),
+                },
+            ],
+        });
+        let rows = vec![StyleValue {
+            node: x,
+            property: name.into(),
+            value: name.into(),
+            origin,
+            selection,
+        }];
+        let data = trace::project(&rows, app, None).unwrap();
+        let n = ffi::ses_style_read(&data, &mut dst).unwrap();
+        let expected = text(&rows, app).unwrap();
+        assert!(
+            n >= 0 && &dst[..n as usize] == expected.as_bytes(),
+            "case {i} input {data:?}"
+        );
+        seen += 1;
+    }
+    println!("{seen}");
 }

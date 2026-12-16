@@ -137,6 +137,13 @@ def style(s):
         let refusal=inspect_string(|dst|k::ses_inspect_property(property.as_bytes(),dst));
         if !refusal.is_empty(){return Err(explained(ids::SESSION_NO_TARGET,refusal));}
 """)
+    s=s.replace("    match host {", "    let route=k::ses_inspect_trace_route(host.is_some(),subject.selected.is_some()).unwrap();\n    match host {")
+    s=s.replace("None if subject.selected.is_some()", "None if route==1")
+    s=replace(s,"        let value = trace","        let text = text(", """
+        let view=k::ses_inspect_trace_value(trace.is_empty(),why).unwrap();
+        if view<0 { return Err(internal(&inspect_string(|dst|k::ses_inspect_trace_error(view,dst)))); }
+        let value=trace[0].value.clone();
+""").replace("let result = if why", "let result = if view==1")
     return replace(s,'fn range(','pub(super) fn read_trace',code("style").replace('mod trace;', '#[path="trace.rs"] mod trace;'))
 
 

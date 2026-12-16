@@ -1,5 +1,6 @@
 // Project borrowed host types to the K reader. Supply the source as bytes
 // so only K can select the token's spelling and validate the range.
+use super::k;
 use exact_style_api::*;
 use std::path::Path;
 
@@ -21,26 +22,67 @@ impl Loan {
         self.word(r.col);
     }
     fn origin(&mut self, origin: &StyleOrigin, app: &Path) -> Result<(), String> {
-        match origin {
-            StyleOrigin::Authored { range } => {
-                self.0.push(0);
-                self.range(range);
+        let mut tags = Vec::new();
+        let mut nodes = Vec::new();
+        let mut current = origin;
+        loop {
+            let origin = current;
+            nodes.push(origin);
+            tags.push(match origin {
+                StyleOrigin::Authored { .. } => 0,
+                StyleOrigin::Shared { .. } => 1,
+                StyleOrigin::Token { .. } => 2,
+                StyleOrigin::Omitted { .. } => 3,
+                StyleOrigin::ComponentDefault { .. } => 4,
+                StyleOrigin::Inherited { .. } => 5,
+                StyleOrigin::Default { .. } => 6,
+            });
+            self.0.push(*tags.last().unwrap());
+            match origin {
+                StyleOrigin::Authored { range } => {
+                    self.range(range);
+                }
+                StyleOrigin::Shared {
+                    declaration,
+                    applying,
+                } => {
+                    self.range(declaration);
+                    self.range(applying);
+                }
+                StyleOrigin::Token { binding, .. } => {
+                    current = binding;
+                    continue;
+                }
+                StyleOrigin::Omitted { record, default } => {
+                    self.string(&record.token);
+                    self.range(&record.applying);
+                    self.range(&record.alias);
+                    self.string(&record.dial);
+                    self.string(&record.kind);
+                    self.string(&record.value);
+                    self.range(&record.declaration);
+                    current = default;
+                    continue;
+                }
+                StyleOrigin::ComponentDefault { range } => {
+                    self.range(range);
+                }
+                StyleOrigin::Inherited { node, property } => {
+                    self.word(*node);
+                    self.string(property);
+                }
+                StyleOrigin::Default { owner } => {
+                    self.0.push(*owner as u8);
+                }
             }
-            StyleOrigin::Shared {
-                declaration,
-                applying,
-            } => {
-                self.0.push(1);
-                self.range(declaration);
-                self.range(applying);
-            }
-            StyleOrigin::Token {
-                name,
-                binding,
-                links,
-            } => {
-                self.0.push(2);
-                self.origin(binding, app)?;
+
+            break;
+        }
+        let mut order = vec![0; tags.len()];
+        let n = k::ses_inspect_visit(&tags, &mut order).unwrap();
+        assert!(n >= 0);
+        for &index in &order[..n as usize] {
+            if let StyleOrigin::Token { name, links, .. } = nodes[index as usize] {
                 self.string(name);
                 self.len(links.len());
                 for r in links {
@@ -54,30 +96,6 @@ impl Loan {
                     self.string(&source);
                     self.range(r);
                 }
-            }
-            StyleOrigin::Omitted { record, default } => {
-                self.0.push(3);
-                self.string(&record.token);
-                self.range(&record.applying);
-                self.range(&record.alias);
-                self.string(&record.dial);
-                self.string(&record.kind);
-                self.string(&record.value);
-                self.range(&record.declaration);
-                self.origin(default, app)?;
-            }
-            StyleOrigin::ComponentDefault { range } => {
-                self.0.push(4);
-                self.range(range);
-            }
-            StyleOrigin::Inherited { node, property } => {
-                self.0.push(5);
-                self.word(*node);
-                self.string(property);
-            }
-            StyleOrigin::Default { owner } => {
-                self.0.push(6);
-                self.0.push(*owner as u8);
             }
         }
         Ok(())

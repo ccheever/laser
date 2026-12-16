@@ -237,3 +237,37 @@ pub fn ses_inspect_trace_error(status: i64, edit dst: Slice[u8]) -> i64:
 	if status==-4: return host_copy(s: b"token source has no name; rebuild development sites", edit dst:)
 	if status==-5: return host_copy(s: b"the style reader returned no record", edit dst:)
 	return -2
+
+// Project the borrowed host enums in encounter order. Enter each origin
+// before its child. Token file reads must run after that child, since the
+// first bad file determines the CLI refusal.
+record SesInspectVisit:
+	index: u32
+
+@export_abi
+pub fn ses_inspect_visit(tags: Slice[u8], edit order: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if tags.len==0: return -2
+	var pending: Arena[SesInspectVisit]=arena_new(0)
+	for i in 0..<tags.len:
+		let tag=tags[i]
+		if tag>6: return -2
+		if (tag==2 or tag==3)!=(i+1<tags.len): return -2
+		if tag==2:
+			if not pending.push(SesInspectVisit(index: i)): return -1
+	if order.len<pending.len: return -1
+	for i in 0..<pending.len:
+		order[i]=pending.at(pending.len-1-i).index
+	return as_i64(pending.len)
+
+@export_abi
+pub fn ses_inspect_trace_route(hosted, selected: bool) -> u32:
+	if hosted: return 2
+	if selected: return 1
+	return 0
+
+@export_abi
+pub fn ses_inspect_trace_value(empty, why: bool) -> i64:
+	if empty: return -5
+	if why: return 1
+	return 0

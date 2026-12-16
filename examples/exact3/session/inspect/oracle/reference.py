@@ -69,6 +69,9 @@ def linked(run,tree,dest,report,mode):
     count=int(run("./vectors","fuzz"))
     assert count>=1000000
     report["generated_targets"]=count
+    traces=int(run("./vectors","trace"))
+    assert traces>=1000000
+    report["generated_traces"]=traces
     report["generated_per_table_entry"]=tables(run,tree,dest,libs,1000000)
     bypass(run,dest,args,report)
 
