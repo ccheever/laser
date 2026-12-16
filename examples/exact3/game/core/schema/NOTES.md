@@ -36,6 +36,34 @@ The production group needs no additional frozen declarations.
 
 ## For the lead
 
+**Registry after the shared publication.** The live read_rows overlay
+now transports the Kind constructor's clone flag, drop flag, class,
+codec, layout and identity to gc_schema_kind. The budget consumes the
+installed descriptor. The separate declared-codec check drives
+GdsGraph, GdsCursor, GdsWriter and GsDetached through publication of
+rows whose complete representation is canonical bytes. The shapes
+carry capacities and planned bits. A shape alone still cannot select
+that implementation. Holder in oracle/limits.rs advertises u32, rejects
+1001 with its own message and turns 7 into 6. Ledger enforces ordered
+unique keys. Supply a registered codec identity with a K decoder,
+encoder and clone/drop operations for those cases, plus a constructor
+for the actual World table. Preserve prefix errors before later rows
+and retain the non-wire depth-65 path. gs_stage_install commits spans
+into GsColumnValue, while Store::open takes typed allocations.
+
+The session check retains one arena per live or detached world across
+the six published factories. It loads bounded sections in registration
+order, discards the entire failed candidate, calls Probe before retiring
+Dropper and saves by name. One million section permutations include
+307536 successes, 307960 short reads and 384504 trailing refusals.
+Open Make is a function pointer with an EngineKey and arbitrary returned
+dyn Capability. The wire name and TypeId do not identify its constructor,
+hook, erased checkpoint or codec. Supply registration-time body ids,
+a retained World arena shared by Sim, save and restore, and dispatch
+for the other bodies, including arbitrary hooks that read World.
+gc_boundary_call has only Probe's tick and two failure flags. The six
+closed bodies do not replace the live open registration surface.
+
 In the integrated overlay Resources::hash now feeds every ordinary
 cold encoding to gc_engine_resource_chunk in windows. Supply the
 complete u64 byte length on the first call, including the presence

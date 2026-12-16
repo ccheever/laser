@@ -10,3 +10,13 @@ rows.lsrk	184	4294967295	4294967294	Audit N6. Only lengths at least 2^32-1 reach
 resource.lsrk	13	0	1	A resource before the first list returns missing. Every list resets local to zero before a valid entry can read its value.
 closed.lsrk	36	reg.count==2 and bound.first==bound.second	false	Two lists cannot select the same catalog row after the count checks. Pose requires five columns while every supported second list has either zero or one.
 resource.lsrk	34	cell.claims==0 or cell.kind!=expected	cell.kind!=expected	Audit P3. gc_payload_read looks up the same immutable root and rejects zero claims before touching dst, including absent kind zero and stale generations.
+makers.lsrk	26	body==0 or body>6	false	Both makers already rejected all unknown ids before the index guard.
+makers.lsrk	46	<	<=	Find returns a valid slot or MAX. Six distinct body ids bound the arena length.
+makers.lsrk	48	<	<=	Find returns a valid slot or MAX. Six distinct body ids bound the arena length.
+makers.lsrk	54	state.count>log.len	false	The fresh probe only increments its count after appending the observation.
+makers.lsrk	56	>=	>	The fresh log receives observation i before either hook failure. Allocation exhaustion has no controllable fixture.
+declared.lsrk	21	e.kind==0	false	End arrives with a completed writer at the reader offset. The default unsuccessful dispatch returns the same cursor with w.code zero.
+declared.lsrk	24	false	true	Read events are exhaustively dispatched. Each nonterminal event assigns ok from its writer operation.
+declared.lsrk	33	not ok	false	Identical registered graph and stack sizes plus full destination space guarantee each emitted event can be written.
+declared.lsrk	100	value.present==0 or value.start!=result.written	false	Install has already checked presence and installed in ordinal order on fresh pages. Offsets are the previous cursor.
+declared.lsrk	100	or	and	Each installed row is present with the preceding end offset on this private sequential run.

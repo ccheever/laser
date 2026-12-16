@@ -11,7 +11,7 @@ gc_schema_check_layouts gc_schema_message gc_registration_supplied_ids""".split(
 engine = set("""gc_engine_resource_chunk gc_engine_write gc_engine_denial gc_engine_marks_changed
 gc_engine_activity_step gc_engine_marks_changed_pages gc_engine_derived_capability_invalidate""".split())
 closed = {"gc_schema_resource_value"}
-rows = {"gc_registration_saved_slot", "gc_registration_plan_rows"}
+rows = {"gc_schema_kind", "gc_registration_saved_slot", "gc_registration_plan_rows"}
 
 
 # Faults are injected only into the scratch ABI, after checking the actual
@@ -22,6 +22,7 @@ faults = {
     "gc_registration_append": ("lists", "out_ret.list = u32::MAX;"),
     "gc_registration_supplied_ids": ("supplied", "out_ret = u32::MAX;"),
     "gc_registration_saved_slot": ("saved", "out_ret = u32::MAX;"),
+    "gc_schema_kind": ("rows", "out_ret.size = 1 << 40;"),
     "gc_registration_plan_rows": ("rows", "out_ret.code = 2; out_ret.at = 37; out_ret.why = 10;"),
     "gc_schema_message": ("message", "out_ret = 0;"),
     "gc_schema_decode_args": ("decoded", "out_ret.bits ^= 1;"),

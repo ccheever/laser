@@ -42,10 +42,22 @@ def replace(text, signature, body, indent=4):
 """ + original
     return text[:begin]+'\n'+body+text[end:]
 
-# Export the type's actual row offset without duplicating over-alignment
-# rules or exposing the private table implementation to the adapter.
-with (copy/'game/store/src/page.rs').open('a') as f:
-    f.write("\nimpl Kind { pub fn schema_page_offset(&self) -> u64 { self.offset as u64 } }\n")
+# Retain the constructor's clone decision even for Clone without Drop.
+page = copy/'game/store/src/page.rs'
+body = page.read_text().replace('pub struct Kind {','pub struct Kind {\n    schema_owned: bool,')
+body = body.replace('drops: row.drops,','drops: row.drops, schema_owned: false,')
+assert body.count('clone_rows::<C>)') == 2
+body = body.replace('clone_rows::<C>)','clone_rows::<C>).schema_owned()')
+page.write_text(body + """
+impl Kind {
+    fn schema_owned(mut self) -> Self { self.schema_owned = true; self }
+    pub fn schema_layout(&self) -> (u64, u32, u32, u32, u32, u32, [u64; 3]) {
+        (self.size as u64, self.rows as u32, (self.class != Class::Saved) as u32,
+         self.schema_owned as u32, self.drops as u32, self.codec.is_some() as u32,
+         [self.layout.align() as u64, self.offset as u64, self.layout.size() as u64])
+    }
+}
+""")
 
 path = src/'registry.rs'
 r = path.read_text().replace('pub(crate) struct Schema {','pub(crate) struct Schema {\n    wire: WireLists,')

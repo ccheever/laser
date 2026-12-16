@@ -86,7 +86,7 @@ fn schema_discard(name: &str) -> bool {
     wrap(r,'fn fmt(&self, f:', 'gc_schema_message','insert',
          lambda s:('f.write_str(std::str::from_utf8(bytes).map_err(|_| fmt::Error)?)',''))
     # read_rows already has an independent throwaway writer in the overlay.
-    insert(r,'std::env::var_os("SCHEMA_TEST_DISCARD_ROWS").is_some()',selected("gc_registration_plan_rows"))
+    insert(r,'std::env::var_os("SCHEMA_TEST_DISCARD_ROWS").is_some()',selected("gc_registration_plan_rows")+" || "+selected("gc_schema_kind"))
     e="engine.rs"
     wrap(e,'pub fn changed<C:', 'gc_engine_marks_changed','iterator')
     wrap(e,'pub fn changed_pages<C:', 'gc_engine_marks_changed_pages','iterator')

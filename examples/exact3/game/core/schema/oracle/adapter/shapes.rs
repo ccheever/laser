@@ -1,5 +1,5 @@
 // Canonical headers omit capacities. Transport each beside its node,
-// including a placeholder for each enum payload.
+// including the planned bit for each enum payload.
 fn capacities(s: &Shape, caps: &mut Vec<u32>) {
     caps.push(match s {
         Shape::Seq(_, c) | Shape::Str(c) => c.0,
@@ -13,7 +13,7 @@ fn capacities(s: &Shape, caps: &mut Vec<u32>) {
         }
         Shape::Enum(e) => {
             for v in &e.variants {
-                caps.push(u32::MAX);
+                caps.push(v.planned.0 as u32);
                 for f in &v.fields {
                     capacities(&f.shape, caps);
                 }

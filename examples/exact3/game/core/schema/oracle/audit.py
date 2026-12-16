@@ -36,7 +36,7 @@ def join(core, root):
     shared = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(shared)
     base += runpy.run_path(str(core/'oracle/base/wire_provider.py'))['source'](core, False)
-    for name in ('payload','registration','rebuild','argwire'):
+    for name in ('payload','registration','rebuild','argwire','capability','boundary','capwire','kind','versions','detached','records','shapes','values'):
         base += shared.internal((core/'shared'/(name+'.lsrk')).resolve())
     return base+''.join(manifest(root,'join'))
 
@@ -103,7 +103,7 @@ def fixtures(root):
     private += ''.join((vendor/(name+'.lsrk')).read_text()+'\n' for name in ['fixed','slots','escape','view'])
     private += (pinned/'description.lsrk').read_text()
     return private + ''.join((root/'oracle'/name).read_text() for name in
-                             ('private.lsrk','resource_test.lsrk','closed_test.lsrk','scalar_test.lsrk'))
+                             ('private.lsrk','resource_test.lsrk','closed_test.lsrk','scalar_test.lsrk','makers_test.lsrk','declared_test.lsrk'))
 
 
 def focus(text, subject, entries=None):

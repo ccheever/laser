@@ -100,9 +100,10 @@ struct Plan {
     header: Vec<u8>,
     caps: Vec<u32>,
     payload: u64,
+    id: u64,
 }
 impl Plan {
-    fn new(shape: Shape, payload: u64) -> Self {
+    fn new(shape: Shape, payload: u64, id: u64) -> Self {
         let mut h = Writer::new();
         shape.encode(&mut h);
         let mut caps = vec![];
@@ -111,6 +112,7 @@ impl Plan {
             header: h.into_bytes(),
             caps,
             payload,
+            id,
         }
     }
     fn check(
@@ -140,6 +142,48 @@ impl Plan {
                 self.header
             )
         });
+        // The second implementation uses a declared graph, a reader
+        // and writer and an unpublished journal of canonical byte spans.
+        let mut bytes = vec![0; src.len()];
+        let mut run = [0; 12];
+        let planned =
+            gc::gc_registration_plan_rows(n, src.len() as u64, self.payload, 64, &mut run).unwrap();
+        if store && planned.code != 0 {
+            assert_eq!(
+                (planned.code, planned.at, planned.why),
+                (row.code, row.at, row.why)
+            );
+        } else {
+            let got = gc::gc_schema_declared(
+                &self.header,
+                &self.caps,
+                src,
+                self.id,
+                self.payload / 64,
+                &[8, 64, 64 + self.payload],
+                n,
+                &mut vec![0; 12 + 8 * self.header.len()],
+                &mut bytes,
+            )
+            .unwrap();
+            let at = if store && n != 0 && matches!(got.code, 1 | 2) {
+                got.at + 12
+            } else {
+                got.at
+            };
+            assert!(
+                got.code == row.code
+                    && match got.code {
+                        0 => got.written == row.written && bytes == dst,
+                        1 => at == row.at,
+                        2 => at == row.at && got.why == row.why,
+                        5 | 6 => got.ty == row.ty && got.tag == row.tag,
+                        _ => false,
+                    },
+                "case {i} store={store} n={n} shape={:?} src={src:?} {got:?} expected {row:?}",
+                self.header
+            );
+        }
         let got = match row.code {
             0 => {
                 dst.truncate(row.written as usize);
@@ -191,7 +235,7 @@ fn rows(r: &mut Stream) -> [u32; 2] {
     let reg = Registration::new().list(list());
     let plans = [Item::ID, Numbers::ID, Strings::ID].map(|id| {
         let (entry, shape) = reg.saved_column(id).unwrap();
-        Plan::new(shape, (entry.kind)(64).page_bytes())
+        Plan::new(shape, (entry.kind)(64).page_bytes(), id)
     });
     let types = [
         Item::shape(),
@@ -201,7 +245,7 @@ fn rows(r: &mut Stream) -> [u32; 2] {
         f64::shape(),
         data::Seq::<u16, 4>::shape(),
     ];
-    let typed = types.map(|shape| Plan::new(shape, 0));
+    let typed = types.map(|shape| Plan::new(shape, 0, 0));
     let mut store = 0;
     let mut plain = 0;
     let mut src = vec![];
@@ -499,6 +543,8 @@ fn main() {
     let [typed, stored] = rows(&mut r);
     count("data", typed);
     count("store", stored);
+    count("declared", typed);
+    count("staged", stored);
     count("layouts", layouts(&mut r));
     let mut names: Vec<&'static str> = vec!["", "\n", "💡", "\0", "\r\n", "\x60", "é", "x"];
     for _ in 0..1024 {
@@ -851,7 +897,7 @@ fn arguments(r: &mut Stream) {
 // length, tag and arbitrary-byte damage on freshly encoded values.
 fn edges(r: &mut Stream) {
     fn compare<T: Data>(name: &str, r: &mut Stream, make: fn(&mut Stream) -> T) {
-        let plan = Plan::new(T::shape(), 0);
+        let plan = Plan::new(T::shape(), 0, 0);
         let mut yes = 0;
         let mut total = 0;
         for src in [

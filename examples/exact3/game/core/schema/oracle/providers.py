@@ -13,7 +13,8 @@ def imports(root, name, modules, provider):
     laser = os.environ['LASER']
     work = Path.cwd()/('import-'+name)
     work.mkdir()
-    subprocess.run([sys.executable, core/'oracle/base'/provider, core], cwd=work, check=True)
+    if provider:
+        subprocess.run([sys.executable, core/'oracle/base'/provider, core], cwd=work, check=True)
     for module in modules:
         (work/module).write_bytes((core/'shared'/module).read_bytes())
     dependencies = {p.name:sha256(p.read_bytes()).hexdigest() for p in work.glob('*.lsrk')}
@@ -52,3 +53,25 @@ def compare_games(root, rust, game):
             row for row in changed.splitlines() if row.startswith('game '))
     assert observe("closed",DISCARD_BIND="1",ALTER_BIND="1")==stock
     return dict(games=count, discard_refused=True, skip_refused=True, alteration_refused=True, sha256=sha256(stock.encode()).hexdigest())
+
+
+def sessions(root, rust, game):
+    work = Path.cwd()
+    for name in ('capwire', 'boundary'):
+        subprocess.run([sys.executable, root.parent/'oracle/base'/(name+'_fixture.py')],check=True)
+    (work/'sessions.rs').write_bytes((root/'oracle/adapter/sessions.rs').read_bytes())
+    env = dict(os.environ, CARGO_PKG_NAME='exact-game-core', SCHEMA_ABI=str(work/'abi/schema.rs'))
+    command = work/'sessions'
+    subprocess.run([*rust,'-O','-Lnative='+str(work),'-lstatic=schema',work/'sessions.rs','-o',command],
+                   cwd=game,env=env,check=True)
+    for mode in ('skip','alter','discard'):
+        trial = subprocess.run([command,mode],capture_output=True,text=True)
+        Path('sessions-'+mode+'.log').write_text(trial.stderr)
+        assert (trial.returncode==0)==(mode=='discard')
+        assert ('changed first' in trial.stderr)==(mode!='skip')
+        if mode!='discard':
+            assert 'assertion' in trial.stderr
+    counts = json.loads(subprocess.check_output([command],text=True))
+    assert len(counts)==3 and min(counts)>0 and sum(counts)==1_000_000
+    return dict(ok=counts[0],end=counts[1],trailing=counts[2],hook_runs=10,
+                skip_refused=True, alteration_refused=True, discard_refused=True)

@@ -367,3 +367,43 @@ scalar.lsrk	17	3	4294967295	4294967294	refused	2	if n==4294967295: return invali
 scalar.lsrk	17	3	4294967295	4294967296	refused	0	if n==4294967295: return invalid
 scalar.lsrk	18	3	0	1	refused	2	return GcSchemaArgs(bits: 0, code: r.code, at: r.at, why: r.why, written: n)
 scalar.lsrk	22	3	0	1	refused	2	return gc_wire_encode(tag:, bits:, edit dst:, at: 0)
+makers.lsrk	17	1	false	true	refused	3	let bad=GcSchemaSession(status: 3, slot: 0, pos: 0, at: 0, first: 0, written: 0, hook: 0, count: 0, retired: false)
+makers.lsrk	18	1	bodies.len!=lengths.len or seen.len<ticks.len or mode>2	true	refused	1	if bodies.len!=lengths.len or seen.len<ticks.len or mode>2: return bad
+makers.lsrk	18	1	or	and	refused	2	if bodies.len!=lengths.len or seen.len<ticks.len or mode>2: return bad
+makers.lsrk	18	1	>	>=	refused	3	if bodies.len!=lengths.len or seen.len<ticks.len or mode>2: return bad
+makers.lsrk	22	1	<	<=	refused	1	for i in 0..<bodies.len:
+makers.lsrk	24	1	!=	==	refused	3	if gc_capability_make(edit rows: live, body:)!=i: return bad
+makers.lsrk	24	1	gc_capability_make(edit rows: live, body:)!=i	true	refused	5	if gc_capability_make(edit rows: live, body:)!=i: return bad
+makers.lsrk	25	1	!=	==	refused	2	if gc_capability_make(edit rows: next, body:)!=i: return bad
+makers.lsrk	25	1	gc_capability_make(edit rows: next, body:)!=i	true	refused	2	if gc_capability_make(edit rows: next, body:)!=i: return bad
+makers.lsrk	25	1	gc_capability_make(edit rows: next, body:)!=i	false	refused	2	if gc_capability_make(edit rows: next, body:)!=i: return bad
+makers.lsrk	26	1	>	>=	refused	2	if body==0 or body>6: return bad
+makers.lsrk	26	1	body==0 or body>6	false	SURVIVED	3	if body==0 or body>6: return bad
+makers.lsrk	31	1	<	<=	refused	0	for i in 0..<lengths.len:
+makers.lsrk	33	1	or	and	refused	2	if start>src.len or size>src.len-start: return bad
+makers.lsrk	33	1	start>src.len or size>src.len-start	false	refused	3	if start>src.len or size>src.len-start: return bad
+makers.lsrk	33	1	start>src.len or size>src.len-start	true	refused	2	if start>src.len or size>src.len-start: return bad
+makers.lsrk	33	1	>	>=	refused	2	if start>src.len or size>src.len-start: return bad
+makers.lsrk	34	1	result.status==0	false	refused	2	if result.status==0:
+makers.lsrk	34	1	result.status==0	true	refused	4	if result.status==0:
+makers.lsrk	41	1	!=	==	refused	3	if start!=src.len: return bad
+makers.lsrk	41	1	start!=src.len	true	refused	2	if start!=src.len: return bad
+makers.lsrk	42	1	==	!=	refused	3	if result.status==0:
+makers.lsrk	42	1	result.status==0	false	refused	3	if result.status==0:
+makers.lsrk	46	1	<	<=	SURVIVED	4	if first<live.len: result.first=live.at(first).value
+makers.lsrk	48	1	<	<=	SURVIVED	2	if hook<live.len:
+makers.lsrk	48	1	hook<live.len	true	refused	2	if hook<live.len:
+makers.lsrk	51	1	<	<=	refused	0	for i in 0..<ticks.len:
+makers.lsrk	52	1	==	!=	refused	2	state.write=mode==1 and i+1==ticks.len
+makers.lsrk	53	1	==	!=	refused	3	state.panic=mode==2 and i+1==ticks.len
+makers.lsrk	54	1	>	>=	refused	2	if state.count>log.len: return bad
+makers.lsrk	54	1	state.count>log.len	true	refused	2	if state.count>log.len: return bad
+makers.lsrk	54	1	state.count>log.len	false	SURVIVED	2	if state.count>log.len: return bad
+makers.lsrk	55	1	true	false	refused	4	result.hook=gc_boundary_call(edit rows: live, slot: hook, frozen: true, tick: ticks[i], edit probe: state, edit ticks: log)
+makers.lsrk	56	1	i>=log.len	true	refused	3	if i>=log.len: return bad
+makers.lsrk	56	1	>=	>	SURVIVED	2	if i>=log.len: return bad
+makers.lsrk	59	1	<	<=	refused	1	for i in 0..<6:
+makers.lsrk	61	1	>	>=	refused	2	if index>0:
+makers.lsrk	61	1	index>0	true	refused	2	if index>0:
+makers.lsrk	63	1	result.written==4294967295	false	refused	2	if result.written==4294967295: return bad
+makers.lsrk	63	1	result.written==4294967295	true	refused	2	if result.written==4294967295: return bad
