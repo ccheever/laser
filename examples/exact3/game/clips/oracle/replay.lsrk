@@ -13,6 +13,7 @@ fn gcx_replay_cursor(data: Slice[u8]) -> bool:
 	facets fuel
 	if not gcx_wide_limits(): return false
 	if not gcx_reader_cases(): return false
+	if not gcx_reader_extents(): return false
 	var i: u32=0
 	while i<data.len:
 		let d=data.tail(i)
@@ -950,3 +951,20 @@ fn gcx_reader_cases() -> bool:
 		if i==8 and f32_to_bits(v.x)!=0x40000000: return false
 		if i>=9 and (not v.steps or f32_to_bits(v.x)!=0x40800000): return false
 	return true
+
+// Empty names at the end of a pool are valid. An empty key range at
+// the end of the key loan must never be indexed, even on the first probe.
+fn gcx_reader_extents() -> bool:
+	facets fuel
+	var c: FixedArray[GcxChannel, 2]=fixed_new()
+	var keys: FixedArray[GcxKey, 1]=fixed_new()
+	c[0]=GcxChannel(start: 0, size: 0, kind: 0, first: 0, count: 1)
+	let empty=gcx_named_sample(length: 1, start: 0, now: 0, phase: 0.0, rate: 1, mode: 0, channels: c.as_slice(), names: b"", name: b"", keys: keys.as_slice())
+	if not empty.ok: return false
+	c[1]=c.at(0)
+	c[0]=GcxChannel(start: 0, size: 1, kind: 0, first: 0, count: 1)
+	let short=gcx_named_sample(length: 1, start: 0, now: 0, phase: 0.0, rate: 1, mode: 0, channels: c.as_slice(), names: b"", name: b"", keys: keys.as_slice())
+	if short.ok: return false
+	c[0]=GcxChannel(start: 0, size: 0, kind: 0, first: 1, count: 0)
+	let past=gcx_named_sample(length: 1, start: 0, now: 0, phase: 0.0, rate: 1, mode: 0, channels: c.as_slice(), names: b"", name: b"", keys: keys.as_slice())
+	return not past.ok
