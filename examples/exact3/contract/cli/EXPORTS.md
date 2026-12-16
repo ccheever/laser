@@ -673,3 +673,15 @@ and `CliSlotPath` (u32 base and name, bool beside).
 partial pairs and duplicate live paths. `cli_slot_find` locates a
 live pair. `cli_slot_take` transfers it once for cleanup. The
 filesystem owner supplies all directory handles.
+
+## Publication transactions
+
+[transaction.lsrk](shared/transaction.lsrk) uses `CliTransaction`
+(u32 stage, session, generation, outputs, sequence, op and index,
+bool committed, recovery_failed and done). `cli_transaction_begin`
+binds the stage path and a private 12-word cursor. Count all outputs
+including any plan. `cli_transaction_step` projects the current
+journal to operation flags and serves the publish owner's nine-word
+protocol. Return 4 requests work, 2 needs storage or missing journal
+rows, 6 rejects stale input. Terminal status retains the commit and
+recovery outcomes independently.

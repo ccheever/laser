@@ -141,6 +141,16 @@ and query data are still required.
 
 ## publish
 
+For src/publication.rs import `shared/transaction.lsrk` with
+publication_steps from shared/oracle/stage_publish.py. Replace the
+Rust Transaction and cursor loop with `cli_transaction_begin` on a
+session-private cursor and `cli_transaction_step` on each completion.
+Pass the private artifact arena and the sorted lock count. Keep the
+existing operation numbers and filesystem requests. Use
+tx.recovery_failed to append recovery diagnostics and tx.committed
+to distinguish cleanup from rollback. Keep the slot arena alive until
+the final release. The OS shim still executes the requested I/O.
+
 For src/publication.rs import `shared/publication_slots.lsrk`.
 Replace Transaction::slot with `cli_slot_path` and resolve beside=true
 by replacing the output's last component. Store the two directory
@@ -955,4 +965,7 @@ The `artifacts.lsrk` join on 3214567e passed 105 cases on each target.
 The audit rejected 40 of 40 changes with no timeouts.
 
 The `publication_slots.lsrk` join on 3214567e passed 107 cases on each target.
+The audit rejected 40 of 40 changes with no timeouts.
+
+The `transaction.lsrk` join on 3214567e passed 109 cases on each target.
 The audit rejected 40 of 40 changes with no timeouts.
