@@ -60,8 +60,4 @@ pub fn cp_session_slot_source(local, owned, readable, changed, pending: bool) ->
 // projection and missing derive.
 pub fn cp_session_alias(id, deriving, alias: u32, linked: bool) -> u32:
 	facets no_gc
-	if alias>2: return 8
-	var flags: u32=0
-	if id>deriving and alias!=0: flags=1
-	if linked and alias==2: flags+=2
-	return flags
+	return cp_derived_flags(id:, deriving:, alias:, linked:)

@@ -1,0 +1,118 @@
+// One closed game and one immutable content resource per sharing domain.
+// An absent Blob is distinct from a sealed zero-byte Blob.
+record GcContentView:
+	args: GcArgumentState
+	root: GcPayload
+	digest: u64
+	active: bool
+
+owner GcLiveSeal:
+	cells: Arena[GcPayloadCell]=arena_new(0)
+	bytes: Arena[u8]=arena_new(0)
+	views: Arena[GcContentView]=arena_new(0)
+
+	fn begin(kind: u64, setup: u32) -> bool:
+		facets no_gc
+		if views.len!=0: return false
+		let args=gc_args_new(value: as_u64(setup), paused: false, limit: 1)
+		let root=gc_payload_empty(kind)
+		return views.push(GcContentView(args:, root:, digest: 0, active: true))
+
+	// A later admission changes only current. One input operation commits
+	// exactly one decoded argument. No pending queue escapes this call.
+	fn admit(index, current: u32, tick: u64) -> bool:
+		facets no_gc, fuel
+		if index>=views.len: return false
+		var view=views.at(index)
+		if not view.active: return false
+		var args=view.args
+		let now=args.current.tick
+		var rows: Arena[GcQueuedArgs]=arena_new(0)
+		if gc_args_insert(edit state: args, edit rows:, now:, tick:, value: as_u64(current), paused: false)!=0: return false
+		if not gc_args_admit(edit state: args, edit rows:, now: tick, due: 1): return false
+		view.args=args
+		views[index]=view
+		return true
+
+	// Supply the canonical writer's scratch. No pointer to it survives.
+	fn seal(value: u8, edit scratch: Slice[u8]) -> bool:
+		facets no_gc, fuel
+		if views.len!=1: return false
+		var view=views.at(0)
+		if not view.active or view.root.generation!=0: return false
+		var work=gc_content_empty_work()
+		let result=gc_content_seal_blob(origin: view.args, value:, edit bytes: scratch, edit work:)
+		if result.code!=0: return false
+		var pool=gc_payload_pool(result.count-4)
+		var root=gc_payload_empty(view.root.kind)
+		if not gc_payload_put(edit pool:, edit cells:, edit bytes:, edit root:, value: scratch.tail(4).take(result.count-4)): return false
+		view.root=root
+		view.digest=result.digest
+		views[0]=view
+		return true
+
+	fn capture(index: u32) -> u32:
+		facets no_gc, fuel
+		if index>=views.len: return 4294967295
+		let src=views.at(index)
+		if not src.active: return 4294967295
+		let next=views.len
+		var dst=src
+		dst.active=false
+		dst.root=gc_payload_empty(src.root.kind)
+		if not views.push(dst): return 4294967295
+		var root=dst.root
+		if not gc_payload_share(edit cells:, source: src.root, edit dst: root): return 4294967295
+		dst.root=root
+		dst.active=true
+		views[next]=dst
+		return next
+
+	// Restoring the same immutable resource preserves its identity.
+	fn restore(index, saved: u32) -> bool:
+		facets no_gc
+		if index>=views.len or saved>=views.len: return false
+		var dst=views.at(index)
+		let src=views.at(saved)
+		if not dst.active or not src.active: return false
+		var live=dst.root
+		var held=gc_payload_empty(live.kind)
+		if gc_payload_restore(edit cells:, capture: src.root, edit live:, edit held:)!=1: return false
+		dst.args=src.args
+		views[index]=dst
+		return true
+
+	fn inspect(index: u32, edit words: Slice[u64]) -> bool:
+		facets no_gc
+		if index>=views.len or words.len!=6: return false
+		let view=views.at(index)
+		if not view.active: return false
+		let cell=gc_payload_find(edit cells:, root: view.root)
+		words[0]=view.args.setup.value
+		words[1]=view.args.current.value
+		words[2]=view.digest
+		words[3]=cell.claims
+		words[4]=as_u64(cell.size)
+		words[5]=as_u64(view.root.generation)
+		return true
+
+	fn read(index: u32, edit dst: Slice[u8]) -> bool:
+		facets no_gc, fuel
+		if index>=views.len: return false
+		let view=views.at(index)
+		if not view.active: return false
+		return gc_payload_read(edit cells:, edit bytes:, root: view.root, edit dst:)
+
+	fn release(index: u32) -> bool:
+		facets no_gc, fuel
+		if index>=views.len: return false
+		var view=views.at(index)
+		if not view.active: return false
+		var root=view.root
+		var pool=gc_payload_pool(bytes.len)
+		pool.used=bytes.len
+		if not gc_payload_release(edit pool:, edit cells:, edit bytes:, edit root:): return false
+		view.active=false
+		view.root=root
+		views[index]=view
+		return true

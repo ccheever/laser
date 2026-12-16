@@ -20,7 +20,8 @@ routes = {'gdsequal': 'gdr_replay_gdsequal', 'schema': 'gdr_replay_schema',
           'evolution': 'gdr_replay_evolution', 'convert': 'gdr_replay_convert',
           'pathname': 'gdr_replay_pathname', 'slot': 'gdr_replay_slot',
           'gdsvalue': 'gdr_replay_gdsvalue', 'gdsfragment': 'gdr_replay_gdsfragment',
-          'gdsdecode': 'gdr_replay_gdsdecode'}
+          'gdsdecode': 'gdr_replay_gdsdecode', 'gdssort': 'gdr_replay_gdssort', 'gdsfields': 'gdr_replay_gdsfields',
+          'sort': 'gdr_replay_sort'}
 families = {}
 for line in (d / 'vectors.txt').read_text().splitlines():
     name, data = line.split()
@@ -57,7 +58,9 @@ for name, rows in families.items():
 # One flipped payload byte per family must be refused.
 flips = [('gdsequal', 0, -9), ('gdsequal', 1, -9), ('schema', -2, -1), ('evolution', 0, -1),
          ('convert', 0, -1), ('gdsvalue', 0, -1), ('gdsvalue', 3, -20), ('gdsfragment', 8, -1),
-         ('gdsfragment', 2, 12), ('gdsdecode', 3, -1), ('gdsdecode', 10, 12), ('convert', 1, -5), ('pathname', 1, -1), ('slot', 0, -33)]
+         ('gdsfragment', 2, 12), ('gdsdecode', 3, -1), ('gdsdecode', 10, 12), ('convert', 1, -5), ('pathname', 1, -1), ('slot', 0, -33),
+         ('gdssort', 100, -1), ('gdssort', 101, -1), ('gdssort', 60, 1), ('sort', 9, -1),
+         ('gdsfields', 0, -1), ('gdsfields', 1, -4), ('gdsfields', 5, -13), ('gdsfields', 4, -6)]
 for i, (name, row, pos) in enumerate(flips):
     data = bytearray(families[name][row])
     data[pos] ^= 1

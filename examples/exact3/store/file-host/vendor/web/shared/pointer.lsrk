@@ -1,0 +1,38 @@
+// Where a value kept apart lies: its value file, offset and length,
+// and its CRC-32C. A row holds the pointer as 20 bytes, each field
+// little-endian in this order.
+pub record SwPointer:
+	file: u32
+	offset: u64
+	length: u32
+	checksum: u32
+
+pub fn sw_pointer_new() -> SwPointer:
+	return SwPointer(file: 0, offset: 0, length: 0, checksum: 0)
+
+fn sw_pointer_word(b: Slice[u8], at: u32) -> u32:
+	return b.read_u32_le(at)
+
+// Decodes exactly 20 bytes. Any other length decodes nothing and
+// leaves the pointer as it was.
+pub fn sw_pointer_decode(b: Slice[u8], edit p: SwPointer) -> bool:
+	if b.len!=20: return false
+	let low=as_u64(sw_pointer_word(b:, at: 4))
+	let high=as_u64(sw_pointer_word(b:, at: 8))
+	p=SwPointer(file: sw_pointer_word(b:, at: 0), offset: low|(high<<32), length: sw_pointer_word(b:, at: 12), checksum: sw_pointer_word(b:, at: 16))
+	return true
+
+fn sw_pointer_put(edit b: Slice[u8], at, n: u32) -> bool:
+	facets fuel
+	for i in 0..<4:
+		b[at+i]=as_u8(n>>(i*8))
+	return true
+
+// Encodes into exactly 20 bytes. Any other length takes nothing.
+pub fn sw_pointer_encode(p: SwPointer, edit b: Slice[u8]) -> bool:
+	if b.len!=20: return false
+	return sw_pointer_put(edit b:, at: 0, n: p.file) and sw_pointer_put(edit b:, at: 4, n: as_u32(p.offset)) and sw_pointer_put(edit b:, at: 8, n: as_u32(p.offset>>32)) and sw_pointer_put(edit b:, at: 12, n: p.length) and sw_pointer_put(edit b:, at: 16, n: p.checksum)
+
+// The value file's bit in a part's set of value files.
+pub fn sw_pointer_bit(p: SwPointer) -> u64:
+	return as_u64(1)<<(p.file&63)

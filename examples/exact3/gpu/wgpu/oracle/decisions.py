@@ -12,6 +12,7 @@ portable.update(
     samples=('true', 'out_ret = 2', 'samples'),
     binding=('true', 'out_ret ^= 1u64 << 32', 'binding'),
     feature_error=('!dst.is_empty()', 'dst[0] ^= 1', 'feature_error'),
+    canvas_descriptor=('true', 'out_ret.width ^= 1', 'canvas_descriptor'),
     canvas=('got == 0', 'out_ret = 1', 'canvas'),
     surface_reason=('!dst.is_empty()', 'dst[0] ^= 1', 'surface_reason'))
 live = dict(
@@ -31,12 +32,17 @@ live = dict(
 def check_inventory():
     native = ''.join(Path('oracle/adapter/'+name).read_text() for name in ('convert.rs','upload.rs'))
     native += Path('oracle/adapter/surface.py').read_text().split("p=src/'browser.rs'")[0]
+    browser=Path('oracle/adapter/surface.py').read_text().split("p=src/'browser.rs'")[1]
+    native += browser.split("s=body(s,'canvas_config('")[1].split("s=replace(s,'let got")[0]
     bindings = set(re.findall(r'k::wg_(\w+)', native))
     if bindings != set(portable) | set(live):
         raise SystemExit(f'answer checks differ from native driver calls: {bindings ^ (set(portable) | set(live))}')
 
 
 def perturb(op):
+    if op=='wg_example':
+        return '\n    if out_ret as u32 == 6 && super::change_answer("wg_example") { dst[0] ^= 1; }'
+
     change = {**portable, **live}.get(op[3:]) if op.startswith('wg_') else None
     if not change:
         return ''
@@ -50,7 +56,12 @@ def probe(gpu, run, cargo, hardware, expected=None):
     original = source.read_bytes()
     case = 'upload::' + ('live_answers' if hardware else 'portable_answers')
     try:
-        source.write_bytes(original + b'\n' + Path('oracle/decisions.rs').read_bytes())
+        # Compare the actual descriptor body from each browser module on native.
+        browser=(gpu/'wgpu/src/browser.rs').read_text()
+        descriptor=browser[browser.index('fn canvas_config('):]
+        probe=Path('oracle/decisions.rs').read_text().replace('fn portable_answers() {',
+            'fn portable_answers() {\n    use exact_gpu_device::Size;\n'+descriptor+'\n')
+        source.write_bytes(original + b'\n' + probe.encode())
         artifacts = run(*cargo, '--lib', '--no-run', '--message-format=json', cwd=gpu)
         exe, = [row['executable'] for row in map(json.loads, (line for line in artifacts.splitlines()
                 if line.startswith('{'))) if row.get('executable') and row['profile']['test']]

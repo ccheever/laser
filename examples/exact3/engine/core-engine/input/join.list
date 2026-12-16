@@ -6,6 +6,8 @@ input_records.lsrk
 input.lsrk
 control_input.lsrk
 holds.lsrk
+command_store.lsrk
+storage.lsrk
 submit.lsrk
 input_scroll.lsrk
 reorder.lsrk

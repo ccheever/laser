@@ -171,6 +171,7 @@ pub fn cl_theme_number_tokens(kinds: Slice[u8]) -> bool:
 pub fn cl_theme_leaves(nodes: Slice[u32], root: u32, edit work, edit dst: Slice[u32]) -> u32:
   facets fuel
   if nodes.len%4!=0 or root>=nodes.len/4 or work.len<2: return CL_NONE
+  var visits: Arena[ClOccurrence]=arena_new(0)
   var pending=work.len-2
   work[pending]=root
   work[pending+1]=CL_NONE
@@ -214,7 +215,11 @@ pub fn cl_theme_leaves(nodes: Slice[u32], root: u32, edit work, edit dst: Slice[
         continue
     else if tag!=0: return CL_NONE
     if n>=dst.len: return CL_NONE
-    dst[n]=node
+    var lexical: u32=0
+    if scope!=CL_NONE: lexical=scope+1
+    let id=cl_occ_add(edit rows: visits,generation: 0,node:,parent: CL_NONE,scope: lexical)
+    if id==CL_NONE: return CL_NONE
+    dst[n]=visits.at(id).node
     n+=1
   return n
 
@@ -222,11 +227,12 @@ pub fn cl_theme_leaves(nodes: Slice[u32], root: u32, edit work, edit dst: Slice[
 // reporting the inline span. Lint consumers suppress the extra diagnostic.
 @export_abi
 pub fn cl_theme_design(file, inline_theme: bool) -> u32:
-  if file:
-    if inline_theme: return 3
-    return 2
-  if inline_theme: return 1
-  return 0
+  var app=CL_NONE
+  var inline_id=CL_NONE
+  if file: app=0
+  if inline_theme: inline_id=0
+  let job=cl_design_note(generation: 0,design: app,packages: CL_NONE,theme: inline_id)
+  return 2*as_u32(job.source.design!=CL_NONE)+as_u32(job.source.theme!=CL_NONE)
 
 // A component can declare parameters without an app design. After a
 // failed package/app join only these parameters can provide a design.
@@ -235,3 +241,53 @@ pub fn cl_declare_theme(merged: bool, params: u32) -> u32:
   if merged: return 1
   if params!=0: return 2
   return 0
+
+// Rows are interned name, Forma kind, cumulative CSS end. ID zero in
+// this packet names empty text. Keep empty measure lists distinct from
+// one empty value, and preserve the first spelling in each mode set.
+@export_abi
+pub fn cl_theme_lint_measures(generation: u64, data, css: Slice[u32], edit selected, edit distinct: Slice[u32]) -> u32:
+  facets fuel
+  if data.len%3!=0: return CL_NONE
+  var store=cl_theme_begin(generation:)
+  var rows: Arena[ClThemeEntry]=arena_new(0)
+  var values: Arena[u32]=arena_new(0)
+  var start: u32=0
+  var count: u32=0
+  var n: u32=0
+  for i in 0..<data.len/3:
+    let name=data[3*i]
+    let kind=data[3*i+1]
+    let end=data[3*i+2]
+    if name==CL_NONE or kind>8 or end<start or end>css.len: return CL_NONE
+    let modes=css.tail(start).take(end-start)
+    var first: u32=0
+    if modes.len!=0: first=modes[0]
+    if first==CL_NONE: return CL_NONE
+    let id=cl_theme_add(edit store:,edit rows:,edit values:,generation:,inherited: false,name:,role: CL_NONE,value: first,kind: FormaKind(tag: kind),span: i,tuples: modes)
+    if id==CL_NONE: return CL_NONE
+    start=end
+  if start!=css.len: return CL_NONE
+  for i in 0..<store.entries:
+    let row=rows.at(i)
+    if row.kind==0 or cl_theme_kernel_kind(row.kind)==CL_NONE: continue
+    if count>=selected.len/2: return CL_NONE
+    let begin=n
+    let size=cl_theme_count(store:,rows:,values:,generation:,id: i)
+    if size==CL_NONE: return CL_NONE
+    for j in 0..<size:
+      let v=cl_theme_value(store:,rows:,values:,generation:,id: i,mode: j)
+      if v==CL_NONE: return CL_NONE
+      var seen=false
+      for k in begin..<n:
+        if distinct[k]==v:
+          seen=true
+          break
+      if not seen:
+        if n>=distinct.len: return CL_NONE
+        distinct[n]=v
+        n+=1
+    selected[2*count]=row.span
+    selected[2*count+1]=n
+    count+=1
+  return count

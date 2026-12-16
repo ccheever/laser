@@ -1,20 +1,49 @@
+pub(crate) struct ViewsScalar {
+    pack: Box<dyn Fn(u32) -> Erased>,
+    unpack: Box<dyn Fn(&dyn Any) -> Option<u32>>,
+}
+impl ViewsScalar {
+    pub(crate) fn new<L: Look>(pack: fn(u32) -> L, unpack: fn(&L) -> u32) -> Self {
+        Self {
+            pack: Box::new(move |x| boxed(pack(x))),
+            unpack: Box::new(move |x| x.downcast_ref::<L>().map(unpack)),
+        }
+    }
+}
+
 impl Looks {
     // The Rust index is the projection borrowed by instances, row and
     // changes. The birth of a projected row is stable until its removal.
     pub(crate) fn views_replace(
         &mut self,
         layer: &mut crate::layer::host::Session,
+        codec: Option<&ViewsScalar>,
         old: &[RowKey],
         new: Vec<Declaration>,
     ) -> (Vec<RowKey>, crate::ViewReport) {
         use crate::views_word::Token;
         let mut keys = Vec::with_capacity(new.len());
-        for (key, mut value, _) in new {
+        for (mut key, mut value, _) in new {
             self.prepare(self.serial);
+            let birth = if let Owner::Instance {scope, key: bytes} = &mut key.0 {
+                let mut canonical = vec![0;bytes.len()];
+                let born = layer.instance(0, scope.0, scope.1, key.1, self.epoch, self.serial,
+                                          bytes, &mut canonical).unwrap();
+                assert_ne!(born,0,"instance key refused");
+                *bytes = canonical.into();
+                born
+            } else {
+                self.locate(&key).map_or(self.epoch, |i| self.rows.at(i).born)
+            };
             let slot = self.locate(&key);
-            let birth = slot.map_or(self.epoch, |i| self.rows.at(i).born);
-            let (kind, word, equal) = match value.as_any().downcast_ref::<Token>() {
-                Some(token) => (0, u64::from(token.0), false),
+            let raw = value.as_any();
+            let custom = codec.and_then(|c| (c.unpack)(raw));
+            let pack = |x| match (custom, codec) {
+                (Some(_), Some(c)) => (c.pack)(x),
+                _ => boxed(Token(x)),
+            };
+            let (kind, word, equal) = match custom.or_else(|| raw.downcast_ref::<Token>().map(|t|t.0)) {
+                Some(word) => (0, u64::from(word), false),
                 None => (6, 0, slot.is_some_and(|i| self.rows.at(i).value.same(&*value))),
             };
             let mut out = [0; 2];
@@ -26,14 +55,24 @@ impl Looks {
                 _ => panic!("overlay refused {code}"),
             };
             if kind == 0 {
-                value = boxed(Token(out[0] as u32));
+                let mut words = [0;3];
+                match layer.read(0, birth, key.1, self.serial, key.1, &mut words).unwrap() {
+                    1 => (),
+                    2 => panic!("a committed look holds its value"),
+                    _ => panic!("published look missing from view"),
+                }
+                assert_eq!(out[0],words[0]);
+                value = pack(words[0] as u32);
+                if words[2]!=0 {
+                    self.rows.at_mut(slot.unwrap()).value=pack(words[1] as u32);
+                }
             }
             // Only project after K has committed this key. Other producer
             // types still require their own clone, empty and drop bodies.
             let mut resolved = if kind == 0 {
                 let index = slot.unwrap_or_else(|| self.rows.prepare_insert(key.clone()));
                 let spare = match code {
-                    5 => Some(boxed(Token(out[0] as u32))),
+                    5 => Some(pack(out[0] as u32)),
                     7 if self.rows.at(index).before.is_none() => Some(value.empty()),
                     _ => None,
                 };

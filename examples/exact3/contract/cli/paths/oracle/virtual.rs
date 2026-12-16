@@ -307,3 +307,44 @@ fn main() {
         "seed 5ca1ab1e read_walk {total} errors {refused} truncated {truncated} invalid {invalid}"
     );
 }
+
+// In the scripted host only, supply the same Directory completions as
+// the reference. The live comparison uses the K descriptor stack.
+struct DirectoryWalk(Vec<(Directory, Vec<String>)>);
+impl DirectoryWalk {
+    fn from_open(root: Directory) -> Self {
+        Self(vec![(root, Vec::new())])
+    }
+    fn step(&mut self, code: i32, limit: u64, index: u64, name: &mut String) -> io::Result<u32> {
+        let (dir, names) = self.0.last_mut().unwrap();
+        match code {
+            1 => {
+                let (batch, cut) = dir.names_bounded(limit as usize)?;
+                *names = batch;
+                Ok(if cut { 2 } else { 0 })
+            }
+            2 => match names.get(index as usize) {
+                Some(s) => {
+                    name.clone_from(s);
+                    Ok(0)
+                }
+                None => Ok(1),
+            },
+            3 => Ok(match dir.kind(name)? {
+                k if k.regular => 2,
+                k if k.directory => 3,
+                _ => 1,
+            }),
+            4 => {
+                let child = dir.child(name, false)?;
+                self.0.push((child, Vec::new()));
+                Ok(0)
+            }
+            5 => {
+                self.0.pop();
+                Ok(0)
+            }
+            _ => unreachable!(),
+        }
+    }
+}

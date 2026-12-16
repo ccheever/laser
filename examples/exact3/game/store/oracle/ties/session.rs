@@ -54,6 +54,32 @@ fn main() {
     let mut s = host::Session::new(2).unwrap();
     s.create(0).unwrap();
     s.create(1).unwrap();
+    let mut charges = [u64::MAX; 4];
+    assert!(s.gs_load_charges(0, u32::MAX, &mut charges).unwrap());
+    assert_eq!(charges, [0; 4]);
+    assert!(!s.gs_load_charges(0, 0, &mut charges).unwrap());
+    assert!(!s.gs_load_charges(0, u32::MAX, &mut charges[..3]).unwrap());
+    assert_eq!(s.gs_save_charges(0, u32::MAX, &[1,2,3]).unwrap(), u32::MAX);
+    assert_eq!(s.gs_save_charges(0, 0, &[1,2,3,4]).unwrap(), u32::MAX);
+    for i in 0..64 {
+        let v = u64::from(i);
+        assert_eq!(s.gs_save_charges(0, u32::MAX, &[v, v+64, v+128, v+192]).unwrap(), i);
+    }
+    assert!(!s.gs_load_charges(0, 0, &mut charges[..3]).unwrap());
+    assert!(!s.gs_load_charges(0, 64, &mut charges).unwrap());
+    assert_eq!(s.gs_save_charges(0, 64, &[1,2,3,4]).unwrap(), u32::MAX);
+    assert!(!s.gs_load_charges(1, 0, &mut charges).unwrap());
+    assert_eq!(s.gs_save_charges(1, u32::MAX, &[4,8,9,10]).unwrap(), 0);
+    for i in (0..64).rev() {
+        let v = u64::from(i);
+        assert!(s.gs_load_charges(0, i, &mut charges).unwrap());
+        assert_eq!(charges, [v, v+64, v+128, v+192]);
+        assert_eq!(s.gs_save_charges(0, i, &[1,2,v,u64::MAX]).unwrap(), i);
+        assert!(s.gs_load_charges(0, i, &mut charges).unwrap());
+        assert_eq!(charges, [1,2,v,u64::MAX]);
+    }
+    assert!(s.gs_load_charges(1, 0, &mut charges).unwrap());
+    assert_eq!(charges, [4,8,9,10]);
     let mut settings = [u64::MAX; 4];
     assert!(s.gs_settings(0, &mut settings).unwrap());
     assert_eq!(settings, [0; 4]);

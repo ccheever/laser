@@ -1,0 +1,136 @@
+from pathlib import Path
+import os,shutil
+s=Path(os.environ['S'])
+root=s/'overlay'
+gpu=Path(os.environ['RUST_TREE'])/'gpu'
+if root.exists(): shutil.rmtree(root)
+shutil.copytree(gpu,root,ignore=shutil.ignore_patterns('target','.git'))
+src=root/'bake/src'
+here=Path(__file__).resolve().parent
+def patch(file,start,end,replacement):
+    p=src/file
+    t=p.read_text()
+    a=t.index(start)
+    b=t.index(end,a+len(start))
+    p.write_text(t[:a]+replacement+'\n'+t[b:])
+shutil.copyfile(here/'coordinate_one.rs',src/'coordinate_one.rs')
+# The sole unsafe code is the generated binding module.
+patch('lib.rs','#![forbid(unsafe_code)]','mod reflect;', '''#![deny(unsafe_code)]
+#[allow(unsafe_code, unused_imports)]
+mod bindings {
+    include!(concat!(env!("S"), "/abi/bake.rs"));
+}
+use bindings::ffi;''')
+(root/'bake/build.rs').write_text('''fn main() {
+    println!("cargo:rustc-link-search=native={}",std::env::var("S").unwrap());
+    println!("cargo:rustc-link-lib=static=bake");
+    println!("cargo:rerun-if-changed={}/libbake.a",std::env::var("S").unwrap());
+}''')
+patch('rewrite.rs','fn write_manifest(', '#[cfg(test)]',(here/'publish.rs').read_text())
+patch('rewrite.rs','    ranges.sort_by_key', '    Ok(())',(here/'compact.rs').read_text())
+patch('compiler.rs','struct TempDir','/// What the bake','')
+patch('compiler.rs','pub(crate) fn compile_in(', '#[cfg(all(test',(here/'compiler.rs').read_text())
+patch('game.rs','struct Module', '/// Returns a complete', (here/'ledger.rs').read_text()+(here/'game.rs').read_text())
+patch('game.rs','use std::collections::','/// The ledger','use std::collections::BTreeMap;')
+patch('reflect.rs','        let key = exact_gpu_manifest::shader_text_key(wgsl);','        Ok(Self', '''        let mut digest=[0;32];
+        assert!(crate::ffi::gb_key(wgsl.as_bytes(), &mut digest).unwrap());
+        let key=ShaderKey(digest);''')
+patch('reflect.rs','    use BindingKind::*;', 'pub fn reflect_wgsl', (here/'classify.rs').read_text()+(here/'binding.rs').read_text())
+patch('reflect.rs','        // Exhaustive,', '        for ((entry, location)', '')
+p=src/'reflect.rs'
+p.write_text(p.read_text().replace('*input != Some(format)','!crate::ffi::gb_vertex_kind(attribute.format.clone() as u32, input.map_or(u32::MAX, |k|k as u32)).unwrap()'))
+patch('reflect.rs','    let check = format!(', '    let module = naga::front::wgsl::parse_str(&check)', '''    let mut text = vec![0;source.len()+256];
+    let n=crate::ffi::gb_effect(source.as_bytes(), &mut text).unwrap();
+    text.truncate(n as usize);
+    let check=String::from_utf8(text).unwrap();''')
+patch('metal.rs','fn take_slot(', 'fn stage_slots(', '')
+patch('metal.rs','    let is_vertex =', '    Ok((stage, resources))',(here/'slots.rs').read_text())
+patch('metal.rs','        let stride = u32::try_from', '        let mut attributes', '''        let id=match crate::ffi::gb_mapping(i as u32,layout.stride,0).unwrap() {
+            30=>return Err("Metal vertex stride exceeds u32".into()),
+            31=>return Err("empty vertex layout has zero stride".into()),
+            n=>n,
+        };
+        let stride=layout.stride as u32;''')
+patch('metal.rs','            let offset = u32::try_from', '            let format = match', '''            if crate::ffi::gb_mapping(i as u32,layout.stride,attr.offset).unwrap()==32 {
+                return Err("Metal vertex attribute offset exceeds u32".into());
+            }
+            let offset=attr.offset as u32;''')
+p=src/'metal.rs'
+p.write_text(p.read_text().replace('id: u32::from(SIZES_BUFFER_SLOT) - 1 - i as u32,','id,'))
+patch('vulkan.rs','    fn validate(&self, words:', '/// Bakes a module',(here/'validator.rs').read_text())
+p=src/'vulkan.rs'
+p.write_text(p.read_text().replace('.arg("--version")','.arg(validator_args(true))').replace('!result.status.success() || !result.stdout.starts_with(b"SPIRV-Tools v2025.1 ")','!crate::ffi::gb_spirv_open(result.status.success(),&result.stdout).unwrap()'))
+patch('dxil.rs','fn direct_samplers(', '/// Translates one entry', '''fn direct_samplers(source:&str)->Result<String,String> {
+    let mut dst=vec![0;source.len()*2+128];
+    let result=crate::ffi::gb_samplers(source.as_bytes(),&mut dst).unwrap();
+    assert!(result>>32<2);
+    dst.truncate(result as u32 as usize);
+    let text=String::from_utf8(dst).unwrap();
+    if result>>32==0 { Ok(text) } else { Err(text) }
+}''')
+patch('compiler.rs','/// What the bake reads','/// Compiles each entry',(here/'route.rs').read_text())
+p=src/'compiler.rs'
+p.write_text(p.read_text().replace('return Ok((\n                    MetalAbi {','''let mut abi=[0;64];
+                let n=gb_metal_abi(&mut abi).unwrap();
+                let (policy,translator)=std::str::from_utf8(&abi[7..n as usize]).unwrap().split_once('\\0').unwrap();
+                return Ok((
+                    MetalAbi {''').replace('manifest_version: MANIFEST_VERSION','manifest_version: u32::from_le_bytes(abi[..4].try_into().unwrap())').replace('msl_version: MSL_VERSION','msl_version: (abi[4],abi[5])').replace('preserve_invariance: true','preserve_invariance: abi[6]!=0').replace('bounds_check_policy: "restrict".into()','bounds_check_policy: policy.into()').replace('translator_version: TRANSLATOR.into()','translator_version: translator.into()'))
+patch('reflect.rs','fn resolve_image_global(', 'pub(crate) fn binding_kind(', (here/'graph.rs').read_text()+'''
+fn filtered_texture_globals(module: &Module,entry: &naga::Function)->Vec<u8>{
+    let (offsets,words)=graph(module,entry);
+    let mut live=vec![0;module.global_variables.len()];
+    assert!(crate::ffi::gb_filter(&offsets,&words,&mut live).unwrap());
+    live
+}
+''')
+p=src/'reflect.rs'
+p.write_text(p.read_text().replace('filtered.contains(&h)','filtered[h.index()]!=0'))
+patch('rewrite.rs','    let mut handles =','        return Err("pipeline references', (here/'variants.rs').read_text())
+with (src/'rewrite.rs').open('a') as f:
+    print((here/'events.rs').read_text(),file=f)
+    print('''
+fn layout_key(layouts: &[VertexLayout]) -> [u8;32] {
+    let mut bytes=Vec::new();
+    crate::game::append_layouts(&mut bytes,layouts);
+    let mut result=[0;32];
+    assert!(crate::ffi::gb_layout(&bytes,&mut result).unwrap());
+    result
+}''',file=f)
+# Keep imports for the unchanged test modules, drop those used only by
+# the bodies removed above.
+for file, replacements in {
+    'compiler.rs': [('use crate::reflect::TRANSLATOR;\n',''),('MANIFEST_VERSION, MetalAbi','MetalAbi')],
+    'metal.rs': [('BindingKind, ShaderEntryReflection','ShaderEntryReflection')],
+    'game.rs': [('encode_metal_manifest, sha256, vertex_layouts_digest,','encode_metal_manifest,'),
+                ('use std::collections::BTreeMap;', '#[cfg(test)]\nuse exact_gpu_manifest::sha256;\nuse std::collections::BTreeMap;')],
+    'reflect.rs': [('Stages, VertexFormat, VertexLayout','Stages, VertexLayout'),
+                   ('ImageClass, ImageDimension, Module, ScalarKind, ShaderStage','Module, ShaderStage'),
+                   ('StorageAccess, StorageFormat, TypeInner','TypeInner'),
+                   ('use std::collections::{BTreeMap, BTreeSet};','use std::collections::BTreeMap;'),
+                   ('pub(crate) const TRANSLATOR: &str = exact_gpu_manifest::SHADER_TRANSLATOR;','')],
+}.items():
+    p=src/file
+    t=p.read_text()
+    for old, new in replacements:
+        assert t.count(old)==1,old
+        t=t.replace(old,new)
+    p.write_text(t)
+patch('reflect.rs','        if let Some((_, constant))', '        let info = Validator', '''        let name = module.overrides.iter().next().and_then(|(_,c)|c.name.as_deref());
+        let mut reason=vec![0;128+name.unwrap_or_default().len()];
+        let n=crate::ffi::gb_override(module.overrides.len() as u32,name.is_some(),name.unwrap_or_default().as_bytes(),&mut reason).unwrap();
+        if n!=0 {
+            reason.truncate(n as usize);
+            return Err(String::from_utf8(reason).unwrap());
+        }''')
+patch('metal.rs','    if shader.reflection.entries.is_empty()', '    crate::reflect::vertex_types', '''    match crate::ffi::gb_admit(shader.reflection.entries.len() as u32,shader.module.entry_points.len() as u32,layouts.len() as u32).unwrap() {
+        0=>(),
+        1=>return Err("Metal bake requires vertex, fragment, or compute entry points".into()),
+        _=>return Err("vertex buffer slot overflow: reserve buffer 30 for sizes".into()),
+    }''')
+patch('metal.rs','    for (i, entry) in entries','        let (stage, resources)', '''    let mut held=vec![0;entries.len()];
+    let count=crate::ffi::gb_hold(&entry_packet(entries,layouts),&mut held).unwrap();
+    for &id in &held[..count as usize] {
+        let i=id as usize;
+        let entry=&entries[i];''')
+with (src/'metal.rs').open('a') as f:
+    print((here/'entries.rs').read_text(),file=f)

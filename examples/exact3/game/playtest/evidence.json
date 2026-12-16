@@ -1,7 +1,7 @@
 {
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-  "binary_sha256": "8cd2ab3cc29b2f92a451ce10646678d9d86bda20b761eb9f36d6448e878ed4aa",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "binary_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "commands": [
     {
@@ -53,7 +53,7 @@
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/suite.lsrk",
+      "cmd": "$LASER test $WORK/suite.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 0,
       "rung": 2
@@ -77,10 +77,10 @@
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
-      "cwd": "$PORT",
-      "status": 1,
-      "rung": 2
+      "cmd": "rustc --crate-type=rlib --edition=2021 --crate-name=pt -O $WORK/fast.rs -L native=$WORK -lstatic=pt -o $WORK/libfastpt.rlib",
+      "cwd": "$RUST_TREE/game",
+      "status": 0,
+      "rung": 3
     },
     {
       "cmd": "diff -r $RUST_TREE/game/playtest/tests $WORK/overlay/game/playtest/tests",
@@ -101,10 +101,10 @@
       "rung": 3
     },
     {
-      "cmd": "rustc --crate-type=rlib --edition=2021 --crate-name=pt -O $WORK/fast.rs -L native=$WORK -lstatic=pt -o $WORK/libfastpt.rlib",
-      "cwd": "$RUST_TREE/game",
-      "status": 0,
-      "rung": 3
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
+      "cwd": "$PORT",
+      "status": 1,
+      "rung": 2
     },
     {
       "cmd": "rustc --crate-type=rlib --edition=2021 --crate-name=pt -O $WORK/abi/pt.rs -L native=$WORK -lstatic=pt -o $WORK/libpt.rlib",
@@ -113,7 +113,7 @@
       "rung": 3
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
@@ -125,19 +125,19 @@
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
@@ -149,259 +149,253 @@
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
-      "cwd": "$PORT",
-      "status": 1,
-      "rung": 2
-    },
-    {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
@@ -419,666 +413,830 @@
       "rung": 3
     },
     {
-      "cmd": "$WORK/target/debug/build/exact-game-playtest/274e62ebec221cd6/out/playtest-274e62ebec221cd6 --list",
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/6c6de31789d4ad15/out/exact_game_playtest-6c6de31789d4ad15 --list",
       "cwd": "$WORK/overlay/game",
       "status": 0,
       "rung": 3
     },
     {
-      "cmd": "$WORK/target/debug/build/exact-game-playtest/ddcbb1cfef350e7b/out/exact_game_playtest-ddcbb1cfef350e7b --list",
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/ea233e96564575e6/out/playtest-ea233e96564575e6 --list",
       "cwd": "$WORK/overlay/game",
       "status": 0,
       "rung": 3
     },
     {
-      "cmd": "$WORK/target/debug/build/exact-game-playtest/abce96b36c958257/out/stdio_and_interop-abce96b36c958257 --list",
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/4294f55ec2677dec/out/stdio_and_interop-4294f55ec2677dec --list",
       "cwd": "$WORK/overlay/game",
       "status": 0,
       "rung": 3
     },
     {
-      "cmd": "$WORK/target/debug/build/exact-game-playtest/274e62ebec221cd6/out/playtest-274e62ebec221cd6 --exact clock_stop_and_checkpoint_branching",
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/ea233e96564575e6/out/playtest-ea233e96564575e6 --exact clock_stop_and_checkpoint_branching",
       "cwd": "$WORK/overlay/game/playtest",
       "status": 101,
       "skip": "pt_actions",
       "rung": 3
     },
     {
-      "cmd": "$WORK/target/debug/build/exact-game-playtest/274e62ebec221cd6/out/playtest-274e62ebec221cd6 --exact clock_stop_and_checkpoint_branching",
-      "cwd": "$WORK/overlay/game/playtest",
-      "status": 101,
-      "skip": "pt_active",
-      "rung": 3
-    },
-    {
-      "cmd": "$WORK/target/debug/build/exact-game-playtest/274e62ebec221cd6/out/playtest-274e62ebec221cd6 --exact clock_stop_and_checkpoint_branching",
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/ea233e96564575e6/out/playtest-ea233e96564575e6 --exact clock_stop_and_checkpoint_branching",
       "cwd": "$WORK/overlay/game/playtest",
       "status": 101,
       "skip": "pt_admit",
       "rung": 3
     },
     {
-      "cmd": "$WORK/target/debug/build/exact-game-playtest/274e62ebec221cd6/out/playtest-274e62ebec221cd6 --exact clock_stop_and_checkpoint_branching",
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/ea233e96564575e6/out/playtest-ea233e96564575e6 --exact clock_stop_and_checkpoint_branching",
       "cwd": "$WORK/overlay/game/playtest",
       "status": 101,
       "skip": "pt_advance",
       "rung": 3
     },
     {
-      "cmd": "$WORK/target/debug/build/exact-game-playtest/274e62ebec221cd6/out/playtest-274e62ebec221cd6 --exact clock_stop_and_checkpoint_branching",
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/ea233e96564575e6/out/playtest-ea233e96564575e6 --exact clock_stop_and_checkpoint_branching",
       "cwd": "$WORK/overlay/game/playtest",
       "status": 101,
       "skip": "pt_budget",
       "rung": 3
     },
     {
-      "cmd": "$WORK/target/debug/build/exact-game-playtest/274e62ebec221cd6/out/playtest-274e62ebec221cd6 --exact clock_stop_and_checkpoint_branching",
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/ea233e96564575e6/out/playtest-ea233e96564575e6 --exact clock_stop_and_checkpoint_branching",
       "cwd": "$WORK/overlay/game/playtest",
       "status": 101,
-      "skip": "pt_commit",
+      "skip": "pt_check_nodes",
       "rung": 3
     },
     {
-      "cmd": "$WORK/target/debug/build/exact-game-playtest/274e62ebec221cd6/out/playtest-274e62ebec221cd6 --exact clock_stop_and_checkpoint_branching",
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/ea233e96564575e6/out/playtest-ea233e96564575e6 --exact clock_stop_and_checkpoint_branching",
       "cwd": "$WORK/overlay/game/playtest",
       "status": 101,
-      "skip": "pt_contains",
+      "skip": "pt_contacts",
       "rung": 3
     },
     {
-      "cmd": "$WORK/target/debug/build/exact-game-playtest/274e62ebec221cd6/out/playtest-274e62ebec221cd6 --exact clock_stop_and_checkpoint_branching",
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/ea233e96564575e6/out/playtest-ea233e96564575e6 --exact clock_stop_and_checkpoint_branching",
+      "cwd": "$WORK/overlay/game/playtest",
+      "status": 101,
+      "skip": "pt_drain",
+      "rung": 3
+    },
+    {
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/ea233e96564575e6/out/playtest-ea233e96564575e6 --exact clock_stop_and_checkpoint_branching",
       "cwd": "$WORK/overlay/game/playtest",
       "status": 101,
       "skip": "pt_elapsed",
       "rung": 3
     },
     {
-      "cmd": "$WORK/target/debug/build/exact-game-playtest/274e62ebec221cd6/out/playtest-274e62ebec221cd6 --exact clock_stop_and_checkpoint_branching",
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/ea233e96564575e6/out/playtest-ea233e96564575e6 --exact clock_stop_and_checkpoint_branching",
       "cwd": "$WORK/overlay/game/playtest",
       "status": 101,
-      "skip": "pt_input",
+      "skip": "pt_enqueue",
       "rung": 3
     },
     {
-      "cmd": "$WORK/target/debug/build/exact-game-playtest/274e62ebec221cd6/out/playtest-274e62ebec221cd6 --exact clock_stop_and_checkpoint_branching",
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/ea233e96564575e6/out/playtest-ea233e96564575e6 --exact clock_stop_and_checkpoint_branching",
       "cwd": "$WORK/overlay/game/playtest",
       "status": 101,
       "skip": "pt_lease",
       "rung": 3
     },
     {
-      "cmd": "$WORK/target/debug/build/exact-game-playtest/274e62ebec221cd6/out/playtest-274e62ebec221cd6 --exact clock_stop_and_checkpoint_branching",
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/ea233e96564575e6/out/playtest-ea233e96564575e6 --exact clock_stop_and_checkpoint_branching",
       "cwd": "$WORK/overlay/game/playtest",
       "status": 101,
       "skip": "pt_names",
       "rung": 3
     },
     {
-      "cmd": "$WORK/target/debug/build/exact-game-playtest/274e62ebec221cd6/out/playtest-274e62ebec221cd6 --exact clock_stop_and_checkpoint_branching",
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/ea233e96564575e6/out/playtest-ea233e96564575e6 --exact clock_stop_and_checkpoint_branching",
       "cwd": "$WORK/overlay/game/playtest",
       "status": 101,
       "skip": "pt_observe",
       "rung": 3
     },
     {
-      "cmd": "$WORK/target/debug/build/exact-game-playtest/274e62ebec221cd6/out/playtest-274e62ebec221cd6 --exact clock_stop_and_checkpoint_branching",
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/ea233e96564575e6/out/playtest-ea233e96564575e6 --exact clock_stop_and_checkpoint_branching",
       "cwd": "$WORK/overlay/game/playtest",
       "status": 101,
       "skip": "pt_open",
       "rung": 3
     },
     {
-      "cmd": "$WORK/target/debug/build/exact-game-playtest/274e62ebec221cd6/out/playtest-274e62ebec221cd6 --exact clock_stop_and_checkpoint_branching",
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/ea233e96564575e6/out/playtest-ea233e96564575e6 --exact clock_stop_and_checkpoint_branching",
       "cwd": "$WORK/overlay/game/playtest",
       "status": 101,
-      "skip": "pt_probes",
+      "skip": "pt_plan_channels",
       "rung": 3
     },
     {
-      "cmd": "$WORK/target/debug/build/exact-game-playtest/274e62ebec221cd6/out/playtest-274e62ebec221cd6 --exact clock_stop_and_checkpoint_branching",
-      "cwd": "$WORK/overlay/game/playtest",
-      "status": 101,
-      "skip": "pt_retain",
-      "rung": 3
-    },
-    {
-      "cmd": "$WORK/target/debug/build/exact-game-playtest/274e62ebec221cd6/out/playtest-274e62ebec221cd6 --exact clock_stop_and_checkpoint_branching",
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/ea233e96564575e6/out/playtest-ea233e96564575e6 --exact clock_stop_and_checkpoint_branching",
       "cwd": "$WORK/overlay/game/playtest",
       "status": 101,
       "skip": "pt_save",
       "rung": 3
     },
     {
-      "cmd": "$WORK/target/debug/build/exact-game-playtest/274e62ebec221cd6/out/playtest-274e62ebec221cd6 --exact clock_stop_and_checkpoint_branching",
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/ea233e96564575e6/out/playtest-ea233e96564575e6 --exact clock_stop_and_checkpoint_branching",
       "cwd": "$WORK/overlay/game/playtest",
       "status": 101,
       "skip": "pt_schedule",
       "rung": 3
     },
     {
-      "cmd": "$WORK/target/debug/build/exact-game-playtest/274e62ebec221cd6/out/playtest-274e62ebec221cd6 --exact clock_stop_and_checkpoint_branching",
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/ea233e96564575e6/out/playtest-ea233e96564575e6 --exact clock_stop_and_checkpoint_branching",
       "cwd": "$WORK/overlay/game/playtest",
       "status": 101,
       "skip": "pt_session",
       "rung": 3
     },
     {
-      "cmd": "$WORK/target/debug/build/exact-game-playtest/274e62ebec221cd6/out/playtest-274e62ebec221cd6 --exact clock_stop_and_checkpoint_branching",
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/ea233e96564575e6/out/playtest-ea233e96564575e6 --exact clock_stop_and_checkpoint_branching",
+      "cwd": "$WORK/overlay/game/playtest",
+      "status": 101,
+      "skip": "pt_submit",
+      "rung": 3
+    },
+    {
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/ea233e96564575e6/out/playtest-ea233e96564575e6 --exact clock_stop_and_checkpoint_branching",
       "cwd": "$WORK/overlay/game/playtest",
       "status": 101,
       "skip": "pt_sync",
       "rung": 3
     },
     {
-      "cmd": "$WORK/target/debug/build/exact-game-playtest/274e62ebec221cd6/out/playtest-274e62ebec221cd6 --exact clock_stop_and_checkpoint_branching",
-      "cwd": "$WORK/overlay/game/playtest",
-      "status": 101,
-      "skip": "pt_validate",
-      "rung": 3
-    },
-    {
-      "cmd": "$WORK/target/debug/build/exact-game-playtest/274e62ebec221cd6/out/playtest-274e62ebec221cd6 --exact input_click_owner_and_drive_parity",
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/ea233e96564575e6/out/playtest-ea233e96564575e6 --exact input_click_owner_and_drive_parity",
       "cwd": "$WORK/overlay/game/playtest",
       "status": 101,
       "skip": "pt_drive",
       "rung": 3
     },
     {
-      "cmd": "$WORK/target/debug/build/exact-game-playtest/274e62ebec221cd6/out/playtest-274e62ebec221cd6 --exact input_click_owner_and_drive_parity",
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/ea233e96564575e6/out/playtest-ea233e96564575e6 --exact input_click_owner_and_drive_parity",
       "cwd": "$WORK/overlay/game/playtest",
       "status": 101,
       "skip": "pt_filter",
       "rung": 3
     },
     {
-      "cmd": "$WORK/target/debug/build/exact-game-playtest/274e62ebec221cd6/out/playtest-274e62ebec221cd6 --exact input_click_owner_and_drive_parity",
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/ea233e96564575e6/out/playtest-ea233e96564575e6 --exact input_click_owner_and_drive_parity",
       "cwd": "$WORK/overlay/game/playtest",
       "status": 101,
       "skip": "pt_gesture",
       "rung": 3
     },
     {
-      "cmd": "$WORK/target/debug/build/exact-game-playtest/274e62ebec221cd6/out/playtest-274e62ebec221cd6 --exact input_click_owner_and_drive_parity",
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/ea233e96564575e6/out/playtest-ea233e96564575e6 --exact input_click_owner_and_drive_parity",
       "cwd": "$WORK/overlay/game/playtest",
       "status": 101,
       "skip": "pt_owners",
       "rung": 3
     },
     {
-      "cmd": "$WORK/target/debug/build/exact-game-playtest/274e62ebec221cd6/out/playtest-274e62ebec221cd6 --exact input_click_owner_and_drive_parity",
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/ea233e96564575e6/out/playtest-ea233e96564575e6 --exact input_click_owner_and_drive_parity",
       "cwd": "$WORK/overlay/game/playtest",
       "status": 101,
       "skip": "pt_target",
       "rung": 3
     },
     {
-      "cmd": "$WORK/target/debug/build/exact-game-playtest/274e62ebec221cd6/out/playtest-274e62ebec221cd6 --exact input_click_owner_and_drive_parity",
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/ea233e96564575e6/out/playtest-ea233e96564575e6 --exact input_click_owner_and_drive_parity",
       "cwd": "$WORK/overlay/game/playtest",
       "status": 101,
       "skip": "pt_timed",
       "rung": 3
     },
     {
-      "cmd": "$WORK/target/debug/build/exact-game-playtest/274e62ebec221cd6/out/playtest-274e62ebec221cd6 --exact jsonl_batch_delta_and_escaping",
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/ea233e96564575e6/out/playtest-ea233e96564575e6 --exact input_click_owner_and_drive_parity",
+      "cwd": "$WORK/overlay/game/playtest",
+      "status": 101,
+      "skip": "pt_wire",
+      "rung": 3
+    },
+    {
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/ea233e96564575e6/out/playtest-ea233e96564575e6 --exact jsonl_batch_delta_and_escaping",
       "cwd": "$WORK/overlay/game/playtest",
       "status": 101,
       "skip": "pt_accept_line",
       "rung": 3
     },
     {
-      "cmd": "$WORK/target/debug/build/exact-game-playtest/274e62ebec221cd6/out/playtest-274e62ebec221cd6 --exact jsonl_batch_delta_and_escaping",
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/ea233e96564575e6/out/playtest-ea233e96564575e6 --exact jsonl_batch_delta_and_escaping",
       "cwd": "$WORK/overlay/game/playtest",
       "status": 101,
       "skip": "pt_batch_open",
       "rung": 3
     },
     {
-      "cmd": "$WORK/target/debug/build/exact-game-playtest/274e62ebec221cd6/out/playtest-274e62ebec221cd6 --exact jsonl_batch_delta_and_escaping",
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/ea233e96564575e6/out/playtest-ea233e96564575e6 --exact jsonl_batch_delta_and_escaping",
       "cwd": "$WORK/overlay/game/playtest",
       "status": 101,
       "skip": "pt_batch_turn",
       "rung": 3
     },
     {
-      "cmd": "$WORK/target/debug/build/exact-game-playtest/274e62ebec221cd6/out/playtest-274e62ebec221cd6 --exact jsonl_batch_delta_and_escaping",
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/ea233e96564575e6/out/playtest-ea233e96564575e6 --exact jsonl_batch_delta_and_escaping",
       "cwd": "$WORK/overlay/game/playtest",
       "status": 101,
       "skip": "pt_changed_command",
       "rung": 3
     },
     {
-      "cmd": "$WORK/target/debug/build/exact-game-playtest/274e62ebec221cd6/out/playtest-274e62ebec221cd6 --exact jsonl_batch_delta_and_escaping",
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/ea233e96564575e6/out/playtest-ea233e96564575e6 --exact jsonl_batch_delta_and_escaping",
       "cwd": "$WORK/overlay/game/playtest",
       "status": 101,
       "skip": "pt_children",
       "rung": 3
     },
     {
-      "cmd": "$WORK/target/debug/build/exact-game-playtest/274e62ebec221cd6/out/playtest-274e62ebec221cd6 --exact jsonl_batch_delta_and_escaping",
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/ea233e96564575e6/out/playtest-ea233e96564575e6 --exact jsonl_batch_delta_and_escaping",
       "cwd": "$WORK/overlay/game/playtest",
       "status": 101,
       "skip": "pt_dispatch",
       "rung": 3
     },
     {
-      "cmd": "$WORK/target/debug/build/exact-game-playtest/274e62ebec221cd6/out/playtest-274e62ebec221cd6 --exact jsonl_batch_delta_and_escaping",
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/ea233e96564575e6/out/playtest-ea233e96564575e6 --exact jsonl_batch_delta_and_escaping",
       "cwd": "$WORK/overlay/game/playtest",
       "status": 101,
       "skip": "pt_envelope",
       "rung": 3
     },
     {
-      "cmd": "$WORK/target/debug/build/exact-game-playtest/274e62ebec221cd6/out/playtest-274e62ebec221cd6 --exact jsonl_batch_delta_and_escaping",
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/ea233e96564575e6/out/playtest-ea233e96564575e6 --exact jsonl_batch_delta_and_escaping",
       "cwd": "$WORK/overlay/game/playtest",
       "status": 101,
       "skip": "pt_find",
       "rung": 3
     },
     {
-      "cmd": "$WORK/target/debug/build/exact-game-playtest/274e62ebec221cd6/out/playtest-274e62ebec221cd6 --exact jsonl_batch_delta_and_escaping",
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/ea233e96564575e6/out/playtest-ea233e96564575e6 --exact jsonl_batch_delta_and_escaping",
       "cwd": "$WORK/overlay/game/playtest",
       "status": 101,
       "skip": "pt_inline",
       "rung": 3
     },
     {
-      "cmd": "$WORK/target/debug/build/exact-game-playtest/274e62ebec221cd6/out/playtest-274e62ebec221cd6 --exact jsonl_batch_delta_and_escaping",
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/ea233e96564575e6/out/playtest-ea233e96564575e6 --exact jsonl_batch_delta_and_escaping",
       "cwd": "$WORK/overlay/game/playtest",
       "status": 101,
       "skip": "pt_input_request",
       "rung": 3
     },
     {
-      "cmd": "$WORK/target/debug/build/exact-game-playtest/274e62ebec221cd6/out/playtest-274e62ebec221cd6 --exact jsonl_batch_delta_and_escaping",
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/ea233e96564575e6/out/playtest-ea233e96564575e6 --exact jsonl_batch_delta_and_escaping",
       "cwd": "$WORK/overlay/game/playtest",
       "status": 101,
       "skip": "pt_operands",
       "rung": 3
     },
     {
-      "cmd": "$WORK/target/debug/build/exact-game-playtest/274e62ebec221cd6/out/playtest-274e62ebec221cd6 --exact jsonl_batch_delta_and_escaping",
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/ea233e96564575e6/out/playtest-ea233e96564575e6 --exact jsonl_batch_delta_and_escaping",
       "cwd": "$WORK/overlay/game/playtest",
       "status": 101,
       "skip": "pt_parse",
       "rung": 3
     },
     {
-      "cmd": "$WORK/target/debug/build/exact-game-playtest/274e62ebec221cd6/out/playtest-274e62ebec221cd6 --exact jsonl_batch_delta_and_escaping",
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/ea233e96564575e6/out/playtest-ea233e96564575e6 --exact jsonl_batch_delta_and_escaping",
       "cwd": "$WORK/overlay/game/playtest",
       "status": 101,
       "skip": "pt_predicate",
       "rung": 3
     },
     {
-      "cmd": "$WORK/target/debug/build/exact-game-playtest/274e62ebec221cd6/out/playtest-274e62ebec221cd6 --exact jsonl_batch_delta_and_escaping",
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/ea233e96564575e6/out/playtest-ea233e96564575e6 --exact jsonl_batch_delta_and_escaping",
       "cwd": "$WORK/overlay/game/playtest",
       "status": 101,
       "skip": "pt_read",
       "rung": 3
     },
     {
-      "cmd": "$WORK/target/debug/build/exact-game-playtest/274e62ebec221cd6/out/playtest-274e62ebec221cd6 --exact jsonl_batch_delta_and_escaping",
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/ea233e96564575e6/out/playtest-ea233e96564575e6 --exact jsonl_batch_delta_and_escaping",
       "cwd": "$WORK/overlay/game/playtest",
       "status": 101,
       "skip": "pt_render",
       "rung": 3
     },
     {
-      "cmd": "$WORK/target/debug/build/exact-game-playtest/274e62ebec221cd6/out/playtest-274e62ebec221cd6 --exact jsonl_batch_delta_and_escaping",
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/ea233e96564575e6/out/playtest-ea233e96564575e6 --exact jsonl_batch_delta_and_escaping",
       "cwd": "$WORK/overlay/game/playtest",
       "status": 101,
       "skip": "pt_uint",
       "rung": 3
     },
     {
-      "cmd": "$WORK/target/debug/build/exact-game-playtest/abce96b36c958257/out/stdio_and_interop-abce96b36c958257 --exact run_stdio_jsonl_streams_capsule_replay_verify_held_save_and_pick_pixel",
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/4294f55ec2677dec/out/stdio_and_interop-4294f55ec2677dec --exact run_stdio_jsonl_streams_capsule_replay_verify_held_save_and_pick_pixel",
       "cwd": "$WORK/overlay/game/playtest",
       "status": 101,
       "skip": "base_encode64",
       "rung": 3
     },
     {
-      "cmd": "$WORK/target/debug/build/exact-game-playtest/abce96b36c958257/out/stdio_and_interop-abce96b36c958257 --exact run_stdio_jsonl_streams_capsule_replay_verify_held_save_and_pick_pixel",
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/4294f55ec2677dec/out/stdio_and_interop-4294f55ec2677dec --exact run_stdio_jsonl_streams_capsule_replay_verify_held_save_and_pick_pixel",
       "cwd": "$WORK/overlay/game/playtest",
       "status": 101,
       "skip": "idp_index",
       "rung": 3
     },
     {
-      "cmd": "$WORK/target/debug/build/exact-game-playtest/abce96b36c958257/out/stdio_and_interop-abce96b36c958257 --exact run_stdio_jsonl_streams_capsule_replay_verify_held_save_and_pick_pixel",
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/4294f55ec2677dec/out/stdio_and_interop-4294f55ec2677dec --exact run_stdio_jsonl_streams_capsule_replay_verify_held_save_and_pick_pixel",
       "cwd": "$WORK/overlay/game/playtest",
       "status": 101,
       "skip": "idp_pick",
       "rung": 3
     },
     {
-      "cmd": "$WORK/target/debug/build/exact-game-playtest/abce96b36c958257/out/stdio_and_interop-abce96b36c958257 --exact run_stdio_jsonl_streams_capsule_replay_verify_held_save_and_pick_pixel",
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/4294f55ec2677dec/out/stdio_and_interop-4294f55ec2677dec --exact run_stdio_jsonl_streams_capsule_replay_verify_held_save_and_pick_pixel",
       "cwd": "$WORK/overlay/game/playtest",
       "status": 101,
       "skip": "idp_rasterize_geometry_id",
       "rung": 3
     },
     {
-      "cmd": "$WORK/target/debug/build/exact-game-playtest/abce96b36c958257/out/stdio_and_interop-abce96b36c958257 --exact run_stdio_jsonl_streams_capsule_replay_verify_held_save_and_pick_pixel",
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/4294f55ec2677dec/out/stdio_and_interop-4294f55ec2677dec --exact run_stdio_jsonl_streams_capsule_replay_verify_held_save_and_pick_pixel",
       "cwd": "$WORK/overlay/game/playtest",
       "status": 101,
       "skip": "idp_size",
       "rung": 3
     },
     {
-      "cmd": "$WORK/target/debug/build/exact-game-playtest/abce96b36c958257/out/stdio_and_interop-abce96b36c958257 --exact run_stdio_jsonl_streams_capsule_replay_verify_held_save_and_pick_pixel",
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/4294f55ec2677dec/out/stdio_and_interop-4294f55ec2677dec --exact run_stdio_jsonl_streams_capsule_replay_verify_held_save_and_pick_pixel",
       "cwd": "$WORK/overlay/game/playtest",
       "status": 101,
       "skip": "idp_validate",
       "rung": 3
     },
     {
-      "cmd": "$WORK/target/debug/build/exact-game-playtest/abce96b36c958257/out/stdio_and_interop-abce96b36c958257 --exact run_stdio_jsonl_streams_capsule_replay_verify_held_save_and_pick_pixel",
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/4294f55ec2677dec/out/stdio_and_interop-4294f55ec2677dec --exact run_stdio_jsonl_streams_capsule_replay_verify_held_save_and_pick_pixel",
       "cwd": "$WORK/overlay/game/playtest",
       "status": 101,
       "skip": "pt_capsule",
       "rung": 3
     },
     {
-      "cmd": "$WORK/target/debug/build/exact-game-playtest/abce96b36c958257/out/stdio_and_interop-abce96b36c958257 --exact run_stdio_jsonl_streams_capsule_replay_verify_held_save_and_pick_pixel",
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/4294f55ec2677dec/out/stdio_and_interop-4294f55ec2677dec --exact run_stdio_jsonl_streams_capsule_replay_verify_held_save_and_pick_pixel",
       "cwd": "$WORK/overlay/game/playtest",
       "status": 101,
       "skip": "pt_compact64",
       "rung": 3
     },
     {
-      "cmd": "$WORK/target/debug/build/exact-game-playtest/abce96b36c958257/out/stdio_and_interop-abce96b36c958257 --exact run_stdio_jsonl_streams_capsule_replay_verify_held_save_and_pick_pixel",
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/4294f55ec2677dec/out/stdio_and_interop-4294f55ec2677dec --exact run_stdio_jsonl_streams_capsule_replay_verify_held_save_and_pick_pixel",
       "cwd": "$WORK/overlay/game/playtest",
       "status": 101,
       "skip": "pt_decode64",
       "rung": 3
     },
     {
-      "cmd": "$WORK/target/debug/build/exact-game-playtest/abce96b36c958257/out/stdio_and_interop-abce96b36c958257 --exact run_stdio_jsonl_streams_capsule_replay_verify_held_save_and_pick_pixel",
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/4294f55ec2677dec/out/stdio_and_interop-4294f55ec2677dec --exact run_stdio_jsonl_streams_capsule_replay_verify_held_save_and_pick_pixel",
       "cwd": "$WORK/overlay/game/playtest",
       "status": 101,
       "skip": "pt_default_phase",
       "rung": 3
     },
     {
-      "cmd": "$WORK/target/debug/build/exact-game-playtest/abce96b36c958257/out/stdio_and_interop-abce96b36c958257 --exact run_stdio_jsonl_streams_capsule_replay_verify_held_save_and_pick_pixel",
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/4294f55ec2677dec/out/stdio_and_interop-4294f55ec2677dec --exact run_stdio_jsonl_streams_capsule_replay_verify_held_save_and_pick_pixel",
       "cwd": "$WORK/overlay/game/playtest",
       "status": 101,
       "skip": "pt_destructive",
       "rung": 3
     },
     {
-      "cmd": "$WORK/target/debug/build/exact-game-playtest/abce96b36c958257/out/stdio_and_interop-abce96b36c958257 --exact run_stdio_jsonl_streams_capsule_replay_verify_held_save_and_pick_pixel",
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/4294f55ec2677dec/out/stdio_and_interop-4294f55ec2677dec --exact run_stdio_jsonl_streams_capsule_replay_verify_held_save_and_pick_pixel",
       "cwd": "$WORK/overlay/game/playtest",
       "status": 101,
       "skip": "pt_filter_args",
       "rung": 3
     },
     {
-      "cmd": "$WORK/target/debug/build/exact-game-playtest/abce96b36c958257/out/stdio_and_interop-abce96b36c958257 --exact run_stdio_jsonl_streams_capsule_replay_verify_held_save_and_pick_pixel",
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/4294f55ec2677dec/out/stdio_and_interop-4294f55ec2677dec --exact run_stdio_jsonl_streams_capsule_replay_verify_held_save_and_pick_pixel",
       "cwd": "$WORK/overlay/game/playtest",
       "status": 101,
       "skip": "pt_io",
       "rung": 3
     },
     {
-      "cmd": "$WORK/target/debug/build/exact-game-playtest/abce96b36c958257/out/stdio_and_interop-abce96b36c958257 --exact run_stdio_jsonl_streams_capsule_replay_verify_held_save_and_pick_pixel",
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/4294f55ec2677dec/out/stdio_and_interop-4294f55ec2677dec --exact run_stdio_jsonl_streams_capsule_replay_verify_held_save_and_pick_pixel",
       "cwd": "$WORK/overlay/game/playtest",
       "status": 101,
       "skip": "pt_line",
       "rung": 3
     },
     {
-      "cmd": "$WORK/target/debug/build/exact-game-playtest/abce96b36c958257/out/stdio_and_interop-abce96b36c958257 --exact run_stdio_jsonl_streams_capsule_replay_verify_held_save_and_pick_pixel",
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/4294f55ec2677dec/out/stdio_and_interop-4294f55ec2677dec --exact run_stdio_jsonl_streams_capsule_replay_verify_held_save_and_pick_pixel",
       "cwd": "$WORK/overlay/game/playtest",
       "status": 101,
       "skip": "pt_mask",
       "rung": 3
     },
     {
-      "cmd": "$WORK/target/debug/build/exact-game-playtest/abce96b36c958257/out/stdio_and_interop-abce96b36c958257 --exact run_stdio_jsonl_streams_capsule_replay_verify_held_save_and_pick_pixel",
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/4294f55ec2677dec/out/stdio_and_interop-4294f55ec2677dec --exact run_stdio_jsonl_streams_capsule_replay_verify_held_save_and_pick_pixel",
       "cwd": "$WORK/overlay/game/playtest",
       "status": 101,
       "skip": "pt_message",
       "rung": 3
     },
     {
-      "cmd": "$WORK/target/debug/build/exact-game-playtest/abce96b36c958257/out/stdio_and_interop-abce96b36c958257 --exact run_stdio_jsonl_streams_capsule_replay_verify_held_save_and_pick_pixel",
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/4294f55ec2677dec/out/stdio_and_interop-4294f55ec2677dec --exact run_stdio_jsonl_streams_capsule_replay_verify_held_save_and_pick_pixel",
       "cwd": "$WORK/overlay/game/playtest",
       "status": 101,
       "skip": "pt_name",
       "rung": 3
     },
     {
-      "cmd": "$WORK/target/debug/build/exact-game-playtest/abce96b36c958257/out/stdio_and_interop-abce96b36c958257 --exact run_stdio_jsonl_streams_capsule_replay_verify_held_save_and_pick_pixel",
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/4294f55ec2677dec/out/stdio_and_interop-4294f55ec2677dec --exact run_stdio_jsonl_streams_capsule_replay_verify_held_save_and_pick_pixel",
       "cwd": "$WORK/overlay/game/playtest",
       "status": 101,
       "skip": "pt_pick",
       "rung": 3
     },
     {
-      "cmd": "$WORK/target/debug/build/exact-game-playtest/abce96b36c958257/out/stdio_and_interop-abce96b36c958257 --exact run_stdio_jsonl_streams_capsule_replay_verify_held_save_and_pick_pixel",
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/4294f55ec2677dec/out/stdio_and_interop-4294f55ec2677dec --exact run_stdio_jsonl_streams_capsule_replay_verify_held_save_and_pick_pixel",
       "cwd": "$WORK/overlay/game/playtest",
       "status": 101,
       "skip": "pt_quote",
       "rung": 3
     },
     {
-      "cmd": "$WORK/target/debug/build/exact-game-playtest/abce96b36c958257/out/stdio_and_interop-abce96b36c958257 --exact run_stdio_jsonl_streams_capsule_replay_verify_held_save_and_pick_pixel",
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/4294f55ec2677dec/out/stdio_and_interop-4294f55ec2677dec --exact run_stdio_jsonl_streams_capsule_replay_verify_held_save_and_pick_pixel",
       "cwd": "$WORK/overlay/game/playtest",
       "status": 101,
       "skip": "pt_record",
       "rung": 3
     },
     {
-      "cmd": "$WORK/target/debug/build/exact-game-playtest/abce96b36c958257/out/stdio_and_interop-abce96b36c958257 --exact run_stdio_jsonl_streams_capsule_replay_verify_held_save_and_pick_pixel",
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/4294f55ec2677dec/out/stdio_and_interop-4294f55ec2677dec --exact run_stdio_jsonl_streams_capsule_replay_verify_held_save_and_pick_pixel",
       "cwd": "$WORK/overlay/game/playtest",
       "status": 101,
       "skip": "pt_replay",
       "rung": 3
     },
     {
-      "cmd": "$WORK/target/debug/build/exact-game-playtest/abce96b36c958257/out/stdio_and_interop-abce96b36c958257 --exact seeded_capsule_comparison_checks_each_span_and_rejects_an_unfinished_tick",
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/4294f55ec2677dec/out/stdio_and_interop-4294f55ec2677dec --exact run_stdio_jsonl_streams_capsule_replay_verify_held_save_and_pick_pixel",
+      "cwd": "$WORK/overlay/game/playtest",
+      "status": 101,
+      "skip": "pt_report",
+      "rung": 3
+    },
+    {
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/4294f55ec2677dec/out/stdio_and_interop-4294f55ec2677dec --exact seeded_capsule_comparison_checks_each_span_and_rejects_an_unfinished_tick",
       "cwd": "$WORK/overlay/game/playtest",
       "status": 101,
       "skip": "pt_limit",
       "rung": 3
     },
     {
-      "cmd": "$WORK/target/debug/build/exact-game-playtest/abce96b36c958257/out/stdio_and_interop-abce96b36c958257 --exact seeded_capsule_comparison_explains_input_only_changes_and_refuses_bad_baselines",
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/4294f55ec2677dec/out/stdio_and_interop-4294f55ec2677dec --exact seeded_capsule_comparison_explains_input_only_changes_and_refuses_bad_baselines",
       "cwd": "$WORK/overlay/game/playtest",
       "status": 101,
       "skip": "gr_answer",
       "rung": 3
     },
     {
-      "cmd": "$WORK/target/debug/build/exact-game-playtest/abce96b36c958257/out/stdio_and_interop-abce96b36c958257 --exact seeded_capsule_comparison_explains_input_only_changes_and_refuses_bad_baselines",
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/4294f55ec2677dec/out/stdio_and_interop-4294f55ec2677dec --exact seeded_capsule_comparison_explains_input_only_changes_and_refuses_bad_baselines",
       "cwd": "$WORK/overlay/game/playtest",
       "status": 101,
       "skip": "gr_refusal",
       "rung": 3
     },
     {
-      "cmd": "$WORK/target/debug/build/exact-game-playtest/abce96b36c958257/out/stdio_and_interop-abce96b36c958257 --exact seeded_capsule_comparison_explains_input_only_changes_and_refuses_bad_baselines",
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/4294f55ec2677dec/out/stdio_and_interop-4294f55ec2677dec --exact seeded_capsule_comparison_explains_input_only_changes_and_refuses_bad_baselines",
       "cwd": "$WORK/overlay/game/playtest",
       "status": 101,
       "skip": "gr_search",
       "rung": 3
     },
     {
-      "cmd": "$WORK/target/debug/build/exact-game-playtest/abce96b36c958257/out/stdio_and_interop-abce96b36c958257 --exact seeded_capsule_comparison_explains_input_only_changes_and_refuses_bad_baselines",
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/4294f55ec2677dec/out/stdio_and_interop-4294f55ec2677dec --exact seeded_capsule_comparison_explains_input_only_changes_and_refuses_bad_baselines",
       "cwd": "$WORK/overlay/game/playtest",
       "status": 101,
       "skip": "gr_search_at",
       "rung": 3
     },
     {
-      "cmd": "$WORK/target/debug/build/exact-game-playtest/abce96b36c958257/out/stdio_and_interop-abce96b36c958257 --exact seeded_capsule_comparison_explains_input_only_changes_and_refuses_bad_baselines",
-      "cwd": "$WORK/overlay/game/playtest",
-      "status": 101,
-      "skip": "pt_detail",
-      "rung": 3
-    },
-    {
-      "cmd": "$WORK/target/debug/build/exact-game-playtest/abce96b36c958257/out/stdio_and_interop-abce96b36c958257 --exact seeded_capsule_comparison_explains_input_only_changes_and_refuses_bad_baselines",
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/4294f55ec2677dec/out/stdio_and_interop-4294f55ec2677dec --exact seeded_capsule_comparison_explains_input_only_changes_and_refuses_bad_baselines",
       "cwd": "$WORK/overlay/game/playtest",
       "status": 101,
       "skip": "pt_frames",
       "rung": 3
     },
     {
-      "cmd": "$WORK/target/debug/build/exact-game-playtest/274e62ebec221cd6/out/playtest-274e62ebec221cd6 --exact seeded_playtest_refusals",
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/ea233e96564575e6/out/playtest-ea233e96564575e6 --exact seeded_playtest_refusals",
       "cwd": "$WORK/overlay/game/playtest",
       "status": 101,
       "skip": "pt_bad",
       "rung": 3
     },
     {
-      "cmd": "$WORK/target/debug/build/exact-game-playtest/abce96b36c958257/out/stdio_and_interop-abce96b36c958257 --exact seeded_verify_held_save_classifies_continued_and_restarted_with_refusal_detail",
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/ea233e96564575e6/out/playtest-ea233e96564575e6 --exact seeded_playtest_refusals",
+      "cwd": "$WORK/overlay/game/playtest",
+      "status": 101,
+      "skip": "pt_point_detail",
+      "rung": 3
+    },
+    {
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/4294f55ec2677dec/out/stdio_and_interop-4294f55ec2677dec --exact seeded_verify_held_save_classifies_continued_and_restarted_with_refusal_detail",
       "cwd": "$WORK/overlay/game/playtest",
       "status": 101,
       "skip": "pt_held",
       "rung": 3
     },
     {
-      "cmd": "$WORK/target/debug/build/exact-game-playtest/abce96b36c958257/out/stdio_and_interop-abce96b36c958257 --exact seeded_verify_held_save_classifies_continued_and_restarted_with_refusal_detail",
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/4294f55ec2677dec/out/stdio_and_interop-4294f55ec2677dec --exact seeded_verify_held_save_classifies_continued_and_restarted_with_refusal_detail",
       "cwd": "$WORK/overlay/game/playtest",
       "status": 101,
       "skip": "pt_identity_changed",
       "rung": 3
     },
     {
-      "cmd": "$WORK/target/debug/build/exact-game-playtest/abce96b36c958257/out/stdio_and_interop-abce96b36c958257 --exact seeded_verify_held_save_classifies_continued_and_restarted_with_refusal_detail",
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/4294f55ec2677dec/out/stdio_and_interop-4294f55ec2677dec --exact seeded_verify_held_save_classifies_continued_and_restarted_with_refusal_detail",
       "cwd": "$WORK/overlay/game/playtest",
       "status": 101,
       "skip": "pt_parity",
       "rung": 3
     },
     {
-      "cmd": "$WORK/target/debug/build/exact-game-playtest/abce96b36c958257/out/stdio_and_interop-abce96b36c958257 --exact seeded_verify_held_save_classifies_continued_and_restarted_with_refusal_detail",
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/4294f55ec2677dec/out/stdio_and_interop-4294f55ec2677dec --exact seeded_verify_held_save_classifies_continued_and_restarted_with_refusal_detail",
       "cwd": "$WORK/overlay/game/playtest",
       "status": 101,
       "skip": "pt_reload",
       "rung": 3
     },
     {
-      "cmd": "$WORK/target/debug/build/exact-game-playtest/ddcbb1cfef350e7b/out/exact_game_playtest-ddcbb1cfef350e7b --exact session_tests::seeded_gesture_lease_conflict_retirement_and_reset_input",
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/6c6de31789d4ad15/out/exact_game_playtest-6c6de31789d4ad15 --exact session_tests::seeded_gesture_lease_conflict_retirement_and_reset_input",
       "cwd": "$WORK/overlay/game/playtest",
       "status": 101,
-      "skip": "pt_pointer_operation",
+      "skip": "pt_id_detail",
       "rung": 3
     },
     {
-      "cmd": "$WORK/target/debug/build/exact-game-playtest/ddcbb1cfef350e7b/out/exact_game_playtest-ddcbb1cfef350e7b --exact session_tests::seeded_timed_gesture_flick_detent_longpress_leases_and_rollback",
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/6c6de31789d4ad15/out/exact_game_playtest-6c6de31789d4ad15 --exact session_tests::seeded_gesture_lease_conflict_retirement_and_reset_input",
+      "cwd": "$WORK/overlay/game/playtest",
+      "status": 101,
+      "skip": "pt_pointer_commit",
+      "rung": 3
+    },
+    {
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/6c6de31789d4ad15/out/exact_game_playtest-6c6de31789d4ad15 --exact session_tests::seeded_timed_gesture_flick_detent_longpress_leases_and_rollback",
       "cwd": "$WORK/overlay/game/playtest",
       "status": 101,
       "skip": "pt_flick_detail",
       "rung": 3
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "cargo test --offline --locked -p exact-game-drift",
+      "cwd": "$WORK/overlay/game",
+      "status": 0,
+      "rung": 3
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "cargo test --offline --locked --no-run --message-format=json -p exact-game-drift",
+      "cwd": "$WORK/overlay/game",
+      "status": 0,
+      "rung": 3
+    },
+    {
+      "cmd": "$WORK/target/debug/build/exact-game-drift/3219fba05d650a2d/out/playtest-3219fba05d650a2d --list",
+      "cwd": "$WORK/overlay/game",
+      "status": 0,
+      "rung": 3
+    },
+    {
+      "cmd": "$WORK/target/debug/build/exact-game-drift/410df8bf17787259/out/touch-410df8bf17787259 --list",
+      "cwd": "$WORK/overlay/game",
+      "status": 0,
+      "rung": 3
+    },
+    {
+      "cmd": "$WORK/target/debug/build/exact-game-drift/f788470008840f8c/out/exact_game_drift-f788470008840f8c --list",
+      "cwd": "$WORK/overlay/game",
+      "status": 0,
+      "rung": 3
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
+      "cwd": "$PORT",
+      "status": 1,
+      "rung": 2
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
+      "cwd": "$PORT",
+      "status": 1,
+      "rung": 2
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
+      "cwd": "$PORT",
+      "status": 1,
+      "rung": 2
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
+      "cwd": "$PORT",
+      "status": 1,
+      "rung": 2
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
+      "cwd": "$PORT",
+      "status": 1,
+      "rung": 2
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
+      "cwd": "$PORT",
+      "status": 1,
+      "rung": 2
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
+      "cwd": "$PORT",
+      "status": 1,
+      "rung": 2
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
+      "cwd": "$PORT",
+      "status": 1,
+      "rung": 2
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
+      "cwd": "$PORT",
+      "status": 1,
+      "rung": 2
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
+      "cwd": "$PORT",
+      "status": 1,
+      "rung": 2
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
+      "cwd": "$PORT",
+      "status": 1,
+      "rung": 2
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
+      "cwd": "$PORT",
+      "status": 1,
+      "rung": 2
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
+      "cwd": "$PORT",
+      "status": 1,
+      "rung": 2
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
+      "cwd": "$PORT",
+      "status": 1,
+      "rung": 2
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
+      "cwd": "$PORT",
+      "status": 1,
+      "rung": 2
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
+      "cwd": "$PORT",
+      "status": 1,
+      "rung": 2
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
+      "cwd": "$PORT",
+      "status": 1,
+      "rung": 2
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
+      "cwd": "$PORT",
+      "status": 1,
+      "rung": 2
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
+      "cwd": "$PORT",
+      "status": 1,
+      "rung": 2
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
+      "cwd": "$PORT",
+      "status": 1,
+      "rung": 2
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
@@ -1090,19 +1248,19 @@
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/guard.lsrk",
+      "cmd": "$LASER test $WORK/guard.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 0,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
@@ -1120,181 +1278,25 @@
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "cargo test --offline --locked -p exact-game-drift",
-      "cwd": "$WORK/overlay/game",
-      "status": 0,
-      "rung": 3
-    },
-    {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "cargo test --offline --locked --no-run --message-format=json -p exact-game-drift",
-      "cwd": "$WORK/overlay/game",
-      "status": 0,
-      "rung": 3
-    },
-    {
-      "cmd": "$WORK/target/debug/build/exact-game-drift/e5e8c63e1f045e39/out/playtest-e5e8c63e1f045e39 --list",
-      "cwd": "$WORK/overlay/game",
-      "status": 0,
-      "rung": 3
-    },
-    {
-      "cmd": "$WORK/target/debug/build/exact-game-drift/75dedb6e2e33ed2a/out/touch-75dedb6e2e33ed2a --list",
-      "cwd": "$WORK/overlay/game",
-      "status": 0,
-      "rung": 3
-    },
-    {
-      "cmd": "$WORK/target/debug/build/exact-game-drift/989fc47afee2efaf/out/exact_game_drift-989fc47afee2efaf --list",
-      "cwd": "$WORK/overlay/game",
-      "status": 0,
-      "rung": 3
-    },
-    {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
-      "cwd": "$PORT",
-      "status": 1,
-      "rung": 2
-    },
-    {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
-      "cwd": "$PORT",
-      "status": 1,
-      "rung": 2
-    },
-    {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
-      "cwd": "$PORT",
-      "status": 1,
-      "rung": 2
-    },
-    {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
-      "cwd": "$PORT",
-      "status": 1,
-      "rung": 2
-    },
-    {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
-      "cwd": "$PORT",
-      "status": 1,
-      "rung": 2
-    },
-    {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
-      "cwd": "$PORT",
-      "status": 1,
-      "rung": 2
-    },
-    {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
-      "cwd": "$PORT",
-      "status": 1,
-      "rung": 2
-    },
-    {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
-      "cwd": "$PORT",
-      "status": 1,
-      "rung": 2
-    },
-    {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
-      "cwd": "$PORT",
-      "status": 1,
-      "rung": 2
-    },
-    {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
-      "cwd": "$PORT",
-      "status": 1,
-      "rung": 2
-    },
-    {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
-      "cwd": "$PORT",
-      "status": 1,
-      "rung": 2
-    },
-    {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
-      "cwd": "$PORT",
-      "status": 1,
-      "rung": 2
-    },
-    {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
-      "cwd": "$PORT",
-      "status": 1,
-      "rung": 2
-    },
-    {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
-      "cwd": "$PORT",
-      "status": 1,
-      "rung": 2
-    },
-    {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
-      "cwd": "$PORT",
-      "status": 1,
-      "rung": 2
-    },
-    {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
-      "cwd": "$PORT",
-      "status": 1,
-      "rung": 2
-    },
-    {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
-      "cwd": "$PORT",
-      "status": 1,
-      "rung": 2
-    },
-    {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
-      "cwd": "$PORT",
-      "status": 1,
-      "rung": 2
-    },
-    {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
-      "cwd": "$PORT",
-      "status": 1,
-      "rung": 2
-    },
-    {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
-      "cwd": "$PORT",
-      "status": 1,
-      "rung": 2
-    },
-    {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
-      "cwd": "$PORT",
-      "status": 1,
-      "rung": 2
-    },
-    {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
@@ -1306,61 +1308,61 @@
       "rung": 3
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
@@ -1372,45 +1374,780 @@
       "rung": 3
     },
     {
-      "cmd": "cargo test --offline --locked -p exact-game-playtest --test additional --no-run --message-format=json",
+      "cmd": "cargo test --offline --locked -p exact-game-playtest --no-run --message-format=json",
       "cwd": "$WORK/overlay/game",
       "status": 0,
       "rung": 3
     },
     {
-      "cmd": "$WORK/target/debug/build/exact-game-playtest/53e77d9f05fb1b1e/out/additional-53e77d9f05fb1b1e --exact supplemental_wire_cases",
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/cd72e71273238ed7/out/additional-cd72e71273238ed7 --list",
+      "cwd": "$WORK/overlay/game",
+      "status": 0,
+      "rung": 3
+    },
+    {
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/ea233e96564575e6/out/playtest-ea233e96564575e6 --list",
+      "cwd": "$WORK/overlay/game",
+      "status": 0,
+      "rung": 3
+    },
+    {
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/6c6de31789d4ad15/out/exact_game_playtest-6c6de31789d4ad15 --list",
+      "cwd": "$WORK/overlay/game",
+      "status": 0,
+      "rung": 3
+    },
+    {
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/4294f55ec2677dec/out/stdio_and_interop-4294f55ec2677dec --list",
+      "cwd": "$WORK/overlay/game",
+      "status": 0,
+      "rung": 3
+    },
+    {
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/cd72e71273238ed7/out/additional-cd72e71273238ed7 --exact supplemental_wire_cases",
       "cwd": "$WORK/overlay/game/playtest",
       "status": 101,
       "skip": "pt_input_detail",
       "rung": 3
     },
     {
-      "cmd": "$WORK/target/debug/build/exact-game-playtest/53e77d9f05fb1b1e/out/additional-53e77d9f05fb1b1e --exact supplemental_wire_cases",
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/cd72e71273238ed7/out/additional-cd72e71273238ed7 --exact supplemental_wire_cases",
       "cwd": "$WORK/overlay/game/playtest",
       "status": 101,
       "skip": "pt_unhex",
       "rung": 3
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/4294f55ec2677dec/out/stdio_and_interop-4294f55ec2677dec --exact run_stdio_jsonl_streams_capsule_replay_verify_held_save_and_pick_pixel",
+      "cwd": "$WORK/overlay/game/playtest",
+      "status": 101,
+      "alter": "base_encode64",
+      "rung": 3
+    },
+    {
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/4294f55ec2677dec/out/stdio_and_interop-4294f55ec2677dec --exact seeded_capsule_comparison_explains_input_only_changes_and_refuses_bad_baselines",
+      "cwd": "$WORK/overlay/game/playtest",
+      "status": 101,
+      "alter": "gr_answer",
+      "rung": 3
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/4294f55ec2677dec/out/stdio_and_interop-4294f55ec2677dec --exact seeded_capsule_comparison_explains_input_only_changes_and_refuses_bad_baselines",
+      "cwd": "$WORK/overlay/game/playtest",
+      "status": 0,
+      "alter": "gr_refusal",
+      "rung": 3
+    },
+    {
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/4294f55ec2677dec/out/stdio_and_interop-4294f55ec2677dec --exact seeded_capsule_comparison_explains_input_only_changes_and_refuses_bad_baselines",
+      "cwd": "$WORK/overlay/game/playtest",
+      "status": 101,
+      "alter": "gr_search",
+      "rung": 3
+    },
+    {
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/4294f55ec2677dec/out/stdio_and_interop-4294f55ec2677dec --exact seeded_capsule_comparison_explains_input_only_changes_and_refuses_bad_baselines",
+      "cwd": "$WORK/overlay/game/playtest",
+      "status": 0,
+      "alter": "gr_search_at",
+      "rung": 3
+    },
+    {
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/4294f55ec2677dec/out/stdio_and_interop-4294f55ec2677dec --exact seeded_saved_input_difference_keeps_the_changed_action_suffix",
+      "cwd": "$WORK/overlay/game/playtest",
+      "status": 101,
+      "alter": "gr_search_at",
+      "rung": 3
+    },
+    {
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/4294f55ec2677dec/out/stdio_and_interop-4294f55ec2677dec --exact run_stdio_jsonl_streams_capsule_replay_verify_held_save_and_pick_pixel",
+      "cwd": "$WORK/overlay/game/playtest",
+      "status": 101,
+      "alter": "idp_index",
+      "rung": 3
+    },
+    {
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/4294f55ec2677dec/out/stdio_and_interop-4294f55ec2677dec --exact run_stdio_jsonl_streams_capsule_replay_verify_held_save_and_pick_pixel",
+      "cwd": "$WORK/overlay/game/playtest",
+      "status": 101,
+      "alter": "idp_pick",
+      "rung": 3
+    },
+    {
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/4294f55ec2677dec/out/stdio_and_interop-4294f55ec2677dec --exact run_stdio_jsonl_streams_capsule_replay_verify_held_save_and_pick_pixel",
+      "cwd": "$WORK/overlay/game/playtest",
+      "status": 101,
+      "alter": "idp_rasterize_geometry_id",
+      "rung": 3
+    },
+    {
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/4294f55ec2677dec/out/stdio_and_interop-4294f55ec2677dec --exact run_stdio_jsonl_streams_capsule_replay_verify_held_save_and_pick_pixel",
+      "cwd": "$WORK/overlay/game/playtest",
+      "status": 101,
+      "alter": "idp_size",
+      "rung": 3
+    },
+    {
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/4294f55ec2677dec/out/stdio_and_interop-4294f55ec2677dec --exact run_stdio_jsonl_streams_capsule_replay_verify_held_save_and_pick_pixel",
+      "cwd": "$WORK/overlay/game/playtest",
+      "status": 101,
+      "alter": "idp_validate",
+      "rung": 3
+    },
+    {
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/ea233e96564575e6/out/playtest-ea233e96564575e6 --exact jsonl_batch_delta_and_escaping",
+      "cwd": "$WORK/overlay/game/playtest",
+      "status": 101,
+      "alter": "pt_accept_line",
+      "rung": 3
+    },
+    {
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/ea233e96564575e6/out/playtest-ea233e96564575e6 --exact clock_stop_and_checkpoint_branching",
+      "cwd": "$WORK/overlay/game/playtest",
+      "status": 0,
+      "alter": "pt_actions",
+      "rung": 3
+    },
+    {
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/ea233e96564575e6/out/playtest-ea233e96564575e6 --exact clock_stop_and_checkpoint_branching",
+      "cwd": "$WORK/overlay/game/playtest",
+      "status": 101,
+      "alter": "pt_admit",
+      "rung": 3
+    },
+    {
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/ea233e96564575e6/out/playtest-ea233e96564575e6 --exact clock_stop_and_checkpoint_branching",
+      "cwd": "$WORK/overlay/game/playtest",
+      "status": 101,
+      "alter": "pt_advance",
+      "rung": 3
+    },
+    {
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/ea233e96564575e6/out/playtest-ea233e96564575e6 --exact seeded_playtest_refusals",
+      "cwd": "$WORK/overlay/game/playtest",
+      "status": 0,
+      "alter": "pt_bad",
+      "rung": 3
+    },
+    {
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/ea233e96564575e6/out/playtest-ea233e96564575e6 --exact jsonl_batch_delta_and_escaping",
+      "cwd": "$WORK/overlay/game/playtest",
+      "status": 101,
+      "alter": "pt_batch_open",
+      "rung": 3
+    },
+    {
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/ea233e96564575e6/out/playtest-ea233e96564575e6 --exact jsonl_batch_delta_and_escaping",
+      "cwd": "$WORK/overlay/game/playtest",
+      "status": 101,
+      "alter": "pt_batch_turn",
+      "rung": 3
+    },
+    {
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/ea233e96564575e6/out/playtest-ea233e96564575e6 --exact clock_stop_and_checkpoint_branching",
+      "cwd": "$WORK/overlay/game/playtest",
+      "status": 101,
+      "alter": "pt_budget",
+      "rung": 3
+    },
+    {
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/4294f55ec2677dec/out/stdio_and_interop-4294f55ec2677dec --exact run_stdio_jsonl_streams_capsule_replay_verify_held_save_and_pick_pixel",
+      "cwd": "$WORK/overlay/game/playtest",
+      "status": 101,
+      "alter": "pt_capsule",
+      "rung": 3
+    },
+    {
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/ea233e96564575e6/out/playtest-ea233e96564575e6 --exact jsonl_batch_delta_and_escaping",
+      "cwd": "$WORK/overlay/game/playtest",
+      "status": 0,
+      "alter": "pt_changed_command",
+      "rung": 3
+    },
+    {
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/4294f55ec2677dec/out/stdio_and_interop-4294f55ec2677dec --exact run_stdio_jsonl_streams_capsule_replay_verify_held_save_and_pick_pixel",
+      "cwd": "$WORK/overlay/game/playtest",
+      "status": 0,
+      "alter": "pt_changed_command",
+      "rung": 3
+    },
+    {
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/4294f55ec2677dec/out/stdio_and_interop-4294f55ec2677dec --exact seeded_capsule_comparison_explains_input_only_changes_and_refuses_bad_baselines",
+      "cwd": "$WORK/overlay/game/playtest",
+      "status": 0,
+      "alter": "pt_changed_command",
+      "rung": 3
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/4294f55ec2677dec/out/stdio_and_interop-4294f55ec2677dec --exact seeded_verify_held_save_classifies_continued_and_restarted_with_refusal_detail",
+      "cwd": "$WORK/overlay/game/playtest",
+      "status": 0,
+      "alter": "pt_changed_command",
+      "rung": 3
+    },
+    {
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/6c6de31789d4ad15/out/exact_game_playtest-6c6de31789d4ad15 --exact session_tests::seeded_batch_partial_failure_and_inline_observe_honesty",
+      "cwd": "$WORK/overlay/game/playtest",
+      "status": 101,
+      "alter": "pt_changed_command",
+      "rung": 3
+    },
+    {
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/ea233e96564575e6/out/playtest-ea233e96564575e6 --exact clock_stop_and_checkpoint_branching",
+      "cwd": "$WORK/overlay/game/playtest",
+      "status": 101,
+      "alter": "pt_check_nodes",
+      "rung": 3
+    },
+    {
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/ea233e96564575e6/out/playtest-ea233e96564575e6 --exact jsonl_batch_delta_and_escaping",
+      "cwd": "$WORK/overlay/game/playtest",
+      "status": 101,
+      "alter": "pt_children",
+      "rung": 3
+    },
+    {
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/4294f55ec2677dec/out/stdio_and_interop-4294f55ec2677dec --exact run_stdio_jsonl_streams_capsule_replay_verify_held_save_and_pick_pixel",
+      "cwd": "$WORK/overlay/game/playtest",
+      "status": 101,
+      "alter": "pt_compact64",
+      "rung": 3
+    },
+    {
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/ea233e96564575e6/out/playtest-ea233e96564575e6 --exact clock_stop_and_checkpoint_branching",
+      "cwd": "$WORK/overlay/game/playtest",
+      "status": 0,
+      "alter": "pt_contacts",
+      "rung": 3
+    },
+    {
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/ea233e96564575e6/out/playtest-ea233e96564575e6 --exact input_click_owner_and_drive_parity",
+      "cwd": "$WORK/overlay/game/playtest",
+      "status": 0,
+      "alter": "pt_contacts",
+      "rung": 3
+    },
+    {
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/ea233e96564575e6/out/playtest-ea233e96564575e6 --exact jsonl_batch_delta_and_escaping",
+      "cwd": "$WORK/overlay/game/playtest",
+      "status": 0,
+      "alter": "pt_contacts",
+      "rung": 3
+    },
+    {
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/cd72e71273238ed7/out/additional-cd72e71273238ed7 --exact provider_reset_and_sync",
+      "cwd": "$WORK/overlay/game/playtest",
+      "status": 0,
+      "alter": "pt_contacts",
+      "rung": 3
+    },
+    {
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/4294f55ec2677dec/out/stdio_and_interop-4294f55ec2677dec --exact run_stdio_jsonl_streams_capsule_replay_verify_held_save_and_pick_pixel",
+      "cwd": "$WORK/overlay/game/playtest",
+      "status": 0,
+      "alter": "pt_contacts",
+      "rung": 3
+    },
+    {
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/ea233e96564575e6/out/playtest-ea233e96564575e6 --exact seeded_playtest_refusals",
+      "cwd": "$WORK/overlay/game/playtest",
+      "status": 0,
+      "alter": "pt_contacts",
+      "rung": 3
+    },
+    {
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/6c6de31789d4ad15/out/exact_game_playtest-6c6de31789d4ad15 --exact session_tests::seeded_batch_partial_failure_and_inline_observe_honesty",
+      "cwd": "$WORK/overlay/game/playtest",
+      "status": 0,
+      "alter": "pt_contacts",
+      "rung": 3
+    },
+    {
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/6c6de31789d4ad15/out/exact_game_playtest-6c6de31789d4ad15 --exact session_tests::seeded_gesture_lease_conflict_retirement_and_reset_input",
+      "cwd": "$WORK/overlay/game/playtest",
+      "status": 101,
+      "alter": "pt_contacts",
+      "rung": 3
+    },
+    {
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/4294f55ec2677dec/out/stdio_and_interop-4294f55ec2677dec --exact run_stdio_jsonl_streams_capsule_replay_verify_held_save_and_pick_pixel",
+      "cwd": "$WORK/overlay/game/playtest",
+      "status": 101,
+      "alter": "pt_decode64",
+      "rung": 3
+    },
+    {
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/4294f55ec2677dec/out/stdio_and_interop-4294f55ec2677dec --exact run_stdio_jsonl_streams_capsule_replay_verify_held_save_and_pick_pixel",
+      "cwd": "$WORK/overlay/game/playtest",
+      "status": 101,
+      "alter": "pt_default_phase",
+      "rung": 3
+    },
+    {
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/4294f55ec2677dec/out/stdio_and_interop-4294f55ec2677dec --exact run_stdio_jsonl_streams_capsule_replay_verify_held_save_and_pick_pixel",
+      "cwd": "$WORK/overlay/game/playtest",
+      "status": 0,
+      "alter": "pt_destructive",
+      "rung": 3
+    },
+    {
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/6c6de31789d4ad15/out/exact_game_playtest-6c6de31789d4ad15 --exact session_tests::seeded_batch_partial_failure_and_inline_observe_honesty",
+      "cwd": "$WORK/overlay/game/playtest",
+      "status": 101,
+      "alter": "pt_destructive",
+      "rung": 3
+    },
+    {
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/ea233e96564575e6/out/playtest-ea233e96564575e6 --exact jsonl_batch_delta_and_escaping",
+      "cwd": "$WORK/overlay/game/playtest",
+      "status": 101,
+      "alter": "pt_dispatch",
+      "rung": 3
+    },
+    {
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/ea233e96564575e6/out/playtest-ea233e96564575e6 --exact clock_stop_and_checkpoint_branching",
+      "cwd": "$WORK/overlay/game/playtest",
+      "status": 101,
+      "alter": "pt_drain",
+      "rung": 3
+    },
+    {
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/ea233e96564575e6/out/playtest-ea233e96564575e6 --exact input_click_owner_and_drive_parity",
+      "cwd": "$WORK/overlay/game/playtest",
+      "status": 101,
+      "alter": "pt_drive",
+      "rung": 3
+    },
+    {
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/ea233e96564575e6/out/playtest-ea233e96564575e6 --exact clock_stop_and_checkpoint_branching",
+      "cwd": "$WORK/overlay/game/playtest",
+      "status": 101,
+      "alter": "pt_elapsed",
+      "rung": 3
+    },
+    {
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/ea233e96564575e6/out/playtest-ea233e96564575e6 --exact clock_stop_and_checkpoint_branching",
+      "cwd": "$WORK/overlay/game/playtest",
+      "status": 0,
+      "alter": "pt_enqueue",
+      "rung": 3
+    },
+    {
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/ea233e96564575e6/out/playtest-ea233e96564575e6 --exact input_click_owner_and_drive_parity",
+      "cwd": "$WORK/overlay/game/playtest",
+      "status": 0,
+      "alter": "pt_enqueue",
+      "rung": 3
+    },
+    {
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/ea233e96564575e6/out/playtest-ea233e96564575e6 --exact jsonl_batch_delta_and_escaping",
+      "cwd": "$WORK/overlay/game/playtest",
+      "status": 101,
+      "alter": "pt_enqueue",
+      "rung": 3
+    },
+    {
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/ea233e96564575e6/out/playtest-ea233e96564575e6 --exact jsonl_batch_delta_and_escaping",
+      "cwd": "$WORK/overlay/game/playtest",
+      "status": 0,
+      "alter": "pt_envelope",
+      "rung": 3
+    },
+    {
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/ea233e96564575e6/out/playtest-ea233e96564575e6 --exact input_click_owner_and_drive_parity",
+      "cwd": "$WORK/overlay/game/playtest",
+      "status": 101,
+      "alter": "pt_filter",
+      "rung": 3
+    },
+    {
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/4294f55ec2677dec/out/stdio_and_interop-4294f55ec2677dec --exact run_stdio_jsonl_streams_capsule_replay_verify_held_save_and_pick_pixel",
+      "cwd": "$WORK/overlay/game/playtest",
+      "status": 101,
+      "alter": "pt_filter_args",
+      "rung": 3
+    },
+    {
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/ea233e96564575e6/out/playtest-ea233e96564575e6 --exact jsonl_batch_delta_and_escaping",
+      "cwd": "$WORK/overlay/game/playtest",
+      "status": 101,
+      "alter": "pt_find",
+      "rung": 3
+    },
+    {
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/6c6de31789d4ad15/out/exact_game_playtest-6c6de31789d4ad15 --exact session_tests::seeded_timed_gesture_flick_detent_longpress_leases_and_rollback",
+      "cwd": "$WORK/overlay/game/playtest",
+      "status": 0,
+      "alter": "pt_flick_detail",
+      "rung": 3
+    },
+    {
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/4294f55ec2677dec/out/stdio_and_interop-4294f55ec2677dec --exact seeded_capsule_comparison_explains_input_only_changes_and_refuses_bad_baselines",
+      "cwd": "$WORK/overlay/game/playtest",
+      "status": 101,
+      "alter": "pt_frames",
+      "rung": 3
+    },
+    {
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/ea233e96564575e6/out/playtest-ea233e96564575e6 --exact input_click_owner_and_drive_parity",
+      "cwd": "$WORK/overlay/game/playtest",
+      "status": 101,
+      "alter": "pt_gesture",
+      "rung": 3
+    },
+    {
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/4294f55ec2677dec/out/stdio_and_interop-4294f55ec2677dec --exact seeded_verify_held_save_classifies_continued_and_restarted_with_refusal_detail",
+      "cwd": "$WORK/overlay/game/playtest",
+      "status": 101,
+      "alter": "pt_held",
+      "rung": 3
+    },
+    {
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/6c6de31789d4ad15/out/exact_game_playtest-6c6de31789d4ad15 --exact session_tests::seeded_gesture_lease_conflict_retirement_and_reset_input",
+      "cwd": "$WORK/overlay/game/playtest",
+      "status": 0,
+      "alter": "pt_id_detail",
+      "rung": 3
+    },
+    {
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/4294f55ec2677dec/out/stdio_and_interop-4294f55ec2677dec --exact seeded_verify_held_save_classifies_continued_and_restarted_with_refusal_detail",
+      "cwd": "$WORK/overlay/game/playtest",
+      "status": 101,
+      "alter": "pt_identity_changed",
+      "rung": 3
+    },
+    {
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/ea233e96564575e6/out/playtest-ea233e96564575e6 --exact jsonl_batch_delta_and_escaping",
+      "cwd": "$WORK/overlay/game/playtest",
+      "status": 0,
+      "alter": "pt_inline",
+      "rung": 3
+    },
+    {
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/cd72e71273238ed7/out/additional-cd72e71273238ed7 --exact supplemental_wire_cases",
+      "cwd": "$WORK/overlay/game/playtest",
+      "status": 0,
+      "alter": "pt_input_detail",
+      "rung": 3
+    },
+    {
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/ea233e96564575e6/out/playtest-ea233e96564575e6 --exact jsonl_batch_delta_and_escaping",
+      "cwd": "$WORK/overlay/game/playtest",
+      "status": 101,
+      "alter": "pt_input_request",
+      "rung": 3
+    },
+    {
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/4294f55ec2677dec/out/stdio_and_interop-4294f55ec2677dec --exact run_stdio_jsonl_streams_capsule_replay_verify_held_save_and_pick_pixel",
+      "cwd": "$WORK/overlay/game/playtest",
+      "status": 101,
+      "alter": "pt_io",
+      "rung": 3
+    },
+    {
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/ea233e96564575e6/out/playtest-ea233e96564575e6 --exact clock_stop_and_checkpoint_branching",
+      "cwd": "$WORK/overlay/game/playtest",
+      "status": 101,
+      "alter": "pt_lease",
+      "rung": 3
+    },
+    {
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/4294f55ec2677dec/out/stdio_and_interop-4294f55ec2677dec --exact seeded_capsule_comparison_checks_each_span_and_rejects_an_unfinished_tick",
+      "cwd": "$WORK/overlay/game/playtest",
+      "status": 101,
+      "alter": "pt_limit",
+      "rung": 3
+    },
+    {
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/4294f55ec2677dec/out/stdio_and_interop-4294f55ec2677dec --exact run_stdio_jsonl_streams_capsule_replay_verify_held_save_and_pick_pixel",
+      "cwd": "$WORK/overlay/game/playtest",
+      "status": 101,
+      "alter": "pt_line",
+      "rung": 3
+    },
+    {
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/4294f55ec2677dec/out/stdio_and_interop-4294f55ec2677dec --exact run_stdio_jsonl_streams_capsule_replay_verify_held_save_and_pick_pixel",
+      "cwd": "$WORK/overlay/game/playtest",
+      "status": 0,
+      "alter": "pt_mask",
+      "rung": 3
+    },
+    {
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/4294f55ec2677dec/out/stdio_and_interop-4294f55ec2677dec --exact run_stdio_jsonl_streams_capsule_replay_verify_held_save_and_pick_pixel",
+      "cwd": "$WORK/overlay/game/playtest",
+      "status": 0,
+      "alter": "pt_message",
+      "rung": 3
+    },
+    {
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/4294f55ec2677dec/out/stdio_and_interop-4294f55ec2677dec --exact run_stdio_jsonl_streams_capsule_replay_verify_held_save_and_pick_pixel",
+      "cwd": "$WORK/overlay/game/playtest",
+      "status": 0,
+      "alter": "pt_name",
+      "rung": 3
+    },
+    {
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/ea233e96564575e6/out/playtest-ea233e96564575e6 --exact clock_stop_and_checkpoint_branching",
+      "cwd": "$WORK/overlay/game/playtest",
+      "status": 0,
+      "alter": "pt_names",
+      "rung": 3
+    },
+    {
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/ea233e96564575e6/out/playtest-ea233e96564575e6 --exact clock_stop_and_checkpoint_branching",
+      "cwd": "$WORK/overlay/game/playtest",
+      "status": 0,
+      "alter": "pt_observe",
+      "rung": 3
+    },
+    {
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/ea233e96564575e6/out/playtest-ea233e96564575e6 --exact clock_stop_and_checkpoint_branching",
+      "cwd": "$WORK/overlay/game/playtest",
+      "status": 101,
+      "alter": "pt_open",
+      "rung": 3
+    },
+    {
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/ea233e96564575e6/out/playtest-ea233e96564575e6 --exact jsonl_batch_delta_and_escaping",
+      "cwd": "$WORK/overlay/game/playtest",
+      "status": 0,
+      "alter": "pt_operands",
+      "rung": 3
+    },
+    {
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/4294f55ec2677dec/out/stdio_and_interop-4294f55ec2677dec --exact run_stdio_jsonl_streams_capsule_replay_verify_held_save_and_pick_pixel",
+      "cwd": "$WORK/overlay/game/playtest",
+      "status": 101,
+      "alter": "pt_operands",
+      "rung": 3
+    },
+    {
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/ea233e96564575e6/out/playtest-ea233e96564575e6 --exact input_click_owner_and_drive_parity",
+      "cwd": "$WORK/overlay/game/playtest",
+      "status": 101,
+      "alter": "pt_owners",
+      "rung": 3
+    },
+    {
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/4294f55ec2677dec/out/stdio_and_interop-4294f55ec2677dec --exact seeded_verify_held_save_classifies_continued_and_restarted_with_refusal_detail",
+      "cwd": "$WORK/overlay/game/playtest",
+      "status": 0,
+      "alter": "pt_parity",
+      "rung": 3
+    },
+    {
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/ea233e96564575e6/out/playtest-ea233e96564575e6 --exact jsonl_batch_delta_and_escaping",
+      "cwd": "$WORK/overlay/game/playtest",
+      "status": 101,
+      "alter": "pt_parse",
+      "rung": 3
+    },
+    {
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/4294f55ec2677dec/out/stdio_and_interop-4294f55ec2677dec --exact run_stdio_jsonl_streams_capsule_replay_verify_held_save_and_pick_pixel",
+      "cwd": "$WORK/overlay/game/playtest",
+      "status": 101,
+      "alter": "pt_pick",
+      "rung": 3
+    },
+    {
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/ea233e96564575e6/out/playtest-ea233e96564575e6 --exact clock_stop_and_checkpoint_branching",
+      "cwd": "$WORK/overlay/game/playtest",
+      "status": 0,
+      "alter": "pt_plan_channels",
+      "rung": 3
+    },
+    {
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/ea233e96564575e6/out/playtest-ea233e96564575e6 --exact seeded_playtest_refusals",
+      "cwd": "$WORK/overlay/game/playtest",
+      "status": 0,
+      "alter": "pt_point_detail",
+      "rung": 3
+    },
+    {
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/cd72e71273238ed7/out/additional-cd72e71273238ed7 --exact supplemental_wire_cases",
+      "cwd": "$WORK/overlay/game/playtest",
+      "status": 101,
+      "alter": "pt_point_detail",
+      "rung": 3
+    },
+    {
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/6c6de31789d4ad15/out/exact_game_playtest-6c6de31789d4ad15 --exact session_tests::seeded_gesture_lease_conflict_retirement_and_reset_input",
+      "cwd": "$WORK/overlay/game/playtest",
+      "status": 101,
+      "alter": "pt_pointer_commit",
+      "rung": 3
+    },
+    {
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/ea233e96564575e6/out/playtest-ea233e96564575e6 --exact jsonl_batch_delta_and_escaping",
+      "cwd": "$WORK/overlay/game/playtest",
+      "status": 101,
+      "alter": "pt_predicate",
+      "rung": 3
+    },
+    {
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/4294f55ec2677dec/out/stdio_and_interop-4294f55ec2677dec --exact run_stdio_jsonl_streams_capsule_replay_verify_held_save_and_pick_pixel",
+      "cwd": "$WORK/overlay/game/playtest",
+      "status": 0,
+      "alter": "pt_quote",
+      "rung": 3
+    },
+    {
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/ea233e96564575e6/out/playtest-ea233e96564575e6 --exact jsonl_batch_delta_and_escaping",
+      "cwd": "$WORK/overlay/game/playtest",
+      "status": 101,
+      "alter": "pt_read",
+      "rung": 3
+    },
+    {
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/4294f55ec2677dec/out/stdio_and_interop-4294f55ec2677dec --exact run_stdio_jsonl_streams_capsule_replay_verify_held_save_and_pick_pixel",
+      "cwd": "$WORK/overlay/game/playtest",
+      "status": 101,
+      "alter": "pt_record",
+      "rung": 3
+    },
+    {
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/4294f55ec2677dec/out/stdio_and_interop-4294f55ec2677dec --exact seeded_verify_held_save_classifies_continued_and_restarted_with_refusal_detail",
+      "cwd": "$WORK/overlay/game/playtest",
+      "status": 101,
+      "alter": "pt_reload",
+      "rung": 3
+    },
+    {
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/ea233e96564575e6/out/playtest-ea233e96564575e6 --exact jsonl_batch_delta_and_escaping",
+      "cwd": "$WORK/overlay/game/playtest",
+      "status": 0,
+      "alter": "pt_render",
+      "rung": 3
+    },
+    {
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/4294f55ec2677dec/out/stdio_and_interop-4294f55ec2677dec --exact run_stdio_jsonl_streams_capsule_replay_verify_held_save_and_pick_pixel",
+      "cwd": "$WORK/overlay/game/playtest",
+      "status": 0,
+      "alter": "pt_replay",
+      "rung": 3
+    },
+    {
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/4294f55ec2677dec/out/stdio_and_interop-4294f55ec2677dec --exact run_stdio_jsonl_streams_capsule_replay_verify_held_save_and_pick_pixel",
+      "cwd": "$WORK/overlay/game/playtest",
+      "status": 0,
+      "alter": "pt_report",
+      "rung": 3
+    },
+    {
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/ea233e96564575e6/out/playtest-ea233e96564575e6 --exact clock_stop_and_checkpoint_branching",
+      "cwd": "$WORK/overlay/game/playtest",
+      "status": 101,
+      "alter": "pt_save",
+      "rung": 3
+    },
+    {
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/ea233e96564575e6/out/playtest-ea233e96564575e6 --exact clock_stop_and_checkpoint_branching",
+      "cwd": "$WORK/overlay/game/playtest",
+      "status": 101,
+      "alter": "pt_schedule",
+      "rung": 3
+    },
+    {
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/ea233e96564575e6/out/playtest-ea233e96564575e6 --exact clock_stop_and_checkpoint_branching",
+      "cwd": "$WORK/overlay/game/playtest",
+      "status": 0,
+      "alter": "pt_session",
+      "rung": 3
+    },
+    {
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/ea233e96564575e6/out/playtest-ea233e96564575e6 --exact clock_stop_and_checkpoint_branching",
+      "cwd": "$WORK/overlay/game/playtest",
+      "status": 101,
+      "alter": "pt_submit",
+      "rung": 3
+    },
+    {
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/ea233e96564575e6/out/playtest-ea233e96564575e6 --exact clock_stop_and_checkpoint_branching",
+      "cwd": "$WORK/overlay/game/playtest",
+      "status": 0,
+      "alter": "pt_sync",
+      "rung": 3
+    },
+    {
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/ea233e96564575e6/out/playtest-ea233e96564575e6 --exact input_click_owner_and_drive_parity",
+      "cwd": "$WORK/overlay/game/playtest",
+      "status": 101,
+      "alter": "pt_sync",
+      "rung": 3
+    },
+    {
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/ea233e96564575e6/out/playtest-ea233e96564575e6 --exact input_click_owner_and_drive_parity",
+      "cwd": "$WORK/overlay/game/playtest",
+      "status": 101,
+      "alter": "pt_target",
+      "rung": 3
+    },
+    {
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/ea233e96564575e6/out/playtest-ea233e96564575e6 --exact input_click_owner_and_drive_parity",
+      "cwd": "$WORK/overlay/game/playtest",
+      "status": 101,
+      "alter": "pt_timed",
+      "rung": 3
+    },
+    {
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/ea233e96564575e6/out/playtest-ea233e96564575e6 --exact jsonl_batch_delta_and_escaping",
+      "cwd": "$WORK/overlay/game/playtest",
+      "status": 101,
+      "alter": "pt_uint",
+      "rung": 3
+    },
+    {
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/cd72e71273238ed7/out/additional-cd72e71273238ed7 --exact supplemental_wire_cases",
+      "cwd": "$WORK/overlay/game/playtest",
+      "status": 0,
+      "alter": "pt_unhex",
+      "rung": 3
+    },
+    {
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/ea233e96564575e6/out/playtest-ea233e96564575e6 --exact input_click_owner_and_drive_parity",
+      "cwd": "$WORK/overlay/game/playtest",
+      "status": 101,
+      "alter": "pt_wire",
+      "rung": 3
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
+      "cwd": "$PORT",
+      "status": 1,
+      "rung": 2
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
+      "cwd": "$PORT",
+      "status": 1,
+      "rung": 2
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
+      "cwd": "$PORT",
+      "status": 1,
+      "rung": 2
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
@@ -1422,223 +2159,506 @@
       "rung": 3
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "cargo test --offline --locked -p exact-game-playtest --no-run --message-format=json",
+      "cwd": "$WORK/overlay/game",
+      "status": 0,
+      "rung": 3
+    },
+    {
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/4294f55ec2677dec/out/stdio_and_interop-4294f55ec2677dec --list",
+      "cwd": "$WORK/overlay/game",
+      "status": 0,
+      "rung": 3
+    },
+    {
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/6c6de31789d4ad15/out/exact_game_playtest-6c6de31789d4ad15 --list",
+      "cwd": "$WORK/overlay/game",
+      "status": 0,
+      "rung": 3
+    },
+    {
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/ea233e96564575e6/out/playtest-ea233e96564575e6 --list",
+      "cwd": "$WORK/overlay/game",
+      "status": 0,
+      "rung": 3
+    },
+    {
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/cd72e71273238ed7/out/additional-cd72e71273238ed7 --list",
+      "cwd": "$WORK/overlay/game",
+      "status": 0,
+      "rung": 3
+    },
+    {
+      "cmd": "$WORK/target/debug/build/exact-game-playtest/cd72e71273238ed7/out/additional-cd72e71273238ed7 --exact supplemental_wire_cases",
+      "cwd": "$WORK/overlay/game/playtest",
+      "status": 0,
+      "alter": "pt_quote",
+      "rung": 3
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
+      "cwd": "$PORT",
+      "status": 1,
+      "rung": 2
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
+      "cwd": "$PORT",
+      "status": 1,
+      "rung": 2
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
+      "cwd": "$PORT",
+      "status": 1,
+      "rung": 2
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
+      "cwd": "$PORT",
+      "status": 1,
+      "rung": 2
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
+      "cwd": "$PORT",
+      "status": 1,
+      "rung": 2
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
+      "cwd": "$PORT",
+      "status": 1,
+      "rung": 2
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
+      "cwd": "$PORT",
+      "status": 1,
+      "rung": 2
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
+      "cwd": "$PORT",
+      "status": 1,
+      "rung": 2
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
+      "cwd": "$PORT",
+      "status": 1,
+      "rung": 2
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
+      "cwd": "$PORT",
+      "status": 1,
+      "rung": 2
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
+      "cwd": "$PORT",
+      "status": 1,
+      "rung": 2
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
+      "cwd": "$PORT",
+      "status": 1,
+      "rung": 2
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
+      "cwd": "$PORT",
+      "status": 1,
+      "rung": 2
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
+      "cwd": "$PORT",
+      "status": 1,
+      "rung": 2
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
+      "cwd": "$PORT",
+      "status": 1,
+      "rung": 2
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
+      "cwd": "$PORT",
+      "status": 1,
+      "rung": 2
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
+      "cwd": "$PORT",
+      "status": 1,
+      "rung": 2
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
+      "cwd": "$PORT",
+      "status": 1,
+      "rung": 2
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
+      "cwd": "$PORT",
+      "status": 1,
+      "rung": 2
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
+      "cwd": "$PORT",
+      "status": 1,
+      "rung": 2
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
+      "cwd": "$PORT",
+      "status": 1,
+      "rung": 2
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
+      "cwd": "$PORT",
+      "status": 1,
+      "rung": 2
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
+      "cwd": "$PORT",
+      "status": 1,
+      "rung": 2
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
+      "cwd": "$PORT",
+      "status": 1,
+      "rung": 2
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
+      "cwd": "$PORT",
+      "status": 1,
+      "rung": 2
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
+      "cwd": "$PORT",
+      "status": 1,
+      "rung": 2
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
+      "cwd": "$PORT",
+      "status": 1,
+      "rung": 2
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
+      "cwd": "$PORT",
+      "status": 1,
+      "rung": 2
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
+      "cwd": "$PORT",
+      "status": 1,
+      "rung": 2
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
+      "cwd": "$PORT",
+      "status": 1,
+      "rung": 2
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
+      "cwd": "$PORT",
+      "status": 1,
+      "rung": 2
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
+      "cwd": "$PORT",
+      "status": 1,
+      "rung": 2
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
+      "cwd": "$PORT",
+      "status": 1,
+      "rung": 2
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
+      "cwd": "$PORT",
+      "status": 1,
+      "rung": 2
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
+      "cwd": "$PORT",
+      "status": 1,
+      "rung": 2
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
+      "cwd": "$PORT",
+      "status": 1,
+      "rung": 2
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
+      "cwd": "$PORT",
+      "status": 1,
+      "rung": 2
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
+      "cwd": "$PORT",
+      "status": 1,
+      "rung": 2
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
+      "cwd": "$PORT",
+      "status": 1,
+      "rung": 2
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
+      "cwd": "$PORT",
+      "status": 1,
+      "rung": 2
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
+      "cwd": "$PORT",
+      "status": 1,
+      "rung": 2
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
@@ -1650,277 +2670,109 @@
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
     },
     {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
-      "cwd": "$PORT",
-      "status": 1,
-      "rung": 2
-    },
-    {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
-      "cwd": "$PORT",
-      "status": 1,
-      "rung": 2
-    },
-    {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
-      "cwd": "$PORT",
-      "status": 1,
-      "rung": 2
-    },
-    {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
-      "cwd": "$PORT",
-      "status": 1,
-      "rung": 2
-    },
-    {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
-      "cwd": "$PORT",
-      "status": 1,
-      "rung": 2
-    },
-    {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
-      "cwd": "$PORT",
-      "status": 1,
-      "rung": 2
-    },
-    {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
-      "cwd": "$PORT",
-      "status": 1,
-      "rung": 2
-    },
-    {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
-      "cwd": "$PORT",
-      "status": 1,
-      "rung": 2
-    },
-    {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
-      "cwd": "$PORT",
-      "status": 1,
-      "rung": 2
-    },
-    {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
-      "cwd": "$PORT",
-      "status": 1,
-      "rung": 2
-    },
-    {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
-      "cwd": "$PORT",
-      "status": 1,
-      "rung": 2
-    },
-    {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
-      "cwd": "$PORT",
-      "status": 1,
-      "rung": 2
-    },
-    {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
-      "cwd": "$PORT",
-      "status": 1,
-      "rung": 2
-    },
-    {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
-      "cwd": "$PORT",
-      "status": 1,
-      "rung": 2
-    },
-    {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
-      "cwd": "$PORT",
-      "status": 1,
-      "rung": 2
-    },
-    {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
-      "cwd": "$PORT",
-      "status": 1,
-      "rung": 2
-    },
-    {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
-      "cwd": "$PORT",
-      "status": 1,
-      "rung": 2
-    },
-    {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
-      "cwd": "$PORT",
-      "status": 1,
-      "rung": 2
-    },
-    {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
-      "cwd": "$PORT",
-      "status": 1,
-      "rung": 2
-    },
-    {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
-      "cwd": "$PORT",
-      "status": 1,
-      "rung": 2
-    },
-    {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
-      "cwd": "$PORT",
-      "status": 1,
-      "rung": 2
-    },
-    {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
-      "cwd": "$PORT",
-      "status": 1,
-      "rung": 2
-    },
-    {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
-      "cwd": "$PORT",
-      "status": 1,
-      "rung": 2
-    },
-    {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
-      "cwd": "$PORT",
-      "status": 1,
-      "rung": 2
-    },
-    {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
-      "cwd": "$PORT",
-      "status": 1,
-      "rung": 2
-    },
-    {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
-      "cwd": "$PORT",
-      "status": 1,
-      "rung": 2
-    },
-    {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
-      "cwd": "$PORT",
-      "status": 1,
-      "rung": 2
-    },
-    {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
-      "cwd": "$PORT",
-      "status": 1,
-      "rung": 2
-    },
-    {
-      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cmd": "$LASER test $WORK/mutant.lsrk --json --native-timeout-ms 3600000",
       "cwd": "$PORT",
       "status": 1,
       "rung": 2
@@ -1929,12 +2781,12 @@
   "rungs": {
     "1": {
       "native64": {
-        "approved": 1240,
-        "residual": 894
+        "approved": 1389,
+        "residual": 946
       },
       "wasm32": {
-        "approved": 1240,
-        "residual": 894
+        "approved": 1389,
+        "residual": 946
       }
     },
     "3": {
@@ -1943,89 +2795,86 @@
         "runtime": {
           "clock_stop_and_checkpoint_branching": [
             "pt_actions",
-            "pt_active",
             "pt_admit",
             "pt_advance",
             "pt_budget",
-            "pt_commit",
-            "pt_contains",
+            "pt_check_nodes",
+            "pt_contacts",
+            "pt_drain",
             "pt_elapsed",
-            "pt_input",
+            "pt_enqueue",
             "pt_lease",
             "pt_names",
             "pt_observe",
             "pt_open",
-            "pt_probes",
-            "pt_retain",
+            "pt_plan_channels",
             "pt_save",
             "pt_schedule",
             "pt_session",
-            "pt_sync",
-            "pt_validate"
+            "pt_submit",
+            "pt_sync"
           ],
           "input_click_owner_and_drive_parity": [
             "pt_actions",
-            "pt_active",
             "pt_admit",
             "pt_advance",
             "pt_budget",
-            "pt_commit",
-            "pt_contains",
+            "pt_check_nodes",
+            "pt_contacts",
             "pt_drive",
             "pt_elapsed",
+            "pt_enqueue",
             "pt_filter",
             "pt_gesture",
-            "pt_input",
             "pt_lease",
             "pt_names",
             "pt_open",
             "pt_owners",
-            "pt_probes",
-            "pt_retain",
+            "pt_plan_channels",
             "pt_save",
             "pt_schedule",
             "pt_session",
+            "pt_submit",
             "pt_sync",
             "pt_target",
             "pt_timed",
-            "pt_validate"
+            "pt_wire"
           ],
           "jsonl_batch_delta_and_escaping": [
             "pt_accept_line",
             "pt_actions",
-            "pt_active",
             "pt_admit",
             "pt_advance",
             "pt_batch_open",
             "pt_batch_turn",
             "pt_budget",
             "pt_changed_command",
+            "pt_check_nodes",
             "pt_children",
-            "pt_commit",
-            "pt_contains",
+            "pt_contacts",
             "pt_dispatch",
+            "pt_drain",
             "pt_elapsed",
+            "pt_enqueue",
             "pt_envelope",
             "pt_find",
             "pt_inline",
-            "pt_input",
             "pt_input_request",
             "pt_lease",
             "pt_names",
             "pt_observe",
             "pt_operands",
             "pt_parse",
+            "pt_plan_channels",
             "pt_predicate",
-            "pt_probes",
             "pt_read",
             "pt_render",
-            "pt_retain",
             "pt_save",
             "pt_schedule",
             "pt_session",
+            "pt_submit",
             "pt_sync",
-            "pt_uint",
-            "pt_validate"
+            "pt_uint"
           ],
           "run_stdio_jsonl_streams_capsule_replay_verify_held_save_and_pick_pixel": [
             "base_encode64",
@@ -2036,15 +2885,14 @@
             "idp_validate",
             "pt_accept_line",
             "pt_actions",
-            "pt_active",
             "pt_admit",
             "pt_advance",
             "pt_budget",
             "pt_capsule",
             "pt_changed_command",
-            "pt_commit",
+            "pt_check_nodes",
             "pt_compact64",
-            "pt_contains",
+            "pt_contacts",
             "pt_decode64",
             "pt_default_phase",
             "pt_destructive",
@@ -2054,7 +2902,6 @@
             "pt_filter_args",
             "pt_find",
             "pt_inline",
-            "pt_input",
             "pt_input_request",
             "pt_io",
             "pt_lease",
@@ -2066,31 +2913,33 @@
             "pt_operands",
             "pt_parse",
             "pt_pick",
-            "pt_probes",
+            "pt_plan_channels",
             "pt_quote",
             "pt_read",
             "pt_record",
             "pt_render",
             "pt_replay",
+            "pt_report",
             "pt_schedule",
             "pt_session",
+            "pt_submit",
             "pt_sync",
-            "pt_uint",
-            "pt_validate"
+            "pt_uint"
           ],
           "seeded_capsule_comparison_checks_each_span_and_rejects_an_unfinished_tick": [
             "pt_advance",
             "pt_budget",
             "pt_capsule",
+            "pt_check_nodes",
             "pt_elapsed",
             "pt_limit",
             "pt_message",
             "pt_name",
             "pt_record",
             "pt_replay",
+            "pt_report",
             "pt_session",
-            "pt_sync",
-            "pt_validate"
+            "pt_sync"
           ],
           "seeded_capsule_comparison_explains_input_only_changes_and_refuses_bad_baselines": [
             "base_encode64",
@@ -2104,19 +2953,18 @@
             "pt_budget",
             "pt_capsule",
             "pt_changed_command",
-            "pt_commit",
+            "pt_check_nodes",
             "pt_compact64",
             "pt_decode64",
             "pt_default_phase",
-            "pt_detail",
             "pt_dispatch",
             "pt_elapsed",
             "pt_envelope",
             "pt_find",
             "pt_frames",
-            "pt_input",
             "pt_lease",
             "pt_message",
+            "pt_name",
             "pt_open",
             "pt_operands",
             "pt_parse",
@@ -2125,46 +2973,48 @@
             "pt_record",
             "pt_render",
             "pt_replay",
+            "pt_report",
             "pt_save",
             "pt_schedule",
             "pt_session",
+            "pt_submit",
             "pt_sync",
-            "pt_validate"
+            "pt_wire"
           ],
           "seeded_export_refuses_to_drop_an_unrecordable_input": [
             "pt_accept_line",
             "pt_admit",
             "pt_advance",
             "pt_budget",
-            "pt_commit",
+            "pt_check_nodes",
             "pt_default_phase",
             "pt_dispatch",
             "pt_elapsed",
             "pt_envelope",
             "pt_find",
-            "pt_input",
             "pt_lease",
             "pt_message",
+            "pt_name",
             "pt_operands",
             "pt_parse",
             "pt_quote",
             "pt_read",
             "pt_record",
+            "pt_report",
             "pt_schedule",
             "pt_session",
-            "pt_sync",
-            "pt_validate"
+            "pt_submit",
+            "pt_sync"
           ],
           "seeded_playtest_refusals": [
             "pt_accept_line",
             "pt_actions",
-            "pt_active",
             "pt_admit",
             "pt_advance",
             "pt_bad",
             "pt_budget",
-            "pt_commit",
-            "pt_contains",
+            "pt_check_nodes",
+            "pt_contacts",
             "pt_default_phase",
             "pt_dispatch",
             "pt_drive",
@@ -2182,32 +3032,35 @@
             "pt_operands",
             "pt_owners",
             "pt_parse",
-            "pt_probes",
+            "pt_plan_channels",
+            "pt_point_detail",
             "pt_quote",
             "pt_read",
             "pt_render",
             "pt_save",
             "pt_schedule",
+            "pt_submit",
             "pt_sync",
             "pt_target",
-            "pt_timed",
-            "pt_validate"
+            "pt_timed"
           ],
           "seeded_replay_panic_does_not_compare_digests_across_checkpoints": [
             "pt_capsule",
             "pt_replay",
+            "pt_report",
             "pt_sync"
           ],
           "seeded_replay_reports_the_failed_tick_and_the_state_it_reached": [
             "pt_advance",
             "pt_budget",
             "pt_capsule",
+            "pt_check_nodes",
             "pt_elapsed",
             "pt_message",
             "pt_replay",
+            "pt_report",
             "pt_session",
-            "pt_sync",
-            "pt_validate"
+            "pt_sync"
           ],
           "seeded_saved_input_difference_keeps_the_changed_action_suffix": [
             "gr_answer",
@@ -2217,20 +3070,20 @@
             "pt_advance",
             "pt_budget",
             "pt_capsule",
-            "pt_commit",
-            "pt_detail",
+            "pt_check_nodes",
             "pt_elapsed",
             "pt_frames",
-            "pt_input",
             "pt_lease",
             "pt_open",
             "pt_record",
             "pt_replay",
+            "pt_report",
             "pt_save",
             "pt_schedule",
             "pt_session",
+            "pt_submit",
             "pt_sync",
-            "pt_validate"
+            "pt_wire"
           ],
           "seeded_verify_held_save_classifies_continued_and_restarted_with_refusal_detail": [
             "base_encode64",
@@ -2238,6 +3091,7 @@
             "pt_advance",
             "pt_budget",
             "pt_changed_command",
+            "pt_check_nodes",
             "pt_compact64",
             "pt_decode64",
             "pt_dispatch",
@@ -2252,43 +3106,45 @@
             "pt_read",
             "pt_reload",
             "pt_render",
+            "pt_report",
             "pt_session",
             "pt_sync",
-            "pt_uint",
-            "pt_validate"
+            "pt_uint"
           ],
           "session_tests::seeded_abandoned_input_log_changes_replay_after_restore": [
             "pt_admit",
             "pt_advance",
             "pt_budget",
-            "pt_commit",
+            "pt_check_nodes",
             "pt_drive",
             "pt_elapsed",
-            "pt_input",
+            "pt_enqueue",
             "pt_lease",
             "pt_open",
-            "pt_retain",
             "pt_save",
             "pt_schedule",
             "pt_session",
+            "pt_submit",
             "pt_sync",
-            "pt_validate"
+            "pt_wire"
           ],
           "session_tests::seeded_batch_partial_failure_and_inline_observe_honesty": [
             "pt_accept_line",
             "pt_actions",
-            "pt_active",
             "pt_advance",
             "pt_bad",
             "pt_batch_open",
             "pt_batch_turn",
             "pt_budget",
             "pt_changed_command",
-            "pt_contains",
+            "pt_check_nodes",
+            "pt_contacts",
             "pt_default_phase",
             "pt_destructive",
             "pt_dispatch",
+            "pt_drain",
             "pt_elapsed",
+            "pt_enqueue",
             "pt_envelope",
             "pt_filter_args",
             "pt_find",
@@ -2300,33 +3156,31 @@
             "pt_open",
             "pt_operands",
             "pt_parse",
-            "pt_probes",
+            "pt_plan_channels",
             "pt_quote",
             "pt_read",
             "pt_render",
-            "pt_retain",
             "pt_session",
             "pt_sync",
-            "pt_uint",
-            "pt_validate"
+            "pt_uint"
           ],
           "session_tests::seeded_gesture_lease_conflict_retirement_and_reset_input": [
             "pt_accept_line",
             "pt_actions",
-            "pt_active",
             "pt_admit",
             "pt_advance",
             "pt_budget",
             "pt_changed_command",
-            "pt_commit",
-            "pt_contains",
+            "pt_check_nodes",
+            "pt_contacts",
             "pt_default_phase",
             "pt_dispatch",
             "pt_elapsed",
+            "pt_enqueue",
             "pt_envelope",
             "pt_find",
             "pt_gesture",
-            "pt_input",
+            "pt_id_detail",
             "pt_input_request",
             "pt_lease",
             "pt_message",
@@ -2334,24 +3188,22 @@
             "pt_names",
             "pt_operands",
             "pt_parse",
-            "pt_pointer_operation",
-            "pt_probes",
+            "pt_plan_channels",
+            "pt_pointer_commit",
             "pt_quote",
             "pt_read",
             "pt_render",
-            "pt_retain",
             "pt_schedule",
             "pt_session",
-            "pt_sync",
-            "pt_validate"
+            "pt_submit",
+            "pt_sync"
           ],
           "session_tests::seeded_looks_actionability_matches_click_owner_and_rejects_nan": [
             "pt_accept_line",
             "pt_actions",
-            "pt_active",
             "pt_admit",
             "pt_budget",
-            "pt_contains",
+            "pt_contacts",
             "pt_destructive",
             "pt_dispatch",
             "pt_envelope",
@@ -2359,16 +3211,16 @@
             "pt_filter_args",
             "pt_find",
             "pt_gesture",
-            "pt_input",
             "pt_lease",
             "pt_mask",
             "pt_names",
             "pt_operands",
             "pt_owners",
             "pt_parse",
-            "pt_probes",
+            "pt_plan_channels",
             "pt_read",
             "pt_render",
+            "pt_submit",
             "pt_sync",
             "pt_target",
             "pt_timed",
@@ -2376,57 +3228,53 @@
           ],
           "session_tests::seeded_mid_drag_failure_restores_sim_and_preserves_delivery": [
             "pt_actions",
-            "pt_active",
             "pt_admit",
             "pt_advance",
             "pt_budget",
-            "pt_contains",
+            "pt_check_nodes",
+            "pt_contacts",
+            "pt_drain",
             "pt_elapsed",
+            "pt_enqueue",
             "pt_gesture",
             "pt_lease",
             "pt_name",
             "pt_names",
-            "pt_probes",
-            "pt_retain",
+            "pt_plan_channels",
             "pt_session",
             "pt_sync",
-            "pt_timed",
-            "pt_validate"
+            "pt_timed"
           ],
           "session_tests::seeded_replacing_a_checkpoint_does_not_copy_recorded_payloads": [
             "pt_admit",
             "pt_advance",
             "pt_budget",
             "pt_capsule",
-            "pt_commit",
+            "pt_check_nodes",
             "pt_elapsed",
-            "pt_input",
+            "pt_enqueue",
             "pt_lease",
             "pt_open",
             "pt_record",
             "pt_replay",
-            "pt_retain",
             "pt_save",
             "pt_schedule",
             "pt_session",
-            "pt_sync",
-            "pt_validate"
+            "pt_submit",
+            "pt_sync"
           ],
           "session_tests::seeded_timed_gesture_flick_detent_longpress_leases_and_rollback": [
             "pt_accept_line",
             "pt_actions",
-            "pt_active",
             "pt_admit",
             "pt_changed_command",
-            "pt_commit",
-            "pt_contains",
+            "pt_contacts",
             "pt_default_phase",
             "pt_dispatch",
             "pt_envelope",
             "pt_find",
             "pt_flick_detail",
             "pt_gesture",
-            "pt_input",
             "pt_input_request",
             "pt_lease",
             "pt_message",
@@ -2434,12 +3282,13 @@
             "pt_names",
             "pt_operands",
             "pt_parse",
-            "pt_pointer_operation",
-            "pt_probes",
+            "pt_plan_channels",
+            "pt_pointer_commit",
             "pt_quote",
             "pt_read",
             "pt_render",
             "pt_schedule",
+            "pt_submit",
             "pt_sync",
             "pt_timed"
           ]
@@ -2467,19 +3316,18 @@
             "pt_advance",
             "pt_budget",
             "pt_capsule",
-            "pt_detail",
+            "pt_check_nodes",
             "pt_elapsed",
             "pt_gesture",
-            "pt_input",
             "pt_lease",
             "pt_open",
-            "pt_pointer_operation",
+            "pt_pointer_commit",
             "pt_record",
             "pt_replay",
+            "pt_report",
             "pt_save",
             "pt_session",
-            "pt_sync",
-            "pt_validate"
+            "pt_sync"
           ],
           "seeded_pointer_anchor_reports_both_positions_for_an_ignored_player": [
             "gr_answer",
@@ -2489,20 +3337,20 @@
             "pt_advance",
             "pt_budget",
             "pt_capsule",
-            "pt_detail",
+            "pt_check_nodes",
             "pt_elapsed",
             "pt_frames",
             "pt_gesture",
-            "pt_input",
             "pt_lease",
             "pt_open",
-            "pt_pointer_operation",
+            "pt_pointer_commit",
             "pt_record",
             "pt_replay",
+            "pt_report",
             "pt_save",
             "pt_session",
             "pt_sync",
-            "pt_validate"
+            "pt_wire"
           ],
           "seeded_reversed_steering_is_located_even_after_the_worlds_rejoin": [
             "base_encode64",
@@ -2515,16 +3363,14 @@
             "pt_budget",
             "pt_capsule",
             "pt_changed_command",
-            "pt_commit",
+            "pt_check_nodes",
             "pt_compact64",
             "pt_decode64",
-            "pt_detail",
             "pt_dispatch",
             "pt_elapsed",
             "pt_envelope",
             "pt_find",
             "pt_inline",
-            "pt_input",
             "pt_input_request",
             "pt_lease",
             "pt_open",
@@ -2534,11 +3380,12 @@
             "pt_record",
             "pt_render",
             "pt_replay",
+            "pt_report",
             "pt_save",
             "pt_schedule",
             "pt_session",
-            "pt_sync",
-            "pt_validate"
+            "pt_submit",
+            "pt_sync"
           ],
           "seeded_sibling_checkpoint_exports_its_own_turn": [
             "gr_answer",
@@ -2548,28 +3395,27 @@
             "pt_advance",
             "pt_budget",
             "pt_capsule",
-            "pt_commit",
-            "pt_detail",
+            "pt_check_nodes",
             "pt_elapsed",
-            "pt_input",
             "pt_lease",
             "pt_open",
             "pt_record",
             "pt_replay",
+            "pt_report",
             "pt_save",
             "pt_schedule",
             "pt_session",
-            "pt_sync",
-            "pt_validate"
+            "pt_submit",
+            "pt_sync"
           ],
           "seeded_touch_steering_dropped_is_refused": []
         }
       }
     },
     "2": {
-      "tests": 128,
-      "wasm": "128 wasm tests passed",
-      "vectors": 1498,
+      "tests": 141,
+      "wasm": "141 wasm tests passed",
+      "vectors": 1571,
       "mutations": [
         "codec\tsize%4!=0\tsize%4==0",
         "codec\tif quad[3]!=61: return -4\tif quad[3]!=61: return -3",
@@ -2760,39 +3606,53 @@
         "parse\tif s[p-1]<32: return 14\tif false: return 14",
         "protocol\tinput_bytes<=1800\tinput_bytes<1800",
         "schedule\tor not pt_finite(f32_from_bits(y))\tor false",
-        "projection\tif not a.valid or not b.valid or not c.valid:\tif a.inv==v_idp_zero or b.inv==v_idp_zero or c.inv==v_idp_zero:"
+        "projection\tif not a.valid or not b.valid or not c.valid:\tif a.inv==v_idp_zero or b.inv==v_idp_zero or c.inv==v_idp_zero:",
+        "parse\tif y<56320 or y>57343: return 12\tif y<56320 or y>57344: return 12",
+        "parse\tif s[p]!=92 or s[p+1]!=117: return 11\tif s[p]!=92: return 11",
+        "owners\tfn pt_same(src: Slice[u8], a,b,n: u32) -> bool:\\n\\tfor i in 0..<n:\tfn pt_same(src: Slice[u8], a,b,n: u32) -> bool:\\n\\tfor i in 1..<n:",
+        "wire\tif tag==5: p=gd_len(edit dst:,at: p,size: second)\tif tag==5: p=gd_len(edit dst:,at: p,size: first)",
+        "wire\tif v[9]==1:\tif v[9]==0:",
+        "wire\tp=gd_put(edit dst:,at: p,kind: 9,bits: v[4])\tp=gd_put(edit dst:,at: p,kind: 3,bits: v[4])",
+        "contacts\tp: 16,x: row.height\tp: 16,x: row.width",
+        "contacts\top==8 or op==9\top==8 and op==9",
+        "reports\tchoice==3: return pt_report_text\tchoice==4: return pt_report_text",
+        "reports\ttag==18: return pt_report_text\ttag==19: return pt_report_text",
+        "decisions\tcode==3: requested=nodes\tcode==2: requested=nodes",
+        "decisions\tpart: 128),facts:\tpart: 32),facts:",
+        "queue\thead=head+12+storage.read_u32_le(head)\thead=head+11+storage.read_u32_le(head)",
+        "queue\tstart: p+12,end: next\tstart: p+11,end: next"
       ]
     }
   },
   "passed": true,
   "vendor": {
     "base": {
-      "codec.lsrk": "006",
-      "fields.lsrk": "006",
-      "libm/binary.lsrk": "006",
-      "libm/cube.lsrk": "006",
-      "libm/elementary.lsrk": "006",
-      "libm/fused.lsrk": "006",
-      "libm/integral.lsrk": "006",
-      "libm/libm-LICENSE.txt": "006",
-      "libm/logarithm.lsrk": "006",
-      "libm/power.lsrk": "006",
-      "libm/remainder.lsrk": "006",
-      "libm/roots.lsrk": "006",
-      "libm/selection.lsrk": "006",
-      "libm/single.lsrk": "006",
-      "libm/trig.lsrk": "006",
-      "number.lsrk": "006",
-      "radix.lsrk": "006",
-      "text.lsrk": "006"
+      "codec.lsrk": "007",
+      "fields.lsrk": "007",
+      "libm/binary.lsrk": "007",
+      "libm/cube.lsrk": "007",
+      "libm/elementary.lsrk": "007",
+      "libm/fused.lsrk": "007",
+      "libm/integral.lsrk": "007",
+      "libm/libm-LICENSE.txt": "007",
+      "libm/logarithm.lsrk": "007",
+      "libm/power.lsrk": "007",
+      "libm/remainder.lsrk": "007",
+      "libm/roots.lsrk": "007",
+      "libm/selection.lsrk": "007",
+      "libm/single.lsrk": "007",
+      "libm/trig.lsrk": "007",
+      "number.lsrk": "007",
+      "radix.lsrk": "007",
+      "text.lsrk": "007"
     },
     "files": 243,
     "published_sources": true,
-    "manifest_sha256": "7e203d5920b12e370511949f77ab77b5744f60c9e964c4f1f7160af155cf38d4"
+    "manifest_sha256": "c100c6b9645ab2c0be048e5acc8ee2e39bf30504f383399dea7b841bf76f244d"
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "bindings": {
-    "sites": 104,
+    "sites": 99,
     "required": [
       "base_encode64",
       "gr_answer",
@@ -2806,7 +3666,6 @@
       "idp_validate",
       "pt_accept_line",
       "pt_actions",
-      "pt_active",
       "pt_admit",
       "pt_advance",
       "pt_bad",
@@ -2815,17 +3674,18 @@
       "pt_budget",
       "pt_capsule",
       "pt_changed_command",
+      "pt_check_nodes",
       "pt_children",
-      "pt_commit",
       "pt_compact64",
-      "pt_contains",
+      "pt_contacts",
       "pt_decode64",
       "pt_default_phase",
       "pt_destructive",
-      "pt_detail",
       "pt_dispatch",
+      "pt_drain",
       "pt_drive",
       "pt_elapsed",
+      "pt_enqueue",
       "pt_envelope",
       "pt_filter",
       "pt_filter_args",
@@ -2834,9 +3694,9 @@
       "pt_frames",
       "pt_gesture",
       "pt_held",
+      "pt_id_detail",
       "pt_identity_changed",
       "pt_inline",
-      "pt_input",
       "pt_input_detail",
       "pt_input_request",
       "pt_io",
@@ -2854,34 +3714,37 @@
       "pt_parity",
       "pt_parse",
       "pt_pick",
-      "pt_pointer_operation",
+      "pt_plan_channels",
+      "pt_point_detail",
+      "pt_pointer_commit",
       "pt_predicate",
-      "pt_probes",
       "pt_quote",
       "pt_read",
       "pt_record",
       "pt_reload",
       "pt_render",
       "pt_replay",
-      "pt_retain",
+      "pt_report",
       "pt_save",
       "pt_schedule",
       "pt_session",
+      "pt_submit",
       "pt_sync",
       "pt_target",
       "pt_timed",
       "pt_uint",
       "pt_unhex",
-      "pt_validate"
+      "pt_wire"
     ]
   },
-  "library_sha256": "899b3ec6383a8422c64f249f29f5502d6b02b990e836d79550875f674e4e3775",
+  "library_sha256": "adcd6ad1a16b3602f65c3cfc795d2526b41f08c42c411177c06e76d95afc833e",
   "stock_vectors": {
     "host": "x86_64-unknown-linux-gnu",
-    "rows": 1438,
-    "sha256": "ac0c81032067a8d3ed8cdff51d6d9d1ee805d34d3ba1bfc628157fe76f464a43"
+    "rows": 1499,
+    "sha256": "a1de9f6688976555df7402139bb5b9f1a1f8c8f21eefe7d6a339bdcdf07a6539"
   },
   "vectors": {
+    "wire": 30,
     "round": 23,
     "limits": 1,
     "search": 12,
@@ -2893,8 +3756,8 @@
     "args": 18,
     "reason": 27,
     "predicate": 23,
-    "diagnostic": 58,
-    "parse": 96,
+    "diagnostic": 66,
+    "parse": 107,
     "quote": 3,
     "message": 18,
     "names": 18,
@@ -2902,7 +3765,7 @@
     "filter": 18,
     "actions": 32,
     "delta": 16,
-    "owners": 60,
+    "owners": 72,
     "flick_reason": 152,
     "flick": 192,
     "gesture": 154,
@@ -2925,72 +3788,761 @@
     "render": 10,
     "fixed": 13,
     "codec": 80,
-    "armowners": 60
+    "armowners": 72
   },
-  "vectors_sha256": "d49dd0fdff2cd118194adaf84398cd2ff94b45fe2488ff667912a24c55f7e90e",
+  "vectors_sha256": "c5a3407ed68581a8d61f7cc0e18ff67975b25c09991ecf772a85277a74c3cda5",
   "platform_round": {
     "inputs": 23,
     "different": 0,
     "ulps": []
   },
-  "generated": {
-    "seed": 3235790509,
-    "zero_pairs": 256,
-    "long_strings": 4,
-    "capacity_panics": 2,
-    "chunk_checks": 30,
-    "calls": {
-      "base64_decode": 1001000,
-      "base64_encode": 1001000,
-      "compare_capsule_bytes": 1001000,
-      "handle_json_line": 1001000,
-      "hex_decode": 1001000,
-      "identity_of": 1001000,
-      "parse": 1001000,
-      "replay_capsule_bytes": 1001000,
-      "run_stdio_jsonl": 1001000,
-      "verify_held_save": 1001000
-    },
-    "refusals": {
-      "base64_decode": 589890,
-      "base64_encode": 0,
-      "compare_capsule_bytes": 1000022,
-      "handle_json_line": 912406,
-      "hex_decode": 808164,
-      "identity_of": 638695,
-      "parse": 500873,
-      "replay_capsule_bytes": 1000022,
-      "run_stdio_jsonl": 938514,
-      "verify_held_save": 181833
-    }
-  },
+  "mutation_failures": [
+    [
+      "test_pt_codec_0",
+      "test_pt_codec_24",
+      "test_pt_codec_48",
+      "test_pt_codec_72"
+    ],
+    [
+      "test_pt_codec_0"
+    ],
+    [
+      "test_pt_codec_0"
+    ],
+    [
+      "test_pt_codec_0",
+      "test_pt_codec_24",
+      "test_pt_codec_48",
+      "test_pt_codec_72"
+    ],
+    [
+      "test_pt_codec_0",
+      "test_pt_codec_24",
+      "test_pt_codec_48",
+      "test_pt_codec_72"
+    ],
+    [
+      "test_pt_owners_0"
+    ],
+    [
+      "test_pt_owners_0"
+    ],
+    [
+      "test_pt_owners_0"
+    ],
+    [
+      "test_pt_owners_0",
+      "test_pt_owners_24",
+      "test_pt_owners_48"
+    ],
+    [
+      "test_pt_owners_0",
+      "test_pt_owners_24",
+      "test_pt_owners_48"
+    ],
+    [
+      "test_pt_owners_0",
+      "test_pt_owners_24",
+      "test_pt_owners_48",
+      "test_pt_owners_capacity"
+    ],
+    [
+      "test_pt_owners_24",
+      "test_pt_owners_48"
+    ],
+    [
+      "test_pt_owners_0",
+      "test_pt_owners_24",
+      "test_pt_owners_48"
+    ],
+    [
+      "test_pt_owners_0",
+      "test_pt_owners_24",
+      "test_pt_owners_guards"
+    ],
+    [
+      "test_pt_flick_0",
+      "test_pt_flick_120",
+      "test_pt_flick_144",
+      "test_pt_flick_168",
+      "test_pt_flick_24",
+      "test_pt_flick_48",
+      "test_pt_flick_72",
+      "test_pt_flick_96"
+    ],
+    [
+      "test_pt_flick_120",
+      "test_pt_flick_96"
+    ],
+    [
+      "test_pt_flick_0",
+      "test_pt_flick_24"
+    ],
+    [
+      "test_pt_flick_120",
+      "test_pt_flick_24",
+      "test_pt_flick_72"
+    ],
+    [
+      "test_pt_flick_120",
+      "test_pt_flick_96",
+      "test_pt_flick_edges"
+    ],
+    [
+      "test_pt_gesture_120",
+      "test_pt_gesture_144",
+      "test_pt_gesture_72",
+      "test_pt_gesture_96",
+      "test_pt_gesture_extent"
+    ],
+    [
+      "test_pt_gesture_120",
+      "test_pt_gesture_72",
+      "test_pt_gesture_96"
+    ],
+    [
+      "test_pt_gesture_120",
+      "test_pt_gesture_96"
+    ],
+    [
+      "test_pt_gesture_120",
+      "test_pt_gesture_72",
+      "test_pt_gesture_96",
+      "test_pt_gesture_view_limits"
+    ],
+    [
+      "test_pt_gesture_120"
+    ],
+    [
+      "test_pt_gesture_0",
+      "test_pt_gesture_120",
+      "test_pt_gesture_144",
+      "test_pt_gesture_24",
+      "test_pt_gesture_48",
+      "test_pt_gesture_72",
+      "test_pt_gesture_96",
+      "test_pt_gesture_extent",
+      "test_pt_gesture_view_limits"
+    ],
+    [
+      "test_pt_gesture_0",
+      "test_pt_gesture_120",
+      "test_pt_gesture_144",
+      "test_pt_gesture_24",
+      "test_pt_gesture_48",
+      "test_pt_gesture_72",
+      "test_pt_gesture_96",
+      "test_pt_gesture_view_limits"
+    ],
+    [
+      "test_pt_gesture_0",
+      "test_pt_gesture_120",
+      "test_pt_gesture_144",
+      "test_pt_gesture_24",
+      "test_pt_gesture_48",
+      "test_pt_gesture_72",
+      "test_pt_gesture_96",
+      "test_pt_gesture_extent"
+    ],
+    [
+      "test_pt_gesture_0",
+      "test_pt_gesture_120",
+      "test_pt_gesture_144",
+      "test_pt_gesture_24",
+      "test_pt_gesture_48",
+      "test_pt_gesture_72",
+      "test_pt_gesture_96"
+    ],
+    [
+      "test_pt_gesture_0",
+      "test_pt_gesture_120",
+      "test_pt_gesture_144",
+      "test_pt_gesture_24",
+      "test_pt_gesture_48",
+      "test_pt_gesture_72",
+      "test_pt_gesture_96"
+    ],
+    [
+      "test_pt_quote_0"
+    ],
+    [
+      "test_pt_quote_0"
+    ],
+    [
+      "test_pt_quote_0"
+    ],
+    [
+      "test_pt_parse_96"
+    ],
+    [
+      "test_pt_parse_48"
+    ],
+    [
+      "test_pt_parse_72",
+      "test_pt_parse_96"
+    ],
+    [
+      "test_pt_parse_72",
+      "test_pt_parse_unicode_edges"
+    ],
+    [
+      "test_pt_parse_48"
+    ],
+    [
+      "test_pt_parse_48"
+    ],
+    [
+      "test_pt_parse_48",
+      "test_pt_parse_96",
+      "test_pt_parse_unicode_edges"
+    ],
+    [
+      "test_pt_parse_48"
+    ],
+    [
+      "test_pt_parse_96"
+    ],
+    [
+      "test_pt_parse_72"
+    ],
+    [
+      "test_pt_parse_72"
+    ],
+    [
+      "test_pt_lease_0"
+    ],
+    [
+      "test_pt_lease_0"
+    ],
+    [
+      "test_pt_lease_0"
+    ],
+    [
+      "test_pt_lease_0",
+      "test_pt_lease_transitions"
+    ],
+    [
+      "test_pt_lease_0"
+    ],
+    [
+      "test_pt_lease_0",
+      "test_pt_lease_transitions"
+    ],
+    [
+      "test_pt_lease_0"
+    ],
+    [
+      "test_pt_lease_0"
+    ],
+    [
+      "test_pt_clock_0"
+    ],
+    [
+      "test_pt_clock_0"
+    ],
+    [
+      "test_pt_clock_0"
+    ],
+    [
+      "test_pt_clock_0"
+    ],
+    [
+      "test_pt_clock_0"
+    ],
+    [
+      "test_pt_clock_0"
+    ],
+    [
+      "test_pt_clock_24",
+      "test_pt_clock_48"
+    ],
+    [
+      "test_pt_clock_48"
+    ],
+    [
+      "test_pt_clock_0"
+    ],
+    [
+      "test_pt_clock_0",
+      "test_pt_clock_24",
+      "test_pt_clock_48"
+    ],
+    [
+      "test_pt_ring_0"
+    ],
+    [
+      "test_pt_ring_0"
+    ],
+    [
+      "test_pt_ring_0"
+    ],
+    [
+      "test_pt_message_0"
+    ],
+    [
+      "test_pt_message_0"
+    ],
+    [
+      "test_pt_message_0"
+    ],
+    [
+      "test_pt_envelope_0",
+      "test_pt_envelope_24"
+    ],
+    [
+      "test_pt_envelope_0",
+      "test_pt_envelope_24"
+    ],
+    [
+      "test_pt_stream_0"
+    ],
+    [
+      "test_pt_stream_0"
+    ],
+    [
+      "test_pt_stream_0"
+    ],
+    [
+      "test_pt_held_0"
+    ],
+    [
+      "test_pt_held_0"
+    ],
+    [
+      "test_pt_capsule_0"
+    ],
+    [
+      "test_pt_capsule_0"
+    ],
+    [
+      "test_pt_fixed_0"
+    ],
+    [
+      "test_pt_fixed_0"
+    ],
+    [
+      "test_pt_fixed_0"
+    ],
+    [
+      "test_pt_render_0"
+    ],
+    [
+      "test_pt_render_0"
+    ],
+    [
+      "test_pt_render_0",
+      "test_pt_render_fields"
+    ],
+    [
+      "test_pt_actions_0",
+      "test_pt_actions_24"
+    ],
+    [
+      "test_pt_actions_0",
+      "test_pt_actions_24"
+    ],
+    [
+      "test_pt_actions_0",
+      "test_pt_actions_24"
+    ],
+    [
+      "test_pt_actions_0",
+      "test_pt_actions_24"
+    ],
+    [
+      "test_pt_filter_0"
+    ],
+    [
+      "test_pt_filter_0"
+    ],
+    [
+      "test_pt_filter_0"
+    ],
+    [
+      "test_pt_delta_0"
+    ],
+    [
+      "test_pt_delta_0"
+    ],
+    [
+      "test_pt_read_0"
+    ],
+    [
+      "test_pt_read_0"
+    ],
+    [
+      "test_pt_read_0"
+    ],
+    [
+      "test_pt_read_0"
+    ],
+    [
+      "test_pt_args_0"
+    ],
+    [
+      "test_pt_args_0"
+    ],
+    [
+      "test_pt_args_0"
+    ],
+    [
+      "test_pt_args_0"
+    ],
+    [
+      "test_pt_args_0"
+    ],
+    [
+      "test_pt_args_0"
+    ],
+    [
+      "test_pt_args_0"
+    ],
+    [
+      "test_pt_predicate_0"
+    ],
+    [
+      "test_pt_predicate_0"
+    ],
+    [
+      "test_pt_predicate_0"
+    ],
+    [
+      "test_pt_predicate_0"
+    ],
+    [
+      "test_pt_unhex_0"
+    ],
+    [
+      "test_pt_unhex_0"
+    ],
+    [
+      "test_pt_directory_0"
+    ],
+    [
+      "test_pt_directory_0"
+    ],
+    [
+      "test_pt_directory_0"
+    ],
+    [
+      "test_pt_directory_0"
+    ],
+    [
+      "test_pt_directory_0"
+    ],
+    [
+      "test_pt_schedule_0",
+      "test_pt_schedule_24"
+    ],
+    [
+      "test_pt_schedule_0"
+    ],
+    [
+      "test_pt_schedule_24"
+    ],
+    [
+      "test_pt_schedule_24",
+      "test_pt_schedule_axis_y"
+    ],
+    [
+      "test_pt_schedule_0"
+    ],
+    [
+      "test_pt_dispatch_0"
+    ],
+    [
+      "test_pt_dispatch_0",
+      "test_pt_dispatch_24"
+    ],
+    [
+      "test_pt_dispatch_24"
+    ],
+    [
+      "test_pt_mask_0"
+    ],
+    [
+      "test_pt_mask_0"
+    ],
+    [
+      "test_pt_mask_0"
+    ],
+    [
+      "test_pt_pixel_0"
+    ],
+    [
+      "test_pt_pixel_0"
+    ],
+    [
+      "test_pt_frames_0"
+    ],
+    [
+      "test_pt_frames_0"
+    ],
+    [
+      "test_pt_frames_0"
+    ],
+    [
+      "test_pt_search_0"
+    ],
+    [
+      "test_pt_search_0"
+    ],
+    [
+      "test_pt_diagnostic_24"
+    ],
+    [
+      "test_pt_diagnostic_24"
+    ],
+    [
+      "test_pt_diagnostic_24"
+    ],
+    [
+      "test_pt_names_0"
+    ],
+    [
+      "test_pt_names_0"
+    ],
+    [
+      "test_pt_request_0",
+      "test_pt_request_optional_fields"
+    ],
+    [
+      "test_pt_request_0"
+    ],
+    [
+      "test_pt_request_0"
+    ],
+    [
+      "test_pt_request_0"
+    ],
+    [
+      "test_pt_invalid_0"
+    ],
+    [
+      "test_pt_invalid_0"
+    ],
+    [
+      "test_pt_invalid_0"
+    ],
+    [
+      "test_pt_reply_0"
+    ],
+    [
+      "test_pt_reply_0"
+    ],
+    [
+      "test_pt_reply_0"
+    ],
+    [
+      "test_pt_reply_0"
+    ],
+    [
+      "test_pt_reply_0"
+    ],
+    [
+      "test_pt_protocol_0"
+    ],
+    [
+      "test_pt_protocol_0"
+    ],
+    [
+      "test_pt_protocol_0"
+    ],
+    [
+      "test_pt_protocol_0"
+    ],
+    [
+      "test_pt_protocol_0",
+      "test_pt_protocol_stack"
+    ],
+    [
+      "test_pt_protocol_0"
+    ],
+    [
+      "test_pt_protocol_order"
+    ],
+    [
+      "test_pt_protocol_order"
+    ],
+    [
+      "test_pt_protocol_order"
+    ],
+    [
+      "test_pt_protocol_order"
+    ],
+    [
+      "test_pt_protocol_order"
+    ],
+    [
+      "test_pt_protocol_order"
+    ],
+    [
+      "test_pt_protocol_order"
+    ],
+    [
+      "test_pt_protocol_order"
+    ],
+    [
+      "test_pt_protocol_detail_limit",
+      "test_pt_protocol_order"
+    ],
+    [
+      "test_pt_protocol_order"
+    ],
+    [
+      "test_pt_protocol_order"
+    ],
+    [
+      "test_pt_delta_0"
+    ],
+    [
+      "test_pt_round_0"
+    ],
+    [
+      "test_pt_limits_0"
+    ],
+    [
+      "test_pt_identity_0",
+      "test_pt_identity_24"
+    ],
+    [
+      "test_pt_identity_24"
+    ],
+    [
+      "test_pt_gesture_requests"
+    ],
+    [
+      "test_pt_gesture_requests"
+    ],
+    [
+      "test_pt_mask_slots"
+    ],
+    [
+      "test_pt_clock_provider"
+    ],
+    [
+      "test_pt_schedule_admission"
+    ],
+    [
+      "test_pt_stream_completions"
+    ],
+    [
+      "test_pt_stream_completions"
+    ],
+    [
+      "test_pt_protocol_stack"
+    ],
+    [
+      "test_pt_protocol_stack"
+    ],
+    [
+      "test_pt_protocol_batch_precedence",
+      "test_pt_protocol_stack"
+    ],
+    [
+      "test_pt_input_detail_0"
+    ],
+    [
+      "test_pt_protocol_readers"
+    ],
+    [
+      "test_pt_schedule_extent"
+    ],
+    [
+      "test_pt_gesture_extent"
+    ],
+    [
+      "test_pt_owners_arm_zero"
+    ],
+    [
+      "test_pt_lease_byte_limit"
+    ],
+    [
+      "test_pt_parse_0"
+    ],
+    [
+      "test_pt_protocol_detail_limit"
+    ],
+    [
+      "test_pt_schedule_axis_y"
+    ],
+    [
+      "test_pt_projection_0"
+    ],
+    [
+      "test_pt_parse_72",
+      "test_pt_parse_96"
+    ],
+    [
+      "test_pt_parse_72",
+      "test_pt_parse_96"
+    ],
+    [
+      "test_pt_owners_48"
+    ],
+    [
+      "test_pt_wire_0"
+    ],
+    [
+      "test_pt_wire_0",
+      "test_pt_wire_24"
+    ],
+    [
+      "test_pt_wire_0"
+    ],
+    [
+      "test_pt_contacts_0"
+    ],
+    [
+      "test_pt_contacts_0"
+    ],
+    [
+      "test_pt_reports_0"
+    ],
+    [
+      "test_pt_reports_0"
+    ],
+    [
+      "test_pt_decisions_0"
+    ],
+    [
+      "test_pt_decisions_0"
+    ],
+    [
+      "test_pt_queue_compact",
+      "test_pt_queue_wrap"
+    ],
+    [
+      "test_pt_queue_0"
+    ]
+  ],
   "skip_rejected": {
     "pt_actions": "clock_stop_and_checkpoint_branching",
-    "pt_active": "clock_stop_and_checkpoint_branching",
     "pt_admit": "clock_stop_and_checkpoint_branching",
     "pt_advance": "clock_stop_and_checkpoint_branching",
     "pt_budget": "clock_stop_and_checkpoint_branching",
-    "pt_commit": "clock_stop_and_checkpoint_branching",
-    "pt_contains": "clock_stop_and_checkpoint_branching",
+    "pt_check_nodes": "clock_stop_and_checkpoint_branching",
+    "pt_contacts": "clock_stop_and_checkpoint_branching",
+    "pt_drain": "clock_stop_and_checkpoint_branching",
     "pt_elapsed": "clock_stop_and_checkpoint_branching",
-    "pt_input": "clock_stop_and_checkpoint_branching",
+    "pt_enqueue": "clock_stop_and_checkpoint_branching",
     "pt_lease": "clock_stop_and_checkpoint_branching",
     "pt_names": "clock_stop_and_checkpoint_branching",
     "pt_observe": "clock_stop_and_checkpoint_branching",
     "pt_open": "clock_stop_and_checkpoint_branching",
-    "pt_probes": "clock_stop_and_checkpoint_branching",
-    "pt_retain": "clock_stop_and_checkpoint_branching",
+    "pt_plan_channels": "clock_stop_and_checkpoint_branching",
     "pt_save": "clock_stop_and_checkpoint_branching",
     "pt_schedule": "clock_stop_and_checkpoint_branching",
     "pt_session": "clock_stop_and_checkpoint_branching",
+    "pt_submit": "clock_stop_and_checkpoint_branching",
     "pt_sync": "clock_stop_and_checkpoint_branching",
-    "pt_validate": "clock_stop_and_checkpoint_branching",
     "pt_drive": "input_click_owner_and_drive_parity",
     "pt_filter": "input_click_owner_and_drive_parity",
     "pt_gesture": "input_click_owner_and_drive_parity",
     "pt_owners": "input_click_owner_and_drive_parity",
     "pt_target": "input_click_owner_and_drive_parity",
     "pt_timed": "input_click_owner_and_drive_parity",
+    "pt_wire": "input_click_owner_and_drive_parity",
     "pt_accept_line": "jsonl_batch_delta_and_escaping",
     "pt_batch_open": "jsonl_batch_delta_and_escaping",
     "pt_batch_turn": "jsonl_batch_delta_and_escaping",
@@ -3028,31 +4580,398 @@
     "pt_quote": "run_stdio_jsonl_streams_capsule_replay_verify_held_save_and_pick_pixel",
     "pt_record": "run_stdio_jsonl_streams_capsule_replay_verify_held_save_and_pick_pixel",
     "pt_replay": "run_stdio_jsonl_streams_capsule_replay_verify_held_save_and_pick_pixel",
+    "pt_report": "run_stdio_jsonl_streams_capsule_replay_verify_held_save_and_pick_pixel",
     "pt_limit": "seeded_capsule_comparison_checks_each_span_and_rejects_an_unfinished_tick",
     "gr_answer": "seeded_capsule_comparison_explains_input_only_changes_and_refuses_bad_baselines",
     "gr_refusal": "seeded_capsule_comparison_explains_input_only_changes_and_refuses_bad_baselines",
     "gr_search": "seeded_capsule_comparison_explains_input_only_changes_and_refuses_bad_baselines",
     "gr_search_at": "seeded_capsule_comparison_explains_input_only_changes_and_refuses_bad_baselines",
-    "pt_detail": "seeded_capsule_comparison_explains_input_only_changes_and_refuses_bad_baselines",
     "pt_frames": "seeded_capsule_comparison_explains_input_only_changes_and_refuses_bad_baselines",
     "pt_bad": "seeded_playtest_refusals",
+    "pt_point_detail": "seeded_playtest_refusals",
     "pt_held": "seeded_verify_held_save_classifies_continued_and_restarted_with_refusal_detail",
     "pt_identity_changed": "seeded_verify_held_save_classifies_continued_and_restarted_with_refusal_detail",
     "pt_parity": "seeded_verify_held_save_classifies_continued_and_restarted_with_refusal_detail",
     "pt_reload": "seeded_verify_held_save_classifies_continued_and_restarted_with_refusal_detail",
-    "pt_pointer_operation": "session_tests::seeded_gesture_lease_conflict_retirement_and_reset_input",
+    "pt_id_detail": "session_tests::seeded_gesture_lease_conflict_retirement_and_reset_input",
+    "pt_pointer_commit": "session_tests::seeded_gesture_lease_conflict_retirement_and_reset_input",
     "pt_flick_detail": "session_tests::seeded_timed_gesture_flick_detent_longpress_leases_and_rollback",
     "pt_input_detail": "supplemental_wire_cases",
     "pt_unhex": "supplemental_wire_cases"
   },
+  "generated": {
+    "geometry_edges": 1296,
+    "float_edges": 7508,
+    "seed": 3235790509,
+    "zero_pairs": 256,
+    "long_strings": 4,
+    "capacity_panics": 2,
+    "chunk_checks": 30,
+    "calls": {
+      "base64_decode": 1001000,
+      "base64_encode": 1001000,
+      "compare_capsule_bytes": 1001000,
+      "handle_json_line": 1001000,
+      "hex_decode": 1001000,
+      "identity_of": 1001000,
+      "parse": 1001000,
+      "replay_capsule_bytes": 1001000,
+      "run_stdio_jsonl": 1001000,
+      "verify_held_save": 1001000
+    },
+    "refusals": {
+      "base64_decode": 589890,
+      "base64_encode": 0,
+      "compare_capsule_bytes": 1000022,
+      "handle_json_line": 912406,
+      "hex_decode": 808164,
+      "identity_of": 638695,
+      "parse": 500873,
+      "replay_capsule_bytes": 1000022,
+      "run_stdio_jsonl": 938514,
+      "verify_held_save": 181833
+    }
+  },
   "quote_bypass": {
     "stock_bytes_equal": true,
-    "refused": "missing runtime K calls: pt_quote"
+    "refused": "missing runtime K calls: pt_quote",
+    "discarded_output": "unused K outputs: pt_quote"
+  },
+  "output_rejected": {
+    "base_encode64": {
+      "case": "run_stdio_jsonl_streams_capsule_replay_verify_held_save_and_pick_pixel",
+      "reason": "test failure"
+    },
+    "gr_answer": {
+      "case": "seeded_capsule_comparison_explains_input_only_changes_and_refuses_bad_baselines",
+      "reason": "test failure"
+    },
+    "gr_refusal": {
+      "case": "seeded_capsule_comparison_explains_input_only_changes_and_refuses_bad_baselines",
+      "reason": "different trace"
+    },
+    "gr_search": {
+      "case": "seeded_capsule_comparison_explains_input_only_changes_and_refuses_bad_baselines",
+      "reason": "test failure"
+    },
+    "gr_search_at": {
+      "case": "seeded_saved_input_difference_keeps_the_changed_action_suffix",
+      "reason": "test failure"
+    },
+    "idp_index": {
+      "case": "run_stdio_jsonl_streams_capsule_replay_verify_held_save_and_pick_pixel",
+      "reason": "test failure"
+    },
+    "idp_pick": {
+      "case": "run_stdio_jsonl_streams_capsule_replay_verify_held_save_and_pick_pixel",
+      "reason": "test failure"
+    },
+    "idp_rasterize_geometry_id": {
+      "case": "run_stdio_jsonl_streams_capsule_replay_verify_held_save_and_pick_pixel",
+      "reason": "test failure"
+    },
+    "idp_size": {
+      "case": "run_stdio_jsonl_streams_capsule_replay_verify_held_save_and_pick_pixel",
+      "reason": "test failure"
+    },
+    "idp_validate": {
+      "case": "run_stdio_jsonl_streams_capsule_replay_verify_held_save_and_pick_pixel",
+      "reason": "test failure"
+    },
+    "pt_accept_line": {
+      "case": "jsonl_batch_delta_and_escaping",
+      "reason": "test failure"
+    },
+    "pt_actions": {
+      "case": "clock_stop_and_checkpoint_branching",
+      "reason": "different trace"
+    },
+    "pt_admit": {
+      "case": "clock_stop_and_checkpoint_branching",
+      "reason": "test failure"
+    },
+    "pt_advance": {
+      "case": "clock_stop_and_checkpoint_branching",
+      "reason": "test failure"
+    },
+    "pt_bad": {
+      "case": "seeded_playtest_refusals",
+      "reason": "different trace"
+    },
+    "pt_batch_open": {
+      "case": "jsonl_batch_delta_and_escaping",
+      "reason": "test failure"
+    },
+    "pt_batch_turn": {
+      "case": "jsonl_batch_delta_and_escaping",
+      "reason": "test failure"
+    },
+    "pt_budget": {
+      "case": "clock_stop_and_checkpoint_branching",
+      "reason": "test failure"
+    },
+    "pt_capsule": {
+      "case": "run_stdio_jsonl_streams_capsule_replay_verify_held_save_and_pick_pixel",
+      "reason": "test failure"
+    },
+    "pt_changed_command": {
+      "case": "session_tests::seeded_batch_partial_failure_and_inline_observe_honesty",
+      "reason": "test failure"
+    },
+    "pt_check_nodes": {
+      "case": "clock_stop_and_checkpoint_branching",
+      "reason": "test failure"
+    },
+    "pt_children": {
+      "case": "jsonl_batch_delta_and_escaping",
+      "reason": "test failure"
+    },
+    "pt_compact64": {
+      "case": "run_stdio_jsonl_streams_capsule_replay_verify_held_save_and_pick_pixel",
+      "reason": "test failure"
+    },
+    "pt_contacts": {
+      "case": "session_tests::seeded_gesture_lease_conflict_retirement_and_reset_input",
+      "reason": "test failure"
+    },
+    "pt_decode64": {
+      "case": "run_stdio_jsonl_streams_capsule_replay_verify_held_save_and_pick_pixel",
+      "reason": "test failure"
+    },
+    "pt_default_phase": {
+      "case": "run_stdio_jsonl_streams_capsule_replay_verify_held_save_and_pick_pixel",
+      "reason": "test failure"
+    },
+    "pt_destructive": {
+      "case": "session_tests::seeded_batch_partial_failure_and_inline_observe_honesty",
+      "reason": "test failure"
+    },
+    "pt_dispatch": {
+      "case": "jsonl_batch_delta_and_escaping",
+      "reason": "test failure"
+    },
+    "pt_drain": {
+      "case": "clock_stop_and_checkpoint_branching",
+      "reason": "test failure"
+    },
+    "pt_drive": {
+      "case": "input_click_owner_and_drive_parity",
+      "reason": "test failure"
+    },
+    "pt_elapsed": {
+      "case": "clock_stop_and_checkpoint_branching",
+      "reason": "test failure"
+    },
+    "pt_enqueue": {
+      "case": "jsonl_batch_delta_and_escaping",
+      "reason": "test failure"
+    },
+    "pt_envelope": {
+      "case": "jsonl_batch_delta_and_escaping",
+      "reason": "different trace"
+    },
+    "pt_filter": {
+      "case": "input_click_owner_and_drive_parity",
+      "reason": "test failure"
+    },
+    "pt_filter_args": {
+      "case": "run_stdio_jsonl_streams_capsule_replay_verify_held_save_and_pick_pixel",
+      "reason": "test failure"
+    },
+    "pt_find": {
+      "case": "jsonl_batch_delta_and_escaping",
+      "reason": "test failure"
+    },
+    "pt_flick_detail": {
+      "case": "session_tests::seeded_timed_gesture_flick_detent_longpress_leases_and_rollback",
+      "reason": "different trace"
+    },
+    "pt_frames": {
+      "case": "seeded_capsule_comparison_explains_input_only_changes_and_refuses_bad_baselines",
+      "reason": "test failure"
+    },
+    "pt_gesture": {
+      "case": "input_click_owner_and_drive_parity",
+      "reason": "test failure"
+    },
+    "pt_held": {
+      "case": "seeded_verify_held_save_classifies_continued_and_restarted_with_refusal_detail",
+      "reason": "test failure"
+    },
+    "pt_id_detail": {
+      "case": "session_tests::seeded_gesture_lease_conflict_retirement_and_reset_input",
+      "reason": "different trace"
+    },
+    "pt_identity_changed": {
+      "case": "seeded_verify_held_save_classifies_continued_and_restarted_with_refusal_detail",
+      "reason": "test failure"
+    },
+    "pt_inline": {
+      "case": "jsonl_batch_delta_and_escaping",
+      "reason": "different trace"
+    },
+    "pt_input_detail": {
+      "case": "supplemental_wire_cases",
+      "reason": "different trace"
+    },
+    "pt_input_request": {
+      "case": "jsonl_batch_delta_and_escaping",
+      "reason": "test failure"
+    },
+    "pt_io": {
+      "case": "run_stdio_jsonl_streams_capsule_replay_verify_held_save_and_pick_pixel",
+      "reason": "test failure"
+    },
+    "pt_lease": {
+      "case": "clock_stop_and_checkpoint_branching",
+      "reason": "test failure"
+    },
+    "pt_limit": {
+      "case": "seeded_capsule_comparison_checks_each_span_and_rejects_an_unfinished_tick",
+      "reason": "test failure"
+    },
+    "pt_line": {
+      "case": "run_stdio_jsonl_streams_capsule_replay_verify_held_save_and_pick_pixel",
+      "reason": "test failure"
+    },
+    "pt_mask": {
+      "case": "run_stdio_jsonl_streams_capsule_replay_verify_held_save_and_pick_pixel",
+      "reason": "different trace"
+    },
+    "pt_message": {
+      "case": "run_stdio_jsonl_streams_capsule_replay_verify_held_save_and_pick_pixel",
+      "reason": "different trace"
+    },
+    "pt_name": {
+      "case": "run_stdio_jsonl_streams_capsule_replay_verify_held_save_and_pick_pixel",
+      "reason": "different trace"
+    },
+    "pt_names": {
+      "case": "clock_stop_and_checkpoint_branching",
+      "reason": "different trace"
+    },
+    "pt_observe": {
+      "case": "clock_stop_and_checkpoint_branching",
+      "reason": "different trace"
+    },
+    "pt_open": {
+      "case": "clock_stop_and_checkpoint_branching",
+      "reason": "test failure"
+    },
+    "pt_operands": {
+      "case": "run_stdio_jsonl_streams_capsule_replay_verify_held_save_and_pick_pixel",
+      "reason": "test failure"
+    },
+    "pt_owners": {
+      "case": "input_click_owner_and_drive_parity",
+      "reason": "test failure"
+    },
+    "pt_parity": {
+      "case": "seeded_verify_held_save_classifies_continued_and_restarted_with_refusal_detail",
+      "reason": "different trace"
+    },
+    "pt_parse": {
+      "case": "jsonl_batch_delta_and_escaping",
+      "reason": "test failure"
+    },
+    "pt_pick": {
+      "case": "run_stdio_jsonl_streams_capsule_replay_verify_held_save_and_pick_pixel",
+      "reason": "test failure"
+    },
+    "pt_plan_channels": {
+      "case": "clock_stop_and_checkpoint_branching",
+      "reason": "different trace"
+    },
+    "pt_point_detail": {
+      "case": "supplemental_wire_cases",
+      "reason": "test failure"
+    },
+    "pt_pointer_commit": {
+      "case": "session_tests::seeded_gesture_lease_conflict_retirement_and_reset_input",
+      "reason": "test failure"
+    },
+    "pt_predicate": {
+      "case": "jsonl_batch_delta_and_escaping",
+      "reason": "test failure"
+    },
+    "pt_quote": {
+      "case": "run_stdio_jsonl_streams_capsule_replay_verify_held_save_and_pick_pixel",
+      "reason": "different trace"
+    },
+    "pt_read": {
+      "case": "jsonl_batch_delta_and_escaping",
+      "reason": "test failure"
+    },
+    "pt_record": {
+      "case": "run_stdio_jsonl_streams_capsule_replay_verify_held_save_and_pick_pixel",
+      "reason": "test failure"
+    },
+    "pt_reload": {
+      "case": "seeded_verify_held_save_classifies_continued_and_restarted_with_refusal_detail",
+      "reason": "test failure"
+    },
+    "pt_render": {
+      "case": "jsonl_batch_delta_and_escaping",
+      "reason": "different trace"
+    },
+    "pt_replay": {
+      "case": "run_stdio_jsonl_streams_capsule_replay_verify_held_save_and_pick_pixel",
+      "reason": "different trace"
+    },
+    "pt_report": {
+      "case": "run_stdio_jsonl_streams_capsule_replay_verify_held_save_and_pick_pixel",
+      "reason": "different trace"
+    },
+    "pt_save": {
+      "case": "clock_stop_and_checkpoint_branching",
+      "reason": "test failure"
+    },
+    "pt_schedule": {
+      "case": "clock_stop_and_checkpoint_branching",
+      "reason": "test failure"
+    },
+    "pt_session": {
+      "case": "clock_stop_and_checkpoint_branching",
+      "reason": "different trace"
+    },
+    "pt_submit": {
+      "case": "clock_stop_and_checkpoint_branching",
+      "reason": "test failure"
+    },
+    "pt_sync": {
+      "case": "input_click_owner_and_drive_parity",
+      "reason": "test failure"
+    },
+    "pt_target": {
+      "case": "input_click_owner_and_drive_parity",
+      "reason": "test failure"
+    },
+    "pt_timed": {
+      "case": "input_click_owner_and_drive_parity",
+      "reason": "test failure"
+    },
+    "pt_uint": {
+      "case": "jsonl_batch_delta_and_escaping",
+      "reason": "test failure"
+    },
+    "pt_unhex": {
+      "case": "supplemental_wire_cases",
+      "reason": "different trace"
+    },
+    "pt_wire": {
+      "case": "input_click_owner_and_drive_parity",
+      "reason": "test failure"
+    }
+  },
+  "provider": {
+    "calls": 4,
+    "bytes": 1382,
+    "sha256": "66d548d3e41b01f64730d8e577da815dfe59f46ce376ec8a34b905ff4ab269ae"
   },
   "supplemental": {
-    "calls": 26,
-    "bytes": 8141,
-    "sha256": "757318ed4a9e58b59cbbaa8acbc718a0c075648f8d2af77c229718c88cc28f7d"
+    "calls": 38,
+    "bytes": 22108,
+    "sha256": "79e9a5825c96b10e138f2d51c702ad79989d14b5fb6536fbecfb1646a294ab37"
   },
   "traces": {
     "clock_stop_and_checkpoint_branching": {
@@ -3156,13 +5075,13 @@
     "guard_wasm": 2,
     "seed": 1,
     "per_file": 4,
-    "refused": 68,
-    "sha256": "1c3c44d944ef29109b0f5c669be603bcd77d4cb24f196ddac480e473bcc69e72"
+    "refused": 88,
+    "sha256": "9376307ecf40e6522721bb79cc25e02920a7594ec411954eaddff4a69b8cdeb9"
   },
   "reachable": {
-    "local": 137,
-    "replay": 137,
-    "adapter": 137
+    "local": 149,
+    "replay": 149,
+    "adapter": 149
   },
   "coverage": {
     "files": 14,
@@ -3175,7 +5094,7 @@
   },
   "counts": {
     "1": 4,
-    "2": 205,
-    "3": 98
+    "2": 219,
+    "3": 209
   }
 }

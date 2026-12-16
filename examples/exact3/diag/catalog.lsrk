@@ -204,6 +204,8 @@ fn dg_archive(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], list, op: 
 		if op==8 or op==15:
 			if entry!=expected or input.len==0 or not dg_utf(raw): return false
 			expected=dg_next(t:, n: entry)
+		// The record bytes in the archive always use external JSON.
+		p.binary=false
 		let root=dg_parse(edit p:, edit t:, edit b:, s: raw, code: 10)
 		if p.err==1: return false
 		if op==7:

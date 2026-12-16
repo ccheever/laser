@@ -1,0 +1,161 @@
+// The immutable input is a lease on the producer's dictionaries. Only
+// the path and text IDs cross the callback boundary. A miss requests IO.
+@export_abi
+pub fn cli_emit_overlay(op, raw, key: u32, entries: Slice[u32]) -> i64:
+	facets fuel
+	if key==CLI_EMIT_NONE or raw==CLI_EMIT_NONE or entries.len%3!=0: return -2
+	var cx=cli_context_empty(store: 0)
+	var contracts: Arena[CliOverlay]=arena_new(0)
+	var designs: Arena[CliDesignOverlay]=arena_new(0)
+	for i in 0..<entries.len/3:
+		let a=entries[i*3]
+		let b=entries[i*3+1]
+		let text=entries[i*3+2]
+		if a==CLI_EMIT_NONE or b==CLI_EMIT_NONE or text==CLI_EMIT_NONE: return -2
+		if op==21:
+			if not cli_overlay_set(edit overlays: contracts, store: cx.contract_overlays, raw: a, key: b, text:): return -3
+		else:
+			if not cli_design_set(edit designs:, edit cx:, key: b, text:): return -3
+	if op==21: return as_i64(cli_contract_text(overlays: contracts, cx:, key:, raw:))
+	if op==27: return as_i64(cli_design_text(designs:, cx:, key:))
+	return -2
+
+// Stage 10 supplies text. Stage 11 includes root, load, module records
+// and lowering for the provider writer. Replay the same overlay lease
+// across all requests. Only terminal turns can publish an answer.
+@export_abi
+pub fn cli_emit_driver(kind, raw, key: u32, entries: Slice[u32], history: Slice[u64], edit request: Slice[u64]) -> u32:
+	facets fuel
+	if request.len<9: return 1
+	if kind!=1 and kind!=3: return 11
+	let selected=cli_emit_overlay(op: 21, raw:, key:, entries:)
+	if selected<0 or history.len%9!=0: return 11
+	var turn=cli_compile_begin(kind:, path: raw, source: CLI_EMIT_NONE, mapped: false)
+	var status: u32=2
+	if kind==1:
+		status=cli_emit_resume(kind: 0, session: 1, generation: 1, history:, edit request:)
+		if status==11: return 11
+	else:
+		if history.len>18: return 11
+		for j in 0..<9: request[j]=0
+		request[0]=1
+		request[1]=1
+		request[2]=as_u64(history.len/9)
+		request[3]=21
+		if history.len==9: request[3]=31
+	for i in 0..<history.len/9:
+		let at=i*9
+		if history[at]!=1 or history[at+1]!=1 or history[at+2]!=as_u64(i): return 11
+		if history[at+3]>1 or history[at+5]>4294967295 or history[at+6]>4294967295: return 11
+		if history[at+7]!=as_u64(turn.stage) or history[at+8]!=as_u64(raw): return 11
+		let op=history[at+4]
+		if i==0 and op!=21: return 11
+		if i>0 and kind==3 and op!=31: return 11
+		if kind==1:
+			if i==1 and op!=22: return 11
+			if i==2 and op!=23: return 11
+			if i>=3:
+				let index=as_u64(i-3)
+				let modules=history[24]
+				if index<modules and op!=24: return 11
+				if index==modules and op!=30: return 11
+				if index>modules and op!=25: return 11
+		let value=as_u32(history[at+5])
+		if history[at+3]!=0:
+			if history[at+6]==0: return 11
+			if not cli_compile_resume(edit turn:, stage: as_u32(history[at+7]), value:, map: CLI_EMIT_NONE, errors: as_u32(history[at+6])): return 11
+		else if op==21 or op==25 or op==31:
+			if op==21 and selected!=4294967295 and as_i64(value)!=selected: return 11
+			if not cli_compile_resume(edit turn:, stage: as_u32(history[at+7]), value:, map: CLI_EMIT_NONE, errors: 0): return 11
+		else if history[at+7]!=11 or turn.stage!=11: return 11
+	request[6]=as_u64(turn.path)
+	request[7]=as_u64(turn.stage)
+	request[8]=as_u64(turn.source)
+	if turn.stage<=1:
+		if kind==1 and status==2: return 11
+		var warnings: Arena[CliRankedWarning]=arena_new(0)
+		if not cli_compile_warnings(turn:, edit rows: warnings, first: 0, syntax_errors: false): return 11
+		request[4]=as_u64(turn.plan)
+		request[5]=as_u64(turn.errors)
+		if turn.stage==1: return 10
+		return 0
+	if status!=2: return 11
+	if turn.stage==10: request[4]=as_u64(selected)
+	return 2
+
+// Each column is a separate leased table. File alone may be absent.
+// The outer Rust provider API returns the whole joined batch, even when
+// the path turn exposes only its first error.
+@export_abi
+pub fn cli_emit_batch(fields: Slice[u32], edit dst: Slice[u32]) -> i64:
+	facets fuel
+	if fields.len%6!=0: return -2
+	if dst.len<fields.len: return -1
+	var rows: Arena[CliCompileError]=arena_new(0)
+	let batch=cli_diagnostics(rows:, limit: fields.len/6)
+	for i in 0..<fields.len/6:
+		let at=i*6
+		for j in 0..<6:
+			if j!=4 and fields[at+j]==CLI_EMIT_NONE: return -2
+		let row=cli_diagnostic(phase: fields[at], id: fields[at+1], message: fields[at+2], span: fields[at+3], file: fields[at+4], related: fields[at+5])
+		if not cli_diagnostic_push(edit rows:, batch:, row:): return -3
+	for i in 0..<rows.len:
+		if not cli_diagnostic_write(rows:, batch:, index: i, edit dst: dst.tail_mut(i*6)): return -1
+	return as_i64(rows.len)
+
+// The loader lends IDs for each source, package and consultation. Seal
+// the graph before making any ordered unit visible to the lowerer.
+@export_abi
+pub fn cli_emit_lease(units, packages, paths: Slice[u32], edit dst: Slice[u32]) -> i64:
+	facets fuel
+	if units.len%5!=0 or packages.len%4!=0: return -2
+	if as_u64(dst.len)<as_u64(units.len)+as_u64(packages.len)+as_u64(paths.len): return -1
+	var sources: Arena[CliSource]=arena_new(0)
+	var deps: Arena[CliPackage]=arena_new(0)
+	var owners: Arena[CliPackage]=arena_new(0)
+	var consulted: Arena[u32]=arena_new(0)
+	var errors: Arena[CliCompileError]=arena_new(0)
+	let start=cli_graph_begin(sources:, packages: deps, consulted:, errors:, owners:)
+	var ordered: Arena[CliSourceUnit]=arena_new(0)
+	var table=cli_source_table(units: ordered)
+	for i in 0..<units.len/5:
+		let at=5*i
+		let unit=CliSourceUnit(path: units[at], origin: units[at+1], home: units[at+2], digest: units[at+3], text: units[at+4])
+		if unit.path==CLI_EMIT_NONE or unit.origin==CLI_EMIT_NONE or unit.digest==CLI_EMIT_NONE or unit.text==CLI_EMIT_NONE: return -2
+		if not cli_source_append(edit units: ordered, edit table:, unit:): return -3
+		if not sources.push(CliSource(path: unit.path, origin: unit.origin)): return -3
+	for i in 0..<packages.len/4:
+		let at=4*i
+		for j in 0..<4:
+			if packages[at+j]==CLI_EMIT_NONE: return -2
+		if not deps.push(CliPackage(name: packages[at], version: packages[at+1], root: packages[at+2], manifest: packages[at+3])): return -3
+	for i in 0..<paths.len:
+		if paths[i]==CLI_EMIT_NONE: return -2
+		if not consulted.push(paths[i]): return -3
+	var graph=CliSourceGraph(sources: 0, packages: 0, consulted: 0, errors: 0, owners: 0)
+	var lists: Arena[CliRange]=arena_new(0)
+	if not cli_graph_seal(start:, sources:, packages: deps, consulted:, errors:, owners:, edit lists:, edit graph:): return -3
+	let src=lists.at(graph.sources)
+	let pkgs=lists.at(graph.packages)
+	let reads=lists.at(graph.consulted)
+	var pos: u32=0
+	for i in src.start..<src.end:
+		let item=sources.at(i)
+		let unit=cli_source_unit(units: ordered, table:, id: i-src.start)
+		dst[pos]=item.path
+		dst[pos+1]=item.origin
+		dst[pos+2]=unit.home
+		dst[pos+3]=unit.digest
+		dst[pos+4]=unit.text
+		pos+=5
+	for i in pkgs.start..<pkgs.end:
+		let pkg=deps.at(i)
+		dst[pos]=pkg.name
+		dst[pos+1]=pkg.version
+		dst[pos+2]=pkg.root
+		dst[pos+3]=pkg.manifest
+		pos+=4
+	for i in reads.start..<reads.end:
+		dst[pos]=consulted.at(i)
+		pos+=1
+	return as_i64(pos)

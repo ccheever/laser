@@ -32,3 +32,16 @@ if s.len<14: return 3	if s.len<=14: return 3
 if b.len<SB_HEAD: return 108	if b.len<=SB_HEAD: return 108
 and x==2: return studio_end(edit s:, reason: 19)	and x==3: return studio_end(edit s:, reason: 19)
 Studio data exceeds the portable slice limit	Studio data exceeds the limit
+let label=host_write(edit w:, edit dst:, s: name)	let label=host_write(edit w:, edit dst:, s: host)
+let b=host_write(edit w:, edit dst:, s: host)\n\t\tlet c=host_write(edit w:, edit dst:, s: b"\x60, which no launcher carries")	let b=host_write(edit w:, edit dst:, s: name)\n\t\tlet c=host_write(edit w:, edit dst:, s: b"\x60, which no launcher carries")
+if c==0 or c==47 or c==92:	if c==0 or c==47:
+if extra[i]==c: return true	if extra[i]==c: return false
+if s[left]!=32 and s[left]!=9:	if s[left]!=32:
+if n>0 and s[n-1]==13: n-=1	if n>1 and s[n-1]==13: n-=1
+if n>4194304: return -5	if n>=4194304: return -5
+and d>5): return -4	and d>=5): return -4
+if code== -4 or code== -5: return 413	if code== -4: return 413
+b"Request Timeout", edit dst:)	b"Request timeout", edit dst:)
+if s[i+1]==43: a=0	if s[i+1]==45: a=0
+if address.len==n: return port==80	if address.len==n: return port==81
+if not studio_ascii_prefix(s:, prefix: b"http://")	if not studio_ascii_prefix(s:, prefix: b"https://")

@@ -52,6 +52,7 @@ vendor/layout/api/tree/edit.lsrk
 vendor/layout/api/tree/fields.lsrk
 vendor/layout/api/tree/undo.lsrk
 vendor/layout/api/tree/state.lsrk
+vendor/layout/api/tree/portable.lsrk
 vendor/layout/api/graph/lifetime.lsrk
 vendor/layout/api/graph/values.lsrk
 vendor/layout/api/graph/payload.lsrk
@@ -125,5 +126,6 @@ vendor/layout/block/geometry/trim.lsrk
 vendor/layout/block/geometry/vertical.lsrk
 vendor/layout/block/geometry/intrinsics.lsrk
 vendor/layout/block/geometry/empty.lsrk
+vendor/layout/block/shared/alignment.lsrk
 vendor/layout/block/flow/align.lsrk
 vendor/layout/block/position/positioned.lsrk

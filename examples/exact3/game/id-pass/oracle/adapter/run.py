@@ -41,7 +41,7 @@ pub use port::*;
     }
 }
 """
-faults={'idp_decode_id': 'v^1', 'idp_encode_id': 'v^1', 'idp_build_id_readback_frame': 'v-1'}
+faults={'idp_envelope':'IdpEnvelope{insert:0,..v}', 'idp_insert':'IdpInsertion{words:0,..v}', 'idp_image':'IdpImage{area:IdpRegion::default(),..v}', 'idp_layout':'IdpFrame{status:2,..v}', 'idp_decode_id': 'v^1', 'idp_encode_id': 'v^1', 'idp_build_id_readback_frame': 'v-1'}
 for fn,args,ret in re.findall(r'^pub fn (\w+)\(([^)]*)\) -> (Result<[^\n]+>) \{', (ffi/'port.rs').read_text(),re.M):
     if not fn.startswith(('idp_','kin_','ply_','game_music_')): continue
     names=','.join(a.split(':')[0].strip() for a in args.split(',') if a)
@@ -156,6 +156,9 @@ control=target/'tests/audit_controls.rs'
 code=Path('oracle/adapter/controls.rs').read_text()
 frame=re.search(r'idp_frame_order\(draws: b"[^"]+", expected: (b"[^"]+")',vectors)[1]
 code+='const EXPECTED_FRAME:&[u8]='+frame+';'
+challenge('idp_layout','geometry',geometry)
+challenge('idp_insert','id_pass','id_encoding_picking_and_coverage')
+challenge('idp_image','id_pass','id_encoding_picking_and_coverage')
 challenge('idp_encode_id','id_pass','id_encoding_picking_and_coverage')
 control.write_text(code)
 try:
@@ -167,7 +170,8 @@ try:
     supplemental=set(re.findall(r'K_CALL\[[^\]]+\]\[(\w+)\]',extra))
     results['supplemental']=dict(command=' '.join(cmd),k_bodies=sorted(supplemental),
         passed=int(re.search(r'test result: ok\. (\d+) passed',extra)[1]))
-    challenge('idp_build_id_readback_frame','audit_controls','cpu_frame')
+    challenge('idp_build_id_readback_frame','audit_controls','wire_frame')
+    challenge('idp_envelope','audit_controls','typed_frame')
 finally:
     control.unlink()
 challenge('idp_decode_id','id_pass','id_encoding_picking_and_coverage')
@@ -186,8 +190,8 @@ for case,(wire,calls,command) in portable(game,base,target,run).items():
     results['cpu_replays'][case]=dict(command=command,k_bodies=sorted(calls),
         wire_and_readback_sha256=hashlib.sha256(wire.encode()).hexdigest())
 if results['not_run_sections']:
-    tail={'idp_index','idp_index_credit','idp_pick','idp_readback','idp_reply_error',
-          'idp_result','idp_size','idp_size_error','idp_table_add','idp_table_credit',
+    tail={'idp_index_room','idp_insert','idp_pick','idp_readback','idp_reply_error',
+          'idp_result','idp_image','idp_size_error','idp_table_credit',
           'idp_table_new','idp_table_reserve'}
     assert tail<=set(needed[geometry])
     needed[geometry]=sorted(set(needed[geometry])-tail)
