@@ -194,7 +194,11 @@ toolchain test executable. It also replays payload and runs Cargo through the pa
 transport, signing, archive, origin, client, catalog and publish adapters. The call audit reports K entries missing from the unmodified
 crate tests, even when a separate oracle invokes those entries.
 The integration gate runs stock and overlay suites separately. Each
-uses a scratch copy with a Git index for the packaging test. A private
+uses a scratch copy with a Git index for the packaging test. The joined
+CLI and web overlays have dedicated Cargo targets under the build
+directory. The storage-only overlay also generates toolchain/build.rs
+at the same relative path. Cargo reused that script in a clean run
+and [requested the wrong library](oracle/cargo-link-failure.txt). A private
 stock target directory prevents Cargo from reusing binaries with the
 wrong compile-time manifest path. After the last stock run, the
 runner keeps its log and test results and removes its private target
@@ -257,7 +261,7 @@ credit.
 
 | Directory | Harness | Adapter |
 |---|---:|---:|
-| oracle | 4,112 | 697 |
+| oracle | 4,112 | 700 |
 | storage/oracle | 4,175 | 1,495 |
 | transport/oracle | 4,679 | 1,513 |
 | signing/oracle | 980 | 155 |
@@ -265,5 +269,5 @@ credit.
 | origin/oracle | 1,675 | 542 |
 | client/oracle | 1,474 | 388 |
 | catalog/oracle | 1,141 | 321 |
-| rotation/oracle | 297 | 0 |
+| rotation/oracle | 299 | 0 |
 | publish/oracle | 3,098 | 953 |
