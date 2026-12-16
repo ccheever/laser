@@ -34,24 +34,65 @@ fn flat(shape:&Shape)->bool {
     leaf(shape) || matches!(shape,Shape::Record(r) if r.fields.len()<=8 && r.fields.iter().all(|f|leaf(&f.shape)))
 }
 
-fn saved_wire(old:&Shape,now:&Shape,id:u64,wire:&mut Wire)->Result<(),DecodeError> {
-    let fields=|s:&Shape|flat(s) || matches!(s,Shape::Record(r) if r.fields.len()<=8 &&
-        r.fields.iter().all(|f|leaf(&f.shape) || matches!(f.shape,Shape::Str(_))));
-    if !fields(old) || !fields(now) {return old.evolved(now,id,wire)}
-    let (mut saved,mut target)=(Writer::new(),Writer::new());
-    old.encode(&mut saved);
-    now.encode(&mut target);
-    let (mut names,mut types)=(Writer::new(),Writer::new());
-    let mut retired=Vec::new();
-    if let Shape::Record(r)=now {
-        names.str("");
-        types.str(r.name);
-        for f in &r.fields {
-            names.str(f.name);
-            types.str("");
-        }
-        retired.extend(r.retired.0.iter().flat_map(|&t|[0,t]));
+// Fixed stack loans bound the cost of checking even a mutated header.
+// The host projects tags and names. K owns graph validation and plans.
+struct FlatLoan {
+    data:[u8;512],
+    len:usize,
+}
+impl FlatLoan {
+    fn new()->Self {Self{data:[0;512],len:0}}
+    fn as_bytes(&self)->&[u8] {&self.data[..self.len]}
+    fn push(&mut self,bytes:&[u8])->Option<()> {
+        self.data.get_mut(self.len..self.len+bytes.len())?.copy_from_slice(bytes);
+        self.len+=bytes.len();
+        Some(())
     }
+    fn text(&mut self,s:&str)->Option<()> {
+        self.push(&(s.len() as u32).to_le_bytes())?;
+        self.push(s.as_bytes())
+    }
+    fn scalar(&mut self,s:&Shape)->Option<()> {
+        use Shape::*;
+        self.push(&[match s {
+            Bool=>0,U8=>1,U16=>2,U32=>3,U64=>4,I8=>5,I16=>6,I32=>7,I64=>8,
+            Str(_)=>11,_=>return None,
+        }])
+    }
+    fn shape(&mut self,s:&Shape)->Option<()> {
+        let Shape::Record(r)=s else {return self.scalar(s)};
+        if r.fields.len()>8 {return None}
+        self.push(&[15])?;
+        self.push(&r.id.to_le_bytes())?;
+        self.push(&(r.fields.len() as u32).to_le_bytes())?;
+        for f in &r.fields {
+            self.push(&f.tag.to_le_bytes())?;
+            self.scalar(&f.shape)?;
+        }
+        Some(())
+    }
+}
+
+#[track_caller]
+fn saved_wire(old:&Shape,now:&Shape,id:u64,wire:&mut Wire)->Result<(),DecodeError> {
+    let (mut saved,mut target)=(FlatLoan::new(),FlatLoan::new());
+    let (mut names,mut types)=(FlatLoan::new(),FlatLoan::new());
+    let mut retired=Vec::new();
+    let fits=(|| {
+        saved.shape(old)?;
+        target.shape(now)?;
+        if let Shape::Record(r)=now {
+            names.text("")?;
+            types.text(r.name)?;
+            for f in &r.fields {
+                names.text(f.name)?;
+                types.text("")?;
+            }
+            retired.extend(r.retired.0.iter().flat_map(|&t|[0,t]));
+        }
+        Some(())
+    })();
+    if fits.is_none() {return old.evolved(now,id,wire)}
     let mut entries=[0;16];
     let plan=crate::ks::gc_saves_wire(id,saved.as_bytes(),target.as_bytes(),names.as_bytes(),
         types.as_bytes(),&retired,&mut entries).unwrap();
@@ -92,8 +133,8 @@ fn column_bytes<'a>(shape:&Shape,id:u64,rows:usize,src:&'a [u8])->Cow<'a,[u8]> {
 
 fn typed_bytes<'a>(shape:&Shape,src:&'a [u8],dst:&'a mut [u8])->&'a [u8] {
     if flat(shape) && src.len()<=64 {
-        let mut wire=Writer::new();
-        shape.encode(&mut wire);
+        let mut wire=FlatLoan::new();
+        wire.shape(shape).unwrap();
         let value=&mut dst[..src.len()];
         if crate::ks::gc_saves_typed(wire.as_bytes(),src,value).unwrap()==0 {return value}
     }
