@@ -11,7 +11,7 @@ The adjacent api, host, ios, verify and web crates are separate assignments.
 |---|---:|---:|---|
 | 0 | 30 | 16,251 | Six awaiting publication, 20 untouched, three partial tests and one test listed as replayed at rung zero |
 | 1 | 21 | 6,695 | Three partial sources and 18 tests listed as replayed |
-| 2 | 58 | 23,630 | 31 partial sources, three complete sources and 24 replayed tests |
+| 2 | 58 | 23,630 | 30 partial sources, four complete sources and 24 replayed tests |
 | 3 or 4 | 0 | 0 | Full integration is blocked |
 
 These counts summarize the published coverage.csv files and charge absent rows at rung zero. Independent reruns of newly merged groups are still pending. GROUPS.tsv is the writer inventory.
@@ -37,7 +37,7 @@ compiler and identity dependencies keep that row partial.
 
 | Group | Original lines affected | Newly complete | Remaining partial | Main interfaces |
 |---|---:|---:|---:|---|
-| editing | 2,092 | 133 | 1,959 | Paths, staged images, parsed files, mapped nodes, targets, calls, refusals and compile requests |
+| editing | 2,092 | 650 | 1,442 | Paths, staged images, parsed files, mapped nodes, targets, calls, refusals and compile requests |
 | launch | 1,518 | 0 | 1,518 | Started, prepared collection and Plan and SourceMap loans |
 | resident | 1,492 | 0 | 1,492 | Repeatable engine factory, replay and Post verdict loans |
 | origin | 1,130 | 0 | 1,130 | Prepared collection transfer and cancellation |
@@ -48,7 +48,7 @@ compiler and identity dependencies keep that row partial.
 | driver | 623 | 0 | 623 | Started and suite tickets |
 | checks | 586 | 0 | 586 | Fault admission, hits, errors, carrier asks, request bodies and diagnostics |
 | transport | 252 | 72 | 180 | Paged client refusal log and canonical root operation |
-| **19 distinct Rust files** | **10,837** | **205** | **10,632** | **17 still partial** |
+| **19 distinct Rust files** | **10,837** | **722** | **10,115** | **16 still partial** |
 
 Each file counts once here. Multiple interfaces can block a single
 file. The 18 requests in [NEEDS.md](NEEDS.md) include external-only
@@ -91,6 +91,15 @@ comparison completed. No file reached rung 3.
 
 ## Results
 
+* The complete 1,301-answer check passed 1,396 tests each on native
+  O3, ASan/UBSan, Pilot and wasm32. It rejected 225 targeted faults
+  and all 80 binding omissions and 80 replaced answers. The original
+  and installed modules both passed 31 edit tests with no missing
+  binding returns. Lean approved 3,814 sites and retained 2,725
+  runtime checks on each target. Each of eleven generated comparisons
+  agreed in one million trials. The installed component module uses
+  22 K entries, with none of the 14 original function bodies retained.
+  This moves edit_component.rs to complete at rung 2.
 * The sixteen-group library built for native64 and wasm32. The
   joined implementation has 5,189 Lean approvals and 3,315 residual
   checks per target. The build includes the release output reset.
