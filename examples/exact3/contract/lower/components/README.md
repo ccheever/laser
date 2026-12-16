@@ -218,12 +218,34 @@ little-endian coordinates for a present source location.
 cl_sharing_registry consumes owner triples and bucket lengths. It
 reports a high water mark and sorted distinct SVG arm tags.
 cl_sharing_route searches the generation's sorted region-instance
-pairs. cl_sharing_alias compares owner triples before registration and
+pairs. cl_sharing_alias remains a direct owner comparison probe and
 cl_sharing_owner chooses search, owner lookup and scoped reads.
 cl_sharing_receipt applies cl_sharing_body and binds a cache hit to a
 checked type from the append-only result loan. The adapter no longer
 keeps an optional type per thunk. SVG consumers still require a Rust
 set and Scope and Ty payloads are borrowed from their live producers.
+
+## Shared records and their callers
+
+Each call owns a fresh arena for the borrowed generation. The standalone
+driver stages imports in scratch. The parent join includes the shared
+definitions once. The expression producer and the typed service share
+the same Plan, Num and foundation definitions as the style folds.
+
+| K operation | Caller inputs | K result |
+|---|---|---|
+| cl_components_visits | Preorder depth, role, name, binder end and newly bound names | Free view reads or derive references with hidden names marked |
+| cl_components_places | Target and canonical site, context and body triples | Stable first-use ranks with every appearance retained |
+| cl_sharing_thunks | Instance, canonical span and owner triples, then structural equality classes | Candidate links on the first call and insertion links on the second, with duplicates marked absent |
+| cl_sharing_subject | Checked expression rows, locals, type handle and optional builder range | Complete body bytes on emit and the committed Code offset on verified publication |
+| cl_components_class_rows | Name handle, declaration triples and ordered attribute IDs | Current source and its kept ordinals, including repeats |
+| cl_components_frame_visits | Read origins, name occurrence IDs, name and span tables | Unique reads by origin, span and name |
+
+The typed subject adapter uses literal and resolved reference roots
+outside inline function expansion. It asks the existing shared-expression
+provider for substitutions. The builder only accepts Asm, so its operand
+layout translates K's instruction bytes. K checks the resulting bytes
+before accepting the builder offset. See NOTES.md for missing providers.
 
 ## Differential and bypass checks
 
@@ -234,7 +256,9 @@ tables and graph and type projections. ContextKey and the checked
 projection key come directly from the pinned Rust files. Ordered Rust
 collections and independent byte encodings supply the other low-level
 expectations. The separate vector harvest runs the source algorithms.
-No entry point here takes a floating-point parameter.
+The subject test compares the eight wire bytes of number literals
+with the original bits, including signed zeros, subnormals, infinities
+and NaNs with payloads. This path uses no floating-point arithmetic.
 
 The driver checks a trace for each Cargo package and isolates the
 operand-width run. It then runs the generated Rust wrappers, disabling
@@ -246,8 +270,8 @@ substituted for the count observed from the run.
 
 ## Source accounting
 
-sources.txt lists 17 production fragments with 1,563 lines. The
-independent oracle files contain 3,123 lines of Rust, Python, JS
-and K. The adapter adds 2,071 lines of Rust and Python. The driver
+sources.txt lists 21 production fragments with 1,787 lines. The
+independent oracle files contain 3,532 lines of Rust, Python, JS
+and K. The adapter adds 2,282 lines of Rust and Python. The driver
 has 36 shell lines. Raw tables, traces, diagnostic reproductions and
 sibling projections are excluded from the production count.

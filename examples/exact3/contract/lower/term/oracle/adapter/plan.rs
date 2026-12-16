@@ -332,3 +332,38 @@ pub fn oracle_spans(
         Default::default(),
     )
 }
+#[cfg(oracle)]
+// The compile path maps warnings through the checked root as well: nine
+// more tables after the source map, as the bridge builds them.
+pub fn oracle_checked_spans(
+    s: Option<&contract_lower::Sites>,
+    c: &contract_types::Checked,
+) -> Vec<u32> {
+    let r = &c.expanded.root;
+    let mapped = |f: &dyn Fn(&contract_lower::Sites) -> Vec<contract_syntax::Span>| s.map_or(vec![], f);
+    let mapped_root = |f: &dyn Fn() -> Vec<contract_syntax::Span>| if s.is_some() { f() } else { vec![] };
+    span_tables(
+        [
+            mapped(&|s| s.actions.iter().map(|x| x.span).collect()),
+            mapped(&|s| s.derives.iter().map(|x| x.span).collect()),
+            mapped(&|s| s.slots.iter().map(|x| x.span).collect()),
+            vec![],
+            mapped_root(&|| r.tasks.iter().map(|x| x.span).collect()),
+            mapped_root(&|| r.sequences.iter().map(|x| x.span).collect()),
+            mapped(&|s| s.resources.iter().map(|x| x.span).collect()),
+            mapped(&|s| s.region_spans.iter().map(|x| x.0).collect()),
+            mapped(&|s| s.nodes.iter().map(|x| x.span).collect()),
+            r.actions.iter().map(|x| x.span).collect(),
+            r.derives.iter().map(|x| x.span).collect(),
+            r.states.iter().map(|x| x.span).collect(),
+            vec![],
+            r.tasks.iter().map(|x| x.span).collect(),
+            r.sequences.iter().map(|x| x.span).collect(),
+            r.resources.iter().map(|x| x.span).collect(),
+            vec![],
+            vec![],
+        ],
+        s.is_some(),
+        r.span,
+    )
+}

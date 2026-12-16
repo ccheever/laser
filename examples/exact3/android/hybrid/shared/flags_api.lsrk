@@ -1,0 +1,27 @@
+from "flags.lsrk" import AhPathFlags, ah_flags_create, ah_flags_find, ah_flags_replace
+from "rows_store.lsrk" import AhNodeRows
+
+@export_abi
+pub fn ah_path_mark(dir,data: Slice[u32],id: u32) -> u32:
+	facets fuel
+	if dir.len==0 or dir[0]>(dir.len-1)/2: return 0
+	let s=AhPathFlags(rows:AhNodeRows(count:dir[0],used:dir[0]))
+	return ah_flags_find(s:,dir:,data:,id:)
+
+@export_abi
+pub fn ah_path_publish(edit dir: Slice[u32],edit data: Slice[u32],ids,marks: Slice[u32]) -> u64:
+	facets fuel
+	if dir.len==0: return 0xffffffffffffffff
+	var s=AhPathFlags(rows:AhNodeRows(count:0,used:0))
+	return ah_flags_replace(edit s:,edit dir:,edit data:,ids:,marks:)
+
+@export_abi
+pub fn ah_path_reset(edit dir: Slice[u32]) -> bool:
+	if dir.len==0: return false
+	let s=ah_flags_create(edit dir:)
+	return s.rows.count==0
+
+@export_abi
+pub fn ah_path_live(bank: Slice[u32]) -> u32:
+	if bank.len==0 or bank[0]>=bank.len: return 0xffffffff
+	return bank[0]

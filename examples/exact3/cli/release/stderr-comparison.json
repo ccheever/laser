@@ -1,0 +1,634 @@
+{
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "commands": [
+    {
+      "cmd": "rustc --version",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/stderr_cases.rs @flags -L . -lstatic=manual -o stderr_cases",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/stderr_cases",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/stderr_cases generated",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/android_cases.rs @flags -L . -lstatic=manual -o android_cases",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/android_cases",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/android_controls.rs @flags -L . -lstatic=manual -o android_controls",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/android_controls",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/android_controls",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/android_controls",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/tail_control.rs @flags -L . -lstatic=manual -o tail_control",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/tail_control",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/tail_control.rs @flags -L . -lstatic=manual -o tail_control",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/tail_control",
+      "exit": 0
+    }
+  ],
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "builder_stderr": {
+    "cases": 130,
+    "generated": 1000000,
+    "invalid": 977368
+  },
+  "android_cases": {
+    "cases": 192,
+    "steps": 1064
+  },
+  "android_controls": {
+    "skip": {
+      "answers": 168,
+      "effects": 120
+    },
+    "replace": {
+      "answers": 168,
+      "effects": 120
+    }
+  },
+  "stderr_controls": {
+    "skip": 127,
+    "replace": 130
+  },
+  "tests": {
+    "ok": true,
+    "passed": 130,
+    "failed": 0,
+    "pilot_fuel": 200000000,
+    "fuel_exhausted": 0,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "failures": [],
+    "elapsed_ms": 37780.615,
+    "test_report_version": 2,
+    "entry_errors": 0,
+    "entries": [
+      {
+        "path": "replay.lsrk",
+        "status": "complete",
+        "tests": [
+          {
+            "name": "test_builder_tail_0",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_1",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_2",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_3",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_4",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_5",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_6",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_7",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_8",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_9",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_10",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_11",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_12",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_13",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_14",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_15",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_16",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_17",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_18",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_19",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_20",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_21",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_22",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_23",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_24",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_25",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_26",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_27",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_28",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_29",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_30",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_31",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_32",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_33",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_34",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_35",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_36",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_37",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_38",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_39",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_40",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_41",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_42",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_43",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_44",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_45",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_46",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_47",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_48",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_49",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_50",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_51",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_52",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_53",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_54",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_55",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_56",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_57",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_58",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_59",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_60",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_61",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_62",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_63",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_64",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_65",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_66",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_67",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_68",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_69",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_70",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_71",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_72",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_73",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_74",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_75",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_76",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_77",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_78",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_79",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_80",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_81",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_82",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_83",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_84",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_85",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_86",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_87",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_88",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_89",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_90",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_91",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_92",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_93",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_94",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_95",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_96",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_97",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_98",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_99",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_100",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_101",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_102",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_103",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_104",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_105",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_106",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_107",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_108",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_109",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_110",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_111",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_112",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_113",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_114",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_115",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_116",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_117",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_118",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_119",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_120",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_121",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_122",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_123",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_124",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_125",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_126",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_127",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_128",
+            "status": "passed"
+          },
+          {
+            "name": "test_builder_tail_129",
+            "status": "passed"
+          }
+        ],
+        "imported_tests": [],
+        "fuel_exhausted": 0,
+        "error": null
+      }
+    ]
+  }
+}

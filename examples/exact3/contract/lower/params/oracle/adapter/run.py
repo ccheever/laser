@@ -48,7 +48,8 @@ def install(lower,tree,overlay,log=None):
         let probe = |at: &[(usize, &exact_forma::At<String>)]| {
             let mut probe=probe_tables(design,at,&stem);
     """+text[b:]
-    path.write_text(text.replace('#[cfg(test)]',(adapter/'probe.rs').read_text()+'\n#[cfg(test)]',1))
+    path.write_text(text.replace('#[cfg(test)]',(adapter/'file.rs').read_text()+'\n'+(adapter/'probe.rs').read_text()+'\n#[cfg(test)]',1))
+    path.write_text(path.read_text().replace("mod rewrite;", "mod rewrite;\npub(crate) mod live {\n"+(adapter/"live.rs").read_text()+"\n}",1))
     replaced.append('params::written_ranges probe tables')
     replace('params/rewrite','word')
     replace('params/rewrite','owner')
@@ -91,7 +92,8 @@ def install(lower,tree,overlay,log=None):
     # Rust expression shapes through the same projection on both passes.
     a=s.index('fn source_parts(')
     b=s.index('\n}',a)+2
-    s=s[:a]+s[a:b].replace('source_parts(', 'source_projection(')+s[b:]
+    s=s[:a]+s[b:]
+    s=s.replace('use crate::LowerError;', 'use crate::LowerError;\nuse super::live;',1)
     a=s.index('fn texts(')
     b=s.index('fn walk(',a)
     c=s.index('\n}',b)+2
@@ -107,10 +109,25 @@ def install(lower,tree,overlay,log=None):
     a=s.index('    for s in &mut file.styles {',s.index('pub fn rewrite('))
     b=s.index('        if let Some(c) = owner',a)
     s=s[:a]+'''    let source=style_sources(file,&owners,&[]);
-    for (index,s) in file.styles.iter_mut().enumerate() {
+    let mut pending=file.styles.clone();
+    for (index,s) in pending.iter_mut().enumerate() {
         let owner=file.components.get(source.owners[index] as usize);
 '''+s[b:]
     s=s.replace('for a in &mut s.attrs {','for &attr in &source.attrs[index] { let a=&mut s.attrs[attr];')
+    a=s.index('    for k in &mut file.keyframes',s.index('pub fn rewrite('))
+    s=s[:a]+'''    let mut batch=live::Batch::new();
+    for (original,proposed) in file.styles.iter().zip(pending){
+        let mut values=proposed.attrs.into_iter();
+        batch.group(&original.attrs,|_|Some((values.next().unwrap().value,false)));
+    }
+    let mut changed=batch.commit();
+    for style in &mut file.styles{
+        for a in &mut style.attrs{
+            if let Some(e)=changed.next().unwrap(){a.value=e;}
+        }
+    }
+    assert!(changed.next().is_none());
+'''+s[a:]
     a=s.index('    file.styles',s.index('pub fn owned('))
     b=s.index('            names.then',a)
     s=s[:a]+'''    let source=style_sources(file,&owners,&[]);
@@ -147,6 +164,31 @@ def install(lower,tree,overlay,log=None):
     a=s.index('fn rewrite(')
     b=s.index('\n}',a)+2
     s=s[:a]+(adapter/'motion_job.rs').read_text()+'\n'+(adapter/'template.rs').read_text()+s[b:]
+    s=s.replace('    if !row(&a.name) || tokens.is_empty() {', '    if tokens.is_empty() {',1)
+    a=s.index('pub(crate) fn attrs(')
+    b=s.index('\n}',a)+2
+    s=s[:a]+(adapter/'motion_attrs.rs').read_text()+s[b:]
+    a=s.index('    let mut rows = |list:',s.index('pub fn substitute('))
+    b=s.index('    for s in &mut file.styles',a)
+    s=s[:a]+"""
+    let mut batch=crate::params::live::Batch::new();
+    let mut rows = |list:&mut Vec<Attr>,sites:&mut Vec<Site>| {
+        stage_rows(&mut batch,list,tokens,|a,found|{
+            sites.extend(found.into_iter().map(|(span,tokens)|Site{
+                span,attr:a.name.clone(),component:None,tokens,
+            }));
+        });
+    };
+"""+s[b:]
+    a=s.index('    sites\n}',s.index('pub fn substitute('))
+    s=s[:a]+"""
+    let mut edits=batch.commit();
+    for style in &mut file.styles {apply_rows(&mut style.attrs,&mut edits);}
+    for frame in file.keyframes.iter_mut().flat_map(|k|&mut k.frames) {apply_rows(&mut frame.attrs,&mut edits);}
+    for c in &mut file.components {apply_nodes(&mut c.view,&mut edits);}
+    assert!(edits.next().is_none());
+"""+s[a:]
+    replaced.append('motion::substitute and attrs staged publication')
     replaced.append('motion::rewrite template')
     begin=s.index('    let mut folded_for_motion:')
     end=s.index('    let var_tokens =',begin)
@@ -181,10 +223,18 @@ def install(lower,tree,overlay,log=None):
     begin=s.index('fn is_carried_candidate(')
     end=s.index('/// Rewrite carried',begin)
     s=s[:begin]+(adapter/'storage.rs').read_text()+'\n'+(adapter/'carry.rs').read_text()+'\n'+s[end:]
+    a=s.index('            let literal = |e:',s.index('fn own_literals('))
+    b=s.index('        })\n    }',a)
+    s=s[:a]+'''            let mut doc=live::View::new();
+            doc.project(self.file.components.iter().chain(&self.file.members).map(|c|c.view.as_slice()),tags::style);
+            doc.scan(true,&[]).into_iter().map(|(_,s,_)|s).collect()
+'''+s[b:]
+    s=s.replace('use crate::{tags, LowerError};','use crate::{tags, LowerError};\nuse crate::params::live;')
     for view in ['view','&checked.expanded.root.view']:
+        original='None' if view=='view' else 'Some(checked.file)'
         begin=s.index('    let has_candidate = Node::walk('+view+')')
         end=s.index('    if !has_candidate {',begin)
-        s=s[:begin]+f'''    let selected=carried_visits({view},own);
+        s=s[:begin]+f'''    let selected=carried_visits({view},own,{original});
     let mut visits=selected.iter().copied().peekable();
     let mut ordinal=0u32;
     if selected.is_empty() {{'''+s[end+len('    if !has_candidate {'):]
@@ -204,6 +254,40 @@ def install(lower,tree,overlay,log=None):
             let fresh=carried_ids(own,&extra,&rows).into_iter().map(|i|out.fallbacks[i as usize].clone())
                 .filter(|(span,_)|!said.contains(span)).collect::<Vec<_>>();
 ''' + s[end:]
+    for view in ['view','&mut next.expanded.root.view']:
+        a=s.index('    rewrite_element_attrs('+view+', &mut |attrs| {',s.index('pub(crate) fn carry_view('))
+        b=s.index('    });',a)+len('    });')
+        fresh=''
+        attach=''
+        if view!='view':
+            fresh='if refused.is_none(){\n'+s[s.index('            let extra=',a):s.index('            fallbacks.extend(fresh);',a)]+'            fallbacks.extend(fresh);\n            }'
+            attach='carried_rows.push(a.clone());'
+        s=s[:a]+f"""
+    let mut batch=live::Batch::new();
+    rewrite_element_attrs({view}, &mut |attrs| {{
+        batch.group(attrs,|a| {{
+            let current=ordinal;
+            ordinal+=1;
+            if visits.peek()!=Some(&current) {{return None;}}
+            visits.next();
+            let mut written=a.value.clone();
+            let (mut out,mut refused)=(Rewritten::default(),None);
+            value(&mut written,tokens,Mode::Row,&mut out,&mut refused);
+            {fresh}
+            Some((written,refused.is_some()))
+        }});
+    }});
+    assert!(visits.next().is_none());
+    let mut changes=batch.commit();
+    rewrite_element_attrs({view},&mut |attrs| {{
+        for a in attrs {{
+            if let Some(e)=changes.next().unwrap() {{
+                a.value=e;
+                {attach}
+            }}
+        }}
+    }});
+    assert!(changes.next().is_none());"""+s[b:]
     replaced.extend(['var_tokens::note and lazy publication','var_tokens::carry and carry_view membership'])
     begin=s.index('            let names = folding')
     end=s.index('            return Tokens',begin)

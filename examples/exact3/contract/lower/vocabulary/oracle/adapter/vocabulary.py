@@ -25,7 +25,7 @@ def bypass(text,replace):
     }
     entries''',
         'refusal':'''let span=Span::default();
-    let tag=crate::lint::unknown_tag(name,span).message;
+    let tag=crate::lint::unknown_tag(name,span);
     let mut payload=vec![0;name.len()+4];
     let mut fields=[0;4];
     assert!(crate::cl_ffi::cl_vocab_hint_request(name.as_bytes(),&mut payload,&mut fields).unwrap());
@@ -33,9 +33,11 @@ def bypass(text,replace):
     let (target,key)=request.split_at(fields[0] as usize);
     let attr=crate::lint::unknown_attr(target,&Attr{
         name:key.into(),value:Expr::Bool(fields[2]!=0,span),span,written:fields[3]!=0,
-    }).message;
-    vocabulary_result(name.len()+tag.len()+attr.len()+64,|dst|
-        crate::cl_ffi::cl_vocab_refusal(name.as_bytes(),tag.as_bytes(),attr.as_bytes(),dst).unwrap()).unwrap()''',
+    });
+    let mut bytes=vec![0;tag.id.len()+tag.message.len()+attr.id.len()+attr.message.len()];
+    vocabulary_result(name.len()+bytes.len()+64,|dst|
+        crate::cl_ffi::cl_vocab_hints(name.as_bytes(),tag.id.as_bytes(),tag.message.as_bytes(),
+        attr.id.as_bytes(),attr.message.as_bytes(),&[span.source_id,span.line,span.col,span.end_col,0],&mut bytes,dst).unwrap()).unwrap()''',
     }
     for name,body in methods.items():
         text=replace(text,'fn '+name+'(',body)

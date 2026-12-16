@@ -25,6 +25,13 @@ def install(work,tree,source):
     } else {
         rust::driver::compile_source_all(path, src).map(|plan| (plan, None))
     }"""+text[end:])
+    # Replace the private callback in the scratch consumer with a raw
+    # projection. The provider keeps shape, alias and enum field lookup.
+    owner=Path('symbols/types.rs')
+    view=(src/owner).read_text().replace('record, Node, Noted, Table','record, Noted, Table')
+    at=view.index("impl Table for Checked<'_> {")
+    end=view.index("impl<'a> Resolver",at)
+    (dest/owner).write_text(view[:at]+(here/'checked.rs').read_text()+'\n'+view[end:])
     (dest/'rust').mkdir(exist_ok=True)
     shutil.copyfile(here/'view.rs',dest/'rust/view.rs')
     shutil.copyfile(here/'errors.rs',dest/'rust/errors.rs')

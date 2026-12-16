@@ -1,0 +1,5 @@
+// execute.rs BindGroupDescriptor borrows the variable list of entries.
+// Even the binding indices alone cannot be retained in a descriptor row.
+record WgGroup:
+	layout: u32
+	entries: Slice[u32]

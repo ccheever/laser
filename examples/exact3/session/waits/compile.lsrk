@@ -1,3 +1,5 @@
+from "types.lsrk" import SesSpan
+
 // Contract parses the probe before the caller supplies the app's second
 // component line. The one admitted expression cannot add declarations.
 @export_abi
@@ -159,3 +161,65 @@ pub fn ses_wait_admit(expression: Slice[u8], kind: u32, boolean: bool, edit dst:
 	n=ses_wait_write(edit dst:, pos: n, text: b"` must be boolean; has ")
 	n=ses_wait_kind(kind:, lower: true, edit dst:, pos: n)
 	return ses_wait_finish(cap: dst.len, n:, met: false)
+
+// The app must only be parsed after the probe succeeds. Carry the
+// validated slices across that call without allocating operand strings.
+pub record SesWaitDraft:
+	left: SesSpan
+	right: SesSpan
+	count: u32
+
+@export_abi
+pub fn ses_wait_prepare(expression: Slice[u8], ops: Slice[u32], states, views: u32, edit stack: Slice[u32], edit draft: Slice[SesWaitDraft], edit dst: Slice[u8]) -> u64:
+	if draft.len!=1: return SES_WAIT_BAD
+	var binary=SES_WAIT_MISSING
+	if ops.len==1: binary=ops[0]
+	var spans: FixedArray[u32,4]=fixed_new()
+	let r=ses_wait_shape(expression:, derives: ops.len, states:, views:, binary:, edit stack:, edit spans: spans.as_mut_slice(), edit dst:)
+	if (r>>32)!=0: return r
+	let left=SesSpan(first: spans[0], count: spans[1])
+	let right=SesSpan(first: spans[2], count: spans[3])
+	draft[0]=SesWaitDraft(left:, right:, count: as_u32(r))
+	// N+1 offsets and N fixed-width sessionWaitObservation names.
+	return 4+27*r
+
+fn ses_wait_offset(edit names: Slice[u8], at, value: u32) -> unit:
+	requires at<=names.len and names.len-at>=4
+	for j in 0..<4: names[at+j]=as_u8(value>>(8*j))
+	return
+
+// Build the table directly in its final wire format, only on success.
+// The second component supplies the first line after the insertion.
+@export_abi
+pub fn ses_wait_augment(app, expression: Slice[u8], lines: Slice[u32], draft: SesWaitDraft, edit names: Slice[u8], edit dst: Slice[u8]) -> u64:
+	if draft.count!=1 and draft.count!=3: return SES_WAIT_BAD
+	if names.len!=4+27*draft.count: return SES_WAIT_BAD
+	var line: u32=0
+	if lines.len>1: line=lines[1]
+	var spans: FixedArray[u32,4]=fixed_new()
+	spans[0]=draft.left.first
+	spans[1]=draft.left.count
+	spans[2]=draft.right.first
+	spans[3]=draft.right.count
+	var labels: FixedArray[u32,6]=fixed_new()
+	let r=ses_compile_wait(app:, expression:, line:, count: draft.count, spans: spans.as_slice(), edit names: labels.as_mut_slice(), edit dst:)
+	if (r>>32)!=0: return r
+	var pos=4*(draft.count+1)
+	for i in 0..<draft.count:
+		ses_wait_offset(edit names:, at: i*4, value: pos)
+		let start=labels[i*2]
+		let size=labels[i*2+1]
+		pos=as_u32(ses_wait_write(edit dst: names, pos: as_u64(pos), text: dst.tail(start).take(size)))
+	ses_wait_offset(edit names:, at: draft.count*4, value: pos)
+	return r
+
+@export_abi
+pub fn ses_wait_resolve(expression, names, derives: Slice[u8], kinds: Slice[u32], boolean: bool, edit dst: Slice[u8]) -> u64:
+	let n=ses_wait_table(names)
+	if n!=1 and n!=3: return SES_WAIT_BAD
+	if ses_wait_table(derives)!=kinds.len: return SES_WAIT_BAD
+	let key=ses_wait_at(data: names, i: 0)
+	let index=ses_wait_find(data: derives, count: kinds.len, name: names.tail(key.first).take(key.count))
+	var kind=SES_WAIT_MISSING
+	if index!=SES_WAIT_MISSING: kind=kinds[index]
+	return ses_wait_admit(expression:, kind:, boolean:, edit dst:)

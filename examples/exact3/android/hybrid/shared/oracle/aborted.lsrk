@@ -1,0 +1,47 @@
+@export_abi
+pub fn test_ah_aborts_fifo() -> bool:
+	facets fuel
+	var st: FixedArray[u32,1]=fixed_new()
+	var bank: FixedArray[u64,2]=fixed_new()
+	var dst: FixedArray[u64,2]=fixed_new()
+	var short: FixedArray[u64,1]=fixed_new()
+	st[0]=9
+	if not ah_cancel_init(edit st:st.as_mut_slice()) or st[0]!=0: return false
+	if ah_cancel_enqueue(edit st:st.as_mut_slice(),edit bank:bank.as_mut_slice(),id:77,publish:false)!=0 or st[0]!=0: return false
+	if ah_cancel_enqueue(edit st:st.as_mut_slice(),edit bank:bank.as_mut_slice(),id:0xffffffffffffffff,publish:true)!=0 or st[0]!=1: return false
+	if ah_cancel_enqueue(edit st:st.as_mut_slice(),edit bank:bank.as_mut_slice(),id:1,publish:true)!=0 or st[0]!=2: return false
+	if ah_cancel_enqueue(edit st:st.as_mut_slice(),edit bank:bank.as_mut_slice(),id:2,publish:true)!=3 or st[0]!=2: return false
+	if ah_cancel_enqueue(edit st:st.as_mut_slice(),edit bank:bank.as_mut_slice(),id:3,publish:false)!=0: return false
+	if ah_cancel_take(edit st:st.as_mut_slice(),bank:bank.as_slice(),edit dst:short.as_mut_slice())!=0xffffffffffffffff: return false
+	if st[0]!=2 or short[0]!=0: return false
+	if ah_cancel_take(edit st:st.as_mut_slice(),bank:bank.as_slice(),edit dst:dst.as_mut_slice())!=2: return false
+	if st[0]!=0 or dst[0]!=0xffffffffffffffff or dst[1]!=1: return false
+	return ah_cancel_take(edit st:st.as_mut_slice(),bank:bank.as_slice(),edit dst:dst.as_mut_slice())==0
+
+@export_abi
+pub fn test_ah_aborts_bounds() -> bool:
+	facets fuel
+	var st: FixedArray[u32,1]=fixed_new()
+	var bank: FixedArray[u64,1]=fixed_new()
+	var dst: FixedArray[u64,1]=fixed_new()
+	st[0]=2
+	if ah_cancel_enqueue(edit st:st.as_mut_slice(),edit bank:bank.as_mut_slice(),id:2,publish:true)!=0xffffffffffffffff: return false
+	if ah_cancel_take(edit st:st.as_mut_slice(),bank:bank.as_slice(),edit dst:dst.as_mut_slice())!=0xffffffffffffffff: return false
+	let s=AhAbortQueue(count:1)
+	return ah_aborts_find(s:,rank:0) and not ah_aborts_find(s:,rank:1)
+
+@export_abi
+pub fn test_ah_aborts_room() -> bool:
+	if ah_aborts_room(count:0)!=1: return false
+	if ah_aborts_room(count:0xfffffffe)!=0xffffffff: return false
+	return ah_aborts_room(count:0xffffffff)==0xffffffffffffffff
+
+@export_abi
+pub fn test_ah_aborts_one() -> bool:
+	facets fuel
+	var st: FixedArray[u32,1]=fixed_new()
+	var bank: FixedArray[u64,1]=fixed_new()
+	var dst: FixedArray[u64,1]=fixed_new()
+	if ah_cancel_enqueue(edit st:st.as_mut_slice(),edit bank:bank.as_mut_slice(),id:77,publish:true)!=0: return false
+	if ah_cancel_take(edit st:st.as_mut_slice(),bank:bank.as_slice(),edit dst:dst.as_mut_slice())!=1: return false
+	return dst[0]==77 and st[0]==0

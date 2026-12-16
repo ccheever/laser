@@ -182,3 +182,50 @@ fn infinite_inset() {
         assert!(v.pixels().is_err());
     }
 }
+
+#[test]
+fn public_conversions() {
+    use exact_gpu_device::Capabilities;
+    let failed = Failed::from(Refusal("x".into()));
+    assert_eq!(failed.inputs, Counts::default());
+    assert_eq!(failed.why.0, "x");
+    let mut px = [1, 2, 3, 4];
+    rgba_readback(Format::Bgra8Unorm, &mut px).unwrap();
+    assert_eq!(px, [3, 2, 1, 4]);
+    assert_eq!(
+        place(HostTime(20), hz(), 2, HostTime(10)).unwrap().offset,
+        1
+    );
+    let mut m = [0.; 16];
+    for i in [0, 5, 10, 15] {
+        m[i] = 1.;
+    }
+    let table = AnchorTable::project_all(2, [(7, [0.; 3]), (8, [1.; 3])], m, [20., 16.]);
+    let a = table.get(8).unwrap();
+    assert!(a.visible && a.screen_x == 20. && a.screen_y == 0.);
+    assert_eq!(RenderScale::Low.factor().to_bits(), 0.65f32.to_bits());
+    assert_eq!(RenderScale::from_thermal(Level::Critical), RenderScale::Min);
+    assert_eq!(pressure_max_hz(Level::Serious, Level::Fair, hz()).get(), 30);
+    let h = WorldHaptic::new(3, 0.3, -0.);
+    assert_eq!(
+        (h.kind, h.intensity, h.sharpness.to_bits()),
+        (3, 0.3, (-0f32).to_bits())
+    );
+    let (device, caps) = negotiate_capabilities(Capabilities(1), Capabilities(2), |c| {
+        if c.0 == 1 {
+            Ok(c.0)
+        } else {
+            Err(())
+        }
+    })
+    .unwrap();
+    assert_eq!((device, caps.0), (1, 1));
+    let mut q = InputQueue::<()>::default();
+    q.admit(Input::Post {
+        at: HostTime(5),
+        text: "a",
+    })
+    .unwrap();
+    assert!(!q.is_empty());
+    assert_eq!(q.snapshot().unwrap(), [129, 1, 0, 0, 0, b'a']);
+}

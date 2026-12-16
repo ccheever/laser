@@ -1,6 +1,5 @@
 ash_admit
 ash_append
-ash_apply
 ash_attempt
 ash_axis
 ash_axis_reply
@@ -20,6 +19,7 @@ ash_created
 ash_defer
 ash_deferred
 ash_delivered
+ash_delivery
 ash_density
 ash_derive
 ash_destroy
@@ -71,6 +71,7 @@ ash_new_pointer
 ash_occupied
 ash_offer
 ash_order
+ash_overflow
 ash_pad
 ash_pad_path
 ash_pad_stamp
@@ -82,6 +83,7 @@ ash_points
 ash_post
 ash_post_grow
 ash_post_route
+ash_prefix
 ash_press
 ash_previous
 ash_primary
@@ -100,8 +102,6 @@ ash_retain
 ash_return_stamp
 ash_roles
 ash_same_facts
-ash_saturate
-ash_save
 ash_settle
 ash_signal
 ash_slot
@@ -115,6 +115,7 @@ ash_text_size
 ash_text_store
 ash_thermal_revision
 ash_thermal_store
+ash_transition
 ash_union
 ash_update
 ash_view_reason
