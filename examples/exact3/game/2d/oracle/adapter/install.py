@@ -1,17 +1,22 @@
+from pathlib import Path
 def patch(src):
     path=src/'layers.rs'
     s=path.read_text()
+    a=s.index('    fn patch_shader(&self, source: String, hook: Option<LayerKinds>) -> String {')
+    s=s[:a]+Path(__file__).with_name('layer_wgsl.rs').read_text()+s[s.index('    fn place(',a):]
+    a=s.index('    /// Registers an array for each glyph picture')
+    s=s[:a]+s[s.index('    /// Warns, once each',a):]
+    s=s.replace('type LayerKinds = fn(String) -> String;', 'type LayerKinds = ();')
+    s=s.replace('Some(particle_layer_kinds)', 'Some(())')
     s=s[:s.index('fn layer_kinds(')]+'''
 fn layer_kinds(source:String,hook:Option<LayerKinds>)->String{
-    match hook{Some(h)=>h(source),None=>layer_patch(source,false)}
+    layer_patch(source,hook.is_some(),0,[0,0],&[])
 }
 #[cfg(not(exact_baked_shaders))]
-fn particle_layer_kinds(source:String)->String{layer_patch(source,true)}
-#[cfg(not(exact_baked_shaders))]
-fn layer_patch(source:String,hook:bool)->String{
+fn layer_patch(source:String,hook:bool,flags:u32,[aw,ah]:[u32;2],sizes:&[u32])->String{
     let mut dst=vec![0;source.len()+512];
     loop{
-        let n=crate::g2::g2_layer_shader(source.as_bytes(),hook,&mut dst).unwrap();
+        let n=crate::g2::g2_layer_shader(source.as_bytes(),hook,flags,aw,ah,sizes,&mut dst).unwrap();
         assert_ne!(n,u32::MAX);
         if n as usize<=dst.len(){dst.truncate(n as usize);return String::from_utf8(dst).unwrap();}
         dst.resize(n as usize,0);

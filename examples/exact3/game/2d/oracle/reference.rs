@@ -102,6 +102,7 @@ fn main() {
     physics(&mut state);
     records(&mut state);
     layers::checks();
+    layers::layer_variants();
     let mut seed = 2031;
     encodings(&mut seed);
     fonts(&mut seed);

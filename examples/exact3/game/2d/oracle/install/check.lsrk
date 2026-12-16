@@ -14,7 +14,8 @@ fn g2_check_predicate(s: Slice[u8]) -> bool:
 	facets fuel
 	var dst: FixedArray[u8, 256]=fixed_new()
 	let n=g2_w(s:, i: 1)
-	let k=g2_layer_shader(src: s.tail(12).take(n), hook: g2_w(s:, i: 0)!=0, edit dst: dst.as_mut_slice())
+	var no_layers: FixedArray[u32, 1]=fixed_new()
+	let k=g2_layer_shader(src: s.tail(12).take(n), hook: g2_w(s:, i: 0)!=0, flags: 0, aw: 0, ah: 0, sizes: no_layers.as_slice().take(0), edit dst: dst.as_mut_slice())
 	if k!=g2_w(s:, i: 2): return false
 	for i in 0..<k:
 		if dst[i]!=s[12+n+i]: return false

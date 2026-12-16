@@ -858,3 +858,16 @@ A logging registrar exercises the original pose, sampler and quad code
 from register_shared over 32 combinations. It matched the first set of
 vectors derived from the enumerated flags. The live draw pass, generic
 look registration and borrowed producer callbacks still require Rust.
+
+### layers.rs
+
+The layer writer is one K scan over the input. It emits bindings,
+sampling paths, the placeholder, kept atlas and glyph declarations,
+vertex and fragment edits. The installed function pointer became a
+presence tag. K reuses the integer printer and takes picture sizes
+as a borrowed list. The original Arrays::patch_shader matched all
+160 generated combinations byte for byte, including a separate size
+query with no output capacity. Fourteen selections also replay through
+Pilot, both native builds and Wasm. The registered shader goes through
+the crate's existing byte fixtures. The retained line estimate fell
+from 416 to 242. Actual array registration still uses the renderer.

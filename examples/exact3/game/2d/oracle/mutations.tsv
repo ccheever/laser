@@ -289,3 +289,6 @@ setpack	directory[at]=(id<<16)|used	directory[at]=(id<<16)|0
 setpack	return directory[at]&65535	return 65535
 registration	bit: 23): flags=flags|4	bit: 23): flags=flags|0
 registration	vertex: j/2, axis: j%2	vertex: j/2, axis: 0
+specialize	part: b") var glyph_kept_"	part: b") var  glyph_kept_"
+specialize	number: sizes[2*j+1]	number: sizes[2*j]
+specialize	let own=full and (flags&12)==12	let own=full and (flags&12)==0
