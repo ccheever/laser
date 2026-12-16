@@ -128,3 +128,6 @@ switch. Rust wins all primary comparisons and the equivalent flat loop.
 Moving conversion to Rust reverses the apparent result. Disassembly
 mostly formats text and rereads operands. Profile a narrower interface
 there before claiming a decoder speedup. Preserve Rust in production.
+
+[observed] The [language survey](0045.000-reading-port-code.research.md)
+compares this decoder with the larger existing port corpus.

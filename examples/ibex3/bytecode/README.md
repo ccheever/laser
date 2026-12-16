@@ -22,3 +22,11 @@ to the generated K bindings. Rows and typed values are compared separately.
 The optional benchmark prints one line per pair (app, case, process,
 sample, Rust ns, K ns), then allocator events and peak live bytes.
 The `table` control shares K's format data. It is a speed comparison only.
+
+[Raw paired measurements](timings.csv) use the pinned 59ad00ab engine.
+Original means the source at 60c1b2018. Revised uses the grouped tests
+and byte rows from [the language trial](../../../llp/0045.000-reading-port-code.research.md).
+Left is Rust and right is K except in the control, where both columns
+repeat a Rust walk. Every time is in nanoseconds for the entire app.
+Use `RUSTFLAGS="-C overflow-checks=on"` for the checked Rust sensitivity run.
+Both implementations are experimental in the matched table comparison.

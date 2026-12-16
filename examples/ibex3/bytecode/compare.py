@@ -78,8 +78,13 @@ def run(args, work):
     subprocess.run(["rustc", "+1.99.1", "--edition=2024", "layout.rs"], cwd=work, check=True)
     subprocess.run([work / "layout"], cwd=work, check=True)
     table = "".join(f"\\x{b:02x}" for b in (work / "layout.bin").read_bytes())
-    if f'const TABLE: Slice[u8]=b"{table}"' not in source.read_text().splitlines():
-        raise ValueError("K opcode table differs from this Ibex3 revision")
+    rows = source.read_text().split("const TABLE: Slice[u8]=\n", 1)[1].splitlines()
+    for i in range(32):
+        payload = table[64*i:64*(i+1)]
+        if rows[i].split("//", 1)[0].strip() != f'b"{payload}"':
+            raise ValueError(f"K opcode table differs at row {i}")
+    if not rows[32].startswith("const "):
+        raise ValueError("unexpected rows after the opcode table")
     subprocess.run([laser, "test", source], check=True)
     mode = ["--force-all-checks"] if args.forced else ["--lean"]
     report = json.loads(subprocess.check_output([

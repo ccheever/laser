@@ -3,6 +3,8 @@ use std::{fs, path::PathBuf, process::Command};
 
 #[path = "outcomes/port_code.rs"]
 mod port_code;
+#[path = "outcomes/predicates.rs"]
+mod predicates;
 #[path = "outcomes/branch_facts.rs"]
 mod branch_facts;
 #[path = "outcomes/choices.rs"]

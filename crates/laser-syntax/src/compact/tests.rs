@@ -582,3 +582,169 @@ fn numeric_tokens_survive_both_front_ends() {
         ]
     );
 }
+
+// @ref LLP 0045.000.000#revision — exactly the same guard selection,
+// including the fallback once 32 guards are consumed.
+#[test]
+fn predicate_sugar_preserves_guard_slots_and_loop_headers() {
+    let list = (0..16).map(|n| n.to_string()).collect::<Vec<_>>();
+    let manual = list
+        .iter()
+        .map(|n| format!("i=={n}"))
+        .collect::<Vec<_>>()
+        .join(" or ");
+    for n in [0, 15, 16, 17, 29, 30, 31, 32] {
+        for (pred, explicit, suffix) in [
+            (
+                format!("i in ({})", list.join(",")),
+                format!("({manual})"),
+                " or s[i]==0",
+            ),
+            ("0<=i<hi".into(), "(i>=0 and i<hi)".into(), " and s[i]==0"),
+        ] {
+            let guard = if suffix.starts_with(" or") {
+                "i>=s.len or "
+            } else {
+                "i<s.len and "
+            };
+            let prefix = guard.repeat(n);
+            let src = format!(
+                "fn pick(s:Slice[u32], i,hi:u32)->bool:\n  if {prefix}{pred}{suffix}: return true\n  return false\n"
+            );
+            assert_eq!(
+                lower(&src).unwrap(),
+                lower(&src.replace(&pred, &explicit)).unwrap()
+            );
+        }
+    }
+    let src = "fn pick(i,x:u32)->bool:
+  for j in (0)..<x:
+    if not i in (0, x) and not 0<j<=x: return true
+  return i in (1,2) or 2<=i<=3
+";
+    let manual = src
+        .replace("i in (0, x)", "(i==0 or i==x)")
+        .replace("0<j<=x", "(j>0 and j<=x)")
+        .replace("i in (1,2)", "(i==1 or i==2)")
+        .replace("2<=i<=3", "(i>=2 and i<=3)");
+    let expected = lower(&manual).unwrap();
+    for layout in [Layout::Compact, Layout::Spaces, Layout::Readable] {
+        let text = format(src, layout).unwrap();
+        assert!(text.contains("i in ("));
+        assert_eq!(format(&text, layout).unwrap(), text);
+        assert_eq!(lower(&text).unwrap(), expected);
+    }
+}
+
+// @ref LLP 0045.000.001#revision — avoid accidentally accepting a
+// fragment of a larger expression with different evaluation semantics.
+#[test]
+fn predicate_sugar_rejects_calls_and_partial_operands() {
+    for lhs in ["f(i)", "a[i]", "row.i"] {
+        let src = format!("fn test(i:u32)->bool:\n  return {lhs} in (0,1)\n");
+        assert!(lower(&src).unwrap_err().contains("bare name before in"));
+    }
+    for bad in [
+        "i in ()",
+        "i in (x)",
+        "i in (x,)",
+        "i in (,x)",
+        "i in (0,0)",
+        "i in (1, f())",
+        "i in (0,x+1)",
+        "f() in (1,2)",
+        "a.i in (1,2)",
+        "i in (1,2)==true",
+        "i in (1,2)+3",
+        "a+i in (1,2)",
+        "ok == not 0<i<x",
+        "ok == not not 0<i<x",
+        "ok == not i in (1,2)",
+        "ok == not not i in (1,2)",
+        "i in (1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17)",
+        "f()<i<x",
+        "a+1<i<x",
+        "a<i<x+1",
+        "a<i<f()",
+        "a<i<x.y",
+        "a<f()<x",
+        "a<i==x",
+        "a>i>x",
+        "a<i>x",
+        "a<i<x<y",
+        "a<xs[i]<x",
+    ] {
+        let src = format!("fn test(i,x:u32)->bool:\n  return {bad}\n");
+        assert!(lower(&src).is_err(), "{bad}");
+    }
+}
+
+// @ref LLP 0045.000.003#revision — keep escaped bytes and source locations.
+#[test]
+fn chunks_are_one_literal_in_every_lowering() {
+    let src = r#"const DATA: Slice[u8]=
+  b"//\0" // bytes
+
+  // middle
+  b"1\\"
+  b"\x00\""
+  b""
+pub fn size()->u32:
+  return DATA.len
+"#
+    .replace('\n', "\r\n");
+    let expected = lower(
+        r#"const DATA: Slice[u8]=b"//\01\\\x00\""
+pub fn size()->u32:
+  return DATA.len
+"#,
+    )
+    .unwrap();
+    let (b, _, map) = super::lower_mapped(&src).unwrap();
+    assert_eq!(b, expected);
+    assert_eq!(map.row_at(0).unwrap().line, 1);
+    assert_eq!(map.line(9).unwrap().parent, Some(8));
+    let (joined, _, joined_map) = super::lower_join_input(&src).unwrap();
+    assert_eq!(joined, expected);
+    for m in [&map, &joined_map] {
+        assert_eq!(m.row_at(b.find("//").unwrap() as u32).unwrap().line, 1);
+        for n in [2, 5, 6, 7] {
+            assert_eq!(m.line(n).unwrap().parent, Some(1));
+            assert!(m.generated_lines(&b, n).is_empty());
+        }
+    }
+    let inserted = src.replacen("  // middle", "  b\"x\"\r\n  // middle", 1);
+    let (added, _, updated) = super::lower_mapped(&inserted).unwrap();
+    assert_ne!(added, b);
+    assert_eq!(updated.line(4).unwrap().parent, Some(1));
+    assert_eq!(updated.line(10).unwrap().parent, Some(9));
+    for layout in [Layout::Compact, Layout::Spaces, Layout::Readable] {
+        let pretty = format(&src, layout).unwrap();
+        assert!(pretty.contains("// middle"));
+        assert_eq!(format(&pretty, layout).unwrap(), pretty);
+        assert_eq!(lower(&pretty).unwrap(), expected);
+    }
+    for bad in [
+        "",
+        "  // no bytes",
+        "    b\"a\"",
+        "  b\"x\" b\"y\"",
+        "  b\"\\x0\"\n  b\"1\"",
+        "  b\"\\q\"",
+        "  123",
+    ] {
+        let s = format!("const DATA: Slice[u8]=\n{bad}\npub fn size()->u32:\n  return DATA.len\n");
+        assert!(lower(&s).is_err(), "{bad}");
+    }
+    assert!(
+        lower(&src.replace("1\\\\", "\\q"))
+            .unwrap_err()
+            .contains("K line 5")
+    );
+    for bad in [
+        src.replace("const DATA", "pub const DATA"),
+        src.replace("Slice[u8]", "Slice[u32]"),
+    ] {
+        assert!(lower(&bad).is_err());
+    }
+}

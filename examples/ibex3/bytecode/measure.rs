@@ -183,4 +183,11 @@ pub fn run(action: &str, name: &str, m: &ModuleView<'_>) {
             }
         },
     );
+    // Repeat the same typed Rust walker on both sides for timing noise.
+    let control = || {
+        for &code in black_box(codes) {
+            walk(code, ibex_bc::decode_inst);
+        }
+    };
+    pair(action, name, "control", control, control);
 }

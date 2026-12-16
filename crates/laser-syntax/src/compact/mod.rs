@@ -5,6 +5,7 @@ mod assembly;
 pub use assembly::{AsmVariant, Instruction as AsmInstruction, Operand as AsmOperand};
 mod choices;
 mod expressions;
+mod predicates;
 mod host;
 pub use host::{HostOperation, has_host, lower_host, native_host};
 mod imports;
@@ -325,7 +326,11 @@ fn lower_lines<'s>(input: impl IntoIterator<Item = Line<'s>>, mut out: String, m
     let mut extra_guards = Vec::new();
     let rows: Vec<_> = input.into_iter().filter(|row| !row.tokens.is_empty()).collect();
     let choices = choices::Choices::collect(&rows)?;
+    let mut next_row = 0;
     for (index, row) in rows.iter().enumerate() {
+        if index < next_row {
+            continue;
+        }
         map.finish_row(out.len());
         let t = row.tokens.as_slice();
         let n = row.depth;
@@ -405,6 +410,32 @@ fn lower_lines<'s>(input: impl IntoIterator<Item = Line<'s>>, mut out: String, m
                 out.push_str(&format!("{kind} {id} {{\n"));
                 pending = true;
                 record = true;
+                continue;
+            }
+            // @ref LLP 0045.000.003#revision — leave physical rows in the
+            // source map. Fixed-length escapes cannot cross chunk boundaries.
+            if let ["const", id, ":", "Slice", "[", "u8", "]", "="] = t {
+                if !expressions::name(id) {
+                    return Err(fail("expected a byte table name"));
+                }
+                out.push_str(&format!("const {id}: Slice[u8] = b\""));
+                next_row = index + 1;
+                while let Some(chunk) = rows.get(next_row).filter(|r| r.depth > 0) {
+                    match chunk.tokens.as_slice() {
+                        [s] if chunk.depth == 1 && byte_literal(s) => {
+                            out.push_str(&s[2..s.len()-1]);
+                        }
+                        _ => return Err(format!(
+                            "K line {}: expected one indented byte string with valid escapes",
+                            chunk.number
+                        )),
+                    }
+                    next_row += 1;
+                }
+                if next_row == index + 1 {
+                    return Err(fail("expected an indented byte string"));
+                }
+                out.push_str("\"\n");
                 continue;
             }
             if let ["const", id, ":", "Slice", "[", "u8", "]", "=", literal] = t {

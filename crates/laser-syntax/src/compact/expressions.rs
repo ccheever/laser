@@ -227,6 +227,10 @@ pub(super) fn prepare_calls(rows: &mut [super::Line<'_>]) -> Result<()> {
             declaration = matches!(row.tokens.as_slice(), ["sum", ..] | ["pub", "sum", ..]);
         }
         if !declaration && !signature(&row.tokens) {
+            if row.depth > 0 {
+                super::predicates::expand(&mut row.tokens)
+                    .map_err(|e| format!("K line {}: {e}", row.number))?;
+            }
             expand_labels(&mut row.tokens);
         }
     }
