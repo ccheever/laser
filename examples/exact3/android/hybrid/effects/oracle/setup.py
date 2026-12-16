@@ -163,8 +163,12 @@ FAULTS["ah_deadlines_install_live_clock"]=("false","deadlines","intervening_pres
 FAULTS["ah_http_preload_stands_in"]=("false","apps","a_launch_get_with_its_own_headers")
 FAULTS["ah_http_failure_kind_from_wire"]=("0","ah_probes","ah_pause_at_due_time")
 FAULTS["ah_deadlines_set_clock_paused"]=("false","ah_probes","ah_pause_at_due_time")
+for entry,answer in [("ah_alarm_post","false"),("ah_clock_sample","false"),("ah_clock_verdict","5")]:
+    FAULTS[entry]=(answer,"deadlines","repeating_every_timer_ticks")
 CHANGES=[
-    ("let nanos=i64_to_f64(as_i64(ns%1000000000))", "let nanos=0.0"),
+    ("let fraction=i64_to_f64(as_i64(sample.nanos))/1000000000.0", "let fraction=0.0"),
+    ("if present: ah_arm_install(edit s:,owner:)","if not present: ah_arm_install(edit s:,owner:)"),
+    ("dst[1]=f64_to_bits(time.now_ms)","dst[1]=f64_to_bits(time.at_ms)"),
     ("if st[5]==0xffffffffffffffff: return -3","if true: return -3"),
     ("if n>256:", "if n>=256:"),
     ("if size>data.len-pos:", "if size>=data.len-pos:"),
@@ -173,7 +177,7 @@ CHANGES=[
     ("if aborting and st[pos+2]==0: release[1]=1", "if false: release[1]=1"),
     ("index[7]=row.body_len", "index[7]=0"),
     ("if method.len==4 and method.eq_at(0,b\"POST\"):", "if false:"),
-    ("if st[6]==0 or st[7]!=token:", "if st[6]==0 or st[7]==token:"),
+    ("if not ah_arm_find(s: slot,token:):", "if ah_arm_find(s: slot,token:):"),
     ("if result!=st[12]:","if result==st[12]:"),
     ("if phase!=2: return false","if phase==2: return false"),
     ("if admitted[i]!=0: continue","if admitted[i]==0: continue"),

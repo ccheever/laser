@@ -1,3 +1,7 @@
+../shared/clock.lsrk
+../shared/clock_api.lsrk
+../shared/arm.lsrk
+../shared/arm_api.lsrk
 ../shared/pending.lsrk
 ../shared/pending_api.lsrk
 ../shared/active.lsrk

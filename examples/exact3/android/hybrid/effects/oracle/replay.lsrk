@@ -105,16 +105,18 @@ fn ah_effects_timer(tag: u32,x,want: Slice[u8]) -> bool:
 		clock[5]=scene_wide(b: x,i: 8)
 		let ns=scene_wide(b: x,i: 0)
 		let expected=scene_wide(b: want,i: 0)
-		if ah_deadlines_now(st: clock.as_slice(),reading: ns)!=expected: return false
+		var tick: FixedArray[u64,2]=fixed_new()
+		if not ah_clock_sample(seconds: ns/1000000000,nanos: as_u32(ns%1000000000),edit dst: tick.as_mut_slice()) or tick[1]!=ns: return false
+		if ah_deadlines_now(st: clock.as_slice(),reading: tick[0])!=expected: return false
 		if not ah_deadlines_set_clock_paused(edit st: clock.as_mut_slice(),paused: true,reading: ns): return false
-		return ah_deadlines_now(st: clock.as_slice(),reading: ns+1)==expected
+		return ah_deadlines_now(st: clock.as_slice(),reading: f64_to_bits(ah_duration_ms(ns: ns+1)))==expected
 	let _=ah_deadlines_install_live_clock(edit st: clock.as_mut_slice(),accepted: x[0]!=0)
 	if tag==30:
 		let _=ah_deadlines_set_test_clock_ms(edit st: clock.as_mut_slice(),ms: scene_wide(b: x,i: 8))
 		if x.len==16:
 			return want.len==0 and ah_deadlines_next_deadline(edit st: clock.as_mut_slice(),armed: false,owner: 0,now: 0,due: 0,reading: 0,session: 123,generation: 456,tolerance: 789,edit scheduled: schedule.as_mut_slice())==0
 		let r=ah_deadlines_next_deadline(edit st: clock.as_mut_slice(), armed: true,owner: scene_wide(b: x,i: 16), now: scene_wide(b: x,i: 24),due: scene_wide(b: x,i: 32),reading: scene_wide(b: x,i: 8),session: 123,generation: 456,tolerance: 789,edit scheduled: schedule.as_mut_slice())
-		if r!=1 or clock[6]!=1 or clock[17]!=123 or clock[18]!=456 or clock[19]!=789: return false
+		if r!=1 or clock[6]!=1 or clock[17]!=123 or clock[18]!=456 or clock[10]!=789: return false
 		for j in 0..<3:
 			if schedule[j]!=scene_wide(b: want,i: 8*j): return false
 		return true
@@ -128,6 +130,11 @@ fn ah_effects_timer(tag: u32,x,want: Slice[u8]) -> bool:
 		if action!=as_i32(op): return false
 		if op==3:
 			let _=ah_deadlines_set_test_clock_ms(edit st: clock.as_mut_slice(),ms: scene_wide(b: x,i: pos+16))
+		if op==4:
+			var posting: FixedArray[u64,4]=fixed_new()
+			if not ah_alarm_post(edit bank: clock.as_mut_slice().tail_mut(6),token: scene_wide(b: x,i: 8),edit dst: posting.as_mut_slice()): return false
+			for j in 0..<3:
+				if posting[j]!=scene_wide(b: x,i: 32+8*j): return false
 		action=ah_deadline_step(edit st: clock.as_mut_slice(),op:,result: scene_wide(b: x,i: pos+8),reading: scene_wide(b: x,i: pos+16))
 	return as_u64(action)==scene_wide(b: want,i: 0) and clock[6]==scene_wide(b: want,i: 8) and clock[14]==scene_wide(b: want,i: 16)
 
@@ -280,9 +287,9 @@ pub fn test_ah_effects_clock() -> bool:
 	a[6]=1
 	if not ah_deadlines_set_clock_paused(edit st: a.as_mut_slice(),paused: true,reading: 1000000) or a[6]!=0: return false
 	if not ah_deadlines_set_clock_paused_for_test(edit st: a.as_mut_slice(),paused: true,reading: 2000000): return false
-	if ah_deadlines_now(st: a.as_slice(),reading: 3000000)!=one: return false
+	if ah_deadlines_now(st: a.as_slice(),reading: three)!=one: return false
 	if not ah_deadlines_set_clock_paused(edit st: a.as_mut_slice(),paused: false,reading: 2000000): return false
-	if ah_deadlines_now(st: a.as_slice(),reading: 3000000)!=two: return false
+	if ah_deadlines_now(st: a.as_slice(),reading: three)!=two: return false
 	if ah_deadlines_now(st: a.as_slice(),reading: 0)!=0: return false
 	if not ah_deadlines_set_test_clock_ms(edit st: a.as_mut_slice(),ms: three): return false
 	if not ah_deadlines_set_clock_paused_for_test(edit st: a.as_mut_slice(),paused: true,reading: 2000000): return false
@@ -312,19 +319,19 @@ pub fn test_ah_effects_wake_failures() -> bool:
 	let two=f64_to_bits(2.0)
 	a[0]=1
 	a[9]=one
-	a[10]=3
-	if ah_deadline_step(edit st: a.as_mut_slice(), op: 3, result: two, reading: 1000000)!=4 or a[14]!=two: return false
+	a[19]=3
+	if ah_deadline_step(edit st: a.as_mut_slice(), op: 3, result: two, reading: one)!=4 or a[14]!=two: return false
 	if ah_deadline_step(edit st: a.as_mut_slice(), op: 4, result: 5, reading: 0)!=6 or a[13]!=2: return false
 	if ah_deadline_step(edit st: a.as_mut_slice(), op: 6, result: 0, reading: 0)!=7: return false
 	if ah_deadline_step(edit st: a.as_mut_slice(), op: 7, result: 0, reading: 0)!=9: return false
-	a[10]=5
+	a[19]=5
 	if ah_deadline_step(edit st: a.as_mut_slice(), op: 5, result: 5, reading: 0)!=6 or a[13]!=3: return false
 	if ah_deadline_step(edit st: a.as_mut_slice(), op: 6, result: 1, reading: 0)!=7: return false
 	if ah_deadline_step(edit st: a.as_mut_slice(), op: 7, result: 0, reading: 0)!=8: return false
-	a[10]=4
+	a[19]=4
 	a[13]=0
 	if ah_deadline_step(edit st: a.as_mut_slice(), op: 4, result: 3, reading: 0)!=6 or a[13]!=0: return false
-	a[10]=2
+	a[19]=2
 	if ah_deadline_step(edit st: a.as_mut_slice(), op: 2, result: 4, reading: 0)!=3 or a[13]!=1: return false
 	a[1]=1
 	a[2]=0x7ff0000000000000
@@ -676,3 +683,21 @@ pub fn test_ah_effects_advance() -> bool:
 	c[0]=3
 	c[1]=0
 	return ah_local_advance(edit cursor: c.as_mut_slice(),value: 0)==0
+
+@export_abi
+pub fn test_ah_effects_alarm_loan() -> bool:
+	var a: FixedArray[u64,20]=fixed_new()
+	var schedule: FixedArray[u64,3]=fixed_new()
+	var arm: FixedArray[u64,4]=fixed_new()
+	if not ah_deadlines_install_live_clock(edit st: a.as_mut_slice(),accepted: false) or a[0]!=0: return false
+	if not ah_deadlines_install_live_clock(edit st: a.as_mut_slice(),accepted: true): return false
+	let now=f64_to_bits(3.0)
+	let due=f64_to_bits(2.0)
+	let tolerance: u64=0x7ff8000000000032
+	if ah_deadlines_next_deadline(edit st: a.as_mut_slice(),armed: true,owner: 9,now: 0,due:,reading: now,session: 1,generation: 2,tolerance:,edit scheduled: schedule.as_mut_slice())!=1: return false
+	if schedule[1]!=0 or schedule[0]!=due or schedule[2]!=9: return false
+	if not ah_deadlines_set_clock_paused(edit st: a.as_mut_slice(),paused: false,reading: 3000000): return false
+	if ah_deadlines_wake_deadline(edit st: a.as_mut_slice(),token: 8,loader: 0)!=0 or a[6]!=1: return false
+	if ah_alarm_post(edit bank: a.as_mut_slice().tail_mut(6),token: 8,edit dst: arm.as_mut_slice()): return false
+	if not ah_alarm_post(edit bank: a.as_mut_slice().tail_mut(6),token: 9,edit dst: arm.as_mut_slice()): return false
+	return a[6]==0 and arm[0]==9 and arm[1]==0 and arm[2]==due and arm[3]==tolerance
