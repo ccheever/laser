@@ -77,3 +77,7 @@ prevents promotion of the whole row, including already linked paths.
   runs fs::create_dir directly and bypasses workspace. The agreement
   forbids replacing this Rust test body. Its direct OS result cannot
   be counted as a K replay.
+* prebuilt_tests.rs (536) needs the recursive copy provider, including
+  symlink skips and descendant refusal, behind resident::copy and
+  images::copy_assets. See repro/copy.lsrk. These calls enter neither
+  the prebuilt adapter nor the K plan reader.
