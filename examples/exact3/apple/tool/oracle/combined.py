@@ -11,7 +11,7 @@ import sys
 import tempfile
 
 import records
-from inventory import coverage_path
+from inventory import audit, coverage_path
 import shared_checks
 import batch_probe
 import entry_probe
@@ -230,15 +230,16 @@ def integration_failures(record):
 
 def run_group(group, arguments, details=None):
     if group == "controls":
-        original = subprocess.call([sys.executable, "-B", "oracle/check.py", *arguments])
-        if arguments == ["bench"] or not (ROOT / group / "check.sh").is_file():
-            return original
-        # Keep the original hook oracle when a writer adds a local suite.
-        local_args = ["build"] if arguments == ["build"] else []
+        # The group owns its coverage and evidence. Keep the
+        # original hook driver as a separate check of the lead adapter.
+        local_args = [] if arguments == ["integrate"] else arguments
         local = run_copy(group, local_args, details)
+        if arguments == ["bench"]:
+            return local
+        original = subprocess.call([sys.executable, "-B", "oracle/check.py", *arguments])
         if details is not None:
-            details.update(original_exit=original, controls_exit=local, controls_args=local_args)
-        return original or local
+            details.update(hook_exit=original, hook_args=arguments, controls_exit=local)
+        return local or original
     if group == "catalogue":
         return subprocess.call(["./check.sh", *arguments], cwd=ROOT / group)
     return run_copy(group, arguments, details)
@@ -294,6 +295,8 @@ def run_copy(group, arguments, details=None):
                 sha256=hashlib.sha256(package_wasm.read_bytes()).hexdigest(),
                 exit=retry.returncode, output=(retry.stdout+retry.stderr)[:1000])
             print("Independent package replay", details["fresh_view_replay"], flush=True)
+        if group == "controls" and details is not None and evidence.is_file() and evidence.stat().st_mtime_ns != previous:
+            details["evidence"] = json.loads(evidence.read_text())
         if status and details is not None and evidence.is_file() and evidence.stat().st_mtime_ns != previous:
             try:
                 failures = integration_failures(json.loads(evidence.read_text()))
@@ -307,7 +310,8 @@ def run_copy(group, arguments, details=None):
 
 def aggregate(rows):
     reference = Path(os.environ["RUST_TREE"])
-    headers = Path("coverage.csv").read_text().splitlines()[0].split(",")
+    audit()
+    headers = coverage_path("controls").read_text().splitlines()[0].split(",")
     combined = []
     for item in rows:
         group = item["group"]
@@ -315,10 +319,16 @@ def aggregate(rows):
         local = {}
         if path.is_file():
             for row in csv.DictReader(path.read_text().splitlines()):
-                if path.parent == Path(group):
-                    row["k_paths"] = " ".join(
-                        (ROOT / group / p).resolve().relative_to(ROOT).as_posix()
-                        for p in row["k_paths"].split())
+                # Controls retained the crate-relative names from the
+                # original manifest. Other groups use group-relative paths.
+                base = ROOT if group == "controls" else ROOT / group
+                names = []
+                for part in row["k_paths"].split():
+                    source = (base / part).resolve()
+                    if not source.is_file():
+                        raise ValueError(f"missing {group} coverage source {part}")
+                    names.append(source.relative_to(ROOT).as_posix())
+                row["k_paths"] = " ".join(names)
                 local[row["rust_path"]] = row
         for rust in item["paths"].split(","):
             if rust in local:
@@ -373,7 +383,7 @@ def main():
     for row in ([] if mode == ["targets"] else rows):
         group = row["group"]
         launcher = Path(group) / "check.sh"
-        if group != "controls" and not launcher.exists():
+        if not launcher.exists():
             if group in groups and mode != ["build"]:
                 print("Missing checker for", group, flush=True)
                 failures.append(group)
@@ -396,8 +406,8 @@ def main():
             print(f"Checking {group} failed to start: {err}", file=sys.stderr, flush=True)
             status = 1
         checks[group] = {"command": " ".join(
-            (["python3", "-B", "oracle/check.py"] if group == "controls" else
-             ["cd haptics && python3 -B oracle/check.py"] if group=="haptics" else [group+"/check.sh"]) + args),
+            (["cd haptics && python3 -B oracle/check.py"] if group=="haptics" else [group+"/check.sh"]) +
+            ([] if group=="controls" and args==["integrate"] else args)),
             "exit": status, **details}
         if status:
             failures.append(group)

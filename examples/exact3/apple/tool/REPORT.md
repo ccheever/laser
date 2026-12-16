@@ -1657,3 +1657,24 @@ The verified ledger contains 37 units, 5,138 refusals in 5,232 samples
 and 94 reviewed equivalents. The new handoff unit refused all 40 changes.
 The repository check passed with 337 LLP documents and 2,371 references.
 This is file evidence and leaves the whole-crate gate open.
+
+## Inventory after 31a620780c
+
+The six controls rows now live only in controls/coverage.csv. The
+aggregate is reproducible from the 34 assignments. It checks all paths
+and line counts against the pinned 274 files. Two regenerations produced
+identical bytes. The 66 vendored base paths all matched published copies.
+The dispatcher checks preserved both controls and supplemental hook
+statuses for the normal, build and integration modes and isolated bench
+mode. No new coverage follows from these dispatch checks.
+
+| Rung | Files | Physical Rust lines |
+| --- | ---: | ---: |
+| 0 | 202 | 91,458 |
+| 1 | 4 | 1,523 |
+| 2 | 68 | 24,685 |
+| 3 and 4 | 0 | 0 |
+
+By status, 28 files are complete, 11 partial, 33 replayed and 202 untouched.
+The active catalogue runs started before this merge. Their receipts retain
+the older source order and graph digest.
