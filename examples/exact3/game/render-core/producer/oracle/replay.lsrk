@@ -26,9 +26,10 @@ fn rc_case_adding(v: Slice[u8]) -> bool:
 	let lease=rc_adding_new(next: v.read_u32_le(0),renderer: 88)
 	if rc_adding_capabilities(lease:,renderer: 88,bits: v.read_u32_le(0))!=as_u64(v.read_u32_le(4)): return false
 	if rc_adding_capabilities(lease:,renderer: 89,bits: 0)!=0x100000000: return false
-	if rc_adding_add(lease:,renderer: 89,synced: false)!=0x100000000: return false
-	if rc_adding_add(lease:,renderer: 88,synced: true)!=0x100000000: return false
-	return rc_adding_add(lease:,renderer: 88,synced: false)==as_u64(v.read_u32_le(0))
+	if rc_adding_add(lease:,renderer: 88,next: as_u64(lease.session)+1,synced: false)!=0x100000000: return false
+	if rc_adding_add(lease:,renderer: 89,next: as_u64(lease.session),synced: false)!=0x100000000: return false
+	if rc_adding_add(lease:,renderer: 88,next: as_u64(lease.session),synced: true)!=0x100000000: return false
+	return rc_adding_add(lease:,renderer: 88,next: as_u64(lease.session),synced: false)==as_u64(v.read_u32_le(0))
 
 fn rc_case_time(v: Slice[u8]) -> bool:
 	facets no_gc, fuel
@@ -130,3 +131,17 @@ pub fn test_rc_plain_globals() -> bool:
 	if dst[0]!=0: return false
 	if not rc_displayed_tick(state: plain,tick: 8,phase: 0,base: b"abcd",edit dst: dst.as_mut_slice()): return false
 	return dst.as_slice().eq_at(0,b"abcd")
+
+fn rc_case_leases(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var table=rc_slots_new(88)
+	var lease=rc_adding_new(next: 0,renderer: table.renderer)
+	let n=v.read_u32_le(0)
+	for i in 0..<n:
+		let slot=rc_adding_add(lease:,renderer: table.renderer,next: table.slots,synced: false)
+		if slot!=as_u64(i): return false
+		let h=rc_registration_new(renderer: 88,owner: as_u32(slot))
+		if not rc_slot_commit(edit table:,header: h): return false
+		if rc_adding_add(lease:,renderer: 88,next: table.slots,synced: false)!=0x100000000: return false
+		lease=rc_adding_new(next: as_u32(table.slots),renderer: 88)
+	return table.slots==as_u64(v.read_u32_le(8)) and rc_adding_capabilities(lease:,renderer: 88,bits: 7)==as_u64(v.read_u32_le(4))

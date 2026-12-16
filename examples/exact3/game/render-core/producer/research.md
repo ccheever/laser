@@ -31,3 +31,20 @@ sides of 2^31 and 2^32 and nonfinite values. Keep the same result
 under Pilot, native sanitizers and Wasm. Time the complete uniform
 write as well as scalar casts. The lane excludes reviewers, leaving
 Astra 6.3, Fable and Neon open.
+
+## Lease replay
+
+The registration test now uses the public renderer with the depth-only
+declaration from displayed_tick and the 1 and 64 producer counts from
+producer_time. It compares shader count after adding through one loan.
+K rejects stale cursor, foreign epoch and after-sync access before it
+publishes an add request. Rust must call into_boxed before permission
+is checked to preserve the original producer's side effects. The host
+then delivers an accepted request to Renderer and refreshes the loan
+only after success. This path owns no allocation beyond the 16-byte
+lease. The user-supplied producer and its allocation belong to Renderer.
+
+The mip run in paired.csv used the workload above. All 21 digests agreed.
+K took 12.57% less time than the original Rust method (bootstrap interval
+10.29–18.30% less) and 21.99% less than the flat loop (18.61–27.53%).
+These data replace the prior sample for this host. No shipping conclusion.

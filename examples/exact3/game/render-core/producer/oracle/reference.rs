@@ -11,6 +11,7 @@ fn row(name: &str, v: Vec<u32>) {
 }
 fn main() {
     std::panic::set_hook(Box::new(|_| {}));
+    leases();
     for i in 0..64u32 {
         let b = |n: u32| i & (1 << n) != 0;
         let mut p = Pipeline::new(if b(0) { Role::Color } else { Role::DepthOnly }, "v", &[]);
@@ -177,5 +178,26 @@ fn main() {
             };
             row("check", vec![i, clip, refusal(b(0), draw, b(4))]);
         }
+    }
+}
+
+// Exercise the public Adding loan repeatedly with the depth-only setup from
+// displayed_tick. A renderer exposes exactly one shader per published slot.
+struct Depth;
+impl exact_game_render_core::Producer for Depth {
+    fn register(&mut self, r: &mut exact_game_render_core::Registrar<'_>) {
+        r.name("depth");
+        r.pipeline(exact_game_render_core::Pipeline::new(Role::DepthOnly, "vertex", &[]));
+    }
+    fn sync(&mut self, _: &exact_game_render_core::Changes<'_>, _: &mut exact_game_render_core::Records<'_>) {}
+    fn draw(&self, _: Role, _: &mut exact_game_render_core::Pass<'_>) {}
+    fn report(&self, _: &exact_game_render_core::ViewMath, _: &mut exact_game_render_core::Reported<'_>) {}
+}
+fn leases() {
+    for n in [0, 1, 2, 64] {
+        let mut renderer = Renderer::new(Capabilities(7), 1, 88);
+        let mut a = Adding::new(&mut renderer);
+        for _ in 0..n { a.add(Depth); }
+        row("leases", vec![n, a.capabilities().0, renderer.shaders().len() as u32]);
     }
 }

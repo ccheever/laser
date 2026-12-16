@@ -1,0 +1,104 @@
+"""Run the production join and original suites without writing sibling evidence."""
+import csv
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+
+group = Path.cwd()
+root = group.parent
+target = Path(os.environ['CARGO_TARGET_DIR']).resolve()
+work = Path(tempfile.mkdtemp(prefix='producer-join.', dir=target))
+os.environ['TMPDIR'] = str(work)
+rust = Path(os.environ['RUST_TREE']).resolve()
+laser = os.environ['LASER']
+print('Producer work in', work, flush=True)
+mode = sys.argv[1]
+# The parent join owns its provider list. Stage the union until the lead
+# includes the new contracts centrally. Never publish other groups' outputs.
+staged = work/'core'
+shutil.copytree(root, staged)
+order = staged/'shared/sources.order'
+for name in ('declarations', 'passes'):
+    path = f'contracts/{name}.lsrk'
+    if path not in order.read_text().splitlines():
+        with order.open('a') as f:
+            f.write(path+'\n')
+
+sys.path[:0] = [str(staged/'oracle'), str(staged/'oracle/adapter')]
+import join
+import overlay
+import bypass
+import routes
+
+def differential():
+    subprocess.run([sys.executable, '../oracle/group.py', mode], cwd=staged/'producer', check=True)
+    if mode == 'record':
+        shutil.copyfile(staged/'producer/oracle/vectors.txt', group/'oracle/vectors.txt')
+
+def integration():
+    join.work = work
+    groups = [row['group'] for row in csv.DictReader((staged/'GROUPS.tsv').open(),delimiter=chr(9))]
+    linked = join.join(groups)
+    commands = []
+    def run(*args, cwd=work, label=None):
+        cmd = list(map(str,args))
+        log = work/(label or f'build{len(commands)}.log')
+        with log.open('w') as f:
+            p = subprocess.run(cmd, cwd=cwd, stdout=f, stderr=subprocess.STDOUT)
+        pretty = ' '.join(cmd).replace(str(work),'$work').replace(str(target),'$target').replace(str(rust),'$RUST_TREE')
+        commands.append(dict(command=pretty,exit=p.returncode))
+        data = log.read_text()
+        if p.returncode:
+            print(data[-5000:])
+            sys.exit(f'{pretty} failed. See {log}')
+        return data
+    tree, digest = overlay.prepare(run, work, rust, target, laser, trace=True)
+    os.environ['CARGO_TARGET_DIR'] = str(work/'adapter-target')
+    print('Running render-core and 2d in',tree,flush=True)
+    log = run('cargo','test','--offline','--locked','--no-fail-fast','-p','exact-game-render-core',
+              '-p','exact-game-2d','--','--test-threads=2',cwd=tree/'game',label='adapter.log')
+    packages = {}
+    programs = 0
+    for line in log.splitlines():
+        if 'Running unittests' in line or 'Doc-tests ' in line:
+            package = next(n for n in ('exact_game_render_core','exact_game_2d') if n in line)
+            packages.setdefault(package,dict(passed=0,ignored=0))
+        result = re.match(r'test result: ok. (\d+) passed; 0 failed; (\d+) ignored',line)
+        if result:
+            programs += 1
+            packages[package]['passed'] += int(result[1])
+            packages[package]['ignored'] += int(result[2])
+    assert 'Doc-tests' in log and len(packages)==2 and all(p['passed'] for p in packages.values())
+    cases = {}
+    for r in csv.DictReader((group/'coverage.csv').open()):
+        if r['kind']!='test': continue
+        file = Path(r['rust_path'])
+        name = file.stem
+        names = re.findall(r'^test '+name+r'::(\w+)(?: - should panic)? \.\.\. ok$',log,re.M)
+        assert len(names)==(rust/file).read_text().count('#[test]') and names, (name,names)
+        cases[name]=names
+    print(packages,flush=True)
+    run('cargo','test','--offline','--locked','-p','exact-game-post','--test','suite',
+        'cinematic_post::depth_steps_and_bloom_coexist_with_time_and_validate_in_naga',
+        '--','--exact',cwd=tree/'game',label='post.log')
+    witnesses = bypass.check(work,tree,log)
+    trace = routes.check(work)
+    direct = routes.direct(work,witnesses)
+    return dict(archive_sha256=digest,commands=commands,programs=programs,packages=packages,cases=cases,
+                joined=linked['sha256'],trace=trace,direct=direct,refused_bypasses=witnesses,
+                refused_replacements=sorted(bypass.replacements))
+
+if mode != 'integrate':
+    differential()
+if mode == 'check':
+    result = json.loads((staged/'producer/evidence.json').read_text())
+    if os.getenv('RC_JOIN_CHECK')!='1':
+        result['rungs']['3']=integration()
+    (group/'evidence.json').write_text(json.dumps(result,indent=2)+'\n')
+elif mode == 'integrate':
+    (work/'integration.json').write_text(json.dumps(integration(),indent=2)+'\n')
