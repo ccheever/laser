@@ -5,10 +5,13 @@ from pathlib import Path
 from recheck import table,key
 
 def samples(audit):
-    edited=Path('seams.order').read_text().splitlines()
+    seams=json.loads(Path('oracle/audit/seams/audit.json').read_text())
+    assert seams['trials']==audit['seams_review']['trials']
+    edited=Path('round2.order').read_text().splitlines()
     assert set(edited)==set(audit['trials'])
     equivalent={key(r) for r in table(Path('mutation-survivors.tsv')) if r['reason'].strip()}
     initial,final,history=Counter(),Counter(),Counter()
+    shared=Counter()
     repeated=[]
     def identities(rows):
         return [(key(r),r['class'],r['source']) for r in rows]
@@ -17,7 +20,9 @@ def samples(audit):
             assert all(s.startswith('from ') for s in Path(name).read_text().splitlines())
             continue
         changed=name in edited
-        base=Path('oracle/audit')/('seams' if changed else 'current')
+        group='round2' if changed else 'seams' if name in seams['trials'] else 'current'
+        base=Path('oracle/audit')/group
+        review=audit if changed else seams
         lines=Path(name).read_text().splitlines()
         rows=table(base/(name+'.tsv'))
         assert len(rows)==40
@@ -31,13 +36,14 @@ def samples(audit):
             rows=second
         for r in rows:
             outcome=r['result']
-            if changed and outcome=='SURVIVED':
-                results=[t[-1] for t in audit['retested'] if tuple(t[:4])==key(r)]
+            if group!='current' and outcome=='SURVIVED':
+                results=[t[-1] for t in review['retested'] if tuple(t[:4])==key(r)]
                 assert results and set(results)<={'refused','equivalent'},key(r)
                 if set(results)=={'refused'}: outcome='refused'
             assert outcome=='refused' or (outcome=='SURVIVED' and key(r) in equivalent),key(r)
-            (final if changed else history)[outcome]+=1
+            (final if changed else shared if group=='seams' else history)[outcome]+=1
     return dict(seed=1,initial=dict(initial),reran=repeated,final=dict(final),
-        unchanged=dict(compiler=audit['historical_review']['compiler'],results=dict(history)))
+        unchanged=[dict(compiler=audit['historical_review']['compiler'],directory='current',results=dict(history)),
+                   dict(compiler=seams['compiler'],directory='seams',results=dict(shared))])
 
 if __name__=='__main__': print(samples(json.loads(Path('oracle/audit.json').read_text())))

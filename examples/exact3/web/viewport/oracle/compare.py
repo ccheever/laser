@@ -6,7 +6,14 @@ def load(name):
     return json.loads(Path(name).read_text())
 
 def panics(data):
-    text=Path(data['output']).read_text()
+    assert data['passed'] and data['exit']==(101 if data['failed'] else 0),data
+    assert not data['errors'] and bool(data['targets_failed'])==bool(data['failed']),data
+    if not data['failed']:
+        assert not data['failed_tests']
+        return {}
+    import gzip
+    log=Path(data['output'])
+    text=gzip.open(log,'rt').read() if log.suffix=='.gz' else log.read_text()
     # Logs use tokens for workspaces. Normalize just the temporary root
     # before a random .tmp component. Keep the relative path and message.
     text=re.sub(r'\$(?:CARGO_TARGET_DIR|LANE_ROOT/scratch/[^"\s]+)/viewport/(?=\.tmp[a-zA-Z0-9]+/)', '$WORK/', text)
@@ -36,8 +43,8 @@ def peer_inputs():
     measured[str(adapter)]=hashlib.sha256(adapter.read_bytes()).hexdigest()
     return measured
 
-def main():
-    evidence=load('evidence.json')
+def main(evidence=None):
+    if evidence is None: evidence=load('evidence.json')
     audit=load('oracle/audit.json')
     stock=load('oracle/stock-failures.json')
     body='\n'.join(Path(p).read_text() for p in Path('order').read_text().splitlines())
@@ -45,11 +52,16 @@ def main():
     assert sha==evidence['rung1']['sha256']==audit['sha256']==load('oracle/refusal-faults.json')['sha256']
     assert evidence['compiler_pin']==audit['compiler']==os.environ['K_PIN']
     assert evidence['rust_pin']==os.environ['EXACT3_PIN']
-    assert stock['all_ran'] and stock['cases']==stock['failed']
+    assert stock==evidence['rung2']['stock']['web']
+    assert audit==evidence['rung2']['audit']
     report=dict(sha256=sha,peers=peer_inputs(),compiler=audit['compiler'],rust=evidence['rust_pin'])
     for suite,reference in [('exact-web-routes-check',evidence['rung2']['stock']['routes']),
-                            ('exact-static-web',stock)]:
-        actual=panics(evidence['rung3'][suite])
+                            ('exact-static-web',stock),
+                            ('capture',evidence['rung2']['stock']['viewport'])]:
+        result=evidence['rung2']['capture'] if suite=='capture' else evidence['rung3'][suite]
+        assert result['command']==reference['command']
+        assert all(result[k]==reference[k] for k in ['passed','failed','ignored','targets_failed']),(suite,result,reference)
+        actual=panics(result)
         expected=panics(reference)
         report[suite]=dict(stock=len(expected),linked=len(actual),different=[
             k for k in sorted(set(actual)|set(expected)) if actual.get(k)!=expected.get(k)])
@@ -60,11 +72,11 @@ def main():
     from recheck import table,key
     equivalent={key(r) for r in table(Path('mutation-survivors.tsv')) if r['reason'].strip()}
     report['sample']['survived']=[key(r) for r in sample if r['result']=='SURVIVED']
-    assert len(sample)==3*len(Path('seams.order').read_text().splitlines()) and all(r['result']=='refused' or
+    assert len(sample)==3*len(Path('round2.order').read_text().splitlines()) and all(r['result']=='refused' or
         (r['result']=='SURVIVED' and key(r) in equivalent) for r in sample)
     assert all(t[-1] in ('refused','equivalent') for t in audit['retested'])
     assert len(audit['historical_review']['review'])==10 and all(r[-1]=='refused' for r in audit['historical_review']['review'])
     Path('oracle/comparison.json').write_text(json.dumps(report,indent=2)+'\n')
-    assert not any(report[k]['different'] for k in report if k.startswith('exact-')),report
+    assert not any(report[k]['different'] for k in report if k.startswith('exact-') or k=='capture'),report
 
 if __name__=='__main__': main()

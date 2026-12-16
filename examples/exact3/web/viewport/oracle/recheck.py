@@ -13,7 +13,7 @@ def key(row):
 
 def tests():
     return '\n'.join(Path(p).read_text() for p in [
-        'oracle/seam_tests.lsrk','oracle/audit_limits.lsrk','oracle/private.lsrk','oracle/limits.lsrk',
+        'oracle/parts_tests.lsrk','oracle/seam_tests.lsrk','oracle/audit_limits.lsrk','oracle/private.lsrk','oracle/limits.lsrk',
         'repro/list_inputs.lsrk','repro/row_inputs.lsrk','repro/pointer_style.lsrk'])
 
 def replay(work,files):
@@ -24,8 +24,13 @@ def replay(work,files):
     stage(work)
     units={p:Path(p).read_text() for p in Path('order').read_text().splitlines()}
     from pressure import limited
+    from fingerprint import digest
+    base=Path('oracle/audit/round2')
+    inputs=digest(work,tests())
+    assert inputs==(base/'inputs.sha256').read_text().strip(),inputs
+    boundary=tests()+'\n'+Path('oracle/round2_regressions.lsrk').read_text()+'\n'
     def extra_for(parts):
-        return tests()+limited(parts['pointer.lsrk'])
+        return boundary+limited(parts['pointer.lsrk'])
     extra=extra_for(units)
     src=work/'edges.lsrk'
     wasm=work/'edges.wasm'
@@ -37,7 +42,7 @@ def replay(work,files):
     print(result,flush=True)
     assert result['ok'] and result['passed']==extra.count('pub fn test_')
     assert result['arms']==['native-o3','native-asan-ubsan','pilot']
-    report=dict(compiler=os.environ['K_PIN'],sha256=hashlib.sha256(joined.encode()).hexdigest(),
+    report=dict(inputs=inputs,compiler=os.environ['K_PIN'],sha256=hashlib.sha256(joined.encode()).hexdigest(),
                 tests_sha256=hashlib.sha256(extra.encode()).hexdigest(),private=result['passed'],
                 arms=result['arms'],trials={},retested=[])
     def run(parts,strict=False):
@@ -52,8 +57,7 @@ def replay(work,files):
     report['wasm']=run(units)
     assert report['wasm']
     equivalent={key(r) for r in table(Path('mutation-survivors.tsv')) if r['reason'].strip()}
-    for f in files or Path('seams.order').read_text().splitlines():
-        base=Path('oracle/audit/seams')
+    for f in files or Path('round2.order').read_text().splitlines():
         faults=table(base/(f+'.tsv'))
         repeat=base/'repeat'/(f+'.tsv')
         if repeat.exists():
@@ -85,9 +89,9 @@ def replay(work,files):
                 report['retested'].append(entry)
             assert matched,row
     if not files:
-        previous=json.loads(Path('oracle/audit/335a4d45.json').read_text())
-        assert all(f not in report['trials'] for f,*_ in previous['review'])
-        report['historical_review']={'compiler':previous['compiler'],'review':previous['review']}
+        previous=json.loads(Path('oracle/audit/seams/audit.json').read_text())
+        report['historical_review']=previous['historical_review']
+        report['seams_review']={'compiler':previous['compiler'],'trials':previous['trials']}
         Path('oracle/audit.json').write_text(json.dumps(report,indent=2)+'\n')
     assert all(t[-1]!='miss' for t in report['retested'])
     return report
