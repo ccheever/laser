@@ -223,3 +223,28 @@ The exchange reader takes a single slice and the shared packet offsets
 are u32. No measurement establishes parity for an individual field or
 tape larger than that interface. The three full-width contract tests
 exercise the dependent's limits, not a segmented export tape.
+
+## Clean archive gate
+
+The source gate ran from a git archive of 80834ffb71 with a new Cargo
+target and the lane variables unset. All 843 files under Forma had the
+same bytes before and after. All 103 hashed inputs matched. The archive
+ran the pinned Rust compiler and checked the K compiler identity against
+the generated bindings. The 22 base files matched snapshot 007.
+The tested host was macOS arm64. Linux execution remains unverified.
+
+The native optimized, sanitizer, Pilot and Wasm arms each passed 84
+tests across 1,303 observations. The gate rejected 103 targeted faults.
+The reduced K graph had 2,927 approved sites and 1,792 residual sites
+on each production target. Wasm replay had 3,762 and 1,931 respectively.
+The integrated graph had 12,928 and 13,216, matching the separate
+Rust-free builds for native and Wasm.
+
+Both stock and integrated passed the same 279 Forma and 205
+contract-lower tests by name. The three ignored operand tests also
+passed separately in both workspaces. The unchanged suites returned
+from 71 export bindings. The digest and malformed baseline probes
+brought the direct total to 73. All seven public entry substitutions
+were refused and all seven altered K returns changed the observable
+output. The three assigned integration files were unchanged in both
+workspaces. Together they supplied 42 cases.
