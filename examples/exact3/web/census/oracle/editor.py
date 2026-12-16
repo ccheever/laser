@@ -41,7 +41,7 @@ if __name__ == '__main__':
     import shlex
     import subprocess
     from controls import scrub
-    work = Path(os.environ['CARGO_TARGET_DIR'])/'census'
+    work = Path(os.environ['TMPDIR']).resolve().parent
     stage = {'commands':[]}
 
     def run(*args,**kw):

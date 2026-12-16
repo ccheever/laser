@@ -1,0 +1,90 @@
+// A snapshot must survive a round trip with both high link halves,
+// the cache orientation, and the sign bit of each floating value.
+fn p3_tb_snapshot() -> bool:
+	facets fuel
+	var words: FixedArray[u64, 25]=fixed_new()
+	var destination: FixedArray[u64, 25]=fixed_new()
+	for j in 0..<25: words[j]=0x80000000+as_u64(j)
+	words[6]=0xfffffffffffffffe
+	words[7]=0xffffffffffffffff
+	words[8]=0x100000000
+	words[17]=0x100000001
+	words[18]=0x100000002
+	words[19]=0x100000003
+	words[22]=0x100000004
+	words[23]=0x100000005
+	words[24]=0x100000006
+	let slot=p3_receive_slot(words.as_slice())
+	if slot.first!=0x100000004 or slot.second!=0x100000005 or slot.leaf!=0x100000006: return false
+	if slot.even.parent!=0xfffffffffffffffe or slot.odd.right!=0x100000003: return false
+	if p3_send_slot(row: slot, edit dst: destination.as_mut_slice().take_mut(24)): return false
+	if p3_node_send(row: slot.odd, at: 15, edit dst: destination.as_mut_slice()): return false
+	if p3_node_send(row: slot.odd, at: 26, edit dst: destination.as_mut_slice()): return false
+	if not p3_send_slot(row: slot, edit dst: destination.as_mut_slice()): return false
+	for j in 0..<25:
+		if words[j]!=destination[j]: return false
+	let block=p3_block_receive(words.as_slice())
+	for k in 0..<17:
+		if p3_cache_pick(block:, offset: as_u64(k))!=words[k]: return false
+	let tree=P3Tree(root: 0x100000008, nodes: 0x100000009, free: 0x100000007, slots: 0xfffffffd, moved: 7, pairs: 0x100000006, listed: true, partial: 47, visits: 0x100000005)
+	if p3_tree_snapshot(t: tree, edit dst: destination.as_mut_slice().take_mut(8)): return false
+	if not p3_tree_snapshot(t: tree, edit dst: destination.as_mut_slice().take_mut(9)): return false
+	let copy=p3_tree_restore(destination.as_slice().take(9))
+	if copy.root!=tree.root or copy.nodes!=tree.nodes or copy.free!=tree.free: return false
+	if copy.slots!=tree.slots or copy.moved!=tree.moved or copy.pairs!=tree.pairs: return false
+	if not copy.listed or copy.partial!=tree.partial or copy.visits!=tree.visits: return false
+	if not p3_tree_snapshot(t: p3_tree_empty(), edit dst: destination.as_mut_slice()): return false
+	return not p3_tree_restore(destination.as_slice()).listed
+
+fn p3_tb_points(d: Slice[u8]) -> u32:
+	facets fuel
+	var points: FixedArray[u32, 15]=fixed_new()
+	let size=3*p3_tb_read(d:, i: 1)
+	if size>points.len: return 255
+	for j in 0..<size: points[j]=p3_tb_read(d:, i: 3+j)
+	let result=p3_broad_bounds(points: points.as_slice().take(size), radius: p3_bt_f(d:, i: 2))
+	if not p3_tb_box(d:, i: 3+size, a: result): return 256
+	return 0
+
+fn p3_tb_endpoint(d: Slice[u8]) -> u32:
+	var body=p3_bt_input(d)
+	let present=p3_tb_read(d:, i: 60)!=0
+	body.active=p3_tb_read(d:, i: 61)
+	let dx=p3_bt_f(d:, i: 62)
+	let zero=gm_v3_zero()
+	let axis=gm_v3_x()
+	body.target=GMPose(t: gm_v3_scale(a: axis, k: dx), q: gm_identity(), s: gm_v3_one())
+	body.prescribed_linear=gm_v3_scale(a: axis, k: p3_bt_f(d:, i: 63))
+	body.endpoint_moves=false
+	var turn=body.state
+	turn.rate=gm_v3_scale(a: axis, k: p3_bt_f(d:, i: 64))
+	body.state=turn
+	let frame=P3ConvexFrame(tag: 2, radius: 0.0, half: gm_v3_splat(0.25), centre: zero, x: axis, y: gm_v3_y(), z: gm_v3_z())
+	var store: FixedArray[u32, 1]=fixed_new()
+	if not p3_tb_check_travel(f: body, frame:, s: store.as_slice().take(0)): return 258
+	let moved=p3_endpoint_moves(f: body, frame:, placed: frame, s: store.as_slice().take(0), present:)
+	if moved!=(p3_tb_read(d:, i: 65)!=0): return 257
+	return 0
+
+// Check where overflow was observed. The public status alone cannot
+// distinguish a rejected displacement from a later nonfinite union.
+fn p3_tb_check_travel(f: P3BodyFrame, frame: P3ConvexFrame, s: Slice[u32]) -> bool:
+	let zero=gm_v3_zero()
+	let max=gm_v3_splat(f32_from_bits(0x7f7fffff))
+	let start=P3Box(lo: zero, hi: gm_v3_one())
+	var row=f
+	row.motion=2
+	row.active=0
+	row.wake=true
+	row.gravity_scale=1.0
+	row.force=zero
+	row.torque=zero
+	row.v=zero
+	let bad_g=p3_travel_box(b: p3_body_unwrap(row), g: max, dt: 2.0, start:)
+	if bad_g.status!=1 or not gm_v3_eq(a: bad_g.area.hi, b: start.hi) or not gm_v3_eq(a: bad_g.area.lo, b: start.lo): return false
+	row.v=max
+	let bad_v=p3_travel_box(b: p3_body_unwrap(row), g: zero, dt: 2.0, start:)
+	if bad_v.status!=1 or not gm_v3_eq(a: bad_v.area.hi, b: start.hi) or not gm_v3_eq(a: bad_v.area.lo, b: start.lo): return false
+	row.p=max
+	let end=p3_predict(f: row, frame:, placed: frame, s:, present: false, dt: 1.0, slop: 0.0, g: zero)
+	return end.status==1 and gm_finite3(end.area.lo) and not gm_finite3(end.area.hi)

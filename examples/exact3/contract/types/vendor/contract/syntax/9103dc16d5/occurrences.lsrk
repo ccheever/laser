@@ -1,0 +1,58 @@
+// Each source owns a dense one-based occurrence table. A parenthesized
+// expression can replace its earlier range without changing identity.
+// The interpolation parser shares the table until it commits or fails.
+pub record CsOccurrenceTable:
+  count: u32
+  mark: u32
+
+// Store span coordinates by value since token IDs inside an interpolation
+// become invalid when the subparser releases its lexer rows.
+pub record CsExpressionExtent:
+  first_line: u32
+  first_col: u32
+  first_end: u32
+  first_source: u32
+  first_id: u32
+  last_line: u32
+  last_col: u32
+  last_end: u32
+  last_source: u32
+  last_id: u32
+
+pub fn cs_occurrences(count, mark: u32) -> CsOccurrenceTable:
+  requires mark<=count
+  return CsOccurrenceTable(count:, mark:)
+
+pub fn cs_occurrence_close(edit table: CsOccurrenceTable, keep: bool) -> u32:
+  requires table.mark<=table.count
+  if not keep: table.count=table.mark
+  return table.count
+
+pub fn cs_occurrence_read(src: Slice[u32], id: u32) -> CsExpressionExtent:
+  requires id>0 and id*10<=src.len
+  let i=(id-1)*10
+  return CsExpressionExtent(first_line: src[i], first_col: src[i+1], first_end: src[i+2], first_source: src[i+3], first_id: src[i+4], last_line: src[i+5], last_col: src[i+6], last_end: src[i+7], last_source: src[i+8], last_id: src[i+9])
+
+// Zero asks for a fresh ID. On failure neither the published length
+// nor an existing range changes. The spare tail belongs to the caller.
+pub fn cs_occurrence_write(edit table: CsOccurrenceTable, edit dst: Slice[u32], prior: u32, pair: CsExpressionExtent) -> u32:
+  requires table.mark<=table.count
+  let count=table.count
+  if count>dst.len/10 or prior>count: return 0
+  var id=prior
+  if id==0:
+    if count==dst.len/10: return 0
+    id=count+1
+    table.count=id
+  let i=(id-1)*10
+  dst[i]=pair.first_line
+  dst[i+1]=pair.first_col
+  dst[i+2]=pair.first_end
+  dst[i+3]=pair.first_source
+  dst[i+4]=pair.first_id
+  dst[i+5]=pair.last_line
+  dst[i+6]=pair.last_col
+  dst[i+7]=pair.last_end
+  dst[i+8]=pair.last_source
+  dst[i+9]=pair.last_id
+  return id

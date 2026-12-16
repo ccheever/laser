@@ -236,6 +236,10 @@ def group_result(name, code, evidence):
             reason = report.get('rung3')
             detail = f' ({reason})' if isinstance(reason, str) else ''
             raise ValueError(f'{name} evidence has no rung results{detail}')
+        if name == 'windows':
+            import group_sweeps
+            group_sweeps.verify_windows_report(report)
+            info['sweep'] = 'verified existing report with sampling.sample(rerun=False)'
         failed = report.get('passed') is False or any(
             isinstance(r, dict) and r.get('passed') is False for r in report['rungs'].values())
         info['passed'] = code == 0 and not failed
@@ -269,6 +273,16 @@ def group_checks(c, groups, result):
         evidence.unlink(missing_ok=True)
         log = c.scratch / (name + '-check.log')
         cmd = ['bash', 'check.sh']
+        if name == 'windows':
+            import group_sweeps
+            try:
+                group_sweeps.stage_windows(path)
+            except (AssertionError, OSError, ValueError) as error:
+                result[name] = dict(passed=False, error=str(error))
+                print(name, error, flush=True)
+                continue
+        if name == 'native':
+            cmd = [sys.executable, '-B', '../oracle/group_sweeps.py', 'native']
         env = dict(os.environ, PYTHONDONTWRITEBYTECODE='1', CE_BASE_SNAPSHOTS=str(snapshots))
         if os.getenv('LANE_ROOT'):
             env['BASH_ENV'] = str(Path(os.environ['LANE_ROOT']) / 'lane-env.sh')
@@ -282,6 +296,8 @@ def group_checks(c, groups, result):
             run = subprocess.run(cmd, cwd=path / name, stdout=stream, stderr=subprocess.STDOUT,
                                  env=env, pass_fds=(lock.fileno(),))
         info = group_result(name, run.returncode, evidence)
+        if name == 'native':
+            info['command'] = 'cd native && python3 -B ../oracle/group_sweeps.py native'
         if not info['passed']:
             tail = log.read_text(errors='replace')[-2500:]
             if 'error' in info:

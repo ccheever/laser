@@ -11,9 +11,16 @@ pub fn and_mid(lo, hi: u64) -> u64:
 @export_abi
 pub fn and_step(edit bounds:Slice[u64], x, pointer:f32) -> bool:
 	if bounds.len<2 or bounds[0]>=bounds[1]: return false
-	let m=and_mid(lo:bounds[0],hi:bounds[1])
-	if x<pointer: bounds[0]=m+1
-	else: bounds[1]=m
+	// Pinned Rust partition_point retains the midpoint on a true probe.
+	// Either way, keep ceil(size/2) candidates until the final comparison.
+	let size=bounds[1]-bounds[0]
+	let advance=x<pointer
+	if size==1:
+		if advance: bounds[0]=bounds[1]
+		else: bounds[1]=bounds[0]
+	else:
+		if advance: bounds[0]=and_mid(lo:bounds[0],hi:bounds[1])
+		else: bounds[1]=bounds[1]-size/2
 	return true
 
 @export_abi
@@ -31,7 +38,7 @@ pub fn and_scrub(xs: Slice[u32], pointer: f32) -> u32:
 	if xs.len==0 or not and_finite(pointer): return 4294967295
 	var bounds:FixedArray[u64,2]=fixed_new()
 	bounds[1]=as_u64(xs.len)
-	for j in 0..<32:
+	for j in 0..<33:
 		if bounds[0]==bounds[1]: break
 		let m=and_mid(lo:bounds[0],hi:bounds[1])
 		if m>=as_u64(xs.len): return 4294967295

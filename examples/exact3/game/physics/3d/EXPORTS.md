@@ -321,6 +321,40 @@ is still responsible for topology and finite vertex checks.
 | `p3_mesh_cluster_root(view, words, cluster)` | Borrow the same store with a valid view. Return the root word offset or the store length. |
 | `p3_mesh_incident_at(view, words, vertex, position)` | Borrow a valid view. Return the triangle ordinal or 0xffffffff outside the incident list. |
 
+### Source patches, batch views and wide offsets
+
+Import the following operations from `shared/source_views.lsrk`.
+The existing `P3MeshView` and `P3ShapeSpan` records keep their
+original definitions. The shape owner retains the directory and
+the sealed words during every read.
+
+* `p3_source_open(words, ordinal, start, length, visible)` checks
+  the full source footprint including every ghost. The one visible
+  cluster has `2 * visible - 1` nodes. Incident triangles still
+  index the full table. A zero length signals refusal.
+* `p3_mesh_batch(words, spans, hulls, edit dst)` takes a validated
+  contiguous Shapes3D directory. It reads the mesh suffix in ordinal
+  order once and checks each cluster's root and end. On success it
+  writes all views and returns the mesh count. On refusal it returns
+  u32::MAX and leaves the destination unchanged. Use the source
+  constructor separately for temporary patches.
+* `p3_seal_offsets(vertices, faces)` returns `P3SealOffsets`. The
+  five u64 positions are relative word offsets of triangle indices,
+  incidence, clusters, nodes and the exclusive end. Vertices start
+  at word 11. The normal and neighbor triples follow the triangle
+  triples in two more arrays. Each occupies three words per face.
+* `p3_seal_window(extent, index, need)` checks the entire request
+  before returning its first contiguous span. `P3SealWindow` has
+  a u64 segment number and a u32 offset and count. Directory entries
+  use an absolute u64 start and length. Check the start against
+  the store extent and the length against the remaining extent
+  before adding a relative position. Use 1,048,576 elements per
+  segment except the final segment. Use words for seals and bytes
+  for serialized input. Advance by the returned count and request
+  the remainder on the next segment. A nonempty request returning
+  zero is invalid. This API specifies addressing. The full segmented
+  seal writer and byte decoder still need implementation.
+
 ## Overlap delivery and caching
 
 Import `P3Overlap` and the operations from `shared/overlaps.lsrk`.

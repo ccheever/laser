@@ -1,0 +1,23 @@
+fn lo_cli_trial(text: Slice[u8], size, capacity, total, room: u32, first, second: u64, checked: bool) -> u32:
+	facets no_gc, fuel
+	var data: FixedArray[u64, 8]=fixed_new()
+	var slots: FixedArray[u32, 3]=fixed_new()
+	var costs: FixedArray[u64, 6]=fixed_new()
+	var dst: FixedArray[u64, 12]=fixed_new()
+	data[0]=first
+	data[1]=0xffffffffffffffff
+	data[4]=second
+	data[5]=1
+	return lo_cli_rank(text:, rows: data.as_slice().take(size), checked:, edit slots: slots.as_mut_slice().take_mut(capacity), edit totals: costs.as_mut_slice().take_mut(total), edit dst: dst.as_mut_slice().take_mut(room))
+
+pub fn test_lo_cli_rank_limits() -> bool:
+	facets no_gc, fuel
+	if lo_cli_trial(text: b"", size: 8, capacity: 2, total: 6, room: 12, first: 0, second: 0, checked: true)!=5: return false
+	if lo_cli_trial(text: b"", size: 8, capacity: 2, total: 6, room: 12, first: 0, second: 0, checked: false)!=1: return false
+	if lo_cli_trial(text: b"", size: 7, capacity: 2, total: 6, room: 12, first: 0, second: 0, checked: false)!=4: return false
+	if lo_cli_trial(text: b"", size: 8, capacity: 1, total: 6, room: 12, first: 0, second: 0, checked: false)!=4: return false
+	if lo_cli_trial(text: b"", size: 8, capacity: 2, total: 5, room: 12, first: 0, second: 0, checked: false)!=4: return false
+	if lo_cli_trial(text: b"", size: 8, capacity: 2, total: 6, room: 11, first: 0, second: 0, checked: false)!=4: return false
+	if lo_cli_trial(text: b"x", size: 8, capacity: 2, total: 6, room: 12, first: 2, second: 0, checked: false)!=4: return false
+	if lo_cli_trial(text: b"\xff", size: 8, capacity: 2, total: 6, room: 12, first: 1, second: 0, checked: false)!=4: return false
+	return lo_cli_trial(text: b"x", size: 8, capacity: 2, total: 6, room: 12, first: 0xffffffff00000000, second: 0, checked: false)==4

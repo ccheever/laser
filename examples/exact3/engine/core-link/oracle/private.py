@@ -1,6 +1,18 @@
 """Access private Rust reference functions without replacing their bodies."""
 def access(copy,mixed=False):
+    if mixed:
+        with (copy/'lib.rs').open('a') as f:
+            print('pub use bridge::eval_font_ops; pub fn loan_size(n:usize)->usize{bridge::larger(n)}',file=f)
     if not mixed:
+        # Expose the stock early-return boundary separately. It decides
+        # whether this input ever reaches the partial K border reduction.
+        predicates=copy/'predicates.rs'
+        source=predicates.read_text()
+        prefix=source[source.index("pub fn plan_uses_colour_roles("):source.index("    // Evaluate each border side")]
+        with predicates.open('a') as f:
+            print(prefix.replace("fn plan_uses_colour_roles(","fn early_roles(")+"    false\n}",file=f)
+        with (copy/'lib.rs').open('a') as f:
+            print('pub use predicates::early_roles;',file=f)
         with (copy/'lib.rs').open('a') as f:
             print('\npub use grid::canonical; pub fn units(n:f32,s:f64)->Option<i32>{style::oracle_units(n,s)}',file=f)
     for name,accessor in {

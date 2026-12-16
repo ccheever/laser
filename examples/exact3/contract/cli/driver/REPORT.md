@@ -13,7 +13,7 @@ with the pinned K compiler 3214567e. No source file is complete.
 | Rung 4 | 0 | 0 | Reserved for review |
 
 The line counts identify the rows of origin. They do not measure
-translated code. The 615 implementation lines in ten K files own
+translated code. The 734 implementation lines in eleven K files own
 dispatch and refusal decisions, warning and diagnostic rendering,
 launch selection, property and snapshot sequencing, six fact families,
 trap parsing and resource publication rules. coverage.csv gives the
@@ -31,22 +31,42 @@ the controls. evidence.json contains the run commands, counts, failed
 names, target exits and output excerpts. The scratch logs are in
 CARGO_TARGET_DIR/driver.
 
+## Rust work that moved into K
+
+No coverage row advanced. Six files remain partial, one test file is
+replayed and one is untouched. Each row is held at its previous rung.
+
+* lib.rs now derives read and lowering history from a single producer
+  reply. K ranks the packed warning text and stores the stable order
+  in the shared arena, including the web publication path.
+* properties.rs now decodes launch metadata into a typed arena once
+  per file. K selects indices across all tests and handles a failed
+  canonicalization without a second adapter call to repair history.
+* testing.rs now classifies a whole producer batch, collects the
+  retained rows in the shared diagnostic arena and emits warning
+  order, conversion tags and the first refusal in one call.
+
 ## Checks
 
-* 60 Rust vectors and 82 total replay cases on each of native O3,
-  native ASan and UBSan, Pilot and Wasm. The adapted Rust producer
+* 60 fixed Rust vectors and 88 tests on each of native O3, native
+  ASan and UBSan, Pilot and Wasm. The adapted Rust producer
   reproduced all 60 rows, including plan digests.
-* Both libraries recorded 759 approved and 478 residual Lean sites.
-  The Wasm test build recorded 1,544 approved and 561 residual sites.
-* 1,000,000 seeded native warning cases. The ten mutation sweeps
-  refused 392 of 400 changes. mutation-survivors.tsv explains the five
-  warning and three compile equivalences.
-* The extra binding probes detected 35 of 35 individual return changes
-  in one instrumented build. They do not perform the separate original
-  Rust body rebuilds required to claim full bypass coverage.
-* Seven paired samples of 100,000 web_only_line calls had median
-  elapsed times of 10.52 ms for Rust and 16.18 ms for K. The combined
-  peak RSS was 1,785,856 bytes. The sample does not measure compilation.
+* Both libraries recorded 814 approved and 480 residual Lean sites.
+  The Wasm test build recorded 1,788 approved and 572 residual sites.
+* 1,000,000 iterations of each native generator. They cover warnings,
+  launch batches, standalone root refusals, snapshots, import errors,
+  displays, resource fields and journal sites. See research.md for
+  the input distributions and the separate journal oracle.
+* The ten sweeps refused 394/400 changes. The five warning and one
+  compile equivalences are in mutation-survivors.tsv. Each sweep
+  records the pin and a digest. The step declaration is included
+  with the properties implementation.
+* The controls detected 36/36 changed returns and 39/39 original-body
+  substitutions. They establish that the tested calls affect the
+  results. Unchanged Rust providers remain outside these controls.
+* Seven pairs of 100,000 web_only_line calls had median elapsed
+  times of 10.58 ms for Rust and 16.03 ms for K. The paired peak RSS
+  was 1,785,856 bytes. Only warning formatting was timed here.
 
 ## Remaining work by file
 
@@ -65,30 +85,38 @@ The next join needs the loaded graph and checked plan with independent
 diagnostic and warning stores. An empty refusal must remain distinct
 from a successful plan. NOTES.md describes the exact shared operation.
 
+See BLOCKERS.md and repro/ for one minimal missing call per row and
+the number of affected lines. All eight dependency probes reproduced
+LSR0102 against the final join. A separate Wasm probe reproduced
+the public arena export restriction. The driver uses slice exports.
+Aggregate host loans must fit the u32 ABI. A conversion or allocation
+failure at that boundary is still a limitation.
+
 ## Suite outcome
 
-The unmodified reference and adapted library each reported 1,792
-contract passes, 84 named failures and one ignored case. Both hit
-`fatal runtime error: stack overflow, aborting` in the it target.
-The seven failed targets were compile_cost, it, llp1248_wave1, pages,
-ported, preflight and vnext. Neither run completed the full it suite.
-Both passed all 19 exact-agent-mcp tests and both passed the separate
-profile_duo run. No failure names were added or removed.
+| Build | Contract passed | Failed | Ignored | Dependent passed | Exit |
+|---|---:|---:|---:|---:|---:|
+| stock | 1,792 | 84 | 1 | 19 | 101 |
+| adapter | 1,792 | 84 | 1 | 19 | 101 |
 
-The final compile_cost runs reported the following errors.
+Both runs aborted in the it target with a stack overflow. Neither
+completed the entire integration suite. Both passed all 19
+exact-agent-mcp cases and the separate profile_duo test.
 
-    stock    apps/notes/app.contract: 33887035 instructions exceed 33762858; reduce compile work
-    adapter  apps/notes/app.contract: 33878604 instructions exceed 33762858; reduce compile work
+The final ./check.sh comparison passed with the same failed test
+names and targets. Both underlying suites exited 101.
 
-The other completed failing targets include a module declaration
-refusal, a changed wire digest, ported-entry refusals, a missing file
-and unsupported style and format-7 constructs. The it abort left only
-the failure names for that target. See evidence.json for the exact
-available output excerpts. An earlier attempt using exact-session-verify
-reported `path must be shorter than SUN_LEN`. The earlier adapter's
-empty-refusal panic and its repair are documented in research.md.
+The notes fixture reported the following instruction counts.
 
-The final ./check.sh comparison exited 0. npm run check passed,
-including 22 cap regression tests and the issue and reference checks.
-All eight row counts match the pinned Rust files. The source tree
-changes are confined to the driver group.
+    stock    apps/notes/app.contract: 33927804 instructions exceed 33762858; reduce compile work
+    adapter  apps/notes/app.contract: 33776036 instructions exceed 33762858; reduce compile work
+
+The earlier baseline had one extra adapted compile_cost failure.
+The property run had a stock-only rollback failure. Both are recorded
+in research.md. Failed target names, test names, and available excerpts
+are in evidence.json. The earlier exact-session-verify attempt hit
+`path must be shorter than SUN_LEN` in the scratch tree.
+
+npm run check passed, including 22 cap regression tests, issue
+format and LLP reference checks. All eight row counts match the pin.
+Changes in the Laser checkout are confined to the driver group.

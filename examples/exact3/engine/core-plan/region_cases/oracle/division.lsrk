@@ -23,3 +23,29 @@ fn cp_region_cases_division(data: Slice[u8]) -> u32:
 			if row.last_pc!=record.read_u64_le(84+i*16): return 5
 		pos+=108+size
 	return 0
+
+// Direct host writes can leave non-finite pending bits in a valid arena.
+fn cp_region_cases_pending(expected: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var roots: Arena[CpSessionNumber]=arena_new(0)
+	var data: FixedArray[u64,2]=fixed_new()
+	var msg: FixedArray[u64,1]=fixed_new()
+	if cp_session_roots(edit roots:, initial: data.as_slice().take(0))!=expected.read_u32_le(0): return 1
+	if roots.len!=expected.read_u32_le(4): return 2
+	if cp_session_roots(edit roots:, initial: data.as_slice())!=expected.read_u32_le(8): return 3
+	var first=roots.at(0)
+	first.last_pc=42
+	roots[0]=first
+	data[0]=1
+	data[1]=0x7ff0000000000000
+	if cp_session_writes(edit roots:, direct: true, args: data.as_slice(), edit msg: msg.as_mut_slice())!=expected.read_u32_le(12): return 4
+	if cp_session_stage(edit roots:, action: true, edit msg: msg.as_mut_slice())!=expected.read_u32_le(16): return 5
+	if msg[0]!=expected.read_u64_le(20): return 6
+	if roots.at(1).value!=expected.read_u64_le(28): return 7
+	if roots.at(1).has_pending!=(expected[36]!=0): return 8
+	if roots.at(0).last_pc!=expected.read_u64_le(37): return 9
+	data[1]=0x7fefffffffffffff
+	if cp_session_writes(edit roots:, direct: true, args: data.as_slice(), edit msg: msg.as_mut_slice())!=expected.read_u32_le(45): return 10
+	if cp_session_stage(edit roots:, action: true, edit msg: msg.as_mut_slice())!=expected.read_u32_le(49): return 11
+	if roots.at(1).candidate!=expected.read_u64_le(53): return 12
+	return 0

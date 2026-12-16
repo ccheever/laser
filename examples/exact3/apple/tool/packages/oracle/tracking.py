@@ -17,9 +17,23 @@ def instrument(i):
     root.mkdir()
     os.environ['AT_PACKAGES_RETURNS']=str(root)
     text=(i.work/'abi/packages.rs').read_text()
+    challenge=i.work/'challenged'
+    challenge.unlink(missing_ok=True)
+    text=text.replace("pub mod ffi {", """pub mod ffi {
+    #[cfg(test)]
+    std::thread_local! {pub static CHALLENGE:std::cell::Cell<&'static str>=const {std::cell::Cell::new("")};}
+    """,1)
     pattern=r'(?ms)^pub fn (at_\w+)\([^\n]+?\{.*?^    LaserError::from_status\(st\)\?;'
     def trace(match):
-        return match.group(0)+'''
+        marker=""
+        if match[1] in {"at_packages_route_source","at_packages_url_schemes","at_packages_pump",
+                         "at_packages_registry","at_packages_views","at_packages_adapter"}:
+            offset=4 if match[1]=="at_packages_url_schemes" else 0
+            marker=f"""
+    #[cfg(test)]
+    if out_ret>{offset} && CHALLENGE.with(|s|s.get()=="{match[1]}") {{ dst[{offset}]^=1; }}
+    """
+        return match.group(0)+marker+'''
     static FIRST: std::sync::Once = std::sync::Once::new();
     FIRST.call_once(|| {
         if let Some(dir)=std::env::var_os("AT_PACKAGES_RETURNS"){
@@ -29,6 +43,7 @@ def instrument(i):
     traced=re.sub(pattern,trace,text)
     assert traced!=text
     (i.work/'traced.rs').write_text(traced)
+    shutil.copyfile('oracle/challenge.rs',i.work/'challenge.rs')
 
 def verify(i):
     # Pin the production portions of the installed modules. A forwarding
@@ -54,4 +69,8 @@ def verify(i):
     missed=names-seen
     print('Observed',len(seen),'ABI returns; unobserved:',sorted(missed),flush=True)
     assert not missed,sorted(missed)
-    return dict(observed=sorted(seen),required=sorted(names),skipped_calls_rejected=skipped,rust_bodies_rejected=checked)
+    challenged=(i.work/'challenged').read_text().splitlines()
+    assert len(set(challenged))==6 and set(challenged)<=seen
+    import returns
+    controls=returns.verify(i.work,names)
+    return dict(binding_controls=controls,challenged=challenged,observed=sorted(seen),required=sorted(names),skipped_calls_rejected=skipped,rust_bodies_rejected=checked)

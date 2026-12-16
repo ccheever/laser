@@ -5,6 +5,22 @@
   "passed": true,
   "rungs": {
     "1": {
+      "srgb": {
+        "commands": [
+          "laser verify srgb.lsrk --lean --target=native64 --json",
+          "laser build srgb.lsrk --lean --target=native64 --release --emit-abi abi --static-lib abi/libsrgb.a",
+          "laser verify srgb.lsrk --lean --target=wasm32 --json",
+          "laser build srgb.lsrk --lean --target=wasm32 --release -o srgb.wasm"
+        ],
+        "native64": {
+          "approved": 227,
+          "residual": 123
+        },
+        "wasm32": {
+          "approved": 227,
+          "residual": 123
+        }
+      },
       "combined": {
         "commands": [
           "laser verify combined.lsrk --lean --target=native64 --json",
@@ -13,13 +29,42 @@
           "laser build combined.lsrk --lean --target=wasm32 --release -o combined.wasm"
         ],
         "native64": {
-          "approved": 14662,
-          "residual": 9287
+          "approved": 15130,
+          "residual": 9444
         },
         "wasm32": {
-          "approved": 14662,
-          "residual": 9287
+          "approved": 15130,
+          "residual": 9444
         }
+      }
+    },
+    "2": {
+      "srgb": {
+        "commands": [
+          "laser test srgb_test.lsrk",
+          "repeat for each source mutation",
+          "laser build srgb_test.lsrk --lean --target=wasm32 --release -o srgb_test.wasm",
+          "node oracle/wasm_test.js srgb_test.wasm",
+          "cargo run --manifest-path oracle/srgb/Cargo.toml --quiet --release --offline --locked",
+          "node oracle/srgb/table.js srgb.wasm"
+        ],
+        "tests": 8,
+        "arms": [
+          "Native -O3",
+          "forced ASan/UBSan",
+          "Pilot"
+        ],
+        "refused": [
+          "transfer breakpoint",
+          "linear slope",
+          "power exponent"
+        ],
+        "wasm_tests": 8,
+        "channels": 256,
+        "powf_inputs": 245,
+        "libm_differences": 0,
+        "platform_differences": 23,
+        "platform_max_ulp": 1
       }
     }
   },
@@ -162,6 +207,14 @@
         "007"
       ],
       "projection/vendor/base/007/text.lsrk": [
+        "005",
+        "006",
+        "007"
+      ],
+      "publish/vendor/base/007/order.lsrk": [
+        "002",
+        "003",
+        "004",
         "005",
         "006",
         "007"
@@ -510,6 +563,7 @@
       "data/support/haptic.lsrk",
       "data/support/headers.lsrk",
       "data/support/fire.lsrk",
+      "publish/vendor/base/007/order.lsrk",
       "publish/vendor/scene/revision.lsrk",
       "origin/support/sources.lsrk",
       "inspect/support/unquote.lsrk",
@@ -657,10 +711,10 @@
       "projection/publication.lsrk",
       "projection/image_sizes.lsrk",
       "projection/intrinsics.lsrk",
+      "projection/candidate.lsrk",
       "projection/structure.lsrk",
       "projection/walk.lsrk",
       "projection/companion.lsrk",
-      "projection/candidate.lsrk",
       "projection/gaps.lsrk",
       "projection/ledger.lsrk",
       "projection/visits.lsrk",
@@ -692,9 +746,9 @@
       "drawing/events.lsrk",
       "origin/origin_hooks.lsrk",
       "origin/terminal_reload.lsrk",
-      "origin/terminal_companion.lsrk",
       "origin/inspection.lsrk",
       "origin/access.lsrk",
+      "origin/terminal_companion.lsrk",
       "origin/mounted.lsrk",
       "origin/catalog.lsrk",
       "origin/staging.lsrk",
@@ -708,6 +762,8 @@
       "inspect/ledger.lsrk",
       "inspect/catalog.lsrk",
       "inspect/walk.lsrk",
+      "inspect/loans.lsrk",
+      "inspect/styles.lsrk",
       "inspect/subjects.lsrk",
       "geometry/env_ops.lsrk",
       "geometry/root.lsrk",
@@ -728,17 +784,17 @@
       "borrowed_fixed_arrays": 70,
       "native": {
         "command": "laser build app.lsrk --release --lean --emit-abi abi --static-lib abi/libapp.a",
-        "log": "built 3 modules (-O3, 3/3 CAS hits, 568.56 ms, elided=286, emitted=0, cache=968516 KiB, LEAN 286/286)"
+        "log": "built 3 modules (-O3, 3/3 CAS hits, 586.30 ms, elided=286, emitted=0, cache=993718 KiB, LEAN 286/286)"
       },
       "native64": {
         "command": "laser build app.lsrk --lean --release --target=native64 --emit-abi abi --static-lib abi/libapp.a",
         "exit": 0,
-        "output": "built 3 modules (-O3, 3/3 CAS hits, 1086.49 ms, elided=286, emitted=0, cache=968516 KiB, LEAN 286/286)\n  types: CAS HIT (lsri=ba0384acd2ae.., elided=0, emitted=0)\n  read: CAS HIT (lsri=6b76f624e2c9.., elided=72, emitted=0)\n  app: CAS HIT (lsri=d2cd7d60e446.., elided=214, emitted=0)"
+        "output": "built 3 modules (-O3, 3/3 CAS hits, 492.98 ms, elided=286, emitted=0, cache=993718 KiB, LEAN 286/286)\n  types: CAS HIT (lsri=ba0384acd2ae.., elided=0, emitted=0)\n  read: CAS HIT (lsri=6b76f624e2c9.., elided=72, emitted=0)\n  app: CAS HIT (lsri=d2cd7d60e446.., elided=214, emitted=0)"
       },
       "wasm32": {
         "command": "laser build app.lsrk --lean --release --target=wasm32 -o app.wasm",
         "exit": 0,
-        "output": "built app (wasm32 freestanding, -O3, 124314 bytes, 7321.42 ms, elided=286, emitted=0, LEAN 286/286)\n  wasm: app.wasm",
+        "output": "built app (wasm32 freestanding, -O3, 124314 bytes, 2378.99 ms, elided=286, emitted=0, LEAN 286/286)\n  wasm: app.wasm",
         "tests": 70
       }
     },
@@ -755,7 +811,7 @@
       ],
       "passed": 1
     },
-    "sha256": "4bc404407539039e1377a00b3fc751cedf83b9c03f04da990cf0ec121ac9638e",
+    "sha256": "c77e2a4aed7e22d9205c426ab921984b6af5984f6d5e5eeae2303d9e5662dc3e",
     "retained": {
       "tests": 9,
       "wasm_tests": 9,
@@ -1145,5 +1201,6 @@
       "platform_changes": 0
     }
   },
-  "snapshot_sha256": "71ef2e1f2c455919600200977da5024e816858dd0d9225178fd82972e0594989"
+  "captured_by": "full check before standalone groups",
+  "snapshot_sha256": "59984c7fc1d16e649e7b6b5b2238d3fd5592189fdc791a5f290f581209d48a8b"
 }

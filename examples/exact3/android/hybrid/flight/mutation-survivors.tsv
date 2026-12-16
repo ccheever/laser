@@ -1,0 +1,10 @@
+file	line	was	became	reason
+flight/caches.lsrk	45	>	>=	Request 17 has already returned through ah_path_reset on line 44.
+flight/caches.lsrk	46	==	!=	ah_index_reset and ah_live_reset both return false on empty input. Otherwise each sets only word zero to zero and returns true. See shared/rows_store.lsrk and shared/nodes.lsrk.
+flight/caches.lsrk	46	or	and	ah_index_reset and ah_live_reset both return false on empty input. Otherwise each sets only word zero to zero and returns true. See shared/rows_store.lsrk and shared/nodes.lsrk.
+flight/caches.lsrk	46	request==1 or request==2 or request==6 or request==8 or request==14	false	ah_index_reset and ah_live_reset both return false on empty input. Otherwise each sets only word zero to zero and returns true. See shared/rows_store.lsrk and shared/nodes.lsrk.
+flight/caches.lsrk	46	or	and	ah_index_reset and ah_live_reset both return false on empty input. Otherwise each sets only word zero to zero and returns true. See shared/rows_store.lsrk and shared/nodes.lsrk.
+flight/caches.lsrk	46	request==1 or request==2 or request==6 or request==8 or request==14	true	ah_index_reset and ah_live_reset both return false on empty input. Otherwise each sets only word zero to zero and returns true. See shared/rows_store.lsrk and shared/nodes.lsrk.
+flight/caches.lsrk	46	==	!=	ah_index_reset and ah_live_reset both return false on empty input. Otherwise each sets only word zero to zero and returns true. See shared/rows_store.lsrk and shared/nodes.lsrk.
+flight/caches.lsrk	46	or	and	ah_index_reset and ah_live_reset both return false on empty input. Otherwise each sets only word zero to zero and returns true. See shared/rows_store.lsrk and shared/nodes.lsrk.
+flight/take.lsrk	49	op==22	false	All later branches select operations 23 through 36. Operation 22 falls through to the same zero result with no state change.

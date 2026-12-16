@@ -12,34 +12,42 @@ owner CpRowsIndex:
 		facets no_gc, fuel
 		return cp_rows_close(edit roots:, edit store:, edit nodes:, edit head:, token:)
 
-	fn change(token: u64, cell: u32, key: Slice[u8], value: u64) -> u32:
+	fn change(token, cell: u64, key: Slice[u8], value: u64, present: bool) -> u32:
 		facets no_gc, fuel
 		if not cp_rows_live(roots:, token:): return 1
 		var root=roots.at(as_u32(token))
-		let status=cp_rows_change(edit root:, edit store:, edit nodes:, cell:, key:, value:)
+		let status=cp_rows_change(edit root:, edit store:, edit nodes:, cell:, key:, value:, present:)
 		roots[as_u32(token)]=root
 		return status
 
-	fn position(token: u64, key: Slice[u8]) -> u64:
+	fn position(token: u64, key: Slice[u8], edit dst: Slice[u64]) -> bool:
 		facets no_gc, fuel
-		if not cp_rows_live(roots:, token:) or base_validate(key)!=as_u64(key.len): return 0
+		if dst.len==0 or not cp_rows_live(roots:, token:) or base_validate(key)!=as_u64(key.len): return false
 		let root=roots.at(as_u32(token))
-		return cp_rows_position(tree: root.tree, nodes:, cell: 0, key:)
+		let result=cp_rows_position(tree: root.tree, nodes:, cell: 0, key:)
+		if result.present: dst[0]=result.value
+		return result.present
 
-	fn count(token: u64, cell: u32) -> u32:
+	fn count(token, cell: u64) -> u32:
 		facets no_gc, fuel
 		if not cp_rows_live(roots:, token:): return 0
 		let root=roots.at(as_u32(token))
 		return cp_rows_count(tree: root.tree, nodes:, cell:)
 
-	fn next_cell(token, start: u64) -> u64:
+	fn next_cell(token, start: u64, edit dst: Slice[u64]) -> bool:
 		facets no_gc, fuel
-		if not cp_rows_live(roots:, token:): return 0
+		if dst.len==0 or not cp_rows_live(roots:, token:): return false
 		let root=roots.at(as_u32(token))
-		return cp_rows_cell(tree: root.tree, nodes:, start:)
+		let result=cp_rows_cell(tree: root.tree, nodes:, start:)
+		if result.present: dst[0]=result.value
+		return result.present
 
-	fn reader(token: u64, cell, rank: u32, edit dst: Slice[u8]) -> u64:
+	fn reader(token, cell: u64, rank: u32, edit dst: Slice[u8]) -> u64:
 		facets no_gc, fuel
 		if not cp_rows_live(roots:, token:): return 0
 		let root=roots.at(as_u32(token))
 		return cp_rows_reader(tree: root.tree, nodes:, cell:, rank:, edit dst:)
+
+	// All reserved nodes must be reusable after the last root retires.
+	fn idle() -> bool:
+		return store.available==nodes.len and store.free<=nodes.len

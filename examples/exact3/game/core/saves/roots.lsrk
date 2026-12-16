@@ -1,0 +1,68 @@
+// One concrete registration per loan. The byte at zero is the
+// enclosing presence flag. A decoder may leave an unread suffix.
+@export_abi
+pub fn gc_saves_resource(id: u64, body: u32, saving: bool, src: Slice[u8], edit scratch: Slice[u8], edit dst: Slice[u8]) -> GcResourceDecode:
+	var cells: Arena[GcPayloadCell]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	var pool=gc_payload_pool(limit: 4294967295)
+	var value=gc_resource_empty(id:, body:)
+	var result=gc_resource_decode(edit pool:, edit cells:, edit bytes:, edit dst: value, src:, pos: 1)
+	if result.code!=0: return result
+	if result.pos!=src.len:
+		result.code=4
+		result.at=result.pos
+		return result
+	result.code=8
+	if dst.len!=src.len: return result
+	dst[0]=1
+	if saving:
+		var copy=gc_resource_empty(id:, body:)
+		if not gc_resource_clone_rc(edit pool:, edit cells:, edit bytes:, item: value, edit dst: copy, edit scratch:): return result
+		if not gc_resource_dispose(edit pool:, edit cells:, edit bytes:, edit item: value): return result
+		if not gc_resource_encode(edit cells:, edit bytes:, item: copy, edit dst: dst.tail_mut(1)): return result
+		if not gc_resource_dispose(edit pool:, edit cells:, edit bytes:, edit item: copy): return result
+	else:
+		if not gc_payload_read(edit cells:, edit bytes:, root: value.root, edit dst: dst.tail_mut(1)): return result
+		if not gc_resource_dispose(edit pool:, edit cells:, edit bytes:, edit item: value): return result
+	if pool.used!=0: return result
+	result.code=0
+	return result
+
+record GcSavesRoot:
+	code: u32
+	digest: u64
+	size: u32
+
+// mode 0 captures a sealed value for save. 1 resolves the supplied
+// source. 2 runs a registered constant-fill Blob maker at the setup size.
+@export_abi
+pub fn gc_saves_root(id: u64, slot, mode: u32, digest, setup, current: u64, fill: u8, wire: Slice[u8], edit temporary: Slice[u8]) -> GcSavesRoot:
+	var cells: Arena[GcPayloadCell]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	var pool=gc_payload_pool(limit: 4294967295)
+	var live=gc_seal_empty(schema: id, slot: as_u64(slot), id:)
+	var saved=live
+	var result=GcSavesRoot(code: 8, digest: 0, size: 0)
+	if mode==0:
+		if not gc_seal_blob(edit pool:, edit cells:, edit bytes:, edit dst: live, wire:): return result
+	else:
+		if mode>2: return result
+		let plan=GcBlobMaker(schema: id, id:, slot:, argument: 3, supplied: mode==1, resolver: 0, value: fill)
+		let input=GcMakerInput(argument: 3, digest:, source: mode==1, start: true, found: true)
+		var args=gc_args_new(value: setup, paused: false, limit: 0)
+		args.current.value=current
+		var work=gc_content_empty_work()
+		let code=gc_make_blob(plan:, input:, args:, wire:, edit temporary:, edit work:, edit pool:, edit cells:, edit bytes:, edit dst: live)
+		if code!=0:
+			result.code=code
+			return result
+	if not gc_seal_capture(edit cells:, item: live, edit saved:): return result
+	if not gc_seal_release(edit pool:, edit cells:, edit bytes:, edit item: live): return result
+	let span=gc_seal_read(edit cells:, item: saved, schema: id, slot: as_u64(slot), id:)
+	if not span.ready: return result
+	result.digest=saved.digest
+	result.size=span.size
+	if not gc_seal_release(edit pool:, edit cells:, edit bytes:, edit item: saved): return result
+	if pool.used!=0: return result
+	result.code=0
+	return result

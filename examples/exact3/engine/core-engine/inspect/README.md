@@ -7,7 +7,7 @@ table distinguishes K decisions from live Rust services and retained values.
 
 | Rust surface | K counterpart and current ownership |
 | --- | --- |
-| CanonicalCoreOptions, CanonicalCore, CoreEngine::canonical | CeCanonicalCoreOptions, CeCanonicalCore, ce_inspect_plan_options and ce_canonical. K selects the session request and writes all engine bytes, counts and diagnostic tags. The plan provider contributes its own fragment. The recipient owns the destination. |
+| CanonicalCoreOptions, CanonicalCore, CoreEngine::canonical | CeCanonicalCoreOptions, CeCanonicalCore, CeInspectPart, ce_inspect_plan_options, ce_inspect_work_start, ce_canonical and ce_inspect_chunk. K selects the session request, gives the starting work count, writes every engine byte into a frame of at most 75 bytes, lays the whole image out as five parts with u64 lengths, returns the work count and diagnostic tags, and copies every part into the recipient's Vec. The URL and the plan fragment stay in their owners' buffers and reach K in pieces of 16 MiB, so an image of 2^32 bytes or more is built as Rust builds it. The plan provider contributes its own fragment and counts its own work on K's start in the host's usize. |
 | Place, Display::fmt, Declaration | CePlace, ce_place_fmt and CeDeclaration. K formats the place, validates and searches the publication. The compiler supplies immutable declarations. |
 | Compiled, new, with_refusal, with_session, for_verification, verification_with_refusal | CeCompiled, ce_compiled_new and ce_inspect_directory. K selects compilation mode, diagnostic delivery, app directory and transfer. Rust holds the compiler, callback and filesystem operation. |
 | Compiled::mapped, plan | ce_compiled_mapped orders the table transaction, including caller capture. cli_loc_table validates and indexes XST. Rust retains the directory, manifest, plan, component locations and borrowed return values. |
@@ -28,33 +28,46 @@ experimental. It does not replace the entire engine.
 
 ## Reproduction
 
-Run in this directory with LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR,
-CARGO_TARGET_DIR and RUST_TREE set as in the lane environment. Cargo uses
-the pinned Rust toolchain offline with its lock file. The scratch copy
-lives below CARGO_TARGET_DIR. Reuse it only with the same Exact3 pin.
-The Rust fixture tree stays unchanged. Node runs the WebAssembly replay.
+Run in this directory from any checkout with `~/k-port/env.sh` (or a lane
+environment) sourced: LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR and
+CARGO_TARGET_DIR, and the Exact3 tree at the pin in RUST_TREE (default
+EXACT3_BASE). No script names a lane or an absolute path. Cargo uses the
+pinned toolchain offline with its lock file, and the scratch copy of the
+tree lives below CARGO_TARGET_DIR. The committed K builds with no Rust tree
+present (`./check.sh k`). Node runs the WebAssembly replay.
 
-* `./check.sh` builds and verifies the archive, replays the vectors and
-  targeted faults, compares stock and adapted captures, checks bypass
-  controls and runs integration. It writes [evidence.json](evidence.json)
-  even on failure. The known stock failures make the full command exit
-  nonzero. Its logs are under ce-inspect-check in the target directory.
+* `./check.sh` builds and verifies the archive, verifies the recorded
+  mutation sweeps against their inputs, replays the vectors and targeted
+  faults, compares stock and adapted captures and generated inputs, runs
+  the R9 controls, the near-2^32 images and the work-count wrap, and runs
+  the rung 3 suites. It exits 0 only when every stage passes. A rung 3
+  suite that fails is run again on the stock tree and accepted only when
+  every test and every compile error has the same outcome there; rung 3
+  is claimed only when every suite is clean (`rung3_clean`). Evidence goes
+  to `$CARGO_TARGET_DIR/ce-inspect-check/evidence.json`, or to the file
+  `CE_EVIDENCE` names; the committed [evidence.json](evidence.json) is the
+  last full run, written with `CE_EVIDENCE=evidence.json`.
 * `./check.sh k` builds and replays committed inputs without the Rust tree.
 * `./check.sh bench` measures Place formatting with fresh result strings.
   See [baseline.txt](baseline.txt) for raw paired times and process RSS.
-* `oracle/mutate.sh loans styles subjects`
-  runs the three changed sweeps. Earlier per-file results are pinned in
-  [mutation-pins](oracle/mutation-pins.tsv). The raw reports remain
-  under ce-inspect in the target directory. See [survivors](mutation-survivors.tsv).
-* `python3 -B oracle/sweeps.py` compares the raw reports and survivor
-  reasons with the source pins. The three fresh sweeps also have a
-  combined digest covering providers, K tests, vectors, compiler and
-  vendored sources. Earlier sweeps retain their original source pins.
+* `oracle/mutate.sh STEM...` sweeps each named K file with `kmutate`
+  (`--max 40 --jobs 2`; for canonical a `--fast` stage of its own vectors
+  and the whole stage with the 96 captured images). `python3 -B
+  oracle/sweeps.py --record STEM` records a finished sweep in
+  [mutation-pins](oracle/mutation-pins.tsv): the compiler, the file's
+  sha256 and `inputs`, a digest of the exact K program and tests each
+  stage ran (types, vendored and sibling K, vectors), the wasm runner and
+  the commands. `python3 -B oracle/sweeps.py` (also run by the check)
+  recomputes them and fails on a stale row. See
+  [survivors](mutation-survivors.tsv).
 * `./check.sh record` regenerates vectors from the pin before the integrated
   comparison. Review changed vectors and rerun the ordinary check on any
   changed replay inputs.
 
-The thirteen local production K files contain 1,199 lines, excluding
+Every result is compared bit for bit; `canonical` carries float fields as
+their `to_bits` and never compares a NaN by value.
+
+The thirteen local production K files contain 1,229 lines, excluding
 suppliers and support excerpts. Production sources follow [join.list](join.list).
 The isolated driver also imports the shared shell, journal, projection and view modules and
 the same plan instruction decoder as the lead assembly.

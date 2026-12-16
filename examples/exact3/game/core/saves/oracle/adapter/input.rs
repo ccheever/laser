@@ -84,3 +84,34 @@ fn name_loan<'a>(names:impl Iterator<Item=&'a str>)->(Vec<u8>,Vec<crate::ks::GcS
     }).collect();
     (bytes,rows)
 }
+
+// A doubling guess may cross the ABI limit while the actual requirement
+// still fits. Give K one last full-width loan, then refuse a larger request.
+fn save_capacity(estimate: usize) -> usize {
+    estimate.min(u32::MAX as usize)
+}
+
+fn save_grow(current: usize, required: usize) -> Result<usize,LoadError> {
+    let minimum = save_loan(required.max(current.saturating_add(1)))?;
+    Ok(save_capacity(current.saturating_mul(2)).max(minimum))
+}
+
+#[cfg(all(test,target_pointer_width="64"))]
+#[test]
+fn save_loan_boundaries() {
+    let limit=u32::MAX as usize;
+    for n in [limit-1,limit] {
+        assert_eq!(save_count(n) as usize,n);
+        assert_eq!(save_loan(n).unwrap(),n);
+        assert_eq!(save_capacity(n),n);
+    }
+    assert_eq!(save_capacity(limit+1),limit);
+    assert_eq!(save_grow(limit/2,0).unwrap(),limit-1);
+    assert_eq!(save_grow(limit/2+1,0).unwrap(),limit);
+    assert_eq!(save_grow(limit-1,limit).unwrap(),limit);
+    assert_eq!(save_grow(96,300).unwrap(),300);
+    assert!(save_grow(96,limit+1).is_err());
+    assert!(save_grow(limit,0).is_err());
+    assert!(save_loan(limit+1).is_err());
+    assert!(std::panic::catch_unwind(||save_count(limit+1)).is_err());
+}

@@ -38,8 +38,16 @@ pub(crate) fn compare() {
             whole: true,
             theme_only: true,
         };
-        let mut s = flight.loan();
+        let s = flight.loan();
         let x = [0; 13];
+        out += &format!(
+            "# bytes rust_state {} k_query_state {} k_facts {} k_session_loan {}\n",
+            std::mem::size_of_val(&flight),
+            std::mem::size_of_val(&s),
+            std::mem::size_of_val(&x),
+            std::mem::size_of::<[u64; 18]>()
+        );
+        out += "# pair language nanoseconds checksum\n";
         for i in 0..10 {
             for j in 0..2 {
                 let rust = (i + j) % 2 == 0;
@@ -49,7 +57,7 @@ pub(crate) fn compare() {
                     let n = if rust {
                         black_box(flight).original_seq()
                     } else {
-                        k::ah_flight_step(black_box(&mut s), 10, black_box(&x)).unwrap()
+                        k::ah_flight_step(black_box(&s), 10, black_box(&x)).unwrap()
                     };
                     sum = sum.wrapping_add(n);
                 }
@@ -94,21 +102,31 @@ pub(crate) fn compare() {
             0,
         ];
         let op = 2 + ((bits >> 9) & 1) as u32;
-        let mut s = session.loan();
+        let mut s = [0; 18];
+        s[..13].copy_from_slice(&session.loan());
         let mut log = Observed::new(&session, op, id);
         let expected = if op == 2 {
             session.original_acknowledge_delta(id[0], id[1], id[2] as u32, &mut log)
         } else {
             session.original_refuse_delta(id[0], id[1], id[2] as u32, &mut log)
         };
-        let mut action = k::ah_flight_step(&mut s, op, &log.x[12..25]).unwrap();
+        let mut action = k::ah_flight_drive(&mut s, op, &log.x[12..25], 0, 5, gen).unwrap() as u64;
         for (j, &want) in log.y.iter().enumerate() {
             assert_eq!(action, want, "{i} {op} {:?}", log.x);
-            action =
-                k::ah_flight_step(&mut s, want as u32, &log.x[25 + 13 * j..38 + 13 * j]).unwrap();
+            let ticket = s[14];
+            action = k::ah_flight_drive(
+                &mut s,
+                want as u32,
+                &log.x[25 + 13 * j..38 + 13 * j],
+                ticket,
+                5,
+                gen,
+            )
+            .unwrap() as u64;
         }
         assert_eq!(action, expected as u64, "{i} {op} {:?}", log.x);
-        assert_eq!(s, session.loan(), "{i} {op} {:?}", log.x);
+        assert_eq!(s[13], 0);
+        assert_eq!(s[..13], session.loan(), "{i} {op} {:?}", log.x);
         counts[(op as usize - 2) * 2 + expected as usize] += 1;
     }
     std::fs::write(

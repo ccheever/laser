@@ -10,6 +10,7 @@ from concurrent.futures import ThreadPoolExecutor
 from functools import partial
 import batch
 import file_oracle
+import sweep
 rust = Path(os.environ["RUST_TREE"]).resolve()
 work = Path(os.environ["TMPDIR"])
 target = Path(os.environ["CARGO_TARGET_DIR"])
@@ -40,6 +41,36 @@ def verify(src, target):
     a=v["lean_approved_sites"]
     return dict(approved=a,residual=v["lean_total_sites"]-a)
 
+def held_build():
+    # The owner compiler requires executable helpers in its entry file.
+    # Include only the shared transition, excluding its public ABI wrapper.
+    body=dict(batch.functions(Path("oauth.lsrk").read_text()))["sec_pending"]
+    src=work/"held.lsrk"
+    src.write_text(body.replace("pub fn ","fn ")+"\n"+Path("lease_state.lsrk").read_text())
+    report["rung1"]["held_sha256"]=hashlib.sha256(src.read_bytes()).hexdigest()
+    report["rung1"]["held"]=verify(src,"native64")
+    run(laser,"build",src,"--owner","SecHeld","--lean","--release","--emit-abi",work/"native",
+        "--static-lib",work/"libheld.a")
+
+
+def trail_build():
+    held_build()
+    # Keep both Rust comparison types verbatim, including derived equality.
+    src=(rust/"secrets/src/file.rs").read_text()
+    declarations=[]
+    for typ in ("FileIdentity","SymlinkTraversal"):
+        at=src.index("struct "+typ+" {")
+        declarations.append(src[src.rindex("#[derive(",0,at):src.index("\n}",at)+2])
+    (manifest.parent/"walk_types.rs").write_text("\n".join(declarations)+"\n")
+    trail=work/"trail.lsrk"
+    for path in [trail,work/"trail_types.lsrk"]:
+        shutil.copyfile(path.name,path)
+    report["rung1"]["trail_sha256"]=hashlib.sha256(join(["trail_types","trail"]).encode()).hexdigest()
+    report["rung1"]["trail"]=verify(trail,"native64")
+    run(laser,"build",trail,"--owner","SecTrail","--lean","--release","--emit-abi",work/"native",
+        "--static-lib",work/"libtrail.a")
+
+
 def test():
     global commands
     report["rustc"]=run("rustc","--version").strip()
@@ -58,7 +89,7 @@ def test():
     desktop=base+["vendor/grants/sha256","desktop"]
     files=base+["vendor/grants/sha256","vendor/grants/codec","file","directory","oauth","host"]
     slots=desktop+["vendor/grants/codec","oauth","vendor/base/radix","vendor/base/ignore","fields","slot","journal"]
-    parts=slots+["error","android","file","directory","host"]
+    parts=slots+["error","android","file","directory","host","inspection"]
     body=join(parts)
     inspect_join(body)
     src.write_text(body)
@@ -69,6 +100,7 @@ def test():
         "--static-lib",work/"libsec.a")
     commands=report["rung2"]["commands"]=[]
     manifest.parent.mkdir(exist_ok=True)
+    trail_build()
     for f in [*Path("oracle").glob("*.rs"),Path("oracle/Cargo.lock")]:
         shutil.copyfile(f,manifest.parent/f.name)
     manifest.write_text(Path("oracle/Cargo.toml").read_text().replace('"../../../../../rust/secrets"',json.dumps(str(rust/"secrets"))))
@@ -85,6 +117,7 @@ def test():
 
         return
     generated()
+    report["sweeps"]=sweep.recorded()
     commands=report["rung1"]["commands"]
     owner=work/"records.lsrk"
     owner.write_text(join(["types","memory","owner"]))
@@ -98,6 +131,9 @@ def test():
         replay("errors",base+["error"])
         replay("slot",slots)
         replay("files",files)
+        replay("lease_state",["vendor/grants/text","vendor/grants/sha256","vendor/grants/codec","oauth","lease_state"])
+        replay("trail",["trail_types","trail"])
+        replay("inspection",["vendor/grants/text","vendor/grants/sha256","vendor/grants/codec","directory","inspection"])
         replay("android",base+["android"])
         replay("desktop",desktop)
         replay("names",base)
@@ -116,12 +152,12 @@ def generated():
     original=(rust/"secrets/src/desktop.rs").read_text()
     private=work/"rust_slot.rs"
     private.write_text(original[original.index("#[derive(Serialize, Deserialize)]\nstruct ChecksummedSlot"):original.index("/// Journaled")])
-    env=dict(os.environ,BINDING=str(work/"native/sec.rs"),RUST_SLOT=str(private))
+    env=dict(os.environ,BINDING=str(work/"native/sec.rs"),RUST_SLOT=str(private),HELD_RS=str(work/"native/held.rs"),TRAIL_RS=str(work/"native/trail.rs"))
     run("cargo","rustc","--manifest-path",manifest,"--offline","--locked","--release",
-        "--bin","generated","--","-Lnative="+str(work),"-lstatic=sec",cwd=rust,env=env)
+        "--bin","generated","--","-Lnative="+str(work),"-lstatic=sec","-lstatic=trail","-lstatic=held",cwd=rust,env=env)
     result=json.loads(run(target/"release/generated"))
     assert result["iterations"]>=1_000_000
-    result["entries"]=["name","app_name","named","target","prune","backup","next","slot"]
+    result["entries"]=["name","app_name","named","target","prune","backup","next","slot","stamp","marker","populated","aside","line","slot_text","traversal","held_marker"]
     report["generated"]=result
     print("generated",result,flush=True)
 
@@ -201,6 +237,7 @@ def integration():
     probe.unlink(missing_ok=True)
     env,required=instrument(work,root)
     report["rung3"]["entry_controls"]=controls.check(root,work,env,execute)
+    report["rung3"]["binding_controls"]=controls.all_entries(root,work,env,required,execute)
     print("entry controls",report["rung3"]["entry_controls"],flush=True)
     libdir=execute("rustc","--print","target-libdir","--target","wasm32-unknown-unknown").strip()
     if Path(libdir).is_dir():

@@ -53,9 +53,10 @@ for idx,row in enumerate(Path('oracle/vectors.txt').read_text().splitlines()):
             assert n.value==len(want) and buffers[-1][:n.value]==want, (idx,cap,n.value)
     args[0].n = 262144
     # The other loans: the answer at each pinned minimum, and the answer or
-    # a refusal one below it.
+    # a clean refusal (no trap) one below it, at half of it and at zero, so
+    # a buffer that runs out early in a long write must still refuse.
     for k,least in zip(loans[1:],pinned[idx][1:]):
-        for cap,must in [(least,True),(least-1,False)]:
+        for cap,must in [(least,True),(least-1,False),(least//2,False),(0,False)]:
             if cap<0: continue
             args[k].n = cap
             if prefix=='cc':

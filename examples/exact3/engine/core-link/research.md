@@ -16,8 +16,8 @@ The twenty .expr fixtures all omit the required field. Building the two
 libraries directly allows a differential without changing fixtures.
 
 [observed] Nine alternating pairs of 30,000 image scans with 14,000
-hits each gave medians of 1,141,959 ns for Rust and 27,506,084 ns for
-K including ABI packing, a ratio of 24.09 ([timings](bench.csv)).
+hits each gave medians of 1,141,542 ns for Rust and 7,438,542 ns for
+K including ABI packing, a ratio of 6.52 ([timings](bench.csv)).
 Both callers used rustc -O on the same Cargo dependencies. Rust reads
 the original iterator. The K caller allocated and copied up to 420
 bytes per call. Neither measurement includes decoding the 15 plans.
@@ -26,7 +26,7 @@ should reuse a column of kind bytes on a retained plan.
 
 [observed] For five more alternating pairs on this Mac, each process
 ran just one arm. Median maximum resident set size from /usr/bin/time
--l was 3,981,312 bytes for Rust and 4,177,920 for K ([RSS](bench-memory.csv)).
+-l was 3,964,928 bytes for Rust and 4,063,232 for K ([RSS](bench-memory.csv)).
 The runs were on a shared host. These are whole processes including common plan
 storage, harness, linked code and allocator. The small median difference
 does not measure the cost of the loan. No whole-crate benchmark ran.
@@ -240,13 +240,15 @@ is insufficient to establish the literal-colour policy.
 
 ## Sources and local helpers
 
-[observed] All 47 vendored files compare byte for byte with the
+[observed] All 48 vendored files compare byte for byte with the
 merged shared tree. Base comes from base/snapshot/007. The plan
 layout comes from engine/core-plan/display/vendor/plan. The engine
 and kernel paths mirror the corresponding lane directories. The
 join skips the second base_compare and strips schema self-tests.
 The provider list selects required declarations from core-eval,
-core-plan native and paint. Shared types remain unchanged. The
+core-plan native and paint. The join takes CoreDedupStamp and CoreTouchStamp from the
+shared core journal alongside the current core types. All shared files
+are vendored unchanged. The
 updated plan alias reader checks the next span before following it.
 Neither a Rust build nor any transcription step is needed for
 `./check.sh build`.
@@ -309,10 +311,14 @@ claim about GridTracks::parse on raw CSS.
 [observed] The gate builds the reference with locked offline Cargo,
 uses the reported artifacts and links a separate ABI crate. It
 changes the reply of one named ABI function at a time in a scratch
-build after first requiring equality with unmodified Rust. All 931
-checks agreed across 80 entries, including private callers. Skipping K
-and discarding the challenged replies each exposed 80 missing entries.
-The three Tier 2 wrappers now have 90 challenges across the 15 apps.
+build after first requiring equality with unmodified Rust. All 985
+checks agreed across 81 entries, including private callers. The eight
+early Rust returns before border reduction are checked separately.
+Each K-decided result gets its own challenge. A failure on any plan
+persists for that entry. The discarded-reply control identified each of
+the 81 entries independently. Returning a Rust mask only when a route
+has a tab failed just development. The three Tier 2 wrappers received
+96 challenges across 16 apps.
 A Rust return after K only on SVG plans exposed one missing entry,
 plan_tier2_text_promotions. The earlier suite accepted that change.
 The observer keeps failures even if a later plan consumes the reply.
@@ -326,7 +332,12 @@ equal viewport dimensions. Four newly frozen Rust cases failed on all
 three arms before the refresh. With the provider and target flag updated,
 all 149 dimension cases passed. Opposite signed zeros can produce either
 zero or the maximum after inversion, even when a direct comparison of
-the input dimensions reports equality.
+the input dimensions reports equality. The optimized host comparison
+uses both viewport opcodes, min and max on all four pairs of signed
+zeros. Inverting the result before narrowing made the sign observable
+in all 16 comparisons. Three allocation-free checks cover doubling
+at and across 2^31 and reaching the last representable u32 length.
+These probes do not exercise a physical multi-gigabyte buffer.
 
 [inferred] Reverse insertion into the body and grid order arrays can
 move a quadratic number of indices. Interning distinct dimensions scans
@@ -346,7 +357,7 @@ equivalences and their justifications are in [the register](mutation-survivors.t
 
 ## Final gate
 
-[observed] The replay suite compared 2,163 frozen vectors, 42 additional
+[observed] The replay suite compared 2,219 frozen vectors, 42 additional
 template-store replays, one dimension-store replay and 56 private cases on optimized native, ASan/UBSan with forced checks,
 Pilot and Node Wasm. The deliberate image-tag change failed. The
 separate deterministic generators compared these cases on the native
@@ -360,9 +371,9 @@ or group. Generated cases are additional to the frozen corpus.
 | Cubic easing values | 1,000,000 | All four narrowed words or refusal |
 | Open padding programs | 1,000,000 | Parse trace, arm trace and early stop |
 | Fetch selectors | 100,000 | Full strings including duplicate and prefix IDs |
-| CLI argument lists | 1,000,000 | 874,170 errors, including option and I/O paths |
+| CLI argument lists | 1,000,000 | 916,177 errors. Includes 200,000 extra-operand font commands |
 | Authored percentage spellings | 1,000,000 | 592,418 refusals |
-| Generated plans | 1,000,000 | 17,000,000 comparisons, 3,000,000 Tier 2 challenges and 148,382 press hits |
+| Generated plans | 1,000,000 | 750,000 shared-range plans, 17,000,000 comparisons, 3,000,000 Tier 2 challenges and 148,382 press hits |
 | app.json bytes | 1,000,000 | 361,975 decoded, with public error text checked for malformed input |
 | Bytecode bodies | 1,000,000 | 975,074 errors |
 | Canonical grid tracks and controller polls | 1,000,000 each | 475,321 refusals |
@@ -372,36 +383,41 @@ or group. Generated cases are additional to the frozen corpus.
 
 [observed] The overlay and the stock build both stopped before the
 whole suite with E0063, missing field `clipboard` in initializer of
-`Links`. The stock build reported body.expr and the mixed build reported products/panel.expr. All twenty frozen expressions
-omit that required field. No fixture or assertion was changed.
+`Links`. The stock diagnostics named body.expr and
+products/style.expr. The mixed diagnostics named body.expr and
+products/flex.expr. Cargo can encounter different examples first.
+All twenty frozen expressions omit that required field. No fixture or assertion was changed.
 Ignored release tests also rely on native linker symbols and section
 retention that the combined library does not establish. Some other
 targets ran to completion through the mixed adapter. No row receives
 rung 3 and no test source is marked replayed.
 
 [observed] Lean approved 2,455 library sites with 1,767 residual.
-The Wasm test build had 13,467 approved and 3,817 residual. The bad
-image tag passed only 2,227 of 2,262 tests. Of 1,278 deterministic
+The Wasm test build had 13,940 approved and 3,867 residual. The bad
+image tag passed only 2,283 of 2,318 tests. Of 1,278 deterministic
 mutations across 33 files, 1,254 failed and 24 were equivalent.
-The [sweep index](mutation-index.json) retains all 27 original groups
-with their pins. The six new files supplied 235 mutations on 3214567e,
-of which 230 failed. The first dimension-store sweep missed the exact
+All 33 groups in the [sweep index](mutation-index.json) ran again on
+3214567e because the shared join and the replay inputs changed. Each
+fault first ran its focused group. The full frozen Wasm replay then
+checked each survivor. The 24 surviving changes have explanations in
+the register, which also preserves two historical equivalences outside
+this sample. The first dimension-store sweep missed the exact
 two-word header and a bad cursor on a read. The strengthened tests
 reject both changes. The remaining flag mutation reaches only scalar
-or mismatched rows, which ignore opaque equality. In the original box suite changing the em finite
-check to accept infinity passed. Both signed infinities now have
+or mismatched rows, which ignore opaque equality. In the original box
+suite changing the em finite check to accept infinity passed. Both signed infinities now have
 adjacent finite controls. A scratch copy fails laser_test_cl_20.
 Each file received up to 40 faults, including the partial implementations.
 No timeout occurred. Every survivor is explained in the register.
-The gate additionally rejected all seven named regressions.
+The gate additionally rejected all nine named regressions.
 A clean export reproduced all 33 retained result groups byte for byte.
 The grouped replay probes a sample of each implementation. The
 million-case comparisons run separately on the original library.
 
 [observed] The mixed run passed 61 core-link tests with 18 ignored,
-21 exact-core-products tests and 45 CLI process comparisons.
-The default check finished in 1,384.27 s on the shared Mac with a warm
-Cargo cache. It exited 0 for the claimed scope. [Evidence](evidence.json)
+21 exact-core-products tests and 54 CLI process comparisons.
+The default check ran in 765.21 s from a clean Git export of
+578ed66135 with a fresh work directory and warm Cargo cache. It exited 0 for the claimed scope. [Evidence](evidence.json)
 keeps both full-build failures with exit 101, marks the full gate false
 and records the effective pin per mutation group. The strict mode
 requires both unmodified builds to pass. See [the result rows](mutation-results.tsv). The six complete files

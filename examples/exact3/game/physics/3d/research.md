@@ -611,3 +611,144 @@ for the linear capacity law. Each source row is resolved once and
 K remembers the position of the first failed pose. Five family
 sizes have traces in which the input order reverses two different
 pose failures.
+
+## Reading only the nodes a query visits
+
+The immutable word loan already lasts across descent and suspension.
+Loading every node into an arena on each batch made a sparse query
+linear in tree size before it had visited the root. A check of the
+node count against twice the complete slot count suffices for the
+loan. The cursor can then load a typed row as it reaches each node.
+On the seven paired native measurements the median time for 512
+queries fell from 18,609,056 to 397,708 ns. All runs visited 25,088
+nodes and returned the same ordered results. Both median process
+peaks were 20,135,936 bytes. These are two K versions on one host,
+with a disjoint tree and one hit per query. They do not measure
+broad refresh, allocation under sustained churn or the full step.
+
+The initial predictor bypass in the expanded observer stopped with
+an unwrapped nonfinite-scalar refusal. A fault can also omit a proxy
+during setup. Each planned case now emits its own refusal row in
+either situation. Neither change alters the stock successful results.
+
+## Cold candidates and the source key
+
+The high index is a lower bound in the retained list. A changed
+high or upper index alone cannot invalidate that list. The cursor
+must remember the low generation even though its entries carry
+only indices. A refused low access cannot clear the prior source.
+A removed high still has a successor from the retained list. The
+observer exercises all of these during a single trace, comparing
+work counts as well as pairs and dimensions. The adapter keeps a
+Vec as backing storage between calls. The K page determines which
+cells have been committed and when they are valid. The two core
+primitives come from the vendored cold module. The local page
+fills in the callback and storage behavior of ColdNeighbors.
+
+## JointRead application
+
+The vendored physics core supplies pc_pair_new and the capacity
+comparison. The missing generic JointRead::apply is represented
+locally by broad/joints.lsrk. K handles unread, full and marked
+reads and orders incidence callbacks. An invalid pair wins over
+a slot limit error on the same incoming row. An earlier capacity
+error wins over an invalid pair later in the read. Known rows
+are deliberately stored without the live validation pass. This
+uses the shared sorted links and known modules. The World provider
+still supplies the opaque Joint3D rows and the adapter stores
+their values in Rust vectors while the directory uses ordinals.
+The persistent provider maps remain open.
+
+## Edited joint and transform names
+
+Broad uses P3JointSample in marked.lsrk until the joint provider can
+lend the full published row. The comparison checks each endpoint,
+anchor and scalar in order and uses IEEE equality. A matching row
+with a new generation still counts as edited. The K directory must
+supply both endpoints from the previous sample before adding either
+endpoint of its replacement. The same physical slot may appear
+more than once in the input. Growing the list cannot change which
+rows are examined for owed endpoints.
+
+The dirty traversal in dirty.lsrk receives link and pose names
+separately. It preserves the stack order of children. The ancestor
+test still gets its live children and components from World. The
+adapter retains the stack of intermediate ancestor visits. Rust
+also owns the saved revision and the joint loans between refreshes.
+
+## Retiring a proxy
+
+The old proxy stops contributing to the counts before reading a
+replacement. A failed read can leave that debit in place. The
+collider key remains available while the replacement is examined.
+K compares both physical slot and generation, including replacements
+that reuse the same slot. The projected PagedMap still applies
+the resulting delete and insert. The population uses 64-bit counts
+so capacity checks can report a requirement of 4,294,967,296.
+
+## Replacing Indexed::same
+
+The current provider has the three concrete comparison procedures
+in tier_inputs.lsrk. Broad now calls those procedures directly and
+imports the row codes and scalar layouts from schema.lsrk. The
+adapter preserves the distinct storage order for quiet_ticks and
+flags, each reserved body byte and the six inverse inertia terms.
+A body column on a part always counts as changed. Comparing the
+transform requires the actual raw row, the placed pose and the new
+row. The raw row can hold the opposite quaternion sign. The mask
+and primitive shape fields use the provider's PcCollider projection.
+
+The 138 direct comparisons use the original nine implementations
+of Indexed::same. Another 32 marked World probes exercise the
+revision, entity and generation checks in Derived::unchanged. The
+adapter still retains inputs::Inputs and asks the World for the
+row. It no longer runs the equality check in Rust. Input acquisition
+and persistent storage remain a separate provider dependency.
+
+## Selecting the query rows
+
+A query can be stale even when the index remembers a revision.
+In that case expansion must use the empty directory. A rebuilding
+refresh still needs the retry set and its prior family information.
+The provider digest is required only for a current query of an
+accepted index. The K merge consumes the two main loans and, on
+request, a shape or retry loan. The native layer still owns the
+World iterators and lends the old and current rows.
+
+## Borrowing saved roots
+
+The local SavedView in broad/oracle/adapter/saved.rs retains the
+three provider PagedMap snapshots. It uses the provider's iter and
+changes methods and looks up changed keys in the current snapshot.
+It supplies numeric rows to broad/saved.lsrk. K chooses the passes,
+validates the rows using pc_check_saved_pair and stages all edits
+before any incidence callback. The live World and its reference
+counts remain in Rust pending the shared root loans in NEEDS.md.
+
+## Native tree lifetime on Update 7
+
+The portable storage routines take mutable typed arenas. An owner
+keeps them between native requests. A clone uses 25 u64 words of
+scratch space per call to transfer a complete slot including both
+link halves and the original binary32 bits. A query carries three
+u64 words for the current node, previous node and visit count. The
+listing stack belongs to the session. These changes remove the
+Rust vectors for nodes, moves and pairs from the projection.
+
+One tree slot and one 17-pair block each use 136 bytes. A movement
+uses four bytes. A one-row byte budget lets the replay exercise
+allocation failure on the second insertion in each arena. It checks
+that the first insertion was undone and that the full remaining
+budget can still be used. Arena.len only accounts for initialized
+storage. The test observer cannot measure unused allocator capacity,
+so the tree row stays partial. Earlier measurements of the borrowed
+word-array projection describe that revision only.
+
+The driver in broad/oracle/tree_bench.py accepts two native build
+directories. With a resident library the driver goes through the
+owner binding. The prior packed array driver still builds against
+its original ABI. In broad/resident-bench.json the owner took 1.59
+times the former median query time on the shared machine. Peak RSS
+was unchanged at the resolution of the per-process measurement.
+This comparison changes both representation and binding. The query
+loop excludes initial construction and checks every returned id.

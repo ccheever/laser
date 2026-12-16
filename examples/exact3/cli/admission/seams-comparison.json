@@ -58,12 +58,20 @@
     {
       "cmd": "$WORK/control_map",
       "exit": 0
+    },
+    {
+      "cmd": "$WORK/control_map",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/control_map",
+      "exit": 0
     }
   ],
   "collector_events": 17,
   "lean": {
     "approved": 5470,
-    "residual": 3343,
+    "residual": 3344,
     "modules": 18
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
@@ -80,37 +88,56 @@
     "baseline": {
       "maps": 32,
       "changed": 0,
-      "starts": 32
+      "starts": 32,
+      "capacity": 14
     },
     "skip_add": {
       "maps": 32,
       "changed": 32,
-      "starts": 32
+      "starts": 32,
+      "capacity": 14
     },
     "replace_add": {
       "maps": 32,
       "changed": 32,
-      "starts": 32
+      "starts": 32,
+      "capacity": 14
+    },
+    "skip_capacity": {
+      "maps": 32,
+      "changed": 0,
+      "starts": 32,
+      "capacity": 8
+    },
+    "replace_capacity": {
+      "maps": 32,
+      "changed": 0,
+      "starts": 32,
+      "capacity": 8
     },
     "skip_ids": {
       "maps": 32,
       "changed": 32,
-      "starts": 32
+      "starts": 32,
+      "capacity": 14
     },
     "replace_ids": {
       "maps": 32,
       "changed": 32,
-      "starts": 32
+      "starts": 32,
+      "capacity": 14
     },
     "skip_new": {
       "maps": 32,
       "changed": 0,
-      "starts": 0
+      "starts": 0,
+      "capacity": 14
     },
     "replace_new": {
       "maps": 32,
       "changed": 32,
-      "starts": 32
+      "starts": 32,
+      "capacity": 14
     }
   }
 }

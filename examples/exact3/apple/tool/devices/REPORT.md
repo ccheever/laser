@@ -19,34 +19,38 @@ size of each source file, including files that are only partly ported.
 The run used Laser 3214567e49a7c269f30b969994aa3e2fde1541a2 and
 rustc 1.100.1 (20ddd0171 2026-11-25) on macOS-27.2.1-arm64-arm-64bit. The Exact3 pin is
 fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f. The production join and the separately
-built fixture library use the same production K. The seven shared files
-match base 007 byte for byte. The frozen shared types hash matches PLAN.md.
+built fixture library use the same production K. The seven vendored files
+match base 007 byte for byte. The group imports 16 published modules
+for 14 shared interfaces, including their byte and key tables. The
+14-group production join built in the lead's order.
 
 | Lean build | Sites |
 | --- | --- |
-| Native production archive | 1,229 approved and 800 residual |
-| Native generator including fixtures | 1,358 approved and 916 residual |
-| Wasm including replay assertions | 3,857 approved and 995 residual |
+| Native production archive | 1,328 approved and 886 residual |
+| Native generator including fixtures | 1,457 approved and 1,002 residual |
+| Wasm including replay assertions | 4,112 approved and 1,081 residual |
 
-The stock example regenerated 627 vectors. Together with 40 K tests,
-all 667 passed under optimized native, ASan/UBSan and Pilot. Wasm passed
-667 checks. A clean Git export of the committed files built and
+The stock example regenerated 627 vectors. Together with 49 K tests,
+all 676 passed under optimized native, ASan/UBSan and Pilot. Wasm passed
+676 checks. A standalone export of the tracked group files built and
 replayed without a Rust source tree. The two ABI probes and eight
 missing-observation probes reproduced in that export.
 
-The seeded comparison ran 1,000,000 inputs per entry across 21 entries,
-including shown_presses and qualify_with. Both native ranking paths
+The seeded comparison ran 1,000,000 inputs per entry across 24 entries,
+including lease reads, lease arrays and installation sets. Both native ranking paths
 together made 2,000,000 successful calls. The generator also checked
 100,000 nested leases and exercised 499,968 invalid UTF-8 cases.
 Floating arithmetic compares NaNs by class and every other bit exactly.
 
-All 79 explicit mutations failed named assertions. The fresh
-kmutate sample refused 168 faults in 21 files. M2 is documented
+All 79 explicit mutations failed named assertions. The kmutate sample
+records 184 refusals across 23 files. This update reran the 64 sampled
+mutations in the eight edited production files. The other 120 results
+retain their original sweep identity. M2 is documented
 separately as equivalent. The sweep is a sample, so it does not prove
 exhaustive guard coverage. The repository gate passed all 22 regression
 tests, the budgets, issue formatting and reference checks.
 
-The refreshed 49-input launch PID benchmark ran 490,000 calls per
+The prior 49-input launch PID benchmark ran 490,000 calls per
 process in six paired trials with matching checksums. Median elapsed
 time was 13.42 ms in Rust and 41.00 ms through K. Peak RSS was
 1,982,464 and 1,998,848 bytes respectively. Candidate insertion sort
@@ -55,8 +59,9 @@ remains a separate quadratic performance debt.
 ## Native integration
 
 The stock and linked examples agreed on all 25 command scenarios and
-the order of all 156 calls. The probe caught all 64 per-entry bypasses
-even when the public outcomes matched stock.
+the order of all 156 calls. For all 72 adapter entries the probe
+detected a skipped K call and a separate substitution after K returned.
+Each control preserved the public result and command order.
 No real simulator was requested.
 
 | Suite | Passed | Failed | Ignored | Filtered |
@@ -73,9 +78,15 @@ The filters overlap the library counts. Both Apple library runs exclude
 one test that signals PID 1, outside this lane's process ownership.
 The test source and original assertions remain intact.
 
-The full check exited 0. Stock and linked runs failed the same tests
-by name with matching counts. The failures remain visible in both
-evidence files and prevent a rung 3 claim.
+The first full check exited 1. The volume filled during the stock
+Apple library build. Its world-table linker reported “write() failed,
+errno=28 (No space left on device)”. Two launch tests reported
+“Os { code: 28, kind: StorageFull }”. This first control had 420
+passes and four failures. After freeing scratch space I repeated the
+entire stock Apple library command with the same test exclusion.
+The table reports the retry. The first attempt remains under
+rung3.earlier_attempts in evidence.json. The two remaining failures
+prevent a rung 3 claim.
 
 The Swift source ratchet at apple/tool/src/ratchets_tests.rs line 119
 reports “Swift has 23066 lines, ceiling 23000”. The resident test at
@@ -89,9 +100,13 @@ to other groups.
 Rust owns directory enumeration, files, process and channel handles,
 threads, clocks, parts of effect sequencing, native public types and
 the build boundary. The test-only pin bridge serializes an existing
-Value. K owns inventory sizing, ranking, pin validation, the device
-jobs, bundle indexing, pool merging and lease JSON. Single fields
-wider than u32 need a streaming ABI.
+Value. K owns inventory publication, candidate and pin byte tables,
+selection, the device and event jobs, ordered ID sets, capture transfer,
+bundle indexing and lease JSON. Child and file slots still depend on
+Rust to perform the I/O and to release handles after exceptional exits.
+AtDeviceCommand has no detached or inherited-stream mode. Single fields
+and aggregate directories wider than u32 need a streaming ABI. See
+NOTES.md for each missing operation.
 
 The 62 URL comparisons, 192 fixture outcomes, 28 ruling outcomes, 20
 button outcomes, eight core and eight geometry checks and the suite

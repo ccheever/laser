@@ -1,0 +1,161 @@
+file	line	class	was	became	result	seconds	source	row_sha256
+admission.lsrk	3	1	==	!=	refused	1	if pair.present==0: return GmFinding(status: 2, limit: 0.0)	6b42d9a573d0b6fe9da3a3218472acb766fca88dabea6e0ee37267bb409caa13
+admission.lsrk	13	1	i==3 or i==4	true	refused	14	if i==3 or i==4: return 0.5	a34811a1196b0ed57f2642d04bca77e782f1afe2cf71b99f5ab387a91e9a0d06
+admission.lsrk	13	1	or	and	refused	16	if i==3 or i==4: return 0.5	dbeb86b110b88287d1c90f5f06a64f814dddf28311eabc19669fc99cf53a1cad
+admission.lsrk	18	1	i==1	true	refused	13	if i==1: return gm_put(edit d:, p:, t: b"steady CPU (us)")	04dbebce858f73f4b807a83ddf6d30e941a923bd230bf1a7eaaaf418eab0cf51
+admission.lsrk	20	1	==	!=	refused	13	if i==3: return gm_put(edit d:, p:, t: b"cold pipelines (ms)")	2c238925f232b039875faa45d38c7f7b17a5550c6c4d1e6dcefecdab1f41cda3
+admission.lsrk	21	1	i==4	true	refused	13	if i==4: return gm_put(edit d:, p:, t: b"warm pipelines (ms)")	db835d7ee8893bfeaa34ae6d07ee5c634e1816ec1611ff79ee0ec62fc7a58019
+admission.lsrk	21	1	==	!=	refused	14	if i==4: return gm_put(edit d:, p:, t: b"warm pipelines (ms)")	48b723d62787976c232557c1905a8528f3ff44c221b66076c2e315345a5cd69d
+admission.lsrk	25	1	(bits>>63)!=0	false	SURVIVED	17	if (bits>>63)!=0: return ~bits	2b88796296a06f8401e1ec0c97da7da5ddf32d7561bb249106aaaea1d0d20475
+admission.lsrk	32	1	and	or	refused	15	if (x<=y and y<=z) or (z<=y and y<=x): return b	4d795a46b641beefc469c1fbc420d36a019044b340a8fd8354ea5dcbedc3e2dd
+admission.lsrk	32	1	<=	<	SURVIVED	15	if (x<=y and y<=z) or (z<=y and y<=x): return b	b11bd8caebee374b4f1663cbfad8e1ac1d3749033d4128da18472cb92a253edc
+admission.lsrk	38	1	==	!=	refused	1	if v.len<9 or result.len<2 or v[0]==0 or v[3]==0 or v[6]==0: return false	7e7e43a3d2133df42b6fd44550fe5d5726da7856171b445b05e4f5a738e24ade
+admission.lsrk	46	1	gm_eq(s:, r: c[2], t: b"warm")	false	refused	16	else if gm_eq(s:, r: c[2], t: b"warm"):	87ff3a6d5abc2c59b45fe8d458ce20db91bf850a001530081f0e65e7bfbfdf27
+admission.lsrk	48	1	not gm_eq(s:, r: c[2], t: b"cold")	true	refused	1	else if not gm_eq(s:, r: c[2], t: b"cold"):	936204ae0c196b09ecb3dc84d62b560f26031065b24791ed1ca262bc547c196e
+admission.lsrk	50	1	n!=6 and n!=8	false	SURVIVED	14	if n!=6 and n!=8: return 1	e57c0fb3602cac939f46aa822bba95878b909f0c700fb736edc0e6b7a7b9e52c
+admission.lsrk	59	1	>	>=	refused	1	if submission+device>whole+5.0e-7: return 4	353524a360ac9713bf1bb4d7f2e635e3852f09fcc066e326959fd06e30f6e299
+admission.lsrk	66	1	unread	true	refused	22	if unread:	20886b58ed30f7785d2c9e7e02f7166b9e9e77b5a39a11e28e8ad823f9fb51d7
+admission.lsrk	66	1	unread	false	refused	16	if unread:	6b5e9d70914ba858e953592818300283d971d86b8a15d929ebd09fd192402474
+admission.lsrk	79	1	gm_eq(s:, r: c[2], t: b"steady")	true	refused	14	if gm_eq(s:, r: c[2], t: b"steady"):	cad49600472a9a5c3890eead4de48aee3d68a9d0d9329926757331fa78f095ca
+admission.lsrk	81	1	not	(removed)	refused	18	else if not gm_eq(s:, r: c[2], t: b"heavy"):	01f7bf99c4c2174234a82d0ca905ffcefc62caaeece4c05594f1a5f901c7b2fe
+admission.lsrk	88	1	==	!=	refused	23	if slot==1:	cc45692134dedcac7d5712dffbe70841e726176786c32f22b06f7266e53adee8
+admission.lsrk	111	1	and	or	SURVIVED	14	if n==12 and gm_eq(s:, r: c[0], t: b"frame"): return gm_frame(s:, c: c.as_slice(), proc:, edit v:)	7a34f14bcc92063c755cd3027a8060d4be82fdeca5f7d31e93c26920f104c0f7
+admission.lsrk	115	1	and	or	refused	2	if v[a]>=as_u64(field) and v[b]>=as_u64(field):	5c25c2161493df34d018187443dae58c10eadfe1fb600df5abb12195f7ab39de
+admission.lsrk	126	1	v.len<102 or base_validate(s)!=as_u64(s.len)	true	refused	2	if v.len<102 or base_validate(s)!=as_u64(s.len): return GM_SHORT	301e69fa723aa35a3c539cc93c1979f744986a63377ee826478cbf4698d402f9
+admission.lsrk	131	1	==	!=	refused	1	if line.n==0 or s[line.p]==35: continue	34376b2762aa995fbb251b13f2f2791e8c573430420964c171418087e480bd85
+admission.lsrk	131	1	line.n==0 or s[line.p]==35	true	refused	2	if line.n==0 or s[line.p]==35: continue	350b7ee5321d17e7fd66e39409c4b38a629bb48c8fac904e371cd349a7263e51
+admission.lsrk	133	1	gm_identify(s:, r: trimmed)!=0	true	refused	2	if gm_identify(s:, r: trimmed)!=0: continue	713c39bab41ee067d8f7574c4da543cfb928e96d6fa13828c64f5ab529ecdc9f
+admission.lsrk	133	1	!=	==	refused	3	if gm_identify(s:, r: trimmed)!=0: continue	65386a5835d467ec310a58903d37ce663186d57daa24ddf997a6f5f376268df5
+admission.lsrk	172	1	==	!=	refused	14	if found.status==0: return start	59584c366fbd4a747b68b567b89a64e36e50a649eb793ae8da526fa381582d8f
+admission.lsrk	201	1	<	<=	refused	0	for i in 0..<as_u32(v[90]):	2689423a3f0c15bc26b1a4534ef8d284f441650530836d179d32e3839a9d8456
+admission.lsrk	206	1	==	!=	refused	15	if slot%3==2: p=gm_put(edit d:, p:, t: b"warm")	35ccb9a486cf518ea2d1f4ee53fad76e333d525018fdf398fb95177ee40a9edd
+admission.lsrk	213	1	<	<=	refused	2	if v.len<102 or words.len<36: return GM_SHORT	f0335022a4364a1659179954a476881d3e2c7308e6b7270d3c512839cafff196
+admission.lsrk	225	1	or	and	refused	14	if mode==3 or n!=0 or not gm_met(w):	7b9bc8b67c446ce8cd4c4d17cba3604f617fb4842a35da65f03325d3e5a22062
+admission.lsrk	225	1	or	and	refused	14	if mode==3 or n!=0 or not gm_met(w):	7b9bc8b67c446ce8cd4c4d17cba3604f617fb4842a35da65f03325d3e5a22062
+admission.lsrk	229	1	>	>=	SURVIVED	16	if n>reasons.len-off or p>d.len: return GM_SHORT	ba0742a9ef73b9275e4fdddea8e4824ea303a1262c3347c26a14e44d4ac26e2f
+admission.lsrk	229	1	n>reasons.len-off or p>d.len	true	refused	13	if n>reasons.len-off or p>d.len: return GM_SHORT	a69f404b6fda22f96b245d175501133e84fdf26d8213715809255f9829ff4836
+admission.lsrk	234	1	==	!=	refused	13	if mode==3: continue	033b31b1c335e7b36d038f64d378f09f05da073799ff0feaa22ce5436b674d87
+admission.lsrk	237	1	==	!=	refused	16	if mode==1 and j==3:	862493682392338c63024f0121198eb003971831b378eff5075a874fa25c8577
+admission.lsrk	241	1	>=	>	SURVIVED	15	if p>=GM_SHORT-1: return p	738ed37573480fea46ad4d6961054fa8a04dda277783e1d00eb632cc8f6ef532
+admission.lsrk	244	1	==	!=	refused	15	if mode==1: p=gm_finding(pair: gm_cold(v:, i: 3, whole: true), i: 3, bar: 5, edit d:, start: p)	4425490b824404b531e1e9531cc0b6efebedccc62ad76b5f756b088367f63117
+admission.lsrk	247	1	n==GM_SHORT	false	refused	1	if n==GM_SHORT: return GM_SHORT	4237309fa2a0dc147bf09978b1b2c5bcb6d34b452461c63a142ed1ef64be0de2
+text.lsrk	9	1	==	!=	refused	1	return r.n==t.len and s.eq_at(r.p,t)	e77d6300eac15f11d0a2099fe63fe1f04b31a560c0c2b8bd5bc8b6aeb94ec572
+text.lsrk	12	1	>=	>	refused	21	return r.n>=t.len and s.eq_at(r.p,t)	88c134ecb8edbfe37f5baf08ab630960c263680a4e6854c034b675eb7bab9e54
+text.lsrk	16	1	>=	>	refused	28	if x==32 or (x>=9 and x<=13): return 1	721ce939f76d295f47f0fcfc205c1b100709e73e780b191078fbcc2d36ebb6e0
+text.lsrk	16	1	x==32 or (x>=9 and x<=13)	true	refused	3	if x==32 or (x>=9 and x<=13): return 1	60061c37941857f47d853af8e27d43fb2fe9d7f0cfab434641427dd59bdb5fc4
+text.lsrk	25	1	i<r.p+r.n	false	refused	26	while i<r.p+r.n:	7c092d16c1147e5fd36f9b058ee6ca6275e79fcbce1277e8292051652e00baa2
+text.lsrk	41	1	==	!=	refused	3	if sep==0:	35ced8dcd8924bb6f5541eda110046f6afe2e109de0e0a496d218b60c7fecdde
+text.lsrk	45	1	==	!=	timeout	252	if step==0:	7add620d13365899963b6648d2c378966039224837cc1e37c00bbc3a3eaf99f9
+text.lsrk	53	1	>	>=	SURVIVED	17	if sep!=0 or end>start:	71592fa7a522450e9518d212d3f01038b7c620e7aca04d8fbb29f445920f6386
+text.lsrk	62	1	end<s.len and s[end]!=10	false	refused	2	while end<s.len and s[end]!=10: end+=1	6d3e40fc0d810a40aab8a38c6dac39823ea49fb91dcab5e6c3057526e96133a1
+text.lsrk	64	1	<	<=	SURVIVED	27	if end<s.len:	de4440d2bcf663b840aafca107a09c543d921b84bee6d45b9044e6e757332b60
+text.lsrk	64	1	end<s.len	true	SURVIVED	30	if end<s.len:	1eb3278d40d7673c8429832d1054d345559310adff027802dbf4621d4107bd95
+text.lsrk	71	1	==	!=	refused	28	if not plus and r.n>0 and s[r.p]==43: return GmCount(valid: 0, x: 0)	eb4638187f01c83454b796c72c5830ed27babf5a0e4d5e9a1f09311f7f5d6e9a
+text.lsrk	72	1	false	true	refused	16	let err=base_integer(s: s.tail(r.p).take(r.n), is_signed: false, edit dst: a.as_mut_slice())	6993c928fbfb30a285655f4eacd5b93af99ccf6eff4f3d9d4a060f4e026e9655
+text.lsrk	73	1	err!=0	false	refused	27	if err!=0: return GmCount(valid: 0, x: 0)	5a4842269c9c6817f465de3652042855b00cfa68ddb5817e67252036d1df825a
+text.lsrk	79	1	>=	>	refused	3	if parsed.status!=0 or not (x>=0.0 and x<=1.7976931348623157e308): return -1.0	91ce99339742ae1fde10c3ba6d843cd7677b5cf9eedc7dcf34b2818fc00a6223
+text.lsrk	79	1	or	and	refused	2	if parsed.status!=0 or not (x>=0.0 and x<=1.7976931348623157e308): return -1.0	98befe62a5292a8a9042181aa6dfbc845448a1ab5a9e6ef487863fcead209eae
+text.lsrk	88	1	<	<=	refused	30	if b<0.0 or c<0.0 or (ordered and (a<b or a>c)): return -1.0	c3333be5f6e71c17466d7e8964e4ae749c0144bde81393575d92e3f8026dc87b
+text.lsrk	88	1	<	<=	refused	2	if b<0.0 or c<0.0 or (ordered and (a<b or a>c)): return -1.0	25dfca6faede305fbc063dd18ae63d1b1aa022e5876208d3f1ef719709baac86
+text.lsrk	88	1	>	>=	refused	14	if b<0.0 or c<0.0 or (ordered and (a<b or a>c)): return -1.0	54e20a99699b7fe92046f1758c831fcc20827b0fa0382ebd0801f5f639034e28
+text.lsrk	100	1	false	true	SURVIVED	15	let n=base_digits(bits: x, is_signed: false, edit dst: d.tail_mut(p))	61d53f0b561c4618c7d288a8743555ca825a6f58bf503c519359be10beac41ad
+text.lsrk	115	1	==	!=	refused	3	if exp==2047: return gm_put(edit d:, p:, t: b"inf")	3daa5016b88f18f9e7f4bc0c3763018b6a31725ac864b74940d23db8a941f68c
+text.lsrk	120	1	>	>=	timeout	168	while sig>0:	40a86942d389643632438db84002c5d025699b57cd8851cde3eaef2cfb72d17b
+text.lsrk	126	1	exp<1075	true	SURVIVED	19	if exp<1075:	b845bc5af63670be36562ae0bc4241bb7ac1e2c06af7fa1aa9427add8f4f5486
+text.lsrk	136	1	n==6 and a[5]==0 and a[4]==0 and a[3]==0 and a[2]==0 and a[1]==0 and a[0]==0 and j<1074	false	SURVIVED	27	if n==6 and a[5]==0 and a[4]==0 and a[3]==0 and a[2]==0 and a[1]==0 and a[0]==0 and j<1074:	00f0fcb54c34121da9356856f76b7ff68432b1f953cf800c1657419aec5f712d
+text.lsrk	136	1	and	or	refused	2	if n==6 and a[5]==0 and a[4]==0 and a[3]==0 and a[2]==0 and a[1]==0 and a[0]==0 and j<1074:	a69aa9569fa023b92c26c533682a95db802ec0daf2e4f3c6165cdb0fb227bb2b
+text.lsrk	136	1	and	or	refused	1	if n==6 and a[5]==0 and a[4]==0 and a[3]==0 and a[2]==0 and a[1]==0 and a[0]==0 and j<1074:	1a2af3f6f1cb6cd0254ab3a77e3a069d206360c033c689be5d5868ecdaa5c7bd
+text.lsrk	136	1	n==6 and a[5]==0 and a[4]==0 and a[3]==0 and a[2]==0 and a[1]==0 and a[0]==0 and j<1074	true	refused	2	if n==6 and a[5]==0 and a[4]==0 and a[3]==0 and a[2]==0 and a[1]==0 and a[0]==0 and j<1074:	99805361fcc582645ebf7128b56635754e5008c6466f550c37535ac0a2eb6e7c
+text.lsrk	139	1	==	!=	refused	2	if last==1 and (sticky!=0 or a[0]%2==1):	26eea02056fc14d287ee94be7183aaa0253d3535023ebcc98b16cfd0cd0d196e
+text.lsrk	144	1	i==n	false	SURVIVED	30	if i==n: n+=1	e1d6499e6abf01490d08f9845455a995ac554997899b91c4cc62dd74a86d8411
+text.lsrk	147	1	<	<=	refused	0	for j in 1075..<exp:	129121b525c35c75c5116086ae5a683f865a26f28b0c8ce8cedb31e077c2976d
+text.lsrk	149	1	<	<=	refused	1	for i in 0..<n:	3a5172f979d1a909e13c323b18cd21e56c9dad5549520040dcfcca93889fb470
+text.lsrk	153	1	!=	==	SURVIVED	31	if carry!=0:	c8a61c1996cead263a0d0d278cc0fccab56efed9545b452ada296f79e7784708
+text.lsrk	156	1	p>d.len or d.len-p<n+1	false	SURVIVED	30	if p>d.len or d.len-p<n+1: return GM_SHORT	eb93a522f9b98466ab03088d210f75a902508a7346f28fcd7990cb1a526d8b20
+text.lsrk	159	1	==	!=	refused	3	if i==4:	d2a3f7aa34e3a4090901dd9a83b0d216b34cbbf8eecc155c137b6781fcfec867
+text.lsrk	172	1	GM_ESCAPES.read_u32_le(i*4)<=x	true	refused	1	if GM_ESCAPES.read_u32_le(i*4)<=x:	7e779454a0a9aee2e20351ec080a578ef76d6903fc0132f2df4a511f46264e6b
+text.lsrk	176	1	==	!=	refused	2	return lo%2==1	d0f9b1b4822969fac7538b71526171b7b6d53f422893c67cb6b133026ff50a87
+text.lsrk	201	1	and	or	refused	2	if skip and digit==0: continue	f5fc8c47cb4a6ad1160894a204e1186788ba5a3c78edca23e7792a6f92362e65
+text.lsrk	203	1	p>=d.len	true	refused	2	if p>=d.len: return GM_SHORT	57c384845fd23a1df09a01648882e5ee8f33563014a74f94b53b8a01b4a40129
+text.lsrk	208	1	x==92 or x==34	false	refused	3	if x==92 or x==34: p=gm_put(edit d:, p:, t: b"\x5c")	6b07f099c96bae7cd38f4a9f74c0dd564b98268dca3e9c1beadad3f35af0d80e
+text.lsrk	208	1	x==92 or x==34	true	refused	2	if x==92 or x==34: p=gm_put(edit d:, p:, t: b"\x5c")	b47a6ec026d778cb9c559476180f5710fb13c2026c44a37956536a22ff2818d8
+admit.lsrk	8	1	<	<=	refused	2	if x==0.0 or (x>=0.0001 and x<1.0e16):	d851a99aafd44e7b0e60038fd01b4fd2b21443903806eee439a90c37bdc32cd7
+admit.lsrk	8	1	>=	>	refused	2	if x==0.0 or (x>=0.0001 and x<1.0e16):	917e2ca3eac9655bc48aca79f32d47da4c722c6a452f8e00fe21df39785ea260
+admit.lsrk	8	1	==	!=	refused	2	if x==0.0 or (x>=0.0001 and x<1.0e16):	af17baa4d5d5aecdc4ee62a1f97575c139449d50d5e276196344357e16e4694e
+admit.lsrk	20	1	first==n	true	refused	2	if first==n: first=i	f63c5fd237c0aa168355616a8b19923899eb858eb4051e08aec6ec2ed1529b87
+admit.lsrk	25	1	i==first+1	false	refused	2	if i==first+1: p=gm_put(edit d:, p:, t: b".")	7e97b609343452b8f060c27d9f6a78267756135013c0fb44af0931429f7bd129
+admit.lsrk	27	1	point<first	true	refused	2	if point<first:	70582b6b6a3f9a983513129b0cc0c347179b6739e62a0106e89663975363b98d
+admit.lsrk	38	1	==	!=	refused	2	if parsed.status==0: return gm_copy(s:, r:, edit d:, p: 0)	6c9b2362faef67a48030d6cc60e02e89f4a09c9f8969139acc52786ad972c8a5
+admit.lsrk	40	1	r.n==0	false	refused	2	if r.n==0: return gm_put(edit d:, p:, t: b"ParseFloatError { kind: Empty }")	1c189b29019e49a734ca475f7bab54f467133f87968e9c967752f5699887219d
+admit.lsrk	51	1	k!=0	false	refused	1	if k!=0: i+=1	a467cb378bdf017ae2b91e48c71424d880e8d50e8f868823840cfee84171032c
+admit.lsrk	53	1	and	or	refused	2	while i<r.p+r.n and s[i]!=44: i+=1	719e6e8146676469bfa26e60c89a7bca0b3300907f851599c8d6471a19400599
+admit.lsrk	53	1	i<r.p+r.n and s[i]!=44	false	refused	2	while i<r.p+r.n and s[i]!=44: i+=1	3902d480d4ba7c57a6bc5f7e70ad01d0faa684feef63fa9a5bf7e7337a5551ed
+admit.lsrk	56	1	<	<=	refused	2	if x<0.0: return gm_bad_number(s:, r: cell, edit d:)	138145b5c0578df37c5b9094fadd3c61147d3fead1707578af92f847619ce8a3
+admit.lsrk	57	1	count!=3	true	SURVIVED	3	if count!=3:	3cfcac102272b6076670247cf64006cf4a6a079c228cf775679d2b5a10f9a087
+admit.lsrk	57	1	count!=3	false	refused	1	if count!=3:	4ea4f8e0fd40b00e3cfeb4b830ff2d5d8af184d938f5208be8962216c45e8169
+admit.lsrk	58	1	k!=0	true	refused	2	if k!=0: p=gm_put(edit d:, p:, t: b", ")	77097072a1c62ebb7ce2f2dec0b1c904c2d64ced7b9d4d28b66b1600f78ce1d4
+admit.lsrk	60	1	==	!=	refused	2	if count==3: return gm_copy(s:, r:, edit d:, p: 0)	667642dfd592b1cdfd29725701a4f3a38cf8a8e49c4a93f68be28982f7beec0c
+admit.lsrk	79	1	err!=0	true	refused	2	if err!=0:	83f1bb5656fa1afdaea783c2ffdad31d1bdaa094a5ec4d0aab1409a6fe8868d7
+admit.lsrk	81	1	==	!=	refused	2	if err==3: return gm_put(edit d:, p:, t: b"ParseIntError { kind: PosOverflow }")	251c5776a5df231426e1d411552022d806e1303fb7a4680d9c16181028acb9c3
+admit.lsrk	83	1	checked and id[0]==0	true	refused	2	if checked and id[0]==0: return gm_put(edit d:, p: 0, t: b"attempt to subtract with overflow")	3803e0e385a99fc611d046e51f789417a7fda93063a72d12da269831aa127160
+admit.lsrk	85	1	<	<=	refused	2	if n<5:	314f91f93175b577e2c281a0a98fb5c3fe74109cbfb77774087240f755c25fba
+admit.lsrk	85	1	n<5	false	refused	2	if n<5:	f071d41106b6344b39894fa4ee619e770adb87311d55bd2fe75c8c05e88ca9f8
+admit.lsrk	85	1	n<5	true	refused	1	if n<5:	7f0b8e49e9ecc75442125c9afc3bda66dfd70b8380b34389752b9433c6cdb81e
+admit.lsrk	89	1	<	<=	refused	0	for i in 3..<5:	103e575e4df57d6177f77834b01c5bf96e1a6275edadccafbc255bd7092d4c59
+admit.lsrk	97	1	not (gm_eq(s:, r: c[2], t: b"cold") or gm_eq(s:, r: c[2], t: b"warm") or gm_eq(s:, r: c[2], t: b"wgpu"))	false	refused	2	if not (gm_eq(s:, r: c[2], t: b"cold") or gm_eq(s:, r: c[2], t: b"warm") or gm_eq(s:, r: c[2], t: b"wgpu")):	9caa39c14eed834f8caddb61ea94170864aaa3e69bebfc62fa71b88faf74a7bf
+admit.lsrk	102	1	n==8	false	refused	2	if n==8:	5cc5c07bda4981ddbf16d3f015225c2f68c3f0189a8f5510146e9b30cd6d8b4f
+admit.lsrk	108	1	n==12 and gm_eq(s:, r: c[0], t: b"frame")	true	refused	1	else if n==12 and gm_eq(s:, r: c[0], t: b"frame"):	450554838be7e4d11ca268ce70285991d87160203a9fb9f547ca07cc950a39d6
+admit.lsrk	131	1	and	or	refused	2	if vk and j==3:	b14410af088c4f146da222d572842165e7ffa3fee9033981776edf1d6dccccbb
+admit.lsrk	131	1	vk and j==3	false	refused	2	if vk and j==3:	ce354fd65f0816403eacc553bfe9376da84352ec5d54464c5dfda0dd04895685
+admit.lsrk	161	1	n==GM_SHORT	true	refused	2	if n==GM_SHORT: return as_u64(GM_SHORT)	44c9746154704f336c7aec0975ddc64bee738f0bb14ccd96edf7387ca81992e6
+admit.lsrk	161	1	==	!=	refused	2	if n==GM_SHORT: return as_u64(GM_SHORT)	f9d4f1e95a6a7a075a3a6347468f1f5e38bd8a3d4e3f635dd7247d5147ded4b9
+admit.lsrk	167	1	>=	>	refused	2	requires words.len>=36	7673caea4f473a45c99a6c62a67ff1f738c208aa260c205f3ada3c838aa50dc7
+admit.lsrk	168	1	gm_readings(s:, edit v:)!=0	false	refused	2	if gm_readings(s:, edit v:)!=0:	0dbe0e7d6a914ee0721d8b8792c93864781953abaa60a074e911f732f3a9cb4f
+admit.lsrk	171	1	mode==2 or mode==5	true	refused	3	if mode==2 or mode==5:	e91bf53a3759eb36f8892c6a55dcf40390bebc1168b9625494ab197723f1b0ae
+admit.lsrk	173	1	==	!=	refused	2	if n==GM_SHORT or mode==2: return as_u64(n)	f5763fa5ca36caa5376f5f0d2ef4e655e1a638ba10f09afed91959d7050f5eed
+admit.lsrk	173	1	n==GM_SHORT or mode==2	false	refused	4	if n==GM_SHORT or mode==2: return as_u64(n)	eb340d025300d77e82bf18e8956d888a4e71c0e9780be40c2780452d8d0bdfc2
+admit.lsrk	173	1	==	!=	refused	2	if n==GM_SHORT or mode==2: return as_u64(n)	f5763fa5ca36caa5376f5f0d2ef4e655e1a638ba10f09afed91959d7050f5eed
+admit.lsrk	179	1	>=	>	refused	2	requires words.len>=36	0915cfb913a5a51ebcc036a1bf6ee8e754026f7953887612a7386d76cea8dd0b
+admit.lsrk	181	1	mode<2	true	refused	2	if mode<2:	dd2bcacef5093c7cde307b5a6311200177c3c1e6357c0c17efe90ed68c36c794
+admit.lsrk	182	1	==	!=	refused	2	if mode==1:	68013896861a21b29433b3e82eec20a6123ccbbca57767249e498c080991ff47
+admit.lsrk	189	1	mode==3	true	refused	2	if mode==3: return 0	fdb5b004c9f4cf62134e2b6844876f6c1d343d37deaf2e7944fd5c49232229ec
+stream.lsrk	7	1	!=	==	refused	2	if procs[i].bad.code!=0: bits=bits|(as_u32(8)<<i)	da74dad977cfd2e001cba4082645b7e3a17193211c233715de6121d32868ddff
+stream.lsrk	8	1	procs[i].cores.n!=0	false	refused	1	if procs[i].cores.n!=0: bits=bits|(as_u32(64)<<i)	8da386b4f83b632b5a06597ffa377e5545b812b0eeedbcea0f465d5f05ec058f
+stream.lsrk	11	1	sets[i].bad.code!=0	false	refused	1	if sets[i].bad.code!=0: bits=bits|(as_u32(4096)<<i)	6dfc108fc62569f3073195b0e66d9e4f1144b32080992f393628aa7d71c877aa
+stream.lsrk	11	1	sets[i].bad.code!=0	true	refused	2	if sets[i].bad.code!=0: bits=bits|(as_u32(4096)<<i)	f64a345491fefdb6ed8a72d584c3cbd490aa0256b3e98e10351e4b7f9620d855
+stream.lsrk	12	1	==	!=	refused	2	if sets[i].held==2: bits=bits|(as_u32(262144)<<i)	aeb3f7931873ec27fcdf9904784b5e3be29af303e7a128d944454c6ac2c5850c
+stream.lsrk	12	1	sets[i].held==2	true	refused	2	if sets[i].held==2: bits=bits|(as_u32(262144)<<i)	094a4b35a86be641ca89b01ec7150a233a4aa8a8bacc3e042e8766757b245f97
+stream.lsrk	13	1	sets[i].counted==2	true	refused	1	if sets[i].counted==2: bits=bits|(as_u32(16777216)<<i)	6de178653a599eb92bb7764aa3965913dc11ecdce6dac20372437c19e28034a8
+stream.lsrk	28	1	stray[0].code!=0	true	refused	1	if stray[0].code!=0: return 1	ff72b1385c8654f7047bc17163400ab5f6e1697787440c34286720321c6514e1
+stream.lsrk	31	1	!=	==	refused	1	if error.code!=0:	930e60bf836558b41508b4b8661f9bb250f6fc5579cb13c20836246bebb1d4b6
+stream.lsrk	35	1	!=	==	refused	1	if added!=0:	e0dcccbf2ec1931cccea21b31bb5ac3ffecb6e51f67d9792d57a714b916ec4c7
+stream.lsrk	44	1	>=	>	refused	1	requires procs.len>=3	15de085e75c20d46386bef19ad444916f12eb69a70beb882444230fa850a16aa
+stream.lsrk	48	1	>=	>	refused	1	requires words.len>=6	00fdfc6f6640a31ab0f21fed0332f8528daf66b98a9c704253f9ab68561023d0
+stream.lsrk	58	1	stray.code!=0	true	refused	1	if stray.code!=0:	bae6fa4ee3c1cea60b123ea68a5c4e285fcbf49daa1f386054c657f30eaf121c
+stream.lsrk	65	1	why.code==13	true	refused	2	if why.code==13: return 18+slot	655f9dab268c43faa2359f74f8beef421b7697fcb902138329e3953698d21ea0
+stream.lsrk	65	1	why.code==13	false	refused	3	if why.code==13: return 18+slot	77a21af2b0755f46357764f17078326fc82ec7b54a3be828d476a11d7fdae182
+stream.lsrk	66	1	==	!=	refused	2	if why.code==16: return 24+slot	e73f9933b7aadc49959adaa45e977565b6b0c3930877b876e3bfaf134028ac90
+stream.lsrk	78	1	<	<=	refused	0	for i in 0..<s.len:	e79f9dd6ce0381978988d1b2396e9cd0b7b33c604b5a7eaa2263070ed49f98c6
+stream.lsrk	79	1	s[i]==10	false	refused	2	if s[i]==10:	0754281d44824919c75cf4ea3dc49f1b80f5f830817f3318e7f213019750097d
+stream.lsrk	82	1	prior==13	true	refused	1	if prior==13: return as_u64(i)|0x100000000	17d233df63c1de5bcd906bac70dc70825b697782272d9d096c102d9540e7cb41
+stream.lsrk	82	1	prior==13	false	refused	2	if prior==13: return as_u64(i)|0x100000000	b2dfd5d4ebb5c615ea0fa9a8e5301579f40c1c9ecfaa7ed0d005d09222d1d6db
+stream.lsrk	88	1	>=	>	refused	2	requires v.len>=102	256fb3c9cca194a4c5c6604addb6b074a42256ba52120721064fc051df7ee841
+stream.lsrk	89	1	or	and	refused	1	if s.len==0 or s[0]==35: return 0	1cf41e3bc06f00feaa3bc587164bd25bd29254bec74f5df3a976ae68c89f9382
+stream.lsrk	89	1	s.len==0 or s[0]==35	false	refused	2	if s.len==0 or s[0]==35: return 0	df8478858b43499ad92ac12a631ba0d5d609b97c8197735e8445aa0ef62be996
+stream.lsrk	89	1	==	!=	refused	2	if s.len==0 or s[0]==35: return 0	0d3fd9c5d11ade2eb9b38428e058eb4f304ca54219fa2e0bb32ffd81fa194862
+stream.lsrk	112	1	gm_starts(s: first, r:, t: b"launch") or gm_starts(s: first, r:, t: b"frame")	true	refused	2	if gm_starts(s: first, r:, t: b"launch") or gm_starts(s: first, r:, t: b"frame"): return 2	49a0cabce2b45b9055238bfa8e89281fb9dbaafa2f8bfeb18fa8e4fa67936064
+stream.lsrk	112	1	gm_starts(s: first, r:, t: b"launch") or gm_starts(s: first, r:, t: b"frame")	false	refused	1	if gm_starts(s: first, r:, t: b"launch") or gm_starts(s: first, r:, t: b"frame"): return 2	d88bf12822568cff468f295efb4e94f7e0b0a96f8214cf16ffa1b66fcaec2b41
+stream.lsrk	112	1	or	and	refused	2	if gm_starts(s: first, r:, t: b"launch") or gm_starts(s: first, r:, t: b"frame"): return 2	c222e3ac284ba9318171c03aab03b54024acc8f82d538fe6fb29f211613db096
+stream.lsrk	114	1	==	!=	refused	2	if kind==0 and first.len!=0 and first[0]==35: return 1	a97921eebedcf684c3294368d4e2ea1a538232e7689349d2973977fdf325fa74
+stream.lsrk	114	1	and	or	refused	2	if kind==0 and first.len!=0 and first[0]==35: return 1	88970b6892b90ea4e4753ca23fdfb3644a5c1174b3d724acc5148f82ca761d54
+stream.lsrk	114	1	and	or	refused	1	if kind==0 and first.len!=0 and first[0]==35: return 1	91e2005f2c1d3ce26d1161d868ffe964ea864626d638d446dd4d686dfc317d71
+stream.lsrk	115	1	==	!=	refused	2	if kind==4:	32c86ca66813e5b38b6222795a478b24153a981f2567abe5bf0434cc8235c790
+stream.lsrk	127	1	>=	>	refused	1	requires d.len>=s.len	149a840edfa16e1572b313c628d79e1a765121bd9ab734952867dee94c524b2d
+stream.lsrk	129	1	<	<=	refused	0	for i in 0..<s.len:	83d6dd8a64c894b9fa8a5a253e34e669efba5a255793f351f5e6227e9b4b8b68
+stream.lsrk	131	1	and	or	refused	1	if b==48 and page.state==3: continue	0df530f020c24c2cbf32cde1e37fe562f9a09cede6b8fd1495e507a5f523b12b
+stream.lsrk	132	1	b==32 or (b>=9 and b<=13) or b==44	true	refused	1	if b==32 or (b>=9 and b<=13) or b==44:	57bf5d73ef07812de6ba1d7e6fdc282acd2527a02a0c05c8961538d07ddffb00
+stream.lsrk	132	1	and	or	refused	1	if b==32 or (b>=9 and b<=13) or b==44:	b68434eeeee8237188ee02e84474e36e2aebcc57a8a0e02d1484e044f8ee4266
+stream.lsrk	132	1	<=	<	refused	5	if b==32 or (b>=9 and b<=13) or b==44:	f365c953aad65dcfc94b7303f135b75a809114eda62616c1944cac8bd5197201
+stream.lsrk	134	1	(b==43 or b==45) and page.state==1	true	refused	2	else if (b==43 or b==45) and page.state==1:	643551ed4ba3422e0f0d7b7876f85a5c501185b16e077fd43ffea40bcfc83b4c
+stream.lsrk	136	1	and	or	refused	1	else if b==48 and (page.state==1 or page.state==2):	40fefe28875788e4d4176a87ad8f7af40e85adfabdfe4f85306d87c8e08b0845
+stream.lsrk	136	1	b==48 and (page.state==1 or page.state==2)	true	refused	2	else if b==48 and (page.state==1 or page.state==2):	58ca81a90411b901a39f4e07c17463ed7349923c47124038b1902b73370e2aa6

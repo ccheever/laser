@@ -65,8 +65,10 @@ fn migration_driver(
         )
         .unwrap();
         if op == -1 {
-            lines.resize(lines.len() * 2, 0);
-            d.resize(d.len() * 2, 0);
+            assert!(lines.len() < u32::MAX as usize);
+            lines.resize(lines.len().saturating_mul(2).min(u32::MAX as usize), 0);
+            assert!(d.len() < u32::MAX as usize);
+            d.resize(d.len().saturating_mul(2).min(u32::MAX as usize), 0);
             continue;
         }
         trace(&st, reply, listed, cut, file, &source, &data, op);
@@ -96,7 +98,8 @@ fn migration_driver(
                         ends.resize(paths.len(),0);
                         for path in paths {
                             while !k::xcli_files_push(&mut files, &mut ends, &mut names, path.as_bytes()).unwrap() {
-                                names.resize((names.len()*2).max(256),0);
+                                assert!(names.len() < u32::MAX as usize);
+                                names.resize(names.len().saturating_mul(2).clamp(256, u32::MAX as usize), 0);
                             }
                         }
                         listed = files.count;

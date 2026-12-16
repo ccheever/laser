@@ -1,0 +1,5 @@
+file	line	class	was	became	result	seconds	source
+shared/pages.lsrk	23	1	<=	<	refused	3	if child<=parent or child>=published: return false
+shared/pages.lsrk	27	1	start>edges.len or row.child_count>edges.len-start	true	refused	3	if start>edges.len or row.child_count>edges.len-start: return false
+shared/pages.lsrk	35	1	rows.len>4294967295-base	true	refused	3	if rows.len>4294967295-base: return false
+shared/pages.lsrk	43	1	not	(removed)	refused	3	if not rows.push(v): return false

@@ -1,4 +1,19 @@
 impl Events {
+    fn from_stream(child: Child, lines: Receiver<String>) -> Self {
+        let mut stream = [0; 18];
+        assert!(device_ffi::at_devices_stream_open(&mut stream, 1, 0, 1).unwrap());
+        Self {
+            child,
+            lines,
+            stream,
+        }
+    }
+
+    fn receiver(&self) -> &Receiver<String> {
+        assert_eq!(device_ffi::at_devices_receiver(&self.stream, 1).unwrap(), 1);
+        &self.lines
+    }
+
     pub fn next(&self, until: Instant, waiting_for: &str) -> Result<Seen> {
         let epoch = Instant::now().min(until);
         loop {
@@ -7,7 +22,9 @@ impl Events {
                 epoch.elapsed().as_nanos().try_into().unwrap(),
             )
             .unwrap();
-            let msg = self.lines.recv_timeout(Duration::from_nanos(remaining));
+            let msg = self
+                .receiver()
+                .recv_timeout(Duration::from_nanos(remaining));
             let line = msg.as_deref().unwrap_or_default();
             let mut d = vec![0; line.len() + waiting_for.len() + 256];
             let mut pid = [0];
@@ -34,11 +51,15 @@ impl Events {
 
 impl Drop for Events {
     fn drop(&mut self) {
-        let mut job = [0; 17];
-        job[0] = 1;
-        job[12] = self.child.id().into();
+        let job = &mut self.stream;
         let mut done = Vec::new();
-        while device_ffi::at_events_close(&mut job, &done) == Ok(0) && job[8] == 0 {
+        loop {
+            let slot = device_ffi::at_devices_stream_close(job, &done, 1).unwrap();
+            if job[8] != 0 {
+                assert_eq!(slot, 1);
+                break;
+            }
+            assert_eq!(slot, 0);
             let result = match job[3] {
                 23 => self.child.kill(),
                 22 => self.child.wait().map(drop),

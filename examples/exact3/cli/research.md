@@ -805,8 +805,93 @@ does not export the full cs_parse entry. The end-to-end summary
 time regressed. Both isolated measurements include the adapter.
 
 The [workspace study](feedback/research.md) shows a digest regression
-against sha2. The configuration codec and map are still Rust.
+against sha2. K now owns the configuration codec and map.
 
 [Session measurements](feedback/research.md) show faster UTC
 formatting. The complete rolling log update is inconclusive and
 does not establish parity.
+
+The [audit and action study](feedback/research.md) includes the file
+and Git costs in the audit. The action microbenchmark isolates only
+selection. Its terminal stand-ins cannot evaluate handler speed.
+Actions and the command exit hook matched all isolated traces.
+
+## Feedback integration and language questions
+
+[The feedback study](feedback/research.md) covers the owned state,
+the synthetic host, individual regressions and the fresh paired
+comparisons after outcome formatting. A K effect loop using an
+outstanding request caught stale completions. Repeated string
+projection in the adapter still obscures the cost of command logic.
+A direct buffer comparison without those copies would answer a
+different question. Keep allocation and conversion on the primary
+path. A second pass should profile parsing, hashing and projection
+in the integrated executable and repeat the same inputs under
+shipping optimization. The branch does not establish parity.
+
+### Sub-RFC for typed effect results at the ABI
+
+Question for the compiler team. Can generated adapters expose a
+checked discriminant and its associated response fields together?
+The feedback controller currently asks Rust to keep the operation
+and payload loans synchronized across integer return codes. Local
+settings and submission each need a guard for a completion from a
+different action. Preserve those runtime guards across ABI calls.
+Try a generated enum view on the same buffer with no allocation,
+exhaustive handling and explicit short-output errors. Reject the
+change if a view can survive a second write to the loan or add a
+copy. Compare optimized command dispatch, binary size and retained
+memory before proposing adoption. This is a local draft. The lane
+excludes reviewers, so no panel has evaluated it.
+
+## Catalog join with the 007 TOML reader
+
+The joined native build initially stopped at base_toml_position.
+Lean could not certify no_alloc across the text import. As for the
+reader, oracle/diag_reader.py now assembles the reachable private
+callees in the scratch renderer. It leaves the shared source,
+vendored copies and certification clauses intact. The pre-dev join
+passed with 10,350 approved and 5,356 residual sites on each target.
+
+## Optional catalog fields
+
+In the first joined 007 run the Rust table had 23 engine verbs.
+The adapter reported 52. session_rows_take_the_hosts_they_list
+failed at hosts.rs:90 and the fixture comparison additionally
+reported cli.host-unsupported. The new reader stores the root child
+count at event word 8. The inherited emitter reads that count for
+absent boolean fields. The joint driver stages a K default using
+the existing checked xcli_b_bit for required, positional, engine
+and host_optional. It changes only the four matching accesses during
+assembly. Remove oracle/catalog_defaults.lsrk and the join rule once
+the catalog group guards its own lookups.
+
+Both Unix and non-Unix table declarations now match the complete
+Rust captures, 126,177 and 126,323 bytes with 23 engine verbs each.
+The integration driver now checks both before running Cargo against
+the adapter. This comparison does not cover every invalid TOML input.
+
+## Dev server request path
+
+[The dev study](dev/research.md) records the repeated-capture difference
+in the vendored location provider, file and HTTP comparisons, mutations
+and paired timings. The file mix is inconclusive and the writer remains
+slower. The call to the static web builder still needs an Exact3
+provider. The adapter tests a Unix host. Keep Rust in place.
+
+## Development command
+
+The [dev study](dev/research.md) now includes the interactive and
+single-run controllers, the bundle reader and simulator selection.
+The device ranker comes from apple/tool/devices. Selection through
+the framed ABI is slower than the Rust call on four devices.
+
+## Provider joins
+
+The [dev study](dev/research.md) describes the Apple device modules
+now active in the CLI adapter and a separate four-case web handoff.
+The real web publication controller can consume a prepared table
+but lacks a producer for that table at the CLI boundary. Live web
+builds still use Rust. The Mac build and watch list are also Rust
+providers. No imitation of a successful device build is installed
+in the CLI.

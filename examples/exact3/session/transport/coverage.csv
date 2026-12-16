@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-session/src/client.rs,180,src,partial,2,client.lsrk,K owns request and checkpoint plus shared SesClientLog placement publication and lookup over K page owners. Rust lends directory memory and opaque slots and retains UnixStream BufReader API send receive Engine projection and Answer Debug
+session/src/client.rs,180,src,partial,2,client.lsrk vendor/host/lib.lsrk,K owns request and checkpoint plus reply framing and refusal page placement publication and lookup. Rust lends directory and owner slots and retains UnixStream BufReader API send serde_json reply decoding Engine projection and Answer Debug
 session/src/directories.rs,72,src,complete,2,absolute.lsrk directories.lsrk,K owns paged Unix names and normalization and the shared SesRootCheck ticket plus retry and cleanup. Rust provides current_dir temp_dir canonicalize OpenOptions create_new write_all drop and PathBuf projection
 session/tests/descriptors.rs,33,test,replayed,2,client.lsrk oracle/harvest.rs oracle/calls.jsonl,One live descriptor cleanup case passed with the linked client
 session/tests/engine_client.rs,1194,test,replayed,2,client.lsrk oracle/harvest.rs oracle/calls.jsonl,21 live cases passed with the linked client

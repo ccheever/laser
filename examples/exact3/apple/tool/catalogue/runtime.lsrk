@@ -1,0 +1,58 @@
+// Direct callers of catalogue helpers use a borrowed string returned
+// by the adapter. For a config, map K's raw span back to that loan.
+@export_abi
+pub fn at_runtime_flag(args: Slice[u8], cuts: Slice[u32], name: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if not at_cat_valid(args:,cuts:): return 4294967295
+	return at_cat_flag(args:,cuts:,name:)
+
+@export_abi
+pub fn at_runtime_config(cuts: Slice[u32], start, end: u32, edit slot: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if slot.len<2 or start>end: return false
+	for j in 1..<cuts.len:
+		if cuts[j-1]<=start and end<=cuts[j]:
+			slot[0]=j-1
+			slot[1]=start-cuts[j-1]
+			return true
+	return false
+
+// 0 begins a read, 1 verifies the keyed stamp, 2 verifies the input
+// snapshot and 3 lends the publication. 4 is a bypass, 5 propagates
+// a failed request.
+@export_abi
+pub fn at_runtime_read(phase: u32, bypass, ok: bool) -> u32:
+	facets no_gc
+	if phase==0:
+		if bypass: return 4
+		return 1
+	if phase>2: return 0
+	if not ok: return 5
+	return phase+1
+
+// Paths are Unix OsStr bytes and cumulative exclusive ends. A zero
+// count removes the environment entry. A single empty path sets it
+// to empty. Neither case may inherit a caller's ambient loader.
+@export_abi
+pub fn at_runtime_loader(paths: Slice[u8], ends: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if ends.len==0:
+		if paths.len!=0: return 0
+		return at_audit_path_emit(a: b"\x01", b: b"", c: b"", d: b"", edit dst:)
+	var begin: u32=0
+	for i in 0..<ends.len:
+		if ends[i]<begin or ends[i]>paths.len: return 0
+		begin=ends[i]
+	if begin!=paths.len: return 0
+	for j in 0..<paths.len:
+		if paths[j]==58:
+			return at_audit_path_emit(a: b"\x03", b: b"path segment contains separator `:`", c: b"", d: b"", edit dst:)
+	let n=as_i64(paths.len)+as_i64(ends.len)
+	if n>as_i64(dst.len): return n
+	dst[0]=2
+	begin=0
+	for i in 0..<ends.len:
+		if i!=0: dst[begin+i]=58
+		for j in begin..<ends[i]: dst[j+i+1]=paths[j]
+		begin=ends[i]
+	return n

@@ -1850,6 +1850,13 @@ built native64 and wasm32 in 111 seconds with an empty compiler cache.
 Use `./check.sh build` for compilation and `./check.sh joined` for
 the consumer tests. The production record layouts are unchanged.
 
+The build fix is confined to oracle/groups.py. Against aa4e82d684f
+with only that file from 7e219c6c7a, the empty-cache build took 159
+seconds. The archive and Wasm module matched the full lead branch byte
+for byte. Keep the rest of the lead changes when integrating. The
+consumer replay and the focused session tests need the corresponding
+node journal and import changes.
+
 ### tree
 
 Accepted the journal recipe. The module join stages tree, styles,
@@ -1893,6 +1900,16 @@ and the paragraph slot across each outstanding shape request.
 No new shared record edits requested. Keep the frame child constructor
 and the private list constructor separate as in the module join.
 The lists pin and scene case 308 failures above remain open.
+
+### lists
+
+On 3214567e both `./lists/check.sh build` and `./lists/check.sh vectors`
+passed with the restored flat loader. The build approved 1,464/2,798
+Lean sites per target with 1,334 residual. Pilot passed 334 stored
+vector and private tests. These two modes skip compiler_commit() in
+lists/oracle/gate.py. The independent gate still sees 335a4d45 in
+lists/oracle/compiler-pin. Keep its assertion, update the pin to the
+current compiler and regenerate the full evidence as requested above.
 
 ## Journal integration follow-up at 736747af47
 
@@ -1949,3 +1966,213 @@ including test_la_txn_orphan_batch and test_la_txn_discard_fields.
 The group checkout and its evidence are unchanged. After applying these
 changes, regenerate the group's snapshot from the corrected sources
 and rerun its independent check.
+
+## Integration at 9103dc16d5 on 3214567e
+
+The removed-node pair now lives in tree/provider.lsrk and the separate
+portable implementation. The clean integration build stopped at 25
+unresolved calls and constructors after the jobs, tree and txn changes.
+The root loader now includes the services in PLAN.md. The live join
+has 164 source files, 16 imported siblings and one generated record
+module. Both targets build with Lean and the joined replay passes.
+
+### tree
+
+Accepted the page, calculation, debug and transaction clients. The
+root keeps tree/pages.lsrk in the entry and shared/pages.lsrk beside it.
+The generated exchange.lsrk and the field journal have distinct names.
+
+The current txn producer moves the hold from fields.styles to style.
+The older request to read fields.styles would lose this hold. The
+shared journal checks the split value and refuses an occupied destination
+in either representation. The root projects the wire codec during the
+join until the producer is updated.
+
+`./tree/check.sh build` fails native verification. In the generated
+owner.lsrk, lines 5840 and 5861 report LSR0102 for la_style_empty.
+Line 9788 reports LSR0106, LSR0109 and LSR0105 for the omitted style.
+Please add la_style_empty to the styles import in tree/session.lsrk and
+remove the saved.style rewrite in tree/oracle/run_tree.py. Make these
+changes in tree/transactions.lsrk.
+
+* Read `var style=row.saved.style` when pushing the record.
+* Set `styles: la_style_empty()` in the reconstructed LaFieldSave.
+* Use `LaTxnNodeSave(fields:, style: styles, leaf:)` on take.
+
+The repaired scratch entry passed test_la_tree_node_journal on native
+O3, ASan/UBSan and Pilot. The root runs that same test on the full join.
+Keep the leaf depth and the outer undo ordinal on the same saved row.
+
+Keep the LaPagedText ticket in the session alongside the compact view
+ID for now. Adding a second owning reference to LaStyleHold without
+a common retain and final drop would double count it. Preserve all
+offsets and lengths in the paged ticket. The expression, ancestor
+bitmap, refusal, parent and child rewind operations need independent
+page windows for large stores. A single packed heap still bounds those
+operations. Continue declining unsupported nested and fractional Debug
+values until a writer can borrow those actual fields and match Rust.
+
+### txn
+
+The root joins txn/owners/SOURCES, shared operations including all of
+txn/live/SHARED, then txn/live/SOURCES. It disambiguates the private
+lists constructor before linking the frame client. It keeps only the
+journal child walks in the live program and lends the editable heap.
+Keep your independent reference comparison.
+
+Both `./txn/check.sh snapshot` and `./txn/check.sh build` stop at
+`FileNotFoundError: shared/exchange.lsrk` in oracle/loans.py stage.
+The postings sibling imports the generated record module. Please make
+the following changes in the group loader.
+
+1. Use oracle/imports.py modules on shared.lsrk. Replace the single
+   copy in the entry with its private preamble. Write the public text
+   to work/exchange.lsrk and hash that file when stage reaches it.
+2. Add tree/pages.lsrk and shared/{paged_text,writes,inline_cache,
+   cold_context}.lsrk. Include shared/shape_dispatch.lsrk up to
+   `fn la_shape_deterministic(` as jobs/oracle/consumer.py does.
+3. Apply consumer with module="exchange.lsrk" separately to production,
+   replay and test_replay after assembling each body. Keep fields.lsrk
+   for the handwritten journal. Regenerate the snapshot after testing.
+
+This recipe passed the unchanged source audit with 3,305 declarations,
+nine rows and 56,880 bytes of largest local arrays. Both production
+and test entries passed native64 laser check in scratch. The separate
+answer entry passed two tests and the joined test entry passed 187 on
+native O3, ASan/UBSan and Pilot. These are scratch results. The group
+still needs to land the changes and regenerate its own evidence.
+
+For validation, keep the current LaValidation cursor for the complete
+directory. The live window needs the producer's parent and epoch pages,
+undo and dirty offsets, the frozen root table, ordered observation
+keys and the suspended frame at one generation. The closed header
+alone cannot authorize the next poll. Defer that transfer until the
+producer lends these windows and the writable graph queue together.
+Do not clone an entire job to advance one poll.
+
+### observe
+
+Accepted the pinned return type. This supersedes the earlier slice
+rehearsal. Keep the existing ordered K index and the checked borrowed
+Rust set in the adapter. The live join includes observe/saved.lsrk,
+the shared bookmark and page siblings, and one la_saved_view body.
+No change to the shared record layout.
+
+### jobs
+
+Use `Option<&alloc::collections::BTreeSet<usize>>` on bookmark_overlays.
+Please remove the signature replacement in jobs/oracle/adapter/cold.py.
+In overlay.rs keep the K index, check the returned keys for strict
+increase before collection, cache the set in OnceCell, invalidate it on
+insert and use the borrowed set's range. The lead's
+oracle/adapter/bookmark.py installs this in a generated Rust workspace.
+It passed all 15 stock and 15 adapted probes with calls to overlay_put,
+overlay_view and bookmark. The full gate runs this check after jobs.
+
+Keep both manifests. The live join stages all nine clients. The portable
+join now imports the three overlay names for la_saved_view even without
+the live clients. Its original fields module still works. The standalone
+build passed 354 tests and the portable join passed 11, on all three
+arms and Wasm. Keep captured writes, Any projections and Probe solver
+state bound to the named provider that owns the actual captured values.
+An index alone does not transfer a callback, a live graph or the cache.
+
+### text and graph
+
+Keep direct deterministic shaping for the wider input contract. The
+live join now instantiates the named hash and batch callbacks with the
+text adapter operations. Keep the paragraph, glyph and safety pages
+borrowed until the last consumer drops the run. A local posting ID has
+only the lifetime of that provider. End each move-only line reader with
+la_line_view_end. Retain the host projection wherever Rc clones, borrowed str,
+generic Hasher, Any or foreign shaper lifetimes remain observable.
+The graph peer installer still needs k::owned and crate::debug_sink
+as detailed above.
+
+### lists and scene
+
+The lists pin now matches 3214567e. Its build passed on both targets
+with 1,464 of 2,798 sites approved. Keep the trace limits explicit.
+Large calls omitted by the bounded recorder cannot count as replayed.
+The scene Wasm runner now requests the K page bound instead of the
+fixed 1,024-word pool that failed case 308. Replaying all 308 eligible
+scene vectors on the complete joined Wasm passed, including the
+receipt at index 308. These checks cover the prior pin and pool issues.
+The independent full suites were not rerun by the lead.
+
+## Integration check at 31a620780c
+
+A fresh checkout of this revision failed in one second with 25
+unresolved names. Applying ff7bff8d7f alone to that checkout produced
+a clean passing build in 132 seconds. The archive, Wasm, generated entry
+and build report matched the complete lead branch. Merge the lead branch
+for the rest of the checks, including the portable jobs path.
+
+### tree
+
+At this revision the session definitions of la_tree_bind_removed and
+la_tree_take_removed are both in tree/provider.lsrk. The live join uses
+that pair once. In addition to the journal transfer case, the root
+now replays your two rollback budgets, discard and slot reuse, the
+saved row and the maximum-index page through the combined entry.
+All six passed on the three arms. The separate group build still needs
+the style import and split constructor described above.
+
+### tree, lengths and txn — paged calculation reads
+
+Import LaCalcWindow, la_calc_window, la_calc_page_request and
+la_calc_page_read from shared/paged_calcs.lsrk. This replaces the
+single contiguous loan when reading an expression. Keep CalcId as
+u32. Supply a u64 row count, session and revision, freezing the table
+until the read completes. Change revision on append, rollback or reuse.
+
+While pending is nonzero, request returns one plus the absolute row.
+Zero with work outstanding is a failure. Lend the containing page and
+its first row number as u64. The reader copies seven words and advances
+by one row on success. A stale, short or unrelated page leaves the
+prefix and cursor unchanged. Keep one destination of 448 words for the
+64-node limit. After pending reaches zero, pass its used*7 words,
+count used and the original compare flag to la_calc_table_resolve
+with local ID zero. See oracle/storage/calculations_tests.lsrk for the
+tree import, transaction lookup and 39 stock comparison results.
+
+This interface reads across the u32 word bound. Storage growth,
+interning and a borrowed CalcTable::get reference stay with the owner.
+Keep the compact LaCalculationStore ABI for callers with a flat loan.
+
+### graph — peer build at 31a620780c
+
+The current graph/oracle/join.py entry stops in check_names before
+the previous Cargo failure. The exact unresolved joined calls are
+LaInlineOwner, la_glyph_hash_with, la_inline_close, la_inline_new,
+la_inline_with, la_line_hold_poll and la_line_no_hold. A direct build
+also reported LSR0102 and LSR0104. Please update the graph loader
+and bindings together. These steps passed in a disposable build.
+
+1. Add shared/glyph_hash.lsrk, shared/line_holds.lsrk and
+   shared/inline_cache.lsrk to the graph ABI entry alongside
+   text/oracle/line_abi.lsrk. Add text/oracle/adapter_ops.lsrk for
+   la_text_credit and la_text_equal. Keep the producer-only manifest
+   unchanged. The parent production join already includes these.
+2. Use text/oracle/owner.py source() in the text directory. Generate
+   exchange.lsrk with oracle/imports.py and run consumer on the private
+   preamble plus the owner body as in text's build(). Build owned.lsrk
+   with --owner LaTextStorage --release --lean --emit-abi and a
+   libowned.a archive. Include owned.rs inside pub mod owned in graph_k
+   and link both graph and owned. Use the same module and archive
+   in the instrumented binding created through binding(directory).
+3. Copy the debug_sink function with its attribute from
+   lists/oracle/adapter/private.rs into the overlay's lib.rs. Add
+   RUST_RUNTIME from lists/oracle/abi_trace.py to graph_k. Also
+   redirect lists_k::abi_trace::grow to graph_k::abi_trace::grow in
+   child_list, lanes and space. Rewriting the wildcard imports alone
+   leaves four E0433 failures. The missing credit and equality
+   bindings produced five E0425 failures.
+
+The scratch entry passed native64 and wasm32 builds with Lean. Both
+original Rust test files ran unchanged with the new binding. Six
+publication and six reuse tests passed. The group's tree fixture ran
+the same tests again with six and six passes. The two paths matched
+41 refusal observations and 1,048,576 opaque break tokens. The full
+overlay suite and fault probes remain for the group. This trial does
+not change your directory, coverage or recorded evidence.

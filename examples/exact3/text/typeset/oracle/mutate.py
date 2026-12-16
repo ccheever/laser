@@ -1,6 +1,6 @@
 """Only count a mutation when the built Wasm test returns false."""
 import os, pathlib, subprocess, sys
-from concurrent.futures import ThreadPoolExecutor
+
 root=pathlib.Path(__file__).resolve().parent
 d=pathlib.Path.cwd()
 source=(d/'replay.lsrk').read_text()
@@ -67,6 +67,14 @@ edits += [
     ('i>=blank or (ch==32 and i==leading)', 'i>=blank'),
     ('i>=blank or (ch==32 and i==leading)', 'ch==32 and i==leading'),
     ('return typeset_at(code: 28,', 'return typeset_at(code: 26,'),
+    # Round 3. Change each half of the pen tolerance independently.
+    ('if v[i+3]==1: hard=true', 'if v[i+3]==1 and i>first: hard=true'),
+    ('source<source_end', 'source+1<source_end'),
+    ('delta< -2.0', 'delta<= -2.0'),
+    ('extent>as_u64(size-l)', 'extent>as_u64(size-l)+5'),
+    ('delta>2.0', 'delta>=2.0'),
+    ('return typeset_rest(reason: failure)', 'return typeset_rest(reason: 0)'),
+    ('state.action!=TYPESET_OPEN', 'state.action==TYPESET_OPEN'),
 ]
 print("planned",len(edits),flush=True)
 def trial(item):
@@ -77,19 +85,14 @@ def trial(item):
     unit.write_text(source.replace(a,b))
     log_path=d/f'mutant-{n}.log'
     with log_path.open('w') as log:
-        subprocess.run([os.environ['LASER'],'build',unit.name,'--target=wasm32','--release','--lean','-o',wasm.name],stdout=log,stderr=log,check=True)
+        subprocess.run([os.environ['LASER'],'build',unit.name,'--target=wasm32','--dev','--lean','-o',wasm.name],stdout=log,stderr=log,check=True)
         r=subprocess.run(['node',root/'wasm.cjs',wasm],stdout=log,stderr=log,timeout=20)
     unit.unlink()
     wasm.unlink()
     return n, r.returncode!=0 and 'Error: laser_test_typeset_' in log_path.read_text()
 
-bad=[]
-start=int(sys.argv[1]) if len(sys.argv)>1 else 1
-with ThreadPoolExecutor(max_workers=2) as pool:
-    for n, rejected in pool.map(trial, enumerate(edits[start-1:],start)):
-        if rejected:
-            print('rejected',n,flush=True)
-        else:
-            bad.append(n)
-            print('survived',n,edits[n-1],flush=True)
-assert not bad,bad
+for start in range(0,len(edits),40):
+    for item in enumerate(edits[start:start+40],start+1):
+        n, refused = trial(item)
+        assert refused, (n, edits[n-1])
+        print('rejected', n, 'replay', flush=True)

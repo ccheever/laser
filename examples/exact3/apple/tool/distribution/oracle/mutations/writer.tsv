@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+writer.lsrk	7	1	w.emit!=0	false	refused	3	if w.emit!=0: dst[as_u32(w.n)]=b
+writer.lsrk	7	1	w.emit!=0	true	refused	3	if w.emit!=0: dst[as_u32(w.n)]=b
+writer.lsrk	7	1	!=	==	refused	4	if w.emit!=0: dst[as_u32(w.n)]=b
+writer.lsrk	9	1	true	false	refused	3	return true
+writer.lsrk	12	1	w.emit!=0	false	refused	2	if w.emit!=0:
+writer.lsrk	12	1	w.emit!=0	true	refused	3	if w.emit!=0:
+writer.lsrk	13	1	<	<=	refused	0	for i in 0..<s.len:
+writer.lsrk	16	1	true	false	SURVIVED	4	return true
+writer.lsrk	20	1	<=	<	refused	3	while scale<=x/10:
+writer.lsrk	20	1	scale<=x/10	false	refused	3	while scale<=x/10:
+writer.lsrk	22	1	!=	==	refused	3	while scale!=0:
+writer.lsrk	22	1	scale!=0	false	refused	3	while scale!=0:
+writer.lsrk	26	1	true	false	SURVIVED	3	return true
+writer.lsrk	32	1	<	<=	refused	0	for i in 0..<s.len:
+writer.lsrk	34	1	c==34 or c==92 or c<32	false	refused	3	if c==34 or c==92 or c<32:
+writer.lsrk	34	1	or	and	refused	3	if c==34 or c==92 or c<32:
+writer.lsrk	34	1	or	and	refused	3	if c==34 or c==92 or c<32:
+writer.lsrk	34	1	==	!=	refused	3	if c==34 or c==92 or c<32:
+writer.lsrk	34	1	==	!=	refused	3	if c==34 or c==92 or c<32:
+writer.lsrk	34	1	<	<=	refused	4	if c==34 or c==92 or c<32:
+writer.lsrk	34	1	c==34 or c==92 or c<32	true	refused	4	if c==34 or c==92 or c<32:
+writer.lsrk	37	1	==	!=	refused	3	if c==8: escaped=98
+writer.lsrk	37	1	c==8	true	refused	3	if c==8: escaped=98
+writer.lsrk	37	1	c==8	false	refused	4	if c==8: escaped=98
+writer.lsrk	38	1	c==9	true	refused	3	if c==9: escaped=116
+writer.lsrk	38	1	c==9	false	refused	3	if c==9: escaped=116
+writer.lsrk	38	1	==	!=	refused	3	if c==9: escaped=116
+writer.lsrk	39	1	c==10	false	refused	3	if c==10: escaped=110
+writer.lsrk	39	1	c==10	true	refused	3	if c==10: escaped=110
+writer.lsrk	40	1	==	!=	refused	3	if c==12: escaped=102
+writer.lsrk	40	1	c==12	false	refused	3	if c==12: escaped=102
+writer.lsrk	41	1	c==13	false	refused	3	if c==13: escaped=114
+writer.lsrk	41	1	c==13	true	refused	3	if c==13: escaped=114
+writer.lsrk	41	1	==	!=	refused	4	if c==13: escaped=114
+writer.lsrk	42	1	escaped<32	false	refused	3	if escaped<32:
+writer.lsrk	42	1	escaped<32	true	refused	4	if escaped<32:
+writer.lsrk	42	1	<	<=	SURVIVED	3	if escaped<32:
+writer.lsrk	52	1	s.len>dst.len	true	refused	3	if s.len>dst.len: return -as_i64(s.len)
+writer.lsrk	52	1	s.len>dst.len	false	refused	3	if s.len>dst.len: return -as_i64(s.len)
+writer.lsrk	53	1	<	<=	refused	0	for i in 0..<s.len:

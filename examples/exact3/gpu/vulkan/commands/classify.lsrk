@@ -1,0 +1,24 @@
+// The streaming caller lends only the next item. Result 1 closes the
+// iterator immediately. Mode 1 starts the skipped-acquisition check,
+// mode 2 reads its suffix without querying the surface provider.
+@export_abi
+pub fn gv_classify(edit q: Slice[u64]) -> u32:
+	if q.len<7: return 3
+	if q[3]==1:
+		if q[0]==2:
+			q[3]=2
+			return 0
+		if q[0]==3: q[2]=1
+		return 1
+	var item: FixedArray[u64,7]=fixed_new()
+	item[4]=q[4]
+	item[5]=q[5]
+	item[6]=q[6]
+	let status=gv_commands_classify(edit q:item.as_mut_slice())
+	if q[3]==2:
+		q[2]=item[2]
+		return as_u32(item[2])
+	q[1]+=1
+	if item[0]!=0: q[0]=item[0]
+	if q[0]>=2: return 1
+	return status

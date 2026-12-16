@@ -67,8 +67,16 @@
       ]
     }
   },
+  "mutation_inputs": {
+    "style": "33a9b1da2d94858aeea26a09d9a453b0e22cfa760406150bd8958428a15c4bd0"
+  },
   "rejected_bypasses": [
-    "style_unpack",
-    "style_pack"
-  ]
+    "style_pack",
+    "style_unpack"
+  ],
+  "rejected_discards": [
+    "style_pack",
+    "style_unpack"
+  ],
+  "adapter_entries": 2
 }

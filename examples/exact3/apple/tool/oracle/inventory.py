@@ -5,9 +5,7 @@ import os
 from pathlib import Path
 
 def coverage_path(name):
-    # The original controls slice predates group directories.
-    local = Path(name) / "coverage.csv"
-    return Path("coverage.csv") if name == "controls" and not local.is_file() else local
+    return Path(name) / "coverage.csv"
 
 
 def audit():
@@ -42,7 +40,7 @@ def audit():
         raise ValueError(sorted(seen ^ expected))
     for name, owned in writers.items():
         file = coverage_path(name)
-        if not file.exists() and not owned.intersection(lead):
+        if not file.exists() and name != "controls" and not owned.intersection(lead):
             continue
         coverage = list(csv.DictReader(file.read_text().splitlines()))
         if len(owned) != len(coverage) or owned != {r["rust_path"] for r in coverage}:

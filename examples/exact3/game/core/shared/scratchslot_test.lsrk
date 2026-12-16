@@ -1,0 +1,171 @@
+from "scratchslot_ops.lsrk" import GcScratch, gc_scratch_init, gc_scratch_begin, gc_scratch_return
+from "scratchslot.lsrk" import GcScratchValue, gc_slot_take, gc_slot_push, gc_slot_read, gc_slot_set, gc_slot_reserve, gc_slot_next
+
+fn gc_slot_done(edit slots: Slice[u64], loan: GcScratch, success: bool) -> bool:
+	return loan.status==0 and gc_scratch_return(edit slots:, slot: loan.slot, ticket: loan.ticket, success:)
+
+fn gc_slot_epoch(edit slots: Slice[u64], edit rows: Arena[GcScratchValue], edit words: Arena[u64], n: u32, x, arm: u64, edit dst: Slice[u64]) -> bool:
+	let a=gc_slot_take(edit slots:, edit rows:, key: 41, form: 1, repeated: false, fresh: false)
+	if a.status!=0 or not a.clear: return false
+	dst[0]=as_u64(rows.at(a.slot).count)
+	dst[1]=as_u64(rows.at(a.slot).capacity)
+	for i in 0..<n:
+		if not gc_slot_push(slots:, edit rows:, edit words:, loan: a, item: x+as_u64(i), limit: 256): return false
+	dst[2]=as_u64(rows.at(a.slot).capacity)
+	let recursive=gc_slot_take(edit slots:, edit rows:, key: 41, form: 1, repeated: false, fresh: false)
+	dst[3]=as_u64(recursive.status==1)
+	let l=gc_slot_take(edit slots:, edit rows:, key: 42, form: 2, repeated: false, fresh: false)
+	var item: u64=0
+	if not gc_slot_read(slots:, edit rows:, edit words:, loan: l, index: 0, edit item:): return false
+	dst[4]=item
+	if not gc_slot_set(slots:, edit rows:, loan: l, item: item+x): return false
+	if not gc_slot_done(edit slots:, loan: l, success: true): return false
+	if not gc_slot_done(edit slots:, loan: a, success: true): return false
+	let b=gc_slot_take(edit slots:, edit rows:, key: 41, form: 1, repeated: false, fresh: false)
+	if b.clear or b.status!=0: return false
+	dst[5]=as_u64(rows.at(b.slot).count)
+	var sum: u64=0
+	for i in 0..<n:
+		if not gc_slot_read(slots:, edit rows:, edit words:, loan: b, index: i, edit item:): return false
+		sum+=item
+	dst[6]=sum
+	if not gc_slot_done(edit slots:, loan: b, success: true): return false
+	let again=gc_slot_take(edit slots:, edit rows:, key: 42, form: 2, repeated: false, fresh: false)
+	if not gc_slot_read(slots:, edit rows:, edit words:, loan: again, index: 0, edit item:): return false
+	dst[7]=item
+	if not gc_slot_done(edit slots:, loan: again, success: true): return false
+	let p=gc_slot_take(edit slots:, edit rows:, key: 43, form: 3, repeated: false, fresh: false)
+	if p.status==5:
+		if p.ticket!=0: return false
+		dst[8]=2
+	else:
+		if not gc_slot_push(slots:, edit rows:, edit words:, loan: p, item: 7, limit: 256): return false
+		if not gc_slot_done(edit slots:, loan: p, success: false): return false
+		dst[8]=1
+	let q=gc_slot_take(edit slots:, edit rows:, key: 43, form: 3, repeated: false, fresh: false)
+	if q.status!=0 or not q.clear: return false
+	dst[9]=as_u64(rows.at(q.slot).count)
+	dst[10]=as_u64(rows.at(q.slot).capacity)
+	if not gc_slot_set(slots:, edit rows:, loan: q, item: arm): return false
+	if not gc_slot_push(slots:, edit rows:, edit words:, loan: q, item: 217, limit: 256): return false
+	if not gc_slot_done(edit slots:, loan: q, success: true): return false
+	let r=gc_slot_take(edit slots:, edit rows:, key: 43, form: 3, repeated: false, fresh: false)
+	if not gc_slot_read(slots:, edit rows:, edit words:, loan: r, index: 0, edit item:): return false
+	dst[11]=item
+	return gc_slot_done(edit slots:, loan: r, success: true)
+
+@export_abi
+pub fn gc_scratchslot_trace(src: Slice[u64], edit dst: Slice[u64]) -> bool:
+	if src.len!=36 or dst.len!=144: return false
+	var slots: FixedArray[u64,22]=fixed_new()
+	var rows: Arena[GcScratchValue]=arena_new(0)
+	var words: Arena[u64]=arena_new(0)
+	if not gc_scratch_init(edit slots: slots.as_mut_slice()): return false
+	for i in 0..<12:
+		if not gc_scratch_begin(edit slots: slots.as_mut_slice()): return false
+		if not gc_slot_epoch(edit slots: slots.as_mut_slice(), edit rows:, edit words:, n: as_u32(src[3*i]), x: src[3*i+1], arm: src[3*i+2], edit dst: dst.tail_mut(12*i).take_mut(12)): return false
+	return rows.len==3 and words.len==136
+
+@export_abi
+pub fn test_gc_slot_failure() -> bool:
+	var slots: FixedArray[u64,10]=fixed_new()
+	var rows: Arena[GcScratchValue]=arena_new(0)
+	var words: Arena[u64]=arena_new(0)
+	if not gc_scratch_init(edit slots: slots.as_mut_slice()): return false
+	for i in 0..<4:
+		var form: u32=3
+		var n: u32=10
+		if i==0: form=0
+		if i==1: form=4
+		if i==2: n=3
+		if i==3: n=4
+		let bad=gc_slot_take(edit slots: slots.as_mut_slice().take_mut(n), edit rows:, key: 1, form:, repeated: false, fresh: false)
+		if bad.status==0 or bad.fresh or bad.clear or bad.ticket!=0 or rows.len!=0: return false
+	let a=gc_slot_take(edit slots: slots.as_mut_slice(), edit rows:, key: 1, form: 3, repeated: false, fresh: false)
+	if a.status!=0 or not a.clear: return false
+	if gc_slot_take(edit slots: slots.as_mut_slice(), edit rows:, key: 1, form: 2, repeated: false, fresh: false).status!=4: return false
+	if gc_slot_set(slots: slots.as_slice(), edit rows:, loan: a, item: 2): return false
+	if gc_slot_push(slots: slots.as_slice(), edit rows:, edit words:, loan: a, item: 256, limit: 1): return false
+	if not gc_slot_push(slots: slots.as_slice(), edit rows:, edit words:, loan: a, item: 255, limit: 1): return false
+	if gc_slot_push(slots: slots.as_slice(), edit rows:, edit words:, loan: a, item: 0, limit: 1): return false
+	if not gc_slot_done(edit slots: slots.as_mut_slice(), loan: a, success: true): return false
+	if gc_slot_set(slots: slots.as_slice(), edit rows:, loan: a, item: 1): return false
+	var item: u64=0
+	return not gc_slot_read(slots: slots.as_slice(), edit rows:, edit words:, loan: a, index: 0, edit item:) and words.len==1
+
+@export_abi
+pub fn test_gc_slot_nested() -> bool:
+	var slots: FixedArray[u64,16]=fixed_new()
+	var rows: Arena[GcScratchValue]=arena_new(0)
+	var words: Arena[u64]=arena_new(0)
+	if not gc_scratch_init(edit slots: slots.as_mut_slice()): return false
+	let a=gc_slot_take(edit slots: slots.as_mut_slice(), edit rows:, key: 10, form: 1, repeated: false, fresh: false)
+	if not gc_slot_push(slots: slots.as_slice(), edit rows:, edit words:, loan: a, item: 41, limit: 12): return false
+	let b=gc_slot_take(edit slots: slots.as_mut_slice(), edit rows:, key: 20, form: 1, repeated: false, fresh: false)
+	if not gc_slot_push(slots: slots.as_slice(), edit rows:, edit words:, loan: b, item: 43, limit: 12): return false
+	for i in 1..<8:
+		if not gc_slot_push(slots: slots.as_slice(), edit rows:, edit words:, loan: a, item: as_u64(i)+100, limit: 12): return false
+	var item: u64=0
+	if not gc_slot_read(slots: slots.as_slice(), edit rows:, edit words:, loan: b, index: 0, edit item:) or item!=43: return false
+	if gc_slot_read(slots: slots.as_slice(), edit rows:, edit words:, loan: b, index: 1, edit item:): return false
+	if not gc_slot_done(edit slots: slots.as_mut_slice(), loan: b, success: true): return false
+	if not gc_slot_done(edit slots: slots.as_mut_slice(), loan: a, success: true): return false
+	if rows.at(1).first!=8 or rows.at(0).reserved!=8: return false
+	let z=gc_slot_take(edit slots: slots.as_mut_slice(), edit rows:, key: 10, form: 1, repeated: true, fresh: true)
+	if not z.fresh or z.status!=0 or rows.at(z.slot).capacity!=0 or rows.at(z.slot).count!=0: return false
+	if gc_slot_push(slots: slots.as_slice(), edit rows:, edit words:, loan: a, item: 1, limit: 12): return false
+	if gc_slot_push(slots: slots.as_slice(), edit rows:, edit words:, loan: z, item: 2, limit: 11): return false
+	if not gc_slot_push(slots: slots.as_slice(), edit rows:, edit words:, loan: z, item: 3, limit: 12): return false
+	return rows.at(z.slot).capacity==4 and rows.at(z.slot).reserved==8 and words.len==12 and words.at(0)==3
+
+@export_abi
+pub fn test_gc_slot_scalar() -> bool:
+	var slots: FixedArray[u64,10]=fixed_new()
+	var rows: Arena[GcScratchValue]=arena_new(0)
+	var words: Arena[u64]=arena_new(0)
+	if not gc_scratch_init(edit slots: slots.as_mut_slice()): return false
+	let a=gc_slot_take(edit slots: slots.as_mut_slice(), edit rows:, key: 0, form: 2, repeated: false, fresh: false)
+	if gc_slot_reserve(slots: slots.as_slice(), edit rows:, edit words:, loan: a, capacity: 1, limit: 32): return false
+	if gc_slot_push(slots: slots.as_slice(), edit rows:, edit words:, loan: a, item: 4, limit: 32): return false
+	var item: u64=0
+	if gc_slot_read(slots: slots.as_slice(), edit rows:, edit words:, loan: a, index: 1, edit item:): return false
+	if not gc_slot_set(slots: slots.as_slice(), edit rows:, loan: a, item: 33): return false
+	if not gc_slot_done(edit slots: slots.as_mut_slice(), loan: a, success: false): return false
+	let b=gc_slot_take(edit slots: slots.as_mut_slice(), edit rows:, key: 0, form: 2, repeated: false, fresh: true)
+	if gc_slot_set(slots: slots.as_slice(), edit rows:, loan: a, item: 4): return false
+	return b.fresh and rows.at(b.slot).scalar==0 and rows.len==1
+@export_abi
+pub fn test_gc_slot_reserve() -> bool:
+	if gc_slot_next(capacity: 2147483647, form: 1)!=4294967294: return false
+	if gc_slot_next(capacity: 2147483648, form: 1)!=4294967295: return false
+	if gc_slot_next(capacity: 4294967295, form: 3)!=4294967295: return false
+	var slots: FixedArray[u64,10]=fixed_new()
+	var rows: Arena[GcScratchValue]=arena_new(0)
+	var words: Arena[u64]=arena_new(0)
+	if not gc_scratch_init(edit slots: slots.as_mut_slice()): return false
+	let a=gc_slot_take(edit slots: slots.as_mut_slice(), edit rows:, key: 1, form: 3, repeated: false, fresh: false)
+	if a.status!=0: return false
+	var bad=a
+	bad.status=1
+	if gc_slot_reserve(slots: slots.as_slice(), edit rows:, edit words:, loan: bad, capacity: 2, limit: 16): return false
+	if gc_slot_push(slots: slots.as_slice(), edit rows:, edit words:, loan: bad, item: 1, limit: 12): return false
+	if gc_slot_push(slots: slots.as_slice().take(3), edit rows:, edit words:, loan: a, item: 3, limit: 12): return false
+	slots[1]=2
+	let refused=gc_slot_take(edit slots: slots.as_mut_slice(), edit rows:, key: 1, form: 3, repeated: false, fresh: false)
+	if refused.status!=4 or refused.clear or refused.fresh: return false
+	if gc_slot_push(slots: slots.as_slice(), edit rows:, edit words:, loan: a, item: 3, limit: 12): return false
+	slots[1]=1
+	slots[4]=0
+	if gc_slot_push(slots: slots.as_slice(), edit rows:, edit words:, loan: a, item: 3, limit: 12): return false
+	slots[4]=1
+	if gc_slot_reserve(slots: slots.as_slice(), edit rows:, edit words:, loan: a, capacity: 8, limit: 7): return false
+	if words.len!=0 or rows.at(0).capacity!=0: return false
+	if not gc_slot_reserve(slots: slots.as_slice(), edit rows:, edit words:, loan: a, capacity: 8, limit: 8): return false
+	if gc_slot_reserve(slots: slots.as_slice(), edit rows:, edit words:, loan: a, capacity: 7, limit: 7): return false
+	if not gc_slot_reserve(slots: slots.as_slice(), edit rows:, edit words:, loan: a, capacity: 8, limit: 8): return false
+	if not gc_slot_reserve(slots: slots.as_slice(), edit rows:, edit words:, loan: a, capacity: 6, limit: 8): return false
+	if rows.at(0).capacity!=8: return false
+	if not gc_slot_set(slots: slots.as_slice(), edit rows:, loan: a, item: 1): return false
+	if not gc_slot_done(edit slots: slots.as_mut_slice(), loan: a, success: true): return false
+	let b=gc_slot_take(edit slots: slots.as_mut_slice(), edit rows:, key: 1, form: 3, repeated: true, fresh: true)
+	return b.status==0 and b.fresh and words.len==8 and not rows.at(0).armed

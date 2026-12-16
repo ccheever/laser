@@ -1,0 +1,49 @@
+pub fn ks_range_opposite_zero(probe: Slice[u64]) -> u32:
+	if probe.len==0: return 3
+	if probe.len!=4: return 0xffffffff
+	var signs: u32=0
+	for i in 0..<4:
+		if (probe[i]&0x7fffffffffffffff)!=0: return 0xffffffff
+		signs=signs|(as_u32(probe[i]>>63)<<i)
+	return signs
+
+pub fn ks_range_read(css: Slice[u8],edit v: Slice[u64]) -> bool:
+	facets fuel
+	if v.len<5: return false
+	for i in 0..<5: v[i]=0
+	return ks_animation_range_parse(s: css,edit v:)
+
+// For an application-defined resolver, expose both calls in edge order.
+// Slot 0 requests no call. Names 1..6 have the timeline group's encoding.
+pub fn ks_range_request(v: Slice[u64],edge: u32) -> u32:
+	return ks_animation_range_request(v:,index: edge)
+
+pub fn ks_range_replies(v,basis: Slice[u64],present,signs: u32,edit dst: Slice[u64]) -> bool:
+	if signs>15 or present>3: return false
+	return ks_animation_range_place(v:,basis:,present:,signs:,edit dst:)
+
+// Consume view measurements by call number, even if both names coincide.
+// A missing answer consumes one call too. No name consumes none.
+// Each call has five words: start, size, port and the two insets.
+// Return the observed names in low and high nibbles, or all ones on error.
+pub fn ks_range_resolver(v,whole,measurements: Slice[u64],available,signs: u32,edit dst: Slice[u64]) -> u32:
+	if whole.len<2 or available>3: return 0xffffffff
+	var basis: FixedArray[u64,6]=fixed_new()
+	basis[0]=whole[0]
+	basis[1]=whole[1]
+	var present: u32=0
+	var calls: u32=0
+	var trace: u32=0
+	for edge in 0..<2:
+		let key=ks_range_request(v:,edge:)
+		if key==0: continue
+		if key>6: return 0xffffffff
+		trace=trace|(key<<(4*calls))
+		if (available&(1<<calls))!=0:
+			let at=calls*5
+			if measurements.len<at+5: return 0xffffffff
+			if not ks_range_name_offsets(key:,signs:,inputs: measurements.tail(at),edit dst: basis.as_mut_slice().tail_mut(2+2*edge)): return 0xffffffff
+			present=present|(1<<edge)
+		calls+=1
+	if not ks_range_replies(v:,basis: basis.as_slice(),present:,signs:,edit dst:): return 0xffffffff
+	return trace

@@ -1,0 +1,17 @@
+// Update 7 lends a local row array for editing. Reading and writing the
+// same field in one statement is refused. Binding it first passes.
+record CrRow:
+	slot: u32
+	depth: u32
+
+fn cr_put(edit rows: Slice[CrRow], i, n: u32) -> bool:
+	if i>=rows.len: return false
+	rows[i].slot=n
+	rows[i].depth=rows[i].depth+1
+	return true
+
+pub fn test_cr_rows() -> bool:
+	var table: FixedArray[CrRow, 2]=fixed_new()
+	if not cr_put(edit rows: table.as_mut_slice(), i: 1, n: 7): return false
+	if cr_put(edit rows: table.as_mut_slice(), i: 2, n: 9): return false
+	return table[1].slot==7 and table[1].depth==1 and table[0].slot==0

@@ -1,0 +1,32 @@
+// The caller lends a single consistent description and the two
+// corresponding streams. The image is private to this operation.
+// Return an order into the original confirmed prefixes.
+@export_abi
+pub fn gc_history_mail_plan(history, digest, confirmed, through: u64, mode: u32, seeded: bool, edit m: Slice[u8], edit c: Slice[u8], edit mr: Slice[u32], edit cr: Slice[u32], edit order: Slice[u64]) -> GcDeliveryPlan:
+	facets fuel
+	let bad=GcDeliveryPlan(messages: 0, cues: 0, required: 0, written: 0, through:, full: 2, retain: 1)
+	var image: GcOutboxImage=gc_mail_empty(history:)
+	var messages: Arena[GcMessage]=arena_new(0)
+	var cues: Arena[GcCue]=arena_new(0)
+	var topics: Arena[u8]=arena_new(0)
+	var effects: Arena[u8]=arena_new(0)
+	var tickets: Arena[GcMailReader]=arena_new(0)
+	if not gc_mail_capture(edit state: image, edit messages:, edit cues:, edit topics:, edit effects:, history:, digest:, m: m.tail(0), c: c.tail(0), mr: mr.tail(0), cr: cr.tail(0)): return bad
+	var loan: GcMailLoan=gc_mail_borrow(edit state: image, edit tickets:, history:)
+	let cut: GcMailCut=gc_mail_cut(state: image, edit tickets:, loan:, edit messages:, edit cues:, confirmed:)
+	let mb=gc_mail_read(state: image, edit tickets:, loan:, edit messages:, edit cues:, edit topics:, edit effects:, cue: false, first: 0, count: cut.messages, edit dst: m, edit offsets: mr)
+	let cb=gc_mail_read(state: image, edit tickets:, loan:, edit messages:, edit cues:, edit topics:, edit effects:, cue: true, first: 0, count: cut.cues, edit dst: c, edit offsets: cr)
+	if not gc_mail_return(edit state: image, edit tickets:, edit loan:): return bad
+	if not cut.ready or mb>as_u64(m.len) or cb>as_u64(c.len): return bad
+	var state=gc_outbox_new()
+	state.digest=image.digest
+	state.message_end=as_u32(mb)
+	state.cue_end=as_u32(cb)
+	state.messages=cut.messages
+	state.cues=cut.cues
+	if not gc_mail_clear(edit state: image, history:): return bad
+	var cursor=through
+	if seeded: cursor=0
+	var plan=gc_delivery_plan(state:, messages: m.tail(0), cues: c.tail(0), mr: mr.tail(0), cr: cr.tail(0), confirmed:, through: cursor, mode:, edit order:)
+	if plan.through<through: plan.through=through
+	return plan

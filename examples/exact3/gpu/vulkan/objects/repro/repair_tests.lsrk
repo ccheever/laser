@@ -1,0 +1,16 @@
+// Project two view identities onto the cache. Reading the surviving
+// framebuffer back through Vulkan requires a validated shader corpus.
+pub fn test_gv_objects_retire_first_identity() -> bool:
+	facets fuel
+	var rows: Arena[GvPassCacheRow]=arena_new(0)
+	var keys: Arena[u64]=arena_new(0)
+	var key: FixedArray[u64,6]=fixed_new()
+	key[0]=1
+	for i in 0..<2:
+		var slot: u32=0
+		key[1]=7+as_u64(i)
+		if gv_objects_cache(edit rows:, edit keys:, kind: 1, key: key.as_slice(), edit slot:)!=1: return false
+		if not gv_objects_cache_publish(edit rows:, slot:, handle: 10+as_u64(i)): return false
+	if not gv_objects_cache_commit(edit rows:, edit keys:, serial: 1): return false
+	if gv_objects_retire_view(edit rows:, edit keys:, view: 7)!=10: return false
+	return rows.len==1 and rows.at(0).handle==11

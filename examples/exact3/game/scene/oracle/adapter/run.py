@@ -37,18 +37,19 @@ lock.write_text(s.replace(needle,needle+'\n "laser-lane",')+'\n[[package]]\nname
 with (src/"lib.rs").open("a") as f:
     f.write("\nuse laser_lane;\n")
 exec((here/"oracle/adapter/bodies.py").read_text())
+packages=[package,*dependents]
+print("Stock suites",flush=True)
+controls={name:cargo_suite(name,game) for name in packages}
+evidence["stock"]=controls[package]
+evidence["stock_dependencies"]={name:controls[name] for name in dependents}
 os.environ["CARGO_TARGET_DIR"]=str(out/"adapter-target")
 os.environ["RUSTFLAGS"]="-Lnative="+str(out)
-evidence["adapter"]={}
-evidence["adapter_code"]=0
-for name in [package,*dependents]:
-    result=run("cargo","test","--locked","--offline","-p",name,cwd=workspace/"game",allow=True)
-    record=results(result.stdout) if "test result:" in result.stdout else {}
-    if result.returncode:
-        evidence["adapter_code"]=result.returncode
-        record["output"]="\n".join(re.findall(r"(?m)^.*(?:FAILED|error:|panicked at|failures:).*$",result.stdout)) or result.stdout[-1800:]
-    if "output" in record:
-        record["output"]=re.sub(r"\(\d{6,}\) panicked","(thread) panicked",record["output"])
-    evidence["adapter"][name]=record
-    print(name,record,flush=True)
+print("Integrated suites",flush=True)
+integration={name:cargo_suite(name,workspace/"game") for name in packages}
+evidence["adapter"]=integration
+evidence["adapter_code"]=max(r["code"] for r in integration.values())
+evidence["comparison"]=compare_suites(controls,integration)
+if evidence["comparison"]["passed"]:
+    evidence["comparison"]["controls_refused"]=verify_comparator(controls)
+print("Stock comparison",evidence["comparison"],flush=True)
 exec((here/"oracle/adapter/bypass.py").read_text())

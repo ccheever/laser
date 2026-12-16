@@ -7,7 +7,7 @@ def install(root,work,tree,rust,run):
     traced(root,work)
     lib=work/'libcli_k.rlib'
     link=['-L','native=.', '-l','static=publisher']
-    run(3,'bindings',['rustc','--edition=2024','--crate-name','cli_k','--crate-type','rlib','-O','traced.rs',*link,'-l','static=seams','-l','static=store','-o',lib])
+    run(3,'bindings',['rustc','--edition=2024','--crate-name','cli_k','--crate-type','rlib','-O','traced.rs',*link,'-l','static=seams','-l','static=store','-l','static=edit','-o',lib])
     shutil.copyfile(adapters/'path.rs',work/'path.rs')
     run(3,'path_constant',['rustc','--edition=2024','-O','path.rs',*link,'-o','path'])
     run(3,'emit_constant',['./path'])

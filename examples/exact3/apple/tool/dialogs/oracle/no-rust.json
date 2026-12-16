@@ -1,0 +1,66 @@
+{
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
+  "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "counts": {
+    "swift": 37,
+    "sign": 34,
+    "launch": 55,
+    "spawn": 3,
+    "access": 14
+  },
+  "inputs": "6849aca99761234066519eacf6a0dd890aebe16eb31bfb48721dfa43464fa569",
+  "k": "c3b717a113cdca073ca09be1c81a12ad332a406d009e69532f4ddc8315a77bc8",
+  "controls": 97,
+  "simulator": "unobserved",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "commands": [
+    {
+      "cmd": "python3 -B oracle/check.py build",
+      "exit": 0,
+      "seconds": 5.631
+    },
+    {
+      "cmd": "python3 -B oracle/access.py build",
+      "exit": 0,
+      "seconds": 12.73
+    },
+    {
+      "cmd": "python3 -B oracle/sweep.py",
+      "exit": 0,
+      "seconds": 0.35
+    }
+  ],
+  "harvested": false,
+  "swift_builds": 0,
+  "library": {
+    "approved": 104,
+    "residual": 19
+  },
+  "wasm": {
+    "approved": 1311,
+    "residual": 19
+  },
+  "admission_wasm": {
+    "approved": 782,
+    "residual": 560
+  },
+  "admission_sha256": "9d8ec3aa6893fc49c9429c8ffa2eed3041ccbb419cbc6f4309370db4294548b3",
+  "per_arm": {
+    "requests_and_controls": 241,
+    "admission": 6
+  },
+  "arms": [
+    "native-o3",
+    "native-asan-ubsan",
+    "pilot",
+    "wasm32"
+  ],
+  "mutations_refused": {
+    "commands.lsrk": 40,
+    "access.lsrk": 40
+  },
+  "rung": 2,
+  "rung3": false
+}

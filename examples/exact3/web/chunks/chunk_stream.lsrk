@@ -1,0 +1,343 @@
+// Fields can outgrow an ABI slice. Carry offsets in u64, and lend only
+// the requested window on each call. The caller owns all scratch words.
+
+// Nonfinal windows are whole SHA-256 blocks. Use the same compression,
+// initial state and final length encoding as the vendored one-shot path.
+@export_abi
+pub fn web_chunks_hash_page(data: Slice[u8], offset: u64, last, url: u8, edit state: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if state.len<8 or dst.len<44: return -1
+	if last>1 or url>1 or offset%64!=0 or offset>0x7fffffffffffffff: return -3
+	if last==0 and data.len%64!=0: return -3
+	var h=base_sha256_init_state()
+	if offset!=0:
+		for i in 0..<8: h[i]=state[i]
+	var blocks=data.len/64
+	if last!=0: blocks=as_u32((as_u64(data.len)+72)>>6)
+	var at: u64=0
+	var block: FixedArray[u8,64]=fixed_new()
+	for i in 0..<blocks:
+		for j in 0..<64:
+			var b: u8=0
+			if at<as_u64(data.len): b=data[as_u32(at)]
+			else if at==as_u64(data.len): b=128
+			block[j]=b
+			at+=1
+		if last!=0 and i+1==blocks:
+			let _=base_pad256(edit block:, size: offset+as_u64(data.len))
+		let done=base_sha256_compress(edit h:, block:)
+	if last==0:
+		for i in 0..<8: state[i]=h[i]
+		return 0
+	var raw: FixedArray[u8,32]=fixed_new()
+	for i in 0..<32: raw[i]=as_u8(h[i>>2]>>((3-(i&3))*8))
+	let n=base_encode64(s: raw.as_slice(), edit dst:)
+	if url==0: return n
+	for i in 0..<43:
+		if dst[i]==43: dst[i]=45
+		if dst[i]==47: dst[i]=95
+	return 43
+
+// Header requests in q: phase, row, byte offset, comparison row,
+// rolling hash, probe slot. Phase 7 publishes the completed string.
+// Connect spellings can themselves span many windows. Record row IDs
+// plus one in the table, and compare the actual bytes on collision.
+fn web_chunks_probe(edit q: Slice[u64], edit slots: Slice[u64]) -> unit:
+	if slots.len==0:
+		if q[5]<q[1]:
+			q[3]=q[5]
+			q[0]=5
+		else: q[0]=6
+		return
+	let at=as_u32(q[5]%as_u64(slots.len))
+	if slots[at]==0:
+		slots[at]=q[1]+1
+		q[0]=6
+	else:
+		q[3]=slots[at]-1
+		q[0]=5
+
+fn web_chunks_next_origin(edit q: Slice[u64]) -> unit:
+	q[0]=4
+	q[1]+=1
+	q[2]=0
+	q[4]=0
+	q[5]=0
+
+fn web_chunks_origins(text, other: Slice[u8], size, other_size, count: u64, edit q: Slice[u64], edit slots: Slice[u64], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	let offset=q[2]
+	if offset>size or as_u64(text.len)>size-offset: return -3
+	if slots.len!=0 and count>=as_u64(slots.len): return -3
+	let end=offset+as_u64(text.len)
+	if q[0]==4:
+		if offset==0 and not web_chunks_connect(text): return -4
+		var hash=q[4]
+		for i in 0..<text.len:
+			let b=text[i]
+			if offset!=0 and (b<=32 or b==127 or b==42 or b==59 or b==39 or b==34 or b==47 or b==63 or b==35 or b==92): return -4
+			hash=(hash^as_u64(b))*%1099511628211
+		q[4]=hash
+		q[2]=end
+		if end==size:
+			q[2]=0
+			if slots.len!=0: q[5]=hash%as_u64(slots.len)
+			web_chunks_probe(edit q:, edit slots:)
+		return 0
+	if q[0]==5:
+		if size!=other_size or not web_chunks_equal(a: text, b: other):
+			q[2]=0
+			q[5]+=1
+			web_chunks_probe(edit q:, edit slots:)
+		else if end==size: web_chunks_next_origin(edit q:)
+		else: q[2]=end
+		return 0
+	var pos: u32=0
+	if offset==0 and not web_chunks_put(edit dst:, edit pos:, text: b" "): return -1
+	if not web_chunks_put(edit dst:, edit pos:, text:): return -1
+	if end==size: web_chunks_next_origin(edit q:)
+	else: q[2]=end
+	return as_i64(pos)
+
+// Modes 0,1,2 correspond to the three public builders. Mode 3 adds
+// the publication's verified-template flag. Flags in order from bit 0
+// are wasm, verified workers, allow self, verified templates.
+@export_abi
+pub fn web_chunks_header(mode, flags: u8, scripts, styles, origins: u64, text, other: Slice[u8], size, other_size: u64, edit q: Slice[u64], edit slots: Slice[u64], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if q.len<6: return -1
+	if mode>3 or flags>15 or q[0]>6: return -3
+	var pos: u32=0
+	let caps=WebChunkCapabilities(links_wasm: flags&1, links_verified_workers: (flags>>1)&1)
+	if q[0]==0:
+		if mode!=2 and scripts==0: return -4
+		if not web_chunks_put(edit dst:, edit pos:, text: b"script-src"): return -1
+		if mode!=2 or (flags&4)!=0:
+			if not web_chunks_put(edit dst:, edit pos:, text: b" 'self'"): return -1
+		else if scripts==0 and (flags&1)==0:
+			if not web_chunks_put(edit dst:, edit pos:, text: b" 'none'"): return -1
+		q[0]=1
+		q[1]=0
+	else if (q[0]==1 and q[1]<scripts) or (q[0]==2 and q[1]<styles):
+		if size!=as_u64(text.len) or not web_chunks_sha(text): return -4
+		if not web_chunks_hash_token(edit dst:, edit pos:, digest: text): return -1
+		q[1]+=1
+	else if q[0]==1:
+		if mode==3 and (flags&8)!=0:
+			if not web_chunks_put(edit dst:, edit pos:, text: b" blob:"): return -1
+		if caps.links_wasm!=0 and not web_chunks_put(edit dst:, edit pos:, text: b" 'wasm-unsafe-eval'"): return -1
+		if mode==2:
+			if not web_chunks_put(edit dst:, edit pos:, text: b"; style-src 'self'"): return -1
+			q[0]=2
+		else:
+			if not web_chunks_finish(edit dst:, edit pos:, caps:): return -1
+			if mode==1:
+				if not web_chunks_put(edit dst:, edit pos:, text: b"; connect-src 'self'"): return -1
+				q[0]=4
+			else: q[0]=7
+		q[1]=0
+	else if q[0]==2:
+		if not web_chunks_put(edit dst:, edit pos:, text: b"; frame-src"): return -1
+		if origins==0 and not web_chunks_put(edit dst:, edit pos:, text: b" 'none'"): return -1
+		q[0]=3
+		q[1]=0
+	else if q[0]==3:
+		if q[1]==origins:
+			if not web_chunks_finish(edit dst:, edit pos:, caps:): return -1
+			q[0]=7
+		else:
+			if size!=as_u64(text.len) or not web_chunks_frame(text): return -5
+			if not web_chunks_put(edit dst:, edit pos:, text: b" "): return -1
+			if not web_chunks_put(edit dst:, edit pos:, text:): return -1
+			q[1]+=1
+	else if q[1]==origins: q[0]=7
+	else: return web_chunks_origins(text:, other:, size:, other_size:, count: origins, edit q:, edit slots:, edit dst:)
+	return as_i64(pos)
+
+// A window includes at least 24 bytes of lookahead unless at EOF.
+// This covers the longest literal ("text/javascript") plus one scalar.
+fn web_chunks_folded(s, word: Slice[u8]) -> bool:
+	facets fuel
+	if s.len<word.len: return false
+	for i in 0..<word.len:
+		var b=s[i]
+		if b>=65 and b<=90: b+=32
+		if b!=word[i]: return false
+	return true
+
+fn web_chunks_boundary(s: Slice[u8], i: u32, quoted: bool) -> bool:
+	return i==s.len or (not quoted and s[i]==62) or web_chunks_space(s:, i:)!=0
+
+fn web_chunks_element(s: Slice[u8], close: bool) -> u64:
+	if web_chunks_folded(s:, word: b"script") and (close or web_chunks_boundary(s:, i: 6, quoted: false)): return 1
+	if web_chunks_folded(s:, word: b"style") and (close or web_chunks_boundary(s:, i: 5, quoted: false)): return 2
+	if web_chunks_folded(s:, word: b"textarea") and (close or web_chunks_boundary(s:, i: 8, quoted: false)): return 3
+	if web_chunks_folded(s:, word: b"title") and (close or web_chunks_boundary(s:, i: 5, quoted: false)): return 4
+	if web_chunks_folded(s:, word: b"noscript") and (close or web_chunks_boundary(s:, i: 8, quoted: false)): return 5
+	if web_chunks_folded(s:, word: b"iframe") and (close or web_chunks_boundary(s:, i: 6, quoted: false)): return 6
+	if web_chunks_folded(s:, word: b"xmp") and (close or web_chunks_boundary(s:, i: 3, quoted: false)): return 7
+	if web_chunks_folded(s:, word: b"noembed") and (close or web_chunks_boundary(s:, i: 7, quoted: false)): return 8
+	return 0
+
+// q[8] excludes a script, q[9] remembers a prior type. Attribute
+// splitting uses whitespace even within quotes, as in the Rust scanner.
+fn web_chunks_attribute(s: Slice[u8], space, end: bool, edit q: Slice[u64]) -> u32:
+	if q[8]!=0: return 0
+	if space or end:
+		if q[10]==2: q[8]=1
+		q[10]=1
+		return 0
+	if q[10]==1:
+		q[10]=0
+		if web_chunks_folded(s:, word: b"src") and (web_chunks_boundary(s:, i: 3, quoted: q[7]!=0) or s[3]==61): q[8]=1
+		if q[9]==0 and web_chunks_folded(s:, word: b"type"):
+			if web_chunks_boundary(s:, i: 4, quoted: q[7]!=0): q[8]=1
+			else if s[4]==61:
+				q[9]=1
+				q[10]=2
+				return 5
+	else if q[10]==2 and not web_chunks_quote(s[0]):
+		q[10]=3
+		if web_chunks_folded(s:, word: b"module"): return 6
+		if web_chunks_folded(s:, word: b"importmap"): return 9
+		if web_chunks_folded(s:, word: b"text/javascript"): return 15
+		q[8]=1
+	else if q[10]==3 and not web_chunks_quote(s[0]): q[8]=1
+	return 0
+
+// q[0..3] are absolute cursor, end and slice start. Phase q[3] asks
+// for validation then scanning, q[4] selects the second map region.
+// q[5..11] hold lexical state. q[12..13] carry spans or error detail.
+// Return 1 requests another window, 2 yields a script, 3 the map and
+// 0 ends the row. Validate each region in full before lexical errors.
+@export_abi
+pub fn web_chunks_html(data: Slice[u8], size, start, end: u64, mapped: u8, edit q: Slice[u64]) -> i64:
+	facets fuel
+	if q.len<14: return -1
+	if q[3]==0:
+		if mapped==3: return -13
+		if mapped>1: return -3
+		q[1]=size
+		if mapped==1:
+			if start>size: return -3
+			q[1]=start
+		q[3]=1
+		return 1
+	if q[3]==3:
+		if end>size: return -3
+		q[0]=end
+		q[1]=size
+		q[2]=end
+		q[3]=1
+		q[4]=1
+		return 1
+	let base=q[0]
+	if base>q[1] or q[2]>base or as_u64(data.len)>q[1]-base: return -3
+	let last=as_u64(data.len)==q[1]-base
+	if not last and data.len<24: return -1
+	if q[3]==1:
+		let valid=base_validate(data)
+		let n=as_u64(as_u32(valid))
+		if n!=as_u64(data.len) and (last or (valid>>32)!=0):
+			q[12]=base-q[2]+n
+			q[13]=valid>>32
+			return -2
+		q[0]=base+n
+		if last:
+			q[0]=q[2]
+			q[3]=2
+		return 1
+	if q[3]!=2: return -3
+	var i: u32=0
+	while i<data.len:
+		if not last and data.len-i<24: break
+		let s=data.tail(i)
+		let c=s[0]
+		if q[5]==0:
+			if c!=60:
+				i+=1
+				continue
+			if s.len==1:
+				i+=1
+				continue
+			if web_chunks_prefix(s:, prefix: b"<!--"):
+				q[5]=1
+				i+=2
+				continue
+			let first=s[1]
+			if web_chunks_letter(b: first) or first==47 or first==33:
+				q[5]=2
+				q[6]=web_chunks_element(s: s.tail(1), close: false)
+				q[7]=0
+				q[8]=0
+				q[9]=0
+				q[10]=0
+			i+=1
+		else if q[5]==1:
+			if web_chunks_prefix(s:, prefix: b"-->"):
+				q[5]=0
+				i+=3
+			else: i+=1
+		else if q[5]==2:
+			let stop=q[7]==0 and c==62
+			if q[7]!=0:
+				if q[7]==as_u64(c): q[7]=0
+			else if web_chunks_quote(c:): q[7]=as_u64(c)
+			let width=web_chunks_space(s:, i: 0)
+			if q[6]==1:
+				let skip=web_chunks_attribute(s:, space: width!=0, end: stop, edit q:)
+				if skip!=0:
+					i+=skip
+					continue
+			if width!=0: i+=width
+			else: i+=1
+			if stop:
+				q[5]=0
+				if q[6]!=0:
+					q[5]=3
+					q[11]=base+as_u64(i)
+		else:
+			if web_chunks_prefix(s:, prefix: b"</") and web_chunks_element(s: s.tail(2), close: true)==q[6]:
+				q[5]=0
+				if q[6]==1 and q[8]==0:
+					q[0]=base+as_u64(i)
+					q[12]=q[11]
+					q[13]=q[0]
+					return 2
+			else: i+=1
+	q[0]=base+as_u64(i)
+	if not last: return 1
+	if q[5]==1: return -6
+	if q[5]==2: return -7
+	if q[5]==3: return -8
+	if mapped==1 and q[4]==0:
+		q[3]=3
+		return 3
+	return 0
+
+@export_abi
+pub fn web_chunks_error_page(code: i64, valid, length: u64, file: Slice[u8], first, last: u8, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var pos: u32=0
+	if code==-4:
+		if first!=0 and not web_chunks_put(edit dst:, edit pos:, text: b"The policy of "): return -1
+		if not web_chunks_put(edit dst:, edit pos:, text: file): return -1
+		if last!=0 and not web_chunks_put(edit dst:, edit pos:, text: b": InvalidDigest"): return -1
+		return as_i64(pos)
+	if code!=-2: return web_chunks_message(code:, file: b"", valid: 0, length: 0, edit dst:)
+	if length==0:
+		if not web_chunks_put(edit dst:, edit pos:, text: b"incomplete utf-8 byte sequence from index "): return -1
+	else:
+		if not web_chunks_put(edit dst:, edit pos:, text: b"invalid utf-8 sequence of "): return -1
+		if not web_chunks_number(value: as_u32(length), edit dst:, edit pos:): return -1
+		if not web_chunks_put(edit dst:, edit pos:, text: b" bytes from index "): return -1
+	var n=valid
+	var digits: FixedArray[u8,20]=fixed_new()
+	var i: u32=20
+	while true:
+		i-=1
+		digits[i]=as_u8(48+n%10)
+		n=n/10
+		if n==0: break
+	if not web_chunks_put(edit dst:, edit pos:, text: digits.as_slice().tail(i)): return -1
+	return as_i64(pos)

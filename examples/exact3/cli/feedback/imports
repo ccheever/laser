@@ -1,5 +1,5 @@
 text.lsrk base_scalar base_validate base_whitespace base_find base_compare
 pull.lsrk base_pull
-json.lsrk base_unquote
+json.lsrk base_unquote base_quote base_json base_json_pretty
 digest.lsrk base_sha256
-radix.lsrk base_hex_digit base_padded
+radix.lsrk base_hex_digit base_padded base_hex4_strict

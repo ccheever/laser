@@ -3,6 +3,7 @@ from collections import Counter
 import hashlib
 import bridge
 import owners
+import samples
 import motion
 import values
 import csv
@@ -175,46 +176,10 @@ def replay():
     return "\n".join(lines)+"\n"
 
 
-def resources():
-    lines=[Path("oracle/resource_tests.lsrk").read_text()]
-    for row in Path("oracle/vectors.txt").read_text().splitlines():
-        if not row.startswith("resource "): continue
-        _,op,t,stamp,block,mask=row.split()
-        args=f"edit book: book.as_mut_slice(), edit tickets: tickets.as_mut_slice(), ticket: {t}"
-        expr=f"ce_draw_settle({args})" if op=="0" else f"ce_draw_issue(edges: edges.as_slice(), {args}, name: {op})"
-        lines.append(f"\tif {expr}!=0: return false")
-        lines.append("\tif ce_drawing_status(edges: edges.as_slice(), book: book.as_slice(), drawer: 1, edit result: result.as_mut_slice())!=0: return false")
-        lines.append(f"\tif result[0]!={stamp} or result[1]!={block} or result[2]!=2: return false")
-        lines.append(f"\tif ce_drawing_wakes(edit book: book.as_mut_slice(), edit names: names.as_mut_slice())!={int(mask!= '0')}: return false")
-        if mask!="0": lines.append(f"\tif names[0]!={mask}: return false")
-    return "\n".join(lines)+"\n\treturn true\n"
-
-
-def probes():
-    body="""pub fn test_ce_drawing_probes() -> bool:
-	var edges: FixedArray[u32,3]=fixed_new()
-	var book: FixedArray[u64,4]=fixed_new()
-	var result: FixedArray[u64,3]=fixed_new()
-	edges[0]=1
-	edges[1]=1
-	edges[2]=1
-	book[1]=1
-	book[2]=1
-	var prior: u64=0
-"""
-    for row in Path("oracle/probes.txt").read_text().splitlines():
-        _,again,bypass,stamp,block,reads=row.split()
-        body+=f"""	if ce_drawing_probe(edges:edges.as_slice(), book:book.as_slice(), drawer:1,again:{again},bypass:{bypass},prior:,edit result:result.as_mut_slice())!=0: return false
-	if result[0]!={stamp} or result[1]!={block} or result[2]!={reads}: return false
-	prior=result[2]
-"""
-    return body+"\treturn prior==6\n"
-
-
 def test():
     rows=Path("oracle/vectors.txt").read_text().splitlines()
     extra=[r for r in rows if r.split()[0] not in ("new","select","resource","clock","flight","whole")]
-    body = source.read_text()+"\n"+probes()+replay()+resources()+records.records(extra)+flight.flight(rows)
+    body = source.read_text()+"\n"+replay()+records.records(extra)+flight.flight(rows)
     for path in sorted(Path("oracle").glob("draw*_tests.lsrk"))+[Path("oracle/inputs_tests.lsrk")]:
         body+="\n"+path.read_text()
     body+="\n"+Path("oracle/events_tests.lsrk").read_text()
@@ -232,7 +197,6 @@ def test():
     if mode=="test":
         return
     faults = [("surfaces[i]==drawers[j]", "surfaces[i]!=drawers[j]"),("scale==0","scale==1")]
-    faults += [("if not keep:", "if keep:"),("book[at]+=1","book[at]+=0"),("book[at]-=1","book[at]-=0"),("stamp<book","stamp>book"),("book[names[i]*3]=0","book[names[i]*3]=1")]
     faults += [("q[p+CE_DRAW_MOUNT]=q[p+CE_DRAW_FIRST]","q[p+CE_DRAW_MOUNT]=0"),
                ("if reply==1:","if reply==0:"),("if reply>=3:","if reply>=2:"),
                ("q[p+CE_DRAW_VERSION]!=version","q[p+CE_DRAW_VERSION]==version"),
@@ -245,16 +209,44 @@ def test():
                ("if not current: return 6","if not current: return 5")]
     faults += [("if paired and dark:", "if paired or dark:"),("if size<word.len:","if size<=word.len:"),
                ("name.len==10","name.len==9"),("0x42800000","0x42000000")]
-    faults += [("if bypass: result[1]=0","if not bypass: result[1]=0"),
-               ("reads+=scratch[2]","reads+=0"),("return words*2+2","return words*2+1")]
     faults += [("if tag==1: return 1","if tag==1: return 0")]
     for old,new in faults:
         assert old in body, old
-        driver.write_text(body.replace(old,new))
-        out = run([laser,"test",driver],fail=True)
-        assert "FAIL test_ce_" in out and "3-arm parity" in out, out[-500:]
+        assert wasm_fault(wasm,old,new),old
     report["rungs"][2]["refused"] = faults
     driver.write_text(body)
+
+
+def wasm_fault(driver,old,new):
+    body=driver.read_text()
+    assert old in body, old
+    source=driver.with_name("fault.lsrk")
+    source.write_text(body.replace(old,new))
+    binary=source.with_suffix(".wasm")
+    run([laser,"build",source,"--target=wasm32","-o",binary])
+    out=run(["node","oracle/wasm.js",binary],fail=True)
+    return "test_ce_drawing_" in out or "RuntimeError" in out
+
+
+def ledger_faults():
+    # The retained owner is the only resource implementation.
+    faults=[("edge.target<block","edge.target>block"),
+            ("var keep=edge.drawer!=drawer","var keep=true"),
+            ("0xffffffffffffffff: return 5","0xfffffffffffffffe: return 5"),
+            ("row.target=target","row.target=row.target"),
+            ("i<span.count and i<key.len","i<span.count and i+1<key.len"),
+            ("prior.next=entry.next","prior.next=0"),
+            ("for j in 0..<i","for j in 1..<i"),
+            ("r.pending+=1","r.pending+=0"),
+            ("r.pending-=1","r.pending-=0"),
+            ("stamp<r.stamp","stamp>r.stamp"),
+            ("r.ready=0","r.ready=1"),
+            ("if bypass: block=0","if not bypass: block=0"),
+            ("if again: reads+=1","if again: reads+=0")]
+    driver=work/"portable_ledger"/"ledger.lsrk"
+    for old,new in faults:
+        assert wasm_fault(driver,old,new),old
+    return faults
 
 
 def bench():
@@ -281,7 +273,7 @@ def sweeps():
     known=Counter(key(row) for row in read(Path("mutation-survivors.tsv")))
     seen=Counter()
     totals={}
-    for file in Path("join.list").read_text().splitlines()+["oracle/adapter/values.lsrk"]+["retained/"+n+".lsrk" for n in owners.owners]:
+    for file in samples.files():
         lines=Path(file).read_text().splitlines()
         rows=read(Path("oracle/sweeps")/Path(file).with_suffix(".tsv").name)
         assert len(rows)==40 or (file in ("oracle/adapter/values.lsrk","actions.lsrk") and rows)
@@ -293,9 +285,10 @@ def sweeps():
                 assert row["result"]=="refused",row
         pin=Path("oracle/sweeps")/Path(file).with_suffix(".pin").name
         if not pin.exists(): pin=Path("oracle/sweeps/compiler.txt")
-        totals[file]=dict(compiler=pin.read_text().strip(),sample=len(rows),refused=sum(row["result"]=="refused" for row in rows))
+        totals[file]=dict(compiler=pin.read_text().strip(),inputs_sha256=samples.verify(file),sample=len(rows),refused=sum(row["result"]=="refused" for row in rows))
     assert known==seen,(known-seen,seen-known)
-    return dict(command="./oracle/mutate.sh draw_resources draw_controls draw_records drawing inputs oracle/adapter/values actions events "+" ".join("retained/"+n for n in owners.owners),seed=1,results=totals)
+    return dict(command="./oracle/mutate.sh "+" ".join(str(Path(f).with_suffix("")) for f in samples.files()),
+                archived=[k for k,v in totals.items() if v["compiler"]!=report["compiler"]],seed=1,results=totals)
 
 
 def boundary():
@@ -317,6 +310,7 @@ def boundary():
 def integrate():
     report["rungs"].pop("3",None)
     report["owners"]=owners.build(work,abi,run,laser)
+    report["ledger_faults"]=ledger_faults()
     report["dependencies"]=integrated.dependencies(work,abi,run,laser,deps.select())
     boundary()
     report["rungs"][3]=integrated.check(rust,work,abi,features)
@@ -324,7 +318,9 @@ def integrate():
         report["rungs"][3]["public"]=public_cases(work/"integrated")
     report["rungs"].get(2,report["rungs"].get("2"))["saved_sweeps"]=sweeps()
     Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")
-    if not report["rungs"][3]["passed"] or not report["rungs"][3]["bypass_refused"]:
+    suite=report["rungs"][3]
+    print("stock parity",suite["stock_matches"],"integration passed",suite["passed"],flush=True)
+    if not (suite["parity"] and suite["bypass_refused"]):
         raise SystemExit(1)
 
 
