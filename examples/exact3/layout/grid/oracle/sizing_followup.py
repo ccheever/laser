@@ -1,7 +1,7 @@
 """Two initial sizing survivors need the native owner or a bounded candidate arena."""
 import hashlib
 import json
-import shutil
+from sizing_history import original as historical
 from pathlib import Path
 
 import check
@@ -16,7 +16,7 @@ def edits(text, before, after):
 def verify(run,laser,work):
     files=[Path('vendor/layout/unit/types.lsrk'),Path('vendor/layout/unit/lib.lsrk'),
            groups.schema,*groups.track_inputs(),*groups.sources([Path('sizing')])]
-    source='\n'.join(p.read_text() for p in files)
+    source='\n'.join(historical(p) for p in files)
     record={}
     def sha(text):
         return hashlib.sha256(text.encode()).hexdigest()
@@ -34,7 +34,7 @@ def verify(run,laser,work):
             assert all(failure[a].endswith(' 0 0') for a in ('native-o3','native-asan-ubsan'))
             assert failure['pilot']=='Ok(0)'
         record[f'limited{changed}']=sha(text)
-    original=source+Path('sizing/owner.lsrk').read_text()
+    original=source+historical('sizing/owner.lsrk')
     for changed,text in enumerate(edits(original,'checked_math: bool=false','checked_math: bool=true')):
         folder=work/f'default{changed}'
         folder.mkdir()
@@ -42,7 +42,7 @@ def verify(run,laser,work):
         src.write_text(text)
         run(laser,'build',src,'--owner','GdSizing','--lean','--release','--emit-abi',folder,
             '--static-lib',folder/'libgd.a','--json')
-        shutil.copyfile('sizing/oracle/owner.rs',folder/'owner.rs')
+        (folder/'owner.rs').write_text(historical('sizing/oracle/owner.rs'))
         exe=folder/'probe'
         run('rustc','--edition=2021',folder/'owner.rs','-Lnative='+str(folder),'-lstatic=gd','-o',exe)
         answer=run(exe,reject=bool(changed))
@@ -51,7 +51,7 @@ def verify(run,laser,work):
         else:
             assert answer.strip()=='96'
         record[f'default{changed}']=sha(text)
-    record['owner_test']=sha(Path('sizing/oracle/owner.rs').read_text())
+    record['owner_test']=sha(historical('sizing/oracle/owner.rs'))
     return record
 
 
