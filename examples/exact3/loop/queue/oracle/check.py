@@ -66,9 +66,13 @@ def stage(dest):
     dest.mkdir(exist_ok=True,parents=True)
     for f in Path('vendor/base').glob('*.lsrk'): shutil.copy(f,dest)
     shutil.copy(Path(os.getenv('QUEUE_SHARED','..'))/'types.lsrk',dest)
-    src='\n'.join(Path(f).read_text() for f in Path('order').read_text().splitlines())
+    shutil.copy(Path(os.getenv('QUEUE_SHARED','..'))/'shared/tree_digest.lsrk', dest)
+    body='\n'.join(Path(f).read_text() for f in Path('order').read_text().splitlines()).splitlines()
+    src='\n'.join(sorted(body,key=lambda x:not x.startswith('from "')))+'\n'
     (dest/'queue.lsrk').write_text(src)
+    from traces import traces
     tests,n=replay()
+    tests+=traces()
     (dest/'tests.lsrk').write_text(src+'\n'+tests)
     return n
 

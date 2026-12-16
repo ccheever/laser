@@ -17,3 +17,17 @@ unterminated lines and Unicode Debug escapes. Shared base supplies scalar
 decoding and whitespace. The Unicode Debug escape predicate is taken
 from policy and verified with the pinned toolchain. Inputs larger than
 one contiguous u32 pool and very high line counts remain a limitation.
+
+The request machine now chooses the sequence through the writer lease,
+preview cleanup and compare-and-swap. The first adapter run with K policy
+passed all 34 selected Rust library cases. A harness check mistook two
+test definitions inside fixture strings for additional cases. The check
+now counts only top-level test attributes and compares exact names.
+The first CLI link reported undefined queue and policy symbols. The
+overlay now isolates the link target and supplies both archives to the
+package binary. Neither error changes the source under test.
+
+The first 65 K tests included 46 continuation scripts. They check
+attempts, stale generations, growth, retries, cancellation and terminal
+output. A direct Wasm replay also ran all 65. These scripts are tests
+of private state. They are not observations of every possible OS error.

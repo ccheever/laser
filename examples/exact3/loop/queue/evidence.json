@@ -17,17 +17,17 @@
   ],
   "rung1": {
     "native": {
-      "approved": 118,
-      "residual": 90
+      "approved": 474,
+      "residual": 285
     },
     "wasm32": {
-      "approved": 118,
-      "residual": 90
+      "approved": 474,
+      "residual": 285
     }
   },
   "rung2": {
     "vectors": 61,
-    "three_arm_tests": 17,
+    "three_arm_tests": 65,
     "seeded_per_function": 1000000
   },
   "rung3": {

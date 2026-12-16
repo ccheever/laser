@@ -1,0 +1,202 @@
+// One outstanding request. Flags identify the continuation in the queue
+// protocol, independently of the OS operation in word zero.
+fn lo_queue_word(input: Slice[u8], index: u32) -> u64:
+	facets no_gc, fuel
+	var v: u64=0
+	for i in 0..<8:
+		v=v|(as_u64(input[8*index+i])<<(8*i))
+	return v
+
+// Seven option IDs, use_tip_message, then seven start/count pairs.
+// Text and path offsets are relative to the end of this header.
+fn lo_queue_options(input: Slice[u8], operation: u32, edit s: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if operation<1 or operation>3 or input.len<176: return false
+	let tip=lo_queue_word(input:, index: 7)
+	if tip>1 or (operation==1 and tip!=0): return false
+	s[16]=as_u64(operation)
+	s[17]=tip
+	let pool=input.tail(176)
+	for i in 0..<7:
+		let id=lo_queue_word(input:, index: i)
+		if (i==4 or i==6) and id==0xffffffff: continue
+		if id>=7: return false
+		let index=8+2*as_u32(id)
+		let start=lo_queue_word(input:, index:)
+		let count=lo_queue_word(input:, index: index+1)
+		if start>as_u64(pool.len) or count>as_u64(pool.len)-start: return false
+		if i==0 or i==5 or i==6: continue
+		let v=pool.tail(as_u32(start)).take(as_u32(count))
+		let trim=lo_queue_trim(v)
+		if trim==0xffffffffffffffff: return false
+		if i==4: s[30]=1
+		if as_u32(trim)!=0: continue
+		if i==2 and tip==0: s[18]=s[18]|4
+		if i==3: s[18]=s[18]|1
+		if i==4:
+			s[18]=s[18]|2
+			s[30]=0
+	return true
+
+fn lo_queue_effect(pc: u32) -> u32:
+	if pc==1 or pc==19 or pc==36 or pc==40 or pc==42: return 15
+	if pc==6 or pc==37: return 11
+	if pc==22 or pc==24 or pc==30 or pc==38: return 18
+	if pc==4 or pc==23 or pc==25 or pc==26: return 6
+	if pc==29 or pc==43: return 9
+	if pc==39: return 4
+	if pc>=47: return 5
+	if pc==5 or (pc>=7 and pc<=11) or (pc>=13 and pc<=15): return 12
+	if pc==21 or pc==27 or pc==28 or pc==31 or pc==34 or pc==35 or pc==41: return 12
+	return 20
+
+fn lo_queue_issue(edit s: Slice[u64], pc: u32) -> u32:
+	let op=lo_queue_effect(pc)
+	s[0]=as_u64(op)
+	s[1]+=1
+	s[2]=as_u64(pc)
+	s[3]=s[1]&0xffffffff
+	s[4]=as_u64(pc)
+	s[5]=0
+	s[6]=0
+	if pc==6: s[6]=1320
+	if pc==32:
+		s[5]=1200
+		s[6]=30
+	if pc==33: s[6]=30
+	s[11]=4
+	s[13]+=1
+	s[14]-=1
+	return op
+
+fn lo_queue_verdict(edit s: Slice[u64], edit bytes: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var row: FixedArray[u64,14]=fixed_new()
+	row[0]=1
+	row[1]=1
+	if s[34]!=0 or s[15]!=0 or s[22]!=0: row[1]=0
+	// Optional fields index table zero if present. Each table belongs
+	// to this invocation and is released with the output.
+	if s[28]==0:
+		row[4]=0xffffffff
+		row[5]=0xffffffff
+	if s[26]==0: row[9]=0xffffffff
+	if s[26]!=0 or row[1]!=0: row[10]=0xffffffff
+	if s[29]==0: row[12]=0xffffffff
+	for i in 0..<14:
+		for j in 0..<8:
+			bytes[i*8+j]=as_u8(row[i]>>(j*8))
+	s[0]=0
+	s[9]=0
+	s[10]=112
+	s[11]=1-row[1]
+	if s[22]!=0: s[11]=2
+	s[12]=112
+	return 0
+
+fn lo_queue_drain(edit s: Slice[u64], edit bytes: Slice[u8]) -> u32:
+	if s[25]!=0: return lo_queue_issue(edit s:, pc: 34)
+	if s[20]!=0: return lo_queue_issue(edit s:, pc: 47)
+	if s[23]!=0: return lo_queue_issue(edit s:, pc: 43)
+	if s[19]!=0: return lo_queue_issue(edit s:, pc: 48)
+	if s[21]!=0: return lo_queue_issue(edit s:, pc: 49)
+	return lo_queue_verdict(edit s:, edit bytes:)
+
+// The record becomes durable before update-ref. A successful CAS
+// consumes it even if cancellation races the completion.
+fn lo_queue_acquired(edit s: Slice[u64], pc: u32) -> unit:
+	if pc==1: s[21]=1
+	if pc==6: s[19]=1
+	if pc==24: s[20]=1
+	if pc==31 and s[20]!=0: s[25]=1
+	if pc==32: s[26]=1
+	if pc==39: s[23]=1
+	if pc==41:
+		s[23]=0
+		s[28]=1
+		s[22]=0
+	return
+
+fn lo_queue_advance(edit s: Slice[u64], pc, result: u32) -> u32:
+	let dry=s[16]!=1
+	if pc==3 and not dry and s[34]!=0: return 0
+	if pc==5 and dry: return 7
+	if pc==10 and s[17]==0: return 13
+	if pc==15 and result==1:
+		s[31]=1
+		return 19
+	if pc==19 and s[31]!=0: return 0
+	if pc==20 and not dry and s[34]!=0: return 0
+	if pc==23 and not dry: return 25
+	if pc==24: return 31
+	if pc==25 and result!=0: return 27
+	if pc==26 and result==0: return 30
+	if pc==26: return 29
+	if pc==28: return 32
+	if pc==33 and not dry: return 36
+	if pc==36 and dry: return 0
+	if pc==41: return 0
+	return pc+1
+
+@export_abi
+pub fn lo_queue_step(action: u32, operation: u32, input: Slice[u8], edit state: Slice[u64], edit bytes: Slice[u8], reply: Slice[u64]) -> u32:
+	if state.len<35: return 0
+	if action==0:
+		if state[1]!=0 or state[0]!=0: return 0
+		if not lo_queue_options(input:, operation:, edit s: state):
+			state[11]=1
+			state[15]=1
+			return 0
+		state[14]=0xffffffffffffffff
+		if bytes.len<112:
+			let grow=lo_queue_issue(edit s: state, pc: 0)
+			state[0]=1
+			state[6]=112
+			state[11]=3
+			return 1
+		return lo_queue_issue(edit s: state, pc: 1)
+	if state[0]==0 or state[16]!=as_u64(operation): return 0
+	if action==2:
+		if state[28]==0: state[22]=1
+		// The pending effect must still acknowledge cancellation.
+		if reply.len==0: return 0
+	if action!=1 and action!=2: return 0
+	if reply.len!=6 or reply[0]!=state[1] or reply[3]!=state[2] or reply[4]!=state[3]: return 0
+	if reply[5]>state[10] or reply[1]>511: return 0
+	let pc=as_u32(state[4])
+	if bytes.len<112:
+		if pc==0:
+			state[0]=0
+			state[11]=1
+			state[15]=1
+		return 0
+	let error=reply[2]!=0
+	let result=as_u32(reply[1]&255)
+	if (reply[1]&256)!=0: state[34]=1
+	if not error: lo_queue_acquired(edit s: state, pc:)
+	if pc==34 or pc==35:
+		if error and pc==34: return lo_queue_issue(edit s: state, pc: 35)
+		state[25]=0
+		if error:
+			state[29]=1
+			return lo_queue_issue(edit s: state, pc: 46)
+		return lo_queue_issue(edit s: state, pc: 47)
+	if pc==46 or pc==47:
+		state[20]=0
+		if state[15]==0 and state[22]==0: return lo_queue_issue(edit s: state, pc: 36)
+		return lo_queue_drain(edit s: state, edit bytes:)
+	if pc==43: state[23]=0
+	if pc==48: state[19]=0
+	if pc==49: state[21]=0
+	if pc>=43: return lo_queue_drain(edit s: state, edit bytes:)
+	if error:
+		if pc==41 and result==1: return lo_queue_issue(edit s: state, pc: 42)
+		if state[15]==0: state[15]=as_u64(pc)+1
+		return lo_queue_issue(edit s: state, pc: 45)
+	if pc==42:
+		state[15]=42
+		return lo_queue_issue(edit s: state, pc: 45)
+	if state[22]!=0: return lo_queue_drain(edit s: state, edit bytes:)
+	let next=lo_queue_advance(edit s: state, pc:, result:)
+	if next==0: return lo_queue_drain(edit s: state, edit bytes:)
+	return lo_queue_issue(edit s: state, pc: next)

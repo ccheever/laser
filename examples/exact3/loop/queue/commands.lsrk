@@ -1,0 +1,137 @@
+// A zero separates Git arguments. Values are inserted verbatim, without
+// shell evaluation. Callers reject NUL in any interpolated argument.
+fn lo_queue_expand(t, a, b, c, d: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var n: u64=0
+	for i in 0..<t.len:
+		let x=t[i]
+		if x==1: n=lo_queue_put(edit dst:, at: n, s: a)
+		else if x==2: n=lo_queue_put(edit dst:, at: n, s: b)
+		else if x==3: n=lo_queue_put(edit dst:, at: n, s: c)
+		else if x==4: n=lo_queue_put(edit dst:, at: n, s: d)
+		else: n=lo_queue_byte(edit dst:, at: n, c: x)
+	return n
+
+@export_abi
+pub fn lo_queue_render(code: u32, a, b, c, d: Slice[u8], edit dst: Slice[u8]) -> u64:
+	if code==5:
+		return lo_queue_put(edit dst:, at: 0, s: b"rev-parse\x00--path-format=absolute\x00--git-common-dir")
+	if code==7:
+		return lo_queue_put(edit dst:, at: 0, s: b"rev-parse\x00--verify\x00refs/heads/main^{commit}")
+	if code==8:
+		return lo_queue_put(edit dst:, at: 0, s: b"worktree\x00list\x00--porcelain")
+	if code==9:
+		return lo_queue_expand(t: b"check-ref-format\x00refs/heads/\x01", a:, b:, c:, d:, edit dst:)
+	if code==10:
+		return lo_queue_expand(t: b"rev-parse\x00--verify\x00refs/heads/\x01^{commit}", a:, b:, c:, d:, edit dst:)
+	if code==11:
+		return lo_queue_expand(t: b"show\x00-s\x00--format=%B\x00\x01", a:, b:, c:, d:, edit dst:)
+	if code==13:
+		return lo_queue_expand(t: b"merge-base\x00\x01\x00\x02", a:, b:, c:, d:, edit dst:)
+	if code==14:
+		return lo_queue_expand(t: b"diff\x00--name-only\x00--no-renames\x00-z\x00\x01\x00\x02\x00--", a:, b:, c:, d:, edit dst:)
+	if code==15:
+		return lo_queue_expand(t: b"merge-tree\x00--write-tree\x00\x01\x00\x02", a:, b:, c:, d:, edit dst:)
+	if code==21:
+		return lo_queue_expand(t: b"-c\x00commit.gpgsign=false\x00commit-tree\x00\x01\x00-p\x00\x02\x00-m\x00\x03", a:, b:, c:, d:, edit dst:)
+	if code==27:
+		return lo_queue_expand(t: b"-c\x00core.hooksPath=/dev/null\x00checkout\x00--detach\x00-f\x00\x01", a:, b:, c:, d:, edit dst:)
+	if code==28:
+		return lo_queue_put(edit dst:, at: 0, s: b"clean\x00-ffdxq\x00-e\x00/target\x00-e\x00/game/target\x00-e\x00/gpu/target\x00-e\x00/node_modules")
+	if code==31:
+		return lo_queue_expand(t: b"-c\x00core.hooksPath=/dev/null\x00worktree\x00add\x00--detach\x00\x01\x00\x02", a:, b:, c:, d:, edit dst:)
+	if code==34:
+		return lo_queue_expand(t: b"worktree\x00remove\x00--force\x00\x01", a:, b:, c:, d:, edit dst:)
+	if code==41:
+		return lo_queue_expand(t: b"update-ref\x00refs/heads/main\x00\x01\x00\x02", a:, b:, c:, d:, edit dst:)
+	if code==50:
+		return lo_queue_expand(t: b"check-attr\x00--source\x00\x01\x00-z\x00merge\x00--", a:, b:, c:, d:, edit dst:)
+	if code==51:
+		return lo_queue_expand(t: b"ls-tree\x00\x01\x00--\x00\x02", a:, b:, c:, d:, edit dst:)
+	if code==52:
+		return lo_queue_expand(t: b"show\x00\x01:\x02", a:, b:, c:, d:, edit dst:)
+	if code==53:
+		return lo_queue_expand(t: b"ls-tree\x00-r\x00--name-only\x00-z\x00\x01", a:, b:, c:, d:, edit dst:)
+	if code==54:
+		return lo_queue_expand(t: b"show\x00\x01:owners.toml", a:, b:, c:, d:, edit dst:)
+	if code==55:
+		return lo_queue_expand(t: b"queue/\x01/integration", a:, b:, c:, d:, edit dst:)
+	if code==56:
+		return lo_queue_expand(t: b"\x01.json", a:, b:, c:, d:, edit dst:)
+	if code==57:
+		return lo_queue_put(edit dst:, at: 0, s: b"exact3-queue.lock")
+	if code==58:
+		return lo_queue_put(edit dst:, at: 0, s: b"qualifications")
+	if code==59:
+		return lo_queue_put(edit dst:, at: 0, s: b"integration")
+	if code==60:
+		return lo_queue_put(edit dst:, at: 0, s: b"ownership: supply a nonempty --owner or use a lane/<owner> branch")
+	if code==61:
+		return lo_queue_put(edit dst:, at: 0, s: b"ownership: --owner-override needs a reason")
+	if code==62:
+		return lo_queue_put(edit dst:, at: 0, s: b"message: supply a nonempty --message or --message-file")
+	if code==63:
+		return lo_queue_put(edit dst:, at: 0, s: b"main is checked out; detach that checkout before submitting so its files cannot lag the ref")
+	if code==64:
+		return lo_queue_put(edit dst:, at: 0, s: b"submission changes no paths; submit a branch with a change")
+	if code==65:
+		return lo_queue_expand(t: b"merge-conflict: resolve the named paths on the submission and retry: \x01", a:, b:, c:, d:, edit dst:)
+	if code==66:
+		return lo_queue_expand(t: b"git merge-tree failed; fix the Git diagnostic: \x01", a:, b:, c:, d:, edit dst:)
+	if code==67:
+		return lo_queue_put(edit dst:, at: 0, s: b"git merge-tree returned no tree; retry the merge")
+	if code==68:
+		return lo_queue_expand(t: b"ownership: \x01; ask the row's owner to submit, or provide --owner-override with a reason", a:, b:, c:, d:, edit dst:)
+	if code==69:
+		return lo_queue_expand(t: b"\x01, submission owner is \x02", a:, b:, c:, d:, edit dst:)
+	if code==70:
+		return lo_queue_put(edit dst:, at: 0, s: b"check-failed: the integrated gate returned no revision checks; run scripts/gate and resubmit")
+	if code==71:
+		return lo_queue_expand(t: b"check-failed: privacy categories were unchecked (\x01); configure the external deny-list and resubmit", a:, b:, c:, d:, edit dst:)
+	if code==72:
+		return lo_queue_expand(t: b"check-failed: gate units were not run because \x01; fix the findings and retry", a:, b:, c:, d:, edit dst:)
+	if code==73:
+		return lo_queue_put(edit dst:, at: 0, s: b"check-failed: the integrated gate failed; run the reproducing commands in gate.failures and resubmit")
+	if code==74:
+		return lo_queue_expand(t: b"integration-tree-mismatch: verified worktree tree \x01 differs from merge tree \x02; remove or commit the differing inputs: \x03", a:, b:, c:, d:, edit dst:)
+	if code==75:
+		return lo_queue_expand(t: b"integration-tree-mismatch: verified index tree \x01 differs from merge tree \x02; remove or commit the differing inputs: \x03", a:, b:, c:, d:, edit dst:)
+	if code==76:
+		return lo_queue_expand(t: b"merge-conflict: \x01: \x02; repeat the edit atop main", a:, b:, c:, d:, edit dst:)
+	if code==77:
+		return lo_queue_expand(t: b"git update-ref: \x01", a:, b:, c:, d:, edit dst:)
+	if code==78:
+		return lo_queue_expand(t: b"monitor signals: \x01", a:, b:, c:, d:, edit dst:)
+	if code==79:
+		return lo_queue_expand(t: b"cannot resolve the privacy deny-list from the invoking directory: \x01", a:, b:, c:, d:, edit dst:)
+	if code==80:
+		return lo_queue_expand(t: b"check-failed: \x01", a:, b:, c:, d:, edit dst:)
+	if code==81:
+		return lo_queue_expand(t: b"scripts/queue submit \x01 --owner \x02 --message-file <message>", a:, b:, c:, d:, edit dst:)
+	if code==82:
+		return lo_queue_expand(t: b"scripts/queue check \x01 --owner \x02 --message-file <message>", a:, b:, c:, d:, edit dst:)
+	if code==83:
+		return lo_queue_expand(t: b"scripts/queue check \x01 --owner \x02 --message-file <message> --admission", a:, b:, c:, d:, edit dst:)
+	if code==84:
+		return lo_queue_put(edit dst:, at: 0, s: b"union preservation\x00replay bounds\x00table schema\x00ownership\x00integrated source privacy\x00ownership coverage\x00piece growth\x00declared inputs and blocking budgets\x00hourly timing\x00added-line formatting\x00conflict markers\x00generated files\x00unit gate")
+	if code==85:
+		return lo_queue_expand(t: b"Cargo metadata: \x01 in \x02: \x03", a:, b:, c:, d:, edit dst:)
+	if code==86:
+		return lo_queue_put(edit dst:, at: 0, s: b"non UTF-8 worktree path")
+	if code==87:
+		return lo_queue_put(edit dst:, at: 0, s: b"queue")
+	if code==88:
+		return lo_queue_put(edit dst:, at: 0, s: b"default-features/current-host")
+	if code==89:
+		return lo_queue_put(edit dst:, at: 0, s: b"GIT_ATTR_SOURCE")
+	if code==90:
+		return lo_queue_put(edit dst:, at: 0, s: b"merge")
+	if code==91:
+		return lo_queue_put(edit dst:, at: 0, s: b"authorization")
+	if code==92:
+		return lo_queue_put(edit dst:, at: 0, s: b"integration")
+	if code==93:
+		return lo_queue_put(edit dst:, at: 0, s: b"gate")
+	if code==94:
+		return lo_queue_put(edit dst:, at: 0, s: b"ref_update")
+	return 0xffffffffffffffff
