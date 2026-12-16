@@ -1,0 +1,22 @@
+owner RcSyncSession:
+	seats: Arena[RcSeatSlot]=arena_new(0)
+	hooks: RcPassHooks=RcPassHooks(post: 0,layers: 0)
+
+	fn take(view: u32, token: u64) -> u64:
+		facets no_gc, fuel
+		return rc_sync_take(edit seats:,view:,token:)
+
+	fn publish(view: u32, token: u64, action: u32, serial,epoch: u64) -> bool:
+		return rc_sync_publish(edit seats:,view:,token:,action:,serial:,epoch:)
+
+	fn visible(view: u32, token,serial: u64) -> bool:
+		return rc_sync_visible(seats:,view:,token:,serial:)
+
+	fn forget(view: u32, token: u64) -> bool:
+		return rc_renderer_forget(edit seats:,view:,token:)
+
+	fn post(lit,multi: bool) -> u32:
+		return rc_sync_post(edit hooks:,lit:,multi:)
+
+	fn layer(mips: bool) -> bool:
+		return rc_sync_layer(edit hooks:,mips:)

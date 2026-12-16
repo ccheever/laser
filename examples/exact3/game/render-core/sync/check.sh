@@ -9,6 +9,7 @@ mkdir -p "$CARGO_TARGET_DIR" "$LASER_CACHE_DIR"
 mode=${1:-check}
 if [[ "$mode" != integration ]]; then
     python3 ../oracle/group.py "$mode"
+    if [[ "$mode" != bench ]]; then python3 oracle/owner_check.py "$mode"; fi
 fi
 if [[ "$mode" == integration || ( "$mode" == check && "${RC_JOIN_CHECK:-}" != 1 ) ]]; then
     python3 oracle/integration.py

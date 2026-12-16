@@ -1,0 +1,4 @@
+file	line	was	became	reason
+marks.lsrk	37	<	<=	When the next break equals end, assigning that break leaves end unchanged and it cannot equal first after the nonempty guard.
+read.lsrk	11	>	>=	Equal serials have difference zero and never pass the greater-than-one guard.
+world.lsrk	28	rest!=0	true	ctz64(0) gives the same 64 already used for a full word.

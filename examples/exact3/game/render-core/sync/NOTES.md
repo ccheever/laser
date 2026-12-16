@@ -17,3 +17,10 @@ The combined check's join.manifest() currently raises
 GROUPS.tsv and the Rust tree with PLAN's terminal row and passes the same
 ordered GROUPS.tsv group list to join.join. Please reconcile the aggregate
 ledger line convention centrally.
+
+The native session now uses shared/contracts/{seats,passes}.lsrk unchanged
+via a separate --owner build. This keeps the portable sources.order free
+of duplicate declarations. The session order is in native/sources.order.
+The slot adapter installs its generated rlib beside the lead's joined
+rlib under the configured target. Preserve this step in the combined
+adapter until there is a shared persistent owner build.

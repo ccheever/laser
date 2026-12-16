@@ -318,11 +318,11 @@
       "archive_sha256": "b0d08bd4210a7de17d61c3bf287a41a772c4c0f392a707aa28cffe069f62a63c",
       "joined": "63be438426d97aae8d3b893ff10cedec4cb0615f70367637ccc1fdeac72c6481",
       "commands": [
-        "rustc --edition=2021 -O --crate-type=rlib --crate-name rc_ffi_7fae5b136c988ff3 $work/witness.rs -Lnative=$work -lstatic=joined -o $CARGO_TARGET_DIR/rc-ffi/librc_ffi_7fae5b136c988ff3.rlib",
-        "rustc --edition=2021 --extern k=$CARGO_TARGET_DIR/rc-ffi/librc_ffi_7fae5b136c988ff3.rlib $work/constant.rs -o $work/constant",
+        "rustc --edition=2021 -O --crate-type=rlib --crate-name rc_ffi_789301b50f6a60a8 $work/witness.rs -Lnative=$work -lstatic=joined -o $CARGO_TARGET_DIR/rc-ffi/librc_ffi_789301b50f6a60a8.rlib",
+        "rustc --edition=2021 --extern k=$CARGO_TARGET_DIR/rc-ffi/librc_ffi_789301b50f6a60a8.rlib $work/constant.rs -o $work/constant",
         "./constant",
         "cargo test --offline --locked --no-fail-fast -p exact-game-render-core -p exact-game-2d -- --test-threads=2",
-        "$CARGO_TARGET_DIR/sync-adapter/debug/build/exact-game-render-core/bbbe4a6489ff1073/out/suite-bbbe4a6489ff1073 --show-output --test-threads=1"
+        "$CARGO_TARGET_DIR/sync-adapter/debug/build/exact-game-render-core/3dcd7e1533e7c6d4/out/suite-3dcd7e1533e7c6d4 --show-output --test-threads=1"
       ],
       "programs": 38,
       "packages": {
@@ -337,8 +337,8 @@
       },
       "cases": {
         "lifetime_and_unwind": [
-          "refused_read_view_preserves_seat_for_forget_and_resync",
           "refused_read_world_preserves_known_looks_across_restore",
+          "refused_read_view_preserves_seat_for_forget_and_resync",
           "view_overlay_pose_subscribers_reset_across_sim_lifetime_change"
         ],
         "marked2": [
@@ -414,5 +414,29 @@
         "rc_view_key": "round3::a_target_name_has_one_size_and_kind_in_a_schedule"
       }
     }
+  },
+  "owner": {
+    "sha256": "7fc26eb0aa51395043aefe51bcf31c1cf2f169cf780bbc95586f43c9fb28d526",
+    "native64": {
+      "verified_fns": 33,
+      "lean_total_sites": 118,
+      "lean_approved_sites": 68,
+      "residual_sites": 50
+    },
+    "wasm32": {
+      "verified_fns": 33,
+      "lean_total_sites": 118,
+      "lean_approved_sites": 68,
+      "residual_sites": 50
+    },
+    "native": 3,
+    "wasm": 3,
+    "commands": [
+      "$LASER verify operations.lsrk --lean --json --target=native64",
+      "$LASER verify operations.lsrk --lean --json --target=wasm32",
+      "$LASER test tests.lsrk --json --native-timeout-ms 3600000",
+      "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "node $root/oracle/schedule/wasm.js"
+    ]
   }
 }

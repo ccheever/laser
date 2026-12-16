@@ -53,3 +53,6 @@ impl SlotRoutes {
     change(file,'use exact_game_core::data::KeyMap;','')
     change(file,'&KeyMap<u64, u32>','&crate::renderer::SlotRoutes')
     change(file,'producer_of.get(row.key().1).copied()','producer_of.get(row.key().1)')
+    from pathlib import Path
+    import runpy
+    runpy.run_path(str(Path(__file__).parent/'adapter/session.py'))['install'](src)

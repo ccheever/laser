@@ -1,0 +1,13 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "exit": 0,
+  "file": "native/session.lsrk",
+  "hashes": {
+    "mutant.lsrk": "0fc7a9143b2e1799da5359f6a84812c08fb4911c5daf26c127b3260be3ac6712",
+    "original": "0fc7a9143b2e1799da5359f6a84812c08fb4911c5daf26c127b3260be3ac6712",
+    "suite": "5a9855c5e6d7b39122a06d14a7b8e25138f990c38cbeea3968afa6e977afb5e2",
+    "sweep.py": "0b892135cf788372dc8a3244662c9c18046df6500aafa83bfea00cee8c9e5267",
+    "unit.lsrk": "07355e5df4a660968e5fa11c0a7676affaeb98392ffd1fa9326f6779d2035765",
+    "wasm.js": "aa196b4682ce65bccae80ff6a04291886f92dda602d3cba98bc94655f1174690"
+  }
+}

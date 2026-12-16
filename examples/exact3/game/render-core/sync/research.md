@@ -39,3 +39,19 @@ Singletons borrow a 64-word stack buffer (256 bytes) with no heap allocation.
 The Rust reference extracts the actual sparse loop and the break cursor
 from renderer/world.rs. The extra 100 cases include present and absent
 high bits, adjacent breaks, the final u32 boundary and restart runs.
+
+## Session
+
+The native owner uses the shared seat and pass contracts unchanged.
+The lease packs a one-based storage index and a generation in u64.
+The host keeps the RAII guard and the Seat fields borrowed by frame
+and post. K allocates and reuses seat slots, rejects duplicate active
+views and stale leases, and restores the last serial on unwind with
+visibility off. A pixel-only seat acquires its first lease on read.
+The live post and layer callbacks stay in Rust. K owns installation,
+including duplicate post refusal and the sticky mip choice.
+
+The native session has no Wasm ABI. Test the same helpers on local
+arenas on Wasm, Pilot and both native arms. The linked Rust overlay
+exercises the persistent generated API. The producer's callback can
+panic while the Rust guard holds a K lease. No K call is active then.

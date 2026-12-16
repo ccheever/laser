@@ -1,0 +1,52 @@
+pub fn test_rc_sync_seat_generations() -> bool:
+	facets no_gc, fuel
+	var seats: Arena[RcSeatSlot]=arena_new(0)
+	let first=rc_sync_take(edit seats:,view: 7,token: 0)
+	if first!=4294967297: return false
+	if rc_sync_take(edit seats:,view: 7,token: 0)!=0: return false
+	if rc_sync_take(edit seats:,view: 7,token: first)!=0: return false
+	if rc_sync_visible(seats:,view: 7,token: first,serial: 0): return false
+	if rc_sync_publish(edit seats:,view: 8,token: first,action: 1,serial: 0,epoch: 0): return false
+	if not rc_sync_publish(edit seats:,view: 7,token: first,action: 1,serial: 4,epoch: 3): return false
+	if not rc_sync_visible(seats:,view: 7,token: first,serial: 4): return false
+	if rc_sync_visible(seats:,view: 7,token: first,serial: 5): return false
+	if rc_sync_take(edit seats:,view: 8,token: first)!=0: return false
+	let second=rc_sync_take(edit seats:,view: 0,token: 0)
+	if second!=4294967298: return false
+	if rc_sync_take(edit seats:,view: 7,token: first)!=first: return false
+	if rc_sync_publish(edit seats:,view: 7,token: first,action: 0,serial: 5,epoch: 1): return false
+	if not rc_sync_publish(edit seats:,view: 7,token: first,action: 2,serial: 5,epoch: 1): return false
+	if seats.at(0).seat.epoch!=3 or rc_sync_visible(seats:,view: 7,token: first,serial: 4): return false
+	if not rc_renderer_forget(edit seats:,view: 7,token: first): return false
+	if rc_sync_take(edit seats:,view: 7,token: first)!=0: return false
+	if not rc_sync_publish(edit seats:,view: 0,token: second,action: 0,serial: 0,epoch: 0): return false
+	let third=rc_sync_take(edit seats:,view: 7,token: 0)
+	if third!=8589934593 or seats.len!=2: return false
+	if rc_sync_publish(edit seats:,view: 7,token: first,action: 1,serial: 0,epoch: 0): return false
+	if not rc_sync_publish(edit seats:,view: 7,token: third,action: 1,serial: 0,epoch: 0): return false
+	if rc_sync_take(edit seats:,view: 7,token: first)!=0: return false
+	return not rc_renderer_forget(edit seats:,view: 7,token: first)
+
+pub fn test_rc_sync_seat_refusal() -> bool:
+	facets no_gc, fuel
+	var seats: Arena[RcSeatSlot]=arena_new(1)
+	if rc_sync_take(edit seats:,view: 0,token: 0)!=0: return false
+	for i in 0..<2:
+		let token=4294967296+as_u64(i)
+		if rc_sync_take(edit seats:,view: 1,token:)!=0: return false
+		if rc_sync_publish(edit seats:,view: 1,token:,action: 1,serial: 1,epoch: 1): return false
+		if rc_sync_visible(seats:,view: 1,token:,serial: 1): return false
+		if rc_renderer_forget(edit seats:,view: 1,token:): return false
+	return seats.len==0
+
+pub fn test_rc_sync_install() -> bool:
+	for i in 0..<4:
+		var hooks=rc_pass_hooks()
+		if rc_sync_post(edit hooks:,lit: (i&1)!=0,multi: i>=2)!=4+i: return false
+		if rc_sync_post(edit hooks:,lit: false,multi: false)!=0: return false
+		if not rc_sync_layer(edit hooks:,mips: false): return false
+		if rc_sync_layer(edit hooks:,mips: false): return false
+		if not rc_sync_layer(edit hooks:,mips: true): return false
+		if not rc_sync_layer(edit hooks:,mips: true): return false
+		if rc_sync_layer(edit hooks:,mips: false): return false
+	return true
