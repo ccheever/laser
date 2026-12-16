@@ -1467,3 +1467,34 @@ and min-content. Of the 1,008,000 results, 964,320 had a baseline.
 Both extra checks are outside the root count. Cargo warned about
 unused helpers from the shared property examples and missing
 documentation on test accessors.
+
+### Update 7 report format and proof comparison
+
+[observed] The 16:23 merge was already up to date. The bulletin
+now describes the pinned compiler's version 2 test reports.
+Each existing invocation passed exactly one file. Positive runs
+required a successful exit and ok. Negative tests required failed
+tests or specific contract violations. No earlier invocation
+relied on a second path. The new reader also checks the entire entry
+list, statuses and counts. A two-file run on imported KsStyleOp
+arrays completed one successful case and one altered case. An empty
+test entry was rejected alone and following a valid entry. The reader
+also detected six damaged reports with an invalidation, rejection,
+unrun test, missing entry, wrong file or wrong total. Both combined
+import examples passed again with the new reader.
+
+[observed] To separate compiler effects from changes to style,
+I reverified the previous wire library with SHA-256
+35922b114d2687f9e3cbaddbfc895f8448169bda807b38949488db2d78ecd01a.
+On both native64 and wasm32 the count went from 5,666 approved and
+2,538 residual sites on 335a4d45 to 5,672 approved and 2,532 residual
+on 3214567e. Each report counted 995 functions, 575 verified.
+
+[observed] Passing all twelve completed group controls at once
+gave twelve complete entries and 1,025 passed tests. The first
+mutation from each group's manifest, in a second multi-file call,
+gave twelve complete entries with 151 failures and 874 passes.
+Each changed file had a failed test. Both runs had zero entry errors.
+The main gate already running on the frozen snapshot still uses
+one file per invocation. Its per-file checks preceded the extra
+reader assertions. The K code and command lines are unchanged.

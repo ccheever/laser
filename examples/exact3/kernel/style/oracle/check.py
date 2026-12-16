@@ -1,6 +1,6 @@
 """Rebuild immutable Rust answers, then run K, mutation and overlay checks."""
 from pathlib import Path
-import writers, bypass, runpy
+import writers, bypass, runpy, test_report
 from layouts import consumers
 from focus import focus
 from schema import provider as schema_provider, prepare_generator, generator_vectors
@@ -37,6 +37,9 @@ def run(*args, env=None, rejected=False):
         raise RuntimeError(f"{cmd} produced no test results\n{result.stderr}")
     if bool(result.returncode) != rejected:
         raise RuntimeError(f"{cmd} returned {result.returncode}\n{result.stdout}\n{result.stderr}")
+    if args[:2] == (laser, "test"):
+        assert args[-1] == "--json"
+        test_report.complete(json.loads(result.stdout), args[2:-1], rejected)
     return result.stdout+result.stderr if "test" in args and args[0]=="cargo" else result.stdout
 
 
