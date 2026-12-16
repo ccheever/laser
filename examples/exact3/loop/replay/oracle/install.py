@@ -18,6 +18,15 @@ def install(folder, stage):
     for name in names:
         i=abi.index('{',abi.index('pub fn lo_replay_'+name+'('))+1
         abi=abi[:i]+f'''
+    if let Some(p)=std::env::var_os("REPLAY_WITNESS") {{
+        use std::io::Write;
+        thread_local!{{ static SEEN:std::cell::Cell<bool>=const {{std::cell::Cell::new(false)}}; }}
+        if !SEEN.with(|c|c.replace(true)) {{
+            let call=format!("{{}} {name}\\n",std::thread::current().name().unwrap_or("-"));
+            std::fs::OpenOptions::new().create(true).append(true).open(p).unwrap()
+                .write_all(call.as_bytes()).unwrap();
+        }}
+    }}
     if std::env::var("REPLAY_DISABLE").as_deref()==Ok("{name}") {{
         panic!("disabled replay binding {name}");
     }}

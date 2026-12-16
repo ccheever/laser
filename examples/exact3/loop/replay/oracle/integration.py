@@ -22,11 +22,16 @@ def run_cases(folder,work,target,args,**env):
 def compare(folder,work,stage,cargo,cases,stock):
     names=install(folder,stage)
     args=cargo+cases+['--test-threads=2']
-    adapted,log=run_cases(folder,work,'adapter',args)
+    witness=work/'witness.txt'
+    witness.unlink(missing_ok=True)
+    adapted,log=run_cases(folder,work,'adapter',args,REPLAY_WITNESS=str(witness))
     print('adapter',adapted,flush=True)
     assert (stock['passed'],stock['failures'])==(adapted['passed'],adapted['failures']), log[-3000:]
     binary=re.search(r'Running unittests .*? \((.+)\)',log)[1]
-    return controls(folder,work,names,binary,adapted)
+    import evidence,check
+    r=controls(folder,work,names,binary,adapted)
+    r['witness']=evidence.witness(check,log)
+    return r
 
 
 def controls(folder,work,names,binary,adapted):

@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 loop/src/hourly/layout.rs,240,src,partial,1,layout.lsrk jobs.lsrk targets.lsrk,Job and layout decisions and digests. Rust composes Dispatch and invokes artifacts.
-loop/src/hourly/replay.rs,236,src,partial,1,simulate.lsrk projection.lsrk ceiling.lsrk,Admission and projection and ceiling decisions. Rust still packs plans and selects shared writers.
+loop/src/hourly/replay.rs,236,src,partial,2,simulate.lsrk projection.lsrk ceiling.lsrk,Three-arm admission traces and charged visits. Rust packs projections and transfers callbacks.
 loop/src/hourly/replay_tests.rs,928,test,partial,0,oracle,Original tests pass with selected bodies bypassed. Per-case reach pending.
-loop/src/hourly/timings.rs,481,src,partial,1,timings.lsrk decode.lsrk index.lsrk locations.lsrk suffix.lsrk audit.lsrk,Record indexing and location state and audit decisions. Rust assembles diagnostics and invokes policy.
+loop/src/hourly/timings.rs,481,src,partial,2,timings.lsrk decode.lsrk index.lsrk locations.lsrk suffix.lsrk audit.lsrk,Three-arm location and index outcomes. Rust assembles diagnostics and invokes policy.
 loop/src/checks/tests/hourly_timings.rs,709,test,partial,0,oracle,Original tests pass with selected bodies bypassed. Per-case reach pending.

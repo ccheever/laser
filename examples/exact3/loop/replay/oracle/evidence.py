@@ -1,0 +1,71 @@
+"""Scope, pins, runtime witnesses and coverage totals for the group."""
+from pathlib import Path
+import csv, hashlib, json, os, platform, re
+
+def metadata(c):
+    pin=c.run(['git','rev-parse','HEAD'],cwd=c.tree).strip() if (c.tree/'.git').exists() else os.environ['EXACT3_PIN']
+    assert pin=='fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f'
+    rustc=c.run(['rustc','--version']).strip()
+    assert rustc.startswith('rustc '+re.search(r'channel\s*=\s*"([^"]+)"',(c.tree/'rust-toolchain.toml').read_text())[1]+' ')
+    cmd=['cargo','metadata','--offline','--locked','--format-version','1','--no-deps']
+    packages=json.loads(c.run(cmd,cwd=c.tree))['packages']
+    deps=[p['name'] for p in packages if any(d['name']=='exact-loop' for d in p['dependencies'])]
+    assert not deps and any(p['name']=='exact-loop' for p in packages)
+    snapshot=Path('vendor/base/SNAPSHOT').read_text().strip()
+    vendored={}
+    for p in sorted(Path('vendor/base').glob('*.lsrk')):
+        assert p.read_bytes()==(Path('../../base/snapshot')/snapshot/p.name).read_bytes(),p
+        vendored[p.name]=hashlib.sha256(p.read_bytes()).hexdigest()
+    common=hashlib.sha256(Path('../types.lsrk').read_bytes()).hexdigest()
+    assert common in Path('../PLAN.md').read_text()
+    return dict(host=platform.platform(),exact3=pin,laser=c.run([c.laser,'--version']).strip(),
+                rustc=rustc,group='replay',passed=False,types=common,base=snapshot,modules=vendored,
+                workspace=dict(command=' '.join(cmd),packages=len(packages),dependents=deps))
+
+def witness(c,log):
+    tests=set(re.findall(r'^test (\S+)(?: - should panic)? \.\.\. ok$',log,re.M))
+    assert len(tests)==39
+    calls={t:set() for t in tests}
+    for line in (c.work/'witness.txt').read_text().splitlines():
+        test,api=line.rsplit(' ',1)
+        if test in calls:
+            calls[test].add(api)
+    grouped={}
+    for prefix in c.cases:
+        subset={k:sorted(v) for k,v in calls.items() if k.startswith(prefix)}
+        assert subset
+        grouped[prefix]=dict(passed=len(subset),reached=sum(bool(v) for v in subset.values()),
+                             missed=sorted(k for k,v in subset.items() if not v))
+    (Path('oracle')/'calls.tsv').write_text('case\tbindings\n'+''.join(
+        t+'\t'+','.join(sorted(calls[t]))+'\n' for t in sorted(tests)))
+    return grouped
+
+def finish(c,report):
+    rows=list(csv.DictReader(open('coverage.csv')))
+    group=next(line for line in Path('../GROUPS.tsv').read_text().splitlines() if line.startswith('replay\t'))
+    assert set(group.split('\t')[1].split(','))=={r['rust_path'] for r in rows} and len(rows)==5
+    counts={str(i):dict(files=0,lines=0) for i in range(5)}
+    for row in rows:
+        p=c.tree/row['rust_path']
+        n=len(p.read_bytes().splitlines())
+        assert n==int(row['rust_lines'])
+        assert int(row['rung'])<=2
+        if row['kind']=='test':
+            key=c.cases[int(p.name=='hourly_timings.rs')]
+            reached=report['rung3']['witness'][key]
+            if row['status']=='replayed':
+                assert reached['reached']==reached['passed'],row
+        entry=counts[row['rung']]
+        entry['files']+=1
+        entry['lines']+=n
+    report['coverage']=counts
+    assert report['capture']['exit']==0 and report['capture']['passed']==41
+    assert report['stock']['exit']==0 and report['stock']['passed']==39
+    assert report['rung3']['adapter']['passed']==39 and not report['rung3']['adapter']['exit']
+    assert len(report['rung3']['disabled'])==25
+    assert report['policy']['overlay']['passed']==5
+    assert report['rung2']['passed']+report['rung2']['supplemental']['passed']==185
+    assert report['rung2']['sweep']['sampled']==95
+    assert len(report['rung2']['mutations'])==12
+    assert report['laser']==c.run([c.laser,'--version']).strip()
+    report['passed']=True

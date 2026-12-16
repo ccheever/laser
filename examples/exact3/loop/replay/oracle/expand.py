@@ -29,20 +29,16 @@ def apply(src,replace):
             let choice=super::abi::lo_replay_layout(f).unwrap();
             let early=choice&4!=0;
             if choice&8!=0 {''')
-    replace(layout,'        let pooled = self.jobs.iter().find(', '    /// The directory a row',
-            '''        let kinds:Vec<_>=self.jobs.iter().map(|j|
-            if j.exclusive.iter().any(|r| r==EARLY_TARGET){3u8}else{0}).collect();
-        let pools:Vec<_>=self.jobs.iter().map(|j|j.pools.early_target as u64).collect();
-        let mut slots=[0];
-        let count=super::abi::lo_replay_targets(&kinds,&pools,&mut vec![0;kinds.len()],&mut slots).unwrap();
-        assert_eq!(count,0);
-        (0..slots[0] as usize).map(early_target).collect()
-    }
-''')
+    replace(layout,'    /// The early target directories', '\n}\n\n/// An early row',
+            (base/'retained.rs').read_text())
     replay=src/'replay.rs'
     replace(replay,'pub(super) fn estimate(', 'use super::schedule::Job;', (base/'estimate.rs').read_text())
     replace(replay,'impl Projection {','    pub(super) fn shared_writers(', (base/'projection.rs').read_text())
-    text=replay.read_text()
+    replace(replay,'    pub(super) fn shared_writers(', '    pub(super) fn overrun(',
+            '''    pub(super) fn shared_writers(&self)->impl Iterator<Item=&schedule::Job>{
+        self.writers.iter().map(|i| &self.jobs[*i])
+    }''')
+    text=replay.read_text().replace('pub(super) struct Projection {','pub(super) struct Projection {\n    writers: Vec<usize>,')
     replay.write_text(text[:text.index('        let mut peak =')]+(base/'overrun.rs').read_text())
     timings=src/'timings.rs'
     replace(timings,'type Identity =','pub(super) fn identity', (base/'timings.rs').read_text())

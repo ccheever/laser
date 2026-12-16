@@ -31,6 +31,7 @@ fn project(
     for i in 0..n { measured[i].seconds=f64::from_bits(data[5*i+3]); }
     let view = |jobs, column| Projection {
         jobs,
+        writers:(0..n).filter(|i|data[5*i+4]!=0).collect(),
         seconds:(0..n).map(|i|f64::from_bits(data[5*i+1+column])).collect(),
         compile:f64::from_bits(data[5*n+column]),
     };

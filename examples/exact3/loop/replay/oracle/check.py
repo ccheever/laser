@@ -78,11 +78,13 @@ def build():
     return result
 
 
-def test(reject=False):
+def test(reject=False, supplemental=False):
     from vectors import load, generate
-    lines=list(generate(load(vectors)))
-    (stage/'cases.lsrk').write_text('\n'.join(lines)+'\n')
-    args=['test','cases.lsrk','--json','--pilot-fuel=3000000000','--native-timeout-ms','3600000']
+    import examples
+    lines=list(examples.generate() if supplemental else generate(load(vectors)))
+    path='examples.lsrk' if supplemental else 'cases.lsrk'
+    (stage/path).write_text('\n'.join(lines)+'\n')
+    args=['test',path,'--json','--pilot-fuel=3000000000','--native-timeout-ms','3600000']
     report=json.loads(run([laser]+args,cwd=stage,reject=reject))
     if reject:
         assert report['failed'] and not report['ok']
@@ -105,21 +107,24 @@ if __name__=='__main__':
         build()
         bench.measure(stage,tree,run)
         sys.exit()
-    pin=run(['git','rev-parse','HEAD'],cwd=tree).strip() if (tree/'.git').exists() else os.environ['EXACT3_PIN']
-    result=dict(host=platform.platform(),exact3=pin,laser=run([laser,'--version']).strip(),
-                rustc=run(['rustc','--version']).strip(),group='replay',passed=False)
+    import evidence,examples,faults,integration,policy,regressions
+    c=sys.modules[__name__]
+    result=evidence.metadata(c)
     try:
         result['rung1']=build()
         result['rung2']=test()
-        import faults,integration
-        result['rung2']['wasm']=faults.wasm(run,stage,vectors)
+        result['rung2']['supplemental']=test(supplemental=True)
         result['rung2']['mutations']=faults.named(run,laser,stage,vectors)
+        result['rung2']['sweep']=regressions.check(c)
         result['capture']=harvest()
+        result['capture']['examples']=examples.harvest(c)
         folder=overlay('stock')
         stock,log=integration.run_cases(folder,work,'stock',cargo+cases+['--test-threads=2'])
         result['stock']=stock
         result['rung3']=integration.compare(folder,work,stage,cargo,cases,stock)
-        result['passed']=result['capture']['exit']==0 and not stock['exit']
+        result['policy']=policy.build(c)
+        result['policy']['overlay']=policy.compare(c,folder)
+        evidence.finish(c,result)
     finally:
         Path('evidence.json').write_text(json.dumps(result,indent=2)+'\n')
     print(result)
