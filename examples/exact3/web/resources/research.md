@@ -281,3 +281,48 @@ own refusals are compared separately. Negative controls skip the walk,
 corrupt an instruction, skip pane selection and invert its answer. Each
 must fail at an actual mismatch. These controls cover those two entry
 points only. Neither source qualifies for complete status.
+
+### Integrated sample after the two imports
+
+The direct rustc test build used the cached dependency arguments of
+the offline locked Cargo build, the generated ABI and a scratch overlay.
+oracle/adapter/seams.rs compares separate plan instances with the
+unmodified private heading module and the original active functions.
+Seven compiled fixtures produced 12 written slots, 14 reached slots,
+three outlet keys and one positive shell. Seven additional plans
+exercised the default and all six explicit heading levels. The test
+compares pane decisions on every node. A positive pane count was not
+collected. oracle/seam-results.json records that run and the 61
+original resource tests. Two joined visits failed at the missing
+playwright-core module, matching the stored baseline. The ABI trace
+reached 57 test threads. The historical integration.json results use
+the earlier library and cannot prove the new overlay.
+
+The lead's join.assemble with expressions, routing, active and resources
+included events, shared and sanitize and assembled 118 sources. This
+checks name resolution and uniqueness only. The isolated group builds
+still provide the compiler and runtime evidence. Active and expressions
+both declare a file named walk.lsrk. The partial join must include
+active explicitly.
+
+The consistent final check compared the 391 stored rows plus 18 private
+cases on all three arms. All 409 passed. Both targets approved 378
+root sites and retained 204 checks. The active-only intermediate build
+approved 387 of 542. Replacing the private navigation encoding removed
+its old sites, so that intermediate approval count does not describe
+the same program. The Wasm probe made 529 calls. The combined mutation
+run rejected 17 selected faults. Each changed implementation refused one
+independently sampled fault. The native decoder comparison accepted
+1,000,000 streams, refused 218,148 malformed ones and separately
+rejected 3,972 dangling references. All 1,000,000 pane predicates
+agreed. The deep-arm test exercised 16,384 levels and a dead middle arm.
+The previous hook benchmark stands for unchanged each.lsrk only.
+No timing or allocation parity is established for the new queries.
+
+The first Cargo artifact lookup expected a hash in the exact-plan rlib
+name and failed with ValueError before compiling the generator. The
+corrected lookup accepts the top-level libexact_plan.rlib reported by
+Cargo too. The final run used a frozen scratch copy and the lead's
+providers from the checkout. The checked implementation and harness
+match the committed files. oracle/record.py subsequently adds the
+separately measured audit and integration receipts.
