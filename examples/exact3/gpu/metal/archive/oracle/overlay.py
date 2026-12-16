@@ -13,6 +13,34 @@ def overlay(tree):
     section(p, "fn key_for(", "struct Scratch(", binding("archive")+codec)
     section(p, "fn envelope(key: [u8; 32], data: Vec<u8>) -> Vec<u8> {\n    let mut bytes = MAGIC", "/// A loaded archive and", "")
 
+    callbacks = binding("callbacks") + Path("archive/oracle/adapter/callbacks.rs").read_text()
+    section(p, '    let Some(raw) = ffi::native("open cached archive"', "    let origin = Origin {", """
+    let opened = ffi::native("open cached archive", || open_cached(&staged));
+    let Some(raw) = cached_open(opened) else { return Ok(None) };""")
+    section(p, "    if let Err(error) = serialize(raw, &url)", "    let data = fs::read(payload)", """
+    let report = serialize(raw, &url).map_err(|error| {
+        let text = format!("serialize Metal archive: {}", ffi::error_text(Some(&error)));
+        // Query the native error chain only if this stage accepted a file.
+        match fs::write(scratch.0.join("probe"), MAGIC) {
+            Ok(()) => (text, true, ffi::consumed_payload_refusal(&error)),
+            Err(e) => (format!("{text}; stage Metal archive: {e}"), false, false),
+        }
+    });
+    serialized_result(report)?;""")
+    with p.open("a") as source:
+        source.write(callbacks)
+
+
+def callback_controls(tree, cargo, run):
+    return controls(tree, cargo, run, "archive_callback", [
+        ("archive.rs", "    match gm_callbacks::gm_open_cached(", "    return None;", "lib",
+         "seeded_cached_archive_open_exception_is_a_miss"),
+        ("archive.rs", "    match gm_callbacks::gm_serialized(", "    if status != 0 { return Err(Unsaved::Failed(text)); }",
+         "lib", "an_unserializable_loaded_archive_is_discarded_not_frozen"),
+        ("archive.rs", "    match gm_callbacks::gm_serialized(", "    if status != 0 { return Err(Unsaved::Refused(text)); }",
+         "lib", "an_error_that_may_be_a_failed_write_fails_the_save_and_keeps_the_file_read"),
+    ])
+
 
 def bypass(tree,cargo,run):
     name="stale_archive_key_dimensions_and_payload_are_refused"
@@ -33,7 +61,7 @@ def bypass(tree,cargo,run):
             ("archive.rs","        return wide_payload(", "        return None;","lib",probe)])
     finally:
         file.write_text(source)
-    return larger+controls(tree,cargo,run,"archive",[
+    return larger+callback_controls(tree, cargo, run)+controls(tree,cargo,run,"archive",[
         ("archive.rs", anchor, "    return "+value+";", "lib",name) for anchor,value in [
             ("    let rows = artifacts.collect", "[0; 32]"),
             ("    if data.len() > WINDOW", "Vec::new()"),

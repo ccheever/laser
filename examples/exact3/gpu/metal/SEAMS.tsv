@@ -74,6 +74,6 @@ surface::held	callback	gpu/metal/src/surface.rs	744	published
 PassContext.sample	payload	gpu/metal/src/ffi/timestamps.rs,gpu/metal/src/ffi/compute.rs,gpu/metal/src/render.rs,gpu/metal/src/compute.rs	705	published
 window::Session	payload	gpu/metal/src/window.rs,gpu/metal/src/ffi/present.rs	647	published
 archive::Origin	object	gpu/metal/src/archive.rs	557	published
-archive::Serialize	callback	gpu/metal/src/archive.rs	557	published
+archive::Serialize	callback	gpu/metal/src/archive.rs	557	adopted
 archive::discard_after	callback	gpu/metal/src/archive.rs	557	published
-archive::open_cached	callback	gpu/metal/src/archive.rs	557	published
+archive::open_cached	callback	gpu/metal/src/archive.rs	557	adopted

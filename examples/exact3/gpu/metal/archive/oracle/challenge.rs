@@ -16,9 +16,17 @@ mod trial {
         file: Metadata,
         key: [u8; 32],
     }
+    mod gm_callbacks {
+        include!("challenge/abi/gm_callbacks.rs");
+    }
+    // UNSAVED
     // ADAPTER
 
     pub(super) fn verify() {
+        assert!(cached_open(Ok(Ok(7))).is_none(), "stock result: cached_open");
+        let report = serialized_result(Err(("consumed".into(), true, true)));
+        assert!(matches!(report, Err(Unsaved::Failed(text)) if text == "consumed"),
+                "stock result: serialized_result");
         let path = Path::new("test");
         let mut expected = super::key_for(b"a", "b", 19, [[7; 32]].into_iter());
         expected[0] ^= 1;

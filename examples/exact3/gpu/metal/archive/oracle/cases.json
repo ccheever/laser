@@ -6,7 +6,9 @@
       "gm_archive_key",
       "gm_archive_payload|gm_stream_accept",
       "gm_archive_seal|gm_stream_header",
-      "gm_archive_io"
+      "gm_archive_io",
+      "gm_open_cached",
+      "gm_serialized"
     ],
     "require": {
       "seeded_mixed_archive_envelope_is_refused": [
@@ -26,7 +28,8 @@
         "gm_revision",
         "gm_archive_io",
         "gm_archive_key",
-        "gm_archive_seal|gm_stream_header"
+        "gm_archive_seal|gm_stream_header",
+        "gm_serialized"
       ],
       "stale_archive_key_dimensions_and_payload_are_refused": [
         "gm_archive_key",
@@ -38,7 +41,9 @@
         "gm_archive_payload|gm_stream_accept",
         "gm_archive_seal|gm_stream_header",
         "gm_archive_io",
-        "gm_revision"
+        "gm_revision",
+        "gm_open_cached",
+        "gm_serialized"
       ]
     }
   },
@@ -56,7 +61,9 @@
         "gm_archive_io",
         "gm_archive_seal|gm_stream_header",
         "gm_counts_since",
-        "gm_queue_scan"
+        "gm_queue_scan",
+        "gm_open_cached",
+        "gm_serialized"
       ],
       "seeded_baked_layout_mismatch_is_refused_then_repair_commits": [
         "gm_counts_since",
