@@ -625,17 +625,17 @@
       "borrowed_fixed_arrays": 70,
       "native": {
         "command": "laser build app.lsrk --release --lean --emit-abi abi --static-lib abi/libapp.a",
-        "log": "built 3 modules (-O3, 1/3 CAS hits, 2666.89 ms, elided=286, emitted=0, cache=874554 KiB, LEAN 286/286)"
+        "log": "built 3 modules (-O3, 3/3 CAS hits, 235.75 ms, elided=286, emitted=0, cache=893409 KiB, LEAN 286/286)"
       },
       "native64": {
         "command": "laser build app.lsrk --lean --release --target=native64 --emit-abi abi --static-lib abi/libapp.a",
         "exit": 0,
-        "output": "built 3 modules (-O3, 3/3 CAS hits, 306.15 ms, elided=286, emitted=0, cache=874554 KiB, LEAN 286/286)\n  types: CAS HIT (lsri=ba0384acd2ae.., elided=0, emitted=0)\n  read: CAS HIT (lsri=6b76f624e2c9.., elided=72, emitted=0)\n  app: CAS HIT (lsri=d2cd7d60e446.., elided=214, emitted=0)"
+        "output": "built 3 modules (-O3, 3/3 CAS hits, 180.73 ms, elided=286, emitted=0, cache=893409 KiB, LEAN 286/286)\n  types: CAS HIT (lsri=ba0384acd2ae.., elided=0, emitted=0)\n  read: CAS HIT (lsri=6b76f624e2c9.., elided=72, emitted=0)\n  app: CAS HIT (lsri=d2cd7d60e446.., elided=214, emitted=0)"
       },
       "wasm32": {
         "command": "laser build app.lsrk --lean --release --target=wasm32 -o app.wasm",
         "exit": 0,
-        "output": "built app (wasm32 freestanding, -O3, 124314 bytes, 3769.03 ms, elided=286, emitted=0, LEAN 286/286)\n  wasm: app.wasm",
+        "output": "built app (wasm32 freestanding, -O3, 124314 bytes, 2915.56 ms, elided=286, emitted=0, LEAN 286/286)\n  wasm: app.wasm",
         "tests": 70
       }
     },
@@ -685,8 +685,8 @@
           "Pilot"
         ],
         "sha256": "53e5522071020100bdde060fb9708748ddd438271034bdc9c2cea0903bcf64ae",
-        "native64": "30/43",
-        "wasm32": "30/43",
+        "native64": "36/53",
+        "wasm32": "36/53",
         "wasm_tests": 2
       },
       "clock_source": {
@@ -946,5 +946,5 @@
       "platform_changes": 0
     }
   },
-  "snapshot_sha256": "52bed39b971161eb6c7c212077bd837f1a18e665f3adfc1dc1f4e8c66e8a60dc"
+  "snapshot_sha256": "96db2a141f3c7b147a03509801fa9689e3385d038b12b6a2541a005bda54d4a5"
 }
