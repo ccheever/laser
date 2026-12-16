@@ -15,6 +15,9 @@ def install_surface(src, replace_between):
         nonlocal code
         code = replace_between(code, first, end, new)
 
+    code, marker, _ = code.partition("fn invoke_listener_array(")
+    assert marker
+    code += Path("surface/oracle/adapter/dispatch.rs").read_text()
     span("    val.as_f64()\n        .filter", "fn get_or_create_listener_array(", """
     let mut value=[0];
     ffi::tui_surface_mount(val.as_f64()?,&mut value).unwrap().then_some(value[0])

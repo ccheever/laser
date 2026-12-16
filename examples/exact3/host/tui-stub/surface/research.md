@@ -130,3 +130,20 @@ One kmutate sample of the original text writer reported
 on remaining capacity. The writer now compares a widened sum against
 the loan length. Replay poisons the buffer and checks all text bytes
 again after a retry with exactly the measured size.
+
+## Synchronous listener requests
+
+The dispatch cursor snapshots each array length while reading callback
+slots live. It requests a log on exception, releases the callback and
+continues with the next slot. The capability argument is built before
+looking up its array. Per-surface events look up and root the array
+first. Scratch Rust exposes the actual VM operations. The 32-step stock
+trace now feeds the dispatch cursor. A separate K trace exercises a
+throw, a hole, a later success and missing or failed event payloads.
+The direct comparison does not inject VM allocation failures.
+
+The baseline workload will query source signatures with the same
+compiled fixture and hit/miss order from optimized Rust and the full
+K binding. Record nine rotating Rust, repeat-control and K elapsed
+times and process peak resident bytes. Include table projection and
+output construction. No shipping decision follows from this sample.
