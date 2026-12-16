@@ -348,6 +348,8 @@ def supplemental(data):
     """Validate captures independently of whether the implementations agreed."""
     import arithmetic
     import name_controls
+    import job_loans
+    job_loans.audit(data)
     comparisons = json.loads(Path('oracle/arithmetic.json').read_text())
     answers = json.loads(Path('oracle/name-controls.json').read_text())
     for report in [comparisons, answers]:

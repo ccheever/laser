@@ -317,6 +317,10 @@ def main():
         env=dict(os.environ,CARGO_TARGET_DIR=str(work/'cargo-sizing'))
         subprocess.run(['bash','./check.sh','bench'],cwd=stage,env=env,check=True)
         return
+    if sys.argv[1:] == ["job-loans"]:
+        import job_loans
+        job_loans.verify(run, laser, work, evidence)
+        return
     if sys.argv[1:] == ["name-controls"]:
         import name_controls
         name_controls.verify(run, rust, work, build(), harness(), evidence)
@@ -329,7 +333,7 @@ def main():
         provider_checks()
         return
     if sys.argv[1:] not in ([],["bench"],["joined-bench"],["profile"],["matrix"],["handoffs"],["build"],["stress"],["seams"]):
-        raise SystemExit("Usage: ./check.sh [build|bench|sizing-bench|joined-bench|profile|matrix|handoffs|stress|providers|name-controls|arithmetic|seams|audit]")
+        raise SystemExit("Usage: ./check.sh [build|bench|sizing-bench|joined-bench|profile|matrix|handoffs|stress|providers|job-loans|name-controls|arithmetic|seams|audit]")
     import seams
     abi=build()
     if sys.argv[1:] in ([],["build"],["seams"]):
@@ -338,6 +342,9 @@ def main():
         evidence["schema"]=groups.imports(run,laser,work)
         evidence["joined"]=groups.joined(run,laser,work,landed,source())
         evidence["providers"]=groups.provider_libraries(run,laser,work,abi)
+    if sys.argv[1:] in ([], ["build"]):
+        import job_loans
+        job_loans.verify(run, laser, work, evidence, save=not sys.argv[1:])
     if sys.argv[1:]==["build"]:
         print(seams.libraries(run,laser,work,abi))
         print(abi)

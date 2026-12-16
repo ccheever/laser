@@ -851,3 +851,33 @@ The published owner now supplies the live endpoints and retirement
 counts. The lead uses its exact assembly and the updated 40 owner
 sample entries. Preserve the status distinction between an absent key
 and a present zero. No record changes are requested.
+
+## API job operations at aa4e82d684
+
+All seven requests in [NEEDS.md](NEEDS.md) have K operations now.
+The layout API owns them. Use the [single join](oracle/job_loans.py)
+and the unchanged copies in vendor/layout/api/shared. The layout job
+must lend the same storage across calls. The current Rust carrier
+remains necessary for the live solver. No group path or frozen
+record has changed.
+
+### simple, patch, lane_updates and lanes
+
+Use grid_children.lsrk for child loans. Preserve the full key
+through prefix, replacement and take. Use grid_checkpoint.lsrk to
+hold the lane slot until finish on cancellation or completion.
+For a packed tree use grid_tree.lsrk with the existing grid selector.
+The lead exercises the two-page scan from gd_child_begin.
+
+### frame, position and support
+
+Use grid_questions.lsrk for suspended tickets, grid_fragments.lsrk
+for the release FIFO and grid_flow.lsrk for out-of-flow projections.
+Keep a refused hold with its original owner. Supply the original
+space interner, graph slots and projection to the next call.
+
+### place
+
+Use grid_tree.lsrk only on a matching packed tree and retain its turn.
+Use grid_fragments.lsrk on the original graph queue. Do not exchange
+placement coverage for a copied map.

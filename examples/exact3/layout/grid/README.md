@@ -77,6 +77,7 @@ tree. The names unit uses the same UTF-8 and integer functions in both.
 | `./check.sh build` | Build the native library with Lean, round-trip the shared records on native and Wasm and build the joined archive with vendored layout API and units. No Rust checkout required. |
 | `./check.sh` | Run the production join and each landed group, harvest, replay, test allocation and ownership failures, reject mutations, run Wasm identifiers and exercise the original grid and block tests in a disposable overlay. Write evidence.json. |
 | `./check.sh seams` | Build the joined archive, run the shared native and Wasm tests, compare each new interface with Rust, exercise skipped calls and wrong answers, then run the grid and block suites. Write seams.json under the printed scratch path. |
+| `./check.sh job-loans` | Run the [six layout API modules](NEEDS.md) against grid's frozen types, with 14 supplied tests, a grid selector test and seven negative controls. Write [the capture](oracle/job-loans.json). This also runs in the combined check and the Rust-free build. |
 | `./check.sh name-controls` | Discover the public functions in the named-lines adapter, check their replies and observable writes, then rebuild one at a time to return the Rust answer after calling the adapter. Record [each rejection](oracle/name-controls.json). |
 | `./check.sh arithmetic` | Compare the published tracks and sizing adapters and two scratch variants against Rust with overflow checks and debug assertions set independently. Writes [the results](oracle/arithmetic.json) before exiting 1 on published differences. |
 | `./check.sh audit` | Compare recorded evidence, source hashes, fixed assignments, toolchain revisions, coverage paths and sampled mutations with the checkout. Check the active pins against the root and separate comparison results. Print the recorded arithmetic differences separately. |
@@ -165,7 +166,7 @@ seven lines of C. No scaffolding counts as ported code.
 
 | Directory | Rust harness | Python | K harness | JS | Rust adapters |
 |---|---|---|---|---|---|
-| oracle | 1353 | 2730 | 220 | 41 | 335 |
+| oracle | 1353 | 2882 | 220 | 41 | 335 |
 | geometry/oracle | 1911 | 582 | 783 | 71 | 1295 |
 | tracks/oracle | 1330 | 679 | 543 | 15 | 455 |
 | place/oracle | 2193 | 866 | 394 | 59 | 470 |

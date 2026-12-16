@@ -80,6 +80,14 @@ four independent baseline sessions. Dropping the frame or returning
 it to the pool releases their arenas. See [SEAMS.tsv](SEAMS.tsv) for
 the consumers and [NEEDS.md](NEEDS.md) for layout API loans.
 
+The build also links the six layout API job modules in a separate
+test unit. The [recipe](oracle/job_loans.py) puts unit and core types
+first, followed by lists, graph, projection, tree and the six modules.
+It shares one copy of the frozen layout declarations. Keep the live
+solver's existing typed job calls until the caller can lend that job's
+actual tables. No independent job or fragment queue may stand in for
+the one that received the request.
+
 Use Gd types, gd_ functions, GD_ constants and test_gd_ tests. Group-private
 cursors, storage and constructors stay local. Use Rust declaration order from
 zero for sum tags in shared records. Zero is a valid ID. Separate presence
