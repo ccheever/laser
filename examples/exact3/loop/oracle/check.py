@@ -312,6 +312,13 @@ def main():
                  '-o', 'fault.wasm'], cwd=path)
             run(['node', 'oracle/wasm.js', path / 'fault.wasm', vectors])
         return
+    if sys.argv[1:] == ['build']:
+        # The fleet's joined measure: K only, native and wasm32 with Lean.
+        work.mkdir(parents=True, exist_ok=True)
+        report = joined.build(run, work)
+        print(json.dumps({k: v for k, v in report.items() if k not in ('groups', 'shared', 'base')}, indent=1))
+        print('Joined build passed:', ', '.join(report['groups']))
+        return
     assert sys.argv[1:] in ([], ['bench'])
     evidence = versions()
     # Use a fresh ABI directory so a failed compile cannot leave usable old bindings.
