@@ -5,6 +5,7 @@ import shutil
 import sys
 import contextlib
 
+from . import providers
 from integrate import overlay
 import regions
 from schema import imported_owner
@@ -48,6 +49,7 @@ def libraries(work, run, laser):
             '--static-lib', f'{name}_abi/lib{name}.a')
     regions.build(work, run, laser)
     window_libraries(work, run, laser)
+    providers.libraries(work, run, laser)
 
 
 def window_libraries(work, run, laser):
@@ -55,7 +57,7 @@ def window_libraries(work, run, laser):
     try:
         from windows.oracle.source import source, zero_source
         sources = [
-            ('windows', source(), []),
+            ('windows', source(), ['--symbol-prefix', 'cpw_windows_']),
             ('mount', Path('generations.lsrk').read_text() + Path('owner.lsrk').read_text(),
              ['--owner', 'CpWindowsMounts', '--symbol-prefix', 'cp_CpWindowsMounts_']),
             ('zero', zero_source() + Path('zero_owner.lsrk').read_text(),
@@ -94,6 +96,7 @@ def install_adapter(work, rust, target):
         from overlay import adapt
         adapt(src, work)
     mount_windows(work, dest)
+    providers.install(work, dest, rust)
     events(src)
     # Check that every fixture crosses its expected K boundary. Each
     # bypass is active only in a separate negative-control process.
@@ -104,6 +107,14 @@ def install_adapter(work, rust, target):
          'inspect', 'return vec![0];'),
         ('state/port.rs', '        assert_eq!(self.call(0, &mut msg), 0);',
          'launch', 'return false;'),
+        ('state/rows.rs', '        let route=abi::cp_rows_turn(',
+         'turn', 'return Ok(None);'),
+        ('state/list/invalidation.rs', '        let count=abi::cp_list_invalidate(',
+         'invalidate', 'return Err(IndexError::InvalidGeometry);'),
+        ('state/append.rs', '        let request=abi::cp_rows_landing(',
+         'append', 'return Ok(None);'),
+        ('state/data.rs', '        if ffi::cp_session_data_delivery(',
+         'delivery', 'return Err(ActionError::MissingRouter);'),
         ('state/list.rs', '        if abi::cp_windows_charge(', 'charge', 'return Ok(0);'),
         ('state/list/feedback.rs', '        let trial=abi::cp_windows_lead(',
          'lead', 'return Err(IndexError::InvalidGeometry);'),
@@ -120,7 +131,8 @@ def install_adapter(work, rust, target):
 
 
 def environment(work):
-    env = dict(os.environ, CP_WINDOWS_ABI=str(work/'window_abi'),
+    env = dict(os.environ, CP_ROWS_ABI=str(work/'rows_lib/abi'), CP_DATA_LIB=str(work/'data_lib/abi'),
+               CP_WINDOWS_ABI=str(work/'window_abi'),
                CP_LIST_ABI=str(work/'lists_abi'), INDEX_ABI=str(work/'abi'),
                CARGO_PROFILE_TEST_DEBUG='0', CARGO_TARGET_DIR=str(work / 'adapted-target'))
     for name in ['timer', 'live', 'session']:

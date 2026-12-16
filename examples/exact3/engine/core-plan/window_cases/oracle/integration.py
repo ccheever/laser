@@ -7,6 +7,9 @@ from corpus import events, digest, FILTERS, EXTRA
 
 CHARGE = FILTERS[1] + 'row_charge_rejects_overflow_and_keeps_the_exact_limit'
 REPLACE = FILTERS[0] + 'replacing_every_list_key_clamps_the_previous_reading_offset'
+PAGE = FILTERS[1] + 'page_tests::appending_a_page_keys_only_its_items_and_keeps_the_mounted_window'
+TURN = FILTERS[1] + 'ordered_turns_tests::earlier_ports_are_ordered_once_and_consumed_once'
+BRANCH = FILTERS[1] + 'streaming_tests::same_height_on_a_new_branch_subscribes_to_its_inputs'
 EXPECTED = '1043e56659cef21294f7c11ae56b9cbbc762203610360462061e17bd98506615'
 ACTUAL = '7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904'
 
@@ -23,7 +26,7 @@ def diagnostic(output):
 def observations(output, config, cases, row):
     actual = events(output)
     calls = defaultdict(set)
-    for name, kind in re.findall(r'CALL (\S+) (launch|window|inspect|lead|charge|feedback)$', output, re.M):
+    for name, kind in re.findall(r'CALL (\S+) (launch|window|inspect|lead|charge|feedback|append|delivery|turn|invalidate)$', output, re.M):
         calls[name].add(kind)
     problems = []
     matched = 0
@@ -42,6 +45,14 @@ def observations(output, config, cases, row):
             required.add('charge')
         if name == REPLACE:
             required.update(('lead', 'feedback'))
+        if any(event.startswith('delivery ') for event in inputs['events']):
+            required.add('delivery')
+        if name == PAGE:
+            required.add('append')
+        if name == TURN:
+            required.add('turn')
+        if name.startswith(FILTERS[1] + 'streaming_tests::'):
+            required.add('invalidate')
         missing = required - calls[name]
         if missing:
             problems.append(dict(test=name, missing=sorted(missing)))
@@ -121,10 +132,14 @@ def controls(run, dest, env, cargo, records):
     entries = [
         ('inspect', '--test', 'hello', 'eager_lists::eager_percentage_height_needs_an_exact_block_basis'),
         ('window', '--lib', None, REPLACE),
+        ('delivery', '--lib', None, PAGE),
+        ('append', '--lib', None, PAGE),
         ('charge', '--lib', None, CHARGE),
         ('lead', '--lib', None, REPLACE),
         ('feedback', '--lib', None, REPLACE),
-        ('launch', '--lib', None, FILTERS[1] + 'streaming_tests::same_height_on_a_new_branch_subscribes_to_its_inputs'),
+        ('launch', '--lib', None, BRANCH),
+        ('invalidate', '--lib', None, BRANCH),
+        ('turn', '--lib', None, TURN),
     ]
     for entry, scope, binary, case in entries:
         selector = [scope] + ([binary] if binary else [])

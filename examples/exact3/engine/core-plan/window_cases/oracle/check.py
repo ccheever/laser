@@ -146,11 +146,12 @@ def harvest():
 
 
 def snapshots():
-    # The only base sources we consume come from the parent and lists.
+    # Though one group uses the older folder name, compare every copy to the latest snapshot.
     root = PORT.parents[1] / 'base/snapshot'
     newest = max(p for p in root.iterdir() if p.name.isdigit())
     checked = {}
-    for folder in [PORT / 'vendor/base', PORT / 'lists/vendor/base/006']:
+    for folder in [PORT / 'vendor/base', PORT / 'lists/vendor/base/006',
+                   PORT / 'rows/vendor/base/007', PORT / 'data/vendor/base/007']:
         for file in sorted(folder.rglob('*.lsrk')):
             relative = file.relative_to(folder)
             assert file.read_bytes() == (newest / relative).read_bytes(), file

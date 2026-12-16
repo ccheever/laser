@@ -3,7 +3,7 @@ fn cp_window_cases_skip(entry: &'static str) -> bool {
     use std::cell::Cell;
     static SKIP: std::sync::OnceLock<String> = std::sync::OnceLock::new();
     thread_local! {
-        static SEEN: Cell<u8> = const { Cell::new(0) };
+        static SEEN: Cell<u16> = const { Cell::new(0) };
     }
     let bit = match entry {
         "launch" => 1,
@@ -12,6 +12,10 @@ fn cp_window_cases_skip(entry: &'static str) -> bool {
         "charge" => 8,
         "lead" => 16,
         "feedback" => 32,
+        "append" => 64,
+        "delivery" => 128,
+        "turn" => 256,
+        "invalidate" => 512,
         _ => unreachable!(),
     };
     SEEN.with(|seen| {
