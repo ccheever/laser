@@ -1,7 +1,7 @@
 libs=libraries('exact-js-prelude',release=False,extra=['--profile','integration','--config','profile.integration.inherits="dev"','--config','profile.integration.package."*".opt-level=0','--config','profile.integration.debug=0'])
 env['JP_NAMES']=str(work/'names.rs')
 (work/'names.rs').write_text('')
-compile_rs(root/'oracle/names.rs',{},[],'names')
+compile_rs(root/'oracle/names.rs',libs,['exact_js_prelude'],'names')
 (work/'names.rs').write_text(run(2,'./names'))
 original=libs.pop('exact_js_prelude')
 libs['original']=original

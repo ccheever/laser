@@ -1,0 +1,32 @@
+{
+  "key": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "files": {
+      "oracle/checks.lsrk": "1df19ec3b09b76713f741f5e09af64fef7f7a248617882eb0d0fd394f45cef56",
+      "oracle/config.json": "289fa6cd7c415231cff11ab5e4f5388928ca79f92e9594fba2c68c71608da976",
+      "oracle/seeds.tsv": "b6874f6bdedb5aad90cab47c526c128ecdee7909129db9df35f3ec726a98e09f",
+      "oracle/vectors.lsrk": "a4312dac7434765e20ea56f8185af3e006bd8adb1e42ee577e5126356fef977e",
+      "port.lsrk": "89e1481e09e3895f5d9367aeec6d7701fb616bd6c8d49e0c007eb6207d059c54",
+      "vendor/admit/analysis.lsrk": "c090694ef5cce730159b22ef379af4753396cf9ba0a483e767f0bb0c2ce9642a",
+      "vendor/admit/context.lsrk": "dc6f2745206d438a27da8b23f9f48655322c82a4d1359982c9b40d7903c83229",
+      "vendor/admit/lex.lsrk": "9d25e880f644c891d549768ae151be7d9fb259915dc50f1d48b3f69431d6682d",
+      "vendor/admit/lib.lsrk": "38814a25592d8d6eba847ed728d7b33e6ad20161e3c380c17a959c2a3f8fd94a",
+      "vendor/admit/number.lsrk": "d15493488b01d1101c01d056f5961afbca46857a29fec6de072376ba041686f0",
+      "vendor/admit/output.lsrk": "fd40b170722193c3261bb2ffad22eab073921131f4f3ad31cd0ea350a8d5e23a",
+      "vendor/admit/policy.lsrk": "ed430fae11327c8dd2b56d801cc3b60b92230f444aee497759b9de0c7bc9398e",
+      "vendor/admit/records.lsrk": "6b34e802674af4124246030430306ea73bb0df012fe397b823a0bcae5747221b",
+      "vendor/admit/report.lsrk": "2f008b321049805db554419026a7f8a769c437fa40f5b00a28c93cc52a813687",
+      "vendor/admit/text.lsrk": "0c153b4a830d94a6403bcb197cddff58b827b6050814178ee5ba18777fee063f",
+      "vendor/admit/tokens.lsrk": "96bbdddc3685683bd9a3bf4e6d5222fba868aeb6039acbfc1d74a1332f71d9fb",
+      "vendor/admit/unicode.lsrk": "eab161a468aecd4101e660ea893c7cf097a9d3f3a8ccff14653f29f96809b77b",
+      "vendor/admit/words.lsrk": "9d7de670d09b5f0d4a823baac7c9714277bcd1cdb1a289801326220b112821af",
+      "vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+      "shared/seeds.py": "8123f9cae915bac67564bab07be291df0e5f35ea7d92e2eda66689aac869ecb2"
+    },
+    "run": "cat \"$PROBE/pre\" port.lsrk \"$PROBE/checks\" > replay.lsrk && \"$LASER\" test replay.lsrk --json",
+    "fast": ""
+  },
+  "result": "kmutate: port.lsrk: 83 possible faults, trying 3; unchanged copy passed in 84 s\nkmutate: port.lsrk: 3 seeded, 3 refused, 0 timed out, 0 SURVIVED\n",
+  "command": "kmutate $WORK/mutations/port.lsrk --root $WORK/mutations --max 3 --out survivors.tsv --run cat \"$PROBE/pre\" port.lsrk \"$PROBE/checks\" > replay.lsrk && \"$LASER\" test replay.lsrk --json",
+  "witnesses": "8562ad3c2930e6b71b6276ee621bba2d5018b504ec991b8487889a180d1e2b24"
+}

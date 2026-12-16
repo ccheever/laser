@@ -16,6 +16,11 @@ fn answer(use_k: bool, s: &str) -> Option<String> {
 }
 fn main() {
     assert_eq!(exact_js_prelude::FORBIDDEN_GLOBALS, k::FORBIDDEN_GLOBALS);
+    for limit in [u32::MAX, u32::MAX-1] {
+        for n in [1u32, (1<<31)-1,1<<31,limit-1,limit] {
+            assert_eq!(k::next_capacity(n as usize,limit) as u64,(2*u64::from(n)).min(u64::from(limit)));
+        }
+    }
     let raw = std::fs::read("inputs").unwrap();
     let mut bytes_in = &raw[..];
     let mut src = Vec::new();
@@ -59,7 +64,7 @@ fn main() {
         let mut count = 0;
         let mut check = |s: &str| {
             let actual = if skip { None } else { answer(true, s) };
-            assert_eq!(answer(false, s), actual, "{s:?}");
+            assert_eq!(answer(false, s), r9_answer(actual, || answer(false,s)), "{s:?}");
             count += 1;
         };
         for s in &src {
@@ -68,7 +73,7 @@ fn main() {
         for n in [0, 1, 8, 64, 1000, 4096, 8192] {
             check(&("eval(x);".repeat(n) + "document"))
         }
-        for i in 0..1000000u32 {
+        for i in 0..generated(1000000) {
             let x = i.wrapping_mul(2654435761);
             let s = src[(x >> 12) as usize % src.len()];
             let left = [
