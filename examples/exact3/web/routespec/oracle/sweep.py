@@ -59,7 +59,13 @@ def recheck(names):
     tmp = tempfile.mkdtemp(prefix='recheck-', dir=os.environ['TMPDIR'])
     skip = shutil.ignore_patterns('target', '.git', 'laser-cache', 'node_modules')
     try:
+        base = os.path.join(tmp, 'base')
+        shutil.copytree('.', base, symlinks=True, ignore=skip)
         for name in names:
+            # The unchanged copy must pass through the same build path.
+            code, _ = km.run('python3 -B oracle/mutant.py '+name, base, timeout)
+            if code != 0:
+                sys.exit(f'recheck: the unchanged copy fails for {name} (exit {code}); nothing was rechecked')
             entry = record[name]
             src = Path(name).read_text()
             assert entry['sha256'] == sha(src.encode()), name+' changed since its sweep'
