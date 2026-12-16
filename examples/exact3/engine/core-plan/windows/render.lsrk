@@ -20,13 +20,16 @@ pub fn cp_windows_allowance(left, bytes: u64, release: bool, edit dst: Slice[u64
 		dst[0]=left-bytes
 	return true
 
+fn cp_windows_read_capacity(body, style, capacity: u32) -> bool:
+	if body>4294967294 or style>4294967294-body: return false
+	return capacity>=body+style
+
 // Merge two sorted read sets and select the first style-only cell.
 // The caller owns the merged prefix even when no style can be cached.
 @export_abi
 pub fn cp_list_render(body, style: Slice[u32], edit dst: Slice[u32]) -> u64:
 	facets no_gc, fuel
-	if body.len>4294967294 or style.len>4294967294-body.len: return 0xffffffffffffffff
-	if dst.len<body.len+style.len: return 0xffffffffffffffff
+	if not cp_windows_read_capacity(body: body.len, style: style.len, capacity: dst.len): return 0xffffffffffffffff
 	var only: u32=4294967295
 	var b: u32=0
 	var s: u32=0

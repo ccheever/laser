@@ -88,3 +88,25 @@ pub fn test_cp_windows_feedback_edges() -> u32:
 	if cp_window_feedback(flags: 0, measured: true, within_start: false, within_end: false, handles_start: false, handles_end: false, offset: 1.0, leading: 2.0, maximum: 3.0, extent: 4.0, old_leading: 2.0, old_extent: 5.0, edit dst: values.as_mut_slice())!=3: return 10
 	if cp_windows_lead(jump: 3, offset: 0.0, height: 1.0, estimate: 1.0, total: 2.0, above: 1.0, below: 1.0, edit dst: values.as_mut_slice())!=2: return 11
 	return 0
+
+pub fn test_cp_windows_capacity() -> u32:
+	if not cp_windows_read_capacity(body: 4294967294, style: 0, capacity: 4294967294): return 1
+	if not cp_windows_read_capacity(body: 1, style: 4294967293, capacity: 4294967294): return 2
+	if cp_windows_read_capacity(body: 4294967295, style: 0, capacity: 4294967295): return 3
+	if cp_windows_read_capacity(body: 1, style: 4294967294, capacity: 4294967295): return 4
+	if cp_windows_read_capacity(body: 1, style: 4294967293, capacity: 4294967293): return 5
+	return 0
+
+pub fn test_cp_windows_lead_limit() -> u32:
+	facets no_gc, fuel
+	var pair: FixedArray[u64,4]=fixed_new()
+	var short: FixedArray[u64,3]=fixed_new()
+	let sign: u64=0x8000000000000000
+	let point=cp_windows_seek_target(top: f64_from_bits(sign), leading: 0.0, height: 10.0, extent: 10.0, offset: 0.0, maximum: 0.0, block: 0)
+	if f64_to_bits(point)!=sign: return 1
+	if cp_windows_lead(jump: 0, offset: 0.0, height: 20.0, estimate: 1.0, total: 30.0, above: 2.0, below: 3.0, edit dst: short.as_mut_slice())!=2: return 2
+	if cp_windows_lead(jump: 0, offset: 0.0, height: 20.0, estimate: 1.0, total: 30.0, above: 2.0, below: 3.0, edit dst: pair.as_mut_slice())!=0: return 3
+	if pair[0]!=f64_to_bits(40.0) or pair[1]!=f64_to_bits(60.0): return 4
+	if cp_windows_lead(jump: 1, offset: 0.0, height: 20.0, estimate: 1.0, total: 30.0, above: 2.0, below: 3.0, edit dst: pair.as_mut_slice())!=0: return 5
+	if pair[0]!=f64_to_bits(5.0) or pair[1]!=f64_to_bits(7.0): return 6
+	return 0

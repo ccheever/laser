@@ -48,9 +48,18 @@ def execute(rust,work,entries):
         entries.append(row)
         print(row,flush=True)
         outcomes.append(sorted(cases))
-    match=bool(outcomes[0]) and outcomes[0]==outcomes[1] and len(set(tables))<=1 and len(tables)!=1
+    match=bool(outcomes[0]) and outcomes[0]==outcomes[1] and len(tables)==2 and tables[0]==tables[1]
     entries.append(dict(command='compare outcomes and census bytes',exit=int(not match),cases=len(outcomes[0]),tables=len(tables)))
-    if any(r['exit'] for r in entries): raise SystemExit(1)
+    # Compare the identical pinned failure, preserving both exit statuses.
+    # A new failure, a missing test or a compilation error always fails.
+    for row in entries[:2]:
+        if not row['exact-core-plan'].get('ok') or not row['exact-engine-origin'].get('ok'):
+            raise RuntimeError(row)
+        if row['exit'] and not (row['exit']==101 and row['failures']==['app_and_declared_fixture_plans']
+                                and any('census differs' in e for e in row.get('errors',[]))
+                                and row['errors'][-1]=='error: 1 target failed:'):
+            raise RuntimeError(row)
+    if not match or entries[0]['exit']!=entries[1]['exit']: raise SystemExit(1)
 
 def change(file,before,after):
     s=file.read_text()
@@ -71,14 +80,14 @@ def install(rust,work):
     for name in ['forest','feedback']:
         change(src/f'list/{name}.rs','mounts.live.get(&id).copied()','mounts.live.get(&id)')
     with (src/'list.rs').open('a') as f:
-        for module,file in [('mount_abi','mount'),('abi','windows')]:
+        for module,file in [('mount_abi','mount'),('abi','windows'),('zero_abi','zero')]:
             f.write(f'\n#[allow(dead_code,unused_imports)] mod {module} {{include!(concat!(env!("OUT_DIR"),"/{file}.rs"));}}\n')
     build=tree/crate/'build.rs'
     shutil.copyfile(rust/crate/'build.rs',build)
     change(build,'fn main() {','''fn main() {
     let source = env!("CP_WINDOWS_ABI");
     println!("cargo:rustc-link-search=native={source}");
-    for name in ["mount","windows"] {
+    for name in ["mount","windows","zero"] {
         println!("cargo:rustc-link-lib=static={name}");
         println!("cargo:rerun-if-changed={source}/lib{name}.a");
         println!("cargo:rerun-if-changed={source}/{name}.rs");

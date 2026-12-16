@@ -5,6 +5,13 @@ from check import replay,laser
 import harvest,source
 
 def trial(name,tmp):
+    if name=='zero_owner':
+        (tmp/'zero.lsrk').write_text(source.zero_source()+Path('zero_owner.lsrk').read_text())
+        shutil.copy('oracle/zero_probe.rs',tmp)
+        sp.run([laser,'build','zero.lsrk','--owner','CpWindowsZeroes','--symbol-prefix','cp_CpWindowsZeroes_','--release','--lean','--emit-abi','abi','--static-lib','abi/libzero.a'],cwd=tmp,check=True)
+        sp.run(['rustc','--edition=2021','zero_probe.rs','-L','abi','-lstatic=zero'],cwd=tmp,check=True)
+        sp.run(['./zero_probe'],cwd=tmp,check=True)
+        return
     if name=='owner':
         (tmp/'mount.lsrk').write_text(Path('generations.lsrk').read_text()+Path('owner.lsrk').read_text())
         shutil.copy('oracle/probe.rs',tmp)
@@ -14,7 +21,9 @@ def trial(name,tmp):
         return
     if name=='generations':
         text=Path('generations.lsrk').read_text()+replay(Path('oracle/vectors.txt').read_text())
-    elif name=='bands':
+    elif name=='zeroes':
+        text=source.zero_source()+harvest.zero_suite()
+    elif name in ('bands','providers'):
         text=source.index_source()+harvest.suite(True)
     else:
         text=source.source()+harvest.suite(False)+Path('oracle/private.lsrk').read_text()

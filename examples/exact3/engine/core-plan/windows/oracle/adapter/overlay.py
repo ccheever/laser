@@ -24,19 +24,10 @@ def body(file, name, replacement):
 def overlay(src,change):
     path=src/'list'
     ls=src/'list.rs'
+    edit(ls,'#[derive(Default)]\nstruct Zeroes {','/// The outer core turn',(here/'zeroes.rs').read_text()+'\n')
     shutil.copyfile(here/'nodes.rs',path/'nodes.rs')
     body(ls,'below','abi::cp_windows_below(parent.as_bytes(),path.as_bytes()).unwrap()')
-    body(ls,'key','''
-        let (space,i,identity)=match child {
-            Child::Row(i)=>(false,i,self.row(i).identity.as_bytes()),
-            Child::Space(i,_)=>(true,i,&[][..]),
-        };
-        let mut data=vec![0;14.max(4+identity.len())];
-        let n=abi::cp_windows_key(space,i.try_into().unwrap(),identity,&mut data).unwrap();
-        assert_ne!(n,0);
-        data.truncate(n as usize);
-        String::from_utf8(data).unwrap()
-    ''')
+    node_key(ls)
     body(ls,'charge_row','''
         let mut dst=[0];
         if abi::cp_windows_charge(total as u64,row as u64,limit as u64,&mut dst).unwrap(){
@@ -183,3 +174,16 @@ def overlay(src,change):
         self.edge_armed=result&2!=0;
         Ok(WindowFeedback{offset:f64::from_bits(dst[0]),maximum:f64::from_bits(dst[1]),
             measured:result&16!=0,reached_start:result&4!=0,reached:result&8!=0})''')
+
+def node_key(ls):
+    body(ls,'key','''
+        let (space,i,identity)=match child {
+            Child::Row(i)=>(false,i,self.row(i).identity.as_bytes()),
+            Child::Space(i,_)=>(true,i,&[][..]),
+        };
+        let mut data=vec![0;14.max(4+identity.len())];
+        let n=abi::cp_windows_key(space,i.try_into().unwrap(),identity,&mut data).unwrap();
+        assert_ne!(n,0);
+        data.truncate(n as usize);
+        String::from_utf8(data).unwrap()
+    ''')

@@ -19,7 +19,7 @@ evidence = dict(**identity,rungs=rungs)
 
 def run(r,*args,mutation=None):
     cmd=' '.join(map(str,args)).replace(str(laser),'$LASER').replace(str(root),'$PORT')
-    if 'cases.rs' in args: cmd='rustc -O --edition=2021 cases.rs $CARGO_ARTIFACTS'
+    if 'cases.rs' in args: cmd=' '.join(args[:4])+' $CARGO_ARTIFACTS' + (' -L abi -lstatic=windows -o linked' if 'linked' in args else '')
     p=sp.run(args,cwd=work,text=True,stdout=sp.PIPE,stderr=sp.STDOUT)
     log=p.stdout
     row=dict(command=cmd,exit=p.returncode)
@@ -39,6 +39,7 @@ def run(r,*args,mutation=None):
         row.update(passed=result['passed'],failed=result['failed'])
         if mutation:
             assert p.returncode==1 and result['failed'] and not result['ok'],result
+            row["refused"]=True
         else:
             assert result['ok'] and result['passed'] and not result['failed'],result
     return log
@@ -102,8 +103,13 @@ def main():
     (work/'windows.lsrk').write_text(source)
     run(1,laser,'build','windows.lsrk','--release','--lean','--emit-abi','abi','--static-lib','abi/libwindows.a')
     if mode=='bench': return bench()
-    import harvest
-    from source import index_source
+    import harvest, bypass
+    from source import index_source, zero_source
+    zero=zero_source()
+    (work/'zero.lsrk').write_text(zero+Path('zero_owner.lsrk').read_text())
+    run(1,laser,'build','zero.lsrk','--owner','CpWindowsZeroes','--symbol-prefix','cp_CpWindowsZeroes_','--release','--lean','--emit-abi','abi','--static-lib','abi/libzero.a')
+    harvest.zeroes(src,work,mode,run,rungs)
+    bypass.audit(work,rungs['2'])
     harvest.cases(src,work,rust,mode,run,rungs)
     shutil.copy('oracle/probe.rs',work)
     run(2,'rustc','--edition=2021','probe.rs','-L','abi','-lstatic=mount')
@@ -111,7 +117,7 @@ def main():
     tests=replay(oracle())+harvest.suite(False)+Path('oracle/private.lsrk').read_text()
     bands=index_source()
     geometry=harvest.suite(True)
-    for name,content in [('suite',source+tests),('bands',bands+geometry)]:
+    for name,content in [('suite',source+tests),('bands',bands+geometry),('zero_suite',zero+harvest.zero_suite())]:
         path=name+'.lsrk'
         (work/path).write_text(content)
         run(1,laser,'verify',path,'--lean')
@@ -123,6 +129,8 @@ def main():
         rungs['2'][-1].update(passed=count)
     if mode=='harvest': return
     for before,after in [
+        ('if op==3: value=1','if op==3: value=2'),('roots[0]=saved','roots[0]=current'),
+        ('if payload==0','if payload!=0'),
         ('candidate==0','candidate==1'),('children.len-1-i','i'),('tag==0 and','tag==1 and'),
         ('if bytes>limit','if bytes>=limit'),('i<prefix','i<=prefix'),
         ('if state[0]>left','if state[0]>=left'),('path[parent.len]!=47','path[parent.len]==47'),
@@ -133,7 +141,12 @@ def main():
         ('if handles_start and start','if handles_start and not start'),
         ('top>=offset+leading','top>offset+leading'),
         ('if needed<=slots: return 0\n\tvar compact','if needed<=slots: return 6\n\tvar compact')]:
-        body,suite=(bands,geometry) if 'needed' in before else (source,tests)
+        if before in ('if op==3: value=1','roots[0]=saved'):
+            body,suite=zero,harvest.zero_suite()
+        elif before.startswith(('if needed','if payload')):
+            body,suite=bands,geometry
+        else:
+            body,suite=source,tests
         assert body.count(before)==1,before
         (work/'fault.lsrk').write_text(body.replace(before,after)+suite)
         run(2,laser,'test','fault.lsrk','--json','--pilot-fuel','200000000',mutation=[before,after])

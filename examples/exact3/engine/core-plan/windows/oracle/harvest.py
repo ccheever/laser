@@ -75,15 +75,48 @@ def cases(src,work,rust,mode,run,rungs):
     assert data==path.read_text()
     rungs['2'][-1].update(vectors=len(data.splitlines()))
 
+    # Exercise the production node marshalling and synthetic key body
+    # against the entire same Rust fixture, including original child arrays.
+    from adapter.overlay import node_key
+    node_key(work/'original.rs')
+    shutil.copy('oracle/adapter/nodes.rs',work)
+    with (work/'cases.rs').open('a') as output:
+        output.write('\nmod abi { include!("abi/windows.rs"); }\n')
+    run(2,'rustc','-O','--edition=2021','cases.rs',*libs(cargo.stdout),'-L','abi','-lstatic=windows','-o','linked')
+    assert run(2,'./linked')==data
+    rungs['2'][-1].update(node_cases=sum(line.startswith('1\t') for line in data.splitlines()))
+
 def suite(bands):
     import struct
     data=bytearray()
+    feedback=bytearray()
     for row in Path('oracle/cases.tsv').read_text().splitlines():
         op,x,y=map(json.loads,row.split('\t'))
+        if op==6 and bands:
+            for v in x+y:feedback.extend(struct.pack('<Q',v))
         if (op==5)!=bands:continue
         if not bands:data.extend([op,len(x),len(y)])
         for v in x+y:data.extend(struct.pack('<Q',v))
     fn='bands' if bands else 'vectors'
     name='bands' if bands else 'cases'
     encoded=''.join('\\x%02x'%b for b in data)
-    return Path(f'oracle/{name}.lsrk').read_text()+f'\npub fn test_cp_windows_{fn}() -> u32:\n\tfacets no_gc, fuel\n\treturn cp_windows_{fn}(b"{encoded}")\n'
+    if bands:
+        encoded+='", feedback: b"'+''.join('\\x%02x'%b for b in feedback)
+    return Path(f'oracle/{name}.lsrk').read_text()+f'\npub fn test_cp_windows_{fn}() -> u32:\n\tfacets no_gc, fuel\n\treturn cp_windows_{fn}(data: b"{encoded}")\n'
+
+def zeroes(src,work,mode,run,rungs):
+    ls=(src/'list.rs').read_text()
+    original='#[derive(Default)]\n'+block(ls,'struct Zeroes {')+block(ls,'impl Zeroes {')
+    (work/'original_zero.rs').write_text(original)
+    shutil.copy('oracle/zero.rs',work)
+    run(2,'rustc','-O','--edition=2021','zero.rs')
+    data=run(2,'./zero')
+    path=Path('oracle/zero.txt')
+    if mode=='harvest': path.write_text(data)
+    assert data==path.read_text()
+    rungs['2'][-1].update(vectors=len(data.splitlines()))
+
+def zero_suite():
+    rows=Path('oracle/zero.txt').read_text().splitlines()
+    encoded=''.join('\\x%02x'%v for row in rows for v in json.loads(row))
+    return Path('oracle/zero.lsrk').read_text()+f'\npub fn test_cp_windows_zero() -> u32:\n\tfacets no_gc, fuel\n\treturn cp_windows_zero_vectors(data: b"{encoded}")\n'
