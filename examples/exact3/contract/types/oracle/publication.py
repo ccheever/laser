@@ -59,3 +59,26 @@ def check(ctx,tree):
         stage["rejected"].append(export)
     stage["totals"]=expected.splitlines()[-1]
     print("Published",stage["totals"],"skips",stage["rejected"])
+
+def bench(ctx,lib,link):
+    # Use the same producer with the installed checker. The Rust arm
+    # observes the shipping API without creating a second lease.
+    folder=ctx.work/"fixture"
+    folder.mkdir()
+    for p in (ctx.root/"oracle/producer").glob("*.rs"):
+        code=p.read_text()
+        if p.name=="main.rs":
+            code=code.replace("mod bridge;","pub mod bridge;").replace("fn pure(","pub fn pure(")
+        (folder/("mod.rs" if p.name=="main.rs" else p.name)).write_text(code)
+    for src in ("meter.rs","producer_bench.rs"):
+        shutil.copy(ctx.root/"oracle"/src,ctx.work)
+    for trace in (False,True):
+        ctx.run("rustc","--edition=2021","-O","-Clto=thin","-Cpanic=abort",ctx.work/"producer_bench.rs",
+                *ctx.dependencies(),"-Ldependency="+str(ctx.work),
+                "--extern",ctx.external("contract_types").replace("contract_types=","shipping_types="),
+                "--extern",f"contract_types={lib}","--extern",ctx.external("exact_plan"),
+                "--extern",ctx.external("contract_syntax"),*link,*(["--cfg","trace"] if trace else []),
+                "-o",ctx.work/"producer_bench",cwd=ctx.rust)
+        out=ctx.run("./producer_bench")
+        if trace:print(out,end="")
+        else:ctx.summarize("joined-checker-publication",out,64)
