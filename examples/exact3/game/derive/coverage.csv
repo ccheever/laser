@@ -1,0 +1,8 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+game/derive/src/assets.rs,96,src,untouched,0,,Rust
+game/derive/src/data.rs,519,src,untouched,0,,Rust
+game/derive/src/development.rs,29,src,untouched,0,,Rust
+game/derive/src/lib.rs,143,src,untouched,0,,Rust
+game/derive/src/list.rs,280,src,untouched,0,,Rust
+game/derive/src/tests/classified.rs,149,test,untouched,0,,Rust
+game/derive/src/tests/deadline.rs,59,test,untouched,0,,Rust
