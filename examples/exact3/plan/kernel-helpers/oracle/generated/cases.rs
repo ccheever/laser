@@ -71,7 +71,7 @@ pub fn run() {
             "-exact-platform-color(ios labelColor, red)",
         ],
     ];
-    let themed: Vec<_> = values
+    let themed_plans: Vec<_> = values
         .iter()
         .map(|row| {
             let mut b = PlanBuilder::new(SCHEMA_DIGEST, 1);
@@ -354,7 +354,7 @@ pub fn run() {
             bridge::role_colour(&color)
         );
         // Every other case names a token of a themed plan, padded.
-        let table = &themed[r.next() % themed.len()];
+        let table = &themed_plans[r.next() % themed_plans.len()];
         let token = format!("{space}{}{}", r.pick(&names), r.pick(&["", " ", "\u{3000}"]));
         let (paint_plan, face) = if i % 2 == 0 { (p, color.clone()) } else { (table, token.clone()) };
         {
