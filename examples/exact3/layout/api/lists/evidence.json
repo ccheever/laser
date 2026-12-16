@@ -5,5 +5,35 @@
   },
   "passed": false,
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "base_table": {
+    "matches": [
+      "003",
+      "004",
+      "005",
+      "006",
+      "007"
+    ],
+    "sha256": "59dc63374a7259c14ccacf67f4a3920ae7355d2788279fb4199f419591913aaa"
+  },
+  "production_symbols": 831,
+  "production_sha256": "e254de16a74eb3b1b7c8eee889484f86bbf0de3f86c1b98f9a76cc9380feb093",
+  "rung1": {
+    "commands": [
+      "laser verify lists.lsrk --target={native64,wasm32} --lean --json",
+      "laser build lists.lsrk --release --lean --target=native64 --emit-abi . --static-lib liblists.a",
+      "laser build lists.lsrk --release --lean --target=wasm32 -o lists.wasm"
+    ],
+    "native64": {
+      "approved": 1464,
+      "total": 2798,
+      "residual": 1334
+    },
+    "wasm32": {
+      "approved": 1464,
+      "total": 2798,
+      "residual": 1334
+    }
+  }
 }
