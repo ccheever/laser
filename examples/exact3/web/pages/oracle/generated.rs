@@ -290,7 +290,7 @@ fn wire(url: &str, i: u32, path: bool, escaped: &[u8], dst: &mut [u8]) {
     let mut owner = [0, 1];
     let mut ends = [0, 0];
     assert_eq!(
-        ffi::web_pages_admit(raw, &mut seen, &mut ends, &mut owner).unwrap(),
+        ffi::web_pages_admit(raw, &mut seen, &mut ends, &mut owner, &mut [0; 3]).unwrap(),
         1,
         "{url:?}"
     );

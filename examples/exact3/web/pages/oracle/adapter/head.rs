@@ -68,6 +68,7 @@ pub(crate) struct KnownUrls {
     bytes: Vec<u8>,
     ends: Vec<u32>,
     state: [u64; 2],
+    index: Vec<u32>,
 }
 
 impl KnownUrls {
@@ -96,6 +97,7 @@ impl KnownUrls {
         Self {
             bytes,
             ends,
+            index: Vec::new(),
             state: [count.into(), limit as u64],
         }
     }
@@ -107,12 +109,16 @@ impl KnownUrls {
         let len = self.bytes.len();
         let count = self.ends.len();
         self.bytes.resize(len + url.len(), 0);
+        if self.index.len() <= count * 2 {
+            self.index = vec![0; count.next_power_of_two() * 2 + 1];
+        }
         self.ends.push(0);
         let r = k::web_pages_admit(
             url.as_bytes(),
             &mut self.bytes,
             &mut self.ends,
             &mut self.state,
+            &mut self.index,
         )
         .unwrap();
         if r == 1 {
