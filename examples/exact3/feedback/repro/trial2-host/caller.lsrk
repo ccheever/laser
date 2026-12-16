@@ -1,0 +1,5 @@
+from "color_lent.lsrk" import parses
+pub fn caller() -> bool:
+	return parses(b"light-dark(red, blue)", 0)
+pub fn test_caller() -> bool:
+	return caller()
