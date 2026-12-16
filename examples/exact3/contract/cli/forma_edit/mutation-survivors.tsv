@@ -2,3 +2,4 @@ file	line	was	became	reason
 diff.lsrk	42	<	<=	At the end of one input the other's next line advances. The unequal endpoints break immediately with no change to head or start.
 app.lsrk	14	index==CLI_FE_NONE	false	The same path was just inserted successfully into this local table. There is no intervening removal or mutation, so lookup cannot miss.
 app.lsrk	48	id==CLI_FE_NONE	false	The fresh entry owns token list 1. The builder sentinel returns before publication. With that same list and a non-sentinel count, cli_app_shown stores and returns the supplied count.
+freeze.lsrk	62	index!=first	false	The fresh arena contains exactly one selected row with the requested coordinates. Its stored operation payload and the first matching index are both zero. No mutation or removal intervenes.

@@ -141,7 +141,7 @@ and build output.
 | Rust adapters | 1,215 |
 | Other Rust oracle code | 888 |
 | Python harness | 1,524 |
-| K guards and tests | 710 |
+| K guards and tests | 716 |
 | Node harness | 8 |
 | Shell entry | 39 |
 | Provider probes | 47 |

@@ -18,6 +18,12 @@ pub fn test_cli_fe_freeze() -> bool:
 	a[3]=CLI_FE_NONE
 	if cli_fe_freeze(kind: 3,args: a.as_slice(),name: b"x",word: b"length",edit dst: d.as_mut_slice())!=10 or d[0]!=2 or d[2]!=0 or d[3]!=1: return false
 	if d[4]!=14 or d[5]!=15 or d[6]!=16 or d[7]!=10 or d[8]!=CLI_FE_NONE or d[9]!=12: return false
+	for i in 0..<7:
+		if i==0 or i==2 or i==6:
+			let saved=a[i]
+			a[i]=CLI_FE_NONE
+			if cli_fe_freeze(kind: 3,args: a.as_slice(),name: b"",word: b"",edit dst: d.as_mut_slice())!=-2: return false
+			a[i]=saved
 	a[4]=0
 	for k in 0..<7:
 		if cli_fe_freeze(kind: k,args: a.as_slice(),name: b"x",word: b"length",edit dst: d.as_mut_slice())!=-2: return false

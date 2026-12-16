@@ -322,3 +322,12 @@ the same trial's helper under a different name with a one-byte budget
 for the right-hand order. That budget cannot hold one u32. Success,
 a published edit or a partial write in that copy fails the audit.
 The production allocator and its limits are unchanged.
+
+The first 72-sample run after importing the four records also exposed
+an admission test which supplied a zero line but never varied the
+row, value and digest IDs separately. The freeze test now removes
+each required ID in isolation. A second mutation bypassed the check
+that the inserted index matched the lookup. The arena contains one
+entry and the lookup uses that entry's exact coordinates. Both
+indices are therefore zero. This equivalence would need review if
+the call ever accepted a batch.
