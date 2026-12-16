@@ -25,7 +25,7 @@ def wasm_example(s,r,dest,run,ev):
     rounds=test[test.index('const DRIVES ='):test.index('async function build()')]
     assert 'return { first, last };' in check
     check=check.replace('return { first, last };',
-        'return { first, last, pins: ran.pins.map(String), reason: refused.refusal };')
+        'return { first, last, used: e.scenario_used?.(), pins: ran.pins.map(String), reason: refused.refusal };')
     (out/'repeat.mjs').write_text("""import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 const wasm=process.argv[2]
@@ -39,29 +39,55 @@ const wasm=process.argv[2]
     code=stock.replace('w.resource_mut::<Count>().0 += 1;',
         'let value=&mut w.resource_mut::<Count>().0; *value=scenario_k::sc_counter(*value).unwrap();')
     code=code.replace("Count(0)","Count(scenario_k::sc_count_init().unwrap())")
-    code=code[:code.index("fn encoded()")]+code[code.index("/// The encoded drive"):]
     code=code.replace("encoded().len() as u32","scenario_k::sc_example(&mut []).unwrap()")
     code=code.replace("u32::from(encoded()[at as usize])",
         "let byte=scenario_k::sc_example_byte(at).unwrap(); assert!(byte<=255); byte")
-    try:
-        example.write_text(code)
-        run('cargo','build','--offline','--locked','--target',target,'-p','exact-game-scenario',
-            '--example','scenario_drive_wasm',cwd=dest,env=env)
-        ev['wasm_counter']=json.loads(run('node',out/'repeat.mjs',module))
-        print('wasm32 K counter',ev['wasm_counter'],flush=True)
-        for key in ['pins','reason']:
-            assert ev['wasm_counter'][key]==ev['wasm_example'][key],key
-        # A constant increment still gives repeatable runs. Require it to
-        # disagree with the stock game's pins even if the JS loop passes.
-        call='scenario_k::sc_counter(*value).unwrap()'
+    calls={
+        'sc_counter':('scenario_k::sc_counter(*value).unwrap()','*value+1'),
+        'sc_count_init':('scenario_k::sc_count_init().unwrap()','0'),
+        'sc_example':('scenario_k::sc_example(&mut []).unwrap()','encoded().len() as u32'),
+        'sc_example_byte':('scenario_k::sc_example_byte(at).unwrap()','u32::from(encoded()[at as usize])'),
+    }
+    import re
+    assert set(re.findall(r'scenario_k::(sc_\w+)\(',code))==set(calls)
+    code+="""
+static USED:std::sync::atomic::AtomicU32=std::sync::atomic::AtomicU32::new(0);
+fn used<T>(bit:u32,value:T)->T{
+    USED.fetch_or(bit,std::sync::atomic::Ordering::Relaxed);
+    value
+}
+#[no_mangle]
+pub extern "C" fn scenario_used()->u32{USED.load(std::sync::atomic::Ordering::Relaxed)}
+"""
+    for i,(call,_) in enumerate(calls.values()):
         assert code.count(call)==1
-        example.write_text(code.replace(call,'*value'))
+        code=code.replace(call,f'used({1<<i},{call})')
+    def execute(body):
+        example.write_text(body)
         run('cargo','build','--offline','--locked','--target',target,'-p','exact-game-scenario',
             '--example','scenario_drive_wasm',cwd=dest,env=env)
-        skipped=json.loads(run('node',out/'repeat.mjs',module))
+        return json.loads(run('node',out/'repeat.mjs',module))
+    try:
+        active=execute(code)
+        ev['wasm_counter']=active
+        print('wasm32 K counter',active,flush=True)
+        full=(1<<len(calls))-1
+        assert active['used']==full
+        refused=[]
+        for i,(name,(call,stock_expr)) in enumerate(calls.items()):
+            # Call K, discard its answer, and use the original Rust expression.
+            # All ordinary assertions still have to pass for this seed.
+            bit=1<<i
+            seeded=execute(code.replace(f'used({bit},{call})','{let _='+call+'; '+stock_expr+'}'))
+            for key in ['pins','reason']:
+                assert seeded[key]==active[key]==ev['wasm_example'][key],key
+            assert seeded['used']==full-bit,(name,seeded)
+            refused.append(name)
+        ev['skip_k']['wasm_stock_replacements']=refused
+        call=calls['sc_counter'][0]
+        skipped=execute(code.replace(call,'*value'))
         assert skipped['pins']!=ev['wasm_example']['pins'],'counter bypass survived'
         ev['skip_k']['wasm_counter_mismatch']=True
-        example.write_text(code)
     finally:
         example.write_text(stock)
     # Run the upstream leak and unchecked-reservation seeds only on the

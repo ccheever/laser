@@ -13,23 +13,23 @@ share this interface. No independent copy of game types is permitted.
 
 | Rust surface, including inherent methods | K counterpart | Publication and lifetime |
 |---|---|---|
-| Scenario named, new, renderer, prove_scratch, inject, step, expect, line, run | ScLine, sc_add_line, sc_line_at, sc_origin, sc_initialize, sc_execute, sc_validate, sc_stop, sc_transfer, sc_after, sc_enqueue, sc_cue_name | Builder freezes the start, name, renderer token, flags and ordered lines. One runner owns progress, journal and samples, stops on failure, releases temporary views and publishes the stopping save. |
+| Scenario named, new, renderer, prove_scratch, inject, step, expect, line, run | ScLine, sc_add_line, sc_line_at, sc_preflight, sc_ticks, sc_clock, sc_origin, sc_initialize, sc_execute, sc_validate, sc_stop, sc_transfer, sc_after, sc_enqueue, sc_cue_name | Builder freezes the start, name, renderer token, flags and ordered lines. One runner owns progress, journal and samples, stops on failure, releases temporary views and publishes the stopping save. |
 | ScenarioFault | ScFault | Debug caller selects one injected fault, never saved. |
 | Condition new, name and ConditionValue new | sc_payload, sc_condition | Builder stores name and callback index. Host supplies each read-only observation. |
 | JournalRange, BudgetKind (Display), Budget | sc_range, sc_budget_name, ScTickSample, sc_sample_put, sc_sample_values, sc_budget | Observer borrows tick samples and journal, never advances. |
 | LookTarget instance, instance_parts, Display and Look entity, inside_view, inside_safe_area, at_least | ScTarget, sc_target, sc_target_matches, sc_look_edit, sc_look, sc_observe_value, sc_observe_text | Builder owns key bytes, query reads renderer results. |
 | Pin, RollbackInput new | sc_payload, sc_pin, sc_rollback, sc_resim_tick | Builder owns expected save and dated event. Runner owns speculative captures until restore, publishes confirmed output once. |
-| Step press, release, hold, pointer, message, axis, advance, wait, checkpoint_restore, rollback, rollback_with, save_load, record_replay | ScAuthored, sc_shape, sc_payload, sc_step | Each step owns input payloads. Runner charges only ticks advanced, collects even after a failed advance. |
+| Step press, release, hold, pointer, message, axis, advance, wait, checkpoint_restore, rollback, rollback_with, save_load, record_replay | ScStored, ScAuthored, sc_shape, sc_payload, sc_store_line, sc_step | Each step owns input payloads. Runner charges only ticks advanced, collects even after a failed advance. |
 | Expect world, cue, message, look, budget, pin and Line | sc_payload, ScLine, sc_caption, sc_look, sc_matches, sc_pin | Scenario stores expectations. Observer publishes one verdict and optional pin per line. |
-| Anchor and ViewStart new, safe_area, anchor | ScScreen, sc_screen_put, sc_view_data, sc_view_request, sc_unit, sc_dimensions, sc_point | Start holds sizes, scale, insets and ordered named rectangles. |
+| Anchor and ViewStart new, safe_area, anchor | ScScreen, ScAnchor, sc_keep_anchor, sc_keep_bytes, sc_screen_put, sc_view_data, sc_view_request, sc_unit, sc_dimensions, sc_point | Start holds sizes, scale, insets and ordered named rectangles. |
 | PersonSettings, From for Settings | sc_settings | Start stores preferences. Runner supplies proof settings. |
-| PlayerStart new, from_bindings | sc_actions, sc_binding, sc_has_action | Player owns sorted unique names. Bindings are borrowed. |
-| Origin and Start new, save, save_with, capsule, view, player, settings | ScOrigin, sc_freeze, sc_blob, sc_origin | Start owns argument, save, content or capsule bytes and views and players. Sim and renderer own their resources. |
+| PlayerStart new, from_bindings | sc_actions, sc_binding, sc_has_action, sc_next_player | Player owns sorted unique names. Bindings are borrowed. |
+| Origin and Start new, save, save_with, capsule, view, player, settings | ScOrigin, ScSource, sc_stage_source, sc_freeze, sc_blob, sc_origin | Start owns argument, save, content or capsule bytes and views and players. Sim and renderer own their resources. |
 | Status, LineReport new, Summary new | ScVerdict, sc_verdict_put, sc_count, sc_header, sc_publish | Report owns text, counts and ordered lines. |
-| PinEvidence new, PinReport new | sc_profile, sc_triple | K chooses profile and target from host facts. Report retains hashes and evidence. |
+| PinEvidence new, PinReport new | ScPinFacts, sc_stage_pin, sc_profile, sc_triple | K chooses profile and target from host facts. Report retains hashes and evidence. |
 | RunOutcome opened, refused, refusal and JournalEntry message, cue, tick | sc_header, sc_entry_tick | Report retains refusal and delivered values in delivery order. |
 | Report opened, refused, name, lines, outcome, journal, bytes, passed, assert, Display | sc_begin_report, sc_publish, sc_passed, sc_format | Report owner publishes bytes, caller asserts and drops. First failure precedes header unless opening was refused. |
-| DriveInput, DrivePin, DriveHash and Drive encode, Scenario drive | ScInput, ScDrivePin, ScHash, ScDrive, sc_plan, sc_emit, sc_encode, sc_decode, sc_decode_window, sc_decode_error, sc_read_pin | Plan accumulates enqueue ticks and per-pin input prefixes. Codec owns output bytes. |
+| DriveInput, DrivePin, DriveHash and Drive encode, Scenario drive | ScInput, ScDrivePin, ScHash, ScDrive, ScDriveItem, sc_drive_item, sc_plan, sc_emit, sc_encode, sc_decode, sc_decode_window, sc_decode_error, sc_read_pin | Plan accumulates enqueue ticks and per-pin input prefixes. Codec owns output bytes. |
 | History ALL, name, named | sc_history, sc_history_name | Static tags in order 0 uninterrupted, 1 loaded, 2 restarted. Unknown is a value. |
 | drive, drive_history, drive_history_with, drive_from_save | sc_open_drive, sc_drive_rows, sc_drive | One continuation owns next input and pin indices, requests start, load, simulation and hash, discards first restarted run. |
 | drive_command, drive_program | sc_cli, sc_command, sc_print_pin, sc_cli_message, sc_exit | Command chooses operation and formats pins. Host owns OS strings, file operations and streams. K supplies the exit code. |
@@ -50,7 +50,7 @@ Record raw times and memory, with no adoption decision on this shared machine.
 
 ## What runs today
 
-The source list in [modules](modules) is authoritative. Shared private
+The source list in [modules](modules) is authoritative. Shared public K
 record declarations are in [types.lsrk](types.lsrk). Capitalized design
 names in the table are planned interfaces. The actual ABI uses scalars,
 tagged words and length-checked byte frames. No reference to a Rust
@@ -83,12 +83,20 @@ allocation is retained across calls.
 [The shared records](types.lsrk) and [row operations](rows.lsrk) hold
 private runner state. K checks the view layout and copies scale, size
 and insets as raw bits on opening. The runner reuses that geometry
-through restore. The live View still needs Rust anchor objects. K
-stores authored operands with key and blob boundaries, computes the
+through restore. ScAnchor retains name references and rectangle bits.
+The host lends the resulting name and rectangle to View::with_anchor.
+K reads both preflight and drive plans from the stored operands, keeps
+absolute u64 offsets for keys and blobs, computes the
 upload delta per tick, and selects the budget column. Pending verdicts
-carry a position, status and two indices. Publication moves the original
+carry a position, status and two indices. ScPinFacts stores the evaluated
+pin sequence. Publication constructs public pins and moves the original
 strings into the editable report. Generated Rust bindings lend the
-backing arrays for each call.
+backing arrays for each call. A single content visit fills the frozen
+source directory and store in 64 KiB byte loans.
+
+All K record imports resolve to siblings. The compiler checks operations
+against the unmodified types.lsrk as a separate module. The native ABI
+and Wasm builds use the same declarations in a single source join.
 
 Feedback uses an AVL tree in K. The adapter supplies comparisons of opaque
 cause values as K requests them. K stores stable response bucket numbers,
@@ -153,33 +161,33 @@ and [sweep evidence](mutation-evidence.json). Check commands never update
 them. Compare fresh results under the target directory before promoting
 any snapshot. No build step transcribes Rust into production K.
 
-The sweep command requires kmutate on PATH. Its subprocesses inherit
-the environment. SCENARIO_SHELL_INIT may name a shell initialization
-file for hosts that need one. The sweep runs the default 40
-faults per file or all available faults for smaller files. Each copied
-tree builds the joined Wasm tests that can reach the modified file,
-including committed vectors. The unmodified control join also runs on
-the three native test paths. [Sweep evidence](mutation-evidence.json)
-tracks the per-file results. An unexpected survivor, stale explanation,
-timeout or failing baseline fails the sweep. [Survivor notes](mutation-survivors.tsv)
-describe equivalent changes. The all command runs the default and sweep
-checks in order.
+The default and sweep commands check the saved input hashes. They
+cover every module and vendored file, the test and vector bytes, the
+sweep scripts and the compiler pin and binary. The recorded checkout
+is separate from each historical batch. Twelve unchanged files retain
+their earlier measurements, including the older compiler used for
+plan and Wasm. Where an additional test now reaches an unchanged file,
+the old result covers only the original tests. See the per-file
+entries in [mutation evidence](mutation-evidence.json).
 
-For a compiler transition, [the incremental check](oracle/previous.py)
-takes a previous copy of this crate including its mutation-evidence.json.
-Use the two commands recorded in the [mutation evidence](mutation-evidence.json)
-from the crate root with TMPDIR set to the scenario-port output
-directory, the same compiler environment as check.sh and the previous
-copy in place of PREVIOUS_CRATE. The report checks the previous join,
-vectors, suite hashes and test selection code. It keeps the original
-pin and binary digest only when the file and its selected tests match
-byte for byte. It runs the entire control suite on the current pin.
+For an incremental run use the two commands in that evidence file
+from the crate root. Supply the check environment, set TMPDIR to the
+scenario-port output directory and give seed_report.py the prior crate
+directory and any original archives needed for older pins. The first
+migration used 8789edf266 and 2a0a13dbd3. Each kmutate job selects
+reachable fixed cases, runs Wasm first and runs native tests only if
+the cheap stage accepts a fault. The cap is 40 faults and two jobs.
+SCENARIO_SHELL_INIT may name the shell initialization file. To run a
+fresh full sweep at freeze use SCENARIO_FREEZE_SWEEP=1 ./check.sh sweep.
+The named controls use the same early exit and verify their own receipts
+against freshly harvested vectors. Any unexpected survivor, unexplained
+change or failed baseline stops verification.
 
 The source counts below exclude checked-in vectors, raw timings, mutation
 data, the binding list and generated artifacts. Count each file once, including comments and
-blank lines. The 2,387 lines of scenario K exclude every vendor and oracle
-file. The harness in oracle/ is 3,743 lines, the adapter in oracle/adapter/
-is 2,319 lines. The reference frame encoder lives with the harness.
+blank lines. The 2,564 lines of scenario K exclude every vendor and oracle
+file. The harness in oracle/ is 4,262 lines, the adapter in oracle/adapter/
+is 2,559 lines. The reference frame encoder lives with the harness.
 All scaffolding is excluded from port credit.
 
 ## Reading the evidence
@@ -195,8 +203,8 @@ a per-test runtime witness. A null means the test did not call K.
 The returned_bindings table lists all distinct wrappers observed by suite.
 A test replay row denotes a call during every case, not replacement of
 every operation on every path. The compile-fail doctest has no runtime
-witness. Commands with nonzero status in a successful run are intentional
-single-mutant refusals. An unmatched failure aborts the check.
+witness. The named mutation receipts identify the first failing test and stage.
+An unexpected failure aborts the check.
 
 The separate native control inserts a flag at each scenario
 function entry in the generated C for the same K suite. It fails on
@@ -207,3 +215,13 @@ original counter example and the K counter version with the same JS
 assertions. A second comparison requires different pins when the K increment
 is omitted. The five mixed source rows still have Rust owners listed
 above.
+
+
+The native binding inventory comes from the projected Rust call sites.
+For each entry a fault returns before K. A second control calls K,
+discards the scalar result and returns a recorded answer from Rust.
+It must still pass its driver and fail the return check. Mutable loans
+remain live in that control. Independent stock test results and the
+reviewed projected sources are checked separately. Wasm builds each
+of the four stock expressions back into the K example, requiring the
+same pins and refusal text and a missing result bit for that entry.

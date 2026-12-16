@@ -26,11 +26,12 @@ if ! command -v wasm-ld >/dev/null && command -v rustc >/dev/null; then
 fi
 export LASER_WASM_CC="${LASER_WASM_CC:-$PWD/oracle/clang}"
 export PATH="$PWD/oracle:$PATH"
-if [[ ${1:-} == all ]]; then
-    python3 oracle/check.py
+if [[ ${1:-} == sweep ]]; then
+    if [[ ${SCENARIO_FREEZE_SWEEP:-0} == 1 ]]; then
+        python3 oracle/sweep.py
+        exec python3 oracle/seed_report.py
+    fi
+    exec python3 oracle/receipts.py
 fi
-if [[ ${1:-} == sweep || ${1:-} == all ]]; then
-    python3 oracle/sweep.py
-    exec python3 oracle/seed_report.py
-fi
+if [[ ${1:-} == all ]]; then exec python3 oracle/check.py; fi
 exec python3 oracle/check.py "$@"

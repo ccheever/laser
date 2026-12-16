@@ -30,11 +30,7 @@
             10=>panic!("attempt to add with overflow"),
             8=>hash=child.as_ref().unwrap().hash(),
             5|6=>{
-                let detail=error.unwrap();
-                let mut dst=vec![0;detail.len()+32];
-                let n=scenario_k::sc_shrink_error(request,detail.as_bytes(),&mut dst).unwrap();
-                dst.truncate(n as usize);
-                return Err(String::from_utf8(dst).unwrap());
+                return Err(sc_shrink_message(request,&error.unwrap()));
             }
             4=>return Ok(Some(ShrinkReport{
                 original_ticks:life[2], shrunk_ticks:state[7],

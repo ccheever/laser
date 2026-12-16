@@ -1,20 +1,20 @@
 history-600k first rust_ns k_ns checksum
-history-600k Rust 605541 52626959 1288490188800000
-history-600k K 607042 10328959 1288490188800000
-history-600k Rust 607459 40328500 1288490188800000
-history-600k K 607916 42607292 1288490188800000
-history-600k Rust 603666 23897042 1288490188800000
-history-600k K 4908959 62831042 1288490188800000
-history-600k Rust 603625 59199042 1288490188800000
-history-600k K 629333 37407792 1288490188800000
-history-600k Rust 604125 21384917 1288490188800000
-history-600k K 4678334 42081250 1288490188800000
-        0.64 real         0.11 user         0.00 sys
-             2146304  maximum resident set size
+history-600k Rust 858959 9326042 1288490188800000
+history-600k K 612917 10389333 1288490188800000
+history-600k Rust 604917 10028250 1288490188800000
+history-600k K 610167 11957083 1288490188800000
+history-600k Rust 604875 9967042 1288490188800000
+history-600k K 654875 9534750 1288490188800000
+history-600k Rust 605500 8958625 1288490188800000
+history-600k K 606958 9087584 1288490188800000
+history-600k Rust 803875 8959000 1288490188800000
+history-600k K 615208 8862334 1288490188800000
+        0.24 real         0.10 user         0.00 sys
+             2129920  maximum resident set size
                    0  average shared memory size
                    0  average unshared data size
                    0  average unshared stack size
-                 328  page reclaims
+                 327  page reclaims
                    0  page faults
                    0  swaps
                    0  block input operations
@@ -23,7 +23,7 @@ history-600k K 4678334 42081250 1288490188800000
                    0  messages received
                    0  signals received
                    0  voluntary context switches
-                 264  involuntary context switches
-          1803307202  instructions retired
-           401972880  cycles elapsed
-             1425816  peak memory footprint
+                 299  involuntary context switches
+          1802656972  instructions retired
+           393820363  cycles elapsed
+             1409432  peak memory footprint

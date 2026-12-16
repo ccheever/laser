@@ -48,7 +48,7 @@ def run_overlay(src,body):
     p.write_text(session(policy(code,body),body)+'\n'+(here/'steps.rs').read_text())
 
     p=src/'run/types.rs'
-    code=p.read_text()
+    code=p.read_text().replace('inside_view(mut self','inside_view(self').replace('inside_safe_area(mut self','inside_safe_area(self').replace('at_least(mut self','at_least(self')
     code=body(code,'impl fmt::Display for JournalRange {\n    fn fmt', '''
         let mut bytes=[0;40];
         let (last,ticks)=match self{ Self::SinceLastStep=>(true,0),Self::SinceTicks(t)=>(false,*t) };

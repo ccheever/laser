@@ -3,7 +3,7 @@ here=Path(__file__).parent
 
 def boundaries(src,body):
     p=src/'drive.rs'
-    code=p.read_text()
+    code=p.read_text().replace('use crate::{Expect, Line,','use crate::{Line,')
     code=body(code,'pub fn encode(&self)',(here/'encode.rs').read_text())
     a=code.index("        let start = self")
     code=code[:a]+'''        let start=self.start.as_ref();
@@ -27,6 +27,7 @@ def boundaries(src,body):
         normalize_names(&mut actions);
         Self{player,actions}""")
     code=body(code,'pub fn new(id:', '        frozen_view(id,width,height,scale,&[],Vec::new())')
+    code=code.replace('fn safe_area(mut self','fn safe_area(self')
     code=body(code,'pub fn safe_area(', '        frozen_view(self.id,self.size[0],self.size[1],self.scale,&[top,right,bottom,left].map(f32::to_bits),self.anchors)')
     code=body(code,'pub fn new<A: Data>', '        frozen(0,seed,identity,vec![],||data::encode(arguments),None)')
     code=body(code,'pub fn save(', '        frozen(1,0,Identity::default(),bytes,||unreachable!(),None)')

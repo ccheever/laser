@@ -14,7 +14,10 @@ def read(path):
 def key(row):
     return tuple(row[k] for k in ('file','line','was','became'))
 
-def report(out,prior=None):
+def report(out,prior=None,*archives):
+    from receipts import current
+    from mutants import select
+    batches={"current":current()}
     modules=Path('modules').read_text().split()
     reasons=read(Path('mutation-survivors.tsv'))
     assert all(r['reason'].strip() for r in reasons)
@@ -23,7 +26,7 @@ def report(out,prior=None):
     survivors=[]
     body,vectors,src=joined(Path('.'))
     names=[f for f in modules if not f.startswith('vendor/')]
-    counts=previous(prior,src,names) if prior else {}
+    counts=previous(prior,src,names,batches,archives) if prior else {}
     reused=sorted(counts)
     pin=os.environ.get('K_PIN') or os.environ['LASER_PIN']
     binary=digest(Path(os.environ['LASER']).read_bytes())
@@ -44,7 +47,8 @@ def report(out,prior=None):
             if row['result']=='SURVIVED': survivors.append(key(row))
         counts[name]=dict(seeded=len(results),refused=sum(r['result']=='refused' for r in results),
                           survived=sum(r['result']=='SURVIVED' for r in results),
-                          sha256=digest(Path(name).read_bytes()),laser=pin,compiler_sha256=binary)
+                          sha256=digest(Path(name).read_bytes()),laser=pin,compiler_sha256=binary,
+                          batch='current',selected_sha256=digest(select(src,file=Path(name).read_text()).encode()))
     assert sorted(survivors)==sorted(allowed),(set(survivors)-allowed,allowed-set(survivors))
     audit(src)
     float_literals('\n'.join(Path(x).read_text() for x in modules if not x.startswith('vendor/')))
@@ -65,14 +69,15 @@ def report(out,prior=None):
               survivors=len(survivors),timed_out=0,source_sha256=digest(body.encode()),
               vectors_sha256=digest(vectors),suite_sha256=digest(src.encode()),
               compiler_sha256=digest(Path(laser).read_bytes()))
+    data.update(checkout=batches['current'],batches=batches,
+                survivors_sha256=digest(Path('mutation-survivors.tsv').read_bytes()))
     if prior:
         data['reused']=reused
         data['rerun']=[n for n in names if n not in reused]
-        data['command']='python3 oracle/sweep.py '+' '.join(data['rerun'])+' && python3 oracle/seed_report.py PREVIOUS_CRATE'
+        data['command']='python3 oracle/sweep.py '+' '.join(data['rerun'])+' && python3 oracle/seed_report.py PREVIOUS_CRATE [ORIGINAL_ARCHIVES...]'
         print('Reused',len(reused),'unchanged files. Reran',data['rerun'])
     print(data['seeded'],'seeded,',data['refused'],'refused,',len(survivors),'explained')
     (out.parent/'mutation-evidence.json').write_text(json.dumps(data,indent=2)+'\n')
 
 if __name__=='__main__':
-    assert len(sys.argv)<=2
-    report(Path(os.environ['TMPDIR'])/'seeds',Path(sys.argv[1]) if sys.argv[1:] else None)
+    report(Path(os.environ['TMPDIR'])/'seeds',*map(Path,sys.argv[1:]))
