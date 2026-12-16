@@ -591,3 +591,35 @@ type owner for the lifetime of the walk.
    A false step refuses the projection. Restart with larger loans if
    needed. Treat op 2 on an action and the following op 3 as one exit.
    Use ct_scope_resolve directly for a lookup without publication.
+
+## Checked facts
+
+Use [facts.lsrk](shared/facts.lsrk) with occurrences.lsrk and the
+unchanged siblings checked, checked_shapes, inferred and ternaries in
+[vendor/contract/types/shared](vendor/contract/types/shared). See the
+[producer contract](../types/EXPORTS.md). Use one non-reserved u32
+generation for the syntax document, checked header and lower visits.
+Reserve each occurrence once before sending it to the checker.
+
+* cl_facts_match requires a sealed successful check for the original
+  file, expansion and type table. Retain the checked buffers until the
+  last visit is done. A rejection remains available via ct_checked_refusal.
+* cl_facts_resolve publishes a present reference and type against the
+  exact visit and scope. cl_facts_coercion looks at the expression's
+  actual type, including for non-name expressions. Its codes are 0
+  unchanged, 1 ToString, 2 failed inference, 3 invalid and 4 absent.
+  Unknown has a real type ID. Use ct_ty_find for structural access.
+* cl_facts_field uses declaration order. The high word is the VM field
+  index and the low word the checked type. The three top u64 sentinels,
+  descending, mean absent, invalid and operand overflow.
+* For one outer inference call ct_ternary_create, ct_ternary_visit,
+  ct_ternary_edit then ct_infer_recording_ternaries in contract-types.
+  cl_facts_ternaries transfers a closed result to an empty ClInference
+  chain. Each visit has its own ID even for repeated syntax. Failure
+  entries have inference 1, successful entries 2. Clear the chain with
+  cl_occ_clear at either outer exit. A failed transfer rolls back its
+  own writes. A second transfer cannot displace an active chain.
+
+The checker still supplies the inferred answers, component scopes,
+purity and external references. A table of projections does not check
+a source file by itself.

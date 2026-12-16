@@ -17,14 +17,14 @@ def check_faults(root, name):
                       'cli_app': ('cli_app', 2), 'views': ('view', 3), 'locals': ('locals', 3),
                       'messages': ('messages', 1), 'font_store': ('font_store', 7), 'filters': ('filters', 2),
                       'checked_job': ('checked', 7), 'scans': ('scan', 3), 'style_check': ('style_check', 3),
-                      'scope_walk': ('walk', 3)}[name]
+                      'scope_walk': ('walk', 3), 'facts': ('facts', 10)}[name]
     with tempfile.TemporaryDirectory(dir=root) as folder:
         work=Path(folder)
         for part in ('occurrences', 'typed', 'expressions', 'types', 'functions', 'table', 'bindings', 'theme', 'forma_types',
                      'design', 'params', 'classes', 'expansion', 'lower_ops', 'cli_plan', 'rows_ops', 'cli_rows',
                      'params_ops', 'cli_params', 'cli_app', 'fields', 'views', 'locals', 'messages', 'text', 'font_store',
                      'filters', 'inherit_ops', 'checked_job', 'scans', 'scan_ops', 'style_check', 'style_ops',
-                     'lexical', 'scope_walk'):
+                     'lexical', 'scope_walk', 'checked', 'checked_shapes', 'inferred', 'ternaries', 'facts'):
             path=root/(part+'.lsrk')
             if path.exists():
                 shutil.copyfile(path,work/path.name)
@@ -67,7 +67,7 @@ def check_faults(root, name):
             changes=[('if not values.push(tuples.len):','if name==41 or not values.push(tuples.len):'),
                      ('or not values.push(tuples[i]):','or (name==42 and i==1) or not values.push(tuples[i]):'),
                      ('if not rows.push(row):','if name==43 or not rows.push(row):')]
-        elif service in ('bind','cli_plan','cli_params','cli_app','filters','style_check'):
+        elif service in ('bind','cli_plan','cli_params','cli_app','filters','style_check','facts'):
             # These operations take explicit output limits.
             changes=[]
         elif service=='occ':

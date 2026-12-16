@@ -1669,3 +1669,45 @@ For atoms, shorthands, states, decorations, type tokens, theme/scan
 and theme/rows use the frame ID in ClTyping.scope. Keep the checked
 shape store and frame directory on the same generation. Rebind the
 before snapshot to its own directory.
+
+## Checked facts
+
+Replace borrowed Checked and Ty projections with the actual types
+siblings in [vendor/contract/types/shared](vendor/contract/types/shared)
+and [shared/facts.lsrk](shared/facts.lsrk). Import ct_checked_find,
+ct_checked_expression, ct_ty_find and their result records from their
+defining modules. Match the input handles with cl_facts_match before
+starting a builder. See the [transfer contract](EXPORTS.md#checked-facts).
+
+### expressions
+
+Use cl_facts_resolve for an already checked reference, cl_facts_field
+for ordered field operands and cl_facts_ternaries for FnBudget's
+memo. Retain failures from ct_infer_recording_ternaries. The provider
+must supply real answers to the recorder. Clear on both exits.
+
+### components and attributes
+
+Use the original file and expansion IDs on CtFileLease for component
+frames, sharing, attrs, match_view and routes. Use cl_facts_coercion
+for argument and handler boundaries and check the returned code.
+Never use a syntax node as a substitute for a visit ID.
+
+### collections and vocabulary
+
+In collection, origin, dataset and part_colors read the shape and
+field via cl_facts_field. Read the actual type with ct_ty_find,
+including the entity name and carrier when the tag is 1.
+
+### styles, design and design_rows
+
+Use cl_facts_coercion and ct_ty_find for atom, decoration, shorthand,
+state and token values. In theme/rows, theme/scan and theme/retained
+keep the before file, type table and shape loans together. A retained
+generation cannot satisfy the active builder's file check.
+
+### warnings_content and params
+
+For counts, read a checked result by occurrence and scope. A missing
+answer still needs the infer provider. In var_tokens use the authored
+file ID on CtFileLease and preserve the expansion ID separately.

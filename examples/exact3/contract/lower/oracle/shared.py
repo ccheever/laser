@@ -52,7 +52,8 @@ def stage_style_check(src, work):
     (work/'style_ops.lsrk').write_text(reachable(import_records(text),ops))
 
 
-CHECKED_MODULES = ['contract/types/shared/lexical']
+CHECKED_MODULES = ['contract/types/shared/'+name for name in
+                   ('lexical','inferred','checked','checked_shapes','ternaries')]
 
 
 def shared_checks(run, src, work, laser):
