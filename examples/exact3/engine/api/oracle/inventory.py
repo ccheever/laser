@@ -40,5 +40,6 @@ else:
     assert tomllib.loads(text)==table
 
 subprocess.run(['python3','oracle/link.py','vectors.artifacts','inventory','inventory','serde','serde_json'],check=True)
-(s/'inventory_tests.lsrk').write_bytes(subprocess.check_output([s/'inventory'],input=json.dumps(table).encode()))
-(s/'receiver_tests.lsrk').write_bytes(subprocess.check_output([s/'inventory','receivers'],input=json.dumps(table).encode()))
+for stem,args in [('inventory',[]),('receiver',['receivers'])]:
+    src=subprocess.check_output([s/'inventory',*args],input=json.dumps(table).encode())
+    (s/(stem+'_tests.lsrk')).write_bytes(src.rstrip()+b'\n')
