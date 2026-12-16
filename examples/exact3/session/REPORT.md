@@ -218,13 +218,20 @@ comparison completed. No file reached rung 3.
   proof removals, ordinary and mounted source lookup, and changes to
   the caller and declaration in the same graph. The 806-vector build
   passed all 31 original tests with a recorded K return in each.
+  The graph driver reached 19 original tests. All 31 returned from
+  K across 49 distinct entries. The standalone adapter rejected all
+  63 omissions and 63 substituted answers. A million comparisons
+  agreed in each of ten generated families.
 * The 16-group replay failed once with status 1 before the runner
   reported compiler stdout. A fresh assembly passed 2,873 group
   tests under the three native arms. The subsequent 871-edit joined
   run passed native replay but the wasm32 linker refused the extra
   arena loan across modules with a custom stack. The rerun includes
   the selected-site provider in the test module. The library still
-  uses the shared module directly.
+  uses the shared module directly. All 3,029 tests passed on native
+  O3, ASan/UBSan, Pilot and wasm32. The 16 groups supply 2,981
+  tests including 913 for editing. Shared supplies the other 48.
+  Library, suite and shared evidence hashes matched.
 * The selected-site adapter matched 743 answers. Its standalone
   replay passed 800 cases on native O3, ASan/UBSan, Pilot and wasm32.
   It adds 21 source and caller cases, 24 diagnostic captures and six
