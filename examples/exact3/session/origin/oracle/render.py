@@ -10,13 +10,31 @@ def replay():
               f"\tif ses_origin_observe(edit slot: cell.as_mut_slice())!={i+1}: return false",
               f"\tif ses_origin_drained(outstanding: {a}, unsaved: {b}, unstored: {c}, failed: {d})!={str(r=='1').lower()}: return false",
               "\tif ses_origin_observe(edit slot: cell.as_mut_slice())!=0: return false"])
-    return "\n".join(body)+"\n\treturn true\n"+portable()
+    return "\n".join(body)+"\n\treturn true\n"+portable()+sentences()
 
 def literal(s):
     return 'b"'+''.join(chr(c) if 32<=c<=126 and c not in (34,92) else f'\\x{c:02x}' for c in s.encode())+'"'
 
 def test(name,lines):
     return '@export_abi\npub fn test_ses_origin_'+name+'() -> bool:\n'+''.join('\t'+line+'\n' for line in lines)+'\treturn true\n'
+
+def sentences():
+    import json
+    cases=Path('oracle/sentences.tsv').read_text().splitlines()
+    body=['var dst: FixedArray[u8,512]=fixed_new()']
+    for line in cases:
+        args,expected=line.split('\t')
+        a,b,c,d=args.split(',')
+        text='\n'.join(json.loads(expected))
+        n=len(text.encode())
+        call=f'ses_origin_sentence(unsaved: {a}, refused: {b}, unconfirmed: {c}, wait: {d}, edit dst: dst.as_mut_slice()'
+        body.append(f'if {call}.take_mut({n}))!={n}: return false')
+        if n:
+            body.append(f'if not dst.as_slice().eq_at(0,{literal(text)}): return false')
+            body.append(f'if {call}.take_mut({n-1}))!= -1: return false')
+    for a,b,c in [(1,2,0),(1,1,1)]:
+        body.append(f'if ses_origin_sentence(unsaved: {a}, refused: {b}, unconfirmed: {c}, wait: 0, edit dst: dst.as_mut_slice())!= -2: return false')
+    return Path('oracle/sentences.lsrk').read_text()+'\n'+test('sentences',body)
 
 def portable():
     import json

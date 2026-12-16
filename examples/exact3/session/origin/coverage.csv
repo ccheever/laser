@@ -8,7 +8,7 @@ session/src/origin_tests/closed/refused.rs,201,test,replayed,1,policy.lsrk oracl
 session/src/origin_tests/closed/store_close.rs,72,test,replayed,1,policy.lsrk oracle/adapter/audit.py oracle/adapter/children.py,2/2 matching native cases. 2 traced to K. Includes captured child replay.
 session/src/origin_tests/closed/unconfirmed.rs,69,test,replayed,1,policy.lsrk oracle/adapter/audit.py,2/2 matching native cases. 2 traced to K.
 session/src/origin_tests/closed/waiter.rs,79,test,replayed,1,policy.lsrk oracle/adapter/audit.py,1/1 matching native cases. 1 traced to K.
-session/src/origin_tests/closed.rs,1052,test,partial,1,policy.lsrk oracle/adapter/audit.py oracle/adapter/children.py,19/19 matching native cases. 18 traced to K. Includes captured child replay. See comparison.files.no_trace in evidence.json.
+session/src/origin_tests/closed.rs,1052,test,replayed,1,policy.lsrk oracle/adapter/audit.py oracle/adapter/children.py oracle/sentences.lsrk,19/19 matching cases. 18 native traces including child replay. Five Ended inputs from the CLI-only case replayed separately in K against stock messages. Production CLI stays Rust.
 session/src/origin_tests/declared.rs,171,test,replayed,1,policy.lsrk oracle/adapter/audit.py,2/2 matching native cases. 2 traced to K.
 session/src/origin_tests/given_back.rs,133,test,replayed,1,policy.lsrk oracle/adapter/audit.py,3/3 matching native cases. 3 traced to K.
 session/src/origin_tests/manifest.rs,226,test,replayed,1,policy.lsrk oracle/adapter/audit.py,6/6 matching native cases. 6 traced to K.

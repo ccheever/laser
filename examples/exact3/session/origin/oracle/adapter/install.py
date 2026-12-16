@@ -63,11 +63,28 @@ def install(tree,work):
     s=once(s,'panic!("the platform\'s secure source refused a key\'s 16 bytes: {why}");','panic!("{}",at(27,"",Path::new(""),&why.to_string()));')
     s=section(s,'    let cannot_open = |reason: &str| {','    #[cfg(test)]\n    let told', '''    let fail=|q:&mut SesRequest,why|failure(q,&name,&path,why,app,&app_id);
     let root=app.join(".exact");
-    let canonical=if default_path{None}else{crate::canonical_destination(&path).ok()};
-    let parent=ses_origin_root(default_path,canonical.is_some(),root.as_os_str().as_bytes(),
-        canonical.as_deref().unwrap_or(Path::new("")).as_os_str().as_bytes()).unwrap();
-    let parent=parent || canonical.as_deref().is_some_and(|dir|root.canonicalize().is_ok_and(|real|
-        ses_origin_root(false,true,real.as_os_str().as_bytes(),dir.as_os_str().as_bytes()).unwrap()));
+    fn page(path:Option<&Path>, offset:u64)->(&[u8],bool){
+        let bytes=path.unwrap_or(Path::new("")).as_os_str().as_bytes();
+        let tail=&bytes[offset as usize..];
+        let n=tail.len().min(u32::MAX as usize);
+        (&tail[..n],n==tail.len())
+    }
+    let mut scan=SesTransportRoot::default();
+    let mut base=Some(root.clone());
+    let mut destination=None;
+    let mut phase=0;
+    let parent=loop {
+        let (a,last_a)=page(base.as_deref(),scan.left.at);
+        let (b,last_b)=page(destination.as_deref(),scan.right.at);
+        match ses_origin_root(&mut scan,default_path,phase,a,b,last_a,last_b).unwrap(){
+            4=>{destination=crate::canonical_destination(&path).ok();phase=if destination.is_some(){1}else{2};}
+            3=>{base=root.canonicalize().ok();phase=if base.is_some(){1}else{2};}
+            2=>continue,
+            1=>break true,
+            0=>break false,
+            _=>unreachable!()
+        }
+    };
     let mut q=ses_origin_launch(1,1,parent,carried).unwrap();
     let mut prepare=Some(prepare_session);
     while q.op!=4 {

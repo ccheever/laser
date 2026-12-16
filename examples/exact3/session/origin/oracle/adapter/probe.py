@@ -1,18 +1,39 @@
 from pathlib import Path
 import os, subprocess
 
+def sentences(site):
+    # Keep the stock closure and the actual arguments of every said call.
+    import re
+    path=site/'session/src/origin_tests/closed.rs'
+    body=path.read_text().split('fn each_way_an_edit_went_unsaved_has_its_sentence() {',1)[1].split('\n}',1)[0]
+    closure=body.split('    let refused =',1)[0]
+    cases=re.findall(r'\bsaid\(([\d_, ]+)\)',body)
+    assert cases and body.count('said(')==len(cases)
+    calls=['        let answers=said('+args+');\n        writeln!(output,"'+args.replace('_','').replace(' ','')+r'\t{}",serde_json::to_string(&answers).unwrap()).unwrap();' for args in cases]
+    return closure+'\n'.join(calls)+r'''
+        std::fs::write(std::env::var("SES_WAYS").unwrap(),output).unwrap();
+'''
+
 def vectors(work,phase):
     site=work/'tree'
     p=site/'session/src/origin.rs'
     original=p.read_text()
     vector=work/(phase+'.tsv')
+    ways=work/(phase+'_ways.tsv')
+    for path in (vector,ways):
+        path.unlink(missing_ok=True)
+    os.environ['SES_WAYS']=str(ways)
     os.environ['SES_VECTOR_PATH']=str(vector)
     cmd=['cargo','test','--offline','--locked','-p','exact-session','--lib','--','--exact','origin::ses_origin_oracle::vectors']
     try:
-        p.write_text(original+'\n'+Path('oracle/adapter/private.rs').read_text())
+        body=Path('oracle/adapter/private.rs').read_text()
+        at=body.rindex('    }\n}')
+        body=body[:at]+'\n        let mut output=String::new();\n'+sentences(site)+'\n'+body[at:]
+        p.write_text(original+'\n'+body)
         with (work/(phase+'_vectors.log')).open('w') as f:
             subprocess.run(cmd,cwd=site,stdout=f,stderr=subprocess.STDOUT,check=True)
         assert '1 passed' in (work/(phase+'_vectors.log')).read_text()
+        assert ways.read_bytes()==Path('oracle/sentences.tsv').read_bytes()
         return vector.read_text()
     finally:
         p.write_text(original)

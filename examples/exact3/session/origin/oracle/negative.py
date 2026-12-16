@@ -14,7 +14,7 @@ def negative(source,replay,run,work):
         ('wait','120000','120001','modes'),
         ('end','1000000','1000001','modes'),
         ('release','call<9','call<=9','modes'),
-        ('root','default_path or','default_path and','paths'),
+        ('root','if default_path:', 'if not default_path:','paths'),
         ('lookup','return 33','return 31','directory'),
         ('directory','walk.leaf=0','walk.leaf=1','walk'),
         ('read','if choice==2','if choice==1','read'),
@@ -29,10 +29,11 @@ def negative(source,replay,run,work):
         ('host','row.step<=2','row.step<2','host'),
         ('error','line+=1','line+=2','diagnostic'),
         ('admit','op<=38','op<38','admission'),
+        ('sentence','wait%1000==0: t=wait/1000','wait%1000==0: t=wait/1001','sentences'),
         ('message','restart the session','restart the process','restart')
     ]
     def declaration(code,label):
-        match=re.search(r'^pub fn '+label+r'\(.*(?:\n\t.*)*',code,re.M)
+        match=re.search(r'^(?:pub )?fn '+label+r'\(.*(?:\n\t.*)*',code,re.M)
         assert match,label
         return match.group()
     trials=[]
@@ -42,7 +43,7 @@ def negative(source,replay,run,work):
         mutant='ses_origin_mut'+str(i)
         case='test_ses_origin_'+test
         failed='test_ses_origin_fault'+str(i)
-        fn=declaration(source,original)
+        fn=declaration(replay if func=="sentence" else source,original)
         assert fn.count(old)==1,(original,old)
         trials.append(fn.replace(original+'(',mutant+'(').replace(old,new))
         body=declaration(replay,case)

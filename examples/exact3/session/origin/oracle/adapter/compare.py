@@ -44,6 +44,7 @@ def reference(tree,work,log):
     log['stock']['observer']=observer(work,'stock')
     snapshot(log)
     data=vectors(work,'stock')
+    log['rung2']['stock_sentences']=len((work/'stock_ways.tsv').read_text().splitlines())
     path=Path('oracle/vectors.tsv')
     assert path.read_text()==data,'Rust reference drift'
     log['rung2']['private_vectors']=len(data.splitlines())
@@ -53,6 +54,7 @@ def reference(tree,work,log):
 def linked(tree,work,log):
     install(tree,work)
     data=vectors(work,'linked')
+    log['rung2']['linked_sentences']=len((work/'linked_ways.tsv').read_text().splitlines())
     assert data==Path('oracle/vectors.tsv').read_text()
     log['rung2']['linked_vectors']=len(data.splitlines())
     snapshot(log)

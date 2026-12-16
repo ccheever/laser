@@ -77,9 +77,17 @@ preserve raw Unix bytes. Diagnostic display text must be valid UTF-8.
 Scratch buffers are caller loans. Discard them on failure or short
 capacity. Measure message output with a zero-length loan first.
 
+## Test-only replay
+
+The compiled Rust probes reuse the closure and numeric arguments in
+origin_tests/closed.rs. Both must match oracle/sentences.tsv. The K
+helper in oracle/sentences.lsrk consumes each tuple and produces the
+ordered messages. It stays outside the production library. The
+comparison records this one case separately from native origin calls.
+
 ## Scope and evidence
 
-The 9 implementation files have 489 lines of K. Neither source
+The 9 implementation files have 493 lines of K. Neither source
 file is complete. The bridge uses the host's compiler, opaque engine,
 store and callback payloads. It also retains path allocation, some
 failure returns and Rust trait delegation. The launch, operation,
@@ -90,13 +98,20 @@ and [blockers](BLOCKERS.md) preserves examples from the failing controls.
 
 | Scaffolding, excluded from the port | Physical lines |
 | --- | ---: |
-| check.sh and top-level oracle Rust, Python, K and JavaScript | 1,035 |
-| oracle/adapter Rust probes, ABI glue, instrumentation and Python harness | 958 |
+| check.sh and top-level oracle Rust, Python, K and JavaScript | 1,135 |
+| oracle/adapter Rust probes, ABI glue, instrumentation and Python harness | 1,006 |
 | Unchanged engine/origin-start Rust bridge in vendor/ost/adapter | 1,152 |
 
 These counts exclude the input vectors, generated bindings, logged
 output and dependency K sources. The Rust code stays in the oracle
 workspace. Only the group K files enter the joined session library.
-Use the lead's session check with the joined argument to reproduce the
-nine-group build. The group can run with only the shared types, base
+Use the lead's session check with the joined argument for the full
+session library. The group can run with only the shared types, base
 snapshot and its vendored providers staged alongside it.
+
+At integration revision aa4e82d684 the standard 16-group join reports
+name conflicts outside origin. See oracle/joined-all.json. To reproduce
+the smaller join in oracle/joined.json, run the lead's combined.joined
+in a private session copy with the listed groups in their recorded
+order. This drops hosting and inspect. Both runs include origin and
+its dependencies. The 49 shared-record exercises pass in both runs.

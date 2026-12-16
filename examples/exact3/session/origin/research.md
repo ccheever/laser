@@ -85,7 +85,7 @@ protocol tests cover rejected completions and serial exhaustion.
 The live caller uses one private request per inbox. This leaves an
 ownership gap on the failure path and across group handoff.
 
-## What the tests compare
+## Initial comparison before the second pass
 
 The 74 private vectors include 16 rendered messages, eight paths,
 18 operation tags, 14 actual host JSON values, 17 manifests and the
@@ -226,3 +226,23 @@ in that fixture. The added generated-manifest conflict makes this
 shortcut fail. Stock and linked now agree on all five outcomes and
 all three live observer shortcuts fail. The separate directory
 shortcut fails the pinned invalid-path case.
+
+## Completing the closed.rs replay
+
+The commands group has no published CLI module in this checkout.
+The probe extracts the test's said closure and all its numeric calls
+from the pinned test body. The Rust test stays unchanged. The two
+private Rust builds must emit the same five tuples and vectors of
+message strings. A local test-only K formatter uses a three-row array
+for refused, unconfirmed and unanswered edits, then base_padded for
+counts and timeouts. Exact, short and invalid loans are tested. The
+final CLI group will own the full finding type and its metadata.
+
+The integration merge replaced the transport provider with a paged
+component scan. Origin now imports SesTransportRoot and its cursor
+and feeds it complete pages up to the binding limit. K asks for the
+initial destination lookup and the optional canonical root. The Rust
+adapter dispatches those requests. The reduced trial included 5,000
+generated root comparisons with pages of 1 to 32 bytes. Replacing
+the provider changed the staged test library and invalidated every
+previous mutation key. The earlier trials remain in git history.

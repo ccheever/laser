@@ -40,7 +40,7 @@ def keys(pin):
             shared.update(str(p).encode()+b'\0'+p.read_bytes()+b'\0')
     bodies=re.split(r'(?=^(?:pub )?fn )',tests,flags=re.M)
     result={}
-    for p in sorted(Path('.').glob('*.lsrk')):
+    for p in [*sorted(Path('.').glob('*.lsrk')),Path('oracle/sentences.lsrk')]:
         functions=re.findall(r'^(?:pub )?fn (ses_origin_\w+)\(',p.read_text(),re.M)
         if not functions: continue
         token=shared.copy()
@@ -51,7 +51,7 @@ def keys(pin):
         for body in bodies:
             if any(name+'(' in body for name in functions):
                 token.update(body.encode())
-        result[p.stem]=dict(compiler=pin,sha256=token.hexdigest())
+        result[str(p.with_suffix(""))]=dict(compiler=pin,sha256=token.hexdigest())
     return result
 
 def sweep(work,pin):
@@ -61,6 +61,7 @@ def sweep(work,pin):
     previous=Path('mutations.tsv').read_text().splitlines(True) if Path('mutations.tsv').exists() else []
     fresh=[]
     for name,identity in current.items():
+        (work/name).parent.mkdir(parents=True,exist_ok=True)
         trials=[s for s in previous if s.startswith(name+'.lsrk\t')]
         digest=hashlib.sha256(''.join(trials).encode()).hexdigest()
         if len(trials)==3 and all('\trefused\t' in t for t in trials) and pins.get(name)==dict(identity,trials=digest):

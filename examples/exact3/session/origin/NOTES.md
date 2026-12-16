@@ -25,7 +25,7 @@ group name so the ordinary join resolves them in place.
 
 directory.lsrk imports the walk record and manifest path functions. It selects metadata,
 link and ancestor operations. K requests file operations synchronously
-and never retains a path view after returning. The nine-group
+and never retains a path view after returning. The 14-group
 library built on native64 and wasm32. See oracle/joined.json for
 the exact provider hashes, commands and Lean counts.
 
@@ -52,3 +52,12 @@ directly. Please expose the ordered edit messages for an Ended with
 unsaved, refused, unconfirmed and within_ms. This group can replay
 the original numeric inputs with an oracle-only formatter until that
 entry lands. The test will stay Rust.
+
+### Join conflicts at aa4e82d684
+
+Please coordinate separate names for ses_host_complete in
+host_edits/style.lsrk line 111 and hosting/replay.lsrk line 41.
+The archive group inlines st_declared while inspect/studio.lsrk
+imports the same name from board.lsrk. Keep one declaration in
+the joined root. The 16-group run failed native verification.
+See oracle/joined-all.json for the inputs and compiler diagnostics.

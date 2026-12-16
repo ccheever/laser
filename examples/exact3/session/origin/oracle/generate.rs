@@ -54,6 +54,26 @@ fn hosts(i: u32, seed: u64) -> usize {
     yes
 }
 
+fn check_root(root:&[u8], path:&[u8], width:usize) {
+    fn page(bytes:&[u8], at:u64, width:usize)->(&[u8],bool) {
+        let bytes=&bytes[at as usize..];
+        let n=bytes.len().min(width);
+        (&bytes[..n],n==bytes.len())
+    }
+    let expected=Path::new(std::ffi::OsStr::from_bytes(path))
+        .starts_with(Path::new(std::ffi::OsStr::from_bytes(root)));
+    let mut scan=k::SesTransportRoot::default();
+    for _ in 0..2*(root.len()+path.len()+1) {
+        let (a,last_a)=page(root,scan.left.at,width);
+        let (b,last_b)=page(path,scan.right.at,width);
+        match k::ses_origin_root(&mut scan,false,1,a,b,last_a,last_b).unwrap() {
+            2|3=>continue, // Supply the same root again on a canonicalization request.
+            result=>{assert_eq!(result,expected as u32,"{root:?} {path:?} {width}"); return}
+        }
+    }
+    panic!("root walk did not progress")
+}
+
 fn main(){
     let mut seed=37u64;
     let mut buf=[0u8;1024];
@@ -71,6 +91,8 @@ fn main(){
         let n=k::ses_origin_path(path.as_bytes(),&mut buf).unwrap();
         assert_eq!(&buf[..n as usize],expected.as_os_str().as_bytes(),"{path}");
         assert_eq!(k::ses_origin_parent(&buf[..n as usize]).unwrap() as usize,expected.parent().unwrap().as_os_str().as_bytes().len());
+        let root=match i%5 {0=>"/",1=>"/a",2=>"/..",3=>"/π",_=>path.as_str()};
+        check_root(root.as_bytes(),path.as_bytes(),1+(seed%32) as usize);
         paths+=1;
         let key=if seed&1!=0{"app"}else{"a\\u0070p"};
         let value=match (seed>>9)%9{

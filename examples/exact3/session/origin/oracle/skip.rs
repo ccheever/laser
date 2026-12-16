@@ -13,7 +13,7 @@ fn main() {
     probe!(ses_origin_release(8) => true);
     probe!(ses_origin_prepare(2,true) => 3);
     probe!(ses_origin_start(true,true) => 2);
-    probe!(ses_origin_root(false,true,b"/root",b"/root/a") => std::path::Path::new("/root/a").starts_with("/root"));
+    probe!(ses_origin_root(&mut SesTransportRoot::default(),false,1,b"/root",b"/root/a",true,true) => std::path::Path::new("/root/a").starts_with("/root") as u32);
     probe!(ses_origin_launch(1,1,true,true) => SesRequest{session:1,epoch:1,serial:1,op:1,resource:1,payload:1,capacity:0});
     let mut q=SesRequest{session:1,epoch:1,serial:1,op:1,resource:1,payload:1,capacity:0};
     probe!(ses_origin_pump(&mut q,&SesCompletion{session:1,epoch:1,serial:1,resource:1,..Default::default()}) => true);

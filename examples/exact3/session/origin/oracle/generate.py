@@ -16,4 +16,4 @@ def generate(work, count=1_000_000):
     n,errors,ids,seen,writers=map(int,output.split())
     assert n==count and errors>0 and ids>0 and seen==2*count and 0<writers<seen
     return dict(command=' '.join(cmd),driver=f'rustc -O generate.rs && ./generate {count}',
-                paths=n,documents=n,errors=errors,ids=ids,host_values=seen,host_writers=writers)
+                paths=n,root_comparisons=n,documents=n,errors=errors,ids=ids,host_values=seen,host_writers=writers)

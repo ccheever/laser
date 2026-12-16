@@ -85,10 +85,20 @@ pub fn test_ses_origin_modes() -> bool:
 
 @export_abi
 pub fn test_ses_origin_paths() -> bool:
-	if not ses_origin_root(default_path: true, resolved: false, root: b"/a", path: b""): return false
-	if ses_origin_root(default_path: false, resolved: false, root: b"/a", path: b"/a"): return false
-	if ses_origin_root(default_path: false, resolved: true, root: b"/a", path: b"/ab"): return false
-	if not ses_origin_root(default_path: false, resolved: true, root: b"/a", path: b"/a/b"): return false
+	let start=SesTransportCursor(at: 0,phase: 0)
+	let empty=SesTransportRoot(left: start,right: start,pending: 0,retried: 0)
+	var scan=empty
+	if ses_origin_root(edit scan:, default_path: true, phase: 0, root: b"", path: b"", root_end: true, path_end: true)!=1: return false
+	if ses_origin_root(edit scan:, default_path: false, phase: 0, root: b"", path: b"", root_end: true, path_end: true)!=4: return false
+	if ses_origin_root(edit scan:, default_path: false, phase: 2, root: b"/a", path: b"/a", root_end: true, path_end: true)!=0: return false
+	if ses_origin_root(edit scan:, default_path: false, phase: 1, root: b"/a", path: b"/ab", root_end: true, path_end: true)!=3: return false
+	if ses_origin_root(edit scan:, default_path: false, phase: 1, root: b"/a", path: b"/ab", root_end: true, path_end: true)!=0: return false
+	scan=empty
+	if ses_origin_root(edit scan:, default_path: false, phase: 1, root: b"/a", path: b"/a/b", root_end: true, path_end: true)!=1: return false
+	scan=empty
+	if ses_origin_root(edit scan:, default_path: false, phase: 1, root: b"/ab", path: b"/a", root_end: true, path_end: false)!=2: return false
+	if scan.left.at!=3 or scan.right.at!=2: return false
+	if ses_origin_root(edit scan:, default_path: false, phase: 1, root: b"", path: b"b", root_end: true, path_end: true)!=1: return false
 	var dst: FixedArray[u8,4]=fixed_new()
 	if ses_origin_path(path: b"", edit dst: dst.as_mut_slice())!= -2: return false
 	if ses_origin_path(path: b"a", edit dst: dst.as_mut_slice())!= -2: return false

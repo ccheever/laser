@@ -107,7 +107,7 @@ symbol check. Its assertion is still enabled. No new packages or
 runtimes were installed. The separate observer probe registers an
 in-process module. It does not establish JavaScript compatibility.
 
-## One test with no group call
+## Closed test replayed separately
 
 In origin_tests/closed.rs the case
 each_way_an_edit_went_unsaved_has_its_sentence creates synthetic Ended
@@ -115,6 +115,8 @@ values and invokes cli::not_saved directly. Both Rust programs passed.
 No origin function ran. The commands group owns the CLI formatter and
 there was no commands provider in this checkout. The remaining 18
 cases in the file did reach the group, including its failing child.
+The five CLI inputs now have a separate K replay. The native trace
+still reports the original caller accurately.
 
 ## Repository check under load
 
@@ -199,3 +201,21 @@ The manifest decoder returns a nonnegative size bounded by its output
 or a small negative code. That range does not cross the call in
 Lean's proof. Neither this difference nor the retired array accesses
 show a lost proof on identical source.
+
+## Session join at aa4e82d684
+
+The 16 groups that have sources.order passed the shared record
+exercise. The standard joined library failed native verification.
+The diagnostics from session.lsrk in oracle/joined-all.json include
+
+```text
+LSR0102 duplicate function `ses_host_complete`
+LSR0202 unused import `st_declared` from module `board` (Go/Roc hygiene rule)
+LSR0203 local function `st_declared` shadows an imported function
+```
+
+The duplicates belong to host_edits and hosting, and to archive
+and inspect. The lead has the source locations in NOTES.md.
+No other group's code was edited.
+A separate join omitted hosting and inspect and built the other
+14 groups on both targets. That result is in oracle/joined.json.

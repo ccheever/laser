@@ -10,32 +10,38 @@ and rerun after fixing the scratch timestamps. See BLOCKERS.md.
 
 | Highest evidence | Files | Rust lines | Status |
 | --- | ---: | ---: | --- |
-| 1 | 16 | 3,714 | 15 replayed test modules with 2,662 lines and one partial with 1,052 |
+| 1 | 16 | 3,714 | 16 replayed test modules |
 | 2 | 2 | 1,130 | Both production modules partial |
 | 3 | 0 | 0 | Integration blocked |
 | Total | 18 | 4,844 | No complete production file |
 
 One of the 74 passing Rust cases lives in origin.rs. Of the 73 in the
 16 test files, 72 reached K. Four of those required explicit replay of
-captured children with the same expected failure. The only remaining
-case constructs an Ended for the CLI sentence formatter. That belongs
-to commands. The test rows have native caller evidence. They stay at
-rung 1 because the full libtest programs do not run under all three
-K builds. The source rows claim differential results only for the K
-subset, with 489 new implementation lines.
+captured children with the same expected failure. In closed.rs
+the remaining case calls the CLI directly. Its five Ended inputs
+now run through a K formatter in the oracle. K groups the edits,
+selects the plural and formats the timeout. The comparison checks
+every message in order. Production CLI ownership stays with commands.
+The test rows stay at rung 1 because the full libtest programs do
+not run under all three K builds. The source rows claim differential results only for the K
+subset, with 493 new implementation lines.
 
 ## Checks
 
 * Both Lean targets approved 107 sites with 27 residual each. The
-  nine-group library approved 3,590 with 2,351 residual on both.
+  14-group library approved 4,568 with 2,943 residual on both.
   All 49 shared records passed portable, Wasm and Rust ABI checks.
-* All 93 cases passed optimized, sanitizer, Pilot and wasm32.
+  The 16-group join failed on duplicate names in host_edits and
+  hosting, and in archive and inspect. The smaller join omits
+  hosting and inspect. Both logs are in oracle/joined*.json.
+* All 94 cases passed optimized, sanitizer, Pilot and wasm32.
   Inputs included 74 private rows, 32 drain rows and four guard rows.
-  The linked Rust probes matched the stock rows. One million path
-  and one million document comparisons passed in the native seed loop.
+  The linked Rust probes matched the stock rows. One million generated paths
+  passed normalization and paged root comparison. Another million
+  document comparisons passed in the native seed loop.
   Two million host values matched the Rust decoder, including
   647,390 accepted writers.
-* All 27 named mutations and 24 sampled kmutate faults across eight
+* All 28 named mutations and 27 sampled kmutate faults across 9
   files were caught. All 25 binding omissions and all 25 substituted
   answers were detected. Three live observer
   bypasses and one real data-directory bypass failed as intended.
@@ -61,13 +67,14 @@ K records now own directory traversal, the selected JSON fields
 and the result of parsing and validating an identity. The K launch
 pump chooses how to handle early failures. The fixed restart text
 comes from K at build time. Rust no longer caches the string.
+After the transport update K also chooses destination resolution,
+paged component comparison and the canonical-root retry.
 
 ## Remaining work
 
 A full replacement needs callable K compiler, engine, partition and
 resident providers. The bridge retains Rust objects, registered closure
-payloads, scratch storage and some early failure paths. The CLI-only
-test needs a commands provider. Rerun the full integration in a setting
+payloads, scratch storage and some early failure paths. Rerun the full integration in a setting
 that permits the original /tmp fixtures and lease inspection and has
 the pinned JS tools and workspace runner. See BLOCKERS.md for the
 compiler reduction, host diagnostics and test limitations.
