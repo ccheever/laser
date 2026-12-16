@@ -57,7 +57,12 @@ table visible. The limit is 4,294,967,295 bytes across all directories,
 including 24 bytes per directory plus path bytes and six bytes per row
 plus its key and value. A conservative reservation can refuse earlier.
 Lookup scans sorted rows. A merge copies the directory and can move
-later directories. A full reverse visit is quadratic.
+later directories. A full reverse visit is quadratic. Opening n distinct
+directories in a growing registry also costs O(n²) in total because each
+new path scans all previous identities. In one loaded Linux audit run,
+100,000 open_next calls took 21.2 s in K and 0.60 s in Rust. At 640,000
+calls they took 530.5 s and 6.39 s respectively. Every answer matched.
+These timings describe that workload and host only.
 
 The native implementation also builds **store/api/native/backing.lsrk**
 from the Exact3 examples root with --owner SapiBacking. K owns the arenas,

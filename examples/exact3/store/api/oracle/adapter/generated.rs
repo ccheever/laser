@@ -37,7 +37,7 @@ defaults!(candidate);
 macro_rules! batch {
     ($m:ident) => {{
         use $m::Operation::*;
-        $m::Batch::new([Put(b"k".to_vec(), b"v".to_vec()), Delete(b"d".to_vec())]).unwrap()
+        $m::Batch::new([Put(b"k".to_vec(), b"v".to_vec()), Delete(b"d".to_vec())])
     }};
 }
 fn key(rng: &mut Generator) -> Vec<u8> {
@@ -72,8 +72,8 @@ fn main() {
         format!("{:?}", batch!(original)),
         format!("{:?}", batch!(candidate))
     );
-    let a = batch!(original);
-    let b = batch!(candidate);
+    let a = batch!(original).unwrap();
+    let b = batch!(candidate).unwrap();
     probe!(
         laser_sapi_offsets,
         format!("{a:?} {a:#?} {a:x?} {a:X?}"),
@@ -81,18 +81,18 @@ fn main() {
     );
     probe!(
         laser_sapi_offsets,
-        format!("{:?}", original::Batch::default()),
-        format!("{:?}", candidate::Batch::default())
+        format!("{:?} {a:?}", original::Batch::default()),
+        format!("{:?} {b:?}", candidate::Batch::default())
     );
     probe!(
         laser_sapi_empty,
-        original::EmptyStore.read(b"key").unwrap(),
-        candidate::EmptyStore.read(b"key").unwrap()
+        format!("{:?}", original::EmptyStore.read(b"key")),
+        format!("{:?}", candidate::EmptyStore.read(b"key"))
     );
     probe!(
         laser_sapi_empty,
-        original::EmptyStore.read_many(&[b"key"]).unwrap(),
-        candidate::EmptyStore.read_many(&[b"key"]).unwrap()
+        format!("{:?}", original::EmptyStore.read_many(&[b"key"])),
+        format!("{:?}", candidate::EmptyStore.read_many(&[b"key"]))
     );
     probe!(
         laser_sapi_format,

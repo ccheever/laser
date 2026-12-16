@@ -43,13 +43,13 @@ fn main() {
     );
     probe!(
         laser_sfl_step,
-        original::publish_name(&mut a, &2, &3),
-        candidate::publish_name(&mut b, &2, &3)
+        (original::publish_name(&mut a, &2, &3), a.0.clone()),
+        (candidate::publish_name(&mut b, &2, &3), b.0.clone())
     );
     probe!(
         laser_sfl_step,
-        original::retire_name(&mut a, &3),
-        candidate::retire_name(&mut b, &3)
+        (original::retire_name(&mut a, &3), a.0.clone()),
+        (candidate::retire_name(&mut b, &3), b.0.clone())
     );
     assert_eq!(a.0, b.0);
     probe!(
