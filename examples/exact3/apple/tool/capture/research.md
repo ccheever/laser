@@ -26,3 +26,24 @@ establish a win. No replacement decision without whole-product timings.
 remain in the first Lean build in production order. Rust still selects
 commands. Astra 6.3, Fable and Neon seats are open under the lane's explicit
 ban on reviewers. No new language construct proposed.
+
+[observed] The first standalone run in baseline.json used current_dir
+as the root provider. Rust requests it for every source and K's bridge
+requests it once. The median K/Rust ratio was 0.214, with 17 versus
+27 allocation requests. This mixes provider calls with writer cost.
+Repeat with the same fixed root and retain both results. Rust stays.
+
+[observed] With a fixed root the paired median was 1.189 (95% bootstrap
+interval 1.109 to 1.245). The control was 0.989. The Rust allocator
+recorded 21 requests and 1,403 bytes for K with the bridge, versus
+27 and 2,053 for Rust. The allocator counter also costs time. Neither
+run measures Swift, peak RSS or product compilation.
+
+## Selection and links
+
+[observed] After joining intact declarations from the lead providers,
+1,035 Rust outputs passed all arms. Compare the TSV with the probe added
+as a sibling test to the otherwise unchanged Rust build module. K keeps
+the command mask, selection flags and all text decisions. Rust retains
+provider traversal. Explicit bit grouping and labeled writes dominate
+the extra syntax. The baseline does not time plan projection.

@@ -41,3 +41,33 @@ pub fn at_sharing_emit(captured: bool, c: AtCommands, part: u32, edit dst: Slice
 		if c.share!=0: at_capture_put(edit dst:, edit pos:, s: b"apple/swift/ShareRequest.swift\napple/swift/Share.swift\n")
 		if c.reveal!=0: at_capture_put(edit dst:, edit pos:, s: b"apple/swift/Reveal.swift\n")
 	return
+
+// Accumulate all three facts. A reply anywhere outranks an earlier share.
+@export_abi
+pub fn at_capture_command(seen: u32, name: Slice[u8], argc: u64) -> u32:
+	if name.len==5 and name.eq_at(0,b"share"): return seen|1
+	if name.len==7 and name.eq_at(0,b"openURL"):
+		if argc==1: return seen|2
+		if argc==2: return seen|4
+	return seen
+
+@export_abi
+pub fn at_capture_refusal(seen: u32, canvas, origin: bool) -> u32:
+	if (seen&4)!=0: return 1
+	if not canvas and not origin: return 0
+	if (seen&1)!=0: return 2
+	if (seen&2)!=0: return 3
+	return 0
+
+fn at_capture_message(reason, part: u32, edit dst: Slice[u8], edit pos: i64) -> unit:
+	facets no_gc, fuel
+	if reason==1:
+		if part==0: at_capture_put(edit dst:, edit pos:, s: b"command.openURL.reply")
+		if part==1: at_capture_put(edit dst:, edit pos:, s: b"UIKit cannot report whether openURL(url, id) opened; call openURL(url)")
+	if reason==2:
+		if part==0: at_capture_put(edit dst:, edit pos:, s: b"command.share")
+		if part==1: at_capture_put(edit dst:, edit pos:, s: b"Sharing requires the captured UIKit session")
+	if reason==3:
+		if part==0: at_capture_put(edit dst:, edit pos:, s: b"command.openURL")
+		if part==1: at_capture_put(edit dst:, edit pos:, s: b"openURL requires the captured UIKit session")
+	return

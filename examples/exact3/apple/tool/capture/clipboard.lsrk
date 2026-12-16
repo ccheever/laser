@@ -1,0 +1,62 @@
+// The stamp provider returns selection or its own error before this call.
+@export_abi
+pub fn at_clipboard_select(selected, standalone: bool) -> u32:
+	if not selected: return 0
+	if standalone: return 1
+	return 2
+
+fn at_clipboard_register(prefix: Slice[u8], part: u32, edit dst: Slice[u8], edit pos: i64) -> unit:
+	facets no_gc, fuel
+	if part==0:
+		at_capture_put(edit dst:, edit pos:, s: b"void ")
+		at_capture_put(edit dst:, edit pos:, s: prefix)
+		at_capture_put(edit dst:, edit pos:, s: b"take_clipboard(void *, void *, void (*)(void *, const uint8_t *, size_t));\n")
+	if part==1:
+		at_capture_put(edit dst:, edit pos:, s: b"let takeClipboardWrites = ")
+		at_capture_put(edit dst:, edit pos:, s: prefix)
+		at_capture_put(edit dst:, edit pos:, s: b"take_clipboard\n")
+	if part==2: at_capture_put(edit dst:, edit pos:, s: b"apple/clipboard/ClipboardCommands.swift\n")
+	return
+
+// Synchronous provider steps. Stop at the first failed completion.
+// 1 schema, 2 write, 3 cache, 4 runtime, 5 SDK, 6 adapter, 7/8 publish.
+@export_abi
+pub fn at_clipboard_attach(previous: u32, reuse, ok: bool) -> u32:
+	if not ok: return 0
+	if previous==0: return 1
+	if previous==1: return 2
+	if previous==2 and reuse: return 3
+	if previous==2 or previous==3: return 4
+	if previous==4 and reuse: return 5
+	if previous==4 or previous==5: return 6
+	if previous==6:
+		if reuse: return 8
+		return 7
+	return 0
+
+// A directive is a literal argument, a base-path-relative argument
+// (root, build or SDK directory), or a whole loan from the provider.
+// Substitution is one level deep so SDK paths and cache flags are opaque.
+fn at_capture_clipboard_recipe(step: u32, reuse: bool, edit dst: Slice[u8], edit pos: i64) -> unit:
+	facets no_gc, fuel
+	if step==1: at_capture_put(edit dst:, edit pos:, s: b"core\nExactModules\n")
+	if step==2: at_capture_put(edit dst:, edit pos:, s: b"ExactClipboardCore.swift")
+	if step==5: at_capture_put(edit dst:, edit pos:, s: b"ExactClipboardAdapter")
+	if step==4 or step==6:
+		at_capture_put(edit dst:, edit pos:, s: b"swiftc\n-parse-as-library\n-Osize\n-whole-module-optimization\n-swift-version\n6\n-module-name\n")
+		if step==4:
+			at_capture_put(edit dst:, edit pos:, s: b"ExactModules\n")
+		else:
+			at_capture_put(edit dst:, edit pos:, s: b"ExactClipboardAdapter\n")
+		at_capture_put(edit dst:, edit pos:, s: b"-sdk\n$sdk\n-target\n$triple\n-I\n$root/modules/packages/clipboard/swift/include\n-I\n$build\n-emit-library\n-static\n-emit-module\n-emit-module-path\n")
+		if step==4:
+			at_capture_put(edit dst:, edit pos:, s: b"$build/ExactModules.swiftmodule\n$flags\n")
+			if reuse: at_capture_put(edit dst:, edit pos:, s: b"-enable-library-evolution\n-emit-module-interface-path\n$build/ExactModules.swiftinterface\n")
+			at_capture_put(edit dst:, edit pos:, s: b"$root/modules/apple-runtime/ExactModules.swift\n-o\n$build/libExactModules.a\n")
+		else:
+			at_capture_put(edit dst:, edit pos:, s: b"$module/ExactClipboardAdapter.swiftmodule\n$flags\n$build/ExactClipboardCore.swift\n$root/modules/packages/clipboard/swift/ExactClipboard.swift\n-o\n$build/libExactClipboardAdapter.a\n")
+	if step==7 or step==8:
+		at_capture_put(edit dst:, edit pos:, s: b"-I\n$root/modules/packages/clipboard/swift/include\n")
+		if step==8: at_capture_put(edit dst:, edit pos:, s: b"$link\n")
+		at_capture_put(edit dst:, edit pos:, s: b"-L\n$build\n-lExactClipboardAdapter\n-lExactModules\n")
+	return

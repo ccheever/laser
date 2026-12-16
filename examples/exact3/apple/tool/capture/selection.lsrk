@@ -1,0 +1,75 @@
+// Low bits are clock, scroll, companion, dialogs. The remaining bits
+// in the projection are share, alerts, hrefs, five native kinds, native
+// views and refresh. A present capture may have neither capability.
+@export_abi
+pub fn at_captured_inputs_for_plan(facts: u32, events: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var shown=(facts&16376)!=0
+	for i in 0..<events.len:
+		let e=events[i]
+		if e<=2 or (e>=5 and e<=8) or e==32 or e==37 or at_is_gesture_commit(e):
+			shown=true
+			break
+	if shown: return 5|((facts&1)<<1)
+	if (facts&7)==0: return 0
+	return 1|((facts&1)<<1)
+
+@export_abi
+pub fn at_capture_plan_inputs(flags: u32, nodes, bindings, events: Slice[u8], derives: Slice[u32], pool, spans, text: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var facts=flags
+	if at_selection_alerts(bindings:, pool:, spans:, text:): facts=facts|32
+	if at_selection_hrefs(bindings:): facts=facts|64
+	if at_selection_native(nodes:, bindings:, derives:, pool:, spans:, text:, name: b"Field"): facts=facts|128
+	if at_selection_native(nodes:, bindings:, derives:, pool:, spans:, text:, name: b"Range"): facts=facts|256
+	if at_selection_native(nodes:, bindings:, derives:, pool:, spans:, text:, name: b"Switch"): facts=facts|512
+	if at_selection_native(nodes:, bindings:, derives:, pool:, spans:, text:, name: b"Date"): facts=facts|1024
+	if at_selection_native(nodes:, bindings:, derives:, pool:, spans:, text:, name: b"Time"): facts=facts|2048
+	return at_captured_inputs_for_plan(facts:, events:)
+
+@export_abi
+pub fn at_capture_dialogs(canvas, resident, companion, commands, guards: bool) -> u32:
+	if canvas or not (resident or commands or guards): return 0
+	var result: u32=1
+	if commands or resident: result=result|2
+	if guards or resident: result=result|4
+	if companion: result=result|8
+	if resident: result=result|16
+	return result
+
+@export_abi
+pub fn at_capture_events(nodes, events: Slice[u8], fields, all_events, other_native: bool) -> u32:
+	facets no_gc, fuel
+	if fields and (all_events or at_selection_field_handles(nodes:, events:, event: 3) or at_selection_field_handles(nodes:, events:, event: 4)): return 3
+	if other_native: return 2
+	return 0
+
+// inspector, window, search, field, worker, canvas, detail
+@export_abi
+pub fn at_capture_search(flags: u32) -> u32:
+	var result: u32=0
+	if (flags&3)==3: result=1
+	if (flags&62)==14:
+		result=result|2
+		if (flags&64)!=0: result=result|4
+	return result
+
+// Carry one pending -D across argument boundaries. Every argument can
+// start a new pair even if it finished the previous one.
+@export_abi
+pub fn at_capture_define(state: u32, arg: Slice[u8]) -> u32:
+	let prev=state&3
+	if arg.len==2 and arg.eq_at(0,b"-D"): return prev|4
+	if (state&4)!=0:
+		if arg.len==5 and arg.eq_at(0,b"CLOCK"): return prev|1
+		if arg.len==14 and arg.eq_at(0,b"CAPTURED_CLOCK"): return prev|2
+	return prev
+
+@export_abi
+pub fn at_capture_clock(clock: bool, capture, defines: u32, archive: Slice[u8]) -> bool:
+	if clock!=((defines&1)!=0) or clock!=((defines&2)!=0): return false
+	if capture!=0 and clock!=((capture&2)!=0): return false
+	if archive.len==13 and archive.eq_at(0,b"image_reports"): return true
+	if archive.len==6 and (archive.eq_at(0,b"images") or archive.eq_at(0,b"inputs")): return clock
+	if archive.len==7 and archive.eq_at(0,b"vectors"): return clock
+	return not clock

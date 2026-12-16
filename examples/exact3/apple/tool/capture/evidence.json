@@ -5,11 +5,11 @@
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "native": {
     "command": "laser build capture.lsrk --release --lean --static-lib libcapture.a --emit-abi abi",
-    "approved": 29,
-    "residual": 4
+    "approved": 371,
+    "residual": 103
   },
   "replay": {
     "command": "laser test replay.lsrk --json --native-timeout-ms 3600000",
-    "passed": 198
+    "passed": 1035
   }
 }
