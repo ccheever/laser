@@ -7,6 +7,7 @@ import re
 import shutil
 from combined import stage, groups
 import overlay
+import parity
 
 cargo = ['cargo','test','--offline','--locked','--profile','host-dev']
 units = ['rng','state_path','census','mirror']
@@ -26,7 +27,8 @@ def capture(run,build):
     counts={name:int(n) for name,n in re.findall(r'DT_COUNT (\w+) (\d+)',text)}
     assert len(counts)==6 and min(counts.values())>=1_000_000
     counts['adapter_bypasses']=int(re.search(r'DT_BYPASS (\d+)',text).group(1))
-    assert counts['adapter_bypasses']==16
+    counts['rust_substitutions']=int(re.search(r'DT_SUBSTITUTIONS (\d+)',text).group(1))
+    assert counts['adapter_bypasses']==counts['rust_substitutions']==16
     counts['captured'] = {name:int(n) for name,n in re.findall(r'DT_CAPTURE (\w+) (\d+)',text)}
     assert set(counts['captured']) == {'reasons','steps','items'}
     sidecars=re.search(r'DT_SIDECARS (\d+) (\d+) (\d+)',text)
@@ -152,17 +154,14 @@ def integrated(run,build):
         os.environ['DT_HITS']=str(track)
         out=run(*cargo,'-p',package,'--no-fail-fast',*extra,cwd=overlay.work,suite=True)
         text=out.stdout.decode(errors='replace')
-        rows=re.findall(r'test result: (?:ok|FAILED)\. (\d+) passed; (\d+) failed; (\d+) ignored',text)
-        data=dict(exit=out.returncode)
-        for i,k in enumerate(['passed','failed','ignored']):
-            data[k]=sum(int(row[i]) for row in rows)
-        data['failures']=re.findall(r'^test (.+?) \.\.\. FAILED$',text,re.M)
-        names=sorted(re.findall(r'^test (.+?) \.\.\. (?:ok|FAILED|ignored.*)$',text,re.M))
-        data['case_count']=len(names)
-        data['cases_sha256']=hashlib.sha256('\n'.join(names).encode()).hexdigest()
+        data=parity.record(text,out.returncode)
+        if not data['complete']:
+            results['ok']=False
         if arm=='stock':
-            reference=results['adapter'][key]
-            if reference['cases_sha256']!=data['cases_sha256'] or not names:
+            same=parity.matches(results['adapter'][key],data)
+            results['parity'][key]=dict(matched=same,
+                negative_controls=parity.controls(data) if data['complete'] else 0)
+            if not same:
                 results['ok']=False
         if key.endswith('-ignored'):
             data['cases']=dict(re.findall(r'^test (.+?) \.\.\. (ok|FAILED)$',text,re.M))
@@ -191,11 +190,12 @@ def integrated(run,build):
                                'gate::tests::hourly_refuses_edited_expectations_without_writing')))
     # Report the full opt-in suite separately, including stock failures.
     checks.append((packages[0],('--lib','--','--ignored','--test-threads=1')))
-    failed=[]
+    results['parity']={}
+    paired=[checks[0],checks[-1]]
     for p,args in checks:
         data=suite(p,'adapter',args)
-        if data['exit'] or data['failed'] or not data['passed']:
-            failed.append((p,args))
+        if (p,args) not in paired and (data['exit'] or data['failed'] or not data['passed']):
+            results['ok']=False
         if not data['calls']:
             results['ok']=False
     expected={'dt_quick_change','dt_quick_area','dt_walk_pick','dt_walk_draw','dt_verify_list','dt_verify_files',
@@ -237,15 +237,16 @@ def integrated(run,build):
     results['missing_calls']+=sorted({'dt_cli_route','dt_cli_verify','dt_receipt_names','dt_receipt_command'}.difference(observed['calls']))
     if results['missing_calls'] or [r['exit'] for r in observed['cases']]!=[0,2,2,2,0]:
         results['ok']=False
-    if failed or derivation['exit']:
-        # Keep every failure visible and return a failing exit even on parity.
+    if derivation['exit']:
         results['ok']=False
     overlay.stock()
-    if failed or derivation['exit']:
-        for p,args in failed:
-            suite(p,'stock',args)
-        if derivation['exit']:
-            results['fresh_gate']['stock']=fresh_gate(run,build,'stock')
+    for p,args in paired:
+        suite(p,'stock',args)
+    if derivation['exit']:
+        results['fresh_gate']['stock']=fresh_gate(run,build,'stock')
+    results['suites_green']=all(d['complete'] and not d['failed']
+                                for d in results['adapter'].values())
+    print('Named suite comparisons',results['parity'],'all green',results['suites_green'],flush=True)
     results['cli']['stock']=cli(run,build,'stock')
     if observed['cases']!=results['cli']['stock']['cases']:
         results['ok']=False

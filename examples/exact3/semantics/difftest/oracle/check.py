@@ -170,9 +170,10 @@ def main():
         target=Path('../..')/path.relative_to('vendor')
         if path.parent.name=='base':
             latest=max(p for p in Path('../../base/snapshot').iterdir() if p.name.isdigit())
-            print(path,'snapshot',latest.name)
-            assert Path('vendor/base/SNAPSHOT').read_text().strip()==latest.name
             target=latest/path.name
+            assert target.read_bytes()==path.read_bytes(),(path,latest.name)
+            print(path,'snapshot',latest.name)
+            evidence.setdefault('base',{})[path.name]=latest.name
         assert target.read_bytes()==path.read_bytes(),path
     evidence['checked_provider']=proof.probe(run,build/'proof')
     print('Contract provider',evidence['checked_provider'],flush=True)

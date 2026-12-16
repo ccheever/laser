@@ -111,13 +111,24 @@ def reference(run,work,src,dest,info):
     for name,args,ret in re.findall(r'pub fn dt_gen_(\w+)\(([^)]*)\) -> ([^\n{]+) \{',abi):
         values=', '.join(v.split(':')[0].strip() for v in args.split(','))
         default='false' if 'bool' in ret else '0'
-        calls.append(f'pub fn dt_gen_{name}({args}) -> {ret} {{if super::skip("{name}") {{return Ok({default})}} k::dt_gen_{name}({values})}}')
+        calls.append(f"""pub fn dt_gen_{name}({args}) -> {ret} {{
+            if super::selected("{name}") {{
+                if super::replace() {{
+                    let _answer=k::dt_gen_{name}({values})?;
+                    eprintln!("changed dt_gen_{name}");
+                }}
+                return Ok({default});
+            }}
+            k::dt_gen_{name}({values})
+        }}""")
         faults.append(name)
     assert len(faults)==12
     (work/'dt_ffi.rs').write_text('\n'.join(calls))
     run('rustc','--cfg','test','--edition=2021','-O',work/'main.rs','-L',work,'-l','static=unit','-o',work/'ref')
     for fault in faults:
         run(work/'ref',fault,reject=b'assertion `left == right` failed')
+        run(work/'ref',fault,'reply',reject=b'assertion `left == right` failed',witness=('changed dt_gen_'+fault).encode())
+    info['reply_controls']=faults
     out=run(work/'ref')
     first,out=out.split(b'\n',1)
     info['comparisons']=dict(zip(['programs','choices','names','read_sequences','navigation'],map(int,first.split())))

@@ -51,3 +51,15 @@ with the command below.
 ```bash
 kmutate generate/nav.lsrk --root . --run './generate/check.sh mutate' --max 40 --timeout 90
 ```
+
+The reference builds one proxy per generator binding from the generated
+ABI. It requires two distinct failures for each of the twelve bindings.
+One returns early. The other waits for K to complete, changes its answer
+and emits the binding name. Both must fail a comparison with the pinned
+generator. The read and output buffers now cap doubled lengths at the
+binding maximum, including when a prior allocation has excess capacity.
+
+The mutation table records a run at compiler 3214567e49a7c269f30b969994aa3e2fde1541a2.
+Commit dbf1dcf39fdffff68b8c2ebbbcbb2a43db7fb813 contains the K source,
+replays, saved vectors and vendor files for that run. No check reuses
+a mutation count from this table.

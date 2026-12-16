@@ -7,7 +7,8 @@ fn text(mut fill: impl FnMut(&mut [u8]) -> u32) -> String {
     loop {
         let n = fill(&mut dst);
         if n == u32::MAX {
-            dst.resize(dst.len()*2,0);
+            assert!(dst.len() < u32::MAX as usize);
+            dst.resize(dst.len().saturating_mul(2).min(u32::MAX as usize),0);
             continue;
         }
         dst.truncate(n as usize);
