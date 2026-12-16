@@ -230,6 +230,7 @@ def pack():
     folder=data/'intl-pack/examples'
     folder.mkdir()
     shutil.copy('oracle/pack/render.rs',folder)
+    shutil.copytree('oracle/pack/render_parts',folder/'render_parts',copy_function=shutil.copy)
     db=database()
     evidence['tzdata']=dict(version='0.10.4',names=int.from_bytes(db[:4],'little'),
                              sha256=hashlib.sha256(db).hexdigest())
