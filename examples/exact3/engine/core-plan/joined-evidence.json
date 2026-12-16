@@ -407,6 +407,116 @@
       "exit": 0
     },
     {
+      "step": "demands_tests",
+      "command": "$LASER test demands_tests.lsrk --json --native-timeout-ms 3600000",
+      "exit": 0,
+      "passed": 2,
+      "tests": 2,
+      "test_report_version": 2
+    },
+    {
+      "step": "demands_tests_wasm",
+      "command": "$LASER build demands_tests.lsrk --release --lean --target=wasm32 -o demands_tests.wasm",
+      "exit": 0,
+      "lean_approved": 2607,
+      "lean_residual": 1627
+    },
+    {
+      "step": "demands_tests_node",
+      "command": "node $BUILD/schema/wasm.js demands_tests.wasm --suite demands_tests.lsrk 2",
+      "exit": 0,
+      "passed": 2,
+      "tests": 2
+    },
+    {
+      "step": "derives_tests",
+      "command": "$LASER test derives_tests.lsrk --json --native-timeout-ms 3600000",
+      "exit": 0,
+      "passed": 2,
+      "tests": 2,
+      "test_report_version": 2
+    },
+    {
+      "step": "derives_tests_wasm",
+      "command": "$LASER build derives_tests.lsrk --release --lean --target=wasm32 -o derives_tests.wasm",
+      "exit": 0,
+      "lean_approved": 11,
+      "lean_residual": 3
+    },
+    {
+      "step": "derives_tests_node",
+      "command": "node $BUILD/schema/wasm.js derives_tests.wasm --suite derives_tests.lsrk 2",
+      "exit": 0,
+      "passed": 2,
+      "tests": 2
+    },
+    {
+      "step": "destinations_tests",
+      "command": "$LASER test destinations_tests.lsrk --json --native-timeout-ms 3600000",
+      "exit": 0,
+      "passed": 2,
+      "tests": 2,
+      "test_report_version": 2
+    },
+    {
+      "step": "destinations_tests_wasm",
+      "command": "$LASER build destinations_tests.lsrk --release --lean --target=wasm32 -o destinations_tests.wasm",
+      "exit": 0,
+      "lean_approved": 26,
+      "lean_residual": 6
+    },
+    {
+      "step": "destinations_tests_node",
+      "command": "node $BUILD/schema/wasm.js destinations_tests.wasm --suite destinations_tests.lsrk 2",
+      "exit": 0,
+      "passed": 2,
+      "tests": 2
+    },
+    {
+      "step": "guards_tests",
+      "command": "$LASER test guards_tests.lsrk --json --native-timeout-ms 3600000",
+      "exit": 0,
+      "passed": 3,
+      "tests": 3,
+      "test_report_version": 2
+    },
+    {
+      "step": "guards_tests_wasm",
+      "command": "$LASER build guards_tests.lsrk --release --lean --target=wasm32 -o guards_tests.wasm",
+      "exit": 0,
+      "lean_approved": 32,
+      "lean_residual": 19
+    },
+    {
+      "step": "guards_tests_node",
+      "command": "node $BUILD/schema/wasm.js guards_tests.wasm --suite guards_tests.lsrk 3",
+      "exit": 0,
+      "passed": 3,
+      "tests": 3
+    },
+    {
+      "step": "hooks_tests",
+      "command": "$LASER test hooks_tests.lsrk --json --native-timeout-ms 3600000",
+      "exit": 0,
+      "passed": 3,
+      "tests": 3,
+      "test_report_version": 2
+    },
+    {
+      "step": "hooks_tests_wasm",
+      "command": "$LASER build hooks_tests.lsrk --release --lean --target=wasm32 -o hooks_tests.wasm",
+      "exit": 0,
+      "lean_approved": 31,
+      "lean_residual": 1
+    },
+    {
+      "step": "hooks_tests_node",
+      "command": "node $BUILD/schema/wasm.js hooks_tests.wasm --suite hooks_tests.lsrk 3",
+      "exit": 0,
+      "passed": 3,
+      "tests": 3
+    },
+    {
       "step": "image_tests",
       "command": "$LASER test image_tests.lsrk --json --native-timeout-ms 3600000",
       "exit": 0,
@@ -427,6 +537,28 @@
       "exit": 0,
       "passed": 2,
       "tests": 2
+    },
+    {
+      "step": "index_views_tests",
+      "command": "$LASER test index_views_tests.lsrk --json --native-timeout-ms 3600000",
+      "exit": 0,
+      "passed": 3,
+      "tests": 3,
+      "test_report_version": 2
+    },
+    {
+      "step": "index_views_tests_wasm",
+      "command": "$LASER build index_views_tests.lsrk --release --lean --target=wasm32 -o index_views_tests.wasm",
+      "exit": 0,
+      "lean_approved": 22,
+      "lean_residual": 21
+    },
+    {
+      "step": "index_views_tests_node",
+      "command": "node $BUILD/schema/wasm.js index_views_tests.wasm --suite index_views_tests.lsrk 3",
+      "exit": 0,
+      "passed": 3,
+      "tests": 3
     },
     {
       "step": "intents_tests",
@@ -567,23 +699,23 @@
       "step": "refusals_tests",
       "command": "$LASER test refusals_tests.lsrk --json --native-timeout-ms 3600000",
       "exit": 0,
-      "passed": 3,
-      "tests": 3,
+      "passed": 4,
+      "tests": 4,
       "test_report_version": 2
     },
     {
       "step": "refusals_tests_wasm",
       "command": "$LASER build refusals_tests.lsrk --release --lean --target=wasm32 -o refusals_tests.wasm",
       "exit": 0,
-      "lean_approved": 51,
-      "lean_residual": 45
+      "lean_approved": 55,
+      "lean_residual": 47
     },
     {
       "step": "refusals_tests_node",
-      "command": "node $BUILD/schema/wasm.js refusals_tests.wasm --suite refusals_tests.lsrk 3",
+      "command": "node $BUILD/schema/wasm.js refusals_tests.wasm --suite refusals_tests.lsrk 4",
       "exit": 0,
-      "passed": 3,
-      "tests": 3
+      "passed": 4,
+      "tests": 4
     },
     {
       "step": "refusals_tests_contract",
@@ -645,6 +777,50 @@
       "exit": 0
     },
     {
+      "step": "step_eval_tests",
+      "command": "$LASER test step_eval_tests.lsrk --json --native-timeout-ms 3600000",
+      "exit": 0,
+      "passed": 1,
+      "tests": 1,
+      "test_report_version": 2
+    },
+    {
+      "step": "step_eval_tests_wasm",
+      "command": "$LASER build step_eval_tests.lsrk --release --lean --target=wasm32 -o step_eval_tests.wasm",
+      "exit": 0,
+      "lean_approved": 2527,
+      "lean_residual": 1573
+    },
+    {
+      "step": "step_eval_tests_node",
+      "command": "node $BUILD/schema/wasm.js step_eval_tests.wasm --suite step_eval_tests.lsrk 1",
+      "exit": 0,
+      "passed": 1,
+      "tests": 1
+    },
+    {
+      "step": "steps_tests",
+      "command": "$LASER test steps_tests.lsrk --json --native-timeout-ms 3600000",
+      "exit": 0,
+      "passed": 3,
+      "tests": 3,
+      "test_report_version": 2
+    },
+    {
+      "step": "steps_tests_wasm",
+      "command": "$LASER build steps_tests.lsrk --release --lean --target=wasm32 -o steps_tests.wasm",
+      "exit": 0,
+      "lean_approved": 38,
+      "lean_residual": 13
+    },
+    {
+      "step": "steps_tests_node",
+      "command": "node $BUILD/schema/wasm.js steps_tests.wasm --suite steps_tests.lsrk 3",
+      "exit": 0,
+      "passed": 3,
+      "tests": 3
+    },
+    {
       "step": "timer_tests",
       "command": "$LASER test timer_tests.lsrk --json --native-timeout-ms 3600000",
       "exit": 0,
@@ -670,6 +846,28 @@
       "step": "timer_tests_contract",
       "command": "node timer_contract.js timer_tests.wasm",
       "exit": 0
+    },
+    {
+      "step": "value_loans_tests",
+      "command": "$LASER test value_loans_tests.lsrk --json --native-timeout-ms 3600000",
+      "exit": 0,
+      "passed": 2,
+      "tests": 2,
+      "test_report_version": 2
+    },
+    {
+      "step": "value_loans_tests_wasm",
+      "command": "$LASER build value_loans_tests.lsrk --release --lean --target=wasm32 -o value_loans_tests.wasm",
+      "exit": 0,
+      "lean_approved": 493,
+      "lean_residual": 195
+    },
+    {
+      "step": "value_loans_tests_node",
+      "command": "node $BUILD/schema/wasm.js value_loans_tests.wasm --suite value_loans_tests.lsrk 2",
+      "exit": 0,
+      "passed": 2,
+      "tests": 2
     },
     {
       "step": "writes_tests",
@@ -716,16 +914,16 @@
         "rows",
         "session"
       ],
-      "sha256": "e7e848a0e456a51401142b4e71a32d778a469db00d19e7443bf28bc95965e6bd",
-      "lean_approved": 9705,
-      "lean_residual": 7188
+      "sha256": "c673630f1b30444f8be28228dc91e6e8971c75694a4db9ba31e7ac2999a717a9",
+      "lean_approved": 9727,
+      "lean_residual": 7203
     },
     {
       "step": "library",
       "command": "$LASER build joined.lsrk --release --lean --emit-abi lib --static-lib lib/libplan.a",
       "exit": 0,
-      "lean_approved": 9705,
-      "lean_residual": 7188
+      "lean_approved": 9727,
+      "lean_residual": 7203
     },
     {
       "step": "regions",

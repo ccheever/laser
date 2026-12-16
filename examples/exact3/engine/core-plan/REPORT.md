@@ -13,7 +13,7 @@ join. A mutable arena loan across ordinary modules now works. See BLOCKERS.md.
 All 115 paths remain in their original groups. The lead keeps session
 with 3,674 production K lines. The index handoff preserves 1,770
 production K lines in place. All 21 other groups are open and every
-group is ready. Shared modules contain 1,845 production lines.
+group is ready. Shared modules contain 2,188 production lines.
 Ten collaborator directories have landed through 03cc742837. The
 lead answered their notes without changing the shared layout. All
 499 vendored K files and three bridge files match upstream. All
@@ -1594,3 +1594,30 @@ reached the original census failure. Stock exact-core-cost passed
 25 cases with six ignored. The native adapter run is in progress.
 The next session change preserves the full resource id in the
 action demand map.
+
+## Full-width resource demand and shared read loans
+
+The isolated stock retry passed 457 cases and failed only the
+pinned census. It generated SHA-256
+7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904.
+The first native overlay failed to compile both packages with
+`couldn't find file engine/core-plan/src/state_bridge.rs`. Commit
+3b47be2a68 fixes the include location. All 12 bridge includes resolve.
+The following build found `error[E0425]: cannot find function unpack
+in this scope` at state/port.rs:80. Modal reads now use cp_view_copy.
+The package rerun remains pending. No new rung 3 credit.
+
+The 8c9ede7859 snapshot passed 96/96 combined checks covering 12
+groups, five native owners, final link and 65 shared tests on each
+target. The joined source certified 9,727/16,930 sites. See
+joined-evidence.json. The demand map passed two tests per target
+and the native session owner matched one million generated batches
+per resource width including 2,795,084 narrow duplicates. All 25 tag
+pairs also ran on the wide-boundary fixture. The session replay
+reached 12,521 default and 90 AppKit records and passed 419/419 on
+native and wasm32. After the snapshot, saved pane, queue cursor and
+kept payload tests each passed 2/2 on both targets. Session replay
+with the queue views passed 419/419 each, with 7,465/10,220 wasm
+sites certified. The provider still owns typed host projections,
+lazy calls and the actual rendered instances. The next session
+work is pre-settlement dispatch and prepared candidate storage.
