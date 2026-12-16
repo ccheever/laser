@@ -164,5 +164,7 @@ pub fn prebuild_resident() -> Result<()> {
         ('two_contacts: !contact_surfaces.is_empty()', 'two_contacts: app_worlds.has_contacts()')]:
         assert text.count(original)==1, original
         text=text.replace(original,updated)
+    replace('vectors = vector_data.is_some();','let ((mut header, mut registry), router)',
+        (Path(__file__).parent/'lattice.rs').read_text())
     import session
     path.write_text(session.install(text))
