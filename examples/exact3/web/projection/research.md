@@ -347,3 +347,22 @@ The Node 24.18.0 repository wrapper timed out twice after 61.45 and
 60.43 seconds. The four underlying commands passed separately, covering
 seven budget categories, 22 tests, issue format and 337 LLP documents
 with 2,371 references in 66,348 files. No timeout was relaxed.
+
+### Mixed rerun
+
+The full mixed rerun after 0eb05a91d4 passed all four additional
+viewport cases. Both required cases called web_projection_painted.
+The other two cases still ran. The assigned web cases had 30 passes,
+3 failures and 6 ignored tests. Five browser cases were filtered. The
+dependent recorded 86 passes, 5 failures and 21 ignored tests. The
+trace counted 22 root-batch tests using escape, 9 using local link
+selection, and 46 dependent tests using escape. The initial Update 7
+Bun timeout did not recur. The other eight failures match the stock
+outputs in oracle. The mixed command exits 1 and evidence.json remains
+false. No case was removed and no byte or source limits were edited.
+
+The lead's latest committed plan view, nodes and active sources were
+used at aa4e82d684. The refreshed nodes graph hash begins 9848b981aef3.
+Each coverage row's line count was checked against its pinned Rust file.
+Projection stays partial at rung 1. No test file is promoted solely
+because the builder reached an individual K function.

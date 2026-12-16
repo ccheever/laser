@@ -17,19 +17,21 @@
       "$LASER build $TMPDIR/projection.lsrk --release --lean --target=wasm32 -o $TMPDIR/projection.wasm"
     ],
     "base": "007",
-    "nodes_sha256": "54d772a0a6cbe27adb07c9d4530295ce8b8d23eac40f605b46e7af78e22e8901",
+    "nodes_sha256": "9848b981aef37dc950f0f8f10345e7dd229afbb1ff0e3a5061f5eee59b70099b",
+    "plan_view_sha256": "ef9a8b5585188a58706e42d5c356bcf254a8efe5367cc969e36453fa05732176",
+    "active_sha256": "3d3000b784f91282488e3f888f79f658766006002f3e035f22fefb940f32628d",
     "slider_bytes": 1183,
     "control_cases": 768,
     "route_cases": 810,
     "vectors": 92,
     "sha256": "523bf3dfb74c528f90c2155f70c7d6f338a5607eccd04af8eaae096ebbeaa65d",
     "native64": {
-      "approved": 221,
-      "residual": 106
+      "approved": 286,
+      "residual": 201
     },
     "wasm32": {
-      "approved": 221,
-      "residual": 106
+      "approved": 286,
+      "residual": 201
     }
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
@@ -37,30 +39,43 @@
     "commands": [
       "rustc -O --edition=2021 oracle/compare.rs -L $TMPDIR -lstatic=projection -o $TMPDIR/compare",
       "$TMPDIR/compare",
+      "rustc --edition=2021 $TMPDIR/detect.rs -L $TMPDIR -lstatic=projection -o $TMPDIR/detect",
+      "$TMPDIR/detect",
       "node oracle/wasm.mjs $TMPDIR/projection.wasm",
-      "$LASER test $TMPDIR/replay.lsrk --json",
-      "$LASER test $TMPDIR/seeded.lsrk --json"
+      "$LASER test $TMPDIR/replay.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $TMPDIR/seeded.lsrk --native-timeout-ms 3600000 --json"
     ],
     "generated_per_writer": 1000000,
+    "bypass_refusals": [
+      "skip_escape",
+      "skip_record_region_link",
+      "skip_painted",
+      "replace_escape",
+      "replace_record_region_link",
+      "replace_painted"
+    ],
     "wasm_calls": 316,
-    "passed": 29,
+    "passed": 64,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
+    "test_report_version": 2,
     "mutation_witnesses": [
       "test_web_projection_control_cut",
       "test_web_projection_controls",
       "test_web_projection_decisions",
       "test_web_projection_local_href",
       "test_web_projection_nested",
+      "test_web_projection_painted",
       "test_web_projection_route_rows",
       "test_web_projection_seed_amp",
       "test_web_projection_seed_path",
       "test_web_projection_seed_reset",
       "test_web_projection_shift",
-      "test_web_projection_tail"
+      "test_web_projection_tail",
+      "test_web_projection_waves"
     ]
   },
   "ok": false,
@@ -69,9 +84,16 @@
       "rustc --version",
       "cargo build --offline --locked -p exact-static-web --manifest-path $RUST_TREE/Cargo.toml --message-format=json",
       "rustc --edition=2021 oracle/stock.rs @$TMPDIR/stock.args --extern exact_static_web=$CARGO_TARGET_DIR/debug/libexact_static_web.rlib -L $TMPDIR -lstatic=projection -o $TMPDIR/stock",
-      "$TMPDIR/stock"
+      "$TMPDIR/stock",
+      "rustc -O --edition=2021 oracle/painted.rs @$TMPDIR/stock.args --extern exact_plan=$CARGO_TARGET_DIR/debug/build/exact-plan/68b29ce740a1d51e/out/libexact_plan-68b29ce740a1d51e.rlib -L $TMPDIR -lstatic=projection -o $TMPDIR/painted",
+      "$TMPDIR/painted vectors",
+      "node oracle/painted.mjs $TMPDIR/projection.wasm $TMPDIR/painted.jsonl",
+      "$TMPDIR/painted"
     ],
     "published_titles": 4,
+    "painted_vectors": 32,
+    "painted_wasm": 96,
+    "painted_native": 1000000,
     "ok": true
   },
   "rung3": {
@@ -82,6 +104,7 @@
       "rustc --version",
       "rustc --edition=2021 --crate-name web_projection_adapter --crate-type=rlib -O -L native=$TMPDIR -lstatic=projection oracle/adapter/observed.rs -o $TMPDIR/libweb_projection_adapter.rlib",
       "cargo test --offline --locked --no-fail-fast -p exact-static-web --test root --test root-full --test root-multi --test scope_publications",
+      "cargo test --offline --locked --no-fail-fast -p exact-static-web --test viewport -- --exact viewport_pointer_css_ignores_unread_topology viewport_without_reads_has_no_helper_or_listener viewport_gate_without_facts_keeps_the_guard_bytes viewport_select_classes_can_omit_each_others_styles",
       "cargo test --offline --locked --no-fail-fast -p exact-web-routes-check",
       "cargo test --offline --locked --no-fail-fast -p exact-static-web --lib admission::hatch_plan_tests::",
       "cargo test --offline --locked --no-fail-fast -p exact-static-web --test browser_fixture -- --exact byte_ratchets_bound_the_delivered_closure seeded_script_free_document seeded_delivered_bytes seeded_exact_render_admission counter_engine_steps counter_closure_ratchet"
@@ -92,9 +115,14 @@
       "ignored": 6
     },
     "dependent": {
-      "passed": 85,
-      "failed": 6,
+      "passed": 86,
+      "failed": 5,
       "ignored": 21
+    },
+    "viewport": {
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
     },
     "mixed_ok": false
   }
