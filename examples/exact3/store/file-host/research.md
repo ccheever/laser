@@ -1070,3 +1070,48 @@ identity. The first repository check also printed
 `LLP references and metadata: spawnSync python3 ETIMEDOUT`.
 The standalone validator passed and the unchanged gate completed in
 26.31 seconds on retry.
+
+## Rechecking under 3214567e
+
+The original group runners already called laser test on a single file
+and required a successful exit, ok, the expected count and all three
+arms. The new entry check reads version 2 results and requires every
+named file to complete in order. All 1,773 cases across the twelve
+positive replay files passed in one invocation. The parameterized
+private guest helper formerly called test_record is now probe_receipt
+so the new compiler recognizes only the zero-argument test entries.
+
+All twelve independent checks were repeated under 3214567e. The
+separate overlay also rebuilt under this pin and recorded all 86
+additional bindings. Among them, the successful first calls per test
+thread for retirement_step, retirement_event and retirement_at numbered
+58, 349 and 7 respectively. The same test may exercise several
+bindings. The negative controls in checks/retire.py demonstrate
+that suppressing the calls or discarding the answers changes behavior.
+
+The previous summary refused an intermediate workspace with a staged
+entry_map and no result for it. Restoring the last checked set passed.
+The summary now permits an open suffix of SEAMS.tsv while still
+requiring exactly one history record per checked interface and full
+agreement with the module list in the evidence. The completed ledger
+has no open suffix. Shared proofs can be reused with FH_RESUME only
+for a matching source, transitive graph, proof driver, compiler and
+Lean checker. A full clean check starts with no proof cache.
+
+The update 6 sweeps sampled 1,530 changes in 45 implementation sources.
+Twenty previously accepted changes are reproduced by
+checks/regressions.py. The journal boundary driver covers two more,
+with both comparison sites on the same line checked independently.
+The remaining 14 have equivalence arguments in
+shared/mutation-survivors.tsv. For the 14 sources with changed tests,
+the second sweep in shared/rechecks.tsv rejected 538 of 543 changes.
+Its five equivalent cases are already in the first ledger. The two
+samples overlap and are counted separately.
+
+The web crate now exports SwIo. The added cross-crate test lends its
+row to the original web request and answer functions. A nine-byte
+read beginning three bytes before 4 GiB returns seven bytes, then two.
+The file-host trace advances by the completed count and records the
+second extent at 4 GiB plus four. The native, sanitizer, Pilot and
+wasm32 results live in web-io.json. The web provider keeps ownership
+of the row and operation payloads.

@@ -3,7 +3,11 @@
 Use the names and file assignments in [GROUPS.tsv](GROUPS.tsv). All
 groups can start against the frozen interfaces in [PLAN.md](PLAN.md).
 The lead is taking unstaffed groups in dependency order. Each group has
-its own coverage table. No shared type requests have arrived.
+its own coverage table. The [publication ledger](shared/history.tsv)
+lists all 43 checks in priority order. The current snapshot includes
+140 matching provider files. Import SwIo from vendor/web/shared/io.lsrk
+when handing a web request to file-host. See checks/web_io_tests.lsrk
+for a read that spans the 4 GiB offset.
 
 See [core/NOTES.md](core/NOTES.md) for the implemented publication,
 name, fault and accounting interfaces. Use fh_names_state for the first
@@ -126,7 +130,7 @@ as a test module. Its byte-state parser works on individual edit
 tokens. The external recorder, action list and prefix search stay in
 Rust.
 
-The merged compiler pin is 335a4d45. Run `./check.sh build` for the
+The current compiler pin is 3214567e. Run `./check.sh build` for the
 joined native library, shared parity checks, retirement comparison
 when RUST_TREE is available, and optimized wasm32 replay. The full
 `./check.sh` repeats the standalone Rust integrations. Set FH_RESUME=1
@@ -134,6 +138,10 @@ to reuse a matching local input fingerprint and result.
 
 ## Shared imports by waiting group
 
+The first adoption is the Names operation frame and its Unlinked and
+Retired journal in src/native/retire.rs. This completes the 145-line
+retirement file. The remaining 41 shared interfaces are published.
+The per-directory NameSession table is ready for the other callers.
 The counts in [SEAMS.tsv](SEAMS.tsv) describe the backlog at discovery.
 They overlap and stay fixed as adoption proceeds. Published means a
 tested K interface is available. Adopted means a production path in the
