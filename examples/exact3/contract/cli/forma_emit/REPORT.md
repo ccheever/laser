@@ -113,7 +113,11 @@ memory parity is claimed.
 
 ## Repository gate
 
-The combined `npm run check` exited 1. The budget, cap tests and
+The final combined `npm run check` passed in 42.39 seconds with the
+new evidence committed. It ran the budget scan, 22/22 cap tests,
+issue format and all 2,288 reference checks.
+
+The first combined run exited 1. The budget, cap tests and
 issue checks reported node ETIMEDOUT, then the reference check
 reported python3 ETIMEDOUT. The final output was “Gate exceeded its
 60-second budget.” and “5 check(s) failed in 60.15s.” All four
