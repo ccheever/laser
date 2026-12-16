@@ -19,7 +19,7 @@ pub fn elaborate_source(module_name: &str, src: &str) -> IrModule {
 
 /// A missing selection keeps portable source independent of host width.
 pub fn elaborate_for_width(module_name: &str, src: &str, width: Option<PointerWidth>) -> IrModule {
-    elaborate_inner(module_name, src, &[], false, width).0
+    elaborate_inner(module_name, src, &[], false, width, None).0
 }
 
 /// @ref LLP 0041.005#closed-calls — K has no implicit host providers.
@@ -30,7 +30,14 @@ pub fn elaborate_k(
     imports: &[(ModuleInterface, Vec<String>, Span)],
     width: Option<PointerWidth>,
 ) -> (IrModule, BTreeSet<String>) {
-    elaborate_inner(name, src, imports, true, width)
+    elaborate_inner(name, src, imports, true, width, None)
+}
+
+/// @ref LLP 0043.039.001#resolved-arguments — check explicit edits on
+/// the generated K prefix, before converting arguments to runtime modes.
+pub fn elaborate_joined_k(name: &str, k: &str, beam: &str, width: Option<PointerWidth>) -> IrModule {
+    let source = format!("{k}\n{beam}");
+    elaborate_inner(name, &source, &[], true, width, Some(k.len() as u32)).0
 }
 
 /// Elaborate a Beam module against imported `.lsri` interfaces, returning the checked `IrModule`
@@ -49,7 +56,7 @@ pub(crate) fn elaborate_module(
     imports: &[(ModuleInterface, Vec<String>, Span)],
     k_imports: bool,
 ) -> (IrModule, BTreeSet<String>) {
-    elaborate_inner(module_name, src, imports, k_imports, None)
+    elaborate_inner(module_name, src, imports, k_imports, None, None)
 }
 
 fn elaborate_inner(
@@ -58,6 +65,7 @@ fn elaborate_inner(
     imports: &[(ModuleInterface, Vec<String>, Span)],
     k_imports: bool,
     width: Option<PointerWidth>,
+    joined_k_end: Option<u32>,
 ) -> (IrModule, BTreeSet<String>) {
     let parsed = laser_syntax::parse(src);
     let mut diags: Vec<Diagnostic> = parsed
@@ -74,6 +82,7 @@ fn elaborate_inner(
 
     let mut elab = Elaborator::new(module_name, src, &mut diags);
     elab.k_imports = k_imports;
+    elab.joined_k_end = joined_k_end;
     elab.target = width;
     elab.seed_imports(imports);
     let mut module = elab.elaborate_file(&parsed.ast);
@@ -101,6 +110,7 @@ pub(crate) struct Elaborator<'a> {
     pub(crate) uses_size: bool,
     pub(crate) conversions: Vec<IrFunction>,
     pub(crate) k_imports: bool,
+    joined_k_end: Option<u32>,
     loan_groups: BTreeMap<FnId, Groups>,
     pub(crate) module_name: &'a str,
     pub(crate) src: &'a str,
@@ -131,6 +141,7 @@ impl<'a> Elaborator<'a> {
             uses_size: false,
             conversions: Vec::new(),
             k_imports: false,
+            joined_k_end: None,
             loan_groups: BTreeMap::new(),
             module_name,
             src,
@@ -995,6 +1006,7 @@ impl<'a> Elaborator<'a> {
         }
 
         let mut fctx = FnElab {
+            joined_k_caller: self.joined_k_end.is_some_and(|end| f.header_span.start < end),
             elab: self,
             groups: Groups::default(),
             operation,
@@ -1104,6 +1116,7 @@ pub(crate) struct FnElab<'a, 'b> {
     pub(crate) ret_ty: Ty,
     pub(crate) tmp_counter: u32,
     pub(crate) in_contract: bool,
+    pub(crate) joined_k_caller: bool,
     pub(crate) quantified: Vec<String>,
 }
 

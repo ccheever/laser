@@ -42,7 +42,7 @@ mod ownership_tests;
 pub use aggregates::{Aggregate, TypeDefs};
 pub use builtins::{lookup_pure_builtin, pure_builtin_int_bounds, PureBuiltinSpec, PURE_BUILTINS};
 pub use drops::insert_explicit_drops;
-pub use elaborate::{elaborate_for_width, elaborate_k, elaborate_source, elaborate_source_with_imports};
+pub use elaborate::{elaborate_for_width, elaborate_joined_k, elaborate_k, elaborate_source, elaborate_source_with_imports};
 pub use ir::*;
 pub use laws::check_tier0;
 pub use laws_audit::summarize_locks_map;

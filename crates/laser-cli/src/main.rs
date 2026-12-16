@@ -19,6 +19,7 @@ mod project;
 mod build_cmd;
 mod owner_cmd;
 mod host_cmd;
+mod join;
 mod feedback;
 mod thin_lto;
 mod target;
@@ -80,6 +81,9 @@ fn main() {
     let mut options = &args[1..];
     if args[0] == "run" && let Some(end) = options.iter().position(|v| v == "--") {
         options = &options[..end];
+    }
+    if options.iter().any(|s| s.starts_with("--join-beam")) {
+        process::exit(join::command(&args[0], options));
     }
     if options.iter().any(|s| s.starts_with("--emit-object-listing"))
         && (args[0] != "build" || options.iter().any(|s| s == "--exe" || s.starts_with("--exe=")))
@@ -218,6 +222,7 @@ fn print_help() {
            laser test <file.lsr|file.lsrk>... [--arm pilot|native-o3|native-asan-ubsan] [--std-dir <dir>] [--pilot-fuel <steps>] [--native-timeout-ms <ms>] [--json]\n\
            laser fmt <file.lsr> [--check] [--stdout]\n\
            laser lower-k <file.lsrk>    (experimental single-file K to Beam)\n\
+           laser lower-k|build <file.lsrk> --join-beam=FILE.lsr    (one flat scope, including private helpers. Use build for execution)\n\
            laser fmt <file.lsrk> [--spaces|--readable] [--check] [--stdout]\n\
            laser query effects <file.lsr|file.lsrk> <fn> [--target=native64|native32|wasm32] [--std-dir <dir>] [--json]\n\
            laser query facts <file.lsr|file.lsrk>:<line> [--std-dir <dir>] [--json]\n\

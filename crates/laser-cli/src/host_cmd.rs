@@ -5,6 +5,7 @@ use laser_emit_c::{cc_driver::native_archive, compile_c_to_object, wasm};
 use std::{collections::BTreeSet, fs, path::Path};
 mod binding;
 mod check;
+pub(crate) use check::reserved;
 use binding::HostUnit;
 
 pub(super) fn command(args: &[String], target: Target, check: Option<&str>) -> i32 {

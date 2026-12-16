@@ -334,6 +334,12 @@ impl FnElab<'_, '_> {
         }
         if let Some(&id) = self.elab.fn_by_name.get(name) {
             self.check_named_arg_rule(name, id, args, span);
+            // @ref LLP 0043.039.001#resolved-arguments — labels and extra
+            // modes are checked above. Beam alone can infer a missing edit.
+            if self.joined_k_caller {
+                let params = self.elab.fn_sigs[id.0 as usize].params.clone();
+                self.explicit_edits(name, &params, args)?;
+            }
             return Ok(Some((id, None)));
         }
         let Some(t) = self.elab.templates.get(name) else {

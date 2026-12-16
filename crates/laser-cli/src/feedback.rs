@@ -48,6 +48,11 @@ pub(crate) fn explain(m: &IrModule, map: Option<&SourceMap>, failures: &[Failure
         }
         if let Some(line) = line {
             at.push_str(&format!(", declared on K line {line}"));
+        } else if let Some((offset, path)) = map.and_then(|m| m.beam_fragment.as_ref())
+            && let Some(pos) = function.and_then(|f| f.header_span.start.checked_sub(*offset))
+        {
+            let (line, _) = crate::byte_offset_to_line_col(&m.source[*offset as usize..], pos);
+            at.push_str(&format!(", declared at {path}:{line}"));
         }
         match failure {
             Failure::Cutpoint(_) => {

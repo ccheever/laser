@@ -55,6 +55,8 @@ mod targets;
 mod host;
 #[path = "outcomes/host_views.rs"]
 mod host_views;
+#[path = "outcomes/joins.rs"]
+mod joins;
 #[path = "outcomes/owner_targets.rs"]
 mod owner_targets;
 #[path = "outcomes/wasm_storage.rs"]

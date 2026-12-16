@@ -242,7 +242,8 @@ pub(crate) fn cmd_build(args: &[String], json: bool, target: Target) -> i32 {
 
     let std_dir = std_dir_arg(args);
     let p = Path::new(path);
-    let is_multi = p.is_dir() || file_has_imports(p);
+    let joined = crate::join::fragment(args);
+    let is_multi = joined.is_none() && (p.is_dir() || file_has_imports(p));
     if is_multi && listing_dir.is_some() {
         eprintln!("--emit-object-listing requires a standalone K module");
         return 2;
@@ -279,6 +280,14 @@ pub(crate) fn cmd_build(args: &[String], json: bool, target: Target) -> i32 {
     let (mut m, source_map, providers) = if is_multi {
         match wasm_graph::prepare(p, std_dir.as_deref(), &cache, lean_bin.as_deref()) {
             Ok((entry, providers)) => (entry, None, Some(providers)),
+            Err(e) => {
+                eprintln!("{e}");
+                return 1;
+            }
+        }
+    } else if let Some(beam) = joined {
+        match crate::join::load(path, beam, target) {
+            Ok((m, map)) => (m, Some(map), None),
             Err(e) => {
                 eprintln!("{e}");
                 return 1;
@@ -355,7 +364,7 @@ pub(crate) fn cmd_build(args: &[String], json: bool, target: Target) -> i32 {
                 "--target" | "--symbol-prefix" | "--std-dir" | "-o" | "--out" if i + 1 < args.len() => i += 2,
                 "--release" | "--dev" | "--lean" | "--tier1-only" | "--json"
                 | "--force-all-checks" | "--wasm-opt-size" => i += 1,
-                arg if arg.starts_with("--target=") || arg == path => i += 1,
+                arg if arg.starts_with("--target=") || arg.starts_with("--join-beam=") || arg == path => i += 1,
                 arg => {
                     eprintln!("unknown or incomplete wasm32 build argument `{arg}`");
                     return 2;
@@ -447,7 +456,7 @@ pub(crate) fn cmd_build(args: &[String], json: bool, target: Target) -> i32 {
         let storage = storage.needed;
         let opts = EmitOptions {
             force_all_checks,
-            static_internal: storage || is_multi || has_explicit_exports,
+            static_internal: storage || is_multi || has_explicit_exports || joined.is_some(),
             symbol_prefix: symbol_prefix.clone(),
             ..EmitOptions::default()
         };
@@ -583,7 +592,10 @@ pub(crate) fn cmd_build(args: &[String], json: bool, target: Target) -> i32 {
             }
         }
     };
-    let width_flag = m.pointer_width.map(|w| format!(" --target=native{}", w.bits())).unwrap_or_default();
+    let mut width_flag = m.pointer_width.map(|w| format!(" --target=native{}", w.bits())).unwrap_or_default();
+    if let Some(beam) = joined {
+        width_flag.push_str(&format!(" --join-beam={beam}"));
+    }
     let banner_sites = if source_map.is_some() {
         portable::sites(lean_info.as_ref())
     } else {

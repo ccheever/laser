@@ -33,7 +33,7 @@ fn input(name: &str) -> Result<Ty, String> {
     })
 }
 
-fn reserved(name: &str) -> bool {
+pub(crate) fn reserved(name: &str) -> bool {
     lookup_pure_builtin(name).is_some()
         || matches!(
             name,

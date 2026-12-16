@@ -207,6 +207,21 @@ pub fn lower_mapped(src: &str) -> Result<(String, Vec<AsmVariant>, SourceMap)> {
     Ok((beam.text, variants, map))
 }
 
+/// @ref LLP 0043.039.000#revision — a single ordinary K input, without
+/// private owner expansion or competing target-specific implementations.
+pub fn lower_join_input(src: &str) -> Result<(String, crate::FileAst, SourceMap)> {
+    let rows = program_lines(src)?;
+    if let Some(r) = rows.iter().find(|r| r.tokens.first() == Some(&"owner")) {
+        return Err(format!("K line {}: --join-beam excludes owners", r.number));
+    }
+    let mut map = SourceMap::new(src, &rows);
+    let (beam, variants) = translate(rows, &mut map)?;
+    if !variants.is_empty() {
+        return Err("--join-beam excludes assembly".into());
+    }
+    Ok((beam.text, beam.ast, map))
+}
+
 // Use the checked syntax tree for graph discovery before dropping the body.
 struct Lowered {
     text: String,

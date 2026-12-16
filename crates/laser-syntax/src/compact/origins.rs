@@ -18,6 +18,7 @@ pub struct SourceMap {
     pub source: String,
     lines: Vec<Origin>,
     entries: Vec<(u32, u32, Origin)>,
+    pub beam_fragment: Option<(u32, String)>,
 }
 
 impl SourceMap {
@@ -71,6 +72,7 @@ impl SourceMap {
             source: source.to_owned(),
             lines,
             entries: Vec::new(),
+            beam_fragment: None,
         }
     }
 
@@ -116,6 +118,9 @@ impl SourceMap {
 
     /// A shared synthetic helper at the start of a file has no single origin.
     pub fn origin(&self, generated: Span) -> Option<&Origin> {
+        if self.beam_fragment.as_ref().is_some_and(|(offset, _)| generated.start >= *offset) {
+            return None;
+        }
         let i = self
             .entries
             .partition_point(|(offset, ..)| *offset <= generated.start);
