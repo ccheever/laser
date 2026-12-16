@@ -82,7 +82,7 @@ A rejected or invalidated entry fails the check even on a seeded run.
   the same scratch overlay as the default check. Run them in sequence.
   It also replays the additional stock test through the adapter and
   compares every emitted row with the committed Rust answers.
-* `./check.sh recheck carried effects publication sites markdown`
+* `./check.sh recheck carried controls effects publication markdown`
   replays each matching occurrence of a surviving replacement from
   oracle/mutations. It writes separate *.retest.tsv files. Use
   `kmutate sites.lsrk --root . --run './check.sh quick sites'` to sample
@@ -219,7 +219,7 @@ The nine implementation files contain 1,805 lines of K. The
 Markdown table is part of the vendored reader. Vendor code, tests and
 bindings are excluded from the implementation count.
 
-* The oracle has 4,104 lines (1,963 Rust, 1,286 Python, 840 K, 15 JS).
+* The oracle has 4,146 lines (1,963 Rust, 1,286 Python, 882 K, 15 JS).
 * The adapter has 1,640 lines (836 Rust, 804 Python).
 * The shell check driver has 25 lines.
 

@@ -185,6 +185,16 @@ argument in mutation-survivors.tsv at the exact file, line and column. The expli
 check independently require failed assertions. Sampling cannot show
 that every possible mutation would be rejected.
 
+For update 7 I resampled controls, effects, projection and sites.
+The other five samples retain their original compiler pins in REPORT.md.
+The new tests cover absent and non-finite press options, negative opacity,
+short rows and document headers, a partial shadow layer, truncated
+keyframe diagnostics, invalid stop ranges and the extra three words
+of a four-component stop. One accepted comparison on the diagnostic
+prefix has no effect because a decimal node ID needs at least one byte
+after the prefix. The recheck uses entry status and the failed test
+names to distinguish rejection of a mutation from a failed compilation.
+
 Earlier survivors exposed missing negative cases for short indexes,
 mixed tables, omitted policy and transforms, setting shortcuts, full
 buffers, malformed UTF-8 and zero spans. After an injected shortcut
