@@ -126,3 +126,52 @@ pub fn t262_entry(path: Slice[u8],size: u64,hash: Slice[u8],edit dst: Slice[u8])
 @export_abi
 pub fn t262_verify(found,want: Slice[u8], count,files: u64) -> bool:
 	return count==files and t262_eq(a: found,b: want)
+
+// Git metadata is read on demand by the filesystem driver. Return an
+// exclusive span in a successful read. The sentinel means no reference.
+fn t262_span(lo,hi: u32) -> u64:
+	return (as_u64(lo)<<32)|as_u64(hi)
+
+@export_abi
+pub fn t262_git(s: Slice[u8],op: u32,name: Slice[u8]) -> u64:
+	facets fuel
+	if op==3:
+		var p: u32=0
+		while p<s.len:
+			let lf=t262_byte(s:,p:,ch:10)
+			let end=t262_end(s:,p:,lf:)
+			if end-p>name.len:
+				let a=end-name.len
+				if s[a-1]==32 and s.eq_at(a,name): return t262_span(lo:p,hi:a-1)
+			p=t262_next(s:,lf:)
+		return 0xffffffffffffffff
+	let a=t262_left(s:,p:0)
+	let b=t262_right(s:,lo:a,hi:s.len)
+	let trimmed=s.take(b)
+	if op==1:
+		if not t262_at(s:trimmed,p:a,word:b"gitdir:"): return 0xffffffffffffffff
+		return t262_span(lo:t262_left(s:trimmed,p:a+7),hi:b)
+	if op==2:
+		if not t262_at(s:trimmed,p:a,word:b"ref: "): return 0xffffffffffffffff
+		return t262_span(lo:a+5,hi:b)
+	return t262_span(lo:a,hi:b)
+
+@export_abi
+pub fn t262_fixture_name(file,text,name: Slice[u8],names: Slice[u8],ends: Slice[u32]) -> bool:
+	if t262_eq(a:file,b:name): return false
+	return t262_lookup(data:names,ends:,name:)==ends.len and t262_contains(s:text,word:b"_FIXTURE")
+
+@export_abi
+pub fn t262_neighbor(name,text: Slice[u8]) -> bool:
+	return t262_contains(s:name,word:b"_FIXTURE") and t262_contains(s:text,word:name)
+
+@export_abi
+pub fn t262_specifier(s: Slice[u8],p: u32) -> u64:
+	facets fuel
+	var a=p
+	while a<s.len:
+		var b=a
+		while b<s.len and not t262_quote(s[b]): b+=1
+		if t262_contains(s:s.take(b).tail(a),word:b"_FIXTURE"): return t262_span(lo:a,hi:b)
+		a=t262_next(s:,lf:b)
+	return 0xffffffffffffffff

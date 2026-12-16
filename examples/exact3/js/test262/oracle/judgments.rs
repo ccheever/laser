@@ -1,26 +1,73 @@
 use exact_js_test262::{
-    meta::{Meta,Negative}, run::{End,Run,State,judge}, Phase,Refused,Called
+    meta::{Meta, Negative},
+    run::{judge, End, Run, State},
+    Called, Phase, Refused,
 };
 
 mod judge_bridge {
     use super::*;
     include!("adapter/judge.rs");
 }
-fn judgments(){
-    let loaded="Test262:HarnessLoaded\n";
-    let mut i=0;
-    for phase in [None,Some(Phase::Parse),Some(Phase::Resolution),Some(Phase::Runtime)] {
+fn judgments() {
+    let loaded = "Test262:HarnessLoaded\n";
+    let mut i = 0;
+    for phase in [
+        None,
+        Some(Phase::Parse),
+        Some(Phase::Resolution),
+        Some(Phase::Runtime),
+    ] {
         for end in [
-            End::Completed,End::Threw{name:Some("E".into()),message:"msg".into()},
-            End::Threw{name:None,message:"abc".into()},
-            End::Threw{name:Some("F".into()),message:"é".into()},
-            End::Trapped("why".into()),End::RunRefused("code".into(),"txt".into()),
-            End::Refused(Refused::Unsupported{code:"c".into(),detail:"d".into(),at:None}),
-            End::Refused(Refused::Error{phase:Phase::Parse,name:"E".into(),detail:"d".into(),at:Some(100)}),
-            End::Refused(Refused::Error{phase:Phase::Resolution,name:"E".into(),detail:"d".into(),at:Some(101)}),
-            End::Refused(Refused::Error{phase:Phase::Parse,name:"F".into(),detail:"d".into(),at:Some(101)}),
-            End::Refused(Refused::Error{phase:Phase::Parse,name:"E".into(),detail:"d".into(),at:Some(99)}),
-            End::Refused(Refused::Error{phase:Phase::Parse,name:"E".into(),detail:"d".into(),at:None}),
+            End::Completed,
+            End::Threw {
+                name: Some("E".into()),
+                message: "msg".into(),
+            },
+            End::Threw {
+                name: None,
+                message: "abc".into(),
+            },
+            End::Threw {
+                name: Some("F".into()),
+                message: "é".into(),
+            },
+            End::Trapped("why".into()),
+            End::RunRefused("code".into(), "txt".into()),
+            End::Refused(Refused::Unsupported {
+                code: "c".into(),
+                detail: "d".into(),
+                at: None,
+            }),
+            End::Refused(Refused::Error {
+                phase: Phase::Parse,
+                name: "E".into(),
+                detail: "d".into(),
+                at: Some(100),
+            }),
+            End::Refused(Refused::Error {
+                phase: Phase::Resolution,
+                name: "E".into(),
+                detail: "d".into(),
+                at: Some(101),
+            }),
+            End::Refused(Refused::Error {
+                phase: Phase::Parse,
+                name: "F".into(),
+                detail: "d".into(),
+                at: Some(101),
+            }),
+            End::Refused(Refused::Error {
+                phase: Phase::Parse,
+                name: "E".into(),
+                detail: "d".into(),
+                at: Some(99),
+            }),
+            End::Refused(Refused::Error {
+                phase: Phase::Parse,
+                name: "E".into(),
+                detail: "d".into(),
+                at: None,
+            }),
         ] {
             for (raw,async_run,printed,called) in [
                 (false,false,Some(loaded),None),(false,false,None,None),

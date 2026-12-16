@@ -13,7 +13,6 @@ def cases(code):
     tests=definitions(''.join(Path(f'oracle/{p}.txt').read_text() for p in ['engine','vectors','private']))
     with open('oracle/mutation-results.tsv') as f:
         rows=list(csv.DictReader(f,delimiter='\t'))
-    count=0
     for row in rows:
         if row['result']!='SURVIVED': continue
         stem=Path(row['file']).stem
@@ -28,6 +27,7 @@ def cases(code):
         yield row,tests['test_'+target]
     # Explicit faults for the successful path and data-dependent branches.
     for file,source,was,became,target in [
+        ('meta','if end==limit: return limit','end==limit','false','meta_loan_bounds'),
         ('meta','if rows[0]==4:','==','!=','meta_4'),
         ('ibex3','if step==0: return 1','return 1','return 2','engine_actions'),
         ('lib','if step==1 and images: return 2','return 2','return 3','realm_requests'),

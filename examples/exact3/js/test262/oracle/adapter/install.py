@@ -15,7 +15,7 @@ fn main() {
 ''')
     lib=src/'lib.rs'
     lib.write_text(lib.read_text().replace('#![forbid(unsafe_code)]','#![deny(unsafe_code)]')+
-                   '\n#[allow(unsafe_code)] mod generated { include!(env!("T262_BINDINGS")); }\nuse generated::ffi;\n')
+                   '\n#[allow(unsafe_code,unused_imports)] mod generated { include!(env!("T262_BINDINGS")); }\nuse generated::ffi;\n')
 
     def replace(file, start, end, body):
         path=src/(file+'.rs')
@@ -31,7 +31,7 @@ fn main() {
             'pub fn selected(path:&str)->bool { crate::ffi::t262_selected(path.as_bytes()).unwrap() }\n')
     replace('meta','pub fn parse',None,adapter('meta'))
     replace('meta','self.flags.iter()', '\n    }',
-            'self.flags.iter().any(|f| crate::ffi::t262_flag(f.as_bytes(),name.as_bytes()).unwrap())')
+            adapter('flag'))
     replace('run','pub fn judge(',None,adapter('judge'))
     replace('run','pub fn verdict(', '/// Every run the suite',adapter('verdict'))
     replace('run','    let other = if profile.can_block', '    if let Some(name) = refused_call',adapter('plan'))
@@ -118,3 +118,19 @@ pub(crate) fn defaults(runner:bool,images:bool)->Limits {
     replace('cli','pub fn main_for', '        1 => suite::root()',adapter('main'))
     for name,es in [('test262-ibex3','false'),('test262-ibex3-es2024','true')]:
         (src/'bin'/(name+'.rs')).write_text(f'fn main() {{ exact_js_test262::cli::launch({es}) }}\n')
+    replace('suite','fn git_dir(', 'pub fn verify(',adapter('git'))
+    replace('suite','name.contains("_FIXTURE") && text.contains(name.as_str())','\n            .map(|name|',
+            'crate::ffi::t262_neighbor(name.as_bytes(),text.as_bytes()).unwrap())')
+    replace('suite','        named.extend(', '            if let Ok(text) = std::fs::read_to_string(root.join(&next))',adapter('fixtures'))
+    replace('suite','if id != m.commit', ' {\n            return Err(format!("checkout',
+            'if !crate::ffi::t262_verify(id.as_bytes(),m.commit.as_bytes(),0,0).unwrap()')
+    replace('ibex3','    if program.kind == (Kind::Script { strict: false })',
+            '    let host = compile_source(TEST_HOST','''    let kind=crate::ffi::t262_kind(program.kind==Kind::Module,program.kind==Kind::Script{strict:true}).unwrap();
+    let base=crate::ffi::t262_compile_base(kind,u32::try_from(program.prelude_len).unwrap()).unwrap();
+    if base==u64::MAX{
+        return Err(Refused::Unsupported{code:"ibex3.sloppy-mode".into(),
+            detail:"the realm runs strict code only".into(),at:None});
+    }
+    let base=base as usize;
+    let (harness,own)=program.text.split_at(base);''')
+    replace('run','Limits, Phase, ', 'Program, Refused};','Limits, ')

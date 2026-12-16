@@ -2,6 +2,8 @@ import json, os, platform, re, shutil, subprocess, sys, tempfile
 from pathlib import Path
 from adapter.install import install
 from join import joined
+from integration import exercise
+import faults, skip
 
 env = os.environ
 laser = env['LASER']
@@ -12,6 +14,7 @@ work = Path(tempfile.mkdtemp(dir=base))
 src = Path(env['RUST_TREE']).resolve() / 'js/test262' if 'RUST_TREE' in env else None
 
 def run(*args, cwd=work):
+    print('running',Path(args[0]).name,*args[1:4],flush=True)
     p = subprocess.run(args, cwd=cwd, stdout=subprocess.PIPE, text=True)
     if p.returncode and not p.stdout.startswith('{'):
         print(p.stdout[-3000:])
@@ -19,7 +22,7 @@ def run(*args, cwd=work):
     return p.stdout
 
 def replay(code):
-    focus=env.get('T262_FOCUS','')
+    focus=env.get('T262_FOCUS','') if mode==['replay'] else ''
     cases=Path('oracle/engine.txt').read_text()+Path('oracle/vectors.txt').read_text()+Path('oracle/private.txt').read_text()
     if focus:
         expr={'lib':'realm','run':'judge|mask|verdict','meta':'meta|refuse','suite':'line|resolve|hash|sample','totals':'report','main':'wire','cli':'wire','ibex3':'engine','vm_api':'limits'}.get(focus,'.*')
@@ -30,6 +33,7 @@ def replay(code):
         code += f'\npub fn test_paths_{i}() -> bool:\n'
         for row in lines[i:i+24]:
             answer,path=row.split('\t')
+            if path=='""': path=''
             code += f'\tif t262_selected(b"{path}")!={answer}: return false\n'
         code += '\treturn true\n'
     (work/'tests.lsrk').write_text(code.expandtabs(2))
@@ -39,7 +43,9 @@ def replay(code):
 
 def overlay(name):
     d=work/name
-    shutil.copytree(src,d,dirs_exist_ok=True)
+    # Rebuild all package targets. Cached identical binaries can still embed
+    # CARGO_MANIFEST_DIR for an earlier scratch tree through env!().
+    shutil.copytree(src,d,copy_function=shutil.copyfile)
     manifest=(src/'Cargo.toml').read_text()
     for rel in ['../../plan','../value']:
         manifest=manifest.replace('"'+rel+'"','"'+str((src/rel).resolve())+'"')
@@ -58,6 +64,8 @@ def main():
     build=run(laser,'build','t262.lsrk','--release','--lean','--emit-abi','.','--static-lib','libt262.a')
     approved,total=map(int,re.search(r'(\d+)/(\d+) CheckIr sites approved',build).groups())
     env['T262_BINDINGS']=str(work/'t262.rs')
+    compiler=re.search(r'git ([a-f0-9]+)',(work/'t262.rs').read_text().splitlines()[0])[1]
+    assert env['K_PIN'].startswith(compiler)
     d=overlay('oracle')
     (d/'examples').mkdir(exist_ok=True)
     aux=d/'examples/aux'
@@ -101,15 +109,22 @@ def main():
         assert json.loads(e.stdout)['failed']>0
     else:
         raise RuntimeError('accepted fixture mutation')
-    evidence['rung2']['mutations_refused']=1
+    evidence['rung1']['generated_by']=compiler
+    evidence['rung2'].update(harvest='cargo rustc --offline --locked --release --example harvest -- -L DIR -lstatic=t262',
+        vectors=['harvest','harvest vectors','harvest diff'],arms=['optimized','sanitizer','Pilot'],
+        faults='laser test faults.lsrk --json',mutations_refused=1)
     evidence['rung2']['generated_per_entry']=int(run(exe,'diff'))
+    evidence['rung2']['faults_rejected']=faults.check(laser,work,code)
+    profile=base.parent/'release'
+    reference=exercise(run,overlay('reference'),profile,None)
+    evidence['reference']=reference[2]
     env['T262_LIB']=str(work)
     a=overlay('integrated')
     install(a,work)
-    output=run('cargo','test','--release','--offline','--locked','--','--test-threads=2',cwd=a)
-    counts=[int(n) for n in re.findall(r'test result: ok. (\d+) passed',output)]
-    assert len(counts)==len(list((src/'tests').glob('*.rs'))) and all(counts)
-    evidence['integration']=dict(command='cargo test --release --offline --locked -- --test-threads=2',passed=counts)
+    evidence['integration']=exercise(run,a,profile,reference)[2]
+    evidence['integration']['skip_refused']=skip.check(run,work,a)
+    evidence['integration']['skip_command']='cargo test --release --offline --locked --no-run --message-format=json then TEST_BINARY NAME --exact with T262_SKIP'
+    run('cargo','clean','--offline','--locked','--release','-p','exact-js-test262',cwd=a)
     print(evidence)
     Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
 

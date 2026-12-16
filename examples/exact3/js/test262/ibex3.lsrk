@@ -90,3 +90,11 @@ pub fn t262_unit(step: u32,lockdown,harness,modu: bool) -> u32:
 @export_abi
 pub fn t262_pending(before,after: u64) -> bool:
 	return after<=before
+
+// A module loads its harness separately. A strict script compiles the
+// entire program as one unit. Sloppy scripts cannot enter this compiler.
+@export_abi
+pub fn t262_compile_base(kind,prelude: u32) -> u64:
+	if kind==1: return 0xffffffffffffffff
+	if kind==4: return as_u64(prelude)
+	return 0

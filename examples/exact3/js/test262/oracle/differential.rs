@@ -4,89 +4,175 @@ include!("report.rs");
 include!("suite_cases.rs");
 include!("judgments.rs");
 mod meta_bridge {
-    use exact_js_test262::{Phase,meta::{Meta,Negative}};
+    use exact_js_test262::{
+        meta::{Meta, Negative},
+        Phase,
+    };
     include!("adapter/meta.rs");
 }
 use exact_js_test262::meta;
 
-fn check_text(s:&str) {
-    assert_eq!(meta_bridge::parse(s),meta::parse(s),"{s:?}");
-    assert_eq!(meta_bridge::opens_strict(s),meta::opens_strict(s),"{s:?}");
-    assert_eq!(ffi::t262_selected(s.as_bytes()).unwrap(),selected(s),"{s:?}");
+fn check_text(s: &str) {
+    assert_eq!(meta_bridge::parse(s), meta::parse(s), "{s:?}");
+    assert_eq!(meta_bridge::opens_strict(s), meta::opens_strict(s), "{s:?}");
+    assert_eq!(
+        ffi::t262_selected(s.as_bytes()).unwrap(),
+        selected(s),
+        "{s:?}"
+    );
 }
 
-fn differential(root:&Path, paths:&[String]) {
+fn differential(root: &Path, paths: &[String]) {
     for p in paths {
-        if let Ok(s)=std::fs::read_to_string(root.join(p)) {check_text(&s);}
+        if let Ok(s) = std::fs::read_to_string(root.join(p)) {
+            check_text(&s);
+        }
     }
-    let mut seed=262u64;
-    let mut next=|n:usize|{
-        seed=seed.wrapping_mul(6364136223846793005).wrapping_add(1);
-        (seed>>32) as usize % n
+    let mut seed = 262u64;
+    let mut next = |n: usize| {
+        seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+        (seed >> 32) as usize % n
     };
-    let words=["", "flags:", "includes:", "features:", "negative:\n  phase: ", "  type: E", "  phase: ", "parse", "resolution","runtime", " - ", " [a, b]", " [x,", "]", "\r\n", "\n", " #", " \t", "💡", "\u{2003}", "  type:", "/*---", "---*/", "//c\n", "/* hi */", "'use strict'", "\"use strict\"", "test/", ".js", "_FIXTURE", "test/staging/", "a", "'", "\0", " [one, 'two',\r\n   three]", "\nnegative:\n  phase: runtime\n  type: T\n", "noStrict"];
-    let mut count=0;
+    let words = [
+        "",
+        "flags:",
+        "includes:",
+        "features:",
+        "negative:\n  phase: ",
+        "  type: E",
+        "  phase: ",
+        "parse",
+        "resolution",
+        "runtime",
+        " - ",
+        " [a, b]",
+        " [x,",
+        "]",
+        "\r\n",
+        "\n",
+        " #",
+        " \t",
+        "💡",
+        "\u{2003}",
+        "  type:",
+        "/*---",
+        "---*/",
+        "//c\n",
+        "/* hi */",
+        "'use strict'",
+        "\"use strict\"",
+        "test/",
+        ".js",
+        "_FIXTURE",
+        "test/staging/",
+        "a",
+        "'",
+        "\0",
+        " [one, 'two',\r\n   three]",
+        "\nnegative:\n  phase: runtime\n  type: T\n",
+        "noStrict",
+    ];
+    let mut count = 0;
     for i in 0..1_000_000 {
-        let mut s=String::new();
-        if i%3==0 {s.push_str("/*---\n");}
-        for _ in 0..next(15) {s.push_str(words[next(words.len())]);}
-        if i%3==0 {s.push_str("\n---*/");}
+        let mut s = String::new();
+        if i % 3 == 0 {
+            s.push_str("/*---\n");
+        }
+        for _ in 0..next(15) {
+            s.push_str(words[next(words.len())]);
+        }
+        if i % 3 == 0 {
+            s.push_str("\n---*/");
+        }
         check_text(&s);
-        diff_suite(&s,i);
-        check_wire(&s,i);
-        count+=1;
+        diff_suite(&s, i);
+        check_wire(&s, i);
+        count += 1;
     }
     for b in 0..=255u8 {
-        let x=[b];
-        assert_eq!(ffi::t262_parse(&x,&mut [0;3]).unwrap()==-7,std::str::from_utf8(&x).is_err());
+        let x = [b];
+        assert_eq!(
+            ffi::t262_parse(&x, &mut [0; 3]).unwrap() == -7,
+            std::str::from_utf8(&x).is_err()
+        );
     }
     println!("{count}");
 }
 
-fn bytes(s:&str)->String {
-    let mut a=String::from("b\"");
+fn bytes(s: &str) -> String {
+    let mut a = String::from("b\"");
     for b in s.bytes() {
-        if (32..127).contains(&b) && b!=34 && b!=92 {a.push(b as char);}
-        else {a.push_str(&format!("\\x{b:02x}"));}
+        if (32..127).contains(&b) && b != 34 && b != 92 {
+            a.push(b as char);
+        } else {
+            a.push_str(&format!("\\x{b:02x}"));
+        }
     }
     a.push('"');
     a
 }
 
-fn vectors(){
+fn vectors() {
     judgments();
     engine_cases();
     wire_cases();
     report_cases();
     suite_cases();
     let inputs=["no block","/*---","/*---\n---*/","/*---\nnegative:\n  type: E\n---*/","/*---\nnegative:\n  phase: later\n  type: E\n---*/","/*---negative:\n  phase: resolution\n---*/","/*---\nfeatures: [a,\n  b]\nflags: [raw]\n---*/","// c\n/*---\nesid: x\ndescription: |\n  flags: [noStrict]\nincludes: [compareArray.js, propertyHelper.js]\nflags: [onlyStrict, async]\nfeatures:\n  - Symbol\n  - 'class-fields-public'\nnegative:\n  phase: parse\n  type: SyntaxError\n---*/\n","/*---\nflags: onlyStrict # x\nfeatures:\n\n  - ''\nnegative:\n  phase: runtime\n  type: T\n---*/","/*---negative:\n\tphase: resolution\n\ttype: Error\n---*/","// a\n/* b */ 'use strict';","\"use strict\"\n[0]","var x; 'use strict';","/*//","//","/* hi */\u{2003}'use strict'","/*---flags: [axy,'',b]\nincludes: a\nfeatures: []---*/"];
-    for (i,s) in inputs.iter().enumerate(){
-        println!("pub fn test_meta_{i}() -> bool:\n\tlet s={}\n\tvar r: FixedArray[u32,96]=fixed_new()",bytes(s));
-        println!("\tif t262_opens_strict(s)!={}: return false",meta::opens_strict(s));
+    for (i, s) in inputs.iter().enumerate() {
+        println!(
+            "pub fn test_meta_{i}() -> bool:\n\tlet s={}\n\tvar r: FixedArray[u32,96]=fixed_new()",
+            bytes(s)
+        );
+        println!(
+            "\tif t262_opens_strict(s)!={}: return false",
+            meta::opens_strict(s)
+        );
         println!("\tlet n=t262_parse(s:,edit rows: r.as_mut_slice())");
-        match meta::parse(s){
-            Err(e)=>{
-                let code=match e.as_str(){"no metadata block"=>1,"unterminated metadata block"=>2,"negative phase None"=>3,"negative without a type"=>5,_=>4};
+        match meta::parse(s) {
+            Err(e) => {
+                let code = match e.as_str() {
+                    "no metadata block" => 1,
+                    "unterminated metadata block" => 2,
+                    "negative phase None" => 3,
+                    "negative without a type" => 5,
+                    _ => 4,
+                };
                 println!("\tvar msg: FixedArray[u8,256]=fixed_new()\n\tif n!=-{code}: return false\n\tlet len=t262_meta_error(status:n,phase:s.take(r[2]).tail(r[1]),edit dst:msg.as_mut_slice())\n\treturn t262_eq(a:msg.as_slice().take(len),b:{})",bytes(&e));
             }
-            Ok(m)=>{
-                let lists=[m.includes,m.flags,m.features];
-                let n=3+lists.iter().map(|v|3*v.len()).sum::<usize>();
+            Ok(m) => {
+                let lists = [m.includes, m.flags, m.features];
+                let n = 3 + lists.iter().map(|v| 3 * v.len()).sum::<usize>();
                 println!("\tif n!={n}: return false");
-                if let Some(neg)=m.negative {
-                    println!("\tif r[0]!={}: return false",neg.phase as u32+1);
-                    println!("\tif not t262_eq(a:s.take(r[2]).tail(r[1]),b:{}): return false",bytes(&neg.name));
-                } else {println!("\tif r[0]!=0: return false");}
+                if let Some(neg) = m.negative {
+                    println!("\tif r[0]!={}: return false", neg.phase as u32 + 1);
+                    println!(
+                        "\tif not t262_eq(a:s.take(r[2]).tail(r[1]),b:{}): return false",
+                        bytes(&neg.name)
+                    );
+                } else {
+                    println!("\tif r[0]!=0: return false");
+                }
                 // These cases have their list keys in source order, which Rust's Meta discards.
-                let mut order=[0,1,2];
-                order.sort_by_key(|&k|s.find(["includes:","flags:","features:"][k]).unwrap_or(usize::MAX));
-                if i==7 { order=[0,1,2]; }
-                let mut j=3;
+                let mut order = [0, 1, 2];
+                order.sort_by_key(|&k| {
+                    s.find(["includes:", "flags:", "features:"][k])
+                        .unwrap_or(usize::MAX)
+                });
+                if i == 7 {
+                    order = [0, 1, 2];
+                }
+                let mut j = 3;
                 for k in order {
                     for v in &lists[k] {
-                        println!("\tif r[{j}]!={}: return false",k+1);
-                        println!("\tif not t262_flag(a:s.take(r[{}]).tail(r[{}]),b:{}): return false",j+2,j+1,bytes(v));
-                        j+=3;
+                        println!("\tif r[{j}]!={}: return false", k + 1);
+                        println!(
+                            "\tif not t262_flag(a:s.take(r[{}]).tail(r[{}]),b:{}): return false",
+                            j + 2,
+                            j + 1,
+                            bytes(v)
+                        );
+                        j += 3;
                     }
                 }
                 println!("\treturn true");

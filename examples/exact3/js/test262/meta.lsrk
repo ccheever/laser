@@ -9,8 +9,8 @@ pub fn t262_opens_strict(s: Slice[u8]) -> bool:
 			continue
 		if t262_at(s:, p:, word: b"/*"):
 			let end=t262_find(s:, p: p+2, word: b"*/")
-			if end==s.len: return false
-			p=end+2
+			p=t262_after_comment(end:,limit:s.len)
+			if p==s.len: return false
 			continue
 		return t262_at(s:, p:, word: b"\x22use strict\x22") or t262_at(s:, p:, word: b"'use strict'")
 	return false
@@ -153,3 +153,25 @@ pub fn t262_meta_error(status: i64,phase: Slice[u8],edit dst: Slice[u8]) -> u32:
 		return t262_put(edit dst:,pos:n,s:b")")
 	if status==-5: return t262_put(edit dst:,pos:0,s:b"negative without a type")
 	return 0xffffffff
+
+// Meta is public and mutable to Rust callers. Look up a flag in the
+// current loan, including empty names and duplicates, without caching.
+@export_abi
+pub fn t262_lookup(data: Slice[u8],ends: Slice[u32],name: Slice[u8]) -> u32:
+	var p: u32=0
+	for i in 0..<ends.len:
+		let end=ends[i]
+		if end<p or end>data.len: return 0xffffffff
+		if t262_flag(a:data.take(end).tail(p),b:name): return i
+		p=end
+	return ends.len
+
+@export_abi
+pub fn t262_workspace(previous: u32) -> u32:
+	if previous==0: return 96
+	if previous>=2147483648: return 0xffffffff
+	return previous*2
+
+fn t262_after_comment(end,limit: u32) -> u32:
+	if end==limit: return limit
+	return end+2

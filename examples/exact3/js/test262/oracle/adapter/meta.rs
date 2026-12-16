@@ -1,18 +1,20 @@
 pub fn parse(source: &str) -> Result<Meta, String> {
     use crate::ffi::*;
-    let mut spans = vec![0; 96];
+    let mut spans = vec![0; t262_workspace(0).unwrap() as usize];
     let n = loop {
         let n = t262_parse(source.as_bytes(), &mut spans).unwrap();
-        if n != -6 { break n; }
-        spans.resize(spans.len()*2, 0);
+        if n != -6 {
+            break n;
+        }
+        spans.resize(t262_workspace(spans.len() as u32).unwrap() as usize, 0);
     };
-    let text = |r:&[u32]| &source[r[1] as usize..r[2] as usize];
+    let text = |r: &[u32]| &source[r[1] as usize..r[2] as usize];
     let phase = match n {
         -5..=-1 => {
-            let phase=if n == -4 {text(&spans)}else{""};
-            let mut dst=vec![0;64+phase.len()*10];
-            let len=t262_meta_error(n,phase.as_bytes(),&mut dst).unwrap();
-            assert_ne!(len,u32::MAX);
+            let phase = if n == -4 { text(&spans) } else { "" };
+            let mut dst = vec![0; 64 + phase.len() * 10];
+            let len = t262_meta_error(n, phase.as_bytes(), &mut dst).unwrap();
+            assert_ne!(len, u32::MAX);
             dst.truncate(len as usize);
             return Err(String::from_utf8(dst).unwrap());
         }
@@ -21,24 +23,27 @@ pub fn parse(source: &str) -> Result<Meta, String> {
             1 => Some(Phase::Parse),
             2 => Some(Phase::Resolution),
             3 => Some(Phase::Runtime),
-            _ => unreachable!()
+            _ => unreachable!(),
         },
         _ => unreachable!(),
     };
-    let mut m=Meta::default();
-    m.negative=phase.map(|phase| Negative{phase,name:text(&spans).into()});
+    let mut m = Meta::default();
+    m.negative = phase.map(|phase| Negative {
+        phase,
+        name: text(&spans).into(),
+    });
     for r in spans[3..n as usize].chunks_exact(3) {
-        let list=match r[0] {
-            1=>&mut m.includes,
-            2=>&mut m.flags,
-            3=>&mut m.features,
-            _=>unreachable!(),
+        let list = match r[0] {
+            1 => &mut m.includes,
+            2 => &mut m.flags,
+            3 => &mut m.features,
+            _ => unreachable!(),
         };
         list.push(text(r).into());
     }
     Ok(m)
 }
 
-pub fn opens_strict(text:&str)->bool {
+pub fn opens_strict(text: &str) -> bool {
     crate::ffi::t262_opens_strict(text.as_bytes()).unwrap()
 }

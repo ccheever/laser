@@ -35,31 +35,53 @@ fn main() {
     walk(&root, &root, &mut paths);
     paths.sort();
     match std::env::args().nth(1).as_deref() {
-        Some("diff")=>return differential(&root,&paths),
-        Some("vectors")=>return vectors(),
-        _=>{}
+        Some("diff") => return differential(&root, &paths),
+        Some("vectors") => return vectors(),
+        _ => {}
     }
     if std::env::args().nth(1).is_some() {
         assert_eq!(bench(&paths, false).1, bench(&paths, true).1);
         println!("rust_ns,k_ns,repeat_rust_ns,selected");
         for i in 0..9 {
-            let a = bench(&paths, i%2==1);
-            let b = bench(&paths, i%2==0);
+            let a = bench(&paths, i % 2 == 1);
+            let b = bench(&paths, i % 2 == 0);
             let c = bench(&paths, false);
             assert_eq!(a.1, b.1);
             assert_eq!(a.1, c.1);
-            let (r,k) = if i%2==0 {(a,b)} else {(b,a)};
-            println!("{},{},{},{}", r.0,k.0,c.0,r.1);
+            let (r, k) = if i % 2 == 0 { (a, b) } else { (b, a) };
+            println!("{},{},{},{}", r.0, k.0, c.0, r.1);
         }
         return;
     }
-    paths.extend(["","test/.j","test/.js","test/staging/.js","test/staging.js","test/a_FIXTURE.js","test/_FIXTURE.js","test/fixture.js","test/a.JS","test/a.jsx","test/a_FIXTUR.js"].map(String::from));
+    paths.extend(
+        [
+            "",
+            "test/.j",
+            "test/.js",
+            "test/staging/.js",
+            "test/staging.js",
+            "test/a_FIXTURE.js",
+            "test/_FIXTURE.js",
+            "test/fixture.js",
+            "test/a.JS",
+            "test/a.jsx",
+            "test/a_FIXTUR.js",
+        ]
+        .map(String::from),
+    );
     let mut seed = 262u32;
     for _ in 0..64 {
-        seed=seed.wrapping_mul(1664525).wrapping_add(1013904223);
-        paths.push(format!("test/{seed}{}.js", if seed&4==0 {"_FIXTURE"} else {""}));
+        seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+        paths.push(format!(
+            "test/{seed}{}.js",
+            if seed & 4 == 0 { "_FIXTURE" } else { "" }
+        ));
     }
     for p in paths {
-        println!("{}\t{p}", selected(&p));
+        println!(
+            "{}\t{}",
+            selected(&p),
+            if p.is_empty() { r#""""# } else { &p }
+        );
     }
 }

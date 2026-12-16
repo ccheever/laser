@@ -534,7 +534,7 @@ true	test/language/statements/variable/dstr/ary-ptrn-elision.js
 true	test/language/statements/with/12.10.1-11gs.js
 true	test/language/statements/with/cptn-abrupt-empty.js
 true	test/language/types/string/S8.4_A14_T3.js
-false	
+false	""
 false	test/.j
 true	test/.js
 false	test/staging/.js
