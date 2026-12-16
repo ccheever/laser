@@ -10,6 +10,7 @@ sys.path.insert(0,str(root/'oracle'))
 
 
 providers = "build_host build_input build_defaults position_try shared/linked/build_files".split()
+providers+="lib vendor/base/snapshot/007/text vendor/num/writer vendor/num/text vendor/num/utf8 colors/reclaim wire/row_json shared/linked/role_sheet shared/linked/dispatch".split()
 
 
 def code():
@@ -57,6 +58,7 @@ def focused():
     text+=f'\nconst KS_ST_RESOLVED: Slice[u8]={literal(b"".join(resolved))}\n'
     text+=(here/'resolved.lsrk').read_text()
     text+='\n'+(here/'file.lsrk').read_text()
+    text+='\n'+(here/'diagnostic.lsrk').read_text()
     return text
 
 

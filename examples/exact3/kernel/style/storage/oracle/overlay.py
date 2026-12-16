@@ -10,6 +10,9 @@ def apply(dest):
     # This file is also run by the lead via run_path, outside our sys.path.
     import runpy
     sizes=runpy.run_path(str(here/'limits.py'))
+    lib=root/'src/lib.rs'
+    text=lib.read_text()
+    lib.write_text(text[:text.index('struct DiagnosticHost(')]+(here/'diagnostic.inc').read_text())
     entry=root/'k_build.rs'
     text=entry.read_text()
     start=text.index('    loop {')
@@ -54,6 +57,7 @@ def apply(dest):
 
 
 def bind_resolved(dest):
+    bind_messages(dest)
     # The lead installs its relative provider after the group overlays.
     # Preserve its pixel conversion, admission and typed transfer.
     path=dest/'kernel/style/src/style/k_relative.rs'
@@ -83,3 +87,20 @@ def bind_resolved(dest):
             _ => unreachable!(),
         }"""
     path.write_text(text[:start]+body+text[end:]+'\n'+(here/'resolve.inc').read_text())
+
+
+def bind_messages(dest):
+    # These three typed sources are available only after the colors and
+    # roles writers have installed their diagnostic call sites.
+    import re
+    style=dest/'kernel/style/src/style'
+    for file,prefix,args in [
+        ('roles/session.rs','exact: a role resolved at','0, at.file(), at.line(), at.column()'),
+        ('wide/reclaim.rs','exact: the wide colour table is full','1, text, 0, 0'),
+        ('wide/reclaim.rs','exact: wide colour {id:#06x}','2, "", u32::from(id), 0'),
+    ]:
+        path=style/file
+        expr=r'crate::diagnostic\(format_args!\(\s*"'+re.escape(prefix)+r'[^"]*"\s*\)\);'
+        text,n=re.subn(expr,'crate::storage_diagnostic('+args+', None);',path.read_text())
+        assert n==1,(path,prefix)
+        path.write_text(text)

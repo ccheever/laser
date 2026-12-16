@@ -32,7 +32,7 @@ def check():
         shutil.copy(here/'resolved.lsrk',folder)
         for name in ('snapshot','relative','resolved'):
             c.run(c.laser,'check',folder/(name+'.lsrk'))
-        for entry,provider in [('file','build_files')]:
+        for entry,provider in [('file','build_files'),('diagnostic','dispatch')]:
             client=folder/entry
             client.mkdir(exist_ok=True)
             c.run(sys.executable,'-B','shared/vendor.py',client/'api.lsrk',provider)

@@ -22,6 +22,18 @@ Provide a segmented image, including a way to resolve offsets across
 segments, before accepting larger schemas. The storage adapter now
 refuses that request before allocating or narrowing a column length.
 
+### src/lib.rs
+
+The group binds the three typed message sites after the roles and
+colors overlays. The dispatch provider renders them and requests the
+lock, partial writes, retries, newline and release. The OS lock and
+write calls are host operations. The public diagnostic function also
+accepts arbitrary Rust fmt::Arguments. Kind 3 accepts only the resulting
+UTF-8. It has no representation for borrowed format arguments, formatter
+flags, user Display callbacks or their errors. Rust must still render
+opaque dynamic arguments. Messages longer than a u32 span would need a
+streaming interface. Preserve the lock across those callbacks.
+
 ### src/generated.rs
 
 The group now calls the published pixel and setter operations from
