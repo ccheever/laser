@@ -37,3 +37,5 @@ builder/timers.lsrk	6	5	0	1	1	0	bc2e7295598fc4f8bb8f8c6096c1dbc0ff84c746fc522d86
 builder/types.lsrk	6	2	0	4	4	0	e4204d0517408e4a315da332136e5b8a119deef0e62b6d2a0198bb63b3840eb5
 collection/pointers.lsrk	6	5	0	1	0	1	be2d59839ae9f073830cefad53ee8bbc988e0a436a99f348ad4aeb8e62196a51
 collection/write_sites.lsrk	6	6	0	0	0	0	ff8737c3d2bf74014c6f75bda0ae4321a470f2da9209a8eb6553f67911fa1f1c
+shared/stdlib.lsrk	40	34	0	6	1	5	a4bb507d03a7f9357d9257a4411d2d1cefc12fdfba55660a86ce8d0bc2d9b565
+collection/admission.lsrk	8	7	0	1	0	1	17f6e594e96e12d3baa0da2f070e16a0efb26274fd1ecee97be5fbab798c2b5c

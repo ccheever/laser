@@ -1226,6 +1226,28 @@ field); and both plan_value_release skips failed to build because the
 check inserted them before a `certify` clause (they now follow it, and
 both are refused). Targeted reruns refused every one.
 
+[observed] Sweeps of K edited on 16 December, `kmutate --max 40 --jobs
+2` at 3214567e against the wasm32 run, are two new rows in [the sweep
+table](mutation-results.tsv). The first covers shared/stdlib.lsrk after
+plan_stdlib_text moved onto plan_writer_bytes. There were 40 seeds: 34
+were refused at once, and six survived. One survivor was a real gap: an
+absent default answering is_text true. The fixture compared only the
+absent default's text offset. It now requires all three fields to match
+Rust's absent answer. The mutant is refused, and the check stays as
+strict as before. The other five are
+[equivalent](mutation-survivors.tsv). Four depend on how stdlib calls
+its helpers: the writer's rollback and room check with limit PLAN_NONE,
+and plan_semantics_words with fold false. The fifth depends on the
+table: no format.json entry has two defaults, so a partially omitted
+range cannot arise. The second sweep targeted plan_collection_open,
+which collection/admission.lsrk now writes a field at a time to avoid
+memmove. It ran on that function's lines (admission.lsrk 12 to 33,
+copied whole into the sweep root): 8 seeds, 7 refused. The survivor
+turns `return true` into `return false`, which is equivalent because
+the only caller discards the answer. Combined counts are now 731 seeds,
+604 initial refusals, 99 later refusals, five timeouts and 23
+equivalences.
+
 [inferred] Publishing does not free a row of this crate. Rust's tables
 lend `&mut Vec` (BLOCKERS.md), so lib.rs, rows.rs, builder.rs and
 write_sites.rs stay partial. The published modules let other crates
