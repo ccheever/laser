@@ -16,7 +16,7 @@ fn te_check_classes(row: Slice[u8]) -> bool:
 
 fn te_check_seq(row: Slice[u8]) -> bool:
 	facets no_gc, fuel
-	var cells: FixedArray[u32,700]=fixed_new()
+	var cells: Arena[TeSeqRow]=arena_new(0)
 	var q: FixedArray[u32,16]=fixed_new()
 	let count=(row.len-16)/12
 	q[2]=row.read_u32_le(0)
@@ -25,18 +25,16 @@ fn te_check_seq(row: Slice[u8]) -> bool:
 	let limit=row.read_u32_le(12)
 	for i in 0..<count:
 		let a=row.read_u32_le(16+i*12)
-		cells[i*5]=a
-		cells[i*5+1]=a
-		cells[i*5+2]=row.read_u32_le(20+i*12)
+		if not cells.push(TeSeqRow(index: i, cls: a, original: a, cp: row.read_u32_le(20+i*12), outer: 0, close: 0)): return false
 	var total: u32=0
 	while q[0]!=14:
-		let spent=te_seq_run(edit q: q.as_mut_slice(), edit t: cells.as_mut_slice(), count:, budget: 17)
+		let spent=te_seq_run(edit q: q.as_mut_slice(), edit t: cells, count:, budget: 17)
 		if spent<0 or (spent==0 and q[0]!=14): return false
 		total+=as_u32(spent)
 		if total>limit: return false
 	if total!=limit: return false
 	for i in 0..<count:
-		if cells[i*5]!=row.read_u32_le(24+i*12): return false
+		if cells.at(i).cls!=row.read_u32_le(24+i*12): return false
 	return true
 
 fn te_check_css(row: Slice[u8]) -> bool:
@@ -52,12 +50,14 @@ fn test_te_bidi_limits() -> bool:
 	var q: FixedArray[u32,16]=fixed_new()
 	var short: FixedArray[u32,15]=fixed_new()
 	var t: FixedArray[u32,5]=fixed_new()
+	var seq: Arena[TeSeqRow]=arena_new(0)
+	if not seq.push(TeSeqRow(index: 0, cls: 0, original: 0, cp: 0, outer: 0, close: 0)): return false
 	if te_css_decide(t.as_slice())!=5: return false
 	if te_checkpoint_compatible(a: t.as_slice(), b: t.as_slice()): return false
-	if te_seq_run(edit q: q.as_mut_slice(), edit t: t.as_mut_slice(), count: 1, budget: 0)!=-1: return false
-	if te_seq_run(edit q: short.as_mut_slice(), edit t: t.as_mut_slice(), count: 1, budget: 1)!=-1: return false
-	if te_seq_run(edit q: q.as_mut_slice(), edit t: t.as_mut_slice(), count: 2, budget: 1)!=-1: return false
-	return te_seq_run(edit q: q.as_mut_slice(), edit t: t.as_mut_slice(), count: 1, budget: 1)==1
+	if te_seq_run(edit q: q.as_mut_slice(), edit t: seq, count: 1, budget: 0)!=-1: return false
+	if te_seq_run(edit q: short.as_mut_slice(), edit t: seq, count: 1, budget: 1)!=-1: return false
+	if te_seq_run(edit q: q.as_mut_slice(), edit t: seq, count: 2, budget: 1)!=-1: return false
+	return te_seq_run(edit q: q.as_mut_slice(), edit t: seq, count: 1, budget: 1)==1
 
 fn te_check_visual(row: Slice[u8]) -> bool:
 	facets no_gc, fuel
@@ -106,11 +106,12 @@ fn test_te_visual_compact() -> bool:
 
 fn te_check_embedding(row: Slice[u8]) -> bool:
 	facets no_gc, fuel
-	var q: FixedArray[u32,195]=fixed_new()
+	var stack: Arena[TeBidiStatus]=arena_new(0)
+	var q: FixedArray[u32,68]=fixed_new()
 	let base=row.read_u32_le(0)
 	var at: u32=4
 	while at<row.len:
-		let got=te_embed(edit q: q.as_mut_slice(), base:, cp: row.read_u32_le(at), first: row.read_u32_le(at+4), checkpoints: true)
+		let got=te_embed(edit q: q.as_mut_slice(), edit stack:, base:, cp: row.read_u32_le(at), first: row.read_u32_le(at+4), checkpoints: true)
 		if got!=row.read_u32_le(at+8): return false
 		at+=12
 	return true
@@ -118,9 +119,66 @@ fn te_check_embedding(row: Slice[u8]) -> bool:
 @export_abi
 fn test_te_embedding_limits() -> bool:
 	facets no_gc, fuel
-	var q: FixedArray[u32,195]=fixed_new()
-	var short: FixedArray[u32,194]=fixed_new()
-	if te_embed(edit q: short.as_mut_slice(), base: 1, cp: 97, first: 0, checkpoints: true)!=0xffffffff: return false
-	if te_embed(edit q: q.as_mut_slice(), base: 2, cp: 97, first: 0, checkpoints: true)!=0xffffffff: return false
-	if te_embed(edit q: q.as_mut_slice(), base: 0, cp: 0x110000, first: 0, checkpoints: true)!=0xffffffff: return false
-	return te_embed(edit q: q.as_mut_slice(), base: 1, cp: 97, first: 0, checkpoints: false)==2305
+	var stack: Arena[TeBidiStatus]=arena_new(0)
+	var q: FixedArray[u32,68]=fixed_new()
+	var short: FixedArray[u32,67]=fixed_new()
+	if te_embed(edit q: short.as_mut_slice(), edit stack:, base: 1, cp: 97, first: 0, checkpoints: true)!=0xffffffff: return false
+	if te_embed(edit q: q.as_mut_slice(), edit stack:, base: 2, cp: 97, first: 0, checkpoints: true)!=0xffffffff: return false
+	if te_embed(edit q: q.as_mut_slice(), edit stack:, base: 0, cp: 0x110000, first: 0, checkpoints: true)!=0xffffffff: return false
+	return te_embed(edit q: q.as_mut_slice(), edit stack:, base: 1, cp: 97, first: 0, checkpoints: false)==2305
+
+fn te_check_paragraph(row: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let n=row.read_u32_le(32)
+	let m=row.read_u32_le(36)
+	let meta=44+n*4+m*20
+	let bytes=row.tail(meta+24)
+	let text=bytes.take(row.read_u32_le(40))
+	let base=row.read_u32_le(0)
+	let restart=row.read_u32_le(4)
+	let want=row.read_u32_le(8)!=0
+	let compact=row.read_u32_le(12)!=0
+	var j=te_resolve(text:, requested: base, restart:, want:, compact:)
+	if restart!=255:
+		let seed=TeCheckpoint(byte: 0, base: as_u8(base), strong: restart, level: 0, resolved: 0)
+		j=te_resume(text:, seed:, want:, compact:)
+	var w=te_schedule(true)
+	w.steps=as_u8(row.read_u32_le(16))
+	var cells: Arena[TeBidiCell]=arena_new(0)
+	var rows: Arena[TeLevelRow]=arena_new(0)
+	var links: Arena[TeIsolateLink]=arena_new(0)
+	var stack: Arena[TeBidiStatus]=arena_new(0)
+	var emb: FixedArray[u32,68]=fixed_new()
+	var active: Arena[u32]=arena_new(0)
+	var runs: Arena[TeBidiRun]=arena_new(0)
+	var seq: Arena[TeSeqRow]=arena_new(0)
+	var q: FixedArray[u32,16]=fixed_new()
+	var marks: Arena[u32]=arena_new(0)
+	var points: Arena[TeCheckpoint]=arena_new(0)
+	var polls: u32=0
+	while true:
+		let status=te_bidi_poll(text:, edit j:, edit w:, edit cells:, edit rows:, edit links:, edit stack:, edit emb: emb.as_mut_slice(), edit active:, edit runs:, edit seq:, edit q: q.as_mut_slice(), edit marks:, edit points:)
+		if status==0: break
+		if status!=1 or w.pending!=1 or polls>=row.read_u32_le(20): return false
+		polls+=1
+	if polls!=row.read_u32_le(20) or as_u32(w.steps)!=row.read_u32_le(24): return false
+	if j.phase!=18 or j.base!=row.read_u32_le(28) or rows.len!=n or points.len!=m: return false
+	var levels: FixedArray[u8,1024]=fixed_new()
+	for i in 0..<n:
+		let r=rows.at(i)
+		let l=te_level_get(rows:, base: j.base, index: as_u64(i))
+		if row.read_u32_le(44+i*4)!=(r.original|(r.resolved<<8)|(l<<16)): return false
+		levels[i]=as_u8(l)
+	for i in 0..<m:
+		let at=44+n*4+i*20
+		let c=points.at(i)
+		if c.byte!=row.read_u32_le(at) or as_u32(c.base)!=row.read_u32_le(at+4): return false
+		if c.strong!=row.read_u32_le(at+8) or as_u32(c.level)!=row.read_u32_le(at+12) or c.resolved!=row.read_u32_le(at+16): return false
+	let mask=te_bidi_compact(base: as_u8(j.base), keep: row.read_u32_le(meta)==1, uniform: row.read_u32_le(meta+4)==1, levels: levels.as_slice().take(n))
+	var left=n
+	if (mask&4)!=0: left=0
+	var saved=m
+	if (mask&2)!=0: saved=0
+	if left!=row.read_u32_le(meta+8) or (mask&1)==0 or row.read_u32_le(meta+12)!=0 or saved!=row.read_u32_le(meta+16): return false
+	let first=te_bidi_level(base: as_u8(j.base), empty: left==0, level: levels[0])
+	return as_u32(first)==row.read_u32_le(meta+20)

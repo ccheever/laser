@@ -1,12 +1,31 @@
 from pathlib import Path
 folder=Path(__file__).parent
 support = ["vendor/tables/"+p+".lsrk" for p in ("gen_bidi","gen_lb","gen_script","gen_grapheme","trie","bidi","lb","script")]
+support = ["vendor/base/007/text.lsrk"] + support + ["vendor/tables/grapheme.lsrk","shared.lsrk",
+    "core/work.lsrk","core/grapheme.lsrk","core/linebreak.lsrk",
+    *["shared/"+n+".lsrk" for n in ("flow","columns","levels","isolates","breaks","checkpoints","projection")],
+    *["bidi/"+p for p in (folder.parent/"native.txt").read_text().splitlines()]]
+
+def owners():
+    import json, runpy
+    from run import run,scratch,here
+    from groups import members,fragment
+    source="\n".join(fragment(here/p) for p in support)+"\n"+"\n".join(fragment(p) for p in members("bidi"))
+    build=runpy.run_path(str(folder/"build.py"))["build"]
+    proof={"direction":build(run,scratch,source,"te_direction","TeDirectionOwner",folder.parent/"owner.lsrk")}
+    (scratch/"bidi_owners.json").write_text(json.dumps(proof))
+
 probes = {"classes":"bidi.rs", "seq":"bidi/sequence.rs","css":"linebreak/css.rs"}
 bypassed = ["Bidi class predicates, controls, checkpoint equality, canonicalization, implicit levels",
             "Isolating run sequence W1 to W7 and N0 to N2", "CSS cluster break decisions and tailoring"]
 mutations = []
 
 def stage(engine):
+    owners()
+    # The parent harness already passes -L dependency for transitive
+    # libraries. Tell Cargo where the generated direct owner crates live.
+    (engine.parent/"build.rs").write_text(
+        'fn main(){println!("cargo:rustc-link-search=crate={}",env!("TMPDIR"));}\n')
     adapter=folder/"adapter"
     path=engine/"work.rs"
     path.write_text(path.read_text().replace("\n    steps: u8,","\n    pub(crate) steps: u8,"))
@@ -17,15 +36,13 @@ def stage(engine):
     raw=raw[:raw.index("        (self.base, self.strong")]+"""        let fields=|c:&Self|[c.base as u32,c.strong as u32,c.level as u32,c.resolved as u32];
         engine_k::te_checkpoint_compatible(&fields(self),&fields(other)).unwrap()
 """+raw[raw.index("    }\n}",raw.index("fn compatible(")):]
-    a=raw.index("            implicit[i] += match")
-    raw=raw[:a]+"            implicit[i] += engine_k::te_bidi_implicit(levels[i] as u32,c as u32).unwrap() as u8;"+raw[raw.index("\n        }\n    }",a):]
-    raw=raw[:raw.index("    match c {",raw.index("fn canonical("))]+"    char::from_u32(engine_k::te_bidi_canonical(c as u32).unwrap()).unwrap()\n"+raw[raw.index("\n}",raw.index("fn canonical("))+1:]
-    raw=raw[:raw.index("enum VisualPhase")]+(adapter/"visual.rs").read_text()+raw[raw.index("#[derive(Clone, Copy)]\nstruct Status"):]
-    raw=raw[:raw.index("    let mut stack = vec![Status")]+(adapter/"embedding.rs").read_text()+raw[raw.index("    let mut active = Vec::with_capacity(n);"):]
+    raw=raw.replace("mod sequence;", "")
+    raw=(raw[:raw.index("    pub fn level(")]+(adapter/"columns.rs").read_text()
+         +raw[raw.index("    pub fn line("):raw.index("enum VisualPhase")]
+         +(adapter/"visual.rs").read_text()
+         +raw[raw.index("/// Resolve one P1"):raw.index("const ASCII_BIDI")]
+         +(adapter/"paragraph.rs").read_text()+raw[raw.index("#[cfg(test)]\nmod tests"):])
     path.write_text(raw)
-    path=engine/"bidi/sequence.rs"
-    raw=path.read_text()
-    path.write_text(raw[:raw.index("fn neutral(")]+raw[raw.index("pub(super) async fn resolve("):raw.index("    let mut t =")]+(adapter/"sequence.rs").read_text())
     path=engine/"linebreak/css.rs"
     raw=path.read_text()
     raw=raw[:raw.index("        let a = if before.is_ascii()")]+(adapter/"css.rs").read_text()+raw[raw.index("        let mut after_lookahead = state;"):]
@@ -41,13 +58,13 @@ mutations = [
     ("checkpoint", "if a[i]!=b[i]", "if a[i]==b[i]"),
     ("nsm","if c==TT_BC_NSM:", "if c==TT_BC_BN:"),
     ("arabic", "q[6]==TT_BC_AL", "q[6]==TT_BC_R"),
-    ("comma","a==TT_BC_AN and t[i]==TT_BC_CS", "a==TT_BC_AN and t[i]==TT_BC_ES"),
-    ("currency","if t[i]==TT_BC_ET:", "if false:"),
+    ("comma","a==TT_BC_AN and t.at(i).cls==TT_BC_CS", "a==TT_BC_AN and t.at(i).cls==TT_BC_ES"),
+    ("currency","if t.at(i).cls==TT_BC_ET:", "if false:"),
     ("depth","q[9]==63","q[9]==62"),
     ("preceding","q[14]!=q[11]", "q[14]==q[11]"),
     ("neutral","before!=te_seq_strong(after)", "before==te_seq_strong(after)"),
-    ("budget","budget==0", "budget==1"),
-    ("capacity","count>t.len/5","count>=t.len/5"),
+    ("budget","or budget==0", "or budget==1"),
+    ("capacity","count>t.len","count>=t.len"),
     ("forced","te_css_hard(a): return 1", "te_css_hard(a): return 3"),
     ("end","after==0xffffffff: return 3","after==0xffffffff: return 1"),
     ("wrap","row[8]==1 or row[8]==2","row[8]==1 or row[8]==3"),
@@ -83,14 +100,19 @@ def observe(engine):
         v.set(row)
     });
 """+point)
+    fixture=(engine.parent/"tests/unicode_conformance.rs").read_text()
+    s+=fixture[fixture.index("fn representative("):fixture.index("fn check_bidi_classes(")].replace("fn representative(","fn te_representative(")
     path.write_text(s+'\nstd::thread_local!{static TE_EMBED:std::cell::Cell<Vec<u32>>=Default::default();}\n')
 
 mutations += [
-    ("override","if c==TT_BC_RLO: next=next|512","if c==TT_BC_RLO: next=next|256"),
+    ("override","if c==TT_BC_RLO: dir=2","if c==TT_BC_RLO: dir=1"),
     ("embedding_limit","next<=125","next<125"),
-    ("isolates","q[3]>0","q[3]>1"),
-    ("bracket_overflow","if q[4]==63:", "if q[4]==62:"),
-    ("checkpoint_depth","if q[4]==0 and (c==TT_BC_L", "if q[4]!=0 and (c==TT_BC_L"),
+    ("isolates","else if q[2]>0","else if q[2]>1"),
+    ("bracket_overflow","if q[3]==63:", "if q[3]==62:"),
+    ("checkpoint_depth","if q[3]==0 and (c==TT_BC_L", "if q[4]!=0 and (c==TT_BC_L"),
     ("base","or base>1 or","or base>=1 or"),
 ]
 mutations.append(("visual_init","q[13]=126","q[13]=0"))
+
+probes["paragraph"]="bidi.rs"
+bypassed.append("Whole paragraph and resume, fast LTR, X9 links, sequences, scatter and publication")
