@@ -12,6 +12,7 @@ python3 "$here/../oracle/base/save_provider.py" "$here/.."
 python3 "$here/../oracle/base/loadhook_provider.py" "$here/.."
 python3 "$here/../oracle/base/seal_provider.py" "$here/.."
 python3 "$here/../oracle/base/projection_provider.py" "$here/.."
+python3 "$here/../oracle/shared_sweep.py" "$out"
 for driver in *_test.lsrk; do
     name=${driver%_test.lsrk}
     if ! "$LASER" test "$driver" --target=native64 --json > "$name.tests.json"; then

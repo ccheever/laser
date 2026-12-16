@@ -2810,3 +2810,25 @@ vectors across 12 families. The Wasm replay approved 2,400/5,443
 sites. The independent import drivers passed 151 tests across 45
 clients on three native arms and Wasm. Of those, 22 exercise the
 Data modules. This is separate from the full joined Core build.
+
+### Fixed-vector sweep receipts, December 16
+
+From 02:55 UTC the coordinator caps a pass at 40 faults per file.
+Two larger jobs already in progress were stopped. Their partial
+outputs earn no credit. For a changed shared client with a Rust
+trace use bash shared/sweep.sh "$out" NAME from Core, with the
+generated shared directory from the build. The fast command runs
+only its optimized Wasm tests and fixed comparison. The surviving
+cases also run all native arms. Stop at the first rejection.
+A timeout cannot enter the receipt. An equivalent result needs
+a matching line in shared/mutation-survivors.tsv.
+
+The joined check verifies hashes of the test, all reachable modules,
+both vector files, the applicable JS client code, compiler pin and
+both binaries. Six earlier completed sweeps had larger samples. Their
+original receipts were recovered from the isolated input trees and
+audit tables after comparing the exact K, vectors and JS test bodies.
+Only the relative vector directory changes in the isolated client.
+The script stores the original audit hash and per-edit decisions.
+Appending one newline to the vendored payload in a scratch copy
+rejected the cached result. No such jobs run in the shared build.
