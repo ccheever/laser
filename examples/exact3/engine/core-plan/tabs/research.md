@@ -34,3 +34,30 @@ The window bridge loans candidate paths and counts rather than rendering
 rows for inspection. The projection returns node, parent, direct, panel,
 hole and virtual-window columns and a separate top list. Rust still
 owns typed facts, strings, callbacks, cell sets and row installation.
+
+## Mounted traversal and differential tests
+
+K sorts child links while building the mounted forest. An arena of
+frames records each next sibling and whether the region has been
+inserted. Entering a mounted node emits its index and its parent's
+index. Zero requests the rendered rows. The caller evaluates bindings
+only for the nodes in this order. A failed evaluation leaves the
+surrounding Scope responsible for restoring and merging read sets.
+
+The original tests and seeded Rust trees produced 4,654 observations
+across five projections. The corpus retains the case names and counts,
+and checks deterministic answers on repeated inputs. It has 35 unique
+plan scans, 835 occurrence projections, 10 mounted traversals, 13 window
+decisions and 184 opening queries. A single call's intern table keeps
+string identity, including the empty string. This projection loses
+the actual bytes at the opening boundary. Raw keys and spans remain
+in the earlier occurrence vectors. No trace proves a long-lived borrow.
+
+The native and wasm suites initially diverged at build time. Lean
+rejected the fact replay loops with indexed bounds. Naming the top
+count and fact word count before the loops fixed the build. Four
+sampled faults initially survived. An out-of-range derive adjacent
+to a string span, a missing NavigationBack and an empty destination
+now exercise the formerly missed branches. See oracle/sweep.tsv.
+The sample is six faults per production file and does not estimate
+coverage of every possible mutation.

@@ -69,3 +69,27 @@ def observe_facts(code):
     trace::record("facts",&serial,&answer);
     Facts {
         nodes: out,''')
+
+def observe_mounted(s):
+    s=sub(s,'        let mut tree = Tree(Vec::new());','''        let mut tree = Tree(Vec::new());
+        let mut steps=Vec::new();''')
+    s=sub(s,'result = self.add_mounted(p, at, reads, scope, &mut tree);',
+        'result = self.add_mounted(p, at, reads, scope, &mut tree, &mut steps, 0);')
+    s=sub(s,'        result.map(|_| (tree, read))','''        if result.is_ok() {
+            let (nodes,tops)=bridge::mounted(self,&rendered);
+            let mut input=vec![self.parent.0,self.first,nodes.len() as u32];
+            input.extend(nodes);
+            input.extend(tops);
+            trace::record("mounted",&input,&steps);
+        }
+        result.map(|_| (tree, read))''')
+    s=sub(s,'        tree: &mut Tree,','''        tree: &mut Tree,
+        steps: &mut Vec<u32>,
+        above: u32,''')
+    s=sub(s,'        let node = &self.mounted[m];','''        steps.extend([m as u32+1,above]);
+        let node = &self.mounted[m];''')
+    s=sub(s,'self.add_mounted(p, (c, Some(at)), reads, scope, tree)?;',
+        'self.add_mounted(p, (c, Some(at)), reads, scope, tree, steps, m as u32+1)?;')
+    assert s.count('tree.add_rows(blocks, at, waiting, reset);')==2
+    return s.replace('tree.add_rows(blocks, at, waiting, reset);',
+        'steps.extend([0,m as u32+1]); tree.add_rows(blocks, at, waiting, reset);')

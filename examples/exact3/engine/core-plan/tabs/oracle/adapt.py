@@ -1,6 +1,6 @@
 """Mount generated bindings only in a disposable Exact3 copy."""
 from pathlib import Path
-from overlay import sub, here
+from overlay import sub, here, write
 import shutil
 
 def body(code, name, text, after=''):
@@ -14,7 +14,7 @@ def body(code, name, text, after=''):
     return code[:begin+1]+'\n'+text+'\n'+code[end-1:]
 
 def install(code, upstream, src):
-    shutil.copyfile(here/"adapter/windows.rs",src/"tabs/windows.rs")
+    write(src/"tabs/windows.rs",(here/"adapter/windows.rs").read_text())
     script = (upstream.parent/'build.rs').read_text()
     script = sub(script,'fn main() {','''fn main() {
     let dir=std::env::var("CP_TABS_ABI").unwrap();
@@ -26,14 +26,12 @@ def install(code, upstream, src):
     std::fs::copy(std::path::Path::new(&dir).join("tabs.rs"),
         std::path::Path::new(&std::env::var("OUT_DIR").unwrap()).join("tabs_abi.rs")).unwrap();
 ''')
-    (src.parent/'build.rs').write_text(script)
+    write(src.parent/'build.rs',script)
     code+='\n#[allow(dead_code,unused_imports)]\nmod abi { include!(concat!(env!("OUT_DIR"),"/tabs_abi.rs")); }\n'
-    with (src/'view.rs').open('a') as f:
-        f.write((here/'adapter/scan.rs').read_text())
     code=body(code,'panel_sites','    bridge::scan(p).0')
     code=body(code,'unwrapped_panels','    bridge::scan(p).1')
     code=body(code,'facts_of',(here/'adapter/build.rs').read_text())
-    code=state(code)
+    code=mounted(state(code))
     # Remove both private search helpers and the original selector.
     a=code.index("    /// The navigation root a panel")
     b=code.index("/// The boot passes",a)
@@ -75,3 +73,14 @@ def state(s):
     a=s.index('    let kept: BTreeSet<_> = order')
     b=s.index('    let patch = TabPatch',a)
     return s[:a]+(here/'adapter/patch.rs').read_text()+s[b:]
+
+def mounted(s):
+    a=s.index('    let at: BTreeMap<NodesId, usize>')
+    b=s.index('    Ok(Box::new(Tabbed',a)
+    s=s[:a]+s[b:]
+    a=s.index('        for m in (0..self.mounted.len())')
+    b=s.index('        let read = match (scope.reads()',a)
+    s=s[:a]+(here/'adapter/mounted.rs').read_text()+s[b:]
+    a=s.index('    #[inline]\n    #[allow(clippy::too_many_arguments)]\n    fn add_mounted')
+    b=s.index('impl Tree {',a)
+    return s[:a]+'}\n\n'+s[b:]
