@@ -1,12 +1,16 @@
 """Exercise the published loader history owner with the real Apple engines."""
 from pathlib import Path
-import os,shutil
+import hashlib,json
 
 base=Path("vendor/loader")
 def source():
     files=["vendor/engine/api/model.lsrk","common.lsrk","faults.lsrk","loaded.lsrk"]
-    for p in base.rglob("*"):
-        if p.is_file(): assert p.read_bytes()==(Path("../../../loader")/p.relative_to(base)).read_bytes()
+    expected=json.loads(Path("oracle/loader.json").read_text())
+    for name,h in expected.items():
+        p=base/name
+        ref=Path("../../../loader")/name
+        assert hashlib.sha256(p.read_bytes()).hexdigest()==h,name
+        if ref.exists(): assert p.read_bytes()==ref.read_bytes(), name
     return Path("vendor/base/text.lsrk").read_text()+"\n"+"\n".join((base/p).read_text() for p in files)
 
 def install(tree):

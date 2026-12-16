@@ -1,0 +1,469 @@
+{
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "sha256": "bc5955a0b2dfc27e18b6890afe910d864e575512009114d49a713e7609547537",
+  "command": "kmutate FILE --root . --max 4 --jobs 1 --seed 11 --run if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B mutate.py",
+  "rows": {
+    "plan.lsrk": [
+      {
+        "file": "plan.lsrk",
+        "line": "18",
+        "class": "1",
+        "was": "p.tier2!=0 or p.gestures!=0 or p.ibex_carrier!=0 or p.app_modules!=0",
+        "became": "false",
+        "result": "refused",
+        "seconds": "6",
+        "source": "if p.tier2!=0 or p.gestures!=0 or p.ibex_carrier!=0 or p.app_modules!=0: return false"
+      },
+      {
+        "file": "plan.lsrk",
+        "line": "18",
+        "class": "1",
+        "was": "or",
+        "became": "and",
+        "result": "refused",
+        "seconds": "6",
+        "source": "if p.tier2!=0 or p.gestures!=0 or p.ibex_carrier!=0 or p.app_modules!=0: return false"
+      },
+      {
+        "file": "plan.lsrk",
+        "line": "19",
+        "class": "1",
+        "was": "or",
+        "became": "and",
+        "result": "refused",
+        "seconds": "6",
+        "source": "if p.clipboard_writer!=0 or p.mac_store!=0xffffffff: return false"
+      },
+      {
+        "file": "plan.lsrk",
+        "line": "20",
+        "class": "1",
+        "was": "and",
+        "became": "or",
+        "result": "refused",
+        "seconds": "5",
+        "source": "return at_core_eq(s: catalogue, word: b\"rust\") and at_core_eq(s: piece, word: b\"session\")"
+      }
+    ],
+    "writer.lsrk": [
+      {
+        "file": "writer.lsrk",
+        "line": "15",
+        "class": "1",
+        "was": ">",
+        "became": ">=",
+        "result": "refused",
+        "seconds": "6",
+        "source": "if w.n>as_i64(dst.len): return"
+      },
+      {
+        "file": "writer.lsrk",
+        "line": "15",
+        "class": "1",
+        "was": "w.n>as_i64(dst.len)",
+        "became": "true",
+        "result": "refused",
+        "seconds": "6",
+        "source": "if w.n>as_i64(dst.len): return"
+      },
+      {
+        "file": "writer.lsrk",
+        "line": "15",
+        "class": "1",
+        "was": "w.n>as_i64(dst.len)",
+        "became": "false",
+        "result": "refused",
+        "seconds": "6",
+        "source": "if w.n>as_i64(dst.len): return"
+      },
+      {
+        "file": "writer.lsrk",
+        "line": "46",
+        "class": "1",
+        "was": "!=",
+        "became": "==",
+        "result": "refused",
+        "seconds": "7",
+        "source": "if w.items!=0: at_core_put(edit w:, edit dst:, s: b\",\")"
+      }
+    ],
+    "admission.lsrk": [
+      {
+        "file": "admission.lsrk",
+        "line": "12",
+        "class": "1",
+        "was": "at_core_eq(s: base, word: b\"rust-native\")",
+        "became": "true",
+        "result": "refused",
+        "seconds": "5",
+        "source": "if at_core_eq(s: base, word: b\"rust-native\"): return code+2"
+      },
+      {
+        "file": "admission.lsrk",
+        "line": "13",
+        "class": "1",
+        "was": "at_core_eq(s: base, word: b\"rust-admission\")",
+        "became": "false",
+        "result": "refused",
+        "seconds": "5",
+        "source": "if at_core_eq(s: base, word: b\"rust-admission\"): return code+3"
+      },
+      {
+        "file": "admission.lsrk",
+        "line": "14",
+        "class": "1",
+        "was": "at_core_eq(s: base, word: b\"rust-vectors\")",
+        "became": "true",
+        "result": "refused",
+        "seconds": "5",
+        "source": "if at_core_eq(s: base, word: b\"rust-vectors\"): return code+4"
+      },
+      {
+        "file": "admission.lsrk",
+        "line": "17",
+        "class": "1",
+        "was": "at_core_eq(s: base, word: b\"rust-vectors-admission\")",
+        "became": "true",
+        "result": "refused",
+        "seconds": "7",
+        "source": "if at_core_eq(s: base, word: b\"rust-vectors-admission\"): return code+7"
+      }
+    ],
+    "quote.lsrk": [
+      {
+        "file": "quote.lsrk",
+        "line": "12",
+        "class": "1",
+        "was": "<=",
+        "became": "<",
+        "result": "SURVIVED",
+        "seconds": "6",
+        "source": "if MS_ESCAPE.read_u32_le(mid*4)<=c: lo=mid+1"
+      },
+      {
+        "file": "quote.lsrk",
+        "line": "14",
+        "class": "1",
+        "was": "!=",
+        "became": "==",
+        "result": "refused",
+        "seconds": "6",
+        "source": "return (lo&1)!=0"
+      },
+      {
+        "file": "quote.lsrk",
+        "line": "26",
+        "class": "1",
+        "was": "c==10",
+        "became": "true",
+        "result": "refused",
+        "seconds": "6",
+        "source": "else if c==10: at_core_put(edit w:, edit dst:, s: b\"\\x5cn\")"
+      },
+      {
+        "file": "quote.lsrk",
+        "line": "33",
+        "class": "1",
+        "was": "<",
+        "became": "<=",
+        "result": "refused",
+        "seconds": "0",
+        "source": "for j in 0..<6:"
+      }
+    ],
+    "recipe.lsrk": [
+      {
+        "file": "recipe.lsrk",
+        "line": "35",
+        "class": "1",
+        "was": "p.tier2!=0",
+        "became": "true",
+        "result": "refused",
+        "seconds": "5",
+        "source": "if p.tier2!=0:"
+      },
+      {
+        "file": "recipe.lsrk",
+        "line": "116",
+        "class": "1",
+        "was": "!=",
+        "became": "==",
+        "result": "refused",
+        "seconds": "5",
+        "source": "let flags=present or (code&7)!=0 or p.images!=0 or p.worlds!=0 or p.tier2!=0"
+      },
+      {
+        "file": "recipe.lsrk",
+        "line": "117",
+        "class": "1",
+        "was": "or",
+        "became": "and",
+        "result": "refused",
+        "seconds": "5",
+        "source": "let extra=p.mac_store!=0xffffffff or p.literal_colours!=0 or p.appkit_host!=0"
+      },
+      {
+        "file": "recipe.lsrk",
+        "line": "134",
+        "class": "1",
+        "was": "not",
+        "became": "(removed)",
+        "result": "refused",
+        "seconds": "5",
+        "source": "if extra and (not flags or p.debug_info!=0):"
+      }
+    ],
+    "artifact.lsrk": [
+      {
+        "file": "artifact.lsrk",
+        "line": "47",
+        "class": "1",
+        "was": "and",
+        "became": "or",
+        "result": "SURVIVED",
+        "seconds": "6",
+        "source": "else if target and at_core_eq(s: field, word: b\"name\"): key=4"
+      },
+      {
+        "file": "artifact.lsrk",
+        "line": "67",
+        "class": "1",
+        "was": "file and at_core_static(text)",
+        "became": "false",
+        "result": "refused",
+        "seconds": "6",
+        "source": "if file and at_core_static(text): winner=st[3]"
+      },
+      {
+        "file": "artifact.lsrk",
+        "line": "85",
+        "class": "1",
+        "was": "at!=0xffffffff",
+        "became": "true",
+        "result": "refused",
+        "seconds": "5",
+        "source": "if at!=0xffffffff: winner=first+at"
+      },
+      {
+        "file": "artifact.lsrk",
+        "line": "87",
+        "class": "1",
+        "was": "winner==0xffffffff",
+        "became": "true",
+        "result": "refused",
+        "seconds": "6",
+        "source": "if winner==0xffffffff: return 0"
+      }
+    ],
+    "selection.lsrk": [
+      {
+        "file": "selection.lsrk",
+        "line": "23",
+        "class": "1",
+        "was": "and",
+        "became": "or",
+        "result": "refused",
+        "seconds": "6",
+        "source": "if observed and tag!=4: state+=8"
+      },
+      {
+        "file": "selection.lsrk",
+        "line": "35",
+        "class": "1",
+        "was": "s.observed!=0",
+        "became": "false",
+        "result": "refused",
+        "seconds": "6",
+        "source": "if s.observed!=0: flags+=8"
+      },
+      {
+        "file": "selection.lsrk",
+        "line": "63",
+        "class": "1",
+        "was": "clipboard>2",
+        "became": "false",
+        "result": "refused",
+        "seconds": "5",
+        "source": "if clipboard>2: return (3<<32)|as_u64(state)"
+      },
+      {
+        "file": "selection.lsrk",
+        "line": "75",
+        "class": "1",
+        "was": "needed",
+        "became": "true",
+        "result": "refused",
+        "seconds": "6",
+        "source": "if needed: return (1<<32)|as_u64(changed)"
+      }
+    ],
+    "product.lsrk": [
+      {
+        "file": "product.lsrk",
+        "line": "55",
+        "class": "1",
+        "was": "or",
+        "became": "and",
+        "result": "refused",
+        "seconds": "8",
+        "source": "if i<start or plist.len-i<15 or not plist.eq_at(i,b\"</dict></plist>\"): continue"
+      },
+      {
+        "file": "product.lsrk",
+        "line": "86",
+        "class": "1",
+        "was": "request==4",
+        "became": "true",
+        "result": "SURVIVED",
+        "seconds": "7",
+        "source": "if request==4: at_core_arg(edit w:, edit dst:, s: source)"
+      },
+      {
+        "file": "product.lsrk",
+        "line": "91",
+        "class": "1",
+        "was": "or",
+        "became": "and",
+        "result": "SURVIVED",
+        "seconds": "6",
+        "source": "else if request<2 or request>=6: at_core_put(edit w:, edit dst:, s: b\"hello\")"
+      },
+      {
+        "file": "product.lsrk",
+        "line": "100",
+        "class": "1",
+        "was": "request==7",
+        "became": "false",
+        "result": "SURVIVED",
+        "seconds": "6",
+        "source": "if request==7: job[1]=3"
+      }
+    ],
+    "registry.lsrk": [
+      {
+        "file": "registry.lsrk",
+        "line": "7",
+        "class": "1",
+        "was": "s.own==3",
+        "became": "false",
+        "result": "refused",
+        "seconds": "6",
+        "source": "if s.own==3: return (3<<32)|as_u64(state)"
+      },
+      {
+        "file": "registry.lsrk",
+        "line": "11",
+        "class": "1",
+        "was": "!=",
+        "became": "==",
+        "result": "refused",
+        "seconds": "6",
+        "source": "if s.development!=0 and reusable: return (2<<32)|as_u64(next)"
+      },
+      {
+        "file": "registry.lsrk",
+        "line": "27",
+        "class": "1",
+        "was": "s.own==1 or s.own==0xffffffff",
+        "became": "true",
+        "result": "refused",
+        "seconds": "5",
+        "source": "if s.own==1 or s.own==0xffffffff: return 0"
+      },
+      {
+        "file": "registry.lsrk",
+        "line": "53",
+        "class": "1",
+        "was": "not",
+        "became": "(removed)",
+        "result": "refused",
+        "seconds": "5",
+        "source": "if not images or tag==1 or tag>=4: return 0"
+      }
+    ],
+    "tier2.lsrk": [
+      {
+        "file": "tier2.lsrk",
+        "line": "7",
+        "class": "1",
+        "was": "true",
+        "became": "false",
+        "result": "SURVIVED",
+        "seconds": "7",
+        "source": "if promotions: state=at_core_change(state:, op: 0, yes: true)"
+      },
+      {
+        "file": "tier2.lsrk",
+        "line": "8",
+        "class": "1",
+        "was": "or",
+        "became": "and",
+        "result": "refused",
+        "seconds": "6",
+        "source": "if head or landmarks or scopes: return state|0x10300"
+      },
+      {
+        "file": "tier2.lsrk",
+        "line": "8",
+        "class": "1",
+        "was": "or",
+        "became": "and",
+        "result": "refused",
+        "seconds": "6",
+        "source": "if head or landmarks or scopes: return state|0x10300"
+      },
+      {
+        "file": "tier2.lsrk",
+        "line": "15",
+        "class": "1",
+        "was": "and",
+        "became": "or",
+        "result": "refused",
+        "seconds": "6",
+        "source": "return (at_core_traits(state)&2)!=0 and vectors and at_core_eq(s: h, word: expected_h) and at_core_eq(s: swift, word: expected_swift)"
+      }
+    ],
+    "archive.lsrk": [
+      {
+        "file": "archive.lsrk",
+        "line": "10",
+        "class": "1",
+        "was": "directory.len!=0 and directory[directory.len-1]!=47",
+        "became": "false",
+        "result": "SURVIVED",
+        "seconds": "6",
+        "source": "if directory.len!=0 and directory[directory.len-1]!=47: at_core_put(edit w:, edit dst:, s: b\"/\")"
+      },
+      {
+        "file": "archive.lsrk",
+        "line": "70",
+        "class": "1",
+        "was": "base_validate(deploy)!=as_u64(deploy.len)",
+        "became": "true",
+        "result": "refused",
+        "seconds": "7",
+        "source": "if base_validate(deploy)!=as_u64(deploy.len): return 0"
+      },
+      {
+        "file": "archive.lsrk",
+        "line": "106",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "6",
+        "source": "if not ok and job[2]==0: job[2]=action"
+      },
+      {
+        "file": "archive.lsrk",
+        "line": "108",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "6",
+        "source": "if action==8: job[3]=0"
+      }
+    ]
+  }
+}

@@ -174,5 +174,6 @@ fn core_harvest() {
     for s in streams {
         rows.push(json!(["artifact",s,library,artifact_archive(&s,library)]));
     }
+    fs::write(PathBuf::from(std::env::var("CORE_OUTPUT").unwrap()).with_file_name("extra.json"),serde_json::to_vec_pretty(&additional_cases()).unwrap()).unwrap();
     fs::write(std::env::var("CORE_OUTPUT").unwrap(), serde_json::to_vec_pretty(&rows).unwrap()).unwrap();
 }

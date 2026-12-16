@@ -1,4 +1,5 @@
 from pathlib import Path
+from collections import Counter
 import os, re, shutil, subprocess, sys, json
 
 skip="terminating_an_exited_process_is_done_and_a_refused_signal_is_not"
@@ -34,7 +35,9 @@ def suite(label,package,opts,filters=()):
     if r.returncode:
         excerpt=text[text.rfind("---- "):] if "---- " in text else text[-2000:]
         row["output"]=excerpt[-2400:].replace(str(work),"$WORK").replace(str(work.parent),"$TARGET")
-    print(label,row,flush=True)
+    trace=Path(e["CORE_TRACE"])
+    if trace.exists(): row["calls"]=dict(sorted(Counter(trace.read_text().splitlines()).items()))
+    print(label,{k:v for k,v in row.items() if k not in ("output","calls")},flush=True)
     (work/(label+".json")).write_text(json.dumps(row,indent=2))
     return row
 
@@ -71,10 +74,6 @@ def install():
     for path in (src/"core_product_tests.rs",tool/"tests/compile_products.rs",tool/"tests/counted_loader.rs"):
         assert (tree/path).read_bytes()==(rust/path).read_bytes()
 
-if __name__=="__main__":
-    if sys.argv[1]=="linked": install()
-    runs(sys.argv[1])
-
 def instrument(name):
     # Observe successful returns in the generated binding. A call that
     # traps before the generated status check does not count.
@@ -83,8 +82,12 @@ def instrument(name):
     active=None
     output=[]
     for line in code.splitlines(True):
-        m=re.match(r"pub fn ((?:at_core_|at_build_target_|loader_)\w+)\(",line)
-        if m: active=m[1]
+        m=re.match(r"pub fn ((?:at_core_|at_build_target_|loader_|at_packages_|at_catalogue_|at_selection_)\w+)\(",line)
+        if m:
+            active=m[1]
+            output.append(line)
+            output.append('    if std::env::var("CORE_BYPASS").as_deref()==Ok("'+active+'") { return Err(LaserError::Fail(999)); }\n')
+            continue
         if active and line.strip()=="Ok(out_ret)":
             output.append("""
     if let Some(path)=std::env::var_os("CORE_TRACE") {
@@ -96,3 +99,99 @@ def instrument(name):
             active=None
         output.append(line)
     p.with_name("observed.rs").write_text("".join(output))
+
+def observed():
+    import loader
+    install()
+    instrument("abi/core.rs")
+    instrument("loaderabi/history.rs")
+    p=tree/src/"core_product.rs"
+    p.write_text(p.read_text().replace("/abi/core.rs","/abi/observed.rs"))
+    loader.install(tree)
+    p=tree/"loader/src/lib.rs"
+    p.write_text(p.read_text().replace("/loaderabi/history.rs","/loaderabi/observed.rs"))
+
+def bypass():
+    # Directly invoke the already-built test binary to avoid a Cargo build
+    # per seed. Each selected entry returns early before the native call.
+    cmd_filters=["build::core_product::tests::","selection::tests::tier2::",
+                 "worker_haptic_mailbox_follows_the_selected_actions"]
+    probes=[]
+    for label,opts,filters in [
+        ("edge",["--lib"],cmd_filters),
+        ("copies",["--test","counted_loader"],[])]:
+        result=suite(label,pkg,opts,filters)
+        assert not result["exit"] and result["passed"]
+        log=(work/(label+".log")).read_text()
+        binary=re.findall(r"Running (?:unittests src/lib.rs|tests/counted_loader.rs) \(([^\n]+)\)",log)[-1]
+        targets=[n for n in result["calls"] if (n.startswith(("at_core_","at_build_target_")) if label=="edge" else n.startswith("loader_"))]
+        assert targets
+        refused=[]
+        for name in targets:
+            e={**os.environ,"CORE_BYPASS":name}
+            p=subprocess.run([binary,"--test-threads=1",*filters],cwd=tree/tool,env=e,capture_output=True,text=True,timeout=90)
+            out=p.stdout+p.stderr
+            (work/("disable-"+name+".log")).write_text(out)
+            if not p.returncode or "Fail(999)" not in out: raise ValueError(("bypass",name,out[-500:]))
+            refused.append(name)
+        probes.append(dict(control=result,refused=refused,command="CORE_BYPASS=<entry> <test binary> --test-threads=1 "+" ".join(filters)))
+    return probes
+
+def collect():
+    import peer
+    stock=runs("stock")
+    observed()
+    linked=runs("linked")
+    sdk_cases=sdk()
+    peer.install(sys.modules[__name__])
+    joined=suite("peer-core",pkg,["--lib"],["build::core_product::tests::","selection::tests::tier2::"])
+    probes=bypass()
+    return dict(stock=stock,tests=linked,joined=joined,bypasses=probes,sdk=sdk_cases,per_case=per_case(),claimed=False,excluded=skip)
+
+def validate(rows):
+    for a,b in zip(rows["stock"],rows["tests"],strict=True):
+        assert a["suites"] and b["suites"] and a["passed"] and b["passed"]
+        for k in ("exit","suites","passed","failed","ignored","filtered","failures"):
+            assert a[k]==b[k],(k,a,b)
+        assert not b["exit"] or b["failures"]
+    core,external,lib,dep=rows["tests"]
+    assert not core["exit"] and core["passed"]>=20 and not dep["exit"]
+    assert external["passed"]>=6 and external["calls"]["loader_record"]>0
+    assert lib["calls"]["at_core_archive_recipe"]>0
+    if sys.platform=="darwin": assert dep["calls"]["at_core_no_std"] and dep["calls"]["at_core_archive_recipe"]
+    if sys.platform=="darwin":
+        sdk_compile,sdk_tier=rows["sdk"]
+        assert sdk_compile["passed"]+sdk_compile["failed"]==external["ignored"]
+        assert sdk_tier["passed"]+sdk_tier["failed"]==1
+    joined=rows["joined"]
+    assert not joined["exit"] and joined["passed"]==core["passed"]
+    for key in ("at_core_tier2_check","at_core_tier2_headers","at_packages_local_views","at_packages_can_reuse",
+                "at_catalogue_target","at_selection_inline_paragraphs","at_selection_image_control_hit","at_selection_tier2_text_promotions"):
+        assert joined["calls"][key]>0
+
+def sdk():
+    if sys.platform!="darwin":
+        return []
+    return [suite("linked-sdk",pkg,["--test","compile_products"],["--ignored"]),
+            suite("linked-promotion",pkg,["--lib"],["--ignored","selection::tests::tier2::auto_promoted_tier2_builds_without_stress_lab"])]
+
+def per_case():
+    # One process and one trace per successful case, so unrelated calls
+    # from a sibling test cannot make a case look covered.
+    result={}
+    for label,file,regex in [("edge","lib","build::core_product::tests::"),("copies","counted_loader","")]:
+        log=(work/(label+".log")).read_text()
+        binary=re.findall(r"Running (?:unittests src/lib.rs|tests/counted_loader.rs) \(([^\n]+)\)",log)[-1]
+        names=re.findall(r"^test ("+regex+r"\S+) (?:- should panic )?\.\.\. ok$",log,re.M)
+        assert len(names)==(20 if label=="edge" else 6),names
+        for name in names:
+            trace=work/"case.calls"
+            trace.unlink(missing_ok=True)
+            p=subprocess.run([binary,"--exact","--test-threads=1",name],cwd=tree/tool,
+                env={**os.environ,"CORE_TRACE":str(trace)},capture_output=True,text=True,timeout=90)
+            assert not p.returncode and "1 passed" in p.stdout,(name,p.stdout[-400:])
+            calls=Counter(trace.read_text().splitlines()) if trace.exists() else {}
+            if not calls:
+                assert name.endswith("standalone_tier2_promotion_refuses_origin_and_canvas_instead_of_clobbering_links"),name
+            result[name]=dict(sorted(calls.items()))
+    return dict(command="<test binary> --exact --test-threads=1 <name>",calls=result)

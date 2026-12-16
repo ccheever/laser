@@ -1,0 +1,34 @@
+// Exercise public product requests without asking Xcode to link an app.
+// Check both frames, the build action and the continuation on every path.
+fn at_core_request_case(id, completed, state, kind, again: u32, app, path: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var payload: FixedArray[u8,128]=fixed_new()
+	var job: FixedArray[u32,3]=fixed_new()
+	let n=at_core_product(request: id, completed:, reference: false, app: b"notes", source: b"provided", edit job: job.as_mut_slice(), edit dst: payload.as_mut_slice())
+	if n!=as_i64(app.len+path.len+8) or job[0]!=state or job[1]!=kind or job[2]!=again: return false
+	let data=payload.as_slice()
+	return data.read_u32_le(0)==app.len and data.eq_at(4,app) and data.read_u32_le(4+app.len)==path.len and data.eq_at(8+app.len,path)
+
+pub fn test_core_requests() -> bool:
+	facets no_gc, fuel
+	if not at_core_request_case(id: 0, completed: 0, state: 0, kind: 0, again: 0, app: b"hello", path: b"apps/hello/app.contract"): return false
+	if not at_core_request_case(id: 1, completed: 0, state: 1, kind: 0, again: 0, app: b"hello", path: b"apps/hello/app.contract"): return false
+	if not at_core_request_case(id: 2, completed: 0, state: 18, kind: 0, again: 0, app: b"tier2-text", path: b"apps/tier2-text/app.contract"): return false
+	if not at_core_request_case(id: 3, completed: 0, state: 0, kind: 0, again: 0, app: b"notes", path: b"apps/notes/app.contract"): return false
+	if not at_core_request_case(id: 4, completed: 0, state: 0, kind: 0, again: 0, app: b"notes", path: b"provided"): return false
+	if not at_core_request_case(id: 5, completed: 0, state: 1, kind: 0, again: 0, app: b"notes", path: b"apps/notes/app.contract"): return false
+	if not at_core_request_case(id: 6, completed: 0, state: 35, kind: 2, again: 0, app: b"hello", path: b"apps/hello/app.contract"): return false
+	if not at_core_request_case(id: 7, completed: 0, state: 8, kind: 3, again: 1, app: b"hello", path: b"apps/hello/app.contract"): return false
+	return at_core_request_case(id: 7, completed: 1, state: 9, kind: 3, again: 0, app: b"hello", path: b"apps/hello/app.contract")
+
+pub fn test_core_paths() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,128]=fixed_new()
+	if at_core_route(0)!=0 or at_core_route(1)!=0 or at_core_route(2)!=1 or at_core_route(3)!=2 or at_core_route(4)!=5: return false
+	if at_core_path(mode: 0, directory: b"out", catalogue: b"", target: b"", piece: b"", edit dst: dst.as_mut_slice())!=13 or not dst.as_slice().eq_at(0,b"out/rust-core"): return false
+	if at_core_path(mode: 1, directory: b"out/", catalogue: b"", target: b"", piece: b"", edit dst: dst.as_mut_slice())!=19 or not dst.as_slice().eq_at(0,b"out/rust-core-tier2"): return false
+	if at_core_path(mode: 2, directory: b"", catalogue: b"", target: b"", piece: b"", edit dst: dst.as_mut_slice())!=17 or not dst.as_slice().eq_at(0,b"rust-core-dynamic"): return false
+	if at_core_path(mode: 4, directory: b"", catalogue: b"", target: b"", piece: b"", edit dst: dst.as_mut_slice())!=13 or not dst.as_slice().eq_at(0,b"core-links.rs"): return false
+	if at_core_path(mode: 5, directory: b"ignored", catalogue: b"/a", target: b"x", piece: b"y", edit dst: dst.as_mut_slice())<=0 or not dst.as_slice().eq_at(0,b"/a/x/release/libexact_apple_y.a"): return false
+	if at_build_target_dynamic_core_archive(target: b"aarch64-apple-darwin", edit dst: dst.as_mut_slice())<=0 or base_find(s: dst.as_slice(), needle: b"exact_host_appkit", start: 0)<0: return false
+	return at_build_target_dynamic_core_archive(target: b"darwin", edit dst: dst.as_mut_slice())<at_build_target_dynamic_core_archive(target: b"-darwin", edit dst: dst.as_mut_slice())

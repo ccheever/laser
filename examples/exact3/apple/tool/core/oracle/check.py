@@ -12,7 +12,7 @@ assert mode in [["check"],["build"],["bench"],["refresh"],["replay"]]
 
 def run(*args, cwd=work, log=None, extra=None):
     cmd = list(map(str,args))
-    label = " ".join(cmd).replace(laser,"laser").replace(str(work),"$WORK").replace(str(Path.cwd()),".")
+    label = " ".join(cmd).replace(laser,"laser").replace(str(work),"$WORK").replace(str(Path.cwd()),".").replace(str(work.parent),"$TARGET")
     commands.append(label)
     print(label,flush=True)
     e = env.copy()
@@ -34,12 +34,15 @@ def prepare():
 def harvest():
     original=(tree/module).read_bytes()
     try:
-        (tree/module).write_bytes(original+b"\n#[cfg(test)] mod core_oracle {\n"+Path("oracle/harvest.rs").read_bytes()+b"\n}\n")
+        (tree/module).write_bytes(original+b"\n#[cfg(test)] mod core_oracle {\n"+Path("oracle/harvest.rs").read_bytes()+Path("oracle/regression.rs").read_bytes()+b"\n}\n")
         output=work/"actual.json"
         output.unlink(missing_ok=True)
         s=run("cargo","test","--offline","--locked","-p","exact-apple-tool","--lib","core_harvest",cwd=tree,log="oracle.log",extra={"CORE_OUTPUT":str(output)})
         assert "1 passed; 0 failed" in s
         if mode==["refresh"]: shutil.copyfile(output,"oracle/vectors.json")
+        more=work/"extra.json"
+        if mode==["refresh"]: shutil.copyfile(more,"oracle/regression.json")
+        assert more.read_bytes()==Path("oracle/regression.json").read_bytes()
         assert output.read_bytes()==Path("oracle/vectors.json").read_bytes()
     finally:
         (tree/module).write_bytes(original)
@@ -54,7 +57,9 @@ def production():
         if path.startswith("vendor/base/"):
             assert p.read_bytes()==(snapshot/p.name).read_bytes(), path
         if path.startswith("vendor/modules/"):
-            assert p.read_bytes()==(Path("../../..")/path[7:]).read_bytes(),path
+            ref=Path("../../..")/path[7:]
+            if not ref.exists(): ref=Path("../packages")/path
+            assert p.read_bytes()==ref.read_bytes(),path
         for line in p.read_text().splitlines():
             if line.startswith('from "types.lsrk" import '): imports.update(line.split(" import ")[1].split(", "))
             elif not line.startswith('from "'): lines.append(line)
@@ -164,29 +169,70 @@ def bench():
     Path("benchmark.json").write_text(result)
     print(result)
 
-def main():
+def replay(name,body,suite):
+    n=suite.count("pub fn test_")
+    (work/(name+".lsrk")).write_text(body+suite)
+    r=json.loads(run(laser,"test",name+".lsrk","--json","--pilot-fuel","50000000",log=name+".log"))
+    entry,=r["entries"]
+    assert r["ok"] and not r["entry_errors"] and r["passed"]==n and entry["status"]=="complete"
+    assert r["arms"]==["native-o3","native-asan-ubsan","pilot"] and not r["fuel_exhausted"]
+    portable=name+"_portable"
+    (work/(portable+".lsrk")).write_text(body+suite.replace("pub fn test_","@export_abi\npub fn test_"))
+    wasm=build(portable,"--target=wasm32","-o",name+".wasm")
+    wasm["passed"]=int(run("node",Path("oracle/wasm.js").resolve(),name+".wasm",n).split()[0])
+    result=dict(arms=r["arms"],passed=n,wasm=wasm,suite_sha256=hashlib.sha256(suite.encode()).hexdigest())
+    print(result,flush=True)
+    return result
+
+def scaffold():
+    def lines(group):
+        return sum(len(p.read_text().splitlines()) for p in group)
+    return dict(adapter=lines(Path("oracle/adapter").glob("*.rs")),
+                harness=lines([Path("check.sh")]+[p for p in Path("oracle").iterdir() if p.suffix in (".rs",".py",".js",".lsrk")]),
+                borrowed_loader_adapter=lines([Path("vendor/loader/oracle/adapter/loaded.rs")]))
+
+def stages():
+    import loader, regressions, mutations, streams
     body=production()
+    history=loader.source()+"\n"
     (work/"core.lsrk").write_text(body)
+    (work/"history.lsrk").write_text(history)
     pin=run(laser,"--version").strip()
     evidence=dict(exact3_pin=env["EXACT3_PIN"],compiler_pin=re.search("git=([a-f0-9]+)",pin)[1],
                   rustc=run("rustc","--version").strip(),host=platform.platform(),commands=commands,
-                  source_sha256=hashlib.sha256(body.encode()).hexdigest())
+                  scaffold_lines=scaffold(),source_sha256=hashlib.sha256(body.encode()).hexdigest())
     evidence["rung1"]=build("core","--static-lib","libcoreport.a","--emit-abi","abi")
+    evidence["history"]=build("history","--static-lib","libhistory.a","--emit-abi","loaderabi")
     if mode==["build"]: return
     if mode==["bench"]: return bench()
     if mode!=["replay"]:
         prepare()
         harvest()
-    suite,n=tests()
-    (work/"cases.lsrk").write_text(body+suite)
-    r=json.loads(run(laser,"test","cases.lsrk","--json","--pilot-fuel","50000000",log="test.log"))
-    entry,=r["entries"]
-    assert r["ok"] and not r["entry_errors"] and r["passed"]==n and entry["status"]=="complete"
-    assert r["arms"]==["native-o3","native-asan-ubsan","pilot"] and not r["fuel_exhausted"]
-    (work/"portable.lsrk").write_text(body+suite.replace("pub fn test_","@export_abi\npub fn test_"))
-    wasm=build("portable","--target=wasm32","-o","cases.wasm")
-    wasm["passed"]=int(run("node",Path("oracle/wasm.js").resolve(),"cases.wasm",n).split()[0])
-    evidence["replay"]=dict(arms=r["arms"],passed=n,wasm=wasm)
-    if mode!=["replay"]: Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
-    print(evidence["replay"])
+    suite,_=tests()
+    extra=regressions.extra(case)
+    guard=regressions.guard(lit) if mode!=["replay"] else ""
+    evidence["replay"]=replay("cases",body,suite+extra+guard)
+    evidence["loader_tests"]=replay("copies_test",history,Path("vendor/loader/oracle/history.lsrk").read_text())
+    if mode!=["check"]: return
+    sweep=mutations.survey(body,suite,evidence["compiler_pin"],work)
+    evidence["rung2"]=dict(vectors=sum(len(json.loads(Path("oracle",p).read_text())) for p in ["vectors.json","regression.json"]),
+        sweep=sweep["sha256"],mutations=regressions.verify(sweep,body,extra,work),
+        differential=streams.compare(run,work,Path(env["RUST_TREE"])/module))
+    run(sys.executable,"-B",Path("oracle/join.py").resolve(),extra={"AT_WORK":str(work),
+        **({"SDKROOT":env["AT_SDKROOT"]} if env.get("AT_SDKROOT") else {})},log="joined.log")
+    evidence["join"]=json.loads((work/"combined.json").read_text())
+    (work/"staged.json").write_text(json.dumps(evidence,indent=2))
+    return evidence
+
+def main():
+    import integration
+    evidence=stages()
+    if mode!=["check"]: return
+    rows=integration.collect()
+    (work/"runs.json").write_text(json.dumps(rows,indent=2))
+    evidence["rung3"]=rows
+    Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
+    integration.validate(rows)
+    print("Stock and linked outcomes agree. See rung3 for exclusions and failures.")
+
 if __name__=="__main__": main()
