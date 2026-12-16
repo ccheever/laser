@@ -3,7 +3,7 @@
 // Bent wraps a model and changes the response of its `at`-th step in one of
 // KINDS ways, in every subject the explorer makes or in only some of them
 // (WHICH): only those pressing synchronously, every subject but the first
-// made, or the first alone. A bend in one subject alone is what the cross-subject laws
+// made, the first alone, or only those pressing posted. A bend in one subject alone is what the cross-subject laws
 // (press modes, record replay, restore) exist to see. The stock Rust explorer and the K explorer replay the same
 // schedule against fresh Bent subjects; their verdicts (law, detail and
 // failing schedule, or a panic message) must be equal. The smallest K
@@ -12,8 +12,13 @@
 use super::*;
 use std::collections::BTreeMap;
 
-const KINDS: u32 = 40;
-const WHICH: [u32; 4] = [0, 1, 2, 3];
+// Kinds 40 to 42 bend what the subject shows (observe) once its `at`-th
+// step is past: one more queued input, its last owner shown hidden
+// and paused, or the door shown suspended. Kind 43 answers the `at`-th
+// step with QueueFull. Bent in one press mode only, these reach the
+// settling steps of the press law (search.rs press_differs).
+const KINDS: u32 = 44;
+const WHICH: [u32; 5] = [0, 1, 2, 3, 4];
 
 struct Bent {
     inner: Model<Fixture>,
@@ -24,7 +29,7 @@ struct Bent {
 }
 
 // which: 0 bends every subject, 1 only synchronous ones, 2 all but the
-// first made, 3 the first alone.
+// first made, 3 the first alone, 4 only posted ones.
 fn bent(app: Fixture, at: usize, kind: u32, which: u32) -> impl Fn(PressMode) -> Bent {
     let made = std::cell::Cell::new(0u32);
     move |press| {
@@ -34,7 +39,8 @@ fn bent(app: Fixture, at: usize, kind: u32, which: u32) -> impl Fn(PressMode) ->
             0 => true,
             1 => matches!(press, PressMode::Synchronous),
             2 => n > 0,
-            _ => n == 0,
+            3 => n == 0,
+            _ => matches!(press, PressMode::Posted),
         };
         Bent { inner: Model::new(app, 100, press), at, kind, steps: 0, live }
     }
@@ -186,13 +192,30 @@ fn bend(r: &mut Response, kind: u32) {
                 w.verdict = next(w.verdict)
             }
         }
+        43 => r.verdict = Verdict::QueueFull,
         _ => {}
     }
 }
 
 impl DoorSubject for Bent {
     fn observe(&self) -> Observation {
-        self.inner.observe()
+        let mut o = self.inner.observe();
+        if self.live && self.steps > self.at {
+            match self.kind {
+                40 => {
+                    let q = o.queued.first().cloned().unwrap_or((1, 0));
+                    o.queued.push(q)
+                }
+                41 => {
+                    if let Some(w) = o.owners.last_mut() {
+                        w.life = Life::HiddenPaused
+                    }
+                }
+                42 => o.suspended = true,
+                _ => {}
+            }
+        }
+        o
     }
     fn records(&self) -> Vec<Record> {
         self.inner.records()
@@ -422,7 +445,13 @@ pub fn perturbed() {
                             assert_eq!(&mine, r, "{app:?} mode {mode} at {at} kind {kind} which {which}");
                             // A bend in some subjects only reaches other clauses
                             // under the same issue code; keep one of each.
-                            if *issue != 0 { format!("issue {issue} which {}", which.min(1)) } else { format!("pass {mode} {}", app as u16) }
+                            if kind >= 40 {
+                                format!("bend {kind} which {which} issue {issue}")
+                            } else if *issue != 0 {
+                                format!("issue {issue} which {}", which.min(1))
+                            } else {
+                                format!("pass {mode} {}", app as u16)
+                            }
                         }
                         _ => panic!("{app:?} mode {mode} at {at} kind {kind} which {which}: Rust {rust:?}, K {k:?}"),
                     };
