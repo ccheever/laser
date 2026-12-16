@@ -2525,3 +2525,54 @@ The CLI ran 166 passing cases and one common diagnostic fixture failure
 on both builds. Its names, exit status and failures matched stock. The
 original toolchain suite still lacks 25 calls. See LEAD-NOTES.md for the
 specific bindings and each owner's follow-up. No coverage row advanced.
+
+### Native and wasm32 build from a clean integration clone
+
+[observed] A fresh local clone of port/exact3 at aa4e82d684f ran
+`./check.sh build` in 19.422 seconds with RUST_TREE unset. The
+command stopped after emitting the native library and bindings. The
+Wasm build in the full differential run uses a different entry with
+test probes. It cannot certify a Wasm build of the production entry.
+
+[observed] Fast-forwarding that clone locally to 64c9e44f8f and using
+empty target and compiler cache directories took 35.628 seconds for
+`./check.sh build` on 3214567e. RUST_TREE and EXACT3_PIN were unset.
+PATH guards rejected Cargo, rustc, rustup and Node. A compiler wrapper
+recorded three calls, required --lean and the same xtc.lsrk each time,
+and forwarded only verify and build to the pinned compiler. The working
+tree was clean before and after the command. A second run with the
+ordinary compiler path took 33.049 seconds and reproduced both outputs
+byte for byte. The local merge leaves the coordinator's branch untouched.
+
+| Output | Bytes | SHA-256 |
+|---|---:|---|
+| xtc.lsrk | 317,213 | 3ead3fe23d4c0205582a4c35a834825c4dce0251fc710f0ffda940e85c3d3306 |
+| libxtc.a | 895,864 | 5672ae0b07c47a5ec10ec012a5fe707868e556a1bf61aece21be91fdbfff9654 |
+| libxtc.wasm | 629,701 | 0e50cdd3c166d3ef6b9ff2f15cb5077e1618d105d500ef1c2bb2ec433f94e4d7 |
+
+Both targets had 6,607 Lean approvals and 3,169 residual checks. A
+separate comparison of the native names from `nm -gU` with the function
+names from `WebAssembly.Module.exports` found the same 459 names. These
+include all 177 public group functions and all 90 functions in the
+18 modules still awaiting production callers. The test-only rotation
+group contributes no second implementation. No K test or Rust build
+runs inside the fleet command. A separate driver check omits the
+replay fixtures and rejects a missing group, failure at each of the
+three commands and a successful compiler that leaves no Wasm output.
+
+[observed] The initial attempt to import all 90 functions failed with
+LSR0202 on unused imports, starting with xtc_appstage_new. The
+[assembler](oracle/joined.py) now joins the definitions once, retaining
+their own imports and leaving out the probes. Each group still tests
+the graph its production code calls. Rotation links the full archive.
+The presence of an export does not establish a live call.
+
+The new build branches changed the digest of oracle/check.py. Against
+9436cd721b, the Python syntax trees after selecting the non-build
+branches matched. The previous input digests, sources and 35 ordered
+refusals in each payload replay were verified before recording both
+keys and the original receipt digests in [seed-locks](oracle/seed-locks.json).
+The walker sample moved from input digest
+523bf8fd5969670257370e79bbcdbecabd3c98a04459cf3aa919923cb31f6d20 to
+the [new digest](oracle/sweep-inputs.json) with the same compiler,
+K, vectors and 40 results. No K source or vector changed for this build.

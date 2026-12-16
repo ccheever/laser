@@ -1,10 +1,12 @@
 """Check build dispatch and failure propagation independently of compiler timings."""
 import os
 from pathlib import Path
+import re
 import subprocess
 import tempfile
 
-from source import groups
+from scope import published
+from source import groups, plan
 
 
 # This stub exercises the driver only. The real build must also run on a clean tree.
@@ -61,7 +63,13 @@ def check(root, tree):
     steps = ['verify', 'native', 'wasm32']
     run('', steps)
     source = (calls.parent/'xtc.lsrk').read_text()
-    assert 'fn test_' not in source and 'pub fn xtc_complete_new(' in source
+    assert 'fn test_' not in source
+    files = [p for group in plan(root).values() for p in group]
+    files.extend(folder/('xtc_'+folder.name+'.lsrk') for folder in published(root))
+    staged = '\n'.join(p.read_text() for p in calls.parent.glob('*.lsrk'))
+    for path in files:
+        for name in re.findall(r'^pub fn (xtc_\w+)\(', path.read_text(), re.M):
+            assert staged.count('pub fn '+name+'(') == 1, (path, name)
     assert 'libxtc.wasm' in run('missing', steps)
     for i, step in enumerate(steps):
         run(step, steps[:i+1])
