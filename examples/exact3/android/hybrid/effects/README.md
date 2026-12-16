@@ -21,7 +21,7 @@ These are the ownership targets. See coverage.csv for measured progress.
 ## Checking the group
 
 Run `./effects/check.sh` from the crate. It regenerates the capture in
-a scratch package at the Exact3 pin. It compares all 385 records in
+a scratch package at the Exact3 pin. It compares all 388 records in
 order before building three-arm and wasm32 replays. The capture adds
 observers around the original calls. It records the actual engine
 completion sequence on a wake, including the sample used by Rust.
@@ -29,8 +29,12 @@ For HTTP and local calls it records the pre-call queue plus the
 observed publication, removal or refusal. The installed adapter is a
 separate build. It replaces these four modules in a fresh copy. A
 failed assertion with one K call disabled is required for each entry.
-The two extra probes exercise a paused clock, failure classification
-and script serials. They do not count as upstream tests.
+The extra probes cover pausing, a stale wake followed by a due wake
+without another query, failure classification and script serials.
+The source cases read the same Kotlin, JNI and build files as the Rust
+tests, including HTTP registration order and deadline lifecycle calls.
+K holds the outstanding deadline and converts elapsed time. The host
+retains the opaque construction stamp for the eventual engine call.
 
 `./effects/check.sh audit` also repeats each mechanical sample.
 `./effects/check.sh stress` runs the seeded native comparison alone.
@@ -40,7 +44,7 @@ the pair number and Rust and K elapsed nanoseconds. Both paths return
 owned strings. The adapter lends 4,096 span bytes and 128 error bytes
 per decode. See [the crate research](../research.md) for limitations.
 
-The five release files contain 609 K lines. Scaffolding uses 583 Rust
+The five release files contain 609 K lines. Scaffolding uses 605 Rust
 lines for harvest, marshaling, extra probes, comparison and timing,
-594 Rust lines for the adapter, 386 K replay lines, 171 Python lines
+616 Rust lines for the adapter, 438 K replay lines, 192 Python lines
 and 10 shell lines. The parent accounts for shared utilities.

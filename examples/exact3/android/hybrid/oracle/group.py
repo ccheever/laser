@@ -96,10 +96,14 @@ def replay():
         c.run([c.LASER,"build","cases.lsrk","--release","--lean","--target=wasm32","--wasm-ld-arg=-zstack-size=524288","-o","cases.wasm"])
         c.run(["node",str(c.ROOT/"oracle/group.js"),name,"all"])
         return
-    out = c.run([c.LASER,"test","cases.lsrk","--pilot-fuel","200000000"])
-    print(out,flush=True)
-    passed,total = map(int,re.search(r"(\d+)/(\d+) passed",out).groups())
-    assert total == passed > 0 and "Native -O3 == ASan/UBSan == Pilot" in out
+    report = json.loads(c.run([c.LASER, "test", "cases.lsrk", "--pilot-fuel", "200000000",
+                               "--native-timeout-ms", "3600000", "--json"]))
+    assert report["ok"] and report["passed"] > 0 and not report["entry_errors"]
+    entry, = report["entries"]
+    assert entry["path"] == "cases.lsrk" and entry["status"] == "complete"
+    assert report["arms"] == ["native-o3", "native-asan-ubsan", "pilot"]
+    passed = report["passed"]
+    assert len(entry["tests"]) == passed and all(t["status"] == "passed" for t in entry["tests"])
     return dict(vectors=sum(tags.values()),cases=tags,tests=passed,arms=3),src
 
 
@@ -107,6 +111,8 @@ def main():
     if mode in ("replay","mutant"):
         replay()
         return
+    version = c.run([c.LASER, "--version"])
+    assert "git=" + os.environ["K_PIN"] in version, version
     lean = build()
     if mode=="build":
         return
@@ -149,6 +155,8 @@ def main():
                   commands=c.LOG)
     if "provider_evidence" in config:
         result["provider"]=config["provider_evidence"](work)
+    if (oracle/"contracts.py").exists():
+        result["contracts"] = runpy.run_path(str(oracle/"contracts.py"))["verify"](c, oracle)
     (root/"evidence.json").write_text(json.dumps(result,indent=2)+"\n")
 
 

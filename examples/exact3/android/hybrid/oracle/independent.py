@@ -1,7 +1,7 @@
 """Optional local reuse of successful, independent group runs.
 
-The default check never consults this directory. The joined package,
-the shared modules and the lead are never eligible.
+The default check never consults this directory. A receipt is reusable
+only after checking the compiler, platform, tools and source inputs.
 """
 import hashlib
 import os
@@ -38,34 +38,46 @@ class Independent:
             path = shutil.which(tool)
             if path:
                 add(h, tool, Path(path).read_bytes())
-        for name in ("GROUPS.tsv", "types.lsrk", "check.sh"):
+        # Staffing is independent of test inputs. Bind all other columns,
+        # including the ordering and the complete dependency list.
+        manifest = (root/"GROUPS.tsv").read_text().splitlines()
+        add(h, "assignment", "\n".join(line.rsplit("\t",1)[0] for line in manifest).encode())
+        for name in ("types.lsrk", "check.sh"):
             add(h, name, (root / name).read_bytes())
         for name in ("oracle", "vendor"):
             files(h, root / name, name)
         files(h, Path(os.environ["RUST_TREE"]), "reference")
         files(h, root / "../../base/snapshot", "base")
-        # These are installed by the common bridge and release composer.
-        # The standalone shared test harness runs every time.
-        for name in ("diagnostic.py", "diagnostic.rs", "labels.py"):
-            add(h, name, (root / "shared/oracle" / name).read_bytes())
+        files(h, root/"shared", "shared")
+        files(h, root/"../../scene", "scene", exclude=("evidence.json",))
 
-    def key(self, group, join):
+    def key(self, group, join, landed):
         h = self.common.copy()
-        source = self.root / group
-        files(h, source, group, exclude=("evidence.json",))
-        # Compose the actual standalone K release. This includes definitions
-        # spliced from a provider as well as direct and nested sibling imports.
+        add(h, "scope", group.encode())
+        if group == "shared":
+            for name in ("SEAMS.tsv","motion/gestures.lsrk","motion/vendor/motion/types.lsrk"):
+                add(h, name, (self.root/name).read_bytes())
+            return h.hexdigest()
+        selected = landed if group == "joined" else [group]
+        for name in selected:
+            source = self.root / name
+            if group == "joined":
+                # Standalone vector archives, cases and test scripts are never
+                # read by the joined adapter. Include every adapter and helper,
+                # plus the complete resolved release below.
+                for path in sorted(source.rglob("*")):
+                    if path.is_file() and (path.suffix in (".rs", ".py", ".sh", ".js")
+                                           or path.name=="join.txt"):
+                        if path.name!="contracts.py":
+                            add(h, str(path.relative_to(self.root)), path.read_bytes())
+                continue
+            files(h, source, name, exclude=("evidence.json","coverage.csv","README.md",
+                                          "research.md","NOTES.md","REPORT.md"))
+        # Include every resolved sibling and private declaration in the key.
         with tempfile.TemporaryDirectory(dir=self.cache) as tmp:
             directory = Path(tmp)
-            join(directory, [group])
+            join(directory, selected)
             files(h, directory, "release")
-        # The adapter's shared host loans are explicit in each setup.py.
-        setup = source / "oracle/setup.py"
-        if setup.is_file():
-            text = setup.read_text()
-            for item in (self.root / "shared/oracle").glob("*.rs"):
-                if item.name in text:
-                    add(h, item.name, item.read_bytes())
         return h.hexdigest()
 
     def restore(self, key, destination):

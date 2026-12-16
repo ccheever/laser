@@ -29,6 +29,13 @@ def install(root, pkg, groups, work, faults=False):
     abi = work/"abi"
     src = (abi/"hybrid.rs").read_text()
     if faults:
+        exports = set(re.findall(r"pub fn (ah_\w+)\(", src))
+        called = set()
+        for file in (pkg/"src").rglob("*.rs"):
+            called.update(re.findall(r"\b(ah_\w+)\s*\(", file.read_text()))
+        missing = (called & exports) - {entry.split("@")[0] for entry in selected}
+        if missing:
+            raise RuntimeError(f"unseeded adapter calls for {groups}: {sorted(missing)}")
         for entry,(value,_,_) in selected.items():
             name,_,op = entry.partition("@")
             pos = src.index("{",src.index("pub fn "+name+"("))+1
@@ -87,4 +94,5 @@ def exercise(c, group, targets):
         print("refused bypass",entry,flush=True)
     if math:
         positive["math"]=math
-    return dict(positive, bypass_refused=refused)
+    assert len(entries) == len(refused)
+    return dict(positive, bypass_entries=len(entries), bypass_refused=refused)

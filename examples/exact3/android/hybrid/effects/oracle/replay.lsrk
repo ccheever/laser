@@ -177,6 +177,7 @@ fn ah_effects_case(tag: u32, x, want: Slice[u8], edit st: Slice[u64], edit store
 	return ah_clipboard_active_ticket(st)==scene_wide(b: want, i: 0)
 
 // These are storage and invalid-state cases that a Rust Vec cannot pass.
+@export_abi
 pub fn test_ah_effects_queue_loans() -> bool:
 	var a: FixedArray[u64,15]=fixed_new()
 	var b: FixedArray[u8,15]=fixed_new()
@@ -235,6 +236,7 @@ fn ah_effects_large(field: u32, message: Slice[u8]) -> bool:
 	d[index]=4294967295
 	return ah_http_admit(desc: d.as_slice(), data: data.as_slice(), requests: field>=2, edit err: err.as_mut_slice())==-2
 
+@export_abi
 pub fn test_ah_effects_limits() -> bool:
 	if not ah_effects_large(field: 0,message: b"http.header-frame: count 4294967296 overflows u32"): return false
 	if not ah_effects_large(field: 1,message: b"http.header-frame: length 4294967296 overflows u32"): return false
@@ -245,6 +247,7 @@ pub fn test_ah_effects_limits() -> bool:
 	if not ah_effects_large(field: 6,message: b"http.frame-overflow: a header is 4294967296"): return false
 	return ah_effects_large(field: 7,message: b"http.frame-overflow: a body is 4294967296")
 
+@export_abi
 pub fn test_ah_effects_clock() -> bool:
 	var a: FixedArray[u64,17]=fixed_new()
 	let one=f64_to_bits(1.0)
@@ -265,6 +268,7 @@ pub fn test_ah_effects_clock() -> bool:
 	if ah_deadline_step(edit st: a.as_mut_slice(),op: 2,result: 0,reading: 0)!=-2: return false
 	return ah_deadline_step(edit st: a.as_mut_slice(),op: 0,result: 0,reading: 0)==-2
 
+@export_abi
 pub fn test_ah_effects_dispatch() -> bool:
 	var a: FixedArray[u64,8]=fixed_new()
 	var ids: FixedArray[u64,2]=fixed_new()
@@ -278,6 +282,7 @@ pub fn test_ah_effects_dispatch() -> bool:
 	if ah_http_retire(edit st: a.as_mut_slice(),value: 11,aborting: true,edit release: ids.as_mut_slice())!=1 or ids[0]!=2 or ids[1]!=1: return false
 	return ah_http_retire(edit st: a.as_mut_slice(),value: 2,aborting: false,edit release: ids.as_mut_slice())==0
 
+@export_abi
 pub fn test_ah_effects_wake_failures() -> bool:
 	var a: FixedArray[u64,17]=fixed_new()
 	let one=f64_to_bits(1.0)
@@ -301,6 +306,7 @@ pub fn test_ah_effects_wake_failures() -> bool:
 	if ah_deadline_step(edit st: a.as_mut_slice(), op: 3, result: 0, reading: 0x7ff0000000000000)!=6 or a[14]!=one: return false
 	return ah_deadline_target(st: a.as_slice(),now: 0,reading: f64_to_bits(9007199254740992.0))==f64_to_bits(9007199254740991.0)
 
+@export_abi
 pub fn test_ah_effects_dispatch_boundary() -> bool:
 	var sizes: FixedArray[u64,2]=fixed_new()
 	var ends: FixedArray[u32,1]=fixed_new()
@@ -313,6 +319,7 @@ pub fn test_ah_effects_dispatch_boundary() -> bool:
 	if ah_http_launch_urls(method: b"GET",sizes: sizes.as_slice().take(0),headers: b"",body_size: 0,url: b"a",previous: b"a",ends: ends.as_slice()): return false
 	return ah_http_launch_urls(method: b"GET",sizes: sizes.as_slice().take(0),headers: b"",body_size: 0,url: b"b",previous: b"a",ends: ends.as_slice())
 
+@export_abi
 pub fn test_ah_effects_transport_limits() -> bool:
 	var a: FixedArray[u64,5]=fixed_new()
 	var ids: FixedArray[u64,1]=fixed_new()
@@ -327,6 +334,7 @@ pub fn test_ah_effects_transport_limits() -> bool:
 	if ah_http_launch_urls(method: b"GET",sizes: ids.as_slice().take(0),headers: b"",body_size: 0,url: b"b",previous: b"a",ends: ends.as_slice()): return false
 	return true
 
+@export_abi
 pub fn test_ah_effects_call_boundaries() -> bool:
 	var a: FixedArray[u64,21]=fixed_new()
 	var b: FixedArray[u8,48]=fixed_new()
@@ -346,6 +354,7 @@ pub fn test_ah_effects_call_boundaries() -> bool:
 	a[0]=0x7fffffffffffffff
 	return ah_local_next(edit st: a.as_mut_slice())==0
 
+@export_abi
 pub fn test_ah_effects_carriers() -> bool:
 	if ah_local_route(fenced: true,admitted: true,module_row: true,carrier: true,modules: true,package: b"local/X")!=5: return false
 	if ah_local_route(fenced: false,admitted: false,module_row: true,carrier: true,modules: true,package: b"local/X")!=0: return false
@@ -354,6 +363,7 @@ pub fn test_ah_effects_carriers() -> bool:
 	if ah_local_route(fenced: false,admitted: true,module_row: false,carrier: true,modules: false,package: b"")!=2: return false
 	return ah_local_route(fenced: false,admitted: true,module_row: false,carrier: true,modules: true,package: b"local/") ==3
 
+@export_abi
 pub fn test_ah_effects_local_capacity() -> bool:
 	var a: FixedArray[u64,13]=fixed_new()
 	var f: FixedArray[u8,24]=fixed_new()
@@ -367,6 +377,7 @@ pub fn test_ah_effects_local_capacity() -> bool:
 	a[9]=1
 	return ah_local_calls_take_local_calls(edit st: a.as_mut_slice(),frames: f.as_slice(),admitted: b"a",edit dst: b.as_mut_slice())==-2
 
+@export_abi
 pub fn test_ah_effects_early_completion() -> bool:
 	var a: FixedArray[u64,8]=fixed_new()
 	var ids: FixedArray[u64,2]=fixed_new()
@@ -377,6 +388,7 @@ pub fn test_ah_effects_early_completion() -> bool:
 	if ah_http_dispatch(edit st: a.as_mut_slice(),edit ids: ids.as_mut_slice())!=2: return false
 	return ids[0]==1 and ids[1]==2 and a[1]==1 and a[2]==2 and a[4]==0
 
+@export_abi
 pub fn test_ah_effects_malformed_count_and_empty_url() -> bool:
 	var a: FixedArray[u64,5]=fixed_new()
 	var ids: FixedArray[u64,2]=fixed_new()
@@ -384,3 +396,17 @@ pub fn test_ah_effects_malformed_count_and_empty_url() -> bool:
 	a[1]=1
 	if ah_http_retire(edit st: a.as_mut_slice().take_mut(2),value: 1,aborting: true,edit release: ids.as_mut_slice())!=-2: return false
 	return ah_http_launch_urls(method: b"GET",sizes: ids.as_slice().take(0),headers: b"",body_size: 0,url: b"b",previous: b"",ends: ends.as_slice())
+
+@export_abi
+pub fn test_ah_effects_deadline_busy_and_short_loans() -> bool:
+	var a: FixedArray[u64,17]=fixed_new()
+	var b: FixedArray[u64,2]=fixed_new()
+	if ah_deadlines_set_test_clock_ms(edit st:b.as_mut_slice(),ms:42): return false
+	if ah_deadlines_next_deadline(edit st:a.as_mut_slice(),armed:true,owner:3,now:0,due:0,reading:0,edit scheduled:b.as_mut_slice())!=-1: return false
+	if a[6]!=0 or b[0]!=0 or b[1]!=0: return false
+	a[10]=1
+	a[6]=1
+	a[7]=3
+	if ah_deadlines_next_deadline(edit st:a.as_mut_slice(),armed:false,owner:3,now:0,due:0,reading:0,edit scheduled:b.as_mut_slice())!=-2: return false
+	if ah_deadlines_wake_deadline(edit st:a.as_mut_slice(),token:3,loader:5)!=-2: return false
+	return a[10]==1 and a[6]==1 and a[7]==3 and a[11]==0

@@ -36,7 +36,7 @@ def install(pkg, groups):
     path.write_text(s)
     if "effects" in groups:
         target = ("deadlines", "committed_due_action_still_reports_ran")
-    elif "window" in groups:
+    elif "window" in groups or "flight" in groups:
         target = ("exact_android", "a_refused_url_is_named")
     else:
         return {}

@@ -130,6 +130,10 @@ for name,default in [
 ]:
     FAULTS["ah_"+name]=(default,"deadlines","repeating_every_timer_ticks")
 
+for operation in ("alarm_stage", "alarm_read", "alarm_post", "clock_sample"):
+    FAULTS["ah_"+operation]=("false","deadlines","repeating_every_timer_ticks")
+FAULTS["ah_alarm_release"]=("true","deadlines","ah_stale_then_due_without_query")
+FAULTS["ah_clock_verdict"]=("5","deadlines","repeating_every_timer_ticks")
 FAULTS["ah_deadlines_install_live_clock"]=("false","deadlines","intervening_press_never")
 FAULTS["ah_http_preload_stands_in"]=("false","apps","a_launch_get_with_its_own_headers")
 FAULTS["ah_http_failure_kind_from_wire"]=("0","deadlines","ah_pause_at_due_time")

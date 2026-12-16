@@ -6,8 +6,16 @@ pub(crate) struct PauseableClock {
     state: Cell<State>,
 }
 impl PauseableClock {
+    fn sample(&self) -> [u64; 2] {
+        let elapsed = self.origin.elapsed();
+        let mut sample = [0; 2];
+        assert!(
+            k::ah_clock_sample(elapsed.as_secs(), elapsed.subsec_nanos(), &mut sample).unwrap()
+        );
+        sample
+    }
     fn read(&self) -> u64 {
-        (self.origin.elapsed().as_secs_f64() * 1000.).to_bits()
+        self.sample()[0]
     }
     pub(crate) fn now_ms(&self) -> f64 {
         f64::from_bits(k::ah_deadlines_now(&self.state.get(), self.read()).unwrap())
@@ -21,7 +29,8 @@ impl PauseableClock {
 }
 pub(crate) struct DeadlineState {
     pub(crate) clock: Rc<PauseableClock>,
-    arm: Option<ArmedDeadline>,
+    arm: [u64; 5],
+    construction: Option<exact_engine_api::Construction>,
 }
 impl Default for DeadlineState {
     fn default() -> Self {
@@ -30,18 +39,32 @@ impl Default for DeadlineState {
                 origin: Instant::now(),
                 state: Cell::new([0; 17]),
             }),
-            arm: None,
+            arm: [0; 5],
+            construction: None,
         }
     }
 }
 fn code(v: &Verdict) -> u64 {
-    match v {
-        Verdict::Idle => 0,
-        Verdict::Accepted => 1,
-        Verdict::Dropped => 2,
-        Verdict::WrongSession | Verdict::StaleGeneration | Verdict::OwnerGone => 3,
-        Verdict::Queued => 4,
-        _ => 5,
+    k::ah_clock_verdict(*v as u32).unwrap()
+}
+impl DeadlineState {
+    fn release(&mut self, scheduled: u64) {
+        if k::ah_alarm_release(&mut self.arm, scheduled).unwrap() {
+            self.construction = None;
+        }
+    }
+    fn take(&mut self, token: u64) -> ArmedDeadline {
+        let mut words = [0; 4];
+        assert!(k::ah_alarm_post(&mut self.arm, token, &mut words).unwrap());
+        ArmedDeadline {
+            owner: words[0],
+            construction: self.construction.take().unwrap(),
+            time: exact_engine_api::Deadline {
+                now_ms: f64::from_bits(words[1]),
+                at_ms: f64::from_bits(words[2]),
+                tolerance_ms: f64::from_bits(words[3]),
+            },
+        }
     }
 }
 impl Session {
@@ -58,13 +81,9 @@ impl Session {
     }
     pub fn set_clock_paused(&mut self, paused: bool) {
         let clock = &self.deadline.clock;
-        clock.edit(|st| {
-            k::ah_deadlines_set_clock_paused(st, paused, clock.origin.elapsed().as_nanos() as u64)
-                .unwrap()
-        });
-        if clock.state.get()[6] == 0 {
-            self.deadline.arm = None
-        }
+        clock.edit(|st| k::ah_deadlines_set_clock_paused(st, paused, clock.sample()[1]).unwrap());
+        let scheduled = clock.state.get()[6];
+        self.deadline.release(scheduled);
     }
     pub fn set_clock_paused_for_test(&mut self, paused: bool) {
         self.set_clock_paused(paused)
@@ -76,23 +95,33 @@ impl Session {
             .edit(|st| k::ah_deadlines_set_test_clock_ms(st, ms.to_bits()).unwrap());
     }
     pub fn next_deadline(&mut self) -> Option<ScheduledDeadline> {
-        self.deadline.arm = self.engine.armed_deadline();
-        let (token, now, due) = self.deadline.arm.as_ref().map_or((0, 0, 0), |a| {
-            (a.owner, a.time.now_ms.to_bits(), a.time.at_ms.to_bits())
+        let next = self.engine.armed_deadline();
+        self.deadline.construction = next.map(|a| a.construction);
+        let (owner, now, due, tolerance) = next.map_or((0, 0, 0, 0), |a| {
+            (
+                a.owner,
+                a.time.now_ms.to_bits(),
+                a.time.at_ms.to_bits(),
+                a.time.tolerance_ms.to_bits(),
+            )
         });
+        assert!(k::ah_alarm_stage(
+            &mut self.deadline.arm,
+            next.is_some(),
+            owner,
+            now,
+            due,
+            tolerance
+        )
+        .unwrap());
+        let mut words = [0; 3];
+        let present = k::ah_alarm_read(&self.deadline.arm, &mut words).unwrap();
+        let [token, now, due] = words;
         let mut out = [0; 3];
         let clock = &self.deadline.clock;
         let n = clock.edit(|st| {
-            k::ah_deadlines_next_deadline(
-                st,
-                self.deadline.arm.is_some(),
-                token,
-                now,
-                due,
-                clock.read(),
-                &mut out,
-            )
-            .unwrap()
+            k::ah_deadlines_next_deadline(st, present, token, now, due, clock.read(), &mut out)
+                .unwrap()
         });
         if n == 0 {
             return None;
@@ -112,9 +141,7 @@ impl Session {
             let mut verdict = None;
             let response = match op {
                 0 | 8 | 9 => {
-                    if state[6] == 0 {
-                        self.deadline.arm = None
-                    }
+                    self.deadline.release(state[6]);
                     return match op {
                         8 => WakeOutcome::Ran,
                         9 => WakeOutcome::Refused,
@@ -131,10 +158,10 @@ impl Session {
                     .deadline()
                     .map_or(state[8], |d| d.now_ms.to_bits()),
                 4 => {
-                    verdict = Some(self.engine.post_deadline(
-                        self.deadline.arm.take().unwrap(),
-                        f64::from_bits(state[14]),
-                    ));
+                    verdict = Some(
+                        self.engine
+                            .post_deadline(self.deadline.take(token), f64::from_bits(state[14])),
+                    );
                     code(verdict.as_ref().unwrap())
                 }
                 7 => {

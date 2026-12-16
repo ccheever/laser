@@ -1,3 +1,5 @@
+../shared/arm_api.lsrk
+../shared/clock_api.lsrk
 ../shared/error_api.lsrk
 vendor/schema/wire.lsrk
 vendor/clipboard/identity.lsrk

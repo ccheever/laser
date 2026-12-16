@@ -2,7 +2,7 @@ rust_path,rust_lines,kind,status,rung,k_paths,notes
 android/hybrid/src/clipboard.rs,121,src,complete,2,clipboard.lsrk,Mount identity FIFO serial and one outstanding writer. Host lends storage.
 android/hybrid/src/local_calls.rs,268,src,partial,2,local_calls.lsrk,K owns carrier choice grants tickets frame bytes retirement and sequence. Rust still looks up plan mutations and drives opaque Ibex promises and engine delivery.
 android/hybrid/src/http.rs,230,src,partial,2,http.lsrk transport.lsrk,K owns header and request framing and errors plus exchange order abort choice and launch filtering. Rust retains payload loans and calls Plan and loader for resolved rows.
-android/hybrid/src/deadlines.rs,259,src,partial,2,deadlines.lsrk ../shared/error.lsrk ../shared/error_api.lsrk,K schedules arms and drives wake with engine completions. K writes diagnostics. Rust samples Instant and holds the arm.
-android/hybrid/tests/http_transport.rs,123,test,untouched,0,,Kotlin source contracts have no HTTP codec input.
-android/hybrid/tests/deadlines.rs,406,test,untouched,0,,Engine steps replayed. Kotlin scheduling source checks have no K deadline call.
+android/hybrid/src/deadlines.rs,259,src,partial,2,deadlines.lsrk ../shared/arm_api.lsrk ../shared/arm.lsrk ../shared/clock_api.lsrk ../shared/clock.lsrk ../shared/error.lsrk ../shared/error_api.lsrk,K schedules arms and drives wake with engine completions. K writes diagnostics. K stores the arm and converts elapsed samples. Rust lends Instant and the opaque engine construction.
+android/hybrid/tests/http_transport.rs,123,test,replayed,2,oracle/contracts.lsrk ../oracle/source_cases.lsrk,Checked registration order and redaction against the source bytes and JVM file existence.
+android/hybrid/tests/deadlines.rs,406,test,replayed,2,oracle/replay.lsrk oracle/contracts.lsrk ../oracle/source_cases.lsrk,Replayed three timer scenarios and the platform source assertions.
 android/hybrid/tests/apps/capability_door.rs,132,test,untouched,0,,Transport steps replayed. Engine settlement and history are outside the ticket owner.

@@ -194,25 +194,26 @@ def execute_groups(landed, mode, cache):
     # Every reader sees the same source revision, before any evidence
     # is collected. Two groups can overlap K replay with a Rust build.
     # The package lease still serializes all access to the Cargo tree.
-    jobs = [("joined", [sys.executable, "oracle/check.py", mode], ROOT, None)]
+    joined_key = cache.key("joined", joined, landed) if cache else None
+    jobs = [("joined", [sys.executable, "oracle/check.py", mode], ROOT, joined_key)]
     for group in landed:
         cwd = group_copy(group)
         cmd = ["bash", "./check.sh"]
         if mode == "audit" and (group in ("lead", "navigation") or "oracle/group.py" in (cwd/"check.sh").read_text()):
             cmd.append("audit")
         (cwd / "evidence.json").unlink(missing_ok=True)
-        key = cache.key(group, joined) if cache and group != "lead" else None
+        key = cache.key(group, joined, landed) if cache else None
         jobs.append((group,cmd,cwd,key))
 
     def execute(job):
         group,cmd,cwd,key=job
-        if key and cache.restore(key, cwd/"evidence.json"):
-            print("+ identical standalone inputs", group, key, flush=True)
+        if key and (group != "joined" or cache.restore(key+".wasm", WORK/"fields.wasm")) and cache.restore(key, cwd/"evidence.json"):
+            print("+ identical inputs", group, key, flush=True)
             return group,cmd,cwd,0,key,True
         print("+", group, *cmd, flush=True)
         return group,cmd,cwd,subprocess.run(cmd,cwd=cwd).returncode,key,False
 
-    with ThreadPoolExecutor(max_workers=2) as pool:
+    with ThreadPoolExecutor(max_workers=1 if os.getenv('AH_SERIAL') else 2) as pool:
         yield from pool.map(execute,jobs)
 
 
@@ -243,7 +244,13 @@ def main():
             info["checks"][group] = report
         if status:
             failures.append(f"{group} exited {status}")
-        elif group != "joined":
+        elif group == "joined":
+            if key:
+                if not reused:
+                    cache.save(key+".wasm", WORK/"fields.wasm")
+                    cache.save(key, ROOT/"evidence.json")
+                report.update(input_sha256=key, reused=reused)
+        else:
             path = cwd / "evidence.json"
             if not path.is_file():
                 failures.append(f"{group} did not regenerate evidence.json")
@@ -288,14 +295,26 @@ def main():
     cmd = ["bash", "./shared/check.sh"]
     if mode == "audit":
         cmd.append("audit")
-    subprocess.run(cmd, cwd=ROOT, check=True)
-    shared_report = json.loads((WORK/"shared/check/evidence.json").read_text())
+    shared_path = WORK/"shared/check/evidence.json"
+    shared_path.parent.mkdir(parents=True, exist_ok=True)
+    shared_key = cache.key("shared", joined, landed) if cache else None
+    restored = bool(shared_key and cache.restore(shared_key, shared_path))
+    if not restored:
+        subprocess.run(cmd, cwd=ROOT, check=True)
+        if shared_key:
+            cache.save(shared_key, shared_path)
+    info["shared_run"] = dict(command=" ".join(cmd), reused=restored, input_sha256=shared_key)
+    shared_report = json.loads(shared_path.read_text())
     assert shared_report["compiler"] == os.environ["K_PIN"]
     assert shared_report["exact3"] == os.environ["EXACT3_PIN"]
     info["seams"] = shared_report
     path = ROOT / "evidence.json"
     data = json.loads(path.read_text())
-    assert data['assignment'] == json.loads(json.dumps(assignment))
+    assert data["compiler"] == os.environ["K_PIN"] and data["exact3"] == os.environ["EXACT3_PIN"]
+    if info["joined"].get("reused"):
+        data["assignment"] = assignment
+    else:
+        assert data["assignment"] == json.loads(json.dumps(assignment))
     data["combined"] = info
     path.write_text(json.dumps(data, indent=2)+"\n")
 
