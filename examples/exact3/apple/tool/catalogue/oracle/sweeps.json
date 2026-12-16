@@ -912,5 +912,31 @@
     "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
     "tests_sha256": "515189b5378f4ec61b384053d57ddc82dc9b416aa34ba183619e03ca5c1d74c5",
     "comparisons": 27
+  },
+  "handover.lsrk": {
+    "seeded": 40,
+    "refused": 40,
+    "equivalent": 0,
+    "source_sha256": "dd5adc0d75ca460ba1b16a24dedcb99f1b61def7f5d9586370156cd3ab9a11eb",
+    "providers": {
+      "../types.lsrk": "fd66dad91ea222aba74a268de0f6be704ebb642e9779f2c43ee2dd9ca090baa4",
+      "../shared/store_rows.lsrk": "2139cfe40e92de7dfd14e6c73792d57274b552d3f0bbe379f29e5ed9d6cdf807",
+      "../shared/publication.lsrk": "b0b337785c94848c23b5d46c1d724c8843167190d7b888d169db7bd8a733e877",
+      "../shared/restore.lsrk": "214aeffcc1afd5c5c6769f108d9e3aaa38065bd3a7d9ab6e20c05a46a1e3b7a9",
+      "../shared/building.lsrk": "34ecfb300324178bb45e8f100de29c056df88d70042c97c9980db5237f1f4cc6",
+      "../shared/lock.lsrk": "7802529c7ed5b0491f855ed04fc6c4c06082e51e7bacdc646a5cd0d710a11254",
+      "../catalogue_inputs/recipe.lsrk": "f43855ca804b864a5c29a7d6b9debf9d74f31def9f24e690ad700902e6a19119",
+      "../vendor/base/digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
+      "../vendor/base/radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+      "../vendor/base/merge.lsrk": "bc5485e9e6d7f71ebde29c7a80703d04cfbe8dbf4093c8072ce3ae1216649c6d",
+      "../vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+      "audit_location.lsrk": "acbac340f6c4cb4830f80764ec2d8c27cae577934af811258968d3f11aa23106",
+      "dependency_path.lsrk": "f6af17aede8cd4e3dc83f2a0195617ccea6713cfbef5a54160049e8bb9f3ea8e"
+    },
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
+    "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+    "tests_sha256": "ab1bdd640d2c5863bb0aa7b68fd1f32c38a3e1dadc70dc18a8f6cb8b02666571",
+    "comparisons": 101
   }
 }

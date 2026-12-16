@@ -13,6 +13,14 @@ import native_report
 
 
 def focused(unit):
+    if unit=="handover.lsrk":
+        import handover_tests
+        from projections import selected
+        return replay(list(handover_tests.cases()),[
+            selected(Path("audit_location.lsrk").read_text(),"at_audit_join_path"),
+
+            selected(Path("dependency_path.lsrk").read_text(),"at_audit_path_emit"),
+            Path(unit).read_text()])
     if unit=="runtime.lsrk":
         import runtime_tests
         from projections import selected

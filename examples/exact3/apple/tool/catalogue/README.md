@@ -10,13 +10,16 @@ interfaces. The [coverage rows](coverage.csv) record what runs in K.
 | --- | --- | --- |
 | root_manifest_input | at_catalogue_manifest | The job lends UTF-8 input and keeps the canonical workspace bytes or first error. |
 | declared, read, prepare | at_catalogue_hourly_declared, at_catalogue_reads, at_catalogue_prepare, at_catalogue_verify | The job selects a reader, private build or publication. Only the verified directory escapes. |
-| force_build_directory, archive_command, device_cargo | at_catalogue_option and at_archive_config, at_catalogue_launch, at_catalogue_device_cargo | The caller supplies the original argument spans and receives an ordered replacement and process request. |
-| compile_archive, cargo_configuration, cargo_messages | at_catalogue_compile and at_catalogue_fresh, at_catalogue_configuration, at_cargo_messages | The job owns argument order, stream position, selected Cargo records and refusals. |
+| force_build_directory, archive_command, device_cargo | at_catalogue_option and at_archive_config, at_catalogue_launch, at_host_build_next | The caller supplies the original argument spans and receives an ordered replacement and process request. |
+| compile_archive, cargo_configuration, cargo_messages | at_catalogue_compile and at_catalogue_fresh, at_catalogue_configuration, at_cargo_row and at_cargo_messages | The job owns argument order, stream position, selected Cargo records and refusals. |
 | compile_resident, compile_resident_in, compile_resident_with | at_catalogue_resident, at_catalogue_resident_path, at_catalogue_resident_text | One attempt owns its candidate directory and compiler request. |
-| CARGO_CONFIG_LOG | AT_CATALOGUE_CONFIG_LOG | The catalogue defines the log name once. |
+| CARGO_CONFIG_LOG | at_catalogue_resident_text(1, …) | The catalogue defines the log name once. |
 | ResidentInputs, marker, verify | AtResidentInputs, at_resident_hold, at_resident_reopen, at_resident_release | A resident retains the lock until verification finishes and the caller releases it. |
 | ReadFiles, with_cargo_home, watch, read, freeze_cargo_home, unchanged, configured | AtReadFiles, at_home_candidate, at_chain_step, at_catalogue_read_action, at_freeze_step, at_catalogue_unchanged, at_catalogue_key_path and at_catalogue_key_lookup | The read job owns paths, watched identity, metadata, configuration order and snapshot handle. It releases descriptors on exit. |
-| host_commands, host_recipes, prepare_host, host_artifacts | at_catalogue_host_commands, at_catalogue_host_recipes, at_prebuild_host, at_catalogue_host_artifacts | The job retains three Cargo streams in recipe order. It publishes one complete AtHostInputs or the first error. |
+| host_commands, host_recipes, prepare_host, host_artifacts | at_host_build_word, at_host_metadata, at_host_build_next, at_catalogue_host_artifacts | The job retains three Cargo streams in recipe order. It publishes one complete AtHostInputs or the first error. |
+| publish, publish_with_compiler | at_publish_next, at_publish_recipe, at_publish_note | The publisher sequences restoration, compilation, validation, commit and cleanup. |
+| read, private_prebuilt, fixture_directory | at_catalogue_handoff, at_catalogue_display and at_catalogue_prepare | The job retains the first error or returns the private or keyed directory. |
+| run_catalogue_tool, flag, configured | at_runtime_loader, at_runtime_flag, at_runtime_config | The caller lends byte spans and retains ownership of process handles. |
 | DeviceWrapper, read, publish | AtDeviceWrapper, at_wrapper_bytes, at_wrapper_digest, at_catalogue_wrapper_step | The job owns input bytes, path and digest through rename or cleanup. |
 | requires_mac, prepare, read, prepare_host, device_cargo on a non-Unix target | at_catalogue_remote | K returns the environment failure for all entries without altering arguments or requesting a process. |
 | MAX_BYTES, Store, new, machine, publication, restore, disable | AT_STORE_MAX_BYTES, AtStore, at_store_new, at_store_machine, at_store_publish, at_store_restore, at_store_disable | The store owns its root, byte limit and first disable reason. One publication borrows it. |
@@ -55,7 +58,7 @@ Run ./check.sh for the Rust reference, linked comparison and mutations.
 The original functions are compiled by path on macOS. This exercises
 the non-Unix implementation without changing the target of the crate.
 
-The catalogue harness has 1,813 Rust reference and probe lines, 2,580 Rust adapter lines and 5,978 Python, JavaScript and shell lines. Counts exclude vectors and generated bindings.
+The catalogue harness has 1,852 Rust reference and probe lines, 2,622 Rust adapter lines and 6,124 Python, JavaScript and shell lines. Counts exclude vectors and generated bindings.
 
 ## Cargo arguments
 
@@ -300,3 +303,14 @@ at_runtime_read checks the bypass, stamp and input snapshot in that order. at_ru
 ## Cargo row iterator
 
 at_cargo_row validates each input line and publishes the byte range of the next accepted value. The original lexical form is lent to base_pull so the Rust caller receives the parsed numeric bits without a second decimal conversion. The adapter materializes the caller's serde_json::Value from K events. Invalid lines are skipped. A CR before LF is removed, while a terminal CR without LF remains part of the accepted line.
+
+## Private directory handoff
+
+The final read uses at_catalogue_handoff. A missing private stamp falls
+back to the keyed reader only when the directory is absent. A malformed
+entry returns the original failure immediately. at_catalogue_display
+formats fixture destinations, process suffixes and the restore count.
+The isolated caller supplies filesystem observations, buffers and the
+process ID. The ordinary combined adapter has no stock override.
+The result recorder distinguishes ReadFiles::read from the hourly read
+and rejects duplicate keys before writing its report.

@@ -1639,3 +1639,21 @@ The first flag control was insensitive in catalogue_local_compile_keeps_cargo_in
 Native and Wasm accepted the 503-source graph with 16,126 approved and 9,076 residual sites, 891 Wasm exports and five calls. The three native arms and Wasm passed 1,676 main tests, 85 planner, 60 receipt, 50 metadata and 27 row tests. The generated readers each matched one million inputs. All 40 sampled changes were refused. The unmodified snapshot-launcher test caught both Cargo iterator probes and both stock substitutions passed.
 
 The combined overlay ran 42 invocations successfully, including the previously qualified device lookup. Two cases shared the output name read, so the JSON dictionary initially retained 41 rows. Both original logs were intact. I verified and included the missing device configuration result from cfg_read.log with its provenance. The recorder now qualifies ReadFiles::read and rejects duplicate names. See catalogue/oracle/cargo_rows-check.json and joined-cargo_rows.json.
+
+## Catalogue handoff on 3214567e
+
+The native and Wasm graph joined 504 sources with 16,133 approved and
+9,076 residual sites, 893 Wasm exports and five calls. Both new entries
+rejected both controls and passed both stock substitutions. The ordinary
+combined overlay passed 44 invocations with 44 recorded results, including
+the supplemental device runtime described above. See joined-handover.json
+and catalogue/oracle/handover-check.json.
+
+The separate catalogue/check.sh passed in a fresh workspace. The three
+native arms and Wasm passed 1,777 main, 85 planner, 60 receipt, 50 metadata
+and 27 Cargo row tests. Each generated reader matched a million inputs,
+235 linked results matched the original, and 11 store calls passed.
+The verified ledger contains 37 units, 5,138 refusals in 5,232 samples
+and 94 reviewed equivalents. The new handoff unit refused all 40 changes.
+The repository check passed with 337 LLP documents and 2,371 references.
+This is file evidence and leaves the whole-crate gate open.

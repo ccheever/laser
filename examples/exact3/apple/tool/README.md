@@ -219,7 +219,7 @@ outstanding handles once. The binary has no public API.
 
 | Rust | K | State owner |
 | --- | --- | --- |
-| `prepare_host` | `at_prebuild_host` | catalogue |
+| `prepare_host` | `at_host_build_next` | catalogue |
 
 ### src/build/catalogue_recipe.rs
 
@@ -231,7 +231,7 @@ outstanding handles once. The binary has no public API.
 
 | Rust | K | State owner |
 | --- | --- | --- |
-| `prepare_host` | `at_prebuild_host` | catalogue |
+| `prepare_host` | `at_catalogue_remote` | catalogue |
 
 ### src/build/clipboard.rs
 

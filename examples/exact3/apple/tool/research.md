@@ -671,3 +671,14 @@ Empty arguments can share the same raw offset. A borrowed configuration of lengt
 ### Cargo values for Rust callers
 
 A formatted JSON round trip can change a floating-point value. The K reader lends original accepted ranges and supplies the type and bits of each number. The unchanged device wrapper test consumes the resulting artifact object through its existing Rust API. The standalone tests also cover negative zero, exponents, overflow, escaped surrogates, duplicate keys, bad rows and deep input.
+
+## Choosing the read result
+
+A declared reader can see an absent private directory, a valid publication
+or an invalid entry. Falling through on all errors would silently hide a
+damaged publication. The handoff loop lends observations to K and retains
+the native error handle until K chooses it. The private-reader test and
+the pre-store stamp test exercise separate entry points. Both lose their
+expected result if their K call is skipped or replaced. Both regain it
+under each isolated Rust substitution. The ordinary replay omits those
+substitutions. Its 44 invocations have distinct keys.
