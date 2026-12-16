@@ -8,6 +8,25 @@ fn row(name: &str, v: Vec<u32>) {
     println!()
 }
 fn main() {
+    let mut seed = 0x1e33a7u32;
+    for n in 0..=24 {
+        let mut scopes = exact_game_core::data::KeyMap::new();
+        let mut v = vec![n];
+        for i in 0..n {
+            seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+            let scope = match i {
+                0 => Some(u32::MAX),
+                1 => None,
+                2 => Some(0),
+                _ => Some(seed % 18),
+            };
+            scopes.set(scope, i);
+            v.extend([scope.unwrap_or_default(), scope.is_some() as u32]);
+        }
+        v.push(scopes.len() as u32);
+        v.extend(scopes.values().copied());
+        row("scopes", v);
+    }
     let a: Rc<dyn Any> = Rc::new(1);
     let b: Rc<dyn Any> = Rc::new(1);
     for i in 0..128u32 {

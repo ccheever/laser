@@ -30,3 +30,13 @@ runs and compare a no-allocation u32 sort with a reusable AVL
 arena. Require a preserved suffix contract only if an actual caller
 needs it. No reviewers were permitted in the lane. Astra 6.3,
 Fable and Neon remain open.
+
+## Scope lookup
+
+The first 25 ordered scope vectors compare the game-data AVL with
+the pinned Rust KeyMap, including world, view zero, the highest view,
+replacements and seeded duplicates. Nine tests passed all three arms
+and Wasm. Sixteen seeded edits were rejected. This checks key order
+before replacing the integrated map. On this host the same 21-pair
+owner drain repeated at −38.61% against KeySet and +530.73% against
+flat Rust. See paired.csv. The 26,624-byte K scratch bound is unchanged.

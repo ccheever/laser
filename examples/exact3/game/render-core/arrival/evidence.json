@@ -2,8 +2,8 @@
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "host": "macOS-27.2.1-arm64-arm-64bit",
-  "source_sha256": "a6982b79410dbc71cbc2c920cbc549769f3007db32dc951e174cc87e28f9210c",
+  "host": "macOS-27.3-arm64-arm-64bit",
+  "source_sha256": "9f5eb330054eebd58e5933436ffaabc84f5c6b650d1594ebd1b5c2edaf8f9d21",
   "commands": [
     {
       "command": "$LASER verify unit.lsrk --lean --json --target=native64",
@@ -150,6 +150,22 @@
       "exit": 1
     },
     {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
       "command": "rustc --version",
       "exit": 0
     }
@@ -158,27 +174,28 @@
     "1": {
       "native64": {
         "verified_fns": 10,
-        "lean_total_sites": 152,
-        "lean_approved_sites": 67,
-        "residual_sites": 85
+        "lean_total_sites": 164,
+        "lean_approved_sites": 73,
+        "residual_sites": 91
       },
       "wasm32": {
         "verified_fns": 10,
-        "lean_total_sites": 152,
-        "lean_approved_sites": 67,
-        "residual_sites": 85
+        "lean_total_sites": 164,
+        "lean_approved_sites": 73,
+        "residual_sites": 91
       }
     },
     "2": {
       "cases": {
+        "scopes": 25,
         "matches": 128,
         "publish": 128,
         "drain": 128,
         "capacity": 144
       },
       "native_arms": 3,
-      "tests": 8,
-      "wasm": 8,
+      "tests": 9,
+      "wasm": 9,
       "refused": [
         "shelf",
         "owner",
@@ -193,7 +210,9 @@
         "bytes",
         "payload",
         "epoch",
-        "external"
+        "external",
+        "scope_scan",
+        "heads"
       ]
     },
     "3": {

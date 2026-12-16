@@ -49,3 +49,26 @@ fn rc_case_drain(v: Slice[u8]) -> bool:
 	for j in 0..<count:
 		if owners[j]!=v.read_u32_le(76+(kept+j)*4): return false
 	return true
+
+fn rc_case_scopes(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var nodes: FixedArray[u64,144]=fixed_new()
+	var heads: FixedArray[u32,25]=fixed_new()
+	var result: FixedArray[u64,1]=fixed_new()
+	var t=gd_tree(24)
+	let n=v.read_u32_le(0)
+	for i in 0..<n:
+		let key=gd_pack(kind: 4,a: as_u64(v.read_u32_le(4+8*i)),b: as_u64(v.read_u32_le(8+8*i)))
+		let miss=rc_shelf_find(tree: t,nodes: nodes.as_slice(),scope: key,scan: true)
+		let prior=rc_shelf_find(tree: t,nodes: nodes.as_slice(),scope: key,scan: false)
+		if miss.found!=prior.found or miss.old!=prior.old: return false
+		if i<3 and (miss.found or miss.visited!=as_u64(i)): return false
+		t=gd_op(tree: t,edit nodes: nodes.as_mut_slice(),edit result: result.as_mut_slice(),op: 0,key:,value: (9<<32)|as_u64(i))
+		let hit=rc_shelf_find(tree: t,nodes: nodes.as_slice(),scope: key,scan: false)
+		if not hit.found or hit.old!=((9<<32)|as_u64(i)) or hit.visited!=0: return false
+	let count=v.read_u32_le(4+8*n)
+	if rc_shelf_walk(tree: t,nodes: nodes.as_slice(),edit heads: heads.as_mut_slice().take_mut(count+1)): return false
+	if not rc_shelf_walk(tree: t,nodes: nodes.as_slice(),edit heads: heads.as_mut_slice().take_mut(count)): return false
+	for i in 0..<count:
+		if heads[i]!=v.read_u32_le(8+8*n+4*i): return false
+	return true
