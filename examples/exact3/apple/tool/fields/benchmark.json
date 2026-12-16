@@ -3,120 +3,120 @@
   "pairs": [
     {
       "rust": {
-        "ns": 65976542,
-        "checksum": 500000,
+        "ns": 18889666,
+        "checksum": 250000,
         "peak_bytes": 1966080
       },
       "k": {
-        "ns": 55298167,
-        "checksum": 500000,
+        "ns": 24384667,
+        "checksum": 250000,
         "peak_bytes": 1966080
       },
       "control": {
-        "ns": 132390584,
-        "checksum": 500000,
+        "ns": 19416167,
+        "checksum": 250000,
         "peak_bytes": 1966080
       }
     },
     {
       "k": {
-        "ns": 69158250,
-        "checksum": 500000,
+        "ns": 32301916,
+        "checksum": 250000,
         "peak_bytes": 1966080
       },
       "rust": {
-        "ns": 23789000,
-        "checksum": 500000,
+        "ns": 16318375,
+        "checksum": 250000,
         "peak_bytes": 1966080
       },
       "control": {
-        "ns": 50777125,
-        "checksum": 500000,
+        "ns": 23055167,
+        "checksum": 250000,
         "peak_bytes": 1966080
       }
     },
     {
       "rust": {
-        "ns": 30520209,
-        "checksum": 500000,
+        "ns": 17563041,
+        "checksum": 250000,
         "peak_bytes": 1966080
       },
       "k": {
-        "ns": 28547958,
-        "checksum": 500000,
+        "ns": 26034875,
+        "checksum": 250000,
         "peak_bytes": 1966080
       },
       "control": {
-        "ns": 24784500,
-        "checksum": 500000,
+        "ns": 16276875,
+        "checksum": 250000,
         "peak_bytes": 1966080
       }
     },
     {
       "k": {
-        "ns": 48963792,
-        "checksum": 500000,
+        "ns": 23998750,
+        "checksum": 250000,
         "peak_bytes": 1966080
       },
       "rust": {
-        "ns": 16448541,
-        "checksum": 500000,
+        "ns": 15498834,
+        "checksum": 250000,
         "peak_bytes": 1966080
       },
       "control": {
-        "ns": 15361375,
-        "checksum": 500000,
+        "ns": 17815250,
+        "checksum": 250000,
         "peak_bytes": 1966080
       }
     },
     {
       "rust": {
-        "ns": 31098000,
-        "checksum": 500000,
+        "ns": 17648375,
+        "checksum": 250000,
         "peak_bytes": 1966080
       },
       "k": {
-        "ns": 44838500,
-        "checksum": 500000,
+        "ns": 25583542,
+        "checksum": 250000,
         "peak_bytes": 1966080
       },
       "control": {
-        "ns": 65588417,
-        "checksum": 500000,
+        "ns": 19061500,
+        "checksum": 250000,
         "peak_bytes": 1966080
       }
     },
     {
       "k": {
-        "ns": 44593792,
-        "checksum": 500000,
+        "ns": 28431459,
+        "checksum": 250000,
         "peak_bytes": 1966080
       },
       "rust": {
-        "ns": 66660208,
-        "checksum": 500000,
+        "ns": 18384167,
+        "checksum": 250000,
         "peak_bytes": 1966080
       },
       "control": {
-        "ns": 14866042,
-        "checksum": 500000,
+        "ns": 20721708,
+        "checksum": 250000,
         "peak_bytes": 1966080
       }
     },
     {
       "rust": {
-        "ns": 36922375,
-        "checksum": 500000,
+        "ns": 16504209,
+        "checksum": 250000,
         "peak_bytes": 1966080
       },
       "k": {
-        "ns": 54970333,
-        "checksum": 500000,
+        "ns": 24208959,
+        "checksum": 250000,
         "peak_bytes": 1966080
       },
       "control": {
-        "ns": 44159958,
-        "checksum": 500000,
+        "ns": 16407000,
+        "checksum": 250000,
         "peak_bytes": 1966080
       }
     }
