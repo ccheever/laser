@@ -1,7 +1,7 @@
 {
   "wasm_lean": [
-    3001,
-    4473
+    3101,
+    4609
   ],
   "shared": {
     "native_result": "c84eb625c2918fbeb478943f08d0f340a02ec6e0f593b61195a945449fbfc08a",
@@ -100,6 +100,9 @@
     "windows/shader.lsrk",
     "windows/sets.lsrk",
     "windows/draw.lsrk",
+    "windows/xlib.lsrk",
+    "windows/live.lsrk",
+    "windows/parts.lsrk",
     "clock/clock.lsrk",
     "present/present.lsrk",
     "queue/queue.lsrk",
@@ -113,9 +116,9 @@
     "manifest/hash",
     "device/types"
   ],
-  "approved": 3001,
-  "sites": 4473,
-  "sha256": "b360e28f217fae9820f3c9fc4a38498016d54db4e01eb1890d6453b6e7a340e7",
+  "approved": 3101,
+  "sites": 4609,
+  "sha256": "b49704be7bba638fd70ec37971d89c6ee4cf494ea4f116188e0868e631ab0d0b",
   "interfaces_sha256": "ba6cc2d180a285b1c1405b6d0fa7944870301880ee52bfe2e5f60a761011f84c",
   "schema_sha256": "b3c2d672389077c9d9d20b073587090662dea85ddf25359fd7478bad5322c86b",
   "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2"

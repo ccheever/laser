@@ -551,3 +551,41 @@ pub fn test_gv_windows_invalid_identity() -> bool:
 	q[0]=7
 	return gv_windows_live(edit q: q.as_mut_slice())==4
 
+pub fn test_gv_windows_parts_credit() -> bool:
+	facets fuel
+	var tiny: FixedArray[u64,4]=fixed_new()
+	if gv_windows_parts(edit q: tiny.as_mut_slice())!=3: return false
+	var q: FixedArray[u64,23]=fixed_new()
+	q[3]=6
+	q[4]=11
+	q[11]=100
+	if gv_windows_parts(edit q: q.as_mut_slice())!=3 or q[11]!=100: return false
+	q[4]=12
+	q[3]=7
+	if gv_windows_parts(edit q: q.as_mut_slice())!=3: return false
+	q[3]=6
+	q[1]=2
+	if gv_windows_parts(edit q: q.as_mut_slice())!=4: return false
+	q[1]=0
+	q[2]=2
+	if gv_windows_parts(edit q: q.as_mut_slice())!=4: return false
+	q[2]=0
+	q[0]=4294967296
+	if gv_windows_parts(edit q: q.as_mut_slice())!=4: return false
+	q[0]=4294967295
+	if gv_windows_parts(edit q: q.as_mut_slice())!=3: return false
+	q[0]=0
+	var short: FixedArray[u64,22]=fixed_new()
+	short[3]=6
+	short[4]=12
+	if gv_windows_parts(edit q: short.as_mut_slice())!=3: return false
+	return gv_windows_parts(edit q: q.as_mut_slice())==0 and q[4]==0
+
+pub fn test_gv_windows_parts_header() -> bool:
+	facets fuel
+	var truncated: FixedArray[u64,4]=fixed_new()
+	var header: FixedArray[u64,5]=fixed_new()
+	truncated[1]=2
+	header[1]=2
+	if gv_windows_parts(edit q: truncated.as_mut_slice())!=3: return false
+	return gv_windows_parts(edit q: header.as_mut_slice())==4

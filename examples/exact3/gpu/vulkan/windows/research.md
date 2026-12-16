@@ -108,3 +108,14 @@ with just one reference survived until testing the retired-only interval.
 The timing callback observes the ten-record capacity and both successful
 and incomplete returns. The front-image fixture exercises the held pair
 across a failed wait. Geometry cases check extent without GPU execution.
+
+## Image handoff
+
+K projects the native stream into GvImage and GvAcquireSlot rows only
+after validating the count and the space for every row. The test uses
+the parts closure from the present group's Rust consumer with recording
+binary, fence and color-view calls. Six counts and four combinations of
+color attachment and fence support check optional fields, offsets and
+unused output. Two header mutations needed an invalid flag in otherwise
+short buffers to make refusal precedence observable. No consumer source
+is counted in this group's ledger.

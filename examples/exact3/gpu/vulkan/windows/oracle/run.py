@@ -87,7 +87,7 @@ g.commands = []
 for name in ['stage.py','config.in','lifetime.in','timing.in']:
     shutil.copyfile('oracle/'+name, oracle/name)
 (oracle/'guards.lsrk').write_bytes(Path('oracle/guards.lsrk').read_bytes()+Path('oracle/extra.lsrk').read_bytes())
-(oracle/'config.in').write_bytes(Path('oracle/config.in').read_bytes()+Path('oracle/extra.in').read_bytes()+Path('oracle/chain.in').read_bytes()+Path('oracle/drawer.in').read_bytes()+Path('oracle/draw.in').read_bytes()+Path('oracle/xlib.in').read_bytes()+Path('oracle/fixtures.in').read_bytes()+Path('oracle/adapter/rotation.in').read_bytes())
+(oracle/'config.in').write_bytes(Path('oracle/config.in').read_bytes()+Path('oracle/extra.in').read_bytes()+Path('oracle/chain.in').read_bytes()+Path('oracle/drawer.in').read_bytes()+Path('oracle/draw.in').read_bytes()+Path('oracle/xlib.in').read_bytes()+Path('oracle/fixtures.in').read_bytes()+Path('oracle/parts.in').read_bytes()+Path('oracle/adapter/rotation.in').read_bytes())
 vectors = Path('oracle/extended.vectors')
 if vectors.exists():
     shutil.copyfile(vectors,oracle/'vectors')
