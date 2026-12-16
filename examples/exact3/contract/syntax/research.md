@@ -2014,3 +2014,474 @@ without its error until the type converter retained the recovery log.
 A large Wasm probe frame ran past the stack when the new type and view
 paths were reachable. Lending normalization scratch at the test entry
 fixed the trap without changing the production storage contract.
+
+## Calls, launch lines and typed arguments
+
+The reader resolves free calls and methods after collecting all file
+declarations. A disabled action cannot shadow a built-in. Launch
+duplicates use the step parser's key including the optional HTTP
+method. The 183-source suite adds these cases and input declarations
+to the earlier projections. A separate Rust projection compares the
+leftmost operand of the first element in full and typed expansion,
+including instance ID, wrapper depth, name and coordinates. Four
+larger cases exhausted 2,048 normalization words. Lending 8,192
+words at the Wasm boundary passed all 14 probes, including forwarding
+through an intermediate child. Narrow-storage refusals stay covered.
+The first substitution loop failed its Lean cutpoint check. Extracting
+the environment lookup and adding the terminal status after the loop
+cleared both verification and the release build.
+
+## Expansion refusals and action scopes
+
+The checked view builder accumulates refusal IDs in walk order,
+skips refused uses and preserves their valid siblings. Six messages
+including a repeated child, a self-cycle and an indirect cycle
+matched Rust in text, location, count, surviving view length and
+instance count. Direct action calls keep caller and callee scopes
+separate. Sixteen comparisons exercise colliding parameter and local
+names, first with the checked call body and then with caller hygiene.
+The probe checks action-owner references after each replacement.
+This covers straight-line direct calls only. Nested calls and branch
+hygiene still return the unsupported status.
+
+## Slate declarations
+
+The reader now resumes the expression group's type and enum grammar
+at each field. Type scratch is separate from the duplicate-name
+table and disabled fields restore the parent cursors. The first
+diagnostic preserves the grammar's code and original coordinates.
+Comparisons include shape, enum, field and variant counts. Adding
+the count loop to the Wasm export failed the Lean cutpoint check.
+A helper over one declaration list verified. The older fixed component
+projection needed four additional zero counts. The rerun matched 205
+Rust projections and retained the expansion comparisons.
+
+## Target agreement and evidence collection
+
+The final Slate run passed five native, sanitizer and Pilot tests.
+Both release builds approved 6,497 of 9,263 sites, leaving 2,766
+runtime checks. The Wasm module was 802,043 bytes. A native replay
+of all 253 inputs matched status, summary and text bytes. Flipping
+the final byte of a scratch trace failed at case 252, byte 1023.
+Changing any of eight source report counts in isolation prevented
+the consumer summary from being accepted. The joined driver expects
+normalization evidence in its isolated target alongside the grammar
+groups. At 03cc742837 normalize/check.sh still stops after the
+comparison, before generating evidence.json. This prevents a full
+combined evidence claim on that revision.
+
+## Consumer file sample and fault injection
+
+The first probe had a fixed 96-row raw document and 69 logical
+tokens. Of 60 Contract sources at most 480 bytes in the pinned
+contract directory, 18 matched, 40 exhausted storage and two
+returned an unsupported declaration. With larger caller loans
+51 matched and nine needed grammar work. Integrating mutation
+declarations, match name spans, conditional and keyed iteration
+nodes, continuation attributes and the original numeric token
+spellings brought all 60 into agreement. The bounded-list grammar
+needs the actual digits, even when the numeric bits already exist.
+The fixed unsupported conditional test moved into the positive
+Rust differential. A view match still tests the pending response.
+
+The 104 files larger than 480 and smaller than 3,584 bytes gave
+24 matches, 48 capacity replies and 32 pending productions with
+the same storage. A match here compares the selected normalized
+fields and first diagnostic. No complete source corpus claim.
+
+On compiler 3214567e, kmutate seed 1 rejected four equality faults
+at lines 23, 62, 78 and 100 and three expansion faults at lines
+223, 342 and 725. These samples cover the lease length guard,
+clearing policy, traversal, number comparison, propagation of
+argument failures, operand-list bounds and body publication. The
+samples used the release Wasm comparisons on isolated vendor
+copies. They do not measure mutation coverage of the whole module.
+
+In scratch/fresh/source7.log the compiler 3214567e build through
+d82a7b697f passed 5/5 native, sanitizer and Pilot tests. Both
+release targets reported Lean 6,636/9,491 and 1,298 elided and
+2,793 emitted checks. The Wasm probe was 814,314 bytes. The
+278 Rust projections include all 60 small Contract files.
+Six storage or component controls, six expansion controls, 14
+operand paths, six ordered errors and 16 action probes brought
+the native and Wasm byte comparison to 326 results. The separate
+consumer log check and the 152-source ledger both passed.
+
+## Route declarations on the document lease
+
+The reader answers the declaration parser's expression and attribute
+requests with document IDs and resumes at its checkpoint. The first
+driver needed an explicit final return. The first release test hit
+the Lean cutpoint limit in the probe, so the route comparison now
+lives in a separate function. Two cases initially returned 2.
+Parent indices are optional usize rows (kind 180). Resuming by
+resetting the entire parser also reused expression occurrence
+numbers across attribute lists. Resetting the cursor alone and
+publishing parent rows fixed both. All 294 Wasm projections passed
+in scratch/fresh/route3, including 16 route inputs. The oracle checks
+path bytes, counts of rows, table fields, parameters and guards,
+redirect status totals, name and extent counts and the first error.
+It does not compare the spelling of every field.
+
+## Resource declarations and normalization errors
+
+K requests and publishes a target, argument list and expression
+children, preserving the original argument count as an optional
+usize row before appending context. Paging and placeholder targets
+keep their own locations. Eleven tests initially hit probe code 12.
+The probe wrongly expected a blank generation on all normalization
+errors. A known external source without a type returns a diagnostic
+lease, with the file withheld. The probe now checks that invariant
+and compares the first normalization error just like a parse error.
+The 32 new cases include nine additional explicit shapes covering
+successful normalization, including two pagination signatures.
+
+All 326 Wasm projections matched the pinned Rust oracle in
+scratch/fresh/resource2. On the larger sample 34 matched, 53
+requested additional storage and 17 still need more productions.
+The resource projection folds each source name length, argument
+count, identity boundary and ordered optional clause flags.
+
+## Expanding branches and loops
+
+Added cs_expand_checked_regions alongside the existing checked
+operation. Region tags are assigned on descent. A conditional
+retains its first list while expanding the alternative, including
+an empty list. The frame restores the caller's instance before
+moving to a sibling. A keyed loop with a nonempty substitution
+environment still returns 4 to avoid capturing the item or index.
+The seven inputs in scratch/fresh/expand_region1 compare preorder
+visits, child counts, tag and instance pairs, conditional operand
+spellings and index presence with Rust. All seven passed on Wasm.
+The additional owner array uses tag minus one as its index.
+
+## Release replay and typed source lines
+
+scratch/fresh/source8.log through dab7b6235e passed seven of seven
+native, ASan/UBSan and Pilot tests. Both release builds report
+7,464/11,024 Lean sites, 1,601 checks elided and 3,484 emitted.
+The Wasm probe was 896,523 bytes. All 381 native responses matched
+Wasm byte for byte. The consumer log reader checked the new region
+count and the combined replay length.
+
+The next 13 endpoint cases bring the source projections to 339,
+all matching Rust in scratch/fresh/endpoints1. Profiles, key bytes
+and each word's kind and spelling come from the normalized lease.
+The tests include leading zeroes, fractions, non-ASCII text,
+disabled lines, duplicate names, unsupported profiles, empty blocks
+and inferred resource shapes on both sides of their declaration.
+The source_lines seam for parser and migration is about the line
+index of the entire input. It stays open independently of SourceLine.
+
+## Caller capacity on the larger files
+
+Repeated the larger sample with the same production sources as
+466fea2ea1. The experimental Wasm probe in scratch/fresh/wider
+moves 15 fixed test arrays into editable caller slices. With
+16,384 elements each, 75 results matched, three needed more room
+and 26 reported a pending production. max.js additionally lends
+65,536 elements each for raw, tokens, rows, cells, dst and payload
+and 60,000 normalization scratch words. Two runs produced the same
+log. All 104 input paths and byte strings were checked against
+every .contract file under the pinned contract tree strictly over
+480 and under 3,584 bytes. All completed projections matched Rust.
+These are exploratory Wasm results, separate from the release
+native replay. The 26 pending files returned status 4.
+
+| First pending declaration | Files |
+|---|---:|
+| Component | 13 |
+| Keyframes | 5 |
+| Style | 4 |
+| Collection | 3 |
+| Function | 1 |
+
+A pending declaration identifies where the reader stopped. It does
+not count further unsupported declarations in the same file.
+
+## Release replay through 466fea2ea1
+
+On compiler 3214567e and Exact3 fa6a2bcc the shared/source-check.sh
+run in scratch/fresh/source9.log passed 7/7 tests on optimized
+native, ASan/UBSan and Pilot. Both release builds reported 7,580
+of 11,254 sites Lean certified. The fail-closed mask retained the
+runtime checks. The builds reported 1,628 checks elided and 3,597
+emitted. The Wasm probe was 907,329 bytes.
+
+The 339 source projections plus six refusal and component checks,
+six expansion controls, 14 operand paths, six ordered errors, 16
+action and hygiene checks and seven region cases gave 394 results.
+The native replay matched the Wasm status, all 36 summary words
+and all 1,024 output bytes each time. The consumer log audit in
+scratch/fresh/log-audit accepted the complete logs, including 19
+equality probes and five expanded handle probes. It refused all
+nine independently shortened source counts. In a separate trace
+copy one flipped final bit was detected at case 393, output byte
+1023, mode 22. The 152-source ledger agreed with the README.
+No group or caller rows were promoted for these focused checks.
+
+## Joined inspection after splitting the fixture generator
+
+The aggregate at 43f7933bf1 passed the joined builds, shared
+checks and 394 source replays, then inspection.py stopped with
+ModuleNotFoundError for file_data in file_vectors.py. The generator
+was run with runpy from the fresh scratch directory. That call does
+not add the directory of a plain script to the module search path.
+Temporarily adding shared for the duration of the generator restored
+the import. The independent replay passed all four tests on optimized
+native, ASan/UBSan and Pilot. See scratch/cycle-220/full.log and
+scratch/cycle-220/inspection-fix.log.
+
+## Compiler 3214567e and the first sixteen manifests
+
+Cycle 220 accepted all 123 individual record readers and passed the
+123-test combined reader. The three nested records and 20 with booleans
+keep their original types. The boolean-slice and public-sum examples
+still fail with LSR1003 and LSR0203. The next merge at aa4e82d684
+brought five more groups, the completed normalization report and
+a total of 168 sources. The first release builds approved 12,634
+of 18,810 sites in the flat form and 12,622 of 18,786 in the linked
+form. The latter uses 18 imported records. The graph reconciler
+checked the extra local call preconditions. These counts precede the
+expanded row tables. The combined K check of the extended seven-module
+graph reported zero diagnostics.
+
+The expansion request needed ten row shapes. The tree group checks
+that 202 is absent. Appending types 203 through 207 preserves that
+check and every earlier table offset. The lead supplies the expansion
+schema at join time and verifies the published reader's K bytes.
+The new collection writer keeps a revision-scoped sorted span arena.
+When a second key differs only in occurrence it replaces the write
+and preserves the earlier key. A failed tree append discards the suffix.
+
+The independent parser package pulls the public operation closure
+from the same production sources as the source reader. The parser
+is private to K consumers. Loan-based tests use the actual lexer
+and expression builder, including capacity at the fold boundary.
+A negative numeric attribute copies the minus span, flips only the
+IEEE sign bit, extends the end on a single line and updates the same
+occurrence. The six new source comparisons include a spaced negative,
+negative zero, a fractional value, a reference, a grouped sum and
+a sum with a negated left operand. All 345 source projections matched
+the pinned Rust reader. The native and Wasm runs agreed byte-for-byte
+on all 400 outputs, including expansion queries.
+
+One development run built an old temporary test module while its
+JavaScript driver gained a new mode. It reported parser mode 10,
+4294967295 versus 0. The independent check now copies both files
+to the same scratch directory before compilation. The pinned pair
+is rerun together. The first mutation launcher used source in a
+non-Bash command and exited 127 before seeding. The corrected runner
+sources the environment inside its Bash script.
+
+## Parser, write map and declaration replies
+
+The signed-value, malformed input, nested control, pending call and
+child tests passed six of six three-arm tests and twelve Wasm calls.
+The document suite passed five of five with 28 Wasm probes, including
+nine for expansion rows and collection writes. Initial sampled faults
+survived on short frames, the EOF boundary, malformed pending text and
+token bounds, the attribute re-record and error return, and malformed
+range or dead lease checks. Removed the unreachable short-frame branch
+in favor of a static loan requirement. Added invalid phase, truncated
+token, malformed pending entry, parser refusal, work-count, inverted
+range and expired-generation probes. The rerun rejected three sampled
+changes each in children, pending, attribute, writes, document and
+source_nodes. The seed was 1 and the limit was 3 per file. This is
+a sample, not exhaustive mutation coverage.
+
+The next package adds the declaration, view and steps entry points to
+the same generated parser. In the resource test the lexer supplies
+the actual token positions. The view owner resolves an alias or
+constructs the fallback spelling. The test lends two child handles
+and checks the resulting private declaration row. A deliberately stale
+child reply returns 403. A short view output returns the next required
+capacity and the untouched checkpoint can be used to retry.
+
+## File keyframes on the shared source path
+
+The first production reader stopped at keyframes. The view owner already
+accepts the header, selector triples and ordered names. The file reader
+now supplies CS_VIEW_VALUE through the expression builder, including
+signed numbers, physical units and unquoted-unit diagnostics. Store
+each completed attribute in a disjoint loan. Once the view parser has
+accepted the block, emit type 179 float rows, type 32 frame rows and
+a type 30 declaration. The File uses field 12. Duplicate names are
+checked against earlier live declarations. A disabled declaration
+leaves no names or occurrences behind.
+
+The Wasm comparison added sixteen inputs, including duplicate attributes
+and declarations, fractional and grouped selectors, negative zero in
+the earlier attribute fixtures, an unknown unit, a function, invalid
+names, nonconstant values and an empty body. The Rust probe calculates
+a rolling checksum over frame, selector and attribute counts, the low
+and high halves of every selector, property name lengths, expression
+tags and the low and high halves of numeric values. Both probes still
+compare declaration counts, raw versus normalized equality, diagnostic
+location, ID and complete message. All 361 projections matched. The
+first focused rustc invocation omitted one Cargo build-output dependency
+directory and returned E0463 for contract_syntax. Supplying the full
+dependency list from shared/source-check.sh fixed the link.
+
+## Standalone parser replay and constant styles
+
+At 68e0fc859e the source suite passed eight three-arm tests. All 416
+native replay results matched Wasm byte for byte. The independent
+168-source assembly passed all 24 tests on native, ASan/UBSan and
+Pilot in 290.90 s. The parser closure passed seven tests on those
+targets and 15 Wasm requests. The document suite passed five tests
+and 28 Wasm probes. The full combined run started earlier, on
+74cde01727. Its staged standalone consumers predate these additions.
+
+The scratch caller repeated the wider comparison on 104 pinned files
+above 480 and up to 3,584 bytes with larger storage loans. Both runs
+gave the same output. At 68e0fc859e, 79 projections matched and 25
+returned status 4. The first pending declarations were 15 components,
+six styles, three collections and one function. No file stopped at
+keyframes. There were no capacity refusals, traps or other differences.
+In a sample of three keyframe faults, removing the final consistency
+guard was equivalent on this private continuation. The two other
+mutants and three dispatch mutants were refused. See mutation-survivors.tsv.
+
+The style reader uses two separate frames. The outer one keeps the
+spelling and checks uniqueness once the entire body succeeds. The
+inner one requests a literal line from the cursor. Reserve one
+attribute triple per retained value and reuse discarded triples.
+After the last expression write, pack the keys in the unused text
+tail and compact the triples into cumulative offsets. No packed key
+is live when name publication reuses the tail. The source reader
+keeps the original source coordinates for duplicate diagnostics.
+The 20 new Rust comparison cases include negative zero, strings,
+booleans, timeline names, disabled declarations and rows, unit errors,
+CSS syntax and errors that must precede duplicate checking. Compare
+the style count and a rolling checksum over style and attribute
+spelling bytes, attribute counts, tags and complete literal payloads.
+A draft assigned a style error to 130, which the expression parser
+already uses for depth. The reader translates it separately at 414.
+
+Nine style-era tests passed on native, ASan/UBSan and Pilot in
+170.25 s. The unchanged grammar with separate style diagnostic 414
+matched all 381 Wasm source projections in the mutation control.
+The wider caller ran twice with identical output on the same 104
+files. 84 matched. Of the original six style stops, five now match
+and one reached a component. The remaining 20 status 4 responses
+start at 16 components, three collections and one function. No traps,
+capacity failures or comparison differences occurred.
+
+## Function and action signature failures
+
+The updated style replay passed 436 native versus Wasm comparisons
+including untouched output bytes. The sample rejected three changes
+in shared/source_styles.lsrk and three more in shared/source_duplicates.lsrk.
+
+A missing arrow, a colon introducing the return type and a bracketed
+body reach the signature cursor, which already owns the diagnostic
+messages. The source reader now passes those responses through to
+the lease. A repeated parameter carries the earlier token for the
+message. The diagnostic points to the just-consumed parameter.
+An unfinished where clause stays pending. The 16 new cases cover
+functions and actions, punctuation, typed and bare parameters,
+duplicates, writes clauses and body errors. All 397 source projections
+matched pinned Rust. Ten three-arm tests passed in 100.30 seconds.
+With extra cursor tracing in scratch, the larger run reached 85 matches
+and 19 unfinished. The retired function in camera.contract now reports
+syntax-legacy-fn-return at line 22, columns 41 through 42.
+
+## Authored margin spelling and element arguments
+
+The signature release replay matched all 452 native and Wasm results.
+All three sampled changes in the function producer were rejected.
+One shared/source_members.lsrk change treated missing indentation as
+success, including a malformed props header. The old implementation
+also rejected an empty section. Replaced that combined guard with
+cs_view_open and compared both valid empty inputs and invalid headers
+to Rust. A second malformed example covers a braced provide section.
+
+The source reader now forwards platform property names with the span of
+both tokens and the dot. It maintains independent positional and named
+order when a positional expression follows an attribute. It recognizes
+the bare autofocus flag and uses cs_p_unquoted_unit on numeric values.
+Margin spelling uses the migration owner's lazy line index. Side rows
+carry the attribute token and both ends of the lexical value. On commit
+the reader reconstructs the exact source text in type 201 entries and
+stores type 174 pairs in NameSpans field 3. The projection compares
+the count and a digest over both source spans and every spelling byte.
+
+In the first two attempts a disabled component lost a margin entry.
+Rust returned two entries and checksum 981258405. K returned one and
+3112390100. Retaining those triples across all view rollbacks then
+gave two entries and 129991675 for a disabled view inside a live
+component. Rust returned one and 164986856. The top-level discard
+retains margin_ranges. The inner case calls skip_member without parsing
+the disabled view. Switching to the existing declaration operation
+for skipped view, slot and provide sections fixed both cases. The
+full 421 Wasm source projections matched, including multiline and
+CRLF spelling, Unicode, disabled declarations and invalid syntax.
+The two wider runs agreed. 91 comparisons matched and the remaining
+13 requests stopped at 10 components and three collections.
+
+## Component tasks
+
+The preceding source revision b9a266b312 passed 11 tests on all
+three arms. All 476 native trace entries matched Wasm byte for byte.
+All three new sampled member changes were rejected. A separate
+source_nodes mutation broke HTML tag selection without changing
+the counts in the earlier projection. It needs a spelling comparison.
+The combined snapshot passed all 73 assembly mutations and started
+the tree group after the 24 positive tests.
+
+The component reader now supplies the task grammar with expression
+and duration children. Gate, key, option and duration replies occupy
+the same disjoint scratch loan as the resource continuation. At the
+first option the parent snapshots its existing name and option lists.
+Copy root and mark before lending the mutable frame. The first draft
+read both from the active mutable loan and the compiler rejected that
+alias with LSR1003. The second draft wrote a type 53 node reference
+into the schedule field. The independent Rust comparison caught six
+differences, including 3124646051 versus 1301575333 for every(frame).
+The schema marks this field 224, a scalar ordinal. Storing and reading
+the ordinal directly fixed all six cases. The projection checks the
+kind, gate and key presence, action and task names, both halves of
+numeric durations, option count, names and columns. All 437 source
+comparisons passed after the correction.
+
+The task release passed 12 tests on native, ASan/UBSan and Pilot
+in 104.76 s. All 492 native outputs matched Wasm. In two identical
+larger runs 93 files matched and 11 stopped at an unfinished production
+(eight components and three collections).
+
+The element projection now compares each component's top-level element
+tags, positional and child counts, attribute counts, names and the first
+three source coordinates. Six examples distinguish bare a from a with
+parentheses, attributes, a positional label or a child, and cover img,
+div and button rewriting. A hand-written expected tuple initially put
+the view checksum before the component count. The independent Rust
+and K projections both put it after the count. Fixed that literal,
+retained the original count, and reran all 443 comparisons successfully.
+
+## Direct collection writes
+
+Replayed the surviving change to the first conjunction of the
+a-tag check against the new element projection. It was rejected
+on a() and a with href, including 1714038626 versus 1201580978.
+All three sampled changes in the style reader, dispatcher and
+task producer were rejected for each of those files.
+
+A direct write pauses the declaration owner at request 2 and runs
+the same argument builder as the other commands. Replay with one
+child returns the target, operation ordinal and result token.
+The reader materializes type 70 and type 186 before appending
+the type 51 command. The first combined projection of command
+arguments and write metadata hit a Lean cutpoint error at 637
+residual sites. Splitting the map traversal from the command
+traversal kept all boundary checks and passed certification.
+
+A disabled put followed by a live remove produced 422276666 in K
+and 2971810795 in Rust. The Rust action_body closure pushes both
+commands even though discarding restores the names and expression
+tables. Keep the command rows while restoring the previous side-log
+length. Added two more cases including a standalone disabled write.
+The 459 Rust comparisons now pass. The projection includes target,
+operation, optional result, containing action, source coordinates,
+command spelling and argument count. Nested writes inside control
+statements still request a child on the standalone statement path.
