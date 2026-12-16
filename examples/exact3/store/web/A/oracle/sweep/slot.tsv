@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-slot.lsrk	17	1	<	<=	refused	1	for i in 0..<2:
+slot.lsrk	17	1	<	<=	refused	0	for i in 0..<2:
 slot.lsrk	22	1	<	<=	refused	0	for k in 0..<4:
-slot.lsrk	33	1	not	(removed)	refused	4	if not sw_write_slot(s:, head:, edit dst:): return false
+slot.lsrk	33	1	not	(removed)	refused	3	if not sw_write_slot(s:, head:, edit dst:): return false
 slot.lsrk	41	1	false	true	refused	3	if not sw_write_slot(s:, head:, edit dst:): return false
 slot.lsrk	41	1	not sw_write_slot(s:, head:, edit dst:)	false	refused	3	if not sw_write_slot(s:, head:, edit dst:): return false
-slot.lsrk	53	1	r.log==0	true	refused	4	if r.log==0: return r.file==0 and r.id==0 and r.frame==0 and r.first==0 and r.epoch==0
+slot.lsrk	53	1	r.log==0	true	refused	3	if r.log==0: return r.file==0 and r.id==0 and r.frame==0 and r.first==0 and r.epoch==0
 slot.lsrk	54	1	==	!=	refused	3	if r.file==0 or r.id==0 or r.first==0 or r.log>=next or r.file>=next: return false
-slot.lsrk	54	1	==	!=	refused	4	if r.file==0 or r.id==0 or r.first==0 or r.log>=next or r.file>=next: return false
-slot.lsrk	55	1	==	!=	refused	4	return r.frame>=4096 and r.frame<=12582912 and r.frame%4096==0
+slot.lsrk	54	1	==	!=	refused	3	if r.file==0 or r.id==0 or r.first==0 or r.log>=next or r.file>=next: return false
+slot.lsrk	55	1	==	!=	refused	3	return r.frame>=4096 and r.frame<=12582912 and r.frame%4096==0
 slot.lsrk	59	1	!=	==	refused	3	if b.len!=SW_UNIT: return false
 slot.lsrk	62	1	false	true	refused	3	if used==0: return false
 slot.lsrk	68	1	not sw_valid(b:, kind:, size: SW_UNIT, used:)	false	refused	3	if not sw_valid(b:, kind:, size: SW_UNIT, used:): return false
 slot.lsrk	69	1	==	!=	refused	3	if sw_tables(b:, base:)==SW_NONE: return false
-slot.lsrk	70	1	>	>=	refused	4	if b.read_u32_le(52)>allowed: return false
-slot.lsrk	70	1	false	true	refused	5	if b.read_u32_le(52)>allowed: return false
+slot.lsrk	70	1	>	>=	refused	3	if b.read_u32_le(52)>allowed: return false
+slot.lsrk	70	1	false	true	refused	3	if b.read_u32_le(52)>allowed: return false
 slot.lsrk	76	1	frozen.log>=live.log or not sw_named(r: frozen, next:) or not sw_named(r: live, next:)	true	refused	3	if frozen.log>=live.log or not sw_named(r: frozen, next:) or not sw_named(r: live, next:): return false
-slot.lsrk	76	1	false	true	refused	5	if frozen.log>=live.log or not sw_named(r: frozen, next:) or not sw_named(r: live, next:): return false
-slot.lsrk	78	1	and	or	refused	4	let apart=frozen.log!=0 and frozen.file!=live.file
-slot.lsrk	78	1	!=	==	refused	5	let apart=frozen.log!=0 and frozen.file!=live.file
-slot.lsrk	79	1	apart	false	refused	4	if apart:
-slot.lsrk	79	1	apart	true	refused	4	if apart:
+slot.lsrk	76	1	false	true	refused	3	if frozen.log>=live.log or not sw_named(r: frozen, next:) or not sw_named(r: live, next:): return false
+slot.lsrk	78	1	and	or	refused	3	let apart=frozen.log!=0 and frozen.file!=live.file
+slot.lsrk	78	1	!=	==	refused	3	let apart=frozen.log!=0 and frozen.file!=live.file
+slot.lsrk	79	1	apart	false	refused	3	if apart:
+slot.lsrk	79	1	apart	true	refused	3	if apart:
 slot.lsrk	82	1	end!=0	true	refused	3	if end!=0: return false
 slot.lsrk	83	1	frozen.log!=0	false	refused	3	if frozen.log!=0:
-slot.lsrk	84	1	false	true	refused	4	if frozen.id!=live.id or frozen.frame>=live.frame: return false
-slot.lsrk	84	1	frozen.id!=live.id or frozen.frame>=live.frame	false	refused	4	if frozen.id!=live.id or frozen.frame>=live.frame: return false
-slot.lsrk	85	1	head and sw_u64_at(b:, pos: 160)!=sw_u64_at(b:, pos: 168)	false	refused	5	if head and sw_u64_at(b:, pos: 160)!=sw_u64_at(b:, pos: 168): return false
-slot.lsrk	87	1	false	true	refused	4	if sw_u64_at(b:, pos: 152)==0 or sw_u64_at(b:, pos: 176)>=generation: return false
-slot.lsrk	87	1	or	and	refused	4	if sw_u64_at(b:, pos: 152)==0 or sw_u64_at(b:, pos: 176)>=generation: return false
-slot.lsrk	92	1	<	<=	refused	4	if s.len<25: return false
+slot.lsrk	84	1	false	true	refused	3	if frozen.id!=live.id or frozen.frame>=live.frame: return false
+slot.lsrk	84	1	frozen.id!=live.id or frozen.frame>=live.frame	false	refused	3	if frozen.id!=live.id or frozen.frame>=live.frame: return false
+slot.lsrk	85	1	head and sw_u64_at(b:, pos: 160)!=sw_u64_at(b:, pos: 168)	false	refused	3	if head and sw_u64_at(b:, pos: 160)!=sw_u64_at(b:, pos: 168): return false
+slot.lsrk	87	1	false	true	refused	3	if sw_u64_at(b:, pos: 152)==0 or sw_u64_at(b:, pos: 176)>=generation: return false
+slot.lsrk	87	1	or	and	refused	3	if sw_u64_at(b:, pos: 152)==0 or sw_u64_at(b:, pos: 176)>=generation: return false
+slot.lsrk	92	1	<	<=	refused	3	if s.len<25: return false
 slot.lsrk	116	1	not	(removed)	refused	3	if not sw_slot_valid(b:, head:): return false
-slot.lsrk	121	1	not sw_slot_valid(b:, head: true)	false	refused	4	if not sw_slot_valid(b:, head: true): return false
-slot.lsrk	121	1	not	(removed)	refused	4	if not sw_slot_valid(b:, head: true): return false
-slot.lsrk	122	1	or	and	refused	4	if sw_u64_at(b:, pos: 16)!=lo or sw_u64_at(b:, pos: 24)!=hi: return false
-slot.lsrk	122	1	false	true	refused	4	if sw_u64_at(b:, pos: 16)!=lo or sw_u64_at(b:, pos: 24)!=hi: return false
-slot.lsrk	123	1	!=	==	refused	5	return sw_u64_at(b:, pos: 32)!=18446744073709551615
-slot.lsrk	128	1	not sw_is_head(b:, lo:, hi:)	false	refused	5	if not sw_is_head(b:, lo:, hi:): return false
+slot.lsrk	121	1	not sw_slot_valid(b:, head: true)	false	refused	3	if not sw_slot_valid(b:, head: true): return false
+slot.lsrk	121	1	not	(removed)	refused	3	if not sw_slot_valid(b:, head: true): return false
+slot.lsrk	122	1	or	and	refused	3	if sw_u64_at(b:, pos: 16)!=lo or sw_u64_at(b:, pos: 24)!=hi: return false
+slot.lsrk	122	1	false	true	refused	3	if sw_u64_at(b:, pos: 16)!=lo or sw_u64_at(b:, pos: 24)!=hi: return false
+slot.lsrk	123	1	!=	==	refused	3	return sw_u64_at(b:, pos: 32)!=18446744073709551615
+slot.lsrk	128	1	not sw_is_head(b:, lo:, hi:)	false	refused	3	if not sw_is_head(b:, lo:, hi:): return false
 slot.lsrk	128	1	not	(removed)	refused	3	if not sw_is_head(b:, lo:, hi:): return false
-slot.lsrk	134	1	<	<=	refused	4	if dst.len<11: return 0
-slot.lsrk	134	1	dst.len<11	false	refused	4	if dst.len<11: return 0
+slot.lsrk	134	1	<	<=	refused	3	if dst.len<11: return 0
+slot.lsrk	134	1	dst.len<11	false	refused	3	if dst.len<11: return 0
 slot.lsrk	134	1	dst.len<11	true	refused	3	if dst.len<11: return 0

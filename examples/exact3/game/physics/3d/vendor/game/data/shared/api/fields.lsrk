@@ -66,18 +66,19 @@ pub fn gds_field(graph: GdsGraph, words: Slice[u64], bytes: Slice[u8], shape, i:
 	if x.end==0 or as_u64(i)>=words[x.nodes+2]: return f
 	let nodes=words.tail(x.nodes).take(x.node_words)
 	var p: u32=8
-	var offset: u64=0
+	// GD_NONE absorbs: once an earlier field has no width, nor has the offset.
+	var offset: u32=0
 	for j in 0..<i:
 		let w=gdsf_width(nodes:, p:)
-		if w==GD_NONE or offset>=as_u64(GD_NONE): offset=as_u64(GD_NONE)
-		else: offset=offset+as_u64(w)
+		if as_u64(offset)+as_u64(w)>=as_u64(GD_NONE): offset=GD_NONE
+		else: offset=offset+w
 		p=as_u32(nodes[p+4])
 	f.index=i
 	f.tag=as_u32(nodes[p+3])
 	f.node=p
 	f.kind=as_u32(nodes[p])
 	f.width=gdsf_width(nodes:, p:)
-	if offset<as_u64(GD_NONE): f.offset=as_u32(offset)
+	f.offset=offset
 	if x.names_len>0 and as_u64(x.names)+as_u64(x.names_len)<=as_u64(bytes.len):
 		let e=gdsf_entry(data: bytes.tail(x.names).take(x.names_len), i: p/8)
 		if e!=GD_NONE:

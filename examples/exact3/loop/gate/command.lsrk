@@ -1,0 +1,147 @@
+from "text.lsrk" import base_validate, base_scalar, base_whitespace, base_compare
+
+const LO_GATE_NONE: u64=18446744073709551615
+
+fn lo_gate_eq(a, b: Slice[u8]) -> bool:
+	return a.len==b.len and a.eq_at(0,b)
+
+fn lo_gate_put(edit dst: Slice[u8], pos: u64, data: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let end=pos+as_u64(data.len)
+	if end<=as_u64(dst.len):
+		for i in 0..<data.len:
+			dst[as_u32(pos)+i]=data[i]
+	return end
+
+@export_abi
+pub fn lo_gate_text(present: bool, prepare, check: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var pos: u64=0
+	if base_validate(check)!=as_u64(check.len): return LO_GATE_NONE
+	if present:
+		if base_validate(prepare)!=as_u64(prepare.len): return LO_GATE_NONE
+		pos=lo_gate_put(edit dst:, pos:, data: b"prepare: ")
+		pos=lo_gate_put(edit dst:, pos:, data: prepare)
+		pos=lo_gate_put(edit dst:, pos:, data: b"\ncheck: ")
+	return lo_gate_put(edit dst:, pos:, data: check)
+
+fn lo_gate_literal(c: u8) -> bool:
+	if c>=65 and c<=90 or c>=97 and c<=122 or c>=48 and c<=57: return true
+	return c==32 or c==9 or c==95 or c==45 or c==46 or c==47 or c==58 or c==61 or c==44 or c==43
+
+fn lo_gate_build_part(s: Slice[u8], edit dst: Slice[u8], start: u64) -> u64:
+	facets no_gc, fuel
+	// Validate the entire part, including discarded harness arguments.
+	for j in 0..<s.len:
+		if not lo_gate_literal(s[j]): return LO_GATE_NONE
+	var i: u32=0
+	var words: u32=0
+	var pos=start
+	while i<s.len:
+		if s[i]==9 or s[i]==32:
+			i+=1
+			continue
+		let begin=i
+		while i<s.len and s[i]!=9 and s[i]!=32:
+			i+=1
+		let word=s.tail(begin).take(i-begin)
+		if words==0:
+			if not lo_gate_eq(a: word, b: b"cargo"): return LO_GATE_NONE
+		if words==1:
+			if lo_gate_eq(a: word, b: b"build"): return lo_gate_put(edit dst:, pos: start, data: s)
+			if not lo_gate_eq(a: word, b: b"test"): return LO_GATE_NONE
+		if lo_gate_eq(a: word, b: b"--"): break
+		if lo_gate_eq(a: word, b: b"--doc"): continue
+		if lo_gate_eq(a: word, b: b"--no-run") or lo_gate_eq(a: word, b: b"--help"): return LO_GATE_NONE
+		if lo_gate_eq(a: word, b: b"-h") or lo_gate_eq(a: word, b: b"--list"): return LO_GATE_NONE
+		if words>0: pos=lo_gate_put(edit dst:, pos:, data: b" ")
+		pos=lo_gate_put(edit dst:, pos:, data: word)
+		words+=1
+	if words<2: return LO_GATE_NONE
+	return lo_gate_put(edit dst:, pos:, data: b" --no-run")
+
+// A short loan returns the exact required length. Only publish the bytes
+// when the entire compound command succeeded and the result fits.
+@export_abi
+pub fn lo_gate_build(check: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var pos: u64=0
+	var begin: u32=0
+	var i: u32=0
+	while check.len-i>=4:
+		if check.eq_at(i,b" && "):
+			pos=lo_gate_build_part(s: check.tail(begin).take(i-begin), edit dst:, start: pos)
+			if pos==LO_GATE_NONE: return pos
+			pos=lo_gate_put(edit dst:, pos:, data: b" && ")
+			i+=4
+			begin=i
+		else:
+			i+=1
+	return lo_gate_build_part(s: check.tail(begin), edit dst:, start: pos)
+
+// States 0,1 expect a command (direct or after env). 2 expects the verb.
+// 3 scans test flags. 4 accepts subject to a valid remaining shell stream.
+// A standalone control word anywhere invalidates the entire classification.
+fn lo_gate_word(stage: u32, word: Slice[u8], assignment: bool) -> u32:
+	if lo_gate_eq(a: word, b: b"||") or lo_gate_eq(a: word, b: b"|"): return 5
+	if lo_gate_eq(a: word, b: b";") or lo_gate_eq(a: word, b: b"&"): return 5
+	if stage==0 and lo_gate_eq(a: word, b: b"env"): return 1
+	if stage==1 and assignment: return 1
+	if stage<=1 and lo_gate_eq(a: word, b: b"cargo"): return 2
+	if stage==2:
+		if lo_gate_eq(a: word, b: b"build"): return 4
+		if lo_gate_eq(a: word, b: b"test"): return 3
+	if stage==3:
+		if lo_gate_eq(a: word, b: b"--"): return 5
+		if lo_gate_eq(a: word, b: b"--no-run"): return 4
+		return 3
+	if stage==4: return 4
+	return 5
+
+// Only the first eight decoded bytes can match a keyword. A ninth byte
+// distinguishes longer tokens. Assignment detection continues to the end.
+@export_abi
+pub fn lo_gate_prepare(part: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if base_validate(part)!=as_u64(part.len): return false
+	var stage: u32=0
+	var i: u32=0
+	var word: FixedArray[u8,9]=fixed_new()
+	while i<part.len:
+		let first=part[i]
+		if first==32 or first==9 or first==10:
+			i+=1
+			continue
+		if first==35:
+			while i<part.len and part[i]!=10:
+				i+=1
+			continue
+		var quote: u8=0
+		var n: u32=0
+		var assign=false
+		while i<part.len:
+			var c=part[i]
+			i+=1
+			if quote==0 and (c==9 or c==10 or c==32): break
+			if c==34 or c==39:
+				if quote==0:
+					quote=c
+					continue
+				if quote==c:
+					quote=0
+					continue
+			if c==92 and quote!=39:
+				if i==part.len: return false
+				let next=part[i]
+				if quote==0 or next==36 or next==96 or next==34 or next==92 or next==10:
+					i+=1
+					if next==10: continue
+					c=next
+			if c==61 and n>0 and word[0]!=61: assign=true
+			if n<9:
+				word[n]=c
+				n+=1
+		if quote!=0: return false
+		stage=lo_gate_word(stage:, word: word.as_slice().take(n), assignment: assign)
+		if stage==5: return false
+	return stage==4

@@ -1,0 +1,28 @@
+pub fn test_at_typography_late_reply() -> bool:
+	facets fuel
+	var job: FixedArray[u32,4]=fixed_new()
+	job[0]=1
+	if at_typography_step(family: 1, operation: 1, sequence: 0, failed: false, edit job: job.as_mut_slice()): return false
+	if at_typography_step(family: 2, operation: 1, sequence: 0, failed: false, edit job: job.as_mut_slice().take_mut(3)): return false
+	if at_typography_step(family: 2, operation: 1, sequence: 1, failed: false, edit job: job.as_mut_slice()): return false
+	if at_typography_step(family: 2, operation: 2, sequence: 0, failed: false, edit job: job.as_mut_slice()): return false
+	if not at_typography_step(family: 2, operation: 1, sequence: 0, failed: true, edit job: job.as_mut_slice()): return false
+	if at_typography_step(family: 2, operation: 0, sequence: 1, failed: false, edit job: job.as_mut_slice()): return false
+	return job[0]==0 and job[1]==0 and job[2]==1 and job[3]==1
+
+pub fn test_at_typography_bad_job() -> bool:
+	facets fuel
+	var job: FixedArray[u32,4]=fixed_new()
+	job[0]=19
+	if at_typography_step(family: 3, operation: 19, sequence: 0, failed: false, edit job: job.as_mut_slice()): return false
+	job[0]=15
+	job[1]=481
+	if at_typography_step(family: 3, operation: 15, sequence: 0, failed: false, edit job: job.as_mut_slice()): return false
+	job[1]=480
+	job[0]=14
+	if at_typography_step(family: 3, operation: 14, sequence: 0, failed: false, edit job: job.as_mut_slice()): return false
+	job[0]=15
+	job[3]=0xffffffff
+	if at_typography_step(family: 3, operation: 15, sequence: 0xffffffff, failed: false, edit job: job.as_mut_slice()): return false
+	job[3]=0xfffffffe
+	return at_typography_step(family: 3, operation: 15, sequence: 0xfffffffe, failed: false, edit job: job.as_mut_slice())

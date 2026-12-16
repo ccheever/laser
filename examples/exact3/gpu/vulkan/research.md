@@ -489,3 +489,68 @@ the Wasm Lean report. All five failed as required. Four further checks
 removed a manifest entry, broke a shared module listing and introduced
 syntax errors into the unused objects module and the readings group
 separately. All four failed before reporting success.
+
+### Checking the fleet command in the full run
+
+The full check used to call the Python builder directly. A missing shell
+mode could pass that path. The full check now calls `./check.sh build`
+without `RUST_TREE`, `EXACT3_BASE` or `LANE_ROOT`. It removes the old
+scratch report before invoking the command, checks the group order and
+both compiler commands, and replays the outputs of that invocation.
+
+Six negative controls ran in a disposable checkout. Substituting the
+integration branch's old check.sh reproduced its mode error. Replacing
+the command with a successful no-op failed even with an earlier report
+on disk. Four altered reports skipped a group, added a command, omitted
+`--lean` or selected the wrong native target. Each stopped before replay.
+These controls exercise the build harness and add no K coverage.
+
+## Expanded production graph at 31a620780c
+
+The first clean build of the incoming graph stopped at the four private
+workers files. Admission adds a second production manifest and access
+adds a nested one. The former fixed import list could not express their
+owners. Collect imports while reading the units and emit each module
+once, sorting the union of its required symbols. Keep the shared hazard
+table separate from the access kernel with the same filename. A sibling
+import is necessary for public Arena operations. Exposing them directly
+at a Wasm root is invalid. The remaining shared helpers compile with
+the staged native_result module.
+
+The six portable worker units export calls. The four private units
+declare the persistent compiler session. Include their bodies in both
+target graphs. The separate native session command invokes rustc for
+generated binding metadata even though it is a Laser build. A cold
+check with a guard on rustc caught this. Only the integration run needs
+that ABI and links it beside the joined archive. Neither target build
+invokes the session command. A queued ticket, provisional products and
+the completion log stay in the native session.
+
+The two extra modules keep earlier layouts intact. Validation uses
+registry generation and absolute row positions across chunks. Keep
+the first error and leave the cursor at its exact row. A readback
+slot is relative to a flight's range. It never stores a truncated ID.
+The tests cover stale serials, stale generations, nonzero span starts,
+end overflow, duplicate completion and unaccepted loss. See
+[the lifetime rules](EXPORTS.md#validation_view).
+
+The original worker checker looked up six new sweeps in a private cache.
+In the disposable copy, the [adapter](oracle/worker_proofs.py) asks
+the writer's own key function to hash the current staged inputs and
+compares that key, compiler, successful command and refusal counts with
+its committed evidence. The four historical cases retain the original
+lookup and provider checks. No raw fault log is reconstructed. A changed
+key requires the writer to supply a new campaign. The lead ran only
+the two new shared files with the fast Wasm stage and native fallback.
+
+### Native viewport mismatch
+
+Reproduced in the admission archive and in the uninstrumented combined
+archive. The first 3,900 generated viewports match. The next has a
+signaling NaN x and a negative y, with zero lower bound. Rust refuses
+the viewport. The native K code accepts it. A six-scalar export with
+the final negated disjunction returns true on Darwin arm64 and false
+in Wasm. Four ordered early returns in a scratch build preserved the
+other comparisons and passed all 1,000,000 viewports. The reduced
+source is in the lane's BLOCKERS.md. The group owns the permanent
+change and its new vectors. No altered source entered the joined build.

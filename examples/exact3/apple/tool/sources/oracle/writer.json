@@ -1,0 +1,9 @@
+{
+  "inputs": "9699e1bd37cda52c7d5b023e627e264b7ec94285b4fdb1ae4e7d25d71fbdc2e0",
+  "results": "f64da9e9e5dcf20af8ed56698caf08858c983acbfce9800495ee3a9518bb8d53",
+  "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "exit": 0,
+  "summary": [
+    "kmutate: writer.lsrk: 4 seeded, 4 refused, 0 timed out, 0 SURVIVED"
+  ]
+}

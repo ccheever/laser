@@ -5,9 +5,9 @@ pub record PtEvent:
 	tick: u64
 	start: u32
 	end: u32
+	external: u32
 
-@export_abi
-pub fn pt_enqueue(tick: u64, name: Slice[u8], used: u32, edit state: Slice[u64], edit storage: Slice[u8]) -> i64:
+fn pt_append_event(tick: u64, name: Slice[u8], used: u32, edit state: Slice[u64], edit storage: Slice[u8]) -> i64:
 	requires state.len>=4
 	var n=used
 	if n==0: n=4
@@ -37,8 +37,57 @@ pub fn pt_drain(s: Slice[u8], edit state: Slice[u64], edit rows: Slice[PtEvent])
 	if n!=0: p=s.read_u32_le(0)
 	for i in 0..<n:
 		let next=p+12+s.read_u32_le(p)
-		rows[i]=PtEvent(tick: s.read_u64_le(p+4),start: p+12,end: next)
-		let _=pt_session(edit state:,op: 3,saved: 0)
+		let slot=pt_session(edit state:,op: 3,saved: 0)
+		var external: u32=0
+		if next!=p+12 and s[p+12]==255: external=slot+1
+		rows[i]=PtEvent(tick: s.read_u64_le(p+4),start: p+12,end: next,external:)
 		p=next
 	let _=pt_session(edit state:,op: 3,saved: 0)
 	return as_i64(n)
+
+// Retain at most one copy of each requested predicate key per tick.
+// The eight-byte overhead fits within the sixteen-byte predicate header.
+fn pt_match_event(nodes,name: Slice[u8], used: u32, edit hits: Slice[u8]) -> u32:
+	var p: u32=0
+	for i in 0..<nodes.len:
+		if p==nodes.len: break
+		let n=nodes.read_u32_le(p+12)
+		if nodes[p]==1 and n==name.len:
+			let key=nodes.tail(p+16)
+			if pt_equal(a: key.take(n),b: name):
+				if pt_lookup(s: hits.take(used),key: name)!=0: return used
+				let _=pt_put(edit dst: hits,p: used,x: n)
+				let end=pt_append(edit dst: hits,at: used+4,data: name)
+				let _=pt_put(edit dst: hits,p: end,x: 0)
+				return end+4
+		p=p+16+n
+	return used
+
+pub record PtStored:
+	used: i64
+	slot: u32
+	external: u32
+	matched: u32
+
+fn pt_external_name(size: u64) -> bool:
+	return size>65536
+
+// A valid UTF-8 name cannot start with FF. Store that byte for a
+// separate immutable string handle. K owns its slot and expiry.
+// A name longer than a u32 cannot equal any predicate in the loan.
+@export_abi
+pub fn pt_enqueue(tick,size: u64, name,nodes: Slice[u8], used,matched: u32, edit state: Slice[u64], edit storage: Slice[u8], edit hits: Slice[u8]) -> PtStored:
+	requires state.len>=4
+	requires hits.len>=nodes.len
+	let slot=as_u32((state[1]+state[2])%as_u64(PT_MAX_EVENTS_RETAINED))
+	var written: i64=0
+	var external: u32=0
+	if pt_external_name(size):
+		external=1
+		written=pt_append_event(tick:,name: b"\xff",used:,edit state:,edit storage:)
+	else:
+		written=pt_append_event(tick:,name:,used:,edit state:,edit storage:)
+	var count=matched
+	if written>=0 and size==as_u64(name.len):
+		count=pt_match_event(nodes:,name:,used: matched,edit hits:)
+	return PtStored(used: written,slot:,external:,matched: count)

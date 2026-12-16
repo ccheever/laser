@@ -1,0 +1,124 @@
+{
+  "workload": "500000 checked 64-row field budgets",
+  "pairs": [
+    {
+      "rust": {
+        "ns": 18889666,
+        "checksum": 250000,
+        "peak_bytes": 1966080
+      },
+      "k": {
+        "ns": 24384667,
+        "checksum": 250000,
+        "peak_bytes": 1966080
+      },
+      "control": {
+        "ns": 19416167,
+        "checksum": 250000,
+        "peak_bytes": 1966080
+      }
+    },
+    {
+      "k": {
+        "ns": 32301916,
+        "checksum": 250000,
+        "peak_bytes": 1966080
+      },
+      "rust": {
+        "ns": 16318375,
+        "checksum": 250000,
+        "peak_bytes": 1966080
+      },
+      "control": {
+        "ns": 23055167,
+        "checksum": 250000,
+        "peak_bytes": 1966080
+      }
+    },
+    {
+      "rust": {
+        "ns": 17563041,
+        "checksum": 250000,
+        "peak_bytes": 1966080
+      },
+      "k": {
+        "ns": 26034875,
+        "checksum": 250000,
+        "peak_bytes": 1966080
+      },
+      "control": {
+        "ns": 16276875,
+        "checksum": 250000,
+        "peak_bytes": 1966080
+      }
+    },
+    {
+      "k": {
+        "ns": 23998750,
+        "checksum": 250000,
+        "peak_bytes": 1966080
+      },
+      "rust": {
+        "ns": 15498834,
+        "checksum": 250000,
+        "peak_bytes": 1966080
+      },
+      "control": {
+        "ns": 17815250,
+        "checksum": 250000,
+        "peak_bytes": 1966080
+      }
+    },
+    {
+      "rust": {
+        "ns": 17648375,
+        "checksum": 250000,
+        "peak_bytes": 1966080
+      },
+      "k": {
+        "ns": 25583542,
+        "checksum": 250000,
+        "peak_bytes": 1966080
+      },
+      "control": {
+        "ns": 19061500,
+        "checksum": 250000,
+        "peak_bytes": 1966080
+      }
+    },
+    {
+      "k": {
+        "ns": 28431459,
+        "checksum": 250000,
+        "peak_bytes": 1966080
+      },
+      "rust": {
+        "ns": 18384167,
+        "checksum": 250000,
+        "peak_bytes": 1966080
+      },
+      "control": {
+        "ns": 20721708,
+        "checksum": 250000,
+        "peak_bytes": 1966080
+      }
+    },
+    {
+      "rust": {
+        "ns": 16504209,
+        "checksum": 250000,
+        "peak_bytes": 1966080
+      },
+      "k": {
+        "ns": 24208959,
+        "checksum": 250000,
+        "peak_bytes": 1966080
+      },
+      "control": {
+        "ns": 16407000,
+        "checksum": 250000,
+        "peak_bytes": 1966080
+      }
+    }
+  ]
+}

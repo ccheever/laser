@@ -56,11 +56,15 @@ def native(tree,root,run):
     end=worker.index('\n}',worker.index('impl SharedClock',start))+2
     (root/'clock.rs').write_text(worker[start:end])
     shutil.copyfile('oracle/adapter/tables.rs',root/'tables_adapter.rs')
+    run('rustc','--edition=2021','-O','oracle/zeros.rs','-o',root/'zeros')
+    zero_bits=run(root/'zeros')
+    (root/'zeros.tsv').write_text(zero_bits)
     shutil.copyfile('oracle/tables.rs',root/'tables.rs')
     run('rustc','--edition=2021','-O',root/'tables.rs','-L',root,'-lstatic=inputs','-o',root/'tables')
     ops,samples=map(int,run(root/'tables').split())
     assert ops>=100000 and samples>0
-    return dict(table_rounds=ops,clock_samples=samples,deadlines=samples//2)
+    return dict(table_rounds=ops,clock_samples=samples,deadlines=samples//2,
+                zero_probe=[row.split() for row in zero_bits.splitlines()])
 
 def projection(tree,root,run):
     from adapter.install import replace

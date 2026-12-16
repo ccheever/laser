@@ -2,6 +2,7 @@
 import os
 from pathlib import Path
 import shutil
+import textwrap
 s=Path(os.environ['S'])
 root=s/'integrated'
 for name in ['model','explore']:
@@ -51,7 +52,7 @@ engine.write_text(r)
 protocol=src/'protocol.rs'
 r=protocol.read_text().replace(', serde::Serialize, serde::Deserialize','')
 assert 'serde' not in r
-r=r[:r.index('    /// Derives a nested')]+Path('oracle/adapter/instance.rs').read_text()+r[r.index('\n}',r.index('pub fn reload_compatible_with_slots')):]
+r=r[:r.index('    /// Derives a nested')]+textwrap.indent(Path('oracle/adapter/instance.rs').read_text(),'    ')+r[r.index('\n}',r.index('pub fn reload_compatible_with_slots')):]
 r=r[:r.index('pub struct Reads')]+Path('oracle/adapter/reads.rs').read_text()+r[r.rindex('#[derive',0,r.index('pub enum Answer')):]
 r=r[:r.index('    pub const fn delivered')]+'''    pub fn delivered(self)->bool{model_k::model_delivered(self as u32).unwrap()}
     pub fn fix(self)->&'static str{

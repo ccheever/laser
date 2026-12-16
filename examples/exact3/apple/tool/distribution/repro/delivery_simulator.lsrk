@@ -1,0 +1,5 @@
+// The seed changes a real URLSession fetch. A local byte reply cannot
+// establish that an installed process reached the test's listener.
+pub fn delivery_simulator_observed(dead: bool, requests, launches: u32) -> bool:
+	if dead: return requests==0 and launches==1
+	return requests>0 and launches>=8

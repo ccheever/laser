@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+selectors.lsrk	3	1	lo_artifacts_eq(a: s,b: b"--lib")	true	refused	8	if lo_artifacts_eq(a: s,b: b"--lib"): return 1
+selectors.lsrk	6	1	lo_artifacts_eq(a: s,b: b"--test")	true	refused	9	if lo_artifacts_eq(a: s,b: b"--test"): return 4
+selectors.lsrk	94	1	pat.len>s.len	true	refused	9	if pat.len>s.len: return s.len
+selectors.lsrk	103	1	==	!=	refused	5	if a[i]!=b[i] and not ((a[i]==45 or a[i]==95) and (b[i]==45 or b[i]==95)): return false
+selectors.lsrk	103	1	==	!=	refused	6	if a[i]!=b[i] and not ((a[i]==45 or a[i]==95) and (b[i]==45 or b[i]==95)): return false
+selectors.lsrk	136	1	i==line.len or not number.valid	false	refused	5	if i==line.len or not number.valid:
+selectors.lsrk	138	1	lo_artifacts_eq(a: line.tail(i+1),b: b"pass")	false	refused	12	else if lo_artifacts_eq(a: line.tail(i+1),b: b"pass"):
+selectors.lsrk	140	1	==	!=	refused	4	return summary and (expected==1 or heads>=expected)

@@ -9,7 +9,8 @@ import shutil
 
 def verify(run, laser, source, target):
     result = json.loads(run(laser, "verify", source, "--lean", "--target="+target, "--json"))
-    assert result["ok"] and result["lean_certify_ok"] and result["counterexamples"] == 0, result["repair_queue"]
+    if not result["ok"] or not result["lean_certify_ok"] or result["counterexamples"] != 0:
+        raise RuntimeError(f"Lean verification failed for {source} on {target}: {result}")
     n = result["lean_approved_sites"]
     return dict(approved=n, residual=result["lean_total_sites"]-n)
 
@@ -49,6 +50,7 @@ def published(ledger, groups, coverage):
 
 def check(run):
     from groups import inventory
+    from workspace import src
     groups = inventory()
     rows = {}
     for table in [here/"coverage.csv", *here.glob("*/coverage.csv")]:
@@ -64,7 +66,7 @@ def check(run):
         paths = row["rows waiting"].split(",")
         assert len(paths)==len(set(paths)) and row["state"] in ("open","published","adopted")
         assert row["kind"] in ("storage","payload","map","object","callback")
-        total = sum(int(rows[p]["rust_lines"]) for p in paths)
+        total = sum((src/p).read_bytes().count(b"\n") for p in paths)
         assert total==int(row["lines waiting"])
         totals.append(total)
         covered.update(paths)
@@ -84,15 +86,20 @@ def check(run):
     shutil.copyfile(here/"paint/ends.lsrk",directory/"ends.lsrk")
     for target in ("native64","wasm32"):
         run(os.environ["LASER"],"check","siblings/ends.lsrk","--target="+target)
-    imports,tests = [],[]
+    # Each test runs independently during mutation checks. The aggregate
+    # needs just one import per symbol even when several suites use a row.
+    imports,tests = {},[]
     for p in sorted((here/"shared").glob("*_test.lsrk")):
         source=p.read_text()
         digests[p.name]=hashlib.sha256(source.encode()).hexdigest()
-        imports.extend(re.findall('^from .+$',source,re.M))
+        for line in re.findall('^from .+$',source,re.M):
+            module, names = line.split(" import ", 1)
+            imports.setdefault(module, {}).update(dict.fromkeys(names.split(", ")))
         tests.append(re.sub('^from .+$','',source,flags=re.M))
     assert len(imports) and len(tests)
     main=directory/"suite.lsrk"
-    main.write_text("\n".join(imports+tests))
+    header = [module+" import "+", ".join(names) for module,names in imports.items()]
+    main.write_text("\n".join(header+tests))
     laser=os.environ["LASER"]
     from test_report import checked
     arms = checked(run, laser, "siblings/suite.lsrk")

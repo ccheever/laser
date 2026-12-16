@@ -1,0 +1,343 @@
+{
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "commands": [
+    {
+      "cmd": "laser build windows.lsrk --release --lean --static-lib libwindows.a --emit-abi abi",
+      "exit": 0
+    },
+    {
+      "cmd": "cargo test --offline --locked -p exact-apple-tool --lib windows_reference::windows_reference",
+      "exit": 0
+    },
+    {
+      "cmd": "laser test replay.lsrk --json",
+      "exit": 0
+    },
+    {
+      "cmd": "laser build replay.lsrk --release --lean --target=wasm32 --wasm-ld-arg -zstack-size=1048576 -o windows.wasm",
+      "exit": 0
+    },
+    {
+      "cmd": "node ../oracle/wasm.js windows.wasm 426",
+      "exit": 0
+    },
+    {
+      "cmd": "laser build grammar.lsrk --release --lean --static-lib libgrammar.a --emit-abi abi",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc --edition=2021 -Awarnings -O grammar.rs -L . -l static=grammar -o grammar",
+      "exit": 0
+    },
+    {
+      "cmd": "./grammar",
+      "exit": 0
+    },
+    {
+      "cmd": "laser build joined.lsrk --release --lean --static-lib libjoined.a --emit-abi joined-abi",
+      "exit": 0
+    }
+  ],
+  "k_sha256": "1ac2eb47a4be97404a9927943f60779dda5747d7b5d1bbb1271231a138ae0b16",
+  "lean": {
+    "approved": 659,
+    "residual": 472
+  },
+  "observations": 681,
+  "distinct": {
+    "at_emit_effect_hooks": 8,
+    "at_attach_navigation_hosts": 8,
+    "wire": 32,
+    "at_emit_app_hooks": 4,
+    "at_select_chrome_badges": 4,
+    "at_emit_scroll_base": 12,
+    "at_attach_development_sources": 80,
+    "at_emit_viewport_hooks": 16,
+    "at_select_menus": 32,
+    "at_motion_wire_name": 3,
+    "at_emit_session_hooks": 37,
+    "at_emit_owner_hooks": 48,
+    "at_owner_policy": 59,
+    "at_route_detent_specs": 5,
+    "at_route_split_specs": 2,
+    "at_attach_effect_hosts": 55,
+    "at_motion_select": 15
+  },
+  "vectors_sha256": "c4fdc1ae159e0f4b4cc14fded6a60170038e07f287b9a0de484d9ad4fc0cae92",
+  "replay": {
+    "passed": 426,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "private": 6
+  },
+  "wasm": 426,
+  "generated": {
+    "per_entry": 1000000,
+    "invalid_utf8": 52410,
+    "accepted_expressions": 589039
+  },
+  "joined": {
+    "files": 212,
+    "approved": 6596,
+    "residual": 4149
+  },
+  "mutations": {
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": "245c72b4846aa5082ad50324f879da636d72ecb938d21995579c48433dee960e",
+    "targets": {
+      "effects": "3f0bbf5e0d84967fd14f71f9c2e3691df6c83a471e2fa306f7eac67bdf622983",
+      "motion": "439a2b5051d46d42f487ea174b980aed5f88c370395471c05ce6583345f73f6e",
+      "sources": "9bef0a466283d4c9bbaf0c76e25dd15572877c2e6de077ab0e99193747a979fb",
+      "app": "03eb9b4c078f202e94d5bc1cb2662b4cb524996941c30e5bd42bd056975d299c",
+      "routes": "fd606abf7711c34f2bf226f09dea6a06daf7fde13671ecac939924541cdbce0c",
+      "session": "723c0a2d63cc18065d79ca98f0d3376995fab5d1ae943c4e74c9b713e044e3ad",
+      "owner": "b24e9c595837314c2cc2bcbc4b21b66777176fae86229acbed26c4f690e3a3fa",
+      "policy": "a2f556d1a98898f4c02705b6808443dc1c0ba49af0f0ae5b7488f9a9683e8349",
+      "region": "d7795cce37013a70383893e4186beeacd27983f7b390f07ef50e11dd8295299a"
+    },
+    "command": "python3 -B oracle/sweep.py all",
+    "per_file": {
+      "effects": {
+        "seeded": 34,
+        "refused": 34,
+        "equivalent": 0
+      },
+      "motion": {
+        "seeded": 40,
+        "refused": 40,
+        "equivalent": 0
+      },
+      "sources": {
+        "seeded": 40,
+        "refused": 40,
+        "equivalent": 0
+      },
+      "app": {
+        "seeded": 40,
+        "refused": 40,
+        "equivalent": 0
+      },
+      "routes": {
+        "seeded": 40,
+        "refused": 39,
+        "equivalent": 1
+      },
+      "session": {
+        "seeded": 40,
+        "refused": 40,
+        "equivalent": 0
+      },
+      "owner": {
+        "seeded": 40,
+        "refused": 40,
+        "equivalent": 0
+      },
+      "policy": {
+        "seeded": 40,
+        "refused": 40,
+        "equivalent": 0
+      },
+      "region": {
+        "seeded": 40,
+        "refused": 39,
+        "equivalent": 1
+      }
+    },
+    "seeded": 354,
+    "refused": 352
+  },
+  "rung2": true,
+  "integration": {
+    "probes": {
+      "command": "cargo test --offline --locked -p exact-apple-tool --lib --no-run --message-format=json",
+      "calls": {
+        "emit_wire_sources": 74,
+        "select": 280,
+        "emit_effect_hooks": 15,
+        "select_menus": 56,
+        "attach_effect_hosts": 280,
+        "emit_viewport_hooks": 30,
+        "emit_scroll_base": 18,
+        "select_chrome_badges": 5,
+        "emit_owner_hooks": 96,
+        "owner_policy": 62,
+        "emit_app_hooks": 8,
+        "emit_session_hooks": 74,
+        "attach_development_sources": 152,
+        "attach_navigation_hosts": 12,
+        "route_detent_specs": 31,
+        "route_split_specs": 30
+      },
+      "refused": 16
+    },
+    "stock": {
+      "library": {
+        "cmd": "cargo test --offline --locked -p exact-apple-tool --lib -- --test-threads=1 --skip terminating_an_exited_process_is_done_and_a_refused_signal_is_not",
+        "exit": 101,
+        "suites": 1,
+        "failures": [
+          "build::resident::tests::resident_preflight_admits_canvas_with_explicit_no_material_and_refuses_active_or_dynamic",
+          "build::swift_hooks::window_hooks::tests::routed_haptic_update_selects_one_release_for_every_window",
+          "build::world::tests::chronobounce_resolves_its_split_world_crate_from_game_workspace",
+          "build::world::tests::darwin_ld_r_isolates_unwind_world_and_contains_release_overflow",
+          "build::world::tests::greybox_resolves_as_a_baked_apple_world",
+          "build::world::tests::plant_lifes_generated_world_table_compiles_mounts_world_and_rejects_undeclared",
+          "ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result"
+        ],
+        "passed": 417,
+        "failed": 7,
+        "ignored": 43,
+        "filtered": 1,
+        "output": "---\n\nthread 'build::world::tests::greybox_resolves_as_a_baked_apple_world' (42373051) panicked at apple/tool/src/build/world_tests.rs:77:78:\ncalled `Result::unwrap()` on an `Err` value: Internal(\"cannot make $SCRATCH/exact-apple-world-table-greybox-37955/world-table: No space left on device (os error 28)\")\n\n---- build::world::tests::plant_lifes_generated_world_table_compiles_mounts_world_and_rejects_undeclared stdout ----\n\nthread 'build::world::tests::plant_lifes_generated_world_table_compiles_mounts_world_and_rejects_undeclared' (42373153) panicked at apple/tool/src/build/world_tests.rs:436:58:\ncalled `Result::unwrap()` on an `Err` value: Os { code: 28, kind: StorageFull, message: \"No space left on device\" }\n\n---- ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result stdout ----\nhello interim byte debt: 1 - 3781968 = -3781967 bytes\nhello executable_bytes: measured 1 bytes against ceiling 3866624 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nhello bundle_bytes: measured 1 bytes against ceiling 3862528 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\nreference executable_bytes: measured 1 bytes against ceiling 98304 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nreference bundle_bytes: measured 1 bytes against ceiling 94208 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\n\nthread 'ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result' (42378540) panicked at apple/tool/src/ratchets_tests.rs:119:51:\ncalled `Result::unwrap()` on an `Err` value: Findings([Diagnostic { id: \"apple.check-failed\", class: Finding, severity: Error, message: \"Swift has 23066 lines, ceiling 23000; reduce its source\", range: None, lost: Some(\"This check does not qualify.\"), expected: None, actual: None, related: [], host_fact: None, fixes: [Fix { title: \"Repair what the check names and rerun it\", applicability: None, action: Command { argv: [\"cargo\", \"test\", \"-p\", \"exact-apple-tool\", \"--test\", \"ratchets\", \"--\", \"--ignored\"] } }], doc: \"diag/REFERENCE.md#apple.check-failed\", consequences: [] }])\n\n\nfailures:\n    build::resident::tests::resident_preflight_admits_canvas_with_explicit_no_material_and_refuses_active_or_dynamic\n    build::swift_hooks::window_hooks::tests::routed_haptic_update_selects_one_release_for_every_window\n    build::world::tests::chronobounce_resolves_its_split_world_crate_from_game_workspace\n    build::world::tests::darwin_ld_r_isolates_unwind_world_and_contains_release_overflow\n    build::world::tests::greybox_resolves_as_a_baked_apple_world\n    build::world::tests::plant_lifes_generated_world_table_compiles_mounts_world_and_rejects_undeclared\n    ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result\n\ntest result: FAILED. 417 passed; 7 failed; 43 ignored; 0 measured; 1 filtered out; finished in 340.81s\n\nerror: test failed, to rerun pass `-p exact-apple-tool --lib`\n"
+      },
+      "dependent": {
+        "cmd": "cargo test --offline --locked -p exact-macos -- --test-threads=1",
+        "exit": 0,
+        "suites": 14,
+        "failures": [],
+        "passed": 128,
+        "failed": 0,
+        "ignored": 77,
+        "filtered": 0
+      },
+      "motion_ios": {
+        "cmd": "cargo test --offline --locked -p exact-apple-tool --test motion_ios -- --test-threads=1",
+        "exit": 0,
+        "suites": 1,
+        "failures": [],
+        "passed": 4,
+        "failed": 0,
+        "ignored": 1,
+        "filtered": 0
+      },
+      "scroll_edge": {
+        "cmd": "cargo test --offline --locked -p exact-apple-tool --test scroll_edge -- --test-threads=1",
+        "exit": 0,
+        "suites": 1,
+        "failures": [],
+        "passed": 2,
+        "failed": 0,
+        "ignored": 2,
+        "filtered": 0
+      },
+      "scroll_p9": {
+        "cmd": "cargo test --offline --locked -p exact-apple-tool --test scroll_edge -- --test-threads=1 --ignored --exact ios_scroll_edge_p9_linked_binary_symbol_gate",
+        "exit": 0,
+        "suites": 1,
+        "failures": [],
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0,
+        "filtered": 3
+      }
+    },
+    "linked": {
+      "library": {
+        "cmd": "cargo test --offline --locked -p exact-apple-tool --lib -- --test-threads=1 --skip terminating_an_exited_process_is_done_and_a_refused_signal_is_not",
+        "exit": 101,
+        "suites": 1,
+        "failures": [
+          "ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result"
+        ],
+        "passed": 423,
+        "failed": 1,
+        "ignored": 43,
+        "filtered": 1,
+        "output": "ll_refused_by_name ... ok\ntest selection::tests::unused_appearance_is_absent_from_hello_and_reached_by_notes ... ok\ntest simulator::pin_tests::booted_override_requires_the_pinned_device_type ... ok\ntest simulator::pin_tests::missing_or_unavailable_runtime_is_an_environment_refusal_by_name ... ok\ntest simulator::pin_tests::missing_or_unsupported_device_type_is_an_environment_refusal_by_name ... ok\ntest simulator::pin_tests::selects_the_pinned_runtime_and_device_from_the_recorded_inventory ... ok\ntest simulator::tests::a_stopped_simctl_wait_is_killed_and_reaped_at_the_deadline ... ok\ntest tests::a_carrier_build_starts_under_a_raised_open_file_limit ... ok\ntest tests::a_tool_that_will_not_start_is_the_environment ... ok\ntest tests::build_request_checks_the_plan_before_prebuilding ... ok\ntest tests::failed_qualification_keeps_its_artifacts ... ok\ntest tests::plain_label_styles_agree_in_per_app_and_stamped_hosts ... ok\ntest tests::suspension_image_carrier::image_companion_keeps_a_suspended_reply_until_resume ... ok\ntest tests::suspension_image_carrier::image_companion_refuses_a_foreign_ticket_without_spending_the_owners_ticket ... ok\ntest tests::suspension_publication::image_publisher_settles_the_same_committed_revision_while_suspended ... ok\ntest tests::tool_children_inherit_a_raised_open_file_limit ... ok\n\nfailures:\n\n---- ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result stdout ----\nhello interim byte debt: 1 - 3781968 = -3781967 bytes\nhello executable_bytes: measured 1 bytes against ceiling 3866624 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nhello bundle_bytes: measured 1 bytes against ceiling 3862528 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\nreference executable_bytes: measured 1 bytes against ceiling 98304 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nreference bundle_bytes: measured 1 bytes against ceiling 94208 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\n\nthread 'ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result' (42972311) panicked at apple/tool/src/ratchets_tests.rs:119:51:\ncalled `Result::unwrap()` on an `Err` value: Findings([Diagnostic { id: \"apple.check-failed\", class: Finding, severity: Error, message: \"Swift has 23066 lines, ceiling 23000; reduce its source\", range: None, lost: Some(\"This check does not qualify.\"), expected: None, actual: None, related: [], host_fact: None, fixes: [Fix { title: \"Repair what the check names and rerun it\", applicability: None, action: Command { argv: [\"cargo\", \"test\", \"-p\", \"exact-apple-tool\", \"--test\", \"ratchets\", \"--\", \"--ignored\"] } }], doc: \"diag/REFERENCE.md#apple.check-failed\", consequences: [] }])\n\n\nfailures:\n    ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result\n\ntest result: FAILED. 423 passed; 1 failed; 43 ignored; 0 measured; 1 filtered out; finished in 352.64s\n\nerror: test failed, to rerun pass `-p exact-apple-tool --lib`\n"
+      },
+      "dependent": {
+        "cmd": "cargo test --offline --locked -p exact-macos -- --test-threads=1",
+        "exit": 0,
+        "suites": 14,
+        "failures": [],
+        "passed": 128,
+        "failed": 0,
+        "ignored": 77,
+        "filtered": 0
+      },
+      "motion_ios": {
+        "cmd": "cargo test --offline --locked -p exact-apple-tool --test motion_ios -- --test-threads=1",
+        "exit": 0,
+        "suites": 1,
+        "failures": [],
+        "passed": 4,
+        "failed": 0,
+        "ignored": 1,
+        "filtered": 0
+      },
+      "scroll_edge": {
+        "cmd": "cargo test --offline --locked -p exact-apple-tool --test scroll_edge -- --test-threads=1",
+        "exit": 0,
+        "suites": 1,
+        "failures": [],
+        "passed": 2,
+        "failed": 0,
+        "ignored": 2,
+        "filtered": 0
+      },
+      "scroll_p9": {
+        "cmd": "cargo test --offline --locked -p exact-apple-tool --test scroll_edge -- --test-threads=1 --ignored --exact ios_scroll_edge_p9_linked_binary_symbol_gate",
+        "exit": 0,
+        "suites": 1,
+        "failures": [],
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0,
+        "filtered": 3
+      }
+    },
+    "sha256": "fe5432e80dfb902962aa34d8ed9dfe0eeefb554a34258ac3c419bdd7819e0ba2",
+    "fixture_count": 28,
+    "provider_completions": 8,
+    "group_passes": {
+      "stock": [
+        "build::swift_hooks::tests::scroll::refresh_hooks_are_opt_in_and_ios_admission_accepts_refresh_on_scroll_and_list",
+        "build::swift_hooks::tests::scroll::scroll_edge_hooks_are_emitted_only_when_selected",
+        "build::swift_hooks::window_hooks::tests::a_clear_navigation_bar_preserves_clearance_for_scroll_consumers",
+        "build::swift_hooks::window_hooks::tests::a_clear_navigation_bar_tracks_the_scroll_even_without_inset_reads",
+        "build::swift_hooks::window_hooks::tests::declared_route_detents_emit_links_swift_table_and_omit_when_unused",
+        "build::swift_hooks::window_hooks::tests::development_templates_link_the_native_effects_a_stamped_plan_can_use",
+        "build::swift_hooks::window_hooks::tests::uikit_list_reveal_selects_the_window_and_acknowledged_scroll_together"
+      ],
+      "linked": [
+        "build::swift_hooks::tests::scroll::refresh_hooks_are_opt_in_and_ios_admission_accepts_refresh_on_scroll_and_list",
+        "build::swift_hooks::tests::scroll::scroll_edge_hooks_are_emitted_only_when_selected",
+        "build::swift_hooks::window_hooks::tests::a_clear_navigation_bar_preserves_clearance_for_scroll_consumers",
+        "build::swift_hooks::window_hooks::tests::a_clear_navigation_bar_tracks_the_scroll_even_without_inset_reads",
+        "build::swift_hooks::window_hooks::tests::declared_route_detents_emit_links_swift_table_and_omit_when_unused",
+        "build::swift_hooks::window_hooks::tests::development_templates_link_the_native_effects_a_stamped_plan_can_use",
+        "build::swift_hooks::window_hooks::tests::routed_haptic_update_selects_one_release_for_every_window",
+        "build::swift_hooks::window_hooks::tests::uikit_list_reveal_selects_the_window_and_acknowledged_scroll_together"
+      ]
+    },
+    "failures_match": false,
+    "passed": false,
+    "host_compile_only": {
+      "cmd": "cargo test --offline --locked -p exact-apple-tool --test windows_compile -- --test-threads=1",
+      "exit": 0,
+      "suites": 1,
+      "failures": [],
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "filtered": 0
+    }
+  },
+  "disk_failures": {
+    "build::resident::tests::resident_preflight_admits_canvas_with_explicit_no_material_and_refuses_active_or_dynamic": "called `Result::unwrap()` on an `Err` value: Findings([Diagnostic { id: \"apple.check-failed\", class: Finding, severity: Error, message: \"UIKit cannot present Canvas {\\\"rectangle\\\"}: the data crate did not build:\\nerror: failed to build archive at `$LANE_ROOT/scratch/target/apple-windows/integration/target/lane/resident-canvas-material-37955/.exact/drawing/target/debug/build/exact-location/10777b38b30d53e5/out/libexact_location-10777b38b30d53e5.rlib`: No space left on device (os error 28)\\n\\nerror: could not compile `exact-location` (lib) due to 1 previous error\\nrustc-LLVM ERROR: IO failure on output stream: No space left on device\\nerror: could not compile `exact-scene` (lib)\\n\\nCaused by:\\n  process didn't exit successfully: `$RUSTUP_HOME/toolchains/1.100.1-aarch64-apple-darwin/bin/rustc --crate-name exact_scene --edition=2021 $LANE_ROOT/scratch/target/apple-windows/integration/scene/src/lib.rs --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat,unused-externs-silent --crate-type lib --emit=dep-info,metadata,link -C embed-bitcode=no -C debuginfo=2 -C split-debuginfo=unpacked --warn=unexpected_cfgs --check-cfg 'cfg(exact_core_no_std)' --check-cfg 'cfg(exact_typography)' --check-cfg 'cfg(exact_canvas_images)' --check-cfg 'cfg(exact_native)' --check-cfg 'cfg(exact_scene_colours)' --check-cfg 'cfg(exact_no_scene_colours)' --check-cfg 'cfg(exact_apple_canvas)' --check-cfg 'cfg(exact_apple_world)' --cfg 'feature=\\\"default\\\"' --check-cfg 'cfg(docsrs,test)' --check-cfg 'cfg(feature, values(\\\"default\\\", \\\"native_headers\\\"))' -C metadata=76131afc5feebaee -C extra-filename=-c21921ec6dd6e20a --out-dir $LANE_ROOT/scratch/target/apple-windows/integration/target/lane/resident-canvas-material-37955/.exact/drawing/target/debug/build/exact-scene/c21921ec6dd6e20a/out -L dependency=$LANE_ROOT/scratch/target/apple-windows/integration/target/lane/resident-canvas-material-37955/.exact/drawing/target/debug/build/exact-num/97ea27848b9bdd35/out -L dependency=$LANE_ROOT/scratch/target/apple-windows/integration/target/lane/resident-canvas-material-37955/.exact/drawing/target/debug/build/itoa/2ca0744f5479ddbb/out -L dependency=$LANE_ROOT/scratch/target/apple-windows/integration/target/lane/resident-canvas-material-37955/.exact/drawing/target/debug/build/memchr/f5ae75e727d587b5/out -L dependency=$LANE_ROOT/scratch/target/apple-windows/integration/target/lane/resident-canvas-material-37955/.exact/drawing/target/debug/build/serde_core/90b181a9c715d5d6/out -L dependency=$LANE_ROOT/scratch/target/apple-windows/integration/target/lane/resident-canvas-material-37955/.exact/drawing/target/debug/build/serde_derive/1d9c65f61f7b323d/out -L dependency=$LANE_ROOT/scratch/target/apple-windows/integration/target/lane/resident-canvas-material-37955/.exact/drawing/target/debug/build/zmij/dadb000e7465307d/out --extern exact_schema=$LANE_ROOT/scratch/target/apple-windows/integration/target/lane/resident-canvas-material-37955/.exact/drawing/target/debug/build/exact-schema/56f5fdedfa229504/out/libexact_schema-56f5fdedfa229504.rmeta --extern serde=$LANE_ROOT/scratch/target/apple-windows/integration/target/lane/resident-canvas-material-37955/.exact/drawing/target/debug/build/serde/62f88772fc46d859/out/libserde-62f88772fc46d859.rmeta --extern serde_json=$LANE_ROOT/scratch/target/apple-windows/integration/target/lane/resident-canvas-material-37955/.exact/drawing/target/debug/build/serde_json/2e1ea9571064eac6/out/libserde_json-2e1ea9571064eac6.rmeta --cfg exact_canvas_draw --force-warn=unused_crate_dependencies --cfg exact_scene_colours --check-cfg 'cfg(exact_apple_canvas)' --check-cfg 'cfg(exact_canvas_images)' --check-cfg 'cfg(exact_canvas_measure)' --check-cfg 'cfg(exact_typography)' --check-cfg 'cfg(exact_native)' --check-cfg 'cfg(exact_scene_admission)' --check-cfg 'cfg(exact_scene_colours)' --check-cfg 'cfg(exact_no_scene_colours)' --check-cfg 'cfg(exact_vectors)' --check-cfg 'cfg(exact_vector_images)' --check-cfg 'cfg(exact_sdui)' --check-cfg 'cfg(exact_tier2_text)' --check-cfg 'cfg(exact_scene_images)'` (exit status: 101)\", range: None, lost: Some(\"This check does not qualify.\"), expected: None, actual: None, related: [], host_fact: None, fixes: [Fix { title: \"Repair what the check names and rerun it\", applicability: None, action: Command { argv: [\"exact\", \"open\", \"ios\", \"/\"] } }], doc: \"diag/REFERENCE.md#apple.check-failed\", consequences: [] }])",
+    "build::swift_hooks::window_hooks::tests::routed_haptic_update_selects_one_release_for_every_window": "<unknown>:0: error: error opening '$LANE_ROOT/scratch/TemporaryDirectory.yzha64/Launch-1.o' for output: $LANE_ROOT/scratch/TemporaryDirectory.yzha64/Launch-1.o: No space left on device",
+    "build::world::tests::chronobounce_resolves_its_split_world_crate_from_game_workspace": "called `Result::unwrap()` on an `Err` value: Internal(\"cannot make $LANE_ROOT/scratch/exact-apple-world-table-chronobounce-37955/world-table: No space left on device (os error 28)\")",
+    "build::world::tests::darwin_ld_r_isolates_unwind_world_and_contains_release_overflow": "called `Result::unwrap()` on an `Err` value: Os { code: 28, kind: StorageFull, message: \"No space left on device\" }",
+    "build::world::tests::greybox_resolves_as_a_baked_apple_world": "called `Result::unwrap()` on an `Err` value: Internal(\"cannot make $LANE_ROOT/scratch/exact-apple-world-table-greybox-37955/world-table: No space left on device (os error 28)\")",
+    "build::world::tests::plant_lifes_generated_world_table_compiles_mounts_world_and_rejects_undeclared": "called `Result::unwrap()` on an `Err` value: Os { code: 28, kind: StorageFull, message: \"No space left on device\" }"
+  },
+  "check_exit": 1,
+  "check_output": "assert len(group['stock'])==8 and group['stock']==group['linked']\nAssertionError"
+}

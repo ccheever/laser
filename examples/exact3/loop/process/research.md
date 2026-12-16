@@ -361,3 +361,62 @@ refused 711,448. The harness detected all 31 skipped calls.
 expected Some(true) and observed Some(false) on Darwin. Both copies
 of the test are unchanged. Cargo metadata reported no dependent.
 The two production rows remain partial at rung 2.
+
+## Second audit and Update 7
+
+[observed] The second audit (compiler 335a4d45) found three accepted
+mutations, a2, a7 and a9, and serde_json text differences on malformed
+holders. On compiler 3214567e the new holder vectors first failed rows
+436 and 454 on all three arms; the K reader then matched them. A scratch
+harness linking the K library to serde_json 1.0.157 and editing a corpus
+of holders (every truncation, every byte replaced, inserted or removed
+from a 40-byte alphabet, then random runs of up to four edits) found 23
+differences in 2 million documents, all one class: masking `1` and `-400`
+in an ignored value produced `00`, which reads as a leading-zero number.
+K now stops masking at a number that starts where the last one ended.
+Row 458 failed before that fix; the harness then gave 0 differences in 4
+million documents. The same edits now run inside the generate stage.
+
+[observed] R12: the command log was one u32 loan, so output of 4 GiB was
+refused where Rust answers. K now validates the log in windows and keeps
+a u64 total (words 34 and 35). A K test drives a 20,000-byte run through
+lo_process_step with scalars across both cuts. It first failed on a bug in
+the test's own byte generator, not in K. The generated `split_log`
+projection compares windowed lossy conversion with from_utf8_lossy on
+1,000,000 inputs. No multi-gigabyte run was made.
+
+[observed] kmutate on run, lease, host, reap and step (40 faults each,
+seed 47): 182 refused, 18 survived. Each lease survivor was linked into
+the serde_json harness; 6 gave documents that became vectors, 1 trapped
+on an unterminated string, 2 needed K tests on K's own buffer reserve and
+storage text, and 1 (line 89) gave no difference in 1 million documents
+and is recorded as equivalent with its argument. The other survivors were
+the step re-entry guards, the reap timeout capacity, CPU rounding at an
+exact millisecond, log closing order, a trailing replacement in lossy ps
+output and one equivalent scan bound. All 16 non-equivalent survivors
+now fail a named test on all three arms (oracle/update7/recheck.json).
+
+[observed] Full check from a fresh clone of 474ad5d5f6, with only
+~/k-port/env.sh, RUST_TREE and the two cache directories set: 18 minutes,
+`passed: true`. 486 Rust vectors regenerated equal. Lean approved 2,116
+sites with 1,583 residual on native and Wasm (2,063 and 1,552 before; the
+total grew with the window code, no approval fell). Digest 142/17, fixture
+24/21. 86 tests on native O3, ASan/UBSan and Pilot; 286 Wasm comparisons;
+36 named faults refused, including the audits' 18. 24,029,288 generated
+comparisons with no mismatch: 20 process projections of 1,000,000, 1,000,000
+holder paths and messages, 2,029,288 holder documents (1,029,288 edited).
+33 of 33 per-entry bypass controls refused. Stock and adapter each pass 12
+of 13 and fail the same test, process_tests.rs:314, on Darwin; the check
+compares failure sets by name. Cargo metadata finds no dependent. The
+overflow probe agrees with Rust under all four overflow and assertion
+settings.
+
+[observed] The override-filter timing in oracle/bench.csv was measured at
+335a4d45 (K 29.4 ms, Rust 14.6 ms median, equal peak RSS). It was not
+remeasured on 3214567e; the filter's K text did not change.
+
+[inferred] The masking approach for ignored-value diagnostics works but is
+fragile: every serde_json rule about where a malformed ignored value fails
+has to be reproduced around a reader that was not written to report those
+positions. A base JSON skipper that reports serde_json's IgnoredAny error
+code and position would remove lease.lsrk lines 35 to 111.

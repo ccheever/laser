@@ -45,3 +45,51 @@ catalogue/fresh.lsrk	13	state[1]==0	false	Closing the outer array leaves depth z
 catalogue/fresh.lsrk	13	1	0	The byte cursor is positive after the first opening bracket. Continuing past the outer close can only pull end or trailing-data error and cannot visit another string.
 catalogue/fresh.lsrk	13	1	2	After an opening bracket phase is 2. Values and closes leave phase 1 and keys leave phase 3. Checking for phase zero never stops early. After the close only end or trailing-data error is possible.
 catalogue/fresh.lsrk	17	1	2	The sole caller of the private presence check distinguishes absent (0) and short buffer (3) from success. It treats 1 and 2 identically.
+catalogue/compile.lsrk	45	>	>=	A zero length target was already rejected by the missing leaf check. Every target reaching this branch contains at least one byte.
+catalogue/compile.lsrk	45	0	1	The surviving comparison is target.len > 1. A single slash has no leaf and exits earlier. All single byte leaves are relative and cannot begin with a slash.
+catalogue/compile.lsrk	47	0	1	Only the one-byte scratch loan changes. The fixed device-link-inputs suffix alone exceeds both zero and one byte. The size calculation is identical and the renderer makes no writes.
+catalogue/audit_plan.lsrk	58	0	1	A positive environment diagnostic contains a fixed prefix longer than one byte. No error result equals one.
+catalogue/audit_plan.lsrk	75	0	1	The make-rule diagnostic returns its nonempty fixed length or the negative of that length. No zero return is possible.
+catalogue/audit_plan.lsrk	75	<	<=	The diagnostic writer returns the signed length of a nonempty literal and cannot return zero.
+catalogue/audit_plan.lsrk	83	2	3	A failed workspace join or normalization leaves root equal to 2. It skips the package branch, then attempts the same workspace join for the first path. The ordering key cannot shrink a path, so the later attempt still returns retry.
+catalogue/audit_plan.lsrk	83	root==2	false	Only root 2 continues instead of returning early. The first path still uses the workspace, with identical path and scratch limits. The joined path and its key need at least the same space and return the same retry.
+catalogue/audit_plan.lsrk	86	2	3	An undersized package path or normalization scratch also prevents adding the first path. The same join must fit and the ordering key uses at least the original length. The later check returns the same retry without publishing output.
+catalogue/audit_plan.lsrk	86	found==2	false	Only the retry case changes control flow. The same package join is retried for the first path with unchanged loans. The key never contracts bytes, so either shortage still forces a retry.
+catalogue/audit_plan.lsrk	133	3	4	The extra pass selects no messages because the only nonzero Cargo kinds are 1 and 2. The empty-record check runs only on pass 2.
+catalogue/audit_plan.lsrk	144	4294967295	4294967294	Package IDs are decoded from disjoint JSON rows in one u32-length buffer. Each row also contains field names and syntax. All ID bytes together occupy strictly fewer than 4294967294 positions.
+catalogue/audit_plan.lsrk	156	0	1	The artifact branch assigns the normalized length before reading it. The build-script branch never reads that length.
+catalogue/audit_plan.lsrk	165	1	2	The file iterator requires one word and uses only next[0]. The caller also reads only next[0].
+catalogue/audit_plan.lsrk	167	0	1	Every path to a size read first assigns either the compiler record size or build-script location size. Early exits discard the local.
+catalogue/audit_plan.lsrk	176	0	1	Record lookup returns a negative error or a nonempty path. An empty file has no parent and returns minus one. No successful record has size zero.
+catalogue/audit_plan.lsrk	176	<	<=	Record lookup never returns zero. Every successful branch preserves at least a path component or emits a nonempty dependency suffix.
+catalogue/wrapper.lsrk	17	8	9	Phase 9 already returns 10 before inspecting any observation. Extending the later failure-cleanup test to that phase cannot change dispatch.
+catalogue/resident.lsrk	13	0	1	Wait checks file and held only. The synthetic path slot is never consulted or exposed.
+catalogue/resident.lsrk	17	1	2	Both nonzero lock errors select the same failure. Only the request code escapes the temporary wait record.
+catalogue/resident.lsrk	24	0	1	Reopen reads only lock validity and the marker result. The temporary directory slot never escapes.
+catalogue/resident.lsrk	24	0	1	Reopen never reads the temporary configuration slot.
+catalogue/resident.lsrk	24	0	1	Either lock token is live because only the all-ones sentinel denotes a released lock.
+catalogue/read_policy.lsrk	4	>	>=	Both callers have already found a component. The path cannot be empty.
+catalogue/read_policy.lsrk	4	0	1	A rooted path with a component has at least two bytes. Raising the length threshold from zero to one never changes the root adjustment.
+catalogue/read_policy.lsrk	11	not leaf.normal	false	An absent, dot or parent component can match neither config name nor the release suffix. The action remains zero.
+catalogue/read_policy.lsrk	19	true	false	Starting at the grandparent leaves at most three significant components. Matching all three components of the release path consumes that entire suffix.
+catalogue/read_policy.lsrk	20	4294967295	4294967294	Home identity is compared only with slot zero or one. Neither sentinel can equal a parent slot.
+catalogue/read_policy.lsrk	22	0	1	The action does not consult the temporary snapshot ID.
+catalogue/read_policy.lsrk	22	0	1	The directory watch ID is never inspected by the action.
+catalogue/read_policy.lsrk	22	0	1	The temporary config journal ID is never read by classification.
+catalogue/read_policy.lsrk	23	0	1	Either value records an ancestor because only the all-ones sentinel denotes absence.
+catalogue/read_policy.lsrk	24	1	2	Neither nonmatching slot equals zero or the absent home sentinel.
+catalogue/chain.lsrk	12	0	1	The initial offset is consumed only for absolute paths. At offset zero the leading slash is skipped and scanning continues at one. A relative input requests cwd and resets the offset on completion.
+catalogue/chain.lsrk	23	0	1	A resolved target or cwd join always starts with a slash. Starting after that slash omits only a skipped component. The offset is read by the host only on a metadata request.
+catalogue/chain.lsrk	36	0	1	The preceding loop is unconditional and all exits return directly.
+catalogue/chain.lsrk	47	leaf.parent==0	false	When the parent offset is zero, the alternate expression emits an empty prefix followed by the same slash, target and suffix.
+catalogue/chain.lsrk	47	0	1	An absolute normalized prefix has parent offset zero or at least two. Falling through at zero emits an empty prefix and the same slash followed by the target and suffix.
+catalogue/home.lsrk	32	0	1	The home mode checks only whether the slot is absent. Both values mark a present home.
+catalogue/home.lsrk	33	0	1	The temporary snapshot slot is not used in the home mode.
+catalogue/home.lsrk	33	0	1	The directory watch slot is unused by the home mode.
+catalogue/home.lsrk	33	0	1	The configuration slot is unused by the home mode.
+catalogue/home.lsrk	34	0	1	Both ancestor tokens mark the presence of a pinned path. The actual path is supplied separately.
+catalogue/select.lsrk	43	32	33	The SHA-256 primitive writes exactly 32 bytes and the hex encoder reads just those 32. The unused extra scratch byte never escapes.
+catalogue/metadata.lsrk	10	<	<=	A successful canonical value has at least one byte. Errors and short loans are negative, so zero is unreachable.
+catalogue/metadata.lsrk	13	written==0	false	Parsing already failed in base_json. Replaying the same base_pull stream returns a nonempty diagnostic or the short buffer marker, never success.
+catalogue/metadata.lsrk	13	0	1	The error formatter cannot report a zero or one byte diagnostic. Each syntax error contains a message and its line and column. A short loan yields the u32 sentinel.
+catalogue/metadata.lsrk	18	>=	>	The field lookup returns an offset inside a complete canonical object or the u32 sentinel. A matching key always has a value and closing delimiter, so the offset cannot equal the length of that object.

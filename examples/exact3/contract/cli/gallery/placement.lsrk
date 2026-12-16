@@ -1,0 +1,70 @@
+// Path components are interned by OS spelling before lossy display.
+// 0 is the root, 1 target, 2 node_modules. No IDs alias those spellings.
+// Repository depth is the result of the host's .git ancestor search.
+// An absent repository uses the app when inside it and / elsewhere.
+const CLI_GALLERY_NONE: u32=4294967295
+
+fn cli_gallery_common(a,b: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	var n: u32=0
+	while n<a.len and n<b.len:
+		if a[n]!=b[n]: return n
+		n+=1
+	return n
+
+// 1 would cover the app, 2 outside a cache, 3 invalid host prefix.
+@export_abi
+pub fn cli_gallery_scope(root, dest: Slice[u32], repository: u32) -> u32:
+	let same=cli_gallery_common(a: root,b: dest)
+	if same==dest.len: return 1
+	var start=repository
+	if start==CLI_GALLERY_NONE:
+		if same==root.len:
+			start=same
+		else:
+			if dest[0]!=0: return 2
+			start=1
+	if start>dest.len: return 3
+	for i in start..<dest.len:
+		if dest[i]==1 or dest[i]==2: return 0
+	return 2
+
+@export_abi
+pub fn cli_gallery_overwrite(ours, link: bool) -> bool:
+	return ours and not link
+
+// Display offsets refer to the lossy form of each component of 'to'.
+// Resolve common components before displaying. A literal slash at the
+// root is itself a component when the two paths have different roots.
+@export_abi
+pub fn cli_gallery_relative(origin, to, ends: Slice[u32], text: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if ends.len!=to.len: return -2
+	let same=cli_gallery_common(a: origin,b: to)
+	let up=origin.len-same
+	var pos: u32=0
+	for i in 0..<up:
+		if i!=0:
+			if pos==dst.len: return -1
+			dst[pos]=47
+			pos+=1
+		if dst.len-pos<2: return -1
+		dst[pos]=46
+		dst[pos+1]=46
+		pos+=2
+	var begin: u32=0
+	for i in 0..<to.len:
+		let end=ends[i]
+		if end<begin or end>text.len: return -2
+		if i>=same:
+			if up!=0 or i!=same:
+				if pos==dst.len: return -1
+				dst[pos]=47
+				pos+=1
+			let n=end-begin
+			if n>dst.len-pos: return -1
+			for j in 0..<n:
+				dst[pos+j]=text[begin+j]
+			pos+=n
+		begin=end
+	if begin!=text.len: return -2
+	return as_i64(pos)

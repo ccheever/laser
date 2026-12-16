@@ -1,14 +1,14 @@
 {
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-  "source_sha256": "9be3ae0814113859afa53483e5159de07c82b1edf11ee216d9d4d8b5547d38a6",
+  "source_sha256": "fa22fdecc9a227c7fb34224d043720c2ca07d31d7d250a90372d31e25bb18d8e",
   "rung1": {
     "commands": [
       "$LASER verify $CARGO_TARGET_DIR/oauth-check/oauth.lsrk --lean --json",
       "$LASER build $CARGO_TARGET_DIR/oauth-check/oauth.lsrk --lean --release --emit-abi $CARGO_TARGET_DIR/oauth-check/abi --static-lib $CARGO_TARGET_DIR/oauth-check/abi/libport.a"
     ],
-    "approved": 2262,
-    "residual": 1514
+    "approved": 2302,
+    "residual": 1528
   },
   "vendor": {
     "vendor/base/codec.lsrk": {
@@ -79,6 +79,60 @@
     "vendor/secrets/text.lsrk": {
       "origin": "secrets/vendor/grants/text.lsrk",
       "sha256": "e9f053b29ce9807fcb1b7fe4358ecf571f83da2addf70942e3c2e755062df368"
+    }
+  },
+  "sweeps": {
+    "manifest_sha256": "5d09cbc138959cd546bf3e490c98dc70a8304b1a22bdc45628ccb7b248e1d383",
+    "batches": {
+      "update4": {
+        "pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+        "modules": [
+          "error",
+          "flow",
+          "install",
+          "lib",
+          "record",
+          "session"
+        ],
+        "sampled": 240,
+        "refused": 191,
+        "rechecked": 51,
+        "equivalent": 6
+      },
+      "update7": {
+        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "modules": [
+          "session_buffers"
+        ],
+        "sampled": 40,
+        "refused": 38,
+        "rechecked": 2,
+        "equivalent": 1
+      },
+      "round2": {
+        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "modules": [
+          "browser",
+          "config",
+          "frame",
+          "refresh",
+          "transport"
+        ],
+        "sampled": 200,
+        "refused": 193,
+        "rechecked": 8,
+        "equivalent": 4
+      },
+      "keys": {
+        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "modules": [
+          "config_windows"
+        ],
+        "sampled": 40,
+        "refused": 38,
+        "rechecked": 2,
+        "equivalent": 1
+      }
     }
   },
   "compiler_sha256": "62c722b9cf1d15feed79e3c0db5b9e939230cea6c6a5bdf2761170ad678b34c8",
@@ -273,53 +327,65 @@
       "cargo run --offline --locked -p exact-auth-oauth --quiet --example vectors",
       "cargo run --offline --locked -p exact-auth-oauth --quiet --example edges",
       "cargo run --offline --locked -p exact-auth-oauth --quiet --example audit",
+      "cargo run --offline --locked -p exact-auth-oauth --quiet --example review",
       "cargo run --offline --locked -p exact-auth-oauth --quiet --example traces",
       "$LASER test $CARGO_TARGET_DIR/oauth-check/cases.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/oauth-check/seed0.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/oauth-check/seed1.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/oauth-check/seed2.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/oauth-check/seed3.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/oauth-check/seed4.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/oauth-check/seed5.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/oauth-check/seed6.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/oauth-check/seed7.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/oauth-check/seed8.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/oauth-check/seed9.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/oauth-check/seed10.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/oauth-check/seed11.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/oauth-check/seed12.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/oauth-check/seed13.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/oauth-check/seed14.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/oauth-check/seed15.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/oauth-check/seed16.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/oauth-check/seed17.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/oauth-check/seed18.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/oauth-check/seed19.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/oauth-check/seed20.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/oauth-check/seed21.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/oauth-check/seed22.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/oauth-check/seed23.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/oauth-check/seed24.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/oauth-check/seed25.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/oauth-check/seed26.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/oauth-check/seed27.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/oauth-check/seed28.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/oauth-check/seed29.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/oauth-check/seed30.lsrk --json"
+      "$LASER run $CARGO_TARGET_DIR/oauth-check/baseline.lsrk --entry oa_seed",
+      "$LASER run $CARGO_TARGET_DIR/oauth-check/seed0.lsrk --entry oa_seed",
+      "$LASER run $CARGO_TARGET_DIR/oauth-check/seed1.lsrk --entry oa_seed",
+      "$LASER run $CARGO_TARGET_DIR/oauth-check/seed2.lsrk --entry oa_seed",
+      "$LASER run $CARGO_TARGET_DIR/oauth-check/seed3.lsrk --entry oa_seed",
+      "$LASER run $CARGO_TARGET_DIR/oauth-check/seed4.lsrk --entry oa_seed",
+      "$LASER run $CARGO_TARGET_DIR/oauth-check/seed5.lsrk --entry oa_seed",
+      "$LASER run $CARGO_TARGET_DIR/oauth-check/seed6.lsrk --entry oa_seed",
+      "$LASER run $CARGO_TARGET_DIR/oauth-check/seed7.lsrk --entry oa_seed",
+      "$LASER run $CARGO_TARGET_DIR/oauth-check/seed8.lsrk --entry oa_seed",
+      "$LASER run $CARGO_TARGET_DIR/oauth-check/seed9.lsrk --entry oa_seed",
+      "$LASER run $CARGO_TARGET_DIR/oauth-check/seed10.lsrk --entry oa_seed",
+      "$LASER run $CARGO_TARGET_DIR/oauth-check/seed11.lsrk --entry oa_seed",
+      "$LASER run $CARGO_TARGET_DIR/oauth-check/seed12.lsrk --entry oa_seed",
+      "$LASER run $CARGO_TARGET_DIR/oauth-check/seed13.lsrk --entry oa_seed",
+      "$LASER run $CARGO_TARGET_DIR/oauth-check/seed14.lsrk --entry oa_seed",
+      "$LASER run $CARGO_TARGET_DIR/oauth-check/seed15.lsrk --entry oa_seed",
+      "$LASER run $CARGO_TARGET_DIR/oauth-check/seed16.lsrk --entry oa_seed",
+      "$LASER run $CARGO_TARGET_DIR/oauth-check/seed17.lsrk --entry oa_seed",
+      "$LASER run $CARGO_TARGET_DIR/oauth-check/seed18.lsrk --entry oa_seed",
+      "$LASER run $CARGO_TARGET_DIR/oauth-check/seed19.lsrk --entry oa_seed",
+      "$LASER run $CARGO_TARGET_DIR/oauth-check/seed20.lsrk --entry oa_seed",
+      "$LASER run $CARGO_TARGET_DIR/oauth-check/seed21.lsrk --entry oa_seed",
+      "$LASER run $CARGO_TARGET_DIR/oauth-check/seed22.lsrk --entry oa_seed",
+      "$LASER run $CARGO_TARGET_DIR/oauth-check/seed23.lsrk --entry oa_seed",
+      "$LASER run $CARGO_TARGET_DIR/oauth-check/seed24.lsrk --entry oa_seed",
+      "$LASER run $CARGO_TARGET_DIR/oauth-check/seed25.lsrk --entry oa_seed",
+      "$LASER run $CARGO_TARGET_DIR/oauth-check/seed26.lsrk --entry oa_seed",
+      "$LASER run $CARGO_TARGET_DIR/oauth-check/seed27.lsrk --entry oa_seed",
+      "$LASER run $CARGO_TARGET_DIR/oauth-check/seed28.lsrk --entry oa_seed",
+      "$LASER run $CARGO_TARGET_DIR/oauth-check/seed29.lsrk --entry oa_seed",
+      "$LASER run $CARGO_TARGET_DIR/oauth-check/seed30.lsrk --entry oa_seed",
+      "$LASER run $CARGO_TARGET_DIR/oauth-check/seed31.lsrk --entry oa_seed",
+      "$LASER run $CARGO_TARGET_DIR/oauth-check/seed32.lsrk --entry oa_seed",
+      "$LASER run $CARGO_TARGET_DIR/oauth-check/seed33.lsrk --entry oa_seed",
+      "$LASER run $CARGO_TARGET_DIR/oauth-check/seed34.lsrk --entry oa_seed",
+      "$LASER run $CARGO_TARGET_DIR/oauth-check/seed35.lsrk --entry oa_seed",
+      "$LASER run $CARGO_TARGET_DIR/oauth-check/seed36.lsrk --entry oa_seed",
+      "$LASER run $CARGO_TARGET_DIR/oauth-check/seed37.lsrk --entry oa_seed"
     ],
     "file_store_probe": "Err(Unavailable(\"OAuth requires a leased device-only Keychain or Keystore backend\"))",
     "oracle": 278,
     "sha256": "70d3d5e7446541fce80764dc358e9abb389585a59bb1b8e202a69d8f62189fd7",
     "validation_order": 8,
     "audit": 17,
+    "review": 12,
     "traces": 82,
     "trace_sha256": "3a9c27006db38e6e1257c4f77c7c8e0abd1006b3d6956897825db6b230b7daf9",
     "boundaries": 23,
-    "windows": 2,
+    "post_windows": 2,
+    "windows": 3,
     "buffers": 6,
     "sweep_cases": 6,
     "private": 24,
     "test_report_version": 2,
+    "mutations_method": "first differing assertion via laser run after a passing control",
     "completed_tests": [
       "test_oa_body_limit",
       "test_oa_browser_encoding",
@@ -460,6 +526,10 @@
       "test_oa_config_authority_limits",
       "test_oa_config_guards",
       "test_oa_config_http_defaults",
+      "test_oa_config_long_host_0",
+      "test_oa_config_long_host_1",
+      "test_oa_config_long_host_2",
+      "test_oa_config_long_host_3",
       "test_oa_config_order_1",
       "test_oa_config_order_2",
       "test_oa_config_order_3",
@@ -469,6 +539,13 @@
       "test_oa_config_order_7",
       "test_oa_config_order_8",
       "test_oa_config_pieces",
+      "test_oa_config_port_0",
+      "test_oa_config_port_1",
+      "test_oa_config_port_2",
+      "test_oa_config_port_3",
+      "test_oa_config_port_4",
+      "test_oa_config_port_5",
+      "test_oa_config_port_6",
       "test_oa_config_slice_limits",
       "test_oa_detach",
       "test_oa_empty_access",
@@ -616,6 +693,7 @@
       "test_oa_refresh_audit_false",
       "test_oa_refresh_audit_true",
       "test_oa_refresh_completions",
+      "test_oa_refresh_foreign_record",
       "test_oa_refresh_route",
       "test_oa_refresh_send",
       "test_oa_refusal_0",
@@ -733,12 +811,15 @@
       "test_oa_trace_80",
       "test_oa_trace_81",
       "test_oa_trace_9",
+      "test_oa_transport_bad_events",
       "test_oa_transport_completion",
       "test_oa_transport_guards",
       "test_oa_transport_policy",
+      "test_oa_transport_windows",
       "test_oa_utf8",
       "test_oa_window_callback",
       "test_oa_window_http",
+      "test_oa_window_names",
       "test_oa_wire_0",
       "test_oa_wire_1",
       "test_oa_wire_10",
@@ -768,168 +849,203 @@
       "test_oa_wire_audit_2",
       "test_oa_wire_audit_3"
     ],
-    "tests": 446,
+    "tests": 461,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
     "mutations": [
-      [
-        "identity: true",
-        "identity: false",
-        35
-      ],
-      [
-        "e==65965",
-        "e==65964",
-        3
-      ],
-      [
-        "status==400 or status==401",
-        "status==400 or status==402",
-        4
-      ],
-      [
-        "if not oa_bearer(a)",
-        "if oa_bearer(a)",
-        91
-      ],
-      [
-        "port>65535",
-        "port>=65535",
-        3
-      ],
-      [
-        "if role==7: return sec_name",
-        "if role==6: return sec_name",
-        15
-      ],
-      [
-        "r[2]>1: return false",
-        "r[2]>=0: return false",
-        50
-      ],
-      [
-        "if oa_len(code)==0: return OA_InvalidCallback",
-        "if false: return OA_InvalidCallback",
-        1
-      ],
-      [
-        "if m[6]==0 and m[7]==0 and m[54]==0",
-        "if m[6]==0 or m[7]==0 and m[54]==0",
-        1
-      ],
-      [
-        "if oa_len(x)<=65",
-        "if oa_len(x)<65",
-        1
-      ],
-      [
-        "if not gr_ci(a: dst.tail(n).take(len),b: b\"Bearer\"): return false",
-        "if not gr_ci(a: dst.tail(n).take(len),b: b\"Bearer\"): return true",
-        1
-      ],
-      [
-        "if pc==83:",
-        "if pc!=83:",
-        70
-      ],
-      [
-        "if standing!=0: return oa_finished",
-        "if standing==0: return oa_finished",
-        1
-      ],
-      [
-        "if m[14]==2:",
-        "if m[14]!=2:",
-        2
-      ],
-      [
-        "if port==standard: return p",
-        "if port!=standard: return p",
-        5
-      ],
-      [
-        "t[OA_SECRET]=t[55]",
-        "t[OA_SECRET]=t[59]",
-        1
-      ],
-      [
-        "if delay<1000:",
-        "if delay<=1000:",
-        1
-      ],
-      [
-        "b\"http://127.0.0.1\"",
-        "b\"http://127.0.0.2\"",
-        1
-      ],
-      [
-        "m[39]=as_u64(1)",
-        "m[39]=as_u64(6)",
-        4
-      ],
-      [
-        "if op==9 and i==OA_FORM:",
-        "if op>=9 and i==OA_FORM:",
-        2
-      ],
-      [
-        "nanos>4294967295",
-        "nanos>4294967296",
-        1
-      ],
-      [
-        "r[6]>3: return false",
-        "r[6]>4: return false",
-        1
-      ],
-      [
-        "m[48]==1 and m[59]!=0 and oa_ready(m)==0",
-        "m[48]==1 and oa_ready(m)==0",
-        1
-      ],
-      [
-        "(seen&45)!=45",
-        "(seen&13)!=13",
-        1
-      ],
-      [
-        "if ev==7 and (field==1 or field==4)",
-        "if ev==7 and (field==1 or field==4 or field==2)",
-        1
-      ],
-      [
-        "if pc<=83:",
-        "if pc<83:",
-        1
-      ],
-      [
-        "if bytes!=as_u64(oa_len(m[OA_SECRET])): n=0",
-        "if bytes==as_u64(oa_len(m[OA_SECRET])): n=0",
-        1
-      ],
-      [
-        "if stream.written==0:",
-        "if stream.written!=0:",
-        2
-      ],
-      [
-        "if base.len>dst.len: return 0",
-        "if base.len>=dst.len: return 0",
-        1
-      ],
-      [
-        "if rows>size: size=rows",
-        "if rows<size: size=rows",
-        2
-      ],
-      [
-        "if auth[0]==91: return true",
-        "if auth[0]==91: return false",
-        1
-      ]
+      {
+        "was": "identity: true",
+        "became": "identity: false",
+        "first_failure": "test_oa_key_0"
+      },
+      {
+        "was": "e==65965",
+        "became": "e==65964",
+        "first_failure": "test_oa_error_22"
+      },
+      {
+        "was": "status==400 or status==401",
+        "became": "status==400 or status==402",
+        "first_failure": "test_oa_refusal_12"
+      },
+      {
+        "was": "if not oa_bearer(a)",
+        "became": "if oa_bearer(a)",
+        "first_failure": "test_oa_body_limit"
+      },
+      {
+        "was": "port>65535",
+        "became": "port>=65535",
+        "first_failure": "test_oa_cfg_74"
+      },
+      {
+        "was": "if role==7: return sec_name",
+        "became": "if role==6: return sec_name",
+        "first_failure": "test_oa_cfg_103"
+      },
+      {
+        "was": "r[2]>1: return false",
+        "became": "r[2]>=0: return false",
+        "first_failure": "test_oa_record_0"
+      },
+      {
+        "was": "if oa_len(code)==0: return OA_InvalidCallback",
+        "became": "if false: return OA_InvalidCallback",
+        "first_failure": "test_oa_empty_authorization_code"
+      },
+      {
+        "was": "if m[6]==0 and m[7]==0 and m[54]==0",
+        "became": "if m[6]==0 or m[7]==0 and m[54]==0",
+        "first_failure": "test_oa_retry_fenced"
+      },
+      {
+        "was": "if oa_len(x)<=65",
+        "became": "if oa_len(x)<65",
+        "first_failure": "test_oa_empty_access"
+      },
+      {
+        "was": "if not gr_ci(a: dst.tail(n).take(len),b: b\"Bearer\"): return false",
+        "became": "if not gr_ci(a: dst.tail(n).take(len),b: b\"Bearer\"): return true",
+        "first_failure": "test_oa_wire_1"
+      },
+      {
+        "was": "if pc==83:",
+        "became": "if pc!=83:",
+        "first_failure": "test_oa_install_inactive_pair"
+      },
+      {
+        "was": "if standing!=0: return oa_finished",
+        "became": "if standing==0: return oa_finished",
+        "first_failure": "test_oa_trace_7"
+      },
+      {
+        "was": "if m[14]==2:",
+        "became": "if m[14]!=2:",
+        "first_failure": "test_oa_session_restore"
+      },
+      {
+        "was": "if port==standard: return p",
+        "became": "if port!=standard: return p",
+        "first_failure": "test_oa_config_guards"
+      },
+      {
+        "was": "t[OA_SECRET]=t[55]",
+        "became": "t[OA_SECRET]=t[59]",
+        "first_failure": "test_oa_detach"
+      },
+      {
+        "was": "if delay<1000:",
+        "became": "if delay<=1000:",
+        "first_failure": "test_oa_refresh_route"
+      },
+      {
+        "was": "b\"http://127.0.0.1\"",
+        "became": "b\"http://127.0.0.2\"",
+        "first_failure": "test_oa_loopback_request"
+      },
+      {
+        "was": "m[39]=as_u64(1)",
+        "became": "m[39]=as_u64(6)",
+        "first_failure": "test_oa_trace_61"
+      },
+      {
+        "was": "if op==9 and i==OA_FORM:",
+        "became": "if op>=9 and i==OA_FORM:",
+        "first_failure": "test_oa_frame_compact"
+      },
+      {
+        "was": "nanos>4294967295",
+        "became": "nanos>4294967296",
+        "first_failure": "test_oa_record_audit_2"
+      },
+      {
+        "was": "r[6]>3: return false",
+        "became": "r[6]>4: return false",
+        "first_failure": "test_oa_record_cleanup_sentinel"
+      },
+      {
+        "was": "m[48]==1 and m[59]!=0 and oa_ready(m)==0",
+        "became": "m[48]==1 and oa_ready(m)==0",
+        "first_failure": "test_oa_refresh_audit_false"
+      },
+      {
+        "was": "(seen&45)!=45",
+        "became": "(seen&13)!=13",
+        "first_failure": "test_oa_wire_audit_1"
+      },
+      {
+        "was": "if ev==7 and (field==1 or field==4)",
+        "became": "if ev==7 and (field==1 or field==4 or field==2)",
+        "first_failure": "test_oa_wire_audit_2"
+      },
+      {
+        "was": "if pc<=83:",
+        "became": "if pc<83:",
+        "first_failure": "test_oa_install_inactive_pair"
+      },
+      {
+        "was": "if bytes!=as_u64(oa_len(m[OA_SECRET])): n=0",
+        "became": "if bytes==as_u64(oa_len(m[OA_SECRET])): n=0",
+        "first_failure": "test_oa_loan_header"
+      },
+      {
+        "was": "if stream.written==0:",
+        "became": "if stream.written!=0:",
+        "first_failure": "test_oa_loan_escaped_scope"
+      },
+      {
+        "was": "if base.len>dst.len: return 0",
+        "became": "if base.len>=dst.len: return 0",
+        "first_failure": "test_oa_loan_url_windows"
+      },
+      {
+        "was": "if rows>size: size=rows",
+        "became": "if rows<size: size=rows",
+        "first_failure": "test_oa_window_callback"
+      },
+      {
+        "was": "if auth[0]==91: return true",
+        "became": "if auth[0]==91: return false",
+        "first_failure": "test_oa_window_http"
+      },
+      {
+        "was": "if m[75]>m[51]: return 1",
+        "became": "if m[75]>=m[51]: return 1",
+        "first_failure": "test_oa_refresh_foreign_record"
+      },
+      {
+        "was": "end>=auth.len or end+1==auth.len",
+        "became": "end>=auth.len",
+        "first_failure": "test_oa_config_port_0"
+      },
+      {
+        "was": "colon==s.len or colon+1==s.len",
+        "became": "colon==s.len",
+        "first_failure": "test_oa_config_port_0"
+      },
+      {
+        "was": "if s.len<=dst.len-96: p=gr_put",
+        "became": "if s.len<dst.len-96: p=gr_put",
+        "first_failure": "test_oa_transport_windows"
+      },
+      {
+        "was": "if c==35 or c==92 or c<32 or c==127: return false",
+        "became": "if c==36 or c==92 or c<32 or c==127: return false",
+        "first_failure": "test_oa_transport_windows"
+      },
+      {
+        "was": "if role!=0 and not oa_clean_names",
+        "became": "if role==0 and not oa_clean_names",
+        "first_failure": "test_oa_window_callback"
+      },
+      {
+        "was": "raw.len>(dst.len-p-4)/2",
+        "became": "raw.len>=(dst.len-p-4)/2",
+        "first_failure": "test_oa_window_names"
+      }
     ]
   },
   "grammar": {
@@ -954,13 +1070,15 @@
       "$LASER build $CARGO_TARGET_DIR/oauth-check/cases.lsrk --target=wasm32 --lean --release --wasm-ld-arg -zstack-size=2097152 -o $CARGO_TARGET_DIR/oauth-check/oauth.wasm",
       "node oracle/wasm.js $CARGO_TARGET_DIR/oauth-check/oauth.wasm"
     ],
-    "passed": 446
+    "passed": 461
   },
   "reference": {
     "commands": [
       "cargo test --offline --locked -p exact-auth-oauth --no-fail-fast -- --test-threads=2",
       "cargo test --offline --locked -p exact-apple-auth --no-fail-fast -- --test-threads=1 --include-ignored",
-      "cargo run --offline --locked -p exact-auth-oauth --quiet --example detached"
+      "cargo test --offline --locked -p exact-auth-oauth --test review",
+      "cargo run --offline --locked -p exact-auth-oauth --quiet --example detached",
+      "cargo test --offline --locked -p exact-auth-oauth -p exact-apple-auth --tests -- --nocapture --test-threads=1"
     ],
     "exact-auth-oauth": {
       "passed": 85,
@@ -1093,14 +1211,18 @@
         "values_round_trip_and_forgetting_an_absent_item_succeeds"
       ]
     },
+    "additional_tests": [
+      "reviewer_same_turn_foreign_record"
+    ],
     "detached_probe": "detached: Refresh { endpoint: \"https://example.test/token\", revision: 1, turn: 0 }"
   },
   "rung3": {
     "commands": [
       "cargo test --offline --locked -p exact-auth-oauth --no-fail-fast -- --test-threads=2",
       "cargo test --offline --locked -p exact-apple-auth --no-fail-fast -- --test-threads=1 --include-ignored",
+      "cargo test --offline --locked -p exact-auth-oauth --test review",
       "cargo run --offline --locked -p exact-auth-oauth --quiet --example detached",
-      "cargo test --offline --locked -p exact-auth-oauth -p exact-apple-auth --tests -- --nocapture --test-threads=2",
+      "cargo test --offline --locked -p exact-auth-oauth -p exact-apple-auth --tests -- --nocapture --test-threads=1",
       "cargo test --offline --locked -p exact-auth-oauth --tests --no-run --message-format=json"
     ],
     "exact-auth-oauth": {
@@ -1234,6 +1356,9 @@
         "values_round_trip_and_forgetting_an_absent_item_succeeds"
       ]
     },
+    "additional_tests": [
+      "reviewer_same_turn_foreign_record"
+    ],
     "detached_probe": "detached: Refresh { endpoint: \"https://example.test/token\", revision: 1, turn: 0 }",
     "unchanged_sources": [
       "apple/auth/src/keychain.rs",
@@ -1261,30 +1386,63 @@
       "refresh.rs:90:turn",
       "refresh.rs:105:run",
       "refresh.rs:110:send",
-      "refresh.rs:147:commit",
-      "refresh.rs:254:refresh",
-      "refresh.rs:264:turn",
-      "refresh.rs:267:begin_refresh",
-      "refresh.rs:272:complete_refresh",
-      "refresh.rs:286:refresh_access",
-      "session.rs:311:new",
-      "session.rs:337:snapshot",
-      "session.rs:340:load_initial",
-      "session.rs:344:try_follow_store",
-      "session.rs:348:committed",
-      "session.rs:351:retry_unlock",
-      "session.rs:355:begin_sign_in",
-      "session.rs:363:cancel_sign_in",
-      "session.rs:368:complete_callback",
-      "session.rs:395:sign_out",
-      "session.rs:405:read_secret_for_header",
-      "session.rs:408:try_read_secret_for_header",
-      "session.rs:426:committed_revision",
-      "transport.rs:10:from_json",
-      "transport.rs:21:expires_in",
-      "transport.rs:24:received_at",
-      "transport.rs:35:refusal"
+      "refresh.rs:149:commit",
+      "refresh.rs:256:refresh",
+      "refresh.rs:266:turn",
+      "refresh.rs:269:begin_refresh",
+      "refresh.rs:274:complete_refresh",
+      "refresh.rs:288:refresh_access",
+      "session.rs:345:new",
+      "session.rs:371:snapshot",
+      "session.rs:374:load_initial",
+      "session.rs:378:try_follow_store",
+      "session.rs:382:committed",
+      "session.rs:385:retry_unlock",
+      "session.rs:389:begin_sign_in",
+      "session.rs:397:cancel_sign_in",
+      "session.rs:402:complete_callback",
+      "session.rs:429:sign_out",
+      "session.rs:439:read_secret_for_header",
+      "session.rs:442:try_read_secret_for_header",
+      "session.rs:466:committed_revision",
+      "transport.rs:11:from_json",
+      "transport.rs:22:expires_in",
+      "transport.rs:25:received_at",
+      "transport.rs:36:refusal"
     ],
+    "reference_entry_controls": {
+      "config.rs:validate:1": "config.rs:52:validate",
+      "config.rs:callback_scheme:1": "config.rs:99:callback_scheme",
+      "lib.rs:account_key:1": "lib.rs:20:account_key",
+      "refresh.rs:result:1": "refresh.rs:147:result",
+      "refresh.rs:revision:1": "refresh.rs:168:revision",
+      "refresh.rs:turn:1": "refresh.rs:173:turn",
+      "refresh.rs:run:1": "refresh.rs:181:run",
+      "refresh.rs:send:1": "refresh.rs:227:send",
+      "refresh.rs:commit:1": "refresh.rs:245:commit",
+      "refresh.rs:refresh:1": "refresh.rs:451:refresh",
+      "refresh.rs:turn:2": "refresh.rs:462:turn",
+      "refresh.rs:begin_refresh:1": "refresh.rs:469:begin_refresh",
+      "refresh.rs:complete_refresh:1": "refresh.rs:476:complete_refresh",
+      "refresh.rs:refresh_access:1": "refresh.rs:487:refresh_access",
+      "session.rs:new:1": "session.rs:242:new",
+      "session.rs:snapshot:1": "session.rs:261:snapshot",
+      "session.rs:load_initial:1": "session.rs:266:load_initial",
+      "session.rs:try_follow_store:1": "session.rs:386:try_follow_store",
+      "session.rs:committed:1": "session.rs:404:committed",
+      "session.rs:retry_unlock:1": "session.rs:408:retry_unlock",
+      "session.rs:begin_sign_in:1": "session.rs:415:begin_sign_in",
+      "session.rs:cancel_sign_in:1": "session.rs:474:cancel_sign_in",
+      "session.rs:complete_callback:1": "session.rs:484:complete_callback",
+      "session.rs:sign_out:1": "session.rs:857:sign_out",
+      "session.rs:read_secret_for_header:1": "session.rs:916:read_secret_for_header",
+      "session.rs:try_read_secret_for_header:1": "session.rs:922:try_read_secret_for_header",
+      "session.rs:committed_revision:1": "session.rs:984:committed_revision",
+      "transport.rs:from_json:1": "transport.rs:24:from_json",
+      "transport.rs:expires_in:1": "transport.rs:55:expires_in",
+      "transport.rs:received_at:1": "transport.rs:61:received_at",
+      "transport.rs:refusal:1": "transport.rs:70:refusal"
+    },
     "adapter_replacements": {
       "callback_scheme": "public_probe",
       "refusal": "only_invalid_grant_signs_out_and_any_other_refusal_keeps_the_token"
@@ -1292,6 +1450,7 @@
     "bypasses": {
       "oa_account_key": "account_identity_has_canonical_length_prefixed_bytes",
       "oa_bank_room": "public_probe",
+      "oa_checked_scheme": "public_probe",
       "oa_compact": "public_probe",
       "oa_config_room": "public_probe",
       "oa_detach": "public_probe",
@@ -1306,6 +1465,7 @@
       "oa_open": "public_probe",
       "oa_piece": "public_probe",
       "oa_post_plan": "a_refresh_rotates_the_pair_and_keeps_the_login",
+      "oa_post_window": "a_refresh_rotates_the_pair_and_keeps_the_login",
       "oa_receive": "public_probe",
       "oa_refusal": "seeded_an_array_naming_invalid_grant_signs_out",
       "oa_revision": "public_probe",
@@ -1323,7 +1483,6 @@
       "oa_success": "public_probe",
       "oa_tag": "session::tests::expiry::seeded_out_of_range_disk_expiry_is_corrupt",
       "oa_token": "public_probe",
-      "oa_url": "public_probe",
       "oa_url_window": "public_probe",
       "oa_validate_url": "public_probe",
       "oa_validation_room": "public_probe"

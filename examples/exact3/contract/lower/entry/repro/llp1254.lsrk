@@ -1,0 +1,7 @@
+// Exact input and encoded Plan SHA-256 from oracle/fixtures.tsv.
+// Supply a Web lowering operation returning the lowercase hex digest.
+fn cl_repro_llp1254(lower: fn(source: Slice[u8], mapped: bool, edit digest: Slice[u8]) -> bool) -> bool:
+  facets fuel
+  var digest: FixedArray[u8,64]=fixed_new()
+  if not lower(source: b"\ncomponent App:\n  state kind = \"plus\"\n  action flip:\n    kind = kind == \"plus\" ? \"dot\" : \"other\"\n  view:\n    button(press=flip, aria-label=\"Flip icon\"):\n      Icon(name=kind)\n\ncomponent Icon(name: string):\n  view:\n    svg(width=16, height=16, viewBox=\"0 0 24 24\", fill=\"none\", stroke=\"currentColor\"):\n      if name == \"plus\":\n        line(x1=12, y1=5, x2=12, y2=19)\n        line(x1=5, y1=12, x2=19, y2=12)\n      elif name == \"dot\":\n        circle(cx=12, cy=12, r=5)\n      else:\n        rect(x=4, y=4, width=16, height=16)\n", mapped: true, edit digest: digest.as_mut_slice()): return false
+  return digest.as_slice().eq_at(0,b"71d8bd7603f895dbb7d991e1f242d092fffaecbee8bd5933f9349f15cd596f33")

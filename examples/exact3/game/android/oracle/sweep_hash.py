@@ -5,7 +5,7 @@ import json
 
 index=Path('oracle/sweeps/index.json')
 def signature(stem,pin):
-    group={'target':'vulkan','carrier':'pump','outputs':'host'}.get(stem,stem)
+    group={'lifecycle':'dispatch','target':'vulkan','carrier':'pump','outputs':'host'}.get(stem,stem)
     files=[Path(stem+'.lsrk'),Path('oracle/sweeps/'+stem+'.tsv')]
     for suffix in ['.lsrk','.bin']:
         if group!='product' or suffix!='.bin': files.append(Path('oracle/'+group+suffix))
@@ -33,3 +33,13 @@ if __name__=='__main__':
     for stem in sys.argv[1:]:
         rows[stem]=signature(stem,os.environ['LASER_PIN'])
     index.write_text(json.dumps(rows,sort_keys=True,indent=2)+'\n')
+
+# A second lock covers the full input of the fast stage, including
+# shared declarations and dependent replay suites. Preserve the earlier
+# per-campaign hashes and pins so the original reports remain auditable.
+def replay_signature(stem, source, invalid, driver):
+    h=sha256()
+    for data in [Path('check.sh').read_bytes(), driver.encode(),
+                 Path('types.lsrk').read_bytes(), source.encode(),invalid.encode()]:
+        h.update(sha256(data).digest())
+    return h.hexdigest()

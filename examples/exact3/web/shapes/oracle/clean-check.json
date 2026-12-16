@@ -1,0 +1,215 @@
+{
+  "checked_revision": "1c46758e21fd184286c211117dfe5e59eb1e8897",
+  "mode": "fresh local sparse checkout with web, markdown, plan/shared and base",
+  "command": "./check.sh check",
+  "exit": 0,
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "joined_source_sha256": "304eb3f089ac0476f0588411ab362f1b32bfb83cd6e4ac5d9b010ea1b3172479",
+  "joined": {
+    "wasm": 4533,
+    "ratchets": 90,
+    "style_ids": 302,
+    "style_printers": 906,
+    "style_bypass_refused": true,
+    "url_bypass_refused": true
+  },
+  "native64": {
+    "approved": 1830,
+    "residual": 928
+  },
+  "wasm32": {
+    "approved": 1830,
+    "residual": 928
+  },
+  "calls": 23657,
+  "tests": 4699,
+  "projection_tests": 194,
+  "wasm_projection": 192,
+  "substitutions": 57,
+  "bypass": 57,
+  "wrong_answer": 57,
+  "stock_body_refused": true,
+  "missing_reads_refused": [
+    10,
+    11,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28
+  ],
+  "assigned": 17,
+  "sampled": 790,
+  "integration_passed": false,
+  "stock_parity": true,
+  "suites": {
+    "exact-static-web": {
+      "passed": 1041,
+      "failed": 43,
+      "ignored": 250,
+      "exit": 101,
+      "failed_names": [
+        "a_literal_popover_fits_its_byte_ceiling",
+        "accepted::a_signed_literal_expansion_keeps_printed_css_on_full_preparation",
+        "changing_modes_refuse_incompatible_binding_shapes_by_name",
+        "cold_and_prunes_only_route_invariant_guards",
+        "cold_entries_match_full_publications_in_chromium",
+        "cold_entry_browser_subset",
+        "cold_scroll_publications",
+        "control_publication_matches_main_bytes",
+        "counter_closure_ratchet",
+        "covered_members_fixture_publishes",
+        "draft_is_emitted_before_publication",
+        "events_unchanged_pages_keep_all_main_artifacts",
+        "feed_closure_and_handwritten_bytes",
+        "inherited_rows_awaiting_live_pin_projection_are_named",
+        "long_list_fixture_writes_both_declarations_and_zero_extra_script_logic",
+        "mode_delivery_is_selected_by_computed_pins_across_region_arms",
+        "plain_lengths_match_the_complete_prior_publications",
+        "products_documents_are_snapshots_without_script",
+        "publish_route_requests",
+        "r2_066_style_trace_skips_cleared_declarations_on_self_and_ancestors",
+        "refused_reply_and_failure_settle_their_work",
+        "refused_turns_hostless_product",
+        "regressions::unwritten_child_lengths_keep_their_publications",
+        "release_publications_keep_every_byte",
+        "release_recorder_changes_only_selected_rows",
+        "release_refuses_navigation_with_a_windowed_row_without_a_site",
+        "repairs::total_pin_publications",
+        "resident_publications_select_optional_paint_helpers",
+        "scalar_cold_counter_selects_its_fixed_helper",
+        "seeded_active_browser_steps",
+        "seeded_carrier_without_the_startup_script_refuses_the_routed_case",
+        "seeded_feed_hostless_forced_refresh",
+        "seeded_products_zero_ceiling",
+        "seeded_short_resource_recovery_leaves_the_reply_pending",
+        "seeded_static_mode_pin_ignored_by_the_emitter_fails_its_css_check",
+        "seeded_text_geometry",
+        "snapshot_constant_data_preserves_delivery",
+        "standalone_form_and_static_items_keep_their_script_bounds",
+        "static_long_list_emits_declarations_and_zero_script",
+        "static_mode_pins_fold_to_the_engines_css_without_release_script",
+        "viewport_bytes_and_seeded_growth",
+        "window::window_mode_script_bytes",
+        "words_beside_live_fixture_reports_resource_reason_and_keeps_bytes"
+      ],
+      "runtime": {
+        "completed": {
+          "10": 40811,
+          "11": 40811,
+          "20": 75,
+          "21": 139,
+          "22": 1008,
+          "23": 1008,
+          "24": 2016,
+          "25": 319046,
+          "26": 332,
+          "27": 2629,
+          "28": 1147
+        },
+        "consumed": {
+          "10": 40811,
+          "11": 40811,
+          "20": 75,
+          "21": 139,
+          "22": 1008,
+          "23": 1008,
+          "24": 2016,
+          "25": 319046,
+          "26": 332,
+          "27": 2629,
+          "28": 1147
+        },
+        "value_projections": 0,
+        "shape_calls": {
+          "66": 5442,
+          "67": 6727,
+          "68": 738,
+          "69": 80,
+          "70": 738
+        },
+        "missing": []
+      },
+      "stock": {
+        "failed": 43,
+        "exit": 101,
+        "only_linked": [],
+        "only_stock": [],
+        "location_differences": [],
+        "message_differences": []
+      }
+    },
+    "exact-web-routes-check": {
+      "passed": 86,
+      "failed": 5,
+      "ignored": 21,
+      "exit": 101,
+      "failed_names": [
+        "awaited::seeded_routes_awaited_stale_missing_and_wrong_reason",
+        "declared_split::declared_split_byte_record",
+        "keyboard::seeded_keyboard_hostless_comparison",
+        "routes_publication_awaits_named_lowering",
+        "tabs::routes_tabs_script_cost"
+      ],
+      "runtime": {
+        "completed": {
+          "10": 832,
+          "11": 832,
+          "20": 0,
+          "21": 0,
+          "22": 0,
+          "23": 0,
+          "24": 0,
+          "25": 6785,
+          "26": 0,
+          "27": 0,
+          "28": 0
+        },
+        "consumed": {
+          "10": 832,
+          "11": 832,
+          "20": 0,
+          "21": 0,
+          "22": 0,
+          "23": 0,
+          "24": 0,
+          "25": 6785,
+          "26": 0,
+          "27": 0,
+          "28": 0
+        },
+        "value_projections": 0,
+        "shape_calls": {
+          "66": 159,
+          "67": 52,
+          "68": 0,
+          "69": 0,
+          "70": 0
+        },
+        "missing": [
+          21,
+          22,
+          23,
+          24,
+          26,
+          27,
+          28
+        ]
+      },
+      "stock": {
+        "failed": 5,
+        "exit": 101,
+        "only_linked": [],
+        "only_stock": [],
+        "location_differences": [],
+        "message_differences": []
+      }
+    }
+  }
+}

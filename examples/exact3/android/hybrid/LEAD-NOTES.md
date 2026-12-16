@@ -9,7 +9,7 @@ See [handoff](#handoff-after-9980dd6e74) for the current procedure.
 
 ## Shared types
 
-All 31 public records cross sibling files on the Update 3 compiler.
+All 31 public records cross sibling files on the Update 7 compiler.
 Copy the common types.lsrk unchanged into scratch. Import records by
 name. All four sums require a scratch join with their users. Keep
 discriminants in declaration order. See PLAN.md for the build recipe.
@@ -585,6 +585,13 @@ of zero is present.
 
 ## Popped visits
 
+The joined package now installs these operations after the flight,
+session and delta adapters. Navigation supplies both exports through
+its manifest. The substitution points are in
+[oracle/navigation.py](oracle/navigation.py). Keep the engine call
+and cache clearing points in the flight template. The standalone
+groups still build against the reference session when run alone.
+
 ### Flight
 
 Import `shared/visits_api.lsrk` for flight.rs. On operation 25
@@ -1026,3 +1033,165 @@ The parent runs effects/check.sh in a private copy and leaves the
 group receipt unchanged. All local requests in the shared index
 are available. Keep each adopted interface in the group release
 list and record new consumer requirements in NOTES.md.
+
+### Motion
+
+The combined run exercised registration, frame calls, pending commits
+and haptics in K. The session lends one node bank and one style
+directory. Keep both opaque. A whole publication rebuilds membership
+from the nonempty specs and clears cached styles. Patches honor
+individual empty updates before applying all tombstones. Flight's
+existing clear operations now reach the K owners.
+
+### JNI
+
+The motion group publishes `ah_gesture_axis`, `ah_gesture_action`,
+`ah_gesture_lift`, `ah_gesture_hint` and `ah_gesture_offsets` from
+`motion/outputs.lsrk`. Use the session's active handle. Preserve all
+64 bits of a node ID before converting to the requested array format.
+The haptics and commit operations still release once per drain.
+
+## Text integration at 5872d098cd
+
+### Text
+
+The feature check builds the Android text provider unchanged from
+`text/vendor/android`. Its portable, TaSession and TaJni programs stay
+separate. K requests the bridge and deletes the borrowed local even
+after a failed constructor. The check compares a 28-session VM trace
+against the original Android-only boot bodies.
+
+### Delta and flight
+
+Use `shared/faces_api.lsrk` for the two-word cursor. Keep one cursor
+per session. A whole frame requests face index zero. Commit the new
+count with the actual byte result from the glyph encoder. A failed
+write releases the pending loan without advancing the cursor. A reset
+is already wired in the text adapter.
+
+### Session and window
+
+Use `shared/paragraph_api.lsrk` to call the measurer. Each active call
+needs its own six words. Release cache access before operation two.
+A nested call can insert another key or publish the same key. Return
+the current byte count after the platform callback to size operation
+three. The original and K-backed sessions now exercise both cases.
+
+### JNI
+
+Use `shared/shaper_api.lsrk` for reset, revision publication, entries
+and face count. The text group owns `ah_tier_jni` and `ah_tier_boot`.
+The SDK and measurer-field lookups are still your operations. The
+new host fixture covers null handles, exception paths, fallback SDK,
+failed bridge setup and release of locals and globals. It uses a
+simulated table and leaves the device journeys outstanding.
+
+## Native view handoff
+
+### Delta and flight
+
+The text and native-view loans can coexist. Native view state now
+uses the shared node set and path directory. Request `ah_live_index`
+for the projection, publish writer marks with `ah_live_publish` and
+snapshot visited rows with `ah_path_publish`. On recovery, clear
+membership and the path directory. Existing session calls to clear
+and is_empty forward to K in the joined adapter.
+
+### Views
+
+The native-view group now owns its retained flags through
+`shared/flags_api.lsrk`. Missing rows return zero. A retained row
+with neither property set returns four. The scene remains responsible
+for parent and child links, inherited inertness and payload bytes.
+
+## Colour subscriptions
+
+### Colours
+
+The release order in colours/join.txt imports the shared traversal,
+node rows and accent operations before the palette, scope and event
+bodies. The K store holds the forward chain in scene order and a
+unique reverse edge per subscriber. It replaces both Rust indices.
+The walk and the two invalidation streams use the same traversal API.
+
+### Delta and flight
+
+Use `ah_scope_capture` for a whole frame. A missing or inherited
+scope leaves the cache alone in this operation. Use `ah_scope_remove`
+for removals, including node replacement. Keep the two roles of
+the same ID independent in `ah_colour_wave`. An ancestor that has
+already been visited can still be a notification recipient.
+Retry with the requested buffers before publishing any chain. The
+session reset forwards to `ah_accent_reset`, clearing both indexes
+even after a partially written draft.
+
+## Delta storage handoff
+
+### Delta and flight
+
+The delta group has adopted the five previously published stores
+for generations, child lists, quiet words, roots and test names.
+Use `shared/retained_api.lsrk` for compare and update and
+`shared/rows_api.lsrk` for presence, lookup, erase and reset.
+The entry and inert sets, covered roots and scrollable IDs also
+use directories with empty values. Keep them separate. Apply
+`ah_delta_set_scan` with exclusive true for the changed covered
+roots and false for the union of entry nodes. On refusal clear
+the same stores as the original flight reset. Leave the root
+row and engine identifier cursor available to recovery.
+
+### Dialogs and native views
+
+Read test IDs using `ah_label_find` on the published directory.
+A zero-length name can be present. The dialog projection now
+borrows UTF-8 bytes directly from this pool. A view path checks
+covered roots using `ah_index_get` on the cover directory. All
+ones indicates absence. The scratch adapter connects these two
+projections without requiring changes in either provider group.
+
+## Effects
+
+### Decisions on the requests in a4ef697358
+
+Both wide queue requests are accepted. I will publish the operations
+in shared/ without changing the existing records or the contiguous
+fast path. Use 64-bit logical offsets and request one bounded slice at
+a time. The work includes a two-pass local-call cursor, a packet
+directory with incremental reads and retirement by ID, and a checked
+or wrapping exchange allocator with status separate from the ID.
+Keep the partial claims for the two affected sources until the
+adapters actually use the wider operations.
+
+The current `ah_slot_change` already tells the caller to replace an
+occupied loan. A nonzero low word is the one-based rank. A high word
+of one alongside that rank means replace the object at the rank.
+A zero low word requests growth. Check all ones for refusal first.
+The duplicate-loan assertion in effects/oracle/adapter/loans.rs
+currently rejects the replacement case. Keep strict uniqueness for
+local tickets. For HTTP, replace the object and release the old
+exchange at that rank. An earlier started packet with the same ID
+must remain independently queued until dispatch or cancellation.
+
+The original HTTP start reads next_id and increments it before
+changing either container. Select the overflow policy from the
+actual build setting. A checked overflow must leave all state
+unchanged. An unchecked increment of the maximum value issues the
+maximum ID, followed by a valid zero. The local serial still stops
+at the maximum positive signed 64-bit value in either build.
+
+### Segmented operations available
+
+Both requested extensions are ready. See the [layouts and return
+codes](EXPORTS.md#segmented-effects-queues). For pending local calls
+add `../shared/chunks_api.lsrk`, `../shared/issue_api.lsrk` and
+`../shared/dispatch_api.lsrk` to join.txt. These cover the growth
+and output cases where `ah_call_reserve` or `ah_call_output` cannot
+represent both sizes. Pass each release to the existing continuation
+operation once. The admission snapshot survives a later release.
+
+For started requests add the same chunks API once, then
+`../shared/outbound_api.lsrk` and `../shared/rollover_api.lsrk`.
+Keep the existing `../shared/active.lsrk` sibling. These replace
+the bounded packet bank and zero-as-exhaustion ID result for the
+wide path. Do not retry an already successful exchange allocation
+when publishing its packet. The group still owns the effects adapter.

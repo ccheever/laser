@@ -97,7 +97,11 @@ def cli(run, build, arm):
         ['verify','--walks','18446744073709551616'],
         ['verify','file','--prove'],
         ['verify','--unknown'],
-        ['--help']]:
+        ['--help'],
+        ['random','--seed','-1'], ['lowering','--batch'], ['numbers','--batch','2'],
+        ['arith','--count','18446744073709551616'], ['types','--seed',''],
+        ['expansion','some-dir','--bad'], ['quick','--base'], ['show','0x1'],
+        ['show','+7','extra']]:
         proc=run(exe,*args,cwd=overlay.work,suite=True)
         text=proc.stdout.decode()
         # Save wall times separately and compare every other field verbatim.
@@ -201,7 +205,7 @@ def integrated(run,build):
     expected={'dt_quick_change','dt_quick_area','dt_walk_pick','dt_walk_draw','dt_verify_list','dt_verify_files',
               'dt_exp_verdict','dt_digest_init','dt_digest_add','dt_digest_hex','dt_property_step','dt_property_clock','dt_suggest_frame','dt_property_action',
               'dt_launch_key','dt_mutation_clock','dt_script_holds','dt_script_delivered',
-              'dt_observe_value','dt_oracle_hash','dt_gen_choice','dt_gen_names',
+              'dt_observe_next','dt_oracle_hash','dt_gen_choice','dt_gen_names',
               'dt_gen_nav_table','dt_gen_nav_derive','dt_gen_nav_step','dt_gen_nav_render',
               'dt_gen_note','dt_gen_wrote','dt_gen_join','dt_gen_stale','dt_gen_readable','dt_gen_lets',
               'dt_rng_new','dt_rng_next_u64','dt_rng_below','dt_rng_chance','dt_rng_pick',
@@ -211,7 +215,7 @@ def integrated(run,build):
               'dt_shrink','dt_shrink_groups','dt_compare','dt_compare_flatten',
               'dt_seed_of','dt_omitted_at','dt_compare_suffix','dt_chunks',
               'dt_sidecar_path','dt_sidecar_load','dt_gate_hash','dt_gate_program',
-              'dt_gate_order','dt_gate_frame','dt_gate_checksum','dt_gate_input',
+              'dt_gate_order','dt_gate_frame','dt_gate_piece','dt_gate_header','dt_gate_checksum','dt_gate_input',
               'dt_gate_same','dt_gate_publish','dt_gate_mode','dt_gate_walk',
               'dt_batch_label','dt_prepare','dt_directory','dt_corpus','dt_corpus_key','dt_corpus_variant','dt_expectations_on'}
     seen=results['adapter'][packages[0]]['calls']
@@ -229,13 +233,13 @@ def integrated(run,build):
     results['missing_calls']+=sorted(scheduler.difference(live))
     derivation=fresh_gate(run,build,'adapter')
     results['fresh_gate']={'adapter':derivation}
-    results['missing_calls']+=sorted({'cli_string','dt_cli_route','dt_record','dt_gate_hash','dt_gate_checksum','dt_gate_same'}.difference(derivation['calls']))
+    results['missing_calls']+=sorted({'cli_string','dt_cli_route','dt_record_next','dt_gate_hash','dt_gate_piece','dt_gate_header','dt_gate_checksum','dt_gate_same'}.difference(derivation['calls']))
     if results['missing_calls'] or 'dt_rng_new' not in results['adapter'][packages[1]]['calls']:
         results['ok']=False
     results['cli']={'adapter':cli(run,build,'adapter')}
     observed=results['cli']['adapter']
-    results['missing_calls']+=sorted({'dt_cli_route','dt_cli_verify','dt_receipt_names','dt_receipt_command'}.difference(observed['calls']))
-    if results['missing_calls'] or [r['exit'] for r in observed['cases']]!=[0,2,2,2,0]:
+    results['missing_calls']+=sorted({'dt_cli_route','dt_cli_verify','dt_cli_trial','dt_cli_show','dt_quick_base','dt_receipt_names','dt_receipt_command'}.difference(observed['calls']))
+    if results['missing_calls'] or [r['exit'] for r in observed['cases']]!=[0,2,2,2,0]+[2]*8+[0]:
         results['ok']=False
     if derivation['exit']:
         results['ok']=False

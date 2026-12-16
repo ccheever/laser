@@ -104,4 +104,19 @@ fn record_styles() {
         b.aspect_ratio = Some(AspectRatio::new([1.0, 1.1, 1e-8, -2.5, 1e20][i], 1.25));
         emit(&b, &t);
     }
+    for (number, font) in [
+        (1.25, 16.0),
+        (0.25, 17.375),
+        (-1.2345, 23.625),
+        (f32::INFINITY, 2.0),
+        (f32::NEG_INFINITY, 2.0),
+        (f32::INFINITY, 0.0),
+        (f32::NAN, 1.0),
+        (-0.0, 18.0),
+        (f32::MAX, f32::MAX),
+    ] {
+        t.font.size = font;
+        t.properties_mut().line_height_number = Some(number);
+        emit(&b, &t);
+    }
 }

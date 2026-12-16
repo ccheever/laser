@@ -1,0 +1,11 @@
+file	line	class	was	became	result	seconds	source
+view.lsrk	60	1	!=	==	refused	3	if part!=0 and i>0:
+view.lsrk	150	1	or	and	refused	3	let down=left<0 or (inclusive and left==0)
+view.lsrk	170	1	p>=names.len	false	refused	6	if p>=names.len: break
+view.lsrk	198	1	false	true	refused	4	return false
+view.lsrk	228	1	!=	==	refused	3	if r.code!=0: return false
+view.lsrk	314	1	==	!=	refused	3	if value==0: return gc_tools_gd_emit(edit r:, edit dst:, data: b"false")
+view.lsrk	322	1	!=	==	refused	4	if (value&sign)!=0:
+view.lsrk	357	1	diff	true	refused	4	if diff:
+view.lsrk	383	1	b.code!=0	true	refused	3	if b.code!=0: return depth
+view.lsrk	445	1	not	(removed)	refused	6	if not gc_tools_gd_emit(edit r: a, edit dst: left, data: b", "): return depth

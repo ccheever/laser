@@ -1,0 +1,49 @@
+from "asset_windows.lsrk" import ClAssetWindow, cl_window_begin, cl_window_issue, cl_window_offer, cl_window_release
+from "row_check.lsrk" import ClRowCheck, cl_row_check_next, cl_row_check_reply
+
+// A directory is at most a header plus 65535 records. Command 15
+// borrows exactly the fvar range selected by the directory scan.
+@export_abi
+pub fn cl_assets_sfnt_range(length: u64, table: bool, row: Slice[u32]) -> u64:
+  if row.len<7: return CL_ASSETS_ABSENT
+  var start: u64=0
+  var size=length
+  if size>1048572: size=1048572
+  if table:
+    start=as_u64(row[5])
+    size=as_u64(row[6])
+  var w=cl_window_begin(generation: 1,serial: as_u64(table),handle: 0,length:,start:,size:,stride: 0,text: false)
+  if w.phase==3: return cl_assets_span(a: as_u32(start),b: 0)
+  if cl_window_issue(edit state: w,capacity: CL_NONE)!=1: return CL_ASSETS_ABSENT
+  return cl_assets_span(a: as_u32(w.request.offset),b: w.request.length)
+
+// The caller owns the quiet row. Respond only to its outstanding
+// ancestor or element lookup. A failed lookup defers the row. Only
+// the element can publish a use-list handle for subsequent checks.
+fn cl_assets_row_fonts(edit state: ClRowCheck, generation,serial: u64, source,uses,error: u32, name: Slice[u8], within: Slice[u32], styles: Slice[u8]) -> u32:
+  facets fuel
+  let op=state.op
+  if (op!=8 and op!=9) or state.input!=source: return CL_NONE
+  if within.len!=state.ancestors or styles.len!=state.physical: return CL_NONE
+  if not cl_row_check_reply(edit state:,generation:,serial:,op:,value: uses,error:,span: CL_NONE): return CL_NONE
+  if state.phase==3: return 0
+  return cl_row_check_next(edit state:,generation:,name:,within:,styles:)
+
+// Recreate the outstanding request from the immutable row on return
+// across the ABI. Release the page only after the parser has finished.
+fn cl_assets_face_page(bytes: Slice[u8], length: u64, table: bool, edit row: Slice[u32]) -> u32:
+  facets fuel
+  if row.len<9: return CL_NONE
+  var start: u64=0
+  if table:
+    start=as_u64(row[5])
+    if bytes.len!=row[6]: return CL_NONE
+  var w=cl_window_begin(generation: 1,serial: as_u64(table),handle: 0,length:,start:,size: as_u64(bytes.len),stride: 0,text: false)
+  if w.phase==3: return cl_assets_face(bytes:,length:,table:,edit row:)
+  if cl_window_issue(edit state: w,capacity: bytes.len)!=1: return CL_NONE
+  let q=w.request
+  let reply=ClCompletion(generation: 1,serial: q.serial,error: 0,handle: 0,count: bytes.len,data: 0)
+  if cl_window_offer(edit state: w,reply:,bytes:,words: row.take(0),cancel: false)!=2: return CL_NONE
+  let result=cl_assets_face(bytes: bytes.take(w.used),length:,table:,edit row:)
+  if cl_window_release(edit state: w,generation: 1,serial: q.serial,data: 0,cancel: false)!=3: return CL_NONE
+  return result

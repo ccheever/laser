@@ -372,3 +372,81 @@ must contribute both bits even when the raw event was already a press.
 K now selects text-input subtypes from raw literal code, requesting
 lowering for other expressions. General element resolution and active
 walks remain host dependencies. See the shared-view tests in oracle/replay.lsrk.
+
+## Shared ID paths
+
+The plan adapter no longer builds private parent and arm pairs or a
+parallel Each bitmap. web_view_up finds the containing site. The path
+writer keeps the intermediate region arms and reverses the result for
+lexical order. Scope intentionally checks an explicit arm first, matching
+enclosing_arm. Validation includes capacity, out-of-range and cycle cases.
+The 15-module check passed. The general declaration map and source
+diagnostic still depend on the Rust plan cache.
+
+## Shared reader checks
+
+The new Rust oracle takes the original reader functions from the pin
+and uses the same plan row conversion as the linked test build. It
+checks the direct bytecode reader, site lookup and type classification
+on the same million spans. The generator varies length and tag bytes
+and retains validated string references. The nonliteral type outcome
+requests lowering, whose separate correctness is outside this check.
+It also compares 128 nested scopes, route inputs on and off for every
+event, and empty, wrong-kind and duplicate binding ranges. Skipping
+six K answers separately triggers a mismatch with Rust.
+
+The changed-file mutation sample caught the route reader, ID validation
+and loading mutations. Suppressing &quot; in props.lsrk initially
+survived. The added exact-capacity and one-short tests include all
+five replacement bytes from projection::escape. The same mutation
+then failed. See oracle/mutations for both runs. One sampled fault per
+changed file and the targeted adapter checks leave untested branches.
+
+## Evidence after the plan merge
+
+The 3214567e build counted 2,375 approved and 1,125 residual checks on
+each target. All 41 tests passed on native-o3, ASan/UBSan and Pilot.
+The Wasm replay covered 116 links and 1,059 table, value, URL and edge
+rows. The upstream run contained seven regression inputs and one
+imported owner test. All eight passed. The linked scratch build passed
+78 library and 23 standalone tests. Per-case runs reached the node
+adapter for 57 of the 59 assigned library cases and all 23 standalone
+cases. The remaining two stop before node projection.
+
+The five 58,000-call link-normalization pairs have matching checksums.
+Median elapsed time was 274,944,458 ns for Rust and 340,250,333 ns for K.
+Median peak process RSS was 2,162,688 and 1,982,464 bytes respectively.
+The K times ranged from 214,647,333 to 653,939,959 ns on the shared
+host. The benchmark does not time plan conversion. The variance and
+the ownership differences prevent a performance conclusion.
+
+## Dependent and remaining coverage
+
+The first exact-web-routes-check run had 83 passes and eight failures.
+Two tests write JSON under the workspace target directory. Creating
+that directory in the scratch harness fixed both. The reference server
+Bun test timed out after 5 s in the first run and passed in the second.
+The second run recorded 376 adapter traces, 86 passes, five failures,
+21 ignored and exit 101. Both logs are under oracle/failures. The five
+remaining Rust panic locations and messages match the lead's
+../oracle/failures/stock-exact-web-routes-check.txt after removing
+thread IDs and the backtrace hint. The awaited byte ceilings fail
+twice, the split release byte delta differs, the keyboard seed cannot
+find the expected string, and the tabs source line limit fails.
+No ceiling, seed or fixture was changed. The dependent check fails.
+
+The plan reader handles direct literals and navigation. Rust still owns
+expression callbacks and scoped plan construction, mounted and paint
+lookups, the declaration cache and source-linked dialog refusals.
+The tests cover only the specified subsets of the three modules.
+The recorded run uses quick, the upstream replay, the changed-file
+kmutate samples and the linked group, standalone and dependent suites.
+It does not rerun the full web crate, all directed faults or generated
+comparisons for every decoder. No source row qualifies for promotion.
+
+The full web assembly at aa4e82d684 failed on ten declarations outside
+nodes, detailed in NOTES.md. The initial direct-dependency check lacked
+the control and event groups. The next attempts lacked active's walk
+and edits' paint helpers. With those included, the 19-group and shared
+assembly passed laser check on 59,557 lines with no diagnostics. This
+was a source check only. Both standalone Lean builds are in evidence.

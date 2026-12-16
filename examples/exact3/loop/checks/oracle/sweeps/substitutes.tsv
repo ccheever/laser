@@ -1,0 +1,5 @@
+file	line	class	was	became	result	seconds	source
+substitutes.lsrk	12	1	and	or	refused	12	if s[pos]==64 and s.len-pos>7 and s.eq_at(pos,b"@exact/"):
+substitutes.lsrk	19	1	or	and	refused	4	if lo_checks_agent(s:, i:, suffix: b"Calendar") or lo_checks_agent(s:, i:, suffix: b"Contacts"): return true
+substitutes.lsrk	20	1	lo_checks_agent(s:, i:, suffix: b"Library")	false	refused	9	if lo_checks_agent(s:, i:, suffix: b"Library"): return true
+substitutes.lsrk	27	1	!=	==	refused	9	if base_validate(file)!=as_u64(file.len) or base_validate(text)!=as_u64(text.len): return -1

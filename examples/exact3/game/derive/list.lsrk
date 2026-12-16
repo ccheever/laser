@@ -2,12 +2,18 @@
 // Keep the presence bit separate so u64::MAX remains a real deadline.
 @export_abi
 pub fn gdr_deadline(ends: Slice[u64], finite: Slice[u8]) -> GdrDeadline:
+	return gdr_extreme(ends:, finite:, maximum: true)
+
+@export_abi
+pub fn gdr_extreme(ends: Slice[u64], finite: Slice[u8], maximum: bool) -> GdrDeadline:
 	let none=GdrDeadline(tick: 0, present: 0)
 	if ends.len!=finite.len or ends.len==0: return none
-	var latest: u64=0
+	var latest=ends[0]
 	for i in 0..<ends.len:
 		if finite[i]==0: return none
-		if ends[i]>latest: latest=ends[i]
+		if maximum:
+			if ends[i]>latest: latest=ends[i]
+		else if ends[i]<latest: latest=ends[i]
 	return GdrDeadline(tick: latest, present: 1)
 
 // Section ids in expansion order. Ordinary duplicate sections are legal

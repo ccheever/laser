@@ -12,22 +12,12 @@ for name in ['row_bounds','capacity']:
 # These tests exercise private entry guards that can trap in a mutant.
 # Use the same declarations as the verified library, without compiling
 # every unrelated World and Schema function for each isolated fault.
-blocks = {}
-pattern = r'^(?:@export_abi\n)?(?:pub )?(?:fn|const|record|sum) (\w+).*\n(?:[\t ].*\n|\n|//.*\n)*'
-for match in re.finditer(pattern, src, re.M):
-    assert match[1] not in blocks
-    blocks[match[1]] = match[0]
-used = set()
-pending = set(re.findall(r'\w+', cases))
-while pending:
-    name = pending.pop()
-    if name in blocks and name not in used:
-        used.add(name)
-        pending.update(re.findall(r'\w+',blocks[name]))
-src = ''.join(block for name,block in blocks.items() if name in used)
+from subset import select
+src = select(src, cases)
 guards=['n>src.len or n>dst.len','read.first>bytes.len or read.count>bytes.len-read.first',
         'used>storage.len or count>rows.len/6','count>=rows.len/6','rows[j+4]>0xffffffff']
-guards.extend(['next>=(members.len/2)-a', 'members[(a+next)*2+1]>0xffffffff'])
+guards.extend(['next>=(members.len/2)-a', 'members[(a+next)*2+1]>0xffffffff',
+               'as_u64(a)+as_u64(b)>as_u64(members.len/2)'])
 count=cases.count("pub fn test_")
 for i,guard in enumerate([None,*guards]):
     path=Path(f"bounds{i}.lsrk")

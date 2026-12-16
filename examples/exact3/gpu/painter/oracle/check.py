@@ -128,7 +128,9 @@ e["wasm"] = len(vectors.splitlines())
 data=run(s/"oracle","geometry").replace(" \n"," []\n")
 Path("oracle/geometry.txt").write_text(data)
 lines=data.splitlines()
-lines.sort(key=lambda x:4 if int(x.split()[0])>=19 else 3 if x.startswith("2 99 ") else 0 if int(x.split()[0])<3 else 1 if int(x.split()[0])<8 else 2)
+# Keep the original numbered fault fixtures stable as we add edge cases.
+special_sigma=("8 0 0 7fc00000 ","8 0 0 7f800000 ","8 0 0 ff800000 ")
+lines.sort(key=lambda x:5 if x.startswith(special_sigma) else 4 if int(x.split()[0])>=19 else 3 if x.startswith("2 99 ") else 0 if int(x.split()[0])<3 else 1 if int(x.split()[0])<8 else 2)
 cases=list(replay.generate("\n".join(lines)))
 body=src+"\n"+Path("oracle/replay.lsrk").read_text()
 test(body+"\n".join(cases),"geometry")
@@ -165,7 +167,7 @@ for j,(old,new,idx) in enumerate([
     ("if column:","if not column:",181),
     ("src[52]&65535","src[52]&255",188),
     ("if mode==1: r=gp_intersect","if mode==0: r=gp_intersect",190),
-    ("stack[0]=start-1","stack[0]=0",195),
+    ("depth=depth-1","depth=0",195),
     ("factor=gp_lo(a: factor,b: side/sum)","factor=gp_one",197),
     ("return -gp_one","return gp_one",203),
     ("sine: c, cosine: -s","sine: c, cosine: s",229),
@@ -182,6 +184,7 @@ for j,(old,new,idx) in enumerate([
     ("width>0 and height>0 and height-1>(gp_unavailable-width)/width","false and height>0 and height-1>(gp_unavailable-width)/width",388),
     ("gp_norm(m)<=limit*limit","gp_norm(m)<limit*limit",391),
     ("v.tag>=2 and v.tag<=4","v.tag>=3 and v.tag<=4",393),
+    ("if sigma!=sigma: return 0","if sigma!=sigma: return 1",next(i for i,row in enumerate(lines) if row.startswith(special_sigma[0]))),
     ("let w=f64_from_bits(base_exp(f64_to_bits(-kd*kd*inv)))","let w=gp_z",394),
 ]):
     assert body.count(old)==1,old
@@ -194,8 +197,15 @@ exgl.check(s,r,target,run,test,e,laser)
 engine.check(s,r,target,run,test,e,laser)
 copies.check(s,r,target,run,test,e,laser)
 driver.check(s,r,target,run,test,e,laser)
+import sweep_hashes
+e['mutation_sweeps']=sweep_hashes.verify()
 import extended
 extended.check(s,r,target,run,test,e,laser,math_deps)
+if platform.system()=='Linux' and shutil.which('vulkaninfo'):
+    info=subprocess.run(['vulkaninfo','--summary'],capture_output=True,text=True)
+    e['vulkan']=dict(exit=info.returncode,devices=[
+        line.strip() for line in info.stdout.splitlines()
+        if line.strip().startswith(('deviceType','deviceName','driverInfo','apiVersion'))])
 adapter.integrate(s,r,run,e)
 extended.verify_adapter(s,r,target,run,e)
 frames.compare(s,r,target,run,e)
@@ -206,5 +216,5 @@ e["totals"] = dict(
     frames=sum(x["frames"] for x in e["frames"]),
     wire_bytes=sum(x["bytes"] for x in e["frames"]))
 Path("evidence.json").write_text(json.dumps(e,indent=2)+"\n")
-if any(v["exit"] for v in e["integration"].values()):
+if not e["integration_match"]:
     sys.exit(1)

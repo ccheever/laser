@@ -1,0 +1,44 @@
+pub fn test_at_selection_image_pages() -> bool:
+	facets fuel
+	var state: FixedArray[u8, 9]=fixed_new()
+	state[8]=255
+	if at_selection_image_page(symbols: b"ImageLoader", edit state: state.as_mut_slice().take_mut(7))!=PLAN_NONE or state[0]!=0: return false
+	if at_selection_image_page(symbols: b"", edit state: state.as_mut_slice())!=0: return false
+	if at_selection_image_page(symbols: b"ImagePixels ImagePixels exact_images_clock_shown_creat", edit state: state.as_mut_slice())!=1: return false
+	if state[0]!=4 or state[7]!=16: return false
+	if at_selection_image_page(symbols: b"exact_images_clock_shown_create ImageLoader ImagePixels", edit state: state.as_mut_slice().take_mut(8))!=3: return false
+	if state[0]!=1 or state[1]!=4 or state[2]!=5 or state[7]!=50: return false
+	if at_selection_image_page(symbols: b"exact_images_snapshot_source ImageDiskCache ImageDecodeScheduler SceneImageView", edit state: state.as_mut_slice())!=7: return false
+	for i in 0..<7:
+		if as_u32(state[i])!=i: return false
+	return state[7]==127 and state[8]==255
+
+pub fn test_at_selection_vector_ids() -> bool:
+	facets fuel
+	var table: FixedArray[u32, 1]=fixed_new()
+	var nodes: FixedArray[u32, 5]=fixed_new()
+	var selected: FixedArray[u32, 2]=fixed_new()
+	var stack: FixedArray[u32, 6]=fixed_new()
+	var marked: FixedArray[u8, 5]=fixed_new()
+	var dst: FixedArray[u8, 5]=fixed_new()
+	var none: FixedArray[u32, 1]=fixed_new()
+	let empty=none.as_slice().take(0)
+	if at_selection_vector_ids(sites: empty, roots: empty, parents: empty, boundaries: empty, edit stack: stack.as_mut_slice(), edit marked: marked.as_mut_slice(), edit dst: dst.as_mut_slice())!=-2: return false
+	if at_selection_vector_ids(sites: table.as_slice(), roots: empty, parents: empty, boundaries: empty, edit stack: stack.as_mut_slice(), edit marked: marked.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	table[0]=5
+	nodes[0]=PLAN_NONE
+	nodes[1]=0
+	nodes[2]=1
+	nodes[3]=0
+	nodes[4]=0
+	selected[0]=4
+	selected[1]=1
+	let sites=table.as_slice()
+	let parents=nodes.as_slice()
+	let roots=selected.as_slice()
+	stack[3]=91
+	if at_selection_vector_ids(sites:, roots:, parents:, boundaries: empty, edit stack: stack.as_mut_slice().take_mut(4), edit marked: marked.as_mut_slice(), edit dst: dst.as_mut_slice())!=-1: return false
+	if at_selection_vector_ids(sites:, roots:, parents:, boundaries: empty, edit stack: stack.as_mut_slice(), edit marked: marked.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(4))!=-1: return false
+	if at_selection_vector_ids(sites:, roots:, parents: parents.take(4), boundaries: empty, edit stack: stack.as_mut_slice(), edit marked: marked.as_mut_slice(), edit dst: dst.as_mut_slice())!=-2: return false
+	if at_selection_vector_ids(sites:, roots:, parents:, boundaries: empty, edit stack: stack.as_mut_slice().take_mut(5), edit marked: marked.as_mut_slice(), edit dst: dst.as_mut_slice())!=3: return false
+	return stack[0]==1 and stack[1]==2 and stack[2]==4 and stack[3]==91

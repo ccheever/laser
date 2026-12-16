@@ -1,0 +1,10 @@
+// The session retains a loan to the product's evaluator. Zero means
+// the product did not supply one. No host pointer crosses the ABI.
+pub record CpRunLink:
+	provider: u32
+
+// One call can try each bounded evaluator once. Only an unsupported
+// operation permits fallback. A trap is final.
+pub record CpRunCall:
+	provider: u32
+	request: u32

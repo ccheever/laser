@@ -91,8 +91,10 @@ def generated(g,count):
         report[name]=dict(inputs=int(n),negative=int(miss))
     assert set(report)=={"registry","shader","viewport","scan"}
     exe=next(x["executable"] for x in libs if x.get("executable") and x["target"]["name"]=="gv_wide")
-    out=g.run([exe,"--ignored","--exact","preflight::generated_names","--nocapture"],"names",env={"GV_NAMES":str(count)})
-    n,miss=map(int,re.search(r"names (\d+) (\d+)",out).groups())
-    assert n==count and 0<miss<count
-    report["names"]=dict(inputs=n,negative=miss)
+    for key,seed in [("names",0x5ca11e5),("names_second",0x1badb002)]:
+        out=g.run([exe,"--ignored","--exact","preflight::generated_names","--nocapture"],key,
+                  env={"GV_NAMES":str(count),"GV_SEED":str(seed)})
+        n,miss=map(int,re.search(r"names (\d+) (\d+)",out).groups())
+        assert n==count and 0<miss<count
+        report[key]=dict(seed=seed,inputs=n,negative=miss)
     return report

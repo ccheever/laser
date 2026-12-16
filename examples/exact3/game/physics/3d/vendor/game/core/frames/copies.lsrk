@@ -1,3 +1,6 @@
+from "banks.lsrk" import GsMapKey, GsMapValue, GsMapEdit, GsPreparedBanks, gs_banks_reserve, gs_banks_batch, gs_banks_abort, gs_banks_commit
+from "until.lsrk" import GcUntil, GcUntilRule, GcLookTrack, gc_until_new, gc_look_until
+from "proof.lsrk" import GcProofSnapshot, gc_proof_snapshot, gc_proof_retire
 from "look_buffer.lsrk" import GcLookBuffer, GcLookPool, gc_buffer_find
 from "boxes.lsrk" import GcLookBox, GcLookLife, gc_box_empty, gc_box_fill, gc_box_clone, gc_box_clear
 from "equality.lsrk" import GcLookRule, gc_look_rule, gc_look_same
@@ -74,13 +77,18 @@ fn gc_frames_copy_plan(edit staged: Arena[GcFramesCell], live: Arena[GcFramesCel
 		next.changes+=1
 		staged[i]=fresh
 	if tracked:
+		var timer=gc_until_new(body: 2, remaining: next.timers)
+		var tracks: Arena[GcLookTrack]=arena_new(0)
 		for i in 0..<staged.len:
 			let row=staged.at(i)
 			if not row.live: continue
-			if row.changed==next.serial and next.timers>0:
-				next.timers-=1
-				if next.timers==0: return 2
-			let tick=gc_buffer_find(edit rows:, token: row.current.token).value
+			// A kept Fragile has its saved word as its deadline.
+			var tick=as_u64(live.at(i).value)
+			if row.changed==next.serial:
+				let due=gc_look_until(edit rule: timer, edit rows:, box: row.current, edit tracks:, n: 0)
+				next.timers=timer.remaining
+				if due.status==2: return 2
+				tick=due.tick
 			if next.deadline==18446744073709551615 or tick>next.deadline: next.deadline=tick
 	return 0
 
@@ -108,3 +116,45 @@ pub fn gc_frames_apply(edit batch: GcFramesBatch, edit live: Arena[GcFramesCell]
 	batch=next
 	if not gc_frames_dispose(edit batch:, edit releases:, edit life:, edit pool:, edit rows:): return 3
 	return 0
+
+// Prepare the directory before judging the candidate. A release panic
+// after the serial advances belongs to the committed image. Keep the
+// inactive rows and their byte pool pinned until the caller settles.
+pub fn gc_frames_indexed(edit directory: GsPreparedBanks, edit cells: Arena[GsMapEdit], edit edits: Arena[GsMapEdit], keys: Slice[u8], limit: u32, edit batch: GcFramesBatch, edit live: Arena[GcFramesCell], edit staged: Arena[GcFramesCell], edit releases: Arena[GcLookBox], edit life: GcLookLife, edit pool: GcLookPool, edit rows: Arena[GcLookBuffer], breaks: u32, tracked: bool) -> u32:
+	facets fuel
+	requires live.len==staged.len
+	requires directory.active<=1
+	if batch.serial==18446744073709551615: return 4
+	let epoch=batch.serial+1
+	if not gs_banks_reserve(edit cells:, count: staged.len, limit:): return 4
+	if not gs_banks_batch(edit state: directory, edit cells:, pool: keys, epoch:, edit batch: edits): return 4
+	let result=gc_frames_apply(edit batch:, edit live:, edit staged:, edit releases:, edit life:, edit pool:, edit rows:, breaks:, tracked:)
+	if batch.serial==epoch:
+		if not gs_banks_commit(edit state: directory, epoch:): return 4
+	else:
+		if not gs_banks_abort(edit state: directory, epoch:): return 4
+	return result
+
+// Pending breaks and the four-word dependency rows precede both runs.
+// Publication of the call sequence survives resetting the other faults.
+pub record GcFramesProof:
+	image: GcProofSnapshot
+	published: bool
+
+pub fn gc_frames_snapshot(edit proof: GcFramesProof, published: bool, edit pool: GcLookPool, edit cells: Arena[GcLookBuffer], live, scopes, pending: Slice[u64], edit rows: Arena[u64], edit bank: Arena[u64], edit breaks: Arena[u64]) -> bool:
+	facets fuel
+	requires cells.len<=pool.limit
+	var image=proof.image
+	if not gc_proof_snapshot(edit root: image, edit pool:, edit cells:, live:, scopes:, pending:, edit rows:, edit bank:, edit breaks:): return false
+	proof.image=image
+	proof.published=published
+	return true
+
+pub fn gc_frames_proof_finish(edit proof: GcFramesProof, edit pool: GcLookPool, edit cells: Arena[GcLookBuffer], edit rows: Arena[u64]) -> bool:
+	facets fuel
+	requires cells.len<=pool.limit
+	requires proof.image.row_words<=rows.len
+	var image=proof.image
+	let ok=gc_proof_retire(edit root: image, edit pool:, edit cells:, edit rows:)
+	proof.image=image
+	return ok

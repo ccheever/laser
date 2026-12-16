@@ -23,6 +23,7 @@
       "contract-lower": [
         "cl_control_roles",
         "cl_control_roles_note_accent",
+        "cl_rows_ask",
         "cl_rows_check",
         "cl_rows_expanded",
         "cl_rows_folded",
@@ -36,7 +37,6 @@
         "cl_rows_refold",
         "cl_rows_request",
         "cl_rows_review",
-        "cl_rows_service",
         "cl_rows_snapshot",
         "cl_rows_style",
         "cl_rows_theme",
@@ -52,8 +52,10 @@
       "supplemental": [
         "cl_control_roles_all",
         "cl_control_roles_needs_styles",
+        "cl_rows_ask",
         "cl_rows_calls",
         "cl_rows_capture",
+        "cl_rows_catalog",
         "cl_rows_check",
         "cl_rows_class",
         "cl_rows_component",
@@ -76,7 +78,6 @@
         "cl_rows_refold",
         "cl_rows_request",
         "cl_rows_review",
-        "cl_rows_service",
         "cl_rows_snapshot",
         "cl_rows_style",
         "cl_rows_theme",
@@ -105,7 +106,11 @@
         "missing completed call"
       ],
       "cl_control_roles_note_accent": [
-        "constant_svg_conditions_keep_state_owners_in_every_arm",
+        "removing_the_owner_region_is_refused_for_missing_child_state_region",
+        "test failure"
+      ],
+      "cl_rows_ask": [
+        "dr_provider_test::retained_query",
         "test failure"
       ],
       "cl_rows_calls": [
@@ -113,6 +118,10 @@
         "test failure"
       ],
       "cl_rows_capture": [
+        "dr_provider_test::retained_query",
+        "test failure"
+      ],
+      "cl_rows_catalog": [
         "dr_provider_test::retained_query",
         "test failure"
       ],
@@ -193,7 +202,7 @@
         "test failure"
       ],
       "cl_rows_plain": [
-        "theme::rows::tests::a_check_is_isolated_with_no_shared_state",
+        "theme::rows::tests::a_changed_font_file_leaves_font_rows_to_the_build",
         "test failure"
       ],
       "cl_rows_preview": [
@@ -209,10 +218,6 @@
         "test failure"
       ],
       "cl_rows_review": [
-        "dr_provider_test::retained_query",
-        "test failure"
-      ],
-      "cl_rows_service": [
         "dr_provider_test::retained_query",
         "test failure"
       ],
@@ -257,12 +262,14 @@
         "test failure"
       ],
       "cl_theme_inherit_partition": [
-        "constant_svg_conditions_keep_state_owners_in_every_arm",
+        "syntax_node_kinds_generate_folded_and_kept_svg_arms",
         "missing completed call"
       ]
     },
     "replacements": {
+      "cl_rows_ask": "dr_provider_test::retained_query",
       "cl_rows_capture": "dr_provider_test::retained_query",
+      "cl_rows_catalog": "dr_provider_test::retained_query",
       "cl_rows_check": "dr_provider_test::retained_query",
       "cl_rows_class": "dr_provider_test::retained_query",
       "cl_rows_declared": "dr_provider_test::retained_query",
@@ -281,9 +288,11 @@
       "cl_control_roles": "a_keyed_reveal_requires_a_possible_virtualized_target",
       "cl_control_roles_all": "dr_provider_test::retained_query",
       "cl_control_roles_needs_styles": "dr_provider_test::retained_query",
-      "cl_control_roles_note_accent": "constant_svg_conditions_keep_state_owners_in_every_arm",
+      "cl_control_roles_note_accent": "removing_the_owner_region_is_refused_for_missing_child_state_region",
+      "cl_rows_ask": "dr_provider_test::retained_query",
       "cl_rows_calls": "dr_provider_test::retained_query",
       "cl_rows_capture": "dr_provider_test::retained_query",
+      "cl_rows_catalog": "dr_provider_test::retained_query",
       "cl_rows_check": "dr_provider_test::retained_query",
       "cl_rows_class": "dr_provider_test::retained_query",
       "cl_rows_component": "dr_provider_test::retained_query",
@@ -303,12 +312,11 @@
       "cl_rows_measure": "dr_provider_test::retained_query",
       "cl_rows_messages": "dr_provider_test::retained_query",
       "cl_rows_occurrences": "dr_provider_test::retained_query",
-      "cl_rows_plain": "theme::rows::tests::a_check_is_isolated_with_no_shared_state",
+      "cl_rows_plain": "theme::rows::tests::a_changed_font_file_leaves_font_rows_to_the_build",
       "cl_rows_preview": "dr_provider_test::retained_query",
       "cl_rows_refold": "dr_provider_test::retained_query",
       "cl_rows_request": "dr_provider_test::retained_query",
       "cl_rows_review": "dr_provider_test::retained_query",
-      "cl_rows_service": "dr_provider_test::retained_query",
       "cl_rows_snapshot": "dr_provider_test::retained_query",
       "cl_rows_style": "dr_provider_test::retained_query",
       "cl_rows_theme": "dr_provider_test::retained_query",
@@ -319,15 +327,17 @@
       "cl_theme_inherit": "dr_provider_test::retained_query",
       "cl_theme_inherit_dials": "dr_provider_test::retained_query",
       "cl_theme_inherit_kind": "theme::inherit::tests::inherited_name_lookup_ignores_authored_declarations",
-      "cl_theme_inherit_partition": "constant_svg_conditions_keep_state_owners_in_every_arm"
+      "cl_theme_inherit_partition": "syntax_node_kinds_generate_folded_and_kept_svg_arms"
     },
     "errors": {
       "cl_control_roles": "a_keyed_reveal_requires_a_possible_virtualized_target",
       "cl_control_roles_all": "dr_provider_test::retained_query",
       "cl_control_roles_needs_styles": "dr_provider_test::retained_query",
-      "cl_control_roles_note_accent": "constant_svg_conditions_keep_state_owners_in_every_arm",
+      "cl_control_roles_note_accent": "removing_the_owner_region_is_refused_for_missing_child_state_region",
+      "cl_rows_ask": "dr_provider_test::retained_query",
       "cl_rows_calls": "dr_provider_test::retained_query",
       "cl_rows_capture": "dr_provider_test::retained_query",
+      "cl_rows_catalog": "dr_provider_test::retained_query",
       "cl_rows_check": "dr_provider_test::retained_query",
       "cl_rows_class": "dr_provider_test::retained_query",
       "cl_rows_component": "dr_provider_test::retained_query",
@@ -347,12 +357,11 @@
       "cl_rows_measure": "dr_provider_test::retained_query",
       "cl_rows_messages": "dr_provider_test::retained_query",
       "cl_rows_occurrences": "dr_provider_test::retained_query",
-      "cl_rows_plain": "theme::rows::tests::a_check_is_isolated_with_no_shared_state",
+      "cl_rows_plain": "theme::rows::tests::a_changed_font_file_leaves_font_rows_to_the_build",
       "cl_rows_preview": "dr_provider_test::retained_query",
       "cl_rows_refold": "dr_provider_test::retained_query",
       "cl_rows_request": "dr_provider_test::retained_query",
       "cl_rows_review": "dr_provider_test::retained_query",
-      "cl_rows_service": "dr_provider_test::retained_query",
       "cl_rows_snapshot": "dr_provider_test::retained_query",
       "cl_rows_style": "dr_provider_test::retained_query",
       "cl_rows_theme": "dr_provider_test::retained_query",
@@ -363,7 +372,7 @@
       "cl_theme_inherit": "dr_provider_test::retained_query",
       "cl_theme_inherit_dials": "dr_provider_test::retained_query",
       "cl_theme_inherit_kind": "theme::inherit::tests::inherited_name_lookup_ignores_authored_declarations",
-      "cl_theme_inherit_partition": "constant_svg_conditions_keep_state_owners_in_every_arm"
+      "cl_theme_inherit_partition": "syntax_node_kinds_generate_folded_and_kept_svg_arms"
     },
     "generated": {
       "previews": {
@@ -374,21 +383,21 @@
       "packing": [
         {
           "nodes": 5000,
-          "rust_us": 46945,
-          "pack_us": 50293,
-          "k_us": 7442
+          "rust_us": 9687,
+          "pack_us": 13889,
+          "k_us": 1485
         },
         {
           "nodes": 10000,
-          "rust_us": 66835,
-          "pack_us": 107171,
-          "k_us": 10513
+          "rust_us": 20832,
+          "pack_us": 28893,
+          "k_us": 2978
         },
         {
           "nodes": 20000,
-          "rust_us": 147648,
-          "pack_us": 57002,
-          "k_us": 11444
+          "rust_us": 38628,
+          "pack_us": 60713,
+          "k_us": 5278
         }
       ],
       "inputs": 1000000,
@@ -400,9 +409,9 @@
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rung1": {
-    "approved": 2867,
-    "residual": 1925,
-    "sha256": "8d1cae8d68f163bfc48c0714acf23e91d66d7a0eb7647469501aee618c2733dc"
+    "approved": 2989,
+    "residual": 1946,
+    "sha256": "6cb8eace6bbe5fb90d6f3b6689e6c00e5719ebcb318cf6c40e4759d39db7e652"
   },
   "rung2": {
     "oracle_tests": 111,
@@ -417,9 +426,11 @@
       "theme::rows::tests::a_style_row_is_judged_per_element_and_refused_once",
       "theme::rows::tests::a_written_values_type_is_the_compilers"
     ],
-    "refused": 65,
+    "refused": 70,
     "kmutate": {
       "input_sha256": {
+        "answers": "7efa582a236e7bb98d481fef214456374820c1438593e2b549664dc66d48a810",
+        "checks": "385a9044b16deb97fc74dfd8861ebf55b150aed892d7242f0c0c8dc7526d7625",
         "control_roles": "b01972e82d2af4865503a0ae0ad86196514895ae1a95692251a3864f182fce06",
         "diagnostics": "64b096c79d15c19e4649da44df6f245389ca20c41bc44ef97991b7a72c852cca",
         "preview": "f03fc5fd36df2d07d2d04abc2648cb2f164c0ecd69eeb61087434f672423f8f1",
@@ -427,11 +438,10 @@
         "typing": "6cc1f73df3ac555c23b98f36267cdd035690fc08c113c4902836ac62ea41727c"
       },
       "matched": [
-        "preview",
-        "tokens"
+        "answers",
+        "checks"
       ],
       "historical": [
-        "answers",
         "authored",
         "calls",
         "control_roles",
@@ -439,18 +449,21 @@
         "identity",
         "inherit",
         "loan",
+        "preview",
         "providers",
         "query",
         "retention",
         "rows",
         "services",
         "storage",
+        "tokens",
         "typing"
       ],
       "pins": {
         "answers": "3214567e49a7c269f30b969994aa3e2fde1541a2",
         "authored": "3214567e49a7c269f30b969994aa3e2fde1541a2",
         "calls": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "checks": "3214567e49a7c269f30b969994aa3e2fde1541a2",
         "control_roles": "3214567e49a7c269f30b969994aa3e2fde1541a2",
         "diagnostics": "3214567e49a7c269f30b969994aa3e2fde1541a2",
         "identity": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
@@ -485,18 +498,19 @@
         "answers": 8,
         "authored": 5,
         "loan": 8,
-        "preview": 8
+        "preview": 8,
+        "checks": 8
       },
       "mode": "recorded",
       "reproduce": "./check.sh sweep",
       "exceptions": "mutation-survivors.tsv"
     },
-    "suite_sha256": "4d51210618e7d8ea8d25ea4e6ec2d7ca048fe8a9310a891dab4f8f40a1cc5999",
+    "suite_sha256": "96dc276dcceee10cb51efcfee749b218f8882d3eb34e6c74b299494bfc47a848",
     "vectors": 707,
     "sha256": "78962e98e6f5650795ec2311f22fc8fd94200b15bf1e392534b2d87e20cc45a3",
-    "three_arm": 751,
-    "wasm": 747,
-    "wasm_suite_sha256": "8dae45f2d7890370f38cbf8c438f9a443385baba3d89b312d46836c3e4175fd8"
+    "three_arm": 752,
+    "wasm": 748,
+    "wasm_suite_sha256": "c14c4ac42cf32758fe25493634e9ced3612804d197980a69db3353420d1169dd"
   },
   "commands": [
     "$LASER --version",
@@ -506,7 +520,7 @@
     "$LASER test suite.lsrk --pilot-fuel 200000000",
     "$LASER test faults.lsrk --pilot-fuel 200000000",
     "$LASER build wasm_suite.lsrk --release --lean --target=wasm32 -o suite.wasm",
-    "node wasm.js 747",
+    "node wasm.js 748",
     "cargo test --offline --locked -p contract-lower",
     "cargo test --offline --locked -p exact-core-eval",
     "rustc --edition=2024 --crate-type=rlib --crate-name dr_ffi observed.rs -O -L . -l static=rows",

@@ -1,0 +1,42 @@
+// Continuation for support::presented after each host reply.
+// Job words are operation, observations, saved error and sequence.
+// Initialize to [1,0,0,0]. A stale reply cannot publish a transition.
+// See oracle/runner.rs for the individual operations and fault traces.
+@export_abi
+pub fn at_typography_step(family, operation, sequence: u32, failed: bool, edit job: Slice[u32]) -> bool:
+	if job.len!=4 or (family!=2 and family!=3): return false
+	if operation==0 or operation>18 or operation!=job[0] or sequence!=job[3]: return false
+	if sequence==0xffffffff: return false
+	let cursor=job[1]
+	if at_typography_presented(family:, ordinal: cursor)==0xffffffffffffffff and cursor!=0:
+		if at_typography_presented(family:, ordinal: cursor-1)==0xffffffffffffffff or operation<15: return false
+	var next=operation+1
+	if failed and operation!=16:
+		job[2]=operation
+		next=18
+		if operation<=6 or operation==18: next=0
+		if operation>=11 and operation<=14: next=15
+	else if operation==13:
+		job[1]=cursor+1
+		next=13
+		let count=at_typography_count(family)
+		if job[1]%count==0:
+			next=14
+			if (job[1]/count)%3==0: next=15
+	else if operation==14: next=13
+	else if operation==16:
+		next=10
+		let row=at_typography_presented(family:, ordinal: cursor)
+		if ((row>>16)&255)==0: next=8
+		if row==0xffffffffffffffff: next=17
+		if job[2]!=0: next=18
+	else if operation==18:
+		next=16
+		// Mark the final unlink independently of any saved error.
+		job[2]=job[2]|0x80000000
+	if operation==16 and (job[2]&0x80000000)!=0:
+		job[2]=job[2]&0x7fffffff
+		next=0
+	job[0]=next
+	job[3]=sequence+1
+	return true

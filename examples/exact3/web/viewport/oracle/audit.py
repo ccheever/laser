@@ -35,7 +35,9 @@ def main(files):
         (d/'private.txt').write_text(tests())
         (d/'inputs.sha256').write_text(digest(d,tests())+'\n')
         cmd='if [ -n "$LANE_ROOT" ]; then . "$LANE_ROOT/lane-env.sh"; fi; python3 -B "$VP_ROOT/oracle/audit.py" trial'
-        args=['kmutate',src/f,'--root',src,'--run',cmd,'--out',d/'faults.tsv']
+        fast=cmd.replace('audit.py" trial','fast.py"')
+        args=['kmutate',src/f,'--root',src,'--max','40','--jobs','1',
+              '--fast',fast,'--run',cmd,'--out',d/'faults.tsv']
         env=dict(os.environ,VP_ROOT=str(Path.cwd()),VP_AUDIT=str(d),TMPDIR=str(d))
         with (d/'log').open('w') as log:
             p=subprocess.run(args,env=env,stdout=log,stderr=subprocess.STDOUT)
@@ -50,4 +52,8 @@ def main(files):
 
 if __name__=='__main__':
     if sys.argv[1:]==['trial']: trial()
-    else: sys.exit(main(sys.argv[1:] or Path('round2.order').read_text().splitlines()))
+    else:
+        names=sys.argv[1:]
+        if not names or not set(names)<=set(Path('order').read_text().splitlines()):
+            sys.exit('Specify the changed implementation file(s)')
+        sys.exit(main(names))

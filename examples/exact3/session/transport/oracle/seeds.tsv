@@ -60,3 +60,5 @@ if q.serial!=0 and not ses_transport_delivered	if q.serial==0 and not ses_transp
 serial: 1,direct: matched	serial: 1,direct: true
 ses_root_finish(edit check: choice,done:,matched:)	ses_root_finish(edit check: choice,done:,matched: false)
 if choice.contained: return 1	if choice.contained: return 0
+if op==2: return 1	if op==2 and c.status==1: return 1
+page: plan.page,size: plan.size	page: plan.page,size: 0

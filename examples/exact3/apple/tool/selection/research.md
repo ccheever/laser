@@ -1492,3 +1492,7 @@ without a selection call. Keep the initial outcome difference and
 the matching second control, with no claim about the cause. The
 receipt retains the failed comparison. See [REPORT.md](REPORT.md),
 [BLOCKERS.md](BLOCKERS.md) and the [earlier runs](oracle/previous.json).
+
+## Ordered vector IDs and streaming image symbols
+
+See [ownership.md](ownership.md) for the latest changes and [REPORT.md](REPORT.md) for current outcomes.

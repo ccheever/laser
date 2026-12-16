@@ -1,0 +1,27 @@
+{
+  "scope": "a56c6ffe04530f61b0d426edde8bb07b0030220e5cb85b4b90f62a3f59decc63",
+  "command": "python3 fault.py then node extra.js",
+  "file": "message.lsrk",
+  "extra_sha256": "1fd4334a96655eb45e9f37024015b454daeae53f53301a83a6aa02caaf07ca30",
+  "tested": [
+    [
+      "message.lsrk",
+      "6",
+      "<",
+      "<="
+    ],
+    [
+      "message.lsrk",
+      "27",
+      ">=",
+      ">"
+    ],
+    [
+      "message.lsrk",
+      "40",
+      "extra==CLI_SYM_NONE",
+      "false"
+    ]
+  ],
+  "remaining": []
+}

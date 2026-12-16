@@ -1,0 +1,35 @@
+fn loc_invalid(edit a: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  return loc_error(edit a: a, code: 2, detail: b"stored location", fix: b"restore an intact version-1 or version-2 location value that checks against the current table")
+
+fn loc_octet(edit a: Slice[u32], s: u32) -> u32:
+  facets no_gc, fuel
+  let i=a[12]
+  if i>=loc_len(a: a, s: s) or loc_failed(a): return loc_invalid(edit a: a)
+  a[12]=i+1
+  return loc_byte(a: a, s: s, i: i)
+
+fn loc_read_num(edit a: Slice[u32], s: u32) -> u64:
+  facets no_gc, fuel
+  var n: u64=0
+  for i in 0..<8:
+    if loc_failed(a): return 0
+    n=n|(as_u64(loc_octet(edit a: a, s: s))<<(i*8))
+  return n
+
+fn loc_read_count(edit a: Slice[u32], s: u32) -> u32:
+  facets no_gc, fuel
+  let n=loc_read_num(edit a: a, s: s)
+  if n>as_u64(loc_len(a: a, s: s)-a[12]): return loc_invalid(edit a: a)
+  return as_u32(n)
+
+fn loc_read_text(edit a: Slice[u32], s: u32) -> u32:
+  facets no_gc, fuel
+  let n=loc_read_count(edit a: a, s: s)
+  if loc_failed(a): return 0
+  let start=a[12]
+  a[12]=start+n
+  let t=loc_sub(edit a: a, s: s, i: start, end: start+n)
+  if not loc_valid(a: a, s: t): return loc_invalid(edit a: a)
+  return t
+
