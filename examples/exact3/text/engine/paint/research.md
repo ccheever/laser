@@ -251,3 +251,14 @@ retains one TePlacedAtomic list until publication. Signed-zero merges
 follow the host choice and the last one-based visual position can finish
 without narrowing 2^32. All eight Rust paint tests, 32 fixed tests and
 4,096 randomized interval, split and leaf comparisons passed.
+
+## End publication with the shared trim
+
+The private walk is unchanged. The adapter supplies the final cursor
+fields to the native owner and uses the fit, places and hyphen from
+te_paint_take. It lends only the row requested by te_end_read. This
+avoids a full window copy before the first bounded poll. A focused
+4,096-case run compared individual charged reads, restoration, places,
+hyphen, space and the skipped position with the stock walk. The
+original 10-fault record for ends.lsrk is retained under its original
+compiler and joined-input digest, as is the independent session sample.
