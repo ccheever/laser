@@ -3,6 +3,18 @@ import hashlib, json, os, re, subprocess
 from pathlib import Path
 
 faults={
+    'buffer': [
+        ('b.len<4','b.len<=4'),
+        ('b.read_u32_le(0)!=set.count','b.read_u32_le(0)==set.count'),
+        ('set.first>rows.len','set.first>=rows.len'),
+        ('set.count>rows.len-set.first','set.count>=rows.len-set.first'),
+        ('pos: u32=4','pos: u32=0'),
+        ('path+4','path+3'),
+        ('source+4','source+3'),
+        ('set.first+i','i'),
+        ('pos==b.len','pos<=b.len'),
+        ('not xcli_loan_text(b:,at: source)','xcli_loan_text(b:,at: source)'),
+    ],
     'fmt': [
         ('info.len<9','info.len<=9'),
         ('info[0]!=1','info[0]==1'),

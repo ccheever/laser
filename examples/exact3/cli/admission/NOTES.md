@@ -28,4 +28,13 @@ The span loan uses line, col, end_col and source_id in Contract order.
 The format_source_at provider and the diagnostic display and JSON
 materialization remain external. No new fields are needed for this call.
 
-The overlay row still needs exact serde rejection offsets.
+Overlay ingestion uses XcliBufferSet and XcliBuffer for ordered UTF-8
+loans before any overlay insertion. The records do not describe failed
+deserialization. The shared reader needs serde-compatible field errors,
+duplicate and missing keys, expected types, unknown keys, and byte offsets
+for both object and sequence shapes. Compilation still needs the graph
+driver above.
+
+The joined Wasm build at 31a620780c fails in catalog/vendor/base/position.lsrk
+on the no_alloc certification for base_toml_position with the lane compiler
+3214567e. Please check the catalog vendor against the active compiler.

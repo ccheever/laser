@@ -1,0 +1,21 @@
+pub fn test_xcli_buffer_index() -> bool:
+	facets fuel
+	let b=b"\x02\x00\x00\x00\x01\x00\x00\x00a\x00\x00\x00\x00\x02\x00\x00\x00\xc3\xa9\x01\x00\x00\x00z!"
+	var rows: FixedArray[XcliBuffer,3]=fixed_new()
+	var set=XcliBufferSet(first: 1,count: 2)
+	if not xcli_buffer_index(set:,b: b.take(24),edit rows: rows.as_mut_slice()): return false
+	for n in 0..<b.len:
+		if xcli_buffer_index(set:,b: b.take(n),edit rows: rows.as_mut_slice())!=(n==24): return false
+	if xcli_buffer_index(set:,b:,edit rows: rows.as_mut_slice()): return false
+	if rows[0].path!=0 or rows[1].path!=4 or rows[1].source!=9 or rows[2].path!=13 or rows[2].source!=19: return false
+	set.first=2
+	if xcli_buffer_index(set:,b: b.take(24),edit rows: rows.as_mut_slice()): return false
+	set.first=0
+	set.count=1
+	if xcli_buffer_index(set:,b: b.take(13),edit rows: rows.as_mut_slice()): return false
+	if xcli_buffer_index(set:,b: b"\x01\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\xff",edit rows: rows.as_mut_slice()): return false
+	set.count=0
+	set.first=3
+	if not xcli_buffer_index(set:,b: b"\x00\x00\x00\x00",edit rows: rows.as_mut_slice()): return false
+	set.first=~0
+	return not xcli_buffer_index(set:,b: b"\x00\x00\x00\x00",edit rows: rows.as_mut_slice())

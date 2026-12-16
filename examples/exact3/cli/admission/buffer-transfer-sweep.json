@@ -1,0 +1,56 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "inputs": {
+    "batch.lsrk": "c260f3683ed28770a88b66332ba9e5cb070c00d121e31d8ec8ffe1651a2e899b",
+    "buffer_transfer.lsrk": "d9565ddbea378bb787ff63ce4d717468a8ab0bf9d3c0d8dd40be1df3da0dccc8",
+    "buffer_transfer_edges.lsrk": "1fe112f8d1c5e449e05aa3b9909963363308cbe367f80556bb67c8ab4743f031",
+    "cli_transfers.lsrk": "423017ff65f3837c830968dae044c75149c383d034142dde941810a98d832fa3",
+    "support.lsrk": "a27053b626a771448c150ac3a3851bf8ffa5d930f3d05a94d658237c6f5feea8",
+    "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+    "transfer_sweep.py": "af3d939e743d1bb219ec6622b27e7e3088be3380a1393fcc31ccf4973dde9292",
+    "transfer_sweep.mjs": "ac4e1cf5dc76daf21e9cd812056cd0b172a1092699d2d2bfeec05c210834b2d0",
+    "transfers.py": "83e562286ba7486db53ef57ea3243d72621db31a6188c66a4d8ed1e2f0d2aeb8"
+  },
+  "results": [
+    [
+      "b.len<4",
+      "b.len<=4"
+    ],
+    [
+      "b.read_u32_le(0)!=set.count",
+      "b.read_u32_le(0)==set.count"
+    ],
+    [
+      "set.first>rows.len",
+      "set.first>=rows.len"
+    ],
+    [
+      "set.count>rows.len-set.first",
+      "set.count>=rows.len-set.first"
+    ],
+    [
+      "pos: u32=4",
+      "pos: u32=0"
+    ],
+    [
+      "path+4",
+      "path+3"
+    ],
+    [
+      "source+4",
+      "source+3"
+    ],
+    [
+      "set.first+i",
+      "i"
+    ],
+    [
+      "pos==b.len",
+      "pos<=b.len"
+    ],
+    [
+      "not xcli_loan_text(b:,at: source)",
+      "xcli_loan_text(b:,at: source)"
+    ]
+  ]
+}

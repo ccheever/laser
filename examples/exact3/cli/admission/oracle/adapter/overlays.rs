@@ -11,22 +11,34 @@ pub(super) fn read(cwd: &Path, reader: impl std::io::Read) -> Result<CompileSess
             n => break usize::try_from(n).unwrap(),
         }
     };
-    // Alternate serde representations and exact parse errors remain
-    // available on rejected documents. Accepted sets use K directly.
-    let mut table = Overlays::default();
+    // The schema is retained only to recover serde's exact rejection.
+    // Both accepted forms are indexed before any filesystem operations.
     if n == 0 {
         let set: BufferSet = serde_json::from_str(&json)
             .map_err(|error| format!("Invalid Contract buffer set: {error}"))?;
+        dst.clear();
+        dst.extend(u32::try_from(set.buffers.len()).unwrap().to_le_bytes());
         for b in set.buffers {
-            install(&mut table, cwd, &b.path, b.source)?;
+            for value in [b.path.to_str().unwrap(), b.source.as_str()] {
+                dst.extend(u32::try_from(value.len()).unwrap().to_le_bytes());
+                dst.extend(value.as_bytes());
+            }
         }
     } else {
-        let mut r = Reader(&dst[..n]);
-        for _ in 0..r.num() {
-            let name = r.text();
-            install(&mut table, cwd, Path::new(&name), r.text())?;
-        }
-        assert!(r.0.is_empty());
+        dst.truncate(n);
+    }
+    let count = Reader(&dst).num();
+    let set = k::XcliBufferSet {
+        first: 0,
+        count: count.try_into().unwrap(),
+    };
+    let mut rows = vec![k::XcliBuffer::default(); count];
+    assert!(k::xcli_buffer_index(set, &dst, &mut rows).unwrap());
+    let mut table = Overlays::default();
+    for row in rows {
+        let name = Reader(&dst[row.path as usize..]).text();
+        let source = Reader(&dst[row.source as usize..]).text();
+        install(&mut table, cwd, Path::new(&name), source)?;
     }
     let mut session = CompileSession::new();
     session.set_contract_overlays(table.pairs());

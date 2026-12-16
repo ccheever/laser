@@ -1,0 +1,20 @@
+from "cli_transfers.lsrk" import XcliBufferSet, XcliBuffer
+from "text.lsrk" import base_validate
+
+// The checked decoder emits a count followed by framed path/source pairs.
+// Index the entire loan before issuing the first overlay lookup. A failed
+// index is private scratch and must never be submitted to the session.
+@export_abi
+pub fn xcli_buffer_index(set: XcliBufferSet, b: Slice[u8], edit rows: Slice[XcliBuffer]) -> bool:
+	facets fuel
+	if b.len<4 or b.read_u32_le(0)!=set.count: return false
+	if set.first>rows.len or set.count>rows.len-set.first: return false
+	var pos: u32=4
+	for i in 0..<set.count:
+		let path=pos
+		if not xcli_loan_text(b:,at: path): return false
+		let source=path+4+b.read_u32_le(path)
+		if not xcli_loan_text(b:,at: source): return false
+		rows[set.first+i]=XcliBuffer(path:,source:)
+		pos=source+4+b.read_u32_le(source)
+	return pos==b.len
