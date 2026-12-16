@@ -168,3 +168,14 @@ UnixStream::connect, std::thread::spawn and the Engine stub also serve
 tests that make no command call. For example engine_client.rs:436 takes
 a revision twice through Client. The transport group reports separate
 coverage for that test. The commands group cannot claim those calls.
+
+### session/tests/support/walk.rs (816 lines, untouched)
+
+This walk needs a successful lookup for the unmounted declaration.
+At lines 349–352 the Rust fixture requires verdict pass, turn 13, an
+empty nodes array and declaration line 80. The [recorded command](oracle/notes_cli.jsonl)
+returned findings, turn 13 and session.no-target instead. Run
+`"$LASER" test repro/walk.lsrk --json` for the first distinguishing
+guard. The K probe accepts the intended verdict and rejects the actual
+one. The separate suffix experiment only covers the engine. A full
+carrier comparison also needs the real iOS host described above.
