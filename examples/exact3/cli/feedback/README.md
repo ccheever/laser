@@ -38,3 +38,11 @@ append request consumes codes. Each donated diagnostic is a
 length followed by UTF-8 bytes. K maps ASCII and collapses adjacent
 duplicates, preserving order. Dispatch uses positive action codes,
 negative message sizes and zero for insufficient space.
+
+The four authoring actions use xcli_note_plan and xcli_note. A
+14-offset input tape borrows the request until the handler returns.
+A separate 16-word result borrows the caller's redaction buffers.
+The policy entry points xcli_feedback_gate and xcli_feedback_policy
+select refusal before staging and decide what happens afterward.
+A zero result is invalid. Only xcli_policy_message formats the seven
+refusal and local retention reasons.

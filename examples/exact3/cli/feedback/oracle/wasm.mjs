@@ -266,4 +266,55 @@ assert.equal(k.laser_xcli_exit_codes(0,put(0,pair),view(1,10),base),0)
 assert.equal(Number(m.readBigInt64LE(base)),10)
 assert.equal(m[start(1)+9],66)
 calls++
+for(const action of [2,3,4,5,6,7]){
+    const g=Buffer.alloc(56)
+    for(const size of [55,56]){
+        for(const disabled of [0,1]){
+            assert.equal(k.laser_xcli_note_plan(action,disabled,put(0,g.subarray(0,size)),view(1,128),base),0)
+            const n=Number(m.readBigInt64LE(base))
+            if(disabled)assert.equal(n,-1)
+            else if(size!==56||action<3||action>6)assert.equal(n,0)
+            else{
+                assert.ok(n< -2)
+                for(const cap of [0,-n-3,-n-2]){
+                    assert.equal(k.laser_xcli_note_plan(action,0,put(0,g),view(1,cap),base),0)
+                    assert.equal(Number(m.readBigInt64LE(base)),cap===-n-2?n:0)
+                    calls++
+                }
+            }
+            calls++
+        }
+        for(const [room,d,tmp] of [[15,32,32],[16,3,32],[16,32,3],[16,32,32]]){
+            const rc=k.laser_xcli_note(action,put(0,g.subarray(0,size)),put(1,'test'),0n,
+                view(2,tmp),view(3,d),view(4,room),base)
+            assert.equal(rc,0)
+            const invalid=room<16||size<56||action<3||action>6
+            assert.equal(Number(m.readBigInt64LE(base)),invalid?-2:Math.min(d,tmp)<4?-1:4)
+            calls++
+        }
+    }
+}
+for(const [s,expected] of [[Buffer.from('abcdefgh'),-1],[Buffer.from([255]),-2]]){
+    const g=Buffer.alloc(60+s.length)
+    g.writeUInt32LE(56,28)
+    g.writeUInt32LE(s.length,56)
+    s.copy(g,60)
+    const rc=k.laser_xcli_note(3,put(0,g),put(1,'a'),0n,view(2,32),view(3,2),view(4,16),base)
+    assert.equal(rc,0)
+    assert.equal(Number(m.readBigInt64LE(base)),expected)
+    calls++
+}
+for(const mode of [4,255,0xffffffff]){
+    assert.equal(k.laser_xcli_feedback_gate(mode,base),0)
+    assert.equal(m.readUInt32LE(base),0)
+    calls++
+}
+assert.equal(k.laser_xcli_feedback_policy(2,put(0,Buffer.from([255])),1,1,1,1,1n,0n,0n,base),0)
+assert.equal(m.readUInt32LE(base),0)
+calls++
+for(const id of [0,1,2,3,4,5,6,7,8,9]){
+    assert.equal(k.laser_xcli_policy_message(id,view(0,3),base),0)
+    assert.equal(m.readBigInt64LE(base),-1n)
+    calls++
+}
 console.log(calls)

@@ -173,3 +173,52 @@ The automatic sweep refused 39 of 40 changes. Two adjacent distinct
 codes of equal length check the second OR on the deduplication line.
 The first change is equivalent because the length prefix already
 participates in equality. See ../mutation-survivors.tsv.
+
+## Authoring notes
+
+The oracle compiles the four original note, need, checkpoint and
+acknowledgment handlers against the same Request and local effect
+recorders. It compares every projected field, refusal and call in
+order. The input fields stay optional, including empty strings.
+A 16-word output transfers the redaction counters, lengths and
+permitted fields. K chooses defaults and enforces the cost domain.
+The session and append stubs deliberately fail on designated calls.
+Rust retains the JSON response and success text.
+
+[First measurement](oracle/note-first.json) on 5,200 operations per process
+including request projection, redaction, typed trace recording and
+response creation. Across 15 triples the median times were 4.83 µs
+Rust and 2.63 µs K. Paired median change was -42.3% [-57.9%, -35.0%]
+with 10,000 bootstrap draws. The control was +19.9% [-6.8%, +31.3%].
+Peak bytes were 3,538,944 Rust, 3,686,400 K and 3,555,328 control.
+This excludes disk writes. Whole-session performance remains open.
+
+The first mutation sweep refused 38 of 40 changes. A checkpoint
+with an area and no summary and two reprobes of note detail errors
+caught both surviving changes. The first directed mutation runner
+also selected a nonunique expression. Naming the full copy call
+keeps that mutation local to the summary. The [53-case
+rerun](oracle/note-cost.json) used 5,300 operations per process.
+Median Rust and K times were 4.88 and 2.92 µs, a paired change of
+-39.8% [-44.0%, -29.9%]. Control was -3.7% [-7.1%, +10.9%].
+Maximum RSS in bytes was 3,588,096 Rust, 3,719,168 K and 3,571,712
+control. The small extra memory cost and the missing integrated
+comparison prevent adoption.
+
+## Send policy
+
+The native comparison compiles the original admission and prompt
+branches with the environment read intact. It supplies the four
+booleans, tier and two counts directly. It covers all four modes
+and seven automatic-send values. The only information about a
+provider is a synthetic presence bit. There is no submission.
+K selects refusal before staging, local retention, prompting or
+continuation. The host still performs the resulting operations.
+
+[Policy measurements](oracle/policy-cost.json) used 5,120 decisions
+per process with the automatic setting fixed at "11". Fifteen triples
+gave 109.6 ns Rust and 132.5 ns K. The median paired change was
++19.6% [+9.9%, +35.6%] and the control was +23.6% [-5.5%, +183.9%].
+Maximum RSS in bytes was 4,177,920 Rust, 4,128,768 K and 4,161,536
+control. The short samples and control variation warrant a longer
+integrated benchmark. The current result misses parity.

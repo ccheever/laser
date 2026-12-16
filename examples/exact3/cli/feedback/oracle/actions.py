@@ -11,7 +11,10 @@ def stage(oracle,original,output,work=None):
     if work:
         (work/'action.rs').write_text(s[a:b]+s[c:d])
         (work/'ad_action.rs').write_text(adapter)
-    else:output.write_text(s[:a]+s[b:c]+adapter+'\n'+s[d:])
+    else:
+        notes=(oracle/'adapter/notes.rs').read_text()
+        import policy
+        output.write_text(policy.stage(oracle,s[:a]+s[b:c]+adapter+'\n'+s[d:s.index('fn act_note(')]+notes+'\n'+s[s.index('fn act_audit('):]))
 
 def compare(run,w,oracle,capture=False):
     stage(oracle,run.tree/'cli/src/ops/feedback/mod.rs',None,w)

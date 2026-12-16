@@ -6,7 +6,7 @@ explanation, part of the table generator, fix and formatter controllers and part
 remains in place. No other CLI group implementation was available to
 join at the last local integration check.
 
-## December 15, 19:58 Pacific
+## December 15, 20:11 Pacific
 
 Manual, parse, fix and process have completed their source work at rung 2. The remaining groups
 have published shared types and can start independently. Catalog,
@@ -125,13 +125,24 @@ The joined dispatcher run predates the lazy flag fix. It matched
 all 200 outcomes and had 8,714 approved and 4,813 residual sites.
 The notes integration includes the revised adapter.
 
+The four authoring handlers matched Rust on 53 requests. Nine
+feedback_v2 cases passed on both binaries with the revised dispatcher
+and note handlers. All nine exercise K through the library or CLI.
+The policy comparison matched Rust on 7,168 decisions. The expanded
+suite passed 473 cases on each backend and 4,177 Wasm calls.
+Note handling improved by 39.8% in isolation. Policy was 19.6%
+slower with a noisy control. The integrated comparison for policy
+and the remaining mutation checks are pending. At 20:09 several
+new native processes stopped progressing together, including the
+Lean checker, a sanitizer test, rustfmt and two studio commands.
+
 ## File accounting
 
 | Rung | Rust files | Rust lines | Evidence |
 |---|---:|---:|---|
-| 0 | 13 | 6,894 | 4 source files and 9 Rust test files |
+| 0 | 12 | 6,008 | 4 source files and 8 Rust test files |
 | 1 | 1 | 343 | Partial build script |
-| 2 | 50 | 11,822 | Twenty-three complete sources, twelve partial sources and fifteen replayed test files |
+| 2 | 51 | 12,708 | Twenty-three complete sources, twelve partial sources and sixteen replayed test files |
 | 3 | 0 | 0 | Three existing integration failures |
 | 4 | 0 | 0 | No independent review |
 | Total | 64 | 19,059 | Each original file appears in one group |
