@@ -63,3 +63,17 @@ pub fn test_cli_admission_inputs() -> bool:
 		if i==6: job.op=8
 		if cli_forma_admission_complete(edit job:,done:,packages: b""): return false
 	return true
+
+pub fn test_cli_admission_direct_failure() -> bool:
+	facets no_gc, fuel
+	for i in 0..<4:
+		var job=cli_forma_admission(session: 71,generation: 5,app: true,overlay: false)
+		var done=CliCompletion(session: 71,generation: 5,sequence: 1,result: -1,errno: 0,mode: 0,size: 0,device: 0,inode: 0)
+		job.op=3
+		if i==1: job.op=13
+		if i==2: job.op=5
+		if i!=0: done.result=4294967296
+		let valid=cli_forma_admission_complete(edit job:,done:,packages: b"")
+		if valid!=(i==0 or i==2): return false
+		if i==0 and (job.failed!=3 or job.op!=0): return false
+	return true

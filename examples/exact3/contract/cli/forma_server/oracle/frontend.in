@@ -1,0 +1,51 @@
+from "frontend.lsrk" import CliFormaFrontend, cli_forma_frontend, cli_forma_frontend_request, cli_forma_frontend_complete, cli_forma_home
+from "shared.lsrk" import CliRequest, CliCompletion
+
+fn cli_frontend_check(verb: u32,apart,output: bool,trace: Slice[u8],code: u32,temp,fallback: bool) -> bool:
+	facets no_gc, fuel
+	var job=cli_forma_frontend(session: 71,generation: 5,verb:,explicit: apart,associated: true,file: 7,design: 9,output:)
+	if job.apart!=apart or job.flags!=0 or job.exit!=0 or job.failed!=0 or job.fallback: return false
+	for i in 0..<(trace.len/2):
+		let req=cli_forma_frontend_request(job:)
+		let op=as_u32(trace[2*i])
+		if req.op!=op or req.sequence!=i+1 or req.session!=71 or req.generation!=5 or req.handle!=verb: return false
+		if ((req.flags&64)!=0)!=output: return false
+		if op==12:
+			if ((req.flags&16)==0)!=temp: return false
+			if ((req.flags&32)!=0)!=fallback: return false
+		let status=as_i64(trace[2*i+1])-1
+		let done=CliCompletion(session: 71,generation: 5,sequence: i+1,result: status,errno: 0,mode: 0,size: 0,device: 0,inode: 0)
+		if not cli_forma_frontend_complete(edit job:,done:): return false
+	return job.op==0 and job.exit==code
+
+pub fn test_cli_frontend_guard() -> bool:
+	facets no_gc, fuel
+	let a=cli_forma_frontend(session: 1,generation: 2,verb: 1,explicit: true,associated: true,file: 5,design: 5,output: false)
+	if a.apart: return false
+	let b=cli_forma_frontend(session: 1,generation: 2,verb: 1,explicit: true,associated: false,file: 5,design: 5,output: false)
+	if not b.apart: return false
+	var paths: FixedArray[u32,3]=fixed_new()
+	paths[0]=1
+	paths[1]=7
+	paths[2]=1
+	if cli_forma_home(regular: b"\x00\x01\x01",canonical: paths.as_slice(),target: 1)!=2: return false
+	if cli_forma_home(regular: b"\x01\x01\x01",canonical: paths.as_slice(),target: 1)!=0: return false
+	if cli_forma_home(regular: b"\x01\x01\x01",canonical: paths.as_slice(),target: 9)!=-1: return false
+	if cli_forma_home(regular: b"",canonical: paths.as_slice(),target: 9)!=-2: return false
+	for i in 0..<8:
+		var job=a
+		var done=CliCompletion(session: 1,generation: 2,sequence: 1,result: 0,errno: 0,mode: 0,size: 0,device: 0,inode: 0)
+		if i==0: done.session=3
+		if i==1: done.generation=3
+		if i==2: done.sequence=3
+		if i==3: job.op=0
+		if i==4:
+			job.sequence=4294967295
+			done.sequence=4294967295
+		if i==5: done.result=16
+		if i==6: done.result=-1
+		if i==7:
+			job.op=15
+			done.result=3
+		if cli_forma_frontend_complete(edit job:,done:): return false
+	return true
