@@ -39,6 +39,24 @@ now give the following results.
 
 ### Repository gate on 3214567e
 
+The joined build change passed all seven budget categories. The
+60-second wrapper deadline expired during the cap tests. The remaining
+checks inherited the expired deadline.
+
+```text
+caps tests: spawnSync /opt/homebrew/Cellar/node@24/24.21.0_1/bin/node ETIMEDOUT
+issues: spawnSync /opt/homebrew/Cellar/node@24/24.21.0_1/bin/node ETIMEDOUT
+LLP references and metadata: spawnSync python3 ETIMEDOUT
+Gate exceeded its 60-second budget.
+4 check(s) failed in 60.15s.
+```
+
+Each component passed when run directly. Seven budget categories
+took 41.85 seconds, 22 cap tests took 86.63 seconds and issue
+formatting took 0.34 seconds. Reference validation took 159.69 seconds
+for 337 LLP documents and 2,371 references across 66,365 files.
+It reported zero errors and zero unchecked references.
+
 The borrowed edge run passed budgets, all 22 cap tests and issue
 formatting inside the wrapper. Reference validation exceeded the
 shared limit.
@@ -573,6 +591,15 @@ The brief forbids independent review. Astra 6.3, Fable and Neon remain
 open and there is no rung 4 claim.
 
 ## Resolved build friction
+
+The fleet ran `./check.sh build` on aa4e82d684f and received
+`usage: ./check.sh [bench]`. The new entry point in [check.sh](check.sh)
+dispatches before the Rust environment checks. It calls the same
+[joined build](oracle/groups.py) as the full check. The previous
+join included the arena operations but left the four owner declarations
+to the individual binding builds. Both targets now compile the owner
+declarations with their operations. The separate native binding
+checks remain in the full run.
 
 The first Rust oracle link reported "Unknown attribute kind (105)".
 Using the pin's thin LTO and one code generation unit resolved that.

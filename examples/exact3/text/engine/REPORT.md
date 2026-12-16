@@ -104,7 +104,10 @@ Pilot. Replaying the same vectors in more modes adds tests only.
 | Total | 18,362 | 618 | 393 | 275 |
 
 The [build command](README.md#reproducing-the-combined-check)
-includes all four owner declarations in the same program. The
+includes all four owner declarations in the same program. A
+[clean checkout](research.md#joined-production-build-on-3214567e)
+of the crate at aa4e82d684f with only dc6c57eaec applied built both
+targets in 17.74 seconds with no Rust tools or tests. The
 joined build has 1,430 symbols on both targets. Lean approved
 1,496 sites and retained 943 runtime checks per target. There were
 zero counterexamples. All 78 frozen records crossed sibling calls
@@ -155,8 +158,8 @@ small loans with virtual positions above 4 GiB.
 
 The [repository checks](BLOCKERS.md#repository-gate-on-3214567e)
 passed individually, including all 22 cap tests and 2,371 references
-across 337 LLP documents. The wrapper timed out in reference validation
-at 60.01 seconds. The blocker log also preserves earlier timeouts.
+across 337 LLP documents. The wrapper expired during the cap tests
+at 60.15 seconds. The blocker log also preserves earlier timeouts.
 
 ## Cost and blockers
 

@@ -1654,3 +1654,43 @@ invalidated reuse. The [input manifest](sample-inputs.json) keeps
 the original inline launcher hash for provenance and verifies the
 unchanged replay function. The new edge row includes both script
 hashes and the exact vector, test unit, source, vendor and pin data.
+
+## Joined production build on 3214567e
+
+The fleet's invocation of `./check.sh build` on aa4e82d684f reached
+the bench usage error before compilation. The [entry point](check.sh)
+now calls the [joined builder](oracle/groups.py) before any Rust
+workspace setup. The full check and the sibling check use that same
+builder. The owner methods used to appear only in the separate native
+binding builds. All four declarations compile in the production unit
+on both targets. Their addition accounts for 43 more approvals and
+one more runtime check on this lane. The individual binding checks
+still exercise storage and destruction.
+
+I applied only dc6c57eaec to aa4e82d684f in a clean sparse clone
+containing this crate. The clone had no other Exact3 directories or
+Rust checkout. I also built the lane tree, which adds flow/inline.lsrk
+and flow/edges.lsrk. Both runs started with empty compiler caches,
+no lane or Rust tree variables and a guard on the command path. It
+refused Cargo, rustc and any Laser command other than verification
+or building joined.lsrk with Lean. Both logs contain exactly one
+verify and one release build per target. Clang produced an arm64
+object. The Wasm output had the WebAssembly version 1 header.
+
+| Tree | Production K files | Engine declarations | Joined symbols | Approved / checked per target | Wall seconds |
+|---|---:|---:|---:|---:|---:|
+| aa4e82d684f plus build fix | 64 | 458 | 1,423 | 1,487 / 935 | 17.74 |
+| Lane at dc6c57eaec | 66 | 465 | 1,430 | 1,496 / 943 | 20.17 |
+
+The file count excludes vendors and test sources. Every top-level
+engine declaration occurred once in its joined source, with no
+test functions. The [sibling evidence](shared/evidence.json) gives
+the lane digest and counts. These are individual build observations
+under load. They establish no execution speed or adoption claim.
+
+In disposable copies, removing a scanner owner file, a shared visitor
+module or the item owner entry in flow/native.txt each stopped the
+build before invoking Laser. A forced process exit of 73 on each
+target's build propagated with its diagnostic. The native failure
+prevented the Wasm invocation. No K implementation or vector changed,
+so no new mutation sample was taken.
