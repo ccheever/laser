@@ -43,8 +43,10 @@ job can supply its live tables.
 | [Out of flow](vendor/layout/api/shared/grid_flow.lsrk) | Loan one slot to one frame, read both optional fields and return to the original node. Keep the loan alive when the 17-word projection is too short. |
 | [Tree and scan](vendor/layout/api/shared/grid_tree.lsrk) | Keep the packed tree identity, generation and mutation turn. la_grid_tree_step handles one edge or page using the frame's walk and nine scan words. Refuse stale loans and resume after growth. |
 
-The [capture](oracle/job-loans.json) covers 14 API tests and a retained
-walk started by grid's selector. The live solver still receives a Rust
+The [capture](oracle/job-loans.json) covers 14 API tests, a retained
+walk started by grid's selector and [both grid factories](oracle/provider_turns.lsrk)
+on the API frame stack. The [binding notes](EXPORTS.md) describe the
+remaining provider request. The live solver still receives a Rust
 layout job and a dynamic LayoutTree. It needs access to that job's
 actual storage and release queue before these isolated operations can
 replace the host calls. Copying the tables would change identity and

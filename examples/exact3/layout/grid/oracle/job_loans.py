@@ -4,6 +4,7 @@ import os
 import re
 from pathlib import Path
 
+from groups import local_helpers
 from seams import digest, once
 
 api = Path('vendor/layout/api')
@@ -50,8 +51,18 @@ def source():
         select('tree/admission', 'la_tree_classify', 'la_tree_classify_stored'),
         select('tree/fields', 'la_tree_copy_text'),
     ]
+    # The list owner's private empty placement and the API's public
+    # empty frame answer have the same name. Match the upstream join.
+    parts = [re.sub(r'\bla_child_empty\b', 'la_list_empty_placement', t) for t in parts]
     parts.extend(read('shared/grid_' + key) for key in groups)
     tests = [read('shared/grid_' + key + '_tests') for key in groups]
+    # Only the test entries cross the Wasm boundary. Retain the stack
+    # and its arena inside each call, as in the production owner join.
+    parts.extend([read('core/budget'), local_helpers(read('shared/frames')),
+                  local_helpers(read('shared/solvers').split('\n', 1)[1])])
+    for path in map(Path, ('shared.lsrk','frame/step.lsrk','frame/control.lsrk','oracle/provider_turns.lsrk')):
+        files[str(path)] = digest(path.read_text())
+        parts.append(path.read_text())
     walk = Path('shared/walk.lsrk')
     files[str(walk)] = digest(walk.read_text())
     parts.append(walk.read_text())
@@ -77,6 +88,7 @@ faults = {
                        'if false: return false'),
     'flow_options': (r'value.has_static_rect=\(i&1\)!=0', 'value.has_static_rect=false'),
     'tree_borrow': (r'if i==0: m\[33\]=9', 'if i==0: m[33]=0x100000009'),
+    'provider_turn': (r'let cold=gd_frame_allows_cold_inline_dispatch\(\)!=0', 'let cold=false'),
     'tree_selector': (r'gd_child_walk\(0\)', 'gd_child_walk(1)'),
 }
 
@@ -100,7 +112,7 @@ def verify(run, laser, work, evidence, save=True):
     src = work / 'loans.lsrk'
     src.write_text(text)
     data = json.loads(run(laser, 'test', src, '--json'))
-    assert data['passed'] == len(cases) == 15
+    assert data['passed'] == len(cases) == 16
     assert set(data['arms']) == {'native-o3', 'native-asan-ubsan', 'pilot'}
     assert sorted(t['name'] for t in data['entries'][0]['tests']) == sorted(cases)
     src.write_text(text.replace('pub fn test_la_grid_', '@export_abi\npub fn test_gd_job_'))
@@ -137,7 +149,7 @@ def audit(data):
     assert loans['sources'] == files and loans['sha256'] == digest(text)
     assert loans['controls_sha256'] == digest(controls(text))
     assert loans['tests'] == re.findall(r'^pub fn (test_la_grid_\w+)\(', text, re.M)
-    assert loans['wasm'] == len(loans['tests']) == 15
+    assert loans['wasm'] == len(loans['tests']) == 16
     assert set(loans['arms']) == {'native-o3', 'native-asan-ubsan', 'pilot'}
     assert loans['refused'] == sorted('test_la_grid_' + k for k in faults)
     print('Layout API loan tests per arm including Wasm', loans['wasm'], 'controls', len(faults))

@@ -881,3 +881,11 @@ space interner, graph slots and projection to the next call.
 Use grid_tree.lsrk only on a matching packed tree and retain its turn.
 Use grid_fragments.lsrk on the original graph queue. Do not exchange
 placement coverage for a copied map.
+
+### frame and the layout API
+
+Use the [provider case](oracle/provider_turns.lsrk) for both factory
+modes and [EXPORTS.md](EXPORTS.md) for the cold and step binding.
+It checks the open call and cancellation on the API stack. The
+caller must still supply its real storage to perform the initialize
+action. No new frame record or solver index is needed.

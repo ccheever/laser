@@ -51,10 +51,18 @@
       "vendor/layout/api/shared/grid_fragments_tests.lsrk": "d5a734af47b2a7ad0ca4a4daa991259123784c5b58fe497191749a78713a7e23",
       "vendor/layout/api/shared/grid_flow_tests.lsrk": "286b4cbad56e0a6e33233e202bd09035da50035fc29be159ebbfc8978b4297ae",
       "vendor/layout/api/shared/grid_tree_tests.lsrk": "6c04d0926c3b874740a245409f56e4df853dceeaf1a46eb084b2e9493cd409dc",
+      "vendor/layout/api/core/budget.lsrk": "4128efb0abd3af57fa3d2d52a70f7e3981fba06f38188b71d03c73b4624bc72e",
+      "vendor/layout/api/shared/frames.lsrk": "f753d170926e7aed057e73840e04018333c7a3ddacb723481032357367c56569",
+      "vendor/layout/api/shared/solvers.lsrk": "fcbd91fa9207722a25f847e5f70c181c6e12d273672860a3b6dea0e863682182",
+      "shared.lsrk": "2418181e227169eeb6c65b91754d896c1c0091a614f39d72a6ab599c8c29a25c",
+      "frame/step.lsrk": "7f49bcf77e08f6f2616cf57ffd01e247ee0ce240d6b779609d4c6a85c87ad136",
+      "frame/control.lsrk": "32db6503fe608f198251749a603cb1b55b9dc26ae3897017543b09e28f0c8f84",
+      "oracle/provider_turns.lsrk": "f2290a8292327f88d1193c201ddb44ff91be0de8107ed0cead62a6d4df02bacc",
       "shared/walk.lsrk": "4cae450219969a279338fc70502ee2a019a17d979f2b75ebcc414aef858aeb06"
     },
-    "sha256": "c943389bd72c365abab44062e7c55505a7ee4e47a5efdf7404f935c0b4f9489f",
+    "sha256": "bcba020fd5ecebd6a142209437a7ffbf57d48b5a2a221fd12d2f3537e45bab1f",
     "tests": [
+      "test_la_grid_provider_turn",
       "test_la_grid_child_reuse",
       "test_la_grid_child_guards",
       "test_la_grid_child_cross_job",
@@ -76,16 +84,17 @@
       "native-asan-ubsan",
       "pilot"
     ],
-    "wasm": 15,
+    "wasm": 16,
     "refused": [
       "test_la_grid_checkpoint_replaced",
       "test_la_grid_child_reuse",
       "test_la_grid_flow_options",
       "test_la_grid_fragment_retry",
+      "test_la_grid_provider_turn",
       "test_la_grid_question_yield",
       "test_la_grid_tree_borrow",
       "test_la_grid_tree_selector"
     ],
-    "controls_sha256": "298d21b5f5361f01aae8aca4ca2ffe5eede8b8eabb1a133ac9b9069f61f64d73"
+    "controls_sha256": "5b1063a4e93596d848ec07e5a7e47f6a0f62dc6784cfeaff0f982076868e7366"
   }
 }

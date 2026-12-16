@@ -77,6 +77,24 @@ queue order, storage plan, publication and release decisions. The
 adapter is substantial. [Scaffolding counts](README.md) exclude it from
 ported K. No crate-wide independent review or adoption is claimed.
 
+## Layout job calls after aa4e82d684
+
+The six [layout API modules](NEEDS.md) now provide all seven requested
+operations. I copied 29 files from the API without changing their
+contents, including its frame and solver modules. The [job check](oracle/job-loans.json)
+joins them with the original grid and layout declarations. The 14
+upstream cases, a two-page child walk and a grid frame case passed
+on optimized native, sanitized native, Pilot and Wasm. Eight seeded
+faults failed their specific tests on all three native and Pilot arms.
+These 16 checks are additional to the 4,205 in the combined capture.
+
+The [frame case](oracle/provider_turns.lsrk) uses both constructors
+and a real API call ticket. It tests cold eligibility, a zero-credit
+yield, a charged resumption and a stale reply after cancellation.
+It stops at the initialize action. The full provider still needs the
+caller's actual storage for the resulting work. The integrated
+grid and block runs use the typed Rust job carrier.
+
 ## Verification
 
 The [combined check](evidence.json) ran from a clean archive of
@@ -86,6 +104,14 @@ records the same tree and tool hashes. All 466 group files retained
 their contents and modification times. The lead records a separate
 [geometry result](oracle/geometry-run.json). Each group keeps its own
 standalone evidence.
+
+I repeated the combined check in an archive of 3893bac253 with two
+group workers. The fresh audit passed. The joined result, provider
+hashes, geometry capture and name stress data matched the committed
+capture. Only the placement fixture duration and temporary command
+paths changed. The archive and the source checkout each kept all 466
+group files unchanged. The additional job checks landed during this
+run. They passed separately and in the updated Rust-free build.
 
 The individual interface captures remain on 335a4d45. The
 [post-merge run](oracle/seam-runs/adopted.json) and the combined
@@ -136,6 +162,13 @@ Running the reference validator alone passed with 337 LLP documents,
 group checks finished, the unchanged `npm run check` passed in
 34.27 seconds. Its reference scan counted 60,879 files, 337 LLP
 documents, 2,305 references and zero errors or unchecked references.
+
+During the repeat, two attempts timed out in the caps tests. The
+issue and reference checks also reported ETIMEDOUT. A third reached
+the reference scan and timed out there. The standalone scan passed.
+The unchanged gate then passed in 47.88 seconds with all 22 validation
+cases, issue format and 2,371 references across 337 LLP documents.
+It reported zero errors and zero unchecked references.
 
 Each of the optimized native, sanitizer and Pilot runs passed 4,205
 tests. All 585 fixed mutations were rejected. Wasm counts describe

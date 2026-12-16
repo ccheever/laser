@@ -2260,3 +2260,49 @@ errors, traps and missing calls do not earn credit for that diagnostic.
 can be counted. One witness per function demonstrates that dependency
 on the selected path. The replay and stock tests still supply broader
 inputs and the owner checks still cover retirement and poisoned drafts.
+
+## Job interface check after aa4e82d684
+
+[observed] The API published all seven requested operations across six
+modules. The [join](oracle/job_loans.py) tests its originals with the
+frozen layout schema and the grid schema. The [capture](oracle/job-loans.json)
+records every file hash. The producer's current shared file appends
+LaAcceptedRoot. None of these operations needs that record. The
+existing vendored files stayed unchanged. All 29 new vendor files
+match their source bytes. Three have an extra blank line at EOF.
+
+[observed] The first child selector call supplied the edited walk
+before its index and generation. The compiler required the edit at
+the declared argument position. Starting the producer's two-page
+walk with gd_child_begin then passed. Switching it to the measured
+walk broke the expected text scan. Withholding a child replacement,
+truncating a checkpoint, omitting a cancellation or retirement,
+discarding an option flag and reusing a stale version each failed
+its own control.
+
+[observed] Both the list and frame code define la_child_empty. The
+first join failed with LSR0102 and mismatched LaPlacedChild and
+LaChildResult values. Following the API's own scratch rename fixes
+the collision. The first frame loop also reported LSR1005. One
+helper per mode kept both arenas local. A budget of one byte made
+the first push fail for both factories on every arm. Using the same
+arena_new(0) as the API frame tests allowed both to run. Wasm first
+refused a public la_frame_push because the arena would cross the
+call boundary. The temporary join now keeps frame and solver helpers
+private. Each Wasm test creates and retires its own state.
+
+[observed] The [provider case](oracle/provider_turns.lsrk) checks the
+API stack with both factory modes. It exercises cold eligibility and
+denial, exhaustion without a debit, a new ticket with one credit and
+a reply refused after unwind. Forcing the opt-in to false failed the
+case. All 16 tests passed on native, sanitized native, Pilot and Wasm.
+All eight controls returned false on the three test arms. The
+[separate arithmetic finding](oracle/arithmetic.json) remains open.
+
+[inferred] The layout API can own the ticket and the provider can
+own an indexed continuation. These tests establish that interface
+through the first charged action. A live solver still needs to apply
+the action to the same tree, interner, child store and graph queue as
+its caller. The current integration keeps those calls on the Rust
+job. The checks added no production work to the measured solver.
+The previous timing and memory comparisons still describe that build.
