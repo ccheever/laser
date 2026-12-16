@@ -78,6 +78,26 @@ fn deep_row(d: usize, leaf: u32, list: bool) -> Value {
 }
 
 fn audit_edges() {
+    // Direct application is public too. A missing key never reuses a row.
+    for key in [Value::Bool(true), Value::Unit, Value::some(Value::str("k"))] {
+        fixture(0, |_, _, mut s| {
+            send(&mut s, OriginAnswer::Opened(Ok(head(0))));
+            for read in 1..=2 {
+                if read == 2 {
+                    s.force_demand_read();
+                }
+                let row = Value::record(vec![key.clone(), Value::Number(1.)]);
+                let answer = OriginAnswer::Window {
+                    read,
+                    rows: Ok((head(0), vec![row])),
+                };
+                assert!(s.fits(&answer).is_err());
+                s.apply_answer_pure(answer, true);
+            }
+            let c = s.counts();
+            assert_eq!((c.entering, c.changed, c.leaving), (2, 0, 0));
+        });
+    }
     fixture(0, |_, _, mut s| {
         assert_eq!(s.window_slot(), SlotsId(0));
         s.owe(vec![]);

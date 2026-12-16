@@ -882,3 +882,24 @@ fn os_contract_needle(edit h:Arena[u32]) -> u32:
 	if plan_collection_text(data:,name:,want:b"notes?"): return 5
 	if not plan_collection_text(data:,name:,want:data.tail(1).take(5)): return 6
 	return 0
+
+// A caller applying a window without admission can supply unkeyed rows.
+// Each such row enters anew. None can count as a leaving keyed row.
+fn os_contract_unkeyed(edit h:Arena[u32]) -> u32:
+	let head=os_head(edit h:,seq:0,op:0)
+	let rows=os_vec(edit h:,tag:0)
+	let flag=os_bool(edit h:,b:true)
+	let number=os_number(edit h:,bits:f64_to_bits(1.0))
+	let row=os_vec(edit h:,tag:4)
+	let _=os_add(edit h:,v:row,x:flag)
+	let _=os_add(edit h:,v:row,x:number)
+	let _=os_add(edit h:,v:rows,x:row)
+	let _=os_sample_row(edit h:,v:rows,k:b"key",title:b"T")
+	for i in 0..<2:
+		let next=os_based(edit h:,head:,rows:)
+		h[OS_BASE]=next
+	if h[OS_ENTER]!=3 or h[OS_LEAVE]!=0 or h[OS_CHANGE]!=0: return 1
+	h[rows]=0
+	let _=os_based(edit h:,head:,rows:)
+	if h[OS_LEAVE]!=1: return 2
+	return 0
