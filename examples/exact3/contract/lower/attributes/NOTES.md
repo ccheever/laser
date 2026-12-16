@@ -24,8 +24,10 @@ for the whole body. Allocate fresh labels per request, and keep source
 and string IDs live through resolution. K provides the pattern and
 binding instruction sequence. See pattern_adapter.rs for opcode replay.
 
-At 03cc742837 the parent assembles 553 files. The reviewed color
-aliases now cover the controls snapshot. The route copies named
+With 03cc742837 merged, the parent assembles 553 files.
+The reviewed color aliases now cover the controls snapshot. Lean
+verified the combined source at baa3b792b2 with 31,833 of 50,111
+sites certified. The route copies named
 in SILENT-FINDINGS remain outside this group.
 
 For routes the job must expose expand_path(args, span, scope, shapes)
@@ -108,3 +110,13 @@ The shared typed service accepts a checked occurrence with its
 type and builder identity. The missing producer is the live scoped
 visitor that supplies those inputs across elements, handlers, arm
 sites and navigation. The shared storage itself is available.
+
+For cl_facts_coercion the caller needs CtCheckedExpr entries and
+the expected type ID from the same CtFileLease and type table as
+the resolved visit and scope. Raw Ty discriminants and diagnostic
+display ranges do not identify checked entries. The arity failure
+path may infer arguments solely to render the error. Keep it
+separate from coercion of a successfully resolved argument.
+Provide the current ClScopeWalk frame including action depth on
+element, handler and path callbacks. Passing only the final Rust
+Scope lookup loses the sequence of pushes and pops.
