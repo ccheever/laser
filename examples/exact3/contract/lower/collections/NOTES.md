@@ -43,6 +43,9 @@ the ordinary plan, runs the external callback and installs the
 returned fields in the typed object. The shared job alone does not
 supply the checked expressions, caller implementation, error
 arguments for other lowering diagnostics or the live builder.
+Please also lend the table, field and code labels for nested Plan
+errors. The adapter opens admitted GUI bytes and currently passes
+empty labels to plan_collection_display.
 
 ### Published diagnostics at 2eb275736a
 
@@ -245,8 +248,12 @@ python3 -B oracle/parent.py "$work"
 ```
 
 At 6af607bf61 the production join took 723 source paths, including
-all 22 from collections. Lean approved 45,539 of 73,919 sites. This verifies the
-combined library build. The integrated tests use the group overlay.
+all 22 from collections. Lean approved 45,539 of 73,919 sites. With the five shared-service
+tests appended, the combined Wasm module passed all five and Lean
+approved 45,792 of 74,371 sites. Reproduce with
+`python3 -B oracle/parent_wasm.py "$work" "$BUILD"` where BUILD is
+the directory printed by the group check. The integrated Cargo tests
+use the group overlay.
 
 The scratch installer exposes the raw lexical frames in contract-types,
 adds the lowering generation to Lowerer and exposes the Asm append

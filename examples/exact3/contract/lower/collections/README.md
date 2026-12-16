@@ -169,7 +169,10 @@ evidence.json it also provides a copy for the parent driver.
   with the reference, including diagnostics and spans. Only
   the 22 production files listed in sources.txt go to the parent.
   Stage the kernel sibling and Plan operations using the parent helper
-  described in [NOTES.md](NOTES.md).
+  described in [NOTES.md](NOTES.md). With its output in PARENT and the
+  main check in BUILD, run
+  `python3 -B oracle/parent_wasm.py "$PARENT" "$BUILD"` to replay
+  the five shared-service tests on the combined WebAssembly join.
 
 The seeded input check covers reach lengths, GraphQL root names, served
 fetches, field pointers, duplicate declarations, draft cache operations
@@ -230,7 +233,7 @@ later refusals.
 The 22 production K files total 2,597 physical lines. The adapter,
 including its installer, wrapper, work replay and binding audits,
 contains 3,399 lines. Other oracle programs and check scripts total
-5,289 lines including 2,168 in the K tests. The reproducers add
+5,313 lines including 2,168 in the K tests. The reproducers add
 71 lines. Counts exclude data, generated bindings, reports and unchanged
 vendor files. The hosted pre-lowering dependencies under oracle/vendor
 add 9,300 lines of upstream K and 1,411 lines of upstream scaffolding.

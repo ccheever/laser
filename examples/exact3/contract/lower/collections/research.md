@@ -28,8 +28,8 @@ In the test build the harness passes the six-word slice instead of
 the empty slice and returns its contents in the job work arena.
 The underlying writer and all admission decisions are unchanged.
 The account tests read the actual visits and encodes via the scratch
-WriteSites and AccountFrameWork projections. The three original
-success fixtures also ran with a byte-identical published Plan module.
+WriteSites and AccountFrameWork projections. The success and zero-pitch
+refusal fixtures also ran with a byte-identical published Plan module.
 The parent consumes the owner's original production implementation.
 
 The first focused envelope failed LSR0109 on the field order in
@@ -41,6 +41,24 @@ into three helpers restored the checked native and parity builds.
 The first parent join rejected base_compare because one definition
 carried an ABI annotation. The hook strips that annotation for the
 comparison as the lead does, retaining the original exported body.
+
+The standalone multi-module parity link then reported a duplicate
+laser_cl_put. The production static archive and combined parent had
+both built, but linking the parity executable pulled in both the
+diagnostic helper and the group append implementation. Qualifying
+the helper in the staged sibling and its importer fixed the link.
+The checked-in shared code and the parent's single definition stay
+unchanged.
+
+Receipt 0 is both a valid first result and the ABI default. Skipping
+the named-write operation was invisible to the account work and
+named-add tests when they asked for the first write and first name.
+The explicit subject-13 witness detects both bypass and replacement.
+As a second check I selected an actual nonzero write from the unmodified
+named_result_and_collection_status_read_their_own_slots test. Both
+CL_ABI_SKIP and CL_ABI_REPLACE set to cl_col_job_named failed that
+case. The same two checks for cl_col_job_draft failed the unmodified
+a_set_of_some_fields_builds_one_draft_per_field_set case.
 
 ## Rerunning the audit on 3214567e
 
