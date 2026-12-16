@@ -152,7 +152,7 @@ while read -r file; do
 done < sources.txt
 ```
 
-Follow the sample with `python3 -B oracle/refused.py`. This extra
+The default check also runs `python3 -B oracle/refused.py`. This extra
 test forces the first occurrence append to fail in a scratch copy of
 the shared service. Both callers must reject, including an empty
 write. Removing either caller's parent check must fail its own test.
@@ -167,7 +167,7 @@ and private tests. The ordinary parity test includes the whole join.
 The thirteen production K files total 1,897 physical lines. The adapter,
 including its installer, wrapper, work replay and binding audits,
 contains 2,489 lines. The remaining oracle programs and check scripts
-total 3,500 lines including 1,543 in the K tests. The reproducers add
+total 3,504 lines including 1,543 in the K tests. The reproducers add
 75 lines. Counts exclude data, generated bindings, reports and unchanged
 vendor files. Only production K counts toward the port. The four Rust
 integration files and the original work test module run from the reference tree.
