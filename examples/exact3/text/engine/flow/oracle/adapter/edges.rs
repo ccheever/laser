@@ -47,4 +47,3 @@
         self.edge_query(self.byte(left), self.byte(right),
                         self.style(left), self.style(right), 2).answer != 0
     }
-

@@ -15,7 +15,7 @@ def stage(engine):
          + s[s.index("    pub(crate) fn push_raw("):s.index("    /// Builds the O(1)")]
          + s[s.index("    #[inline(always)]\n    pub fn source_start("):s.index("    #[inline(always)]\n    pub fn style(")]
          + s[s.index("    /// Looks up the rare"):s.index("    pub(crate) fn edges_at(")]
-         + (adapter / "edges.rs").read_text()
+         + (adapter / "edges.rs").read_text() + "\n"
          + s[s.index("    #[inline]\n    pub fn byte(&self"):])
     assert s.endswith(tests)
     items.write_text(s)
