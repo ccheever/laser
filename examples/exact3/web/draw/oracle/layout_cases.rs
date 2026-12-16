@@ -269,6 +269,19 @@ pub fn differences() {
         r#"{"version":3,"args":[1,{"Scalar":"Number"}]}"#,
         r#"{"version":3,"args":[{"Scalar":"Number"},[]]}"#,
         r#"{"version":3,"args":[{"Scalar":1}],"version":3}"#,
+        // signature.lsrk:40 and :205: whitespace before a stray byte after
+        // an enum, and bytes after the legacy array form.
+        "{\"version\":3,\"args\":[{\"Scalar\":\"Number\" x}]}",
+        "{\"version\":3,\"args\":[{\"Scalar\":\"Number\"\t\n\r x}]}",
+        "{\"version\":3,\"args\":[{\"Scalar\":\"Number\"\n}]}",
+        r#"[3,[]] x"#,
+        r#"[3,[]]]"#,
+        r#"[3,[{"Scalar":"Number"}]] 1"#,
+        r#"[3,[],4]"#,
+        r#"[3,[],{"a":1}]"#,
+        r#"[3,[],]"#,
+        r#"[3,[] 4]"#,
+        r#"[3,[]]  "#,
     ] {
         probes.push(raw.to_string());
     }

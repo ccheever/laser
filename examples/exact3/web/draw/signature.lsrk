@@ -202,7 +202,14 @@ fn web_draw_decode(s: Slice[u8],edit state: Slice[u32],edit buf: Arena[u8],edit 
 	if top==1:
 		if not web_draw_version(s:,edit state:,edit version:): return false
 		if not web_draw_read_args(s:,edit state:,edit buf:): return false
-		return base_pull(s:,edit state:)==2 and base_pull(s:,edit state:)==0
+		if base_pull(s:,edit state:)==2: return base_pull(s:,edit state:)==0
+		// serde_json's end_seq: anything but `]` or a trailing comma after
+		// the second element is trailing characters at its first byte.
+		if state[7]==0:
+			state[0]=state[3]+1
+			state[7]=33
+		if state[7]==21: state[7]=33
+		return false
 	if top!=3: return web_draw_wrong(edit state:,tag: top,expected: 0)
 	var seen=false
 	var args=false
