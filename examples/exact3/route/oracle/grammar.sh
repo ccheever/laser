@@ -1,0 +1,5 @@
+source "$(dirname "$0")/env.sh"
+"$CC" -O3 -ffp-contract=off -c "$S/native/route.c" -o "$S/grammar.o"
+"$AR" rcsD "$S/libgrammar.a" "$S/grammar.o"
+route_oracle --cfg route_grammar "$PWD/oracle/grammar.rs" -L "native=$S" -l static=grammar -o "$S/grammar"
+"$S/grammar" "${1:-1000000}"

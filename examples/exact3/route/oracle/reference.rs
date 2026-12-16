@@ -181,7 +181,7 @@ fn reference(q: &V) -> V {
         _ => panic!("{q}"),
     }
 }
-#[cfg(not(route_bench))]
+#[cfg(not(any(route_bench,route_grammar)))]
 fn main() {
     for line in io::stdin().lock().lines() {
         let request: V = serde_json::from_str(&line.unwrap()).unwrap();

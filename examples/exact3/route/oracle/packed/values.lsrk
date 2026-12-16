@@ -533,7 +533,7 @@ fn rtParse(src: Slice[u8], edit h: Slice[u8]) -> u32:
     var v: u32=0
     done=true
     if c==91 or c==123:
-      if depth>=128: return 0
+      if depth>=127: return 0
       var kind=RT_MAP
       if c==91: kind=RT_LIST
       v=rtNew(kind: kind, edit h: h)

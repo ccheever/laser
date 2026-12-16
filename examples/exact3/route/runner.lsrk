@@ -46,7 +46,11 @@ fn rtExecute(t, req, op, a: u32, checked: bool, edit h: Slice[u32]) -> u32:
   facets no_gc, fuel
   if rtIs(a: op, s: b"tab_refs", h: h): return rtNameRefs(t: t, tabs: true, edit h: h)
   if rtIs(a: op, s: b"name_refs", h: h): return rtNameRefs(t: t, tabs: false, edit h: h)
-  if rtIs(a: op, s: b"lookup", h: h): return rtOptional(i: rtResolve(t: t, url: rtCanonical(a: a, edit h: h), fallback: false, edit h: h), edit h: h)
+  if rtIs(a: op, s: b"lookup", h: h):
+    // A direct request has no published trie. Reuse an existing one on route_again.
+    if rtAt(a: t, i: 8, h: h)==0:
+      let indexed=rtIndex(t: t, launch: false, edit h: h)
+    return rtOptional(i: rtResolve(t: t, url: rtCanonical(a: a, edit h: h), fallback: false, edit h: h), edit h: h)
   if rtIs(a: op, s: b"publish", h: h):
     h[6]=t
     return rtOptional(i: rtAt(a: t, i: 7, h: h), edit h: h)
