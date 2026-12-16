@@ -312,7 +312,8 @@ def exercise(tmp, labels, guarded):
     assert stock.stdout == adapted.stdout, "payload first difference " + next(
         f"stock {x[:300]} adapted {y[:300]}" for x, y in zip(stock.stdout.splitlines() + [""], adapted.stdout.splitlines() + [""]) if x != y)
     for entry in ("la_canonicalize_fragment_tree", "la_canonical_tree_to_bytes", "la_interim_reuse",
-                  "la_interim_job_drop", "la_scene_poll", "la_scene_job"):
+                  "la_interim_job_drop", "la_scene_poll", "la_scene_job/1", "la_scene_job/2",
+                  "la_scene_patch_table", "la_apply_receipt"):
         assert entry in hits(adapted), ("payload", entry)
     comparisons["payload"] = dict(lines=[l.split(" ", 1)[0] for l in stock.stdout.splitlines()],
                                   sha256=hashlib.sha256(stock.stdout.encode()).hexdigest())
