@@ -56,7 +56,7 @@ def inventory():
         raise FileNotFoundError(snapshots)
 
 def mutations():
-    import sweep
+    import modules as sweep
     report=sweep.run(group,work,staged,False)
     keys=('file','line','was','became')
     def key(r):
@@ -118,7 +118,7 @@ def integration():
           '-p','exact-game-2d','--','--test-threads=2')
     stock=run(*test,cwd=rust/'game',label='stock.log')
     tree, digest = overlay.prepare(run, work, rust, target, laser, trace=True)
-    os.environ['CARGO_TARGET_DIR'] = str(work/'adapter-target')
+    os.environ['CARGO_TARGET_DIR'] = os.getenv('RC_PRODUCER_TARGET',str(work/'adapter-target'))
     print('Running render-core and 2d in',tree,flush=True)
     log = run(*test,cwd=tree/'game',label='adapter.log')
     expected,actual=compare.outcomes(stock),compare.outcomes(log)
@@ -160,7 +160,7 @@ def integration():
                 refused_replacements=sorted(bypass.replacements))
 
 if mode == "sweep":
-    import sweep
+    import modules as sweep
     print(sweep.run(group,work,staged,True))
     sys.exit(0)
 if mode=='check':

@@ -37,3 +37,5 @@ restart	if not world_read: return 3	if not world_read: return 0
 users	if freeing and users!=0	if freeing and users==0
 look	if look!=wanted: return 0	if look==wanted: return 0
 length	return len!=0 and stride!=0	return len!=0 or stride!=0
+subscription	row.counted=1	row.counted=0
+subscribe	row.install=1	row.install=0

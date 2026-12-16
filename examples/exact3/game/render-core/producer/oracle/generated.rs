@@ -54,5 +54,33 @@ fn main() {
         assert_eq!(&out[..n], want.as_bytes(), "{case} {src:?}");
         count += 1;
     }
-    println!("{{\"splice\":{count},\"inserted\":{matched}}}");
+    let floats=float_inputs();
+    println!("{{\"phase_and_bias\":{floats},\"splice\":{count},\"inserted\":{matched}}}");
+}
+
+// Preserve the raw depth-bias payload even for NaNs. Time converts phase
+// to an integer, so compare the complete wire representation.
+fn float_inputs() -> usize {
+    let mut cases=0;
+    let mut state=0x9823acd1u32;
+    for i in 0..4096 {
+        state=state.wrapping_mul(1664525).wrapping_add(1013904223);
+        let bits=[0,0x80000000,1,0x80000001,0x7f800000,0xff800000,0x7fc00001,0x7fa00321,
+            1f32.to_bits(),0x4b000000,0x4b800000].get(i).copied().unwrap_or(state);
+        let phase=f32::from_bits(bits);
+        let p=Pipeline::new(Role::Color,"v",&[]).depth_bias(-7,phase);
+        let mut descriptor=k::rc_pipeline_new(0,0,0,0).unwrap();
+        assert!(k::rc_pipeline_bias(&mut descriptor,-7,bits).unwrap());
+        assert_eq!(p.bias,(descriptor.bias_constant,descriptor.bias_slope));
+        let tick=[0,1,1<<32,u64::MAX][i%4];
+        let mut out=[0u8;16];
+        let mut header=k::rc_registration_new(0,0).unwrap();
+        assert!(k::rc_registration_set(&mut header,0,true).unwrap());
+        let mut uniform=k::rc_uniform_new().unwrap();
+        assert_eq!(k::rc_uniform_publish(&mut uniform,header,0).unwrap(),16);
+        assert!(k::rc_displayed_tick(uniform,tick,bits,&[],&mut out).unwrap());
+        assert_eq!(out,tail(exact_game_core::Tick(tick),phase),"phase bits {bits:x}");
+        cases+=1;
+    }
+    cases
 }

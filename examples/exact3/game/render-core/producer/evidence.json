@@ -3,7 +3,7 @@
   "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.3-arm64-arm-64bit",
-  "source_sha256": "0bbb8407ee4a1fc54b9d47e38150d94d820ce62509e6529d77ca87fcf5974034",
+  "source_sha256": "b2591e403de4803a14edb7b04371f647d8b634c660271c8a754f6522b3968db2",
   "commands": [
     {
       "command": "$LASER verify unit.lsrk --lean --json --target=native64",
@@ -350,6 +350,22 @@
       "exit": 1
     },
     {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
       "command": "rustc --version",
       "exit": 0
     }
@@ -357,13 +373,13 @@
   "rungs": {
     "1": {
       "native64": {
-        "verified_fns": 75,
+        "verified_fns": 76,
         "lean_total_sites": 181,
         "lean_approved_sites": 99,
         "residual_sites": 82
       },
       "wasm32": {
-        "verified_fns": 75,
+        "verified_fns": 76,
         "lean_total_sites": 181,
         "lean_approved_sites": 99,
         "residual_sites": 82
@@ -387,11 +403,12 @@
         "array": 720,
         "texture": 10,
         "rows": 64,
-        "check": 192
+        "check": 192,
+        "subscriptions": 64
       },
       "native_arms": 3,
-      "tests": 32,
-      "wasm": 32,
+      "tests": 33,
+      "wasm": 33,
       "refused": [
         "owner",
         "wrong_epoch",
@@ -431,9 +448,12 @@
         "restart",
         "users",
         "look",
-        "length"
+        "length",
+        "subscription",
+        "subscribe"
       ],
       "generated": {
+        "phase_and_bias": 4096,
         "splice": 1000000,
         "inserted": 814124
       },
@@ -482,6 +502,11 @@
           "tried": 40,
           "survived": 0,
           "hash": "a394666ef43f7983faf4f5ed73bd7a184fd4923dacc699431d418eb058f40035"
+        },
+        "subscriptions.lsrk": {
+          "tried": 9,
+          "survived": 0,
+          "hash": "8782781df5b8ea612b9b51e6523ef7f5cfc98faed8c30ee2a0b346ed6aa99d3d"
         }
       }
     }
@@ -492,18 +517,18 @@
       "every_test_file_is_registered"
     ],
     "diagnostic": "run the registration check with the workspace's Bun: Os { code: 2, kind: NotFound, message: \"No such file or directory\" }",
-    "archive_sha256": "d74d1be4c658256b40d5b1186a9b9110750225eb847ef6cc5cbdb4c93aa82004",
+    "archive_sha256": "5e2c1aec868f75d9f82925fb731217f6c73ca233dbcb0c49617b932760de5ea4",
     "commands": [
       {
         "command": "cargo test --offline --locked --no-fail-fast -p exact-game-render-core -p exact-game-2d -- --test-threads=2",
         "exit": 101
       },
       {
-        "command": "rustc --edition=2021 -O --crate-type=rlib --crate-name rc_ffi_077669d2becb220b $work/witness.rs -Lnative=$work -lstatic=joined -o $target/rc-ffi/librc_ffi_077669d2becb220b.rlib",
+        "command": "rustc --edition=2021 -O --crate-type=rlib --crate-name rc_ffi_37eee654fb2fa152 $work/witness.rs -Lnative=$work -lstatic=joined -o $target/rc-ffi/librc_ffi_37eee654fb2fa152.rlib",
         "exit": 0
       },
       {
-        "command": "rustc --edition=2021 --extern k=$target/rc-ffi/librc_ffi_077669d2becb220b.rlib $work/constant.rs -o $work/constant",
+        "command": "rustc --edition=2021 --extern k=$target/rc-ffi/librc_ffi_37eee654fb2fa152.rlib $work/constant.rs -o $work/constant",
         "exit": 0
       },
       {
@@ -546,8 +571,8 @@
         "the_initial_frame_never_reads_a_future_tick"
       ],
       "model_limit": [
-        "seeded_missing_model_limit_is_refused",
-        "the_last_model_draws_and_the_next_is_refused_before_mutation"
+        "the_last_model_draws_and_the_next_is_refused_before_mutation",
+        "seeded_missing_model_limit_is_refused"
       ],
       "pose_reads": [
         "cached_generation_does_not_read_replacement_pose",
@@ -600,7 +625,7 @@
         "a_view_with_no_camera_is_refused"
       ]
     },
-    "joined": "21572c6286a64da06e6556d7145baddeca4a2eeeeba6eae84a4777ced15f24ae",
+    "joined": "dae7e0dbad6cc7c32593576c9e5d8db06e6ef4b1917c7b9ccb377c9c94204c22",
     "trace": {
       "unit": {
         "passed": 51,
@@ -629,6 +654,7 @@
         "rc_changes_restart",
         "rc_deadline_admit",
         "rc_deadline_link",
+        "rc_draw_subscribe",
         "rc_fitted_push_tile",
         "rc_hook_install",
         "rc_layer_bound",
@@ -654,7 +680,7 @@
         "rc_slots_new",
         "rc_validate_tile_rect"
       ],
-      "referenced": 324
+      "referenced": 325
     },
     "refused_bypasses": {
       "gmsh_limit": "arena::a_steady_frame_does_not_reallocate_its_arena",
@@ -712,6 +738,7 @@
       "rc_draw_check": "arena::a_steady_frame_does_not_reallocate_its_arena",
       "rc_draw_new": "arena::a_steady_frame_does_not_reallocate_its_arena",
       "rc_draw_part": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_draw_subscribe": "counted::counted_draws_preserve_neighbors_and_upload_nothing",
       "rc_draw_words": "arena::a_steady_frame_does_not_reallocate_its_arena",
       "rc_emit_bind": "arena::a_steady_frame_does_not_reallocate_its_arena",
       "rc_emit_clip": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
@@ -984,6 +1011,7 @@
       "rc_slot_find",
       "rc_splice_time",
       "rc_uniform_publish"
-    ]
+    ],
+    "resume": "Direct include fixed after Rust rejected a second block. Reused completed builds and suite logs, reconstructed command list with actual crate id and repeated runtime controls."
   }
 }

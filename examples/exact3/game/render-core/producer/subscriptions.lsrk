@@ -1,0 +1,17 @@
+// Count presence is independent of its value. Telling twice is idempotent.
+// The only seam initializer is records::install_seams.
+pub record RcDrawSubscription:
+	told: u8
+	counted: u8
+	install: u8
+	count: u32
+
+@export_abi
+pub fn rc_draw_subscribe(edit row: RcDrawSubscription, counted: bool, n: u32) -> bool:
+	if counted:
+		row.counted=1
+		row.count=n
+	else:
+		row.told=1
+	row.install=1
+	return true

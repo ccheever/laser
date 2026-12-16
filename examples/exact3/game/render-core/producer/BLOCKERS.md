@@ -64,3 +64,28 @@ Producer cannot edit the values ledger, shared order or direct probes.
 The local check reads group order, verifies producer paths, stages
 shared declarations and passes, and adds direct probes only in scratch.
 See producer/NOTES.md for the corresponding lead changes.
+
+## Update 7 retest
+
+The four one-file reproducers below were checked under 3214567e with
+`"$LASER" check repro/changes.lsrk` and the corresponding paths.
+Counts are physical Rust lines held at partial by each file's remaining
+boundary. They describe the size of the file, including migrated logic.
+
+| Rust source | Lines | Reproducer | Capability still needed |
+|---|---:|---|---|
+| producer/sync.rs | 648 | repro/changes.lsrk | Scoped access to an external typed look or mutable store for the duration of a producer callback |
+| producer.rs | 513 | repro/producer.lsrk | Dynamic dispatch on an externally implemented Producer with state and borrowed arguments |
+| producer/registrar.rs | 419 | repro/registrar.lsrk | A stored user operation with a typed signature, selected after registration |
+| rows.rs | 64 | repro/rows.lsrk | A lifetime-bound handle to a foreign Owner or LookChange that can be lent to the consumer |
+
+    [LSR1001] Error line 1:1 (0..15): record `Changes` field `look` stores a second-class view type (violates Law 1/2)
+    repro/producer.lsrk: K line 2: expected one typed field per line
+    repro/registrar.lsrk: K line 2: expected one typed field per line
+    [LSR1001] Error line 1:1 (0..18): record `LookChange` field `owner` stores a second-class view type (violates Law 1/2)
+
+Even a byte borrow cannot be retained in these records. The compiler
+suggests storing offsets and borrowing the original storage again.
+That works for owned data. Game core keeps LookChange's store and
+slot private, and a new Rust producer can supply any implementation
+of Look. No list of known operation targets can represent this open set.

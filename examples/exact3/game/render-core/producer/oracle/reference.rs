@@ -182,6 +182,7 @@ fn main() {
             row("check", vec![i, clip, refusal(b(0), draw, b(4))]);
         }
     }
+    subscriptions();
 }
 
 // Exercise the public Adding loan repeatedly with the depth-only setup from
@@ -291,5 +292,30 @@ fn changes() {
         let stride=[0,1,4,1<<32][i as usize%4];
         row("changes",vec![i,result,log.get(),len,stride as u32,(stride>>32) as u32,
             valid_payload(len,stride) as u32,valid_poses(len) as u32]);
+    }
+}
+
+// Compare the hidden fields with the pinned Draw methods (including the
+// actual installer presence), plus equality on the public Rust type.
+fn subscriptions() {
+    for bits in 0..64u32 {
+        let mut d=stock_draw::Draw::new(9);
+        let mut actual=exact_game_render_core::Draw::new(9);
+        let mut v=vec![bits];
+        for j in 0..3 {
+            let tag=(bits>>(2*j))&3;
+            let before=actual;
+            if tag==0 {
+                d=d.told_pose();
+                actual=actual.told_pose();
+            } else {
+                let n=[0,0,u32::MAX,37][tag as usize];
+                d=d.count(n);
+                actual=actual.count(n);
+            }
+            v.extend([d.told_pose as u32,d.count.is_some() as u32,d.count.unwrap_or(0),
+                d.install.is_some() as u32,(actual==before) as u32]);
+        }
+        row("subscriptions",v);
     }
 }

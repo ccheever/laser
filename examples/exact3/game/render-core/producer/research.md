@@ -132,3 +132,30 @@ distinct entries referenced by the overlay. The direct probe can
 establish the result of a call but cannot establish that ordinary
 renderer traffic exercises that branch. The matching registration
 failure stays in integration_attempt and limits the ledger to rung 2.
+
+## Update 7 baseline and Draw subscriptions
+
+The merge was already current at the compiler pin 3214567e. Before
+editing, a fresh run repeated 99 approvals and 82 residual sites for
+each producer target and 2,253 approvals with 790 residual sites for
+each full join. All 1,955 vectors, 32 tests on each arm, the million
+splice inputs, 39 named mutations and the previous suite counts held.
+
+A draw had three private fields holding a repetition option, a pose
+subscription and an optional pointer to records::install_seams. The
+target is closed. A single K record now holds both presence flags,
+the full u32 count and the request to install. The records adapter
+delivers the request to the store. Sixty-four sequences exercise
+every combination of three calls drawn from telling and counts of
+zero, 37 or u32::MAX. They compare each private state transition with
+the extracted Rust setters and equality with the public Rust Draw.
+All nine mutations of this module failed at the Wasm replay stage.
+
+The checker validates the original sweep hashes against the nine
+original modules and their unchanged tests and vectors. Each new
+module uses its own source, input dependencies and generated replay.
+This keeps a new tag from invalidating an unrelated file. Native
+tests run on a mutant only when its focused Wasm replay succeeds.
+The 4,096 generated float pairs check the full time tail and raw
+depth slope bits including signed zeros, infinities, NaNs and
+subnormals. No platform min or max participates in either operation.

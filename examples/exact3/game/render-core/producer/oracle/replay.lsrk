@@ -323,3 +323,20 @@ fn rc_case_changes(v: Slice[u8]) -> bool:
 	if rc_changes_of(look: 7,wanted: 0x100000007,gone:)!=0: return false
 	if rc_changes_of(look: 7,wanted: 7,gone:)!=1+((i>>3)&1): return false
 	return rc_ordered_change_pair(gone:,known: held)==((i&12)==0)
+
+fn rc_case_subscriptions(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var row=RcDrawSubscription(told: 0,counted: 0,install: 0,count: 0)
+	for i in 0..<3:
+		let tag=(v.read_u32_le(0)>>(2*i))&3
+		var n: u32=0
+		if tag==2: n=0xffffffff
+		if tag==3: n=37
+		let before=row
+		if not rc_draw_subscribe(edit row:,counted: tag!=0,n:): return false
+		let at=4+i*20
+		if as_u32(row.told)!=v.read_u32_le(at) or as_u32(row.counted)!=v.read_u32_le(at+4): return false
+		if row.count!=v.read_u32_le(at+8) or as_u32(row.install)!=v.read_u32_le(at+12): return false
+		let same=row.told==before.told and row.counted==before.counted and row.count==before.count
+		if same!=(v.read_u32_le(at+16)!=0): return false
+	return true

@@ -126,3 +126,12 @@ impl Loan<'_> {
         poses=cut(sync[sync.index('    pub fn poses(&mut'):],'        if len == 0','            crate::refusal::empty_poses')
         f.write('fn valid_payload(len:u32,stride:u64)->bool{'+payload+'false}else{true}}\n')
         f.write('fn valid_poses(len:u32)->bool{'+poses+'false}else{true}}\n')
+        f.write("""
+mod stock_draw {
+    pub struct Store;
+    pub struct Draw {pub told_pose:bool,pub count:Option<u32>,pub install:Option<fn(&mut Store)>}
+    impl Draw {
+        pub fn new(_:u64)->Self{Self{told_pose:false, count:None, install:None}}
+""")
+        f.write(cut(sync,'    pub fn told_pose(mut self)','    /// Subscribes this record alone'))
+        f.write("}}\nmod records {pub fn install_seams(_: &mut super::stock_draw::Store){}}\n")

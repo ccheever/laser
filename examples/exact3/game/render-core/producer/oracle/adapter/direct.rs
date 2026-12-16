@@ -1,3 +1,4 @@
+{
 // Extra binding probes for hooks that the ordinary renderer workloads omit.
 {
     let mut p=k::rc_pipeline_new(0,13,27,0).unwrap();
@@ -16,4 +17,11 @@
     assert_eq!(k::rc_records_release(true,7,true).unwrap(),2);
     assert!(!k::rc_records_poses(0).unwrap());
     assert!(!k::rc_records_payloads(1,0).unwrap());
+}
+{
+    let mut row=k::RcDrawSubscription::default();
+    assert!(k::rc_draw_subscribe(&mut row,true,0).unwrap());
+    assert!(k::rc_draw_subscribe(&mut row,false,99).unwrap());
+    assert_eq!((row.counted,row.count,row.told,row.install),(1,0,1,1));
+}
 }

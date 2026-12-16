@@ -74,3 +74,17 @@ Next, merge the providers and probes listed in NOTES.md and reconcile
 the values ledger. Run the unchanged registration check with workspace
 Bun available. A full port also needs typed producer callbacks and
 storage loans. Keep shipping Rust while these are unresolved.
+
+## Update 7 per-file runs
+
+The pre-edit rerun reproduced the preceding counts. Each subsequent
+row below is cumulative. The subscription probe initially failed to
+compile with `error: include macro expected single expression in source`.
+Grouping its two blocks fixed the include. The corrected direct probe
+and all executable controls ran against the completed subscription
+build and its suite logs. The command list for that run was reconstructed
+from the baseline commands with the actual binding identity.
+
+| Source change | Functions | Approved / sites per target | Vectors | Tests per arm | Named faults | Sweep refused / tried | Bypasses / wrong answers / direct |
+|---|---:|---:|---:|---:|---:|---:|---|
+| sync subscriptions | 76 | 99 / 181 | 2,019 | 33 | 41 | 323 / 326 | 312 / 14 / 31 |

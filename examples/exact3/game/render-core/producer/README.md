@@ -1,7 +1,7 @@
 # Producer and registration
 
 Run `./check.sh` with the lane environment or the variables in PORTING.md.
-It verifies this group's inventory and snapshot, replays 1,955 Rust vectors
+It verifies this group's inventory and snapshot, replays 2,019 Rust vectors
 and stages a disposable production join. `./check.sh bench` prints timing
 and process memory samples for mip offsets. `./check.sh sweep` refreshes
 the recorded kmutate results when their inputs change. See
@@ -67,7 +67,7 @@ Rust objects until their last callback. K never retains a reference to them.
 | Registrar::post, lit, multi_post, post_steps | RcPassHooks, rc_post_install, rc_post_multi. The host supplies the selected functions. |
 | Changes, arrival, tick, previous_tick, starts_over, restart, breaks, changed_poses | RcChanges and rc_changes_restart. Host lends tick metadata, lifetime, world observation and moved rows. |
 | Changes::pose, translation, of, ordered, OrderedChange, key, pair | RcOrderedChange, RcLookRow, rc_pose_source, rc_look_row, rc_changes_of and rc_ordered_change_pair. Host lends typed LookChange, Owner, Pose and iterator results. |
-| Draw, new, words, count, told_pose, ordered_by_pose, payload, poses, clip, clip_id, Eq | RcDraw, frame's rc_draw_new and rc_draw_words, rc_draw_check. Host holds typed ids, equality and seam installation. |
+| Draw, new, words, count, told_pose, ordered_by_pose, payload, poses, clip, clip_id, Eq | RcDraw, frame's rc_draw_new and rc_draw_words, rc_draw_check. RcDrawSubscription and rc_draw_subscribe own repetitions, pose notification and the request for seam installation. Host supplies typed ids, equality and the mutable store. |
 | Records, view, payload, payloads, payload_at, update_payload, free_payload | RcRecords, rc_records_payloads, rc_records_release, rc_sized, rc_token_owner, rc_run_offset and shared payload leases. Borrow storage from records, lifetime and user lists from the session. |
 | Records::record, set, remove, poses, pose, free_poses, vertices | rc_records_poses, rc_draw_part, rc_draw_check, rc_vertices_range, rc_token_owner, rc_run_offset. Records, poses and geometry retain ownership during the edit loan. |
 | LookRow::key, order, value and Rows::new, push | RcLookRow, rc_look_row, rc_slot_find, rc_row_extent and rc_rows_push. Session loans the change values through sync. |
@@ -76,12 +76,12 @@ Rust objects until their last callback. K never retains a reference to them.
 
 ## Scaffolding
 
-The Rust reference, generated splice probe and benchmark have 295, 58
-and 79 lines. The Python extractor has 128. The overlay uses 297 lines
-of Python in prepare, registration and callback_adapter plus 105 in
-adapter/changes and adapter/declarations. Rust templates in adapter
-contribute 121 lines and the separate direct binding probes 19.
-The K replay has 325 lines. The local check, comparison and mutation
-drivers have 183, 74 and 82 lines. None earn implementation credit.
+The Rust reference, generated splice probe and benchmark have 321, 86
+and 79 lines. The Python extractor has 137. The overlay uses 300 lines
+of Python in prepare, registration and callback_adapter plus 129 in
+adapter/changes, adapter/subscriptions and adapter/declarations. Rust templates in adapter
+contribute 121 lines and the separate direct binding probes 25.
+The K replay has 342 lines. The local check, comparison and mutation
+drivers have 183, 74 and 82 lines. Module selection adds 69 lines. None earn implementation credit.
 The parent group supplies group.py, join.py and the generic binding,
 tracing and overlay drivers. All their generated products stay in scratch.
