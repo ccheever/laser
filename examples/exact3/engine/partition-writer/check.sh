@@ -10,6 +10,8 @@ export TMPDIR="$PW_WORK"
 export PYTHONDONTWRITEBYTECODE=1
 export PYTHONUNBUFFERED=1
 export PYTHONOPTIMIZE=0
+export CARGO_PROFILE_RELEASE_LTO=false
+unset PW_CHANGE PW_OVERRIDE PW_SKIP
 case ${1:-full} in
     full|bench)
         export RUST_TREE="${RUST_TREE:-${EXACT3_BASE:-}}"
