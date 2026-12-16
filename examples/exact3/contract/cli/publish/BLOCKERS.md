@@ -160,8 +160,8 @@ input with wide offsets would let the K parser cover this case itself.
 ## Full integration
 
 Both stock and adapted Cargo runs exit 101 on rustc 1.100.1. The notes
-instruction ceiling is 33,762,858. This run measured 34,064,827 on stock
-and 34,189,424 on the adapter. The targets reporting failures were
+instruction ceiling is 33,762,858. This run measured 34,201,041 on stock
+and 34,307,633 on the adapter. The targets reporting failures were
 compile_cost, it, llp1248_wave1, pages, ported and vnext. Both runs
 also aborted with `fatal runtime error: stack overflow, aborting` in
 stack_depth::deep_whens_fit_a_small_stack. See the full failed names

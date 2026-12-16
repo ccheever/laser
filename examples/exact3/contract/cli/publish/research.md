@@ -353,8 +353,8 @@ test aborted on its own. The comparison retains the abort as well as
 the named results. The two logs include the following output.
 
 ```text
-stock    apps/notes/app.contract: 34064827 instructions exceed 33762858
-adapted  apps/notes/app.contract: 34189424 instructions exceed 33762858
+stock    apps/notes/app.contract: 34201041 instructions exceed 33762858
+adapted  apps/notes/app.contract: 34307633 instructions exceed 33762858
 fatal runtime error: stack overflow, aborting
 error: 6 targets failed:
     `-p contract --test compile_cost`
