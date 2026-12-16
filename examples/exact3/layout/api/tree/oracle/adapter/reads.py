@@ -18,7 +18,7 @@ def install(src, folder, method):
         }}
         n.as_deref{'_mut' if mutable else ''}().unwrap()""")
     s=method(s,'retire_slot',start=start,body="""
-        let action=tree_k::la_tree_close_action(tree_count(self.slots.len()),
+        let action=tree_k::la_tree_close_action(u32::from(!self.slots.is_empty()),
             self.slots.last().is_some_and(|p|p.1.is_some()),self.leaves.is_some(),false).unwrap();
         match action {
             0=>false,

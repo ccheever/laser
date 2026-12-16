@@ -94,6 +94,12 @@ def mutant(row):
     assert sha(body.encode())==row["mutant_sha256"]
     return body
 
+def selection(src,name):
+    # For files discovered through the fallback, check the exact same
+    # program hash without rebuilding a dependency graph per test.
+    if name=="windows.lsrk": return focus(src,["frame_limits","anonymous_fields"])
+    return selected(src,name)
+
 def verify():
     os.environ["KMUTATE_ROOT"]=str(Path.cwd())
     src=suite()
@@ -118,14 +124,14 @@ def verify():
             required=[p for p in old if p not in ("joined","tree/SOURCES") and
                       not (p.startswith("tree/oracle/") and p.endswith(".lsrk") and "/adapter/" not in p)]
             matches=all(old[p]==current.get(p) for p in required)
-            stages[identity]={"full":old==current,"fast":matches and info["fast"]==sha(selected(src,name).encode())}
+            stages[identity]={"full":old==current,"fast":matches and info["fast"]==sha(selection(src,name).encode())}
         assert row["compiler"]==info["files"]["compiler"]
         assert current["tree/"+name]==info["files"]["tree/"+name],name
         body=mutant(row)
         changed=src.replace(Path(name).read_text(),body)
         assert changed!=src
         if stages[identity][row["stage"]]:
-            actual=selected(changed,name) if row["stage"]=="fast" else changed
+            actual=selection(changed,name) if row["stage"]=="fast" else changed
             assert sha(actual.encode())==row["replay_sha256"],row
         key=(name,row["line"],row["was"],row["became"])
         if key in FOLLOWUP:
@@ -152,6 +158,9 @@ def verify():
 # Require clean success and an actual failed test on each surviving defect.
 # Stalled ordering traces also need an isolated, completed test failure.
 FOLLOWUP={
+    ("bitmap.lsrk","30","false","true"):"extend_credits",
+    ("bitmap.lsrk","101","<","<="):"removal_tail",
+    ("bitmap.lsrk","117","b.up and as_u64(i)>=size and la_tree_has(m:, h:, r:, i: as_u32(size-1))","true"):"rotate_span",
     ("order.lsrk","40","not la_simple_tree_contains(m:, key: child)","false"):"order_capacity",
     ("order.lsrk","90","false","true"):"order_capacity",
     ("order.lsrk","95","false","true"):"order_capacity",
