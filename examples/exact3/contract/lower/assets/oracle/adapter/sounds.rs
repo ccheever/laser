@@ -19,13 +19,17 @@ impl Lowerer<'_> {
         let mut info = [0; 4];
         let mut links = vec![0; file.sounds.len()];
         let mut heads = vec![0; file.sounds.len().min((u32::MAX / 2) as usize) * 2 + 1];
-        for (ordinal, sound) in file.sounds.iter().enumerate() {
-            // This loan contains a single declaration. The shared syntax
-            // service supplies the source and authored site for that loan.
+        let mut ordinal = 0;
+        loop {
+            // Lend at most one declaration. The final empty page lets
+            // K decide when traversal stops, including on an empty file.
             let mut doc = crate::asset_document::Document::default();
-            let source = doc.bytes(&sound.source);
-            let site = doc.span(sound.span);
-            let rows = [doc.row(22, 0, &[source, site])];
+            let mut rows = Vec::new();
+            if let Some(sound) = file.sounds.get(ordinal) {
+                let source = doc.bytes(&sound.source);
+                let site = doc.span(sound.span);
+                rows.push(doc.row(22, 0, &[source, site]));
+            }
             doc.file(4, &rows);
             let index = 0;
             let mut names = vec![0; doc.text.len()];
@@ -79,7 +83,7 @@ impl Lowerer<'_> {
                 )
                 .unwrap();
                 if rc == 9 {
-                    break;
+                    return Ok(());
                 }
                 let i = index as usize;
                 let start = ends[..i].last().copied().unwrap_or_default() as usize;
@@ -150,6 +154,7 @@ impl Lowerer<'_> {
                         }
                         phase = 1;
                         data.clear();
+                        ordinal += 1;
                         break;
                     }
                     1..=4 => {
@@ -178,7 +183,6 @@ impl Lowerer<'_> {
                 }
             }
         }
-        Ok(())
     }
 }
 pub(crate) fn parse(bytes: &[u8]) -> Result<Wav, String> {
