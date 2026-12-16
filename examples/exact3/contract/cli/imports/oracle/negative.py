@@ -62,3 +62,26 @@ def diagnostic_controls():
         data=json.loads(run(2,name,[laser,'test',name+'.lsrk','--json'],exits=(1,)))
         assert data['failed'] and any(t['name']=='test_cli_import_helpers' and t['status']=='failed'
                                       for t in data['entries'][0]['tests'])
+
+def graph_controls():
+    # Match all loader outputs in the bypass too. A value comparison
+    # alone cannot reject Rust returning exactly the right file set.
+    binding=(work/'abi/fix_walk.rs').read_text()
+    recorded,n=re.subn(r'(let st = unsafe \{ laser_cli_reached_with_fixes\(.*?;\n)',r'\1    crate::HIT.store(true,std::sync::atomic::Ordering::Relaxed);\n',binding)
+    assert n==1
+    (work/'fix_observed.rs').write_text(recorded)
+    core=(work/'fix_walk.rs').read_text().replace('abi/fix_walk.rs','fix_observed.rs')
+    core+='\nstatic HIT:std::sync::atomic::AtomicBool=std::sync::atomic::AtomicBool::new(false);\n'
+    call='let (seen,write)=g.reached_with_fixes(reached);'
+    assert core.count(call)==1
+    stock='''let seen:Vec<_>=(0..n).map(|i|u8::from(expected.contains(&i))).collect();
+        let write:Vec<_>=g.fixes.iter().map(|f|u8::from(expected.contains(&f.unit) &&
+            !f.lines.is_empty() && g.sources.origins[f.unit]==Origin::App && f.path.starts_with(root))).collect();'''
+    tail='assert!(HIT.load(std::sync::atomic::Ordering::Relaxed),"omitted K call");'
+    core=core.replace('if !record {println!',tail+'\n    if !record {println!')
+    for arm,body in [('called',core),('bypass',core.replace(call,stock))]:
+        name='fix_'+arm
+        (work/(name+'.rs')).write_text(body)
+        run(2,name+'_build',['rustc','--edition=2024','-O',name+'.rs','-L','native=.','-l','static=fix_walk','-o',name])
+        result=run(2,name,['./'+name,'1000'],exits=(0,) if arm=='called' else (101,))
+        if arm=='bypass': assert 'omitted K call' in result

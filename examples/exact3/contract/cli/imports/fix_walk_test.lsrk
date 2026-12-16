@@ -1,0 +1,94 @@
+// One written edge then two fixes on one unit. Only the inside,
+// nonempty fixes can extend the graph. The back edge closes a cycle.
+pub fn test_cli_fix_siblings() -> bool:
+	var ends: FixedArray[u32,5]=fixed_new()
+	for i in 0..<5: ends[i]=1
+	var edges: FixedArray[u32,1]=fixed_new()
+	edges[0]=1
+	var fixes: FixedArray[u32,16]=fixed_new()
+	var added: FixedArray[u32,4]=fixed_new()
+	for i in 0..<4:
+		fixes[4*i]=1
+		fixes[4*i+1]=1
+		fixes[4*i+2]=2*(i+1)
+		fixes[4*i+3]=i+1
+	fixes[12]=2
+	added[0]=2
+	added[1]=3
+	added[2]=4
+	var seen: FixedArray[u8,5]=fixed_new()
+	var write: FixedArray[u8,4]=fixed_new()
+	let n=cli_reached_with_fixes(reached: 1,root: b"/a",app: b"\x01\x01\x01\x01\x01",ends: ends.as_slice(),edges: edges.as_slice(),paths: b"/a/a/b/a",fixes: fixes.as_slice(),added: added.as_slice(),edit seen: seen.as_mut_slice(),edit write: write.as_mut_slice())
+	return n==4 and seen.as_slice().eq_at(0,b"\x01\x01\x01\x01\x00") and write.as_slice().eq_at(0,b"\x01\x01\x00\x01")
+
+fn cli_fix_bad(reached: u32,app,paths: Slice[u8],ends,edges,fixes,added: Slice[u32]) -> i64:
+	var seen: FixedArray[u8,2]=fixed_new()
+	var write: FixedArray[u8,2]=fixed_new()
+	return cli_reached_with_fixes(reached:,root: b"",app:,ends:,edges:,paths:,fixes:,added:,edit seen: seen.as_mut_slice(),edit write: write.as_mut_slice())
+
+pub fn test_cli_fix_refusals() -> bool:
+	var ends: FixedArray[u32,3]=fixed_new()
+	var f: FixedArray[u32,12]=fixed_new()
+	var e: FixedArray[u32,1]=fixed_new()
+	let none=e.as_slice().take(0)
+	let app=b"\x01\x00"
+	let units=ends.as_slice().take(2)
+	if cli_fix_bad(reached: 3,app: app,paths: b"",ends: units,edges: none,fixes: none,added: none)!=-2: return false
+	if cli_fix_bad(reached: 2,app: b"",paths: b"",ends: units,edges: none,fixes: none,added: none)!=-2: return false
+	if cli_fix_bad(reached: 2,app: b"\x01\x02",paths: b"",ends: units,edges: none,fixes: none,added: none)!=-2: return false
+	if cli_fix_bad(reached: 2,app: b"abc",paths: b"",ends: ends.as_slice(),edges: none,fixes: none,added: none)!=-1: return false
+	if cli_fix_bad(reached: 2,app: app,paths: b"",ends: units,edges: none,fixes: f.as_slice(),added: none)!=-1: return false
+	if cli_fix_bad(reached: 2,app: app,paths: b"",ends: units,edges: none,fixes: f.as_slice().take(3),added: none)!=-2: return false
+	if cli_fix_bad(reached: 2,app: app,paths: b"",ends: units,edges: e.as_slice(),fixes: none,added: none)!=-2: return false
+	if cli_fix_bad(reached: 2,app: app,paths: b"a",ends: units,edges: none,fixes: none,added: none)!=-2: return false
+	if cli_fix_bad(reached: 2,app: app,paths: b"",ends: units,edges: none,fixes: none,added: e.as_slice())!=-2: return false
+	if cli_fix_bad(reached: 2,app: app,paths: b"",ends: units,edges: none,fixes: none,added: none)!=2: return false
+	return true
+
+pub fn test_cli_fix_offsets() -> bool:
+	var ends: FixedArray[u32,2]=fixed_new()
+	var f: FixedArray[u32,8]=fixed_new()
+	var e: FixedArray[u32,1]=fixed_new()
+	var empty: FixedArray[u32,1]=fixed_new()
+	let none=empty.as_slice().take(0)
+	let app=b"\x01\x00"
+	ends[0]=1
+	if cli_fix_bad(reached: 2,app: app,paths: b"",ends: ends.as_slice(),edges: e.as_slice(),fixes: none,added: none)!=-2: return false
+	if cli_fix_bad(reached: 2,app: app,paths: b"",ends: ends.as_slice(),edges: none,fixes: none,added: none)!=-2: return false
+	ends[1]=1
+	e[0]=2
+	if cli_fix_bad(reached: 2,app: app,paths: b"",ends: ends.as_slice(),edges: e.as_slice(),fixes: none,added: none)!=-2: return false
+	ends[0]=0
+	ends[1]=0
+	f[0]=2
+	if cli_fix_bad(reached: 2,app: app,paths: b"",ends: ends.as_slice(),edges: none,fixes: f.as_slice(),added: none)!=-2: return false
+	f[0]=0
+	f[1]=1
+	f[2]=1
+	if cli_fix_bad(reached: 2,app: app,paths: b"",ends: ends.as_slice(),edges: none,fixes: f.as_slice(),added: none)!=-2: return false
+	if cli_fix_bad(reached: 2,app: app,paths: b"x",ends: ends.as_slice(),edges: none,fixes: f.as_slice(),added: none)!=-2: return false
+	f[2]=0
+	f[3]=1
+	if cli_fix_bad(reached: 2,app: app,paths: b"",ends: ends.as_slice(),edges: none,fixes: f.as_slice(),added: none)!=-2: return false
+	if cli_fix_bad(reached: 2,app: app,paths: b"",ends: ends.as_slice(),edges: none,fixes: f.as_slice(),added: e.as_slice())!=-2: return false
+	f[7]=1
+	if cli_fix_bad(reached: 2,app: app,paths: b"",ends: ends.as_slice(),edges: none,fixes: f.as_slice(),added: e.as_slice())!=-2: return false
+	e[0]=1
+	return cli_fix_bad(reached: 1,app: app,paths: b"",ends: ends.as_slice(),edges: none,fixes: f.as_slice(),added: e.as_slice())==2
+
+// A repeated endpoint in an acyclic graph must be scheduled once.
+// Test this before cyclic fixtures so a missing seen check terminates.
+pub fn test_cli_fix_duplicate_endpoint() -> bool:
+	var ends: FixedArray[u32,2]=fixed_new()
+	ends[0]=2
+	ends[1]=2
+	var edges: FixedArray[u32,2]=fixed_new()
+	edges[0]=1
+	edges[1]=1
+	var seen: FixedArray[u8,2]=fixed_new()
+	var write: FixedArray[u8,1]=fixed_new()
+	var fixes: FixedArray[u32,4]=fixed_new()
+	fixes[1]=1
+	fixes[2]=2
+	let n=cli_reached_with_fixes(reached: 1,root: b"/x",app: b"\x01\x01",ends: ends.as_slice(),edges: edges.as_slice(),paths: b"/x",fixes: fixes.as_slice(),added: edges.as_slice().take(0),edit seen: seen.as_mut_slice(),edit write: write.as_mut_slice())
+	return n==2 and seen[0]==1 and seen[1]==1 and write[0]==1

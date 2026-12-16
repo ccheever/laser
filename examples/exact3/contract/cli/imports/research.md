@@ -153,3 +153,43 @@ Stock recorded 34,895,257 and the adapter 35,427,829. The adapter used
 532,572 more instructions in this one pair. A shared failure identity
 therefore hides a possible increase in cost. The test profile and one
 pair cannot establish the change in a shipping build.
+
+## Update 7 and the fix walk
+
+[observed] The initial whole rerun on 3214567e reproduced the preceding
+counts and both failure sets. The full CLI tests still needed the
+isolated stack-depth runs. Retained mutations came from this same pin.
+The newest base text matched snapshot 007 byte for byte.
+
+[observed] Loader::reached_with_fixes formerly built a Rust HashSet
+and a worklist and rescanned the fixes for each file. The K walk owns
+the adjacency heads, a typed arena of CliFixEdges with nested CliRange,
+a discovery queue and the two result prefixes. Each eligible fix adds
+one link. Each unit enters the queue once. Written edges always count.
+A proposal contributes only when it has a line, belongs to the app,
+is inside the root and its unit has been reached. Rust passes the
+source columns and copies results onto its UseFix payloads. The
+original method and Unit::loads compile unchanged except for the
+comparison method name against a narrow loader fixture.
+
+[observed] The million generated graphs yielded 567,937 writable and
+3,924,748 excluded fixes. They include cycles, shared endpoints, several
+proposals at one unit, empty paths, leading dots, non-UTF-8 paths,
+absolute and relative roots. The source uses the paths group's
+cli_under with an explicit rule for a leading CurDir and an empty
+prefix. Twenty-four captured Rust vectors plus four boundary cases
+run on the three native arms and Wasm. The native library reported
+155 approved and 95 residual checks with providers. One combined
+walk failed Lean at the loop cutpoint. Moving the bounded edge scan
+into cli_fix_visit with explicit bounds allowed the nested row and
+arena loans to verify. No language change proposed.
+
+[observed] In the first sweep, removing the visited check timed out
+on cyclic input. An acyclic pair of identical edges now exposes that
+mutation before any cyclic test runs. The second sweep refused all
+40 changes, 35 in the fast stage. All nine unchanged modules retain
+their initial samples under the recorded pin. This leaves those
+older samples small. A measured count of bindings comes from the
+installed calls. Isolated scalar probes also exercise bindings outside
+the assigned test trace. Neither a binding probe nor a generated
+graph supplies a complete parser, package view or live loader.

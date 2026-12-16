@@ -1,0 +1,60 @@
+{
+  "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "inputs": {
+    "contract/cli/imports/entry_file.lsrk": "7fadccc73e7b78c467133f34df6edd188c7c680dcbf98a77f3f68fc1b82cd7d3",
+    "contract/cli/imports/helpers.lsrk": "0c988e23c6d3ce5920951f0cbf256e66b7d055a6752be9035bc15b67369993f8",
+    "contract/cli/imports/home.lsrk": "83b7f0a00f8f924398437babd6bfcf4e6c8d30db55936855c8b2c684f398c589",
+    "contract/cli/imports/library.lsrk": "46d45c4bd877c63978d2d688a1caf42d404ca778c5271f4d3ffa3195306abeb8",
+    "contract/cli/imports/members.lsrk": "a3f3a3a7c354f2d39bdd8b299413c566764aeb2e81bd509e57dd4294f8922899",
+    "contract/cli/imports/oracle/audit.py": "c060e9df7af45fb9f4a8f7f221695d4b6ee1925ebcc04548edce1dfcdeeea8fc",
+    "contract/cli/imports/oracle/edits.tsv": "744b09877e4821087fd3b30218387e67ed7cf55922cc9390b864aa53fec87ed1",
+    "contract/cli/imports/oracle/members.tsv": "2bec35a7920d0d6c621c33e58a4f61b6e088e96aa7d69b27b478a27ec21f82d9",
+    "contract/cli/imports/oracle/recovery.py": "2d4e74a9a12b846e3524f490dffba2b7ce8cd2a645a3233ae13f4d8cf0626abf",
+    "contract/cli/imports/oracle/refused.tsv": "76839ea02649745c03ef0539166d09e56645279225564f44d4a8b31fc045e0ca",
+    "contract/cli/imports/oracle/stage.py": "2de5d5b6229804b8ef3afece52610cd8513a8624d7eb59a7f759242b1fa6fcb3",
+    "contract/cli/imports/order": "6fb451b7682aaf0ede503296da632cb5b8b393e7d39db7ee6a6ec42207811b28",
+    "contract/cli/imports/packages.lsrk": "449b00cd45101fe0259bc3927ab9888f1faa67f7bded68ae1200dd9951d0d83e",
+    "contract/cli/imports/recovery_test.lsrk": "357c6e1abad602db9894ddd2556b9a963dbfcde0ad290a300504d60eadfc89d1",
+    "contract/cli/imports/refused.lsrk": "5634d4d30f65576c6ad52c1ff105903f5a2bdc25c06556bf05eec28863c0a021",
+    "contract/cli/imports/uses.lsrk": "f3e47a0480b30e113c349baaa75bc105fa93d97e93c5a016cb7f612ff4f59e0a",
+    "contract/cli/imports/vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+    "contract/cli/imports/vendor/contract/syntax/lex/lib.lsrk": "ae889e55dd180a2092331b900868373a1bdc81e85f7ab62dde6df56e3789e91e",
+    "contract/cli/imports/vendor/contract/syntax/members/idioms.lsrk": "58772001338ad403cebe14ba828ba3e5f0f30b1e0e3c94b3d2865cbba5d6bd9f",
+    "contract/cli/imports/vendor/contract/syntax/members/members.lsrk": "e210c193b52984a30e889d8c42c80e5cd4c91a71cd655d611c0bec1b0dee1aad",
+    "contract/cli/imports/vendor/contract/syntax/shared.lsrk": "ee6e01624f2f38e40ccf0cca577c817d43750ff862b67d976f1d12de05ee8999",
+    "contract/cli/imports/walk_test.lsrk": "bcd64d446d0a992e3942bb7d1c58e8345ed6745570805a1aecc0b17570ca0c0c",
+    "contract/cli/paths/workspace_policy.lsrk": "aec039a2780933aaa7c323d24ee59566fc033f55c13979a91a9f8777b3d23043",
+    "contract/cli/shared/context.lsrk": "dbe5b194e70e3f437d13afc6377fe084b369b60bfdc281f1be7d4c33c5c850b4",
+    "contract/cli/shared/diagnostics.lsrk": "2449940aaaaf9a14f59c9bfbc93c0f00b2157954c99db0bc85a17f4790a48a77",
+    "contract/cli/shared/shared.lsrk": "8f8f470bcff8fdbed84dec0801b2ec381302103cbd64a635e6379e95f350e9d6"
+  },
+  "step": {
+    "name": "audit_uses",
+    "cwd": "$WORK/audit",
+    "command": "kmutate uses.lsrk --root . --jobs 2 --max 2 --seed 1 --timeout 300 --out $WORK/uses-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 join.py && exec \"$LASER\" test test.lsrk'",
+    "exit": 1,
+    "hash": "b2bc88ba8ca8a492c16562265de15f3236a52c6c7425fc94e77d749bd60e9c6a",
+    "mutations": [
+      {
+        "file": "uses.lsrk",
+        "line": "44",
+        "class": "1",
+        "was": "!=",
+        "became": "==",
+        "result": "refused",
+        "seconds": "13",
+        "source": "if prev!=edges.len: return -2"
+      },
+      {
+        "file": "uses.lsrk",
+        "line": "110",
+        "class": "1",
+        "was": "true",
+        "became": "true",
+        "result": "SURVIVED",
+        "seconds": "13",
+        "source": "if true:"
+      }
+    ]
+  }
+}

@@ -43,6 +43,22 @@
         "exit": 0,
         "approved": 95,
         "residual": 24
+      },
+      {
+        "name": "fix_build",
+        "cwd": "$WORK",
+        "command": "$LASER build fix_walk.lsrk --release --lean --emit-abi abi --static-lib libfix_walk.a",
+        "exit": 0,
+        "approved": 155,
+        "residual": 95
+      },
+      {
+        "name": "fix_wasm_build",
+        "cwd": "$WORK",
+        "command": "$LASER build fix_test.lsrk --release --lean --target=wasm32 --wasm-export laser_test_cli_reached_fixes_0 --wasm-export laser_test_cli_reached_fixes_1 --wasm-export laser_test_cli_reached_fixes_2 --wasm-export laser_test_cli_reached_fixes_3 --wasm-export laser_test_cli_reached_fixes_4 --wasm-export laser_test_cli_reached_fixes_5 --wasm-export laser_test_cli_reached_fixes_6 --wasm-export laser_test_cli_reached_fixes_7 --wasm-export laser_test_cli_reached_fixes_8 --wasm-export laser_test_cli_reached_fixes_9 --wasm-export laser_test_cli_reached_fixes_10 --wasm-export laser_test_cli_reached_fixes_11 --wasm-export laser_test_cli_reached_fixes_12 --wasm-export laser_test_cli_reached_fixes_13 --wasm-export laser_test_cli_reached_fixes_14 --wasm-export laser_test_cli_reached_fixes_15 --wasm-export laser_test_cli_reached_fixes_16 --wasm-export laser_test_cli_reached_fixes_17 --wasm-export laser_test_cli_reached_fixes_18 --wasm-export laser_test_cli_reached_fixes_19 --wasm-export laser_test_cli_reached_fixes_20 --wasm-export laser_test_cli_reached_fixes_21 --wasm-export laser_test_cli_reached_fixes_22 --wasm-export laser_test_cli_reached_fixes_23 --wasm-export laser_test_cli_fix_siblings --wasm-export laser_test_cli_fix_refusals --wasm-export laser_test_cli_fix_offsets --wasm-export laser_test_cli_fix_duplicate_endpoint -o fix.wasm",
+        "exit": 0,
+        "approved": 1501,
+        "residual": 103
       }
     ],
     "2": [
@@ -152,7 +168,36 @@
             "seconds": "10",
             "source": "if keys.len%6!=0 or hidden.len%7!=0 or flags.len!=keys.len/6: return false"
           }
-        ]
+        ],
+        "recorded_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "inputs": {
+          "contract/cli/imports/entry_file.lsrk": "7fadccc73e7b78c467133f34df6edd188c7c680dcbf98a77f3f68fc1b82cd7d3",
+          "contract/cli/imports/helpers.lsrk": "0c988e23c6d3ce5920951f0cbf256e66b7d055a6752be9035bc15b67369993f8",
+          "contract/cli/imports/home.lsrk": "83b7f0a00f8f924398437babd6bfcf4e6c8d30db55936855c8b2c684f398c589",
+          "contract/cli/imports/library.lsrk": "46d45c4bd877c63978d2d688a1caf42d404ca778c5271f4d3ffa3195306abeb8",
+          "contract/cli/imports/members.lsrk": "a3f3a3a7c354f2d39bdd8b299413c566764aeb2e81bd509e57dd4294f8922899",
+          "contract/cli/imports/oracle/audit.py": "c060e9df7af45fb9f4a8f7f221695d4b6ee1925ebcc04548edce1dfcdeeea8fc",
+          "contract/cli/imports/oracle/edits.tsv": "744b09877e4821087fd3b30218387e67ed7cf55922cc9390b864aa53fec87ed1",
+          "contract/cli/imports/oracle/members.tsv": "2bec35a7920d0d6c621c33e58a4f61b6e088e96aa7d69b27b478a27ec21f82d9",
+          "contract/cli/imports/oracle/recovery.py": "2d4e74a9a12b846e3524f490dffba2b7ce8cd2a645a3233ae13f4d8cf0626abf",
+          "contract/cli/imports/oracle/refused.tsv": "76839ea02649745c03ef0539166d09e56645279225564f44d4a8b31fc045e0ca",
+          "contract/cli/imports/oracle/stage.py": "2de5d5b6229804b8ef3afece52610cd8513a8624d7eb59a7f759242b1fa6fcb3",
+          "contract/cli/imports/order": "6fb451b7682aaf0ede503296da632cb5b8b393e7d39db7ee6a6ec42207811b28",
+          "contract/cli/imports/packages.lsrk": "449b00cd45101fe0259bc3927ab9888f1faa67f7bded68ae1200dd9951d0d83e",
+          "contract/cli/imports/recovery_test.lsrk": "357c6e1abad602db9894ddd2556b9a963dbfcde0ad290a300504d60eadfc89d1",
+          "contract/cli/imports/refused.lsrk": "5634d4d30f65576c6ad52c1ff105903f5a2bdc25c06556bf05eec28863c0a021",
+          "contract/cli/imports/uses.lsrk": "f3e47a0480b30e113c349baaa75bc105fa93d97e93c5a016cb7f612ff4f59e0a",
+          "contract/cli/imports/vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+          "contract/cli/imports/vendor/contract/syntax/lex/lib.lsrk": "ae889e55dd180a2092331b900868373a1bdc81e85f7ab62dde6df56e3789e91e",
+          "contract/cli/imports/vendor/contract/syntax/members/idioms.lsrk": "58772001338ad403cebe14ba828ba3e5f0f30b1e0e3c94b3d2865cbba5d6bd9f",
+          "contract/cli/imports/vendor/contract/syntax/members/members.lsrk": "e210c193b52984a30e889d8c42c80e5cd4c91a71cd655d611c0bec1b0dee1aad",
+          "contract/cli/imports/vendor/contract/syntax/shared.lsrk": "ee6e01624f2f38e40ccf0cca577c817d43750ff862b67d976f1d12de05ee8999",
+          "contract/cli/imports/walk_test.lsrk": "bcd64d446d0a992e3942bb7d1c58e8345ed6745570805a1aecc0b17570ca0c0c",
+          "contract/cli/paths/workspace_policy.lsrk": "aec039a2780933aaa7c323d24ee59566fc033f55c13979a91a9f8777b3d23043",
+          "contract/cli/shared/context.lsrk": "dbe5b194e70e3f437d13afc6377fe084b369b60bfdc281f1be7d4c33c5c850b4",
+          "contract/cli/shared/diagnostics.lsrk": "2449940aaaaf9a14f59c9bfbc93c0f00b2157954c99db0bc85a17f4790a48a77",
+          "contract/cli/shared/shared.lsrk": "8f8f470bcff8fdbed84dec0801b2ec381302103cbd64a635e6379e95f350e9d6"
+        }
       },
       {
         "name": "audit_members",
@@ -181,7 +226,36 @@
             "seconds": "11",
             "source": "if unit>=blocks.len: return -2"
           }
-        ]
+        ],
+        "recorded_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "inputs": {
+          "contract/cli/imports/entry_file.lsrk": "7fadccc73e7b78c467133f34df6edd188c7c680dcbf98a77f3f68fc1b82cd7d3",
+          "contract/cli/imports/helpers.lsrk": "0c988e23c6d3ce5920951f0cbf256e66b7d055a6752be9035bc15b67369993f8",
+          "contract/cli/imports/home.lsrk": "83b7f0a00f8f924398437babd6bfcf4e6c8d30db55936855c8b2c684f398c589",
+          "contract/cli/imports/library.lsrk": "46d45c4bd877c63978d2d688a1caf42d404ca778c5271f4d3ffa3195306abeb8",
+          "contract/cli/imports/members.lsrk": "a3f3a3a7c354f2d39bdd8b299413c566764aeb2e81bd509e57dd4294f8922899",
+          "contract/cli/imports/oracle/audit.py": "c060e9df7af45fb9f4a8f7f221695d4b6ee1925ebcc04548edce1dfcdeeea8fc",
+          "contract/cli/imports/oracle/edits.tsv": "744b09877e4821087fd3b30218387e67ed7cf55922cc9390b864aa53fec87ed1",
+          "contract/cli/imports/oracle/members.tsv": "2bec35a7920d0d6c621c33e58a4f61b6e088e96aa7d69b27b478a27ec21f82d9",
+          "contract/cli/imports/oracle/recovery.py": "2d4e74a9a12b846e3524f490dffba2b7ce8cd2a645a3233ae13f4d8cf0626abf",
+          "contract/cli/imports/oracle/refused.tsv": "76839ea02649745c03ef0539166d09e56645279225564f44d4a8b31fc045e0ca",
+          "contract/cli/imports/oracle/stage.py": "2de5d5b6229804b8ef3afece52610cd8513a8624d7eb59a7f759242b1fa6fcb3",
+          "contract/cli/imports/order": "6fb451b7682aaf0ede503296da632cb5b8b393e7d39db7ee6a6ec42207811b28",
+          "contract/cli/imports/packages.lsrk": "449b00cd45101fe0259bc3927ab9888f1faa67f7bded68ae1200dd9951d0d83e",
+          "contract/cli/imports/recovery_test.lsrk": "357c6e1abad602db9894ddd2556b9a963dbfcde0ad290a300504d60eadfc89d1",
+          "contract/cli/imports/refused.lsrk": "5634d4d30f65576c6ad52c1ff105903f5a2bdc25c06556bf05eec28863c0a021",
+          "contract/cli/imports/uses.lsrk": "f3e47a0480b30e113c349baaa75bc105fa93d97e93c5a016cb7f612ff4f59e0a",
+          "contract/cli/imports/vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+          "contract/cli/imports/vendor/contract/syntax/lex/lib.lsrk": "ae889e55dd180a2092331b900868373a1bdc81e85f7ab62dde6df56e3789e91e",
+          "contract/cli/imports/vendor/contract/syntax/members/idioms.lsrk": "58772001338ad403cebe14ba828ba3e5f0f30b1e0e3c94b3d2865cbba5d6bd9f",
+          "contract/cli/imports/vendor/contract/syntax/members/members.lsrk": "e210c193b52984a30e889d8c42c80e5cd4c91a71cd655d611c0bec1b0dee1aad",
+          "contract/cli/imports/vendor/contract/syntax/shared.lsrk": "ee6e01624f2f38e40ccf0cca577c817d43750ff862b67d976f1d12de05ee8999",
+          "contract/cli/imports/walk_test.lsrk": "bcd64d446d0a992e3942bb7d1c58e8345ed6745570805a1aecc0b17570ca0c0c",
+          "contract/cli/paths/workspace_policy.lsrk": "aec039a2780933aaa7c323d24ee59566fc033f55c13979a91a9f8777b3d23043",
+          "contract/cli/shared/context.lsrk": "dbe5b194e70e3f437d13afc6377fe084b369b60bfdc281f1be7d4c33c5c850b4",
+          "contract/cli/shared/diagnostics.lsrk": "2449940aaaaf9a14f59c9bfbc93c0f00b2157954c99db0bc85a17f4790a48a77",
+          "contract/cli/shared/shared.lsrk": "8f8f470bcff8fdbed84dec0801b2ec381302103cbd64a635e6379e95f350e9d6"
+        }
       },
       {
         "name": "audit_entry_file",
@@ -210,7 +284,36 @@
             "seconds": "14",
             "source": "if path[0]==47 or (path[0]==46 and (path.len==1 or path[1]==47)): return 3"
           }
-        ]
+        ],
+        "recorded_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "inputs": {
+          "contract/cli/imports/entry_file.lsrk": "7fadccc73e7b78c467133f34df6edd188c7c680dcbf98a77f3f68fc1b82cd7d3",
+          "contract/cli/imports/helpers.lsrk": "0c988e23c6d3ce5920951f0cbf256e66b7d055a6752be9035bc15b67369993f8",
+          "contract/cli/imports/home.lsrk": "83b7f0a00f8f924398437babd6bfcf4e6c8d30db55936855c8b2c684f398c589",
+          "contract/cli/imports/library.lsrk": "46d45c4bd877c63978d2d688a1caf42d404ca778c5271f4d3ffa3195306abeb8",
+          "contract/cli/imports/members.lsrk": "a3f3a3a7c354f2d39bdd8b299413c566764aeb2e81bd509e57dd4294f8922899",
+          "contract/cli/imports/oracle/audit.py": "c060e9df7af45fb9f4a8f7f221695d4b6ee1925ebcc04548edce1dfcdeeea8fc",
+          "contract/cli/imports/oracle/edits.tsv": "744b09877e4821087fd3b30218387e67ed7cf55922cc9390b864aa53fec87ed1",
+          "contract/cli/imports/oracle/members.tsv": "2bec35a7920d0d6c621c33e58a4f61b6e088e96aa7d69b27b478a27ec21f82d9",
+          "contract/cli/imports/oracle/recovery.py": "2d4e74a9a12b846e3524f490dffba2b7ce8cd2a645a3233ae13f4d8cf0626abf",
+          "contract/cli/imports/oracle/refused.tsv": "76839ea02649745c03ef0539166d09e56645279225564f44d4a8b31fc045e0ca",
+          "contract/cli/imports/oracle/stage.py": "2de5d5b6229804b8ef3afece52610cd8513a8624d7eb59a7f759242b1fa6fcb3",
+          "contract/cli/imports/order": "6fb451b7682aaf0ede503296da632cb5b8b393e7d39db7ee6a6ec42207811b28",
+          "contract/cli/imports/packages.lsrk": "449b00cd45101fe0259bc3927ab9888f1faa67f7bded68ae1200dd9951d0d83e",
+          "contract/cli/imports/recovery_test.lsrk": "357c6e1abad602db9894ddd2556b9a963dbfcde0ad290a300504d60eadfc89d1",
+          "contract/cli/imports/refused.lsrk": "5634d4d30f65576c6ad52c1ff105903f5a2bdc25c06556bf05eec28863c0a021",
+          "contract/cli/imports/uses.lsrk": "f3e47a0480b30e113c349baaa75bc105fa93d97e93c5a016cb7f612ff4f59e0a",
+          "contract/cli/imports/vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+          "contract/cli/imports/vendor/contract/syntax/lex/lib.lsrk": "ae889e55dd180a2092331b900868373a1bdc81e85f7ab62dde6df56e3789e91e",
+          "contract/cli/imports/vendor/contract/syntax/members/idioms.lsrk": "58772001338ad403cebe14ba828ba3e5f0f30b1e0e3c94b3d2865cbba5d6bd9f",
+          "contract/cli/imports/vendor/contract/syntax/members/members.lsrk": "e210c193b52984a30e889d8c42c80e5cd4c91a71cd655d611c0bec1b0dee1aad",
+          "contract/cli/imports/vendor/contract/syntax/shared.lsrk": "ee6e01624f2f38e40ccf0cca577c817d43750ff862b67d976f1d12de05ee8999",
+          "contract/cli/imports/walk_test.lsrk": "bcd64d446d0a992e3942bb7d1c58e8345ed6745570805a1aecc0b17570ca0c0c",
+          "contract/cli/paths/workspace_policy.lsrk": "aec039a2780933aaa7c323d24ee59566fc033f55c13979a91a9f8777b3d23043",
+          "contract/cli/shared/context.lsrk": "dbe5b194e70e3f437d13afc6377fe084b369b60bfdc281f1be7d4c33c5c850b4",
+          "contract/cli/shared/diagnostics.lsrk": "2449940aaaaf9a14f59c9bfbc93c0f00b2157954c99db0bc85a17f4790a48a77",
+          "contract/cli/shared/shared.lsrk": "8f8f470bcff8fdbed84dec0801b2ec381302103cbd64a635e6379e95f350e9d6"
+        }
       },
       {
         "name": "audit_home",
@@ -239,7 +342,36 @@
             "seconds": "13",
             "source": "if byte==92: byte=47"
           }
-        ]
+        ],
+        "recorded_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "inputs": {
+          "contract/cli/imports/entry_file.lsrk": "7fadccc73e7b78c467133f34df6edd188c7c680dcbf98a77f3f68fc1b82cd7d3",
+          "contract/cli/imports/helpers.lsrk": "0c988e23c6d3ce5920951f0cbf256e66b7d055a6752be9035bc15b67369993f8",
+          "contract/cli/imports/home.lsrk": "83b7f0a00f8f924398437babd6bfcf4e6c8d30db55936855c8b2c684f398c589",
+          "contract/cli/imports/library.lsrk": "46d45c4bd877c63978d2d688a1caf42d404ca778c5271f4d3ffa3195306abeb8",
+          "contract/cli/imports/members.lsrk": "a3f3a3a7c354f2d39bdd8b299413c566764aeb2e81bd509e57dd4294f8922899",
+          "contract/cli/imports/oracle/audit.py": "c060e9df7af45fb9f4a8f7f221695d4b6ee1925ebcc04548edce1dfcdeeea8fc",
+          "contract/cli/imports/oracle/edits.tsv": "744b09877e4821087fd3b30218387e67ed7cf55922cc9390b864aa53fec87ed1",
+          "contract/cli/imports/oracle/members.tsv": "2bec35a7920d0d6c621c33e58a4f61b6e088e96aa7d69b27b478a27ec21f82d9",
+          "contract/cli/imports/oracle/recovery.py": "2d4e74a9a12b846e3524f490dffba2b7ce8cd2a645a3233ae13f4d8cf0626abf",
+          "contract/cli/imports/oracle/refused.tsv": "76839ea02649745c03ef0539166d09e56645279225564f44d4a8b31fc045e0ca",
+          "contract/cli/imports/oracle/stage.py": "2de5d5b6229804b8ef3afece52610cd8513a8624d7eb59a7f759242b1fa6fcb3",
+          "contract/cli/imports/order": "6fb451b7682aaf0ede503296da632cb5b8b393e7d39db7ee6a6ec42207811b28",
+          "contract/cli/imports/packages.lsrk": "449b00cd45101fe0259bc3927ab9888f1faa67f7bded68ae1200dd9951d0d83e",
+          "contract/cli/imports/recovery_test.lsrk": "357c6e1abad602db9894ddd2556b9a963dbfcde0ad290a300504d60eadfc89d1",
+          "contract/cli/imports/refused.lsrk": "5634d4d30f65576c6ad52c1ff105903f5a2bdc25c06556bf05eec28863c0a021",
+          "contract/cli/imports/uses.lsrk": "f3e47a0480b30e113c349baaa75bc105fa93d97e93c5a016cb7f612ff4f59e0a",
+          "contract/cli/imports/vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+          "contract/cli/imports/vendor/contract/syntax/lex/lib.lsrk": "ae889e55dd180a2092331b900868373a1bdc81e85f7ab62dde6df56e3789e91e",
+          "contract/cli/imports/vendor/contract/syntax/members/idioms.lsrk": "58772001338ad403cebe14ba828ba3e5f0f30b1e0e3c94b3d2865cbba5d6bd9f",
+          "contract/cli/imports/vendor/contract/syntax/members/members.lsrk": "e210c193b52984a30e889d8c42c80e5cd4c91a71cd655d611c0bec1b0dee1aad",
+          "contract/cli/imports/vendor/contract/syntax/shared.lsrk": "ee6e01624f2f38e40ccf0cca577c817d43750ff862b67d976f1d12de05ee8999",
+          "contract/cli/imports/walk_test.lsrk": "bcd64d446d0a992e3942bb7d1c58e8345ed6745570805a1aecc0b17570ca0c0c",
+          "contract/cli/paths/workspace_policy.lsrk": "aec039a2780933aaa7c323d24ee59566fc033f55c13979a91a9f8777b3d23043",
+          "contract/cli/shared/context.lsrk": "dbe5b194e70e3f437d13afc6377fe084b369b60bfdc281f1be7d4c33c5c850b4",
+          "contract/cli/shared/diagnostics.lsrk": "2449940aaaaf9a14f59c9bfbc93c0f00b2157954c99db0bc85a17f4790a48a77",
+          "contract/cli/shared/shared.lsrk": "8f8f470bcff8fdbed84dec0801b2ec381302103cbd64a635e6379e95f350e9d6"
+        }
       },
       {
         "name": "audit_packages",
@@ -268,7 +400,36 @@
             "seconds": "13",
             "source": "while i>0:"
           }
-        ]
+        ],
+        "recorded_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "inputs": {
+          "contract/cli/imports/entry_file.lsrk": "7fadccc73e7b78c467133f34df6edd188c7c680dcbf98a77f3f68fc1b82cd7d3",
+          "contract/cli/imports/helpers.lsrk": "0c988e23c6d3ce5920951f0cbf256e66b7d055a6752be9035bc15b67369993f8",
+          "contract/cli/imports/home.lsrk": "83b7f0a00f8f924398437babd6bfcf4e6c8d30db55936855c8b2c684f398c589",
+          "contract/cli/imports/library.lsrk": "46d45c4bd877c63978d2d688a1caf42d404ca778c5271f4d3ffa3195306abeb8",
+          "contract/cli/imports/members.lsrk": "a3f3a3a7c354f2d39bdd8b299413c566764aeb2e81bd509e57dd4294f8922899",
+          "contract/cli/imports/oracle/audit.py": "c060e9df7af45fb9f4a8f7f221695d4b6ee1925ebcc04548edce1dfcdeeea8fc",
+          "contract/cli/imports/oracle/edits.tsv": "744b09877e4821087fd3b30218387e67ed7cf55922cc9390b864aa53fec87ed1",
+          "contract/cli/imports/oracle/members.tsv": "2bec35a7920d0d6c621c33e58a4f61b6e088e96aa7d69b27b478a27ec21f82d9",
+          "contract/cli/imports/oracle/recovery.py": "2d4e74a9a12b846e3524f490dffba2b7ce8cd2a645a3233ae13f4d8cf0626abf",
+          "contract/cli/imports/oracle/refused.tsv": "76839ea02649745c03ef0539166d09e56645279225564f44d4a8b31fc045e0ca",
+          "contract/cli/imports/oracle/stage.py": "2de5d5b6229804b8ef3afece52610cd8513a8624d7eb59a7f759242b1fa6fcb3",
+          "contract/cli/imports/order": "6fb451b7682aaf0ede503296da632cb5b8b393e7d39db7ee6a6ec42207811b28",
+          "contract/cli/imports/packages.lsrk": "449b00cd45101fe0259bc3927ab9888f1faa67f7bded68ae1200dd9951d0d83e",
+          "contract/cli/imports/recovery_test.lsrk": "357c6e1abad602db9894ddd2556b9a963dbfcde0ad290a300504d60eadfc89d1",
+          "contract/cli/imports/refused.lsrk": "5634d4d30f65576c6ad52c1ff105903f5a2bdc25c06556bf05eec28863c0a021",
+          "contract/cli/imports/uses.lsrk": "f3e47a0480b30e113c349baaa75bc105fa93d97e93c5a016cb7f612ff4f59e0a",
+          "contract/cli/imports/vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+          "contract/cli/imports/vendor/contract/syntax/lex/lib.lsrk": "ae889e55dd180a2092331b900868373a1bdc81e85f7ab62dde6df56e3789e91e",
+          "contract/cli/imports/vendor/contract/syntax/members/idioms.lsrk": "58772001338ad403cebe14ba828ba3e5f0f30b1e0e3c94b3d2865cbba5d6bd9f",
+          "contract/cli/imports/vendor/contract/syntax/members/members.lsrk": "e210c193b52984a30e889d8c42c80e5cd4c91a71cd655d611c0bec1b0dee1aad",
+          "contract/cli/imports/vendor/contract/syntax/shared.lsrk": "ee6e01624f2f38e40ccf0cca577c817d43750ff862b67d976f1d12de05ee8999",
+          "contract/cli/imports/walk_test.lsrk": "bcd64d446d0a992e3942bb7d1c58e8345ed6745570805a1aecc0b17570ca0c0c",
+          "contract/cli/paths/workspace_policy.lsrk": "aec039a2780933aaa7c323d24ee59566fc033f55c13979a91a9f8777b3d23043",
+          "contract/cli/shared/context.lsrk": "dbe5b194e70e3f437d13afc6377fe084b369b60bfdc281f1be7d4c33c5c850b4",
+          "contract/cli/shared/diagnostics.lsrk": "2449940aaaaf9a14f59c9bfbc93c0f00b2157954c99db0bc85a17f4790a48a77",
+          "contract/cli/shared/shared.lsrk": "8f8f470bcff8fdbed84dec0801b2ec381302103cbd64a635e6379e95f350e9d6"
+        }
       },
       {
         "name": "audit_library",
@@ -297,7 +458,36 @@
             "seconds": "10",
             "source": "if used.len>0 and used[0]==46: return -1"
           }
-        ]
+        ],
+        "recorded_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "inputs": {
+          "contract/cli/imports/entry_file.lsrk": "7fadccc73e7b78c467133f34df6edd188c7c680dcbf98a77f3f68fc1b82cd7d3",
+          "contract/cli/imports/helpers.lsrk": "0c988e23c6d3ce5920951f0cbf256e66b7d055a6752be9035bc15b67369993f8",
+          "contract/cli/imports/home.lsrk": "83b7f0a00f8f924398437babd6bfcf4e6c8d30db55936855c8b2c684f398c589",
+          "contract/cli/imports/library.lsrk": "46d45c4bd877c63978d2d688a1caf42d404ca778c5271f4d3ffa3195306abeb8",
+          "contract/cli/imports/members.lsrk": "a3f3a3a7c354f2d39bdd8b299413c566764aeb2e81bd509e57dd4294f8922899",
+          "contract/cli/imports/oracle/audit.py": "c060e9df7af45fb9f4a8f7f221695d4b6ee1925ebcc04548edce1dfcdeeea8fc",
+          "contract/cli/imports/oracle/edits.tsv": "744b09877e4821087fd3b30218387e67ed7cf55922cc9390b864aa53fec87ed1",
+          "contract/cli/imports/oracle/members.tsv": "2bec35a7920d0d6c621c33e58a4f61b6e088e96aa7d69b27b478a27ec21f82d9",
+          "contract/cli/imports/oracle/recovery.py": "2d4e74a9a12b846e3524f490dffba2b7ce8cd2a645a3233ae13f4d8cf0626abf",
+          "contract/cli/imports/oracle/refused.tsv": "76839ea02649745c03ef0539166d09e56645279225564f44d4a8b31fc045e0ca",
+          "contract/cli/imports/oracle/stage.py": "2de5d5b6229804b8ef3afece52610cd8513a8624d7eb59a7f759242b1fa6fcb3",
+          "contract/cli/imports/order": "6fb451b7682aaf0ede503296da632cb5b8b393e7d39db7ee6a6ec42207811b28",
+          "contract/cli/imports/packages.lsrk": "449b00cd45101fe0259bc3927ab9888f1faa67f7bded68ae1200dd9951d0d83e",
+          "contract/cli/imports/recovery_test.lsrk": "357c6e1abad602db9894ddd2556b9a963dbfcde0ad290a300504d60eadfc89d1",
+          "contract/cli/imports/refused.lsrk": "5634d4d30f65576c6ad52c1ff105903f5a2bdc25c06556bf05eec28863c0a021",
+          "contract/cli/imports/uses.lsrk": "f3e47a0480b30e113c349baaa75bc105fa93d97e93c5a016cb7f612ff4f59e0a",
+          "contract/cli/imports/vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+          "contract/cli/imports/vendor/contract/syntax/lex/lib.lsrk": "ae889e55dd180a2092331b900868373a1bdc81e85f7ab62dde6df56e3789e91e",
+          "contract/cli/imports/vendor/contract/syntax/members/idioms.lsrk": "58772001338ad403cebe14ba828ba3e5f0f30b1e0e3c94b3d2865cbba5d6bd9f",
+          "contract/cli/imports/vendor/contract/syntax/members/members.lsrk": "e210c193b52984a30e889d8c42c80e5cd4c91a71cd655d611c0bec1b0dee1aad",
+          "contract/cli/imports/vendor/contract/syntax/shared.lsrk": "ee6e01624f2f38e40ccf0cca577c817d43750ff862b67d976f1d12de05ee8999",
+          "contract/cli/imports/walk_test.lsrk": "bcd64d446d0a992e3942bb7d1c58e8345ed6745570805a1aecc0b17570ca0c0c",
+          "contract/cli/paths/workspace_policy.lsrk": "aec039a2780933aaa7c323d24ee59566fc033f55c13979a91a9f8777b3d23043",
+          "contract/cli/shared/context.lsrk": "dbe5b194e70e3f437d13afc6377fe084b369b60bfdc281f1be7d4c33c5c850b4",
+          "contract/cli/shared/diagnostics.lsrk": "2449940aaaaf9a14f59c9bfbc93c0f00b2157954c99db0bc85a17f4790a48a77",
+          "contract/cli/shared/shared.lsrk": "8f8f470bcff8fdbed84dec0801b2ec381302103cbd64a635e6379e95f350e9d6"
+        }
       },
       {
         "name": "audit_helpers",
@@ -326,7 +516,36 @@
             "seconds": "13",
             "source": "if lo!=names.len: return -2"
           }
-        ]
+        ],
+        "recorded_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "inputs": {
+          "contract/cli/imports/entry_file.lsrk": "7fadccc73e7b78c467133f34df6edd188c7c680dcbf98a77f3f68fc1b82cd7d3",
+          "contract/cli/imports/helpers.lsrk": "0c988e23c6d3ce5920951f0cbf256e66b7d055a6752be9035bc15b67369993f8",
+          "contract/cli/imports/home.lsrk": "83b7f0a00f8f924398437babd6bfcf4e6c8d30db55936855c8b2c684f398c589",
+          "contract/cli/imports/library.lsrk": "46d45c4bd877c63978d2d688a1caf42d404ca778c5271f4d3ffa3195306abeb8",
+          "contract/cli/imports/members.lsrk": "a3f3a3a7c354f2d39bdd8b299413c566764aeb2e81bd509e57dd4294f8922899",
+          "contract/cli/imports/oracle/audit.py": "c060e9df7af45fb9f4a8f7f221695d4b6ee1925ebcc04548edce1dfcdeeea8fc",
+          "contract/cli/imports/oracle/edits.tsv": "744b09877e4821087fd3b30218387e67ed7cf55922cc9390b864aa53fec87ed1",
+          "contract/cli/imports/oracle/members.tsv": "2bec35a7920d0d6c621c33e58a4f61b6e088e96aa7d69b27b478a27ec21f82d9",
+          "contract/cli/imports/oracle/recovery.py": "2d4e74a9a12b846e3524f490dffba2b7ce8cd2a645a3233ae13f4d8cf0626abf",
+          "contract/cli/imports/oracle/refused.tsv": "76839ea02649745c03ef0539166d09e56645279225564f44d4a8b31fc045e0ca",
+          "contract/cli/imports/oracle/stage.py": "2de5d5b6229804b8ef3afece52610cd8513a8624d7eb59a7f759242b1fa6fcb3",
+          "contract/cli/imports/order": "6fb451b7682aaf0ede503296da632cb5b8b393e7d39db7ee6a6ec42207811b28",
+          "contract/cli/imports/packages.lsrk": "449b00cd45101fe0259bc3927ab9888f1faa67f7bded68ae1200dd9951d0d83e",
+          "contract/cli/imports/recovery_test.lsrk": "357c6e1abad602db9894ddd2556b9a963dbfcde0ad290a300504d60eadfc89d1",
+          "contract/cli/imports/refused.lsrk": "5634d4d30f65576c6ad52c1ff105903f5a2bdc25c06556bf05eec28863c0a021",
+          "contract/cli/imports/uses.lsrk": "f3e47a0480b30e113c349baaa75bc105fa93d97e93c5a016cb7f612ff4f59e0a",
+          "contract/cli/imports/vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+          "contract/cli/imports/vendor/contract/syntax/lex/lib.lsrk": "ae889e55dd180a2092331b900868373a1bdc81e85f7ab62dde6df56e3789e91e",
+          "contract/cli/imports/vendor/contract/syntax/members/idioms.lsrk": "58772001338ad403cebe14ba828ba3e5f0f30b1e0e3c94b3d2865cbba5d6bd9f",
+          "contract/cli/imports/vendor/contract/syntax/members/members.lsrk": "e210c193b52984a30e889d8c42c80e5cd4c91a71cd655d611c0bec1b0dee1aad",
+          "contract/cli/imports/vendor/contract/syntax/shared.lsrk": "ee6e01624f2f38e40ccf0cca577c817d43750ff862b67d976f1d12de05ee8999",
+          "contract/cli/imports/walk_test.lsrk": "bcd64d446d0a992e3942bb7d1c58e8345ed6745570805a1aecc0b17570ca0c0c",
+          "contract/cli/paths/workspace_policy.lsrk": "aec039a2780933aaa7c323d24ee59566fc033f55c13979a91a9f8777b3d23043",
+          "contract/cli/shared/context.lsrk": "dbe5b194e70e3f437d13afc6377fe084b369b60bfdc281f1be7d4c33c5c850b4",
+          "contract/cli/shared/diagnostics.lsrk": "2449940aaaaf9a14f59c9bfbc93c0f00b2157954c99db0bc85a17f4790a48a77",
+          "contract/cli/shared/shared.lsrk": "8f8f470bcff8fdbed84dec0801b2ec381302103cbd64a635e6379e95f350e9d6"
+        }
       },
       {
         "name": "audit_uses",
@@ -355,7 +574,36 @@
             "seconds": "13",
             "source": "if true:"
           }
-        ]
+        ],
+        "recorded_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "inputs": {
+          "contract/cli/imports/entry_file.lsrk": "7fadccc73e7b78c467133f34df6edd188c7c680dcbf98a77f3f68fc1b82cd7d3",
+          "contract/cli/imports/helpers.lsrk": "0c988e23c6d3ce5920951f0cbf256e66b7d055a6752be9035bc15b67369993f8",
+          "contract/cli/imports/home.lsrk": "83b7f0a00f8f924398437babd6bfcf4e6c8d30db55936855c8b2c684f398c589",
+          "contract/cli/imports/library.lsrk": "46d45c4bd877c63978d2d688a1caf42d404ca778c5271f4d3ffa3195306abeb8",
+          "contract/cli/imports/members.lsrk": "a3f3a3a7c354f2d39bdd8b299413c566764aeb2e81bd509e57dd4294f8922899",
+          "contract/cli/imports/oracle/audit.py": "c060e9df7af45fb9f4a8f7f221695d4b6ee1925ebcc04548edce1dfcdeeea8fc",
+          "contract/cli/imports/oracle/edits.tsv": "744b09877e4821087fd3b30218387e67ed7cf55922cc9390b864aa53fec87ed1",
+          "contract/cli/imports/oracle/members.tsv": "2bec35a7920d0d6c621c33e58a4f61b6e088e96aa7d69b27b478a27ec21f82d9",
+          "contract/cli/imports/oracle/recovery.py": "2d4e74a9a12b846e3524f490dffba2b7ce8cd2a645a3233ae13f4d8cf0626abf",
+          "contract/cli/imports/oracle/refused.tsv": "76839ea02649745c03ef0539166d09e56645279225564f44d4a8b31fc045e0ca",
+          "contract/cli/imports/oracle/stage.py": "2de5d5b6229804b8ef3afece52610cd8513a8624d7eb59a7f759242b1fa6fcb3",
+          "contract/cli/imports/order": "6fb451b7682aaf0ede503296da632cb5b8b393e7d39db7ee6a6ec42207811b28",
+          "contract/cli/imports/packages.lsrk": "449b00cd45101fe0259bc3927ab9888f1faa67f7bded68ae1200dd9951d0d83e",
+          "contract/cli/imports/recovery_test.lsrk": "357c6e1abad602db9894ddd2556b9a963dbfcde0ad290a300504d60eadfc89d1",
+          "contract/cli/imports/refused.lsrk": "5634d4d30f65576c6ad52c1ff105903f5a2bdc25c06556bf05eec28863c0a021",
+          "contract/cli/imports/uses.lsrk": "f3e47a0480b30e113c349baaa75bc105fa93d97e93c5a016cb7f612ff4f59e0a",
+          "contract/cli/imports/vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+          "contract/cli/imports/vendor/contract/syntax/lex/lib.lsrk": "ae889e55dd180a2092331b900868373a1bdc81e85f7ab62dde6df56e3789e91e",
+          "contract/cli/imports/vendor/contract/syntax/members/idioms.lsrk": "58772001338ad403cebe14ba828ba3e5f0f30b1e0e3c94b3d2865cbba5d6bd9f",
+          "contract/cli/imports/vendor/contract/syntax/members/members.lsrk": "e210c193b52984a30e889d8c42c80e5cd4c91a71cd655d611c0bec1b0dee1aad",
+          "contract/cli/imports/vendor/contract/syntax/shared.lsrk": "ee6e01624f2f38e40ccf0cca577c817d43750ff862b67d976f1d12de05ee8999",
+          "contract/cli/imports/walk_test.lsrk": "bcd64d446d0a992e3942bb7d1c58e8345ed6745570805a1aecc0b17570ca0c0c",
+          "contract/cli/paths/workspace_policy.lsrk": "aec039a2780933aaa7c323d24ee59566fc033f55c13979a91a9f8777b3d23043",
+          "contract/cli/shared/context.lsrk": "dbe5b194e70e3f437d13afc6377fe084b369b60bfdc281f1be7d4c33c5c850b4",
+          "contract/cli/shared/diagnostics.lsrk": "2449940aaaaf9a14f59c9bfbc93c0f00b2157954c99db0bc85a17f4790a48a77",
+          "contract/cli/shared/shared.lsrk": "8f8f470bcff8fdbed84dec0801b2ec381302103cbd64a635e6379e95f350e9d6"
+        }
       },
       {
         "name": "walk_build",
@@ -420,7 +668,499 @@
             "seconds": "2",
             "source": "if n>=0: code[0]=2"
           }
-        ]
+        ],
+        "recorded_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "inputs": {
+          "contract/cli/imports/member_join.lsrk": "b74608c2707b12712a6a973933cf176a29952a6625b89995f33cb3b28b709e28",
+          "contract/cli/imports/member_join_test.lsrk": "703e95e0c6b249b9ed290a699b6998284359c01638a504b0a97f06ff5afd042d",
+          "contract/cli/imports/oracle/member_join.py": "432a14890f1bd695b3242a4eed5f30b18d5e9b7d65bf1f7555677186830917c1",
+          "contract/cli/imports/vendor/contract/syntax/lex/lib.lsrk": "ae889e55dd180a2092331b900868373a1bdc81e85f7ab62dde6df56e3789e91e",
+          "contract/cli/imports/vendor/contract/syntax/members/idioms.lsrk": "58772001338ad403cebe14ba828ba3e5f0f30b1e0e3c94b3d2865cbba5d6bd9f",
+          "contract/cli/imports/vendor/contract/syntax/members/members.lsrk": "e210c193b52984a30e889d8c42c80e5cd4c91a71cd655d611c0bec1b0dee1aad",
+          "contract/cli/imports/vendor/contract/syntax/shared.lsrk": "ee6e01624f2f38e40ccf0cca577c817d43750ff862b67d976f1d12de05ee8999"
+        }
+      },
+      {
+        "name": "fix_compare_build",
+        "cwd": "$WORK",
+        "command": "rustc --edition=2024 -O fix_walk.rs -L native=. -l static=fix_walk -o fix_compare",
+        "exit": 0
+      },
+      {
+        "name": "fix_compare",
+        "cwd": "$WORK",
+        "command": "./fix_compare 1000000",
+        "exit": 0,
+        "graphs": 1000000,
+        "writable": 567937,
+        "excluded": 3924748,
+        "seed": 9157
+      },
+      {
+        "name": "fix_vectors",
+        "cwd": "$WORK",
+        "command": "./fix_compare 24 --record",
+        "exit": 0,
+        "vectors": 24
+      },
+      {
+        "name": "fix_replay",
+        "cwd": "$WORK",
+        "command": "$LASER test fix_test.lsrk --json",
+        "exit": 0,
+        "passed": 28
+      },
+      {
+        "name": "fix_wasm",
+        "cwd": "$WORK",
+        "command": "node $CLI/shared/oracle/wasm.js fix.wasm test_cli_reached_fixes_0 test_cli_reached_fixes_1 test_cli_reached_fixes_2 test_cli_reached_fixes_3 test_cli_reached_fixes_4 test_cli_reached_fixes_5 test_cli_reached_fixes_6 test_cli_reached_fixes_7 test_cli_reached_fixes_8 test_cli_reached_fixes_9 test_cli_reached_fixes_10 test_cli_reached_fixes_11 test_cli_reached_fixes_12 test_cli_reached_fixes_13 test_cli_reached_fixes_14 test_cli_reached_fixes_15 test_cli_reached_fixes_16 test_cli_reached_fixes_17 test_cli_reached_fixes_18 test_cli_reached_fixes_19 test_cli_reached_fixes_20 test_cli_reached_fixes_21 test_cli_reached_fixes_22 test_cli_reached_fixes_23 test_cli_fix_siblings test_cli_fix_refusals test_cli_fix_offsets test_cli_fix_duplicate_endpoint",
+        "exit": 0,
+        "passed": 28
+      },
+      {
+        "name": "audit_fix_walk",
+        "cwd": "$WORK/fix-audit",
+        "command": "kmutate fix_walk.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 90 --out $WORK/fix-audit.tsv --fast 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat fix_walk.lsrk acyclic.txt > fast.lsrk && \"$LASER\" test fast.lsrk' --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat fix_walk.lsrk acyclic.txt > fast.lsrk && \"$LASER\" test fast.lsrk && cat fix_walk.lsrk fix_cases.txt > test.lsrk && \"$LASER\" test test.lsrk && \"$LASER\" build fix_walk.lsrk --release --lean --emit-abi abi --static-lib libfix_walk.a && rustc --edition=2024 -O fix_walk.rs -L native=. -l static=fix_walk -o compare && ./compare 15000'",
+        "exit": 0,
+        "mutations": [
+          {
+            "file": "fix_walk.lsrk",
+            "line": "13",
+            "class": "1",
+            "was": "or",
+            "became": "and",
+            "result": "refused",
+            "seconds": "8",
+            "source": "return path.len>0 and path[0]==46 and (path.len==1 or path[1]==47)"
+          },
+          {
+            "file": "fix_walk.lsrk",
+            "line": "13",
+            "class": "1",
+            "was": "and",
+            "became": "or",
+            "result": "refused",
+            "seconds": "10",
+            "source": "return path.len>0 and path[0]==46 and (path.len==1 or path[1]==47)"
+          },
+          {
+            "file": "fix_walk.lsrk",
+            "line": "17",
+            "class": "1",
+            "was": "seen[id]!=0",
+            "became": "false",
+            "result": "refused",
+            "seconds": "3",
+            "source": "if seen[id]!=0: return true"
+          },
+          {
+            "file": "fix_walk.lsrk",
+            "line": "18",
+            "class": "1",
+            "was": "not todo.push(id)",
+            "became": "false",
+            "result": "refused",
+            "seconds": "3",
+            "source": "if not todo.push(id): return false"
+          },
+          {
+            "file": "fix_walk.lsrk",
+            "line": "18",
+            "class": "1",
+            "was": "not",
+            "became": "(removed)",
+            "result": "refused",
+            "seconds": "3",
+            "source": "if not todo.push(id): return false"
+          },
+          {
+            "file": "fix_walk.lsrk",
+            "line": "25",
+            "class": "1",
+            "was": "<=",
+            "became": "<",
+            "result": "refused",
+            "seconds": "3",
+            "source": "requires hi<=edges.len"
+          },
+          {
+            "file": "fix_walk.lsrk",
+            "line": "27",
+            "class": "1",
+            "was": "<",
+            "became": "<=",
+            "result": "refused",
+            "seconds": "0",
+            "source": "for j in lo..<hi:"
+          },
+          {
+            "file": "fix_walk.lsrk",
+            "line": "29",
+            "class": "1",
+            "was": "target>=n",
+            "became": "true",
+            "result": "refused",
+            "seconds": "3",
+            "source": "if target>=n: return -2"
+          },
+          {
+            "file": "fix_walk.lsrk",
+            "line": "41",
+            "class": "1",
+            "was": "!=",
+            "became": "==",
+            "result": "refused",
+            "seconds": "2",
+            "source": "if app.len!=ends.len or reached>ends.len or fixes.len%4!=0: return -2"
+          },
+          {
+            "file": "fix_walk.lsrk",
+            "line": "41",
+            "class": "1",
+            "was": ">",
+            "became": ">=",
+            "result": "refused",
+            "seconds": "3",
+            "source": "if app.len!=ends.len or reached>ends.len or fixes.len%4!=0: return -2"
+          },
+          {
+            "file": "fix_walk.lsrk",
+            "line": "43",
+            "class": "1",
+            "was": "<",
+            "became": "<=",
+            "result": "refused",
+            "seconds": "3",
+            "source": "if seen.len<ends.len or write.len<count: return -1"
+          },
+          {
+            "file": "fix_walk.lsrk",
+            "line": "43",
+            "class": "1",
+            "was": "or",
+            "became": "and",
+            "result": "refused",
+            "seconds": "3",
+            "source": "if seen.len<ends.len or write.len<count: return -1"
+          },
+          {
+            "file": "fix_walk.lsrk",
+            "line": "43",
+            "class": "1",
+            "was": "<",
+            "became": "<=",
+            "result": "refused",
+            "seconds": "3",
+            "source": "if seen.len<ends.len or write.len<count: return -1"
+          },
+          {
+            "file": "fix_walk.lsrk",
+            "line": "48",
+            "class": "1",
+            "was": "<",
+            "became": "<=",
+            "result": "refused",
+            "seconds": "0",
+            "source": "for i in 0..<ends.len:"
+          },
+          {
+            "file": "fix_walk.lsrk",
+            "line": "49",
+            "class": "1",
+            "was": "or",
+            "became": "and",
+            "result": "refused",
+            "seconds": "2",
+            "source": "if app[i]>1 or ends[i]<end or ends[i]>edges.len: return -2"
+          },
+          {
+            "file": "fix_walk.lsrk",
+            "line": "49",
+            "class": "1",
+            "was": ">",
+            "became": ">=",
+            "result": "refused",
+            "seconds": "3",
+            "source": "if app[i]>1 or ends[i]<end or ends[i]>edges.len: return -2"
+          },
+          {
+            "file": "fix_walk.lsrk",
+            "line": "49",
+            "class": "1",
+            "was": "or",
+            "became": "and",
+            "result": "refused",
+            "seconds": "2",
+            "source": "if app[i]>1 or ends[i]<end or ends[i]>edges.len: return -2"
+          },
+          {
+            "file": "fix_walk.lsrk",
+            "line": "49",
+            "class": "1",
+            "was": "app[i]>1 or ends[i]<end or ends[i]>edges.len",
+            "became": "false",
+            "result": "refused",
+            "seconds": "3",
+            "source": "if app[i]>1 or ends[i]<end or ends[i]>edges.len: return -2"
+          },
+          {
+            "file": "fix_walk.lsrk",
+            "line": "49",
+            "class": "1",
+            "was": ">",
+            "became": ">=",
+            "result": "refused",
+            "seconds": "4",
+            "source": "if app[i]>1 or ends[i]<end or ends[i]>edges.len: return -2"
+          },
+          {
+            "file": "fix_walk.lsrk",
+            "line": "51",
+            "class": "1",
+            "was": "not heads.push(4294967295)",
+            "became": "true",
+            "result": "refused",
+            "seconds": "2",
+            "source": "if not heads.push(4294967295): return -1"
+          },
+          {
+            "file": "fix_walk.lsrk",
+            "line": "51",
+            "class": "1",
+            "was": "not",
+            "became": "(removed)",
+            "result": "refused",
+            "seconds": "3",
+            "source": "if not heads.push(4294967295): return -1"
+          },
+          {
+            "file": "fix_walk.lsrk",
+            "line": "53",
+            "class": "1",
+            "was": "!=",
+            "became": "==",
+            "result": "refused",
+            "seconds": "4",
+            "source": "if end!=edges.len: return -2"
+          },
+          {
+            "file": "fix_walk.lsrk",
+            "line": "53",
+            "class": "1",
+            "was": "end!=edges.len",
+            "became": "false",
+            "result": "refused",
+            "seconds": "4",
+            "source": "if end!=edges.len: return -2"
+          },
+          {
+            "file": "fix_walk.lsrk",
+            "line": "55",
+            "class": "1",
+            "was": "not cli_fix_next(edit todo:,edit seen:,id: i)",
+            "became": "true",
+            "result": "refused",
+            "seconds": "2",
+            "source": "if not cli_fix_next(edit todo:,edit seen:,id: i): return -1"
+          },
+          {
+            "file": "fix_walk.lsrk",
+            "line": "55",
+            "class": "1",
+            "was": "not cli_fix_next(edit todo:,edit seen:,id: i)",
+            "became": "false",
+            "result": "refused",
+            "seconds": "3",
+            "source": "if not cli_fix_next(edit todo:,edit seen:,id: i): return -1"
+          },
+          {
+            "file": "fix_walk.lsrk",
+            "line": "63",
+            "class": "1",
+            "was": ">",
+            "became": ">=",
+            "result": "refused",
+            "seconds": "3",
+            "source": "if id>=ends.len or hi<path_at or hi>paths.len or stop<at or stop>added.len: return -2"
+          },
+          {
+            "file": "fix_walk.lsrk",
+            "line": "63",
+            "class": "1",
+            "was": "id>=ends.len or hi<path_at or hi>paths.len or stop<at or stop>added.len",
+            "became": "true",
+            "result": "refused",
+            "seconds": "3",
+            "source": "if id>=ends.len or hi<path_at or hi>paths.len or stop<at or stop>added.len: return -2"
+          },
+          {
+            "file": "fix_walk.lsrk",
+            "line": "63",
+            "class": "1",
+            "was": "id>=ends.len or hi<path_at or hi>paths.len or stop<at or stop>added.len",
+            "became": "false",
+            "result": "refused",
+            "seconds": "3",
+            "source": "if id>=ends.len or hi<path_at or hi>paths.len or stop<at or stop>added.len: return -2"
+          },
+          {
+            "file": "fix_walk.lsrk",
+            "line": "63",
+            "class": "1",
+            "was": "<",
+            "became": "<=",
+            "result": "refused",
+            "seconds": "3",
+            "source": "if id>=ends.len or hi<path_at or hi>paths.len or stop<at or stop>added.len: return -2"
+          },
+          {
+            "file": "fix_walk.lsrk",
+            "line": "66",
+            "class": "1",
+            "was": ">=",
+            "became": ">",
+            "result": "refused",
+            "seconds": "7",
+            "source": "if app[id]==1 and size!=0 and (root.len==0 or (cli_fix_dot(root)==cli_fix_dot(path) and cli_under(root:,path:)>=0)):"
+          },
+          {
+            "file": "fix_walk.lsrk",
+            "line": "66",
+            "class": "1",
+            "was": "==",
+            "became": "!=",
+            "result": "refused",
+            "seconds": "8",
+            "source": "if app[id]==1 and size!=0 and (root.len==0 or (cli_fix_dot(root)==cli_fix_dot(path) and cli_under(root:,path:)>=0)):"
+          },
+          {
+            "file": "fix_walk.lsrk",
+            "line": "66",
+            "class": "1",
+            "was": "app[id]==1 and size!=0 and (root.len==0 or (cli_fix_dot(root)==cli_fix_dot(path) and cli_under(root:,path:)>=0))",
+            "became": "false",
+            "result": "refused",
+            "seconds": "0",
+            "source": "if app[id]==1 and size!=0 and (root.len==0 or (cli_fix_dot(root)==cli_fix_dot(path) and cli_under(root:,path:)>=0)):"
+          },
+          {
+            "file": "fix_walk.lsrk",
+            "line": "66",
+            "class": "1",
+            "was": "==",
+            "became": "!=",
+            "result": "refused",
+            "seconds": "3",
+            "source": "if app[id]==1 and size!=0 and (root.len==0 or (cli_fix_dot(root)==cli_fix_dot(path) and cli_under(root:,path:)>=0)):"
+          },
+          {
+            "file": "fix_walk.lsrk",
+            "line": "75",
+            "class": "1",
+            "was": "path_at!=paths.len or at!=added.len",
+            "became": "false",
+            "result": "refused",
+            "seconds": "3",
+            "source": "if path_at!=paths.len or at!=added.len: return -2"
+          },
+          {
+            "file": "fix_walk.lsrk",
+            "line": "77",
+            "class": "1",
+            "was": "<",
+            "became": "<=",
+            "result": "refused",
+            "seconds": "3",
+            "source": "while cursor<todo.len:"
+          },
+          {
+            "file": "fix_walk.lsrk",
+            "line": "77",
+            "class": "1",
+            "was": "cursor<todo.len",
+            "became": "false",
+            "result": "refused",
+            "seconds": "2",
+            "source": "while cursor<todo.len:"
+          },
+          {
+            "file": "fix_walk.lsrk",
+            "line": "84",
+            "class": "1",
+            "was": "written<0",
+            "became": "true",
+            "result": "refused",
+            "seconds": "3",
+            "source": "if written<0: return written"
+          },
+          {
+            "file": "fix_walk.lsrk",
+            "line": "86",
+            "class": "1",
+            "was": "link!=4294967295",
+            "became": "false",
+            "result": "refused",
+            "seconds": "2",
+            "source": "while link!=4294967295:"
+          },
+          {
+            "file": "fix_walk.lsrk",
+            "line": "90",
+            "class": "1",
+            "was": "<",
+            "became": "<=",
+            "result": "refused",
+            "seconds": "3",
+            "source": "if proposed<0: return proposed"
+          },
+          {
+            "file": "fix_walk.lsrk",
+            "line": "93",
+            "class": "1",
+            "was": "seen[fixes[i*4]]==0",
+            "became": "false",
+            "result": "refused",
+            "seconds": "9",
+            "source": "if seen[fixes[i*4]]==0: write[i]=0"
+          }
+        ],
+        "recorded_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "inputs": {
+          "contract/cli/imports/fix_walk.lsrk": "315cfe88dd138605be7bc8c6a934f057d4152b178ce09b59096e3f1230ccc7a9",
+          "contract/cli/imports/fix_walk_test.lsrk": "7049e1c26ae7495b6bbbd91d55813f92769a8888cf590ea44c52fe00f61b451d",
+          "contract/cli/imports/oracle/adapter/fix_walk.rs": "155adc10777b5b33ebc107f27baf5d5f2fab89033c3fca6a8f1ab5929bf1093b",
+          "contract/cli/imports/oracle/fix_walk.py": "d47f6720eaac11bfb5dc6bd05c4a98e001d9376781e1c7a35c71f47d4d5ea7c4",
+          "contract/cli/imports/oracle/fix_walk.rs": "0e0436dc57868a450dd30111a6428e64562760c499429aed0c60c29ceae5d279",
+          "contract/cli/imports/oracle/fix_walk.tsv": "ee3dc0d21cdc983fb09567ef4a255da369c53de44431d712bfce7c53ea81bc13",
+          "contract/cli/imports/oracle/sweeps.py": "b0eca2edff615e540f576ba5888d4a8489e3f28415ebfd3452b86ef10c52349f",
+          "contract/cli/imports/vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+          "contract/cli/paths/workspace_policy.lsrk": "aec039a2780933aaa7c323d24ee59566fc033f55c13979a91a9f8777b3d23043",
+          "contract/cli/shared/shared.lsrk": "8f8f470bcff8fdbed84dec0801b2ec381302103cbd64a635e6379e95f350e9d6"
+        }
+      },
+      {
+        "name": "fix_called_build",
+        "cwd": "$WORK",
+        "command": "rustc --edition=2024 -O fix_called.rs -L native=. -l static=fix_walk -o fix_called",
+        "exit": 0
+      },
+      {
+        "name": "fix_called",
+        "cwd": "$WORK",
+        "command": "./fix_called 1000",
+        "exit": 0
+      },
+      {
+        "name": "fix_bypass_build",
+        "cwd": "$WORK",
+        "command": "rustc --edition=2024 -O fix_bypass.rs -L native=. -l static=fix_walk -o fix_bypass",
+        "exit": 0
+      },
+      {
+        "name": "fix_bypass",
+        "cwd": "$WORK",
+        "command": "./fix_bypass 1000",
+        "exit": 101
       },
       {
         "name": "edits_called_build",
@@ -559,6 +1299,588 @@
         "cwd": "$WORK",
         "command": "$LASER test omit_push.lsrk --json",
         "exit": 1
+      },
+      {
+        "name": "entry_controls_build",
+        "cwd": "$WORK",
+        "command": "rustc --edition=2024 -O controls.rs -L native=. -l static=imports -l static=binding -l static=fix_walk -o entry_controls",
+        "exit": 0
+      },
+      {
+        "name": "entry_cli_apply_uses",
+        "cwd": "$WORK",
+        "command": "./entry_controls control cli_apply_uses",
+        "exit": 0
+      },
+      {
+        "name": "skip_cli_apply_uses",
+        "cwd": "$WORK",
+        "command": "./entry_controls skip cli_apply_uses",
+        "exit": 7
+      },
+      {
+        "name": "discard_cli_apply_uses",
+        "cwd": "$WORK",
+        "command": "./entry_controls discard cli_apply_uses",
+        "exit": 8
+      },
+      {
+        "name": "entry_cli_compiler_call",
+        "cwd": "$WORK",
+        "command": "./entry_controls control cli_compiler_call",
+        "exit": 0
+      },
+      {
+        "name": "skip_cli_compiler_call",
+        "cwd": "$WORK",
+        "command": "./entry_controls skip cli_compiler_call",
+        "exit": 7
+      },
+      {
+        "name": "discard_cli_compiler_call",
+        "cwd": "$WORK",
+        "command": "./entry_controls discard cli_compiler_call",
+        "exit": 8
+      },
+      {
+        "name": "entry_cli_described",
+        "cwd": "$WORK",
+        "command": "./entry_controls control cli_described",
+        "exit": 0
+      },
+      {
+        "name": "skip_cli_described",
+        "cwd": "$WORK",
+        "command": "./entry_controls skip cli_described",
+        "exit": 7
+      },
+      {
+        "name": "discard_cli_described",
+        "cwd": "$WORK",
+        "command": "./entry_controls discard cli_described",
+        "exit": 8
+      },
+      {
+        "name": "entry_cli_entry_inside",
+        "cwd": "$WORK",
+        "command": "./entry_controls control cli_entry_inside",
+        "exit": 0
+      },
+      {
+        "name": "skip_cli_entry_inside",
+        "cwd": "$WORK",
+        "command": "./entry_controls skip cli_entry_inside",
+        "exit": 7
+      },
+      {
+        "name": "discard_cli_entry_inside",
+        "cwd": "$WORK",
+        "command": "./entry_controls discard cli_entry_inside",
+        "exit": 8
+      },
+      {
+        "name": "entry_cli_home",
+        "cwd": "$WORK",
+        "command": "./entry_controls control cli_home",
+        "exit": 0
+      },
+      {
+        "name": "skip_cli_home",
+        "cwd": "$WORK",
+        "command": "./entry_controls skip cli_home",
+        "exit": 7
+      },
+      {
+        "name": "discard_cli_home",
+        "cwd": "$WORK",
+        "command": "./entry_controls discard cli_home",
+        "exit": 8
+      },
+      {
+        "name": "entry_cli_home_manifest",
+        "cwd": "$WORK",
+        "command": "./entry_controls control cli_home_manifest",
+        "exit": 0
+      },
+      {
+        "name": "skip_cli_home_manifest",
+        "cwd": "$WORK",
+        "command": "./entry_controls skip cli_home_manifest",
+        "exit": 7
+      },
+      {
+        "name": "discard_cli_home_manifest",
+        "cwd": "$WORK",
+        "command": "./entry_controls discard cli_home_manifest",
+        "exit": 8
+      },
+      {
+        "name": "entry_cli_import_namespace_conflict",
+        "cwd": "$WORK",
+        "command": "./entry_controls control cli_import_namespace_conflict",
+        "exit": 0
+      },
+      {
+        "name": "skip_cli_import_namespace_conflict",
+        "cwd": "$WORK",
+        "command": "./entry_controls skip cli_import_namespace_conflict",
+        "exit": 7
+      },
+      {
+        "name": "discard_cli_import_namespace_conflict",
+        "cwd": "$WORK",
+        "command": "./entry_controls discard cli_import_namespace_conflict",
+        "exit": 8
+      },
+      {
+        "name": "entry_cli_import_reaches",
+        "cwd": "$WORK",
+        "command": "./entry_controls control cli_import_reaches",
+        "exit": 0
+      },
+      {
+        "name": "skip_cli_import_reaches",
+        "cwd": "$WORK",
+        "command": "./entry_controls skip cli_import_reaches",
+        "exit": 7
+      },
+      {
+        "name": "discard_cli_import_reaches",
+        "cwd": "$WORK",
+        "command": "./entry_controls discard cli_import_reaches",
+        "exit": 8
+      },
+      {
+        "name": "entry_cli_import_read",
+        "cwd": "$WORK",
+        "command": "./entry_controls control cli_import_read",
+        "exit": 0
+      },
+      {
+        "name": "skip_cli_import_read",
+        "cwd": "$WORK",
+        "command": "./entry_controls skip cli_import_read",
+        "exit": 7
+      },
+      {
+        "name": "discard_cli_import_read",
+        "cwd": "$WORK",
+        "command": "./entry_controls discard cli_import_read",
+        "exit": 8
+      },
+      {
+        "name": "entry_cli_import_scopes",
+        "cwd": "$WORK",
+        "command": "./entry_controls control cli_import_scopes",
+        "exit": 0
+      },
+      {
+        "name": "skip_cli_import_scopes",
+        "cwd": "$WORK",
+        "command": "./entry_controls skip cli_import_scopes",
+        "exit": 7
+      },
+      {
+        "name": "discard_cli_import_scopes",
+        "cwd": "$WORK",
+        "command": "./entry_controls discard cli_import_scopes",
+        "exit": 8
+      },
+      {
+        "name": "entry_cli_import_suppression",
+        "cwd": "$WORK",
+        "command": "./entry_controls control cli_import_suppression",
+        "exit": 0
+      },
+      {
+        "name": "skip_cli_import_suppression",
+        "cwd": "$WORK",
+        "command": "./entry_controls skip cli_import_suppression",
+        "exit": 7
+      },
+      {
+        "name": "discard_cli_import_suppression",
+        "cwd": "$WORK",
+        "command": "./entry_controls discard cli_import_suppression",
+        "exit": 8
+      },
+      {
+        "name": "entry_cli_library_owner",
+        "cwd": "$WORK",
+        "command": "./entry_controls control cli_library_owner",
+        "exit": 0
+      },
+      {
+        "name": "skip_cli_library_owner",
+        "cwd": "$WORK",
+        "command": "./entry_controls skip cli_library_owner",
+        "exit": 7
+      },
+      {
+        "name": "discard_cli_library_owner",
+        "cwd": "$WORK",
+        "command": "./entry_controls discard cli_library_owner",
+        "exit": 8
+      },
+      {
+        "name": "entry_cli_library_read",
+        "cwd": "$WORK",
+        "command": "./entry_controls control cli_library_read",
+        "exit": 0
+      },
+      {
+        "name": "skip_cli_library_read",
+        "cwd": "$WORK",
+        "command": "./entry_controls skip cli_library_read",
+        "exit": 7
+      },
+      {
+        "name": "discard_cli_library_read",
+        "cwd": "$WORK",
+        "command": "./entry_controls discard cli_library_read",
+        "exit": 8
+      },
+      {
+        "name": "entry_cli_library_target",
+        "cwd": "$WORK",
+        "command": "./entry_controls control cli_library_target",
+        "exit": 0
+      },
+      {
+        "name": "skip_cli_library_target",
+        "cwd": "$WORK",
+        "command": "./entry_controls skip cli_library_target",
+        "exit": 7
+      },
+      {
+        "name": "discard_cli_library_target",
+        "cwd": "$WORK",
+        "command": "./entry_controls discard cli_library_target",
+        "exit": 8
+      },
+      {
+        "name": "entry_cli_link_members",
+        "cwd": "$WORK",
+        "command": "./entry_controls control cli_link_members",
+        "exit": 0
+      },
+      {
+        "name": "skip_cli_link_members",
+        "cwd": "$WORK",
+        "command": "./entry_controls skip cli_link_members",
+        "exit": 7
+      },
+      {
+        "name": "discard_cli_link_members",
+        "cwd": "$WORK",
+        "command": "./entry_controls discard cli_link_members",
+        "exit": 8
+      },
+      {
+        "name": "entry_cli_listed_by",
+        "cwd": "$WORK",
+        "command": "./entry_controls control cli_listed_by",
+        "exit": 0
+      },
+      {
+        "name": "skip_cli_listed_by",
+        "cwd": "$WORK",
+        "command": "./entry_controls skip cli_listed_by",
+        "exit": 7
+      },
+      {
+        "name": "discard_cli_listed_by",
+        "cwd": "$WORK",
+        "command": "./entry_controls discard cli_listed_by",
+        "exit": 8
+      },
+      {
+        "name": "entry_cli_member_deferred",
+        "cwd": "$WORK",
+        "command": "./entry_controls control cli_member_deferred",
+        "exit": 0
+      },
+      {
+        "name": "skip_cli_member_deferred",
+        "cwd": "$WORK",
+        "command": "./entry_controls skip cli_member_deferred",
+        "exit": 7
+      },
+      {
+        "name": "discard_cli_member_deferred",
+        "cwd": "$WORK",
+        "command": "./entry_controls discard cli_member_deferred",
+        "exit": 8
+      },
+      {
+        "name": "entry_cli_member_duplicate",
+        "cwd": "$WORK",
+        "command": "./entry_controls control cli_member_duplicate",
+        "exit": 0
+      },
+      {
+        "name": "skip_cli_member_duplicate",
+        "cwd": "$WORK",
+        "command": "./entry_controls skip cli_member_duplicate",
+        "exit": 7
+      },
+      {
+        "name": "discard_cli_member_duplicate",
+        "cwd": "$WORK",
+        "command": "./entry_controls discard cli_member_duplicate",
+        "exit": 8
+      },
+      {
+        "name": "entry_cli_member_outer",
+        "cwd": "$WORK",
+        "command": "./entry_controls control cli_member_outer",
+        "exit": 0
+      },
+      {
+        "name": "skip_cli_member_outer",
+        "cwd": "$WORK",
+        "command": "./entry_controls skip cli_member_outer",
+        "exit": 7
+      },
+      {
+        "name": "discard_cli_member_outer",
+        "cwd": "$WORK",
+        "command": "./entry_controls discard cli_member_outer",
+        "exit": 8
+      },
+      {
+        "name": "entry_cli_name_error",
+        "cwd": "$WORK",
+        "command": "./entry_controls control cli_name_error",
+        "exit": 0
+      },
+      {
+        "name": "skip_cli_name_error",
+        "cwd": "$WORK",
+        "command": "./entry_controls skip cli_name_error",
+        "exit": 7
+      },
+      {
+        "name": "discard_cli_name_error",
+        "cwd": "$WORK",
+        "command": "./entry_controls discard cli_name_error",
+        "exit": 8
+      },
+      {
+        "name": "entry_cli_named_home",
+        "cwd": "$WORK",
+        "command": "./entry_controls control cli_named_home",
+        "exit": 0
+      },
+      {
+        "name": "skip_cli_named_home",
+        "cwd": "$WORK",
+        "command": "./entry_controls skip cli_named_home",
+        "exit": 7
+      },
+      {
+        "name": "discard_cli_named_home",
+        "cwd": "$WORK",
+        "command": "./entry_controls discard cli_named_home",
+        "exit": 8
+      },
+      {
+        "name": "entry_cli_packages",
+        "cwd": "$WORK",
+        "command": "./entry_controls control cli_packages",
+        "exit": 0
+      },
+      {
+        "name": "skip_cli_packages",
+        "cwd": "$WORK",
+        "command": "./entry_controls skip cli_packages",
+        "exit": 7
+      },
+      {
+        "name": "discard_cli_packages",
+        "cwd": "$WORK",
+        "command": "./entry_controls discard cli_packages",
+        "exit": 8
+      },
+      {
+        "name": "entry_cli_prepare_members",
+        "cwd": "$WORK",
+        "command": "./entry_controls control cli_prepare_members",
+        "exit": 0
+      },
+      {
+        "name": "skip_cli_prepare_members",
+        "cwd": "$WORK",
+        "command": "./entry_controls skip cli_prepare_members",
+        "exit": 7
+      },
+      {
+        "name": "discard_cli_prepare_members",
+        "cwd": "$WORK",
+        "command": "./entry_controls discard cli_prepare_members",
+        "exit": 8
+      },
+      {
+        "name": "entry_cli_reached_with_fixes",
+        "cwd": "$WORK",
+        "command": "./entry_controls control cli_reached_with_fixes",
+        "exit": 0
+      },
+      {
+        "name": "skip_cli_reached_with_fixes",
+        "cwd": "$WORK",
+        "command": "./entry_controls skip cli_reached_with_fixes",
+        "exit": 7
+      },
+      {
+        "name": "discard_cli_reached_with_fixes",
+        "cwd": "$WORK",
+        "command": "./entry_controls discard cli_reached_with_fixes",
+        "exit": 8
+      },
+      {
+        "name": "entry_cli_read_entry_source",
+        "cwd": "$WORK",
+        "command": "./entry_controls control cli_read_entry_source",
+        "exit": 0
+      },
+      {
+        "name": "skip_cli_read_entry_source",
+        "cwd": "$WORK",
+        "command": "./entry_controls skip cli_read_entry_source",
+        "exit": 7
+      },
+      {
+        "name": "discard_cli_read_entry_source",
+        "cwd": "$WORK",
+        "command": "./entry_controls discard cli_read_entry_source",
+        "exit": 8
+      },
+      {
+        "name": "entry_cli_read_relative",
+        "cwd": "$WORK",
+        "command": "./entry_controls control cli_read_relative",
+        "exit": 0
+      },
+      {
+        "name": "skip_cli_read_relative",
+        "cwd": "$WORK",
+        "command": "./entry_controls skip cli_read_relative",
+        "exit": 7
+      },
+      {
+        "name": "discard_cli_read_relative",
+        "cwd": "$WORK",
+        "command": "./entry_controls discard cli_read_relative",
+        "exit": 8
+      },
+      {
+        "name": "entry_cli_refused_hides",
+        "cwd": "$WORK",
+        "command": "./entry_controls control cli_refused_hides",
+        "exit": 0
+      },
+      {
+        "name": "skip_cli_refused_hides",
+        "cwd": "$WORK",
+        "command": "./entry_controls skip cli_refused_hides",
+        "exit": 7
+      },
+      {
+        "name": "discard_cli_refused_hides",
+        "cwd": "$WORK",
+        "command": "./entry_controls discard cli_refused_hides",
+        "exit": 8
+      },
+      {
+        "name": "entry_cli_refused_join",
+        "cwd": "$WORK",
+        "command": "./entry_controls control cli_refused_join",
+        "exit": 0
+      },
+      {
+        "name": "skip_cli_refused_join",
+        "cwd": "$WORK",
+        "command": "./entry_controls skip cli_refused_join",
+        "exit": 7
+      },
+      {
+        "name": "discard_cli_refused_join",
+        "cwd": "$WORK",
+        "command": "./entry_controls discard cli_refused_join",
+        "exit": 8
+      },
+      {
+        "name": "entry_cli_scope_of",
+        "cwd": "$WORK",
+        "command": "./entry_controls control cli_scope_of",
+        "exit": 0
+      },
+      {
+        "name": "skip_cli_scope_of",
+        "cwd": "$WORK",
+        "command": "./entry_controls skip cli_scope_of",
+        "exit": 7
+      },
+      {
+        "name": "discard_cli_scope_of",
+        "cwd": "$WORK",
+        "command": "./entry_controls discard cli_scope_of",
+        "exit": 8
+      },
+      {
+        "name": "entry_cli_splice_members",
+        "cwd": "$WORK",
+        "command": "./entry_controls control cli_splice_members",
+        "exit": 0
+      },
+      {
+        "name": "skip_cli_splice_members",
+        "cwd": "$WORK",
+        "command": "./entry_controls skip cli_splice_members",
+        "exit": 7
+      },
+      {
+        "name": "discard_cli_splice_members",
+        "cwd": "$WORK",
+        "command": "./entry_controls discard cli_splice_members",
+        "exit": 8
+      },
+      {
+        "name": "entry_cli_standalone_members",
+        "cwd": "$WORK",
+        "command": "./entry_controls control cli_standalone_members",
+        "exit": 0
+      },
+      {
+        "name": "skip_cli_standalone_members",
+        "cwd": "$WORK",
+        "command": "./entry_controls skip cli_standalone_members",
+        "exit": 7
+      },
+      {
+        "name": "discard_cli_standalone_members",
+        "cwd": "$WORK",
+        "command": "./entry_controls discard cli_standalone_members",
+        "exit": 8
+      },
+      {
+        "name": "entry_cs_splice",
+        "cwd": "$WORK",
+        "command": "./entry_controls control cs_splice",
+        "exit": 0
+      },
+      {
+        "name": "skip_cs_splice",
+        "cwd": "$WORK",
+        "command": "./entry_controls skip cs_splice",
+        "exit": 7
+      },
+      {
+        "name": "discard_cs_splice",
+        "cwd": "$WORK",
+        "command": "./entry_controls discard cs_splice",
+        "exit": 8
       }
     ],
     "3": [
@@ -1125,7 +2447,7 @@
         },
         "exit": 0,
         "passed": 38,
-        "exports": 34,
+        "exports": 35,
         "seen": [
           "cli_apply_uses",
           "cli_compiler_call",
@@ -1145,6 +2467,7 @@
           "cli_named_home",
           "cli_packages",
           "cli_prepare_members",
+          "cli_reached_with_fixes",
           "cli_read_relative",
           "cli_refused_join",
           "cli_scope_of",
@@ -1646,6 +2969,7 @@
             "cli_named_home",
             "cli_packages",
             "cli_prepare_members",
+            "cli_reached_with_fixes",
             "cli_read_relative",
             "cli_refused_join",
             "cli_scope_of"
@@ -1661,6 +2985,7 @@
             "cli_named_home",
             "cli_packages",
             "cli_prepare_members",
+            "cli_reached_with_fixes",
             "cli_read_relative",
             "cli_refused_join",
             "cli_scope_of"
@@ -1674,6 +2999,7 @@
             "cli_listed_by",
             "cli_named_home",
             "cli_prepare_members",
+            "cli_reached_with_fixes",
             "cli_read_relative",
             "cli_scope_of"
           ]
@@ -1686,6 +3012,56 @@
     "TMPDIR": "$WORK"
   },
   "rustc_version": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "entry_controls": {
+    "entries": {
+      "cli_read_entry_source": "entry_file.rs",
+      "cli_entry_inside": "entry_file.rs",
+      "cli_read_relative": "entry_file.rs",
+      "cli_compiler_call": "helpers.rs",
+      "cli_described": "helpers.rs",
+      "cli_name_error": "helpers.rs",
+      "cli_home_manifest": "home.rs",
+      "cli_named_home": "home.rs",
+      "cli_home": "home.rs",
+      "cli_library_read": "library.rs",
+      "cli_library_target": "library.rs",
+      "cli_library_owner": "library.rs",
+      "cli_link_members": "members.rs",
+      "cli_prepare_members": "members.rs",
+      "cli_member_duplicate": "members.rs",
+      "cli_member_outer": "members.rs",
+      "cli_listed_by": "members.rs",
+      "cli_splice_members": "members.rs",
+      "cli_member_deferred": "members.rs",
+      "cli_standalone_members": "members.rs",
+      "cs_splice": "members.rs",
+      "cli_packages": "packages.rs",
+      "cli_import_read": "packages.rs",
+      "cli_import_namespace_conflict": "packages.rs",
+      "cli_refused_hides": "refused.rs",
+      "cli_import_suppression": "refused.rs",
+      "cli_refused_join": "refused.rs",
+      "cli_import_reaches": "uses.rs",
+      "cli_apply_uses": "uses.rs",
+      "cli_reached_with_fixes": "uses.rs",
+      "cli_import_scopes": "uses.rs",
+      "cli_scope_of": "uses.rs"
+    },
+    "refused": {
+      "skip": 32,
+      "discard": 32
+    },
+    "installed": {
+      "entry_file.rs": "c84acfafd5cfadb0dd339e44e2f71507d614d8d87175f78b014875a0b886ea14",
+      "helpers.rs": "b9a1958b9566f82eb3ed438585d8998b722d6bf71828a277a1c3f6932faf6e9a",
+      "home.rs": "ebde2f1dfd7e154d4316b3e53f337f5035abbb9f813d903f2fb8b7950163f7e3",
+      "library.rs": "e89848e488befc83317e746d58ca07b8e59a344fb9cb11c9643b0b0b452be136",
+      "members.rs": "5ebf6e2c0346daf82b06d42a55cb1b8691da83929a3c532bdfa21919aee2653b",
+      "packages.rs": "32db65868a681044e9104e562b297a54a10bacd3c8347ef206d2f32eff3e01bb",
+      "refused.rs": "33c7ebd11362a6d68126cc098817b10c829285b6971692c47f91953b877ee97c",
+      "uses.rs": "74b33c364a6bf2bbdd0156e2ca7a76321fa44fee7df5f3aae5b77a510922e209"
+    }
+  },
   "contract_delta": {
     "added": [],
     "removed": []

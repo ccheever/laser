@@ -59,14 +59,21 @@ def core():
     assert fault['failed']>0
     from wasm import wasm
     wasm()
-    from audit import audit
-    audit()
+    from sweeps import retain
+    for name in (repo/'order').read_text().split():
+        retain(name)
     from walk import observe_walk
-    from member_join import member_join, audit_binding
-    from negative import controls, diagnostic_controls
+    from member_join import member_join
+    from negative import controls, diagnostic_controls, graph_controls
     observe_walk()
     member_join()
-    audit_binding()
+    retain('member_join')
+    from fix_walk import build,compare as compare_fix,tests as fix_tests
+    build()
+    compare_fix(1_000_000)
+    fix_tests()
+    retain('fix_walk')
+    graph_controls()
     controls()
     diagnostic_controls()
 
@@ -103,6 +110,8 @@ def main():
     core()
     stock=suite('stock')
     adapted=suite('adapter')
+    from entry_controls import controls as entry_controls
+    entry_controls()
     trace()
     compare(stock,adapted,evidence['rungs']['3'][-1])
 

@@ -384,6 +384,7 @@
     "cli_listed_by",
     "cli_named_home",
     "cli_prepare_members",
+    "cli_reached_with_fixes",
     "cli_read_relative",
     "cli_scope_of"
   ],
@@ -424,6 +425,7 @@
     "cli_named_home",
     "cli_packages",
     "cli_prepare_members",
+    "cli_reached_with_fixes",
     "cli_read_relative",
     "cli_refused_join",
     "cli_scope_of"
@@ -480,6 +482,7 @@
     "cli_named_home",
     "cli_packages",
     "cli_prepare_members",
+    "cli_reached_with_fixes",
     "cli_read_relative",
     "cli_refused_join",
     "cli_scope_of"

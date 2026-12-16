@@ -5,7 +5,15 @@ The shared group inventory counts a final empty segment per file.
 
 ## For the lead
 
-No shared layout change requested.
+Please publish the loaded-unit view from the graph group alongside
+CliSourceUnit. Proposed CliLoadedUnit fields, all u32 IDs, in order
+are generation, source, syntax_lease, syntax_root, targets, parts,
+declared, unique_names, aliases and edge_errors. The generation must
+pin the syntax tree, IDs and lists through scope publication or abort.
+Use CliPart and the existing source rows for parts and source. The
+unique_names map needs ordered (kind, local, qualified) rows. The
+imports group cannot define this graph-owned layout. See
+[the missing consumer](repro/uses.lsrk).
 
 ## Join and remaining dependencies
 
@@ -27,3 +35,12 @@ groups already supply context lookups and path containment. The current
 Rust adapter still passes completed reads and borrows Rust-held ASTs.
 See [the dependency inventory](../NEEDS.md) and the consumer requirements
 in [the handoff](../LEAD-NOTES.md). No write to a sibling is required.
+
+Stage fix_walk.lsrk with shared.lsrk, workspace_policy.lsrk and
+text.lsrk. Keep the written edges separate from the fix edges.
+cli_reached_with_fixes takes one exclusive end per unit followed by
+the written edge IDs. Each proposed fix supplies its unit, number of
+lines, exclusive path end and exclusive added-edge end. The two
+result loans are one byte per unit and one byte per fix. Preserve
+the input order, read only after success and resolve reached errors
+even if the write bit is clear.

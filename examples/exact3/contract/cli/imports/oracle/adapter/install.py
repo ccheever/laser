@@ -9,9 +9,9 @@ source=Path(os.environ['RUST_TREE'])/'contract/cli/src/sources'
 dest=tree/'contract/cli/src/sources'
 here=Path(__file__).parent
 if len(sys.argv)==1:
-    (work/'combined.rs').write_text('include!("abi/imports.rs"); pub mod binding { include!("abi/binding.rs"); }')
+    (work/'combined.rs').write_text('include!("abi/imports.rs"); pub mod binding { include!("abi/binding.rs"); } pub mod fix_walk { include!("abi/fix_walk.rs"); }')
 subprocess.run(['rustc','--edition=2024','-O','--crate-name','cli_k','--crate-type','rlib',
-                (sys.argv[1] if len(sys.argv)>1 else 'combined.rs'),'-L','native=.','-l','static=imports','-l','static=binding','-o','libcli_k.rlib'],check=True)
+                (sys.argv[1] if len(sys.argv)>1 else 'combined.rs'),'-L','native=.','-l','static=imports','-l','static=binding','-l','static=fix_walk','-o','libcli_k.rlib'],check=True)
 digest=hashlib.sha256((work/'libcli_k.rlib').read_bytes()).hexdigest()
 
 def original(name):
@@ -240,4 +240,13 @@ s=cut(s,'                        match names.get(&key)','                       
 s=s.replace('                        Some(prior) => {','                        3=>{ let prior=prior.unwrap();')
 s=s.replace('                        None => {\n                            names.insert(key','                        0 => {\n                            names.insert(key')
 s=s.replace('names.insert(key, to.clone());\n                        }','names.insert(key, to.clone());\n                        }\n                        _=>unreachable!()')
+s=cut(s,'    fn reached_with_fixes(', '\n}\n\n/// The `.contract`',fragment('fix_walk'))
+s=s.replace('let reach = loader.reached_with_fixes(reached);','let (reach,write) = loader.reached_with_fixes(reached);')
+s=s.replace('reach.contains(&i).then_some(unit)','(reach[i]!=0).then_some(unit)')
+s=cut(s,'                    .filter(|fix| reach.contains(&fix.unit))','                            fix.lines.clear();',"""
+                    .zip(write)
+                    .filter(|(fix,_)| reach[fix.unit]!=0)
+                    .map(|(mut fix,write)| {
+                        if write==0 {
+""")
 save('uses',s)

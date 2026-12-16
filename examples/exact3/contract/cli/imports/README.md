@@ -23,6 +23,7 @@ Names below include crate and parent visibility.
 | refused::Refused {errors,data_words,hidden,whole} | CliRefused | recovery owns hidden names and errors |
 | Refused::join, hides | cli_refused_join, cli_refused_hides | recovery retains first occurrence, transfers result once |
 | uses::UseLine {line,text}, UseFix {unit,path,lines,unresolved,brings,error} | CliUseLine, CliUseFix | fix set retains line and error IDs |
+| Loader::reached_with_fixes | cli_reached_with_fixes | walk owns reachable units and writable fixes |
 | Loader::data_only, use_fix | cli_data_only, cli_use_fix | scoped unit and proposed edge list |
 | Loader::shown, clash, specifier | cli_import_shown, cli_import_clash, cli_import_specifier | fix walk borrows paths and declarations |
 | apply, use_fixes, unreached | cli_apply_uses, cli_use_fixes, cli_import_unreached | edit writer and discovery walk |
@@ -58,8 +59,8 @@ The member list library stages the syntax provider, member_join.lsrk
 and its own tests via [member_join.py](oracle/member_join.py). This
 keeps the syntax owner's declarations separate from the CLI schema.
 The main root uses the paths group's workspace_policy and the lead's
-shared context and diagnostics unchanged. The test-only wrappers for
-both libraries use the generated Rust ABI.
+shared context and diagnostics unchanged. The separate fix_walk library imports the shared CliRange and
+workspace path comparator. All libraries use the generated Rust ABI.
 
 ## Current implementation
 
@@ -72,7 +73,7 @@ both libraries use the generated Rust ABI.
 | members | Relative admission, owner errors, duplicate pair, shared names, listing map, splice order, eight splice lists, deferred actions and pathless refusal | Loader and resolution, interning, collecting declarations, moving typed payloads, constructing action sets and some diagnostic text |
 | packages | First-root retention, optional design and containment, namespace collision | Discovery, manifest data, reads, digesting, source IDs and watcher effects |
 | refused | Message and declaration matching, interval, passed actions, suppression, phase order and hash-table deduplication | Rust owns Refused storage, string and path interning, single-error iteration over hidden declarations and payload transfer |
-| uses | Reachability, iterative dependency order, collision policy, BOM and comment preserving edits | Declarations and maps, resolution, edge admission and diagnostics, scope insertion, fix grouping, directory search and retries |
+| uses | Reached set, writable fixes, adjacency lists, iterative dependency order, collision policy, BOM and comment preserving edits | Declarations and maps, resolution, edge admission and diagnostics, scope insertion, fix grouping, directory search and retries |
 
 K-owned workspaces use local arenas and initialized output loans. Index
 IDs refer to their input tables until the adapter copies the answer.
@@ -82,8 +83,8 @@ stream fields beyond one u32 loan. This rules out production adoption.
 
 ## Evidence scope
 
-The test harness has 382 lines of Rust and 615 lines of Python outside
-the adapter. The adapter has 208 Rust lines and 243 Python lines,
+The test harness has 463 lines of Rust and 903 lines of Python outside
+the adapter. The adapter has 232 Rust lines and 252 Python lines,
 including the replacement fragments embedded in install.py. These
 figures exclude generated bindings, vectors, shared CLI utilities,
 the shell entry point and all K. None count toward port coverage.
@@ -92,7 +93,19 @@ The case trace in [entries.json](oracle/entries.json) is the set of calls
 observed per test, independent of Cargo's pass count. The formatting
 case in members.rs calls only the separate syntax crate. The all-arm
 vectors contain specific operations from fixtures and generated inputs.
-They do not encode whole compiler runs. The probe harness requires a
-real FFI call for each of five entries under Rust-answer bypass controls.
-Coverage remains conservative because other entries still lack such
-controls and many graph operations are still Rust.
+They do not encode whole compiler runs. The entry probes enumerate installed calls, run each generated binding
+with an unchanged result, then invert its scalar return after the FFI.
+Both skipping the call and returning the original answer despite the
+inverted scalar must fail. The adapter body hashes check the installed
+Rust source separately. These probes test scalar dependence in isolated
+binding calls. Only the case trace shows the integrated coverage.
+Six entries also have original-method bypass controls in the Rust
+differential drivers. Many graph operations remain in the Rust loader.
+
+The audit records in oracle/audits include per-input hashes, the pin
+and raw results. A changed input invalidates its record. The separate
+fix walk uses `oracle/sweeps.py` after the replay stage to sample 40
+sites with two jobs. The quick stage runs acyclic cases first. Publish
+the resulting fix-audit.json as oracle/audits/fix_walk.json only after
+investigating the outcomes. The original nine files retain their
+two-site samples.
