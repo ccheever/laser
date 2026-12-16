@@ -181,14 +181,13 @@
         "library": {
           "command": "cargo test --offline --locked -p exact-apple-tool --lib -- --test-threads=1 --skip terminating_an_exited_process_is_done_and_a_refused_signal_is_not",
           "exit": 101,
-          "passed": 422,
+          "passed": 423,
           "failed": [
-            "build::resident::tests::resident_preflight_admits_canvas_with_explicit_no_material_and_refuses_active_or_dynamic",
             "ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result"
           ],
           "ignored": 43,
           "filtered": 1,
-          "output": "\n---- build::resident::tests::resident_preflight_admits_canvas_with_explicit_no_material_and_refuses_active_or_dynamic stdout ----\n\nthread 'build::resident::tests::resident_preflight_admits_canvas_with_explicit_no_material_and_refuses_active_or_dynamic' (1060126855) panicked at apple/tool/src/build/resident.rs:474:16:\ncalled `Result::unwrap()` on an `Err` value: Findings([Diagnostic { id: \"apple.check-failed\", class: Finding, severity: Error, message: \"UIKit cannot present Canvas {\\\"rectangle\\\"}: the data crate did not build:\\nerror: package collision in the lockfile: packages exact-canvas v0.1.0 ($LANE_ROOT/rust/canvas) and exact-canvas v0.1.0 ($CAP/exact3/canvas) are different, but only one can be written to lockfile unambiguously\", range: None, lost: Some(\"This check does not qualify.\"), expected: None, actual: None, related: [], host_fact: None, fixes: [Fix { title: \"Repair what the check names and rerun it\", applicability: None, action: Command { argv: [\"exact\", \"open\", \"ios\", \"/\"] } }], doc: \"diag/REFERENCE.md#apple.check-failed\", consequences: [] }])\n\n---- ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result stdout ----\nhello interim byte debt: 1 - 3781968 = -3781967 bytes\nhello executable_bytes: measured 1 bytes against ceiling 3866624 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nhello bundle_bytes: measured 1 bytes against ceiling 3862528 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\nreference executable_bytes: measured 1 bytes against ceiling 98304 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nreference bundle_bytes: measured 1 bytes against ceiling 94208 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\n\nthread 'ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result' (1060319379) panicked at apple/tool/src/ratchets_tests.rs:119:51:\ncalled `Result::unwrap()` on an `Err` value: Findings([Diagnostic { id: \"apple.check-failed\", class: Finding, severity: Error, message: \"Swift has 23066 lines, ceiling 23000; reduce its source\", range: None, lost: Some(\"This check does not qualify.\"), expected: None, actual: None, related: [], host_fact: None, fixes: [Fix { title: \"Repair what the check names and rerun it\", applicability: None, action: Command { argv: [\"cargo\", \"test\", \"-p\", \"exact-apple-tool\", \"--test\", \"ratchets\", \"--\", \"--ignored\"] } }], doc: \"diag/REFERENCE.md#apple.check-failed\", consequences: [] }])\n\n\nfailures:\n    build::resident::tests::resident_preflight_admits_canvas_with_explicit_no_material_and_refuses_active_or_dynamic\n    ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result\n\ntest result: FAILED. 422 passed; 2 failed; 43 ignored; 0 measured; 1 filtered out; finished in 458.23s\n\nerror: test failed, to rerun pass `-p exact-apple-tool --lib`\n"
+          "output": "\n---- ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result stdout ----\nhello interim byte debt: 1 - 3781968 = -3781967 bytes\nhello executable_bytes: measured 1 bytes against ceiling 3866624 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nhello bundle_bytes: measured 1 bytes against ceiling 3862528 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\nreference executable_bytes: measured 1 bytes against ceiling 98304 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nreference bundle_bytes: measured 1 bytes against ceiling 94208 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\n\nthread 'ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result' (1063454198) panicked at apple/tool/src/ratchets_tests.rs:119:51:\ncalled `Result::unwrap()` on an `Err` value: Findings([Diagnostic { id: \"apple.check-failed\", class: Finding, severity: Error, message: \"Swift has 23066 lines, ceiling 23000; reduce its source\", range: None, lost: Some(\"This check does not qualify.\"), expected: None, actual: None, related: [], host_fact: None, fixes: [Fix { title: \"Repair what the check names and rerun it\", applicability: None, action: Command { argv: [\"cargo\", \"test\", \"-p\", \"exact-apple-tool\", \"--test\", \"ratchets\", \"--\", \"--ignored\"] } }], doc: \"diag/REFERENCE.md#apple.check-failed\", consequences: [] }])\n\n\nfailures:\n    ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result\n\ntest result: FAILED. 423 passed; 1 failed; 43 ignored; 0 measured; 1 filtered out; finished in 287.81s\n\nerror: test failed, to rerun pass `-p exact-apple-tool --lib`\n"
         },
         "release": {
           "command": "cargo test --offline --locked -p exact-apple-tool --test open_url -- --test-threads=1 open_url_release_links_only_for_url_opens",
@@ -251,14 +250,13 @@
         "library": {
           "command": "cargo test --offline --locked -p exact-apple-tool --lib -- --test-threads=1 --skip terminating_an_exited_process_is_done_and_a_refused_signal_is_not",
           "exit": 101,
-          "passed": 422,
+          "passed": 423,
           "failed": [
-            "build::resident::tests::resident_preflight_admits_canvas_with_explicit_no_material_and_refuses_active_or_dynamic",
             "ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result"
           ],
           "ignored": 43,
           "filtered": 1,
-          "output": "\n---- build::resident::tests::resident_preflight_admits_canvas_with_explicit_no_material_and_refuses_active_or_dynamic stdout ----\n\nthread 'build::resident::tests::resident_preflight_admits_canvas_with_explicit_no_material_and_refuses_active_or_dynamic' (1061100096) panicked at apple/tool/src/build/resident.rs:474:16:\ncalled `Result::unwrap()` on an `Err` value: Findings([Diagnostic { id: \"apple.check-failed\", class: Finding, severity: Error, message: \"UIKit cannot present Canvas {\\\"rectangle\\\"}: the data crate did not build:\\nerror: package collision in the lockfile: packages exact-canvas v0.1.0 ($LANE_ROOT/rust/canvas) and exact-canvas v0.1.0 ($CAP/exact3/canvas) are different, but only one can be written to lockfile unambiguously\", range: None, lost: Some(\"This check does not qualify.\"), expected: None, actual: None, related: [], host_fact: None, fixes: [Fix { title: \"Repair what the check names and rerun it\", applicability: None, action: Command { argv: [\"exact\", \"open\", \"ios\", \"/\"] } }], doc: \"diag/REFERENCE.md#apple.check-failed\", consequences: [] }])\n\n---- ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result stdout ----\nhello interim byte debt: 1 - 3781968 = -3781967 bytes\nhello executable_bytes: measured 1 bytes against ceiling 3866624 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nhello bundle_bytes: measured 1 bytes against ceiling 3862528 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\nreference executable_bytes: measured 1 bytes against ceiling 98304 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nreference bundle_bytes: measured 1 bytes against ceiling 94208 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\n\nthread 'ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result' (1061254170) panicked at apple/tool/src/ratchets_tests.rs:119:51:\ncalled `Result::unwrap()` on an `Err` value: Findings([Diagnostic { id: \"apple.check-failed\", class: Finding, severity: Error, message: \"Swift has 23066 lines, ceiling 23000; reduce its source\", range: None, lost: Some(\"This check does not qualify.\"), expected: None, actual: None, related: [], host_fact: None, fixes: [Fix { title: \"Repair what the check names and rerun it\", applicability: None, action: Command { argv: [\"cargo\", \"test\", \"-p\", \"exact-apple-tool\", \"--test\", \"ratchets\", \"--\", \"--ignored\"] } }], doc: \"diag/REFERENCE.md#apple.check-failed\", consequences: [] }])\n\n\nfailures:\n    build::resident::tests::resident_preflight_admits_canvas_with_explicit_no_material_and_refuses_active_or_dynamic\n    ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result\n\ntest result: FAILED. 422 passed; 2 failed; 43 ignored; 0 measured; 1 filtered out; finished in 501.29s\n\nerror: test failed, to rerun pass `-p exact-apple-tool --lib`\n"
+          "output": "\n---- ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result stdout ----\nhello interim byte debt: 1 - 3781968 = -3781967 bytes\nhello executable_bytes: measured 1 bytes against ceiling 3866624 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nhello bundle_bytes: measured 1 bytes against ceiling 3862528 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\nreference executable_bytes: measured 1 bytes against ceiling 98304 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nreference bundle_bytes: measured 1 bytes against ceiling 94208 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\n\nthread 'ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result' (1063872329) panicked at apple/tool/src/ratchets_tests.rs:119:51:\ncalled `Result::unwrap()` on an `Err` value: Findings([Diagnostic { id: \"apple.check-failed\", class: Finding, severity: Error, message: \"Swift has 23066 lines, ceiling 23000; reduce its source\", range: None, lost: Some(\"This check does not qualify.\"), expected: None, actual: None, related: [], host_fact: None, fixes: [Fix { title: \"Repair what the check names and rerun it\", applicability: None, action: Command { argv: [\"cargo\", \"test\", \"-p\", \"exact-apple-tool\", \"--test\", \"ratchets\", \"--\", \"--ignored\"] } }], doc: \"diag/REFERENCE.md#apple.check-failed\", consequences: [] }])\n\n\nfailures:\n    ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result\n\ntest result: FAILED. 423 passed; 1 failed; 43 ignored; 0 measured; 1 filtered out; finished in 259.10s\n\nerror: test failed, to rerun pass `-p exact-apple-tool --lib`\n"
         },
         "release": {
           "command": "cargo test --offline --locked -p exact-apple-tool --test open_url -- --test-threads=1 open_url_release_links_only_for_url_opens",
@@ -283,27 +281,6 @@
       "No simulator creation or device installation",
       "No independent review"
     ],
-    "isolated_canvas": {
-      "command": "./check.sh resident",
-      "suites": {
-        "stock": {
-          "command": "cargo test --offline --locked -p exact-apple-tool --lib -- --test-threads=1 resident_preflight_admits_canvas_with_explicit_no_material_and_refuses_active_or_dynamic",
-          "exit": 0,
-          "passed": 1,
-          "failed": [],
-          "ignored": 0,
-          "filtered": 467
-        },
-        "adapted": {
-          "command": "cargo test --offline --locked -p exact-apple-tool --lib -- --test-threads=1 resident_preflight_admits_canvas_with_explicit_no_material_and_refuses_active_or_dynamic",
-          "exit": 0,
-          "passed": 1,
-          "failed": [],
-          "ignored": 0,
-          "filtered": 467
-        }
-      }
-    },
     "complete": false
   },
   "coverage": [
@@ -359,7 +336,7 @@
       "status": "untouched",
       "rung": "0",
       "k_paths": "",
-      "notes": "Control fixtures replayed. Device reports outside capture."
+      "notes": "Five contracts replayed. Simulator::named and Simulator::tree_in require live UIKit publication reports."
     },
     {
       "rust_path": "apple/tool/tests/open_url.rs",

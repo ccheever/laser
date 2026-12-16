@@ -4,5 +4,5 @@ apple/tool/src/build/clipboard.rs,121,src,partial,2,clipboard.lsrk providers.lsr
 apple/tool/src/build/open_url_tests.rs,133,test,replayed,2,sharing.lsrk providers.lsrk,All three cases and their command inputs. Admission remains external.
 apple/tool/src/build/sharing.rs,185,src,complete,2,sharing.lsrk providers.lsrk write.lsrk render.lsrk,K scans the plan and selects errors and all emitter output. Caller owns plan and destination.
 apple/tool/tests/clipboard.rs,53,test,untouched,0,,Contract replayed. Device pasteboard unavailable.
-apple/tool/tests/native_callbacks.rs,862,test,untouched,0,,Control fixtures replayed. Device reports outside capture.
+apple/tool/tests/native_callbacks.rs,862,test,untouched,0,,Five contracts replayed. Simulator::named and Simulator::tree_in require live UIKit publication reports.
 apple/tool/tests/open_url.rs,67,test,untouched,0,,Release linking exercises K. Standalone Swift opener has no K entry.

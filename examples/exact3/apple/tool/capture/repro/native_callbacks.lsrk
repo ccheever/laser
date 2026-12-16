@@ -1,0 +1,9 @@
+// Last result observable before Simulator::named and tree_in.
+// Five distinct retained-control and callback contracts reach the same
+// shown session. Neither the host generation nor the observed queue
+// order is a capture input. Build beside the capture source in scratch.
+pub fn test_at_retained_publication_boundary() -> bool:
+	facets fuel
+	let route=at_captured_inputs_for_plan(facts: 0, events: b"\x00\x00")
+	let alert=at_captured_inputs_for_plan(facts: 96, events: b"\x0d\x00\x00\x00\x00\x00\x3f\x26\x00\x00\x3f\x00\x3f\x00\x3f\x26\x00\x00\x00")
+	return route==5 and alert==route
