@@ -200,3 +200,12 @@ pub fn entry(bytes: &[u8]) -> [u64; 4] {
 pub fn snapshot(n: &Node) -> Option<f64> {
     Comparison::intern(n.clone()).wide(&Env::new(0., 0., 0., 0.), Some(100.))
 }
+pub fn mode(s: &str, mode: u32) -> Option<Vec<u8>> {
+    let c = match mode {
+        1 => parse::grid(s, false),
+        2 => parse::font_length(s, StyleId::FontSize),
+        6 => parse::font_length(s, StyleId::LineHeight),
+        _ => return None,
+    }?;
+    Some(wire(c.node()?))
+}

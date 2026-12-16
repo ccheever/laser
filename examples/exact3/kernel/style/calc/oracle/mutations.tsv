@@ -101,3 +101,5 @@ invalidCss	if bytes==0: return 0	if false: return 0
 urlToken	if url!=0:	if false:
 urlSpace	if trailing or c==34	if false or c==34
 newest	serial>a[best*6]	serial<a[best*6]
+lineHeight	if node.unit==1 and line:	if false:
+fontContainer	if node.unit>=13 and node.unit<=18:	if false:

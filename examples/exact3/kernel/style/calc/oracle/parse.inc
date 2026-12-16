@@ -44,9 +44,8 @@ pub fn parse(text: &str) -> Result<Option<Dimension>, Refused> {
     }
 }
 pub(crate) fn font_length(text: &str, id: crate::StyleId) -> Option<super::Comparison> {
-    let tree = super::bridge::parsed(text, 2, true).ok()?;
-    tree.font_operands(id)
-        .then(|| super::Comparison::intern(tree))
+    let mode = if id == crate::StyleId::LineHeight { 6 } else { 2 };
+    super::bridge::parsed(text, mode, true).ok().map(super::Comparison::intern)
 }
 pub(crate) fn grid(text: &str, canonical: bool) -> Option<super::Comparison> {
     let tree = super::bridge::parsed(text, 1, !canonical).ok()?;

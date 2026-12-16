@@ -49,7 +49,7 @@ impl Gen {
 }
 fn main() {
     let mut g = Gen(497053);
-    let mut yes = [0; 5];
+    let mut yes = [0; 8];
     let n = 1_000_000;
     let mut b = vec![];
     let mut dst = vec![0; 128];
@@ -168,21 +168,21 @@ fn main() {
             assert_eq!(bytes, q::wire(&node), "write {i} {b:?}");
         }
     }
-    yes[4] = expressions(n);
+    expressions(n, &mut yes[4..]);
     println!("{n} {yes:?}");
 }
 
 // Compare public parse refusals and the complete unrounded canonical
 // tree. Use an independent generator so the existing jobs retain their
 // exact sequence. Keep the segment link explicit for both parsers.
-fn expressions(n: usize) -> usize {
+fn expressions(n: usize, totals: &mut [usize]) {
     exact_kernel_style::link_segments();
     let mut g = Gen(0x51379);
     let mut raw = [0; 256];
     let mut work = [0; 1024];
     let mut tree = [0; 256];
     let mut bytes = [0; 1280];
-    let mut accepted = 0;
+
     for i in 0..n {
         let a = g.roll(10001);
         let x = g.one(&[
@@ -211,20 +211,17 @@ fn expressions(n: usize) -> usize {
         };
         let rc = k::ks_calc_parse(s.as_bytes(), 5, true, true, &mut raw).unwrap();
         assert_eq!(rc as u32 as u64, q::decision(&s), "decision {i}: {s}");
-        let expected = q::parsed(&s);
-        assert_eq!(rc >> 32 != 0, expected.is_some(), "grammar {i}: {s}");
-        if let Some(node) = expected {
-            let count =
-                k::ks_calc_simplify(&raw[..2 * (rc >> 32) as usize], &mut work, &mut tree).unwrap();
-            let size =
-                k::ks_calc_write(&tree[..2 * count as usize], &mut work, &mut bytes).unwrap();
-            assert_eq!(
-                q::wire(&node),
-                &bytes[..size as usize],
-                "canonical {i}: {s}"
-            );
-            accepted += 1;
+        for (index, mode) in [0, 1, 2, 6].into_iter().enumerate() {
+            let rc = k::ks_calc_parse(s.as_bytes(), mode, mode != 0, true, &mut raw).unwrap();
+            let expected = if mode == 0 { q::parsed(&s).map(|n| q::wire(&n)) }
+                           else { q::mode(&s, mode) };
+            assert_eq!(rc >> 32 != 0, expected.is_some(), "mode {mode}, case {i}: {s}");
+            if let Some(expected) = expected {
+                let count = k::ks_calc_simplify(&raw[..2 * (rc >> 32) as usize], &mut work, &mut tree).unwrap();
+                let size = k::ks_calc_write(&tree[..2 * count as usize], &mut work, &mut bytes).unwrap();
+                assert_eq!(expected, &bytes[..size as usize], "canonical {mode}, case {i}: {s}");
+                totals[index] += 1;
+            }
         }
     }
-    accepted
 }

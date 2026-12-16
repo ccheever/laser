@@ -1,3 +1,5 @@
+from "types.lsrk" import KsCalcState
+
 // The top-level scan skips whole blocks, as Parser::next does.
 fn ks_calc_candidate(s: Slice[u8]) -> u32:
 	facets fuel
@@ -45,18 +47,20 @@ fn ks_calc_frame(op,list: u32) -> KsCalcFrame:
 @export_abi
 fn ks_calc_parse(s: Slice[u8],mode: u32,limited,linked: bool,edit tree: Slice[u64]) -> u64:
 	facets fuel
-	if mode>5 or not num_utf8(s): return 12
+	if mode>6 or not num_utf8(s): return 12
 	var limit: u32=2112
 	var levels: u32=66
-	if limited:
+	var state=KsCalcState(values: 0,limited: 0,mode:,ownerRead: 0,comparisons: 0)
+	if limited: state.limited=1
+	if state.limited==1:
 		limit=32
 		levels=32
-	var state=KsCalcState(values: 0,limited: 0,mode:,ownerRead: 0,comparisons: 0)
 	if mode==5:
 		let refusal=ks_calc_candidate(s)
 		if refusal!=0: return as_u64(refusal)
 		state.mode=0
-	if mode==2:
+	if mode==2 or mode==6:
+		state.mode=2
 		let top=ks_calc_top(s)
 		if top==0 or top>=9: return 4
 	var frames: FixedArray[KsCalcFrame,67]=fixed_new()
@@ -146,6 +150,7 @@ fn ks_calc_parse(s: Slice[u8],mode: u32,limited,linked: bool,edit tree: Slice[u6
 				if t.kind!=0: return 12
 				if ty!=2: return 2
 				if state.mode>=3 and state.ownerRead==0: return 5
+				if state.mode==2 and not ks_calc_font_allowed(tree: tree.take(used),line: mode==6,wire: false): return 20
 				return as_u64(used/2)<<32
 			if ty==2 and (frame.productTy==2 or frame.divide==1): return 11
 			if ty>frame.productTy: frame.productTy=ty

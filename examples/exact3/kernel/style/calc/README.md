@@ -1,48 +1,70 @@
 # Calculation trees and comparisons
 
-Use ./check.sh in this directory with the [parent](../README.md)
-environment. The group [ledger](coverage.csv) distinguishes each
-K operation from the parts still implemented in Rust. The
-[entry points](NOTES.md) specify the caller-owned slices, cursors
-and retries. For mutation sweeps run this command from the parent
-for each file in SOURCES.txt.
+Run `./check.sh` here after loading the lane environment. In another
+checkout follow the [parent setup](../README.md) with RUST_TREE,
+CARGO_TARGET_DIR, LASER_CACHE_DIR, LASER, LASER_LEAN_CHECK,
+RUSTUP_TOOLCHAIN, EXACT3_PIN and K_PIN. The target directory is
+disposable. Do not share it between concurrent checks. Keep Cargo at
+two jobs or fewer when setting KS_FAULT_JOBS=2.
+
+* `./check.sh` rebuilds K, verifies native and wasm32 with Lean,
+  regenerates the Rust answers, checks the committed bytes, runs the
+  optimized, forced ASan/UBSan, Pilot and Node Wasm replays, and
+  compares the stock and integrated examples and test suites. It
+  records mutation failures per fault and checks a skipped call for
+  every live calc binding. See [evidence.json](evidence.json).
+* `./check.sh build` builds production without reading the Rust tree.
+  The lead uses KS_JOINED_CHECK=1 for its own mutation control.
+  `./check.sh slice` writes only verification and replay evidence,
+  replacing the current evidence file.
+* `./check.sh bench` compares stock and integrated release builds,
+  rotates a second Rust control through the order and records raw
+  timings and process peak RSS in [baseline.json](baseline.json).
+* After a full check, `python3 -B extra/run.py` compares another
+  million random expressions, narrowings and rem literals with Rust.
+  It uses the library and disposable stock tree from that check.
+
+For sampled mutation discovery run the following from the parent for
+each file in [SOURCES.txt](SOURCES.txt), adjusting the sample size.
+The tool tests an unchanged control before each sweep.
 
 ```
-kmutate calc/syntax.lsrk --root . --run 'python3 -B calc/oracle/run.py'
+kmutate calc/syntax.lsrk --root . --run '. "$LANE_ROOT/lane-env.sh" && python3 -B calc/oracle/run.py' --max 6
 ```
 
-K reads the signed decimal prefix, selects container units,
-requests a typed owner parse, assigns handle numbers and decides
-which indexes a release can remove. It evaluates preorder nodes
-in reverse storage order so each operation still visits operands
-left to right. The reductions preserve CSS comparison rules
-including NaN, signed zeros and negative percentage bases.
-Tests compare arithmetic NaNs by class and other results by bits.
-The raw wire round trip retains the original binary64 payload.
-K controls node and authored limits, presence tags and cursor
-progress and emits raw trees and fallback entries.
+## What runs where
 
-Rust holds the public Node and Comparison objects and the
-generic hash table, dispatches environment requests, tokenizes
-and parses expressions, controls substitution and canonical
-reparse and supplies the remaining simplification and CSS.
-The adapter chooses separate paths for the modified parse and
-wire modules in the disposable build. The schema digest reads
-the original files in both builds. Verification includes skipping
-each K binding used in the compiled Rust and in overlay.py.
+K tokenizes and parses math in length, font, grid and owner contexts.
+It builds preorder pairs, reduces them in scratch, formats canonical
+CSS and uses wire bytes as the comparison key. The reader reports how
+far it got on errors. K checks the simplified tree by printing and
+reparsing its CSS and comparing raw words. Fallbacks remain text until
+substitution. The receiving row supplies its conversion. Segments,
+title-bar availability and the link bit come from the environment.
+See the [caller contracts](NOTES.md) for all modes, capacities and
+ownership transfers.
 
-The fixed and generated comparisons use 506 Rust source lines
-including the observer template. The two Rust adapter files
-have 200 lines and overlay.py includes further inline forwarding
-code. These scaffolding files and the Python harness are excluded
-from the port ledger.
+K evaluates resolved leaves with optional percentage bases. It owns
+the two index chains, free list and identity rules. The ABI still
+takes a Rust mutex, hashes and compares generic keys, upgrades weak
+references and retains public Arc, Entry and borrowed Node objects.
+It projects each tree into K scratch for evaluation. Rust also
+dispatches receiving rows, environment callbacks and text versus
+tree paths. The [ledger](coverage.csv) records these remaining
+responsibilities. No shared or reference source is edited. In the
+disposable overlay, separate module paths preserve the original
+parser and wire files for the exact-schema digest.
 
-After the group check run `python3 -B extra/run.py` from this
-directory with the same CARGO_TARGET_DIR for a separate million
-expression comparison. Its 114-line Rust example uses the stock
-observer and the K static library. It also checks a million
-narrowings and rem literals. The example compares non-NaNs by
-bits, including both signed zeros, and NaNs by class.
+The harness uses the lead's unchanged base snapshot 007, num, shared
+comparison records, viewport, word and environment providers. The
+group's own production files are separate from all scaffolding.
+The Rust adapter uses 610 lines in bridge.rs, owner.rs and four
+include files. The Rust observer, fixed and generated examples and
+benchmark use 1073 lines. The Python harness uses 422 lines including
+overlay.py with its inline Rust forwarding code. The K replay template
+uses 521 lines. The optional arithmetic check adds 114 Rust lines and
+16 Python lines. These counts exclude generated artifacts and the
+parent harness.
 
 ## Interface and ownership
 
@@ -61,8 +83,8 @@ creates a persistent identity. A view expires on table edits.
 | substitutes, owner_expression, owner_tree | ks_calc_substitutes, ks_calc_owner and parser modes | parser, temporary owner bindings |
 | simplify, negate, sort | ks_calc_simplify, ks_calc_fold | scratch node arena |
 | Comparison, Entry, intern, substitution, identity, node | KsComparisonPool and KsComparisonView, ks_comparison_find, ks_calc_next | comparison owner retains canonical bytes or authored text with row |
-| Comparison::from_css, encode, decode, decode_font | ks_calc_parse, ks_calc_limits, ks_calc_write, ks_calc_write_text, ks_calc_read and canonical reparse | codec cursor and staging tree |
-| Comparison::wide, value, undefined | ks_calc_value and ks_style_calc_narrow | immutable snapshot and evaluation stack |
+| Comparison::from_css, encode, decode, decode_font | ks_calc_parse, ks_calc_limits, ks_calc_write, ks_calc_write_text, ks_calc_read, ks_calc_entry and ks_calc_checked | codec cursor and staging tree |
+| Comparison::wide, value, undefined | ks_calc_snapshot, ks_calc_value and ks_style_calc_narrow | immutable snapshot and evaluation stack |
 | Comparison::css, Debug | ks_comparison_css, ks_calc_literal | caller byte sink |
 | Comparison::resolve_substituted, substituted | ks_calc_substitute and ks_calc_sub_value | temporary token buffer, row owner supplies conversion |
 | Comparison::reads, reads_local, reads_local_edge, reads_rem, has_percent, is_length_percentage | ks_calc_dependencies and ks_comparison_inputs | borrowed tree or text |

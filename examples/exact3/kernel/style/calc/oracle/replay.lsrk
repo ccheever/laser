@@ -499,6 +499,9 @@ fn test_ks_calc_modes() -> bool:
 	if ks_calc_parse(s: b"env(viewport-segment-right 0 1)",mode: 0,limited: true,linked: false,edit tree: raw.as_mut_slice())!=37: return false
 	if ks_calc_parse(s: b"min(env(viewport-segment-right 0 1), 2px)",mode: 0,limited: true,linked: false,edit tree: raw.as_mut_slice())!=37: return false
 	if ks_calc_parse(s: b"calc(2px)",mode: 0,limited: true,linked: false,edit tree: raw.as_mut_slice().take_mut(4))!=0xffffffff: return false
+	if ks_calc_parse(s: b"calc(1rem + 2%)",mode: 6,limited: true,linked: false,edit tree: raw.as_mut_slice())!=20: return false
+	if ks_calc_parse(s: b"calc(0 * 1cqw)",mode: 2,limited: true,linked: false,edit tree: raw.as_mut_slice())!=20: return false
+	if ks_calc_parse(s: b"calc(env(safe-area-inset-left))",mode: 2,limited: true,linked: false,edit tree: raw.as_mut_slice())!=20: return false
 	let invalid=b"calc(1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + !)"
 	return ks_calc_parse(s: invalid,mode: 0,limited: true,linked: false,edit tree: raw.as_mut_slice())==3
 

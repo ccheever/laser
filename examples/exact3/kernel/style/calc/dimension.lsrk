@@ -1,3 +1,5 @@
+from "types.lsrk" import KsDimension, KsError
+
 @export_abi
 fn ks_style_calc_parse_nonnegative_row(row: u32) -> bool:
 	if row<=9 or (row>=20 and row<=22) or row==28 or row==29: return true
@@ -11,14 +13,28 @@ fn ks_style_calc_parse_nonnegative_row(row: u32) -> bool:
 // finiteness. A negative container is a literal only outside math.
 @export_abi
 fn ks_calc_signed(row,tag,bits: u32,math,finite: bool,tree: Slice[u64]) -> u32:
-	var negative=(tag==2 or tag==3 or tag==8) and f32_from_bits(bits)<0.0
+	var value=ks_dimension_new()
+	value.tag=tag
+	value.aBits=bits
+	let err=ks_calc_sign_error(row:,value:,math:,finite:,tree:)
+	if err.domain==3: return err.detail
+	return err.tag
+
+fn ks_calc_sign_error(row: u32,value: KsDimension,math,finite: bool,tree: Slice[u64]) -> KsError:
+	let tag=value.tag
+	var negative=(tag==2 or tag==3 or tag==8) and f32_from_bits(value.aBits)<0.0
 	if not math and tag==9 and tree.len==2 and tree[0]>=3328 and tree[0]<=4608:
-		negative=f64_from_bits(tree[1])<0.0
+		negative=f64_from_bits(ks_calc_node_at(tree:,i: 0).numberBits)<0.0
+	var result=KsError(domain: 0,tag: 0,row:,detail: 0,needed: 0,available: 0)
 	if negative and ks_style_calc_parse_nonnegative_row(row):
-		if math: return 1
-		return 2
-	if row>=49 and row<=52 and (not finite or negative): return 3
-	return 0
+		if math: result.tag=1
+		else:
+			result.domain=3
+			result.detail=2
+	else if row>=49 and row<=52 and (not finite or negative):
+		result.domain=3
+		result.detail=3
+	return result
 
 fn ks_calc_exact(bits: u64) -> bool:
 	return f64_to_bits(f32_to_f64(f64_to_f32(f64_from_bits(bits))))==bits
