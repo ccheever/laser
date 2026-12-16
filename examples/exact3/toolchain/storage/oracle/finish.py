@@ -10,9 +10,9 @@ import tempfile
 
 root = Path.cwd()
 src = root/'storage'
-main = src/'evidence.json'
 work = Path(os.environ['CARGO_TARGET_DIR'])/'xtc/storage'
-report = json.loads(main.read_text())
+main = work/'evidence.json'
+report = json.loads((work/'main.json').read_text())
 edges = json.loads((work/'edges.json').read_text())
 for key in ('host','compiler','rust','source_sha256','modules'):
     assert report[key] == edges[key],key
@@ -61,7 +61,7 @@ from collect_sweep import verify
 from fixed import fixed
 report['mutation_samples'] = verify()
 for stem, count in report['mutation_samples']['samples'].items():
-    if count==40:
+    if (src/'oracle/fixed'/(stem+'.lsrk')).is_file():
         fixed(stem,full=True)
 from nt import probe
 report["nt_portable"] = probe(work)
@@ -70,4 +70,5 @@ report["answer_controls"] = controls(work)
 report['compiler_version'] = version
 report['boundary_probes'] = edges
 main.write_text(json.dumps(report,indent=2)+'\n')
+print('storage evidence',main,flush=True)
 print('storage differential passed, integration:', report['rungs']['3']['status'])

@@ -77,13 +77,16 @@ fn decode_bound(m: &[u64], q: usize) -> Bound {
     ))
 }
 fn site(m: &[u64], at: usize) -> Site {
+    let word = |k: usize| u32::try_from(m[at + k]).unwrap();
+    site_of(word(1), word(2), if m[at + 1] == 3 { word(3) } else { 0 })
+}
+fn site_of(tag: u32, i: u32, handler: u32) -> Site {
     use Site::*;
-    let i = u32::try_from(m[at + 2]).unwrap();
-    match m[at + 1] {
+    match tag {
         0 => Action(ActionsId(i)),
         1 => Derive(DerivesId(i)),
         2 => State(SlotsId(i)),
-        3 => Handler(NodesId(i), HandlersId(u32::try_from(m[at + 3]).unwrap())),
+        3 => Handler(NodesId(i), HandlersId(handler)),
         4 => Timer(TimersId(i)),
         5 => Sequence(SequencesId(i)),
         6 => Resource(ResourcesId(i)),
@@ -283,7 +286,10 @@ impl<'a> Check<'a> {
     }
 }
 
-fn spans(checked: Option<&Checked>, mapped: Option<&Sites>) -> (Vec<u32>, Vec<Span>) {
+// The K span tables, then the original spans by handle (0 is root) with
+// six words per handle for shared/term_emit: handle, source, line,
+// column, end column and expression (not public on Span, so 0).
+fn spans(checked: Option<&Checked>, mapped: Option<&Sites>) -> (Vec<u32>, Vec<u32>, Vec<Span>) {
     let mut tables: [Vec<Span>; 18] = Default::default();
     if let Some(s) = mapped {
         tables[0] = s.actions.iter().map(|x| x.span).collect();
@@ -306,12 +312,16 @@ fn spans(checked: Option<&Checked>, mapped: Option<&Sites>) -> (Vec<u32>, Vec<Sp
         tables[15] = r.resources.iter().map(|x| x.span).collect();
         root = r.span;
     }
-    let mut original = vec![root; 41];
-    for span in tables.iter().flatten() {
-        original.extend([*span; 4]);
-    }
+    let mut original = vec![root];
+    original.extend(tables.iter().flatten().copied());
+    let rows = original
+        .iter()
+        .enumerate()
+        .flat_map(|(i, s)| [projection::width(i), s.source_id, s.line, s.col, s.end_col, 0])
+        .collect();
     (
         projection::span_tables(tables, mapped.is_some(), root),
+        rows,
         original,
     )
 }
@@ -335,7 +345,7 @@ mod warnings {
     ) {
         #[cfg(not(test))]
         let seed = 0u32;
-        let (spans, original) = spans(inputs.0, inputs.1);
+        let (spans, rows_k, original) = spans(inputs.0, inputs.1);
         let mut b = vec![0; 2048];
         let mut m = Vec::new();
         loop {
@@ -374,29 +384,42 @@ mod warnings {
             }
         }
         visits.total = m[22] as usize;
-        deliver(&m, &b, &original, emit);
+        deliver(&m, &b, &rows_k, &original, emit);
     }
+    // K's shared cl_emit_warnings reads the list; the host only converts
+    // its flattened findings into Site and LowerError values.
     pub(super) fn deliver(
         m: &[u64],
         b: &[u8],
+        rows: &[u32],
         original: &[Span],
         mut emit: impl FnMut(Site, LowerError),
     ) {
-        let mut at = m[53] as usize;
-        while at != 0 {
-            let range = m[at + 4];
-            let start = (range >> 32) as usize;
-            let message =
-                String::from_utf8(b[start..start + range as u32 as usize].to_vec()).unwrap();
+        let (mut sites, mut words, mut text) = (vec![0; 1 + 4 * 16], vec![0; 9 * 16], vec![0; 2048]);
+        loop {
+            match k::cl_termination_emit(m, b, rows, &mut sites, &mut words, &mut text).unwrap() {
+                0 => break,
+                2 => {
+                    sites.resize(doubled(sites.len()), 0);
+                    words.resize(doubled(words.len()), 0);
+                    text.resize(doubled(text.len()), 0);
+                }
+                s => panic!("refused warning delivery {s}"),
+            }
+        }
+        for i in 0..sites[0] as usize {
+            let s = &sites[1 + 4 * i..5 + 4 * i];
+            let w = &words[9 * i..9 * i + 9];
+            let bytes = |a: u32, z: u32| String::from_utf8(text[a as usize..z as usize].to_vec()).unwrap();
+            let id = bytes(w[0], w[1]);
             emit(
-                site(m, m[at + 1] as usize),
+                site_of(s[0], s[1], s[2]),
                 LowerError {
-                    id: &IDS[m[at + 2] as usize],
-                    message,
-                    span: original[m[at + 3] as usize],
+                    id: IDS.iter().find(|x| **x == id).unwrap(),
+                    message: bytes(w[2], w[3]),
+                    span: original[s[3] as usize],
                 },
             );
-            at = m[at] as usize;
         }
     }
 }
@@ -407,7 +430,7 @@ fn collect(
     dst: &mut Vec<LowerError>,
 ) {
     let (p, text) = projection::project(plan);
-    let (spans, original) = spans(checked, mapped);
+    let (spans, rows, original) = spans(checked, mapped);
     let mut m = vec![0; 2048];
     let mut b = vec![0; 2048];
     loop {
@@ -430,7 +453,7 @@ fn collect(
         }
     }
     traced_pass();
-    warnings::deliver(&m, &b, &original, |_, e| dst.push(e));
+    warnings::deliver(&m, &b, &rows, &original, |_, e| dst.push(e));
 }
 pub fn plan_warnings(plan: &Plan) -> Vec<LowerError> {
     let mut v = vec![];

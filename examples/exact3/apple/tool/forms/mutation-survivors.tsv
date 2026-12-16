@@ -1,0 +1,5 @@
+file	line	was	became	reason
+journey.lsrk	5	>	>=	At exact length base_quote on the empty tail always returns -1 before any write, giving the same refusal.
+journey.lsrk	28	>=	>	Case 7 requires five identifiers and at_forms_profile rejects case 7 on the first slot. Both paths refuse publication.
+replace.lsrk	14	>=	>	The only differing byte 0xc0 cannot occur in UTF-8 accepted by at_devices_arg.
+replace.lsrk	20	matches==0	true	A later match overwrites first only on the error path, where the result contains just the anchor and count.

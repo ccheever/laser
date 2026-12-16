@@ -22,13 +22,11 @@ The first native test failed at link time on the SDK's arm64e.x1 target.
 On Darwin the check puts Apple's linker on the test path. It retains
 optimization, forced checks and both sanitizers. The recorded differential
 compares NaNs by class. Other committed answers are checked by bit
-pattern. For a tie between opposite zeros K picks negative zero for the
-minimum and positive zero for the maximum. That matches the observed
-arm64 Rust reductions. The x86 audit found a second-operand tie rule
-instead. Rust allows both signs in a tie. Four arm64 observations in
-oracle/zero.bin test this K choice independently of Rust regeneration.
-The portable harvest includes the reported mixed-sign union in the
-orientation where both observed Rust targets agree.
+pattern. For a tie between opposite zeros the K join chooses the
+runtime consumer's observed rule. On arm64 the minimum is negative
+zero and the maximum is positive zero. On x86-64 the right operand
+wins. Each tier regenerates all 16 rows in oracle/zero.bin on the
+current host. The final audit section gives the cross-target limits.
 
 The initial release run in oracle/baseline.txt pairs 102,800 calls per
 sample. Rust was faster in eight of nine pairs. Combined peak RSS was
@@ -143,8 +141,8 @@ debug/examples. The dev example now runs its own main.
 
 The two full dependent runs used the unmodified Rust tests. The harness
 checks the case names, target names, results and both operands of failed
-assertions, including all bytes of the arrays. It keeps the original
-failure status. The portable evidence includes operand hashes and first
+assertions, including all bytes of the arrays. It records each Cargo
+exit code and reports differential agreement separately from rung 3. The portable evidence includes operand hashes and first
 differences. Raw process output stays in the build directory.
 
 | Package | Passed | Failed | Ignored | Failure on both builds |
@@ -313,7 +311,7 @@ columns without Python 3.10's strict zip. I reran the harvest and native
 probe with both changes. They reproduced all 1,162 rows, both kernel and
 both hook observations, and all one million ordered-index outcomes.
 
-## Typed storage on compiler 3214567e
+## Earlier typed storage work on compiler 3214567e
 
 Before editing the implementation I repeated the full check. Its first
 attempt found an upstream addition to GDReader. Refreshing that vendored
@@ -378,7 +376,7 @@ The eight records in rows.lsrk have no mutation sites. The previous
 440 trials remain attributed to 91ed8193 in oracle/km/refresh.
 See oracle/km/rows for both new samples and the contract driver output.
 
-### Final integration
+### Integration before the 31a620780c audit
 
 After the merge of aa4e82d684, all 12 vendor files and the snapshot
 007 license still matched upstream. The new Data field readers expose
@@ -398,3 +396,76 @@ terrain tests passed 62/62. Stock and adapted runs each returned Cargo
 101 with 764 passes, 284 ignored and three failures. Per-test outcomes
 and assertion operands matched, including both byte offsets from the
 table above. The full check returned 1. No file gained a rung.
+
+## Audit of the integration tree at 31a620780c
+
+Rechecking the upstream copies first exposed a stale shader_fns.lsrk.
+After updating it, I reproduced the signed-zero mismatch on the
+right-tie configuration. Row 32868 chose three negative zeros in the
+lower bound. The first regression test failed with those bits before
+the fix. Replacing the local extrema with the shared, target-selected
+ones removed two Lean sites. Selecting movers in frontier.lsrk added
+ten. The library now has 493 approvals and 512 residual checks.
+
+Both consumer tiers record union results directly in their test
+profile. The code checks those observations against each other and
+against the corresponding projection of the archive. Only mixed-zero
+ties vary by target. All non-NaN result words must match exactly.
+For NaN results we compare the class, while input words keep their
+payloads. The separate optimized Rust probe does not override the
+answers of the code linked to the consumers. The audit host had
+different results at different optimization levels.
+
+The portable stream grew from 1,162 rows to 1,548. Both pose records,
+local bounds and union inputs have nonfinite and subnormal cases.
+The 16 target cases cover both orders of the mixed signs and both
+equal-sign pairs. Two versions of audit row 352, using the printed
+and full binary32 rotations, both reject the W9 equality change.
+The full test program passed 177 tests on native, sanitizer, Pilot
+and Wasm for each tie configuration on this arm64 machine. Running
+the alternate bit locally does not test the Linux compiler and ABI.
+
+For candidate gathering, K now selects the ordered swept subrange
+during an advance or the active mover list otherwise. It returns the
+count and the decision to visit the spatial index. A short output
+buffer receives no partial IDs. The linked probe compares 1,100
+combinations of owner, motion and output length. The live proxy
+query and the solver-supplied closures still run in Rust.
+
+The new fast sweeps rejected 65 edits before a full replay. Full
+replay caught two more. Two equivalent edits survived and are
+recorded in mutation-survivors.tsv. The K and vector hashes,
+compiler pin, driver inputs and raw results are in oracle/km/audit8.
+The two sweeps cover windows and frontier. Earlier samples retain
+the attribution of their own runs.
+
+The release benchmark agreed on all nine paired digests over
+160,000 calls per sample. Median Rust time was 9.086 ms. Median K
+time was 47.740 ms. Combined peak RSS was 2,654,208 bytes. These
+are shared-machine timings of the motion workload only.
+
+### Bypass checks and the consumer comparison
+
+The first inventory found 42 calls in the seven partial files that
+had no individual bypass check. A default early return broke at least
+one regular terrain test for 30 of them. For 11 others the linked
+driver checks the operation directly, including scratch changes against
+the unmodified Rust Limits method. A stale explicit root exposes the
+remaining binding check. Without that call the public function returns
+the wrong refusal. The check discovers entries from the generated Rust
+callers. The 68 terrain and ordinary-hook witnesses are tried first by
+name, then by whole suite if the named test misses.
+
+All 17 entry names used by the five complete files are covered by the
+consumer, ordinary-hook or original-window comparisons. The 89 distinct
+entry names across all files include 16 in partial files checked only
+at the ABI. Two more internal operations are separately exercised by
+the ABI driver. There is no claim that all 89 have consumer coverage.
+
+The default comparison requires matching outcomes by package, target
+and case, including every failure and its operands. The original and
+adapted Rust consumers each failed the same three tests shown above.
+This is sufficient for differential agreement. The strict condition
+still requires zero failed tests. evidence.json reports rung3_passed
+as false. Neither the ledger nor the adapted test binaries waive a
+failure.

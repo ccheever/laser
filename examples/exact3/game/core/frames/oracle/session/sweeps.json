@@ -1,0 +1,32 @@
+{
+  "attempt": {
+    "sha256": "be7d785195e3effc38c807efc7abfd1b88163a148b3dbcd14ac8ba0c90a42492",
+    "sample": {
+      "sampled": 40,
+      "initially_refused": 32,
+      "refused": 38,
+      "equivalent": 2
+    },
+    "tests": 7
+  },
+  "publication": {
+    "sha256": "f84642dd59ff90c70b0ac46f3820cb0ac4f2da915c3b256701458fd4a51f9c9c",
+    "sample": {
+      "sampled": 40,
+      "initially_refused": 36,
+      "refused": 39,
+      "equivalent": 1
+    },
+    "tests": 7
+  },
+  "pending_owner": {
+    "sha256": "24ebf13cec929ac80d58261a0f44fdd3298c8c06a8a97a66416e6676fca33d73",
+    "sample": {
+      "sampled": 30,
+      "initially_refused": 24,
+      "refused": 28,
+      "equivalent": 2
+    },
+    "tests": 2
+  }
+}

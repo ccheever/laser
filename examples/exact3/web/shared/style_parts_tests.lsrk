@@ -1,0 +1,162 @@
+from "file_map.lsrk" import WebFile, web_files_find, web_files_count, web_files_content_is, web_files_none
+from "style_parts.lsrk" import WebStyleCss, web_style_static, web_style_link, web_style_add_static, web_style_add_live, web_style_set_link, web_style_static_count, web_style_live_count, web_style_static_row, web_style_live_row, web_style_link_row, web_style_id, web_style_len, web_style_text_is, web_style_token, web_style_declare, web_style_declared, web_style_paint, web_style_paint_count, web_style_paint_at, web_style_load, web_style_store, web_style_stored_len
+
+// Static, live and link strings interleave in one arena; each list keeps
+// its own order and link_ink is the last link set.
+pub fn test_web_style_order() -> bool:
+	facets fuel
+	var css: Arena[WebStyleCss]=arena_new()
+	var bytes: Arena[u8]=arena_new()
+	if not web_style_add_static(edit css:, edit bytes:, text: b"color:red"): return false
+	if not web_style_add_live(edit css:, edit bytes:, style: 7, text: b"v.a"): return false
+	if not web_style_set_link(edit css:, edit bytes:, text: b"#00f"): return false
+	if not web_style_add_static(edit css:, edit bytes:, text: b""): return false
+	if not web_style_add_live(edit css:, edit bytes:, style: 65535, text: b"v.b"): return false
+	if not web_style_set_link(edit css:, edit bytes:, text: b"#0f0"): return false
+	if web_style_static_count(css:)!=2 or web_style_live_count(css:)!=2: return false
+	if web_style_static_row(css:, k: 0)!=0 or web_style_static_row(css:, k: 1)!=3 or web_style_static_row(css:, k: 2)!=4294967295: return false
+	if web_style_live_row(css:, k: 0)!=1 or web_style_live_row(css:, k: 1)!=4 or web_style_live_row(css:, k: 2)!=4294967295: return false
+	if web_style_link_row(css:)!=5: return false
+	if web_style_id(css:, r: 0)!=web_style_static() or web_style_id(css:, r: 1)!=7 or web_style_id(css:, r: 2)!=web_style_link() or web_style_id(css:, r: 4)!=65535: return false
+	if web_style_len(css:, r: 3)!=0 or web_style_len(css:, r: 0)!=9: return false
+	if not web_style_text_is(css:, bytes:, r: 0, want: b"color:red") or web_style_text_is(css:, bytes:, r: 0, want: b"color:re"): return false
+	if web_style_text_is(css:, bytes:, r: 0, want: b"color:rex"): return false
+	return web_style_text_is(css:, bytes:, r: 5, want: b"#0f0") and web_style_text_is(css:, bytes:, r: 3, want: b"")
+
+// link_ink is None until set; a live id must be a u16.
+pub fn test_web_style_bounds() -> bool:
+	facets fuel
+	var css: Arena[WebStyleCss]=arena_new()
+	var bytes: Arena[u8]=arena_new()
+	if web_style_link_row(css:)!=4294967295: return false
+	if web_style_add_live(edit css:, edit bytes:, style: 65536, text: b"x"): return false
+	if css.len!=0 or bytes.len!=0: return false
+	if not web_style_add_live(edit css:, edit bytes:, style: 0, text: b"y"): return false
+	if web_style_live_count(css:)!=1 or web_style_static_count(css:)!=0: return false
+	return web_style_id(css:, r: 1)==4294967295 and web_style_len(css:, r: 1)==4294967295 and not web_style_text_is(css:, bytes:, r: 1, want: b"")
+
+// Tokens are a byte-ordered map; a repeated name keeps its row and takes
+// the new value.
+pub fn test_web_style_tokens() -> bool:
+	facets fuel
+	var tokens: Arena[WebFile]=arena_new()
+	var bytes: Arena[u8]=arena_new()
+	if not web_style_token(edit tokens:, edit bytes:, name: b"spacing", value: b"4px"): return false
+	if not web_style_token(edit tokens:, edit bytes:, name: b"color", value: b"red"): return false
+	if not web_style_token(edit tokens:, edit bytes:, name: b"spacing", value: b"8px"): return false
+	if web_files_count(index: tokens)!=2: return false
+	if web_files_find(index: tokens, bytes:, path: b"color")!=0 or web_files_find(index: tokens, bytes:, path: b"spacing")!=1: return false
+	if web_files_find(index: tokens, bytes:, path: b"x")!=web_files_none(): return false
+	return web_files_content_is(index: tokens, bytes:, r: 1, want: b"8px") and web_files_content_is(index: tokens, bytes:, r: 0, want: b"red")
+
+// declared is StyleMask: bit s%64 of word s/64, nothing outside the words.
+pub fn test_web_style_declared() -> bool:
+	facets fuel
+	var mask: FixedArray[u64,3]=fixed_new()
+	if not web_style_declare(edit declared: mask.as_mut_slice(), style: 0): return false
+	if not web_style_declare(edit declared: mask.as_mut_slice(), style: 63): return false
+	if not web_style_declare(edit declared: mask.as_mut_slice(), style: 64): return false
+	if not web_style_declare(edit declared: mask.as_mut_slice(), style: 191): return false
+	if web_style_declare(edit declared: mask.as_mut_slice(), style: 192): return false
+	if mask[0]!=9223372036854775809 or mask[1]!=1 or mask[2]!=9223372036854775808: return false
+	if not web_style_declared(declared: mask.as_slice(), style: 63) or not web_style_declared(declared: mask.as_slice(), style: 64): return false
+	if web_style_declared(declared: mask.as_slice(), style: 1) or web_style_declared(declared: mask.as_slice(), style: 65): return false
+	if web_style_declared(declared: mask.as_slice(), style: 192) or web_style_declared(declared: mask.as_slice(), style: 4294967295): return false
+	return web_style_declared(declared: mask.as_slice(), style: 191) and not web_style_declared(declared: mask.as_slice(), style: 190)
+
+// A paint part records the static count when it was taken; live and link
+// rows do not count.
+pub fn test_web_style_paint() -> bool:
+	facets fuel
+	var css: Arena[WebStyleCss]=arena_new()
+	var bytes: Arena[u8]=arena_new()
+	var paint: Arena[u32]=arena_new()
+	if not web_style_paint(edit paint:, css:, site: 4): return false
+	if not web_style_add_static(edit css:, edit bytes:, text: b"a"): return false
+	if not web_style_add_live(edit css:, edit bytes:, style: 3, text: b"b"): return false
+	if not web_style_set_link(edit css:, edit bytes:, text: b"c"): return false
+	if not web_style_paint(edit paint:, css:, site: 9): return false
+	if web_style_paint_count(paint:)!=2: return false
+	if web_style_paint_at(paint:, k: 0, part: 0)!=4 or web_style_paint_at(paint:, k: 0, part: 1)!=0: return false
+	if web_style_paint_at(paint:, k: 1, part: 0)!=9 or web_style_paint_at(paint:, k: 1, part: 1)!=1: return false
+	return web_style_paint_at(paint:, k: 2, part: 0)==4294967295 and web_style_paint_at(paint:, k: 0, part: 2)==4294967295
+
+// store then load gives the same rows in the same order; short buffers
+// and malformed lists are refused.
+pub fn test_web_style_flat() -> bool:
+	facets fuel
+	var css: Arena[WebStyleCss]=arena_new()
+	var bytes: Arena[u8]=arena_new()
+	if not web_style_add_static(edit css:, edit bytes:, text: b"ab"): return false
+	if not web_style_add_live(edit css:, edit bytes:, style: 258, text: b""): return false
+	if not web_style_set_link(edit css:, edit bytes:, text: b"z"): return false
+	if web_style_stored_len(css:)!=27: return false
+	var flat: FixedArray[u8,27]=fixed_new()
+	if web_style_store(css:, bytes:, edit dst: flat.as_mut_slice())!=27: return false
+	// id 65536 (static), length 2, "ab"; id 258, length 0; id 65537, length 1, "z"
+	if flat[0]!=0 or flat[2]!=1 or flat[4]!=2 or flat[8]!=97 or flat[9]!=98: return false
+	if flat[10]!=2 or flat[11]!=1 or flat[14]!=0 or flat[18]!=1 or flat[19]!=0 or flat[20]!=1 or flat[22]!=1 or flat[26]!=122: return false
+	var short: FixedArray[u8,26]=fixed_new()
+	if web_style_store(css:, bytes:, edit dst: short.as_mut_slice())!=-1: return false
+	var back: Arena[WebStyleCss]=arena_new()
+	var pool: Arena[u8]=arena_new()
+	if not web_style_load(edit css: back, edit bytes: pool, flat: flat.as_slice()): return false
+	if back.len!=3 or web_style_id(css: back, r: 1)!=258 or web_style_id(css: back, r: 2)!=web_style_link(): return false
+	if not web_style_text_is(css: back, bytes: pool, r: 0, want: b"ab") or not web_style_text_is(css: back, bytes: pool, r: 2, want: b"z"): return false
+	// A truncated text, a truncated header and an id that is neither a
+	// kind nor a u16 are refused.
+	var bad: Arena[WebStyleCss]=arena_new()
+	var spare: Arena[u8]=arena_new()
+	if web_style_load(edit css: bad, edit bytes: spare, flat: flat.as_slice().take(9)): return false
+	if web_style_load(edit css: bad, edit bytes: spare, flat: flat.as_slice().take(7)): return false
+	flat[0]=112
+	flat[2]=17
+	return not web_style_load(edit css: bad, edit bytes: spare, flat: flat.as_slice()) and bad.len==0
+
+// A row whose span lies outside the pool is refused by store and by
+// text_is.
+pub fn test_web_style_outside() -> bool:
+	facets fuel
+	var css: Arena[WebStyleCss]=arena_new()
+	var bytes: Arena[u8]=arena_new()
+	if not web_style_add_static(edit css:, edit bytes:, text: b"abc"): return false
+	if not css.push(WebStyleCss(id: 1, text: 2, len: 2)): return false
+	var dst: FixedArray[u8,64]=fixed_new()
+	if web_style_store(css:, bytes:, edit dst: dst.as_mut_slice())!=-2: return false
+	if web_style_text_is(css:, bytes:, r: 1, want: b"c\x00"): return false
+	css[1]=WebStyleCss(id: 1, text: 1, len: 2)
+	return web_style_text_is(css:, bytes:, r: 1, want: b"bc") and web_style_store(css:, bytes:, edit dst: dst.as_mut_slice())==21
+
+// Edges kmutate found untested: an empty string at the very end of the
+// pool, a static pushed after the link, and the id bytes and header
+// bounds of the flat list.
+pub fn test_web_style_edges() -> bool:
+	facets fuel
+	var css: Arena[WebStyleCss]=arena_new()
+	var bytes: Arena[u8]=arena_new()
+	if not web_style_set_link(edit css:, edit bytes:, text: b"#00f"): return false
+	if not web_style_add_static(edit css:, edit bytes:, text: b"a"): return false
+	if not web_style_add_live(edit css:, edit bytes:, style: 65535, text: b""): return false
+	// link_ink is the link row, not the last row.
+	if web_style_link_row(css:)!=0: return false
+	// The empty live text sits at the end of the pool.
+	if not web_style_text_is(css:, bytes:, r: 2, want: b""): return false
+	var flat: FixedArray[u8,29]=fixed_new()
+	if web_style_store(css:, bytes:, edit dst: flat.as_mut_slice())!=29: return false
+	var back: Arena[WebStyleCss]=arena_new()
+	var pool: Arena[u8]=arena_new()
+	// A list whose last row has empty text, and a list of one empty row.
+	if not web_style_load(edit css: back, edit bytes: pool, flat: flat.as_slice()): return false
+	if back.len!=3 or web_style_id(css: back, r: 0)!=web_style_link() or web_style_id(css: back, r: 1)!=web_style_static() or web_style_id(css: back, r: 2)!=65535: return false
+	if not web_style_load(edit css: back, edit bytes: pool, flat: flat.as_slice().tail(21)): return false
+	if back.len!=4 or web_style_id(css: back, r: 3)!=65535 or web_style_len(css: back, r: 3)!=0: return false
+	// A second header cut short.
+	if web_style_load(edit css: back, edit bytes: pool, flat: flat.as_slice().take(15)): return false
+	if back.len!=5: return false
+	// The fourth id byte counts: 0x01010000 is neither a kind nor a u16.
+	flat[12]=0
+	flat[14]=1
+	flat[15]=1
+	var bad: Arena[WebStyleCss]=arena_new()
+	var spare: Arena[u8]=arena_new()
+	return not web_style_load(edit css: bad, edit bytes: spare, flat: flat.as_slice().tail(12)) and bad.len==0

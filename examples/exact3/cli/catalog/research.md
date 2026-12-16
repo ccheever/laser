@@ -240,3 +240,107 @@ single test translation unit. Each test has an independent name and
 calls only its own changed functions or unchanged common functions.
 The driver requires a completed test report, no entry errors and a
 failed test for every named fault. No compiler error counts as a kill.
+
+The early three-arm replay rejected the generated shipping table on
+both platforms and the minimum, integer edge and debug cases. The
+first Wasm build failed the position module's no_alloc certification.
+The original 007 modules now stage together so the verifier sees
+base_validate. Wasm then measured 126,042 bytes versus 126,181
+expected for the Unix table. Its first differing field was engine.
+The missing offset is zero and the new reader keeps a child count at
+root word 8. Boolean generation must check absence before reading
+the payload. The new directed fault changes that default.
+
+The fixture archive contains 33 CLI ids. The original parse.rs,
+spec.rs and generated table supplied the preliminary parser capture
+for 44 invocations. In that local parser-only experiment the unused
+handler slots were traps. The full oracle links the real crate and
+checks this file independently. The unmodified fixture test exercises
+all actual dispatch paths. Process failures before parsing (panic,
+output error and bad argv) still belong to the process group.
+
+After correcting Boolean defaults, 492 cases passed on all three arms,
+including 44 fixture commands and 85 malformed schema cases. The
+native Lean count was 3,826 approved and 2,177 residual. The Wasm
+test image has additional probe exports. It gave 3,842 approved and
+2,179 residual, with 1,826 calls. This run is in k-only.json.
+The larger residual count covers additional code and changed readers.
+The original error log was truncated by the lead runner. A direct
+rerun of the same generated test file captured all five failing names
+before the fix (scratch/results.json).
+
+## A second JSON reader changes the accepted inputs
+
+The original Rust code parses result and refused independently. Its
+Value constructor can nest either result inside the envelope even at
+the reader's maximum depth. A second parse of the whole envelope
+added levels. It could also round a floating-point token a second time.
+The current join sorts placeholder keys and copies completed values
+into place. It drops a supplied input definition and preserves
+user keys on either side of it. The adapter receives constructor tags,
+so only individual scalar spans cross a foreign JSON reader.
+
+The first new Wasm probe produced “AssertionError [ERR_ASSERTION]:
+output” with ABI status 1 instead of 0. A single definition named a
+and valued 4 reproduced the failure. The comparison with the seven
+bytes of the quoted input key extended past the source. Guarding it
+with the key length fixed the failing case. The revised Wasm probe
+passed 1,839 calls, with 3,881 approved and 2,217 residual. Two more
+vectors compare Rust's exact bytes at depth 127. The standalone
+harvest used the same original schema.rs, spec.rs and generated
+help row as the parser experiment. The linked release oracle checks
+the archive again.
+
+The first sampled run stopped after the schema changes invalidated
+its digest. Eight faults in the first four files were refused. A fifth
+file, ingest.lsrk, accepted a flipped test for the location sentinel
+at line 16. The original suite replayed compiled diagnostic frames
+and never observed the importer cursor. Two new Wasm calls to
+dg_compile now check both fields on malformed source, including the
+end of an unfinished array. They give 1,841 calls in total.
+
+## Table failure transfer
+
+At integration 9103dc16d5 the shared module only declares the record.
+The catalog uses the joiner's direct import and retains the events
+from the original parse. The typed walk can report the same span
+that it uses to print the caret. A short failure buffer causes a retry
+before any host effect. The host receives the same status and payload
+layout for parse failures and semantic refusals. The first Wasm check
+passed 1,986 calls with 3,897 approved and 2,221 residual sites. It
+checked the original stderr, both text references, exact span samples,
+and the last short and first sufficient lengths. Native checks remain
+separate. No performance conclusion follows from the Wasm check.
+
+## Schema failure transfer
+
+Both consumers now import the same record from cli_transfers.lsrk.
+The schema reader keeps the original JSON label and message in a
+separate failure loan. Its byte cursor supplies both the line and
+column in the panic and the half-open span. The Wasm check passed
+2,386 calls with 3,909 approved and 2,225 residual sites. It checked
+every parser span against the location in the captured Rust panic,
+including whitespace, UTF-8 and EOF. Definition collisions are
+semantic errors and keep their original message. The native control
+changes the first byte returned by xcli_schema_error before raising
+the panic through the actual Rust adapter.
+
+## Generated comparisons and the byte boundary
+
+The direct Rust builder and the K host compared all 62 sandboxed
+tables and five Git and Windows cases in scratch. Replacing one reply
+at a time from xcli_metadata, xcli_git_text and xcli_build_table
+changed the observed outcome in each control. The standalone Rust
+builder used the locked dependencies of exact-governs with the
+original build.rs. It did not require a working exact-cli release.
+
+The first generated run stopped with Utf8Error at byte 115 of the
+rendered message. The untyped probe sends malformed bytes past the
+point where read_to_string normally refuses them. Copying the offending
+line into the diagnostic also invalidated the message. K now keeps
+the first rejected byte offset and reports invalid UTF-8 without that
+line. The build script still calls read_to_string on the host as the
+pin does. The host file error and the raw reader status are different
+interfaces. The fixed raw probe compares status, offset and every byte
+of the UTF-8 diagnostic. The generated comparison checks the offset
+against str::from_utf8.

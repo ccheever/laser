@@ -8,7 +8,7 @@ The identity words use game core's frozen GcIdentity. The merged head.lsrk reads
 
 LoadReport is a pair of ordered vectors of unsigned fields with derived Debug and Eq. The bridge passes Debug bytes for both reports, preserving order, all counters and the development-only visited field. K compares those bytes, chooses the first failure and renders the outer diagnostic. This representation depends on the pinned Debug implementation. K inspects the migrated counters after reloading. The differential generator records the maximum counter because a single nonzero value triggers refusal. Private tests inject a later nonzero counter, a pre-drive hash mismatch and a reload hash mismatch.
 
-The 18 traces include the seven calls from the original fixtures, an empty registration and ten generated successes or short saves. A second capture pass drives typed game operations on the same fixtures, with terminal text and status taken from the unmodified crate. A non-repeatable drive would need instrumentation. A further 35 Rust identity comparisons cover prefixes at seven lengths for save versions 2 through 6. The stock and overlay Belfry runs each failed kept_second_bell_reaches_the_pinned_summit on an extra field change, id 7553442256161566905. Both include the smoke tests with --no-fail-fast.
+The 29 traces include seven calls from the original fixtures, an empty registration, ten generated successes or short saves and eleven continuation cases. The new cases include two different saves that each match one field, high bits beyond u32 and the exact older identity first or last. A second capture pass drives typed game operations on the same fixtures, with terminal text and status taken from the unmodified crate. A non-repeatable drive would need instrumentation. A further 35 Rust identity comparisons cover prefixes at seven lengths for save versions 2 through 6. The stock and overlay Belfry runs each failed kept_second_bell_reaches_the_pinned_summit on an extra field change, id 7553442256161566905. Both include the smoke tests with --no-fail-fast.
 
 ## Individual core cases
 
@@ -26,16 +26,16 @@ The workload is 1,000 full runs of one plain fixture, counting successful checks
 
 | Engine | Median ms | Range ms | Peak RSS range KiB |
 |---|---:|---:|---:|
-| Rust | 90.59 | 57.00–230.80 | 9984–11520 |
-| K | 138.51 | 81.39–151.22 | 9984–11520 |
+| Rust | 63.99 | 51.10–72.57 | 10752–10752 |
+| K | 68.13 | 53.62–72.69 | 10752–10752 |
 
 ## Recorded checks
 
-[Evidence](evidence.json) records 145 Rust comparisons in 3 groups. Optimized native, forced sanitizer checks and Pilot agreed. Node passed all 3 WebAssembly groups. The suite rejected 23 source mutations. Lean approved 146 sites with 78 residual sites on each target, including the joined providers. Residual sites retain runtime checks. The original suite passed 46 tests and ignored one. Both stock and overlay Belfry passed five and failed one. The error appears before the public check call.
+[Evidence](evidence.json) records 156 Rust comparisons in 3 groups. Optimized native, forced sanitizer checks and Pilot agreed. Node passed all 3 WebAssembly groups. The suite rejected 25 source mutations. Lean approved 146 sites with 78 residual sites on each target, including the joined providers. Residual sites retain runtime checks. The original suite passed 46 tests and ignored one. Both stock and overlay Belfry passed five and failed one. The error appears before the public check call.
 
 ## Generated comparisons
 
-The seeded run compared 3,000,000 results across 3 operations. Inputs are shared across related operations. [The fixture generator](oracle/generated.rs) and [the registration generator](oracle/registration.rs) define the input grammars and seeds. [The run log](evidence.json) lists per-operation totals, the entries reached by the original integration suites and the test binary used to reject each of 3 skipped calls.
+The seeded run compared 4,000,000 results across four comparisons. Inputs are shared across related operations. [The fixture generator](oracle/generated.rs) and [the registration generator](oracle/registration.rs) define the input grammars and seeds. [The run log](evidence.json) lists per-operation totals, the entries reached by the original integration suites and the test binary used to reject each of 3 skipped calls.
 
 ## Registration outcomes
 
@@ -43,8 +43,15 @@ The unchanged test binaries still show zero game calls for the seeded panic. The
 
 The replay covers the five refusal test functions, including both calls in the chain test. A separate original case tests direct migrations through the save provider. The checker requires the seeded panic to produce a panic tag and false, records stock answers for fixed examples and compares one million generated typed errors. Skipping the K predicate must fail every participating test. The additional replay leaves the original Rust suite and the independent zero-call assertion intact.
 
-The [registration sweep](oracle/kmutate-registration.tsv) on 3214567e rejected 29 of 30 changes. Removing the outcome guard is equivalent on callback inputs. Only the InitialContent variant has a code field and every other tag fails the next guard. The original check.lsrk sample is unchanged.
+The [registration sweep](oracle/kmutate-registration.tsv) on 3214567e rejected 29 of 30 changes. Removing the outcome guard is equivalent on callback inputs. Only the InitialContent variant has a code field and every other tag fails the next guard. The renewed check.lsrk sweep on 3214567e rejected all 40 faults in the fast stage.
 
 ## Combined provider versions
 
-The first combined run after the merge stopped on duplicate base_find, base_scalar and base_validate definitions and a missing GDReader.absolute field. The core join now supplies those three text functions. The additional replay imports just the complete base_compare function from snapshot 007 and uses the GDReader declaration from game/data/types.lsrk alongside the matching codec and slots. This keeps the absolute position as u64. The 6,230-line join checked without diagnostics. Neither the core nor the data checkout is modified.
+The first combined run after the merge stopped on duplicate base_find, base_scalar and base_validate definitions and a missing GDReader.absolute field. The core join now supplies those three text functions. The additional replay imports just the complete base_compare function from snapshot 007 and uses the GDReader declaration from game/data/types.lsrk alongside the matching codec and slots. This keeps the absolute position as u64. The 7,409-line join checked without diagnostics. Neither the core nor the data checkout is modified.
+
+
+## Adapter result controls
+
+The unmodified tests and generated comparisons run first. An additional scratch binary builds the original Rust body and the adapter together. For each binding, [the control](oracle/answers.py) observes the successful call, changes one scalar or output buffer and requires a different public result or a failed reference assertion. A second run catches the changed operation and returns the original Rust scenario result. The control must reject this fallback even though the completed K call was observed. Each process selects exactly one binding from the same instrumented build.
+
+This proves dependence on the selected output for the exercised inputs. It does not show that every individual output field is consumed. The original workspace checks integer overflow in both development and release. The standalone Rust comparisons also enable overflow checks. Timing results omit the trace and fault hooks.

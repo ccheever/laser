@@ -1,3 +1,4 @@
+from "bind.lsrk" import gs_bind
 from "fields.lsrk" import GsBase
 from "listed.lsrk" import GsListed
 from "listed.lsrk" import GsListedQuery
@@ -9,6 +10,7 @@ from "listed.lsrk" import gs_listed_query
 owner GsSchema:
 	bases: Arena[GsBase]=arena_new(0)
 	members: Arena[GsListedQuery]=arena_new(0)
+	edges: Arena[u64]=arena_new(0)
 	keys: Arena[u32]=arena_new(0)
 	columns: u32=0
 	remaining: u32=0
@@ -35,13 +37,17 @@ owner GsSchema:
 		var ordinal: u32=4294967295
 		if not alias:
 			ordinal=members.len
-		if not keys.push(ordinal): return false
+		if not edges.push(18446744073709551615): return false
+		if not keys.push(ordinal):
+			edges.pop()
+			return false
 		if not alias:
 			var pair: FixedArray[u64,2]=fixed_new()
 			pair[0]=base.list
 			pair[1]=as_u64(base.base)
 			if not gs_listed_register(edit rows: members, member:, bases: pair.as_slice()):
 				keys.pop()
+				edges.pop()
 				return false
 		columns+=1
 		remaining-=1
@@ -50,13 +56,16 @@ owner GsSchema:
 	// Bit 32 selects a bound absolute slot. Otherwise add the component
 	// index to the returned base with gs_listed_slot. The caller checks
 	// the concrete TypeId. An absent list differs from an unknown member.
-	fn gs_schema_base(list: u64, index: u32) -> u64:
+	fn gs_schema_base(list: u64, index: u32, wrapping: bool) -> u64:
 		facets no_gc, fuel
 		if remaining!=0: return 18446744073709551615
 		for i in 0..<bases.len:
 			let base=bases.at(i)
 			if base.list==list:
-				// Preserve the host's order of overflow and mismatch checks.
+				// Only unchecked arithmetic wraps before the host type check.
+				if wrapping and index>4294967295-base.base:
+					let slot=as_u64(index)+as_u64(base.base)-4294967296
+					return 4294967296+slot
 				if index>=columns-base.base: return as_u64(base.base)
 				let ordinal=keys.at(base.base+index)
 				if ordinal==4294967295: return as_u64(base.base)
@@ -66,3 +75,21 @@ owner GsSchema:
 				if not gs_listed_query(edit rows: members, schema: 1, member:, edit bound: query): return 18446744073709551615
 				return 4294967296+as_u64(query.slot)
 		return 18446744073709551615
+
+	// Each retained table owns a Kind reference. The shared schema may gain
+	// an edge only when neither endpoint has another owner. Repeating an
+	// existing edge is valid while a capture is live.
+	fn gs_schema_bind(src, dst: u32, size_s, size_d, align_s, align_d: u64, derived: bool, refs_s, rows_s, refs_d, rows_d: u64) -> u32:
+		facets no_gc, fuel
+		if remaining!=0 or src>=columns or dst>=columns: return 11
+		var child=false
+		for i in 0..<edges.len:
+			if edges.at(i)==as_u64(dst): child=true
+		let action=gs_bind(src: as_u64(src), dst: as_u64(dst), size_s:, size_d:, align_s:, align_d:, derived:, has_parent: edges.at(src)!=18446744073709551615, has_child: child, bound: edges.at(dst), refs_s:, rows_s:, refs_d:, rows_d:)
+		if action==0: edges[dst]=as_u64(src)
+		return action
+
+	fn gs_schema_edge(slot: u32) -> u64:
+		facets no_gc
+		if slot>=columns: return 18446744073709551615
+		return edges.at(slot)

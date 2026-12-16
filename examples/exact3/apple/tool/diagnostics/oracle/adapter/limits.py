@@ -1,13 +1,15 @@
 """R12 at full size through the overlaid public API (F1, F2): child output on
-both sides of K's 2^28-byte piece and the audited 1.5 GB, and artifacts on
-both sides of the 4 GiB digest limit."""
+both sides of K's 2^28-byte piece and the audited 1.5 GB; artifacts hashed
+in pieces up to and past 4 GiB; and a failure message on the envelope's
+stated limit."""
 import json, os, shutil, subprocess
 from .overlay import work, tree, tool, base
 
 PIECE = 1 << 28
 CASES = [["capture",str(n),s,r] for n,s,r in [
     (PIECE-16,"out","ok"),(PIECE+1,"out","ok"),(PIECE+1,"err","fail"),(PIECE+1,"out","fail"),
-    (1_500_000_000,"out","ok")]] + [["file",str(n)] for n in (65536,(1<<32)-1,1<<32,(1<<32)+1)]
+    (1_500_000_000,"out","ok")]] + [["file",str(n)] for n in (65536,(1<<28)-1,1<<28,(1<<28)+1,(1<<32)-1,1<<32,(1<<32)+1)] + [
+    ["envelope",str(n)] for n in (4097,1073741823)]
 
 def run():
     shutil.copyfile(base/"edges.rs",tool/"examples/diagnostic_edges.rs")

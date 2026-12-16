@@ -1,0 +1,84 @@
+{
+  "files": {
+    "pair.lsrk": {
+      "record": "kmutate-final.tsv",
+      "revision": "02ce1da134",
+      "sha256": "ac65dfa1c6e37461e4d37a8d96a2fec5d00434428fd8db93ae6e4864f30c549d"
+    },
+    "sample.lsrk": {
+      "record": "kmutate-final.tsv",
+      "revision": "02ce1da134",
+      "sha256": "e6571f285429429d49e14c25d981969fbe8e9865a4bcf9f62689da1e9a8093b3"
+    }
+  },
+  "inputs": {
+    "modules": "401f363bf2baa697af37e2c49db4da0930e4d1361ef28449446b3d062e8779ba",
+    "oracle/mutate.py": "fde977934bd22fa6aabba0133ede561c69fb120673731f480f37d8b5e01f3e31",
+    "oracle/mutations.tsv": "79f5dc744764bd3780a9127bfef151a6d9569fb6c02178058ff4fc50c7263a1d",
+    "oracle/replay.lsrk": "769ac3365ecc63c45b587f85b75f0ca2dbb4c0862b77730e72fcca8320acc795",
+    "oracle/vectors.txt": "7b3f3fabe6639da6cdb0eb31d7aefe88d542d08cdd7cfc7638014e92c6c74776",
+    "oracle/wasm.mjs": "808af7c7406db86109f59272542a6f4f6fed35750a2c4086b967c3aaa52d4a98",
+    "pair.lsrk": "7dabc52b620968b9be4dd8bea8d9b9078d15036cf287a5186393d3e475c8241e",
+    "sample.lsrk": "217a4ebc9e5a79a04a92db51f07e46c9838acf14304dbbf3bd5e01313a244c97",
+    "vendor/SOURCES.tsv": "78cdb5b33464a26a52eabf595e48271954d559ca4ad287b14d58664e58532ad1",
+    "vendor/asset/animation.lsrk": "617c0ae29cc1cb496d47b974749cfe3f212076643803222dad0f6d8774d9381d",
+    "vendor/asset/lib.lsrk": "ace1a3211c11e52540360df674ed28d917def0c0ed7949a450666299d6c779a6",
+    "vendor/asset/model.lsrk": "b5667a2d003e751688222234520cfd36c802516907e7093f52c405426c5e999e",
+    "vendor/base/007/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+    "vendor/clips/curves.lsrk": "ff94d4a8f2336ad7874063ee33c4832bf36fd5b6c3f0f5770bd47458c8bf2f15",
+    "vendor/clips/interpolation.lsrk": "2b2004defef436643b5a8b75bd40546ca1f5216998175c0ceb646417bbf52043",
+    "vendor/clips/motion.lsrk": "1de23ebae4e067cedda20e017b17d89e573a6998433505b0e9bd7548ab77889c",
+    "vendor/clips/types.lsrk": "f4bb084eebcae25af2f728c199bedcdc6b53a9d9249c1364665ce0f235f6bee1",
+    "vendor/clips/wide.lsrk": "1af45f6681d24d6fdf6dfeb39556a9b6f6fb500cc80ba49e31c5709fd3a55a9d",
+    "vendor/core/chance.lsrk": "dac1ff7c0b03d978f42de55c3d4aef67849822128fbfdc89749f414dec3371ad",
+    "vendor/core/types.lsrk": "749d98737019b5cf8abe3594bc7f9a91b5434ad51f88e913b339f4ec2a8b942f",
+    "vendor/data/digest.lsrk": "014cbc124ccfedf0b5e6f6468d09384efb340dd8e2c4eb23033ba3c7f34d4831",
+    "vendor/data/text.lsrk": "41528782d51ba4478a9e44c89a5b613f5c87d2e01a0e2eaf6a5c9fd17a441deb",
+    "vendor/math/definitions.lsrk": "a9f7ef6652e81c89a21c70ba3a26139c8ed246b3c70b31a4ea59d87f291487cf",
+    "vendor/math/libm-LICENSE.txt": "3823dda7cf046602f4b4e77ec8e227863dc4736037cc85bb33d9f19febe16bb7",
+    "vendor/math/mix.lsrk": "934b5d5ed0a2432a2a40acd90ad97115ce2b38f1e2a0fef72398b9507bec3ff2",
+    "vendor/math/power.lsrk": "ae274b73a941ab6c711acb7af22975eff2746ffe6295a057c6a195a8d35548f1",
+    "vendor/math/scalar.lsrk": "c6b8cd8b30e249b355dea5fc088e239494c7daca0b7bf0ea496b918c784c0885",
+    "vendor/math/shader_fns.lsrk": "fa9d5523943e66b112b9b07e893cdee95c09c3d0ab56c50041313b2fce64abd9",
+    "vendor/math/turn.lsrk": "1edca2662742d1acf1a92a758b993e710329e2a00ce8b87291b9b4baccb9e3bb",
+    "vendor/math/types.lsrk": "3fbd1610f2f1a0753ba7113e7e063c74baaaa2a2882b1056deb144a93f8c27c6",
+    "vendor/math/vector.lsrk": "783c0c3e7fd09c0344cf7a13319c6e4ba46dbaaa2da817ddfa8af68316d2974a"
+  },
+  "runs": {
+    "02ce1da134": {
+      "inputs": {
+        "modules": "18008e9244df483b35a61cd57bf66babab9b702ac28b1f7ea189525ac7c5bb41",
+        "oracle/mutate.py": "fde977934bd22fa6aabba0133ede561c69fb120673731f480f37d8b5e01f3e31",
+        "oracle/mutations.tsv": "79f5dc744764bd3780a9127bfef151a6d9569fb6c02178058ff4fc50c7263a1d",
+        "oracle/replay.lsrk": "769ac3365ecc63c45b587f85b75f0ca2dbb4c0862b77730e72fcca8320acc795",
+        "oracle/vectors.txt": "7b3f3fabe6639da6cdb0eb31d7aefe88d542d08cdd7cfc7638014e92c6c74776",
+        "oracle/wasm.mjs": "808af7c7406db86109f59272542a6f4f6fed35750a2c4086b967c3aaa52d4a98",
+        "pair.lsrk": "7dabc52b620968b9be4dd8bea8d9b9078d15036cf287a5186393d3e475c8241e",
+        "sample.lsrk": "217a4ebc9e5a79a04a92db51f07e46c9838acf14304dbbf3bd5e01313a244c97",
+        "vendor/asset/animation.lsrk": "617c0ae29cc1cb496d47b974749cfe3f212076643803222dad0f6d8774d9381d",
+        "vendor/asset/lib.lsrk": "ace1a3211c11e52540360df674ed28d917def0c0ed7949a450666299d6c779a6",
+        "vendor/asset/model.lsrk": "b5667a2d003e751688222234520cfd36c802516907e7093f52c405426c5e999e",
+        "vendor/base/006/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+        "vendor/clips/curves.lsrk": "ff94d4a8f2336ad7874063ee33c4832bf36fd5b6c3f0f5770bd47458c8bf2f15",
+        "vendor/clips/interpolation.lsrk": "2b2004defef436643b5a8b75bd40546ca1f5216998175c0ceb646417bbf52043",
+        "vendor/clips/motion.lsrk": "1de23ebae4e067cedda20e017b17d89e573a6998433505b0e9bd7548ab77889c",
+        "vendor/clips/types.lsrk": "f4bb084eebcae25af2f728c199bedcdc6b53a9d9249c1364665ce0f235f6bee1",
+        "vendor/clips/wide.lsrk": "1af45f6681d24d6fdf6dfeb39556a9b6f6fb500cc80ba49e31c5709fd3a55a9d",
+        "vendor/core/chance.lsrk": "dac1ff7c0b03d978f42de55c3d4aef67849822128fbfdc89749f414dec3371ad",
+        "vendor/core/types.lsrk": "749d98737019b5cf8abe3594bc7f9a91b5434ad51f88e913b339f4ec2a8b942f",
+        "vendor/data/digest.lsrk": "014cbc124ccfedf0b5e6f6468d09384efb340dd8e2c4eb23033ba3c7f34d4831",
+        "vendor/data/text.lsrk": "41528782d51ba4478a9e44c89a5b613f5c87d2e01a0e2eaf6a5c9fd17a441deb",
+        "vendor/math/definitions.lsrk": "9d555c7fbc0fe39da8477870c93b3c3738ae8da4821b7cce6d9665b57d66b3a3",
+        "vendor/math/libm-LICENSE.txt": "3823dda7cf046602f4b4e77ec8e227863dc4736037cc85bb33d9f19febe16bb7",
+        "vendor/math/mix.lsrk": "934b5d5ed0a2432a2a40acd90ad97115ce2b38f1e2a0fef72398b9507bec3ff2",
+        "vendor/math/power.lsrk": "ae274b73a941ab6c711acb7af22975eff2746ffe6295a057c6a195a8d35548f1",
+        "vendor/math/scalar.lsrk": "c6b8cd8b30e249b355dea5fc088e239494c7daca0b7bf0ea496b918c784c0885",
+        "vendor/math/shader_fns.lsrk": "fa9d5523943e66b112b9b07e893cdee95c09c3d0ab56c50041313b2fce64abd9",
+        "vendor/math/turn.lsrk": "1edca2662742d1acf1a92a758b993e710329e2a00ce8b87291b9b4baccb9e3bb",
+        "vendor/math/types.lsrk": "3fbd1610f2f1a0753ba7113e7e063c74baaaa2a2882b1056deb144a93f8c27c6",
+        "vendor/math/vector.lsrk": "783c0c3e7fd09c0344cf7a13319c6e4ba46dbaaa2da817ddfa8af68316d2974a"
+      },
+      "key": "817493e9bad59740bdb864cbe1c112e26126305de2da7b6ecf752e0913e09c8f"
+    }
+  }
+}

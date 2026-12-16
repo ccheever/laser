@@ -1,0 +1,76 @@
+// Frames contain path, component depth, instance, providers, fill,
+// substitution, value-only names and resource aliases. They are immutable
+// until popped. A fill can therefore retain its lexical caller by handle.
+fn cs_in_frames(edit a: Slice[u64], name, provides: u32) -> u32:
+  let root=cs_norm_new(edit a:, kind: 0, tag: 0, n: 8)
+  cs_norm_set(edit a:, x: root, i: 0, v: cs_norm_ls1(edit a:, f0: name))
+  cs_norm_set(edit a:, x: root, i: 3, v: provides)
+  for i in 5..<8: cs_norm_set(edit a:, x: root, i:, v: cs_norm_ls0(edit a:))
+  return cs_norm_ls1(edit a:, f0: root)
+
+fn cs_in_capture_fill(edit a: Slice[u64], caller, slot: u32) -> u32:
+  if slot==0: return 0
+  let fill=CsFill(nodes: cs_in_first(a:, x: slot), named: cs_in_second(a:, x: slot), subst: cs_norm_get(a:, x: caller, i: 5), value_only: cs_norm_get(a:, x: caller, i: 6), provider_depth: cs_norm_len(a:, x: cs_norm_get(a:, x: caller, i: 3)), outer: cs_norm_get(a:, x: caller, i: 4), instance: cs_norm_get(a:, x: caller, i: 2), path: cs_in_first(a:, x: caller))
+  let row=cs_norm_new(edit a:, kind: 122, tag: 0, n: 8)
+  cs_norm_set(edit a:, x: row, i: 0, v: fill.nodes)
+  cs_norm_set(edit a:, x: row, i: 1, v: fill.named)
+  cs_norm_set(edit a:, x: row, i: 2, v: fill.subst)
+  cs_norm_set(edit a:, x: row, i: 3, v: fill.value_only)
+  cs_norm_set(edit a:, x: row, i: 4, v: fill.provider_depth)
+  cs_norm_set(edit a:, x: row, i: 5, v: fill.outer)
+  cs_norm_set(edit a:, x: row, i: 6, v: fill.instance)
+  cs_norm_set(edit a:, x: row, i: 7, v: fill.path)
+  return row
+
+// A child receives the use's instance and the extended provider stack.
+// Its slot was captured before the callee's providers became visible.
+fn cs_in_enter(edit a: Slice[u64], frames, child: u32) -> u32:
+  let parent=cs_norm_last(a:, x: frames)
+  let path=cs_norm_copy(edit a:, x: cs_in_first(a:, x: parent))
+  cs_norm_push(edit a:, x: path, value: cs_in_first(a:, x: child))
+  let provides=cs_norm_join(edit a:, x: cs_norm_get(a:, x: parent, i: 3), y: cs_norm_get(a:, x: child, i: 2))
+  let fill=cs_in_capture_fill(edit a:, caller: parent, slot: cs_norm_get(a:, x: child, i: 3))
+  let frame=cs_norm_new(edit a:, kind: 0, tag: 0, n: 8)
+  cs_norm_set(edit a:, x: frame, i: 0, v: path)
+  cs_norm_set(edit a:, x: frame, i: 1, v: cs_in_second(a:, x: parent)+1)
+  cs_norm_set(edit a:, x: frame, i: 2, v: cs_in_second(a:, x: child))
+  cs_norm_set(edit a:, x: frame, i: 3, v: provides)
+  cs_norm_set(edit a:, x: frame, i: 4, v: fill)
+  for i in 5..<8: cs_norm_set(edit a:, x: frame, i:, v: cs_norm_get(a:, x: child, i: i-1))
+  cs_norm_push(edit a:, x: frames, value: frame)
+  return frame
+
+// A fill uses caller scope, but counts the callee toward the depth
+// limit. Named slots with no matching section emit no nodes.
+fn cs_in_enter_fill(edit a: Slice[u64], frames, site, errors: u32) -> u32:
+  let current=cs_norm_last(a:, x: frames)
+  let fill=cs_norm_get(a:, x: current, i: 4)
+  let name=cs_in_first(a:, x: site)
+  if fill==0:
+    let _=cs_in_fill_error(edit a:, name:, sp: cs_in_second(a:, x: site), errors:)
+    return 0
+  var nodes=cs_in_first(a:, x: fill)
+  if name!=0:
+    let pair=cs_norm_find(a:, xs: cs_in_second(a:, x: fill), name:, reverse: false)
+    if pair==0: return 0
+    nodes=cs_in_second(a:, x: pair)
+  let visible=cs_norm_get(a:, x: fill, i: 4)
+  let all=cs_norm_get(a:, x: current, i: 3)
+  let providers=cs_norm_ls0(edit a:)
+  for i in 0..<visible: cs_norm_push(edit a:, x: providers, value: cs_norm_get(a:, x: all, i:))
+  let frame=cs_norm_new(edit a:, kind: 0, tag: 0, n: 8)
+  cs_norm_set(edit a:, x: frame, i: 0, v: cs_norm_get(a:, x: fill, i: 7))
+  cs_norm_set(edit a:, x: frame, i: 1, v: cs_in_second(a:, x: current))
+  cs_norm_set(edit a:, x: frame, i: 2, v: cs_norm_get(a:, x: fill, i: 6))
+  cs_norm_set(edit a:, x: frame, i: 3, v: providers)
+  cs_norm_set(edit a:, x: frame, i: 4, v: cs_norm_get(a:, x: fill, i: 5))
+  cs_norm_set(edit a:, x: frame, i: 5, v: cs_norm_get(a:, x: fill, i: 2))
+  cs_norm_set(edit a:, x: frame, i: 6, v: cs_norm_get(a:, x: fill, i: 3))
+  cs_norm_set(edit a:, x: frame, i: 7, v: cs_norm_ls0(edit a:))
+  cs_norm_push(edit a:, x: frames, value: frame)
+  return nodes
+
+fn cs_in_leave(edit a: Slice[u64], frames: u32) -> u32:
+  if cs_norm_len(a:, x: frames)>1:
+    let _=cs_norm_pop(edit a:, x: frames)
+  return cs_norm_last(a:, x: frames)

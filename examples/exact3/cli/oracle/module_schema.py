@@ -28,12 +28,29 @@ def select(folder,containment=None,debug_only=False):
     if folder.name=='keys':
         files=['common','rom','rows']
         todo={'sc_spelling','sc_row_id','sc_group','sc_ci','sc_by_id'}
+    if folder.name=='contract_surface':
+        files=['surface']
+        todo={'cli_surface_newer_rust','cli_publish_before'}
+    if folder.name=='devices': files=sorted(p.stem for p in folder.glob('*.lsrk'))
+    if folder.name=='location':
+        files=sorted(p.stem for p in folder.glob('*.lsrk'))
+        todo={'loc_rewrite','loc_lit','loc_list','loc_push','loc_pattern_parts',
+              'loc_byte','loc_len','loc_failed','loc_set','loc_alloc'}
     if debug_only:
         todo={'ms_debug'}
     paths=[folder/(s+'.lsrk') for s in files]
     if containment:
         paths+=sorted(containment.glob('*.lsrk'))
         todo|={'ms_release_check','ms_debug'}
+    if folder.name=='devices':
+        paths.append(folder.parent/'types.lsrk')
+        todo={'at_available_rows','at_boot_and_raise','at_devices_message',
+              'at_devices_trim','at_human_args','at_human_launch',
+              'at_installed_on','at_is_booted','at_list_available',
+              'at_os_label','at_parse_launch_pid','at_pool_filename',
+              'at_pool_merge','at_rank_rows','at_read_pool_udids',
+              'at_read_remembered','at_remembered_path','at_remembered_step',
+              'at_spawn_log_stream','at_write_remembered','at_log_predicate','at_parse_ios_version'}
     if folder.name=='providers':
         paths=sorted(folder.rglob('*.lsrk'))+[folder.parents[2]/'vendor/base/json.lsrk']
         todo={'sa_build','web_records_build_refusal'}
@@ -55,7 +72,7 @@ def select(folder,containment=None,debug_only=False):
         if key=='SC_ROM': continue
         todo|=(set(re.findall(r'\w+',defs[key]))&defs.keys())-used
     source='\n'.join(text for k,text in defs.items() if k in used)
-    if folder.name=='evolution':
+    if folder.name in ('evolution','location'):
         # Delivery indents with two spaces. K allows only one convention
         # per source. Change leading whitespace in the temporary join.
         source=re.sub('^(  )+',lambda m:'\t'*(len(m[0])//2),source,flags=re.M)

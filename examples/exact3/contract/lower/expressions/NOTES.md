@@ -4,7 +4,9 @@
 
 The frozen declarations suffice. Keep sources.txt in order, including
 templates.lsrk after the exact-num writer. Deduplicate the identical
-vendor paths. The group has 2,942 physical lines in the Rust inventory
+vendor paths. Resolve ../num/records from base.txt once in the parent.
+The standalone join uses the full num records, including NumAction,
+and verifies the parent copy is a byte prefix. The group has 2,942 physical lines in the Rust inventory
 or 2,949 segments in the aggregate ledger.
 
 * Keep visits.lsrk outside sources.txt as in groups.assemble. The
@@ -51,6 +53,13 @@ or 2,949 segments in the aggregate ledger.
   through those visits, plus the same builder's type and string stores,
   code, index and links. The ABI currently borrows a snapshot per body.
   Keep fragments private until the enclosing writer finishes.
+  Unary, default-number, shared derive, local, field, call, status and
+  template emission now use cl_expr_fragment. They still need checked
+  operands. The thunk index and equality services can identify component
+  occurrences once the expanded document and checker events arrive.
+  With N distinct ten-byte bodies the current projection reads
+  5*N*(N-1) bytes and N*(N-1)/2 spans before admission. Keep those
+  arenas live in the job to remove this cost.
 * cl_expr_code consumes postorder rows as specified in README.md. It
   returns a length including Return. Discard the body on CL_NONE. An
   unprojected expression still needs the typed visitor. Supply checked

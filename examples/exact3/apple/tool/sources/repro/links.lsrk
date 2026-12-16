@@ -1,0 +1,10 @@
+// images/links.rs needs SwiftHooks::emit with images enabled, both callbacks off.
+// A caller must keep its initial host prefix and append the full provider reply.
+fn at_loader_ready(host, assembled: Slice[u8]) -> bool:
+	return assembled.len>host.len and assembled.eq_at(0,host)
+
+@export_abi
+pub fn test_at_sources_empty_loader_suffix() -> bool:
+	let prefix=b"import UIKit\n"
+	if at_loader_ready(host: prefix, assembled: prefix): return false
+	return at_loader_ready(host: prefix, assembled: b"import UIKit\nfunc rebalanceImagePriorities() {}\n")

@@ -90,8 +90,8 @@ pairs with the same graph as reach and emits one selection byte per
 chain. Its span and reason helpers receive ordered diagnostics with
 canonical IDs. The caller supplies both candidate and previous fold graphs.
 
-The oracle's Rust scaffolding has 1,630 lines including benchmark code.
-The adapter has 372 Rust and 323 Python lines. Neither is part of the
+The oracle's Rust scaffolding has 1,860 lines including benchmark code.
+The adapter has 555 Rust and 407 Python lines. Neither is part of the
 ported line count.
 
 ## Component inputs
@@ -256,3 +256,54 @@ Run `python3 -B oracle/seam_mutations.py --max 2 class_rows` and
 `python3 -B oracle/view_mutations.py --max 2` for the two changed
 checks. Run `bash repro/check.sh` after the production build to
 compare the four missing provider inputs described in NOTES.md.
+
+### Component membership
+
+`cl_anatomy_membership` supplies `platform`, `Lowerer::check_anatomy`
+and `described`. The conversion lends canonical UTF-8 bytes with exclusive
+ends and ordered package, export, name and identity IDs for one file.
+The public description also accepts a component outside the file list.
+That call lends the requested declaration alone with the file tables.
+No ID escapes the loan. A missing identity uses CL_NONE. Empty text
+has its own ID.
+
+K owns the shared ClComponentName arena, validates each addition and
+drops it at return. It publishes flags in declaration order and a
+separate dense list of component ordinals (high word) and package IDs
+(low word). Private library components can appear in the second list.
+The low three flag bits select library checks, slot checks and anatomy
+checks independently. On CL_NONE discard both buffers. The adapter
+retains the syntax objects and dispatches the remaining Rust work.
+
+### Same-package provider traversal
+
+The platform adapter now passes the package IDs selected by K to
+`cl_anatomy_provided`. It maps spellings from the view dictionary to
+candidate declarations and calls `cl_anatomy_uses` to select edges.
+It lends each provide in declaration order and one viewport result
+per expression and round. K chooses the first matching declaration,
+blocks propagation there even for an untainted value, and searches
+upstream in the package with a visited bitmap. Syntax conversion,
+function summaries, the outer inject loop, the resource checks and
+the public platform diagnostic still run in Rust.
+
+### Diagnostic and mutation checks
+
+The adapter encodes the parameter declarations, identity list and both
+library tables for `cl_anatomy_param_diagnostic`. K resolves names and
+produces the library refusals. The adapter reconstructs each LowerError
+from its ID, bytes and original line and column. Rust still merges the
+warnings in `unknown_params`.
+
+The full check compares one million generated component inputs and
+one million design parameter queries to the pinned Rust predicates.
+Invalid UTF-8 cases exercise the K admission boundary before Rust can
+construct a string. The CLI tests must detect both a missing call and
+a substituted answer at every adapter entry. A missing seed stops
+the overlay build. Run `python3 -B oracle/naming_mutations.py` after
+changes to the component membership source or its replay. The sweep
+writes `membership.tsv` and `membership-hashes.json` in the anatomy
+build directory. Review the results before copying them to
+`oracle/membership-mutations.tsv` and `oracle/membership-hashes.json`.
+The default check compares the staged sources, replay and compiler
+with those hashes.

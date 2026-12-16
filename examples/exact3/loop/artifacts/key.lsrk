@@ -1,0 +1,73 @@
+fn lo_artifacts_put(edit dst: Slice[u8],at: u32,s: Slice[u8]) -> u32:
+	if at>dst.len or s.len>dst.len-at: return LO_ARTIFACTS_NONE
+	for i in 0..<s.len: dst[at+i]=s[i]
+	return at+s.len
+
+fn lo_artifacts_quoted(edit dst: Slice[u8],at: u32,s: Slice[u8]) -> u32:
+	if at>dst.len: return LO_ARTIFACTS_NONE
+	let n=base_quote(s:,edit dst: dst.tail_mut(at))
+	if n<0: return LO_ARTIFACTS_NONE
+	return at+as_u32(n)
+
+fn lo_artifacts_list(edit dst: Slice[u8],at: u32,data: Slice[u8],items: Slice[u64],env: bool) -> u32:
+	facets no_gc, fuel
+	var n=at
+	for j in 0..<items.len:
+		if j!=0:
+			if n>=dst.len: return LO_ARTIFACTS_NONE
+			dst[n]=44
+			if env and j%2==1: dst[n]=58
+			n+=1
+		let t=items[j]
+		n=lo_artifacts_quoted(edit dst:,at: n,s: data.tail(as_u32(t>>32)).take(as_u32(t)))
+	return n
+
+fn lo_artifacts_render_key(workspace: Slice[u8],present: bool,data: Slice[u8],rows: Slice[u64],edit dst: Slice[u8]) -> u32:
+	if present!=(rows[3]!=LO_ARTIFACTS_ABSENT) or (present and rows[6]==0): return 0
+	let first=9+2*as_u32(rows[2])
+	let end=first+as_u32(rows[0])
+	var n=lo_artifacts_put(edit dst:,at: 0,s: b"[")
+	if present:
+		n=lo_artifacts_quoted(edit dst:,at: n,s: workspace)
+	else:
+		n=lo_artifacts_put(edit dst:,at: n,s: b"null")
+	n=lo_artifacts_put(edit dst:,at: n,s: b",[")
+	n=lo_artifacts_list(edit dst:,at: n,data:,items: rows.tail(first).take(end-first),env: false)
+	n=lo_artifacts_put(edit dst:,at: n,s: b"],{")
+	n=lo_artifacts_list(edit dst:,at: n,data:,items: rows.tail(9).take(first-9),env: true)
+	n=lo_artifacts_put(edit dst:,at: n,s: b"},[")
+	let verb=rows[first+1]
+	if (lo_artifacts_is(data:,span: verb,word: b"test") and rows[7]==0) or lo_artifacts_is(data:,span: verb,word: b"clippy"):
+		n=lo_artifacts_list(edit dst:,at: n,data:,items: rows.tail(end).take(as_u32(rows[1])),env: false)
+	return lo_artifacts_put(edit dst:,at: n,s: b"]]")
+
+@export_abi
+pub fn lo_artifacts_key(line,workspace: Slice[u8],present: bool,edit data: Slice[u8],edit rows: Slice[u64],edit dst: Slice[u8]) -> u32:
+	if present and base_validate(workspace)!=as_u64(workspace.len): return 0
+	let parsed=lo_artifacts_parse(line:,edit data:,edit rows:)
+	if parsed==2: return LO_ARTIFACTS_NONE
+	if parsed!=1: return 0
+	return lo_artifacts_render_key(workspace:,present:,data:,rows:,edit dst: dst)
+
+// Unit facts as independent flags. No process or filesystem query enters
+// the decision to share a writer, reject a guard or fall back to shell.
+@export_abi
+pub fn lo_artifacts_policy(warm,builds,empty_reason,exclusive,key,prepare,shell,alternate,build,opaque_build_prepare,mismatched,owns_build,private_prepare: bool) -> u32:
+	var undeclared=not key or (prepare and not shell) or (not alternate and build)
+	if builds: undeclared=empty_reason or (not exclusive and not key)
+	if warm: undeclared=false
+	var flags: u32=0
+	if undeclared: flags=1
+	if builds and exclusive and (not key or prepare or opaque_build_prepare): flags+=2
+	if builds:
+		if not undeclared: flags+=4
+	else if shell or (not mismatched and not owns_build and private_prepare): flags+=4
+	return flags
+
+@export_abi
+pub fn lo_artifacts_cache(resource: Slice[u8],unit: bool) -> u32:
+	if unit:
+		if lo_artifacts_prefix(a: resource,b: b"cache:apple-") or lo_artifacts_eq(a: resource,b: b"cache:carrier"): return 1
+		if lo_artifacts_eq(a: resource,b: b"build:android-tool-apk"): return 2
+	else if lo_artifacts_eq(a: resource,b: b"cache:carrier"): return 4
+	return 0

@@ -1,0 +1,576 @@
+[
+  [
+    "",
+    null,
+    false,
+    "",
+    "prepare: prep λ\ncheck: "
+  ],
+  [
+    " && ",
+    null,
+    false,
+    " && ",
+    "prepare: prep λ\ncheck:  && "
+  ],
+  [
+    " && cargo test",
+    null,
+    false,
+    " && cargo test",
+    "prepare: prep λ\ncheck:  && cargo test"
+  ],
+  [
+    " cargo\tbuild  x  ",
+    " cargo\tbuild  x  ",
+    true,
+    " cargo\tbuild  x  ",
+    "prepare: prep λ\ncheck:  cargo\tbuild  x  "
+  ],
+  [
+    "# hello\ncargo build",
+    null,
+    true,
+    "# hello\ncargo build",
+    "prepare: prep λ\ncheck: # hello\ncargo build"
+  ],
+  [
+    "---\ncheck = \"cargo test -p leaf",
+    null,
+    false,
+    "---\ncheck = \"cargo test -p leaf",
+    "prepare: prep λ\ncheck: ---\ncheck = \"cargo test -p leaf"
+  ],
+  [
+    "---\ncheck = \"cargo test -p leaf && true\"\ngate = true\nbudget_ms = 1000\npackage = \"leaf\"\n",
+    null,
+    false,
+    "---\ncheck = \"cargo test -p leaf && true\"\ngate = true\nbudget_ms = 1000\npackage = \"leaf\"\n",
+    "prepare: prep λ\ncheck: ---\ncheck = \"cargo test -p leaf && true\"\ngate = true\nbudget_ms = 1000\npackage = \"leaf\"\n"
+  ],
+  [
+    "cargo",
+    null,
+    false,
+    "cargo",
+    "prepare: prep λ\ncheck: cargo"
+  ],
+  [
+    "cargo\t test\t--doc --doc x --",
+    "cargo test x --no-run",
+    false,
+    "cargo\t test\t--doc --doc x --",
+    "prepare: prep λ\ncheck: cargo\t test\t--doc --doc x --"
+  ],
+  [
+    "cargo 't'es\"t\" --no\\-run",
+    null,
+    true,
+    "cargo 't'es\"t\" --no\\-run",
+    "prepare: prep λ\ncheck: cargo 't'es\"t\" --no\\-run"
+  ],
+  [
+    "cargo bu\\\nild",
+    null,
+    true,
+    "cargo bu\\\nild",
+    "prepare: prep λ\ncheck: cargo bu\\\nild"
+  ],
+  [
+    "cargo build",
+    "cargo build",
+    true,
+    "cargo build",
+    "prepare: prep λ\ncheck: cargo build"
+  ],
+  [
+    "cargo build\r",
+    null,
+    false,
+    "cargo build\r",
+    "prepare: prep λ\ncheck: cargo build\r"
+  ],
+  [
+    "cargo build \u0000",
+    null,
+    true,
+    "cargo build \u0000",
+    "prepare: prep λ\ncheck: cargo build \u0000"
+  ],
+  [
+    "cargo build \"",
+    null,
+    false,
+    "cargo build \"",
+    "prepare: prep λ\ncheck: cargo build \""
+  ],
+  [
+    "cargo build #",
+    null,
+    true,
+    "cargo build #",
+    "prepare: prep λ\ncheck: cargo build #"
+  ],
+  [
+    "cargo build &",
+    null,
+    false,
+    "cargo build &",
+    "prepare: prep λ\ncheck: cargo build &"
+  ],
+  [
+    "cargo build '",
+    null,
+    false,
+    "cargo build '",
+    "prepare: prep λ\ncheck: cargo build '"
+  ],
+  [
+    "cargo build 'a\\\"b'",
+    null,
+    true,
+    "cargo build 'a\\\"b'",
+    "prepare: prep λ\ncheck: cargo build 'a\\\"b'"
+  ],
+  [
+    "cargo build '||'",
+    null,
+    false,
+    "cargo build '||'",
+    "prepare: prep λ\ncheck: cargo build '||'"
+  ],
+  [
+    "cargo build --help",
+    "cargo build --help",
+    true,
+    "cargo build --help",
+    "prepare: prep λ\ncheck: cargo build --help"
+  ],
+  [
+    "cargo build -p x",
+    "cargo build -p x",
+    true,
+    "cargo build -p x",
+    "prepare: prep λ\ncheck: cargo build -p x"
+  ],
+  [
+    "cargo build -p x && sh scripts/prepare-fixture",
+    null,
+    true,
+    "cargo build -p x && sh scripts/prepare-fixture",
+    "prepare: prep λ\ncheck: cargo build -p x && sh scripts/prepare-fixture"
+  ],
+  [
+    "cargo build ;",
+    null,
+    false,
+    "cargo build ;",
+    "prepare: prep λ\ncheck: cargo build ;"
+  ],
+  [
+    "cargo build \\",
+    null,
+    false,
+    "cargo build \\",
+    "prepare: prep λ\ncheck: cargo build \\"
+  ],
+  [
+    "cargo build x#y",
+    null,
+    true,
+    "cargo build x#y",
+    "prepare: prep λ\ncheck: cargo build x#y"
+  ],
+  [
+    "cargo build |",
+    null,
+    false,
+    "cargo build |",
+    "prepare: prep λ\ncheck: cargo build |"
+  ],
+  [
+    "cargo build ||",
+    null,
+    false,
+    "cargo build ||",
+    "prepare: prep λ\ncheck: cargo build ||"
+  ],
+  [
+    "cargo nextest run",
+    null,
+    false,
+    "cargo nextest run",
+    "prepare: prep λ\ncheck: cargo nextest run"
+  ],
+  [
+    "cargo test",
+    "cargo test --no-run",
+    false,
+    "cargo test",
+    "prepare: prep λ\ncheck: cargo test"
+  ],
+  [
+    "cargo test \"--no\\-run\"",
+    null,
+    false,
+    "cargo test \"--no\\-run\"",
+    "prepare: prep λ\ncheck: cargo test \"--no\\-run\""
+  ],
+  [
+    "cargo test # --no-run",
+    null,
+    false,
+    "cargo test # --no-run",
+    "prepare: prep λ\ncheck: cargo test # --no-run"
+  ],
+  [
+    "cargo test && ",
+    null,
+    false,
+    "cargo test && ",
+    "prepare: prep λ\ncheck: cargo test && "
+  ],
+  [
+    "cargo test '--no-run' --",
+    null,
+    true,
+    "cargo test '--no-run' --",
+    "prepare: prep λ\ncheck: cargo test '--no-run' --"
+  ],
+  [
+    "cargo test -- --list",
+    "cargo test --no-run",
+    false,
+    "cargo test -- --list",
+    "prepare: prep λ\ncheck: cargo test -- --list"
+  ],
+  [
+    "cargo test --doc && cargo build -p y && cargo test",
+    "cargo test --no-run && cargo build -p y && cargo test --no-run",
+    false,
+    "cargo test --doc && cargo build -p y && cargo test",
+    "prepare: prep λ\ncheck: cargo test --doc && cargo build -p y && cargo test"
+  ],
+  [
+    "cargo test --docX",
+    "cargo test --docX --no-run",
+    false,
+    "cargo test --docX",
+    "prepare: prep λ\ncheck: cargo test --docX"
+  ],
+  [
+    "cargo test --list",
+    null,
+    false,
+    "cargo test --list",
+    "prepare: prep λ\ncheck: cargo test --list"
+  ],
+  [
+    "cargo test --no-run\n# tail",
+    null,
+    true,
+    "cargo test --no-run\n# tail",
+    "prepare: prep λ\ncheck: cargo test --no-run\n# tail"
+  ],
+  [
+    "cargo test --no-run && true",
+    null,
+    true,
+    "cargo test --no-run && true",
+    "prepare: prep λ\ncheck: cargo test --no-run && true"
+  ],
+  [
+    "cargo test --no-run '\\''",
+    null,
+    false,
+    "cargo test --no-run '\\''",
+    "prepare: prep λ\ncheck: cargo test --no-run '\\''"
+  ],
+  [
+    "cargo test --no-run --",
+    null,
+    true,
+    "cargo test --no-run --",
+    "prepare: prep λ\ncheck: cargo test --no-run --"
+  ],
+  [
+    "cargo test --no-run -- --help",
+    null,
+    true,
+    "cargo test --no-run -- --help",
+    "prepare: prep λ\ncheck: cargo test --no-run -- --help"
+  ],
+  [
+    "cargo test --no-run | x",
+    null,
+    false,
+    "cargo test --no-run | x",
+    "prepare: prep λ\ncheck: cargo test --no-run | x"
+  ],
+  [
+    "cargo test --no-run δ",
+    null,
+    true,
+    "cargo test --no-run δ",
+    "prepare: prep λ\ncheck: cargo test --no-run δ"
+  ],
+  [
+    "cargo test --no-runX",
+    "cargo test --no-runX --no-run",
+    false,
+    "cargo test --no-runX",
+    "prepare: prep λ\ncheck: cargo test --no-runX"
+  ],
+  [
+    "cargo test -p $PACKAGE",
+    null,
+    false,
+    "cargo test -p $PACKAGE",
+    "prepare: prep λ\ncheck: cargo test -p $PACKAGE"
+  ],
+  [
+    "cargo test -p a-b/c_d.e:F=0,9+Z",
+    "cargo test -p a-b/c_d.e:F=0,9+Z --no-run",
+    false,
+    "cargo test -p a-b/c_d.e:F=0,9+Z",
+    "prepare: prep λ\ncheck: cargo test -p a-b/c_d.e:F=0,9+Z"
+  ],
+  [
+    "cargo test -p leaf",
+    "cargo test -p leaf --no-run",
+    false,
+    "cargo test -p leaf",
+    "prepare: prep λ\ncheck: cargo test -p leaf"
+  ],
+  [
+    "cargo test -p leaf\ntrue",
+    null,
+    false,
+    "cargo test -p leaf\ntrue",
+    "prepare: prep λ\ncheck: cargo test -p leaf\ntrue"
+  ],
+  [
+    "cargo test -p leaf && true",
+    null,
+    false,
+    "cargo test -p leaf && true",
+    "prepare: prep λ\ncheck: cargo test -p leaf && true"
+  ],
+  [
+    "cargo test -p leaf -- --nocapture",
+    "cargo test -p leaf --no-run",
+    false,
+    "cargo test -p leaf -- --nocapture",
+    "prepare: prep λ\ncheck: cargo test -p leaf -- --nocapture"
+  ],
+  [
+    "cargo test -p leaf --doc -- --nocapture",
+    "cargo test -p leaf --no-run",
+    false,
+    "cargo test -p leaf --doc -- --nocapture",
+    "prepare: prep λ\ncheck: cargo test -p leaf --doc -- --nocapture"
+  ],
+  [
+    "cargo test -p leaf --help",
+    null,
+    false,
+    "cargo test -p leaf --help",
+    "prepare: prep λ\ncheck: cargo test -p leaf --help"
+  ],
+  [
+    "cargo test -p leaf --list",
+    null,
+    false,
+    "cargo test -p leaf --list",
+    "prepare: prep λ\ncheck: cargo test -p leaf --list"
+  ],
+  [
+    "cargo test -p leaf --no-run",
+    null,
+    true,
+    "cargo test -p leaf --no-run",
+    "prepare: prep λ\ncheck: cargo test -p leaf --no-run"
+  ],
+  [
+    "cargo test -p leaf -h",
+    null,
+    false,
+    "cargo test -p leaf -h",
+    "prepare: prep λ\ncheck: cargo test -p leaf -h"
+  ],
+  [
+    "cargo test -p leaf > target/log",
+    null,
+    false,
+    "cargo test -p leaf > target/log",
+    "prepare: prep λ\ncheck: cargo test -p leaf > target/log"
+  ],
+  [
+    "cargo test -p leaf; true",
+    null,
+    false,
+    "cargo test -p leaf; true",
+    "prepare: prep λ\ncheck: cargo test -p leaf; true"
+  ],
+  [
+    "cargo test -p x -- --no-run",
+    "cargo test -p x --no-run",
+    false,
+    "cargo test -p x -- --no-run",
+    "prepare: prep λ\ncheck: cargo test -p x -- --no-run"
+  ],
+  [
+    "cargo test -p x --no-run",
+    null,
+    true,
+    "cargo test -p x --no-run",
+    "prepare: prep λ\ncheck: cargo test -p x --no-run"
+  ],
+  [
+    "cd leaf",
+    null,
+    false,
+    "cd leaf",
+    "prepare: prep λ\ncheck: cd leaf"
+  ],
+  [
+    "cd leaf && cargo test",
+    null,
+    false,
+    "cd leaf && cargo test",
+    "prepare: prep λ\ncheck: cd leaf && cargo test"
+  ],
+  [
+    "env '' cargo build",
+    null,
+    false,
+    "env '' cargo build",
+    "prepare: prep λ\ncheck: env '' cargo build"
+  ],
+  [
+    "env =x=y cargo build",
+    null,
+    false,
+    "env =x=y cargo build",
+    "prepare: prep λ\ncheck: env =x=y cargo build"
+  ],
+  [
+    "env A=1\tB=2 cargo test --no-run",
+    null,
+    true,
+    "env A=1\tB=2 cargo test --no-run",
+    "prepare: prep λ\ncheck: env A=1\tB=2 cargo test --no-run"
+  ],
+  [
+    "env A=1 B=2 cargo build -p x",
+    null,
+    true,
+    "env A=1 B=2 cargo build -p x",
+    "prepare: prep λ\ncheck: env A=1 B=2 cargo build -p x"
+  ],
+  [
+    "env A=1 cargo test -p x || echo --no-run",
+    null,
+    false,
+    "env A=1 cargo test -p x || echo --no-run",
+    "prepare: prep λ\ncheck: env A=1 cargo test -p x || echo --no-run"
+  ],
+  [
+    "env A== cargo build",
+    null,
+    true,
+    "env A== cargo build",
+    "prepare: prep λ\ncheck: env A== cargo build"
+  ],
+  [
+    "env FOO_BAR_LONG=1 cargo build",
+    null,
+    true,
+    "env FOO_BAR_LONG=1 cargo build",
+    "prepare: prep λ\ncheck: env FOO_BAR_LONG=1 cargo build"
+  ],
+  [
+    "env RUSTFLAGS='--cfg a --cfg b' cargo test -p x --lib --no-run",
+    null,
+    true,
+    "env RUSTFLAGS='--cfg a --cfg b' cargo test -p x --lib --no-run",
+    "prepare: prep λ\ncheck: env RUSTFLAGS='--cfg a --cfg b' cargo test -p x --lib --no-run"
+  ],
+  [
+    "env RUSTFLAGS='--cfg a' cargo test -p x --lib",
+    null,
+    false,
+    "env RUSTFLAGS='--cfg a' cargo test -p x --lib",
+    "prepare: prep λ\ncheck: env RUSTFLAGS='--cfg a' cargo test -p x --lib"
+  ],
+  [
+    "env RUSTFLAGS='--cfg a' cargo test -p x --lib -- --no-run",
+    null,
+    false,
+    "env RUSTFLAGS='--cfg a' cargo test -p x --lib -- --no-run",
+    "prepare: prep λ\ncheck: env RUSTFLAGS='--cfg a' cargo test -p x --lib -- --no-run"
+  ],
+  [
+    "env cargo build",
+    null,
+    true,
+    "env cargo build",
+    "prepare: prep λ\ncheck: env cargo build"
+  ],
+  [
+    "env env B=0 cargo test --no-run",
+    null,
+    false,
+    "env env B=0 cargo test --no-run",
+    "prepare: prep λ\ncheck: env env B=0 cargo test --no-run"
+  ],
+  [
+    "row-000",
+    null,
+    false,
+    "row-000",
+    "prepare: prep λ\ncheck: row-000"
+  ],
+  [
+    "sh scripts/prepare-fixture",
+    null,
+    false,
+    "sh scripts/prepare-fixture",
+    "prepare: prep λ\ncheck: sh scripts/prepare-fixture"
+  ],
+  [
+    "true",
+    null,
+    false,
+    "true",
+    "prepare: prep λ\ncheck: true"
+  ],
+  [
+    "true\"\ngate = true\nbudget_ms = 1000\npackage = \"leaf\"\n",
+    null,
+    false,
+    "true\"\ngate = true\nbudget_ms = 1000\npackage = \"leaf\"\n",
+    "prepare: prep λ\ncheck: true\"\ngate = true\nbudget_ms = 1000\npackage = \"leaf\"\n"
+  ],
+  [
+    "{command}",
+    null,
+    false,
+    "{command}",
+    "prepare: prep λ\ncheck: {command}"
+  ],
+  [
+    "{prepare}",
+    null,
+    false,
+    "{prepare}",
+    "prepare: prep λ\ncheck: {prepare}"
+  ],
+  [
+    "{verdict:?}",
+    null,
+    false,
+    "{verdict:?}",
+    "prepare: prep λ\ncheck: {verdict:?}"
+  ]
+]

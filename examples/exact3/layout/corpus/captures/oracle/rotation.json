@@ -6,7 +6,7 @@
   "batches": 30,
   "documents": 608,
   "trace_sha256": "57f44de7697ff17df510d469480d6c7626f9438fe41c186827ef19bb3c8ba51b",
-  "command": "$TMPDIR/adapter-target/release/build/exact-layout-corpus/81cd693770b020d1/out/exact_layout_corpus-81cd693770b020d1 captures::tests::browser_recaptures_the_rotation_sample --ignored --exact",
+  "command": "$TMPDIR/adapter-target/release/build/exact-layout-corpus/aa3c502967d6869c/out/exact_layout_corpus-aa3c502967d6869c captures::tests::browser_recaptures_the_rotation_sample --ignored --exact",
   "tests_sha256": "dbcb367ed00f5095d61147617dcefc510c3382b6b6b31331f90812fe3ff96147",
-  "source_sha256": "2a80bce85d20ae9ce9f32a638dfb7d0d30e9efb020e0d6e71b54ce57da38cd76"
+  "source_sha256": "130787238335898453420ce99fa86fbb2efc4f1d6d5205c23401bbbac76fc7b1"
 }

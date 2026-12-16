@@ -10,7 +10,11 @@ def bindings(work,run):
     for name in re.findall(r'pub fn (cl_\w+|ct_collections_shape)\(',code):
         start=code.index('    let st = unsafe { laser_'+name+'(')
         end=code.index('    Ok(out_ret)',start)
-        probe=f'''    static OBS: std::sync::Once = std::sync::Once::new();
+        probe=f'''    if let Some(path)=std::env::var_os("CL_EXPRESSIONS_SEQUENCE") {{
+        use std::io::Write;
+        writeln!(std::fs::OpenOptions::new().append(true).open(path).unwrap(),"{name}").unwrap();
+    }}
+    static OBS: std::sync::Once = std::sync::Once::new();
     OBS.call_once(|| {{
         if let Some(d)=std::env::var_os("CL_EXPRESSIONS_TRACE") {{
             std::fs::write(std::path::Path::new(&d).join("{name}"), "ok").unwrap();
@@ -22,10 +26,22 @@ def bindings(work,run):
         # bypass in the independent direct-control process.
         refusal={'cl_expr_budget':'1','ct_collections_shape':'2u64<<32'}.get(name)
         alternate=(f'if std::env::var_os("CL_EXPRESSIONS_LIVE").is_some() {{ return Ok({refusal}); }}' if refusal else '')
+        ret=re.search(r'pub fn '+name+r'\(.*?Result<(\w+),',code).group(1)
+        other={'bool':'true','u32':'1','u64':'1'}[ret]
+        if name=='cl_expr_status': other='3u64<<32'
         skip=f'''    static BYPASS: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     if *BYPASS.get_or_init(|| std::env::var("CL_EXPRESSIONS_SKIP").as_deref()==Ok("{name}")) {{
-        {alternate}
-        return Ok(Default::default());
+        static CALL: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+        let i=CALL.fetch_add(1,std::sync::atomic::Ordering::Relaxed);
+        let range=std::env::var("CL_EXPRESSIONS_RANGE").ok();
+        if range.as_ref().is_none_or(|r| {{
+            let (a,b)=r.split_once('-').unwrap();
+            (a.parse::<usize>().unwrap()..b.parse().unwrap()).contains(&i)
+        }}) {{
+            if std::env::var_os("CL_EXPRESSIONS_SECOND").is_some() {{ return Ok({other}); }}
+            {alternate}
+            return Ok(Default::default());
+        }}
     }}
 '''
         if name in ('cl_expr_typed','cl_expr_finish'):
@@ -50,6 +66,10 @@ def install(lower):
 
 def integrate(work,run):
     bindings(work,run)
+    run('num_edges_build','rustc','--edition=2021','-O','-L','.',
+        '--extern','cl_ffi=libcl_ffi.rlib',str(here/'num_edges.rs'))
+    edges=int(run('num_edges','./num_edges'))
+    assert edges==12
     overlay=work/'adapted'
     if overlay.exists(): shutil.rmtree(overlay)
     tree=Path(os.environ['RUST_TREE']).resolve()
@@ -74,7 +94,7 @@ def integrate(work,run):
         print(package,passed,ignored,reached,flush=True)
         return dict(command=' '.join(cmd),passed=passed,failed=failed,ignored=ignored,reached=reached)
     from adapter.probes import probes
-    results={'probes':probes(work,overlay,run)}
+    results={'probes':probes(work,overlay,run),'num_debug_edges':edges}
     results.update({p:suite(p) for p in ['contract-lower','exact-core-eval']})
     results['width']=suite('contract-lower','--test','operand_limits','--','--ignored','--test-threads=1')
     assert {'ct_collections_shape','cl_next_local','cl_expr_field_operand'}<=set(results['width']['reached'])
@@ -209,3 +229,20 @@ impl FnBudget {
     replace(path,'    let descending = match rest {','fn concat_type(',part('callback_scope'))
     from adapter.services import connect
     connect(lower,part)
+    # The operator ordinals and load targets are arguments. K writes
+    # each instruction, including omitted numeric defaults and calls.
+    data=path.read_text()
+    for old,new in (
+        ('asm.load_derive(row);','instruction(asm,7,row.0,1,0);'),
+        ('asm.load_local(local);','instruction(asm,7,local.into(),10,0);'),
+        ('asm.simple(Opcode::Neg);','instruction(asm,12,0,0,1);'),
+        ('asm.simple(Opcode::Not);','instruction(asm,12,1,0,1);'),
+        ('asm.call(f);','instruction(asm,10,f as u32,0,0);'),
+        ('asm.number(n);','instruction(asm,0,n.to_bits() as u32,(n.to_bits()>>32) as u32,0);'),
+        ('asm.load_local(local as u16);','instruction(asm,7,local as u16 as u32,10,0);'),
+        ('asm.field(field_operand(index, "length", span)?);','instruction(asm,8,field_operand(index,"length",span)?.into(),0,1);'),
+        ('asm.field(field_operand(i, field, base_span)?);','instruction(asm,8,field_operand(i,field,base_span)?.into(),0,1);'),
+    ):
+        assert old in data,old
+        data=data.replace(old,new)
+    path.write_text(data)

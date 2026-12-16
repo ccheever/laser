@@ -1,0 +1,85 @@
+from "types.lsrk" import ClAtomStyle
+from "atom_rows.lsrk" import ClAtomMeasure, ClAtomWork, cl_atom_begin, cl_atom_measure, cl_atom_prepare, cl_atom_color, cl_atom_size, cl_atom_paint_rows, cl_atom_pack
+
+pub fn cl_atom_fixture(mode, span: u32) -> bool:
+  facets fuel
+  let none: u32=4294967295
+  let bad: u64=0xffffffffffffffff
+  var state: FixedArray[u64,40]=fixed_new()
+  state[0]=23
+  var arena: FixedArray[u8,80]=fixed_new()
+  var dst: FixedArray[u8,1024]=fixed_new()
+  var plan: FixedArray[u64,10]=fixed_new()
+  var measures: Arena[ClAtomMeasure]=arena_new(0)
+  var job=cl_atom_begin(generation: 8, paint: 3, edit state: state.as_mut_slice())
+  if job.style.paint!=3 or job.generation!=8 or job.phase!=0 or state[0]!=0 or job.style.gap!=none: return false
+  let name=b"Item"
+  if mode==1 or mode==2 or mode==7:
+    let code=cl_atom_prepare(edit job:, generation: 8, paint: 3, attr: 7, span:, name:, key: b"border", value: b"2px solid red", literal: true, edit measures:, edit plan: plan.as_mut_slice(), edit dst: dst.as_mut_slice(), edit state: state.as_mut_slice(), edit arena: arena.as_mut_slice())
+    if code!=0x200000003 or not dst.as_slice().eq_at(0,b"red") or job.phase!=1 or plan[2]!=53 or plan[3]!=4: return false
+    if job.span!=span or job.attr!=7 or job.length!=3 or measures.len!=0: return false
+    for i in 0..<7:
+      var g: u64=8
+      var p: u32=3
+      var a: u32=7
+      var s=span
+      var size: u32=3
+      var space: u32=80
+      var words: u32=40
+      if i==0: g+=1
+      if i==1: p+=1
+      if i==2: a+=1
+      if i==3: s+=1
+      if i==4: size-=1
+      if i==5: space=2
+      if i==6: words=28
+      if cl_atom_color(edit job:, generation: g, paint: p, attr: a, span: s, plan: plan.as_slice(), payload: dst.as_slice().take(size), ok: true, edit measures:, edit state: state.as_mut_slice().take_mut(words), edit arena: arena.as_mut_slice().take_mut(space)): return false
+      if job.phase!=1 or measures.len!=0 or state[0]!=0 or state[1]!=0: return false
+    let ok=cl_atom_color(edit job:, generation: 8, paint: 3, attr: 7, span:, plan: plan.as_slice(), payload: dst.as_slice().take(3), ok: mode!=2, edit measures:, edit state: state.as_mut_slice(), edit arena: arena.as_mut_slice())
+    if mode==7: return not ok and measures.len==0 and job.phase==1
+    if not ok or measures.len!=2 or job.style.border_width!=0 or job.style.border_style!=1: return false
+    if measures.at(0).value!=0x4000000000000000 or measures.at(1).value!=1: return false
+    if measures.at(0).field!=4 or measures.at(1).field!=5 or measures.at(1).span!=span: return false
+    if mode==2: return job.phase==2 and job.count==0 and job.bytes==0
+    if job.phase!=0 or job.count!=4 or job.bytes!=3 or not arena.as_slice().eq_at(0,b"red"): return false
+    let rows=cl_atom_paint_rows(job:, generation: 8, paint: 3, slot: 0, state: state.as_slice(), arena: arena.as_slice(), edit dst: dst.as_mut_slice())
+    if (rows>>32)!=1 or as_u32(rows)==0: return false
+  else if mode==3:
+    let result=cl_atom_prepare(edit job:, generation: 8, paint: 3, attr: 1, span:, name:, key: b"gap", value: b"-", literal: true, edit measures:, edit plan: plan.as_mut_slice(), edit dst: dst.as_mut_slice(), edit state: state.as_mut_slice(), edit arena: arena.as_mut_slice())
+    return (result>>32)==3 and job.phase==2 and job.span==span and measures.len==0 and dst.as_slice().eq_at(0,b"lower-atom-style\x00")
+  else if mode==4:
+    if cl_atom_prepare(edit job:, generation: 8, paint: 3, attr: 1, span:, name:, key: b"border-width", value: b"2px", literal: true, edit measures:, edit plan: plan.as_mut_slice(), edit dst: dst.as_mut_slice(), edit state: state.as_mut_slice(), edit arena: arena.as_mut_slice())!=0x100000000: return false
+  let keys=b"padding-inline-exact-icon-sizegap"
+  let bounds=b"\x00\x0e\x1e\x21"
+  let first=measures.len
+  for i in 0..<3:
+    let key=keys.take(as_u32(bounds[i+1])).tail(as_u32(bounds[i]))
+    var limit: u32=80
+    if mode==5: limit=1
+    let result=cl_atom_prepare(edit job:, generation: 8, paint: 3, attr: 9+i, span: span+1+i, name:, key:, value: b"2px", literal: true, edit measures:, edit plan: plan.as_mut_slice(), edit dst: dst.as_mut_slice(), edit state: state.as_mut_slice(), edit arena: arena.as_mut_slice().take_mut(limit))
+    if mode==5: return result==bad and measures.len==0 and job.phase==0 and job.bytes==0
+    if result!=0x100000003 or measures.len!=first+i+1: return false
+    let row=measures.at(first+i)
+    if row.field!=i+1 or row.generation!=8 or row.paint!=3 or row.span!=span+1+i: return false
+    if (row.value>>32)!=3 or not arena.as_slice().eq_at(as_u32(row.value),b"2px"): return false
+  if job.style.padding!=first or job.style.icon_size!=first+1 or job.style.gap!=first+2: return false
+  if cl_atom_measure(job:, measures:, generation: 8, handle: job.style.gap)!=span+3: return false
+  if cl_atom_measure(job:, measures:, generation: 7, handle: job.style.gap)!=none: return false
+  let size=cl_atom_size(job:, generation: 8, paint: 3, name: name.len, value: 1, role: 0, state: state.as_slice(), arena: arena.as_slice())
+  if size>1024: return false
+  let packed=cl_atom_pack(edit job:, generation: 8, paint: 3, kind: 1, name:, value: b"@", role: b"", state: state.as_slice(), arena: arena.as_slice(), edit dst: dst.as_mut_slice().take_mut(size))
+  if mode==4: return (packed>>32)==2 and job.phase==2 and job.span==span and dst.as_slice().eq_at(0,b"lower-atom-style\x00")
+  if (packed>>32)!=1 or job.phase!=3 or as_u32(packed)>size: return false
+  return cl_atom_pack(edit job:, generation: 8, paint: 3, kind: 1, name:, value: b"@", role: b"", state: state.as_slice(), arena: arena.as_slice(), edit dst: dst.as_mut_slice())==bad
+
+pub fn test_cl_atom_measures() -> bool:
+  facets fuel
+  return cl_atom_fixture(mode: 0, span: 11)
+
+pub fn test_cl_atom_colors() -> bool:
+  facets fuel
+  return cl_atom_fixture(mode: 1, span: 12) and cl_atom_fixture(mode: 2, span: 15)
+
+pub fn test_cl_atom_refusals() -> bool:
+  facets fuel
+  return cl_atom_fixture(mode: 3, span: 21) and cl_atom_fixture(mode: 4, span: 25) and cl_atom_fixture(mode: 5, span: 30)

@@ -21,8 +21,8 @@ fn gm_debug_number(x: f64, edit d: Slice[u8], start: u32) -> u32:
 			last=i
 	var p=start
 	for i in first..<(last+1):
-		if buf[i]==46: continue
-		if i==first+1 or (i==first+2 and point==first+1): p=gm_put(edit d:, p:, t: b".")
+		// Scientific output has its point before the digits or is integral.
+		if i==first+1: p=gm_put(edit d:, p:, t: b".")
 		p=gm_put(edit d:, p:, t: buf.as_slice().tail(i).take(1))
 	if point<first:
 		p=gm_put(edit d:, p:, t: b"e-")
@@ -48,6 +48,7 @@ fn gm_bad_triple(s: Slice[u8], r: GmSpan, edit d: Slice[u8]) -> u32:
 	p=gm_put(edit d:, p:, t: b"[")
 	var i=r.p
 	for k in 0..<count:
+		if k!=0: i+=1
 		let a=i
 		while i<r.p+r.n and s[i]!=44: i+=1
 		let cell=GmSpan(p: a, n: i-a)
@@ -56,7 +57,6 @@ fn gm_bad_triple(s: Slice[u8], r: GmSpan, edit d: Slice[u8]) -> u32:
 		if count!=3:
 			if k!=0: p=gm_put(edit d:, p:, t: b", ")
 			p=gm_debug_number(x:, edit d:, start: p)
-		if i<r.p+r.n: i+=1
 	if count==3: return gm_copy(s:, r:, edit d:, p: 0)
 	return gm_put(edit d:, p:, t: b"]")
 
@@ -168,6 +168,16 @@ pub fn gm_admit(s: Slice[u8], mode: u32, checked: bool, edit v: Slice[u64], edit
 	if gm_readings(s:, edit v:)!=0:
 		let line=s.tail(as_u32(v[100])).take(as_u32(v[101]))
 		return gm_error(gm_bad_line(s: line, checked:, edit d:))
+	if mode==2 or mode==5:
+		let n=gm_evidence(s:, edit words:, edit d: reasons)
+		if n==GM_SHORT or mode==2: return as_u64(n)
+	return gm_publish(mode:, edit v:, words:, reasons:, edit d:)
+
+@export_abi
+pub fn gm_publish(mode: u32, edit v: Slice[u64], words: Slice[u64], reasons: Slice[u8], edit d: Slice[u8]) -> u64:
+	requires v.len>=102
+	requires words.len>=36
+	if mode==2: return 0
 	if mode<2:
 		if mode==1:
 			for i in 0..<3:
@@ -177,9 +187,6 @@ pub fn gm_admit(s: Slice[u8], mode: u32, checked: bool, edit v: Slice[u64], edit
 					v[i*9+6+j]=v[i*15+12+j]
 		return as_u64(gm_loads(v:, edit d:))
 	if mode==3: return 0
-	if mode==2 or mode==5:
-		let n=gm_evidence(s:, edit words:, edit d: reasons)
-		if n==GM_SHORT or mode==2: return as_u64(n)
 	var kind: u32=0
 	if mode==5: kind=1
 	let a=gm_report(v:, mode: kind, words:, reasons:, edit d:)

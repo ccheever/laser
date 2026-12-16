@@ -1,0 +1,13 @@
+{
+  "aaudio.rs/data_callback#0": "03896ffa2ee3b93eb0296c7470767e5036143cce82a7fa05a1e88b27b84525b0",
+  "aaudio.rs/drop#0": "419cb29d8e7dc06e9a1b7761645699cd1935d0792b92f4c675e04c68f7651150",
+  "aaudio.rs/error_callback#0": "ee87b2ba0765122a1fc2b6e25c31d6abd0a99a052e25791f1848af12e1894ac1",
+  "aaudio.rs/message#0": "d9706226592df98fe0687f9179822a3532541deaf7859338afa87c092d26973d",
+  "aaudio.rs/open_aaudio_stream#0": "5b9d3d76a1e51193ffa8a6655424726e2d3ea73c5fb989e6957dd9921d419e9b",
+  "aaudio.rs/request_pause#0": "386a46f87dd16a8c42a49d95e8e7d40528b7cc29e90b38aa6b70c5047ff41c6f",
+  "aaudio.rs/request_start#0": "e471b2f2c697d8731191cd99271930d796a63cd11045560239a860499b4153af",
+  "aaudio.rs/request_stop#0": "556dec8ff39b1b79a377ae5a2fc2ba7f6b3c2cf2ce3a2f470eb52bc7c6fd8bfb",
+  "lib.rs/android_window#0": "b0b63805b28a87b9f06aaa489333383a2676b1cbd55edb7045a747ad71c39d9a",
+  "lib.rs/api_level#0": "55858d1d54077c00f3fee49ae1268cd3ee7b068fc11d3c0464f61a6a180262da",
+  "lib.rs/jni_on_load#0": "e06479720b6b43a5d28512d6e95d0e7fce071d3da2712fed88489b15686f45b6"
+}

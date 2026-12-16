@@ -1,33 +1,41 @@
 file	line	class	was	became	result	seconds	source
-effects/carrier.lsrk	7	1	<	<=	refused	0	for i in 0..<ends.len:
-effects/carrier.lsrk	9	1	or	and	refused	6	if end<start or end>names.len: return -2
-effects/carrier.lsrk	9	1	end<start or end>names.len	true	refused	5	if end<start or end>names.len: return -2
-effects/carrier.lsrk	9	1	<	<=	refused	4	if end<start or end>names.len: return -2
-effects/carrier.lsrk	9	1	end<start or end>names.len	false	refused	5	if end<start or end>names.len: return -2
-effects/carrier.lsrk	9	1	>	>=	refused	4	if end<start or end>names.len: return -2
-effects/carrier.lsrk	9	2	-	+	refused	0	if end<start or end>names.len: return -2
-effects/carrier.lsrk	10	1	and	or	refused	5	if end-start==target.len and names.eq_at(start,target): return as_i64(i)
-effects/carrier.lsrk	10	1	end-start==target.len and names.eq_at(start,target)	false	refused	4	if end-start==target.len and names.eq_at(start,target): return as_i64(i)
-effects/carrier.lsrk	10	1	==	!=	refused	4	if end-start==target.len and names.eq_at(start,target): return as_i64(i)
-effects/carrier.lsrk	10	1	end-start==target.len and names.eq_at(start,target)	true	refused	5	if end-start==target.len and names.eq_at(start,target): return as_i64(i)
-effects/carrier.lsrk	10	2	-	+	refused	6	if end-start==target.len and names.eq_at(start,target): return as_i64(i)
-effects/carrier.lsrk	12	1	start!=names.len	true	refused	5	if start!=names.len: return -2
-effects/carrier.lsrk	12	1	start!=names.len	false	refused	5	if start!=names.len: return -2
-effects/carrier.lsrk	12	1	!=	==	refused	7	if start!=names.len: return -2
-effects/carrier.lsrk	12	2	-	+	refused	1	if start!=names.len: return -2
-effects/carrier.lsrk	13	2	-	+	refused	1	return -1
-effects/carrier.lsrk	20	1	==	!=	refused	4	if phase==1:
-effects/carrier.lsrk	20	1	phase==1	true	refused	6	if phase==1:
-effects/carrier.lsrk	20	1	phase==1	false	refused	6	if phase==1:
-effects/carrier.lsrk	21	1	reply==1	false	refused	5	if reply==1: return 3
-effects/carrier.lsrk	21	1	reply==1	true	refused	4	if reply==1: return 3
-effects/carrier.lsrk	21	1	==	!=	refused	7	if reply==1: return 3
-effects/carrier.lsrk	23	1	phase==2 and reply<=1	true	refused	4	if phase==2 and reply<=1: return 1
-effects/carrier.lsrk	23	1	and	or	refused	4	if phase==2 and reply<=1: return 1
-effects/carrier.lsrk	23	1	<=	<	refused	5	if phase==2 and reply<=1: return 1
-effects/carrier.lsrk	23	1	==	!=	refused	5	if phase==2 and reply<=1: return 1
-effects/carrier.lsrk	23	1	phase==2 and reply<=1	false	refused	5	if phase==2 and reply<=1: return 1
-effects/carrier.lsrk	30	1	not ms_put(edit dst:, edit n:, v: b"Android module operation failed")	true	refused	4	if not ms_put(edit dst:, edit n:, v: b"Android module operation failed"): return -1
-effects/carrier.lsrk	30	1	not ms_put(edit dst:, edit n:, v: b"Android module operation failed")	false	refused	5	if not ms_put(edit dst:, edit n:, v: b"Android module operation failed"): return -1
-effects/carrier.lsrk	30	1	not	(removed)	refused	5	if not ms_put(edit dst:, edit n:, v: b"Android module operation failed"): return -1
-effects/carrier.lsrk	30	2	-	+	refused	0	if not ms_put(edit dst:, edit n:, v: b"Android module operation failed"): return -1
+effects/carrier.lsrk	9	1	end<start or end>names.len	true	refused	1	if end<start or end>names.len: return -2
+effects/carrier.lsrk	9	1	or	and	refused	1	if end<start or end>names.len: return -2
+effects/carrier.lsrk	9	1	>	>=	refused	1	if end<start or end>names.len: return -2
+effects/carrier.lsrk	9	1	<	<=	refused	1	if end<start or end>names.len: return -2
+effects/carrier.lsrk	10	1	end-start==target.len and names.eq_at(start,target)	true	refused	1	if end-start==target.len and names.eq_at(start,target): return as_i64(i)
+effects/carrier.lsrk	10	1	end-start==target.len and names.eq_at(start,target)	false	refused	1	if end-start==target.len and names.eq_at(start,target): return as_i64(i)
+effects/carrier.lsrk	10	1	==	!=	refused	1	if end-start==target.len and names.eq_at(start,target): return as_i64(i)
+effects/carrier.lsrk	12	1	start!=names.len	true	refused	1	if start!=names.len: return -2
+effects/carrier.lsrk	20	1	phase==1	true	refused	1	if phase==1:
+effects/carrier.lsrk	21	1	==	!=	refused	2	if reply==1: return 3
+effects/carrier.lsrk	21	1	reply==1	false	refused	1	if reply==1: return 3
+effects/carrier.lsrk	23	1	==	!=	refused	1	if phase==2 and reply<=1: return 1
+effects/carrier.lsrk	23	1	<=	<	refused	1	if phase==2 and reply<=1: return 1
+effects/carrier.lsrk	23	1	phase==2 and reply<=1	false	refused	1	if phase==2 and reply<=1: return 1
+effects/carrier.lsrk	23	1	phase==2 and reply<=1	true	refused	1	if phase==2 and reply<=1: return 1
+effects/carrier.lsrk	23	1	and	or	refused	1	if phase==2 and reply<=1: return 1
+effects/carrier.lsrk	30	1	not	(removed)	refused	1	if not ms_put(edit dst:, edit n:, v: b"Android module operation failed"): return -1
+effects/carrier.lsrk	30	1	not ms_put(edit dst:, edit n:, v: b"Android module operation failed")	true	refused	1	if not ms_put(edit dst:, edit n:, v: b"Android module operation failed"): return -1
+effects/carrier.lsrk	38	1	grant.len==0	false	refused	1	if grant.len==0: return -2
+effects/carrier.lsrk	38	1	grant.len==0	true	refused	1	if grant.len==0: return -2
+effects/carrier.lsrk	40	1	!=	==	refused	1	if activation!=0:
+effects/carrier.lsrk	40	1	activation!=0	true	refused	1	if activation!=0:
+effects/carrier.lsrk	40	1	activation!=0	false	refused	1	if activation!=0:
+effects/carrier.lsrk	42	1	==	!=	refused	1	if row== -2: return -2
+effects/carrier.lsrk	42	1	row== -2	false	refused	1	if row== -2: return -2
+effects/carrier.lsrk	43	1	row>=0	true	refused	1	if row>=0: grant[0]=activation
+effects/carrier.lsrk	43	1	>=	>	refused	1	if row>=0: grant[0]=activation
+effects/carrier.lsrk	43	1	row>=0	false	refused	1	if row>=0: grant[0]=activation
+effects/carrier.lsrk	50	1	not admitted	true	refused	1	if not admitted: return 0
+effects/carrier.lsrk	50	1	not admitted	false	refused	1	if not admitted: return 0
+effects/carrier.lsrk	50	1	not	(removed)	refused	1	if not admitted: return 0
+effects/carrier.lsrk	58	1	op==0	true	refused	1	if op==0:
+effects/carrier.lsrk	60	1	not candidate	true	refused	1	if not candidate: return 0
+effects/carrier.lsrk	60	1	not candidate	false	refused	2	if not candidate: return 0
+effects/carrier.lsrk	60	1	not	(removed)	refused	1	if not candidate: return 0
+effects/carrier.lsrk	64	1	next!=4	true	refused	1	if next!=4: return 0
+effects/carrier.lsrk	64	1	!=	==	refused	1	if next!=4: return 0
+effects/carrier.lsrk	65	1	not ah_local_calls_publish_local_sample(edit st:,id:,sequence:,phase: 2,edit slot:)	false	refused	1	if not ah_local_calls_publish_local_sample(edit st:,id:,sequence:,phase: 2,edit slot:): return 0
+effects/carrier.lsrk	65	1	not	(removed)	refused	1	if not ah_local_calls_publish_local_sample(edit st:,id:,sequence:,phase: 2,edit slot:): return 0
+effects/carrier.lsrk	65	1	not ah_local_calls_publish_local_sample(edit st:,id:,sequence:,phase: 2,edit slot:)	true	refused	1	if not ah_local_calls_publish_local_sample(edit st:,id:,sequence:,phase: 2,edit slot:): return 0

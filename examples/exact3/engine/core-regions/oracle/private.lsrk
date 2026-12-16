@@ -986,3 +986,86 @@ pub fn test_cr_mut_gate_state() -> bool:
 	if cr_gate_walk(edit state:, edit words: words.as_mut_slice(), event: 4, node: 0, count: 0, initial: 4)!=0 or state.inside!=4: return false
 	if state.track or state.charged!=7: return false
 	return true
+
+// One group fits, but descending into a Branch needs a second frame.
+pub fn test_cr_short_work() -> bool:
+	var offsets: FixedArray[u32, 3]=fixed_new()
+	offsets[1]=1
+	offsets[2]=2
+	var edges: FixedArray[u32, 8]=fixed_new()
+	edges[0]=1
+	edges[2]=1
+	edges[3]=1
+	edges[5]=99
+	var short: FixedArray[u32, 3]=fixed_new()
+	if cr_contains(offsets: offsets.as_slice(), edges: edges.as_slice(), root: 0, target: 99, edit work: short.as_mut_slice()): return false
+	var enough: FixedArray[u32, 6]=fixed_new()
+	return cr_contains(offsets: offsets.as_slice(), edges: edges.as_slice(), root: 0, target: 99, edit work: enough.as_mut_slice())
+
+// Exhausting one Branch must restart the arm index at the next site.
+pub fn test_cr_two_branches() -> bool:
+	var offsets: FixedArray[u32, 4]=fixed_new()
+	offsets[1]=2
+	offsets[2]=3
+	offsets[3]=4
+	var edges: FixedArray[u32, 16]=fixed_new()
+	edges[0]=1
+	edges[2]=1
+	edges[3]=1
+	edges[4]=1
+	edges[5]=1
+	edges[6]=2
+	edges[7]=1
+	edges[9]=17
+	edges[13]=99
+	var work: FixedArray[u32, 6]=fixed_new()
+	if not cr_contains(offsets: offsets.as_slice(), edges: edges.as_slice(), root: 0, target: 17, edit work: work.as_mut_slice()): return false
+	if cr_contains(offsets: offsets.as_slice(), edges: edges.as_slice(), root: 0, target: 98, edit work: work.as_mut_slice()): return false
+	return cr_contains(offsets: offsets.as_slice(), edges: edges.as_slice(), root: 0, target: 99, edit work: work.as_mut_slice())
+
+// Every bit separates a sibling. The final leaf is the 65th visit.
+pub fn test_cr_trie_chain() -> bool:
+	var rows: FixedArray[u64, 387]=fixed_new()
+	var n=cr_sites_mount(edit rows: rows.as_mut_slice(), count: 0, slot: 0, gen: 0, node: 7, control: 2, text: b"date")
+	if n!=3: return false
+	var bit: u64=1
+	for i in 0..<64:
+		if cr_node(rows: rows.as_slice().take(n), slot: 0, gen: 0)!=8: return false
+		let slot=as_u32(bit&0xffffffff)
+		let gen=as_u32(bit>>32)
+		if cr_node(rows: rows.as_slice().take(n), slot:, gen:)!=0: return false
+		n=cr_sites_mount(edit rows: rows.as_mut_slice(), count: n, slot:, gen:, node: i, control: 0, text: b"")
+		if n!=9+6*i: return false
+		bit=bit<<1
+	if cr_node(rows: rows.as_slice(), slot: 0, gen: 0)!=8: return false
+	return cr_control_id(rows: rows.as_slice(), slot: 0, gen: 0)==2
+
+pub fn test_cr_mut_pages() -> bool:
+	var frame=CrSearch(site: 4294967295, arm: 1, next: 0)
+	var child=CrSearch(site: 1, arm: 3, next: 2)
+	if cr_search(edit frame:, edit child:, kind: 3, id: 0, first: 0, count: 0, target: 0)!=0: return false
+	if cr_search(edit frame:, edit child:, kind: 1, id: 5, first: 7, count: 2, target: 5)!=3: return false
+	if child.arm!=7 or child.site!=0 or child.next!=0 or frame.next!=1: return false
+	if cr_search(edit frame:, edit child:, kind: 1, id: 5, first: CR_NONE, count: 2, target: 5)!=4: return false
+	if cr_search(edit frame:, edit child:, kind: 1, id: 5, first: CR_NONE-1, count: 2, target: 5)!=3: return false
+	if child.arm!=CR_NONE or frame.next!=2: return false
+	if cr_search(edit frame:, edit child:, kind: 1, id: 5, first: 7, count: 2, target: 5)!=2: return false
+	if frame.next!=0 or frame.site!=4294967296 or frame.arm!=1: return false
+	if cr_search(edit frame:, edit child:, kind: 0, id: 5, first: 7, count: 2, target: 6)!=2: return false
+	if cr_search(edit frame:, edit child:, kind: 0, id: 6, first: 0, count: 0, target: 6)!=1: return false
+	if cr_search(edit frame:, edit child:, kind: 2, id: 6, first: 0, count: 1, target: 6)!=2: return false
+	var a: FixedArray[u64, 3]=fixed_new()
+	var b: FixedArray[u64, 3]=fixed_new()
+	a[0]=1
+	a[1]=2
+	a[2]=4
+	b[0]=2
+	b[1]=4
+	b[2]=5
+	if cr_read_page(a: a.as_slice(), b: b.as_slice())!=12884901890: return false
+	if cr_read_page(a: b.as_slice(), b: a.as_slice())!=8589934595: return false
+	if cr_read_page(a: a.as_slice(), b: b.as_slice().take(2))!=12884901890: return false
+	if cr_read_page(a: b.as_slice(), b: a.as_slice().take(1))!=1: return false
+	if cr_read_page(a: a.as_slice().take(1), b: b.as_slice())!=4294967296: return false
+	if cr_read_page(a: a.as_slice().take(0), b: b.as_slice())!=3: return false
+	return cr_read_page(a: a.as_slice(), b: b.as_slice().take(0))==12884901888

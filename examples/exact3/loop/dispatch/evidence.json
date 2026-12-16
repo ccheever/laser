@@ -1,0 +1,365 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "group": "dispatch",
+  "passed": true,
+  "vendor": "007",
+  "oracle": "cargo test --locked --offline -p exact-loop --lib -- lo_dispatch_vectors",
+  "rung1": {
+    "native": {
+      "command": "laser build dispatch.lsrk --lean --release --json --emit-abi abi --static-lib libdispatch.a",
+      "approved": 442,
+      "residual": 289
+    },
+    "wasm32": {
+      "command": "laser build dispatch.lsrk --lean --release --json --target=wasm32 -o dispatch.wasm",
+      "approved": 442,
+      "residual": 289
+    }
+  },
+  "rung2": {
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "passed": 163,
+    "failed": 0,
+    "entry_errors": 0,
+    "command": "laser test cases.lsrk --json",
+    "vectors": 163,
+    "wasm_calls": 163,
+    "wasm_command": "node guards.js dispatch.wasm oracle/vectors.jsonl",
+    "digest": {
+      "command": "laser build digest.lsrk --lean --release --json --emit-abi abi --static-lib libdigest.a",
+      "approved": 142,
+      "residual": 17
+    },
+    "records": {
+      "builds": {
+        "native": {
+          "command": "laser build dispatch.lsrk --lean --release --json --emit-abi abi --static-lib libdispatch.a",
+          "approved": 1835,
+          "residual": 1420
+        },
+        "wasm32": {
+          "command": "laser build dispatch.lsrk --lean --release --json --target=wasm32 -o dispatch.wasm",
+          "approved": 1835,
+          "residual": 1420
+        }
+      },
+      "passed": 7,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "command": "laser test checks.lsrk --json",
+      "wasm": [
+        "node record.js dispatch.wasm",
+        "node selection.js dispatch.wasm",
+        "node allowance.js dispatch.wasm"
+      ]
+    },
+    "generated": {
+      "command": "cargo test --locked --offline -p exact-loop --lib -- lo_dispatch_generated --nocapture --test-threads=1",
+      "seed": "0x9ed1884b",
+      "final_state": "17015736210282307211",
+      "each": 1000000,
+      "comparisons": [
+        "associate",
+        "record",
+        "charges",
+        "log_end",
+        "processor",
+        "record_error",
+        "phase_error",
+        "resolve",
+        "record_stem",
+        "parse",
+        "spelling",
+        "allowance",
+        "extend",
+        "option"
+      ]
+    }
+  },
+  "owner": {
+    "builds": {
+      "native": {
+        "command": "laser build dispatch.lsrk --lean --release --json --emit-abi abi --static-lib libdispatch.a",
+        "approved": 1646,
+        "residual": 1289
+      },
+      "wasm32": {
+        "command": "laser build dispatch.lsrk --lean --release --json --target=wasm32 -o dispatch.wasm",
+        "approved": 1646,
+        "residual": 1289
+      }
+    },
+    "checks": {
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "passed": 184,
+      "failed": 0,
+      "entry_errors": 0
+    },
+    "command": "laser test owner.lsrk --json",
+    "wasm": "node owner.js dispatch.wasm"
+  },
+  "full": {
+    "builds": {
+      "native": {
+        "command": "laser build dispatch.lsrk --lean --release --json --emit-abi abi --static-lib libdispatch.a",
+        "approved": 1674,
+        "residual": 1310
+      },
+      "wasm32": {
+        "command": "laser build dispatch.lsrk --lean --release --json --target=wasm32 -o dispatch.wasm",
+        "approved": 1674,
+        "residual": 1310
+      }
+    },
+    "wasm_vectors": 163,
+    "command": "node project.js dispatch.wasm oracle/vectors.jsonl",
+    "checks": {
+      "passed": 2,
+      "failed": 0,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "entry_errors": 0
+    },
+    "test": "laser test projections.lsrk --json"
+  },
+  "mutations": {
+    "projection": {
+      "sha256": "7be7828a036450199bc2dce3588e193d45d4d940d0537fcd0e303da8cfbee2b9",
+      "refused": 6,
+      "survived": 0
+    },
+    "core": {
+      "tier.lsrk": {
+        "refused": 8,
+        "survived": 0,
+        "sha256": "f70e4af36e1c64e64533c5844e437740f42db9bb650e740b2f96e766b7add00a"
+      },
+      "closure.lsrk": {
+        "refused": 7,
+        "survived": 1,
+        "sha256": "54a645dc5cee28bceea96947af84e160c84a44a89e3e606f399af8e280bc2e4c"
+      },
+      "deadlines.lsrk": {
+        "refused": 5,
+        "survived": 3,
+        "sha256": "705e3e17bf60183832b977fb27f8fdf6dc04f9f7b17c087b641d6c280ed3a88a"
+      },
+      "commands.lsrk": {
+        "refused": 7,
+        "survived": 1,
+        "sha256": "f86c13ceb295cc934ef79ed071fa14d95d7bd57ac1231d76836b458142fefc64"
+      },
+      "subset.lsrk": {
+        "refused": 5,
+        "survived": 3,
+        "sha256": "1fdce9a25f2e387b07b95af8f24a2114fa56d6173327439806a1fa4949fd0029"
+      }
+    },
+    "owner": {
+      "hourly.lsrk": {
+        "refused": 3,
+        "survived": 1,
+        "sha256": "d1688bdacad709e641282d07b03c0a2714ffac6988cf079c7c5723dacdb6887b"
+      },
+      "workers.lsrk": {
+        "refused": 3,
+        "survived": 1,
+        "sha256": "3cea856adde4409f7a9c4f4d9ee36f225d99e88fc71035b796142a1144778db6"
+      },
+      "outcome.lsrk": {
+        "refused": 0,
+        "survived": 4,
+        "sha256": "3583cac21ab68da89b26a21ac991e0674d7728197d63a1acdf0ace402acab542"
+      }
+    },
+    "named": [
+      "closure",
+      "tier",
+      "daily",
+      "label",
+      "browser",
+      "worker",
+      "processor",
+      "setting",
+      "catalogue",
+      "measured",
+      "duration",
+      "wrapper",
+      "interruption",
+      "host",
+      "publisher",
+      "group",
+      "select",
+      "flags",
+      "stem"
+    ],
+    "followups": [
+      {
+        "file": "closure.lsrk",
+        "line": 24,
+        "change": "false",
+        "status": "refused"
+      },
+      {
+        "file": "deadlines.lsrk",
+        "line": 38,
+        "change": "and",
+        "status": "refused"
+      },
+      {
+        "file": "deadlines.lsrk",
+        "line": 55,
+        "change": "false",
+        "status": "refused"
+      },
+      {
+        "file": "deadlines.lsrk",
+        "line": 57,
+        "change": "and",
+        "status": "refused"
+      },
+      {
+        "file": "commands.lsrk",
+        "line": 66,
+        "change": "false",
+        "status": "refused"
+      },
+      {
+        "file": "subset.lsrk",
+        "line": 60,
+        "change": "true",
+        "status": "refused"
+      },
+      {
+        "file": "subset.lsrk",
+        "line": 123,
+        "change": "false",
+        "status": "refused"
+      },
+      {
+        "file": "subset.lsrk",
+        "line": 123,
+        "change": ">=",
+        "status": "equivalent"
+      }
+    ],
+    "owner_followups": 6,
+    "commands": [
+      "python3 -B oracle/sweep.py",
+      "python3 -B oracle/guards.py",
+      "python3 -B oracle/mutate.py",
+      "python3 -B oracle/runtime_sweep.py",
+      "python3 -B oracle/owner_guards.py",
+      "python3 -B oracle/project.py audit",
+      "python3 -B oracle/steer_audit.py record",
+      "python3 -B oracle/steer_audit.py selection",
+      "python3 -B oracle/steer_audit.py allowance",
+      "python3 -B oracle/selection_extra.py"
+    ],
+    "record": {
+      "sha256": "bf07be6fb7d265857cf4d66b9eeecef0ac1bb9ba014be4d5e75047b2c6b612e3",
+      "refused": 8,
+      "survived": 0
+    },
+    "selection": {
+      "sha256": "a7a291172a4517dcf268a6a7955dcd96d178f7c2c5498aeba820284b5c687f78",
+      "refused": 6,
+      "survived": 2
+    },
+    "allowance": {
+      "sha256": "b0f2625d6d07965e321739806cdf2fd7bd6e5edf6a5557b867131c800453a5a8",
+      "refused": 8,
+      "survived": 0
+    },
+    "selection_followups": {
+      "results": {
+        "0": "pass",
+        "29": "refused",
+        "41": "refused",
+        "98": "timeout (5s)"
+      },
+      "script": "0e435b8a1294f9a7bafebf6af933ff6356cba3cdcb414728d25e67b412444b9d"
+    },
+    "driver_hashes": "oracle/check-inputs.json"
+  },
+  "scope": "Group checks only. No dependent and no whole crate replacement.",
+  "rung3": {
+    "stock": {
+      "ok": 59,
+      "ignored": 3,
+      "FAILED": 2
+    },
+    "adapter": {
+      "ok": 59,
+      "ignored": 3,
+      "FAILED": 2
+    },
+    "command": "cargo test --locked --offline -p exact-loop --lib -- hourly::tier_tests:: hourly::platform_tests:: hourly::regressions_tests:: hourly::subset:: tests::subset:: tests::followup:: a_record_from_before_the_browser_pool_reads missing_processor_queries_are_refused --skip hourly::regressions_tests::cargo_admission:: --test-threads=1",
+    "different_failures": [],
+    "negative_controls": {
+      "worker": "missing_processor_queries_are_refused",
+      "browser": "a_record_from_before_the_browser_pool_reads",
+      "closure": "closure_visits_only_requests",
+      "limits": "hourly_limits_use_wall_readings",
+      "commands": "hourly_partition_keeps_the_order_of_commands_and_grouped_rows"
+    },
+    "case_log": "oracle/integration.json",
+    "additional_adapter_only": [],
+    "outer_owner": {
+      "ok": 5,
+      "FAILED": 0,
+      "ignored": 0
+    },
+    "dependent": null,
+    "achieved": false,
+    "full_graph": {
+      "ok": 5,
+      "FAILED": 0,
+      "ignored": 0
+    },
+    "full_graph_calls": [
+      "associate",
+      "bound",
+      "charges",
+      "commands",
+      "hourly",
+      "label",
+      "limits",
+      "processor",
+      "record",
+      "select",
+      "source",
+      "stem"
+    ],
+    "live_targets": {
+      "ok": 1,
+      "FAILED": 0,
+      "ignored": 0
+    },
+    "live_command": "cargo test --locked --offline -p exact-loop --lib -- tests::followup::declared_unavailable_exit_is_skipped_and_other_nonzero_exits_fail --test-threads=1",
+    "owner_command": "cargo test --locked --offline -p exact-loop --lib -- tests::subset:: hourly::tier_tests::a_run_takes_only_its_tier_and_records_it hourly::tier_tests::each_tier_selects_its_rows --test-threads=1",
+    "retries": {},
+    "body_controls": {
+      "command": "python3 -B oracle/bypass.py",
+      "sampled": 30,
+      "refused": 30
+    }
+  }
+}

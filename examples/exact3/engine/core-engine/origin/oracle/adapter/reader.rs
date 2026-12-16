@@ -48,8 +48,20 @@ where
             })
             .collect();
         let mut result = vec![0; rows.len()];
-        let length = k::ce_origin_preorder(&rows, &roots, &edges, images, &mut result).unwrap();
-        result.truncate(u32::try_from(length).expect("invalid mounted reader") as usize);
-        result
+        loop {
+            let count = k::ce_origin_preorder(&rows, &roots, &edges, images, &mut result).unwrap();
+            match count >> 32 {
+                0 => {
+                    result.truncate(count as usize);
+                    return result;
+                }
+                1 if result.len() < u32::MAX as usize => {
+                    let next = result.len().saturating_mul(2).clamp(1, u32::MAX as usize);
+                    result.resize(next, 0);
+                }
+                2 => panic!("malformed mounted reader"),
+                _ => panic!("mounted reader exceeds ABI capacity"),
+            }
+        }
     }
 }

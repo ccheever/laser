@@ -1,0 +1,62 @@
+from "shift_capture.lsrk" import SesShiftCapture, ses_shift_capture, ses_shift_associate, ses_shift_revision
+
+// Publish the capture only after both file digests and the file name fit.
+// The source arena is private to construction. The returned row owns the loan.
+@export_abi
+pub fn ses_sources_capture(edit captured: SesShiftCapture, edit bytes: Slice[u8], file, before, after: Slice[u8], start, end: u32) -> bool:
+	facets fuel
+	if base_validate(file)!=as_u64(file.len): return false
+	var revisions: FixedArray[u8,32]=fixed_new()
+	var delta: FixedArray[i64,1]=fixed_new()
+	if not ses_shift_new(before:,after:,edit revisions: revisions.as_mut_slice(),edit delta: delta.as_mut_slice()): return false
+	var records: Arena[SesShiftCapture]=arena_new(0)
+	// Shift::new accepts arbitrary endpoints. Reserve at zero and retain
+	// the original lower bound even for a reversed input interval.
+	if not ses_shift_capture(edit dst: records,edit bytes:,file:,revisions: revisions.as_slice(),limit: 1,start: 0,end:,delta: delta[0]): return false
+	var value=records[0]
+	value.row.start=start
+	captured=value
+	return true
+
+// The two revision handles share one capture-local name space. If the
+// labels coincide only one copy is needed. The held payload has its own slot.
+@export_abi
+pub fn ses_sources_attach(edit captured: SesShiftCapture, edit labels: Slice[u8], edit prior: SesSourcePath, graph: bool, old, next: Slice[u8], held: u32) -> i64:
+	if not graph:
+		if not ses_shift_associate(edit captured:,old: 0,next: 0,held:): return -1
+		prior=ses_path_new(at: 0)
+		return 0
+	if base_validate(old)!=as_u64(old.len) or base_validate(next)!=as_u64(next.len): return -2
+	if old.len>labels.len or next.len>labels.len-old.len: return -1
+	var first=ses_path_new(at: 0)
+	if not ses_path_store(edit row: first,edit pool: labels,name: old): return -1
+	let end=first.size
+	var second: u32=1
+	var used=end
+	if not ses_src_same(a: old,b: next):
+		second=2
+		used=ses_src_put(edit dst: labels,pos: end,text: next)
+	if not ses_shift_associate(edit captured:,old: 1,next: second,held:): return -1
+	prior=first
+	return as_i64(used)
+
+// Zero retains the observed revision. A positive result is the handle
+// to the revision to borrow for the rest of the edit chain.
+@export_abi
+pub fn ses_sources_advance(captured: SesShiftCapture, labels: Slice[u8], prior: SesSourcePath, revision: Slice[u8]) -> u32:
+	if prior.size>labels.len: return 0
+	if not ses_shift_advance(present: captured.row.graph!=0,before: labels.take(prior.size),revision:): return 0
+	return ses_shift_revision(captured:,observed: captured.row.graph)
+
+@export_abi
+pub fn ses_sources_move(captured: SesShiftCapture, bytes: Slice[u8], reverse: bool, data: Slice[u8], edit rows: Slice[u32]) -> i64:
+	let r=captured.row
+	if r.file>r.before or r.before>r.after or r.after>bytes.len: return -1
+	if r.after-r.before!=16 or bytes.len-r.after!=16: return -1
+	return ses_shift_apply(file: bytes.tail(r.file).take(r.before-r.file),before: bytes.tail(r.before).take(16),after: bytes.tail(r.after),start: r.start,end: r.end,delta: r.delta,reverse:,data:,edit rows:)
+
+@export_abi
+pub fn ses_sources_hold(edit captured: SesShiftCapture, held: u32) -> bool:
+	let old=captured.row.graph
+	let next=captured.graph_after
+	return ses_shift_associate(edit captured:,old:,next:,held:)

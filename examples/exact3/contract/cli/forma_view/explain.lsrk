@@ -1,0 +1,110 @@
+// Source IDs have already been resolved by the app index. Columns are
+// one-based byte indices. Rust lines() discards CR only before LF.
+fn cli_fv_default(s: Slice[u8], edit dst: Slice[u8], edit p: i64) -> unit:
+	let text=cli_fv_start(s:,i: 8)
+	let length=cli_fv_word(s:,i: 8)
+	let line=cli_fv_word(s:,i: 9)
+	let col=cli_fv_word(s:,i: 10)
+	let limit=cli_fv_word(s:,i: 11)
+	if text>=2 and line>0 and col>0 and limit>=col:
+		let bytes=s.tail(text).take(length)
+		var start: u32=0
+		var current: u32=1
+		while start<length:
+			var last=start
+			while last<length and bytes[last]!=10:
+				last+=1
+			if current==line:
+				if last<length and last>start and bytes[last-1]==13: last-=1
+				if limit-1>last-start: break
+				let a=start+(col-1)
+				let b=start+(limit-1)
+				if a<last and (bytes[a]&192)==128: break
+				if b<last and (bytes[b]&192)==128: break
+				cli_fv_quote(edit dst:,edit p:,v: bytes.tail(a).take(b-a))
+				return
+			if last==length: break
+			current+=1
+			start=last+1
+	cli_fv_field(edit dst:,edit p:,s:,i: 7)
+	return
+
+fn cli_fv_component(identity: Slice[u8]) -> u32:
+	var offset: u32=0
+	for i in 0..<identity.len:
+		if identity[i]==35: offset=i+1
+	return offset
+
+fn cli_fv_short(component,name,candidate: Slice[u8]) -> bool:
+	if candidate.len<=component.len or candidate.len-component.len-1!=name.len: return false
+	if candidate[component.len]!=46: return false
+	return candidate.eq_at(0,component) and candidate.eq_at(component.len+1,name)
+
+// identity, parameter, full name, file, kind, line, col, decoded default,
+// source, default span, design file, then (key, line, value) triples.
+pub fn cli_fv_param(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	let n=cli_fv_size(s)
+	if n<13 or (n-13)%3!=0: return -2
+	if cli_fv_start(s:,i: 0)<2 or cli_fv_start(s:,i: 1)<2: return -2
+	let identity=s.tail(cli_fv_start(s:,i: 0)).take(cli_fv_word(s:,i: 0))
+	let component=identity.tail(cli_fv_component(identity))
+	let name=s.tail(cli_fv_start(s:,i: 1)).take(cli_fv_word(s:,i: 1))
+	var p: i64=0
+	cli_fv_put(edit dst:,edit p:,v: b"{\"col\":")
+	cli_fv_field(edit dst:,edit p:,s:,i: 6)
+	cli_fv_put(edit dst:,edit p:,v: b",\"component\":")
+	cli_fv_quote(edit dst:,edit p:,v: component)
+	cli_fv_put(edit dst:,edit p:,v: b",\"default\":")
+	cli_fv_default(s:,edit dst:,edit p:)
+	cli_fv_put(edit dst:,edit p:,v: b",\"file\":")
+	cli_fv_field(edit dst:,edit p:,s:,i: 3)
+	cli_fv_put(edit dst:,edit p:,v: b",\"identity\":")
+	cli_fv_field(edit dst:,edit p:,s:,i: 0)
+	cli_fv_put(edit dst:,edit p:,v: b",\"kind\":")
+	cli_fv_field(edit dst:,edit p:,s:,i: 4)
+	cli_fv_put(edit dst:,edit p:,v: b",\"line\":")
+	cli_fv_field(edit dst:,edit p:,s:,i: 5)
+	cli_fv_put(edit dst:,edit p:,v: b",\"set\":")
+	var found=false
+	let m=(n-13)/3
+	for i in 0..<m:
+		let k=13+3*i
+		if cli_fv_start(s:,i: k)<2: return -2
+		let key=s.tail(cli_fv_start(s:,i: k)).take(cli_fv_word(s:,i: k))
+		if cli_fv_same(s:,i: 2,j: k) or cli_fv_short(component:,name:,candidate: key):
+			cli_fv_put(edit dst:,edit p:,v: b"{\"file\":")
+			cli_fv_field(edit dst:,edit p:,s:,i: 12)
+			cli_fv_put(edit dst:,edit p:,v: b",\"line\":")
+			cli_fv_field(edit dst:,edit p:,s:,i: k+1)
+			cli_fv_put(edit dst:,edit p:,v: b",\"value\":")
+			cli_fv_field(edit dst:,edit p:,s:,i: k+2)
+			cli_fv_put(edit dst:,edit p:,v: b"}")
+			found=true
+			break
+	if not found: cli_fv_put(edit dst:,edit p:,v: b"null")
+	cli_fv_put(edit dst:,edit p:,v: b"}")
+	return p
+
+// The lowerer owns target discovery and resource choice. Sort by target
+// name and take the last entry of a repeated key.
+pub fn cli_fv_draws(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	let n=cli_fv_size(s)
+	if n%2!=0: return -2
+	var prior=n
+	var p: i64=0
+	cli_fv_put(edit dst:,edit p:,v: b"{")
+	while true:
+		var best=n
+		for j in 0..<n/2:
+			let i=j*2
+			if prior!=n and cli_fv_cmp(s:,i:,j: prior)<=0: continue
+			if best==n or cli_fv_cmp(s:,i:,j: best)<=0: best=i
+		if best==n: break
+		if prior!=n: cli_fv_put(edit dst:,edit p:,v: b",")
+		cli_fv_field(edit dst:,edit p:,s:,i: best)
+		cli_fv_put(edit dst:,edit p:,v: b":")
+		cli_fv_field(edit dst:,edit p:,s:,i: best+1)
+		prior=best
+	cli_fv_put(edit dst:,edit p:,v: b"}")
+	return p

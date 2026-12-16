@@ -1,0 +1,36 @@
+from "look_buffer.lsrk" import GcLookBuffer, gc_buffer_find
+from "boxes.lsrk" import GcLookBox
+
+// A matching game type returns its immutable word. A downcast miss
+// is an ordinary absence. An empty committed box is a game failure.
+pub record GcTypedLook:
+	status: u32
+	value: u64
+	has_before: bool
+	before: u64
+
+pub fn gc_look_downcast(edit rows: Arena[GcLookBuffer], box: GcLookBox, wanted: u64) -> GcTypedLook:
+	let row=gc_buffer_find(edit rows:, token: box.token)
+	if row.claims==0 or row.look!=box.look:
+		return GcTypedLook(status: 2, value: 0, has_before: false, before: 0)
+	if row.look!=wanted:
+		return GcTypedLook(status: 0, value: 0, has_before: false, before: 0)
+	return GcTypedLook(status: 1, value: row.value, has_before: false, before: 0)
+
+pub fn gc_look_typed(edit rows: Arena[GcLookBuffer], current, prior: GcLookBox, visible: bool, wanted: u64) -> GcTypedLook:
+	var result=gc_look_downcast(edit rows:, box: current, wanted:)
+	if not visible: return result
+	let old=gc_look_downcast(edit rows:, box: prior, wanted:)
+	if old.status==2: return old
+	if result.status==1 and old.status==1:
+		result.has_before=true
+		result.before=old.value
+	return result
+
+pub fn gc_look_typed_reason(status: u32, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if status!=2: return 0
+	let message=b"a committed look holds its value"
+	if dst.len<message.len: return 4294967295
+	for i in 0..<message.len: dst[i]=message[i]
+	return message.len

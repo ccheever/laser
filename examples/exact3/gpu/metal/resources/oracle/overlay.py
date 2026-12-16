@@ -7,6 +7,7 @@ def overlay(tree):
     p=root/"resources.rs"
     section(p,"pub(super) type Map =", "pub(super) struct Resources", Path("shared/adapter/directory.rs").read_text())
     replace(p,"use std::collections::HashMap;","")
+    replace(p,"self.marks.len() as u32","u32::try_from(self.marks.len()).unwrap()")
     replace(p,"self.staged.get(&key).unwrap_or_else(|| &self.live[&key])","self.object(key)")
     p.write_text(p.read_text()+binding("objects")+Path("shared/adapter/objects.rs").read_text())
     replace(p,"    pub levels: u32,", "    pub metadata: gm_owners::GmTextureData,")
@@ -110,7 +111,7 @@ impl ComputeState {
             }""","""            minimums.push(resources::Minimum {
                 group: binding.group, binding: binding.binding, bytes: binding.min_binding_size,
             });""",2)
-    replace(v,"        Ok(minimums)","        Ok(resources::minimums(minimums))",2)
+    replace(v,"        Ok(minimums)","        resources::minimums(minimums)",2)
     replace(v, "for (&(group, binding), &minimum) in minimums {", "for &resources::Minimum {group, binding, bytes: minimum} in minimums {",2)
     a=root/"archive.rs"
     replace(a,"descriptors: BTreeMap<Seal, BTreeMap<PipelineKey, Retained<MTLRenderPipelineDescriptor>>>,","descriptors: Vec<Entry>,")

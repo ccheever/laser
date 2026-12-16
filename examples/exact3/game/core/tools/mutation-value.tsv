@@ -1,0 +1,11 @@
+file	line	class	was	became	result	seconds	source
+value.lsrk	30	1	not gc_tools_gd_emit(edit r: reader, edit dst:, data: b"key ")	false	refused	6	if not gc_tools_gd_emit(edit r: reader, edit dst:, data: b"key "): return false
+value.lsrk	51	1	true	false	refused	5	while true:
+value.lsrk	66	1	ra!=0	true	refused	7	if ra!=0:
+value.lsrk	66	1	!=	==	refused	6	if ra!=0:
+value.lsrk	79	1	b.code!=0	true	refused	6	if b.code!=0: return depth
+value.lsrk	81	1	map	false	refused	6	if map: item+=8
+value.lsrk	110	1	sp==0	false	refused	5	if sp==0: return GD_NONE
+value.lsrk	129	1	not	(removed)	refused	6	if not gc_tools_key(nodes:, root: key, names:, data: x, present: i<na, edit reader: a, edit dst: left): return depth
+value.lsrk	130	1	not gc_tools_key(nodes:, root: key, names:, data: y, present: i<nb, edit reader: b, edit dst: right)	true	refused	6	if not gc_tools_key(nodes:, root: key, names:, data: y, present: i<nb, edit reader: b, edit dst: right): return depth
+value.lsrk	158	1	!=	==	refused	7	if schema.code!=0: return gc_tools_value_result(a: schema, b:, depth: 0)

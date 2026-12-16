@@ -1,0 +1,15 @@
+// Feed a created buffer and requirements. The next request requires
+// an actual allocator token, storage offset and memory properties.
+pub fn test_gv_objects_allocator_boundary() -> bool:
+	var q: FixedArray[u64,58]=fixed_new()
+	q[0]=1
+	q[11]=64
+	q[12]=2
+	if gv_objects_memory(edit q: q.as_mut_slice())!=1 or q[3]!=1536: return false
+	q[18]=q[2]
+	q[20]=11
+	if gv_objects_memory(edit q: q.as_mut_slice())!=1 or q[3]!=1538: return false
+	q[18]=q[2]
+	q[20]=4096
+	if gv_objects_memory(edit q: q.as_mut_slice())!=1: return false
+	return q[3]==1541 and q[4]==11 and q[5]==4096 and q[6]==1 and q[10]==0

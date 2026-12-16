@@ -131,7 +131,11 @@ impl Random {
     }
 }
 
+include!("apple_answer.rs");
 fn main() {
+    if std::env::args().nth(1).as_deref() == Some("--answer") {
+        return apple_answer();
+    }
     if std::env::args().nth(1).as_deref() == Some("--vectors") {
         return vectors();
     }

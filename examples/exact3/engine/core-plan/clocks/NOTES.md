@@ -8,40 +8,54 @@ and date. All six base files including the libm license match snapshot
 
 ## For the lead
 
-The live integration uses the session's live_owner and install_snapshot.
-Please keep cp_clocks_context_chunk and cp_clocks_stage_stream in the
-exports alongside cp_live_times_stage_context and cp_clocks_format_status.
-The public context still needs the host facts conversion and the Rust
-Clone, PartialEq and Debug surface. A typed Turn loan must enumerate
-TimeWrite entries, return is_live for an id and apply ordered text and
-visibility and reservation changes with CoreFault replies. A Names loan must report role
-presence and apply show and hide effects in the same sequence.
-The current handles do not expose those operations to the K owner.
+The two adapter templates retain the session installer's replacement
+points and the original clock_abi import. In the combined graph
+expose cp_clocks_paged with the existing clock exports. The local
+bindings/live.lsrk handles only the standalone ABI. Keep the shared
+presentation functions and cp_timer_boot_error in the session ABI.
 
-CpLiveImage stores one contiguous key. Call clocks/oracle/pages.py
-install_pages(root) immediately after install_snapshot(root) to retain
-keys beyond a single loan in the combined overlay. It adds a vector of
-immutable K handles for strings totaling at least 65,536 bytes. Each
-page stores at most 65,536 bytes after its empty locale delimiter. This
-keeps the previous key distinct from the public context replaced by
-set_host_facts before settlement. K retains at most 704 bytes of old
-suffix for the slash-prefix test. A native paged key handle in CpLiveImage
-would remove the extra host handle list. The generated owner limits
-each individual loan to i32::MAX. The turn still controls acceptance.
+The standalone clock build now imports CpTimeContext and the context
+and presentation functions from the lead. It uses install_snapshot
+with session_abi enabled, followed by install_session_pages. One
+CpLiveStore bank owns the compact head and all continuation pages.
+Ops 5 and 7 seal the pages and head, and op 6 lends a page. A page
+can end within a UTF-8 scalar. The older local pages installer is gone.
+
+The compact comparison calls cp_context_open on both keys and
+cp_context_changed on their independent splits. For large fields we
+lend the locale and zone separately to cp_session_time_stage in
+65,536-byte pieces. The current session live_bridge.rs sends each
+whole string through a single u32 slice. Use this same chunking in
+the combined PartialEq path to support fields exceeding u32::MAX.
+
+CpTimeContext holds number bits and offsets. It lacks an owning public
+string representation and the Clone and Debug operations required by
+the exposed Rust carrier. The presentation cursor now checks both
+providers, slot generation, spans and failures. Actual Turn and Names
+loans still need core to enumerate typed writes, return liveness,
+apply text, reservation and presence changes, query roles and change
+visibility. The host also applies the crate's overflow policy.
 
 The timer overlay now uses CpTimerStore, CpTimerEdit and CpTimerWords.
 It calls site 4 of cp_run_resolve through cp_session_run and uses
 cp_session_image and cp_session_image_candidate for values and reads.
-Please include cp_clocks_boot_error in the session exports. The direct
+The group imports cp_timer_boot_error with the lead's evaluator()
+blocks. The installed adapter uses the same timer_wire.rs and
+install_table with session_abi enabled. It never uses Rust Debug to
+spell a diagnostic. In the combined installer, cap doubling at
+u32::MAX before the final retry as the standalone group now does.
+A message beyond the binding limit would need a paged writer. The direct
 lookup in this standalone overlay is for unsorted pending pairs. The
 full session can keep its existing action owner for that lookup.
 
 To relinquish the gate and key program vectors, the timer consumer
 needs a typed step-table handle from lower, evaluation against an
 Image loan including questions, and a tagged return with a Value or
-Trap payload. A K ActionError diagnostic writer needs the full variant
-and nested Trap data for Debug spelling. The current dispatcher yields
-a callback loan. It carries neither the program nor diagnostic data.
+Trap payload. The shared CpStepSpan stores numeric instructions.
+core-eval Step also holds a linked native Frame callback. Passing a K
+function as a parameter cannot invoke this Rust pointer or borrow its
+Frame. The current dispatcher supplies a callback loan. The new
+timer wire and core-eval writer cover the full nested diagnostic.
 The external Scope trait still requires a mutable BTreeSet read loan.
 The timer projection exposes armed and next_ms to Rust hooks. The
 standalone Rust session still invokes actions and lends change_key.
@@ -76,8 +90,11 @@ The largest request is the retained prefix plus 65,536 new slots.
 Start a zeroed three-word cp_clocks_prune cursor and answer each status 1 with is_live
 for the slot in word 2. Call cp_live_times_stage_context with the old and new four-word
 metadata and exact locale/zone byte slices from cp_time_context.
-Use checked=true for checked arithmetic. Status 3 signals day overflow
-and 4 signals signed negation overflow. The low-level cp_live_times_stage
+Use checked=true to detect arithmetic faults. The wrapped candidate
+is complete on status 3 (day addition) or 4 (signed negation). Apply
+the first fault with host_overflow before consuming any effects.
+The Rust operation follows overflow-checks independently
+of debug assertions. The low-level cp_live_times_stage
 still takes an explicit reset flag for release calls without context keys.
 Read has_text only on published snapshots. The write index occupies
 offsets 48 through 63 of each 320-byte slot until publication. Display
@@ -100,6 +117,6 @@ until the upstream census passes.
 ### Coverage after adoption
 
 Both group rows remain partial at rung 2. Rust still provides the
-carrier traits, external calls and diagnostic detail described in coverage.csv. K owns
+public string ownership, Clone, Debug and typed external calls in coverage.csv. K owns
 display change detection and all slot ordering. The parent should use
 these group rows once, with the original physical lengths 558 and 515.

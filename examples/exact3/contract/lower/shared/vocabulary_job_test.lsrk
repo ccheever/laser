@@ -1,0 +1,60 @@
+from "types.lsrk" import ClProfile
+from "vocabulary_job.lsrk" import ClEditorJob, cl_editor_begin, cl_editor_reply, cl_render_vocabulary
+
+// The unchanged Cargo build script wrote 7734 bytes for this tags.rs
+// and the pinned schema, SHA256 bf51587a48a0fdec6dfa91dc98762f8de03ff3cd367ad192d29e40e1ac043134.
+pub fn test_cl_rule_render() -> bool:
+  facets fuel
+  let src=b"fn tag(x){match x{\"view\"|\"foo\"=>1,_=>2}} fn attr(x){match x{\"c\"=>1}} fn renamed(x){match x{_=>0}} fn html_tag(x){match x{\"div\"=>true}}"
+  var scan: FixedArray[u8,9]=fixed_new()
+  var dst: FixedArray[u8,7734]=fixed_new()
+  if cl_render_vocabulary(src: b"", edit scan: scan.as_mut_slice(), edit dst: dst.as_mut_slice())!=0x100000005: return false
+  if cl_render_vocabulary(src:, edit scan: scan.as_mut_slice().take_mut(8), edit dst: dst.as_mut_slice())!=0x100000002: return false
+  if cl_render_vocabulary(src:, edit scan: scan.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(7733))!=4294967295: return false
+  if cl_render_vocabulary(src:, edit scan: scan.as_mut_slice(), edit dst: dst.as_mut_slice())!=7734: return false
+  var hash: u64=0
+  for i in 0..<7734:
+    hash=(hash*257+as_u64(dst[i]))&4294967295
+  return hash==1271610185
+
+pub fn test_cl_editor_success() -> bool:
+  facets fuel
+  let none: u32=4294967295
+  var messages: FixedArray[u32,1]=fixed_new()
+  let empty=messages.as_slice().take(0)
+  var diagnostics: Arena[u32]=arena_new(0)
+  var job=cl_editor_begin(generation: 17, source: 4, root: 6)
+  if job.stage!=0 or job.profile.tag!=0 or job.profile.payload!=0 or job.root!=6: return false
+  if job.file!=none or job.analysis!=none or job.checked!=none or job.first!=none or job.count!=0: return false
+  for i in 0..<4:
+    if cl_editor_reply(edit job:, generation: 18, source: 4, stage: i, handle: 1, messages: empty, edit diagnostics:): return false
+    if cl_editor_reply(edit job:, generation: 17, source: 5, stage: i, handle: 1, messages: empty, edit diagnostics:): return false
+    if cl_editor_reply(edit job:, generation: 17, source: 4, stage: i+1, handle: 1, messages: empty, edit diagnostics:): return false
+    if cl_editor_reply(edit job:, generation: 17, source: 4, stage: i, handle: none, messages: empty, edit diagnostics:): return false
+    if not cl_editor_reply(edit job:, generation: 17, source: 4, stage: i, handle: i+11, messages: empty, edit diagnostics:): return false
+    if job.stage!=i+1: return false
+  if job.file!=11 or job.checked!=12 or job.analysis!=13 or diagnostics.len!=0: return false
+  return not cl_editor_reply(edit job:, generation: 17, source: 4, stage: 4, handle: 15, messages: empty, edit diagnostics:)
+
+pub fn test_cl_editor_errors() -> bool:
+  facets fuel
+  let none: u32=4294967295
+  var messages: FixedArray[u32,2]=fixed_new()
+  var diagnostics: Arena[u32]=arena_new(0)
+  for i in 0..<4:
+    var job=cl_editor_begin(generation: 3, source: 1, root: none)
+    for j in 0..<3:
+      if j>=i: break
+      if not cl_editor_reply(edit job:, generation: 3, source: 1, stage: j, handle: j, messages: messages.as_slice().take(0), edit diagnostics:): return false
+    messages[0]=i+1
+    messages[1]=none
+    if cl_editor_reply(edit job:, generation: 3, source: 1, stage: i, handle: 2, messages: messages.as_slice().take(1), edit diagnostics:): return false
+    if cl_editor_reply(edit job:, generation: 3, source: 1, stage: i, handle: none, messages: messages.as_slice(), edit diagnostics:): return false
+    if diagnostics.len!=i or job.stage!=i: return false
+    messages[1]=8
+    var n: u32=1
+    if i==3: n=2
+    else if cl_editor_reply(edit job:, generation: 3, source: 1, stage: i, handle: none, messages: messages.as_slice(), edit diagnostics:): return false
+    if not cl_editor_reply(edit job:, generation: 3, source: 1, stage: i, handle: none, messages: messages.as_slice().take(n), edit diagnostics:): return false
+    if job.stage!=5 or job.first!=i or job.count!=n or diagnostics.len!=i+n or diagnostics.at(i)!=i+1: return false
+  return diagnostics.at(4)==8

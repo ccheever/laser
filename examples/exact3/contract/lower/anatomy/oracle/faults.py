@@ -1,6 +1,7 @@
 """One fault per test family. Require each family to reject its own fault."""
 import re
 faults={
+    'membership':('if package==CL_NONE: continue','if package!=CL_NONE: continue'),
     'uses':('if rows.at(cursor).kind==1 and data[7*cursor+2]==name','if rows.at(cursor).kind==0 and data[7*cursor+2]==name'),
     'placement':('if kind==1: return 3\n  if kind==2: return 2','if kind==1: return 0\n  if kind==2: return 2'),
     'elements':('if rows.at(cursor).kind!=0: continue','if rows.at(cursor).kind==0: continue'),

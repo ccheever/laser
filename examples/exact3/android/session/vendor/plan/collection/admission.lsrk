@@ -5,6 +5,33 @@ fn plan_collection_opened(d: PlanDeclaration, source: Slice[u8]) -> PlanCollecti
 	let order=plan_declaration_projected_order(d:, data: source)
 	return PlanCollectionPlan(declaration: d, account: PLAN_NONE, projected: as_u32(order), descending: (order>>32)==1, paging: PLAN_NONE, classification: 0)
 
+// plan_collection_opened(d, source), written into opened a field at a
+// time. A whole-record copy from the parameter d into opened is one C
+// copy between two pointers that C cannot prove distinct, and clang
+// lowers it to memmove, which a wasm32 module cannot link (BLOCKERS.md).
+fn plan_collection_open(d: PlanDeclaration, source: Slice[u8], edit opened: PlanCollectionPlan) -> bool:
+	facets no_gc
+	let order=plan_declaration_projected_order(d:, data: source)
+	opened.declaration.name=d.name
+	opened.declaration.shape=d.shape
+	opened.declaration.key=d.key
+	opened.declaration.authority=d.authority
+	opened.declaration.order=d.order
+	opened.declaration.region=d.region
+	opened.declaration.pitch=d.pitch
+	opened.declaration.pending=d.pending
+	opened.declaration.current=d.current
+	opened.declaration.failure=d.failure
+	opened.declaration.sites=d.sites
+	opened.declaration.entities=d.entities
+	opened.declaration.served=d.served
+	opened.account=PLAN_NONE
+	opened.projected=as_u32(order)
+	opened.descending=(order>>32)==1
+	opened.paging=PLAN_NONE
+	opened.classification=0
+	return true
+
 fn plan_collection_plan_declaration(p: PlanCollectionPlan) -> PlanDeclaration:
 	facets no_gc
 	return p.declaration

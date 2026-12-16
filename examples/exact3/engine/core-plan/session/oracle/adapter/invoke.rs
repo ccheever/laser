@@ -38,7 +38,7 @@ impl<const DATA: bool, const SELECT: u32> Session<DATA, SELECT> {
                         #[cfg(not(exact_core_no_std))]
                         let result = port::dispatch_action(plan, state, id, params, &mut scope, &mut extras);
                         #[cfg(exact_core_no_std)]
-                        let result = eval(state.run, &state.actions[id.0 as usize], plan, &mut scope)
+                        let result = eval(state.run, &state.action_body(id), plan, &mut scope)
                             .map(drop).map_err(ActionError::Trap);
                         refusal = result.err();
                     }

@@ -23,13 +23,11 @@ def patch(dst):
     a=s.index('#[derive(Default)]\nstruct IdentifierRows')
     b=s.index('impl Frame {',a)
     s=s[:a]+Path('oracle/adapter/names.rs').read_text()+s[b:]
-    a=s.index('let since = previous')
-    b=s.index('self.documents.insert(',a)
-    s=s[:a]+'''let since=previous.and_then(|frame|frame.readers.documents.get(&node))
-                    .map_or(self.revision,|doc| crate::k::ai_reader_since(
-                        doc.generation==target.generation,doc.number==number,doc.source==source,
-                        doc.since,self.revision).unwrap());
-                '''+s[b:]
+    from .readers import project
+    s=project(s)
+    placement='BTreeMap<u32, exact_apple_session::ListPlacement>'
+    assert s.count(placement)==1
+    s=s.replace(placement,'InputHandles<exact_apple_session::ListPlacement>')
     a=s.index('self.recovery = if revision.header.whole')
     b=s.index('let mut names =',a)
     s=s[:a]+'''self.recovery=match crate::k::ai_recovery(0,(revision.header.whole!=0) as u32,0).unwrap(){
