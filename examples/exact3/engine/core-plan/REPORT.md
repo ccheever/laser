@@ -1376,3 +1376,22 @@ registration and replacing its result separately both caused
 state/list/work_tests.rs:554 boot assertion. The seam is adopted
 across 4,649 overlapping lines. All four callers still have other
 work. The wider package run is pending.
+
+### Mounted packages and timer refusal checks
+
+The full mounted-region overlay matched all stock outcomes. Core-plan
+passed 457 with the sole census failure, exit 101. Its census bytes
+match stock (SHA-256 7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904).
+Core-cost passed 25, ignored 6 and failed 0. First revision held
+154,379 bytes for one row, 81,683,068 for 10,000 and 8,153 per added row.
+
+The timer table sweep rejected 376/406 initially. Three timeouts
+and three survivors failed on focused retries. A bounded two-slot
+table exposed rollback and carry offsets before malformed data
+could stall replay. A 14-byte key catches rounding for each of the
+three divisors, and resetting an existing table catches the
+zero-count contract. A private overflow loan catches a false success.
+The other 24 changes are explained in mutation-survivors.tsv,
+including the difference in work if the early capacity guard is
+removed. The final direct suite passed 7/7 native and wasm32 and
+all eight wasm contract calls.

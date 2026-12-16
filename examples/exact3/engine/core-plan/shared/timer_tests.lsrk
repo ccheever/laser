@@ -13,6 +13,18 @@ from "timer_table.lsrk" import cp_timer_seal
 from "timer_table.lsrk" import cp_timer_publish
 from "timer_table.lsrk" import cp_timer_discard
 
+pub fn test_cp_timer_rollback_width() -> bool:
+	facets no_gc, fuel
+	var rows: Arena[u64]=arena_new(288)
+	if not cp_timer_open(edit rows:, count: 2): return false
+	if cp_timer_reset(edit rows:, count: 5) or rows.len!=20: return false
+	let word=CpTimerWords(armed: 1, tag: 0, payload: 0, deadline: 9, base: 6, beat: 3, rearmed: 1)
+	let u=CpTimerEdit(index: 1, slot: word)
+	if not cp_timer_adjust(edit rows:, update: u): return false
+	if not cp_timer_begin(edit rows:) or rows.len!=36: return false
+	if cp_timer_seal(edit rows:)!=0: return false
+	return rows.at(28)==1 and rows.at(31)==9 and rows.at(34)==1
+
 pub fn test_cp_timer_transaction() -> bool:
 	facets no_gc, fuel
 	var rows: Arena[u64]=arena_new(0)
@@ -153,7 +165,7 @@ pub fn test_cp_timer_identity() -> bool:
 	u.index=1
 	u.slot.tag=1
 	u.slot.payload=0
-	if not cp_timer_stage(edit rows:, update: u, key: b"123456789012345"): return false
+	if not cp_timer_stage(edit rows:, update: u, key: b"12345678901234"): return false
 	if cp_timer_seal(edit rows:)!=2 or not cp_timer_publish(edit rows:, changes: 2): return false
 	if rows.len!=22 or rows.at(1)!=22: return false
 	u=CpTimerEdit(index: 0, slot: word)
@@ -164,7 +176,7 @@ pub fn test_cp_timer_identity() -> bool:
 	if not cp_timer_publish(edit rows:, changes: 0) or rows.len!=22: return false
 	var view: FixedArray[u64,10]=fixed_new()
 	if cp_timer_read(rows:, index: 1, edit dst: view.as_mut_slice())!=0: return false
-	if view[7]!=15 or view[9]!=0x35343332313039: return false
+	if view[7]!=14 or view[9]!=0x343332313039: return false
 	if cp_timer_read(rows:, index: 0, edit dst: view.as_mut_slice())!=0: return false
 	return view[1]==2 and view[2]==43 and view[3]==47
 
@@ -175,7 +187,8 @@ pub fn cp_timer_contract(op, count: u32) -> u32:
 	if op==0:
 		if cp_timer_open(edit rows:, count:): return rows.len
 		return 0
-	if op==1:
+	if op==3 and not cp_timer_open(edit rows:, count: 1): return 0
+	if op==1 or op==3:
 		if cp_timer_reset(edit rows:, count:): return rows.len
 		return 0
 	return cp_timer_read(rows:, index: 0, edit dst: view.as_mut_slice().take_mut(count))

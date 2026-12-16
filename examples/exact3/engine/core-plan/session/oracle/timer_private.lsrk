@@ -1,6 +1,10 @@
 pub fn test_cp_timer_protocol() -> bool:
 	facets no_gc, fuel
 	if not cp_test_timer_mounted(): return false
+	var limit: Arena[u64]=arena_new(160)
+	if not limit.push(42): return false
+	if cp_timer_grow(edit rows: limit, width: 0xffffffff): return false
+	if limit.len!=1 or limit.at(0)!=42: return false
 	var rows: Arena[u64]=arena_new(0)
 	var msg: FixedArray[u64,10]=fixed_new()
 	var args: FixedArray[u64,8]=fixed_new()
