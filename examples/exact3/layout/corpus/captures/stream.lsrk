@@ -1,0 +1,109 @@
+// One UTF-8 field can exceed a slice. Borrow arbitrary byte windows
+// (including a split scalar) and keep absolute positions as u64.
+// q = offset, phase, channel, detail start, sign/digits, magnitude,
+//     arity, rectangles seen, flags, detail end.
+// values holds the ten box numbers and the current four rectangle values.
+// Events are five i32s each, channel followed by a rectangle.
+fn lcc_digit(c: u8, edit q: Slice[u64]) -> bool:
+	if q[4]==0 and (c==43 or c==45):
+		q[4]=1
+		if c==45: q[4]=2
+		return true
+	if c<48 or c>57: return false
+	if q[4]==0 or q[4]==1: q[4]=3
+	if q[4]==2: q[4]=4
+	let v=q[5]*10+as_u64(c-48)
+	if v>2147483648 or (v==2147483648 and q[4]==3): return false
+	q[5]=v
+	return true
+
+fn lcc_finish_number(edit q: Slice[u64], edit values: Slice[i32]) -> bool:
+	if q[4]<3: return false
+	var v=as_i32(q[5])
+	if q[4]==4: v=0-%v
+	let i=as_u32(q[6])
+	if q[1]==0 and i<10: values[i]=v
+	if q[1]==3 and i<4: values[10+i]=v
+	if i<11: q[6]+=1
+	q[4]=0
+	q[5]=0
+	return true
+
+fn lcc_finish_box(q: Slice[u64], values: Slice[i32]) -> i64:
+	if q[6]<6: return -4
+	if values[2]<0 or values[3]<0 or values[4]<0 or values[5]<0: return -5
+	if q[6]==6: return 1
+	if q[6]!=10 or values[8]<0 or values[9]<0: return -6
+	return 3
+
+@export_abi
+pub fn lc_captures_piece(s: Slice[u8], last: bool, edit q: Slice[u64], edit values: Slice[i32], edit events: Slice[i32]) -> i64:
+	facets fuel
+	if q.len<10 or values.len<14: return -1
+	if q[1]>4 or q[2]>2 or q[4]>4 or q[5]>2147483648 or q[6]>11 or q[7]>2 or q[8]>31: return -2
+	if as_u64(s.len)>18446744073709551615-q[0]: return -2
+	var i: u32=0
+	var used: u32=0
+	while true:
+		let end=i==s.len
+		if end and not last: return as_i64(used)
+		var c: u8=59
+		if not end: c=s[i]
+		let phase=q[1]
+		if phase==0 and end and q[0]==1 and q[4]==2:
+			q[1]=5
+			return 0
+		if c==59 and phase!=0 and phase!=3:
+			q[9]=q[0]
+			return -8
+		if phase==1:
+			q[1]=4
+			if c==116 and (q[8]&12)==0:
+				q[1]=2
+				q[2]=0
+			if c==105 and (q[8]&24)==0:
+				q[1]=2
+				q[2]=1
+			if c==99 and (q[8]&24)==0:
+				q[1]=2
+				q[2]=2
+		if phase==2:
+			q[1]=4
+			if c==61:
+				q[1]=3
+				q[8]=q[8]|(4<<as_u32(q[2]))
+				q[3]=q[0]+1
+		if phase==0 or phase==3:
+			let empty=phase==3 and c==59 and q[7]==0 and q[3]==q[0]
+			let slash=phase==3 and c==47
+			if c==44 or c==59 or slash:
+				if not empty and not lcc_finish_number(edit q:, edit values:): return -3
+				if c!=44:
+					if phase==0:
+						let flags=lcc_finish_box(q:, values:)
+						if flags<0: return flags
+						q[8]=as_u64(flags)
+					else:
+						if not empty:
+							if q[6]!=4 or values[12]<0 or values[13]<0:
+								q[9]=q[0]
+								return -7
+							if events.len-used<5: return -1
+							events[used]=as_i32(q[2])
+							for j in 0..<4: events[used+1+j]=values[10+j]
+							used+=5
+							if q[7]<2: q[7]+=1
+						if not slash and q[2]==2 and q[7]<2: return -9
+					q[6]=0
+					if end:
+						q[1]=5
+						return as_i64(used)
+					q[3]=q[0]+1
+					if not slash:
+						q[1]=1
+						q[7]=0
+			else:
+				if not lcc_digit(c:, edit q:): return -3
+		q[0]+=1
+		i+=1
+	return -2

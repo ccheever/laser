@@ -19,3 +19,4 @@ batches.lsrk
 transfer.lsrk
 flow.lsrk
 admission.lsrk
+stream.lsrk

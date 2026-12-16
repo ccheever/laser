@@ -1,4 +1,5 @@
 use std::fs;
+use std::os::unix::ffi::OsStrExt;
 use std::path::Path;
 
 pub fn reply(state: &mut [u64; 6], status: u32) -> u32 {
@@ -33,13 +34,11 @@ fn read_files(corpus: Corpus) -> Result<[Vec<u8>; 2], String> {
 pub fn atomic_write(path: &Path, contents: &str) -> Result<(), String> {
     let mut state = [0; 6];
     let mut temp = vec![0; path.as_os_str().len() + 16];
-    let n = k::lc_captures_temporary(
-        path.to_str().ok_or("invalid path")?.as_bytes(),
-        std::process::id(),
-        &mut temp,
-    )
-    .unwrap();
-    let temp = Path::new(std::str::from_utf8(&temp[..usize::try_from(n).unwrap()]).unwrap());
+    let n = k::lc_captures_temporary(path.as_os_str().as_bytes(), std::process::id(), &mut temp)
+        .unwrap();
+    let temp = Path::new(std::ffi::OsStr::from_bytes(
+        &temp[..usize::try_from(n).unwrap()],
+    ));
     let mut op =
         k::lc_captures_atomic_write(1, contents.len().try_into().unwrap(), &mut state).unwrap();
     let mut error = None;

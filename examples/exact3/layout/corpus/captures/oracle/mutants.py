@@ -26,6 +26,7 @@ def prune(code,tests,select):
 def relevant(module,name,body):
     keys={
         'admission':['test_lc_admission_'],
+        'stream':['test_lc_stream_'],
         'flow':['test_lc_flow_'],
         'transfer':['test_lc_transfer_', 'lcc_check_rows_commit'],
         'browser':['lcc_check(s:', 'bad_json','lcc_check_reply'],

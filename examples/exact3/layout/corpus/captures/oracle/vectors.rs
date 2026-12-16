@@ -52,6 +52,91 @@ fn main() {
             json!(["reply", s, format!("invalid browser response: {error}")])
         );
     }
+    audit_cases();
+}
+
+fn audit_cases() {
+    // Append to keep the original witness indices stable.
+    for s in ["0,0,0,0,0,-2147483648", "0,0,0,0,0,0", "0,0,0,0,0,-1"] {
+        row(s, false);
+    }
+    for value in [
+        "hour ",
+        "hourx",
+        "hours",
+        "hou",
+        "HOUR",
+        "+0",
+        "-0",
+        "00",
+        "1_000",
+        "٣",
+        "+18446744073709551615",
+        "000000000000000000000000000000000001",
+        "0x10",
+        "\t5",
+        "99999999999999999999999",
+    ] {
+        let v = value.parse::<u64>();
+        println!(
+            "{}",
+            json!(["rotation", value, v.is_ok(), v.unwrap_or_default()])
+        );
+    }
+    for (prefix, count) in [("0,0,0,0,0,0;t=", 1500), ("1,2,3,4,5,6,-1,-2,7,8;c=", 1200)] {
+        let input = format!("{prefix}{}", vec!["0,0,1,1"; count].join("/"));
+        assert!(parse_frames(7, std::iter::once(input.as_str())).is_ok());
+        row(&input, false);
+    }
+    for idx in 0..10 {
+        for value in ["2147483647", "-2147483648"] {
+            let mut fields = ["0"; 10];
+            fields[idx] = value;
+            row(&fields.join(","), false);
+        }
+    }
+    for field in [
+        "-0",
+        "+0",
+        "0000000000000000000001",
+        "-0000000002147483648",
+        "99999999999",
+    ] {
+        row(&format!("{field},0,0,0,0,0"), false);
+    }
+    for tail in [
+        ",0,0,0",
+        ",0,0,0,0",
+        ",0,0,0,0,0",
+        ",-1,-2,3,4",
+        ";c=0,0,1,1/0,0,1,1;t=",
+        ";t=;i=",
+        ";i=;t=",
+        ";c=0,0,1,1/0,0,1,1;c=",
+        ";i=;i=",
+        ";;",
+        ";t=;",
+        ";t",
+        ";T=",
+        ";té=",
+        ";x",
+    ] {
+        row(&format!("0,0,0,0,0,0{tail}"), false);
+    }
+    for s in ["--", " -", "-\t", "0,0,-1,0,0,0;x=", "a,0,0,0,0;"] {
+        row(s, false);
+    }
+    for s in [
+        "A".repeat(32),
+        "0".repeat(33),
+        "0".repeat(31),
+        "g".repeat(32),
+        "é".repeat(16),
+        format!("{}\0", "0".repeat(31)),
+        String::new(),
+    ] {
+        println!("{}", json!(["valid", s, is_digest(&s)]));
+    }
 }
 fn vectors() {
     protocol();

@@ -23,9 +23,14 @@ def joined():
     report=dict(sources=len(unique),sha256=hashlib.sha256(source.read_bytes()).hexdigest(),
                 compiler_pin=os.environ['K_PIN'],exact3_pin=os.environ['EXACT3_PIN'],
                 native=native(source),wasm=wasm(source))
-    log=run('node','captures/oracle/store-wasm.cjs',source.with_suffix('.wasm'))
-    report['rows']=int(log.split()[-1])
-    assert report['rows']==19000
+    report.update(exercise(source))
     report['commands']=COMMANDS
     print(report)
     Path('captures/oracle/portable.json').write_text(json.dumps(report,indent=2)+'\n')
+
+
+def exercise(source):
+    log=run('node','captures/oracle/store-wasm.cjs',source.with_suffix('.wasm'))
+    issued,rows=map(int,log.split()[-2:])
+    assert issued==14 and rows==19000
+    return dict(rows=rows,issued=issued)

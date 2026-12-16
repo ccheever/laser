@@ -88,12 +88,17 @@ pub fn lc_captures_reply(edit state: Slice[u64], job, sequence: u64, status: u32
 @export_abi
 pub fn lc_captures_temporary(path: Slice[u8], pid: u32, edit dst: Slice[u8]) -> i64:
 	facets fuel
-	if base_validate(path)!=as_u64(path.len): return -2
+	// Unix file names are bytes. Path::file_name skips trailing "."
+	// components but leaves a final ".." without a file name.
 	var end=path.len
-	while end>0 and path[end-1]==47: end-=1
 	var start=end
-	while start>0 and path[start-1]!=47: start-=1
-	if start==end or (end-start==1 and path[start]==46) or (end-start==2 and path.eq_at(start,b"..")):
+	while true:
+		while end>0 and path[end-1]==47: end-=1
+		start=end
+		while start>0 and path[start-1]!=47: start-=1
+		if end-start!=1 or path[start]!=46: break
+		end=start
+	if start==end or (end-start==2 and path.eq_at(start,b"..")):
 		return lc_ranges_copy(s: path, edit dst:)
 	var cut=end
 	for i in start+1..<end:

@@ -142,11 +142,14 @@ fn messages() -> [usize; 6] {
         );
         totals[2 + actual.is_ok() as usize] += 1;
         let number = draw() as u64;
-        let value = match i % 5 {
+        let value = match i % 8 {
             0 => format!("+{number}"),
             1 => format!("{number}0"),
             2 => format!("-{number}"),
             3 => format!("{number} "),
+            4 => format!("hour{number}"),
+            5 => "hour ".into(),
+            6 => "hourx".into(),
             _ => number.to_string(),
         };
         let mut dst = [0];
