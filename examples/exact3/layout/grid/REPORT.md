@@ -95,6 +95,16 @@ Each JSON test command must report every requested entry as complete.
 The [validator](oracle/test_entries.py) rejected all 26 altered
 reports, including timeouts, entry errors and inconsistent counts.
 
+A fresh seam run verified that the installed names, tracks and sizing
+bodies match the published adapters, allowing for binding paths and
+the original names tests. It reproduced 65 grid and 192 enabled block
+passes and 2,396 support rows. All 466 group files retained their
+contents and modification times. The only difference in the capture
+was the command reading K_PIN directly. Both pin variables gave the
+same compiler. In scratch the [audit](oracle/audit.py) rejected six
+edits to the supplemental captures, including a false arithmetic pass
+and a missing named-line control.
+
 In the first Update 7 run the root harvester stopped with
 `error[E0463]: can't find crate for exact_layout_grid`. The concurrent
 sizing benchmark disabled LTO and replaced a library in the shared
@@ -155,6 +165,11 @@ on 4,096 trees including 459 refusals.
 
 ### Native integration and fault sampling
 
+* The [named-line check](oracle/name-controls.json) compared all 13
+  public functions with Rust. All responded to a changed K reply or
+  a withheld write. All 13 separate builds that discarded the result
+  and returned the Rust answer were rejected. The arithmetic comparison
+  reproduced its findings byte for byte on a second run.
 * All 65 grid tests passed, including normally ignored cases. Block
   passed 192 enabled tests with 21 ignored. The adapter reproduced
   2,396 support calls, 56 pool cases and 35 release traces.

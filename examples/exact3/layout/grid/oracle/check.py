@@ -168,6 +168,9 @@ def targets(rows):
 def integration(abi):
     from integration import overlay
     dst=overlay(rust,abi,work)
+    original=(rust/'layout/grid/src/named_lines.rs').read_text()
+    names=Path('oracle/adapter/named_lines.rs').read_text()
+    assert (dst/'layout/grid/src/named_lines.rs').read_text()==names+'\n'+original[original.index('#[cfg(test)]'):]
     info={"bypassed":["layout/grid/src/named_lines.rs"]}
     if (abi/'geo.rs').exists():
         info["bypassed"].append("layout/grid/src/style.rs")
@@ -195,7 +198,15 @@ def integration(abi):
         row,=[r for r in groups.coverage_rows() if r['rust_path']=='layout/grid/src/sizing.rs']
         if row['status']=='partial':
             info['partial'][row['rust_path']]=[row['notes']]
-        assert 'check_products(0, cfg!(debug_assertions))' in (dst/row['rust_path']).read_text()
+        # The arithmetic comparison describes these exact published bodies.
+        tracks='\n'.join(Path('tracks/oracle',f).read_text() for f in ('format.rs','adapter/tracks.rs'))
+        assert (dst/'layout/grid/src/tracks.rs').read_text()==tracks.replace(
+            'use gd_tracks::{ffi as k, session::host::Session};',
+            'use gd_native::{tracks::ffi as k, session::host::Session};')
+        sizing=Path('sizing/oracle/adapter/sizing.rs').read_text()
+        assert (dst/row['rust_path']).read_text()==sizing.replace(
+            'use gd_sizing::host::Session;', 'use gd_native::sizing::host::Session;')
+        assert 'check_products(0, cfg!(debug_assertions))' in sizing
     if (abi/'lanes.rs').exists():
         assert (abi/'waterfall.rs').exists()
         info['bypassed'].append('layout/grid/src/lanes.rs')
@@ -306,6 +317,10 @@ def main():
         env=dict(os.environ,CARGO_TARGET_DIR=str(work/'cargo-sizing'))
         subprocess.run(['bash','./check.sh','bench'],cwd=stage,env=env,check=True)
         return
+    if sys.argv[1:] == ["name-controls"]:
+        import name_controls
+        name_controls.verify(run, rust, work, build(), harness(), evidence)
+        return
     if sys.argv[1:] == ["arithmetic"]:
         import arithmetic
         arithmetic.compare(run, laser, rust, work, evidence)
@@ -314,7 +329,7 @@ def main():
         provider_checks()
         return
     if sys.argv[1:] not in ([],["bench"],["joined-bench"],["profile"],["matrix"],["handoffs"],["build"],["stress"],["seams"]):
-        raise SystemExit("Usage: ./check.sh [build|bench|sizing-bench|joined-bench|profile|matrix|handoffs|stress|providers|arithmetic|seams|audit]")
+        raise SystemExit("Usage: ./check.sh [build|bench|sizing-bench|joined-bench|profile|matrix|handoffs|stress|providers|name-controls|arithmetic|seams|audit]")
     import seams
     abi=build()
     if sys.argv[1:] in ([],["build"],["seams"]):

@@ -2235,3 +2235,28 @@ boolean argument suffices. Changing the record layout or introducing
 a language primitive would leave the timing of the state writes
 unaddressed. These high-weight cases exercise the arithmetic contract.
 They do not estimate the frequency of panics in an ordinary layout.
+
+## Public named-line responses
+
+[observed] The [adapter](oracle/adapter/named_lines.rs) and the pinned
+Rust source each define 13 public functions. The [probe](oracle/name_controls.rs)
+constructs fresh receivers before the comparison. It checks the scalar
+reply, returned owner or post-call state against the stock implementation.
+For each entry it repeats the call while the generated session binding
+withholds a write or changes a K reply. All 13 observations changed.
+Each check also requires a visit to the selected binding.
+
+[observed] In a separate build for each entry the [control](oracle/name_controls.py)
+lets the adapter run and substitutes the answer from unmodified Rust.
+Only these seeded builds can carry an extra Rust owner for formatting
+an opaque return value. The first attempt at the setter also changed
+with_explicit_tracks, which calls the setter. Its failure named the
+outer operation and was excluded. Scoping the substitution to the
+current public call produced [13 specific refusals](oracle/name-controls.json).
+The tests require the exact entry in the assertion diagnostic. Compiler
+errors, traps and missing calls do not earn credit for that diagnostic.
+
+[inferred] The response must depend on K even when a real K invocation
+can be counted. One witness per function demonstrates that dependency
+on the selected path. The replay and stock tests still supply broader
+inputs and the owner checks still cover retirement and poisoned drafts.

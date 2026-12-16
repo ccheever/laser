@@ -35,17 +35,23 @@ def owners(run, laser, work, evidence):
     return abi, proposed
 
 
-def drivers(src, evidence):
+def inputs():
     sizing = Path('sizing/oracle')
-    shutil.copyfile(sizing / 'lend.rs', src / 'lend.rs')
-    sweep = (sizing / 'sweep.rs').read_text() + '\n' + Path('oracle/arithmetic.rs').read_text()
-    (src / 'sweep.rs').write_text(sweep)
-    (src / 'driver.rs').write_text((src / 'lib.rs').read_text() +
-        '\nmod candidate; mod adapter_track; mod lend; mod sweep; fn main() { sweep::probe_modes(); }\n')
     lend = runpy.run_path(str(sizing / 'lend.py'))['adapter']
     stock = lend((sizing / 'adapter/sizing.rs').read_text())
     tracks = Path('tracks/oracle/adapter/tracks.rs').read_text().split('pub(crate) fn add_fr_weight')[0]
-    evidence['drivers_sha256'] = dict(sweep=digest(sweep), sizing=digest(stock), tracks=digest(tracks))
+    sweep = (sizing / 'sweep.rs').read_text() + '\n' + Path('oracle/arithmetic.rs').read_text()
+    return dict(sweep=sweep, sizing=stock, tracks=tracks)
+
+
+def drivers(src, evidence):
+    files = inputs()
+    evidence['drivers_sha256'] = {name: digest(text) for name, text in files.items()}
+    stock, tracks = files['sizing'], files['tracks']
+    shutil.copyfile('sizing/oracle/lend.rs', src / 'lend.rs')
+    (src / 'sweep.rs').write_text(files['sweep'])
+    (src / 'driver.rs').write_text((src / 'lib.rs').read_text() +
+        '\nmod candidate; mod adapter_track; mod lend; mod sweep; fn main() { sweep::probe_modes(); }\n')
 
     # The driver controls both rustc options independently. Preserve the
     # debug-specific Budget ABI. Change only the arithmetic mode and readback.
@@ -77,15 +83,25 @@ def results(output, checked):
     for line in output.splitlines():
         key, value = line.split(' ', 1)
         data[key] = int(value) if value.isdigit() else value
+    data['matches'] = matches(data, checked)
+    return data
+
+
+def matches(data, checked):
     assert data['cases'] == 4096 and data['rust_panics'] == (2295 if checked else 0)
-    matches = True
+    replies = data['reply_mismatches']
+    states = data['state_mismatches_on_equal_reply']
+    assert 0 <= data['k_panics'] <= data['cases']
+    assert abs(data['rust_panics'] - data['k_panics']) <= replies <= data['cases']
+    assert 0 <= states <= data['cases'] - replies
+    assert ('first_reply' in data) == (replies != 0)
+    assert ('first_state' in data) == (states != 0)
+    direct = True
     for key, wrapping in [('share', 'Some(-2)'), ('edge', 'Some(None)')]:
         actual, other = data[key].split()
         assert actual == ('None' if checked else wrapping)
-        matches &= actual == other
-    data['matches'] = (matches
-                       and data['reply_mismatches'] == data['state_mismatches_on_equal_reply'] == 0)
-    return data
+        direct &= actual == other
+    return direct and replies == states == 0
 
 
 def compare(run, laser, rust, work, evidence):
@@ -93,7 +109,8 @@ def compare(run, laser, rust, work, evidence):
     src = shutil.copytree(rust / 'layout/grid/src', work / 'src')
     stock, edited = drivers(src, evidence)
     rows = evidence['arithmetic'] = []
-    evidence['rustc'] = run('rustc', '--version').strip()
+    evidence['rustc'] = run('rustc', '--version', cwd=rust).strip()
+    evidence['compiler'] = os.environ.get('GRID_COMPILER_COMMIT') or evidence['compiler']
     evidence['CARGO_PROFILE_RELEASE_LTO'] = False
     for debug in (False, True):
         flags = layout_flags(run, rust, work, debug)

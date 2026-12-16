@@ -344,6 +344,39 @@ def shared_checks(data,coverage):
     print('Shared tests per arm including Wasm',total)
     return total
 
+def supplemental(data):
+    """Validate captures independently of whether the implementations agreed."""
+    import arithmetic
+    import name_controls
+    comparisons = json.loads(Path('oracle/arithmetic.json').read_text())
+    answers = json.loads(Path('oracle/name-controls.json').read_text())
+    for report in [comparisons, answers]:
+        for key in ('compiler', 'rust', 'rustc', 'base'):
+            assert report[key] == data[key], key
+    assert answers['rung1'] == data['rung1']
+    controls = answers['controls']
+    adapter = Path('oracle/adapter/named_lines.rs').read_text()
+    names = re.findall(r'\bpub fn (\w+)\(', adapter)
+    assert controls['adapter_sha256'] == digest(adapter)
+    assert controls['probe_sha256'] == digest(Path('oracle/name_controls.rs').read_text())
+    assert controls['entries'] == controls['refused'] == names and set(names) == set(name_controls.stock)
+    print('Named-lines Rust answer substitutions refused', len(names))
+    assert comparisons['published'] == data['providers']
+    assert comparisons['drivers_sha256'] == {k: digest(t) for k, t in arithmetic.inputs().items()}
+    results = comparisons['arithmetic']
+    modes = {(d, c) for d in (False, True) for c in (False, True)}
+    assert len(results) == 12
+    for variant in ['published', 'adapter_only', 'proposed']:
+        group = [r for r in results if r['variant'] == variant]
+        assert {(r['debug_assertions'], r['overflow_checks']) for r in group} == modes
+        for r in group:
+            assert arithmetic.matches(r, r['overflow_checks']) == r['matches']
+        failures = sum(not r['matches'] for r in group)
+        print('Arithmetic', variant, 'modes with differences', failures, 'of 4')
+        if variant == 'proposed':
+            assert failures == 0
+
+
 def validate(rust, names, base):
     landed = groups.inventory(rust)
     data = json.loads(Path('evidence.json').read_text())
@@ -497,6 +530,7 @@ def validate(rust, names, base):
         suite = integration[crate]
         assert suite['passed'] > 0 and not suite['failed']
     tests+=shared_checks(data,coverage)
+    supplemental(data)
     print('Group paths, source manifests, compiler pins and coverage agree')
     print('Rung 3 modules',len(complete),'of',sum(r['kind']=='src' for r in coverage))
     print('Replay tests per native, sanitized and Pilot build',tests)

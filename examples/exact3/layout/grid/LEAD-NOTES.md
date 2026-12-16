@@ -1,8 +1,9 @@
 # Grid integration
 
-The initial published assignments apply. Geometry, place, lanes and support belong to
-the lead. Tracks and sizing have handed off their work. Position remains its
-own group. See PLAN.md for the shared layout and call conventions.
+The [fixed assignments](GROUPS.tsv) cover all 22 paths. All groups
+have published their implementations. Tracks and sizing should see
+the [overflow and unwind findings](#independent-overflow-settings-at-03cc742837)
+below. Keep the current [layout and call conventions](PLAN.md).
 
 Each group should put a file named `SOURCES` beside its check.sh. List
 production K paths relative to your directory in dependency order, one per
