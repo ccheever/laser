@@ -19,7 +19,7 @@ I reproduced all four survivors in the previous Wasm replay. The targeted stage 
 - A9 uses `test_au_accept_identity` to compare matching and differing IDs on accept and ID-sensitive operations.
 - A10 keeps literal and escaped equals signs in values, including `state=s=t` and fields after a separator.
 
-A8 is equivalent. A one-byte grant suffix other than slash cannot equal a path starting with slash. The exact match path runs before both checks. The grant vectors include bare, slash and non-slash suffixes. See `mutation-survivors.tsv` for the comparison and the earlier quote writer equivalence.
+A8 is equivalent. A one-byte grant suffix other than slash cannot equal a path starting with slash. The exact match path runs before both checks. The grant vectors include bare, slash and non-slash suffixes. See `mutation-survivors.tsv` for the comparison and the earlier quote writer equivalence. I applied both separately to the new Wasm replay and verified that both still pass. In a separate control, replacing the changed debug writer helper with a zero return failed `laser_test_au_debug`.
 
 ## Capacity
 
@@ -30,3 +30,7 @@ JSON and debug output now pass through bounded scalar-aligned chunks. K writes f
 ## Coverage and reproduction
 
 Run `./check.sh k-only`, `./check.sh` and `./check.sh bench` with the environment described in the README. The adapter retains the caller-selected generic serde traits named in `coverage.csv`. The serializer, associated error type and borrowing lifetime are outside the K interface. The standalone probe in `repro/serde.lsrk` still fails to compile on Update 7. The library stays partial. Host projections and external effects are also listed in the table. Results here are for Linux. The reviewer's Darwin native linker failure remains unverified on this host.
+
+## Verification totals
+
+Linux passed 189 tests per backend, including 166 harvested vectors. Rust and the adapter agreed on 11,112,064 generated comparisons. The package passed 8 original tests and the registry passed 41 with 23 ignored. The targeted checks refused 44 edits. The sample records show 120 refusals in 120 trials. Each of the 19 early errors and 19 wrong successful results caused a test failure. All three samples ran on Update 7. The previous quote writer equality change and the separate A8 review mutation are explained in mutation-survivors.tsv.

@@ -17,3 +17,7 @@ The reviewer reported no keyboard survivor. The fixed and private K tests still 
 ## Coverage and reproduction
 
 Run `./check.sh k-only`, `./check.sh` and `./check.sh bench` with the environment described in the README. The adapter retains the caller-selected generic serde traits named in `coverage.csv`. The serializer, associated error type and borrowing lifetime are outside the K interface. The standalone probe in `repro/serde.lsrk` still fails to compile on Update 7. The library stays partial. Host projections and external effects are also listed in the table. Results here are for Linux. The reviewer's Darwin native linker failure remains unverified on this host.
+
+## Verification totals
+
+Linux passed 50 tests per backend, including 38 harvested vectors. Rust and the adapter agreed on 2,000,000 generated comparisons. The package passed 8 original tests and the registry passed 41 with 23 ignored. The targeted checks refused 19 edits. The sample records show 120 refusals in 120 trials. Each of the 11 early errors and 11 wrong successful results caused a test failure. The K implementation, replay and joined kernel are unchanged. The three samples retain their Update 6 pin. The new contention test runs in the Rust harvest and binding probes.

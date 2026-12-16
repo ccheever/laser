@@ -21,3 +21,7 @@ The earlier adapter multiplied the entire biometry length by six before allocati
 ## Coverage and reproduction
 
 Run `./check.sh k-only`, `./check.sh` and `./check.sh bench` with the environment described in the README. The adapter retains the caller-selected generic serde traits named in `coverage.csv`. The serializer, associated error type and borrowing lifetime are outside the K interface. The standalone probe in `repro/serde.lsrk` still fails to compile on Update 7. The library stays partial. Host projections and external effects are also listed in the table. Results here are for Linux. The reviewer's Darwin native linker failure remains unverified on this host.
+
+## Verification totals
+
+Linux passed 91 tests per backend, including 76 harvested vectors. Rust and the adapter agreed on 5,112,064 generated comparisons. The package passed 3 original tests and the registry passed 41 with 23 ignored. The targeted checks refused 23 edits. The sample records show 120 refusals in 120 trials. Each of the 15 early errors and 15 wrong successful results caused a test failure. The native reason checks and schema writer changed. The sample for lib.lsrk retains its Update 6 pin. The additional reason cases reach the same zero-to-one increment already checked there.
