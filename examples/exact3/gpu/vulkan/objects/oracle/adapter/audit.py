@@ -31,6 +31,24 @@ def transient(src):
             (control/"transient.in").read_text()+"}\n")
 
 
+def render(src):
+    setup=(here.parent/"render_pass.in").read_text().split("#[test]")[0]
+    setup=setup.replace("struct Raw(u64, Rc<RefCell<Vec<u64>>>);",
+                        "struct Raw(u64, Rc<RefCell<Vec<u64>>>,u32);")
+    setup=setup.replace("fn inject(&self, _:Point) -> Result<()> { Ok(()) }","""
+    fn inject(&self,_:Point)->Result<()> {
+        self.raw.1.borrow_mut().push(15);
+        if self.raw.2==1 {Err(vk::Result::ERROR_DEVICE_LOST)}else{Ok(())}
+    }""")
+    setup=setup.replace("Ok(vk::RenderPass::null())","""
+        if self.2==2 {Err(vk::Result::ERROR_OUT_OF_DEVICE_MEMORY)}else{
+            Ok(<vk::RenderPass as vk::Handle>::from_raw(4294967315))
+        }""")
+    setup=setup.replace("// include ffi/render_pass",(src/"ffi/render_pass.rs").read_text())
+    return ("pub mod render_case {use super::gv_objects_bridge;\n"+setup+
+            (control/"render.in").read_text()+"}\n")
+
+
 def extract(src):
     res=(src/"resources.rs").read_text()
     legacy=(src/"legacy.rs").read_text()
@@ -41,7 +59,7 @@ def extract(src):
     mem=(src/"ffi/resources.rs").read_text()
     layout=before(mem,"    pub fn set_layout(","    pub fn descriptor_set(")
     return "".join([
-        transient(src),
+        transient(src), render(src),
         "pub mod layout { use super::gv_objects_bridge;\n",
         (control/"layout.in").read_text().replace("// layout body",layout),"}\n",
         "use super::*;\nstruct View {desc:Desc,base_mip:u32}\n",
@@ -65,7 +83,8 @@ def audit(work,rust,overlay,run,entries,quick=False):
         "trim":"q[0]=0;",
         "feedback":"q[1]^=1;",
         "mip":"q[3]^=1;",
-        "create":"if result==0 { q[9]^=1; }",
+        "create":'if WHICH.get()!="render.path" && result==0 {q[9]^=1;}',
+        "render_pass":'if WHICH.get()=="render.path" {q[0]=1;}',
         "memory":'if WHICH.get()=="transient.memory" && result==0 && q[3]==1 {q[9]^=1;}',
         "refusal":'if WHICH.get()=="transient.refusal" {q[1]^=1;}',
         "lazy":"return Ok(32);",

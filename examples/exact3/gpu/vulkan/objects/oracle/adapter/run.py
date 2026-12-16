@@ -37,6 +37,7 @@ ENTRIES = [
         ("ffi/transient","pub(crate) fn select_lazily_allocated_type","lazy"),
         ("ffi/resources","pub fn set_layout(","layout"),
         ("ffi/transient","struct LazyMemory","transient"),
+        ("ffi/render_pass","pub fn render_pass(","render"),
         ("legacy","fn evict<","evict"),
         ("resources","impl Hasher for FxHasher","hash"),
         ("resources","pub fn mip_size","mip"),
@@ -54,7 +55,7 @@ def install(src):
             end=body.index("#[cfg(test)]\nmod tests",start)
         elif name!="hash":
             start = body.index("{",start)+1
-            if name in ("mip","feedback","layout"):
+            if name in ("mip","feedback","layout","render"):
                 end = body.index("\n    }",start)
             else:
                 end -= 2
@@ -62,7 +63,7 @@ def install(src):
 
 
 def build():
-    parts = [Path(x+".lsrk").read_text() for x in ["objects","hash","trim","memory","create","refusal"]]
+    parts = [Path(x+".lsrk").read_text() for x in ["objects","hash","trim","memory","create","refusal","render_pass"]]
     headers = sorted({line for part in parts for line in part.splitlines() if line.startswith("from ")})
     for line in headers:
         dep = line.split('"')[1]

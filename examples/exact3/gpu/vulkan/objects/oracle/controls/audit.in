@@ -64,7 +64,8 @@ fn main(){
     check!("layout",layout::layouts);
     check!("transient.memory",transient_case::traces);
     check!("transient.refusal",transient_case::traces);
-    // more entries
+    check!("render.path",render_case::traces);
+    check!("render.create",render_case::traces);
     if which!="all" {return}
     let mut data=[0u8;64];
     let mut seed=0x9e3779b97f4a7c15u64;
