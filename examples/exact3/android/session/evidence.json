@@ -1,6 +1,7 @@
 {
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+  "compiler_commit": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "commands": [
@@ -60,12 +61,12 @@
   "snapshot": "007",
   "rung1": {
     "native64": {
-      "approved": 825,
-      "residual": 665
+      "approved": 859,
+      "residual": 661
     },
     "wasm32": {
-      "approved": 825,
-      "residual": 665
+      "approved": 859,
+      "residual": 661
     },
     "owner": {
       "approved": 3,
@@ -101,13 +102,13 @@
     }
   },
   "differential": {
-    "tests": 218,
+    "tests": 220,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "wasm": 218,
+    "wasm": 220,
     "vectors": {
       "measure": 9,
       "signed": 6,
@@ -142,6 +143,57 @@
     "digest": 1000000,
     "input": 1000000,
     "extents": 1000008,
+    "streamed_controls": 7,
+    "wire_outcomes": [
+      491262,
+      0,
+      0,
+      0,
+      0,
+      0,
+      263938,
+      354,
+      46201,
+      10813,
+      10934,
+      62615,
+      86,
+      22511,
+      28396,
+      0,
+      0,
+      6923,
+      9232,
+      10200,
+      26634,
+      9176,
+      725
+    ],
+    "wire_boundaries": [
+      43,
+      5,
+      5,
+      5,
+      4,
+      1,
+      8,
+      6,
+      2,
+      246,
+      11,
+      1,
+      2,
+      251,
+      1,
+      1,
+      1,
+      6,
+      10,
+      1,
+      252,
+      252,
+      1
+    ],
     "ceilf": {
       "libm_matches": 1000000,
       "platform_differences": 0,
@@ -176,7 +228,7 @@
         "and_clock",
         "and_commits",
         "and_completion",
-        "and_control",
+        "and_control_head",
         "and_digest",
         "and_draw",
         "and_finite",
@@ -189,9 +241,10 @@
         "and_message",
         "and_mid",
         "and_nearer",
-        "and_notice",
+        "and_notice_head",
         "and_observe",
         "and_pair",
+        "and_part",
         "and_posted",
         "and_present",
         "and_publish",
@@ -203,6 +256,7 @@
         "and_scroll",
         "and_seed",
         "and_seed_value",
+        "and_sequences",
         "and_settle",
         "and_shown",
         "and_shutdown",
@@ -210,7 +264,9 @@
         "and_slop",
         "and_start",
         "and_step",
+        "and_target_slots",
         "and_targets",
+        "and_text_part",
         "and_ticket",
         "and_viewport",
         "and_wake",
@@ -255,6 +311,7 @@
         "and_mid",
         "and_nearer",
         "and_step",
+        "and_target_slots",
         "and_targets",
         "plan_adapter_catalog",
         "plan_adapter_image",
@@ -268,17 +325,17 @@
     }
   },
   "mutations_refused": {
-    "boot.lsrk": 6,
-    "control.lsrk": 6,
-    "delivery.lsrk": 6,
+    "boot.lsrk": 11,
+    "control.lsrk": 12,
+    "delivery.lsrk": 12,
     "gestures.lsrk": 6,
     "handles.lsrk": 6,
     "jni.lsrk": 6,
     "messages.lsrk": 6,
-    "ranges.lsrk": 6,
-    "scrub.lsrk": 6,
-    "session.lsrk": 6,
-    "targets.lsrk": 6,
+    "ranges.lsrk": 12,
+    "scrub.lsrk": 12,
+    "session.lsrk": 12,
+    "targets.lsrk": 11,
     "native/app.lsrk": 6,
     "native/packet.lsrk": 6,
     "native/queue.lsrk": 6,
@@ -295,5 +352,25 @@
     "scrub": 3,
     "session": 10,
     "targets": 3
+  },
+  "equivalent_mutations": {
+    "boot.lsrk": [
+      {
+        "file": "boot.lsrk",
+        "line": "37",
+        "was": ">",
+        "became": ">=",
+        "source": "if not (h>one): h=one"
+      }
+    ],
+    "targets.lsrk": [
+      {
+        "file": "targets.lsrk",
+        "line": "52",
+        "was": ">",
+        "became": ">=",
+        "source": "if mid>n: mid=n"
+      }
+    ]
   }
 }

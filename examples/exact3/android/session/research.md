@@ -15,12 +15,24 @@ all features and the real SDUI server. It leaves the device exports out.
 Named test threads log their first return from each instrumented binding.
 A trace proves the call occurred. It cannot prove that every assertion
 depends on its result. The chart test must return from the vector decoder,
-draw lowerer, target parser and partition step. A call with a discarded answer can still leave a trace.
+draw lowerer, target parser and partition step. The runtime manifest requires each
+listed K entry to return at least once. A discarded answer can still leave a trace.
 The Cargo build guard checks the installed function and macro bodies
 against a committed manifest. Every changed body has a separate negative
 build. A source rejection occurs before type checking. Some original
 bodies also refer to fields removed by the port. The guard alone cannot
 establish semantic dependence on the value returned by K.
+
+## Archive procedure
+
+The archive test runs `git archive HEAD | tar -x -C "$root"` with a new
+scratch directory. It inventories the extracted entries by relative path,
+mode, modification time and SHA-256 of each file or symlink target. The
+standalone run unsets both Rust source variables. The full run uses a
+separate build directory, copies the reference tree into scratch, and
+requires a byte-identical Rust harvest. A second inventory checks for
+checkout writes after both commands. The Cargo and Laser caches may
+already contain dependencies. No Linux host or Android runtime was available.
 
 ## Observations and representation
 
@@ -40,10 +52,21 @@ establish semantic dependence on the value returned by K.
 * A control record has a sizing pass and a filling pass. Both are K.
   The Rust facade lends UTF-8 fields and unrun sequences while holding
   typed notifications. Unavailable buffers must keep the pending drain.
-  The lock and JNI object lifetime do not cross the portable ABI.
+  K chooses the next record part. The host supplies chunks with at
+  most one MiB of encoded output each. The header always counts the
+  entire field. Seven direct comparisons run the adapter beside Drain,
+  including UTF-8 split across chunks, a refusal with a repair string,
+  pending sequences and a ticket with both words set. Synthetic lengths
+  above 2^32 exercise the header separately. The lock and JNI object
+  lifetime do not cross the portable ABI.
 * K decodes targets in source order, ignores malformed rows, orders signed
   zero using raw bits and breaks ties by point index. Equal keys retain
   input order. A label stays a span until the host projects the Rust value.
+  AndroidTarget is a shared record. K counts candidate rows and owns
+  the merge arena. The older adapter allocated two six-word buffers
+  proportional to every input byte. The new one lends a single output
+  array sized by candidate lines. Arena exhaustion and short output
+  are tested separately.
   A packed x slice serves standalone queries. Integrated queries use one
   probe per partition step because the caller can mutate the public Vec.
   Paint, gradient, shape and path cursor probes cover the output tape.
@@ -62,14 +85,22 @@ viewport, eight target tables, seven touch slops, six each for signed
 arguments, borrow decisions and digests, five settlements, four each for
 release JSON, notifications and haptic codes, and three each for handle
 kinds and vector records. The three laser test arms and the Wasm runner
-also execute 18 private-state and boundary probes. The Wasm executable
+also execute 20 private-state and boundary probes. The Wasm executable
 uses a 1 MiB stack for the oversized wire fixture. The native JVM bridge
 and the entire Rust crate were never run in Wasm.
 
 The native generator compares one million examples each for target rows
-and labels, vector wire admission and error selection, digest bytes and
-input actions. The vector generator mutates one chart and truncates some
-records. A matching admission does not compare all decoded geometry.
+and labels, vector wire decoding, digest bytes and input actions. The wire
+generator changes one byte of the chart and sometimes truncates it. Both
+the validator and the full adapter projection run beside the original
+decoder. The 491,262 accepted cases compare records, re-encoded bytes,
+draw operations, group opacity and stroke width bits, hit targets and
+scrub results. The other 508,738 compare the exact first error.
+Another 1,115 cases cover all 22 errors and successful results. They vary
+every alignment, node, paint and verb tag and include invalid UTF-8,
+nested groups, parents, transforms, dash budgets, segment counts, row
+references and labels spanning the 64 KiB wire boundary. Some cases
+have multiple errors to check which one Rust reports first.
 The input generator treats a full queue as a well-formed Back action and
 compares press payloads separately. Repetitions are included in the counts.
 There is no claim of exhaustive grammar, concurrency or device coverage.
@@ -82,7 +113,8 @@ one unit in the last place. A separate native generator covers every viewport, m
 time and slop argument with both signed zeros, infinities, a subnormal,
 NaN and random bits. It compiles the original measurement and viewport
 expressions in isolation and checks the scalar timing and slop rules.
-It compares the result bits and admission status. This Mac selected
+The harness compares NaNs by class, other float results by bits and
+admission by status. This Mac selected
 negative zero on both mixed-sign min ties and positive zero on max ties.
 The adapter probes those choices on the machine doing the build.
 Only arm64 macOS was available. The other target remains unmeasured.
@@ -91,9 +123,8 @@ The Android host suite passed 43 tests and ignored one JVM case. The
 SDUI suite passed all 40. All 43 Android test threads and nine SDUI test
 threads logged a K return, including one SDUI Android chart path. The
 unmodified suites exercise real workers, opaque carriers, files,
-signed-update fixtures and K calls together. The worker, Motion, delivery host and codec adapters reuse upstream
-projections. Android limits
-their installation to the scratch copy. The VM invocation case is ignored
+signed-update fixtures and K calls together. The worker, Motion, delivery host and codec
+adapters reuse upstream projections in the scratch copy. The VM invocation case is ignored
 by the original suite. A host build of the Hello example has no Android
 exports. The VM test expects 44 bytes at line 175, which differs from the
 48-byte native extent. That discrepancy is unresolved.
@@ -117,13 +148,17 @@ trust operations, Ibex evaluation, and JNI pointers, exceptions and
 resource cleanup. Gesture and chart objects are still allocated as Rust
 collections. Those paths require either the rest of a dependency or
 a host resource that the K boundary cannot retain today. The VM and
-catalogue paths also need platform execution. Ordinary bindings accept u32 lengths. Native owner
-methods reject slices longer than i32::MAX. The packet projection passes
+catalogue paths also need platform execution. Ordinary bindings accept
+u32 lengths. Native owner methods reject slices longer than i32::MAX. The packet projection passes
 fields in pieces and K records whether each piece continues. Java buffers
 already have a signed limit. Input, digest and vector calls need only the
 first byte past their accepted bound to reject an oversized record.
-Very large targets, control fields and per-owner arena exhaustion remain
-unverified. A mutex protects the plan owner. Packets have one owner
+The chart parser accepts a single u32 slice. A larger input receives
+a binding refusal, and there is no parity claim for that case. Search
+over the public Vec uses 64-bit indices. Probes exercise the partition
+at 2^32 and midpoint arithmetic near u64::MAX. Physical multi-gigabyte
+allocations and per-owner exhaustion remain unverified.
+A mutex protects the plan owner. Packets have one owner
 across the channel. Both Send assertions depend on their numeric,
 reference-free storage.
 
@@ -165,9 +200,12 @@ reference-free storage.
   followed by another record. Another sample accepted an exact-fit
   diagnostic guard changed from >= to >. The replacement probe checks
   both exact size and one byte short. A redundant inactive status bit
-  was equivalent, as recorded in [the survivor log](mutation-survivors.tsv).
-  The writer now uses one status flag. The final sampling rule is six
-  seed-1 faults per local implementation file, including the native owner.
+  was equivalent. The writer now uses one status flag.
+  The audit pass retained six seed-1 samples on each of eight unchanged
+  files and ran twelve per changed file on boot, control, delivery,
+  ranges, scrub, session and targets. Of 132 samples, 130 failed the check. The two
+  [surviving changes](mutation-survivors.tsv) conditionally reassign an
+  identical value. Both are matched by statement, line and operator.
   A mutant that prevents arena cleanup from terminating is refused by the
   harness deadline. A second check rejects 41 [named faults](oracle/faults.tsv).
   Each module must pass an unchanged control, then the altered module must
@@ -180,18 +218,6 @@ reference-free storage.
   LSR0002 rejected a variable named out. I used buf. Mixed indentation
   across published sources required tab expansion for the main join.
   The lane's BLOCKERS.md includes minimal host-language reproducers.
-
-## Timing and memory
-
-[Raw samples](oracle/bench.txt) compare 100,000 chart queries over 4,096
-ordered targets, alternating call order for nine pairs. Every checksum
-was 204730416. Median time was 1,539,083 ns for Rust and 3,826,959 ns
-for K. Packed coordinates occupy 16,384 bytes versus 163,840 for the
-full Rust rows including empty labels. These representations serve the
-same query but store different information. Peak RSS was 2,128 KiB for
-the combined process. There is no per-language RSS attribution. The
-benchmark excludes decoding and the integrated per-probe boundary.
-
 
 * The first delivery sample accepted a disabled rollback at
   native/packet.lsrk line 20. A quota test now checks the stored byte
@@ -212,3 +238,26 @@ benchmark excludes decoding and the integrated per-probe boundary.
   The host now performs all three explicit calls under the corresponding
   K release operations. The test and the simulated reference traces
   passed without altering the Rust tests.
+
+* A wake precondition changed from `closed.len>0` to `closed.len>=0`
+  survived. K now returns false on an empty buffer before either read
+  or write. A one-word event also refuses without changing its first
+  word. The new checks passed and all twelve session samples failed.
+* The typed merge initially gave `LSR0105 expected SlabView[AndroidTarget],
+  found Slice[AndroidTarget]` for a read-only argument. An exclusive
+  slice loan works. A shortened row slice also gave `LSR0107 unknown
+  method as_mut_slice`. The test now lends one complete slot for two
+  rows. The named rounding fault initially stopped at
+  `AssertionError: ('boot', 'size*h')` after a new variable named half
+  created a second match. It now identifies the full product expression.
+
+## Timing and memory
+
+[Raw samples](oracle/bench.txt) compare 100,000 chart queries over 4,096
+ordered targets, alternating call order for nine pairs. Every checksum
+was 204730416. Median time was 1,470,042 ns for Rust and 2,159,042 ns
+for K. Packed coordinates occupy 16,384 bytes versus 163,840 for the
+full Rust rows including empty labels. These representations serve the
+same query but store different information. Peak RSS was 2,112 KiB for
+the combined process. There is no per-language RSS attribution. The
+benchmark excludes decoding and the integrated per-probe boundary.

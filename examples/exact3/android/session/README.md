@@ -42,7 +42,7 @@ release. A refusal returns a status. On trap discard unpublished work.
 
 ## Reproduction
 
-Set RUST_TREE to the pinned Exact3 tree. Supply LASER, LASER_LEAN_CHECK,
+Set RUST_TREE to the pinned Exact3 tree or use EXACT3_BASE. Supply LASER, LASER_LEAN_CHECK,
 LASER_CACHE_DIR, CARGO_TARGET_DIR, EXACT3_PIN and the pinned Rust toolchain.
 Run `./check.sh` for evidence or `./check.sh bench` for paired samples.
 
@@ -56,21 +56,24 @@ in each row. No whole-crate replacement or independent audit is claimed.
   retain rolls back before retry. A second retain cannot replace the first.
   Rust owns the Arc, the PathBuf roots and the typed Plan projection. The
   separately built Format-7 codec provides K decoding, validation and encoding.
-* The K record AndroidState contains two key words and a recovery latch. A second byte loan
-  closes the wake gate under a host lock. K admits viewports, checks tickets,
+* The K record AndroidState contains two key words and a recovery latch.
+  A second byte loan closes the wake gate under a host lock. K admits viewports, checks tickets,
   requests acknowledgements or refusals, accepts the worker completion and
   decides whether presses may resume. Failed posts preserve the live loan.
   The worker port owns its mailbox protocol. The host keeps the engine,
-  Snapshot, live Revision and thread resources. Control records are sized
-  and emitted in K. The host supplies notification variants and borrows
-  their text. Ranges use the pinned native schema and a host pointer.
+  Snapshot, live Revision and thread resources. K measures and emits
+  control records. It requests
+  each field in order and encodes its full 64-bit length. The host lends
+  text and unrun sequences in pieces of at most one MiB of output.
+  Ranges use the pinned native schema and a host pointer.
 * K validates runtime vector records, lowers paint and drawing instructions,
-  parses finite coordinates and labels, and runs a stable merge sort. A
-  six-word target stores coordinate bits, series and point indices, and
-  label offset and length. Rust projects owned records and strings. The
+  parses finite coordinates and labels, and runs a stable merge sort in a K
+  arena. AndroidTarget stores coordinate bits, series and point indices,
+  and label offset and length. K counts candidate lines to size the output.
+  Rust projects the result buffer into owned records and strings. The
   public Vec can change after decode, so the integrated scrubber lends
-  probes from the live vector. The packed-coordinate API is also usable
-  directly. Both execute the same K partition and nearest-neighbor rules.
+  probes from the live vector using 64-bit search bounds. The packed API
+  is also usable directly. Both execute the same K partition and nearest-neighbor rules.
 * AndroidQueue stores pending haptic and commit rows and reorder text in K.
   Stable removal compacts both arenas. The host projects the public types
   and still retains the borrowed last-event list. The Motion port supplies
@@ -94,14 +97,18 @@ Use the pinned environment above with K_PIN, kmutate, Python 3, Node and
 the pinned rustc toolchain on PATH. Put CARGO_TARGET_DIR outside both
 trees. The check uses its android-session-check subdirectory for a scratch
 workspace and build artifacts. It never installs adapters in RUST_TREE.
-Run one check at a time per build directory.
+Run one check at a time per build directory. The script prints the scratch
+path and uses its `results/` directory for evidence, harvested vectors,
+mutation records and traces. Compare those files with the committed copies
+when refreshing evidence. A normal run leaves the checkout unchanged.
+With CARGO_TARGET_DIR unset, the script allocates a temporary directory.
 
 | Command | Work |
 |---|---|
-| `./check.sh` | Audit vendored sources, verify and build, harvest and compare stock vectors, run portable and owner checks, native generated comparisons, both integrated suites and both mutation checks. On success write evidence.json. |
+| `./check.sh` | Audit vendored sources, verify and build, harvest and compare stock vectors, run portable and owner checks, native generated comparisons, both integrated suites and mutation checks with cached results for unchanged inputs. On success write `results/evidence.json`. |
 | `./check.sh k` | Build from committed K without RUST_TREE, replay the corpus, run Wasm and test the native owners with rustc. |
 | `./check.sh bench` | Compare optimized chart searches and print nine pairs, input sizes and combined peak RSS. |
-| `./check.sh harvest` | Explicitly refresh committed oracle vectors from the pinned Rust workspace and replay them. |
+| `./check.sh harvest` | Harvest the pinned Rust answers to `results/vectors.tsv` for review. |
 
 The [Android trace](oracle/exact-android-session.tsv) and
 [SDUI trace](oracle/exact-sdui-server.tsv) list successful calls on named
@@ -109,6 +116,12 @@ test threads. Worker calls also appear in the aggregate entry sets in
 [evidence.json](evidence.json). Test threads receive no credit for work on
 unidentified background threads. The check requires a trace for every
 executed Android test and the chart path in the real SDUI dependent.
+[Required runtime entries](oracle/runtime.json) identify the K calls for
+each rung 3 source row. Some entries execute on engine or delivery workers.
+The generated scene check builds the same projection beside stock Rust
+and compares individual results, including the exact first error.
+The two wire histograms in evidence use the order in
+[ERRORS](oracle/adapter/tape.rs), with successful decoding in slot zero.
 
 The [build inventory](oracle/adapter/entries.json) pins the installed
 function and JNI macro bodies. The Cargo build script checks them before
@@ -122,11 +135,14 @@ the compiler build, and a SHA-256 fingerprint of its implementation, test
 program, vector-derived cases, named faults and all vendor bytes. Only an
 identical fingerprint reuses the prior sweep. The initial cache records
 the commit that supplied the previous evidence. Shared record declarations
-are hashed with the owners that import them.
+are hashed with the owners that import them. The runner samples 12 faults
+on a changed file. Eight unchanged files retain six samples each. Two
+[documented equalities](mutation-survivors.tsv) survived. The runner
+requires the exact file, line, change and statement for each equivalence.
 
-Local code comprises 942 K implementation lines across 18 files. The
-adapter directory has 953 source lines and the remaining local runner
-and oracle have 1,746 source lines plus 17 shell lines. These counts
+Local code comprises 1,031 K implementation lines across 18 files. The
+adapter directory has 977 source lines and the remaining local runner
+and oracle have 2,014 source lines plus 27 shell lines. These counts
 exclude data, manifests, generated bindings, reproducers and vendor code.
 They include probes and benchmarks. Vendored oracle and adapter sources
 add 650 worker lines, 258 delivery lines, 9,111 Motion lines and 1,395
