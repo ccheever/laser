@@ -5,7 +5,8 @@ def compare(run,tree,work,source,laser,oracle):
     # function to the library consumed by the lead.
     d=work/'random'
     d.mkdir(exist_ok=True)
-    for module in ('types.lsrk','occurrences.lsrk'):
+    import library
+    for module in ['types.lsrk']+[Path(m).name for m in library.modules]:
         shutil.copyfile(work/module,d/module)
     (d/'content.lsrk').write_text(source+"""
 pub fn cl_wc_test_channel(x:u32) -> u32:

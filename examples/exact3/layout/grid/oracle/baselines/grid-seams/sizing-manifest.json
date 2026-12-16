@@ -1,0 +1,12 @@
+{
+  "tree": "6ec0bc295f08add623a7a05f0b29ff0729a24d3c",
+  "driver_sha256": "8a7533308e66d3559372d2fe89709296e7cddf5d2f449489b2b726b6ed4a5204",
+  "binaries": {
+    "stock": "6eb6e0a037b6cabbb7d11db3e42f2f8170311c270ea9bfbb5f01766dbda390a3",
+    "integrated": "5053dbae7070ffbdc26262979818080eeeefbf71046534cb0ce369cd6c61d409"
+  },
+  "samples": {
+    "sizing-joined.csv": "3f4172691ec59a701a00020a04f212c092ad60855287da5b08f7dcc6f94b531a",
+    "sizing-repeat.csv": "dff27f6dded37541f672806999aff7087d11d2a4816f9d2c13edfe0512686bd4"
+  }
+}

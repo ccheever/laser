@@ -90,3 +90,10 @@ corresponding part and the sealed table. Mode 7 rejects a missing
 cluster, even when the low 32 bits of the ordinal look valid. Swapping
 the inputs reverses the previous normal and the selected witnesses.
 The low-level slice and arena contact calls remain in the replay.
+
+The nearest-point projection copies the live prefix with
+`p3_patch_capture` and returns `p3_patch_nearest` on that snapshot.
+The bridge uses temporary keys for a single call. The replay also
+checks distinct generations and ordinals, the optional lower bound,
+every live point and the original private nearest-point calculation.
+Both calculations use the convex provider's unsigned depth key.

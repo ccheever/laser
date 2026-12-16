@@ -45,7 +45,7 @@ through the generated library reproduced the reference timestamp failure.
 K computes timestamp validity and duration, UTF-8 byte range and scalar
 column, excerpt start, array view selection, aligned dimensions, pitches,
 upload credit and removal of row padding. It uses the unchanged device
-format functions and base snapshot 005 text validator. The two halves of
+format functions and base snapshot 007 text validator. The two halves of
 a u64 widen exactly. No sentinel can encode an absent timestamp because
 the unit period admits every u64. The first 1,911 vectors agreed. The
 clock mismatch in the GPU test is visible before conversion. A host
@@ -118,7 +118,7 @@ the setup description, including the omission of Auto. Device Debug names
 are inputs. The first 40 mutations exposed three holes in exact buffer
 capacity and space-name lengths. The replacement run refuses all 40.
 The harness added 69 full string answers from the Rust methods. Migrated
-to unchanged base snapshot 006 text and imported base_digits through its
+to unchanged base snapshot 007 text and imported base_digits through its
 number and fields modules. The private WgDuration contains a bool, so the
 shared record import for integer-only fields cannot replace the join.
 
@@ -173,9 +173,10 @@ A temporary in the sibling adapter held 13 words for the default stencil.
 The allocator also reads word 54 for queue storage. The first joint run
 trapped in 21 tests in addition to the original timestamp failure.
 [The small reproducer](repro/device/stencil.lsrk) and oracle/stencil.sh
-reproduce the bounds trap. The scratch overlay supplies 128 header words
-and 12 descriptor words. The device sources are unchanged. The nested
-base checksum and radix copies come from snapshot 006, as do the direct
+reproduce the bounds trap. The integrated device adapter now supplies
+128 header words and 12 descriptor words upstream. The wgpu overlay no
+longer patches this temporary. The nested
+base checksum and radix copies come from snapshot 007, as do the direct
 base imports. Under R13 the audit checks the files themselves. The radix copy from 003
 had a different rule for signed hex input. Regenerating the captured
 answers after replacement left the wgpu vectors unchanged.
@@ -197,8 +198,9 @@ twice and through the original expected-panic fixture. The five render
 refusal tests are selected by exact name.
 
 The scratch adapter now has a paired output test for every native
-binding in convert, surfaces and upload. Twenty-two controls run without
-a GPU and eleven use one. A change to a successful output must alter a
+binding in convert, surfaces and upload. A separate descriptor check compiles the actual
+canvas_config from each browser module into the portable observer.
+Twenty-three controls run without a GPU and eleven use one. A change to a successful output must alter a
 named observation and leave the test process healthy. The initial feed
 control intentionally removed a write, then tried to flush the incomplete
 belt. The resulting bounds panic was insufficient evidence. The final
@@ -209,31 +211,64 @@ K now chooses the inter-stage variable limit, handles the fixture argument
 count and writes ten platform errors. The Rust harness evaluates the
 original formatting expressions with empty, ASCII and non-ASCII details
 where applicable. The driver still supplies typed platform errors and
-opaque file names. Both example paths use the original quad checker.
+opaque file names. All example paths use the original quad checker.
+
+## Update 7 ownership and checks
+
+The pre-edit run on the new compiler approved 474 of 903 sites in the
+standalone library and 1,464 of 3,304 in the joint graph. Both rose by
+three. Its stock and mixed suites had the same pass 7 failure. All five
+vendored base files already matched snapshot 007 by bytes. The directory
+names now agree with that result. The updated device wire guard and
+stencil fix come directly from the dependency.
+
+* Window reconfiguration now constructs K candidates and records only
+  successful completions in WgWindowRow storage. A failed second
+  configure returns before the first ownership move.
+* The executor imports WgDuration with its bool presence bit. K fills
+  WgPass rows and separates measured replies from overflow. The generator
+  runs the original alloc body on its three data fields, independent of a
+  device. Period and bias inputs include both zeros, both infinities, a
+  NaN and a subnormal. Bias outputs are compared as integer bit patterns.
+* Each queued ID carries a frame slot in WgQueued. Prefix compaction swaps
+  rows so the old positions become reusable. The reverse seed permutes
+  these same rows. A million generated operations compare slot contents
+  with a Rust VecDeque, including repeated IDs with distinct payloads.
+* WgPipeline carries the command index. K filters the ordered work list
+  from wire tags and chooses each worker range. The driver borrows the
+  pipeline descriptor at the selected command.
+* WgCanvas carries dimensions, format, presentation and alpha modes,
+  color space, usage and latency. A native observer compares the actual
+  configuration returned by both versions of the browser module. A
+  separate control changes a successful width and checks its effect.
+* The example now consumes effect requests from wg_example. Its tests
+  distinguish invalid argument counts, file errors and successful reads.
+  The OS directory argument remains opaque. The quad checker is in the
+  separate measurements directory. The unmodified stock-linked example,
+  the same main linked against the mixed crate and the K-driven main
+  agreed on fourteen argument and file cases, including five successes.
+  Additional runs refused a skipped K call and exposed a one-byte change
+  in the K panic text. The complete row covers the ten-line entry point.
+  It does not claim a port of the separate measurements checker.
 
 ## Final measurements and exclusions
 
 At the pins in [evidence](evidence.json), 2,918 harvested answers, 21
 distinct product checks from 1,153 observations and 172 dispatch spans
 give 3,111 replay expressions. Together with private and platform tests
-they passed 171/171 on the three arms and in freestanding Wasm. The ten
+they passed 178/178 on the three arms and in freestanding Wasm. The ten
 direct device refusals passed separately on all four. Lean approved
-471/903 sites in the executor and 1,461/3,304 in the joint build for
-both native and Wasm. The respective residual counts are 432 and 1,843.
-The two fewer approvals after Update 4 are in the imported number
-module. It emits 132 checks, up from 130. The standalone executor
-still elides 157 and emits 284. Reviewing number.lsrk on its own
-with Lean shows residuals for checked arithmetic, indexing, slice
-tails, division and call requirements. The standalone verification
-also visits functions outside the imported subset. The joint build
-now includes the refreshed radix helper. All residual checks stay
-enabled. With the Rust checkout path deliberately missing, the K build
-and all 171 three-arm replay tests also passed.
+502/943 sites in the executor and 1,492/3,344 in the joint build for
+both native and Wasm. The respective residual counts are 441 and 1,852.
+With the Rust checkout path deliberately missing, the K build, all 178
+three-arm replay tests and six separate boundary probes passed.
 
 The seeded release run compares a million instances each of position,
 error span, diagnostic, duration, raw tick decoding, row unpadding, byte
 copy, directory lookup and edit, setup text, acquisition faults, command
-spans and query counts. It produced 163,078 valid positions and 698,680
+spans and query counts. Additional million-case checks cover pipeline
+jobs, query rows, window candidates and canvas descriptors. The bias
+probe covers two million pairs. The run produced 163,078 valid positions and 698,680
 nonempty diagnostics. It also compared 2,224,128 Unicode escapes. The
 generated command spans and query counts use independent Rust models.
 The full reference executor supplies the separate dispatch traces.
@@ -242,15 +277,20 @@ and two million feature requests, including the exact refusal text.
 The other generators use the original functions or Rust operations on
 the same input. Cases print the differing bytes, tags or generation seed.
 
-The twelve seed 1 sweeps rejected 474 of 480 sampled faults with no
-timeouts. The six equivalent changes match the committed archive.
+Six refreshed seed 1 sweeps rejected 238 of 240 sampled faults
+under Update 7. The two equivalent changes concern clipping a shader
+excerpt and clamping query capacity at equality. Six unchanged samples
+remain pinned to their original compiler. Together the twelve archives
+contain 475 refused faults of 480 with five equivalences and no timeouts.
+The first queue sample exposed missing tests for an empty suffix and a
+range extending beyond the loan. Both cases now have assertions.
 [The survivor table](mutation-survivors.tsv) distinguishes the two seeds. Earlier
 survivors exposed an unchecked reverse dequeue, the worker count between
 the clamps and a terminal dispatch cursor that could be overwritten.
 Additional assertions reject all three. Each of twelve independent K
 controls failed a test assertion. Per-binding checks inject an early error
-and require both its marker and failure of the selected case. All 110
-were refused, across 90 executor and 20 device bindings. The upload
+and require both its marker and failure of the selected case. All 114
+were refused, across 94 executor and 20 device bindings. The upload
 pool reached the reference high-water count of four. Its bypass failed.
 A separate capability bypass returns a plausible Rust value and fails
 the original capability assertion.
@@ -273,13 +313,12 @@ above. A completion identifies a tested path. The full crate remains
 below rung 3.
 
 [Raw release samples](oracle/bench.csv) cover one million masks in each
-of eleven alternating pairs. Median elapsed time was 926,459 ns in Rust
-and 804,542 ns in K. K took longer in nine of eleven pairs. The median
-paired difference (K minus Rust) was 365,584 ns and the range was
-−4,606,750 to 1,904,374 ns. The independent medians reverse that
-ordering on this busy host. The eleven checksums agree.
+of eleven alternating pairs. Median elapsed time was 518,916 ns in Rust
+and 937,625 ns in K. K took longer in ten of eleven pairs. The median
+paired difference (K minus Rust) was 552,542 ns and the range was
+−408,583 to 878,000 ns. The eleven checksums agree.
 [Separate process measurements](oracle/memory.json) include the test
-runtime and show 6,930,432 bytes peak RSS for Rust and 6,897,664 for K.
+runtime and show 6,930,432 bytes peak RSS for each implementation.
 Neither scalar kernel allocates. The shared host and cross-language call
 cost limit interpretation. This workload does not measure GPU throughput.
 
@@ -291,4 +330,4 @@ The retained-source section in evidence.json measures unchanged lines
 within each host-facing region. The platform cases in repro exercise
 the decisions on either side of those effects. An independent reviewer confirmed the three
 complete logic rows at rung 2 in the earlier revision. The new
-checks and expanded partial rows have not been independently reviewed.
+checks and expanded rows have not been independently reviewed.

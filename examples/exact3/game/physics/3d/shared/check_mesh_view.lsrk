@@ -1,0 +1,100 @@
+from "mesh_view.lsrk" import P3MeshView, p3_mesh_open, p3_mesh_lookup, p3_mesh_bind, p3_mesh_cluster_root, p3_mesh_incident_at
+
+fn example(edit s: Slice[u32]) -> P3MeshView:
+	s[2]=3
+	s[3]=1
+	s[4]=1
+	s[5]=1
+	s[32]=1
+	s[33]=2
+	s[34]=3
+	return p3_mesh_open(words: s, ordinal: 5, start: 2, length: 57)
+
+pub fn test_mesh_bind() -> bool:
+	facets fuel
+	var rows: Arena[P3MeshView]=arena_new(0)
+	var tiny: Arena[P3MeshView]=arena_new(1)
+	var s: FixedArray[u32, 59]=fixed_new()
+	let view=example(edit s: s.as_mut_slice())
+	if view.length!=57 or view.start!=2 or view.ordinal!=5: return false
+	if view.vertices!=3 or view.triangles!=1 or view.nodes!=1 or view.clusters!=1: return false
+	if view.incident_at!=31 or view.cluster_at!=38 or view.node_at!=43: return false
+	if p3_mesh_bind(edit meshes: tiny, view:) or tiny.len!=0: return false
+	if not p3_mesh_bind(edit meshes: rows, view:): return false
+	if p3_mesh_lookup(meshes: rows, ordinal: 5)!=0 or p3_mesh_lookup(meshes: rows, ordinal: 4)!=1: return false
+	var second=view
+	second.ordinal=1
+	if not p3_mesh_bind(edit meshes: rows, view: second): return false
+	if not p3_mesh_bind(edit meshes: rows, view:): return false
+	return rows.len==2 and rows.at(1).ordinal==1
+
+pub fn test_mesh_tables() -> bool:
+	var s: FixedArray[u32, 59]=fixed_new()
+	let view=example(edit s: s.as_mut_slice())
+	if p3_mesh_cluster_root(view:, words: s.as_slice(), cluster: 0)!=43: return false
+	if p3_mesh_cluster_root(view:, words: s.as_slice(), cluster: 1)!=59: return false
+	if p3_mesh_cluster_root(view:, words: s.as_slice().take(58), cluster: 0)!=58: return false
+	s[38]=1
+	if p3_mesh_cluster_root(view:, words: s.as_slice(), cluster: 0)!=59: return false
+	if p3_mesh_incident_at(view:, words: s.as_slice(), vertex: 0, position: 0)!=0: return false
+	if p3_mesh_incident_at(view:, words: s.as_slice(), vertex: 2, position: 0)!=0: return false
+	if p3_mesh_incident_at(view:, words: s.as_slice(), vertex: 3, position: 0)!=0xffffffff: return false
+	if p3_mesh_incident_at(view:, words: s.as_slice(), vertex: 0, position: 1)!=0xffffffff: return false
+	s[35]=1
+	if p3_mesh_incident_at(view:, words: s.as_slice(), vertex: 0, position: 0)!=0xffffffff: return false
+	s[32]=4
+	if p3_mesh_incident_at(view:, words: s.as_slice(), vertex: 0, position: 0)!=0xffffffff: return false
+	return p3_mesh_incident_at(view:, words: s.as_slice(), vertex: 1, position: 0)==0xffffffff
+
+pub fn test_mesh_bounds() -> bool:
+	var s: FixedArray[u32, 59]=fixed_new()
+	let view=example(edit s: s.as_mut_slice())
+	if p3_mesh_open(words: s.as_slice(), ordinal: 0, start: 60, length: 0).length!=0: return false
+	if p3_mesh_open(words: s.as_slice(), ordinal: 0, start: 2, length: 58).length!=0: return false
+	if p3_mesh_open(words: s.as_slice(), ordinal: 0, start: 2, length: 56).length!=0: return false
+	if p3_mesh_open(words: s.as_slice(), ordinal: 0, start: 2, length: 3).length!=0: return false
+	s[5]=2
+	if p3_mesh_open(words: s.as_slice(), ordinal: 0, start: 2, length: 57).length!=0: return false
+	s[5]=0
+	s[4]=2
+	if p3_mesh_open(words: s.as_slice(), ordinal: 0, start: 2, length: 57).length!=0: return false
+	s[4]=0
+	s[5]=2
+	if p3_mesh_open(words: s.as_slice(), ordinal: 0, start: 2, length: 57).length!=0: return false
+	s[2]=0xffffffff
+	s[4]=1
+	return p3_mesh_open(words: s.as_slice(), ordinal: 0, start: 2, length: 57).length==0
+
+@export_abi
+pub fn p3_replay() -> u32:
+	facets fuel
+	if not test_mesh_bind(): return 1
+	if not test_mesh_tables(): return 2
+	if not test_mesh_bounds(): return 3
+	return 0
+
+fn mesh_choice(edit words: Slice[u32], invalid: u32) -> P3MeshView:
+	let view=example(edit s: words)
+	if invalid==0: return view
+	return p3_mesh_open(words:, ordinal: 0, start: 2, length: 0)
+
+@export_abi
+pub fn p3_guard_bind(invalid: u32) -> u32:
+	facets fuel
+	var rows: Arena[P3MeshView]=arena_new(0)
+	var s: FixedArray[u32, 59]=fixed_new()
+	let view=mesh_choice(edit words: s.as_mut_slice(), invalid:)
+	if p3_mesh_bind(edit meshes: rows, view:): return 1
+	return 0
+
+@export_abi
+pub fn p3_guard_root(invalid: u32) -> u32:
+	var s: FixedArray[u32, 59]=fixed_new()
+	let view=mesh_choice(edit words: s.as_mut_slice(), invalid:)
+	return p3_mesh_cluster_root(view:, words: s.as_slice(), cluster: 0)
+
+@export_abi
+pub fn p3_guard_incident(invalid: u32) -> u32:
+	var s: FixedArray[u32, 59]=fixed_new()
+	let view=mesh_choice(edit words: s.as_mut_slice(), invalid:)
+	return p3_mesh_incident_at(view:, words: s.as_slice(), vertex: 1, position: 0)

@@ -1,0 +1,42 @@
+pub fn test_sw_payload() -> bool:
+	facets no_gc, fuel
+	var init: FixedArray[SwPayload,1]=fixed_new()
+	var p=init[0]
+	var text: FixedArray[u8,256]=fixed_new()
+	var fields: FixedArray[u32,15]=fixed_new()
+	let s=b"{\"port\":0,\"offer\":4294967300,\"candidate_port\":18446744073709551615,\"at\":{\"applied\":42,\"presented\":41},\"result\":{\"Ok\":\"closed\"},\"offer_url\":\"a\\u0000b\",\"error\":\"\",\"inputRefusal\":\"no\"}"
+	if not sw_payload(s:,edit fields: fields.as_mut_slice(),edit text: text.as_mut_slice(),edit dst: p): return false
+	if p.port.present!=1 or p.port.value!=0 or p.candidate.present!=1 or p.candidate.value!=18446744073709551615: return false
+	if p.offer.present!=1 or p.offer.value!=4294967300 or p.applied.value!=42 or p.presented.value!=41 or p.answer!=1: return false
+	if p.url.size!=3 or not text.as_slice().eq_at(p.url.start,b"a\x00b"): return false
+	if p.error.start==0 or p.error.size!=0 or p.refusal.size!=2 or not text.as_slice().eq_at(p.refusal.start,b"no"): return false
+	let other=b"{\"port\":1,\"p\\u006frt\":-0,\"candidate_port\":2.0,\"offer\":18446744073709551616,\"offer_url\":\"a\",\"offer_url\":null,\"ignore\":{\"port\":3},\"result\":{\"Ok\":\"revisions\"},\"at\":{\"applied\":0,\"presented\":0}}"
+	if not sw_payload(s: other,edit fields: fields.as_mut_slice(),edit text: text.as_mut_slice(),edit dst: p): return false
+	if p.port.present!=0 or p.candidate.present!=0 or p.offer.present!=0 or p.answer!=2: return false
+	if p.error.start!=0 or p.url.start!=0 or p.refusal.start!=0: return false
+	if sw_payload(s: b"{",edit fields: fields.as_mut_slice(),edit text: text.as_mut_slice(),edit dst: p): return false
+	if sw_payload(s:,edit fields: fields.as_mut_slice(),edit text: text.as_mut_slice().tail_mut(200),edit dst: p): return false
+	return true
+
+fn sw_unit(s: Slice[u8], expected: u32) -> bool:
+	facets no_gc, fuel
+	var init: FixedArray[SwPayload,1]=fixed_new()
+	var p=init[0]
+	var text: FixedArray[u8,256]=fixed_new()
+	var fields: FixedArray[u32,15]=fixed_new()
+	if not sw_payload(s:,edit fields: fields.as_mut_slice(),edit text: text.as_mut_slice(),edit dst: p): return false
+	return p.answer==expected
+
+pub fn test_sw_unit_answers() -> bool:
+	facets no_gc, fuel
+	if not sw_unit(b"{\"at\":{\"applied\":0,\"presented\":0},\"result\":{\"Ok\":\"rela\\u0075nched\"}}",3): return false
+	if not sw_unit(b"{\"at\":{\"applied\":0,\"presented\":0},\"result\":{\"Ok\":\"closed\",\"extra\":0}}",0): return false
+	if not sw_unit(b"{\"at\":{\"applied\":1,\"presented\":2},\"at\":{\"applied\":1},\"result\":{\"Ok\":\"closed\"}}",0): return false
+	if not sw_unit(b"{\"at\":{\"presented\":2},\"result\":{\"Ok\":\"closed\"}}",0): return false
+	if not sw_unit(b"{\"at\":{\"applied\":1,\"presented\":2},\"result\":{\"Ok\":\"closed\"},\"result\":[]}",0): return false
+	if not sw_unit(b"{\"at\":{\"applied\":1,\"presented\":2},\"result\":{\"Ok\":\"closed\",\"Ok\":0}}",0): return false
+	if not sw_unit(b"{\"at\":{\"applied\":1,\"presented\":2},\"result\":{\"Ok\":{\"Ok\":\"closed\"}}}",0): return false
+	if not sw_unit(b"{\"at\":{\"applied\":1,\"presented\":2},\"result\":{\"Ok\":\"closed_TOO_LONG_123\"}}",0): return false
+	if not sw_unit(b"{\"at\":{\"applied\":1,\"presented\":2},\"result\":{\"Ok\":\"port\"}}",0): return false
+	if not sw_unit(b"{\"at\":{\"applied\":1,\"presented\":2},\"result\":{\"Ok\":\"other\"}}",0): return false
+	return sw_unit(b"{\"result\":{\"Err\":1},\"at\":{\"applied\":1,\"presented\":2},\"result\":{\"Ok\":\"closed\"}}",1)

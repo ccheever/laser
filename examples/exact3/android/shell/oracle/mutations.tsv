@@ -836,3 +836,43 @@ worker.lsrk	33	1	not	(removed)	refused	1	if not success: return 1
 worker.lsrk	34	1	phase==1	true	refused	1	if phase==1: return 3
 worker.lsrk	34	1	==	!=	refused	1	if phase==1: return 3
 worker.lsrk	34	1	phase==1	false	refused	1	if phase==1: return 3
+session.lsrk	8	1	!=	==	refused	1	s.resumed=(flags&1)!=0
+session.lsrk	8	2	&	|	refused	1	s.resumed=(flags&1)!=0
+session.lsrk	9	1	!=	==	refused	1	s.window=(flags&2)!=0
+session.lsrk	9	2	&	|	refused	1	s.window=(flags&2)!=0
+session.lsrk	10	1	(flags&4)==0	false	refused	1	if (flags&4)==0: return 0
+session.lsrk	10	1	==	!=	refused	1	if (flags&4)==0: return 0
+session.lsrk	10	1	(flags&4)==0	true	refused	1	if (flags&4)==0: return 0
+session.lsrk	10	2	&	|	refused	1	if (flags&4)==0: return 0
+session.lsrk	11	1	s.resumed and s.window	true	refused	1	if s.resumed and s.window: return 2
+session.lsrk	11	1	and	or	refused	1	if s.resumed and s.window: return 2
+session.lsrk	11	1	s.resumed and s.window	false	refused	2	if s.resumed and s.window: return 2
+session.lsrk	16	1	<=	<	refused	1	requires applied<=64
+session.lsrk	17	1	!=	==	refused	1	if (effect&2)!=0: s.loss_waits=(effect&4)!=0
+session.lsrk	17	1	(effect&2)!=0	true	refused	1	if (effect&2)!=0: s.loss_waits=(effect&4)!=0
+session.lsrk	17	1	(effect&2)!=0	false	refused	1	if (effect&2)!=0: s.loss_waits=(effect&4)!=0
+session.lsrk	17	1	!=	==	refused	1	if (effect&2)!=0: s.loss_waits=(effect&4)!=0
+session.lsrk	17	2	&	|	refused	1	if (effect&2)!=0: s.loss_waits=(effect&4)!=0
+session.lsrk	17	2	&	|	refused	1	if (effect&2)!=0: s.loss_waits=(effect&4)!=0
+session.lsrk	17	3	0	1	refused	1	if (effect&2)!=0: s.loss_waits=(effect&4)!=0
+session.lsrk	18	1	not	(removed)	refused	1	if not accepted: return false
+session.lsrk	18	1	false	true	refused	1	if not accepted: return false
+session.lsrk	18	1	not accepted	true	refused	1	if not accepted: return false
+session.lsrk	18	1	not accepted	false	refused	1	if not accepted: return false
+session.lsrk	19	1	==	!=	refused	1	if ash_save(tag:, waiting: s.loss_waits) and s.save_suffix==0:
+session.lsrk	19	1	and	or	refused	1	if ash_save(tag:, waiting: s.loss_waits) and s.save_suffix==0:
+session.lsrk	19	1	ash_save(tag:, waiting: s.loss_waits) and s.save_suffix==0	true	refused	1	if ash_save(tag:, waiting: s.loss_waits) and s.save_suffix==0:
+session.lsrk	19	1	ash_save(tag:, waiting: s.loss_waits) and s.save_suffix==0	false	refused	1	if ash_save(tag:, waiting: s.loss_waits) and s.save_suffix==0:
+session.lsrk	20	2	+	-	refused	1	s.save_suffix=applied+1
+session.lsrk	21	1	true	false	refused	1	return true
+session.lsrk	28	1	cut==0	false	refused	1	if cut==0: return count
+session.lsrk	28	1	==	!=	refused	1	if cut==0: return count
+session.lsrk	28	1	cut==0	true	refused	1	if cut==0: return count
+session.lsrk	29	2	-	+	refused	1	return cut-1
+session.lsrk	33	1	not drain	false	refused	1	if not drain:
+session.lsrk	33	1	not	(removed)	refused	1	if not drain:
+session.lsrk	33	1	not drain	true	refused	1	if not drain:
+session.lsrk	36	1	s.loss_waits	false	refused	1	if s.loss_waits:
+session.lsrk	36	1	s.loss_waits	true	refused	1	if s.loss_waits:
+session.lsrk	37	1	false	true	refused	1	s.loss_waits=false
+session.lsrk	38	3	0	1	refused	1	return 0

@@ -25,4 +25,4 @@ deterministic resolver. The original methods and the adapters see the
 same requests. No fixture determines a K decision.
 
 The adapter occupies 73 Rust lines. The harness has 96 Rust, 95 Python,
-50 replay K and 12 shell lines, plus the 91-line shared group runner.
+50 replay K and 12 shell lines, plus 170 lines of shared runner and reply controls.

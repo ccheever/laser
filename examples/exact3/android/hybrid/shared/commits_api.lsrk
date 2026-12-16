@@ -1,0 +1,42 @@
+from "commits.lsrk" import AhCommitBatch, AhCommitSpan, ah_commits_create, ah_commits_find, ah_commits_push, ah_commits_drop, ah_commits_size
+
+@export_abi
+pub fn ah_commit_size(count,used,extra: u32) -> u64:
+	return ah_commits_size(count:,used:,extra:)
+
+@export_abi
+pub fn ah_commit_keep(edit st: Slice[u32],edit bank: Slice[u64],edit bytes: Slice[u8],node: u64,kind: u32,payload: Slice[u64],data: Slice[u8],edit key: Slice[u64]) -> u64:
+	facets fuel
+	if st.len<2 or st[0]>bank.len or st[1]>bytes.len or key.len==0: return 0xffffffffffffffff
+	let commit=MotionGestureCommit(node:,kind:)
+	var s=ah_commits_create()
+	s.count=st[0]
+	s.used=st[1]
+	let size=ah_commits_push(edit s:,edit bank:,edit bytes:,node:commit.node,kind:commit.kind,payload:,data:)
+	if size==0:
+		key[0]=bank[10*st[0]]
+		st[0]=s.count
+		st[1]=s.used
+	return size
+
+@export_abi
+pub fn ah_commit_view(st: Slice[u32],bank: Slice[u64],id: u64,edit dst: Slice[u64]) -> bool:
+	facets fuel
+	if st.len<2 or st[0]>bank.len or dst.len<10: return false
+	let s=AhCommitBatch(count:st[0],used:st[1])
+	let r: AhCommitSpan=ah_commits_find(s:,bank:,id:)
+	if not r.found: return false
+	for i in 0..<8: dst[i]=bank[r.offset+1+i]
+	dst[8]=as_u64(r.first)
+	dst[9]=as_u64(r.after)
+	return true
+
+@export_abi
+pub fn ah_commit_retire(edit st: Slice[u32],edit bank: Slice[u64],edit bytes: Slice[u8],id: u64) -> bool:
+	facets fuel
+	if st.len<2 or st[0]>bank.len or st[1]>bytes.len: return false
+	var s=AhCommitBatch(count:st[0],used:st[1])
+	let done=ah_commits_drop(edit s:,edit bank:,edit bytes:,id:)
+	st[0]=s.count
+	st[1]=s.used
+	return done

@@ -142,17 +142,32 @@ pub fn web_pages_continuity(s: Slice[u8], offsets: Slice[u32], previous, redirec
 	facets fuel
 	if not web_pages_table(s:, offsets:): return -2
 	if previous>redirects or redirects>=offsets.len: return -3
+	// Stable order puts old occurrences before every equal current key.
+	// Walk backwards to mark them, then emit in original publication order.
+	var ids: Arena[u32]=arena_new(0)
+	var covered: Arena[u8]=arena_new(0)
+	if not web_pages_sort(s:, offsets: offsets.take(redirects+1), edit ids:): return -1
+	for i in 0..<previous:
+		if not covered.push(0): return -1
+	var next=redirects
+	var left=redirects
+	while left>0:
+		left-=1
+		let id=ids[left]
+		if id>=previous: next=id
+		else:
+			if next!=redirects and web_pages_compare(s:, offsets:, a: id, b: next)==0: covered[id]=1
 	var n: u32=0
 	for i in 0..<previous:
+		if covered[i]!=0: continue
 		let old=web_pages_span(offsets:, i:)
 		let url=s.tail(old.start).take(old.count)
 		var found=false
-		for j in previous..<offsets.len-1:
+		for j in redirects..<offsets.len-1:
 			let row=web_pages_span(offsets:, i: j)
-			let pattern=s.tail(row.start).take(row.count)
-			if j<redirects: found=web_pages_eq(a: url, b: pattern)
-			else: found=web_pages_matches(pattern:, url:)
-			if found: break
+			if web_pages_matches(pattern: s.tail(row.start).take(row.count), url:):
+				found=true
+				break
 		if not found:
 			if n==dropped.len: return -1
 			dropped[n]=i

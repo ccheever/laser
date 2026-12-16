@@ -1,0 +1,56 @@
+// A selection is a sequence of groups. Each starts with the owner
+// ordinals followed by a counted diagnostic. A group with no diagnostic
+// contains the count and the pairs of (theme, value) to check next.
+pub record FormaDraftRequests:
+	field: u32
+	left: u32
+
+pub fn forma_draft_create() -> FormaDraftRequests:
+	return FormaDraftRequests(field: 0,left: 0)
+
+pub fn forma_draft_after(s: Slice[u8],p: u32) -> u32:
+	requires p+4<=s.len
+	return p+4+s.read_u32_le(p)
+
+pub fn forma_draft_past(s: Slice[u8],p,n: u32) -> u32:
+	facets no_gc, fuel
+	var next=p
+	for i in 0..<n:
+		let theme=forma_draft_after(s:,p: next)
+		next=forma_draft_after(s:,p: theme)
+	return next
+
+// K owns the first failing callback. Do not evaluate later values in
+// that group. A value field is never at zero in this trusted stream.
+pub fn forma_draft_next(edit book: FormaDraftRequests,s: Slice[u8],failed: bool) -> u32:
+	facets no_gc, fuel
+	requires book.field<=s.len
+	var p=book.field
+	if p==s.len: return 0
+	if p!=0: p=forma_draft_after(s:,p:)
+	if failed:
+		p=forma_draft_past(s:,p:,n: book.left)
+		book.left=0
+	while book.left==0:
+		if p==s.len:
+			book.field=p
+			return 0
+		let why=p+4+4*s.read_u32_le(p)
+		p=forma_draft_after(s:,p: why)
+		if s.read_u32_le(why)!=0: continue
+		book.left=s.read_u32_le(p)
+		p+=4
+	book.field=forma_draft_after(s:,p:)
+	book.left-=1
+	return book.field
+
+// The review packet's second field indexes draft groups. Only the
+// owner array is unboxed. Its values are source declaration ordinals.
+pub fn forma_draft_member(data: Slice[u8],group,index: u32) -> u32:
+	requires data.len>=8
+	let rows=data.read_u32_le(4)
+	if group>=data.read_u32_le(rows): return 0xffffffff
+	let row=data.read_u32_le(rows+4+4*group)
+	let own=data.read_u32_le(row)
+	if index>=data.read_u32_le(own): return 0xffffffff
+	return data.read_u32_le(own+4+4*index)

@@ -29,6 +29,8 @@ python3 oracle/join.py "$s"
 "$LASER" test "$s/replay.lsrk" --target=native64 --json | tee "$s/replay.log"
 python3 oracle/mutate.py "$s" > "$s/mutation.log" || { cat "$s/mutation.log"; exit 1; }
 bash oracle/run.sh | tee "$s/native.log"
+bash oracle/shared/check.sh
+bash oracle/shared/compare.sh | tee "$s/shared-compare.log"
 for target in native64 wasm32; do
     "$LASER" verify "$s/port.lsrk" --lean --target="$target" --json > "$s/$target.json"
 done

@@ -1,0 +1,21 @@
+// The existing local-call table has five header words and eight
+// words per active ticket. Pending bytes are a separate loan.
+pub record AhPendingFrames:
+	count: u32
+	used: u32
+
+pub fn ah_pending_create() -> AhPendingFrames:
+	return AhPendingFrames(count:0,used:0)
+
+pub fn ah_pending_find(s: AhPendingFrames,start,n: u64) -> bool:
+	return start<=as_u64(s.used) and n<=as_u64(s.used)-start
+
+// Compute the prospective sizes. Only ah_local_issue publishes
+// a ticket and a new end. Overflow leaves the input unchanged.
+pub fn ah_pending_extend(edit s: AhPendingFrames,package,name,args: u32) -> u64:
+	let words=13+8*as_u64(s.count)
+	let bytes=as_u64(s.used)+24+as_u64(package)+as_u64(name)+as_u64(args)
+	if words>0xffffffff or bytes>0xffffffff: return 0xffffffffffffffff
+	s.count+=1
+	s.used=as_u32(bytes)
+	return (words<<32)|bytes

@@ -1,0 +1,77 @@
+// A unique child is the only useful answer. Index the three-level chains
+// once for the whole plan. A child in another arm is not in this chain.
+fn web_shapes_children(nodes, regions, arms, handlers, actions, baked, dialogs: Slice[u32], component: Slice[u8], view, press: u32, edit d: Slice[u8]) -> i64:
+	facets fuel
+	let none=web_view_none()
+	let count=web_view_nodes(nodes)
+	var child: Arena[u32]=arena_new(count*4)
+	for i in 0..<count:
+		if not child.push(none): return -1
+	for i in 0..<count:
+		let parent=nodes[i*8+1]
+		if parent==none: continue
+		if nodes[parent*8+2]!=nodes[i*8+2]: continue
+		if child.at(parent)==none:
+			child[parent]=i
+		else:
+			child[parent]=count
+	var p: i64=0
+	for id in 0..<count:
+		if nodes[id*8]!=view: continue
+		let arm=nodes[id*8+2]
+		if arm!=none and not web_view_baked_arm(regions:, arms:, baked:, arm:): continue
+		let button=child.at(id)
+		if button>=count: continue
+		let text=child.at(button)
+		if text>=count or child.at(text)!=none: continue
+		if web_view_first_region(regions:, arms:, baked:, component:, parent: id, arm:)!=none: continue
+		if web_view_first_region(regions:, arms:, baked:, component:, parent: button, arm:)!=none: continue
+		if web_view_first_region(regions:, arms:, baked:, component:, parent: text, arm:)!=none: continue
+		// No input-to-press rewriting here. The original handler must
+		// itself be a press, with exactly the authored argument count.
+		if nodes[button*8+7]!=1: continue
+		let h=web_view_handler(nodes:, handlers:, inputs: dialogs.take(0), site: button, event: press)
+		if h==none: continue
+		var dialog=false
+		for i in 0..<dialogs.len:
+			if dialogs[i]==h: dialog=true
+		if dialog: continue
+		let action=handlers[h*4+1]
+		let args=handlers[h*4+3]
+		if web_view_parameter(handlers:, actions:, h:, offset: 0)!=none: continue
+		if args>actions[action*5+2]: continue
+		web_shapes_num(edit p:, edit d:, n: id)
+		web_shapes_put(edit p:, edit d:, s: b",")
+		web_shapes_num(edit p:, edit d:, n: button)
+		web_shapes_put(edit p:, edit d:, s: b",")
+		web_shapes_num(edit p:, edit d:, n: text)
+		web_shapes_put(edit p:, edit d:, s: b",")
+		web_shapes_num(edit p:, edit d:, n: action)
+		web_shapes_put(edit p:, edit d:, s: b",")
+		web_shapes_num(edit p:, edit d:, n: handlers[h*4+2])
+		web_shapes_put(edit p:, edit d:, s: b",")
+		web_shapes_num(edit p:, edit d:, n: args)
+		web_shapes_put(edit p:, edit d:, s: b";")
+	return p
+
+// Seven cumulative word ends, View and Press discriminants, then the
+// shared tables, baked ordinals and dialog handler ids. One byte per
+// component flag. Pass only validated table ranges to the chain walk.
+fn web_shapes_plan(a, e: Slice[u32], t: Slice[u8], edit d: Slice[u8]) -> i64:
+	facets fuel
+	if a.len<9 or e.len!=2: return -3
+	let data=a.tail(9)
+	var prior: u32=0
+	for i in 0..<7:
+		if a[i]<prior or a[i]>data.len: return -3
+		prior=a[i]
+	let nodes=data.take(a[0])
+	let regions=data.take(a[1]).tail(a[0])
+	let arms=data.take(a[2]).tail(a[1])
+	let bindings=data.take(a[3]).tail(a[2])
+	let handlers=data.take(a[4]).tail(a[3])
+	let actions=data.take(a[5]).tail(a[4])
+	let baked=data.take(a[6]).tail(a[5])
+	if not web_view_valid(nodes:, regions:, arms:, bindings:, handlers:, actions:): return -3
+	if baked.len!=web_view_regions(regions) or t.len!=baked.len: return -3
+	return web_shapes_children(nodes:, regions:, arms:, handlers:, actions:, baked:, dialogs: data.tail(a[6]), component: t, view: a[7], press: a[8], edit d:)
