@@ -10,4 +10,4 @@ apple/tool/src/build/native_views/sdk.rs,229,src,partial,2,directory.lsrk sdk.ls
 apple/tool/src/build/native_views/views.rs,139,src,complete,2,views.lsrk layout.lsrk schema.lsrk,View declarations and conversion on typed schema loans
 apple/tool/tests/native_input_links.rs,124,test,replayed,1,../symbols/live.lsrk,Exact-name fixture and live link maps of nine device products passed via K ledger. See device-published-test.json
 apple/tool/tests/native_views.rs,726,test,partial,1,directory.lsrk local.lsrk providers.lsrk,Two active cases and all nine remaining plan inputs passed. Simulator::fresh_named needs a private CoreSimulator device set for UI
-apple/tool/tests/native_views/fixture.rs,364,test,partial,2,provider.lsrk views.lsrk calls.lsrk,Both platforms ran the helper probes. AppKit PDF visibility failed. Simulator launch unverified
+apple/tool/tests/native_views/fixture.rs,364,test,replayed,2,providers.lsrk provider.lsrk views.lsrk calls.lsrk,All four helpers exercised on both platforms. Six matching original fixture plans and two signed bundle probes. UI checks belong to callers

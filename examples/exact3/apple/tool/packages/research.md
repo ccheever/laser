@@ -496,3 +496,15 @@ pump bytes matched. Both signed document probes also passed.
 See fixture-inputs.json. The original integration test file remains
 unchanged. A plan comparison does not exercise a simulator or prove
 that an app rendered correctly.
+
+### Fixture helper row
+
+[observed] All four functions in tests/native_views/fixture.rs
+have now run on both platforms. create, document and cold_route
+produced six original contracts, each compiled and passed through
+the Rust and linked plan selectors. verify_document accepted both
+signed probe products with the framework staged by the linked
+build. This test helper file has no test functions of its own.
+Its inputs are replayed. The separate caller owns each launch
+assertion, including the unresolved AppKit PDF result. The probe
+bundles use minimal executables.
