@@ -11,6 +11,6 @@ view_box.lsrk	7	not num_utf8(s) to false	A valid box consists only of four decim
 color.lsrk	80	s.len>=12 to s.len>12	At 12 bytes the only matching spelling is light-dark(). Its empty arguments lack a comma and the CSS fallback also rejects it.
 text.lsrk	32	j>a to j>=a	The low offset is a UTF-8 character boundary. In the suffix loop j==a points to a leading byte, so the continuation test is false and no extra decrement occurs.
 segments.lsrk	12	return true to return false	All nine calls discard the private svg_store result. All seven writes still occur and no branch or published value reads this boolean.
-shared/svg_storage.lsrk	49	p.first>words.len to >=	At equality no segment fits. The index guard rejects a zero count and the capacity guard rejects a positive count.
-shared/svg_storage.lsrk	58	p.first>words.len to >=	At equality neither a segment nor a nine-word command fits. Both versions return verb zero.
-shared/svg_storage.lsrk	58	p.segments>(words.len-p.first)/7 to >=	At equality at most six words remain for commands. The next guard refuses every nonempty nine-word run and the index guard refuses an empty one.
+shared/svg_storage.lsrk	50	p.first>words.len to >=	At equality no segment fits. The index guard rejects a zero count and the capacity guard rejects a positive count.
+shared/svg_storage.lsrk	59	p.first>words.len to >=	At equality neither a segment nor a nine-word command fits. Both versions return verb zero.
+shared/svg_storage.lsrk	59	p.segments>(words.len-p.first)/7 to >=	At equality at most six words remain for commands. The next guard refuses every nonempty nine-word run and the index guard refuses an empty one.

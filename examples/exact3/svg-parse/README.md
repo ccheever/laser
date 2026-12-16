@@ -1,6 +1,6 @@
 # exact-svg-parse in Laser K
 
-See [EXPORTS.md](EXPORTS.md) for the stable K imports used by style,
+See [EXPORTS.md](EXPORTS.md) for the stable K imports for style,
 the files to vendor and the retention contract. The shared modules
 build directly from a sibling K consumer without Rust or a join step.
 
@@ -177,7 +177,7 @@ a trap. Its exact charge is unknown.
 
 Seven implementation files cover 1,441 Rust lines and one replayed
 test file covers 94, all at rung 3. The counts use newline characters.
-The oracle has 2,835 lines including the package manifest, test data,
+The oracle has 2,830 lines including the package manifest, test data,
 scripts and seeds, excluding compressed vectors and generated bindings.
 The adapter adds 418 lines. The top-level check and join scripts add
 28 and 20. None of this scaffolding counts as ported Rust.

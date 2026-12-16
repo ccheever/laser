@@ -2,4 +2,5 @@
 const COLOR_RIGHT_TIE: bool=true
 
 pub fn svg_right_tie() -> bool:
+	certify no_alloc
 	return COLOR_RIGHT_TIE

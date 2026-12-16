@@ -75,6 +75,7 @@ record NumSegment:
 	hole: bool
 	status: u32
 pub fn num_utf8(s: Slice[u8]) -> bool:
+	certify no_alloc
 	return base_validate(s:)==as_u64(s.len)
 
 fn num_prefix(edit dst: Slice[u8], at: u32) -> bool:
@@ -813,6 +814,7 @@ fn num_fixed(edit dst: Slice[u8], pos: u64, d: NumDecoded, frac: u32) -> u64:
 	return num_repeat(edit dst:, pos: p, c: 48, count: frac-places)
 
 pub fn num_float(edit dst: Slice[u8], pos, bits: u64, mode, frac: u32) -> u64:
+	certify no_alloc
 	let f=num_format_width(single: mode==1 or mode==6)
 	let mag=bits&(f.sign-1)
 	let js=mode==5

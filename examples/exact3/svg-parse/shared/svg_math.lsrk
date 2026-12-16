@@ -553,6 +553,7 @@ fn base_m_square_tail(x, hi: f64) -> f64:
 	return ((h*h-hi)+2.0*h*l)+l*l
 
 pub fn base_hypot(x,y: u64) -> u64:
+	certify no_alloc
 	var a=x&0x7fffffffffffffff
 	var b=y&0x7fffffffffffffff
 	if a<b:
@@ -854,6 +855,7 @@ fn base_m_reduce(a: f64,ix: u32) -> BaseMathReduced:
 	return BaseMathReduced(r: hi,tail: (r-hi)-w,quadrant: as_u32(f64_to_i32_sat(f))&3)
 
 pub fn base_m_sincos(v: f64) -> BaseMathTriple:
+	certify no_alloc
 	let a=base_m_abs(v)
 	let ix=as_u32(f64_to_bits(a)>>32)
 	if ix>=0x7ff00000: return BaseMathTriple(x: v-v,y: v-v,z: 0.0)
@@ -897,6 +899,7 @@ fn base_m_asin_ratio(z: f64) -> f64:
 	return z*(0.16666666666666666+z*b)/(1.0+z*d)
 
 pub fn base_m_arc(x: f64,cosine: bool) -> f64:
+	certify no_alloc
 	let a=base_m_abs(x)
 	let ix=f64_to_bits(a)>>32
 	let hi=1.5707963267948966
@@ -963,6 +966,7 @@ fn base_m_tan_kernel(arg: BaseMathReduced) -> f64:
 	return ah+a*(1.0+ah*h+ah*l)
 
 pub fn base_m_tan(v: f64) -> f64:
+	certify no_alloc
 	let a=base_m_abs(v)
 	let ix=as_u32(f64_to_bits(a)>>32)
 	if ix<0x3e400000: return v

@@ -195,6 +195,7 @@ fn svg_trim(s: Slice[u8], lo,hi: u32) -> SvgSpan:
 	return SvgSpan(lo: a,hi: b)
 
 pub fn svg_find(s: Slice[u8], start: u32,c: u8) -> u32:
+	certify no_alloc
 	for i in start..<s.len:
 		if s[i]==c: return i
 	return s.len
@@ -206,6 +207,7 @@ fn svg_put(edit dst: Slice[u8], pos: u32, text: Slice[u8]) -> u32:
 	return pos+text.len
 
 pub fn svg_equal(s: Slice[u8], i: u32, word: Slice[u8]) -> bool:
+	certify no_alloc
 	if i>s.len or word.len>s.len-i: return false
 	for j in 0..<word.len:
 		if s[i+j]!=word[j]: return false
@@ -296,6 +298,7 @@ fn svg_no_box() -> SvgBox:
 	return SvgBox(x: 0.0,y: 0.0,width: 0.0,height: 0.0,ok: false)
 
 pub fn svg_parse_view_box(s: Slice[u8]) -> SvgBox:
+	certify no_alloc
 	if not num_utf8(s): return svg_no_box()
 	var p: u32=0
 	var values: FixedArray[f32,4]=fixed_new()
@@ -320,6 +323,7 @@ fn svg_tied_scale(x,y: f32,slice,right: bool) -> f32:
 	return f32_from_bits(f32_to_bits(x)|f32_to_bits(y))
 
 pub fn svg_view_box_transform(v: SvgBox,s: Slice[u8],width,height: f32) -> SvgAffine:
+	certify no_alloc
 	if not num_utf8(s): return svg_no_matrix()
 	if not v.ok: return svg_identity()
 	if v.width<=SVG_ZERO or v.height<=SVG_ZERO: return svg_no_matrix()
@@ -349,6 +353,7 @@ const SVG_PI: f64=3.141592653589793
 const SVG_RADIANS: f64=0.017453292519943295
 
 pub fn svg_rotate(deg: f32) -> SvgAffine:
+	certify no_alloc
 	let pair=base_m_sincos(f32_to_f64(deg)*SVG_RADIANS)
 	let s=f64_to_f32(pair.y)
 	let c=f64_to_f32(pair.x)
@@ -383,6 +388,7 @@ fn svg_argument(s: Slice[u8],mode: u32) -> SvgNumber:
 	return SvgNumber(value: n.value*scale,ok: n.ok)
 
 pub fn svg_parse_length(s: Slice[u8]) -> SvgNumber:
+	certify no_alloc
 	if not num_utf8(s): return svg_invalid()
 	return svg_argument(s:,mode: 1)
 
@@ -436,6 +442,7 @@ fn svg_missing_open(open,hi: u32) -> bool:
 
 pub fn svg_parse_transforms(s: Slice[u8],edit rows: Slice[u32]) -> u32:
 	facets fuel
+	certify no_alloc
 	if not num_utf8(s): return SVG_BAD
 	let t=svg_trim(s:,lo: 0,hi: s.len)
 	if color_spells(s:,lo: t.lo,hi: t.hi,word: b"none"): return 0
@@ -468,9 +475,11 @@ pub fn svg_parse_transforms(s: Slice[u8],edit rows: Slice[u32]) -> u32:
 	return n
 
 pub fn svg_get_transform(rows: Slice[u32],i: u32) -> SvgTransform:
+	certify no_alloc
 	return SvgTransform(kind: rows[i],x: f32_from_bits(rows[i+1]),y: f32_from_bits(rows[i+2]),z: f32_from_bits(rows[i+3]),d: f32_from_bits(rows[i+4]),e: f32_from_bits(rows[i+5]),f: f32_from_bits(rows[i+6]))
 
 pub fn svg_function_matrix(t: SvgTransform) -> SvgAffine:
+	certify no_alloc
 	if t.kind==1: return SvgAffine(a: t.x,b: t.y,c: t.z,d: t.d,e: t.e,f: t.f,ok: true)
 	if t.kind==2: return svg_translate(x: t.x,y: t.y)
 	if t.kind==3: return svg_scale(x: t.x,y: t.y)
@@ -486,6 +495,7 @@ pub fn svg_function_matrix(t: SvgTransform) -> SvgAffine:
 	return svg_no_matrix()
 
 pub fn svg_matrix(rows: Slice[u32],n: u32) -> SvgAffine:
+	certify no_alloc
 	if n>rows.len/7: return svg_no_matrix()
 	var m=svg_identity()
 	for i in 0..<n:
@@ -495,6 +505,7 @@ pub fn svg_matrix(rows: Slice[u32],n: u32) -> SvgAffine:
 	return m
 
 pub fn svg_is_finite(rows: Slice[u32],n: u32) -> bool:
+	certify no_alloc
 	let m=svg_matrix(rows:,n:)
 	return m.ok and svg_valid(m.a) and svg_valid(m.b) and svg_valid(m.c) and svg_valid(m.d) and svg_valid(m.e) and svg_valid(m.f)
 fn svg_print(v: f32,edit dst: Slice[u8],pos: u32) -> u32:
@@ -543,6 +554,7 @@ fn svg_format_fn(t: SvgTransform,edit dst: Slice[u8],pos: u32) -> u32:
 	return svg_put(edit dst:,pos: p,text: b"deg)")
 
 pub fn svg_css(rows: Slice[u32],n: u32,edit dst: Slice[u8]) -> u32:
+	certify no_alloc
 	if n>rows.len/7: return SVG_BAD
 	if n==0: return svg_put(edit dst:,pos: 0,text: b"none")
 	var p: u32=0
@@ -555,6 +567,7 @@ fn svg_simple(kind: u32,x,y: f32) -> SvgSeg:
 	return SvgSeg(kind:,x1: 0.0,y1: 0.0,x2: 0.0,y2: 0.0,x:,y:)
 
 pub fn svg_store(edit rows: Slice[u32],i: u32,v: SvgSeg) -> bool:
+	certify no_alloc
 	rows[i]=v.kind
 	rows[i+1]=f32_to_bits(v.x1)
 	rows[i+2]=f32_to_bits(v.y1)
@@ -565,6 +578,7 @@ pub fn svg_store(edit rows: Slice[u32],i: u32,v: SvgSeg) -> bool:
 	return true
 
 pub fn svg_segment(rows: Slice[u32],i: u32) -> SvgSeg:
+	certify no_alloc
 	return SvgSeg(kind: rows[i],x1: f32_from_bits(rows[i+1]),y1: f32_from_bits(rows[i+2]),x2: f32_from_bits(rows[i+3]),y2: f32_from_bits(rows[i+4]),x: f32_from_bits(rows[i+5]),y: f32_from_bits(rows[i+6]))
 
 fn svg_within(rows: Slice[u32],start,n: u32,limit: u32) -> bool:
@@ -753,6 +767,7 @@ fn svg_lex(s: Slice[u8],edit i: u32,flag: bool) -> SvgNumber:
 
 pub fn svg_parse_points(s: Slice[u8],edit points: Slice[u32]) -> u32:
 	facets fuel
+	certify no_alloc
 	if not num_utf8(s): return SVG_BAD
 	var i: u32=0
 	var n: u32=0
@@ -848,6 +863,7 @@ fn svg_draw(edit c: SvgCursor,v,n: u32,a: FixedArray[f32,7],edit stage: FixedArr
 // coincident arc). Its end still appears in the marker stream.
 pub fn svg_parse_d(s: Slice[u8],edit rows: Slice[u32],edit cmds: Slice[u32]) -> SvgPath:
 	facets fuel
+	certify no_alloc
 	var result=SvgPath(segments: 0,commands: 0,whole: false,full: false)
 	if not num_utf8(s): return result
 	var c=SvgCursor(x: 0.0,y: 0.0,sx: 0.0,sy: 0.0,px: 0.0,py: 0.0,ctrl: 0,open: false)
@@ -947,6 +963,7 @@ fn svg_include(edit b: SvgExtent,p: SvgCurve,t: f64) -> bool:
 	return svg_extend(edit b:,x:,y:)
 
 pub fn svg_bounds(rows: Slice[u32],n: u32) -> SvgBox:
+	certify no_alloc
 	if n>rows.len/7: return svg_no_box()
 	var b=SvgExtent(left: 0.0,top: 0.0,right: 0.0,bottom: 0.0,ok: false)
 	var x=0.0
@@ -1025,6 +1042,7 @@ fn svg_cubic_length(curve: SvgCurve) -> f64:
 	return 0.0
 
 pub fn svg_length(rows: Slice[u32],n: u32) -> f64:
+	certify no_alloc
 	if n>rows.len/7: return f64_from_bits(0x7ff8000000000000)
 	var total=0.0
 	var x=0.0

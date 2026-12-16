@@ -46,6 +46,7 @@ pub fn svg_retain_path(p: SvgPath,rows,cmds: Slice[u32],edit pool: SvgStorage,ed
 	return SvgPathRef(first:,segments: p.segments,commands: p.commands,whole:)
 
 pub fn svg_path_segment(p: SvgPathRef,words: Slice[u32],index: u32) -> SvgSeg:
+	certify no_alloc
 	if index>=p.segments or p.first>words.len or p.segments>(words.len-p.first)/7:
 		return SvgSeg(kind: 0,x1: 0.0,y1: 0.0,x2: 0.0,y2: 0.0,x: 0.0,y: 0.0)
 	return svg_segment(rows: words,i: p.first+index*7)
@@ -90,11 +91,13 @@ pub fn svg_write_transform(edit rows: Slice[u32],index: u32,t: SvgTransform) -> 
 	return true
 
 pub fn svg_transform_at(list: SvgTransformList,words: Slice[u32],index: u32) -> SvgTransform:
+	certify no_alloc
 	if index>=list.count or list.first>words.len or list.count>(words.len-list.first)/7:
 		return SvgTransform(kind: 0,x: 0.0,y: 0.0,z: 0.0,d: 0.0,e: 0.0,f: 0.0)
 	return svg_get_transform(rows: words,i: list.first+index*7)
 
 pub fn svg_view_box_rect(v,dst: SvgBox,s: Slice[u8]) -> SvgAffine:
+	certify no_alloc
 	var m=svg_view_box_transform(v:,s:,width: dst.width,height: dst.height)
 	if not dst.ok: m.ok=false
 	if not m.ok: return m
