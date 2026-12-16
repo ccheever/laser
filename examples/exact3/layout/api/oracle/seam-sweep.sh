@@ -15,7 +15,7 @@ elif [[ $1 = metal_manifest ]]; then
     cat "$testfile" > "$file"
     PYTHONPATH=oracle python3 -B -c 'from seams import metal_manifest; print(metal_manifest())' >> "$file"
     testfile=$file
-elif [[ $1 = validation || $1 = held_answers ]]; then
+elif [[ $1 = validation || $1 = held_answers || $1 = style_debug ]]; then
     file=$(mktemp "$TMPDIR/validation_XXXXXXXX.lsrk")
     trap 'rm -f "$file"' EXIT
     cat "$testfile" > "$file"

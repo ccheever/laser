@@ -1755,3 +1755,11 @@ shared/held_answers.lsrk transfers the actual two-plane boundary through
 suspension, and moves the isolated root hold. Keep the original frame,
 cache and diff backing stores with the job. The group adapter still has
 to adopt these calls in its live transaction future.
+
+### Style field callbacks
+
+For la_tree_state_step actions 14 and 15 use shared/style_debug.lsrk.
+The default text fixture matches stock Debug. The callback preserves
+all 56 fields in declaration order. The scalar writer still requires
+additional K definitions for arbitrary floats, dynamic nested properties,
+grid and length records. Keep state.rs partial in the meantime.

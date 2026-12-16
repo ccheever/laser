@@ -96,6 +96,14 @@ def selection(path,*names):
     return "\n".join(parts)
 
 
+def style_debug(isolated=False):
+    parts=[selection("tree/state.lsrk","la_tree_debug_bytes","la_tree_debug_decimal"),
+           Path("shared/style_debug.lsrk").read_text()]
+    if isolated:
+        parts.extend([Path("shared.lsrk").read_text(),Path("tree/storage.lsrk").read_text()])
+    return "\n".join(parts)
+
+
 def validation(isolated=False):
     parts=[Path("txn/incremental.lsrk").read_text().split("fn la_layout_job_txn_insert_shared")[0],
            Path("txn/revalidate.lsrk").read_text(),Path("txn/validate.lsrk").read_text(),
@@ -305,7 +313,7 @@ def check():
     tests+="\n"+grid_flow()
     tests+="\n"+grid_tree()
     tests+="\n"+ancestor_storage()
-    tests+="\n"+node_journal()+"\n"+validation()+"\n"+held_answers()
+    tests+="\n"+node_journal()+"\n"+validation()+"\n"+held_answers()+"\n"+style_debug()
     tests+="\n"+Path("shared/paged_text.lsrk").read_text()
     tests+="\n"+Path("shared/grid_questions.lsrk").read_text()
     tests+="\n"+chunk_storage()
@@ -413,6 +421,7 @@ def check():
              "value[0]=0xffffffff","test_la_stock_slots"),
             ("replace_equality", r"op: action, edit pair:, context: ctx.as_slice\(\), query:, equal: la_trace_key_eq",
              "op: action, edit pair:, context: ctx.as_slice(), query:, equal: la_trace_wrong_eq", "test_la_entry_mask_0"),
+            ("omit_style_close",r"fields=16\n\t\tname=la_style_debug_name", "fields=17\n\t\tname=la_style_debug_name", "test_la_debug_text_fields"),
             ("spend_withheld",r"var window=la_layout_checkpoints_poll\(budget\)", "var window=la_layout_checkpoints_run_to_completion(budget)", "test_la_validation_windows"),
             ("lose_held_epoch",r"space_or_epoch: answers\[n\+i\]", "space_or_epoch: 0", "test_la_held_abandon"),
             ("replace_shape_level",r"features: 21, level: 1, script: 42, lang: 30, metric_revision: 0x300000001", "features: 21, level: 0, script: 42, lang: 30, metric_revision: 0x300000001", "test_la_shape_dispatch"),

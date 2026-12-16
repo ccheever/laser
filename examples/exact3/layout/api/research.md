@@ -2262,3 +2262,18 @@ replies. Cancellation against a full FIFO preserves the first pair and
 the retry returns five fragment references in order plus the intrinsic
 epoch. A separate root takes fragment zero. Both focused tests passed
 all three arms. The existing Rust adapter still owns the async entry.
+
+### Style Debug operation
+
+The named field operation follows the pinned declarations of BoxStyle
+and TextStyle in Rust field order. The per-field loans use offsets in
+tree/storage.lsrk, so the 40 box and 16 text fields include the host
+projection in its original layout. The text test compares every byte
+of a default TextStyle to the stock Debug result captured by the
+offline release build in scratch/debug7. It also checks negative
+line height at i32 minimum. The box test visits all fields and probes
+a present column handle, grid width, negative order and signed zero.
+Both focused three-arm tests passed. The scalar formatter is partial.
+Other nested values require a named writer, including general floats,
+grid records, length values and referenced text properties. The tree
+writer's Rust Debug coverage stays partial.

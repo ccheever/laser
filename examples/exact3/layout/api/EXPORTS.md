@@ -773,3 +773,23 @@ After completion or abandonment return any outstanding answers, then
 call la_validation_close once. It returns the heap and two chunk counts
 for queued and solved marks. A nonzero count transfers that mark loan
 to the existing chunk retirement owner. A zero count permits reuse.
+
+## SimpleTree field Debug callbacks
+
+Include shared/style_debug.lsrk and the tree storage and state codecs.
+For actions 14 and 15 of la_tree_state_step, use la_tree_write_box_style
+or la_tree_write_text_style to lend the original 205 or 27 words.
+Start field at zero. la_style_debug_with writes one field per call,
+including the enclosing punctuation, and advances to 40 or 16. A
+zero result publishes nothing and leaves the field current. Retry
+with more output space or the required nested formatter.
+
+The named render operation takes the tag, zero-based Rust field
+ordinal, exact field words, the caller's context loan and a scratch
+destination. It returns the number of bytes written, or zero to refuse.
+Use la_debug_style_scalar for keywords, integer fields, simple
+options, integral binary32 values and supported font fields. Nested
+formatters can use context to resolve property and column handles.
+The scalar operation refuses unsupported values. In particular it
+does not format arbitrary fractional floats, grid and length records
+or present references to dynamic properties.

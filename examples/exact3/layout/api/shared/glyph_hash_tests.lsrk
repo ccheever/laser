@@ -26,5 +26,8 @@ pub fn test_la_glyph_callbacks() -> bool:
 		if ok!=(i==6) or state[0]!=as_u64(i): return false
 	let initial=la_default_hasher_new().state
 	state[0]=initial
+	if la_glyph_fnv(edit state: state.as_mut_slice(), tag: 4, value: 0, bytes: b""): return false
+	if la_glyph_fnv(edit state: state.as_mut_slice().take_mut(0), tag: 1, value: 0, bytes: b"x"): return false
+	if state[0]!=initial: return false
 	if not la_glyph_hash_with(g:, first: 1, last: 0x90000000, edit state: state.as_mut_slice(), write: la_glyph_fnv): return false
 	return state[0]==la_line_glyph_hash(h: initial, g:, first: 1, last: 0x90000000)
