@@ -852,3 +852,12 @@ archive. The median for 2,000 calls on the 16,386-byte input was
 control. The second Rust control varied from 44.27 to 100.93 ms,
 substantially wider than on acdaf7b59b. The scanner did not change.
 See oracle/samples-1a472fe931.csv for all nine samples.
+
+The 1a472fe931 archive passed ./check.sh build with no configured
+Rust tree, followed by ./check.sh with the Rust oracle restored.
+The manifest of 63,230 files compared equal after both commands.
+The two suites passed 172 and 29 checks on all three arms. All 413
+tracked functions were entered. Both stock release suites passed,
+including normally ignored cases. The check refused all 36 directed
+mutants, 34 method omissions, 73 binding bypasses and the six journal
+answer replacements. See evidence.json and oracle/reach.tsv.
