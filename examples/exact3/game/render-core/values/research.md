@@ -226,3 +226,40 @@ all 11 altered successes. The runner checked all four original test
 files and the embedded view tests against the pinned Rust source.
 The shared inventory still counts the last empty line, so the lead
 must reconcile its totals before aggregation. See [NOTES](NOTES.md).
+
+## Independent audit follow-up
+
+The audit reproduced the three native configurations on Linux and
+reported no differing answer. Its environment lacked wasm-ld and one
+Cargo dependency. The macOS reproduction exposed the separate baked.rs
+line-count assertion before the first Rust test. The current standalone
+runner verifies the physical and terminal-line conventions against all
+128 pinned files, then translates the staged ledgers. An artificial
+31-line baked.rs claim fails the check. Both original checkouts stay
+unchanged.
+
+The regular Rust compile omits the test projection faults. A second
+rustc invocation enables test and debug assertions for the unchanged
+view module. It emits three pairs and asserts that each pair differs.
+The depth fault changes matrix words 8, 9, 12 and 13. Adding zero
+changes word 4 from negative to positive zero. Preserving a signed
+orthographic shift changes words 12 and 13 in the other direction.
+The new K replay compares all 26 output words on both sides. A separate
+test now checks tags 63, 64, 124 and 125. K's u64 shifts already use
+the low six bits of the count, so the explicit mask was removed.
+
+The second diagnostic batch feeds the longest template E0278 with
+maximum u32 coordinates, layer and extents and a maximum usize byte
+count. The template is 255 bytes. Its rendered code and message
+including the borrowed-name reference use 311 of 512 bytes. The replay
+checks agreement on each byte at exact capacity and refusal with one
+less byte. The repeated comparison also covers signed integer extrema
+and the smallest negative subnormal by magnitude. The 512 bytes hold
+instructions for the borrowed arguments. The complete text can be
+longer after the host inserts them.
+
+The [latest projection run](oracle/review-paired.csv) retained the
+same checksum and storage sizes. Across 21 rounds the four medians
+were 1.159 ms for Rust, 1.429 ms for K, 2.131 ms for flat Rust and
+1.155 ms for repeated Rust. The K paired median was 23.76% slower
+than shipping Rust (95% bootstrap interval +20.01% to +24.53%).
