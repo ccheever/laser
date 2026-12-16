@@ -46,9 +46,7 @@ impl<const DATA: bool, const SELECT: u32> Session<DATA, SELECT> {
                     yes = !rows.is_empty();
                 }
                 7 => {
-                    for (i, row) in self.plan.resources.iter().enumerate() {
-                        if self.port.refresh(self.plan.str(row.source), DATA, sources) { rows.push(i); }
-                    }
+                    rows = self.port.refresh_batch(&self.plan, DATA, sources);
                     yes = !rows.is_empty();
                 }
                 8..=10 => {

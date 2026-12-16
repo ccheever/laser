@@ -84,7 +84,7 @@ EDITS.update({
 EDITS.update({
     "lines_collision": ("and text.eq_at(prior,line)", "and true"),
     "lines_order": ("chosen.push(i)", "chosen.push(0)"),
-    "lines_utf8": ("if base_validate(text.tail(start).take(width))!=as_u64(width)", "if false"),
+    "lines_utf8": ("if base_validate(text.tail(start).take(width))!=as_u64(width): return 8", "if false: return 8"),
     "lines_tail": ("if start!=text.len: return 8", "if false: return 8"),
     "lines_space": ("if n>ids.len:", "if n>=ids.len:"),
     "lines_credit": ("if msg[0]==0:\n\t\treturn 7", "if false:\n\t\treturn 7"),
@@ -1233,4 +1233,15 @@ EDITS.update({
     "boot_step_apply": ("if phase==6 and reply==2: request=7", "if phase==6 and reply==2: request=0"),
     "boot_step_dispatch": ("if data and index>=derives:", "if data and index>derives:"),
     "boot_step_id": ("cursor[2]=index-derives", "cursor[2]=index"),
+})
+
+EDITS.update({
+    "refresh_batch_data": ("if not data: return 0\n\tstart=0", "if data: return 0\n\tstart=0"),
+    "refresh_batch_runner": ("if plan_runner_owned_source(name): continue", "if not plan_runner_owned_source(name): continue"),
+    "refresh_batch_all": ("var selected=sources==0", "var selected=sources!=0"),
+    "refresh_batch_prefix": ("last-first==name.len and text.eq_at(first,name)", "text.eq_at(first,name)"),
+    "refresh_batch_bytes": ("last-first==name.len and text.eq_at(first,name)", "last-first==name.len"),
+    "refresh_batch_advance": ("first=last\n\t\tif selected:", "first=0\n\t\tif selected:"),
+    "refresh_batch_compact": ("ends[sources+used]=as_u64(i-sources)", "ends[sources+used]=as_u64(used)"),
+    "refresh_batch_end": ("if start!=text.len: return invalid", "if start>text.len: return invalid"),
 })

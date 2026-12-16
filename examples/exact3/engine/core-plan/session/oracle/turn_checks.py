@@ -27,6 +27,7 @@ CASES = {
     194: ("design_turn", ("design_turn_invalid",)),
     195: ("carry_slot", ("carry_slot_invalid",)),
     196: ("boot_step", ("boot_step_invalid",)),
+    197: ("refresh_batch", ("refresh_batch_invalid",)),
 }
 
 

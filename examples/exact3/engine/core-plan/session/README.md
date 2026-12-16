@@ -1581,3 +1581,11 @@ guard enforcement, 2 a derive and 3 a resource question. Returns
 install the result, with 7 also recording the carry. Reply 1 on
 success or a miss, 2 for Ask or a match and 3 on failure. Return
 8 indicates misuse, 9 completes and 10 propagates the saved fault.
+
+## Terminal source batches
+
+cp_session_refresh_batch takes one UTF-8 pool with caller filters
+first and resource names next. Give one exclusive end offset per
+name. K validates the offsets before writing, leaves the filter
+prefix intact and packs selected resource ids into the suffix.
+It returns the id count or u64::MAX for invalid input.

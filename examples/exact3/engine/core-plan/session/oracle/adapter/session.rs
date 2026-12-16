@@ -921,19 +921,28 @@ impl Port {
 }
 
 impl Port {
-    pub(super) fn refresh(&self, name: &str, data: bool, sources: &[&str]) -> bool {
-        let mut text = name.as_bytes().to_vec();
-        let ends = sources.iter().map(|s| {
-            text.extend(s.as_bytes());
-            text.len() as u64
-        }).collect::<Vec<_>>();
-        let mut msg = [0; 10];
-        msg[..2].copy_from_slice(&[name.len() as u64, data as u64]);
-        assert_eq!(self.0.borrow_mut().send(0, 74, &text, &ends, &mut msg).unwrap(), 0);
-        if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
-            std::eprintln!("K refresh {name} {}", msg[0]);
+    pub(super) fn refresh_batch(
+        &self, plan: &super::Plan, data: bool, sources: &[&str],
+    ) -> Vec<usize> {
+        let mut text = Vec::new();
+        let mut ends = Vec::with_capacity(sources.len() + plan.resources.len());
+        let names = plan.resources.iter().map(|row| plan.str(row.source));
+        for name in sources.iter().copied().chain(names.clone()) {
+            text.extend_from_slice(name.as_bytes());
+            ends.push(text.len() as u64);
         }
-        msg[0] != 0
+        let count = native::ffi::cp_session_refresh_batch(
+            data, u32::try_from(sources.len()).unwrap(), &text, &mut ends,
+        ).unwrap();
+        assert!(count <= plan.resources.len() as u64);
+        let selected = &ends[sources.len()..][..count as usize];
+        if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+            for (index, name) in names.enumerate() {
+                let found = selected.binary_search(&(index as u64)).is_ok();
+                std::eprintln!("K refresh {name} {}", u8::from(found));
+            }
+        }
+        selected.iter().map(|&id| id as usize).collect()
     }
 }
 

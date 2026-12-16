@@ -11,7 +11,7 @@ join. A mutable arena loan across ordinary modules now works. See BLOCKERS.md.
 ## Coverage
 
 All 115 paths remain in their original groups. The lead keeps session
-with 5,171 production K lines. The index handoff preserves 1,770
+with 5,207 production K lines. The index handoff preserves 1,770
 production K lines in place. All 21 other groups are open and every
 group is ready. Shared modules contain 2,585 production lines.
 Eighteen collaborator directories have landed through 31a620780c. The
@@ -2444,3 +2444,27 @@ over 42,751 default and 90 AppKit observations. LEAN approved
 The new adapter replaces the plain loop and guarded macro with one
 K cursor. Mount remains partial while typed graph installation and
 evaluation have Rust providers.
+
+## Design replacement under the native adapter
+
+Through fe1d11c41c, stock and overlay each passed 457 tests and
+failed only app_and_declared_fixture_plans at tests/census.rs:344.
+The diagnostic remained "census differs at line 1" and both
+census files had SHA-256 7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904.
+Both cost runs passed 25 and ignored six. The overlay retained
+154,648 bytes at one row, 81,682,732 at 10,000 rows and 8,153
+per added row. All 40,249 adapted observations matched, along
+with 29 live observations. The suite caught 40/40 injected faults.
+The integration exit remained "2 integration runs failed or diverged."
+
+## Terminal source batch and boot checks
+
+The 15 focused units through d2f8e46f1f passed 140/140 tests on
+both targets over 14,359 observations and refused 121/121 edits.
+Batch refresh adds 512 observations. The focused run passed 9/9
+and refused 8/8 faults. The seed audit initially found two
+matches for lines_utf8. Including the original return code
+disambiguated the journal seed. The full trace passed 838/838
+on each target with 43,263 default and 90 AppKit observations.
+LEAN approved 10,119/14,075 wasm32 sites. Rust metadata compiled
+with 15 warnings.

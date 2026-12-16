@@ -106,6 +106,7 @@ fn probe<const DATA:bool>(plan:&Plan, kind:u64, f:u64) {
     super::record(&format!("host_change_{kind}"),183,"",&[],&[kind,f,DATA.into()],0,&out);
 }
 pub fn cases() {
+    refresh_cases();
     let p=contract::compile(r#"type Page = { hasFocus: bool, visibilityState: string }
 component App:
   resource page = exactPage() as shape Page
@@ -119,5 +120,43 @@ component App:
             probe::<true>(&p,kind,f);
             probe::<false>(&p,kind,f);
         }
+    }
+}
+
+fn refresh_batch<const DATA:bool>(plan:&Plan, sources:&[&str], label:&str) {
+    let mut s=Session::<DATA>{
+        plan,log:Log::default(),rows:0,staged:0,fail:false,
+        state:Some(State{data:None,live_times:None}),
+    };
+    let changed=s.refresh_terminal_sources(sources).unwrap_or_else(|_|panic!("refresh refused"));
+    let mut text=String::new();
+    let mut ends=Vec::new();
+    for name in sources.iter().copied().chain(plan.resources.iter().map(|r|plan.str(r.source))){
+        text.push_str(name);
+        ends.push(text.len() as u64);
+    }
+    let mut out=vec![u64::from(changed)];
+    out.extend((0..plan.resources.len()).filter(|i|s.rows&(1<<i)!=0).map(|i|i as u64));
+    super::record(label,197,&text,&ends,&[sources.len() as u64,u64::from(DATA)],0,&out);
+}
+
+fn refresh_cases(){
+    let p=contract::compile(r#"type Page = { hasFocus: bool, visibilityState: string }
+component App:
+  resource page = exactPage() as shape Page
+  resource a = left() as shape number
+  resource b = right() as shape number
+  resource c = left() as shape number
+  resource d = leftward() as shape number
+  view:
+    text "host"
+"#).unwrap();
+    let names=["left","right","exactPage","leftward","Left","🐾","","left"];
+    for mask in 0u32..256{
+        let label=format!("refresh_batch_{}",mask/32);
+        let selected=names.iter().copied().enumerate().filter(|(i,_)|mask&(1<<i)!=0)
+            .map(|(_,s)|s).collect::<Vec<_>>();
+        refresh_batch::<true>(&p,&selected,&label);
+        refresh_batch::<false>(&p,&selected,&label);
     }
 }

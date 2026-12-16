@@ -1,0 +1,36 @@
+// The filter and resource source names occupy one UTF-8 pool. Keep
+// the first 'sources' endpoints for lookups and compact selected row
+// ids into the suffix. Validate every boundary before overwriting it.
+pub fn cp_session_refresh_batch(data: bool, sources: u32, text: Slice[u8], edit ends: Slice[u64]) -> u64:
+	facets no_gc, fuel
+	let invalid: u64=0xffffffffffffffff
+	if sources>ends.len: return invalid
+	var start: u32=0
+	for i in 0..<ends.len:
+		if ends[i]<as_u64(start) or ends[i]>as_u64(text.len): return invalid
+		let end=as_u32(ends[i])
+		let width=end-start
+		if base_validate(text.tail(start).take(width))!=as_u64(width): return invalid
+		start=end
+	if start!=text.len: return invalid
+	if not data: return 0
+	start=0
+	if sources!=0: start=as_u32(ends[sources-1])
+	var used: u32=0
+	for i in sources..<ends.len:
+		let end=as_u32(ends[i])
+		let name=text.tail(start).take(end-start)
+		start=end
+		if plan_runner_owned_source(name): continue
+		var selected=sources==0
+		var first: u32=0
+		for j in 0..<sources:
+			let last=as_u32(ends[j])
+			if last-first==name.len and text.eq_at(first,name):
+				selected=true
+				break
+			first=last
+		if selected:
+			ends[sources+used]=as_u64(i-sources)
+			used+=1
+	return as_u64(used)

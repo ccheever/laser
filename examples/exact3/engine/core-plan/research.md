@@ -2406,3 +2406,14 @@ number of carried values. Questions can skip or ask. Kept values
 apply in both plans. Only an unguarded boot can overwrite one with
 a carried value. The K executor consumes the existing partition and
 issues the guard once even with zero vertices.
+
+## Terminal source batches
+
+The adapter previously copied every filter and its end offsets
+once per resource. It now projects both lists once. K validates
+the complete UTF-8 pool before overwriting any endpoints. The
+filter prefix is read-only throughout the pass. Each output goes
+at or behind the current resource, whose end was already read.
+The reference runs the pinned refresh method with both data flags
+on 256 ordered filters including duplicate names, proper prefixes,
+Unicode and runner-owned sources. Two resources use the same source.

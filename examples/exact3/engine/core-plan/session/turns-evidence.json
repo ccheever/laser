@@ -101,8 +101,15 @@
         "command": "$LASER build carry_slot.lsrk --release --lean --target=wasm32 -o carry_slot.wasm",
         "cwd": "$BUILD",
         "exit": 0,
-        "lean_approved": 51,
+        "lean_approved": 54,
         "lean_residual": 49
+      },
+      {
+        "command": "$LASER build boot_step.lsrk --release --lean --target=wasm32 -o boot_step.wasm",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "lean_approved": 83,
+        "lean_residual": 37
       }
     ],
     "2": [
@@ -1467,11 +1474,129 @@
         "test_report_version": 2,
         "seed": "carry_slot_live",
         "mutation_refused": true
+      },
+      {
+        "command": "$LASER test boot_step.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "operation": 196,
+        "observations": 2112,
+        "passed": 17,
+        "tests": 17,
+        "test_report_version": 2
+      },
+      {
+        "command": "node wasm.js boot_step.wasm --suite boot_step.lsrk 17",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "target": "wasm32",
+        "passed": 17,
+        "tests": 17
+      },
+      {
+        "command": "$LASER test mut_boot_step_guard.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 0,
+        "tests": 17,
+        "test_report_version": 2,
+        "seed": "boot_step_guard",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_boot_step_refusal.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 0,
+        "tests": 17,
+        "test_report_version": 2,
+        "seed": "boot_step_refusal",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_boot_step_ask.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 1,
+        "tests": 17,
+        "test_report_version": 2,
+        "seed": "boot_step_ask",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_boot_step_kept.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 5,
+        "tests": 17,
+        "test_report_version": 2,
+        "seed": "boot_step_kept",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_boot_step_fallback.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 5,
+        "tests": 17,
+        "test_report_version": 2,
+        "seed": "boot_step_fallback",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_boot_step_replace.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 11,
+        "tests": 17,
+        "test_report_version": 2,
+        "seed": "boot_step_replace",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_boot_step_carry.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 11,
+        "tests": 17,
+        "test_report_version": 2,
+        "seed": "boot_step_carry",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_boot_step_apply.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 11,
+        "tests": 17,
+        "test_report_version": 2,
+        "seed": "boot_step_apply",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_boot_step_dispatch.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 1,
+        "tests": 17,
+        "test_report_version": 2,
+        "seed": "boot_step_dispatch",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_boot_step_id.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 0,
+        "tests": 17,
+        "test_report_version": 2,
+        "seed": "boot_step_id",
+        "mutation_refused": true
       }
     ],
     "3": []
   },
   "scope": "Committed session turn vectors and seeded mutations only",
-  "vectors_sha256": "92bb870cee5b0ac393d5f46038cc1a08f9bbed5159be57f5711254afc8224393",
-  "implementation_sha256": "843a8f23f14b9a8d7155abd5ca2735fdeeb497eafbf9330d36e72c7cede8ae25"
+  "vectors_sha256": "2c66eb60e5f58d0087621b6b9bae515985d6ae0445950c552807c150a610de6c",
+  "implementation_sha256": "71778a5df10de95a23630ec863d203ea75f3d5ed2d5ad6be6581dcc657fc45ce"
 }
