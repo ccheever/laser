@@ -9,7 +9,7 @@ from pathlib import Path
 import re
 from jobs import section, test
 
-CASES = 600
+CASES = 1200
 
 def driver(tree):
     rust = (tree/'apple/tool/src/build.rs').read_text()

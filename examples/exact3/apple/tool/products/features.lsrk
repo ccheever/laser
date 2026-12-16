@@ -202,22 +202,15 @@ pub fn at_products_features(context: u32, app: Slice[u8], answers: Slice[u32], e
 	if not field_submit:
 		if canvas: field_submit=at_products_lattice_bit(word: context, i: 11)
 		else: field_submit=at_products_lattice_ask(answers:, edit requests:, edit q:, id: 35)
-	var accessibility_hidden=false
-	var status_announcements=false
-	var authored_inert=false
-	var prompt_fields=false
-	var field_change=false
-	var field_keys=false
-	var hover=false
-	if canvas:
-		accessibility_hidden=at_products_lattice_bit(word: context, i: 12)
-		status_announcements=at_products_lattice_bit(word: context, i: 13)
-		authored_inert=at_products_lattice_bit(word: context, i: 14)
-		prompt_fields=at_products_lattice_bit(word: context, i: 15)
-		field_change=at_products_lattice_bit(word: context, i: 16)
-		field_keys=at_products_lattice_bit(word: context, i: 17)
-		hover=at_products_lattice_bit(word: context, i: 18)
-	else:
+	// A Canvas product supplies these seven. Otherwise the plan decides.
+	var accessibility_hidden=canvas and at_products_lattice_bit(word: context, i: 12)
+	var status_announcements=canvas and at_products_lattice_bit(word: context, i: 13)
+	var authored_inert=canvas and at_products_lattice_bit(word: context, i: 14)
+	var prompt_fields=canvas and at_products_lattice_bit(word: context, i: 15)
+	var field_change=canvas and at_products_lattice_bit(word: context, i: 16)
+	var field_keys=canvas and at_products_lattice_bit(word: context, i: 17)
+	var hover=canvas and at_products_lattice_bit(word: context, i: 18)
+	if not canvas:
 		accessibility_hidden=dynamic_core or at_products_lattice_ask(answers:, edit requests:, edit q:, id: 36)
 		status_announcements=at_products_lattice_ask(answers:, edit requests:, edit q:, id: 37)
 		authored_inert=at_products_lattice_ask(answers:, edit requests:, edit q:, id: 38)

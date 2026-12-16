@@ -6,8 +6,8 @@ use std::cell::RefCell;
 use std::path::{Path,PathBuf};
 type Result<T> = std::result::Result<T,String>;
 
-struct Log { asked: Vec<(u32,u32,u32)>, seed: u64 }
-thread_local!{ static LOG: RefCell<Log> = RefCell::new(Log{asked:vec![],seed:0}); }
+struct Log { asked: Vec<(u32,u32,u32)>, seed: u64, sparse: u64 }
+thread_local!{ static LOG: RefCell<Log> = RefCell::new(Log{asked:vec![],seed:0,sparse:0}); }
 fn next(seed:&mut u64)->u64 {
     *seed=seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
     *seed>>33
@@ -30,7 +30,8 @@ fn ask(id:u32,args:u32)->u32 {
     LOG.with(|l| {
         let mut l=l.borrow_mut();
         let r=next(&mut l.seed);
-        let a=answer(id,r);
+        // A sparse case answers false or zero all but one time in `sparse`.
+        let a=if l.sparse>1 && r%l.sparse!=0 {0} else {answer(id,r/64)};
         l.asked.push((id,args,a));
         a
     })
@@ -234,8 +235,11 @@ fn main() {
         // Bias the shape bits toward the paths real products take.
         let mut context=(next(&mut seed) as u32)&0x7ffff;
         if r%4==0 { context&=!0x48; }
+        let sparse=[1,8,32][(case%3) as usize];
+        if sparse>1 { context&=(next(&mut seed) as u32)&(next(&mut seed) as u32); }
+        if sparse>8 { context&=next(&mut seed) as u32; }
         let app=&apps[(r>>8) as usize%apps.len()];
-        LOG.with(|l| { let mut l=l.borrow_mut(); l.asked.clear(); l.seed=next(&mut seed); });
+        LOG.with(|l| { let mut l=l.borrow_mut(); l.asked.clear(); l.seed=next(&mut seed); l.sparse=sparse; });
         let mut sources=vec![];
         let result=segment(context,app,&mut sources);
         let asked=LOG.with(|l| l.borrow().asked.iter().map(|(i,a,v)|format!("{i}:{a}:{v}")).collect::<Vec<_>>().join(","));
