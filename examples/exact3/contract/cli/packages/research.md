@@ -189,3 +189,24 @@ integration suite reaches.
 The adapted run lacked that failure. Both retained the same four
 package failures. See oracle/before.json for the names and output.
 The pre-change evidence is kept separate from the new comparison.
+
+[observed] The final comparison had no change in named results.
+Contract had 2,273 passes, 118 failures and four ignored on each
+build. All 19 dependent tests passed in both. The 551 reference
+records include 88 new signature and traversal vectors and eight
+additional capture steps. The typed projection added 292 K tests.
+All 742 passed on the three builds and Wasm. Of 224 sampled faults
+213 were refused and 11 had the documented equivalent output. None
+timed out. The integration cases traced 16 of 16 package, 11 of 15
+design and 10 of 21 icon threads. Missing observations include the
+child watcher and SVG consultation paths.
+
+[observed] The shared graph can record owners, missing paths and
+consulted manifests once the caller supplies them. The small examples
+in repro/graph_inputs.lsrk demonstrate this boundary. They cannot
+recover which paths a real package references. In repro/lease.lsrk
+the static C library exposes an editable Arena[CliDeclarationFiles].
+The same build writes `// C only. No Rust ABI for cli_package_lease.`
+in the generated Rust file. The deployed capture adapter keeps
+scalar backing and Arc leases. The u32 attempt count and maximum
+loan sizes are known differences from an unbounded 64-bit caller.
