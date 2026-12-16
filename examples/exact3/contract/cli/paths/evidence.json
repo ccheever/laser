@@ -121,16 +121,16 @@
         "cwd": "$WORK",
         "command": "$LASER verify resolve.lsrk --lean",
         "exit": 0,
-        "approved": 46,
-        "residual": 61
+        "approved": 60,
+        "residual": 70
       },
       {
         "name": "build_resolve",
         "cwd": "$WORK",
         "command": "$LASER build resolve.lsrk --release --lean --emit-abi abi --static-lib libresolve.a",
         "exit": 0,
-        "approved": 754,
-        "residual": 622
+        "approved": 768,
+        "residual": 631
       },
       {
         "name": "verify_package",
@@ -145,8 +145,8 @@
         "cwd": "$WORK",
         "command": "$LASER build package.lsrk --release --lean --emit-abi abi --static-lib libpackage.a",
         "exit": 0,
-        "approved": 861,
-        "residual": 824
+        "approved": 875,
+        "residual": 833
       },
       {
         "name": "verify_missing",
@@ -221,6 +221,14 @@
         "exit": 0
       },
       {
+        "name": "build_asset_wasm",
+        "cwd": "$WORK",
+        "command": "$LASER build asset_wasm.lsrk --release --lean --target=wasm32 --wasm-export laser_test_cli_asset_0 --wasm-export laser_test_cli_asset_1 --wasm-export laser_test_cli_asset_2 --wasm-export laser_test_cli_asset_3 --wasm-export laser_test_cli_asset_4 --wasm-export laser_test_cli_asset_5 --wasm-export laser_test_cli_asset_6 --wasm-export laser_test_cli_asset_7 --wasm-export laser_test_cli_asset_8 --wasm-export laser_test_cli_asset_9 --wasm-export laser_test_cli_asset_10 --wasm-export laser_test_cli_asset_11 --wasm-export laser_test_cli_asset_12 --wasm-export laser_test_cli_asset_13 --wasm-export laser_test_cli_asset_14 --wasm-export laser_test_cli_asset_15 --wasm-export laser_test_cli_asset_16 --wasm-export laser_test_cli_asset_17 --wasm-export laser_test_cli_asset_18 --wasm-export laser_test_cli_asset_19 --wasm-export laser_test_cli_asset_20 --wasm-export laser_test_cli_asset_21 --wasm-export laser_test_cli_asset_22 --wasm-export laser_test_cli_asset_23 --wasm-export laser_test_cli_asset_24 --wasm-export laser_test_cli_asset_25 --wasm-export laser_test_cli_asset_26 --wasm-export laser_test_cli_asset_27 --wasm-export laser_test_cli_asset_28 -o asset_wasm.wasm",
+        "exit": 0,
+        "approved": 1017,
+        "residual": 592
+      },
+      {
         "name": "build_root_wasm",
         "cwd": "$WORK",
         "command": "$LASER build root_wasm.lsrk --release --lean --target=wasm32 --wasm-export laser_test_cli_root_protocol --wasm-export laser_test_cli_root_0 --wasm-export laser_test_cli_root_1 --wasm-export laser_test_cli_root_2 --wasm-export laser_test_cli_root_3 --wasm-export laser_test_cli_root_4 --wasm-export laser_test_cli_root_5 --wasm-export laser_test_cli_root_6 --wasm-export laser_test_cli_root_7 --wasm-export laser_test_cli_root_8 --wasm-export laser_test_cli_root_9 --wasm-export laser_test_cli_root_10 --wasm-export laser_test_cli_root_11 --wasm-export laser_test_cli_root_12 --wasm-export laser_test_cli_root_13 --wasm-export laser_test_cli_root_14 --wasm-export laser_test_cli_root_15 --wasm-export laser_test_cli_root_16 --wasm-export laser_test_cli_root_17 --wasm-export laser_test_cli_root_18 --wasm-export laser_test_cli_root_19 --wasm-export laser_test_cli_root_20 --wasm-export laser_test_cli_root_21 --wasm-export laser_test_cli_root_22 --wasm-export laser_test_cli_root_23 --wasm-export laser_test_cli_root_24 --wasm-export laser_test_cli_root_25 --wasm-export laser_test_cli_root_26 --wasm-export laser_test_cli_root_27 --wasm-export laser_test_cli_root_28 --wasm-export laser_test_cli_root_29 --wasm-export laser_test_cli_root_30 --wasm-export laser_test_cli_root_31 --wasm-export laser_test_cli_root_32 --wasm-export laser_test_cli_root_33 --wasm-export laser_test_cli_root_34 --wasm-export laser_test_cli_root_35 --wasm-export laser_test_cli_root_36 --wasm-export laser_test_cli_root_37 --wasm-export laser_test_cli_root_38 --wasm-export laser_test_cli_root_39 --wasm-export laser_test_cli_root_40 --wasm-export laser_test_cli_root_41 --wasm-export laser_test_cli_root_42 --wasm-export laser_test_cli_root_43 --wasm-export laser_test_cli_root_44 --wasm-export laser_test_cli_root_45 --wasm-export laser_test_cli_root_46 --wasm-export laser_test_cli_root_47 --wasm-export laser_test_cli_root_48 --wasm-export laser_test_cli_root_49 --wasm-export laser_test_cli_root_50 --wasm-export laser_test_cli_root_51 --wasm-export laser_test_cli_root_52 --wasm-export laser_test_cli_root_53 --wasm-export laser_test_cli_root_54 --wasm-export laser_test_cli_root_55 --wasm-export laser_test_cli_root_56 --wasm-export laser_test_cli_root_57 --wasm-export laser_test_cli_root_58 --wasm-export laser_test_cli_root_59 --wasm-export laser_test_cli_root_60 --wasm-export laser_test_cli_root_61 --wasm-export laser_test_cli_root_62 --wasm-export laser_test_cli_root_63 --wasm-export laser_test_cli_root_64 --wasm-export laser_test_cli_root_65 --wasm-export laser_test_cli_root_66 --wasm-export laser_test_cli_root_67 --wasm-export laser_test_cli_root_68 --wasm-export laser_test_cli_root_69 -o root_wasm.wasm",
@@ -279,18 +287,18 @@
       {
         "name": "build_resolve_wasm",
         "cwd": "$WORK",
-        "command": "$LASER build resolve_wasm.lsrk --release --lean --target=wasm32 --wasm-export laser_test_cli_resolver_selectors --wasm-export laser_test_cli_resolution_boundaries --wasm-export laser_test_cli_resolve_0 --wasm-export laser_test_cli_resolve_1 --wasm-export laser_test_cli_resolve_2 --wasm-export laser_test_cli_resolve_3 --wasm-export laser_test_cli_resolve_4 --wasm-export laser_test_cli_resolve_5 --wasm-export laser_test_cli_resolve_6 --wasm-export laser_test_cli_resolve_7 --wasm-export laser_test_cli_resolve_8 --wasm-export laser_test_cli_resolve_9 --wasm-export laser_test_cli_resolve_10 --wasm-export laser_test_cli_resolve_11 --wasm-export laser_test_cli_resolve_12 --wasm-export laser_test_cli_resolve_13 --wasm-export laser_test_cli_resolve_14 --wasm-export laser_test_cli_resolve_15 --wasm-export laser_test_cli_resolve_16 --wasm-export laser_test_cli_resolve_17 --wasm-export laser_test_cli_resolve_18 --wasm-export laser_test_cli_resolve_19 --wasm-export laser_test_cli_resolve_20 --wasm-export laser_test_cli_resolve_21 --wasm-export laser_test_cli_resolve_22 --wasm-export laser_test_cli_resolve_23 --wasm-export laser_test_cli_resolve_24 --wasm-export laser_test_cli_resolve_25 --wasm-export laser_test_cli_resolve_26 --wasm-export laser_test_cli_resolve_27 --wasm-export laser_test_cli_resolve_28 --wasm-export laser_test_cli_resolve_29 --wasm-export laser_test_cli_resolve_30 --wasm-export laser_test_cli_resolve_31 --wasm-export laser_test_cli_resolve_32 --wasm-export laser_test_cli_resolve_33 --wasm-export laser_test_cli_resolve_34 --wasm-export laser_test_cli_resolve_35 --wasm-export laser_test_cli_resolve_36 --wasm-export laser_test_cli_resolve_37 --wasm-export laser_test_cli_resolve_38 --wasm-export laser_test_cli_resolve_39 --wasm-export laser_test_cli_resolve_40 --wasm-export laser_test_cli_resolve_41 --wasm-export laser_test_cli_resolve_42 --wasm-export laser_test_cli_resolve_43 --wasm-export laser_test_cli_resolve_44 --wasm-export laser_test_cli_resolve_45 --wasm-export laser_test_cli_resolve_46 --wasm-export laser_test_cli_resolve_47 --wasm-export laser_test_cli_resolve_48 --wasm-export laser_test_cli_resolve_49 --wasm-export laser_test_cli_resolve_50 --wasm-export laser_test_cli_resolve_51 --wasm-export laser_test_cli_resolve_52 --wasm-export laser_test_cli_resolve_53 --wasm-export laser_test_cli_resolve_54 --wasm-export laser_test_cli_resolve_55 --wasm-export laser_test_cli_resolve_56 --wasm-export laser_test_cli_resolve_57 --wasm-export laser_test_cli_resolve_58 --wasm-export laser_test_cli_resolve_59 --wasm-export laser_test_cli_resolve_60 --wasm-export laser_test_cli_resolve_61 --wasm-export laser_test_cli_resolve_62 --wasm-export laser_test_cli_resolve_63 --wasm-export laser_test_cli_resolve_64 --wasm-export laser_test_cli_resolve_65 --wasm-export laser_test_cli_resolve_66 --wasm-export laser_test_cli_resolve_67 --wasm-export laser_test_cli_resolve_68 --wasm-export laser_test_cli_resolve_69 --wasm-export laser_test_cli_resolve_70 --wasm-export laser_test_cli_resolve_71 --wasm-export laser_test_cli_resolve_72 --wasm-export laser_test_cli_resolve_73 --wasm-export laser_test_cli_resolve_74 --wasm-export laser_test_cli_resolve_75 --wasm-export laser_test_cli_resolve_76 --wasm-export laser_test_cli_resolve_77 --wasm-export laser_test_cli_resolve_78 --wasm-export laser_test_cli_resolve_79 --wasm-export laser_test_cli_resolve_80 --wasm-export laser_test_cli_resolve_81 --wasm-export laser_test_cli_resolve_82 --wasm-export laser_test_cli_resolve_83 --wasm-export laser_test_cli_resolve_84 --wasm-export laser_test_cli_resolve_85 --wasm-export laser_test_cli_resolve_86 --wasm-export laser_test_cli_resolve_87 --wasm-export laser_test_cli_resolve_88 --wasm-export laser_test_cli_resolve_89 --wasm-export laser_test_cli_resolve_90 --wasm-export laser_test_cli_resolve_91 --wasm-export laser_test_cli_resolve_92 --wasm-export laser_test_cli_resolve_93 --wasm-export laser_test_cli_resolve_94 --wasm-export laser_test_cli_resolve_95 --wasm-export laser_test_cli_resolve_96 --wasm-export laser_test_cli_resolve_97 --wasm-export laser_test_cli_resolve_98 --wasm-export laser_test_cli_resolve_99 --wasm-export laser_test_cli_resolve_100 --wasm-export laser_test_cli_resolve_101 --wasm-export laser_test_cli_resolve_102 --wasm-export laser_test_cli_resolve_103 --wasm-export laser_test_cli_resolve_104 --wasm-export laser_test_cli_resolve_105 --wasm-export laser_test_cli_resolve_106 --wasm-export laser_test_cli_resolve_107 --wasm-export laser_test_cli_resolve_108 --wasm-export laser_test_cli_resolve_109 --wasm-export laser_test_cli_resolve_110 --wasm-export laser_test_cli_resolve_111 --wasm-export laser_test_cli_resolve_112 --wasm-export laser_test_cli_resolve_113 --wasm-export laser_test_cli_resolve_114 --wasm-export laser_test_cli_resolve_115 --wasm-export laser_test_cli_resolve_116 --wasm-export laser_test_cli_resolve_117 --wasm-export laser_test_cli_resolve_118 --wasm-export laser_test_cli_resolve_119 --wasm-export laser_test_cli_resolve_120 --wasm-export laser_test_cli_resolve_121 --wasm-export laser_test_cli_resolve_122 --wasm-export laser_test_cli_resolve_123 --wasm-export laser_test_cli_resolve_124 --wasm-export laser_test_cli_resolve_125 --wasm-export laser_test_cli_resolve_126 --wasm-export laser_test_cli_resolve_127 --wasm-export laser_test_cli_resolve_329 --wasm-export laser_test_cli_resolve_333 --wasm-export laser_test_cli_resolve_337 --wasm-export laser_test_cli_resolve_341 --wasm-export laser_test_cli_resolve_345 --wasm-export laser_test_cli_resolve_349 --wasm-export laser_test_cli_resolve_353 --wasm-export laser_test_cli_resolve_357 --wasm-export laser_test_cli_resolve_361 --wasm-export laser_test_cli_resolve_365 --wasm-export laser_test_cli_resolve_369 --wasm-export laser_test_cli_resolve_373 --wasm-export laser_test_cli_resolve_377 --wasm-export laser_test_cli_resolve_380 --wasm-export laser_test_cli_resolve_381 --wasm-export laser_test_cli_resolve_382 --wasm-export laser_test_cli_resolve_384 --wasm-export laser_test_cli_resolve_385 --wasm-export laser_test_cli_resolve_388 --wasm-export laser_test_cli_resolve_391 --wasm-export laser_test_cli_resolve_392 --wasm-export laser_test_cli_resolve_393 --wasm-export laser_test_cli_resolve_395 --wasm-export laser_test_cli_resolve_396 --wasm-export laser_test_cli_resolve_397 -o resolve_wasm.wasm",
+        "command": "$LASER build resolve_wasm.lsrk --release --lean --target=wasm32 --wasm-export laser_test_cli_resolver_selectors --wasm-export laser_test_cli_resolution_boundaries --wasm-export laser_test_cli_local_inputs --wasm-export laser_test_cli_local_refusal --wasm-export laser_test_cli_registry_path --wasm-export laser_test_cli_package_end_and_watch_resume --wasm-export laser_test_cli_resolve_0 --wasm-export laser_test_cli_resolve_1 --wasm-export laser_test_cli_resolve_2 --wasm-export laser_test_cli_resolve_3 --wasm-export laser_test_cli_resolve_4 --wasm-export laser_test_cli_resolve_5 --wasm-export laser_test_cli_resolve_6 --wasm-export laser_test_cli_resolve_7 --wasm-export laser_test_cli_resolve_8 --wasm-export laser_test_cli_resolve_9 --wasm-export laser_test_cli_resolve_10 --wasm-export laser_test_cli_resolve_11 --wasm-export laser_test_cli_resolve_12 --wasm-export laser_test_cli_resolve_13 --wasm-export laser_test_cli_resolve_14 --wasm-export laser_test_cli_resolve_15 --wasm-export laser_test_cli_resolve_16 --wasm-export laser_test_cli_resolve_17 --wasm-export laser_test_cli_resolve_18 --wasm-export laser_test_cli_resolve_19 --wasm-export laser_test_cli_resolve_20 --wasm-export laser_test_cli_resolve_21 --wasm-export laser_test_cli_resolve_22 --wasm-export laser_test_cli_resolve_23 --wasm-export laser_test_cli_resolve_24 --wasm-export laser_test_cli_resolve_25 --wasm-export laser_test_cli_resolve_26 --wasm-export laser_test_cli_resolve_27 --wasm-export laser_test_cli_resolve_28 --wasm-export laser_test_cli_resolve_29 --wasm-export laser_test_cli_resolve_30 --wasm-export laser_test_cli_resolve_31 --wasm-export laser_test_cli_resolve_32 --wasm-export laser_test_cli_resolve_33 --wasm-export laser_test_cli_resolve_34 --wasm-export laser_test_cli_resolve_35 --wasm-export laser_test_cli_resolve_36 --wasm-export laser_test_cli_resolve_37 --wasm-export laser_test_cli_resolve_38 --wasm-export laser_test_cli_resolve_39 --wasm-export laser_test_cli_resolve_40 --wasm-export laser_test_cli_resolve_41 --wasm-export laser_test_cli_resolve_42 --wasm-export laser_test_cli_resolve_43 --wasm-export laser_test_cli_resolve_44 --wasm-export laser_test_cli_resolve_45 --wasm-export laser_test_cli_resolve_46 --wasm-export laser_test_cli_resolve_47 --wasm-export laser_test_cli_resolve_48 --wasm-export laser_test_cli_resolve_49 --wasm-export laser_test_cli_resolve_50 --wasm-export laser_test_cli_resolve_51 --wasm-export laser_test_cli_resolve_52 --wasm-export laser_test_cli_resolve_53 --wasm-export laser_test_cli_resolve_54 --wasm-export laser_test_cli_resolve_55 --wasm-export laser_test_cli_resolve_56 --wasm-export laser_test_cli_resolve_57 --wasm-export laser_test_cli_resolve_58 --wasm-export laser_test_cli_resolve_59 --wasm-export laser_test_cli_resolve_60 --wasm-export laser_test_cli_resolve_61 --wasm-export laser_test_cli_resolve_62 --wasm-export laser_test_cli_resolve_63 --wasm-export laser_test_cli_resolve_64 --wasm-export laser_test_cli_resolve_65 --wasm-export laser_test_cli_resolve_66 --wasm-export laser_test_cli_resolve_67 --wasm-export laser_test_cli_resolve_68 --wasm-export laser_test_cli_resolve_69 --wasm-export laser_test_cli_resolve_70 --wasm-export laser_test_cli_resolve_71 --wasm-export laser_test_cli_resolve_72 --wasm-export laser_test_cli_resolve_73 --wasm-export laser_test_cli_resolve_74 --wasm-export laser_test_cli_resolve_75 --wasm-export laser_test_cli_resolve_76 --wasm-export laser_test_cli_resolve_77 --wasm-export laser_test_cli_resolve_78 --wasm-export laser_test_cli_resolve_79 --wasm-export laser_test_cli_resolve_80 --wasm-export laser_test_cli_resolve_81 --wasm-export laser_test_cli_resolve_82 --wasm-export laser_test_cli_resolve_83 --wasm-export laser_test_cli_resolve_84 --wasm-export laser_test_cli_resolve_85 --wasm-export laser_test_cli_resolve_86 --wasm-export laser_test_cli_resolve_87 --wasm-export laser_test_cli_resolve_88 --wasm-export laser_test_cli_resolve_89 --wasm-export laser_test_cli_resolve_90 --wasm-export laser_test_cli_resolve_91 --wasm-export laser_test_cli_resolve_92 --wasm-export laser_test_cli_resolve_93 --wasm-export laser_test_cli_resolve_94 --wasm-export laser_test_cli_resolve_95 --wasm-export laser_test_cli_resolve_96 --wasm-export laser_test_cli_resolve_97 --wasm-export laser_test_cli_resolve_98 --wasm-export laser_test_cli_resolve_99 --wasm-export laser_test_cli_resolve_100 --wasm-export laser_test_cli_resolve_101 --wasm-export laser_test_cli_resolve_102 --wasm-export laser_test_cli_resolve_103 --wasm-export laser_test_cli_resolve_104 --wasm-export laser_test_cli_resolve_105 --wasm-export laser_test_cli_resolve_106 --wasm-export laser_test_cli_resolve_107 --wasm-export laser_test_cli_resolve_108 --wasm-export laser_test_cli_resolve_109 --wasm-export laser_test_cli_resolve_110 --wasm-export laser_test_cli_resolve_111 --wasm-export laser_test_cli_resolve_112 --wasm-export laser_test_cli_resolve_113 --wasm-export laser_test_cli_resolve_114 --wasm-export laser_test_cli_resolve_115 --wasm-export laser_test_cli_resolve_116 --wasm-export laser_test_cli_resolve_117 --wasm-export laser_test_cli_resolve_118 --wasm-export laser_test_cli_resolve_119 --wasm-export laser_test_cli_resolve_120 --wasm-export laser_test_cli_resolve_121 --wasm-export laser_test_cli_resolve_122 --wasm-export laser_test_cli_resolve_123 --wasm-export laser_test_cli_resolve_124 --wasm-export laser_test_cli_resolve_125 --wasm-export laser_test_cli_resolve_126 --wasm-export laser_test_cli_resolve_127 --wasm-export laser_test_cli_resolve_329 --wasm-export laser_test_cli_resolve_333 --wasm-export laser_test_cli_resolve_337 --wasm-export laser_test_cli_resolve_341 --wasm-export laser_test_cli_resolve_345 --wasm-export laser_test_cli_resolve_349 --wasm-export laser_test_cli_resolve_353 --wasm-export laser_test_cli_resolve_357 --wasm-export laser_test_cli_resolve_361 --wasm-export laser_test_cli_resolve_365 --wasm-export laser_test_cli_resolve_369 --wasm-export laser_test_cli_resolve_373 --wasm-export laser_test_cli_resolve_377 --wasm-export laser_test_cli_resolve_380 --wasm-export laser_test_cli_resolve_381 --wasm-export laser_test_cli_resolve_382 --wasm-export laser_test_cli_resolve_384 --wasm-export laser_test_cli_resolve_385 --wasm-export laser_test_cli_resolve_388 --wasm-export laser_test_cli_resolve_391 --wasm-export laser_test_cli_resolve_392 --wasm-export laser_test_cli_resolve_393 --wasm-export laser_test_cli_resolve_395 --wasm-export laser_test_cli_resolve_396 --wasm-export laser_test_cli_resolve_397 -o resolve_wasm.wasm",
         "exit": 0,
-        "approved": 922,
-        "residual": 664
+        "approved": 1001,
+        "residual": 673
       },
       {
         "name": "build_package_wasm",
         "cwd": "$WORK",
         "command": "$LASER build package_wasm.lsrk --release --lean --target=wasm32 --wasm-export laser_test_cli_package_capacity --wasm-export laser_test_cli_package_128 --wasm-export laser_test_cli_package_129 --wasm-export laser_test_cli_package_130 --wasm-export laser_test_cli_package_131 --wasm-export laser_test_cli_package_132 --wasm-export laser_test_cli_package_133 --wasm-export laser_test_cli_package_134 --wasm-export laser_test_cli_package_135 --wasm-export laser_test_cli_package_136 --wasm-export laser_test_cli_package_137 --wasm-export laser_test_cli_package_138 --wasm-export laser_test_cli_package_139 --wasm-export laser_test_cli_package_140 --wasm-export laser_test_cli_package_141 --wasm-export laser_test_cli_package_142 --wasm-export laser_test_cli_package_143 --wasm-export laser_test_cli_package_144 --wasm-export laser_test_cli_package_145 --wasm-export laser_test_cli_package_146 --wasm-export laser_test_cli_package_147 --wasm-export laser_test_cli_package_148 --wasm-export laser_test_cli_package_149 --wasm-export laser_test_cli_package_150 --wasm-export laser_test_cli_package_151 --wasm-export laser_test_cli_package_152 --wasm-export laser_test_cli_package_153 --wasm-export laser_test_cli_package_154 --wasm-export laser_test_cli_package_155 --wasm-export laser_test_cli_package_156 --wasm-export laser_test_cli_package_157 --wasm-export laser_test_cli_package_158 --wasm-export laser_test_cli_package_159 --wasm-export laser_test_cli_package_160 --wasm-export laser_test_cli_package_161 --wasm-export laser_test_cli_package_162 --wasm-export laser_test_cli_package_163 --wasm-export laser_test_cli_package_164 --wasm-export laser_test_cli_package_165 --wasm-export laser_test_cli_package_166 --wasm-export laser_test_cli_package_167 --wasm-export laser_test_cli_package_168 --wasm-export laser_test_cli_package_169 --wasm-export laser_test_cli_package_170 --wasm-export laser_test_cli_package_171 --wasm-export laser_test_cli_package_172 --wasm-export laser_test_cli_package_173 --wasm-export laser_test_cli_package_174 --wasm-export laser_test_cli_package_175 --wasm-export laser_test_cli_package_176 --wasm-export laser_test_cli_package_177 --wasm-export laser_test_cli_package_178 --wasm-export laser_test_cli_package_179 --wasm-export laser_test_cli_package_180 --wasm-export laser_test_cli_package_181 --wasm-export laser_test_cli_package_182 --wasm-export laser_test_cli_package_183 --wasm-export laser_test_cli_package_184 --wasm-export laser_test_cli_package_185 --wasm-export laser_test_cli_package_186 --wasm-export laser_test_cli_package_187 --wasm-export laser_test_cli_package_188 --wasm-export laser_test_cli_package_189 --wasm-export laser_test_cli_package_190 --wasm-export laser_test_cli_package_191 --wasm-export laser_test_cli_package_192 --wasm-export laser_test_cli_package_193 --wasm-export laser_test_cli_package_194 --wasm-export laser_test_cli_package_195 --wasm-export laser_test_cli_package_196 --wasm-export laser_test_cli_package_197 --wasm-export laser_test_cli_package_198 --wasm-export laser_test_cli_package_199 --wasm-export laser_test_cli_package_200 --wasm-export laser_test_cli_package_201 --wasm-export laser_test_cli_package_202 --wasm-export laser_test_cli_package_203 --wasm-export laser_test_cli_package_204 --wasm-export laser_test_cli_package_205 --wasm-export laser_test_cli_package_206 --wasm-export laser_test_cli_package_207 --wasm-export laser_test_cli_package_208 --wasm-export laser_test_cli_package_209 --wasm-export laser_test_cli_package_210 --wasm-export laser_test_cli_package_211 --wasm-export laser_test_cli_package_212 --wasm-export laser_test_cli_package_213 --wasm-export laser_test_cli_package_214 --wasm-export laser_test_cli_package_215 --wasm-export laser_test_cli_package_216 --wasm-export laser_test_cli_package_217 --wasm-export laser_test_cli_package_218 --wasm-export laser_test_cli_package_219 --wasm-export laser_test_cli_package_220 --wasm-export laser_test_cli_package_221 --wasm-export laser_test_cli_package_222 --wasm-export laser_test_cli_package_223 --wasm-export laser_test_cli_package_224 --wasm-export laser_test_cli_package_225 --wasm-export laser_test_cli_package_226 --wasm-export laser_test_cli_package_227 --wasm-export laser_test_cli_package_228 --wasm-export laser_test_cli_package_229 --wasm-export laser_test_cli_package_230 --wasm-export laser_test_cli_package_231 --wasm-export laser_test_cli_package_232 --wasm-export laser_test_cli_package_233 --wasm-export laser_test_cli_package_234 --wasm-export laser_test_cli_package_235 --wasm-export laser_test_cli_package_236 --wasm-export laser_test_cli_package_237 --wasm-export laser_test_cli_package_238 --wasm-export laser_test_cli_package_239 --wasm-export laser_test_cli_package_240 --wasm-export laser_test_cli_package_241 --wasm-export laser_test_cli_package_242 --wasm-export laser_test_cli_package_243 --wasm-export laser_test_cli_package_244 --wasm-export laser_test_cli_package_245 --wasm-export laser_test_cli_package_246 --wasm-export laser_test_cli_package_247 --wasm-export laser_test_cli_package_248 --wasm-export laser_test_cli_package_249 --wasm-export laser_test_cli_package_250 --wasm-export laser_test_cli_package_251 --wasm-export laser_test_cli_package_252 --wasm-export laser_test_cli_package_253 --wasm-export laser_test_cli_package_254 --wasm-export laser_test_cli_package_255 --wasm-export laser_test_cli_package_256 --wasm-export laser_test_cli_package_257 --wasm-export laser_test_cli_package_258 --wasm-export laser_test_cli_package_259 --wasm-export laser_test_cli_package_260 --wasm-export laser_test_cli_package_261 --wasm-export laser_test_cli_package_262 --wasm-export laser_test_cli_package_263 --wasm-export laser_test_cli_package_264 --wasm-export laser_test_cli_package_265 --wasm-export laser_test_cli_package_266 --wasm-export laser_test_cli_package_267 --wasm-export laser_test_cli_package_268 --wasm-export laser_test_cli_package_269 --wasm-export laser_test_cli_package_270 --wasm-export laser_test_cli_package_271 --wasm-export laser_test_cli_package_272 --wasm-export laser_test_cli_package_273 --wasm-export laser_test_cli_package_274 --wasm-export laser_test_cli_package_275 --wasm-export laser_test_cli_package_276 --wasm-export laser_test_cli_package_277 --wasm-export laser_test_cli_package_278 --wasm-export laser_test_cli_package_279 --wasm-export laser_test_cli_package_280 --wasm-export laser_test_cli_package_281 --wasm-export laser_test_cli_package_282 --wasm-export laser_test_cli_package_283 --wasm-export laser_test_cli_package_284 --wasm-export laser_test_cli_package_285 --wasm-export laser_test_cli_package_286 --wasm-export laser_test_cli_package_287 --wasm-export laser_test_cli_package_288 --wasm-export laser_test_cli_package_289 --wasm-export laser_test_cli_package_290 --wasm-export laser_test_cli_package_291 --wasm-export laser_test_cli_package_292 --wasm-export laser_test_cli_package_293 --wasm-export laser_test_cli_package_294 --wasm-export laser_test_cli_package_295 --wasm-export laser_test_cli_package_296 --wasm-export laser_test_cli_package_297 --wasm-export laser_test_cli_package_298 --wasm-export laser_test_cli_package_299 --wasm-export laser_test_cli_package_300 --wasm-export laser_test_cli_package_301 --wasm-export laser_test_cli_package_302 --wasm-export laser_test_cli_package_303 --wasm-export laser_test_cli_package_304 --wasm-export laser_test_cli_package_305 --wasm-export laser_test_cli_package_306 --wasm-export laser_test_cli_package_307 --wasm-export laser_test_cli_package_308 --wasm-export laser_test_cli_package_309 --wasm-export laser_test_cli_package_310 --wasm-export laser_test_cli_package_311 --wasm-export laser_test_cli_package_312 --wasm-export laser_test_cli_package_313 --wasm-export laser_test_cli_package_314 --wasm-export laser_test_cli_package_315 --wasm-export laser_test_cli_package_316 --wasm-export laser_test_cli_package_317 --wasm-export laser_test_cli_package_318 --wasm-export laser_test_cli_package_319 --wasm-export laser_test_cli_package_320 --wasm-export laser_test_cli_package_321 --wasm-export laser_test_cli_package_322 --wasm-export laser_test_cli_package_323 --wasm-export laser_test_cli_package_324 --wasm-export laser_test_cli_package_325 --wasm-export laser_test_cli_package_326 --wasm-export laser_test_cli_package_327 --wasm-export laser_test_cli_package_328 --wasm-export laser_test_cli_package_330 --wasm-export laser_test_cli_package_331 --wasm-export laser_test_cli_package_332 --wasm-export laser_test_cli_package_334 --wasm-export laser_test_cli_package_335 --wasm-export laser_test_cli_package_336 --wasm-export laser_test_cli_package_338 --wasm-export laser_test_cli_package_339 --wasm-export laser_test_cli_package_340 --wasm-export laser_test_cli_package_342 --wasm-export laser_test_cli_package_343 --wasm-export laser_test_cli_package_344 --wasm-export laser_test_cli_package_346 --wasm-export laser_test_cli_package_347 --wasm-export laser_test_cli_package_348 --wasm-export laser_test_cli_package_350 --wasm-export laser_test_cli_package_351 --wasm-export laser_test_cli_package_352 --wasm-export laser_test_cli_package_354 --wasm-export laser_test_cli_package_355 --wasm-export laser_test_cli_package_356 --wasm-export laser_test_cli_package_358 --wasm-export laser_test_cli_package_359 --wasm-export laser_test_cli_package_360 --wasm-export laser_test_cli_package_362 --wasm-export laser_test_cli_package_363 --wasm-export laser_test_cli_package_364 --wasm-export laser_test_cli_package_366 --wasm-export laser_test_cli_package_367 --wasm-export laser_test_cli_package_368 --wasm-export laser_test_cli_package_370 --wasm-export laser_test_cli_package_371 --wasm-export laser_test_cli_package_372 --wasm-export laser_test_cli_package_374 --wasm-export laser_test_cli_package_375 --wasm-export laser_test_cli_package_376 --wasm-export laser_test_cli_package_378 --wasm-export laser_test_cli_package_379 --wasm-export laser_test_cli_package_383 --wasm-export laser_test_cli_package_386 --wasm-export laser_test_cli_package_387 --wasm-export laser_test_cli_package_389 --wasm-export laser_test_cli_package_390 --wasm-export laser_test_cli_package_394 --wasm-export laser_test_cli_package_398 --wasm-export laser_test_cli_package_399 --wasm-export laser_test_cli_package_400 --wasm-export laser_test_cli_package_401 --wasm-export laser_test_cli_package_402 --wasm-export laser_test_cli_package_403 --wasm-export laser_test_cli_package_404 --wasm-export laser_test_cli_package_405 --wasm-export laser_test_cli_package_406 --wasm-export laser_test_cli_package_407 --wasm-export laser_test_cli_package_408 --wasm-export laser_test_cli_package_409 --wasm-export laser_test_cli_package_410 --wasm-export laser_test_cli_package_411 --wasm-export laser_test_cli_package_412 --wasm-export laser_test_cli_package_413 --wasm-export laser_test_cli_package_414 --wasm-export laser_test_cli_package_415 --wasm-export laser_test_cli_package_416 --wasm-export laser_test_cli_package_417 --wasm-export laser_test_cli_package_418 --wasm-export laser_test_cli_package_419 --wasm-export laser_test_cli_package_420 --wasm-export laser_test_cli_package_421 --wasm-export laser_test_cli_package_422 --wasm-export laser_test_cli_package_423 --wasm-export laser_test_cli_package_424 --wasm-export laser_test_cli_package_425 --wasm-export laser_test_cli_package_426 --wasm-export laser_test_cli_package_427 --wasm-export laser_test_cli_package_428 --wasm-export laser_test_cli_package_429 --wasm-export laser_test_cli_package_430 --wasm-export laser_test_cli_package_431 --wasm-export laser_test_cli_package_432 --wasm-export laser_test_cli_package_433 -o package_wasm.wasm",
         "exit": 0,
-        "approved": 1173,
-        "residual": 882
+        "approved": 1187,
+        "residual": 891
       },
       {
         "name": "build_missing_wasm",
@@ -941,8 +949,8 @@
         "cwd": "$WORK",
         "command": "$LASER test resolve_test.lsrk",
         "exit": 0,
-        "passed": 155,
-        "tests": 155
+        "passed": 159,
+        "tests": 159
       },
       {
         "name": "replay_package",
@@ -1128,6 +1136,34 @@
         "refused": true
       },
       {
+        "name": "bypass_resolver_skip_local_call",
+        "cwd": "$WORK",
+        "command": "./resolution_cases skip_local_call",
+        "exit": 7,
+        "refused": true
+      },
+      {
+        "name": "bypass_resolver_replace_local_answer",
+        "cwd": "$WORK",
+        "command": "./resolution_cases replace_local_answer",
+        "exit": 7,
+        "refused": true
+      },
+      {
+        "name": "bypass_resolver_skip_registry_call",
+        "cwd": "$WORK",
+        "command": "./resolution_cases skip_registry_call",
+        "exit": 7,
+        "refused": true
+      },
+      {
+        "name": "bypass_resolver_replace_registry_answer",
+        "cwd": "$WORK",
+        "command": "./resolution_cases replace_registry_answer",
+        "exit": 7,
+        "refused": true
+      },
+      {
         "name": "resolution_filesystem",
         "cwd": "$WORK",
         "command": "./resolution_cases",
@@ -1150,6 +1186,56 @@
         "cases": 1000000,
         "refused": 934337,
         "io": 334256
+      },
+      {
+        "name": "prepare_assets",
+        "cwd": "$WORK",
+        "command": "python3 $PATHS/oracle/asset_prepare.py",
+        "exit": 0
+      },
+      {
+        "name": "compile_asset_vectors",
+        "cwd": "$WORK",
+        "command": "rustc @asset_vectors.args",
+        "exit": 0
+      },
+      {
+        "name": "asset_inputs",
+        "cwd": "$WORK",
+        "command": "./asset_vectors",
+        "exit": 0,
+        "cases": 13,
+        "observations": {
+          "call": 29,
+          "file": 75,
+          "watch": 32,
+          "parser": 17,
+          "error": 15,
+          "warning": 10
+        }
+      },
+      {
+        "name": "generate_assets",
+        "cwd": "$WORK",
+        "command": "python3 asset_replay.py",
+        "exit": 0
+      },
+      {
+        "name": "replay_assets",
+        "cwd": "$WORK",
+        "command": "$LASER test asset_test.lsrk",
+        "exit": 0,
+        "passed": 29,
+        "tests": 29
+      },
+      {
+        "name": "wasm_asset_wasm",
+        "cwd": "$WORK",
+        "command": "node $CLI/shared/oracle/wasm.js asset_wasm.wasm test_cli_asset_0 test_cli_asset_1 test_cli_asset_2 test_cli_asset_3 test_cli_asset_4 test_cli_asset_5 test_cli_asset_6 test_cli_asset_7 test_cli_asset_8 test_cli_asset_9 test_cli_asset_10 test_cli_asset_11 test_cli_asset_12 test_cli_asset_13 test_cli_asset_14 test_cli_asset_15 test_cli_asset_16 test_cli_asset_17 test_cli_asset_18 test_cli_asset_19 test_cli_asset_20 test_cli_asset_21 test_cli_asset_22 test_cli_asset_23 test_cli_asset_24 test_cli_asset_25 test_cli_asset_26 test_cli_asset_27 test_cli_asset_28",
+        "exit": 0,
+        "passed": 29,
+        "tests": 29,
+        "target": "wasm32"
       },
       {
         "name": "wasm_root_wasm",
@@ -1217,10 +1303,10 @@
       {
         "name": "wasm_resolve_wasm",
         "cwd": "$WORK",
-        "command": "node $CLI/shared/oracle/wasm.js resolve_wasm.wasm test_cli_resolver_selectors test_cli_resolution_boundaries test_cli_resolve_0 test_cli_resolve_1 test_cli_resolve_2 test_cli_resolve_3 test_cli_resolve_4 test_cli_resolve_5 test_cli_resolve_6 test_cli_resolve_7 test_cli_resolve_8 test_cli_resolve_9 test_cli_resolve_10 test_cli_resolve_11 test_cli_resolve_12 test_cli_resolve_13 test_cli_resolve_14 test_cli_resolve_15 test_cli_resolve_16 test_cli_resolve_17 test_cli_resolve_18 test_cli_resolve_19 test_cli_resolve_20 test_cli_resolve_21 test_cli_resolve_22 test_cli_resolve_23 test_cli_resolve_24 test_cli_resolve_25 test_cli_resolve_26 test_cli_resolve_27 test_cli_resolve_28 test_cli_resolve_29 test_cli_resolve_30 test_cli_resolve_31 test_cli_resolve_32 test_cli_resolve_33 test_cli_resolve_34 test_cli_resolve_35 test_cli_resolve_36 test_cli_resolve_37 test_cli_resolve_38 test_cli_resolve_39 test_cli_resolve_40 test_cli_resolve_41 test_cli_resolve_42 test_cli_resolve_43 test_cli_resolve_44 test_cli_resolve_45 test_cli_resolve_46 test_cli_resolve_47 test_cli_resolve_48 test_cli_resolve_49 test_cli_resolve_50 test_cli_resolve_51 test_cli_resolve_52 test_cli_resolve_53 test_cli_resolve_54 test_cli_resolve_55 test_cli_resolve_56 test_cli_resolve_57 test_cli_resolve_58 test_cli_resolve_59 test_cli_resolve_60 test_cli_resolve_61 test_cli_resolve_62 test_cli_resolve_63 test_cli_resolve_64 test_cli_resolve_65 test_cli_resolve_66 test_cli_resolve_67 test_cli_resolve_68 test_cli_resolve_69 test_cli_resolve_70 test_cli_resolve_71 test_cli_resolve_72 test_cli_resolve_73 test_cli_resolve_74 test_cli_resolve_75 test_cli_resolve_76 test_cli_resolve_77 test_cli_resolve_78 test_cli_resolve_79 test_cli_resolve_80 test_cli_resolve_81 test_cli_resolve_82 test_cli_resolve_83 test_cli_resolve_84 test_cli_resolve_85 test_cli_resolve_86 test_cli_resolve_87 test_cli_resolve_88 test_cli_resolve_89 test_cli_resolve_90 test_cli_resolve_91 test_cli_resolve_92 test_cli_resolve_93 test_cli_resolve_94 test_cli_resolve_95 test_cli_resolve_96 test_cli_resolve_97 test_cli_resolve_98 test_cli_resolve_99 test_cli_resolve_100 test_cli_resolve_101 test_cli_resolve_102 test_cli_resolve_103 test_cli_resolve_104 test_cli_resolve_105 test_cli_resolve_106 test_cli_resolve_107 test_cli_resolve_108 test_cli_resolve_109 test_cli_resolve_110 test_cli_resolve_111 test_cli_resolve_112 test_cli_resolve_113 test_cli_resolve_114 test_cli_resolve_115 test_cli_resolve_116 test_cli_resolve_117 test_cli_resolve_118 test_cli_resolve_119 test_cli_resolve_120 test_cli_resolve_121 test_cli_resolve_122 test_cli_resolve_123 test_cli_resolve_124 test_cli_resolve_125 test_cli_resolve_126 test_cli_resolve_127 test_cli_resolve_329 test_cli_resolve_333 test_cli_resolve_337 test_cli_resolve_341 test_cli_resolve_345 test_cli_resolve_349 test_cli_resolve_353 test_cli_resolve_357 test_cli_resolve_361 test_cli_resolve_365 test_cli_resolve_369 test_cli_resolve_373 test_cli_resolve_377 test_cli_resolve_380 test_cli_resolve_381 test_cli_resolve_382 test_cli_resolve_384 test_cli_resolve_385 test_cli_resolve_388 test_cli_resolve_391 test_cli_resolve_392 test_cli_resolve_393 test_cli_resolve_395 test_cli_resolve_396 test_cli_resolve_397",
+        "command": "node $CLI/shared/oracle/wasm.js resolve_wasm.wasm test_cli_resolver_selectors test_cli_resolution_boundaries test_cli_local_inputs test_cli_local_refusal test_cli_registry_path test_cli_package_end_and_watch_resume test_cli_resolve_0 test_cli_resolve_1 test_cli_resolve_2 test_cli_resolve_3 test_cli_resolve_4 test_cli_resolve_5 test_cli_resolve_6 test_cli_resolve_7 test_cli_resolve_8 test_cli_resolve_9 test_cli_resolve_10 test_cli_resolve_11 test_cli_resolve_12 test_cli_resolve_13 test_cli_resolve_14 test_cli_resolve_15 test_cli_resolve_16 test_cli_resolve_17 test_cli_resolve_18 test_cli_resolve_19 test_cli_resolve_20 test_cli_resolve_21 test_cli_resolve_22 test_cli_resolve_23 test_cli_resolve_24 test_cli_resolve_25 test_cli_resolve_26 test_cli_resolve_27 test_cli_resolve_28 test_cli_resolve_29 test_cli_resolve_30 test_cli_resolve_31 test_cli_resolve_32 test_cli_resolve_33 test_cli_resolve_34 test_cli_resolve_35 test_cli_resolve_36 test_cli_resolve_37 test_cli_resolve_38 test_cli_resolve_39 test_cli_resolve_40 test_cli_resolve_41 test_cli_resolve_42 test_cli_resolve_43 test_cli_resolve_44 test_cli_resolve_45 test_cli_resolve_46 test_cli_resolve_47 test_cli_resolve_48 test_cli_resolve_49 test_cli_resolve_50 test_cli_resolve_51 test_cli_resolve_52 test_cli_resolve_53 test_cli_resolve_54 test_cli_resolve_55 test_cli_resolve_56 test_cli_resolve_57 test_cli_resolve_58 test_cli_resolve_59 test_cli_resolve_60 test_cli_resolve_61 test_cli_resolve_62 test_cli_resolve_63 test_cli_resolve_64 test_cli_resolve_65 test_cli_resolve_66 test_cli_resolve_67 test_cli_resolve_68 test_cli_resolve_69 test_cli_resolve_70 test_cli_resolve_71 test_cli_resolve_72 test_cli_resolve_73 test_cli_resolve_74 test_cli_resolve_75 test_cli_resolve_76 test_cli_resolve_77 test_cli_resolve_78 test_cli_resolve_79 test_cli_resolve_80 test_cli_resolve_81 test_cli_resolve_82 test_cli_resolve_83 test_cli_resolve_84 test_cli_resolve_85 test_cli_resolve_86 test_cli_resolve_87 test_cli_resolve_88 test_cli_resolve_89 test_cli_resolve_90 test_cli_resolve_91 test_cli_resolve_92 test_cli_resolve_93 test_cli_resolve_94 test_cli_resolve_95 test_cli_resolve_96 test_cli_resolve_97 test_cli_resolve_98 test_cli_resolve_99 test_cli_resolve_100 test_cli_resolve_101 test_cli_resolve_102 test_cli_resolve_103 test_cli_resolve_104 test_cli_resolve_105 test_cli_resolve_106 test_cli_resolve_107 test_cli_resolve_108 test_cli_resolve_109 test_cli_resolve_110 test_cli_resolve_111 test_cli_resolve_112 test_cli_resolve_113 test_cli_resolve_114 test_cli_resolve_115 test_cli_resolve_116 test_cli_resolve_117 test_cli_resolve_118 test_cli_resolve_119 test_cli_resolve_120 test_cli_resolve_121 test_cli_resolve_122 test_cli_resolve_123 test_cli_resolve_124 test_cli_resolve_125 test_cli_resolve_126 test_cli_resolve_127 test_cli_resolve_329 test_cli_resolve_333 test_cli_resolve_337 test_cli_resolve_341 test_cli_resolve_345 test_cli_resolve_349 test_cli_resolve_353 test_cli_resolve_357 test_cli_resolve_361 test_cli_resolve_365 test_cli_resolve_369 test_cli_resolve_373 test_cli_resolve_377 test_cli_resolve_380 test_cli_resolve_381 test_cli_resolve_382 test_cli_resolve_384 test_cli_resolve_385 test_cli_resolve_388 test_cli_resolve_391 test_cli_resolve_392 test_cli_resolve_393 test_cli_resolve_395 test_cli_resolve_396 test_cli_resolve_397",
         "exit": 0,
-        "passed": 155,
-        "tests": 155,
+        "passed": 159,
+        "tests": 159,
         "target": "wasm32"
       },
       {
@@ -1255,9 +1341,9 @@
         "cwd": "$WORK/audit",
         "command": "kmutate root.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/root-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test root_test.lsrk'",
         "exit": 0,
-        "reused": true,
-        "inputs_sha256": "f4c6f828981a3b4074efbe3d7f870cbcfc6d3534c85e65a06b10a8c3f4553739",
-        "audit_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "inputs_sha256": "3fb3eaf233b352e786e320b4b789bc0a13842c29f633bb880792f29d2d1373bc",
+        "replay_sha256": "7394ebab5619f48b92ca2491061fc5fcf0c777593e8914963dfd1377172a2184",
         "possible": 403,
         "seeded": 40,
         "refused": 40,
@@ -1456,10 +1542,10 @@
         "cwd": "$WORK/audit",
         "command": "kmutate resolve.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/resolve-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test resolve_test.lsrk'",
         "exit": 0,
-        "reused": true,
-        "inputs_sha256": "d2b7c93585ac2b3204c809ff8e7d74dfb66efb931cbb83d4bcc71b209b5f981b",
-        "audit_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-        "possible": 494,
+        "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "inputs_sha256": "1b9486128d9ea2b748efc84ba9a619e89ed2105e44e85fb4860ea63bc7c1c7a7",
+        "replay_sha256": "8c6e8483da97c8bb85be6a4b4b00547bab6f84d84e807f8acc40dc88a3592b87",
+        "possible": 620,
         "seeded": 40,
         "refused": 40,
         "survivors": [],
@@ -1470,9 +1556,9 @@
         "cwd": "$WORK/audit",
         "command": "kmutate package.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/package-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test package_test.lsrk'",
         "exit": 1,
-        "reused": true,
-        "inputs_sha256": "34afd44b5c3c7d82bad0cda09119fd20f0a77a9475ffeff533248d5d6b2279ba",
-        "audit_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "inputs_sha256": "9e771863d8fb1c48032e48bdc738401c9c15d3b6c5a5aedd8837c1983deef756",
+        "replay_sha256": "522eafbe98c3d1bd1e4c1c81217a9ae3f20b62d167de1717d2d24cfc59b0011a",
         "possible": 1095,
         "seeded": 40,
         "refused": 39,
@@ -1484,7 +1570,7 @@
             "was": "entry<2",
             "became": "false",
             "result": "SURVIVED",
-            "seconds": "12",
+            "seconds": "20",
             "source": "if entry<2: return -2"
           }
         ],
