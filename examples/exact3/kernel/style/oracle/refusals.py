@@ -55,5 +55,5 @@ def negative(key,work,jobs,run,laser,arms,stage):
     proof['tools']=tools
     proof.setdefault('sets',{})[key]=actual
     if reused:
-        proof.setdefault('verified_from',{})[key]=archive['source']
+        proof.setdefault('verified_from',{})[key]=archive.get('sources',{}).get(key,archive['source'])
     return refused

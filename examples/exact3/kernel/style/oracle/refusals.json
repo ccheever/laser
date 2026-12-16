@@ -1875,6 +1875,63 @@
         "native-asan-ubsan",
         "pilot"
       ]
+    },
+    "storage": {
+      "scripts": "d4961d0d375d9d4f2e216d322f78e6db6b5fdd83d6ab86db9a3a3c8c7f5a20f9",
+      "vectors": "e6d6a9cd24a53e930b72b38a11bcdca11347c9a539cef13e773341c1539d0495",
+      "verifier": "d478857462fa8e3bfced35f43cef6495b8633533fefcc777fcc3134fb2a63ae2",
+      "units": "decda5534dbea570b5c33d4691294a3d2cf43a031952350fbe514e4a80865e1d",
+      "names": [
+        "basis-polarity",
+        "basis-screen",
+        "basis-zero",
+        "inherit-new",
+        "inherit-selection",
+        "inherit-change",
+        "inherit-refusal",
+        "domain-before",
+        "domain-next",
+        "domain-id",
+        "domain-first",
+        "domain-height",
+        "domain-ending",
+        "patch-grid",
+        "patch-seam",
+        "patch-encode",
+        "patch-short",
+        "domain-shape",
+        "field-signed",
+        "field-group",
+        "field-color",
+        "field-commit",
+        "field-nan",
+        "snapshot-block",
+        "snapshot-authored",
+        "snapshot-put",
+        "snapshot-scalar",
+        "snapshot-nan",
+        "snapshot-child",
+        "relative-overlap",
+        "relative-unit",
+        "relative-capacity",
+        "snapshot-vec",
+        "snapshot-mask",
+        "snapshot-table",
+        "snapshot-last-tag",
+        "relative-selected-count",
+        "snapshot-damage",
+        "snapshot-offset",
+        "field-nan-path",
+        "field-nan-sign"
+      ],
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ]
     }
+  },
+  "sources": {
+    "storage": "4e607b1eb6cbc6579e45f7d1820bb4643b9c8e18"
   }
 }
