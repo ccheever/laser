@@ -224,7 +224,10 @@
       "rustc --edition=2021 -O -C overflow-checks=yes $S/textures.rs (stock and K)",
       "$S/textures",
       "rustc --edition=2021 -O -C overflow-checks=yes $S/grammar.rs (stock and K)",
-      "$S/grammar"
+      "$S/grammar",
+      "./check.sh internal",
+      "./check.sh pictures",
+      "./check.sh followup"
     ],
     "test_report_version": 2,
     "arms": [
@@ -296,7 +299,55 @@
   "3": {
     "mixed": true,
     "qualified": false,
-    "packages": {}
+    "packages": {
+      "exact-game-asset-bake": {
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-game-asset-bake",
+        "passed": 113,
+        "failed": 0,
+        "ignored": 3,
+        "exit_code": 0
+      },
+      "exact-game-scene-text": {
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-game-scene-text --config profile.test.package.exact-game-scene-text.opt-level=3",
+        "passed": 211,
+        "failed": 0,
+        "ignored": 2,
+        "exit_code": 0
+      }
+    },
+    "skip_k": {
+      "wav": {
+        "command": "cargo test --locked --offline -p exact-game-asset-bake --test wav",
+        "faults": 2,
+        "exit_code": 101
+      },
+      "names": {
+        "command": "cargo test --locked --offline -p exact-game-asset-bake --test names",
+        "faults": 5,
+        "exit_code": 101
+      },
+      "png": {
+        "command": "cargo test --locked --offline -p exact-game-asset-bake --test png",
+        "faults": 8,
+        "exit_code": 101
+      },
+      "aseprite": {
+        "command": "cargo test --locked --offline -p exact-game-asset-bake --test aseprite",
+        "faults": 4,
+        "exit_code": 101
+      },
+      "model_pictures": {
+        "command": "cargo test --locked --offline -p exact-game-asset-bake --test model_pictures",
+        "faults": 6,
+        "exit_code": 101
+      },
+      "gltf": {
+        "command": "cargo test --locked --offline -p exact-game-asset-bake --test gltf",
+        "faults": 11,
+        "exit_code": 101
+      }
+    },
+    "note": "Unmodified tests in a scratch workspace. Serial execution, no watchdog or stack changes. The dependent was also prebuilt offline before execution. This is a mixed adapter."
   },
   "capacity": {
     "passed": 3,
@@ -328,13 +379,20 @@
       "./check.sh followup"
     ]
   },
+  "pictures": {
+    "passed": 2,
+    "commands": [
+      "./check.sh pictures"
+    ],
+    "suite_sha256": "f5c6ad40938b4cf7db84f3885525607716dc073d7d0b11473e4e5a5bc717cb49"
+  },
   "kmutate": {
     "source": "oracle/mutations.tsv",
     "implementations": 65,
     "samples": 130,
     "counts": {
-      "refused": 107,
-      "SURVIVED": 23
+      "refused": 109,
+      "SURVIVED": 21
     }
   }
 }

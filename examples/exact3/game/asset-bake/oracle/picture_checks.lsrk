@@ -1,0 +1,22 @@
+// Submitting the full set of PNG loans with no pyramid or record
+// storage must request one final buffer only in plain RGBA mode.
+fn ab_direct_check(src,rgba: Slice[u8]) -> bool:
+	var s: FixedArray[u32,10]=fixed_new()
+	var idat: FixedArray[u8,128]=fixed_new()
+	var raw: FixedArray[u8,64]=fixed_new()
+	var pixels: FixedArray[u8,8]=fixed_new()
+	var scratch: FixedArray[u8,1]=fixed_new()
+	var chain: FixedArray[u8,1]=fixed_new()
+	var dst: FixedArray[u8,1]=fixed_new()
+	var msg: FixedArray[u8,160]=fixed_new()
+	let code=ab_picture_bake(src:, mode:0, enc:0, seed:0, srgb:false, edit state:s.as_mut_slice(), edit idat:idat.as_mut_slice(), edit raw:raw.as_mut_slice(), edit pixels:pixels.as_mut_slice(), edit scratch:scratch.as_mut_slice(), edit chain:chain.as_mut_slice(), edit dst:dst.as_mut_slice(), edit msg:msg.as_mut_slice())
+	if code!=254 or s[5]!=256 or s[6]!=0 or s[7]!=349540: return false
+	return rgba.len==8 and pixels.as_slice().eq_at(0,rgba)
+
+// Isolate the final size guard on a single terminal block. This
+// private call is not a supported public texture class.
+@export_abi
+pub fn test_ab_terminal_block() -> bool:
+	var dst: FixedArray[u8,32]=fixed_new()
+	if not ab_z1_chain(chain:b"abcd", size:1, colour:0, edit dst:dst.as_mut_slice()): return false
+	return dst.as_slice().eq_at(0,b"EXAR") and dst[8]==1
