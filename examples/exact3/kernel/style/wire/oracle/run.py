@@ -19,12 +19,13 @@ def code():
     def source(files):
         return '\n'.join(re.sub('^from .* import .*$', '', (root/(p+'.lsrk')).read_text(), flags=re.M) for p in files)+'\n'
     base="vendor/base/snapshot/007/"
-    body=source([base+"text",base+"libm/integral","types","words","ratio","style_viewport","environment/env"]+["vendor/num/"+n for n in ["records","decimal","writer","lib","digits","text","utf8"]])
+    body=source([base+"text",base+"libm/integral",base+"libm/cube","shared/color","shared/linked/dimension","types","words","ratio","style_viewport","environment/env"]+["vendor/num/"+n for n in ["records","decimal","writer","lib","digits","text","utf8"]])
     from schema import provider as schema
     body+=schema()
     body+=runpy.run_path(str(root/"roles/oracle/provider.py"))["providers"](source)
     if (here/"provider.py").is_file():body+=runpy.run_path(str(here/"provider.py"))["providers"](source)
     main=source(["wire/"+p[:-5] for p in (here.parent/'SOURCES.txt').read_text().splitlines()])
+    body+=runpy.run_path(str(root/"shared/vendor.py"))["motion_source"](source,body,main)
     return focus(body+main,main,tests())
 
 if __name__=='__main__' and sys.argv[1:]==['--joined']:

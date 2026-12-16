@@ -75,3 +75,13 @@ names for viewport and segment units and the region prefix.
 Provide an already rendered CSS string for comparison trees
 and other borrowed text. The returned count includes quotes
 and escapes. Retry with the full reported size on short output.
+
+At 31a620780c the root shared.waiting check still expects cells.rs to
+be partial. Refresh SEAMS.tsv against the current ledgers. The local
+runner uses the same production join and exercises the group directly.
+
+The current environment adapter passes a second argument (None or
+Some(env)) to calc::bridge::flattened. The calc bridge accepts only
+a Node reference. Please reconcile the two adapters. The wire runner
+uses the original Rust environment carrier and the joined K environment
+primitives. The original cfg(test) modules stay unchanged.

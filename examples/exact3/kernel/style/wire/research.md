@@ -95,3 +95,26 @@ and elapsed time after warmup. This lead workload does not time the wire
 codec. The separate wire workload will time seven encode, decode and
 JSON operations per iteration, 1,000 warmup iterations, 20,000 measured,
 nine rotated triples and a stock control. Neither establishes parity.
+
+## Motion tables
+
+[observed] The earlier comparison masked InvalidTransition and
+InvalidAnimation. The current one compares the full semantic error,
+including the affected property, nonfinite field or easing code. K
+finishes structural validation of the whole list before validating
+entries. The vendor validator consumes K's five-lane frame headers,
+six-lane values and eight-lane curve headers directly. The adapter
+only translates those lists and error codes into Rust's types.
+
+[observed] The first generated run failed on seed 8749237, case 275,
+mode 2. Rust re-encoded e4 ed f6 7f and K emitted 00 00 c0 7f. The
+standalone timing path now keeps raw binary32 payloads in integer-valued
+lanes and quiets signaling NaNs. The added fixed vector includes both
+signs. Repeating the run matched 15 million inputs. The group integration
+matched 7,556 records and passed 153 style and 30 SVG tests. Skipping
+or replacing each of eight direct bindings changed the output or failed.
+The first scratch integration lacked position_try in its focused K build.
+The first joined attempt found different signatures for flattened in
+the environment and calc adapters. A dependency-only overlay initially
+missed pt_pack.inc and the observer helpers. Installing the corresponding
+observe and access files as the group runner does fixed both.

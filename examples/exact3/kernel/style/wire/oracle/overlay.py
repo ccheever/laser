@@ -61,44 +61,14 @@ def apply(dest):
         ('auto_i32','self.k_append(6,n.is_some() as u32,[n.unwrap_or_default() as u32 as u64,0,0,0])'),
         ('style_mask','self.k_append(8,0,m.words)')
     ]:s=replace(s,name,body,'impl Writer')
-    a=s.index('        Ok(match self.u8()?',s.index('fn timing_function('))
-    b=s.index('\n    }',a)
-    s=s[:a]+'''        let end=self.k_sequence(2)?;
-        let result=match self.u8()? {'''+s[s.index('{',a)+1:b].rstrip()[:-1]+''';
-        assert_eq!(self.position(),end);Ok(result)'''+s[b:]
-    s=s.replace('let count = self.u8()?;','let end=self.k_sequence(0)?;\n        let count = self.u8()?;',1)
-    s=s.replace('let transitions = Transitions(out);','assert_eq!(self.position(),end);\n        let transitions = Transitions(out);')
-    a=s.index('            let property = match self.u8()?')
-    b=s.index('            let duration =',a)
-    s=s[:a]+'''            let property=match k::ks_wire_motion(8,self.u8()?).unwrap(){
-                29=>TransitionProperty::All,30=>TransitionProperty::BorderColor,
-                28=>TransitionProperty::Property(Property::D),
-                i=>TransitionProperty::Property(Property::ALL[i as usize])
-            };
-'''+s[b:]
-    s=s.replace('StepPosition::from_wire(position)\n                        .ok_or(DecodeError::UnknownStepPosition(position))?', 'StepPosition::ALL[position as usize]')
-    for clause in ['if stops as usize > MAX_LINEAR_STOPS','if count as usize > MAX_TRANSITIONS']:
-        a=s.index(clause)
-        s=s[:a]+s[s.index('}',a)+1:]
+    # All motion methods are provided by the conversion bridge. Keep
+    # the original public Rust surface and the original test modules.
+    for start,end in [('    /// Read a timing function','    /// Read the style mask'),
+                      ('    /// Append a timing function','    /// Append a grid placement')]:
+        a=s.index(start)
+        s=s[:a]+s[s.index(end,a):]
     (home/'k_codec.rs').write_text(s+'\n'+(here/'codec.inc').read_text())
-    p=home/'animation.rs'
-    s=p.read_text()
-    a=s.index('        let count =')
-    b=s.index('        let mut out',a)
-    s=s[:a]+'''        let end=self.k_sequence(1)?;
-        let count=self.u8()? as usize;
-'''+s[b:]
-    for clause in ['if frames > MAX_KEYFRAMES','if n > MAX_VALUES']:
-        a=s.index(clause)
-        s=s[:a]+s[s.index('}',a)+1:]
-    s=s.replace('let animations = Animations(out);','assert_eq!(self.position(),end);let animations = Animations(out);')
-    s=s.replace('let paused = self.u8()? != 0;', 'let paused = laser_style::ks_wire_motion(12,self.u8()?).unwrap()!=0;')
-    s=s.replace('Property::from_wire(self.u8()?).ok_or(DecodeError::BadAnimation)?','Property::ALL[self.u8()? as usize]')
-    s=s.replace('p.components()', '(laser_style::ks_wire_motion(5,*p as u8).unwrap()&7) as usize')
-    s=s.replace('p.is_color()', '(laser_style::ks_wire_motion(5,*p as u8).unwrap()&8)!=0')
-    a=s.index('impl Writer')
-    s=s[:a].replace('5,*p as','5,p as')+s[a:]
-    p.write_text(s)
+    (home/'animation.rs').write_text((here/'adapter/motion.inc').read_text())
     p=src/'row_json.rs'
     s=p.read_text()
     fields=(here/'reference.inc').read_text()

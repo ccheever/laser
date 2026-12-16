@@ -62,19 +62,27 @@ impl<'a> Reader<'a> {
             _ => unreachable!(),
         }))
     }
-    pub(super) fn k_sequence(&mut self, mode: u32) -> Result<usize, DecodeError> {
+    pub(super) fn k_sequence(&mut self, mode: u32) -> Result<(&'a [u8], Vec<f64>), DecodeError> {
         use DecodeError::*;
         let mut d = [0; 7];
         let src = &self.bytes[self.pos..];
         // Eight bounded names, 32 frames each, up to 34 rgba pairs and
         // a piecewise easing in every frame. Less than 1 MiB beyond names.
         let s = &src[..src.len().min(8 * MAX_STRING_BYTES as usize + 1048576)];
-        let status = k::ks_wire_sequence(mode, s, &mut d).unwrap();
+        let mut rows = vec![0.; 128];
+        let status = loop {
+            let status = k::ks_wire_read_motion(mode, s, &mut d, &mut rows).unwrap();
+            if status != 19 {
+                break status;
+            }
+            rows.resize(d[2] as usize, 0.);
+        };
         let end = self.pos + d[0] as usize;
-        if status == 0 {
-            return Ok(end);
-        }
         self.pos = end;
+        if status == 0 {
+            rows.truncate(d[2] as usize);
+            return Ok((s, rows));
+        }
         let byte = d[1] as u8;
         Err(match status {
             1 => Truncated {
@@ -89,6 +97,8 @@ impl<'a> Reader<'a> {
             16 => UnknownEasing(byte),
             17 => UnknownStepPosition(byte),
             18 => TooManyEasingStops(byte),
+            20 => InvalidTransition(super::animation::transition_error(d[1])),
+            21 => InvalidAnimation(super::animation::anim_error(d[1])),
             _ => unreachable!(),
         })
     }

@@ -237,10 +237,62 @@ fn main() {
 
 fn motion() {
     let check = |mode, s: &[u8]| {
-        let (c, p, n) = sequence(mode, s);
-        emit(15, mode, 0, c, [p, n, 0, 0, 0, 0, 0], s, &[])
+        let (c, p, n, encoded) = sequence(mode, s);
+        emit(15, mode, 0, c, [p, n, 0, 0, 0, 0, 0], s, &encoded)
     };
     check(2, &[7, 0, 0, 128, 63, 0, 0, 0, 64, 0, 0, 128, 63]);
+    check(2, &[8, 1, 0xe4, 0xed, 0xf6, 0x7f, 1, 0, 0x80, 0xff]);
+    for t in 0..=4 {
+        check(2, &[t]);
+        check(0, &motion_bytes(0, 0, &[t], &[]));
+        check(1, &motion_bytes(1, 0, &[t], &[3, 2, 4, 0]));
+    }
+    let mut linear = vec![8, 2];
+    for n in [0.0f32, 0.25, 1.0, 0.75] {
+        linear.extend(n.to_le_bytes())
+    }
+    let mut frame = vec![2, 1, 5, 1, 0, 0, 0, 0, 1];
+    frame.extend(&linear);
+    frame.extend([2, 3]);
+    frame.extend(0.125f32.to_le_bytes());
+    frame.push(7);
+    for n in [1.0f32, 2., 3., 4.] {
+        frame.extend(n.to_le_bytes())
+    }
+    frame.push(1);
+    for n in [9.0f32, 8., 7., 6.] {
+        frame.extend(n.to_le_bytes())
+    }
+    check(1, &motion_bytes(1, 0, &[6, 0, 1, 3], &frame));
+    check(1, &motion_bytes(1, 0, &linear, &[0, 0, 0, 0]));
+    check(0, &motion_bytes(0, 29, &linear, &[]));
+    let mut bezier = vec![5];
+    for n in [0.75f32, 2., 0.25, -1.] {
+        bezier.extend(n.to_le_bytes())
+    }
+    check(1, &motion_bytes(1, 0, &bezier, &frame));
+    let mut multi = motion_bytes(1, 0, &linear, &frame);
+    multi[0] = 2;
+    multi.extend(&motion_bytes(1, 0, &[1], &[1, 2, 1, 0])[1..]);
+    check(1, &multi);
+    for n in [-1f32, f32::NAN, 0., 2.] {
+        for at in [7, 11, 16, 24] {
+            let mut b = motion_bytes(1, 0, &[2], &frame);
+            b[at..at + 4].copy_from_slice(&n.to_le_bytes());
+            check(1, &b);
+        }
+    }
+    for prop in 0..27 {
+        let mut tail = vec![0, 1, 0, 1, 0, 0, 0, 0, 0, 1, prop];
+        let property = Property::from_wire(prop).unwrap();
+        for v in 0..property.components() {
+            tail.extend((v as f32 + 0.5).to_le_bytes());
+        }
+        if property.is_color() {
+            tail.push(0)
+        }
+        check(1, &motion_bytes(1, 0, &[0], &tail));
+    }
     let mut two = vec![0, 0, 1, 2, 0, 0, 0, 0, 0, 0];
     check(1, &motion_bytes(1, 0, &[0], &two));
     two.extend([0, 0, 128, 63, 0, 0]);

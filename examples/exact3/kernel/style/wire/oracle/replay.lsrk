@@ -1,10 +1,14 @@
 fn ks_wire_case(op,id,flags,code: u32,w,s,outbuf: Slice[u8]) -> bool:
 	facets fuel
 	var dst: FixedArray[u64,7]=fixed_new()
-	var buf: FixedArray[u8,512]=fixed_new()
+	var buf: FixedArray[u8,1024]=fixed_new()
 	if op==15:
-		let status=ks_wire_sequence(mode: id,s:,edit d: dst.as_mut_slice())
-		return status==code and dst[0]==w.read_u64_le(0) and dst[1]==w.read_u64_le(8)
+		var rows: FixedArray[f64,512]=fixed_new()
+		let status=ks_wire_read_motion(mode: id,s:,edit d: dst.as_mut_slice(),edit rows: rows.as_mut_slice())
+		if status!=code or dst[0]!=w.read_u64_le(0) or dst[1]!=w.read_u64_le(8): return false
+		if status!=0: return true
+		let size=ks_wire_write_motion(mode: id,rows: rows.as_slice().take(as_u32(dst[2])),names: s,edit dst: buf.as_mut_slice())
+		return size==as_u64(outbuf.len) and buf.as_slice().eq_at(0,outbuf)
 	if op==12:
 		for i in 0..<13:
 			if ks_wire_motion(field: i,v: as_u8(id))!=outbuf.read_u32_le(i*4): return false
@@ -120,3 +124,33 @@ fn test_ks_wire_cursor_retry() -> bool:
 	if not ks_reader_bytes(edit r:,n: 9) or not ks_reader_is_empty(r): return false
 	if ks_reader_position(r)!=9 or ks_reader_remaining(r)!=0: return false
 	return ks_wire_codec_max_string_bytes()==16777216 and not ks_reader_bytes(edit r:,n: 1)
+
+@export_abi
+fn test_ks_wire_motion_retry() -> bool:
+	var d: FixedArray[u64,7]=fixed_new()
+	var rows: FixedArray[f64,20]=fixed_new()
+	var dst: FixedArray[u8,9]=fixed_new()
+	let s=b"\x06\x02\x03\x01"
+	if ks_wire_read_motion(mode: 2,s:,edit d: d.as_mut_slice(),edit rows: rows.as_mut_slice().take_mut(19))!=19: return false
+	if d[0]!=0 or d[2]!=20: return false
+	if ks_wire_read_motion(mode: 2,s:,edit d: d.as_mut_slice(),edit rows: rows.as_mut_slice())!=0: return false
+	if d[0]!=4 or d[2]!=20 or rows[12]!=6.0 or rows[13]!=770.0 or rows[14]!=1.0: return false
+	if ks_wire_write_motion(mode: 2,rows: rows.as_slice(),names: b"",edit dst: dst.as_mut_slice().take_mut(0))!=4: return false
+	if ks_wire_write_motion(mode: 2,rows: rows.as_slice(),names: b"",edit dst: dst.as_mut_slice().take_mut(4))!=4: return false
+	if not dst.as_slice().eq_at(0,s): return false
+	for i in 0..<20:
+		if ks_wire_write_motion(mode: 2,rows: rows.as_slice().take(i),names: b"",edit dst: dst.as_mut_slice())!=0: return false
+	if ks_wire_write_motion(mode: 3,rows: rows.as_slice(),names: b"",edit dst: dst.as_mut_slice())!=0: return false
+	rows[12]=9.0
+	if ks_wire_write_motion(mode: 2,rows: rows.as_slice(),names: b"",edit dst: dst.as_mut_slice())!=0: return false
+	rows[12]=7.0
+	rows[19]=1.0
+	if ks_wire_write_motion(mode: 2,rows: rows.as_slice(),names: b"",edit dst: dst.as_mut_slice())!=0: return false
+	rows[19]=0.0
+	rows[1]=1.0
+	if ks_wire_write_motion(mode: 1,rows: rows.as_slice(),names: b"",edit dst: dst.as_mut_slice())!=0: return false
+	rows[1]=0.0
+	rows[2]=1.0
+	if ks_wire_write_motion(mode: 1,rows: rows.as_slice(),names: b"\xff",edit dst: dst.as_mut_slice())!=0: return false
+	rows[1]=31.0
+	return ks_wire_write_motion(mode: 0,rows: rows.as_slice(),names: b"",edit dst: dst.as_mut_slice())==0

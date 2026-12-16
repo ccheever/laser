@@ -32,18 +32,20 @@ def install(folder):
     ex = root/"examples"
     ex.mkdir(exist_ok=True)
     if folder == "integrated":
-        if mode!=["slice"] and not bench:
-            from schema import prepare_generator
-            # The shared overlay also runs position-try and all landed consumers.
-            (root/"Cargo.toml").write_text((c.rust/"kernel/style/Cargo.toml").read_text())
-            prepare_generator(dest)
-            c.overlay(dest,True)
-            writers.install(dest,True)
-            return ex
-        runpy.run_path(str(here/"overlay.py"))["apply"](dest)
-        path=root/"src/position_try.rs"
-        tests=path.read_text().split("#[cfg(test)]",1)[1]
-        path.write_text(Path("oracle/adapter/position_try.rs").read_text()+"\n#[cfg(test)]"+tests)
+        if mode==["slice"] or bench:
+            runpy.run_path(str(here/"overlay.py"))["apply"](dest)
+        else:
+            for group in writers.entries():
+                if group.parent.name in ("calc","shapes","colors","roles","grid","timelines","svg","gradients","effects","properties_text","wire"):
+                    runpy.run_path(str(group/"overlay.py"))["apply"](dest)
+                    c.stage.setdefault("adapters",[]).append(group.parent.name)
+                    if (group/"observe.py").exists(): runpy.run_path(str(group/"observe.py"))["install"](root,True)
+                    if (group/"access.rs").exists() and group.parent.name!="wire":
+                        with (root/"src/style.rs").open("a") as f: f.write("\n"+(group/"access.rs").read_text())
+        if mode!=["slice"]:
+            path=root/"src/position_try.rs"
+            tests=path.read_text().split("#[cfg(test)]",1)[1]
+            path.write_text(Path("oracle/adapter/position_try.rs").read_text()+"\n#[cfg(test)]"+tests)
     with (root/"src/style.rs").open("a") as f:
         f.write("\n"+(here/"access.rs").read_text())
     shutil.copy(here/"reference.inc",ex/"wire_reference.inc")
@@ -146,7 +148,7 @@ def skips():
     positive = run(exe,env=dict(KS_TRACE_PATH=str(trace)))
     seen = {x for x in trace.read_text().splitlines() if x.startswith(("ks_wire","ks_row_json","ks_reader","ks_writer"))}
     required = set(re.findall(r"(?:k|laser_style)::(ks_\w+)\(", "".join(
-        (here/name).read_text() for name in ("codec.inc","overlay.py","json.inc","dim.inc"))))
+        (here/name).read_text() for name in ("adapter/motion.inc","codec.inc","overlay.py","json.inc","dim.inc"))))
     assert positive == (here/"vectors.txt").read_text()
     for switch,label in (("KS_SKIP_K","skipped"),("KS_REPLACE_K","replaced")):
         outcomes = {}
@@ -229,12 +231,13 @@ def main():
     print(len(c.stage["mutations"]["refused"]), "seeded changes refused")
 
 
-try:
-    main()
-except Exception as error:
-    report["failures"].append(str(error))
-    raise
-finally:
-    if mode!=["build"]:
-        dest=here.parent/("baseline.json" if bench else "evidence.json")
-        dest.write_text(json.dumps(report,indent=2)+"\n")
+if __name__=="__main__":
+    try:
+        main()
+    except Exception as error:
+        report["failures"].append(str(error))
+        raise
+    finally:
+        if mode!=["build"]:
+            dest=here.parent/("baseline.json" if bench else "evidence.json")
+            dest.write_text(json.dumps(report,indent=2)+"\n")

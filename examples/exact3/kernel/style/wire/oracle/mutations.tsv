@@ -77,3 +77,16 @@ patch	w.pos-at<4	w.pos-at<=4
 budget	w.needed<=as_u64(w.limit)	w.needed<as_u64(w.limit)
 reset	w.needed=0	w.needed=1
 cursor	n>r.limit-r.pos	n>=r.limit-r.pos
+curveNaN	bits|0x400000	bits|0x200000
+frameOffset	frames[row]=ks_wire_float(s:,p:)	frames[row]=0.5
+green	ks_wire_lanes(s:,edit p:,prop:,width: 4	ks_wire_lanes(s:,edit p:,prop:,width: 3
+iteration	a.iterations=ks_wire_float(s:,p:)	a.iterations=2.0
+timingWidth	curves[start+1]=u32_to_f64(s.read_u16_le(p))	curves[start+1]=1.0
+motionCapacity	if rows.len<used:	if rows.len<=used:
+motionStatus	return 20+mode	return 21+mode
+keyframePair	if pair==MOTION_NONE: p=num_byte	if pair!=MOTION_NONE: p=num_byte
+selector	if key==MOTION_TRANSITION_ALL: tag=0	if key==MOTION_TRANSITION_ALL: tag=1
+springCode	if kind==8: tag=7	if kind==8: tag=6
+writeStop	at+8+i])	at+7+i])
+animationName	p=num_bytes(edit dst:,pos: p+4,s: name)	p=num_bytes(edit dst:,pos: p+3,s: name)
+timingCount	(count>>8)&255	(count>>7)&255
