@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+dispatch.lsrk	5	1	mode==104	true	refused	11	if mode==104: return 1
+dispatch.lsrk	6	1	mode==105	true	refused	10	if mode==105: return 2
+dispatch.lsrk	11	1	mode==100	true	refused	8	if mode==100: return 1
+dispatch.lsrk	12	1	mode==101	false	refused	11	if mode==101: return 2
+dispatch.lsrk	21	1	mode!=102	false	refused	14	if mode!=102: return 0
+dispatch.lsrk	21	1	!=	==	refused	14	if mode!=102: return 0
+dispatch.lsrk	21	1	mode!=102	true	refused	13	if mode!=102: return 0
+dispatch.lsrk	23	1	dst.len<1100+suffix.len	false	refused	12	if dst.len<1100+suffix.len: return 4294967295

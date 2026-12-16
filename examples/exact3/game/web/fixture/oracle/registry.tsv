@@ -1,9 +1,9 @@
 file	line	class	was	became	result	seconds	source
-registry.lsrk	17	1	>=	>	refused	30	if i>=b.len or a[i]>b[i]: return 1
-registry.lsrk	17	1	>	>=	refused	33	if i>=b.len or a[i]>b[i]: return 1
-registry.lsrk	17	1	i>=b.len or a[i]>b[i]	false	refused	34	if i>=b.len or a[i]>b[i]: return 1
-registry.lsrk	19	1	a.len<b.len	true	refused	31	if a.len<b.len: return -1
-registry.lsrk	28	1	n>slots.len or p>pool.len	true	refused	33	if n>slots.len or p>pool.len: return bad
-registry.lsrk	37	1	order<0	false	refused	27	if order<0: low=mid+1
-registry.lsrk	39	1	n==slots.len or key.len>pool.len-p	true	refused	27	if n==slots.len or key.len>pool.len-p: return bad
-registry.lsrk	39	1	==	!=	refused	32	if n==slots.len or key.len>pool.len-p: return bad
+registry.lsrk	17	1	>=	>	refused	13	if i>=b.len or a[i]>b[i]: return 1
+registry.lsrk	17	1	>	>=	refused	12	if i>=b.len or a[i]>b[i]: return 1
+registry.lsrk	17	1	i>=b.len or a[i]>b[i]	false	refused	15	if i>=b.len or a[i]>b[i]: return 1
+registry.lsrk	19	1	a.len<b.len	true	refused	14	if a.len<b.len: return -1
+registry.lsrk	28	1	n>slots.len or p>pool.len	true	refused	18	if n>slots.len or p>pool.len: return bad
+registry.lsrk	37	1	order<0	false	refused	35	if order<0: low=mid+1
+registry.lsrk	39	1	n==slots.len or key.len>pool.len-p	true	refused	11	if n==slots.len or key.len>pool.len-p: return bad
+registry.lsrk	39	1	==	!=	refused	17	if n==slots.len or key.len>pool.len-p: return bad
