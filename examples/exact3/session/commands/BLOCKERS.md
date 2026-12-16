@@ -179,3 +179,15 @@ returned findings, turn 13 and session.no-target instead. Run
 guard. The K probe accepts the intended verdict and rejects the actual
 one. The separate suffix experiment only covers the engine. A full
 carrier comparison also needs the real iOS host described above.
+
+### session/tests/support/walk-fixtures.rs (82 lines, untouched)
+
+The missing input is a command invocation for a rejected fixture.
+interfaces_cli.rs:184–222 calls feed or notes inside catch_unwind for
+zero and two occurrences of an anchor. The assertion ends each case
+before a CLI can start. Rust owns those fixture assertions under PLAN.
+Run `"$LASER" test repro/anchors.lsrk --json` to reproduce the first
+guard with zero, one and two columns. The guard checks remaining bytes
+before eq_at, which otherwise traps on a short suffix. The test only
+isolates the condition. It cannot turn a caught Rust panic into a
+command replay. No compiler feature is needed for these three helpers.
