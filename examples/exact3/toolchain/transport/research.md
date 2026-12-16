@@ -164,3 +164,12 @@ again, kept the differential running and repeated the integration
 stage with a scratch Git index. For a plain source export the check
 now builds the index in a temporary copy before invoking the lead's
 adapter. It does not change the source export, tests or expected output.
+
+The indexed retry exposed a second problem. Cargo finished the stock
+build in 1.06 seconds and reused the old archive executable. Its
+compile-time CARGO_MANIFEST_DIR still opened the unindexed export.
+The same git command exited 128. I stopped the invalid comparison and
+rebuilt from a scratch copy with fresh modification times. The check
+now compiles the stock archive suite with --no-run and checks the
+manifest path in the emitted executable before running either suite.
+The 96 stock tests, including that fixture, passed on this build.

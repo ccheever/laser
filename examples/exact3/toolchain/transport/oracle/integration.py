@@ -38,11 +38,25 @@ def joined(root, target, report, run, sha):
         third['scratch_index'] = not (original/'.git').exists()
         if third['scratch_index']:
             tree = Path(folder)/'stock'
-            shutil.copytree(original, tree, symlinks=True,
+            shutil.copytree(original, tree, symlinks=True, copy_function=shutil.copy,
                             ignore=shutil.ignore_patterns('.git', 'target', '__pycache__'))
             run(3, ['git', 'init', '-q'], directory=tree)
             run(3, ['git', 'add', '-f', '.'], directory=tree)
             env['RUST_TREE'] = str(tree)
+            # archive.rs embeds CARGO_MANIFEST_DIR. A build shared with
+            # another export can otherwise launch that export's pack_test.py.
+            cmd = ['cargo', 'test', '--offline', '--locked', '--no-run',
+                   '-p', 'exact-toolchain', '--test', 'archive', '--message-format=json']
+            build = subprocess.run(cmd, cwd=tree, env=env, capture_output=True, text=True)
+            third['commands'].append(dict(command=' '.join(cmd), exit=build.returncode))
+            if build.returncode:
+                raise RuntimeError(build.stderr[-1200:])
+            artifacts = [json.loads(line) for line in build.stdout.splitlines()]
+            exe, = [Path(r['executable']) for r in artifacts if r.get('executable')
+                    and r['target']['name']=='archive' and 'test' in r['target']['kind']]
+            if os.fsencode(tree/'toolchain') not in exe.read_bytes():
+                raise RuntimeError('stock archive executable did not embed this scratch manifest')
+            third['stock_manifest_checked'] = True
         result = subprocess.run([sys.executable, '-B', adapter, 'exact-cli'], cwd=work,
                                 capture_output=True, text=True, env=env)
     third['commands'].append(dict(command='python3 -B $CRATE/oracle/adapter/run.py exact-cli',
