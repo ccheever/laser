@@ -1123,3 +1123,24 @@ rejected 63 of 64 faults. Relaxing a private contract makes no
 difference because all three callers check two header words.
 The shaper, engine registration and VM environment remain outside
 the cursor. The 380-line tier2_text.rs remains partial.
+
+## Isolated trial for flags — Native view paths
+
+The adapter previously made a BTreeSet of every candidate node
+and rebuilt retained membership and flags in Rust. K now sorts
+and merges the event IDs, checks candidate ordering and publishes
+membership and path flags in independent stores. The host still
+lends scene data, including the result of parent, authored and
+cover-root queries. Only tests convert a returned mark into an
+indexed pair of booleans. The conformance fixture uses the same
+inferred directory type on the stock and replacement paths.
+
+The isolated adapter passed 55 tests with two ignored and
+refused 13 bypasses, six for storage operations. Three shared
+tests passed three-arm and wasm32 execution. One million native
+replacements agreed with the reference map, including 46,633
+short directories or data banks, 3,779,412 retired keys and
+113,107 empty snapshots. The single-word header test exposed
+four previously undetected faults. The final sweep refused
+104 of 113 edits. The remaining cases concern already checked
+bounds and overwritten temporary fields.

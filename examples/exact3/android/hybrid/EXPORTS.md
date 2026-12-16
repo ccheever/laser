@@ -222,3 +222,21 @@ means rejected. `ah_face_commit` takes the proposed next count
 from the encoder and the signed number of bytes written. A
 negative completion abandons the request and preserves the
 published cursor.
+
+## Native view path flags
+
+[shared/flags.lsrk](shared/flags.lsrk) defines
+`AhPathFlags(rows: AhNodeRows)`. Use `ah_flags_create`,
+`ah_flags_find` and `ah_flags_replace` with a directory and
+one word per retained node. Replace takes strictly increasing
+IDs and matching path marks. The presence bit is 8 in the input.
+Bits 16 and 32 indicate inert and covered. The lookup result is
+zero for absence or 4 plus inert and twice covered.
+
+[shared/flags_api.lsrk](shared/flags_api.lsrk) exposes
+`ah_path_reset`, `ah_path_mark`, `ah_path_publish` and
+`ah_path_live`. Publish returns zero on success, all ones on
+invalid input and otherwise the required directory length in
+the high word and data length in the low word. Both lengths
+count words. Preserve the previous state for retry. Live reads
+a separate node membership bank and returns its size.

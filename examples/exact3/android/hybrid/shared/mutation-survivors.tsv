@@ -56,3 +56,12 @@ shared/names.lsrk	40	3	2	The ABI checks three output sizes before accepting a wr
 shared/names.lsrk	58	0	1	The size plan covers both row banks before this edit. Each constructed row has two words and a monotonic cumulative end.
 shared/names.lsrk	59	0	1	The successful reservation sets pending with an extent exactly equal to the requested byte count. Both banks remain borrowed until completion.
 shared/faces_api.lsrk	4	2	1	Every caller rejects short cursor loans before writing the two-word header.
+shared/flags.lsrk	9	>	>=	All ABI calls reject a missing count word before passing the directory.
+shared/flags.lsrk	14	>	>=	All ABI calls reject a missing count word before passing the directory.
+shared/flags.lsrk	15	<	<=	Valid directories have one header plus two words per retained node. The wrapper checks this before reading.
+shared/flags.lsrk	22	>	>=	All ABI calls reject a missing count word before passing the directory.
+shared/flags_api.lsrk	7	-	+	The lower bound helper repeats the original pair capacity check. If the count is too large it returns a miss, the same result as the outer guard.
+shared/flags_api.lsrk	7	2	1	The lower bound helper repeats the original pair capacity check. If the count is too large it returns a miss, the same result as the outer guard.
+shared/flags_api.lsrk	7	1	0	The lower bound helper repeats the original pair capacity check. If the count is too large it returns a miss, the same result as the outer guard.
+shared/flags_api.lsrk	15	0	1	Replacement derives the new count and used extent from marks alone. The temporary row header is overwritten before either field is read.
+shared/flags_api.lsrk	15	0	1	Replacement derives the new count and used extent from marks alone. The temporary row header is overwritten before either field is read.

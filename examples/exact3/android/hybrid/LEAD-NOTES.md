@@ -449,3 +449,33 @@ table. Empty deltas keep the cursor returned by the encoder.
 Import `shared/faces_api.lsrk` for flight.rs. On resetting a
 session, use `ah_face_reset` to discard the pending loan as well
 as the old face count.
+
+## Native views
+
+### Views
+
+Import `shared/nodes_api.lsrk`, `shared/rows_api.lsrk` and
+`shared/flags_api.lsrk` for native_views.rs. Use `ah_live_index`
+for the ordered union and `ah_live_publish` for its live subset.
+After `ah_nv_paths`, replace the Rust ancestor map with
+`ah_path_publish`. Read previous inert and covered flags through
+`ah_path_mark`. The external scene lends rows without choosing
+which nodes survive.
+
+### Delta
+
+Import `shared/flags_api.lsrk` and `shared/rows_api.lsrk` for
+delta.rs. Use `ah_path_live` and `ah_index_count` to test for an
+empty live set and path index. Keep `ah_path_reset` at retirement.
+
+### Flight
+
+Import `shared/nodes_api.lsrk` and `shared/flags_api.lsrk` for
+flight.rs. Reset membership and flags together at teardown.
+
+### Session
+
+Import `shared/flags.lsrk` and `shared/nodes.lsrk` for lib.rs.
+Retain two independent banks for the path directory and values
+beside one live membership loan. Their contents can be discarded
+with the session.
