@@ -2,7 +2,7 @@ use std::cmp::Ordering;
 
 impl Default for CollatorOptions {
     fn default() -> Self {
-        let v = k::jc_default_options().unwrap();
+        let v = k::jc_default_options().unwrap_or(CollatorSensitivity::Variant as u32);
         Self {
             sensitivity: [
                 CollatorSensitivity::Base,
@@ -47,10 +47,10 @@ impl CollatorCatalogue {
         })
     }
     pub fn formatter_builds(&self) -> u64 {
-        k::jc_builds(&self.state).unwrap()
+        k::jc_builds(&self.state).unwrap_or_default()
     }
     pub fn cache_len(&self) -> usize {
-        k::jc_length(&self.state).unwrap() as usize
+        k::jc_length(&self.state).unwrap_or_default() as usize
     }
     pub fn compare(
         &mut self,
