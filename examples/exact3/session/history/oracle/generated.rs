@@ -11,6 +11,7 @@ mod k {
 mod original {
     include!(env!("HISTORY_REF"));
 }
+mod generated_replies;
 #[path = "../src/state/layout.rs"]
 mod layout;
 
@@ -583,6 +584,7 @@ fn main() {
     let mut counts = std::collections::BTreeMap::new();
     let record = focus == "record" || focus == "all";
     let layout = focus == "layout" || focus == "all";
+    let replies = focus == "all" || focus == "replies";
     let mut state = SEED;
     let mut invalid = 0u32;
     let mut nan = 0u32;
@@ -597,6 +599,9 @@ fn main() {
         }
         if layout {
             nan += layout_case(i, &mut state, &raw);
+        }
+        if replies {
+            generated_replies::compare(i, &mut state);
         }
         iterations += 1;
     }
@@ -615,6 +620,9 @@ fn main() {
     }
     if layout {
         counts.insert("ses_history_layout", iterations);
+    }
+    if replies {
+        counts.insert("reply_traces", iterations);
     }
     println!(
         "{}",

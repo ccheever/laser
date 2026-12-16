@@ -40,3 +40,5 @@ if n==picks.len:	if n>picks.len:
 if row.ticket!=key or row.origin!=0:	if row.ticket!=key:
 if kind==17:	if kind==18:
 if cp==0: esc=48	if cp==0: esc=49
+if step.phase!=0 or slot==0:	if step.phase!=0:
+delivery: t.delivery!=0	delivery: true

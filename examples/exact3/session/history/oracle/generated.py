@@ -38,6 +38,8 @@ def compare(work,ws,run,report,count,focus):
     os.environ.update(HISTORY_ABI=str(dest/"session.rs"),HISTORY_REF=str(data))
     path=ws/"session/examples/history_generated.rs"
     path.parent.mkdir(exist_ok=True)
+    extra=path.with_name("generated_replies.rs")
+    shutil.copyfile("oracle/generated_replies.rs",extra)
     shutil.copyfile("oracle/generated.rs",path)
     try:
         run("cargo","rustc","--offline","--locked","-p","exact-session","--example","history_generated",
@@ -53,3 +55,4 @@ def compare(work,ws,run,report,count,focus):
         print("Generated",observed,flush=True)
     finally:
         path.unlink()
+        extra.unlink()

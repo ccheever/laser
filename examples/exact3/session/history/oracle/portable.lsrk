@@ -186,3 +186,29 @@ pub fn test_ses_history_message_loans() -> bool:
 	if ses_history_message(kind: 0,value: 1,generation: 0,a: b"\xff",b: b"",c: b"",edit dst: buf.as_mut_slice())!=-2: return false
 	if ses_history_message(kind: 0,value: 1,generation: 0,a: b"",b: b"\xff",c: b"",edit dst: buf.as_mut_slice())!=-2: return false
 	return ses_history_message(kind: 0,value: 1,generation: 0,a: b"",b: b"",c: b"\xff",edit dst: buf.as_mut_slice())==-2
+
+pub fn test_ses_history_admission() -> bool:
+	var step=ses_history_begin(ticket: 18446744073709551615)
+	if step.ticket!=18446744073709551615 or step.loan.capability!=1 or step.phase!=0 or step.loan.reply!=0 or step.verdict!=0: return false
+	if ses_history_admit(edit step:,slot: 0): return false
+	if not ses_history_admit(edit step:,slot: 9): return false
+	if step.phase!=1 or step.loan.reply!=9 or step.loan.capability!=1: return false
+	if ses_history_admit(edit step:,slot: 8) or step.loan.reply!=9: return false
+	if ses_history_finish(edit step:,ok: true,verdict: 15,next: 0,turns: 2)!=2: return false
+	if step.phase!=2 or step.verdict!=15: return false
+	if ses_history_admit(edit step:,slot: 7): return false
+	if ses_history_finish(edit step:,ok: true,verdict: 0,next: 0,turns: 0)!=4 or step.verdict!=15: return false
+	step=ses_history_begin(ticket: 0)
+	if ses_history_finish(edit step:,ok: true,verdict: 0,next: 0,turns: 0)!=3: return false
+	step=ses_history_begin(ticket: 1)
+	if ses_history_finish(edit step:,ok: false,verdict: 9,next: 2,turns: 1)!=1: return false
+	step=ses_history_begin(ticket: 2)
+	if ses_history_finish(edit step:,ok: false,verdict: 8,next: 1,turns: 1)!=0: return false
+	var turns: FixedArray[SesHistoryTurn,4]=fixed_new()
+	turns[0]=SesHistoryTurn(ticket: 0,delivery: 0)
+	turns[1]=SesHistoryTurn(ticket: 1,delivery: 1)
+	turns[2]=SesHistoryTurn(ticket: 0,delivery: 1)
+	turns[3]=SesHistoryTurn(ticket: 0,delivery: 1)
+	if ses_history_refusal(ticket: 0,turns: turns.as_slice())!=3: return false
+	if ses_history_refusal(ticket: 1,turns: turns.as_slice())!=2: return false
+	return ses_history_refusal(ticket: 2,turns: turns.as_slice())==0
