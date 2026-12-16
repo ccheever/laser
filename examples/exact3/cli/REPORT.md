@@ -6,7 +6,7 @@ explanation, part of the table generator, fix and formatter controllers and part
 remains in place. No other CLI group implementation was available to
 join at the last local integration check.
 
-## December 15, 20:11 Pacific
+## December 15, 20:22 Pacific
 
 Manual, parse, fix and process have completed their source work at rung 2. The remaining groups
 have published shared types and can start independently. Catalog,
@@ -91,7 +91,7 @@ passed 179 cases per backend, 599 Wasm calls and 18 directed changes.
 The extended Wasm probe passed 897 calls. The structural summary
 regressed and depends on the Rust Contract parser. See feedback/research.md.
 
-Identity and consent matched 53 recorded cases. The full suite
+Identity and consent matched 52 recorded cases. The full suite
 passed 231 cases per backend, 949 Wasm calls, 26 directed mutations
 and all 40 identity mutations. The extended Wasm run passed 2,833
 calls. Config reading and writing remain in Rust. The hash path
@@ -131,10 +131,15 @@ and note handlers. All nine exercise K through the library or CLI.
 The policy comparison matched Rust on 7,168 decisions. The expanded
 suite passed 473 cases on each backend and 4,177 Wasm calls.
 Note handling improved by 39.8% in isolation. Policy was 19.6%
-slower with a noisy control. The integrated comparison for policy
-and the remaining mutation checks are pending. At 20:09 several
-new native processes stopped progressing together, including the
-Lean checker, a sanitizer test, rustfmt and two studio commands.
+slower with a noisy control. The integration run through the notes adapter matched all
+200 outcomes and had 8,794 approved and 4,836 residual sites.
+The joined policy comparison remains pending. The automatic
+sweep caught 40 of 40 policy mutations. Two of 40 note changes
+survived at first. Both failed the added tests. The final run
+refused all 81 directed changes. Several native jobs stalled from
+20:09 to 20:17 before resuming. The three existing Rust failures
+remain on both builds. The identity count above corrects an
+earlier count using the 52 lines in identity.jsonl.
 
 ## File accounting
 

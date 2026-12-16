@@ -179,7 +179,7 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 5552.783,
+    "elapsed_ms": 7423.681,
     "test_report_version": 2,
     "entry_errors": 0,
     "entries": [
@@ -643,8 +643,8 @@
     "seed": "4938004218644201785"
   },
   "integrated_lean": {
-    "approved": 8714,
-    "residual": 4813,
+    "approved": 8794,
+    "residual": 4836,
     "sources": [
       "manual/grammar.lsrk",
       "manual/words.lsrk",
@@ -763,6 +763,7 @@
       "feedback/ledger.lsrk",
       "feedback/audit.lsrk",
       "feedback/actions.lsrk",
+      "feedback/notes.lsrk",
       "release/vendor/toolchain/types.lsrk",
       "release/vendor/toolchain/writer.lsrk",
       "release/vendor/toolchain/core.lsrk",
