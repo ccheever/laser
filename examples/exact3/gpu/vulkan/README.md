@@ -173,38 +173,33 @@ the Vulkan build. The [device imports](device-row-evidence.json) exercise
 unchanged handle, command and shader key modules alongside Vulkan
 objects, formats and shader rows. These two tests add no source claims.
 
-The core has 401 lines of K implementation, 487 lines of shared integer
-declarations and 6,446 vendored K lines. Excluded scaffolding consists
-of 451 Rust lines and 11 K lines in oracle/adapter, 930 Rust lines,
-164 K lines, 27 Rust template lines and 1,527 Python lines and 18 JavaScript lines directly in oracle,
-and 38 shell lines.
-Worker counts appear in [its README](workers/README.md).
-Counts are physical lines and exclude generated bindings and data.
+## Production and scaffolding counts
 
-The 11 later implementation groups add 675 production K lines. The 13
-new directories also contain 922 handwritten Rust harness lines and
-209 Python lines. The group READMEs give their individual counts.
-Generated ABI files and pinned Rust fragments exist only in scratch.
-The 39 additional entry points are mapped in the final section of
-[PLAN.md](PLAN.md). The original schema remains unchanged.
+The combined root takes 8,938 physical lines from 104 group sources.
+The schema contributes 487 lines and the 32 shared provider files
+contribute 1,227. The vendor tree has 6,446 K lines. The build selects
+the providers it needs from that tree. These are source sizes, not Rust
+coverage. Generated bindings and fixed vector data are excluded.
 
-Update 6 adds 1,105 K production lines in shared/ and 127 in
-adapter/reason.lsrk. Its test scaffolding adds 1,021 K lines beside the
-shared modules and 20 K, 95 Rust, 94 Python and 25 JavaScript lines in
-adapter/oracle. The [shared evidence](shared/evidence.json) covers the
-common consumer. [Native result evidence](adapter/native-evidence.json)
-covers the adoption. [Wasm evidence](wasm-evidence.json) also checks the
-original generated K tests and schema on wasm32.
+| Lead scaffolding | Rust | Templates | K | Python | JavaScript | Shell |
+|---|---:|---:|---:|---:|---:|---:|
+| Direct files in oracle | 933 | 27 | 230 | 2,255 | 18 | 0 |
+| oracle/adapter | 237 | 214 | 11 | 0 | 0 | 0 |
+| adapter/oracle | 2,881 | 91 | 905 | 428 | 101 | 0 |
+| Shared tests | 0 | 0 | 1,100 | 0 | 0 | 0 |
+| Crate check | 0 | 0 | 0 | 0 | 0 | 41 |
 
-Update 7 adds 1,265 production K lines to adapter. Its [current line
-counts](adapter/README.md#scaffolding) include the older scalar and result
-oracles above. Do not add those older counts a second time. All counts
-exclude generated bindings and vectors.
+Other groups report their own scaffolding in their directories.
+[Shared evidence](shared/evidence.json) checks the common consumer.
+[Wasm evidence](wasm-evidence.json) includes the fixed object units,
+command and window extensions, walk model, worker session and schema.
+[Adapter evidence](adapter/README.md#scaffolding) covers the separate
+adapter tests.
 
 The ordinary root command refreshes [the aggregate](combined-evidence.json),
 [explicit fault results](targeted-evidence.json) and [archive results](linked-evidence.json).
 Each implementation directory owns its vectors and source claims.
-Walk reuses present. Corpus drives commands and reports the actual
+Walk reuses present and adds a separate model replay. Corpus drives commands and reports the actual
 shader-bake result separately. The source tree must be available to
 reconstruct the Rust oracles. Only isolated test builds receive the
 early-return switch. The linked replay compares every live call with the
