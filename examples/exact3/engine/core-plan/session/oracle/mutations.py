@@ -1049,3 +1049,18 @@ EDITS.update({
     "provider_mask": ("if custom>3: return 0", "if custom>4: return 0"),
     "provider_mode": ("if mode!=6: return 0", "if mode==6: return 0"),
 })
+
+EDITS.update({
+    "resize_router": ("if not router or not mounted: return 0", "if not mounted: return 0"),
+    "resize_crease": ("dual:, separating: 1, x:", "dual:, separating: 0, x:"),
+    "resize_width": ("(as_u64(w)<<32)|as_u64(x)", "as_u64(x)"),
+    "resize_whole": ("words[1]=words[3]", "words[1]=0"),
+    "resize_position": ("if step-2<roots:", "if step-2<=roots:"),
+    "resize_environment": ("if whole and env: return 3", "if env: return 3"),
+    "resize_points": ("if step==0: return 1\n\t\tstep-=1", "if step==0: return 2\n\t\tstep-=1"),
+    "resize_plain": ("else if staged: path=3", "else if staged: path=1"),
+    "resize_settle": ("if sampled: path=2", "if sampled: path=1"),
+    "resize_restore": ("if staged: path=path|4", "if staged: path=path|0"),
+    "resize_save": ("if path==7: path=path|8", "if path==7: path=path|0"),
+    "resize_sample": ("if sampled: path=path|16", "if sampled: path=path|0"),
+})

@@ -11,12 +11,12 @@ join. A mutable arena loan across ordinary modules now works. See BLOCKERS.md.
 ## Coverage
 
 All 115 paths remain in their original groups. The lead keeps session
-with 4,562 production K lines. The index handoff preserves 1,770
+with 4,622 production K lines. The index handoff preserves 1,770
 production K lines in place. All 21 other groups are open and every
 group is ready. Shared modules contain 2,585 production lines.
 Eighteen collaborator directories have landed through aa4e82d684. The
 lead answered their notes without changing the shared layout. All
-515 vendored K files and three bridge files match upstream. All
+516 vendored K files and three bridge files match upstream. All
 53 group base copies match snapshot 007. See LEAD-NOTES.md.
 
 | Highest rung | Files | Physical Rust lines | Status |
@@ -2033,3 +2033,18 @@ and metadata build passed with 15 warnings. Two focused tests
 caught six seeded changes. Three-arm and wasm32 passed 615/615.
 LEAN certified 9,093/12,595 sites. No rung change. The 04:12 UTC
 fetch found the local integration branch and compiler notes unchanged.
+
+## Resize staging
+
+The stock harvest added 1,216 resize observations for 29,305 default
+and 90 AppKit rows. The first replay reported LSR0010 on ungrouped
+right shifts. Parenthesizing the two shifts fixed it. The adapter
+build first reported E0599 on MountedState.is_some. Borrowing its
+optional projection corrected the call. The owner and Rust metadata
+check passed with 15 warnings. Ten focused tests refused all twelve
+seeded changes. Native three-arm and wasm32 passed 625/625. LEAN
+certified 9,138/12,664 sites. The initial local join inspection
+unpacked two outputs instead of three. The corrected inspection
+found eight owners and 405 spans. The ledger rejected a group-local
+vendor path. Only the session caller gets credit for the integration.
+The shared route provider remains listed in research. No rung change.

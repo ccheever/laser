@@ -199,6 +199,8 @@ def joined(landed):
     if {"sites", "native"}.intersection(landed):
         fragments.append(provider("kernel/schema/common", "SC_NONE sc_flag"))
     if "session" in landed:
+        path, hinge = provider("route/geometry", "route_hinge")
+        fragments.append((path, inline(path, hinge)))
         fragments.append(provider("base/text", "BASE_PAIRS BASE_CONTEXT base_word24 base_row "
                                   "base_kind base_follow base_emit base_case"))
     if {"native", "links", "display", "session"}.intersection(landed):

@@ -286,6 +286,9 @@ def implementation():
         for name in names.split():
             block, = re.findall(r"^(?:fn|const) " + name + r"\b[^\n]*(?:\n[\t ]+[^\n]*)*", source, re.M)
             chunks.append(block)
+    geometry = (root / "../vendor/route/geometry.lsrk").read_text()
+    hinge = geometry[geometry.index("pub fn route_hinge"):geometry.index("pub fn test_route_crease")]
+    chunks.append(hinge.replace("\n  ", "\n\t"))
     chunks.extend(code for _, code in shared_declarations())
     chunks.extend(runner_declarations())
     chunks.extend(code for _, code in frame_declarations())

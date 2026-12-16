@@ -631,6 +631,15 @@ use exact_core_plan::AdmissionSite;
         assert body.count(expr) == 1
         body = body.replace(expr,param)
     width, = re.findall(r"^    +let width_px = .*?;", boot, re.M)
+    # Give the original resize methods recording Turn and data providers.
+    turns=(Path(os.environ["RUST_TREE"])/"engine/core-plan/src/state/turns.rs").read_text()
+    edits=[]
+    for name in ("resize_sample_using","resize_env_sample"):
+        pos=turns.index("    pub fn "+name+"(")
+        edits.append(turns[pos:turns.index("\n    }",pos)+6].replace("exact_core::Turn<'_>", "Turn")
+                     .replace("exact_core::CoreFault", "Fault"))
+    (work/"resize_original.rs").write_text("impl<const DATA:bool> Session<DATA> {\n"+"\n".join(edits)+"\n}")
+    shutil.copy(Path(__file__).with_name("resize_cases.rs"),work/"resize_cases.rs")
     (work / "viewport_reference.rs").write_text("""
 fn original(inputs:&SessionInputs,space:Constraints,ios:bool,body:f32) -> ([f32;2],Sample,u32) {
 """ + body + width + """

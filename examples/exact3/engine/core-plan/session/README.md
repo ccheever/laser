@@ -1342,3 +1342,21 @@ requests mode 5, which lends the installed body to the evaluator.
 With neither bit set, mode 6 can try the bounded interpreters.
 The adapter identifies the two standard function addresses.
 Trace 181 covers all four products with a real scalar action.
+
+## Resize transactions
+
+A geometry uses the high bit for presence, bits 32 and 33 for
+dual-screen and hinge presence and the low word for width. The
+next word packs hinge x below hinge width. Pass old and offered
+pairs to `cp_session_resize_geometry`. A full sample takes the
+offered geometry unchanged. A point update revalidates the old
+hinge against the new width with the route provider. The caller
+saves the old pair only for a staged replacement.
+
+`cp_session_resize_edit` requests each provider call by position.
+Stop at the first refusal. The direct path of `cp_session_resize_path`
+can require saved pane styles. The sampled path uses the settlement
+writer and its style transaction. After the call, bits 4, 8 and
+16 request restoring the geometry, saved styles and old viewport
+respectively. The turn, style application and root font providers
+still carry their original typed values.

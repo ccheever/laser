@@ -920,14 +920,18 @@ def install_viewport(directory):
     );
 """)
     turns = directory / "turns.rs"
-    replace(turns, "u32::try_from((space.width / 64).max(0)).unwrap_or(0)", ";",
-            "super::port::native::ffi::cp_session_split_pixels(space.width).unwrap()")
     replace(turns, "[space.width as f32 / 64., space.height as f32 / 64.]", ",\n",
             "super::port::layout_points(space)")
-    replace(turns, "                    let next = exact_core_data::viewport::Sample", "\n                })",
-            "                    super::port::resize(sample, &points.map(f32::to_bits), host.points())")
-    replace(turns, "sample.resize(viewport_sample, host.points())", "\n",
-            "super::port::resize(sample, &super::port::sample_words(&viewport_sample), host.points()))")
+    shutil.copyfile(Path(__file__).with_name("resize_bridge.rs"), directory / "resize_bridge.rs")
+    text = turns.read_text()
+    for name, args in (
+        ("resize_sample_using", "points, None, None, None, change"),
+        ("resize_env_sample", "viewport_sample.points, Some(viewport_sample), env, split_geom, |_| Ok(())"),
+    ):
+        start = text.index("        let body = self.state.effective(host)?;", text.index("    pub fn " + name + "("))
+        end = text.index("\n    }", start)
+        text = text[:start] + f"        self.resize_transaction(roots, space, host, {args})" + text[end:]
+    turns.write_text(text + '\ninclude!("resize_bridge.rs");\n')
 
 
 def install_mount(path):

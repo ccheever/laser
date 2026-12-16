@@ -1,7 +1,9 @@
+mod resize_cases;
 mod projection {include!("viewport.rs.projection");}
 mod viewport_cases {include!("viewport_cases.rs");}
 
 fn viewport_cases() {
+    resize_cases::cases();
     use exact_core::layout_seam::{Constraints, LayoutEnv, SessionInputs};
     use exact_core_data::viewport::Sample;
     let bytes = |words:&[u32]| words.iter().flat_map(|x|x.to_le_bytes()).collect::<Vec<_>>();

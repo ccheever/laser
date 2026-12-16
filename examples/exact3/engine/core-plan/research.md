@@ -2183,3 +2183,18 @@ typed function addresses to the standard providers. A duplicated
 function with a distinct address can conservatively select the
 linked evaluator. The test also checks the standard product still
 uses K on the pinned build.
+
+## Resize staging
+
+The same K request order serves both point and environment changes.
+The full sample can install geometry in an empty slot and must
+preserve even an unusual caller-supplied hinge. A point update
+requires old geometry and invokes route_hinge from the unmodified
+route/geometry.lsrk to normalize it. A zero-width crease at a
+positive x is valid only when it lies strictly inside the viewport.
+The reference harness compiles the original resize methods with
+recording providers for the turn, data and pane style calls. It
+keeps the original core-data sample and route geometry operations.
+Trace 182 includes every prefix ending in a refusal and successful
+runs with and without a sampled refresh. A plain turn restores
+saved styles itself. A settlement delegates their rollback.

@@ -46,6 +46,7 @@ sends.lsrk
 turns.lsrk
 presentation.lsrk
 viewport.lsrk
+resize.lsrk
 mount.lsrk
 window.lsrk
 url.lsrk

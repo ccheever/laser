@@ -372,3 +372,63 @@ fn cp_custom_trace(edit msg: Slice[u64]) -> u32:
 	if request==3: msg[0]=1
 	msg[1]=as_u64(as_u32(cp_session_run_reply(call:, request:, reply: as_u32(msg[2]))))
 	return 0
+
+fn cp_resize_trace(edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let flags=msg[0]
+	let mounted=(flags&2)!=0
+	let whole=(flags&8)!=0
+	var words: FixedArray[u64,4]=fixed_new()
+	for i in 0..<4: words[i]=msg[i+1]
+	let width=cp_test_unit(bits: as_u32(msg[5]))
+	let stage=cp_session_resize_geometry(width:, router: (flags&1)!=0, mounted:, whole:, edit words: words.as_mut_slice())
+	if stage>1: return 8
+	let sampled=(flags&86)==86
+	let path=cp_session_resize_path(staged: stage==1, sampled:, failed: false)
+	var ops: u64=0
+	var count: u64=0
+	var index: u64=0
+	var failed=false
+	var styles: u64=0
+	if mounted: styles=1
+	while count<12:
+		let request=cp_session_resize_edit(whole:, env: (flags&32)!=0, roots: msg[6], position: count)
+		if request==0: break
+		ops=ops*16+as_u64(request)
+		if request==5:
+			ops+=index
+			index+=1
+		if count==msg[7]:
+			failed=true
+			break
+		count+=1
+	if path==3 and not failed:
+		ops=ops*16+12
+		styles=2
+		failed=count==msg[7]
+	let result=cp_session_resize_path(staged: stage==1, sampled:, failed:)
+	if (result&4)!=0:
+		words[0]=msg[1]
+		words[1]=msg[2]
+	if (result&8)!=0: styles=1
+	msg[0]=1
+	if path==2: msg[0]=2
+	msg[1]=ops
+	msg[2]=0
+	if failed: msg[2]=1
+	msg[3]=0
+	msg[4]=0
+	if mounted:
+		msg[3]=words[0]
+		msg[4]=words[1]
+	msg[5]=styles
+	msg[6]=0
+	if sampled and (result&16)==0: msg[6]=1
+	return 0
+
+pub fn test_cp_resize_limits() -> bool:
+	facets no_gc, fuel
+	var words: FixedArray[u64,3]=fixed_new()
+	if cp_session_resize_geometry(width: 0, router: true, mounted: true, whole: true, edit words: words.as_mut_slice())!=8: return false
+	if cp_session_resize_edit(whole: true, env: true, roots: 0x100000001, position: 0x100000002)!=5: return false
+	return cp_session_resize_edit(whole: false, env: false, roots: 0x100000001, position: 0x100000004)==0

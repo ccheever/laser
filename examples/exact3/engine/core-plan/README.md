@@ -192,9 +192,9 @@ It exposes the subset used by this workspace's tests. The stock crate
 continues to supply the remaining plan and session behavior.
 
 Scaffolding counts exclude TSV vectors and generated bindings. The
-root oracle has 5,126 lines and the index Rust adapter has 624. The
-session oracle has 14,363 lines and its adapter has 4,063 lines of Rust
-and 2,076 lines of Python. The unchanged regions fixture adds 134 lines
+root oracle has 5,128 lines and the index Rust adapter has 624. The
+session oracle has 14,572 lines and its adapter has 4,157 lines of Rust
+and 2,080 lines of Python. The unchanged regions fixture adds 134 lines
 of Rust and 10 lines of Python. The unchanged route table adapter adds
 171 Rust lines. Shell launchers are separate. These counts
 earn no source coverage.
@@ -1233,10 +1233,10 @@ earn no source coverage.
 | `Session::set_layout_env_revision` | `cp_session_set_layout_env_revision` | session |
 | `Session::resize_roots` | `cp_session_resize_roots` | session |
 | `Session::set_modal_container_bounds` | `CpSession.send` 18 for the decision and proposed pair | session |
-| `Session::resize_session` | `cp_session_resize_session` | session |
-| `Session::resize_sample` | `cp_session_resize_sample` | session |
-| `Session::resize_sample_using` | `cp_session_resize_sample_using` | session |
-| `Session::resize_env_sample` | `cp_session_resize_env_sample` | session |
+| `Session::resize_session` | `cp_session_resize_geometry`, `cp_session_resize_edit`, `cp_session_resize` and `cp_session_resize_path` | session |
+| `Session::resize_sample` | `cp_session_resize_geometry`, `cp_session_resize_edit`, `cp_session_resize` and `cp_session_resize_path` | session |
+| `Session::resize_sample_using` | `cp_session_resize_geometry`, `cp_session_resize_edit`, `cp_session_resize` and `cp_session_resize_path` | session |
+| `Session::resize_env_sample` | `cp_session_resize_geometry`, `cp_session_resize_edit`, `cp_session_resize` and `cp_session_resize_path` | session |
 | `Session::update_terminal_surface` | `cp_session_update_terminal_surface` | session |
 | `Session::refresh_terminal_sources` | `cp_session_refresh_terminal_sources` | session |
 | `Session::host_facts` | `cp_session_host_facts` | session |
