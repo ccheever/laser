@@ -1,7 +1,41 @@
 file	line	class	was	became	result	seconds	source
-development.lsrk	8	1	p>bytes.len or bytes.len-p<37	false	refused	1	if p>bytes.len or bytes.len-p<37: return false
+development.lsrk	7	1	>=	>	refused	2	requires dst.len>=8
+development.lsrk	8	1	p>bytes.len or bytes.len-p<37	false	refused	2	if p>bytes.len or bytes.len-p<37: return false
+development.lsrk	8	1	<	<=	refused	3	if p>bytes.len or bytes.len-p<37: return false
+development.lsrk	10	1	width>bytes.len-p-37	true	refused	2	if width>bytes.len-p-37: return false
+development.lsrk	10	1	>	>=	refused	2	if width>bytes.len-p-37: return false
+development.lsrk	10	1	false	true	refused	1	if width>bytes.len-p-37: return false
+development.lsrk	13	1	<	<=	refused	0	for i in 0..<6: dst[2+i]=bytes.read_u32_le(p+13+width+4*i)
+development.lsrk	20	1	<	<=	SURVIVED	5	if size<0: return size
+development.lsrk	20	1	size<0	false	refused	2	if size<0: return size
+development.lsrk	23	1	n<0	true	refused	2	if n<0: return n
+development.lsrk	23	1	n<0	false	refused	1	if n<0: return n
+development.lsrk	23	1	<	<=	SURVIVED	4	if n<0: return n
+development.lsrk	24	1	>	>=	refused	2	if as_u32(n)>places.len/8: return -1
 development.lsrk	27	1	not	(removed)	refused	2	if not ses_inspect_place(bytes:, p:, edit dst: places.tail_mut(8*i)): return -2
-development.lsrk	37	1	<	<=	SURVIVED	1	if size<0: return size
-development.lsrk	41	1	len<0	false	SURVIVED	2	if len<0: return len
-development.lsrk	42	1	!=	==	refused	1	if not ses_inspect_revision(required: site.verify!=0, published: site.published!=0, local: len!=0, expected: revision, actual: label.as_slice().take(as_u32(len))): return -20
-development.lsrk	59	1	found.matches>1	false	refused	1	if found.matches>1: return -22
+development.lsrk	27	1	not ses_inspect_place(bytes:, p:, edit dst: places.tail_mut(8*i))	false	refused	3	if not ses_inspect_place(bytes:, p:, edit dst: places.tail_mut(8*i)): return -2
+development.lsrk	35	1	places.len<16	false	refused	1	if places.len<16: return -1
+development.lsrk	37	1	<	<=	SURVIVED	5	if size<0: return size
+development.lsrk	41	1	len<0	false	SURVIVED	5	if len<0: return len
+development.lsrk	41	1	len<0	true	refused	1	if len<0: return len
+development.lsrk	42	1	!=	==	refused	2	if not ses_inspect_revision(required: site.verify!=0, published: site.published!=0, local: len!=0, expected: revision, actual: label.as_slice().take(as_u32(len))): return -20
+development.lsrk	42	1	!=	==	refused	3	if not ses_inspect_revision(required: site.verify!=0, published: site.published!=0, local: len!=0, expected: revision, actual: label.as_slice().take(as_u32(len))): return -20
+development.lsrk	42	1	!=	==	refused	2	if not ses_inspect_revision(required: site.verify!=0, published: site.published!=0, local: len!=0, expected: revision, actual: label.as_slice().take(as_u32(len))): return -20
+development.lsrk	42	1	not ses_inspect_revision(required: site.verify!=0, published: site.published!=0, local: len!=0, expected: revision, actual: label.as_slice().take(as_u32(len)))	true	refused	2	if not ses_inspect_revision(required: site.verify!=0, published: site.published!=0, local: len!=0, expected: revision, actual: label.as_slice().take(as_u32(len))): return -20
+development.lsrk	43	1	!=	==	refused	2	if site.instance!=0:
+development.lsrk	43	1	site.instance!=0	true	refused	2	if site.instance!=0:
+development.lsrk	43	1	site.instance!=0	false	refused	2	if site.instance!=0:
+development.lsrk	45	1	not ses_inspect_place(bytes:, p:, edit dst: places.tail_mut(8))	true	refused	1	if not ses_inspect_place(bytes:, p:, edit dst: places.tail_mut(8)): return -21
+development.lsrk	46	1	!=	==	refused	2	if not ses_inspect_caller(required: site.verify!=0, named: site.named!=0, file: caller, path: bytes.tail(places[8]).take(places[9]), start: site.left, end: site.right, first: places[10], last: places[11]): return -21
+development.lsrk	46	1	not ses_inspect_caller(required: site.verify!=0, named: site.named!=0, file: caller, path: bytes.tail(places[8]).take(places[9]), start: site.left, end: site.right, first: places[10], last: places[11])	true	refused	2	if not ses_inspect_caller(required: site.verify!=0, named: site.named!=0, file: caller, path: bytes.tail(places[8]).take(places[9]), start: site.left, end: site.right, first: places[10], last: places[11]): return -21
+development.lsrk	46	1	not ses_inspect_caller(required: site.verify!=0, named: site.named!=0, file: caller, path: bytes.tail(places[8]).take(places[9]), start: site.left, end: site.right, first: places[10], last: places[11])	false	refused	2	if not ses_inspect_caller(required: site.verify!=0, named: site.named!=0, file: caller, path: bytes.tail(places[8]).take(places[9]), start: site.left, end: site.right, first: places[10], last: places[11]): return -21
+development.lsrk	47	1	site.component==0	false	refused	1	if site.component==0: return -20
+development.lsrk	52	1	not	(removed)	refused	2	if not cli_loc_entries(bytes:, index: sorted.tail(1).take(n), table:, edit entries:): return -2
+development.lsrk	53	1	<	<=	refused	1	for i in 0..<entries.len:
+development.lsrk	57	1	<	<=	refused	2	if row.id<as_u64(owners.len): owner=owners[as_u32(row.id)]
+development.lsrk	59	1	found.matches>1	false	refused	2	if found.matches>1: return -22
+development.lsrk	59	1	>	>=	refused	2	if found.matches>1: return -22
+development.lsrk	60	1	found.matches==0	true	refused	2	if found.matches==0: return -20
+development.lsrk	60	1	found.matches==0	false	refused	2	if found.matches==0: return -20
+development.lsrk	62	1	not ses_inspect_place(bytes:, p:, edit dst: places)	true	refused	2	if not ses_inspect_place(bytes:, p:, edit dst: places): return -2
+development.lsrk	62	1	not	(removed)	refused	2	if not ses_inspect_place(bytes:, p:, edit dst: places): return -2

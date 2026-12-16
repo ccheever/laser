@@ -14,14 +14,13 @@ Exporting those functions from the Wasm root would expose private arenas.
 
 ## For the lead
 
-* Origin's policy.lsrk line 44 at aa4e82d684 calls ses_under_root with
-  just root and dir. The new transport signature takes edit scan,
-  root, dir, root_end, dir_end and available, and returns a status.
-  Please coordinate adoption of the scan with Origin. Inspection's
-  ten-group run with Selection and Transport passes without Origin.
-* Include inspect in the oracle/suite.py branch for oracle/render.py.
-  It exports replay() without arguments. The group can also run
-  ./check.sh joined providers with the default Wasm stack.
+* The lead's resolved_root helper covers the prior Origin mismatch.
+  The group now supplies oracle/vectors.jsonl and replay() in its own
+  checkout. The root can use the ordinary inspect branch in suite.py.
+  Keep oracle/edges beside the renderer for the file-specific probes.
+* The JSON cursor SesInspectJson is local to studio.lsrk. An interrupted
+  page can be retried with the same cursor. No shared type change is
+  needed for the text references or the lookup ID pages.
 * For selection and style, publish the resident's selected identity
   with the presentation number, source revision, optional node and
   row-key references. The history ticket in selection/history.lsrk
