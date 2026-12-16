@@ -150,3 +150,13 @@ range and CtInferred ID in the same generation. Scope.frames and
 Expr.expression_id are private in the Rust provider. Neither dataset
 nor part colors resolves fields directly. cl_walk_resolve and
 cl_facts_field need the expression provider's actual name and entity IDs.
+
+### Vocabulary messages
+
+cl_vocab_hints accepts both lint ID/message pairs and five span words.
+It stages both via cl_messages_add and calls cl_messages_write once.
+There is no third diagnostic ID for vocab::refusal, which returns String.
+The synthetic Boolean attribute uses cs_attr_read and cs_expr_read.
+Still needed are unknown_tag and unknown_attr providers taking this
+attribute and a native module predicate. The Rust-facing tag conversion
+also needs a descriptor materializer for the K ordinals.

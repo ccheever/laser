@@ -8,12 +8,13 @@ sys.path.insert(0,str(root/'oracle'))
 from join import library, joined, import_records
 from shared import stage_bindings, PLAN_ROWS
 
-siblings=[root/'shared/occurrences.lsrk', root/'vendor/contract/syntax/shared/document.lsrk',
+siblings=[root/'shared/messages.lsrk',root/'shared/occurrences.lsrk', root/'vendor/contract/syntax/shared/document.lsrk',
           root/'vendor/contract/types/shared/inferred.lsrk']
-modules=['types.lsrk','bindings.lsrk']+[p.name for p in siblings]
+modules=['text.lsrk','types.lsrk','bindings.lsrk']+[p.name for p in siblings]
 
 def assemble(work):
     shutil.copyfile(root/'types.lsrk',work/'types.lsrk')
+    shutil.copyfile(root/'vendor/base/text.lsrk',work/'text.lsrk')
     for path in siblings: shutil.copyfile(path,work/path.name)
     stage_bindings(root,work)
     imports=[]
