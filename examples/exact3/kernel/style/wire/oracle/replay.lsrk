@@ -376,7 +376,7 @@ fn test_ks_wire_component_fields() -> bool:
 	if ks_wire_admit_color(tag: 3,text: s,profiles: b"",edit scratch: buf.as_mut_slice())!=0: return false
 	if ks_wire_admit_color(tag: 6,text: b"color(--x 1 0 0)",profiles: b"",edit scratch: buf.as_mut_slice().take_mut(0))!=8: return false
 	for j in 0..<8:
-		let n=ks_wire_resource(tag: j,id: 0,text: s,edit dst: buf.as_mut_slice())
+		let n=ks_wire_resource(tag: j,id: 0,platformOffset: 0,text: s,edit dst: buf.as_mut_slice())
 		if j==3 or j==4 or j==6:
 			if n!=as_u64(s.len) or not buf.as_slice().eq_at(0,s): return false
 		else if n!=0: return false
@@ -392,3 +392,21 @@ fn test_ks_wire_invalid_window() -> bool:
 	if ks_wire_dimension_tag(tag: 5,kind: 4)!=255: return false
 	if ks_row_json_row_json(id: 0,row: 1056,sub: 0,kind: 0,a: 0,b: 0,c: 0,found: true,text: b"z",edit dst: buf.as_mut_slice())!=0: return false
 	return ks_row_json_row_json(id: 0,row: 544,sub: 0,kind: 0,a: 0,b: 0,c: 0,found: true,text: b"",edit dst: buf.as_mut_slice())==0
+
+@export_abi
+fn test_ks_wire_grid_windows() -> bool:
+	var buf: FixedArray[u8,32]=fixed_new()
+	var meta: FixedArray[u64,7]=fixed_new()
+	if ks_wire_grid_raw(text: b"auto",edit dst: buf.as_mut_slice().take_mut(7))!=8: return false
+	if ks_wire_grid_raw(text: b"auto",edit dst: buf.as_mut_slice().take_mut(8))!=8: return false
+	if ks_wire_grid_raw(text: b"\xff",edit dst: buf.as_mut_slice())!=0: return false
+	if not buf.as_slice().eq_at(0,b"\x04\x00\x00\x00auto"): return false
+	var reader=ks_reader_new(buf.as_slice())
+	if ks_wire_grid_read(edit r: reader,s: buf.as_slice().take(31),id: 37,edit d: meta.as_mut_slice())!=12: return false
+	if ks_wire_grid_read(edit r: reader,s: buf.as_slice(),id: 37,edit d: meta.as_mut_slice().take_mut(6))!=12: return false
+	reader.pos=33
+	if ks_wire_grid_read(edit r: reader,s: buf.as_slice(),id: 37,edit d: meta.as_mut_slice())!=12: return false
+	if ks_wire_resource(tag: 4,id: 9,platformOffset: 3,text: b"abc",edit dst: buf.as_mut_slice())!=3: return false
+	if ks_wire_resource(tag: 3,id: 9,platformOffset: 4,text: b"abc",edit dst: buf.as_mut_slice())!=0: return false
+	if ks_wire_resource(tag: 3,id: 9,platformOffset: 1,text: b"abc",edit dst: buf.as_mut_slice())!=2: return false
+	return buf.as_slice().eq_at(0,b"bc")

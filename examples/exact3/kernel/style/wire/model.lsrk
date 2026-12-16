@@ -52,8 +52,8 @@ fn ks_wire_dimension_model(code: u32,a,b,c: u64) -> u32:
 fn ks_wire_comparison(tree: Slice[u64],edit data: Slice[u64]) -> u64:
 	facets fuel
 	var pool=ks_comparison_new()
-	let need=ks_comparison_insert(edit pool:,edit data:,key: 1,tree:)
-	if need==0 or need>as_u64(data.len): return 0
+	let _=ks_comparison_insert(edit pool:,edit data:,key: 1,tree:)
+
 	let view=ks_calc_expression_lookup(pool:,data:,key: 1)
 	if view.key==0: return 0
 	let selected=data.tail(view.first).take(view.words)
@@ -72,6 +72,12 @@ fn ks_wire_grid_read(edit r: KsReader,s: Slice[u8],id: u32,edit d: Slice[u64]) -
 	d[1]=as_u64(step.value)
 	return step.status
 
+fn ks_wire_grid_raw(text: Slice[u8],edit dst: Slice[u8]) -> u64:
+	if not num_utf8(text): return 0
+	var w=ks_writer_new(dst.len)
+	if not ks_writer_string(edit w:,edit dst:,text:): return w.needed
+	return as_u64(w.pos)
+
 @export_abi
 fn ks_wire_grid_write(placement: bool,text: Slice[u8],edit dst: Slice[u8]) -> u64:
 	facets fuel
@@ -81,9 +87,7 @@ fn ks_wire_grid_write(placement: bool,text: Slice[u8],edit dst: Slice[u8]) -> u6
 	if step.status==1: return as_u64(step.value)
 	if step.status==2:
 		// A public writer may receive CSS longer than the read limit.
-		var w=ks_writer_new(dst.len)
-		if not ks_writer_string(edit w:,edit dst:,text:): return w.needed
-		return as_u64(w.pos)
+		return ks_wire_grid_raw(text:,edit dst:)
 	if step.status!=0: return 0
 	return as_u64(step.consumed)
 
@@ -118,15 +122,16 @@ fn ks_wire_slot(v: KsPackedColor) -> KsPackedColor:
 // The registry supplies one immutable resource. Platform wire text
 // differs from its web spelling. No slot ID crosses the byte stream.
 @export_abi
-fn ks_wire_resource(tag,id: u32,text: Slice[u8],edit dst: Slice[u8]) -> u64:
+fn ks_wire_resource(tag,id,platformOffset: u32,text: Slice[u8],edit dst: Slice[u8]) -> u64:
 	facets fuel
 	let color=ks_wire_slot(ks_color_pack(tag:,a: id,b: 0,c: 0,d: 0))
 	if color.tag!=3 and color.tag!=4 and color.tag!=6: return 0
 	var entries: FixedArray[KsPaintRow,1]=fixed_new()
 	var item=ks_paint_row(tag:,id:,value: color)
 	if tag==3:
-		let platform=KsPlatformColor(ios: 0xffffffff,macos: 0xffffffff,web: 0xffffffff,fallback: 0,text: 0)
+		let platform=KsPlatformColor(ios: 0xffffffff,macos: 0xffffffff,web: 0xffffffff,fallback: 0,text: platformOffset)
 		item.first=platform.text
-	item.count=text.len
+	if item.first>text.len: return 0
+	item.count=text.len-item.first
 	entries[0]=item
 	return ks_color_wire_text(v: color,rows: entries.as_slice(),pool: text,neutral: false,edit dst:)

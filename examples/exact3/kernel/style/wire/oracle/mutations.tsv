@@ -110,7 +110,7 @@ dimensionModel	v.kind=code-14	v.kind=code-13
 gridStatus	if step.status==5 or step.status==6	if step.status==5 and step.status==6
 gridSize	if step.status==1: return as_u64(step.value)	if step.status==1: return 0
 gridValidity	if strict and (not left or not right)	if strict and (not left and not right)
-registryWire	item.count=text.len	item.count=0
+registryWire	item.count=text.len-item.first	item.count=0
 admitColor	if answer.status==5: return 8	if answer.status==5: return 0
 projection	let value=ks_style_props_row_projection(table:,data: words.as_slice(),id: 0)	let value=ks_style_props_row_projection(table:,data: words.as_slice(),id: 1)
 movingReference	if color.tag==5:	if color.tag==6:

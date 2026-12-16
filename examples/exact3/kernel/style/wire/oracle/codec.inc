@@ -193,7 +193,7 @@ impl Writer {
         self.bytes(&bytes[..n as usize]);
         if let Some(text) = payload {
             let mut buf = vec![0; text.len()];
-            let n = k::ks_wire_resource(tag, v[0] as u32, text.as_bytes(), &mut buf).unwrap();
+            let n = k::ks_wire_resource(tag, v[0] as u32, 0, text.as_bytes(), &mut buf).unwrap();
             assert_eq!(n, buf.len() as u64);
             self.string(std::str::from_utf8(&buf).unwrap())
         }
