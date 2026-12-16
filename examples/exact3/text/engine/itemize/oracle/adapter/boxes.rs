@@ -1,10 +1,10 @@
     use engine_k as k;
-    let bytes: Vec<_> = flow.cells.iter().map(|c|c.byte() as u32).collect();
+    let bytes: Vec<_> = flow.cells.iter().map(|c|u32::try_from(c.byte()).expect("cell offset")).collect();
     let markers: Vec<_> = flow.edges.iter().enumerate().map(|(i,e)| {
-        let wire=k::TeItemizeMarker{byte:e.bytes.start as u32,style:e.style as u32,..Default::default()};
+        let wire=k::TeItemizeMarker{byte:e.bytes.start.try_into().expect("edge offset"),style:e.style.try_into().expect("edge style"),..Default::default()};
         match e.kind {
             ItemKind::InlineBoxStart{node,direction,continuation,vertical_align,padding_start,border_start,margin_start,paint_only}=>
-                k::TeItemizeMarker{kind:1,node:node.index,generation:node.generation,align:i as u32,
+                k::TeItemizeMarker{kind:1,node:node.index,generation:node.generation,align:i.try_into().expect("alignment row"),
                     baseline:matches!(vertical_align,VerticalAlign::Baseline) as u32,direction:direction as u32,
                     continuation:continuation as u32,culled:paint_only as u32,padding:padding_start.raw(),
                     border:border_start.raw(),margin:margin_start.raw(),..wire},

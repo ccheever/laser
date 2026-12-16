@@ -3,7 +3,7 @@
         let clusters = cluster_count.try_into().unwrap();
         let plan = Self::session().flag_plan(0, breaks.len().try_into().unwrap(),
             concat.len().try_into().unwrap(), clusters).unwrap();
-        let count = plan as u32;
+        let count = u32::try_from(plan & 0xffff_ffff).unwrap();
         let flags: Vec<u8> = (0..count as usize)
             .map(|i| breaks[i] as u8 | ((concat[i] as u8) << 1)).collect();
         let mut words = vec![0u64; (plan >> 32) as usize];
@@ -32,7 +32,7 @@
         match Self::session().probe(0, tag, idx as u64).unwrap() {
             0 => false,
             1 => true,
-            2 => engine_k::te_bit_safe(words, idx as u32).unwrap(),
+            2 => engine_k::te_bit_safe(words, idx.try_into().unwrap()).unwrap(),
             _ => unreachable!(),
         }
     }

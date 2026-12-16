@@ -13,7 +13,7 @@
                     let idx=percentages.iter().position(|p|p==&v).unwrap_or_else(||{
                         percentages.push(v);percentages.len()-1
                     });
-                    (11,idx as u32)
+                    (11,u32::try_from(idx).expect("percentage row"))
                 }
                 Calc(id)=>(12,id.0),Keyword(k)=>(13,k as u32)
             },
@@ -24,7 +24,7 @@
     }).collect();
     let mut cells:Vec<_>=flow.cells.iter().enumerate().map(|(i,c)|k::TeItemizeCell{
         byte:bytes[i],packed:c.itemize_word(),level:bidi.levels.get(i).map_or(bidi.base,|l|l.unwrap_or(255)).into(),
-        style:flow.style(i) as u32,script:scripts[i] as u32,
+        style:flow.style(i).try_into().expect("style row"),script:scripts[i] as u32,
     }).collect();
     let points:Vec<_>=bounds.iter().map(|&v|u32::try_from(v).unwrap()).collect();
     let mut local=vec![];
@@ -59,10 +59,13 @@
                 let style=&styles[cursor.style as usize];
                 let target=(cursor.origin+cursor.at) as usize..(cursor.origin+cursor.target) as usize;
                 let reply=shaper.fallback_window(&flow.text,target,&style.font,style.lang);
-                faces=reply.into_iter().map(|(r,f)|k::TeItemizeFace{
-                    start:r.start.try_into().expect("invalid fallback range"),
-                    end:r.end.try_into().expect("invalid fallback range"),
-                    font:f.0,size:f.size().to_bits()
+                // Keep invalid ranges in provider order so K reports the first error.
+                faces=reply.into_iter().map(|(r,f)|{
+                    let (start,end)=match (r.start.try_into(),r.end.try_into()) {
+                        (Ok(a),Ok(b))=>(a,b),
+                        _=>(0,0),
+                    };
+                    k::TeItemizeFace{start,end,font:f.0,size:f.size().to_bits()}
                 }).collect();
                 let ticket=cursor.ticket;
                 assert!(k::te_itemize_faces(cursor,0,ticket,faces.len().try_into().unwrap()).unwrap());
@@ -75,7 +78,10 @@
             (3,1)=>return Err(exact_layout::LayoutRefusal::Leaf(exact_layout::LeafFailure::Unavailable)),
             (3,2)=>panic!("invalid fallback range"),
             (3,3)=>panic!("fallback split a grapheme"),
-            (3,4)=>panic!("font fallback left text uncovered"),
+            (3,4)=>{
+                assert_eq!(cursor.at+cursor.consumed,cursor.target,"font fallback left text uncovered");
+                unreachable!()
+            }
             _=>panic!("invalid itemization state {status:?}"),
         }
     }

@@ -35,7 +35,7 @@
 
     fn search(&self, mode: u32, key: u32, table: Option<&[u32]>) -> engine_k::TeItemizeSearch {
         let n = table.map_or(self.glyphs.len(), |c|c.len());
-        let mut job = engine_k::te_itemize_search(mode, key, n.try_into().unwrap(), self.run.bytes.start as u32).unwrap();
+        let mut job = engine_k::te_itemize_search(mode, key, n.try_into().unwrap(), self.run.bytes.start.try_into().expect("run start")).unwrap();
         while job.lo != job.hi {
             let i = job.index as usize;
             let byte = table.map_or_else(||self.glyphs[i].cluster, |c|c[i]);
@@ -46,7 +46,7 @@
 
     pub fn cluster_start(&self, byte: usize) -> usize {
         let job = self.search(0, byte as u32, self.clusters.as_deref());
-        engine_k::te_cluster_start(&job, self.clusters.is_none(), byte as u64, self.run.bytes.end as u32).unwrap() as usize
+        engine_k::te_cluster_start(&job, self.clusters.is_none(), byte as u64, self.run.bytes.end.try_into().expect("run end")).unwrap() as usize
     }
 
     pub fn safe_at(&self, byte: usize) -> bool {
@@ -55,5 +55,5 @@
             SafeBits::AllUnsafe => (0,&[]), SafeBits::AllSafe => (1,&[]),
             SafeBits::Inline(w) => (2,core::slice::from_ref(w)), SafeBits::Heap(w) => (3,w)
         };
-        engine_k::te_safe_at(&job, byte as u64, self.run.bytes.start as u32, self.run.bytes.end as u32, tag, words).unwrap()
+        engine_k::te_safe_at(&job, byte as u64, self.run.bytes.start.try_into().expect("run start"), self.run.bytes.end.try_into().expect("run end"), tag, words).unwrap()
     }

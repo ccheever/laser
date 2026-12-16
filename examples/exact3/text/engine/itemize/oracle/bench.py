@@ -43,4 +43,4 @@ for i in range(6):
         row[name]=dict(ns=int(re.search(r"CACHE_NS (\d+)",log)[1]),peak_kib=rss if sys.platform=="linux" else rss//1024)
     print(row,flush=True)
     pairs.append(row)
-(group/"bench.json").write_text(json.dumps(dict(workload="RTL cache, 50 x 32768 glyphs",compiler=compiler_pin(),pairs=pairs),indent=2)+"\n")
+(scratch/"bench.json").write_text(json.dumps(dict(workload="RTL cache, 50 x 32768 glyphs",compiler=compiler_pin(),pairs=pairs),indent=2)+"\n")
