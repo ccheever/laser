@@ -1,0 +1,24 @@
+{
+  "inputs": {
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "compiler": "831042dc085cfce907e04baa807a417e388d91a514e6abae69d55e71b9a39abe",
+    "vendor": "b8e72c4289392a4f47634f158b62312812fce1cc1bfbf65b7fc606f69d22e2cb",
+    "scripts": "74f16805b01830957634c0d47732967ae24992ce77c16b9b7c28052f5b9418f4",
+    "builder": "1b2835398efe56523212158011ab7e09c36cb831528244bc90d7418e030a8964",
+    "vectors": "b7ccc8c3fc015a5cbba7fb418404ab263a4fad77c79bf2b0a3b1af1a51ee4da4",
+    "source": "c3f0076ad466a7a033587a7a6289cdc6244b7e66440a82579ed8224387ab62b1",
+    "records": "c28e7f293491ad0cfaa7c4f810c2e882fa9bc8afa0d23facba18a4fc4423af70",
+    "module": "b235ec1156d03485d068a3fd1b11770de4e1d9fc362a93205bafa3fe09bd355b",
+    "client": "e29e33921b9085e49faa07d167b271654721341af86ef886aa7d74b8d8d3e53f"
+  },
+  "trials": "4a16e3947206f6bb84ca1d42f4fc479986a86206632a721c489ee1fb1b631856",
+  "result": {
+    "file": "linked/grid_wire.lsrk",
+    "seeded": "40",
+    "refused": "40",
+    "timeout": "0",
+    "survived": "0",
+    "refused_after_new_tests": "0",
+    "equivalent": "0"
+  }
+}

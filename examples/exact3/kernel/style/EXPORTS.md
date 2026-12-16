@@ -706,3 +706,61 @@ both masks and 520 output words. A zero width refuses the loan and
 leaves the previous snapshot available. Scope all payload handles to
 the pinned source. Publish a replacement only after its children
 have been acquired.
+
+## Calculation and grid imports
+
+Generate a single module with `python3 -B shared/vendor.py out/api.lsrk calculation grid_wire`.
+Both selectors also work alone. Reuse the frozen types, the group's grammar
+and its scratch conventions in [calc/NOTES.md](calc/NOTES.md) and
+[grid/NOTES.md](grid/NOTES.md).
+
+### calculation
+
+- `ks_calc_parse_dimension` applies candidate recognition, author limits
+  and simplification. A nonzero high word counts two-word nodes. Pass
+  exactly those pairs to `ks_calc_parsed_dimension`. A zero high word
+  carries the parser refusal, 64 for a noncandidate or 0xffffffff to
+  retry from byte zero with more scratch. A zero or odd word count
+  gives tag 10. Tag 9 needs the original simplified pairs held.
+- `ks_comparison_new`, `ks_comparison_insert` and `ks_comparison_remove`
+  operate on the existing two-word directory header and immutable pairs.
+  `ks_calc_expression_lookup` returns a KsComparisonView. Key zero is
+  absent. Pin the registration for the complete borrow. A view becomes
+  invalid on compaction. The local dimension index is distinct from
+  the caller's full registration key.
+- `ks_calc_environment_lookup` projects the original pairs into disjoint
+  scratch using 36 environment words and optional segment rectangles.
+  Codes 1, 2 and 0 mean defined, absent term and invalid input.
+  `ks_calc_substitution` reads the retained pairs by key and uses
+  calc's five-word context. Results 0 through 3 mean undefined or stale,
+  a wide result in stack[0], a text receiver request and a request to
+  localize the projected tree. Key zero selects the text receiver for
+  a comparison. A stale nonzero key refuses substitution.
+- `ks_calc_canonical_reparse` checks limits, writes CSS, parses and
+  simplifies it, then compares every word. Codes 0, 1 and 2 mean
+  refusal, equality and insufficient scratch.
+
+### grid_wire
+
+- `ks_grid_next` finds the next selected bit from 36 to 41 in mask
+  word zero, or returns 42. Start at zero. Pass the next field to
+  `ks_grid_check_decode` and use KsGridField.consumed to advance a
+  wide cursor. On success advance start to id + 1. The operation ends
+  at id 42. The values for 36 and 41 are enum ordinals. Status 1
+  indicates a short field, 2 excessive length, 3 invalid UTF-8 and
+  4 an invalid ordinal. Status 5 requests canonical tracks and 6
+  placement, with value bytes beginning just after the u32 prefix.
+- `ks_grid_check_encode` accepts the selected ordinal or typed owner's
+  canonical UTF-8 text. On a short destination status 1 gives the
+  required size in value and leaves the field untouched.
+- `ks_grid_parsers` dispatches by id. Supply three times the text length
+  plus three scratch bytes. For enum values subtract one from the
+  successful result. Placement writes two four-word edges and returns
+  one. Tracks return the event count plus one. A missing token stream
+  requests lexical input with 0xfffffffe. All ones requests more space.
+  Zero refuses the row. Classify decoded names with `ks_grid_parser_token`,
+  resolve calculation references in the original canonical mode and
+  commit the row only after these requests succeed. For stored placements
+  call `ks_grid_line_valid` on both edges and `ks_grid_placement_css` on
+  their decoded names. The CSS token carrier and comparison registration
+  still belong to the producer.

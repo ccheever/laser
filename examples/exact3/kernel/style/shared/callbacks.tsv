@@ -5,3 +5,11 @@ ColorValue::wire_text	paint	ks_color_wire_text
 ColorValue::resolve	paint	ks_color_resolve
 ColorValue::fallback	paint	ks_color_fallback
 wire::parse_color	paint	ks_wire_parse_color
+calc::parse_dimension	calculation	ks_calc_parse_dimension
+grid::check_decode	grid_wire	ks_grid_check_decode
+grid::check_encode	grid_wire	ks_grid_check_encode
+calc::expression_lookup	calculation	ks_calc_expression_lookup
+calc::substitution	calculation	ks_calc_substitution
+grid::Parsers	grid_wire	ks_grid_parsers
+calc::environment_lookup	calculation	ks_calc_environment_lookup
+calc::canonical_reparse	calculation	ks_calc_canonical_reparse

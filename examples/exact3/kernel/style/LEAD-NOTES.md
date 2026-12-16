@@ -423,6 +423,10 @@ Use the same arena and payload owners as the group type index in EXPORTS.md.
 Published means a group can replace the indicated callback in its K path.
 The group's coverage ledger records which Rust calls still need an adapter.
 
+### calc
+
+- From `calculation` import `ks_calc_parse_dimension` for `calc::parse_dimension`, `ks_calc_substitution` for `calc::substitution`, `ks_calc_environment_lookup` for `calc::environment_lookup`, `ks_calc_canonical_reparse` for `calc::canonical_reparse`.
+
 ### colors
 
 - From `projection` import `ks_style_props_row_projection` for `StyleProps::row_projection`.
@@ -435,6 +439,7 @@ The group's coverage ledger records which Rust calls still need an adapter.
 ### environment
 
 - From `projection` import `ks_style_props_row_projection` for `StyleProps::row_projection`.
+- From `calculation` import `ks_calc_substitution` for `calc::substitution`, `ks_calc_environment_lookup` for `calc::environment_lookup`.
 
 ### gradients
 
@@ -443,11 +448,14 @@ The group's coverage ledger records which Rust calls still need an adapter.
 ### grid
 
 - From `projection` import `ks_style_props_row_projection` for `StyleProps::row_projection`.
+- From `calculation` import `ks_calc_parse_dimension` for `calc::parse_dimension`, `ks_calc_expression_lookup` for `calc::expression_lookup`, `ks_calc_canonical_reparse` for `calc::canonical_reparse`.
+- From `grid_wire` import `ks_grid_check_decode` for `grid::check_decode`, `ks_grid_check_encode` for `grid::check_encode`, `ks_grid_parsers` for `grid::Parsers`.
 
 ### lengths
 
 - From `paint` import `ks_color_parse_light_dark` for `ColorValue::parse_light_dark`.
 - From `projection` import `ks_style_props_row_projection` for `StyleProps::row_projection`.
+- From `calculation` import `ks_calc_parse_dimension` for `calc::parse_dimension`, `ks_calc_expression_lookup` for `calc::expression_lookup`.
 
 ### properties_text
 
@@ -461,6 +469,8 @@ The group's coverage ledger records which Rust calls still need an adapter.
 
 - From `paint` import `ks_color_parse_light_dark` for `ColorValue::parse_light_dark`, `ks_color_resolve` for `ColorValue::resolve`, `ks_color_fallback` for `ColorValue::fallback`.
 - From `projection` import `ks_style_props_row_projection` for `StyleProps::row_projection`.
+- From `grid_wire` import `ks_grid_check_decode` for `grid::check_decode`, `ks_grid_check_encode` for `grid::check_encode`, `ks_grid_parsers` for `grid::Parsers`.
+- From `calculation` import `ks_calc_substitution` for `calc::substitution`.
 
 ### storage
 
@@ -478,6 +488,8 @@ The group's coverage ledger records which Rust calls still need an adapter.
 
 - From `projection` import `ks_style_props_row_projection` for `StyleProps::row_projection`.
 - From `paint` import `ks_color_reference_css` for `ColorValue::reference_css`, `ks_color_wire_text` for `ColorValue::wire_text`, `ks_wire_parse_color` for `wire::parse_color`.
+- From `grid_wire` import `ks_grid_check_decode` for `grid::check_decode`, `ks_grid_check_encode` for `grid::check_encode`.
+- From `calculation` import `ks_calc_expression_lookup` for `calc::expression_lookup`.
 
 ## Decisions at 9103dc16d5 on compiler 3214567e
 

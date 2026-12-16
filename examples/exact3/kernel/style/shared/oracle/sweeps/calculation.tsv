@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+shared/linked/calculation.lsrk	5	3	1	0	refused	1	var levels: FixedArray[u32,1]=fixed_new()
+shared/linked/calculation.lsrk	6	3	5	6	refused	7	return ks_calc_build(s: text,mode: 5,linked:,edit raw:,edit work:,edit dst: tree,edit levels: levels.as_mut_slice())
+shared/linked/calculation.lsrk	6	3	5	4	refused	6	return ks_calc_build(s: text,mode: 5,linked:,edit raw:,edit work:,edit dst: tree,edit levels: levels.as_mut_slice())
+shared/linked/calculation.lsrk	11	1	or	and	refused	5	if tree.len==0 or (tree.len&1)!=0:
+shared/linked/calculation.lsrk	11	1	!=	==	refused	6	if tree.len==0 or (tree.len&1)!=0:
+shared/linked/calculation.lsrk	11	1	==	!=	refused	5	if tree.len==0 or (tree.len&1)!=0:
+shared/linked/calculation.lsrk	11	1	tree.len==0 or (tree.len&1)!=0	true	refused	5	if tree.len==0 or (tree.len&1)!=0:
+shared/linked/calculation.lsrk	11	1	tree.len==0 or (tree.len&1)!=0	false	refused	5	if tree.len==0 or (tree.len&1)!=0:
+shared/linked/calculation.lsrk	11	2	&	|	refused	5	if tree.len==0 or (tree.len&1)!=0:
+shared/linked/calculation.lsrk	11	3	0	1	refused	6	if tree.len==0 or (tree.len&1)!=0:
+shared/linked/calculation.lsrk	11	3	1	2	refused	7	if tree.len==0 or (tree.len&1)!=0:
+shared/linked/calculation.lsrk	11	3	0	1	refused	6	if tree.len==0 or (tree.len&1)!=0:
+shared/linked/calculation.lsrk	13	3	10	9	refused	7	bad.tag=10
+shared/linked/calculation.lsrk	13	3	10	11	refused	7	bad.tag=10
+shared/linked/calculation.lsrk	18	1	key==0 or pool.used>data.len	false	refused	5	if key==0 or pool.used>data.len: return KsComparisonView(key: 0,first: 0,words: 0)
+shared/linked/calculation.lsrk	18	1	==	!=	refused	5	if key==0 or pool.used>data.len: return KsComparisonView(key: 0,first: 0,words: 0)
+shared/linked/calculation.lsrk	18	1	key==0 or pool.used>data.len	true	refused	5	if key==0 or pool.used>data.len: return KsComparisonView(key: 0,first: 0,words: 0)
+shared/linked/calculation.lsrk	18	1	or	and	refused	5	if key==0 or pool.used>data.len: return KsComparisonView(key: 0,first: 0,words: 0)
+shared/linked/calculation.lsrk	18	1	>	>=	refused	6	if key==0 or pool.used>data.len: return KsComparisonView(key: 0,first: 0,words: 0)
+shared/linked/calculation.lsrk	18	3	0	1	refused	6	if key==0 or pool.used>data.len: return KsComparisonView(key: 0,first: 0,words: 0)
+shared/linked/calculation.lsrk	18	3	0	1	refused	6	if key==0 or pool.used>data.len: return KsComparisonView(key: 0,first: 0,words: 0)
+shared/linked/calculation.lsrk	22	1	or	and	refused	6	if tree.len==0 or tree.len>projection.len: return 0
+shared/linked/calculation.lsrk	22	1	>	>=	refused	6	if tree.len==0 or tree.len>projection.len: return 0
+shared/linked/calculation.lsrk	22	1	tree.len==0 or tree.len>projection.len	false	refused	6	if tree.len==0 or tree.len>projection.len: return 0
+shared/linked/calculation.lsrk	22	1	==	!=	refused	6	if tree.len==0 or tree.len>projection.len: return 0
+shared/linked/calculation.lsrk	22	1	tree.len==0 or tree.len>projection.len	true	refused	6	if tree.len==0 or tree.len>projection.len: return 0
+shared/linked/calculation.lsrk	22	3	0	1	refused	6	if tree.len==0 or tree.len>projection.len: return 0
+shared/linked/calculation.lsrk	22	3	0	1	refused	7	if tree.len==0 or tree.len>projection.len: return 0
+shared/linked/calculation.lsrk	23	1	<	<=	refused	1	for i in 0..<tree.len: projection[i]=tree[i]
+shared/linked/calculation.lsrk	30	3	0	1	refused	6	var first: u32=0
+shared/linked/calculation.lsrk	32	1	value.tag==9 and key!=0	true	refused	5	if value.tag==9 and key!=0:
+shared/linked/calculation.lsrk	32	1	value.tag==9 and key!=0	false	refused	6	if value.tag==9 and key!=0:
+shared/linked/calculation.lsrk	32	1	and	or	refused	6	if value.tag==9 and key!=0:
+shared/linked/calculation.lsrk	32	1	!=	==	refused	5	if value.tag==9 and key!=0:
+shared/linked/calculation.lsrk	32	1	==	!=	refused	6	if value.tag==9 and key!=0:
+shared/linked/calculation.lsrk	32	3	9	10	refused	7	if value.tag==9 and key!=0:
+shared/linked/calculation.lsrk	34	1	view.key==0	false	refused	5	if view.key==0: return 0
+shared/linked/calculation.lsrk	34	1	view.key==0	true	refused	5	if view.key==0: return 0
+shared/linked/calculation.lsrk	34	1	==	!=	refused	5	if view.key==0: return 0
+shared/linked/calculation.lsrk	34	3	0	1	refused	7	if view.key==0: return 0

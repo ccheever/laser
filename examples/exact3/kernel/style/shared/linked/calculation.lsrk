@@ -1,0 +1,41 @@
+pub fn ks_calc_parse_dimension(text: Slice[u8],linked: bool,edit raw: Slice[u64],edit work: Slice[u64],edit tree: Slice[u64]) -> u64:
+	facets fuel
+	// Public author mode performs the candidate check and applies the
+	// author's limits before simplification. No canonical depth walk.
+	var levels: FixedArray[u32,1]=fixed_new()
+	return ks_calc_build(s: text,mode: 5,linked:,edit raw:,edit work:,edit dst: tree,edit levels: levels.as_mut_slice())
+
+// The caller lends exactly the successful prefix of the simplified tree.
+// A comparison keeps an immutable copy of the pairs in its registration.
+pub fn ks_calc_parsed_dimension(tree: Slice[u64]) -> KsDimension:
+	if tree.len==0 or (tree.len&1)!=0:
+		var bad=ks_dimension_new()
+		bad.tag=10
+		return bad
+	return ks_calc_as_dimension(tree:)
+
+pub fn ks_calc_expression_lookup(pool: KsComparisonPool,data: Slice[u64],key: u64) -> KsComparisonView:
+	if key==0 or pool.used>data.len: return KsComparisonView(key: 0,first: 0,words: 0)
+	return ks_comparison_find(pool:,data:,key:)
+
+pub fn ks_calc_environment_lookup(tree: Slice[u64],fields: Slice[u32],edit projection: Slice[u64]) -> u32:
+	if tree.len==0 or tree.len>projection.len: return 0
+	for i in 0..<tree.len: projection[i]=tree[i]
+	return ks_calc_resolve(edit tree: projection.take_mut(tree.len),fields:)
+
+// A dimension's comparison index is local to the projection. The
+// registration key is a separate, target-sized identity. A missing key
+// is a stale registration. Zero requests the borrowed text receiver.
+pub fn ks_calc_substitution(value: KsDimension,key: u64,pool: KsComparisonPool,data,ctx: Slice[u64],fields: Slice[u32],edit projection: Slice[u64],edit stack: Slice[u64]) -> u32:
+	var first: u32=0
+	var n: u32=0
+	if value.tag==9 and key!=0:
+		let view=ks_calc_expression_lookup(pool:,data:,key:)
+		if view.key==0: return 0
+		first=view.first
+		n=view.words
+	return ks_calc_sub_dimension(value:,tree: data.tail(first).take(n),ctx:,fields:,edit projection:,edit stack:)
+
+pub fn ks_calc_canonical_reparse(tree: Slice[u64],linked: bool,edit levels: Slice[u32],edit work: Slice[u64],edit css: Slice[u8],edit raw: Slice[u64],edit dst: Slice[u64]) -> u32:
+	facets fuel
+	return ks_calc_checked(tree:,linked:,edit levels:,edit work:,edit css:,edit raw:,edit dst:)
